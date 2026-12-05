@@ -47,7 +47,7 @@ impl Drop for CronJobGuardToken {
     }
 }
 
-fn format_utc_rfc3339(secs: i64) -> String {
+pub(crate) fn format_utc_rfc3339(secs: i64) -> String {
     let days = secs.div_euclid(86_400);
     let rem = secs.rem_euclid(86_400);
     let hour = rem / 3_600;

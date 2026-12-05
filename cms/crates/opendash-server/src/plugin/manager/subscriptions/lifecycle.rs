@@ -48,6 +48,8 @@ impl PluginManager {
                                 expected_generation: db_gen,
                             },
                             manifest: snap.manifest,
+                            upload_scope_id: None,
+                            has_active_mutation_lease: false,
                         }));
                     }
                 }
@@ -91,6 +93,8 @@ impl PluginManager {
                             expected_generation: revision_generation,
                         },
                         manifest,
+                        upload_scope_id: None,
+                        has_active_mutation_lease: false,
                     }));
                 }
             }
@@ -118,6 +122,8 @@ impl PluginManager {
                             selection_version: cached.selection_version,
                         },
                         manifest: cached.manifest,
+                        upload_scope_id: None,
+                        has_active_mutation_lease: false,
                     }));
                 }
             }
@@ -171,6 +177,8 @@ impl PluginManager {
                                 expected_generation: item.revision_generation,
                             },
                             manifest: item.manifest.clone(),
+                            upload_scope_id: None,
+                            has_active_mutation_lease: false,
                         }));
                     }
                 }
@@ -256,7 +264,7 @@ impl PluginManager {
 
         let exec_res = self
             .runtime
-            .run_owner_action_with_principal(
+            .run_owner_action_with_extras(
                 owner_kind,
                 resolved.runtime_kind,
                 resolved.code_bytes,
@@ -271,6 +279,11 @@ impl PluginManager {
                 Some(timeout),
                 caps_opt.clone(),
                 actor_fence,
+                crate::plugin::runtime::RuntimeExecExtras {
+                    dispatch_depth: 0,
+                    upload_scope_id: resolved.upload_scope_id,
+                    has_active_mutation_lease: resolved.has_active_mutation_lease,
+                },
             )
             .await;
 

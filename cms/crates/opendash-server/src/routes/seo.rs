@@ -32,7 +32,7 @@ use crate::{
     redirects::RedirectTelemetryBuffer,
     routes::{
         public_content::{
-            PublicRenderServices, extract_origin_host, redirect_canonical_taxonomy,
+            PublicRenderServices, build_public_render_services, redirect_canonical_taxonomy,
             render_canonical_archive, render_canonical_taxonomy,
             render_single_entry_response_with_query,
         },
@@ -126,24 +126,19 @@ pub async fn public_fallback(
     if method != Method::GET && method != Method::HEAD {
         return Ok(StatusCode::NOT_FOUND.into_response());
     }
-    let raw = uri.query();
-    let preview_theme = match crate::routes::public::resolve_preview_theme_for_request(
+    let services = match build_public_render_services(
         &db,
         themes_root.as_ref().map(|Extension(r)| r.0.as_path()),
+        hooks,
+        render_cache,
+        csp_policy,
         &headers,
-        raw,
+        uri.query(),
     )
     .await
     {
-        Ok(t) => t,
+        Ok(s) => s,
         Err(resp) => return Ok(resp),
-    };
-    let services = PublicRenderServices {
-        hooks,
-        render_cache,
-        origin_host: extract_origin_host(&headers),
-        csp_policy,
-        preview_theme,
     };
     Box::pin(public_fallback_with_services(
         state,

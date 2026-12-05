@@ -44,6 +44,7 @@ pub struct TemplateQueryBridge {
     pub theme_options: Arc<BTreeMap<String, serde_json::Value>>,
     pub site_options: Arc<BTreeMap<String, serde_json::Value>>,
     pub unfiltered_html_policy: UnfilteredHtmlPolicy,
+    pub current_customer: Option<crate::storage::customers::CustomerView>,
     query_count: AtomicUsize,
     cache: Mutex<BTreeMap<String, Value>>,
     local_richtext_nonces: Mutex<RichTextNonceTable>,
@@ -72,7 +73,33 @@ impl TemplateQueryBridge {
             theme_options: Arc::new(strip_private_option_keys(theme_options)),
             site_options: Arc::new(strip_private_option_keys(site_options)),
             unfiltered_html_policy,
+            current_customer: None,
             query_count: AtomicUsize::new(0),
+            cache: Mutex::new(BTreeMap::new()),
+            local_richtext_nonces: Mutex::new(RichTextNonceTable::default()),
+        })
+    }
+
+    pub fn with_customer(
+        mut self: Arc<Self>,
+        customer: Option<crate::storage::customers::CustomerView>,
+    ) -> Arc<Self> {
+        if let Some(inner) = Arc::get_mut(&mut self) {
+            inner.current_customer = customer;
+            return self;
+        }
+        Arc::new(Self {
+            db: self.db.clone(),
+            locale: self.locale.clone(),
+            is_preview: self.is_preview,
+            active_theme_id: self.active_theme_id.clone(),
+            current_path: self.current_path.clone(),
+            menus: Arc::clone(&self.menus),
+            theme_options: Arc::clone(&self.theme_options),
+            site_options: Arc::clone(&self.site_options),
+            unfiltered_html_policy: self.unfiltered_html_policy,
+            current_customer: customer,
+            query_count: AtomicUsize::new(self.query_count.load(Ordering::Relaxed)),
             cache: Mutex::new(BTreeMap::new()),
             local_richtext_nonces: Mutex::new(RichTextNonceTable::default()),
         })
@@ -284,9 +311,19 @@ impl TemplateQueryExecutor for TemplateQueryBridge {
         env.add_function("od_option", move |rest: Rest<ValueOrKwargs>| {
             b.lookup_option(&rest.into_values(), false)
         });
-        let b = self;
+        let b = Arc::clone(&self);
         env.add_function("od_site_option", move |rest: Rest<ValueOrKwargs>| {
             b.lookup_option(&rest.into_values(), true)
+        });
+        let b = self;
+        env.add_function("od_customer", move || -> Value {
+            match &b.current_customer {
+                Some(cust) => match serde_json::to_value(cust) {
+                    Ok(val) => json_to_safe_value(&val),
+                    Err(_) => Value::from(()),
+                },
+                None => Value::from(()),
+            }
         });
     }
 

@@ -42,6 +42,7 @@ interface PluginsPanelProps {
   csrfToken?: string | null;
   onUnauthorized?: () => void;
   onNavigateHash?: (hash: string) => void;
+  onPluginsChanged?: () => void;
 }
 function readableError(error: unknown): string {
   return error instanceof Error ? error.message : _x("Could not load plugins.", "api.plugins");
@@ -66,7 +67,7 @@ export const PluginsPanel: React.FC<PluginsPanelProps> = ({
   onPluginInputChange,
   onRunPlugin,
   csrfToken,
-  onUnauthorized, onDirtyChange, onNavigateHash,
+  onUnauthorized, onDirtyChange, onNavigateHash, onPluginsChanged,
 }) => {
   const confirmActionMessage = useAdminConfirm();
   const { __, _x } = useI18n();
@@ -188,6 +189,7 @@ export const PluginsPanel: React.FC<PluginsPanelProps> = ({
       if (mounted.current && latestRequest.current === current) {
         setVisiblePlugins(list);
         setLoadError('');
+        onPluginsChanged?.();
       }
     } catch (error) {
       if (mounted.current && latestRequest.current === current) {
@@ -553,6 +555,7 @@ export const PluginsPanel: React.FC<PluginsPanelProps> = ({
             .then(() => {
               settingsCache.current.delete(deleteTarget.id);
               setVisiblePlugins(prev => prev.filter(p => p.id !== deleteTarget.id));
+              onPluginsChanged?.();
               setPurgeData(false);
               setDeleteTarget(null);
             })

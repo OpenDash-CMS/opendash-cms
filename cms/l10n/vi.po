@@ -15406,12 +15406,12 @@ msgid "The HTTP header count exceeds 50."
 msgstr "Số lượng header HTTP vượt quá 50."
 
 #: server:error:plugin.the_http_request_body_exceeds_1_mb
-msgid "The HTTP request body exceeds 1 MB."
-msgstr "Body request HTTP vượt quá giới hạn 1 MB."
+msgid "The HTTP request body exceeds 4 MiB."
+msgstr "Body request HTTP vượt quá giới hạn 4 MiB."
 
 #: server:error:plugin.the_http_response_exceeds_the_1_mb_limit
-msgid "The HTTP response exceeds the 1 MB limit."
-msgstr "Response HTTP vượt quá giới hạn 1 MB."
+msgid "The HTTP response exceeds the 4 MiB limit."
+msgstr "Response HTTP vượt quá giới hạn 4 MiB."
 
 #: server:error:plugin.the_http_response_is_not_valid_utf_8
 msgid "The HTTP response is not valid UTF-8."
@@ -34389,3 +34389,279 @@ msgstr "Tệp '{0}' không thể sửa dưới dạng văn bản."
 #: cms:error-codes
 msgid "manifest.json id '{0}' must match plugin '{1}'."
 msgstr "id trong manifest.json '{0}' phải khớp plugin '{1}'."
+
+#: admin:api.plugins.plugin_pages_load_error
+msgid "Could not load plugin admin pages."
+msgstr "Không thể tải danh sách trang quản trị của plugin."
+
+#: admin:feature.plugins.pluginadminpageview.loading
+msgid "Loading plugin page…"
+msgstr "Đang tải trang plugin…"
+
+#: admin:feature.plugins.pluginadminpageview.not_found
+msgid "Plugin page not found or access denied."
+msgstr "Không tìm thấy trang plugin hoặc bạn không có quyền truy cập."
+
+#: admin:feature.plugins.pluginadminpageview.route_unconfigured
+msgid "Plugin page route is not configured."
+msgstr "Trang plugin chưa được cấu hình đường dẫn route."
+
+#: admin:feature.editor.singleeditworkspace.metabox_save_error
+msgid "Could not save metabox data."
+msgstr "Không thể lưu dữ liệu metabox."
+
+#: admin:feature.editor.singleeditworkspace.metabox_save_failed
+msgid "Metabox values failed to save. Fix highlighted panels and save again."
+msgstr "Lưu dữ liệu metabox thất bại. Vui lòng kiểm tra lỗi trên từng panel và lưu lại."
+
+#: error:admin_ext.pages.plugin_only
+msgid "Only plugins may declare admin_extensions.admin_pages."
+msgstr "Chỉ plugin mới được khai báo admin_extensions.admin_pages."
+
+#: error:admin_ext.pages.limit_per_plugin
+msgid "admin_extensions exceeds the limit of 16 admin_pages per plugin."
+msgstr "admin_extensions vượt giới hạn 16 admin_pages cho mỗi plugin."
+
+#: error:admin_ext.pages.invalid_local_key
+msgid "admin_pages local_key is invalid or duplicated."
+msgstr "admin_pages local_key không hợp lệ hoặc bị trùng lặp."
+
+#: error:admin_ext.pages.invalid_title
+msgid "admin_pages title is invalid."
+msgstr "admin_pages title không hợp lệ."
+
+#: error:admin_ext.pages.invalid_menu_label
+msgid "admin_pages menu_label is invalid."
+msgstr "admin_pages menu_label không hợp lệ."
+
+#: error:admin_ext.pages.invalid_menu_icon
+msgid "admin_pages menu_icon is invalid."
+msgstr "admin_pages menu_icon không hợp lệ."
+
+#: error:admin_ext.pages.invalid_order
+msgid "admin_pages order must be within [-1000..=1000]."
+msgstr "admin_pages order phải nằm trong [-1000..=1000]."
+
+#: error:admin_ext.pages.invalid_role
+msgid "admin_pages required_role only supports admin or editor."
+msgstr "admin_pages required_role chỉ hỗ trợ admin hoặc editor."
+
+#: error:admin_ext.pages.iframe_requires_route
+msgid "admin_pages in iframe mode must declare route_id."
+msgstr "admin_pages chế độ iframe bắt buộc phải khai báo route_id."
+
+#: error:admin_ext.pages.invalid_screen_id
+msgid "admin_pages screen_id is invalid."
+msgstr "admin_pages screen_id không hợp lệ."
+
+#: error:admin_ext.pages.invalid_parent_menu
+msgid "admin_pages parent_menu is invalid."
+msgstr "admin_pages parent_menu không hợp lệ."
+
+#: error:admin_ext.pages.parent_menu_self
+msgid "admin_pages parent_menu cannot point to itself."
+msgstr "admin_pages parent_menu không thể trỏ tới chính mình."
+
+#: error:admin_ext.pages.parent_menu_missing
+msgid "admin_pages parent_menu plugin:<parent> must point to a parent page in the same plugin."
+msgstr "admin_pages parent_menu plugin:<parent> phải trỏ tới trang cha cùng plugin."
+
+#: error:admin_ext.pages.parent_menu_depth
+msgid "admin_pages only supports nesting up to 1 level."
+msgstr "admin_pages chỉ hỗ trợ lồng nhau tối đa 1 cấp."
+
+#: error:admin_ext.pages.unknown_route_id
+msgid "admin_pages references a route_id that does not exist in routes."
+msgstr "admin_pages tham chiếu route_id không tồn tại trong routes."
+
+#: error:admin_ext.pages.invalid_route_target
+msgid "admin_pages route_id must target a scoped GET route (admin/session access) without :param parameters."
+msgstr "route_id của admin_pages phải là tuyến GET scoped (access admin/session) không chứa :param."
+
+#: error:admin_ext.pages.editor_role_admin_route
+msgid "admin_pages with required_role editor cannot point to an admin-only route."
+msgstr "admin_pages required_role editor không được trỏ tới route chỉ dành cho admin."
+
+#: error:editor_panel.invalid_title
+msgid "editor_panel title is invalid."
+msgstr "Tiêu đề của editor_panel không hợp lệ."
+
+#: error:editor_panel.metabox.missing_route_or_fields
+msgid "editor_panel in metabox mode must specify render_route_id or fields."
+msgstr "editor_panel mode metabox phải có render_route_id hoặc fields."
+
+#: error:editor_panel.metabox.too_many_fields
+msgid "Metabox cannot declare more than 32 fields."
+msgstr "Metabox không được khai báo quá 32 trường."
+
+#: error:editor_panel.metabox.invalid_height
+msgid "Metabox height must be within 120..=2000 px."
+msgstr "Chiều cao metabox phải nằm trong 120..=2000 px."
+
+#: error:editor_panel.metabox.invalid_field_key
+msgid "Metabox field key is invalid or duplicated."
+msgstr "Key trường trong metabox không hợp lệ hoặc bị trùng."
+
+#: error:editor_panel.metabox.invalid_field_label
+msgid "Metabox field label is invalid."
+msgstr "Nhãn trường trong metabox không hợp lệ."
+
+#: error:editor_panel.metabox.unsupported_field_type
+msgid "Metabox field type is not supported."
+msgstr "Loại trường metabox không được hỗ trợ."
+
+#: error:editor_panel.metabox.invalid_placeholder
+msgid "Metabox field placeholder is invalid."
+msgstr "Placeholder của trường metabox không hợp lệ."
+
+#: error:editor_panel.metabox.invalid_help
+msgid "Metabox field help text is invalid."
+msgstr "Help text của trường metabox không hợp lệ."
+
+#: error:editor_panel.metabox.select_options_count
+msgid "Metabox select field must have between 1 and 100 options."
+msgstr "Trường select trong metabox phải có từ 1 đến 100 lựa chọn."
+
+#: error:editor_panel.metabox.invalid_select_option
+msgid "Metabox select option is invalid or duplicated."
+msgstr "Lựa chọn select trong metabox không hợp lệ hoặc bị trùng."
+
+#: error:editor_panel.metabox.options_select_only
+msgid "Only select fields may declare options."
+msgstr "Chỉ trường select mới được khai báo options."
+
+#: error:editor_panel.invalid_region_for_panel
+msgid "invalid_panel_region: Panel is not allowed in the selected region."
+msgstr "invalid_panel_region: Panel không được phép đặt trong vùng đã chọn."
+
+#: error:admin_ext.pages.requires_schema_3
+msgid "admin_extensions.admin_pages requires manifest_schema >= 3."
+msgstr "admin_extensions.admin_pages yêu cầu manifest_schema >= 3."
+
+#: error:editor_panel.metabox.unknown_render_route
+msgid "Metabox references a render_route_id that does not exist in routes."
+msgstr "metabox tham chiếu render_route_id không tồn tại trong routes."
+
+#: error:editor_panel.metabox.invalid_render_route
+msgid "Metabox render_route_id must target a scoped GET route (admin/session access) without :param parameters."
+msgstr "render_route_id của metabox phải là tuyến GET scoped (access admin/session) không chứa :param."
+
+#: error:editor_panel.metabox.view_role_mismatch
+msgid "Metabox with min_view_role editor cannot target an admin-only route."
+msgstr "metabox min_view_role editor không được trỏ tới route admin."
+
+#: error:editor_panel.metabox.unknown_save_action
+msgid "Metabox references a save_action_id that does not exist in actions."
+msgstr "metabox tham chiếu save_action_id không tồn tại trong actions."
+
+#: error:editor_panel.metabox.edit_role_mismatch
+msgid "Metabox min_edit_role cannot be lower than the save_action_id required_role."
+msgstr "metabox có min_edit_role thấp hơn required_role của save_action_id."
+
+#: error:plugin_tpl.invalid_package_path
+msgid "Plugin template path is invalid."
+msgstr "Đường dẫn template của plugin không hợp lệ."
+
+#: error:plugin_tpl.only_html_under_templates
+msgid "Plugin templates only support safe .html files under templates/."
+msgstr "Template của plugin chỉ hỗ trợ file .html an toàn dưới templates/."
+
+#: error:plugin_tpl.exceeds_512k
+msgid "Plugin template exceeds the 512 KB limit."
+msgstr "Template của plugin vượt quá giới hạn 512 KB."
+
+#: error:plugin_tpl.invalid_name
+msgid "Plugin template name is invalid."
+msgstr "Tên template plugin không hợp lệ."
+
+#: error:plugin_tpl.invalid_rel_html
+msgid "Plugin template must be a safe relative path ending with .html."
+msgstr "Template plugin phải là đường dẫn tương đối an toàn kết thúc bằng .html."
+
+#: error:admin_ext.pages.effective_limit
+msgid "admin_extensions exceeds the limit of 48 effective plugin admin pages."
+msgstr "admin_extensions vượt giới hạn 48 trang quản trị plugin hiệu lực."
+
+#: error:plugin_ui.no_declarative_route
+msgid "No valid GET declarative UI route found."
+msgstr "Không tìm thấy route GET declarative UI hợp lệ."
+
+#: error:plugin_ui.route_admin_only
+msgid "This UI route is restricted to administrators."
+msgstr "Route UI này chỉ dành cho quản trị viên."
+
+#: error:plugin_ui.page_admin_only
+msgid "This UI page is restricted to administrators."
+msgstr "Trang UI này chỉ dành cho quản trị viên."
+
+#: error:plugin_ui.route_not_active
+msgid "Active UI route not found."
+msgstr "Không tìm thấy route UI đang hoạt động."
+
+#: error:plugin_ui.plugin_id_mismatch
+msgid "plugin_id in UI schema does not match the source plugin."
+msgstr "plugin_id trong UI schema không khớp plugin nguồn."
+
+#: error:customer.auth_required
+msgid "Customer authentication required."
+msgstr "Yêu cầu đăng nhập tài khoản khách hàng."
+
+#: error:customer.csrf_invalid
+msgid "Customer CSRF token missing or invalid."
+msgstr "Mã bảo mật CSRF khách hàng thiếu hoặc không hợp lệ."
+
+#: error:customer.account_disabled
+msgid "Customer account is disabled."
+msgstr "Tài khoản khách hàng đã bị vô hiệu hóa."
+
+#: error:customer.invalid_credentials
+msgid "Invalid email or password."
+msgstr "Email hoặc mật khẩu không đúng."
+
+#: error:customer.current_password_required
+msgid "current_password is required when setting new_password."
+msgstr "Cần nhập current_password khi đặt new_password."
+
+#: error:customer.session_invalid
+msgid "Customer session invalid."
+msgstr "Phiên đăng nhập khách hàng không hợp lệ."
+
+#: error:customer.current_password_incorrect
+msgid "Current password is incorrect."
+msgstr "Mật khẩu hiện tại không đúng."
+
+#: error:customer.not_found
+msgid "Customer not found."
+msgstr "Không tìm thấy khách hàng."
+
+#: error:customer.email_exists
+msgid "Customer email already exists."
+msgstr "Email khách hàng đã tồn tại."
+
+#: error:customer.invalid_email
+msgid "Invalid customer email address."
+msgstr "Địa chỉ email khách hàng không hợp lệ."
+
+#: error:customer.invalid_display_name
+msgid "Customer display_name must be at most 120 non-control characters."
+msgstr "Tên hiển thị khách hàng tối đa 120 ký tự và không chứa ký tự điều khiển."
+
+#: error:customer.invalid_status
+msgid "Customer status must be 'active' or 'disabled'."
+msgstr "Trạng thái khách hàng chỉ hỗ trợ 'active' hoặc 'disabled'."
+
+#: error:customer.invalid_meta_type
+msgid "Customer meta must be a JSON object."
+msgstr "Customer meta phải là một JSON object."
+
+#: error:customer.meta_too_large
+msgid "Customer meta exceeds the 64 KiB limit."
+msgstr "Customer meta vượt quá giới hạn 64 KiB."
+
+#: error:customer.invalid_meta_patch
+msgid "Customer meta patch must be a JSON object."
+msgstr "Customer meta patch phải là một JSON object."
+
+#: error:plugin_tpl.not_found
+msgid "Plugin template '{0}' not found."
+msgstr "Không tìm thấy template plugin '{0}'."

@@ -418,13 +418,14 @@ async fn async_main(args: Vec<OsString>) -> Result<(), Box<dyn std::error::Error
         )
         .with_themes_root(paths.themes_dir())
         .with_plugin_db_root(paths.plugin_dbs_dir())
+        .with_media_services(media_store.clone(), coordinator.clone())
         .with_recovery_state(recovery.clone()),
     );
-    let hooks = Arc::new(HookDispatcher::with_async_queue(
+    let hooks = HookDispatcher::shared_with_async_queue(
         plugin_manager.clone(),
         coordinator.maintenance_cancel_rx(),
         shutdown_rx.clone(),
-    ));
+    );
     let content_registry = Arc::new(tokio::sync::RwLock::new(
         storage::content::load_content_type_catalog(&db)
             .await
@@ -494,13 +495,7 @@ async fn async_main(args: Vec<OsString>) -> Result<(), Box<dyn std::error::Error
             shutdown_rx.clone(),
         );
     }
-    crate::plugin::cron::spawn_cron_scheduler(
-        state.db.clone(),
-        state.plugin_manager.clone(),
-        state.coordinator.clone(),
-        crate::routes::plugin::global_cron_guard(),
-        shutdown_rx.clone(),
-    );
+    crate::plugin::jobs::spawn_plugin_workers(&state, shutdown_rx.clone());
 
     crate::seo_sitemap_worker::spawn_sitemap_index_worker(
         state.db.clone(),

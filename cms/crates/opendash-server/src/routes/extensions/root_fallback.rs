@@ -4,18 +4,12 @@ use opendash_core::plugin::RouteMount;
 use super::*;
 use crate::plugin::manager::ResolvedExtensionRoute;
 
-const REDACTED_PUBLIC_COOKIE_NAMES: [&str; 4] =
-    ["session", "od_session", "opendash_session", "od_csrf"];
-
 fn is_cms_auth_cookie(name: &str) -> bool {
     let lower = name.trim().to_ascii_lowercase();
-    REDACTED_PUBLIC_COOKIE_NAMES.contains(&lower.as_str())
+    super::response_fmt::is_reserved_auth_cookie(&lower)
 }
 
-pub(super) fn parse_request_cookies(
-    headers: &HeaderMap,
-    strip_cms_auth: bool,
-) -> BTreeMap<String, String> {
+pub(super) fn parse_request_cookies(headers: &HeaderMap) -> BTreeMap<String, String> {
     let mut cookies = BTreeMap::new();
     for raw in headers.get_all(header::COOKIE) {
         let Ok(text) = raw.to_str() else {
@@ -29,10 +23,7 @@ pub(super) fn parse_request_cookies(
                 continue;
             };
             let key = k.trim();
-            if key.is_empty() || key.len() > 256 || v.len() > 4096 {
-                continue;
-            }
-            if strip_cms_auth && is_cms_auth_cookie(key) {
+            if key.is_empty() || key.len() > 256 || v.len() > 4096 || is_cms_auth_cookie(key) {
                 continue;
             }
             cookies.insert(key.to_owned(), v.trim().to_owned());
@@ -53,10 +44,7 @@ fn sanitize_cookie_header_for_public(raw: &str) -> Option<String> {
     (!kept.is_empty()).then(|| kept.join("; "))
 }
 
-pub(super) fn extract_safe_request_headers(
-    headers: &HeaderMap,
-    strip_cms_auth: bool,
-) -> BTreeMap<String, String> {
+pub(super) fn extract_safe_request_headers(headers: &HeaderMap) -> BTreeMap<String, String> {
     let mut out = BTreeMap::new();
     for (name, val) in headers {
         if out.len() >= 64 {
@@ -75,7 +63,7 @@ pub(super) fn extract_safe_request_headers(
         if raw_v.len() > 4096 {
             continue;
         }
-        if lower == "cookie" && strip_cms_auth {
+        if lower == "cookie" {
             if let Some(filtered) = sanitize_cookie_header_for_public(raw_v) {
                 out.insert(lower, filtered);
             }
@@ -142,6 +130,7 @@ pub(super) fn parse_request_body_payload(
     Ok((parsed, None, raw_utf8))
 }
 
+#[allow(clippy::too_many_arguments)]
 pub(super) fn build_route_request_payload(
     resolved: &ResolvedExtensionRoute,
     method_str: &str,
@@ -150,11 +139,8 @@ pub(super) fn build_route_request_payload(
     uri: &axum::http::Uri,
     headers: &HeaderMap,
     body_parts: Option<(Value, Option<BTreeMap<String, String>>, Option<String>)>,
+    customer: Option<&crate::storage::customers::CustomerView>,
 ) -> Value {
-    let strip_cms_auth = matches!(
-        resolved.route.access,
-        RouteAccess::Public | RouteAccess::Webhook
-    );
     let mut map = serde_json::Map::new();
     map.insert("route_id".into(), Value::String(resolved.route.id.clone()));
     map.insert("method".into(), Value::String(method_str.to_owned()));
@@ -178,12 +164,17 @@ pub(super) fn build_route_request_payload(
     );
     map.insert(
         "headers".into(),
-        serde_json::to_value(extract_safe_request_headers(headers, strip_cms_auth))
-            .unwrap_or(Value::Null),
+        serde_json::to_value(extract_safe_request_headers(headers)).unwrap_or(Value::Null),
     );
     map.insert(
         "cookies".into(),
-        serde_json::to_value(parse_request_cookies(headers, strip_cms_auth)).unwrap_or(Value::Null),
+        serde_json::to_value(parse_request_cookies(headers)).unwrap_or(Value::Null),
+    );
+    map.insert(
+        "customer".into(),
+        customer.map_or(Value::Null, |c| {
+            serde_json::to_value(c).unwrap_or(Value::Null)
+        }),
     );
     if resolved.route.access == RouteAccess::Webhook {
         map.insert(
@@ -204,6 +195,12 @@ pub(super) fn build_route_request_payload(
         }
     }
     Value::Object(map)
+}
+
+pub(super) fn attach_route_files(payload: &mut Value, files: Option<Vec<Value>>) {
+    if let (Some(list), Some(obj)) = (files, payload.as_object_mut()) {
+        obj.insert("files".into(), Value::Array(list));
+    }
 }
 
 fn mark_plugin_response(mut resp: Response) -> Response {
@@ -286,8 +283,25 @@ pub(crate) async fn try_dispatch_root_get(
         }
     };
 
-    let payload =
-        build_route_request_payload(&resolved, "GET", uri.path(), uri.path(), uri, headers, None);
+    let customer = if resolved.route.access == RouteAccess::Public {
+        crate::storage::customers::resolve_customer_session_from_headers(&state.db, headers)
+            .await
+            .map(|s| s.customer)
+    } else {
+        None
+    };
+    let payload = build_route_request_payload(
+        &resolved,
+        "GET",
+        uri.path(),
+        uri.path(),
+        uri,
+        headers,
+        None,
+        customer.as_ref(),
+    );
+    let is_plugin = resolved.owner.kind == opendash_core::hooks::ExtensionOwnerKind::Plugin;
+    let owner_id = resolved.owner.id.clone();
     let resp = match state
         .hooks
         .execute_resolved_route(
@@ -305,9 +319,16 @@ pub(crate) async fn try_dispatch_root_get(
                 &state.db,
                 themes_root,
                 exec.output,
-                exec.render_trusted_html,
-                true,
-                csp_policy,
+                RouteOutputOptions {
+                    render_trusted_html: exec.render_trusted_html,
+                    allow_html_document: true,
+                    allow_theme_layout: true,
+                    plugin_template_owner: is_plugin.then_some(owner_id.as_str()),
+                    plugins_root: Some(state.plugin_manager.plugins_root()),
+                    csp_policy,
+                    customer: customer.as_ref(),
+                    admin_frame: None,
+                },
             )
             .await
         }
@@ -326,7 +347,7 @@ pub(crate) async fn try_dispatch_root_mutation(
     method: &Method,
     headers: &HeaderMap,
     uri: &axum::http::Uri,
-    body: &Bytes,
+    body: axum::body::Body,
     csp_policy: &crate::routes::public::PublicCspPolicy,
 ) -> ApiResult<Option<Response>> {
     let route_method = match *method {
@@ -343,7 +364,7 @@ pub(crate) async fn try_dispatch_root_mutation(
         return Ok(None);
     }
 
-    let resolved = match state
+    let mut resolved = match state
         .hooks
         .resolve_root_extension_route(route_method, path)
         .await
@@ -378,19 +399,31 @@ pub(crate) async fn try_dispatch_root_mutation(
                 "Hệ thống đang tạm khóa thao tác ghi.",
             ))));
         };
-        let parsed_parts = match parse_request_body_payload(headers, body, resolved.route.access) {
+        let (parsed, _upload_guard) = match read_and_parse_extension_body(
+            state.hooks.temp_uploads(),
+            &mut resolved,
+            headers,
+            body,
+        )
+        .await
+        {
             Ok(p) => p,
             Err(r) => return Ok(Some(mark_plugin_response(r))),
         };
-        let payload = build_route_request_payload(
+        resolved.has_active_mutation_lease = true;
+        let mut payload = build_route_request_payload(
             &resolved,
             route_method.as_str(),
             path,
             path,
             uri,
             headers,
-            Some(parsed_parts),
+            Some((parsed.body_val, parsed.form, parsed.raw_utf8)),
+            None,
         );
+        attach_route_files(&mut payload, parsed.files);
+        let is_plugin = resolved.owner.kind == opendash_core::hooks::ExtensionOwnerKind::Plugin;
+        let owner_id = resolved.owner.id.clone();
         let principal = principal_for_role(actor.user.role);
         let resp = match state
             .hooks
@@ -409,9 +442,16 @@ pub(crate) async fn try_dispatch_root_mutation(
                     &state.db,
                     themes_root,
                     exec.output,
-                    exec.render_trusted_html,
-                    true,
-                    csp_policy,
+                    RouteOutputOptions {
+                        render_trusted_html: exec.render_trusted_html,
+                        allow_html_document: true,
+                        allow_theme_layout: true,
+                        plugin_template_owner: is_plugin.then_some(owner_id.as_str()),
+                        plugins_root: Some(state.plugin_manager.plugins_root()),
+                        csp_policy,
+                        customer: None,
+                        admin_frame: None,
+                    },
                 )
                 .await
             }
@@ -481,19 +521,38 @@ pub(crate) async fn try_dispatch_root_mutation(
         Ok(lease) => lease,
         Err(err) => return Ok(Some(mark_plugin_response(err.into_response()))),
     };
-    let parsed_parts = match parse_request_body_payload(headers, body, resolved.route.access) {
+    let (parsed, _upload_guard) = match read_and_parse_extension_body(
+        state.hooks.temp_uploads(),
+        &mut resolved,
+        headers,
+        body,
+    )
+    .await
+    {
         Ok(p) => p,
         Err(r) => return Ok(Some(mark_plugin_response(r))),
     };
-    let payload = build_route_request_payload(
+    resolved.has_active_mutation_lease = true;
+    let customer = if resolved.route.access == RouteAccess::Public {
+        crate::storage::customers::resolve_customer_session_from_headers(&state.db, headers)
+            .await
+            .map(|s| s.customer)
+    } else {
+        None
+    };
+    let mut payload = build_route_request_payload(
         &resolved,
         route_method.as_str(),
         path,
         path,
         uri,
         headers,
-        Some(parsed_parts),
+        Some((parsed.body_val, parsed.form, parsed.raw_utf8)),
+        customer.as_ref(),
     );
+    attach_route_files(&mut payload, parsed.files);
+    let is_plugin = resolved.owner.kind == opendash_core::hooks::ExtensionOwnerKind::Plugin;
+    let owner_id = resolved.owner.id.clone();
     let resp = match state
         .hooks
         .execute_resolved_route(
@@ -511,9 +570,16 @@ pub(crate) async fn try_dispatch_root_mutation(
                 &state.db,
                 themes_root,
                 exec.output,
-                exec.render_trusted_html,
-                true,
-                csp_policy,
+                RouteOutputOptions {
+                    render_trusted_html: exec.render_trusted_html,
+                    allow_html_document: true,
+                    allow_theme_layout: true,
+                    plugin_template_owner: is_plugin.then_some(owner_id.as_str()),
+                    plugins_root: Some(state.plugin_manager.plugins_root()),
+                    csp_policy,
+                    customer: customer.as_ref(),
+                    admin_frame: None,
+                },
             )
             .await
         }

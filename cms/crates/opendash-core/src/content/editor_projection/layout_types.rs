@@ -21,8 +21,39 @@ pub(crate) fn default_all_content_regions() -> Vec<EditorRegion> {
     ]
 }
 
+fn default_metabox_field_type() -> String {
+    "text".to_owned()
+}
+
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum EditorPanelMode {
+    #[default]
+    Action,
+    Metabox,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct MetaboxFieldDecl {
+    pub key: String,
+    pub label: String,
+    #[serde(default = "default_metabox_field_type")]
+    pub field_type: String,
+    #[serde(default)]
+    pub required: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub default_value: Option<serde_json::Value>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub placeholder: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub help: Option<String>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub options: Vec<crate::field_schema::SelectOption>,
+}
+
 /// Panel kinds in the Single Edit Panel Registry (`270-R9`).
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "kind", rename_all = "snake_case")]
 pub enum PanelKind {
     CoreBuiltIn {
@@ -36,6 +67,19 @@ pub enum PanelKind {
         button_label: String,
         confirm_message: Option<String>,
         public_effect: bool,
+    },
+    PluginMetabox {
+        plugin_id: String,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        render_route_path: Option<String>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        save_action_id: Option<String>,
+        #[serde(default, skip_serializing_if = "Vec::is_empty")]
+        fields: Vec<MetaboxFieldDecl>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        height: Option<u32>,
+        #[serde(default = "default_true")]
+        editable: bool,
     },
 }
 

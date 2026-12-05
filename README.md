@@ -74,14 +74,21 @@ git diff --check
 
 ## CodeGraph (Tra cứu mã nguồn & tài liệu)
 
-Chỉ mục CodeGraph hỗ trợ `codegraph_symbol_search`, `codegraph_get_call_graph`, `codegraph_analyze_impact`, `codegraph_get_edit_context`, `codegraph_search_docs`. Sau khi cập nhật tài liệu chính, chạy:
+OpenDash chuẩn hóa trên **CodeGraph CLI + MCP (`codegraph` v1.6+)** xuyên suốt macOS, Linux và Windows (tương thích công cụ MCP `codegraph_explore` trong Antigravity IDE; chỉ mục `.codegraph/` lưu cục bộ và đã được bỏ qua trong `.gitignore`; `@astudioplus/codegraph-mcp` cũ đã ngừng dùng mặc định, chỉ giữ fallback khi đặt `CODEGRAPH_ENGINE_PATH`):
 
-```powershell
+```bash
+# Khởi tạo chỉ mục lần đầu (hoặc đồng bộ tăng dần sau khi merge/đổi code):
+codegraph init -y
+codegraph sync
+# Hoặc dùng script wrapper kiểm tra tài liệu chuẩn + tự động init/sync:
 node cms/scripts/codegraph-index-docs.mjs
 ```
 
-Hoặc truy vấn CLI:
-```powershell
+Tra cứu qua MCP `codegraph_explore`, CLI `codegraph explore <query>`, hoặc wrapper không phụ thuộc hệ điều hành:
+```bash
+node cms/scripts/codegraph-query.mjs status
+node cms/scripts/codegraph-query.mjs explore "customer session"
 node cms/scripts/codegraph-query.mjs symbol HookDispatcher
+node cms/scripts/codegraph-query.mjs callers dispatch
 node cms/scripts/codegraph-query.mjs docs "plugin ABI"
 ```

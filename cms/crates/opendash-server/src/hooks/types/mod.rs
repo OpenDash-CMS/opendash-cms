@@ -31,6 +31,8 @@ mod dispatch_core;
 pub use dispatch_core::*;
 mod dispatch_content;
 pub use dispatch_content::*;
+mod dispatch_custom;
+pub use dispatch_custom::*;
 mod dispatch_async;
 pub use dispatch_async::*;
 mod render_hooks;

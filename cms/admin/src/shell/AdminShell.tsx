@@ -27,9 +27,11 @@ export {
 
 import {
   buildMenuTree,
+  getAdminSubLabel,
   getSiteToolMenuId,
   isActiveDeclaredOptionsPage,
   NavIcon,
+  resolvePluginPageParentId,
   type NavigationGroup,
   type OptionsPageMenuItem,
 } from './AdminShellMenu';
@@ -65,6 +67,8 @@ interface AdminShellProps {
   schemaSettingsContent: React.ReactNode;
   contentStructureContent?: React.ReactNode;
   optionsPageContent?: React.ReactNode;
+  pluginPages?: import('../api/plugins.ts').PluginAdminPageItem[];
+  pluginPageContent?: React.ReactNode;
   postsContent: React.ReactNode;
   pagesContent: React.ReactNode;
   patternsContent: React.ReactNode;
@@ -85,9 +89,9 @@ interface AdminShellProps {
 export const AdminShell: React.FC<AdminShellProps> = ({
   user, setupRequired, authUsername, authPassword, statusMessage, isError, statusErrorCode, onDismissStatus, isProcessing,
   onUsernameChange, onPasswordChange, onSetup, onLogin, onLogout,
-  route, routeForbidden, cptTypes, cptTaxonomies, optionsPages = [], onNavigateHash, hasUnsavedChanges,
+  route, routeForbidden, cptTypes, cptTaxonomies, optionsPages = [], pluginPages = [], onNavigateHash, hasUnsavedChanges,
   devMode = false, devTheme = null, devPlugins = [], devSyncing = false, onSyncDevManifest,
-  contentContent, schemaSettingsContent, contentStructureContent, optionsPageContent,
+  contentContent, schemaSettingsContent, contentStructureContent, optionsPageContent, pluginPageContent,
   postsContent, pagesContent, patternsContent, mediaContent, contactContent, taxonomyContent, dashboardContent,
   pluginsContent, usersContent, profileContent, toolsContent, settingsContent, themesContent,
   libraryContent, studioContent,
@@ -95,12 +99,13 @@ export const AdminShell: React.FC<AdminShellProps> = ({
   const { __, _x, setSection } = useI18n();
   const [mobileOpen, setMobileOpen] = useState(false);
 
-  const menuTree = buildMenuTree(cptTypes, user?.role === 'admin', cptTaxonomies, optionsPages);
+  const menuTree = buildMenuTree(cptTypes, user?.role === 'admin', cptTaxonomies, optionsPages, pluginPages);
   const visibleMenu = menuTree.filter(item => !item.adminOnly || user?.role === 'admin');
   const activeOptionsPageMeta = route.view === 'options-page' && route.typeKey
     ? optionsPages.find(page => page.page_key === route.typeKey) ?? null
     : null;
   const activeParentId =
+    resolvePluginPageParentId(route, pluginPages) ??
     getSiteToolMenuId(route) ?? (route.view === 'contact'
       ? 'contact'
       : route.view === 'cpt' && route.typeKey
@@ -216,24 +221,12 @@ export const AdminShell: React.FC<AdminShellProps> = ({
     route.view === 'users' ? (route.sub === 'new' ? '#/users/new' : '#/users') :
     route.rawHash.split('?')[0];
   const activeChild = activeParent?.children?.find(child => child.hash === selectedNavHash);
-  const subLabels: Record<string, string> = {
-    list: __("List"), new: __("Add new"), edit: _x("Edit", "shell.edit"), library: __("Library"),
-    general: __("General"), multilingual: __("Multilingual"), reading: __("Homepage & posts"), permalinks: __("Permalinks"), seo: __("SEO"), forms: __("Contact"), inbox: __("Contact"), contact: __("Contact"), smtp: __("Email notifications"),
-    'content-types': __("Content types"), taxonomies: __("Taxonomies"), 'field-groups': __("Field groups"), 'options-pages': __("Options pages"), view: __("Options page"),
-    themes: __("Themes"), editor: __("Theme code editor"), code: __("Plugin code editor"), menus: __("Menus"),
-    definitions: __("Custom taxonomies"), terms: _x("Terms", "shell.terms"),
-    options: __("Theme options"), health: __("System health"),
-    'media-reconcile': __("Media reconciliation"), backup: __("Backup & restore"),
-    redirects: __("Redirects"), '404-log': __("404 Monitor"),
-    search: __("Search index"),
-    install: __("Install"), profile: __("My profile"),
-  };
   const [siteTitle, setSiteTitle] = useState('OpenDash');
   useEffect(() => { let active = true; if (user) void getGeneralSettings().then(settings => { if (active) setSiteTitle(settings.site_title); }).catch(() => {}); return () => { active = false; }; }, [user?.id]);
   const pageTitle = routeForbidden
     ? __("403 Access denied")
-    : route.view === 'media' ? __("Media library") : route.view === 'plugins' && route.sub === 'code' ? subLabels.code
-    : activeChild?.label ?? (route.sub === 'edit' ? `${activeParent?.label ?? ''} · ${_x("Edit", "shell.edit")} #${route.entryId ?? ''}` : subLabels[route.sub]) ?? activeParent?.label ?? _x("Dashboard", "shell.dashboard");
+    : route.view === 'media' ? __("Media library") : route.view === 'plugins' && route.sub === 'code' ? getAdminSubLabel('code', __, _x)
+    : activeChild?.label ?? (route.sub === 'edit' ? `${activeParent?.label ?? ''} · ${_x("Edit", "shell.edit")} #${route.entryId ?? ''}` : getAdminSubLabel(route.sub, __, _x)) ?? activeParent?.label ?? _x("Dashboard", "shell.dashboard");
   const documentSection = user ? pageTitle : __("Admin sign in");
   useEffect(() => { setSection(documentSection); }, [documentSection, setSection]);
   const breadcrumbParts = [
@@ -575,6 +568,9 @@ export const AdminShell: React.FC<AdminShellProps> = ({
                 )}
                 {user && route.view === 'options-page' && (
                   <div className="od-admin-card min-w-0">{optionsPageContent}</div>
+                )}
+                {user && route.view === 'plugin-page' && (
+                  <div className="od-admin-card min-w-0">{pluginPageContent}</div>
                 )}
                 {user?.role === 'admin' && route.view === 'settings' && (
                   <div className="od-admin-card min-w-0">

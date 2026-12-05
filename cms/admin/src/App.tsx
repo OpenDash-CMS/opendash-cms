@@ -49,6 +49,8 @@ import { AdminToolsOutlet } from './features/operations/AdminToolsOutlet.tsx';
 import { clearRedirectsDrafts, discardRedirectsDraft } from './features/operations/redirectsDraftStore.ts';
 import { useAdminPlugins } from './features/plugins/useAdminPlugins.ts';
 import { PluginCodeEditor } from './features/plugins/PluginCodeEditor.tsx';
+import { PluginAdminPageView } from './features/plugins/PluginAdminPageView.tsx';
+import { usePluginPages } from './features/plugins/usePluginPages.ts';
 import { TaxonomyPage } from './features/taxonomy/TaxonomyPage.tsx';
 import { TaxonomyDefinitionsPage } from './features/taxonomy/TaxonomyDefinitionsPage.tsx';
 import { PatternsPage } from './features/patterns/PatternsPage.tsx';
@@ -100,6 +102,7 @@ const AppContent: React.FC = () => {
   const [cptTypes, setCptTypes] = useState<api.OwnedContentTypeWithSettings[]>([]);
   const [cptTaxonomies, setCptTaxonomies] = useState<Record<string, Array<{ key: string; label: string }>>>({});
   const [optionsPages, setOptionsPages] = useState<OptionsPageMenuItem[]>([]);
+  const { pluginPages, pluginPagesLoaded, loadPluginPages, clearPluginPages } = usePluginPages();
   const [localeState, setLocaleState] = useState<AdminLocaleState>(EMPTY_ADMIN_LOCALE_STATE);
   const [selectedSchemaTypeKey, setSelectedSchemaTypeKey] = useState<string | null>(null);
   const [siteInstanceId, setSiteInstanceId] = useState<string>('default-site');
@@ -358,12 +361,9 @@ const AppContent: React.FC = () => {
     try {
       const list = await api.getPlugins();
       setPlugins(list);
-      if (list.length > 0) {
-        setSelectedPluginId(prev => (prev && list.some(p => p.id === prev) ? prev : list[0].id));
-      }
-    } catch (err) {
-      handleApiError(err, _x("Could not load plugins.", "app.plugin_list_error"));
-    }
+      if (list.length > 0) setSelectedPluginId(prev => (prev && list.some(p => p.id === prev) ? prev : list[0].id));
+      await loadPluginPages();
+    } catch (err) { handleApiError(err, _x("Could not load plugins.", "app.plugin_list_error")); }
   };
 
   useEffect(() => {
@@ -392,7 +392,7 @@ const AppContent: React.FC = () => {
       const summary = parts.length > 0 ? parts.join(' · ') : '0';
       setStatus(() => __("Synced Dev Manifest ({{summary}}).", { summary }), false);
       setThemeRevision(v => v + 1);
-      await Promise.all([loadCptTypes(), loadPlugins()]);
+      await Promise.all([loadCptTypes(), loadPlugins(), loadPluginPages()]);
     } catch (err) {
       handleApiError(err, __("Could not sync Dev Manifest."));
     } finally {
@@ -415,7 +415,7 @@ const AppContent: React.FC = () => {
         setAuthUnfilteredPolicy(auth.unfiltered_html_policy ?? null);
         setCsrfToken(auth.csrf_token);
         setStatus(() => __("Signed in: {{username}} ({{role}})", { username: auth.user.username, role: auth.user.role === "admin" ? __("Admin") : __("Editor") }));
-        await Promise.all([loadCptTypes(), loadLocales()]);
+        await Promise.all([loadCptTypes(), loadLocales(), loadPluginPages()]);
         if (auth.user.role === 'admin') {
           await loadPlugins();
         }
@@ -485,7 +485,7 @@ const AppContent: React.FC = () => {
       setCsrfToken(res.csrf_token);
       setAuthPassword('');
       setStatus(() => __("Signed in successfully."), false);
-      await Promise.all([loadCptTypes(), loadLocales()]);
+      await Promise.all([loadCptTypes(), loadLocales(), loadPluginPages()]);
       if (res.user.role === 'admin') {
         await loadPlugins();
       }
@@ -523,6 +523,7 @@ const AppContent: React.FC = () => {
       setAccountContextId(null);
       setAccountContextRole(null);
       setPlugins([]);
+      clearPluginPages();
       setSelectedPluginId('');
       setPluginRunOutput('');
       setBuilderReset(value => value + 1);
@@ -624,6 +625,7 @@ const AppContent: React.FC = () => {
       routeForbidden={Boolean(user && !isRouteAllowed(route, user.role))}
       cptTypes={cptTypes}
       optionsPages={optionsPages}
+      pluginPages={pluginPages}
       cptTaxonomies={Object.fromEntries(Object.entries(cptTaxonomies).map(([type, terms]) => [
         type, terms.map(term => ({
           ...term, label: term.key === 'category' ? __("Categories") : term.key === 'tag' ? __("Tags") : term.label,
@@ -737,21 +739,16 @@ const AppContent: React.FC = () => {
           />
         ) : undefined
       }
-      optionsPageContent={
-        route.view === 'options-page' && route.typeKey ? (
-          <CustomOptionsPageView
-            key={`${siteInstanceId}:${user?.id ?? 'none'}:${route.typeKey}`}
-            pageKey={route.typeKey}
-            user={user}
-            siteInstanceId={siteInstanceId}
-            csrfToken={csrfToken}
-            localeState={localeState}
-            onApiError={scopedTaxonomyApiError}
-            onDirtyChange={markSchemaDirty}
-            onNavigateHash={navigateHash}
-          />
-        ) : null
-      }
+      optionsPageContent={route.view === 'options-page' && route.typeKey ? (
+        <CustomOptionsPageView key={`${siteInstanceId}:${user?.id ?? 'none'}:${route.typeKey}`}
+          pageKey={route.typeKey} user={user} siteInstanceId={siteInstanceId} csrfToken={csrfToken}
+          localeState={localeState} onApiError={scopedTaxonomyApiError} onDirtyChange={markSchemaDirty} onNavigateHash={navigateHash} />
+      ) : null}
+      pluginPageContent={route.view === 'plugin-page' ? <PluginAdminPageView
+        key={`${siteInstanceId}:${user?.id ?? 'none'}:${route.pluginId ?? ''}:${route.pluginPageKey ?? ''}`}
+        pluginId={route.pluginId} pageKey={route.pluginPageKey} pluginPages={pluginPages} pagesLoaded={pluginPagesLoaded}
+        csrfToken={csrfToken} onNavigateHash={navigateHash}
+        onUnauthorized={() => handleApiError(new api.ApiClientError(401, __("Please sign in to use the builder.")), __("Please sign in to use the builder."))} /> : null}
       profileContent={
         <UserProfilePanel onDirtyChange={setters.profile}
           csrfToken={csrfToken}
@@ -809,7 +806,7 @@ const AppContent: React.FC = () => {
       />}
       pluginsContent={route.view === 'plugins' && route.sub === 'code'
         ? <PluginCodeEditor pluginId={route.pluginId} plugins={plugins} csrfToken={csrfToken} onNavigateHash={navigateHash} onDirtyChange={setters.pluginEditor} onPluginsChanged={() => void loadPlugins()} onApiError={handleApiError} />
-        : <PluginsPanel onDirtyChange={setters.plugins} onNavigateHash={navigateHash}
+        : <PluginsPanel onDirtyChange={setters.plugins} onNavigateHash={navigateHash} onPluginsChanged={() => { void loadPlugins(); }}
         mode={route.view === 'plugins' && route.sub === 'install' ? 'install' : 'list'}
         plugins={plugins}
         devPlugins={devPlugins}

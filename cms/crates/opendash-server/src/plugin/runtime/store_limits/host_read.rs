@@ -1,6 +1,5 @@
 use super::*;
 #[allow(clippy::too_many_arguments)]
-
 pub async fn execute_host_read_request_for_owner(
     db: &SqlitePool,
     owner_kind: ExtensionOwnerKind,
@@ -12,6 +11,40 @@ pub async fn execute_host_read_request_for_owner(
     secrets_root: Option<&Path>,
     plugin_db: Option<&crate::storage::plugin_db::PluginDbManager>,
     smtp_service: Option<&crate::smtp::SmtpService>,
+    req: HostReadRequest,
+) -> HostOperationResponse {
+    execute_host_read_request_for_owner_with_roots(
+        db,
+        owner_kind,
+        plugin_id,
+        manifest,
+        execution_mode,
+        principal,
+        action_caps,
+        secrets_root,
+        plugin_db,
+        smtp_service,
+        None,
+        None,
+        req,
+    )
+    .await
+}
+
+#[allow(clippy::too_many_arguments)]
+pub async fn execute_host_read_request_for_owner_with_roots(
+    db: &SqlitePool,
+    owner_kind: ExtensionOwnerKind,
+    plugin_id: &str,
+    manifest: &PluginManifest,
+    execution_mode: HookExecutionMode,
+    principal: ExecutionPrincipal,
+    action_caps: Option<&[String]>,
+    secrets_root: Option<&Path>,
+    plugin_db: Option<&crate::storage::plugin_db::PluginDbManager>,
+    smtp_service: Option<&crate::smtp::SmtpService>,
+    themes_root: Option<&Path>,
+    plugins_root: Option<&Path>,
     req: HostReadRequest,
 ) -> HostOperationResponse {
     if let Err(msg) =
@@ -137,72 +170,24 @@ pub async fn execute_host_read_request_for_owner(
             limit,
             offset,
             published_only,
+            ext,
         } => {
-            if !opendash_core::content::valid_content_type_key(&type_key) {
-                return HostOperationResponse::err("Invalid content type.");
-            }
-            let effective_opt =
-                match crate::storage::content::load_effective_content_schema(db, &type_key).await {
-                    Ok(opt) => opt,
-                    Err(e) => return HostOperationResponse::err(e.1.to_string()),
-                };
-            let Some(effective) = effective_opt else {
-                return HostOperationResponse::ok_data(json!({ "items": [], "total": 0 }));
-            };
-            if is_public_scope
-                && (effective.base.status != ProviderStatus::Active
-                    || !effective.base.descriptor.settings.public)
-            {
-                return HostOperationResponse::ok_data(json!({ "items": [], "total": 0 }));
-            }
-            let resolved_locale = match locale {
-                Some(raw) => match settings::resolve_requested_locale(db, Some(&raw)).await {
-                    Ok(l) => Some(l),
-                    Err(e) => return HostOperationResponse::err(e.1.to_string()),
-                },
-                None => None,
-            };
-            let clamped_limit = limit.unwrap_or(20).clamp(1, 50) as i64;
-            let clamped_offset = offset.unwrap_or(0).min(10_000) as i64;
-            let eff_published = is_public_scope || published_only.unwrap_or(false);
-            let filters = entries::EntryFilters {
-                category_id: None,
-                tag_id: None,
-                taxonomy_key: None,
-                term_id: None,
-                include_descendants: false,
-                locale: resolved_locale.clone(),
-            };
-            let (rows, total) = match plugin_storage::list_entries_for_host(
+            super::host_read_ext::handle_content_list_read(
                 db,
-                &type_key,
-                clamped_limit,
-                clamped_offset,
-                filters,
-                eff_published,
+                owner_kind,
+                manifest,
+                action_caps,
+                actor_role,
                 is_public_scope,
+                principal == ExecutionPrincipal::Admin,
+                type_key,
+                locale,
+                limit,
+                offset,
+                published_only,
+                ext,
             )
             .await
-            {
-                Ok(result) => result,
-                Err(e) => return HostOperationResponse::err(e.1.to_string()),
-            };
-            let items: Vec<Value> = rows
-                .into_iter()
-                .map(|entry| {
-                    project_entry_for_host(
-                        owner_kind,
-                        manifest,
-                        action_caps,
-                        actor_role,
-                        is_public_scope,
-                        &type_key,
-                        &effective,
-                        entry,
-                    )
-                })
-                .collect();
-            HostOperationResponse::ok_data(json!({ "items": items, "total": total }))
         }
         HostReadRequest::ContentTrashGet {
             type_key,
@@ -337,7 +322,7 @@ pub async fn execute_host_read_request_for_owner(
                             "thumbnail_url": thumbnail_url,
                             "width": Some(details.asset.width),
                             "height": Some(details.asset.height),
-                            "alt": Value::Null,
+                            "alt": details.asset.alt_text,
                             "variants": details.variants,
                             "webp_srcset": details.webp_srcset,
                             "fallback_srcset": details.fallback_srcset,
@@ -467,6 +452,43 @@ pub async fn execute_host_read_request_for_owner(
                 return HostOperationResponse::err("SMTP mail delivery service is not configured.");
             };
             host_ops::execute_plugin_mail_send(smtp, plugin_id, req).await
+        }
+        req @ (HostReadRequest::CustomerGet { .. }
+        | HostReadRequest::CustomerList { .. }
+        | HostReadRequest::CustomerCreate { .. }
+        | HostReadRequest::CustomerUpdate { .. }
+        | HostReadRequest::CustomerVerifyPassword { .. }) => {
+            if owner_kind != ExtensionOwnerKind::Plugin {
+                return HostOperationResponse::err("od.customer is only available to plugins.");
+            }
+            host_ops::execute_plugin_customer_request(db, req).await
+        }
+        HostReadRequest::TemplateRender { template, data } => {
+            if owner_kind != ExtensionOwnerKind::Plugin {
+                return HostOperationResponse::err(
+                    "od.renderTemplate is only available to plugins.",
+                );
+            }
+            host_ops::execute_plugin_template_render(
+                db,
+                themes_root,
+                plugins_root,
+                plugin_id,
+                template,
+                data,
+            )
+            .await
+        }
+        HostReadRequest::CustomHookEmit(_)
+        | HostReadRequest::CustomFilterApply(_)
+        | HostReadRequest::MediaUpload(_)
+        | HostReadRequest::MediaDelete(_)
+        | HostReadRequest::TaxonomyCreate(_)
+        | HostReadRequest::TaxonomyUpdate(_)
+        | HostReadRequest::TaxonomyDelete(_)
+        | HostReadRequest::JobEnqueue(_)
+        | HostReadRequest::JobStatus(_) => {
+            HostOperationResponse::err("P4 host operation requires runtime extras.")
         }
     }
 }

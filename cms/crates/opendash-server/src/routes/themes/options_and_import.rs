@@ -202,8 +202,7 @@ pub async fn theme_activate(
                             plugins.active_theme_manifest().await
                         {
                             if runtime_manifest
-                                .hooks
-                                .contains(&opendash_core::hooks::HookEvent::ThemeAfterActivate)
+                                .has_core_hook(opendash_core::hooks::HookEvent::ThemeAfterActivate)
                             {
                                 hooks.enqueue_async(crate::hooks::AsyncHookJob {
                                     event: opendash_core::hooks::HookEvent::ThemeAfterActivate,
@@ -221,9 +220,11 @@ pub async fn theme_activate(
                             }
                             if runtime_manifest.filters.iter().any(|f| {
                                 matches!(
-                                    f,
-                                    opendash_core::hooks::HookEvent::FilterSeoHead
-                                        | opendash_core::hooks::HookEvent::FilterEntryView
+                                    f.core_event(),
+                                    Some(
+                                        opendash_core::hooks::HookEvent::FilterSeoHead
+                                            | opendash_core::hooks::HookEvent::FilterEntryView
+                                    )
                                 )
                             }) {
                                 let _handle = crate::storage::plugin_projections::spawn_recompute_owner_projections_batched(

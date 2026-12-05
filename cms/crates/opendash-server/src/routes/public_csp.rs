@@ -124,6 +124,7 @@ pub fn rendered_layout_with_csp_policy(
             (header::X_CONTENT_TYPE_OPTIONS, "nosniff".to_owned()),
             (header::REFERRER_POLICY, referrer_policy.to_owned()),
             (header::CACHE_CONTROL, "no-store".to_owned()),
+            (header::VARY, "Cookie".to_owned()),
         ],
         Html(html),
     )
@@ -154,6 +155,24 @@ pub fn rendered_layout_with_form_csp(html: String, allow_form_self: bool) -> Res
 
 pub fn rendered_layout(html: String) -> Response {
     rendered_layout_with_form_csp(html, false)
+}
+
+/// Fixed same-origin Admin iframe response for authenticated `/api/p/{pkg}/*` UI views.
+pub fn rendered_admin_plugin_frame_response(html: String) -> Response {
+    let csp = "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'self'";
+    (
+        [
+            (header::CONTENT_TYPE, "text/html; charset=utf-8"),
+            (header::CONTENT_SECURITY_POLICY, csp),
+            (header::X_FRAME_OPTIONS, "SAMEORIGIN"),
+            (header::X_CONTENT_TYPE_OPTIONS, "nosniff"),
+            (header::REFERRER_POLICY, "same-origin"),
+            (header::CACHE_CONTROL, "no-store"),
+            (header::VARY, "Cookie"),
+        ],
+        Html(html),
+    )
+        .into_response()
 }
 
 fn safe_host_origin(headers: &HeaderMap, runtime_cfg: Option<&RuntimeConfigV1>) -> Option<String> {

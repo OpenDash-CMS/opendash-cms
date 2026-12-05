@@ -1,5 +1,5 @@
 import { metadataLabel } from '../../i18n/metadata.ts';
-import { reconcileSeoAcceptance, seoAuthoringForSave } from "./seoDraft.ts";
+import { reconcileSeoAcceptance } from "./seoDraft.ts";
 import { useEditorSaveShortcut } from './useEditorSaveShortcut.ts';
 import { useAdminConfirm } from '../../components/AdminConfirmProvider.tsx';
 import { __, useI18n } from '../../i18n/index.tsx';
@@ -30,6 +30,8 @@ import type { ContentEntryRecord, ContentFieldValue, TranslationLinkSummary } fr
 import { editorDraftStore, diffEditorPayload, type EditorDraftPayload } from './EditorDraftStore.ts';
 import { slugFromTitle } from './singleEditHelpers.ts';
 import { PanelRegionRenderer } from './PanelRegionRenderer.tsx';
+import { buildCompositeEntrySavePayload } from './entrySavePayload.ts';
+import { applyMetaboxSaveOutcome, MetaboxBridgeRegistry, metaboxPendingStore, runMetaboxSaveActions } from './metaboxHelpers.ts';
 import { SingleEditBuilderPromptDialog } from './SingleEditBuilderPromptDialog.tsx';
 import { SingleEditTranslationsPanel } from './SingleEditTranslationsPanel.tsx';
 import {
@@ -134,6 +136,11 @@ export const SingleEditWorkspace: React.FC<SingleEditWorkspaceProps> = ({
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [actionOutputs, setActionOutputs] = useState<Record<string, string>>({});
   const [actionBusy, setActionBusy] = useState<Record<string, boolean>>({});
+  const metaboxRegistryRef = useRef<MetaboxBridgeRegistry | null>(null);
+  if (!metaboxRegistryRef.current) metaboxRegistryRef.current = new MetaboxBridgeRegistry();
+  const [metaboxValues, setMetaboxValues] = useState<Record<string, Record<string, unknown>>>({});
+  const [metaboxErrors, setMetaboxErrors] = useState<Record<string, string>>({});
+  const metaboxDirtyRef = useRef(false);
   const [pendingActionConfirmation, setPendingActionConfirmation] = useState<{
     pluginId: string;
     actionId: string;
@@ -209,6 +216,7 @@ export const SingleEditWorkspace: React.FC<SingleEditWorkspaceProps> = ({
     setMediaPicker(null);
     setPendingActionConfirmation(null);
     setTrashedBlockedReason(null);
+    metaboxDirtyRef.current = false;
   }, [mediaScopeKey]);
   const applyMediaSelection = (target: FieldMediaPickerTarget, ids: string[]) => {
     const current = draftRef.current;
@@ -516,7 +524,19 @@ export const SingleEditWorkspace: React.FC<SingleEditWorkspaceProps> = ({
         setEditRevision(0);
         setHasLocalRestoredDraft(Boolean(restored?.dirty_fields.length));
         applyPayload(draftRef.current);
-        setDirty(Boolean(restored?.dirty_fields.length));
+        const pendingMb = entryId !== null ? metaboxPendingStore.take(typeKey, entryId) : null;
+        if (pendingMb) {
+          metaboxRegistryRef.current?.hydrateValues(pendingMb.valuesByPanel);
+          setMetaboxValues(pendingMb.valuesByPanel);
+          setMetaboxErrors(pendingMb.errorsByPanel);
+          metaboxDirtyRef.current = Object.keys(pendingMb.errorsByPanel).length > 0;
+        } else {
+          metaboxRegistryRef.current?.clear();
+          setMetaboxValues({});
+          setMetaboxErrors({});
+          metaboxDirtyRef.current = false;
+        }
+        setDirty(Boolean(restored?.dirty_fields.length) || metaboxDirtyRef.current);
         setConfig(freshCfg);
         if (layoutUnavailable) {
           setStatusNote(__("Could not load theme templates. Content and the previous selection are retained; reload before selecting a new template."));
@@ -662,71 +682,26 @@ export const SingleEditWorkspace: React.FC<SingleEditWorkspaceProps> = ({
     }
 
     setFieldErrors({});
+    setMetaboxErrors({});
     revisions.abortAndClearInflight();
     saveInFlightRef.current = true;
     setSaving(true);
     setStatusNote(null);
 
-    // Send ONLY active editable fields (hidden LocationRules/read-only fields stay omitted to preserve DB values).
-    const submitValues: Record<string, ContentFieldValue> = {};
-    for (const [fk, eff] of Object.entries(config.effective_fields)) {
-      if ((activeFieldKeys && !activeFieldKeys.has(fk)) || !eff.editable || !supportAllowsField(typeKey, fk, effectiveSettings)) {
-        continue;
-      }
-      if (snapshot.cleared_fields.includes(fk)) {
-        submitValues[fk] = null;
-      } else if (fk in snapshot.values) {
-        submitValues[fk] = snapshot.values[fk];
-      }
-    }
-
     try {
-      const payload = {
-        ...(themeKeyDirtyRef.current ? {
-          [typeKey === 'page' ? 'page_layout_key' : 'custom_template_key']: selectedThemeKeyRef.current,
-        } : {}),
-        expected_version: entryId === null ? undefined : (snapshot.version ?? undefined),
-        expected_schema_token: expectedSchemaToken,
-        title: snapshot.title.trim(),
-        slug: snapshot.slug.trim(),
-        publication_status: nextPublication,
-        ...((effectiveSettings.supports.includes('builder') || snapshot.content_mode === 'editor') &&
-            baselineRef.current?.content_mode !== snapshot.content_mode
-          ? { content_mode: snapshot.content_mode } : {}),
-        values: submitValues,
-        // Omitted term_ids retains existing links; [] only clears by user edit.
-        term_ids: baselineRef.current && diffEditorPayload(baselineRef.current, snapshot).includes('term_ids')
-          ? snapshot.term_ids : undefined,
-        // Primary Category is writable only while category remains eligible for post.
-        // Omitted means preserve; explicit null means clear the previous choice.
-        ...(typeKey === 'post' && config.taxonomies.includes('category')
-          && baselineRef.current?.primary_category_term_id !== snapshot.primary_category_term_id
-          ? { primary_category_term_id: snapshot.primary_category_term_id } : {}),
-        ...(effectiveSettings.hierarchical && (baselineRef.current?.parent_id !== snapshot.parent_id || snapshot.parent_id != null)
-          ? { parent_id: snapshot.parent_id ?? null } : {}),
-        ...((effectiveSettings.hierarchical || effectiveSettings.supports.includes('menu_order')) && baselineRef.current?.menu_order !== snapshot.menu_order
-          ? { menu_order: snapshot.menu_order ?? 0 } : {}),
-        ...(entryId === null ? { auto_unique_slug: true } : {}),
-        ...(entryId === null && localeState.hasMultipleLocales && entryLocale ? { locale: entryLocale } : {}),
-        ...(canWriteRouteRef.current ? {
-          custom_path: snapshot.custom_path?.trim() ? snapshot.custom_path.trim() : null,
-        } : {}),
-        ...(canWriteSeoRef.current ? seoAuthoringForSave(snapshot) : {}),
-        ...(canWriteSeoRef.current ? { seo: {
-          title: snapshot.seo?.title?.trim() || null,
-          description: snapshot.seo?.description?.trim() || null,
-          og_image_id: snapshot.seo?.og_image_id?.trim() || null,
-          canonical_url: snapshot.seo?.canonical_url?.trim() || null,
-          noindex: Boolean(snapshot.seo?.noindex),
-        }} : {}),
-        ...(customCreatedAt ? { created_at: customCreatedAt } : {}),
-        ...(customUpdatedAt ? { updated_at: customUpdatedAt } : {}),
-      };
-
-      const res =
-        entryId === null
-          ? await createEntryComposite(typeKey, payload, csrfToken)
-          : await updateEntryComposite(typeKey, entryId, payload, csrfToken);
+      const flushedMetabox = metaboxRegistryRef.current
+        ? await metaboxRegistryRef.current.flushAll(metaboxValues, 250) : metaboxValues;
+      const payload = buildCompositeEntrySavePayload({
+        typeKey, entryId, snapshot, baseline: baselineRef.current, config, effectiveSettings,
+        nextPublication, expectedSchemaToken, activeFieldKeys,
+        themeKeyDirty: themeKeyDirtyRef.current, selectedThemeKey: selectedThemeKeyRef.current,
+        hasMultipleLocales: localeState.hasMultipleLocales, entryLocale,
+        canWriteRoute: canWriteRouteRef.current, canWriteSeo: canWriteSeoRef.current,
+        customCreatedAt, customUpdatedAt,
+      });
+      const res = entryId === null
+        ? await createEntryComposite(typeKey, payload, csrfToken)
+        : await updateEntryComposite(typeKey, entryId, payload, csrfToken);
       if (requestEpoch !== editorDraftStore.getSessionEpoch() || activeDraftKeyRef.current !== draftKey) return null;
       setEntryLocale(res.entry.locale ?? entryLocale);
       if (res.entry.translations) setTranslations(res.entry.translations);
@@ -813,13 +788,21 @@ export const SingleEditWorkspace: React.FC<SingleEditWorkspaceProps> = ({
         setEditRevision(editRevisionRef.current);
       }
       void revisions.refreshRevisionCount();
-      setStatusNote(hasNewerChanges
-        ? __("Saved snapshot v{{value1}}; newer edits remain unsaved.", { value1: res.entry.version })
-        : __("Saved successfully (v{{value1}}).", { value1: res.entry.version }));
-      if (entryId === null && navigateOnCreate) {
-        onNavigateHash(`${listHashPrefix}/${res.entry.id}/edit`);
-      }
-      return res.entry.id;
+      const mbResult = await runMetaboxSaveActions(
+        config, res.entry, flushedMetabox, csrfToken, __("Could not save metabox data."),
+      );
+      metaboxRegistryRef.current?.notifyEntrySaved(res.entry);
+      return applyMetaboxSaveOutcome({
+        typeKey, entryId, navigateOnCreate, savedEntry: res.entry, flushedMetabox,
+        errors: mbResult.errors, hasNewerChanges, listHashPrefix,
+        messages: {
+          mbFailed: __("Metabox values failed to save. Fix highlighted panels and save again."),
+          snapshot: __("Saved snapshot v{{value1}}; newer edits remain unsaved.", { value1: res.entry.version }),
+          ok: __("Saved successfully (v{{value1}}).", { value1: res.entry.version }),
+        },
+        setMetaboxValues, setMetaboxErrors, setMetaboxDirty: d => { metaboxDirtyRef.current = d; },
+        setDirty, onDirtyChange, setStatusNote, onNavigateHash,
+      });
     } catch (err) {
       if (requestEpoch !== editorDraftStore.getSessionEpoch() || activeDraftKeyRef.current !== draftKey
           || activeMediaScopeRef.current !== mediaScopeKey) return null;
@@ -1177,6 +1160,11 @@ export const SingleEditWorkspace: React.FC<SingleEditWorkspaceProps> = ({
         dirty={dirty}
         onDelete={entryId !== null && baselineRef.current?.version !== null && baselineRef.current?.version !== undefined ? () => void handleDelete() : undefined}
         onToggleCollapse={pid => setCollapsedPanels(prev => ({ ...prev, [pid]: !prev[pid] }))}
+        metaboxRegistry={metaboxRegistryRef.current ?? undefined}
+        metaboxValues={metaboxValues}
+        metaboxErrors={metaboxErrors}
+        onMetaboxValuesChange={(pid, next) => setMetaboxValues(prev => ({ ...prev, [pid]: next }))}
+        onMetaboxDirty={() => { metaboxDirtyRef.current = true; setDirty(true); onDirtyChange(true); }}
         onTitleChange={nextTitle => {
           const nextSlug = draftRef.current?.slug_touched ? slug : slugFromTitle(nextTitle);
           setTitle(nextTitle);

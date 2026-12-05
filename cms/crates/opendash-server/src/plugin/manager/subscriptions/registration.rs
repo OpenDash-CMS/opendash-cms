@@ -61,7 +61,7 @@ impl PluginManager {
         let cache = self.ensure_manifest_cache().await?;
         Ok(cache
             .into_iter()
-            .filter_map(|(id, item)| item.manifest.hooks.contains(&event).then_some(id))
+            .filter_map(|(id, item)| item.manifest.has_core_hook(event).then_some(id))
             .collect())
     }
 }
@@ -73,19 +73,19 @@ impl PluginManager {
         let mut subs = Vec::new();
         let cache = self.ensure_manifest_cache().await?;
         for (id, item) in cache {
-            if item.manifest.hooks.contains(&event) {
+            if let Some(priority) = item.manifest.hook_priority_for_core(event) {
                 subs.push(ExtensionSubscriber {
-                    priority: item.manifest.hook_priority,
+                    priority,
                     owner: RuntimeOwner::plugin(id),
                     theme_fence: None,
                 });
             }
         }
         if let Some(theme) = self.ensure_active_theme_cache().await?
-            && theme.manifest.hooks.contains(&event)
+            && let Some(priority) = theme.manifest.hook_priority_for_core(event)
         {
             subs.push(ExtensionSubscriber {
-                priority: theme.manifest.hook_priority,
+                priority,
                 owner: RuntimeOwner::theme(theme.theme_id),
                 theme_fence: Some((theme.revision_id, theme.selection_version)),
             });
@@ -105,9 +105,10 @@ impl PluginManager {
         let mut subs: Vec<(i32, String)> = cache
             .into_iter()
             .filter_map(|(id, item)| {
-                (item.manifest.hooks.contains(&event)
-                    && item.manifest.can_read_content_type(type_key))
-                .then_some((item.manifest.hook_priority, id))
+                item.manifest
+                    .hook_priority_for_core(event)
+                    .filter(|_| item.manifest.can_read_content_type(type_key))
+                    .map(|p| (p, id))
             })
             .collect();
         subs.sort_by(|a, b| (a.0, &a.1).cmp(&(b.0, &b.1)));
@@ -123,21 +124,22 @@ impl PluginManager {
         let mut subs = Vec::new();
         let cache = self.ensure_manifest_cache().await?;
         for (id, item) in cache {
-            if item.manifest.hooks.contains(&event) && item.manifest.can_read_content_type(type_key)
+            if item.manifest.can_read_content_type(type_key)
+                && let Some(priority) = item.manifest.hook_priority_for_core(event)
             {
                 subs.push(ExtensionSubscriber {
-                    priority: item.manifest.hook_priority,
+                    priority,
                     owner: RuntimeOwner::plugin(id),
                     theme_fence: None,
                 });
             }
         }
         if let Some(theme) = self.ensure_active_theme_cache().await?
-            && theme.manifest.hooks.contains(&event)
             && theme.manifest.can_read_content_type(type_key)
+            && let Some(priority) = theme.manifest.hook_priority_for_core(event)
         {
             subs.push(ExtensionSubscriber {
-                priority: theme.manifest.hook_priority,
+                priority,
                 owner: RuntimeOwner::theme(theme.theme_id),
                 theme_fence: Some((theme.revision_id, theme.selection_version)),
             });
@@ -159,8 +161,10 @@ impl PluginManager {
             .filter_map(|(id, item)| {
                 let matches_type =
                     type_key.is_none_or(|tk| item.manifest.can_read_content_type(tk));
-                (item.manifest.filters.contains(&event) && matches_type)
-                    .then_some((item.manifest.hook_priority, id))
+                item.manifest
+                    .filter_priority_for_core(event)
+                    .filter(|_| matches_type)
+                    .map(|p| (p, id))
             })
             .collect();
         subs.sort_by(|a, b| (a.0, &a.1).cmp(&(b.0, &b.1)));
@@ -177,9 +181,9 @@ impl PluginManager {
         let cache = self.ensure_manifest_cache().await?;
         for (id, item) in cache {
             let matches_type = type_key.is_none_or(|tk| item.manifest.can_read_content_type(tk));
-            if item.manifest.filters.contains(&event) && matches_type {
+            if matches_type && let Some(priority) = item.manifest.filter_priority_for_core(event) {
                 subs.push(ExtensionSubscriber {
-                    priority: item.manifest.hook_priority,
+                    priority,
                     owner: RuntimeOwner::plugin(id),
                     theme_fence: None,
                 });
@@ -187,9 +191,9 @@ impl PluginManager {
         }
         if let Some(theme) = self.ensure_active_theme_cache().await? {
             let matches_type = type_key.is_none_or(|tk| theme.manifest.can_read_content_type(tk));
-            if theme.manifest.filters.contains(&event) && matches_type {
+            if matches_type && let Some(priority) = theme.manifest.filter_priority_for_core(event) {
                 subs.push(ExtensionSubscriber {
-                    priority: theme.manifest.hook_priority,
+                    priority,
                     owner: RuntimeOwner::theme(theme.theme_id),
                     theme_fence: Some((theme.revision_id, theme.selection_version)),
                 });
@@ -212,12 +216,12 @@ impl PluginManager {
         let mut subs = Vec::new();
         let cache = self.ensure_manifest_cache().await?;
         for (id, item) in cache {
-            if item.manifest.filters.contains(&event) {
+            if let Some(priority) = item.manifest.filter_priority_for_core(event) {
                 let revision_key = item
                     .revision_digest
                     .unwrap_or_else(|| format!("gen:{}", item.revision_generation));
                 subs.push(RenderFilterSubscriber {
-                    priority: item.manifest.hook_priority,
+                    priority,
                     owner: RuntimeOwner::plugin(id),
                     revision_key,
                     render_cache: item.manifest.render_cache,
@@ -226,10 +230,10 @@ impl PluginManager {
             }
         }
         if let Some(theme) = self.ensure_active_theme_cache().await?
-            && theme.manifest.filters.contains(&event)
+            && let Some(priority) = theme.manifest.filter_priority_for_core(event)
         {
             subs.push(RenderFilterSubscriber {
-                priority: theme.manifest.hook_priority,
+                priority,
                 owner: RuntimeOwner::theme(theme.theme_id),
                 revision_key: format!("{}:v{}", theme.revision_digest, theme.selection_version),
                 render_cache: theme.manifest.render_cache,

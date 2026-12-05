@@ -237,6 +237,7 @@ pub(crate) async fn render_search_response_for_locale(
             entry: None,
             list_pages: None,
             search: &search_view,
+            current_customer: services.and_then(|s| s.current_customer.as_ref()),
         },
         &mut budget,
         cache,

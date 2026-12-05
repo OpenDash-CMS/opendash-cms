@@ -46,9 +46,9 @@ pub struct ThemeFunctionsSpec {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub min_host_version: Option<String>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub hooks: Vec<crate::hooks::HookEvent>,
+    pub hooks: Vec<crate::hooks::HookSubscriptionDecl>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub filters: Vec<crate::hooks::HookEvent>,
+    pub filters: Vec<crate::hooks::HookSubscriptionDecl>,
     #[serde(default = "default_theme_hook_priority")]
     pub hook_priority: i32,
     #[serde(default, skip_serializing_if = "Option::is_none")]

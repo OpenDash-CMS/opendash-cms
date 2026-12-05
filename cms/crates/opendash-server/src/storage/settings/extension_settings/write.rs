@@ -42,10 +42,12 @@ pub async fn put_plugin_settings(
         .as_deref()
         .and_then(|raw| opendash_core::plugin::PluginManifest::from_json_str(raw).ok())
         .is_some_and(|manifest| {
-            manifest
-                .filters
-                .iter()
-                .any(|f| matches!(f, HookEvent::FilterSeoHead | HookEvent::FilterEntryView))
+            manifest.filters.iter().any(|f| {
+                matches!(
+                    f.core_event(),
+                    Some(HookEvent::FilterSeoHead | HookEvent::FilterEntryView)
+                )
+            })
         });
     put_owner_settings(
         db,

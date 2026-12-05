@@ -60,7 +60,10 @@ pub(crate) fn attach_host_origin_guards(
                 .is_some_and(|c| {
                     c.split(';')
                         .filter_map(|p| p.trim().split_once('='))
-                        .any(|(k, _)| k == crate::auth::SESSION_COOKIE_NAME)
+                        .any(|(k, _)| {
+                            k == crate::auth::SESSION_COOKIE_NAME
+                                || k == crate::storage::customers::CUSTOMER_SESSION_COOKIE_NAME
+                        })
                 });
             let has_bearer_only = !has_session_cookie
                 && request
@@ -72,9 +75,15 @@ pub(crate) fn attach_host_origin_guards(
             let mut origin_valid = request.headers().get_all(header::ORIGIN).iter().count() <= 1;
             let is_public_ext_mutation =
                 is_mutation && request.uri().path().starts_with("/api/public/p/");
+            let is_customer_bootstrap = *request.method() == axum::http::Method::POST
+                && matches!(
+                    request.uri().path(),
+                    "/api/customer/register" | "/api/customer/login"
+                );
             let is_public_contact_submit = (*request.method() == axum::http::Method::POST
                 && request.uri().path().starts_with("/api/public/contact/"))
-                || is_public_ext_mutation;
+                || is_public_ext_mutation
+                || is_customer_bootstrap;
             if origin_valid && is_mutation && !is_public_contact_submit {
                 let expected_origin = format!("http://{expected_host}");
                 let origin_present = request.headers().contains_key(header::ORIGIN);

@@ -58,6 +58,22 @@ impl RouteMount {
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
+pub enum ContentListSort {
+    #[default]
+    #[serde(alias = "id_desc")]
+    Newest,
+    #[serde(alias = "id_asc")]
+    Oldest,
+    TitleAsc,
+    TitleDesc,
+    #[serde(alias = "menu_order_asc")]
+    MenuOrder,
+    #[serde(alias = "updated_at_desc")]
+    UpdatedDesc,
+}
+
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
 pub enum RouteAccess {
     #[default]
     Public,
@@ -80,6 +96,8 @@ pub struct ExtensionRouteDecl {
     pub capabilities: Vec<String>,
     #[serde(default, skip_serializing_if = "RenderCachePolicy::is_default")]
     pub cache: RenderCachePolicy,
+    #[serde(default, skip_serializing_if = "super::permissions_validate::is_false")]
+    pub accepts_multipart: bool,
 }
 
 /// Match a normalized request subpath (with or without leading `/`) against a declared route path.
@@ -114,6 +132,48 @@ pub fn match_route_path(
     Some(params)
 }
 
+pub(super) fn validate_v4_manifest_gate(manifest: &PluginManifest) -> Result<(), &'static str> {
+    let uses_v4_features = !manifest.permissions.custom_hooks_emit.is_empty()
+        || manifest.permissions.media_write
+        || manifest.permissions.taxonomy_write
+        || manifest.permissions.jobs_enqueue
+        || manifest.permissions.http.iter().any(|u| {
+            let t = u.trim();
+            t == "*" || t.eq_ignore_ascii_case("https://*")
+        })
+        || manifest.routes.iter().any(|r| r.accepts_multipart)
+        || manifest
+            .hooks
+            .iter()
+            .chain(manifest.filters.iter())
+            .any(|sub| {
+                matches!(sub, crate::hooks::HookSubscriptionDecl::Detailed { .. })
+                    || sub.is_custom()
+            })
+        || manifest.actions.iter().any(|a| {
+            a.capabilities.iter().any(|c| {
+                matches!(
+                    c.as_str(),
+                    "custom_hooks" | "media_write" | "taxonomy_write" | "jobs"
+                )
+            })
+        })
+        || manifest.routes.iter().any(|r| {
+            r.capabilities.iter().any(|c| {
+                matches!(
+                    c.as_str(),
+                    "custom_hooks" | "media_write" | "taxonomy_write" | "jobs"
+                )
+            })
+        });
+    if uses_v4_features && (manifest.manifest_schema < 4 || manifest.min_host_version.is_none()) {
+        return Err(
+            "v4 extensibility features (custom hooks/filters, priority, multipart/media_write, taxonomy_write, jobs, wildcard http) require manifest_schema >= 4 and a min_host_version declaration.",
+        );
+    }
+    Ok(())
+}
+
 impl PluginManifest {
     pub fn from_json_str(json_str: &str) -> Result<Self, &'static str> {
         Self::from_json_with_package_assets(json_str).map(|(manifest, _)| manifest)
@@ -126,6 +186,7 @@ impl PluginManifest {
         let mut raw_val: serde_json::Value =
             serde_json::from_str(json_str).map_err(|_| "JSON manifest không hợp lệ.")?;
         let mut public_assets = Vec::new();
+        let mut admin_ext: Option<crate::admin_extensions::AdminExtensions> = None;
         if let Some(obj) = raw_val.as_object_mut() {
             public_assets = super::public_assets::take_public_assets(obj)?;
             // Admin extensions are persisted in the owner-aware registry, not in
@@ -142,6 +203,9 @@ impl PluginManifest {
                 if schema < 2 {
                     return Err("admin_extensions yêu cầu manifest_schema >= 2.");
                 }
+                if !value.admin_pages.is_empty() && schema < 3 {
+                    return Err("admin_extensions.admin_pages yêu cầu manifest_schema >= 3.");
+                }
                 let actions = obj
                     .get("actions")
                     .and_then(serde_json::Value::as_array)
@@ -157,6 +221,7 @@ impl PluginManifest {
                     })
                     .unwrap_or_default();
                 value.validate("plugin", &actions)?;
+                admin_ext = Some(value);
             }
             if let Some(top_fg) = obj.remove("field_groups") {
                 let decl = obj
@@ -176,137 +241,14 @@ impl PluginManifest {
         let manifest: Self =
             serde_json::from_value(raw_val).map_err(|_| "JSON manifest không hợp lệ.")?;
         manifest.validate()?;
+        if let Some(ext) = admin_ext.as_ref() {
+            ext.validate_plugin_routes(&manifest.routes)?;
+        }
         Ok((manifest, public_assets))
     }
 
     pub fn validate(&self) -> Result<(), &'static str> {
-        if self.api_version != PLUGIN_ABI_VERSION {
-            return Err("Chỉ hỗ trợ api_version 1.");
-        }
-        if !matches!(self.manifest_schema, 1..=4) {
-            return Err("Unsupported manifest_schema (only 1 to 4 are supported).");
-        }
-        if self.manifest_schema == 4 && self.min_host_version.is_none() {
-            return Err("manifest_schema 4 requires a min_host_version declaration.");
-        }
-        if let Some(domain) = self.text_domain.as_deref() {
-            crate::l10n::validate_extension_text_domain(domain)
-                .map_err(|_| "Invalid text_domain in manifest.json.")?;
-        }
-        if !self.declarations.field_groups.is_empty() && self.manifest_schema < 2 {
-            return Err("field_groups trong plugin.json chỉ hợp lệ khi manifest_schema >= 2.");
-        }
-        if !self.editor_panels.is_empty() && self.manifest_schema < 2 {
-            return Err("editor_panels trong plugin.json chỉ hợp lệ khi manifest_schema >= 2.");
-        }
-        if self.editor_panels.len() > 16 {
-            return Err("plugin.json không được khai báo quá 16 editor_panels.");
-        }
-        if (!self.permissions.content_read_private.is_empty()
-            || !self.permissions.content_write_private.is_empty())
-            && (self.manifest_schema < 2 || self.min_host_version.is_none())
-        {
-            return Err(
-                "content_read_private và content_write_private chỉ hợp lệ khi manifest_schema >= 2 và có khai báo min_host_version.",
-            );
-        }
-        let uses_lifecycle_v011 = !self.permissions.content_trash_read.is_empty()
-            || !self.permissions.content_restore.is_empty()
-            || !self.permissions.content_purge.is_empty()
-            || self.actions.iter().any(|action| {
-                action.capabilities.iter().any(|cap| {
-                    matches!(
-                        cap.as_str(),
-                        "content_trash_read" | "content_restore" | "content_purge"
-                    )
-                })
-            });
-        let uses_v3_features = uses_lifecycle_v011
-            || self.entrypoint == "plugin.js"
-            || self.render_cache != RenderCachePolicy::ByRoute
-            || !self.routes.is_empty()
-            || !self.filters.is_empty()
-            || !self.settings_schema.is_empty()
-            || !self.cron.is_empty()
-            || self.permissions.content_read_all_public
-            || self.permissions.taxonomy_read
-            || self.permissions.media_read
-            || self.permissions.site_options_read
-            || self.permissions.plugin_settings_read
-            || !self.permissions.plugin_secrets_read.is_empty()
-            || !self.permissions.content_delete.is_empty()
-            || !self.declarations.options_pages.is_empty()
-            || self.hooks.iter().any(|h| {
-                !matches!(
-                    h,
-                    crate::hooks::HookEvent::PageAfterSave
-                        | crate::hooks::HookEvent::ContentBeforeSave
-                        | crate::hooks::HookEvent::ContentAfterSave
-                )
-            });
-        if uses_v3_features && (self.manifest_schema < 3 || self.min_host_version.is_none()) {
-            return Err(
-                "v3 extension features (plugin.js, filters, settings_schema, options_pages, v3 permissions, v3 lifecycle hooks) require manifest_schema >= 3 and a min_host_version declaration.",
-            );
-        }
-        validate_min_host_version(self.min_host_version.as_deref())?;
-        crate::plugin::validate_cron_decls(&self.cron)?;
-        if uses_lifecycle_v011
-            && !self
-                .min_host_version
-                .as_deref()
-                .is_some_and(|min_ver| host_satisfies_min_version(min_ver, "0.1.1"))
-        {
-            return Err(
-                "Advanced lifecycle permissions (content_trash_read, content_restore, content_purge) require min_host_version >= 0.1.1.",
-            );
-        }
-        if !validate_semver(&self.version) {
-            return Err("Phiên bản plugin không đúng định dạng SemVer 2.0.0.");
-        }
-        validate_plugin_id(&self.id)?;
-        if self.name.trim().is_empty() || self.name.chars().count() > 100 {
-            return Err("Tên plugin không hợp lệ.");
-        }
-        if self.description.chars().count() > 500 {
-            return Err("Mô tả plugin quá dài.");
-        }
-        if self.entrypoint != "plugin.wasm" && self.entrypoint != "plugin.js" {
-            return Err("Entrypoint must be 'plugin.wasm' or 'plugin.js'.");
-        }
-        validate_hooks_and_filters(&self.hooks, &self.filters, false)?;
-        let secret_keys = validate_settings_schema(&self.settings_schema)?;
-        validate_permissions(&self.permissions, &secret_keys)?;
-        validate_actions(&self.actions, &self.permissions)?;
-        validate_routes(&self.routes, &self.permissions)?;
-        let mut seen_panel_keys = HashSet::new();
-        for fg in &self.declarations.field_groups {
-            seen_panel_keys.insert(fg.local_key.as_str());
-        }
-        for ep in &self.editor_panels {
-            ep.validate()?;
-            if !seen_panel_keys.insert(ep.local_key.as_str()) {
-                return Err(
-                    "local_key trong editor_panels bị trùng lặp hoặc trùng với field_groups.",
-                );
-            }
-            let Some(act) = self.action(&ep.action_id) else {
-                return Err("editor_panels tham chiếu action_id không tồn tại trong actions.");
-            };
-            let min_edit = ep
-                .min_edit_role
-                .unwrap_or(crate::content::FieldRole::Editor);
-            let act_role = if act.required_role == "admin" {
-                crate::content::FieldRole::Admin
-            } else {
-                crate::content::FieldRole::Editor
-            };
-            if min_edit < act_role {
-                return Err("editor_panels có min_edit_role thấp hơn required_role của action.");
-            }
-        }
-        self.declarations.validate()?;
-        Ok(())
+        validate_plugin_manifest_rules(self)
     }
 
     pub fn runtime_kind(&self) -> crate::hooks::ExtensionRuntimeKind {
@@ -382,6 +324,49 @@ impl PluginManifest {
 
     pub fn action(&self, id: &str) -> Option<&PluginActionDeclaration> {
         self.actions.iter().find(|a| a.id == id)
+    }
+
+    pub fn has_core_hook(&self, ev: crate::hooks::HookEvent) -> bool {
+        self.hooks.iter().any(|sub| sub.matches_core(ev))
+    }
+
+    pub fn hook_priority_for_core(&self, ev: crate::hooks::HookEvent) -> Option<i32> {
+        self.hooks
+            .iter()
+            .find(|sub| sub.matches_core(ev))
+            .map(|sub| sub.effective_priority(self.hook_priority))
+    }
+
+    pub fn has_core_filter(&self, ev: crate::hooks::HookEvent) -> bool {
+        self.filters.iter().any(|sub| sub.matches_core(ev))
+    }
+
+    pub fn filter_priority_for_core(&self, ev: crate::hooks::HookEvent) -> Option<i32> {
+        self.filters
+            .iter()
+            .find(|sub| sub.matches_core(ev))
+            .map(|sub| sub.effective_priority(self.hook_priority))
+    }
+
+    pub fn custom_hook_priority(&self, event: &str) -> Option<i32> {
+        self.hooks
+            .iter()
+            .find(|sub| sub.matches_custom(event))
+            .map(|sub| sub.effective_priority(self.hook_priority))
+    }
+
+    pub fn custom_filter_priority(&self, filter_name: &str) -> Option<i32> {
+        self.filters
+            .iter()
+            .find(|sub| sub.matches_custom(filter_name))
+            .map(|sub| sub.effective_priority(self.hook_priority))
+    }
+
+    pub fn can_emit_custom_hook(&self, event: &str) -> bool {
+        self.permissions
+            .custom_hooks_emit
+            .iter()
+            .any(|pat| super::custom_hook_pattern_matches(pat, event))
     }
 
     pub fn is_http_allowed_with_method(&self, method: &str, target_url: &str) -> bool {
@@ -460,7 +445,22 @@ impl PluginManifest {
         }
 
         for allowed in &self.permissions.http {
-            if let Ok(allowed_parsed) = url::Url::parse(allowed) {
+            let trimmed = allowed.trim();
+            if trimmed == "*" {
+                if matches!(target_scheme.as_str(), "http" | "https")
+                    && matches!(target_port, Some(80 | 443))
+                {
+                    return true;
+                }
+                continue;
+            }
+            if trimmed.eq_ignore_ascii_case("https://*") {
+                if target_scheme == "https" && target_port == Some(443) {
+                    return true;
+                }
+                continue;
+            }
+            if let Ok(allowed_parsed) = url::Url::parse(trimmed) {
                 if target.scheme() == allowed_parsed.scheme()
                     && target.host_str() == allowed_parsed.host_str()
                     && target.port_or_known_default() == allowed_parsed.port_or_known_default()
@@ -473,19 +473,59 @@ impl PluginManifest {
     }
 
     pub fn is_http_allowed(&self, target_url: &str) -> bool {
-        let Ok(target) = url::Url::parse(target_url) else {
-            return false;
-        };
-        for allowed in &self.permissions.http {
-            if let Ok(allowed_parsed) = url::Url::parse(allowed) {
-                if target.scheme() == allowed_parsed.scheme()
-                    && target.host_str() == allowed_parsed.host_str()
-                    && target.port_or_known_default() == allowed_parsed.port_or_known_default()
-                {
-                    return true;
-                }
-            }
-        }
-        false
+        self.is_http_allowed_with_method("GET", target_url)
     }
+}
+
+fn valid_custom_hook_emit_segment(seg: &str) -> bool {
+    let bytes = seg.as_bytes();
+    (2..=48).contains(&bytes.len())
+        && bytes[0].is_ascii_lowercase()
+        && bytes[1..]
+            .iter()
+            .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || *b == b'_')
+}
+
+/// Validate one entry in `permissions.custom_hooks_emit` (`*`, `<ns>/*`, `filter:<ns>/*`, or valid custom name).
+pub fn valid_custom_hook_emit_pattern(raw: &str) -> bool {
+    let trimmed = raw.trim();
+    if trimmed == "*" {
+        return true;
+    }
+    if crate::hooks::valid_custom_hook_name(trimmed)
+        || crate::hooks::valid_custom_filter_name(trimmed)
+    {
+        return true;
+    }
+    let body = trimmed.strip_prefix("filter:").unwrap_or(trimmed);
+    let Some(ns) = body.strip_suffix("/*") else {
+        return false;
+    };
+    !matches!(ns, "core" | "action" | "route" | "cron" | "job")
+        && valid_custom_hook_emit_segment(ns)
+}
+
+/// Check whether `pattern` authorizes emitting `event`.
+pub fn custom_hook_pattern_matches(pattern: &str, event: &str) -> bool {
+    let pat = pattern.trim();
+    if pat == "*" {
+        return true;
+    }
+    if pat == event {
+        return true;
+    }
+    if let Some(pat_ns) = pat
+        .strip_prefix("filter:")
+        .and_then(|s| s.strip_suffix("/*"))
+    {
+        return event
+            .strip_prefix("filter:")
+            .and_then(|s| s.split_once('/'))
+            .is_some_and(|(ns, _)| ns == pat_ns);
+    }
+    if let Some(pat_ns) = pat.strip_suffix("/*") {
+        return !event.starts_with("filter:")
+            && event.split_once('/').is_some_and(|(ns, _)| ns == pat_ns);
+    }
+    false
 }

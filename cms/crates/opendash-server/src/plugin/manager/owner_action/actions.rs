@@ -314,13 +314,15 @@ impl PluginManager {
                         || !manifest.permissions.network.is_empty()
                 }
                 "mail_send" => manifest.permissions.mail_send,
+                "customer_read" => manifest.permissions.customer_read,
+                "customer_write" => manifest.permissions.customer_write,
                 "taxonomy_read" => manifest.permissions.taxonomy_read,
                 "media_read" => manifest.permissions.media_read,
                 "site_options_read" => manifest.permissions.site_options_read,
                 "plugin_settings_read" => manifest.permissions.plugin_settings_read,
                 "plugin_secrets_read" => !manifest.permissions.plugin_secrets_read.is_empty(),
                 "log" => true,
-                _ => false,
+                _ => crate::plugin::host_ops::extra_action_cap_allowed(&manifest, cap.as_str()),
             };
             if !allowed {
                 return Err(mk_err(

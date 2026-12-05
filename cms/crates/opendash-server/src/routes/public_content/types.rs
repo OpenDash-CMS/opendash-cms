@@ -48,6 +48,7 @@ pub(crate) struct PublicRenderServices {
     pub origin_host: String,
     pub csp_policy: crate::routes::public::PublicCspPolicy,
     pub preview_theme: Option<crate::storage::theme::ActiveTheme>,
+    pub current_customer: Option<crate::storage::customers::CustomerView>,
 }
 
 pub(super) struct PublicRouteContext<'a> {
@@ -76,6 +77,7 @@ pub(super) struct PublicRouteContext<'a> {
     pub(super) entry: Option<&'a content_render::EntryView>,
     pub(super) list_pages: Option<&'a BTreeMap<String, i64>>,
     pub(super) search: &'a content_render::SearchView,
+    pub(super) current_customer: Option<&'a crate::storage::customers::CustomerView>,
 }
 
 pub struct ResolvedPublicHtml {
@@ -222,6 +224,7 @@ pub(super) async fn render_resolved_public_template_html_with_surface(
             menus_by_slot: menus.clone(),
             inspection: &inspection,
             related_entries: related_entries.clone(),
+            current_customer: route_ctx.current_customer,
         },
     )
     .await?;
@@ -383,6 +386,50 @@ pub(super) async fn render_resolved_public_template_html_with_surface(
                     active,
                     target_key.strip_prefix("page_layout:"),
                 ),
+                theme_context: context,
+                precompiled_shell: inspection.precompiled_shell,
+                template_data: Some(owned_td),
+            })
+        }
+        TemplateResolution::PluginFallback {
+            plugin_id,
+            target_key,
+            html,
+            loader_templates,
+            combined_digest,
+        } => {
+            let td_ref = owned_td.as_render_data(site_ctx);
+            let effective_fmt = if !budget.shared_l10n.is_empty() {
+                crate::template_sec::RenderFormattingConfig {
+                    timezone: fmt_cfg.timezone.clone(),
+                    date_format: fmt_cfg.date_format.clone(),
+                    time_format: fmt_cfg.time_format.clone(),
+                    l10n_locale: Some(budget.shared_locale_code.clone()),
+                    l10n_domain: budget.shared_domain.clone(),
+                    l10n_catalogs: budget.shared_l10n.clone(),
+                }
+            } else {
+                fmt_cfg
+            };
+            let rendered_html = crate::storage::plugin_templates::render_resolved_plugin_template(
+                &plugin_id,
+                &target_key,
+                &html,
+                &combined_digest,
+                &loader_templates,
+                &context,
+                Some(&slot_html),
+                &effective_fmt,
+                &mut budget.render_budget,
+                td_ref.query_bridge.as_ref(),
+            )
+            .await?;
+            Ok(ResolvedPublicHtml {
+                html: rendered_html,
+                has_active_contact_form: false,
+                needs_blocks_js: false,
+                used_entry_content: !slot_html.is_empty(),
+                canvas_layout: false,
                 theme_context: context,
                 precompiled_shell: inspection.precompiled_shell,
                 template_data: Some(owned_td),

@@ -18,7 +18,7 @@ use crate::{
         validate_single_query,
     },
     routes::{
-        public_content::{PublicRenderServices, extract_origin_host},
+        public_content::{PublicRenderServices, build_public_render_services},
         search::{SearchRateLimiter, peer_rate_limit_key},
         themes::ThemeStoreRoot,
     },
@@ -137,7 +137,7 @@ pub async fn public_fallback_with_admin_bar(
     headers: HeaderMap,
     method: axum::http::Method,
     axum::extract::OriginalUri(uri): axum::extract::OriginalUri,
-    body: axum::body::Bytes,
+    body: axum::body::Body,
 ) -> ApiResult<Response> {
     if matches!(
         method,
@@ -159,7 +159,7 @@ pub async fn public_fallback_with_admin_bar(
             &method,
             &headers,
             &uri,
-            &body,
+            body,
             &csp_policy,
         )
         .await?
@@ -214,23 +214,19 @@ pub async fn public_page(
     RawQuery(raw): RawQuery,
 ) -> ApiResult<Response> {
     let default_locale = settings::get_default_locale_code(&db).await?;
-    let preview_theme = match resolve_preview_theme_for_request(
+    let services = match build_public_render_services(
         &db,
         themes_root.as_ref().map(|Extension(r)| r.0.as_path()),
+        hooks,
+        render_cache,
+        csp_policy,
         &headers,
         raw.as_deref(),
     )
     .await
     {
-        Ok(t) => t,
+        Ok(s) => s,
         Err(resp) => return Ok(resp),
-    };
-    let services = PublicRenderServices {
-        hooks,
-        render_cache,
-        origin_host: extract_origin_host(&headers),
-        csp_policy,
-        preview_theme,
     };
     let peer_key = peer_rate_limit_key(peer.as_ref());
     match render_home_for_locale(
@@ -360,8 +356,9 @@ pub(crate) fn maybe_dev_error_overlay(err: ApiError, locale: &str) -> ApiResult<
 }
 
 pub use super::public_csp::{
-    PublicCspPolicy, effective_public_csp_policy, rendered_layout, rendered_layout_with_csp_policy,
-    rendered_layout_with_effective_csp, rendered_layout_with_form_csp, resolve_services_csp_policy,
+    PublicCspPolicy, effective_public_csp_policy, rendered_admin_plugin_frame_response,
+    rendered_layout, rendered_layout_with_csp_policy, rendered_layout_with_effective_csp,
+    rendered_layout_with_form_csp, resolve_services_csp_policy,
 };
 
 #[cfg(test)]

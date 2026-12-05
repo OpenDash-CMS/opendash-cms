@@ -1,5 +1,7 @@
 #[path = "plugin/admin_extensions.rs"]
 mod admin_extensions;
+#[path = "plugin/admin_ui_and_metabox.rs"]
+mod admin_ui_and_metabox;
 #[path = "plugin/content_hooks.rs"]
 mod content_hooks;
 #[path = "plugin/content_type_bridge.rs"]
@@ -8,6 +10,8 @@ mod content_type_bridge;
 mod current_packages;
 #[path = "plugin/custom_routes.rs"]
 mod custom_routes;
+#[path = "plugin/customer_accounts.rs"]
+mod customer_accounts;
 #[path = "plugin/declarative_ui.rs"]
 mod declarative_ui;
 #[path = "plugin/domain_bridge.rs"]
@@ -16,6 +20,8 @@ mod domain_bridge;
 mod entry_lifecycle_host_ops;
 #[path = "plugin/extensibility_e2e.rs"]
 mod extensibility_e2e;
+#[path = "plugin/extensibility_p4.rs"]
+mod extensibility_p4;
 #[path = "plugin/folder_async_cron_widgets.rs"]
 mod folder_async_cron_widgets;
 #[path = "plugin/host_actions.rs"]
@@ -40,5 +46,7 @@ mod render_hooks_cache;
 mod revisions;
 #[path = "plugin/taxonomy_bridge.rs"]
 mod taxonomy_bridge;
+#[path = "plugin/templates_override.rs"]
+mod templates_override;
 #[path = "plugin/unified_js_runtime.rs"]
 mod unified_js_runtime;

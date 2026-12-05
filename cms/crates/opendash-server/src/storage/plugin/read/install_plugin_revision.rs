@@ -1,27 +1,5 @@
 use super::*;
-pub async fn install_plugin_revision(
-    db_pool: &SqlitePool,
-    plugins_root: &Path,
-    manifest: &PluginManifest,
-    manifest_json: &str,
-    wasm_bytes: &[u8],
-    extensions: Option<&opendash_core::admin_extensions::AdminExtensions>,
-    blocks: &[(BlockSchema, String)],
-) -> Result<i64, PluginStorageError> {
-    install_plugin_revision_with_l10n(
-        db_pool,
-        plugins_root,
-        manifest,
-        manifest_json,
-        wasm_bytes,
-        extensions,
-        blocks,
-        &BTreeMap::new(),
-    )
-    .await
-}
-#[allow(clippy::too_many_arguments)]
-pub async fn install_plugin_revision_with_l10n(
+pub async fn install_plugin_revision_with_l10n_and_templates(
     db_pool: &SqlitePool,
     plugins_root: &Path,
     manifest: &PluginManifest,
@@ -30,6 +8,7 @@ pub async fn install_plugin_revision_with_l10n(
     extensions: Option<&opendash_core::admin_extensions::AdminExtensions>,
     blocks: &[(BlockSchema, String)],
     l10n_files: &BTreeMap<String, Vec<u8>>,
+    template_files: &BTreeMap<String, Vec<u8>>,
 ) -> Result<i64, PluginStorageError> {
     if crate::storage::storage_layout::is_calendar(db_pool)
         .await
@@ -41,6 +20,7 @@ pub async fn install_plugin_revision_with_l10n(
             wasm_bytes: wasm_bytes.to_vec(),
             blocks: blocks.to_vec(),
             l10n_files: l10n_files.clone(),
+            template_files: template_files.clone(),
             public_assets: Vec::new(),
             accepted_files: None,
         };
@@ -64,13 +44,15 @@ pub async fn install_plugin_revision_with_l10n(
                 PluginStorageError::Internal(e.1.into_owned())
             }
         })?;
-    let revision_digest = compute_plugin_revision_digest_with_l10n(
-        manifest_json,
-        wasm_bytes,
-        extensions,
-        blocks_json.as_deref(),
-        (!l10n_files.is_empty()).then_some(l10n_files),
-    );
+    let revision_digest =
+        super::super::revision_templates::compute_plugin_revision_digest_with_l10n_and_templates(
+            manifest_json,
+            wasm_bytes,
+            extensions,
+            blocks_json.as_deref(),
+            (!l10n_files.is_empty()).then_some(l10n_files),
+            (!template_files.is_empty()).then_some(template_files),
+        );
     let run_uuid = crate::auth::generate_random_token();
     // Check version collision before staging on disk
     let existing_by_version: Option<(i64, String)> = sqlx::query_as(
@@ -108,7 +90,7 @@ pub async fn install_plugin_revision_with_l10n(
         }
     }
 
-    stage_and_publish_plugin_revision_with_l10n(
+    super::write::stage_and_publish_plugin_revision_with_l10n_and_templates(
         plugins_root,
         &run_uuid,
         &revision_digest,
@@ -117,6 +99,7 @@ pub async fn install_plugin_revision_with_l10n(
         extensions,
         blocks_json.as_deref(),
         l10n_files,
+        template_files,
     )
     .map_err(PluginStorageError::Internal)?;
 
@@ -584,12 +567,10 @@ pub async fn content_hook_subscriptions(
     let mut subs = Vec::new();
     for (id, json) in rows {
         match PluginManifest::from_json_str(&json) {
-            Ok(manifest)
-                if manifest.id == id
-                    && manifest.hooks.contains(&event)
-                    && manifest.can_read_content_type(type_key) =>
-            {
-                subs.push((manifest.hook_priority, id));
+            Ok(manifest) if manifest.id == id && manifest.can_read_content_type(type_key) => {
+                if let Some(priority) = manifest.hook_priority_for_core(event) {
+                    subs.push((priority, id));
+                }
             }
             Ok(_) => {}
             Err(error) => eprintln!("Invalid subscription manifest {id}: {error}"),

@@ -8,7 +8,7 @@
  */
 
 export type ExecutionPrincipal = "admin" | "editor" | "public" | "system";
-export type EnvelopeKind = "hook" | "filter" | "action" | "manual" | "route" | "cron";
+export type EnvelopeKind = "hook" | "filter" | "action" | "manual" | "route" | "cron" | "job";
 
 export interface OdEnvelope<TPayload = Record<string, unknown>> {
   envelope_version: 2;
@@ -55,9 +55,18 @@ export interface OdEntryRecord {
   locale: string;
   parent_id?: number | null;
   menu_order?: number;
+  updated_at?: string;
   values: Record<string, unknown>;
   term_ids: number[];
 }
+
+export type OdContentListSort =
+  | "newest"
+  | "oldest"
+  | "title_asc"
+  | "title_desc"
+  | "menu_order"
+  | "updated_desc";
 
 export interface OdContentListParams {
   type_key: string;
@@ -65,6 +74,14 @@ export interface OdContentListParams {
   limit?: number;
   offset?: number;
   published_only?: boolean;
+  taxonomy_key?: string;
+  taxonomyKey?: string;
+  term_slug?: string;
+  termSlug?: string;
+  search?: string;
+  sort?: OdContentListSort;
+  field_filters?: Record<string, string | number | boolean>;
+  fieldFilters?: Record<string, string | number | boolean>;
 }
 
 export interface OdContentSaveParams {
@@ -228,6 +245,68 @@ export type OdRenderResult =
       head_scripts?: string[];
     };
 
+export interface OdCustomerView {
+  id: number;
+  email: string;
+  display_name: string;
+  status: "active" | "disabled" | string;
+  email_verified: boolean;
+  meta: Record<string, unknown>;
+  version: number;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface OdCustomerCreateParams {
+  email: string;
+  password: string;
+  display_name?: string;
+  displayName?: string;
+  meta?: Record<string, unknown>;
+}
+
+export interface OdCustomerUpdateParams {
+  display_name?: string;
+  displayName?: string;
+  status?: "active" | "disabled";
+  email_verified?: boolean;
+  emailVerified?: boolean;
+  meta?: Record<string, unknown>;
+  merge_meta?: boolean;
+  mergeMeta?: boolean;
+}
+
+export interface OdCustomerListParams {
+  search?: string;
+  status?: "active" | "disabled";
+  limit?: number;
+  offset?: number;
+}
+
+export interface OdCustomerListResult {
+  items: OdCustomerView[];
+  total: number;
+}
+
+export interface OdCustomerVerifyPasswordResult {
+  valid: boolean;
+  customer: OdCustomerView | null;
+}
+
+export interface OdTemplateRenderResult {
+  html: string;
+  tier: string;
+  template: string;
+}
+
+export interface OdAdminFrameContext {
+  pluginId: string;
+  csrfToken: string;
+  role: string;
+  apiBase: string;
+  adminApiBase: string;
+}
+
 export interface OdRoutePayload {
   route_id: string;
   method: "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
@@ -238,10 +317,100 @@ export interface OdRoutePayload {
   query: Record<string, string>;
   headers?: Record<string, string>;
   cookies?: Record<string, string>;
+  customer?: OdCustomerView | null;
   body?: unknown;
   form?: Record<string, string>;
   raw_body?: string;
   signature_headers?: Record<string, string>;
+  files?: OdUploadedFile[];
+}
+
+export interface OdUploadedFile {
+  field: string;
+  filename: string;
+  content_type: string;
+  size: number;
+  upload_token: string;
+  data_base64?: string;
+}
+
+export interface OdMediaUploadParams {
+  upload_token?: string;
+  uploadToken?: string;
+  data_base64?: string;
+  dataBase64?: string;
+  filename?: string;
+  content_type?: string;
+  contentType?: string;
+  title?: string;
+  alt_text?: string;
+  alt?: string;
+}
+
+export interface OdMediaDeleteParams {
+  media_id: string;
+  expected_generation: number;
+  expected_version: number;
+}
+
+export interface OdTaxonomyCreateParams {
+  kind: string;
+  name: string;
+  slug?: string;
+  parent_id?: number;
+  locale?: string;
+  description?: string;
+  sort_order?: number;
+  featured_image_media_id?: string;
+  values?: Record<string, unknown>;
+}
+
+export interface OdTaxonomyUpdateParams {
+  id: number;
+  expected_version: number;
+  name?: string;
+  slug?: string;
+  parent_id?: number | null;
+  description?: string;
+  sort_order?: number;
+  featured_image_media_id?: string | null;
+  values?: Record<string, unknown>;
+}
+
+export interface OdTaxonomyDeleteParams {
+  id: number;
+  expected_version: number;
+}
+
+export interface OdPluginJobRecord {
+  id: string;
+  plugin_id: string;
+  job_name: string;
+  idempotency_key?: string | null;
+  payload_json: string;
+  enqueued_by_principal: ExecutionPrincipal;
+  status: "pending" | "running" | "succeeded" | "failed";
+  attempts: number;
+  max_attempts: number;
+  available_at: string;
+  locked_at?: string | null;
+  last_error?: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface OdJobEnqueueOptions {
+  idempotency_key?: string;
+  idempotencyKey?: string;
+  delay_secs?: number;
+  delaySecs?: number;
+  max_attempts?: number;
+  maxAttempts?: number;
+}
+
+export interface OdJobEnqueueResult {
+  job: OdPluginJobRecord;
+  deduplicated: boolean;
 }
 
 export interface OdSetCookieOptions {
@@ -266,6 +435,8 @@ export interface OdRouteResponse {
   redirect?: string;
   body?: string;
   body_base64?: string;
+  template?: string;
+  data?: Record<string, unknown>;
   json?: unknown;
   title?: string;
 }
@@ -318,12 +489,14 @@ export interface OdMailSendResult {
 export interface OpenDashHostApi {
   on<TPayload = Record<string, unknown>>(
     event: HookEventName | (string & {}),
-    handler: (env: OdEnvelope<TPayload>) => unknown
+    handler: (env: OdEnvelope<TPayload>) => unknown,
+    priority?: number
   ): void;
 
   addFilter<TPayload = Record<string, unknown>, TResult = unknown>(
     filterName: FilterEventName | (string & {}),
-    handler: (env: OdEnvelope<TPayload>) => TResult
+    handler: (env: OdEnvelope<TPayload>) => TResult,
+    priority?: number
   ): void;
 
   addAction<TPayload = Record<string, unknown>>(
@@ -341,6 +514,14 @@ export interface OpenDashHostApi {
     handler: (env: OdEnvelope<TPayload>) => unknown | Promise<unknown>
   ): void;
 
+  onJob<TPayload = unknown>(
+    jobName: string,
+    handler: (payload: TPayload, env: OdEnvelope) => unknown | Promise<unknown>
+  ): void;
+
+  emit(event: string, payload?: unknown): Record<string, unknown>;
+  applyFilters<T = unknown>(filterName: string, value: T, context?: unknown): T;
+
   readonly kv: {
     get<T = unknown>(key: string): T | null;
     set(key: string, value: unknown): void;
@@ -353,7 +534,7 @@ export interface OpenDashHostApi {
     list(params: OdContentListParams): { items: OdEntryRecord[]; total: number };
     list(
       typeKey: string,
-      opts?: { locale?: string; limit?: number; offset?: number; published_only?: boolean }
+      opts?: Omit<OdContentListParams, "type_key">
     ): { items: OdEntryRecord[]; total: number };
     save(params: OdContentSaveParams): void;
     delete(params: OdContentDeleteParams): { staged: boolean; operation: "trash"; entry_id: number };
@@ -370,10 +551,20 @@ export interface OpenDashHostApi {
 
   readonly taxonomy: {
     list(kind: string, locale?: string, limit?: number): { items: OdTaxonomyTerm[] };
+    create(params: OdTaxonomyCreateParams): OdTaxonomyTerm;
+    update(params: OdTaxonomyUpdateParams): OdTaxonomyTerm;
+    delete(params: OdTaxonomyDeleteParams): { deleted: boolean; id: number };
   };
 
   readonly media: {
     get(mediaId: string): { media: OdMediaAsset | null };
+    upload(params: OdMediaUploadParams): OdMediaAsset;
+    delete(params: OdMediaDeleteParams): { deleted: boolean; media_id: string };
+  };
+
+  readonly jobs: {
+    enqueue(jobName: string, payload?: unknown, opts?: OdJobEnqueueOptions): OdJobEnqueueResult;
+    status(jobId: string): OdPluginJobRecord;
   };
 
   readonly site: {
@@ -413,6 +604,16 @@ export interface OpenDashHostApi {
   readonly mail: {
     send(params: OdMailSendParams): OdMailSendResult;
   };
+  readonly customer: {
+    get(idOrOpts: number | { id?: number; email?: string }): OdCustomerView | null;
+    getByEmail(email: string): OdCustomerView | null;
+    list(opts?: OdCustomerListParams): OdCustomerListResult;
+    create(params: OdCustomerCreateParams): OdCustomerView;
+    update(id: number, patch: OdCustomerUpdateParams): OdCustomerView;
+    updateMeta(id: number, metaPatch: Record<string, unknown>, merge?: boolean): OdCustomerView;
+    verifyPassword(email: string, password: string): OdCustomerVerifyPasswordResult;
+  };
+  renderTemplate(name: string, data?: Record<string, unknown>): OdTemplateRenderResult;
 
   readonly log: {
     info(message: string): void;

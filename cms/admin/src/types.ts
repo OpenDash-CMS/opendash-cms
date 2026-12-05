@@ -72,6 +72,8 @@ export interface BlockData {
   values: Record<string, string>;
 }
 
+export type HookSubscriptionDecl = string | { event: string; priority?: number };
+
 export interface PluginPermissions {
   sqlite: string[];
   http: string[];
@@ -81,8 +83,8 @@ export interface PluginPermissions {
   content_trash_read?: string[];
   content_restore?: string[];
   content_purge?: string[];
-  hooks?: string[];
-  filters?: string[];
+  hooks?: HookSubscriptionDecl[];
+  filters?: HookSubscriptionDecl[];
   routes?: string[];
   actions?: string[];
   admin_extensions?: boolean;

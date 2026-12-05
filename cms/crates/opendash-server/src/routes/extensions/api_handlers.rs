@@ -52,7 +52,10 @@ pub(super) async fn handle_api_get_inner(
         &uri,
         &headers,
         None,
+        None,
     );
+    let is_plugin = resolved.owner.kind == opendash_core::hooks::ExtensionOwnerKind::Plugin;
+    let owner_id = resolved.owner.id.clone();
     match hooks
         .execute_resolved_route(
             resolved,
@@ -64,15 +67,32 @@ pub(super) async fn handle_api_get_inner(
         )
         .await
     {
-        Ok(exec) => Ok(format_route_output(
-            &db,
-            themes_root.as_ref().map(|Extension(r)| r.0.as_path()),
-            exec.output,
-            exec.render_trusted_html,
-            true,
-            &csp_policy,
-        )
-        .await),
+        Ok(exec) => {
+            let themes_dir = themes_root.as_ref().map(|Extension(r)| r.0.as_path());
+            let plugins_dir = themes_dir
+                .and_then(|p| p.parent())
+                .map(|p| p.join("plugins"));
+            Ok(format_route_output(
+                &db,
+                themes_dir,
+                exec.output,
+                RouteOutputOptions {
+                    render_trusted_html: exec.render_trusted_html,
+                    allow_html_document: true,
+                    allow_theme_layout: false,
+                    plugin_template_owner: is_plugin.then_some(owner_id.as_str()),
+                    plugins_root: plugins_dir.as_deref(),
+                    csp_policy: &csp_policy,
+                    customer: None,
+                    admin_frame: is_plugin.then_some(AdminFrameContext {
+                        plugin_id: owner_id.as_str(),
+                        csrf_token: actor.csrf_token.as_str(),
+                        role: actor.user.role.as_str(),
+                    }),
+                },
+            )
+            .await)
+        }
         Err((st, err_resp)) => Ok((st, no_store_nosniff_headers(), Json(err_resp)).into_response()),
     }
 }
@@ -122,11 +142,11 @@ pub(super) async fn execute_api_post_after_auth(
     subpath: Option<String>,
     uri: axum::http::Uri,
     headers: HeaderMap,
-    body: Bytes,
+    body: axum::body::Body,
     lease: crate::operations::MutationLease,
 ) -> ApiResult<Response> {
     let norm_sub = normalized_subpath(subpath.as_deref());
-    let resolved = match hooks.resolve_extension_route(&pkg, method, &norm_sub).await {
+    let mut resolved = match hooks.resolve_extension_route(&pkg, method, &norm_sub).await {
         Ok(Some(r)) => r,
         Ok(None) => {
             return Ok(json_error_response(
@@ -154,19 +174,25 @@ pub(super) async fn execute_api_post_after_auth(
             ));
         }
     }
-    let parsed_parts = match parse_request_body_payload(&headers, &body, resolved.route.access) {
-        Ok(p) => p,
-        Err(r) => return Ok(r),
-    };
-    let payload = build_route_request_payload(
+    let (parsed, _upload_guard) =
+        match read_and_parse_extension_body(hooks.temp_uploads(), &mut resolved, &headers, body)
+            .await
+        {
+            Ok(p) => p,
+            Err(r) => return Ok(r),
+        };
+    resolved.has_active_mutation_lease = true;
+    let mut payload = build_route_request_payload(
         &resolved,
         method.as_str(),
         uri.path(),
         &norm_sub,
         &uri,
         &headers,
-        Some(parsed_parts),
+        Some((parsed.body_val, parsed.form, parsed.raw_utf8)),
+        None,
     );
+    attach_route_files(&mut payload, parsed.files);
     let principal = principal_for_role(actor.user.role);
     match hooks
         .execute_resolved_route(
@@ -187,9 +213,16 @@ pub(super) async fn execute_api_post_after_auth(
                 &db,
                 None,
                 exec.output,
-                exec.render_trusted_html,
-                false,
-                &csp_policy,
+                RouteOutputOptions {
+                    render_trusted_html: exec.render_trusted_html,
+                    allow_html_document: false,
+                    allow_theme_layout: false,
+                    plugin_template_owner: None,
+                    plugins_root: None,
+                    csp_policy: &csp_policy,
+                    customer: None,
+                    admin_frame: None,
+                },
             )
             .await)
         }
@@ -206,7 +239,7 @@ pub async fn extension_api_post_root(
     headers: HeaderMap,
     Path(pkg): Path<String>,
     OriginalUri(uri): OriginalUri,
-    body: Bytes,
+    body: axum::body::Body,
 ) -> ApiResult<Response> {
     let actor = require_session_with_csrf(&headers, &db).await?;
     execute_api_post_after_auth(
@@ -234,7 +267,7 @@ pub async fn extension_api_post(
     headers: HeaderMap,
     Path((pkg, subpath)): Path<(String, String)>,
     OriginalUri(uri): OriginalUri,
-    body: Bytes,
+    body: axum::body::Body,
 ) -> ApiResult<Response> {
     let actor = require_session_with_csrf(&headers, &db).await?;
     execute_api_post_after_auth(
@@ -262,7 +295,7 @@ pub async fn extension_api_put_root(
     headers: HeaderMap,
     Path(pkg): Path<String>,
     OriginalUri(uri): OriginalUri,
-    body: Bytes,
+    body: axum::body::Body,
 ) -> ApiResult<Response> {
     let actor = require_session_with_csrf(&headers, &db).await?;
     execute_api_post_after_auth(
@@ -290,7 +323,7 @@ pub async fn extension_api_put(
     headers: HeaderMap,
     Path((pkg, subpath)): Path<(String, String)>,
     OriginalUri(uri): OriginalUri,
-    body: Bytes,
+    body: axum::body::Body,
 ) -> ApiResult<Response> {
     let actor = require_session_with_csrf(&headers, &db).await?;
     execute_api_post_after_auth(
@@ -318,7 +351,7 @@ pub async fn extension_api_patch_root(
     headers: HeaderMap,
     Path(pkg): Path<String>,
     OriginalUri(uri): OriginalUri,
-    body: Bytes,
+    body: axum::body::Body,
 ) -> ApiResult<Response> {
     let actor = require_session_with_csrf(&headers, &db).await?;
     execute_api_post_after_auth(
@@ -346,7 +379,7 @@ pub async fn extension_api_patch(
     headers: HeaderMap,
     Path((pkg, subpath)): Path<(String, String)>,
     OriginalUri(uri): OriginalUri,
-    body: Bytes,
+    body: axum::body::Body,
 ) -> ApiResult<Response> {
     let actor = require_session_with_csrf(&headers, &db).await?;
     execute_api_post_after_auth(
@@ -374,7 +407,7 @@ pub async fn extension_api_delete_root(
     headers: HeaderMap,
     Path(pkg): Path<String>,
     OriginalUri(uri): OriginalUri,
-    body: Bytes,
+    body: axum::body::Body,
 ) -> ApiResult<Response> {
     let actor = require_session_with_csrf(&headers, &db).await?;
     execute_api_post_after_auth(
@@ -402,7 +435,7 @@ pub async fn extension_api_delete(
     headers: HeaderMap,
     Path((pkg, subpath)): Path<(String, String)>,
     OriginalUri(uri): OriginalUri,
-    body: Bytes,
+    body: axum::body::Body,
 ) -> ApiResult<Response> {
     let actor = require_session_with_csrf(&headers, &db).await?;
     execute_api_post_after_auth(

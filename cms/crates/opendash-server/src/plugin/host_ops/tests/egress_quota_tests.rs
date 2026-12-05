@@ -33,6 +33,8 @@ fn test_ctx(manifest: PluginManifest, caps: Option<Vec<String>>) -> HostContext 
         staged_content_commands: vec![],
         staged_lifecycle_command: None,
         action_capabilities: caps,
+        dispatch_depth: 0,
+        p4_counters: Default::default(),
     }
 }
 

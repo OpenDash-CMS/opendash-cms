@@ -323,7 +323,7 @@ impl PluginManager {
                 plugin_storage::PluginStorageError::Internal(format!("Lỗi serialize manifest: {e}"))
             })?;
 
-            plugin_storage::install_plugin_revision_with_l10n(
+            plugin_storage::install_plugin_revision_with_l10n_and_templates(
                 &self.db_pool,
                 &self.plugins_root,
                 &package.manifest,
@@ -332,6 +332,7 @@ impl PluginManager {
                 package.admin_extensions.as_ref(),
                 &package.blocks,
                 &package.l10n_files,
+                &package.template_files,
             )
             .await?;
         }

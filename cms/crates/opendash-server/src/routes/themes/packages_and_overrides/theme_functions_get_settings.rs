@@ -74,9 +74,11 @@ pub async fn theme_functions_put_settings(
     };
     let has_projection_filters = manifest.filters.iter().any(|f| {
         matches!(
-            f,
-            opendash_core::hooks::HookEvent::FilterSeoHead
-                | opendash_core::hooks::HookEvent::FilterEntryView
+            f.core_event(),
+            Some(
+                opendash_core::hooks::HookEvent::FilterSeoHead
+                    | opendash_core::hooks::HookEvent::FilterEntryView
+            )
         )
     });
     let outcome = crate::storage::settings::put_theme_functions_settings(

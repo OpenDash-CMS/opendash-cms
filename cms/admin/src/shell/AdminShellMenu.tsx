@@ -2,6 +2,7 @@ import { metadataLabel } from '../i18n/metadata.ts';
 import React from 'react';
 import { __, _x } from '../i18n/index.tsx';
 import type { OwnedContentTypeWithSettings } from '../api/content.ts';
+import type { PluginAdminPageItem } from '../api/plugins.ts';
 import { CoreIconSvg } from '../components/CoreIcon.tsx';
 import { lookupCoreIconPaths } from '../fields/icons.ts';
 import {
@@ -63,6 +64,7 @@ export function buildMenuTree(
   isAdmin: boolean = true,
   cptTaxonomies: Record<string, Array<{ key: string; label: string }>> = {},
   optionsPages: OptionsPageMenuItem[] = [],
+  pluginPages: PluginAdminPageItem[] = [],
 ): ParentMenuItem[] {
   const customTypes = cptTypes
     .filter(
@@ -84,6 +86,41 @@ export function buildMenuTree(
     .filter(page => isAdmin || page.min_edit_role === 'editor')
     .slice()
     .sort((a, b) => a.menu_position - b.menu_position || a.menu_label.localeCompare(b.menu_label));
+  const visiblePluginPages = pluginPages
+    .filter(p => isAdmin || p.required_role === 'editor')
+    .slice()
+    .sort((a, b) => a.order - b.order || a.plugin_id.localeCompare(b.plugin_id) || a.local_key.localeCompare(b.local_key));
+  const pluginPageChildrenMap = new Map<string, SubMenuItem[]>();
+  const pluginTopPages: ParentMenuItem[] = [];
+  for (const p of visiblePluginPages) {
+    const hash = `#/plugin-pages/${encodeURIComponent(p.plugin_id)}/${encodeURIComponent(p.local_key)}`;
+    if (p.parent_menu === 'settings') continue;
+    if (p.parent_menu.startsWith('plugin:')) {
+      const parentKey = `plugin-page:${p.plugin_id}:${p.parent_menu.slice('plugin:'.length)}`;
+      const list = pluginPageChildrenMap.get(parentKey) ?? [];
+      list.push({ label: p.menu_label, hash, adminOnly: p.required_role === 'admin' });
+      pluginPageChildrenMap.set(parentKey, list);
+      continue;
+    }
+    const group =
+      p.parent_menu === 'content' || p.parent_menu === 'appearance' || p.parent_menu === 'site-tools' || p.parent_menu === 'system'
+        ? p.parent_menu
+        : undefined;
+    pluginTopPages.push({
+      id: `plugin-page:${p.plugin_id}:${p.local_key}`,
+      label: p.menu_label,
+      icon: p.menu_icon?.trim() || 'plugins',
+      hash,
+      group,
+      adminOnly: p.required_role === 'admin',
+    });
+  }
+  for (const item of pluginTopPages) {
+    const kids = pluginPageChildrenMap.get(item.id);
+    if (kids && kids.length > 0) {
+      item.children = [{ label: item.label, hash: item.hash, adminOnly: item.adminOnly }, ...kids];
+    }
+  }
   return [
     { id: 'dashboard', label: _x("Dashboard", "shell.dashboard"), icon: 'dashboard', hash: '#/dashboard' },
     {
@@ -278,6 +315,7 @@ export function buildMenuTree(
         { label: _x("Install plugin", "shell.install_plugin"), hash: '#/plugins/install' },
       ],
     },
+    ...pluginTopPages,
     {
       id: 'settings',
       label: __("Settings"),
@@ -299,9 +337,54 @@ export function buildMenuTree(
                 hash: `#/options/${encodeURIComponent(page.page_key)}`,
               }))
           : []),
+        ...(isAdmin
+          ? visiblePluginPages
+              .filter(p => p.parent_menu === 'settings')
+              .map(p => ({
+                label: p.menu_label,
+                hash: `#/plugin-pages/${encodeURIComponent(p.plugin_id)}/${encodeURIComponent(p.local_key)}`,
+              }))
+          : []),
       ],
     },
   ];
+}
+
+export function resolvePluginPageParentId(
+  route: ParsedRoute,
+  pluginPages: PluginAdminPageItem[],
+): string | null {
+  if (route.view !== 'plugin-page' || !route.pluginId || !route.pluginPageKey) return null;
+  const page = pluginPages.find(
+    p => p.plugin_id === route.pluginId && p.local_key === route.pluginPageKey,
+  );
+  if (!page) return `plugin-page:${route.pluginId}:${route.pluginPageKey}`;
+  if (page.parent_menu === 'settings') return 'settings';
+  if (page.parent_menu.startsWith('plugin:')) {
+    return `plugin-page:${page.plugin_id}:${page.parent_menu.slice('plugin:'.length)}`;
+  }
+  return `plugin-page:${page.plugin_id}:${page.local_key}`;
+}
+
+export function getAdminSubLabel(
+  sub: string,
+  __: (s: string) => string,
+  _x: (s: string, ctx: string) => string,
+): string | undefined {
+  const map: Record<string, string> = {
+    list: __("List"), new: __("Add new"), edit: _x("Edit", "shell.edit"), library: __("Library"),
+    general: __("General"), multilingual: __("Multilingual"), reading: __("Homepage & posts"),
+    permalinks: __("Permalinks"), seo: __("SEO"), forms: __("Contact"), inbox: __("Contact"),
+    contact: __("Contact"), smtp: __("Email notifications"), 'content-types': __("Content types"),
+    taxonomies: __("Taxonomies"), 'field-groups': __("Field groups"), 'options-pages': __("Options pages"),
+    view: __("Options page"), themes: __("Themes"), editor: __("Theme code editor"),
+    code: __("Plugin code editor"), menus: __("Menus"), definitions: __("Custom taxonomies"),
+    terms: _x("Terms", "shell.terms"), options: __("Theme options"), health: __("System health"),
+    'media-reconcile': __("Media reconciliation"), backup: __("Backup & restore"),
+    redirects: __("Redirects"), '404-log': __("404 Monitor"), search: __("Search index"),
+    install: __("Install"), profile: __("My profile"),
+  };
+  return map[sub];
 }
 
 /** Resolve standalone Site Tools links before the generic settings/tools parent. */

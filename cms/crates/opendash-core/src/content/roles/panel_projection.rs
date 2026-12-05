@@ -306,8 +306,12 @@ pub fn project_effective_editor_config(
             );
             let subgroups = panel_fields::collect_panel_subgroups(p, &visible_set);
 
+            let mut panel = def.clone();
+            if let PanelKind::PluginMetabox { editable, .. } = &mut panel.kind {
+                *editable = caller_role >= panel.min_edit_role;
+            }
             out.push(EffectivePanelProjection {
-                panel: def.clone(),
+                panel,
                 placement: p.clone(),
                 field_keys: visible_keys,
                 subgroups,

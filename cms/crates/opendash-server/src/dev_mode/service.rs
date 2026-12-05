@@ -171,6 +171,19 @@ impl DevOverlayConfig {
             .map(|(bytes, _, _)| bytes)
     }
 
+    pub fn read_dev_plugin_templates(
+        &self,
+        plugin_id: &str,
+    ) -> Result<BTreeMap<String, String>, String> {
+        if self.recovery.is_safe_mode() {
+            return Ok(BTreeMap::new());
+        }
+        let Some(entry) = self.dev_plugins.iter().find(|p| p.plugin_id == plugin_id) else {
+            return Ok(BTreeMap::new());
+        };
+        read_dev_plugin_templates_from_root(&entry.root)
+    }
+
     pub fn load_dev_plugin_by_id(
         &self,
         plugin_id: &str,

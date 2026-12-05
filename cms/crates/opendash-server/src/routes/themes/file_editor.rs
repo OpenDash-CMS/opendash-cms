@@ -17,7 +17,9 @@ use super::{
         ensure_safe_parent_dirs, ensure_writable, list_dir_entries, sanitize_rel_path,
         validation_error_response, write_file_atomic,
     },
-    file_editor_validation::{validate_delete_candidate, validate_put_candidate},
+    file_editor_validation::{
+        validate_delete_candidate_with_extra_loader, validate_put_candidate_with_extra_loader,
+    },
 };
 use crate::{
     auth::{require_admin, require_admin_with_csrf},
@@ -204,11 +206,19 @@ pub async fn put_file(
         let _ = check_preconditions(&headers, &target)?;
         crate::theme::load_theme_files_from_dir(dir).map_err(ApiError::bad_request)?
     };
-    let outcome = match validate_put_candidate(
+    let extra_loader =
+        crate::storage::plugin_templates::collect_plugin_loader_templates_for_theme_files(
+            &state.db,
+            &state.coordinator.paths().plugins_dir(),
+            &sim_files,
+        )
+        .await;
+    let outcome = match validate_put_candidate_with_extra_loader(
         sim_files,
         &rel_path,
         input.content.as_bytes(),
         &resolved.theme_id,
+        &extra_loader,
     ) {
         Ok(ok) => ok,
         Err(err) => return Ok(validation_error_response(err)),
@@ -299,7 +309,19 @@ pub async fn delete_file(
         let _ = check_preconditions(&headers, &target)?;
         crate::theme::load_theme_files_from_dir(dir).map_err(ApiError::bad_request)?
     };
-    if let Err(err) = validate_delete_candidate(&sim_files, &rel_path, &resolved.theme_id) {
+    let extra_loader =
+        crate::storage::plugin_templates::collect_plugin_loader_templates_for_theme_files(
+            &state.db,
+            &state.coordinator.paths().plugins_dir(),
+            &sim_files,
+        )
+        .await;
+    if let Err(err) = validate_delete_candidate_with_extra_loader(
+        &sim_files,
+        &rel_path,
+        &resolved.theme_id,
+        &extra_loader,
+    ) {
         return Ok(validation_error_response(err));
     }
 

@@ -84,6 +84,7 @@ mod tests {
                     limit: Some(1),
                     offset: None,
                     published_only: Some(true),
+                    ext: Default::default(),
                 };
                 let response = execute_host_read_request(
                     &db,

@@ -15,6 +15,46 @@ impl PluginRuntime {
         self
     }
 
+    pub fn with_plugins_root(mut self, plugins_root: PathBuf) -> Self {
+        self.plugins_root = Some(plugins_root);
+        self
+    }
+
+    pub fn with_themes_root(mut self, themes_root: PathBuf) -> Self {
+        self.themes_root = Some(themes_root);
+        self
+    }
+
+    pub fn with_hook_dispatcher(
+        mut self,
+        dispatcher: Arc<std::sync::OnceLock<std::sync::Weak<crate::hooks::HookDispatcher>>>,
+    ) -> Self {
+        self.hook_dispatcher = Some(dispatcher);
+        self
+    }
+
+    pub fn with_temp_uploads(
+        mut self,
+        temp_uploads: Arc<crate::routes::extensions::TempUploadStore>,
+    ) -> Self {
+        self.temp_uploads = Some(temp_uploads);
+        self
+    }
+
+    pub fn with_media_services(
+        mut self,
+        media_store: Arc<crate::media::MediaStore>,
+        coordinator: Arc<crate::operations::SiteCoordinator>,
+    ) -> Self {
+        self.media_store = Some(media_store);
+        self.coordinator = Some(coordinator);
+        self
+    }
+
+    pub fn job_wakeup(&self) -> Arc<tokio::sync::Notify> {
+        Arc::clone(&self.job_wakeup)
+    }
+
     pub async fn invalidate_worker_pool(&self) {
         self.worker_pool.invalidate_all().await;
     }

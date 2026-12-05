@@ -177,4 +177,44 @@ impl PluginManager {
         )
         .await
     }
+
+    pub async fn run_owner_job(
+        &self,
+        job: &crate::storage::plugin::PluginJobRecord,
+    ) -> Result<PluginRunResponse, (StatusCode, PluginRunResponse)> {
+        let now_ms = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .unwrap_or_default()
+            .as_millis() as u64;
+        let correlation_id = format!("job-{}-{}-{}", job.plugin_id, job.id, now_ms);
+        let event = format!("job:{}", job.job_name);
+        let inner_payload: Value = serde_json::from_str(&job.payload_json).unwrap_or(Value::Null);
+        let payload = serde_json::json!({
+            "job_id": job.id,
+            "job_name": job.job_name,
+            "attempts": job.attempts,
+            "max_attempts": job.max_attempts,
+            "enqueued_by_principal": job.enqueued_by_principal,
+            "payload": inner_payload,
+        });
+        let principal = match job.enqueued_by_principal.as_str() {
+            "public" => ExecutionPrincipal::Public,
+            _ => ExecutionPrincipal::System,
+        };
+        self.run_owner_dispatch(
+            &RuntimeOwner::plugin(job.plugin_id.clone()),
+            EnvelopeKind::Job,
+            payload.clone(),
+            &event,
+            now_ms,
+            correlation_id,
+            None,
+            principal,
+            0,
+            payload,
+            HookExecutionMode::Standard,
+            None,
+        )
+        .await
+    }
 }
