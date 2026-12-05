@@ -5,6 +5,9 @@ Theo **Owner Directive 2026-11-27** ([`AGENTS.md`](../../AGENTS.md), [ADR-0010](
 | Skill | Trạng thái | Vai trò chính | Mục đích |
 | --- | --- | --- | --- |
 | [`opendash-elephant`](opendash-elephant/SKILL.md) | **Active** | Elephant / Agent trực tiếp | Nạp ngữ cảnh kiến trúc, `GoldfishContext`, kiểm chứng 3 tầng và quy trình 7 bước EGM |
+| [`opendash-stitch-to-theme`](opendash-stitch-to-theme/SKILL.md) | **Active** | Agent phát triển Theme / MCP | Điều phối quy trình 6 pha chuyển đổi thiết kế Google Stitch sang OpenDash Theme chuẩn dữ liệu động & responsive |
+| [`opendash-theme-authoring`](opendash-theme-authoring/SKILL.md) | **Active** | Agent phát triển Theme / MCP | Chuẩn hóa cấu trúc `theme.json` (`tailwind: "runtime"`), 49 `core/*` blocks, custom `blocks/*`, templates/query helpers, `functions.js`, l10n & `blueprint.json` |
+| [`opendash-theme-qa`](opendash-theme-qa/SKILL.md) | **Active** | Agent phát triển Theme / QA | Kiểm chứng trình duyệt tự động 4 khung nhìn (`1440`/`1024`/`390`/`320`), đối chiếu Stitch và Studio Mode 1 & Mode 2 |
 | [`github-pr-review-merge`](github-pr-review-merge/SKILL.md) | **Active** | Coordinator / Agent trực tiếp | Review Feature PR (`feat/<slug>`), kiểm chứng Tầng 1, merge sau khi Owner chốt (Bước 7) và dọn worktree |
 | [`atlas-task-dispatch`](atlas-task-dispatch/SKILL.md) | **Standby / Retired (2026-11-27)** | Lịch sử | Trước đây giao Issue sang Forge/Harbor qua CoS adapter; chỉ dùng nếu Owner yêu cầu khôi phục |
 | [`github-task-pickup`](github-task-pickup/SKILL.md) | **Standby / Retired (2026-11-27)** | Lịch sử | Trước đây Harbor/Forge tự nhận Issue Slice từ Project #3; hiện ngừng sử dụng |
