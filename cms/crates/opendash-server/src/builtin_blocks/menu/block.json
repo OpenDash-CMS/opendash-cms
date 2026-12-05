@@ -91,6 +91,47 @@
     },
     {
       "type": "radio_buttons",
+      "key": "mobile_trigger",
+      "label": "Mobile Button Style",
+      "options": [
+        {
+          "value": "icon_and_label",
+          "label": "Icon + Label"
+        },
+        {
+          "value": "icon_only",
+          "label": "Icon Only"
+        }
+      ],
+      "default": "icon_and_label",
+      "conditions": [
+        [
+          {
+            "field": "mobile_drawer",
+            "op": "eq",
+            "value": true
+          }
+        ]
+      ]
+    },
+    {
+      "type": "radio_buttons",
+      "key": "item_style",
+      "label": "Link Style",
+      "options": [
+        {
+          "value": "plain",
+          "label": "Plain Links"
+        },
+        {
+          "value": "pills",
+          "label": "Hover Pills"
+        }
+      ],
+      "default": "plain"
+    },
+    {
+      "type": "radio_buttons",
       "key": "align",
       "label": "Align",
       "options": [

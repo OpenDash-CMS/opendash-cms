@@ -250,10 +250,14 @@ fn blocks(doc: &mut SeoAnalysisDocument, v: &Value, path: &str, depth: usize, no
                     }
                 }
                 "core/button" => {
-                    if let Some(href) = props
-                        .get("cta")
-                        .or_else(|| props.get("link"))
-                        .and_then(|v| v.as_str().or_else(|| v.get("url").and_then(Value::as_str)))
+                    if props.get("link_source").and_then(Value::as_str) != Some("option")
+                        && let Some(href) = props
+                            .get("cta")
+                            .or_else(|| props.get("link"))
+                            .and_then(|v| {
+                                v.as_str()
+                                    .or_else(|| v.get("url").and_then(Value::as_str))
+                            })
                     {
                         if doc.links.len() < 1000 {
                             doc.links.push(SeoLink {

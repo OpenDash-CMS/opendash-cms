@@ -1,10 +1,14 @@
 {% set items_cls = 'items-start' if v_align == 'start' else ('items-end' if v_align == 'end' else 'items-center') %}
 {% set justify_cls = 'justify-start text-left' if h_align == 'start' else ('justify-end text-right' if h_align == 'end' else 'justify-center text-center') %}
-{% set scheme_cls = 'text-slate-900' if text_scheme == 'dark' else 'text-white' %}
+{% set tone_cls = 'bg-od-primary' if tone == 'brand' else ('bg-od-surface-alt border border-od-border' if tone == 'surface_alt' else ('bg-od-surface border border-od-border' if tone == 'surface' else 'bg-od-contrast')) %}
+{% set scheme_cls = 'text-white' if text_scheme == 'light' else ('text-od-text' if text_scheme == 'dark' else ('text-white' if (bg_image and bg_image.url) else ('text-od-primary-text' if tone == 'brand' else ('text-od-text' if tone == 'surface_alt' or tone == 'surface' else 'text-od-contrast-text')))) %}
 {% set radius_cls = 'rounded-none' if radius == 'none' else ('rounded-md' if radius == 'md' else ('rounded-lg' if radius == 'lg' else ('rounded-xl' if radius == 'xl' else 'rounded-2xl'))) %}
-<section class="od-block-banner relative flex overflow-hidden shadow-sm {{ items_cls }} {{ justify_cls }} {{ scheme_cls }} {{ radius_cls }}" style="min-height:var(--od-banner-h,360px);background-color:var(--od-banner-bg-color,#0f172a);background-image:var(--od-banner-bg,none);background-size:cover;background-position:var(--od-banner-fx,50%) var(--od-banner-fy,50%);">
+{% set layout_cls = 'max-w-6xl flex flex-col lg:flex-row lg:items-center lg:justify-between gap-6' if content_layout == 'split' else 'max-w-4xl' %}
+<section class="od-block-banner relative flex overflow-hidden shadow-sm {{ tone_cls }} {{ items_cls }} {{ justify_cls }} {{ scheme_cls }} {{ radius_cls }}" style="min-height:var(--od-banner-h,360px);{% if bg_color %}background-color:var(--od-banner-bg-color);{% endif %}{% if bg_image and bg_image.url %}background-image:var(--od-banner-bg,none);background-size:cover;background-position:var(--od-banner-fx,50%) var(--od-banner-fy,50%);{% endif %}">
+  {% if (bg_overlay and bg_overlay != 'transparent') or (bg_image and bg_image.url and bg_overlay != 'transparent') %}
   <div class="od-banner-overlay pointer-events-none absolute inset-0" style="background-color:var(--od-banner-overlay,rgba(15,23,42,0.35));"></div>
-  <div class="od-banner-inner relative z-10 w-full max-w-4xl {{ padding.classes }}" data-od-spacing="padding">
+  {% endif %}
+  <div class="od-banner-inner relative z-10 w-full {{ layout_cls }} {{ padding.classes }}" data-od-spacing="padding">
     {{ children_html }}
   </div>
 </section>

@@ -328,6 +328,16 @@ impl<'a> ValidationWalk<'a> {
 
             if node.block_id == "core/list" {
                 validate_list_cross_fields(&node.props)?;
+            } else if node.block_id == "core/button"
+                && node.props.get("link_source").and_then(Value::as_str) == Some("option")
+                && !node
+                    .props
+                    .get("option_key")
+                    .and_then(Value::as_str)
+                    .map(str::trim)
+                    .is_some_and(valid_button_option_key)
+            {
+                return Err(BuilderError::Invalid("Invalid Builder button option_key"));
             } else if node.block_id == "core/pattern-ref"
                 && parse_positive_i64_prop(node.props.get("pattern_id")).is_none()
             {

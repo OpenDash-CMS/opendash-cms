@@ -53,14 +53,12 @@
       "type": "color",
       "key": "bg_color",
       "label": "Background Color",
-      "default": "#0f172a",
       "css_var": "--od-banner-bg-color"
     },
     {
       "type": "color",
       "key": "bg_overlay",
       "label": "Overlay",
-      "default": "#0f172a59",
       "css_var": "--od-banner-overlay"
     },
     {
@@ -94,13 +92,53 @@
       "type": "range",
       "key": "min_height",
       "label": "Minimum Height",
-      "min": 160,
+      "min": 0,
       "max": 840,
       "step": 8,
       "default": 360,
       "unit": "px",
       "responsive": true,
       "css_var": "--od-banner-h"
+    },
+    {
+      "type": "select",
+      "key": "tone",
+      "label": "Surface Tone",
+      "options": [
+        {
+          "value": "contrast",
+          "label": "Contrast Dark"
+        },
+        {
+          "value": "brand",
+          "label": "Brand Primary"
+        },
+        {
+          "value": "surface_alt",
+          "label": "Surface Alt"
+        },
+        {
+          "value": "surface",
+          "label": "Surface"
+        }
+      ],
+      "default": "contrast"
+    },
+    {
+      "type": "radio_buttons",
+      "key": "content_layout",
+      "label": "Content Layout",
+      "options": [
+        {
+          "value": "stacked",
+          "label": "Stacked"
+        },
+        {
+          "value": "split",
+          "label": "Split Row"
+        }
+      ],
+      "default": "stacked"
     },
     {
       "type": "select",
@@ -148,6 +186,10 @@
       "label": "Text Tone",
       "options": [
         {
+          "value": "auto",
+          "label": "Auto"
+        },
+        {
           "value": "light",
           "label": "Light Text"
         },
@@ -156,7 +198,7 @@
           "label": "Dark Text"
         }
       ],
-      "default": "light"
+      "default": "auto"
     },
     {
       "type": "select",

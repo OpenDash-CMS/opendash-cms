@@ -256,6 +256,7 @@ pub async fn resolve_and_render_header_footer_with_template_data_for_locale(
     let mut state =
         builder::read_render_context_for_locale_tx(&mut tx, Some(&effective_locale), false, None)
             .await?;
+    let schemas = state.unified_block_schemas()?;
     let mut part_docs = Vec::new();
     for slot_key in ["header", "footer"] {
         budget.record_rendered_part(slot_key);
@@ -268,6 +269,8 @@ pub async fn resolve_and_render_header_footer_with_template_data_for_locale(
             get_typed_override_for_theme_on_connection(&mut *tx, &canonical, active_v3).await?
         {
             part_docs.push(row.document);
+        } else if let Some(doc) = theme_part_document(active_v3, &target, &schemas)? {
+            part_docs.push(doc);
         }
     }
     if !part_docs.is_empty() {

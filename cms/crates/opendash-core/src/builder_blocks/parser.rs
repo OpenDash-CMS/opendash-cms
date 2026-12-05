@@ -125,11 +125,15 @@ fn collect_visible_text_fallback(node: &BlockNode, parts: &mut Vec<String>) {
             }
         }
         "core/button" => {
-            if let Some(lbl) = node
-                .props
-                .get("cta")
-                .and_then(|c| c.get("label"))
-                .and_then(Value::as_str)
+            let lbl = if node.props.get("link_source").and_then(Value::as_str) == Some("option") {
+                node.props.get("option_label").and_then(Value::as_str)
+            } else {
+                node.props
+                    .get("cta")
+                    .and_then(|c| c.get("label"))
+                    .and_then(Value::as_str)
+            };
+            if let Some(lbl) = lbl
                 && !lbl.trim().is_empty()
             {
                 parts.push(lbl.to_owned());

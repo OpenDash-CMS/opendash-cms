@@ -157,6 +157,30 @@ pub(super) async fn inspect_builder_doc_refs(
         )
         .await?;
 
+        if !preserved
+            && node.block_id == "core/button"
+            && node.props.get("link_source").and_then(Value::as_str) == Some("option")
+        {
+            let opt_key = node
+                .props
+                .get("option_key")
+                .and_then(Value::as_str)
+                .map(str::trim)
+                .unwrap_or("");
+            if !opendash_core::builder::valid_button_option_key(opt_key)
+                || !cache
+                    .public_url_option_keys(&mut *conn)
+                    .await?
+                    .contains(opt_key)
+            {
+                report.missing_dynamic_options.push(MissingDynamicOptionRef {
+                    source: "theme_options".to_owned(),
+                    value: opt_key.to_owned(),
+                    field_path: "option_key".to_owned(),
+                });
+            }
+        }
+
         if !preserved && node.block_id != "core/template-part" {
             let mut opts = Vec::new();
             collect_all_options_sources_with_paths(block_specs, &node.props, None, &mut opts);

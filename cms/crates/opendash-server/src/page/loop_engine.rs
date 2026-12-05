@@ -178,6 +178,10 @@ fn render_loop_subtree_node(
             node,
             &def.schema.schema.fields,
             &state.hydration_media,
+            super::blocks_leaf_content::LeafOptionEnv {
+                options: &state.options,
+                site_options: &state.site_options,
+            },
             is_preview,
             state.allow_unfiltered_html,
             native_parent,

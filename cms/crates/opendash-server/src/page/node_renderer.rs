@@ -440,6 +440,10 @@ fn render_node(
             node,
             &def.schema.schema.fields,
             &env.state.hydration_media,
+            super::blocks_leaf_content::LeafOptionEnv {
+                options: &env.state.options,
+                site_options: &env.state.site_options,
+            },
             env.is_preview,
             env.state.allow_unfiltered_html,
             native_parent,
