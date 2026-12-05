@@ -12,10 +12,8 @@ use serde_json::{Value, json};
 use crate::{
     app::AppState,
     auth::{SessionContext, require_api_scope_for_mutation},
-    routes::api_v1::{
-        media::{decode_base64, upload_image_bytes},
-        record_bearer_audit,
-    },
+    media::{decode_base64, upload_image_bytes},
+    routes::api_v1::record_bearer_audit,
     storage::{
         blueprint::apply_blueprint,
         media::list_filtered as list_media_filtered,

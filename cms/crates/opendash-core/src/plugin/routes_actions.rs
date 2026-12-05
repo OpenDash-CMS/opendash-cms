@@ -80,6 +80,8 @@ pub struct ExtensionRouteDecl {
     pub capabilities: Vec<String>,
     #[serde(default, skip_serializing_if = "RenderCachePolicy::is_default")]
     pub cache: RenderCachePolicy,
+    #[serde(default, skip_serializing_if = "super::permissions_validate::is_false")]
+    pub accepts_multipart: bool,
 }
 
 /// Match a normalized request subpath (with or without leading `/`) against a declared route path.

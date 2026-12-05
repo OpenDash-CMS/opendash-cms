@@ -400,6 +400,7 @@ mod tests {
             mount: RouteMount::Scoped,
             capabilities: Vec::new(),
             cache: RenderCachePolicy::ByRoute,
+            accepts_multipart: false,
         };
         assert!(ext.validate_plugin_routes(&[ok_route.clone()]).is_ok());
         let mut bad_route = ok_route;

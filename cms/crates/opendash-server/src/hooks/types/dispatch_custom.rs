@@ -17,6 +17,10 @@ fn child_exec_mode(caller_mode: HookExecutionMode) -> HookExecutionMode {
 }
 
 impl HookDispatcher {
+    pub fn temp_uploads(&self) -> &Arc<crate::routes::extensions::TempUploadStore> {
+        self.plugin_manager.temp_uploads()
+    }
+
     pub fn shared_new(plugin_manager: Arc<PluginManager>) -> Arc<Self> {
         let arc = Arc::new(Self::new(plugin_manager));
         arc.plugin_manager.attach_dispatcher(&arc);

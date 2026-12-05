@@ -410,15 +410,11 @@ async fn async_main(args: Vec<OsString>) -> Result<(), Box<dyn std::error::Error
         .unwrap_or(false);
     let (shutdown_tx, mut shutdown_rx) = tokio::sync::watch::channel(false);
     let plugin_manager = Arc::new(
-        PluginManager::with_roots(
-            db.clone(),
-            allow_loopback,
-            paths.plugins_dir(),
-            paths.secrets_dir(),
-        )
-        .with_themes_root(paths.themes_dir())
-        .with_plugin_db_root(paths.plugin_dbs_dir())
-        .with_recovery_state(recovery.clone()),
+        PluginManager::with_roots(db.clone(), allow_loopback, paths.plugins_dir(), paths.secrets_dir())
+            .with_themes_root(paths.themes_dir())
+            .with_plugin_db_root(paths.plugin_dbs_dir())
+            .with_media_services(media_store.clone(), coordinator.clone())
+            .with_recovery_state(recovery.clone()),
     );
     let hooks = HookDispatcher::shared_with_async_queue(
         plugin_manager.clone(),

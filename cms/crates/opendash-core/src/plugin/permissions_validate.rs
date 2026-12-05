@@ -1,5 +1,9 @@
 use super::*;
 
+pub(super) fn is_false(v: &bool) -> bool {
+    !*v
+}
+
 fn valid_custom_hook_emit_segment(seg: &str) -> bool {
     let bytes = seg.as_bytes();
     (2..=48).contains(&bytes.len())
@@ -196,6 +200,7 @@ pub(crate) fn validate_actions(
                 | "db_read"
                 | "taxonomy_read"
                 | "media_read"
+                | "media_write"
                 | "site_options_read"
                 | "plugin_settings_read"
                 | "plugin_secrets_read"
@@ -267,6 +272,14 @@ pub(crate) fn validate_routes(
         }
         if route.method == RouteMethod::Get && route.access == RouteAccess::Webhook {
             return Err("A GET route does not support access='webhook'.");
+        }
+        if route.accepts_multipart {
+            if !matches!(route.method, RouteMethod::Post | RouteMethod::Put | RouteMethod::Patch) {
+                return Err("accepts_multipart is only supported on POST, PUT, or PATCH routes.");
+            }
+            if route.access == RouteAccess::Webhook {
+                return Err("accepts_multipart cannot be enabled on webhook routes.");
+            }
         }
         let path = route.path.as_str();
         if path.is_empty()
@@ -340,6 +353,7 @@ pub(crate) fn validate_routes(
                 | "mail_send"
                 | "taxonomy_read"
                 | "media_read"
+                | "media_write"
                 | "site_options_read"
                 | "plugin_settings_read"
                 | "plugin_secrets_read"
@@ -454,17 +468,21 @@ pub(crate) fn validate_plugin_manifest_rules(manifest: &PluginManifest) -> Resul
         );
     }
     let uses_v4_features = !manifest.permissions.custom_hooks_emit.is_empty()
+        || manifest.permissions.media_write
+        || manifest.routes.iter().any(|r| r.accepts_multipart)
         || manifest.hooks.iter().chain(manifest.filters.iter()).any(|sub| {
             matches!(sub, crate::hooks::HookSubscriptionDecl::Detailed { .. }) || sub.is_custom()
         })
-        || manifest
-            .actions
-            .iter()
-            .any(|a| a.capabilities.iter().any(|c| c == "custom_hooks"))
-        || manifest
-            .routes
-            .iter()
-            .any(|r| r.capabilities.iter().any(|c| c == "custom_hooks"));
+        || manifest.actions.iter().any(|a| {
+            a.capabilities
+                .iter()
+                .any(|c| matches!(c.as_str(), "custom_hooks" | "media_write"))
+        })
+        || manifest.routes.iter().any(|r| {
+            r.capabilities
+                .iter()
+                .any(|c| matches!(c.as_str(), "custom_hooks" | "media_write"))
+        });
     if uses_v4_features && (manifest.manifest_schema < 4 || manifest.min_host_version.is_none()) {
         return Err(
             "v4 extensibility features (custom hooks/filters, subscription priority) require manifest_schema >= 4 and a min_host_version declaration.",

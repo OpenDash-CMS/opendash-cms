@@ -370,7 +370,7 @@ pub async fn execute_host_read_request_for_owner_with_roots(
                             "thumbnail_url": thumbnail_url,
                             "width": Some(details.asset.width),
                             "height": Some(details.asset.height),
-                            "alt": Value::Null,
+                            "alt": details.asset.alt_text,
                             "variants": details.variants,
                             "webp_srcset": details.webp_srcset,
                             "fallback_srcset": details.fallback_srcset,
@@ -527,7 +527,10 @@ pub async fn execute_host_read_request_for_owner_with_roots(
             )
             .await
         }
-        HostReadRequest::CustomHookEmit(_) | HostReadRequest::CustomFilterApply(_) => {
+        HostReadRequest::CustomHookEmit(_)
+        | HostReadRequest::CustomFilterApply(_)
+        | HostReadRequest::MediaUpload(_)
+        | HostReadRequest::MediaDelete(_) => {
             HostOperationResponse::err("P4 host operation requires runtime extras.")
         }
     }

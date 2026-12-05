@@ -193,6 +193,32 @@ pub(super) const OD_BOOTSTRAP_SDK_EXT_JS: &str = r#"
         if (context !== undefined) req.context = context;
         return _invoke(req).data.value;
       },
+      media: Object.freeze({
+        upload(opts) {
+          const o = opts && typeof opts === "object" ? opts : {};
+          const req = { op: "media_upload" };
+          if (o.upload_token != null) req.upload_token = String(o.upload_token);
+          if (o.uploadToken != null && !req.upload_token) req.upload_token = String(o.uploadToken);
+          if (o.data_base64 != null) req.data_base64 = String(o.data_base64);
+          if (o.dataBase64 != null && !req.data_base64) req.data_base64 = String(o.dataBase64);
+          if (o.filename != null) req.filename = String(o.filename);
+          if (o.content_type != null) req.content_type = String(o.content_type);
+          if (o.contentType != null && !req.content_type) req.content_type = String(o.contentType);
+          if (o.title != null) req.title = String(o.title);
+          const alt = o.alt_text !== undefined ? o.alt_text : o.alt;
+          if (alt != null) req.alt_text = String(alt);
+          return _invoke(req).data.media;
+        },
+        delete(opts) {
+          const o = opts && typeof opts === "object" ? opts : {};
+          return _invoke({
+            op: "media_delete",
+            media_id: String(o.media_id != null ? o.media_id : (o.id != null ? o.id : "")),
+            expected_generation: Number(o.expected_generation),
+            expected_version: Number(o.expected_version),
+          }).data;
+        },
+      }),
     };
   };
 })();

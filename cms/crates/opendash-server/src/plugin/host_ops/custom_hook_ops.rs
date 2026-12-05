@@ -101,6 +101,12 @@ pub(super) fn try_dispatch_ext_host_op(
             ctx,
             HostReadRequest::CustomFilterApply(r),
         )),
+        HostOperationRequest::MediaUpload(r) => {
+            Ok(media_ops::handle_media_op(ctx, HostReadRequest::MediaUpload(r)))
+        }
+        HostOperationRequest::MediaDelete(r) => {
+            Ok(media_ops::handle_media_op(ctx, HostReadRequest::MediaDelete(r)))
+        }
         other => Err(other),
     }
 }

@@ -230,7 +230,10 @@ impl PluginManager {
                 timeout_override,
                 None,
                 None,
-                crate::plugin::runtime::RuntimeExecExtras { dispatch_depth },
+                crate::plugin::runtime::RuntimeExecExtras {
+                    dispatch_depth,
+                    ..Default::default()
+                },
             )
             .await;
 

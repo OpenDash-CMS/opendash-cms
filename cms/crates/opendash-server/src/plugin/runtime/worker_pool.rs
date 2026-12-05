@@ -318,8 +318,13 @@ pub(crate) struct WorkerExecParams {
     pub(crate) principal: ExecutionPrincipal,
     pub(crate) action_capabilities: Option<Vec<String>>,
     pub(crate) dispatch_depth: u8,
+    pub(crate) upload_scope_id: Option<String>,
+    pub(crate) has_active_mutation_lease: bool,
     pub(crate) hook_dispatcher:
         Option<Arc<std::sync::OnceLock<std::sync::Weak<crate::hooks::HookDispatcher>>>>,
+    pub(crate) temp_uploads: Option<Arc<crate::routes::extensions::TempUploadStore>>,
+    pub(crate) media_store: Option<Arc<crate::media::MediaStore>>,
+    pub(crate) coordinator: Option<Arc<crate::operations::SiteCoordinator>>,
     pub(crate) remaining: Duration,
     pub(crate) deadline: Instant,
     pub(crate) tokio_handle: tokio::runtime::Handle,
@@ -458,6 +463,11 @@ impl WarmWorkerPool {
                                 .hook_dispatcher
                                 .as_ref()
                                 .and_then(|l| l.get().cloned()),
+                            upload_scope_id: params.upload_scope_id.clone(),
+                            has_active_mutation_lease: params.has_active_mutation_lease,
+                            temp_uploads: params.temp_uploads.clone(),
+                            media_store: params.media_store.clone(),
+                            coordinator: params.coordinator.clone(),
                         };
 
                         let read_fut = async move {

@@ -396,7 +396,14 @@ pub(super) const OD_BOOTSTRAP_JS: &str = r#"
   });
 
   const odExtApi = typeof _buildSdkExt === "function" ? _buildSdkExt(_invoke) : {};
-  const odFrozenApi = Object.freeze(Object.assign({}, odApi, odExtApi));
+  const odMerged = Object.assign({}, odApi, odExtApi);
+  if (odApi.media && odExtApi.media) {
+    odMerged.media = Object.freeze(Object.assign({}, odApi.media, odExtApi.media));
+  }
+  if (odApi.taxonomy && odExtApi.taxonomy) {
+    odMerged.taxonomy = Object.freeze(Object.assign({}, odApi.taxonomy, odExtApi.taxonomy));
+  }
+  const odFrozenApi = Object.freeze(odMerged);
 
   Object.defineProperty(globalThis, "od", {
     value: odFrozenApi,

@@ -1,5 +1,6 @@
 mod api_handlers;
 mod handlers;
+mod multipart;
 mod response_fmt;
 mod root_fallback;
 mod theme_layout;
@@ -7,6 +8,7 @@ mod types;
 
 pub use api_handlers::*;
 pub use handlers::*;
+pub use multipart::*;
 pub use response_fmt::*;
 pub use root_fallback::*;
 pub use types::*;
@@ -25,10 +27,10 @@ async fn execute_public_post(
     subpath: Option<String>,
     uri: axum::http::Uri,
     headers: HeaderMap,
-    body: Bytes,
+    body: axum::body::Body,
 ) -> ApiResult<Response> {
     let norm_sub = normalized_subpath(subpath.as_deref());
-    let resolved = match hooks.resolve_extension_route(&pkg, method, &norm_sub).await {
+    let mut resolved = match hooks.resolve_extension_route(&pkg, method, &norm_sub).await {
         Ok(Some(r)) => r,
         Ok(None) => {
             return Ok(json_error_response(
@@ -82,7 +84,6 @@ async fn execute_public_post(
             .into_response());
     }
 
-    let mut body_parts_opt = None;
     if resolved.route.access == RouteAccess::Public {
         let trusted_origin_match = runtime_cfg
             .as_ref()
@@ -103,20 +104,19 @@ async fn execute_public_post(
             )
                 .into_response());
         }
-        body_parts_opt = Some(
-            match parse_request_body_payload(&headers, &body, resolved.route.access) {
-                Ok(parts) => parts,
-                Err(resp) => return Ok(resp),
-            },
-        );
-    } else {
-        body_parts_opt = Some(
-            match parse_request_body_payload(&headers, &body, resolved.route.access) {
-                Ok(parts) => parts,
-                Err(resp) => return Ok(resp),
-            },
-        );
     }
+    let _lease = match coordinator.admit_mutation() {
+        Ok(lease) => lease,
+        Err(err) => return Ok(err.into_response()),
+    };
+    let (parsed, _upload_guard) =
+        match read_and_parse_extension_body(hooks.temp_uploads(), &mut resolved, &headers, body)
+            .await
+        {
+            Ok(p) => p,
+            Err(resp) => return Ok(resp),
+        };
+    resolved.has_active_mutation_lease = true;
     let customer = if resolved.route.access == RouteAccess::Public {
         crate::storage::customers::resolve_customer_session_from_headers(&db, &headers)
             .await
@@ -124,21 +124,17 @@ async fn execute_public_post(
     } else {
         None
     };
-    let payload = build_route_request_payload(
+    let mut payload = build_route_request_payload(
         &resolved,
         method.as_str(),
         uri.path(),
         &norm_sub,
         &uri,
         &headers,
-        body_parts_opt,
+        Some((parsed.body_val, parsed.form, parsed.raw_utf8)),
         customer.as_ref(),
     );
-
-    let _lease = match coordinator.admit_mutation() {
-        Ok(lease) => lease,
-        Err(err) => return Ok(err.into_response()),
-    };
+    attach_route_files(&mut payload, parsed.files);
 
     match hooks
         .execute_resolved_route(
@@ -191,7 +187,7 @@ pub async fn extension_public_post_root(
     Path(pkg): Path<String>,
     OriginalUri(uri): OriginalUri,
     headers: HeaderMap,
-    body: Bytes,
+    body: axum::body::Body,
 ) -> ApiResult<Response> {
     execute_public_post(
         coordinator,
@@ -223,7 +219,7 @@ pub async fn extension_public_post(
     Path((pkg, subpath)): Path<(String, String)>,
     OriginalUri(uri): OriginalUri,
     headers: HeaderMap,
-    body: Bytes,
+    body: axum::body::Body,
 ) -> ApiResult<Response> {
     execute_public_post(
         coordinator,
@@ -255,7 +251,7 @@ pub async fn extension_public_put_root(
     Path(pkg): Path<String>,
     OriginalUri(uri): OriginalUri,
     headers: HeaderMap,
-    body: Bytes,
+    body: axum::body::Body,
 ) -> ApiResult<Response> {
     execute_public_post(
         coordinator,
@@ -287,7 +283,7 @@ pub async fn extension_public_put(
     Path((pkg, subpath)): Path<(String, String)>,
     OriginalUri(uri): OriginalUri,
     headers: HeaderMap,
-    body: Bytes,
+    body: axum::body::Body,
 ) -> ApiResult<Response> {
     execute_public_post(
         coordinator,
@@ -319,7 +315,7 @@ pub async fn extension_public_patch_root(
     Path(pkg): Path<String>,
     OriginalUri(uri): OriginalUri,
     headers: HeaderMap,
-    body: Bytes,
+    body: axum::body::Body,
 ) -> ApiResult<Response> {
     execute_public_post(
         coordinator,
@@ -351,7 +347,7 @@ pub async fn extension_public_patch(
     Path((pkg, subpath)): Path<(String, String)>,
     OriginalUri(uri): OriginalUri,
     headers: HeaderMap,
-    body: Bytes,
+    body: axum::body::Body,
 ) -> ApiResult<Response> {
     execute_public_post(
         coordinator,
@@ -383,7 +379,7 @@ pub async fn extension_public_delete_root(
     Path(pkg): Path<String>,
     OriginalUri(uri): OriginalUri,
     headers: HeaderMap,
-    body: Bytes,
+    body: axum::body::Body,
 ) -> ApiResult<Response> {
     execute_public_post(
         coordinator,
@@ -415,7 +411,7 @@ pub async fn extension_public_delete(
     Path((pkg, subpath)): Path<(String, String)>,
     OriginalUri(uri): OriginalUri,
     headers: HeaderMap,
-    body: Bytes,
+    body: axum::body::Body,
 ) -> ApiResult<Response> {
     execute_public_post(
         coordinator,

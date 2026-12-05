@@ -322,7 +322,7 @@ impl PluginManager {
                 "plugin_settings_read" => manifest.permissions.plugin_settings_read,
                 "plugin_secrets_read" => !manifest.permissions.plugin_secrets_read.is_empty(),
                 "log" => true,
-                _ => false,
+                _ => crate::plugin::host_ops::extra_action_cap_allowed(&manifest, cap.as_str()),
             };
             if !allowed {
                 return Err(mk_err(

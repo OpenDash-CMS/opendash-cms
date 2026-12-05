@@ -206,6 +206,7 @@ pub struct PluginManager {
     pub(super) active_theme_cache: Arc<RwLock<Option<Option<CachedActiveTheme>>>>,
     pub(super) recovery: crate::config::RecoveryState,
     pub(super) dispatcher: Arc<std::sync::OnceLock<std::sync::Weak<crate::hooks::HookDispatcher>>>,
+    pub(super) temp_uploads: Arc<crate::routes::extensions::TempUploadStore>,
 }
 
 pub(super) fn sha256_hex(bytes: &[u8]) -> String {
@@ -227,6 +228,8 @@ pub struct ResolvedExtensionRoute {
     pub code_bytes: Vec<u8>,
     pub runtime_kind: ExtensionRuntimeKind,
     pub owner_fence: OwnerFence,
+    pub upload_scope_id: Option<String>,
+    pub has_active_mutation_lease: bool,
 }
 
 #[derive(Debug, Clone)]

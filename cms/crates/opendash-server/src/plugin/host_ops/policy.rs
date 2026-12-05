@@ -196,6 +196,15 @@ pub fn check_read_policy(
                 req,
             )?;
         }
+        HostReadRequest::MediaUpload(_) | HostReadRequest::MediaDelete(_) => {
+            media_ops::check_media_write_policy(
+                manifest,
+                execution_mode,
+                principal,
+                action_caps,
+                req,
+            )?;
+        }
     }
     Ok(())
 }

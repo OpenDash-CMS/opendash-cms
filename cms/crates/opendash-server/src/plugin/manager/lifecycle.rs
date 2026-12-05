@@ -60,6 +60,7 @@ impl PluginManager {
             crate::secrets::SecretStore::new(secrets_root.join("smtp")),
         ));
         let dispatcher = Arc::new(std::sync::OnceLock::new());
+        let temp_uploads = Arc::new(crate::routes::extensions::TempUploadStore::default());
         // Layout dirs created lazily; startup quarantine runs once in main.rs.
         Self {
             db_pool,
@@ -68,7 +69,8 @@ impl PluginManager {
                 .with_plugins_root(plugins_root.clone())
                 .with_themes_root(themes_root.clone())
                 .with_smtp_service(smtp_svc)
-                .with_hook_dispatcher(Arc::clone(&dispatcher)),
+                .with_hook_dispatcher(Arc::clone(&dispatcher))
+                .with_temp_uploads(Arc::clone(&temp_uploads)),
             active_action_leases: std::sync::Arc::new(std::sync::Mutex::new(
                 std::collections::HashSet::new(),
             )),
@@ -81,6 +83,7 @@ impl PluginManager {
             active_theme_cache: Arc::new(RwLock::new(None)),
             recovery: crate::config::RecoveryState::new(false),
             dispatcher,
+            temp_uploads,
         }
     }
 }
@@ -94,6 +97,19 @@ impl PluginManager {
 
     pub fn with_plugin_db_root(mut self, db_root: PathBuf) -> Self {
         self.runtime = self.runtime.with_plugin_db_root(db_root);
+        self
+    }
+
+    pub fn temp_uploads(&self) -> &Arc<crate::routes::extensions::TempUploadStore> {
+        &self.temp_uploads
+    }
+
+    pub fn with_media_services(
+        mut self,
+        media_store: Arc<crate::media::MediaStore>,
+        coordinator: Arc<crate::operations::SiteCoordinator>,
+    ) -> Self {
+        self.runtime = self.runtime.with_media_services(media_store, coordinator);
         self
     }
 

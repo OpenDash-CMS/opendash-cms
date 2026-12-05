@@ -33,6 +33,9 @@ impl PluginRuntime {
             plugin_db: Arc::new(crate::storage::plugin_db::PluginDbManager::new(db_root)),
             smtp_service: None,
             hook_dispatcher: None,
+            temp_uploads: None,
+            media_store: None,
+            coordinator: None,
             worker_pool: Arc::new(crate::plugin::runtime::WarmWorkerPool::new()),
         }
     }
@@ -341,7 +344,12 @@ impl PluginRuntime {
             principal,
             action_capabilities: action_capabilities.clone(),
             dispatch_depth: extras.dispatch_depth,
+            upload_scope_id: extras.upload_scope_id,
+            has_active_mutation_lease: extras.has_active_mutation_lease,
             hook_dispatcher: self.hook_dispatcher.clone(),
+            temp_uploads: self.temp_uploads.clone(),
+            media_store: self.media_store.clone(),
+            coordinator: self.coordinator.clone(),
             remaining,
             deadline,
             tokio_handle: tokio::runtime::Handle::current(),

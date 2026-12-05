@@ -275,6 +275,8 @@ pub enum HostReadRequest {
     },
     CustomHookEmit(CustomHookEmitReq),
     CustomFilterApply(CustomFilterApplyReq),
+    MediaUpload(MediaUploadReq),
+    MediaDelete(MediaDeleteReq),
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -522,6 +524,8 @@ pub enum HostOperationRequest {
     },
     CustomHookEmit(CustomHookEmitReq),
     CustomFilterApply(CustomFilterApplyReq),
+    MediaUpload(MediaUploadReq),
+    MediaDelete(MediaDeleteReq),
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]

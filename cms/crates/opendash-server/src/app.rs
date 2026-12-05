@@ -152,7 +152,7 @@ pub fn build_router_with_telemetry(
                 .put(extensions::extension_api_put_root)
                 .patch(extensions::extension_api_patch_root)
                 .delete(extensions::extension_api_delete_root)
-                .layer(DefaultBodyLimit::max(MAX_PLUGIN_JSON_BYTES)),
+                .layer(DefaultBodyLimit::max(extensions::MAX_MULTIPART_BODY_BYTES)),
         )
         .route(
             "/api/p/{pkg}/{*subpath}",
@@ -161,7 +161,7 @@ pub fn build_router_with_telemetry(
                 .put(extensions::extension_api_put)
                 .patch(extensions::extension_api_patch)
                 .delete(extensions::extension_api_delete)
-                .layer(DefaultBodyLimit::max(MAX_PLUGIN_JSON_BYTES)),
+                .layer(DefaultBodyLimit::max(extensions::MAX_MULTIPART_BODY_BYTES)),
         )
         .route(
             "/api/public/p/{pkg}",
@@ -169,7 +169,7 @@ pub fn build_router_with_telemetry(
                 .put(extensions::extension_public_put_root)
                 .patch(extensions::extension_public_patch_root)
                 .delete(extensions::extension_public_delete_root)
-                .layer(DefaultBodyLimit::max(MAX_PLUGIN_JSON_BYTES)),
+                .layer(DefaultBodyLimit::max(extensions::MAX_MULTIPART_BODY_BYTES)),
         )
         .route(
             "/api/public/p/{pkg}/{*subpath}",
@@ -177,7 +177,7 @@ pub fn build_router_with_telemetry(
                 .put(extensions::extension_public_put)
                 .patch(extensions::extension_public_patch)
                 .delete(extensions::extension_public_delete)
-                .layer(DefaultBodyLimit::max(MAX_PLUGIN_JSON_BYTES)),
+                .layer(DefaultBodyLimit::max(extensions::MAX_MULTIPART_BODY_BYTES)),
         )
         .route(
             "/api/admin/contact/forms",

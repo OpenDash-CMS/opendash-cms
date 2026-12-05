@@ -197,6 +197,12 @@ pub(super) fn build_route_request_payload(
     Value::Object(map)
 }
 
+pub(super) fn attach_route_files(payload: &mut Value, files: Option<Vec<Value>>) {
+    if let (Some(list), Some(obj)) = (files, payload.as_object_mut()) {
+        obj.insert("files".into(), Value::Array(list));
+    }
+}
+
 fn mark_plugin_response(mut resp: Response) -> Response {
     resp.extensions_mut().insert(PluginRouteResponseMarker);
     resp
@@ -341,7 +347,7 @@ pub(crate) async fn try_dispatch_root_mutation(
     method: &Method,
     headers: &HeaderMap,
     uri: &axum::http::Uri,
-    body: &Bytes,
+    body: axum::body::Body,
     csp_policy: &crate::routes::public::PublicCspPolicy,
 ) -> ApiResult<Option<Response>> {
     let route_method = match *method {
@@ -358,7 +364,7 @@ pub(crate) async fn try_dispatch_root_mutation(
         return Ok(None);
     }
 
-    let resolved = match state
+    let mut resolved = match state
         .hooks
         .resolve_root_extension_route(route_method, path)
         .await
@@ -393,20 +399,29 @@ pub(crate) async fn try_dispatch_root_mutation(
                 "Hệ thống đang tạm khóa thao tác ghi.",
             ))));
         };
-        let parsed_parts = match parse_request_body_payload(headers, body, resolved.route.access) {
+        let (parsed, _upload_guard) = match read_and_parse_extension_body(
+            state.hooks.temp_uploads(),
+            &mut resolved,
+            headers,
+            body,
+        )
+        .await
+        {
             Ok(p) => p,
             Err(r) => return Ok(Some(mark_plugin_response(r))),
         };
-        let payload = build_route_request_payload(
+        resolved.has_active_mutation_lease = true;
+        let mut payload = build_route_request_payload(
             &resolved,
             route_method.as_str(),
             path,
             path,
             uri,
             headers,
-            Some(parsed_parts),
+            Some((parsed.body_val, parsed.form, parsed.raw_utf8)),
             None,
         );
+        attach_route_files(&mut payload, parsed.files);
         let is_plugin = resolved.owner.kind == opendash_core::hooks::ExtensionOwnerKind::Plugin;
         let owner_id = resolved.owner.id.clone();
         let principal = principal_for_role(actor.user.role);
@@ -506,10 +521,18 @@ pub(crate) async fn try_dispatch_root_mutation(
         Ok(lease) => lease,
         Err(err) => return Ok(Some(mark_plugin_response(err.into_response()))),
     };
-    let parsed_parts = match parse_request_body_payload(headers, body, resolved.route.access) {
+    let (parsed, _upload_guard) = match read_and_parse_extension_body(
+        state.hooks.temp_uploads(),
+        &mut resolved,
+        headers,
+        body,
+    )
+    .await
+    {
         Ok(p) => p,
         Err(r) => return Ok(Some(mark_plugin_response(r))),
     };
+    resolved.has_active_mutation_lease = true;
     let customer = if resolved.route.access == RouteAccess::Public {
         crate::storage::customers::resolve_customer_session_from_headers(&state.db, headers)
             .await
@@ -517,16 +540,17 @@ pub(crate) async fn try_dispatch_root_mutation(
     } else {
         None
     };
-    let payload = build_route_request_payload(
+    let mut payload = build_route_request_payload(
         &resolved,
         route_method.as_str(),
         path,
         path,
         uri,
         headers,
-        Some(parsed_parts),
+        Some((parsed.body_val, parsed.form, parsed.raw_utf8)),
         customer.as_ref(),
     );
+    attach_route_files(&mut payload, parsed.files);
     let is_plugin = resolved.owner.kind == opendash_core::hooks::ExtensionOwnerKind::Plugin;
     let owner_id = resolved.owner.id.clone();
     let resp = match state
