@@ -297,9 +297,11 @@ pub async fn purge_commerce_data(db: &SqlitePool, actor: &SessionContext) -> Api
             .fetch_all(&mut *tx)
             .await?;
     if !prod_ids.is_empty() {
-        sqlx::query("UPDATE content_entries SET parent_id = NULL WHERE content_type_key = 'product'")
-            .execute(&mut *tx)
-            .await?;
+        sqlx::query(
+            "UPDATE content_entries SET parent_id = NULL WHERE content_type_key = 'product'",
+        )
+        .execute(&mut *tx)
+        .await?;
         sqlx::query(
             "DELETE FROM seo_public_media_refs
               WHERE source_kind = 'entry_seo'

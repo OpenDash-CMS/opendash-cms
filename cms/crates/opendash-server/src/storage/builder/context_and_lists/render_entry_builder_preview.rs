@@ -70,6 +70,84 @@ pub(in crate::storage) async fn render_entry_builder_preview(
     Ok(rendered)
 }
 
+/// Resolve references once for the entire parent AST. Missing IDs (for
+/// example after an explicit force-delete) produce safe public omissions and
+/// preview diagnostics. A Pattern cannot pull a second Pattern or ContentList.
+pub async fn resolve_patterns_in_tx_with_budget(
+    tx: &mut Transaction<'_, Sqlite>,
+    state: &mut BuilderRenderContext,
+    document: &BuilderDocument,
+    is_preview: bool,
+    budget: &mut page::RenderBudget,
+    cache: &page::BlockTemplateCache,
+) -> ApiResult<page::PatternResults> {
+    let schemas = state.unified_block_schemas()?;
+    let instances = pattern_ref_instances_with_schemas(document, &schemas);
+    if instances.len() > opendash_core::builder::MAX_BUILDER_PATTERN_INSTANCES {
+        return Err(ApiError::bad_request(
+            "Builder exceeds 16 Pattern references.",
+        ));
+    }
+    let ids: BTreeSet<i64> = instances.iter().map(|(_, pid)| *pid).collect();
+    let rows = load_pattern_rows_in_tx(tx, &ids).await?;
+    let mut results = page::PatternResults::new();
+    let mut parsed = BTreeMap::new();
+    for (id, _slug, raw) in rows {
+        let Some(raw) = raw else { continue };
+        let Ok(doc) = BuilderDocument::from_json(raw.as_bytes()) else {
+            continue;
+        };
+        if has_nested_pattern_or_list_with_schemas(&doc, &schemas) {
+            continue;
+        }
+        parsed.insert(id, doc);
+    }
+    let mut expanded_count = node_count(document);
+    for (_, pid) in &instances {
+        if let Some(doc) = parsed.get(pid) {
+            expanded_count = expanded_count.saturating_add(node_count(doc));
+        }
+    }
+    if expanded_count > opendash_core::builder::MAX_EXPANDED_BUILDER_NODES {
+        return Err(ApiError::bad_request(
+            "Expanded Pattern exceeds 1024 Builder nodes.",
+        ));
+    }
+    let pattern_doc_refs: Vec<&BuilderDocument> = parsed.values().collect();
+    if !pattern_doc_refs.is_empty() {
+        hydrate_render_context_for_documents_in_conn(
+            &mut **tx,
+            state,
+            &pattern_doc_refs,
+            is_preview,
+        )
+        .await?;
+    }
+    for (node_id, pid) in instances {
+        let Some(doc) = parsed.get(&pid) else {
+            continue;
+        };
+        let forms = resolve_contact_forms_in_tx(tx, doc).await?;
+        let scope = format!("pat-{pid}-{node_id}");
+        let rendered = page::render_builder_with_budget(
+            state,
+            doc,
+            is_preview,
+            &ListResults::new(),
+            &forms,
+            None,
+            &page::PatternResults::new(),
+            true,
+            RenderAnnotationScope::None,
+            &scope,
+            budget,
+            cache,
+        )?;
+        results.insert(node_id, rendered);
+    }
+    Ok(results)
+}
+
 pub async fn resolve_patterns_with_pool_and_budget(
     db: &SqlitePool,
     state: &mut BuilderRenderContext,

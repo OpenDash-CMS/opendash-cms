@@ -161,7 +161,8 @@ pub async fn preview_checkout_filter_context(
     let Some(th) = cart_token_hash else {
         return Ok(None);
     };
-    let Some(state) = load_cart_snapshot_in_conn(&mut conn, th, current_time_secs(), None).await? else {
+    let Some(state) = load_cart_snapshot_in_conn(&mut conn, th, current_time_secs(), None).await?
+    else {
         return Ok(None);
     };
     if state.rows.is_empty() {
@@ -180,10 +181,9 @@ pub async fn preview_checkout_filter_context(
             requires_shipping: r.requires_shipping,
         })
         .collect();
-    let subtotal_raw: i64 = state
-        .rows
-        .iter()
-        .fold(0_i64, |acc, r| acc.saturating_add(r.qty.saturating_mul(r.unit_price_minor)));
+    let subtotal_raw: i64 = state.rows.iter().fold(0_i64, |acc, r| {
+        acc.saturating_add(r.qty.saturating_mul(r.unit_price_minor))
+    });
     let valid_disc = if let Some(ref code) = state.coupon_code {
         super::validate_active_discount_in_conn(&mut conn, code, subtotal_raw)
             .await
@@ -197,7 +197,8 @@ pub async fn preview_checkout_filter_context(
         .is_some_and(|d| d.kind == opendash_core::commerce::DiscountKind::FreeShipping);
     let calc = calculate_cart_totals(&line_inputs, valid_disc.as_ref(), None, &settings.tax)
         .unwrap_or_else(|_| {
-            calculate_cart_totals(&line_inputs, None, None, &settings.tax).expect("valid cart lines")
+            calculate_cart_totals(&line_inputs, None, None, &settings.tax)
+                .expect("valid cart lines")
         });
     let cc = country_code
         .map(|s| s.trim().to_ascii_uppercase())

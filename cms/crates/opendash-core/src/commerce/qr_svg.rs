@@ -33,7 +33,8 @@ pub fn render_vietqr_svg(
     amount_minor: Option<i64>,
     purpose: &str,
 ) -> Result<(String, String), &'static str> {
-    let payload = build_napas_vietqr_payload(currency_code, acq_bin, account_no, amount_minor, purpose)?;
+    let payload =
+        build_napas_vietqr_payload(currency_code, acq_bin, account_no, amount_minor, purpose)?;
     let matrix = QrMatrix::encode_bytes(payload.as_bytes())?;
     let svg = render_qr_svg(&matrix, 4);
     Ok((payload, svg))

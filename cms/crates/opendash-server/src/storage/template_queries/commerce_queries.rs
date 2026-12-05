@@ -8,13 +8,15 @@ use opendash_core::commerce::format_money;
 
 use super::{args::mj_err, bridge::TemplateQueryBridge};
 use crate::{
-    storage::commerce::{ProductCatalogQuery, get_public_product_by_slug_or_id, load_cart_view_by_token_hash, query_public_products},
+    storage::commerce::{
+        ProductCatalogQuery, get_public_product_by_slug_or_id, load_cart_view_by_token_hash,
+        query_public_products,
+    },
     template_sec::json_to_safe_value,
 };
 
 fn map_opt_str(map: Option<&Value>, key: &str) -> Option<String> {
-    map?
-        .get_attr(key)
+    map?.get_attr(key)
         .ok()
         .and_then(|v| v.as_str().map(str::to_owned))
         .filter(|s| !s.trim().is_empty())
@@ -123,10 +125,9 @@ impl TemplateQueryBridge {
         })
     }
 
-    pub(super) fn load_commerce_cart_json_inner(&self) -> Result<serde_json::Value, minijinja::Error> {
-        if let Some(ref used) = self.cart_used {
-            used.store(true, Ordering::Relaxed);
-        }
+    pub(super) fn load_commerce_cart_json_inner(
+        &self,
+    ) -> Result<serde_json::Value, minijinja::Error> {
         let Some(token_hash) = self.cart_token_hash.clone() else {
             return Ok(serde_json::json!({
                 "items": [],
@@ -141,6 +142,9 @@ impl TemplateQueryBridge {
                 "item_count": 0
             }));
         };
+        if let Some(ref used) = self.cart_used {
+            used.store(true, Ordering::Relaxed);
+        }
 
         let db = self.db.clone();
         self.run_async_read(async move {

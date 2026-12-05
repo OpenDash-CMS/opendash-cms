@@ -197,7 +197,11 @@ struct Grid {
 
 impl Grid {
     fn new(n: usize) -> Self {
-        Self { n, val: vec![false; n * n], func: vec![false; n * n] }
+        Self {
+            n,
+            val: vec![false; n * n],
+            func: vec![false; n * n],
+        }
     }
 
     fn set_func(&mut self, x: usize, y: usize, v: bool) {
@@ -225,7 +229,11 @@ impl Grid {
         for dy in -2isize..=2 {
             for dx in -2isize..=2 {
                 let d = dx.abs().max(dy.abs());
-                self.set_func((cx as isize + dx) as usize, (cy as isize + dy) as usize, d != 1);
+                self.set_func(
+                    (cx as isize + dx) as usize,
+                    (cy as isize + dy) as usize,
+                    d != 1,
+                );
             }
         }
     }
@@ -243,9 +251,8 @@ impl Grid {
         let centers = alignment_centers(version);
         for &cy in centers {
             for &cx in centers {
-                let overlaps = (cx <= 8 && cy <= 8)
-                    || (cx <= 8 && cy >= n - 8)
-                    || (cx >= n - 8 && cy <= 8);
+                let overlaps =
+                    (cx <= 8 && cy <= 8) || (cx <= 8 && cy >= n - 8) || (cx >= n - 8 && cy <= 8);
                 if !overlaps {
                     self.draw_alignment(cx, cy);
                 }
@@ -374,7 +381,8 @@ fn penalty_score(n: usize, val: &[bool]) -> u32 {
     for y in 0..(n - 1) {
         for x in 0..(n - 1) {
             let c = val[y * n + x];
-            if val[y * n + x + 1] == c && val[(y + 1) * n + x] == c && val[(y + 1) * n + x + 1] == c {
+            if val[y * n + x + 1] == c && val[(y + 1) * n + x] == c && val[(y + 1) * n + x + 1] == c
+            {
                 score += 3;
             }
         }
@@ -399,7 +407,8 @@ impl QrMatrix {
         let (version, data_cap, ec_per_block, g1_blocks, g1_dc, g2_blocks, g2_dc) = spec;
         let size = 17 + 4 * (version as usize);
         let data_cw = encode_data_codewords(data, version, data_cap);
-        let full_cw = interleave_codewords(&data_cw, ec_per_block, g1_blocks, g1_dc, g2_blocks, g2_dc);
+        let full_cw =
+            interleave_codewords(&data_cw, ec_per_block, g1_blocks, g1_dc, g2_blocks, g2_dc);
 
         let mut base = Grid::new(size);
         base.draw_function_patterns(version);
@@ -409,7 +418,11 @@ impl QrMatrix {
         let mut best_score = u32::MAX;
         let mut best_modules = Vec::new();
         for mask in 0..8u8 {
-            let mut candidate = Grid { n: size, val: base.val.clone(), func: base.func.clone() };
+            let mut candidate = Grid {
+                n: size,
+                val: base.val.clone(),
+                func: base.func.clone(),
+            };
             for y in 0..size {
                 for x in 0..size {
                     let i = y * size + x;
@@ -427,6 +440,10 @@ impl QrMatrix {
             }
         }
         let _ = best_mask;
-        Ok(Self { version, size, modules: best_modules })
+        Ok(Self {
+            version,
+            size,
+            modules: best_modules,
+        })
     }
 }

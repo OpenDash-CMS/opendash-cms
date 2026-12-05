@@ -325,10 +325,9 @@ pub(crate) fn apply_preview_theme_response_headers(
         );
     }
     if services.is_some_and(|s| s.cart_used.load(std::sync::atomic::Ordering::Relaxed)) {
-        response.headers_mut().insert(
-            header::VARY,
-            axum::http::HeaderValue::from_static("Cookie"),
-        );
+        response
+            .headers_mut()
+            .insert(header::VARY, axum::http::HeaderValue::from_static("Cookie"));
     }
     response
 }

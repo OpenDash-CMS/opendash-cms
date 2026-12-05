@@ -35,12 +35,11 @@ async fn upsert_global_option_in_conn(
 }
 
 pub async fn is_commerce_enabled_in_conn(conn: &mut SqliteConnection) -> ApiResult<bool> {
-    let raw: Option<String> = sqlx::query_scalar(
-        "SELECT value_json FROM site_global_option_values WHERE option_key = ?",
-    )
-    .bind(COMMERCE_ENABLED_OPTION_KEY)
-    .fetch_optional(&mut *conn)
-    .await?;
+    let raw: Option<String> =
+        sqlx::query_scalar("SELECT value_json FROM site_global_option_values WHERE option_key = ?")
+            .bind(COMMERCE_ENABLED_OPTION_KEY)
+            .fetch_optional(&mut *conn)
+            .await?;
     Ok(raw
         .as_deref()
         .and_then(|s| serde_json::from_str::<bool>(s).ok())
@@ -135,12 +134,11 @@ pub async fn next_commerce_order_number_in_tx(
     let year: i32 = sqlx::query_scalar("SELECT CAST(strftime('%Y', 'now') AS INTEGER)")
         .fetch_one(&mut *conn)
         .await?;
-    let raw: Option<String> = sqlx::query_scalar(
-        "SELECT value_json FROM site_global_option_values WHERE option_key = ?",
-    )
-    .bind(COMMERCE_ORDER_SEQ_OPTION_KEY)
-    .fetch_optional(&mut *conn)
-    .await?;
+    let raw: Option<String> =
+        sqlx::query_scalar("SELECT value_json FROM site_global_option_values WHERE option_key = ?")
+            .bind(COMMERCE_ORDER_SEQ_OPTION_KEY)
+            .fetch_optional(&mut *conn)
+            .await?;
     let prev = raw
         .as_deref()
         .and_then(|s| serde_json::from_str::<OrderSequenceState>(s).ok());

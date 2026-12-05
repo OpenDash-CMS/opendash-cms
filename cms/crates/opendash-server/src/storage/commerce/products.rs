@@ -353,9 +353,23 @@ pub async fn upsert_product_commerce_in_tx(
         }
     }
 
-    let price_min_minor = clean.variants.iter().map(|v| v.price_minor).min().unwrap_or(0);
-    let price_max_minor = clean.variants.iter().map(|v| v.price_minor).max().unwrap_or(0);
-    let compare_at_min_minor = clean.variants.iter().filter_map(|v| v.compare_at_minor).min();
+    let price_min_minor = clean
+        .variants
+        .iter()
+        .map(|v| v.price_minor)
+        .min()
+        .unwrap_or(0);
+    let price_max_minor = clean
+        .variants
+        .iter()
+        .map(|v| v.price_minor)
+        .max()
+        .unwrap_or(0);
+    let compare_at_min_minor = clean
+        .variants
+        .iter()
+        .filter_map(|v| v.compare_at_minor)
+        .min();
     let total_stock: i64 = clean
         .variants
         .iter()
@@ -439,7 +453,8 @@ fn push_product_filters(qb: &mut QueryBuilder<Sqlite>, filters: &AdminCommercePr
     if let Some(ref st) = filters.status
         && matches!(st.as_str(), "draft" | "published")
     {
-        qb.push(" AND e.publication_status = ").push_bind(st.clone());
+        qb.push(" AND e.publication_status = ")
+            .push_bind(st.clone());
     }
     if let Some(ref stock) = filters.stock {
         match stock.as_str() {
@@ -458,7 +473,10 @@ fn push_product_filters(qb: &mut QueryBuilder<Sqlite>, filters: &AdminCommercePr
     if let Some(ref raw_q) = filters.q {
         let q = raw_q.trim();
         if !q.is_empty() {
-            let escaped = q.replace('\\', "\\\\").replace('%', "\\%").replace('_', "\\_");
+            let escaped = q
+                .replace('\\', "\\\\")
+                .replace('%', "\\%")
+                .replace('_', "\\_");
             let pat = format!("%{escaped}%");
             qb.push(" AND (e.title LIKE ")
                 .push_bind(pat.clone())
@@ -516,9 +534,14 @@ pub async fn list_admin_commerce_products(
         let gallery_thumb = serde_json::from_str::<Vec<String>>(&gallery_json)
             .ok()
             .and_then(|v| v.into_iter().next());
-        let featured_thumb = serde_json::from_str::<BTreeMap<String, serde_json::Value>>(&vals_json)
-            .ok()
-            .and_then(|m| m.get("featured_image").and_then(|v| v.as_str()).map(str::to_owned));
+        let featured_thumb =
+            serde_json::from_str::<BTreeMap<String, serde_json::Value>>(&vals_json)
+                .ok()
+                .and_then(|m| {
+                    m.get("featured_image")
+                        .and_then(|v| v.as_str())
+                        .map(str::to_owned)
+                });
         let kind_raw: String = r.try_get("product_kind")?;
         items.push(CommerceProductSummaryRow {
             entry_id: r.try_get("id")?,

@@ -158,7 +158,11 @@ fn first_media_from_gallery_or_values(gallery_json: &str, values_json: &str) -> 
     }
     serde_json::from_str::<Value>(values_json)
         .ok()
-        .and_then(|v| v.get("featured_image").and_then(Value::as_str).map(str::to_owned))
+        .and_then(|v| {
+            v.get("featured_image")
+                .and_then(Value::as_str)
+                .map(str::to_owned)
+        })
         .and_then(|id| media_url_for_id(Some(&id)))
 }
 
@@ -169,7 +173,13 @@ pub async fn query_public_products_in_conn(
     let page = q.page.unwrap_or(1).max(1);
     let limit = q.limit.unwrap_or(12).clamp(1, 48);
     if !crate::storage::settings::is_commerce_enabled_in_conn(conn).await? {
-        return Ok(ProductCatalogPage { items: Vec::new(), total: 0, page, limit, total_pages: 1 });
+        return Ok(ProductCatalogPage {
+            items: Vec::new(),
+            total: 0,
+            page,
+            limit,
+            total_pages: 1,
+        });
     }
     let (settings, _) = crate::storage::settings::get_commerce_settings_in_conn(conn).await?;
     let locale = if let Some(ref l) = q.locale {
@@ -186,10 +196,15 @@ pub async fn query_public_products_in_conn(
                 AND e.locale = ",
         )
         .push_bind(locale.clone());
-        if let Some(cat) = q.category.as_deref().map(str::trim).filter(|s| !s.is_empty()) {
+        if let Some(cat) = q
+            .category
+            .as_deref()
+            .map(str::trim)
+            .filter(|s| !s.is_empty())
+        {
             qb.push(
                 " AND EXISTS (
-                    SELECT 1 FROM entry_taxonomy_terms ett
+                    SELECT 1 FROM entry_terms ett
                     JOIN taxonomy_terms tt ON tt.id = ett.term_id
                    WHERE ett.entry_id = e.id AND tt.kind = 'product_cat' AND tt.slug = ",
             )
@@ -199,7 +214,7 @@ pub async fn query_public_products_in_conn(
         if let Some(tag) = q.tag.as_deref().map(str::trim).filter(|s| !s.is_empty()) {
             qb.push(
                 " AND EXISTS (
-                    SELECT 1 FROM entry_taxonomy_terms ett
+                    SELECT 1 FROM entry_terms ett
                     JOIN taxonomy_terms tt ON tt.id = ett.term_id
                    WHERE ett.entry_id = e.id AND tt.kind = 'product_tag' AND tt.slug = ",
             )
@@ -213,7 +228,10 @@ pub async fn query_public_products_in_conn(
             qb.push(" AND pm.price_min_minor <= ").push_bind(max_p);
         }
         if let Some(search) = q.q.as_deref().map(str::trim).filter(|s| !s.is_empty()) {
-            let escaped = search.replace('\\', "\\\\").replace('%', "\\%").replace('_', "\\_");
+            let escaped = search
+                .replace('\\', "\\\\")
+                .replace('%', "\\%")
+                .replace('_', "\\_");
             let pat = format!("%{escaped}%");
             qb.push(" AND (e.title LIKE ")
                 .push_bind(pat.clone())
@@ -255,10 +273,15 @@ pub async fn query_public_products_in_conn(
         .push_bind((page - 1) * limit);
 
     let rows = list_qb.build().fetch_all(&mut *conn).await?;
-    let ids: Vec<i64> = rows.iter().filter_map(|r| r.try_get::<i64, _>("id").ok()).collect();
+    let ids: Vec<i64> = rows
+        .iter()
+        .filter_map(|r| r.try_get::<i64, _>("id").ok())
+        .collect();
     let mut url_map: HashMap<i64, String> = HashMap::new();
     for &eid in &ids {
-        if let Ok(Some(path)) = crate::storage::seo::resolve_public_entry_path_in_tx(conn, eid).await {
+        if let Ok(Some(path)) =
+            crate::storage::seo::resolve_public_entry_path_in_tx(conn, eid).await
+        {
             url_map.insert(eid, path);
         }
     }
@@ -298,7 +321,13 @@ pub async fn query_public_products_in_conn(
         });
     }
     let total_pages = ((total + limit - 1) / limit).max(1);
-    Ok(ProductCatalogPage { items, total, page, limit, total_pages })
+    Ok(ProductCatalogPage {
+        items,
+        total,
+        page,
+        limit,
+        total_pages,
+    })
 }
 
 pub async fn query_public_products(
@@ -398,7 +427,8 @@ pub async fn get_product_view_for_entry_in_conn(
     let mut variants = Vec::with_capacity(var_rows.len());
     for vr in var_rows {
         let track = vr.try_get::<i64, _>("track_inventory")? != 0;
-        let avail = (vr.try_get::<i64, _>("stock_qty")? - vr.try_get::<i64, _>("active_holds")?).max(0);
+        let avail =
+            (vr.try_get::<i64, _>("stock_qty")? - vr.try_get::<i64, _>("active_holds")?).max(0);
         let p = vr.try_get("price_minor")?;
         let cmp: Option<i64> = vr.try_get("compare_at_minor")?;
         let img_id: Option<String> = vr.try_get("image_media_id")?;
@@ -425,7 +455,7 @@ pub async fn get_product_view_for_entry_in_conn(
 
     let term_rows = sqlx::query(
         "SELECT tt.id, tt.kind, tt.name, tt.slug
-           FROM entry_taxonomy_terms ett
+           FROM entry_terms ett
            JOIN taxonomy_terms tt ON tt.id = ett.term_id
           WHERE ett.entry_id = ? AND tt.kind IN ('product_cat', 'product_tag')
           ORDER BY tt.name ASC",

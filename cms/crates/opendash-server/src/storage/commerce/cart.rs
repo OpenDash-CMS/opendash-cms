@@ -80,7 +80,11 @@ pub(super) async fn load_cart_snapshot_in_conn(
             .or_else(|| {
                 serde_json::from_str::<serde_json::Value>(&vals_json)
                     .ok()
-                    .and_then(|v| v.get("featured_image").and_then(|f| f.as_str()).map(str::to_owned))
+                    .and_then(|v| {
+                        v.get("featured_image")
+                            .and_then(|f| f.as_str())
+                            .map(str::to_owned)
+                    })
             });
         out_rows.push(CartSnapshotRow {
             variant_id: r.try_get("variant_id")?,
@@ -92,7 +96,11 @@ pub(super) async fn load_cart_snapshot_in_conn(
             image_media_id: var_img.or(fallback_img),
             qty: r.try_get("qty")?,
             unit_price_minor: r.try_get("price_minor")?,
-            weight_grams: if var_weight > 0 { var_weight } else { prod_weight },
+            weight_grams: if var_weight > 0 {
+                var_weight
+            } else {
+                prod_weight
+            },
             track_inventory: r.try_get::<i64, _>("track_inventory")? != 0,
             stock_qty: r.try_get("stock_qty")?,
             active_holds: r.try_get("active_holds")?,
@@ -101,7 +109,13 @@ pub(super) async fn load_cart_snapshot_in_conn(
         });
     }
 
-    Ok(Some(LoadedCartState { cart_id, customer_id, coupon_code, currency_code, rows: out_rows }))
+    Ok(Some(LoadedCartState {
+        cart_id,
+        customer_id,
+        coupon_code,
+        currency_code,
+        rows: out_rows,
+    }))
 }
 
 pub(super) async fn build_cart_view_in_conn(
@@ -146,10 +160,9 @@ pub(super) async fn build_cart_view_in_conn(
             requires_shipping: r.requires_shipping,
         })
         .collect();
-    let subtotal_raw: i64 = state
-        .rows
-        .iter()
-        .fold(0_i64, |acc, r| acc.saturating_add(r.qty.saturating_mul(r.unit_price_minor)));
+    let subtotal_raw: i64 = state.rows.iter().fold(0_i64, |acc, r| {
+        acc.saturating_add(r.qty.saturating_mul(r.unit_price_minor))
+    });
 
     let valid_discount = if let Some(ref code) = state.coupon_code {
         super::validate_active_discount_in_conn(conn, code, subtotal_raw)
@@ -165,10 +178,16 @@ pub(super) async fn build_cart_view_in_conn(
         let cc = country_code.unwrap_or("VN").trim().to_ascii_uppercase();
         zones
             .into_iter()
-            .find(|z| z.active && (z.countries.iter().any(|c| c == &cc) || z.countries.iter().any(|c| c == "*")))
+            .find(|z| {
+                z.active
+                    && (z.countries.iter().any(|c| c == &cc)
+                        || z.countries.iter().any(|c| c == "*"))
+            })
             .and_then(|z| {
-                z.rates.into_iter().find(|r| r.active && r.id == rid).map(|r| {
-                    opendash_core::commerce::ShippingRateSpec {
+                z.rates
+                    .into_iter()
+                    .find(|r| r.active && r.id == rid)
+                    .map(|r| opendash_core::commerce::ShippingRateSpec {
                         id: r.id,
                         label: r.label,
                         kind: r.kind,
@@ -176,15 +195,27 @@ pub(super) async fn build_cart_view_in_conn(
                         min_subtotal_minor: r.min_subtotal_minor,
                         min_weight_grams: r.min_weight_grams,
                         max_weight_grams: r.max_weight_grams,
-                    }
-                })
+                    })
             })
     } else {
         None
     };
 
-    let calc = calculate_cart_totals(&line_inputs, valid_discount.as_ref(), selected_shipping_spec.as_ref(), &settings.tax)
-        .unwrap_or_else(|_| calculate_cart_totals(&line_inputs, None, selected_shipping_spec.as_ref(), &settings.tax).expect("valid lines"));
+    let calc = calculate_cart_totals(
+        &line_inputs,
+        valid_discount.as_ref(),
+        selected_shipping_spec.as_ref(),
+        &settings.tax,
+    )
+    .unwrap_or_else(|_| {
+        calculate_cart_totals(
+            &line_inputs,
+            None,
+            selected_shipping_spec.as_ref(),
+            &settings.tax,
+        )
+        .expect("valid lines")
+    });
 
     let applied_coupon = valid_discount
         .as_ref()
@@ -195,7 +226,11 @@ pub(super) async fn build_cart_view_in_conn(
     let mut item_count: i64 = 0;
     for (row, calc_line) in state.rows.into_iter().zip(calc.lines.into_iter()) {
         item_count = item_count.saturating_add(row.qty);
-        let available_qty = if row.track_inventory { (row.stock_qty - row.active_holds).max(0) } else { 999 };
+        let available_qty = if row.track_inventory {
+            (row.stock_qty - row.active_holds).max(0)
+        } else {
+            999
+        };
         items.push(CartItemView {
             variant_id: row.variant_id,
             entry_id: row.entry_id,
@@ -253,10 +288,15 @@ pub async fn upsert_cart_item(
             let view = remove_cart_item(db, &hash_token(raw), variant_id).await?;
             return Ok((None, view));
         }
-        return Ok((None, load_cart_view_by_token_hash(db, None, None, None).await?));
+        return Ok((
+            None,
+            load_cart_view_by_token_hash(db, None, None, None).await?,
+        ));
     }
     if !(1..=999).contains(&qty) {
-        return Err(ApiError::unprocessable("Số lượng sản phẩm phải từ 1..=999."));
+        return Err(ApiError::unprocessable(
+            "Số lượng sản phẩm phải từ 1..=999.",
+        ));
     }
 
     let now = current_time_secs();
@@ -281,7 +321,9 @@ pub async fn upsert_cart_item(
     .ok_or_else(|| ApiError::not_found("Không tìm thấy biến thể sản phẩm đang bán."))?;
 
     let track_inv = var_row.try_get::<i64, _>("track_inventory")? != 0;
-    let available = (var_row.try_get::<i64, _>("stock_qty")? - var_row.try_get::<i64, _>("active_holds")?).max(0);
+    let available = (var_row.try_get::<i64, _>("stock_qty")?
+        - var_row.try_get::<i64, _>("active_holds")?)
+    .max(0);
 
     let existing_cart = if let Some(raw) = raw_cart_token {
         let th = hash_token(raw);
@@ -299,12 +341,16 @@ pub async fn upsert_cart_item(
     let (issued_raw, token_hash, cart_id) = match existing_cart {
         Some((th, cid, curr_code)) => {
             if curr_code != settings.currency.code {
-                let cnt: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM commerce_cart_items WHERE cart_id = ?")
-                    .bind(cid)
-                    .fetch_one(&mut *tx)
-                    .await?;
+                let cnt: i64 = sqlx::query_scalar(
+                    "SELECT COUNT(*) FROM commerce_cart_items WHERE cart_id = ?",
+                )
+                .bind(cid)
+                .fetch_one(&mut *tx)
+                .await?;
                 if cnt > 0 {
-                    return Err(ApiError::conflict("currency_mismatch: Tiền tệ cửa hàng đã thay đổi; vui lòng xóa giỏ hàng cũ trước."));
+                    return Err(ApiError::conflict(
+                        "currency_mismatch: Tiền tệ cửa hàng đã thay đổi; vui lòng xóa giỏ hàng cũ trước.",
+                    ));
                 }
             }
             sqlx::query("UPDATE commerce_carts SET currency_code = ?, customer_id = COALESCE(?, customer_id), expires_at = ?, updated_at = datetime('now') WHERE id = ?")
@@ -331,27 +377,38 @@ pub async fn upsert_cart_item(
         }
     };
 
-    let existing_qty: Option<i64> = sqlx::query_scalar("SELECT qty FROM commerce_cart_items WHERE cart_id = ? AND variant_id = ?")
-        .bind(cart_id)
-        .bind(variant_id)
-        .fetch_optional(&mut *tx)
-        .await?;
+    let existing_qty: Option<i64> = sqlx::query_scalar(
+        "SELECT qty FROM commerce_cart_items WHERE cart_id = ? AND variant_id = ?",
+    )
+    .bind(cart_id)
+    .bind(variant_id)
+    .fetch_optional(&mut *tx)
+    .await?;
     if existing_qty.is_none() {
-        let line_count: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM commerce_cart_items WHERE cart_id = ?")
-            .bind(cart_id)
-            .fetch_one(&mut *tx)
-            .await?;
+        let line_count: i64 =
+            sqlx::query_scalar("SELECT COUNT(*) FROM commerce_cart_items WHERE cart_id = ?")
+                .bind(cart_id)
+                .fetch_one(&mut *tx)
+                .await?;
         if line_count >= MAX_CART_LINES as i64 {
-            return Err(ApiError::unprocessable("Giỏ hàng chỉ chứa tối đa 50 dòng sản phẩm khác nhau."));
+            return Err(ApiError::unprocessable(
+                "Giỏ hàng chỉ chứa tối đa 50 dòng sản phẩm khác nhau.",
+            ));
         }
     }
 
-    let next_qty = if is_delta { existing_qty.unwrap_or(0).saturating_add(qty) } else { qty };
+    let next_qty = if is_delta {
+        existing_qty.unwrap_or(0).saturating_add(qty)
+    } else {
+        qty
+    };
     if next_qty > 999 {
         return Err(ApiError::unprocessable("Số lượng mỗi dòng tối đa là 999."));
     }
     if track_inv && next_qty > available {
-        return Err(ApiError::conflict("out_of_stock: Số lượng sản phẩm trong kho không đủ."));
+        return Err(ApiError::conflict(
+            "out_of_stock: Số lượng sản phẩm trong kho không đủ.",
+        ));
     }
 
     sqlx::query(
@@ -369,43 +426,62 @@ pub async fn upsert_cart_item(
     Ok((issued_raw, view))
 }
 
-pub async fn remove_cart_item(db: &SqlitePool, token_hash: &str, variant_id: i64) -> ApiResult<CartView> {
+pub async fn remove_cart_item(
+    db: &SqlitePool,
+    token_hash: &str,
+    variant_id: i64,
+) -> ApiResult<CartView> {
     let now = current_time_secs();
     let mut tx = db.begin_with("BEGIN IMMEDIATE").await?;
-    if let Some(cid) = sqlx::query_scalar::<_, i64>("SELECT id FROM commerce_carts WHERE cart_token_hash = ? AND expires_at > ?")
-        .bind(token_hash)
-        .bind(now)
-        .fetch_optional(&mut *tx)
-        .await?
+    if let Some(cid) = sqlx::query_scalar::<_, i64>(
+        "SELECT id FROM commerce_carts WHERE cart_token_hash = ? AND expires_at > ?",
+    )
+    .bind(token_hash)
+    .bind(now)
+    .fetch_optional(&mut *tx)
+    .await?
     {
         sqlx::query("DELETE FROM commerce_cart_items WHERE cart_id = ? AND variant_id = ?")
             .bind(cid)
             .bind(variant_id)
             .execute(&mut *tx)
             .await?;
-        sqlx::query("UPDATE commerce_carts SET expires_at = ?, updated_at = datetime('now') WHERE id = ?")
-            .bind(now + CART_TTL_SECS)
-            .bind(cid)
-            .execute(&mut *tx)
-            .await?;
+        sqlx::query(
+            "UPDATE commerce_carts SET expires_at = ?, updated_at = datetime('now') WHERE id = ?",
+        )
+        .bind(now + CART_TTL_SECS)
+        .bind(cid)
+        .execute(&mut *tx)
+        .await?;
     }
     let view = build_cart_view_in_conn(&mut tx, Some(token_hash), None, None).await?;
     tx.commit().await?;
     Ok(view)
 }
 
-pub async fn apply_or_clear_cart_coupon(db: &SqlitePool, token_hash: &str, code: Option<&str>) -> ApiResult<CartView> {
+pub async fn apply_or_clear_cart_coupon(
+    db: &SqlitePool,
+    token_hash: &str,
+    code: Option<&str>,
+) -> ApiResult<CartView> {
     let now = current_time_secs();
     let mut tx = db.begin_with("BEGIN IMMEDIATE").await?;
     let Some(state) = load_cart_snapshot_in_conn(&mut tx, token_hash, now, None).await? else {
-        return Err(ApiError::unprocessable("invalid_coupon: Giỏ hàng trống hoặc đã hết hạn."));
+        return Err(ApiError::unprocessable(
+            "invalid_coupon: Giỏ hàng trống hoặc đã hết hạn.",
+        ));
     };
     if let Some(raw_code) = code.map(str::trim).filter(|s| !s.is_empty()) {
         if state.rows.is_empty() {
-            return Err(ApiError::unprocessable("invalid_coupon: Cần có sản phẩm trong giỏ trước khi áp mã."));
+            return Err(ApiError::unprocessable(
+                "invalid_coupon: Cần có sản phẩm trong giỏ trước khi áp mã.",
+            ));
         }
-        let subtotal: i64 = state.rows.iter().fold(0_i64, |acc, r| acc.saturating_add(r.qty.saturating_mul(r.unit_price_minor)));
-        let (_, spec) = super::validate_active_discount_in_conn(&mut tx, raw_code, subtotal).await?;
+        let subtotal: i64 = state.rows.iter().fold(0_i64, |acc, r| {
+            acc.saturating_add(r.qty.saturating_mul(r.unit_price_minor))
+        });
+        let (_, spec) =
+            super::validate_active_discount_in_conn(&mut tx, raw_code, subtotal).await?;
         sqlx::query("UPDATE commerce_carts SET coupon_code = ?, expires_at = ?, updated_at = datetime('now') WHERE id = ?")
             .bind(&spec.code)
             .bind(now + CART_TTL_SECS)

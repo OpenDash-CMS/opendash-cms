@@ -77,11 +77,13 @@ pub fn clamp_i128_non_negative(value: i128) -> Result<i64, &'static str> {
     if value < 0 {
         return Ok(0);
     }
-    i64::try_from(value).map_err(|_| "commerce_amount_overflow: Giá trị tiền vượt quá giới hạn i64.")
+    i64::try_from(value)
+        .map_err(|_| "commerce_amount_overflow: Giá trị tiền vượt quá giới hạn i64.")
 }
 
 pub fn clamp_i128_i64(value: i128) -> Result<i64, &'static str> {
-    i64::try_from(value).map_err(|_| "commerce_amount_overflow: Giá trị tiền vượt quá giới hạn i64.")
+    i64::try_from(value)
+        .map_err(|_| "commerce_amount_overflow: Giá trị tiền vượt quá giới hạn i64.")
 }
 
 fn format_thousands(digits: &str, sep: &str) -> String {

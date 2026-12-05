@@ -257,7 +257,10 @@ pub async fn build_commerce_route_data(
     map.insert("lookup_url".into(), json!(urls.lookup_url));
     map.insert("cart".into(), serde_json::to_value(&cart_view)?);
     map.insert("labels".into(), labels_json());
-    map.insert("currency".into(), serde_json::to_value(&comm_settings.currency)?);
+    map.insert(
+        "currency".into(),
+        serde_json::to_value(&comm_settings.currency)?,
+    );
 
     let mut vietqr_replacement: Option<(String, String)> = None;
     match route {
@@ -293,11 +296,19 @@ pub async fn build_commerce_route_data(
             );
             map.insert(
                 "prev_url".into(),
-                if page.page > 1 { json!(shop_page_url(urls.shop_url, &q, page.page - 1)) } else { Value::Null },
+                if page.page > 1 {
+                    json!(shop_page_url(urls.shop_url, &q, page.page - 1))
+                } else {
+                    Value::Null
+                },
             );
             map.insert(
                 "next_url".into(),
-                if page.page < page.total_pages { json!(shop_page_url(urls.shop_url, &q, page.page + 1)) } else { Value::Null },
+                if page.page < page.total_pages {
+                    json!(shop_page_url(urls.shop_url, &q, page.page + 1))
+                } else {
+                    Value::Null
+                },
             );
         }
         StorefrontRoute::Cart => {}
@@ -347,12 +358,24 @@ pub async fn build_commerce_route_data(
             );
             map.insert(
                 "customer_name".into(),
-                json!(services.current_customer.as_ref().map(|c| c.display_name.as_str()).unwrap_or("")),
+                json!(
+                    services
+                        .current_customer
+                        .as_ref()
+                        .map(|c| c.display_name.as_str())
+                        .unwrap_or("")
+                ),
             );
             map.insert("customer_phone".into(), json!(""));
             map.insert(
                 "customer_email".into(),
-                json!(services.current_customer.as_ref().map(|c| c.email.as_str()).unwrap_or("")),
+                json!(
+                    services
+                        .current_customer
+                        .as_ref()
+                        .map(|c| c.email.as_str())
+                        .unwrap_or("")
+                ),
             );
         }
         StorefrontRoute::OrderReceived => {

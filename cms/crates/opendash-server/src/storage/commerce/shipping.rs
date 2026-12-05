@@ -408,7 +408,8 @@ pub async fn quote_cart_shipping(
     country_code: Option<&str>,
 ) -> ApiResult<ShippingQuoteContext> {
     let mut conn = db.acquire().await?;
-    let cart = super::build_cart_view_in_conn(&mut conn, cart_token_hash, None, country_code).await?;
+    let cart =
+        super::build_cart_view_in_conn(&mut conn, cart_token_hash, None, country_code).await?;
     let cc = country_code
         .map(|s| s.trim().to_ascii_uppercase())
         .filter(|s| !s.is_empty())

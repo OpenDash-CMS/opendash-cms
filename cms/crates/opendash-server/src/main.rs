@@ -232,6 +232,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     }
 
     tokio::runtime::Builder::new_multi_thread()
+        .thread_stack_size(8 * 1024 * 1024)
         .enable_all()
         .build()?
         .block_on(async_main(args))

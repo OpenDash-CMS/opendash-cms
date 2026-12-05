@@ -148,3 +148,15 @@ Sitemap writer-reservation BUSY/LOCKED, pool pressure and cancellation yield wit
 - **Host Media & Taxonomy Writers (`media::ingest`, `storage::taxonomy::types::host_write`):**
   - Shared `media::ingest::upload_image_bytes_for_host` reuses an active `MutationLease` when `RoutePost` holds one and never overwrites metadata on SHA-256 deduplication; `od.media.delete` (non-Public `Standard` only) commits `tombstone_media_in_tx` under `MutationLease` then executes disk removal via `media_lifecycle::execute_delete_job`.
   - `storage::taxonomy::types::host_write` (`create_term_for_host`, `patch_term_for_host`, `delete_term_for_host`) admits or reuses `MutationLease`, verifies active RBAC role via `TaxonomyWriteActor` (`Admin`/`System` vs `Editor` meta-only), and forbids `ExecutionPrincipal::Public`.
+
+## OpenDash Commerce Core (0078)
+
+- **Admin Settings, Provisioning, Catalog, Discounts, Shipping & Orders (`routes::commerce::{admin_settings, admin_products, admin_orders}` -> `storage::{settings::commerce_settings, commerce::{provisioning, products, discounts, shipping, orders}}`):**
+  - All Admin mutations require `AdmittedMutation`, Safe Mode check (`503`), and `require_admin_with_csrf` (settings/toggle/purge/discounts/shipping/payment) or `require_session_with_csrf` (product catalog, fulfillment transitions, order notes).
+  - Writes execute atomically inside `BEGIN IMMEDIATE` transactions; `toggle_commerce(true/false)` provisions or deactivates the `core`-owned `product` CPT plus `product_cat`/`product_tag` taxonomies, invalidates `SiteCacheEpoch`, and enqueues sitemap rebuild; `purge_commerce_data` requires `enabled == false` and exact `"PURGE COMMERCE DATA"`.
+- **Composite Product Entry Save (`storage::entries::body_and_refs::commit_composite_entry_save` -> `storage::commerce::products::save_product_commerce_in_tx`):**
+  - Runs inside the existing `AdmittedMutation` + `BEGIN IMMEDIATE` composite entry save transaction; revisions never snapshot or overwrite live `product_variants.stock_qty`.
+- **Public Cart, Reservation & Checkout (`routes::commerce::{public_cart, public_checkout}` -> `storage::commerce::{cart, checkout}`):**
+  - Guarded by `admit_public_commerce_mutation` (`AdmittedMutation` + Safe Mode check + strict `Origin` check via `ExpectedListenerOrigin`/`RuntimeConfigV1` + per-IP `CommerceRateLimiter` bucket).
+  - Stock checks, reservation holds (`commerce_inventory_reservations`), idempotency scope (`commerce_orders.idempotency_scope_hash`), order creation (`commerce_orders`, `commerce_order_items`, `commerce_order_events`), and stock deductions/ledger writes (`commerce_variants`, `commerce_inventory_ledger`) run inside raw `sqlx::raw_sql("BEGIN IMMEDIATE")` transactions with zero `SiteCacheEpoch` bumps and zero `enqueue_sitemap_rebuild` calls during cart/checkout writes.
+  - `storage::restore::sanitize_restored_commerce_in_conn` purges transient `commerce_carts`, `commerce_cart_items` (cascade), and `commerce_inventory_reservations` on backup restore while preserving `commerce_orders` and `commerce_variants`.

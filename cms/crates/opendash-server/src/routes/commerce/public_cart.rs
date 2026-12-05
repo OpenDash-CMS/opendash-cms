@@ -16,7 +16,9 @@ use crate::{
     l10n::host_extractors::{HostJson, HostPath},
     routes::{contact::ExpectedListenerOrigin, settings::no_store_headers},
     storage::{
-        commerce::{self as commerce_storage, CART_COOKIE_NAME, cart_cookie_header, extract_cookie_value},
+        commerce::{
+            self as commerce_storage, CART_COOKIE_NAME, cart_cookie_header, extract_cookie_value,
+        },
         customers::resolve_customer_session_from_headers,
         settings as settings_storage,
     },
@@ -68,9 +70,13 @@ pub async fn get_cart_handler(
         ));
     }
     let token_hash = extract_cookie_value(&headers, CART_COOKIE_NAME).map(|t| hash_token(&t));
-    let view =
-        commerce_storage::load_cart_view_by_token_hash(&state.db, token_hash.as_deref(), None, None)
-            .await?;
+    let view = commerce_storage::load_cart_view_by_token_hash(
+        &state.db,
+        token_hash.as_deref(),
+        None,
+        None,
+    )
+    .await?;
     Ok((StatusCode::OK, no_store_headers(None), Json(view)).into_response())
 }
 
@@ -113,7 +119,8 @@ pub async fn add_cart_item_handler(
 
     let mut resp_headers = no_store_headers(None);
     if let Some(tok) = issued_token
-        && let Ok(val) = HeaderValue::from_str(&cart_cookie_header(&tok, is_https(runtime_cfg.as_ref())))
+        && let Ok(val) =
+            HeaderValue::from_str(&cart_cookie_header(&tok, is_https(runtime_cfg.as_ref())))
     {
         resp_headers.append(header::SET_COOKIE, val);
     }
@@ -160,7 +167,8 @@ pub async fn update_cart_item_handler(
 
     let mut resp_headers = no_store_headers(None);
     if let Some(tok) = issued_token
-        && let Ok(val) = HeaderValue::from_str(&cart_cookie_header(&tok, is_https(runtime_cfg.as_ref())))
+        && let Ok(val) =
+            HeaderValue::from_str(&cart_cookie_header(&tok, is_https(runtime_cfg.as_ref())))
     {
         resp_headers.append(header::SET_COOKIE, val);
     }

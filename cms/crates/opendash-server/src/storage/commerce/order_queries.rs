@@ -150,17 +150,22 @@ pub async fn list_admin_orders(
         if let Some(ref ps) = filters.payment_status
             && !ps.trim().is_empty()
         {
-            qb.push(" AND payment_status = ").push_bind(ps.trim().to_owned());
+            qb.push(" AND payment_status = ")
+                .push_bind(ps.trim().to_owned());
         }
         if let Some(ref fs) = filters.fulfillment_status
             && !fs.trim().is_empty()
         {
-            qb.push(" AND fulfillment_status = ").push_bind(fs.trim().to_owned());
+            qb.push(" AND fulfillment_status = ")
+                .push_bind(fs.trim().to_owned());
         }
         if let Some(ref raw_q) = filters.q {
             let q = raw_q.trim();
             if !q.is_empty() {
-                let escaped = q.replace('\\', "\\\\").replace('%', "\\%").replace('_', "\\_");
+                let escaped = q
+                    .replace('\\', "\\\\")
+                    .replace('%', "\\%")
+                    .replace('_', "\\_");
                 let pat = format!("%{escaped}%");
                 qb.push(" AND (order_number LIKE ")
                     .push_bind(pat.clone())
@@ -192,7 +197,12 @@ pub async fn list_admin_orders(
         .iter()
         .map(map_order_row)
         .collect::<ApiResult<Vec<_>>>()?;
-    Ok(AdminOrderList { items, total, page, limit })
+    Ok(AdminOrderList {
+        items,
+        total,
+        page,
+        limit,
+    })
 }
 
 pub async fn get_admin_order_detail(db: &SqlitePool, order_id: i64) -> ApiResult<OrderDetail> {
@@ -229,11 +239,13 @@ pub async fn lookup_public_order(
     }
 
     let mut conn = db.acquire().await?;
-    let row = sqlx::query("SELECT *, public_lookup_token_hash FROM commerce_orders WHERE order_number = ?")
-        .bind(ord_num)
-        .fetch_optional(&mut *conn)
-        .await?
-        .ok_or_else(not_found)?;
+    let row = sqlx::query(
+        "SELECT *, public_lookup_token_hash FROM commerce_orders WHERE order_number = ?",
+    )
+    .bind(ord_num)
+    .fetch_optional(&mut *conn)
+    .await?
+    .ok_or_else(not_found)?;
 
     let stored_hash: String = row.try_get("public_lookup_token_hash")?;
     let order = map_order_row(&row)?;
@@ -243,7 +255,8 @@ pub async fn lookup_public_order(
         .filter(|s| !s.is_empty())
         .is_some_and(|tok| {
             let cand = hash_token(tok);
-            cand.len() == stored_hash.len() && bool::from(cand.as_bytes().ct_eq(stored_hash.as_bytes()))
+            cand.len() == stored_hash.len()
+                && bool::from(cand.as_bytes().ct_eq(stored_hash.as_bytes()))
         });
 
     let phone_valid = if !token_valid {

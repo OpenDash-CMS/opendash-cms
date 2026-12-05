@@ -101,7 +101,9 @@ pub fn parse_receipt_cookie(headers: &HeaderMap) -> Option<(String, String)> {
 
 pub fn cart_cookie_header(token: &str, secure: bool) -> String {
     let sec = if secure { "; Secure" } else { "" };
-    format!("{CART_COOKIE_NAME}={token}; HttpOnly; SameSite=Lax; Path=/; Max-Age={CART_TTL_SECS}{sec}")
+    format!(
+        "{CART_COOKIE_NAME}={token}; HttpOnly; SameSite=Lax; Path=/; Max-Age={CART_TTL_SECS}{sec}"
+    )
 }
 
 pub fn clear_cart_cookie_header(secure: bool) -> String {

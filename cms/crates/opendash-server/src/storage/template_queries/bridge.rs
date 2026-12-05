@@ -180,7 +180,11 @@ impl TemplateQueryBridge {
             .map_err(str::to_owned)
     }
 
-    pub(super) fn cached_or_query<F>(&self, cache_key: &str, run: F) -> Result<Value, minijinja::Error>
+    pub(super) fn cached_or_query<F>(
+        &self,
+        cache_key: &str,
+        run: F,
+    ) -> Result<Value, minijinja::Error>
     where
         F: FnOnce() -> Result<Value, minijinja::Error>,
     {

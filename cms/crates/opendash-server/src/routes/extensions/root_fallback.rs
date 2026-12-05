@@ -363,7 +363,11 @@ pub(crate) async fn try_dispatch_root_mutation(
     {
         return Ok(None);
     }
-    if crate::routes::commerce::public_storefront::is_active_commerce_storefront_path(&state.db, path).await? {
+    if crate::routes::commerce::public_storefront::is_active_commerce_storefront_path(
+        &state.db, path,
+    )
+    .await?
+    {
         return Ok(None);
     }
 

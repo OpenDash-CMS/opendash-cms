@@ -22,7 +22,10 @@ use super::storefront_context::{
     sha256_hex,
 };
 
-pub async fn is_active_commerce_storefront_path(db: &SqlitePool, uri_path: &str) -> ApiResult<bool> {
+pub async fn is_active_commerce_storefront_path(
+    db: &SqlitePool,
+    uri_path: &str,
+) -> ApiResult<bool> {
     let trimmed = if uri_path.len() > 1 {
         uri_path.trim_end_matches('/')
     } else {
@@ -279,16 +282,31 @@ pub async fn try_render_commerce_fallback(
         fragment = fragment.replace(&tok, &svg);
     }
 
-    let is_full_doc = fragment.trim_start().to_ascii_lowercase().starts_with("<!doctype")
-        || fragment.trim_start().to_ascii_lowercase().starts_with("<html");
+    let is_full_doc = fragment
+        .trim_start()
+        .to_ascii_lowercase()
+        .starts_with("<!doctype")
+        || fragment
+            .trim_start()
+            .to_ascii_lowercase()
+            .starts_with("<html");
     let wrapped = if is_full_doc {
         fragment
     } else if let Some(act) = active.as_ref()
-        && let Some(page_src) = act.templates.get("page").or_else(|| act.templates.get("index"))
+        && let Some(page_src) = act
+            .templates
+            .get("page")
+            .or_else(|| act.templates.get("index"))
     {
-        let root_key = if act.templates.contains_key("page") { "page" } else { "index" };
+        let root_key = if act.templates.contains_key("page") {
+            "page"
+        } else {
+            "index"
+        };
         let empty_menus = BTreeMap::new();
-        let site_logo = site_opts.get("site_logo").and_then(content_render::HydratedMedia::from_value);
+        let site_logo = site_opts
+            .get("site_logo")
+            .and_then(content_render::HydratedMedia::from_value);
         let td = content_render::TemplateRenderData {
             site: &site_ctx,
             site_logo: site_logo.as_ref(),
@@ -311,9 +329,20 @@ pub async fn try_render_commerce_fallback(
             query_bridge: Some(qb),
         };
         overrides::render_theme_root_with_template_data_for_locale(
-            db, root_key, page_src, Some(act), &theme_context, None, Some(&resolved_locale),
-            Some(&fragment), &BTreeMap::new(), &canonical_path, None, Some(&td),
-            &mut budget, crate::page::BlockTemplateCache::global(),
+            db,
+            root_key,
+            page_src,
+            Some(act),
+            &theme_context,
+            None,
+            Some(&resolved_locale),
+            Some(&fragment),
+            &BTreeMap::new(),
+            &canonical_path,
+            None,
+            Some(&td),
+            &mut budget,
+            crate::page::BlockTemplateCache::global(),
         )
         .await?
         .html
@@ -329,42 +358,73 @@ pub async fn try_render_commerce_fallback(
     if matches!(route, StorefrontRoute::Shop) {
         seo_view.robots = "index,follow".to_owned();
     }
-    let enqueued = active.as_ref().map_or_else(
-        opendash_core::theme::ResolvedEnqueuedAssets::default,
-        |a| a.enqueued_assets(opendash_core::theme::EnqueueCondition::All),
-    );
+    let enqueued = active
+        .as_ref()
+        .map_or_else(opendash_core::theme::ResolvedEnqueuedAssets::default, |a| {
+            a.enqueued_assets(opendash_core::theme::EnqueueCondition::All)
+        });
     let doc = content_render::compose_document_with_seo_with_assets(
-        None, &wrapped, None, &seo_view, &["od-commerce-storefront"], &enqueued, true,
+        None,
+        &wrapped,
+        None,
+        &seo_view,
+        &["od-commerce-storefront"],
+        &enqueued,
+        true,
     )
     .and_then(|h| content_render::finalize_document_icons(h, &budget.render_budget.icon_nonces))
     .and_then(|h| content_render::finalize_document_images(h, &budget.render_budget.image_nonces))
-    .and_then(|h| content_render::finalize_document_richtext(h, &budget.render_budget.richtext_nonces))
-    .and_then(|h| content_render::finalize_document_blocks_js(h, budget.render_budget.needs_blocks_js))?;
+    .and_then(|h| {
+        content_render::finalize_document_richtext(h, &budget.render_budget.richtext_nonces)
+    })
+    .and_then(|h| {
+        content_render::finalize_document_blocks_js(h, budget.render_budget.needs_blocks_js)
+    })?;
 
-    let mut resp =
-        crate::routes::public::rendered_layout_with_effective_csp(db, doc, true, &services.csp_policy)
-            .await;
+    let mut resp = crate::routes::public::rendered_layout_with_effective_csp(
+        db,
+        doc,
+        true,
+        &services.csp_policy,
+    )
+    .await;
     match route {
         StorefrontRoute::Cart | StorefrontRoute::Checkout => {
-            resp.headers_mut().insert(header::CACHE_CONTROL, HeaderValue::from_static("private, no-store"));
-            resp.headers_mut().insert(header::VARY, HeaderValue::from_static("Cookie"));
+            resp.headers_mut().insert(
+                header::CACHE_CONTROL,
+                HeaderValue::from_static("private, no-store"),
+            );
+            resp.headers_mut()
+                .insert(header::VARY, HeaderValue::from_static("Cookie"));
         }
         StorefrontRoute::OrderReceived | StorefrontRoute::OrderLookup => {
-            resp.headers_mut().insert(header::CACHE_CONTROL, HeaderValue::from_static("no-store"));
-            resp.headers_mut().insert(header::REFERRER_POLICY, HeaderValue::from_static("no-referrer"));
+            resp.headers_mut()
+                .insert(header::CACHE_CONTROL, HeaderValue::from_static("no-store"));
+            resp.headers_mut().insert(
+                header::REFERRER_POLICY,
+                HeaderValue::from_static("no-referrer"),
+            );
             resp.headers_mut().insert(
                 header::HeaderName::from_static("x-robots-tag"),
                 HeaderValue::from_static("noindex, nofollow"),
             );
         }
         StorefrontRoute::Shop => {
-            if !services.cart_used.load(std::sync::atomic::Ordering::Relaxed)
+            if !services
+                .cart_used
+                .load(std::sync::atomic::Ordering::Relaxed)
                 && services.preview_theme.is_none()
             {
-                resp.headers_mut().insert(header::CACHE_CONTROL, HeaderValue::from_static("public, no-cache"));
+                resp.headers_mut().insert(
+                    header::CACHE_CONTROL,
+                    HeaderValue::from_static("public, no-cache"),
+                );
                 resp.headers_mut().remove(header::VARY);
             } else {
-                resp = crate::routes::public::apply_preview_theme_response_headers(resp, Some(services));
+                resp = crate::routes::public::apply_preview_theme_response_headers(
+                    resp,
+                    Some(services),
+                );
             }
         }
     }

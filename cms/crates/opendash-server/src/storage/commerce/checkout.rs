@@ -51,7 +51,9 @@ fn prepare_checkout_args(
 
     let customer_name = input.customer_name.trim().to_owned();
     if customer_name.is_empty() || customer_name.chars().count() > 120 {
-        return Err(ApiError::unprocessable("Tên khách hàng phải từ 1..=120 ký tự."));
+        return Err(ApiError::unprocessable(
+            "Tên khách hàng phải từ 1..=120 ký tự.",
+        ));
     }
     let customer_phone = opendash_core::commerce::normalize_phone(&input.customer_phone)
         .map_err(ApiError::unprocessable)?;
@@ -82,8 +84,13 @@ fn prepare_checkout_args(
         .map(str::trim)
         .filter(|s| !s.is_empty())
         .map(str::to_owned);
-    if customer_note.as_ref().is_some_and(|n| n.chars().count() > 1000) {
-        return Err(ApiError::unprocessable("Ghi chú đơn hàng tối đa 1000 ký tự."));
+    if customer_note
+        .as_ref()
+        .is_some_and(|n| n.chars().count() > 1000)
+    {
+        return Err(ApiError::unprocessable(
+            "Ghi chú đơn hàng tối đa 1000 ký tự.",
+        ));
     }
     let payment_method = input.payment_method.trim().to_owned();
     let checkout_token = input.checkout_token.as_deref().and_then(valid_client_token);

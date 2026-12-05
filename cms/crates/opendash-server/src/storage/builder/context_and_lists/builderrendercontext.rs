@@ -23,14 +23,21 @@ pub struct BuilderRenderContext {
 impl Default for BuilderRenderContext {
     fn default() -> Self {
         Self {
-            declared_blocks: BTreeMap::new(), site_options: BTreeMap::new(),
-            options: BTreeMap::new(), menus: BTreeMap::new(),
-            hydration_media: BTreeMap::new(), hydration_entries: BTreeMap::new(),
-            hydration_terms: BTreeMap::new(), timezone: "UTC".to_owned(),
-            date_format: "dmy_slash".to_owned(), time_format: "h24".to_owned(),
-            locale_search_url: "/".to_owned(), content_schemas: BTreeMap::new(),
+            declared_blocks: BTreeMap::new(),
+            site_options: BTreeMap::new(),
+            options: BTreeMap::new(),
+            menus: BTreeMap::new(),
+            hydration_media: BTreeMap::new(),
+            hydration_entries: BTreeMap::new(),
+            hydration_terms: BTreeMap::new(),
+            timezone: "UTC".to_owned(),
+            date_format: "dmy_slash".to_owned(),
+            time_format: "h24".to_owned(),
+            locale_search_url: "/".to_owned(),
+            content_schemas: BTreeMap::new(),
             theme_url_policy: crate::template_sec::ThemeUrlPolicy::default(),
-            allow_unfiltered_html: false, locale: "en".to_owned(),
+            allow_unfiltered_html: false,
+            locale: "en".to_owned(),
             commerce: crate::storage::commerce::BuilderCommerceHydration::default(),
         }
     }
@@ -354,8 +361,17 @@ pub(crate) async fn read_render_context_for_locale_tx(
     let allow_unfiltered_html =
         crate::storage::settings::resolve_admin_unfiltered_in_conn(&mut **tx).await;
     Ok(BuilderRenderContext {
-        declared_blocks, site_options, options, menus, timezone, date_format, time_format,
-        locale_search_url, theme_url_policy, allow_unfiltered_html, locale,
+        declared_blocks,
+        site_options,
+        options,
+        menus,
+        timezone,
+        date_format,
+        time_format,
+        locale_search_url,
+        theme_url_policy,
+        allow_unfiltered_html,
+        locale,
         ..Default::default()
     })
 }
@@ -431,88 +447,15 @@ pub(crate) async fn hydrate_render_context_for_documents_in_conn(
         );
     }
     crate::storage::commerce::hydrate_commerce_blocks_in_conn(
-        conn, &state.locale, docs, is_preview, &mut state.commerce,
-    ).await?;
+        conn,
+        &state.locale,
+        docs,
+        is_preview,
+        &mut state.commerce,
+    )
+    .await?;
 
     Ok(())
-}
-
-/// Resolve references once for the entire parent AST. Missing IDs (for
-/// example after an explicit force-delete) produce safe public omissions and
-/// preview diagnostics. A Pattern cannot pull a second Pattern or ContentList.
-pub async fn resolve_patterns_in_tx_with_budget(
-    tx: &mut Transaction<'_, Sqlite>,
-    state: &mut BuilderRenderContext,
-    document: &BuilderDocument,
-    is_preview: bool,
-    budget: &mut page::RenderBudget,
-    cache: &page::BlockTemplateCache,
-) -> ApiResult<page::PatternResults> {
-    let schemas = state.unified_block_schemas()?;
-    let instances = pattern_ref_instances_with_schemas(document, &schemas);
-    if instances.len() > opendash_core::builder::MAX_BUILDER_PATTERN_INSTANCES {
-        return Err(ApiError::bad_request(
-            "Builder exceeds 16 Pattern references.",
-        ));
-    }
-    let ids: BTreeSet<i64> = instances.iter().map(|(_, pid)| *pid).collect();
-    let rows = load_pattern_rows_in_tx(tx, &ids).await?;
-    let mut results = page::PatternResults::new();
-    let mut parsed = BTreeMap::new();
-    for (id, _slug, raw) in rows {
-        let Some(raw) = raw else { continue };
-        let Ok(doc) = BuilderDocument::from_json(raw.as_bytes()) else {
-            continue;
-        };
-        if has_nested_pattern_or_list_with_schemas(&doc, &schemas) {
-            continue;
-        }
-        parsed.insert(id, doc);
-    }
-    let mut expanded_count = node_count(document);
-    for (_, pid) in &instances {
-        if let Some(doc) = parsed.get(pid) {
-            expanded_count = expanded_count.saturating_add(node_count(doc));
-        }
-    }
-    if expanded_count > opendash_core::builder::MAX_EXPANDED_BUILDER_NODES {
-        return Err(ApiError::bad_request(
-            "Expanded Pattern exceeds 1024 Builder nodes.",
-        ));
-    }
-    let pattern_doc_refs: Vec<&BuilderDocument> = parsed.values().collect();
-    if !pattern_doc_refs.is_empty() {
-        hydrate_render_context_for_documents_in_conn(
-            &mut **tx,
-            state,
-            &pattern_doc_refs,
-            is_preview,
-        )
-        .await?;
-    }
-    for (node_id, pid) in instances {
-        let Some(doc) = parsed.get(&pid) else {
-            continue;
-        };
-        let forms = resolve_contact_forms_in_tx(tx, doc).await?;
-        let scope = format!("pat-{pid}-{node_id}");
-        let rendered = page::render_builder_with_budget(
-            state,
-            doc,
-            is_preview,
-            &ListResults::new(),
-            &forms,
-            None,
-            &page::PatternResults::new(),
-            true,
-            RenderAnnotationScope::None,
-            &scope,
-            budget,
-            cache,
-        )?;
-        results.insert(node_id, rendered);
-    }
-    Ok(results)
 }
 
 pub(in crate::storage) async fn validate_entry_builder_document(

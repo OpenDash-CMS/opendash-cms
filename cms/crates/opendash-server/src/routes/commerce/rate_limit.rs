@@ -99,12 +99,8 @@ pub(crate) async fn admit_public_commerce_mutation(
                 .is_some_and(|o| o == trusted)
         });
     if !trusted_origin_match
-        && !crate::routes::contact::check_strict_contact_origin(
-            headers,
-            &state.db,
-            listener_origin,
-        )
-        .await?
+        && !crate::routes::contact::check_strict_contact_origin(headers, &state.db, listener_origin)
+            .await?
     {
         return Err(ApiError::forbidden("Invalid request origin."));
     }

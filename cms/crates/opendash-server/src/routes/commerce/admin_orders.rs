@@ -116,7 +116,12 @@ pub async fn put_shipping_zones_handler(
     let actor = require_admin_with_csrf(&headers, &state.db).await?;
     ensure_not_safe_mode(&state)?;
     let zones = commerce_storage::replace_shipping_zones(&state.db, &actor, &input.zones).await?;
-    Ok((StatusCode::OK, no_store_headers(None), Json(json!({ "zones": zones }))).into_response())
+    Ok((
+        StatusCode::OK,
+        no_store_headers(None),
+        Json(json!({ "zones": zones })),
+    )
+        .into_response())
 }
 
 pub async fn list_orders_handler(
@@ -185,14 +190,9 @@ pub async fn transition_order_payment_handler(
     let actor = require_admin_with_csrf(&headers, &state.db).await?;
     ensure_not_safe_mode(&state)?;
     let expected_version = resolve_cas_version(&headers, input.expected_version)?;
-    let outcome = commerce_storage::transition_order_payment(
-        &state.db,
-        &actor,
-        id,
-        expected_version,
-        input,
-    )
-    .await?;
+    let outcome =
+        commerce_storage::transition_order_payment(&state.db, &actor, id, expected_version, input)
+            .await?;
     if let Some(event) = outcome.hook_event {
         state
             .hooks

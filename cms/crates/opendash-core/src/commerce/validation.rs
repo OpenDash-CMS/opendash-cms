@@ -110,7 +110,10 @@ impl CommerceSettingsV1 {
         self.currency.validate()?;
         self.tax.validate()?;
         let pfx = self.checkout.order_prefix.trim();
-        if pfx.is_empty() || pfx.len() > 10 || !pfx.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-') {
+        if pfx.is_empty()
+            || pfx.len() > 10
+            || !pfx.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-')
+        {
             return Err("Tiền tố mã đơn hàng phải 1..=10 ký tự ASCII chữ/số/gạch ngang.");
         }
         self.checkout.order_prefix = pfx.to_owned();
@@ -123,13 +126,18 @@ impl CommerceSettingsV1 {
         self.payments.account_name = self.payments.account_name.trim().to_owned();
         self.payments.qr_note_prefix = self.payments.qr_note_prefix.trim().to_owned();
         if !self.payments.bank_bin.is_empty()
-            && (self.payments.bank_bin.len() != 6 || !self.payments.bank_bin.bytes().all(|b| b.is_ascii_digit()))
+            && (self.payments.bank_bin.len() != 6
+                || !self.payments.bank_bin.bytes().all(|b| b.is_ascii_digit()))
         {
             return Err("Mã BIN ngân hàng VietQR phải gồm đúng 6 chữ số.");
         }
         if !self.payments.account_number.is_empty()
             && (!(1..=19).contains(&self.payments.account_number.len())
-                || !self.payments.account_number.bytes().all(|b| b.is_ascii_alphanumeric()))
+                || !self
+                    .payments
+                    .account_number
+                    .bytes()
+                    .all(|b| b.is_ascii_alphanumeric()))
         {
             return Err("Số tài khoản VietQR phải gồm 1..=19 ký tự ASCII chữ/số.");
         }
@@ -272,7 +280,9 @@ pub struct ProductCommerceDetail {
     pub variants: Vec<ProductVariantDto>,
 }
 
-pub fn normalize_product_commerce_input(mut input: ProductCommerceInput) -> Result<ProductCommerceInput, &'static str> {
+pub fn normalize_product_commerce_input(
+    mut input: ProductCommerceInput,
+) -> Result<ProductCommerceInput, &'static str> {
     if input.weight_grams < 0 {
         return Err("Trọng lượng sản phẩm không được âm.");
     }
@@ -345,16 +355,33 @@ pub fn normalize_product_commerce_input(mut input: ProductCommerceInput) -> Resu
             }
             let mut tuples = BTreeSet::new();
             for v in &mut input.variants {
-                let o1 = v.option1.as_deref().map(str::trim).filter(|s| !s.is_empty()).map(str::to_owned);
-                let o2 = v.option2.as_deref().map(str::trim).filter(|s| !s.is_empty()).map(str::to_owned);
-                let o3 = v.option3.as_deref().map(str::trim).filter(|s| !s.is_empty()).map(str::to_owned);
+                let o1 = v
+                    .option1
+                    .as_deref()
+                    .map(str::trim)
+                    .filter(|s| !s.is_empty())
+                    .map(str::to_owned);
+                let o2 = v
+                    .option2
+                    .as_deref()
+                    .map(str::trim)
+                    .filter(|s| !s.is_empty())
+                    .map(str::to_owned);
+                let o3 = v
+                    .option3
+                    .as_deref()
+                    .map(str::trim)
+                    .filter(|s| !s.is_empty())
+                    .map(str::to_owned);
                 if o1.is_none()
                     || (input.options.len() >= 2 && o2.is_none())
                     || (input.options.len() >= 3 && o3.is_none())
                     || (input.options.len() < 2 && o2.is_some())
                     || (input.options.len() < 3 && o3.is_some())
                 {
-                    return Err("Tổ hợp option1/option2/option3 của biến thể không khớp số thuộc tính.");
+                    return Err(
+                        "Tổ hợp option1/option2/option3 của biến thể không khớp số thuộc tính.",
+                    );
                 }
                 v.option1 = o1;
                 v.option2 = o2;
@@ -363,11 +390,15 @@ pub fn normalize_product_commerce_input(mut input: ProductCommerceInput) -> Resu
                 if !tuples.insert(key) {
                     return Err("Tổ hợp biến thể bị trùng lặp.");
                 }
-                let built_title = [v.option1.as_deref(), v.option2.as_deref(), v.option3.as_deref()]
-                    .into_iter()
-                    .flatten()
-                    .collect::<Vec<_>>()
-                    .join(" / ");
+                let built_title = [
+                    v.option1.as_deref(),
+                    v.option2.as_deref(),
+                    v.option3.as_deref(),
+                ]
+                .into_iter()
+                .flatten()
+                .collect::<Vec<_>>()
+                .join(" / ");
                 let custom = v.title.as_deref().map(str::trim).filter(|s| !s.is_empty());
                 v.title = Some(custom.map(str::to_owned).unwrap_or(built_title));
             }
@@ -396,11 +427,21 @@ pub fn normalize_product_commerce_input(mut input: ProductCommerceInput) -> Resu
         {
             return Err("Giá và tồn kho biến thể không được âm.");
         }
-        v.sku = v.sku.as_deref().map(str::trim).filter(|s| !s.is_empty()).map(str::to_owned);
+        v.sku = v
+            .sku
+            .as_deref()
+            .map(str::trim)
+            .filter(|s| !s.is_empty())
+            .map(str::to_owned);
         if v.sku.as_ref().is_some_and(|s| s.len() > 64) {
             return Err("Mã SKU tối đa 64 ký tự.");
         }
-        v.image_media_id = v.image_media_id.as_deref().map(str::trim).filter(|s| !s.is_empty()).map(str::to_owned);
+        v.image_media_id = v
+            .image_media_id
+            .as_deref()
+            .map(str::trim)
+            .filter(|s| !s.is_empty())
+            .map(str::to_owned);
         if v.title.as_deref().is_none_or(|t| t.chars().count() > 180) {
             return Err("Tên biến thể tối đa 180 ký tự.");
         }

@@ -456,11 +456,7 @@ pub(super) fn render_native_runtime(
         }
         _ => {
             if let Some(html) = super::blocks_commerce::render_commerce_block(
-                state,
-                node,
-                context,
-                is_preview,
-                budget,
+                state, node, context, is_preview, budget,
             ) {
                 return Ok(Some(RuntimeBlockOutput {
                     html: if html.is_empty() { None } else { Some(html) },

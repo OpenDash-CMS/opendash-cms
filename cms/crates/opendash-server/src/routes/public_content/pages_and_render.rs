@@ -85,7 +85,9 @@ pub(super) async fn apply_public_render_hooks(
     };
     let bypass_cache = services.preview_theme.is_some()
         || services.current_customer.is_some()
-        || services.cart_used.load(std::sync::atomic::Ordering::Relaxed);
+        || services
+            .cart_used
+            .load(std::sync::atomic::Ordering::Relaxed);
     let output = services
         .hooks
         .dispatch_render_hooks_with_options(&ctx, slots, &services.render_cache, bypass_cache)

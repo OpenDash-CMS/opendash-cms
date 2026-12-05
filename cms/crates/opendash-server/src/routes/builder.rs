@@ -75,14 +75,30 @@ pub async fn builder(State(state): State<crate::state::AppState>, headers: Heade
     }
 }
 
-fn serve_immutable_js(headers: &HeaderMap, bytes: &'static [u8], tag_prefix: &str, hash: &str) -> Response {
+fn serve_immutable_js(
+    headers: &HeaderMap,
+    bytes: &'static [u8],
+    tag_prefix: &str,
+    hash: &str,
+) -> Response {
     let etag = format!("\"{tag_prefix}-{hash}\"");
     let none_match = headers
         .get(header::IF_NONE_MATCH)
         .and_then(|v| v.to_str().ok())
-        .is_some_and(|v| v.split(',').any(|item| item.trim() == etag || item.trim() == "*"));
-    let status = if none_match { StatusCode::NOT_MODIFIED } else { StatusCode::OK };
-    let body = if none_match { axum::body::Body::empty() } else { axum::body::Body::from(bytes) };
+        .is_some_and(|v| {
+            v.split(',')
+                .any(|item| item.trim() == etag || item.trim() == "*")
+        });
+    let status = if none_match {
+        StatusCode::NOT_MODIFIED
+    } else {
+        StatusCode::OK
+    };
+    let body = if none_match {
+        axum::body::Body::empty()
+    } else {
+        axum::body::Body::from(bytes)
+    };
     axum::response::Response::builder()
         .status(status)
         .header(header::CONTENT_TYPE, "text/javascript; charset=utf-8")

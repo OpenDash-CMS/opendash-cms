@@ -21,7 +21,7 @@ pub async fn list_public_product_filter_terms(
           WHERE tt.kind IN ('product_cat', 'product_tag')
             AND tt.locale = ?
             AND EXISTS (
-                SELECT 1 FROM entry_taxonomy_terms ett
+                SELECT 1 FROM entry_terms ett
                 JOIN content_entries e ON e.id = ett.entry_id
                WHERE ett.term_id = tt.id AND e.content_type_key = 'product'
                  AND e.publication_status = 'published' AND e.trashed_at IS NULL

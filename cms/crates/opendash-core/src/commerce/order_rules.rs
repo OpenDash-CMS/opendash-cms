@@ -72,14 +72,25 @@ impl FulfillmentStatus {
     }
 }
 
-pub fn validate_payment_transition(from: PaymentStatus, to: PaymentStatus) -> Result<(), &'static str> {
+pub fn validate_payment_transition(
+    from: PaymentStatus,
+    to: PaymentStatus,
+) -> Result<(), &'static str> {
     let ok = matches!(
         (from, to),
-        (PaymentStatus::Unpaid, PaymentStatus::Pending | PaymentStatus::Paid | PaymentStatus::Failed)
-            | (PaymentStatus::Pending, PaymentStatus::Paid | PaymentStatus::Failed)
-            | (PaymentStatus::Failed, PaymentStatus::Pending | PaymentStatus::Paid)
-            | (PaymentStatus::Paid, PaymentStatus::PartiallyRefunded | PaymentStatus::Refunded)
-            | (PaymentStatus::PartiallyRefunded, PaymentStatus::Refunded)
+        (
+            PaymentStatus::Unpaid,
+            PaymentStatus::Pending | PaymentStatus::Paid | PaymentStatus::Failed
+        ) | (
+            PaymentStatus::Pending,
+            PaymentStatus::Paid | PaymentStatus::Failed
+        ) | (
+            PaymentStatus::Failed,
+            PaymentStatus::Pending | PaymentStatus::Paid
+        ) | (
+            PaymentStatus::Paid,
+            PaymentStatus::PartiallyRefunded | PaymentStatus::Refunded
+        ) | (PaymentStatus::PartiallyRefunded, PaymentStatus::Refunded)
     );
     if ok {
         Ok(())
@@ -88,13 +99,24 @@ pub fn validate_payment_transition(from: PaymentStatus, to: PaymentStatus) -> Re
     }
 }
 
-pub fn validate_fulfillment_transition(from: FulfillmentStatus, to: FulfillmentStatus) -> Result<(), &'static str> {
+pub fn validate_fulfillment_transition(
+    from: FulfillmentStatus,
+    to: FulfillmentStatus,
+) -> Result<(), &'static str> {
     let ok = matches!(
         (from, to),
-        (FulfillmentStatus::Unfulfilled, FulfillmentStatus::Processing | FulfillmentStatus::Shipped | FulfillmentStatus::Cancelled)
-            | (FulfillmentStatus::Processing, FulfillmentStatus::Shipped | FulfillmentStatus::Cancelled)
-            | (FulfillmentStatus::Shipped, FulfillmentStatus::Delivered | FulfillmentStatus::Returned)
-            | (FulfillmentStatus::Delivered, FulfillmentStatus::Returned)
+        (
+            FulfillmentStatus::Unfulfilled,
+            FulfillmentStatus::Processing
+                | FulfillmentStatus::Shipped
+                | FulfillmentStatus::Cancelled
+        ) | (
+            FulfillmentStatus::Processing,
+            FulfillmentStatus::Shipped | FulfillmentStatus::Cancelled
+        ) | (
+            FulfillmentStatus::Shipped,
+            FulfillmentStatus::Delivered | FulfillmentStatus::Returned
+        ) | (FulfillmentStatus::Delivered, FulfillmentStatus::Returned)
     );
     if ok {
         Ok(())
@@ -103,14 +125,19 @@ pub fn validate_fulfillment_transition(from: FulfillmentStatus, to: FulfillmentS
     }
 }
 
-pub fn can_restock_on_transition(from: FulfillmentStatus, to: FulfillmentStatus) -> Option<&'static str> {
+pub fn can_restock_on_transition(
+    from: FulfillmentStatus,
+    to: FulfillmentStatus,
+) -> Option<&'static str> {
     match (from, to) {
-        (FulfillmentStatus::Unfulfilled | FulfillmentStatus::Processing, FulfillmentStatus::Cancelled) => {
-            Some("cancel_restock")
-        }
-        (FulfillmentStatus::Shipped | FulfillmentStatus::Delivered, FulfillmentStatus::Returned) => {
-            Some("return_restock")
-        }
+        (
+            FulfillmentStatus::Unfulfilled | FulfillmentStatus::Processing,
+            FulfillmentStatus::Cancelled,
+        ) => Some("cancel_restock"),
+        (
+            FulfillmentStatus::Shipped | FulfillmentStatus::Delivered,
+            FulfillmentStatus::Returned,
+        ) => Some("return_restock"),
         _ => None,
     }
 }
@@ -161,7 +188,11 @@ fn default_country_vn() -> String {
 }
 
 impl ShippingAddressInput {
-    pub fn normalize_and_validate(&mut self, fallback_name: &str, fallback_phone: &str) -> Result<(), &'static str> {
+    pub fn normalize_and_validate(
+        &mut self,
+        fallback_name: &str,
+        fallback_phone: &str,
+    ) -> Result<(), &'static str> {
         self.recipient_name = if self.recipient_name.trim().is_empty() {
             fallback_name.trim().to_owned()
         } else {
@@ -170,7 +201,11 @@ impl ShippingAddressInput {
         if self.recipient_name.is_empty() || self.recipient_name.chars().count() > 120 {
             return Err("Tên người nhận không hợp lệ.");
         }
-        let raw_phone = if self.phone.trim().is_empty() { fallback_phone } else { &self.phone };
+        let raw_phone = if self.phone.trim().is_empty() {
+            fallback_phone
+        } else {
+            &self.phone
+        };
         self.phone = normalize_phone(raw_phone)?;
         self.address_line1 = self.address_line1.trim().to_owned();
         if self.address_line1.is_empty() || self.address_line1.chars().count() > 200 {
@@ -185,9 +220,24 @@ impl ShippingAddressInput {
             return Err("Mã quốc gia ISO 2 ký tự không hợp lệ.");
         }
         self.country_code = cc;
-        self.address_line2 = self.address_line2.as_deref().map(str::trim).filter(|s| !s.is_empty()).map(str::to_owned);
-        self.ward_or_district = self.ward_or_district.as_deref().map(str::trim).filter(|s| !s.is_empty()).map(str::to_owned);
-        self.postal_code = self.postal_code.as_deref().map(str::trim).filter(|s| !s.is_empty()).map(str::to_owned);
+        self.address_line2 = self
+            .address_line2
+            .as_deref()
+            .map(str::trim)
+            .filter(|s| !s.is_empty())
+            .map(str::to_owned);
+        self.ward_or_district = self
+            .ward_or_district
+            .as_deref()
+            .map(str::trim)
+            .filter(|s| !s.is_empty())
+            .map(str::to_owned);
+        self.postal_code = self
+            .postal_code
+            .as_deref()
+            .map(str::trim)
+            .filter(|s| !s.is_empty())
+            .map(str::to_owned);
         Ok(())
     }
 }
@@ -200,9 +250,21 @@ mod tests {
     fn validates_state_machines_and_restock() {
         assert!(validate_payment_transition(PaymentStatus::Pending, PaymentStatus::Paid).is_ok());
         assert!(validate_payment_transition(PaymentStatus::Paid, PaymentStatus::Paid).is_err());
-        assert!(validate_fulfillment_transition(FulfillmentStatus::Unfulfilled, FulfillmentStatus::Cancelled).is_ok());
-        assert_eq!(can_restock_on_transition(FulfillmentStatus::Unfulfilled, FulfillmentStatus::Cancelled), Some("cancel_restock"));
-        assert_eq!(can_restock_on_transition(FulfillmentStatus::Shipped, FulfillmentStatus::Delivered), None);
+        assert!(
+            validate_fulfillment_transition(
+                FulfillmentStatus::Unfulfilled,
+                FulfillmentStatus::Cancelled
+            )
+            .is_ok()
+        );
+        assert_eq!(
+            can_restock_on_transition(FulfillmentStatus::Unfulfilled, FulfillmentStatus::Cancelled),
+            Some("cancel_restock")
+        );
+        assert_eq!(
+            can_restock_on_transition(FulfillmentStatus::Shipped, FulfillmentStatus::Delivered),
+            None
+        );
         assert!(validate_tracking_url("javascript:alert(1)").is_err());
         assert!(validate_tracking_url("https://track.example.com/123").is_ok());
     }

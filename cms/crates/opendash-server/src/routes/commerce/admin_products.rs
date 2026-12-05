@@ -23,7 +23,10 @@ fn parse_optional_if_match(headers: &HeaderMap) -> ApiResult<Option<i64>> {
         .to_str()
         .map_err(|_| ApiError::bad_request("If-Match không hợp lệ."))?
         .trim();
-    let inner = s.strip_prefix('"').and_then(|v| v.strip_suffix('"')).unwrap_or(s);
+    let inner = s
+        .strip_prefix('"')
+        .and_then(|v| v.strip_suffix('"'))
+        .unwrap_or(s);
     let num = inner
         .strip_prefix("cv")
         .or_else(|| inner.strip_prefix('v'))

@@ -76,8 +76,9 @@ pub async fn reserve_checkout_handler(
     )
     .await?;
 
-    let raw_cart = extract_cookie_value(&headers, CART_COOKIE_NAME)
-        .ok_or_else(|| ApiError::bad_request("empty_cart: Giỏ hàng trống hoặc chưa được khởi tạo."))?;
+    let raw_cart = extract_cookie_value(&headers, CART_COOKIE_NAME).ok_or_else(|| {
+        ApiError::bad_request("empty_cart: Giỏ hàng trống hoặc chưa được khởi tạo.")
+    })?;
     let dto = commerce_storage::reserve_checkout_stock(
         &state.db,
         &hash_token(&raw_cart),
@@ -188,15 +189,19 @@ pub async fn submit_checkout_handler(
             email_job,
             hook_payload,
         } => {
-            if let Ok(v) = HeaderValue::from_str(&receipt_cookie_header(&order_number, &lookup_token, secure)) {
+            if let Ok(v) =
+                HeaderValue::from_str(&receipt_cookie_header(&order_number, &lookup_token, secure))
+            {
                 resp_headers.append(header::SET_COOKIE, v);
             }
             if let Ok(v) = HeaderValue::from_str(&clear_cart_cookie_header(secure)) {
                 resp_headers.append(header::SET_COOKIE, v);
             }
-            state
-                .hooks
-                .spawn_commerce_custom_hook("commerce/order_created", hook_payload, lease.clone());
+            state.hooks.spawn_commerce_custom_hook(
+                "commerce/order_created",
+                hook_payload,
+                lease.clone(),
+            );
             if let (Some(job), Some(Extension(smtp_svc))) = (email_job, smtp) {
                 smtp_svc.spawn_commerce_order_email(job, lease);
             }

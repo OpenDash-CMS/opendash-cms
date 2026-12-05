@@ -70,8 +70,9 @@ fn normalize_optional_timestamp(
     } else {
         trimmed
     };
-    let ts = jiff::Timestamp::from_str(candidate)
-        .map_err(|_| ApiError::unprocessable("Định dạng thời gian hiệu lực mã giảm giá không hợp lệ."))?;
+    let ts = jiff::Timestamp::from_str(candidate).map_err(|_| {
+        ApiError::unprocessable("Định dạng thời gian hiệu lực mã giảm giá không hợp lệ.")
+    })?;
     Ok(Some(ts.to_string()))
 }
 
@@ -119,7 +120,9 @@ fn normalize_discount_input(mut input: DiscountInput) -> ApiResult<DiscountInput
         ));
     }
     if input.max_uses.is_some_and(|m| m <= 0) {
-        return Err(ApiError::unprocessable("Giới hạn lượt dùng phải lớn hơn 0."));
+        return Err(ApiError::unprocessable(
+            "Giới hạn lượt dùng phải lớn hơn 0.",
+        ));
     }
     input.starts_at = normalize_optional_timestamp(input.starts_at, false)?;
     input.ends_at = normalize_optional_timestamp(input.ends_at, true)?;

@@ -301,7 +301,9 @@ pub fn calculate_cart_totals(
             match tax_cfg.mode {
                 TaxMode::None => 0,
                 TaxMode::Exclusive => (net * rate_bps + 5_000) / 10_000,
-                TaxMode::Inclusive => (net * rate_bps + (10_000 + rate_bps) / 2) / (10_000 + rate_bps),
+                TaxMode::Inclusive => {
+                    (net * rate_bps + (10_000 + rate_bps) / 2) / (10_000 + rate_bps)
+                }
             }
         };
         let line_total = match tax_cfg.mode {
@@ -322,8 +324,12 @@ pub fn calculate_cart_totals(
 
     let tax_minor = clamp_i128_non_negative(tax_total_i128)?;
     let total_i128 = match tax_cfg.mode {
-        TaxMode::Exclusive => (subtotal_i128 - discount_i128) + (shipping_minor as i128) + tax_total_i128,
-        TaxMode::None | TaxMode::Inclusive => (subtotal_i128 - discount_i128) + (shipping_minor as i128),
+        TaxMode::Exclusive => {
+            (subtotal_i128 - discount_i128) + (shipping_minor as i128) + tax_total_i128
+        }
+        TaxMode::None | TaxMode::Inclusive => {
+            (subtotal_i128 - discount_i128) + (shipping_minor as i128)
+        }
     };
     let total_minor = clamp_i128_non_negative(total_i128)?;
 
@@ -346,8 +352,22 @@ mod tests {
     #[test]
     fn mixed_taxable_exclusive_and_percentage_remainder() {
         let items = vec![
-            CartLineInput { variant_id: 1, qty: 1, unit_price_minor: 100, weight_grams: 200, taxable: true, requires_shipping: true },
-            CartLineInput { variant_id: 2, qty: 1, unit_price_minor: 200, weight_grams: 100, taxable: false, requires_shipping: true },
+            CartLineInput {
+                variant_id: 1,
+                qty: 1,
+                unit_price_minor: 100,
+                weight_grams: 200,
+                taxable: true,
+                requires_shipping: true,
+            },
+            CartLineInput {
+                variant_id: 2,
+                qty: 1,
+                unit_price_minor: 200,
+                weight_grams: 100,
+                taxable: false,
+                requires_shipping: true,
+            },
         ];
         let disc = DiscountSpec {
             code: "SAVE".into(),
@@ -364,7 +384,11 @@ mod tests {
             min_weight_grams: 0,
             max_weight_grams: None,
         };
-        let tax = TaxConfig { mode: TaxMode::Exclusive, default_rate_bps: 1000, label: "VAT".into() };
+        let tax = TaxConfig {
+            mode: TaxMode::Exclusive,
+            default_rate_bps: 1000,
+            label: "VAT".into(),
+        };
         let calc = calculate_cart_totals(&items, Some(&disc), Some(&ship), &tax).unwrap();
         assert_eq!(calc.subtotal_minor, 300);
         assert_eq!(calc.discount_minor, 30);
@@ -387,7 +411,11 @@ mod tests {
             taxable: true,
             requires_shipping: false,
         }];
-        let tax = TaxConfig { mode: TaxMode::Inclusive, default_rate_bps: 1000, label: "VAT".into() };
+        let tax = TaxConfig {
+            mode: TaxMode::Inclusive,
+            default_rate_bps: 1000,
+            label: "VAT".into(),
+        };
         let calc = calculate_cart_totals(&items, None, None, &tax).unwrap();
         assert_eq!(calc.tax_minor, 10_000);
         assert_eq!(calc.total_minor, 110_000);

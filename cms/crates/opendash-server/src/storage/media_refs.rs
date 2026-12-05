@@ -389,33 +389,45 @@ pub async fn collect_pins_in_tx(
     }
 
     // 10. Commerce product gallery, variant images, and immutable order item snapshots
-    let prod_gallery_rows: Vec<i64> = sqlx::query_scalar(
-        "SELECT entry_id FROM commerce_product_meta
-         WHERE EXISTS (SELECT 1 FROM json_each(gallery_json) WHERE value = ?)
-         ORDER BY entry_id",
+    let has_commerce_tables: i64 = sqlx::query_scalar(
+        "SELECT EXISTS(SELECT 1 FROM sqlite_schema WHERE type = 'table' AND name = 'commerce_product_meta')",
     )
-    .bind(media_id)
-    .fetch_all(&mut *conn)
+    .fetch_one(&mut *conn)
     .await?;
-    for entry_id in prod_gallery_rows {
-        push_pin(&mut summary, "commerce_product_gallery", entry_id.to_string());
-    }
-    let variant_media_rows: Vec<i64> =
-        sqlx::query_scalar("SELECT id FROM commerce_variants WHERE image_media_id = ? ORDER BY id")
-            .bind(media_id)
-            .fetch_all(&mut *conn)
-            .await?;
-    for variant_id in variant_media_rows {
-        push_pin(&mut summary, "commerce_variant", variant_id.to_string());
-    }
-    let order_snapshot_rows: Vec<i64> = sqlx::query_scalar(
-        "SELECT DISTINCT order_id FROM commerce_order_items WHERE image_media_id_snapshot = ? ORDER BY order_id",
-    )
-    .bind(media_id)
-    .fetch_all(&mut *conn)
-    .await?;
-    for order_id in order_snapshot_rows {
-        push_pin(&mut summary, "commerce_order_item", order_id.to_string());
+    if has_commerce_tables != 0 {
+        let prod_gallery_rows: Vec<i64> = sqlx::query_scalar(
+            "SELECT entry_id FROM commerce_product_meta
+             WHERE EXISTS (SELECT 1 FROM json_each(gallery_json) WHERE value = ?)
+             ORDER BY entry_id",
+        )
+        .bind(media_id)
+        .fetch_all(&mut *conn)
+        .await?;
+        for entry_id in prod_gallery_rows {
+            push_pin(
+                &mut summary,
+                "commerce_product_gallery",
+                entry_id.to_string(),
+            );
+        }
+        let variant_media_rows: Vec<i64> = sqlx::query_scalar(
+            "SELECT id FROM commerce_variants WHERE image_media_id = ? ORDER BY id",
+        )
+        .bind(media_id)
+        .fetch_all(&mut *conn)
+        .await?;
+        for variant_id in variant_media_rows {
+            push_pin(&mut summary, "commerce_variant", variant_id.to_string());
+        }
+        let order_snapshot_rows: Vec<i64> = sqlx::query_scalar(
+            "SELECT DISTINCT order_id FROM commerce_order_items WHERE image_media_id_snapshot = ? ORDER BY order_id",
+        )
+        .bind(media_id)
+        .fetch_all(&mut *conn)
+        .await?;
+        for order_id in order_snapshot_rows {
+            push_pin(&mut summary, "commerce_order_item", order_id.to_string());
+        }
     }
 
     Ok(summary)
