@@ -441,20 +441,14 @@ pub async fn delete_plugin_owned_rows_in_tx(
     tx: &mut SqliteConnection,
     plugin_id: &str,
 ) -> Result<(), sqlx::Error> {
-    sqlx::query("DELETE FROM plugin_kv WHERE owner_kind = 'plugin' AND plugin_id = ?")
-        .bind(plugin_id)
-        .execute(&mut *tx)
-        .await?;
-    sqlx::query(
+    for sql in [
+        "DELETE FROM plugin_kv WHERE owner_kind = 'plugin' AND plugin_id = ?",
         "DELETE FROM plugin_entry_projections WHERE owner_kind = 'plugin' AND plugin_id = ?",
-    )
-    .bind(plugin_id)
-    .execute(&mut *tx)
-    .await?;
-    sqlx::query("DELETE FROM plugin_logs WHERE owner_kind = 'plugin' AND plugin_id = ?")
-        .bind(plugin_id)
-        .execute(&mut *tx)
-        .await?;
+        "DELETE FROM plugin_logs WHERE owner_kind = 'plugin' AND plugin_id = ?",
+        "DELETE FROM plugin_jobs WHERE plugin_id = ?",
+    ] {
+        sqlx::query(sql).bind(plugin_id).execute(&mut *tx).await?;
+    }
     Ok(())
 }
 

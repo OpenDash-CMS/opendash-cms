@@ -26,6 +26,8 @@ pub async fn execute_host_read_request_for_owner_with_extras(
             | HostReadRequest::TaxonomyCreate(_)
             | HostReadRequest::TaxonomyUpdate(_)
             | HostReadRequest::TaxonomyDelete(_)
+            | HostReadRequest::JobEnqueue(_)
+            | HostReadRequest::JobStatus(_)
     ) {
         return execute_host_read_request_for_owner_with_roots(
             db,
@@ -314,6 +316,9 @@ pub async fn execute_host_read_request_for_owner_with_extras(
                 Ok(()) => HostOperationResponse::ok_data(json!({ "deleted": true, "id": req.id })),
                 Err(e) => HostOperationResponse::err(e.1.to_string()),
             }
+        }
+        HostReadRequest::JobEnqueue(_) | HostReadRequest::JobStatus(_) => {
+            crate::plugin::jobs::execute_job_host_read(db, plugin_id, principal, extras, req).await
         }
         _ => unreachable!(),
     }

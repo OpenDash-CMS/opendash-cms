@@ -87,7 +87,7 @@ async fn media_upload(
 
 #[cfg(test)]
 mod tests {
-    use super::decode_base64;
+    use crate::media::decode_base64;
 
     #[test]
     fn decode_base64_handles_padding() {

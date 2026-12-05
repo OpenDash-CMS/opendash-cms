@@ -264,8 +264,8 @@ pub enum EnvelopeKind {
     Action,
     Manual,
     Route,
-    // Reserved future seam (rejected in V1 dispatchers)
     Cron,
+    Job,
 }
 
 pub const PLUGIN_ENVELOPE_V2_VERSION: u32 = 2;

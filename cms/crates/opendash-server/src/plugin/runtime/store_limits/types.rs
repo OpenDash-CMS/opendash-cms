@@ -84,6 +84,7 @@ pub struct HostReadExtras {
     pub temp_uploads: Option<Arc<crate::routes::extensions::TempUploadStore>>,
     pub media_store: Option<Arc<crate::media::MediaStore>>,
     pub coordinator: Option<Arc<crate::operations::SiteCoordinator>>,
+    pub job_enqueued_flag: Arc<AtomicBool>,
 }
 
 #[derive(Clone)]
@@ -94,6 +95,7 @@ pub struct PluginRuntime {
     pub(crate) public_render_semaphore: Arc<Semaphore>,
     pub(crate) nested_custom_hook_semaphore: Arc<Semaphore>,
     pub(crate) active_workers: Arc<AtomicUsize>,
+    pub(crate) job_wakeup: Arc<tokio::sync::Notify>,
     pub(crate) secrets_root: PathBuf,
     pub(crate) plugins_root: Option<PathBuf>,
     pub(crate) themes_root: Option<PathBuf>,

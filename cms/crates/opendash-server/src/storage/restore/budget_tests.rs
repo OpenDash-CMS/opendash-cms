@@ -174,7 +174,7 @@ async fn actual_sql_byte_limits_precede_authentication() {
 
 #[tokio::test]
 async fn current_and_historical_schema_restore_but_tampered_objects_reject() {
-    for version in [33, 69, 72, 73, 74, 75, 76] {
+    for version in [33, 69, 72, 73, 74, 75, 76, 77] {
         let fixture = Fixture::new();
         let mut conn = fixture.connection().await;
         let base = compiled_migrator();
@@ -290,6 +290,20 @@ async fn sanitize_restored_db_copy_wipes_oauth_tables() {
     .execute(&mut conn)
     .await
     .unwrap();
+    sqlx::query(
+        "INSERT INTO plugins(id, version, name, manifest_json, wasm_blob, enabled)
+         VALUES('job_restore_plugin', '1.0.0', 'JobRestore', '{}', X'00', 0)",
+    )
+    .execute(&mut conn)
+    .await
+    .unwrap();
+    sqlx::query(
+        "INSERT INTO plugin_jobs(id, plugin_id, job_name, available_at)
+         VALUES('job_restore_1', 'job_restore_plugin', 'sync', '2099-01-01T00:00:00Z')",
+    )
+    .execute(&mut conn)
+    .await
+    .unwrap();
     conn.close().await.unwrap();
 
     validate_and_rebase_copy(&fixture.db()).await.unwrap();
@@ -303,6 +317,7 @@ async fn sanitize_restored_db_copy_wipes_oauth_tables() {
             "customer_sessions",
             "SELECT COUNT(*) FROM customer_sessions",
         ),
+        ("plugin_jobs", "SELECT COUNT(*) FROM plugin_jobs"),
     ] {
         let count: i64 = sqlx::query_scalar(sql)
             .fetch_one(&mut reopened)

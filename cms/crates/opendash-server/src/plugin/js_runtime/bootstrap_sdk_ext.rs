@@ -269,6 +269,29 @@ pub(super) const OD_BOOTSTRAP_SDK_EXT_JS: &str = r#"
           }).data;
         },
       }),
+      jobs: Object.freeze({
+        enqueue(jobName, payload, opts) {
+          const o = opts && typeof opts === "object" ? opts : {};
+          const req = {
+            op: "job_enqueue",
+            job_name: String(jobName == null ? "" : jobName),
+            payload: payload === undefined ? {} : payload,
+          };
+          const idem = o.idempotency_key !== undefined ? o.idempotency_key : o.idempotencyKey;
+          if (idem != null) req.idempotency_key = String(idem);
+          const delay = o.delay_secs !== undefined ? o.delay_secs : o.delaySecs;
+          if (delay != null) req.delay_secs = Number(delay);
+          const ma = o.max_attempts !== undefined ? o.max_attempts : o.maxAttempts;
+          if (ma != null) req.max_attempts = Number(ma);
+          return _invoke(req).data;
+        },
+        status(jobId) {
+          return _invoke({
+            op: "job_status",
+            job_id: String(jobId == null ? "" : jobId),
+          }).data.job;
+        },
+      }),
     };
   };
 })();

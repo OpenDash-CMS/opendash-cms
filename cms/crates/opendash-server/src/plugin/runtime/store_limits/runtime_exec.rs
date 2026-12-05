@@ -27,6 +27,7 @@ impl PluginRuntime {
                 MAX_NESTED_CUSTOM_HOOK_INVOCATIONS,
             )),
             active_workers: Arc::new(AtomicUsize::new(0)),
+            job_wakeup: Arc::new(tokio::sync::Notify::new()),
             secrets_root,
             plugins_root: None,
             themes_root: None,
@@ -290,7 +291,9 @@ impl PluginRuntime {
             let target_sem = match execution_mode {
                 HookExecutionMode::AsyncPostCommit
                 | HookExecutionMode::FilterContactBeforeSubmit => &self.background_public_semaphore,
-                HookExecutionMode::RoutePost if principal == ExecutionPrincipal::Public => {
+                HookExecutionMode::RoutePost | HookExecutionMode::Standard
+                    if principal == ExecutionPrincipal::Public =>
+                {
                     &self.background_public_semaphore
                 }
                 _ => &self.admin_semaphore,
@@ -326,6 +329,7 @@ impl PluginRuntime {
         };
         let (tx, rx) = tokio::sync::oneshot::channel();
         let correlation_for_log = correlation_id.clone();
+        let job_enqueued_flag = Arc::new(AtomicBool::new(false));
         let exec_params = crate::plugin::runtime::worker_pool::WorkerExecParams {
             owner_kind,
             runtime_kind,
@@ -351,6 +355,7 @@ impl PluginRuntime {
             temp_uploads: self.temp_uploads.clone(),
             media_store: self.media_store.clone(),
             coordinator: self.coordinator.clone(),
+            job_enqueued_flag: Arc::clone(&job_enqueued_flag),
             remaining,
             deadline,
             tokio_handle: tokio::runtime::Handle::current(),
@@ -719,6 +724,9 @@ impl PluginRuntime {
             }
         }
         guard.cleanup();
+        if job_enqueued_flag.load(Ordering::Acquire) {
+            self.job_wakeup.notify_one();
+        }
         Ok(ActionExecutionOutput {
             output: output_val,
             staged_content_commands: staged_content,

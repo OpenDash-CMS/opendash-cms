@@ -282,6 +282,8 @@ pub enum HostReadRequest {
     TaxonomyCreate(TaxonomyCreateReq),
     TaxonomyUpdate(TaxonomyUpdateReq),
     TaxonomyDelete(TaxonomyDeleteReq),
+    JobEnqueue(JobEnqueueReq),
+    JobStatus(JobStatusReq),
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -536,6 +538,8 @@ pub enum HostOperationRequest {
     TaxonomyCreate(TaxonomyCreateReq),
     TaxonomyUpdate(TaxonomyUpdateReq),
     TaxonomyDelete(TaxonomyDeleteReq),
+    JobEnqueue(JobEnqueueReq),
+    JobStatus(JobStatusReq),
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]

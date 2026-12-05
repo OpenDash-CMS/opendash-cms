@@ -485,7 +485,9 @@ pub async fn execute_host_read_request_for_owner_with_roots(
         | HostReadRequest::MediaDelete(_)
         | HostReadRequest::TaxonomyCreate(_)
         | HostReadRequest::TaxonomyUpdate(_)
-        | HostReadRequest::TaxonomyDelete(_) => {
+        | HostReadRequest::TaxonomyDelete(_)
+        | HostReadRequest::JobEnqueue(_)
+        | HostReadRequest::JobStatus(_) => {
             HostOperationResponse::err("P4 host operation requires runtime extras.")
         }
     }

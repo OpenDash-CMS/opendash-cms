@@ -104,6 +104,10 @@ impl PluginManager {
         &self.temp_uploads
     }
 
+    pub fn job_wakeup(&self) -> Arc<tokio::sync::Notify> {
+        self.runtime.job_wakeup()
+    }
+
     pub fn with_media_services(
         mut self,
         media_store: Arc<crate::media::MediaStore>,

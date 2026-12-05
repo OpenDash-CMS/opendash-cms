@@ -325,6 +325,9 @@ pub async fn validate_and_rebase_copy(db_path: &Path) -> ApiResult<i64> {
     sqlx::query("DELETE FROM entry_autosaves")
         .execute(&mut conn)
         .await?;
+    sqlx::query("DELETE FROM plugin_jobs")
+        .execute(&mut conn)
+        .await?;
     sqlx::query(
         "UPDATE operation_jobs SET state = 'interrupted', version = version + 1, finished_at = COALESCE(finished_at, datetime('now')), updated_at = datetime('now') WHERE state IN ('queued', 'running')",
     )

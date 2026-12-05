@@ -1,6 +1,7 @@
 pub mod cron;
 pub mod egress;
 pub mod host_ops;
+pub mod jobs;
 pub mod js_runtime;
 pub mod lifecycle_confirmation;
 pub mod manager;

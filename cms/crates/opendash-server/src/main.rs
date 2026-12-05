@@ -490,13 +490,7 @@ async fn async_main(args: Vec<OsString>) -> Result<(), Box<dyn std::error::Error
             shutdown_rx.clone(),
         );
     }
-    crate::plugin::cron::spawn_cron_scheduler(
-        state.db.clone(),
-        state.plugin_manager.clone(),
-        state.coordinator.clone(),
-        crate::routes::plugin::global_cron_guard(),
-        shutdown_rx.clone(),
-    );
+    crate::plugin::jobs::spawn_plugin_workers(&state, shutdown_rx.clone());
 
     crate::seo_sitemap_worker::spawn_sitemap_index_worker(
         state.db.clone(),

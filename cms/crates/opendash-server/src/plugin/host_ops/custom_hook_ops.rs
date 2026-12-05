@@ -91,6 +91,9 @@ pub(super) fn check_p4_read_policy(
                 req,
             )
         }
+        HostReadRequest::JobEnqueue(_) | HostReadRequest::JobStatus(_) => {
+            job_ops::check_job_read_policy(manifest, execution_mode, action_caps, req)
+        }
         _ => Err("unsupported_p4_host_request"),
     }
 }
@@ -150,6 +153,12 @@ pub(super) fn try_dispatch_ext_host_op(
         }
         HostOperationRequest::TaxonomyDelete(r) => {
             Ok(taxonomy_ops::handle_taxonomy_write_op(ctx, HostReadRequest::TaxonomyDelete(r)))
+        }
+        HostOperationRequest::JobEnqueue(r) => {
+            Ok(job_ops::handle_job_op(ctx, HostReadRequest::JobEnqueue(r)))
+        }
+        HostOperationRequest::JobStatus(r) => {
+            Ok(job_ops::handle_job_op(ctx, HostReadRequest::JobStatus(r)))
         }
         other => Err(other),
     }

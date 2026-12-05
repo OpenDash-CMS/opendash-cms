@@ -151,7 +151,11 @@ pub(crate) fn validate_permissions(
         }
     }
     for url_str in &permissions.http {
-        let parsed = url::Url::parse(url_str).map_err(|_| "URL trong quyền HTTP không hợp lệ.")?;
+        let trimmed = url_str.trim();
+        if trimmed == "*" || trimmed.eq_ignore_ascii_case("https://*") {
+            continue;
+        }
+        let parsed = url::Url::parse(trimmed).map_err(|_| "URL trong quyền HTTP không hợp lệ.")?;
         if parsed.scheme() != "http" && parsed.scheme() != "https" {
             return Err("Chỉ hỗ trợ scheme http hoặc https.");
         }
@@ -209,6 +213,7 @@ pub(crate) fn validate_actions(
                 | "customer_read"
                 | "customer_write"
                 | "custom_hooks"
+                | "jobs"
                 | "log" => {}
                 "db_write" | "db_migrate" => has_db_write = true,
                 "http" => has_http = true,
@@ -365,6 +370,7 @@ pub(crate) fn validate_routes(
                 | "kv_write"
                 | "kv_delete"
                 | "content_delete"
+                | "jobs"
                 | "log" => {}
                 "content_read" => has_content_read = true,
                 "content_read_private" => has_content_read_private = true,

@@ -51,6 +51,10 @@ impl PluginRuntime {
         self
     }
 
+    pub fn job_wakeup(&self) -> Arc<tokio::sync::Notify> {
+        Arc::clone(&self.job_wakeup)
+    }
+
     pub async fn invalidate_worker_pool(&self) {
         self.worker_pool.invalidate_all().await;
     }

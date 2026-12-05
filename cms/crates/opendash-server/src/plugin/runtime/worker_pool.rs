@@ -326,6 +326,7 @@ pub(crate) struct WorkerExecParams {
     pub(crate) temp_uploads: Option<Arc<crate::routes::extensions::TempUploadStore>>,
     pub(crate) media_store: Option<Arc<crate::media::MediaStore>>,
     pub(crate) coordinator: Option<Arc<crate::operations::SiteCoordinator>>,
+    pub(crate) job_enqueued_flag: Arc<AtomicBool>,
     pub(crate) remaining: Duration,
     pub(crate) deadline: Instant,
     pub(crate) tokio_handle: tokio::runtime::Handle,
@@ -470,6 +471,7 @@ impl WarmWorkerPool {
                             temp_uploads: params.temp_uploads.clone(),
                             media_store: params.media_store.clone(),
                             coordinator: params.coordinator.clone(),
+                            job_enqueued_flag: Arc::clone(&params.job_enqueued_flag),
                         };
 
                         let read_fut = async move {

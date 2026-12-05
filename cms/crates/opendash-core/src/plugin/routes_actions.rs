@@ -136,23 +136,34 @@ pub(super) fn validate_v4_manifest_gate(manifest: &PluginManifest) -> Result<(),
     let uses_v4_features = !manifest.permissions.custom_hooks_emit.is_empty()
         || manifest.permissions.media_write
         || manifest.permissions.taxonomy_write
+        || manifest.permissions.jobs_enqueue
+        || manifest.permissions.http.iter().any(|u| {
+            let t = u.trim();
+            t == "*" || t.eq_ignore_ascii_case("https://*")
+        })
         || manifest.routes.iter().any(|r| r.accepts_multipart)
         || manifest.hooks.iter().chain(manifest.filters.iter()).any(|sub| {
             matches!(sub, crate::hooks::HookSubscriptionDecl::Detailed { .. }) || sub.is_custom()
         })
         || manifest.actions.iter().any(|a| {
-            a.capabilities
-                .iter()
-                .any(|c| matches!(c.as_str(), "custom_hooks" | "media_write" | "taxonomy_write"))
+            a.capabilities.iter().any(|c| {
+                matches!(
+                    c.as_str(),
+                    "custom_hooks" | "media_write" | "taxonomy_write" | "jobs"
+                )
+            })
         })
         || manifest.routes.iter().any(|r| {
-            r.capabilities
-                .iter()
-                .any(|c| matches!(c.as_str(), "custom_hooks" | "media_write" | "taxonomy_write"))
+            r.capabilities.iter().any(|c| {
+                matches!(
+                    c.as_str(),
+                    "custom_hooks" | "media_write" | "taxonomy_write" | "jobs"
+                )
+            })
         });
     if uses_v4_features && (manifest.manifest_schema < 4 || manifest.min_host_version.is_none()) {
         return Err(
-            "v4 extensibility features (custom hooks/filters, priority, multipart/media_write, taxonomy_write) require manifest_schema >= 4 and a min_host_version declaration.",
+            "v4 extensibility features (custom hooks/filters, priority, multipart/media_write, taxonomy_write, jobs, wildcard http) require manifest_schema >= 4 and a min_host_version declaration.",
         );
     }
     Ok(())
@@ -429,7 +440,22 @@ impl PluginManifest {
         }
 
         for allowed in &self.permissions.http {
-            if let Ok(allowed_parsed) = url::Url::parse(allowed) {
+            let trimmed = allowed.trim();
+            if trimmed == "*" {
+                if matches!(target_scheme.as_str(), "http" | "https")
+                    && matches!(target_port, Some(80 | 443))
+                {
+                    return true;
+                }
+                continue;
+            }
+            if trimmed.eq_ignore_ascii_case("https://*") {
+                if target_scheme == "https" && target_port == Some(443) {
+                    return true;
+                }
+                continue;
+            }
+            if let Ok(allowed_parsed) = url::Url::parse(trimmed) {
                 if target.scheme() == allowed_parsed.scheme()
                     && target.host_str() == allowed_parsed.host_str()
                     && target.port_or_known_default() == allowed_parsed.port_or_known_default()
@@ -442,19 +468,6 @@ impl PluginManifest {
     }
 
     pub fn is_http_allowed(&self, target_url: &str) -> bool {
-        let Ok(target) = url::Url::parse(target_url) else {
-            return false;
-        };
-        for allowed in &self.permissions.http {
-            if let Ok(allowed_parsed) = url::Url::parse(allowed) {
-                if target.scheme() == allowed_parsed.scheme()
-                    && target.host_str() == allowed_parsed.host_str()
-                    && target.port_or_known_default() == allowed_parsed.port_or_known_default()
-                {
-                    return true;
-                }
-            }
-        }
-        false
+        self.is_http_allowed_with_method("GET", target_url)
     }
 }

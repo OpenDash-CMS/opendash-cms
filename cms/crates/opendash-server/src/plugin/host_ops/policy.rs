@@ -194,7 +194,9 @@ pub fn check_read_policy(
         | HostReadRequest::MediaDelete(_)
         | HostReadRequest::TaxonomyCreate(_)
         | HostReadRequest::TaxonomyUpdate(_)
-        | HostReadRequest::TaxonomyDelete(_)) => {
+        | HostReadRequest::TaxonomyDelete(_)
+        | HostReadRequest::JobEnqueue(_)
+        | HostReadRequest::JobStatus(_)) => {
             custom_hook_ops::check_p4_read_policy(
                 manifest,
                 execution_mode,

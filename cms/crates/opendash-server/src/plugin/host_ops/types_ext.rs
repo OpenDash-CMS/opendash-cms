@@ -110,6 +110,7 @@ pub(crate) fn extra_action_cap_allowed(manifest: &PluginManifest, cap: &str) -> 
         "custom_hooks" => !manifest.permissions.custom_hooks_emit.is_empty(),
         "media_write" => manifest.permissions.media_write,
         "taxonomy_write" => manifest.permissions.taxonomy_write,
+        "jobs" => manifest.permissions.jobs_enqueue,
         _ => false,
     }
 }
@@ -128,6 +129,24 @@ pub struct CustomFilterApplyReq {
     pub value: Value,
     #[serde(default)]
     pub context: Option<Value>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct JobEnqueueReq {
+    pub job_name: String,
+    #[serde(default)]
+    pub payload: Value,
+    #[serde(default)]
+    pub idempotency_key: Option<String>,
+    #[serde(default)]
+    pub delay_secs: Option<i64>,
+    #[serde(default)]
+    pub max_attempts: Option<i64>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct JobStatusReq {
+    pub job_id: String,
 }
 
 /// Checks Package 4 action/route capability scoping.

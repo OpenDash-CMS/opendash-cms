@@ -102,6 +102,7 @@ pub(super) const OD_BOOTSTRAP_JS: &str = r#"
   const _actions = Object.create(null);
   const _routes = Object.create(null);
   const _crons = Object.create(null);
+  const _jobs = Object.create(null);
   let _hookSeq = 0;
   const _CORE_FILTERS = new Set([
     "filter:render/head",
@@ -401,6 +402,10 @@ pub(super) const OD_BOOTSTRAP_JS: &str = r#"
       _ensureReg("onCron", jobId, fn);
       _crons[jobId] = fn;
     },
+    onJob(jobName, fn) {
+      _ensureReg("onJob", jobName, fn);
+      _jobs[jobName] = fn;
+    },
   });
 
   const odExtApi = typeof _buildSdkExt === "function" ? _buildSdkExt(_invoke) : {};
@@ -434,6 +439,23 @@ pub(super) const OD_BOOTSTRAP_JS: &str = r#"
         return { ok: false, error_type: "invalid_output", error: "Không tìm thấy JS cron handler '" + jobId + "'." };
       }
       const res = await fn(env);
+      return { ok: true, value: res === undefined ? { ok: true } : res };
+    }
+
+    if (kind === "job") {
+      const p = env && typeof env === "object" && env.payload && typeof env.payload === "object"
+        ? env.payload
+        : {};
+      const jobName = typeof p.job_name === "string" && p.job_name.length > 0
+        ? p.job_name
+        : (typeof event === "string" && event.startsWith("job:")
+            ? event.slice("job:".length)
+            : String(event || ""));
+      const fn = _jobs[jobName];
+      if (!fn) {
+        return { ok: false, error_type: "invalid_output", error: "No JS job handler found for '" + jobName + "'." };
+      }
+      const res = await fn(p.payload !== undefined ? p.payload : null, env);
       return { ok: true, value: res === undefined ? { ok: true } : res };
     }
 
