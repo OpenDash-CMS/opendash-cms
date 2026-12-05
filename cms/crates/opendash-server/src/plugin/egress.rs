@@ -7,9 +7,9 @@ use std::time::{Duration, Instant};
 
 use opendash_core::plugin::PluginManifest;
 
-pub const MAX_HTTP_CALLS_PER_INVOCATION: usize = 10;
-pub const MAX_HTTP_TIMEOUT_SECS: u64 = 2;
-pub const MAX_HTTP_BODY_BYTES: usize = 1024 * 1024; // 1 MiB
+pub const MAX_HTTP_CALLS_PER_INVOCATION: usize = 50;
+pub const MAX_HTTP_TIMEOUT_SECS: u64 = 15;
+pub const MAX_HTTP_BODY_BYTES: usize = 4 * 1024 * 1024; // 4 MiB
 const STREAM_CHUNK_BYTES: usize = 16 * 1024;
 
 #[derive(Debug, Clone)]

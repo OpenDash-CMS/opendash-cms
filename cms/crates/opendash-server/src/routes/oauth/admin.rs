@@ -95,6 +95,7 @@ async fn authorize_context(
         "code_challenge": q.code_challenge,
         "resource": q.resource,
         "high_risk_theme_code": scopes.contains(&ApiScope::ThemeCodeWrite),
+        "high_risk_plugin_code": scopes.contains(&ApiScope::PluginCodeWrite),
     })))
 }
 

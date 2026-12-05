@@ -95,6 +95,7 @@ pub async fn save_in_tx(
     }
     if draft.kind == "plugin"
         && let Some(installed) = previous.as_ref().filter(|p| p.availability != "removed")
+        && !(draft.source_origin == "folder" && installed.source_origin == "folder")
     {
         use opendash_core::plugin::PluginManifest;
         let (_, after) = PluginManifest::from_json_with_package_assets(&draft.manifest_json)

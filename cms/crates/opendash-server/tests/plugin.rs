@@ -22,6 +22,14 @@ mod folder_async_cron_widgets;
 mod host_actions;
 #[path = "plugin/isolation_security.rs"]
 mod isolation_security;
+#[path = "plugin/open_platform_authoring.rs"]
+mod open_platform_authoring;
+#[path = "plugin/open_platform_db_backup.rs"]
+mod open_platform_db_backup;
+#[path = "plugin/open_platform_routes.rs"]
+mod open_platform_routes;
+#[path = "plugin/open_platform_runtime.rs"]
+mod open_platform_runtime;
 #[path = "plugin/pipelines_and_projections.rs"]
 mod pipelines_and_projections;
 #[path = "plugin/plugin_e2e.rs"]

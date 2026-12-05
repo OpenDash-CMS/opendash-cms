@@ -94,6 +94,8 @@ pub(super) fn dispatch_host_read(ctx: &HostContext, req: HostReadRequest) -> Hos
     let execution_mode = ctx.execution_mode;
     let principal = ctx.principal;
     let action_capabilities = ctx.action_capabilities.clone();
+    let plugin_db = ctx.plugin_db.clone();
+    let smtp_service = ctx.smtp_service.clone();
     let secrets_root = ctx.secrets_root.clone();
     let db = db.clone();
 
@@ -109,6 +111,8 @@ pub(super) fn dispatch_host_read(ctx: &HostContext, req: HostReadRequest) -> Hos
                 principal,
                 action_capabilities.as_deref(),
                 secrets_root.as_deref(),
+                plugin_db.as_deref(),
+                smtp_service.as_deref(),
                 req,
             ),
         )
@@ -155,11 +159,11 @@ pub(super) fn handle_http_request(
 
     let effective_deadline = match timeout_ms {
         Some(ms) => {
-            let capped = ms.clamp(1, HTTP_TIMEOUT.as_millis() as u64);
+            let capped = ms.clamp(1, crate::plugin::egress::MAX_HTTP_TIMEOUT_SECS * 1000);
             ctx.deadline
                 .min(Instant::now() + Duration::from_millis(capped))
         }
-        None => ctx.deadline,
+        None => ctx.deadline.min(Instant::now() + HTTP_TIMEOUT),
     };
 
     match crate::plugin::egress::execute_scoped_http_request(

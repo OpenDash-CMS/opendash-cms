@@ -1,6 +1,29 @@
 use super::*;
 
-impl PluginRuntime {}
+impl PluginRuntime {
+    pub fn with_plugin_db_root(mut self, db_root: PathBuf) -> Self {
+        self.plugin_db = Arc::new(crate::storage::plugin_db::PluginDbManager::new(db_root));
+        self
+    }
+
+    pub fn plugin_db(&self) -> &Arc<crate::storage::plugin_db::PluginDbManager> {
+        &self.plugin_db
+    }
+
+    pub fn with_smtp_service(mut self, smtp: Arc<crate::smtp::SmtpService>) -> Self {
+        self.smtp_service = Some(smtp);
+        self
+    }
+
+    pub async fn invalidate_worker_pool(&self) {
+        self.worker_pool.invalidate_all().await;
+    }
+
+    #[allow(dead_code)]
+    pub async fn invalidate_plugin_worker(&self, plugin_id: &str) {
+        self.worker_pool.invalidate_plugin(plugin_id).await;
+    }
+}
 
 #[cfg(test)]
 pub(crate) static TEST_STAGE_WRITE_BARRIER_HIT: AtomicBool = AtomicBool::new(false);

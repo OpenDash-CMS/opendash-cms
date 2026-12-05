@@ -39,6 +39,7 @@ export interface ParsedRoute {
   taxonomyMode?: 'definitions' | 'list' | 'new' | 'edit' | 'invalid';
   templateRole?: string;
   themeId?: string;
+  pluginId?: string;
   studioPanel?: StudioPanelId;
   studioOptionsRoute?: StudioOptionsScope;
   studioTemplateKey?: string;
@@ -306,6 +307,10 @@ export function parseAdminRoute(hash: string, pathname: string = '/admin/'): Par
     };
   }
   if (first === 'plugins') {
+    if (segs[1] && segs[2] === 'code') {
+      const pluginId = decodeURIComponent(segs[1]);
+      return { view: 'plugins', sub: 'code', pluginId, rawHash: `#/plugins/${encodeURIComponent(pluginId)}/code` };
+    }
     return { view: 'plugins', sub: segs[1] === 'install' ? 'install' : 'list', rawHash: `#/plugins${segs[1] === 'install' ? '/install' : ''}` };
   }
   if (first === 'oauth' && segs[1] === 'authorize') {

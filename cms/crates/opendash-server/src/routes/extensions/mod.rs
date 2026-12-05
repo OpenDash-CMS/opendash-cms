@@ -1,8 +1,14 @@
+mod api_handlers;
 mod handlers;
+mod response_fmt;
+mod root_fallback;
 mod theme_layout;
 mod types;
 
+pub use api_handlers::*;
 pub use handlers::*;
+pub use response_fmt::*;
+pub use root_fallback::*;
 pub use types::*;
 
 #[allow(clippy::too_many_arguments)]
@@ -14,6 +20,7 @@ async fn execute_public_post(
     listener_origin: String,
     runtime_cfg: Option<Extension<crate::config::RuntimeConfigV1>>,
     connect_info: Option<Extension<ConnectInfo<SocketAddr>>>,
+    method: RouteMethod,
     pkg: String,
     subpath: Option<String>,
     uri: axum::http::Uri,
@@ -21,10 +28,7 @@ async fn execute_public_post(
     body: Bytes,
 ) -> ApiResult<Response> {
     let norm_sub = normalized_subpath(subpath.as_deref());
-    let resolved = match hooks
-        .resolve_extension_route(&pkg, RouteMethod::Post, &norm_sub)
-        .await
-    {
+    let resolved = match hooks.resolve_extension_route(&pkg, method, &norm_sub).await {
         Ok(Some(r)) => r,
         Ok(None) => {
             return Ok(json_error_response(
@@ -78,20 +82,7 @@ async fn execute_public_post(
             .into_response());
     }
 
-    let mut payload_map = serde_json::Map::new();
-    payload_map.insert("route_id".into(), Value::String(resolved.route.id.clone()));
-    payload_map.insert("method".into(), Value::String("POST".into()));
-    payload_map.insert("path".into(), Value::String(uri.path().to_owned()));
-    payload_map.insert("subpath".into(), Value::String(norm_sub));
-    payload_map.insert(
-        "params".into(),
-        serde_json::to_value(&resolved.params).unwrap_or(Value::Null),
-    );
-    payload_map.insert(
-        "query".into(),
-        serde_json::to_value(parse_query_map(uri.query())).unwrap_or(Value::Null),
-    );
-
+    let mut body_parts_opt = None;
     if resolved.route.access == RouteAccess::Public {
         let trusted_origin_match = runtime_cfg
             .as_ref()
@@ -112,38 +103,29 @@ async fn execute_public_post(
             )
                 .into_response());
         }
-        let parsed_body: Value = if body.is_empty() {
-            Value::Null
-        } else {
-            match serde_json::from_slice(&body) {
-                Ok(v) => v,
-                Err(_) => {
-                    return Ok(json_error_response(
-                        StatusCode::BAD_REQUEST,
-                        "invalid_json",
-                        "Dữ liệu JSON không hợp lệ.",
-                    ));
-                }
-            }
-        };
-        payload_map.insert("body".into(), parsed_body);
+        body_parts_opt = Some(
+            match parse_request_body_payload(&headers, &body, resolved.route.access) {
+                Ok(parts) => parts,
+                Err(resp) => return Ok(resp),
+            },
+        );
     } else {
-        // RouteAccess::Webhook: server-to-server, Origin optional; expose raw_body + allowlisted signature headers.
-        let Ok(raw_body) = String::from_utf8(body.to_vec()) else {
-            return Ok(json_error_response(
-                StatusCode::BAD_REQUEST,
-                "invalid_utf8",
-                "Webhook payload must be valid UTF-8.",
-            ));
-        };
-        let parsed_body = serde_json::from_str::<Value>(&raw_body).unwrap_or(Value::Null);
-        payload_map.insert("body".into(), parsed_body);
-        payload_map.insert("raw_body".into(), Value::String(raw_body));
-        payload_map.insert(
-            "signature_headers".into(),
-            serde_json::to_value(extract_signature_headers(&headers)).unwrap_or(Value::Null),
+        body_parts_opt = Some(
+            match parse_request_body_payload(&headers, &body, resolved.route.access) {
+                Ok(parts) => parts,
+                Err(resp) => return Ok(resp),
+            },
         );
     }
+    let payload = build_route_request_payload(
+        &resolved,
+        method.as_str(),
+        uri.path(),
+        &norm_sub,
+        &uri,
+        &headers,
+        body_parts_opt,
+    );
 
     let _lease = match coordinator.admit_mutation() {
         Ok(lease) => lease,
@@ -153,7 +135,7 @@ async fn execute_public_post(
     match hooks
         .execute_resolved_route(
             resolved,
-            Value::Object(payload_map),
+            payload,
             HookExecutionMode::RoutePost,
             ExecutionPrincipal::Public,
             ROUTE_POST_TIMEOUT,
@@ -204,6 +186,7 @@ pub async fn extension_public_post_root(
         listener_origin,
         runtime_cfg,
         connect_info,
+        RouteMethod::Post,
         pkg,
         None,
         uri,
@@ -235,6 +218,199 @@ pub async fn extension_public_post(
         listener_origin,
         runtime_cfg,
         connect_info,
+        RouteMethod::Post,
+        pkg,
+        Some(subpath),
+        uri,
+        headers,
+        body,
+    )
+    .await
+}
+
+#[allow(clippy::too_many_arguments)]
+pub async fn extension_public_put_root(
+    State(coordinator): State<Arc<SiteCoordinator>>,
+    State(hooks): State<Arc<HookDispatcher>>,
+    State(db): State<SqlitePool>,
+    Extension(rate_limiter): Extension<ExtensionRouteRateLimiter>,
+    Extension(ExpectedListenerOrigin(listener_origin)): Extension<ExpectedListenerOrigin>,
+    runtime_cfg: Option<Extension<crate::config::RuntimeConfigV1>>,
+    connect_info: Option<Extension<ConnectInfo<SocketAddr>>>,
+    Path(pkg): Path<String>,
+    OriginalUri(uri): OriginalUri,
+    headers: HeaderMap,
+    body: Bytes,
+) -> ApiResult<Response> {
+    execute_public_post(
+        coordinator,
+        hooks,
+        db,
+        rate_limiter,
+        listener_origin,
+        runtime_cfg,
+        connect_info,
+        RouteMethod::Put,
+        pkg,
+        None,
+        uri,
+        headers,
+        body,
+    )
+    .await
+}
+
+#[allow(clippy::too_many_arguments)]
+pub async fn extension_public_put(
+    State(coordinator): State<Arc<SiteCoordinator>>,
+    State(hooks): State<Arc<HookDispatcher>>,
+    State(db): State<SqlitePool>,
+    Extension(rate_limiter): Extension<ExtensionRouteRateLimiter>,
+    Extension(ExpectedListenerOrigin(listener_origin)): Extension<ExpectedListenerOrigin>,
+    runtime_cfg: Option<Extension<crate::config::RuntimeConfigV1>>,
+    connect_info: Option<Extension<ConnectInfo<SocketAddr>>>,
+    Path((pkg, subpath)): Path<(String, String)>,
+    OriginalUri(uri): OriginalUri,
+    headers: HeaderMap,
+    body: Bytes,
+) -> ApiResult<Response> {
+    execute_public_post(
+        coordinator,
+        hooks,
+        db,
+        rate_limiter,
+        listener_origin,
+        runtime_cfg,
+        connect_info,
+        RouteMethod::Put,
+        pkg,
+        Some(subpath),
+        uri,
+        headers,
+        body,
+    )
+    .await
+}
+
+#[allow(clippy::too_many_arguments)]
+pub async fn extension_public_patch_root(
+    State(coordinator): State<Arc<SiteCoordinator>>,
+    State(hooks): State<Arc<HookDispatcher>>,
+    State(db): State<SqlitePool>,
+    Extension(rate_limiter): Extension<ExtensionRouteRateLimiter>,
+    Extension(ExpectedListenerOrigin(listener_origin)): Extension<ExpectedListenerOrigin>,
+    runtime_cfg: Option<Extension<crate::config::RuntimeConfigV1>>,
+    connect_info: Option<Extension<ConnectInfo<SocketAddr>>>,
+    Path(pkg): Path<String>,
+    OriginalUri(uri): OriginalUri,
+    headers: HeaderMap,
+    body: Bytes,
+) -> ApiResult<Response> {
+    execute_public_post(
+        coordinator,
+        hooks,
+        db,
+        rate_limiter,
+        listener_origin,
+        runtime_cfg,
+        connect_info,
+        RouteMethod::Patch,
+        pkg,
+        None,
+        uri,
+        headers,
+        body,
+    )
+    .await
+}
+
+#[allow(clippy::too_many_arguments)]
+pub async fn extension_public_patch(
+    State(coordinator): State<Arc<SiteCoordinator>>,
+    State(hooks): State<Arc<HookDispatcher>>,
+    State(db): State<SqlitePool>,
+    Extension(rate_limiter): Extension<ExtensionRouteRateLimiter>,
+    Extension(ExpectedListenerOrigin(listener_origin)): Extension<ExpectedListenerOrigin>,
+    runtime_cfg: Option<Extension<crate::config::RuntimeConfigV1>>,
+    connect_info: Option<Extension<ConnectInfo<SocketAddr>>>,
+    Path((pkg, subpath)): Path<(String, String)>,
+    OriginalUri(uri): OriginalUri,
+    headers: HeaderMap,
+    body: Bytes,
+) -> ApiResult<Response> {
+    execute_public_post(
+        coordinator,
+        hooks,
+        db,
+        rate_limiter,
+        listener_origin,
+        runtime_cfg,
+        connect_info,
+        RouteMethod::Patch,
+        pkg,
+        Some(subpath),
+        uri,
+        headers,
+        body,
+    )
+    .await
+}
+
+#[allow(clippy::too_many_arguments)]
+pub async fn extension_public_delete_root(
+    State(coordinator): State<Arc<SiteCoordinator>>,
+    State(hooks): State<Arc<HookDispatcher>>,
+    State(db): State<SqlitePool>,
+    Extension(rate_limiter): Extension<ExtensionRouteRateLimiter>,
+    Extension(ExpectedListenerOrigin(listener_origin)): Extension<ExpectedListenerOrigin>,
+    runtime_cfg: Option<Extension<crate::config::RuntimeConfigV1>>,
+    connect_info: Option<Extension<ConnectInfo<SocketAddr>>>,
+    Path(pkg): Path<String>,
+    OriginalUri(uri): OriginalUri,
+    headers: HeaderMap,
+    body: Bytes,
+) -> ApiResult<Response> {
+    execute_public_post(
+        coordinator,
+        hooks,
+        db,
+        rate_limiter,
+        listener_origin,
+        runtime_cfg,
+        connect_info,
+        RouteMethod::Delete,
+        pkg,
+        None,
+        uri,
+        headers,
+        body,
+    )
+    .await
+}
+
+#[allow(clippy::too_many_arguments)]
+pub async fn extension_public_delete(
+    State(coordinator): State<Arc<SiteCoordinator>>,
+    State(hooks): State<Arc<HookDispatcher>>,
+    State(db): State<SqlitePool>,
+    Extension(rate_limiter): Extension<ExtensionRouteRateLimiter>,
+    Extension(ExpectedListenerOrigin(listener_origin)): Extension<ExpectedListenerOrigin>,
+    runtime_cfg: Option<Extension<crate::config::RuntimeConfigV1>>,
+    connect_info: Option<Extension<ConnectInfo<SocketAddr>>>,
+    Path((pkg, subpath)): Path<(String, String)>,
+    OriginalUri(uri): OriginalUri,
+    headers: HeaderMap,
+    body: Bytes,
+) -> ApiResult<Response> {
+    execute_public_post(
+        coordinator,
+        hooks,
+        db,
+        rate_limiter,
+        listener_origin,
+        runtime_cfg,
+        connect_info,
+        RouteMethod::Delete,
         pkg,
         Some(subpath),
         uri,

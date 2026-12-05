@@ -20,6 +20,8 @@ pub enum ApiScope {
     SchemaWrite,
     #[serde(rename = "theme_code:write")]
     ThemeCodeWrite,
+    #[serde(rename = "plugin_code:write")]
+    PluginCodeWrite,
     #[serde(rename = "mcp:access")]
     McpAccess,
     #[serde(rename = "admin")]
@@ -38,6 +40,7 @@ impl ApiScope {
             ApiScope::MediaWrite => "media:write",
             ApiScope::SchemaWrite => "schema:write",
             ApiScope::ThemeCodeWrite => "theme_code:write",
+            ApiScope::PluginCodeWrite => "plugin_code:write",
             ApiScope::McpAccess => "mcp:access",
             ApiScope::LegacyAdmin => "admin",
         }
@@ -54,6 +57,7 @@ impl ApiScope {
             "media:write" => Some(ApiScope::MediaWrite),
             "schema:write" => Some(ApiScope::SchemaWrite),
             "theme_code:write" => Some(ApiScope::ThemeCodeWrite),
+            "plugin_code:write" => Some(ApiScope::PluginCodeWrite),
             "mcp:access" => Some(ApiScope::McpAccess),
             "admin" => Some(ApiScope::LegacyAdmin),
             _ => None,
@@ -72,6 +76,7 @@ pub fn oauth_supported_scopes() -> &'static [&'static str] {
         "media:write",
         "schema:write",
         "theme_code:write",
+        "plugin_code:write",
         "mcp:access",
     ]
 }
@@ -117,6 +122,7 @@ impl TokenPreset {
                 ApiScope::DesignWrite,
                 ApiScope::MediaWrite,
                 ApiScope::SchemaWrite,
+                ApiScope::PluginCodeWrite,
                 ApiScope::McpAccess,
             ],
             TokenPreset::ThemeDeveloper => vec![
@@ -248,7 +254,9 @@ mod tests {
         assert!(!scopes_grant(&theme_dev, ApiScope::ContentPublish));
         let full = resolve_requested_scopes(Some("full_site_builder"), None).unwrap();
         assert!(!scopes_grant(&full, ApiScope::ThemeCodeWrite));
+        assert!(scopes_grant(&full, ApiScope::PluginCodeWrite));
         assert!(!oauth_supported_scopes().contains(&"admin"));
         assert!(oauth_supported_scopes().contains(&"theme_code:write"));
+        assert!(oauth_supported_scopes().contains(&"plugin_code:write"));
     }
 }

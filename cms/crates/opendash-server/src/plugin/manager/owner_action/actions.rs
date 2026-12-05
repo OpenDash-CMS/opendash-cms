@@ -278,15 +278,16 @@ impl PluginManager {
             crate::auth::Role::Editor => opendash_core::content::FieldRole::Editor,
         };
         let declares_http = action_decl.capabilities.iter().any(|c| c == "http");
+        let declares_mail = action_decl.capabilities.iter().any(|c| c == "mail_send");
         let declares_lifecycle_confirm_write = action_decl
             .capabilities
             .iter()
             .any(|c| c == "content_restore" || c == "content_purge");
-        if declares_http && declares_lifecycle_confirm_write {
+        if (declares_http || declares_mail) && declares_lifecycle_confirm_write {
             return Err(mk_err(
                 StatusCode::FORBIDDEN,
                 "capability_denied",
-                "Action khai báo content_restore hoặc content_purge không được kết hợp capability http.".into(),
+                "Action khai báo content_restore hoặc content_purge không được kết hợp capability http hoặc mail_send.".into(),
             ));
         }
         for cap in &action_decl.capabilities {
@@ -294,6 +295,9 @@ impl PluginManager {
                 "kv_read" => manifest.has_sqlite_perm("kv_read"),
                 "kv_list" => manifest.has_sqlite_perm("kv_read"),
                 "kv_write" | "kv_delete" => manifest.has_sqlite_perm("kv_write"),
+                "db_read" => manifest.has_sqlite_perm("db_read"),
+                "db_write" => manifest.has_sqlite_perm("db_write"),
+                "db_migrate" => manifest.has_sqlite_perm("db_migrate"),
                 "content_read" => {
                     !manifest.permissions.content_read.is_empty()
                         || manifest.permissions.content_read_all_public
@@ -309,6 +313,7 @@ impl PluginManager {
                     !manifest.permissions.http.is_empty()
                         || !manifest.permissions.network.is_empty()
                 }
+                "mail_send" => manifest.permissions.mail_send,
                 "taxonomy_read" => manifest.permissions.taxonomy_read,
                 "media_read" => manifest.permissions.media_read,
                 "site_options_read" => manifest.permissions.site_options_read,
@@ -415,214 +420,220 @@ impl PluginManager {
             }
         };
 
-        if let Some(mut cmd) = exec_out.staged_content_command {
-            if !manifest.can_write_content_type(&cmd.type_key) {
-                return Err(mk_err(
-                    StatusCode::FORBIDDEN,
-                    "content_write_denied",
-                    "The extension does not have permission to write this content type.".into(),
-                ));
-            }
-            let _ = &content_registry;
-            let effective_schema = crate::storage::content::load_effective_content_schema(
-                &self.db_pool,
-                &cmd.type_key,
-            )
-            .await
-            .map_err(|e| mk_err(e.0, "schema_load_failed", e.1.to_string()))?
-            .ok_or_else(|| {
-                mk_err(
-                    StatusCode::NOT_FOUND,
-                    "content_type_not_found",
-                    "Không tìm thấy loại nội dung.".into(),
-                )
-            })?;
+        let has_content_saves = !exec_out.staged_content_commands.is_empty();
+        if has_content_saves
+            && let Some(ref staged) = exec_out.staged_lifecycle_command
+            && staged.operation != StagedLifecycleOperation::Trash
+        {
+            return Err(mk_err(
+                StatusCode::BAD_REQUEST,
+                "content_lifecycle_denied",
+                "Restore and purge confirmation actions cannot combine with content_save writes."
+                    .into(),
+            ));
+        }
 
-            let (schema, entry_input) = self
-                .prepare_validated_staged_entry_input(
-                    owner_kind,
-                    &manifest,
-                    Some(&action_decl.capabilities),
-                    actor,
-                    actor_role,
-                    &effective_schema,
-                    &mut cmd,
-                    &correlation_id,
+        let mut saved_records = Vec::with_capacity(exec_out.staged_content_commands.len());
+        let mut last_receipt: Option<EntryCommitReceipt> = None;
+        let mut merged_projection = crate::storage::entry_lifecycle::ProjectionOutcome::NotNeeded;
+        if has_content_saves {
+            for mut cmd in exec_out.staged_content_commands {
+                if !manifest.can_write_content_type(&cmd.type_key) {
+                    return Err(mk_err(
+                        StatusCode::FORBIDDEN,
+                        "content_write_denied",
+                        "The extension does not have permission to write this content type.".into(),
+                    ));
+                }
+                let _ = &content_registry;
+                let effective_schema = crate::storage::content::load_effective_content_schema(
+                    &self.db_pool,
+                    &cmd.type_key,
                 )
-                .await?;
-            let (hook_locale, hook_group_id) = match cmd.entry_id {
-                Some(entry_id) => {
-                    match crate::storage::entries::get_entry_locale_and_group(
-                        &self.db_pool,
-                        &cmd.type_key,
-                        entry_id,
+                .await
+                .map_err(|e| mk_err(e.0, "schema_load_failed", e.1.to_string()))?
+                .ok_or_else(|| {
+                    mk_err(
+                        StatusCode::NOT_FOUND,
+                        "content_type_not_found",
+                        "Không tìm thấy loại nội dung.".into(),
                     )
-                    .await
-                    {
-                        Ok(Some((existing_locale, group_id))) => {
-                            if let Some(raw) = cmd.locale.as_deref()
-                                && raw.trim().to_ascii_lowercase() != existing_locale
-                            {
+                })?;
+
+                let (schema, entry_input) = self
+                    .prepare_validated_staged_entry_input(
+                        owner_kind,
+                        &manifest,
+                        Some(&action_decl.capabilities),
+                        actor,
+                        actor_role,
+                        &effective_schema,
+                        &mut cmd,
+                        &correlation_id,
+                    )
+                    .await?;
+                let (hook_locale, hook_group_id) = match cmd.entry_id {
+                    Some(entry_id) => {
+                        match crate::storage::entries::get_entry_locale_and_group(
+                            &self.db_pool,
+                            &cmd.type_key,
+                            entry_id,
+                        )
+                        .await
+                        {
+                            Ok(Some((existing_locale, group_id))) => {
+                                if let Some(raw) = cmd.locale.as_deref()
+                                    && raw.trim().to_ascii_lowercase() != existing_locale
+                                {
+                                    return Err(mk_err(
+                                        StatusCode::BAD_REQUEST,
+                                        "locale_immutable",
+                                        "Không thể đổi ngôn ngữ của nội dung đã tạo.".into(),
+                                    ));
+                                }
+                                (Some(existing_locale), Some(group_id))
+                            }
+                            Ok(None) => (cmd.locale.clone(), None),
+                            Err(err) => {
                                 return Err(mk_err(
-                                    StatusCode::BAD_REQUEST,
-                                    "locale_immutable",
-                                    "Không thể đổi ngôn ngữ của nội dung đã tạo.".into(),
+                                    err.0,
+                                    "entry_lookup_failed",
+                                    err.1.to_string(),
                                 ));
                             }
-                            (Some(existing_locale), Some(group_id))
-                        }
-                        Ok(None) => (cmd.locale.clone(), None),
-                        Err(err) => {
-                            return Err(mk_err(err.0, "entry_lookup_failed", err.1.to_string()));
                         }
                     }
-                }
-                None => {
-                    let effective_locale = crate::storage::settings::resolve_requested_locale(
-                        &self.db_pool,
-                        cmd.locale.as_deref(),
-                    )
-                    .await
-                    .map_err(|err| mk_err(err.0, "invalid_locale", err.1.to_string()))?;
-                    (Some(effective_locale), None)
-                }
-            };
-            let operation = if cmd.entry_id.is_some() {
-                "update"
-            } else {
-                "create"
-            };
-            let candidate = serde_json::json!({
-                "operation": operation,
-                "type_key": &cmd.type_key,
-                "entry_id": cmd.entry_id,
-                "expected_version": cmd.expected_version,
-                "locale": hook_locale,
-                "translation_group_id": hook_group_id,
-                "title": &entry_input.title,
-                "slug": &entry_input.slug,
-                "candidate_values": &entry_input.values,
-                "term_ids": &entry_input.term_ids,
-            });
-            if let Err(veto) = hooks
-                .dispatch_content_before_save_for_actor(&cmd.type_key, actor_role, candidate)
-                .await
-            {
-                return Err((
-                    StatusCode::UNPROCESSABLE_ENTITY,
-                    PluginRunResponse {
-                        core_origin: veto.core_origin,
-                        success: false,
-                        data: serde_json::to_value(&veto).ok(),
-                        error: Some(veto.message),
-                        code: Some(veto.code),
-                        correlation_id,
-                        confirmation: None,
-                    },
-                ));
-            }
-            let fence = crate::storage::entries::PluginActionFence {
-                owner_fence: owner_fence.clone(),
-                required_role: action_decl.required_role.clone(),
-            };
-            let version_before = cmd.expected_version;
-            let saved_res = match cmd.entry_id {
-                Some(entry_id) => {
-                    let expected_ver = cmd.expected_version.ok_or_else(|| {
-                        mk_err(
-                            StatusCode::PRECONDITION_REQUIRED,
-                            "missing_expected_version",
-                            "Updating content requires expected_version.".into(),
+                    None => {
+                        let effective_locale = crate::storage::settings::resolve_requested_locale(
+                            &self.db_pool,
+                            cmd.locale.as_deref(),
                         )
-                    })?;
-                    crate::storage::entries::update_entry_with_fence(
-                        &self.db_pool,
-                        actor,
-                        &cmd.type_key,
-                        &schema,
-                        entry_id,
-                        expected_ver,
-                        &entry_input,
-                        Some(&fence),
-                    )
+                        .await
+                        .map_err(|err| mk_err(err.0, "invalid_locale", err.1.to_string()))?;
+                        (Some(effective_locale), None)
+                    }
+                };
+                let operation = if cmd.entry_id.is_some() {
+                    "update"
+                } else {
+                    "create"
+                };
+                let candidate = serde_json::json!({
+                    "operation": operation,
+                    "type_key": &cmd.type_key,
+                    "entry_id": cmd.entry_id,
+                    "expected_version": cmd.expected_version,
+                    "locale": hook_locale,
+                    "translation_group_id": hook_group_id,
+                    "title": &entry_input.title,
+                    "slug": &entry_input.slug,
+                    "candidate_values": &entry_input.values,
+                    "term_ids": &entry_input.term_ids,
+                });
+                if let Err(veto) = hooks
+                    .dispatch_content_before_save_for_actor(&cmd.type_key, actor_role, candidate)
                     .await
+                {
+                    return Err((
+                        StatusCode::UNPROCESSABLE_ENTITY,
+                        PluginRunResponse {
+                            core_origin: veto.core_origin,
+                            success: false,
+                            data: serde_json::to_value(&veto).ok(),
+                            error: Some(veto.message),
+                            code: Some(veto.code),
+                            correlation_id,
+                            confirmation: None,
+                        },
+                    ));
                 }
-                None => {
-                    crate::storage::entries::create_entry_with_fence(
-                        &self.db_pool,
-                        actor,
-                        &cmd.type_key,
-                        &schema,
-                        &entry_input,
-                        Some(&fence),
-                    )
-                    .await
-                }
-            };
-            let record = match saved_res {
-                Ok(r) => r,
-                Err(err) => {
-                    return Err(mk_err(err.0, "content_commit_fenced", err.1.to_string()));
-                }
-            };
-            let projection = crate::storage::entry_lifecycle::recompute_projections_nonfatal(
-                &self.db_pool,
-                hooks,
-                record.id,
-                true,
-            )
-            .await;
-            hooks
-                .dispatch_content_after_save_for_actor(
-                    &cmd.type_key,
-                    actor_role,
-                    serde_json::to_value(&record).unwrap_or_default(),
+                let fence = crate::storage::entries::PluginActionFence {
+                    owner_fence: owner_fence.clone(),
+                    required_role: action_decl.required_role.clone(),
+                };
+                let version_before = cmd.expected_version;
+                let saved_res = match cmd.entry_id {
+                    Some(entry_id) => {
+                        let expected_ver = cmd.expected_version.ok_or_else(|| {
+                            mk_err(
+                                StatusCode::PRECONDITION_REQUIRED,
+                                "missing_expected_version",
+                                "Updating content requires expected_version.".into(),
+                            )
+                        })?;
+                        crate::storage::entries::update_entry_with_fence(
+                            &self.db_pool,
+                            actor,
+                            &cmd.type_key,
+                            &schema,
+                            entry_id,
+                            expected_ver,
+                            &entry_input,
+                            Some(&fence),
+                        )
+                        .await
+                    }
+                    None => {
+                        crate::storage::entries::create_entry_with_fence(
+                            &self.db_pool,
+                            actor,
+                            &cmd.type_key,
+                            &schema,
+                            &entry_input,
+                            Some(&fence),
+                        )
+                        .await
+                    }
+                };
+                let record = match saved_res {
+                    Ok(r) => r,
+                    Err(err) => {
+                        return Err(mk_err(err.0, "content_commit_fenced", err.1.to_string()));
+                    }
+                };
+                let projection = crate::storage::entry_lifecycle::recompute_projections_nonfatal(
+                    &self.db_pool,
+                    hooks,
+                    record.id,
+                    true,
                 )
                 .await;
-            plugin_storage::record_owner_execution_result(
-                &self.db_pool,
-                owner_kind,
-                &owner_id,
-                &correlation_id,
-                "info",
-                "Thực thi action thành công",
-                None,
-            )
-            .await;
-            let receipt = EntryCommitReceipt {
-                operation: EntryMutationKind::Save,
-                id: record.id,
-                type_key: record.content_type_key.clone(),
-                locale: record.locale.clone(),
-                translation_group_id: record.translation_group_id.clone(),
-                version_before,
-                version_after: Some(record.version),
-                publication_before: None,
-                publication_after: Some(record.publication_status.clone()),
-                trashed_at: None,
-                published_at: record.published_at.clone(),
-                detached_parent_id: None,
-            };
-            return Ok(ActionCommitOutcome {
-                response: PluginRunResponse {
-                    core_origin: true,
-                    success: true,
-                    data: Some(serde_json::json!({
-                        "output": exec_out.output,
-                        "entry": record,
-                    })),
-                    error: None,
-                    code: None,
-                    correlation_id,
-                    confirmation: None,
-                },
-                committed: Some(receipt),
-                secondary: SecondaryOutcome {
-                    projection,
-                    hook_enqueued: 0,
-                    hook_dropped: 0,
-                },
-            });
+                merged_projection = match (&merged_projection, &projection) {
+                    (crate::storage::entry_lifecycle::ProjectionOutcome::Failed { .. }, _) => {
+                        merged_projection
+                    }
+                    (_, crate::storage::entry_lifecycle::ProjectionOutcome::Failed { .. }) => {
+                        projection
+                    }
+                    (crate::storage::entry_lifecycle::ProjectionOutcome::Current, _)
+                    | (_, crate::storage::entry_lifecycle::ProjectionOutcome::Current) => {
+                        crate::storage::entry_lifecycle::ProjectionOutcome::Current
+                    }
+                    _ => crate::storage::entry_lifecycle::ProjectionOutcome::NotNeeded,
+                };
+                hooks
+                    .dispatch_content_after_save_for_actor(
+                        &cmd.type_key,
+                        actor_role,
+                        serde_json::to_value(&record).unwrap_or_default(),
+                    )
+                    .await;
+                last_receipt = Some(EntryCommitReceipt {
+                    operation: EntryMutationKind::Save,
+                    id: record.id,
+                    type_key: record.content_type_key.clone(),
+                    locale: record.locale.clone(),
+                    translation_group_id: record.translation_group_id.clone(),
+                    version_before,
+                    version_after: Some(record.version),
+                    publication_before: None,
+                    publication_after: Some(record.publication_status.clone()),
+                    trashed_at: None,
+                    published_at: record.published_at.clone(),
+                    detached_parent_id: None,
+                });
+                saved_records.push(record);
+            }
         }
         if let Some(staged) = exec_out.staged_lifecycle_command {
             // Exhaustive conversion from wire StagedLifecycleOperation to storage LifecycleOperation.
@@ -699,23 +710,42 @@ impl PluginManager {
                         None,
                     )
                     .await;
+                    let mut payload = serde_json::json!({
+                        "output": exec_out.output,
+                        "deleted_entry_id": receipt.id,
+                        "deleted_type_key": receipt.type_key,
+                        "lifecycle": lifecycle_data_value(&receipt, "trash"),
+                    });
+                    if !saved_records.is_empty()
+                        && let Some(obj) = payload.as_object_mut()
+                    {
+                        if let Some(last) = saved_records.last() {
+                            obj.insert(
+                                "entry".into(),
+                                serde_json::to_value(last).unwrap_or_default(),
+                            );
+                        }
+                        obj.insert(
+                            "entries".into(),
+                            serde_json::to_value(&saved_records).unwrap_or_default(),
+                        );
+                    }
                     return Ok(ActionCommitOutcome {
                         response: PluginRunResponse {
                             core_origin: true,
                             success: true,
-                            data: Some(serde_json::json!({
-                                "output": exec_out.output,
-                                "deleted_entry_id": receipt.id,
-                                "deleted_type_key": receipt.type_key,
-                                "lifecycle": lifecycle_data_value(&receipt, "trash"),
-                            })),
+                            data: Some(payload),
                             error: None,
                             code: None,
                             correlation_id,
                             confirmation: None,
                         },
                         committed: Some(receipt),
-                        secondary: SecondaryOutcome::none(),
+                        secondary: SecondaryOutcome {
+                            projection: merged_projection,
+                            hook_enqueued: 0,
+                            hook_dropped: 0,
+                        },
                     });
                 }
                 LifecycleOperation::Restore | LifecycleOperation::Purge => {
@@ -875,18 +905,36 @@ impl PluginManager {
             None,
         )
         .await;
+        let data = if saved_records.len() == 1 {
+            serde_json::json!({
+                "output": exec_out.output,
+                "entry": &saved_records[0],
+            })
+        } else if !saved_records.is_empty() {
+            serde_json::json!({
+                "output": exec_out.output,
+                "entry": saved_records.last(),
+                "entries": saved_records,
+            })
+        } else {
+            exec_out.output
+        };
         Ok(ActionCommitOutcome {
             response: PluginRunResponse {
                 core_origin: true,
                 success: true,
-                data: Some(exec_out.output),
+                data: Some(data),
                 error: None,
                 code: None,
                 correlation_id,
                 confirmation: None,
             },
-            committed: None,
-            secondary: SecondaryOutcome::none(),
+            committed: last_receipt,
+            secondary: SecondaryOutcome {
+                projection: merged_projection,
+                hook_enqueued: 0,
+                hook_dropped: 0,
+            },
         })
     }
 }

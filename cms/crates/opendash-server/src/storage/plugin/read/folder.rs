@@ -113,6 +113,31 @@ pub fn scan_folder_plugins(plugins_root: &Path) -> Vec<DiscoveredFolderPlugin> {
     out
 }
 
+pub(crate) async fn sync_folder_plugin_calendar_unlocked(
+    db_pool: &SqlitePool,
+    plugins_root: &Path,
+    slug: &str,
+) -> crate::error::ApiResult<String> {
+    let pkg = read_folder_plugin_package(plugins_root, slug)
+        .map_err(crate::error::ApiError::unprocessable)?;
+    crate::package_fs::require_no_pending_transaction(plugins_root, "plugin", &pkg.manifest.id)?;
+    let files = match &pkg.accepted_files {
+        Some(files) => files.clone(),
+        None => crate::package_fs::read_files(&plugins_root.join(slug))?,
+    };
+    let draft = crate::storage::package_installations::plugin_draft(&pkg, slug, "folder", &files)?;
+    let old =
+        crate::storage::package_installations::find(db_pool, "plugin", &pkg.manifest.id).await?;
+    let _p = crate::storage::package_installations::register(
+        db_pool,
+        &draft,
+        old.map(|p| p.install_generation),
+        &crate::auth::generate_random_token(),
+    )
+    .await?;
+    Ok(pkg.manifest.id)
+}
+
 pub async fn activate_folder_plugin(
     db_pool: &SqlitePool,
     plugins_root: &Path,
@@ -125,36 +150,19 @@ pub async fn activate_folder_plugin(
     {
         let result: crate::error::ApiResult<i64> = async {
             let registration = crate::package_fs::gate().write().await;
-            let pkg = read_folder_plugin_package(plugins_root, slug)
-                .map_err(crate::error::ApiError::bad_request)?;
-            crate::package_fs::require_no_pending_transaction(
-                plugins_root,
-                "plugin",
-                &pkg.manifest.id,
-            )?;
-            let files = match &pkg.accepted_files {
-                Some(files) => files.clone(),
-                None => crate::package_fs::read_files(&plugins_root.join(slug))?,
-            };
-            let draft =
-                crate::storage::package_installations::plugin_draft(&pkg, slug, "folder", &files)?;
-            let old =
-                crate::storage::package_installations::find(db_pool, "plugin", &pkg.manifest.id)
-                    .await?;
-            let p = crate::storage::package_installations::register(
-                db_pool,
-                &draft,
-                old.map(|p| p.install_generation),
-                &crate::auth::generate_random_token(),
-            )
-            .await?;
+            let plugin_id =
+                sync_folder_plugin_calendar_unlocked(db_pool, plugins_root, slug).await?;
+            let generation =
+                crate::storage::package_installations::find(db_pool, "plugin", &plugin_id)
+                    .await?
+                    .map_or(0, |p| p.install_generation);
             drop(registration);
             if enable {
-                super::set_plugin_enabled_cas(db_pool, &pkg.manifest.id, true, None, plugins_root)
+                super::set_plugin_enabled_cas(db_pool, &plugin_id, true, None, plugins_root)
                     .await
                     .map_err(|e| crate::error::ApiError::conflict(e.to_string()))?;
             }
-            Ok(p.install_generation)
+            Ok(generation)
         }
         .await;
         return result.map_err(|e| e.1.into_owned());
@@ -386,7 +394,13 @@ pub async fn list_enabled_folder_plugins(
     db_pool: &SqlitePool,
 ) -> Result<Vec<(String, String, String)>, sqlx::Error> {
     let rows: Vec<(String, String, String)> = sqlx::query_as(
-        "SELECT id, provenance_json, version FROM plugins WHERE enabled = 1 AND provenance_json LIKE '%\"source\":\"folder\"%'",
+        "SELECT p.id, p.provenance_json, p.version
+           FROM plugins p
+           LEFT JOIN installed_packages ip
+             ON ip.kind = 'plugin' AND ip.package_id = p.id
+          WHERE p.enabled = 1
+            AND p.provenance_json LIKE '%\"source\":\"folder\"%'
+            AND (ip.source_origin IS NULL OR ip.source_origin = 'folder')",
     )
     .fetch_all(db_pool)
     .await?;

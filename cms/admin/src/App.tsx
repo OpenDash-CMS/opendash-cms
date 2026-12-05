@@ -48,6 +48,7 @@ import { SmtpSettingsPanel } from './features/contact/SmtpSettingsPanel.tsx';
 import { AdminToolsOutlet } from './features/operations/AdminToolsOutlet.tsx';
 import { clearRedirectsDrafts, discardRedirectsDraft } from './features/operations/redirectsDraftStore.ts';
 import { useAdminPlugins } from './features/plugins/useAdminPlugins.ts';
+import { PluginCodeEditor } from './features/plugins/PluginCodeEditor.tsx';
 import { TaxonomyPage } from './features/taxonomy/TaxonomyPage.tsx';
 import { TaxonomyDefinitionsPage } from './features/taxonomy/TaxonomyDefinitionsPage.tsx';
 import { PatternsPage } from './features/patterns/PatternsPage.tsx';
@@ -806,7 +807,9 @@ const AppContent: React.FC = () => {
         onApiError={handleApiError}
         onOwnAccountChanged={handleOwnAccountChanged}
       />}
-      pluginsContent={<PluginsPanel onDirtyChange={setters.plugins}
+      pluginsContent={route.view === 'plugins' && route.sub === 'code'
+        ? <PluginCodeEditor pluginId={route.pluginId} plugins={plugins} csrfToken={csrfToken} onNavigateHash={navigateHash} onDirtyChange={setters.pluginEditor} onPluginsChanged={() => void loadPlugins()} onApiError={handleApiError} />
+        : <PluginsPanel onDirtyChange={setters.plugins} onNavigateHash={navigateHash}
         mode={route.view === 'plugins' && route.sub === 'install' ? 'install' : 'list'}
         plugins={plugins}
         devPlugins={devPlugins}

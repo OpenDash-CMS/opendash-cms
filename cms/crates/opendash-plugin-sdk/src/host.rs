@@ -22,7 +22,7 @@ pub fn write_output<T: Serialize>(value: &T) -> Result<(), SdkError> {
     write_output_bytes(&bytes)
 }
 
-fn call_host(req: &impl Serialize) -> Result<HostResponse, SdkError> {
+pub(crate) fn call_host(req: &impl Serialize) -> Result<HostResponse, SdkError> {
     let req_bytes = serde_json::to_vec(req).map_err(|e| SdkError::Json(e.to_string()))?;
     let resp_bytes = host_call_raw(&req_bytes)?;
     let resp: HostResponse = serde_json::from_slice(&resp_bytes)
@@ -36,7 +36,7 @@ fn call_host(req: &impl Serialize) -> Result<HostResponse, SdkError> {
     Ok(resp)
 }
 
-fn extract_data_obj(resp: HostResponse) -> Result<Map<String, Value>, SdkError> {
+pub(crate) fn extract_data_obj(resp: HostResponse) -> Result<Map<String, Value>, SdkError> {
     let data = resp
         .data
         .ok_or_else(|| SdkError::UnexpectedResponse("missing `data` object".into()))?;

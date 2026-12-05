@@ -417,6 +417,7 @@ async fn async_main(args: Vec<OsString>) -> Result<(), Box<dyn std::error::Error
             paths.secrets_dir(),
         )
         .with_themes_root(paths.themes_dir())
+        .with_plugin_db_root(paths.plugin_dbs_dir())
         .with_recovery_state(recovery.clone()),
     );
     let hooks = Arc::new(HookDispatcher::with_async_queue(

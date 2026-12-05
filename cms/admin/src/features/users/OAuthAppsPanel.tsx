@@ -84,7 +84,7 @@ export const OAuthAppsPanel: React.FC<OAuthAppsPanelProps> = ({ csrfToken, onApi
                 <td className="px-3 py-2.5">
                   <div className="flex flex-wrap gap-1">
                     {c.scopes.map((s) => (
-                      <AdminBadge key={s} tone={s === 'theme_code:write' ? 'warning' : 'neutral'}>
+                      <AdminBadge key={s} tone={s === 'theme_code:write' || s === 'plugin_code:write' ? 'warning' : 'neutral'}>
                         {s}
                       </AdminBadge>
                     ))}

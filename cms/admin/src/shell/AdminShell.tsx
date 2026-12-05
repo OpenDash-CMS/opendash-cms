@@ -219,7 +219,7 @@ export const AdminShell: React.FC<AdminShellProps> = ({
     list: __("List"), new: __("Add new"), edit: _x("Edit", "shell.edit"), library: __("Library"),
     general: __("General"), multilingual: __("Multilingual"), reading: __("Homepage & posts"), permalinks: __("Permalinks"), seo: __("SEO"), forms: __("Contact"), inbox: __("Contact"), contact: __("Contact"), smtp: __("Email notifications"),
     'content-types': __("Content types"), taxonomies: __("Taxonomies"), 'field-groups': __("Field groups"), 'options-pages': __("Options pages"), view: __("Options page"),
-    themes: __("Themes"), editor: __("Theme code editor"), menus: __("Menus"),
+    themes: __("Themes"), editor: __("Theme code editor"), code: __("Plugin code editor"), menus: __("Menus"),
     definitions: __("Custom taxonomies"), terms: _x("Terms", "shell.terms"),
     options: __("Theme options"), health: __("System health"),
     'media-reconcile': __("Media reconciliation"), backup: __("Backup & restore"),

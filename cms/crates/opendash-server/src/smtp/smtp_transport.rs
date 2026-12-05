@@ -78,9 +78,20 @@ impl MailSender for LettreSmtpSender {
             if let Some(rt) = &msg.reply_to {
                 msg_builder = msg_builder.reply_to(rt.clone());
             }
-            let message = msg_builder.body(msg.body.clone()).map_err(|e| {
-                MailDeliveryError::failed("invalid_message", format!("message build: {e}"))
-            })?;
+            let message = if let Some(html_body) = &msg.html {
+                msg_builder
+                    .multipart(lettre::message::MultiPart::alternative_plain_html(
+                        msg.body.clone(),
+                        html_body.clone(),
+                    ))
+                    .map_err(|e| {
+                        MailDeliveryError::failed("invalid_message", format!("message build: {e}"))
+                    })?
+            } else {
+                msg_builder.body(msg.body.clone()).map_err(|e| {
+                    MailDeliveryError::failed("invalid_message", format!("message build: {e}"))
+                })?
+            };
 
             let tls_params = self.build_tls_parameters(host)?;
             let mut transport_builder = match tls_mode {

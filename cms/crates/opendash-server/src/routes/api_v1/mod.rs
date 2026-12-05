@@ -19,6 +19,7 @@ pub mod entries;
 pub mod media;
 pub mod openapi;
 pub mod overview;
+pub mod plugins;
 pub mod site_ops;
 pub mod site_ops_ext;
 pub mod themes;
@@ -229,6 +230,7 @@ pub fn router() -> Router<AppState> {
         .merge(site_ops_ext::router())
         .merge(themes::router())
         .merge(themes_preview::router())
+        .merge(plugins::router())
 }
 
 mod seo_openapi;

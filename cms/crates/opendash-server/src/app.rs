@@ -21,6 +21,7 @@ use crate::{
             entry_create, entry_delete, entry_get, entry_list, entry_table_get,
             entry_translation_create, entry_update,
         },
+        extensions,
         import::{import_dry_run, import_execute},
         media::{
             media_bulk_delete, media_delete, media_get, media_list, media_metadata_patch,
@@ -119,6 +120,7 @@ pub fn build_router_with_telemetry(
     let trusted_host = state.runtime_config.trusted_host();
     let trusted_origin = state.runtime_config.trusted_origin_normalized();
     let trusted_is_https = state.runtime_config.trusted_origin_is_https();
+    let ext_rate_limiter = extensions::ExtensionRouteRateLimiter::new();
     let router_without_telemetry = Router::new()
         .route("/", get(public_page))
         .route("/uploads/{year}/{month}/{filename}", get(media_readable))
@@ -141,34 +143,40 @@ pub fn build_router_with_telemetry(
             post(crate::routes::contact::public_submit)
                 .layer(DefaultBodyLimit::max(crate::routes::contact::MAX_PUBLIC_CONTACT_FORM_BYTES)),
         )
-        .route(
-            "/p/{pkg}",
-            get(crate::routes::extensions::extension_public_get_root),
-        )
-        .route(
-            "/p/{pkg}/{*subpath}",
-            get(crate::routes::extensions::extension_public_get),
-        )
+        .route("/p/{pkg}", get(extensions::extension_public_get_root))
+        .route("/p/{pkg}/{*subpath}", get(extensions::extension_public_get))
         .route(
             "/api/p/{pkg}",
-            get(crate::routes::extensions::extension_api_get_root)
-                .post(crate::routes::extensions::extension_api_post_root)
+            get(extensions::extension_api_get_root)
+                .post(extensions::extension_api_post_root)
+                .put(extensions::extension_api_put_root)
+                .patch(extensions::extension_api_patch_root)
+                .delete(extensions::extension_api_delete_root)
                 .layer(DefaultBodyLimit::max(MAX_PLUGIN_JSON_BYTES)),
         )
         .route(
             "/api/p/{pkg}/{*subpath}",
-            get(crate::routes::extensions::extension_api_get)
-                .post(crate::routes::extensions::extension_api_post)
+            get(extensions::extension_api_get)
+                .post(extensions::extension_api_post)
+                .put(extensions::extension_api_put)
+                .patch(extensions::extension_api_patch)
+                .delete(extensions::extension_api_delete)
                 .layer(DefaultBodyLimit::max(MAX_PLUGIN_JSON_BYTES)),
         )
         .route(
             "/api/public/p/{pkg}",
-            post(crate::routes::extensions::extension_public_post_root)
+            post(extensions::extension_public_post_root)
+                .put(extensions::extension_public_put_root)
+                .patch(extensions::extension_public_patch_root)
+                .delete(extensions::extension_public_delete_root)
                 .layer(DefaultBodyLimit::max(MAX_PLUGIN_JSON_BYTES)),
         )
         .route(
             "/api/public/p/{pkg}/{*subpath}",
-            post(crate::routes::extensions::extension_public_post)
+            post(extensions::extension_public_post)
+                .put(extensions::extension_public_put)
+                .patch(extensions::extension_public_patch)
+                .delete(extensions::extension_public_delete)
                 .layer(DefaultBodyLimit::max(MAX_PLUGIN_JSON_BYTES)),
         )
         .route(
@@ -491,6 +499,12 @@ pub fn build_router_with_telemetry(
         .route("/api/admin/themes/package/{key}/unregister",post(crate::routes::themes::package_lifecycle::unregister_theme))
         .route("/api/admin/plugins/{id}/unregister",post(crate::routes::themes::package_lifecycle::unregister_plugin))
         .route("/api/admin/plugins/{id}/package",put(crate::routes::themes::package_lifecycle::update_plugin).layer(DefaultBodyLimit::max(MAX_PLUGIN_ZIP_BYTES)))
+        .route("/api/admin/plugins/create", post(crate::routes::plugin::file_editor::create_plugin).layer(DefaultBodyLimit::max(64 * 1024)))
+        .route("/api/admin/plugins/{id}/files", get(crate::routes::plugin::file_editor::list_files))
+        .route("/api/admin/plugins/{id}/files/batch", post(crate::routes::plugin::file_editor::batch_files).layer(DefaultBodyLimit::max(4 * 1024 * 1024)))
+        .route("/api/admin/plugins/{id}/files/{*path}", get(crate::routes::plugin::file_editor::read_file).put(crate::routes::plugin::file_editor::put_file).delete(crate::routes::plugin::file_editor::delete_file).layer(DefaultBodyLimit::max(4 * 1024 * 1024)))
+        .route("/api/admin/plugins/{id}/validate", post(crate::routes::plugin::file_editor::validate_plugin))
+        .route("/api/admin/plugins/{id}/reload", post(crate::routes::plugin::file_editor::reload_plugin))
         .route("/api/admin/themes/{theme_id}/revisions/{revision_id}", axum::routing::delete(crate::routes::themes::theme_revision_delete))
         .route("/api/admin/themes/{theme_id}/files", get(crate::routes::themes::file_editor::list_files))
         .route("/api/admin/themes/{theme_id}/files/{*path}", get(crate::routes::themes::file_editor::read_file).put(crate::routes::themes::file_editor::put_file).delete(crate::routes::themes::file_editor::delete_file).layer(DefaultBodyLimit::max(crate::package::V2_MAX_THEME_ASSET_TEXT_BYTES + 64 * 1024)))
@@ -831,48 +845,20 @@ pub fn build_router_with_telemetry(
             post(redirects::not_found_logs::clear_not_found_logs_handler)
                 .layer(DefaultBodyLimit::max(redirects::MAX_NOT_FOUND_CLEAR_JSON_BYTES)),
         )
-        .layer(DefaultBodyLimit::max(MAX_ZIP_BYTES))
-        .layer(axum::Extension(secret_store))
-        .layer(axum::Extension(smtp_service))
-        .layer(axum::Extension(sheet_sync_service))
-        .layer(axum::Extension(state.recovery.clone()))
-        .layer(axum::Extension(state.runtime_config.clone()))
-        .layer(axum::Extension(crate::contact::ContactAdmissionLimiter::new()))
-        .layer(axum::Extension(
-            crate::routes::extensions::ExtensionRouteRateLimiter::new(),
-        ))
-        .layer(axum::Extension(
-            crate::routes::search::SearchRateLimiter::new(),
-        ));
-    let router_without_telemetry =
-        crate::routes::operations::mount_dx_routes(router_without_telemetry);
-    let router_without_telemetry = crate::app_origin::attach_host_origin_guards(
+        .layer(DefaultBodyLimit::max(MAX_ZIP_BYTES));
+    crate::app_setup::finalize_app_router(
         router_without_telemetry,
+        state,
+        secret_store,
+        smtp_service,
+        sheet_sync_service,
+        ext_rate_limiter,
+        telemetry_buf,
+        telemetry_drop_guard,
+        themes_root,
         expected_host,
         trusted_host,
         trusted_origin,
         trusted_is_https,
     )
-    .layer(middleware::from_fn_with_state(
-        state.clone(),
-        crate::i18n::localize_error_response,
-    ))
-    .layer(middleware::from_fn_with_state(
-        state.clone(),
-        crate::l10n::metadata_response::metadata_response,
-    ))
-    .fallback(crate::routes::public::public_fallback_with_admin_bar)
-    .layer(middleware::from_fn_with_state(
-        state.clone(),
-        crate::app_setup::safe_mode_robots,
-    ));
-    let router = router_without_telemetry
-        .layer(Extension(telemetry_buf))
-        .layer(Extension(ThemeStoreRoot(themes_root)));
-    let router = if let Some(guard) = telemetry_drop_guard {
-        router.layer(Extension(guard))
-    } else {
-        router
-    };
-    router.with_state(state)
 }

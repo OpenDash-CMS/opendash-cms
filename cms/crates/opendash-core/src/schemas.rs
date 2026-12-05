@@ -54,20 +54,45 @@ pub fn schema_json_for_kind(kind: &str) -> Option<Value> {
         })),
         "plugin" => Some(json!({
             "$schema": "https://json-schema.org/draft/2020-12/schema",
-            "title": "OpenDash Plugin Manifest V1 (manifest.json)",
+            "title": "OpenDash Plugin Manifest V1/V4 (manifest.json)",
             "type": "object",
             "required": ["api_version", "id", "name", "version", "entrypoint"],
             "properties": {
                 "api_version": { "const": 1 },
+                "manifest_schema": { "type": "integer", "minimum": 1, "maximum": 4 },
+                "min_host_version": { "type": "string" },
                 "id": { "type": "string", "pattern": "^[a-z0-9][a-z0-9_-]{1,62}$" },
                 "name": { "type": "string" },
                 "version": { "type": "string" },
-                "entrypoint": { "type": "string" },
-                "runtime": { "enum": ["js", "wasm"] },
-                "permissions": { "type": "object" },
+                "description": { "type": "string" },
+                "entrypoint": { "enum": ["plugin.js", "plugin.wasm"] },
+                "public_assets": { "type": "array", "items": { "type": "string" } },
+                "permissions": {
+                    "type": "object",
+                    "properties": {
+                        "sqlite": {
+                            "type": "array",
+                            "items": { "enum": ["kv_read", "kv_write", "db_read", "db_write", "db_migrate", "db"] }
+                        },
+                        "http": { "type": "array", "items": { "type": "string" } },
+                        "mail_send": { "type": "boolean" }
+                    }
+                },
                 "hooks": { "type": "array", "items": { "type": "string" } },
                 "filters": { "type": "array", "items": { "type": "string" } },
-                "routes": { "type": "array", "items": { "type": "object" } },
+                "routes": {
+                    "type": "array",
+                    "items": {
+                        "type": "object",
+                        "properties": {
+                            "id": { "type": "string" },
+                            "method": { "enum": ["GET", "POST", "PUT", "PATCH", "DELETE"] },
+                            "path": { "type": "string" },
+                            "access": { "enum": ["public", "session", "admin", "webhook"] },
+                            "mount": { "enum": ["scoped", "root"] }
+                        }
+                    }
+                },
                 "actions": { "type": "array", "items": { "type": "object" } }
             }
         })),
@@ -139,5 +164,9 @@ pub fn ai_docs_markdown() -> &'static str {
   1. Never edit built-in themes directly — use `create_theme` or `fork_theme` to create an editable folder theme.
   2. Author full HTML5 templates (`<!doctype html>`, `{{ od_head() }}`, `{{ od_part("header") }}`, `<main><!-- od:layout {"key":"main"} -->...<!-- /od:layout --></main>`, `{{ od_part("footer") }}`, `{{ od_footer() }}`), `blocks/<slug>/{block.json,render.html}`, `patterns/*.json`, `assets/*`, and optional `functions.js` (Boa script mode using `od.on(...)` / `od.addFilter(...)`, NO `export` syntax; declare `"functions": {}` in `theme.json`) atomically via `write_theme_files`.
   3. Run `validate_theme` for `file:line:col` diagnostics and `preview_theme_route` against live site data before asking the owner to call `activate_theme`.
+- **Open Plugin Platform (`plugin_code:write`):**
+  1. Scaffold/edit folder plugins via `/api/v1/plugins/*` (`POST /plugins`, `PUT/DELETE /plugins/{slug}/files/{*path}`, `POST /plugins/{slug}/files/batch`, `POST /plugins/{slug}/validate`, `POST /plugins/{slug}/reload`, `POST /plugins/{slug}/enable|disable`) or MCP tools (`list_plugins`, `create_plugin`, `list_plugin_files`, `read_plugin_file`, `write_plugin_file`, `write_plugin_files`, `delete_plugin_file`, `validate_plugin`, `reload_plugin`, `toggle_plugin`).
+  2. Author `manifest.json` (`manifest_schema: 4`, `entrypoint: "plugin.js"`) declaring `permissions.sqlite` (`db_read`/`db_write`/`db_migrate`/`db`), `permissions.mail_send`, and `routes` (`GET|POST|PUT|PATCH|DELETE`, `"mount": "root"` for clean site URLs, or `"scoped"` under `/p/{pkg}/*`, `/api/p/{pkg}/*`, `/api/public/p/{pkg}/*`).
+  3. Inside `plugin.js`, use `od.db.{query,queryOne,exec,batch}` (isolated `<site_root>/database/plugins/<plugin_id>.db`), `od.crypto.{sha256,hmacSha256,randomBytes,timingSafeEqual,hashPassword,verifyPassword}`, `od.mail.send` (mutations/actions), and rich HTTP route responses (`status`, `headers`, `cookies`, `redirect`, `body_base64`, `content_type`, `body`, `json`).
 "#
 }

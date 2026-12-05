@@ -41,6 +41,8 @@ struct ResendPayload<'a> {
     reply_to: Option<String>,
     subject: &'a str,
     text: &'a str,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    html: Option<&'a str>,
 }
 
 #[derive(Serialize)]
@@ -52,6 +54,8 @@ struct BrevoPayload<'a> {
     reply_to: Option<EmailContact>,
     subject: &'a str,
     text_content: &'a str,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    html_content: Option<&'a str>,
 }
 
 #[derive(Serialize)]
@@ -73,7 +77,7 @@ struct SendgridPayload<'a> {
     #[serde(skip_serializing_if = "Option::is_none")]
     reply_to: Option<EmailContact>,
     subject: &'a str,
-    content: [SendgridContent<'a>; 1],
+    content: Vec<SendgridContent<'a>>,
 }
 
 #[derive(Serialize)]
@@ -85,6 +89,8 @@ struct PostmarkPayload<'a> {
     reply_to: Option<String>,
     subject: &'a str,
     text_body: &'a str,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    html_body: Option<&'a str>,
 }
 
 pub struct HttpMailSender {
@@ -176,6 +182,7 @@ impl HttpMailSender {
                     reply_to: msg.reply_to.as_ref().map(mailbox_string),
                     subject: &msg.subject,
                     text: &msg.body,
+                    html: msg.html.as_deref(),
                 })),
             MailTransport::Brevo { api_key } => Ok(self
                 .client
@@ -188,6 +195,7 @@ impl HttpMailSender {
                     reply_to: msg.reply_to.as_ref().map(email_contact),
                     subject: &msg.subject,
                     text_content: &msg.body,
+                    html_content: msg.html.as_deref(),
                 })),
             MailTransport::Mailgun { api_key, .. } => {
                 let mut serializer = url::form_urlencoded::Serializer::new(String::new());
@@ -195,6 +203,9 @@ impl HttpMailSender {
                 serializer.append_pair("to", &mailbox_string(&msg.to));
                 serializer.append_pair("subject", &msg.subject);
                 serializer.append_pair("text", &msg.body);
+                if let Some(h) = &msg.html {
+                    serializer.append_pair("html", h);
+                }
                 if let Some(rt) = &msg.reply_to {
                     serializer.append_pair("h:Reply-To", &mailbox_string(rt));
                 }
@@ -219,10 +230,19 @@ impl HttpMailSender {
                     from: email_contact(&msg.from),
                     reply_to: msg.reply_to.as_ref().map(email_contact),
                     subject: &msg.subject,
-                    content: [SendgridContent {
-                        content_type: "text/plain",
-                        value: &msg.body,
-                    }],
+                    content: {
+                        let mut parts = vec![SendgridContent {
+                            content_type: "text/plain",
+                            value: &msg.body,
+                        }];
+                        if let Some(h) = &msg.html {
+                            parts.push(SendgridContent {
+                                content_type: "text/html",
+                                value: h,
+                            });
+                        }
+                        parts
+                    },
                 })),
             MailTransport::Postmark { api_key } => Ok(self
                 .client
@@ -235,6 +255,7 @@ impl HttpMailSender {
                     reply_to: msg.reply_to.as_ref().map(mailbox_string),
                     subject: &msg.subject,
                     text_body: &msg.body,
+                    html_body: msg.html.as_deref(),
                 })),
             MailTransport::Smtp { .. } => Err(MailDeliveryError::failed(
                 "invalid_transport",

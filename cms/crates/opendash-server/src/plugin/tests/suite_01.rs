@@ -485,7 +485,7 @@ mod tests {
         let db = create_test_db().await;
         let runtime = PluginRuntime::new();
 
-        // 300 pages * 64KB = 19.2MB, which exceeds 16MB limit
+        // 1100 pages * 64KB = 70.4MB, which exceeds the 64MB limit (MAX_LINEAR_MEMORY_BYTES)
         let wat_src = r#"
             (module
                 (import "opendash_v1" "host_write_output" (func $host_write_output (param i32 i32) (result i32)))
@@ -493,7 +493,7 @@ mod tests {
                 (data (i32.const 0) "{\"status\":\"ok\"}")
                 (func (export "opendash_run") (result i32)
                     (local $grow_res i32)
-                    (local.set $grow_res (memory.grow (i32.const 300)))
+                    (local.set $grow_res (memory.grow (i32.const 1100)))
                     ;; If memory.grow exceeded limit, it must return -1
                     (if (i32.eq (local.get $grow_res) (i32.const -1))
                         (then
@@ -2206,7 +2206,7 @@ mod tests {
             .await
             .unwrap();
 
-        // In Standard mode (action_caps = None), mixing content_delete + kv_set hits ERR_MIXED_WRITE_SCOPE
+        // In Standard mode (action_caps = None), mixing content_delete + kv_set is allowed once kv_write is permitted.
         let mix_res = manager
             .run_plugin("s01-del-stale", json!({}))
             .await
@@ -2222,13 +2222,9 @@ mod tests {
         let del_staged = decode_hex_json(mix_msgs[0].split_once(':').unwrap().1);
         let mixed = decode_hex_json(mix_msgs[1].split_once(':').unwrap().1);
         assert_eq!(del_staged["ok"], true);
-        assert_eq!(mixed["ok"], false);
-        assert!(
-            mixed["error"]
-                .as_str()
-                .unwrap_or("")
-                .contains("ERR_MIXED_WRITE_SCOPE"),
-            "expected ERR_MIXED_WRITE_SCOPE, got: {mixed}"
+        assert_eq!(
+            mixed["ok"], true,
+            "expected mixed content_delete + kv_set to succeed, got: {mixed}"
         );
 
         // Action execution with stale expected_version hits CAS 412 Precondition Failed

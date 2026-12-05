@@ -1519,6 +1519,916 @@
       "disposition": "technical",
       "reason": "Required Apps Script source filename, a technical identifier preserved literally.",
       "consumer": "cms/admin/src/features/contact/ContactFormSheetPanel.tsx:349"
+    },
+    {
+      "id": "78c09e67d4311d134ced00ce",
+      "file": "cms/crates/opendash-core/src/backup.rs",
+      "kind": "rust-error",
+      "source": "Err(\"Plugin DB logical_key contains an invalid plugin_id.\"",
+      "message": "Plugin DB logical_key contains an invalid plugin_id.",
+      "consumer": "cms/crates/opendash-core/src/backup.rs:1",
+      "disposition": "technical",
+      "reason": "Plugin manifest / backup archive schema validator error returned as developer/API diagnostic rather than Admin UI prose."
+    },
+    {
+      "id": "f3b63d2faf4b8878f063b36c",
+      "file": "cms/crates/opendash-core/src/backup.rs",
+      "kind": "rust-error",
+      "source": "Err(\"Plugin DB exceeds the 256 MiB limit.\"",
+      "message": "Plugin DB exceeds the 256 MiB limit.",
+      "consumer": "cms/crates/opendash-core/src/backup.rs:1",
+      "disposition": "technical",
+      "reason": "Plugin manifest / backup archive schema validator error returned as developer/API diagnostic rather than Admin UI prose."
+    },
+    {
+      "id": "a985801dc163c2c25d8f8d90",
+      "file": "cms/crates/opendash-core/src/plugin/permissions.rs",
+      "kind": "rust-error",
+      "source": "Err(\n                \"Invalid SQLite permission (supported: 'kv_read', 'kv_write', 'db_read', 'db_write', 'db_migrate', 'db').\"",
+      "message": "Invalid SQLite permission (supported: 'kv_read', 'kv_write', 'db_read', 'db_write', 'db_migrate', 'db').",
+      "consumer": "cms/crates/opendash-core/src/plugin/permissions.rs:1",
+      "disposition": "technical",
+      "reason": "Plugin manifest / backup archive schema validator error returned as developer/API diagnostic rather than Admin UI prose."
+    },
+    {
+      "id": "1f1bd6c0d67cc294964906c2",
+      "file": "cms/crates/opendash-core/src/plugin/permissions.rs",
+      "kind": "rust-error",
+      "source": "Err(\n                \"An action declaring content_restore or content_purge must not combine with another restore/purge or kv/db/content writes.\"",
+      "message": "An action declaring content_restore or content_purge must not combine with another restore/purge or kv/db/content writes.",
+      "consumer": "cms/crates/opendash-core/src/plugin/permissions.rs:1",
+      "disposition": "technical",
+      "reason": "Plugin manifest / backup archive schema validator error returned as developer/API diagnostic rather than Admin UI prose."
+    },
+    {
+      "id": "e4c3cb8350a1f0737899aac5",
+      "file": "cms/crates/opendash-core/src/plugin/permissions.rs",
+      "kind": "rust-error",
+      "source": "Err(\n                \"Actions declaring content_restore or content_purge must not combine them with http or mail_send.\"",
+      "message": "Actions declaring content_restore or content_purge must not combine them with http or mail_send.",
+      "consumer": "cms/crates/opendash-core/src/plugin/permissions.rs:1",
+      "disposition": "technical",
+      "reason": "Plugin manifest / backup archive schema validator error returned as developer/API diagnostic rather than Admin UI prose."
+    },
+    {
+      "id": "71e8ed80e0c9b769ba39a9a0",
+      "file": "cms/crates/opendash-core/src/plugin/permissions.rs",
+      "kind": "rust-error",
+      "source": "Err(\"A GET route does not support access='webhook'.\"",
+      "message": "A GET route does not support access='webhook'.",
+      "consumer": "cms/crates/opendash-core/src/plugin/permissions.rs:1",
+      "disposition": "technical",
+      "reason": "Plugin manifest / backup archive schema validator error returned as developer/API diagnostic rather than Admin UI prose."
+    },
+    {
+      "id": "828fa5c4edaae7b3566b2067",
+      "file": "cms/crates/opendash-core/src/plugin/permissions.rs",
+      "kind": "rust-error",
+      "source": "Err(\"Root plugin routes cannot bind '/'.\"",
+      "message": "Root plugin routes cannot bind '/'.",
+      "consumer": "cms/crates/opendash-core/src/plugin/permissions.rs:1",
+      "disposition": "technical",
+      "reason": "Plugin manifest / backup archive schema validator error returned as developer/API diagnostic rather than Admin UI prose."
+    },
+    {
+      "id": "2618c982cc3d5b338557a9f4",
+      "file": "cms/crates/opendash-core/src/plugin/permissions.rs",
+      "kind": "rust-error",
+      "source": "Err(\"Root plugin route collides with a reserved system path prefix.\"",
+      "message": "Root plugin route collides with a reserved system path prefix.",
+      "consumer": "cms/crates/opendash-core/src/plugin/permissions.rs:1",
+      "disposition": "technical",
+      "reason": "Plugin manifest / backup archive schema validator error returned as developer/API diagnostic rather than Admin UI prose."
+    },
+    {
+      "id": "1ff3a38c9777b7d6d0eb6a9f",
+      "file": "cms/crates/opendash-core/src/plugin/permissions.rs",
+      "kind": "rust-error",
+      "source": "Err(\"Duplicate (mount, method, path) tuple in routes.\"",
+      "message": "Duplicate (mount, method, path) tuple in routes.",
+      "consumer": "cms/crates/opendash-core/src/plugin/permissions.rs:1",
+      "disposition": "technical",
+      "reason": "Plugin manifest / backup archive schema validator error returned as developer/API diagnostic rather than Admin UI prose."
+    },
+    {
+      "id": "c183384dc90556e4792c16cb",
+      "file": "cms/crates/opendash-server/src/plugin/host_ops/crypto_ops.rs",
+      "kind": "rust-error",
+      "source": "Err(\"Unsupported crypto output encoding (expected 'hex' or 'base64').\"",
+      "message": "Unsupported crypto output encoding (expected 'hex' or 'base64').",
+      "consumer": "cms/crates/opendash-server/src/plugin/host_ops/crypto_ops.rs:1",
+      "disposition": "technical",
+      "reason": "Plugin sandbox host-op permission or parameter diagnostic returned to JS guest code via ODIPC bridge."
+    },
+    {
+      "id": "615ebc0d31101de74bb069f1",
+      "file": "cms/crates/opendash-server/src/plugin/host_ops/db_ops.rs",
+      "kind": "rust-error",
+      "source": "Err(\"permission_denied: db_forbidden_with_lifecycle_write\"",
+      "message": "permission_denied: db_forbidden_with_lifecycle_write",
+      "consumer": "cms/crates/opendash-server/src/plugin/host_ops/db_ops.rs:1",
+      "disposition": "technical",
+      "reason": "Plugin sandbox host-op permission or parameter diagnostic returned to JS guest code via ODIPC bridge."
+    },
+    {
+      "id": "89e45e0fc86f453469af8374",
+      "file": "cms/crates/opendash-server/src/plugin/host_ops/db_ops.rs",
+      "kind": "rust-error",
+      "source": "Err(\n                    \"od.db write/migrate is forbidden in the current read-only hook or GET route.\"",
+      "message": "od.db write/migrate is forbidden in the current read-only hook or GET route.",
+      "consumer": "cms/crates/opendash-server/src/plugin/host_ops/db_ops.rs:1",
+      "disposition": "technical",
+      "reason": "Plugin sandbox host-op permission or parameter diagnostic returned to JS guest code via ODIPC bridge."
+    },
+    {
+      "id": "c1f6cf88c5ba5b91d595e070",
+      "file": "cms/crates/opendash-server/src/plugin/host_ops/db_ops.rs",
+      "kind": "rust-error",
+      "source": "Err(\"od.db.batch is forbidden in the current read-only hook or GET route.\"",
+      "message": "od.db.batch is forbidden in the current read-only hook or GET route.",
+      "consumer": "cms/crates/opendash-server/src/plugin/host_ops/db_ops.rs:1",
+      "disposition": "technical",
+      "reason": "Plugin sandbox host-op permission or parameter diagnostic returned to JS guest code via ODIPC bridge."
+    },
+    {
+      "id": "4e63bf30e9916343566f89e3",
+      "file": "cms/crates/opendash-server/src/plugin/host_ops/mail_ops.rs",
+      "kind": "rust-error",
+      "source": "Err(\"od.mail.send is only permitted in action, async hook, or mutation routes.\"",
+      "message": "od.mail.send is only permitted in action, async hook, or mutation routes.",
+      "consumer": "cms/crates/opendash-server/src/plugin/host_ops/mail_ops.rs:1",
+      "disposition": "technical",
+      "reason": "Plugin sandbox host-op permission or parameter diagnostic returned to JS guest code via ODIPC bridge."
+    },
+    {
+      "id": "df56bbc00897acc49494ce46",
+      "file": "cms/crates/opendash-server/src/plugin/host_ops/mail_ops.rs",
+      "kind": "rust-error",
+      "source": "Err(\"permission_denied: mail_send_forbidden_with_lifecycle_write\"",
+      "message": "permission_denied: mail_send_forbidden_with_lifecycle_write",
+      "consumer": "cms/crates/opendash-server/src/plugin/host_ops/mail_ops.rs:1",
+      "disposition": "technical",
+      "reason": "Plugin sandbox host-op permission or parameter diagnostic returned to JS guest code via ODIPC bridge."
+    },
+    {
+      "id": "c7070a384c95f622fc93cb63",
+      "file": "cms/crates/opendash-server/src/plugin/host_ops/mail_ops.rs",
+      "kind": "rust-error",
+      "source": "Err(\"permission_denied: mail_send\"",
+      "message": "permission_denied: mail_send",
+      "consumer": "cms/crates/opendash-server/src/plugin/host_ops/mail_ops.rs:1",
+      "disposition": "technical",
+      "reason": "Plugin sandbox host-op permission or parameter diagnostic returned to JS guest code via ODIPC bridge."
+    },
+    {
+      "id": "495bdadbe9b120de7f362d3f",
+      "file": "cms/crates/opendash-server/src/plugin/host_ops/mail_ops.rs",
+      "kind": "rust-error",
+      "source": "Err(\"permission_denied: action:mail_send\"",
+      "message": "permission_denied: action:mail_send",
+      "consumer": "cms/crates/opendash-server/src/plugin/host_ops/mail_ops.rs:1",
+      "disposition": "technical",
+      "reason": "Plugin sandbox host-op permission or parameter diagnostic returned to JS guest code via ODIPC bridge."
+    },
+    {
+      "id": "e12c4a14c73aa56379ea07a0",
+      "file": "cms/crates/opendash-server/src/plugin/host_ops/mail_ops.rs",
+      "kind": "rust-error",
+      "source": "Err(\"Invalid recipient email address for od.mail.send.\"",
+      "message": "Invalid recipient email address for od.mail.send.",
+      "consumer": "cms/crates/opendash-server/src/plugin/host_ops/mail_ops.rs:1",
+      "disposition": "technical",
+      "reason": "Plugin sandbox host-op permission or parameter diagnostic returned to JS guest code via ODIPC bridge."
+    },
+    {
+      "id": "74a195e76e05c2f698547cba",
+      "file": "cms/crates/opendash-server/src/plugin/host_ops/mail_ops.rs",
+      "kind": "rust-error",
+      "source": "Err(\"Invalid reply_to email address for od.mail.send.\"",
+      "message": "Invalid reply_to email address for od.mail.send.",
+      "consumer": "cms/crates/opendash-server/src/plugin/host_ops/mail_ops.rs:1",
+      "disposition": "technical",
+      "reason": "Plugin sandbox host-op permission or parameter diagnostic returned to JS guest code via ODIPC bridge."
+    },
+    {
+      "id": "a24b07f04ce008228898fcfe",
+      "file": "cms/crates/opendash-server/src/plugin/host_ops/mail_ops.rs",
+      "kind": "rust-error",
+      "source": "Err(\"Mail subject must be 1..=256 characters without line breaks.\"",
+      "message": "Mail subject must be 1..=256 characters without line breaks.",
+      "consumer": "cms/crates/opendash-server/src/plugin/host_ops/mail_ops.rs:1",
+      "disposition": "technical",
+      "reason": "Plugin sandbox host-op permission or parameter diagnostic returned to JS guest code via ODIPC bridge."
+    },
+    {
+      "id": "24f056cc8e64b7712f785966",
+      "file": "cms/crates/opendash-server/src/plugin/host_ops/mail_ops.rs",
+      "kind": "rust-error",
+      "source": "Err(\"Mail body requires text or html content.\"",
+      "message": "Mail body requires text or html content.",
+      "consumer": "cms/crates/opendash-server/src/plugin/host_ops/mail_ops.rs:1",
+      "disposition": "technical",
+      "reason": "Plugin sandbox host-op permission or parameter diagnostic returned to JS guest code via ODIPC bridge."
+    },
+    {
+      "id": "dd2539989aa93052ae522bcb",
+      "file": "cms/crates/opendash-server/src/plugin/host_ops/mail_ops.rs",
+      "kind": "rust-error",
+      "source": "Err(\"Combined mail text + html exceeds 128 KiB limit.\"",
+      "message": "Combined mail text + html exceeds 128 KiB limit.",
+      "consumer": "cms/crates/opendash-server/src/plugin/host_ops/mail_ops.rs:1",
+      "disposition": "technical",
+      "reason": "Plugin sandbox host-op permission or parameter diagnostic returned to JS guest code via ODIPC bridge."
+    },
+    {
+      "id": "23f53d895e7857861beb4332",
+      "file": "cms/crates/opendash-server/src/plugin/worker.rs",
+      "kind": "rust-error",
+      "source": "Err(\"Unexpected EOF while reading worker code hash.\"",
+      "message": "Unexpected EOF while reading worker code hash.",
+      "consumer": "cms/crates/opendash-server/src/plugin/worker.rs:1",
+      "disposition": "internal-only",
+      "reason": "Internal worker/platform runtime failure recorded for diagnostics rather than localized end-user UI."
+    },
+    {
+      "id": "d4a97075eb932b484bcd29c1",
+      "file": "cms/crates/opendash-server/src/plugin/worker.rs",
+      "kind": "rust-error",
+      "source": "Err(format!(\"Could not read code hash from stdin: {e}\"",
+      "message": "Could not read code hash from stdin: {e}",
+      "consumer": "cms/crates/opendash-server/src/plugin/worker.rs:1",
+      "disposition": "internal-only",
+      "reason": "Internal worker/platform runtime failure recorded for diagnostics rather than localized end-user UI."
+    },
+    {
+      "id": "5f66a701b64ef325b00b9123",
+      "file": "cms/crates/opendash-server/src/routes/extensions/response_fmt.rs",
+      "kind": "rust-error",
+      "source": "Err(\"Invalid base64 payload length.\"",
+      "message": "Invalid base64 payload length.",
+      "consumer": "cms/crates/opendash-server/src/routes/extensions/response_fmt.rs:1",
+      "disposition": "technical",
+      "reason": "Plugin HTTP extension response contract diagnostic (base64 binary response envelope limit)."
+    },
+    {
+      "id": "15c18c067219aedc46bcb4cf",
+      "file": "cms/crates/opendash-server/src/routes/extensions/response_fmt.rs",
+      "kind": "rust-error",
+      "source": "Err(\"Binary payload exceeds 3 MiB limit.\"",
+      "message": "Binary payload exceeds 3 MiB limit.",
+      "consumer": "cms/crates/opendash-server/src/routes/extensions/response_fmt.rs:1",
+      "disposition": "technical",
+      "reason": "Plugin HTTP extension response contract diagnostic (base64 binary response envelope limit)."
+    },
+    {
+      "id": "23e7532eeb5a003fcf5161f9",
+      "file": "cms/crates/opendash-server/src/routes/extensions/response_fmt.rs",
+      "kind": "rust-error",
+      "source": "Err(\"Binary payload exceeds 3 MiB limit.\"",
+      "message": "Binary payload exceeds 3 MiB limit.",
+      "consumer": "cms/crates/opendash-server/src/routes/extensions/response_fmt.rs:1",
+      "disposition": "technical",
+      "reason": "Plugin HTTP extension response contract diagnostic (base64 binary response envelope limit)."
+    },
+    {
+      "id": "923dc60271171f59fef1d26d",
+      "file": "cms/crates/opendash-server/src/secrets/types.rs",
+      "kind": "rust-error",
+      "source": "ApiError::internal(\"Không thể chuẩn hóa đường dẫn Windows ACL.\"",
+      "message": "Không thể chuẩn hóa đường dẫn Windows ACL.",
+      "consumer": "cms/crates/opendash-server/src/secrets/types.rs:1",
+      "disposition": "internal-only",
+      "reason": "Internal worker/platform runtime failure recorded for diagnostics rather than localized end-user UI."
+    },
+    {
+      "id": "92b08821ad8dd53a9dac9043",
+      "file": "cms/crates/opendash-server/src/storage/plugin/editor_ops/batch_reload.rs",
+      "kind": "rust-error",
+      "source": "ApiError::bad_request(\n            \"Batch must contain between 1 and 50 files.\"",
+      "message": "Batch must contain between 1 and 50 files.",
+      "consumer": "cms/crates/opendash-server/src/storage/plugin/editor_ops/batch_reload.rs:1",
+      "disposition": "internal-only",
+      "reason": "Internal worker/platform runtime failure recorded for diagnostics rather than localized end-user UI."
+    },
+    {
+      "id": "fa8787f2ac6cb0f9fe17ee5b",
+      "file": "cms/crates/opendash-server/src/storage/plugin/editor_ops/mod.rs",
+      "kind": "rust-error",
+      "source": "ApiError::conflict(\"Plugin has no editable directory on disk.\"",
+      "message": "Plugin has no editable directory on disk.",
+      "consumer": "cms/crates/opendash-server/src/storage/plugin/editor_ops/mod.rs:1",
+      "disposition": "internal-only",
+      "reason": "Internal worker/platform runtime failure recorded for diagnostics rather than localized end-user UI."
+    },
+    {
+      "id": "a90a67cb55106177d406b6de",
+      "file": "cms/crates/opendash-server/src/storage/plugin/editor_ops/mod.rs",
+      "kind": "rust-error",
+      "source": "ApiError::bad_request(\"Plugin directory contains an invalid symlink.\"",
+      "message": "Plugin directory contains an invalid symlink.",
+      "consumer": "cms/crates/opendash-server/src/storage/plugin/editor_ops/mod.rs:1",
+      "disposition": "internal-only",
+      "reason": "Internal worker/platform runtime failure recorded for diagnostics rather than localized end-user UI."
+    },
+    {
+      "id": "6b81252b797764e98ebb17df",
+      "file": "cms/crates/opendash-server/src/storage/plugin_db/exec.rs",
+      "kind": "rust-error",
+      "source": "ApiError::bad_request(\n            \"SQL parameter count exceeds limit of 256.\"",
+      "message": "SQL parameter count exceeds limit of 256.",
+      "consumer": "cms/crates/opendash-server/src/storage/plugin_db/exec.rs:1",
+      "disposition": "technical",
+      "reason": "Per-plugin SQLite od.db SQL lexer, quota, or execution error thrown as JS sandbox exception inside plugin worker."
+    },
+    {
+      "id": "390912905e2a74aa446c8a44",
+      "file": "cms/crates/opendash-server/src/storage/plugin_db/exec.rs",
+      "kind": "rust-error",
+      "source": "ApiError::bad_request(\n                            \"SQL numeric parameter exceeds signed 64-bit integer range.\"",
+      "message": "SQL numeric parameter exceeds signed 64-bit integer range.",
+      "consumer": "cms/crates/opendash-server/src/storage/plugin_db/exec.rs:1",
+      "disposition": "technical",
+      "reason": "Per-plugin SQLite od.db SQL lexer, quota, or execution error thrown as JS sandbox exception inside plugin worker."
+    },
+    {
+      "id": "36a8395b98e378da51e5707d",
+      "file": "cms/crates/opendash-server/src/storage/plugin_db/exec.rs",
+      "kind": "rust-error",
+      "source": "ApiError::bad_request(\"Unsupported numeric SQL parameter.\"",
+      "message": "Unsupported numeric SQL parameter.",
+      "consumer": "cms/crates/opendash-server/src/storage/plugin_db/exec.rs:1",
+      "disposition": "technical",
+      "reason": "Per-plugin SQLite od.db SQL lexer, quota, or execution error thrown as JS sandbox exception inside plugin worker."
+    },
+    {
+      "id": "9ed8015b850437cad275626d",
+      "file": "cms/crates/opendash-server/src/storage/plugin_db/exec.rs",
+      "kind": "rust-error",
+      "source": "ApiError::bad_request(\n                        \"Total SQL parameter size exceeds 1 MiB.\"",
+      "message": "Total SQL parameter size exceeds 1 MiB.",
+      "consumer": "cms/crates/opendash-server/src/storage/plugin_db/exec.rs:1",
+      "disposition": "technical",
+      "reason": "Per-plugin SQLite od.db SQL lexer, quota, or execution error thrown as JS sandbox exception inside plugin worker."
+    },
+    {
+      "id": "1590627e03ab88821fa26fe0",
+      "file": "cms/crates/opendash-server/src/storage/plugin_db/exec.rs",
+      "kind": "rust-error",
+      "source": "ApiError::bad_request(\"Invalid JSON SQL parameter.\"",
+      "message": "Invalid JSON SQL parameter.",
+      "consumer": "cms/crates/opendash-server/src/storage/plugin_db/exec.rs:1",
+      "disposition": "technical",
+      "reason": "Per-plugin SQLite od.db SQL lexer, quota, or execution error thrown as JS sandbox exception inside plugin worker."
+    },
+    {
+      "id": "c8a9667efbd3f2de9017c542",
+      "file": "cms/crates/opendash-server/src/storage/plugin_db/exec.rs",
+      "kind": "rust-error",
+      "source": "ApiError::bad_request(\n                        \"Total SQL parameter size exceeds 1 MiB.\"",
+      "message": "Total SQL parameter size exceeds 1 MiB.",
+      "consumer": "cms/crates/opendash-server/src/storage/plugin_db/exec.rs:1",
+      "disposition": "technical",
+      "reason": "Per-plugin SQLite od.db SQL lexer, quota, or execution error thrown as JS sandbox exception inside plugin worker."
+    },
+    {
+      "id": "3c5a13b54a402b62ee1ad0b5",
+      "file": "cms/crates/opendash-server/src/storage/plugin_db/exec.rs",
+      "kind": "rust-error",
+      "source": "ApiError::bad_request(format!(\n            \"quota_exceeded: Query returned more than {MAX_PLUGIN_DB_QUERY_ROWS} rows.\"",
+      "message": "quota_exceeded: Query returned more than {MAX_PLUGIN_DB_QUERY_ROWS} rows.",
+      "consumer": "cms/crates/opendash-server/src/storage/plugin_db/exec.rs:1",
+      "disposition": "technical",
+      "reason": "Per-plugin SQLite od.db SQL lexer, quota, or execution error thrown as JS sandbox exception inside plugin worker."
+    },
+    {
+      "id": "8dee298e5dcc87795d860fb3",
+      "file": "cms/crates/opendash-server/src/storage/plugin_db/exec.rs",
+      "kind": "rust-error",
+      "source": "ApiError::internal(\"Could not serialize query results.\"",
+      "message": "Could not serialize query results.",
+      "consumer": "cms/crates/opendash-server/src/storage/plugin_db/exec.rs:1",
+      "disposition": "technical",
+      "reason": "Per-plugin SQLite od.db SQL lexer, quota, or execution error thrown as JS sandbox exception inside plugin worker."
+    },
+    {
+      "id": "2f57dcfa578b1efb22c2bd26",
+      "file": "cms/crates/opendash-server/src/storage/plugin_db/exec.rs",
+      "kind": "rust-error",
+      "source": "ApiError::bad_request(\n            \"quota_exceeded: Serialized SQL query result exceeds 4 MiB.\"",
+      "message": "quota_exceeded: Serialized SQL query result exceeds 4 MiB.",
+      "consumer": "cms/crates/opendash-server/src/storage/plugin_db/exec.rs:1",
+      "disposition": "technical",
+      "reason": "Per-plugin SQLite od.db SQL lexer, quota, or execution error thrown as JS sandbox exception inside plugin worker."
+    },
+    {
+      "id": "5392e5c4b64acc681691e094",
+      "file": "cms/crates/opendash-server/src/storage/plugin_db/exec.rs",
+      "kind": "rust-error",
+      "source": "ApiError::bad_request(\"SQL query exceeded 2s timeout.\"",
+      "message": "SQL query exceeded 2s timeout.",
+      "consumer": "cms/crates/opendash-server/src/storage/plugin_db/exec.rs:1",
+      "disposition": "technical",
+      "reason": "Per-plugin SQLite od.db SQL lexer, quota, or execution error thrown as JS sandbox exception inside plugin worker."
+    },
+    {
+      "id": "486a43c4c5bea4956e6c435f",
+      "file": "cms/crates/opendash-server/src/storage/plugin_db/exec.rs",
+      "kind": "rust-error",
+      "source": "ApiError::bad_request(format!(\"SQL query failed: {e}\"",
+      "message": "SQL query failed: {e}",
+      "consumer": "cms/crates/opendash-server/src/storage/plugin_db/exec.rs:1",
+      "disposition": "technical",
+      "reason": "Per-plugin SQLite od.db SQL lexer, quota, or execution error thrown as JS sandbox exception inside plugin worker."
+    },
+    {
+      "id": "4fb6dab2a2b28294eb9e4af6",
+      "file": "cms/crates/opendash-server/src/storage/plugin_db/exec.rs",
+      "kind": "rust-error",
+      "source": "ApiError::internal(format!(\"In-memory RO connection failed: {e}\"",
+      "message": "In-memory RO connection failed: {e}",
+      "consumer": "cms/crates/opendash-server/src/storage/plugin_db/exec.rs:1",
+      "disposition": "technical",
+      "reason": "Per-plugin SQLite od.db SQL lexer, quota, or execution error thrown as JS sandbox exception inside plugin worker."
+    },
+    {
+      "id": "ca2e15e0fdb73be858b568cb",
+      "file": "cms/crates/opendash-server/src/storage/plugin_db/exec.rs",
+      "kind": "rust-error",
+      "source": "ApiError::bad_request(\"SQL query exceeded 2s timeout.\"",
+      "message": "SQL query exceeded 2s timeout.",
+      "consumer": "cms/crates/opendash-server/src/storage/plugin_db/exec.rs:1",
+      "disposition": "technical",
+      "reason": "Per-plugin SQLite od.db SQL lexer, quota, or execution error thrown as JS sandbox exception inside plugin worker."
+    },
+    {
+      "id": "1bf1177309fcd79266b5ccc7",
+      "file": "cms/crates/opendash-server/src/storage/plugin_db/exec.rs",
+      "kind": "rust-error",
+      "source": "ApiError::bad_request(format!(\"SQL query failed: {e}\"",
+      "message": "SQL query failed: {e}",
+      "consumer": "cms/crates/opendash-server/src/storage/plugin_db/exec.rs:1",
+      "disposition": "technical",
+      "reason": "Per-plugin SQLite od.db SQL lexer, quota, or execution error thrown as JS sandbox exception inside plugin worker."
+    },
+    {
+      "id": "47abca21e0dd656d345ee066",
+      "file": "cms/crates/opendash-server/src/storage/plugin_db/exec.rs",
+      "kind": "rust-error",
+      "source": "ApiError::bad_request(format!(\n                \"quota_exceeded: Query returned more than {MAX_PLUGIN_DB_QUERY_ROWS} rows.\"",
+      "message": "quota_exceeded: Query returned more than {MAX_PLUGIN_DB_QUERY_ROWS} rows.",
+      "consumer": "cms/crates/opendash-server/src/storage/plugin_db/exec.rs:1",
+      "disposition": "technical",
+      "reason": "Per-plugin SQLite od.db SQL lexer, quota, or execution error thrown as JS sandbox exception inside plugin worker."
+    },
+    {
+      "id": "a55137d9cf546cd29ac21a70",
+      "file": "cms/crates/opendash-server/src/storage/plugin_db/exec.rs",
+      "kind": "rust-error",
+      "source": "ApiError::bad_request(\n                \"Use od.db.query() instead of exec() for SELECT queries.\"",
+      "message": "Use od.db.query() instead of exec() for SELECT queries.",
+      "consumer": "cms/crates/opendash-server/src/storage/plugin_db/exec.rs:1",
+      "disposition": "technical",
+      "reason": "Per-plugin SQLite od.db SQL lexer, quota, or execution error thrown as JS sandbox exception inside plugin worker."
+    },
+    {
+      "id": "27a0fb23717ceff921e3d0c6",
+      "file": "cms/crates/opendash-server/src/storage/plugin_db/exec.rs",
+      "kind": "rust-error",
+      "source": "ApiError::bad_request(\"SQL exec exceeded 2s timeout.\"",
+      "message": "SQL exec exceeded 2s timeout.",
+      "consumer": "cms/crates/opendash-server/src/storage/plugin_db/exec.rs:1",
+      "disposition": "technical",
+      "reason": "Per-plugin SQLite od.db SQL lexer, quota, or execution error thrown as JS sandbox exception inside plugin worker."
+    },
+    {
+      "id": "9ed1c1539294043a44415186",
+      "file": "cms/crates/opendash-server/src/storage/plugin_db/exec.rs",
+      "kind": "rust-error",
+      "source": "ApiError::bad_request(format!(\"SQL exec failed: {e}\"",
+      "message": "SQL exec failed: {e}",
+      "consumer": "cms/crates/opendash-server/src/storage/plugin_db/exec.rs:1",
+      "disposition": "technical",
+      "reason": "Per-plugin SQLite od.db SQL lexer, quota, or execution error thrown as JS sandbox exception inside plugin worker."
+    },
+    {
+      "id": "75c46be0f63acc42d827884e",
+      "file": "cms/crates/opendash-server/src/storage/plugin_db/exec.rs",
+      "kind": "rust-error",
+      "source": "ApiError::bad_request(format!(\n                \"SQL batch must contain between 1 and {MAX_BATCH_STATEMENTS} statements.\"",
+      "message": "SQL batch must contain between 1 and {MAX_BATCH_STATEMENTS} statements.",
+      "consumer": "cms/crates/opendash-server/src/storage/plugin_db/exec.rs:1",
+      "disposition": "technical",
+      "reason": "Per-plugin SQLite od.db SQL lexer, quota, or execution error thrown as JS sandbox exception inside plugin worker."
+    },
+    {
+      "id": "6c6c212c932a537c36ef9943",
+      "file": "cms/crates/opendash-server/src/storage/plugin_db/exec.rs",
+      "kind": "rust-error",
+      "source": "ApiError::internal(format!(\"Could not acquire plugin DB conn: {e}\"",
+      "message": "Could not acquire plugin DB conn: {e}",
+      "consumer": "cms/crates/opendash-server/src/storage/plugin_db/exec.rs:1",
+      "disposition": "technical",
+      "reason": "Per-plugin SQLite od.db SQL lexer, quota, or execution error thrown as JS sandbox exception inside plugin worker."
+    },
+    {
+      "id": "8e311c8571c577a4ebcc1504",
+      "file": "cms/crates/opendash-server/src/storage/plugin_db/exec.rs",
+      "kind": "rust-error",
+      "source": "ApiError::internal(format!(\"BEGIN IMMEDIATE failed: {e}\"",
+      "message": "BEGIN IMMEDIATE failed: {e}",
+      "consumer": "cms/crates/opendash-server/src/storage/plugin_db/exec.rs:1",
+      "disposition": "technical",
+      "reason": "Per-plugin SQLite od.db SQL lexer, quota, or execution error thrown as JS sandbox exception inside plugin worker."
+    },
+    {
+      "id": "fe05341cbf85bda55343eb05",
+      "file": "cms/crates/opendash-server/src/storage/plugin_db/exec.rs",
+      "kind": "rust-error",
+      "source": "ApiError::bad_request(format!(\"SQL batch failed: {e}\"",
+      "message": "SQL batch failed: {e}",
+      "consumer": "cms/crates/opendash-server/src/storage/plugin_db/exec.rs:1",
+      "disposition": "technical",
+      "reason": "Per-plugin SQLite od.db SQL lexer, quota, or execution error thrown as JS sandbox exception inside plugin worker."
+    },
+    {
+      "id": "04372daf95b0e6cfa36b259a",
+      "file": "cms/crates/opendash-server/src/storage/plugin_db/exec.rs",
+      "kind": "rust-error",
+      "source": "ApiError::bad_request(\n                            \"quota_exceeded: Batch total result exceeds 4 MiB.\"",
+      "message": "quota_exceeded: Batch total result exceeds 4 MiB.",
+      "consumer": "cms/crates/opendash-server/src/storage/plugin_db/exec.rs:1",
+      "disposition": "technical",
+      "reason": "Per-plugin SQLite od.db SQL lexer, quota, or execution error thrown as JS sandbox exception inside plugin worker."
+    },
+    {
+      "id": "8f213030d7e84d5513a5f230",
+      "file": "cms/crates/opendash-server/src/storage/plugin_db/exec.rs",
+      "kind": "rust-error",
+      "source": "ApiError::bad_request(format!(\"SQL batch failed: {e}\"",
+      "message": "SQL batch failed: {e}",
+      "consumer": "cms/crates/opendash-server/src/storage/plugin_db/exec.rs:1",
+      "disposition": "technical",
+      "reason": "Per-plugin SQLite od.db SQL lexer, quota, or execution error thrown as JS sandbox exception inside plugin worker."
+    },
+    {
+      "id": "2236f64144b4064415913e56",
+      "file": "cms/crates/opendash-server/src/storage/plugin_db/exec.rs",
+      "kind": "rust-error",
+      "source": "ApiError::internal(format!(\"COMMIT failed: {e}\"",
+      "message": "COMMIT failed: {e}",
+      "consumer": "cms/crates/opendash-server/src/storage/plugin_db/exec.rs:1",
+      "disposition": "technical",
+      "reason": "Per-plugin SQLite od.db SQL lexer, quota, or execution error thrown as JS sandbox exception inside plugin worker."
+    },
+    {
+      "id": "b0e343cb6a619b1c68f733b7",
+      "file": "cms/crates/opendash-server/src/storage/plugin_db/exec.rs",
+      "kind": "rust-error",
+      "source": "ApiError::bad_request(\"SQL batch exceeded 5s timeout.\"",
+      "message": "SQL batch exceeded 5s timeout.",
+      "consumer": "cms/crates/opendash-server/src/storage/plugin_db/exec.rs:1",
+      "disposition": "technical",
+      "reason": "Per-plugin SQLite od.db SQL lexer, quota, or execution error thrown as JS sandbox exception inside plugin worker."
+    },
+    {
+      "id": "9d70eaf3f154bb217e5a227e",
+      "file": "cms/crates/opendash-server/src/storage/plugin_db/pool.rs",
+      "kind": "rust-error",
+      "source": "ApiError::internal(format!(\"Could not open plugin DB rw pool: {e}\"",
+      "message": "Could not open plugin DB rw pool: {e}",
+      "consumer": "cms/crates/opendash-server/src/storage/plugin_db/pool.rs:1",
+      "disposition": "technical",
+      "reason": "Per-plugin SQLite od.db SQL lexer, quota, or execution error thrown as JS sandbox exception inside plugin worker."
+    },
+    {
+      "id": "6204a106e7acbd7e93b1ea88",
+      "file": "cms/crates/opendash-server/src/storage/plugin_db/pool.rs",
+      "kind": "rust-error",
+      "source": "ApiError::internal(format!(\"Could not open plugin DB ro pool: {e}\"",
+      "message": "Could not open plugin DB ro pool: {e}",
+      "consumer": "cms/crates/opendash-server/src/storage/plugin_db/pool.rs:1",
+      "disposition": "technical",
+      "reason": "Per-plugin SQLite od.db SQL lexer, quota, or execution error thrown as JS sandbox exception inside plugin worker."
+    },
+    {
+      "id": "168240bdbad9096e524e41a2",
+      "file": "cms/crates/opendash-server/src/storage/plugin_db/pool.rs",
+      "kind": "rust-error",
+      "source": "ApiError::internal(format!(\"Could not delete plugin DB: {e}\"",
+      "message": "Could not delete plugin DB: {e}",
+      "consumer": "cms/crates/opendash-server/src/storage/plugin_db/pool.rs:1",
+      "disposition": "technical",
+      "reason": "Per-plugin SQLite od.db SQL lexer, quota, or execution error thrown as JS sandbox exception inside plugin worker."
+    },
+    {
+      "id": "3ba7721670f0ed0a9c776fcf",
+      "file": "cms/crates/opendash-server/src/storage/plugin_db/sql_guard.rs",
+      "kind": "rust-error",
+      "source": "Err(\"Unterminated SQL block comment.\"",
+      "message": "Unterminated SQL block comment.",
+      "consumer": "cms/crates/opendash-server/src/storage/plugin_db/sql_guard.rs:1",
+      "disposition": "technical",
+      "reason": "Per-plugin SQLite od.db SQL lexer, quota, or execution error thrown as JS sandbox exception inside plugin worker."
+    },
+    {
+      "id": "fd81aedf74070aa6a66dcee7",
+      "file": "cms/crates/opendash-server/src/storage/plugin_db/sql_guard.rs",
+      "kind": "rust-error",
+      "source": "Err(\"Unterminated SQL string literal.\"",
+      "message": "Unterminated SQL string literal.",
+      "consumer": "cms/crates/opendash-server/src/storage/plugin_db/sql_guard.rs:1",
+      "disposition": "technical",
+      "reason": "Per-plugin SQLite od.db SQL lexer, quota, or execution error thrown as JS sandbox exception inside plugin worker."
+    },
+    {
+      "id": "2c4d4c38e5c444feb061e60f",
+      "file": "cms/crates/opendash-server/src/storage/plugin_db/sql_guard.rs",
+      "kind": "rust-error",
+      "source": "Err(\"Unterminated SQL quoted identifier.\"",
+      "message": "Unterminated SQL quoted identifier.",
+      "consumer": "cms/crates/opendash-server/src/storage/plugin_db/sql_guard.rs:1",
+      "disposition": "technical",
+      "reason": "Per-plugin SQLite od.db SQL lexer, quota, or execution error thrown as JS sandbox exception inside plugin worker."
+    },
+    {
+      "id": "e26a36eadff689a377c45a24",
+      "file": "cms/crates/opendash-server/src/storage/plugin_db/sql_guard.rs",
+      "kind": "rust-error",
+      "source": "Err(\"Unterminated bracketed SQL identifier.\"",
+      "message": "Unterminated bracketed SQL identifier.",
+      "consumer": "cms/crates/opendash-server/src/storage/plugin_db/sql_guard.rs:1",
+      "disposition": "technical",
+      "reason": "Per-plugin SQLite od.db SQL lexer, quota, or execution error thrown as JS sandbox exception inside plugin worker."
+    },
+    {
+      "id": "67f6f45898bb2d4fd8592105",
+      "file": "cms/crates/opendash-server/src/storage/plugin_db/sql_guard.rs",
+      "kind": "rust-error",
+      "source": "Err(\n                    \"SQL statement contains forbidden administrative keyword (ATTACH/DETACH/PRAGMA/VACUUM).\"",
+      "message": "SQL statement contains forbidden administrative keyword (ATTACH/DETACH/PRAGMA/VACUUM).",
+      "consumer": "cms/crates/opendash-server/src/storage/plugin_db/sql_guard.rs:1",
+      "disposition": "technical",
+      "reason": "Per-plugin SQLite od.db SQL lexer, quota, or execution error thrown as JS sandbox exception inside plugin worker."
+    },
+    {
+      "id": "7ff905732e6083b92ca98ddf",
+      "file": "cms/crates/opendash-server/src/storage/plugin_db/sql_guard.rs",
+      "kind": "rust-error",
+      "source": "Err(\n                    \"Manual transaction control statements are not allowed; use od.db.batch().\"",
+      "message": "Manual transaction control statements are not allowed; use od.db.batch().",
+      "consumer": "cms/crates/opendash-server/src/storage/plugin_db/sql_guard.rs:1",
+      "disposition": "technical",
+      "reason": "Per-plugin SQLite od.db SQL lexer, quota, or execution error thrown as JS sandbox exception inside plugin worker."
+    },
+    {
+      "id": "5487edb1f316d6751b6f6254",
+      "file": "cms/crates/opendash-server/src/storage/plugin_db/sql_guard.rs",
+      "kind": "rust-error",
+      "source": "Err(\n                        \"Manual BEGIN/COMMIT transactions are not allowed; use od.db.batch().\"",
+      "message": "Manual BEGIN/COMMIT transactions are not allowed; use od.db.batch().",
+      "consumer": "cms/crates/opendash-server/src/storage/plugin_db/sql_guard.rs:1",
+      "disposition": "technical",
+      "reason": "Per-plugin SQLite od.db SQL lexer, quota, or execution error thrown as JS sandbox exception inside plugin worker."
+    },
+    {
+      "id": "9f693a0710bf393d95f7f96a",
+      "file": "cms/crates/opendash-server/src/storage/plugin_db/sql_guard.rs",
+      "kind": "rust-error",
+      "source": "Err(\"Forbidden SQLite extension function.\"",
+      "message": "Forbidden SQLite extension function.",
+      "consumer": "cms/crates/opendash-server/src/storage/plugin_db/sql_guard.rs:1",
+      "disposition": "technical",
+      "reason": "Per-plugin SQLite od.db SQL lexer, quota, or execution error thrown as JS sandbox exception inside plugin worker."
+    },
+    {
+      "id": "0cdf6f2e5be7e3ab92ec80c0",
+      "file": "cms/crates/opendash-server/src/storage/plugin_db/sql_guard.rs",
+      "kind": "rust-error",
+      "source": "Err(\n                                \"randomblob/zeroblob argument must be a small integer literal.\"",
+      "message": "randomblob/zeroblob argument must be a small integer literal.",
+      "consumer": "cms/crates/opendash-server/src/storage/plugin_db/sql_guard.rs:1",
+      "disposition": "technical",
+      "reason": "Per-plugin SQLite od.db SQL lexer, quota, or execution error thrown as JS sandbox exception inside plugin worker."
+    },
+    {
+      "id": "33a129f39f31af2cc8b6a4a4",
+      "file": "cms/crates/opendash-server/src/storage/plugin_db/sql_guard.rs",
+      "kind": "rust-error",
+      "source": "Err(\"randomblob/zeroblob allocation exceeds 1 MiB limit.\"",
+      "message": "randomblob/zeroblob allocation exceeds 1 MiB limit.",
+      "consumer": "cms/crates/opendash-server/src/storage/plugin_db/sql_guard.rs:1",
+      "disposition": "technical",
+      "reason": "Per-plugin SQLite od.db SQL lexer, quota, or execution error thrown as JS sandbox exception inside plugin worker."
+    },
+    {
+      "id": "f94c0e6b9b5318a8ca93690f",
+      "file": "cms/crates/opendash-server/src/storage/plugin_db/sql_guard.rs",
+      "kind": "rust-error",
+      "source": "Err(\"randomblob/zeroblob argument must be a constant <= 1048576.\"",
+      "message": "randomblob/zeroblob argument must be a constant <= 1048576.",
+      "consumer": "cms/crates/opendash-server/src/storage/plugin_db/sql_guard.rs:1",
+      "disposition": "technical",
+      "reason": "Per-plugin SQLite od.db SQL lexer, quota, or execution error thrown as JS sandbox exception inside plugin worker."
+    },
+    {
+      "id": "fae4ed193e19f66301f549d5",
+      "file": "cms/crates/opendash-server/src/storage/plugin_db/sql_guard.rs",
+      "kind": "rust-error",
+      "source": "Err(\"Direct access to sqlite_schema/sqlite_master during writes is forbidden.\"",
+      "message": "Direct access to sqlite_schema/sqlite_master during writes is forbidden.",
+      "consumer": "cms/crates/opendash-server/src/storage/plugin_db/sql_guard.rs:1",
+      "disposition": "technical",
+      "reason": "Per-plugin SQLite od.db SQL lexer, quota, or execution error thrown as JS sandbox exception inside plugin worker."
+    },
+    {
+      "id": "3e0b8a764fd6cc3c4fe130d6",
+      "file": "cms/crates/opendash-server/src/storage/plugin_db/sql_guard.rs",
+      "kind": "rust-error",
+      "source": "Err(\"Multiple statements after CREATE TRIGGER END are not allowed.\"",
+      "message": "Multiple statements after CREATE TRIGGER END are not allowed.",
+      "consumer": "cms/crates/opendash-server/src/storage/plugin_db/sql_guard.rs:1",
+      "disposition": "technical",
+      "reason": "Per-plugin SQLite od.db SQL lexer, quota, or execution error thrown as JS sandbox exception inside plugin worker."
+    },
+    {
+      "id": "a4741197a608e22c32464c60",
+      "file": "cms/crates/opendash-server/src/storage/plugin_db/sql_guard.rs",
+      "kind": "rust-error",
+      "source": "Err(\"Multiple SQL statements are not allowed in a single call.\"",
+      "message": "Multiple SQL statements are not allowed in a single call.",
+      "consumer": "cms/crates/opendash-server/src/storage/plugin_db/sql_guard.rs:1",
+      "disposition": "technical",
+      "reason": "Per-plugin SQLite od.db SQL lexer, quota, or execution error thrown as JS sandbox exception inside plugin worker."
+    },
+    {
+      "id": "f7c986f2c10081b432008e20",
+      "file": "cms/crates/opendash-server/src/storage/plugin_db/sql_guard.rs",
+      "kind": "rust-error",
+      "source": "Err(\"SQL statement must be non-empty and <= 64 KiB.\"",
+      "message": "SQL statement must be non-empty and <= 64 KiB.",
+      "consumer": "cms/crates/opendash-server/src/storage/plugin_db/sql_guard.rs:1",
+      "disposition": "technical",
+      "reason": "Per-plugin SQLite od.db SQL lexer, quota, or execution error thrown as JS sandbox exception inside plugin worker."
+    },
+    {
+      "id": "ee8fb414830b6e568ef4fbb9",
+      "file": "cms/crates/opendash-server/src/storage/plugin_db/sql_guard.rs",
+      "kind": "rust-error",
+      "source": "Err(\"SQL statement is empty after removing comments.\"",
+      "message": "SQL statement is empty after removing comments.",
+      "consumer": "cms/crates/opendash-server/src/storage/plugin_db/sql_guard.rs:1",
+      "disposition": "technical",
+      "reason": "Per-plugin SQLite od.db SQL lexer, quota, or execution error thrown as JS sandbox exception inside plugin worker."
+    },
+    {
+      "id": "5e3de238bc3d6968c16525a3",
+      "file": "cms/crates/opendash-server/src/storage/plugin_db/sql_guard.rs",
+      "kind": "rust-error",
+      "source": "Err(\"SQL statement is empty.\"",
+      "message": "SQL statement is empty.",
+      "consumer": "cms/crates/opendash-server/src/storage/plugin_db/sql_guard.rs:1",
+      "disposition": "technical",
+      "reason": "Per-plugin SQLite od.db SQL lexer, quota, or execution error thrown as JS sandbox exception inside plugin worker."
+    },
+    {
+      "id": "d7a42518c5d01e3f96ad1eb2",
+      "file": "cms/crates/opendash-server/src/storage/plugin_db/sql_guard.rs",
+      "kind": "rust-error",
+      "source": "Err(\"SQL statement must start with an allowed keyword.\"",
+      "message": "SQL statement must start with an allowed keyword.",
+      "consumer": "cms/crates/opendash-server/src/storage/plugin_db/sql_guard.rs:1",
+      "disposition": "technical",
+      "reason": "Per-plugin SQLite od.db SQL lexer, quota, or execution error thrown as JS sandbox exception inside plugin worker."
+    },
+    {
+      "id": "453c594d5f5da09005fd6070",
+      "file": "cms/crates/opendash-server/src/storage/plugin_db/sql_guard.rs",
+      "kind": "rust-error",
+      "source": "Err(\"Write CTE statements are not allowed in read-only query mode.\"",
+      "message": "Write CTE statements are not allowed in read-only query mode.",
+      "consumer": "cms/crates/opendash-server/src/storage/plugin_db/sql_guard.rs:1",
+      "disposition": "technical",
+      "reason": "Per-plugin SQLite od.db SQL lexer, quota, or execution error thrown as JS sandbox exception inside plugin worker."
+    },
+    {
+      "id": "434835889702171583a5ee11",
+      "file": "cms/crates/opendash-server/src/storage/plugin_db/sql_guard.rs",
+      "kind": "rust-error",
+      "source": "Err(\"DDL statements inside WITH CTEs are not allowed.\"",
+      "message": "DDL statements inside WITH CTEs are not allowed.",
+      "consumer": "cms/crates/opendash-server/src/storage/plugin_db/sql_guard.rs:1",
+      "disposition": "technical",
+      "reason": "Per-plugin SQLite od.db SQL lexer, quota, or execution error thrown as JS sandbox exception inside plugin worker."
+    },
+    {
+      "id": "3f5d432604f4815b819044f9",
+      "file": "cms/crates/opendash-server/src/storage/plugin_db/sql_guard.rs",
+      "kind": "rust-error",
+      "source": "Err(\"EXPLAIN is only allowed for SELECT or WITH read queries.\"",
+      "message": "EXPLAIN is only allowed for SELECT or WITH read queries.",
+      "consumer": "cms/crates/opendash-server/src/storage/plugin_db/sql_guard.rs:1",
+      "disposition": "technical",
+      "reason": "Per-plugin SQLite od.db SQL lexer, quota, or execution error thrown as JS sandbox exception inside plugin worker."
+    },
+    {
+      "id": "b469aaebea6ac8d6181d5afd",
+      "file": "cms/crates/opendash-server/src/storage/plugin_db/sql_guard.rs",
+      "kind": "rust-error",
+      "source": "Err(\"EXPLAIN only permits SELECT or WITH queries.\"",
+      "message": "EXPLAIN only permits SELECT or WITH queries.",
+      "consumer": "cms/crates/opendash-server/src/storage/plugin_db/sql_guard.rs:1",
+      "disposition": "technical",
+      "reason": "Per-plugin SQLite od.db SQL lexer, quota, or execution error thrown as JS sandbox exception inside plugin worker."
+    },
+    {
+      "id": "371213b166407c871f5e4edd",
+      "file": "cms/crates/opendash-server/src/storage/plugin_db/sql_guard.rs",
+      "kind": "rust-error",
+      "source": "Err(\"CREATE target must be TABLE, INDEX, VIEW, or TRIGGER.\"",
+      "message": "CREATE target must be TABLE, INDEX, VIEW, or TRIGGER.",
+      "consumer": "cms/crates/opendash-server/src/storage/plugin_db/sql_guard.rs:1",
+      "disposition": "technical",
+      "reason": "Per-plugin SQLite od.db SQL lexer, quota, or execution error thrown as JS sandbox exception inside plugin worker."
+    },
+    {
+      "id": "8411b8f0b51c34288dba6ebb",
+      "file": "cms/crates/opendash-server/src/storage/plugin_db/sql_guard.rs",
+      "kind": "rust-error",
+      "source": "Err(\"Only CREATE TABLE, INDEX, VIEW, or TRIGGER are permitted.\"",
+      "message": "Only CREATE TABLE, INDEX, VIEW, or TRIGGER are permitted.",
+      "consumer": "cms/crates/opendash-server/src/storage/plugin_db/sql_guard.rs:1",
+      "disposition": "technical",
+      "reason": "Per-plugin SQLite od.db SQL lexer, quota, or execution error thrown as JS sandbox exception inside plugin worker."
+    },
+    {
+      "id": "e15acc72fc25fb6dad04d118",
+      "file": "cms/crates/opendash-server/src/storage/plugin_db/sql_guard.rs",
+      "kind": "rust-error",
+      "source": "Err(\"Only ALTER TABLE is permitted.\"",
+      "message": "Only ALTER TABLE is permitted.",
+      "consumer": "cms/crates/opendash-server/src/storage/plugin_db/sql_guard.rs:1",
+      "disposition": "technical",
+      "reason": "Per-plugin SQLite od.db SQL lexer, quota, or execution error thrown as JS sandbox exception inside plugin worker."
+    },
+    {
+      "id": "88617c3771b640b7615f3c96",
+      "file": "cms/crates/opendash-server/src/storage/plugin_db/sql_guard.rs",
+      "kind": "rust-error",
+      "source": "Err(\"Only ALTER TABLE is permitted.\"",
+      "message": "Only ALTER TABLE is permitted.",
+      "consumer": "cms/crates/opendash-server/src/storage/plugin_db/sql_guard.rs:1",
+      "disposition": "technical",
+      "reason": "Per-plugin SQLite od.db SQL lexer, quota, or execution error thrown as JS sandbox exception inside plugin worker."
+    },
+    {
+      "id": "e663bb1b10e0e67d2f8c05ad",
+      "file": "cms/crates/opendash-server/src/storage/plugin_db/sql_guard.rs",
+      "kind": "rust-error",
+      "source": "Err(\"DROP target must be TABLE, INDEX, VIEW, or TRIGGER.\"",
+      "message": "DROP target must be TABLE, INDEX, VIEW, or TRIGGER.",
+      "consumer": "cms/crates/opendash-server/src/storage/plugin_db/sql_guard.rs:1",
+      "disposition": "technical",
+      "reason": "Per-plugin SQLite od.db SQL lexer, quota, or execution error thrown as JS sandbox exception inside plugin worker."
+    },
+    {
+      "id": "a344d6e856041f80d6bd35bf",
+      "file": "cms/crates/opendash-server/src/storage/plugin_db/sql_guard.rs",
+      "kind": "rust-error",
+      "source": "Err(\"Only DROP TABLE, INDEX, VIEW, or TRIGGER are permitted.\"",
+      "message": "Only DROP TABLE, INDEX, VIEW, or TRIGGER are permitted.",
+      "consumer": "cms/crates/opendash-server/src/storage/plugin_db/sql_guard.rs:1",
+      "disposition": "technical",
+      "reason": "Per-plugin SQLite od.db SQL lexer, quota, or execution error thrown as JS sandbox exception inside plugin worker."
+    },
+    {
+      "id": "cda3db178ea11fc9ef06ca36",
+      "file": "cms/crates/opendash-server/src/storage/plugin_db/sql_guard.rs",
+      "kind": "rust-error",
+      "source": "Err(\"SQL statement keyword is not in the allowlist.\"",
+      "message": "SQL statement keyword is not in the allowlist.",
+      "consumer": "cms/crates/opendash-server/src/storage/plugin_db/sql_guard.rs:1",
+      "disposition": "technical",
+      "reason": "Per-plugin SQLite od.db SQL lexer, quota, or execution error thrown as JS sandbox exception inside plugin worker."
+    },
+    {
+      "id": "2a4bc53d47a1add1b7927425",
+      "file": "cms/crates/opendash-server/src/storage/plugin_db/sql_guard.rs",
+      "kind": "rust-error",
+      "source": "Err(\"permission_denied: Only read-only SELECT queries are permitted here.\"",
+      "message": "permission_denied: Only read-only SELECT queries are permitted here.",
+      "consumer": "cms/crates/opendash-server/src/storage/plugin_db/sql_guard.rs:1",
+      "disposition": "technical",
+      "reason": "Per-plugin SQLite od.db SQL lexer, quota, or execution error thrown as JS sandbox exception inside plugin worker."
+    },
+    {
+      "id": "1e4c36890de9cec2c03bb1c4",
+      "file": "cms/crates/opendash-server/src/storage/plugin_db/sql_guard.rs",
+      "kind": "rust-error",
+      "source": "Err(\"permission_denied: DDL statements require db_migrate or db permission.\"",
+      "message": "permission_denied: DDL statements require db_migrate or db permission.",
+      "consumer": "cms/crates/opendash-server/src/storage/plugin_db/sql_guard.rs:1",
+      "disposition": "technical",
+      "reason": "Per-plugin SQLite od.db SQL lexer, quota, or execution error thrown as JS sandbox exception inside plugin worker."
     }
   ]
 }

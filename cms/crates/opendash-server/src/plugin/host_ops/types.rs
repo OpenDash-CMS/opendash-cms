@@ -25,31 +25,33 @@ pub struct RuntimeOwner {
     pub id: String,
 }
 
-pub const MAX_HOST_CALLS: usize = 100;
+pub const MAX_HOST_CALLS: usize = 512;
 
-pub const MAX_RENDER_HOST_CALLS: usize = 64;
+pub const MAX_RENDER_HOST_CALLS: usize = 128;
 
 pub const MAX_L10N_CALLS: usize = 256;
 
-pub const MAX_RENDER_HTTP_CALLS: usize = 2;
+pub const MAX_RENDER_HTTP_CALLS: usize = 8;
 
 pub const MAX_KV_KEY_BYTES: usize = 256;
 
-pub const MAX_KV_VALUE_BYTES: usize = 512 * 1024;
+pub const MAX_KV_VALUE_BYTES: usize = 1024 * 1024;
 
-pub const MAX_IPC_FRAME_BYTES: usize = 2 * 1024 * 1024;
+pub const MAX_IPC_FRAME_BYTES: usize = 8 * 1024 * 1024;
 
-pub const MAX_STAGED_KV_OPS: usize = 64;
+pub const MAX_STAGED_KV_OPS: usize = 256;
 
-pub const MAX_STAGED_KV_TOTAL_BYTES: usize = 2 * 1024 * 1024;
+pub const MAX_STAGED_KV_TOTAL_BYTES: usize = 8 * 1024 * 1024;
 
-pub const MAX_STAGED_LOGS: usize = 20;
+pub const MAX_STAGED_CONTENT_COMMANDS: usize = 16;
+
+pub const MAX_STAGED_LOGS: usize = 100;
 
 pub const MAX_LOG_MESSAGE_CHARS: usize = 512;
 
-pub const MAX_HTTP_BODY_BYTES: usize = 1024 * 1024;
+pub const MAX_HTTP_BODY_BYTES: usize = 4 * 1024 * 1024;
 
-pub const HTTP_TIMEOUT: Duration = Duration::from_secs(2);
+pub const HTTP_TIMEOUT: Duration = Duration::from_secs(5);
 
 pub struct HostContext {
     pub owner: RuntimeOwner,
@@ -60,9 +62,13 @@ pub struct HostContext {
     pub last_resp_bytes: Option<Vec<u8>>,
     pub host_calls_count: usize,
     pub http_calls_count: usize,
+    pub db_calls_count: usize,
+    pub mail_calls_count: usize,
     pub l10n_calls_count: usize,
     pub default_locale: Option<String>,
     pub db_pool: Option<SqlitePool>,
+    pub plugin_db: Option<Arc<crate::storage::plugin_db::PluginDbManager>>,
+    pub smtp_service: Option<Arc<crate::smtp::SmtpService>>,
     pub secrets_root: Option<PathBuf>,
     pub read_ipc:
         Option<Arc<dyn Fn(HostReadRequest) -> Result<HostOperationResponse, String> + Send + Sync>>,
@@ -75,7 +81,7 @@ pub struct HostContext {
     pub deadline: Instant,
     pub execution_mode: HookExecutionMode,
     pub principal: ExecutionPrincipal,
-    pub staged_content_command: Option<StagedContentCommand>,
+    pub staged_content_commands: Vec<StagedContentCommand>,
     pub staged_lifecycle_command: Option<StagedLifecycleCommand>,
     pub action_capabilities: Option<Vec<String>>,
 }
@@ -196,6 +202,28 @@ pub enum HostReadRequest {
     },
     L10nTranslateBatch {
         items: Vec<L10nTranslateItem>,
+    },
+    DbQuery {
+        sql: String,
+        #[serde(default)]
+        params: Vec<Value>,
+    },
+    DbExec {
+        sql: String,
+        #[serde(default)]
+        params: Vec<Value>,
+    },
+    DbBatch {
+        statements: Vec<crate::storage::plugin_db::DbBatchStatement>,
+    },
+    MailSend {
+        to: String,
+        subject: String,
+        text: String,
+        #[serde(default)]
+        html: Option<String>,
+        #[serde(default)]
+        reply_to: Option<String>,
     },
 }
 
@@ -343,6 +371,55 @@ pub enum HostOperationRequest {
     L10nTranslateBatch {
         items: Vec<L10nTranslateItem>,
     },
+    DbQuery {
+        sql: String,
+        #[serde(default)]
+        params: Vec<Value>,
+    },
+    DbExec {
+        sql: String,
+        #[serde(default)]
+        params: Vec<Value>,
+    },
+    DbBatch {
+        statements: Vec<crate::storage::plugin_db::DbBatchStatement>,
+    },
+    CryptoSha256 {
+        data: String,
+        #[serde(default)]
+        encoding: Option<String>,
+    },
+    CryptoHmacSha256 {
+        key: String,
+        data: String,
+        #[serde(default)]
+        encoding: Option<String>,
+    },
+    CryptoRandomBytes {
+        length: usize,
+        #[serde(default)]
+        encoding: Option<String>,
+    },
+    CryptoTimingSafeEqual {
+        a: String,
+        b: String,
+    },
+    CryptoHashPassword {
+        password: String,
+    },
+    CryptoVerifyPassword {
+        password: String,
+        hash: String,
+    },
+    MailSend {
+        to: String,
+        subject: String,
+        text: String,
+        #[serde(default)]
+        html: Option<String>,
+        #[serde(default)]
+        reply_to: Option<String>,
+    },
     Log {
         level: String,
         message: String,
@@ -384,7 +461,7 @@ pub struct WorkerExecutionResult {
     #[serde(default)]
     pub staged_logs: Vec<StagedPluginLog>,
     #[serde(default)]
-    pub staged_content_command: Option<StagedContentCommand>,
+    pub staged_content_commands: Vec<StagedContentCommand>,
     #[serde(default)]
     pub staged_lifecycle_command: Option<StagedLifecycleCommand>,
 }

@@ -374,7 +374,8 @@ async fn m6_s03_t02_host_actions_rbac_fencing_and_leases() {
         .unwrap();
     assert_eq!(act_loop.status(), 400);
 
-    // 3. Mixed KV + content writes rejected in manifest & runtime
+    // 3. Mixed KV + content writes are allowed in manifest when both capabilities are declared,
+    // while runtime still blocks undeclared kv_write.
     let mixed_manifest = json!({
         "id": "mixed-manifest",
         "version": "1.0.0",
@@ -395,7 +396,7 @@ async fn m6_s03_t02_host_actions_rbac_fencing_and_leases() {
         .send()
         .await
         .unwrap();
-    assert_eq!(r.status(), 400);
+    assert_eq!(r.status(), 201);
 
     // Runtime mixed check (manifest only declares content_write, guest tries kv_set + content_save)
     let mixed_rt_manifest = json!({

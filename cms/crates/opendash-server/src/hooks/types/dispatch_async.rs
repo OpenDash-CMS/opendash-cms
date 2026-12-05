@@ -266,6 +266,19 @@ impl HookDispatcher {
             .await
     }
 
+    pub async fn resolve_root_extension_route(
+        &self,
+        method: opendash_core::plugin::RouteMethod,
+        path: &str,
+    ) -> Result<
+        Option<crate::plugin::manager::ResolvedExtensionRoute>,
+        (axum::http::StatusCode, String),
+    > {
+        self.plugin_manager
+            .resolve_root_extension_route(method, path)
+            .await
+    }
+
     #[allow(clippy::too_many_arguments)]
     pub async fn execute_resolved_route(
         &self,

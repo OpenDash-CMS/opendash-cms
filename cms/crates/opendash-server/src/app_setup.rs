@@ -45,3 +45,106 @@ pub fn build_contact_delivery_services(
     );
     (secret_store, smtp_service, sheet_sync_service)
 }
+
+pub(crate) fn attach_pre_origin_extensions(
+    router: axum::Router<crate::state::AppState>,
+    state: &AppState,
+    secret_store: crate::secrets::SecretStore,
+    smtp_service: crate::smtp::SmtpService,
+    sheet_sync_service: crate::contact_sheets::SheetSyncService,
+    ext_rate_limiter: crate::routes::extensions::ExtensionRouteRateLimiter,
+) -> axum::Router<crate::state::AppState> {
+    router
+        .layer(axum::Extension(secret_store))
+        .layer(axum::Extension(smtp_service))
+        .layer(axum::Extension(sheet_sync_service))
+        .layer(axum::Extension(state.recovery.clone()))
+        .layer(axum::Extension(state.runtime_config.clone()))
+        .layer(axum::Extension(
+            crate::contact::ContactAdmissionLimiter::new(),
+        ))
+        .layer(axum::Extension(ext_rate_limiter))
+        .layer(axum::Extension(
+            crate::routes::search::SearchRateLimiter::new(),
+        ))
+}
+
+#[allow(clippy::too_many_arguments)]
+pub(crate) fn finalize_app_router(
+    router: axum::Router<crate::state::AppState>,
+    state: AppState,
+    secret_store: crate::secrets::SecretStore,
+    smtp_service: crate::smtp::SmtpService,
+    sheet_sync_service: crate::contact_sheets::SheetSyncService,
+    ext_rate_limiter: crate::routes::extensions::ExtensionRouteRateLimiter,
+    telemetry_buf: std::sync::Arc<crate::redirects::RedirectTelemetryBuffer>,
+    telemetry_drop_guard: Option<std::sync::Arc<crate::redirects::RedirectTelemetryDropGuard>>,
+    themes_root: std::path::PathBuf,
+    expected_host: String,
+    trusted_host: Option<String>,
+    trusted_origin: Option<String>,
+    trusted_is_https: bool,
+) -> axum::Router {
+    let expected_origin_host = expected_host.clone();
+    let router_without_telemetry = attach_pre_origin_extensions(
+        router,
+        &state,
+        secret_store,
+        smtp_service,
+        sheet_sync_service,
+        ext_rate_limiter.clone(),
+    );
+    let router_without_telemetry =
+        crate::routes::operations::mount_dx_routes(router_without_telemetry);
+    let router_without_telemetry = crate::app_origin::attach_host_origin_guards(
+        router_without_telemetry,
+        expected_host,
+        trusted_host,
+        trusted_origin,
+        trusted_is_https,
+    )
+    .layer(axum::middleware::from_fn_with_state(
+        state.clone(),
+        crate::i18n::localize_error_response,
+    ))
+    .layer(axum::middleware::from_fn_with_state(
+        state.clone(),
+        crate::l10n::metadata_response::metadata_response,
+    ))
+    .fallback(crate::routes::public::public_fallback_with_admin_bar)
+    .layer(axum::middleware::from_fn_with_state(
+        state.clone(),
+        crate::app_setup::safe_mode_robots,
+    ));
+    let router = attach_fallback_extensions(
+        router_without_telemetry,
+        telemetry_buf,
+        themes_root,
+        ext_rate_limiter,
+        &expected_origin_host,
+    );
+    let router = if let Some(guard) = telemetry_drop_guard {
+        router.layer(axum::Extension(guard))
+    } else {
+        router
+    };
+    router.with_state(state)
+}
+
+pub(crate) fn attach_fallback_extensions(
+    router: axum::Router<crate::state::AppState>,
+    telemetry_buf: std::sync::Arc<crate::redirects::RedirectTelemetryBuffer>,
+    themes_root: std::path::PathBuf,
+    ext_rate_limiter: crate::routes::extensions::ExtensionRouteRateLimiter,
+    expected_host: &str,
+) -> axum::Router<crate::state::AppState> {
+    router
+        .layer(axum::Extension(telemetry_buf))
+        .layer(axum::Extension(crate::routes::themes::ThemeStoreRoot(
+            themes_root,
+        )))
+        .layer(axum::Extension(ext_rate_limiter))
+        .layer(axum::Extension(
+            crate::routes::contact::ExpectedListenerOrigin(format!("http://{expected_host}")),
+        ))
+}

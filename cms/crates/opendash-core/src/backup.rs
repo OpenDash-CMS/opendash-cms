@@ -6,6 +6,7 @@ use serde::{Deserialize, Serialize};
 
 /// Resource ceiling shared by restore validation and schema-budget checks.
 pub const MAX_SCHEMA_OBJECTS: i64 = 1024;
+pub const MAX_PLUGIN_DB_BACKUP_BYTES: u64 = 256 * 1024 * 1024;
 
 pub const BACKUP_FORMAT_VERSION: u32 = 1;
 pub const RESTORE_POLICY_VERSION: u32 = 1;
@@ -139,6 +140,7 @@ pub enum BackupFileKind {
     MediaThumbnail,
     ThemePackageFile,
     PluginPackageFile,
+    PluginDb,
     SmtpSecret,
     ExtensionSecret,
     QuarantineObject,
@@ -360,6 +362,18 @@ pub fn validate_logical_key(kind: BackupFileKind, key: &str) -> Result<(), &'sta
                 Err("Plugin logical_key không hợp lệ.")
             }
         }
+        BackupFileKind::PluginDb => {
+            let rest = key
+                .strip_prefix("plugins_db/")
+                .ok_or("Plugin DB logical_key must start with plugins_db/.")?;
+            let plugin_id = rest
+                .strip_suffix(".db")
+                .ok_or("Plugin DB logical_key must end in .db.")?;
+            if rest.contains('/') || crate::id::validate_package_id(plugin_id).is_err() {
+                return Err("Plugin DB logical_key contains an invalid plugin_id.");
+            }
+            Ok(())
+        }
         BackupFileKind::LanguagePack => {
             let rest = key
                 .strip_prefix("languages/")
@@ -436,6 +450,8 @@ pub(crate) fn validate_manifest_for_version(
             if rec.size > MAX_BACKUP_DB_BYTES {
                 return Err("Kích thước DB vượt giới hạn 1 GiB.");
             }
+        } else if rec.kind == BackupFileKind::PluginDb && rec.size > MAX_PLUGIN_DB_BACKUP_BYTES {
+            return Err("Plugin DB exceeds the 256 MiB limit.");
         } else if rec.size > MAX_BACKUP_SINGLE_FILE_BYTES {
             return Err("Kích thước một tệp vượt giới hạn 512 MiB.");
         }
@@ -496,94 +512,80 @@ mod tests {
             )
             .is_ok()
         );
-        assert!(
-            validate_logical_key(
-                BackupFileKind::ExtensionSecret,
-                &format!("secrets/smtp/{h}.json")
-            )
-            .is_err()
+        let bad_ext = format!("secrets/plugins/BAD_ID/{h}.json");
+        let smtp_json = format!("secrets/smtp/{h}.json");
+        let chk =
+            |kind, key: &str, ok| assert_eq!(validate_logical_key(kind, key).is_ok(), ok, "{key}");
+        chk(BackupFileKind::ExtensionSecret, &smtp_json, false);
+        chk(BackupFileKind::ExtensionSecret, &bad_ext, false);
+        chk(
+            BackupFileKind::ExtensionSecret,
+            "secrets/plugins/demo-plugin/not-hex.json",
+            false,
         );
-        assert!(
-            validate_logical_key(
-                BackupFileKind::ExtensionSecret,
-                &format!("secrets/plugins/BAD_ID/{h}.json")
-            )
-            .is_err()
+        chk(BackupFileKind::Db, "db/../main.sqlite", false);
+        chk(BackupFileKind::Db, "db/CON", false);
+        chk(BackupFileKind::MediaOriginal, "media/aa/CON.png", false);
+        chk(
+            BackupFileKind::LanguagePack,
+            "languages/core/opendash-vi.mo",
+            true,
         );
-        assert!(
-            validate_logical_key(
-                BackupFileKind::ExtensionSecret,
-                "secrets/plugins/demo-plugin/not-hex.json"
-            )
-            .is_err()
+        chk(
+            BackupFileKind::LanguagePack,
+            "languages/themes/starter-fr.po",
+            true,
         );
-        assert!(validate_logical_key(BackupFileKind::Db, "db/../main.sqlite").is_err());
-        assert!(validate_logical_key(BackupFileKind::Db, "db/CON").is_err());
-        assert!(validate_logical_key(BackupFileKind::MediaOriginal, "media/aa/CON.png").is_err());
-        assert!(
-            validate_logical_key(
-                BackupFileKind::LanguagePack,
-                "languages/core/opendash-vi.mo"
-            )
-            .is_ok()
+        chk(
+            BackupFileKind::LanguagePack,
+            "languages/other/foo.mo",
+            false,
         );
-        assert!(
-            validate_logical_key(
-                BackupFileKind::LanguagePack,
-                "languages/themes/starter-fr.po"
-            )
-            .is_ok()
-        );
-        assert!(
-            validate_logical_key(BackupFileKind::LanguagePack, "languages/other/foo.mo").is_err()
-        );
-        assert!(
-            validate_logical_key(BackupFileKind::LanguagePack, "languages/core/foo.json").is_err()
+        chk(
+            BackupFileKind::LanguagePack,
+            "languages/core/foo.json",
+            false,
         );
     }
 
     #[test]
     fn canonicalizes_trusted_origin_and_rejects_invalid_parts() {
-        assert_eq!(
-            canonicalize_trusted_origin("https://cms.example.com/").unwrap(),
-            "https://cms.example.com"
-        );
-        assert_eq!(
-            canonicalize_trusted_origin("HTTPS://CMS.Example.COM:443/").unwrap(),
-            "https://cms.example.com"
-        );
-        assert_eq!(
-            canonicalize_trusted_origin("http://cms.example.com:80").unwrap(),
-            "http://cms.example.com"
-        );
-        assert_eq!(
-            canonicalize_trusted_origin("https://cms.example.com:8443/").unwrap(),
-            "https://cms.example.com:8443"
-        );
-        assert!(canonicalize_trusted_origin("https://user:pass@cms.example.com").is_err());
-        assert!(canonicalize_trusted_origin("https://cms.example.com/admin").is_err());
-        assert!(canonicalize_trusted_origin("https://cms.example.com//").is_err());
-        assert!(canonicalize_trusted_origin("https://cms.example.com/?a=1").is_err());
-        assert!(canonicalize_trusted_origin("https://cms.example.com/#frag").is_err());
-        assert!(canonicalize_trusted_origin("ftp://cms.example.com").is_err());
-        assert!(canonicalize_trusted_origin("   ").is_err());
+        for (raw, want) in [
+            ("https://cms.example.com/", "https://cms.example.com"),
+            ("HTTPS://CMS.Example.COM:443/", "https://cms.example.com"),
+            ("http://cms.example.com:80", "http://cms.example.com"),
+            (
+                "https://cms.example.com:8443/",
+                "https://cms.example.com:8443",
+            ),
+        ] {
+            assert_eq!(canonicalize_trusted_origin(raw).unwrap(), want);
+        }
+        for bad in [
+            "https://user:pass@cms.example.com",
+            "https://cms.example.com/admin",
+            "https://cms.example.com//",
+            "https://cms.example.com/?a=1",
+            "https://cms.example.com/#frag",
+            "ftp://cms.example.com",
+            "   ",
+        ] {
+            assert!(canonicalize_trusted_origin(bad).is_err(), "{bad}");
+        }
     }
 
     #[test]
     fn validates_csp_extra_origins_strictly() {
         let mut cfg = PortableRuntimeConfigV1::default();
-        cfg.csp_extra_script_origins = vec!["https://cdn.example.com/".to_owned()];
-        cfg.csp_extra_style_origins = vec!["https://fonts.example.com:8443".to_owned()];
+        cfg.csp_extra_script_origins = vec!["https://cdn.example.com/".into()];
+        cfg.csp_extra_style_origins = vec!["https://fonts.example.com:8443".into()];
         assert!(cfg.validate().is_ok());
-
-        cfg.csp_extra_script_origins = vec!["http://cdn.example.com".to_owned()];
-        assert!(cfg.validate().is_err());
-
-        cfg.csp_extra_script_origins = vec!["https://*.example.com".to_owned()];
-        assert!(cfg.validate().is_err());
-
+        for bad in ["http://cdn.example.com", "https://*.example.com"] {
+            cfg.csp_extra_script_origins = vec![bad.into()];
+            assert!(cfg.validate().is_err());
+        }
         cfg.csp_extra_script_origins = (0..17)
-            .map(|i| format!("https://cdn{i}.example.com"))
+            .map(|i| format!("https://c{i}.example.com"))
             .collect();
         assert!(cfg.validate().is_err());
     }

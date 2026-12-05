@@ -58,6 +58,12 @@ PUBLIC_ORIGIN_HELPER = 'crate::routes::contact::check_strict_contact_origin'
 PUBLIC_EXTENSION_POST = {
     'crate::routes::extensions::extension_public_post',
     'crate::routes::extensions::extension_public_post_root',
+    'crate::routes::extensions::extension_public_put',
+    'crate::routes::extensions::extension_public_put_root',
+    'crate::routes::extensions::extension_public_patch',
+    'crate::routes::extensions::extension_public_patch_root',
+    'crate::routes::extensions::extension_public_delete',
+    'crate::routes::extensions::extension_public_delete_root',
 }
 PUBLIC_EXTENSION_POST_HELPER = 'crate::routes::extensions::execute_public_post'
 DELEGATED_CSRF = 'crate::routes::operations::upload_restore_archive'
@@ -392,15 +398,19 @@ def _check_public_origin_helper(functions):
 def public_extension_post_guarded(functions, handler, canonical):
     """Verify /api/public/p/{pkg} and /api/public/p/{pkg}/{*subpath} delegate cleanly to execute_public_post, which enforces all security invariants."""
     wrapper_code, _raw = handler
-    expected_subpath = (
-        r'None'
-        if canonical.endswith('::extension_public_post_root')
-        else r'Some\s*\(\s*subpath\s*\)'
-    )
+    leaf = canonical.split('::')[-1]
+    expected_subpath = r'None' if leaf.endswith('_root') else r'Some\s*\(\s*subpath\s*\)'
+    method_variant = {
+        'post': 'Post',
+        'put': 'Put',
+        'patch': 'Patch',
+        'delete': 'Delete',
+    }[leaf.split('_')[2]]
     if not re.fullmatch(
         r'\{\s*execute_public_post\s*\(\s*'
         r'coordinator\s*,\s*hooks\s*,\s*db\s*,\s*rate_limiter\s*,\s*'
         r'listener_origin\s*,\s*runtime_cfg\s*,\s*connect_info\s*,\s*'
+        rf'RouteMethod::{method_variant}\s*,\s*'
         rf'pkg\s*,\s*{expected_subpath}\s*,\s*uri\s*,\s*headers\s*,\s*body\s*,?\s*'
         r'\)\s*\.await\s*\}',
         wrapper_code,
@@ -1081,10 +1091,10 @@ pub async fn upload_restore_archive_with_timeout() -> ApiResult<Response> {
             '    hooks.execute_resolved_route(resolved, payload, HookExecutionMode::RoutePost, ExecutionPrincipal::Public, timeout, None).await\n'
             '}\n'
             'pub async fn extension_public_post_root() {\n'
-            '    execute_public_post(coordinator, hooks, db, rate_limiter, listener_origin, runtime_cfg, connect_info, pkg, None, uri, headers, body).await\n'
+            '    execute_public_post(coordinator, hooks, db, rate_limiter, listener_origin, runtime_cfg, connect_info, RouteMethod::Post, pkg, None, uri, headers, body).await\n'
             '}\n'
             'pub async fn extension_public_post() {\n'
-            '    execute_public_post(coordinator, hooks, db, rate_limiter, listener_origin, runtime_cfg, connect_info, pkg, Some(subpath), uri, headers, body).await\n'
+            '    execute_public_post(coordinator, hooks, db, rate_limiter, listener_origin, runtime_cfg, connect_info, RouteMethod::Post, pkg, Some(subpath), uri, headers, body).await\n'
             '}\n'
         )
         route_mod.write_text(
@@ -1101,7 +1111,7 @@ pub async fn upload_restore_archive_with_timeout() -> ApiResult<Response> {
         run(0, 'delegated_csrf_guarded=1 public_origin_guarded=3')
         ext_failures = [
             ('wrapper bypass on root',
-             ext_fixture.replace('execute_public_post(coordinator, hooks, db, rate_limiter, listener_origin, runtime_cfg, connect_info, pkg, None', 'if true { return Ok(done); } execute_public_post(coordinator, hooks, db, rate_limiter, listener_origin, runtime_cfg, connect_info, pkg, None'),
+             ext_fixture.replace('execute_public_post(coordinator, hooks, db, rate_limiter, listener_origin, runtime_cfg, connect_info, RouteMethod::Post, pkg, None', 'if true { return Ok(done); } execute_public_post(coordinator, hooks, db, rate_limiter, listener_origin, runtime_cfg, connect_info, RouteMethod::Post, pkg, None'),
              'wrapper must return awaited exact execute_public_post helper'),
             ('missing session/admin reject',
              ext_fixture.replace('RouteAccess::Session | RouteAccess::Admin', 'RouteAccess::Webhook'),
