@@ -152,7 +152,7 @@ export function HomeSeoPanel({
     <section className="space-y-4" aria-label={__("Homepage SEO")}>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="text-base font-semibold text-zinc-950">{__("Homepage SEO")}</h2>
+          <h3 className="text-base font-semibold text-zinc-950">{__("Homepage SEO")}</h3>
           <p className="mt-0.5 text-sm text-zinc-600">
             {__("Public metadata for the homepage (v{{version}}).", { version })}
           </p>
@@ -161,9 +161,9 @@ export function HomeSeoPanel({
           <a
             href="#/tools/redirects"
             data-testid="seo-redirects-link"
-            className="inline-flex h-8 items-center rounded-md border border-zinc-300 bg-white px-2.5 text-xs font-medium text-zinc-800 no-underline hover:bg-zinc-50"
+            className="inline-flex h-8 items-center rounded-md border border-zinc-300 bg-white px-2.5 text-xs font-medium text-zinc-800 no-underline transition-colors hover:border-zinc-400 hover:bg-zinc-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-od-accent"
           >{__("Redirects & 404")}</a>
-          <AdminButton variant="secondary" size="sm" disabled={loading || saving} onClick={async () => { if (!dirty || await confirmActionMessage(__("Discard unsaved changes and reload?"))) await load(); }}>{__("Reload")}</AdminButton>
+          <AdminButton variant="secondary" size="sm" loading={loading} disabled={saving} onClick={async () => { if (!dirty || await confirmActionMessage(__("Discard unsaved changes and reload?"))) await load(); }}>{__("Reload")}</AdminButton>
         </div>
       </div>
       <LocaleTabs
@@ -181,11 +181,13 @@ export function HomeSeoPanel({
           {status}
         </AdminAlert>
       )}
-      <nav className="flex flex-wrap gap-3 text-sm text-od-accent underline" aria-label={__("Related settings")}>
-        <a href="#/settings/general">{__("General settings")}</a><a href="#/settings/reading">{__("Homepage and posts page")}</a><a href="#/studio">{__("Open Studio")}</a>
+      <nav className="flex flex-wrap items-center gap-2" aria-label={__("Related settings")}>
+        <a href="#/settings/general" className="inline-flex h-8 items-center rounded-md border border-zinc-200 bg-zinc-50 px-2.5 text-xs font-medium text-od-accent no-underline transition-colors hover:border-zinc-300 hover:bg-zinc-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-od-accent">{__("General settings")}</a>
+        <a href="#/settings/reading" className="inline-flex h-8 items-center rounded-md border border-zinc-200 bg-zinc-50 px-2.5 text-xs font-medium text-od-accent no-underline transition-colors hover:border-zinc-300 hover:bg-zinc-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-od-accent">{__("Homepage and posts page")}</a>
+        <a href="#/studio" className="inline-flex h-8 items-center rounded-md border border-zinc-200 bg-zinc-50 px-2.5 text-xs font-medium text-od-accent no-underline transition-colors hover:border-zinc-300 hover:bg-zinc-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-od-accent">{__("Open Studio")}</a>
       </nav>
       <HomeSearchPreview csrfToken={csrfToken} robots={robots} title={title} description={description} canonicalUrl={canonicalUrl} noindex={noindex} locale={effectiveLocale} onApiError={onApiError} />
-      <form className="max-w-2xl space-y-4" onSubmit={handleSave}>
+      <form className="w-full space-y-4" onSubmit={handleSave}>
         <RobotsFields value={robots} onChange={setRobots} disabled={loading || saving} />
         <label className="flex flex-col gap-1 text-sm">
           <span className="font-medium text-zinc-800">{__("SEO title (up to 120 characters)")}</span>
@@ -266,6 +268,7 @@ export function HomeSeoPanel({
         <label className="flex items-center gap-2 text-sm text-zinc-800">
           <input
             type="checkbox"
+            className="h-4 w-4 shrink-0 rounded border-zinc-300 accent-od-accent"
             checked={noindex}
             disabled={loading || saving}
             onChange={(e) => setNoindex(e.target.checked)}
@@ -273,7 +276,7 @@ export function HomeSeoPanel({
           <span>{__("Prevent search engines from indexing (noindex)")}</span>
         </label>
         <div className="pt-1">
-          <AdminButton type="submit" variant="primary" disabled={loading || saving || !csrfToken || staleConflict || !dirty}>
+          <AdminButton type="submit" variant="primary" size="md" loading={saving} disabled={loading || !csrfToken || staleConflict || !dirty}>
             {saving ? __("Saving…") : __("Save homepage SEO")}
           </AdminButton>
         </div>
