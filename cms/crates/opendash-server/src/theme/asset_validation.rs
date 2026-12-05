@@ -83,3 +83,41 @@ fn contains_svg_inline_event_handler(bytes: &[u8]) -> bool {
     }
     false
 }
+
+pub(crate) fn validate_theme_text_asset_source(
+    rel_path: &str,
+    bytes: &[u8],
+    src: &str,
+) -> Result<(), super::ThemeValidationError> {
+    use crate::package::V2ZipError;
+    if rel_path.ends_with(".css") {
+        if let Err(msg) = crate::template_sec::validate_trusted_css_breakout_only(src) {
+            return Err(super::ThemeValidationError::from_diag(
+                msg,
+                super::diag_from_css_error(rel_path, src, msg),
+                V2ZipError::BadRequest(msg),
+            ));
+        }
+    } else if rel_path.ends_with(".svg") {
+        if let Err(msg) = validate_svg_asset_source(src) {
+            return Err(super::ThemeValidationError::from_diag(
+                msg,
+                opendash_core::theme::TemplateDiagnostic::new(rel_path, "unsafe_svg_asset", msg),
+                V2ZipError::BadRequest(msg),
+            ));
+        }
+    } else if rel_path.ends_with(".json")
+        || rel_path.ends_with(".webmanifest")
+        || rel_path.ends_with(".map")
+        || rel_path.ends_with(".gltf")
+    {
+        serde_json::from_slice::<serde_json::Value>(bytes).map_err(|err| {
+            super::ThemeValidationError::from_diag(
+                "Invalid JSON file.",
+                super::diag_from_json_error(rel_path, bytes, &err),
+                V2ZipError::BadRequest("Invalid JSON file."),
+            )
+        })?;
+    }
+    Ok(())
+}

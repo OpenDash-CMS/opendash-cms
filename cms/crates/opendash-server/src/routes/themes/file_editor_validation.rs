@@ -13,11 +13,9 @@ use opendash_core::{
 
 use super::file_editor_fs::{classify_file, diag_err};
 use crate::{
-    package::{
-        V2_MAX_THEME_ASSET_TEXT_BYTES, V2_MAX_THEME_DECODED_BYTES, V2_MAX_THEME_FILES, V2ZipError,
-    },
+    package::{V2_MAX_THEME_DECODED_BYTES, V2_MAX_THEME_FILES, V2ZipError},
     theme::{
-        ThemeValidationError, diag_from_css_error, diag_from_js_error, diag_from_json_error,
+        ThemeValidationError, diag_from_js_error, diag_from_json_error,
         diag_from_template_message, theme_entry_cap_and_allowlist,
         validate_theme_source_maps_detailed_with_loader,
     },
@@ -235,8 +233,7 @@ pub(crate) fn validate_put_candidate_with_extra_loader(
         ));
     }
     let cap = theme_entry_cap_and_allowlist(rel_path)
-        .map_err(|msg| diag_err(rel_path, "disallowed_path", msg))?
-        .min(V2_MAX_THEME_ASSET_TEXT_BYTES);
+        .map_err(|msg| diag_err(rel_path, "disallowed_path", msg))?;
     if bytes.len() > cap {
         return Err(diag_err(
             rel_path,
@@ -244,19 +241,23 @@ pub(crate) fn validate_put_candidate_with_extra_loader(
             format!("The file size exceeds the limit of {cap} bytes."),
         ));
     }
-    let src = std::str::from_utf8(bytes).map_err(|_| {
-        diag_err(
-            rel_path,
-            "invalid_utf8",
-            "File content must be valid UTF-8.",
-        )
-    })?;
+    if class.binary {
+        if class.kind != "asset" || !opendash_core::theme::valid_theme_asset_path(rel_path) {
+            return Err(diag_err(
+                rel_path,
+                "readonly_binary",
+                "Binary uploads are only supported for declared asset extensions under assets/.",
+            ));
+        }
+        crate::theme::validate_binary_asset_bytes(rel_path, bytes)
+            .map_err(|msg| diag_err(rel_path, "unsafe_binary_asset", msg))?;
+    }
     sim_files.insert(rel_path.to_owned(), bytes.to_vec());
     if sim_files.len() > V2_MAX_THEME_FILES {
         return Err(diag_err(
             rel_path,
             "too_many_files",
-            "The theme exceeds the limit of 1024 files.",
+            "The theme exceeds the limit of 4096 files.",
         ));
     }
     let total: usize = sim_files.values().map(Vec::len).sum();
@@ -264,9 +265,24 @@ pub(crate) fn validate_put_candidate_with_extra_loader(
         return Err(diag_err(
             rel_path,
             "theme_too_large",
-            "The total theme size exceeds 64 MiB.",
+            "The total theme size exceeds 128 MiB.",
         ));
     }
+
+    if class.binary {
+        return Ok(PutValidationOutcome {
+            warnings: Vec::new(),
+            synced_block: true,
+        });
+    }
+
+    let src = std::str::from_utf8(bytes).map_err(|_| {
+        diag_err(
+            rel_path,
+            "invalid_utf8",
+            "File content must be valid UTF-8.",
+        )
+    })?;
 
     let mut warnings = Vec::new();
     let mut synced_block = true;
@@ -330,7 +346,7 @@ pub(crate) fn validate_put_candidate_with_extra_loader(
                     "Invalid block path.",
                 ));
             };
-            if !valid_kebab_segment_with_limit(bslug, 32) || !valid_package_id(expected_theme_id) {
+            if !valid_kebab_segment_with_limit(bslug, 64) || !valid_package_id(expected_theme_id) {
                 return Err(diag_err(
                     rel_path,
                     "invalid_block_slug",
@@ -476,30 +492,11 @@ pub(crate) fn validate_put_candidate_with_extra_loader(
             )
             .map_err(|e| diag_err(rel_path, "invalid_pattern_ast", e.to_string()))?;
         }
-        "template" | "template_part" | "page_layout" | "loader_template" => {
+        "template" | "template_part" | "page_layout" | "loader_template" | "block_partial" => {
             validate_theme_sources_for_sim_with_extra(&sim_files, expected_theme_id, extra_loader)?;
         }
         "asset" => {
-            if rel_path.ends_with(".css") {
-                if let Err(msg) = crate::template_sec::validate_trusted_css_breakout_only(src) {
-                    return Err(ThemeValidationError::from_diag(
-                        msg,
-                        diag_from_css_error(rel_path, src, msg),
-                        V2ZipError::BadRequest(msg),
-                    ));
-                }
-            } else if rel_path.ends_with(".json")
-                || rel_path.ends_with(".webmanifest")
-                || rel_path.ends_with(".map")
-            {
-                serde_json::from_slice::<serde_json::Value>(bytes).map_err(|err| {
-                    ThemeValidationError::from_diag(
-                        "Invalid JSON file.",
-                        diag_from_json_error(rel_path, bytes, &err),
-                        V2ZipError::BadRequest("Invalid JSON file."),
-                    )
-                })?;
-            }
+            crate::theme::validate_theme_text_asset_source(rel_path, bytes, src)?;
         }
         "icon" => {
             let name = rel_path
@@ -577,7 +574,10 @@ pub(crate) fn validate_delete_candidate_with_extra_loader(
         }
     }
     let class = classify_file(rel_path);
-    if matches!(class.kind, "template_part" | "loader_template") {
+    if matches!(
+        class.kind,
+        "template_part" | "loader_template" | "block_partial"
+    ) {
         let mut after = sim_files.clone();
         after.remove(rel_path);
         validate_theme_sources_for_sim_with_extra(&after, expected_theme_id, extra_loader)?;

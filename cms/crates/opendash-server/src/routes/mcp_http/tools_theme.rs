@@ -7,29 +7,39 @@ use serde_json::{Value, json};
 use crate::{
     app::AppState,
     auth::{SessionContext, require_api_scope, require_api_scope_for_mutation},
-    package::V2_MAX_THEME_ASSET_TEXT_BYTES,
-    package_fs::{read_bounded_owned_file, remove_file, sha256_hex},
+    package_fs::{remove_file, sha256_hex},
     routes::{
         api_v1::record_bearer_audit,
         themes::{
+            binary_payload::{
+                MAX_MCP_THEME_BINARY_BYTES, PutFileBody, parse_base64_encoding_param,
+                read_theme_file_payload,
+            },
             file_editor::{load_syncable_disk_pkg, refresh_active_theme_runtime},
             file_editor_fs::{
-                classify_file, ensure_safe_parent_dirs, ensure_writable, list_dir_entries,
-                write_file_atomic,
+                apply_override_shadow_flags, ensure_safe_parent_dirs, ensure_writable,
+                list_dir_entries, write_file_atomic,
             },
-            file_editor_validation::{validate_delete_candidate, validate_put_candidate},
+            file_editor_validation::{
+                validate_delete_candidate_with_extra_loader,
+                validate_put_candidate_with_extra_loader,
+            },
         },
     },
     storage::theme::{
-        BatchApplyError, BatchFileOp, EditorAuditActor, apply_theme_files_batch,
-        create_folder_theme, fork_theme_to_folder, resolve_editable_theme, sanitize_rel_path_str,
-        sync_theme_metadata_after_disk_change,
+        BatchApplyError, BatchFileOp, EditorAuditActor,
+        apply_theme_files_batch_with_binary_limit, create_folder_theme, fork_theme_to_folder,
+        load_override_warning_for_write, load_theme_studio_overrides, resolve_editable_theme,
+        sanitize_rel_path_str, sync_theme_metadata_after_disk_change,
     },
 };
 
 use super::{
     dispatch::{err_text, ok_json},
-    tools_theme_lifecycle::{delete_theme, preview_theme_route, reload_theme, validate_theme},
+    tools_theme_lifecycle::{
+        delete_theme, preview_theme_route, reload_theme, reset_theme_studio_overrides_tool,
+        validate_theme,
+    },
 };
 
 pub async fn handle(
@@ -52,6 +62,9 @@ pub async fn handle(
         "reload_theme" => reload_theme(state, headers, themes_root, args).await,
         "delete_theme" => delete_theme(state, headers, themes_root, args).await,
         "preview_theme_route" => preview_theme_route(state, headers, themes_root, args).await,
+        "reset_theme_studio_overrides" => {
+            reset_theme_studio_overrides_tool(state, headers, themes_root, args).await
+        }
         _ => return None,
     })
 }
@@ -184,19 +197,30 @@ async fn list_theme_files(
         Err(e) => return err_text(e.1.to_string()),
     };
     let mut files = Vec::new();
-    if let Some(ref dir) = resolved.theme_dir {
+    let disk_files = if let Some(ref dir) = resolved.theme_dir {
         let _guard = crate::package_fs::gate().read().await;
         if let Err(e) = list_dir_entries(dir, dir, resolved.folder_slug.as_deref(), 0, &mut files) {
             return err_text(e.1.to_string());
         }
         files.sort_by(|a, b| a.path.cmp(&b.path));
-    }
+        crate::theme::load_theme_files_from_dir(dir).ok()
+    } else {
+        None
+    };
+    let override_map =
+        match load_theme_studio_overrides(&state.db, &resolved.theme_id, disk_files.as_ref()).await
+        {
+            Ok(m) => m,
+            Err(e) => return err_text(e.1.to_string()),
+        };
+    apply_override_shadow_flags(&mut files, &override_map);
     ok_json(json!({
         "theme_id": resolved.theme_id,
         "folder_slug": resolved.folder_slug,
         "is_active": resolved.is_active,
         "editable": resolved.editable,
         "readonly_reason": resolved.readonly_reason,
+        "active_studio_overrides": override_map.active_overrides,
         "files": files,
     }))
 }
@@ -216,14 +240,15 @@ async fn read_theme_file(
     ) else {
         return err_text("`slug` and `path` are required.".into());
     };
+    let force_base64 =
+        match parse_base64_encoding_param(args.get("encoding").and_then(Value::as_str)) {
+            Ok(v) => v,
+            Err(e) => return err_text(e.1.to_string()),
+        };
     let rel_path = match sanitize_rel_path_str(raw_path) {
         Ok(p) => p,
         Err(e) => return err_text(e.1.to_string()),
     };
-    let class = classify_file(&rel_path);
-    if class.binary {
-        return err_text("Binary file cannot be read as UTF-8 text.".into());
-    }
     let resolved = match resolve_editable_theme(
         &state.db,
         themes_root,
@@ -239,27 +264,17 @@ async fn read_theme_file(
         return err_text("Theme does not support direct file reads.".into());
     };
     let _guard = crate::package_fs::gate().read().await;
-    let target = dir.join(&rel_path);
-    if !target.is_file() {
-        return err_text("Theme file not found.".into());
+    match read_theme_file_payload(
+        dir,
+        &rel_path,
+        resolved.editable,
+        force_base64,
+        MAX_MCP_THEME_BINARY_BYTES,
+        true,
+    ) {
+        Ok(payload) => ok_json(payload.json),
+        Err(e) => err_text(e.1.to_string()),
     }
-    let cap = crate::theme::theme_entry_cap_and_allowlist(&rel_path)
-        .unwrap_or(V2_MAX_THEME_ASSET_TEXT_BYTES)
-        .min(V2_MAX_THEME_ASSET_TEXT_BYTES);
-    let Some(bytes) = read_bounded_owned_file(dir, &target, cap) else {
-        return err_text("Failed to read bounded theme file.".into());
-    };
-    let Ok(content) = String::from_utf8(bytes.clone()) else {
-        return err_text("File is not valid UTF-8.".into());
-    };
-    ok_json(json!({
-        "path": rel_path,
-        "content": content,
-        "size": bytes.len(),
-        "etag": format!("\"{}\"", sha256_hex(&bytes)),
-        "kind": class.kind,
-        "editable": class.editable && resolved.editable,
-    }))
 }
 
 async fn write_theme_file(
@@ -272,15 +287,25 @@ async fn write_theme_file(
         Ok(v) => v,
         Err(e) => return e,
     };
-    let (Some(slug), Some(raw_path), Some(content)) = (
+    let (Some(slug), Some(raw_path)) = (
         args.get("slug").and_then(Value::as_str),
         args.get("path").and_then(Value::as_str),
-        args.get("content").and_then(Value::as_str),
     ) else {
-        return err_text("`slug`, `path`, and `content` are required.".into());
+        return err_text("`slug` and `path` are required.".into());
+    };
+    let body = PutFileBody {
+        content: args.get("content").and_then(Value::as_str).map(str::to_owned),
+        content_base64: args
+            .get("content_base64")
+            .and_then(Value::as_str)
+            .map(str::to_owned),
     };
     let rel_path = match sanitize_rel_path_str(raw_path) {
         Ok(p) => p,
+        Err(e) => return err_text(e.1.to_string()),
+    };
+    let bytes = match body.decode_bytes(&rel_path, MAX_MCP_THEME_BINARY_BYTES, true) {
+        Ok(b) => b,
         Err(e) => return err_text(e.1.to_string()),
     };
     let resolved = match resolve_editable_theme(
@@ -305,11 +330,31 @@ async fn write_theme_file(
             Err(e) => return err_text(e),
         }
     };
-    let outcome = match validate_put_candidate(
+    let override_warning = match load_override_warning_for_write(
+        &state.db,
+        &resolved.theme_id,
+        &sim_files,
+        &rel_path,
+        &bytes,
+    )
+    .await
+    {
+        Ok(w) => w,
+        Err(e) => return err_text(e.1.to_string()),
+    };
+    let extra_loader =
+        crate::storage::plugin_templates::collect_plugin_loader_templates_for_theme_files(
+            &state.db,
+            &state.coordinator.paths().plugins_dir(),
+            &sim_files,
+        )
+        .await;
+    let mut outcome = match validate_put_candidate_with_extra_loader(
         sim_files,
         &rel_path,
-        content.as_bytes(),
+        &bytes,
         &resolved.theme_id,
+        &extra_loader,
     ) {
         Ok(o) => o,
         Err(val) => {
@@ -322,6 +367,9 @@ async fn write_theme_file(
             );
         }
     };
+    if let Some(warning) = override_warning {
+        outcome.warnings.push(warning);
+    }
     let target = dir.join(&rel_path);
     let created;
     let is_active;
@@ -331,7 +379,7 @@ async fn write_theme_file(
         if let Err(e) = ensure_safe_parent_dirs(dir, &target) {
             return err_text(e.1.to_string());
         }
-        if let Err(e) = write_file_atomic(&target, content.as_bytes()) {
+        if let Err(e) = write_file_atomic(&target, &bytes) {
             return err_text(e.1.to_string());
         }
         let sync_pkg = match load_syncable_disk_pkg(dir) {
@@ -371,7 +419,8 @@ async fn write_theme_file(
     .await;
     ok_json(json!({
         "path": rel_path,
-        "etag": format!("\"{}\"", sha256_hex(content.as_bytes())),
+        "etag": format!("\"{}\"", sha256_hex(&bytes)),
+        "size": bytes.len(),
         "created": created,
         "synced_block": outcome.synced_block,
         "is_active": is_active,
@@ -400,7 +449,16 @@ async fn write_theme_files(
         Err(e) => return err_text(format!("Invalid `files` payload: {e}")),
     };
     let audit = mcp_actor(&authed);
-    match apply_theme_files_batch(state, themes_root, slug.trim(), &ops, &audit).await {
+    match apply_theme_files_batch_with_binary_limit(
+        state,
+        themes_root,
+        slug.trim(),
+        &ops,
+        &audit,
+        MAX_MCP_THEME_BINARY_BYTES,
+    )
+    .await
+    {
         Ok(out) => {
             record_bearer_audit(
                 &state.db,
@@ -472,7 +530,19 @@ async fn delete_theme_file(
             Err(e) => return err_text(e),
         }
     };
-    if let Err(val) = validate_delete_candidate(&sim_files, &rel_path, &resolved.theme_id) {
+    let extra_loader =
+        crate::storage::plugin_templates::collect_plugin_loader_templates_for_theme_files(
+            &state.db,
+            &state.coordinator.paths().plugins_dir(),
+            &sim_files,
+        )
+        .await;
+    if let Err(val) = validate_delete_candidate_with_extra_loader(
+        &sim_files,
+        &rel_path,
+        &resolved.theme_id,
+        &extra_loader,
+    ) {
         return err_text(
             serde_json::to_string_pretty(&json!({
                 "error": val.summary,

@@ -104,6 +104,10 @@ mod tests {
 
 /// Extract optional editable `<!-- od:layout {"key":"main"} -->` region.
 /// Returns `Ok(None)` when absent (pure-MiniJinja / `extends` templates).
+pub(crate) fn template_has_layout_region(source: &str) -> bool {
+    region_ranges(source).is_ok_and(|opt| opt.is_some())
+}
+
 pub fn parse_optional_layout_region(
     source: &str,
     catalog: &RegistryCatalog<RegisteredBlockSchema>,
