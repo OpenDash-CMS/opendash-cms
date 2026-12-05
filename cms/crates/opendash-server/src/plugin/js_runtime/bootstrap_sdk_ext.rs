@@ -219,6 +219,56 @@ pub(super) const OD_BOOTSTRAP_SDK_EXT_JS: &str = r#"
           }).data;
         },
       }),
+      taxonomy: Object.freeze({
+        create(opts) {
+          const o = opts && typeof opts === "object" ? opts : {};
+          const req = {
+            op: "taxonomy_create",
+            kind: String(o.kind == null ? "" : o.kind),
+            name: String(o.name == null ? "" : o.name),
+          };
+          if (o.slug != null) req.slug = String(o.slug);
+          const pid = o.parent_id !== undefined ? o.parent_id : o.parentId;
+          if (pid != null) req.parent_id = Number(pid);
+          if (o.locale != null) req.locale = String(o.locale);
+          if (o.description != null) req.description = String(o.description);
+          const so = o.sort_order !== undefined ? o.sort_order : o.sortOrder;
+          if (so != null) req.sort_order = Number(so);
+          const img = o.featured_image_media_id !== undefined ? o.featured_image_media_id : o.featuredImageMediaId;
+          if (img != null) req.featured_image_media_id = String(img);
+          if (o.values && typeof o.values === "object") req.values = o.values;
+          return _invoke(req).data.term;
+        },
+        update(opts) {
+          const o = opts && typeof opts === "object" ? opts : {};
+          const ev = o.expected_version !== undefined ? o.expected_version : o.expectedVersion;
+          const req = {
+            op: "taxonomy_update",
+            id: Number(o.id),
+            expected_version: Number(ev),
+          };
+          if (o.name != null) req.name = String(o.name);
+          if (o.slug != null) req.slug = String(o.slug);
+          const pid = o.parent_id !== undefined ? o.parent_id : o.parentId;
+          if (pid !== undefined) req.parent_id = pid === null ? null : Number(pid);
+          if (o.description != null) req.description = String(o.description);
+          const so = o.sort_order !== undefined ? o.sort_order : o.sortOrder;
+          if (so != null) req.sort_order = Number(so);
+          const img = o.featured_image_media_id !== undefined ? o.featured_image_media_id : o.featuredImageMediaId;
+          if (img !== undefined) req.featured_image_media_id = img === null ? null : String(img);
+          if (o.values && typeof o.values === "object") req.values = o.values;
+          return _invoke(req).data.term;
+        },
+        delete(opts) {
+          const o = opts && typeof opts === "object" ? opts : {};
+          const ev = o.expected_version !== undefined ? o.expected_version : o.expectedVersion;
+          return _invoke({
+            op: "taxonomy_delete",
+            id: Number(o.id),
+            expected_version: Number(ev),
+          }).data;
+        },
+      }),
     };
   };
 })();

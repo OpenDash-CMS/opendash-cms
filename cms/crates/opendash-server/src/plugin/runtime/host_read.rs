@@ -75,6 +75,8 @@ pub(super) fn project_entry_for_host(
         "status": entry.publication_status,
         "version": entry.version,
         "locale": entry.locale,
+        "menu_order": entry.menu_order,
+        "updated_at": entry.updated_at,
         "values": filtered_values,
         "term_ids": entry.term_ids,
     })

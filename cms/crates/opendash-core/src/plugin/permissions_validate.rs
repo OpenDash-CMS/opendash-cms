@@ -199,6 +199,7 @@ pub(crate) fn validate_actions(
                 | "kv_list"
                 | "db_read"
                 | "taxonomy_read"
+                | "taxonomy_write"
                 | "media_read"
                 | "media_write"
                 | "site_options_read"
@@ -352,6 +353,7 @@ pub(crate) fn validate_routes(
                 | "http"
                 | "mail_send"
                 | "taxonomy_read"
+                | "taxonomy_write"
                 | "media_read"
                 | "media_write"
                 | "site_options_read"
@@ -467,27 +469,7 @@ pub(crate) fn validate_plugin_manifest_rules(manifest: &PluginManifest) -> Resul
             "v3 extension features (plugin.js, filters, settings_schema, options_pages, v3 permissions, v3 lifecycle hooks) require manifest_schema >= 3 and a min_host_version declaration.",
         );
     }
-    let uses_v4_features = !manifest.permissions.custom_hooks_emit.is_empty()
-        || manifest.permissions.media_write
-        || manifest.routes.iter().any(|r| r.accepts_multipart)
-        || manifest.hooks.iter().chain(manifest.filters.iter()).any(|sub| {
-            matches!(sub, crate::hooks::HookSubscriptionDecl::Detailed { .. }) || sub.is_custom()
-        })
-        || manifest.actions.iter().any(|a| {
-            a.capabilities
-                .iter()
-                .any(|c| matches!(c.as_str(), "custom_hooks" | "media_write"))
-        })
-        || manifest.routes.iter().any(|r| {
-            r.capabilities
-                .iter()
-                .any(|c| matches!(c.as_str(), "custom_hooks" | "media_write"))
-        });
-    if uses_v4_features && (manifest.manifest_schema < 4 || manifest.min_host_version.is_none()) {
-        return Err(
-            "v4 extensibility features (custom hooks/filters, subscription priority) require manifest_schema >= 4 and a min_host_version declaration.",
-        );
-    }
+    super::routes_actions::validate_v4_manifest_gate(manifest)?;
     validate_min_host_version(manifest.min_host_version.as_deref())?;
     crate::plugin::validate_cron_decls(&manifest.cron)?;
     if uses_lifecycle_v011

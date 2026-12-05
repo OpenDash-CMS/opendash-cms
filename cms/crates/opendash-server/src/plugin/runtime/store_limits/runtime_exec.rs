@@ -344,6 +344,7 @@ impl PluginRuntime {
             principal,
             action_capabilities: action_capabilities.clone(),
             dispatch_depth: extras.dispatch_depth,
+            actor_user_id: actor_fence.as_ref().map(|f| f.user_id),
             upload_scope_id: extras.upload_scope_id,
             has_active_mutation_lease: extras.has_active_mutation_lease,
             hook_dispatcher: self.hook_dispatcher.clone(),

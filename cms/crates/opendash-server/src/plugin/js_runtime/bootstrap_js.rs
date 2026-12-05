@@ -245,20 +245,28 @@ pub(super) const OD_BOOTSTRAP_JS: &str = r#"
       },
       list(params, maybeOpts) {
         let req;
+        const copyExt = (src) => {
+          if (src.locale !== undefined && src.locale !== null) req.locale = String(src.locale);
+          if (src.limit !== undefined && src.limit !== null) req.limit = Number(src.limit);
+          if (src.offset !== undefined && src.offset !== null) req.offset = Number(src.offset);
+          if (src.published_only !== undefined && src.published_only !== null) req.published_only = Boolean(src.published_only);
+          const taxKey = src.taxonomy_key !== undefined ? src.taxonomy_key : src.taxonomyKey;
+          if (taxKey !== undefined && taxKey !== null) req.taxonomy_key = String(taxKey);
+          const termSlug = src.term_slug !== undefined ? src.term_slug : src.termSlug;
+          if (termSlug !== undefined && termSlug !== null) req.term_slug = String(termSlug);
+          if (src.search !== undefined && src.search !== null) req.search = String(src.search);
+          if (src.sort !== undefined && src.sort !== null) req.sort = String(src.sort);
+          const ff = src.field_filters !== undefined ? src.field_filters : src.fieldFilters;
+          if (ff && typeof ff === "object" && !Array.isArray(ff)) req.field_filters = ff;
+        };
         if (typeof params === "string") {
           const opts = (maybeOpts && typeof maybeOpts === "object") ? maybeOpts : {};
           req = { op: "content_list", type_key: params };
-          if (opts.locale !== undefined && opts.locale !== null) req.locale = String(opts.locale);
-          if (opts.limit !== undefined && opts.limit !== null) req.limit = Number(opts.limit);
-          if (opts.offset !== undefined && opts.offset !== null) req.offset = Number(opts.offset);
-          if (opts.published_only !== undefined && opts.published_only !== null) req.published_only = Boolean(opts.published_only);
+          copyExt(opts);
         } else {
           const p = (params && typeof params === "object") ? params : {};
           req = { op: "content_list", type_key: String(p.type_key || "") };
-          if (p.locale !== undefined && p.locale !== null) req.locale = String(p.locale);
-          if (p.limit !== undefined && p.limit !== null) req.limit = Number(p.limit);
-          if (p.offset !== undefined && p.offset !== null) req.offset = Number(p.offset);
-          if (p.published_only !== undefined && p.published_only !== null) req.published_only = Boolean(p.published_only);
+          copyExt(p);
         }
         return _invoke(req).data;
       },

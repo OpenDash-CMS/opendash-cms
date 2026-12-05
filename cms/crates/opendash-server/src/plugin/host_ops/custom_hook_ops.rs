@@ -60,6 +60,41 @@ pub(super) fn check_custom_hook_read_policy(
     }
 }
 
+pub(super) fn check_p4_read_policy(
+    manifest: &PluginManifest,
+    execution_mode: HookExecutionMode,
+    principal: ExecutionPrincipal,
+    action_caps: Option<&[String]>,
+    req: &HostReadRequest,
+) -> Result<(), &'static str> {
+    match req {
+        HostReadRequest::CustomHookEmit(_) | HostReadRequest::CustomFilterApply(_) => {
+            check_custom_hook_read_policy(manifest, execution_mode, action_caps, req)
+        }
+        HostReadRequest::MediaUpload(_) | HostReadRequest::MediaDelete(_) => {
+            media_ops::check_media_write_policy(
+                manifest,
+                execution_mode,
+                principal,
+                action_caps,
+                req,
+            )
+        }
+        HostReadRequest::TaxonomyCreate(_)
+        | HostReadRequest::TaxonomyUpdate(_)
+        | HostReadRequest::TaxonomyDelete(_) => {
+            taxonomy_ops::check_taxonomy_write_policy(
+                manifest,
+                execution_mode,
+                principal,
+                action_caps,
+                req,
+            )
+        }
+        _ => Err("unsupported_p4_host_request"),
+    }
+}
+
 fn dispatch_via_ipc(ctx: &mut HostContext, req: HostReadRequest) -> HostOperationResponse {
     if let Err(msg) = check_custom_hook_read_policy(
         &ctx.manifest,
@@ -106,6 +141,15 @@ pub(super) fn try_dispatch_ext_host_op(
         }
         HostOperationRequest::MediaDelete(r) => {
             Ok(media_ops::handle_media_op(ctx, HostReadRequest::MediaDelete(r)))
+        }
+        HostOperationRequest::TaxonomyCreate(r) => {
+            Ok(taxonomy_ops::handle_taxonomy_write_op(ctx, HostReadRequest::TaxonomyCreate(r)))
+        }
+        HostOperationRequest::TaxonomyUpdate(r) => {
+            Ok(taxonomy_ops::handle_taxonomy_write_op(ctx, HostReadRequest::TaxonomyUpdate(r)))
+        }
+        HostOperationRequest::TaxonomyDelete(r) => {
+            Ok(taxonomy_ops::handle_taxonomy_write_op(ctx, HostReadRequest::TaxonomyDelete(r)))
         }
         other => Err(other),
     }

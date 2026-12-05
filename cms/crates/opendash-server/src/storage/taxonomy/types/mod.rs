@@ -28,3 +28,5 @@ mod max_category_depth;
 pub use max_category_depth::*;
 mod create_term_with_locale;
 pub use create_term_with_locale::*;
+mod host_write;
+pub use host_write::*;

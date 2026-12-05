@@ -170,72 +170,24 @@ pub async fn execute_host_read_request_for_owner_with_roots(
             limit,
             offset,
             published_only,
+            ext,
         } => {
-            if !opendash_core::content::valid_content_type_key(&type_key) {
-                return HostOperationResponse::err("Invalid content type.");
-            }
-            let effective_opt =
-                match crate::storage::content::load_effective_content_schema(db, &type_key).await {
-                    Ok(opt) => opt,
-                    Err(e) => return HostOperationResponse::err(e.1.to_string()),
-                };
-            let Some(effective) = effective_opt else {
-                return HostOperationResponse::ok_data(json!({ "items": [], "total": 0 }));
-            };
-            if is_public_scope
-                && (effective.base.status != ProviderStatus::Active
-                    || !effective.base.descriptor.settings.public)
-            {
-                return HostOperationResponse::ok_data(json!({ "items": [], "total": 0 }));
-            }
-            let resolved_locale = match locale {
-                Some(raw) => match settings::resolve_requested_locale(db, Some(&raw)).await {
-                    Ok(l) => Some(l),
-                    Err(e) => return HostOperationResponse::err(e.1.to_string()),
-                },
-                None => None,
-            };
-            let clamped_limit = limit.unwrap_or(20).clamp(1, 50) as i64;
-            let clamped_offset = offset.unwrap_or(0).min(10_000) as i64;
-            let eff_published = is_public_scope || published_only.unwrap_or(false);
-            let filters = entries::EntryFilters {
-                category_id: None,
-                tag_id: None,
-                taxonomy_key: None,
-                term_id: None,
-                include_descendants: false,
-                locale: resolved_locale.clone(),
-            };
-            let (rows, total) = match plugin_storage::list_entries_for_host(
+            super::host_read_ext::handle_content_list_read(
                 db,
-                &type_key,
-                clamped_limit,
-                clamped_offset,
-                filters,
-                eff_published,
+                owner_kind,
+                manifest,
+                action_caps,
+                actor_role,
                 is_public_scope,
+                principal == ExecutionPrincipal::Admin,
+                type_key,
+                locale,
+                limit,
+                offset,
+                published_only,
+                ext,
             )
             .await
-            {
-                Ok(result) => result,
-                Err(e) => return HostOperationResponse::err(e.1.to_string()),
-            };
-            let items: Vec<Value> = rows
-                .into_iter()
-                .map(|entry| {
-                    project_entry_for_host(
-                        owner_kind,
-                        manifest,
-                        action_caps,
-                        actor_role,
-                        is_public_scope,
-                        &type_key,
-                        &effective,
-                        entry,
-                    )
-                })
-                .collect();
-            HostOperationResponse::ok_data(json!({ "items": items, "total": total }))
         }
         HostReadRequest::ContentTrashGet {
             type_key,
@@ -530,7 +482,10 @@ pub async fn execute_host_read_request_for_owner_with_roots(
         HostReadRequest::CustomHookEmit(_)
         | HostReadRequest::CustomFilterApply(_)
         | HostReadRequest::MediaUpload(_)
-        | HostReadRequest::MediaDelete(_) => {
+        | HostReadRequest::MediaDelete(_)
+        | HostReadRequest::TaxonomyCreate(_)
+        | HostReadRequest::TaxonomyUpdate(_)
+        | HostReadRequest::TaxonomyDelete(_) => {
             HostOperationResponse::err("P4 host operation requires runtime extras.")
         }
     }

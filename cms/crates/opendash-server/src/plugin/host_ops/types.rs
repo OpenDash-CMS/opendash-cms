@@ -155,6 +155,8 @@ pub enum HostReadRequest {
         offset: Option<usize>,
         #[serde(default)]
         published_only: Option<bool>,
+        #[serde(flatten)]
+        ext: ContentListExtReq,
     },
     ContentTrashGet {
         type_key: String,
@@ -277,6 +279,9 @@ pub enum HostReadRequest {
     CustomFilterApply(CustomFilterApplyReq),
     MediaUpload(MediaUploadReq),
     MediaDelete(MediaDeleteReq),
+    TaxonomyCreate(TaxonomyCreateReq),
+    TaxonomyUpdate(TaxonomyUpdateReq),
+    TaxonomyDelete(TaxonomyDeleteReq),
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -373,6 +378,8 @@ pub enum HostOperationRequest {
         offset: Option<usize>,
         #[serde(default)]
         published_only: Option<bool>,
+        #[serde(flatten)]
+        ext: ContentListExtReq,
     },
     ContentTrashGet {
         type_key: String,
@@ -526,6 +533,9 @@ pub enum HostOperationRequest {
     CustomFilterApply(CustomFilterApplyReq),
     MediaUpload(MediaUploadReq),
     MediaDelete(MediaDeleteReq),
+    TaxonomyCreate(TaxonomyCreateReq),
+    TaxonomyUpdate(TaxonomyUpdateReq),
+    TaxonomyDelete(TaxonomyDeleteReq),
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]

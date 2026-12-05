@@ -318,6 +318,7 @@ pub(crate) struct WorkerExecParams {
     pub(crate) principal: ExecutionPrincipal,
     pub(crate) action_capabilities: Option<Vec<String>>,
     pub(crate) dispatch_depth: u8,
+    pub(crate) actor_user_id: Option<i64>,
     pub(crate) upload_scope_id: Option<String>,
     pub(crate) has_active_mutation_lease: bool,
     pub(crate) hook_dispatcher:
@@ -458,6 +459,7 @@ impl WarmWorkerPool {
                         let principal = params.principal;
                         let extras = HostReadExtras {
                             dispatch_depth: params.dispatch_depth,
+                            actor_user_id: params.actor_user_id,
                             remaining_budget: Some(rem),
                             hook_dispatcher: params
                                 .hook_dispatcher

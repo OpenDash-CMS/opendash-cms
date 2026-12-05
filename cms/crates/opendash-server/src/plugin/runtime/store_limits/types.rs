@@ -76,6 +76,7 @@ pub struct RuntimeExecExtras {
 #[derive(Clone, Default)]
 pub struct HostReadExtras {
     pub dispatch_depth: u8,
+    pub actor_user_id: Option<i64>,
     pub remaining_budget: Option<Duration>,
     pub hook_dispatcher: Option<std::sync::Weak<crate::hooks::HookDispatcher>>,
     pub upload_scope_id: Option<String>,

@@ -23,6 +23,9 @@ pub async fn execute_host_read_request_for_owner_with_extras(
             | HostReadRequest::CustomFilterApply(_)
             | HostReadRequest::MediaUpload(_)
             | HostReadRequest::MediaDelete(_)
+            | HostReadRequest::TaxonomyCreate(_)
+            | HostReadRequest::TaxonomyUpdate(_)
+            | HostReadRequest::TaxonomyDelete(_)
     ) {
         return execute_host_read_request_for_owner_with_roots(
             db,
@@ -225,6 +228,307 @@ pub async fn execute_host_read_request_for_owner_with_extras(
                 Err(e) => HostOperationResponse::err(e.1.to_string()),
             }
         }
+        HostReadRequest::TaxonomyCreate(req) => {
+            let Some(coordinator) = extras.coordinator.as_ref() else {
+                return HostOperationResponse::err("SiteCoordinator is unavailable.");
+            };
+            let Ok(actor) = resolve_taxonomy_write_actor(principal, extras.actor_user_id) else {
+                return HostOperationResponse::err("permission_denied: authenticated_actor_required");
+            };
+            match taxonomy::create_term_for_host(
+                db,
+                coordinator,
+                extras.has_active_mutation_lease,
+                actor,
+                &req.kind,
+                &req.name,
+                req.slug.as_deref(),
+                req.parent_id,
+                req.locale.as_deref(),
+                req.description.as_deref(),
+                req.sort_order,
+                req.featured_image_media_id.as_deref(),
+                req.values.as_ref(),
+            )
+            .await
+            {
+                Ok(term) => HostOperationResponse::ok_data(json!({ "term": term })),
+                Err(e) => HostOperationResponse::err(e.1.to_string()),
+            }
+        }
+        HostReadRequest::TaxonomyUpdate(req) => {
+            let Some(coordinator) = extras.coordinator.as_ref() else {
+                return HostOperationResponse::err("SiteCoordinator is unavailable.");
+            };
+            let Ok(actor) = resolve_taxonomy_write_actor(principal, extras.actor_user_id) else {
+                return HostOperationResponse::err("permission_denied: authenticated_actor_required");
+            };
+            let parent_id = match req.parent_id {
+                opendash_core::content::PatchField::Omitted => None,
+                opendash_core::content::PatchField::Clear => Some(None),
+                opendash_core::content::PatchField::Set(v) => Some(Some(v)),
+            };
+            let featured_image_media_id = match req.featured_image_media_id {
+                opendash_core::content::PatchField::Omitted => None,
+                opendash_core::content::PatchField::Clear => Some(None),
+                opendash_core::content::PatchField::Set(ref v) => Some(Some(v.as_str())),
+            };
+            match taxonomy::patch_term_for_host(
+                db,
+                coordinator,
+                extras.has_active_mutation_lease,
+                actor,
+                req.id,
+                req.expected_version,
+                req.name.as_deref(),
+                req.slug.as_deref(),
+                parent_id,
+                req.description.as_deref(),
+                req.sort_order,
+                featured_image_media_id,
+                req.values.as_ref(),
+            )
+            .await
+            {
+                Ok(term) => HostOperationResponse::ok_data(json!({ "term": term })),
+                Err(e) => HostOperationResponse::err(e.1.to_string()),
+            }
+        }
+        HostReadRequest::TaxonomyDelete(req) => {
+            let Some(coordinator) = extras.coordinator.as_ref() else {
+                return HostOperationResponse::err("SiteCoordinator is unavailable.");
+            };
+            let Ok(actor) = resolve_taxonomy_write_actor(principal, extras.actor_user_id) else {
+                return HostOperationResponse::err("permission_denied: authenticated_actor_required");
+            };
+            match taxonomy::delete_term_for_host(
+                db,
+                coordinator,
+                extras.has_active_mutation_lease,
+                actor,
+                req.id,
+                req.expected_version,
+            )
+            .await
+            {
+                Ok(()) => HostOperationResponse::ok_data(json!({ "deleted": true, "id": req.id })),
+                Err(e) => HostOperationResponse::err(e.1.to_string()),
+            }
+        }
         _ => unreachable!(),
     }
+}
+
+fn resolve_taxonomy_write_actor(
+    principal: ExecutionPrincipal,
+    actor_user_id: Option<i64>,
+) -> Result<taxonomy::TaxonomyWriteActor, ()> {
+    match principal {
+        ExecutionPrincipal::System => Ok(taxonomy::TaxonomyWriteActor::System),
+        ExecutionPrincipal::Admin => Ok(match actor_user_id {
+            Some(id) => taxonomy::TaxonomyWriteActor::User {
+                id,
+                role: crate::auth::Role::Admin,
+            },
+            None => taxonomy::TaxonomyWriteActor::System,
+        }),
+        ExecutionPrincipal::Editor => actor_user_id
+            .map(|id| taxonomy::TaxonomyWriteActor::User {
+                id,
+                role: crate::auth::Role::Editor,
+            })
+            .ok_or(()),
+        ExecutionPrincipal::Public => Err(()),
+    }
+}
+
+#[allow(clippy::too_many_arguments)]
+pub(super) async fn handle_content_list_read(
+    db: &SqlitePool,
+    owner_kind: ExtensionOwnerKind,
+    manifest: &PluginManifest,
+    action_caps: Option<&[String]>,
+    actor_role: FieldRole,
+    is_public_scope: bool,
+    actor_is_admin: bool,
+    type_key: String,
+    locale: Option<String>,
+    limit: Option<usize>,
+    offset: Option<usize>,
+    published_only: Option<bool>,
+    ext: host_ops::ContentListExtReq,
+) -> HostOperationResponse {
+    if !opendash_core::content::valid_content_type_key(&type_key) {
+        return HostOperationResponse::err("Invalid content type.");
+    }
+    let effective_opt =
+        match crate::storage::content::load_effective_content_schema(db, &type_key).await {
+            Ok(opt) => opt,
+            Err(e) => return HostOperationResponse::err(e.1.to_string()),
+        };
+    let Some(effective) = effective_opt else {
+        return HostOperationResponse::ok_data(json!({ "items": [], "total": 0 }));
+    };
+    if is_public_scope
+        && (effective.base.status != ProviderStatus::Active
+            || !effective.base.descriptor.settings.public)
+    {
+        return HostOperationResponse::ok_data(json!({ "items": [], "total": 0 }));
+    }
+    let resolved_locale = match locale {
+        Some(raw) => match settings::resolve_requested_locale(db, Some(&raw)).await {
+            Ok(l) => Some(l),
+            Err(e) => return HostOperationResponse::err(e.1.to_string()),
+        },
+        None => None,
+    };
+    let taxonomy_key = ext
+        .taxonomy_key
+        .map(|s| s.trim().to_owned())
+        .filter(|s| !s.is_empty());
+    let term_slug = ext
+        .term_slug
+        .map(|s| s.trim().to_owned())
+        .filter(|s| !s.is_empty());
+    if taxonomy_key.is_some() != term_slug.is_some() {
+        return HostOperationResponse::err(
+            "taxonomy_key and term_slug must both be provided when filtering by taxonomy term.",
+        );
+    }
+    if let Some(ref tk) = taxonomy_key
+        && !opendash_core::content::valid_content_type_key(tk)
+    {
+        return HostOperationResponse::err("Invalid taxonomy_key.");
+    }
+    if let Some(ref ts) = term_slug
+        && !opendash_core::id::valid_kebab_segment_with_limit(ts, 64)
+    {
+        return HostOperationResponse::err("Invalid term_slug.");
+    }
+    let search = match ext.search {
+        Some(raw) => {
+            let trimmed = raw.trim().to_owned();
+            if trimmed.is_empty() {
+                None
+            } else if trimmed.chars().count() > 120 {
+                return HostOperationResponse::err("search query must not exceed 120 characters.");
+            } else {
+                Some(trimmed)
+            }
+        }
+        None => None,
+    };
+    if ext.field_filters.len() > 4 {
+        return HostOperationResponse::err("At most 4 field_filters are permitted.");
+    }
+    let mut validated_filters = Vec::with_capacity(ext.field_filters.len());
+    for (key, val) in ext.field_filters {
+        let valid_key = !key.is_empty()
+            && key
+                .bytes()
+                .next()
+                .is_some_and(|b| b.is_ascii_alphabetic() || b == b'_')
+            && key
+                .bytes()
+                .all(|b| b.is_ascii_alphanumeric() || b == b'_');
+        if !valid_key {
+            return HostOperationResponse::err("Invalid field_filters key.");
+        }
+        let Some(fe) = effective.effective_fields.get(&key) else {
+            return HostOperationResponse::err("Invalid or inaccessible field in field_filters.");
+        };
+        let allowed = plugin_can_read_field_for_owner(
+            owner_kind,
+            manifest,
+            action_caps,
+            actor_role,
+            &type_key,
+            fe,
+        ) && (!is_public_scope
+            || fe.definition.effective_acl().2 == PublicExposure::Public);
+        if !allowed {
+            return HostOperationResponse::err("Invalid or inaccessible field in field_filters.");
+        }
+        let scalar = match fe.definition.field_type {
+            FieldType::Boolean => match val {
+                Value::Bool(b) => entries::HostScalarFilter::Bool(b),
+                _ => {
+                    return HostOperationResponse::err(
+                        "Boolean field_filter requires a boolean value.",
+                    );
+                }
+            },
+            FieldType::Number | FieldType::Range => {
+                match val.as_f64().filter(|n| n.is_finite()) {
+                    Some(n) => entries::HostScalarFilter::Number(n),
+                    None => {
+                        return HostOperationResponse::err(
+                            "Numeric field_filter requires a finite number.",
+                        );
+                    }
+                }
+            }
+            FieldType::Text
+            | FieldType::Textarea
+            | FieldType::Select
+            | FieldType::RadioButtons
+            | FieldType::Email
+            | FieldType::Url
+            | FieldType::Date
+            | FieldType::Datetime
+            | FieldType::Time
+            | FieldType::Color => match val {
+                Value::String(s) => entries::HostScalarFilter::Text(s),
+                _ => {
+                    return HostOperationResponse::err(
+                        "String field_filter requires a string value.",
+                    );
+                }
+            },
+            _ => {
+                return HostOperationResponse::err(
+                    "Unsupported field type in field_filters (only scalar text, number, and boolean fields are supported).",
+                );
+            }
+        };
+        validated_filters.push((key, scalar));
+    }
+    let clamped_limit = limit.unwrap_or(20).clamp(1, 100) as i64;
+    let clamped_offset = offset.unwrap_or(0).min(10_000) as i64;
+    let eff_published = is_public_scope || published_only.unwrap_or(false);
+    let params = entries::HostContentListParams {
+        type_key: type_key.clone(),
+        locale: resolved_locale,
+        limit: clamped_limit,
+        offset: clamped_offset,
+        published_only: eff_published,
+        enforce_public_locale: is_public_scope,
+        is_public_scope,
+        actor_is_admin,
+        taxonomy_key,
+        term_slug,
+        search,
+        sort: ext.sort.unwrap_or_default(),
+        field_filters: validated_filters,
+    };
+    let (rows, total) = match entries::list_host_entries_extended(db, &params).await {
+        Ok(result) => result,
+        Err(e) => return HostOperationResponse::err(e.1.to_string()),
+    };
+    let items: Vec<Value> = rows
+        .into_iter()
+        .map(|entry| {
+            super::super::project_entry_for_host(
+                owner_kind,
+                manifest,
+                action_caps,
+                actor_role,
+                is_public_scope,
+                &type_key,
+                &effective,
+                entry,
+            )
+        })
+        .collect();
+    HostOperationResponse::ok_data(json!({ "items": items, "total": total }))
 }

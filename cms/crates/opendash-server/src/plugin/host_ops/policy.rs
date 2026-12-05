@@ -188,16 +188,14 @@ pub fn check_read_policy(
         HostReadRequest::TemplateRender { .. } => {
             template_ops::check_template_render_policy(execution_mode)?;
         }
-        HostReadRequest::CustomHookEmit(_) | HostReadRequest::CustomFilterApply(_) => {
-            custom_hook_ops::check_custom_hook_read_policy(
-                manifest,
-                execution_mode,
-                action_caps,
-                req,
-            )?;
-        }
-        HostReadRequest::MediaUpload(_) | HostReadRequest::MediaDelete(_) => {
-            media_ops::check_media_write_policy(
+        req @ (HostReadRequest::CustomHookEmit(_)
+        | HostReadRequest::CustomFilterApply(_)
+        | HostReadRequest::MediaUpload(_)
+        | HostReadRequest::MediaDelete(_)
+        | HostReadRequest::TaxonomyCreate(_)
+        | HostReadRequest::TaxonomyUpdate(_)
+        | HostReadRequest::TaxonomyDelete(_)) => {
+            custom_hook_ops::check_p4_read_policy(
                 manifest,
                 execution_mode,
                 principal,
@@ -426,6 +424,7 @@ pub fn handle_host_call(ctx: &mut HostContext, req_json: &str) -> HostOperationR
             limit,
             offset,
             published_only,
+            ext,
         } => dispatch_host_read(
             ctx,
             HostReadRequest::ContentList {
@@ -434,6 +433,7 @@ pub fn handle_host_call(ctx: &mut HostContext, req_json: &str) -> HostOperationR
                 limit,
                 offset,
                 published_only,
+                ext,
             },
         ),
         HostOperationRequest::ContentTrashGet {

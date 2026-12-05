@@ -58,6 +58,22 @@ impl RouteMount {
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
+pub enum ContentListSort {
+    #[default]
+    #[serde(alias = "id_desc")]
+    Newest,
+    #[serde(alias = "id_asc")]
+    Oldest,
+    TitleAsc,
+    TitleDesc,
+    #[serde(alias = "menu_order_asc")]
+    MenuOrder,
+    #[serde(alias = "updated_at_desc")]
+    UpdatedDesc,
+}
+
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
 pub enum RouteAccess {
     #[default]
     Public,
@@ -114,6 +130,32 @@ pub fn match_route_path(
         }
     }
     Some(params)
+}
+
+pub(super) fn validate_v4_manifest_gate(manifest: &PluginManifest) -> Result<(), &'static str> {
+    let uses_v4_features = !manifest.permissions.custom_hooks_emit.is_empty()
+        || manifest.permissions.media_write
+        || manifest.permissions.taxonomy_write
+        || manifest.routes.iter().any(|r| r.accepts_multipart)
+        || manifest.hooks.iter().chain(manifest.filters.iter()).any(|sub| {
+            matches!(sub, crate::hooks::HookSubscriptionDecl::Detailed { .. }) || sub.is_custom()
+        })
+        || manifest.actions.iter().any(|a| {
+            a.capabilities
+                .iter()
+                .any(|c| matches!(c.as_str(), "custom_hooks" | "media_write" | "taxonomy_write"))
+        })
+        || manifest.routes.iter().any(|r| {
+            r.capabilities
+                .iter()
+                .any(|c| matches!(c.as_str(), "custom_hooks" | "media_write" | "taxonomy_write"))
+        });
+    if uses_v4_features && (manifest.manifest_schema < 4 || manifest.min_host_version.is_none()) {
+        return Err(
+            "v4 extensibility features (custom hooks/filters, priority, multipart/media_write, taxonomy_write) require manifest_schema >= 4 and a min_host_version declaration.",
+        );
+    }
+    Ok(())
 }
 
 impl PluginManifest {

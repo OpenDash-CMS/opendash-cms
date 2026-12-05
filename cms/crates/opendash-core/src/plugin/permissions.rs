@@ -78,6 +78,8 @@ pub struct PluginPermissions {
     #[serde(default)]
     pub taxonomy_read: bool,
     #[serde(default)]
+    pub taxonomy_write: bool,
+    #[serde(default)]
     pub media_read: bool,
     #[serde(default)]
     pub media_write: bool,
@@ -119,6 +121,7 @@ impl Default for PluginPermissions {
             content_read_private: Vec::new(),
             content_write_private: Vec::new(),
             taxonomy_read: false,
+            taxonomy_write: false,
             media_read: false,
             media_write: false,
             site_options_read: false,
