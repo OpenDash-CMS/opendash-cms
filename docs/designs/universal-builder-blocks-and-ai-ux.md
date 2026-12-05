@@ -1,6 +1,6 @@
 # Nâng cấp Toàn diện Core Builder Blocks (Token-First, Đa năng cho mọi Website) & Tối ưu Trải nghiệm AI Agent
 
-- **Status:** Approved
+- **Status:** Implemented
 - **Approved By:** Owner
 - **Approval Evidence:** Owner confirmed "kéo code mới về và chạy lại codegraph. Sau đó triển khai bước tiếp theo" / "tiếp tục đi" in chat on 2026-12-05 after Step 3 review of commit 09db7a714 (rebased onto 90c5808c3 at b287a6b16).
 - **Scope:** Core Builder Blocks (`49 → 54`), Design Token CSS Bridge, `core/list` Manual Mode & Presets, MCP Compact Digest & Schema V1 Parity
@@ -190,7 +190,7 @@ Nhiều file renderer và storage list hiện đã chạm hoặc sát ngưỡng 
    - `cms/admin/src/tailwind-public.css`, `cms/admin/src/tailwind-public-safelist.txt`, `cms/admin/src/public-tailwind-runtime/index.ts`, `cms/admin/src/builder/StudioFieldControls/color_media.tsx`
    - `cms/crates/opendash-core/src/field_schema/spec/limits.rs`
    - `cms/crates/opendash-server/src/builtin_themes/opendash-tailwind.css`, `opendash-tailwind-runtime.js`, `cms/crates/opendash-server/src/builtin_themes/opendash-starter/assets/style.css`
-   - `cms/crates/opendash-server/src/storage/overrides/{studio_preview.rs,candidates/preview_studio_with_cache_and_locale.rs,candidates/wrap_entry_body_in_preview_shell_in_tx_with_budget.rs}`, `cms/crates/opendash-server/src/routes/public_content/assets_and_sitemap/enqueued_for_route.rs`
+   - `cms/crates/opendash-server/src/storage/overrides/{studio_preview.rs,candidates/preview_studio_with_cache_and_locale.rs,candidates/wrap_entry_body_in_preview_shell_in_tx_with_budget.rs}`, `cms/crates/opendash-server/src/routes/public_content/assets_and_sitemap/enqueued_for_route.rs`, `cms/crates/opendash-server/src/storage/settings/theme_options/storage.rs`, `cms/crates/opendash-server/src/routes/{api_v1/design.rs,mcp_http/tools_design.rs}`
    - `cms/crates/opendash-server/src/builtin_blocks/{section,column,stack,divider}/block.json`
    - `cms/crates/opendash-server/src/page/{mod.rs,blocks_layout.rs,blocks_leaf.rs}`, `cms/crates/opendash-server/src/page/blocks_layout_surface.rs` *(new)*
 2. **S02 — Token-First Content, Typography, Action & Chrome:**
@@ -200,16 +200,16 @@ Nhiều file renderer và storage list hiện đã chạm hoặc sát ngưỡng 
 3. **S03 — Universal Core Atomic & Marketing Pack (`49 → 54`):**
    - `cms/crates/opendash-server/src/builtin_blocks/badge/block.json` *(new)*, `cms/crates/opendash-server/src/builtin_blocks/{stats,testimonial,logo-strip,feature-list}/{block.json,render.html}` *(new)*
    - `cms/crates/opendash-server/src/page/blocks_leaf_content.rs`, `cms/crates/opendash-server/src/storage/page/types.rs`, `cms/crates/opendash-core/src/builder/types.rs`
-   - `cms/crates/opendash-core/src/builder_blocks/{tokens/refs.rs,parser.rs}`, `cms/crates/opendash-core/src/seo/extract.rs`, `cms/crates/opendash-server/src/storage/builder/mutations_and_save.rs`
+   - `cms/crates/opendash-core/src/builder_blocks/{tokens/refs.rs,parser.rs}`, `cms/crates/opendash-core/src/seo/{mod.rs,extract.rs,extract_blocks.rs}`, `cms/crates/opendash-server/src/storage/builder/mutations_and_save.rs`
    - `cms/crates/opendash-server/src/l10n/metadata_benchmark_tests.rs`, `cms/crates/opendash-server/tests/builder/{interactive_blocks_test,studio_template_blocks,studio_unified_ast}.rs`, `tailwind-public-safelist.txt` + rebuilt CSS/JS assets
 4. **S04 — `core/list` Manual Curation, `columns: 1..6` & Presets:**
    - `cms/crates/opendash-server/src/builtin_blocks/{list,archive-loop}/block.json`, `cms/crates/opendash-core/src/builder/validation/checks.rs`
-   - `cms/crates/opendash-server/src/storage/entries/{list_query.rs,fences_and_terms.rs}`, `cms/crates/opendash-server/src/storage/revisions/builder_refs.rs`
+   - `cms/crates/opendash-server/src/storage/entries/{list_query.rs,fences_and_terms.rs}`, `cms/crates/opendash-server/src/storage/revisions/{builder_refs.rs,ref_cache.rs,sanitize.rs}`, `cms/crates/opendash-server/src/storage/fields/write.rs`, `cms/crates/opendash-server/src/storage/page/tests/s04_manual_list_tests.rs`, `cms/crates/opendash-core/src/builder/tests/tests/{mod,suite_02}.rs`
    - `cms/crates/opendash-server/src/storage/builder/context_and_lists/{mod.rs,builderrendercontext.rs,media_hydration.rs,render_entry_builder_preview.rs}`, `cms/crates/opendash-server/src/storage/builder/context_and_lists/manual_list.rs` *(new)*
    - `cms/crates/opendash-server/src/storage/overrides/template_preview_data.rs`, `cms/crates/opendash-server/src/storage/public_content/entry_builder_body.rs`, `cms/crates/opendash-server/src/page/{blocks_runtime.rs,blocks_archive.rs,loop_engine.rs,loop_declarative.rs}`
 5. **S05 — AI Agent Ergonomics, Schema Parity, L10n, Theme Kit & Chrome E2E:**
    - `cms/crates/opendash-server/src/routes/mcp_http/{mod.rs,dispatch.rs}`, `cms/crates/opendash-server/src/routes/mcp_http/block_digest.rs` *(new)*
-   - `cms/crates/opendash-core/src/{schemas.rs,builder/agent_ops.rs}`, `cms/crates/opendash-server/src/mcp/{tools.rs,resources.rs}`
+   - `cms/crates/opendash-core/src/{schemas.rs,builder/{agent_ops.rs,agent_ops_tests.rs}}`, `cms/crates/opendash-server/src/mcp/{tools.rs,resources.rs}`, `cms/crates/opendash-server/src/storage/page/read.rs`, `cms/crates/opendash-server/tests/ops/mcp_stdio.rs`
    - `cms/l10n/{opendash.pot,vi.po}`, `.agents/skills/{README.md,opendash-stitch-to-theme/*,opendash-theme-authoring/*}`, `cms/packages/opendash-theme-kit/{README.md,rules/AGENTS.md}`, `cms/scripts/universal_builder_blocks_e2e.py` *(new)*
 
 ---
