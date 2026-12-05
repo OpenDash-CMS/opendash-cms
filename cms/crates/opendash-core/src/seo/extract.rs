@@ -144,7 +144,9 @@ fn field_value(
     }
 }
 
-fn append_text(doc: &mut SeoAnalysisDocument, s: &str) {
+use super::extract_blocks::blocks;
+
+pub(super) fn append_text(doc: &mut SeoAnalysisDocument, s: &str) {
     if doc.text.len() >= 400_000 {
         doc.coverage.text = false;
         return;
@@ -153,130 +155,6 @@ fn append_text(doc: &mut SeoAnalysisDocument, s: &str) {
     doc.text.extend(s.chars().take(100_000));
 }
 
-fn blocks(doc: &mut SeoAnalysisDocument, v: &Value, path: &str, depth: usize, nodes: &mut usize) {
-    if depth > 8 || *nodes >= 2000 {
-        doc.coverage.partial();
-        return;
-    }
-    if let Some(items) = v
-        .get("blocks")
-        .or_else(|| v.get("children"))
-        .and_then(Value::as_array)
-    {
-        for (i, node) in items.iter().enumerate() {
-            *nodes += 1;
-            if *nodes > 2000 {
-                doc.coverage.partial();
-                break;
-            }
-            let p = format!("{path}/blocks/{i}");
-            let props = node.get("props").unwrap_or(&Value::Null);
-            match node.get("block_id").and_then(Value::as_str).unwrap_or("") {
-                "core/heading" => {
-                    if doc.headings.len() < 200 {
-                        doc.headings.push(SeoHeading {
-                            level: props
-                                .get("level")
-                                .and_then(Value::as_str)
-                                .and_then(|s| s.strip_prefix('h'))
-                                .and_then(|s| s.parse().ok())
-                                .unwrap_or(2),
-                            text: props
-                                .get("text")
-                                .and_then(Value::as_str)
-                                .unwrap_or("")
-                                .into(),
-                            path: p.clone(),
-                        });
-                    } else {
-                        doc.coverage.headings = false;
-                    }
-                    append_text(doc, props.get("text").and_then(Value::as_str).unwrap_or(""));
-                }
-                "core/text" => html(
-                    doc,
-                    props
-                        .get("content")
-                        .or_else(|| props.get("text"))
-                        .and_then(Value::as_str)
-                        .unwrap_or(""),
-                    &p,
-                ),
-                "core/gallery" => {
-                    if let Some(images) = props.get("images").and_then(Value::as_array) {
-                        for id in images.iter().filter_map(Value::as_str) {
-                            if doc.images.len() >= 1000 {
-                                doc.coverage.images = false;
-                                break;
-                            }
-                            doc.images.push(SeoImage {
-                                media_id: Some(id.into()),
-                                alt: None,
-                                path: p.clone(),
-                            });
-                        }
-                    }
-                }
-                "core/banner" => {
-                    if let Some(id) = props
-                        .get("bg_image")
-                        .and_then(Value::as_str)
-                        .filter(|v| !v.is_empty())
-                    {
-                        if doc.images.len() < 1000 {
-                            doc.images.push(SeoImage {
-                                media_id: Some(id.into()),
-                                alt: Some(String::new()),
-                                path: p.clone(),
-                            });
-                        } else {
-                            doc.coverage.images = false;
-                        }
-                    }
-                }
-                "core/image" => {
-                    if doc.images.len() < 1000 {
-                        doc.images.push(SeoImage {
-                            media_id: props
-                                .get("image")
-                                .or_else(|| props.get("media_id"))
-                                .and_then(Value::as_str)
-                                .map(str::to_owned),
-                            alt: props.get("alt").and_then(Value::as_str).map(str::to_owned),
-                            path: p.clone(),
-                        });
-                    } else {
-                        doc.coverage.images = false;
-                    }
-                }
-                "core/button" => {
-                    if props.get("link_source").and_then(Value::as_str) != Some("option")
-                        && let Some(href) = props
-                            .get("cta")
-                            .or_else(|| props.get("link"))
-                            .and_then(|v| {
-                                v.as_str()
-                                    .or_else(|| v.get("url").and_then(Value::as_str))
-                            })
-                    {
-                        if doc.links.len() < 1000 {
-                            doc.links.push(SeoLink {
-                                href: href.into(),
-                                path: p.clone(),
-                            });
-                        } else {
-                            doc.coverage.links = false;
-                        }
-                    }
-                }
-                "core/section" | "core/row" | "core/column" | "core/stack" | "core/spacer"
-                | "core/divider" => {}
-                _ => doc.coverage.partial(),
-            }
-            blocks(doc, node, &p, depth + 1, nodes);
-        }
-    }
-}
 
 /// A bounded attribute tokenizer; never executes or rewrites markup.
 pub fn html_attributes(tag: &str) -> BTreeMap<String, String> {

@@ -428,3 +428,90 @@ pub(super) fn render_divider(node: &BlockNode, fields: &[FieldSpec]) -> String {
         cls.join(" "),
     )
 }
+
+pub(super) fn render_badge(node: &BlockNode, budget: &mut RenderBudget) -> ApiResult<String> {
+    let text = node
+        .props
+        .get("text")
+        .and_then(Value::as_str)
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+        .unwrap_or("Featured");
+    let variant = str_prop(&node.props, "variant", "subtle");
+    let tone = str_prop(&node.props, "tone", "primary");
+    let size = str_prop(&node.props, "size", "md");
+
+    let mut cls = vec!["od-badge", "inline-flex", "items-center", "gap-1.5", "font-semibold"];
+    if variant == "eyebrow" {
+        cls.extend(["text-xs", "uppercase", "tracking-wider", "rounded-none"]);
+        cls.push(match tone {
+            "neutral" => "text-od-muted",
+            "contrast" => "text-od-contrast",
+            "success" => "text-od-text",
+            "warning" => "text-od-text",
+            _ => "text-od-primary",
+        });
+    } else {
+        cls.push("rounded-full");
+        cls.push(if size == "sm" {
+            "px-2.5 py-0.5 text-xs"
+        } else {
+            "px-3 py-1 text-xs"
+        });
+        match (variant, tone) {
+            ("solid", "neutral") => cls.extend(["bg-od-surface-alt", "text-od-text", "border", "border-od-border"]),
+            ("solid", "contrast") => cls.extend(["bg-od-contrast", "text-od-contrast-text"]),
+            ("solid", "success") => cls.extend(["bg-emerald-500/10", "text-od-text", "border", "border-emerald-500/30"]),
+            ("solid", "warning") => cls.extend(["bg-amber-500/10", "text-od-text", "border", "border-amber-500/30"]),
+            ("solid", _) => cls.extend(["bg-od-primary", "text-od-primary-text"]),
+            ("outline", "contrast") => cls.extend(["border", "border-od-contrast", "text-od-text"]),
+            ("outline", "neutral") => cls.extend(["border", "border-od-border", "text-od-muted"]),
+            ("outline", "success") => cls.extend(["border", "border-emerald-500/30", "text-od-text"]),
+            ("outline", "warning") => cls.extend(["border", "border-amber-500/30", "text-od-text"]),
+            ("outline", _) => cls.extend(["border", "border-od-primary/30", "text-od-primary"]),
+            (_, "neutral") => cls.extend(["bg-od-surface-alt", "text-od-muted"]),
+            (_, "contrast") => cls.extend(["bg-od-contrast", "text-od-contrast-text"]),
+            (_, "success") => cls.extend(["bg-emerald-500/10", "text-od-text", "border", "border-emerald-500/30"]),
+            (_, "warning") => cls.extend(["bg-amber-500/10", "text-od-text", "border", "border-amber-500/30"]),
+            _ => cls.extend(["bg-od-primary/10", "text-od-primary"]),
+        }
+    }
+
+    let icon_nonce = if let Some(icon_name) = node
+        .props
+        .get("icon")
+        .and_then(Value::as_str)
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+    {
+        crate::template_sec::register_core_icon_in_budget(
+            budget,
+            icon_name,
+            Some("od-badge-icon w-3.5 h-3.5 shrink-0"),
+        )
+        .map_err(ApiError::bad_request)?
+    } else {
+        None
+    };
+    let text_html = escape_html(text);
+    let inner = match icon_nonce {
+        Some(nonce) => format!("{nonce}<span>{text_html}</span>"),
+        None => format!("<span>{text_html}</span>"),
+    };
+    let safe_href = node
+        .props
+        .get("link")
+        .and_then(Value::as_str)
+        .map(str::trim)
+        .filter(|u| !u.is_empty() && valid_safe_url(u));
+    if let Some(url) = safe_href {
+        cls.push("hover:opacity-90 transition-opacity");
+        Ok(format!(
+            "<a href=\"{}\" class=\"{}\">{inner}</a>",
+            escape_html(url),
+            cls.join(" "),
+        ))
+    } else {
+        Ok(format!("<span class=\"{}\">{inner}</span>", cls.join(" ")))
+    }
+}

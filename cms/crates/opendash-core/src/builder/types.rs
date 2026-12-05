@@ -42,6 +42,7 @@ pub const LOOP_ITEM_CORE_ALLOWLIST: &[&str] = &[
     "core/text",
     "core/image",
     "core/button",
+    "core/badge",
     "core/divider",
     "core/spacer",
 ];

@@ -24,6 +24,29 @@ fn collect_media_prop_strs_rec<'a>(
     }
 }
 
+fn collect_logo_strip_item_images_rec<'a>(
+    nodes: &'a [opendash_core::builder::BlockNode],
+    out: &mut BTreeSet<&'a str>,
+) {
+    for node in nodes {
+        if node.block_id == "core/logo-strip"
+            && let Some(items) = node.props.get("items").and_then(serde_json::Value::as_array)
+        {
+            for item in items {
+                if let Some(id) = item
+                    .get("image")
+                    .and_then(serde_json::Value::as_str)
+                    .map(str::trim)
+                    .filter(|s| !s.is_empty())
+                {
+                    out.insert(id);
+                }
+            }
+        }
+        collect_logo_strip_item_images_rec(&node.children, out);
+    }
+}
+
 pub fn image_ids(document: &BuilderDocument) -> BTreeSet<&str> {
     let mut ids = BTreeSet::new();
     collect_media_prop_strs_rec(
@@ -38,6 +61,19 @@ pub fn image_ids(document: &BuilderDocument) -> BTreeSet<&str> {
         &["image"],
         &mut ids,
     );
+    collect_media_prop_strs_rec(
+        &document.blocks,
+        &["core/site-brand"],
+        &["logo_inverse"],
+        &mut ids,
+    );
+    collect_media_prop_strs_rec(
+        &document.blocks,
+        &["core/testimonial"],
+        &["avatar"],
+        &mut ids,
+    );
+    collect_logo_strip_item_images_rec(&document.blocks, &mut ids);
     ids
 }
 

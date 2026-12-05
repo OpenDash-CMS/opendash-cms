@@ -23,6 +23,30 @@ fn collect_core_fallback_refs(
                 refs.image_ids.insert(img.to_owned());
             }
         }
+        "core/site-brand" => {
+            if let Some(inv) = str_prop("logo_inverse") {
+                refs.image_ids.insert(inv.to_owned());
+            }
+        }
+        "core/testimonial" => {
+            if let Some(avatar) = str_prop("avatar") {
+                refs.image_ids.insert(avatar.to_owned());
+            }
+        }
+        "core/logo-strip" => {
+            if let Some(items) = props.get("items").and_then(Value::as_array) {
+                for item in items {
+                    if let Some(img) = item
+                        .get("image")
+                        .and_then(Value::as_str)
+                        .map(str::trim)
+                        .filter(|s| !s.is_empty())
+                    {
+                        refs.image_ids.insert(img.to_owned());
+                    }
+                }
+            }
+        }
         "core/video" => {
             if let Some(vid) = str_prop("video") {
                 refs.video_ids.insert(vid.to_owned());

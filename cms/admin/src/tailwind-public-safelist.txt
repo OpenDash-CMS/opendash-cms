@@ -151,3 +151,6 @@ border-y border-t sticky top-0 z-40 backdrop-blur-md
 py-8 py-12 py-16 py-24 py-32 md:py-12 md:py-16 md:py-24 md:py-32
 max-w-3xl font-normal font-medium font-semibold font-bold font-extrabold
 rounded-od-card rounded-od-btn od-text-display
+bg-emerald-500/10 border-emerald-500/30 bg-amber-500/10 border-amber-500/30
+divide-y md:divide-y-0 md:divide-x divide-od-border ring-2 ring-od-primary
+gap-x-10 gap-y-6 px-2.5 py-0.5 px-3.5 px-8 text-xs text-lg

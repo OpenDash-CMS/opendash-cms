@@ -4577,6 +4577,11 @@ input:where([type='button'], [type='reset'], [type='submit']),
   width: auto;
 }
 
+.od-logo-strip-item img {
+  height: var(--od-logo-h, 32px);
+  width: auto;
+}
+
 .od-responsive-grid {
   grid-template-columns: repeat(var(--od-cols, 1), minmax(0, 1fr));
 }

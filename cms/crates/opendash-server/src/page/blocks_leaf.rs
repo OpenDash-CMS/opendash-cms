@@ -8,7 +8,9 @@ use serde_json::Value;
 
 use super::{
     blocks_layout::{NativeParentInfo, responsive_str_cascade},
-    blocks_leaf_content::{LeafOptionEnv, render_button, render_divider, render_heading, render_text},
+    blocks_leaf_content::{
+        LeafOptionEnv, render_badge, render_button, render_divider, render_heading, render_text,
+    },
     render::escape_html,
     root_wrapper::{RootAttrs, apply_single_root_wrapper},
 };
@@ -260,6 +262,7 @@ pub(super) fn render_native_leaf(
         ))),
         "core/video" => Ok(Some(render_video(node, hydration_media, is_preview))),
         "core/button" => Ok(Some(render_button(node, leaf_opts, budget)?)),
+        "core/badge" => Ok(Some(render_badge(node, budget)?)),
         "core/divider" => Ok(Some(render_divider(node, fields))),
         "core/spacer" => Ok(Some(
             "<div class=\"od-spacer w-full\" aria-hidden=\"true\" style=\"height:var(--od-spacer-h,32px);\"></div>"
