@@ -1,7 +1,7 @@
 use super::*;
 
-pub const MAX_BUILDER_BLOCK_BODY_BYTES: usize = 384 * 1024;
-pub(crate) const MAX_TEXT_NODE_CHARS: usize = 16_384;
+pub const MAX_BUILDER_BLOCK_BODY_BYTES: usize = 8 * 1024 * 1024;
+pub(crate) const MAX_TEXT_NODE_CHARS: usize = 4_194_304;
 pub(crate) const OPEN_PREFIX: &str = "<!-- od:";
 pub(crate) const CLOSE_PREFIX: &str = "<!-- /od:";
 pub(crate) const COMMENT_END: &str = "-->";

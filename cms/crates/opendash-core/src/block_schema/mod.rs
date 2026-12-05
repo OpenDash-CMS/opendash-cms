@@ -14,12 +14,12 @@ use serde_json::Value;
 use crate::field_schema::{
     CollectedMediaIds, FieldContext, FieldSpec, SelectOptionsSource,
     collect_media_ids as collect_unified_media_ids, collect_options_source_values,
-    extract_visible_text as extract_unified_visible_text, validate_field_values,
+    extract_visible_text as extract_unified_visible_text, validate_field_values_with_html_policy,
 };
 
 pub const BLOCK_SCHEMA_VERSION: u8 = 1;
 pub const MAX_NODE_VALUES_KEYS: usize = 64;
-pub const MAX_NODE_VALUES_BYTES: usize = 65_536;
+pub const MAX_NODE_VALUES_BYTES: usize = 4 * 1024 * 1024;
 pub const MAX_BLOCK_PRESETS: usize = 12;
 pub const MAX_DEFAULT_CHILDREN_DEPTH: usize = 2;
 pub const MAX_DEFAULT_CHILDREN_NODES: usize = 8;
@@ -169,6 +169,15 @@ impl BlockSchema {
         values: &BTreeMap<String, Value>,
         previous_values: Option<&BTreeMap<String, Value>>,
     ) -> Result<(), &'static str> {
+        self.validate_values_with_html_policy(values, previous_values, false)
+    }
+
+    pub fn validate_values_with_html_policy(
+        &self,
+        values: &BTreeMap<String, Value>,
+        previous_values: Option<&BTreeMap<String, Value>>,
+        allow_unfiltered_html: bool,
+    ) -> Result<(), &'static str> {
         if values.len() > MAX_NODE_VALUES_KEYS {
             return Err("The number of block props keys exceeds the limit of 64.");
         }
@@ -176,15 +185,16 @@ impl BlockSchema {
             .map_err(|_| "Không thể tuần tự hóa dữ liệu block.")?
             .len();
         if serialized_len > MAX_NODE_VALUES_BYTES {
-            return Err("The block props data size exceeds 64 KiB.");
+            return Err("The block props data size exceeds 4 MiB.");
         }
 
         let effective = self.apply_field_defaults(values);
-        validate_field_values(
+        validate_field_values_with_html_policy(
             &self.fields,
             FieldContext::StudioBlock,
             &effective,
             previous_values,
+            allow_unfiltered_html,
         )
     }
 

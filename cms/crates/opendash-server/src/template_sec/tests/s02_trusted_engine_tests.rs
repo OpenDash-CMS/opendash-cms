@@ -93,6 +93,7 @@ fn empty_css_url_allowed_in_inline_style_for_null_cover_url() {
             is_preview: false,
             fmt_cfg: &fmt_cfg,
             loop_context: None,
+            query_bridge: None,
         },
         &mut budget,
     )
@@ -189,12 +190,13 @@ fn block_anti_editor_xss_and_safe_utilities_enforced() {
     block_env
         .add_template("raw_safe", "{{ val | safe }}")
         .unwrap();
-    assert!(
+    assert_eq!(
         block_env
             .get_template("raw_safe")
             .unwrap()
             .render(minijinja::context! { val => "<b>x</b>" })
-            .is_err()
+            .unwrap(),
+        "<b>x</b>"
     );
 
     let schema: opendash_core::block_schema::BlockSchema =
@@ -264,6 +266,7 @@ fn block_anti_editor_xss_and_safe_utilities_enforced() {
             is_preview: false,
             fmt_cfg: &fmt_cfg,
             loop_context: None,
+            query_bridge: None,
         },
         &mut budget,
     )

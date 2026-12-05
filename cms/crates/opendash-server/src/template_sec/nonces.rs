@@ -171,7 +171,7 @@ pub(super) fn install_hook_function(
             }
             let mut table = local.lock().unwrap_or_else(|e| e.into_inner());
             if existing_count.saturating_add(table.len()) >= MAX_HOOKS_PER_REQUEST {
-                return Err(filter_invalid_op("od_hook exceeds 32 slots/request"));
+                return Err(filter_invalid_op("od_hook exceeds 256 slots/request"));
             }
             let nonce = new_hook_nonce().map_err(filter_invalid_op)?;
             table.push(HookSlotInvocation {

@@ -58,6 +58,7 @@ MANIFEST_KEYS = {
     "tags",
     "screenshot",
     "core_tailwind",
+    "tailwind",
     "recent_posts_limit",
     "functions",
     "design_tokens",
@@ -113,7 +114,7 @@ PATTERN_KEYS = {
     "preview_asset",
 }
 
-# Exact 23 core blocks rejected by BuilderContextTarget::ThemePattern
+# Exact 22 core blocks rejected by BuilderContextTarget::ThemePattern (post PR #690; core/template-part & core/html are allowed)
 PATTERN_DISALLOWED_CORE_BLOCKS = {
     "core/list",
     "core/contact-form",
@@ -137,7 +138,6 @@ PATTERN_DISALLOWED_CORE_BLOCKS = {
     "core/pattern-ref",
     "core/search-results",
     "core/site-brand",
-    "core/template-part",
 }
 
 ALLOWED_ASSET_EXTS = {
@@ -269,6 +269,9 @@ class _LayoutAndAssetHTMLValidator(HTMLParser):
             self.layout_closes.append((line, list(self.stack)))
 
 
+RAWTEXT_HTML_TAGS = {"script", "style", "textarea", "title"}
+
+
 def _check_html_layout_and_cdns(rel: str, text: str, errors: list[str]) -> None:
     parser = _LayoutAndAssetHTMLValidator()
     parser.feed(text)
@@ -294,23 +297,26 @@ def _check_html_layout_and_cdns(rel: str, text: str, errors: list[str]) -> None:
 
     if parsed != {"key": "main"}:
         errors.append(f"{rel}:{line}: <!-- od:layout --> only permits {{\"key\":\"main\"}}, got {parsed}")
-    if parser.main_open_count != 1 or "main" in parser.stack:
-        errors.append(f"{rel}:{line}: template with <!-- od:layout --> must have exactly 1 closed <main> element")
-    if not open_stack or open_stack[-1] != "main" or open_stack.count("main") != 1:
+    if any(t in RAWTEXT_HTML_TAGS for t in open_stack):
         errors.append(
-            f"{rel}:{line}: <!-- od:layout {{\"key\":\"main\"}} --> must be a direct child of <main>, got stack {open_stack}"
+            f"{rel}:{line}: <!-- od:layout {{\"key\":\"main\"}} --> cannot sit inside rawtext element {open_stack}"
         )
-    if not close_stack or close_stack[-1] != "main":
-        errors.append(f"{rel}:{line}: <!-- /od:layout --> must close directly inside <main>")
+    if open_stack != close_stack:
+        errors.append(
+            f"{rel}:{line}: <!-- od:layout --> open/close markers cross unbalanced HTML tags ({open_stack} vs {close_stack})"
+        )
 
-    # Guard against conditional MiniJinja wrapping of od:layout
+    # Guard against split MiniJinja control blocks crossing open/close markers (PR #690 allows full block wrapping!)
     idx_open = text.find("<!-- od:layout")
     idx_close = text.find("<!-- /od:layout -->")
     if idx_open >= 0 and idx_close > idx_open:
-        before = text[:idx_open]
-        open_ifs = len(re.findall(r"\{%-?\s*if\b", before)) - len(re.findall(r"\{%-?\s*endif\b", before))
-        if open_ifs > 0:
-            errors.append(f"{rel}:{line}: <!-- od:layout --> cannot be wrapped inside MiniJinja {{% if %}}")
+        inner = text[idx_open:idx_close]
+        delta_if = len(re.findall(r"\{%-?\s*if\b", inner)) - len(re.findall(r"\{%-?\s*endif\b", inner))
+        delta_for = len(re.findall(r"\{%-?\s*for\b", inner)) - len(re.findall(r"\{%-?\s*endfor\b", inner))
+        if delta_if != 0 or delta_for != 0:
+            errors.append(
+                f"{rel}:{line}: <!-- od:layout --> splits an unbalanced MiniJinja control block across open/close markers"
+            )
 
 
 def _walk_fields_for_block_rules(
@@ -582,6 +588,13 @@ class _SelfTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             self._write_minimal_valid_theme(root)
+            # PR #690 flexible od:layout inside container & tailwind runtime field are valid
+            (root / "index.html").write_text(
+                "<!doctype html><html><head>{{ od_head() }}</head><body>"
+                '<main><div class="container"><!-- od:layout {"key":"main"} --><!-- /od:layout --></div></main>'
+                "{{ od_footer() }}</body></html>",
+                encoding="utf-8",
+            )
             res = check_theme_dir(root)
             self.assertTrue(res["ok"], res)
 
@@ -589,10 +602,10 @@ class _SelfTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             self._write_minimal_valid_theme(root)
-            # 1. Nested <div> around od:layout + CDN script
+            # 1. Split <div> crossing od:layout open/close + CDN script
             (root / "index.html").write_text(
                 '<!doctype html><html><head><script src="https://cdn.tailwindcss.com"></script></head>'
-                '<body><main><div><!-- od:layout {"key":"main"} --><!-- /od:layout --></div></main></body></html>',
+                '<body><main><div><!-- od:layout {"key":"main"} --></div><!-- /od:layout --></main></body></html>',
                 encoding="utf-8",
             )
             # 2. Legacy block.json keys + reserved field
@@ -629,7 +642,7 @@ class _SelfTests(unittest.TestCase):
             self.assertFalse(res["ok"])
             joined = "\n".join(res["errors"])  # type: ignore[arg-type]
             self.assertIn("external runtime resource load", joined)
-            self.assertIn("direct child of <main>", joined)
+            self.assertIn("unbalanced HTML tags", joined)
             self.assertIn("legacy keys 'block_id'/'template'", joined)
             self.assertIn("children_html", joined)
             self.assertIn("hyphenated pattern filename", joined)

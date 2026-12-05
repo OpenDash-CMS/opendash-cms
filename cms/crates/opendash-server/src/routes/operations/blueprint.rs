@@ -31,7 +31,7 @@ pub struct BlueprintApplyQuery {
 pub fn router() -> Router<AppState> {
     Router::new().route(
         "/api/admin/blueprint/apply",
-        post(blueprint_apply_handler).layer(DefaultBodyLimit::max(4 * 1024 * 1024)),
+        post(blueprint_apply_handler).layer(DefaultBodyLimit::max(16 * 1024 * 1024)),
     )
 }
 

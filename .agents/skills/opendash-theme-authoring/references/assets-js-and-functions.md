@@ -20,12 +20,16 @@ Reference `var(--od-colors-primary)` inside `assets/style.css` so site owners an
 
 ---
 
-## 2. Self-Hosted Fonts, Styles & Scripts
+## 2. Offline Zero-Node Tailwind CSS v4 Runtime & Self-Hosted Assets
 
-1. **Zero External Font/Icon CDNs:**
+1. **Tailwind CSS v4 Offline Runtime (Recommended for Stitch Conversions!):**
+   - Set `"tailwind": "runtime"` in `theme.json` to load OpenDash's bundled **100% offline zero-Node Tailwind CSS v4 browser runtime** (`/assets/opendash-tailwind-runtime.js`).
+   - Supports arbitrary Stitch classes (`aspect-[4/5]`, `lg:grid-cols-[7fr_5fr]`, custom colors) and `<style type="text/tailwindcss">@theme { --color-surface: #f7f9fb; }</style>` in both Public Frontend and Studio Live Preview — with **zero** `cdn.tailwindcss.com` requests and **zero** Node.js build step!
+   - Use `"tailwind": "core"` (default via `core_tailwind: true`) for lightweight pre-compiled `opendash-tailwind.css`, or `"tailwind": "none"` for standalone custom CSS.
+2. **Zero External Font/Icon CDNs:**
    - Package `.woff2` subsets (including Latin + Vietnamese coverage when targeting `en`/`vi`) in `assets/fonts/` with `FONT-LICENSES.txt`.
    - Use relative URLs inside `assets/style.css`: `url('./fonts/inter-latin-vietnamese.woff2') format('woff2')` with `font-display: swap`.
-2. **Enqueuing Styles & Scripts in `theme.json`:**
+3. **Enqueuing Styles & Scripts in `theme.json`:**
    ```json
    "styles": [
      { "handle": "theme-main", "src": "assets/style.css" }

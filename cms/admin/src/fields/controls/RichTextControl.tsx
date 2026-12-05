@@ -31,7 +31,7 @@ export const RichTextControl: React.FC<{
       toolbar={field.toolbar}
       csrfToken={csrfToken}
       value={html}
-      maxBytes={field.max_bytes ?? (field.key === 'body' ? 200 * 1024 : 32_768)}
+      maxBytes={field.max_bytes ?? 4_194_304}
       disabled={disabled}
       hideLabel={hideLabel}
       trailingTabAction={trailingTabAction}

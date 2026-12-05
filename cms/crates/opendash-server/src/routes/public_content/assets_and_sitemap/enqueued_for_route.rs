@@ -190,12 +190,11 @@ pub(crate) async fn render_not_found_response_for_locale(
         html,
         body.needs_blocks_js || budget.render_budget.needs_blocks_js,
     )?;
-    let default_csp = crate::routes::public::PublicCspPolicy::default();
-    let csp_policy = services.map(|s| &s.csp_policy).unwrap_or(&default_csp);
+    let csp_policy = crate::routes::public::resolve_services_csp_policy(db, services).await;
     let mut response = crate::routes::public::rendered_layout_with_csp_policy(
         html,
         body.has_active_contact_form || shell_has_form,
-        csp_policy,
+        &csp_policy,
     );
     *response.status_mut() = StatusCode::NOT_FOUND;
     response = crate::routes::public::apply_preview_theme_response_headers(response, services);
@@ -526,11 +525,8 @@ pub(crate) async fn render_canonical_archive(
         &budget,
     )
     .await?;
-    let default_csp = crate::routes::public::PublicCspPolicy::default();
-    let csp_policy = services
-        .as_ref()
-        .map(|s| &s.csp_policy)
-        .unwrap_or(&default_csp);
+    let csp_policy =
+        crate::routes::public::resolve_services_csp_policy(&db, services.as_ref()).await;
     Ok(crate::routes::public::apply_preview_theme_response_headers(
         crate::routes::public::rendered_layout_with_csp_policy(
             content_render::finalize_document_blocks_js(
@@ -547,7 +543,7 @@ pub(crate) async fn render_canonical_archive(
                 body.needs_blocks_js || budget.render_budget.needs_blocks_js,
             )?,
             body.has_active_contact_form || shell_has_form,
-            csp_policy,
+            &csp_policy,
         ),
         services.as_ref(),
     ))

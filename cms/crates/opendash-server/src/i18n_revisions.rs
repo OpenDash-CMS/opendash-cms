@@ -128,13 +128,13 @@ pub const REVISION_ERROR_ENTRIES: &[(&str, &str, &str)] = &[
     ),
     (
         "revision.restore_validation_failed",
-        "Dữ liệu nội dung vượt giới hạn 768 KiB.",
-        "Restored content values payload exceeds 768 KiB limit.",
+        "Dữ liệu nội dung vượt giới hạn 12 MiB.",
+        "Restored content values payload exceeds 12 MiB limit.",
     ),
     (
         "revision.restore_validation_failed",
-        "Nội dung Builder vượt quá giới hạn 384 KiB sau khi dọn.",
-        "Sanitized Builder content exceeds 384 KiB limit.",
+        "Nội dung Builder vượt quá giới hạn 8 MiB sau khi dọn.",
+        "Sanitized Builder content exceeds 8 MiB limit.",
     ),
     (
         "revision.restore_validation_failed",
@@ -273,8 +273,8 @@ pub const REVISION_ERROR_ENTRIES: &[(&str, &str, &str)] = &[
     ),
     (
         "autosave.payload_too_large",
-        "Dữ liệu bản lưu tự động vượt giới hạn 768 KiB.",
-        "Merged autosave payload exceeds 768 KiB limit.",
+        "Dữ liệu bản lưu tự động vượt giới hạn 12 MiB.",
+        "Merged autosave payload exceeds 12 MiB limit.",
     ),
     (
         "autosave.not_found",
@@ -303,8 +303,8 @@ pub const REVISION_ERROR_ENTRIES: &[(&str, &str, &str)] = &[
     ),
     (
         "autosave.builder_doc_too_large",
-        "Builder document vượt giới hạn 256 KiB.",
-        "Builder document exceeds 256 KiB limit.",
+        "Builder document vượt giới hạn 8 MiB.",
+        "Builder document exceeds 8 MiB limit.",
     ),
     (
         "autosave.invalid_builder_json",
@@ -313,8 +313,8 @@ pub const REVISION_ERROR_ENTRIES: &[(&str, &str, &str)] = &[
     ),
     (
         "autosave.studio_body_too_large",
-        "Body Studio vượt quá giới hạn 384 KiB.",
-        "Serialized Studio body exceeds 384 KiB limit.",
+        "Body Studio vượt quá giới hạn 8 MiB.",
+        "Serialized Studio body exceeds 8 MiB limit.",
     ),
 ];
 

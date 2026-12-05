@@ -259,6 +259,35 @@ async fn builder_contact_form_preview_live_csp_and_nojs_submit() {
     assert!(!preview_html.contains("action=\"/api/public/contact/"));
     assert!(!preview_html.contains("name=\"nonce\""));
 
+    let gen_cur: Value = client
+        .get(format!("{}/api/admin/settings/general", srv.base_url))
+        .header(header::COOKIE, &cookie)
+        .send()
+        .await
+        .unwrap()
+        .json()
+        .await
+        .unwrap();
+    let set_csp = client
+        .put(format!("{}/api/admin/settings/general", srv.base_url))
+        .header(header::COOKIE, &cookie)
+        .header(header::ORIGIN, &srv.base_url)
+        .header("X-CSRF-Token", &csrf)
+        .header(
+            header::IF_MATCH,
+            format!("\"v{}\"", gen_cur["version"].as_i64().unwrap()),
+        )
+        .json(&json!({
+            "site_title": gen_cur["site_title"],
+            "tagline": gen_cur["tagline"],
+            "timezone": gen_cur["timezone"],
+            "public_csp_mode": "strict"
+        }))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(set_csp.status(), 200);
+
     // Before Save, public / still has no active contact form & CSP has form-action 'none'
     let home_before = client
         .get(format!("{}/", srv.base_url))

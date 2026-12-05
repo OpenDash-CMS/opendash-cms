@@ -18,6 +18,7 @@ pub(in crate::storage) struct PreviewRenderContext<'a> {
     pub(in crate::storage) search: Option<page::BuilderSearchData<'a>>,
     pub(in crate::storage) template_data: Option<&'a content_render::TemplateRenderData<'a>>,
     pub(in crate::storage) loader_templates: Option<&'a BTreeMap<String, String>>,
+    pub(in crate::storage) query_bridge: Option<Arc<dyn template_sec::TemplateQueryExecutor>>,
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -273,19 +274,23 @@ pub async fn preview_typed_override_with_cache_and_locale(
             && definition.settings.supports(ContentSupport::Builder)
             && record.content_type_key != "pattern"
         {
+            tx.rollback().await?;
             let mut rb = budget.as_render_budget();
-            let res = builder::preview_saved_page_body_in_tx_with_options_and_budget(
-                &mut tx,
+            let res = builder::preview_saved_page_body_with_options_and_budget(
+                db,
                 actor,
                 &record.content_type_key,
                 record.id,
+                active.as_ref(),
                 Some(&site_options),
                 Some(&options),
                 Some(general.timezone.as_str()),
+                None,
                 &mut rb,
                 cache,
             )
             .await?;
+            tx = db.begin().await?;
             budget.sync_from_render_budget(&rb);
             if let Some(mut rendered) = res {
                 body_diagnostics.append(&mut rendered.diagnostics);
@@ -385,7 +390,7 @@ pub async fn preview_typed_override_with_cache_and_locale(
         .as_ref()
         .zip(built_entry.as_ref())
         .map(|((rec, eff), (bv, bc))| (rec, eff, bv, bc.clone()));
-    let owned_td = build_preview_template_data_in_tx(
+    let mut owned_td = build_preview_template_data_in_tx(
         &mut tx,
         BuildPreviewTemplateDataInput {
             target,
@@ -402,8 +407,23 @@ pub async fn preview_typed_override_with_cache_and_locale(
         Some(&mut budget.richtext_nonces),
     )
     .await?;
+    let (_, html_policy) = settings::load_runtime_policies_in_conn(&mut *tx).await?;
+    let query_bridge: Arc<dyn template_sec::TemplateQueryExecutor> =
+        crate::storage::template_queries::TemplateQueryBridge::new(
+            db.clone(),
+            effective_locale.clone(),
+            true,
+            active.as_ref().map(|a| a.manifest.theme_id.clone()),
+            None,
+            &menus,
+            &options,
+            &site_options,
+            html_policy.unwrap_or_default(),
+        );
+    owned_td.query_bridge = Some(query_bridge.clone());
     let td = owned_td.as_render_data(&site);
     populate_template_entry_schemas_in_conn(&mut tx, &mut state, Some(&td)).await?;
+    tx.rollback().await?;
     let ctx = PreviewRenderContext {
         state: &state,
         graph: &graph,
@@ -416,6 +436,7 @@ pub async fn preview_typed_override_with_cache_and_locale(
         search: preview_search,
         template_data: Some(&td),
         loader_templates: active.as_ref().map(|a| &a.loader_templates),
+        query_bridge: Some(query_bridge),
     };
     let root_scope = if target.kind == TemplateCandidateKind::Part {
         part_scope_prefix(target.part_key.as_deref().unwrap_or("part"), 0)
@@ -423,7 +444,7 @@ pub async fn preview_typed_override_with_cache_and_locale(
         "ov".to_owned()
     };
     let mut rendered = render_preview_builder(
-        &mut tx,
+        db,
         document,
         Some(&body),
         &ctx,
@@ -453,7 +474,6 @@ pub async fn preview_typed_override_with_cache_and_locale(
     rendered.html = content_render::finalize_document_images(rendered.html, &budget.image_nonces)?;
     rendered.html =
         content_render::finalize_document_richtext(rendered.html, &budget.richtext_nonces)?;
-    tx.rollback().await?;
     Ok(rendered)
 }
 

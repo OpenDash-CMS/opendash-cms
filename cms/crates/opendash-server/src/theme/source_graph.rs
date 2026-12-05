@@ -49,11 +49,11 @@ pub(super) fn validate_default_source_graph(
     ) -> Result<(), String> {
         for key in edges {
             *count += 1;
-            if *count > 32 {
-                return Err("Template part graph exceeds 32 occurrences.".into());
+            if *count > 128 {
+                return Err("Template part graph exceeds 128 occurrences.".into());
             }
-            if stack.len() >= 3 {
-                return Err("Template part graph exceeds depth 3.".into());
+            if stack.len() >= 8 {
+                return Err("Template part graph exceeds depth 8.".into());
             }
             if stack.contains(key) {
                 return Err(format!("Template part cycle at {key}."));
@@ -97,8 +97,8 @@ mod tests {
             validate_default_source_graph(&BTreeMap::new(), &[vec!["missing".into()]]).is_err()
         );
         let parts = BTreeMap::from([("leaf".into(), vec![])]);
-        assert!(validate_default_source_graph(&parts, &[vec!["leaf".into(); 32]]).is_ok());
-        assert!(validate_default_source_graph(&parts, &[vec!["leaf".into(); 33]]).is_err());
+        assert!(validate_default_source_graph(&parts, &[vec!["leaf".into(); 128]]).is_ok());
+        assert!(validate_default_source_graph(&parts, &[vec!["leaf".into(); 129]]).is_err());
     }
 }
 

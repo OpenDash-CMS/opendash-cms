@@ -123,6 +123,44 @@ fn filter_wordcount(value: Value) -> usize {
     value.to_string().split_whitespace().count()
 }
 
+fn filter_slugify(value: Value) -> String {
+    let raw = value.to_string();
+    let mut out = String::with_capacity(raw.len());
+    let mut prev_dash = false;
+    for ch in raw.chars() {
+        if ch.is_ascii_alphanumeric() {
+            out.push(ch.to_ascii_lowercase());
+            prev_dash = false;
+        } else if ch.is_alphanumeric() {
+            for lc in ch.to_lowercase() {
+                if lc.is_ascii_alphanumeric() {
+                    out.push(lc);
+                    prev_dash = false;
+                }
+            }
+        } else if !prev_dash && !out.is_empty() {
+            out.push('-');
+            prev_dash = true;
+        }
+    }
+    if out.ends_with('-') {
+        out.pop();
+    }
+    out
+}
+
+fn filter_nl2br(value: Value) -> Value {
+    let raw = value.to_string();
+    let escaped = raw
+        .replace('&', "&amp;")
+        .replace('<', "&lt;")
+        .replace('>', "&gt;")
+        .replace('"', "&quot;")
+        .replace('\'', "&#x27;");
+    let normalized = escaped.replace("\r\n", "\n").replace('\r', "\n");
+    Value::from_safe_string(normalized.replace('\n', "<br>\n"))
+}
+
 fn filter_sum(value: Value) -> Result<Value, Error> {
     let iter = value.try_iter()?;
     let mut int_acc: i64 = 0;
@@ -191,6 +229,12 @@ pub(super) fn trusted_environment_base(include_safe_filter: bool) -> Environment
     env.add_filter("items", minijinja::filters::items);
     env.add_filter("indent", minijinja::filters::indent);
     env.add_filter("wordcount", filter_wordcount);
+    env.add_filter("select", minijinja::filters::select);
+    env.add_filter("reject", minijinja::filters::reject);
+    env.add_filter("pprint", minijinja::filters::pprint);
+    env.add_filter("slugify", filter_slugify);
+    env.add_filter("nl2br", filter_nl2br);
+    env.add_function("dict", minijinja::functions::dict);
     env.add_function("range", minijinja::functions::range);
     env.add_function("namespace", minijinja::functions::namespace);
     env.add_function("cycler", filter_cycler);

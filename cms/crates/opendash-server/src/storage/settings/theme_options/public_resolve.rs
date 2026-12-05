@@ -276,12 +276,15 @@ async fn resolve_merged_public_options_with_overrides_in_conn_with_options(
     )
     .await?;
 
+    let allow_unfiltered_html =
+        crate::storage::settings::resolve_admin_unfiltered_in_conn(conn).await;
     let ctx = crate::field_hydrate::HydrationContext {
         media: &media,
         entries: &entries,
         terms: &terms,
         is_preview,
         tag_media_provenance,
+        allow_unfiltered_html,
     };
     let mut site_options = crate::field_hydrate::hydrate_field_values(
         &global_fields,

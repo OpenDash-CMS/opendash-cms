@@ -1168,6 +1168,35 @@ async fn s03_dynamic_options_sources_overrides_patterns_file_acl_and_skip_pre_v1
         .await
         .unwrap();
     assert_eq!(form_pub.status(), StatusCode::OK);
+    let gen_cur: Value = http
+        .get(format!("{}/api/admin/settings/general", site.base))
+        .header(header::COOKIE, &cookie)
+        .send()
+        .await
+        .unwrap()
+        .json()
+        .await
+        .unwrap();
+    assert_eq!(
+        admin_put(
+            &http,
+            &site,
+            &cookie,
+            &csrf,
+            "/api/admin/settings/general",
+            Some(&format!("\"v{}\"", gen_cur["version"].as_i64().unwrap())),
+            &json!({
+                "site_title": gen_cur["site_title"],
+                "tagline": gen_cur["tagline"],
+                "timezone": gen_cur["timezone"],
+                "public_csp_mode": "strict"
+            }),
+        )
+        .await
+        .status(),
+        StatusCode::OK
+    );
+
     let form_live = http
         .get(format!("{}/form-ref-page", site.base))
         .send()

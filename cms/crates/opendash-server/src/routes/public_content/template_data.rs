@@ -21,6 +21,7 @@ pub(super) struct OwnedPublicTemplateData {
     pub(super) archive_entries: Vec<content_render::EntryView>,
     pub(super) content_type: Option<content_render::ArchiveTypeSummary>,
     pub(super) term: Option<content_render::TermRenderSummary>,
+    pub(super) query_bridge: Option<std::sync::Arc<dyn crate::template_sec::TemplateQueryExecutor>>,
 }
 
 impl OwnedPublicTemplateData {
@@ -47,6 +48,7 @@ impl OwnedPublicTemplateData {
             content_type: self.content_type.as_ref(),
             term: self.term.as_ref(),
             is_preview: false,
+            query_bridge: self.query_bridge.clone(),
         }
     }
 }
@@ -98,6 +100,8 @@ pub(super) async fn inspect_surface_for_resolution(
 
 pub(super) struct BuildPublicTemplateDataInput<'a> {
     pub(super) site_opts: &'a BTreeMap<String, serde_json::Value>,
+    pub(super) theme_opts: &'a BTreeMap<String, serde_json::Value>,
+    pub(super) active_theme_id: Option<&'a str>,
     pub(super) resolved_locale: &'a str,
     pub(super) locale_target: seo::ThemeLocaleTarget<'a>,
     pub(super) route_kind: &'a str,
@@ -192,6 +196,29 @@ pub(super) async fn build_public_template_data(
 
     let show_pagination = matches!(input.route_kind, "archive" | "taxonomy" | "search")
         || (input.route_kind == "home" && input.entry.is_none());
+    let mut merged_menus = input.menus_by_slot.clone();
+    for (k, v) in &menus_by_key {
+        merged_menus.entry(k.clone()).or_insert_with(|| v.clone());
+    }
+    let html_policy = {
+        let mut conn = db.acquire().await?;
+        crate::storage::settings::load_runtime_policies_in_conn(&mut conn)
+            .await?
+            .1
+            .unwrap_or_default()
+    };
+    let query_bridge: Arc<dyn crate::template_sec::TemplateQueryExecutor> =
+        crate::storage::template_queries::TemplateQueryBridge::new(
+            db.clone(),
+            input.resolved_locale.to_owned(),
+            false,
+            input.active_theme_id.map(str::to_owned),
+            input.route_path.map(str::to_owned),
+            &merged_menus,
+            input.theme_opts,
+            input.site_opts,
+            html_policy,
+        );
 
     Ok(OwnedPublicTemplateData {
         site_logo,
@@ -210,5 +237,6 @@ pub(super) async fn build_public_template_data(
         archive_entries: input.entries.to_vec(),
         content_type: input.content_type,
         term: input.term,
+        query_bridge: Some(query_bridge),
     })
 }

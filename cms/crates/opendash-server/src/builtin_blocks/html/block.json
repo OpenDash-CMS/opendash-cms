@@ -1,0 +1,19 @@
+{
+  "schema_version": 1,
+  "id": "core/html",
+  "title": "Custom HTML",
+  "category": "content",
+  "icon": "code",
+  "render": "native",
+  "allowed_contexts": ["*"],
+  "fields": [
+    {
+      "type": "textarea",
+      "key": "html",
+      "label": "HTML Code",
+      "placeholder": "<section class=\"...\">...</section>",
+      "rows": 12,
+      "max_chars": 4194304
+    }
+  ]
+}

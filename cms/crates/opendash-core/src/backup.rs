@@ -30,6 +30,10 @@ pub struct PortableRuntimeConfigV1 {
     pub csp_extra_style_origins: Vec<String>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub csp_extra_frame_origins: Vec<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub public_csp_mode: Option<crate::runtime_policies::PublicCspMode>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub unfiltered_html_policy: Option<crate::runtime_policies::UnfilteredHtmlPolicy>,
 }
 
 impl Default for PortableRuntimeConfigV1 {
@@ -44,6 +48,8 @@ impl Default for PortableRuntimeConfigV1 {
             csp_extra_script_origins: Vec::new(),
             csp_extra_style_origins: Vec::new(),
             csp_extra_frame_origins: Vec::new(),
+            public_csp_mode: None,
+            unfiltered_html_policy: None,
         }
     }
 }

@@ -358,19 +358,48 @@ fn core_entry_body_accepts_large_plain_text_and_blocks() {
     vals.insert("body".to_owned(), Value::String(big_plain));
     assert!(validate_field_values(&specs, FieldContext::Content, &vals, None).is_ok());
 
-    // Classic body is bounded at 200 KiB of UTF-8, independent of character count.
-    let too_big = "a".repeat(200 * 1024 + 1);
+    // Classic body is bounded at 4 MiB of UTF-8, independent of character count.
+    let too_big = "a".repeat(crate::richtext::MAX_RICHTEXT_INPUT_BYTES + 1);
     vals.insert("body".to_owned(), Value::String(too_big));
     assert!(validate_field_values(&specs, FieldContext::Content, &vals, None).is_err());
 
-    // Non-body richtext remains capped at 32 KiB
-    let other = FieldSpec::new(FieldType::Richtext, "notes", "Notes");
+    // Non-body richtext is capped at 4 MiB (or spec.max_bytes).
+    let mut bounded_notes = FieldSpec::new(FieldType::Richtext, "notes", "Notes");
+    bounded_notes.max_bytes = Some(32_768);
     let mut other_vals = BTreeMap::new();
     other_vals.insert(
         "notes".to_owned(),
         Value::String("<p>".to_owned() + &"a".repeat(40_000) + "</p>"),
     );
-    assert!(validate_field_values(&[other], FieldContext::Content, &other_vals, None).is_err());
+    assert!(
+        validate_field_values(&[bounded_notes], FieldContext::Content, &other_vals, None).is_err()
+    );
+
+    // Unfiltered HTML policy and unchanged-HTML preservation under AdminOnly.
+    let iframe_html = "<iframe src=\"https://youtube.com/embed/demo\"></iframe><p>Hello</p>";
+    let prev = BTreeMap::from([("body".to_owned(), Value::String(iframe_html.to_owned()))]);
+    assert!(
+        validate_field_values_with_html_policy(&specs, FieldContext::Content, &prev, None, true)
+            .is_ok()
+    );
+    assert!(
+        validate_field_values_with_html_policy(
+            &specs,
+            FieldContext::Content,
+            &prev,
+            Some(&prev),
+            false,
+        )
+        .is_ok()
+    );
+    let spoof = BTreeMap::from([(
+        "body".to_owned(),
+        Value::String("OD_RICHTEXT_1234".to_owned()),
+    )]);
+    assert!(
+        validate_field_values_with_html_policy(&specs, FieldContext::Content, &spoof, None, true)
+            .is_err()
+    );
 }
 
 #[test]

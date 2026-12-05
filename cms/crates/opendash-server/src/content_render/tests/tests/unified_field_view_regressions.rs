@@ -115,6 +115,7 @@ fn f03_hydrated_entry_view_renders_v1_shapes_cover_preference_and_richtext_nonce
         terms: &terms_map,
         is_preview: false,
         tag_media_provenance: true,
+        allow_unfiltered_html: false,
     };
 
     let mut record = ContentEntryRecord {
@@ -478,6 +479,7 @@ fn r2_01_entry_view_strips_private_children_inside_public_group_and_repeater() {
         terms: &BTreeMap::new(),
         is_preview: false,
         tag_media_provenance: true,
+        allow_unfiltered_html: false,
     };
     let record = ContentEntryRecord {
         id: 22,

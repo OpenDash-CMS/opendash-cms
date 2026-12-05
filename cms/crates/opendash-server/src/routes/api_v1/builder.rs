@@ -2,15 +2,15 @@ use std::sync::Arc;
 
 use axum::{
     Extension, Json, Router,
-    extract::{Path, State},
+    extract::{DefaultBodyLimit, Path, State},
     http::{HeaderMap, StatusCode},
     routing::{get, patch, post},
 };
 use opendash_core::{
     api_auth::ApiScope,
     builder::{
-        BlockPatchOp, BuilderDocument, PatternSlotOverride, apply_block_patches, build_outline,
-        compose_from_patterns,
+        BlockPatchOp, BuilderDocument, MAX_BUILDER_JSON_BYTES, PatternSlotOverride,
+        apply_block_patches, build_outline, compose_from_patterns,
     },
     content::valid_content_type_key,
 };
@@ -39,15 +39,15 @@ pub fn router() -> Router<AppState> {
         )
         .route(
             "/api/v1/entries/{type_key}/{id}/builder/compose",
-            post(builder_compose),
+            post(builder_compose).layer(DefaultBodyLimit::max(MAX_BUILDER_JSON_BYTES)),
         )
         .route(
             "/api/v1/entries/{type_key}/{id}/builder/nodes",
-            patch(builder_patch_nodes),
+            patch(builder_patch_nodes).layer(DefaultBodyLimit::max(MAX_BUILDER_JSON_BYTES)),
         )
         .route(
             "/api/v1/entries/{type_key}/{id}/builder/preview",
-            post(builder_preview),
+            post(builder_preview).layer(DefaultBodyLimit::max(MAX_BUILDER_JSON_BYTES)),
         )
 }
 

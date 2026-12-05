@@ -2,7 +2,7 @@ use super::*;
 
 #[allow(clippy::too_many_arguments)]
 pub(in crate::storage) async fn render_public_builder(
-    tx: &mut Transaction<'_, Sqlite>,
+    db: &SqlitePool,
     document: &BuilderDocument,
     slot: Option<&str>,
     depth: usize,
@@ -23,7 +23,7 @@ pub(in crate::storage) async fn render_public_builder(
     for key in document_parts_and_slot_count_with_schemas(document, &schemas)?.0 {
         budget.charge(1)?;
         if let Some(mut rendered) =
-            Box::pin(render_public_part(tx, &key, depth + 1, stack, ctx, budget)).await?
+            Box::pin(render_public_part(db, &key, depth + 1, stack, ctx, budget)).await?
         {
             child_forms |= rendered.has_active_contact_form;
             child_needs_js |= rendered.needs_blocks_js;
@@ -33,15 +33,20 @@ pub(in crate::storage) async fn render_public_builder(
             parts.insert(key, rendered.html);
         }
     }
-    let lists = builder::resolve_lists_in_tx_for_locale_with_budget(
-        tx,
-        document,
-        ctx.list_pages,
-        Some(ctx.render_locale),
-        &mut budget.render_budget,
-    )
-    .await?;
-    let forms = resolve_contact_forms_in_tx(tx, document).await?;
+    let (lists, forms) = {
+        let mut tx = db.begin().await?;
+        let lists = builder::resolve_lists_in_tx_for_locale_with_budget(
+            &mut tx,
+            document,
+            ctx.list_pages,
+            Some(ctx.render_locale),
+            &mut budget.render_budget,
+        )
+        .await?;
+        let forms = resolve_contact_forms_in_tx(&mut tx, document).await?;
+        tx.commit().await?;
+        (lists, forms)
+    };
     let empty_patterns = page::PatternResults::new();
     let mut rendered = page::render_builder_with_budget_and_base_path(
         ctx.state,
@@ -56,6 +61,10 @@ pub(in crate::storage) async fn render_public_builder(
             search: ctx.search,
             template_data: ctx.template_data,
             fmt_cfg: Some(ctx.fmt_cfg),
+            query_bridge: ctx
+                .query_bridge
+                .clone()
+                .or_else(|| ctx.template_data.and_then(|td| td.query_bridge.clone())),
         }),
         &empty_patterns,
         false,
@@ -91,12 +100,12 @@ pub(in crate::storage) async fn inspect_part_slot_in_tx(
         ..candidate(TemplateCandidateKind::Part)
     };
     let canonical = target.canonical_key().map_err(ApiError::internal)?;
-    if stack.contains(&canonical) || depth > 3 {
+    if stack.contains(&canonical) || depth > 8 {
         return Err(ApiError::internal("Template part cycle or depth limit."));
     }
     acc.part_expansions += 1;
-    if acc.part_expansions > 32 {
-        return Err(ApiError::internal("Template parts exceed 32 expansions."));
+    if acc.part_expansions > 128 {
+        return Err(ApiError::internal("Template parts exceed 128 expansions."));
     }
     if let Some(cached) = acc.inspected_parts.get(&canonical) {
         return Ok((true, cached.clone()));
@@ -287,6 +296,30 @@ pub async fn resolve_and_render_header_footer_with_template_data_for_locale(
             entries: &[],
             pagination: &header_pagination,
         });
+    let query_bridge: Arc<dyn template_sec::TemplateQueryExecutor> =
+        if let Some(qb) = template_data.and_then(|td| td.query_bridge.clone()) {
+            qb
+        } else {
+            let slot_menus = menu::resolve_active_slot_menus_for_path_in_conn(
+                &mut *tx,
+                None,
+                Some(&effective_locale),
+            )
+            .await?;
+            let (_, policy) = settings::load_runtime_policies_in_conn(&mut *tx).await?;
+            crate::storage::template_queries::TemplateQueryBridge::new(
+                db.clone(),
+                effective_locale.clone(),
+                false,
+                active_v3.map(|a| a.manifest.theme_id.clone()),
+                None,
+                &slot_menus,
+                &state.options,
+                &state.site_options,
+                policy.unwrap_or_default(),
+            )
+        };
+    tx.commit().await?;
     let context = PublicBuilderContext {
         state: &state,
         active: active_v3,
@@ -300,10 +333,11 @@ pub async fn resolve_and_render_header_footer_with_template_data_for_locale(
         fmt_cfg,
         search: header_search,
         template_data,
+        query_bridge: Some(query_bridge),
     };
 
     async fn render_shell_slot(
-        tx: &mut Transaction<'_, Sqlite>,
+        db: &SqlitePool,
         slot_key: &str,
         precompiled: Option<&template_sec::CompiledCsecComposition>,
         context: &PublicBuilderContext<'_>,
@@ -315,10 +349,12 @@ pub async fn resolve_and_render_header_footer_with_template_data_for_locale(
             ..candidate(TemplateCandidateKind::Part)
         };
         let canonical = target.canonical_key().map_err(ApiError::internal)?;
-        if let Some(row) =
-            get_typed_override_for_theme_on_connection(&mut **tx, &canonical, context.active)
+        let row = {
+            let mut conn = db.acquire().await?;
+            get_typed_override_for_theme_on_connection(&mut conn, &canonical, context.active)
                 .await?
-        {
+        };
+        if let Some(row) = row {
             let schemas = context.state.unified_block_schemas()?;
             let (_, slots, entry_blocks) =
                 document_slot_scan_with_schemas(&row.document, &schemas)?;
@@ -326,7 +362,7 @@ pub async fn resolve_and_render_header_footer_with_template_data_for_locale(
             let scope = part_scope_prefix(slot_key, budget.expansions);
             return Ok(Some(
                 Box::pin(render_public_builder(
-                    tx,
+                    db,
                     &row.document,
                     None,
                     0,
@@ -339,11 +375,12 @@ pub async fn resolve_and_render_header_footer_with_template_data_for_locale(
             ));
         }
         if let Some(compiled) = precompiled {
-            let html = budget.render_theme_with_config(
+            let html = budget.render_theme_with_config_and_queries(
                 compiled,
                 context.theme_context,
                 None,
                 context.fmt_cfg,
+                context.query_bridge.as_ref(),
             )?;
             return Ok(Some(RenderedLayout {
                 html,
@@ -354,11 +391,11 @@ pub async fn resolve_and_render_header_footer_with_template_data_for_locale(
                 has_popup: false,
             }));
         }
-        render_public_part(tx, slot_key, 0, &[], context, budget).await
+        render_public_part(db, slot_key, 0, &[], context, budget).await
     }
 
     let header = render_shell_slot(
-        &mut tx,
+        db,
         "header",
         precompiled_shell.header.as_deref(),
         &context,
@@ -366,7 +403,7 @@ pub async fn resolve_and_render_header_footer_with_template_data_for_locale(
     )
     .await?;
     let footer = render_shell_slot(
-        &mut tx,
+        db,
         "footer",
         precompiled_shell.footer.as_deref(),
         &context,
@@ -375,6 +412,170 @@ pub async fn resolve_and_render_header_footer_with_template_data_for_locale(
     .await?;
     let has_form = header.as_ref().is_some_and(|r| r.has_active_contact_form)
         || footer.as_ref().is_some_and(|r| r.has_active_contact_form);
-    tx.commit().await?;
     Ok((header.map(|r| r.html), footer.map(|r| r.html), has_form))
+}
+
+#[allow(clippy::too_many_arguments)]
+pub(in crate::storage) async fn resolve_entry_builder_parts(
+    db: &SqlitePool,
+    document: &BuilderDocument,
+    state: &mut BuilderRenderContext,
+    active: Option<&ActiveTheme>,
+    render_locale: &str,
+    list_pages: &BTreeMap<String, i64>,
+    list_base_path: &str,
+    is_preview: bool,
+    query_bridge: Option<Arc<dyn template_sec::TemplateQueryExecutor>>,
+    render_budget: &mut page::RenderBudget,
+    cache: &page::BlockTemplateCache,
+) -> ApiResult<(
+    BTreeMap<String, String>,
+    bool,
+    bool,
+    bool,
+    Vec<page::BuilderDiagnostic>,
+)> {
+    let schemas = state.unified_block_schemas()?;
+    let edges = document_parts_and_slot_count_with_schemas(document, &schemas)?.0;
+    if edges.is_empty() {
+        return Ok((BTreeMap::new(), false, false, false, Vec::new()));
+    }
+    let (url_policy, effective_bridge) = {
+        let mut tx = db.begin().await?;
+        collect_db_docs_and_hydrate_state_for_theme_in_tx(
+            &mut tx,
+            state,
+            &[document],
+            active,
+            is_preview,
+        )
+        .await?;
+        let url_policy =
+            active_theme_url_policy_in_conn(&mut *tx, active, None, None, None).await?;
+        let qb = if let Some(existing) = query_bridge {
+            existing
+        } else {
+            let slot_menus = menu::resolve_active_slot_menus_for_path_in_conn(
+                &mut *tx,
+                Some(list_base_path),
+                Some(render_locale),
+            )
+            .await?;
+            let (_, policy) = settings::load_runtime_policies_in_conn(&mut *tx).await?;
+            crate::storage::template_queries::TemplateQueryBridge::new(
+                db.clone(),
+                render_locale.to_owned(),
+                is_preview,
+                active.map(|a| a.manifest.theme_id.clone()),
+                Some(list_base_path.to_owned()),
+                &slot_menus,
+                &state.options,
+                &state.site_options,
+                policy.unwrap_or_default(),
+            )
+        };
+        tx.commit().await?;
+        (url_policy, qb)
+    };
+    let fmt_cfg = template_sec::RenderFormattingConfig {
+        timezone: state.timezone.clone(),
+        date_format: state.date_format.clone(),
+        time_format: state.time_format.clone(),
+        l10n_locale: Some(render_locale.to_owned()),
+        l10n_domain: active.map(|a| {
+            a.manifest
+                .text_domain
+                .clone()
+                .unwrap_or_else(|| a.manifest.theme_id.clone())
+        }),
+        l10n_catalogs: active
+            .map(|a| a.l10n_catalog_map(render_locale))
+            .unwrap_or_default(),
+    };
+    let theme_context = serde_json::json!({
+        "locale": { "code": render_locale, "search_url": state.locale_search_url },
+        "options": state.options,
+        "site_options": state.site_options,
+        "menus": state.menus,
+    });
+    let mut parts = BTreeMap::new();
+    let mut has_form = false;
+    let mut needs_js = render_budget.needs_blocks_js;
+    let mut has_popup = false;
+    let mut diagnostics = Vec::new();
+    if is_preview {
+        let mut p_budget = crate::template_sec::PreviewCompositionBudget::with_render_budget(
+            std::mem::take(render_budget),
+        );
+        for key in edges {
+            if parts.contains_key(&key) {
+                continue;
+            }
+            p_budget.expansions = p_budget.expansions.saturating_add(1);
+            if p_budget.expansions > 128 {
+                return Err(ApiError::bad_request(
+                    "Template parts exceed 128 expansions.",
+                ));
+            }
+            if let Some(mut rendered) = render_preview_named_part(
+                db,
+                &key,
+                state,
+                active,
+                &theme_context,
+                None,
+                render_locale,
+                None,
+                Some(effective_bridge.clone()),
+                &mut p_budget,
+                cache,
+            )
+            .await?
+            {
+                has_form |= rendered.has_active_contact_form;
+                needs_js |= rendered.needs_blocks_js;
+                has_popup |= rendered.has_popup;
+                diagnostics.append(&mut rendered.diagnostics);
+                parts.insert(key, rendered.html);
+            }
+        }
+        *render_budget = p_budget.as_render_budget();
+    } else {
+        let mut pub_budget =
+            PublicCompositionBudget::with_render_budget(std::mem::take(render_budget));
+        pub_budget.set_locale_context(active, render_locale, theme_context["locale"].clone());
+        let ctx = PublicBuilderContext {
+            state,
+            active,
+            theme_context: &theme_context,
+            route_entry: None,
+            render_locale,
+            list_pages,
+            list_base_path,
+            cache,
+            url_policy: &url_policy,
+            fmt_cfg: &fmt_cfg,
+            search: None,
+            template_data: None,
+            query_bridge: Some(effective_bridge.clone()),
+        };
+        for key in edges {
+            if parts.contains_key(&key) {
+                continue;
+            }
+            pub_budget.charge(1)?;
+            if let Some(mut rendered) =
+                render_public_part(db, &key, 1, &[], &ctx, &mut pub_budget).await?
+            {
+                has_form |= rendered.has_active_contact_form;
+                needs_js |= rendered.needs_blocks_js;
+                has_popup |= rendered.has_popup;
+                diagnostics.append(&mut rendered.diagnostics);
+                parts.insert(key, rendered.html);
+            }
+        }
+        *render_budget = pub_budget.render_budget;
+    }
+    render_budget.needs_blocks_js |= needs_js;
+    Ok((parts, has_form, needs_js, has_popup, diagnostics))
 }

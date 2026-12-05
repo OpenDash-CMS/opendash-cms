@@ -1,5 +1,6 @@
 import { __ } from '../i18n/index.tsx';
 import type { FieldSpec } from '../fields/types.ts';
+import type { PublicCspMode, UnfilteredHtmlPolicy } from '../types.ts';
 import { requestJson } from './client.ts';
 
 export type SiteDateFormat =
@@ -20,6 +21,9 @@ export interface GeneralSettings {
   cms_locale: string;
   date_format: SiteDateFormat;
   time_format: SiteTimeFormat;
+  public_csp_mode?: PublicCspMode;
+  unfiltered_html_policy?: UnfilteredHtmlPolicy;
+  recovery_safe_mode?: boolean;
   version: number;
   has_override?: boolean;
   locale?: string;
@@ -29,6 +33,8 @@ export type GeneralSettingsDraft = Pick<GeneralSettings, 'site_title' | 'tagline
   cms_locale?: string;
   date_format?: SiteDateFormat;
   time_format?: SiteTimeFormat;
+  public_csp_mode?: PublicCspMode;
+  unfiltered_html_policy?: UnfilteredHtmlPolicy;
 };
 
 export interface TimezoneCatalog {

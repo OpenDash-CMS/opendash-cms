@@ -101,8 +101,8 @@ impl PublicCompositionBudget {
         self.expansions = self
             .expansions
             .checked_add(count)
-            .filter(|n| *n <= 32)
-            .ok_or_else(|| ApiError::internal("Template parts exceed 32 expansions."))?;
+            .filter(|n| *n <= 128)
+            .ok_or_else(|| ApiError::internal("Template parts exceed 128 expansions."))?;
         Ok(())
     }
 
@@ -112,6 +112,17 @@ impl PublicCompositionBudget {
         context: &serde_json::Value,
         slot: Option<&str>,
         fmt_cfg: &template_sec::RenderFormattingConfig,
+    ) -> ApiResult<String> {
+        self.render_theme_with_config_and_queries(compiled, context, slot, fmt_cfg, None)
+    }
+
+    pub fn render_theme_with_config_and_queries(
+        &mut self,
+        compiled: &template_sec::CompiledCsecComposition,
+        context: &serde_json::Value,
+        slot: Option<&str>,
+        fmt_cfg: &template_sec::RenderFormattingConfig,
+        query_bridge: Option<&Arc<dyn template_sec::TemplateQueryExecutor>>,
     ) -> ApiResult<String> {
         self.charge(compiled.part_expansions())?;
         let owned_cfg;
@@ -129,7 +140,7 @@ impl PublicCompositionBudget {
             fmt_cfg
         };
         let html = compiled
-            .render_with_config_and_budget(
+            .render_with_config_budget_and_queries(
                 template_sec::json_context_with_shared_locale(
                     context,
                     None,
@@ -138,6 +149,7 @@ impl PublicCompositionBudget {
                 slot,
                 &mut self.render_budget,
                 effective_cfg,
+                query_bridge,
             )
             .map_err(ApiError::internal)?;
         let own_bytes = html.len().saturating_sub(slot.map_or(0, str::len));
@@ -161,6 +173,7 @@ pub(in crate::storage) struct PublicBuilderContext<'a> {
     pub(in crate::storage) fmt_cfg: &'a template_sec::RenderFormattingConfig,
     pub(in crate::storage) search: Option<page::BuilderSearchData<'a>>,
     pub(in crate::storage) template_data: Option<&'a content_render::TemplateRenderData<'a>>,
+    pub(in crate::storage) query_bridge: Option<Arc<dyn template_sec::TemplateQueryExecutor>>,
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -320,6 +333,30 @@ pub async fn render_resolved_public_builder_with_template_data_for_locale(
         l10n_catalogs,
         ..Default::default()
     };
+    let query_bridge: Arc<dyn template_sec::TemplateQueryExecutor> =
+        if let Some(qb) = template_data.and_then(|td| td.query_bridge.clone()) {
+            qb
+        } else {
+            let slot_menus = menu::resolve_active_slot_menus_for_path_in_conn(
+                &mut *tx,
+                Some(list_base_path),
+                Some(&effective_locale),
+            )
+            .await?;
+            let (_, policy) = settings::load_runtime_policies_in_conn(&mut *tx).await?;
+            crate::storage::template_queries::TemplateQueryBridge::new(
+                db.clone(),
+                effective_locale.clone(),
+                false,
+                active.map(|a| a.manifest.theme_id.clone()),
+                Some(list_base_path.to_owned()),
+                &slot_menus,
+                &state.options,
+                &state.site_options,
+                policy.unwrap_or_default(),
+            )
+        };
+    tx.commit().await?;
     let context = PublicBuilderContext {
         state: &state,
         active,
@@ -333,10 +370,11 @@ pub async fn render_resolved_public_builder_with_template_data_for_locale(
         fmt_cfg: &fmt_cfg,
         search,
         template_data,
+        query_bridge: Some(query_bridge),
     };
     let stack = vec![record.canonical_target_key.clone()];
     let rendered = render_public_builder(
-        &mut tx,
+        db,
         &record.document,
         slot,
         0,
@@ -346,6 +384,5 @@ pub async fn render_resolved_public_builder_with_template_data_for_locale(
         "ov",
     )
     .await?;
-    tx.commit().await?;
     Ok(rendered)
 }

@@ -59,27 +59,19 @@ fn legacy_render_and_validation_stay_strict() {
 }
 
 #[test]
-fn trusted_theme_rejects_dynamic_js_and_malformed_rawtext() {
-    for source in [
-        r#"<button onclick="{{ entry.title }}">Click</button>"#,
-        r#"<button onclick="{% if active %}go(){% endif %}">Click</button>"#,
-        r#"<button onclick="{% raw %}{{ entry.title }}{% endraw %}">Click</button>"#,
-        r#"<svg onload="{{ title }}"></svg>"#,
-        r#"<script>{{ od_icon('check') }}</script>"#,
-        r#"<script>{{ od_part('header') }}</script>"#,
-        "<script>\n<!--\n/*<script>*/\n// </script>\n{{ entry.title }}\n<!-- </script> -->",
-        "<svg><script><![CDATA[// </script>\n{{ entry.title }}\n//<!-- ]]> </script> --> </svg>",
-        r#"<script src="/theme/app.js"/>"#,
-        r#"<script>const n = 2 < 3;"#,
-        r#"</script><p>orphan</p>"#,
-        r#"<svg><title>Unclosed</title>"#,
-        r#"</svg>"#,
-        r#"<title>Not an SVG title</title>"#,
-        r#"<svg><use xlink:href="javascript:alert(1)"/></svg>"#,
+fn trusted_theme_allows_author_js_and_rejects_breakouts_or_syntax_errors() {
+    for bad in [
+        "<style>.a{color:red}</style >",
+        "<style>.a{color:red}",
+        "<p>{{ unclosed",
     ] {
-        assert!(theme(source).is_err(), "accepted unsafe template: {source}");
+        assert!(theme(bad).is_err(), "accepted unsafe template: {bad}");
     }
     for good in [
+        r#"<button onclick="{{ entry.title }}">Click</button>"#,
+        r#"<button onclick="{% if active %}go(){% endif %}">Click</button>"#,
+        r#"<svg onload="{{ title }}"></svg>"#,
+        "<script>\n<!--\n/*<script>*/\n// </script>\n{{ entry.title }}\n<!-- </script> -->",
         r#"<script>const value = {{ entry.title | tojson }};</script>"#,
         r#"<script>{% if cond %}console.log(1);{% endif %}</script>"#,
     ] {
@@ -111,6 +103,7 @@ fn block_template_allows_static_js_svg_but_rejects_dynamic_handlers_and_scripts(
             is_preview: false,
             fmt_cfg: &fmt_cfg,
             loop_context: None,
+            query_bridge: None,
         },
         &mut budget,
     )
@@ -140,4 +133,56 @@ fn icon_nonce_replacement_never_inserts_svg_in_script_rawtext() {
     let table = IconNonceTable::from_test_entries(vec![(nonce.to_owned(), "<svg/>".to_owned())]);
     let source = format!("<script>if (1 < 2 && 3 > 1) {{ console.log('{nonce}'); }}</script>");
     assert!(table.substitute_into_document(source).is_err());
+}
+
+#[test]
+fn loader_inheritance_supports_od_head_and_footer_and_trusted_block_and_css_validators() {
+    let loader = BTreeMap::from([(
+        "layouts/base.html".to_owned(),
+        "<!doctype html><html><head>{{ od_head() }}</head><body>{% block main %}{% endblock %}{{ od_footer() }}<script>after();</script></body></html>".to_owned(),
+    )]);
+    let child = r#"{% extends "layouts/base.html" %}{% block main %}<main>{{ od_content() }}</main>{% endblock %}"#;
+    let compiled = validate_and_compile_csec_composition_with_loader(
+        "single.html",
+        child,
+        &BTreeMap::new(),
+        &loader,
+        CsecContentKind::Entry,
+        &ThemeUrlPolicy::default(),
+        false,
+    )
+    .unwrap();
+    let rendered = compiled
+        .render(Value::UNDEFINED, Some("<p>Post</p>"))
+        .unwrap();
+    assert!(rendered.contains(composition::FULL_HEAD_MARKER));
+    assert!(rendered.contains(composition::FULL_FOOTER_MARKER));
+    assert!(rendered.contains("<main><p>Post</p></main>"));
+
+    let schema = block_schema();
+    assert!(
+        validate_block_template_trusted(
+            "trusted/card",
+            r#"<div onclick="{{ label }}"><style>@import url("https://cdn.example/a.css");</style>{{ label | safe }}</div>"#,
+            &schema,
+        )
+        .is_ok()
+    );
+    assert!(validate_block_template_trusted("trusted/bad", "{{ unclosed", &schema).is_err());
+    assert!(
+        validate_block_template_trusted(
+            "trusted/forged",
+            "<div>OD_RICHTEXT_0123456789abcdef0123456789abcdef</div>",
+            &schema,
+        )
+        .is_err()
+    );
+    assert!(
+        validate_trusted_css_breakout_only(
+            r#"@import url("https://fonts.example/css"); body{color:red}"#
+        )
+        .is_ok()
+    );
+    assert!(validate_trusted_css_breakout_only("body{}</style >").is_err());
+    assert!(validate_trusted_css_breakout_only("body{content:'\0'}").is_err());
 }

@@ -20,9 +20,9 @@ Because OpenDash evolves actively, always check the target host's live contract 
 ## Modular Reference Map (Load Only What You Need)
 
 - Package layout, `theme.json` fields, auto-discovery & asset paths: [theme-contract.md](./references/theme-contract.md)
-- All **48 `core/*` blocks**, 23 `ThemePattern` exclusions & custom `block.json`: [studio-blocks-catalog.md](./references/studio-blocks-catalog.md)
-- Full HTML5 templates, `<main><!-- od:layout {"key":"main"} -->`, `template-part/` & MiniJinja helpers: [templates-and-helpers.md](./references/templates-and-helpers.md)
-- `design_tokens` (`--od-*`), self-hosted `.woff2` fonts/CSS/JS, `functions.js` (Boa) & `.pot/.po/.mo`: [assets-js-and-functions.md](./references/assets-js-and-functions.md)
+- All **49 `core/*` blocks**, 22 `ThemePattern` exclusions & custom `block.json`: [studio-blocks-catalog.md](./references/studio-blocks-catalog.md)
+- Full HTML5 templates, flexible `<!-- od:layout {"key":"main"} -->`, `template-part/` & MiniJinja query helpers: [templates-and-helpers.md](./references/templates-and-helpers.md)
+- `design_tokens` (`--od-*`), `"tailwind": "runtime"` offline Tailwind v4, self-hosted `.woff2` fonts/CSS/JS, `functions.js` (Boa) & `.pot/.po/.mo`: [assets-js-and-functions.md](./references/assets-js-and-functions.md)
 - Separating sample content, menus, media & forms into `blueprint.json` / `opendash seed`: [blueprint-and-seed.md](./references/blueprint-and-seed.md)
 
 ---
@@ -33,8 +33,8 @@ Because OpenDash evolves actively, always check the target host's live contract 
 1. Scaffold or create `themes/<slug>/` (`opendash new theme <slug>` when binary is built). Keep `<slug>` `<= 32` lowercase `kebab-case` characters (`[a-z0-9-]`) whenever shipping custom `blocks/`.
 2. Define `design_tokens`, `menus`, `options`, `part_formats`, `part_editor`, `page_layouts`, `patterns`, `styles`, `scripts`, and optional `declarations` (CPTs, taxonomies, field groups) in `theme.json`.
 3. Compose `template-part/header.html` and `template-part/footer.html` (prefer `"blocks"` format for Studio Mode 1 editability; **never** place `<!doctype>` or `<html>` in `template-part/*.html`).
-4. Author root templates (`index.html`, `page.html`, `single.html`, `archive.html`, `taxonomy.html`, `search.html`, `404.html`, plus CPT/taxonomy variants) and `page-layouts/*.html`. Ensure `<!-- od:layout {"key":"main"} -->` is a **direct child** of a single `<main>` tag.
-5. Reuse the **48 `core/*` blocks** first; create `blocks/<kebab-slug>/{block.json,render.html}` only for bespoke visual sections. Keep the 23 context-bound core blocks out of `patterns/*.json`.
+4. Author root templates (`index.html`, `page.html`, `single.html`, `archive.html`, `taxonomy.html`, `search.html`, `404.html`, plus CPT/taxonomy variants) and `page-layouts/*.html` (either pure MiniJinja with `{{ od_content() }}` / `{% extends %}` or with `<!-- od:layout {"key":"main"} -->` for Studio Mode 2 editing).
+5. Reuse the **49 `core/*` blocks** first (including `core/html` and `core/template-part`); create `blocks/<kebab-slug>/{block.json,render.html}` only for bespoke visual sections. Keep the 22 context-bound core blocks out of `patterns/*.json`.
 6. Package self-hosted `.woff2` fonts (`FONT-LICENSES.txt`), `assets/style.css`, and progressive-enhancement `.mjs` modules with **zero external CDN loads**. If adding `functions.js` (Boa script mode — **no** `export`/`import` syntax), declare `"functions": {}` in `theme.json`.
 7. Extract & compile translations (`--l10n-extract` / `--l10n-compile`) if localizing strings.
 8. Validate before previewing:

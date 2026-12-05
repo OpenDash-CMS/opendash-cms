@@ -415,7 +415,7 @@ impl PluginManager {
             }
         };
 
-        if let Some(cmd) = exec_out.staged_content_command {
+        if let Some(mut cmd) = exec_out.staged_content_command {
             if !manifest.can_write_content_type(&cmd.type_key) {
                 return Err(mk_err(
                     StatusCode::FORBIDDEN,
@@ -438,64 +438,18 @@ impl PluginManager {
                 )
             })?;
 
-            for field_key in cmd.values.keys() {
-                let Some(field_entry) = effective_schema.effective_fields.get(field_key) else {
-                    return Err(mk_err(
-                        StatusCode::UNPROCESSABLE_ENTITY,
-                        "unknown_field_key",
-                        format!(
-                            "Trường '{field_key}' không tồn tại trong schema của '{}'.",
-                            cmd.type_key
-                        ),
-                    ));
-                };
-                if !opendash_core::plugin::plugin_can_write_field_for_owner(
+            let (schema, entry_input) = self
+                .prepare_validated_staged_entry_input(
                     owner_kind,
                     &manifest,
                     Some(&action_decl.capabilities),
+                    actor,
                     actor_role,
-                    &cmd.type_key,
-                    field_entry,
-                ) {
-                    return Err(mk_err(
-                        StatusCode::FORBIDDEN,
-                        "field_edit_forbidden",
-                        format!(
-                            "The extension or account does not have permission to write field '{field_key}'."
-                        ),
-                    ));
-                }
-            }
-            let schema = effective_schema.base.descriptor.clone();
-            let entry_input = opendash_core::content::ContentEntryInput {
-                slug: cmd.slug,
-                title: cmd.title,
-                locale: cmd.locale.clone(),
-                values: cmd.values,
-                term_ids: cmd.term_ids,
-            };
-            let loc_ctx = opendash_core::content::LocationEvalContext {
-                content_type: Some(cmd.type_key.clone()),
-                entry_id: cmd.entry_id,
-                user_role: actor_role,
-                ..Default::default()
-            };
-            if let Err(msg) = entry_input.validate_against_effective(&effective_schema, &loc_ctx) {
-                return Err(mk_err(
-                    StatusCode::BAD_REQUEST,
-                    "invalid_entry_input",
-                    msg.to_string(),
-                ));
-            }
-            if let Err(err) = crate::storage::media::require_existing_effective_references(
-                &self.db_pool,
-                &effective_schema,
-                &entry_input.values,
-            )
-            .await
-            {
-                return Err(mk_err(err.0, "media_reference_error", err.1.to_string()));
-            }
+                    &effective_schema,
+                    &mut cmd,
+                    &correlation_id,
+                )
+                .await?;
             let (hook_locale, hook_group_id) = match cmd.entry_id {
                 Some(entry_id) => {
                     match crate::storage::entries::get_entry_locale_and_group(

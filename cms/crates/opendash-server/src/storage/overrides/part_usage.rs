@@ -57,8 +57,9 @@ pub(super) async fn part_usage_in_tx(
                 if owner.kind == TemplateCandidateKind::Part {
                     crate::theme::parse_theme_block_part(source, &schemas, &ctx).ok()
                 } else {
-                    crate::theme::parse_layout_region(source, &schemas, &ctx)
+                    crate::theme::parse_optional_layout_region(source, &schemas, &ctx)
                         .ok()
+                        .flatten()
                         .map(|parsed| parsed.document)
                 }
             })

@@ -17,11 +17,17 @@ pub(crate) const CONTENT_SLOT_TOKEN: &str = "OD_CONTENT_SLOT_COMPILE_MARKER";
 // Reserved only by the preview compiler, never a template variable or helper.
 pub(crate) const PREVIEW_PART_NONCE_PREFIX: &str = "OD_PREVIEW_PART_";
 
-pub const MAX_RICHTEXT_NONCES_PER_REQUEST: usize = 128;
+pub(crate) const FULL_HEAD_MARKER: &str = "<!-- OD_FULL_DOCUMENT_HEAD -->";
 
-pub const MAX_RICHTEXT_NONCE_REPEATS: usize = 16;
+pub(crate) const FULL_FOOTER_MARKER: &str = "<!-- OD_FULL_DOCUMENT_FOOTER -->";
 
-pub const MAX_HOOKS_PER_REQUEST: usize = 64;
+pub(crate) const HEAD_END_MARKER: &str = "<!-- opendash-head-end -->";
+
+pub const MAX_RICHTEXT_NONCES_PER_REQUEST: usize = 1024;
+
+pub const MAX_RICHTEXT_NONCE_REPEATS: usize = 64;
+
+pub const MAX_HOOKS_PER_REQUEST: usize = 256;
 
 pub const MAX_HOOK_ARGS_JSON_BYTES: usize = 16 * 1024;
 
@@ -34,7 +40,7 @@ pub fn valid_hook_slot_name(slot: &str) -> bool {
 }
 
 // Per-node fuel cap within the shared request RenderBudget.
-pub const MAX_BLOCK_FUEL_PER_NODE: u64 = 20_000;
+pub const MAX_BLOCK_FUEL_PER_NODE: u64 = 100_000;
 
 #[derive(Debug, Clone)]
 pub(crate) enum CompositionCall {

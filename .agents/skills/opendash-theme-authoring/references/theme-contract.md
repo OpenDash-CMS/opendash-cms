@@ -64,7 +64,8 @@
 | `license` | No | License identifier or `"Open Source"` |
 | `tags` | No | Array of lowercase category tags |
 | `screenshot` | No | Relative asset path (`"assets/screenshot.webp"` or `.png`) |
-| `core_tailwind` | No | Boolean (default `true`; injects `opendash-tailwind.css`). Set `false` only if shipping a standalone CSS reset/framework. |
+| `core_tailwind` | No | Boolean (default `true`; injects static `opendash-tailwind.css` when `tailwind` is omitted). |
+| `tailwind` | No | `"core" \| "runtime" \| "none"`. Set `"runtime"` to enable OpenDash's **offline zero-Node Tailwind CSS v4 browser runtime** (`/assets/opendash-tailwind-runtime.js`) supporting arbitrary utilities and `<style type="text/tailwindcss">@theme { ... }</style>` (ideal for Stitch themes!). |
 | `recent_posts_limit` | No | Optional integer cap (`1..=24`) for global `recent_posts` template context |
 | `design_tokens` | No | `{ colors, fonts, radii, spacing, shadows }` compiled to `:root { --od-<group>-<key>: ... }` |
 | `templates` | No* | Explicit `ThemeTemplateDecl[]` (merged with root `.html` auto-discovery) |

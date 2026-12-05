@@ -10,7 +10,7 @@ Use this skill whenever the user provides a Google Stitch project URL, project I
 ## Companion Skills & Progressive Disclosure
 
 This skill coordinates a 6-phase conversion pipeline and pairs with two sibling skills:
-- **`opendash-theme-authoring`**: Load at **Phase 3** for the exact directory layout, `theme.json`, 48 `core/*` blocks, custom `blocks/*`, MiniJinja helpers, `functions.js`, l10n, and `blueprint.json` contract.
+- **`opendash-theme-authoring`**: Load at **Phase 3** for the exact directory layout, `theme.json` (including `"tailwind": "runtime"` offline Tailwind CSS v4), 49 `core/*` blocks, custom `blocks/*`, MiniJinja query helpers, `functions.js`, l10n, and `blueprint.json` contract.
 - **`opendash-theme-qa`**: Load at **Phase 6** for isolated browser verification across 4 viewports (`1440×900`, `1024×768`, `390×844`, `320px`) and OpenDash Studio Mode 1 & Mode 2 checks.
 
 Read local references only when entering their phase:
@@ -56,13 +56,13 @@ Choose the authoring transport before writing files:
    - **Shared Chrome (`template-part/`):** `header.html` and `footer.html` (`part_formats: "blocks"` so site owners can edit them in Studio Mode 1), plus reusable HTML fragments (`sidebar`, `toc`, `search-modal`).
    - **Dynamic Route Templates:** `index.html`, `page.html`, `single.html` (`single-<cpt>.html`), `archive.html` (`archive-<cpt>.html`), `taxonomy.html` (`taxonomy-<tax>.html`), `search.html`, and `404.html`.
    - **Page Layouts & Studio Patterns:** `page-layouts/{default,full-width,landing,canvas}.html` + `patterns/*.json` for rich marketing/landing pages.
-   - **Reuse-First Block Selection:** Always map standard sections/grids/loops/menus/forms/tabs/accordions to the **48 built-in `core/*` blocks** first; create custom `blocks/<slug>/{block.json,render.html}` only for signature visual components that cannot be cleanly composed from core blocks.
+   - **Reuse-First Block Selection:** Always map standard sections/grids/loops/menus/forms/tabs/accordions/HTML embeds to the **49 built-in `core/*` blocks** first; create custom `blocks/<slug>/{block.json,render.html}` only for signature visual components that cannot be cleanly composed from core blocks.
    - **Dynamic Schemas vs Demo Seed:** Put CPTs, taxonomies, and ACF-style `field_groups` in `theme.json` `declarations`; keep sample posts, pages, menus, media, and contact forms strictly separate in `blueprint.json`.
 4. Define the **4-Tier Responsive Reflow Contract** (`1440px` Desktop, `1024px` Tablet, `390px` Mobile, `320px` narrow reflow) because Stitch exports are typically Desktop-only (`1280px` or `2560px`).
 
 ### Phase 3 — Theme Code Generation (`opendash-theme-authoring`)
 1. Activate **`opendash-theme-authoring`** and run its **Runtime Contract Probe** (`opendash docs --ai` / `opendash schema` or `opendash://` MCP resources) so code matches the exact host CMS version.
-2. Author `theme.json`, self-hosted fonts/CSS/JS under `assets/` (zero Google Fonts / Tailwind CDN / external icon CDN requests), full HTML5 templates with `<main><!-- od:layout {"key":"main"} -->...<!-- /od:layout --></main>`, `template-part/*`, custom `blocks/*`, `patterns/*`, optional `functions.js`, and `.pot`/`.po`/`.mo` catalogs.
+2. Author `theme.json` (prefer `"tailwind": "runtime"` when preserving Stitch arbitrary Tailwind classes offline), self-hosted fonts/CSS/JS under `assets/` (zero Google Fonts / Tailwind CDN / external icon CDN requests), full HTML5 templates (with optional `<!-- od:layout {"key":"main"} -->` or pure MiniJinja `{{ od_content() }}` / `{% extends %}`), `template-part/*`, custom `blocks/*`, `patterns/*`, optional `functions.js`, and `.pot`/`.po`/`.mo` catalogs.
 
 ### Phase 4 — Demo Seed & Content Wiring (`blueprint.json`)
 1. Author a reproducible `blueprint.json` (and optional seed media assets) so every Stitch screen has real published entries, menus, taxonomy terms, and working `core/contact-form` definitions.

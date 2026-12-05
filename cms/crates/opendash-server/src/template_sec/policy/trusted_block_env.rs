@@ -1,11 +1,10 @@
 //! Trusted MiniJinja environment and AST helper utilities for declarative `block.json` templates.
-//! Mirrors trusted theme filters and lenient undefined handling while strictly omitting `| safe`
-//! so Editor-supplied `hydrated_props` can never bypass HTML autoescaping.
+//! Uses `AutoEscape::Html` by default while exposing the full trusted filter set including `| safe`.
 
 use super::*;
 
 pub fn trusted_block_environment_core() -> Environment<'static> {
-    super::trusted_env::trusted_environment_base(false)
+    super::trusted_env::trusted_environment_base(true)
 }
 
 pub(super) fn is_block_style_media_expr(

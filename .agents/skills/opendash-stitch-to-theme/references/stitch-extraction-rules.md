@@ -26,7 +26,7 @@ Real-world Stitch exports exhibit predictable discrepancies that must be normali
 Every Stitch HTML export is a static client-side prototype. Strip and replace all prototype artifacts:
 
 1. **External CDNs (`0` external runtime dependencies allowed by default):**
-   - Remove `<script src="https://cdn.tailwindcss.com...">`. Use OpenDash's built-in `core_tailwind: true` (`opendash-tailwind.css`) plus packaged `assets/style.css`.
+   - Remove `<script src="https://cdn.tailwindcss.com...">`. Use OpenDash's built-in **offline zero-Node Tailwind CSS v4 runtime** (`"tailwind": "runtime"` in `theme.json` + `<style type="text/tailwindcss">@theme { ... }</style>`) for full Stitch arbitrary-utility parity, or `core_tailwind: true` (`opendash-tailwind.css`) plus packaged `assets/style.css`.
    - Remove `fonts.googleapis.com` and `fonts.gstatic.com`. Package self-hosted `.woff2` subsets (including Latin + Vietnamese glyphs when supporting `en`/`vi`) under `assets/fonts/` alongside `FONT-LICENSES.txt`.
    - Remove Google Material Symbols / FontAwesome CDN links. Use built-in `od_icon("<name>")` or package clean inline/sprite SVGs (`icons/*.svg` or `assets/*.svg`) with accessible labels.
    - Replace hotlinked external `<img>` URLs (`lh3.googleusercontent.com`, `images.unsplash.com`, etc.) with CMS-managed media (`od_image()`, `entry.cover_url`, `core/image`) seeded through `blueprint.json`.

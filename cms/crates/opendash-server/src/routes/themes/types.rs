@@ -70,7 +70,7 @@ pub struct TemplateOverridePreviewInput {
     pub(super) preview_locale: Option<String>,
 }
 
-pub const MAX_STUDIO_PREVIEW_JSON_BYTES: usize = 512 * 1024;
+pub const MAX_STUDIO_PREVIEW_JSON_BYTES: usize = 8 * 1024 * 1024;
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]

@@ -8,7 +8,10 @@ use argon2::{
     password_hash::{PasswordHash, PasswordHasher, PasswordVerifier, SaltString, rand_core::OsRng},
 };
 use axum::http::{HeaderMap, header};
-use opendash_core::api_auth::{ApiScope, has_legacy_admin, scopes_grant};
+use opendash_core::{
+    api_auth::{ApiScope, has_legacy_admin, scopes_grant},
+    runtime_policies::UnfilteredHtmlPolicy,
+};
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 use sqlx::SqlitePool;
@@ -92,6 +95,8 @@ pub struct AuthResponse {
     pub csrf_token: String,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub site_instance_id: Option<String>,
+    pub unfiltered_html_enabled: bool,
+    pub unfiltered_html_policy: UnfilteredHtmlPolicy,
 }
 
 pub fn validate_username(username: &str) -> Result<(), &'static str> {

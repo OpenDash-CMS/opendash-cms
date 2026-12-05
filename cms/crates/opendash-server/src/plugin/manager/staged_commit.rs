@@ -2,6 +2,128 @@ use super::*;
 
 impl PluginManager {
     #[allow(clippy::too_many_arguments)]
+    pub(super) async fn prepare_validated_staged_entry_input(
+        &self,
+        owner_kind: ExtensionOwnerKind,
+        manifest: &PluginManifest,
+        caps_opt: Option<&[String]>,
+        actor: &crate::auth::SessionContext,
+        actor_role: opendash_core::content::FieldRole,
+        effective_schema: &opendash_core::content::EffectiveContentSchema,
+        cmd: &mut crate::plugin::host_ops::StagedContentCommand,
+        correlation_id: &str,
+    ) -> Result<
+        (
+            opendash_core::content::ContentTypeDefinition,
+            opendash_core::content::ContentEntryInput,
+        ),
+        (StatusCode, PluginRunResponse),
+    > {
+        let mk_err = |status: StatusCode, code: &str, msg: String| {
+            (
+                status,
+                PluginRunResponse {
+                    core_origin: true,
+                    success: false,
+                    data: None,
+                    error: Some(msg),
+                    code: Some(code.to_string()),
+                    correlation_id: correlation_id.to_owned(),
+                    confirmation: None,
+                },
+            )
+        };
+        for field_key in cmd.values.keys() {
+            let Some(field_entry) = effective_schema.effective_fields.get(field_key) else {
+                return Err(mk_err(
+                    StatusCode::UNPROCESSABLE_ENTITY,
+                    "unknown_field_key",
+                    format!(
+                        "Trường '{field_key}' không tồn tại trong schema của '{}'.",
+                        cmd.type_key
+                    ),
+                ));
+            };
+            if !opendash_core::plugin::plugin_can_write_field_for_owner(
+                owner_kind,
+                manifest,
+                caps_opt,
+                actor_role,
+                &cmd.type_key,
+                field_entry,
+            ) {
+                return Err(mk_err(
+                    StatusCode::FORBIDDEN,
+                    "field_edit_forbidden",
+                    format!(
+                        "The extension or account does not have permission to write field '{field_key}'."
+                    ),
+                ));
+            }
+        }
+        let schema = effective_schema.base.descriptor.clone();
+        let mut entry_input = opendash_core::content::ContentEntryInput {
+            slug: std::mem::take(&mut cmd.slug),
+            title: std::mem::take(&mut cmd.title),
+            locale: cmd.locale.clone(),
+            values: std::mem::take(&mut cmd.values),
+            term_ids: cmd.term_ids.take(),
+        };
+        let prev_values = match cmd.entry_id {
+            Some(entry_id) => crate::storage::entries::load_entry_values_by_id(
+                &self.db_pool,
+                &cmd.type_key,
+                entry_id,
+            )
+            .await
+            .map_err(|e| mk_err(e.0, "entry_lookup_failed", e.1.to_string()))?,
+            None => None,
+        };
+        let allow_unfiltered = crate::storage::entries::resolve_caller_unfiltered_html(
+            &self.db_pool,
+            &opendash_core::backup::PortableRuntimeConfigV1::default(),
+            self.recovery.is_safe_mode(),
+            actor.user.role,
+        )
+        .await;
+        crate::storage::entries::sanitize_disallowed_entry_values(
+            effective_schema,
+            &mut entry_input.values,
+            prev_values.as_ref(),
+            allow_unfiltered,
+            None,
+        );
+        let loc_ctx = opendash_core::content::LocationEvalContext {
+            content_type: Some(cmd.type_key.clone()),
+            entry_id: cmd.entry_id,
+            user_role: actor_role,
+            ..Default::default()
+        };
+        if let Err(msg) = entry_input.validate_against_effective_with_html_policy(
+            effective_schema,
+            &loc_ctx,
+            prev_values.as_ref(),
+            allow_unfiltered,
+        ) {
+            return Err(mk_err(
+                StatusCode::BAD_REQUEST,
+                "invalid_entry_input",
+                msg.to_string(),
+            ));
+        }
+        if let Err(err) = crate::storage::media::require_existing_effective_references(
+            &self.db_pool,
+            effective_schema,
+            &entry_input.values,
+        )
+        .await
+        {
+            return Err(mk_err(err.0, "media_reference_error", err.1.to_string()));
+        }
+        Ok((schema, entry_input))
+    }
+
+    #[allow(clippy::too_many_arguments)]
     pub(super) async fn commit_staged_content_with_actor(
         &self,
         owner_kind: ExtensionOwnerKind,
@@ -11,7 +133,7 @@ impl PluginManager {
         owner_fence: OwnerFence,
         required_role: &str,
         actor: &crate::auth::SessionContext,
-        cmd: crate::plugin::host_ops::StagedContentCommand,
+        mut cmd: crate::plugin::host_ops::StagedContentCommand,
         hooks: &crate::hooks::HookDispatcher,
         correlation_id: &str,
     ) -> Result<crate::storage::entries::ContentEntryRecord, (StatusCode, PluginRunResponse)> {
@@ -52,66 +174,18 @@ impl PluginManager {
                     )
                 })?;
 
-        for field_key in cmd.values.keys() {
-            let Some(field_entry) = effective_schema.effective_fields.get(field_key) else {
-                return Err(mk_err(
-                    StatusCode::UNPROCESSABLE_ENTITY,
-                    "unknown_field_key",
-                    format!(
-                        "Trường '{field_key}' không tồn tại trong schema của '{}'.",
-                        cmd.type_key
-                    ),
-                ));
-            };
-            if !opendash_core::plugin::plugin_can_write_field_for_owner(
+        let (schema, entry_input) = self
+            .prepare_validated_staged_entry_input(
                 owner_kind,
                 manifest,
                 caps_opt,
+                actor,
                 actor_role,
-                &cmd.type_key,
-                field_entry,
-            ) {
-                return Err(mk_err(
-                    StatusCode::FORBIDDEN,
-                    "field_edit_forbidden",
-                    format!(
-                        "The extension or account does not have permission to write field '{field_key}'."
-                    ),
-                ));
-            }
-        }
-
-        let schema = effective_schema.base.descriptor.clone();
-
-        let entry_input = opendash_core::content::ContentEntryInput {
-            slug: cmd.slug,
-            title: cmd.title,
-            locale: cmd.locale.clone(),
-            values: cmd.values,
-            term_ids: cmd.term_ids,
-        };
-        let loc_ctx = opendash_core::content::LocationEvalContext {
-            content_type: Some(cmd.type_key.clone()),
-            entry_id: cmd.entry_id,
-            user_role: actor_role,
-            ..Default::default()
-        };
-        if let Err(msg) = entry_input.validate_against_effective(&effective_schema, &loc_ctx) {
-            return Err(mk_err(
-                StatusCode::BAD_REQUEST,
-                "invalid_entry_input",
-                msg.to_string(),
-            ));
-        }
-        if let Err(err) = crate::storage::media::require_existing_effective_references(
-            &self.db_pool,
-            &effective_schema,
-            &entry_input.values,
-        )
-        .await
-        {
-            return Err(mk_err(err.0, "media_reference_error", err.1.to_string()));
-        }
+                &effective_schema,
+                &mut cmd,
+                correlation_id,
+            )
+            .await?;
 
         let (hook_locale, hook_group_id) = match cmd.entry_id {
             Some(entry_id) => {

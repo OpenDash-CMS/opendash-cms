@@ -180,6 +180,23 @@ impl CompiledCsecComposition {
         budget: &mut RenderBudget,
         fmt_cfg: &RenderFormattingConfig,
     ) -> Result<String, &'static str> {
+        self.render_with_config_budget_and_queries(
+            context,
+            sanitized_content_html,
+            budget,
+            fmt_cfg,
+            None,
+        )
+    }
+
+    pub(crate) fn render_with_config_budget_and_queries(
+        &self,
+        context: Value,
+        sanitized_content_html: Option<&str>,
+        budget: &mut RenderBudget,
+        fmt_cfg: &RenderFormattingConfig,
+        query_bridge: Option<&Arc<dyn TemplateQueryExecutor>>,
+    ) -> Result<String, &'static str> {
         if budget.fuel_remaining == 0 || budget.fuel_remaining > TEMPLATE_FUEL_LIMIT {
             return Err("Fuel composition không hợp lệ hoặc đã hết.");
         }
@@ -222,6 +239,7 @@ impl CompiledCsecComposition {
         );
         install_hook_function(&mut env, &budget.hook_nonces, &local_hooks);
         let content_calls = std::sync::Arc::new(std::sync::atomic::AtomicUsize::new(0));
+        super::trusted_loader::install_full_document_slot_functions(&mut env);
         if self.uses_loader_mode {
             install_trusted_loader(&mut env, self.theme_files.clone());
             let nonce_val = nonce.clone();
@@ -297,6 +315,9 @@ impl CompiledCsecComposition {
             env.add_template(&self.name, &source)
                 .map_err(|_| "Không thể biên dịch theme composition.")?;
         }
+        if let Some(qb) = query_bridge {
+            qb.clone().install_into(&mut env);
+        }
         env.set_fuel(Some(budget.fuel_remaining));
         let captured = env
             .get_template(&self.name)
@@ -318,9 +339,9 @@ impl CompiledCsecComposition {
         budget.fuel_remaining = remaining;
         let shell = captured.output();
         if shell.len() > MAX_RENDERED_HTML_BYTES {
-            return Err("HTML render vượt quá giới hạn 512 KiB.");
+            return Err("HTML render vượt quá giới hạn 8 MiB.");
         }
-        validate_html_and_css_context(&shell, true, true, false)?;
+        super::super::css_trust::validate_trusted_rendered_style_tags(&shell)?;
         let out = if let Some(nonce) = nonce {
             let calls = if self.uses_loader_mode {
                 content_calls.load(std::sync::atomic::Ordering::SeqCst)
@@ -344,7 +365,7 @@ impl CompiledCsecComposition {
                 }
                 + content.len();
             if final_len > MAX_RENDERED_HTML_BYTES {
-                return Err("HTML sau khi chèn nội dung vượt quá giới hạn 512 KiB.");
+                return Err("HTML sau khi chèn nội dung vượt quá giới hạn 8 MiB.");
             }
             if shell.contains(&nonce) {
                 shell.replacen(&nonce, content, 1)
@@ -372,6 +393,9 @@ impl CompiledCsecComposition {
             .unwrap_or_else(|e| e.into_inner())
             .clone();
         budget.hook_nonces.extend(hook_additions);
+        if let Some(qb) = query_bridge {
+            qb.drain_richtext_nonces(&mut budget.richtext_nonces)?;
+        }
         Ok(out)
     }
 }
@@ -401,10 +425,10 @@ pub(crate) fn flatten_composition(
                 *max_part_depth = (*max_part_depth).max(depth + 1);
                 *expansions += 1;
                 if *expansions > MAX_COMPOSITION_EXPANSIONS {
-                    return Err("od_part vượt quá 32 lần mở rộng.");
+                    return Err("od_part vượt quá 128 lần mở rộng.");
                 }
                 if depth >= MAX_COMPOSITION_PART_DEPTH {
-                    return Err("Độ sâu od_part vượt giới hạn 3.");
+                    return Err("Độ sâu od_part vượt giới hạn 8.");
                 }
                 if !visiting.insert(key.to_owned()) {
                     return Err("Phát hiện vòng lặp od_part.");
@@ -429,13 +453,13 @@ pub(crate) fn flatten_composition(
             }
         }
         if out.len() > MAX_RENDERED_HTML_BYTES {
-            return Err("Template composition vượt giới hạn 512 KiB.");
+            return Err("Template composition vượt giới hạn 8 MiB.");
         }
         cursor = site.end;
     }
     out.push_str(&source[cursor..]);
     if out.len() > MAX_RENDERED_HTML_BYTES {
-        return Err("Template composition vượt giới hạn 512 KiB.");
+        return Err("Template composition vượt giới hạn 8 MiB.");
     }
     Ok(out)
 }
@@ -461,41 +485,20 @@ pub(crate) fn composition_sites_with_context(
     name: &str,
     source: &str,
     is_part: bool,
-    is_taxonomy_template: bool,
-    policy: &ThemeUrlPolicy,
-    allow_search_form: bool,
+    _is_taxonomy_template: bool,
+    _policy: &ThemeUrlPolicy,
+    _allow_search_form: bool,
 ) -> Result<Vec<CompositionSite>, &'static str> {
     if source.trim().is_empty() {
         return Err("Template không được để trống.");
     }
-    if source.contains(CONTENT_SLOT_TOKEN)
-        || source.contains(BLOCK_RICHTEXT_NONCE_PREFIX)
-        || source.contains(BLOCK_CHILDREN_NONCE_PREFIX)
-        || source.contains(ICON_NONCE_PREFIX)
-        || source.contains(IMAGE_NONCE_PREFIX)
-        || source.contains(HOOK_NONCE_PREFIX)
-    {
+    if super::super::css_trust::contains_forbidden_internal_marker(source) {
         return Err("Theme HTML chứa marker nội bộ bị cấm.");
     }
     let ast = parse(source, name, SyntaxConfig::default())
         .map_err(|_| "Cú pháp theme MiniJinja không hợp lệ.")?;
-    reject_reserved_context_rebinding_for(&ast, is_taxonomy_template)?;
-    let is_full_doctype_doc = !is_part
-        && source
-            .trim_start()
-            .to_ascii_lowercase()
-            .starts_with("<!doctype");
-    let _ = walk_theme_ast_with_url_scopes_for(
-        &ast,
-        is_part,
-        is_full_doctype_doc,
-        is_taxonomy_template,
-        policy,
-        true,
-        allow_search_form,
-    )?;
     let mut sites = Vec::new();
-    collect_composition_sites(&ast, source, false, &mut sites)?;
+    collect_trusted_composition_sites(&ast, source, false, &mut sites)?;
     sites.sort_by_key(|site| site.start);
     let mut cursor = 0;
     for site in &sites {

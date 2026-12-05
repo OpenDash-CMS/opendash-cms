@@ -130,7 +130,10 @@ fn cli_accepts_trusted_svg_scripts_and_rejects_interpolations_or_cycles() {
     let (valid, output) = check_theme(&root);
     assert!(valid, "valid trusted theme: {output}");
 
-    for invalid in ["<script/>"] {
+    for invalid in [
+        "{% if broken %}",
+        "OD_RICHTEXT_0123456789abcdef0123456789abcdef",
+    ] {
         fs::write(root.join("template-part/header.html"), invalid).unwrap();
         let (accepted, output) = check_theme(&root);
         assert!(!accepted, "accepted unsafe template {invalid}: {output}");
@@ -356,6 +359,36 @@ async fn http_renders_trusted_theme_with_conditional_enqueues_and_untrusted_body
         "<!-- od:trusted-html-e2e/badge {\"id\":\"blk-1\",\"props\":{\"label\":\"Passed\"}} /-->\n",
         "<!-- /od:core/column -->\n<!-- /od:core/row -->\n<!-- /od:core/section -->"
     );
+    let gen_cur: Value = http
+        .get(format!("{}/api/admin/settings/general", site.base))
+        .header(header::COOKIE, &admin.cookie)
+        .send()
+        .await
+        .unwrap()
+        .json()
+        .await
+        .unwrap();
+    let set_policy = http
+        .put(format!("{}/api/admin/settings/general", site.base))
+        .header(header::COOKIE, &admin.cookie)
+        .header(header::ORIGIN, &site.base)
+        .header("X-CSRF-Token", &admin.csrf)
+        .header(
+            header::IF_MATCH,
+            format!("\"v{}\"", gen_cur["version"].as_i64().unwrap()),
+        )
+        .json(&json!({
+            "site_title": gen_cur["site_title"],
+            "tagline": gen_cur["tagline"],
+            "timezone": gen_cur["timezone"],
+            "public_csp_mode": "strict",
+            "unfiltered_html_policy": "none"
+        }))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(set_policy.status(), StatusCode::OK);
+
     let home_id = create_published_page(&http, &site, &admin, "trusted-home", builder_body).await;
     create_published_page(
         &http,

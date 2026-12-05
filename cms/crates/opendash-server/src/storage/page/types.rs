@@ -33,7 +33,7 @@ pub struct RegisteredBlockDef {
     pub revision_digest: String,
 }
 
-/// 41 Core Blocks: 36 `NativeRust` (`None` template) + 5 `CompiledCsec` (`Some(render.html)`).
+/// 42 Core Blocks: 37 `NativeRust` (`None` template) + 5 `CompiledCsec` (`Some(render.html)`).
 pub(in crate::storage) const EMBEDDED_CORE_BLOCK_SOURCES: &[(&str, Option<&str>)] = &[
     // Layout (4 NativeRust)
     (
@@ -43,12 +43,13 @@ pub(in crate::storage) const EMBEDDED_CORE_BLOCK_SOURCES: &[(&str, Option<&str>)
     (include_str!("../../builtin_blocks/row/block.json"), None),
     (include_str!("../../builtin_blocks/column/block.json"), None),
     (include_str!("../../builtin_blocks/stack/block.json"), None),
-    // Core Leaf (7 NativeRust)
+    // Core Leaf (8 NativeRust)
     (
         include_str!("../../builtin_blocks/heading/block.json"),
         None,
     ),
     (include_str!("../../builtin_blocks/text/block.json"), None),
+    (include_str!("../../builtin_blocks/html/block.json"), None),
     (include_str!("../../builtin_blocks/image/block.json"), None),
     (include_str!("../../builtin_blocks/video/block.json"), None),
     (include_str!("../../builtin_blocks/button/block.json"), None),

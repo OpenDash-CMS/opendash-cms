@@ -248,15 +248,11 @@ pub(super) async fn format_route_output(
                 }
                 Err(err_resp) => return err_resp,
             };
-            let mut resp =
-                crate::routes::public::rendered_layout_with_csp_policy(composed, false, csp_policy);
+            let mut resp = crate::routes::public::rendered_layout_with_effective_csp(
+                db, composed, false, csp_policy,
+            )
+            .await;
             *resp.status_mut() = status;
-            resp.headers_mut()
-                .insert(header::CACHE_CONTROL, HeaderValue::from_static("no-store"));
-            resp.headers_mut().insert(
-                header::X_CONTENT_TYPE_OPTIONS,
-                HeaderValue::from_static("nosniff"),
-            );
             resp
         }
         _ => json_error_response(

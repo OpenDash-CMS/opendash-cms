@@ -40,6 +40,7 @@ pub struct HydrationContext<'a> {
     pub terms: &'a BTreeMap<i64, HydratedTermRefRow>,
     pub is_preview: bool,
     pub tag_media_provenance: bool,
+    pub allow_unfiltered_html: bool,
 }
 
 fn filter_specs_for_visibility(
@@ -96,6 +97,7 @@ pub fn hydrate_field_value_stateless(
         terms: &terms,
         is_preview: false,
         tag_media_provenance: false,
+        allow_unfiltered_html: false,
     };
     hydrate_field_value(spec, raw_val, &ctx, None, visibility)
 }
@@ -204,14 +206,21 @@ pub fn hydrate_field_value_with_richtext(
             if text.trim().is_empty() {
                 return Ok(Value::String(String::new()));
             }
-            let clean = if spec.key == "body"
+            let clean = if ctx.allow_unfiltered_html {
+                opendash_core::richtext::validate_unfiltered_html(
+                    text,
+                    opendash_core::richtext::MAX_RICHTEXT_OUTPUT_BYTES,
+                    false,
+                )?;
+                text.to_owned()
+            } else if spec.key == "body"
                 && key_prefix.is_none()
                 && matches!(visibility, HydrationVisibility::ContentPublic { .. })
             {
                 opendash_core::richtext::sanitize_richtext_with_limits(
                     text,
-                    200 * 1024,
-                    200 * 1024,
+                    crate::content_render::MAX_ENTRY_BODY_RICHTEXT_BYTES,
+                    crate::content_render::MAX_ENTRY_BODY_RICHTEXT_BYTES,
                 )?
             } else {
                 sanitize_richtext(text)?

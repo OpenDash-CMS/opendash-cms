@@ -78,7 +78,7 @@ fn freeform_chunking_empty_body_and_malformed_recovery_work_cleanly() {
     let empty = parse_blocks_lenient_or_recover("  \r\n  ");
     assert!(empty.document.blocks.is_empty());
 
-    let big = format!("{}\r\n{}", "A".repeat(16_384), "B".repeat(500));
+    let big = format!("{}\r\n{}", "A".repeat(4_194_304), "B".repeat(500));
     let wrapped = parse_blocks_lenient_or_recover(&big);
     assert!(wrapped.had_freeform_wrap);
     assert_eq!(wrapped.document.blocks.len(), 2);

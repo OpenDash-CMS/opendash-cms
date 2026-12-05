@@ -1,0 +1,306 @@
+use std::{
+    collections::BTreeMap,
+    future::Future,
+    sync::{
+        Arc, Mutex,
+        atomic::{AtomicUsize, Ordering},
+    },
+};
+
+use minijinja::{
+    Environment, Value,
+    value::{Kwargs, Rest, ValueOrKwargs, from_args},
+};
+use opendash_core::runtime_policies::UnfilteredHtmlPolicy;
+use sqlx::SqlitePool;
+
+use super::{
+    args::{mj_err, parse_entry_lookup_spec, parse_query_entries_spec, parse_terms_query_spec},
+    queries::{fetch_single_entry_view, fetch_terms_view, query_entry_views, resolve_menu_by_key},
+};
+use crate::{
+    storage::menu::MenuViewModel,
+    template_sec::{RichTextNonceTable, TemplateQueryExecutor, json_to_safe_value},
+};
+
+pub const MAX_TEMPLATE_QUERIES_PER_REQUEST: usize = 64;
+
+pub fn strip_private_option_keys(
+    map: &BTreeMap<String, serde_json::Value>,
+) -> BTreeMap<String, serde_json::Value> {
+    map.iter()
+        .filter(|(k, _)| !k.starts_with('_'))
+        .map(|(k, v)| (k.clone(), v.clone()))
+        .collect()
+}
+
+pub struct TemplateQueryBridge {
+    pub db: SqlitePool,
+    pub locale: String,
+    pub is_preview: bool,
+    pub active_theme_id: Option<String>,
+    pub current_path: Option<String>,
+    pub menus: Arc<BTreeMap<String, MenuViewModel>>,
+    pub theme_options: Arc<BTreeMap<String, serde_json::Value>>,
+    pub site_options: Arc<BTreeMap<String, serde_json::Value>>,
+    pub unfiltered_html_policy: UnfilteredHtmlPolicy,
+    query_count: AtomicUsize,
+    cache: Mutex<BTreeMap<String, Value>>,
+    local_richtext_nonces: Mutex<RichTextNonceTable>,
+}
+
+impl TemplateQueryBridge {
+    #[allow(clippy::too_many_arguments)]
+    pub fn new(
+        db: SqlitePool,
+        locale: impl Into<String>,
+        is_preview: bool,
+        active_theme_id: Option<String>,
+        current_path: Option<String>,
+        menus: &BTreeMap<String, MenuViewModel>,
+        theme_options: &BTreeMap<String, serde_json::Value>,
+        site_options: &BTreeMap<String, serde_json::Value>,
+        unfiltered_html_policy: UnfilteredHtmlPolicy,
+    ) -> Arc<Self> {
+        Arc::new(Self {
+            db,
+            locale: locale.into(),
+            is_preview,
+            active_theme_id,
+            current_path,
+            menus: Arc::new(menus.clone()),
+            theme_options: Arc::new(strip_private_option_keys(theme_options)),
+            site_options: Arc::new(strip_private_option_keys(site_options)),
+            unfiltered_html_policy,
+            query_count: AtomicUsize::new(0),
+            cache: Mutex::new(BTreeMap::new()),
+            local_richtext_nonces: Mutex::new(RichTextNonceTable::default()),
+        })
+    }
+
+    pub(super) fn run_async_read<F, T>(&self, fut: F) -> Result<T, minijinja::Error>
+    where
+        F: Future<Output = Result<T, String>> + Send,
+        T: Send,
+    {
+        let res = match tokio::runtime::Handle::try_current() {
+            Ok(handle)
+                if matches!(
+                    handle.runtime_flavor(),
+                    tokio::runtime::RuntimeFlavor::MultiThread
+                ) =>
+            {
+                tokio::task::block_in_place(|| handle.block_on(fut))
+            }
+            _ => std::thread::scope(|s| {
+                s.spawn(|| -> Result<T, String> {
+                    let rt = tokio::runtime::Builder::new_current_thread()
+                        .enable_all()
+                        .build()
+                        .map_err(|e| format!("Failed to build template query runtime: {e}"))?;
+                    rt.block_on(fut)
+                })
+                .join()
+                .map_err(|_| "Template query worker panicked.".to_owned())?
+            }),
+        };
+        res.map_err(mj_err)
+    }
+
+    fn record_richtext_nonces(&self, rt: RichTextNonceTable) -> Result<(), String> {
+        if rt.is_empty() {
+            return Ok(());
+        }
+        self.local_richtext_nonces
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .try_extend(rt)
+            .map_err(str::to_owned)
+    }
+
+    fn cached_or_query<F>(&self, cache_key: &str, run: F) -> Result<Value, minijinja::Error>
+    where
+        F: FnOnce() -> Result<Value, minijinja::Error>,
+    {
+        if let Some(hit) = self
+            .cache
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .get(cache_key)
+            .cloned()
+        {
+            return Ok(hit);
+        }
+        let prev = self.query_count.fetch_add(1, Ordering::SeqCst);
+        if prev >= MAX_TEMPLATE_QUERIES_PER_REQUEST {
+            return Err(mj_err("Template queries exceed limit of 64 per request."));
+        }
+        let val = run()?;
+        self.cache
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .insert(cache_key.to_owned(), val.clone());
+        Ok(val)
+    }
+
+    fn handle_od_query(&self, raw: &[Value]) -> Result<Value, minijinja::Error> {
+        let spec = parse_query_entries_spec(raw, &self.locale)?;
+        let cache_key = format!("q:{}", spec.cache_key(self.is_preview));
+        self.cached_or_query(&cache_key, || {
+            let views = self.run_async_read(query_entry_views(
+                self.db.clone(),
+                spec,
+                self.is_preview,
+                |rt| self.record_richtext_nonces(rt),
+            ))?;
+            let json = serde_json::to_value(&views).map_err(|e| mj_err(e.to_string()))?;
+            Ok(json_to_safe_value(&json))
+        })
+    }
+
+    fn handle_od_entry(&self, raw: &[Value]) -> Result<Value, minijinja::Error> {
+        let spec = parse_entry_lookup_spec(raw, &self.locale)?;
+        let cache_key = format!("e:{}", spec.cache_key(self.is_preview));
+        self.cached_or_query(&cache_key, || {
+            let view = self.run_async_read(fetch_single_entry_view(
+                self.db.clone(),
+                spec,
+                self.is_preview,
+                |rt| self.record_richtext_nonces(rt),
+            ))?;
+            match view {
+                Some(entry) => {
+                    let json = serde_json::to_value(&entry).map_err(|e| mj_err(e.to_string()))?;
+                    Ok(json_to_safe_value(&json))
+                }
+                None => Ok(Value::UNDEFINED),
+            }
+        })
+    }
+
+    fn handle_od_terms(&self, raw: &[Value]) -> Result<Value, minijinja::Error> {
+        let spec = parse_terms_query_spec(raw, &self.locale)?;
+        let cache_key = format!("t:{}", spec.cache_key(self.is_preview));
+        self.cached_or_query(&cache_key, || {
+            let terms =
+                self.run_async_read(fetch_terms_view(self.db.clone(), spec, self.is_preview))?;
+            let json = serde_json::to_value(&terms).map_err(|e| mj_err(e.to_string()))?;
+            Ok(json_to_safe_value(&json))
+        })
+    }
+
+    fn handle_od_menu(&self, raw: &[Value]) -> Result<Value, minijinja::Error> {
+        let (pos, kwargs) = from_args::<(&[Value], Kwargs)>(raw)?;
+        let kw_key = kwargs.get::<Option<String>>("key")?;
+        kwargs.assert_all_used()?;
+        let pos_key = match pos.len() {
+            0 => None,
+            1 => Some(
+                pos[0]
+                    .as_str()
+                    .ok_or_else(|| mj_err("od_menu: menu key must be a string."))?
+                    .to_owned(),
+            ),
+            _ => return Err(mj_err("od_menu: expected 1 menu key.")),
+        };
+        let key = kw_key
+            .or(pos_key)
+            .filter(|k| !k.trim().is_empty())
+            .ok_or_else(|| mj_err("od_menu: menu key is required."))?;
+        if let Some(existing) = self
+            .menus
+            .get(&key)
+            .or_else(|| self.menus.values().find(|m| m.menu_key == key))
+        {
+            let json = serde_json::to_value(existing).map_err(|e| mj_err(e.to_string()))?;
+            return Ok(json_to_safe_value(&json));
+        }
+        let cache_key = format!("m:{key}:{}", self.locale);
+        self.cached_or_query(&cache_key, || {
+            let menu = self.run_async_read(resolve_menu_by_key(
+                self.db.clone(),
+                key,
+                self.locale.clone(),
+                self.current_path.clone(),
+            ))?;
+            match menu {
+                Some(m) => {
+                    let json = serde_json::to_value(&m).map_err(|e| mj_err(e.to_string()))?;
+                    Ok(json_to_safe_value(&json))
+                }
+                None => Ok(Value::UNDEFINED),
+            }
+        })
+    }
+
+    fn lookup_option(&self, raw: &[Value], site_only: bool) -> Result<Value, minijinja::Error> {
+        let (pos, kwargs) = from_args::<(&[Value], Kwargs)>(raw)?;
+        let kw_key = kwargs.get::<Option<String>>("key")?;
+        let kw_default = kwargs.get::<Option<Value>>("default")?;
+        kwargs.assert_all_used()?;
+        if pos.len() > 2 {
+            return Err(mj_err("option helper accepts (key[, default])."));
+        }
+        let key = kw_key
+            .or_else(|| pos.first().and_then(|v| v.as_str().map(str::to_owned)))
+            .ok_or_else(|| mj_err("option helper requires a string key."))?;
+        let default = kw_default
+            .or_else(|| pos.get(1).cloned())
+            .filter(|v| !v.is_undefined())
+            .unwrap_or(Value::UNDEFINED);
+        if key.starts_with('_') {
+            return Ok(default);
+        }
+        let found = if site_only {
+            self.site_options.get(&key)
+        } else {
+            self.theme_options
+                .get(&key)
+                .or_else(|| self.site_options.get(&key))
+        };
+        Ok(found.map_or(default, json_to_safe_value))
+    }
+}
+
+impl TemplateQueryExecutor for TemplateQueryBridge {
+    fn install_into(self: Arc<Self>, env: &mut Environment<'_>) {
+        let b = Arc::clone(&self);
+        env.add_function("od_query", move |rest: Rest<ValueOrKwargs>| {
+            b.handle_od_query(&rest.into_values())
+        });
+        let b = Arc::clone(&self);
+        env.add_function("od_entry", move |rest: Rest<ValueOrKwargs>| {
+            b.handle_od_entry(&rest.into_values())
+        });
+        let b = Arc::clone(&self);
+        env.add_function("od_terms", move |rest: Rest<ValueOrKwargs>| {
+            b.handle_od_terms(&rest.into_values())
+        });
+        let b = Arc::clone(&self);
+        env.add_function("od_menu", move |rest: Rest<ValueOrKwargs>| {
+            b.handle_od_menu(&rest.into_values())
+        });
+        let b = Arc::clone(&self);
+        env.add_function("od_option", move |rest: Rest<ValueOrKwargs>| {
+            b.lookup_option(&rest.into_values(), false)
+        });
+        let b = self;
+        env.add_function("od_site_option", move |rest: Rest<ValueOrKwargs>| {
+            b.lookup_option(&rest.into_values(), true)
+        });
+    }
+
+    fn drain_richtext_nonces(&self, target: &mut RichTextNonceTable) -> Result<(), &'static str> {
+        let taken = {
+            let mut guard = self
+                .local_richtext_nonces
+                .lock()
+                .unwrap_or_else(|e| e.into_inner());
+            std::mem::take(&mut *guard)
+        };
+        if taken.is_empty() {
+            return Ok(());
+        }
+        target.try_extend(taken)
+    }
+}

@@ -178,7 +178,7 @@ export function BuilderEditorCore({
       return false;
     }
     if (!withinBuilderLimits(next)) {
-      onMessage?.(__("Builder exceeds the limit of 512 nodes or 256 KiB."), true);
+      onMessage?.(__("Builder exceeds the limit of 512 nodes or 8 MiB."), true);
       return false;
     }
     if (!validateLoopInvariants(next, blockSchemas)) {

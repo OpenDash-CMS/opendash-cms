@@ -280,7 +280,7 @@ async fn execute_restore_in_writer_tx(
     if values_json.len() > crate::routes::entries::MAX_CONTENT_ENTRY_JSON_BYTES {
         return Err(veto_err(
             "restore_validation_failed",
-            "Dữ liệu nội dung vượt giới hạn 768 KiB.",
+            "Dữ liệu nội dung vượt giới hạn 12 MiB.",
             BTreeMap::new(),
         ));
     }

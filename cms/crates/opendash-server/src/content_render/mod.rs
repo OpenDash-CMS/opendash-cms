@@ -7,6 +7,7 @@ use document_integrations::*;
 mod entry_author;
 mod entry_body;
 mod entry_view;
+mod entry_view_helpers;
 mod l10n;
 mod navigation;
 mod page_render;

@@ -1,11 +1,11 @@
 import { newNodeId, type BlockNode, type BuilderDocument } from '../../builder/document.ts';
 import type { BlockCatalogItemDto } from '../../types.ts';
-import { cleanRichText } from '../../fields/controls/richTextHtml.ts';
+import { cleanRichText, type RichTextSanitizeOptions } from '../../fields/controls/richTextHtml.ts';
 import { blockNode, parseMixedBody, TEXT_CHARS, type BodySpan } from './mixedBodyCodec.ts';
 
 const chars = (html: string) => Array.from(html).length;
 const bytes = (html: string) => new TextEncoder().encode(html).length;
-const fits = (html: string) => chars(html) <= TEXT_CHARS && bytes(html) <= 32768;
+const fits = (html: string) => chars(html) <= TEXT_CHARS && bytes(html) <= 4_194_304;
 /** Split only DOM-safe fragments; preserve ancestors when splitting long text. */
 export function splitTextHtml(html: string): string[] {
   if (fits(html)) return [html];
@@ -19,7 +19,7 @@ export function splitTextHtml(html: string): string[] {
       const points = Array.from(node.textContent ?? ''); const pieces: string[] = [];
       let current = ''; let size = 0; let byteSize = 0;
       const available = TEXT_CHARS - chars(prefix + suffix);
-      const availableBytes = 32768 - bytes(prefix + suffix);
+      const availableBytes = 4_194_304 - bytes(prefix + suffix);
       for (const point of points) {
         const escaped = point.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
         if (size + chars(escaped) > available || byteSize + bytes(escaped) > availableBytes) {
@@ -82,7 +82,7 @@ export function prepareBodyForStudio(source: string, catalog: BlockCatalogItemDt
   });
   return { schema_version: 1, blocks: walk(parsed.spans, true) };
 }
-export function safeEditedHtml(value: string): string {
+export function safeEditedHtml(value: string, opts?: RichTextSanitizeOptions): string {
   // Block comments and projection identities are never imported from HTML paste/source.
-  return cleanRichText(value);
+  return cleanRichText(value, opts);
 }

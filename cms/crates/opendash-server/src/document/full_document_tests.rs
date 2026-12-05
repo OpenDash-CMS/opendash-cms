@@ -17,8 +17,11 @@ fn full_source_requires_one_envelope_and_correct_integration_positions() {
         prepare_full_document_source(&source().replace("</body>", "<body></body></body>")).is_err()
     );
     assert!(
-        prepare_full_document_source(&source().replace("<main>", "{{ od_footer() }}<main>"))
-            .is_err()
+        prepare_full_document_source(&source().replace(
+            "<main>{{ od_content() }}</main>{{ od_footer() }}",
+            "{{ od_footer() }}<main>{{ od_content() }}</main><script>afterFooter();</script>"
+        ))
+        .is_ok()
     );
 }
 
@@ -158,10 +161,18 @@ fn stylesheet_deduplication_preserves_distinct_media_and_inert_authored_links() 
 }
 
 #[test]
-fn theme_cannot_duplicate_core_seo_or_hide_conditional_integrations() {
+fn theme_cannot_hide_conditional_integrations_while_untrusted_rejects_seo() {
+    // Trusted themes may author custom <title> / canonical <link> in <head>.
     assert!(
-        prepare_full_document_source(&source().replace("<head>", "<head><title>Duplicate</title>"))
-            .is_err()
+        prepare_full_document_source(&source().replace("<head>", "<head><title>Custom</title>"))
+            .is_ok()
+    );
+    assert!(
+        prepare_full_document_source(&source().replace(
+            "<head>",
+            "<head><link rel=\"canonical\" href=\"https://example.com\">"
+        ))
+        .is_ok()
     );
     assert!(
         prepare_full_document_source(&source().replace(
@@ -171,9 +182,40 @@ fn theme_cannot_duplicate_core_seo_or_hide_conditional_integrations() {
         .is_err()
     );
     assert!(
-        prepare_full_document_source(&source().replace(
-            "<head>",
-            "<head><link rel=\"canonical\" href=\"https://example.com\">"
+        validate_shape(
+            &source()
+                .replace("<head>", "<head><title>Duplicate</title>")
+                .replace("{{ od_head() }}", FULL_HEAD_MARKER)
+                .replace("{{ od_footer() }}", FULL_FOOTER_MARKER)
+                .replace("{{ locale.code }}", "en")
+                .replace("{{ od_content() }}", "x"),
+            true
+        )
+        .is_err()
+    );
+}
+
+#[test]
+fn prepare_full_document_for_template_defers_od_head_and_footer_for_extends_and_rejects_markers() {
+    let child = r#"{% extends "layouts/base.html" %}{% block content %}<article>{{ od_content() }}</article>{% endblock %}"#;
+    assert_eq!(
+        prepare_full_document_source_for_template(child).unwrap(),
+        child
+    );
+    let with_include = r#"{% include "partials/head.html" %}<body>{{ od_content() }}</body>"#;
+    assert_eq!(
+        prepare_full_document_source_for_template(with_include).unwrap(),
+        with_include
+    );
+    assert!(
+        prepare_full_document_source_for_template(&format!(
+            "{{% extends \"b\" %}}{FULL_HEAD_MARKER}"
+        ))
+        .is_err()
+    );
+    assert!(
+        prepare_full_document_source_for_template(&format!(
+            "{{% include \"b\" %}}{FULL_FOOTER_MARKER}"
         ))
         .is_err()
     );

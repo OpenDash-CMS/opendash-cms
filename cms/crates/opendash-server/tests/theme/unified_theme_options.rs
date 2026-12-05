@@ -249,20 +249,16 @@ async fn m5_s04_t02_unified_options_richtext_icon_recursive_urls_studio_and_l10n
 
     for (label, bad_home) in [
         (
-            "shadow_site_options",
-            "{% set site_options = {'social_facebook': '/evil'} %}<main><a href=\"{{ site_options.social_facebook }}\">X</a>{{ od_content() }}</main>",
+            "broken_syntax",
+            "<main>{% if broken %}{{ od_content() }}</main>",
         ),
         (
-            "text_subfield_in_href",
-            "<main><a href=\"{{ options.hero.caption }}\">Bad</a>{{ od_content() }}</main>",
+            "richtext_nonce_injection",
+            "<main>OD_RICHTEXT_0123456789abcdef0123456789abcdef{{ od_content() }}</main>",
         ),
         (
-            "text_subfield_in_src",
-            "<main><img src=\"{{ options.hero.caption }}\" alt=\"Bad\">{{ od_content() }}</main>",
-        ),
-        (
-            "unknown_literal_icon",
-            "<main>{{ od_icon(\"does-not-exist\", \"w-5 h-5\") }}{{ od_content() }}</main>",
+            "icon_nonce_injection",
+            "<main>OD_ICON_0123456789abcdef0123456789abcdef{{ od_content() }}</main>",
         ),
     ] {
         let resp = client
@@ -459,6 +455,35 @@ async fn m5_s04_t02_unified_options_richtext_icon_recursive_urls_studio_and_l10n
         .unwrap();
     assert_eq!(act.status(), StatusCode::OK);
     let vi_page_id = seed_builder_homepage(&client, &srv.base_url, &cookie, &csrf).await;
+
+    let gen_cur: Value = client
+        .get(format!("{}/api/admin/settings/general", srv.base_url))
+        .header(header::COOKIE, &cookie)
+        .send()
+        .await
+        .unwrap()
+        .json()
+        .await
+        .unwrap();
+    let set_policy = client
+        .put(format!("{}/api/admin/settings/general", srv.base_url))
+        .header(header::COOKIE, &cookie)
+        .header(header::ORIGIN, &srv.base_url)
+        .header("X-CSRF-Token", &csrf)
+        .header(
+            header::IF_MATCH,
+            format!("\"v{}\"", gen_cur["version"].as_i64().unwrap()),
+        )
+        .json(&json!({
+            "site_title": gen_cur["site_title"],
+            "tagline": gen_cur["tagline"],
+            "timezone": gen_cur["timezone"],
+            "unfiltered_html_policy": "none"
+        }))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(set_policy.status(), StatusCode::OK);
 
     // 5. Save default-locale options (richtext + plain XSS + icon + group media/link)
     let save_vi = client

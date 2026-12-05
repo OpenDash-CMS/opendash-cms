@@ -115,6 +115,7 @@ fn render_csec_node(
         terms: &env.state.hydration_terms,
         is_preview: env.is_preview,
         tag_media_provenance: true,
+        allow_unfiltered_html: env.state.allow_unfiltered_html,
     };
     let defaulted = def.schema.schema.apply_field_defaults(&node.props);
     let mut local_rt = crate::template_sec::RichTextNonceTable::default();
@@ -166,6 +167,11 @@ fn render_csec_node(
                     is_preview: env.is_preview,
                     fmt_cfg: &fmt_cfg,
                     loop_context: None,
+                    query_bridge: env.context.and_then(|c| {
+                        c.query_bridge
+                            .as_ref()
+                            .or_else(|| c.template_data.and_then(|td| td.query_bridge.as_ref()))
+                    }),
                 },
                 env.budget,
             )
@@ -434,6 +440,7 @@ fn render_node(
             &def.schema.schema.fields,
             &env.state.hydration_media,
             env.is_preview,
+            env.state.allow_unfiltered_html,
             native_parent,
             env.budget,
         )? {
@@ -449,7 +456,12 @@ fn render_node(
         let Some(fragment) = maybe_html else {
             return Ok(());
         };
-        let wrapped = apply_single_root_wrapper(&fragment, &attrs, env.is_preview);
+        let wrapped = super::blocks_leaf::wrap_native_leaf_fragment(
+            node.block_id.as_str(),
+            fragment,
+            &attrs,
+            env.is_preview,
+        );
         let own_bytes = wrapped.len().saturating_sub(already_charged);
         env.budget
             .charge_html_bytes(own_bytes)

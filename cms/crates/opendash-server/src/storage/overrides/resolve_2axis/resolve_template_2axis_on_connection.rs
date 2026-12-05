@@ -151,13 +151,13 @@ pub(in crate::storage) async fn validate_part_graph_in_tx(
             if path.iter().any(|ancestor| ancestor == &key) {
                 return Err(ApiError::bad_request("Template part cycle detected."));
             }
-            if depth >= 3 {
-                return Err(ApiError::bad_request("Template part depth exceeds 3."));
+            if depth >= 8 {
+                return Err(ApiError::bad_request("Template part depth exceeds 8."));
             }
             expansions += 1;
-            if expansions > 32 {
+            if expansions > 128 {
                 return Err(ApiError::bad_request(
-                    "Template parts exceed 32 expansions.",
+                    "Template parts exceed 128 expansions.",
                 ));
             }
             let nested_doc = if key == target_key {
@@ -203,7 +203,7 @@ pub(in crate::storage) async fn preview_part_graph_from_edges(
                 return Err(ApiError::bad_request("Template part cycle detected."));
             }
             budget.expansions += 1;
-            if depth >= 3 || budget.expansions > 32 {
+            if depth >= 8 || budget.expansions > 128 {
                 return Err(ApiError::bad_request(
                     "Template part expansion limit exceeded.",
                 ));
@@ -299,7 +299,7 @@ pub(in crate::storage) async fn collect_db_docs_and_hydrate_state_for_theme_in_t
         }
     }
     while let Some((edges, depth)) = pending.pop() {
-        if depth >= 3 {
+        if depth >= 8 {
             continue;
         }
         for part_key in edges {
@@ -330,7 +330,7 @@ pub(in crate::storage) async fn collect_db_docs_and_hydrate_state_for_theme_in_t
 }
 
 pub(in crate::storage) async fn render_preview_builder(
-    tx: &mut Transaction<'_, Sqlite>,
+    db: &SqlitePool,
     document: &BuilderDocument,
     slot: Option<&str>,
     ctx: &PreviewRenderContext<'_>,
@@ -343,7 +343,7 @@ pub(in crate::storage) async fn render_preview_builder(
     let (mut child_forms, mut child_popup, mut child_content) = (false, false, false);
     let schemas = ctx.state.unified_block_schemas()?;
     for key in document_parts_and_slot_count_with_schemas(document, &schemas)?.0 {
-        if let Some(mut part) = Box::pin(render_preview_part(tx, &key, ctx, budget)).await? {
+        if let Some(mut part) = Box::pin(render_preview_part(db, &key, ctx, budget)).await? {
             child_forms |= part.has_active_contact_form;
             child_popup |= part.has_popup;
             child_content |= part.used_entry_content;
@@ -352,16 +352,21 @@ pub(in crate::storage) async fn render_preview_builder(
         }
     }
     let mut rb = budget.as_render_budget();
-    let lists = builder::resolve_lists_in_tx_for_locale_with_budget_and_preview(
-        tx,
-        document,
-        &BTreeMap::new(),
-        Some(ctx.render_locale),
-        true,
-        &mut rb,
-    )
-    .await?;
-    let forms = resolve_contact_forms_in_tx(tx, document).await?;
+    let (lists, forms) = {
+        let mut tx = db.begin().await?;
+        let lists = builder::resolve_lists_in_tx_for_locale_with_budget_and_preview(
+            &mut tx,
+            document,
+            &BTreeMap::new(),
+            Some(ctx.render_locale),
+            true,
+            &mut rb,
+        )
+        .await?;
+        let forms = resolve_contact_forms_in_tx(&mut tx, document).await?;
+        tx.commit().await?;
+        (lists, forms)
+    };
     let empty_patterns = page::PatternResults::new();
     let mut rendered = page::render_builder_with_budget(
         ctx.state,
@@ -376,6 +381,10 @@ pub(in crate::storage) async fn render_preview_builder(
             search: ctx.search,
             template_data: ctx.template_data,
             fmt_cfg: Some(ctx.fmt_cfg),
+            query_bridge: ctx
+                .query_bridge
+                .clone()
+                .or_else(|| ctx.template_data.and_then(|td| td.query_bridge.clone())),
         }),
         &empty_patterns,
         false,
@@ -393,7 +402,7 @@ pub(in crate::storage) async fn render_preview_builder(
 }
 
 pub(in crate::storage) async fn render_public_part(
-    tx: &mut Transaction<'_, Sqlite>,
+    db: &SqlitePool,
     key: &str,
     depth: usize,
     stack: &[String],
@@ -405,12 +414,14 @@ pub(in crate::storage) async fn render_public_part(
         ..candidate(TemplateCandidateKind::Part)
     };
     let canonical = target.canonical_key().map_err(ApiError::internal)?;
-    if stack.contains(&canonical) || depth > 3 {
+    if stack.contains(&canonical) || depth > 8 {
         return Err(ApiError::internal("Template part cycle or depth limit."));
     }
-    if let Some(row) =
-        get_typed_override_for_theme_on_connection(tx, &canonical, ctx.active).await?
-    {
+    let row = {
+        let mut conn = db.acquire().await?;
+        get_typed_override_for_theme_on_connection(&mut conn, &canonical, ctx.active).await?
+    };
+    if let Some(row) = row {
         let schemas = ctx.state.unified_block_schemas()?;
         let (_, slots, entry_blocks) = document_slot_scan_with_schemas(&row.document, &schemas)?;
         validate_content_slots(&target, slots, entry_blocks)?;
@@ -419,7 +430,7 @@ pub(in crate::storage) async fn render_public_part(
         let scope = part_scope_prefix(key, budget.expansions);
         return Ok(Some(
             Box::pin(render_public_builder(
-                tx,
+                db,
                 &row.document,
                 None,
                 depth,
@@ -444,13 +455,13 @@ pub(in crate::storage) async fn render_public_part(
         let scope = part_scope_prefix(key, budget.expansions);
         return Ok(Some(
             Box::pin(render_public_builder(
-                tx, &document, None, depth, &next, ctx, budget, &scope,
+                db, &document, None, depth, &next, ctx, budget, &scope,
             ))
             .await?,
         ));
     }
     Box::pin(render_public_theme_segment(
-        tx, key, source, depth, stack, ctx, budget, None,
+        db, key, source, depth, stack, ctx, budget, None,
     ))
     .await
     .map(Some)

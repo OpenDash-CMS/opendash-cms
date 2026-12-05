@@ -93,7 +93,7 @@ pub(in crate::storage) fn target_from_key(key: &str) -> ApiResult<TemplateCandid
 /// cross into its opaque fragment map. Shared source stays in lexical scope.
 #[allow(clippy::too_many_arguments)]
 pub(in crate::storage) async fn render_public_theme_segment(
-    tx: &mut Transaction<'_, Sqlite>,
+    db: &SqlitePool,
     name: &str,
     source: &str,
     depth: usize,
@@ -104,13 +104,10 @@ pub(in crate::storage) async fn render_public_theme_segment(
 ) -> ApiResult<RenderedLayout> {
     let prepared;
     let source = if main.is_some() {
-        let no_region = if source.contains("od:layout") {
-            crate::theme::replace_layout_region(source)
-                .map_err(|e| ApiError::bad_request(e.to_string()))?
-        } else {
-            source.to_owned()
-        };
-        prepared = crate::document::prepare_full_document_source(&no_region)
+        let no_region = crate::theme::replace_optional_layout_region(source)
+            .map_err(|e| ApiError::bad_request(e.to_string()))?
+            .unwrap_or_else(|| source.to_owned());
+        prepared = crate::document::prepare_full_document_source_for_template(&no_region)
             .map_err(ApiError::bad_request)?
             .replace("{{ od_content() }}", "{{ od_part(\"__od_main\") }}");
         prepared.as_str()
@@ -128,41 +125,44 @@ pub(in crate::storage) async fn render_public_theme_segment(
         ctx.url_policy,
     )
     .map_err(ApiError::bad_request)?;
-    let mut pending = vec![(initial, depth, stack.to_vec())];
-    while let Some((edges, d, path)) = pending.pop() {
-        for key in edges {
-            if key == "__od_main" {
-                continue;
-            }
-            budget.charge(1)?;
-            let target = TemplateCandidate {
-                part_key: Some(key.clone()),
-                ..candidate(TemplateCandidateKind::Part)
-            };
-            let canonical = target.canonical_key().map_err(ApiError::bad_request)?;
-            if d >= 3 || path.contains(&canonical) {
-                return Err(ApiError::bad_request("Template part cycle or depth limit."));
-            }
-            let schemas = ctx.state.unified_block_schemas()?;
-            let row = get_typed_override_on_connection(&mut **tx, &canonical).await?;
-            if row.is_some() || theme_part_document(ctx.active, &target, &schemas)?.is_some() {
-                boundaries.push((key, d + 1, path.clone()));
-                continue;
-            }
-            if let Some(child) = ctx.active.and_then(|a| a.parts.get(&key)) {
-                let edges = template_sec::preview_csec_part_keys_with_loader(
-                    &key,
-                    child,
-                    loader_templates,
-                    ctx.url_policy,
-                )
-                .map_err(ApiError::bad_request)?;
-                theme_sources.insert(key, child.clone());
-                let mut next = path.clone();
-                next.push(canonical);
-                pending.push((edges, d + 1, next));
-            } else {
-                boundaries.push((key, d + 1, path.clone()));
+    {
+        let mut conn = db.acquire().await?;
+        let mut pending = vec![(initial, depth, stack.to_vec())];
+        while let Some((edges, d, path)) = pending.pop() {
+            for key in edges {
+                if key == "__od_main" {
+                    continue;
+                }
+                budget.charge(1)?;
+                let target = TemplateCandidate {
+                    part_key: Some(key.clone()),
+                    ..candidate(TemplateCandidateKind::Part)
+                };
+                let canonical = target.canonical_key().map_err(ApiError::bad_request)?;
+                if d >= 8 || path.contains(&canonical) {
+                    return Err(ApiError::bad_request("Template part cycle or depth limit."));
+                }
+                let schemas = ctx.state.unified_block_schemas()?;
+                let row = get_typed_override_on_connection(&mut conn, &canonical).await?;
+                if row.is_some() || theme_part_document(ctx.active, &target, &schemas)?.is_some() {
+                    boundaries.push((key, d + 1, path.clone()));
+                    continue;
+                }
+                if let Some(child) = ctx.active.and_then(|a| a.parts.get(&key)) {
+                    let edges = template_sec::preview_csec_part_keys_with_loader(
+                        &key,
+                        child,
+                        loader_templates,
+                        ctx.url_policy,
+                    )
+                    .map_err(ApiError::bad_request)?;
+                    theme_sources.insert(key, child.clone());
+                    let mut next = path.clone();
+                    next.push(canonical);
+                    pending.push((edges, d + 1, next));
+                } else {
+                    boundaries.push((key, d + 1, path.clone()));
+                }
             }
         }
     }
@@ -180,7 +180,7 @@ pub(in crate::storage) async fn render_public_theme_segment(
     };
     for (key, d, path) in boundaries {
         if let Some(mut child) =
-            Box::pin(render_public_part(tx, &key, d, &path, ctx, budget)).await?
+            Box::pin(render_public_part(db, &key, d, &path, ctx, budget)).await?
         {
             rendered.has_active_contact_form |= child.has_active_contact_form;
             rendered.needs_blocks_js |= child.needs_blocks_js;
@@ -194,7 +194,11 @@ pub(in crate::storage) async fn render_public_theme_segment(
     }
     let mut preview = PreviewCompositionBudget::with_render_budget(budget.render_budget.clone());
     preview.expansions = budget.expansions;
-    let result = template_sec::render_preview_csec_fragment_with_loader_and_config(
+    let qb = ctx
+        .query_bridge
+        .as_ref()
+        .or_else(|| ctx.template_data.and_then(|td| td.query_bridge.as_ref()));
+    let result = template_sec::render_preview_csec_fragment_with_loader_config_and_queries(
         name,
         source,
         template_sec::json_to_safe_value(ctx.theme_context),
@@ -204,6 +208,7 @@ pub(in crate::storage) async fn render_public_theme_segment(
         &mut preview,
         ctx.url_policy,
         ctx.fmt_cfg,
+        qb,
     );
     budget.render_budget = preview.as_render_budget();
     budget.expansions = preview.expansions;
@@ -232,7 +237,7 @@ pub(in crate::storage) async fn validate_effective_part_graph_in_tx(
             };
             let key = target.canonical_key().map_err(ApiError::bad_request)?;
             count += 1;
-            if depth >= 3 || count > 32 || path.contains(&key) {
+            if depth >= 8 || count > 128 || path.contains(&key) {
                 return Err(ApiError::bad_request(
                     "Template part graph exceeds cycle/depth/expansion limits.",
                 ));

@@ -221,3 +221,97 @@ fn find_css_url_close_local(bytes: &[u8], start: usize) -> Option<usize> {
     }
     None
 }
+
+/// Validates CSS authored by an authenticated admin (Theme CSS asset / inline CSS):
+/// permits `@import "https://..."`, modern CSS, custom properties, data/font URIs,
+/// and blocks only NUL bytes and raw `</style` breakout.
+pub fn validate_trusted_css_breakout_only(css: &str) -> Result<(), &'static str> {
+    if css.contains('\0') {
+        return Err("CSS không được chứa ký tự NUL.");
+    }
+    if css.to_ascii_lowercase().contains("</style") {
+        return Err("CSS vi phạm an toàn thẻ đóng </style.");
+    }
+    Ok(())
+}
+
+/// Rejects forged internal server nonce/marker prefixes in authored template sources.
+/// Full-document head/footer markers are excluded here because `prepare_full_document_source`
+/// legitimately inserts them before composition compilation (while guarding raw source beforehand).
+pub(crate) fn contains_forbidden_internal_marker(src: &str) -> bool {
+    src.contains(super::CONTENT_SLOT_TOKEN)
+        || src.contains("OD_CONTENT_")
+        || src.contains(super::BLOCK_RICHTEXT_NONCE_PREFIX)
+        || src.contains(super::BLOCK_CHILDREN_NONCE_PREFIX)
+        || src.contains(super::ICON_NONCE_PREFIX)
+        || src.contains(super::IMAGE_NONCE_PREFIX)
+        || src.contains(super::HOOK_NONCE_PREFIX)
+        || src.contains(super::PREVIEW_PART_NONCE_PREFIX)
+        || src.contains(super::HEAD_END_MARKER)
+}
+
+/// Rejects all internal markers including full-document markers in declarative block templates.
+pub(crate) fn contains_forbidden_block_marker(src: &str) -> bool {
+    contains_forbidden_internal_marker(src)
+        || src.contains(super::FULL_HEAD_MARKER)
+        || src.contains(super::FULL_FOOTER_MARKER)
+}
+
+/// Lightweight post-render guard for inline `<style>...</style>` tags in trusted
+/// theme and block output, skipping `<script>...</script>` rawtext so JS string
+/// literals containing `<style` do not trigger false positives.
+pub(crate) fn validate_trusted_rendered_style_tags(html: &str) -> Result<(), &'static str> {
+    if html.contains('\0') {
+        return Err("Template HTML chứa ký tự NUL.");
+    }
+    let bytes = html.as_bytes();
+    let lower = html.to_ascii_lowercase();
+    let mut i = 0usize;
+    while i < bytes.len() {
+        let next_style = lower[i..].find("<style").map(|p| i + p);
+        let next_script = lower[i..].find("<script").map(|p| i + p);
+        if let Some(script_pos) = next_script
+            && next_style.is_none_or(|style_pos| script_pos < style_pos)
+        {
+            let after_script_name = bytes.get(script_pos + 7).copied();
+            if (matches!(after_script_name, Some(b'>') | Some(b'/'))
+                || after_script_name.is_some_and(|b| b.is_ascii_whitespace()))
+                && let Some(open_gt) = lower[script_pos + 7..].find('>')
+            {
+                let content_start = script_pos + 7 + open_gt + 1;
+                if let Some(end_rel) = lower[content_start..].find("</script")
+                    && let Some(end_gt) = lower[content_start + end_rel + 8..].find('>')
+                {
+                    i = content_start + end_rel + 8 + end_gt + 1;
+                    continue;
+                }
+            }
+            i = script_pos + 7;
+            continue;
+        }
+        let Some(tag_start) = next_style else {
+            break;
+        };
+        let after_name = bytes.get(tag_start + 6).copied();
+        if !(matches!(after_name, Some(b'>') | Some(b'/'))
+            || after_name.is_some_and(|b| b.is_ascii_whitespace()))
+        {
+            i = tag_start + 6;
+            continue;
+        }
+        let Some(gt_rel) = lower[tag_start + 6..].find('>') else {
+            return Err("Thẻ <style> chưa được đóng.");
+        };
+        let open_end = tag_start + 6 + gt_rel + 1;
+        if let Some(close_rel) = lower[open_end..].find("</style") {
+            let close_pos = open_end + close_rel + "</style".len();
+            if bytes.get(close_pos).copied() != Some(b'>') {
+                return Err("Thẻ đóng </style> không được chứa khoảng trắng hoặc thuộc tính.");
+            }
+            i = close_pos + 1;
+        } else {
+            return Err("Thẻ <style> thiếu thẻ đóng </style>.");
+        }
+    }
+    Ok(())
+}

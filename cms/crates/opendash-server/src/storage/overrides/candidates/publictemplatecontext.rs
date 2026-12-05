@@ -440,8 +440,19 @@ pub(in crate::storage) async fn validate_typed_document_with_context_in_tx(
         builder::read_render_context_for_locale_tx(tx, requested_locale, is_preview, None).await?;
     let schemas = state.unified_block_schemas()?;
     let ctx = current_editor_context(tx, target).await?;
+    let html_policy = crate::storage::settings::effective_unfiltered_html_policy_in_conn(
+        &mut **tx,
+        &opendash_core::backup::PortableRuntimeConfigV1::default(),
+        false,
+    )
+    .await;
     document
-        .validate_for_save(&schemas, &ctx, prior)
+        .validate_for_save_with_html_policy(
+            &schemas,
+            &ctx,
+            prior,
+            html_policy.allows_admin_role(true),
+        )
         .map_err(|e| ApiError::bad_request(e.to_string()))?;
     // Shared template overrides have no per-entry entry_pattern_refs ownership or
     // public-media projection, so PatternRef remains entry-scoped.

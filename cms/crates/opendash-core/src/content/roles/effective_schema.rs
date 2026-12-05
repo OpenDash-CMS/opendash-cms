@@ -315,6 +315,16 @@ impl ContentEntryInput {
         effective: &EffectiveContentSchema,
         loc_ctx: &LocationEvalContext,
     ) -> Result<(), &'static str> {
+        self.validate_against_effective_with_html_policy(effective, loc_ctx, None, false)
+    }
+
+    pub fn validate_against_effective_with_html_policy(
+        &self,
+        effective: &EffectiveContentSchema,
+        loc_ctx: &LocationEvalContext,
+        previous_values: Option<&BTreeMap<String, Value>>,
+        allow_unfiltered_html: bool,
+    ) -> Result<(), &'static str> {
         if self.title.trim().is_empty()
             || self.title.chars().count() > 200
             || self.title.chars().any(char::is_control)
@@ -359,12 +369,15 @@ impl ContentEntryInput {
                 }
                 continue;
             }
-            if !valid_field_value_in_context(
+            let prev_value = previous_values.and_then(|m| m.get(key));
+            if !valid_field_value_in_context_with_html_policy(
                 &entry.definition,
                 value,
                 &root_specs,
                 &self.values,
                 visible,
+                prev_value,
+                allow_unfiltered_html,
             ) {
                 return Err("Giá trị custom field không đúng kiểu hoặc vượt giới hạn.");
             }

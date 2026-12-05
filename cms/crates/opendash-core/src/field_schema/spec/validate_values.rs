@@ -6,6 +6,16 @@ pub fn validate_field_values(
     values: &BTreeMap<String, Value>,
     previous_values: Option<&BTreeMap<String, Value>>,
 ) -> Result<(), &'static str> {
+    validate_field_values_with_html_policy(specs, ctx, values, previous_values, false)
+}
+
+pub fn validate_field_values_with_html_policy(
+    specs: &[FieldSpec],
+    ctx: FieldContext,
+    values: &BTreeMap<String, Value>,
+    previous_values: Option<&BTreeMap<String, Value>>,
+    allow_unfiltered_html: bool,
+) -> Result<(), &'static str> {
     validate_map_against_specs(
         specs,
         ctx,
@@ -16,6 +26,7 @@ pub fn validate_field_values(
         previous_values,
         true,
         true,
+        allow_unfiltered_html,
     )
 }
 
@@ -30,6 +41,7 @@ pub(crate) fn validate_map_against_specs(
     prev_root_values: Option<&BTreeMap<String, Value>>,
     parent_visible: bool,
     parent_prev_visible: bool,
+    allow_unfiltered_html: bool,
 ) -> Result<(), &'static str> {
     let in_root =
         std::ptr::eq(specs.as_ptr(), root_specs.as_ptr()) && std::ptr::eq(values, root_values);
@@ -94,7 +106,7 @@ pub(crate) fn validate_map_against_specs(
         };
 
         // Even when hidden, validate non-null values strictly against schema/XSS/bounds.
-        validate_field_value(
+        validate_field_value_with_html_policy(
             spec,
             ctx,
             raw_val,
@@ -106,6 +118,7 @@ pub(crate) fn validate_map_against_specs(
             root_values,
             prev_root_values,
             in_root,
+            allow_unfiltered_html,
         )?;
     }
 

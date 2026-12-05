@@ -1,6 +1,7 @@
 import { metadataLabel } from '../../i18n/metadata.ts';
 import { useEffect, useId, useRef, useState } from 'react';
 import type { Editor } from 'tinymce';
+import { useUnfilteredHtmlEnabled } from '../../auth/unfilteredHtmlContext.tsx';
 import { useI18n } from '../../i18n/index.tsx';
 import { MediaPicker } from '../../features/media/MediaPicker.tsx';
 import { getMedia } from '../../api/media.ts';
@@ -15,6 +16,7 @@ export interface TinyMceEditorProps {
   csrfToken?: string | null;
   projected?: boolean;
   hideLabel?: boolean;
+  unfilteredHtml?: boolean;
   onChange: (html: string, editor?: Editor) => void;
   onReady?: (editor: Editor) => void;
   validate?: () => boolean;
@@ -22,6 +24,8 @@ export interface TinyMceEditorProps {
 
 export function TinyMceEditor(props: TinyMceEditorProps) {
   const { __, uiLocale, bootstrap } = useI18n();
+  const contextUnfiltered = useUnfilteredHtmlEnabled();
+  const unfiltered = props.unfilteredHtml ?? contextUnfiltered;
   const id = useId();
   const target = useRef<HTMLTextAreaElement>(null);
   const instance = useRef<Editor | null>(null);
@@ -43,7 +47,7 @@ export function TinyMceEditor(props: TinyMceEditorProps) {
     try {
       const html = editor.getContent();
       if (html !== serialized.current) {
-        const canonical = latest.current.projected ? html : cleanRichText(html);
+        const canonical = latest.current.projected ? html : cleanRichText(html, { unfiltered: latest.current.unfilteredHtml ?? contextUnfiltered });
         latest.current.onChange(canonical, editor);
         if (!latest.current.projected) emitted.current = canonical;
         serialized.current = html;
@@ -70,7 +74,16 @@ export function TinyMceEditor(props: TinyMceEditorProps) {
         object_resizing: false, paste_data_images: false,
         editable_root: !latest.current.projected,
         noneditable_class: 'od-builder-protected', editable_class: 'od-builder-editable',
-        extended_valid_elements: 'div[class|contenteditable|data-od-shell|data-od-slot],img[src|alt|data-od-media-id]',
+        ...(unfiltered
+          ? {
+              valid_elements: '*[*]',
+              extended_valid_elements: '*[*]',
+              valid_children: '+body[style|link|meta|script]',
+              verify_html: false,
+            }
+          : {
+              extended_valid_elements: 'div[class|contenteditable|data-od-shell|data-od-slot],img[src|alt|data-od-media-id]',
+            }),
         content_style: '.od-builder-protected{border:1px solid #d4d4d8;border-radius:6px;padding:10px;margin:8px 0;background:#fafafa}.od-builder-label{font:12px sans-serif;color:#52525b}.od-builder-editable{background:white;min-height:28px;padding:8px;border:1px dashed #a1a1aa;border-radius:4px}.od-builder-editable p{margin:.25em 0}.od-builder-insertion{min-height:10px;padding:3px;margin:4px 0}.od-builder-insertion p{margin:0;line-height:16px}img{max-width:100%;height:auto}',
         setup(editor) {
           editor.ui.registry.addButton('odimage', {
@@ -81,7 +94,7 @@ export function TinyMceEditor(props: TinyMceEditorProps) {
           editor.on('init', () => {
             if (cancelled) { editor.remove(); return; }
             created = editor; instance.current = editor;
-            editor.setContent(latest.current.projected ? latest.current.value : sanitizeRichHtmlForVisual(latest.current.value));
+            editor.setContent(latest.current.projected ? latest.current.value : sanitizeRichHtmlForVisual(latest.current.value, { unfiltered }));
             serialized.current = editor.getContent(); emitted.current = latest.current.value; replacement.current = false;
             editor.mode.set(latest.current.disabled ? 'readonly' : 'design');
             latest.current.onReady?.(editor);
@@ -99,14 +112,14 @@ export function TinyMceEditor(props: TinyMceEditorProps) {
           });
           editor.on('PastePreProcess', event => {
             // Clipboard content never carries projection identity or block source.
-            event.content = cleanRichText(event.content);
+            event.content = cleanRichText(event.content, { unfiltered });
           });
           editor.on('copy cut', event => {
             if (!latest.current.projected) return;
             const clipboard = (event as ClipboardEvent).clipboardData;
             if (!clipboard) { event.preventDefault(); return; }
             const selection = editor.selection.getContent();
-            clipboard.setData('text/html', cleanRichText(selection));
+            clipboard.setData('text/html', cleanRichText(selection, { unfiltered }));
             clipboard.setData('text/plain', editor.selection.getContent({ format: 'text' }));
             event.preventDefault();
           });
@@ -122,13 +135,13 @@ export function TinyMceEditor(props: TinyMceEditorProps) {
           languageDraft.current = { html: created.getContent(), value: latest.current.value, projected: Boolean(latest.current.projected), bookmark: created.selection.getBookmark(2, true) };
           if (latest.current.validate?.() !== false) {
             const emitted = emit();
-            if (emitted && languageDraft.current && !latest.current.projected) languageDraft.current.value = cleanRichText(languageDraft.current.html);
+            if (emitted && languageDraft.current && !latest.current.projected) languageDraft.current.value = cleanRichText(languageDraft.current.html, { unfiltered });
           }
         } catch { /* Existing draft ownership remains with the parent. */ }
       }
       cancelled = true; unregister(); created?.remove(); instance.current = null;
     };
-  }, [retry, props.projected, uiLocale, bootstrap.catalog_etag]);
+  }, [retry, props.projected, uiLocale, bootstrap.catalog_etag, unfiltered]);
   useEffect(() => {
     const editor = instance.current;
     if (!editor || props.value === emitted.current) return;
@@ -136,9 +149,9 @@ export function TinyMceEditor(props: TinyMceEditorProps) {
     let live = true;
     const update = () => {
       if (!live || editor.removed) return;
-      const canonical = props.projected ? editor.getContent() : cleanRichText(editor.getContent());
+      const canonical = props.projected ? editor.getContent() : cleanRichText(editor.getContent(), { unfiltered });
       if (props.value !== canonical) {
-        editor.setContent(props.projected ? props.value : sanitizeRichHtmlForVisual(props.value));
+        editor.setContent(props.projected ? props.value : sanitizeRichHtmlForVisual(props.value, { unfiltered }));
         editor.undoManager.clear(); serialized.current = editor.getContent();
         latest.current.onReady?.(editor);
       }
@@ -148,7 +161,7 @@ export function TinyMceEditor(props: TinyMceEditorProps) {
     if (props.projected) update();
     else void resolveRichTextMedia(props.value).then(update).catch(() => { if (live) setError(__('Could not resolve an image. Your original content is retained.')); });
     return () => { live = false; };
-  }, [props.value, props.projected]);
+  }, [props.value, props.projected, unfiltered]);
   useEffect(() => { instance.current?.mode.set(props.disabled || replacement.current ? 'readonly' : 'design'); }, [props.disabled, props.value]);
   return <div data-testid="tinymce-editor" className={props.hideLabel ? 'min-w-0' : 'min-w-0 space-y-2'}>
     {!props.hideLabel && <label htmlFor={id} className="text-xs font-semibold text-zinc-700">{metadataLabel(props, 'label', props.label)}</label>}

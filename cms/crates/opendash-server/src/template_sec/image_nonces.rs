@@ -514,7 +514,7 @@ pub(crate) fn install_image_function(
             {
                 overflowed.store(true, Ordering::Relaxed);
                 return Err(filter_invalid_op(
-                    "od_image exceeds the HTML limit of 512 KiB",
+                    "od_image exceeds the HTML limit of 8 MiB",
                 ));
             }
             table.push((nonce.clone(), html));

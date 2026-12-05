@@ -136,11 +136,9 @@ async fn render(
     if crate::cache::SiteCacheEpoch::global().current() != generation {
         return Err(ApiError::service_unavailable("sitemap_generation_changed"));
     }
-    let mut response = crate::routes::public::rendered_layout_with_csp_policy(
-        html,
-        has_form,
-        &crate::routes::public::PublicCspPolicy::default(),
-    );
+    let csp_policy = crate::routes::public::resolve_services_csp_policy(&db, None).await;
+    let mut response =
+        crate::routes::public::rendered_layout_with_csp_policy(html, has_form, &csp_policy);
     response.headers_mut().insert(
         header::CACHE_CONTROL,
         axum::http::HeaderValue::from_static("no-store"),

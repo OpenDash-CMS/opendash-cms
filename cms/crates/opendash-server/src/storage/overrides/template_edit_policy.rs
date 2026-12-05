@@ -52,13 +52,22 @@ pub(in crate::storage) async fn document_issues_in_tx(
 ) -> ApiResult<Vec<TemplateEditIssue>> {
     let catalog = crate::storage::page::load_unified_block_catalog_in_conn(&mut **tx).await?;
     let ctx = current_editor_context(tx, target).await?;
-    Ok(opendash_core::builder::validate_template_edit(
-        document,
-        &edit_policy(target, active),
-        &catalog,
-        &ctx,
-        prior,
-    ))
+    let html_policy = crate::storage::settings::effective_unfiltered_html_policy_in_conn(
+        &mut **tx,
+        &opendash_core::backup::PortableRuntimeConfigV1::default(),
+        false,
+    )
+    .await;
+    Ok(
+        opendash_core::builder::validate_template_edit_with_html_policy(
+            document,
+            &edit_policy(target, active),
+            &catalog,
+            &ctx,
+            prior,
+            html_policy.allows_admin_role(true),
+        ),
+    )
 }
 
 /// Check the active root and every effective caller when changing a shared part.
@@ -131,13 +140,17 @@ pub(in crate::storage) async fn validate_effective_roles_in_tx(
         let key = root.canonical_key().map_err(ApiError::bad_request)?;
         let root_ctx = crate::theme::builder_context_for_target(&root);
         let doc = if let Some(doc) = overrides.get(&key) {
-            doc.clone()
+            Some(doc.clone())
         } else {
-            crate::theme::parse_layout_region(source, &schemas, &root_ctx)
+            crate::theme::parse_optional_layout_region(source, &schemas, &root_ctx)
                 .map_err(|e| ApiError::bad_request(e.to_string()))?
-                .document
+                .map(|p| p.document)
         };
-        let mut children = document_parts_and_slot_count_with_schemas(&doc, &schemas)?.0;
+        let mut children = doc
+            .as_ref()
+            .map(|d| document_parts_and_slot_count_with_schemas(d, &schemas))
+            .transpose()?
+            .map_or_else(Vec::new, |(edges, _)| edges);
         // Shell calls remain real graph edges although they are outside main.
         children.extend(
             template_sec::preview_csec_part_keys_with_loader(
@@ -159,7 +172,7 @@ pub(in crate::storage) async fn validate_effective_roles_in_tx(
         while let Some((role, children, depth)) = pending.pop() {
             for child in children {
                 count += 1;
-                if depth >= 3 || count > 32 {
+                if depth >= 8 || count > 128 {
                     return Err(ApiError::bad_request("Part context graph limit exceeded"));
                 }
                 let role = crate::theme::validate_part_role_edge(&active.manifest, &role, &child)
@@ -170,8 +183,20 @@ pub(in crate::storage) async fn validate_effective_roles_in_tx(
                         data_context: role.clone(),
                         caller_tokens: crate::theme::caller_tokens(&root_ctx),
                     };
-                    doc.validate_for_save(&schemas, &ctx, Some(doc))
-                        .map_err(|e| ApiError::bad_request(e.to_string()))?;
+                    let html_policy =
+                        crate::storage::settings::effective_unfiltered_html_policy_in_conn(
+                            &mut **tx,
+                            &opendash_core::backup::PortableRuntimeConfigV1::default(),
+                            false,
+                        )
+                        .await;
+                    doc.validate_for_save_with_html_policy(
+                        &schemas,
+                        &ctx,
+                        Some(doc),
+                        html_policy.allows_admin_role(true),
+                    )
+                    .map_err(|e| ApiError::bad_request(e.to_string()))?;
                 }
                 pending.push((
                     role,
@@ -236,7 +261,7 @@ pub(in crate::storage) async fn dependency_fingerprint(
     while let Some((keys, depth)) = pending.pop() {
         for key in keys {
             count += 1;
-            if count > 32 || depth >= 3 {
+            if count > 128 || depth >= 8 {
                 return Err(ApiError::bad_request(
                     "Template dependency graph limit exceeded",
                 ));

@@ -228,17 +228,34 @@ pub(crate) fn preview_csec_part_keys_with_loader(
     Ok(keys)
 }
 
+pub(super) fn install_full_document_slot_functions(env: &mut Environment<'_>) {
+    let head_calls = Arc::new(AtomicUsize::new(0));
+    let footer_calls = Arc::new(AtomicUsize::new(0));
+    env.add_function("od_head", move || -> Result<Value, minijinja::Error> {
+        if head_calls.fetch_add(1, Ordering::SeqCst) >= 1 {
+            return Err(minijinja::Error::new(
+                minijinja::ErrorKind::InvalidOperation,
+                "od_head() may only be called once",
+            ));
+        }
+        Ok(Value::from_safe_string(FULL_HEAD_MARKER.to_owned()))
+    });
+    env.add_function("od_footer", move || -> Result<Value, minijinja::Error> {
+        if footer_calls.fetch_add(1, Ordering::SeqCst) >= 1 {
+            return Err(minijinja::Error::new(
+                minijinja::ErrorKind::InvalidOperation,
+                "od_footer() may only be called once",
+            ));
+        }
+        Ok(Value::from_safe_string(FULL_FOOTER_MARKER.to_owned()))
+    });
+}
+
 fn check_no_forbidden_markers(src: &str) -> Result<(), &'static str> {
     if src.len() > MAX_RENDERED_HTML_BYTES {
-        return Err("The template or part exceeds 512 KiB.");
+        return Err("The template or part exceeds 8 MiB.");
     }
-    if src.contains(PREVIEW_PART_NONCE_PREFIX)
-        || src.contains(BLOCK_RICHTEXT_NONCE_PREFIX)
-        || src.contains(BLOCK_CHILDREN_NONCE_PREFIX)
-        || src.contains(ICON_NONCE_PREFIX)
-        || src.contains(IMAGE_NONCE_PREFIX)
-        || src.contains(HOOK_NONCE_PREFIX)
-    {
+    if super::super::css_trust::contains_forbidden_internal_marker(src) {
         return Err("Theme HTML chứa marker nội bộ bị cấm.");
     }
     Ok(())
@@ -280,28 +297,8 @@ pub(crate) fn validate_and_build_loader_composition(
                 );
             }
         }
-        // Standalone templates without `{% extends %}` undergo MiniJinja-aware HTML/CSS/URL AST audit;
-        // partials/macros/child templates are parsed cleanly and validated post-render on full output.
-        if !tpl_src.contains("{% extends")
-            && !tpl_src.contains("{%- extends")
-            && !tpl_name.starts_with("macros/")
-            && !tpl_name.starts_with("partials/")
-            && !tpl_src.trim().is_empty()
-        {
-            let is_full_doctype = tpl_src
-                .trim_start()
-                .to_ascii_lowercase()
-                .starts_with("<!doctype");
-            let is_part = !is_full_doctype;
-            let _ = walk_theme_ast_with_url_scopes_for(
-                &ast,
-                is_part,
-                is_full_doctype,
-                is_taxonomy_template && tpl_name == root_name,
-                policy,
-                true,
-                false,
-            )?;
+        if !tpl_src.trim().is_empty() {
+            super::super::css_trust::validate_trusted_rendered_style_tags(tpl_src)?;
         }
     }
 
@@ -351,10 +348,12 @@ pub(crate) fn render_preview_loader_fragment(
     loader_templates: &BTreeMap<String, String>,
     budget: &mut PreviewCompositionBudget,
     fmt_cfg: &RenderFormattingConfig,
+    query_bridge: Option<&Arc<dyn TemplateQueryExecutor>>,
 ) -> Result<String, &'static str> {
     check_no_forbidden_markers(source)?;
     let mut env = trusted_environment_with_config(fmt_cfg);
     env.set_undefined_behavior(UndefinedBehavior::Lenient);
+    install_full_document_slot_functions(&mut env);
     let local_icons = Arc::new(Mutex::new(LocalIconBatch::default()));
     let local_images = Arc::new(Mutex::new(Vec::new()));
     let local_hooks = Arc::new(Mutex::new(Vec::<HookSlotInvocation>::new()));
@@ -431,7 +430,7 @@ pub(crate) fn render_preview_loader_fragment(
                 if builder_html.len() > MAX_RENDERED_HTML_BYTES {
                     return Err(minijinja::Error::new(
                         minijinja::ErrorKind::InvalidOperation,
-                        "HTML part vượt quá giới hạn 512 KiB.",
+                        "HTML part vượt quá giới hạn 8 MiB.",
                     ));
                 }
                 let nonce = generate_preview_nonce().map_err(|msg| {
@@ -454,7 +453,7 @@ pub(crate) fn render_preview_loader_fragment(
                 part_depth.fetch_sub(1, Ordering::SeqCst);
                 return Err(minijinja::Error::new(
                     minijinja::ErrorKind::InvalidOperation,
-                    "Độ sâu od_part vượt giới hạn 3.",
+                    "Độ sâu od_part vượt giới hạn 8.",
                 ));
             }
             let mut merged = BTreeMap::new();
@@ -473,6 +472,9 @@ pub(crate) fn render_preview_loader_fragment(
         },
     );
 
+    if let Some(qb) = query_bridge {
+        qb.clone().install_into(&mut env);
+    }
     env.set_fuel(Some(budget.fuel_remaining));
     let captured = env
         .get_template(name)
@@ -499,9 +501,9 @@ pub(crate) fn render_preview_loader_fragment(
     budget.fuel_remaining = debited;
     let shell = captured.output();
     if shell.len() > MAX_RENDERED_HTML_BYTES {
-        return Err("HTML render vượt quá giới hạn 512 KiB.");
+        return Err("HTML render vượt quá giới hạn 8 MiB.");
     }
-    validate_html_and_css_context(shell, true, true, false)?;
+    super::super::css_trust::validate_trusted_rendered_style_tags(shell)?;
 
     let recorded = nonces.lock().unwrap_or_else(|e| e.into_inner()).clone();
     let nonce_refs: BTreeMap<String, &str> = recorded
@@ -519,5 +521,8 @@ pub(crate) fn render_preview_loader_fragment(
         shell,
         &out,
     )?;
+    if let Some(qb) = query_bridge {
+        qb.drain_richtext_nonces(&mut budget.richtext_nonces)?;
+    }
     Ok(out)
 }

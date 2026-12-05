@@ -31,13 +31,15 @@ Every root template (`index.html`, `page.html`, `single*.html`, `archive*.html`,
 </html>
 ```
 
-### Strict `<!-- od:layout {"key":"main"} -->` Invariants (`layout_regions.rs`)
-When using an editable Studio layout region in a template or `page-layouts/*.html`:
-1. Only `{"key":"main"}` is valid (`#[serde(deny_unknown_fields)]`).
-2. The template must have **exactly one** `<main>...</main>` element (never nested `<main>`, never two `<main>` landmarks).
-3. `<!-- od:layout {"key":"main"} -->` and `<!-- /od:layout -->` **must be direct children of `<main>`** — wrapping them inside `<main><div class="container">...</div></main>` fails compile-time validation! Put container classes on `<main>` itself or use `core/section` inside the region.
-4. Never wrap `<!-- od:layout {"key":"main"} -->` inside `{% if ... %}` or `<script>`.
-5. Note: Bespoke data-driven templates (such as complex 3-column `single-doc.html` or `archive-showcase.html`) may use standard MiniJinja markup inside `<main>` without `<!-- od:layout -->` when full-template MiniJinja control is preferable to block-tree overrides, while `page-layouts/*.html`, `index.html`, and `page.html` should include `<!-- od:layout {"key":"main"} -->` for Studio Mode 2 editing.
+### Flexible `<!-- od:layout {"key":"main"} -->` & Pure MiniJinja Rules (`layout_regions.rs`, Post-PR #690)
+1. **Optional Layout Region:** Pure MiniJinja templates using `{{ od_content() }}` or `{% extends "layouts/base.html" %}` work **without** `<!-- od:layout -->` (such templates render directly; Studio marks them `editable: false`). Include `<!-- od:layout {"key":"main"} -->` on `page-layouts/*.html`, `index.html`, and `page.html` whenever Studio Mode 2 visual block editing is desired.
+2. **Flexible Container Placement:** When present, `<!-- od:layout {"key":"main"} -->...<!-- /od:layout -->` may sit inside `<main>`, `<div>`, `<section>`, `<article>`, `{% block %}`, `{% if %}`, or `{% with %}`.
+3. **Hard Rejections:**
+   - Only `{"key":"main"}` is valid (`#[serde(deny_unknown_fields)]`).
+   - Never duplicate or nest `<!-- od:layout -->`, and never leave an unmatched open/close marker.
+   - Never place `<!-- od:layout -->` inside rawtext tags (`<script>`, `<style>`, `<textarea>`, `<title>`).
+   - Never split an HTML tag or MiniJinja control block across the open and close markers (e.g. `<div><!-- od:layout --></div><!-- /od:layout -->` or `{% if x %}<!-- od:layout -->{% endif %}<!-- /od:layout -->`).
+4. **Template Inheritance (`{% extends %}` / `{% include %}`):** `{{ od_head() }}` and `{{ od_footer() }}` may live inside a shared base layout (`layouts/base.html`) extended by child templates, and markup (scripts, modals) may safely follow `{{ od_footer() }}` before `</body>`.
 
 ### Strict `template-part/*.html` Invariants
 1. **Never** include `<!doctype html>`, `<html>`, `<head>`, or `<body>` inside `template-part/*.html`.
@@ -60,10 +62,15 @@ When using an editable Studio layout region in a template or `page-layouts/*.htm
 | `__(msgid, domain?, params?)` | `{{ __("Read more", "my-theme") }}` | Translates string via `languages/<domain>-<locale>.mo` with optional `{"count": n}` interpolation. |
 | `_x(msgid, ctx, domain?, params?)` | `{{ _x("Post", "noun", "my-theme") }}` | Context-disambiguated translation. |
 | `_n(sing, plur, n, domain?, params?)` | `{{ _n("{count} post", "{count} posts", total, "my-theme") }}` | Pluralized translation. |
+| `od_query(type, ...)` | `{% set items = od_query("tour", limit=6, offset=0, sort="menu_order_asc", taxonomy="region", term="north", search=None, exclude_id=None, locale=None, status="published", include_body=false) %}` | Global read-only query helper (templates & declarative blocks; max `100` rows, `64` queries/req memoized) returning hydrated entries (`fields`, `terms`, `featured_image`, `cover_media`). |
+| `od_entry(type?, slug?, id?, ...)` | `{% set hero = od_entry(type="page", slug="about") %}` | Fetches a single published entry by `(type, slug)` or `id` (`include_body=false` default). |
+| `od_terms(taxonomy, ...)` | `{% set cats = od_terms("category", limit=20) %}` | Lists public taxonomy terms for navigation/filter directories. |
+| `od_menu(slot)` | `{% set nav = od_menu("primary") %}` | Fetches a menu tree by slot key from templates or blocks. |
+| `od_option(key)` / `od_site_option(key)` | `{{ od_option("cta_link") }}` / `{{ od_site_option("site_title") }}` | Reads theme option or public site option globally. |
 | `date_format` | `{{ entry.published_at \| date_format("%b %d, %Y") }}` | Timezone- & locale-aware date filter (uses site timezone/format when args omitted). |
-| `tojson` / `default` | `{{ data \| tojson }}`, `{{ val \| default("Fallback", true) }}` | Safe JSON serialization and empty-value fallback (`true` treats `""`/`null` as default). |
+| `tojson` / `default` / `safe` | `{{ data \| tojson }}`, `{{ val \| default("Fallback", true) }}`, `{{ html \| safe }}` | JSON serialization, empty fallback (`true` handles `""`/`null`), and trusted raw HTML output (enabled in both themes and declarative blocks). |
 
-*(Trusted themes under ADR-0020 also support standard MiniJinja `{% macro %}`, `{% include %}`, `{% extends %}`, `range()`, `namespace()`, `cycler()`, and lenient undefined access.)*
+*(Trusted themes & declarative blocks under ADR-0020 Package 1 also include Jinja2 filters `batch`, `dict`, `select`, `reject`, `selectattr`, `rejectattr`, `map`, `sort`, `unique`, `pprint`, `truncate`, `slugify`, `nl2br`, plus `{% macro %}`, `{% include %}`, `{% extends %}`, `range()`, `namespace()`, `cycler()`, and `od_part` nesting up to depth `8` / `128` expansions.)*
 
 ---
 
@@ -77,7 +84,7 @@ When using an editable Studio layout region in a template or `page-layouts/*.htm
   - `taxonomies`: Public taxonomy directory summaries
   - `recent_posts`: Up to `recent_posts_limit` latest published posts
 - **Single / Page (`single*.html`, `page*.html`, `page-layouts/*.html`):**
-  - `entry`: `{ id, type_key, slug, title, url, excerpt, published_at, updated_at, reading_time_minutes, author: { id, username }, cover_url, fields: { ... }, terms: { "<tax>": [...] }, all_terms: [...] }`
+  - `entry`: `{ id, type_key, slug, title, url, excerpt, published_at, updated_at, reading_time_minutes, author: { id, username }, cover_url, cover_media, featured_image, fields: { ... }, terms: { "<tax>": [...] }, all_terms: [...] }` (`featured_image` mirrors `cover_media` for `od_image()`)
   - `breadcrumbs`: `[{ label, url }]`
   - `related_entries`: Bounded related published entries of the same type
 - **Archive / Taxonomy / Index / Search (`archive*.html`, `taxonomy*.html`, `index.html`, `search.html`):**

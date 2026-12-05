@@ -2,10 +2,12 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import type { Editor } from 'tinymce';
 import type { BlockCatalogItemDto } from '../../types.ts';
 import { editorDraftStore } from './EditorDraftStore.ts';
+import { useUnfilteredHtmlEnabled } from '../../auth/unfilteredHtmlContext.tsx';
 import { getBlockSchemas } from '../../api/builder.ts';
 import { useI18n } from '../../i18n/index.tsx';
 import { TinyMceEditor } from '../../fields/controls/TinyMceEditor.tsx';
 import { cleanRichText, sanitizeRichHtmlForVisual, registerRichTextFlush } from '../../fields/controls/richTextHtml.ts';
+import { BLOCK_BODY_BYTES } from './mixedBodyCodec.ts';
 import { bodySlotLabel, refreshProjectionLabels, bindProjection, extractMixedBody, projectMixedBody, resolveMixedBodyMedia } from './mixedBodyProjection.ts';
 
 export function MixedBodyEditor({ value, onChange, disabled, csrfToken, scopeKey }: {
@@ -13,14 +15,15 @@ export function MixedBodyEditor({ value, onChange, disabled, csrfToken, scopeKey
   csrfToken: string | null; scopeKey: string;
 }) {
   const { __, metadataEpoch } = useI18n();
+  const unfiltered = useUnfilteredHtmlEnabled();
   const labels = { content: __("Content"), text: __("Text"), add: __("Add text"), preserved: __("Preserved Builder region"), html: "HTML" };
   const recoveryKey = scopeKey;
   const retainedSource = (canonical: string, knownCatalog?: BlockCatalogItemDto[]): string => {
     try {
       const saved = JSON.parse(editorDraftStore.getPendingRichText(recoveryKey) ?? 'null');
-      if (saved?.canonical === canonical && typeof saved.source === 'string' && Array.isArray(saved.keys) && Array.isArray(saved.edits) && new TextEncoder().encode(saved.source).length <= 384 * 1024) {
+      if (saved?.canonical === canonical && typeof saved.source === 'string' && Array.isArray(saved.keys) && Array.isArray(saved.edits) && new TextEncoder().encode(saved.source).length <= BLOCK_BODY_BYTES) {
         if (!knownCatalog) return saved.source;
-        const probe = projectMixedBody(saved.source, knownCatalog);
+        const probe = projectMixedBody(saved.source, knownCatalog, { unfiltered });
         const keys = probe.slots.map(slot => JSON.stringify({ id: slot.block?.payload.id, path: slot.path, start: slot.start, end: slot.end, insertion: slot.insertion }));
         if (JSON.stringify(keys) === JSON.stringify(saved.keys) && keys.length === saved.edits.length) return saved.source;
       }
@@ -42,7 +45,7 @@ export function MixedBodyEditor({ value, onChange, disabled, csrfToken, scopeKey
   const sourceDirty = useRef(false);
   const replacing = useRef(false); replacing.current = value !== lastEmitted.current;
   const latestChange = useRef(onChange); latestChange.current = onChange;
-  const projection = useMemo(() => ready ? projectMixedBody(base, catalog) : null, [base, catalog, revision, ready]);
+  const projection = useMemo(() => ready ? projectMixedBody(base, catalog, { unfiltered }) : null, [base, catalog, revision, ready, unfiltered]);
   useEffect(() => { const root = editor.current?.getBody(); if (root && projection) refreshProjectionLabels(projection, root, labels); }, [metadataEpoch, __, projection]);
   useEffect(() => {
     let live = true;
@@ -80,7 +83,7 @@ export function MixedBodyEditor({ value, onChange, disabled, csrfToken, scopeKey
     const root = editor.current?.getBody(); if (!root || !projection || disabled) return;
     if (replacing.current) throw new Error('The entry content is being replaced. Wait for the current version.');
     try {
-      const next = extractMixedBody(projection, root);
+      const next = extractMixedBody(projection, root, { unfiltered });
       invalid.current = false; setError('');
       lastEmitted.current = next;
       latestChange.current(next);
@@ -100,9 +103,9 @@ export function MixedBodyEditor({ value, onChange, disabled, csrfToken, scopeKey
       {projection.diagnostic ? __('A damaged Builder region is preserved. Repair it in Studio before editing that region.') : __('Block details could not be loaded. Existing blocks are retained.')}
     </p>}
     <TinyMceEditor key={`${revision}-${catalog.length}`} projected hideLabel label={__('Content')}
-      value={projection.html} disabled={disabled || replacing.current} csrfToken={csrfToken} onChange={commit} validate={() => !invalid.current && !replacing.current && !sourceDirty.current}
+      value={projection.html} disabled={disabled || replacing.current} csrfToken={csrfToken} unfilteredHtml={unfiltered} onChange={commit} validate={() => !invalid.current && !replacing.current && !sourceDirty.current}
       onReady={instance => {
-        editor.current = instance; bindProjection(projection, instance.getBody());
+        editor.current = instance; bindProjection(projection, instance.getBody(), { unfiltered });
         queueMicrotask(() => { if (!instance.removed) refreshProjectionLabels(projection, instance.getBody(), labels); });
         try {
           const saved = JSON.parse(editorDraftStore.getPendingRichText(recoveryKey) ?? 'null');
@@ -111,7 +114,7 @@ export function MixedBodyEditor({ value, onChange, disabled, csrfToken, scopeKey
               if (typeof html === 'string') {
                 const slot = projection.slots[i];
                 const node = instance.getBody().querySelector(`[data-od-slot="${slot.token}"]`);
-                if (node) node.innerHTML = sanitizeRichHtmlForVisual(cleanRichText(html));
+                if (node) node.innerHTML = sanitizeRichHtmlForVisual(cleanRichText(html, { unfiltered }), { unfiltered });
               }
             });
             commit();
@@ -131,7 +134,7 @@ export function MixedBodyEditor({ value, onChange, disabled, csrfToken, scopeKey
         const node = editor.current?.getBody().querySelector(`[data-od-slot="${selected.token}"]`);
         if (!node) return;
         // Shared sanitizer is applied by extraction before any canonical draft update.
-        const parsed = new DOMParser().parseFromString(sanitizeRichHtmlForVisual(cleanRichText(sourceValue)), 'text/html');
+        const parsed = new DOMParser().parseFromString(sanitizeRichHtmlForVisual(cleanRichText(sourceValue, { unfiltered }), { unfiltered }), 'text/html');
         node.replaceChildren(...Array.from(parsed.body.childNodes));
         try { commit(); sourceDirty.current = false; editor.current?.undoManager.add(); } catch { /* preserve invalid pending edits */ }
       }}>{__('Apply')}</button>

@@ -15,6 +15,7 @@ pub fn schema_json_for_kind(kind: &str) -> Option<Value> {
                 "default_locale": { "type": "string" },
                 "text_domain": { "type": "string" },
                 "core_tailwind": { "type": "boolean", "default": true },
+                "tailwind": { "type": "string", "enum": ["core", "runtime", "none"] },
                 "design_tokens": {
                     "type": "object",
                     "properties": {

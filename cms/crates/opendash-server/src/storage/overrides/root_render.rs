@@ -61,28 +61,33 @@ pub async fn render_theme_root_with_template_data_for_locale(
     )
     .await?;
     let catalog = state.unified_block_schemas()?;
-    let parsed = crate::theme::parse_layout_region(
+    let parsed = crate::theme::parse_optional_layout_region(
         source,
         &catalog,
         &crate::theme::builder_context_for_target(&target),
     )
     .map_err(|e| ApiError::bad_request(e.to_string()))?;
-    let record =
-        get_typed_override_for_theme_on_connection(&mut tx, target_key, Some(active)).await?;
+    let record = if parsed.is_some() {
+        get_typed_override_for_theme_on_connection(&mut tx, target_key, Some(active)).await?
+    } else {
+        None
+    };
     let document = record
         .as_ref()
         .map(|r| &r.document)
-        .unwrap_or(&parsed.document);
-    let (_, slots, entry_blocks) = document_slot_scan_with_schemas(document, &catalog)?;
-    validate_content_slots(&target, slots, entry_blocks)?;
-    collect_effective_docs_and_hydrate_state_in_tx(
-        &mut tx,
-        &mut state,
-        &[document],
-        Some(active),
-        false,
-    )
-    .await?;
+        .or_else(|| parsed.as_ref().map(|p| &p.document));
+    if let Some(document) = document {
+        let (_, slots, entry_blocks) = document_slot_scan_with_schemas(document, &catalog)?;
+        validate_content_slots(&target, slots, entry_blocks)?;
+        collect_effective_docs_and_hydrate_state_in_tx(
+            &mut tx,
+            &mut state,
+            &[document],
+            Some(active),
+            false,
+        )
+        .await?;
+    }
     populate_template_entry_schemas_in_conn(&mut tx, &mut state, template_data).await?;
     let url_policy =
         active_theme_url_policy_in_conn(&mut tx, Some(active), Some(target_key), None, None)
@@ -110,6 +115,30 @@ pub async fn render_theme_root_with_template_data_for_locale(
         )
         .await?
     };
+    let query_bridge: Arc<dyn template_sec::TemplateQueryExecutor> =
+        if let Some(qb) = template_data.and_then(|td| td.query_bridge.clone()) {
+            qb
+        } else {
+            let slot_menus = menu::resolve_active_slot_menus_for_path_in_conn(
+                &mut *tx,
+                Some(list_base_path),
+                Some(&effective_locale),
+            )
+            .await?;
+            let (_, policy) = settings::load_runtime_policies_in_conn(&mut *tx).await?;
+            crate::storage::template_queries::TemplateQueryBridge::new(
+                db.clone(),
+                effective_locale.clone(),
+                false,
+                Some(active.manifest.theme_id.clone()),
+                Some(list_base_path.to_owned()),
+                &slot_menus,
+                &state.options,
+                &state.site_options,
+                policy.unwrap_or_default(),
+            )
+        };
+    tx.commit().await?;
     let mut effective_context = theme_context.clone();
     content_render::sync_preview_locale_and_search(&mut effective_context, &locale_context);
     let context = PublicBuilderContext {
@@ -125,34 +154,49 @@ pub async fn render_theme_root_with_template_data_for_locale(
         fmt_cfg: &fmt_cfg,
         search,
         template_data,
+        query_bridge: Some(query_bridge),
     };
-    let mut rendered = render_public_builder(
-        &mut tx,
-        document,
-        slot,
-        0,
-        &[target_key.to_owned()],
-        &context,
-        budget,
-        "main",
-    )
-    .await?;
-    let mut shell = render_public_theme_segment(
-        &mut tx,
-        target_key,
-        source,
-        0,
-        &[target_key.to_owned()],
-        &context,
-        budget,
-        Some(&rendered.html),
-    )
-    .await?;
-    rendered.html = shell.html;
-    rendered.has_active_contact_form |= shell.has_active_contact_form;
-    rendered.needs_blocks_js |= shell.needs_blocks_js;
-    rendered.has_popup |= shell.has_popup;
-    rendered.diagnostics.append(&mut shell.diagnostics);
-    tx.commit().await?;
+    let rendered = if let Some(document) = document {
+        let mut r = render_public_builder(
+            db,
+            document,
+            slot,
+            0,
+            &[target_key.to_owned()],
+            &context,
+            budget,
+            "main",
+        )
+        .await?;
+        let mut shell = render_public_theme_segment(
+            db,
+            target_key,
+            source,
+            0,
+            &[target_key.to_owned()],
+            &context,
+            budget,
+            Some(&r.html),
+        )
+        .await?;
+        r.html = shell.html;
+        r.has_active_contact_form |= shell.has_active_contact_form;
+        r.needs_blocks_js |= shell.needs_blocks_js;
+        r.has_popup |= shell.has_popup;
+        r.diagnostics.append(&mut shell.diagnostics);
+        r
+    } else {
+        render_public_theme_segment(
+            db,
+            target_key,
+            source,
+            0,
+            &[target_key.to_owned()],
+            &context,
+            budget,
+            slot,
+        )
+        .await?
+    };
     Ok(rendered)
 }

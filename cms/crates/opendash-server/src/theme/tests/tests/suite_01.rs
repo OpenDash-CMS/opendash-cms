@@ -283,9 +283,15 @@ fn v3_d01_rejects_invalid_preview_css_and_oversized_assets() {
     ));
 
     manifest.as_object_mut().unwrap().remove("patterns");
+    let trusted_import_css = &[(
+        "assets/styles.css",
+        b"@import url(https://fonts.example/a.css); body{color:red}".as_slice(),
+    )];
+    assert!(parse_theme_zip(&build_theme_zip(manifest.clone(), trusted_import_css)).is_ok());
+
     let unsafe_css = &[(
         "assets/styles.css",
-        b"@import url(https://evil.test/a.css);".as_slice(),
+        b"body{}</style ><script>alert(1)</script>".as_slice(),
     )];
     assert!(matches!(
         parse_theme_zip(&build_theme_zip(manifest.clone(), unsafe_css)),
@@ -376,10 +382,10 @@ fn rejects_v3_untrusted_template_and_pattern_content() {
       "templates":[{"kind":"page", "file":"page.html"}]
     }"#;
     for template in [
-        b"<main><object>unsafe</object>{{ od_content() }}</main>".as_slice(),
+        b"<main>OD_RICHTEXT_0123456789abcdef0123456789abcdef{{ od_content() }}</main>".as_slice(),
         b"<main>{% if broken %}{{ od_content() }}</main>".as_slice(),
         b"<main>{{ od_content() }}{{ od_content() }}</main>".as_slice(),
-        b"<div title=\"{{ od_content() }}\"></div>".as_slice(),
+        b"<main><style>.a{}</style >{{ od_content() }}</main>".as_slice(),
     ] {
         let zip = build_zip(&[
             ("theme.json", manifest, CompressionMethod::Stored),
@@ -397,6 +403,9 @@ fn rejects_v3_untrusted_template_and_pattern_content() {
             "unsafe template must fail after current-contract source construction"
         );
     }
+    assert!(
+        crate::template_sec::validate_template_csec("untrusted", "<object>x</object>").is_err()
+    );
 
     let manifest_with_pattern = br#"{
       "manifest_version":1, "theme_id":"sample-theme", "name":"Sample", "version":"1.0.0",

@@ -145,7 +145,7 @@ pub(crate) fn parse_blocks_internal(
                 });
             } else if strict {
                 return Err(BuilderBlockError::Invalid(
-                    "od:core/text content exceeds 16384 characters or contains NUL",
+                    "od:core/text content exceeds 4194304 characters or contains NUL",
                 ));
             } else {
                 let chunks = chunk_text_16k(inner_text);

@@ -118,6 +118,7 @@ export function TextareaControl({
   const str = typeof value === 'string' ? value : '';
   const rows = field.rows ?? 4;
   const maxLen = field.max_chars ?? 4000;
+  const isCode = field.key === 'html' || maxLen > 65536;
 
   return (
     <div className="space-y-1">
@@ -130,7 +131,7 @@ export function TextareaControl({
         placeholder={metadataLabel(field, 'placeholder', field.placeholder)}
         disabled={disabled}
         onChange={e => onChange(e.target.value)}
-        className="w-full rounded-md border border-zinc-300 bg-white px-2.5 py-1.5 text-xs text-zinc-900 placeholder:text-zinc-400 focus-visible:outline-2 focus-visible:outline-sky-600 disabled:bg-zinc-100 disabled:text-zinc-500"
+        className={`w-full rounded-md border border-zinc-300 bg-white px-2.5 py-1.5 text-xs text-zinc-900 placeholder:text-zinc-400 focus-visible:outline-2 focus-visible:outline-sky-600 disabled:bg-zinc-100 disabled:text-zinc-500${isCode ? ' font-mono' : ''}`}
       />
     </div>
   );

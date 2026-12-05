@@ -33,14 +33,7 @@ fn preview_only_inserts_trusted_parts_in_executed_body_sites() {
     )
     .unwrap();
     assert_eq!(hidden, "<main></main>");
-    for bad in [
-        "<div data-x=\"{{ od_part('card') }}\"></div>",
-        "<style>.x{color:{{ od_part('card') }}}</style>",
-        "<form>{{ od_part('card') }}</form>",
-        "<script>{{ od_part('card') }}</script>",
-        "OD_PREVIEW_PART_abcdef",
-        "{{ od_content() }}",
-    ] {
+    for bad in ["OD_PREVIEW_PART_abcdef", "{{ od_content() }}"] {
         assert!(preview_csec_part_keys("root", bad).is_err(), "{bad}");
         assert!(
             render_preview_csec_fragment(
@@ -55,6 +48,17 @@ fn preview_only_inserts_trusted_parts_in_executed_body_sites() {
             "{bad}"
         );
     }
+    assert!(
+        render_preview_csec_fragment(
+            "root",
+            "<style>.a{color:red}</style >",
+            Value::UNDEFINED,
+            &empty,
+            &trusted,
+            &mut PreviewCompositionBudget::new(),
+        )
+        .is_err()
+    );
 }
 
 #[test]
@@ -234,6 +238,7 @@ fn block_csec_blocks_html5_comment_smuggling_duplicate_attrs_entity_urls_and_ric
             is_preview: false,
             fmt_cfg: &fmt_cfg,
             loop_context: None,
+            query_bridge: None,
         },
         &mut budget,
     )
@@ -362,6 +367,7 @@ fn block_csec_supports_nested_group_icon_link_spacing_and_dynamic_menus() {
             is_preview: false,
             fmt_cfg: &fmt_cfg,
             loop_context: None,
+            query_bridge: None,
         },
         &mut budget,
     )
@@ -489,6 +495,7 @@ fn container_block_csec_enforces_safe_body_nesting_balanced_if_and_budget() {
             is_preview: false,
             fmt_cfg: &fmt_cfg,
             loop_context: None,
+            query_bridge: None,
         },
         &mut budget,
     )

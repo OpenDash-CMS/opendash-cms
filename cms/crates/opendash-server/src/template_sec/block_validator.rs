@@ -56,8 +56,63 @@ pub(crate) struct BlockWalkContext {
     pub(crate) forbid_trusted_markup: bool,
 }
 
+/// Validates an admin-authored trusted declarative `block.json` v1 `render.html`
+/// template: checks empty/size limits, internal nonce/marker spoofing, MiniJinja syntax,
+/// `children_html` usage vs `supports_children`, and `</style` breakout.
+pub fn validate_block_template_trusted(
+    block_id: &str,
+    source: &str,
+    schema: &opendash_core::block_schema::BlockSchema,
+) -> Result<(), &'static str> {
+    validate_block_template_trusted_with_children(
+        block_id,
+        source,
+        schema,
+        schema.supports_children,
+    )
+}
+
+pub fn validate_block_template_trusted_with_children(
+    block_id: &str,
+    source: &str,
+    schema: &opendash_core::block_schema::BlockSchema,
+    supports_children: bool,
+) -> Result<(), &'static str> {
+    validate_block_template_trusted_with_policy(block_id, source, schema, supports_children, None)
+}
+
+pub fn validate_block_template_trusted_with_policy(
+    block_id: &str,
+    source: &str,
+    _schema: &opendash_core::block_schema::BlockSchema,
+    supports_children: bool,
+    _theme_policy: Option<&ThemeUrlPolicy>,
+) -> Result<(), &'static str> {
+    use minijinja::{machinery::parse, syntax::SyntaxConfig};
+
+    if source.trim().is_empty() {
+        return Err("Template block không được để trống.");
+    }
+    if source.len() > MAX_RENDERED_HTML_BYTES {
+        return Err("Template block vượt giới hạn 8 MiB.");
+    }
+    if super::css_trust::contains_forbidden_block_marker(source) {
+        return Err("Template block chứa chuỗi nonce nội bộ bị cấm.");
+    }
+    let ast = parse(source, block_id, SyntaxConfig::default())
+        .map_err(|_| "Cú pháp MiniJinja của template block không hợp lệ.")?;
+    if !supports_children && stmt_references_var(&ast, "children_html") {
+        return Err("Block có supports_children = false không được sử dụng biến children_html.");
+    }
+    super::css_trust::validate_trusted_rendered_style_tags(source)?;
+    let mut env = trusted_block_environment_core();
+    env.add_template(block_id, source)
+        .map_err(|_| "Không thể biên dịch template block trong môi trường tin cậy.")?;
+    Ok(())
+}
+
 /// Validates a declarative `block.json` v1 `render.html` template using the unified
-/// `ThemeHtmlState` + MiniJinja AST + `UrlScopeStack` checker.
+/// `ThemeHtmlState` + MiniJinja AST + `UrlScopeStack` checker (strict/untrusted).
 pub fn validate_block_template_csec(
     block_id: &str,
     source: &str,
@@ -89,7 +144,7 @@ pub fn validate_block_template_csec_with_policy(
         return Err("Template block không được để trống.");
     }
     if source.len() > MAX_RENDERED_HTML_BYTES {
-        return Err("Template block vượt giới hạn 512 KiB.");
+        return Err("Template block vượt giới hạn 8 MiB.");
     }
     if source.contains(BLOCK_RICHTEXT_NONCE_PREFIX)
         || source.contains(BLOCK_CHILDREN_NONCE_PREFIX)
