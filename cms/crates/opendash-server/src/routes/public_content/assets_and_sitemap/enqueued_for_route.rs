@@ -14,29 +14,10 @@ pub(crate) fn apply_design_tokens_override(
     active: Option<&theme_storage::ActiveTheme>,
     site_options: &std::collections::BTreeMap<String, serde_json::Value>,
 ) {
-    let Some(raw_override) = site_options.get("_design_tokens_override") else {
-        return;
-    };
-    let Ok(override_tokens) =
-        serde_json::from_value::<opendash_core::theme::ThemeDesignTokens>(raw_override.clone())
-    else {
-        return;
-    };
-    if override_tokens.validate().is_err() {
-        return;
-    }
-    let merged = active
-        .and_then(|a| a.manifest.design_tokens.as_ref())
-        .map_or_else(
-            || override_tokens.clone(),
-            |base| base.merge(&override_tokens),
-        );
-    enqueued
-        .head_styles
-        .retain(|s| !s.starts_with("<style id=\"od-theme-tokens\">"));
-    if let Some(tag) = merged.to_style_tag() {
-        enqueued.head_styles.push(tag);
-    }
+    enqueued.apply_design_tokens_override(
+        active.and_then(|a| a.manifest.design_tokens.as_ref()),
+        site_options,
+    );
 }
 
 /// A missing or withdrawn Reading Page renders only a non-entry context. The
@@ -161,7 +142,8 @@ pub(crate) async fn render_not_found_response_for_locale(
         (None, None, false);
     let view =
         crate::seo::SeoView::for_noindex_page_with_dir(&bcp47_tag, &dir, &l10n.not_found_title);
-    let enqueued = enqueued_for_route(active.as_ref(), EnqueueCondition::NotFound);
+    let mut enqueued = enqueued_for_route(active.as_ref(), EnqueueCondition::NotFound);
+    apply_design_tokens_override(&mut enqueued, active.as_ref(), &site_opts);
     let html = content_render::compose_document_with_seo_with_assets(
         header_html.as_deref(),
         &body.html,
@@ -539,7 +521,8 @@ pub(crate) async fn render_canonical_archive(
     )
     .await?;
     let type_class = format!("od-type-{type_key}");
-    let enqueued = enqueued_for_route(active_v3.as_ref(), EnqueueCondition::Archive);
+    let mut enqueued = enqueued_for_route(active_v3.as_ref(), EnqueueCondition::Archive);
+    apply_design_tokens_override(&mut enqueued, active_v3.as_ref(), &site_opts);
     let canonical_query =
         crate::cache::canonicalize_public_query(raw.as_deref(), QueryScope::ContentArchive);
     let composed = content_render::compose_document_with_seo_with_assets(

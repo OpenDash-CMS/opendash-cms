@@ -8,6 +8,7 @@ mod blocks_entry_nav;
 mod blocks_interactive;
 mod blocks_layout;
 mod blocks_layout_grid;
+mod blocks_layout_surface;
 mod blocks_leaf;
 mod blocks_media_share;
 mod blocks_popup;

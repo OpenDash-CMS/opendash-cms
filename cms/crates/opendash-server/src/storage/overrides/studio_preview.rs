@@ -348,11 +348,14 @@ pub(in crate::storage) fn route_kind_for_candidate(kind: TemplateCandidateKind) 
 pub(in crate::storage) fn preview_enqueued_styles(
     active: Option<&ActiveTheme>,
     route: EnqueueCondition,
+    site_options: &BTreeMap<String, serde_json::Value>,
 ) -> ResolvedEnqueuedAssets {
-    let Some(active) = active else {
-        return ResolvedEnqueuedAssets::default();
-    };
-    let mut resolved = active.enqueued_assets(route);
+    let mut resolved =
+        active.map_or_else(ResolvedEnqueuedAssets::default, |a| a.enqueued_assets(route));
+    resolved.apply_design_tokens_override(
+        active.and_then(|a| a.manifest.design_tokens.as_ref()),
+        site_options,
+    );
     resolved.head_scripts.clear();
     resolved.footer_scripts.clear();
     resolved

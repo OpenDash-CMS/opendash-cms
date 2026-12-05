@@ -2,6 +2,8 @@ use std::collections::BTreeMap;
 
 use serde::{Deserialize, Serialize};
 
+use super::ResolvedEnqueuedAssets;
+
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct ThemeDesignTokens {
@@ -135,6 +137,36 @@ impl ThemeDesignTokens {
             None
         } else {
             Some(format!("<style id=\"od-theme-tokens\">{css}</style>"))
+        }
+    }
+}
+
+impl ResolvedEnqueuedAssets {
+    /// Merge `_design_tokens_override` from site options onto theme tokens and replace `#od-theme-tokens`.
+    pub fn apply_design_tokens_override(
+        &mut self,
+        base_tokens: Option<&ThemeDesignTokens>,
+        site_options: &BTreeMap<String, serde_json::Value>,
+    ) {
+        let Some(raw_override) = site_options.get("_design_tokens_override") else {
+            return;
+        };
+        let Ok(override_tokens) =
+            serde_json::from_value::<ThemeDesignTokens>(raw_override.clone())
+        else {
+            return;
+        };
+        if override_tokens.validate().is_err() {
+            return;
+        }
+        let merged = base_tokens.map_or_else(
+            || override_tokens.clone(),
+            |base| base.merge(&override_tokens),
+        );
+        self.head_styles
+            .retain(|s| !s.starts_with("<style id=\"od-theme-tokens\">"));
+        if let Some(tag) = merged.to_style_tag() {
+            self.head_styles.push(tag);
         }
     }
 }

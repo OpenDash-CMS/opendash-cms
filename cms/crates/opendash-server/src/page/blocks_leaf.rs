@@ -497,7 +497,7 @@ fn render_divider(node: &BlockNode, fields: &[FieldSpec]) -> String {
         ""
     };
     format!(
-        "<div role=\"separator\" class=\"{}\"{mar_attr}><hr class=\"od-divider-line border-0\" style=\"width:var(--od-divider-w,100%);border-top-width:var(--od-divider-t,1px);border-top-style:var(--od-divider-style,solid);border-top-color:var(--od-divider-c,#e4e4e7);\"></div>",
+        "<div role=\"separator\" class=\"{}\"{mar_attr}><hr class=\"od-divider-line border-0\" style=\"width:var(--od-divider-w,100%);border-top-width:var(--od-divider-t,1px);border-top-style:var(--od-divider-style,solid);border-top-color:var(--od-divider-c,var(--od-token-color-border,#e2e8f0));\"></div>",
         cls.join(" "),
     )
 }

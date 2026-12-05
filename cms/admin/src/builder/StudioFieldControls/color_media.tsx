@@ -30,7 +30,10 @@ export function ColorSwatchControl({
     { value: 'var(--od-token-primary)', label: _x("Primary", "builder.studio_field_controls") },
     { value: 'var(--od-token-accent)', label: __("Accent") },
     { value: 'var(--od-token-surface)', label: __("Surface") },
+    { value: 'var(--od-token-surface-alt)', label: __("Surface Alt") },
     { value: 'var(--od-token-text)', label: _x("Text", "builder.studio_field_controls") },
+    { value: 'var(--od-token-contrast)', label: _x("Contrast", "builder.studio_field_controls") },
+    { value: 'var(--od-token-contrast-text)', label: _x("Contrast Text", "builder.studio_field_controls") },
   ];
   const autoId = useId();
   const inputId = id ?? autoId;

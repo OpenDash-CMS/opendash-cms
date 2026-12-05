@@ -81,6 +81,34 @@
     },
     {
       "type": "select",
+      "key": "surface",
+      "label": "Surface Style",
+      "options": [
+        {
+          "value": "none",
+          "label": "None"
+        },
+        {
+          "value": "flat",
+          "label": "Flat"
+        },
+        {
+          "value": "subtle",
+          "label": "Subtle"
+        },
+        {
+          "value": "bordered",
+          "label": "Bordered"
+        },
+        {
+          "value": "elevated",
+          "label": "Elevated"
+        }
+      ],
+      "default": "none"
+    },
+    {
+      "type": "select",
       "key": "radius",
       "label": "Border Radius",
       "options": [
