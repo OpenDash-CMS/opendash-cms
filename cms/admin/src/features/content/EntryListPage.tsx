@@ -822,6 +822,7 @@ export function EntryListPage({
           onChange={status => updateFilter({ status })}
           ariaLabel={__("Filter status")}
           testId="entry-status-tab"
+          wrap
           className="border-b-0"
         />
         <div className="flex flex-wrap items-center gap-2 pb-1.5">
@@ -1382,7 +1383,7 @@ export function EntryListPage({
         role="region"
         aria-labelledby={captionId}
         tabIndex={0}
-        className="w-full min-w-0 max-w-full overflow-x-auto rounded-xl border border-zinc-200 bg-white focus-visible:outline-2 focus-visible:outline-od-accent"
+        className="w-full min-w-0 max-w-full overflow-x-auto [scrollbar-width:thin] rounded-xl border border-zinc-200 bg-white focus-visible:outline-2 focus-visible:outline-od-accent"
         aria-busy={loading}
       >
         <table className="w-full min-w-[780px] table-auto text-left text-sm" data-testid="entry-table">

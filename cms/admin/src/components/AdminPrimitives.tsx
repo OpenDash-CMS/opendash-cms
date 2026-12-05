@@ -114,6 +114,7 @@ export interface AdminTabsProps<T extends string = string> {
   ariaLabel: string;
   testId?: string;
   idPrefix?: string;
+  wrap?: boolean;
   className?: string;
 }
 
@@ -131,6 +132,7 @@ export function AdminTabs<T extends string = string>({
   ariaLabel,
   testId,
   idPrefix,
+  wrap = false,
   className = '',
 }: AdminTabsProps<T>) {
   const tabRefs = React.useRef<Array<HTMLButtonElement | null>>([]);
@@ -166,7 +168,7 @@ export function AdminTabs<T extends string = string>({
       role="tablist"
       aria-label={ariaLabel}
       data-testid={testId}
-      className={`flex flex-nowrap items-center gap-1 overflow-x-auto overflow-y-hidden border-b border-zinc-200 ${className}`.trim()}
+      className={`${wrap ? 'flex flex-wrap sm:flex-nowrap sm:overflow-x-auto sm:overflow-y-hidden' : 'flex flex-nowrap overflow-x-auto overflow-y-hidden [scrollbar-width:thin]'} items-center gap-1 border-b border-zinc-200 ${className}`.trim()}
     >
       {tabs.map((tab, index) => {
         const active = tab.id === activeId;
@@ -191,7 +193,7 @@ export function AdminTabs<T extends string = string>({
               }
             }}
             onKeyDown={(event) => handleKeyDown(event, index)}
-            className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap border-b-2 px-3 py-2 text-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-od-accent disabled:pointer-events-none disabled:opacity-45 ${
+            className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap border-b-2 ${wrap ? 'px-2.5 py-2 text-xs sm:px-3 sm:text-sm' : 'px-3 py-2 text-sm'} transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-od-accent disabled:pointer-events-none disabled:opacity-45 ${
               active
                 ? 'border-od-accent font-semibold text-zinc-950'
                 : 'border-transparent font-medium text-zinc-600 hover:border-zinc-300 hover:text-zinc-900'
