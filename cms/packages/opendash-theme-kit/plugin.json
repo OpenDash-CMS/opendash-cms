@@ -1,5 +1,7 @@
 {
   "name": "opendash-theme-kit",
+  "version": "1.1.0",
+  "description": "Portable OpenDash CMS skill kit for Google Stitch conversion, Theme Format V1 authoring (blocks, templates, Studio), Plugin V1-V4 authoring (JS/WASM, isolated SQLite, jobs, hooks, routes), and multi-viewport visual QA.",
   "author": {
     "name": "OpenDash Team",
     "url": "https://opendashcms.com"

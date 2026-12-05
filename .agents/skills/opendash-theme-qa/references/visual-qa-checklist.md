@@ -11,7 +11,8 @@
 
 ## 2. Asset, Security & Content Integrity Gate
 
-- **Zero External Leaks:** `performance.getEntriesByType("resource")` shows only same-origin (`location.origin`) or `data:` URLs — zero `cdn.tailwindcss.com`, `fonts.googleapis.com`, `fonts.gstatic.com`, or hotlinked Stitch image URLs.
+- **Zero External Leaks:** `performance.getEntriesByType("resource")` shows only same-origin (`location.origin`) or `data:` URLs — zero `cdn.tailwindcss.com`, `fonts.googleapis.com`, `fonts.gstatic.com`, or hotlinked Stitch image URLs. Any packaged audio (`mp3`/`wav`/`ogg`), 3D (`glb`/`gltf`), or `pdf` assets return `200`, `X-Content-Type-Options: nosniff`, and render without `sandbox` blocking on PDFs.
+- **Customer Session & Plugin Template Isolation:** When using `od_customer()` or `templates/plugins/<plugin_id>/*.html`, verify guest requests do not see signed-in customer data (`Vary: Cookie`, no stale cached HTML across users), and `od_customer_session` never authenticates against `/admin`.
 - **Draft Isolation:** Unpublished `draft` posts/pages (`draft_publish` types) never appear on public archives, sitemaps, or related-entry strips.
 - **Empty-Site Resilience:** Fresh site without seeded menus, featured post refs, or static homepage still renders HTTP `200` on `/`, `/search?s=test`, and `/nonexistent-404` without template runtime errors.
 - **Honest Interactive Controls:** Search submits to real `?s=...` (or FTS5 endpoint), `core/contact-form` persists real submissions with accessible status feedback, and code-copy buttons copy actual `pre > code` text.
