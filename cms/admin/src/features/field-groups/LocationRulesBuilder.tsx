@@ -11,12 +11,12 @@ import type {
   LocationRule,
   LocationRuleGroups,
 } from '../content/types.ts';
-import { AdminBadge } from '../../components/AdminPrimitives.tsx';
+import { AdminAlert, AdminBadge, AdminButton } from '../../components/AdminPrimitives.tsx';
 import { __, useI18n } from '../../i18n/index.tsx';
 import { LocationChoicePicker, LocationRecordPicker } from './LocationValuePicker.tsx';
 import { inferDomainFromLocation } from './fieldBuilderHelpers.ts';
 const CONTROL =
-  'h-8 w-full min-w-0 rounded border border-zinc-300 bg-white px-2 text-xs text-zinc-900 focus-visible:outline-2 focus-visible:outline-od-accent';
+  'h-8 w-full min-w-0 rounded-md border border-zinc-300 bg-white px-2 text-xs text-zinc-900 focus-visible:outline-2 focus-visible:outline-od-accent';
 
 interface LocationRulesBuilderProps {
   location: LocationRuleGroups;
@@ -160,12 +160,17 @@ export const LocationRulesBuilder: React.FC<LocationRulesBuilderProps> = ({
   const paramChoices = allowedParamsForDomain(domain);
 
   return (
-    <fieldset className="space-y-3 rounded-lg border border-zinc-200 bg-white p-3.5" data-testid="location-rules-builder">
-      <legend className="px-1 text-xs font-semibold uppercase tracking-wide text-zinc-700">
+    <fieldset className="space-y-3 rounded-xl border border-zinc-200 bg-zinc-50/40 p-4" data-testid="location-rules-builder">
+      <legend className="sr-only">
         {__("Location rules")}
       </legend>
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <AdminBadge tone="neutral">{domain}</AdminBadge>
+        <div className="flex flex-wrap items-center gap-2">
+          <p className="text-xs font-semibold uppercase tracking-wide text-zinc-700" aria-hidden="true">
+            {__("Location rules")}
+          </p>
+          <AdminBadge tone="neutral">{domain}</AdminBadge>
+        </div>
         <div className="flex flex-wrap items-center gap-1.5 text-xs">
           {([
             ['content', __("Content")],
@@ -176,10 +181,11 @@ export const LocationRulesBuilder: React.FC<LocationRulesBuilderProps> = ({
               key={dom}
               type="button"
               disabled={disabled}
+              aria-pressed={domain === dom}
               onClick={() => switchDomain(dom)}
               className={
-                'h-7 rounded px-2.5 text-xs font-medium ' +
-                (domain === dom ? 'bg-zinc-900 text-white' : 'border border-zinc-300 bg-white text-zinc-700 hover:bg-zinc-50')
+                'h-8 rounded-md px-3 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-od-accent ' +
+                (domain === dom ? 'bg-od-accent text-white' : 'border border-zinc-300 bg-white text-zinc-700 hover:border-zinc-400 hover:bg-zinc-50')
               }
             >
               {label}
@@ -192,24 +198,30 @@ export const LocationRulesBuilder: React.FC<LocationRulesBuilderProps> = ({
         {__("Every rule within a group uses AND; multiple groups use OR. Rules inside a group cannot mix Content, Term, and Options Page targets.")}
       </p>
 
-      {loadError && <div role="alert" className="text-xs text-rose-700">{loadError} <button type="button" disabled={disabled}
-        onClick={() => setRetry(n => n + 1)}>{__("Retry")}</button></div>}
+      {loadError && (
+        <AdminAlert tone="error" className="flex flex-wrap items-center justify-between gap-2">
+          <span>{loadError}</span>
+          <AdminButton type="button" variant="secondary" size="sm" disabled={disabled} onClick={() => setRetry(n => n + 1)}>
+            {__("Retry")}
+          </AdminButton>
+        </AdminAlert>
+      )}
       <div className="space-y-2.5">
         {location.map((branch, orIdx) => (
-          <div key={orIdx} className="space-y-2 rounded-md border border-zinc-200 bg-zinc-50/70 p-2.5">
+          <div key={orIdx} className="space-y-2 rounded-lg border border-zinc-200 bg-white p-3">
             <div className="flex items-center justify-between text-[11px] font-semibold uppercase tracking-wider text-zinc-500">
               <span>{orIdx === 0 ? __("Show this field group if") : __("OR")}</span>
               {location.length > 1 && (
                 <button type="button" disabled={disabled}
                   onClick={() => updateBranch(orIdx, [])}
-                  className="text-rose-600 hover:underline">
+                  className="rounded text-rose-600 hover:underline focus-visible:outline-2 focus-visible:outline-od-accent">
                   {__("Remove OR group")}
                 </button>
               )}
             </div>
 
             {branch.map((rule, andIdx) => (
-              <div key={andIdx} className="grid grid-cols-1 gap-2 sm:grid-cols-[170px_110px_1fr_auto]">
+              <div key={andIdx} className="grid grid-cols-1 items-start gap-2 sm:grid-cols-[minmax(0,170px)_minmax(0,130px)_minmax(0,1fr)_auto]">
                 <select
                   aria-label={__("Location parameter")}
                   className={CONTROL}
@@ -258,7 +270,7 @@ export const LocationRulesBuilder: React.FC<LocationRulesBuilderProps> = ({
                     type="button"
                     disabled={disabled || branch.length >= 16}
                     onClick={() => updateBranch(orIdx, [...branch, defaultRuleForDomain(domain)])}
-                    className="h-8 rounded border border-zinc-300 bg-white px-2 text-[11px] font-medium text-zinc-700 hover:bg-zinc-50"
+                    className="h-8 rounded-md border border-zinc-300 bg-white px-2.5 text-xs font-medium text-zinc-700 hover:border-zinc-400 hover:bg-zinc-50 focus-visible:outline-2 focus-visible:outline-od-accent disabled:opacity-40"
                   >
                     {__("+ AND")}
                   </button>
@@ -267,7 +279,7 @@ export const LocationRulesBuilder: React.FC<LocationRulesBuilderProps> = ({
                       type="button"
                       disabled={disabled}
                       onClick={() => updateBranch(orIdx, branch.filter((_, i) => i !== andIdx))}
-                      className="h-8 rounded border border-rose-200 bg-white px-2 text-[11px] font-medium text-rose-600 hover:bg-rose-50"
+                      className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-rose-200 bg-rose-50 text-xs font-medium text-rose-700 hover:border-rose-300 hover:bg-rose-100 focus-visible:outline-2 focus-visible:outline-od-accent disabled:opacity-40"
                     >
                       ×
                     </button>
@@ -280,14 +292,15 @@ export const LocationRulesBuilder: React.FC<LocationRulesBuilderProps> = ({
       </div>
 
       {location.length < 16 && (
-        <button
+        <AdminButton
           type="button"
+          variant="secondary"
+          size="sm"
           disabled={disabled}
           onClick={() => onChange([...location, [defaultRuleForDomain(domain)]])}
-          className="rounded border border-zinc-300 bg-white px-3 py-1.5 text-xs font-medium text-zinc-800 hover:bg-zinc-50"
         >
           {__("+ Add rule group (OR)")}
-        </button>
+        </AdminButton>
       )}
     </fieldset>
   );
