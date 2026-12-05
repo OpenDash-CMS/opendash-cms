@@ -30,12 +30,12 @@ Because OpenDash evolves actively, always check the target host's live contract 
 ## Standard Authoring Procedure
 
 ### A. Local Filesystem / CLI Workflow
-1. Scaffold or create `themes/<slug>/` (`opendash new theme <slug>` when binary is built). Keep `<slug>` `<= 32` lowercase `kebab-case` characters (`[a-z0-9-]`) whenever shipping custom `blocks/`.
+1. Scaffold or create `themes/<slug>/` (`opendash new theme <slug>` when binary is built). Keep `<slug>` `<= 64` lowercase `kebab-case` characters (`[a-z0-9-]`) whenever shipping custom `blocks/`.
 2. Define `design_tokens`, `menus`, `options`, `part_formats`, `part_editor`, `page_layouts`, `patterns`, `styles`, `scripts`, and optional `declarations` (CPTs, taxonomies, field groups) in `theme.json`.
 3. Compose `template-part/header.html` and `template-part/footer.html` (prefer `"blocks"` format for Studio Mode 1 editability; **never** place `<!doctype>` or `<html>` in `template-part/*.html`).
-4. Author root templates (`index.html`, `page.html`, `single.html`, `archive.html`, `taxonomy.html`, `search.html`, `404.html`, plus CPT/taxonomy variants) and `page-layouts/*.html` (either pure MiniJinja with `{{ od_content() }}` / `{% extends %}` or with `<!-- od:layout {"key":"main"} -->` for Studio Mode 2 editing).
-5. Reuse the **49 `core/*` blocks** first (including `core/html` and `core/template-part`); create `blocks/<kebab-slug>/{block.json,render.html}` only for bespoke visual sections. Keep the 22 context-bound core blocks out of `patterns/*.json`.
-6. Package self-hosted `.woff2` fonts (`FONT-LICENSES.txt`), `assets/style.css`, and progressive-enhancement `.mjs` modules with **zero external CDN loads**. If adding `functions.js` (Boa script mode — **no** `export`/`import` syntax), declare `"functions": {}` in `theme.json`.
+4. Author root templates (`index.html`, `page.html`, `single.html`, `archive.html`, `taxonomy.html`, `search.html`, `404.html`, plus CPT/taxonomy variants) and `page-layouts/*.html` (either pure MiniJinja with `{{ od_content() }}` / `{% extends %}` or with `<!-- od:layout {"key":"main"} -->` for Studio Mode 2 editing). Both inline `<style>` / `style="..."` and `<script>` / event attributes remain unrestricted on theme templates and theme blocks.
+5. Reuse the **49 `core/*` blocks** first (including `core/html` and `core/template-part`); create `blocks/<kebab-slug>/{block.json,render.html}` (up to `256` theme blocks, optional `blocks/<kebab-slug>/_helper.html` partials for `{% include %}`) only for bespoke visual sections. Keep the 22 context-bound core blocks out of `patterns/*.json`.
+6. Package self-hosted `.woff2` fonts (`FONT-LICENSES.txt`), `assets/style.css`, progressive-enhancement `.mjs` modules, and optional audio/3D/PDF (`mp3`, `wav`, `ogg`, `glb`, `gltf`, `pdf`) under `assets/` with **zero external CDN loads**. If adding `functions.js` (Boa script mode — **no** `export`/`import` syntax), declare `"functions": {}` in `theme.json`.
 7. Extract & compile translations (`--l10n-extract` / `--l10n-compile`) if localizing strings.
 8. Validate before previewing:
    ```bash
@@ -43,8 +43,8 @@ Because OpenDash evolves actively, always check the target host's live contract 
    ```
    And when the `opendash` binary is available, pass `--opendash-bin <path_to_opendash>`.
 
-### B. Remote Live CMS Workflow (`/mcp` with `theme_code:write`)
+### B. Remote Live CMS Workflow (`/mcp` with `theme_code:write` or REST `/api/v1`)
 1. Call `create_theme` (new slug) or `fork_theme` (never edit built-in themes directly).
-2. Batch-write UTF-8 files (`theme.json`, `*.html`, `blocks/**`, `patterns/**`, `assets/*.{css,mjs,svg}`, optional `functions.js`) atomically via `write_theme_files`.
+2. Batch-write UTF-8 text or `content_base64` binary files (`theme.json`, `*.html`, `blocks/**`, `patterns/**`, `assets/*`, optional `functions.js`) atomically via `write_theme_files` (up to `200` files / `16 MiB`; binary assets `<= 2.5 MiB` via MCP, up to `16 MiB` binary / `24 MiB` HTTP body via REST `PUT/POST /api/v1/themes/{slug}/files/*`). Watch for `shadowed_by_studio_override` warnings on `list_theme_files` / writes and use `reset_theme_studio_overrides` (`confirm: true` or `target_keys`) when revealing disk template edits.
 3. Call `validate_theme` and fix any `file:line:col` diagnostics until `valid: true` (`diagnostics: []`).
 4. Call `preview_theme_route` on `/`, single, archive, search, and 404 routes against live site data; ask the site owner before calling `activate_theme`.

@@ -136,9 +136,14 @@ pub(super) async fn put_file(
         let _ = check_preconditions(&headers, &target)?;
         crate::theme::load_theme_files_from_dir(dir).map_err(ApiError::bad_request)?
     };
-    let override_warning =
-        load_override_warning_for_write(&state.db, &resolved.theme_id, &sim_files, &rel_path, &bytes)
-            .await?;
+    let override_warning = load_override_warning_for_write(
+        &state.db,
+        &resolved.theme_id,
+        &sim_files,
+        &rel_path,
+        &bytes,
+    )
+    .await?;
     let extra_loader =
         crate::storage::plugin_templates::collect_plugin_loader_templates_for_theme_files(
             &state.db,

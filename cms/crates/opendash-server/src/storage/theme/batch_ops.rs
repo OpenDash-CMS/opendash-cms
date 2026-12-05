@@ -155,7 +155,11 @@ pub async fn apply_theme_files_batch_with_binary_limit(
                 let cap = crate::theme::theme_entry_cap_and_allowlist(&rel)
                     .map_err(ApiError::bad_request)?;
                 let is_mcp_cap = max_binary_bytes < crate::package::V2_MAX_THEME_BINARY_BYTES;
-                let b64_cap = if is_mcp_cap { cap.min(max_binary_bytes) } else { cap };
+                let b64_cap = if is_mcp_cap {
+                    cap.min(max_binary_bytes)
+                } else {
+                    cap
+                };
                 let bytes = crate::media::decode_base64_bounded(b64, b64_cap)
                     .map_err(|msg| {
                         if is_mcp_cap && cap > max_binary_bytes && msg.contains("limit") {

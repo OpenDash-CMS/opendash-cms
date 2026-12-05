@@ -5,7 +5,9 @@ use std::collections::BTreeSet;
 use opendash_core::{icons, theme::valid_theme_asset_path};
 
 use super::block_files::parse_block_leaf_path;
-use super::{ThemeValidationError, TemplateDiagnostic, V2ZipError, parse_theme_plugin_template_path};
+use super::{
+    TemplateDiagnostic, ThemeValidationError, V2ZipError, parse_theme_plugin_template_path,
+};
 use crate::package::{
     V2_MAX_THEME_ASSET_CODE_BYTES, V2_MAX_THEME_BINARY_BYTES, V2_MAX_THEME_TEMPLATE_TEXT_BYTES,
 };

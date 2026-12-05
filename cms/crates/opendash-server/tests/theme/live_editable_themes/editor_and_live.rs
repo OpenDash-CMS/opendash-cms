@@ -160,7 +160,7 @@ async fn auto_discovery_live_edits_code_editor_security_and_cli() {
         .find(|f| f["path"] == "assets/logo.png")
         .unwrap();
     assert_eq!(logo["binary"], json!(true));
-    assert_eq!(logo["editable"], json!(false));
+    assert_eq!(logo["editable"], json!(true));
     assert_eq!(
         logo["preview_url"],
         json!("/themes/auto-live/assets/logo.png")
@@ -180,7 +180,17 @@ async fn auto_discovery_live_edits_code_editor_security_and_cli() {
         .send()
         .await
         .unwrap();
-    assert_eq!(binary_read.status(), StatusCode::UNSUPPORTED_MEDIA_TYPE);
+    assert_eq!(binary_read.status(), StatusCode::OK);
+    let binary_json: Value = binary_read.json().await.unwrap();
+    assert_eq!(binary_json["encoding"], json!("base64"));
+    assert_eq!(binary_json["binary"], json!(true));
+    assert!(binary_json["size"].as_u64().unwrap_or(0) > 0);
+    assert!(
+        !binary_json["content_base64"]
+            .as_str()
+            .unwrap_or("")
+            .is_empty()
+    );
 
     let block_read: Value = client
         .get(format!(

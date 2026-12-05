@@ -186,3 +186,232 @@ fn loader_inheritance_supports_od_head_and_footer_and_trusted_block_and_css_vali
     assert!(validate_trusted_css_breakout_only("body{}</style >").is_err());
     assert!(validate_trusted_css_breakout_only("body{content:'\0'}").is_err());
 }
+
+#[test]
+fn trusted_theme_block_include_helpers_and_transitive_guards() {
+    let schema: opendash_core::block_schema::BlockSchema =
+        serde_json::from_value(serde_json::json!({
+            "id": "theme/card",
+            "title": "Theme Card",
+            "category": "content",
+            "render": "render.html",
+            "supports_children": false,
+            "fields": [
+                { "type": "text", "key": "badge_text", "label": "Badge" },
+                { "type": "text", "key": "chip_label", "label": "Chip" }
+            ]
+        }))
+        .unwrap();
+
+    let loader = BTreeMap::from([
+        (
+            "blocks/card/_item.html".to_owned(),
+            r#"<span class="badge">{{ badge_text }}</span>"#.to_owned(),
+        ),
+        (
+            "partials/chip.html".to_owned(),
+            r#"<em data-chip="{{ chip_label }}">{{ chip_label }}</em>"#.to_owned(),
+        ),
+    ]);
+    let policy = ThemeUrlPolicy::default().with_block_loader_templates(loader);
+    let source = r#"<div class="card">{% include "blocks/card/_item.html" %}{% include "partials/chip.html" %}</div>"#;
+
+    validate_block_template_trusted_with_policy(
+        "theme/card",
+        source,
+        &schema,
+        false,
+        Some(&policy),
+    )
+    .expect("theme block including helper and theme partial must pass");
+
+    let base_env = compile_block_template_base_env_with_loader("theme/card", source, Some(&policy))
+        .expect("compile theme block with loader");
+    let props = BTreeMap::from([
+        ("badge_text".to_owned(), serde_json::json!("Hot")),
+        ("chip_label".to_owned(), serde_json::json!("New")),
+    ]);
+    let fmt_cfg = RenderFormattingConfig::default();
+    let mut budget = RenderBudget::new();
+    let html = render_block_csec_compiled(
+        "theme/card",
+        &base_env,
+        BlockRenderInputs {
+            part_context: None,
+            hydrated_props: &props,
+            local_richtext_nonces: None,
+            merged_options: None,
+            site_options: None,
+            menus: None,
+            children_html: None,
+            children_meta: None,
+            parent_ctx: None,
+            is_preview: false,
+            fmt_cfg: &fmt_cfg,
+            loop_context: None,
+            query_bridge: None,
+        },
+        &mut budget,
+    )
+    .expect("render compiled block with helper");
+    assert!(html.contains(r#"<span class="badge">Hot</span>"#), "{html}");
+    assert!(html.contains(r#"<em data-chip="New">New</em>"#), "{html}");
+
+    // Transitive spoofed internal marker in helper must fail.
+    let spoof_policy = ThemeUrlPolicy::default().with_block_loader_templates(BTreeMap::from([(
+        "blocks/card/_item.html".to_owned(),
+        "<span>OD_RICHTEXT_0123456789abcdef0123456789abcdef</span>".to_owned(),
+    )]));
+    assert!(
+        validate_block_template_trusted_with_policy(
+            "theme/card",
+            r#"{% include "blocks/card/_item.html" %}"#,
+            &schema,
+            false,
+            Some(&spoof_policy),
+        )
+        .is_err()
+    );
+
+    // Transitive </style> breakout in helper must fail.
+    let style_policy = ThemeUrlPolicy::default().with_block_loader_templates(BTreeMap::from([(
+        "blocks/card/_item.html".to_owned(),
+        "<style>.x{color:red}</style></style><script>1</script>".to_owned(),
+    )]));
+    assert!(
+        validate_block_template_trusted_with_policy(
+            "theme/card",
+            r#"{% include "blocks/card/_item.html" %}"#,
+            &schema,
+            false,
+            Some(&style_policy),
+        )
+        .is_err()
+    );
+
+    // Transitive children_html when supports_children == false must fail.
+    let child_policy = ThemeUrlPolicy::default().with_block_loader_templates(BTreeMap::from([(
+        "blocks/card/_item.html".to_owned(),
+        "<div>{{ children_html | safe }}</div>".to_owned(),
+    )]));
+    assert!(
+        validate_block_template_trusted_with_policy(
+            "theme/card",
+            r#"{% include "blocks/card/_item.html" %}"#,
+            &schema,
+            false,
+            Some(&child_policy),
+        )
+        .is_err()
+    );
+
+    // Missing include target must fail fail-closed.
+    assert!(
+        validate_block_template_trusted_with_policy(
+            "theme/card",
+            r#"{% include "blocks/card/_missing.html" %}"#,
+            &schema,
+            false,
+            Some(&policy),
+        )
+        .is_err()
+    );
+}
+
+#[test]
+fn block_template_cache_isolates_plugin_and_user_from_theme_trusted_loader() {
+    use opendash_core::registry::ResourceOwner;
+
+    let schema: opendash_core::block_schema::BlockSchema =
+        serde_json::from_value(serde_json::json!({
+            "id": "shared/box",
+            "title": "Box",
+            "category": "content",
+            "render": "render.html",
+            "fields": []
+        }))
+        .unwrap();
+    let policy = ThemeUrlPolicy::default().with_block_loader_templates(BTreeMap::from([(
+        "partials/chip.html".to_owned(),
+        "<span>chip</span>".to_owned(),
+    )]));
+    let cache = crate::page::BlockTemplateCache::new();
+    let script_source = "<section><script>window.__demo=1;</script></section>";
+
+    // Theme owner trusts inline <script>, whereas Plugin & User stay fail-closed on csec.
+    assert!(
+        cache
+            .get_or_validate_for_owner(
+                &ResourceOwner::Theme("alpha".into()),
+                "shared/box",
+                &schema,
+                script_source,
+                false,
+                Some(&policy),
+            )
+            .is_ok()
+    );
+    assert!(
+        cache
+            .get_or_validate_for_owner(
+                &ResourceOwner::Plugin("shop".into()),
+                "shared/box",
+                &schema,
+                script_source,
+                false,
+                Some(&policy),
+            )
+            .is_err()
+    );
+    assert!(
+        cache
+            .get_or_validate_for_owner(
+                &ResourceOwner::User,
+                "shared/box",
+                &schema,
+                script_source,
+                false,
+                Some(&policy),
+            )
+            .is_err()
+    );
+
+    // Even a benign partial include must not grant ThemeUrlPolicy loader to Plugin or User.
+    let include_source = r#"<section>{% include "partials/chip.html" %}</section>"#;
+    assert!(
+        cache
+            .get_or_validate_for_owner(
+                &ResourceOwner::Theme("alpha".into()),
+                "shared/include-box",
+                &schema,
+                include_source,
+                false,
+                Some(&policy),
+            )
+            .is_ok()
+    );
+    assert!(
+        cache
+            .get_or_validate_for_owner(
+                &ResourceOwner::Plugin("shop".into()),
+                "shared/include-box",
+                &schema,
+                include_source,
+                false,
+                Some(&policy),
+            )
+            .is_err()
+    );
+    assert!(
+        cache
+            .get_or_validate_for_owner(
+                &ResourceOwner::User,
+                "shared/include-box",
+                &schema,
+                include_source,
+                false,
+                Some(&policy),
+            )
+            .is_err()
+    );
+}

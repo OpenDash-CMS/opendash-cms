@@ -15,9 +15,7 @@ use crate::{
     operations::AdmittedMutation,
     package::MAX_THEME_FILE_HTTP_BODY_BYTES,
     routes::themes::{
-        ThemeStoreRoot,
-        file_editor::refresh_active_theme_runtime,
-        file_editor_fs::ensure_writable,
+        ThemeStoreRoot, file_editor::refresh_active_theme_runtime, file_editor_fs::ensure_writable,
     },
     storage::theme::{
         EditorAuditActor, compute_canonical_file_map_digest, create_folder_theme,
@@ -52,8 +50,7 @@ pub fn router() -> Router<AppState> {
         )
         .route(
             "/api/v1/themes/{slug}/overrides/reset",
-            post(super::themes_overrides::reset_overrides)
-                .layer(DefaultBodyLimit::max(64 * 1024)),
+            post(super::themes_overrides::reset_overrides).layer(DefaultBodyLimit::max(64 * 1024)),
         )
         .route("/api/v1/themes/{slug}/validate", post(validate_theme))
         .route("/api/v1/themes/{slug}/reload", post(reload_theme))

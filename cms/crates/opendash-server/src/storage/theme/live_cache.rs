@@ -465,7 +465,8 @@ pub(crate) async fn resolve_live_manifest_in_conn(
         None => infer_themes_root_from_conn(conn).await,
     };
     if let Some(root) = root
-        && let Ok(file_digests) = serde_json::from_str::<BTreeMap<String, String>>(&file_digests_json)
+        && let Ok(file_digests) =
+            serde_json::from_str::<BTreeMap<String, String>>(&file_digests_json)
     {
         let rev_dir = super::read::resolve_revision_source(&root, &rev_digest, &provenance_json);
         for rel_path in file_digests.keys() {

@@ -293,8 +293,74 @@ pub fn ai_docs_markdown() -> &'static str {
   2. Author full HTML5 templates (`<!doctype html>`, `{{ od_head() }}`, `{{ od_part("header") }}`, `<main><!-- od:layout {"key":"main"} -->...<!-- /od:layout --></main>`, `{{ od_part("footer") }}`, `{{ od_footer() }}`), `blocks/<slug>/{block.json,render.html}`, `patterns/*.json`, `assets/*`, and optional `functions.js` (Boa script mode using `od.on(...)` / `od.addFilter(...)`, NO `export` syntax; declare `"functions": {}` in `theme.json`) atomically via `write_theme_files`.
   3. Run `validate_theme` for `file:line:col` diagnostics and `preview_theme_route` against live site data before asking the owner to call `activate_theme`.
 - **Open Plugin Platform (`plugin_code:write`):**
-  1. Scaffold/edit folder plugins via `/api/v1/plugins/*` (`POST /plugins`, `PUT/DELETE /plugins/{slug}/files/{*path}`, `POST /plugins/{slug}/files/batch`, `POST /plugins/{slug}/validate`, `POST /plugins/{slug}/reload`, `POST /plugins/{slug}/enable|disable`) or MCP tools (`list_plugins`, `create_plugin`, `list_plugin_files`, `read_plugin_file`, `write_plugin_file`, `write_plugin_files`, `delete_plugin_file`, `validate_plugin`, `reload_plugin`, `toggle_plugin`).
+  1. Scaffold/edit folder plugins via `/api/v1/plugins/*` (`POST /plugins`, `PUT/DELETE /plugins/{slug}/files/{*path}`, `POST /plugins/{slug}/files/batch`, `POST /plugins/{slug}/validate`, `POST /plugins/{slug}/reload`, `POST /plugins/{slug}/enable|disable`) or MCP tools (`list_plugins`, `create_plugin`, `list_plugin_files`, `read_plugin_file`, `write_theme_file`, `write_plugin_file`, `write_plugin_files`, `delete_plugin_file`, `validate_plugin`, `reload_plugin`, `toggle_plugin`).
   2. Author `manifest.json` (`manifest_schema: 3` or `4`, `entrypoint: "plugin.js"`) declaring `permissions.sqlite` (`db_read`/`db_write`/`db_migrate`/`db`), `permissions.mail_send`, `permissions.customer_read`/`customer_write`, `routes` (`GET|POST|PUT|PATCH|DELETE`, `"mount": "root"` for clean site URLs, or `"scoped"` under `/p/{pkg}/*`, `/api/p/{pkg}/*`, `/api/public/p/{pkg}/*`), `admin_extensions.admin_pages` (`declarative` or `iframe`), and `editor_panels` (`mode: "metabox"`).
   3. Inside `plugin.js`, use `od.db.{query,queryOne,exec,batch}` (isolated `<site_root>/database/plugins/<plugin_id>.db`), `od.crypto.{sha256,hmacSha256,randomBytes,timingSafeEqual,hashPassword,verifyPassword}`, `od.mail.send`, `od.customer.*` (public customer identity also in `payload.customer` and MiniJinja `od_customer()`), `od.renderTemplate(name, data)` (3-tier theme-overridable `templates/plugins/<id>/...` -> `plugin/templates/...`), and rich HTTP route responses (`status`, `headers`, `cookies`, `redirect`, `body_base64`, `content_type`, `body`, `template`, `data`, `layout`, `json`).
 "#
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::collections::BTreeSet;
+
+    #[test]
+    fn schemas_match_live_block_and_theme_contracts_and_ai_docs() {
+        let block_schema = schema_json_for_kind("block").expect("block schema");
+        let block_props: BTreeSet<String> = block_schema["properties"]
+            .as_object()
+            .unwrap()
+            .keys()
+            .cloned()
+            .collect();
+        assert_eq!(block_props.len(), 13);
+        assert!(!block_props.contains("block_id"));
+        assert!(!block_props.contains("template"));
+        for req in ["schema_version", "id", "title", "category", "render"] {
+            assert!(block_props.contains(req), "missing block prop {req}");
+        }
+        let sample_block: crate::block_schema::BlockSchema = serde_json::from_value(json!({
+            "schema_version": 1,
+            "id": "acme-theme/hero-banner",
+            "title": "Hero",
+            "category": "marketing",
+            "render": "render.html",
+            "supports_children": true,
+            "fields": []
+        }))
+        .unwrap();
+        sample_block.validate("acme-theme").unwrap();
+
+        let theme_schema = schema_json_for_kind("theme").expect("theme schema");
+        let theme_props: BTreeSet<String> = theme_schema["properties"]
+            .as_object()
+            .unwrap()
+            .keys()
+            .cloned()
+            .collect();
+        assert_eq!(theme_props.len(), 32);
+        for key in [
+            "design_tokens",
+            "functions",
+            "recent_posts_limit",
+            "tailwind",
+        ] {
+            assert!(theme_props.contains(key), "missing theme prop {key}");
+        }
+        let sample_manifest: crate::theme::ThemeManifest = serde_json::from_value(json!({
+            "manifest_version": 1,
+            "theme_id": "acme-theme",
+            "name": "Acme",
+            "version": "1.0.0",
+            "recent_posts_limit": 200
+        }))
+        .unwrap();
+        sample_manifest.validate_structural().unwrap();
+
+        let docs = ai_docs_markdown();
+        assert!(docs.contains("od_query_page"));
+        assert!(docs.contains("24 MiB"));
+        assert!(docs.contains("2.5 MiB"));
+        assert!(docs.contains("overrides/reset"));
+    }
 }

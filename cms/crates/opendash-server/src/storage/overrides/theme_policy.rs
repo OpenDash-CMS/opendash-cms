@@ -14,9 +14,11 @@ pub(crate) fn active_theme_url_policy(
         Some(active) => {
             let policy = settings::theme_url_policy(&serde_json::to_string(&active.manifest)?)
                 .map_err(ApiError::internal)?;
-            Ok(policy.with_block_loader_templates(
-                crate::theme::filter_block_loader_templates(&active.loader_templates),
-            ))
+            Ok(
+                policy.with_block_loader_templates(crate::theme::filter_block_loader_templates(
+                    &active.loader_templates,
+                )),
+            )
         }
         None => Ok(settings::global_theme_url_policy()),
     }

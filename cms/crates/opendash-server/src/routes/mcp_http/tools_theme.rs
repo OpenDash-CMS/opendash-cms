@@ -27,10 +27,10 @@ use crate::{
         },
     },
     storage::theme::{
-        BatchApplyError, BatchFileOp, EditorAuditActor,
-        apply_theme_files_batch_with_binary_limit, create_folder_theme, fork_theme_to_folder,
-        load_override_warning_for_write, load_theme_studio_overrides, resolve_editable_theme,
-        sanitize_rel_path_str, sync_theme_metadata_after_disk_change,
+        BatchApplyError, BatchFileOp, EditorAuditActor, apply_theme_files_batch_with_binary_limit,
+        create_folder_theme, fork_theme_to_folder, load_override_warning_for_write,
+        load_theme_studio_overrides, resolve_editable_theme, sanitize_rel_path_str,
+        sync_theme_metadata_after_disk_change,
     },
 };
 
@@ -294,7 +294,10 @@ async fn write_theme_file(
         return err_text("`slug` and `path` are required.".into());
     };
     let body = PutFileBody {
-        content: args.get("content").and_then(Value::as_str).map(str::to_owned),
+        content: args
+            .get("content")
+            .and_then(Value::as_str)
+            .map(str::to_owned),
         content_base64: args
             .get("content_base64")
             .and_then(Value::as_str)

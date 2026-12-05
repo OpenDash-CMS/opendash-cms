@@ -156,14 +156,19 @@ fn check_theme_path_validates_dir_zip_and_security_boundaries() {
     std::fs::write(big_dir.join("theme.json"), manifest_bytes).unwrap();
     std::fs::write(
         big_dir.join("index.html"),
-        vec![b'x'; V2_MAX_TEXT_BYTES + 1],
+        vec![b'x'; crate::package::V2_MAX_THEME_TEMPLATE_TEXT_BYTES + 1],
     )
     .unwrap();
     assert!(check_theme_path(&big_dir).is_err());
 
-    // Oversized ZIP rejection.
+    // Oversized ZIP rejection (theme 64 MiB limit; shared plugin/backup ZIP remains 8 MiB).
+    assert_eq!(crate::package::V2_MAX_ZIP_BYTES, 8 * 1024 * 1024);
     let big_zip = tmp_root.join("big.zip");
-    std::fs::write(&big_zip, vec![0u8; V2_MAX_ZIP_BYTES + 1]).unwrap();
+    std::fs::write(
+        &big_zip,
+        vec![0u8; crate::package::V2_MAX_THEME_ZIP_BYTES + 1],
+    )
+    .unwrap();
     assert!(check_theme_path(&big_zip).is_err());
 
     // Internal symlink rejection (Unix).

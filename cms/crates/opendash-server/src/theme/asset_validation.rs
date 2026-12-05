@@ -4,7 +4,8 @@ use crate::package::V2_MAX_THEME_BINARY_BYTES;
 
 use super::package_limits::MAX_ACTIVE_ASSET_BYTES;
 
-const HTML_POLYGLOT_PREFIXES: &[&[u8]] = &[b"<!doctype", b"<html", b"<script", b"<iframe", b"<body"];
+const HTML_POLYGLOT_PREFIXES: &[&[u8]] =
+    &[b"<!doctype", b"<html", b"<script", b"<iframe", b"<body"];
 
 /// Rejects oversized binary theme assets and HTML/script polyglot leading payloads while
 /// preserving compact placeholder fixtures used across unit tests.

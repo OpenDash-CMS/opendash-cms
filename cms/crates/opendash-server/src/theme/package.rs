@@ -73,12 +73,12 @@ pub(crate) fn collect_package_blocks_with_options(
     theme_policy: Option<&crate::template_sec::ThemeUrlPolicy>,
     opts: PackageBlockOptions,
 ) -> Result<Vec<(BlockSchema, String)>, &'static str> {
-    collect_package_blocks_detailed_with_options(files, owner_id, theme_policy, opts).map_err(|err| {
-        match err.into_v2_zip_error() {
+    collect_package_blocks_detailed_with_options(files, owner_id, theme_policy, opts).map_err(
+        |err| match err.into_v2_zip_error() {
             V2ZipError::BadRequest(msg) | V2ZipError::PayloadTooLarge(msg) => msg,
             V2ZipError::SourceDiagnostic(_) => "Template block không hợp lệ.",
-        }
-    })
+        },
+    )
 }
 
 pub(crate) fn collect_package_blocks_detailed(

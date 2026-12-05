@@ -122,9 +122,9 @@ pub async fn activate_revision(
                     &revision.theme_id,
                     &declarations,
                 )?
-                .with_block_loader_templates(crate::theme::filter_block_loader_templates(
-                    &pkg.loader_templates,
-                ));
+                .with_block_loader_templates(
+                    crate::theme::filter_block_loader_templates(&pkg.loader_templates),
+                );
                 let blocks = crate::theme::collect_package_blocks(
                     &pkg.files,
                     &revision.theme_id,

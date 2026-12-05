@@ -32,7 +32,7 @@ Place those 22 blocks inside **root templates** (`index.html`, `single*.html`, `
 
 ## 2. Custom Theme Block Schema (`blocks/<slug>/block.json`)
 
-Custom theme blocks live at `blocks/<kebab-slug>/block.json` + `blocks/<kebab-slug>/render.html`. `BlockSchema` uses `#[serde(deny_unknown_fields)]`.
+Custom theme blocks live at `blocks/<kebab-slug>/block.json` + `blocks/<kebab-slug>/render.html` (plus optional `blocks/<kebab-slug>/<helper>.html` helper partials included via `{% include %}`; up to `256` blocks per theme). Theme blocks run under trusted theme validation (inline `<style>`/`<script>` permitted; only unclosed `<style>`/`</style`, NUL bytes, and `OD_*` internal nonce prefixes blocked), whereas plugin blocks remain isolated under `csec` (max `32` blocks). `BlockSchema` uses `#[serde(deny_unknown_fields)]`.
 
 > **Critical Drift Warning:** Older `opendash schema block` outputs may show `block_id` / `template`. **Never use `block_id` or `template` in `block.json`!** Always use the exact `BlockSchema` V1 fields below (`schema_version: 1`, `id`, `render: "render.html"`). However, inside `patterns/*.json` and `blueprint.json` `BlockNode` trees, each node instance uses `{"id": "<unique-node-id>", "block_id": "<owner>/<slug>", "props": {...}, "children": [...]}`.
 
@@ -40,17 +40,17 @@ Custom theme blocks live at `blocks/<kebab-slug>/block.json` + `blocks/<kebab-sl
 | Field | Required | Type & Validation Rules |
 | --- | --- | --- |
 | `schema_version` | Yes | Integer `1` |
-| `id` | Yes | `"<theme_id>/<kebab-slug>"` (owner prefix **must** equal `theme.json` `theme_id`, and `theme_id` must be `<= 32` kebab-case chars) |
+| `id` | Yes | `"<theme_id>/<kebab-slug>"` (owner prefix **must** equal `theme.json` `theme_id`, and both segments must be `<= 64` lowercase kebab-case chars for themes; `<= 32` for plugins) |
 | `title` | Yes | Human-readable label shown in Studio block inserter |
 | `category` | Yes | One of: `"layout"`, `"media"`, `"interactive"`, `"content"`, `"marketing"`, `"template"`, `"plugin"` |
 | `icon` | No | Built-in or theme SVG icon name (`"sparkles"`, `"layout"`, `"code"`, etc.) |
 | `render` | Yes | `"render.html"` (relative to `blocks/<kebab-slug>/`) |
 | `supports_children` | No | Boolean (default `false`; if `true`, render child markup via `{{ children_html \| safe }}`) |
 | `allowed_parents` | No | Optional allowlist of parent block IDs |
-| `allowed_children` | No | Optional allowlist of child block IDs (`max` depth/nodes enforced on defaults) |
+| `allowed_children` | No | Optional allowlist of child block IDs (max `128` constraint tokens across parent/child/context lists) |
 | `allowed_contexts` | No | Optional context tokens (`["*"]`, `["loop_item"]`, `["!loop_item"]`, `["theme_pattern"]`) |
-| `default_children` | No | Up to depth `2` / `8` nodes inserted automatically (`{ block_id, props?, children? }`) |
-| `presets` | No | Up to `12` Studio presets (`{ key, title, icon?, props?, children? }`) |
+| `default_children` | No | Up to depth `6` / `64` nodes inserted automatically (`{ block_id, props?, children? }`) |
+| `presets` | No | Up to `64` Studio presets (`{ key, title, icon?, props?, children? }`) |
 | `fields` | No | Array of Unified `FieldSpec` items (`text`, `textarea`, `richtext`, `number`, `toggle`, `select`, `color`, `media`, `gallery`, `url`, `link`, `repeater`, `entry_ref`, `term_ref`) |
 <!-- contract:block-schema-fields:end -->
 

@@ -52,7 +52,7 @@ fn v3_pattern_can_reference_a_block_from_same_theme() {
 }
 
 #[test]
-fn v3_rejects_unpaired_blocks_wrong_slug_and_unsafe_csec() {
+fn v3_rejects_unpaired_blocks_wrong_slug_and_isolates_plugin_csec_from_trusted_themes() {
     let mut files = file_map();
     files.remove("blocks/banner/render.html");
     assert!(validate_theme_files(files).is_err());
@@ -64,12 +64,66 @@ fn v3_rejects_unpaired_blocks_wrong_slug_and_unsafe_csec() {
     );
     assert!(validate_theme_files(files).is_err());
 
-    let mut files = file_map();
-    files.insert(
-        "blocks/banner/render.html".into(),
-        b"<object>unsafe</object>".to_vec(),
+    // Trusted themes allow rich HTML/inline CSS/JS & helper partials under blocks/<slug>/;
+    // only forbidden OD_* markers and unclosed </style> breakouts are blocked.
+    let mut rich_theme = file_map();
+    rich_theme.insert(
+        "blocks/banner/_chip.html".into(),
+        b"<span class=\"chip\">{{ label | default('Tag') }}</span>".to_vec(),
     );
-    assert!(validate_theme_files(files).is_err());
+    rich_theme.insert(
+        "blocks/banner/render.html".into(),
+        b"<style>.banner{color:red}</style><div onclick=\"this.dataset.ok=1\">{% include 'blocks/banner/_chip.html' %}</div>".to_vec(),
+    );
+    assert!(validate_theme_files(rich_theme).is_ok());
+
+    let mut bad_marker = file_map();
+    bad_marker.insert(
+        "blocks/banner/render.html".into(),
+        b"<div>OD_RICHTEXT_0123456789abcdef0123456789abcdef</div>".to_vec(),
+    );
+    assert!(validate_theme_files(bad_marker).is_err());
+
+    // Plugins MUST remain strictly isolated on csec and reject helper partials.
+    let plugin_unsafe = BTreeMap::from([
+        (
+            "blocks/banner/block.json".into(),
+            block_schema("sample-plugin", "banner"),
+        ),
+        (
+            "blocks/banner/render.html".into(),
+            b"<object>unsafe</object>".to_vec(),
+        ),
+    ]);
+    assert!(
+        crate::theme::collect_package_blocks_with_options(
+            &plugin_unsafe,
+            "sample-plugin",
+            None,
+            crate::theme::PackageBlockOptions::for_plugin(),
+        )
+        .is_err()
+    );
+    let plugin_helper = BTreeMap::from([
+        (
+            "blocks/banner/block.json".into(),
+            block_schema("sample-plugin", "banner"),
+        ),
+        ("blocks/banner/render.html".into(), b"<p>Hello</p>".to_vec()),
+        (
+            "blocks/banner/_chip.html".into(),
+            b"<span>No</span>".to_vec(),
+        ),
+    ]);
+    assert!(
+        crate::theme::collect_package_blocks_with_options(
+            &plugin_helper,
+            "sample-plugin",
+            None,
+            crate::theme::PackageBlockOptions::for_plugin(),
+        )
+        .is_err()
+    );
 
     let mut files = file_map();
     files.insert("blocks/Banner/render.html".into(), b"<p>Bad</p>".to_vec());
@@ -77,19 +131,100 @@ fn v3_rejects_unpaired_blocks_wrong_slug_and_unsafe_csec() {
 }
 
 #[test]
-fn v3_rejects_over_32_blocks_and_invalid_owner() {
-    let mut files = file_map();
+fn v3_allows_up_to_256_theme_blocks_and_64_char_slugs_while_capping_plugins_at_32() {
+    // 33..=64-char kebab theme_id + slug succeed for themes.
+    let long_owner = "abcdefghijklmnopqrstuvwxyz-abcdefghi";
+    let long_slug = "custom-hero-banner-component-section-long-slug";
+    let long_theme = BTreeMap::from([
+        (
+            "theme.json".into(),
+            format!(
+                "{{\"manifest_version\":1,\"theme_id\":\"{long_owner}\",\"name\":\"Sample\",\"version\":\"1.0.0\"}}"
+            )
+            .into_bytes(),
+        ),
+        (
+            format!("blocks/{long_slug}/block.json"),
+            block_schema(long_owner, long_slug),
+        ),
+        (
+            format!("blocks/{long_slug}/render.html"),
+            b"<p>Long slug</p>".to_vec(),
+        ),
+    ]);
+    assert!(validate_theme_files(long_theme).is_ok());
+
+    // 65-char owner fails.
+    let too_long_owner = "a".repeat(65);
+    let too_long = BTreeMap::from([
+        (
+            "theme.json".into(),
+            b"{\"manifest_version\":1,\"theme_id\":\"sample-theme\",\"name\":\"Sample\",\"version\":\"1.0.0\"}".to_vec(),
+        ),
+        ("blocks/banner/block.json".into(), block_schema(&too_long_owner, "banner")),
+        ("blocks/banner/render.html".into(), b"<p>Hi</p>".to_vec()),
+    ]);
+    assert!(validate_theme_files(too_long).is_err());
+
+    // Plugins still fail at 33 blocks and 33-char owner.
+    let mut plugin_33 = BTreeMap::new();
     for i in 0..33 {
         let slug = format!("notice-{i}");
-        files.insert(
+        plugin_33.insert(
+            format!("blocks/{slug}/block.json"),
+            block_schema("sample-plugin", &slug),
+        );
+        plugin_33.insert(format!("blocks/{slug}/render.html"), b"<p>Hi</p>".to_vec());
+    }
+    assert!(
+        crate::theme::collect_package_blocks_with_options(
+            &plugin_33,
+            "sample-plugin",
+            None,
+            crate::theme::PackageBlockOptions::for_plugin(),
+        )
+        .is_err()
+    );
+    let plugin_33_owner = BTreeMap::from([
+        (
+            "blocks/banner/block.json".into(),
+            block_schema(long_owner, "banner"),
+        ),
+        ("blocks/banner/render.html".into(), b"<p>Hi</p>".to_vec()),
+    ]);
+    assert!(
+        crate::theme::collect_package_blocks_with_options(
+            &plugin_33_owner,
+            long_owner,
+            None,
+            crate::theme::PackageBlockOptions::for_plugin(),
+        )
+        .is_err()
+    );
+
+    // Themes allow 256 blocks and reject 257.
+    let mut theme_256 = BTreeMap::from([(
+        "theme.json".into(),
+        br#"{"manifest_version":1,"theme_id":"sample-theme","name":"Sample","version":"1.0.0"}"#
+            .to_vec(),
+    )]);
+    for i in 0..256 {
+        let slug = format!("notice-{i}");
+        theme_256.insert(
             format!("blocks/{slug}/block.json"),
             block_schema("sample-theme", &slug),
         );
-        files.insert(format!("blocks/{slug}/render.html"), b"<p>Hi</p>".to_vec());
+        theme_256.insert(format!("blocks/{slug}/render.html"), b"<p>Hi</p>".to_vec());
     }
-    assert!(validate_theme_files(files).is_err());
+    assert!(validate_theme_files(theme_256.clone()).is_ok());
 
-    let mut files = file_map();
-    files.insert("theme.json".into(), br#"{"manifest_version":1,"theme_id":"abcdefghijklmnopqrstuvwxyz-abcde","name":"Sample","version":"1.0.0"}"#.to_vec());
-    assert!(validate_theme_files(files).is_err());
+    theme_256.insert(
+        "blocks/notice-256/block.json".into(),
+        block_schema("sample-theme", "notice-256"),
+    );
+    theme_256.insert(
+        "blocks/notice-256/render.html".into(),
+        b"<p>Hi</p>".to_vec(),
+    );
+    assert!(validate_theme_files(theme_256).is_err());
 }

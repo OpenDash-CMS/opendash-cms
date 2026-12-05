@@ -167,8 +167,12 @@ impl DevOverlayConfig {
         let Some(ref theme) = self.dev_theme else {
             return Err("Không có dev theme đang gắn.".to_owned());
         };
-        read_bounded_contract_file(&theme.root, rel_path, crate::package::V2_MAX_THEME_TEMPLATE_TEXT_BYTES)
-            .map(|(bytes, _, _)| bytes)
+        read_bounded_contract_file(
+            &theme.root,
+            rel_path,
+            crate::package::V2_MAX_THEME_TEMPLATE_TEXT_BYTES,
+        )
+        .map(|(bytes, _, _)| bytes)
     }
 
     pub fn read_dev_plugin_templates(
@@ -479,8 +483,11 @@ pub fn read_dev_theme_asset_from_root(
     if !valid_theme_asset_path(&safe_rel) {
         return Err("Invalid asset path.".to_owned());
     }
-    let (manifest_bytes, _, _) =
-        read_bounded_contract_file(canonical_root, "theme.json", crate::package::V2_MAX_THEME_TEMPLATE_TEXT_BYTES)?;
+    let (manifest_bytes, _, _) = read_bounded_contract_file(
+        canonical_root,
+        "theme.json",
+        crate::package::V2_MAX_THEME_TEMPLATE_TEXT_BYTES,
+    )?;
     let manifest_json =
         String::from_utf8(manifest_bytes).map_err(|_| "theme.json không hợp lệ.".to_owned())?;
     let manifest: ThemeManifest =

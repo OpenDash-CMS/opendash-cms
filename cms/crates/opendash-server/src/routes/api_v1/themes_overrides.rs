@@ -28,13 +28,9 @@ pub(super) async fn reset_overrides(
     headers: HeaderMap,
     Json(input): Json<ResetThemeOverridesInput>,
 ) -> Result<Json<Value>, ApiV1Error> {
-    let actor = require_api_scope_for_mutation(
-        &headers,
-        &state.db,
-        &state.recovery,
-        ApiScope::DesignWrite,
-    )
-    .await?;
+    let actor =
+        require_api_scope_for_mutation(&headers, &state.db, &state.recovery, ApiScope::DesignWrite)
+            .await?;
     if state.recovery.is_safe_mode() {
         return Err(ApiError(
             StatusCode::LOCKED,

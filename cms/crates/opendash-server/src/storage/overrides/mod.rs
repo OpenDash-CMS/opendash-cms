@@ -24,8 +24,8 @@ mod resolve_2axis;
 mod studio_preview;
 mod surface_inspection;
 mod template_preview_data;
-mod theme_policy;
 mod theme_override_ops;
+mod theme_policy;
 
 pub use candidates::*;
 pub use preview_context::*;

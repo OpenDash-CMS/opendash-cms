@@ -155,10 +155,7 @@ pub fn validate_block_template_trusted_with_policy(
             }
             super::css_trust::validate_trusted_rendered_style_tags(helper_src)?;
             let mut next_refs = Vec::new();
-            super::policy::collect_refs_in_stmts(
-                std::slice::from_ref(&helper_ast),
-                &mut next_refs,
-            );
+            super::policy::collect_refs_in_stmts(std::slice::from_ref(&helper_ast), &mut next_refs);
             for next in next_refs {
                 queue.push((next, depth + 1));
             }

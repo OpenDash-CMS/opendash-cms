@@ -17,9 +17,9 @@ use super::{
         read_theme_file_payload,
     },
     file_editor_fs::{
-        actor_from_session, apply_override_shadow_flags, check_preconditions,
-        display_warnings, ensure_safe_parent_dirs, ensure_writable, list_dir_entries,
-        sanitize_rel_path, validation_error_response, write_file_atomic,
+        actor_from_session, apply_override_shadow_flags, check_preconditions, display_warnings,
+        ensure_safe_parent_dirs, ensure_writable, list_dir_entries, sanitize_rel_path,
+        validation_error_response, write_file_atomic,
     },
     file_editor_validation::{
         validate_delete_candidate_with_extra_loader, validate_put_candidate_with_extra_loader,
@@ -177,9 +177,14 @@ pub async fn put_file(
         let _ = check_preconditions(&headers, &target)?;
         crate::theme::load_theme_files_from_dir(dir).map_err(ApiError::bad_request)?
     };
-    let override_warning =
-        load_override_warning_for_write(&state.db, &resolved.theme_id, &sim_files, &rel_path, &bytes)
-            .await?;
+    let override_warning = load_override_warning_for_write(
+        &state.db,
+        &resolved.theme_id,
+        &sim_files,
+        &rel_path,
+        &bytes,
+    )
+    .await?;
     let extra_loader =
         crate::storage::plugin_templates::collect_plugin_loader_templates_for_theme_files(
             &state.db,
@@ -417,8 +422,7 @@ pub async fn reset_overrides(
             "Safe Mode is enabled; Studio overrides cannot be reset.".into(),
         ));
     }
-    let resolved =
-        resolve_editable_theme(&state.db, &root.0, &theme_id, false).await?;
+    let resolved = resolve_editable_theme(&state.db, &root.0, &theme_id, false).await?;
     let out = reset_theme_studio_overrides(&state.db, &resolved.theme_id, &input).await?;
     refresh_active_theme_runtime(&state, resolved.is_active).await;
     Ok((super::headers(None), Json(serde_json::json!(out))).into_response())

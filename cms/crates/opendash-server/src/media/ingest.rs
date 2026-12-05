@@ -167,7 +167,10 @@ pub fn sanitize_filename(hint: &str, ext: &str) -> String {
     format!("{stem}.{ext}")
 }
 
-pub fn decode_base64_bounded(input: &str, max_decoded_bytes: usize) -> Result<Vec<u8>, &'static str> {
+pub fn decode_base64_bounded(
+    input: &str,
+    max_decoded_bytes: usize,
+) -> Result<Vec<u8>, &'static str> {
     let mut non_ws_len = 0usize;
     let mut tail = [0u8; 2];
     for b in input.bytes() {

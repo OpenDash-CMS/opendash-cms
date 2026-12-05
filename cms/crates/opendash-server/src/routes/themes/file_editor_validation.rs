@@ -15,9 +15,8 @@ use super::file_editor_fs::{classify_file, diag_err};
 use crate::{
     package::{V2_MAX_THEME_DECODED_BYTES, V2_MAX_THEME_FILES, V2ZipError},
     theme::{
-        ThemeValidationError, diag_from_js_error, diag_from_json_error,
-        diag_from_template_message, theme_entry_cap_and_allowlist,
-        validate_theme_source_maps_detailed_with_loader,
+        ThemeValidationError, diag_from_js_error, diag_from_json_error, diag_from_template_message,
+        theme_entry_cap_and_allowlist, validate_theme_source_maps_detailed_with_loader,
     },
 };
 
@@ -60,7 +59,13 @@ fn collect_sim_loader_templates(
     for (path, bytes) in sim_files {
         if crate::theme::is_loader_template_path(path) {
             let src = std::str::from_utf8(bytes)
-                .map_err(|_| diag_err(path, "invalid_utf8", format!("File '{path}' must be UTF-8.")))?
+                .map_err(|_| {
+                    diag_err(
+                        path,
+                        "invalid_utf8",
+                        format!("File '{path}' must be UTF-8."),
+                    )
+                })?
                 .to_owned();
             loader_templates.insert(path.clone(), src.clone());
             if let Some((_, rel)) = crate::theme::parse_theme_plugin_template_path(path) {
@@ -377,7 +382,8 @@ pub(crate) fn validate_put_candidate_with_extra_loader(
                     let html = std::str::from_utf8(hb).map_err(|_| {
                         diag_err(&html_path, "invalid_utf8", "render.html must be UTF-8.")
                     })?;
-                    let block_policy = theme_block_policy_from_sim(&sim_files, expected_theme_id, extra_loader)?;
+                    let block_policy =
+                        theme_block_policy_from_sim(&sim_files, expected_theme_id, extra_loader)?;
                     crate::template_sec::validate_block_template_trusted_with_policy(
                         &schema.id,
                         html,
@@ -433,7 +439,8 @@ pub(crate) fn validate_put_candidate_with_extra_loader(
                         presets: vec![],
                         fields: vec![],
                     };
-                    let block_policy = theme_block_policy_from_sim(&sim_files, expected_theme_id, extra_loader)?;
+                    let block_policy =
+                        theme_block_policy_from_sim(&sim_files, expected_theme_id, extra_loader)?;
                     crate::template_sec::validate_block_template_trusted_with_policy(
                         &dummy.id,
                         src,
@@ -458,7 +465,8 @@ pub(crate) fn validate_put_candidate_with_extra_loader(
         "pattern" => {
             let (_, doc) = ThemePatternFile::from_json(bytes)
                 .map_err(|e| diag_err(rel_path, "invalid_pattern", e.to_string()))?;
-            let block_policy = theme_block_policy_from_sim(&sim_files, expected_theme_id, extra_loader)?;
+            let block_policy =
+                theme_block_policy_from_sim(&sim_files, expected_theme_id, extra_loader)?;
             let blocks =
                 complete_blocks_from_map(&sim_files, expected_theme_id, block_policy.as_ref())?;
             let mut catalog = RegistryCatalog::new();
