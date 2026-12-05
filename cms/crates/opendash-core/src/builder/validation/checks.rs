@@ -31,10 +31,43 @@ fn index_previous_nodes_rec<'a>(
 }
 
 fn validate_list_cross_fields(props: &BTreeMap<String, Value>) -> Result<(), BuilderError> {
-    let type_ok = props
-        .get("type_key")
+    let query_mode = props
+        .get("query_mode")
         .and_then(Value::as_str)
-        .is_some_and(valid_content_type_key);
+        .unwrap_or("dynamic");
+    if query_mode == "manual" {
+        let Some(arr) = props.get("entry_ids").and_then(Value::as_array) else {
+            return Err(BuilderError::Invalid(
+                "Manual core/list requires entry_ids array",
+            ));
+        };
+        if arr.is_empty() || arr.len() > 24 {
+            return Err(BuilderError::Invalid(
+                "Manual core/list entry_ids must contain 1..=24 entries",
+            ));
+        }
+        let mut seen = std::collections::BTreeSet::new();
+        for item in arr {
+            let Some(id) = item.as_i64().filter(|id| *id > 0) else {
+                return Err(BuilderError::Invalid(
+                    "Manual core/list entry_ids must contain positive integer IDs",
+                ));
+            };
+            if !seen.insert(id) {
+                return Err(BuilderError::Invalid(
+                    "Manual core/list entry_ids must not contain duplicates",
+                ));
+            }
+        }
+        return Ok(());
+    }
+    if query_mode != "dynamic" {
+        return Err(BuilderError::Invalid("Invalid Builder list query_mode"));
+    }
+    let type_ok = match props.get("type_key") {
+        None => true,
+        Some(v) => v.as_str().is_some_and(valid_content_type_key),
+    };
     if !type_ok {
         return Err(BuilderError::Invalid("Invalid Builder list type_key"));
     }

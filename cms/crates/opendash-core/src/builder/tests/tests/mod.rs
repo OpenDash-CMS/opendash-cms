@@ -82,7 +82,10 @@ fn active_test_catalog() -> RegistryCatalog<RegisteredBlockSchema> {
             "render": "native",
             "allowed_contexts": ["*", "!pattern", "!theme_pattern"],
             "fields": [
-                { "type": "select", "key": "type_key", "label": "Type", "options_source": "content_types", "required": true },
+                { "type": "radio_buttons", "key": "query_mode", "label": "Mode", "options": [{"value":"dynamic","label":"Dynamic"},{"value":"manual","label":"Manual"}], "default": "dynamic" },
+                { "type": "entry_ref", "key": "entry_ids", "label": "Entries", "target_types": ["*"], "multiple": true, "max_items": 24, "conditions": [[{"field":"query_mode","op":"eq","value":"manual"}]] },
+                { "type": "select", "key": "type_key", "label": "Type", "options_source": "content_types", "required": true, "default": "post", "conditions": [[{"field":"query_mode","op":"neq","value":"manual"}]] },
+                { "type": "range", "key": "columns", "label": "Cols", "min": 1, "max": 6, "step": 1, "default": 3, "responsive": true },
                 { "type": "select", "key": "taxonomy_key", "label": "Tax", "options_source": "taxonomies", "allow_null": true },
                 { "type": "term_ref", "key": "term_id", "label": "Term", "taxonomy_from_field": "taxonomy_key", "multiple": false },
                 { "type": "boolean", "key": "include_descendants", "label": "Sub", "default": false },

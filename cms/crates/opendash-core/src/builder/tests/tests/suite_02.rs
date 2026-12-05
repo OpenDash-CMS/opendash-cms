@@ -489,3 +489,42 @@ fn section_semantic_landmarks_require_matching_root_part() {
             .is_err()
     );
 }
+
+#[test]
+fn manual_list_and_six_column_validation_rules() {
+    let catalog = active_test_catalog();
+    let entry = BuilderContextTarget::EntryBody {
+        content_type: "page".into(),
+    };
+    let manual_ok = BuilderDocument {
+        schema_version: 1,
+        blocks: vec![node(
+            "manual-1",
+            "core/list",
+            json!({ "query_mode": "manual", "entry_ids": [12, 5], "columns": 6 }),
+            vec![],
+        )],
+    };
+    manual_ok.validate_for_save(&catalog, &entry, None).unwrap();
+
+    let stripped_dyn = BuilderDocument {
+        schema_version: 1,
+        blocks: vec![node("dyn-default", "core/list", json!({}), vec![])],
+    };
+    stripped_dyn.validate_for_save(&catalog, &entry, None).unwrap();
+
+    for bad_props in [
+        json!({ "query_mode": "manual" }),
+        json!({ "query_mode": "manual", "entry_ids": [] }),
+        json!({ "query_mode": "manual", "entry_ids": [5, 5] }),
+        json!({ "query_mode": "manual", "entry_ids": [0] }),
+        json!({ "query_mode": "manual", "entry_ids": (1..=25).collect::<Vec<_>>() }),
+        json!({ "query_mode": "manual", "entry_ids": [1], "columns": 7 }),
+    ] {
+        let bad_doc = BuilderDocument {
+            schema_version: 1,
+            blocks: vec![node("manual-bad", "core/list", bad_props, vec![])],
+        };
+        assert!(bad_doc.validate_for_save(&catalog, &entry, None).is_err());
+    }
+}

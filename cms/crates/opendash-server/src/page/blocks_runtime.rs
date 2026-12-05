@@ -92,11 +92,15 @@ fn render_list(
                 } else {
                     let (is_resp, d_r, t_r, m_r, _has_t, has_m) =
                         responsive_i64_cascade_flags(&node.props, "columns", 3);
-                    let (d, t, m) = (d_r.clamp(1, 4), t_r.clamp(1, 4), m_r.clamp(1, 4));
+                    let (d, t, m) = (d_r.clamp(1, 6), t_r.clamp(1, 6), m_r.clamp(1, 6));
                     let mut cls = vec!["grid".to_owned(), "list-none".to_owned(), "p-0".to_owned()];
                     cls.extend(gap_cls);
                     if !is_resp {
-                        if d > 1 {
+                        if d >= 5 {
+                            cls.push("grid-cols-1".to_owned());
+                            cls.push("md:grid-cols-2".to_owned());
+                            cls.push(format!("lg:grid-cols-{d}"));
+                        } else if d > 1 {
                             cls.push("grid-cols-1".to_owned());
                             cls.push(format!("md:grid-cols-{d}"));
                         } else {
@@ -211,11 +215,14 @@ fn render_list(
                     out.push_str("</li>");
                 }
                 out.push_str("</ul>");
-                let show_pagination = node
-                    .props
-                    .get("show_pagination")
-                    .and_then(Value::as_bool)
-                    .unwrap_or(true);
+                let is_manual =
+                    node.props.get("query_mode").and_then(Value::as_str) == Some("manual");
+                let show_pagination = !is_manual
+                    && node
+                        .props
+                        .get("show_pagination")
+                        .and_then(Value::as_bool)
+                        .unwrap_or(true);
                 if show_pagination && !is_preview && *page > 1 {
                     out.push_str(&format!(
                         "<a class=\"builder-list-prev\" href=\"{}\">{}</a>",

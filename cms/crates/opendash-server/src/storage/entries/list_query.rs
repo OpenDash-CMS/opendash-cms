@@ -345,3 +345,142 @@ pub async fn list_published_page_with_offset_in_tx(
         has_next,
     }))
 }
+
+/// Zero-N+1 public manual selection query: preserves requested order, applies full
+/// published/public-CPT/active-locale fences to source rows before translating to
+/// `active_locale`, and deduplicates translated IDs keeping first appearance.
+pub async fn list_published_entries_by_ids_in_tx(
+    tx: &mut Transaction<'_, Sqlite>,
+    raw_ids: &[i64],
+    active_locale: &str,
+) -> ApiResult<Vec<ContentEntryRecord>> {
+    use std::collections::{BTreeMap, BTreeSet};
+
+    let mut requested = Vec::new();
+    let mut seen_req = BTreeSet::new();
+    for &id in raw_ids {
+        if id > 0 && seen_req.insert(id) {
+            requested.push(id);
+            if requested.len() >= 24 {
+                break;
+            }
+        }
+    }
+    if requested.is_empty() {
+        return Ok(Vec::new());
+    }
+
+    let ids_json = serde_json::to_string(&requested)?;
+    let rows: Vec<FullEntryDbRow> = sqlx::query_as(
+        "SELECT e.id, e.content_type_key, e.slug, e.title, e.values_json, e.publication_status,
+                e.version, e.created_at, e.updated_at, e.published_at,
+                e.page_layout_key, e.custom_template_key, e.content_mode,
+                e.primary_category_term_id, e.parent_id, e.menu_order,
+                e.locale, e.translation_group_id, e.author_user_id, u.username AS author_username
+           FROM content_entries e
+           LEFT JOIN users u ON u.id = e.author_user_id
+           JOIN content_types t ON t.key = e.content_type_key
+           JOIN site_locales sl ON sl.code = e.locale AND sl.deleted_at IS NULL
+          WHERE e.id IN (SELECT CAST(value AS INTEGER) FROM json_each(?))
+            AND e.trashed_at IS NULL
+            AND e.publication_status = 'published'
+            AND e.content_type_key NOT IN ('pattern', 'section')
+            AND t.provider_status = 'active'
+            AND COALESCE(json_extract(t.definition_json, '$.settings.public'), 1) = 1
+            AND sl.enabled = 1
+            AND (sl.is_default = 1 OR (SELECT multilingual_enabled FROM site_locales_state WHERE id = 1) = 1)",
+    )
+    .bind(ids_json)
+    .fetch_all(&mut **tx)
+    .await?;
+    if rows.is_empty() {
+        return Ok(Vec::new());
+    }
+
+    let trans_group_ids: Vec<String> = rows
+        .iter()
+        .filter(|r| r.locale != active_locale)
+        .map(|r| r.translation_group_id.clone())
+        .collect::<BTreeSet<_>>()
+        .into_iter()
+        .collect();
+    let mut by_id: BTreeMap<i64, FullEntryDbRow> = BTreeMap::new();
+    for row in rows {
+        by_id.insert(row.id, row);
+    }
+
+    let mut translations: BTreeMap<(String, String), FullEntryDbRow> = BTreeMap::new();
+    if !trans_group_ids.is_empty() {
+        let t_json = serde_json::to_string(&trans_group_ids)?;
+        let t_rows: Vec<FullEntryDbRow> = sqlx::query_as(
+            "SELECT e.id, e.content_type_key, e.slug, e.title, e.values_json, e.publication_status,
+                    e.version, e.created_at, e.updated_at, e.published_at,
+                    e.page_layout_key, e.custom_template_key, e.content_mode,
+                    e.primary_category_term_id, e.parent_id, e.menu_order,
+                    e.locale, e.translation_group_id, e.author_user_id, u.username AS author_username
+               FROM content_entries e
+               LEFT JOIN users u ON u.id = e.author_user_id
+               JOIN content_types t ON t.key = e.content_type_key
+               JOIN site_locales sl ON sl.code = e.locale AND sl.deleted_at IS NULL
+              WHERE e.translation_group_id IN (SELECT value FROM json_each(?))
+                AND e.locale = ?
+                AND e.trashed_at IS NULL
+                AND e.publication_status = 'published'
+                AND e.content_type_key NOT IN ('pattern', 'section')
+                AND t.provider_status = 'active'
+                AND COALESCE(json_extract(t.definition_json, '$.settings.public'), 1) = 1
+                AND sl.enabled = 1
+                AND (sl.is_default = 1 OR (SELECT multilingual_enabled FROM site_locales_state WHERE id = 1) = 1)",
+        )
+        .bind(t_json)
+        .bind(active_locale)
+        .fetch_all(&mut **tx)
+        .await?;
+        for trow in t_rows {
+            translations.insert(
+                (trow.content_type_key.clone(), trow.translation_group_id.clone()),
+                trow,
+            );
+        }
+    }
+
+    let mut ordered_rows = Vec::with_capacity(requested.len());
+    let mut seen_resolved = BTreeSet::new();
+    for id in requested {
+        let Some(src) = by_id.get(&id) else {
+            continue;
+        };
+        let resolved = if src.locale != active_locale {
+            translations
+                .get(&(src.content_type_key.clone(), src.translation_group_id.clone()))
+                .unwrap_or(src)
+        } else {
+            src
+        };
+        if seen_resolved.insert(resolved.id) {
+            ordered_rows.push(FullEntryDbRow {
+                id: resolved.id,
+                content_type_key: resolved.content_type_key.clone(),
+                slug: resolved.slug.clone(),
+                title: resolved.title.clone(),
+                values_json: resolved.values_json.clone(),
+                publication_status: resolved.publication_status.clone(),
+                version: resolved.version,
+                created_at: resolved.created_at.clone(),
+                updated_at: resolved.updated_at.clone(),
+                published_at: resolved.published_at.clone(),
+                page_layout_key: resolved.page_layout_key.clone(),
+                custom_template_key: resolved.custom_template_key.clone(),
+                content_mode: resolved.content_mode.clone(),
+                primary_category_term_id: resolved.primary_category_term_id,
+                parent_id: resolved.parent_id,
+                menu_order: resolved.menu_order,
+                locale: resolved.locale.clone(),
+                translation_group_id: resolved.translation_group_id.clone(),
+                author_user_id: resolved.author_user_id,
+                author_username: resolved.author_username.clone(),
+            });
+        }
+    }
+    crate::storage::entries::fences_and_terms::hydrate_full_entry_rows_in_tx(tx, ordered_rows).await
+}

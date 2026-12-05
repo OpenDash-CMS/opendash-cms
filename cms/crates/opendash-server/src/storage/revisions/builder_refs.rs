@@ -57,9 +57,9 @@ pub(super) async fn inspect_builder_doc_refs(
         collect_live_nodes(&live.blocks, &mut live_nodes);
     }
 
-    let mut stack: Vec<(&BlockNode, Option<String>)> =
+    let mut stack: Vec<(&BlockNode, Option<Vec<String>>)> =
         doc.blocks.iter().rev().map(|n| (n, None)).collect();
-    while let Some((node, enclosing_list_type)) = stack.pop() {
+    while let Some((node, enclosing_list_types)) = stack.pop() {
         let prev_node = live_nodes.get(node.id.as_str()).copied();
         let preserved = prev_node
             .is_some_and(|prev| prev.block_id == node.block_id && prev.props == node.props);
@@ -85,18 +85,36 @@ pub(super) async fn inspect_builder_doc_refs(
             }
             continue;
         }
-        let child_list_type = if node.block_id == "core/list" {
-            node.props
-                .get("type_key")
-                .and_then(Value::as_str)
-                .map(str::trim)
-                .filter(|s| !s.is_empty())
-                .map(str::to_owned)
+        let is_manual_list = node.block_id == "core/list"
+            && node.props.get("query_mode").and_then(Value::as_str) == Some("manual");
+        let child_list_types = if node.block_id == "core/list" {
+            if is_manual_list {
+                let mut cpts = std::collections::BTreeSet::new();
+                if let Some(items) = node.props.get("entry_ids").and_then(Value::as_array) {
+                    for item in items.iter().take(24) {
+                        if let Some(id) = parse_positive_i64(Some(item))
+                            && let Some((tk, _)) = cache.entry_info(&mut *conn, id).await?
+                        {
+                            cpts.insert(tk);
+                        }
+                    }
+                }
+                Some(cpts.into_iter().collect::<Vec<_>>())
+            } else {
+                let tk = node
+                    .props
+                    .get("type_key")
+                    .and_then(Value::as_str)
+                    .map(str::trim)
+                    .filter(|s| !s.is_empty())
+                    .unwrap_or("post");
+                Some(vec![tk.to_owned()])
+            }
         } else {
-            enclosing_list_type.clone()
+            enclosing_list_types.clone()
         };
         for child in node.children.iter().rev() {
-            stack.push((child, child_list_type.clone()));
+            stack.push((child, child_list_types.clone()));
         }
 
         if node.block_id == "core/contact-form"
@@ -106,7 +124,7 @@ pub(super) async fn inspect_builder_doc_refs(
             report.missing_contact_form_ids.push(fid);
         }
 
-        if node.block_id == "core/list" {
+        if node.block_id == "core/list" && !is_manual_list {
             if let Some(type_key) = node
                 .props
                 .get("type_key")
@@ -137,16 +155,30 @@ pub(super) async fn inspect_builder_doc_refs(
             }
         }
 
-        let block_specs = &entry.descriptor.schema.fields;
         let prev_block_vals = prev_node
             .filter(|prev| prev.block_id == node.block_id)
             .map(|prev| &prev.props);
+        let effective_specs: Vec<_>;
+        let inspect_specs = if is_manual_list {
+            effective_specs = entry
+                .descriptor
+                .schema
+                .fields
+                .iter()
+                .filter(|f| f.key != "term_id")
+                .cloned()
+                .collect();
+            &effective_specs
+        } else {
+            &entry.descriptor.schema.fields
+        };
+        let block_specs = &entry.descriptor.schema.fields;
         inspect_field_map_refs(
             &mut *conn,
             cache,
-            block_specs,
+            inspect_specs,
             &node.props,
-            block_specs,
+            inspect_specs,
             &node.props,
             true,
             None,
@@ -184,11 +216,18 @@ pub(super) async fn inspect_builder_doc_refs(
         if !preserved && node.block_id != "core/template-part" {
             let mut opts = Vec::new();
             collect_all_options_sources_with_paths(block_specs, &node.props, None, &mut opts);
-            let effective_fields_override = match enclosing_list_type.as_deref() {
-                Some(type_key) => {
-                    cache
-                        .public_context_fields_for_cpt(&mut *conn, type_key, caller_role)
-                        .await?
+            let effective_fields_override = match enclosing_list_types.as_deref() {
+                Some(type_keys) => {
+                    let mut merged = std::collections::BTreeSet::new();
+                    for tk in type_keys {
+                        if let Some(fields) = cache
+                            .public_context_fields_for_cpt(&mut *conn, tk, caller_role)
+                            .await?
+                        {
+                            merged.extend(fields);
+                        }
+                    }
+                    Some(merged.into_iter().collect::<Vec<_>>())
                 }
                 None => None,
             };

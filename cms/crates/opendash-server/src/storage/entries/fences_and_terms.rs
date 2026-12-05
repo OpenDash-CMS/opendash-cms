@@ -1,5 +1,53 @@
 use super::*;
 
+pub(crate) async fn batch_translations_by_cpt_groups_in_tx(
+    conn: &mut sqlx::SqliteConnection,
+    pairs: &[(String, String)],
+) -> ApiResult<BTreeMap<(String, String), Vec<TranslationLinkSummary>>> {
+    let mut out = BTreeMap::<(String, String), Vec<TranslationLinkSummary>>::new();
+    if pairs.is_empty() {
+        return Ok(out);
+    }
+    let want: std::collections::BTreeSet<(&str, &str)> = pairs
+        .iter()
+        .map(|(tk, gid)| (tk.as_str(), gid.as_str()))
+        .collect();
+    let group_ids: Vec<&str> = pairs
+        .iter()
+        .map(|(_, gid)| gid.as_str())
+        .collect::<std::collections::BTreeSet<_>>()
+        .into_iter()
+        .collect();
+    for chunk in group_ids.chunks(500) {
+        let ids_json = serde_json::to_string(chunk)?;
+        let rows: Vec<(String, String, i64, String, String, String, String)> = sqlx::query_as(
+            "SELECT e.content_type_key, e.translation_group_id, e.id, e.locale, e.slug, e.title, e.publication_status
+               FROM content_entries e
+               JOIN site_locales sl ON sl.code = e.locale AND sl.deleted_at IS NULL
+              WHERE e.translation_group_id IN (SELECT value FROM json_each(?))
+                AND e.trashed_at IS NULL
+              ORDER BY sl.is_default DESC, sl.position ASC, sl.code ASC",
+        )
+        .bind(ids_json)
+        .fetch_all(&mut *conn)
+        .await?;
+        for (tk, group_id, id, locale, slug, title, publication_status) in rows {
+            if want.contains(&(tk.as_str(), group_id.as_str())) {
+                out.entry((tk, group_id))
+                    .or_default()
+                    .push(TranslationLinkSummary {
+                        id,
+                        locale,
+                        slug,
+                        title,
+                        publication_status,
+                    });
+            }
+        }
+    }
+    Ok(out)
+}
+
 pub(crate) async fn batch_translations_by_group_in_tx(
     conn: &mut sqlx::SqliteConnection,
     type_key: &str,
@@ -213,19 +261,29 @@ pub(in crate::storage) async fn query_entries_filtered(
     if rows.is_empty() {
         return Ok(Vec::new());
     }
+    hydrate_full_entry_rows_in_tx(tx, rows).await
+}
+
+pub(in crate::storage::entries) async fn hydrate_full_entry_rows_in_tx(
+    tx: &mut Transaction<'_, Sqlite>,
+    rows: Vec<FullEntryDbRow>,
+) -> ApiResult<Vec<ContentEntryRecord>> {
+    if rows.is_empty() {
+        return Ok(Vec::new());
+    }
     let entry_ids: Vec<i64> = rows.iter().map(|r| r.id).collect();
     let mut terms_by_entry = batch_load_term_ids_in_conn(&mut **tx, &entry_ids).await?;
-    let group_ids: Vec<String> = rows
+    let pairs: Vec<(String, String)> = rows
         .iter()
-        .map(|r| r.translation_group_id.clone())
+        .map(|r| (r.content_type_key.clone(), r.translation_group_id.clone()))
         .collect::<std::collections::BTreeSet<_>>()
         .into_iter()
         .collect();
-    let translations_by_group =
-        batch_translations_by_group_in_tx(&mut **tx, type_key, &group_ids).await?;
+    let translations_by_group = batch_translations_by_cpt_groups_in_tx(&mut **tx, &pairs).await?;
 
     let mut entries = Vec::with_capacity(rows.len());
     for row in rows {
+        let row_key = (row.content_type_key.clone(), row.translation_group_id.clone());
         let mut record = decode_row((
             row.id,
             row.content_type_key,
@@ -253,7 +311,7 @@ pub(in crate::storage) async fn query_entries_filtered(
         };
         record.term_ids = terms_by_entry.remove(&record.id).unwrap_or_default();
         record.translations = translations_by_group
-            .get(&row.translation_group_id)
+            .get(&row_key)
             .cloned()
             .unwrap_or_default();
         record.translation_group_id = row.translation_group_id;
