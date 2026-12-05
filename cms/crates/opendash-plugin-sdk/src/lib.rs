@@ -1,5 +1,6 @@
 pub mod abi;
 pub mod host;
+pub mod host_ext;
 #[cfg(not(target_arch = "wasm32"))]
 pub mod mock;
 pub mod types;
@@ -12,6 +13,12 @@ pub use host::{
     l10n_translate, l10n_translate_batch, l10n_translate_with_options, log, media_get,
     plugin_secret_get, plugin_settings_get, read_envelope, site_options_get, taxonomy_list,
     write_output,
+};
+pub use host_ext::{
+    DbBatchStatement, DbExecResult, DbQueryResult, DbStatementOutcome, MailSendInput,
+    crypto_hash_password, crypto_hmac_sha256, crypto_random_bytes, crypto_sha256,
+    crypto_timing_safe_equal, crypto_verify_password, db_batch, db_exec, db_query, db_query_one,
+    mail_send,
 };
 #[cfg(not(target_arch = "wasm32"))]
 pub use mock::{MockHost, MockHostOutcome, run_in_mock_host};

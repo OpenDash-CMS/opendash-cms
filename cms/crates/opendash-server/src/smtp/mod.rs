@@ -19,6 +19,7 @@ pub use smtp_transport::LettreSmtpSender;
 pub const SMTP_MAX_CONCURRENT_SENDS: usize = 4;
 pub const SMTP_TOTAL_DEADLINE: Duration = Duration::from_secs(10);
 pub const MAX_SMTP_BODY_BYTES: usize = 32 * 1024;
+pub const MAX_PLUGIN_MAIL_HTML_BYTES: usize = 128 * 1024;
 pub const MAX_SMTP_HOST_BYTES: usize = 253;
 
 #[derive(Debug, Clone)]
@@ -28,6 +29,7 @@ pub struct MailMessage {
     pub reply_to: Option<Mailbox>,
     pub subject: String,
     pub body: String,
+    pub html: Option<String>,
 }
 
 #[derive(Clone)]

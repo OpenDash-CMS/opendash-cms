@@ -5,11 +5,11 @@ pub(crate) struct WasmStoreData {
     pub(crate) limits: StoreLimits,
 }
 
-pub const INVOCATION_FUEL: u64 = 20_000_000;
+pub const INVOCATION_FUEL: u64 = 50_000_000;
 
-pub const MAX_LINEAR_MEMORY_BYTES: usize = 16 * 1024 * 1024; // 16 MB
+pub const MAX_LINEAR_MEMORY_BYTES: usize = 64 * 1024 * 1024; // 64 MB
 
-pub const INVOCATION_DEADLINE: Duration = Duration::from_secs(5);
+pub const INVOCATION_DEADLINE: Duration = Duration::from_secs(15);
 
 pub const MAX_CONCURRENT_INVOCATIONS: usize = 4;
 
@@ -44,7 +44,7 @@ impl std::fmt::Display for PluginError {
                 f,
                 "Plugin hết fuel (vượt quá giới hạn CPU {INVOCATION_FUEL} đơn vị)."
             ),
-            Self::Timeout => write!(f, "Quá thời gian thực thi (deadline 5 giây)."),
+            Self::Timeout => write!(f, "Quá thời gian thực thi (deadline 15 giây)."),
             Self::BadPointer => {
                 write!(
                     f,
@@ -72,9 +72,20 @@ pub struct PluginRuntime {
     pub(crate) public_render_semaphore: Arc<Semaphore>,
     pub(crate) active_workers: Arc<AtomicUsize>,
     pub(crate) secrets_root: PathBuf,
+    pub(crate) plugin_db: Arc<crate::storage::plugin_db::PluginDbManager>,
+    pub(crate) smtp_service: Option<Arc<crate::smtp::SmtpService>>,
+    pub(crate) worker_pool: Arc<crate::plugin::runtime::WarmWorkerPool>,
 }
 
+#[allow(dead_code)]
 pub(crate) fn scan_ipc_magic<R: std::io::Read>(reader: &mut R) -> Result<(), PluginError> {
+    scan_ipc_magic_bytes(reader, IPC_STREAM_MAGIC)
+}
+
+pub(crate) fn scan_ipc_magic_bytes<R: std::io::Read>(
+    reader: &mut R,
+    magic: &[u8; 8],
+) -> Result<(), PluginError> {
     let mut matched = 0usize;
     let mut byte = [0u8; 1];
     for _ in 0..8192 {
@@ -83,13 +94,13 @@ pub(crate) fn scan_ipc_magic<R: std::io::Read>(reader: &mut R) -> Result<(), Plu
                 "Worker process terminated before sending IPC magic".into(),
             ));
         }
-        if byte[0] == IPC_STREAM_MAGIC[matched] {
+        if byte[0] == magic[matched] {
             matched += 1;
-            if matched == IPC_STREAM_MAGIC.len() {
+            if matched == magic.len() {
                 return Ok(());
             }
         } else {
-            matched = usize::from(byte[0] == IPC_STREAM_MAGIC[0]);
+            matched = usize::from(byte[0] == magic[0]);
         }
     }
     Err(PluginError::Trap(

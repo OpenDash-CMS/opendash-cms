@@ -1,5 +1,7 @@
 //! Bounded retries for Windows sharing violations; never replace rename with a copy.
-use std::{fs, io, path::Path};
+use std::{fs, io, io::Write, path::Path};
+
+use crate::error::{ApiError, ApiResult};
 
 #[cfg(any(windows, test))]
 fn bounded_sharing_retry<T>(
@@ -33,6 +35,51 @@ pub(crate) fn remove_dir_all(path: impl AsRef<Path>) -> io::Result<()> {
 
 pub(crate) fn remove_file(path: impl AsRef<Path>) -> io::Result<()> {
     sharing_retry(|| fs::remove_file(path.as_ref()))
+}
+
+pub(crate) fn ensure_safe_parent_dirs(base_dir: &Path, target: &Path) -> ApiResult<()> {
+    let parent = target
+        .parent()
+        .ok_or_else(|| ApiError::bad_request("Invalid file path."))?;
+    let rel_parent = parent
+        .strip_prefix(base_dir)
+        .map_err(|_| ApiError::bad_request("The path escapes the package directory."))?;
+    let mut cur = base_dir.to_path_buf();
+    crate::secrets::ensure_no_reparse_or_symlink(&cur)
+        .map_err(|_| ApiError::bad_request("The package folder contains an invalid symlink."))?;
+    for comp in rel_parent.components() {
+        cur.push(comp);
+        if fs::symlink_metadata(&cur).is_ok() {
+            crate::secrets::ensure_no_reparse_or_symlink(&cur).map_err(|_| {
+                ApiError::bad_request("The parent directory contains an invalid symlink.")
+            })?;
+            if !cur.is_dir() {
+                return Err(ApiError::conflict(
+                    "The parent path conflicts with an existing file.",
+                ));
+            }
+        } else {
+            fs::create_dir(&cur).map_err(super::io_error)?;
+        }
+    }
+    Ok(())
+}
+
+pub(crate) fn write_file_atomic(target: &Path, bytes: &[u8]) -> ApiResult<()> {
+    let parent = target
+        .parent()
+        .ok_or_else(|| ApiError::bad_request("Invalid file path."))?;
+    let tmp_name = format!(
+        ".opendash-edit-{}.tmp",
+        crate::auth::generate_random_token()
+    );
+    let tmp = parent.join(tmp_name);
+    let mut file = fs::File::create(&tmp).map_err(super::io_error)?;
+    file.write_all(bytes).map_err(super::io_error)?;
+    file.sync_all().map_err(super::io_error)?;
+    drop(file);
+    rename(&tmp, target).map_err(super::io_error)?;
+    Ok(())
 }
 
 #[cfg(test)]

@@ -15,7 +15,7 @@ use crate::{
     },
 };
 
-use super::{tools_content, tools_design, tools_site, tools_theme};
+use super::{tools_content, tools_design, tools_plugin, tools_site, tools_theme};
 
 pub(super) fn ok_text(text: String) -> Value {
     json!({
@@ -200,7 +200,17 @@ pub fn list_http_tools_json() -> Value {
             tool("validate_theme", "Validate a folder theme and return file:line:col diagnostics.", json!({ "slug": { "type": "string" } }), vec!["slug"]),
             tool("reload_theme", "Reload and sync a folder theme's metadata (requires theme_code:write).", json!({ "slug": { "type": "string" } }), vec!["slug"]),
             tool("delete_theme", "Delete a non-active folder theme (requires theme_code:write).", json!({ "slug": { "type": "string" } }), vec!["slug"]),
-            tool("preview_theme_route", "Render a public route using a non-active folder theme without activating it.", json!({ "slug": { "type": "string" }, "route": { "type": "string" }, "locale": { "type": "string" } }), vec!["slug"])
+            tool("preview_theme_route", "Render a public route using a non-active folder theme without activating it.", json!({ "slug": { "type": "string" }, "route": { "type": "string" }, "locale": { "type": "string" } }), vec!["slug"]),
+            tool("list_plugins", "List installed and folder plugins.", json!({}), vec![]),
+            tool("create_plugin", "Scaffold a new folder plugin (requires plugin_code:write).", json!({ "slug": { "type": "string" }, "name": { "type": "string" }, "description": { "type": "string" }, "template": { "type": "string" } }), vec!["slug"]),
+            tool("list_plugin_files", "List source files in a plugin folder.", json!({ "slug": { "type": "string" } }), vec!["slug"]),
+            tool("read_plugin_file", "Read a UTF-8 plugin source file and its ETag.", json!({ "slug": { "type": "string" }, "path": { "type": "string" } }), vec!["slug", "path"]),
+            tool("write_plugin_file", "Create or update a plugin source file such as manifest.json or plugin.js (requires plugin_code:write).", json!({ "slug": { "type": "string" }, "path": { "type": "string" }, "content": { "type": "string" } }), vec!["slug", "path", "content"]),
+            tool("write_plugin_files", "Atomically write or delete multiple plugin files and sync metadata (requires plugin_code:write).", json!({ "slug": { "type": "string" }, "files": { "type": "array" } }), vec!["slug", "files"]),
+            tool("delete_plugin_file", "Delete a non-essential plugin source file (requires plugin_code:write).", json!({ "slug": { "type": "string" }, "path": { "type": "string" } }), vec!["slug", "path"]),
+            tool("validate_plugin", "Validate a folder plugin manifest and JS entrypoint on disk.", json!({ "slug": { "type": "string" } }), vec!["slug"]),
+            tool("reload_plugin", "Reload, resync, and evict warm workers for a folder plugin (requires plugin_code:write).", json!({ "slug": { "type": "string" } }), vec!["slug"]),
+            tool("toggle_plugin", "Enable or disable a plugin (requires plugin_code:write).", json!({ "slug": { "type": "string" }, "enabled": { "type": "boolean" } }), vec!["slug", "enabled"])
         ]
     }))
 }
@@ -232,6 +242,11 @@ pub async fn call_http_tool(
         return res;
     }
     match name {
+        "list_plugins" | "create_plugin" | "list_plugin_files" | "read_plugin_file"
+        | "write_plugin_file" | "write_plugin_files" | "delete_plugin_file" | "validate_plugin"
+        | "reload_plugin" | "toggle_plugin" => {
+            tools_plugin::handle(name, args, state, headers).await
+        }
         "docs_get" => ok_text(ai_docs_markdown().to_string()),
         "schema_get" => {
             let kind = args.get("kind").and_then(Value::as_str).unwrap_or("");

@@ -50,10 +50,21 @@ impl PluginManager {
             .parent()
             .unwrap_or(&plugins_root)
             .join("themes");
+        let plugin_dbs_root = plugins_root
+            .parent()
+            .unwrap_or(&plugins_root)
+            .join("database")
+            .join("plugins");
+        let smtp_svc = Arc::new(crate::smtp::SmtpService::new(
+            db_pool.clone(),
+            crate::secrets::SecretStore::new(secrets_root.join("smtp")),
+        ));
         // Layout dirs created lazily; startup quarantine runs once in main.rs.
         Self {
             db_pool,
-            runtime: PluginRuntime::with_secrets_root(secrets_root.clone()),
+            runtime: PluginRuntime::with_secrets_root(secrets_root.clone())
+                .with_plugin_db_root(plugin_dbs_root)
+                .with_smtp_service(smtp_svc),
             active_action_leases: std::sync::Arc::new(std::sync::Mutex::new(
                 std::collections::HashSet::new(),
             )),
@@ -74,6 +85,15 @@ impl PluginManager {
         self.themes_root = themes_root;
         self
     }
+
+    pub fn with_plugin_db_root(mut self, db_root: PathBuf) -> Self {
+        self.runtime = self.runtime.with_plugin_db_root(db_root);
+        self
+    }
+
+    pub fn plugin_db(&self) -> &Arc<crate::storage::plugin_db::PluginDbManager> {
+        self.runtime.plugin_db()
+    }
 }
 
 impl PluginManager {
@@ -92,12 +112,14 @@ impl PluginManager {
 impl PluginManager {
     pub async fn invalidate_cache(&self) {
         *self.manifest_cache.write().await = None;
+        self.runtime.invalidate_worker_pool().await;
     }
 }
 
 impl PluginManager {
     pub async fn invalidate_active_theme_cache(&self) {
         *self.active_theme_cache.write().await = None;
+        self.runtime.invalidate_worker_pool().await;
     }
 }
 
@@ -401,7 +423,18 @@ impl PluginManager {
 
 impl PluginManager {
     pub fn with_recovery_state(mut self, recovery: crate::config::RecoveryState) -> Self {
+        let smtp_svc = Arc::new(crate::smtp::SmtpService::with_recovery_state(
+            self.db_pool.clone(),
+            crate::secrets::SecretStore::new(self.secrets_root.join("smtp")),
+            recovery.clone(),
+        ));
+        self.runtime = self.runtime.with_smtp_service(smtp_svc);
         self.recovery = recovery;
+        self
+    }
+
+    pub fn with_smtp_service(mut self, smtp: Arc<crate::smtp::SmtpService>) -> Self {
+        self.runtime = self.runtime.with_smtp_service(smtp);
         self
     }
 }

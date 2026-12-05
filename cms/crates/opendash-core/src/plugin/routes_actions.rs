@@ -22,6 +22,12 @@ pub enum RouteMethod {
     Get,
     #[serde(alias = "post")]
     Post,
+    #[serde(alias = "put")]
+    Put,
+    #[serde(alias = "patch")]
+    Patch,
+    #[serde(alias = "delete")]
+    Delete,
 }
 
 impl RouteMethod {
@@ -29,7 +35,24 @@ impl RouteMethod {
         match self {
             Self::Get => "GET",
             Self::Post => "POST",
+            Self::Put => "PUT",
+            Self::Patch => "PATCH",
+            Self::Delete => "DELETE",
         }
+    }
+}
+
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum RouteMount {
+    #[default]
+    Scoped,
+    Root,
+}
+
+impl RouteMount {
+    pub fn is_default(&self) -> bool {
+        *self == Self::Scoped
     }
 }
 
@@ -51,6 +74,8 @@ pub struct ExtensionRouteDecl {
     pub path: String,
     #[serde(default)]
     pub access: RouteAccess,
+    #[serde(default, skip_serializing_if = "RouteMount::is_default")]
+    pub mount: RouteMount,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub capabilities: Vec<String>,
     #[serde(default, skip_serializing_if = "RenderCachePolicy::is_default")]
@@ -298,6 +323,11 @@ impl PluginManifest {
     }
 
     pub fn has_sqlite_perm(&self, perm: &str) -> bool {
+        if matches!(perm, "db_read" | "db_write" | "db_migrate")
+            && self.permissions.sqlite.iter().any(|p| p == "db")
+        {
+            return true;
+        }
         self.permissions.sqlite.iter().any(|p| p == perm)
     }
 

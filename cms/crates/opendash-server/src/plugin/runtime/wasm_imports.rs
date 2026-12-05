@@ -9,7 +9,7 @@ pub struct ActionActorFence {
 #[derive(Debug, Clone)]
 pub struct ActionExecutionOutput {
     pub output: Value,
-    pub staged_content_command: Option<host_ops::StagedContentCommand>,
+    pub staged_content_commands: Vec<host_ops::StagedContentCommand>,
     pub staged_lifecycle_command: Option<host_ops::StagedLifecycleCommand>,
 }
 

@@ -90,7 +90,8 @@ fn ensure_private_directory_tree_and_file_work_on_long_and_mixed_slash_paths() {
         .join("themes/revisions")
         .join("a".repeat(90))
         .join("nested/sub/dir")
-        .join("b".repeat(90));
+        .join("b".repeat(90))
+        .join("c".repeat(45));
     assert!(
         deep_dir.as_os_str().len() > 260,
         "expected long path > MAX_PATH: {}",

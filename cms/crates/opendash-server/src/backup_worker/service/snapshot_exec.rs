@@ -360,6 +360,7 @@ pub(crate) async fn execute_snapshot_worker(req: &SnapshotWorkerRequest) -> ApiR
     });
 
     collect_language_packs_for_snapshot(&paths, &mut planned)?;
+    collect_plugin_dbs_for_snapshot(&paths, &mut planned)?;
 
     // Entry 1: DB snapshot via VACUUM INTO
     let db_entry_name = format_flat_entry_name(1).map_err(ApiError::internal)?;
@@ -409,7 +410,14 @@ pub(crate) async fn execute_snapshot_worker(req: &SnapshotWorkerRequest) -> ApiR
         } else {
             item.inline_bytes
         };
-        let (size, sha256) = if let Some(src_path) = item.source_path {
+        let (size, sha256) = if item.kind == BackupFileKind::PluginDb {
+            let src_path = item
+                .source_path
+                .as_ref()
+                .ok_or_else(|| ApiError::internal("Thiếu nguồn CSDL plugin cho snapshot."))?;
+            crate::storage::plugin_db::vacuum_into_plugin_db_snapshot(src_path, &dst_path).await?;
+            hash_existing_file_streaming(&dst_path)?
+        } else if let Some(src_path) = item.source_path {
             stream_copy_and_hash(&src_path, &dst_path)?
         } else if let Some(bytes) = inline_bytes {
             let mut dst = create_private_file(&dst_path)?;
@@ -460,4 +468,47 @@ pub(crate) async fn execute_snapshot_worker(req: &SnapshotWorkerRequest) -> ApiR
         .map_err(|_| ApiError::internal("Lỗi fsync manifest.json."))?;
 
     Ok(manifest_path)
+}
+
+fn collect_plugin_dbs_for_snapshot(
+    paths: &crate::paths::SitePaths,
+    planned: &mut Vec<PlannedCopy>,
+) -> ApiResult<()> {
+    let dir = paths.plugin_dbs_dir();
+    let meta = match fs::symlink_metadata(&dir) {
+        Ok(m) => m,
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(()),
+        Err(_) => return Err(ApiError::conflict("Không đọc được thư mục CSDL plugin.")),
+    };
+    ensure_no_reparse_or_symlink(&dir)?;
+    if !meta.is_dir() {
+        return Ok(());
+    }
+    let entries = fs::read_dir(&dir)
+        .map_err(|_| ApiError::conflict("Không liệt kê được thư mục CSDL plugin."))?;
+    for entry in entries {
+        let entry = entry.map_err(|_| ApiError::conflict("Lỗi đọc mục CSDL plugin."))?;
+        let name = entry.file_name().to_string_lossy().to_string();
+        if name.ends_with("-wal") || name.ends_with("-shm") || !name.ends_with(".db") {
+            continue;
+        }
+        let plugin_id = name.trim_end_matches(".db");
+        if opendash_core::id::validate_package_id(plugin_id).is_err() {
+            continue;
+        }
+        let path = entry.path();
+        ensure_no_reparse_or_symlink(&path)?;
+        let fmeta = fs::symlink_metadata(&path)
+            .map_err(|_| ApiError::conflict("Không kiểm tra được tệp CSDL plugin."))?;
+        if fmeta.file_type().is_symlink() || !fmeta.is_file() {
+            continue;
+        }
+        planned.push(PlannedCopy {
+            kind: BackupFileKind::PluginDb,
+            logical_key: format!("plugins_db/{plugin_id}.db"),
+            source_path: Some(path),
+            inline_bytes: None,
+        });
+    }
+    Ok(())
 }

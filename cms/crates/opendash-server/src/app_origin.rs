@@ -70,9 +70,11 @@ pub(crate) fn attach_host_origin_guards(
                     .is_some_and(|v| v.starts_with("Bearer "));
 
             let mut origin_valid = request.headers().get_all(header::ORIGIN).iter().count() <= 1;
-            let is_public_contact_submit = *request.method() == axum::http::Method::POST
-                && (request.uri().path().starts_with("/api/public/contact/")
-                    || request.uri().path().starts_with("/api/public/p/"));
+            let is_public_ext_mutation =
+                is_mutation && request.uri().path().starts_with("/api/public/p/");
+            let is_public_contact_submit = (*request.method() == axum::http::Method::POST
+                && request.uri().path().starts_with("/api/public/contact/"))
+                || is_public_ext_mutation;
             if origin_valid && is_mutation && !is_public_contact_submit {
                 let expected_origin = format!("http://{expected_host}");
                 let origin_present = request.headers().contains_key(header::ORIGIN);

@@ -93,6 +93,8 @@ pub struct PluginPermissions {
     pub content_restore: Vec<String>,
     #[serde(default)]
     pub content_purge: Vec<String>,
+    #[serde(default)]
+    pub mail_send: bool,
     #[serde(default = "default_true")]
     pub render_trusted_html: bool,
 }
@@ -117,6 +119,7 @@ impl Default for PluginPermissions {
             content_trash_read: Vec::new(),
             content_restore: Vec::new(),
             content_purge: Vec::new(),
+            mail_send: false,
             render_trusted_html: true,
         }
     }
@@ -302,8 +305,13 @@ pub(crate) fn validate_permissions(
     )?;
 
     for perm in &permissions.sqlite {
-        if perm != "kv_read" && perm != "kv_write" {
-            return Err("Quyền SQLite không hợp lệ (chỉ hỗ trợ 'kv_read' và 'kv_write').");
+        if !matches!(
+            perm.as_str(),
+            "kv_read" | "kv_write" | "db_read" | "db_write" | "db_migrate" | "db"
+        ) {
+            return Err(
+                "Invalid SQLite permission (supported: 'kv_read', 'kv_write', 'db_read', 'db_write', 'db_migrate', 'db').",
+            );
         }
     }
     for grant in &permissions.network {
@@ -373,11 +381,13 @@ pub(crate) fn validate_actions(
             return Err("Action required_role chỉ hỗ trợ 'admin' hoặc 'editor'.");
         }
         let mut has_kv_write = false;
+        let mut has_db_write = false;
         let mut has_content_write = false;
         let mut has_content_delete = false;
         let mut has_content_restore = false;
         let mut has_content_purge = false;
         let mut has_http = false;
+        let mut has_mail_send = false;
         let mut has_content_read = false;
         let mut has_content_read_private = false;
         let mut has_content_write_private = false;
@@ -385,6 +395,7 @@ pub(crate) fn validate_actions(
             match cap.as_str() {
                 "kv_read"
                 | "kv_list"
+                | "db_read"
                 | "taxonomy_read"
                 | "media_read"
                 | "site_options_read"
@@ -392,7 +403,9 @@ pub(crate) fn validate_actions(
                 | "plugin_secrets_read"
                 | "content_trash_read"
                 | "log" => {}
+                "db_write" | "db_migrate" => has_db_write = true,
                 "http" => has_http = true,
+                "mail_send" => has_mail_send = true,
                 "content_read" => has_content_read = true,
                 "content_read_private" => has_content_read_private = true,
                 "kv_write" | "kv_delete" => has_kv_write = true,
@@ -404,20 +417,17 @@ pub(crate) fn validate_actions(
                 _ => return Err("Action capability không nằm trong allowlist."),
             }
         }
-        if (has_kv_write as u8)
-            + (has_content_write as u8)
-            + (has_content_delete as u8)
-            + (has_content_restore as u8)
-            + (has_content_purge as u8)
-            > 1
+        if (has_content_restore as u8) + (has_content_purge as u8) > 1
+            || ((has_content_restore || has_content_purge)
+                && (has_kv_write || has_db_write || has_content_write || has_content_delete))
         {
             return Err(
-                "An action must not combine kv_write/kv_delete, content_write, content_delete, content_restore or content_purge within the same action.",
+                "An action declaring content_restore or content_purge must not combine with another restore/purge or kv/db/content writes.",
             );
         }
-        if (has_content_restore || has_content_purge) && has_http {
+        if (has_content_restore || has_content_purge) && (has_http || has_mail_send) {
             return Err(
-                "Actions declaring content_restore or content_purge must not combine them with the http capability.",
+                "Actions declaring content_restore or content_purge must not combine them with http or mail_send.",
             );
         }
         if has_content_read_private
@@ -455,7 +465,7 @@ pub(crate) fn validate_routes(
             return Err("Duplicate route id in manifest.");
         }
         if route.method == RouteMethod::Get && route.access == RouteAccess::Webhook {
-            return Err("A GET route does not support access='webhook' (POST only).");
+            return Err("A GET route does not support access='webhook'.");
         }
         let path = route.path.as_str();
         if path.is_empty()
@@ -502,8 +512,17 @@ pub(crate) fn validate_routes(
                 }
             }
         }
-        if !seen_method_paths.insert((route.method, path)) {
-            return Err("Duplicate (method, path) pair in routes.");
+        if route.mount == RouteMount::Root {
+            if path == "/" {
+                return Err("Root plugin routes cannot bind '/'.");
+            }
+            let first_seg = path.trim_start_matches('/').split('/').next().unwrap_or("");
+            if crate::id::is_reserved_system_root(&first_seg.to_ascii_lowercase()) {
+                return Err("Root plugin route collides with a reserved system path prefix.");
+            }
+        }
+        if !seen_method_paths.insert((route.mount, route.method, path)) {
+            return Err("Duplicate (mount, method, path) tuple in routes.");
         }
         let mut has_kv_write = false;
         let mut has_content_write = false;
@@ -515,7 +534,11 @@ pub(crate) fn validate_routes(
             match cap.as_str() {
                 "kv_read"
                 | "kv_list"
+                | "db_read"
+                | "db_write"
+                | "db_migrate"
                 | "http"
+                | "mail_send"
                 | "taxonomy_read"
                 | "media_read"
                 | "site_options_read"
@@ -531,11 +554,7 @@ pub(crate) fn validate_routes(
                 _ => return Err("The route capability is not in the allowlist."),
             }
         }
-        if (has_kv_write as u8) + (has_content_write as u8) + (has_content_delete as u8) > 1 {
-            return Err(
-                "A route must not combine kv_write/kv_delete, content_write or content_delete within the same route.",
-            );
-        }
+        let _ = (has_kv_write, has_content_write, has_content_delete);
         if has_content_read_private
             && (!has_content_read || permissions.content_read_private.is_empty())
         {

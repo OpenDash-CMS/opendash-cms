@@ -11,6 +11,7 @@ export interface OAuthAuthorizeContext {
   code_challenge: string;
   resource: string | null;
   high_risk_theme_code: boolean;
+  high_risk_plugin_code?: boolean;
 }
 
 export interface OAuthClientSummary {

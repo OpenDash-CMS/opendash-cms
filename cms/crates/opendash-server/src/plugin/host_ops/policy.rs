@@ -155,6 +155,29 @@ pub fn check_read_policy(
                 check_l10n_item_policy(manifest, item.text_domain.as_deref(), &item.msgid)?;
             }
         }
+        HostReadRequest::DbQuery { .. }
+        | HostReadRequest::DbExec { .. }
+        | HostReadRequest::DbBatch { .. } => {
+            check_db_read_policy(manifest, execution_mode, action_caps, req)?;
+        }
+        HostReadRequest::MailSend {
+            to,
+            subject,
+            text,
+            html,
+            reply_to,
+        } => {
+            check_mail_send_policy(
+                manifest,
+                execution_mode,
+                action_caps,
+                to,
+                subject,
+                text,
+                html.as_deref(),
+                reply_to.as_deref(),
+            )?;
+        }
     }
     Ok(())
 }
@@ -300,20 +323,20 @@ pub fn handle_host_call(ctx: &mut HostContext, req_json: &str) -> HostOperationR
             {
                 return HostOperationResponse::err("permission_denied: action:content_write");
             }
-            if ctx.has_any_kv_stage() || ctx.staged_lifecycle_command.is_some() {
+            if ctx.has_lifecycle_confirm_stage() {
                 return HostOperationResponse::err(
-                    "ERR_MIXED_WRITE_SCOPE: Mixing content writes with KV or content deletion in the same action is not allowed.",
+                    "ERR_LIFECYCLE_CONFIRM_SCOPE: Mixing content writes with restore/purge confirmation actions is not allowed.",
                 );
             }
-            if ctx.staged_content_command.is_some() {
-                return HostOperationResponse::err(
-                    "Each action may execute at most one content write command.",
-                );
+            if ctx.staged_content_commands.len() >= MAX_STAGED_CONTENT_COMMANDS {
+                return HostOperationResponse::err(format!(
+                    "quota_exceeded: Exceeded maximum of {MAX_STAGED_CONTENT_COMMANDS} staged content write commands per run."
+                ));
             }
             if !ctx.manifest.can_write_content_type(&type_key) {
                 return HostOperationResponse::err("permission_denied: content_write");
             }
-            ctx.staged_content_command = Some(StagedContentCommand {
+            ctx.staged_content_commands.push(StagedContentCommand {
                 type_key,
                 entry_id,
                 expected_version,
@@ -465,6 +488,42 @@ pub fn handle_host_call(ctx: &mut HostContext, req_json: &str) -> HostOperationR
             }
             dispatch_host_read(ctx, HostReadRequest::L10nTranslateBatch { items })
         }
+        HostOperationRequest::DbQuery { sql, params } => {
+            handle_db_op(ctx, HostReadRequest::DbQuery { sql, params })
+        }
+        HostOperationRequest::DbExec { sql, params } => {
+            handle_db_op(ctx, HostReadRequest::DbExec { sql, params })
+        }
+        HostOperationRequest::DbBatch { statements } => {
+            handle_db_op(ctx, HostReadRequest::DbBatch { statements })
+        }
+        HostOperationRequest::CryptoSha256 { data, encoding } => {
+            handle_crypto_sha256(&data, encoding.as_deref())
+        }
+        HostOperationRequest::CryptoHmacSha256 {
+            key,
+            data,
+            encoding,
+        } => handle_crypto_hmac_sha256(&key, &data, encoding.as_deref()),
+        HostOperationRequest::CryptoRandomBytes { length, encoding } => {
+            handle_crypto_random_bytes(length, encoding.as_deref())
+        }
+        HostOperationRequest::CryptoTimingSafeEqual { a, b } => {
+            handle_crypto_timing_safe_equal(&a, &b)
+        }
+        HostOperationRequest::CryptoHashPassword { password } => {
+            handle_crypto_hash_password(ctx, &password)
+        }
+        HostOperationRequest::CryptoVerifyPassword { password, hash } => {
+            handle_crypto_verify_password(ctx, &password, &hash)
+        }
+        HostOperationRequest::MailSend {
+            to,
+            subject,
+            text,
+            html,
+            reply_to,
+        } => handle_mail_send(ctx, to, subject, text, html, reply_to),
         HostOperationRequest::Log { level, message } => {
             if ctx.execution_mode == HookExecutionMode::FilterContactBeforeSubmit {
                 return HostOperationResponse::err(

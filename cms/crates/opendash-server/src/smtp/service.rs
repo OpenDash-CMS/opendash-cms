@@ -251,6 +251,7 @@ impl SmtpService {
                 reply_to,
                 subject: format!("OpenDash contact #{}", attempt.submission_id),
                 body,
+                html: None,
             },
         })
     }
@@ -336,6 +337,7 @@ impl SmtpService {
                 reply_to: None,
                 subject: "OpenDash email test".to_string(),
                 body: "This is a test email from OpenDash Admin.".to_string(),
+                html: None,
             },
         };
 
@@ -385,6 +387,74 @@ impl SmtpService {
                     ))
                 }
             }
+        }
+    }
+
+    pub async fn send_plugin_email(
+        &self,
+        _plugin_id: &str,
+        to_raw: &str,
+        subject: &str,
+        text: &str,
+        html: Option<&str>,
+        reply_to_raw: Option<&str>,
+    ) -> ApiResult<()> {
+        if self.recovery.is_safe_mode() {
+            return Err(ApiError::service_unavailable(
+                "Hệ thống đang ở safe mode sau khi khôi phục; SMTP đang bị tắt.",
+            ));
+        }
+        let settings = smtp_store::get_smtp_settings(&self.db).await?;
+        let provider = settings.provider;
+        let from = validate_mailbox(&settings.from_address, "from_address")?;
+        let to = validate_mailbox(to_raw, "to")?;
+        let reply_to = match reply_to_raw {
+            Some(rt) => Some(validate_mailbox(rt, "reply_to")?),
+            None => None,
+        };
+        let transport = self
+            .build_attempt_transport(
+                provider,
+                &settings.provider_config,
+                &settings.host,
+                settings.port,
+                settings.tls_mode,
+                &settings.username,
+                settings.secret_ref.as_deref(),
+            )
+            .map_err(|code| {
+                ApiError::bad_request(format!("Chưa cấu hình đầy đủ email transport ({code})."))
+            })?;
+
+        let req = MailDeliveryRequest {
+            transport,
+            message: MailMessage {
+                from,
+                to,
+                reply_to,
+                subject: subject.to_owned(),
+                body: text.to_owned(),
+                html: html.map(ToOwned::to_owned),
+            },
+        };
+        let res = tokio::time::timeout(SMTP_TOTAL_DEADLINE, async {
+            let _permit = self
+                .permits
+                .acquire()
+                .await
+                .map_err(|_| ApiError::internal("Không thể cấp phép kết nối SMTP."))?;
+            self.sender
+                .send_mail(&req)
+                .await
+                .map_err(|err| ApiError(StatusCode::BAD_GATEWAY, err.detail.into()))
+        })
+        .await;
+        match res {
+            Ok(inner) => inner,
+            Err(_) => Err(ApiError(
+                StatusCode::BAD_GATEWAY,
+                "Hết thời gian chờ gửi email (10s).".into(),
+            )),
         }
     }
 }

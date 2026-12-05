@@ -230,23 +230,89 @@ export type OdRenderResult =
 
 export interface OdRoutePayload {
   route_id: string;
-  method: "GET" | "POST";
+  method: "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
   path: string;
   subpath: string;
+  mount?: "root" | "scoped";
   params: Record<string, string>;
   query: Record<string, string>;
+  headers?: Record<string, string>;
+  cookies?: Record<string, string>;
   body?: unknown;
+  form?: Record<string, string>;
   raw_body?: string;
   signature_headers?: Record<string, string>;
 }
 
+export interface OdSetCookieOptions {
+  name: string;
+  value: string;
+  path?: string;
+  max_age?: number;
+  maxAge?: number;
+  http_only?: boolean;
+  httpOnly?: boolean;
+  secure?: boolean;
+  same_site?: "Lax" | "Strict" | "None" | "lax" | "strict" | "none";
+  sameSite?: "Lax" | "Strict" | "None" | "lax" | "strict" | "none";
+}
+
 export interface OdRouteResponse {
   status?: number;
-  content_type?: "text/html" | "application/json" | "text/plain";
+  content_type?: string;
   layout?: "standalone" | "theme";
+  headers?: Record<string, string>;
+  cookies?: Array<string | OdSetCookieOptions>;
+  redirect?: string;
   body?: string;
+  body_base64?: string;
   json?: unknown;
   title?: string;
+}
+
+export interface OdDbQueryResult {
+  columns: string[];
+  rows: Array<Record<string, unknown>>;
+}
+
+export interface OdDbExecResult {
+  rows_affected: number;
+  last_insert_rowid: number;
+}
+
+export type OdDbBatchStatement =
+  | string
+  | {
+      sql: string;
+      params?: unknown[];
+    };
+
+export type OdDbStatementOutcome =
+  | {
+      kind: "rows";
+      columns: string[];
+      rows: Array<Record<string, unknown>>;
+    }
+  | {
+      kind: "exec";
+      rows_affected: number;
+      last_insert_rowid: number;
+    };
+
+export interface OdMailSendParams {
+  to: string;
+  subject: string;
+  text: string;
+  html?: string;
+  reply_to?: string;
+  replyTo?: string;
+}
+
+export interface OdMailSendResult {
+  sent?: boolean;
+  queued?: boolean;
+  provider?: string;
+  [key: string]: unknown;
 }
 
 export interface OpenDashHostApi {
@@ -329,6 +395,23 @@ export interface OpenDashHostApi {
 
   readonly http: {
     request(params: OdHttpRequestParams): OdHttpResponse;
+  };
+  readonly db: {
+    query(sql: string, params?: unknown[]): OdDbQueryResult;
+    queryOne(sql: string, params?: unknown[]): Record<string, unknown> | null;
+    exec(sql: string, params?: unknown[]): OdDbExecResult;
+    batch(statements: OdDbBatchStatement[]): OdDbStatementOutcome[];
+  };
+  readonly crypto: {
+    sha256(data: string, encoding?: "hex" | "base64"): string;
+    hmacSha256(key: string, data: string, encoding?: "hex" | "base64"): string;
+    randomBytes(length?: number, encoding?: "hex" | "base64"): string;
+    timingSafeEqual(a: string, b: string): boolean;
+    hashPassword(password: string): string;
+    verifyPassword(password: string, hash: string): boolean;
+  };
+  readonly mail: {
+    send(params: OdMailSendParams): OdMailSendResult;
   };
 
   readonly log: {

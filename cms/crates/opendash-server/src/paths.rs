@@ -68,6 +68,11 @@ impl SitePaths {
     }
 
     #[allow(dead_code)]
+    pub fn plugin_dbs_dir(&self) -> PathBuf {
+        self.database_dir().join("plugins")
+    }
+
+    #[allow(dead_code)]
     pub fn smtp_secrets_dir(&self) -> PathBuf {
         self.secrets_dir().join("smtp")
     }

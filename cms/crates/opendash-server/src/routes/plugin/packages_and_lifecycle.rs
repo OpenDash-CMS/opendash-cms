@@ -326,6 +326,8 @@ pub(super) fn parse_required_cas_if_match(headers: &HeaderMap) -> ApiResult<i64>
 pub struct PluginDeleteQuery {
     #[serde(default)]
     pub delete_files: bool,
+    #[serde(default)]
+    pub purge_data: bool,
 }
 
 pub async fn plugin_delete(
@@ -360,6 +362,11 @@ pub async fn plugin_delete(
     )
     .await?;
     plugins.invalidate_cache().await;
+    if query.purge_data {
+        let _ = plugins.plugin_db().purge_plugin_db(&id).await?;
+    } else {
+        plugins.plugin_db().evict_plugin(&id).await;
+    }
     *content_registry.write().await =
         crate::storage::content::load_content_type_catalog(&db).await?;
     let _ = crate::l10n::CatalogRegistry::global()

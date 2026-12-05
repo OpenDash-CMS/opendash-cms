@@ -34089,3 +34089,307 @@ msgstr "Đồ thị template part vượt quá 128 lần xuất hiện."
 
 msgid "Template part graph exceeds depth 8."
 msgstr "Đồ thị template part vượt quá độ sâu 8."
+
+#: cms:s04-plugin-authoring
+msgid "Could not create the plugin."
+msgstr "Không thể tạo plugin."
+
+#: cms:s04-plugin-authoring
+msgid "Could not load plugin files."
+msgstr "Không thể tải danh sách tệp của plugin."
+
+#: cms:s04-plugin-authoring
+msgid "Could not read the plugin file."
+msgstr "Không thể đọc tệp plugin."
+
+#: cms:s04-plugin-authoring
+msgid "Could not save plugin file."
+msgstr "Không thể lưu tệp plugin."
+
+#: cms:s04-plugin-authoring
+msgid "Could not delete plugin file."
+msgstr "Không thể xóa tệp plugin."
+
+#: cms:s04-plugin-authoring
+msgid "Plugin validation failed."
+msgstr "Kiểm tra hợp lệ plugin thất bại."
+
+#: cms:s04-plugin-authoring
+msgid "Could not reload plugin from disk."
+msgstr "Không thể tải lại plugin từ đĩa."
+
+#: cms:s04-plugin-authoring
+msgid "Could not create plugin file."
+msgstr "Không thể tạo tệp plugin."
+
+#: cms:s04-plugin-authoring
+msgid "Validated plugin {{id}} ({{version}})."
+msgstr "Đã kiểm tra hợp lệ plugin {{id}} ({{version}})."
+
+#: cms:s04-plugin-authoring
+msgid "Reloaded plugin {{id}} ({{version}})."
+msgstr "Đã tải lại plugin {{id}} ({{version}})."
+
+#: cms:s04-plugin-authoring
+msgid "Plugin code editor"
+msgstr "Trình sửa mã plugin"
+
+#: cms:s04-plugin-authoring
+msgid "Select plugin"
+msgstr "Chọn plugin"
+
+#: cms:s04-plugin-authoring
+msgid "{{name}} ({{id}})"
+msgstr "{{name}} ({{id}})"
+
+#: cms:s04-plugin-authoring
+msgid "Back to Plugins"
+msgstr "Quay lại Plugin"
+
+#: cms:s04-plugin-authoring
+msgid "Validate"
+msgstr "Kiểm tra"
+
+#: cms:s04-plugin-authoring
+msgid "This plugin was installed from a ZIP archive and is read-only. Create or install a folder plugin to edit code."
+msgstr "Plugin này được cài từ gói ZIP nên chỉ đọc. Hãy tạo hoặc cài plugin thư mục để sửa mã nguồn."
+
+#: cms:s04-plugin-authoring
+msgid "Safe Mode is active; plugin files cannot be modified."
+msgstr "Chế độ An toàn đang bật; không thể chỉnh sửa tệp plugin."
+
+#: cms:s04-plugin-authoring
+msgid "No folder plugins found on disk."
+msgstr "Không tìm thấy plugin thư mục nào trên đĩa."
+
+#: cms:s04-plugin-authoring
+msgid "Plugin files"
+msgstr "Tệp của plugin"
+
+#: cms:s04-plugin-authoring
+msgid "e.g. assets/widget.css"
+msgstr "vd: assets/widget.css"
+
+#: cms:s04-plugin-authoring
+msgid "New plugin file path"
+msgstr "Đường dẫn tệp plugin mới"
+
+#: cms:s04-plugin-authoring
+msgid "Add file"
+msgstr "Thêm tệp"
+
+#: cms:s04-plugin-authoring
+msgid "Delete plugin file"
+msgstr "Xóa tệp plugin"
+
+#: cms:s04-plugin-authoring
+msgid "New Plugin"
+msgstr "Plugin mới"
+
+#: cms:s04-plugin-authoring
+msgid "Slug is required."
+msgstr "Cần nhập slug."
+
+#: cms:s04-plugin-authoring
+msgid "Creating plugin..."
+msgstr "Đang tạo plugin..."
+
+#: cms:s04-plugin-authoring
+msgid "Plugin slug"
+msgstr "Slug của plugin"
+
+#: cms:s04-plugin-authoring
+msgid "e.g. mini-shop"
+msgstr "vd: mini-shop"
+
+#: cms:s04-plugin-authoring
+msgid "Mini Shop"
+msgstr "Cửa hàng Mini"
+
+#: cms:s04-plugin-authoring
+msgid "Starter template"
+msgstr "Mẫu khởi tạo"
+
+#: cms:s04-plugin-authoring
+msgid "Basic hook handler"
+msgstr "Xử lý hook cơ bản"
+
+#: cms:s04-plugin-authoring
+msgid "HTTP routes + SQLite database"
+msgstr "HTTP routes + CSDL SQLite"
+
+#: cms:s04-plugin-authoring
+msgid "Create Plugin"
+msgstr "Tạo Plugin"
+
+#: cms:s04-plugin-authoring
+msgid "Also permanently delete this plugin's isolated SQLite database (purge_data)"
+msgstr "Đồng thời xóa vĩnh viễn CSDL SQLite riêng của plugin này (purge_data)"
+
+#: cms:s04-plugin-authoring
+msgid "plugin_code:write allows creating and editing server-side folder plugins and plugin.js."
+msgstr "plugin_code:write cho phép tạo và chỉnh sửa plugin thư mục cùng tệp plugin.js phía máy chủ."
+
+#: cms:error-codes
+msgid "Plugin DB source missing for snapshot."
+msgstr "Thiếu nguồn CSDL plugin cho snapshot."
+
+#: cms:error-codes
+msgid "Could not read plugin DB directory."
+msgstr "Không đọc được thư mục CSDL plugin."
+
+#: cms:error-codes
+msgid "Could not list plugin DB directory."
+msgstr "Không liệt kê được thư mục CSDL plugin."
+
+#: cms:error-codes
+msgid "Failed reading plugin DB directory entry."
+msgstr "Lỗi đọc mục CSDL plugin."
+
+#: cms:error-codes
+msgid "Could not inspect plugin DB file."
+msgstr "Không kiểm tra được tệp CSDL plugin."
+
+#: cms:error-codes
+msgid "The path escapes the package directory."
+msgstr "Đường dẫn vượt ra ngoài thư mục gói."
+
+#: cms:error-codes
+msgid "The package folder contains an invalid symlink."
+msgstr "Thư mục gói chứa symlink không hợp lệ."
+
+#: cms:error-codes
+msgid "Plugin not installed."
+msgstr "Plugin chưa được cài đặt."
+
+#: cms:error-codes
+msgid "Batch must contain between 1 and 50 files."
+msgstr "Batch phải chứa từ 1 đến 50 tệp."
+
+#: cms:error-codes
+msgid "Batch payload exceeds size limit."
+msgstr "Tổng dung lượng batch vượt quá giới hạn."
+
+#: cms:error-codes
+msgid "The plugin folder was modified concurrently; please retry."
+msgstr "Thư mục plugin vừa bị sửa đổi đồng thời; vui lòng thử lại."
+
+#: cms:error-codes
+msgid "Plugin has no folder on disk to validate."
+msgstr "Plugin không có thư mục trên đĩa để kiểm tra."
+
+#: cms:error-codes
+msgid "Invalid plugin file path."
+msgstr "Đường dẫn tệp plugin không hợp lệ."
+
+#: cms:error-codes
+msgid "Hidden or ignored paths cannot be edited."
+msgstr "Không thể chỉnh sửa đường dẫn ẩn hoặc bị bỏ qua."
+
+#: cms:error-codes
+msgid "Folder plugin slug is missing or invalid."
+msgstr "Slug thư mục của plugin bị thiếu hoặc không hợp lệ."
+
+#: cms:error-codes
+msgid "Plugin folder not found on disk."
+msgstr "Không tìm thấy thư mục plugin trên đĩa."
+
+#: cms:error-codes
+msgid "The plugin folder contains an invalid symlink."
+msgstr "Thư mục plugin chứa symlink không hợp lệ."
+
+#: cms:error-codes
+msgid "Plugin was installed from a ZIP archive and is read-only; only folder plugins can be edited."
+msgstr "Plugin này cài từ tệp ZIP nên chỉ đọc; chỉ plugin thư mục mới sửa được."
+
+#: cms:error-codes
+msgid "Plugin is read-only."
+msgstr "Plugin ở trạng thái chỉ đọc."
+
+#: cms:error-codes
+msgid "Plugin has no editable folder on disk."
+msgstr "Plugin không có thư mục chỉnh sửa trên đĩa."
+
+#: cms:error-codes
+msgid "Plugin has no editable directory on disk."
+msgstr "Plugin không có thư mục chỉnh sửa trên đĩa."
+
+#: cms:error-codes
+msgid "Plugin directory nesting is too deep."
+msgstr "Thư mục plugin lồng quá sâu."
+
+#: cms:error-codes
+msgid "Plugin directory contains an invalid symlink."
+msgstr "Thư mục plugin chứa symlink không hợp lệ."
+
+#: cms:error-codes
+msgid "Plugin file contains an invalid symlink."
+msgstr "Tệp plugin chứa symlink không hợp lệ."
+
+#: cms:error-codes
+msgid "Invalid plugin path."
+msgstr "Đường dẫn plugin không hợp lệ."
+
+#: cms:error-codes
+msgid "Plugin exceeds 256 files."
+msgstr "Plugin vượt quá giới hạn 256 tệp."
+
+#: cms:error-codes
+msgid "Plugin total size exceeds 10 MiB."
+msgstr "Tổng dung lượng plugin vượt quá 10 MiB."
+
+#: cms:error-codes
+msgid "manifest.json must be valid UTF-8."
+msgstr "manifest.json phải là UTF-8 hợp lệ."
+
+#: cms:error-codes
+msgid "Invalid plugin folder slug."
+msgstr "Slug thư mục plugin không hợp lệ."
+
+#: cms:error-codes
+msgid "Plugin ID or folder already exists."
+msgstr "ID plugin hoặc thư mục đã tồn tại."
+
+#: cms:error-codes
+msgid "Plugin folder already exists."
+msgstr "Thư mục plugin đã tồn tại."
+
+#: cms:error-codes
+msgid "Plugin does not support direct file reads."
+msgstr "Plugin không hỗ trợ đọc tệp trực tiếp."
+
+#: cms:error-codes
+msgid "Binary plugin files cannot be read as UTF-8 text."
+msgstr "Không thể đọc tệp plugin nhị phân dưới dạng văn bản UTF-8."
+
+#: cms:error-codes
+msgid "Plugin file not found."
+msgstr "Không tìm thấy tệp plugin."
+
+#: cms:error-codes
+msgid "Failed to read bounded plugin text file."
+msgstr "Không thể đọc tệp văn bản plugin trong giới hạn kích thước."
+
+#: cms:error-codes
+msgid "Plugin file is not valid UTF-8."
+msgstr "Tệp plugin không phải UTF-8 hợp lệ."
+
+#: cms:error-codes
+msgid "Plugin file exceeds 512 KiB text limit."
+msgstr "Tệp plugin vượt quá giới hạn văn bản 512 KiB."
+
+#: cms:error-codes
+msgid "This file path cannot be modified via the text editor."
+msgstr "Không thể chỉnh sửa đường dẫn tệp này qua trình sửa văn bản."
+
+#: cms:error-codes
+msgid "Cannot delete essential file '{0}'."
+msgstr "Không thể xóa tệp thiết yếu '{0}'."
+
+#: cms:error-codes
+msgid "File '{0}' is not editable as text."
+msgstr "Tệp '{0}' không thể sửa dưới dạng văn bản."
+
+#: cms:error-codes
+msgid "manifest.json id '{0}' must match plugin '{1}'."
+msgstr "id trong manifest.json '{0}' phải khớp plugin '{1}'."

@@ -100,10 +100,10 @@ fn validates_manifest_schema_v3_features_and_rejects_misuse() {
     hook_in_filters["filters"] = serde_json::json!(["content/after_publish"]);
     assert!(PluginManifest::from_json_str(&hook_in_filters.to_string()).is_err());
 
-    // Rejects combining content_delete and kv_delete in the same action
+    // Allows combining content_delete and kv_delete in the same action (ERR_MIXED_WRITE_SCOPE lifted in Package 2)
     let mut mixed_caps = valid_v3.clone();
     mixed_caps["actions"][0]["capabilities"] = serde_json::json!(["content_delete", "kv_delete"]);
-    assert!(PluginManifest::from_json_str(&mixed_caps.to_string()).is_err());
+    assert!(PluginManifest::from_json_str(&mixed_caps.to_string()).is_ok());
 }
 
 #[test]

@@ -348,7 +348,7 @@ impl PluginPackage {
         }
     }
 
-    pub(super) fn finish_from_file_map(
+    pub(crate) fn finish_from_file_map(
         files: BTreeMap<String, Vec<u8>>,
         engine: &Engine,
     ) -> Result<Self, &'static str> {

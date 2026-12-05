@@ -33,7 +33,7 @@ pub(crate) struct ListedThemeFile {
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
-pub(super) struct PutFileBody {
+pub(crate) struct PutFileBody {
     pub content: String,
 }
 
@@ -382,50 +382,7 @@ pub(crate) fn list_dir_entries(
     Ok(())
 }
 
-pub(crate) fn ensure_safe_parent_dirs(theme_dir: &Path, target: &Path) -> ApiResult<()> {
-    let parent = target
-        .parent()
-        .ok_or_else(|| ApiError::bad_request("Invalid file path."))?;
-    let rel_parent = parent
-        .strip_prefix(theme_dir)
-        .map_err(|_| ApiError::bad_request("The path escapes the theme directory."))?;
-    let mut cur = theme_dir.to_path_buf();
-    crate::secrets::ensure_no_reparse_or_symlink(&cur)
-        .map_err(|_| ApiError::bad_request("The theme folder contains an invalid symlink."))?;
-    for comp in rel_parent.components() {
-        cur.push(comp);
-        if fs::symlink_metadata(&cur).is_ok() {
-            crate::secrets::ensure_no_reparse_or_symlink(&cur).map_err(|_| {
-                ApiError::bad_request("The parent directory contains an invalid symlink.")
-            })?;
-            if !cur.is_dir() {
-                return Err(ApiError::conflict(
-                    "The parent path conflicts with an existing file.",
-                ));
-            }
-        } else {
-            fs::create_dir(&cur).map_err(crate::package_fs::io_error)?;
-        }
-    }
-    Ok(())
-}
-
-pub(crate) fn write_file_atomic(target: &Path, bytes: &[u8]) -> ApiResult<()> {
-    let parent = target
-        .parent()
-        .ok_or_else(|| ApiError::bad_request("Invalid file path."))?;
-    let tmp_name = format!(
-        ".opendash-edit-{}.tmp",
-        crate::auth::generate_random_token()
-    );
-    let tmp = parent.join(tmp_name);
-    let mut file = fs::File::create(&tmp).map_err(crate::package_fs::io_error)?;
-    file.write_all(bytes).map_err(crate::package_fs::io_error)?;
-    file.sync_all().map_err(crate::package_fs::io_error)?;
-    drop(file);
-    rename(&tmp, target).map_err(crate::package_fs::io_error)?;
-    Ok(())
-}
+pub(crate) use crate::package_fs::{ensure_safe_parent_dirs, write_file_atomic};
 
 /// Display copies of host-generated warnings; raw receipt strings remain unchanged.
 pub(super) async fn display_warnings(

@@ -39,6 +39,142 @@ export async function runPlugin(
   });
 }
 
+export interface PluginEditorFileEntry {
+  path: string;
+  kind: string;
+  size: number;
+  editable: boolean;
+  binary: boolean;
+  mtime: number | null;
+  etag: string;
+}
+
+export interface PluginEditorListResponse {
+  plugin_id: string;
+  folder_slug: string | null;
+  enabled: boolean;
+  editable: boolean;
+  readonly_reason: string | null;
+  files: PluginEditorFileEntry[];
+}
+
+export interface ReadPluginFileResponse {
+  path: string;
+  content: string;
+  size: number;
+  etag: string;
+  kind: string;
+  editable: boolean;
+}
+
+export interface SavePluginFileResponse {
+  path: string;
+  etag: string;
+  created: boolean;
+  synced: boolean;
+  version: string;
+}
+
+export interface CreatePluginResponse {
+  plugin_id: string;
+  folder_slug: string;
+  version: string;
+  files: PluginEditorFileEntry[];
+}
+
+const encodePluginPath = (relPath: string): string =>
+  relPath.split('/').filter(Boolean).map(encodeURIComponent).join('/');
+
+export function createPlugin(
+  payload: { slug: string; name?: string; description?: string; template?: string },
+  csrfToken: string,
+): Promise<CreatePluginResponse> {
+  return requestJson<CreatePluginResponse>('/api/admin/plugins/create', {
+    method: 'POST',
+    contentType: 'application/json',
+    csrfToken,
+    body: JSON.stringify(payload),
+    defaultErrorMessage: __('Could not create the plugin.'),
+  });
+}
+
+export function listPluginFiles(id: string): Promise<PluginEditorListResponse> {
+  return requestJson<PluginEditorListResponse>(`/api/admin/plugins/${encodeURIComponent(id)}/files`, {
+    method: 'GET',
+    defaultErrorMessage: __('Could not load plugin files.'),
+  });
+}
+
+export function readPluginFile(id: string, relPath: string): Promise<ReadPluginFileResponse> {
+  return requestJson<ReadPluginFileResponse>(
+    `/api/admin/plugins/${encodeURIComponent(id)}/files/${encodePluginPath(relPath)}`,
+    {
+      method: 'GET',
+      defaultErrorMessage: __('Could not read the plugin file.'),
+    },
+  );
+}
+
+export function savePluginFile(
+  id: string,
+  relPath: string,
+  content: string,
+  csrfToken: string,
+  opts?: { ifMatch?: string; ifNoneMatch?: '*' },
+): Promise<SavePluginFileResponse> {
+  return requestJson<SavePluginFileResponse>(
+    `/api/admin/plugins/${encodeURIComponent(id)}/files/${encodePluginPath(relPath)}`,
+    {
+      method: 'PUT',
+      contentType: 'application/json',
+      csrfToken,
+      ifMatch: opts?.ifMatch,
+      ifNoneMatch: opts?.ifNoneMatch,
+      body: JSON.stringify({ content }),
+      defaultErrorMessage: __('Could not save plugin file.'),
+    },
+  );
+}
+
+export async function deletePluginFile(
+  id: string,
+  relPath: string,
+  ifMatch: string,
+  csrfToken: string,
+): Promise<void> {
+  await requestJson<{ deleted: boolean }>(
+    `/api/admin/plugins/${encodeURIComponent(id)}/files/${encodePluginPath(relPath)}`,
+    {
+      method: 'DELETE',
+      csrfToken,
+      ifMatch,
+      defaultErrorMessage: __('Could not delete plugin file.'),
+    },
+  );
+}
+
+export function validatePluginDisk(
+  id: string,
+  csrfToken: string,
+): Promise<{ plugin_id: string; folder_slug: string; valid: boolean; version: string }> {
+  return requestJson(`/api/admin/plugins/${encodeURIComponent(id)}/validate`, {
+    method: 'POST',
+    csrfToken,
+    defaultErrorMessage: __('Plugin validation failed.'),
+  });
+}
+
+export function reloadPluginFromDisk(
+  id: string,
+  csrfToken: string,
+): Promise<{ reloaded: boolean; plugin_id: string; folder_slug: string; version: string; enabled: boolean }> {
+  return requestJson(`/api/admin/plugins/${encodeURIComponent(id)}/reload`, {
+    method: 'POST',
+    csrfToken,
+    defaultErrorMessage: __('Could not reload plugin from disk.'),
+  });
+}
+
 export async function disablePlugin(id: string, csrfToken: string): Promise<void> {
   await requestText(`/api/admin/plugins/${encodeURIComponent(id)}/disable`, {
     method: 'POST',
@@ -87,8 +223,10 @@ export async function deletePlugin(
   id: string,
   casVersion: number,
   csrfToken: string,
+  purgeData = false,
 ): Promise<void> {
-  await requestText(`/api/admin/plugins/${encodeURIComponent(id)}`, {
+  const suffix = purgeData ? '?purge_data=true' : '';
+  await requestText(`/api/admin/plugins/${encodeURIComponent(id)}${suffix}`, {
     method: 'DELETE',
     csrfToken,
     ifMatch: `"${casVersion}"`,

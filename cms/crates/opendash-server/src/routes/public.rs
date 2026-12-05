@@ -121,6 +121,7 @@ pub(crate) async fn render_home_for_locale(
     }
 }
 
+#[allow(clippy::too_many_arguments)]
 pub async fn public_fallback_with_admin_bar(
     State(db): State<SqlitePool>,
     State(hooks): State<Arc<HookDispatcher>>,
@@ -130,11 +131,42 @@ pub async fn public_fallback_with_admin_bar(
     themes_root: Option<Extension<ThemeStoreRoot>>,
     telemetry: Option<Extension<Arc<crate::redirects::RedirectTelemetryBuffer>>>,
     search_limiter: Option<Extension<SearchRateLimiter>>,
+    rate_limiter: Option<Extension<crate::routes::extensions::ExtensionRouteRateLimiter>>,
+    listener_origin: Option<Extension<crate::routes::contact::ExpectedListenerOrigin>>,
     peer: Option<Extension<ConnectInfo<SocketAddr>>>,
     headers: HeaderMap,
     method: axum::http::Method,
     axum::extract::OriginalUri(uri): axum::extract::OriginalUri,
+    body: axum::body::Bytes,
 ) -> ApiResult<Response> {
+    if matches!(
+        method,
+        axum::http::Method::POST
+            | axum::http::Method::PUT
+            | axum::http::Method::PATCH
+            | axum::http::Method::DELETE
+    ) {
+        let peer_ref = peer.as_ref().map(|Extension(p)| p);
+        let limiter_ref = rate_limiter.as_ref().map(|Extension(l)| l);
+        let origin_ref = listener_origin.as_ref().map(|Extension(o)| o);
+        let theme_dir = themes_root.as_ref().map(|Extension(r)| r.0.as_path());
+        if let Some(resp) = crate::routes::extensions::try_dispatch_root_mutation(
+            &state,
+            theme_dir,
+            limiter_ref,
+            origin_ref,
+            peer_ref,
+            &method,
+            &headers,
+            &uri,
+            &body,
+            &csp_policy,
+        )
+        .await?
+        {
+            return Ok(resp);
+        }
+    }
     let db_ref = db.clone();
     let headers_ref = headers.clone();
     let resp = crate::routes::seo::public_fallback(
@@ -152,6 +184,13 @@ pub async fn public_fallback_with_admin_bar(
         axum::extract::OriginalUri(uri),
     )
     .await?;
+    if resp
+        .extensions()
+        .get::<crate::routes::extensions::PluginRouteResponseMarker>()
+        .is_some()
+    {
+        return Ok(resp);
+    }
     Ok(
         crate::routes::public_content::admin_bar::maybe_inject_admin_bar(
             resp,

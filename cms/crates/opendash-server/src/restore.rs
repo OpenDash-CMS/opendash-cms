@@ -155,6 +155,13 @@ fn resolve_logical_dest(
             }
             Ok(p)
         }
+        BackupFileKind::PluginDb => {
+            let mut p = stage_root.join("database").join("plugins");
+            if let Some(fname) = segments.get(1) {
+                p.push(fname);
+            }
+            Ok(p)
+        }
     }
 }
 
@@ -207,6 +214,8 @@ pub async fn restore_to_new_root(
                 if let Some(subdir_dir) = parent.parent() {
                     ensure_private_directory_tree(subdir_dir)?;
                 }
+            } else if record.kind == BackupFileKind::PluginDb {
+                ensure_private_directory_tree(&stage_root.join("database"))?;
             }
             ensure_private_directory_tree(parent)?;
         }
@@ -255,7 +264,7 @@ pub async fn restore_to_new_root(
         drop(dst);
         if matches!(
             record.kind,
-            BackupFileKind::ExtensionSecret | BackupFileKind::SmtpSecret
+            BackupFileKind::ExtensionSecret | BackupFileKind::SmtpSecret | BackupFileKind::PluginDb
         ) {
             ensure_no_reparse_or_symlink(&dest_path)?;
             crate::secrets::verify_file_acl(&dest_path)?;
@@ -320,6 +329,15 @@ pub async fn restore_to_new_root(
     crate::api_audit::clear_audit_logs(&staged_paths.runtime_dir());
     crate::storage_migration::convert_restored_root(&staged_paths).await?;
     crate::storage::restore::verify_restored_db_references(&stage_db_path, &stage_root).await?;
+    for record in validated
+        .manifest
+        .files
+        .iter()
+        .filter(|r| r.kind == BackupFileKind::PluginDb)
+    {
+        let db_path = resolve_logical_dest(&stage_root, record, validated.manifest.format_version)?;
+        crate::storage::plugin_db::verify_restored_plugin_db(&db_path).await?;
+    }
 
     if policy.failpoint == Some(RestoreFailpoint::AfterDbSanitize) {
         return Err(ApiError::internal("Simulated failpoint: AfterDbSanitize"));

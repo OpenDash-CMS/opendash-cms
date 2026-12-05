@@ -322,6 +322,8 @@ pub async fn update_plugin(
 pub struct DeletePluginQuery {
     #[serde(default)]
     pub delete_files: Option<bool>,
+    #[serde(default)]
+    pub purge_data: Option<bool>,
 }
 pub async fn delete_plugin(
     AdmittedMutation(_lease): AdmittedMutation,
@@ -348,9 +350,16 @@ pub async fn delete_plugin(
     )
     .await?;
     manager.invalidate_cache().await;
+    let purge_data = query.purge_data.unwrap_or(false) && query.delete_files != Some(false);
+    if purge_data {
+        let _ = manager.plugin_db().purge_plugin_db(&id).await?;
+    } else {
+        manager.plugin_db().evict_plugin(&id).await;
+    }
+    let data_preserved = !purge_data;
     let mut response=Json(if query.delete_files==Some(false) {
         serde_json::json!({"unregistered":true,"package_id":id,"files_preserved":true,"data_preserved":true,"cleanup_pending":result.cleanup_pending})
-    } else {serde_json::json!({"deleted":true,"package_id":id,"data_preserved":true,"cleanup_pending":result.cleanup_pending})}).into_response();
+    } else {serde_json::json!({"deleted":true,"package_id":id,"data_preserved":data_preserved,"cleanup_pending":result.cleanup_pending})}).into_response();
     if query.delete_files == Some(false) {
         response
             .headers_mut()
@@ -375,6 +384,7 @@ pub async fn unregister_plugin(
         id,
         HostQuery(DeletePluginQuery {
             delete_files: Some(false),
+            purge_data: Some(false),
         }),
         headers,
     )
