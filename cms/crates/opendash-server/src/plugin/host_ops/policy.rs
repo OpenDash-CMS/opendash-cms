@@ -188,6 +188,23 @@ pub fn check_read_policy(
         HostReadRequest::TemplateRender { .. } => {
             template_ops::check_template_render_policy(execution_mode)?;
         }
+        req @ (HostReadRequest::CustomHookEmit(_)
+        | HostReadRequest::CustomFilterApply(_)
+        | HostReadRequest::MediaUpload(_)
+        | HostReadRequest::MediaDelete(_)
+        | HostReadRequest::TaxonomyCreate(_)
+        | HostReadRequest::TaxonomyUpdate(_)
+        | HostReadRequest::TaxonomyDelete(_)
+        | HostReadRequest::JobEnqueue(_)
+        | HostReadRequest::JobStatus(_)) => {
+            custom_hook_ops::check_p4_read_policy(
+                manifest,
+                execution_mode,
+                principal,
+                action_caps,
+                req,
+            )?;
+        }
     }
     Ok(())
 }
@@ -409,6 +426,7 @@ pub fn handle_host_call(ctx: &mut HostContext, req_json: &str) -> HostOperationR
             limit,
             offset,
             published_only,
+            ext,
         } => dispatch_host_read(
             ctx,
             HostReadRequest::ContentList {
@@ -417,6 +435,7 @@ pub fn handle_host_call(ctx: &mut HostContext, req_json: &str) -> HostOperationR
                 limit,
                 offset,
                 published_only,
+                ext,
             },
         ),
         HostOperationRequest::ContentTrashGet {
@@ -558,9 +577,12 @@ pub fn handle_host_call(ctx: &mut HostContext, req_json: &str) -> HostOperationR
             });
             HostOperationResponse::ok_data(json!({ "staged": true }))
         }
-        other => match customer_ops::try_dispatch_customer_host_op(ctx, other) {
+        other => match custom_hook_ops::try_dispatch_ext_host_op(ctx, other) {
             Ok(resp) => resp,
-            Err(_) => HostOperationResponse::err("Unsupported host operation."),
+            Err(rest) => match customer_ops::try_dispatch_customer_host_op(ctx, rest) {
+                Ok(resp) => resp,
+                Err(_) => HostOperationResponse::err("Unsupported host operation."),
+            },
         },
     }
 }

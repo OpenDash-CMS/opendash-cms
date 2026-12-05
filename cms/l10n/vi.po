@@ -15406,12 +15406,12 @@ msgid "The HTTP header count exceeds 50."
 msgstr "Số lượng header HTTP vượt quá 50."
 
 #: server:error:plugin.the_http_request_body_exceeds_1_mb
-msgid "The HTTP request body exceeds 1 MB."
-msgstr "Body request HTTP vượt quá giới hạn 1 MB."
+msgid "The HTTP request body exceeds 4 MiB."
+msgstr "Body request HTTP vượt quá giới hạn 4 MiB."
 
 #: server:error:plugin.the_http_response_exceeds_the_1_mb_limit
-msgid "The HTTP response exceeds the 1 MB limit."
-msgstr "Response HTTP vượt quá giới hạn 1 MB."
+msgid "The HTTP response exceeds the 4 MiB limit."
+msgstr "Response HTTP vượt quá giới hạn 4 MiB."
 
 #: server:error:plugin.the_http_response_is_not_valid_utf_8
 msgid "The HTTP response is not valid UTF-8."

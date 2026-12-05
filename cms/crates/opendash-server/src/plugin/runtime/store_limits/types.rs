@@ -64,18 +64,48 @@ impl std::error::Error for PluginError {}
 
 pub const MAX_PUBLIC_RENDER_INVOCATIONS: usize = 4;
 
+pub const MAX_NESTED_CUSTOM_HOOK_INVOCATIONS: usize = 8;
+
+#[derive(Clone, Default)]
+pub struct RuntimeExecExtras {
+    pub dispatch_depth: u8,
+    pub upload_scope_id: Option<String>,
+    pub has_active_mutation_lease: bool,
+}
+
+#[derive(Clone, Default)]
+pub struct HostReadExtras {
+    pub dispatch_depth: u8,
+    pub actor_user_id: Option<i64>,
+    pub remaining_budget: Option<Duration>,
+    pub hook_dispatcher: Option<std::sync::Weak<crate::hooks::HookDispatcher>>,
+    pub upload_scope_id: Option<String>,
+    pub has_active_mutation_lease: bool,
+    pub temp_uploads: Option<Arc<crate::routes::extensions::TempUploadStore>>,
+    pub media_store: Option<Arc<crate::media::MediaStore>>,
+    pub coordinator: Option<Arc<crate::operations::SiteCoordinator>>,
+    pub job_enqueued_flag: Arc<AtomicBool>,
+}
+
 #[derive(Clone)]
 pub struct PluginRuntime {
     pub(crate) engine: Engine,
     pub(crate) admin_semaphore: Arc<Semaphore>,
     pub(crate) background_public_semaphore: Arc<Semaphore>,
     pub(crate) public_render_semaphore: Arc<Semaphore>,
+    pub(crate) nested_custom_hook_semaphore: Arc<Semaphore>,
     pub(crate) active_workers: Arc<AtomicUsize>,
+    pub(crate) job_wakeup: Arc<tokio::sync::Notify>,
     pub(crate) secrets_root: PathBuf,
     pub(crate) plugins_root: Option<PathBuf>,
     pub(crate) themes_root: Option<PathBuf>,
     pub(crate) plugin_db: Arc<crate::storage::plugin_db::PluginDbManager>,
     pub(crate) smtp_service: Option<Arc<crate::smtp::SmtpService>>,
+    pub(crate) hook_dispatcher:
+        Option<Arc<std::sync::OnceLock<std::sync::Weak<crate::hooks::HookDispatcher>>>>,
+    pub(crate) temp_uploads: Option<Arc<crate::routes::extensions::TempUploadStore>>,
+    pub(crate) media_store: Option<Arc<crate::media::MediaStore>>,
+    pub(crate) coordinator: Option<Arc<crate::operations::SiteCoordinator>>,
     pub(crate) worker_pool: Arc<crate::plugin::runtime::WarmWorkerPool>,
 }
 

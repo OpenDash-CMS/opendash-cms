@@ -84,6 +84,8 @@ pub struct HostContext {
     pub staged_content_commands: Vec<StagedContentCommand>,
     pub staged_lifecycle_command: Option<StagedLifecycleCommand>,
     pub action_capabilities: Option<Vec<String>>,
+    pub dispatch_depth: u8,
+    pub p4_counters: HostP4Counters,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -153,6 +155,8 @@ pub enum HostReadRequest {
         offset: Option<usize>,
         #[serde(default)]
         published_only: Option<bool>,
+        #[serde(flatten)]
+        ext: ContentListExtReq,
     },
     ContentTrashGet {
         type_key: String,
@@ -271,6 +275,15 @@ pub enum HostReadRequest {
         #[serde(default)]
         data: Value,
     },
+    CustomHookEmit(CustomHookEmitReq),
+    CustomFilterApply(CustomFilterApplyReq),
+    MediaUpload(MediaUploadReq),
+    MediaDelete(MediaDeleteReq),
+    TaxonomyCreate(TaxonomyCreateReq),
+    TaxonomyUpdate(TaxonomyUpdateReq),
+    TaxonomyDelete(TaxonomyDeleteReq),
+    JobEnqueue(JobEnqueueReq),
+    JobStatus(JobStatusReq),
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -367,6 +380,8 @@ pub enum HostOperationRequest {
         offset: Option<usize>,
         #[serde(default)]
         published_only: Option<bool>,
+        #[serde(flatten)]
+        ext: ContentListExtReq,
     },
     ContentTrashGet {
         type_key: String,
@@ -516,6 +531,15 @@ pub enum HostOperationRequest {
         level: String,
         message: String,
     },
+    CustomHookEmit(CustomHookEmitReq),
+    CustomFilterApply(CustomFilterApplyReq),
+    MediaUpload(MediaUploadReq),
+    MediaDelete(MediaDeleteReq),
+    TaxonomyCreate(TaxonomyCreateReq),
+    TaxonomyUpdate(TaxonomyUpdateReq),
+    TaxonomyDelete(TaxonomyDeleteReq),
+    JobEnqueue(JobEnqueueReq),
+    JobStatus(JobStatusReq),
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]

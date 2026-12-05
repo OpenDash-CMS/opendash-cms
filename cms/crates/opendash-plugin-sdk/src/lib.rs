@@ -1,8 +1,11 @@
 pub mod abi;
 pub mod host;
 pub mod host_ext;
+pub mod host_p4;
 #[cfg(not(target_arch = "wasm32"))]
 pub mod mock;
+#[cfg(not(target_arch = "wasm32"))]
+pub mod mock_ext;
 pub mod types;
 
 pub use serde_json;
@@ -22,6 +25,12 @@ pub use host_ext::{
     customer_get_by_email, customer_list, customer_update, customer_update_meta,
     customer_verify_password, db_batch, db_exec, db_query, db_query_one, mail_send,
     render_template,
+};
+pub use host_p4::{
+    ContentListQuery, ContentListSort, JobEnqueueInput, JobEnqueueResult, MediaUploadInput,
+    PluginJobRecord, TaxonomyCreateInput, TaxonomyUpdateInput, content_list_extended,
+    custom_filter_apply, custom_hook_emit, job_enqueue, job_status, media_delete, media_upload,
+    taxonomy_create, taxonomy_delete, taxonomy_update,
 };
 #[cfg(not(target_arch = "wasm32"))]
 pub use mock::{MockHost, MockHostOutcome, run_in_mock_host};

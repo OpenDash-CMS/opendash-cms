@@ -102,6 +102,27 @@ pub(super) const OD_BOOTSTRAP_JS: &str = r#"
   const _actions = Object.create(null);
   const _routes = Object.create(null);
   const _crons = Object.create(null);
+  const _jobs = Object.create(null);
+  let _hookSeq = 0;
+  const _CORE_FILTERS = new Set([
+    "filter:render/head",
+    "filter:render/footer",
+    "filter:render/slot",
+    "filter:seo/head",
+    "filter:entry/view",
+    "filter:contact/before_submit",
+    "filter:excerpt/generate",
+    "filter:content/prepare_save",
+  ]);
+
+  function _insertSorted(map, name, fn, priority) {
+    const pri = (priority !== undefined && priority !== null && Number.isFinite(Number(priority)))
+      ? Math.trunc(Number(priority))
+      : 10;
+    if (!map[name]) map[name] = [];
+    map[name].push({ fn, priority: pri, seq: _hookSeq++ });
+    map[name].sort((a, b) => (a.priority - b.priority) || (a.seq - b.seq));
+  }
 
   function _invoke(opObj) {
     const raw = _rawHostCall(JSON.stringify(opObj));
@@ -137,15 +158,13 @@ pub(super) const OD_BOOTSTRAP_JS: &str = r#"
   }
 
   const odApi = Object.freeze({
-    on(event, handler) {
+    on(event, handler, priority) {
       _ensureReg("on", event, handler);
-      if (!_hooks[event]) _hooks[event] = [];
-      _hooks[event].push(handler);
+      _insertSorted(_hooks, event, handler, priority);
     },
-    addFilter(filterName, handler) {
+    addFilter(filterName, handler, priority) {
       _ensureReg("addFilter", filterName, handler);
-      if (!_filters[filterName]) _filters[filterName] = [];
-      _filters[filterName].push(handler);
+      _insertSorted(_filters, filterName, handler, priority);
     },
     addAction(actionId, handler) {
       _ensureReg("addAction", actionId, handler);
@@ -228,20 +247,28 @@ pub(super) const OD_BOOTSTRAP_JS: &str = r#"
       },
       list(params, maybeOpts) {
         let req;
+        const copyExt = (src) => {
+          if (src.locale !== undefined && src.locale !== null) req.locale = String(src.locale);
+          if (src.limit !== undefined && src.limit !== null) req.limit = Number(src.limit);
+          if (src.offset !== undefined && src.offset !== null) req.offset = Number(src.offset);
+          if (src.published_only !== undefined && src.published_only !== null) req.published_only = Boolean(src.published_only);
+          const taxKey = src.taxonomy_key !== undefined ? src.taxonomy_key : src.taxonomyKey;
+          if (taxKey !== undefined && taxKey !== null) req.taxonomy_key = String(taxKey);
+          const termSlug = src.term_slug !== undefined ? src.term_slug : src.termSlug;
+          if (termSlug !== undefined && termSlug !== null) req.term_slug = String(termSlug);
+          if (src.search !== undefined && src.search !== null) req.search = String(src.search);
+          if (src.sort !== undefined && src.sort !== null) req.sort = String(src.sort);
+          const ff = src.field_filters !== undefined ? src.field_filters : src.fieldFilters;
+          if (ff && typeof ff === "object" && !Array.isArray(ff)) req.field_filters = ff;
+        };
         if (typeof params === "string") {
           const opts = (maybeOpts && typeof maybeOpts === "object") ? maybeOpts : {};
           req = { op: "content_list", type_key: params };
-          if (opts.locale !== undefined && opts.locale !== null) req.locale = String(opts.locale);
-          if (opts.limit !== undefined && opts.limit !== null) req.limit = Number(opts.limit);
-          if (opts.offset !== undefined && opts.offset !== null) req.offset = Number(opts.offset);
-          if (opts.published_only !== undefined && opts.published_only !== null) req.published_only = Boolean(opts.published_only);
+          copyExt(opts);
         } else {
           const p = (params && typeof params === "object") ? params : {};
           req = { op: "content_list", type_key: String(p.type_key || "") };
-          if (p.locale !== undefined && p.locale !== null) req.locale = String(p.locale);
-          if (p.limit !== undefined && p.limit !== null) req.limit = Number(p.limit);
-          if (p.offset !== undefined && p.offset !== null) req.offset = Number(p.offset);
-          if (p.published_only !== undefined && p.published_only !== null) req.published_only = Boolean(p.published_only);
+          copyExt(p);
         }
         return _invoke(req).data;
       },
@@ -376,10 +403,21 @@ pub(super) const OD_BOOTSTRAP_JS: &str = r#"
       _ensureReg("onCron", jobId, fn);
       _crons[jobId] = fn;
     },
+    onJob(jobName, fn) {
+      _ensureReg("onJob", jobName, fn);
+      _jobs[jobName] = fn;
+    },
   });
 
   const odExtApi = typeof _buildSdkExt === "function" ? _buildSdkExt(_invoke) : {};
-  const odFrozenApi = Object.freeze(Object.assign({}, odApi, odExtApi));
+  const odMerged = Object.assign({}, odApi, odExtApi);
+  if (odApi.media && odExtApi.media) {
+    odMerged.media = Object.freeze(Object.assign({}, odApi.media, odExtApi.media));
+  }
+  if (odApi.taxonomy && odExtApi.taxonomy) {
+    odMerged.taxonomy = Object.freeze(Object.assign({}, odApi.taxonomy, odExtApi.taxonomy));
+  }
+  const odFrozenApi = Object.freeze(odMerged);
 
   Object.defineProperty(globalThis, "od", {
     value: odFrozenApi,
@@ -396,7 +434,8 @@ pub(super) const OD_BOOTSTRAP_JS: &str = r#"
       const jobId = typeof event === "string" && event.startsWith("cron:")
         ? event.slice("cron:".length)
         : String(event || "");
-      const fn = _crons[jobId] || (_hooks["cron:" + jobId] && _hooks["cron:" + jobId][0]);
+      const hookEntry = _hooks["cron:" + jobId] && _hooks["cron:" + jobId][0];
+      const fn = _crons[jobId] || (hookEntry ? hookEntry.fn : null);
       if (!fn) {
         return { ok: false, error_type: "invalid_output", error: "Không tìm thấy JS cron handler '" + jobId + "'." };
       }
@@ -404,11 +443,29 @@ pub(super) const OD_BOOTSTRAP_JS: &str = r#"
       return { ok: true, value: res === undefined ? { ok: true } : res };
     }
 
+    if (kind === "job") {
+      const p = env && typeof env === "object" && env.payload && typeof env.payload === "object"
+        ? env.payload
+        : {};
+      const jobName = typeof p.job_name === "string" && p.job_name.length > 0
+        ? p.job_name
+        : (typeof event === "string" && event.startsWith("job:")
+            ? event.slice("job:".length)
+            : String(event || ""));
+      const fn = _jobs[jobName];
+      if (!fn) {
+        return { ok: false, error_type: "invalid_output", error: "No JS job handler found for '" + jobName + "'." };
+      }
+      const res = await fn(p.payload !== undefined ? p.payload : null, env);
+      return { ok: true, value: res === undefined ? { ok: true } : res };
+    }
+
     if (kind === "action") {
       const actionId = typeof event === "string" && event.startsWith("action:")
         ? event.slice("action:".length)
         : String(event || "");
-      const fn = _actions[actionId] || (_hooks[event] && _hooks[event][0]);
+      const hookEntry = _hooks[event] && _hooks[event][0];
+      const fn = _actions[actionId] || (hookEntry ? hookEntry.fn : null);
       if (!fn) {
         return { ok: false, error_type: "invalid_output", error: "Không tìm thấy JS action handler '" + actionId + "'." };
       }
@@ -430,12 +487,27 @@ pub(super) const OD_BOOTSTRAP_JS: &str = r#"
 
     if (kind === "filter") {
       const list = _filters[event];
+      if (typeof event === "string" && !_CORE_FILTERS.has(event)) {
+        const p = env && env.payload && typeof env.payload === "object" ? env.payload : {};
+        let out = Object.prototype.hasOwnProperty.call(p, "value") ? p.value : null;
+        if (list && list.length > 0) {
+          for (let i = 0; i < list.length; i++) {
+            const h = list[i].fn ? list[i].fn : list[i];
+            const res = await h(out, p.context, env);
+            if (res !== undefined) {
+              out = res;
+            }
+          }
+        }
+        return { ok: true, value: out };
+      }
       if (!list || list.length === 0) {
         return { ok: true, value: null };
       }
       let out = null;
       for (let i = 0; i < list.length; i++) {
-        const res = await list[i](env);
+        const h = list[i].fn ? list[i].fn : list[i];
+        const res = await h(env);
         if (res !== undefined) {
           out = res;
         }
@@ -450,7 +522,8 @@ pub(super) const OD_BOOTSTRAP_JS: &str = r#"
       }
       let out = {};
       for (let i = 0; i < list.length; i++) {
-        const res = await list[i](env);
+        const h = list[i].fn ? list[i].fn : list[i];
+        const res = await h(env);
         if (res !== undefined) {
           out = res;
         }
@@ -467,7 +540,8 @@ pub(super) const OD_BOOTSTRAP_JS: &str = r#"
     }
     let out = event === "content/before_save" ? { decision: "allow" } : { ok: true };
     for (let i = 0; i < hookList.length; i++) {
-      const res = await hookList[i](env);
+      const h = hookList[i].fn ? hookList[i].fn : hookList[i];
+      const res = await h(env);
       if (res !== undefined) {
         out = res;
         if (event === "content/before_save" && res && typeof res === "object" && res.decision === "veto") {

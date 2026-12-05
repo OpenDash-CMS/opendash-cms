@@ -68,7 +68,7 @@ impl ExtensionRuntimeKind {
 }
 
 /// Canonical lifecycle events, filters, and actions emitted by OpenDash.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
 pub enum HookEvent {
     #[serde(rename = "page/after_save")]
     PageAfterSave,
@@ -139,16 +139,41 @@ impl HookEvent {
     }
 
     pub fn is_filter(self) -> bool {
-        matches!(
-            self,
+        match self {
             Self::FilterContentPrepareSave
-                | Self::FilterContactBeforeSubmit
-                | Self::FilterSeoHead
-                | Self::FilterEntryView
-                | Self::FilterRenderHead
-                | Self::FilterRenderFooter
-                | Self::FilterRenderSlot
-        )
+            | Self::FilterContactBeforeSubmit
+            | Self::FilterSeoHead
+            | Self::FilterEntryView
+            | Self::FilterRenderHead
+            | Self::FilterRenderFooter
+            | Self::FilterRenderSlot => true,
+            _ => false,
+        }
+    }
+
+    pub fn from_str(raw: &str) -> Option<Self> {
+        Some(match raw {
+            "page/after_save" => Self::PageAfterSave,
+            "content/before_save" => Self::ContentBeforeSave,
+            "content/after_save" => Self::ContentAfterSave,
+            "plugin/manual_run" => Self::PluginManualRun,
+            "content/after_delete" => Self::ContentAfterDelete,
+            "content/after_publish" => Self::ContentAfterPublish,
+            "content/after_unpublish" => Self::ContentAfterUnpublish,
+            "contact/after_submit" => Self::ContactAfterSubmit,
+            "plugin/after_enable" => Self::PluginAfterEnable,
+            "plugin/after_disable" => Self::PluginAfterDisable,
+            "settings/after_save" => Self::SettingsAfterSave,
+            "theme/after_activate" => Self::ThemeAfterActivate,
+            "filter:content/prepare_save" => Self::FilterContentPrepareSave,
+            "filter:contact/before_submit" => Self::FilterContactBeforeSubmit,
+            "filter:seo/head" => Self::FilterSeoHead,
+            "filter:entry/view" => Self::FilterEntryView,
+            "filter:render/head" => Self::FilterRenderHead,
+            "filter:render/footer" => Self::FilterRenderFooter,
+            "filter:render/slot" => Self::FilterRenderSlot,
+            _ => return None,
+        })
     }
 
     pub fn is_async_hook(self) -> bool {
@@ -239,8 +264,8 @@ pub enum EnvelopeKind {
     Action,
     Manual,
     Route,
-    // Reserved future seam (rejected in V1 dispatchers)
     Cron,
+    Job,
 }
 
 pub const PLUGIN_ENVELOPE_V2_VERSION: u32 = 2;
@@ -257,6 +282,170 @@ pub struct PluginEnvelopeV2 {
     pub principal: ExecutionPrincipal,
     pub dispatch_depth: u8,
     pub payload: Value,
+}
+
+fn valid_hook_segment(seg: &str) -> bool {
+    let bytes = seg.as_bytes();
+    (2..=48).contains(&bytes.len())
+        && bytes[0].is_ascii_lowercase()
+        && bytes[1..]
+            .iter()
+            .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || *b == b'_')
+}
+
+/// Validate a custom action/hook name (`<namespace>/<event>`), rejecting reserved prefixes and core events.
+pub fn valid_custom_hook_name(raw: &str) -> bool {
+    if HookEvent::from_str(raw).is_some() || raw == "plugin/manual_run" {
+        return false;
+    }
+    let Some((ns, event)) = raw.split_once('/') else {
+        return false;
+    };
+    if event.contains('/') || matches!(ns, "core" | "action" | "route" | "cron" | "job") {
+        return false;
+    }
+    valid_hook_segment(ns) && valid_hook_segment(event)
+}
+
+/// Validate a custom filter name (`filter:<namespace>/<event>`).
+pub fn valid_custom_filter_name(raw: &str) -> bool {
+    let Some(rest) = raw.strip_prefix("filter:") else {
+        return false;
+    };
+    HookEvent::from_str(raw).is_none() && valid_custom_hook_name(rest)
+}
+
+/// Canonical hook or filter identifier covering both fixed core events and dynamic namespaced custom events.
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub enum HookEventId {
+    Core(HookEvent),
+    Custom(String),
+}
+
+impl HookEventId {
+    pub fn parse(raw: &str) -> Option<Self> {
+        if let Some(ev) = HookEvent::from_str(raw) {
+            return Some(Self::Core(ev));
+        }
+        if valid_custom_hook_name(raw) || valid_custom_filter_name(raw) {
+            return Some(Self::Custom(raw.to_owned()));
+        }
+        None
+    }
+
+    pub fn as_str(&self) -> &str {
+        match self {
+            Self::Core(ev) => ev.as_str(),
+            Self::Custom(name) => name.as_str(),
+        }
+    }
+
+    pub fn is_filter(&self) -> bool {
+        match self {
+            Self::Core(ev) => ev.is_filter(),
+            Self::Custom(name) => name.starts_with("filter:"),
+        }
+    }
+
+    pub fn core_event(&self) -> Option<HookEvent> {
+        match self {
+            Self::Core(ev) => Some(*ev),
+            Self::Custom(_) => None,
+        }
+    }
+
+    pub fn custom_name(&self) -> Option<&str> {
+        match self {
+            Self::Core(_) => None,
+            Self::Custom(name) => Some(name.as_str()),
+        }
+    }
+
+    pub fn is_custom(&self) -> bool {
+        matches!(self, Self::Custom(_))
+    }
+}
+
+impl From<HookEvent> for HookEventId {
+    fn from(value: HookEvent) -> Self {
+        Self::Core(value)
+    }
+}
+
+impl Serialize for HookEventId {
+    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        serializer.serialize_str(self.as_str())
+    }
+}
+
+impl<'de> Deserialize<'de> for HookEventId {
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        let raw = String::deserialize(deserializer)?;
+        Self::parse(&raw).ok_or_else(|| {
+            serde::de::Error::custom(format!("Unsupported hook or filter identifier: '{raw}'"))
+        })
+    }
+}
+
+/// Manifest hook/filter subscription accepting either a plain event string or `{ event, priority }`.
+#[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(untagged)]
+pub enum HookSubscriptionDecl {
+    Simple(HookEventId),
+    Detailed {
+        event: HookEventId,
+        #[serde(default)]
+        priority: Option<i32>,
+    },
+}
+
+impl HookSubscriptionDecl {
+    pub fn event_id(&self) -> &HookEventId {
+        match self {
+            Self::Simple(id) | Self::Detailed { event: id, .. } => id,
+        }
+    }
+
+    pub fn as_str(&self) -> &str {
+        self.event_id().as_str()
+    }
+
+    pub fn is_filter(&self) -> bool {
+        self.event_id().is_filter()
+    }
+
+    pub fn is_custom(&self) -> bool {
+        self.event_id().is_custom()
+    }
+
+    pub fn core_event(&self) -> Option<HookEvent> {
+        self.event_id().core_event()
+    }
+
+    pub fn custom_name(&self) -> Option<&str> {
+        self.event_id().custom_name()
+    }
+
+    pub fn matches_core(&self, ev: HookEvent) -> bool {
+        self.core_event() == Some(ev)
+    }
+
+    pub fn matches_custom(&self, name: &str) -> bool {
+        self.custom_name() == Some(name)
+    }
+
+    pub fn effective_priority(&self, fallback: i32) -> i32 {
+        match self {
+            Self::Simple(_) => fallback,
+            Self::Detailed { priority, .. } => priority.unwrap_or(fallback),
+        }
+    }
+}
+
+impl From<HookEvent> for HookSubscriptionDecl {
+    fn from(value: HookEvent) -> Self {
+        Self::Simple(HookEventId::Core(value))
+    }
 }
 
 impl PluginEnvelopeV2 {
@@ -310,156 +499,5 @@ pub fn sanitize_plain_text(raw: &str, max_chars: usize) -> String {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-    use serde_json::json;
-
-    #[test]
-    fn creates_canonical_hook_envelope() {
-        let env = HookEnvelope::new(
-            HookEvent::PageAfterSave,
-            123,
-            "evt_001",
-            json!({ "block_type": "sample-theme/hero-banner" }),
-        );
-        assert_eq!(env.event.as_str(), "page/after_save");
-        assert_eq!(env.correlation_id, "evt_001");
-        let json = serde_json::to_value(&env).unwrap();
-        assert_eq!(json["event"], "page/after_save");
-        assert_eq!(json["occurred_at_ms"], 123);
-        assert_eq!(serde_json::from_value::<HookEnvelope>(json).unwrap(), env);
-    }
-
-    #[test]
-    fn spec2_events_helpers_and_envelope_v2_roundtrip() {
-        let cases = [
-            (HookEvent::PageAfterSave, "page/after_save", false, false),
-            (
-                HookEvent::ContentBeforeSave,
-                "content/before_save",
-                false,
-                false,
-            ),
-            (
-                HookEvent::ContentAfterSave,
-                "content/after_save",
-                false,
-                false,
-            ),
-            (
-                HookEvent::PluginManualRun,
-                "plugin/manual_run",
-                false,
-                false,
-            ),
-            (
-                HookEvent::ContentAfterDelete,
-                "content/after_delete",
-                false,
-                true,
-            ),
-            (
-                HookEvent::ContentAfterPublish,
-                "content/after_publish",
-                false,
-                true,
-            ),
-            (
-                HookEvent::ContentAfterUnpublish,
-                "content/after_unpublish",
-                false,
-                true,
-            ),
-            (
-                HookEvent::ContactAfterSubmit,
-                "contact/after_submit",
-                false,
-                true,
-            ),
-            (
-                HookEvent::PluginAfterEnable,
-                "plugin/after_enable",
-                false,
-                true,
-            ),
-            (
-                HookEvent::PluginAfterDisable,
-                "plugin/after_disable",
-                false,
-                true,
-            ),
-            (
-                HookEvent::SettingsAfterSave,
-                "settings/after_save",
-                false,
-                true,
-            ),
-            (
-                HookEvent::ThemeAfterActivate,
-                "theme/after_activate",
-                false,
-                true,
-            ),
-            (
-                HookEvent::FilterContentPrepareSave,
-                "filter:content/prepare_save",
-                true,
-                false,
-            ),
-            (
-                HookEvent::FilterContactBeforeSubmit,
-                "filter:contact/before_submit",
-                true,
-                false,
-            ),
-            (HookEvent::FilterSeoHead, "filter:seo/head", true, false),
-            (HookEvent::FilterEntryView, "filter:entry/view", true, false),
-            (
-                HookEvent::FilterRenderHead,
-                "filter:render/head",
-                true,
-                false,
-            ),
-            (
-                HookEvent::FilterRenderFooter,
-                "filter:render/footer",
-                true,
-                false,
-            ),
-            (
-                HookEvent::FilterRenderSlot,
-                "filter:render/slot",
-                true,
-                false,
-            ),
-        ];
-        for (ev, s, is_filter, is_async) in cases {
-            assert_eq!(ev.as_str(), s);
-            assert_eq!(ev.is_filter(), is_filter);
-            assert_eq!(ev.is_async_hook(), is_async);
-            let serialized = serde_json::to_value(ev).unwrap();
-            assert_eq!(serialized, Value::String(s.to_string()));
-            assert_eq!(serde_json::from_value::<HookEvent>(serialized).unwrap(), ev);
-        }
-
-        let env2 = PluginEnvelopeV2::new(
-            EnvelopeKind::Hook,
-            "content/after_publish",
-            999,
-            "corr_123",
-            Some("vi".into()),
-            ExecutionPrincipal::Editor,
-            1,
-            json!({ "entry_id": 42 }),
-        );
-        assert_eq!(env2.envelope_version, 2);
-        let raw = serde_json::to_value(&env2).unwrap();
-        assert_eq!(raw["envelope_version"], 2);
-        assert_eq!(raw["principal"], "editor");
-        assert_eq!(raw["kind"], "hook");
-        assert_eq!(
-            serde_json::from_value::<PluginEnvelopeV2>(raw).unwrap(),
-            env2
-        );
-    }
-}
+#[path = "hooks_tests.rs"]
+mod tests;

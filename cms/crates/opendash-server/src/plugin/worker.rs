@@ -51,6 +51,8 @@ pub struct WorkerInvocationRequest {
     pub owner_kind: ExtensionOwnerKind,
     #[serde(default)]
     pub default_locale: Option<String>,
+    #[serde(default)]
+    pub dispatch_depth: u8,
 }
 
 pub fn read_ipc_frame<R: Read, T: DeserializeOwned>(
@@ -449,6 +451,8 @@ fn run_invocation(
         staged_content_commands: vec![],
         staged_lifecycle_command: None,
         action_capabilities: req.action_capabilities,
+        dispatch_depth: req.dispatch_depth,
+        p4_counters: Default::default(),
     };
 
     match artifact {

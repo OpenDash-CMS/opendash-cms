@@ -26,7 +26,8 @@ use crate::plugin::worker::{
 };
 
 use super::store_limits::{
-    PluginError, execute_host_read_request_for_owner_with_roots, scan_ipc_magic_bytes,
+    HostReadExtras, PluginError, execute_host_read_request_for_owner_with_extras,
+    scan_ipc_magic_bytes,
 };
 
 #[cfg(test)]
@@ -316,6 +317,16 @@ pub(crate) struct WorkerExecParams {
     pub(crate) execution_mode: HookExecutionMode,
     pub(crate) principal: ExecutionPrincipal,
     pub(crate) action_capabilities: Option<Vec<String>>,
+    pub(crate) dispatch_depth: u8,
+    pub(crate) actor_user_id: Option<i64>,
+    pub(crate) upload_scope_id: Option<String>,
+    pub(crate) has_active_mutation_lease: bool,
+    pub(crate) hook_dispatcher:
+        Option<Arc<std::sync::OnceLock<std::sync::Weak<crate::hooks::HookDispatcher>>>>,
+    pub(crate) temp_uploads: Option<Arc<crate::routes::extensions::TempUploadStore>>,
+    pub(crate) media_store: Option<Arc<crate::media::MediaStore>>,
+    pub(crate) coordinator: Option<Arc<crate::operations::SiteCoordinator>>,
+    pub(crate) job_enqueued_flag: Arc<AtomicBool>,
     pub(crate) remaining: Duration,
     pub(crate) deadline: Instant,
     pub(crate) tokio_handle: tokio::runtime::Handle,
@@ -351,6 +362,7 @@ impl WarmWorkerPool {
             action_capabilities: params.action_capabilities.clone(),
             runtime_kind: params.runtime_kind,
             owner_kind: params.owner_kind,
+            dispatch_depth: params.dispatch_depth,
         };
 
         if let Some(mut pooled) = pooled_worker {
@@ -446,9 +458,24 @@ impl WarmWorkerPool {
                         let owner_kind = params.owner_kind;
                         let execution_mode = params.execution_mode;
                         let principal = params.principal;
+                        let extras = HostReadExtras {
+                            dispatch_depth: params.dispatch_depth,
+                            actor_user_id: params.actor_user_id,
+                            remaining_budget: Some(rem),
+                            hook_dispatcher: params
+                                .hook_dispatcher
+                                .as_ref()
+                                .and_then(|l| l.get().cloned()),
+                            upload_scope_id: params.upload_scope_id.clone(),
+                            has_active_mutation_lease: params.has_active_mutation_lease,
+                            temp_uploads: params.temp_uploads.clone(),
+                            media_store: params.media_store.clone(),
+                            coordinator: params.coordinator.clone(),
+                            job_enqueued_flag: Arc::clone(&params.job_enqueued_flag),
+                        };
 
                         let read_fut = async move {
-                            execute_host_read_request_for_owner_with_roots(
+                            execute_host_read_request_for_owner_with_extras(
                                 &db,
                                 owner_kind,
                                 &m.id,
@@ -461,6 +488,7 @@ impl WarmWorkerPool {
                                 smtp_svc.as_deref(),
                                 t_root.as_deref(),
                                 p_root.as_deref(),
+                                &extras,
                                 read_req,
                             )
                             .await

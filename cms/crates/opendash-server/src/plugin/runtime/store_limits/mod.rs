@@ -48,6 +48,8 @@ mod types;
 pub use types::*;
 mod host_read;
 pub use host_read::*;
+mod host_read_ext;
+pub use host_read_ext::*;
 mod host_imports;
 pub use host_imports::*;
 mod runtime_exec;

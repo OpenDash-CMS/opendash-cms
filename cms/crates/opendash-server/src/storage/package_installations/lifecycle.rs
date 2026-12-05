@@ -481,6 +481,10 @@ pub async fn delete_with_preconditions(
         if kind == "plugin" {
             crate::storage::content::set_plugin_cnt_provider_status_in_tx(&mut conn, id, false)
                 .await?;
+            sqlx::query("DELETE FROM plugin_jobs WHERE plugin_id=?")
+                .bind(id)
+                .execute(&mut *conn)
+                .await?;
             sqlx::query("DELETE FROM plugins WHERE id=?")
                 .bind(id)
                 .execute(&mut *conn)

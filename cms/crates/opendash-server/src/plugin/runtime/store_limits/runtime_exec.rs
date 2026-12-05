@@ -23,12 +23,20 @@ impl PluginRuntime {
                 MAX_BACKGROUND_PUBLIC_INVOCATIONS,
             )),
             public_render_semaphore: Arc::new(Semaphore::new(MAX_PUBLIC_RENDER_INVOCATIONS)),
+            nested_custom_hook_semaphore: Arc::new(Semaphore::new(
+                MAX_NESTED_CUSTOM_HOOK_INVOCATIONS,
+            )),
             active_workers: Arc::new(AtomicUsize::new(0)),
+            job_wakeup: Arc::new(tokio::sync::Notify::new()),
             secrets_root,
             plugins_root: None,
             themes_root: None,
             plugin_db: Arc::new(crate::storage::plugin_db::PluginDbManager::new(db_root)),
             smtp_service: None,
+            hook_dispatcher: None,
+            temp_uploads: None,
+            media_store: None,
+            coordinator: None,
             worker_pool: Arc::new(crate::plugin::runtime::WarmWorkerPool::new()),
         }
     }
@@ -219,10 +227,58 @@ impl PluginRuntime {
         action_capabilities: Option<Vec<String>>,
         actor_fence: Option<ActionActorFence>,
     ) -> Result<ActionExecutionOutput, PluginError> {
+        self.run_owner_action_with_extras(
+            owner_kind,
+            runtime_kind,
+            code_bytes,
+            manifest,
+            input,
+            db_pool,
+            correlation_id,
+            allow_loopback,
+            owner_fence,
+            execution_mode,
+            principal,
+            timeout_override,
+            action_capabilities,
+            actor_fence,
+            RuntimeExecExtras::default(),
+        )
+        .await
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    pub(crate) async fn run_owner_action_with_extras(
+        &self,
+        owner_kind: ExtensionOwnerKind,
+        runtime_kind: ExtensionRuntimeKind,
+        code_bytes: Vec<u8>,
+        manifest: PluginManifest,
+        input: Value,
+        db_pool: SqlitePool,
+        correlation_id: String,
+        allow_loopback: bool,
+        owner_fence: Option<OwnerFence>,
+        execution_mode: HookExecutionMode,
+        principal: ExecutionPrincipal,
+        timeout_override: Option<Duration>,
+        action_capabilities: Option<Vec<String>>,
+        actor_fence: Option<ActionActorFence>,
+        extras: RuntimeExecExtras,
+    ) -> Result<ActionExecutionOutput, PluginError> {
         let cancellation_token = Arc::new(AtomicBool::new(false));
 
-        // Respect global 10-worker ceiling: 4 admin + 2 background/public + 4 public_render
-        let permit = if matches!(
+        // Respect global 10-worker ceiling; nested custom hooks/filters (depth > 0) use the dedicated 8-permit pool.
+        let permit = if extras.dispatch_depth > 0 {
+            match self
+                .nested_custom_hook_semaphore
+                .clone()
+                .try_acquire_owned()
+            {
+                Ok(p) => p,
+                Err(_) => return Err(PluginError::ConcurrencyLimit),
+            }
+        } else if matches!(
             execution_mode,
             HookExecutionMode::FilterRender | HookExecutionMode::RouteGet
         ) {
@@ -239,7 +295,9 @@ impl PluginRuntime {
             let target_sem = match execution_mode {
                 HookExecutionMode::AsyncPostCommit
                 | HookExecutionMode::FilterContactBeforeSubmit => &self.background_public_semaphore,
-                HookExecutionMode::RoutePost if principal == ExecutionPrincipal::Public => {
+                HookExecutionMode::RoutePost | HookExecutionMode::Standard
+                    if principal == ExecutionPrincipal::Public =>
+                {
                     &self.background_public_semaphore
                 }
                 _ => &self.admin_semaphore,
@@ -275,6 +333,7 @@ impl PluginRuntime {
         };
         let (tx, rx) = tokio::sync::oneshot::channel();
         let correlation_for_log = correlation_id.clone();
+        let job_enqueued_flag = Arc::new(AtomicBool::new(false));
         let exec_params = crate::plugin::runtime::worker_pool::WorkerExecParams {
             owner_kind,
             runtime_kind,
@@ -292,6 +351,15 @@ impl PluginRuntime {
             execution_mode,
             principal,
             action_capabilities: action_capabilities.clone(),
+            dispatch_depth: extras.dispatch_depth,
+            actor_user_id: actor_fence.as_ref().map(|f| f.user_id),
+            upload_scope_id: extras.upload_scope_id,
+            has_active_mutation_lease: extras.has_active_mutation_lease,
+            hook_dispatcher: self.hook_dispatcher.clone(),
+            temp_uploads: self.temp_uploads.clone(),
+            media_store: self.media_store.clone(),
+            coordinator: self.coordinator.clone(),
+            job_enqueued_flag: Arc::clone(&job_enqueued_flag),
             remaining,
             deadline,
             tokio_handle: tokio::runtime::Handle::current(),
@@ -344,9 +412,10 @@ impl PluginRuntime {
         let staged_content = worker_res.staged_content_commands;
         let staged_lifecycle = worker_res.staged_lifecycle_command;
 
-        let content_write_allowed = execution_mode == HookExecutionMode::Standard
-            || (execution_mode == HookExecutionMode::RoutePost
-                && principal != ExecutionPrincipal::Public);
+        let content_write_allowed = matches!(
+            execution_mode,
+            HookExecutionMode::Standard | HookExecutionMode::RoutePost
+        ) && principal != ExecutionPrincipal::Public;
         if (!staged_content.is_empty() || staged_lifecycle.is_some()) && !content_write_allowed {
             guard.cleanup();
             return Err(PluginError::InvalidOutput(
@@ -659,6 +728,9 @@ impl PluginRuntime {
             }
         }
         guard.cleanup();
+        if job_enqueued_flag.load(Ordering::Acquire) {
+            self.job_wakeup.notify_one();
+        }
         Ok(ActionExecutionOutput {
             output: output_val,
             staged_content_commands: staged_content,

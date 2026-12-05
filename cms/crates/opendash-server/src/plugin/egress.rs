@@ -36,10 +36,19 @@ pub fn is_forbidden_ip(ip: IpAddr) -> bool {
             let segs = v6.segments();
             // NAT64: 64:ff9b::/96 and local-use 64:ff9b:1::/48
             let is_nat64 = segs[0] == 0x0064 && segs[1] == 0xff9b;
+            // IPv4-compatible IPv6: ::/96
+            let is_v4_compat = segs[0..6] == [0; 6];
+            // 6to4: 2002::/16
+            let is_6to4 = segs[0] == 0x2002;
+            // Teredo: 2001::/32
+            let is_teredo = segs[0] == 0x2001 && segs[1] == 0x0000;
             v6.is_loopback()
                 || v6.is_unspecified()
                 || v6.is_multicast()
                 || is_nat64
+                || is_v4_compat
+                || is_6to4
+                || is_teredo
                 || if let Some(v4_mapped) = v6.to_ipv4_mapped() {
                     is_forbidden_ip(IpAddr::V4(v4_mapped))
                 } else {
@@ -262,7 +271,7 @@ pub fn read_bounded_chunks<R: Read>(mut reader: R, max_bytes: usize) -> Result<V
             break;
         }
         if out.len().saturating_add(n) > max_bytes {
-            return Err("Response HTTP vượt quá giới hạn 1 MB.".into());
+            return Err("Response HTTP vượt quá giới hạn 4 MiB.".into());
         }
         out.extend_from_slice(&chunk[..n]);
     }
@@ -270,19 +279,22 @@ pub fn read_bounded_chunks<R: Read>(mut reader: R, max_bytes: usize) -> Result<V
 }
 
 pub fn is_forbidden_internal_path(path: &str) -> bool {
-    let lower = path.to_ascii_lowercase();
+    let norm = format!("/{}", path.trim_start_matches('/'));
+    let lower = norm.to_ascii_lowercase();
+    let matches_prefix = |p: &str| lower == p || lower.starts_with(&format!("{p}/"));
     lower.starts_with("/api/admin")
-        || lower == "/save"
-        || lower.starts_with("/save/")
-        || lower == "/preview"
-        || lower.starts_with("/preview/")
+        || matches_prefix("/save")
+        || matches_prefix("/preview")
         || lower.starts_with("/theme")
-        || lower == "/api/p"
-        || lower.starts_with("/api/p/")
-        || lower == "/api/public/p"
-        || lower.starts_with("/api/public/p/")
-        || lower == "/p"
-        || lower.starts_with("/p/")
+        || matches_prefix("/api/p")
+        || matches_prefix("/api/public/p")
+        || matches_prefix("/p")
+        || matches_prefix("/api/v1")
+        || matches_prefix("/mcp")
+        || matches_prefix("/oauth")
+        || matches_prefix("/auth")
+        || matches_prefix("/api/customer")
+        || matches_prefix("/api/public")
 }
 
 pub fn execute_scoped_http_request(
@@ -339,7 +351,7 @@ pub fn execute_scoped_http_request(
 
     if let Some(ref b) = body {
         if b.len() > MAX_HTTP_BODY_BYTES {
-            return Err("Body request HTTP vượt quá giới hạn 1 MB.".into());
+            return Err("Body request HTTP vượt quá giới hạn 4 MiB.".into());
         }
     }
 

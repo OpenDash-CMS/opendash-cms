@@ -78,7 +78,11 @@ pub struct PluginPermissions {
     #[serde(default)]
     pub taxonomy_read: bool,
     #[serde(default)]
+    pub taxonomy_write: bool,
+    #[serde(default)]
     pub media_read: bool,
+    #[serde(default)]
+    pub media_write: bool,
     #[serde(default)]
     pub site_options_read: bool,
     #[serde(default)]
@@ -99,6 +103,10 @@ pub struct PluginPermissions {
     pub customer_read: bool,
     #[serde(default)]
     pub customer_write: bool,
+    #[serde(default)]
+    pub jobs_enqueue: bool,
+    #[serde(default)]
+    pub custom_hooks_emit: Vec<String>,
     #[serde(default = "default_true")]
     pub render_trusted_html: bool,
 }
@@ -115,7 +123,9 @@ impl Default for PluginPermissions {
             content_read_private: Vec::new(),
             content_write_private: Vec::new(),
             taxonomy_read: false,
+            taxonomy_write: false,
             media_read: false,
+            media_write: false,
             site_options_read: false,
             plugin_settings_read: false,
             plugin_secrets_read: Vec::new(),
@@ -126,6 +136,8 @@ impl Default for PluginPermissions {
             mail_send: false,
             customer_read: false,
             customer_write: false,
+            jobs_enqueue: false,
+            custom_hooks_emit: Vec::new(),
             render_trusted_html: true,
         }
     }
@@ -168,9 +180,9 @@ pub struct PluginManifest {
     pub permissions: PluginPermissions,
     /// Optional lifecycle subscriptions; manual invocation input remains unchanged.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub hooks: Vec<crate::hooks::HookEvent>,
+    pub hooks: Vec<crate::hooks::HookSubscriptionDecl>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub filters: Vec<crate::hooks::HookEvent>,
+    pub filters: Vec<crate::hooks::HookSubscriptionDecl>,
     #[serde(default)]
     pub hook_priority: i32,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
@@ -240,344 +252,6 @@ where
                     "ScopedFieldGrant.field_keys không cho phép wildcard '*', phải là snake_case hợp lệ và không trùng lặp.",
                 );
             }
-        }
-    }
-    Ok(())
-}
-
-pub(crate) fn validate_permissions(
-    permissions: &PluginPermissions,
-    secret_keys: &HashSet<&str>,
-) -> Result<(), &'static str> {
-    for ct_perm in &permissions.content_read {
-        if ct_perm != "*" && !crate::id::valid_snake_key(ct_perm) {
-            return Err("Quyền content_read không hợp lệ.");
-        }
-    }
-    for ct_perm in &permissions.content_write {
-        if ct_perm != "*" && !crate::id::valid_snake_key(ct_perm) {
-            return Err("Quyền content_write không hợp lệ.");
-        }
-    }
-    for ct_perm in &permissions.content_delete {
-        if ct_perm != "*" && !crate::id::valid_snake_key(ct_perm) {
-            return Err("Quyền content_delete không hợp lệ.");
-        }
-    }
-    for ct_perm in &permissions.content_trash_read {
-        if ct_perm != "*" && !crate::id::valid_snake_key(ct_perm) {
-            return Err("Invalid content_trash_read permission.");
-        }
-    }
-    for ct_perm in &permissions.content_restore {
-        if ct_perm != "*" && !crate::id::valid_snake_key(ct_perm) {
-            return Err("Invalid content_restore permission.");
-        }
-    }
-    for ct_perm in &permissions.content_purge {
-        if ct_perm != "*" && !crate::id::valid_snake_key(ct_perm) {
-            return Err("Invalid content_purge permission.");
-        }
-    }
-    let mut seen_secrets_read = HashSet::new();
-    for secret_key in &permissions.plugin_secrets_read {
-        if secret_key == "*"
-            || !crate::id::valid_snake_key(secret_key)
-            || !seen_secrets_read.insert(secret_key.as_str())
-            || !secret_keys.contains(secret_key.as_str())
-        {
-            return Err(
-                "plugin_secrets_read phải liệt kê các khóa secret hợp lệ tồn tại trong settings_schema (cấm wildcard '*').",
-            );
-        }
-    }
-    validate_scoped_field_grants(
-        &permissions.content_read_private,
-        |ct| {
-            permissions.content_read_all_public
-                || permissions.content_read.iter().any(|k| k == "*" || k == ct)
-        },
-        "read",
-    )?;
-    validate_scoped_field_grants(
-        &permissions.content_write_private,
-        |ct| {
-            permissions
-                .content_write
-                .iter()
-                .any(|k| k == "*" || k == ct)
-        },
-        "write",
-    )?;
-
-    for perm in &permissions.sqlite {
-        if !matches!(
-            perm.as_str(),
-            "kv_read" | "kv_write" | "db_read" | "db_write" | "db_migrate" | "db"
-        ) {
-            return Err(
-                "Invalid SQLite permission (supported: 'kv_read', 'kv_write', 'db_read', 'db_write', 'db_migrate', 'db').",
-            );
-        }
-    }
-    for grant in &permissions.network {
-        let scheme = grant.scheme.to_ascii_lowercase();
-        if scheme != "http" && scheme != "https" {
-            return Err("Network scope scheme chỉ hỗ trợ http hoặc https.");
-        }
-        let host = grant.host.trim();
-        if host.is_empty()
-            || host.contains('/')
-            || host.contains('?')
-            || host.contains('#')
-            || host.contains('@')
-            || host.chars().any(|c| c.is_whitespace())
-        {
-            return Err("Network scope host không hợp lệ.");
-        }
-        if grant.port == Some(0) {
-            return Err("Network scope port phải lớn hơn 0.");
-        }
-        if grant.methods.is_empty() {
-            return Err("Network scope methods không được rỗng.");
-        }
-        for m in &grant.methods {
-            let upper = m.to_ascii_uppercase();
-            if !matches!(
-                upper.as_str(),
-                "GET" | "POST" | "PUT" | "PATCH" | "DELETE" | "HEAD"
-            ) {
-                return Err("Network scope method không được hỗ trợ.");
-            }
-        }
-        if let Some(prefix) = &grant.path_prefix
-            && (!prefix.starts_with('/')
-                || prefix.contains('?')
-                || prefix.contains('#')
-                || prefix.contains('%')
-                || prefix.contains('\\')
-                || prefix.contains(".."))
-        {
-            return Err("Network scope path_prefix không hợp lệ.");
-        }
-    }
-    for url_str in &permissions.http {
-        let parsed = url::Url::parse(url_str).map_err(|_| "URL trong quyền HTTP không hợp lệ.")?;
-        if parsed.scheme() != "http" && parsed.scheme() != "https" {
-            return Err("Chỉ hỗ trợ scheme http hoặc https.");
-        }
-    }
-    Ok(())
-}
-
-pub(crate) fn validate_actions(
-    actions: &[PluginActionDeclaration],
-    permissions: &PluginPermissions,
-) -> Result<(), &'static str> {
-    let mut seen_actions = HashSet::new();
-    for action in actions {
-        if !crate::id::valid_package_id(&action.id) && !crate::id::valid_snake_key(&action.id) {
-            return Err("Action id trong manifest không hợp lệ.");
-        }
-
-        if !seen_actions.insert(action.id.as_str()) {
-            return Err("Action id trong manifest bị trùng lặp.");
-        }
-        if action.required_role != "admin" && action.required_role != "editor" {
-            return Err("Action required_role chỉ hỗ trợ 'admin' hoặc 'editor'.");
-        }
-        let mut has_kv_write = false;
-        let mut has_db_write = false;
-        let mut has_content_write = false;
-        let mut has_content_delete = false;
-        let mut has_content_restore = false;
-        let mut has_content_purge = false;
-        let mut has_http = false;
-        let mut has_mail_send = false;
-        let mut has_content_read = false;
-        let mut has_content_read_private = false;
-        let mut has_content_write_private = false;
-        for cap in &action.capabilities {
-            match cap.as_str() {
-                "kv_read"
-                | "kv_list"
-                | "db_read"
-                | "taxonomy_read"
-                | "media_read"
-                | "site_options_read"
-                | "plugin_settings_read"
-                | "plugin_secrets_read"
-                | "content_trash_read"
-                | "customer_read"
-                | "customer_write"
-                | "log" => {}
-                "db_write" | "db_migrate" => has_db_write = true,
-                "http" => has_http = true,
-                "mail_send" => has_mail_send = true,
-                "content_read" => has_content_read = true,
-                "content_read_private" => has_content_read_private = true,
-                "kv_write" | "kv_delete" => has_kv_write = true,
-                "content_write" => has_content_write = true,
-                "content_write_private" => has_content_write_private = true,
-                "content_delete" => has_content_delete = true,
-                "content_restore" => has_content_restore = true,
-                "content_purge" => has_content_purge = true,
-                _ => return Err("Action capability không nằm trong allowlist."),
-            }
-        }
-        if (has_content_restore as u8) + (has_content_purge as u8) > 1
-            || ((has_content_restore || has_content_purge)
-                && (has_kv_write || has_db_write || has_content_write || has_content_delete))
-        {
-            return Err(
-                "An action declaring content_restore or content_purge must not combine with another restore/purge or kv/db/content writes.",
-            );
-        }
-        if (has_content_restore || has_content_purge) && (has_http || has_mail_send) {
-            return Err(
-                "Actions declaring content_restore or content_purge must not combine them with http or mail_send.",
-            );
-        }
-        if has_content_read_private
-            && (!has_content_read || permissions.content_read_private.is_empty())
-        {
-            return Err(
-                "Action khai báo content_read_private phải kèm content_read và permissions.content_read_private.",
-            );
-        }
-        if has_content_write_private
-            && (!has_content_write || permissions.content_write_private.is_empty())
-        {
-            return Err(
-                "Action khai báo content_write_private phải kèm content_write và permissions.content_write_private.",
-            );
-        }
-    }
-    Ok(())
-}
-
-pub(crate) fn validate_routes(
-    routes: &[ExtensionRouteDecl],
-    permissions: &PluginPermissions,
-) -> Result<(), &'static str> {
-    if routes.len() > 32 {
-        return Err("A manifest must not declare more than 32 routes.");
-    }
-    let mut seen_ids = HashSet::new();
-    let mut seen_method_paths = HashSet::new();
-    for route in routes {
-        if !crate::id::valid_kebab_segment_with_limit(&route.id, 64) {
-            return Err("A route id in the manifest must be kebab-case (1..=64 characters).");
-        }
-        if !seen_ids.insert(route.id.as_str()) {
-            return Err("Duplicate route id in manifest.");
-        }
-        if route.method == RouteMethod::Get && route.access == RouteAccess::Webhook {
-            return Err("A GET route does not support access='webhook'.");
-        }
-        let path = route.path.as_str();
-        if path.is_empty()
-            || path.len() > 128
-            || !path.starts_with('/')
-            || !path
-                .bytes()
-                .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'/' | b'_' | b':' | b'-'))
-            || path.contains("..")
-            || (path.len() > 1 && path.ends_with('/'))
-        {
-            return Err("Invalid route path in manifest.");
-        }
-        if path != "/" {
-            let segments: Vec<&str> = path[1..].split('/').collect();
-            if segments.len() > 8 {
-                return Err("A route path must not exceed 8 segments.");
-            }
-            let mut param_names = HashSet::new();
-            for seg in segments {
-                if seg.is_empty() {
-                    return Err("A route path must not contain an empty segment.");
-                }
-                if let Some(param) = seg.strip_prefix(':') {
-                    if param.is_empty()
-                        || param.len() > 32
-                        || !param
-                            .bytes()
-                            .next()
-                            .is_some_and(|b| b.is_ascii_alphabetic() || b == b'_')
-                        || !param
-                            .bytes()
-                            .all(|b| b.is_ascii_alphanumeric() || b == b'_' || b == b'-')
-                    {
-                        return Err("Invalid route parameter (:param) name.");
-                    }
-                    if !param_names.insert(param) {
-                        return Err("Duplicate route parameter (:param) name in the same path.");
-                    }
-                } else if seg.contains(':') {
-                    return Err(
-                        "The ':' character may only appear at the start of a parameter segment (:param).",
-                    );
-                }
-            }
-        }
-        if route.mount == RouteMount::Root {
-            if path == "/" {
-                return Err("Root plugin routes cannot bind '/'.");
-            }
-            let first_seg = path.trim_start_matches('/').split('/').next().unwrap_or("");
-            if crate::id::is_reserved_system_root(&first_seg.to_ascii_lowercase()) {
-                return Err("Root plugin route collides with a reserved system path prefix.");
-            }
-        }
-        if !seen_method_paths.insert((route.mount, route.method, path)) {
-            return Err("Duplicate (mount, method, path) tuple in routes.");
-        }
-        let mut has_kv_write = false;
-        let mut has_content_write = false;
-        let mut has_content_delete = false;
-        let mut has_content_read = false;
-        let mut has_content_read_private = false;
-        let mut has_content_write_private = false;
-        for cap in &route.capabilities {
-            match cap.as_str() {
-                "kv_read"
-                | "kv_list"
-                | "db_read"
-                | "db_write"
-                | "db_migrate"
-                | "http"
-                | "mail_send"
-                | "taxonomy_read"
-                | "media_read"
-                | "site_options_read"
-                | "plugin_settings_read"
-                | "plugin_secrets_read"
-                | "customer_read"
-                | "customer_write"
-                | "log" => {}
-                "content_read" => has_content_read = true,
-                "content_read_private" => has_content_read_private = true,
-                "kv_write" | "kv_delete" => has_kv_write = true,
-                "content_write" => has_content_write = true,
-                "content_write_private" => has_content_write_private = true,
-                "content_delete" => has_content_delete = true,
-                _ => return Err("The route capability is not in the allowlist."),
-            }
-        }
-        let _ = (has_kv_write, has_content_write, has_content_delete);
-        if has_content_read_private
-            && (!has_content_read || permissions.content_read_private.is_empty())
-        {
-            return Err(
-                "A route declaring content_read_private must also declare content_read and permissions.content_read_private.",
-            );
-        }
-        if has_content_write_private
-            && (!has_content_write || permissions.content_write_private.is_empty())
-        {
-            return Err(
-                "A route declaring content_write_private must also declare content_write and permissions.content_write_private.",
-            );
         }
     }
     Ok(())

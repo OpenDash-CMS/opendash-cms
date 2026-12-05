@@ -137,7 +137,7 @@ pub async fn public_fallback_with_admin_bar(
     headers: HeaderMap,
     method: axum::http::Method,
     axum::extract::OriginalUri(uri): axum::extract::OriginalUri,
-    body: axum::body::Bytes,
+    body: axum::body::Body,
 ) -> ApiResult<Response> {
     if matches!(
         method,
@@ -159,7 +159,7 @@ pub async fn public_fallback_with_admin_bar(
             &method,
             &headers,
             &uri,
-            &body,
+            body,
             &csp_policy,
         )
         .await?

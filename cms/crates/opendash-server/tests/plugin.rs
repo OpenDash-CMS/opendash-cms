@@ -20,6 +20,8 @@ mod domain_bridge;
 mod entry_lifecycle_host_ops;
 #[path = "plugin/extensibility_e2e.rs"]
 mod extensibility_e2e;
+#[path = "plugin/extensibility_p4.rs"]
+mod extensibility_p4;
 #[path = "plugin/folder_async_cron_widgets.rs"]
 mod folder_async_cron_widgets;
 #[path = "plugin/host_actions.rs"]

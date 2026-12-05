@@ -275,15 +275,17 @@ pub async fn allocate_or_save_with_variants(
         let ready_ver = if template.kind == "image" { 1 } else { 0 };
         sqlx::query(
             "INSERT INTO media_assets
-             (id, content_sha256, kind, filename, mime_type, extension, byte_size, width, height,
+             (id, content_sha256, kind, filename, title, alt_text, mime_type, extension, byte_size, width, height,
               thumb_width, thumb_height, duration_ms, video_codec, audio_codec,
               lifecycle_state, generation, version, variants_ready_version, updated_at)
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'active', ?, 1, ?, datetime('now'))",
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'active', ?, 1, ?, datetime('now'))",
         )
         .bind(&actual_id)
         .bind(sha)
         .bind(&template.kind)
         .bind(&template.filename)
+        .bind(&template.title)
+        .bind(&template.alt_text)
         .bind(&template.mime_type)
         .bind(&template.extension)
         .bind(template.byte_size)
