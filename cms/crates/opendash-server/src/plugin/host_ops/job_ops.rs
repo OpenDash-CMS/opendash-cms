@@ -36,7 +36,8 @@ pub(super) fn check_job_read_policy(
             if !valid_name {
                 return Err("Invalid plugin job_name.");
             }
-            let payload_bytes = serde_json::to_vec(&r.payload).map_err(|_| "Invalid job payload.")?;
+            let payload_bytes =
+                serde_json::to_vec(&r.payload).map_err(|_| "Invalid job payload.")?;
             if payload_bytes.len() > 256 * 1024 {
                 return Err("payload_too_large: Plugin job payload exceeds 256 KiB.");
             }
@@ -77,10 +78,7 @@ pub(super) fn check_job_read_policy(
     }
 }
 
-pub(super) fn handle_job_op(
-    ctx: &mut HostContext,
-    req: HostReadRequest,
-) -> HostOperationResponse {
+pub(super) fn handle_job_op(ctx: &mut HostContext, req: HostReadRequest) -> HostOperationResponse {
     if let Err(msg) = check_job_read_policy(
         &ctx.manifest,
         ctx.execution_mode,

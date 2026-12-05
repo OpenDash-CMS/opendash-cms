@@ -64,7 +64,8 @@ pub fn schema_json_for_kind(kind: &str) -> Option<Value> {
                         "path": { "type": "string" },
                         "access": { "enum": ["public", "session", "admin", "webhook"] },
                         "mount": { "enum": ["scoped", "root"] },
-                        "capabilities": { "type": "array", "items": { "type": "string" } }
+                        "capabilities": { "type": "array", "items": { "type": "string" } },
+                        "accepts_multipart": { "type": "boolean" }
                     }
                 }
             });
@@ -146,14 +147,48 @@ pub fn schema_json_for_kind(kind: &str) -> Option<Value> {
                                 "items": { "enum": ["kv_read", "kv_write", "db_read", "db_write", "db_migrate", "db"] }
                             },
                             "http": { "type": "array", "items": { "type": "string" } },
+                            "media_write": { "type": "boolean" },
+                            "taxonomy_write": { "type": "boolean" },
+                            "jobs_enqueue": { "type": "boolean" },
+                            "custom_hooks_emit": { "type": "array", "items": { "type": "string" } },
                             "mail_send": { "type": "boolean" },
                             "customer_read": { "type": "boolean" },
                             "customer_write": { "type": "boolean" },
                             "render_trusted_html": { "type": "boolean", "default": true }
                         }
                     },
-                    "hooks": { "type": "array", "items": { "type": "string" } },
-                    "filters": { "type": "array", "items": { "type": "string" } },
+                    "hooks": {
+                        "type": "array",
+                        "items": {
+                            "oneOf": [
+                                { "type": "string" },
+                                {
+                                    "type": "object",
+                                    "required": ["event"],
+                                    "properties": {
+                                        "event": { "type": "string" },
+                                        "priority": { "type": "integer" }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "filters": {
+                        "type": "array",
+                        "items": {
+                            "oneOf": [
+                                { "type": "string" },
+                                {
+                                    "type": "object",
+                                    "required": ["event"],
+                                    "properties": {
+                                        "event": { "type": "string" },
+                                        "priority": { "type": "integer" }
+                                    }
+                                }
+                            ]
+                        }
+                    },
                     "routes": routes_schema,
                     "actions": { "type": "array", "items": { "type": "object" } },
                     "admin_extensions": admin_extensions_schema,

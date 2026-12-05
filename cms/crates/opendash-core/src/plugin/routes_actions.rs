@@ -142,9 +142,14 @@ pub(super) fn validate_v4_manifest_gate(manifest: &PluginManifest) -> Result<(),
             t == "*" || t.eq_ignore_ascii_case("https://*")
         })
         || manifest.routes.iter().any(|r| r.accepts_multipart)
-        || manifest.hooks.iter().chain(manifest.filters.iter()).any(|sub| {
-            matches!(sub, crate::hooks::HookSubscriptionDecl::Detailed { .. }) || sub.is_custom()
-        })
+        || manifest
+            .hooks
+            .iter()
+            .chain(manifest.filters.iter())
+            .any(|sub| {
+                matches!(sub, crate::hooks::HookSubscriptionDecl::Detailed { .. })
+                    || sub.is_custom()
+            })
         || manifest.actions.iter().any(|a| {
             a.capabilities.iter().any(|c| {
                 matches!(
@@ -470,4 +475,57 @@ impl PluginManifest {
     pub fn is_http_allowed(&self, target_url: &str) -> bool {
         self.is_http_allowed_with_method("GET", target_url)
     }
+}
+
+fn valid_custom_hook_emit_segment(seg: &str) -> bool {
+    let bytes = seg.as_bytes();
+    (2..=48).contains(&bytes.len())
+        && bytes[0].is_ascii_lowercase()
+        && bytes[1..]
+            .iter()
+            .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || *b == b'_')
+}
+
+/// Validate one entry in `permissions.custom_hooks_emit` (`*`, `<ns>/*`, `filter:<ns>/*`, or valid custom name).
+pub fn valid_custom_hook_emit_pattern(raw: &str) -> bool {
+    let trimmed = raw.trim();
+    if trimmed == "*" {
+        return true;
+    }
+    if crate::hooks::valid_custom_hook_name(trimmed)
+        || crate::hooks::valid_custom_filter_name(trimmed)
+    {
+        return true;
+    }
+    let body = trimmed.strip_prefix("filter:").unwrap_or(trimmed);
+    let Some(ns) = body.strip_suffix("/*") else {
+        return false;
+    };
+    !matches!(ns, "core" | "action" | "route" | "cron" | "job")
+        && valid_custom_hook_emit_segment(ns)
+}
+
+/// Check whether `pattern` authorizes emitting `event`.
+pub fn custom_hook_pattern_matches(pattern: &str, event: &str) -> bool {
+    let pat = pattern.trim();
+    if pat == "*" {
+        return true;
+    }
+    if pat == event {
+        return true;
+    }
+    if let Some(pat_ns) = pat
+        .strip_prefix("filter:")
+        .and_then(|s| s.strip_suffix("/*"))
+    {
+        return event
+            .strip_prefix("filter:")
+            .and_then(|s| s.split_once('/'))
+            .is_some_and(|(ns, _)| ns == pat_ns);
+    }
+    if let Some(pat_ns) = pat.strip_suffix("/*") {
+        return !event.starts_with("filter:")
+            && event.split_once('/').is_some_and(|(ns, _)| ns == pat_ns);
+    }
+    false
 }

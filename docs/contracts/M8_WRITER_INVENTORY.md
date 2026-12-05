@@ -137,3 +137,14 @@ Sitemap writer-reservation BUSY/LOCKED, pool pressure and cancellation yield wit
 - **Plugin Admin Pages (`storage::admin_extensions`, `routes::dashboard::plugin_pages_get`, `routes::plugin::settings_and_actions::plugin_ui_schema`):**
   - `admin_extensions.admin_pages` is stored exclusively inside `storage::admin_extensions` under canonical prefix `page:<local_key>` (enforcing max `16`/plugin, `48` effective across active plugins).
   - Read endpoints (`plugin_pages_get`, `plugin_ui_schema?route_id=`) require authenticated CMS Admin/Editor sessions (`require_session`) and enforce `required_role`; iframe bootstrap headers (`frame-ancestors 'self'`, `window.__OD_ADMIN__`) are emitted ONLY on `/api/p/{pkg}/*` GET responses.
+
+## Open Extensibility Bus (0077, Package 4)
+
+- **Persistent Plugin Job Queue (`0077_plugin_jobs.sql`, `storage::plugin::jobs`, `plugin::jobs`):**
+  - `plugin_jobs` is the authoritative SQLite queue for background plugin jobs (`enqueue_plugin_job`, `claim_next_due_plugin_job` via `BEGIN IMMEDIATE`, `release_unrun_plugin_job` preserving `attempts`, `mark_plugin_job_succeeded`, `mark_plugin_job_failed`, `retry_plugin_job`, `recover_interrupted_plugin_jobs_on_startup`, `cleanup_terminal_plugin_jobs`).
+  - `plugin::jobs::spawn_plugin_job_worker` checks Safe Mode / maintenance / shutdown before admitting a **fresh per-job `MutationLease`** (`coordinator.admit_mutation()`), never holds a single lease across a whole batch, wakes via `PluginJobWakeup` strictly after host invocation commit, and preserves `enqueued_by_principal = 'public'` so public-triggered jobs cannot perform core CMS writes (`content_save`, `media_delete`, `taxonomy_write`).
+  - `GET /api/admin/plugins/{id}/jobs` (`require_admin`) and `POST /api/admin/plugins/{id}/jobs/{job_id}/retry` (`require_admin_with_csrf` + `AdmittedMutation`, Safe Mode guard, reset `attempts = 0`).
+  - `storage::restore` executes `DELETE FROM plugin_jobs`; plugin uninstall (`delete_plugin_owned_rows_in_tx` and `package_installations::lifecycle`) deletes all `plugin_jobs` rows for that `plugin_id`.
+- **Host Media & Taxonomy Writers (`media::ingest`, `storage::taxonomy::types::host_write`):**
+  - Shared `media::ingest::upload_image_bytes_for_host` reuses an active `MutationLease` when `RoutePost` holds one and never overwrites metadata on SHA-256 deduplication; `od.media.delete` (non-Public `Standard` only) commits `tombstone_media_in_tx` under `MutationLease` then executes disk removal via `media_lifecycle::execute_delete_job`.
+  - `storage::taxonomy::types::host_write` (`create_term_for_host`, `patch_term_for_host`, `delete_term_for_host`) admits or reuses `MutationLease`, verifies active RBAC role via `TaxonomyWriteActor` (`Admin`/`System` vs `Editor` meta-only), and forbids `ExecutionPrincipal::Public`.

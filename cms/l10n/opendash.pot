@@ -15410,11 +15410,11 @@ msgid "The HTTP header count exceeds 50."
 msgstr ""
 
 #: server:error:plugin.the_http_request_body_exceeds_1_mb
-msgid "The HTTP request body exceeds 1 MB."
+msgid "The HTTP request body exceeds 4 MiB."
 msgstr ""
 
 #: server:error:plugin.the_http_response_exceeds_the_1_mb_limit
-msgid "The HTTP response exceeds the 1 MB limit."
+msgid "The HTTP response exceeds the 4 MiB limit."
 msgstr ""
 
 #: server:error:plugin.the_http_response_is_not_valid_utf_8

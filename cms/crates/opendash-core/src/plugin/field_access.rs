@@ -44,7 +44,8 @@ pub(crate) fn validate_hooks_and_filters(
     for sub in hooks {
         let disallowed_core = sub.core_event().is_some_and(|ev| {
             ev == crate::hooks::HookEvent::PluginManualRun
-                || (!allow_theme_after_activate && ev == crate::hooks::HookEvent::ThemeAfterActivate)
+                || (!allow_theme_after_activate
+                    && ev == crate::hooks::HookEvent::ThemeAfterActivate)
         });
         if disallowed_core || sub.is_filter() {
             return Err("Sự kiện hook không được hỗ trợ trong danh sách hooks.");

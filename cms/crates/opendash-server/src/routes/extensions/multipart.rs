@@ -200,9 +200,8 @@ fn parse_multipart_form_data(
             "Invalid or missing multipart boundary.",
         )
     })?;
-    let parts = split_multipart_parts(body, boundary.as_bytes()).map_err(|msg| {
-        json_error_response(StatusCode::BAD_REQUEST, "invalid_multipart", msg)
-    })?;
+    let parts = split_multipart_parts(body, boundary.as_bytes())
+        .map_err(|msg| json_error_response(StatusCode::BAD_REQUEST, "invalid_multipart", msg))?;
 
     let mut form = BTreeMap::new();
     let mut form_bytes = 0usize;
@@ -225,13 +224,14 @@ fn parse_multipart_form_data(
         })?;
         let payload = &raw_part[sep_idx + 4..];
         let (disp, part_ct) = parse_part_headers(hdr_str);
-        let (field_name, filename_opt) = parse_content_disposition(disp.as_deref()).ok_or_else(|| {
-            json_error_response(
-                StatusCode::BAD_REQUEST,
-                "invalid_multipart",
-                "Multipart part is missing a valid Content-Disposition name.",
-            )
-        })?;
+        let (field_name, filename_opt) =
+            parse_content_disposition(disp.as_deref()).ok_or_else(|| {
+                json_error_response(
+                    StatusCode::BAD_REQUEST,
+                    "invalid_multipart",
+                    "Multipart part is missing a valid Content-Disposition name.",
+                )
+            })?;
 
         if let Some(filename) = filename_opt {
             if files.len() >= MAX_MULTIPART_FILES {
@@ -322,7 +322,10 @@ fn extract_boundary(content_type: &str) -> Option<String> {
     None
 }
 
-fn split_multipart_parts<'a>(body: &'a [u8], boundary: &[u8]) -> Result<Vec<&'a [u8]>, &'static str> {
+fn split_multipart_parts<'a>(
+    body: &'a [u8],
+    boundary: &[u8],
+) -> Result<Vec<&'a [u8]>, &'static str> {
     let first_marker = [b"--", boundary].concat();
     let next_marker = [b"\r\n--", boundary].concat();
     let start_pos = body

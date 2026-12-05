@@ -141,12 +141,12 @@ impl HookEvent {
     pub fn is_filter(self) -> bool {
         match self {
             Self::FilterContentPrepareSave
-                | Self::FilterContactBeforeSubmit
-                | Self::FilterSeoHead
-                | Self::FilterEntryView
-                | Self::FilterRenderHead
-                | Self::FilterRenderFooter
-                | Self::FilterRenderSlot => true,
+            | Self::FilterContactBeforeSubmit
+            | Self::FilterSeoHead
+            | Self::FilterEntryView
+            | Self::FilterRenderHead
+            | Self::FilterRenderFooter
+            | Self::FilterRenderSlot => true,
             _ => false,
         }
     }

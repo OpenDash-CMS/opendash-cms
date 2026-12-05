@@ -235,10 +235,7 @@ pub fn spawn_plugin_job_worker(
     });
 }
 
-pub fn spawn_plugin_workers(
-    state: &crate::app::AppState,
-    shutdown_rx: watch::Receiver<bool>,
-) {
+pub fn spawn_plugin_workers(state: &crate::app::AppState, shutdown_rx: watch::Receiver<bool>) {
     crate::plugin::cron::spawn_cron_scheduler(
         state.db.clone(),
         state.plugin_manager.clone(),

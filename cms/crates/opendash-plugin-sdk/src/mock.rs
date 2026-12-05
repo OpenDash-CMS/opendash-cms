@@ -27,6 +27,7 @@ pub struct MockHost {
     pub logs: Vec<(LogLevel, String)>,
     pub http_handler: Option<MockHttpHandler>,
     pub initial_resp_buf_cap: usize,
+    pub p4: crate::mock_ext::MockP4State,
 }
 
 impl Default for MockHost {
@@ -43,6 +44,7 @@ impl Default for MockHost {
             logs: Vec::new(),
             http_handler: None,
             initial_resp_buf_cap: INITIAL_RESP_BUF_CAP,
+            p4: crate::mock_ext::MockP4State::default(),
         }
     }
 }
@@ -54,6 +56,9 @@ impl MockHost {
     }
 
     fn dispatch_call(&mut self, req_json: &[u8]) -> Result<Vec<u8>, String> {
+        if let Some(res) = crate::mock_ext::try_dispatch_p4(self, req_json) {
+            return res;
+        }
         let req: MockOpRequest = serde_json::from_slice(req_json).map_err(|e| e.to_string())?;
         let resp_val = match req {
             MockOpRequest::KvGet { key } => match self.kv.get(&key) {
@@ -338,29 +343,6 @@ impl MockHost {
                     .filter(|e| locale.as_deref().is_none_or(|loc| e.locale == loc));
                 json!({ "ok": true, "data": { "entry": found } })
             }
-            MockOpRequest::ContentList {
-                type_key,
-                locale,
-                limit,
-                offset,
-                published_only,
-            } => {
-                let matching: Vec<&ContentEntry> = self
-                    .entries
-                    .iter()
-                    .filter(|((tk, _), e)| {
-                        tk == &type_key
-                            && locale.as_deref().is_none_or(|loc| e.locale == loc)
-                            && (!published_only.unwrap_or(false) || e.status == "published")
-                    })
-                    .map(|(_, e)| e)
-                    .collect();
-                let total = matching.len() as u64;
-                let off = offset.unwrap_or(0);
-                let lim = limit.unwrap_or(20).clamp(1, 50);
-                let items: Vec<&ContentEntry> = matching.into_iter().skip(off).take(lim).collect();
-                json!({ "ok": true, "data": { "items": items, "total": total } })
-            }
             MockOpRequest::TaxonomyList {
                 kind,
                 _locale: _,
@@ -517,17 +499,6 @@ enum MockOpRequest {
         entry_id: i64,
         #[serde(default)]
         locale: Option<String>,
-    },
-    ContentList {
-        type_key: String,
-        #[serde(default)]
-        locale: Option<String>,
-        #[serde(default)]
-        limit: Option<usize>,
-        #[serde(default)]
-        offset: Option<usize>,
-        #[serde(default)]
-        published_only: Option<bool>,
     },
     TaxonomyList {
         kind: String,

@@ -108,7 +108,11 @@ impl PluginManager {
                         .load_dev_plugin_by_id(&owner.id, self.runtime.engine())
                         .map_err(|e| mk_err(StatusCode::CONFLICT, "dev_plugin_invalid", e))?
                         .ok_or_else(|| {
-                            mk_err(StatusCode::NOT_FOUND, "not_found", "Plugin not found.".into())
+                            mk_err(
+                                StatusCode::NOT_FOUND,
+                                "not_found",
+                                "Plugin not found.".into(),
+                            )
                         })?;
                     let db_gen = plugin_storage::load_plugin_executable_with_generation(
                         &self.db_pool,
@@ -136,14 +140,14 @@ impl PluginManager {
                     )
                     .await
                     .map_err(|e| {
-                        mk_err(
-                            StatusCode::INTERNAL_SERVER_ERROR,
-                            "db_error",
-                            e.to_string(),
-                        )
+                        mk_err(StatusCode::INTERNAL_SERVER_ERROR, "db_error", e.to_string())
                     })?
                     .ok_or_else(|| {
-                        mk_err(StatusCode::NOT_FOUND, "not_found", "Plugin not found.".into())
+                        mk_err(
+                            StatusCode::NOT_FOUND,
+                            "not_found",
+                            "Plugin not found.".into(),
+                        )
                     })?;
                     let (wasm_blob, manifest_json, enabled, rev_gen, rev_digest) = row;
                     if !enabled {
@@ -153,17 +157,24 @@ impl PluginManager {
                             "Plugin is disabled.".into(),
                         ));
                     }
-                    let manifest = serde_json::from_str::<PluginManifest>(&manifest_json)
-                        .map_err(|e| mk_err(StatusCode::INTERNAL_SERVER_ERROR, "corrupt_manifest", e.to_string()))?;
-                    let code_bytes = crate::plugin::manager::folder_exec::resolve_plugin_executable(
-                        &self.db_pool,
-                        &self.plugins_root,
-                        wasm_blob,
-                        &manifest_json,
-                        rev_digest.as_deref(),
-                    )
-                    .await
-                    .map_err(|e| mk_err(StatusCode::CONFLICT, "corrupt_revision", e))?;
+                    let manifest =
+                        serde_json::from_str::<PluginManifest>(&manifest_json).map_err(|e| {
+                            mk_err(
+                                StatusCode::INTERNAL_SERVER_ERROR,
+                                "corrupt_manifest",
+                                e.to_string(),
+                            )
+                        })?;
+                    let code_bytes =
+                        crate::plugin::manager::folder_exec::resolve_plugin_executable(
+                            &self.db_pool,
+                            &self.plugins_root,
+                            wasm_blob,
+                            &manifest_json,
+                            rev_digest.as_deref(),
+                        )
+                        .await
+                        .map_err(|e| mk_err(StatusCode::CONFLICT, "corrupt_revision", e))?;
                     (
                         manifest.runtime_kind(),
                         code_bytes,

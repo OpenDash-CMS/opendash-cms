@@ -126,7 +126,9 @@ impl HookDispatcher {
                     }));
                 }
                 Err((_, resp)) => {
-                    let msg = resp.error.unwrap_or_else(|| "Custom hook failed".to_owned());
+                    let msg = resp
+                        .error
+                        .unwrap_or_else(|| "Custom hook failed".to_owned());
                     self.plugin_manager
                         .record_owner_hook_failure(&sub.owner, &corr_id, &msg)
                         .await;

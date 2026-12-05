@@ -13,8 +13,8 @@ use std::thread::JoinHandle;
 use std::time::{Duration, Instant};
 
 use egress::{
-    MAX_HTTP_BODY_BYTES, execute_scoped_http_request, is_forbidden_ip, read_bounded_chunks,
-    redact_headers_for_log, validate_outbound_headers, verify_resolved_addrs,
+    MAX_HTTP_BODY_BYTES, execute_scoped_http_request, is_forbidden_internal_path, is_forbidden_ip,
+    read_bounded_chunks, redact_headers_for_log, validate_outbound_headers, verify_resolved_addrs,
 };
 use opendash_core::plugin::{NetworkScopeGrant, PluginManifest, PluginPermissions};
 
@@ -361,4 +361,88 @@ fn m6_s04_t01_egress_scope_ssrf_pinning_chunked_quota_and_redaction() {
         0,
         "redirect destination must remain unreachable after oversized response"
     );
+}
+
+#[test]
+fn p4_wildcard_http_ports_ipv6_transition_and_internal_paths() {
+    // 1. Wildcard HTTP requires manifest_schema >= 4 & restricts ports to 80 / 443.
+    let raw_v3 = serde_json::json!({
+        "id": "p4-wild-v3",
+        "version": "1.0.0",
+        "api_version": 1,
+        "manifest_schema": 3,
+        "min_host_version": "0.1.1",
+        "name": "Wild V3",
+        "permissions": { "http": ["*"] }
+    })
+    .to_string();
+    assert!(PluginManifest::from_json_str(&raw_v3).is_err());
+
+    let m_any = PluginManifest::from_json_str(
+        &serde_json::json!({
+            "id": "p4-wild-any",
+            "version": "1.0.0",
+            "api_version": 1,
+            "manifest_schema": 4,
+            "min_host_version": "0.1.1",
+            "name": "Wild Any",
+            "permissions": { "http": ["*"] }
+        })
+        .to_string(),
+    )
+    .unwrap();
+    assert!(m_any.is_http_allowed_with_method("POST", "https://api.example.com/webhook"));
+    assert!(m_any.is_http_allowed("http://api.example.com/webhook"));
+    assert!(!m_any.is_http_allowed_with_method("GET", "https://api.example.com:8443/webhook"));
+    assert!(!m_any.is_http_allowed_with_method("GET", "http://127.0.0.1:6379/"));
+
+    let m_https = PluginManifest::from_json_str(
+        &serde_json::json!({
+            "id": "p4-wild-https",
+            "version": "1.0.0",
+            "api_version": 1,
+            "manifest_schema": 4,
+            "min_host_version": "0.1.1",
+            "name": "Wild HTTPS",
+            "permissions": { "http": ["https://*"] }
+        })
+        .to_string(),
+    )
+    .unwrap();
+    assert!(m_https.is_http_allowed("https://hooks.stripe.com/v1/events"));
+    assert!(!m_https.is_http_allowed("http://hooks.stripe.com/v1/events"));
+    assert!(!m_https.is_http_allowed("https://hooks.stripe.com:8080/v1/events"));
+    assert!(!m_https.is_http_allowed("https://hooks.stripe.com/%2e%2e/admin"));
+
+    // 2. Hardened IPv6 transition ranges blocked.
+    for ip_str in [
+        "::127.0.0.1",
+        "0:0:0:0:0:0:7f00:1",
+        "2002:7f00:0001::1",
+        "2001:0000:4136:e378:8000:63bf:3fff:fdd2",
+    ] {
+        let ip: IpAddr = ip_str.parse().unwrap();
+        assert!(
+            is_forbidden_ip(ip),
+            "expected transition IPv6 {ip_str} to be blocked"
+        );
+    }
+
+    // 3. Control-plane paths (including collapsed leading slashes) blocked.
+    for p in [
+        "//api/admin/settings",
+        "///api/v1/entries",
+        "/mcp",
+        "/mcp/tools",
+        "/oauth/token",
+        "/auth/login",
+        "/api/customer/me",
+        "/api/public/p/shop/checkout",
+    ] {
+        assert!(
+            is_forbidden_internal_path(p),
+            "expected internal path {p} to be blocked"
+        );
+    }
+    assert!(!is_forbidden_internal_path("/v1/webhooks/stripe"));
 }

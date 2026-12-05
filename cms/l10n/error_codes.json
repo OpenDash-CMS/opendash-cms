@@ -6517,8 +6517,8 @@
     ],
     [
       "plugin.the_http_response_exceeds_the_1_mb_limit",
-      "Response HTTP vượt quá giới hạn 1 MB.",
-      "The HTTP response exceeds the 1 MB limit."
+      "Response HTTP vượt quá giới hạn 4 MiB.",
+      "The HTTP response exceeds the 4 MiB limit."
     ],
     [
       "plugin.unsupported_http_method",
@@ -6547,8 +6547,8 @@
     ],
     [
       "plugin.the_http_request_body_exceeds_1_mb",
-      "Body request HTTP vượt quá giới hạn 1 MB.",
-      "The HTTP request body exceeds 1 MB."
+      "Body request HTTP vượt quá giới hạn 4 MiB.",
+      "The HTTP request body exceeds 4 MiB."
     ],
     [
       "plugin.http_connection_error_timed_out",

@@ -63,8 +63,7 @@ pub async fn execute_host_read_request_for_owner_with_extras(
                     "recursion_limit_exceeded: maximum custom hook nesting depth (4) exceeded.",
                 );
             }
-            let Some(dispatcher) = extras.hook_dispatcher.as_ref().and_then(|w| w.upgrade())
-            else {
+            let Some(dispatcher) = extras.hook_dispatcher.as_ref().and_then(|w| w.upgrade()) else {
                 return HostOperationResponse::err("HookDispatcher is unavailable.");
             };
             let emitter = host_ops::RuntimeOwner {
@@ -93,8 +92,7 @@ pub async fn execute_host_read_request_for_owner_with_extras(
                     "recursion_limit_exceeded: maximum custom hook nesting depth (4) exceeded.",
                 );
             }
-            let Some(dispatcher) = extras.hook_dispatcher.as_ref().and_then(|w| w.upgrade())
-            else {
+            let Some(dispatcher) = extras.hook_dispatcher.as_ref().and_then(|w| w.upgrade()) else {
                 return HostOperationResponse::err("HookDispatcher is unavailable.");
             };
             let emitter = host_ops::RuntimeOwner {
@@ -218,9 +216,7 @@ pub async fn execute_host_read_request_for_owner_with_extras(
                 return HostOperationResponse::err(format!("DB commit error: {e}"));
             }
             match crate::media_lifecycle::execute_delete_job(db, media_store, job, &lease).await {
-                Ok(done)
-                    if done.phase == crate::media_lifecycle::MediaDeletePhase::Finalized =>
-                {
+                Ok(done) if done.phase == crate::media_lifecycle::MediaDeletePhase::Finalized => {
                     HostOperationResponse::ok_data(json!({
                         "deleted": true,
                         "media_id": d.media_id,
@@ -235,7 +231,9 @@ pub async fn execute_host_read_request_for_owner_with_extras(
                 return HostOperationResponse::err("SiteCoordinator is unavailable.");
             };
             let Ok(actor) = resolve_taxonomy_write_actor(principal, extras.actor_user_id) else {
-                return HostOperationResponse::err("permission_denied: authenticated_actor_required");
+                return HostOperationResponse::err(
+                    "permission_denied: authenticated_actor_required",
+                );
             };
             match taxonomy::create_term_for_host(
                 db,
@@ -263,7 +261,9 @@ pub async fn execute_host_read_request_for_owner_with_extras(
                 return HostOperationResponse::err("SiteCoordinator is unavailable.");
             };
             let Ok(actor) = resolve_taxonomy_write_actor(principal, extras.actor_user_id) else {
-                return HostOperationResponse::err("permission_denied: authenticated_actor_required");
+                return HostOperationResponse::err(
+                    "permission_denied: authenticated_actor_required",
+                );
             };
             let parent_id = match req.parent_id {
                 opendash_core::content::PatchField::Omitted => None,
@@ -301,7 +301,9 @@ pub async fn execute_host_read_request_for_owner_with_extras(
                 return HostOperationResponse::err("SiteCoordinator is unavailable.");
             };
             let Ok(actor) = resolve_taxonomy_write_actor(principal, extras.actor_user_id) else {
-                return HostOperationResponse::err("permission_denied: authenticated_actor_required");
+                return HostOperationResponse::err(
+                    "permission_denied: authenticated_actor_required",
+                );
             };
             match taxonomy::delete_term_for_host(
                 db,
@@ -433,9 +435,7 @@ pub(super) async fn handle_content_list_read(
                 .bytes()
                 .next()
                 .is_some_and(|b| b.is_ascii_alphabetic() || b == b'_')
-            && key
-                .bytes()
-                .all(|b| b.is_ascii_alphanumeric() || b == b'_');
+            && key.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_');
         if !valid_key {
             return HostOperationResponse::err("Invalid field_filters key.");
         }
@@ -463,16 +463,14 @@ pub(super) async fn handle_content_list_read(
                     );
                 }
             },
-            FieldType::Number | FieldType::Range => {
-                match val.as_f64().filter(|n| n.is_finite()) {
-                    Some(n) => entries::HostScalarFilter::Number(n),
-                    None => {
-                        return HostOperationResponse::err(
-                            "Numeric field_filter requires a finite number.",
-                        );
-                    }
+            FieldType::Number | FieldType::Range => match val.as_f64().filter(|n| n.is_finite()) {
+                Some(n) => entries::HostScalarFilter::Number(n),
+                None => {
+                    return HostOperationResponse::err(
+                        "Numeric field_filter requires a finite number.",
+                    );
                 }
-            }
+            },
             FieldType::Text
             | FieldType::Textarea
             | FieldType::Select

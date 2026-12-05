@@ -567,9 +567,7 @@ pub async fn content_hook_subscriptions(
     let mut subs = Vec::new();
     for (id, json) in rows {
         match PluginManifest::from_json_str(&json) {
-            Ok(manifest)
-                if manifest.id == id && manifest.can_read_content_type(type_key) =>
-            {
+            Ok(manifest) if manifest.id == id && manifest.can_read_content_type(type_key) => {
                 if let Some(priority) = manifest.hook_priority_for_core(event) {
                     subs.push((priority, id));
                 }

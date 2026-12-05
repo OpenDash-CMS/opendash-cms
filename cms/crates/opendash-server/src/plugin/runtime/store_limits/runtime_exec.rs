@@ -270,7 +270,11 @@ impl PluginRuntime {
 
         // Respect global 10-worker ceiling; nested custom hooks/filters (depth > 0) use the dedicated 8-permit pool.
         let permit = if extras.dispatch_depth > 0 {
-            match self.nested_custom_hook_semaphore.clone().try_acquire_owned() {
+            match self
+                .nested_custom_hook_semaphore
+                .clone()
+                .try_acquire_owned()
+            {
                 Ok(p) => p,
                 Err(_) => return Err(PluginError::ConcurrencyLimit),
             }

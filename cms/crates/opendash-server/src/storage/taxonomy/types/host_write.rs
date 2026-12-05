@@ -1,6 +1,8 @@
-use super::*;
 use super::super::definitions::definition_in_write;
-use super::super::terms::{mutation_error, normalized_name, subtree_height, validate_featured_image_in_tx};
+use super::super::terms::{
+    mutation_error, normalized_name, subtree_height, validate_featured_image_in_tx,
+};
+use super::*;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum TaxonomyWriteActor {
@@ -10,7 +12,14 @@ pub enum TaxonomyWriteActor {
 
 impl TaxonomyWriteActor {
     fn is_admin_or_system(self) -> bool {
-        matches!(self, Self::System | Self::User { role: crate::auth::Role::Admin, .. })
+        matches!(
+            self,
+            Self::System
+                | Self::User {
+                    role: crate::auth::Role::Admin,
+                    ..
+                }
+        )
     }
 
     fn field_role(self) -> FieldRole {
@@ -70,16 +79,25 @@ async fn begin_host_taxonomy_write<'a>(
         .await
         .map_err(mutation_error)?;
     if let TaxonomyWriteActor::User { id, .. } = actor {
-        let current_role: Option<String> = sqlx::query_scalar("SELECT role FROM users WHERE id = ?")
-            .bind(id)
-            .fetch_optional(&mut *tx)
-            .await
-            .map_err(mutation_error)?;
+        let current_role: Option<String> =
+            sqlx::query_scalar("SELECT role FROM users WHERE id = ?")
+                .bind(id)
+                .fetch_optional(&mut *tx)
+                .await
+                .map_err(mutation_error)?;
         match current_role.as_deref() {
-            None => return Err(ApiError::unauthorized("Tài khoản không tồn tại hoặc đã bị vô hiệu.")),
+            None => {
+                return Err(ApiError::unauthorized(
+                    "Tài khoản không tồn tại hoặc đã bị vô hiệu.",
+                ));
+            }
             Some("admin") => {}
             Some("editor") if allow_editor_extensions => {}
-            Some(_) => return Err(ApiError::forbidden("Chỉ quản trị viên được quản lý taxonomy.")),
+            Some(_) => {
+                return Err(ApiError::forbidden(
+                    "Chỉ quản trị viên được quản lý taxonomy.",
+                ));
+            }
         }
     }
     Ok(tx)
@@ -113,7 +131,9 @@ pub async fn create_term_for_host(
     let final_slug = match slug.map(str::trim).filter(|s| !s.is_empty()) {
         Some(explicit) => {
             if !opendash_core::id::valid_kebab_segment_with_limit(explicit, 64) {
-                return Err(ApiError::bad_request("Slug phải là kebab-case, tối đa 64 ký tự."));
+                return Err(ApiError::bad_request(
+                    "Slug phải là kebab-case, tối đa 64 ký tự.",
+                ));
             }
             explicit
         }
@@ -143,7 +163,9 @@ pub async fn create_term_for_host(
         ));
     }
     if !taxonomy.hierarchical && parent_id.is_some() {
-        return Err(ApiError::bad_request("Taxonomy không phân cấp không nhận parent."));
+        return Err(ApiError::bad_request(
+            "Taxonomy không phân cấp không nhận parent.",
+        ));
     }
     let target_locale =
         crate::storage::settings::resolve_requested_locale_in_conn(&mut tx, locale).await?;
@@ -177,10 +199,20 @@ pub async fn create_term_for_host(
     .last_insert_rowid();
     if values.is_some() {
         super::super::meta::write_term_meta_and_seo_in_tx(
-            &mut tx, id, kind, &target_locale, actor.field_role(), None, values, &opendash_core::content::PatchField::Omitted,
-        ).await?;
+            &mut tx,
+            id,
+            kind,
+            &target_locale,
+            actor.field_role(),
+            None,
+            values,
+            &opendash_core::content::PatchField::Omitted,
+        )
+        .await?;
     }
-    let created = term_in_write(&mut tx, id).await?.ok_or_else(|| ApiError::internal("Không thể tải term vừa tạo."))?;
+    let created = term_in_write(&mut tx, id)
+        .await?
+        .ok_or_else(|| ApiError::internal("Không thể tải term vừa tạo."))?;
     crate::storage::permalinks::sync_claims_in_tx(&mut tx).await?;
     tx.commit().await.map_err(mutation_error)?;
     crate::cache::SiteCacheEpoch::global().bump();
@@ -206,12 +238,18 @@ pub async fn patch_term_for_host(
     let name = name.map(normalized_name).transpose()?;
     let next_desc = description.map(normalized_description).transpose()?;
     if slug.is_some_and(|s| !opendash_core::id::valid_kebab_segment_with_limit(s, 64)) {
-        return Err(ApiError::bad_request("Slug phải là kebab-case, tối đa 64 ký tự."));
+        return Err(ApiError::bad_request(
+            "Slug phải là kebab-case, tối đa 64 ký tự.",
+        ));
     }
     let editor_ext_only = !actor.is_admin_or_system()
-        && name.is_none() && slug.is_none() && parent_id.is_none()
-        && next_desc.is_none() && sort_order.is_none()
-        && featured_image_media_id.is_none() && values.is_some();
+        && name.is_none()
+        && slug.is_none()
+        && parent_id.is_none()
+        && next_desc.is_none()
+        && sort_order.is_none()
+        && featured_image_media_id.is_none()
+        && values.is_some();
     let _owned_lease = if caller_holds_lease {
         None
     } else {
@@ -219,7 +257,9 @@ pub async fn patch_term_for_host(
     };
     let mut tx = begin_host_taxonomy_write(db, actor, editor_ext_only).await?;
     if !actor.is_admin_or_system() && !editor_ext_only {
-        return Err(ApiError::forbidden("Editor không được sửa trường taxonomy lõi."));
+        return Err(ApiError::forbidden(
+            "Editor không được sửa trường taxonomy lõi.",
+        ));
     }
     let existing = current_term(&mut tx, id, expected_version).await?;
     let next_parent = parent_id.unwrap_or(existing.parent_id);
@@ -229,18 +269,37 @@ pub async fn patch_term_for_host(
         None => existing.featured_image_media_id.clone(),
     };
     let definition = definition_in_write(&mut tx, &existing.kind)
-        .await?.ok_or_else(|| ApiError::bad_request("Taxonomy không tồn tại."))?;
+        .await?
+        .ok_or_else(|| ApiError::bad_request("Taxonomy không tồn tại."))?;
     if !definition.hierarchical && next_parent.is_some() {
-        return Err(ApiError::bad_request("Taxonomy không phân cấp không nhận parent."));
+        return Err(ApiError::bad_request(
+            "Taxonomy không phân cấp không nhận parent.",
+        ));
     }
     if definition.hierarchical && parent_id.is_some() {
         let height = subtree_height(&mut tx, id).await?;
-        check_taxonomy_parent(&mut tx, &existing.kind, next_parent, Some(id), height, &existing.locale).await?;
+        check_taxonomy_parent(
+            &mut tx,
+            &existing.kind,
+            next_parent,
+            Some(id),
+            height,
+            &existing.locale,
+        )
+        .await?;
     }
     if values.is_some() {
         super::super::meta::write_term_meta_and_seo_in_tx(
-            &mut tx, id, &existing.kind, &existing.locale, actor.field_role(), None, values, &opendash_core::content::PatchField::Omitted,
-        ).await?;
+            &mut tx,
+            id,
+            &existing.kind,
+            &existing.locale,
+            actor.field_role(),
+            None,
+            values,
+            &opendash_core::content::PatchField::Omitted,
+        )
+        .await?;
     }
     let updated = sqlx::query(
         "UPDATE taxonomy_terms SET name = ?, slug = ?, parent_id = ?, featured_image_media_id = ?, description = ?, sort_order = ?, version = version + 1 WHERE id = ? AND version = ?",
@@ -255,9 +314,13 @@ pub async fn patch_term_for_host(
     .bind(expected_version)
     .execute(&mut *tx).await.map_err(mutation_error)?;
     if updated.rows_affected() != 1 {
-        return Err(ApiError::precondition_failed("Term đã thay đổi, hãy tải lại."));
+        return Err(ApiError::precondition_failed(
+            "Term đã thay đổi, hãy tải lại.",
+        ));
     }
-    let record = term_in_write(&mut tx, id).await?.ok_or_else(|| ApiError::internal("Không thể tải term vừa cập nhật."))?;
+    let record = term_in_write(&mut tx, id)
+        .await?
+        .ok_or_else(|| ApiError::internal("Không thể tải term vừa cập nhật."))?;
     crate::storage::permalinks::sync_claims_in_tx(&mut tx).await?;
     crate::storage::search::sync_entries_for_term_in_conn(&mut tx, id).await?;
     tx.commit().await.map_err(mutation_error)?;
@@ -283,25 +346,49 @@ pub async fn delete_term_for_host(
     if let Some(def) = definition_in_write(&mut tx, &current.kind).await?
         && def.settings.default_term_id == Some(id)
     {
-        return Err(ApiError::conflict("default_term_in_use: Không thể xóa term mặc định của phân loại."));
+        return Err(ApiError::conflict(
+            "default_term_in_use: Không thể xóa term mặc định của phân loại.",
+        ));
     }
-    let children: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM taxonomy_terms WHERE parent_id = ?")
-        .bind(id).fetch_one(&mut *tx).await.map_err(mutation_error)?;
+    let children: i64 =
+        sqlx::query_scalar("SELECT COUNT(*) FROM taxonomy_terms WHERE parent_id = ?")
+            .bind(id)
+            .fetch_one(&mut *tx)
+            .await
+            .map_err(mutation_error)?;
     if children != 0 {
-        return Err(ApiError::conflict("Category còn mục con. Hãy chuyển mục con trước."));
+        return Err(ApiError::conflict(
+            "Category còn mục con. Hãy chuyển mục con trước.",
+        ));
     }
     let linked: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM entry_terms WHERE term_id = ?")
-        .bind(id).fetch_one(&mut *tx).await.map_err(mutation_error)?;
+        .bind(id)
+        .fetch_one(&mut *tx)
+        .await
+        .map_err(mutation_error)?;
     if linked != 0 {
-        return Err(ApiError::conflict("Term đang được gắn vào nội dung. Hãy gỡ liên kết trước."));
+        return Err(ApiError::conflict(
+            "Term đang được gắn vào nội dung. Hãy gỡ liên kết trước.",
+        ));
     }
     let affected = sqlx::query("DELETE FROM taxonomy_terms WHERE id = ? AND version = ?")
-        .bind(id).bind(expected_version).execute(&mut *tx).await.map_err(mutation_error)?.rows_affected();
+        .bind(id)
+        .bind(expected_version)
+        .execute(&mut *tx)
+        .await
+        .map_err(mutation_error)?
+        .rows_affected();
     if affected != 1 {
-        return Err(ApiError::precondition_failed("Term đã thay đổi, hãy tải lại."));
+        return Err(ApiError::precondition_failed(
+            "Term đã thay đổi, hãy tải lại.",
+        ));
     }
-    sqlx::query("DELETE FROM seo_public_media_refs WHERE source_kind = 'term_seo' AND source_id = ?")
-        .bind(id).execute(&mut *tx).await?;
+    sqlx::query(
+        "DELETE FROM seo_public_media_refs WHERE source_kind = 'term_seo' AND source_id = ?",
+    )
+    .bind(id)
+    .execute(&mut *tx)
+    .await?;
     crate::storage::permalinks::sync_claims_in_tx(&mut tx).await?;
     crate::storage::search::sync_entries_for_term_in_conn(&mut tx, id).await?;
     tx.commit().await.map_err(mutation_error)?;

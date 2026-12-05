@@ -82,15 +82,13 @@ pub(super) fn check_p4_read_policy(
         }
         HostReadRequest::TaxonomyCreate(_)
         | HostReadRequest::TaxonomyUpdate(_)
-        | HostReadRequest::TaxonomyDelete(_) => {
-            taxonomy_ops::check_taxonomy_write_policy(
-                manifest,
-                execution_mode,
-                principal,
-                action_caps,
-                req,
-            )
-        }
+        | HostReadRequest::TaxonomyDelete(_) => taxonomy_ops::check_taxonomy_write_policy(
+            manifest,
+            execution_mode,
+            principal,
+            action_caps,
+            req,
+        ),
         HostReadRequest::JobEnqueue(_) | HostReadRequest::JobStatus(_) => {
             job_ops::check_job_read_policy(manifest, execution_mode, action_caps, req)
         }
@@ -135,25 +133,29 @@ pub(super) fn try_dispatch_ext_host_op(
         HostOperationRequest::CustomHookEmit(r) => {
             Ok(dispatch_via_ipc(ctx, HostReadRequest::CustomHookEmit(r)))
         }
-        HostOperationRequest::CustomFilterApply(r) => Ok(dispatch_via_ipc(
+        HostOperationRequest::CustomFilterApply(r) => {
+            Ok(dispatch_via_ipc(ctx, HostReadRequest::CustomFilterApply(r)))
+        }
+        HostOperationRequest::MediaUpload(r) => Ok(media_ops::handle_media_op(
             ctx,
-            HostReadRequest::CustomFilterApply(r),
+            HostReadRequest::MediaUpload(r),
         )),
-        HostOperationRequest::MediaUpload(r) => {
-            Ok(media_ops::handle_media_op(ctx, HostReadRequest::MediaUpload(r)))
-        }
-        HostOperationRequest::MediaDelete(r) => {
-            Ok(media_ops::handle_media_op(ctx, HostReadRequest::MediaDelete(r)))
-        }
-        HostOperationRequest::TaxonomyCreate(r) => {
-            Ok(taxonomy_ops::handle_taxonomy_write_op(ctx, HostReadRequest::TaxonomyCreate(r)))
-        }
-        HostOperationRequest::TaxonomyUpdate(r) => {
-            Ok(taxonomy_ops::handle_taxonomy_write_op(ctx, HostReadRequest::TaxonomyUpdate(r)))
-        }
-        HostOperationRequest::TaxonomyDelete(r) => {
-            Ok(taxonomy_ops::handle_taxonomy_write_op(ctx, HostReadRequest::TaxonomyDelete(r)))
-        }
+        HostOperationRequest::MediaDelete(r) => Ok(media_ops::handle_media_op(
+            ctx,
+            HostReadRequest::MediaDelete(r),
+        )),
+        HostOperationRequest::TaxonomyCreate(r) => Ok(taxonomy_ops::handle_taxonomy_write_op(
+            ctx,
+            HostReadRequest::TaxonomyCreate(r),
+        )),
+        HostOperationRequest::TaxonomyUpdate(r) => Ok(taxonomy_ops::handle_taxonomy_write_op(
+            ctx,
+            HostReadRequest::TaxonomyUpdate(r),
+        )),
+        HostOperationRequest::TaxonomyDelete(r) => Ok(taxonomy_ops::handle_taxonomy_write_op(
+            ctx,
+            HostReadRequest::TaxonomyDelete(r),
+        )),
         HostOperationRequest::JobEnqueue(r) => {
             Ok(job_ops::handle_job_op(ctx, HostReadRequest::JobEnqueue(r)))
         }

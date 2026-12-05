@@ -4,69 +4,35 @@ pub(super) fn is_false(v: &bool) -> bool {
     !*v
 }
 
-fn valid_custom_hook_emit_segment(seg: &str) -> bool {
-    let bytes = seg.as_bytes();
-    (2..=48).contains(&bytes.len())
-        && bytes[0].is_ascii_lowercase()
-        && bytes[1..]
-            .iter()
-            .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || *b == b'_')
-}
-
-/// Validate one entry in `permissions.custom_hooks_emit` (`*`, `<ns>/*`, `filter:<ns>/*`, or valid custom name).
-pub fn valid_custom_hook_emit_pattern(raw: &str) -> bool {
-    let trimmed = raw.trim();
-    if trimmed == "*" {
-        return true;
-    }
-    if crate::hooks::valid_custom_hook_name(trimmed)
-        || crate::hooks::valid_custom_filter_name(trimmed)
-    {
-        return true;
-    }
-    let body = trimmed.strip_prefix("filter:").unwrap_or(trimmed);
-    let Some(ns) = body.strip_suffix("/*") else {
-        return false;
-    };
-    !matches!(ns, "core" | "action" | "route" | "cron" | "job")
-        && valid_custom_hook_emit_segment(ns)
-}
-
-/// Check whether `pattern` authorizes emitting `event`.
-pub fn custom_hook_pattern_matches(pattern: &str, event: &str) -> bool {
-    let pat = pattern.trim();
-    if pat == "*" {
-        return true;
-    }
-    if pat == event {
-        return true;
-    }
-    if let Some(pat_ns) = pat.strip_prefix("filter:").and_then(|s| s.strip_suffix("/*")) {
-        return event
-            .strip_prefix("filter:")
-            .and_then(|s| s.split_once('/'))
-            .is_some_and(|(ns, _)| ns == pat_ns);
-    }
-    if let Some(pat_ns) = pat.strip_suffix("/*") {
-        return !event.starts_with("filter:")
-            && event
-                .split_once('/')
-                .is_some_and(|(ns, _)| ns == pat_ns);
-    }
-    false
-}
-
 pub(crate) fn validate_permissions(
     permissions: &PluginPermissions,
     secret_keys: &HashSet<&str>,
 ) -> Result<(), &'static str> {
     for (list, err_msg) in [
-        (&permissions.content_read, "Quyền content_read không hợp lệ."),
-        (&permissions.content_write, "Quyền content_write không hợp lệ."),
-        (&permissions.content_delete, "Quyền content_delete không hợp lệ."),
-        (&permissions.content_trash_read, "Invalid content_trash_read permission."),
-        (&permissions.content_restore, "Invalid content_restore permission."),
-        (&permissions.content_purge, "Invalid content_purge permission."),
+        (
+            &permissions.content_read,
+            "Quyền content_read không hợp lệ.",
+        ),
+        (
+            &permissions.content_write,
+            "Quyền content_write không hợp lệ.",
+        ),
+        (
+            &permissions.content_delete,
+            "Quyền content_delete không hợp lệ.",
+        ),
+        (
+            &permissions.content_trash_read,
+            "Invalid content_trash_read permission.",
+        ),
+        (
+            &permissions.content_restore,
+            "Invalid content_restore permission.",
+        ),
+        (
+            &permissions.content_purge,
+            "Invalid content_purge permission.",
+        ),
     ] {
         for ct_perm in list {
             if ct_perm != "*" && !crate::id::valid_snake_key(ct_perm) {
@@ -96,7 +62,12 @@ pub(crate) fn validate_permissions(
     )?;
     validate_scoped_field_grants(
         &permissions.content_write_private,
-        |ct| permissions.content_write.iter().any(|k| k == "*" || k == ct),
+        |ct| {
+            permissions
+                .content_write
+                .iter()
+                .any(|k| k == "*" || k == ct)
+        },
         "write",
     )?;
     for perm in &permissions.sqlite {
@@ -164,7 +135,7 @@ pub(crate) fn validate_permissions(
         return Err("custom_hooks_emit exceeds limit of 64 entries.");
     }
     for pattern in &permissions.custom_hooks_emit {
-        if !valid_custom_hook_emit_pattern(pattern) {
+        if !super::valid_custom_hook_emit_pattern(pattern) {
             return Err("Invalid pattern in permissions.custom_hooks_emit.");
         }
     }
@@ -280,7 +251,10 @@ pub(crate) fn validate_routes(
             return Err("A GET route does not support access='webhook'.");
         }
         if route.accepts_multipart {
-            if !matches!(route.method, RouteMethod::Post | RouteMethod::Put | RouteMethod::Patch) {
+            if !matches!(
+                route.method,
+                RouteMethod::Post | RouteMethod::Put | RouteMethod::Patch
+            ) {
                 return Err("accepts_multipart is only supported on POST, PUT, or PATCH routes.");
             }
             if route.access == RouteAccess::Webhook {
@@ -397,7 +371,9 @@ pub(crate) fn validate_routes(
     Ok(())
 }
 
-pub(crate) fn validate_plugin_manifest_rules(manifest: &PluginManifest) -> Result<(), &'static str> {
+pub(crate) fn validate_plugin_manifest_rules(
+    manifest: &PluginManifest,
+) -> Result<(), &'static str> {
     if manifest.api_version != PLUGIN_ABI_VERSION {
         return Err("Chỉ hỗ trợ api_version 1.");
     }
@@ -515,8 +491,12 @@ pub(crate) fn validate_plugin_manifest_rules(manifest: &PluginManifest) -> Resul
         if !seen_panel_keys.insert(ep.local_key.as_str()) {
             return Err("local_key trong editor_panels bị trùng lặp hoặc trùng với field_groups.");
         }
-        let min_view = ep.min_view_role.unwrap_or(crate::content::FieldRole::Editor);
-        let min_edit = ep.min_edit_role.unwrap_or(crate::content::FieldRole::Editor);
+        let min_view = ep
+            .min_view_role
+            .unwrap_or(crate::content::FieldRole::Editor);
+        let min_edit = ep
+            .min_edit_role
+            .unwrap_or(crate::content::FieldRole::Editor);
         match ep.mode {
             crate::content::EditorPanelMode::Action => {
                 let Some(act) = manifest.action(&ep.action_id) else {
@@ -528,13 +508,17 @@ pub(crate) fn validate_plugin_manifest_rules(manifest: &PluginManifest) -> Resul
                     crate::content::FieldRole::Editor
                 };
                 if min_edit < act_role {
-                    return Err("editor_panels có min_edit_role thấp hơn required_role của action.");
+                    return Err(
+                        "editor_panels có min_edit_role thấp hơn required_role của action.",
+                    );
                 }
             }
             crate::content::EditorPanelMode::Metabox => {
                 if let Some(rid) = ep.render_route_id.as_deref() {
                     let Some(route) = manifest.routes.iter().find(|r| r.id == rid) else {
-                        return Err("metabox tham chiếu render_route_id không tồn tại trong routes.");
+                        return Err(
+                            "metabox tham chiếu render_route_id không tồn tại trong routes.",
+                        );
                     };
                     if route.mount != RouteMount::Scoped
                         || route.method != RouteMethod::Get

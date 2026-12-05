@@ -11,7 +11,10 @@ use crate::{
     storage::media::{self as media_storage, MediaAsset},
 };
 
-pub(crate) fn normalize_media_content_type(raw_bytes: &[u8], declared_content_type: &str) -> String {
+pub(crate) fn normalize_media_content_type(
+    raw_bytes: &[u8],
+    declared_content_type: &str,
+) -> String {
     let base = declared_content_type
         .split(';')
         .next()

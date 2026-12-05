@@ -188,8 +188,7 @@ impl PluginManager {
             .as_millis() as u64;
         let correlation_id = format!("job-{}-{}-{}", job.plugin_id, job.id, now_ms);
         let event = format!("job:{}", job.job_name);
-        let inner_payload: Value =
-            serde_json::from_str(&job.payload_json).unwrap_or(Value::Null);
+        let inner_payload: Value = serde_json::from_str(&job.payload_json).unwrap_or(Value::Null);
         let payload = serde_json::json!({
             "job_id": job.id,
             "job_name": job.job_name,

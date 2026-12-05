@@ -59,7 +59,8 @@ async fn media_upload(
     let actor =
         require_api_scope_for_mutation(&headers, &state.db, &state.recovery, ApiScope::MediaWrite)
             .await?;
-    let raw_bytes = crate::media::decode_base64(&input.data_base64).map_err(ApiV1Error::bad_request)?;
+    let raw_bytes =
+        crate::media::decode_base64(&input.data_base64).map_err(ApiV1Error::bad_request)?;
     let declared = input.content_type.as_deref().unwrap_or("");
     let filename_hint = input.filename.as_deref().unwrap_or("upload");
     let asset = upload_image_bytes(

@@ -26,7 +26,9 @@ pub(super) fn check_media_write_policy(
     match req {
         HostReadRequest::MediaUpload(u) => {
             if !media_upload_mode_allowed(execution_mode) {
-                return Err("media_upload_forbidden_in_mode: media upload is forbidden in GET or render hooks.");
+                return Err(
+                    "media_upload_forbidden_in_mode: media upload is forbidden in GET or render hooks.",
+                );
             }
             let has_token = u
                 .upload_token
@@ -58,7 +60,9 @@ pub(super) fn check_media_write_policy(
                 return Err("permission_denied: media_delete is forbidden on public routes.");
             }
             if execution_mode != HookExecutionMode::Standard {
-                return Err("permission_denied: media_delete is only permitted in admin/editor action mode.");
+                return Err(
+                    "permission_denied: media_delete is only permitted in admin/editor action mode.",
+                );
             }
             if !crate::storage::media::valid_media_id(&d.media_id) {
                 return Err("Invalid media_id.");
@@ -72,7 +76,10 @@ pub(super) fn check_media_write_policy(
     }
 }
 
-pub(super) fn handle_media_op(ctx: &mut HostContext, req: HostReadRequest) -> HostOperationResponse {
+pub(super) fn handle_media_op(
+    ctx: &mut HostContext,
+    req: HostReadRequest,
+) -> HostOperationResponse {
     if let Err(msg) = check_media_write_policy(
         &ctx.manifest,
         ctx.execution_mode,

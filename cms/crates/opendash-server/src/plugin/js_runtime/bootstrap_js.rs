@@ -112,6 +112,7 @@ pub(super) const OD_BOOTSTRAP_JS: &str = r#"
     "filter:entry/view",
     "filter:contact/before_submit",
     "filter:excerpt/generate",
+    "filter:content/prepare_save",
   ]);
 
   function _insertSorted(map, name, fn, priority) {
