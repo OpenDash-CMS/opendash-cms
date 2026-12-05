@@ -5,7 +5,7 @@ Portable **Antigravity Plugin** & Agent Skills bundle for converting **Google St
 ## Included Skills
 
 - **`opendash-stitch-to-theme`** — 6-phase Stitch MCP extraction, prototype sanitization (`audit_stitch_html.py`), IA/block reuse mapping, and end-to-end conversion workflow.
-- **`opendash-theme-authoring`** — Canonical `theme.json` (including `"tailwind": "runtime"`), 49 `core/*` blocks, custom `BlockSchema` V1, HTML5 `<!-- od:layout {"key":"main"} -->` & pure MiniJinja query helpers, `functions.js`, l10n, `blueprint.json`, static validator (`check_theme_quality.py`), and contract sync checker (`sync_contract_check.py`).
+- **`opendash-theme-authoring`** — Canonical `theme.json` (including `"tailwind": "runtime"`), 54 `core/*` Token-First blocks (and low-token MCP `list_blocks` digest + `get_block_schema`), custom `BlockSchema` V1, HTML5 `<!-- od:layout {"key":"main"} -->` & pure MiniJinja query helpers, `functions.js`, l10n, `blueprint.json`, static validator (`check_theme_quality.py`), and contract sync checker (`sync_contract_check.py`).
 - **`opendash-theme-qa`** — Isolated temporary-site browser QA across `1440×900`, `1024×768`, `390×844`, and `320×568` (`visual_qa_runner.py`) plus OpenDash Studio Mode 1 & Mode 2 verification.
 
 ## Files in This Source Package

@@ -524,3 +524,19 @@ pub async fn resync_plugin_block_acls_in_tx(conn: &mut SqliteConnection) -> ApiR
     }
     Ok(())
 }
+
+/// Returns the active theme revision digest for cache key versioning, or `"fallback"`.
+pub async fn load_active_theme_digest_in_conn(conn: &mut SqliteConnection) -> String {
+    sqlx::query_scalar::<_, Option<String>>(
+        "SELECT r.revision_digest
+           FROM runtime_theme_selection a
+           JOIN runtime_theme_revisions r ON r.revision_id = a.revision_id
+          WHERE a.id = 1",
+    )
+    .fetch_optional(&mut *conn)
+    .await
+    .ok()
+    .flatten()
+    .flatten()
+    .unwrap_or_else(|| "fallback".to_owned())
+}

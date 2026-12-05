@@ -27,11 +27,34 @@ pub fn list_tools_json() -> Value {
             },
             {
                 "name": "schema_get",
-                "description": "Return JSON Schema for theme, block, plugin, or blueprint.",
+                "description": "Return JSON Schema for theme, block, builder, plugin, or blueprint.",
                 "inputSchema": {
                     "type": "object",
                     "required": ["kind"],
-                    "properties": { "kind": { "type": "string", "enum": ["theme", "block", "plugin", "blueprint"] } }
+                    "properties": { "kind": { "type": "string", "enum": ["theme", "block", "builder", "plugin", "blueprint"] } }
+                }
+            },
+            {
+                "name": "list_blocks",
+                "description": "List active blocks from live server (compact digest by default; set full: true for complete schemas).",
+                "inputSchema": {
+                    "type": "object",
+                    "properties": {
+                        "category": { "type": "string" },
+                        "context": { "type": "string" },
+                        "full": { "type": "boolean" }
+                    }
+                }
+            },
+            {
+                "name": "get_block_schema",
+                "description": "Fetch full BlockSchemaV1 definitions for up to 20 block IDs from live server.",
+                "inputSchema": {
+                    "type": "object",
+                    "required": ["block_ids"],
+                    "properties": {
+                        "block_ids": { "type": "array", "items": { "type": "string" }, "minItems": 1, "maxItems": 20 }
+                    }
                 }
             },
             {
@@ -137,9 +160,13 @@ pub fn call_tool(name: &str, args: &Value) -> Value {
             }
         }
         "theme_scaffold" => run_theme_scaffold(args),
-        "site_info" | "blueprint_apply" | "content_list" | "content_upsert" | "diagnostics_get" => {
-            run_live_http_tool(name, args)
-        }
+        "site_info"
+        | "blueprint_apply"
+        | "content_list"
+        | "content_upsert"
+        | "diagnostics_get"
+        | "list_blocks"
+        | "get_block_schema" => run_live_http_tool(name, args),
         _ => text_err(format!("Unknown tool: {name}")),
     }
 }

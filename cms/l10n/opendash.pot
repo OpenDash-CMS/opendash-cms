@@ -34866,3 +34866,302 @@ msgstr ""
 #: server:error:theme_api.batch_entry_mode_invalid_v2
 msgid "Batch entry '{0}' must specify exactly one of `content`, `content_base64`, or `delete: true`."
 msgstr ""
+
+msgctxt "builder.studio_field_controls"
+msgid "Contrast Text"
+msgstr ""
+
+msgctxt "builder.studio_field_controls"
+msgid "Contrast"
+msgstr ""
+
+msgid "5XL"
+msgstr ""
+
+msgid "6XL"
+msgstr ""
+
+msgid "Add feature"
+msgstr ""
+
+msgid "Add logo"
+msgstr ""
+
+msgid "Add metric"
+msgstr ""
+
+msgid "Author Name"
+msgstr ""
+
+msgid "Author Role"
+msgstr ""
+
+msgid "Avatar Image"
+msgstr ""
+
+msgid "Badge Text"
+msgstr ""
+
+msgid "Brand Badge (Optional)"
+msgstr ""
+
+msgid "Brand Name"
+msgstr ""
+
+msgid "Brand Primary"
+msgstr ""
+
+msgid "Button Label Override"
+msgstr ""
+
+msgid "Caption (Optional)"
+msgstr ""
+
+msgid "Center Container"
+msgstr ""
+
+msgid "Centered Flex Row"
+msgstr ""
+
+msgid "Color Tone"
+msgstr ""
+
+msgid "Company"
+msgstr ""
+
+msgid "Content Align"
+msgstr ""
+
+msgid "Content Layout"
+msgstr ""
+
+msgid "Contrast Dark"
+msgstr ""
+
+msgid "Contrast Surface"
+msgstr ""
+
+msgid "Contrast"
+msgstr ""
+
+msgid "Default Icon"
+msgstr ""
+
+msgid "Description (Optional)"
+msgstr ""
+
+msgid "Display Fluid"
+msgstr ""
+
+msgid "Divided Bar"
+msgstr ""
+
+msgid "Dynamic Query"
+msgstr ""
+
+msgid "Editorial Quote"
+msgstr ""
+
+msgid "Elevated"
+msgstr ""
+
+msgid "Enter a public Url/Link/EntryRef option key (e.g. primary_cta, social_linkedin)."
+msgstr ""
+
+msgid "Extra Bold"
+msgstr ""
+
+msgid "Extra Large (56rem)"
+msgstr ""
+
+msgid "Eyebrow Label"
+msgstr ""
+
+msgid "Feature List"
+msgstr ""
+
+msgid "Feature Title"
+msgstr ""
+
+msgid "Featured Highlight"
+msgstr ""
+
+msgid "Features"
+msgstr ""
+
+msgid "Font Weight"
+msgstr ""
+
+msgid "Full Pill"
+msgstr ""
+
+msgid "Grid Columns"
+msgstr ""
+
+msgid "Highlight Border"
+msgstr ""
+
+msgid "Hover Effect"
+msgstr ""
+
+msgid "Hover Pills"
+msgstr ""
+
+msgid "Icon Style"
+msgstr ""
+
+msgid "Inverse Logo (Dark Header)"
+msgstr ""
+
+msgid "Large (48rem)"
+msgstr ""
+
+msgid "Layout Variant"
+msgstr ""
+
+msgid "Lead Paragraph"
+msgstr ""
+
+msgid "Link Source"
+msgstr ""
+
+msgid "Link Style"
+msgstr ""
+
+msgid "Link URL (Optional)"
+msgstr ""
+
+msgid "Logo Image (Optional)"
+msgstr ""
+
+msgid "Logo Strip"
+msgstr ""
+
+msgid "Logos"
+msgstr ""
+
+msgid "Manual Selection"
+msgstr ""
+
+msgid "Medium (42rem)"
+msgstr ""
+
+msgid "Metric Value"
+msgstr ""
+
+msgid "Metrics"
+msgstr ""
+
+msgid "Mobile Button Style"
+msgstr ""
+
+msgid "Monochrome Logos (Color on Hover)"
+msgstr ""
+
+msgid "Muted"
+msgstr ""
+
+msgid "Narrow (36rem)"
+msgstr ""
+
+msgid "Narrow Container"
+msgstr ""
+
+msgid "Open in New Tab"
+msgstr ""
+
+msgid "Pinned Entries"
+msgstr ""
+
+msgid "Plain Links"
+msgstr ""
+
+msgid "Plain"
+msgstr ""
+
+msgid "Public Option Key"
+msgstr ""
+
+msgid "Query Mode"
+msgstr ""
+
+msgid "Quote"
+msgstr ""
+
+msgid "Regular"
+msgstr ""
+
+msgid "Responsive Grid"
+msgstr ""
+
+msgid "Semibold"
+msgstr ""
+
+msgid "Simple"
+msgstr ""
+
+msgid "Small (36rem)"
+msgstr ""
+
+msgid "Soft Badge"
+msgstr ""
+
+msgid "Solid Accent"
+msgstr ""
+
+msgid "Split Row"
+msgstr ""
+
+msgid "Stacked"
+msgstr ""
+
+msgid "Star Rating (0 = Hidden)"
+msgstr ""
+
+msgid "Stats Row"
+msgstr ""
+
+msgid "Sticky Header"
+msgstr ""
+
+msgid "Style Variant"
+msgstr ""
+
+msgid "Subtle Lift"
+msgstr ""
+
+msgid "Subtle Pill"
+msgstr ""
+
+msgid "Subtle"
+msgstr ""
+
+msgid "Surface Alt"
+msgstr ""
+
+msgid "Surface Tone"
+msgstr ""
+
+msgid "Testimonial"
+msgstr ""
+
+msgid "Text Link"
+msgstr ""
+
+msgid "Theme / Site Option"
+msgstr ""
+
+msgid "Theme Default"
+msgstr ""
+
+msgid "Top & Bottom"
+msgstr ""
+
+msgid "Use Inverse Logo"
+msgstr ""
+
+msgid "Vertical Rhythm"
+msgstr ""
+
+msgid "Wide (56rem)"
+msgstr ""

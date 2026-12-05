@@ -20,6 +20,7 @@ use crate::{
     routes::contact::ExpectedListenerOrigin,
 };
 
+pub mod block_digest;
 pub mod dispatch;
 mod tools_content;
 mod tools_design;

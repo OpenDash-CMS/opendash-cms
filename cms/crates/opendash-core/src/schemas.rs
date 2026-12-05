@@ -65,7 +65,7 @@ pub fn schema_json_for_kind(kind: &str) -> Option<Value> {
                 "schema_version": { "const": 1 },
                 "id": { "type": "string", "pattern": "^[a-z0-9-]{1,64}/[a-z0-9-]{1,64}$" },
                 "title": { "type": "string", "minLength": 1, "maxLength": 80 },
-                "category": { "type": "string", "enum": ["layout", "content", "media", "marketing", "data", "template"] },
+                "category": { "type": "string", "enum": ["layout", "content", "media", "interactive", "marketing", "template", "plugin"] },
                 "icon": { "type": "string" },
                 "render": { "const": "render.html" },
                 "supports_children": { "type": "boolean", "default": false },
@@ -221,6 +221,42 @@ pub fn schema_json_for_kind(kind: &str) -> Option<Value> {
                 }
             }))
         }
+        "builder" => {
+            let block_node_schema = json!({
+                "type": "object",
+                "required": ["id", "block_id"],
+                "properties": {
+                    "id": { "type": "string", "pattern": "^[a-z0-9][a-z0-9_-]{0,62}$" },
+                    "block_id": { "type": "string", "pattern": "^[a-z0-9-]{1,64}/[a-z0-9-]{1,64}$" },
+                    "props": { "type": "object" },
+                    "meta": {
+                        "type": "object",
+                        "properties": {
+                            "name": { "type": "string" },
+                            "class_name": { "type": "string" }
+                        }
+                    },
+                    "children": {
+                        "type": "array",
+                        "items": { "type": "object" }
+                    }
+                }
+            });
+            Some(json!({
+                "$schema": "https://json-schema.org/draft/2020-12/schema",
+                "title": "OpenDash Studio BuilderDocument V1",
+                "type": "object",
+                "required": ["schema_version", "blocks"],
+                "properties": {
+                    "schema_version": { "const": 1 },
+                    "blocks": {
+                        "type": "array",
+                        "maxItems": 512,
+                        "items": block_node_schema
+                    }
+                }
+            }))
+        }
         "blueprint" => Some(json!({
             "$schema": "https://json-schema.org/draft/2020-12/schema",
             "title": "OpenDash Site Blueprint V1 (blueprint.json)",
@@ -292,6 +328,10 @@ pub fn ai_docs_markdown() -> &'static str {
   1. Never edit built-in themes directly — use `create_theme` or `fork_theme` to create an editable folder theme.
   2. Author full HTML5 templates (`<!doctype html>`, `{{ od_head() }}`, `{{ od_part("header") }}`, `<main><!-- od:layout {"key":"main"} -->...<!-- /od:layout --></main>`, `{{ od_part("footer") }}`, `{{ od_footer() }}`), `blocks/<slug>/{block.json,render.html}`, `patterns/*.json`, `assets/*`, and optional `functions.js` (Boa script mode using `od.on(...)` / `od.addFilter(...)`, NO `export` syntax; declare `"functions": {}` in `theme.json`) atomically via `write_theme_files`.
   3. Run `validate_theme` for `file:line:col` diagnostics and `preview_theme_route` against live site data before asking the owner to call `activate_theme`.
+- **54 Core Blocks & Low-Token Page Composition Workflow:**
+  1. Reuse the **54 built-in `core/*` blocks** (including Token-First surfaces on `core/{section,column,stack,card,banner}`, typography/button variants + option links on `core/{heading,text,button,site-brand,menu}`, `core/{badge,stats,testimonial,logo-strip,feature-list}`, and `core/list` `query_mode: "manual"` + `columns: 1..6`).
+  2. Discover blocks cheaply via `list_blocks` (returns cached Compact Digest by default; filter with `category`/`context`; pass `full: true` only when needed) or read `opendash://blocks/digest`.
+  3. Inspect detailed schemas for selected blocks via `get_block_schema` (`block_ids`, up to 20 per call), inspect page trees via `get_page_outline`, read `opendash://schemas/builder` for `BuilderDocument` V1, and apply targeted edits via `patch_page_blocks`.
 - **Open Plugin Platform (`plugin_code:write`):**
   1. Scaffold/edit folder plugins via `/api/v1/plugins/*` (`POST /plugins`, `PUT/DELETE /plugins/{slug}/files/{*path}`, `POST /plugins/{slug}/files/batch`, `POST /plugins/{slug}/validate`, `POST /plugins/{slug}/reload`, `POST /plugins/{slug}/enable|disable`) or MCP tools (`list_plugins`, `create_plugin`, `list_plugin_files`, `read_plugin_file`, `write_theme_file`, `write_plugin_file`, `write_plugin_files`, `delete_plugin_file`, `validate_plugin`, `reload_plugin`, `toggle_plugin`).
   2. Author `manifest.json` (`manifest_schema: 3` or `4`, `entrypoint: "plugin.js"`) declaring `permissions.sqlite` (`db_read`/`db_write`/`db_migrate`/`db`), `permissions.mail_send`, `permissions.customer_read`/`customer_write`, `routes` (`GET|POST|PUT|PATCH|DELETE`, `"mount": "root"` for clean site URLs, or `"scoped"` under `/p/{pkg}/*`, `/api/p/{pkg}/*`, `/api/public/p/{pkg}/*`), `admin_extensions.admin_pages` (`declarative` or `iframe`), and `editor_panels` (`mode: "metabox"`).
@@ -362,5 +402,9 @@ mod tests {
         assert!(docs.contains("24 MiB"));
         assert!(docs.contains("2.5 MiB"));
         assert!(docs.contains("overrides/reset"));
+        assert!(docs.contains("get_block_schema"));
+
+        let builder_schema = schema_json_for_kind("builder").expect("builder schema");
+        assert_eq!(builder_schema["required"], json!(["schema_version", "blocks"]));
     }
 }

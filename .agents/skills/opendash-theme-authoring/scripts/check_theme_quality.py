@@ -8,7 +8,7 @@ Catches common AI theme-generation pitfalls before or alongside `opendash check 
 - `blocks/*/block.json` (`BlockSchema`) keys, `<theme_id>/<slug>` ID, reserved field keys, loop compatibility
 - `<!-- od:layout {"key":"main"} -->` direct-child-of-single-`<main>` invariant
 - `template-part/*.html` no `<!doctype>`/`<html>` + `"blocks"` part format check
-- `patterns/*.json` naming, schema, and all 23 `ThemePattern`-disallowed `core/*` blocks
+- `patterns/*.json` naming, schema, and all 22 `ThemePattern`-disallowed `core/*` blocks
 - Asset path grammar (`valid_theme_asset_path`) and unauthorized external CDN asset loads
 
 Usage:
