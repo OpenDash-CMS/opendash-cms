@@ -112,13 +112,21 @@ pub async fn register(
                 .into_values()
                 .map(|b| (b.schema, b.template))
                 .collect();
+            let loader_templates = crate::storage::theme::load_folder_loader_templates_in_conn(
+                &mut conn,
+                &draft.folder_slug,
+            )
+            .await;
             let block_policy = crate::theme::build_theme_block_url_policy(
                 &draft.manifest_json,
                 &manifest.assets,
                 &p.package_id,
                 &decls,
             )
-            .map_err(ApiError::bad_request)?;
+            .map_err(ApiError::bad_request)?
+            .with_block_loader_templates(crate::theme::filter_block_loader_templates(
+                &loader_templates,
+            ));
             crate::storage::page::sync_owner_blocks_with_policy_in_tx(
                 &mut conn,
                 "theme",

@@ -518,4 +518,5 @@ pub fn sanitize_custom_svg_icon(
 }
 
 #[cfg(test)]
+#[path = "icons/tests.rs"]
 mod tests;

@@ -13,15 +13,15 @@ pub(super) use opendash_core::{
     registry::{DeclarationState, OwnedDescriptor, ProviderStatus, RegistryCatalog, ResourceOwner},
     theme::{
         TemplateCandidateKind, TemplateDiagnostic, ThemeManifest, ThemePatternFile,
-        resolve_effective_manifest, valid_theme_asset_path,
+        resolve_effective_manifest,
     },
 };
 
 pub(super) use serde::{Deserialize, Serialize};
 
 pub(super) use crate::package::{
-    V2_MAX_RASTER_BYTES, V2_MAX_TEXT_BYTES, V2_MAX_THEME_DECODED_BYTES, V2_MAX_THEME_FILES,
-    V2_MAX_ZIP_BYTES, V2ZipError, read_v2_zip_entries_with_options, validate_theme_relative_path,
+    V2_MAX_THEME_DECODED_BYTES, V2_MAX_THEME_FILES, V2_MAX_THEME_ZIP_BYTES, V2ZipError,
+    read_v2_zip_entries_with_options, validate_theme_relative_path,
 };
 
 pub const MAX_ZIP_BYTES: usize = 64 * 1024;
@@ -36,10 +36,8 @@ pub struct ThemePackage {
     pub warnings: Vec<String>,
 }
 
-// Active V1 JS/MJS/SVG asset cap is 512 KiB; retain shared text caps.
-pub(super) const MAX_ACTIVE_ASSET_BYTES: usize = 512 * 1024;
-
-pub(crate) const MAX_THEME_LOCALE_FILES: usize = 32;
+// Shared locale file cap and active asset helpers are defined in `package_limits`.
+pub(crate) use super::package_limits::MAX_THEME_LOCALE_FILES;
 
 /// Revalidate direct storage callers with the same manifest, path and
 /// composition guarantees as the bounded ZIP parser.
@@ -69,6 +67,7 @@ fn validate_theme_files_detailed_inner(
             V2ZipError::PayloadTooLarge("Theme v1 exceeds the file limit."),
         ));
     }
+    super::package_limits::check_case_folding_collisions(files.keys().map(String::as_str))?;
     let mut decoded_total = 0usize;
     for (path, data) in &files {
         validate_theme_relative_path(path)
@@ -148,6 +147,7 @@ fn validate_theme_files_detailed_inner(
         crate::storage::import::validate_sample_option_values(&sample, &option_schema)
             .map_err(|msg| bad_request_err("theme.json", "invalid_sample", msg))?;
     }
+    let loader_templates = collect_loader_templates(&files)?;
     let declarations = parse_theme_declarations(&manifest_json)
         .map_err(|msg| bad_request_err("theme.json", "invalid_declarations", msg))?;
     let block_policy = build_theme_block_url_policy(
@@ -156,7 +156,10 @@ fn validate_theme_files_detailed_inner(
         &manifest.theme_id,
         &declarations,
     )
-    .map_err(|msg| bad_request_err("theme.json", "invalid_url_policy", msg))?;
+    .map_err(|msg| bad_request_err("theme.json", "invalid_url_policy", msg))?
+    .with_block_loader_templates(super::block_files::filter_block_loader_templates(
+        &loader_templates,
+    ));
     let blocks = collect_package_blocks_detailed(&files, &manifest.theme_id, Some(&block_policy))?;
     let base_url_policy =
         crate::storage::settings::theme_url_policy_with_assets(&manifest_json, &manifest.assets)
@@ -291,7 +294,6 @@ fn validate_theme_files_detailed_inner(
         declared.insert(layout.file.clone());
         layouts.insert(layout.key.clone(), source.to_owned());
     }
-    let loader_templates = collect_loader_templates(&files)?;
     for path in loader_templates.keys() {
         declared.insert(path.clone());
     }
@@ -455,10 +457,33 @@ fn validate_theme_files_detailed_inner(
                         V2ZipError::BadRequest(msg),
                     ));
                 }
-            } else if path.ends_with(".js") || path.ends_with(".mjs") || path.ends_with(".svg") {
+            } else if path.ends_with(".svg") {
+                let svg = std::str::from_utf8(raw).map_err(|_| {
+                    bad_request_err(path, "invalid_utf8", "Theme v1 JS/SVG must be valid UTF-8.")
+                })?;
+                if let Err(msg) = super::asset_validation::validate_svg_asset_source(svg) {
+                    return Err(bad_request_err(path, "unsafe_svg_asset", msg));
+                }
+            } else if path.ends_with(".js") || path.ends_with(".mjs") {
                 std::str::from_utf8(raw).map_err(|_| {
                     bad_request_err(path, "invalid_utf8", "Theme v1 JS/SVG must be valid UTF-8.")
                 })?;
+            } else if path.ends_with(".json")
+                || path.ends_with(".webmanifest")
+                || path.ends_with(".map")
+                || path.ends_with(".gltf")
+            {
+                serde_json::from_slice::<serde_json::Value>(raw).map_err(|err| {
+                    ThemeValidationError::from_diag(
+                        "Theme v1 asset contains invalid JSON.",
+                        diag_from_json_error(path, raw, &err),
+                        V2ZipError::BadRequest("Theme v1 asset contains invalid JSON."),
+                    )
+                })?;
+            } else if !path.ends_with(".txt")
+                && let Err(msg) = super::asset_validation::validate_binary_asset_bytes(path, raw)
+            {
+                return Err(bad_request_err(path, "unsafe_binary_asset", msg));
             }
         } else if let Some(icon_file) = path.strip_prefix("icons/") {
             icon_count += 1;
@@ -466,7 +491,7 @@ fn validate_theme_files_detailed_inner(
                 return Err(bad_request_err(
                     path,
                     "too_many_icons",
-                    "Theme v1 exceeds the limit of 256 custom icons.",
+                    "Theme v1 exceeds the limit of 1024 custom icons.",
                 ));
             }
             let icon_name = icon_file.strip_suffix(".svg").unwrap_or("");

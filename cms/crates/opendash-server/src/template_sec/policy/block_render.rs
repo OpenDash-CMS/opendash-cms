@@ -156,7 +156,20 @@ pub fn compile_block_template_base_env(
     block_id: &str,
     template_source: &str,
 ) -> Result<std::sync::Arc<Environment<'static>>, &'static str> {
-    let mut env = trusted_block_environment_core();
+    compile_block_template_base_env_with_loader(block_id, template_source, None)
+}
+
+pub fn compile_block_template_base_env_with_loader(
+    block_id: &str,
+    template_source: &str,
+    theme_policy: Option<&ThemeUrlPolicy>,
+) -> Result<std::sync::Arc<Environment<'static>>, &'static str> {
+    let mut env = match theme_policy {
+        Some(policy) if !policy.block_loader_templates.is_empty() => {
+            trusted_block_environment_with_loader(&policy.block_loader_templates)
+        }
+        _ => trusted_block_environment_core(),
+    };
     env.add_template_owned(block_id.to_owned(), template_source.to_owned())
         .map_err(|_| "Không thể biên dịch template block.")?;
     Ok(std::sync::Arc::new(env))

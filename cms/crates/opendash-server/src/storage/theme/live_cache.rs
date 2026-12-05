@@ -47,6 +47,7 @@ pub(crate) struct ResolvedActiveManifest {
     pub theme_id: String,
     pub manifest: Option<ThemeManifest>,
     pub resolved_manifest_json: String,
+    pub loader_templates: BTreeMap<String, String>,
 }
 
 struct CacheState {
@@ -390,6 +391,22 @@ pub(crate) async fn active_folder_slug_for_revision(
     parse_folder_provenance(provenance_json)
 }
 
+pub(in crate::storage) async fn load_folder_loader_templates_in_conn(
+    conn: &mut SqliteConnection,
+    slug: &str,
+) -> BTreeMap<String, String> {
+    let mut loader = BTreeMap::new();
+    let Some(root) = infer_themes_root_from_conn(conn).await else {
+        return loader;
+    };
+    if let Ok(files) = crate::theme::load_theme_files_from_dir(&root.join(slug))
+        && let Ok(collected) = crate::theme::collect_loader_templates(&files)
+    {
+        loader = collected;
+    }
+    loader
+}
+
 pub(crate) async fn resolve_live_manifest_in_conn(
     conn: &mut SqliteConnection,
     themes_root: Option<&Path>,
@@ -403,17 +420,20 @@ pub(crate) async fn resolve_live_manifest_in_conn(
             theme_id: snap.manifest.theme_id.clone(),
             manifest: Some(snap.manifest),
             resolved_manifest_json: resolved_json,
+            loader_templates: snap.loader_templates,
         }));
     }
-    let row: Option<(String, String, String, String, String)> = sqlx::query_as(
-        "SELECT r.revision_id, r.theme_id, r.source_format, r.manifest_json, r.provenance_json
+    let row: Option<(String, String, String, String, String, String)> = sqlx::query_as(
+        "SELECT r.revision_id, r.theme_id, r.revision_digest, r.manifest_json, r.provenance_json, r.file_digests_json
            FROM runtime_theme_selection a
            JOIN runtime_theme_revisions r ON r.revision_id = a.revision_id
           WHERE a.id = 1 AND r.source_format = 'v1'",
     )
     .fetch_optional(&mut *conn)
     .await?;
-    let Some((rev_id, theme_id, _fmt, manifest_json, provenance_json)) = row else {
+    let Some((rev_id, theme_id, rev_digest, manifest_json, provenance_json, file_digests_json)) =
+        row
+    else {
         return Ok(None);
     };
     if let Some(slug) =
@@ -430,6 +450,7 @@ pub(crate) async fn resolve_live_manifest_in_conn(
                         theme_id: bundle.theme_id.clone(),
                         manifest: Some(bundle.manifest.clone()),
                         resolved_manifest_json: bundle.resolved_manifest_json.clone(),
+                        loader_templates: bundle.loader_templates.clone(),
                     }));
                 }
                 Ok(None) => {}
@@ -438,11 +459,29 @@ pub(crate) async fn resolve_live_manifest_in_conn(
             }
         }
     }
+    let mut loader_templates = BTreeMap::new();
+    let root = match themes_root {
+        Some(r) => Some(r.to_path_buf()),
+        None => infer_themes_root_from_conn(conn).await,
+    };
+    if let Some(root) = root
+        && let Ok(file_digests) = serde_json::from_str::<BTreeMap<String, String>>(&file_digests_json)
+    {
+        let rev_dir = super::read::resolve_revision_source(&root, &rev_digest, &provenance_json);
+        for rel_path in file_digests.keys() {
+            if crate::theme::is_loader_template_path(rel_path)
+                && let Ok(source) = fs::read_to_string(rev_dir.join(rel_path))
+            {
+                loader_templates.insert(rel_path.clone(), source);
+            }
+        }
+    }
     let manifest = serde_json::from_str::<ThemeManifest>(&manifest_json).ok();
     Ok(Some(ResolvedActiveManifest {
         theme_id,
         manifest,
         resolved_manifest_json: manifest_json,
+        loader_templates,
     }))
 }
 

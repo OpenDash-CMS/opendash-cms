@@ -15,32 +15,7 @@ pub(super) enum LiveBundleBuildError {
 }
 
 fn strip_incomplete_blocks(files: &mut BTreeMap<String, Vec<u8>>) {
-    let mut has_json = std::collections::BTreeSet::new();
-    let mut has_html = std::collections::BTreeSet::new();
-    for path in files.keys() {
-        if let Some(rest) = path.strip_prefix("blocks/")
-            && let Some((slug, leaf)) = rest.split_once('/')
-        {
-            if leaf == "block.json" {
-                has_json.insert(slug.to_owned());
-            } else if leaf == "render.html" {
-                has_html.insert(slug.to_owned());
-            }
-        }
-    }
-    let incomplete: std::collections::BTreeSet<String> =
-        has_json.symmetric_difference(&has_html).cloned().collect();
-    if !incomplete.is_empty() {
-        files.retain(|path, _| {
-            let Some(rest) = path.strip_prefix("blocks/") else {
-                return true;
-            };
-            let Some((slug, _)) = rest.split_once('/') else {
-                return true;
-            };
-            !incomplete.contains(slug)
-        });
-    }
+    crate::theme::retain_complete_block_entries(files);
 }
 
 pub(super) fn build_live_bundle_from_files(
@@ -147,7 +122,10 @@ pub(super) fn assemble_live_bundle_from_pkg(
         &pkg.manifest.theme_id,
         &declarations,
     )
-    .map_err(|msg| LiveBundleBuildError::Validation(msg.to_owned()))?;
+    .map_err(|msg| LiveBundleBuildError::Validation(msg.to_owned()))?
+    .with_block_loader_templates(crate::theme::filter_block_loader_templates(
+        &pkg.loader_templates,
+    ));
     let blocks = crate::theme::collect_package_blocks(
         &pkg.files,
         &pkg.manifest.theme_id,

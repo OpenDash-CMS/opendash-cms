@@ -41,29 +41,7 @@ pub(crate) fn load_syncable_disk_pkg(
         return Ok(None);
     };
     let (content_digest, file_digests) = compute_canonical_file_map_digest(&files);
-    // Strip half-created blocks so saving block.json before render.html does not fail sync.
-    let mut has_json = std::collections::BTreeSet::new();
-    let mut has_html = std::collections::BTreeSet::new();
-    for path in files.keys() {
-        if let Some(rest) = path.strip_prefix("blocks/")
-            && let Some((bslug, leaf)) = rest.split_once('/')
-        {
-            if leaf == "block.json" {
-                has_json.insert(bslug.to_owned());
-            } else if leaf == "render.html" {
-                has_html.insert(bslug.to_owned());
-            }
-        }
-    }
-    let incomplete: std::collections::BTreeSet<String> =
-        has_json.symmetric_difference(&has_html).cloned().collect();
-    if !incomplete.is_empty() {
-        files.retain(|path, _| {
-            path.strip_prefix("blocks/")
-                .and_then(|r| r.split_once('/'))
-                .is_none_or(|(bslug, _)| !incomplete.contains(bslug))
-        });
-    }
+    crate::theme::retain_complete_block_entries(&mut files);
     let Ok(pkg) = crate::theme::validate_theme_files(files) else {
         return Ok(None);
     };

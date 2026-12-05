@@ -123,8 +123,8 @@ pub fn parse_theme_declarations(manifest_json: &str) -> Result<ThemeDeclarations
             }
         }
     }
-    if parsed.field_groups.len() > 16 {
-        return Err("Theme chỉ được khai báo tối đa 16 field_groups.");
+    if parsed.field_groups.len() > super::package_limits::MAX_THEME_FIELD_GROUPS {
+        return Err("Theme chỉ được khai báo tối đa 64 field_groups.");
     }
     let mut seen_groups = std::collections::HashSet::new();
     for fg in &parsed.field_groups {
@@ -369,6 +369,12 @@ pub fn theme_asset_mime(rel_path: &str) -> Option<&'static str> {
         "ico" => Some("image/x-icon"),
         "mp4" => Some("video/mp4"),
         "webm" => Some("video/webm"),
+        "mp3" => Some("audio/mpeg"),
+        "wav" => Some("audio/wav"),
+        "ogg" => Some("audio/ogg"),
+        "glb" => Some("model/gltf-binary"),
+        "gltf" => Some("model/gltf+json; charset=utf-8"),
+        "pdf" => Some("application/pdf"),
         "woff2" => Some("font/woff2"),
         "woff" => Some("font/woff"),
         "ttf" => Some("font/ttf"),

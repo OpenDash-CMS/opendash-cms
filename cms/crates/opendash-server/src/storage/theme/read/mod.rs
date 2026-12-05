@@ -6,6 +6,8 @@ mod activate_revision;
 pub use activate_revision::*;
 mod load_active_theme;
 pub use load_active_theme::*;
+mod template_selections;
+pub use template_selections::*;
 mod folder;
 pub use folder::*;
 mod list;

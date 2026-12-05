@@ -53,6 +53,11 @@ pub(super) async fn render_public_entry_builder_body(
             Some(list_base_path),
         )
         .await?;
+        if let Some(act) = active {
+            state.theme_url_policy = state.theme_url_policy.clone().with_block_loader_templates(
+                crate::theme::filter_block_loader_templates(&act.loader_templates),
+            );
+        }
         state.allow_unfiltered_html = settings::resolve_entry_author_unfiltered_in_conn(
             &mut *tx,
             &opendash_core::backup::PortableRuntimeConfigV1::default(),
