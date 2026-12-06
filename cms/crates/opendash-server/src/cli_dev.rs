@@ -315,7 +315,8 @@ fn scaffold_plugin(dir: &Path, slug: &str, lang: &str) -> Result<(), String> {
             write_scaffold_file(
                 &dir.join("Cargo.toml"),
                 &format!(
-                    "[package]\nname = \"{crate_name}\"\nversion = \"0.1.0\"\nedition = \"2024\"\n\n[lib]\ncrate-type = [\"cdylib\"]\n\n[dependencies]\nopendash-plugin-sdk = \"0.1.1\"\n"
+                    "[package]\nname = \"{crate_name}\"\nversion = \"0.1.0\"\nedition = \"2024\"\n\n[lib]\ncrate-type = [\"cdylib\"]\n\n[dependencies]\nopendash-plugin-sdk = \"{sdk_ver}\"\n",
+                    sdk_ver = env!("CARGO_PKG_VERSION")
                 ),
             )?;
             write_scaffold_file(

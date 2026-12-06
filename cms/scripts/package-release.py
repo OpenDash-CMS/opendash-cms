@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import argparse
+from datetime import datetime, timezone
 import hashlib
 import json
 import os
@@ -26,6 +27,16 @@ ALLOWED_TARGETS = {
     "x86_64-apple-darwin",
     "x86_64-pc-windows-msvc",
 }
+DEFAULT_REPO = "thientran2359/opendash-cms"
+ASSET_ALLOWLIST = (
+    "install.sh",
+    "install.ps1",
+    "compose.yml",
+    "compose.local.yml",
+    "Caddyfile",
+    "env.example",
+    "release-index.json",
+)
 TAG_RE = re.compile(r"^v(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-[0-9A-Za-z.-]+)?$")
 
 
@@ -145,7 +156,10 @@ def package_bundle(
             shutil.copy2(binary, staged_bin)
             if not is_windows:
                 os.chmod(staged_bin, 0o755)
-            shutil.copy2(root / "README.md", stage_dir / "README.md")
+            quickstart = root / "cms" / "deploy" / "QUICKSTART.md"
+            if not quickstart.is_file():
+                raise FileNotFoundError(f"Missing release QUICKSTART guide: {quickstart}")
+            shutil.copy2(quickstart, stage_dir / "QUICKSTART.md")
             manifest = _build_manifest(root, staged_bin, target, allow_untracked=skip_version_check)
             (stage_dir / "release-manifest.json").write_text(
                 json.dumps(manifest, indent=2, sort_keys=True) + "\n", encoding="utf-8"
@@ -169,6 +183,63 @@ def package_bundle(
     return archive_path
 
 
+def generate_release_index(
+    *,
+    tag: str,
+    assets_dir: Path,
+    repo: str = DEFAULT_REPO,
+    root: Path = ROOT,
+    skip_version_check: bool = False,
+) -> Path:
+    validate_tag(tag, root=root, check_cargo=not skip_version_check)
+    if not assets_dir.is_dir():
+        raise FileNotFoundError(f"Missing assets directory: {assets_dir}")
+    assert_clean_tree(assets_dir)
+
+    targets: dict[str, dict[str, object]] = {}
+    for target in sorted(ALLOWED_TARGETS):
+        ext = "zip" if "windows" in target else "tar.gz"
+        arc = assets_dir / f"opendash-{tag}-{target}.{ext}"
+        if arc.is_file():
+            if arc.stat().st_size == 0:
+                raise ValueError(f"Zero-byte release archive: {arc.name}")
+            targets[target] = {
+                "archive": arc.name,
+                "sha256": sha256_file(arc),
+                "size_bytes": arc.stat().st_size,
+            }
+    if not targets:
+        raise ValueError(f"No release archives matching tag {tag} found in {assets_dir}")
+
+    assets: dict[str, dict[str, object]] = {}
+    for asset_name in ASSET_ALLOWLIST:
+        if asset_name == "release-index.json":
+            continue
+        p = assets_dir / asset_name
+        if p.is_file():
+            if p.stat().st_size == 0:
+                raise ValueError(f"Zero-byte release asset: {asset_name}")
+            assets[asset_name] = {
+                "sha256": sha256_file(p),
+                "size_bytes": p.stat().st_size,
+            }
+
+    version = tag[1:]
+    index = {
+        "schema_version": 1,
+        "tag": tag,
+        "version": version,
+        "prerelease": "-" in version,
+        "published_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+        "repo": repo,
+        "targets": targets,
+        "assets": assets,
+    }
+    out_file = assets_dir / "release-index.json"
+    out_file.write_text(json.dumps(index, indent=2) + "\n", encoding="utf-8", newline="\n")
+    return out_file
+
+
 def write_checksums(assets_dir: Path) -> Path:
     if not assets_dir.is_dir():
         raise FileNotFoundError(f"Missing assets directory: {assets_dir}")
@@ -179,13 +250,17 @@ def write_checksums(assets_dir: Path) -> Path:
     )
     if not archives:
         raise ValueError(f"No release archives (.tar.gz/.zip) found in {assets_dir}")
+    extras = sorted(
+        (assets_dir / name for name in ASSET_ALLOWLIST if (assets_dir / name).is_file()),
+        key=lambda p: p.name,
+    )
     lines = []
-    for arc in archives:
-        if arc.stat().st_size == 0:
-            raise ValueError(f"Zero-byte release archive: {arc.name}")
-        lines.append(f"{sha256_file(arc)}  {arc.name}")
+    for item in [*archives, *extras]:
+        if item.stat().st_size == 0:
+            raise ValueError(f"Zero-byte release file: {item.name}")
+        lines.append(f"{sha256_file(item)}  {item.name}")
     out_file = assets_dir / "SHA256SUMS.txt"
-    out_file.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    out_file.write_text("\n".join(lines) + "\n", encoding="utf-8", newline="\n")
     return out_file
 
 
@@ -203,9 +278,9 @@ def run_self_test() -> None:
     with tempfile.TemporaryDirectory() as tmp:
         t = Path(tmp)
         repo = t / "repo"
-        for sub in ("cms/crates/opendash-server", "cms/admin/dist", "cms/migrations"):
+        for sub in ("cms/crates/opendash-server", "cms/admin/dist", "cms/migrations", "cms/deploy"):
             (repo / sub).mkdir(parents=True, exist_ok=True)
-        (repo / "README.md").write_text("# OpenDash\n", encoding="utf-8")
+        (repo / "cms/deploy/QUICKSTART.md").write_text("# OpenDash Quickstart\n", encoding="utf-8")
         (repo / "cms/Cargo.lock").write_text("# lock\n", encoding="utf-8")
         (repo / "cms/crates/opendash-server/Cargo.toml").write_text('[package]\nversion = "0.1.1"\n', encoding="utf-8")
         (repo / "cms/admin/dist/index.html").write_text("<html></html>\n", encoding="utf-8")
@@ -221,6 +296,7 @@ def run_self_test() -> None:
         with tarfile.open(mac_arc, "r:gz") as tf:
             names = tf.getnames()
             assert "opendash-v0.1.1-aarch64-apple-darwin/opendash" in names
+            assert "opendash-v0.1.1-aarch64-apple-darwin/QUICKSTART.md" in names
             assert "opendash-v0.1.1-aarch64-apple-darwin/release-manifest.json" in names
 
         win_bin = t / "opendash.exe"
@@ -232,11 +308,24 @@ def run_self_test() -> None:
         with zipfile.ZipFile(win_arc, "r") as zf:
             names = zf.namelist()
             assert "opendash-v0.1.1-x86_64-pc-windows-msvc/opendash.exe" in names
+            assert "opendash-v0.1.1-x86_64-pc-windows-msvc/QUICKSTART.md" in names
             assert "opendash-v0.1.1-x86_64-pc-windows-msvc/checksums.txt" in names
+
+        for helper in ("install.sh", "install.ps1", "compose.yml", "compose.local.yml", "Caddyfile", "env.example"):
+            (out_dir / helper).write_text(f"# {helper}\n", encoding="utf-8")
+        idx_path = generate_release_index(
+            tag="v0.1.1", assets_dir=out_dir, repo=DEFAULT_REPO, root=repo, skip_version_check=True
+        )
+        idx_data = json.loads(idx_path.read_text(encoding="utf-8"))
+        assert idx_data["schema_version"] == 1
+        assert idx_data["tag"] == "v0.1.1"
+        assert idx_data["prerelease"] is False
+        assert len(idx_data["targets"]) == 2
+        assert len(idx_data["assets"]) == 6
 
         sums = write_checksums(out_dir)
         lines = sums.read_text(encoding="utf-8").splitlines()
-        assert len(lines) == 2
+        assert len(lines) == 9
 
         bad_bundle = t / "bad-bundle"
         bad_bundle.mkdir()
@@ -273,6 +362,12 @@ def main() -> int:
     p_sums = sub.add_parser("checksums")
     p_sums.add_argument("assets_dir", type=Path)
 
+    p_idx = sub.add_parser("index")
+    p_idx.add_argument("--tag", required=True)
+    p_idx.add_argument("--assets-dir", type=Path, required=True)
+    p_idx.add_argument("--repo", default=DEFAULT_REPO)
+    p_idx.add_argument("--skip-version-check", action="store_true")
+
     args = parser.parse_args()
     if args.self_test:
         run_self_test()
@@ -291,6 +386,14 @@ def main() -> int:
             skip_version_check=args.skip_version_check,
         )
         print(arc)
+        return 0
+    if args.command == "index":
+        print(generate_release_index(
+            tag=args.tag,
+            assets_dir=args.assets_dir,
+            repo=args.repo,
+            skip_version_check=args.skip_version_check,
+        ))
         return 0
     if args.command == "checksums":
         print(write_checksums(args.assets_dir))

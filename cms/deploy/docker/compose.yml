@@ -1,0 +1,41 @@
+services:
+  opendash:
+    image: ${OPENDASH_IMAGE:-ghcr.io/thientran2359/opendash-cms:latest}
+    restart: unless-stopped
+    environment:
+      OPENDASH_SITE_ROOT: /data
+      OPENDASH_PORT: "18766"
+      OPENDASH_BIND_ADDR: "0.0.0.0"
+      OPENDASH_PUBLIC_ORIGIN: https://${OPENDASH_DOMAIN:?Set OPENDASH_DOMAIN in .env}
+      OPENDASH_LOG_LEVEL: ${OPENDASH_LOG_LEVEL:-info}
+    volumes:
+      - opendash_data:/data
+    networks:
+      - opendash_net
+
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    depends_on:
+      opendash:
+        condition: service_healthy
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    environment:
+      OPENDASH_DOMAIN: ${OPENDASH_DOMAIN:?Set OPENDASH_DOMAIN in .env}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    networks:
+      - opendash_net
+
+volumes:
+  opendash_data:
+  caddy_data:
+  caddy_config:
+
+networks:
+  opendash_net:
