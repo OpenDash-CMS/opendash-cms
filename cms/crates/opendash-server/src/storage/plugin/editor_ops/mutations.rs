@@ -248,6 +248,11 @@ pub async fn write_plugin_text_file(
     headers: Option<&HeaderMap>,
     actor: &EditorAuditActor,
 ) -> ApiResult<WritePluginFileOutcome> {
+    if crate::storage::l10n_compile_sync::is_mo_rel(rel_path).is_some() {
+        return Err(ApiError::bad_request(
+            "Compiled .mo files are auto-generated from languages/<stem>.po; write the .po file instead.",
+        ));
+    }
     if content.len() > MAX_PLUGIN_EDIT_TEXT_BYTES {
         return Err(ApiError::bad_request(
             "Plugin file exceeds 512 KiB text limit.",
@@ -279,6 +284,18 @@ pub async fn write_plugin_text_file(
         map
     };
     files.insert(rel_path.to_owned(), content.as_bytes().to_vec());
+    let mut written = std::collections::BTreeSet::new();
+    written.insert(rel_path.to_owned());
+    let l10n_plan = crate::storage::l10n_compile_sync::sync_po_mo_in_sim_map(
+        &mut files,
+        &written,
+        &std::collections::BTreeSet::new(),
+        crate::plugin::package_l10n::MAX_PLUGIN_L10N_FILES,
+        Some(crate::plugin::package_l10n::MAX_PLUGIN_L10N_FILE_BYTES),
+        Some(crate::plugin::package::MAX_PLUGIN_FILES),
+        Some(crate::plugin::package::MAX_UNCOMPRESSED_TOTAL_BYTES),
+    )
+    .map_err(|err| ApiError::unprocessable(err.message))?;
     let pkg = validate_plugin_file_map(state.plugin_manager.engine(), &resolved.plugin_id, &files)?;
 
     let created;
@@ -289,8 +306,12 @@ pub async fn write_plugin_text_file(
         } else {
             !target.exists()
         };
-        ensure_safe_parent_dirs(dir, &target)?;
-        write_file_atomic(&target, content.as_bytes())?;
+        crate::storage::l10n_compile_sync::write_primary_and_l10n_sidecars(
+            dir,
+            rel_path,
+            content.as_bytes(),
+            &l10n_plan,
+        )?;
         if resolved.is_installed {
             sync_after_mutation_locked_or_drop(state, plugins_root, slug, guard).await?;
         }
@@ -357,6 +378,18 @@ pub async fn delete_plugin_text_file(
         map
     };
     files.remove(rel_path);
+    let mut deleted = std::collections::BTreeSet::new();
+    deleted.insert(rel_path.to_owned());
+    let l10n_plan = crate::storage::l10n_compile_sync::sync_po_mo_in_sim_map(
+        &mut files,
+        &std::collections::BTreeSet::new(),
+        &deleted,
+        crate::plugin::package_l10n::MAX_PLUGIN_L10N_FILES,
+        Some(crate::plugin::package_l10n::MAX_PLUGIN_L10N_FILE_BYTES),
+        Some(crate::plugin::package::MAX_PLUGIN_FILES),
+        Some(crate::plugin::package::MAX_UNCOMPRESSED_TOTAL_BYTES),
+    )
+    .map_err(|err| ApiError::unprocessable(err.message))?;
     validate_plugin_file_map(state.plugin_manager.engine(), &resolved.plugin_id, &files)?;
 
     {
@@ -364,7 +397,11 @@ pub async fn delete_plugin_text_file(
         if let Some(hdrs) = headers {
             let _ = check_preconditions(hdrs, &target)?;
         }
-        remove_file(&target).map_err(crate::package_fs::io_error)?;
+        crate::storage::l10n_compile_sync::remove_primary_and_l10n_sidecars(
+            dir,
+            rel_path,
+            &l10n_plan,
+        )?;
         if rel_path.starts_with("blocks/")
             && let Some(parent) = target.parent()
             && fs::read_dir(parent).is_ok_and(|mut rd| rd.next().is_none())

@@ -40,6 +40,8 @@ pub async fn apply_plugin_files_batch(
     let dir = dir.as_path();
     let mut seen = BTreeSet::new();
     let mut parsed_ops: Vec<(String, Option<Vec<u8>>)> = Vec::with_capacity(ops.len());
+    let mut written_set = BTreeSet::new();
+    let mut deleted_set = BTreeSet::new();
     let mut total_bytes: usize = 0;
     for op in ops {
         let rel = sanitize_plugin_rel_path(&op.path)?;
@@ -60,9 +62,15 @@ pub async fn apply_plugin_files_batch(
                         "Cannot delete essential file '{rel}'."
                     )));
                 }
+                deleted_set.insert(rel.clone());
                 parsed_ops.push((rel, None));
             }
             (false, Some(text)) => {
+                if crate::storage::l10n_compile_sync::is_mo_rel(&rel).is_some() {
+                    return Err(ApiError::bad_request(
+                        "Compiled .mo files are auto-generated from languages/<stem>.po; write the .po file instead.",
+                    ));
+                }
                 let (_, editable, binary) = classify_plugin_file(&rel);
                 if binary || !editable {
                     return Err(ApiError::bad_request(format!(
@@ -73,6 +81,7 @@ pub async fn apply_plugin_files_batch(
                 if text.len() > MAX_PLUGIN_EDIT_TEXT_BYTES || total_bytes > MAX_PLUGIN_BATCH_BYTES {
                     return Err(ApiError::bad_request("Batch payload exceeds size limit."));
                 }
+                written_set.insert(rel.clone());
                 parsed_ops.push((rel, Some(text.as_bytes().to_vec())));
             }
         }
@@ -95,6 +104,16 @@ pub async fn apply_plugin_files_batch(
             }
         }
     }
+    crate::storage::l10n_compile_sync::sync_po_mo_in_sim_map(
+        &mut next_files,
+        &written_set,
+        &deleted_set,
+        crate::plugin::package_l10n::MAX_PLUGIN_L10N_FILES,
+        Some(crate::plugin::package_l10n::MAX_PLUGIN_L10N_FILE_BYTES),
+        Some(crate::plugin::package::MAX_PLUGIN_FILES),
+        Some(crate::plugin::package::MAX_UNCOMPRESSED_TOTAL_BYTES),
+    )
+    .map_err(|err| ApiError::unprocessable(err.message))?;
     let (content_digest, _) = compute_canonical_file_map_digest(&next_files);
     validate_plugin_file_map(
         state.plugin_manager.engine(),
@@ -217,16 +236,25 @@ pub async fn reload_plugin_from_disk(
     .await?;
     let (slug, dir) = ensure_plugin_writable(&resolved, state.recovery.is_safe_mode())?;
     let slug_owned = slug.to_owned();
-    let files = {
+    let mut files = {
         let _guard = crate::package_fs::gate().read().await;
         let mut total = 0usize;
         let mut map = BTreeMap::new();
         collect_plugin_dir_recursive(dir, dir, 0, &mut total, &mut map)?;
         map
     };
+    let l10n_plan = crate::storage::l10n_compile_sync::sync_po_mo_in_reload_map(
+        &mut files,
+        crate::plugin::package_l10n::MAX_PLUGIN_L10N_FILES,
+        Some(crate::plugin::package_l10n::MAX_PLUGIN_L10N_FILE_BYTES),
+        Some(crate::plugin::package::MAX_PLUGIN_FILES),
+        Some(crate::plugin::package::MAX_UNCOMPRESSED_TOTAL_BYTES),
+    )
+    .map_err(|err| ApiError::unprocessable(err.message))?;
     let pkg = validate_plugin_file_map(state.plugin_manager.engine(), &resolved.plugin_id, &files)?;
     let (content_digest, _) = compute_canonical_file_map_digest(&files);
     let guard = crate::package_fs::gate().write().await;
+    crate::storage::l10n_compile_sync::apply_l10n_plan_on_disk(dir, &l10n_plan)?;
     sync_after_mutation_locked_or_drop(state, plugins_root, &slug_owned, guard).await?;
     log_plugin_editor_activity(
         &state.db,

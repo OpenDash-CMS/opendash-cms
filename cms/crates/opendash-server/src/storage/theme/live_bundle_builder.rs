@@ -39,6 +39,14 @@ pub(super) fn build_live_bundle_from_files(
         }
     }
     strip_incomplete_blocks(&mut files);
+    crate::storage::l10n_compile_sync::sync_po_mo_in_reload_map(
+        &mut files,
+        crate::theme::MAX_THEME_LOCALE_FILES,
+        Some(crate::package::V2_MAX_THEME_TEMPLATE_TEXT_BYTES),
+        Some(crate::package::V2_MAX_THEME_FILES),
+        None,
+    )
+    .map_err(|e| LiveBundleBuildError::Validation(e.message))?;
     let pkg = crate::theme::validate_theme_files_detailed(files)
         .map_err(|e| LiveBundleBuildError::Validation(e.summary))?;
     if pkg.manifest.theme_id != expected_theme_id {

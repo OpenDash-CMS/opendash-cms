@@ -17,6 +17,7 @@ mod tests;
 pub(crate) mod binary_payload;
 pub mod file_editor;
 pub(crate) mod file_editor_fs;
+pub(crate) mod file_editor_helpers;
 pub(crate) mod file_editor_validation;
 pub mod package_assets;
 pub mod package_lifecycle;

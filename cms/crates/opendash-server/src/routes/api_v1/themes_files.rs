@@ -12,26 +12,23 @@ use crate::{
     auth::{require_api_scope, require_api_scope_for_mutation},
     error::ApiError,
     operations::AdmittedMutation,
-    package_fs::{remove_file, sha256_hex},
+    package_fs::sha256_hex,
     routes::themes::{
         ThemeStoreRoot,
         binary_payload::{
             MAX_REST_THEME_BINARY_BYTES, PutFileBody, parse_base64_encoding_param,
             read_theme_file_payload,
         },
-        file_editor::refresh_active_theme_runtime,
         file_editor_fs::{
-            apply_override_shadow_flags, check_preconditions, ensure_safe_parent_dirs,
-            ensure_writable, list_dir_entries, sanitize_rel_path, write_file_atomic,
+            apply_override_shadow_flags, list_dir_entries, sanitize_rel_path,
         },
-        file_editor_validation::{
-            validate_delete_candidate_with_extra_loader, validate_put_candidate_with_extra_loader,
+        file_editor_helpers::{
+            ThemeFileOpError, execute_single_theme_file_delete, execute_single_theme_file_write,
         },
     },
     storage::theme::{
         BatchApplyError, BatchFileOp, apply_theme_files_batch_with_binary_limit,
-        load_override_warning_for_write, load_theme_studio_overrides, resolve_editable_theme,
-        sync_theme_metadata_after_disk_change,
+        load_theme_studio_overrides, resolve_editable_theme,
     },
 };
 
@@ -125,75 +122,24 @@ pub(super) async fn put_file(
         ApiScope::ThemeCodeWrite,
     )
     .await?;
-    let resolved =
-        resolve_editable_theme(&state.db, &root.0, &slug, state.recovery.is_safe_mode()).await?;
-    let (folder_slug, dir) = ensure_writable(&resolved, state.recovery.is_safe_mode())?;
     let rel_path = sanitize_rel_path(uri.path(), &raw_path)?;
     let bytes = input.decode_bytes(&rel_path, MAX_REST_THEME_BINARY_BYTES, false)?;
-    let target = dir.join(&rel_path);
-    let sim_files = {
-        let _guard = crate::package_fs::gate().read().await;
-        let _ = check_preconditions(&headers, &target)?;
-        crate::theme::load_theme_files_from_dir(dir).map_err(ApiError::bad_request)?
-    };
-    let override_warning = load_override_warning_for_write(
-        &state.db,
-        &resolved.theme_id,
-        &sim_files,
+    let audit_actor = actor_from_v1(&actor);
+    let outcome = execute_single_theme_file_write(
+        &state,
+        &root.0,
+        &slug,
         &rel_path,
         &bytes,
+        Some(&headers),
+        &audit_actor,
     )
-    .await?;
-    let extra_loader =
-        crate::storage::plugin_templates::collect_plugin_loader_templates_for_theme_files(
-            &state.db,
-            &state.coordinator.paths().plugins_dir(),
-            &sim_files,
-        )
-        .await;
-    let mut outcome = validate_put_candidate_with_extra_loader(
-        sim_files,
-        &rel_path,
-        &bytes,
-        &resolved.theme_id,
-        &extra_loader,
-    )
-    .map_err(validation_err_v1)?;
-    if let Some(warning) = override_warning {
-        outcome.warnings.push(warning);
-    }
-
-    let created;
-    let new_etag;
-    let is_active;
-    {
-        let _guard = crate::package_fs::gate().write().await;
-        created = check_preconditions(&headers, &target)?.is_none();
-        ensure_safe_parent_dirs(dir, &target)?;
-        write_file_atomic(&target, &bytes)?;
-        new_etag = format!("\"{}\"", sha256_hex(&bytes));
-        let sync_pkg = crate::routes::themes::file_editor::load_syncable_disk_pkg(dir)?;
-        let audit_actor = actor_from_v1(&actor);
-        let action = if created {
-            "theme_file_create"
-        } else {
-            "theme_file_save"
-        };
-        let pkg_ref = sync_pkg.as_ref().map(|(p, d, c)| (p, d, c.as_str()));
-        is_active = sync_theme_metadata_after_disk_change(
-            &state.db,
-            &root.0,
-            &resolved.theme_id,
-            folder_slug,
-            pkg_ref,
-            &audit_actor,
-            action,
-            Some(&rel_path),
-        )
-        .await?;
-    }
-    refresh_active_theme_runtime(&state, is_active).await;
-    let status = if created {
+    .await
+    .map_err(|e| match e {
+        ThemeFileOpError::Api(err) => ApiV1Error::from(err),
+        ThemeFileOpError::Validation(val) => validation_err_v1(val),
+    })?;
+    let status = if outcome.created {
         StatusCode::CREATED
     } else {
         StatusCode::OK
@@ -209,12 +155,12 @@ pub(super) async fn put_file(
     Ok((
         status,
         Json(json!({
-            "path": rel_path,
-            "etag": new_etag,
-            "size": bytes.len(),
-            "created": created,
+            "path": outcome.path,
+            "etag": outcome.etag,
+            "size": outcome.size,
+            "created": outcome.created,
             "synced_block": outcome.synced_block,
-            "is_active": is_active,
+            "is_active": outcome.is_active,
             "warnings": outcome.warnings,
         })),
     ))
@@ -284,61 +230,21 @@ pub(super) async fn delete_file(
         ApiScope::ThemeCodeWrite,
     )
     .await?;
-    let resolved =
-        resolve_editable_theme(&state.db, &root.0, &slug, state.recovery.is_safe_mode()).await?;
-    let (folder_slug, dir) = ensure_writable(&resolved, state.recovery.is_safe_mode())?;
     let rel_path = sanitize_rel_path(uri.path(), &raw_path)?;
-    if rel_path == "theme.json" {
-        return Err(ApiError::conflict("Không thể xóa theme.json.").into());
-    }
-    let target = dir.join(&rel_path);
-    let sim_files = {
-        let _guard = crate::package_fs::gate().read().await;
-        if !target.exists() {
-            return Err(ApiV1Error::not_found("Không tìm thấy tệp theme."));
-        }
-        let _ = check_preconditions(&headers, &target)?;
-        crate::theme::load_theme_files_from_dir(dir).map_err(ApiError::bad_request)?
-    };
-    let extra_loader =
-        crate::storage::plugin_templates::collect_plugin_loader_templates_for_theme_files(
-            &state.db,
-            &state.coordinator.paths().plugins_dir(),
-            &sim_files,
-        )
-        .await;
-    validate_delete_candidate_with_extra_loader(
-        &sim_files,
+    let audit_actor = actor_from_v1(&actor);
+    let outcome = execute_single_theme_file_delete(
+        &state,
+        &root.0,
+        &slug,
         &rel_path,
-        &resolved.theme_id,
-        &extra_loader,
+        Some(&headers),
+        &audit_actor,
     )
-    .map_err(validation_err_v1)?;
-
-    let is_active;
-    {
-        let _guard = crate::package_fs::gate().write().await;
-        if !target.exists() {
-            return Err(ApiV1Error::not_found("Không tìm thấy tệp theme."));
-        }
-        let _ = check_preconditions(&headers, &target)?;
-        remove_file(&target).map_err(crate::package_fs::io_error)?;
-        let sync_pkg = crate::routes::themes::file_editor::load_syncable_disk_pkg(dir)?;
-        let audit_actor = actor_from_v1(&actor);
-        let pkg_ref = sync_pkg.as_ref().map(|(p, d, c)| (p, d, c.as_str()));
-        is_active = sync_theme_metadata_after_disk_change(
-            &state.db,
-            &root.0,
-            &resolved.theme_id,
-            folder_slug,
-            pkg_ref,
-            &audit_actor,
-            "theme_file_delete",
-            Some(&rel_path),
-        )
-        .await?;
-    }
-    refresh_active_theme_runtime(&state, is_active).await;
+    .await
+    .map_err(|e| match e {
+        ThemeFileOpError::Api(err) => ApiV1Error::from(err),
+        ThemeFileOpError::Validation(val) => validation_err_v1(val),
+    })?;
     record_bearer_audit(
         &state.db,
         &actor,
@@ -349,7 +255,7 @@ pub(super) async fn delete_file(
     .await;
     Ok(Json(json!({
         "deleted": true,
-        "path": rel_path,
-        "is_active": is_active,
+        "path": outcome.path,
+        "is_active": outcome.is_active,
     })))
 }
