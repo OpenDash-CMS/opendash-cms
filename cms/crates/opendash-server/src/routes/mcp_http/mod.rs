@@ -22,6 +22,7 @@ use crate::{
 
 pub mod block_digest;
 pub mod dispatch;
+mod tool_catalog;
 mod tools_commerce;
 mod tools_contact;
 mod tools_content;

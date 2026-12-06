@@ -64,9 +64,7 @@ pub(super) fn try_dispatch_customer_or_commerce_host_op(
     };
     let read_req = match rest {
         HostOperationRequest::CommerceGetOrder(r) => HostReadRequest::CommerceGetOrder(r),
-        HostOperationRequest::CommerceMarkOrderPaid(r) => {
-            HostReadRequest::CommerceMarkOrderPaid(r)
-        }
+        HostOperationRequest::CommerceMarkOrderPaid(r) => HostReadRequest::CommerceMarkOrderPaid(r),
         HostOperationRequest::CommerceUpdateFulfillment(r) => {
             HostReadRequest::CommerceUpdateFulfillment(r)
         }
@@ -126,9 +124,12 @@ fn dispatch_post_commit_effects(
     if mail_job.is_none() && hook_event.is_none() {
         return;
     }
-    let Some(post_lease) =
-        lease_opt.or_else(|| extras.coordinator.as_ref().and_then(|c| c.admit_mutation().ok()))
-    else {
+    let Some(post_lease) = lease_opt.or_else(|| {
+        extras
+            .coordinator
+            .as_ref()
+            .and_then(|c| c.admit_mutation().ok())
+    }) else {
         return;
     };
     if let (Some(job), Some(smtp)) = (mail_job, smtp_service) {

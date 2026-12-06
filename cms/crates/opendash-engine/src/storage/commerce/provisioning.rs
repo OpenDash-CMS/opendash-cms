@@ -281,6 +281,7 @@ pub async fn purge_commerce_data(db: &SqlitePool, actor: &SessionContext) -> Api
     }
 
     for stmt in [
+        "DELETE FROM commerce_product_reviews",
         "DELETE FROM commerce_inventory_ledger",
         "DELETE FROM commerce_inventory_reservations",
         "DELETE FROM commerce_payments",

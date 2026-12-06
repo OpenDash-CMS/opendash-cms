@@ -640,6 +640,139 @@
     });
   }
 
+  function buildReviewCard(rv, verifiedLabel, replyLabel) {
+    var art = document.createElement("article");
+    art.className = "border border-od-border rounded-lg p-4 space-y-2";
+    var top = document.createElement("div");
+    top.className = "flex flex-wrap items-center justify-between gap-2 text-sm";
+    var left = document.createElement("div");
+    left.className = "flex items-center gap-2";
+    var stars = document.createElement("span");
+    stars.className = "font-semibold";
+    var rating = Math.max(1, Math.min(5, Number(rv.rating || 5)));
+    var starText = "";
+    for (var i = 0; i < 5; i++) starText += i < rating ? "\u2605" : "\u2606";
+    stars.textContent = starText;
+    var author = document.createElement("span");
+    author.className = "font-medium";
+    author.textContent = rv.author_name || "";
+    left.appendChild(stars);
+    left.appendChild(author);
+    if (rv.verified_purchase) {
+      var badge = document.createElement("span");
+      badge.className = "text-xs font-medium px-2 py-0.5 rounded border border-od-border";
+      badge.textContent = verifiedLabel || "Verified buyer";
+      left.appendChild(badge);
+    }
+    var date = document.createElement("time");
+    date.className = "text-xs opacity-70";
+    date.textContent = String(rv.created_at || "").slice(0, 10);
+    top.appendChild(left);
+    top.appendChild(date);
+    art.appendChild(top);
+    if (rv.title) {
+      var titleEl = document.createElement("div");
+      titleEl.className = "font-medium mt-1";
+      titleEl.textContent = rv.title;
+      art.appendChild(titleEl);
+    }
+    var bodyEl = document.createElement("p");
+    bodyEl.className = "text-sm whitespace-pre-line";
+    bodyEl.textContent = rv.body || "";
+    art.appendChild(bodyEl);
+    if (rv.admin_reply) {
+      var rep = document.createElement("div");
+      rep.className = "mt-2 pl-3 border-l-2 border-od-border text-sm opacity-90";
+      var strong = document.createElement("strong");
+      strong.textContent = (replyLabel || "Store reply") + ": ";
+      rep.appendChild(strong);
+      rep.appendChild(document.createTextNode(rv.admin_reply));
+      art.appendChild(rep);
+    }
+    return art;
+  }
+
+  function initProductReviews() {
+    document.querySelectorAll("[data-od-reviews]").forEach(function (root) {
+      var entryId = root.getAttribute("data-entry-id");
+      if (!entryId) return;
+      var verifiedLabel = root.getAttribute("data-verified-label") || "Verified buyer";
+      var replyLabel = root.getAttribute("data-reply-label") || "Store reply";
+      var listEl = root.querySelector("[data-od-reviews-list]");
+      var moreBtn = root.querySelector("[data-od-reviews-more]");
+      if (moreBtn && listEl) {
+        moreBtn.addEventListener("click", async function () {
+          var limit = Number(moreBtn.getAttribute("data-limit") || root.getAttribute("data-limit") || 10);
+          var offset = Number(moreBtn.getAttribute("data-offset") || 0);
+          moreBtn.disabled = true;
+          try {
+            var res = await apiJson(
+              "/api/public/commerce/products/" + encodeURIComponent(entryId) +
+                "/reviews?limit=" + encodeURIComponent(limit) +
+                "&offset=" + encodeURIComponent(offset),
+              { method: "GET" }
+            );
+            var items = Array.isArray(res && res.items) ? res.items : [];
+            items.forEach(function (rv) {
+              listEl.appendChild(buildReviewCard(rv, verifiedLabel, replyLabel));
+            });
+            var nextOffset = offset + items.length;
+            moreBtn.setAttribute("data-offset", String(nextOffset));
+            if (items.length === 0 || nextOffset >= Number(res && res.total || 0)) {
+              moreBtn.hidden = true;
+            }
+          } catch (_) {
+          } finally {
+            moreBtn.disabled = false;
+          }
+        });
+      }
+      var form = root.querySelector("[data-od-review-form]");
+      if (form) {
+        form.addEventListener("submit", async function (ev) {
+          ev.preventDefault();
+          var msg = form.querySelector("[data-od-review-msg]");
+          var btn = form.querySelector("button[type=submit]");
+          if (btn) btn.disabled = true;
+          if (msg) msg.textContent = "";
+          try {
+            var fd = new FormData(form);
+            var me = await getCustomerMe();
+            var hdrs = { "Content-Type": "application/json", "Accept": "application/json" };
+            if (me && me.csrf_token) hdrs["x-customer-csrf"] = me.csrf_token;
+            var payload = {
+              rating: Number(fd.get("rating") || 5),
+              author_name: String(fd.get("author_name") || "").trim(),
+              title: String(fd.get("title") || "").trim() || null,
+              body: String(fd.get("body") || "").trim()
+            };
+            var rawEmail = String(fd.get("author_email") || "").trim();
+            if (rawEmail) payload.author_email = rawEmail;
+            var res = await apiJson(
+              "/api/public/commerce/products/" + encodeURIComponent(entryId) + "/reviews",
+              { method: "POST", headers: hdrs, body: JSON.stringify(payload) }
+            );
+            if (res && res.status === "approved" && res.review && listEl) {
+              var empty = listEl.querySelector("[data-od-reviews-empty]");
+              if (empty) empty.remove();
+              listEl.prepend(buildReviewCard(res.review, verifiedLabel, replyLabel));
+              var cntEl = root.querySelector("[data-od-reviews-count]");
+              if (cntEl) cntEl.textContent = String(Number(cntEl.textContent || "0") + 1);
+              if (msg) msg.textContent = form.getAttribute("data-approved-msg") || "Thank you! Your review has been published.";
+            } else if (msg) {
+              msg.textContent = form.getAttribute("data-pending-msg") || "Thank you! Your review is awaiting moderation.";
+            }
+            form.reset();
+          } catch (err) {
+            if (msg) msg.textContent = err.message;
+          } finally {
+            if (btn) btn.disabled = false;
+          }
+        });
+      }
+    });
+  }
+
   document.addEventListener("DOMContentLoaded", function () {
     document.querySelectorAll("[data-od-buy-box]").forEach(initBuyBox);
     initGalleries();
@@ -649,5 +782,6 @@
     initAccountPages();
     initDownloadButtons();
     initCopyButtons();
+    initProductReviews();
   });
 })();

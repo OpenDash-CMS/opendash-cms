@@ -6,8 +6,9 @@ use sqlx::{Row, SqliteConnection, SqlitePool};
 use crate::error::ApiResult;
 
 use super::{
-    ProductCatalogQuery, ProductSummaryView, ProductTermChip, ProductView, format_decimal_price,
-    get_product_view_for_entry_in_conn, query_public_products_in_conn,
+    ProductCatalogQuery, ProductSummaryView, ProductTermChip, ProductView,
+    PublicProductReviewsPage, format_decimal_price, get_product_view_for_entry_in_conn,
+    load_public_reviews_for_render_in_conn, query_public_products_in_conn,
     query_related_products_in_conn,
 };
 
@@ -51,7 +52,13 @@ pub async fn list_public_product_filter_terms(
     Ok((cats, tags))
 }
 
-pub fn build_product_json_ld(product: &ProductView, canonical_url: Option<&str>) -> Value {
+const MAX_PRODUCT_JSON_LD_BYTES: usize = 12_288;
+
+pub fn build_product_json_ld(
+    product: &ProductView,
+    review_page: Option<&PublicProductReviewsPage>,
+    canonical_url: Option<&str>,
+) -> Value {
     let digits = product.currency.decimal_digits;
     let availability = if product.in_stock {
         "https://schema.org/InStock"
@@ -100,6 +107,63 @@ pub fn build_product_json_ld(product: &ProductView, canonical_url: Option<&str>)
         if let Some(u) = canonical_url {
             map.insert("url".to_owned(), json!(u));
         }
+        if let Some(rp) = review_page
+            && rp.summary.approved_count >= 1
+        {
+            map.insert(
+                "aggregateRating".to_owned(),
+                json!({
+                    "@type": "AggregateRating",
+                    "ratingValue": format!("{:.1}", rp.summary.average_rating),
+                    "reviewCount": rp.summary.approved_count,
+                    "bestRating": 5,
+                    "worstRating": 1,
+                }),
+            );
+            let mut accepted_reviews: Vec<Value> = Vec::new();
+            for rv in rp.items.iter().take(5) {
+                let total_chars = rv.body.chars().count();
+                let review_body = if total_chars > 300 {
+                    let prefix: String = rv.body.chars().take(299).collect();
+                    format!("{prefix}…")
+                } else {
+                    rv.body.clone()
+                };
+                let date_pub = rv.created_at.get(..10).unwrap_or(&rv.created_at);
+                let mut item = json!({
+                    "@type": "Review",
+                    "author": { "@type": "Person", "name": &rv.author_name },
+                    "datePublished": date_pub,
+                    "reviewBody": review_body,
+                    "reviewRating": {
+                        "@type": "Rating",
+                        "ratingValue": rv.rating,
+                        "bestRating": 5,
+                        "worstRating": 1,
+                    },
+                });
+                if !rv.title.is_empty()
+                    && let Some(im) = item.as_object_mut()
+                {
+                    im.insert("name".to_owned(), json!(&rv.title));
+                }
+                let mut trial_reviews = accepted_reviews.clone();
+                trial_reviews.push(item.clone());
+                let mut probe = Value::Object(map.clone());
+                if let Some(pm) = probe.as_object_mut() {
+                    pm.insert("review".to_owned(), Value::Array(trial_reviews));
+                }
+                let byte_len = serde_json::to_vec(&probe).map_or(usize::MAX, |v| v.len());
+                if byte_len <= MAX_PRODUCT_JSON_LD_BYTES {
+                    accepted_reviews.push(item);
+                } else {
+                    break;
+                }
+            }
+            if !accepted_reviews.is_empty() {
+                map.insert("review".to_owned(), Value::Array(accepted_reviews));
+            }
+        }
     }
     obj
 }
@@ -109,6 +173,7 @@ pub struct BuilderCommerceHydration {
     pub grids: BTreeMap<String, Vec<ProductSummaryView>>,
     pub products_by_id: BTreeMap<i64, ProductView>,
     pub related_products: BTreeMap<String, Vec<ProductSummaryView>>,
+    pub product_reviews: BTreeMap<i64, PublicProductReviewsPage>,
 }
 
 fn collect_commerce_block_targets<'a>(
@@ -116,6 +181,7 @@ fn collect_commerce_block_targets<'a>(
     grid_nodes: &mut Vec<(&'a str, ProductCatalogQuery)>,
     product_ids: &mut BTreeSet<i64>,
     related_nodes: &mut Vec<(&'a str, Option<i64>, i64)>,
+    review_nodes: &mut Vec<(Option<i64>, i64)>,
 ) {
     for node in blocks {
         match node.block_id.as_str() {
@@ -180,9 +246,29 @@ fn collect_commerce_block_targets<'a>(
                     .clamp(1, 12);
                 related_nodes.push((node.id.as_str(), explicit_pid, limit));
             }
+            "core/product-reviews" => {
+                let explicit_pid = node
+                    .props
+                    .get("product_id")
+                    .and_then(Value::as_i64)
+                    .filter(|&id| id > 0);
+                let limit = node
+                    .props
+                    .get("limit")
+                    .and_then(Value::as_i64)
+                    .unwrap_or(10)
+                    .clamp(1, 20);
+                review_nodes.push((explicit_pid, limit));
+            }
             _ => {}
         }
-        collect_commerce_block_targets(&node.children, grid_nodes, product_ids, related_nodes);
+        collect_commerce_block_targets(
+            &node.children,
+            grid_nodes,
+            product_ids,
+            related_nodes,
+            review_nodes,
+        );
     }
 }
 
@@ -197,15 +283,21 @@ pub async fn hydrate_commerce_blocks_in_conn(
     let mut grid_nodes = Vec::new();
     let mut product_ids = BTreeSet::new();
     let mut related_nodes = Vec::new();
+    let mut review_nodes = Vec::new();
     for doc in docs {
         collect_commerce_block_targets(
             &doc.blocks,
             &mut grid_nodes,
             &mut product_ids,
             &mut related_nodes,
+            &mut review_nodes,
         );
     }
-    if grid_nodes.is_empty() && product_ids.is_empty() && related_nodes.is_empty() {
+    if grid_nodes.is_empty()
+        && product_ids.is_empty()
+        && related_nodes.is_empty()
+        && review_nodes.is_empty()
+    {
         return Ok(());
     }
     if !crate::storage::settings::is_commerce_enabled_in_conn(conn).await? {
@@ -239,6 +331,30 @@ pub async fn hydrate_commerce_blocks_in_conn(
         let items =
             query_related_products_in_conn(conn, target_pid, locale, limit, is_preview).await?;
         out.related_products.insert(node_id.to_owned(), items);
+    }
+    let mut max_limits: BTreeMap<i64, i64> = BTreeMap::new();
+    for (explicit_pid, limit) in review_nodes {
+        let Some(target_pid) = explicit_pid.or(current_entry_id) else {
+            continue;
+        };
+        max_limits
+            .entry(target_pid)
+            .and_modify(|cur| *cur = (*cur).max(limit))
+            .or_insert(limit);
+    }
+    for (target_pid, limit) in max_limits {
+        let already_sufficient = out
+            .product_reviews
+            .get(&target_pid)
+            .is_some_and(|p| p.items.len() as i64 >= limit || p.items.len() as i64 == p.total);
+        if already_sufficient {
+            continue;
+        }
+        if let Some(page) =
+            load_public_reviews_for_render_in_conn(conn, target_pid, limit, 0).await?
+        {
+            out.product_reviews.insert(target_pid, page);
+        }
     }
     Ok(())
 }

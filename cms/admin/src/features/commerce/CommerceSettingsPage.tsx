@@ -93,6 +93,11 @@ export const CommerceSettingsPage: React.FC<CommerceSettingsPageProps> = ({
       const nextSettings: CommerceSettingsV1 = {
         ...settings,
         tax: { ...settings.tax, default_rate_bps: rateBps },
+        reviews: settings.reviews ?? {
+          enabled: true,
+          require_verified_purchase: false,
+          auto_approve_verified: false,
+        },
       };
       const saved = await putCommerceSettings(nextSettings, version, csrfToken);
       setSettings(saved.settings);
@@ -113,6 +118,11 @@ export const CommerceSettingsPage: React.FC<CommerceSettingsPageProps> = ({
 
   const currencyCode = settings.currency.code || 'VND';
   const currencyDecimals = settings.currency.decimal_digits ?? 0;
+  const reviewsCfg = settings.reviews ?? {
+    enabled: true,
+    require_verified_purchase: false,
+    auto_approve_verified: false,
+  };
 
   return (
     <div className="space-y-6" data-testid="commerce-settings-page">
@@ -315,6 +325,42 @@ export const CommerceSettingsPage: React.FC<CommerceSettingsPageProps> = ({
                 data-testid="settings-account-name"
                 className={ADMIN_CONTROL_CLASS}
               />
+            </label>
+          </div>
+        </section>
+
+        <section className="border-t border-zinc-200 pt-5 space-y-4">
+          <h3 className="text-base font-semibold text-zinc-950">{__("Product Reviews & Moderation")}</h3>
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+            <label className="flex items-center gap-2 text-sm text-zinc-800">
+              <input
+                type="checkbox"
+                className={ADMIN_CHECKBOX_CLASS}
+                checked={reviewsCfg.enabled}
+                data-testid="settings-reviews-enabled"
+                onChange={e => setSettings({ ...settings, reviews: { ...reviewsCfg, enabled: e.target.checked } })}
+              />
+              <span>{__("Enable product reviews")}</span>
+            </label>
+            <label className="flex items-center gap-2 text-sm text-zinc-800">
+              <input
+                type="checkbox"
+                className={ADMIN_CHECKBOX_CLASS}
+                checked={reviewsCfg.require_verified_purchase}
+                data-testid="settings-reviews-verified-only"
+                onChange={e => setSettings({ ...settings, reviews: { ...reviewsCfg, require_verified_purchase: e.target.checked } })}
+              />
+              <span>{__("Require verified purchase")}</span>
+            </label>
+            <label className="flex items-center gap-2 text-sm text-zinc-800">
+              <input
+                type="checkbox"
+                className={ADMIN_CHECKBOX_CLASS}
+                checked={reviewsCfg.auto_approve_verified}
+                data-testid="settings-reviews-auto-approve"
+                onChange={e => setSettings({ ...settings, reviews: { ...reviewsCfg, auto_approve_verified: e.target.checked } })}
+              />
+              <span>{__("Auto-approve verified buyers")}</span>
             </label>
           </div>
         </section>

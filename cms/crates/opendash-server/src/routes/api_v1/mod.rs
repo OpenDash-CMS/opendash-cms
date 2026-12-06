@@ -16,6 +16,7 @@ use crate::{
 pub mod blueprint;
 pub mod builder;
 pub mod commerce;
+pub mod commerce_reviews;
 pub mod contact_forms;
 pub mod design;
 pub mod entries;

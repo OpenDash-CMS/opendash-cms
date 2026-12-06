@@ -78,6 +78,14 @@ pub fn router() -> Router<AppState> {
             "/api/v1/commerce/inventory/adjust",
             post(crate::routes::api_v1::commerce::adjust_inventory),
         )
+        .route(
+            "/api/v1/commerce/reviews",
+            get(crate::routes::api_v1::commerce_reviews::list_reviews),
+        )
+        .route(
+            "/api/v1/commerce/reviews/{id}",
+            axum::routing::patch(crate::routes::api_v1::commerce_reviews::moderate_review),
+        )
 }
 
 async fn validate_product_entry_input(

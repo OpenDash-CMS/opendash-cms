@@ -4437,10 +4437,10 @@
       "placeholder_policy": "No format placeholders."
     },
     {
-      "id": "f88ae59be65a3280be8116a1",
+      "id": "a0a8f19c518bc262f63d794d",
       "file": "cms/crates/opendash-core/src/commerce/validation.rs",
       "kind": "rust-error",
-      "source": "Err(\"invalid_redirect_url: Redirect URL contains whitespace, backslash, or control characters.\"",
+      "source": "Err(\n            \"invalid_redirect_url: Redirect URL contains whitespace, backslash, or control characters.\"",
       "message": "invalid_redirect_url: Redirect URL contains whitespace, backslash, or control characters.",
       "consumer": "cms/crates/opendash-core/src/commerce/validation.rs -> plugin ABI / gateway host op internal diagnostic.",
       "disposition": "technical",
@@ -4469,10 +4469,10 @@
       "placeholder_policy": "No format placeholders."
     },
     {
-      "id": "1f2df3f6f757a2f8baa182c1",
+      "id": "5426e9f17fec11bca8c176d3",
       "file": "cms/crates/opendash-core/src/commerce/validation.rs",
       "kind": "rust-error",
-      "source": "Err(\"invalid_redirect_url: External checkout redirects must use clean https:// URLs.\"",
+      "source": "Err(\n            \"invalid_redirect_url: External checkout redirects must use clean https:// URLs.\"",
       "message": "invalid_redirect_url: External checkout redirects must use clean https:// URLs.",
       "consumer": "cms/crates/opendash-core/src/commerce/validation.rs -> plugin ABI / gateway host op internal diagnostic.",
       "disposition": "technical",
@@ -4485,10 +4485,10 @@
       "placeholder_policy": "No format placeholders."
     },
     {
-      "id": "74b6726b2653dc73f9c70830",
+      "id": "f280ceb33b9fca5a21699c8c",
       "file": "cms/crates/opendash-core/src/plugin/permissions_validate.rs",
       "kind": "rust-error",
-      "source": "Err(\"Action capability commerce_read requires permissions.commerce_read or permissions.commerce_write.\"",
+      "source": "Err(\n                \"Action capability commerce_read requires permissions.commerce_read or permissions.commerce_write.\"",
       "message": "Action capability commerce_read requires permissions.commerce_read or permissions.commerce_write.",
       "consumer": "cms/crates/opendash-core/src/plugin/permissions_validate.rs -> plugin ABI / gateway host op internal diagnostic.",
       "disposition": "technical",
@@ -4517,10 +4517,10 @@
       "placeholder_policy": "No format placeholders."
     },
     {
-      "id": "106b42b716900b8bdf75eaef",
+      "id": "287007d568e2ba450749e1a2",
       "file": "cms/crates/opendash-core/src/plugin/permissions_validate.rs",
       "kind": "rust-error",
-      "source": "Err(\"Route capability commerce_read requires permissions.commerce_read or permissions.commerce_write.\"",
+      "source": "Err(\n                \"Route capability commerce_read requires permissions.commerce_read or permissions.commerce_write.\"",
       "message": "Route capability commerce_read requires permissions.commerce_read or permissions.commerce_write.",
       "consumer": "cms/crates/opendash-core/src/plugin/permissions_validate.rs -> plugin ABI / gateway host op internal diagnostic.",
       "disposition": "technical",
@@ -4947,6 +4947,15 @@
       "vi": "invalid_input: Provide id or orderNumber.",
       "line": null,
       "placeholder_policy": "No format placeholders."
+    },
+    {
+      "id": "21d78943ba57ca561106e422",
+      "file": "cms/admin/src/features/commerce/CommerceReviewsPage.tsx",
+      "kind": "metadata-sink",
+      "source": "rv.title",
+      "consumer": "cms/admin/src/features/commerce/CommerceReviewsPage.tsx:248",
+      "disposition": "authored",
+      "reason": "Customer-submitted product review title rendered verbatim in moderation queue; user-authored content independent of Admin UI locale."
     }
   ]
 }

@@ -271,7 +271,17 @@ pub async fn build_entry_seo_view_with_input(
         )
         .await
     {
-        let block = crate::storage::commerce::build_product_json_ld(&pv, canonical_url.as_deref());
+        let reviews_opt = crate::storage::commerce::load_public_reviews_for_render_in_conn(
+            &mut pconn, entry_id, 5, 0,
+        )
+        .await
+        .ok()
+        .flatten();
+        let block = crate::storage::commerce::build_product_json_ld(
+            &pv,
+            reviews_opt.as_ref(),
+            canonical_url.as_deref(),
+        );
         let mut candidate = proj.json_ld.clone();
         candidate.push(block);
         if let Ok(validated) = crate::seo::validate_json_ld_blocks(&candidate) {

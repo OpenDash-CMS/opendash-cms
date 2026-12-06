@@ -57,11 +57,18 @@ export interface PaymentSettings {
   qr_note_prefix: string;
 }
 
+export interface ReviewsSettings {
+  enabled: boolean;
+  require_verified_purchase: boolean;
+  auto_approve_verified: boolean;
+}
+
 export interface CommerceSettingsV1 {
   currency: CurrencyConfig;
   tax: TaxConfig;
   checkout: CheckoutSettings;
   payments: PaymentSettings;
+  reviews?: ReviewsSettings;
 }
 
 export interface CommerceSettingsSnapshot {

@@ -4,11 +4,13 @@ pub mod admin_downloads;
 pub mod admin_inventory;
 pub mod admin_orders;
 pub mod admin_products;
+pub mod admin_reviews;
 pub mod admin_settings;
 pub mod public_account;
 pub mod public_cart;
 pub mod public_checkout;
 pub mod public_downloads;
+pub mod public_reviews;
 pub mod public_storefront;
 pub mod rate_limit;
 pub(crate) mod storefront_context;
@@ -112,6 +114,15 @@ pub fn mount_commerce_routes(router: Router<AppState>) -> Router<AppState> {
             post(crate::routes::commerce::admin_orders::add_order_note_handler),
         )
         .route(
+            "/api/admin/commerce/reviews",
+            get(crate::routes::commerce::admin_reviews::list_reviews_handler),
+        )
+        .route(
+            "/api/admin/commerce/reviews/{id}",
+            patch(crate::routes::commerce::admin_reviews::moderate_review_handler)
+                .delete(crate::routes::commerce::admin_reviews::delete_review_handler),
+        )
+        .route(
             "/api/admin/commerce/overview",
             get(crate::routes::commerce::admin_analytics::get_commerce_overview_handler),
         )
@@ -206,5 +217,10 @@ pub fn mount_commerce_routes(router: Router<AppState>) -> Router<AppState> {
             "/api/public/commerce/account/addresses",
             get(crate::routes::commerce::public_account::get_account_addresses_handler)
                 .put(crate::routes::commerce::public_account::put_account_addresses_handler),
+        )
+        .route(
+            "/api/public/commerce/products/{entry_id}/reviews",
+            get(crate::routes::commerce::public_reviews::get_product_reviews_handler)
+                .post(crate::routes::commerce::public_reviews::post_product_review_handler),
         )
 }

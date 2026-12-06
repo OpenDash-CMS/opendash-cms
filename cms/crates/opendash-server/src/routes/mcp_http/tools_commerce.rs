@@ -13,13 +13,62 @@ use crate::{
     auth::{SessionContext, require_api_scope, require_api_scope_for_mutation},
     routes::api_v1::record_bearer_audit,
     storage::{
-        commerce::{self as commerce_storage, AdjustInventoryInput, AdminOrderQuery},
+        commerce::{
+            self as commerce_storage, AdjustInventoryInput, AdminOrderQuery, ModerateReviewInput,
+            SafeProductReviewDto,
+        },
         content::load_content_type_definition,
         entries as entry_storage,
     },
 };
 
 use super::dispatch::{err_text, ok_json};
+
+pub(super) fn append_http_tools(tools: &mut Vec<Value>) {
+    let tool = |name: &str, desc: &str, props: Value, required: Vec<&str>| {
+        json!({
+            "name": name,
+            "description": desc,
+            "inputSchema": {
+                "type": "object",
+                "properties": props,
+                "required": required,
+            }
+        })
+    };
+    tools.extend([
+        tool(
+            "commerce_overview",
+            "Get core e-commerce revenue, orders, and stock metrics (requires site:read).",
+            json!({ "range": { "type": "string", "enum": ["7d", "30d", "90d", "all"] } }),
+            vec![],
+        ),
+        tool(
+            "commerce_upsert_product",
+            "Create or update a product entry and its commerce options/variants (requires content:write; content:publish if status='published').",
+            json!({ "entry_id": { "type": "integer" }, "slug": { "type": "string" }, "title": { "type": "string" }, "status": { "type": "string", "enum": ["draft", "published"] }, "locale": { "type": "string" }, "values": { "type": "object" }, "term_ids": { "type": "array", "items": { "type": "integer" } }, "commerce": { "type": "object" } }),
+            vec!["slug", "title", "commerce"],
+        ),
+        tool(
+            "commerce_list_orders",
+            "List store orders with optional filters (requires content:read).",
+            json!({ "q": { "type": "string" }, "payment_status": { "type": "string" }, "fulfillment_status": { "type": "string" }, "page": { "type": "integer" }, "limit": { "type": "integer" } }),
+            vec![],
+        ),
+        tool(
+            "commerce_adjust_inventory",
+            "Adjust stock quantity for a tracked product variant with ledger entry (requires content:write).",
+            json!({ "variant_id": { "type": "integer" }, "delta_qty": { "type": "integer" }, "set_stock_qty": { "type": "integer" }, "note": { "type": "string" }, "expected_version": { "type": "integer" } }),
+            vec!["variant_id", "expected_version"],
+        ),
+        tool(
+            "moderate_commerce_review",
+            "Approve/reject or reply to a product review with CAS (requires content:publish; omits author_email).",
+            json!({ "review_id": { "type": "integer" }, "expected_version": { "type": "integer" }, "status": { "type": "string", "enum": ["pending", "approved", "rejected"] }, "admin_reply": { "type": "string" } }),
+            vec!["review_id", "expected_version"],
+        ),
+    ]);
+}
 
 pub(super) async fn handle(
     state: &AppState,
@@ -36,6 +85,9 @@ pub(super) async fn handle(
         }
         "commerce_adjust_inventory" => {
             Some(commerce_adjust_inventory(state, headers, actor, args).await)
+        }
+        "moderate_commerce_review" => {
+            Some(moderate_commerce_review(state, headers, actor, args).await)
         }
         _ => None,
     }
@@ -292,6 +344,71 @@ async fn commerce_adjust_inventory(
             )
             .await;
             ok_json(serde_json::to_value(res).unwrap_or_default())
+        }
+        Err(e) => err_text(e.1.into_owned()),
+    }
+}
+
+async fn moderate_commerce_review(
+    state: &AppState,
+    headers: &HeaderMap,
+    actor: &SessionContext,
+    args: &Value,
+) -> Value {
+    if let Err(e) = require_api_scope_for_mutation(
+        headers,
+        &state.db,
+        &state.recovery,
+        ApiScope::ContentPublish,
+    )
+    .await
+    {
+        return err_text(e.1.to_string());
+    }
+    let Ok(_lease) = state.coordinator.admit_mutation() else {
+        return err_text("Site is currently draining for maintenance.".into());
+    };
+    let Some(review_id) = args
+        .get("review_id")
+        .and_then(Value::as_i64)
+        .filter(|&id| id > 0)
+    else {
+        return err_text("review_id must be a positive integer.".into());
+    };
+    let Some(expected_ver) = args.get("expected_version").and_then(Value::as_i64) else {
+        return err_text("expected_version is required for moderate_commerce_review.".into());
+    };
+    let input = ModerateReviewInput {
+        status: args
+            .get("status")
+            .and_then(Value::as_str)
+            .map(str::to_owned),
+        admin_reply: args
+            .get("admin_reply")
+            .and_then(Value::as_str)
+            .map(str::to_owned),
+        expected_version: Some(expected_ver),
+    };
+    match commerce_storage::moderate_product_review(
+        &state.db,
+        actor,
+        review_id,
+        expected_ver,
+        input,
+    )
+    .await
+    {
+        Ok(dto) => {
+            let safe: SafeProductReviewDto = dto.into();
+            record_bearer_audit(
+                &state.db,
+                actor,
+                "MCP",
+                "moderate_commerce_review",
+                StatusCode::OK,
+            )
+            .await;
+            ok_json(serde_json::to_value(safe).unwrap_or_default())
         }
         Err(e) => err_text(e.1.into_owned()),
     }

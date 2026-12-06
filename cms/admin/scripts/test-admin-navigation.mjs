@@ -501,6 +501,7 @@ test('Commerce routes, RBAC, and Commerce menu toggle when commerceEnabled', () 
   assert.deepEqual(parseAdminRoute('#/commerce/products'), { view: 'commerce', sub: 'products', rawHash: '#/commerce/products' });
   assert.deepEqual(parseAdminRoute('#/commerce/inventory'), { view: 'commerce', sub: 'inventory', rawHash: '#/commerce/inventory' });
   assert.deepEqual(parseAdminRoute('#/commerce/customers'), { view: 'commerce', sub: 'customers', rawHash: '#/commerce/customers' });
+  assert.deepEqual(parseAdminRoute('#/commerce/reviews'), { view: 'commerce', sub: 'reviews', rawHash: '#/commerce/reviews' });
   assert.deepEqual(parseAdminRoute('#/commerce/orders/42'), { view: 'commerce', sub: 'order-detail', entryId: 42, rawHash: '#/commerce/orders/42' });
   assert.equal(isRouteAllowed(parseAdminRoute('#/commerce/overview'), 'editor'), true);
   assert.equal(isRouteAllowed(parseAdminRoute('#/commerce/products'), 'editor'), true);
@@ -508,9 +509,11 @@ test('Commerce routes, RBAC, and Commerce menu toggle when commerceEnabled', () 
   assert.equal(isRouteAllowed(parseAdminRoute('#/commerce/orders/42'), 'editor'), true);
   assert.equal(isRouteAllowed(parseAdminRoute('#/commerce/customers'), 'editor'), false);
   assert.equal(isRouteAllowed(parseAdminRoute('#/commerce/discounts'), 'editor'), false);
+  assert.equal(isRouteAllowed(parseAdminRoute('#/commerce/reviews'), 'editor'), false);
   assert.equal(isRouteAllowed(parseAdminRoute('#/commerce/settings'), 'editor'), false);
   assert.equal(isRouteAllowed(parseAdminRoute('#/commerce/customers'), 'admin'), true);
   assert.equal(isRouteAllowed(parseAdminRoute('#/commerce/discounts'), 'admin'), true);
+  assert.equal(isRouteAllowed(parseAdminRoute('#/commerce/reviews'), 'admin'), true);
   assert.equal(isRouteAllowed(parseAdminRoute('#/commerce/invalid'), 'admin'), false);
 
   const productCpt = [{ descriptor: { key: 'product', label: 'Products', settings: { show_in_menu: true, menu_position: 25 } } }];
@@ -526,6 +529,7 @@ test('Commerce routes, RBAC, and Commerce menu toggle when commerceEnabled', () 
   assert.ok(comm.children.some(c => c.hash === '#/commerce/orders'));
   assert.ok(comm.children.some(c => c.hash === '#/commerce/customers' && c.adminOnly === true));
   assert.ok(comm.children.some(c => c.hash === '#/commerce/discounts' && c.adminOnly === true));
+  assert.ok(comm.children.some(c => c.hash === '#/commerce/reviews' && c.adminOnly === true));
 });
 
 test('auth security routes, profile tab parsing, and mandatory 2FA onboarding lock', () => {

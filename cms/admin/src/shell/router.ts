@@ -183,7 +183,7 @@ export function parseAdminRoute(hash: string, pathname: string = '/admin/'): Par
       }
       return { view: 'commerce', sub: 'invalid', rawHash: hash };
     }
-    if (sub === 'discounts' || sub === 'settings') {
+    if (sub === 'discounts' || sub === 'reviews' || sub === 'settings') {
       return { view: 'commerce', sub, rawHash: `#/commerce/${sub}` };
     }
     return { view: 'commerce', sub: 'invalid', rawHash: hash };
@@ -454,7 +454,7 @@ export function isRouteAllowed(route: ParsedRoute, role: Role): boolean {
       && (route.entryId ?? 0) > 0;
   }
   if (role === 'admin') return true;
-  if (route.view === 'commerce' && (route.sub === 'customers' || route.sub === 'discounts' || route.sub === 'settings')) {
+  if (route.view === 'commerce' && (route.sub === 'customers' || route.sub === 'discounts' || route.sub === 'reviews' || route.sub === 'settings')) {
     return false;
   }
   if (route.view === 'patterns') return false;

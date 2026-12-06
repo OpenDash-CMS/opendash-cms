@@ -38152,3 +38152,154 @@ msgstr ""
 
 msgid "The restore copy is missing a 2FA secret file referenced in the DB."
 msgstr ""
+
+msgid "Reviews"
+msgstr ""
+
+msgid "Moderate customer product ratings, verified purchase badges, and store replies."
+msgstr ""
+
+msgid "Review status filter"
+msgstr ""
+
+msgid "Search reviews or products…"
+msgstr ""
+
+msgid "Loading product reviews…"
+msgstr ""
+
+msgid "Could not load product reviews."
+msgstr ""
+
+msgid "Could not update product review."
+msgstr ""
+
+msgid "Could not save store reply."
+msgstr ""
+
+msgid "Could not delete product review."
+msgstr ""
+
+msgid "No product reviews found"
+msgstr ""
+
+msgid "Customer reviews matching this filter will appear here once submitted."
+msgstr ""
+
+msgid "Verified buyer"
+msgstr ""
+
+msgid "Approved"
+msgstr ""
+
+msgid "Reject"
+msgstr ""
+
+msgid "Reply"
+msgstr ""
+
+msgid "Store reply"
+msgstr ""
+
+msgid "Delete review"
+msgstr ""
+
+msgid "Permanently remove this product review from storefront ratings?"
+msgstr ""
+
+msgid "Reply to {{author}}"
+msgstr ""
+
+msgid "Public store reply (leave empty to clear)"
+msgstr ""
+
+msgid "Save reply"
+msgstr ""
+
+msgid "Product Reviews & Moderation"
+msgstr ""
+
+msgid "Enable product reviews"
+msgstr ""
+
+msgid "Require verified purchase"
+msgstr ""
+
+msgid "Auto-approve verified buyers"
+msgstr ""
+
+msgid "Product Reviews"
+msgstr ""
+
+msgid "Max Reviews"
+msgstr ""
+
+msgid "Show Review Submission Form"
+msgstr ""
+
+msgid "Customer reviews"
+msgstr ""
+
+#: error:commerce.reviews_disabled
+msgid "reviews_disabled: Product reviews are currently disabled."
+msgstr ""
+
+#: error:commerce.review_product_not_found
+msgid "product_not_found: Product not found."
+msgstr ""
+
+#: error:commerce.review_rating_invalid
+msgid "review_rating_invalid: Review rating must be between 1 and 5."
+msgstr ""
+
+#: error:commerce.review_author_invalid
+msgid "review_author_invalid: Reviewer name must be 1..=80 characters."
+msgstr ""
+
+#: error:commerce.review_title_invalid
+msgid "review_title_invalid: Review title must be at most 120 characters."
+msgstr ""
+
+#: error:commerce.review_body_invalid
+msgid "review_body_invalid: Review body must be 3..=2000 characters."
+msgstr ""
+
+#: error:commerce.review_email_invalid_account
+msgid "review_email_invalid: Customer account email address is invalid."
+msgstr ""
+
+#: error:commerce.review_email_invalid_guest
+msgid "review_email_invalid: Please enter a valid email address."
+msgstr ""
+
+#: error:commerce.review_rate_limited
+msgid "review_rate_limited: You can submit at most 2 reviews every 24 hours."
+msgstr ""
+
+#: error:commerce.verified_purchase_required
+msgid "verified_purchase_required: Only verified buyers of this product can submit reviews."
+msgstr ""
+
+#: error:commerce.review_status_invalid
+msgid "review_status_invalid: Review status must be pending, approved, or rejected."
+msgstr ""
+
+#: error:commerce.review_reply_invalid
+msgid "review_reply_invalid: Store reply must be at most 2000 characters."
+msgstr ""
+
+#: error:commerce.review_moderation_empty
+msgid "review_moderation_empty: Provide status or admin_reply to moderate review."
+msgstr ""
+
+#: error:commerce.review_not_found
+msgid "review_not_found: Product review not found."
+msgstr ""
+
+#: error:commerce.review_version_conflict
+msgid "Product review version has changed. Please reload."
+msgstr ""
+
+#: error:commerce.review_if_match_mismatch
+msgid "Product review version mismatch between If-Match and request body."
+msgstr ""

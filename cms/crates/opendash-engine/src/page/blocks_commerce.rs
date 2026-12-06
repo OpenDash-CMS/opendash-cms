@@ -1,12 +1,16 @@
 use opendash_core::{builder::BlockNode, commerce::format_money};
 use serde_json::{Value, json};
 
-use super::{BuilderTemplateContext, RenderBudget, escape_html};
+use super::{
+    BuilderTemplateContext, RenderBudget,
+    blocks_commerce_reviews::{render_product_reviews_block_html, render_product_reviews_node},
+    escape_html,
+};
 use crate::{
     content_render::EntryView,
     storage::{
         builder::BuilderRenderContext,
-        commerce::{ProductSummaryView, ProductView},
+        commerce::{ProductSummaryView, ProductView, PublicProductReviewsPage},
     },
 };
 
@@ -19,6 +23,7 @@ pub fn is_commerce_block_id(block_id: &str) -> bool {
             | "core/cart-badge"
             | "core/mini-cart"
             | "core/related-products"
+            | "core/product-reviews"
     )
 }
 
@@ -165,6 +170,7 @@ pub fn render_product_buy_box_html(
 pub fn render_default_single_product_section(
     view: &EntryView,
     related_products: &[ProductSummaryView],
+    reviews: Option<&PublicProductReviewsPage>,
     locale: &str,
 ) -> String {
     let Some(ref pval) = view.product else {
@@ -203,6 +209,21 @@ pub fn render_default_single_product_section(
     let mut out = format!(
         "{nav}<section class=\"grid grid-cols-1 md:grid-cols-2 gap-8 mb-8\">{gal}{buy}</section>"
     );
+    if let Some(rp) = reviews {
+        let rev_lbl = if vi {
+            "Đánh giá sản phẩm"
+        } else {
+            "Customer reviews"
+        };
+        out.push_str(&render_product_reviews_block_html(
+            pv.entry_id,
+            rp,
+            rev_lbl,
+            10,
+            true,
+            vi,
+        ));
+    }
     if !related_products.is_empty() {
         out.push_str(&render_product_grid_cards(
             related_products,
@@ -414,6 +435,15 @@ pub(super) fn render_commerce_block(
                 )),
                 None => Some(String::new()),
             }
+        }
+        "core/product-reviews" => {
+            let entry_ctx = context
+                .and_then(|c| c.template_data)
+                .and_then(|td| td.entry)
+                .map(|e| (e.id, e.type_key == "product" || e.product.is_some()));
+            Some(render_product_reviews_node(
+                state, node, entry_ctx, is_preview, vi,
+            ))
         }
         "core/cart-badge" => {
             let label = node

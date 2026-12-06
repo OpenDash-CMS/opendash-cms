@@ -206,9 +206,9 @@ pub(crate) async fn render_entry_response_with_cache(
         && view.product.is_some()
         && resolution.effective_source().target_key.as_deref() != Some("single:type:product")
     {
-        let related_products = {
+        let (related_products, reviews_opt) = {
             let mut conn = db.acquire().await?;
-            crate::storage::commerce::query_related_products_in_conn(
+            let related = crate::storage::commerce::query_related_products_in_conn(
                 &mut conn,
                 entry.id,
                 &entry_locale,
@@ -216,11 +216,19 @@ pub(crate) async fn render_entry_response_with_cache(
                 false,
             )
             .await
-            .unwrap_or_default()
+            .unwrap_or_default();
+            let reviews = crate::storage::commerce::load_public_reviews_for_render_in_conn(
+                &mut conn, entry.id, 10, 0,
+            )
+            .await
+            .ok()
+            .flatten();
+            (related, reviews)
         };
         crate::page::blocks_commerce::render_default_single_product_section(
             &view,
             &related_products,
+            reviews_opt.as_ref(),
             &entry_locale,
         )
     } else {

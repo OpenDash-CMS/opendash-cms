@@ -92,6 +92,27 @@ impl Default for PaymentSettings {
     }
 }
 
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ReviewsSettings {
+    #[serde(default = "default_true")]
+    pub enabled: bool,
+    #[serde(default)]
+    pub require_verified_purchase: bool,
+    #[serde(default)]
+    pub auto_approve_verified: bool,
+}
+
+impl Default for ReviewsSettings {
+    fn default() -> Self {
+        Self {
+            enabled: true,
+            require_verified_purchase: false,
+            auto_approve_verified: false,
+        }
+    }
+}
+
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct CommerceSettingsV1 {
@@ -103,6 +124,8 @@ pub struct CommerceSettingsV1 {
     pub checkout: CheckoutSettings,
     #[serde(default)]
     pub payments: PaymentSettings,
+    #[serde(default)]
+    pub reviews: ReviewsSettings,
 }
 
 impl CommerceSettingsV1 {
@@ -459,7 +482,9 @@ pub fn validate_checkout_redirect_url(raw: &str) -> Result<String, &'static str>
             .chars()
             .any(|c| c.is_control() || c == '\\' || c.is_whitespace())
     {
-        return Err("invalid_redirect_url: Redirect URL contains whitespace, backslash, or control characters.");
+        return Err(
+            "invalid_redirect_url: Redirect URL contains whitespace, backslash, or control characters.",
+        );
     }
     if raw.starts_with('/') {
         if raw.starts_with("//") {
@@ -474,7 +499,9 @@ pub fn validate_checkout_redirect_url(raw: &str) -> Result<String, &'static str>
         || !parsed.username().is_empty()
         || parsed.password().is_some()
     {
-        return Err("invalid_redirect_url: External checkout redirects must use clean https:// URLs.");
+        return Err(
+            "invalid_redirect_url: External checkout redirects must use clean https:// URLs.",
+        );
     }
     Ok(raw.to_owned())
 }

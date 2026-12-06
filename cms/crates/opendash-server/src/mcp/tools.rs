@@ -73,6 +73,20 @@ pub fn list_tools_json() -> Value {
                 }
             },
             {
+                "name": "moderate_commerce_review",
+                "description": "Approve, reject, or reply to a product review with CAS (requires content:publish; omits author_email).",
+                "inputSchema": {
+                    "type": "object",
+                    "required": ["review_id", "expected_version"],
+                    "properties": {
+                        "review_id": { "type": "integer" },
+                        "expected_version": { "type": "integer" },
+                        "status": { "type": "string", "enum": ["pending", "approved", "rejected"] },
+                        "admin_reply": { "type": "string" }
+                    }
+                }
+            },
+            {
                 "name": "docs_get",
                 "description": "Return concise AI-first OpenDash CMS documentation.",
                 "inputSchema": { "type": "object", "properties": {} }
@@ -222,7 +236,8 @@ pub fn call_tool(name: &str, args: &Value) -> Value {
         | "commerce_overview"
         | "commerce_upsert_product"
         | "commerce_list_orders"
-        | "commerce_adjust_inventory" => run_live_http_tool(name, args),
+        | "commerce_adjust_inventory"
+        | "moderate_commerce_review" => run_live_http_tool(name, args),
         _ => text_err(format!("Unknown tool: {name}")),
     }
 }

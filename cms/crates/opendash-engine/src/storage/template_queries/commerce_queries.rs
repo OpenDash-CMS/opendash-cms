@@ -10,7 +10,7 @@ use super::{args::mj_err, bridge::TemplateQueryBridge};
 use crate::{
     storage::commerce::{
         ProductCatalogQuery, get_public_product_by_slug_or_id, load_cart_view_by_token_hash,
-        query_public_products,
+        load_public_reviews_for_render_in_conn, query_public_products,
     },
     template_sec::json_to_safe_value,
 };
@@ -238,5 +238,56 @@ impl TemplateQueryBridge {
             symbol_position: sym_pos,
         };
         Ok(Value::from(format_money(amount, &currency)))
+    }
+
+    pub(super) fn handle_od_product_reviews(
+        &self,
+        raw: &[Value],
+    ) -> Result<Value, minijinja::Error> {
+        let (pos, kwargs) = from_args::<(&[Value], Kwargs)>(raw)?;
+        let kw_id = kwargs.get::<Option<i64>>("entry_id")?;
+        let kw_limit = kwargs.get::<Option<i64>>("limit")?;
+        kwargs.assert_all_used()?;
+        let entry_id = if let Some(id) = kw_id {
+            if !pos.is_empty() {
+                return Err(mj_err(
+                    "od_product_reviews: cannot mix positional and keyword entry_id.",
+                ));
+            }
+            id
+        } else if !pos.is_empty() && pos.len() <= 2 {
+            pos[0]
+                .as_i64()
+                .ok_or_else(|| mj_err("od_product_reviews: expected integer entry_id."))?
+        } else {
+            return Err(mj_err(
+                "od_product_reviews: expected entry_id and optional limit.",
+            ));
+        };
+        let limit = match (kw_limit, pos.get(1)) {
+            (Some(l), _) => l.clamp(1, 20),
+            (None, Some(v)) => v
+                .as_i64()
+                .ok_or_else(|| mj_err("od_product_reviews: expected integer limit."))?
+                .clamp(1, 20),
+            (None, None) => 10,
+        };
+        let cache_key = format!("c_reviews:{entry_id}:{limit}");
+        self.cached_or_query(&cache_key, || {
+            let db = self.db.clone();
+            let found = self.run_async_read(async move {
+                let mut conn = db.acquire().await.map_err(|e| e.to_string())?;
+                load_public_reviews_for_render_in_conn(&mut conn, entry_id, limit, 0)
+                    .await
+                    .map_err(|e| e.1.to_string())
+            })?;
+            match found {
+                Some(page) => {
+                    let json = serde_json::to_value(&page).map_err(|e| mj_err(e.to_string()))?;
+                    Ok(json_to_safe_value(&json))
+                }
+                None => Ok(Value::UNDEFINED),
+            }
+        })
     }
 }

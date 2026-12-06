@@ -7,16 +7,15 @@ use sqlx::{Row, SqlitePool};
 
 use crate::smtp::CommerceOrderEmailJob;
 
-use super::{
-    GatewayFulfillmentInput, GatewayFulfillmentOutcome, GatewayMarkPaidInput,
-    GatewayMarkPaidOutcome, PluginOrderBundle,
-    issue_digital_grants_and_deliver_in_tx, restock_order_items_in_tx,
-    revoke_order_download_grants_in_tx,
-};
 use super::orders_gateway_types::{
     db_err, ensure_commerce_enabled_in_conn, load_plugin_order_bundle_in_conn,
     normalize_gateway_id, normalize_optional_note, normalize_tx_ref, resolve_target_order_id,
     validate_order_lookup_args,
+};
+use super::{
+    GatewayFulfillmentInput, GatewayFulfillmentOutcome, GatewayMarkPaidInput,
+    GatewayMarkPaidOutcome, PluginOrderBundle, issue_digital_grants_and_deliver_in_tx,
+    restock_order_items_in_tx, revoke_order_download_grants_in_tx,
 };
 
 pub async fn get_order_for_gateway(
@@ -127,7 +126,11 @@ pub async fn mark_order_paid_from_gateway(
         return Err("gateway_conflict: Đơn đã thanh toán bởi giao dịch khác.".to_owned());
     }
     validate_payment_transition(from, PaymentStatus::Paid).map_err(|msg| {
-        msg.replacen("invalid_payment_transition:", "invalid_order_transition:", 1)
+        msg.replacen(
+            "invalid_payment_transition:",
+            "invalid_order_transition:",
+            1,
+        )
     })?;
 
     if total_minor != input.expected_amount_minor {
@@ -238,7 +241,9 @@ pub async fn mark_order_paid_from_gateway(
             let base = public_origin.trim_end_matches('/');
             body.push_str("\n\nLiên kết tải sản phẩm số:");
             for (gid, title, tok) in &issued_grants {
-                body.push_str(&format!("\n- {title}: {base}/downloads/claim?grant={gid}&token={tok}"));
+                body.push_str(&format!(
+                    "\n- {title}: {base}/downloads/claim?grant={gid}&token={tok}"
+                ));
             }
         }
         CommerceOrderEmailJob {
@@ -319,7 +324,8 @@ pub async fn update_fulfillment_from_gateway(
     .ok_or_else(|| "not_found: Order not found.".to_owned())?;
 
     let from = FulfillmentStatus::from_db(
-        &row.try_get::<String, _>("fulfillment_status").map_err(db_err)?,
+        &row.try_get::<String, _>("fulfillment_status")
+            .map_err(db_err)?,
     )
     .map_err(str::to_owned)?;
     validate_fulfillment_transition(from, target_status).map_err(str::to_owned)?;
@@ -418,7 +424,10 @@ pub async fn update_fulfillment_from_gateway(
             text_body: format!(
                 "Đơn hàng {} của bạn đang được giao.\nMã vận đơn: {}",
                 order.order_number,
-                order.tracking_number.as_deref().unwrap_or("(Chưa cập nhật)")
+                order
+                    .tracking_number
+                    .as_deref()
+                    .unwrap_or("(Chưa cập nhật)")
             ),
             html_body: None,
         })

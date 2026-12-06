@@ -202,6 +202,7 @@ pub async fn load_declared_blocks_in_conn(
             "core/cart-badge",
             "core/mini-cart",
             "core/related-products",
+            "core/product-reviews",
         ] {
             if let Some(def) = out.get_mut(id) {
                 def.status = ProviderStatus::ProviderInactive;

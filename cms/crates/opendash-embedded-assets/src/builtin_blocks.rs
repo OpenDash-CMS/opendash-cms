@@ -10,7 +10,7 @@ macro_rules! csec_tpl {
 
 macro_rules! define_core_blocks {
     ($( $id:literal => $tpl:expr ),* $(,)?) => {
-        /// 65 Core Blocks: 54 `NativeRust` (`None` template) + 11 `CompiledCsec` (`Some(render.html)`).
+        /// 66 Core Blocks: 55 `NativeRust` (`None` template) + 11 `CompiledCsec` (`Some(render.html)`).
         pub const EMBEDDED_CORE_BLOCK_SOURCES: &[(&str, Option<&str>)] = &[
             $(
                 (
@@ -109,13 +109,14 @@ define_core_blocks! {
     "toc" => None,
     "embed" => None,
     "countdown" => None,
-    // Commerce (6 NativeRust)
+    // Commerce (7 NativeRust)
     "product-grid" => None,
     "product-gallery" => None,
     "product-buy-box" => None,
     "cart-badge" => None,
     "mini-cart" => None,
     "related-products" => None,
+    "product-reviews" => None,
     // CompiledCsec (2 more blocks -> 11 total)
     "pricing-card" => csec_tpl!("pricing-card"),
     "spec-list" => csec_tpl!("spec-list"),

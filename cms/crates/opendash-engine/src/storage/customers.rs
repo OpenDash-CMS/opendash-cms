@@ -400,10 +400,25 @@ pub async fn update_customer(
 }
 
 pub async fn delete_customer(db: &SqlitePool, id: i64) -> ApiResult<bool> {
+    let mut tx = db.begin_with("BEGIN IMMEDIATE").await?;
+    let has_reviews: i64 = sqlx::query_scalar(
+        "SELECT EXISTS(SELECT 1 FROM sqlite_schema WHERE type = 'table' AND name = 'commerce_product_reviews')",
+    )
+    .fetch_one(&mut *tx)
+    .await?;
+    if has_reviews != 0 {
+        sqlx::query(
+            "UPDATE commerce_product_reviews SET author_email = NULL WHERE customer_id = ?",
+        )
+        .bind(id)
+        .execute(&mut *tx)
+        .await?;
+    }
     let res = sqlx::query("DELETE FROM customers WHERE id = ?")
         .bind(id)
-        .execute(db)
+        .execute(&mut *tx)
         .await?;
+    tx.commit().await?;
     Ok(res.rows_affected() > 0)
 }
 

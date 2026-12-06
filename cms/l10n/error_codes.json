@@ -22454,6 +22454,86 @@
       "restore.missing_2fa_secret_file",
       "The restore copy is missing a 2FA secret file referenced in the DB.",
       "The restore copy is missing a 2FA secret file referenced in the DB."
+    ],
+    [
+      "commerce.reviews_disabled",
+      "reviews_disabled: Đánh giá sản phẩm đang tắt.",
+      "reviews_disabled: Product reviews are currently disabled."
+    ],
+    [
+      "commerce.review_product_not_found",
+      "product_not_found: Không tìm thấy sản phẩm.",
+      "product_not_found: Product not found."
+    ],
+    [
+      "commerce.review_rating_invalid",
+      "review_rating_invalid: Số sao đánh giá phải trong khoảng 1..=5.",
+      "review_rating_invalid: Review rating must be between 1 and 5."
+    ],
+    [
+      "commerce.review_author_invalid",
+      "review_author_invalid: Tên người đánh giá phải gồm 1..=80 ký tự.",
+      "review_author_invalid: Reviewer name must be 1..=80 characters."
+    ],
+    [
+      "commerce.review_title_invalid",
+      "review_title_invalid: Tiêu đề đánh giá tối đa 120 ký tự.",
+      "review_title_invalid: Review title must be at most 120 characters."
+    ],
+    [
+      "commerce.review_body_invalid",
+      "review_body_invalid: Nội dung đánh giá phải gồm 3..=2000 ký tự.",
+      "review_body_invalid: Review body must be 3..=2000 characters."
+    ],
+    [
+      "commerce.review_email_invalid_account",
+      "review_email_invalid: Email tài khoản không hợp lệ.",
+      "review_email_invalid: Customer account email address is invalid."
+    ],
+    [
+      "commerce.review_email_invalid_guest",
+      "review_email_invalid: Vui lòng nhập địa chỉ email hợp lệ.",
+      "review_email_invalid: Please enter a valid email address."
+    ],
+    [
+      "commerce.review_rate_limited",
+      "review_rate_limited: Bạn chỉ có thể gửi tối đa 2 đánh giá trong 24 giờ.",
+      "review_rate_limited: You can submit at most 2 reviews every 24 hours."
+    ],
+    [
+      "commerce.verified_purchase_required",
+      "verified_purchase_required: Chỉ khách đã mua sản phẩm mới có thể gửi đánh giá.",
+      "verified_purchase_required: Only verified buyers of this product can submit reviews."
+    ],
+    [
+      "commerce.review_status_invalid",
+      "review_status_invalid: Trạng thái đánh giá phải là pending, approved hoặc rejected.",
+      "review_status_invalid: Review status must be pending, approved, or rejected."
+    ],
+    [
+      "commerce.review_reply_invalid",
+      "review_reply_invalid: Phản hồi quản trị viên tối đa 2000 ký tự.",
+      "review_reply_invalid: Store reply must be at most 2000 characters."
+    ],
+    [
+      "commerce.review_moderation_empty",
+      "review_moderation_empty: Cần cung cấp status hoặc admin_reply.",
+      "review_moderation_empty: Provide status or admin_reply to moderate review."
+    ],
+    [
+      "commerce.review_not_found",
+      "review_not_found: Không tìm thấy đánh giá.",
+      "review_not_found: Product review not found."
+    ],
+    [
+      "commerce.review_version_conflict",
+      "Phiên bản đánh giá đã thay đổi. Vui lòng tải lại.",
+      "Product review version has changed. Please reload."
+    ],
+    [
+      "commerce.review_if_match_mismatch",
+      "Phiên bản đánh giá không khớp giữa If-Match và body.",
+      "Product review version mismatch between If-Match and request body."
     ]
   ],
   "templates": [

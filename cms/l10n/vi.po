@@ -38195,3 +38195,154 @@ msgstr "Cơ sở dữ liệu khôi phục có cấu hình 2FA không hợp lệ 
 
 msgid "The restore copy is missing a 2FA secret file referenced in the DB."
 msgstr "Bản sao lưu khôi phục thiếu tệp bí mật 2FA được tham chiếu trong cơ sở dữ liệu."
+
+msgid "Reviews"
+msgstr "Đánh giá"
+
+msgid "Moderate customer product ratings, verified purchase badges, and store replies."
+msgstr "Duyệt đánh giá sao, nhãn đã mua hàng và phản hồi tới khách hàng."
+
+msgid "Review status filter"
+msgstr "Lọc theo trạng thái đánh giá"
+
+msgid "Search reviews or products…"
+msgstr "Tìm đánh giá hoặc sản phẩm…"
+
+msgid "Loading product reviews…"
+msgstr "Đang tải đánh giá sản phẩm…"
+
+msgid "Could not load product reviews."
+msgstr "Không thể tải danh sách đánh giá sản phẩm."
+
+msgid "Could not update product review."
+msgstr "Không thể cập nhật đánh giá sản phẩm."
+
+msgid "Could not save store reply."
+msgstr "Không thể lưu phản hồi của cửa hàng."
+
+msgid "Could not delete product review."
+msgstr "Không thể xóa đánh giá sản phẩm."
+
+msgid "No product reviews found"
+msgstr "Chưa có đánh giá sản phẩm nào"
+
+msgid "Customer reviews matching this filter will appear here once submitted."
+msgstr "Đánh giá của khách hàng phù hợp với bộ lọc sẽ hiển thị tại đây."
+
+msgid "Verified buyer"
+msgstr "Đã mua hàng"
+
+msgid "Approved"
+msgstr "Đã duyệt"
+
+msgid "Reject"
+msgstr "Từ chối"
+
+msgid "Reply"
+msgstr "Phản hồi"
+
+msgid "Store reply"
+msgstr "Phản hồi từ cửa hàng"
+
+msgid "Delete review"
+msgstr "Xóa đánh giá"
+
+msgid "Permanently remove this product review from storefront ratings?"
+msgstr "Xóa vĩnh viễn đánh giá này khỏi điểm xếp hạng sản phẩm?"
+
+msgid "Reply to {{author}}"
+msgstr "Phản hồi tới {{author}}"
+
+msgid "Public store reply (leave empty to clear)"
+msgstr "Phản hồi công khai của cửa hàng (để trống để xóa)"
+
+msgid "Save reply"
+msgstr "Lưu phản hồi"
+
+msgid "Product Reviews & Moderation"
+msgstr "Đánh giá sản phẩm & Kiểm duyệt"
+
+msgid "Enable product reviews"
+msgstr "Bật đánh giá sản phẩm"
+
+msgid "Require verified purchase"
+msgstr "Chỉ khách đã mua hàng mới được đánh giá"
+
+msgid "Auto-approve verified buyers"
+msgstr "Tự động duyệt khách đã mua hàng"
+
+msgid "Product Reviews"
+msgstr "Đánh giá sản phẩm"
+
+msgid "Max Reviews"
+msgstr "Số đánh giá tối đa"
+
+msgid "Show Review Submission Form"
+msgstr "Hiển thị biểu mẫu gửi đánh giá"
+
+msgid "Customer reviews"
+msgstr "Đánh giá của khách hàng"
+
+#: error:commerce.reviews_disabled
+msgid "reviews_disabled: Product reviews are currently disabled."
+msgstr "reviews_disabled: Đánh giá sản phẩm đang tắt."
+
+#: error:commerce.review_product_not_found
+msgid "product_not_found: Product not found."
+msgstr "product_not_found: Không tìm thấy sản phẩm."
+
+#: error:commerce.review_rating_invalid
+msgid "review_rating_invalid: Review rating must be between 1 and 5."
+msgstr "review_rating_invalid: Số sao đánh giá phải trong khoảng 1..=5."
+
+#: error:commerce.review_author_invalid
+msgid "review_author_invalid: Reviewer name must be 1..=80 characters."
+msgstr "review_author_invalid: Tên người đánh giá phải gồm 1..=80 ký tự."
+
+#: error:commerce.review_title_invalid
+msgid "review_title_invalid: Review title must be at most 120 characters."
+msgstr "review_title_invalid: Tiêu đề đánh giá tối đa 120 ký tự."
+
+#: error:commerce.review_body_invalid
+msgid "review_body_invalid: Review body must be 3..=2000 characters."
+msgstr "review_body_invalid: Nội dung đánh giá phải gồm 3..=2000 ký tự."
+
+#: error:commerce.review_email_invalid_account
+msgid "review_email_invalid: Customer account email address is invalid."
+msgstr "review_email_invalid: Email tài khoản không hợp lệ."
+
+#: error:commerce.review_email_invalid_guest
+msgid "review_email_invalid: Please enter a valid email address."
+msgstr "review_email_invalid: Vui lòng nhập địa chỉ email hợp lệ."
+
+#: error:commerce.review_rate_limited
+msgid "review_rate_limited: You can submit at most 2 reviews every 24 hours."
+msgstr "review_rate_limited: Bạn chỉ có thể gửi tối đa 2 đánh giá trong 24 giờ."
+
+#: error:commerce.verified_purchase_required
+msgid "verified_purchase_required: Only verified buyers of this product can submit reviews."
+msgstr "verified_purchase_required: Chỉ khách đã mua sản phẩm mới có thể gửi đánh giá."
+
+#: error:commerce.review_status_invalid
+msgid "review_status_invalid: Review status must be pending, approved, or rejected."
+msgstr "review_status_invalid: Trạng thái đánh giá phải là pending, approved hoặc rejected."
+
+#: error:commerce.review_reply_invalid
+msgid "review_reply_invalid: Store reply must be at most 2000 characters."
+msgstr "review_reply_invalid: Phản hồi quản trị viên tối đa 2000 ký tự."
+
+#: error:commerce.review_moderation_empty
+msgid "review_moderation_empty: Provide status or admin_reply to moderate review."
+msgstr "review_moderation_empty: Cần cung cấp status hoặc admin_reply."
+
+#: error:commerce.review_not_found
+msgid "review_not_found: Product review not found."
+msgstr "review_not_found: Không tìm thấy đánh giá."
+
+#: error:commerce.review_version_conflict
+msgid "Product review version has changed. Please reload."
+msgstr "Phiên bản đánh giá đã thay đổi. Vui lòng tải lại."
+
+#: error:commerce.review_if_match_mismatch
+msgid "Product review version mismatch between If-Match and request body."
+msgstr "Phiên bản đánh giá không khớp giữa If-Match và body."

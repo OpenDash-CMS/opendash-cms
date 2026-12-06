@@ -205,7 +205,9 @@ pub(crate) fn validate_actions(
             }
         }
         if has_commerce_read && !permissions.commerce_read && !permissions.commerce_write {
-            return Err("Action capability commerce_read requires permissions.commerce_read or permissions.commerce_write.");
+            return Err(
+                "Action capability commerce_read requires permissions.commerce_read or permissions.commerce_write.",
+            );
         }
         if has_commerce_write && !permissions.commerce_write {
             return Err("Action capability commerce_write requires permissions.commerce_write.");
@@ -372,7 +374,9 @@ pub(crate) fn validate_routes(
             }
         }
         if has_commerce_read && !permissions.commerce_read && !permissions.commerce_write {
-            return Err("Route capability commerce_read requires permissions.commerce_read or permissions.commerce_write.");
+            return Err(
+                "Route capability commerce_read requires permissions.commerce_read or permissions.commerce_write.",
+            );
         }
         if has_commerce_write && !permissions.commerce_write {
             return Err("Route capability commerce_write requires permissions.commerce_write.");

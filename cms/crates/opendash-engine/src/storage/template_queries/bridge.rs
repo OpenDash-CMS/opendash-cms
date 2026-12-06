@@ -416,6 +416,10 @@ impl TemplateQueryExecutor for TemplateQueryBridge {
         env.add_function("od_money", move |rest: Rest<ValueOrKwargs>| {
             b.handle_od_money(&rest.into_values())
         });
+        let b = Arc::clone(&self);
+        env.add_function("od_product_reviews", move |rest: Rest<ValueOrKwargs>| {
+            b.handle_od_product_reviews(&rest.into_values())
+        });
         let b = self;
         env.add_function("od_customer", move || -> Value {
             match &b.current_customer {

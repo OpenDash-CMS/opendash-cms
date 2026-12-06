@@ -93,6 +93,7 @@ PUBLIC_COMMERCE_MUTATIONS = {
     'crate::routes::commerce::public_checkout::lookup_public_order_handler',
     'crate::routes::commerce::public_downloads::claim_download_handler',
     'crate::routes::commerce::public_account::put_account_addresses_handler',
+    'crate::routes::commerce::public_reviews::post_product_review_handler',
 }
 PUBLIC_COMMERCE_GUARD_HELPER = (
     'crate::routes::commerce::rate_limit::admit_public_commerce_mutation'

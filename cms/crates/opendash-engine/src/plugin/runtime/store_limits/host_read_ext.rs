@@ -343,15 +343,8 @@ pub async fn execute_host_read_request_for_owner_with_extras(
         | HostReadRequest::CommerceMarkOrderPaid(_)
         | HostReadRequest::CommerceUpdateFulfillment(_)
         | HostReadRequest::CommerceAddOrderNote(_) => {
-            host_ops::execute_commerce_host_op(
-                db,
-                owner_kind,
-                plugin_id,
-                smtp_service,
-                extras,
-                req,
-            )
-            .await
+            host_ops::execute_commerce_host_op(db, owner_kind, plugin_id, smtp_service, extras, req)
+                .await
         }
         _ => unreachable!(),
     }
