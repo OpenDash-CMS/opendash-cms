@@ -330,7 +330,7 @@ async fn sending_attempt_blocks_delete_and_sanitize_restore_resets_state() {
         .connect("sqlite::memory:")
         .await
         .unwrap();
-    crate::storage::MIGRATOR.run(&db).await.unwrap();
+    crate::storage::migrator().run(&db).await.unwrap();
 
     let schema = FormSchema {
         version: 1,

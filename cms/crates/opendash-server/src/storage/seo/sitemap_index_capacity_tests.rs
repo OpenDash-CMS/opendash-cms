@@ -24,7 +24,7 @@ fn row(id: i64, bytes: usize) -> PreparedIndexRow {
 }
 async fn database() -> SqliteConnection {
     let mut c = SqliteConnection::connect("sqlite::memory:").await.unwrap();
-    crate::storage::MIGRATOR.run(&mut c).await.unwrap();
+    crate::storage::migrator().run(&mut c).await.unwrap();
     c
 }
 #[tokio::test]

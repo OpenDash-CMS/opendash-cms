@@ -45,7 +45,7 @@ fn create_new_private_file(path: &Path) -> io::Result<File> {
 
 pub(crate) fn compute_template_schema_digest() -> String {
     let mut hasher = Sha256::new();
-    for migration in crate::storage::MIGRATOR.iter() {
+    for migration in crate::storage::migrator().iter() {
         hasher.update(migration.version.to_le_bytes());
         hasher.update(&(migration.checksum.len() as u64).to_le_bytes());
         hasher.update(&migration.checksum);
@@ -139,7 +139,7 @@ async fn verify_template_db(tpl_path: &Path) -> bool {
     else {
         return false;
     };
-    let expected_migrations = crate::storage::MIGRATOR.iter().count() as i64;
+    let expected_migrations = crate::storage::migrator().iter().count() as i64;
     let expected_blocks = crate::storage::page::embedded_core_block_defs().len() as i64;
     let mig_count: Result<i64, _> = sqlx::query_scalar("SELECT count(*) FROM _sqlx_migrations")
         .fetch_one(&pool)
@@ -156,7 +156,7 @@ async fn verify_template_db(tpl_path: &Path) -> bool {
 
 async fn build_template_schema(tpl_pool: &SqlitePool) -> Result<(), Box<dyn std::error::Error>> {
     crate::storage::content::preflight_builtin_key_collisions(tpl_pool).await?;
-    crate::storage::MIGRATOR.run(tpl_pool).await?;
+    crate::storage::migrator().run(tpl_pool).await?;
     crate::storage::page::ensure_embedded_core_blocks(tpl_pool)
         .await
         .map_err(|e| io::Error::other(format!("{}: {}", e.0, e.1)))?;

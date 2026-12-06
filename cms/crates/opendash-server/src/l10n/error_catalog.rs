@@ -5,8 +5,6 @@ use serde::Deserialize;
 
 use super::{CatalogRegistry, L10nScope};
 
-const ERROR_CODES_JSON: &str = include_str!("../../../../l10n/error_codes.json");
-
 #[derive(Deserialize)]
 struct RawErrorCatalog {
     exact: Vec<(String, String, String)>, // (code, vi, en)
@@ -22,8 +20,8 @@ struct CompiledErrorCatalog {
 fn compiled() -> &'static CompiledErrorCatalog {
     static CATALOG: OnceLock<CompiledErrorCatalog> = OnceLock::new();
     CATALOG.get_or_init(|| {
-        let raw: RawErrorCatalog =
-            serde_json::from_str(ERROR_CODES_JSON).expect("valid cms/l10n/error_codes.json");
+        let raw: RawErrorCatalog = serde_json::from_str(opendash_embedded_assets::error_codes_json())
+            .expect("valid cms/l10n/error_codes.json");
         let mut exact_by_msg = HashMap::with_capacity(raw.exact.len() * 2);
         let mut exact = Vec::with_capacity(raw.exact.len());
         for (idx, (code, vi, en)) in raw.exact.into_iter().enumerate() {

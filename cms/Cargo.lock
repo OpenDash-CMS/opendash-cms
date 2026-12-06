@@ -2085,6 +2085,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "opendash-migrations"
+version = "0.1.1"
+dependencies = [
+ "sqlx",
+]
+
+[[package]]
 name = "opendash-plugin-sdk"
 version = "0.1.1"
 dependencies = [
@@ -2109,6 +2116,7 @@ dependencies = [
  "minijinja",
  "opendash-core",
  "opendash-embedded-assets",
+ "opendash-migrations",
  "reqwest",
  "rustls",
  "rustls-pemfile",

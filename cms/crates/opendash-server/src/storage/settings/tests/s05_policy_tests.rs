@@ -10,7 +10,7 @@ async fn setup_settings_db() -> SqlitePool {
     crate::storage::content::preflight_builtin_key_collisions(&db)
         .await
         .unwrap();
-    crate::storage::MIGRATOR.run(&db).await.unwrap();
+    crate::storage::migrator().run(&db).await.unwrap();
     db
 }
 

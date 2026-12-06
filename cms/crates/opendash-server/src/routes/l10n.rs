@@ -234,7 +234,7 @@ pub async fn l10n_packs_list(
     headers: HeaderMap,
 ) -> ApiResult<Response> {
     require_admin(&headers, &state.db).await?;
-    let core_ref_count = PotDocument::parse(include_str!("../../../../l10n/opendash.pot"))
+    let core_ref_count = PotDocument::parse(opendash_embedded_assets::opendash_pot())
         .map(|doc| doc.entries.len())
         .unwrap_or(0);
 

@@ -9,7 +9,7 @@ async fn migration_0045_seeds_five_core_blocks_enforces_409_conflict_and_preserv
     crate::storage::content::preflight_builtin_key_collisions(&db)
         .await
         .unwrap();
-    crate::storage::MIGRATOR.run(&db).await.unwrap();
+    crate::storage::migrator().run(&db).await.unwrap();
     ensure_embedded_core_blocks(&db).await.unwrap();
 
     let schema_cnt: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM sqlite_schema")
@@ -121,7 +121,7 @@ async fn provider_toggle_resyncs_media_acl_without_erasing_saved_homepage() {
     crate::storage::content::preflight_builtin_key_collisions(&db)
         .await
         .unwrap();
-    crate::storage::MIGRATOR.run(&db).await.unwrap();
+    crate::storage::migrator().run(&db).await.unwrap();
     ensure_embedded_core_blocks(&db).await.unwrap();
 
     let image_id = "a".repeat(64);
@@ -290,7 +290,7 @@ async fn s01_core_sync_cleanup_list_offset_and_fail_closed_locale_filters() {
     crate::storage::content::preflight_builtin_key_collisions(&db)
         .await
         .unwrap();
-    crate::storage::MIGRATOR.run(&db).await.unwrap();
+    crate::storage::migrator().run(&db).await.unwrap();
     ensure_embedded_core_blocks(&db).await.unwrap();
 
     let mut conn = db.acquire().await.unwrap();

@@ -61,7 +61,9 @@ use sqlx::{
 #[cfg(debug_assertions)]
 pub mod fast_test_template;
 
-pub static MIGRATOR: sqlx::migrate::Migrator = sqlx::migrate!("../../migrations");
+pub fn migrator() -> &'static sqlx::migrate::Migrator {
+    opendash_migrations::migrator()
+}
 
 pub async fn init_db(db_path: &Path) -> Result<SqlitePool, Box<dyn std::error::Error>> {
     init_db_with_options(db_path, crate::config::debug_fast_test_mode(), true, None).await
@@ -129,7 +131,7 @@ pub(crate) async fn init_db_with_options(
         // Must run before SQLx migration 0008: never overwrite an existing
         // user/theme/plugin post/page descriptor during bootstrap.
         content::preflight_builtin_key_collisions(&db).await?;
-        MIGRATOR.run(&db).await?;
+        migrator().run(&db).await?;
         page::ensure_embedded_core_blocks(&db)
             .await
             .map_err(|e| format!("{}: {}", e.0, e.1))?;

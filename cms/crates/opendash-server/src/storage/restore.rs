@@ -30,7 +30,7 @@ pub struct SchemaFingerprintFixture {
 }
 
 fn compiled_migrator() -> &'static Migrator {
-    &crate::storage::MIGRATOR
+    crate::storage::migrator()
 }
 
 fn validate_schema_metadata_budget(count: i64, max_sql: i64, total_sql: i64) -> ApiResult<()> {

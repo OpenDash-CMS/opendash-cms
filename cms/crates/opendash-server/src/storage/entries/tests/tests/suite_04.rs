@@ -59,7 +59,7 @@ async fn s05_admin_only_author_role_isolation_and_unchanged_html_preservation() 
         .connect("sqlite::memory:")
         .await
         .unwrap();
-    crate::storage::MIGRATOR.run(&db).await.unwrap();
+    crate::storage::migrator().run(&db).await.unwrap();
     let admin = s02_admin_context(&db).await;
     let editor = s04_editor_context(&db).await;
 

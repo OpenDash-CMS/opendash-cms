@@ -41,7 +41,7 @@ async fn provider_redeclaration_advances_taxonomy_cas_once_only_when_changed() {
         .connect("sqlite::memory:")
         .await
         .unwrap();
-    crate::storage::MIGRATOR.run(&db).await.unwrap();
+    crate::storage::migrator().run(&db).await.unwrap();
 
     declare(&db, &["category"]).await;
     let initial = load_configured_taxonomies(&db, "provider_books_cas")
@@ -192,7 +192,7 @@ async fn cpt_api_separates_provider_rewrite_default_from_site_override() {
         .connect("sqlite::memory:")
         .await
         .unwrap();
-    crate::storage::MIGRATOR.run(&db).await.unwrap();
+    crate::storage::migrator().run(&db).await.unwrap();
     for (key, owner, base, site_base) in [
         ("plugin_books", "plugin", "library", "plugin-books-site"),
         (

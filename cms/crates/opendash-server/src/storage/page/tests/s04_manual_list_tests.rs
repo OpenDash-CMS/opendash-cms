@@ -10,7 +10,7 @@ async fn unified_core_catalog_including_list_presets_passes_template_validation(
     crate::storage::content::preflight_builtin_key_collisions(&db)
         .await
         .unwrap();
-    crate::storage::MIGRATOR.run(&db).await.unwrap();
+    crate::storage::migrator().run(&db).await.unwrap();
     ensure_embedded_core_blocks(&db).await.unwrap();
 
     let mut conn = db.acquire().await.unwrap();
@@ -41,7 +41,7 @@ async fn manual_list_mixed_cpt_fences_locale_translation_and_dedup() {
     crate::storage::content::preflight_builtin_key_collisions(&db)
         .await
         .unwrap();
-    crate::storage::MIGRATOR.run(&db).await.unwrap();
+    crate::storage::migrator().run(&db).await.unwrap();
     ensure_embedded_core_blocks(&db).await.unwrap();
 
     let mut tx = db.begin().await.unwrap();

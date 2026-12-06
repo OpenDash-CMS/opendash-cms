@@ -1,16 +1,26 @@
 //! Explicit embedded resource inventory for editable Starter components.
 use std::collections::BTreeMap;
 
-pub(super) fn append(files: &mut BTreeMap<String, Vec<u8>>) {
+pub(crate) fn append(files: &mut BTreeMap<String, Vec<u8>>) {
     macro_rules! block {
         ($name:literal) => {
             files.insert(
                 concat!("blocks/", $name, "/block.json").into(),
-                include_bytes!(concat!("opendash-starter/blocks/", $name, "/block.json")).to_vec(),
+                include_bytes!(concat!(
+                    "../../opendash-server/src/builtin_themes/opendash-starter/blocks/",
+                    $name,
+                    "/block.json"
+                ))
+                .to_vec(),
             );
             files.insert(
                 concat!("blocks/", $name, "/render.html").into(),
-                include_bytes!(concat!("opendash-starter/blocks/", $name, "/render.html")).to_vec(),
+                include_bytes!(concat!(
+                    "../../opendash-server/src/builtin_themes/opendash-starter/blocks/",
+                    $name,
+                    "/render.html"
+                ))
+                .to_vec(),
             );
         };
     }

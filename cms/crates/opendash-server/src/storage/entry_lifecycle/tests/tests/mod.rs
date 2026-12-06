@@ -10,7 +10,7 @@ async fn setup_db() -> SqlitePool {
         .execute(&pool)
         .await
         .unwrap();
-    crate::storage::MIGRATOR.run(&pool).await.unwrap();
+    crate::storage::migrator().run(&pool).await.unwrap();
     pool
 }
 

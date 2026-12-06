@@ -19,7 +19,7 @@ mod tests {
             .await
             .expect("Failed to connect to in-memory SQLite");
 
-        crate::storage::MIGRATOR
+        crate::storage::migrator()
             .run(&pool)
             .await
             .expect("Failed to run migrations");
@@ -687,7 +687,7 @@ mod tests {
         // Use the actual schema; plugin installation now consults the theme,
         // extension and content registries as well as the original plugin
         // tables, so a partial hand-built schema is no longer representative.
-        crate::storage::MIGRATOR.run(&pool).await.unwrap();
+        crate::storage::migrator().run(&pool).await.unwrap();
         sqlx::query(
             "CREATE TABLE IF NOT EXISTS plugins (
                 id TEXT PRIMARY KEY,

@@ -15,7 +15,7 @@ pub async fn legacy_site(root: &Path) -> ApiResult<String> {
                 .foreign_keys(true),
         )
         .await?;
-    let base = &super::MIGRATOR;
+    let base = super::migrator();
     let migrator = sqlx::migrate::Migrator {
         migrations: Cow::Owned(
             base.migrations

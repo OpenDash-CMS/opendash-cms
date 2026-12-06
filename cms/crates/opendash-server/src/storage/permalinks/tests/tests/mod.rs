@@ -7,7 +7,7 @@ async fn site() -> SqlitePool {
         .connect("sqlite::memory:")
         .await
         .unwrap();
-    crate::storage::MIGRATOR.run(&db).await.unwrap();
+    crate::storage::migrator().run(&db).await.unwrap();
     db
 }
 

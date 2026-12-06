@@ -6,7 +6,7 @@ async fn uninstall_keeps_entered_options_and_entries_and_enforces_cas() {
         .connect("sqlite::memory:")
         .await
         .unwrap();
-    crate::storage::MIGRATOR.run(&db).await.unwrap();
+    crate::storage::migrator().run(&db).await.unwrap();
     sqlx::query("INSERT INTO plugins(id,version,name,manifest_json,wasm_blob,enabled) VALUES ('preserve-plugin','1.0.0','Preserve','{}',X'00',0)").execute(&db).await.unwrap();
     sqlx::query("INSERT INTO theme_option_values(theme_id,owner_kind,owner_id,option_key,value_json) VALUES ('preserve-plugin','plugin','preserve-plugin','user_text','\"keep me\"')").execute(&db).await.unwrap();
     let root = std::env::temp_dir().join(format!(
@@ -42,7 +42,7 @@ async fn package_publication_and_uninstall_wait_for_lifecycle_guard() {
         .connect("sqlite::memory:")
         .await
         .unwrap();
-    crate::storage::MIGRATOR.run(&db).await.unwrap();
+    crate::storage::migrator().run(&db).await.unwrap();
     let root = std::env::temp_dir().join(format!(
         "od-package-lock-{}",
         crate::auth::generate_random_token()

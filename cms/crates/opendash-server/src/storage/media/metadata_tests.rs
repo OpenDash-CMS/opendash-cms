@@ -8,7 +8,7 @@ async fn metadata_cas_preserves_media_version_and_search_counts_whole_library() 
         .connect("sqlite::memory:")
         .await
         .unwrap();
-    crate::storage::MIGRATOR.run(&db).await.unwrap();
+    crate::storage::migrator().run(&db).await.unwrap();
     let id = "a".repeat(64);
     for (id, filename, size) in [
         (id.clone(), "zebra.png", 123),
@@ -50,7 +50,7 @@ async fn editor_dashboard_omits_admin_operational_statistics() {
         .connect("sqlite::memory:")
         .await
         .unwrap();
-    crate::storage::MIGRATOR.run(&db).await.unwrap();
+    crate::storage::migrator().run(&db).await.unwrap();
     let editor = crate::storage::dashboard::get_dashboard(&db, false)
         .await
         .unwrap();

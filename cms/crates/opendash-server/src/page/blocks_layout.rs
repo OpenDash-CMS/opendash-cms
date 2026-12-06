@@ -440,7 +440,8 @@ mod responsive_gap_tests {
     #[test]
     fn off_scale_row_gap_preserves_all_responsive_values() {
         let schema: Value =
-            serde_json::from_str(include_str!("../builtin_blocks/row/block.json")).unwrap();
+            serde_json::from_str(opendash_embedded_assets::core_block_json("row").unwrap())
+                .unwrap();
         let fields: Vec<FieldSpec> = serde_json::from_value(schema["fields"].clone()).unwrap();
         let node: BlockNode = serde_json::from_value(serde_json::json!({
             "id": "row", "block_id": "core/row", "props": {

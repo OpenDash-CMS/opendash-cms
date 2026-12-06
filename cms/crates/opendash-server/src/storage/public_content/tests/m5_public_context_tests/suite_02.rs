@@ -7,7 +7,7 @@ async fn c1_visibility_hides_single_archive_taxonomy_media_seo_and_sitemap() {
         .connect("sqlite::memory:")
         .await
         .unwrap();
-    crate::storage::MIGRATOR.run(&db).await.unwrap();
+    crate::storage::migrator().run(&db).await.unwrap();
     sqlx::query(
         r#"INSERT INTO content_types(key,definition_json,owner_kind)
            VALUES('news', '{"key":"news","label":"News","settings":{"public":false,"has_archive":false,"publication":"draft_publish","supports":["editor","featured_image"]}}', 'user')"#,
@@ -248,7 +248,7 @@ async fn s01_generic_builder_body_and_media_follow_capability_and_publication_wi
         .connect("sqlite::memory:")
         .await
         .unwrap();
-    crate::storage::MIGRATOR.run(&db).await.unwrap();
+    crate::storage::migrator().run(&db).await.unwrap();
     sqlx::query(
         r#"INSERT INTO content_types(key, definition_json, owner_kind)
             VALUES('project', '{"key":"project","label":"Project","settings":{"public":true,"has_archive":true,"publication":"draft_publish","supports":["editor","builder"]}}', 'user')"#,
@@ -379,7 +379,7 @@ async fn s01_one_hop_pattern_acl_and_private_cpt_follow_unified_body_without_con
         .connect("sqlite::memory:")
         .await
         .unwrap();
-    crate::storage::MIGRATOR.run(&db).await.unwrap();
+    crate::storage::migrator().run(&db).await.unwrap();
     sqlx::query(
         r#"INSERT INTO content_types(key, definition_json, owner_kind)
             VALUES('service', '{"key":"service","label":"Service","settings":{"public":true,"has_archive":true,"publication":"draft_publish","supports":["editor","builder"]}}', 'user')"#,

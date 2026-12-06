@@ -16,7 +16,7 @@ async fn export_is_snapshot_consistent_capped_and_disconnect_releases_reader() {
         )
         .await
         .unwrap();
-    crate::storage::MIGRATOR.run(&db).await.unwrap();
+    crate::storage::migrator().run(&db).await.unwrap();
     sqlx::query("INSERT INTO contact_forms(id,slug,title,status,schema_json,version) VALUES (1,'export','=SUM(1,2)','active','{}',1)").execute(&db).await.unwrap();
     sqlx::query("WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i+1 FROM n WHERE i<10005) INSERT INTO contact_submissions(form_id,form_version,schema_snapshot_json,values_json) SELECT 1,1,'{}',json_object('message','Row '||i) FROM n").execute(&db).await.unwrap();
     let mut stream = export_csv(&db, None, None, None).await.unwrap();

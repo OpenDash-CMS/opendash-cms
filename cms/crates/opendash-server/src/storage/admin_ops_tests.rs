@@ -8,7 +8,7 @@ async fn triage_filters_bulk_and_user_literal_search() {
         .connect("sqlite::memory:")
         .await
         .unwrap();
-    crate::storage::MIGRATOR.run(&db).await.unwrap();
+    crate::storage::migrator().run(&db).await.unwrap();
     sqlx::query("INSERT INTO contact_forms (id,slug,title,status,schema_json,version) VALUES (1,'contact','Contact','active','{}',1)").execute(&db).await.unwrap();
     for (id, val) in [(1, "=SUM(1,2)"), (2, "other")] {
         sqlx::query("INSERT INTO contact_submissions (id,form_id,form_version,schema_snapshot_json,values_json,notification_state) VALUES (?,1,1,'{}',?,'pending')").bind(id).bind(serde_json::json!({"message":val}).to_string()).execute(&db).await.unwrap();
@@ -62,7 +62,7 @@ async fn content_type_blocker_count_includes_trashed_entries() {
         .connect("sqlite::memory:")
         .await
         .unwrap();
-    crate::storage::MIGRATOR.run(&db).await.unwrap();
+    crate::storage::migrator().run(&db).await.unwrap();
     sqlx::query("INSERT INTO content_entries(content_type_key,locale,translation_group_id,slug,title,values_json,publication_status,trashed_at) VALUES ('post',(SELECT code FROM site_locales WHERE is_default=1),'count-test','count-test','Count test','{}','draft',datetime('now'))").execute(&db).await.unwrap();
     let types = crate::storage::content::list_content_types_with_meta(&db)
         .await
@@ -108,7 +108,7 @@ async fn smtp_test_override_changes_delivery_only_not_saved_recipient() {
         .connect("sqlite::memory:")
         .await
         .unwrap();
-    crate::storage::MIGRATOR.run(&db).await.unwrap();
+    crate::storage::migrator().run(&db).await.unwrap();
     sqlx::query("UPDATE site_smtp_settings SET host='smtp.example.com',from_address='sender@example.com',recipient_address='saved@example.com' WHERE id=1").execute(&db).await.unwrap();
     let recorder = std::sync::Arc::new(Recorder::default());
     let root = std::env::temp_dir().join(format!(

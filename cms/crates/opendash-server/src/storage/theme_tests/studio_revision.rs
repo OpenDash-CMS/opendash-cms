@@ -8,7 +8,7 @@ async fn studio_revision_delete_checks_ownership_cas_active_and_preserves_site_o
         .connect("sqlite::memory:")
         .await
         .unwrap();
-    crate::storage::MIGRATOR.run(&db).await.unwrap();
+    crate::storage::migrator().run(&db).await.unwrap();
     let temp = TempDirGuard::new("studio-revision-delete");
     sqlx::query(
         "INSERT INTO theme_packages(theme_id,display_name) VALUES ('studio-test','Studio Test')",

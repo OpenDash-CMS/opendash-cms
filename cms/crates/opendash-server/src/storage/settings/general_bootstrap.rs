@@ -33,7 +33,7 @@ pub struct AdminI18nBootstrap {
 fn core_pot_document() -> &'static opendash_core::l10n::PotDocument {
     static POT: std::sync::OnceLock<opendash_core::l10n::PotDocument> = std::sync::OnceLock::new();
     POT.get_or_init(|| {
-        opendash_core::l10n::PotDocument::parse(include_str!("../../../../../l10n/opendash.pot"))
+        opendash_core::l10n::PotDocument::parse(opendash_embedded_assets::opendash_pot())
             .unwrap_or_default()
     })
 }

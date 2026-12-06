@@ -8,7 +8,7 @@ async fn fixture() -> (SqlitePool, String, String) {
         .connect("sqlite::memory:")
         .await
         .unwrap();
-    crate::storage::MIGRATOR.run(&db).await.unwrap();
+    crate::storage::migrator().run(&db).await.unwrap();
     let stored = "a".repeat(64);
     let default = "b".repeat(64);
     for (id, path) in [
