@@ -83,12 +83,18 @@ pub fn image_ids(document: &BuilderDocument) -> BTreeSet<&str> {
 pub fn video_ids(document: &BuilderDocument) -> BTreeSet<&str> {
     let mut ids = BTreeSet::new();
     collect_media_prop_strs_rec(&document.blocks, &["core/video"], &["video"], &mut ids);
+    collect_media_prop_strs_rec(&document.blocks, &["core/section"], &["bg_video"], &mut ids);
     ids
 }
 
 pub fn poster_image_ids(document: &BuilderDocument) -> BTreeSet<&str> {
     let mut ids = BTreeSet::new();
-    collect_media_prop_strs_rec(&document.blocks, &["core/video"], &["poster"], &mut ids);
+    collect_media_prop_strs_rec(
+        &document.blocks,
+        &["core/video", "core/embed"],
+        &["poster"],
+        &mut ids,
+    );
     ids
 }
 

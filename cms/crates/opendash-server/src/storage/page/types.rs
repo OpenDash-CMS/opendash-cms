@@ -33,7 +33,7 @@ pub struct RegisteredBlockDef {
     pub revision_digest: String,
 }
 
-/// 54 Core Blocks: 45 `NativeRust` (`None` template) + 9 `CompiledCsec` (`Some(render.html)`).
+/// 59 Core Blocks: 48 `NativeRust` (`None` template) + 11 `CompiledCsec` (`Some(render.html)`).
 pub(in crate::storage) const EMBEDDED_CORE_BLOCK_SOURCES: &[(&str, Option<&str>)] = &[
     // Layout (4 NativeRust)
     (
@@ -154,7 +154,7 @@ pub(in crate::storage) const EMBEDDED_CORE_BLOCK_SOURCES: &[(&str, Option<&str>)
         include_str!("../../builtin_blocks/archive-pagination/block.json"),
         None,
     ),
-    // CompiledCsec (5 blocks)
+    // CompiledCsec (11 blocks)
     (
         include_str!("../../builtin_blocks/banner/block.json"),
         Some(include_str!("../../builtin_blocks/banner/render.html")),
@@ -213,4 +213,20 @@ pub(in crate::storage) const EMBEDDED_CORE_BLOCK_SOURCES: &[(&str, Option<&str>)
         None,
     ),
     (include_str!("../../builtin_blocks/popup/block.json"), None),
+    (include_str!("../../builtin_blocks/toc/block.json"), None),
+    (include_str!("../../builtin_blocks/embed/block.json"), None),
+    (
+        include_str!("../../builtin_blocks/countdown/block.json"),
+        None,
+    ),
+    (
+        include_str!("../../builtin_blocks/pricing-card/block.json"),
+        Some(include_str!(
+            "../../builtin_blocks/pricing-card/render.html"
+        )),
+    ),
+    (
+        include_str!("../../builtin_blocks/spec-list/block.json"),
+        Some(include_str!("../../builtin_blocks/spec-list/render.html")),
+    ),
 ];

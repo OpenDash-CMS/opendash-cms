@@ -1,0 +1,61 @@
+{
+  "schema_version": 1,
+  "id": "core/spec-list",
+  "title": "Specification & Menu List",
+  "category": "content",
+  "icon": "list",
+  "render": "render.html",
+  "supports_children": false,
+  "allowed_contexts": ["*", "!loop_item"],
+  "fields": [
+    { "type": "text", "key": "heading", "label": "Section Heading", "max_chars": 120, "default": "" },
+    {
+      "type": "select",
+      "key": "variant",
+      "label": "Display Style",
+      "options": [
+        { "value": "specs", "label": "Specification Rows" },
+        { "value": "menu", "label": "Menu / Price List" },
+        { "value": "cards", "label": "Grid Cards" },
+        { "value": "table", "label": "Responsive Table" }
+      ],
+      "default": "specs"
+    },
+    {
+      "type": "range",
+      "key": "columns",
+      "label": "Columns",
+      "min": 1,
+      "max": 2,
+      "step": 1,
+      "default": 1,
+      "responsive": true,
+      "css_var": "--od-cols",
+      "conditions": [[{ "field": "variant", "op": "neq", "value": "table" }]]
+    },
+    {
+      "type": "repeater",
+      "key": "items",
+      "label": "Entries",
+      "min_items": 1,
+      "max_items": 24,
+      "button_label": "Add row",
+      "item_label_field": "label",
+      "default": [
+        { "label": "Response Time", "meta": "Global Edge", "detail": "Average P95 latency across 30+ regions", "value": "28 ms", "highlight": true },
+        { "label": "Uptime SLA", "meta": "Production", "detail": "Automated multi-region health failover", "value": "99.99%", "highlight": false }
+      ],
+      "fields": [
+        { "type": "text", "key": "label", "label": "Title / Label", "required": true, "max_chars": 120, "default": "Item" },
+        { "type": "text", "key": "meta", "label": "Subtitle / Tag", "max_chars": 80, "default": "" },
+        { "type": "textarea", "key": "detail", "label": "Description", "rows": 2, "max_chars": 320, "default": "" },
+        { "type": "text", "key": "value", "label": "Value / Price", "max_chars": 64, "default": "" },
+        { "type": "boolean", "key": "highlight", "label": "Highlight Row", "default": false }
+      ]
+    },
+    { "type": "text", "key": "col_label", "label": "Column 1 Header", "max_chars": 64, "default": "Item", "conditions": [[{ "field": "variant", "op": "eq", "value": "table" }]] },
+    { "type": "text", "key": "col_meta", "label": "Column 2 Header", "max_chars": 64, "default": "Details", "conditions": [[{ "field": "variant", "op": "eq", "value": "table" }]] },
+    { "type": "text", "key": "col_value", "label": "Column 3 Header", "max_chars": 64, "default": "Value", "conditions": [[{ "field": "variant", "op": "eq", "value": "table" }]] },
+    { "type": "spacing", "key": "padding", "label": "Padding", "property": "padding", "unit": "px", "responsive": true }
+  ]
+}

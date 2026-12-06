@@ -72,9 +72,11 @@ export function initPopups(signal) {
       delete dlg.dataset.closing;
       qsa(dlg, "video, audio").forEach((m) => m.pause?.());
       const trig = dlg.__odTrigger;
+      const skipFocus = !!dlg.__odSkipFocus;
+      delete dlg.__odSkipFocus;
       dlg.__odTrigger = null;
       setExp(trig, false);
-      focusNoScroll(trig);
+      if (!skipFocus) focusNoScroll(trig);
     }, { signal });
     dlg.addEventListener("pointerdown", (e) => {
       downOut = ga(dlg, A_BACK) === "true" && outsideRect(surfRect(), e.clientX, e.clientY);
@@ -115,6 +117,12 @@ export function initPopups(signal) {
       }
     }
     const link = cl(e.target, "a[href]");
+    const menuDlg = link && cl(link, 'dialog[data-od-menu-drawer="1"]');
+    if (menuDlg && isOpen(menuDlg)) {
+      if (cl(link, "summary") && (ga(link, "href") || "") === "#") return;
+      menuDlg.__odSkipFocus = true;
+      closePopup(menuDlg);
+    }
     const hashId = link && sameDocHash(link);
     if (!hashId) return;
     const matched = byId(hashId);
@@ -134,4 +142,11 @@ export function initPopups(signal) {
   };
   onHash();
   window.addEventListener("hashchange", onHash, { signal });
+  const mq = window.matchMedia?.("(min-width: 768px)");
+  mq?.addEventListener?.("change", (ev) => {
+    if (ev.matches) popups.forEach((d) => ha(d, "data-od-menu-drawer") && closePopup(d));
+  }, { signal });
+  window.addEventListener("pagehide", () => {
+    popups.forEach((d) => ha(d, "data-od-menu-drawer") && isOpen(d) && closeDlg(d));
+  }, { signal });
 }

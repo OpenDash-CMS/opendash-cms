@@ -268,9 +268,15 @@ pub(super) fn render_native_runtime(
     diagnostics: &mut Vec<BuilderDiagnostic>,
 ) -> ApiResult<Option<RuntimeBlockOutput>> {
     let td = context.and_then(|c| c.template_data);
-    if let Some(html) =
-        render_chrome_block(node, scope, td, &state.hydration_media, is_preview, budget)?
-    {
+    if let Some(html) = render_chrome_block(
+        node,
+        scope,
+        td,
+        &state.hydration_media,
+        in_popup,
+        is_preview,
+        budget,
+    )? {
         return Ok(Some(RuntimeBlockOutput {
             html,
             already_charged: 0,

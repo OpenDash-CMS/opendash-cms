@@ -62,6 +62,34 @@
       "css_var": "--od-banner-overlay"
     },
     {
+      "type": "select",
+      "key": "bg_gradient",
+      "label": "Background Gradient",
+      "options": [
+        {
+          "value": "none",
+          "label": "None"
+        },
+        {
+          "value": "brand_soft",
+          "label": "Brand Soft"
+        },
+        {
+          "value": "contrast_glow",
+          "label": "Contrast Glow"
+        },
+        {
+          "value": "surface_fade",
+          "label": "Surface Fade"
+        },
+        {
+          "value": "radial_spotlight",
+          "label": "Radial Spotlight"
+        }
+      ],
+      "default": "none"
+    },
+    {
       "type": "range",
       "key": "bg_focal_x",
       "label": "Focal X (%)",

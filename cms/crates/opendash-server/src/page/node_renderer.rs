@@ -180,6 +180,12 @@ fn render_csec_node(
             if !env.is_preview && def.schema.schema.has_active_contact_form(&defaulted) {
                 env.has_active_contact_form = true;
             }
+            super::blocks_layout_surface::mark_csec_reveal_js(
+                &node.block_id,
+                &defaulted,
+                env.is_preview,
+                env.budget,
+            );
             Ok(Ok(rendered))
         }
         Err(err_msg) => {
@@ -313,6 +319,7 @@ fn render_node(
                 &child_nonce,
                 &node_scope,
                 native_parent,
+                &env.state.hydration_media,
                 env.is_preview,
                 env.budget,
             )? {

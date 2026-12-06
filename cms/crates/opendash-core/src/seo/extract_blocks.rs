@@ -234,6 +234,75 @@ fn extract_block_node(doc: &mut SeoAnalysisDocument, node: &Value, props: &Value
                 append_text(doc, badge);
             }
         }
+        "core/pricing-card" => {
+            for key in ["name", "badge", "price", "period", "description"] {
+                if let Some(txt) = props.get(key).and_then(Value::as_str) {
+                    append_text(doc, txt);
+                }
+            }
+            if let Some(feats) = props.get("features").and_then(Value::as_array) {
+                for f in feats {
+                    if let Some(txt) = f.get("text").and_then(Value::as_str) {
+                        append_text(doc, txt);
+                    }
+                }
+            }
+            if let Some(href) = props
+                .get("cta")
+                .and_then(|v| v.as_str().or_else(|| v.get("url").and_then(Value::as_str)))
+                .map(str::trim)
+                .filter(|s| !s.is_empty())
+            {
+                push_link(doc, href.into(), p);
+            }
+        }
+        "core/spec-list" => {
+            if let Some(h) = props.get("heading").and_then(Value::as_str) {
+                append_text(doc, h);
+            }
+            if let Some(items) = props.get("items").and_then(Value::as_array) {
+                for item in items {
+                    for key in ["label", "meta", "detail", "value"] {
+                        if let Some(txt) = item.get(key).and_then(Value::as_str) {
+                            append_text(doc, txt);
+                        }
+                    }
+                }
+            }
+        }
+        "core/toc" => {
+            if let Some(title) = props.get("title").and_then(Value::as_str) {
+                append_text(doc, title);
+            }
+        }
+        "core/embed" => {
+            for key in ["title", "caption"] {
+                if let Some(txt) = props.get(key).and_then(Value::as_str) {
+                    append_text(doc, txt);
+                }
+            }
+            if let Some(id) = props
+                .get("poster")
+                .and_then(Value::as_str)
+                .map(str::trim)
+                .filter(|v| !v.is_empty())
+            {
+                push_image(
+                    doc,
+                    Some(id.into()),
+                    props
+                        .get("title")
+                        .and_then(Value::as_str)
+                        .map(str::to_owned),
+                    p,
+                );
+            }
+        }
+        "core/countdown" => {
+            if let Some(lbl) = props.get("label").and_then(Value::as_str) {
+                append_text(doc, lbl);
+            }
+        }
         "core/section" | "core/row" | "core/column" | "core/stack" | "core/spacer"
         | "core/divider" => {}
         _ => doc.coverage.partial(),

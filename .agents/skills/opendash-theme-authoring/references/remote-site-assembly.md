@@ -102,7 +102,7 @@ OPENDASH_TOKEN="$OPENDASH_TOKEN" python3 .agents/skills/opendash-theme-qa/script
 ## Cross-References
 
 - Theme manifest, limits & tokens: [theme-contract.md](./theme-contract.md) & [assets-js-and-functions.md](./assets-js-and-functions.md)
-- 54 core blocks & props: [studio-blocks-catalog.md](./studio-blocks-catalog.md)
+- 59 core blocks & props: [studio-blocks-catalog.md](./studio-blocks-catalog.md)
 - Blueprint payload & rules: [blueprint-and-seed.md](./blueprint-and-seed.md)
 - Plugin manifest & remote binary limits: [../../opendash-plugin-authoring/references/plugin-manifest-and-packaging.md](../../opendash-plugin-authoring/references/plugin-manifest-and-packaging.md)
 - Automated multi-viewport preview QA: [../../opendash-theme-qa/SKILL.md](../../opendash-theme-qa/SKILL.md)

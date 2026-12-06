@@ -338,6 +338,9 @@ pub(super) fn render_slider(
     let clamp_spv = |s: &str| match s {
         "2" => "2",
         "3" => "3",
+        "4" => "4",
+        "5" => "5",
+        "6" => "6",
         _ => "1",
     };
     let (is_resp, d_raw, t_raw, m_raw) =

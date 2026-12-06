@@ -83,7 +83,7 @@ fn cli_accepts_inline_icon_and_rejects_untrusted_icon_forms() {
 
 #[test]
 fn curated_icon_registry_matches_expected_names_and_safe_markup() {
-    assert_eq!(opendash_core::icons::CORE_ICONS.len(), 48);
+    assert_eq!(opendash_core::icons::CORE_ICONS.len(), 50);
     for (name, svg) in opendash_core::icons::CORE_ICONS {
         assert!(opendash_core::icons::lookup_core_icon_paths(name).is_some());
         assert!(svg.contains('<'));

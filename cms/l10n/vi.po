@@ -18966,8 +18966,8 @@ msgid "CSS classes"
 msgstr "Lớp CSS"
 
 #: admin:builder.inspector.invalid_css_classes
-msgid "CSS classes may only contain ASCII letters, numbers, spaces, '-' or '_' (max 256)."
-msgstr "Lớp CSS chỉ được chứa chữ cái ASCII, số, khoảng trắng, '-' hoặc '_' (tối đa 256 ký tự)."
+msgid "CSS classes must be valid ASCII utility tokens without 'url(' (max 256)."
+msgstr "Lớp CSS chỉ được chứa token tiện ích ASCII hợp lệ và không chứa 'url(' (tối đa 256 ký tự)."
 
 #: admin:builder.editor_core.cannot_add_here
 msgid "Cannot add this block at the selected location."
@@ -35211,3 +35211,431 @@ msgstr "Khoảng đệm dọc"
 
 msgid "Wide (56rem)"
 msgstr "Rộng (56rem)"
+
+#: core:universal-builder-v2
+msgid "16:9 Widescreen"
+msgstr "Màn hình rộng 16:9"
+
+#: core:universal-builder-v2
+msgid "1:1 Square"
+msgstr "Vuông 1:1"
+
+#: core:universal-builder-v2
+msgid "21:9 Cinema"
+msgstr "Rạp chiếu 21:9"
+
+#: core:universal-builder-v2
+msgid "4 slides"
+msgstr "4 slide"
+
+#: core:universal-builder-v2
+msgid "4:3 Classic"
+msgstr "Cổ điển 4:3"
+
+#: core:universal-builder-v2
+msgid "5 slides"
+msgstr "5 slide"
+
+#: core:universal-builder-v2
+msgid "6 slides"
+msgstr "6 slide"
+
+#: core:universal-builder-v2
+msgid "Accessible Title"
+msgstr "Tiêu đề trợ năng"
+
+#: core:universal-builder-v2
+msgid "Add row"
+msgstr "Thêm dòng"
+
+#: core:universal-builder-v2
+msgid "Background Gradient"
+msgstr "Dải màu chuyển sắc (Gradient)"
+
+#: core:universal-builder-v2
+msgid "Background Video (MP4)"
+msgstr "Video nền (MP4)"
+
+#: core:universal-builder-v2
+msgid "Below Sticky Header (5rem)"
+msgstr "Dưới Sticky Header (5rem)"
+
+#: core:universal-builder-v2
+msgid "Billing Period"
+msgstr "Chu kỳ thanh toán"
+
+#: core:universal-builder-v2
+msgid "Body Font"
+msgstr "Phông chữ nội dung"
+
+#: core:universal-builder-v2
+msgid "Bordered Card"
+msgstr "Thẻ có viền"
+
+#: core:universal-builder-v2
+msgid "Brand Soft"
+msgstr "Nhấn thương hiệu dịu"
+
+#: core:universal-builder-v2
+msgid "Button Align"
+msgstr "Căn lề nút"
+
+#: core:universal-builder-v2
+msgid "Call To Action"
+msgstr "Nút kêu gọi hành động"
+
+#: core:universal-builder-v2
+msgid "Collapsible Toggle"
+msgstr "Thu gọn/mở rộng trên di động"
+
+#: core:universal-builder-v2
+msgid "Column 1 Header"
+msgstr "Tiêu đề cột 1"
+
+#: core:universal-builder-v2
+msgid "Column 2 Header"
+msgstr "Tiêu đề cột 2"
+
+#: core:universal-builder-v2
+msgid "Column 3 Header"
+msgstr "Tiêu đề cột 3"
+
+#: core:universal-builder-v2
+msgid "Completed Message"
+msgstr "Thông báo khi kết thúc"
+
+#: core:universal-builder-v2
+msgid "Contrast Glow"
+msgstr "Tương phản phát sáng"
+
+#: core:universal-builder-v2
+msgid "Countdown Timer"
+msgstr "Đếm ngược thời gian"
+
+#: core:universal-builder-v2
+msgid "Countdown: Set target date & time."
+msgstr "Đếm ngược: Chọn ngày và giờ đích."
+
+#: core:universal-builder-v2
+msgid "Days"
+msgstr "Ngày"
+
+#: core:universal-builder-v2
+msgid "Display Order"
+msgstr "Thứ tự hiển thị"
+
+#: core:universal-builder-v2
+msgid "Embed HTTPS URL"
+msgstr "URL nhúng HTTPS"
+
+#: core:universal-builder-v2
+msgid "Embed: Enter an HTTPS URL in inspector."
+msgstr "Nhúng: Nhập URL HTTPS trong bảng thuộc tính."
+
+#: core:universal-builder-v2
+msgid "Enter a public HTTPS URL (YouTube, Vimeo, Maps, Docs). Strict Public CSP mode requires adding the host origin to csp_extra_frame_origins in site.json."
+msgstr "Nhập URL HTTPS công khai (YouTube, Vimeo, Maps, Docs). Chế độ Strict Public CSP cần thêm origin vào csp_extra_frame_origins trong site.json."
+
+#: core:universal-builder-v2
+msgid "External Embed"
+msgstr "Nhúng nội dung ngoài"
+
+#: core:universal-builder-v2
+msgid "Fade In"
+msgstr "Hiện dần"
+
+#: core:universal-builder-v2
+msgid "Fade Up"
+msgstr "Trượt lên hiện dần"
+
+#: core:universal-builder-v2
+msgid "Fast"
+msgstr "Nhanh"
+
+#: core:universal-builder-v2
+msgid "Feature"
+msgstr "Tính năng"
+
+#: core:universal-builder-v2
+msgid "Featured Plan"
+msgstr "Gói nổi bật"
+
+#: core:universal-builder-v2
+msgid "First"
+msgstr "Đầu tiên"
+
+#: core:universal-builder-v2
+msgid "Fixed Height"
+msgstr "Chiều cao cố định"
+
+#: core:universal-builder-v2
+msgid "Fixed Height (px)"
+msgstr "Chiều cao cố định (px)"
+
+#: core:universal-builder-v2
+msgid "Font Family"
+msgstr "Họ phông chữ"
+
+#: core:universal-builder-v2
+msgid "Frosted Glass"
+msgstr "Kính mờ (Glass)"
+
+#: core:universal-builder-v2
+msgid "Full Screen Height"
+msgstr "Toàn chiều cao màn hình"
+
+#: core:universal-builder-v2
+msgid "Grid Cards"
+msgstr "Thẻ dạng lưới"
+
+#: core:universal-builder-v2
+msgid "H2 Only"
+msgstr "Chỉ H2"
+
+#: core:universal-builder-v2
+msgid "Heading Depth"
+msgstr "Độ sâu tiêu đề"
+
+#: core:universal-builder-v2
+msgid "Heading Font"
+msgstr "Phông chữ tiêu đề"
+
+#: core:universal-builder-v2
+msgid "Heading Label"
+msgstr "Nhãn tiêu đề"
+
+#: core:universal-builder-v2
+msgid "Highlight Badge"
+msgstr "Huy hiệu nổi bật"
+
+#: core:universal-builder-v2
+msgid "Highlight Row"
+msgstr "Đánh dấu nổi bật dòng"
+
+#: core:universal-builder-v2
+msgid "Hours"
+msgstr "Giờ"
+
+#: core:universal-builder-v2
+msgid "Included Features"
+msgstr "Danh sách tính năng"
+
+#: core:universal-builder-v2
+msgid "Inline Expand"
+msgstr "Mở rộng tại chỗ"
+
+#: core:universal-builder-v2
+msgid "Last"
+msgstr "Cuối cùng"
+
+#: core:universal-builder-v2
+msgid "Layer 10"
+msgstr "Lớp 10"
+
+#: core:universal-builder-v2
+msgid "Layer 20"
+msgstr "Lớp 20"
+
+#: core:universal-builder-v2
+msgid "Layer 30"
+msgstr "Lớp 30"
+
+#: core:universal-builder-v2
+msgid "Left Rail"
+msgstr "Thanh dọc bên trái"
+
+#: core:universal-builder-v2
+msgid "Letter Spacing"
+msgstr "Giãn cách chữ"
+
+#: core:universal-builder-v2
+msgid "Line Height"
+msgstr "Chiều cao dòng"
+
+#: core:universal-builder-v2
+msgid "Load embedded media"
+msgstr "Tải nội dung nhúng"
+
+#: core:universal-builder-v2
+msgid "Marquee Speed"
+msgstr "Tốc độ chữ chạy"
+
+#: core:universal-builder-v2
+msgid "Menu / Price List"
+msgstr "Thực đơn / Bảng giá"
+
+#: core:universal-builder-v2
+msgid "Minimal Inline"
+msgstr "Tối giản cùng hàng"
+
+#: core:universal-builder-v2
+msgid "Minutes"
+msgstr "Phút"
+
+#: core:universal-builder-v2
+msgid "Mobile Drawer Style"
+msgstr "Kiểu ngăn kéo di động"
+
+#: core:universal-builder-v2
+msgid "Monospace"
+msgstr "Chữ đơn cách (Mono)"
+
+#: core:universal-builder-v2
+msgid "None (1.0)"
+msgstr "Không giãn (1.0)"
+
+#: core:universal-builder-v2
+msgid "Normal"
+msgstr "Bình thường"
+
+#: core:universal-builder-v2
+msgid "Number Cards"
+msgstr "Thẻ số"
+
+#: core:universal-builder-v2
+msgid "Pill Badges"
+msgstr "Huy hiệu viên thuốc"
+
+#: core:universal-builder-v2
+msgid "Plan Name"
+msgstr "Tên gói"
+
+#: core:universal-builder-v2
+msgid "Price"
+msgstr "Giá"
+
+#: core:universal-builder-v2
+msgid "Pricing Card"
+msgstr "Thẻ bảng giá"
+
+#: core:universal-builder-v2
+msgid "Privacy Poster Image (Click-to-Load)"
+msgstr "Ảnh bìa riêng tư (Bấm để tải)"
+
+#: core:universal-builder-v2
+msgid "Radial Spotlight"
+msgstr "Ánh sáng tỏa tâm"
+
+#: core:universal-builder-v2
+msgid "Relaxed (1.625)"
+msgstr "Thoáng (1.625)"
+
+#: core:universal-builder-v2
+msgid "Responsive Table"
+msgstr "Bảng co giãn"
+
+#: core:universal-builder-v2
+msgid "Row Span (Bento Grid)"
+msgstr "Gộp hàng (Lưới Bento)"
+
+#: core:universal-builder-v2
+msgid "Scroll Reveal"
+msgstr "Hiệu ứng cuộn hiện"
+
+#: core:universal-builder-v2
+msgid "Scrolling Marquee"
+msgstr "Băng chạy liên tục"
+
+#: core:universal-builder-v2
+msgid "Seconds"
+msgstr "Giây"
+
+#: core:universal-builder-v2
+msgid "Section Heading"
+msgstr "Tiêu đề mục"
+
+#: core:universal-builder-v2
+msgid "Slide-Over Left"
+msgstr "Ngăn kéo trượt trái"
+
+#: core:universal-builder-v2
+msgid "Slide-Over Right"
+msgstr "Ngăn kéo trượt phải"
+
+#: core:universal-builder-v2
+msgid "Slow"
+msgstr "Chậm"
+
+#: core:universal-builder-v2
+msgid "Snug (1.375)"
+msgstr "Gọn (1.375)"
+
+#: core:universal-builder-v2
+msgid "Spacious (7rem)"
+msgstr "Thoáng (7rem)"
+
+#: core:universal-builder-v2
+msgid "Specification & Menu List"
+msgstr "Bảng thông số & Thực đơn"
+
+#: core:universal-builder-v2
+msgid "Specification Rows"
+msgstr "Dòng thông số"
+
+#: core:universal-builder-v2
+msgid "Stack Layer (Z-Index)"
+msgstr "Thứ tự xếp lớp (Z-Index)"
+
+#: core:universal-builder-v2
+msgid "Sticky Offset"
+msgstr "Khoảng cách dính (Sticky)"
+
+#: core:universal-builder-v2
+msgid "Subtitle / Tag"
+msgstr "Phụ đề / Nhãn"
+
+#: core:universal-builder-v2
+msgid "Summary"
+msgstr "Tóm tắt"
+
+#: core:universal-builder-v2
+msgid "Surface Fade"
+msgstr "Chuyển nền dịu"
+
+#: core:universal-builder-v2
+msgid "Table of Contents"
+msgstr "Mục lục"
+
+#: core:universal-builder-v2
+msgid "Target Date & Time"
+msgstr "Ngày & giờ đích"
+
+#: core:universal-builder-v2
+msgid "Tight"
+msgstr "Khít"
+
+#: core:universal-builder-v2
+msgid "Tight (1.25)"
+msgstr "Khít (1.25)"
+
+#: core:universal-builder-v2
+msgid "Tight (1rem)"
+msgstr "Khít (1rem)"
+
+#: core:universal-builder-v2
+msgid "Title / Label"
+msgstr "Tiêu đề / Nhãn"
+
+#: core:universal-builder-v2
+msgid "Up to H3"
+msgstr "Đến H3"
+
+#: core:universal-builder-v2
+msgid "Up to H4"
+msgstr "Đến H4"
+
+#: core:universal-builder-v2
+msgid "Uppercase"
+msgstr "Chữ in hoa"
+
+#: core:universal-builder-v2
+msgid "Value / Price"
+msgstr "Giá trị / Giá"
+
+#: core:universal-builder-v2
+msgid "Visual Style"
+msgstr "Phong cách hiển thị"
+
+#: core:universal-builder-v2
+msgid "Widest"
+msgstr "Rộng nhất"

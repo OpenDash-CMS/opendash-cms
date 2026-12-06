@@ -129,6 +129,90 @@
     },
     {
       "type": "select",
+      "key": "font_family",
+      "label": "Font Family",
+      "options": [
+        {
+          "value": "heading",
+          "label": "Heading Font"
+        },
+        {
+          "value": "body",
+          "label": "Body Font"
+        },
+        {
+          "value": "mono",
+          "label": "Monospace"
+        }
+      ],
+      "default": "heading"
+    },
+    {
+      "type": "select",
+      "key": "tracking",
+      "label": "Letter Spacing",
+      "options": [
+        {
+          "value": "tight",
+          "label": "Tight"
+        },
+        {
+          "value": "normal",
+          "label": "Normal"
+        },
+        {
+          "value": "wide",
+          "label": "Wide"
+        },
+        {
+          "value": "widest",
+          "label": "Widest"
+        }
+      ],
+      "default": "tight"
+    },
+    {
+      "type": "select",
+      "key": "line_height",
+      "label": "Line Height",
+      "options": [
+        {
+          "value": "default",
+          "label": "Default"
+        },
+        {
+          "value": "none",
+          "label": "None (1.0)"
+        },
+        {
+          "value": "tight",
+          "label": "Tight (1.25)"
+        },
+        {
+          "value": "snug",
+          "label": "Snug (1.375)"
+        },
+        {
+          "value": "relaxed",
+          "label": "Relaxed (1.625)"
+        }
+      ],
+      "default": "default"
+    },
+    {
+      "type": "boolean",
+      "key": "italic",
+      "label": "Italic",
+      "default": false
+    },
+    {
+      "type": "boolean",
+      "key": "uppercase",
+      "label": "Uppercase",
+      "default": false
+    },
+    {
+      "type": "select",
       "key": "max_width",
       "label": "Max Width",
       "options": [
@@ -202,6 +286,16 @@
       "type": "link",
       "key": "link",
       "label": "Link (Optional)"
+    },
+    {
+      "type": "spacing",
+      "key": "margin",
+      "label": "Margin",
+      "property": "margin",
+      "min": -64,
+      "max": 128,
+      "unit": "px",
+      "responsive": true
     }
   ]
 }
