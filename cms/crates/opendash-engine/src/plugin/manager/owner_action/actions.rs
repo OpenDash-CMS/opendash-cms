@@ -913,10 +913,7 @@ impl PluginManager {
         )
         .await;
         let data = if saved_records.len() == 1 {
-            serde_json::json!({
-                "output": exec_out.output,
-                "entry": &saved_records[0],
-            })
+            serde_json::json!({ "output": exec_out.output, "entry": &saved_records[0] })
         } else if !saved_records.is_empty() {
             serde_json::json!({
                 "output": exec_out.output,

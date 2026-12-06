@@ -4963,22 +4963,6 @@
       "reason": "Customer-submitted product review title rendered verbatim in moderation queue; user-authored content independent of Admin UI locale."
     },
     {
-      "id": "88d744fcc1eea80dc8b3af98",
-      "file": "cms/crates/opendash-core/src/plugin/routes_actions.rs",
-      "kind": "rust-error",
-      "source": "Err(\n            \"v4 extensibility features (custom hooks/filters, priority, multipart/media_write, taxonomy_write, jobs, wildcard http) require manifest_schema >= 4 and a min_host_version declaration.\"",
-      "message": "v4 extensibility features (custom hooks/filters, priority, multipart/media_write, taxonomy_write, jobs, wildcard http) require manifest_schema >= 4 and a min_host_version declaration.",
-      "consumer": "Plugin manifest validator -> PackageCheck / install rejection diagnostic.",
-      "disposition": "technical",
-      "reason": "Internal extension ABI / manifest / runtime validation diagnostic returned to plugin developer or host caller rather than Chrome Admin UI copy.",
-      "scanner_false_negative": false,
-      "existing_code": null,
-      "en": "v4 extensibility features (custom hooks/filters, priority, multipart/media_write, taxonomy_write, jobs, wildcard http) require manifest_schema >= 4 and a min_host_version declaration.",
-      "vi": "v4 extensibility features (custom hooks/filters, priority, multipart/media_write, taxonomy_write, jobs, wildcard http) require manifest_schema >= 4 and a min_host_version declaration.",
-      "line": null,
-      "placeholder_policy": "No format placeholders."
-    },
-    {
       "id": "dee25095f638e3dcb304d2c3",
       "file": "cms/crates/opendash-engine/src/storage/package_installations/official_updates.rs",
       "kind": "rust-error",
