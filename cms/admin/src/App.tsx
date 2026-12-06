@@ -42,7 +42,6 @@ import { OAuthAuthorizePage } from './features/users/OAuthAuthorizePage.tsx';
 import { PluginsPanel } from './features/plugins/PluginsPanel.tsx';
 import { buildContentWorkspaces } from './shell/ContentWorkspaces.tsx';
 import { editorDraftStore } from './features/editor/EditorDraftStore.ts';
-
 import { MediaRoute } from './shell/MediaRoute.tsx';
 import { DashboardPage } from './features/dashboard/DashboardPage.tsx';
 import { ThemesPanel } from './features/themes/ThemesPanel.tsx';
@@ -603,13 +602,7 @@ const AppContent: React.FC = () => {
   };
 
   if (route.view === 'oauth-authorize' && user && accountContextRole === 'admin') {
-    return (
-      <OAuthAuthorizePage
-        csrfToken={csrfToken}
-        rawHash={route.rawHash}
-        onBackToDashboard={() => navigateHash('#/dashboard')}
-      />
-    );
+    return <OAuthAuthorizePage csrfToken={csrfToken} rawHash={route.rawHash} onBackToDashboard={() => navigateHash('#/dashboard')} />;
   }
 
   return (
