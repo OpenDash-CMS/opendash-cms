@@ -291,6 +291,7 @@ test('RBAC blocks editor from contact, themes install, library, content-structur
     '#/tools/redirects',
     '#/tools/404-log',
     '#/tools/activity',
+    '#/tools/updates',
     '#/settings/seo',
     '#/plugins',
     '#/settings/general',
@@ -435,7 +436,7 @@ test('buildMenuTree matches reorganized IA order, icons, groups, and clean Edito
   const tools = fullTree.find(item => item.id === 'tools');
   assert.deepEqual(
     tools.children.map(c => c.hash),
-    ['#/tools/activity', '#/tools/backup', '#/tools/search', '#/tools/media-reconcile', '#/tools/health'],
+    ['#/tools/activity', '#/tools/backup', '#/tools/search', '#/tools/media-reconcile', '#/tools/health', '#/tools/updates'],
   );
 
   const settings = fullTree.find(item => item.id === 'settings');
@@ -476,6 +477,7 @@ test('Site Tools active parent follows deep links and legacy restore alias', () 
     ['#/tools/search', 'tools'],
     ['#/tools/media-reconcile', 'tools'],
     ['#/tools/health', 'tools'],
+    ['#/tools/updates', 'tools'],
     ['#/settings/general', null],
     ['#/plugins', null],
     ['#/content-structure/content-types', null],

@@ -36473,3 +36473,282 @@ msgstr "Kích thước gói khai báo trong bản tin vượt quá giới hạn 
 
 msgid "Package ceiling overflow."
 msgstr "Tràn giới hạn kích thước gói."
+
+msgid "Could not load official updates."
+msgstr "Không thể tải danh sách cập nhật chính thức."
+
+msgid "Could not load update summary."
+msgstr "Không thể tải tóm tắt cập nhật."
+
+msgid "Could not save update policy."
+msgstr "Không thể lưu chính sách cập nhật."
+
+msgid "Could not apply official package update."
+msgstr "Không thể cập nhật gói chính thức."
+
+msgid "Could not roll back package."
+msgstr "Không thể khôi phục gói về bản trước."
+
+msgid "updated official package"
+msgstr "đã cập nhật gói chính thức"
+
+msgid "auto-updated official package"
+msgstr "đã tự động cập nhật gói chính thức"
+
+msgid "rolled back official package"
+msgstr "đã khôi phục gói chính thức"
+
+msgid "updated Official Updates policy"
+msgstr "đã cập nhật chính sách Trung tâm Cập nhật Chính thức"
+
+msgid "Official updates"
+msgstr "Cập nhật chính thức"
+
+msgid "Docker Compose"
+msgstr "Docker Compose"
+
+msgid "Linux VPS (systemd)"
+msgstr "Linux VPS (systemd)"
+
+msgid "macOS"
+msgstr "macOS"
+
+msgid "Windows"
+msgstr "Windows"
+
+msgid "Current: v{{ver}}"
+msgstr "Hiện tại: v{{ver}}"
+
+msgid "Latest: v{{ver}}"
+msgstr "Mới nhất: v{{ver}}"
+
+msgid "Latest version unavailable"
+msgstr "Chưa có thông tin phiên bản mới nhất"
+
+msgid "Released {{date}}"
+msgstr "Phát hành ngày {{date}}"
+
+msgid "OpenDash Core CMS"
+msgstr "OpenDash Core CMS"
+
+msgid "Security release available"
+msgstr "Có bản vá bảo mật mới"
+
+msgid "Update available"
+msgstr "Có bản cập nhật"
+
+msgid "Up to date"
+msgstr "Đã cập nhật mới nhất"
+
+msgid "Status unverified"
+msgstr "Chưa xác minh trạng thái"
+
+msgid "Release notes"
+msgstr "Ghi chú phát hành"
+
+msgid "OpenDash Core binaries are never overwritten from the web dashboard. Run the upgrade command below on your VPS, Docker host, or desktop machine."
+msgstr "Nhị phân OpenDash Core không bao giờ bị ghi đè từ giao diện web. Hãy chạy lệnh nâng cấp bên dưới trên máy chủ VPS, Docker hoặc máy tính cá nhân của bạn."
+
+msgid "Deployment channel command"
+msgstr "Lệnh nâng cấp theo môi trường"
+
+msgid "Copy command"
+msgstr "Sao chép lệnh"
+
+msgid "All packages"
+msgstr "Tất cả gói"
+
+msgid "Updates available"
+msgstr "Có cập nhật"
+
+msgid "Official themes & plugins"
+msgstr "Giao diện & plugin chính thức"
+
+msgid "All downloads come strictly from the verified Official OpenDash registry with atomic swap and 1-click rollback."
+msgstr "Mọi gói tải về đều từ kho chính thức OpenDash đã xác thực, hoán đổi nguyên tử và hỗ trợ khôi phục một chạm."
+
+msgid "Filter official packages"
+msgstr "Lọc gói chính thức"
+
+msgid "No official packages match this filter."
+msgstr "Không có gói chính thức nào khớp bộ lọc này."
+
+msgid "Installed: v{{ver}}"
+msgstr "Đã cài: v{{ver}}"
+
+msgid "Not installed"
+msgstr "Chưa cài đặt"
+
+msgid "Official: v{{ver}}"
+msgstr "Chính thức: v{{ver}}"
+
+msgid "No official release metadata"
+msgstr "Chưa có siêu dữ liệu phát hành chính thức"
+
+msgid "Requires OpenDash >= {{ver}}"
+msgstr "Yêu cầu OpenDash >= {{ver}}"
+
+msgid "Roll back to v{{ver}}"
+msgstr "Khôi phục về v{{ver}}"
+
+msgid "Roll back"
+msgstr "Khôi phục"
+
+msgid "Managed by Core"
+msgstr "Quản lý bởi Core"
+
+msgid "Security advisory"
+msgstr "Cảnh báo bảo mật"
+
+msgid "Modified on disk"
+msgstr "Đã sửa trên đĩa"
+
+msgid "Requires newer CMS"
+msgstr "Cần bản CMS mới hơn"
+
+msgid "DB schema changed"
+msgstr "Lược đồ DB đã đổi"
+
+msgid "Modified:"
+msgstr "Đã chỉnh sửa:"
+
+msgid "Changelog"
+msgstr "Nhật ký thay đổi"
+
+msgid "Update now"
+msgstr "Cập nhật ngay"
+
+msgid "Enable automatic patch/minor updates"
+msgstr "Bật tự động cập nhật bản vá/phụ (patch/minor)"
+
+msgid "Eligible for background patch/minor auto-update"
+msgstr "Đủ điều kiện tự động cập nhật ngầm cho bản vá/phụ"
+
+msgid "Manual approval required (local edits or major/dev constraint)"
+msgstr "Cần duyệt thủ công (có chỉnh sửa cục bộ, nâng cấp lớn hoặc chế độ dev)"
+
+msgid "Confirm official update for {{name}}"
+msgstr "Xác nhận cập nhật chính thức cho {{name}}"
+
+msgid "Review warnings below before replacing files with official release v{{ver}}."
+msgstr "Vui lòng kiểm tra các cảnh báo bên dưới trước khi thay thế tệp bằng bản chính thức v{{ver}}."
+
+msgid "Roll back {{name}}"
+msgstr "Khôi phục {{name}}"
+
+msgid "Restore v{{ver}} from the pre-update snapshot. Existing plugin SQLite database data is preserved."
+msgstr "Khôi phục v{{ver}} từ ảnh chụp trước khi cập nhật. Dữ liệu cơ sở dữ liệu SQLite của plugin vẫn được giữ nguyên."
+
+msgid "previous version"
+msgstr "phiên bản trước"
+
+msgid "Apply official update"
+msgstr "Áp dụng cập nhật chính thức"
+
+msgid "Local edits on disk will be overwritten"
+msgstr "Các chỉnh sửa cục bộ trên đĩa sẽ bị ghi đè"
+
+msgid "I understand local file changes on disk will be replaced."
+msgstr "Tôi hiểu các thay đổi tệp cục bộ trên đĩa sẽ bị thay thế."
+
+msgid "Permission or public asset expansion detected"
+msgstr "Phát hiện mở rộng quyền hạn hoặc tài nguyên công khai"
+
+msgid "Approve newly requested permissions and public assets."
+msgstr "Chấp thuận các quyền hạn và tài nguyên công khai mới được yêu cầu."
+
+msgid "Major or 0.x minor series upgrade"
+msgstr "Nâng cấp phiên bản chính (major) hoặc chuỗi phụ 0.x"
+
+msgid "Confirm major upgrade compatibility before applying."
+msgstr "Xác nhận tương thích trước khi nâng cấp phiên bản lớn."
+
+msgid "Confirm rollback"
+msgstr "Xác nhận khôi phục"
+
+msgid "Plugin SQLite schema changed since the previous version. Live database data will be kept, so verify plugin behavior after rolling back."
+msgstr "Cấu trúc SQLite của plugin đã thay đổi so với phiên bản trước. Dữ liệu hiện tại vẫn được giữ nguyên; vui lòng kiểm tra lại plugin sau khi khôi phục."
+
+msgid "Local edits on disk will be overwritten during rollback"
+msgstr "Chỉnh sửa cục bộ trên đĩa sẽ bị ghi đè khi khôi phục"
+
+msgid "Overwrite modified files and restore previous version."
+msgstr "Ghi đè tệp đã sửa và khôi phục phiên bản trước."
+
+msgid "Update schedule & signature verification"
+msgstr "Lịch kiểm tra & xác thực chữ ký"
+
+msgid "Ed25519 verified"
+msgstr "Đã xác thực Ed25519"
+
+msgid "Unverified / offline"
+msgstr "Chưa xác thực / ngoại tuyến"
+
+msgid "Cached snapshot stale"
+msgstr "Bản tin đệm đã cũ"
+
+msgid "Signed sequence: #{{seq}} · Key: {{key}} · Auto-update opt-ins: {{count}}"
+msgstr "Số thứ tự đã ký: #{{seq}} · Khóa: {{key}} · Số gói tự động cập nhật: {{count}}"
+
+msgid "Last checked: {{checked}} · Last auto-update pass: {{autoRun}}"
+msgstr "Kiểm tra gần nhất: {{checked}} · Tự động cập nhật gần nhất: {{autoRun}}"
+
+msgid "Save update policy"
+msgstr "Lưu chính sách cập nhật"
+
+msgid "Automatically check the Official OpenDash feed and apply safe patch/minor updates for opted-in packages."
+msgstr "Tự động kiểm tra bản tin chính thức OpenDash và cài các bản vá/phụ an toàn cho gói đã đăng ký."
+
+msgid "Last feed check error:"
+msgstr "Lỗi kiểm tra bản tin gần nhất:"
+
+msgid "Updated {{name}} to v{{ver}}."
+msgstr "Đã cập nhật {{name}} lên v{{ver}}."
+
+msgid "Rolled back {{name}} to v{{ver}}. Plugin SQLite database preserved."
+msgstr "Đã khôi phục {{name}} về v{{ver}}. Cơ sở dữ liệu SQLite của plugin được giữ nguyên."
+
+msgid "Update policy saved."
+msgstr "Đã lưu chính sách cập nhật."
+
+msgid "System utilities"
+msgstr "Tiện ích hệ thống"
+
+msgid "Official Updates"
+msgstr "Cập nhật chính thức"
+
+msgid "Review verified OpenDash Core release notices, update official themes and plugins, or roll back safely."
+msgstr "Xem thông báo phát hành OpenDash Core đã xác thực, cập nhật giao diện & plugin chính thức hoặc khôi phục an toàn."
+
+msgid "Checking…"
+msgstr "Đang kiểm tra…"
+
+msgid "Check now"
+msgstr "Kiểm tra ngay"
+
+msgid "Safe Mode is active: official updates, policy edits, and rollbacks are paused until the site recovers."
+msgstr "Chế độ An toàn (Safe Mode) đang bật: cập nhật chính thức, chỉnh sửa chính sách và khôi phục tạm thời bị khóa cho đến khi hệ thống phục hồi."
+
+msgid "Remote official updates checks are disabled via OPENDASH_UPDATES_DISABLED. Offline rollback remains available unless Safe Mode is active."
+msgstr "Kiểm tra cập nhật từ xa đang tắt qua OPENDASH_UPDATES_DISABLED. Khôi phục ngoại tuyến vẫn hoạt động nếu không ở Chế độ An toàn."
+
+msgid "Could not reach the Official OpenDash update feed; showing local status only:"
+msgstr "Không thể kết nối tới nguồn cập nhật chính thức OpenDash; chỉ hiển thị trạng thái cục bộ:"
+
+msgid "Loading official updates…"
+msgstr "Đang tải thông tin cập nhật chính thức…"
+
+msgid "OpenDash v{{ver}} is available."
+msgstr "Đã có phiên bản OpenDash v{{ver}}."
+
+msgid "Official package updates are available."
+msgstr "Đã có bản cập nhật cho các gói chính thức."
+
+msgid "{{count}} official theme/plugin updates ready."
+msgstr "Có {{count}} bản cập nhật giao diện/plugin chính thức sẵn sàng."
+
+msgid "Open Updates Center"
+msgstr "Mở Trung tâm Cập nhật"
+
+msgid "Official update v{{ver}}"
+msgstr "Cập nhật chính thức v{{ver}}"

@@ -310,12 +310,10 @@ export const ThemesPanel: React.FC<Props> = ({
       {mode === 'list' && <>
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-zinc-200 pb-2.5">
         <h3 className="text-base font-semibold text-zinc-900">{__("Themes")}</h3>
-        {!loading && data && (
-          <p className="text-xs text-zinc-600" data-testid="active-theme">
-            {__("Active theme:")}{' '}
-            <strong className="font-semibold text-zinc-900">{data.selection.source_format === 'v1' ? data.selection.theme_id : __("No theme")}</strong>{' '}
-          </p>
-        )}
+        <div className="flex flex-wrap items-center gap-3">
+          {!loading && data && <p className="text-xs text-zinc-600" data-testid="active-theme">{__("Active theme:")}{' '}<strong className="font-semibold text-zinc-900">{data.selection.source_format === 'v1' ? data.selection.theme_id : __("No theme")}</strong></p>}
+          <a href="#/tools/updates" className="text-xs font-medium text-od-accent hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-od-accent">{__("Official updates")}</a>
+        </div>
       </div>
       {loading && <p role="status" className="text-sm text-zinc-600">{__("Loading themes…")}</p>}
       {!loading && data && (
