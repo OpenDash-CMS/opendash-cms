@@ -160,6 +160,9 @@ pub async fn ensure_default_starter_theme(
         if let Some(current) =
             crate::storage::package_installations::find(db, "theme", STARTER_THEME_ID).await?
         {
+            let mut conn = db.acquire().await?;
+            super::live_cache::note_themes_root_in_conn(&mut conn, themes_root).await;
+            drop(conn);
             let id = format!(
                 "current:{}:{}",
                 STARTER_THEME_ID, current.install_generation

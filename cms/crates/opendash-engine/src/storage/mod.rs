@@ -58,15 +58,47 @@ use sqlx::{
     sqlite::{SqliteConnectOptions, SqliteJournalMode, SqlitePoolOptions, SqliteSynchronous},
 };
 
+pub mod fast_test_site_template;
 #[cfg(debug_assertions)]
 pub mod fast_test_template;
+
+pub use fast_test_site_template::try_bootstrap_fresh_calendar_site;
 
 pub fn migrator() -> &'static sqlx::migrate::Migrator {
     opendash_migrations::migrator()
 }
 
+async fn open_runtime_pool(db_path: &Path, fast: bool) -> Result<SqlitePool, sqlx::Error> {
+    let sync_mode = if cfg!(debug_assertions) && fast {
+        SqliteSynchronous::Off
+    } else {
+        SqliteSynchronous::Normal
+    };
+    let options = SqliteConnectOptions::new()
+        .filename(db_path)
+        .create_if_missing(true)
+        .foreign_keys(true)
+        .journal_mode(SqliteJournalMode::Wal)
+        .synchronous(sync_mode)
+        .busy_timeout(Duration::from_secs(5));
+    SqlitePoolOptions::new()
+        .max_connections(5)
+        .connect_with(options)
+        .await
+}
+
 pub async fn init_db(db_path: &Path) -> Result<SqlitePool, Box<dyn std::error::Error>> {
     init_db_with_options(db_path, crate::config::debug_fast_test_mode(), true, None).await
+}
+
+pub async fn init_preseeded_db(
+    db_path: &Path,
+    themes_root: &Path,
+) -> Result<SqlitePool, Box<dyn std::error::Error>> {
+    let db_path_open = crate::paths::sqlite_open_path(db_path);
+    let db = open_runtime_pool(&db_path_open, crate::config::debug_fast_test_mode()).await?;
+    theme::live_cache::record_db_themes_root(Some(db_path), themes_root);
+    Ok(db)
 }
 
 pub(crate) async fn init_db_with_fast_mode(
@@ -108,24 +140,7 @@ pub(crate) async fn init_db_with_options(
         false
     };
 
-    let sync_mode = if cfg!(debug_assertions) && fast {
-        SqliteSynchronous::Off
-    } else {
-        SqliteSynchronous::Normal
-    };
-
-    let options = SqliteConnectOptions::new()
-        .filename(&db_path)
-        .create_if_missing(true)
-        .foreign_keys(true)
-        .journal_mode(SqliteJournalMode::Wal)
-        .synchronous(sync_mode)
-        .busy_timeout(Duration::from_secs(5));
-
-    let db = SqlitePoolOptions::new()
-        .max_connections(5)
-        .connect_with(options)
-        .await?;
+    let db = open_runtime_pool(&db_path, fast).await?;
 
     if !prepared_from_template {
         // Must run before SQLx migration 0008: never overwrite an existing

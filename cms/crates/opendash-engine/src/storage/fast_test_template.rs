@@ -13,18 +13,18 @@ use tokio::sync::Mutex;
 static TEMPLATE_INIT_MUTEX: Mutex<()> = Mutex::const_new(());
 static TEMP_SEQ: AtomicU64 = AtomicU64::new(0);
 
-fn append_os_suffix(path: &Path, suffix: &str) -> PathBuf {
+pub(super) fn append_os_suffix(path: &Path, suffix: &str) -> PathBuf {
     let mut os = OsString::from(path.as_os_str());
     os.push(suffix);
     PathBuf::from(os)
 }
 
-fn temp_sibling_path(base: &Path) -> PathBuf {
+pub(super) fn temp_sibling_path(base: &Path) -> PathBuf {
     let seq = TEMP_SEQ.fetch_add(1, Ordering::Relaxed);
     append_os_suffix(base, &format!(".tmp.{}.{}", std::process::id(), seq))
 }
 
-fn is_not_found(path: &Path) -> io::Result<bool> {
+pub(super) fn is_not_found(path: &Path) -> io::Result<bool> {
     match fs::symlink_metadata(path) {
         Ok(_) => Ok(false),
         Err(err) if err.kind() == io::ErrorKind::NotFound => Ok(true),
@@ -32,7 +32,7 @@ fn is_not_found(path: &Path) -> io::Result<bool> {
     }
 }
 
-fn create_new_private_file(path: &Path) -> io::Result<File> {
+pub(super) fn create_new_private_file(path: &Path) -> io::Result<File> {
     let mut opts = OpenOptions::new();
     opts.write(true).create_new(true);
     #[cfg(unix)]
@@ -60,10 +60,7 @@ pub(crate) fn compute_template_schema_digest() -> String {
     hex[..16].to_owned()
 }
 
-pub(crate) fn resolve_versioned_template_path(
-    raw: &str,
-    digest: &str,
-) -> Result<PathBuf, Box<dyn std::error::Error>> {
+pub(super) fn resolve_template_cache_dir(raw: &str) -> Result<PathBuf, Box<dyn std::error::Error>> {
     let trimmed = raw.trim();
     if trimmed.is_empty() {
         return Err(io::Error::new(io::ErrorKind::InvalidInput, "empty template db env").into());
@@ -77,24 +74,14 @@ pub(crate) fn resolve_versioned_template_path(
             !ext.eq_ignore_ascii_case("sqlite") && !ext.eq_ignore_ascii_case("db")
         });
 
-    let (parent, file_name) = if treat_as_dir {
-        (candidate, format!("od-tpl-{digest}.sqlite"))
+    let parent = if treat_as_dir {
+        candidate
     } else {
-        let parent = candidate
+        candidate
             .parent()
             .filter(|p| !p.as_os_str().is_empty())
-            .ok_or_else(|| io::Error::new(io::ErrorKind::InvalidInput, "missing parent dir"))?;
-        let stem = candidate
-            .file_stem()
-            .and_then(|s| s.to_str())
-            .filter(|s| !s.is_empty())
-            .unwrap_or("od-tpl");
-        let ext = candidate
-            .extension()
-            .and_then(|s| s.to_str())
-            .filter(|s| !s.is_empty())
-            .unwrap_or("sqlite");
-        (parent.to_path_buf(), format!("{stem}-{digest}.{ext}"))
+            .ok_or_else(|| io::Error::new(io::ErrorKind::InvalidInput, "missing parent dir"))?
+            .to_path_buf()
     };
 
     if !parent.exists() {
@@ -114,6 +101,38 @@ pub(crate) fn resolve_versioned_template_path(
     let canon_parent = fs::canonicalize(&parent)?;
     crate::paths::reject_reparse_or_symlink_ancestors(&canon_parent)?;
     crate::paths::reject_reparse_or_symlink_entry(&canon_parent)?;
+    Ok(canon_parent)
+}
+
+pub(crate) fn resolve_versioned_template_path(
+    raw: &str,
+    digest: &str,
+) -> Result<PathBuf, Box<dyn std::error::Error>> {
+    let canon_parent = resolve_template_cache_dir(raw)?;
+    let trimmed = raw.trim();
+    let candidate = PathBuf::from(trimmed);
+    let ends_with_sep = trimmed.ends_with('/') || trimmed.ends_with('\\');
+    let treat_as_dir = ends_with_sep
+        || candidate.is_dir()
+        || candidate.extension().is_none_or(|ext| {
+            let ext = ext.to_string_lossy();
+            !ext.eq_ignore_ascii_case("sqlite") && !ext.eq_ignore_ascii_case("db")
+        });
+    let file_name = if treat_as_dir {
+        format!("od-tpl-{digest}.sqlite")
+    } else {
+        let stem = candidate
+            .file_stem()
+            .and_then(|s| s.to_str())
+            .filter(|s| !s.is_empty())
+            .unwrap_or("od-tpl");
+        let ext = candidate
+            .extension()
+            .and_then(|s| s.to_str())
+            .filter(|s| !s.is_empty())
+            .unwrap_or("sqlite");
+        format!("{stem}-{digest}.{ext}")
+    };
     Ok(canon_parent.join(file_name))
 }
 

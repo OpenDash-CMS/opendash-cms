@@ -193,6 +193,11 @@ async fn async_main(args: Vec<OsString>) -> Result<(), Box<dyn std::error::Error
         serve_opts.allow_dev_remote,
     )?;
     let recovery = config::RecoveryState::new(runtime_cfg.portable.recovery_safe_mode);
+    let bootstrapped_site = if fresh_site && !has_dev_flags {
+        storage::try_bootstrap_fresh_calendar_site(&paths, has_dev_flags).await?
+    } else {
+        false
+    };
     if has_dev_flags {
         let dev_cfg = dev_mode::DevOverlayConfig::load_and_validate_lenient_default_engine(
             serve_opts.theme_dir.clone(),
@@ -208,8 +213,12 @@ async fn async_main(args: Vec<OsString>) -> Result<(), Box<dyn std::error::Error
         );
         dev_mode::DevOverlayConfig::init_global(Arc::new(dev_cfg));
     }
-    let db = storage::init_db(paths.db_path()).await?;
-    if fresh_site {
+    let db = if bootstrapped_site {
+        storage::init_preseeded_db(paths.db_path(), &paths.themes_dir()).await?
+    } else {
+        storage::init_db(paths.db_path()).await?
+    };
+    if fresh_site && !bootstrapped_site {
         storage::storage_layout::initialize_new_layout(&db)
             .await
             .map_err(|e| e.1.to_string())?;
@@ -223,18 +232,22 @@ async fn async_main(args: Vec<OsString>) -> Result<(), Box<dyn std::error::Error
     storage::operations::mark_interrupted_on_startup(&db)
         .await
         .map_err(|e| format!("{}: {}", e.0, e.1))?;
-    storage::theme::ensure_default_starter_theme(&db, &paths.themes_dir())
-        .await
-        .map_err(|e| format!("{}: {}", e.0, e.1))?;
-    storage::builder::migrate_demo_entry_builder_docs_on_startup(&db)
-        .await
-        .map_err(|e| format!("{}: {}", e.0, e.1))?;
+    if !bootstrapped_site {
+        storage::theme::ensure_default_starter_theme(&db, &paths.themes_dir())
+            .await
+            .map_err(|e| format!("{}: {}", e.0, e.1))?;
+        storage::builder::migrate_demo_entry_builder_docs_on_startup(&db)
+            .await
+            .map_err(|e| format!("{}: {}", e.0, e.1))?;
+    }
     storage::import::recover_orphaned_import_runs(&db, &paths.uploads_dir())
         .await
         .map_err(|e| format!("{}: {}", e.0, e.1))?;
-    storage::search::ensure_search_index_bootstrapped(&db)
-        .await
-        .map_err(|e| format!("{}: {}", e.0, e.1))?;
+    if !bootstrapped_site {
+        storage::search::ensure_search_index_bootstrapped(&db)
+            .await
+            .map_err(|e| format!("{}: {}", e.0, e.1))?;
+    }
     storage::contact_sheets::recover_inflight_contact_deliveries(&db)
         .await
         .map_err(|e| format!("{}: {}", e.0, e.1))?;

@@ -403,4 +403,11 @@ mod fast_test_mode_tests {
             assert!(!debug_fast_test_mode_from_env(Some("1"), None, None, None));
         }
     }
+
+    #[cfg(not(debug_assertions))]
+    #[test]
+    fn release_builds_permanently_disable_fast_test_mode() {
+        assert!(!debug_fast_test_mode());
+        assert!(!debug_fast_test_mode_from_env(Some("1"), None, None, None));
+    }
 }
