@@ -7,30 +7,6 @@ pub(super) fn global_slot() -> &'static RwLock<Option<Arc<DevOverlayConfig>>> {
     GLOBAL_DEV_OVERLAY.get_or_init(|| RwLock::new(None))
 }
 
-/// Validates startup safety guards before activating Dev Live-Edit Mode.
-pub fn validate_startup_guards(
-    has_dev_flags: bool,
-    portable: &PortableRuntimeConfigV1,
-    allow_dev_remote: bool,
-) -> Result<(), String> {
-    if !has_dev_flags {
-        return Ok(());
-    }
-    if portable.recovery_safe_mode {
-        return Err(
-            "Không thể khởi chạy Dev Mode (--dev-theme/--dev-plugin) khi recovery_safe_mode đang bật."
-                .to_owned(),
-        );
-    }
-    if portable.trusted_public_origin.is_some() && !allow_dev_remote {
-        return Err(
-            "Từ chối khởi chạy Dev Mode khi trusted_public_origin đã được cấu hình; chỉ dùng cục bộ hoặc truyền thêm --allow-dev-remote."
-                .to_owned(),
-        );
-    }
-    Ok(())
-}
-
 impl DevOverlayConfig {
     pub fn init_global(cfg: Arc<Self>) {
         let mut guard = global_slot().write().unwrap_or_else(|e| e.into_inner());

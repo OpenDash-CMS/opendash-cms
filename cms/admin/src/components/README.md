@@ -11,6 +11,10 @@ Reusable React presentation, form, and localization UI primitives shared across 
   - `[AdminPrimitives.tsx:AdminBadge]` (`AdminBadgeProps`, tones `'neutral' | 'success' | 'warning' | 'danger'`): Inline status pill.
   - `[AdminPrimitives.tsx:AdminAlert]` (`AdminAlertProps`, tones `'info' | 'success' | 'warning' | 'error'`): Status/error banner.
   - `[AdminPrimitives.tsx:AdminTabs]`, `[AdminPrimitives.tsx:AdminTabPanel]` (`AdminTabItem`, `AdminTabsProps`, `AdminTabPanelProps`): Accessible tabbed container with optional count badges and dirty indicators.
+  - `[AdminPrimitives.tsx:AdminPageHeader]`, `[AdminPrimitives.tsx:AdminEmptyState]`, `[AdminPrimitives.tsx:AdminSubPanel]`: Standard Style A section header (`eyebrow`, `title`, `description`, `actions`), dashed empty state container, and flat surface sub-panel (`bg-zinc-50/60`) for nested blocks inside `.od-admin-card`.
+  - `[AdminPrimitives.tsx:ADMIN_CONTROL_CLASS]`, `[AdminPrimitives.tsx:ADMIN_TOOLBAR_INPUT_CLASS]`, `[AdminPrimitives.tsx:ADMIN_TOOLBAR_SELECT_CLASS]`, `[AdminPrimitives.tsx:ADMIN_CHECKBOX_CLASS]`: Canonical Tailwind v4 input, filter toolbar, and checkbox class constants.
+- **Modal Dialogs (`ModalDialog.tsx`):**
+  - `[ModalDialog.tsx:ModalDialog]`, `[ModalDialog.tsx:ModalDialogHeader]`: Accessible native `<dialog>` wrapper and standardized single-line title + close action bar.
 - **Form Primitives (`FormPrimitives.tsx`):**
   - `[FormPrimitives.tsx:TextInput]`: Controlled `<input>` wrapper emitting string values via `onValueChange`.
   - `[FormPrimitives.tsx:FormGroup]`: Standard `.form-group` field container.
