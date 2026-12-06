@@ -1,6 +1,9 @@
 # Easy Packaging, Multi-Channel Distribution & Self-Hosting Release UX
 
-- **Status:** In Review
+- **Status:** Approved
+- **Approved By:** Owner
+- **Approval Evidence:** Owner chat approval ("chốt", 2026-12-06)
+- **Goldfish Review:** 4-agent swarm (`egm-design`, `egm-codebase-details`, `egm-implementation-readiness`, `egm-structural`) · 2 rounds · 0 Blocker/Major remaining · 2026-12-06 · baseline `c8083be7` ([report](reviews/easy-packaging-and-release/goldfish_review_report.md))
 - **Author:** Nova / Elephant
 - **Created:** 2026-12-06
 - **Baseline SHA:** `c8083be7`
@@ -447,6 +450,7 @@ Before `--check-theme`, `--check-plugin`, `--l10n-*`, `try_run_subcommand`, or `
   - `cms/scripts/bump-version.py`, `cms/scripts/test-deploy-scripts.py`
   - `docs/operations/self-hosting.md`
 - **Modify (Deploy, Scripts, CI & Docs):**
+  - `.gitattributes`
   - `cms/deploy/{install-linux.sh,opendash.service,README.md}`
   - `cms/scripts/{build-release-linux.sh,package-release.py,verify-release-artifact.py,run-tests.py}`
   - `.github/workflows/{release.yml,release-validation.yml}`
@@ -499,6 +503,7 @@ Before `--check-theme`, `--check-plugin`, `--l10n-*`, `try_run_subcommand`, or `
 
 - **Dependencies:** S01, S02
 - **File Ownership:**
+  - `.gitattributes` *(enforce LF line endings on `.sh`, `.service`, `Caddyfile*`, `cms/deploy/docker/*`)*
   - `cms/deploy/{QUICKSTART.md,opendash@.service,Caddyfile.example,get-opendash.sh,install.ps1}` *(new)*
   - `cms/deploy/{install-linux.sh,opendash.service,README.md}`
   - `cms/scripts/test-deploy-scripts.py` *(new)*
