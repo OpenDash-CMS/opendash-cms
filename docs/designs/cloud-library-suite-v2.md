@@ -49,7 +49,7 @@ Không có câu hỏi mở — Owner đã chốt phạm vi đầy đủ cả 3 l
 - **File Ownership:**
   - *Modify:* `cms/crates/opendash-engine/src/storage/cloud_library/{mod.rs,commit.rs}`, `cms/scripts/capture-cloud-library-previews.py`, `cms/admin/src/features/cloud-library/{CloudLibraryBrowser.tsx,CloudTemplatePreviewModal.tsx}`, `cms/examples/themes/opendashcms-theme/assets/style.css`, `cms/cloud-library/previews/*.webp`.
 - **Acceptance Criteria:**
-  1. `preflight_cloud_import` chấp nhận `requested_page_layout: Option<&str>` kiểm chứng theo active theme `page_layouts` (`full-width` mặc định nếu theme khai báo, `None` nếu không, `422` nếu layout chỉ định không tồn tại).
+  1. `preflight_cloud_import` chấp nhận `requested_page_layout: Option<&str>` kiểm chứng theo active theme `page_layouts` (`full_width` mặc định nếu theme khai báo, `full-width` fallback nếu chỉ có hyphen, else `None`, `422` nếu layout chỉ định không tồn tại).
   2. `capture-cloud-library-previews.py` chụp `full_page=True` trên `page_layout_key: "canvas"`, scale giữ tỷ lệ chuẩn không cắt mất card/CTA hay lặp `<h1>`, tái tạo toàn bộ 52 `.webp` và pass `build-cloud-library.py --check`.
   3. Card ngoài dùng `aspect-[16/10] object-cover object-top`; Preview Modal (`CloudTemplatePreviewModal.tsx` & `/templates` `.odc-cloud-dialog-frame`) cuộn dọc mượt và reset scroll khi đổi mẫu/viewport.
 - **Rollback:** Hoàn tác các file preview script, engine preflight, CSS/Admin modal và 52 ảnh `.webp`.
