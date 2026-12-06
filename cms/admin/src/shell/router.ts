@@ -30,7 +30,9 @@ export type AdminView =
   | 'content-structure'
   | 'options-page'
   | 'plugin-page'
-  | 'commerce';
+  | 'commerce'
+  | 'forgot-password'
+  | 'reset-password';
 
 export interface ParsedRoute {
   view: AdminView;
@@ -46,6 +48,8 @@ export interface ParsedRoute {
   studioPanel?: StudioPanelId;
   studioOptionsRoute?: StudioOptionsScope;
   studioTemplateKey?: string;
+  tab?: string;
+  resetToken?: string;
   redirectHash?: string;
   rawHash: string;
   isLegacyContentRedirect?: boolean;
@@ -74,6 +78,18 @@ export function parseAdminRoute(hash: string, pathname: string = '/admin/'): Par
   const params = new URLSearchParams(queryPart ?? '');
   const first = segs[0] ?? 'dashboard';
 
+  if (first === 'forgot-password') {
+    return { view: 'forgot-password', sub: 'forgot-password', rawHash: '#/forgot-password' };
+  }
+  if (first === 'reset-password') {
+    const resetToken = params.get('token')?.trim() || undefined;
+    return {
+      view: 'reset-password',
+      sub: 'reset-password',
+      ...(resetToken ? { resetToken } : {}),
+      rawHash: '#/reset-password',
+    };
+  }
   if (first === 'content') {
     return {
       view: 'content-structure',
@@ -205,6 +221,7 @@ export function parseAdminRoute(hash: string, pathname: string = '/admin/'): Par
     const typeKey = decodeURIComponent(segs[1]);
     if (typeKey === 'pattern' || typeKey === 'section') {
       if (segs[2] === 'new' && segs.length === 3) return { view: 'patterns', sub: 'new', rawHash: '#/patterns/new' };
+      if (segs[2] === 'cloud' && segs.length === 3) return { view: 'patterns', sub: 'cloud', rawHash: '#/patterns/cloud' };
       if (segs.length === 4 && segs[3] === 'edit' && /^[1-9]\d*$/.test(segs[2]) && Number.isSafeInteger(Number(segs[2]))) {
         return { view: 'patterns', sub: 'edit', entryId: Number(segs[2]), rawHash: `#/patterns/${segs[2]}/edit` };
       }
@@ -244,6 +261,7 @@ export function parseAdminRoute(hash: string, pathname: string = '/admin/'): Par
   // Preserve bookmarks while using only the new Pattern routes and API.
   if (first === 'patterns' || first === 'sections') {
     if (segs[1] === 'new' && segs.length === 2) return { view: 'patterns', sub: 'new', rawHash: '#/patterns/new' };
+    if (segs[1] === 'cloud' && segs.length === 2) return { view: 'patterns', sub: 'cloud', rawHash: '#/patterns/cloud' };
     if (segs.length === 3 && segs[2] === 'edit' && /^[1-9]\d*$/.test(segs[1]) && Number.isSafeInteger(Number(segs[1]))) {
       return { view: 'patterns', sub: 'edit', entryId: Number(segs[1]), rawHash: `#/patterns/${segs[1]}/edit` };
     }
@@ -319,6 +337,10 @@ export function parseAdminRoute(hash: string, pathname: string = '/admin/'): Par
       };
     }
     if (sub === 'library') return { view: 'themes', sub: 'library', rawHash: '#/appearance/library' };
+    if (sub === 'patterns') {
+      if (segs[2] === 'cloud' && segs.length === 3) return { view: 'patterns', sub: 'cloud', rawHash: '#/patterns/cloud' };
+      if (segs.length === 2) return { view: 'patterns', sub: 'list', rawHash: '#/patterns' };
+    }
     if (sub === 'options') {
       return {
         view: 'studio',
@@ -365,7 +387,15 @@ export function parseAdminRoute(hash: string, pathname: string = '/admin/'): Par
     return { view: 'oauth-authorize', sub: 'authorize', rawHash: hash };
   }
   if (first === 'users') {
-    if (segs[1] === 'profile') return { view: 'profile', sub: 'profile', rawHash: '#/users/profile' };
+    if (segs[1] === 'profile') {
+      const tab = params.get('tab')?.trim() || undefined;
+      return {
+        view: 'profile',
+        sub: 'profile',
+        ...(tab ? { tab } : {}),
+        rawHash: tab ? `#/users/profile?tab=${encodeURIComponent(tab)}` : '#/users/profile',
+      };
+    }
     return { view: 'users', sub: segs[1] === 'new' ? 'new' : 'list', rawHash: `#/users${segs[1] === 'new' ? '/new' : ''}` };
   }
   if (first === 'tools') {

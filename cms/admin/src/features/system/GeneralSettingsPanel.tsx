@@ -27,6 +27,7 @@ import {
 import { LocaleTabs } from '../../components/LocaleTabs.tsx';
 import { GeneralDateTimeFields } from './GeneralDateTimeFields.tsx';
 import { GeneralSecurityPolicyFields } from './GeneralSecurityPolicyFields.tsx';
+import { AuthSecurityPolicyCard } from '../users/AuthSecurityPolicyCard.tsx';
 
 type GeneralTabId = 'general' | 'public';
 
@@ -315,6 +316,7 @@ export function GeneralSettingsPanel({
             </div>
           </form>
         )}
+        <AuthSecurityPolicyCard csrfToken={csrfToken} onApiError={onApiError} />
       </AdminTabPanel>
       <AdminTabPanel
         active={activeTab === 'public'}

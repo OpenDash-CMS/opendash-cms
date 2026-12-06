@@ -1,0 +1,38 @@
+{
+  "schema_version": 1,
+  "id": "core/countdown",
+  "title": "Countdown Timer",
+  "category": "marketing",
+  "icon": "clock",
+  "render": "native",
+  "supports_children": false,
+  "allowed_contexts": ["*", "!loop_item"],
+  "fields": [
+    { "type": "datetime", "key": "target_datetime", "label": "Target Date & Time", "default": "" },
+    { "type": "text", "key": "label", "label": "Heading Label", "max_chars": 80, "default": "Launch countdown" },
+    { "type": "text", "key": "expired_text", "label": "Completed Message", "max_chars": 120, "default": "Event started" },
+    {
+      "type": "select",
+      "key": "variant",
+      "label": "Visual Style",
+      "options": [
+        { "value": "cards", "label": "Number Cards" },
+        { "value": "minimal", "label": "Minimal Inline" },
+        { "value": "pills", "label": "Pill Badges" }
+      ],
+      "default": "cards"
+    },
+    {
+      "type": "radio_buttons",
+      "key": "align",
+      "label": "Alignment",
+      "options": [
+        { "value": "left", "label": "Left" },
+        { "value": "center", "label": "Center" },
+        { "value": "right", "label": "Right" }
+      ],
+      "default": "center"
+    },
+    { "type": "spacing", "key": "margin", "label": "Margin", "property": "margin", "min": -64, "max": 128, "unit": "px", "responsive": true }
+  ]
+}

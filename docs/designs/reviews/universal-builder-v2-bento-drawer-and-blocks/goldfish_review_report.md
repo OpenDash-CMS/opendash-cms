@@ -1,0 +1,50 @@
+# Goldfish Review Report — Hoàn thiện Toàn diện Core Builder Blocks V2 (`universal-builder-v2-bento-drawer-and-blocks.md`)
+
+- **Spec Reviewed:** [universal-builder-v2-bento-drawer-and-blocks.md](../../universal-builder-v2-bento-drawer-and-blocks.md)
+- **Review Date:** 2026-12-06
+- **Baseline:** `origin/main@dbca3dab`
+- **Reviewers (Round 1 — Scoped Parallel):**
+  - `egm-design` (Design & Architecture Critic)
+  - `egm-codebase-details` (Codebase Contract Auditor)
+  - `egm-structural` (EGM Spec Structure Validator)
+- **Disposition:** Tất cả **8 Blocker**, **6 Major**, **8 Minor** và **4 Nit** từ Round 1 đã được giải quyết trọn vẹn trong bản đặc tả cập nhật (`0` Blocker/Major còn lại).
+
+---
+
+## 1. Bảng Tổng hợp Findings & Xử lý (Round 1)
+
+### 🔴 Blocker (8/8 Resolved)
+
+| # | Nguồn | Mô tả vấn đề | Giải pháp đã cập nhật vào Spec |
+| :-: | :--- | :--- | :--- |
+| **B1** | `egm-design #1` | `opendash-blocks.js` thực đo đang là `11,253` bytes (`build-public-blocks-js.mjs#L55` giới hạn `< 12,288` B, chỉ còn `1,035` B) — thêm 4 module + drawer close sẽ fail build. | Sửa ước tính về số đo thực `11,253` B; rút gọn helper dùng chung vào `dom.js` và nâng trần lên **`16 KiB` (`16,384` B)** (~`5–6 KiB` gzip) đồng bộ tại `build-public-blocks-js.mjs` & `tests/builder/interactive_blocks_test.rs#L228`. |
+| **B2** | `egm-design #2` | `core/embed` không có `poster` làm trang `CoreFallback` (`active.is_none()`) lỗi 500 vì `html_scanner.rs#L12-L21` cấm `<iframe>`. | Đăng ký `<iframe>` đã qua `sanitize_public_embed_url` (cùng `sandbox`/`allow`) vào `budget.richtext_nonces.register_sanitized(...)` để `finalize_document_richtext` thay nonce **sau** `html_scanner.rs` trên mọi route (gồm `CoreFallback`) mà không nới `allow_trusted_theme_markup`. |
+| **B3** | `egm-design #3`, `egm-codebase #6` | `core/section` `bg_video` bị lỗi trong Studio Preview vì `previewMediaRewrite.ts` bỏ qua `video[src]`; thiếu `overflow-hidden` & `is_preview` trong `render_section`; `autoplay` cứng vẫn tải video khi `prefers-reduced-motion: reduce`. | Truyền cả `hydration_media` & `is_preview` vào `render_native_container` → `render_section`; thêm `overflow-hidden` khi có `bg_video` và đặt `<video class="... z-0">` trước overlay; thêm `previewMediaRewrite.ts` vào S01 để rewrite `video[src]`/`source[src]`; khi `is_preview` không bật `autoplay` (chỉ gắn chip/poster fallback); ngoài public chỉ kích hoạt phát/tải đầy đủ khi không bật `prefers-reduced-motion: reduce`. |
+| **B4** | `egm-codebase #1`, `egm-design #6` | `loop_engine.rs#L84-L93` là caller thứ hai của `render_native_container` và `loop_engine.rs#L100` (`render_loop_csec_node`) render `core/card` trong Loop — thiếu trong S01 làm lỗi compile & sót `reveal` trong Loop. | Thêm `cms/crates/opendash-server/src/page/loop_engine.rs` vào S01 File Ownership (truyền `&state.hydration_media` + kiểm helper bật `needs_blocks_js` cho `CompiledCsec` node dùng `reveal`, giữ `<= 600` LOC từ mức `594` LOC hiện tại). |
+| **B5** | `egm-codebase #2` | S04 bỏ sót `storage/page/tests/s02_block_registry_tests.rs` (assert `54` & `9`), còn S03 AC 1 ghi nhầm `validate_block_template_trusted` thay vì `validate_block_template_csec`. | Thêm `s02_block_registry_tests.rs` vào S04 (`59` & `11`), sửa comment `types.rs#L157` (`5 -> 11`), và sửa S03 AC 1 thành pass **`validate_block_template_csec`** + `validate_block_catalog_templates`. |
+| **B6** | `egm-codebase #3`, `egm-design #8` | NFR §1 ghi trần `opendash-tailwind.css` `< 130 KiB`, trong khi `build-public-tailwind.mjs#L77` & 2 test khóa `< 120 KiB` (`122,880` bytes; hiện `96,093` B). | Chuẩn hóa lại NFR §1 về **`< 120 KiB` (`122,880` bytes)** khớp 100% script build & integration tests. |
+| **B7** | `egm-codebase #4` | `core/embed.url` & `core/countdown.target_datetime` đặt `required: true` không có `default` làm gãy 1-click insertion trên Studio trước khi nhập liệu. | Bỏ `required: true` ở `core/embed.url` và `core/countdown.target_datetime` (render `preview_empty_placeholder` trong Studio Preview và `""` ngoài public khi trống). |
+| **B8** | `egm-structural #1` | Link tới báo cáo Goldfish trong `SITEMAP.md` gãy trước khi file báo cáo được tạo (`check-plans.py` fail). | Tạo báo cáo Goldfish này và kiểm `check-plans.py` pass exit `0`. |
+
+---
+
+### 🟡 Major (6/6 Resolved)
+
+| # | Nguồn | Mô tả vấn đề | Giải pháp đã cập nhật vào Spec |
+| :-: | :--- | :--- | :--- |
+| **M1** | `egm-design #4`, `egm-codebase #7, #16` | `core/embed`: thiếu `sandbox`/`allow`, chưa chặn hostname nội bộ không dấu chấm / `.internal` / `.nip.io` / port lạ; `validation/checks.rs` thiếu kiểm save-time; `sanitize_richtext` cho phép `data-*` mở đường bypass qua `data-od-embed-src`; thiếu cảnh báo `PublicCspMode::Strict`. | Đưa `sanitize_public_embed_url` (hỗ trợ cả `m.youtube.com`, `youtube.com/shorts/`, `youtube.com/embed/`, `youtube-nocookie.com/embed/`, `player.vimeo.com/video/`, bắt buộc host chứa `.`, không port, không `.internal`/`.localhost`/`.local`/`.arpa`/`.nip.io`/`0.0.0.0`) vào `opendash-core` cho cả `validation/checks.rs` và `blocks_embed_toc.rs`; gắn `sandbox="allow-scripts allow-same-origin allow-presentation allow-popups"` + `allow="..."`; chặn `data-od-` trong `opendash-core/src/richtext/sanitizer.rs#L195-L204`; khóa selector `embed.js` vào `.od-embed [data-od-embed-trigger]` + check `new URL(raw).protocol === "https:"`; ghi rõ giới hạn & cảnh báo cho `PublicCspMode::Strict`. |
+| **M2** | `egm-design #5`, `egm-codebase #8` | `core/menu` Drawer: CSS specificity `dialog.od-popup-dialog[open]` (`0,2,1`) thắng `md:hidden` (`0,1,0`); thiếu guard `in_popup` dễ lồng `<dialog>`; ID `od-md-*` có thể trùng `core/popup`; bấm `summary a[href="#"]` mở submenu bị đóng drawer; thiếu xử lý `pagehide` & `320px` + `"×"` thô. | Thêm `@media (min-width: 768px) { dialog.od-popup-dialog[data-od-menu-drawer="1"][open] { display: none; } }` + `matchMedia` auto-close trong `popup.js`; truyền `in_popup` qua `render_chrome_block` → `render_menu_block` (fallback `inline` khi `in_popup \|\| is_preview`); tách thuộc tính `data-od-menu-drawer` riêng tránh đụng `popup_id`, dùng `od_icon("x")`, đặt `--od-popup-w: 22rem`; bỏ qua `summary a[href="#"]`, bỏ `focusNoScroll` khi đóng do điều hướng link và đóng trên `pagehide`. |
+| **M3** | `egm-design #6` | `reveal` (`fade_up`/`fade_in`) gây Reverse-FOUC trên fold (`defer` script gắn class ẩn cả trang sau paint) và làm tàng hình block trong `BuilderPreviewFrame` (`interactive == true` vẫn nạp `opendash-blocks.js`). | Trong `reveal.js`: thoát ngay nếu có `[data-od-editable="1"]` hoặc `prefers-reduced-motion: reduce`; không gắn `html[data-od-reveal-ready="1"]` ẩn cả trang sau paint; giữ nguyên phần tử đang trong viewport (`rect.top < window.innerHeight`) và chỉ gắn trạng thái chờ `data-od-reveal-pending="1"` lên phần tử dưới fold với `{ threshold: 0 }` + fallback `scroll`. |
+| **M4** | `egm-codebase #5` | `CORE_ICONS` (`icons.rs`) thiếu `"play"` và `"list"` cho `core/embed` Privacy Facade & presets mới. | Thêm `"play"` và `"list"` vào `cms/crates/opendash-core/src/icons.rs` và cập nhật `icons/tests.rs` (`48 -> 50`) trong S03 File Ownership. |
+| **M5** | `egm-codebase #9` | S04 thiếu `schemas.rs#L331-L332`, `storage/builder/patterns_and_refs.rs`, `content_render/l10n.rs` và liệt kê thừa `mcp/tools.rs`. | Thêm `schemas.rs`, `patterns_and_refs.rs` (cùng `tokens/refs.rs` & `mutations_and_save.rs` cho `section.bg_video` + `embed.poster` vào `poster_image_ids`) và `content_render/l10n.rs` vào File Ownership; bỏ `mcp/tools.rs`. |
+| **M6** | `egm-structural #2, #3` | `SITEMAP.md` liệt kê dư `builder/types` và sót nhiều file test/core; trùng sở hữu `tailwind-public.*` ở S01 & S03 và ghi văn xuôi thay đường dẫn tường minh. | Đồng bộ 100% danh sách file giữa `SITEMAP.md`, `Target Files`, và từng `Slice S01..S05`; chia rành mạch S01 dựng CSS nền tảng (`tailwind-public.css` layout/typography/drawer/slider/reveal + rebuilt đầu) và S03 hoàn tất safelist `pricing-card`/`spec-list`/`toc`/`embed`/`countdown` + rebuilt cuối; ghi chú thứ tự tuần tự cho `page/mod.rs` và `blocks_leaf.rs`. |
+
+---
+
+### 🟢 Minor & Nit (12/12 Resolved)
+
+1. **`class_name` validation & l10n (`egm-design #7`):** Cấm thêm chuỗi `url(` (không phân biệt hoa/thường) trong token `class_name` cả Rust (`document.rs`) & TS (`BuilderInspector.tsx`), cập nhật chuỗi l10n `BuilderInspector.tsx#L120` trong `cms/l10n/{opendash.pot,vi.po}`, và ghi chú utility tùy biến ngoài safelist tĩnh cần theme bật `"tailwind": "runtime"`.
+2. **Mục lục `core/toc` (`egm-design #9`, `egm-codebase #14`):** Đặt `allowed_contexts: ["*", "!loop_item", "!theme_pattern", "!pattern"]`; trong `toc.js`, ưu tiên quét `.od-entry-content` nếu tồn tại trước khi fallback sang `main, article` và loại trừ heading bên trong `dialog, nav, header, footer, .od-toc`.
+3. **Safelist & CSS Cascade (`egm-codebase #10, #12`):** Liệt kê đủ `row-span-1..4`, `md:row-span-1..4`, `lg:row-span-1..4`, `md:order-first/last/none`, `lg:order-*`, `top-20`, `top-28`, `z-10..30`, `min-h-svh`, `italic`, `font-od-mono`, `tracking-*`, `leading-*`, `aspect-[21/9]`, `bg-od-surface/75`, `border-od-border/60`, `.od-slider-cols-4..6` (`base`/`md:`/`lg:`); đưa `.od-text-display` từ `@layer utilities` sang `@layer components` để `tracking-*` / `leading-*` luôn thắng.
+4. **Cascade `row_span` & `embed` poster (`egm-codebase #11, #13`):** Với `core/column` `row_span`, khi `parent.stack_below != "none"` và `!has_m`, ép `m_eff = 1` tương tự `column_span_classes`; `core/embed` poster bắt buộc render bằng `<img>` (`media_render::render_responsive_image_html`), không dùng inline `style="background-image:..."`.
+5. **LOC Budget & Structural Hygiene (`egm-codebase #15, #17`, `egm-structural #4, #5, #6`):** Ghi rõ `node_renderer.rs` (574 LOC) và `loop_engine.rs` (594 LOC) chỉ gọi helper tách sẵn để giữ `<= 600` LOC; làm rõ `scoped_css.rs` chỉ tái sử dụng không sửa; ghi `m6_s05_tests/{mod.rs,v2_blocks_test.rs}` rõ ràng; sửa câu chữ `Overview` về chạy kiểm chứng `sync_contract_check.py`; thêm dấu `---` giữa `## Goals` và `## Non-Goals`.

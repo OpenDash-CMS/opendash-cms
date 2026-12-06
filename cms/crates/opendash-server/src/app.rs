@@ -75,14 +75,18 @@ use axum::{
     routing::{delete, get, patch, post, put},
 };
 use opendash_core::builder::MAX_BUILDER_JSON_BYTES;
-use rust_embed::RustEmbed;
 use std::{path::PathBuf, sync::Arc};
 #[derive(Clone, Copy)]
 pub(crate) struct HostOriginRejected;
 
-#[derive(RustEmbed)]
-#[folder = "../../admin/dist/"]
-pub struct AdminAssets;
+impl axum::extract::FromRef<AppState> for crate::routes::public::PublicCspPolicy {
+    fn from_ref(state: &AppState) -> Self {
+        Self::from_runtime(
+            &state.runtime_config.portable,
+            state.recovery.is_safe_mode(),
+        )
+    }
+}
 
 pub fn build_router(state: AppState, expected_host: String) -> Router {
     let themes_root = state.coordinator.paths().themes_dir();
@@ -220,6 +224,7 @@ pub fn build_router_with_telemetry(
         .route("/auth/login", post(auth_login))
         .route("/auth/me", get(auth_me))
         .route("/auth/logout", post(auth_logout))
+        .merge(crate::routes::auth_security::router())
         .route("/api/customer/register", post(crate::routes::customer_auth::customer_register).layer(DefaultBodyLimit::max(4096)))
         .route("/api/customer/login", post(crate::routes::customer_auth::customer_login).layer(DefaultBodyLimit::max(4096)))
         .route("/api/customer/me", get(crate::routes::customer_auth::customer_me).patch(crate::routes::customer_auth::customer_patch_me).layer(DefaultBodyLimit::max(64 * 1024)))

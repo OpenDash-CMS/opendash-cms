@@ -33,6 +33,8 @@ use crate::{
 
 use super::{ApiV1Error, parse_if_match_version, record_bearer_audit};
 
+type EtagHeaders = [(header::HeaderName, String); 1];
+
 #[derive(Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct ApiV1ProductUpsertInput {
@@ -57,20 +59,25 @@ pub fn router() -> Router<AppState> {
         .route(
             "/api/v1/commerce/products",
             get(list_products)
-                .post(create_product)
+                .post(crate::routes::api_v1::commerce::create_product)
                 .layer(entry_limit.clone()),
         )
         .route(
             "/api/v1/commerce/products/{entry_id}",
-            get(get_product).put(update_product).layer(entry_limit),
+            get(get_product)
+                .put(crate::routes::api_v1::commerce::update_product)
+                .layer(entry_limit),
         )
         .route("/api/v1/commerce/orders", get(list_orders))
         .route("/api/v1/commerce/orders/{id}", get(get_order))
         .route(
             "/api/v1/commerce/orders/{id}/fulfillment",
-            post(transition_order_fulfillment),
+            post(crate::routes::api_v1::commerce::transition_order_fulfillment),
         )
-        .route("/api/v1/commerce/inventory/adjust", post(adjust_inventory))
+        .route(
+            "/api/v1/commerce/inventory/adjust",
+            post(crate::routes::api_v1::commerce::adjust_inventory),
+        )
 }
 
 async fn validate_product_entry_input(
@@ -164,7 +171,7 @@ async fn get_product(
     State(state): State<AppState>,
     headers: HeaderMap,
     Path(entry_id): Path<i64>,
-) -> Result<([(header::HeaderName, String); 1], Json<Value>), ApiV1Error> {
+) -> Result<(EtagHeaders, Json<Value>), ApiV1Error> {
     let actor = require_api_scope(&headers, &state.db, ApiScope::ContentRead).await?;
     let entry = entry_storage::get_entry(&state.db, "product", entry_id)
         .await?
@@ -270,7 +277,7 @@ async fn update_product(
     headers: HeaderMap,
     Path(entry_id): Path<i64>,
     Json(input): Json<ApiV1ProductUpsertInput>,
-) -> Result<([(header::HeaderName, String); 1], Json<Value>), ApiV1Error> {
+) -> Result<(EtagHeaders, Json<Value>), ApiV1Error> {
     let actor = require_api_scope_for_mutation(
         &headers,
         &state.db,
@@ -391,7 +398,7 @@ async fn get_order(
     State(state): State<AppState>,
     headers: HeaderMap,
     Path(id): Path<i64>,
-) -> Result<([(header::HeaderName, String); 1], Json<Value>), ApiV1Error> {
+) -> Result<(EtagHeaders, Json<Value>), ApiV1Error> {
     let actor = require_api_scope(&headers, &state.db, ApiScope::ContentRead).await?;
     let detail = commerce_storage::get_admin_order_detail(&state.db, id).await?;
     record_bearer_audit(
@@ -415,7 +422,7 @@ async fn transition_order_fulfillment(
     headers: HeaderMap,
     Path(id): Path<i64>,
     Json(input): Json<FulfillmentTransitionInput>,
-) -> Result<([(header::HeaderName, String); 1], Json<Value>), ApiV1Error> {
+) -> Result<(EtagHeaders, Json<Value>), ApiV1Error> {
     let actor = require_api_scope_for_mutation(
         &headers,
         &state.db,
@@ -463,7 +470,7 @@ async fn adjust_inventory(
     State(state): State<AppState>,
     headers: HeaderMap,
     Json(input): Json<AdjustInventoryInput>,
-) -> Result<([(header::HeaderName, String); 1], Json<Value>), ApiV1Error> {
+) -> Result<(EtagHeaders, Json<Value>), ApiV1Error> {
     let actor = require_api_scope_for_mutation(
         &headers,
         &state.db,

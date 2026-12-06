@@ -1,3 +1,7 @@
+#[path = "builder/cloud_library_static_feed.rs"]
+mod cloud_library_static_feed;
+#[path = "builder/cloud_template_library.rs"]
+mod cloud_template_library;
 #[path = "builder/cpt_builder_capabilities.rs"]
 mod cpt_builder_capabilities;
 #[path = "support/current_packages.rs"]

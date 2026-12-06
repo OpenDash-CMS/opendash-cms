@@ -42,6 +42,21 @@ WATCH_PATHS = (
 )
 
 
+def _is_reparse_or_symlink(path: Path) -> bool:
+    if path.is_symlink():
+        return True
+    isjunction = getattr(os.path, "isjunction", None)
+    if isjunction is not None and isjunction(path):
+        return True
+    if os.name == "nt":
+        try:
+            st = os.lstat(path)
+            return bool(getattr(st, "st_file_attributes", 0) & 0x400)
+        except OSError:
+            return False
+    return False
+
+
 def command(name: str) -> str:
     path = shutil.which(name)
     if not path:
@@ -291,6 +306,15 @@ class DevRunner:
         # dependencies. Always npm ci once at startup; repeat on lockfile edits.
         lock_signature = (admin / "package-lock.json").stat().st_mtime_ns
         if self.npm_install_signature != lock_signature or not (admin / "node_modules").is_dir():
+            node_modules = admin / "node_modules"
+            if _is_reparse_or_symlink(node_modules):
+                try:
+                    if os.name == "nt":
+                        os.rmdir(node_modules)
+                    else:
+                        node_modules.unlink()
+                except OSError:
+                    node_modules.unlink()
             self.execute([command("npm"), "ci"], admin)
             self.npm_install_signature = lock_signature
         self.execute([command("npm"), "run", "build"], admin)
@@ -338,6 +362,7 @@ class DevRunner:
             raise InterruptedError()
         self.site_root.mkdir(parents=True, exist_ok=True)
         env = os.environ.copy()
+        env["OPENDASH_LIVE_SERVER"] = "1"
         env["OPENDASH_PORT"] = str(self.port)
         env["OPENDASH_SITE_ROOT"] = str(self.site_root)
         exe = self.root / "cms" / "target" / "debug" / ("opendash.exe" if sys.platform == "win32" else "opendash")

@@ -15,9 +15,8 @@ use super::{extract_public_origin_from_headers, map_csv_json_rejection, map_stor
 use crate::{
     auth::{require_admin, require_admin_with_csrf},
     error::ApiResult,
-    i18n::{
-        PrelocalizedErrorResponse, effective_locale_for_error, translate_api_message_with_registry,
-    },
+    error_middleware::PrelocalizedErrorResponse,
+    i18n::{effective_locale_for_error, translate_api_message_with_registry},
     operations::AdmittedMutation,
     redirects::RedirectTelemetryBuffer,
     routes::settings::no_store_headers,

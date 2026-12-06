@@ -1,5 +1,4 @@
-#[path = "../../src/plugin/egress.rs"]
-mod egress;
+use opendash_engine::plugin::egress;
 
 use crate::current_packages as current;
 use std::{

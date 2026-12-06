@@ -13,6 +13,7 @@
   --od-token-color-contrast-text: var(--od-color-contrast-text, var(--od-color-contrast_text, #f8fafc));
   --od-token-font-heading: var(--od-font-heading, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif);
   --od-token-font-body: var(--od-font-body, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif);
+  --od-token-font-mono: var(--od-font-mono, ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace);
   --od-token-radius-card: var(--od-radius-card, var(--od-radius-lg, 0.75rem));
   --od-token-radius-button: var(--od-radius-button, var(--od-radius-md, 0.5rem));
   --od-token-primary: var(--od-token-color-primary);
@@ -38,6 +39,7 @@
   --color-od-contrast-text: var(--od-token-color-contrast-text);
   --font-od-heading: var(--od-token-font-heading);
   --font-od-body: var(--od-token-font-body);
+  --font-od-mono: var(--od-token-font-mono);
 }
 
 @layer base {
@@ -61,7 +63,9 @@
   .rounded-od-btn {
     border-radius: var(--od-token-radius-button);
   }
+}
 
+@layer components {
   .od-text-display {
     font-size: clamp(2.25rem, 4.5vw + 1rem, 4.5rem);
     line-height: 1.08;
@@ -191,15 +195,24 @@
 .od-slider-cols-1 { --od-spv: 1; }
 .od-slider-cols-2 { --od-spv: 2; }
 .od-slider-cols-3 { --od-spv: 3; }
+.od-slider-cols-4 { --od-spv: 4; }
+.od-slider-cols-5 { --od-spv: 5; }
+.od-slider-cols-6 { --od-spv: 6; }
 @media (min-width: 768px) {
   .md\:od-slider-cols-1 { --od-spv: 1; }
   .md\:od-slider-cols-2 { --od-spv: 2; }
   .md\:od-slider-cols-3 { --od-spv: 3; }
+  .md\:od-slider-cols-4 { --od-spv: 4; }
+  .md\:od-slider-cols-5 { --od-spv: 5; }
+  .md\:od-slider-cols-6 { --od-spv: 6; }
 }
 @media (min-width: 1024px) {
   .lg\:od-slider-cols-1 { --od-spv: 1; }
   .lg\:od-slider-cols-2 { --od-spv: 2; }
   .lg\:od-slider-cols-3 { --od-spv: 3; }
+  .lg\:od-slider-cols-4 { --od-spv: 4; }
+  .lg\:od-slider-cols-5 { --od-spv: 5; }
+  .lg\:od-slider-cols-6 { --od-spv: 6; }
 }
 .od-slider-track {
   display: flex;
@@ -498,4 +511,82 @@ dialog.od-popup-dialog:is([open]):where(:not([data-closing]))::backdrop {
   color: var(--od-token-color-text);
   cursor: pointer;
   z-index: 2;
+}
+@media (min-width: 768px) {
+  dialog.od-popup-dialog[data-od-menu-drawer="1"][open] {
+    display: none;
+  }
+}
+
+/* Token Gradient Surfaces */
+.od-bg-grad-brand-soft {
+  background-image: linear-gradient(135deg, color-mix(in srgb, var(--od-token-color-primary) 16%, transparent) 0%, transparent 65%);
+}
+.od-bg-grad-contrast-glow {
+  background-image: radial-gradient(80% 60% at 50% 0%, color-mix(in srgb, var(--od-token-color-primary) 24%, transparent) 0%, transparent 70%);
+}
+.od-bg-grad-surface-fade {
+  background-image: linear-gradient(180deg, var(--od-token-color-surface) 0%, var(--od-token-color-surface-alt) 100%);
+}
+.od-bg-grad-radial-spotlight {
+  background-image: radial-gradient(60% 60% at 50% 45%, color-mix(in srgb, var(--od-token-color-primary) 18%, transparent) 0%, color-mix(in srgb, var(--od-token-color-surface-alt) 60%, transparent) 55%, transparent 100%);
+}
+
+/* Pure CSS Marquee for core/logo-strip */
+@keyframes od-marquee {
+  from { transform: translateX(0); }
+  to { transform: translateX(-50%); }
+}
+.od-marquee-viewport {
+  overflow: hidden;
+}
+.od-marquee-track {
+  display: flex;
+  width: max-content;
+  gap: 2.5rem;
+  animation: od-marquee var(--od-marquee-dur, 28s) linear infinite;
+  will-change: transform;
+}
+.od-marquee-slow { --od-marquee-dur: 42s; }
+.od-marquee-normal { --od-marquee-dur: 28s; }
+.od-marquee-fast { --od-marquee-dur: 18s; }
+.od-marquee-viewport:hover .od-marquee-track,
+.od-marquee-viewport:focus-within .od-marquee-track {
+  animation-play-state: paused;
+}
+.od-marquee-group {
+  display: flex;
+  align-items: center;
+  gap: 2.5rem;
+  flex-shrink: 0;
+}
+@media (prefers-reduced-motion: reduce) {
+  .od-marquee-track {
+    animation: none !important;
+    transform: none !important;
+    width: auto;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+  .od-marquee-viewport [data-od-marquee-clone="1"] {
+    display: none;
+  }
+}
+
+/* Progressive Scroll Reveal (Zero Reverse-FOUC) */
+[data-od-reveal] {
+  transition: opacity 0.55s cubic-bezier(0.22, 1, 0.36, 1), transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+}
+[data-od-reveal][data-od-reveal-pending="1"] {
+  opacity: 0;
+}
+[data-od-reveal="fade_up"][data-od-reveal-pending="1"] {
+  transform: translateY(1.25rem);
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-od-reveal] {
+    opacity: 1 !important;
+    transform: none !important;
+    transition: none !important;
+  }
 }

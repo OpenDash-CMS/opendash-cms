@@ -17,12 +17,12 @@ use super::{
         read_theme_file_payload,
     },
     file_editor_fs::{
-        actor_from_session, apply_override_shadow_flags, check_preconditions, display_warnings,
-        ensure_safe_parent_dirs, ensure_writable, list_dir_entries, sanitize_rel_path,
-        validation_error_response, write_file_atomic,
+        actor_from_session, apply_override_shadow_flags, display_warnings, list_dir_entries,
+        sanitize_rel_path, validation_error_response,
     },
-    file_editor_validation::{
-        validate_delete_candidate_with_extra_loader, validate_put_candidate_with_extra_loader,
+    file_editor_helpers::{
+        ThemeFileOpError, execute_reload_theme, execute_single_theme_file_delete,
+        execute_single_theme_file_write,
     },
 };
 use crate::{
@@ -30,14 +30,11 @@ use crate::{
     error::{ApiError, ApiResult},
     l10n::host_extractors::HostQuery,
     operations::AdmittedMutation,
-    package_fs::{remove_file, sha256_hex},
     state::AppState,
     storage::{
         overrides::{ResetThemeOverridesInput, reset_theme_studio_overrides},
         theme::{
-            compute_canonical_file_map_digest, load_override_warning_for_write,
-            load_theme_studio_overrides, resolve_editable_theme,
-            sync_theme_metadata_after_disk_change,
+            compute_canonical_file_map_digest, load_theme_studio_overrides, resolve_editable_theme,
         },
     },
 };
@@ -135,19 +132,7 @@ pub async fn read_file(
     Ok((resp_headers, Json(payload.json)).into_response())
 }
 
-pub(crate) async fn refresh_active_theme_runtime(state: &AppState, is_active: bool) {
-    if !is_active {
-        return;
-    }
-    state.plugin_manager.invalidate_active_theme_cache().await;
-    if let Ok(catalog) = crate::storage::content::load_content_type_catalog(&state.db).await {
-        *state.content_registry.write().await = catalog;
-    }
-    let _ = state
-        .catalog_registry
-        .reload_site_with_active_packages(&state.db, state.coordinator.paths())
-        .await;
-}
+pub(crate) use crate::theme::refresh_active_theme_runtime;
 
 pub async fn put_file(
     AdmittedMutation(_lease): AdmittedMutation,
@@ -159,10 +144,6 @@ pub async fn put_file(
     Bytes(body): Bytes,
 ) -> ApiResult<Response> {
     let session = require_admin_with_csrf(&headers, &state.db).await?;
-    let resolved =
-        resolve_editable_theme(&state.db, &root.0, &theme_id, state.recovery.is_safe_mode())
-            .await?;
-    let (slug, dir) = ensure_writable(&resolved, state.recovery.is_safe_mode())?;
     let rel_path = sanitize_rel_path(uri.path(), &raw_path)?;
     let input: PutFileBody = serde_json::from_slice(&body).map_err(|_| {
         ApiError::bad_request(
@@ -170,94 +151,43 @@ pub async fn put_file(
         )
     })?;
     let bytes = input.decode_bytes(&rel_path, MAX_REST_THEME_BINARY_BYTES, false)?;
-
-    let target = dir.join(&rel_path);
-    let sim_files = {
-        let _guard = crate::package_fs::gate().read().await;
-        let _ = check_preconditions(&headers, &target)?;
-        crate::theme::load_theme_files_from_dir(dir).map_err(ApiError::bad_request)?
-    };
-    let override_warning = load_override_warning_for_write(
-        &state.db,
-        &resolved.theme_id,
-        &sim_files,
+    let actor = actor_from_session(&session);
+    let outcome = match execute_single_theme_file_write(
+        &state,
+        &root.0,
+        &theme_id,
         &rel_path,
         &bytes,
+        Some(&headers),
+        &actor,
     )
-    .await?;
-    let extra_loader =
-        crate::storage::plugin_templates::collect_plugin_loader_templates_for_theme_files(
-            &state.db,
-            &state.coordinator.paths().plugins_dir(),
-            &sim_files,
-        )
-        .await;
-    let mut outcome = match validate_put_candidate_with_extra_loader(
-        sim_files,
-        &rel_path,
-        &bytes,
-        &resolved.theme_id,
-        &extra_loader,
-    ) {
-        Ok(ok) => ok,
-        Err(err) => return Ok(validation_error_response(err)),
-    };
-    if let Some(warning) = override_warning {
-        outcome.warnings.push(warning);
-    }
-
-    let created;
-    let new_etag;
-    let is_active;
+    .await
     {
-        let _guard = crate::package_fs::gate().write().await;
-        created = check_preconditions(&headers, &target)?.is_none();
-        ensure_safe_parent_dirs(dir, &target)?;
-        write_file_atomic(&target, &bytes)?;
-        new_etag = format!("\"{}\"", sha256_hex(&bytes));
-        let sync_pkg = load_syncable_disk_pkg(dir)?;
-        let actor = actor_from_session(&session);
-        let action = if created {
-            "theme_file_create"
-        } else {
-            "theme_file_save"
-        };
-        let pkg_ref = sync_pkg.as_ref().map(|(p, d, c)| (p, d, c.as_str()));
-        is_active = sync_theme_metadata_after_disk_change(
-            &state.db,
-            &root.0,
-            &resolved.theme_id,
-            slug,
-            pkg_ref,
-            &actor,
-            action,
-            Some(&rel_path),
-        )
-        .await?;
-    }
-
-    refresh_active_theme_runtime(&state, is_active).await;
+        Ok(out) => out,
+        Err(ThemeFileOpError::Api(err)) => return Err(err),
+        Err(ThemeFileOpError::Validation(val)) => return Ok(validation_error_response(val)),
+    };
 
     let mut resp_headers = HeaderMap::new();
     resp_headers.insert(header::CACHE_CONTROL, HeaderValue::from_static("no-store"));
     resp_headers.insert(
         header::ETAG,
-        HeaderValue::from_str(&new_etag).map_err(|_| ApiError::internal("Invalid ETag."))?,
+        HeaderValue::from_str(&outcome.etag).map_err(|_| ApiError::internal("Invalid ETag."))?,
     );
     Ok((
-        if created {
+        if outcome.created {
             StatusCode::CREATED
         } else {
             StatusCode::OK
         },
         resp_headers,
         Json(serde_json::json!({
-            "path": rel_path,
-            "etag": new_etag,
-            "size": bytes.len(),
-            "created": created,
+            "path": outcome.path,
+            "etag": outcome.etag,
+            "size": outcome.size,
+            "created": outcome.created,
             "synced_block": outcome.synced_block,
-            "is_active": is_active,
+            "is_active": outcome.is_active,
             "display_warnings": display_warnings(&state, &outcome.warnings).await,
             "warnings": outcome.warnings,
         })),
@@ -274,74 +204,30 @@ pub async fn delete_file(
     headers: HeaderMap,
 ) -> ApiResult<Response> {
     let session = require_admin_with_csrf(&headers, &state.db).await?;
-    let resolved =
-        resolve_editable_theme(&state.db, &root.0, &theme_id, state.recovery.is_safe_mode())
-            .await?;
-    let (slug, dir) = ensure_writable(&resolved, state.recovery.is_safe_mode())?;
     let rel_path = sanitize_rel_path(uri.path(), &raw_path)?;
-    if rel_path == "theme.json" {
-        return Err(ApiError::conflict("Cannot delete theme.json."));
-    }
-    let target = dir.join(&rel_path);
-    let sim_files = {
-        let _guard = crate::package_fs::gate().read().await;
-        if !target.exists() {
-            return Err(ApiError::not_found("Theme file not found."));
-        }
-        let _ = check_preconditions(&headers, &target)?;
-        crate::theme::load_theme_files_from_dir(dir).map_err(ApiError::bad_request)?
-    };
-    let extra_loader =
-        crate::storage::plugin_templates::collect_plugin_loader_templates_for_theme_files(
-            &state.db,
-            &state.coordinator.paths().plugins_dir(),
-            &sim_files,
-        )
-        .await;
-    if let Err(err) = validate_delete_candidate_with_extra_loader(
-        &sim_files,
+    let actor = actor_from_session(&session);
+    let outcome = match execute_single_theme_file_delete(
+        &state,
+        &root.0,
+        &theme_id,
         &rel_path,
-        &resolved.theme_id,
-        &extra_loader,
-    ) {
-        return Ok(validation_error_response(err));
-    }
-
-    let is_active;
+        Some(&headers),
+        &actor,
+    )
+    .await
     {
-        let _guard = crate::package_fs::gate().write().await;
-        if !target.exists() {
-            return Err(ApiError::not_found("Theme file not found."));
-        }
-        let _ = check_preconditions(&headers, &target)?;
-        remove_file(&target).map_err(crate::package_fs::io_error)?;
-        if rel_path.starts_with("blocks/")
-            && let Some(parent) = target.parent()
-            && fs::read_dir(parent).is_ok_and(|mut rd| rd.next().is_none())
-        {
-            let _ = fs::remove_dir(parent);
-        }
-        let sync_pkg = load_syncable_disk_pkg(dir)?;
-        let actor = actor_from_session(&session);
-        let pkg_ref = sync_pkg.as_ref().map(|(p, d, c)| (p, d, c.as_str()));
-        is_active = sync_theme_metadata_after_disk_change(
-            &state.db,
-            &root.0,
-            &resolved.theme_id,
-            slug,
-            pkg_ref,
-            &actor,
-            "theme_file_delete",
-            Some(&rel_path),
-        )
-        .await?;
-    }
-
-    refresh_active_theme_runtime(&state, is_active).await;
+        Ok(out) => out,
+        Err(ThemeFileOpError::Api(err)) => return Err(err),
+        Err(ThemeFileOpError::Validation(val)) => return Ok(validation_error_response(val)),
+    };
 
     Ok((
         super::headers(None),
-        Json(serde_json::json!({ "deleted": true, "path": rel_path, "is_active": is_active })),
+        Json(serde_json::json!({
+            "deleted": true,
+            "path": outcome.path,
+            "is_active": outcome.is_active,
+        })),
     )
         .into_response())
 }
@@ -354,54 +240,24 @@ pub async fn reload_theme(
     headers: HeaderMap,
 ) -> ApiResult<Response> {
     let session = require_admin_with_csrf(&headers, &state.db).await?;
-    let resolved =
-        resolve_editable_theme(&state.db, &root.0, &theme_id, state.recovery.is_safe_mode())
-            .await?;
-    let (slug, dir) = ensure_writable(&resolved, state.recovery.is_safe_mode())?;
-    let files = {
-        let _guard = crate::package_fs::gate().read().await;
-        crate::theme::load_theme_files_from_dir(dir).map_err(ApiError::bad_request)?
-    };
-    let (content_digest, file_digests) =
-        crate::storage::theme::compute_canonical_file_map_digest(&files);
-    let pkg = match crate::theme::validate_theme_files_detailed(files) {
-        Ok(p) => p,
-        Err(err) => return Ok(validation_error_response(err)),
-    };
-    if pkg.manifest.theme_id != resolved.theme_id {
-        return Err(ApiError::conflict(
-            "The theme ID in theme.json does not match the installed package.",
-        ));
-    }
     let actor = actor_from_session(&session);
-    let is_active = {
-        let _guard = crate::package_fs::gate().write().await;
-        sync_theme_metadata_after_disk_change(
-            &state.db,
-            &root.0,
-            &resolved.theme_id,
-            slug,
-            Some((&pkg, &file_digests, &content_digest)),
-            &actor,
-            "theme_reload",
-            None,
-        )
-        .await?
+    let outcome = match execute_reload_theme(&state, &root.0, &theme_id, &actor).await {
+        Ok(out) => out,
+        Err(ThemeFileOpError::Api(err)) => return Err(err),
+        Err(ThemeFileOpError::Validation(val)) => return Ok(validation_error_response(val)),
     };
-
-    refresh_active_theme_runtime(&state, is_active).await;
 
     Ok((
         super::headers(None),
         Json(serde_json::json!({
             "reloaded": true,
-            "theme_id": resolved.theme_id,
-            "folder_slug": slug,
-            "version": pkg.manifest.version,
-            "is_active": is_active,
-            "content_digest": content_digest,
-            "display_warnings": display_warnings(&state, &pkg.warnings).await,
-            "warnings": pkg.warnings,
+            "theme_id": outcome.theme_id,
+            "folder_slug": outcome.folder_slug,
+            "version": outcome.version,
+            "is_active": outcome.is_active,
+            "content_digest": outcome.content_digest,
+            "display_warnings": display_warnings(&state, &outcome.warnings).await,
+            "warnings": outcome.warnings,
         })),
     )
         .into_response())

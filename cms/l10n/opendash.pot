@@ -1,4 +1,3 @@
-
 msgid ""
 msgstr "Project-Id-Version: OpenDash CMS 1.0.0\nContent-Type: text/plain; charset=UTF-8\nContent-Transfer-Encoding: 8bit\nPlural-Forms: nplurals=2; plural=(n != 1);\n"
 
@@ -18971,7 +18970,7 @@ msgid "CSS classes"
 msgstr ""
 
 #: admin:builder.inspector.invalid_css_classes
-msgid "CSS classes may only contain ASCII letters, numbers, spaces, '-' or '_' (max 256)."
+msgid "CSS classes must be valid ASCII utility tokens without 'url(' (max 256)."
 msgstr ""
 
 #: admin:builder.editor_core.cannot_add_here
@@ -23474,6 +23473,9 @@ msgid "Safe Draft Assistant (Recommended)"
 msgstr ""
 
 msgid "Full Site Builder"
+msgstr ""
+
+msgid "Full-Stack Developer (Theme + Plugin + Publish)"
 msgstr ""
 
 msgid "Read-only (Headless)"
@@ -37088,4 +37090,1065 @@ msgid "Min weight (g)"
 msgstr ""
 
 msgid "Max weight (g)"
+msgstr ""
+
+msgid "Cloud Template Library is temporarily unavailable in Safe Mode or by configuration."
+msgstr ""
+
+msgid "Cloud Library base URL is invalid or must use HTTPS."
+msgstr ""
+
+msgid "Cloud Library URL resolves to a forbidden network address."
+msgstr ""
+
+msgid "Cloud Library URL is outside the configured trusted origin."
+msgstr ""
+
+msgid "Failed to connect to the Cloud Template Library."
+msgstr ""
+
+msgid "The Cloud Template Library returned an invalid response."
+msgstr ""
+
+msgid "The Cloud Template Library response exceeded the size limit."
+msgstr ""
+
+msgid "The Cloud Template Library response did not match its expected SHA-256 digest."
+msgstr ""
+
+msgid "The requested cloud template does not exist in the catalog."
+msgstr ""
+
+msgid "This cloud template requires a newer version of OpenDash CMS."
+msgstr ""
+
+msgid "This cloud template contains blocks or schema fields not supported by this site."
+msgstr ""
+
+msgid "This cloud template cannot be saved as a Pattern because it uses page-only blocks."
+msgstr ""
+
+msgid "Cloud template import timed out."
+msgstr ""
+
+msgid "The system is under maintenance; cloud template import is paused."
+msgstr ""
+
+msgid "Page content type does not support Builder."
+msgstr ""
+
+msgid "Page content type has required custom fields without default values."
+msgstr ""
+
+msgid "Cloud template contains invalid or unmapped media assets."
+msgstr ""
+
+msgid "Cloud Library requests are temporarily limited; please retry shortly."
+msgstr ""
+
+msgid "Referenced media changed during import; please retry."
+msgstr ""
+
+msgid "Invalid Builder target context for Cloud Template import."
+msgstr ""
+
+msgid "Cloud template slug is invalid."
+msgstr ""
+
+msgid "All collections"
+msgstr ""
+
+msgid "All templates"
+msgstr ""
+
+msgid "Cloud library"
+msgstr ""
+
+msgid "Cloud templates synced from OpenDash CMS. Insert a copy to edit independently."
+msgstr ""
+
+msgid "Cloud templates synced from OpenDash CMS. Save as a Pattern or create a draft page."
+msgstr ""
+
+msgid "Could not connect to Cloud Template Library."
+msgstr ""
+
+msgid "Could not create draft page from Cloud Template Library."
+msgstr ""
+
+msgid "Could not import cloud template. Your current layout is preserved."
+msgstr ""
+
+msgid "Could not load Cloud Template Library."
+msgstr ""
+
+msgid "Could not save pattern from Cloud Template Library."
+msgstr ""
+
+msgid "Create draft page"
+msgstr ""
+
+msgid "Filter by collection"
+msgstr ""
+
+msgid "Filter by template kind"
+msgstr ""
+
+msgid "Full page"
+msgstr ""
+
+msgid "Full pages"
+msgstr ""
+
+msgid "Loading cloud templates…"
+msgstr ""
+
+msgid "Missing required blocks: {{blocks}}"
+msgstr ""
+
+msgid "My patterns"
+msgstr ""
+
+msgid "No cloud templates match the active filters."
+msgstr ""
+
+msgid "Pattern views"
+msgstr ""
+
+msgid "Portable Core template preview"
+msgstr ""
+
+msgid "Preview viewport"
+msgstr ""
+
+msgid "Required Core blocks"
+msgstr ""
+
+msgid "Requires OpenDash CMS v{{version}} or newer."
+msgstr ""
+
+msgid "Requires update"
+msgstr ""
+
+msgid "Save to My Patterns"
+msgstr ""
+
+msgid "Saved to Patterns"
+msgstr ""
+
+msgid "Saved “{{title}}” to My Patterns."
+msgstr ""
+
+msgid "Search cloud templates"
+msgstr ""
+
+msgid "Search sections and pages…"
+msgstr ""
+
+msgid "Sections"
+msgstr ""
+
+msgid "Showing cached cloud templates because the remote catalog is temporarily unreachable."
+msgstr ""
+
+msgid "Unavailable blocks"
+msgstr ""
+
+msgid "Visual preview image unavailable; template structure and media assets are verified on import."
+msgstr ""
+
+msgid "{{count}} blocks"
+msgstr ""
+
+#: core:universal-builder-v2
+msgid "16:9 Widescreen"
+msgstr ""
+
+#: core:universal-builder-v2
+msgid "1:1 Square"
+msgstr ""
+
+#: core:universal-builder-v2
+msgid "21:9 Cinema"
+msgstr ""
+
+#: core:universal-builder-v2
+msgid "4 slides"
+msgstr ""
+
+#: core:universal-builder-v2
+msgid "4:3 Classic"
+msgstr ""
+
+#: core:universal-builder-v2
+msgid "5 slides"
+msgstr ""
+
+#: core:universal-builder-v2
+msgid "6 slides"
+msgstr ""
+
+#: core:universal-builder-v2
+msgid "Accessible Title"
+msgstr ""
+
+#: core:universal-builder-v2
+msgid "Add row"
+msgstr ""
+
+#: core:universal-builder-v2
+msgid "Background Gradient"
+msgstr ""
+
+#: core:universal-builder-v2
+msgid "Background Video (MP4)"
+msgstr ""
+
+#: core:universal-builder-v2
+msgid "Below Sticky Header (5rem)"
+msgstr ""
+
+#: core:universal-builder-v2
+msgid "Billing Period"
+msgstr ""
+
+#: core:universal-builder-v2
+msgid "Body Font"
+msgstr ""
+
+#: core:universal-builder-v2
+msgid "Bordered Card"
+msgstr ""
+
+#: core:universal-builder-v2
+msgid "Brand Soft"
+msgstr ""
+
+#: core:universal-builder-v2
+msgid "Button Align"
+msgstr ""
+
+#: core:universal-builder-v2
+msgid "Call To Action"
+msgstr ""
+
+#: core:universal-builder-v2
+msgid "Collapsible Toggle"
+msgstr ""
+
+#: core:universal-builder-v2
+msgid "Column 1 Header"
+msgstr ""
+
+#: core:universal-builder-v2
+msgid "Column 2 Header"
+msgstr ""
+
+#: core:universal-builder-v2
+msgid "Column 3 Header"
+msgstr ""
+
+#: core:universal-builder-v2
+msgid "Completed Message"
+msgstr ""
+
+#: core:universal-builder-v2
+msgid "Contrast Glow"
+msgstr ""
+
+#: core:universal-builder-v2
+msgid "Countdown Timer"
+msgstr ""
+
+#: core:universal-builder-v2
+msgid "Countdown: Set target date & time."
+msgstr ""
+
+#: core:universal-builder-v2
+msgid "Days"
+msgstr ""
+
+#: core:universal-builder-v2
+msgid "Display Order"
+msgstr ""
+
+#: core:universal-builder-v2
+msgid "Embed HTTPS URL"
+msgstr ""
+
+#: core:universal-builder-v2
+msgid "Embed: Enter an HTTPS URL in inspector."
+msgstr ""
+
+#: core:universal-builder-v2
+msgid "Enter a public HTTPS URL (YouTube, Vimeo, Maps, Docs). Strict Public CSP mode requires adding the host origin to csp_extra_frame_origins in site.json."
+msgstr ""
+
+#: core:universal-builder-v2
+msgid "External Embed"
+msgstr ""
+
+#: core:universal-builder-v2
+msgid "Fade In"
+msgstr ""
+
+#: core:universal-builder-v2
+msgid "Fade Up"
+msgstr ""
+
+#: core:universal-builder-v2
+msgid "Fast"
+msgstr ""
+
+#: core:universal-builder-v2
+msgid "Feature"
+msgstr ""
+
+#: core:universal-builder-v2
+msgid "Featured Plan"
+msgstr ""
+
+#: core:universal-builder-v2
+msgid "First"
+msgstr ""
+
+#: core:universal-builder-v2
+msgid "Fixed Height"
+msgstr ""
+
+#: core:universal-builder-v2
+msgid "Fixed Height (px)"
+msgstr ""
+
+#: core:universal-builder-v2
+msgid "Font Family"
+msgstr ""
+
+#: core:universal-builder-v2
+msgid "Frosted Glass"
+msgstr ""
+
+#: core:universal-builder-v2
+msgid "Full Screen Height"
+msgstr ""
+
+#: core:universal-builder-v2
+msgid "Grid Cards"
+msgstr ""
+
+#: core:universal-builder-v2
+msgid "H2 Only"
+msgstr ""
+
+#: core:universal-builder-v2
+msgid "Heading Depth"
+msgstr ""
+
+#: core:universal-builder-v2
+msgid "Heading Font"
+msgstr ""
+
+#: core:universal-builder-v2
+msgid "Heading Label"
+msgstr ""
+
+#: core:universal-builder-v2
+msgid "Highlight Badge"
+msgstr ""
+
+#: core:universal-builder-v2
+msgid "Highlight Row"
+msgstr ""
+
+#: core:universal-builder-v2
+msgid "Hours"
+msgstr ""
+
+#: core:universal-builder-v2
+msgid "Included Features"
+msgstr ""
+
+#: core:universal-builder-v2
+msgid "Inline Expand"
+msgstr ""
+
+#: core:universal-builder-v2
+msgid "Last"
+msgstr ""
+
+#: core:universal-builder-v2
+msgid "Layer 10"
+msgstr ""
+
+#: core:universal-builder-v2
+msgid "Layer 20"
+msgstr ""
+
+#: core:universal-builder-v2
+msgid "Layer 30"
+msgstr ""
+
+#: core:universal-builder-v2
+msgid "Left Rail"
+msgstr ""
+
+#: core:universal-builder-v2
+msgid "Letter Spacing"
+msgstr ""
+
+#: core:universal-builder-v2
+msgid "Line Height"
+msgstr ""
+
+#: core:universal-builder-v2
+msgid "Load embedded media"
+msgstr ""
+
+#: core:universal-builder-v2
+msgid "Marquee Speed"
+msgstr ""
+
+#: core:universal-builder-v2
+msgid "Menu / Price List"
+msgstr ""
+
+#: core:universal-builder-v2
+msgid "Minimal Inline"
+msgstr ""
+
+#: core:universal-builder-v2
+msgid "Minutes"
+msgstr ""
+
+#: core:universal-builder-v2
+msgid "Mobile Drawer Style"
+msgstr ""
+
+#: core:universal-builder-v2
+msgid "Monospace"
+msgstr ""
+
+#: core:universal-builder-v2
+msgid "None (1.0)"
+msgstr ""
+
+#: core:universal-builder-v2
+msgid "Normal"
+msgstr ""
+
+#: core:universal-builder-v2
+msgid "Number Cards"
+msgstr ""
+
+#: core:universal-builder-v2
+msgid "Pill Badges"
+msgstr ""
+
+#: core:universal-builder-v2
+msgid "Plan Name"
+msgstr ""
+
+#: core:universal-builder-v2
+msgid "Pricing Card"
+msgstr ""
+
+#: core:universal-builder-v2
+msgid "Privacy Poster Image (Click-to-Load)"
+msgstr ""
+
+#: core:universal-builder-v2
+msgid "Radial Spotlight"
+msgstr ""
+
+#: core:universal-builder-v2
+msgid "Relaxed (1.625)"
+msgstr ""
+
+#: core:universal-builder-v2
+msgid "Responsive Table"
+msgstr ""
+
+#: core:universal-builder-v2
+msgid "Row Span (Bento Grid)"
+msgstr ""
+
+#: core:universal-builder-v2
+msgid "Scroll Reveal"
+msgstr ""
+
+#: core:universal-builder-v2
+msgid "Scrolling Marquee"
+msgstr ""
+
+#: core:universal-builder-v2
+msgid "Seconds"
+msgstr ""
+
+#: core:universal-builder-v2
+msgid "Section Heading"
+msgstr ""
+
+#: core:universal-builder-v2
+msgid "Slide-Over Left"
+msgstr ""
+
+#: core:universal-builder-v2
+msgid "Slide-Over Right"
+msgstr ""
+
+#: core:universal-builder-v2
+msgid "Slow"
+msgstr ""
+
+#: core:universal-builder-v2
+msgid "Snug (1.375)"
+msgstr ""
+
+#: core:universal-builder-v2
+msgid "Spacious (7rem)"
+msgstr ""
+
+#: core:universal-builder-v2
+msgid "Specification & Menu List"
+msgstr ""
+
+#: core:universal-builder-v2
+msgid "Specification Rows"
+msgstr ""
+
+#: core:universal-builder-v2
+msgid "Stack Layer (Z-Index)"
+msgstr ""
+
+#: core:universal-builder-v2
+msgid "Sticky Offset"
+msgstr ""
+
+#: core:universal-builder-v2
+msgid "Subtitle / Tag"
+msgstr ""
+
+#: core:universal-builder-v2
+msgid "Summary"
+msgstr ""
+
+#: core:universal-builder-v2
+msgid "Surface Fade"
+msgstr ""
+
+#: core:universal-builder-v2
+msgid "Table of Contents"
+msgstr ""
+
+#: core:universal-builder-v2
+msgid "Target Date & Time"
+msgstr ""
+
+#: core:universal-builder-v2
+msgid "Tight"
+msgstr ""
+
+#: core:universal-builder-v2
+msgid "Tight (1.25)"
+msgstr ""
+
+#: core:universal-builder-v2
+msgid "Tight (1rem)"
+msgstr ""
+
+#: core:universal-builder-v2
+msgid "Title / Label"
+msgstr ""
+
+#: core:universal-builder-v2
+msgid "Up to H3"
+msgstr ""
+
+#: core:universal-builder-v2
+msgid "Up to H4"
+msgstr ""
+
+#: core:universal-builder-v2
+msgid "Uppercase"
+msgstr ""
+
+#: core:universal-builder-v2
+msgid "Value / Price"
+msgstr ""
+
+#: core:universal-builder-v2
+msgid "Visual Style"
+msgstr ""
+
+#: core:universal-builder-v2
+msgid "Widest"
+msgstr ""
+
+#: admin:builder.inspector.invalid_css_classes
+msgid "CSS classes may only contain ASCII letters, numbers, spaces, '-' or '_' (max 256)."
+msgstr ""
+
+msgid "123456"
+msgstr ""
+
+msgid "2FA Off"
+msgstr ""
+
+msgid "2FA On"
+msgstr ""
+
+msgid "2FA setup only"
+msgstr ""
+
+msgid "2FA"
+msgstr ""
+
+msgid "6-digit authenticator code"
+msgstr ""
+
+msgid "6-digit verification code"
+msgstr ""
+
+msgid "Action failed."
+msgstr ""
+
+msgid "Active sessions for {{username}}"
+msgstr ""
+
+msgid "Active sessions"
+msgstr ""
+
+msgid "Active sign-in sessions"
+msgstr ""
+
+msgid "Authentication security policy updated."
+msgstr ""
+
+msgid "Authenticator or recovery code"
+msgstr ""
+
+msgid "Back to sign in"
+msgstr ""
+
+msgid "Browser session"
+msgstr ""
+
+msgid "Choose a new strong password for your OpenDash account."
+msgstr ""
+
+msgid "Confirm disable"
+msgstr ""
+
+msgid "Confirm reset 2FA"
+msgstr ""
+
+msgid "Confirmed"
+msgstr ""
+
+msgid "Copy all"
+msgstr ""
+
+msgid "Copy key"
+msgstr ""
+
+msgid "Could not confirm two-factor code."
+msgstr ""
+
+msgid "Could not disable two-factor authentication."
+msgstr ""
+
+msgid "Could not load active sessions."
+msgstr ""
+
+msgid "Could not load authentication security policy."
+msgstr ""
+
+msgid "Could not load two-factor authentication status."
+msgstr ""
+
+msgid "Could not load two-factor status."
+msgstr ""
+
+msgid "Could not load user sessions."
+msgstr ""
+
+msgid "Could not regenerate recovery codes."
+msgstr ""
+
+msgid "Could not request password reset."
+msgstr ""
+
+msgid "Could not reset password."
+msgstr ""
+
+msgid "Could not reset two-factor authentication."
+msgstr ""
+
+msgid "Could not revoke session."
+msgstr ""
+
+msgid "Could not revoke user session."
+msgstr ""
+
+msgid "Could not revoke user sessions."
+msgstr ""
+
+msgid "Could not save authentication security policy."
+msgstr ""
+
+msgid "Could not sign out other devices."
+msgstr ""
+
+msgid "Could not start two-factor setup."
+msgstr ""
+
+msgid "Could not verify two-factor code."
+msgstr ""
+
+msgid "Current password (required to change email)"
+msgstr ""
+
+msgid "Current session"
+msgstr ""
+
+msgid "Device / Session"
+msgstr ""
+
+msgid "Disable 2FA"
+msgstr ""
+
+msgid "Disable two-factor authentication"
+msgstr ""
+
+msgid "Disabled 2FA and revoked sessions for {{username}}."
+msgstr ""
+
+msgid "Download .txt"
+msgstr ""
+
+msgid "Each code can only be used once if you lose access to your authenticator app. Store them securely offline."
+msgstr ""
+
+msgid "Email (optional)"
+msgstr ""
+
+msgid "Email password reset is not configured yet. Ask a site administrator to configure Email Notifications, or use offline CLI recovery on the server."
+msgstr ""
+
+msgid "Enable 2FA on your Admin account before requiring it site-wide."
+msgstr ""
+
+msgid "Enable 2FA"
+msgstr ""
+
+msgid "Enforcement mode"
+msgstr ""
+
+msgid "Enter 6-digit code from app to confirm"
+msgstr ""
+
+msgid "Enter the 6-digit verification code from your authenticator app or a recovery code."
+msgstr ""
+
+msgid "Enter your account username or email address to receive a password reset link."
+msgstr ""
+
+msgid "Enter your two-factor verification code."
+msgstr ""
+
+msgid "Expires"
+msgstr ""
+
+msgid "Forgot password"
+msgstr ""
+
+msgid "Forgot password?"
+msgstr ""
+
+msgid "Generate new codes"
+msgstr ""
+
+msgid "Generated fresh recovery codes. Previous codes no longer work."
+msgstr ""
+
+msgid "Go to 2FA setup"
+msgstr ""
+
+msgid "IP address"
+msgstr ""
+
+msgid "Last active"
+msgstr ""
+
+msgid "Loading active sessions..."
+msgstr ""
+
+msgid "Loading security policy..."
+msgstr ""
+
+msgid "Loading two-factor status..."
+msgstr ""
+
+msgid "No active sessions found."
+msgstr ""
+
+msgid "Optional per account"
+msgstr ""
+
+msgid "Or enter this setup key manually:"
+msgstr ""
+
+msgid "Please enter a valid reset token from your email."
+msgstr ""
+
+msgid "Protect your account with an authenticator app (Google Authenticator, 1Password, Authy)."
+msgstr ""
+
+msgid "Recovery code"
+msgstr ""
+
+msgid "Recovery email (optional)"
+msgstr ""
+
+msgid "Regenerate recovery codes"
+msgstr ""
+
+msgid "Required for Admins"
+msgstr ""
+
+msgid "Required for all accounts (Admin & Editor)"
+msgstr ""
+
+msgid "Reset 2FA for {{username}}"
+msgstr ""
+
+msgid "Reset 2FA"
+msgstr ""
+
+msgid "Reset token"
+msgstr ""
+
+msgid "Review browsers and devices currently signed in to your account."
+msgstr ""
+
+msgid "Revoke all sessions and API tokens for {{username}}?"
+msgstr ""
+
+msgid "Revoke all sessions"
+msgstr ""
+
+msgid "Revoke this session for {{username}}?"
+msgstr ""
+
+msgid "Revoked {{count}} active session(s)."
+msgstr ""
+
+msgid "Save 2FA policy"
+msgstr ""
+
+msgid "Save your 2FA recovery codes"
+msgstr ""
+
+msgid "Save your recovery codes"
+msgstr ""
+
+msgid "Scan QR code with your authenticator app"
+msgstr ""
+
+msgid "Security & 2FA"
+msgstr ""
+
+msgid "Send reset instructions"
+msgstr ""
+
+msgid "Session revoked."
+msgstr ""
+
+msgid "Sessions for {{username}}"
+msgstr ""
+
+msgid "Sessions"
+msgstr ""
+
+msgid "Sessions: {{username}}"
+msgstr ""
+
+msgid "Set new password"
+msgstr ""
+
+msgid "Sign out all other devices and revoke personal API tokens?"
+msgstr ""
+
+msgid "Sign out all other devices"
+msgstr ""
+
+msgid "Sign out and continue"
+msgstr ""
+
+msgid "Sign out and revoke this session immediately?"
+msgstr ""
+
+msgid "Sign out before resetting password"
+msgstr ""
+
+msgid "Signed out {{count}} other session(s)."
+msgstr ""
+
+msgid "Start 2FA setup"
+msgstr ""
+
+msgid "This disables two-factor authentication, clears recovery codes, and revokes all active sessions for this account."
+msgstr ""
+
+msgid "Two-factor authentication (2FA) is required by your site's security policy before accessing other workspace tools."
+msgstr ""
+
+msgid "Two-factor authentication (TOTP)"
+msgstr ""
+
+msgid "Two-factor authentication QR code"
+msgstr ""
+
+msgid "Two-factor authentication has been disabled."
+msgstr ""
+
+msgid "Two-factor authentication is now enabled. Save your recovery codes."
+msgstr ""
+
+msgid "Two-factor authentication policy (2FA)"
+msgstr ""
+
+msgid "Two-factor authentication"
+msgstr ""
+
+msgid "Unused recovery codes: {{count}}"
+msgstr ""
+
+msgid "Use a recovery code instead"
+msgstr ""
+
+msgid "Use authenticator 6-digit code instead"
+msgstr ""
+
+msgid "Username or email"
+msgstr ""
+
+msgid "Verify and sign in"
+msgstr ""
+
+msgid "XXXX-XXXX-XXXX"
+msgstr ""
+
+msgid "You are currently signed in as {{username}}. Sign out first if you want to use a password reset link, or update your password from your profile."
+msgstr ""
+
+msgid "Your Admin password"
+msgstr ""
+
+msgid "admin or name@example.com"
+msgstr ""
+
+msgid "name@example.com"
+msgstr ""
+
+msgid "mfa_setup_required: Account must configure two-factor authentication (2FA) before using an API token."
+msgstr ""
+
+msgid "mfa_setup_required: Account must configure two-factor authentication (2FA) before accessing the system."
+msgstr ""
+
+msgid "Referenced 2FA auth secret file is missing; snapshot aborted."
+msgstr ""
+
+msgid "cannot_self_reset_2fa: You cannot reset your own 2FA from user administration."
+msgstr ""
+
+msgid "Please enter a valid username or email address."
+msgstr ""
+
+msgid "invalid_or_expired_reset_token: The password reset link is invalid or has expired."
+msgstr ""
+
+msgid "Sign-in session not found."
+msgstr ""
+
+msgid "invalid_2fa_challenge: The two-factor authentication challenge is invalid or has expired."
+msgstr ""
+
+msgid "two_factor_already_enabled: Two-factor authentication (2FA) is already enabled on this account."
+msgstr ""
+
+msgid "Could not generate the two-factor authentication URI."
+msgstr ""
+
+msgid "Could not generate the two-factor authentication QR code."
+msgstr ""
+
+msgid "username, email or role is required."
+msgstr ""
+
+msgid "username, email or new_password is required."
+msgstr ""
+
+msgid "TOTP Base32 secret is invalid."
+msgstr ""
+
+msgid "TOTP secret is shorter than 80 bits."
+msgstr ""
+
+msgid "Could not serialize 2FA secret."
+msgstr ""
+
+msgid "Corrupt 2FA secret file."
+msgstr ""
+
+msgid "Unsupported 2FA secret version."
+msgstr ""
+
+msgid "Corrupt 2FA secret key."
+msgstr ""
+
+msgid "Invalid 2FA secret length."
+msgstr ""
+
+msgid "email_already_in_use: This email address is already used by another account."
+msgstr ""
+
+msgid "User account no longer exists."
+msgstr ""
+
+msgid "admin_2fa_required_before_policy: Enable two-factor authentication (2FA) on your Admin account before requiring it site-wide."
+msgstr ""
+
+msgid "Authentication security policy has been updated; please reload."
+msgstr ""
+
+msgid "invalid_current_password: Enter your current password to change your email or password."
+msgstr ""
+
+msgid "two_factor_not_pending: Two-factor authentication setup has not been started."
+msgstr ""
+
+msgid "invalid_2fa_code: The 6-digit verification code is incorrect or expired."
+msgstr ""
+
+msgid "policy_requires_2fa: The current security policy requires 2FA on this account."
+msgstr ""
+
+msgid "two_factor_not_enabled: Two-factor authentication (2FA) is not enabled on this account."
+msgstr ""
+
+msgid "invalid_2fa_code: The two-factor or recovery code is incorrect."
+msgstr ""
+
+msgid "invalid_2fa_code: A valid 6-digit TOTP code from your authenticator app is required."
+msgstr ""
+
+msgid "invalid_2fa_code: The two-factor verification code is incorrect."
+msgstr ""
+
+msgid "Restored database has invalid 2FA configuration without a secret reference."
+msgstr ""
+
+msgid "The restore copy is missing a 2FA secret file referenced in the DB."
 msgstr ""

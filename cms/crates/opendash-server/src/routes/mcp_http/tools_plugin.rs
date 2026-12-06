@@ -5,16 +5,17 @@ use opendash_core::api_auth::ApiScope;
 use serde_json::{Value, json};
 
 use crate::{
-    auth::{SessionContext, require_api_scope, require_api_scope_for_mutation},
+    auth::{SessionContext, require_admin_api_scope, require_admin_api_scope_for_mutation},
     operations::MutationLease,
     routes::api_v1::record_bearer_audit,
     routes::plugin::{list_plugins_enriched, toggle_plugin_state},
+    routes::themes::binary_payload::parse_base64_encoding_param,
     state::AppState,
     storage::plugin::{
-        PluginBatchFileOp, apply_plugin_files_batch, create_folder_plugin, delete_plugin_text_file,
-        list_plugin_dir_files, read_plugin_text_file, reload_plugin_from_disk,
-        resolve_editable_plugin, sanitize_plugin_rel_path, validate_plugin_on_disk,
-        write_plugin_text_file,
+        PluginBatchFileOp, PluginPutFileBody, apply_plugin_files_batch_with_binary_limit,
+        create_folder_plugin, delete_plugin_text_file, list_plugin_dir_files,
+        read_plugin_file_payload, reload_plugin_from_disk, resolve_editable_plugin,
+        sanitize_plugin_rel_path, validate_plugin_on_disk, write_plugin_file_bytes,
     },
 };
 
@@ -27,7 +28,7 @@ async fn require_plugin_write(
     state: &AppState,
     headers: &HeaderMap,
 ) -> Result<(SessionContext, MutationLease), Value> {
-    let actor = require_api_scope_for_mutation(
+    let actor = require_admin_api_scope_for_mutation(
         headers,
         &state.db,
         &state.recovery,
@@ -59,7 +60,7 @@ pub async fn handle(name: &str, args: &Value, state: &AppState, headers: &Header
 }
 
 async fn list_plugins(state: &AppState, headers: &HeaderMap) -> Value {
-    if let Err(e) = require_api_scope(headers, &state.db, ApiScope::SiteRead).await {
+    if let Err(e) = require_admin_api_scope(headers, &state.db, ApiScope::SiteRead).await {
         return err_text(e.1.to_string());
     }
     match list_plugins_enriched(state).await {
@@ -98,7 +99,7 @@ async fn create_plugin(state: &AppState, headers: &HeaderMap, args: &Value) -> V
 }
 
 async fn list_plugin_files(state: &AppState, headers: &HeaderMap, args: &Value) -> Value {
-    if let Err(e) = require_api_scope(headers, &state.db, ApiScope::SiteRead).await {
+    if let Err(e) = require_admin_api_scope(headers, &state.db, ApiScope::SiteRead).await {
         return err_text(e.1.to_string());
     }
     let Some(slug) = args.get("slug").and_then(Value::as_str) else {
@@ -135,7 +136,7 @@ async fn list_plugin_files(state: &AppState, headers: &HeaderMap, args: &Value) 
 }
 
 async fn read_plugin_file(state: &AppState, headers: &HeaderMap, args: &Value) -> Value {
-    if let Err(e) = require_api_scope(headers, &state.db, ApiScope::SiteRead).await {
+    if let Err(e) = require_admin_api_scope(headers, &state.db, ApiScope::SiteRead).await {
         return err_text(e.1.to_string());
     }
     let (Some(slug), Some(raw_path)) = (
@@ -144,6 +145,11 @@ async fn read_plugin_file(state: &AppState, headers: &HeaderMap, args: &Value) -
     ) else {
         return err_text("`slug` and `path` are required.".into());
     };
+    let force_base64 =
+        match parse_base64_encoding_param(args.get("encoding").and_then(Value::as_str)) {
+            Ok(v) => v,
+            Err(e) => return err_text(e.1.to_string()),
+        };
     let rel_path = match sanitize_plugin_rel_path(raw_path) {
         Ok(p) => p,
         Err(e) => return err_text(e.1.to_string()),
@@ -160,8 +166,16 @@ async fn read_plugin_file(state: &AppState, headers: &HeaderMap, args: &Value) -
         Ok(r) => r,
         Err(e) => return err_text(e.1.to_string()),
     };
-    match read_plugin_text_file(&resolved, &rel_path).await {
-        Ok(file) => ok_json(json!(file)),
+    match read_plugin_file_payload(
+        &resolved,
+        &rel_path,
+        force_base64,
+        crate::plugin::package_asset_sec::MAX_MCP_PLUGIN_BINARY_BYTES,
+        true,
+    )
+    .await
+    {
+        Ok(file) => ok_json(file.json),
         Err(e) => err_text(e.1.to_string()),
     }
 }
@@ -171,20 +185,37 @@ async fn write_plugin_file(state: &AppState, headers: &HeaderMap, args: &Value) 
         Ok(v) => v,
         Err(e) => return e,
     };
-    let (Some(slug), Some(raw_path), Some(content)) = (
+    let (Some(slug), Some(raw_path)) = (
         args.get("slug").and_then(Value::as_str),
         args.get("path").and_then(Value::as_str),
-        args.get("content").and_then(Value::as_str),
     ) else {
-        return err_text("`slug`, `path`, and `content` are required.".into());
+        return err_text("`slug` and `path` are required.".into());
+    };
+    let body = PluginPutFileBody {
+        content: args
+            .get("content")
+            .and_then(Value::as_str)
+            .map(str::to_owned),
+        content_base64: args
+            .get("content_base64")
+            .and_then(Value::as_str)
+            .map(str::to_owned),
     };
     let rel_path = match sanitize_plugin_rel_path(raw_path) {
         Ok(p) => p,
         Err(e) => return err_text(e.1.to_string()),
     };
+    let bytes = match body.decode_bytes(
+        &rel_path,
+        crate::plugin::package_asset_sec::MAX_MCP_PLUGIN_BINARY_BYTES,
+        true,
+    ) {
+        Ok(b) => b,
+        Err(e) => return err_text(e.1.to_string()),
+    };
     let root = state.coordinator.paths().plugins_dir();
     let actor = mcp_actor(&authed);
-    match write_plugin_text_file(state, &root, slug, &rel_path, content, None, &actor).await {
+    match write_plugin_file_bytes(state, &root, slug, &rel_path, &bytes, None, &actor).await {
         Ok(out) => {
             record_bearer_audit(
                 &state.db,
@@ -217,7 +248,17 @@ async fn write_plugin_files(state: &AppState, headers: &HeaderMap, args: &Value)
     };
     let root = state.coordinator.paths().plugins_dir();
     let actor = mcp_actor(&authed);
-    match apply_plugin_files_batch(state, &root, slug, &ops, &actor).await {
+    match apply_plugin_files_batch_with_binary_limit(
+        state,
+        &root,
+        slug,
+        &ops,
+        &actor,
+        crate::plugin::package_asset_sec::MAX_MCP_PLUGIN_BINARY_BYTES,
+        true,
+    )
+    .await
+    {
         Ok(out) => {
             record_bearer_audit(
                 &state.db,
@@ -267,7 +308,7 @@ async fn delete_plugin_file(state: &AppState, headers: &HeaderMap, args: &Value)
 }
 
 async fn validate_plugin(state: &AppState, headers: &HeaderMap, args: &Value) -> Value {
-    if let Err(e) = require_api_scope(headers, &state.db, ApiScope::SiteRead).await {
+    if let Err(e) = require_admin_api_scope(headers, &state.db, ApiScope::SiteRead).await {
         return err_text(e.1.to_string());
     }
     let Some(slug) = args.get("slug").and_then(Value::as_str) else {

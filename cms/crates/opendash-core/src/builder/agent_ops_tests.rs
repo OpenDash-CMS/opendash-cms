@@ -86,6 +86,23 @@ fn build_outline_summarizes_universal_core_blocks() {
                 "core/testimonial",
                 json!({ "quote": "Fast CMS", "author_name": "Ada" }),
             ),
+            mk(
+                "b9",
+                "core/pricing-card",
+                json!({ "name": "Pro", "price": "$29" }),
+            ),
+            mk(
+                "b10",
+                "core/spec-list",
+                json!({ "variant": "menu", "items": [{ "label": "Espresso" }] }),
+            ),
+            mk(
+                "b11",
+                "core/toc",
+                json!({ "title": "Contents", "max_level": "h2" }),
+            ),
+            mk("b12", "core/embed", json!({ "title": "Product Tour" })),
+            mk("b13", "core/countdown", json!({ "label": "Release Day" })),
         ],
     };
     let outline = build_outline(&doc);
@@ -97,4 +114,9 @@ fn build_outline_summarizes_universal_core_blocks() {
     assert_eq!(outline[5].summary.as_deref(), Some("Hello World"));
     assert_eq!(outline[6].summary.as_deref(), Some("v2.0"));
     assert_eq!(outline[7].summary.as_deref(), Some("Fast CMS — Ada"));
+    assert_eq!(outline[8].summary.as_deref(), Some("Pro ($29)"));
+    assert_eq!(outline[9].summary.as_deref(), Some("menu (1 items)"));
+    assert_eq!(outline[10].summary.as_deref(), Some("Contents (max h2)"));
+    assert_eq!(outline[11].summary.as_deref(), Some("Product Tour"));
+    assert_eq!(outline[12].summary.as_deref(), Some("Release Day"));
 }

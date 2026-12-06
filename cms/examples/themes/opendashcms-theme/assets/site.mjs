@@ -5,6 +5,7 @@
 import { initDocsReader } from './docs-reader.mjs';
 import { initCodeCopy } from './code-copy.mjs';
 import { initDocsSearch } from './docs-search.mjs';
+import { initCloudGallery } from './cloud-gallery.mjs';
 
 const CONTROLLERS = new WeakMap();
 
@@ -78,6 +79,7 @@ export function initSite(root = document) {
   initDocsReader(root, signal);
   initCodeCopy(root, signal);
   initDocsSearch(root, signal);
+  initCloudGallery(root, signal);
 
   return controller;
 }

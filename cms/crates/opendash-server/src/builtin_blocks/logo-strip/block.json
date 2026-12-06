@@ -30,9 +30,42 @@
         {
           "value": "grid",
           "label": "Responsive Grid"
+        },
+        {
+          "value": "marquee",
+          "label": "Scrolling Marquee"
         }
       ],
       "default": "row"
+    },
+    {
+      "type": "select",
+      "key": "speed",
+      "label": "Marquee Speed",
+      "options": [
+        {
+          "value": "slow",
+          "label": "Slow"
+        },
+        {
+          "value": "normal",
+          "label": "Normal"
+        },
+        {
+          "value": "fast",
+          "label": "Fast"
+        }
+      ],
+      "default": "normal",
+      "conditions": [
+        [
+          {
+            "field": "layout",
+            "op": "eq",
+            "value": "marquee"
+          }
+        ]
+      ]
     },
     {
       "type": "range",

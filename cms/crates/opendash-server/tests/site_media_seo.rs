@@ -26,6 +26,8 @@ mod seo_metadata;
 mod site_features_e2e;
 #[path = "site_media_seo/sitemap.rs"]
 mod sitemap;
+#[path = "site_media_seo/sitemap_privacy_ingress.rs"]
+mod sitemap_privacy_ingress;
 #[path = "site_media_seo/smtp_notifications.rs"]
 mod smtp_notifications;
 #[path = "site_media_seo/video_delivery.rs"]

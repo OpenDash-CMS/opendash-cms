@@ -87,6 +87,7 @@ pub enum TokenPreset {
     SafeDraftAssistant,
     FullSiteBuilder,
     ThemeDeveloper,
+    FullStackDeveloper,
     ReadOnly,
     Custom,
 }
@@ -97,6 +98,7 @@ impl TokenPreset {
             "safe_draft_assistant" => Some(TokenPreset::SafeDraftAssistant),
             "full_site_builder" => Some(TokenPreset::FullSiteBuilder),
             "theme_developer" => Some(TokenPreset::ThemeDeveloper),
+            "full_stack_developer" => Some(TokenPreset::FullStackDeveloper),
             "read_only" => Some(TokenPreset::ReadOnly),
             "custom" => Some(TokenPreset::Custom),
             _ => None,
@@ -135,6 +137,10 @@ impl TokenPreset {
                 ApiScope::ThemeCodeWrite,
                 ApiScope::McpAccess,
             ],
+            TokenPreset::FullStackDeveloper => oauth_supported_scopes()
+                .iter()
+                .filter_map(|s| ApiScope::from_str(s))
+                .collect(),
             TokenPreset::ReadOnly => vec![ApiScope::SiteRead, ApiScope::ContentRead],
             TokenPreset::Custom => Vec::new(),
         }
@@ -255,6 +261,13 @@ mod tests {
         let full = resolve_requested_scopes(Some("full_site_builder"), None).unwrap();
         assert!(!scopes_grant(&full, ApiScope::ThemeCodeWrite));
         assert!(scopes_grant(&full, ApiScope::PluginCodeWrite));
+        let full_stack = resolve_requested_scopes(Some("full_stack_developer"), None).unwrap();
+        assert_eq!(full_stack.len(), oauth_supported_scopes().len());
+        assert!(!has_legacy_admin(&full_stack));
+        for scope_name in oauth_supported_scopes() {
+            let scope = ApiScope::from_str(scope_name).unwrap();
+            assert!(scopes_grant(&full_stack, scope));
+        }
         assert!(!oauth_supported_scopes().contains(&"admin"));
         assert!(oauth_supported_scopes().contains(&"theme_code:write"));
         assert!(oauth_supported_scopes().contains(&"plugin_code:write"));

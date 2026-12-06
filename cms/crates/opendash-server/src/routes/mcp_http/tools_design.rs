@@ -2,7 +2,7 @@ use std::{collections::BTreeMap, path::Path};
 
 use axum::http::{HeaderMap, StatusCode};
 use opendash_core::{
-    api_auth::ApiScope,
+    api_auth::{ApiScope, scopes_grant},
     blueprint::{BlueprintApplyMode, SiteBlueprintV1},
     builder::BuilderDocument,
     theme::TemplateCandidate,
@@ -11,11 +11,17 @@ use serde_json::{Value, json};
 
 use crate::{
     app::AppState,
-    auth::{SessionContext, require_api_scope_for_mutation},
-    media::{decode_base64, upload_image_bytes},
+    auth::{
+        AuthMethod, SessionContext, require_admin_api_scope_for_mutation,
+        require_api_scope_for_mutation,
+    },
+    media::{MAX_MEDIA_BYTES, decode_base64_bounded, upload_image_bytes},
     routes::api_v1::record_bearer_audit,
     storage::{
-        blueprint::{BlueprintApplyError, BlueprintApplyOptions, apply_blueprint_with_options},
+        blueprint::{
+            BlueprintApplyError, BlueprintApplyOptions, apply_blueprint_with_options,
+            required_blueprint_scopes,
+        },
         media::list_filtered as list_media_filtered,
         menu::{
             MenuItemInput, create_menu_admin, put_menu_slots_for_locale, update_menu_with_title,
@@ -321,7 +327,7 @@ async fn upload_media(
         .get("data_base64")
         .and_then(Value::as_str)
         .unwrap_or("");
-    let raw_bytes = match decode_base64(data_b64) {
+    let raw_bytes = match decode_base64_bounded(data_b64, MAX_MEDIA_BYTES) {
         Ok(b) => b,
         Err(msg) => return err_text(msg.into()),
     };
@@ -358,9 +364,13 @@ async fn blueprint_apply(
     themes_root: &Path,
     args: &Value,
 ) -> Value {
-    if let Err(e) =
-        require_api_scope_for_mutation(headers, &state.db, &state.recovery, ApiScope::DesignWrite)
-            .await
+    if let Err(e) = require_admin_api_scope_for_mutation(
+        headers,
+        &state.db,
+        &state.recovery,
+        ApiScope::DesignWrite,
+    )
+    .await
     {
         return err_text(e.1.to_string());
     }
@@ -373,16 +383,16 @@ async fn blueprint_apply(
     else {
         return err_text("Invalid 'blueprint' payload.".into());
     };
-    let publishes_commerce = bp.commerce.as_ref().is_some_and(|c| {
-        c.products
-            .iter()
-            .any(|p| p.status.as_deref() == Some("published"))
-    });
-    if publishes_commerce
-        && let Err(e) =
-            crate::auth::require_api_scope(headers, &state.db, ApiScope::ContentPublish).await
-    {
-        return err_text(e.1.to_string());
+    if actor.auth_method == AuthMethod::BearerToken {
+        let scopes = actor.bearer_scopes.as_deref().unwrap_or(&[]);
+        for req_scope in required_blueprint_scopes(&bp) {
+            if !scopes_grant(scopes, req_scope) {
+                return err_text(format!(
+                    "The API token lacks the '{}' scope required for this blueprint.",
+                    req_scope.as_str()
+                ));
+            }
+        }
     }
     let dry_run = args
         .get("dry_run")
@@ -393,15 +403,29 @@ async fn blueprint_apply(
         _ => BlueprintApplyMode::Upsert,
     };
     let opts = BlueprintApplyOptions {
+        assets_root: None,
+        uploads_root: Some(state.media_store.uploads_root()),
         forbid_commerce_admin: true,
-        ..Default::default()
     };
     match apply_blueprint_with_options(&state.db, themes_root, &bp, mode, dry_run, &opts).await {
         Ok(report) => {
             if !dry_run {
                 crate::cache::SiteCacheEpoch::global().bump();
+                let should_refresh_runtime = bp
+                    .theme
+                    .as_ref()
+                    .and_then(|t| t.activate.as_ref())
+                    .is_some()
+                    || !bp.content_types.is_empty()
+                    || !bp.field_groups.is_empty()
+                    || !bp.taxonomies.is_empty();
+                if should_refresh_runtime {
+                    crate::routes::themes::file_editor::refresh_active_theme_runtime(state, true)
+                        .await;
+                }
+                record_bearer_audit(&state.db, actor, "MCP", "blueprint_apply", StatusCode::OK)
+                    .await;
             }
-            record_bearer_audit(&state.db, actor, "MCP", "blueprint_apply", StatusCode::OK).await;
             ok_json(serde_json::to_value(report).unwrap_or_default())
         }
         Err(BlueprintApplyError::Forbidden(msg)) => err_text(msg),

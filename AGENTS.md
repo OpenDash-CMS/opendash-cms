@@ -14,10 +14,10 @@ OpenDash áp dụng **quy trình 7 bước EGM Tinh gọn (Feature Worktree + Te
 5. **Triển khai trọn gói trên Feature Worktree (`feat/<slug>`):**
    - Agent code tuần tự từng Slice theo kế hoạch trên nhánh/worktree riêng `feat/<slug>`.
    - **Tầng 0 giữa các Slice trung gian (`S01..S(n-1)`):** **KHÔNG build binary, KHÔNG chạy test, KHÔNG mở PR lẻ** — chỉ chạy `python cms/scripts/run-tests.py --check` (và `npm --prefix cms/admin run typecheck` nếu sửa Admin) rồi `git commit` checkpoint.
-   - **Gom build & chạy test vào một đợt sau khi code xong toàn bộ tính năng:** chạy Tầng 1 (`check-standards.py`, `check-plans.py`, `rustfmt --check`, `npm run build` nếu sửa Admin, `run-tests.py --changed`, E2E của tính năng) kèm 1 lượt kiểm tra drift gọn (`/egm-drift-report`) ngay trên `feat/<slug>` trước khi mở 1 Feature PR duy nhất.
+   - **Gom build & chạy test vào một đợt sau khi code xong toàn bộ tính năng:** đồng bộ `git fetch origin main && git merge origin/main` **1 lần** trước đợt kiểm chứng duy nhất, sau đó chạy Tầng 1 (`check-tier1-fast.py` / `check-standards.py`, `check-plans.py`, `rustfmt --check`, `npm run build` nếu sửa Admin, `run-tests.py --changed`, E2E của tính năng) kèm 1 lượt kiểm tra drift gọn (`/egm-drift-report`) ngay trên `feat/<slug>` trước khi mở 1 Feature PR duy nhất.
 6. **Báo cáo bằng ngôn ngữ tự nhiên (Agent):** Trình bày rõ ràng trong chat: **các tính năng/hạng mục đã làm xong, kết quả test thực chạy đạt mức nào, giới hạn còn lại (nếu có) và link Feature PR**.
 7. **Chốt, Merge & Dọn Worktree (Owner duyệt → Agent thực hiện):**
-   - Kéo `origin/main` vào `feat/<slug>` 1 lần cuối (nếu `main` đã tiến lên), xác nhận không conflict & test xanh → merge **1 Feature PR duy nhất** vào `main`.
+   - Kéo `origin/main` vào `feat/<slug>` nếu `main` mới tiến lên thêm sau Bước 5 (nếu chưa tiến lên thì dùng luôn kết quả kiểm chứng cuối Bước 5 không cần build/test lại), xác nhận không conflict → merge **1 Feature PR duy nhất** vào `main`.
    - Cập nhật `docs/designs/SITEMAP.md` (`Implemented` hoặc `**Verified**` kèm link [`docs/verification/`](docs/verification/README.md)) + đồng bộ CodeGraph (`codegraph sync` hoặc `node cms/scripts/codegraph-index-docs.mjs`).
    - **Xóa branch, xóa worktree và dọn `cms/target` của feature ngay sau khi merge.**
 
@@ -37,12 +37,12 @@ OpenDash áp dụng **quy trình 7 bước EGM Tinh gọn (Feature Worktree + Te
   - **Mô hình 1 thư mục gốc `main` dùng chung (`Owner Directive 2026-11-30`):**
     - Tất cả agent trên cùng một máy dùng chung **1 thư mục repo gốc duy nhất**, luôn giữ sạch ở `main` cho Demo site (`dev.py` / [`docs/operations/live-main-demo.md`](docs/operations/live-main-demo.md)). **Cấm agent sửa code hoặc `git checkout`/`git switch` trực tiếp trong thư mục `main`.**
     - Tạo worktree ở thư mục anh em bên ngoài (`../worktrees/<agent>-<slug>`) từ `origin/main` bằng:
-      `python3 cms/scripts/worktree.py create <slug> --agent <Agent>`
-    - Khi chạy server/E2E trong worktree: luôn dùng cổng động/riêng và site root tạm, không đụng cổng hay `database/`/`runtime/` của demo site ở `main`.
+      `python3 cms/scripts/worktree.py create <slug> --agent <Agent>` *(tự chia sẻ `.cargo-target-<agent>` cho lane tuần tự, tự tách isolated khi agent đã có worktree đang mở; truyền `--isolated-target` để ép tách riêng).*
+    - Khi chạy binary/server/E2E trong worktree dùng shared target cache: **bắt buộc** truyền `--site <dir>` hoặc `OPENDASH_SITE_ROOT=<dir>` với cổng động/riêng, không đụng cổng hay `database/`/`runtime/` của demo site ở `main`.
     - Sau khi merge ở Bước 7, dọn ngay bằng:
-      `python3 cms/scripts/worktree.py remove <slug> --agent <Agent> --delete-branch`
+      `python3 cms/scripts/worktree.py remove <slug> --agent <Agent> --delete-branch` *(kèm `worktree.py clean-cache --agent <Agent>` khi đổi sang máy khác/dọn cache)*
   - **Đặt trước số migration** ngay tại Bước 2 để các nhánh không trùng số khi merge.
-  - **Đóng băng đồng bộ giữa chừng:** trong lúc đang code S01–Sn không kéo `origin/main` liên tục (tránh mất cache compile Rust); chỉ sync `origin/main` **1 lần** ở cuối Bước 5 / Bước 7.
+  - **Đóng băng đồng bộ giữa chừng:** trong lúc đang code S01–Sn không kéo `origin/main` liên tục (tránh mất cache compile Rust); chỉ sync `origin/main` **1 lần** ngay trước đợt Tầng 1 cuối Bước 5 (và Bước 7 nếu `main` có commit mới).
   - Giới hạn tối đa **2–3 worktree active/máy** và dọn worktree + `cms/target` ngay sau khi merge ở Bước 7.
 - **Default to Action (`Owner Directive 2026-11-21`):** Làm trọn luồng trong thẩm quyền [ADR-0010](docs/decisions/ADR-0010-agent-project-and-merge-authority.md) trong cùng một lượt. Chỉ dừng ở **2 cổng Owner** (Bước 4 duyệt spec và Bước 7 chốt merge) hoặc khi: (a) cần **Owner quyết định** đổi PRD/schema/bảo mật; (b) có ≥ 2 hướng trái ngược không suy được từ repo; (c) gặp Blocker thật sự hoặc 2 lượt lỗi/CI fail liên tiếp.
 - **Không trả lời thụ động:** Tự kiểm tra repo/branch/PR live trước và đề xuất sẵn phương án mặc định.
@@ -71,12 +71,10 @@ OpenDash áp dụng **quy trình 7 bước EGM Tinh gọn (Feature Worktree + Te
 python3 cms/scripts/run-tests.py --check
 # (+ `npm --prefix cms/admin run typecheck` nếu sửa Admin)
 
-# Tầng 1 (một đợt khi code xong toàn bộ tính năng, trước Bước 6):
-python3 cms/scripts/check-standards.py && python3 cms/scripts/check-standards.py --self-test
-python3 cms/scripts/check-plans.py && python3 cms/scripts/check-plans.py --self-test
-python3 .agents/scripts/check-agent-artifacts.py
-cargo fmt --manifest-path cms/Cargo.toml --all --check
-# (+ `npm --prefix cms/admin run build && node cms/scripts/check-i18n.mjs --strict` nếu sửa cms/admin/)
+# Tầng 1 (một đợt khi code xong toàn bộ tính năng, sau khi sync origin/main cuối Bước 5):
+python3 cms/scripts/check-tier1-fast.py
+# (Hoặc chạy từng cổng CI tương đương: check-standards.py [+ --self-test], check-plans.py [+ --self-test], check-agent-artifacts.py, bump-version.py --self-test, run-tests.py --self-test, worktree.py --self-test, cargo fmt --all --check, node cms/scripts/check-i18n.mjs --strict, git diff --check)
+# (+ `npm --prefix cms/admin run build` nếu sửa cms/admin/)
 python3 cms/scripts/run-tests.py --changed
 # Khi sửa schema/migration, kiểm ngân sách compiled schema và hiện cảnh báo 75%:
 cargo test --manifest-path cms/Cargo.toml -p opendash-server --bin opendash storage::restore::budget_tests::compiled_schema_budget -- --nocapture

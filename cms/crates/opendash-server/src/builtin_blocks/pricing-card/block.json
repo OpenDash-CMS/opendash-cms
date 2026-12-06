@@ -1,0 +1,74 @@
+{
+  "schema_version": 1,
+  "id": "core/pricing-card",
+  "title": "Pricing Card",
+  "category": "marketing",
+  "icon": "star",
+  "render": "render.html",
+  "supports_children": false,
+  "allowed_contexts": ["*", "!loop_item"],
+  "fields": [
+    { "type": "text", "key": "name", "label": "Plan Name", "required": true, "max_chars": 80, "default": "Pro" },
+    { "type": "text", "key": "badge", "label": "Highlight Badge", "max_chars": 40, "default": "" },
+    { "type": "text", "key": "price", "label": "Price", "required": true, "max_chars": 32, "default": "$29" },
+    { "type": "text", "key": "period", "label": "Billing Period", "max_chars": 32, "default": "/ month" },
+    { "type": "textarea", "key": "description", "label": "Summary", "rows": 2, "max_chars": 280, "default": "Everything needed to launch fast and scale cleanly." },
+    {
+      "type": "repeater",
+      "key": "features",
+      "label": "Included Features",
+      "min_items": 1,
+      "max_items": 16,
+      "button_label": "Add feature",
+      "item_label_field": "text",
+      "default": [
+        { "text": "Unlimited projects", "included": true },
+        { "text": "Custom domain & SSL", "included": true },
+        { "text": "Priority support", "included": true }
+      ],
+      "fields": [
+        { "type": "text", "key": "text", "label": "Feature", "required": true, "max_chars": 160, "default": "Included feature" },
+        { "type": "boolean", "key": "included", "label": "Included", "default": true }
+      ]
+    },
+    {
+      "type": "link",
+      "key": "cta",
+      "label": "Call To Action",
+      "default": { "url": "/contact", "label": "Get Started", "new_tab": false, "nofollow": false }
+    },
+    {
+      "type": "select",
+      "key": "cta_variant",
+      "label": "Button Style",
+      "options": [
+        { "value": "primary", "label": "Primary" },
+        { "value": "contrast", "label": "Contrast" },
+        { "value": "outline", "label": "Outline" },
+        { "value": "secondary", "label": "Secondary" }
+      ],
+      "default": "primary"
+    },
+    { "type": "boolean", "key": "featured", "label": "Featured Plan", "default": false },
+    {
+      "type": "select",
+      "key": "tone",
+      "label": "Surface Tone",
+      "options": [
+        { "value": "default", "label": "Default" },
+        { "value": "muted", "label": "Surface Alt" },
+        { "value": "contrast", "label": "Contrast Dark" }
+      ],
+      "default": "default"
+    },
+    {
+      "type": "spacing",
+      "key": "padding",
+      "label": "Padding",
+      "property": "padding",
+      "unit": "px",
+      "responsive": true,
+      "default": { "top": 28, "right": 24, "bottom": 28, "left": 24 }
+    }
+  ]
+}

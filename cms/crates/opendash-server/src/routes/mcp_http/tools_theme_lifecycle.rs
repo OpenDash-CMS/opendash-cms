@@ -14,8 +14,9 @@ use crate::{
     routes::{
         api_v1::record_bearer_audit,
         themes::{
-            ThemeStoreRoot, file_editor::refresh_active_theme_runtime,
-            file_editor_fs::ensure_writable,
+            ThemeStoreRoot,
+            file_editor::refresh_active_theme_runtime,
+            file_editor_helpers::{ThemeFileOpError, execute_reload_theme},
         },
     },
     storage::{
@@ -98,32 +99,11 @@ pub(super) async fn reload_theme(
     let Some(slug) = args.get("slug").and_then(Value::as_str) else {
         return err_text("`slug` is required.".into());
     };
-    let resolved = match resolve_editable_theme(
-        &state.db,
-        themes_root,
-        slug.trim(),
-        state.recovery.is_safe_mode(),
-    )
-    .await
-    {
-        Ok(r) => r,
-        Err(e) => return err_text(e.1.to_string()),
-    };
-    let (folder_slug, dir) = match ensure_writable(&resolved, state.recovery.is_safe_mode()) {
-        Ok(v) => v,
-        Err(e) => return err_text(e.1.to_string()),
-    };
-    let files = {
-        let _guard = crate::package_fs::gate().read().await;
-        match crate::theme::load_theme_files_from_dir(dir) {
-            Ok(f) => f,
-            Err(e) => return err_text(e),
-        }
-    };
-    let (content_digest, file_digests) = compute_canonical_file_map_digest(&files);
-    let pkg = match validate_theme_files_detailed(files) {
-        Ok(p) => p,
-        Err(val) => {
+    let audit = mcp_actor(&authed);
+    let outcome = match execute_reload_theme(state, themes_root, slug.trim(), &audit).await {
+        Ok(out) => out,
+        Err(ThemeFileOpError::Api(e)) => return err_text(e.1.to_string()),
+        Err(ThemeFileOpError::Validation(val)) => {
             return err_text(
                 serde_json::to_string_pretty(&json!({
                     "error": val.summary,
@@ -133,34 +113,14 @@ pub(super) async fn reload_theme(
             );
         }
     };
-    let audit = mcp_actor(&authed);
-    let is_active = {
-        let _guard = crate::package_fs::gate().write().await;
-        match sync_theme_metadata_after_disk_change(
-            &state.db,
-            themes_root,
-            &resolved.theme_id,
-            folder_slug,
-            Some((&pkg, &file_digests, &content_digest)),
-            &audit,
-            "theme_reload",
-            None,
-        )
-        .await
-        {
-            Ok(a) => a,
-            Err(e) => return err_text(e.1.to_string()),
-        }
-    };
-    refresh_active_theme_runtime(state, is_active).await;
     record_bearer_audit(&state.db, &authed, "MCP", "reload_theme", StatusCode::OK).await;
     ok_json(json!({
         "reloaded": true,
-        "theme_id": resolved.theme_id,
-        "folder_slug": folder_slug,
-        "version": pkg.manifest.version,
-        "is_active": is_active,
-        "content_digest": content_digest,
+        "theme_id": outcome.theme_id,
+        "folder_slug": outcome.folder_slug,
+        "version": outcome.version,
+        "is_active": outcome.is_active,
+        "content_digest": outcome.content_digest,
     }))
 }
 

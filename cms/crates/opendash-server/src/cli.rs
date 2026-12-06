@@ -24,7 +24,9 @@ fn has_flag(args: &[OsString], flag: &str) -> bool {
     args.iter().any(|a| a == flag)
 }
 
-/// Dispatches CLI subcommands (`--help`, `--version`, `check`, `new`, `pack`, `theme`, `logs`, `token`, `schema`, `docs`, `blueprint`, `mcp`). Returns `Some(exit_code)` when handled.
+pub mod auth;
+
+/// Dispatches CLI subcommands (`--help`, `--version`, `auth`, `check`, `new`, `pack`, `theme`, `logs`, `token`, `schema`, `docs`, `blueprint`, `mcp`). Returns `Some(exit_code)` when handled.
 pub fn try_run_subcommand(args: &[OsString]) -> Option<i32> {
     if args.iter().any(crate::cli_dev::is_help_flag) {
         return Some(crate::cli_dev::print_help());
@@ -47,6 +49,7 @@ pub fn try_run_subcommand(args: &[OsString]) -> Option<i32> {
         "docs" => Some(run_docs_subcommand(&args[1..])),
         "blueprint" => Some(run_blueprint_subcommand(&args[1..])),
         "seed" => Some(run_seed_subcommand(&args[1..])),
+        "auth" => Some(auth::run(&args[1..])),
         "mcp" => Some(crate::mcp::run_mcp_stdio()),
         _ => None,
     }
@@ -200,7 +203,7 @@ fn execute_blueprint_cli(
                 opendash_core::blueprint::BlueprintApplyMode::CreateOnly => "create_only",
             };
             let endpoint = format!(
-                "{}/api/admin/blueprint/apply?dry_run={dry_run}&mode={mode_str}",
+                "{}/api/v1/blueprint/apply?dry_run={dry_run}&mode={mode_str}",
                 base_url.trim_end_matches('/')
             );
             let resp = reqwest::Client::new()
@@ -310,7 +313,7 @@ fn run_token_subcommand(args: &[OsString]) -> i32 {
     let sub = args.first().and_then(|s| s.to_str()).unwrap_or("");
     if sub != "create" {
         eprintln!(
-            "Usage: opendash token create [--user <username>] --name <name> [--expires-days <1..365>] [--json]"
+            "Usage: opendash token create [--user <username>] --name <name> [--preset <safe_draft_assistant|full_site_builder|theme_developer|full_stack_developer|read_only|custom>] [--scopes <s1,s2>] [--expires-days <1..365>] [--json]"
         );
         return 1;
     }

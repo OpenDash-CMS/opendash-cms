@@ -1,0 +1,52 @@
+[
+  {
+    "key": "hero",
+    "label": "Hero Sections",
+    "description": "Above-the-fold split, spotlight, and editorial display hero sections."
+  },
+  {
+    "key": "features",
+    "label": "Features & Bento",
+    "description": "2D Bento grids, icon cards, interactive product tabs, and capability checklists."
+  },
+  {
+    "key": "social-proof",
+    "label": "Social Proof & Logos",
+    "description": "Partner logo marquees, enterprise trust grids, and verified testimonials."
+  },
+  {
+    "key": "stats",
+    "label": "Metrics & Impact",
+    "description": "KPI counter cards and contrast SLA performance bands."
+  },
+  {
+    "key": "pricing",
+    "label": "Pricing & Plans",
+    "description": "Multi-tier SaaS comparison grids and studio retainer tables."
+  },
+  {
+    "key": "specs",
+    "label": "Specs & Menus",
+    "description": "Technical specification matrices and two-column culinary or service menus."
+  },
+  {
+    "key": "faq",
+    "label": "FAQ & Support",
+    "description": "Split support escalation layouts with bordered FAQ accordions."
+  },
+  {
+    "key": "gallery",
+    "label": "Galleries",
+    "description": "Multi-column visual showcases with built-in lightbox inspection."
+  },
+  {
+    "key": "cta",
+    "label": "Call to Action",
+    "description": "Launch countdown banners and high-contrast conversion bands."
+  },
+  {
+    "key": "landing",
+    "label": "Full Pages",
+    "description": "Complete multi-section page starters ready for immediate customization."
+  }
+]

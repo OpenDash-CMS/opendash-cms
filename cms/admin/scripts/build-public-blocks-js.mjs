@@ -52,8 +52,8 @@ async function main() {
 
   const code = result.outputFiles[0].text.trim() + '\n';
   const bytes = Buffer.byteLength(code, 'utf8');
-  if (bytes >= 12 * 1024) {
-    throw new Error(`Public blocks JS too large: ${bytes} bytes (limit < 12288)`);
+  if (bytes >= 16 * 1024) {
+    throw new Error(`Public blocks JS too large: ${bytes} bytes (limit < 16384)`);
   }
 
   for (const check of FORBIDDEN_PATTERNS) {

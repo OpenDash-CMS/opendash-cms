@@ -30,7 +30,7 @@ const reactStubPlugin = {
   },
 };
 
-const [{ outputFiles: [routerOut] }, { outputFiles: [menuOut] }] = await Promise.all([
+const [{ outputFiles: [routerOut] }, { outputFiles: [menuOut] }, { outputFiles: [helpersOut] }] = await Promise.all([
   build({
     entryPoints: [fileURLToPath(new URL('../src/shell/router.ts', import.meta.url))],
     bundle: true,
@@ -48,6 +48,14 @@ const [{ outputFiles: [routerOut] }, { outputFiles: [menuOut] }] = await Promise
     target: 'es2022',
     plugins: [reactStubPlugin],
   }),
+  build({
+    entryPoints: [fileURLToPath(new URL('../src/auth/authSessionHelpers.ts', import.meta.url))],
+    bundle: true,
+    write: false,
+    platform: 'node',
+    format: 'esm',
+    target: 'es2022',
+  }),
 ]);
 
 const {
@@ -60,6 +68,11 @@ const {
 const { buildMenuTree, getSiteToolMenuId } = await import(
   `data:text/javascript;base64,${Buffer.from(menuOut.text).toString('base64')}`
 );
+
+const {
+  mandatoryTwoFactorTargetHash,
+  isGuestAllowedHash,
+} = await import(`data:text/javascript;base64,${Buffer.from(helpersOut.text).toString('base64')}`);
 
 test('contact routes normalize canonical #/contact and keep legacy aliases', () => {
   assert.deepEqual(parseAdminRoute('#/contact'), {
@@ -387,6 +400,7 @@ test('buildMenuTree matches reorganized IA order, icons, groups, and clean Edito
   assert.deepEqual(appearance[2].children, [
     { label: 'All patterns', hash: '#/patterns' },
     { label: 'Add pattern', hash: '#/patterns/new' },
+    { label: 'Cloud library', hash: '#/patterns/cloud' },
     { label: 'Template library', hash: '#/appearance/library' },
   ]);
 
@@ -512,4 +526,41 @@ test('Commerce routes, RBAC, and Commerce menu toggle when commerceEnabled', () 
   assert.ok(comm.children.some(c => c.hash === '#/commerce/orders'));
   assert.ok(comm.children.some(c => c.hash === '#/commerce/customers' && c.adminOnly === true));
   assert.ok(comm.children.some(c => c.hash === '#/commerce/discounts' && c.adminOnly === true));
+});
+
+test('auth security routes, profile tab parsing, and mandatory 2FA onboarding lock', () => {
+  const forgot = parseAdminRoute('#/forgot-password');
+  assert.deepEqual(forgot, {
+    view: 'forgot-password',
+    sub: 'forgot-password',
+    rawHash: '#/forgot-password',
+  });
+  assert.equal(isGuestAllowedHash('#/forgot-password', forgot.view), true);
+
+  const reset = parseAdminRoute('#/reset-password?token=abc123');
+  assert.deepEqual(reset, {
+    view: 'reset-password',
+    sub: 'reset-password',
+    resetToken: 'abc123',
+    rawHash: '#/reset-password',
+  });
+  assert.equal(isGuestAllowedHash('#/reset-password?token=abc123', reset.view), true);
+  assert.equal(isRouteAllowed(reset, 'editor'), true);
+
+  const secProfile = parseAdminRoute('#/users/profile?tab=security');
+  assert.deepEqual(secProfile, {
+    view: 'profile',
+    sub: 'profile',
+    tab: 'security',
+    rawHash: '#/users/profile?tab=security',
+  });
+  assert.equal(mandatoryTwoFactorTargetHash(secProfile, true), null);
+
+  const sessionsProfile = parseAdminRoute('#/users/profile?tab=sessions');
+  assert.equal(mandatoryTwoFactorTargetHash(sessionsProfile, true), null);
+
+  const accountProfile = parseAdminRoute('#/users/profile?tab=account');
+  assert.equal(mandatoryTwoFactorTargetHash(accountProfile, true), '#/users/profile?tab=security');
+  assert.equal(mandatoryTwoFactorTargetHash(parseAdminRoute('#/posts'), true), '#/users/profile?tab=security');
+  assert.equal(mandatoryTwoFactorTargetHash(parseAdminRoute('#/posts'), false), null);
 });

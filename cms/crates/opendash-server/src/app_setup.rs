@@ -44,20 +44,32 @@ pub fn build_contact_delivery_services(
     (secret_store, smtp_service, sheet_sync_service)
 }
 
+pub fn build_auth_secret_store(state: &AppState) -> crate::secrets::AuthSecretStore {
+    crate::secrets::AuthSecretStore::new(state.coordinator.paths().auth_secrets_dir())
+}
+
 pub(crate) fn attach_pre_origin_extensions(
     router: axum::Router<crate::state::AppState>,
     state: &AppState,
     secret_store: crate::secrets::SecretStore,
+    auth_secret_store: crate::secrets::AuthSecretStore,
     smtp_service: crate::smtp::SmtpService,
     sheet_sync_service: crate::contact_sheets::SheetSyncService,
     ext_rate_limiter: crate::routes::extensions::ExtensionRouteRateLimiter,
 ) -> axum::Router<crate::state::AppState> {
     router
         .layer(axum::Extension(secret_store))
+        .layer(axum::Extension(auth_secret_store))
         .layer(axum::Extension(smtp_service))
         .layer(axum::Extension(sheet_sync_service))
+        .layer(axum::Extension(std::sync::Arc::new(
+            crate::cloud_library::CloudLibraryService::from_env(state.recovery.clone()),
+        )))
         .layer(axum::Extension(state.recovery.clone()))
         .layer(axum::Extension(state.runtime_config.clone()))
+        .layer(axum::Extension(
+            crate::auth::rate_limit::AuthRateLimiter::new(),
+        ))
         .layer(axum::Extension(
             crate::contact::ContactAdmissionLimiter::new(),
         ))
@@ -87,12 +99,14 @@ pub(crate) fn finalize_app_router(
     trusted_is_https: bool,
 ) -> axum::Router {
     let expected_origin_host = expected_host.clone();
+    let auth_secret_store = build_auth_secret_store(&state);
     let trusted_origin_fallback = trusted_origin.clone();
     let bind_mode = state.runtime_config.bind_mode;
     let router_without_telemetry = attach_pre_origin_extensions(
         router,
         &state,
         secret_store,
+        auth_secret_store,
         smtp_service,
         sheet_sync_service,
         ext_rate_limiter.clone(),
@@ -109,11 +123,11 @@ pub(crate) fn finalize_app_router(
     )
     .layer(axum::middleware::from_fn_with_state(
         state.clone(),
-        crate::i18n::localize_error_response,
+        crate::error_middleware::localize_error_response,
     ))
     .layer(axum::middleware::from_fn_with_state(
         state.clone(),
-        crate::l10n::metadata_response::metadata_response,
+        crate::metadata_response::metadata_response,
     ))
     .fallback(crate::routes::public::public_fallback_with_admin_bar)
     .layer(axum::middleware::from_fn_with_state(

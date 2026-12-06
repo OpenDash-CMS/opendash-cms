@@ -2,7 +2,7 @@
 
 ## Overview
 
-Axum HTTP presentation and request-validation layer for OpenDash, exporting 26 handler modules via [`mod.rs`](mod.rs) and mounted by [`../app.rs`](../app.rs) (`build_router_with_telemetry`). Handlers enforce authentication, RBAC, CSRF tokens, `If-Match` / ETag optimistic concurrency, body size limits, and `AdmittedMutation` maintenance leases while delegating all SQLite queries to [`../storage/README.md`](../storage/README.md).
+Axum HTTP presentation and request-validation layer for OpenDash, exporting 26 handler modules via [`mod.rs`](mod.rs) and mounted by [`../app.rs`](../app.rs) (`build_router_with_telemetry`). Handlers enforce authentication, RBAC, CSRF tokens, `If-Match` / ETag optimistic concurrency, body size limits, and `AdmittedMutation` maintenance leases while delegating all SQLite queries to [`../storage/README.md`](../../../opendash-engine/src/storage/README.md).
 
 See [Core Foundation](../../../../../docs/contracts/CORE_FOUNDATION.md) and [M8 Writer Inventory](../../../../../docs/contracts/M8_WRITER_INVENTORY.md) for writer admission and boundary rules.
 
@@ -44,15 +44,15 @@ See [Core Foundation](../../../../../docs/contracts/CORE_FOUNDATION.md) and [M8 
 
 ## Invariants
 
-- **Zero Direct SQL**: No `sqlx::query*` or `sqlx::raw_sql` calls exist in `src/routes/`; all SQLite queries live in `../storage/` (enforced by `cms/scripts/check-standards.py`).
-- **Session, CSRF & Admission Leases**: Authenticated state-mutating routes enforce `require_session_with_csrf` or `require_admin_with_csrf` and serialize writes through `AdmittedMutation` (`../operations.rs`), except short-lived `SiteCoordinator::admit_mutation()` leases in `contact::public_submit`, `media::{media_upload, media_video_upload, media_replace, media_variants_regenerate}`, `operations.rs` maintenance endpoints (`reconcile_*`, `quarantine_purge`, `create_backup` using `SiteCoordinator::begin_maintenance`; `cancel_operation_job`, `delete_backup_artifact`, `create_restore` guarded without `AdmittedMutation`), and read-only CSRF-guarded `POST` preview endpoints (`builder.rs`, `themes.rs:studio_preview`, `themes.rs:template_overrides_preview`, `menu.rs:menus_preview`).
+- **Zero Direct SQL**: No `sqlx::query*` or `sqlx::raw_sql` calls exist in `src/routes/` or anywhere in `opendash-server/src/`; all production SQLite queries live in `opendash-engine/src/storage/` (enforced by `cms/scripts/check-standards.py`).
+- **Session, CSRF & Admission Leases**: Authenticated state-mutating routes enforce `require_session_with_csrf` or `require_admin_with_csrf` and serialize writes through `AdmittedMutation` (`opendash_engine::operations`), except short-lived `SiteCoordinator::admit_mutation()` leases in `contact::public_submit`, `media::{media_upload, media_video_upload, media_replace, media_variants_regenerate}`, `operations.rs` maintenance endpoints (`reconcile_*`, `quarantine_purge`, `create_backup` using `SiteCoordinator::begin_maintenance`; `cancel_operation_job`, `delete_backup_artifact`, `create_restore` guarded without `AdmittedMutation`), and read-only CSRF-guarded `POST` preview endpoints (`builder.rs`, `themes.rs:studio_preview`, `themes.rs:template_overrides_preview`, `menu.rs:menus_preview`).
 - **Optimistic Concurrency (`If-Match`)**: Builder, settings, locale, route, and SEO updates require a valid `"vN"` `If-Match` ETag header and return `Cache-Control: no-store` (`[builder.rs:parse_builder_if_match]`, `[settings.rs:parse_if_match]`, `[settings.rs:no_store_headers]`, `[seo.rs:put_entry_route]`).
 - **Public CSP & Secret-Free Projection**: Public HTML responses emit `Content-Security-Policy` (`script-src 'self' 'unsafe-inline'` for trusted Theme V1 / trusted extension markup, `object-src 'none'`, `frame-ancestors 'none'`, `form-action 'self' | 'none'`) and `X-Content-Type-Options: nosniff` (`[public.rs:rendered_layout_with_form_csp]`, `[extensions.rs:format_route_output]`, `[themes.rs:studio_preview]`). Block catalogs strip template sources before returning DTOs (`[builder.rs:block_schemas]`).
 - **Public Media & Draft Isolation**: Public media delivery serves only assets referenced by published public surfaces (`[public_content.rs:media_file]`, `[public_content.rs:media_thumb]`, `[public_content.rs:media_variant]`); unconfigured or missing homepage reading targets fall back to `noindex,nofollow` or 404 without leaking drafts (`[public.rs:render_home_for_locale]`, `[seo.rs:public_fallback]`).
 
 ## Side Effects
 
-- Delegates SQLite reads/writes, filesystem media/theme/plugin/backup operations, email dispatches, and JS/Wasm extension executions through `../storage/`, `../plugin/`, `../media/`, `../smtp/mod.rs`, and `../operations.rs`.
+- Delegates SQLite reads/writes, filesystem media/theme/plugin/backup operations, email dispatches, and JS/Wasm extension executions through `opendash_engine::{storage, plugin, media, smtp, operations}`.
 - Enqueues asynchronous post-commit plugin hooks (`ContentAfterSave`, etc.) and projection recomputation jobs after committed mutations (`[builder.rs:enqueue_entry_builder_after_save]`, `[plugin.rs:maybe_spawn_projection_recompute]`).
 - Sets/clears `opendash_session` HTTP cookies on login and logout (`[auth.rs:auth_login]`, `[auth.rs:auth_logout]`).
 

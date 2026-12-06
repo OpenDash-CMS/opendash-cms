@@ -1,0 +1,299 @@
+import { useEffect, useState } from 'react';
+import {
+  ADMIN_TOOLBAR_INPUT_CLASS,
+  ADMIN_TOOLBAR_SELECT_CLASS,
+  AdminAlert,
+  AdminBadge,
+  AdminButton,
+  AdminTabs,
+  type AdminTabItem,
+} from '../../components/AdminPrimitives.tsx';
+import { useI18n } from '../../i18n/index.tsx';
+import {
+  listCloudCatalog,
+  type CloudCatalogItem,
+  type CloudCatalogResponse,
+} from '../../api/cloudLibrary.ts';
+import { CloudTemplatePreviewModal, isSafePreviewUrl } from './CloudTemplatePreviewModal.tsx';
+
+interface Props {
+  mode: 'studio' | 'admin';
+  csrfToken: string | null;
+  canSavePattern?: boolean;
+  busySlug?: string | null;
+  refreshSignal?: number;
+  allowPageSections?: boolean;
+  onApiError: (cause: unknown, fallback: string) => void;
+  onInsertCopy?: (item: CloudCatalogItem) => void;
+  onSavePattern?: (item: CloudCatalogItem) => void;
+  onCreateDraftPage?: (item: CloudCatalogItem) => void;
+  onNavigateHash?: (hash: string) => void;
+}
+
+export function CloudLibraryBrowser({
+  mode,
+  csrfToken,
+  canSavePattern = false,
+  busySlug = null,
+  refreshSignal = 0,
+  allowPageSections = true,
+  onApiError,
+  onInsertCopy,
+  onSavePattern,
+  onCreateDraftPage,
+  onNavigateHash,
+}: Props) {
+  const { __ } = useI18n();
+  const [kindFilter, setKindFilter] = useState<'all' | 'section' | 'page'>('all');
+  const [category, setCategory] = useState('all');
+  const [collection, setCollection] = useState('all');
+  const [search, setSearch] = useState('');
+  const [debouncedQuery, setDebouncedQuery] = useState('');
+  const [manualRefresh, setManualRefresh] = useState(0);
+  const [catalog, setCatalog] = useState<CloudCatalogResponse | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+  const [previewSlug, setPreviewSlug] = useState<string | null>(null);
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => setDebouncedQuery(search), 250);
+    return () => window.clearTimeout(timer);
+  }, [search]);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    setLoading(true);
+    setError('');
+    listCloudCatalog({
+      kind: kindFilter,
+      category,
+      collection,
+      q: debouncedQuery,
+      refresh: manualRefresh > 0,
+      signal: controller.signal,
+    })
+      .then(data => {
+        if (!controller.signal.aborted) setCatalog(data);
+      })
+      .catch(cause => {
+        if (controller.signal.aborted) return;
+        setError(__("Could not connect to Cloud Template Library."));
+        setCatalog(null);
+        onApiError(cause, __("Could not load Cloud Template Library."));
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setLoading(false);
+      });
+    return () => controller.abort();
+  }, [kindFilter, category, collection, debouncedQuery, manualRefresh, refreshSignal]);
+
+  const items = catalog?.items ?? [];
+  const categories = catalog?.categories ?? [];
+  const collections = catalog?.collections ?? [];
+  const previewItem = previewSlug ? items.find(i => i.slug === previewSlug) ?? null : null;
+
+  const kindTabs: AdminTabItem<'all' | 'section' | 'page'>[] = [
+    { id: 'all', label: __("All templates") },
+    { id: 'section', label: __("Sections") },
+    { id: 'page', label: __("Full pages") },
+  ];
+
+  return (
+    <div className="space-y-4" data-testid="cloud-library-browser">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <AdminTabs
+          tabs={kindTabs}
+          activeId={kindFilter}
+          onChange={setKindFilter}
+          ariaLabel={__("Filter by template kind")}
+          idPrefix="cloud-kind"
+          wrap
+        />
+        <div className="flex flex-wrap items-center gap-2">
+          <input
+            type="search"
+            aria-label={__("Search cloud templates")}
+            className={ADMIN_TOOLBAR_INPUT_CLASS}
+            placeholder={__("Search sections and pages…")}
+            value={search}
+            onChange={event => setSearch(event.target.value)}
+            data-testid="cloud-search-input"
+          />
+          <select
+            aria-label={__("Filter by category")}
+            className={ADMIN_TOOLBAR_SELECT_CLASS}
+            value={category}
+            onChange={event => setCategory(event.target.value)}
+            data-testid="cloud-category-select"
+          >
+            <option value="all">{__("All categories")}</option>
+            {categories.map(cat => {
+              const optLabel = cat.label;
+              return <option key={cat.key} value={cat.key}>{optLabel}</option>;
+            })}
+          </select>
+          <select
+            aria-label={__("Filter by collection")}
+            className={ADMIN_TOOLBAR_SELECT_CLASS}
+            value={collection}
+            onChange={event => setCollection(event.target.value)}
+            data-testid="cloud-collection-select"
+          >
+            <option value="all">{__("All collections")}</option>
+            {collections.map(col => {
+              const optLabel = col.label;
+              return <option key={col.key} value={col.key}>{optLabel}</option>;
+            })}
+          </select>
+          <AdminButton
+            variant="secondary"
+            size="sm"
+            disabled={loading || Boolean(busySlug)}
+            onClick={() => setManualRefresh(v => v + 1)}
+            data-testid="cloud-refresh-btn"
+          >
+            {__("Refresh")}
+          </AdminButton>
+        </div>
+      </div>
+
+      {catalog?.stale && (
+        <AdminAlert tone="warning">
+          {__("Showing cached cloud templates because the remote catalog is temporarily unreachable.")}
+        </AdminAlert>
+      )}
+      {error && <AdminAlert tone="error">{error}</AdminAlert>}
+
+      {loading ? (
+        <p role="status" className="text-sm text-zinc-600">{__("Loading cloud templates…")}</p>
+      ) : items.length === 0 ? (
+        <div className="rounded-xl border border-dashed border-zinc-300 bg-zinc-50/40 p-8 text-center text-sm text-zinc-600">
+          {__("No cloud templates match the active filters.")}
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3" data-testid="cloud-library-grid">
+          {items.map(item => {
+            const slug = item.slug;
+            const kind = item.kind;
+            const catKey = item.category;
+            const cardTitle = item.title;
+            const cardDesc = item.description ?? '';
+            const previewUrl = item.preview_url;
+            const savedId = item.saved_pattern_id ?? null;
+            const compat = item.compatibility;
+            const isCompat = compat.compatible;
+            const needsUpdate = compat.requires_newer_cms;
+            const requiredBlocks = item.required_blocks;
+            const hasList = requiredBlocks.includes('core/list');
+            const isBusy = busySlug === slug;
+            const disableStudio = !csrfToken || !isCompat || (!allowPageSections && hasList) || Boolean(busySlug);
+            const disableSave = !csrfToken || !canSavePattern || !isCompat || hasList || Boolean(busySlug);
+            const disablePage = !csrfToken || !isCompat || Boolean(busySlug);
+
+            return (
+              <article
+                key={slug}
+                data-testid={`cloud-card-${slug}`}
+                className="flex min-w-0 flex-col overflow-hidden rounded-xl border border-zinc-200 bg-white"
+              >
+                {isSafePreviewUrl(previewUrl) ? (
+                  <img
+                    src={previewUrl}
+                    alt={__("Preview: {{title}}", { title: cardTitle })}
+                    loading="lazy"
+                    className="aspect-video w-full border-b border-zinc-200 bg-zinc-50 object-cover"
+                  />
+                ) : (
+                  <div className="flex aspect-video w-full items-center justify-center border-b border-zinc-200 bg-zinc-50 px-4 text-center text-xs text-zinc-500">
+                    {__("Portable Core template preview")}
+                  </div>
+                )}
+
+                <div className="flex flex-1 flex-col gap-2.5 p-4">
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <AdminBadge tone="neutral">
+                      {kind === 'page' ? __("Full page") : __("Section")}
+                    </AdminBadge>
+                    <AdminBadge tone="neutral">{catKey}</AdminBadge>
+                    {savedId !== null && <AdminBadge tone="success">{__("Saved")}</AdminBadge>}
+                    {!isCompat && (
+                      <AdminBadge tone="warning">
+                        {needsUpdate ? __("Requires update") : __("Unavailable blocks")}
+                      </AdminBadge>
+                    )}
+                  </div>
+
+                  <h3 className="m-0 text-base font-semibold text-zinc-950">{cardTitle}</h3>
+                  {cardDesc && <p className="text-sm text-zinc-600">{cardDesc}</p>}
+
+                  <div className="mt-auto flex flex-wrap items-center gap-2 pt-2">
+                    <AdminButton
+                      variant="secondary"
+                      size="sm"
+                      disabled={Boolean(busySlug)}
+                      onClick={() => setPreviewSlug(slug)}
+                      data-testid={`cloud-preview-${slug}`}
+                    >
+                      {__("Preview")}
+                    </AdminButton>
+
+                    {mode === 'studio' ? (
+                      <AdminButton
+                        variant="primary"
+                        size="sm"
+                        disabled={disableStudio}
+                        loading={isBusy}
+                        onClick={() => onInsertCopy?.(item)}
+                        data-testid={`cloud-insert-${slug}`}
+                      >
+                        {isBusy ? __("Inserting…") : __("Insert a copy")}
+                      </AdminButton>
+                    ) : (
+                      <>
+                        <AdminButton
+                          variant="primary"
+                          size="sm"
+                          disabled={disableSave}
+                          loading={isBusy}
+                          onClick={() => onSavePattern?.(item)}
+                          data-testid={`cloud-save-pattern-${slug}`}
+                        >
+                          {__("Save to My Patterns")}
+                        </AdminButton>
+                        <AdminButton
+                          variant="secondary"
+                          size="sm"
+                          disabled={disablePage}
+                          loading={isBusy}
+                          onClick={() => onCreateDraftPage?.(item)}
+                          data-testid={`cloud-create-page-${slug}`}
+                        >
+                          {__("Create draft page")}
+                        </AdminButton>
+                      </>
+                    )}
+                  </div>
+                </div>
+              </article>
+            );
+          })}
+        </div>
+      )}
+
+      {previewItem && (
+        <CloudTemplatePreviewModal
+          item={previewItem}
+          mode={mode}
+          csrfToken={csrfToken}
+          canSavePattern={canSavePattern}
+          busy={busySlug === previewItem.slug}
+          onClose={() => setPreviewSlug(null)}
+          onInsertCopy={onInsertCopy}
+          onSavePattern={onSavePattern}
+          onCreateDraftPage={onCreateDraftPage}
+          onNavigateHash={onNavigateHash}
+        />
+      )}
+    </div>
+  );
+}

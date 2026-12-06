@@ -143,6 +143,7 @@ pub enum BackupFileKind {
     PluginDb,
     SmtpSecret,
     ExtensionSecret,
+    AuthSecret,
     QuarantineObject,
     PortableConfig,
     LanguagePack,
@@ -329,6 +330,19 @@ pub fn validate_logical_key(kind: BackupFileKind, key: &str) -> Result<(), &'sta
                 Err("Extension secret logical_key must be 64-hex.")
             }
         }
+        BackupFileKind::AuthSecret => {
+            let rest = key
+                .strip_prefix("secrets/auth/")
+                .ok_or("Secret logical_key phải bắt đầu bằng secrets/auth/.")?;
+            let stem = rest
+                .strip_suffix(".json")
+                .ok_or("Secret logical_key phải có đuôi .json hoặc .bin.")?;
+            if !rest.contains('/') && is_valid_sha256_hex(stem) {
+                Ok(())
+            } else {
+                Err("Secret logical_key phải là 64-hex.")
+            }
+        }
         BackupFileKind::QuarantineObject => {
             let rest = key
                 .strip_prefix("quarantine/")
@@ -472,121 +486,5 @@ pub(crate) fn validate_manifest_for_version(
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn validates_canonical_keys_and_rejects_traversal_and_case_collisions() {
-        let h = "a".repeat(64);
-        assert!(validate_logical_key(BackupFileKind::Db, "db/main.sqlite").is_ok());
-        assert!(validate_logical_key(BackupFileKind::PortableConfig, "config/site.json").is_ok());
-        assert!(
-            validate_logical_key(BackupFileKind::MediaOriginal, &format!("media/aa/{h}.png"))
-                .is_ok()
-        );
-        assert!(
-            validate_logical_key(
-                BackupFileKind::MediaThumbnail,
-                &format!("media/aa/{h}.thumb.png")
-            )
-            .is_ok()
-        );
-        assert!(
-            validate_logical_key(
-                BackupFileKind::SmtpSecret,
-                &format!("secrets/smtp/{h}.json")
-            )
-            .is_ok()
-        );
-        assert!(
-            validate_logical_key(
-                BackupFileKind::ExtensionSecret,
-                &format!("secrets/plugins/demo-plugin/{h}.json")
-            )
-            .is_ok()
-        );
-        assert!(
-            validate_logical_key(
-                BackupFileKind::ExtensionSecret,
-                &format!("secrets/themes/demo-theme/{h}.json")
-            )
-            .is_ok()
-        );
-        let bad_ext = format!("secrets/plugins/BAD_ID/{h}.json");
-        let smtp_json = format!("secrets/smtp/{h}.json");
-        let chk =
-            |kind, key: &str, ok| assert_eq!(validate_logical_key(kind, key).is_ok(), ok, "{key}");
-        chk(BackupFileKind::ExtensionSecret, &smtp_json, false);
-        chk(BackupFileKind::ExtensionSecret, &bad_ext, false);
-        chk(
-            BackupFileKind::ExtensionSecret,
-            "secrets/plugins/demo-plugin/not-hex.json",
-            false,
-        );
-        chk(BackupFileKind::Db, "db/../main.sqlite", false);
-        chk(BackupFileKind::Db, "db/CON", false);
-        chk(BackupFileKind::MediaOriginal, "media/aa/CON.png", false);
-        chk(
-            BackupFileKind::LanguagePack,
-            "languages/core/opendash-vi.mo",
-            true,
-        );
-        chk(
-            BackupFileKind::LanguagePack,
-            "languages/themes/starter-fr.po",
-            true,
-        );
-        chk(
-            BackupFileKind::LanguagePack,
-            "languages/other/foo.mo",
-            false,
-        );
-        chk(
-            BackupFileKind::LanguagePack,
-            "languages/core/foo.json",
-            false,
-        );
-    }
-
-    #[test]
-    fn canonicalizes_trusted_origin_and_rejects_invalid_parts() {
-        for (raw, want) in [
-            ("https://cms.example.com/", "https://cms.example.com"),
-            ("HTTPS://CMS.Example.COM:443/", "https://cms.example.com"),
-            ("http://cms.example.com:80", "http://cms.example.com"),
-            (
-                "https://cms.example.com:8443/",
-                "https://cms.example.com:8443",
-            ),
-        ] {
-            assert_eq!(canonicalize_trusted_origin(raw).unwrap(), want);
-        }
-        for bad in [
-            "https://user:pass@cms.example.com",
-            "https://cms.example.com/admin",
-            "https://cms.example.com//",
-            "https://cms.example.com/?a=1",
-            "https://cms.example.com/#frag",
-            "ftp://cms.example.com",
-            "   ",
-        ] {
-            assert!(canonicalize_trusted_origin(bad).is_err(), "{bad}");
-        }
-    }
-
-    #[test]
-    fn validates_csp_extra_origins_strictly() {
-        let mut cfg = PortableRuntimeConfigV1::default();
-        cfg.csp_extra_script_origins = vec!["https://cdn.example.com/".into()];
-        cfg.csp_extra_style_origins = vec!["https://fonts.example.com:8443".into()];
-        assert!(cfg.validate().is_ok());
-        for bad in ["http://cdn.example.com", "https://*.example.com"] {
-            cfg.csp_extra_script_origins = vec![bad.into()];
-            assert!(cfg.validate().is_err());
-        }
-        cfg.csp_extra_script_origins = (0..17)
-            .map(|i| format!("https://c{i}.example.com"))
-            .collect();
-        assert!(cfg.validate().is_err());
-    }
-}
+#[path = "backup_tests.rs"]
+mod tests;

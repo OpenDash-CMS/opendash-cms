@@ -2019,8 +2019,8 @@ async fn c4_upgrade_0040_to_0041_keeps_published_routes_site_choices_and_history
     // and AI-Native Phase 2/3 add 0065 (`admin_api_tokens`) and 0066 (`folder_plugins_and_cron`);
     // the 0040→0041 permalink preservation assertions above must still hold.
     // Admin UX Package 2 adds 0067 media metadata without changing these route invariants.
-    // OAuth 2.1 / DCR adds 0075 (`oauth_mcp_clients`), Customer Accounts adds 0076 (`customers`, `customer_sessions`), Package 4 Plugin Jobs adds 0077 (`plugin_jobs`), and Commerce Core adds 0078 (`commerce_*`) without changing these route invariants.
-    assert_eq!(migration_version, 78);
+    // OAuth 2.1 / DCR adds 0075 (`oauth_mcp_clients`), Customer Accounts adds 0076 (`customers`, `customer_sessions`), Package 4 Plugin Jobs adds 0077 (`plugin_jobs`), Auth Security adds 0080, and Commerce Core adds 0081..0082 (`commerce_*`) without changing these route invariants.
+    assert_eq!(migration_version, 82);
     let defaults: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM provider_rewrite_defaults")
         .fetch_one(&db)
         .await

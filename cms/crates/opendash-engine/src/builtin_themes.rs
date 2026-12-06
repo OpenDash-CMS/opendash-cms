@@ -1,0 +1,36 @@
+use std::{collections::BTreeMap, sync::OnceLock};
+
+use sha2::{Digest, Sha256};
+
+pub use opendash_embedded_assets::{
+    PUBLIC_BLOCKS_JS, PUBLIC_COMMERCE_JS, PUBLIC_TAILWIND_CSS, PUBLIC_TAILWIND_RUNTIME_JS,
+    STARTER_THEME_ID, STARTER_THEME_NAME, STARTER_THEME_VERSION, commerce,
+};
+
+fn prefix12_sha256(bytes: &[u8]) -> String {
+    let mut h = Sha256::new();
+    h.update(bytes);
+    let full = format!("{:x}", h.finalize());
+    full[..12].to_owned()
+}
+
+pub fn public_blocks_js_version_hash() -> &'static str {
+    static HASH: OnceLock<String> = OnceLock::new();
+    HASH.get_or_init(|| prefix12_sha256(PUBLIC_BLOCKS_JS))
+}
+
+pub fn public_tailwind_runtime_js_version_hash() -> &'static str {
+    static HASH: OnceLock<String> = OnceLock::new();
+    HASH.get_or_init(|| prefix12_sha256(PUBLIC_TAILWIND_RUNTIME_JS))
+}
+
+pub fn public_commerce_js_version_hash() -> &'static str {
+    static HASH: OnceLock<String> = OnceLock::new();
+    HASH.get_or_init(|| prefix12_sha256(PUBLIC_COMMERCE_JS))
+}
+
+/// Immutable embedded Starter V1 theme resources, validated using the same
+/// boundary as uploaded packages before publishing an on-disk revision.
+pub fn builtin_starter_theme_files() -> BTreeMap<String, Vec<u8>> {
+    opendash_embedded_assets::builtin_starter_theme_files()
+}

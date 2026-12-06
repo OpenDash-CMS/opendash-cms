@@ -50,8 +50,18 @@ ITEM = re.compile(
     rf'\bmod\s+({IDENT})\s*(?=[;{{])|'
     rf'\b(?:pub(?:\s*\([^)]*\))?\s+)?(?:async\s+)?fn\s+({IDENT})\s*\('
 )
-CSRF_GUARD = re.compile(r'\b(?:require_(?:session|admin|customer_session)_with_csrf|require_api_scope_for_mutation)\s*\(')
-BOOTSTRAP = {'crate::routes::auth::auth_login', 'crate::routes::auth::auth_setup'}
+CSRF_GUARD = re.compile(
+    r'\b(?:require_(?:session|admin|customer_session)_with_csrf'
+    r'|require_session_with_csrf_allow_mfa_setup'
+    r'|require_api_scope_for_mutation)\s*\('
+)
+BOOTSTRAP = {
+    'crate::routes::auth::auth_login',
+    'crate::routes::auth::auth_setup',
+    'crate::routes::auth_security::auth_login_2fa',
+    'crate::routes::auth_security::auth_password_reset_request',
+    'crate::routes::auth_security::auth_password_reset_confirm',
+}
 CUSTOMER_BOOTSTRAP = {
     'crate::routes::customer_auth::customer_register',
     'crate::routes::customer_auth::customer_login',
@@ -736,6 +746,11 @@ def check_loc_limits(root):
 
     scan_roots = [
         (root / 'cms/crates/opendash-core/src', {'.rs'}),
+        (root / 'cms/crates/opendash-embedded-assets/src', {'.rs'}),
+        (root / 'cms/crates/opendash-migrations/src', {'.rs'}),
+        (root / 'cms/crates/opendash-template-sec/src', {'.rs'}),
+        (root / 'cms/crates/opendash-engine/src', {'.rs'}),
+        (root / 'cms/crates/opendash-plugin-sdk/src', {'.rs'}),
         (root / 'cms/crates/opendash-server/src', {'.rs'}),
         (root / 'cms/admin/src', {'.ts', '.tsx'}),
     ]
@@ -771,32 +786,78 @@ def check(root):
         code = production_source(path.read_text(encoding='utf-8'))
         if re.search(r'\b(?:axum|sqlx|wasmi|tokio|reqwest)\s*::|\bstd\s*::\s*(?:fs|io|net|process|thread)\b|\bstd\s*::\s*\{[^}]*\b(?:fs|io|net|process|thread)\b', code):
             errors.append(f'core must not use framework/I/O: {path.relative_to(root)}')
+    embedded_assets = root / 'cms/crates/opendash-embedded-assets'
+    if not (embedded_assets / 'Cargo.toml').is_file():
+        errors.append('missing crate manifest: cms/crates/opendash-embedded-assets/Cargo.toml')
+    else:
+        ea_cargo = tomllib.loads((embedded_assets / 'Cargo.toml').read_text(encoding='utf-8'))
+        for name, spec in ea_cargo.get('dependencies', {}).items():
+            package = spec.get('package', name) if isinstance(spec, dict) else name
+            if package != 'rust-embed':
+                errors.append(f'opendash-embedded-assets dependency requires contract review: {name}')
+        for path in (embedded_assets / 'src').rglob('*.rs'):
+            code = production_source(path.read_text(encoding='utf-8'))
+            if re.search(r'\b(?:axum|sqlx|wasmi|tokio|reqwest)\s*::', code):
+                errors.append(f'opendash-embedded-assets must not use runtime frameworks: {path.relative_to(root)}')
+    migrations_crate = root / 'cms/crates/opendash-migrations'
+    if not (migrations_crate / 'Cargo.toml').is_file():
+        errors.append('missing crate manifest: cms/crates/opendash-migrations/Cargo.toml')
+    else:
+        mig_cargo = tomllib.loads((migrations_crate / 'Cargo.toml').read_text(encoding='utf-8'))
+        for name, spec in mig_cargo.get('dependencies', {}).items():
+            package = spec.get('package', name) if isinstance(spec, dict) else name
+            if package != 'sqlx':
+                errors.append(f'opendash-migrations dependency requires contract review: {name}')
+        for path in (migrations_crate / 'src').rglob('*.rs'):
+            code = production_source(path.read_text(encoding='utf-8'))
+            if re.search(r'\b(?:axum|tokio|wasmi|reqwest)\s*::', code):
+                errors.append(f'opendash-migrations must not use runtime frameworks: {path.relative_to(root)}')
+    template_sec_crate = root / 'cms/crates/opendash-template-sec'
+    if not (template_sec_crate / 'Cargo.toml').is_file():
+        errors.append('missing crate manifest: cms/crates/opendash-template-sec/Cargo.toml')
+    else:
+        for path in (template_sec_crate / 'src').rglob('*.rs'):
+            code = production_source(path.read_text(encoding='utf-8'))
+            if re.search(r'\b(?:sqlx|axum|wasmi|tokio|reqwest)\s*::|\bstd\s*::\s*(?:fs|net|process)\b|\bstd\s*::\s*\{[^}]*\b(?:fs|net|process)\b', code):
+                errors.append(f'opendash-template-sec must not use framework/OS I/O: {path.relative_to(root)}')
+    sql_re = re.compile(r'\bsqlx\s*::\s*(?:query\w*|raw_sql)\b|\buse\s+sqlx\s*::\s*\{[^}]*\b(?:query\w*|raw_sql)\b')
     test_files = {
         'plugin/tests.rs': ('plugin/mod.rs', r'#\[cfg\(test\)\]\s*mod\s+tests\s*;'),
         'plugin/review_regressions.rs': ('plugin/mod.rs', r'#\[cfg\(test\)\]\s*mod\s+review_regressions\s*;'),
         'hooks/tests/tests.rs': ('hooks/mod.rs', r'#\[cfg\(test\)\]\s*#\[path\s*=\s*"tests/tests\.rs"\]\s*mod\s+tests\s*;'),
     }
+    engine = root / 'cms/crates/opendash-engine/src'
+    if not engine.is_dir():
+        errors.append('missing crate source: cms/crates/opendash-engine/src')
+    else:
+        for path in engine.rglob('*.rs'):
+            relative = path.relative_to(engine).as_posix()
+            if relative.startswith('plugin/tests/') or relative == 'plugin/tests.rs':
+                mod_source = (engine / 'plugin/mod.rs').read_text(encoding='utf-8')
+                if not re.search(r'#\[cfg\(test\)\]\s*mod\s+tests\s*;', mod_source):
+                    errors.append(f'test SQL exemption requires cfg(test): {relative}')
+                continue
+            if relative.startswith('plugin/review_regressions/') or relative == 'plugin/review_regressions.rs':
+                mod_source = (engine / 'plugin/mod.rs').read_text(encoding='utf-8')
+                if not re.search(r'#\[cfg\(test\)\]\s*mod\s+review_regressions\s*;', mod_source):
+                    errors.append(f'test SQL exemption requires cfg(test): {relative}')
+                continue
+            if relative in test_files:
+                mod_file, pattern = test_files[relative]
+                mod_source = (engine / mod_file).read_text(encoding='utf-8')
+                if not re.search(pattern, mod_source):
+                    errors.append(f'test SQL exemption requires cfg(test): {relative}')
+                continue
+            code = production_source(path.read_text(encoding='utf-8'))
+            if not relative.startswith('storage/') and sql_re.search(code):
+                errors.append(f'SQL must live in opendash-engine/src/storage: {relative}')
+            if not relative.startswith('plugin/') and not relative.startswith('hooks') and re.search(r'\b(?:run_plugin|run_plugin_correlated)\s*\(', code):
+                errors.append(f'engine must invoke plugins through HookDispatcher: {relative}')
     for path in server.rglob('*.rs'):
         relative = path.relative_to(server).as_posix()
-        if relative.startswith('plugin/tests/') or relative == 'plugin/tests.rs':
-            mod_source = (server / 'plugin/mod.rs').read_text(encoding='utf-8')
-            if not re.search(r'#\[cfg\(test\)\]\s*mod\s+tests\s*;', mod_source):
-                errors.append(f'test SQL exemption requires cfg(test): {relative}')
-            continue
-        if relative.startswith('plugin/review_regressions/') or relative == 'plugin/review_regressions.rs':
-            mod_source = (server / 'plugin/mod.rs').read_text(encoding='utf-8')
-            if not re.search(r'#\[cfg\(test\)\]\s*mod\s+review_regressions\s*;', mod_source):
-                errors.append(f'test SQL exemption requires cfg(test): {relative}')
-            continue
-        if relative in test_files:
-            mod_file, pattern = test_files[relative]
-            mod_source = (server / mod_file).read_text(encoding='utf-8')
-            if not re.search(pattern, mod_source):
-                errors.append(f'test SQL exemption requires cfg(test): {relative}')
-            continue
         code = production_source(path.read_text(encoding='utf-8'))
-        if not relative.startswith('storage/') and re.search(r'\bsqlx\s*::\s*(?:query\w*|raw_sql)\b|\buse\s+sqlx\s*::\s*\{[^}]*\b(?:query\w*|raw_sql)\b', code):
-            errors.append(f'SQL must live in storage: {relative}')
+        if sql_re.search(code):
+            errors.append(f'SQL must live in opendash-engine/src/storage (forbidden in opendash-server): {relative}')
         if relative.startswith('routes/') and re.search(r'\b(?:run_plugin|run_plugin_correlated)\s*\(', code):
             errors.append(f'route must invoke plugins through HookDispatcher: {relative}')
     for path in admin.rglob('*'):
@@ -820,26 +881,23 @@ def check(root):
         )
         if not core_icon_pairs or core_icon_pairs != ts_icon_pairs:
             errors.append('CORE_ICONS mismatch between opendash-core/src/icons.rs and fields/icons.ts')
-    app = production_source((server / 'app.rs').read_text(encoding='utf-8'))
-    imports, constructors, import_errors = app_imports(app)
-    errors.extend(import_errors)
-    errors.extend(mutation_handlers(app, imports, route_functions(server / 'routes'), constructors))
+    functions = route_functions(server / 'routes')
+    router_files = ['app.rs']
+    if (server / 'routes/auth_security/mod.rs').is_file():
+        router_files.append('routes/auth_security/mod.rs')
     commerce_mod = server / 'routes/commerce/mod.rs'
     if commerce_mod.is_file():
-        if 'mount_commerce_routes(' not in app:
+        app_src = production_source((server / 'app.rs').read_text(encoding='utf-8'))
+        if 'mount_commerce_routes(' not in app_src:
             errors.append('app.rs must call mount_commerce_routes(...) when routes/commerce/mod.rs exists')
-        c_code = production_source(commerce_mod.read_text(encoding='utf-8'))
-        c_imports, c_constructors, c_import_errors = app_imports(c_code, source_name='routes/commerce/mod.rs')
-        errors.extend(c_import_errors)
-        errors.extend(
-            mutation_handlers(
-                c_code,
-                c_imports,
-                route_functions(server / 'routes'),
-                c_constructors,
-                source_name='routes/commerce/mod.rs',
-            )
-        )
+        router_files.append('routes/commerce/mod.rs')
+    if (server / 'routes/api_v1/commerce.rs').is_file():
+        router_files.append('routes/api_v1/commerce.rs')
+    for rel_router in router_files:
+        router_src = production_source((server / rel_router).read_text(encoding='utf-8'))
+        imports, constructors, import_errors = app_imports(router_src, rel_router)
+        errors.extend(import_errors)
+        errors.extend(mutation_handlers(router_src, imports, functions, constructors, rel_router))
     errors.extend(check_loc_limits(root))
     errors.extend(check_admin_style_a(root))
     return errors
@@ -852,7 +910,15 @@ def self_test():
             'cms/crates/opendash-core/Cargo.toml': '[dependencies]\nserde = "1"\n',
             'cms/crates/opendash-core/src/lib.rs': '',
             'cms/crates/opendash-core/src/icons.rs': 'pub const CORE_ICONS: &[(&str, &str)] = &[("star", r#"<path d="M1 1"/>"#)];\n',
-            'cms/crates/opendash-server/src/plugin/mod.rs': '#[cfg(test)]\nmod tests;\n#[cfg(test)]\nmod review_regressions;',
+            'cms/crates/opendash-embedded-assets/Cargo.toml': '[dependencies]\nrust-embed = "8"\n',
+            'cms/crates/opendash-embedded-assets/src/lib.rs': '',
+            'cms/crates/opendash-migrations/Cargo.toml': '[dependencies]\nsqlx = "0.9"\n',
+            'cms/crates/opendash-migrations/src/lib.rs': '',
+            'cms/crates/opendash-template-sec/Cargo.toml': '[dependencies]\nopendash-core = { path = "../opendash-core" }\n',
+            'cms/crates/opendash-template-sec/src/lib.rs': '',
+            'cms/crates/opendash-engine/Cargo.toml': '[dependencies]\nopendash-core = { path = "../opendash-core" }\n',
+            'cms/crates/opendash-engine/src/plugin/mod.rs': '#[cfg(test)]\nmod tests;\n#[cfg(test)]\nmod review_regressions;',
+            'cms/crates/opendash-engine/src/storage/page.rs': 'sqlx::query("SELECT 1");',
             'cms/crates/opendash-server/src/app.rs': 'use crate::routes::page::save;\npost(save)',
             'cms/crates/opendash-server/src/routes/mod.rs':
                 'pub mod page;\npub mod other;\npub mod nested;\npub mod auth;',
@@ -870,7 +936,6 @@ def self_test():
                 'pub async fn save() { require_admin_with_csrf(); }',
             'cms/crates/opendash-server/src/routes/auth.rs':
                 'pub async fn auth_login() {}\npub async fn auth_setup() {}',
-            'cms/crates/opendash-server/src/storage/page.rs': 'sqlx::query("SELECT 1");',
             'cms/admin/src/api/client.ts': 'fetch("/api");',
             'cms/admin/src/fields/icons.ts': "export const CORE_ICONS = [{ name: 'star', paths: '<path d=\"M1 1\"/>' }];\n",
         }
@@ -1369,21 +1434,72 @@ pub async fn upload_restore_archive_with_timeout() -> ApiResult<Response> {
             p.unlink()
         commerce_dir.rmdir()
 
+        # Coverage for routes/auth_security/mod.rs, allow_mfa_setup guard, and public auth bootstrap exemptions.
+        auth_sec_dir = root / 'cms/crates/opendash-server/src/routes/auth_security'
+        auth_sec_dir.mkdir(parents=True, exist_ok=True)
+        (auth_sec_dir / 'mod.rs').write_text(
+            'use axum::routing::post;\n'
+            'pub fn router() {\n'
+            '    Router::new()\n'
+            '        .route("/auth/login/2fa", post(crate::routes::auth_security::auth_login_2fa))\n'
+            '        .route("/auth/password-reset/request", post(crate::routes::auth_security::auth_password_reset_request))\n'
+            '        .route("/auth/password-reset/confirm", post(crate::routes::auth_security::auth_password_reset_confirm))\n'
+            '        .route("/api/admin/profile/2fa/confirm", post(crate::routes::auth_security::mfa_setup_save));\n'
+            '}\n'
+            'pub async fn auth_login_2fa() {}\n'
+            'pub async fn auth_password_reset_request() {}\n'
+            'pub async fn auth_password_reset_confirm() {}\n'
+            'pub async fn mfa_setup_save() { require_session_with_csrf_allow_mfa_setup(&h, &db).await?; }\n'
+            'pub async fn unguarded() {}\n',
+            encoding='utf-8',
+        )
+        route_mod.write_text(
+            route_mod.read_text(encoding='utf-8') + '\npub mod auth_security;\n',
+            encoding='utf-8',
+        )
+        app_path.write_text(files['cms/crates/opendash-server/src/app.rs'], encoding='utf-8')
+        run(0, 'direct_guarded=1 delegated_csrf_guarded=0 public_origin_guarded=0 bootstrap_exemptions=3')
+        (auth_sec_dir / 'mod.rs').write_text(
+            'use axum::routing::post;\n'
+            'pub fn router() { post(crate::routes::auth_security::unguarded); }\n'
+            'pub async fn unguarded() {}\n',
+            encoding='utf-8',
+        )
+        run(1, 'mutation requires CSRF guard: crate::routes::auth_security::unguarded')
+        (auth_sec_dir / 'mod.rs').unlink()
+        auth_sec_dir.rmdir()
+        route_mod.write_text(old_modules, encoding='utf-8')
+        other_path = root / 'cms/crates/opendash-server/src/routes/other.rs'
+        old_other = other_path.read_text(encoding='utf-8')
+        other_path.write_text(old_other + '\npub async fn auth_login_2fa() {}\n', encoding='utf-8')
+        app_path.write_text('post(crate::routes::other::auth_login_2fa)', encoding='utf-8')
+        run(1, 'mutation requires CSRF guard: crate::routes::other::auth_login_2fa')
+        other_path.write_text(old_other, encoding='utf-8')
+
         # Remove synthetic policy routes before checking legacy regressions.
         app_path.write_text(files['cms/crates/opendash-server/src/app.rs'], encoding='utf-8')
         route_mod.write_text(old_modules, encoding='utf-8')
         contact_path.unlink()
         operations_path.unlink()
         ext_path.unlink()
-        violations = {
-            'cms/crates/opendash-server/src/routes/page.rs': 'pub async fn save() { sqlx::raw_sql("DELETE FROM users"); }',
-            'cms/crates/opendash-server/src/plugin/mod.rs': 'sqlx::query_scalar("SELECT 1");',
-            'cms/crates/opendash-core/src/lib.rs': 'use std::fs;',
-            'cms/crates/opendash-core/Cargo.toml': '[dependencies]\naxum = "0.8"',
-            'cms/admin/src/rogue.ts': 'fetch("/api");',
-            'cms/admin/src/fields/icons.ts': "export const CORE_ICONS = [{ name: 'other', paths: '<path d=\"M1 1\"/>' }];\n",
-        }
-        for name, content in violations.items():
+        violations = [
+            ('cms/crates/opendash-server/src/routes/page.rs', 'pub async fn save() { sqlx::raw_sql("DELETE FROM users"); }'),
+            ('cms/crates/opendash-server/src/app.rs', 'sqlx::query_scalar("SELECT 1");'),
+            ('cms/crates/opendash-engine/src/plugin/mod.rs', 'sqlx::query_scalar("SELECT 1");'),
+            ('cms/crates/opendash-engine/src/lib.rs', 'pub fn bad() { run_plugin(); }'),
+            ('cms/crates/opendash-template-sec/src/lib.rs', 'use sqlx::SqlitePool;'),
+            ('cms/crates/opendash-template-sec/src/lib.rs', 'use axum::Router;'),
+            ('cms/crates/opendash-template-sec/src/lib.rs', 'use std::fs;'),
+            ('cms/crates/opendash-migrations/Cargo.toml', '[dependencies]\naxum = "0.8"'),
+            ('cms/crates/opendash-migrations/src/lib.rs', 'use axum::Router;'),
+            ('cms/crates/opendash-core/src/lib.rs', 'use std::fs;'),
+            ('cms/crates/opendash-core/Cargo.toml', '[dependencies]\naxum = "0.8"'),
+            ('cms/crates/opendash-embedded-assets/src/lib.rs', 'pub fn bad() { sqlx::query("SELECT 1"); }'),
+            ('cms/crates/opendash-embedded-assets/Cargo.toml', '[dependencies]\ntokio = "1"'),
+            ('cms/admin/src/rogue.ts', 'fetch("/api");'),
+            ('cms/admin/src/fields/icons.ts', "export const CORE_ICONS = [{ name: 'other', paths: '<path d=\"M1 1\"/>' }];\n"),
+        ]
+        for name, content in violations:
             path = root / name
             old = path.read_text(encoding='utf-8') if path.exists() else None
             path.write_text(content, encoding='utf-8')

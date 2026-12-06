@@ -1,8 +1,10 @@
 pub mod activity;
 pub mod api_v1;
 pub mod auth;
+pub mod auth_security;
 pub mod auth_tokens;
 pub mod builder;
+pub mod cloud_library;
 pub mod commerce;
 pub mod contact;
 pub mod contact_sheets;
@@ -40,6 +42,7 @@ pub mod users;
 pub fn merged_extension_routers() -> axum::Router<crate::app::AppState> {
     l10n::router()
         .merge(activity::router())
+        .merge(cloud_library::router())
         .merge(api_v1::router())
         .merge(mcp_http::router())
         .merge(oauth::router())

@@ -1,0 +1,180 @@
+{
+  "schema_version": 1,
+  "slug": "hero-split-token",
+  "title": "Split Hero & Product Visual",
+  "kind": "section",
+  "category": "hero",
+  "collection": "token-first-starter",
+  "tags": [
+    "hero",
+    "saas",
+    "split"
+  ],
+  "description": "Two-column hero section combining a badge, headline, intro copy, dual CTAs, and sideloaded dashboard image.",
+  "preview_url": "previews/hero-split-token.webp",
+  "mobile_preview_url": "previews/hero-split-token-mobile.webp",
+  "min_cms_version": "0.1.0",
+  "updated_at": "2026-12-06T00:00:00Z",
+  "assets": [
+    {
+      "key": "saas_preview",
+      "url": "assets/saas-analytics-overview.webp",
+      "sha256": "e9d061d6065dcbbb0e9bbd6fbbc5f86f1b4635c89d2a23b5276c5710400b60d5",
+      "mime_type": "image/webp",
+      "filename": "saas-analytics-overview.webp",
+      "title": "OpenDash SaaS Dashboard Preview",
+      "alt": "OpenDash analytics dashboard and deployment metrics"
+    }
+  ],
+  "document": {
+    "schema_version": 1,
+    "blocks": [
+      {
+        "id": "herosplittoken-section-12",
+        "block_id": "core/section",
+        "props": {
+          "tag": "section",
+          "content_width": "wide",
+          "surface": "default",
+          "spacing_y": "lg",
+          "bg_gradient": "brand_soft"
+        },
+        "children": [
+          {
+            "id": "herosplittoken-row-11",
+            "block_id": "core/row",
+            "props": {
+              "layout_mode": "grid_12",
+              "gap": 32,
+              "v_align": "center",
+              "stack_below": "md"
+            },
+            "children": [
+              {
+                "id": "herosplittoken-column-8",
+                "block_id": "core/column",
+                "props": {
+                  "span": {
+                    "desktop": 6,
+                    "tablet": 12,
+                    "mobile": 12
+                  }
+                },
+                "children": [
+                  {
+                    "id": "herosplittoken-stack-7",
+                    "block_id": "core/stack",
+                    "props": {
+                      "direction": "column",
+                      "gap": 20
+                    },
+                    "children": [
+                      {
+                        "id": "herosplittoken-badge-1",
+                        "block_id": "core/badge",
+                        "props": {
+                          "text": "CLOUD TEMPLATE LIBRARY",
+                          "variant": "subtle",
+                          "tone": "primary",
+                          "icon": "sparkles"
+                        }
+                      },
+                      {
+                        "id": "herosplittoken-heading-2",
+                        "block_id": "core/heading",
+                        "props": {
+                          "level": "h1",
+                          "text": "Launch polished Studio layouts in seconds.",
+                          "size": "5xl",
+                          "weight": "extrabold",
+                          "tracking": "tight",
+                          "line_height": "tight"
+                        }
+                      },
+                      {
+                        "id": "herosplittoken-text-3",
+                        "block_id": "core/text",
+                        "props": {
+                          "content": "<p>Every Cloud Library template maps cleanly to local Core blocks and sideloaded media assets—ready to customize in Studio without vendor lock-in.</p>",
+                          "font_size": "lg",
+                          "tone": "lead",
+                          "max_width": "prose"
+                        }
+                      },
+                      {
+                        "id": "herosplittoken-stack-6",
+                        "block_id": "core/stack",
+                        "props": {
+                          "direction": "row",
+                          "gap": 12,
+                          "wrap": true
+                        },
+                        "children": [
+                          {
+                            "id": "herosplittoken-button-4",
+                            "block_id": "core/button",
+                            "props": {
+                              "link_source": "custom",
+                              "cta": {
+                                "url": "/download",
+                                "label": "Get Started",
+                                "new_tab": false,
+                                "nofollow": false
+                              },
+                              "variant": "primary",
+                              "size": "lg",
+                              "icon": "arrow-right",
+                              "icon_pos": "right"
+                            }
+                          },
+                          {
+                            "id": "herosplittoken-button-5",
+                            "block_id": "core/button",
+                            "props": {
+                              "link_source": "custom",
+                              "cta": {
+                                "url": "/features",
+                                "label": "Explore Architecture",
+                                "new_tab": false,
+                                "nofollow": false
+                              },
+                              "variant": "outline",
+                              "size": "lg"
+                            }
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "id": "herosplittoken-column-10",
+                "block_id": "core/column",
+                "props": {
+                  "span": {
+                    "desktop": 6,
+                    "tablet": 12,
+                    "mobile": 12
+                  }
+                },
+                "children": [
+                  {
+                    "id": "herosplittoken-image-9",
+                    "block_id": "core/image",
+                    "props": {
+                      "image": "$media:saas_preview",
+                      "alt": "OpenDash Studio visual builder preview dashboard",
+                      "aspect_ratio": "16_9",
+                      "radius": "2xl"
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}

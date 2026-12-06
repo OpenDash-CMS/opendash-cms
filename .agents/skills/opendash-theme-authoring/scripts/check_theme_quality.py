@@ -144,6 +144,63 @@ PATTERN_DISALLOWED_CORE_BLOCKS = {
     "core/site-brand",
 }
 
+BUILTIN_CORE_BLOCKS = {
+    "core/accordion",
+    "core/accordion-item",
+    "core/archive-description",
+    "core/archive-featured-image",
+    "core/archive-loop",
+    "core/archive-pagination",
+    "core/archive-title",
+    "core/badge",
+    "core/banner",
+    "core/breadcrumbs",
+    "core/button",
+    "core/card",
+    "core/column",
+    "core/contact-form",
+    "core/divider",
+    "core/entry-content",
+    "core/entry-excerpt",
+    "core/entry-featured-image",
+    "core/entry-field",
+    "core/entry-meta",
+    "core/entry-nav",
+    "core/entry-related",
+    "core/entry-terms",
+    "core/entry-title",
+    "core/feature-list",
+    "core/gallery",
+    "core/heading",
+    "core/html",
+    "core/image",
+    "core/language-switcher",
+    "core/list",
+    "core/logo-strip",
+    "core/loop-item",
+    "core/menu",
+    "core/pattern-ref",
+    "core/popup",
+    "core/row",
+    "core/search-form",
+    "core/search-results",
+    "core/section",
+    "core/site-brand",
+    "core/slide",
+    "core/slider",
+    "core/social-follow",
+    "core/social-share",
+    "core/spacer",
+    "core/stack",
+    "core/stats",
+    "core/tab-panel",
+    "core/tabs",
+    "core/template-part",
+    "core/testimonial",
+    "core/text",
+    "core/video",
+}
+
 MAX_THEME_ZIP_BYTES = 64 * 1024 * 1024
 MAX_ZIP_EXPANSION_RATIO = 100
 MAX_THEME_FILES = 4096
@@ -282,6 +339,9 @@ JS_STRING_OR_COMMENT_RE = re.compile(
 JS_MODULE_SYNTAX_RE = re.compile(r"(?m)^\s*(?:export\b|import\s+[\w*{])")
 SVG_EVENT_ATTR_RE = re.compile(r"\son[a-z]+\s*=", re.I)
 HTML_POLYGLOT_PREFIXES = (b"<!doctype", b"<html", b"<script", b"<iframe", b"<body")
+CORE_BLOCK_COMMENT_RE = re.compile(r"<!--\s*/?od:(core/[a-z0-9-]+)(?=[\s{/]|-->)")
+STYLE_TAG_RE = re.compile(r"<style\b[^>]*>([\s\S]*?)</style>", re.I)
+PLURAL_DESIGN_TOKEN_RE = re.compile(r"--od-(colors|fonts|radii|spacings|shadows)-[a-z0-9_-]+")
 
 
 def is_ignored_theme_entry(rel_posix: str, is_dir: bool = False) -> bool:
@@ -455,11 +515,37 @@ class _LayoutAndAssetHTMLValidator(HTMLParser):
 RAWTEXT_HTML_TAGS = {"script", "style", "textarea", "title"}
 
 
-def _check_html_layout_and_cdns(rel: str, text: str, errors: list[str]) -> None:
+def _check_plural_design_tokens(rel: str, css_text: str, warnings: list[str] | None) -> None:
+    if warnings is None:
+        return
+    found: list[str] = []
+    for m in PLURAL_DESIGN_TOKEN_RE.finditer(css_text):
+        tok = m.group(0)
+        if tok not in found:
+            found.append(tok)
+    if found:
+        warnings.append(
+            f"{rel}: plural design token CSS variable {found[0]} detected; OpenDash compiles singular '--od-{{color,font,radius,spacing,shadow}}-*' variables"
+        )
+
+
+def _check_html_layout_and_cdns(
+    rel: str, text: str, errors: list[str], warnings: list[str] | None = None
+) -> None:
     parser = _LayoutAndAssetHTMLValidator()
     parser.feed(text)
     for ext in parser.external_loads:
         errors.append(f"{rel}: external runtime resource load detected ({ext}); self-host under assets/ instead")
+
+    seen_bad_core: set[str] = set()
+    for m in CORE_BLOCK_COMMENT_RE.finditer(text):
+        bid = m.group(1)
+        if bid not in BUILTIN_CORE_BLOCKS and bid not in seen_bad_core:
+            seen_bad_core.add(bid)
+            errors.append(f"{rel}: unknown core block '{bid}' in serialized <!-- od:... --> markup")
+
+    for style_match in STYLE_TAG_RE.finditer(text):
+        _check_plural_design_tokens(rel, style_match.group(1), warnings)
 
     if not parser.layout_opens and not parser.layout_closes:
         return
@@ -531,10 +617,13 @@ def _walk_pattern_blocks(rel: str, nodes: object, errors: list[str]) -> None:
             errors.append(f"{rel}: block node must be an object")
             continue
         bid = node.get("block_id")
-        if isinstance(bid, str) and bid in PATTERN_DISALLOWED_CORE_BLOCKS:
-            errors.append(
-                f"{rel}: block '{bid}' is disallowed in ThemePattern context (place on page/template instead)"
-            )
+        if isinstance(bid, str):
+            if bid.startswith("core/") and bid not in BUILTIN_CORE_BLOCKS:
+                errors.append(f"{rel}: unknown core block '{bid}'")
+            elif bid in PATTERN_DISALLOWED_CORE_BLOCKS:
+                errors.append(
+                    f"{rel}: block '{bid}' is disallowed in ThemePattern context (place on page/template instead)"
+                )
         children = node.get("children")
         if isinstance(children, list):
             _walk_pattern_blocks(rel, children, errors)
@@ -779,7 +868,7 @@ def _check_theme_dir_contents(theme_dir: Path) -> dict[str, object]:
                 errors.append(f"{rel_bf}: exceeds {MAX_THEME_TEMPLATE_TEXT_BYTES} byte (2 MiB) limit")
             elif leaf.endswith(".html") and leaf != "render.html":
                 helper_src = bf.read_text(encoding="utf-8", errors="replace")
-                _check_html_layout_and_cdns(rel_bf, helper_src, errors)
+                _check_html_layout_and_cdns(rel_bf, helper_src, errors, warnings)
                 if "<!-- od:layout" in helper_src:
                     errors.append(f"{rel_bf}: block helper partial cannot contain <!-- od:layout -->")
         bjson = bdir / "block.json"
@@ -827,7 +916,7 @@ def _check_theme_dir_contents(theme_dir: Path) -> dict[str, object]:
         rel = tpl.relative_to(theme_dir).as_posix()
         if tpl.stat().st_size > MAX_THEME_TEMPLATE_TEXT_BYTES:
             errors.append(f"{rel}: template exceeds {MAX_THEME_TEMPLATE_TEXT_BYTES} byte (2 MiB) limit")
-        _check_html_layout_and_cdns(rel, tpl.read_text(encoding="utf-8", errors="replace"), errors)
+        _check_html_layout_and_cdns(rel, tpl.read_text(encoding="utf-8", errors="replace"), errors, warnings)
 
     # templates/plugins/<plugin_id>/<rel>.html checks (Tier-1 theme overrides)
     templates_dir = theme_dir / "templates"
@@ -853,7 +942,7 @@ def _check_theme_dir_contents(theme_dir: Path) -> dict[str, object]:
             tsrc = tfile.read_text(encoding="utf-8", errors="replace")
             if "<!-- od:layout" in tsrc:
                 errors.append(f"{rel}: plugin template overrides cannot contain <!-- od:layout -->")
-            _check_html_layout_and_cdns(rel, tsrc, errors)
+            _check_html_layout_and_cdns(rel, tsrc, errors, warnings)
 
     # template-part/*.html checks
     part_formats = manifest.get("part_formats") if isinstance(manifest.get("part_formats"), dict) else {}
@@ -874,14 +963,14 @@ def _check_theme_dir_contents(theme_dir: Path) -> dict[str, object]:
                 trimmed = src.strip()
                 if trimmed and not (trimmed.startswith("<!-- od:") and trimmed.endswith("-->")):
                     errors.append(f"{rel}: part '{pkey}' declared as 'blocks' must contain only <!-- od:... --> comments")
-            _check_html_layout_and_cdns(rel, src, errors)
+            _check_html_layout_and_cdns(rel, src, errors, warnings)
 
     # Blocks render.html CDN checks
     for bdir in block_subdirs:
         rfile = bdir / "render.html"
         if rfile.is_file():
             rel = rfile.relative_to(theme_dir).as_posix()
-            _check_html_layout_and_cdns(rel, rfile.read_text(encoding="utf-8", errors="replace"), errors)
+            _check_html_layout_and_cdns(rel, rfile.read_text(encoding="utf-8", errors="replace"), errors, warnings)
 
     # Patterns checks
     explicit_pattern_files = {
@@ -968,6 +1057,7 @@ def _check_theme_dir_contents(theme_dir: Path) -> dict[str, object]:
                 css_text = raw_bytes.decode("utf-8", errors="replace")
                 for m in CSS_EXTERNAL_URL_RE.finditer(css_text):
                     errors.append(f"{rel}: external CSS @import/url load ({urlsplit(m.group(1)).netloc}) is disallowed")
+                _check_plural_design_tokens(rel, css_text, warnings)
 
     return {
         "ok": len(errors) == 0,
@@ -1091,17 +1181,27 @@ class _SelfTests(unittest.TestCase):
             )
             # 4. Unpaired functions.js with ES export
             (root / "functions.js").write_text("export function init() {}", encoding="utf-8")
-            # 5. SVG XSS, HTML polyglot JPEG, broken GLTF JSON, and invalid templates/plugins override
+            # 5. SVG XSS, HTML polyglot JPEG, broken GLTF JSON, unknown core blocks, plural CSS vars, and invalid templates/plugins override
             (root / "assets").mkdir()
             (root / "assets" / "evil.svg").write_text('<svg onload="alert(1)"></svg>', encoding="utf-8")
             (root / "assets" / "fake.jpeg").write_bytes(b" <!doctype html><script>alert(1)</script>")
             (root / "assets" / "bad.gltf").write_text("{broken", encoding="utf-8")
+            (root / "assets" / "style.css").write_text(".hero { color: var(--od-colors-primary); }", encoding="utf-8")
+            (root / "page-layouts").mkdir()
+            (root / "page-layouts" / "bad.html").write_text(
+                '<!-- od:core/not-a-real-block {"id":"bad1"} /-->', encoding="utf-8"
+            )
+            (pdir / "unknown_core.json").write_text(
+                json.dumps({"schema_version": 1, "blocks": [{"id": "u1", "block_id": "core/product-grid", "props": {}}]}),
+                encoding="utf-8",
+            )
             (root / "templates" / "plugins" / "core").mkdir(parents=True)
             (root / "templates" / "plugins" / "core" / "Bad.html").write_text('<!-- od:layout {"key":"main"} --><!-- /od:layout -->', encoding="utf-8")
 
             res = check_theme_dir(root)
             self.assertFalse(res["ok"])
             joined = "\n".join(res["errors"])  # type: ignore[arg-type]
+            joined_warnings = "\n".join(res["warnings"])  # type: ignore[arg-type]
             self.assertIn("external runtime resource load", joined)
             self.assertIn("unbalanced HTML tags", joined)
             self.assertIn("legacy keys 'block_id'/'template'", joined)
@@ -1109,6 +1209,9 @@ class _SelfTests(unittest.TestCase):
             self.assertIn("invalid file in blocks/hero", joined)
             self.assertIn("hyphenated pattern filename", joined)
             self.assertIn("core/menu", joined)
+            self.assertIn("unknown core block 'core/product-grid'", joined)
+            self.assertIn("unknown core block 'core/not-a-real-block'", joined)
+            self.assertIn("--od-colors-primary", joined_warnings)
             self.assertIn("Bidirectional functions mismatch", joined)
             self.assertIn("forbids ES module", joined)
             self.assertIn("inline on* event handler", joined)

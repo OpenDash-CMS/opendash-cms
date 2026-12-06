@@ -17,7 +17,7 @@
 ## 2. Findings & Remediations
 
 1. **Major — False-positive `has_hidden_admin_fields = true` trên CPT không có trường `"body"` (`RESOLVED`):**
-   - **Vị trí:** [`cms/crates/opendash-server/src/storage/revisions/autosave.rs#L96-L100`](../../cms/crates/opendash-server/src/storage/revisions/autosave.rs#L96-L100) (`get_entry_autosave`).
+   - **Vị trí:** [`cms/crates/opendash-server/src/storage/revisions/autosave.rs#L96-L100`](../../cms/crates/opendash-engine/src/storage/revisions/autosave.rs#L96-L100) (`get_entry_autosave`).
    - **Nguyên nhân:** `can_view_body` trả về `false` khi custom CPT không định nghĩa `"body"` trong `effective_fields`, khiến nhánh `if !body_viewable && type_key != "pattern" { has_hidden_admin_fields = true; }` bật cờ sai cho cả Admin/Editor dù CPT không có trường Admin-only nào. Trong khi đó `has_hidden_fields_in_map(&live.effective, &live.payload.values, caller_role)` đã kiểm tra toàn bộ `effective_fields` bao gồm `"body"` nếu tồn tại.
    - **Khắc phục:** Gỡ bỏ nhánh dư `if !body_viewable && type_key != "pattern"` trong `get_entry_autosave` và bổ sung regression test cho CPT `headline_note` (`supports: []`, không có `"body"`) trong [`cms/crates/opendash-server/tests/content/revisions_preflight_api.rs`](../../cms/crates/opendash-server/tests/content/revisions_preflight_api.rs) xác nhận `has_hidden_admin_fields == false` cho cả Admin và Editor.
 

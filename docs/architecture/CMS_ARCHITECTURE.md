@@ -9,9 +9,9 @@
 
 ---
 
-## 1. Ranh giới Kiến trúc: `opendash-core`, `opendash-server`, `opendash-plugin-sdk` và `admin`
+## 1. Ranh giới Kiến trúc: Workspace Rust 7 Crates (`opendash-core`, `opendash-embedded-assets`, `opendash-migrations`, `opendash-template-sec`, `opendash-engine`, `opendash-server`, `opendash-plugin-sdk`) và `admin`
 
-Mã nguồn CMS được tổ chức thành **Workspace Rust 3 crate** (`opendash-core`, `opendash-server`, `opendash-plugin-sdk`) kết hợp với ứng dụng **React Admin** và đóng gói ra **đúng một file thực thi duy nhất** (`opendash` / `opendash.exe`):
+Mã nguồn CMS được tổ chức thành **Workspace Rust 7 crates** (`opendash-core`, `opendash-embedded-assets`, `opendash-migrations`, `opendash-template-sec`, `opendash-engine`, `opendash-server`, `opendash-plugin-sdk`) kết hợp với ứng dụng **React Admin** và đóng gói ra **đúng một file thực thi duy nhất** (`opendash` / `opendash.exe`):
 
 ```mermaid
 flowchart LR
@@ -23,38 +23,56 @@ flowchart LR
         Builder --> ApiClient
     end
 
-    subgraph Server["cms/crates/opendash-server (Binary duy nhất)"]
-        Routes["HTTP Routes & Guards (src/routes/)\n(Axum, Auth/RBAC, CSRF, AdmittedMutation)"]
-        UseCases["Domain Services & Renderers\n(MiniJinja C-SEC, Document Normalizer, Media/Backup/SMTP)"]
-        Storage["Storage & Migrations (src/storage/, 0001-0052)\n(100% SQLx + SQLite WAL)"]
-        PluginHost["Plugin Host & Worker (src/plugin/)\n(Wasmi process-isolated, DNS-pinned Egress)"]
-        Routes --> UseCases
+    subgraph Server["cms/crates/opendash-server ([lib] opendash_server + thin [[bin]] opendash)"]
+        Routes["HTTP Routes, Middlewares & CLI/MCP (src/routes/, app*, cli*, mcp/)\n(Axum, Auth/RBAC, CSRF, AdmittedMutation; 0% SQL)"]
+    end
+
+    subgraph Engine["cms/crates/opendash-engine ([lib])"]
+        UseCases["Domain Services, State & Workers\n(SiteCoordinator, Media/Backup/SMTP, AppState, l10n)"]
+        Storage["Storage (src/storage/, 100% SQLx + SQLite WAL)"]
+        PluginHost["Plugin Host & Worker (src/plugin/)\n(Wasmi + Boa JS process-isolated, DNS-pinned Egress)"]
         UseCases --> Storage
         UseCases --> PluginHost
     end
 
-    subgraph Core["cms/crates/opendash-core (Thư viện thuần Rust)"]
-        Domain["Domain Models & Validators\n(id, registry, hooks, content, block_schema, builder, builder_blocks,\nrichtext, icons, theme, plugin, contact, backup, admin_extensions, i18n)"]
+    subgraph Leaves["Leaf Crates"]
+        Core["opendash-core (Pure Rust)"]
+        TemplateSec["opendash-template-sec (MiniJinja C-SEC & HTML5 Document)"]
+        Migrations["opendash-migrations (0001+)"]
+        Assets["opendash-embedded-assets (rust-embed Admin/Blocks/Starter/i18n)"]
     end
 
     ApiClient -->|HTTP / JSON| Routes
-    UseCases --> Domain
-    PluginHost --> Domain
+    Routes --> UseCases
+    Routes --> TemplateSec
+    Routes --> Assets
+    UseCases --> Core
+    UseCases --> TemplateSec
+    UseCases --> Migrations
+    UseCases --> Assets
+    TemplateSec --> Core
 ```
 
 ### 1.1. Trách nhiệm từng phần
 
 1. **`cms/crates/opendash-core` (Thư viện Rust thuần domain & kiểm tra hợp lệ):**
    - Chỉ phụ thuộc `serde`, `serde_json`, `url`. Tuyệt đối không dùng `axum`, `sqlx`, `wasmi`, `tokio`, `reqwest` hoặc `std::{fs, io, net, process, thread}`.
-   - Gồm 15 modules ([`src/lib.rs`](../../cms/crates/opendash-core/src/lib.rs)): `admin_extensions`, `backup`, `block_schema`, `builder`, `builder_blocks`, `contact`, `content`, `hooks`, `i18n`, `icons`, `id`, `plugin`, `registry`, `richtext`, `theme`.
-2. **`cms/crates/opendash-server` (Ứng dụng thực thi phụ thuộc `opendash-core`):**
-   - **`routes/` (23 files: `mod.rs` + 22 modules):** Xác thực phiên/CSRF (`require_*`), admission lease (`AdmittedMutation`), kiểm tra body/headers và ánh xạ HTTP response (`ApiError`). Không chứa câu lệnh SQL.
-   - **`storage/` (32 module files + 2 test files):** Sở hữu **100% truy vấn `sqlx::query*` / `sqlx::raw_sql`**, transactions `BEGIN IMMEDIATE` và migrations `0001`–`0052`.
-   - **`plugin/`:** Vòng đời plugin revisions, worker cô lập tiến trình (`--plugin-worker`), `host_ops` (`kv_get`, `kv_set`, `http_request`, `content_save`) và HTTP egress chống SSRF (`egress.rs`).
-   - **Hạ tầng server:** `SiteCoordinator` (`operations.rs`), `SitePaths` (`paths.rs`), `template_sec.rs` (`C-SEC`), `document.rs` (`normalize_public_document`), `backup*.rs` & `restore.rs` (`age` encrypted), `media*.rs`, `smtp.rs`, `secrets.rs`, `config.rs`, và `rust-embed` (`app.rs`).
-3. **`cms/crates/opendash-plugin-sdk` (Rust Guest SDK cho Plugin WASM):**
-   - Thư viện không phụ thuộc ngoài (`edition = "2024"`) nhắm tới `opendash_v1` ABI v1/v1.1 với macro `export_plugin!`, wrapper cho 15 Host Ops và `MockHost` native test harness.
-4. **`cms/admin/` (Giao diện quản trị và Builder trên trình duyệt):**
+   - Chứa domain models & validators ([`src/lib.rs`](../../cms/crates/opendash-core/src/lib.rs)): `admin_extensions`, `backup`, `block_schema`, `builder`, `builder_blocks`, `contact`, `content`, `field_schema`, `hooks`, `i18n`, `icons`, `id`, `l10n`, `media`, `package_storage`, `plugin`, `redirects`, `registry`, `revisions`, `richtext`, `search`, `theme`, `totp`, `totp_qr`...
+2. **`cms/crates/opendash-embedded-assets` (Leaf crate tài nguyên nhúng):**
+   - Tách riêng `rust-embed` cho `cms/admin/dist/` (`debug-embed`), `build.rs` biên dịch `cms/l10n/vi.po` → `vi.mo` và `opendash-starter-vi.mo`, `builtin_blocks/`, Starter theme + CSS/JS, `error_codes.json` và `opendash.pot`.
+3. **`cms/crates/opendash-migrations` (Leaf crate migrations SQLite):**
+   - Chỉ phụ thuộc `sqlx`; đóng gói `sqlx::migrate!("../../migrations")` phía sau `pub fn migrator()` để tách khỏi compile graph của HTTP/domain crates.
+4. **`cms/crates/opendash-template-sec` (Crate bảo mật template & chuẩn hóa HTML5):**
+   - Chứa `template_sec/` (`C-SEC` MiniJinja engine) và `document/` (`normalize_public_document`), không phụ thuộc `sqlx`, `axum`, `tokio`, `wasmi`, `reqwest` hay `std::{fs, net, process}`.
+5. **`cms/crates/opendash-engine` (Engine nghiệp vụ, SQLite & Plugin Runtime):**
+   - **`storage/`:** Sở hữu **100% truy vấn sản xuất `sqlx::query*` / `sqlx::raw_sql`**, transactions `BEGIN IMMEDIATE` và migrations qua `opendash-migrations`.
+   - **`plugin/`:** Vòng đời plugin, worker cô lập `--plugin-worker` (Wasmi `=2.0.0` + Boa JS `=0.22.0`), `host_ops` và egress chống SSRF.
+   - **Hạ tầng engine:** `SiteCoordinator` (`operations.rs`), `SitePaths` (`paths.rs`), `AppState` (`state.rs`), `backup*`/`restore`, `media*`, `smtp`, `secrets`, `config`, `i18n`/`l10n`, `theme`/`page`/`content_render` (re-export `document` và `template_sec` từ `opendash-template-sec`).
+6. **`cms/crates/opendash-server` (`[lib]` `opendash_server` + thin `[[bin]]` `opendash`):**
+   - **`routes/`, `app.rs`, `app_origin.rs`, `app_setup.rs`, `error_middleware.rs`, `metadata_response.rs`, `cli*`, `mcp/`:** Xác thực phiên/CSRF (`require_*`), `AdmittedMutation`, Host/Origin, i18n middlewares, CLI/MCP và routing HTTP. **0% SQL trực tiếp.** Thin `src/main.rs` gọi `opendash_server::cli_main::run_main()`.
+7. **`cms/crates/opendash-plugin-sdk` (Rust Guest SDK cho Plugin WASM):**
+   - Thư viện không phụ thuộc ngoài (`edition = "2024"`) nhắm tới `opendash_v1` ABI v1/v1.1 với macro `export_plugin!`, typed wrappers và `MockHost`.
+5. **`cms/admin/` (Giao diện quản trị và Builder trên trình duyệt):**
    - **`api/` (21 files):** Mọi lời gọi HTTP đi qua [`client.ts`](../../cms/admin/src/api/client.ts).
    - **`shell/`:** `AdminShell.tsx` (điều hướng 3 nhóm `Nội dung`, `Giao diện`, `Hệ thống`), `router.ts`, `AuthPanel.tsx`.
    - **`builder/` & `studio/`:** `StudioWorkspace.tsx` (Mode 1 Customizer + Mode 2 Entry/Pattern UX Builder), `StudioBlockTree.tsx`, `StudioBlockCatalog.tsx`, `BuilderEditorCore.tsx`, `BuilderInspector.tsx`, `BuilderPreviewFrame.tsx` (`BuilderWorkspace.tsx`, `BuilderCanvas.tsx` và `BuilderTree.tsx` cũ đã được gỡ bỏ hoàn toàn).
@@ -79,12 +97,16 @@ flowchart LR
 opendash-cms/
 ├── .agents/                                # Skill ngữ cảnh opendash-elephant và tài liệu lịch sử
 ├── cms/                                    # Mã nguồn CMS, migrations và công cụ build/test
-│   ├── Cargo.toml                          # [workspace] members = ["crates/opendash-core", "crates/opendash-server", "crates/opendash-plugin-sdk"]
+│   ├── Cargo.toml                          # [workspace] 7 members (core, embedded-assets, migrations, template-sec, engine, server, plugin-sdk)
 │   ├── Cargo.lock
 │   ├── crates/
-│   │   ├── opendash-core/src/              # 15 domain modules thuần Rust (lib.rs)
+│   │   ├── opendash-core/src/              # Domain models & validators thuần Rust
+│   │   ├── opendash-embedded-assets/src/   # Leaf crate: AdminAssets, .mo l10n, blocks, Starter assets
+│   │   ├── opendash-migrations/src/        # Leaf crate: sqlx::migrate!("../../migrations")
+│   │   ├── opendash-template-sec/src/      # MiniJinja C-SEC & HTML5 document normalizer
+│   │   ├── opendash-engine/src/            # Core runtime engine: storage/ (100% SQL), plugin/, theme/, media/, backup/
 │   │   ├── opendash-plugin-sdk/src/        # Rust Guest SDK cho Plugin WASM (opendash_v1 ABI v1/v1.1)
-│   │   └── opendash-server/src/            # Server binary: routes/ (23 files), storage/ (32 module files + 2 test files), plugin/, tests/
+│   │   └── opendash-server/src/            # Server [lib] + thin [[bin]] (cli_main.rs): routes/, app*, cli*, mcp/, tests/
 │   ├── admin/src/                          # React + TS + Vite + Tailwind CSS (api/, shell/, studio/, builder/, i18n/, features/)
 │   ├── migrations/                         # 51 migrations SQLite (0001–0052, bỏ qua số 0016)
 │   ├── fixtures/                           # baseline_0001.sqlite, admin-review/, m7/, m8/, starter-blog/

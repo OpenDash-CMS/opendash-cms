@@ -1,5 +1,11 @@
 #[path = "ops/api_tokens.rs"]
 mod api_tokens;
+#[path = "ops/auth_security_reset_sessions.rs"]
+mod auth_security_reset_sessions;
+#[path = "ops/auth_security_restore_cli.rs"]
+mod auth_security_restore_cli;
+#[path = "ops/auth_security_totp_policy.rs"]
+mod auth_security_totp_policy;
 #[path = "ops/backup_admin_jobs.rs"]
 mod backup_admin_jobs;
 #[path = "ops/backup_codec.rs"]
@@ -18,6 +24,8 @@ mod contact_sheets_backup_restore;
 mod current_packages;
 #[path = "ops/email_provider_backup_restore.rs"]
 mod email_provider_backup_restore;
+#[path = "ops/legacy_theme_assets.rs"]
+mod legacy_theme_assets;
 #[path = "ops/macos_jetsam_stress.rs"]
 mod macos_jetsam_stress;
 #[path = "ops/mcp_stdio.rs"]

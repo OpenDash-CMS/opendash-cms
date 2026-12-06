@@ -282,6 +282,7 @@ export function buildMenuTree(
       children: [
         { label: __("All patterns"), hash: '#/patterns' },
         { label: __("Add pattern"), hash: '#/patterns/new' },
+        { label: __("Cloud library"), hash: '#/patterns/cloud' },
         { label: __("Template library"), hash: '#/appearance/library' },
       ],
     },
@@ -398,7 +399,7 @@ export function getAdminSubLabel(
   _x: (s: string, ctx: string) => string,
 ): string | undefined {
   const map: Record<string, string> = {
-    list: __("List"), new: __("Add new"), edit: _x("Edit", "shell.edit"), library: __("Library"),
+    list: __("List"), new: __("Add new"), edit: _x("Edit", "shell.edit"), library: __("Library"), cloud: __("Cloud library"),
     general: __("General"), multilingual: __("Multilingual"), reading: __("Homepage & posts"),
     permalinks: __("Permalinks"), seo: __("SEO"), forms: __("Contact"), inbox: __("Contact"),
     contact: __("Contact"), smtp: __("Email notifications"), 'content-types': __("Content types"),

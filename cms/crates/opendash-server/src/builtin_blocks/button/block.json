@@ -204,6 +204,31 @@
       "key": "full_width",
       "label": "Full Width (100%)",
       "default": false
+    },
+    {
+      "type": "radio_buttons",
+      "key": "align",
+      "label": "Button Align",
+      "options": [
+        {
+          "value": "inline",
+          "label": "Inline"
+        },
+        {
+          "value": "left",
+          "label": "Left"
+        },
+        {
+          "value": "center",
+          "label": "Center"
+        },
+        {
+          "value": "right",
+          "label": "Right"
+        }
+      ],
+      "default": "inline",
+      "responsive": true
     }
   ]
 }

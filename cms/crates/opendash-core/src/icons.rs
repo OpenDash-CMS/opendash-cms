@@ -164,6 +164,11 @@ pub const CORE_ICONS: &[(&str, &str)] = &[
         "download",
         r#"<path d="M12 3v12m-5-5 5 5 5-5M4 17v4h16v-4"/>"#,
     ),
+    ("play", r#"<path d="m6 3 14 9-14 9V3z"/>"#),
+    (
+        "list",
+        r#"<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>"#,
+    ),
 ];
 pub fn lookup_core_icon_paths(name: &str) -> Option<&'static str> {
     CORE_ICONS

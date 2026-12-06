@@ -192,6 +192,9 @@ fn is_safe_attr_key(name: &str) -> bool {
     ) {
         return true;
     }
+    if name.starts_with("data-od-") {
+        return false;
+    }
     if let Some(rest) = name
         .strip_prefix("aria-")
         .or_else(|| name.strip_prefix("data-"))

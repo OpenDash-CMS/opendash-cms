@@ -18,11 +18,12 @@ Từ ngày **20/11/2026**, OpenDash áp dụng quy trình **EGM (Elephant soạn
 2. [Yêu cầu sản phẩm V1](product/PRODUCT_REQUIREMENTS.md) — phạm vi sản phẩm và ràng buộc nghiệp vụ đã xác nhận.
 3. [Bộ khung lõi & Quy chuẩn code](contracts/CORE_FOUNDATION.md), [Unified Field Schema](contracts/UNIFIED_FIELD_SCHEMA.md), [Plugin ABI](contracts/PLUGIN_ABI.md) và [Writer & Recovery Inventory](contracts/M8_WRITER_INVENTORY.md) — các bất biến phân tầng, Base APIs, hệ kiểu trường thống nhất dùng chung (Content · Options · Studio), sandbox Wasmi và khóa bảo trì `SiteCoordinator`.
 4. [Design Sitemap (`docs/designs/SITEMAP.md`)](designs/SITEMAP.md) — danh mục các đặc tả thiết kế EGM (`0042`–`0075`) và các hợp đồng nền tảng (`M5`–`M8`, Admin Navigation, Owner Admin Review, Content Foundation `0001`–`0041`).
-5. [Tech stack](architecture/TECH_STACK.md) và [Kiến trúc CMS](architecture/CMS_ARCHITECTURE.md) — cấu trúc workspace 3 crate (`opendash-core`, `opendash-server`, `opendash-plugin-sdk`) + React Admin.
+5. [Tech stack](architecture/TECH_STACK.md) và [Kiến trúc CMS](architecture/CMS_ARCHITECTURE.md) — cấu trúc workspace 7 crate (`opendash-core`, `opendash-embedded-assets`, `opendash-migrations`, `opendash-template-sec`, `opendash-engine`, `opendash-server`, `opendash-plugin-sdk`) + React Admin.
 
 ## Demo và preview vận hành
 
 - [OpenDash Starter Theme và demo blog](designs/opendash-starter-theme-and-blog-demo.md): theme độc lập và demo blog đã merge ở PR #645 ([bằng chứng kiểm thử](verification/opendash-starter-theme-and-blog-demo.md)); mặc định `python dev.py` chạy site trống tại gốc repo, thêm `--starter-blog` để chạy [demo blog mẫu](../cms/fixtures/starter-blog/README.md).
+- [Cloud Template Library Publishing Runbook](operations/cloud-library-publishing.md): đóng gói, tái tạo preview `.webp` từ CMS thật (`capture-cloud-library-previews.py`), phát hành nguyên tử `/cloud-library/v1/*` trên single binary và rollback an toàn.
 - [Demo live theo main](operations/live-main-demo.md): chạy trực tiếp `cms/target/debug/opendash` từ `opendash-cms` (`main`), cổng `18766`, tunnel và cập nhật thủ công bởi Owner. Không dùng feature worktree để chạy đè demo này.
 - [Self-Hosting, Install, Upgrade & Rollback Runbook](operations/self-hosting.md): hướng dẫn cài đặt 1 lệnh cho Linux VPS (`systemd` + Caddy/Nginx), Docker Distroless + Compose, macOS/Windows CLI (`init`/`doctor`/`healthcheck`), nâng cấp copy-first và rollback an toàn.
 

@@ -17,8 +17,7 @@ use sqlx::{Connection as _, SqliteConnection, sqlite::SqliteConnectOptions};
 use zip::write::SimpleFileOptions;
 use zip::{CompressionMethod, ZipWriter};
 
-#[path = "../../src/operations_worker_process.rs"]
-mod operations_worker_process;
+use opendash_engine::operations_worker_process;
 
 static TEST_COUNTER: AtomicU64 = AtomicU64::new(0);
 

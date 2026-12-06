@@ -4,9 +4,9 @@ use crate::storage::commerce::ShippingZoneDto;
 
 use super::storefront_context::StorefrontRoute;
 
-pub(crate) fn is_vi_locale(locale: &str) -> bool {
-    locale.trim().to_ascii_lowercase().starts_with("vi")
-}
+pub(crate) use opendash_core::commerce::{
+    format_tax_heading, fulfillment_status_label, is_vi_locale, payment_status_label,
+};
 
 pub(crate) fn route_title(route: StorefrontRoute, locale: &str) -> &'static str {
     let vi = is_vi_locale(locale);
@@ -67,42 +67,6 @@ pub(crate) fn route_title(route: StorefrontRoute, locale: &str) -> &'static str 
                 "Download Digital Item"
             }
         }
-    }
-}
-
-pub(crate) fn payment_status_label(status: &str, vi: bool) -> &'static str {
-    match (status, vi) {
-        ("unpaid", true) => "Chưa thanh toán",
-        ("pending", true) => "Chờ thanh toán",
-        ("paid", true) => "Đã thanh toán",
-        ("partially_refunded", true) => "Hoàn tiền một phần",
-        ("refunded", true) => "Đã hoàn tiền",
-        ("failed", true) => "Thanh toán thất bại",
-        ("unpaid", false) => "Unpaid",
-        ("pending", false) => "Pending payment",
-        ("paid", false) => "Paid",
-        ("partially_refunded", false) => "Partially refunded",
-        ("refunded", false) => "Refunded",
-        ("failed", false) => "Failed",
-        _ => "—",
-    }
-}
-
-pub(crate) fn fulfillment_status_label(status: &str, vi: bool) -> &'static str {
-    match (status, vi) {
-        ("unfulfilled", true) => "Chưa xử lý",
-        ("processing", true) => "Đang xử lý",
-        ("shipped", true) => "Đang giao hàng",
-        ("delivered", true) => "Đã giao hàng",
-        ("cancelled", true) => "Đã hủy",
-        ("returned", true) => "Đã hoàn trả",
-        ("unfulfilled", false) => "Unfulfilled",
-        ("processing", false) => "Processing",
-        ("shipped", false) => "Shipped",
-        ("delivered", false) => "Delivered",
-        ("cancelled", false) => "Cancelled",
-        ("returned", false) => "Returned",
-        _ => "—",
     }
 }
 
@@ -317,17 +281,6 @@ pub(crate) fn labels_json_for_locale(locale: &str) -> Value {
         );
     }
     Value::Object(m)
-}
-
-pub(crate) fn format_tax_heading(vi: bool, tax_label: &str) -> String {
-    let base = if vi { "Thuế" } else { "Tax" };
-    let clean = tax_label.trim();
-    if clean.is_empty() || clean.eq_ignore_ascii_case("tax") || clean.eq_ignore_ascii_case("thuế")
-    {
-        base.to_owned()
-    } else {
-        format!("{base} ({clean})")
-    }
 }
 
 pub(crate) fn scale_major_i64_to_minor(val: i64, decimal_digits: u8) -> i64 {

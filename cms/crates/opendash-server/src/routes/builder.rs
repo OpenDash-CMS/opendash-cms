@@ -18,7 +18,6 @@ use serde::{Deserialize, Serialize};
 use sqlx::SqlitePool;
 
 use crate::{
-    app::AdminAssets,
     auth::{require_admin_with_csrf, require_session, require_session_with_csrf},
     error::{ApiError, ApiResult},
     hooks::HookDispatcher,
@@ -54,8 +53,8 @@ pub async fn builder_icons(
 
 pub async fn builder(State(state): State<crate::state::AppState>, headers: HeaderMap) -> Response {
     let csp = super::public_csp::admin_html_csp_header(&headers, Some(&state.runtime_config));
-    match AdminAssets::get("index.html") {
-        Some(file) => (
+    match opendash_embedded_assets::get_admin_asset("index.html") {
+        Some(data) => (
             [
                 (header::CONTENT_TYPE, "text/html; charset=utf-8".to_owned()),
                 (header::X_CONTENT_TYPE_OPTIONS, "nosniff".to_owned()),
@@ -63,7 +62,7 @@ pub async fn builder(State(state): State<crate::state::AppState>, headers: Heade
                 (header::REFERRER_POLICY, "same-origin".to_owned()),
                 (header::CONTENT_SECURITY_POLICY, csp),
             ],
-            file.data,
+            data,
         )
             .into_response(),
         None => (
@@ -156,15 +155,15 @@ pub async fn serve_asset(
             .into_response();
     }
     let asset_path = format!("assets/{clean_path}");
-    match AdminAssets::get(&asset_path) {
-        Some(file) => {
+    match opendash_embedded_assets::get_admin_asset(&asset_path) {
+        Some(data) => {
             let mime = mime_guess::from_path(&asset_path).first_or_octet_stream();
             (
                 [
                     (header::CONTENT_TYPE, mime.as_ref()),
                     (header::X_CONTENT_TYPE_OPTIONS, "nosniff"),
                 ],
-                file.data,
+                data,
             )
                 .into_response()
         }
@@ -296,7 +295,8 @@ mod block_schema_api_tests {
     #[test]
     fn schema_catalog_dto_never_serializes_render_template_source() {
         let schema: BlockSchema =
-            serde_json::from_str(include_str!("../builtin_blocks/spacer/block.json")).unwrap();
+            serde_json::from_str(opendash_embedded_assets::core_block_json("spacer").unwrap())
+                .unwrap();
         let response = BlockCatalogDto {
             items: vec![BlockCatalogItemDto {
                 block_id: schema.id.clone(),

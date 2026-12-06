@@ -6,8 +6,8 @@ use std::{
     time::Duration,
 };
 
-use super::{parse_port_str, take_flag_value};
-use crate::{config::load_portable_config, paths::SitePaths, strip_os_prefix};
+use super::{parse_port_str, strip_os_prefix, take_flag_value};
+use crate::{config::load_portable_config, paths::SitePaths};
 
 const MAX_HEALTH_RESPONSE_BYTES: usize = 64 * 1024;
 

@@ -1,6 +1,5 @@
 use crate::current_packages as current;
-#[path = "../../src/public_context.rs"]
-mod public_context;
+use opendash_engine::public_context;
 
 use std::collections::BTreeMap;
 

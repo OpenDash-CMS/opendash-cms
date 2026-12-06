@@ -103,6 +103,33 @@ fn extract_node_summary(block_id: &str, props: &BTreeMap<String, Value>) -> Opti
                 (None, None) => None,
             }
         }
+        "core/pricing-card" => match (str_prop(props, "name"), str_prop(props, "price")) {
+            (Some(n), Some(p)) => clamp_outline_text(&format!("{n} ({p})")),
+            (Some(n), None) => clamp_outline_text(n),
+            (None, Some(p)) => clamp_outline_text(p),
+            (None, None) => None,
+        },
+        "core/spec-list" => str_prop(props, "heading")
+            .and_then(clamp_outline_text)
+            .or_else(|| {
+                let var = str_prop(props, "variant").unwrap_or("specs");
+                let cnt = props
+                    .get("items")
+                    .and_then(Value::as_array)
+                    .map_or(0, Vec::len);
+                Some(format!("{var} ({cnt} items)"))
+            }),
+        "core/toc" => {
+            let t = str_prop(props, "title").unwrap_or("On this page");
+            let max = str_prop(props, "max_level").unwrap_or("h3");
+            clamp_outline_text(&format!("{t} (max {max})"))
+        }
+        "core/embed" => str_prop(props, "title")
+            .or_else(|| str_prop(props, "url"))
+            .and_then(clamp_outline_text),
+        "core/countdown" => str_prop(props, "label")
+            .or_else(|| str_prop(props, "target_datetime"))
+            .and_then(clamp_outline_text),
         _ => {
             for key in [
                 "heading", "title", "text", "label", "subtitle", "content", "quote", "eyebrow",

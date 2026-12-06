@@ -5,7 +5,11 @@ import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { I18nProvider, __, _x, useI18n } from './i18n/index.tsx';
 import { getAdminI18nBootstrap } from './api/auth.ts';
 import { MultilingualSettingsPage } from './features/settings/MultilingualSettingsPage.tsx';
-import { AuthUser, PluginSummary, type Role, type UnfilteredHtmlPolicy } from './types.ts';
+import {
+  editorIdentity, isGuestAllowedHash, isMfaChallengeOutcome, mandatoryTwoFactorTargetHash,
+  normalizeEditorHash, studioIdentity,
+} from './auth/authSessionHelpers.ts';
+import { AuthResponse, AuthUser, PluginSummary, type Role, type UnfilteredHtmlPolicy } from './types.ts';
 import {
   deriveAdminLocaleState,
   EMPTY_ADMIN_LOCALE_STATE,
@@ -35,7 +39,7 @@ import { StudioWorkspace } from './studio/StudioWorkspace.tsx';
 import { UsersPanel } from './features/users/UsersPanel.tsx';
 import { OAuthAuthorizePage } from './features/users/OAuthAuthorizePage.tsx';
 import { PluginsPanel } from './features/plugins/PluginsPanel.tsx';
-import { buildContentWorkspaces, draftUuidFromHash } from './shell/ContentWorkspaces.tsx';
+import { buildContentWorkspaces } from './shell/ContentWorkspaces.tsx';
 import { editorDraftStore } from './features/editor/EditorDraftStore.ts';
 
 import { MediaRoute } from './shell/MediaRoute.tsx';
@@ -58,32 +62,6 @@ import { TemplateLibraryPage } from './features/library/TemplateLibraryPage.tsx'
 import { CommerceOutlet, CommerceSettingsPage, useCommerceStatus } from './shell/CommerceOutlet.tsx';
 
 const HISTORY_INDEX = '__openDashAdminHistoryIndex';
-
-function normalizeEditorHash(hash: string): string {
-  const normalized = hash.startsWith('#') ? hash : '#' + hash;
-  if (!/^#\/(posts|pages|cpt\/[a-zA-Z0-9_-]+)\/new(?:\?|$)/.test(normalized)) return normalized;
-  if (draftUuidFromHash(normalized)) return normalized;
-  const [path, search] = normalized.split('?');
-  const params = new URLSearchParams(search ?? '');
-  // A URL identity, not draft data: new Post/Page/CPT forms never collide.
-  params.set('draft', `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 12)}`);
-  return `${path}?${params.toString()}`;
-}
-
-function editorIdentity(route: ParsedRoute, hash: string): string | null {
-  if (!['posts', 'pages', 'cpt'].includes(route.view) || !['edit', 'new'].includes(route.sub)) return null;
-  const typeKey = route.view === 'posts' ? 'post' : route.view === 'pages' ? 'page' : route.typeKey;
-  if (!typeKey) return null;
-  if (route.sub === 'edit' && route.entryId != null) return `${typeKey}:${route.entryId}`;
-  const uuid = draftUuidFromHash(hash);
-  return uuid ? `${typeKey}:new:${uuid}` : null;
-}
-
-function studioIdentity(route: ParsedRoute): string | null {
-  if (route.view === 'studio') return 'studio-mode1';
-  if (route.view === 'studio-entry') return `studio-entry:${route.typeKey ?? ''}:${route.entryId ?? ''}`;
-  return null;
-}
 
 export const App: React.FC = () => (
   <I18nProvider loadBootstrap={getAdminI18nBootstrap}><AdminConfirmProvider><AppContent /></AdminConfirmProvider></I18nProvider>
@@ -148,6 +126,12 @@ const AppContent: React.FC = () => {
   // Auth inputs
   const [authUsername, setAuthUsername] = useState<string>('');
   const [authPassword, setAuthPassword] = useState<string>('');
+  const [setupEmail, setSetupEmail] = useState<string>('');
+  const [passwordResetAvailable, setPasswordResetAvailable] = useState<boolean>(false);
+  const [mfaChallengeToken, setMfaChallengeToken] = useState<string | null>(null);
+  const [totpSetupRequired, setTotpSetupRequired] = useState<boolean>(false);
+  const totpSetupRequiredRef = useRef(false);
+  totpSetupRequiredRef.current = totpSetupRequired;
 
   // Keep the Users draft when an expired session signs back in to the same account.
   const [accountContextId, setAccountContextId] = useState<number | null>(null);
@@ -272,6 +256,13 @@ const AppContent: React.FC = () => {
       } else if (requested.redirectHash) {
         target = requested.redirectHash;
       }
+      if (userRef.current) {
+        const lockedTarget = mandatoryTwoFactorTargetHash(
+          parseAdminRoute(target, window.location.pathname),
+          totpSetupRequiredRef.current,
+        );
+        if (lockedTarget) target = lockedTarget;
+      }
       if (target === acceptedHashRef.current && event) return;
       if (!mayLeave(target)) {
         const incomingIndex = window.history.state?.[HISTORY_INDEX];
@@ -325,10 +316,22 @@ const AppContent: React.FC = () => {
   }, [checkAnyDirtySync]);
 
   const navigateHash = (hash: string) => {
-    if (!userRef.current) return;
     let target = normalizeEditorHash(hash);
     const parsed = parseAdminRoute(target, window.location.pathname);
+    if (!userRef.current) {
+      if (!isGuestAllowedHash(target, parsed.view)) return;
+      const guestTarget = target;
+      if (window.location.hash !== guestTarget) {
+        historyIndexRef.current += 1;
+        window.history.pushState({ ...(window.history.state ?? {}), [HISTORY_INDEX]: historyIndexRef.current }, '',
+          window.location.pathname + window.location.search + guestTarget);
+      }
+      applyAcceptedRoute(guestTarget);
+      return;
+    }
     if (parsed.redirectHash) target = parsed.redirectHash;
+    const lockedTarget = mandatoryTwoFactorTargetHash(parseAdminRoute(target, window.location.pathname), totpSetupRequiredRef.current);
+    if (lockedTarget) target = lockedTarget;
     if (!mayLeave(target)) return;
     if (window.location.hash !== target) {
       historyIndexRef.current += 1;
@@ -345,6 +348,11 @@ const AppContent: React.FC = () => {
   };
   const clearStatus = useCallback(() => { setStatusMessage(''); setIsError(false); setStatusErrorCode(null); }, []);
 
+  const clearSignedInIdentity = useCallback(() => {
+    setUser(null); setAuthUnfilteredPolicy(null); setCsrfToken(null);
+    setTotpSetupRequired(false); setMfaChallengeToken(null);
+  }, []);
+
   const handleApiError = useCallback((err: unknown, fallback: string) => {
     const is401 = err instanceof api.ApiClientError && err.status === 401;
     const code = err instanceof api.ApiClientError ? (err.errorCode ?? null) : null;
@@ -353,11 +361,9 @@ const AppContent: React.FC = () => {
     if (is401) {
       authSessionEpochRef.current += 1;
       editorDraftStore.quarantineAll();
-      setUser(null);
-      setAuthUnfilteredPolicy(null);
-      setCsrfToken(null);
+      clearSignedInIdentity();
     }
-  }, []);
+  }, [clearSignedInIdentity]);
 
   const loadPlugins = async () => {
     try {
@@ -368,20 +374,23 @@ const AppContent: React.FC = () => {
     } catch (err) { handleApiError(err, _x("Could not load plugins.", "app.plugin_list_error")); }
   };
 
+  const isSignedOut = !user;
   useEffect(() => {
+    if (!isSignedOut) return;
     const controller = new AbortController();
     void getHealth(controller.signal)
       .then(health => {
         setSetupRequired(Boolean(health.setup_required));
+        setPasswordResetAvailable(Boolean(health.password_reset_available));
         setDevMode(Boolean(health.dev_mode));
         setDevTheme(health.dev_theme ?? null);
         setDevPlugins(health.dev_plugins ?? []);
       })
       .catch(() => {
-        // Health check is best-effort on boot.
+        // Health check is best-effort on boot and sign-out.
       });
     return () => controller.abort();
-  }, []);
+  }, [isSignedOut]);
 
   const handleSyncDevManifest = async () => {
     if (!csrfToken || user?.role !== 'admin' || devSyncing) return;
@@ -402,29 +411,56 @@ const AppContent: React.FC = () => {
     }
   };
 
+  const activateAuthenticatedSession = async (res: AuthResponse, source: 'boot' | 'login' | 'refresh') => {
+    authSessionEpochRef.current += 1;
+    const nextSiteId = res.site_instance_id ?? 'default-site';
+    if (source === 'login') {
+      if (nextSiteId !== siteInstanceIdRef.current) {
+        editorDraftStore.clear(); clearRedirectsDrafts(); markToolsDirty(false);
+        setLocaleState(EMPTY_ADMIN_LOCALE_STATE); setBuilderReset(v => v + 1);
+        markStudioDirty(false); lastStudioRouteRef.current = null; markPatternsDirty(false);
+      } else if (lastAuthenticatedUserId.current !== null && lastAuthenticatedUserId.current !== res.user.id) {
+        editorDraftStore.clear(); clearRedirectsDrafts(); markToolsDirty(false);
+        setBuilderReset(v => v + 1); markStudioDirty(false);
+        lastStudioRouteRef.current = null; markPatternsDirty(false);
+      } else {
+        setAuthGeneration(g => g + 1);
+      }
+    }
+    setSiteInstanceId(nextSiteId);
+    lastAuthenticatedUserId.current = res.user.id;
+    setAccountContextId(res.user.id);
+    setAccountContextRole(res.user.role);
+    setUser(res.user);
+    setAuthUnfilteredPolicy(res.unfiltered_html_policy ?? null);
+    setCsrfToken(res.csrf_token);
+    const requires2faSetup = Boolean(res.totp_setup_required);
+    totpSetupRequiredRef.current = requires2faSetup;
+    setTotpSetupRequired(requires2faSetup);
+    if (source === 'boot') {
+      setStatus(() => __("Signed in: {{username}} ({{role}})", { username: res.user.username, role: res.user.role === "admin" ? __("Admin") : __("Editor") }));
+    } else if (source === 'login') {
+      setStatus(() => __("Signed in successfully."), false);
+    }
+    if (requires2faSetup) {
+      const lockHash = '#/users/profile?tab=security';
+      if (mandatoryTwoFactorTargetHash(routeRef.current, true)) {
+        window.history.replaceState(window.history.state, '', window.location.pathname + window.location.search + lockHash);
+        applyAcceptedRoute(lockHash);
+      }
+      return;
+    }
+    await Promise.all([loadCptTypes(), loadLocales(), loadPluginPages()]);
+    if (res.user.role === 'admin') await loadPlugins();
+  };
+
   useEffect(() => {
     (async () => {
       try {
         const auth = await api.getAuthMe();
-        authSessionEpochRef.current += 1;
-        lastAuthenticatedUserId.current = auth.user.id;
-        setAccountContextId(auth.user.id);
-        setAccountContextRole(auth.user.role);
-        // No verified site ID must disable cross-login draft restoration,
-        // never inherit an identity from a previous site on this origin.
-        setSiteInstanceId(auth.site_instance_id ?? 'default-site');
-        setUser(auth.user);
-        setAuthUnfilteredPolicy(auth.unfiltered_html_policy ?? null);
-        setCsrfToken(auth.csrf_token);
-        setStatus(() => __("Signed in: {{username}} ({{role}})", { username: auth.user.username, role: auth.user.role === "admin" ? __("Admin") : __("Editor") }));
-        await Promise.all([loadCptTypes(), loadLocales(), loadPluginPages()]);
-        if (auth.user.role === 'admin') {
-          await loadPlugins();
-        }
+        await activateAuthenticatedSession(auth, 'boot');
       } catch {
-        setUser(null);
-        setAuthUnfilteredPolicy(null);
-        setCsrfToken(null);
+        setUser(null); setAuthUnfilteredPolicy(null); setCsrfToken(null); setTotpSetupRequired(false);
         setStatus(() => __("Please sign in to use the builder."));
       }
     })();
@@ -437,8 +473,9 @@ const AppContent: React.FC = () => {
     }
     setIsProcessing(true);
     try {
-      await api.setupAdmin(authUsername, authPassword);
+      await api.setupAdmin(authUsername, authPassword, setupEmail);
       setSetupRequired(false);
+      setSetupEmail('');
       setStatus(() => __("Administrator created. Please sign in."), false);
     } catch (err) {
       handleApiError(err, __("Administrator setup failed."));
@@ -454,47 +491,43 @@ const AppContent: React.FC = () => {
     }
     setIsProcessing(true);
     try {
-      const res = await api.login(authUsername, authPassword);
-      authSessionEpochRef.current += 1;
-      const nextSiteId = res.site_instance_id ?? 'default-site';
-      if (nextSiteId !== siteInstanceId) {
-        editorDraftStore.clear();
-        clearRedirectsDrafts();
-        markToolsDirty(false);
-        setSiteInstanceId(nextSiteId);
-        setLocaleState(EMPTY_ADMIN_LOCALE_STATE);
-        setBuilderReset(value => value + 1);
-        markStudioDirty(false);
-        lastStudioRouteRef.current = null;
-        markPatternsDirty(false);
-      } else if (lastAuthenticatedUserId.current !== null &&
-          lastAuthenticatedUserId.current !== res.user.id) {
-        editorDraftStore.clear();
-        clearRedirectsDrafts();
-        markToolsDirty(false);
-        setBuilderReset(value => value + 1);
-        markStudioDirty(false);
-        lastStudioRouteRef.current = null;
-        markPatternsDirty(false);
-      } else {
-        setAuthGeneration(g => g + 1);
+      const outcome = await api.login(authUsername, authPassword);
+      if (isMfaChallengeOutcome(outcome)) {
+        setMfaChallengeToken(outcome.challenge_token);
+        setAuthPassword('');
+        setStatus(() => __("Enter your two-factor verification code."), false);
+        return;
       }
-      lastAuthenticatedUserId.current = res.user.id;
-      setAccountContextId(res.user.id);
-      setAccountContextRole(res.user.role);
-      setUser(res.user);
-      setAuthUnfilteredPolicy(res.unfiltered_html_policy ?? null);
-      setCsrfToken(res.csrf_token);
+      setMfaChallengeToken(null);
+      await activateAuthenticatedSession(outcome, 'login');
       setAuthPassword('');
-      setStatus(() => __("Signed in successfully."), false);
-      await Promise.all([loadCptTypes(), loadLocales(), loadPluginPages()]);
-      if (res.user.role === 'admin') {
-        await loadPlugins();
-      }
     } catch (err) {
       handleApiError(err, __("Sign-in failed."));
     } finally {
       setIsProcessing(false);
+    }
+  };
+
+  const handleVerify2fa = async (code: string) => {
+    if (!mfaChallengeToken) return;
+    setIsProcessing(true);
+    try {
+      const res = await api.verifyLogin2fa(mfaChallengeToken, code);
+      setMfaChallengeToken(null);
+      await activateAuthenticatedSession(res, 'login');
+    } catch (err) {
+      handleApiError(err, __("Sign-in failed."));
+    } finally {
+      setIsProcessing(false);
+    }
+  };
+
+  const refreshAuthAfter2faChange = async () => {
+    try {
+      const auth = await api.getAuthMe();
+      await activateAuthenticatedSession(auth, 'refresh');
+    } catch (err) {
+      handleApiError(err, __("Your session has expired."));
     }
   };
 
@@ -511,40 +544,19 @@ const AppContent: React.FC = () => {
     try {
       await api.logout(csrfToken);
       authSessionEpochRef.current += 1;
-      editorDraftStore.clear();
-      clearAllDirty();
-      clearPermalinkDrafts();
-      clearReadingDrafts();
-      clearRedirectsDrafts();
-      setUser(null);
-      setAuthUnfilteredPolicy(null);
-      setCsrfToken(null);
+      editorDraftStore.clear(); clearAllDirty(); clearPermalinkDrafts(); clearReadingDrafts(); clearRedirectsDrafts();
+      clearSignedInIdentity();
       setLocaleState(EMPTY_ADMIN_LOCALE_STATE);
-      setAuthUsername('');
-      setAuthPassword('');
-      setAccountContextId(null);
-      setAccountContextRole(null);
-      setPlugins([]);
-      clearPluginPages();
-      setSelectedPluginId('');
-      setPluginRunOutput('');
-      setBuilderReset(value => value + 1);
-      setContentRevision(previous => previous + 1);
-      setContentDirty(false);
-      markPermalinkDirty(false);
-      markReadingDirty(false);
-      markToolsDirty(false);
-      markStudioDirty(false);
-      lastStudioRouteRef.current = null;
-      setPostsDirty(false);
-      setPagesDirty(false);
-      markPatternsDirty(false);
-      markTermDirty(false);
+      setAuthUsername(''); setAuthPassword(''); setSetupEmail('');
+      setAccountContextId(null); setAccountContextRole(null);
+      setPlugins([]); clearPluginPages(); setSelectedPluginId(''); setPluginRunOutput('');
+      setBuilderReset(value => value + 1); setContentRevision(previous => previous + 1);
+      setContentDirty(false); markPermalinkDirty(false); markReadingDirty(false);
+      markToolsDirty(false); markStudioDirty(false); lastStudioRouteRef.current = null;
+      setPostsDirty(false); setPagesDirty(false); markPatternsDirty(false); markTermDirty(false);
       lastAuthenticatedUserId.current = null;
       setRoute(parseAdminRoute('#/dashboard', window.location.pathname));
-      setCptTypes([]);
-      setCptTaxonomies({});
-      setOptionsPages([]);
+      setCptTypes([]); setCptTaxonomies({}); setOptionsPages([]);
       window.history.replaceState(null, '', window.location.pathname + window.location.search + '#/dashboard');
       acceptedHashRef.current = '#/dashboard';
       setStatus(() => __("Signed out."), false);
@@ -557,13 +569,8 @@ const AppContent: React.FC = () => {
 
   const handleOwnAccountChanged = () => {
     authSessionEpochRef.current += 1;
-    editorDraftStore.quarantineAll();
-    clearRedirectsDrafts();
-    markToolsDirty(false);
-    setUser(null);
-    setAuthUnfilteredPolicy(null);
-    setCsrfToken(null);
-    setAuthPassword('');
+    editorDraftStore.quarantineAll(); clearRedirectsDrafts(); markToolsDirty(false);
+    clearSignedInIdentity(); setAuthPassword('');
     setStatus(() => __("Your account session has been revoked. Please sign in again."), false);
   };
   const { handlePluginUpload, handleDisablePlugin, handleEnablePlugin, handleRunPlugin } =
@@ -609,22 +616,15 @@ const AppContent: React.FC = () => {
   return (
     <UnfilteredHtmlProvider userRole={user?.role ?? null} authPolicy={authUnfilteredPolicy}>
     {dirtyNavigation.dirtyLeaveDialogNode}
-    <AdminShell setupRequired={setupRequired}
-      user={user}
-      authUsername={authUsername}
-      authPassword={authPassword}
-      statusMessage={statusMessage}
-      isError={isError}
-      statusErrorCode={statusErrorCode}
-      onDismissStatus={clearStatus}
-      isProcessing={isProcessing}
-      onUsernameChange={setAuthUsername}
-      onPasswordChange={setAuthPassword}
-      onSetup={handleSetup}
-      onLogin={handleLogin}
-      onLogout={handleLogout}
-      route={route}
-      routeForbidden={Boolean(user && !isRouteAllowed(route, user.role))}
+    <AdminShell
+      setupRequired={setupRequired} passwordResetAvailable={passwordResetAvailable}
+      totpSetupRequired={totpSetupRequired} mfaChallengeToken={mfaChallengeToken}
+      setupEmail={setupEmail} user={user} authUsername={authUsername} authPassword={authPassword}
+      statusMessage={statusMessage} isError={isError} statusErrorCode={statusErrorCode} onDismissStatus={clearStatus}
+      isProcessing={isProcessing} onUsernameChange={setAuthUsername} onPasswordChange={setAuthPassword}
+      onSetupEmailChange={setSetupEmail} onSetup={handleSetup} onLogin={handleLogin} onLogout={handleLogout}
+      onVerify2fa={handleVerify2fa} onCancel2fa={() => { setMfaChallengeToken(null); clearStatus(); }}
+      route={route} routeForbidden={Boolean(user && !isRouteAllowed(route, user.role))}
       cptTypes={cptTypes}
       optionsPages={optionsPages}
       pluginPages={pluginPages}
@@ -756,10 +756,13 @@ const AppContent: React.FC = () => {
       profileContent={
         <UserProfilePanel onDirtyChange={setters.profile}
           csrfToken={csrfToken}
+          initialTab={route.tab}
+          totpSetupRequired={totpSetupRequired}
           onApiError={handleApiError}
           onProfileUpdated={prof => {
-            setUser(prev => (prev ? { ...prev, username: prof.username } : prev));
+            setUser(prev => (prev ? { ...prev, username: prof.username, email: prof.email ?? null } : prev));
           }}
+          onTwoFactorChanged={refreshAuthAfter2faChange}
         />
       }
       toolsContent={
@@ -830,9 +833,7 @@ const AppContent: React.FC = () => {
         onUnauthorized={() => {
           authSessionEpochRef.current += 1;
           editorDraftStore.quarantineAll();
-          setUser(null);
-          setAuthUnfilteredPolicy(null);
-          setCsrfToken(null);
+          clearSignedInIdentity();
         }}
       />}
       {...buildContentWorkspaces({

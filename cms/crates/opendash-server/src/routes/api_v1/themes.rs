@@ -15,7 +15,8 @@ use crate::{
     operations::AdmittedMutation,
     package::MAX_THEME_FILE_HTTP_BODY_BYTES,
     routes::themes::{
-        ThemeStoreRoot, file_editor::refresh_active_theme_runtime, file_editor_fs::ensure_writable,
+        ThemeStoreRoot,
+        file_editor_helpers::{ThemeFileOpError, execute_reload_theme},
     },
     storage::theme::{
         EditorAuditActor, compute_canonical_file_map_digest, create_folder_theme,
@@ -40,6 +41,10 @@ pub fn router() -> Router<AppState> {
             "/api/v1/themes/{slug}/files/batch",
             post(super::themes_files::batch_write_files)
                 .layer(DefaultBodyLimit::max(MAX_THEME_FILE_HTTP_BODY_BYTES)),
+        )
+        .route(
+            "/api/v1/themes/{slug}/assets/{*path}",
+            get(super::themes_files::read_asset),
         )
         .route(
             "/api/v1/themes/{slug}/files/{*path}",
@@ -214,34 +219,13 @@ async fn reload_theme(
         ApiScope::ThemeCodeWrite,
     )
     .await?;
-    let resolved =
-        resolve_editable_theme(&state.db, &root.0, &slug, state.recovery.is_safe_mode()).await?;
-    let (folder_slug, dir) = ensure_writable(&resolved, state.recovery.is_safe_mode())?;
-    let files = {
-        let _guard = crate::package_fs::gate().read().await;
-        crate::theme::load_theme_files_from_dir(dir).map_err(ApiError::bad_request)?
-    };
-    let (content_digest, file_digests) = compute_canonical_file_map_digest(&files);
-    let pkg = validate_theme_files_detailed(files).map_err(validation_err_v1)?;
-    if pkg.manifest.theme_id != resolved.theme_id {
-        return Err(ApiError::conflict("The theme ID in theme.json does not match.").into());
-    }
     let audit_actor = actor_from_v1(&actor);
-    let is_active = {
-        let _guard = crate::package_fs::gate().write().await;
-        sync_theme_metadata_after_disk_change(
-            &state.db,
-            &root.0,
-            &resolved.theme_id,
-            folder_slug,
-            Some((&pkg, &file_digests, &content_digest)),
-            &audit_actor,
-            "theme_reload",
-            None,
-        )
-        .await?
-    };
-    refresh_active_theme_runtime(&state, is_active).await;
+    let outcome = execute_reload_theme(&state, &root.0, &slug, &audit_actor)
+        .await
+        .map_err(|e| match e {
+            ThemeFileOpError::Api(err) => ApiV1Error::from(err),
+            ThemeFileOpError::Validation(val) => validation_err_v1(val),
+        })?;
     record_bearer_audit(
         &state.db,
         &actor,
@@ -252,12 +236,12 @@ async fn reload_theme(
     .await;
     Ok(Json(json!({
         "reloaded": true,
-        "theme_id": resolved.theme_id,
-        "folder_slug": folder_slug,
-        "version": pkg.manifest.version,
-        "is_active": is_active,
-        "content_digest": content_digest,
-        "warnings": pkg.warnings,
+        "theme_id": outcome.theme_id,
+        "folder_slug": outcome.folder_slug,
+        "version": outcome.version,
+        "is_active": outcome.is_active,
+        "content_digest": outcome.content_digest,
+        "warnings": outcome.warnings,
     })))
 }
 

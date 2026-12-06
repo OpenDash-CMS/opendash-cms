@@ -13,13 +13,16 @@ use crate::{
     paths::SitePaths,
 };
 
+pub mod blueprint;
 pub mod builder;
 pub mod commerce;
+pub mod contact_forms;
 pub mod design;
 pub mod entries;
 pub mod media;
 pub mod openapi;
 pub mod overview;
+pub mod plugin_ops;
 pub mod plugins;
 pub mod site_ops;
 pub mod site_ops_ext;
@@ -80,7 +83,13 @@ impl From<ApiError> for ApiV1Error {
         let code = match err.0 {
             StatusCode::BAD_REQUEST => "bad_request",
             StatusCode::UNAUTHORIZED => "unauthorized",
-            StatusCode::FORBIDDEN => "forbidden",
+            StatusCode::FORBIDDEN => {
+                if err.1.starts_with("mfa_setup_required:") {
+                    "mfa_setup_required"
+                } else {
+                    "forbidden"
+                }
+            }
             StatusCode::NOT_FOUND => "not_found",
             StatusCode::CONFLICT => "conflict",
             StatusCode::PRECONDITION_FAILED => "precondition_failed",
@@ -226,6 +235,8 @@ pub fn router() -> Router<AppState> {
     Router::new()
         .merge(crate::routes::seo_authoring::api_router())
         .merge(openapi::router())
+        .merge(blueprint::router())
+        .merge(contact_forms::router())
         .merge(overview::router())
         .merge(commerce::router())
         .merge(entries::router())
@@ -236,6 +247,7 @@ pub fn router() -> Router<AppState> {
         .merge(site_ops_ext::router())
         .merge(themes::router())
         .merge(themes_preview::router())
+        .merge(plugin_ops::router())
         .merge(plugins::router())
 }
 

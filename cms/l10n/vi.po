@@ -1,4 +1,3 @@
-
 msgid ""
 msgstr "Project-Id-Version: OpenDash CMS 1.0.0\nContent-Type: text/plain; charset=UTF-8\nContent-Transfer-Encoding: 8bit\nLanguage: vi\nPlural-Forms: nplurals=1; plural=0;\n"
 
@@ -18966,8 +18965,8 @@ msgid "CSS classes"
 msgstr "Lớp CSS"
 
 #: admin:builder.inspector.invalid_css_classes
-msgid "CSS classes may only contain ASCII letters, numbers, spaces, '-' or '_' (max 256)."
-msgstr "Lớp CSS chỉ được chứa chữ cái ASCII, số, khoảng trắng, '-' hoặc '_' (tối đa 256 ký tự)."
+msgid "CSS classes must be valid ASCII utility tokens without 'url(' (max 256)."
+msgstr "Lớp CSS chỉ được chứa token tiện ích ASCII hợp lệ và không chứa 'url(' (tối đa 256 ký tự)."
 
 #: admin:builder.editor_core.cannot_add_here
 msgid "Cannot add this block at the selected location."
@@ -23492,6 +23491,9 @@ msgstr "Trợ lý Nháp An toàn (Khuyên dùng)"
 
 msgid "Full Site Builder"
 msgstr "Trợ lý Dựng Website Toàn diện"
+
+msgid "Full-Stack Developer (Theme + Plugin + Publish)"
+msgstr "Lập trình viên Toàn diện (Theme + Plugin + Xuất bản)"
 
 msgid "Read-only (Headless)"
 msgstr "Chỉ đọc (Headless)"
@@ -37132,3 +37134,1064 @@ msgstr "Cân nặng từ (g)"
 
 msgid "Max weight (g)"
 msgstr "Cân nặng đến (g)"
+
+msgid "Cloud Template Library is temporarily unavailable in Safe Mode or by configuration."
+msgstr "Thư viện mẫu Cloud tạm thời không khả dụng ở Chế độ An toàn hoặc theo cấu hình."
+
+msgid "Cloud Library base URL is invalid or must use HTTPS."
+msgstr "URL cơ sở của Thư viện mẫu Cloud không hợp lệ hoặc phải dùng HTTPS."
+
+msgid "Cloud Library URL resolves to a forbidden network address."
+msgstr "URL Thư viện mẫu Cloud trỏ tới địa chỉ mạng bị cấm."
+
+msgid "Cloud Library URL is outside the configured trusted origin."
+msgstr "URL mẫu Cloud nằm ngoài nguồn tin cậy đã cấu hình."
+
+msgid "Failed to connect to the Cloud Template Library."
+msgstr "Không thể kết nối tới Thư viện mẫu Cloud."
+
+msgid "The Cloud Template Library returned an invalid response."
+msgstr "Thư viện mẫu Cloud trả về phản hồi không hợp lệ."
+
+msgid "The Cloud Template Library response exceeded the size limit."
+msgstr "Phản hồi từ Thư viện mẫu Cloud vượt quá giới hạn dung lượng."
+
+msgid "The Cloud Template Library response did not match its expected SHA-256 digest."
+msgstr "Phản hồi từ Thư viện mẫu Cloud không khớp mã băm SHA-256 dự kiến."
+
+msgid "The requested cloud template does not exist in the catalog."
+msgstr "Không tìm thấy mẫu Cloud được yêu cầu trong danh mục."
+
+msgid "This cloud template requires a newer version of OpenDash CMS."
+msgstr "Mẫu Cloud này yêu cầu phiên bản OpenDash CMS mới hơn."
+
+msgid "This cloud template contains blocks or schema fields not supported by this site."
+msgstr "Mẫu Cloud này chứa block hoặc trường dữ liệu chưa được hỗ trợ trên website này."
+
+msgid "This cloud template cannot be saved as a Pattern because it uses page-only blocks."
+msgstr "Không thể lưu mẫu Cloud này thành Pattern vì đang sử dụng block chỉ dành cho trang."
+
+msgid "Cloud template import timed out."
+msgstr "Quá thời gian nhập mẫu Cloud."
+
+msgid "The system is under maintenance; cloud template import is paused."
+msgstr "Hệ thống đang bảo trì; tạm dừng nhập mẫu Cloud."
+
+msgid "Page content type does not support Builder."
+msgstr "Loại nội dung Page hiện không hỗ trợ Trình dựng trang."
+
+msgid "Page content type has required custom fields without default values."
+msgstr "Loại nội dung Page có trường tùy chỉnh bắt buộc nhưng chưa có giá trị mặc định."
+
+msgid "Cloud template contains invalid or unmapped media assets."
+msgstr "Mẫu Cloud chứa tệp media không hợp lệ hoặc chưa ánh xạ."
+
+msgid "Cloud Library requests are temporarily limited; please retry shortly."
+msgstr "Quá nhiều yêu cầu tới Thư viện mẫu Cloud cùng lúc; vui lòng thử lại sau giây lát."
+
+msgid "Referenced media changed during import; please retry."
+msgstr "Media tham chiếu đã thay đổi trong lúc nhập mẫu; vui lòng thử lại."
+
+msgid "Invalid Builder target context for Cloud Template import."
+msgstr "Ngữ cảnh đích của Trình dựng trang không hợp lệ cho việc nhập mẫu Cloud."
+
+msgid "Cloud template slug is invalid."
+msgstr "Slug mẫu Cloud không hợp lệ."
+
+msgid "All collections"
+msgstr "Tất cả bộ sưu tập"
+
+msgid "All templates"
+msgstr "Tất cả mẫu"
+
+msgid "Cloud library"
+msgstr "Thư viện Cloud"
+
+msgid "Cloud templates synced from OpenDash CMS. Insert a copy to edit independently."
+msgstr "Mẫu Cloud đồng bộ từ OpenDash CMS. Chèn bản sao để tùy chỉnh độc lập."
+
+msgid "Cloud templates synced from OpenDash CMS. Save as a Pattern or create a draft page."
+msgstr "Mẫu Cloud đồng bộ từ OpenDash CMS. Lưu thành Pattern hoặc tạo trang nháp."
+
+msgid "Could not connect to Cloud Template Library."
+msgstr "Không thể kết nối tới Thư viện mẫu Cloud."
+
+msgid "Could not create draft page from Cloud Template Library."
+msgstr "Không thể tạo trang nháp từ Thư viện mẫu Cloud."
+
+msgid "Could not import cloud template. Your current layout is preserved."
+msgstr "Không thể nhập mẫu Cloud. Bố cục hiện tại được giữ nguyên."
+
+msgid "Could not load Cloud Template Library."
+msgstr "Không thể tải Thư viện mẫu Cloud."
+
+msgid "Could not save pattern from Cloud Template Library."
+msgstr "Không thể lưu Pattern từ Thư viện mẫu Cloud."
+
+msgid "Create draft page"
+msgstr "Tạo trang nháp"
+
+msgid "Filter by collection"
+msgstr "Lọc theo bộ sưu tập"
+
+msgid "Filter by template kind"
+msgstr "Lọc theo loại mẫu"
+
+msgid "Full page"
+msgstr "Trang hoàn chỉnh"
+
+msgid "Full pages"
+msgstr "Trang hoàn chỉnh"
+
+msgid "Loading cloud templates…"
+msgstr "Đang tải mẫu Cloud…"
+
+msgid "Missing required blocks: {{blocks}}"
+msgstr "Thiếu block bắt buộc: {{blocks}}"
+
+msgid "My patterns"
+msgstr "Pattern của tôi"
+
+msgid "No cloud templates match the active filters."
+msgstr "Không có mẫu Cloud nào khớp bộ lọc hiện tại."
+
+msgid "Pattern views"
+msgstr "Chế độ xem Pattern"
+
+msgid "Portable Core template preview"
+msgstr "Xem trước mẫu Core di động"
+
+msgid "Preview viewport"
+msgstr "Khung xem trước"
+
+msgid "Required Core blocks"
+msgstr "Block Core bắt buộc"
+
+msgid "Requires OpenDash CMS v{{version}} or newer."
+msgstr "Yêu cầu OpenDash CMS phiên bản {{version}} trở lên."
+
+msgid "Requires update"
+msgstr "Cần cập nhật CMS"
+
+msgid "Save to My Patterns"
+msgstr "Lưu vào My Patterns"
+
+msgid "Saved to Patterns"
+msgstr "Đã lưu vào Patterns"
+
+msgid "Saved “{{title}}” to My Patterns."
+msgstr "Đã lưu “{{title}}” vào My Patterns."
+
+msgid "Search cloud templates"
+msgstr "Tìm mẫu Cloud"
+
+msgid "Search sections and pages…"
+msgstr "Tìm section và trang…"
+
+msgid "Sections"
+msgstr "Section"
+
+msgid "Showing cached cloud templates because the remote catalog is temporarily unreachable."
+msgstr "Đang hiển thị danh mục mẫu Cloud đã lưu tạm vì máy chủ từ xa tạm thời không phản hồi."
+
+msgid "Unavailable blocks"
+msgstr "Thiếu block hỗ trợ"
+
+msgid "Visual preview image unavailable; template structure and media assets are verified on import."
+msgstr "Chưa có ảnh xem trước; cấu trúc block và tệp media sẽ được xác thực khi nhập."
+
+msgid "{{count}} blocks"
+msgstr "{{count}} block"
+
+#: core:universal-builder-v2
+msgid "16:9 Widescreen"
+msgstr "Màn hình rộng 16:9"
+
+#: core:universal-builder-v2
+msgid "1:1 Square"
+msgstr "Vuông 1:1"
+
+#: core:universal-builder-v2
+msgid "21:9 Cinema"
+msgstr "Rạp chiếu 21:9"
+
+#: core:universal-builder-v2
+msgid "4 slides"
+msgstr "4 slide"
+
+#: core:universal-builder-v2
+msgid "4:3 Classic"
+msgstr "Cổ điển 4:3"
+
+#: core:universal-builder-v2
+msgid "5 slides"
+msgstr "5 slide"
+
+#: core:universal-builder-v2
+msgid "6 slides"
+msgstr "6 slide"
+
+#: core:universal-builder-v2
+msgid "Accessible Title"
+msgstr "Tiêu đề trợ năng"
+
+#: core:universal-builder-v2
+msgid "Add row"
+msgstr "Thêm dòng"
+
+#: core:universal-builder-v2
+msgid "Background Gradient"
+msgstr "Dải màu chuyển sắc (Gradient)"
+
+#: core:universal-builder-v2
+msgid "Background Video (MP4)"
+msgstr "Video nền (MP4)"
+
+#: core:universal-builder-v2
+msgid "Below Sticky Header (5rem)"
+msgstr "Dưới Sticky Header (5rem)"
+
+#: core:universal-builder-v2
+msgid "Billing Period"
+msgstr "Chu kỳ thanh toán"
+
+#: core:universal-builder-v2
+msgid "Body Font"
+msgstr "Phông chữ nội dung"
+
+#: core:universal-builder-v2
+msgid "Bordered Card"
+msgstr "Thẻ có viền"
+
+#: core:universal-builder-v2
+msgid "Brand Soft"
+msgstr "Nhấn thương hiệu dịu"
+
+#: core:universal-builder-v2
+msgid "Button Align"
+msgstr "Căn lề nút"
+
+#: core:universal-builder-v2
+msgid "Call To Action"
+msgstr "Nút kêu gọi hành động"
+
+#: core:universal-builder-v2
+msgid "Collapsible Toggle"
+msgstr "Thu gọn/mở rộng trên di động"
+
+#: core:universal-builder-v2
+msgid "Column 1 Header"
+msgstr "Tiêu đề cột 1"
+
+#: core:universal-builder-v2
+msgid "Column 2 Header"
+msgstr "Tiêu đề cột 2"
+
+#: core:universal-builder-v2
+msgid "Column 3 Header"
+msgstr "Tiêu đề cột 3"
+
+#: core:universal-builder-v2
+msgid "Completed Message"
+msgstr "Thông báo khi kết thúc"
+
+#: core:universal-builder-v2
+msgid "Contrast Glow"
+msgstr "Tương phản phát sáng"
+
+#: core:universal-builder-v2
+msgid "Countdown Timer"
+msgstr "Đếm ngược thời gian"
+
+#: core:universal-builder-v2
+msgid "Countdown: Set target date & time."
+msgstr "Đếm ngược: Chọn ngày và giờ đích."
+
+#: core:universal-builder-v2
+msgid "Days"
+msgstr "Ngày"
+
+#: core:universal-builder-v2
+msgid "Display Order"
+msgstr "Thứ tự hiển thị"
+
+#: core:universal-builder-v2
+msgid "Embed HTTPS URL"
+msgstr "URL nhúng HTTPS"
+
+#: core:universal-builder-v2
+msgid "Embed: Enter an HTTPS URL in inspector."
+msgstr "Nhúng: Nhập URL HTTPS trong bảng thuộc tính."
+
+#: core:universal-builder-v2
+msgid "Enter a public HTTPS URL (YouTube, Vimeo, Maps, Docs). Strict Public CSP mode requires adding the host origin to csp_extra_frame_origins in site.json."
+msgstr "Nhập URL HTTPS công khai (YouTube, Vimeo, Maps, Docs). Chế độ Strict Public CSP cần thêm origin vào csp_extra_frame_origins trong site.json."
+
+#: core:universal-builder-v2
+msgid "External Embed"
+msgstr "Nhúng nội dung ngoài"
+
+#: core:universal-builder-v2
+msgid "Fade In"
+msgstr "Hiện dần"
+
+#: core:universal-builder-v2
+msgid "Fade Up"
+msgstr "Trượt lên hiện dần"
+
+#: core:universal-builder-v2
+msgid "Fast"
+msgstr "Nhanh"
+
+#: core:universal-builder-v2
+msgid "Feature"
+msgstr "Tính năng"
+
+#: core:universal-builder-v2
+msgid "Featured Plan"
+msgstr "Gói nổi bật"
+
+#: core:universal-builder-v2
+msgid "First"
+msgstr "Đầu tiên"
+
+#: core:universal-builder-v2
+msgid "Fixed Height"
+msgstr "Chiều cao cố định"
+
+#: core:universal-builder-v2
+msgid "Fixed Height (px)"
+msgstr "Chiều cao cố định (px)"
+
+#: core:universal-builder-v2
+msgid "Font Family"
+msgstr "Họ phông chữ"
+
+#: core:universal-builder-v2
+msgid "Frosted Glass"
+msgstr "Kính mờ (Glass)"
+
+#: core:universal-builder-v2
+msgid "Full Screen Height"
+msgstr "Toàn chiều cao màn hình"
+
+#: core:universal-builder-v2
+msgid "Grid Cards"
+msgstr "Thẻ dạng lưới"
+
+#: core:universal-builder-v2
+msgid "H2 Only"
+msgstr "Chỉ H2"
+
+#: core:universal-builder-v2
+msgid "Heading Depth"
+msgstr "Độ sâu tiêu đề"
+
+#: core:universal-builder-v2
+msgid "Heading Font"
+msgstr "Phông chữ tiêu đề"
+
+#: core:universal-builder-v2
+msgid "Heading Label"
+msgstr "Nhãn tiêu đề"
+
+#: core:universal-builder-v2
+msgid "Highlight Badge"
+msgstr "Huy hiệu nổi bật"
+
+#: core:universal-builder-v2
+msgid "Highlight Row"
+msgstr "Đánh dấu nổi bật dòng"
+
+#: core:universal-builder-v2
+msgid "Hours"
+msgstr "Giờ"
+
+#: core:universal-builder-v2
+msgid "Included Features"
+msgstr "Danh sách tính năng"
+
+#: core:universal-builder-v2
+msgid "Inline Expand"
+msgstr "Mở rộng tại chỗ"
+
+#: core:universal-builder-v2
+msgid "Last"
+msgstr "Cuối cùng"
+
+#: core:universal-builder-v2
+msgid "Layer 10"
+msgstr "Lớp 10"
+
+#: core:universal-builder-v2
+msgid "Layer 20"
+msgstr "Lớp 20"
+
+#: core:universal-builder-v2
+msgid "Layer 30"
+msgstr "Lớp 30"
+
+#: core:universal-builder-v2
+msgid "Left Rail"
+msgstr "Thanh dọc bên trái"
+
+#: core:universal-builder-v2
+msgid "Letter Spacing"
+msgstr "Giãn cách chữ"
+
+#: core:universal-builder-v2
+msgid "Line Height"
+msgstr "Chiều cao dòng"
+
+#: core:universal-builder-v2
+msgid "Load embedded media"
+msgstr "Tải nội dung nhúng"
+
+#: core:universal-builder-v2
+msgid "Marquee Speed"
+msgstr "Tốc độ chữ chạy"
+
+#: core:universal-builder-v2
+msgid "Menu / Price List"
+msgstr "Thực đơn / Bảng giá"
+
+#: core:universal-builder-v2
+msgid "Minimal Inline"
+msgstr "Tối giản cùng hàng"
+
+#: core:universal-builder-v2
+msgid "Minutes"
+msgstr "Phút"
+
+#: core:universal-builder-v2
+msgid "Mobile Drawer Style"
+msgstr "Kiểu ngăn kéo di động"
+
+#: core:universal-builder-v2
+msgid "Monospace"
+msgstr "Chữ đơn cách (Mono)"
+
+#: core:universal-builder-v2
+msgid "None (1.0)"
+msgstr "Không giãn (1.0)"
+
+#: core:universal-builder-v2
+msgid "Normal"
+msgstr "Bình thường"
+
+#: core:universal-builder-v2
+msgid "Number Cards"
+msgstr "Thẻ số"
+
+#: core:universal-builder-v2
+msgid "Pill Badges"
+msgstr "Huy hiệu viên thuốc"
+
+#: core:universal-builder-v2
+msgid "Plan Name"
+msgstr "Tên gói"
+
+#: core:universal-builder-v2
+msgid "Pricing Card"
+msgstr "Thẻ bảng giá"
+
+#: core:universal-builder-v2
+msgid "Privacy Poster Image (Click-to-Load)"
+msgstr "Ảnh bìa riêng tư (Bấm để tải)"
+
+#: core:universal-builder-v2
+msgid "Radial Spotlight"
+msgstr "Ánh sáng tỏa tâm"
+
+#: core:universal-builder-v2
+msgid "Relaxed (1.625)"
+msgstr "Thoáng (1.625)"
+
+#: core:universal-builder-v2
+msgid "Responsive Table"
+msgstr "Bảng co giãn"
+
+#: core:universal-builder-v2
+msgid "Row Span (Bento Grid)"
+msgstr "Gộp hàng (Lưới Bento)"
+
+#: core:universal-builder-v2
+msgid "Scroll Reveal"
+msgstr "Hiệu ứng cuộn hiện"
+
+#: core:universal-builder-v2
+msgid "Scrolling Marquee"
+msgstr "Băng chạy liên tục"
+
+#: core:universal-builder-v2
+msgid "Seconds"
+msgstr "Giây"
+
+#: core:universal-builder-v2
+msgid "Section Heading"
+msgstr "Tiêu đề mục"
+
+#: core:universal-builder-v2
+msgid "Slide-Over Left"
+msgstr "Ngăn kéo trượt trái"
+
+#: core:universal-builder-v2
+msgid "Slide-Over Right"
+msgstr "Ngăn kéo trượt phải"
+
+#: core:universal-builder-v2
+msgid "Slow"
+msgstr "Chậm"
+
+#: core:universal-builder-v2
+msgid "Snug (1.375)"
+msgstr "Gọn (1.375)"
+
+#: core:universal-builder-v2
+msgid "Spacious (7rem)"
+msgstr "Thoáng (7rem)"
+
+#: core:universal-builder-v2
+msgid "Specification & Menu List"
+msgstr "Bảng thông số & Thực đơn"
+
+#: core:universal-builder-v2
+msgid "Specification Rows"
+msgstr "Dòng thông số"
+
+#: core:universal-builder-v2
+msgid "Stack Layer (Z-Index)"
+msgstr "Thứ tự xếp lớp (Z-Index)"
+
+#: core:universal-builder-v2
+msgid "Sticky Offset"
+msgstr "Khoảng cách dính (Sticky)"
+
+#: core:universal-builder-v2
+msgid "Subtitle / Tag"
+msgstr "Phụ đề / Nhãn"
+
+#: core:universal-builder-v2
+msgid "Summary"
+msgstr "Tóm tắt"
+
+#: core:universal-builder-v2
+msgid "Surface Fade"
+msgstr "Chuyển nền dịu"
+
+#: core:universal-builder-v2
+msgid "Table of Contents"
+msgstr "Mục lục"
+
+#: core:universal-builder-v2
+msgid "Target Date & Time"
+msgstr "Ngày & giờ đích"
+
+#: core:universal-builder-v2
+msgid "Tight"
+msgstr "Khít"
+
+#: core:universal-builder-v2
+msgid "Tight (1.25)"
+msgstr "Khít (1.25)"
+
+#: core:universal-builder-v2
+msgid "Tight (1rem)"
+msgstr "Khít (1rem)"
+
+#: core:universal-builder-v2
+msgid "Title / Label"
+msgstr "Tiêu đề / Nhãn"
+
+#: core:universal-builder-v2
+msgid "Up to H3"
+msgstr "Đến H3"
+
+#: core:universal-builder-v2
+msgid "Up to H4"
+msgstr "Đến H4"
+
+#: core:universal-builder-v2
+msgid "Uppercase"
+msgstr "Chữ in hoa"
+
+#: core:universal-builder-v2
+msgid "Value / Price"
+msgstr "Giá trị / Giá"
+
+#: core:universal-builder-v2
+msgid "Visual Style"
+msgstr "Phong cách hiển thị"
+
+#: core:universal-builder-v2
+msgid "Widest"
+msgstr "Rộng nhất"
+
+#: admin:builder.inspector.invalid_css_classes
+msgid "CSS classes may only contain ASCII letters, numbers, spaces, '-' or '_' (max 256)."
+msgstr "Lớp CSS chỉ được chứa chữ cái ASCII, số, khoảng trắng, '-' hoặc '_' (tối đa 256 ký tự)."
+
+msgid "123456"
+msgstr "123456"
+
+msgid "2FA Off"
+msgstr "Chưa bật 2FA"
+
+msgid "2FA On"
+msgstr "Đã bật 2FA"
+
+msgid "2FA setup only"
+msgstr "Chỉ được thiết lập 2FA"
+
+msgid "2FA"
+msgstr "2FA"
+
+msgid "6-digit authenticator code"
+msgstr "Mã 6 số từ ứng dụng xác thực"
+
+msgid "6-digit verification code"
+msgstr "Mã xác thực 6 số"
+
+msgid "Action failed."
+msgstr "Thao tác thất bại."
+
+msgid "Active sessions for {{username}}"
+msgstr "Phiên đăng nhập đang hoạt động của {{username}}"
+
+msgid "Active sessions"
+msgstr "Phiên đăng nhập"
+
+msgid "Active sign-in sessions"
+msgstr "Các phiên đăng nhập đang hoạt động"
+
+msgid "Authentication security policy updated."
+msgstr "Đã cập nhật chính sách bảo mật xác thực."
+
+msgid "Authenticator or recovery code"
+msgstr "Mã ứng dụng xác thực hoặc mã khôi phục"
+
+msgid "Back to sign in"
+msgstr "Quay lại đăng nhập"
+
+msgid "Browser session"
+msgstr "Phiên trình duyệt"
+
+msgid "Choose a new strong password for your OpenDash account."
+msgstr "Chọn mật khẩu mới đủ mạnh cho tài khoản OpenDash của bạn."
+
+msgid "Confirm disable"
+msgstr "Xác nhận tắt 2FA"
+
+msgid "Confirm reset 2FA"
+msgstr "Xác nhận đặt lại 2FA"
+
+msgid "Confirmed"
+msgstr "Đã xác nhận"
+
+msgid "Copy all"
+msgstr "Sao chép tất cả"
+
+msgid "Copy key"
+msgstr "Sao chép khóa"
+
+msgid "Could not confirm two-factor code."
+msgstr "Không thể xác nhận mã xác thực 2 bước."
+
+msgid "Could not disable two-factor authentication."
+msgstr "Không thể tắt xác thực 2 bước."
+
+msgid "Could not load active sessions."
+msgstr "Không thể tải danh sách phiên đăng nhập."
+
+msgid "Could not load authentication security policy."
+msgstr "Không thể tải chính sách bảo mật xác thực."
+
+msgid "Could not load two-factor authentication status."
+msgstr "Không thể tải trạng thái xác thực 2 bước."
+
+msgid "Could not load two-factor status."
+msgstr "Không thể tải trạng thái xác thực 2 bước."
+
+msgid "Could not load user sessions."
+msgstr "Không thể tải danh sách phiên của người dùng."
+
+msgid "Could not regenerate recovery codes."
+msgstr "Không thể tạo lại mã khôi phục."
+
+msgid "Could not request password reset."
+msgstr "Không thể gửi yêu cầu đặt lại mật khẩu."
+
+msgid "Could not reset password."
+msgstr "Không thể đặt lại mật khẩu."
+
+msgid "Could not reset two-factor authentication."
+msgstr "Không thể đặt lại xác thực 2 bước."
+
+msgid "Could not revoke session."
+msgstr "Không thể thu hồi phiên đăng nhập."
+
+msgid "Could not revoke user session."
+msgstr "Không thể thu hồi phiên người dùng."
+
+msgid "Could not revoke user sessions."
+msgstr "Không thể thu hồi các phiên người dùng."
+
+msgid "Could not save authentication security policy."
+msgstr "Không thể lưu chính sách bảo mật 2FA."
+
+msgid "Could not sign out other devices."
+msgstr "Không thể đăng xuất các thiết bị khác."
+
+msgid "Could not start two-factor setup."
+msgstr "Không thể bắt đầu thiết lập xác thực 2 bước."
+
+msgid "Could not verify two-factor code."
+msgstr "Không thể xác minh mã xác thực 2 bước."
+
+msgid "Current password (required to change email)"
+msgstr "Mật khẩu hiện tại (bắt buộc khi đổi email)"
+
+msgid "Current session"
+msgstr "Phiên hiện tại"
+
+msgid "Device / Session"
+msgstr "Thiết bị / Phiên"
+
+msgid "Disable 2FA"
+msgstr "Tắt 2FA"
+
+msgid "Disable two-factor authentication"
+msgstr "Tắt xác thực 2 bước"
+
+msgid "Disabled 2FA and revoked sessions for {{username}}."
+msgstr "Đã tắt 2FA và thu hồi toàn bộ phiên của {{username}}."
+
+msgid "Download .txt"
+msgstr "Tải tệp .txt"
+
+msgid "Each code can only be used once if you lose access to your authenticator app. Store them securely offline."
+msgstr "Mỗi mã chỉ dùng được một lần khi bạn mất quyền truy cập ứng dụng xác thực. Hãy lưu trữ ngoại tuyến cẩn thận."
+
+msgid "Email (optional)"
+msgstr "Email (tùy chọn)"
+
+msgid "Email password reset is not configured yet. Ask a site administrator to configure Email Notifications, or use offline CLI recovery on the server."
+msgstr "Tính năng đặt lại mật khẩu qua email chưa được cấu hình. Hãy nhờ quản trị viên thiết lập Email Notifications hoặc dùng lệnh CLI khôi phục trên máy chủ."
+
+msgid "Enable 2FA on your Admin account before requiring it site-wide."
+msgstr "Hãy bật 2FA cho tài khoản Admin của bạn trước khi áp dụng bắt buộc toàn hệ thống."
+
+msgid "Enable 2FA"
+msgstr "Bật 2FA"
+
+msgid "Enforcement mode"
+msgstr "Chế độ áp dụng"
+
+msgid "Enter 6-digit code from app to confirm"
+msgstr "Nhập mã 6 số từ ứng dụng để xác nhận"
+
+msgid "Enter the 6-digit verification code from your authenticator app or a recovery code."
+msgstr "Nhập mã xác thực 6 số từ ứng dụng xác thực hoặc dùng mã khôi phục."
+
+msgid "Enter your account username or email address to receive a password reset link."
+msgstr "Nhập tên đăng nhập hoặc email của tài khoản để nhận liên kết đặt lại mật khẩu."
+
+msgid "Enter your two-factor verification code."
+msgstr "Vui lòng nhập mã xác thực 2 bước."
+
+msgid "Expires"
+msgstr "Hết hạn"
+
+msgid "Forgot password"
+msgstr "Quên mật khẩu"
+
+msgid "Forgot password?"
+msgstr "Quên mật khẩu?"
+
+msgid "Generate new codes"
+msgstr "Tạo mã mới"
+
+msgid "Generated fresh recovery codes. Previous codes no longer work."
+msgstr "Đã tạo bộ mã khôi phục mới. Các mã cũ không còn hiệu lực."
+
+msgid "Go to 2FA setup"
+msgstr "Đi tới thiết lập 2FA"
+
+msgid "IP address"
+msgstr "Địa chỉ IP"
+
+msgid "Last active"
+msgstr "Hoạt động gần nhất"
+
+msgid "Loading active sessions..."
+msgstr "Đang tải các phiên đăng nhập..."
+
+msgid "Loading security policy..."
+msgstr "Đang tải chính sách bảo mật..."
+
+msgid "Loading two-factor status..."
+msgstr "Đang tải trạng thái 2FA..."
+
+msgid "No active sessions found."
+msgstr "Không có phiên đăng nhập nào đang hoạt động."
+
+msgid "Optional per account"
+msgstr "Tùy chọn theo từng tài khoản"
+
+msgid "Or enter this setup key manually:"
+msgstr "Hoặc nhập thủ công khóa thiết lập sau:"
+
+msgid "Please enter a valid reset token from your email."
+msgstr "Vui lòng nhập mã đặt lại mật khẩu hợp lệ từ email."
+
+msgid "Protect your account with an authenticator app (Google Authenticator, 1Password, Authy)."
+msgstr "Bảo vệ tài khoản bằng ứng dụng xác thực (Google Authenticator, 1Password, Authy)."
+
+msgid "Recovery code"
+msgstr "Mã khôi phục"
+
+msgid "Recovery email (optional)"
+msgstr "Email khôi phục (tùy chọn)"
+
+msgid "Regenerate recovery codes"
+msgstr "Tạo lại mã khôi phục"
+
+msgid "Required for Admins"
+msgstr "Bắt buộc đối với Admin"
+
+msgid "Required for all accounts (Admin & Editor)"
+msgstr "Bắt buộc với mọi tài khoản (Admin & Editor)"
+
+msgid "Reset 2FA for {{username}}"
+msgstr "Đặt lại 2FA cho {{username}}"
+
+msgid "Reset 2FA"
+msgstr "Đặt lại 2FA"
+
+msgid "Reset token"
+msgstr "Mã đặt lại mật khẩu"
+
+msgid "Review browsers and devices currently signed in to your account."
+msgstr "Kiểm tra các trình duyệt và thiết bị đang đăng nhập vào tài khoản của bạn."
+
+msgid "Revoke all sessions and API tokens for {{username}}?"
+msgstr "Thu hồi toàn bộ phiên và API token của {{username}}?"
+
+msgid "Revoke all sessions"
+msgstr "Thu hồi tất cả phiên"
+
+msgid "Revoke this session for {{username}}?"
+msgstr "Thu hồi phiên này của {{username}}?"
+
+msgid "Revoked {{count}} active session(s)."
+msgstr "Đã thu hồi {{count}} phiên đang hoạt động."
+
+msgid "Save 2FA policy"
+msgstr "Lưu chính sách 2FA"
+
+msgid "Save your 2FA recovery codes"
+msgstr "Lưu mã khôi phục 2FA của bạn"
+
+msgid "Save your recovery codes"
+msgstr "Lưu các mã khôi phục của bạn"
+
+msgid "Scan QR code with your authenticator app"
+msgstr "Quét mã QR bằng ứng dụng xác thực của bạn"
+
+msgid "Security & 2FA"
+msgstr "Bảo mật & 2FA"
+
+msgid "Send reset instructions"
+msgstr "Gửi hướng dẫn đặt lại"
+
+msgid "Session revoked."
+msgstr "Đã thu hồi phiên đăng nhập."
+
+msgid "Sessions for {{username}}"
+msgstr "Phiên đăng nhập của {{username}}"
+
+msgid "Sessions"
+msgstr "Phiên đăng nhập"
+
+msgid "Sessions: {{username}}"
+msgstr "Phiên: {{username}}"
+
+msgid "Set new password"
+msgstr "Đặt mật khẩu mới"
+
+msgid "Sign out all other devices and revoke personal API tokens?"
+msgstr "Đăng xuất tất cả các thiết bị khác và thu hồi API token cá nhân?"
+
+msgid "Sign out all other devices"
+msgstr "Đăng xuất tất cả thiết bị khác"
+
+msgid "Sign out and continue"
+msgstr "Đăng xuất và tiếp tục"
+
+msgid "Sign out and revoke this session immediately?"
+msgstr "Đăng xuất và thu hồi phiên này ngay lập tức?"
+
+msgid "Sign out before resetting password"
+msgstr "Đăng xuất trước khi đặt lại mật khẩu"
+
+msgid "Signed out {{count}} other session(s)."
+msgstr "Đã đăng xuất {{count}} phiên khác."
+
+msgid "Start 2FA setup"
+msgstr "Bắt đầu thiết lập 2FA"
+
+msgid "This disables two-factor authentication, clears recovery codes, and revokes all active sessions for this account."
+msgstr "Thao tác này sẽ tắt xác thực 2 bước, xóa các mã khôi phục và thu hồi toàn bộ phiên đang hoạt động của tài khoản này."
+
+msgid "Two-factor authentication (2FA) is required by your site's security policy before accessing other workspace tools."
+msgstr "Chính sách bảo mật hệ thống yêu cầu thiết lập xác thực 2 bước (2FA) trước khi truy cập các công cụ quản trị khác."
+
+msgid "Two-factor authentication (TOTP)"
+msgstr "Xác thực 2 bước (TOTP)"
+
+msgid "Two-factor authentication QR code"
+msgstr "Mã QR xác thực 2 bước"
+
+msgid "Two-factor authentication has been disabled."
+msgstr "Đã tắt xác thực 2 bước."
+
+msgid "Two-factor authentication is now enabled. Save your recovery codes."
+msgstr "Xác thực 2 bước đã được bật. Hãy lưu lại các mã khôi phục."
+
+msgid "Two-factor authentication policy (2FA)"
+msgstr "Chính sách xác thực 2 bước (2FA)"
+
+msgid "Two-factor authentication"
+msgstr "Xác thực 2 bước"
+
+msgid "Unused recovery codes: {{count}}"
+msgstr "Số mã khôi phục chưa dùng: {{count}}"
+
+msgid "Use a recovery code instead"
+msgstr "Dùng mã khôi phục thay thế"
+
+msgid "Use authenticator 6-digit code instead"
+msgstr "Dùng mã 6 số từ ứng dụng xác thực"
+
+msgid "Username or email"
+msgstr "Tên đăng nhập hoặc email"
+
+msgid "Verify and sign in"
+msgstr "Xác minh và đăng nhập"
+
+msgid "XXXX-XXXX-XXXX"
+msgstr "XXXX-XXXX-XXXX"
+
+msgid "You are currently signed in as {{username}}. Sign out first if you want to use a password reset link, or update your password from your profile."
+msgstr "Bạn đang đăng nhập với tài khoản {{username}}. Hãy đăng xuất trước nếu muốn dùng liên kết đặt lại mật khẩu, hoặc đổi mật khẩu trong hồ sơ cá nhân."
+
+msgid "Your Admin password"
+msgstr "Mật khẩu Admin của bạn"
+
+msgid "admin or name@example.com"
+msgstr "admin hoặc name@example.com"
+
+msgid "name@example.com"
+msgstr "name@example.com"
+
+msgid "mfa_setup_required: Account must configure two-factor authentication (2FA) before using an API token."
+msgstr "mfa_setup_required: Tài khoản phải thiết lập xác thực 2 bước (2FA) trước khi sử dụng API token."
+
+msgid "mfa_setup_required: Account must configure two-factor authentication (2FA) before accessing the system."
+msgstr "mfa_setup_required: Tài khoản phải thiết lập xác thực 2 bước (2FA) trước khi sử dụng hệ thống."
+
+msgid "Referenced 2FA auth secret file is missing; snapshot aborted."
+msgstr "Thiếu tệp bí mật 2FA được tham chiếu; quá trình sao lưu đã dừng."
+
+msgid "cannot_self_reset_2fa: You cannot reset your own 2FA from user administration."
+msgstr "cannot_self_reset_2fa: Không thể tự đặt lại 2FA của chính bạn qua màn quản trị."
+
+msgid "Please enter a valid username or email address."
+msgstr "Vui lòng nhập tên đăng nhập hoặc email hợp lệ."
+
+msgid "invalid_or_expired_reset_token: The password reset link is invalid or has expired."
+msgstr "invalid_or_expired_reset_token: Liên kết đặt lại mật khẩu không hợp lệ hoặc đã hết hạn."
+
+msgid "Sign-in session not found."
+msgstr "Không tìm thấy phiên đăng nhập."
+
+msgid "invalid_2fa_challenge: The two-factor authentication challenge is invalid or has expired."
+msgstr "invalid_2fa_challenge: Phiên xác thực 2 bước không hợp lệ hoặc đã hết hạn."
+
+msgid "two_factor_already_enabled: Two-factor authentication (2FA) is already enabled on this account."
+msgstr "two_factor_already_enabled: Tài khoản đã bật xác thực 2 bước (2FA)."
+
+msgid "Could not generate the two-factor authentication URI."
+msgstr "Không thể khởi tạo URI xác thực 2FA."
+
+msgid "Could not generate the two-factor authentication QR code."
+msgstr "Không thể tạo mã QR xác thực 2FA."
+
+msgid "username, email or role is required."
+msgstr "Cần username, email hoặc role."
+
+msgid "username, email or new_password is required."
+msgstr "Cần username, email hoặc new_password."
+
+msgid "TOTP Base32 secret is invalid."
+msgstr "Mã bí mật Base32 TOTP không hợp lệ."
+
+msgid "TOTP secret is shorter than 80 bits."
+msgstr "Mã bí mật TOTP ngắn hơn 80 bit."
+
+msgid "Could not serialize 2FA secret."
+msgstr "Không thể tuần tự hóa bí mật 2FA."
+
+msgid "Corrupt 2FA secret file."
+msgstr "Tệp bí mật 2FA bị hỏng."
+
+msgid "Unsupported 2FA secret version."
+msgstr "Phiên bản bí mật 2FA không được hỗ trợ."
+
+msgid "Corrupt 2FA secret key."
+msgstr "Khóa bí mật 2FA bị hỏng."
+
+msgid "Invalid 2FA secret length."
+msgstr "Độ dài bí mật 2FA không hợp lệ."
+
+msgid "email_already_in_use: This email address is already used by another account."
+msgstr "email_already_in_use: Email này đã được sử dụng bởi tài khoản khác."
+
+msgid "User account no longer exists."
+msgstr "Tài khoản người dùng không còn tồn tại."
+
+msgid "admin_2fa_required_before_policy: Enable two-factor authentication (2FA) on your Admin account before requiring it site-wide."
+msgstr "admin_2fa_required_before_policy: Bạn phải bật xác thực 2 bước (2FA) trên tài khoản Admin trước khi áp dụng bắt buộc cho hệ thống."
+
+msgid "Authentication security policy has been updated; please reload."
+msgstr "Chính sách bảo mật đăng nhập đã được cập nhật, hãy tải lại."
+
+msgid "invalid_current_password: Enter your current password to change your email or password."
+msgstr "invalid_current_password: Phải nhập mật khẩu hiện tại khi thay đổi email hoặc mật khẩu."
+
+msgid "two_factor_not_pending: Two-factor authentication setup has not been started."
+msgstr "two_factor_not_pending: Chưa khởi tạo bí mật xác thực 2 bước."
+
+msgid "invalid_2fa_code: The 6-digit verification code is incorrect or expired."
+msgstr "invalid_2fa_code: Mã xác thực 6 số không đúng hoặc đã hết hạn."
+
+msgid "policy_requires_2fa: The current security policy requires 2FA on this account."
+msgstr "policy_requires_2fa: Chính sách bảo mật hiện tại yêu cầu tài khoản này bật 2FA."
+
+msgid "two_factor_not_enabled: Two-factor authentication (2FA) is not enabled on this account."
+msgstr "two_factor_not_enabled: Tài khoản chưa bật xác thực 2 bước (2FA)."
+
+msgid "invalid_2fa_code: The two-factor or recovery code is incorrect."
+msgstr "invalid_2fa_code: Mã xác thực 2 bước hoặc mã khôi phục không đúng."
+
+msgid "invalid_2fa_code: A valid 6-digit TOTP code from your authenticator app is required."
+msgstr "invalid_2fa_code: Cần mã TOTP 6 số hợp lệ từ ứng dụng xác thực."
+
+msgid "invalid_2fa_code: The two-factor verification code is incorrect."
+msgstr "invalid_2fa_code: Mã xác thực 2 bước không đúng."
+
+msgid "Restored database has invalid 2FA configuration without a secret reference."
+msgstr "Cơ sở dữ liệu khôi phục có cấu hình 2FA không hợp lệ do thiếu tham chiếu bí mật."
+
+msgid "The restore copy is missing a 2FA secret file referenced in the DB."
+msgstr "Bản sao lưu khôi phục thiếu tệp bí mật 2FA được tham chiếu trong cơ sở dữ liệu."

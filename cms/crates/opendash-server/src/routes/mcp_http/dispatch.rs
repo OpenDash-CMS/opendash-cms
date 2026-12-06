@@ -15,7 +15,10 @@ use crate::{
     },
 };
 
-use super::{tools_commerce, tools_content, tools_design, tools_plugin, tools_site, tools_theme};
+use super::{
+    tools_commerce, tools_contact, tools_content, tools_design, tools_plugin, tools_plugin_ops,
+    tools_site, tools_theme,
+};
 
 pub(super) fn ok_text(text: String) -> Value {
     json!({
@@ -156,8 +159,7 @@ pub fn list_http_tools_json() -> Value {
             }
         })
     };
-    crate::mcp::seo_tools::add_seo_tools(json!({
-        "tools": [
+    let tools = vec![
             tool("site_overview", "Get general settings, locales, reading settings, and content types.", json!({}), vec![]),
             tool("list_blocks", "List active blocks (compact digest by default; set full: true for full schemas).", json!({ "category": { "type": "string" }, "context": { "type": "string" }, "full": { "type": "boolean" } }), vec![]),
             tool("get_block_schema", "Fetch full BlockSchemaV1 definitions for up to 20 block IDs.", json!({ "block_ids": { "type": "array", "items": { "type": "string" }, "minItems": 1, "maxItems": 20 } }), vec!["block_ids"]),
@@ -204,6 +206,10 @@ pub fn list_http_tools_json() -> Value {
             tool("update_options_page_values", "Update values for a custom options page.", json!({ "page_ref": { "type": "string" }, "version": { "type": "integer" }, "values": { "type": "object" } }), vec!["page_ref", "version", "values"]),
             tool("list_contact_submissions", "List contact form submissions.", json!({ "limit": { "type": "integer" } }), vec![]),
             tool("triage_contact", "Update triage status of a contact submission.", json!({ "id": { "type": "integer" }, "triage_status": { "type": "string" } }), vec!["id", "triage_status"]),
+            tool("list_contact_forms", "List contact forms with schema and has_sheet_config flag.", json!({}), vec![]),
+            tool("create_contact_form", "Create a structured contact form (requires design:write and Admin role).", json!({ "slug": { "type": "string" }, "title": { "type": "string" }, "status": { "type": "string", "enum": ["active", "disabled"] }, "schema": { "type": "object" } }), vec!["slug", "title", "schema"]),
+            tool("update_contact_form", "Update a contact form with explicit optimistic concurrency version (requires design:write and Admin role).", json!({ "id": { "type": "integer" }, "version": { "type": "integer" }, "slug": { "type": "string" }, "title": { "type": "string" }, "status": { "type": "string", "enum": ["active", "disabled"] }, "schema": { "type": "object" } }), vec!["id", "version", "slug", "title", "schema"]),
+            tool("delete_contact_form", "Delete an unused contact form with explicit version (blocked for Bearer tokens if Google Sheets config exists).", json!({ "id": { "type": "integer" }, "version": { "type": "integer" } }), vec!["id", "version"]),
             tool("docs_get", "Return OpenDash AI documentation.", json!({}), vec![]),
             tool("schema_get", "Return JSON Schema for theme, block, builder, plugin, or blueprint.", json!({ "kind": { "type": "string" } }), vec!["kind"]),
             tool("diagnostics_get", "Get system diagnostics.", json!({}), vec![]),
@@ -222,25 +228,32 @@ pub fn list_http_tools_json() -> Value {
             tool("list_plugins", "List installed and folder plugins.", json!({}), vec![]),
             tool("create_plugin", "Scaffold a new folder plugin (requires plugin_code:write).", json!({ "slug": { "type": "string" }, "name": { "type": "string" }, "description": { "type": "string" }, "template": { "type": "string" } }), vec!["slug"]),
             tool("list_plugin_files", "List source files in a plugin folder.", json!({ "slug": { "type": "string" } }), vec!["slug"]),
-            tool("read_plugin_file", "Read a UTF-8 plugin source file and its ETag.", json!({ "slug": { "type": "string" }, "path": { "type": "string" } }), vec!["slug", "path"]),
-            tool("write_plugin_file", "Create or update a plugin source file such as manifest.json or plugin.js (requires plugin_code:write).", json!({ "slug": { "type": "string" }, "path": { "type": "string" }, "content": { "type": "string" } }), vec!["slug", "path", "content"]),
-            tool("write_plugin_files", "Atomically write or delete multiple plugin files and sync metadata (requires plugin_code:write).", json!({ "slug": { "type": "string" }, "files": { "type": "array" } }), vec!["slug", "files"]),
+            tool("read_plugin_file", "Read a plugin source file (UTF-8 or base64 for assets/*) and its ETag.", json!({ "slug": { "type": "string" }, "path": { "type": "string" }, "encoding": { "type": "string", "enum": ["utf8", "base64"] } }), vec!["slug", "path"]),
+            tool("write_plugin_file", "Create or update a plugin source or Schema-4 asset file (content or content_base64 <= 2.5 MiB).", json!({ "slug": { "type": "string" }, "path": { "type": "string" }, "content": { "type": "string" }, "content_base64": { "type": "string" } }), vec!["slug", "path"]),
+            tool("write_plugin_files", "Atomically write or delete multiple plugin files and sync metadata (supports content_base64 for assets/*).", json!({ "slug": { "type": "string" }, "files": { "type": "array" } }), vec!["slug", "files"]),
             tool("delete_plugin_file", "Delete a non-essential plugin source file (requires plugin_code:write).", json!({ "slug": { "type": "string" }, "path": { "type": "string" } }), vec!["slug", "path"]),
             tool("validate_plugin", "Validate a folder plugin manifest and JS entrypoint on disk.", json!({ "slug": { "type": "string" } }), vec!["slug"]),
             tool("reload_plugin", "Reload, resync, and evict warm workers for a folder plugin (requires plugin_code:write).", json!({ "slug": { "type": "string" } }), vec!["slug"]),
             tool("toggle_plugin", "Enable or disable a plugin (requires plugin_code:write).", json!({ "slug": { "type": "string" }, "enabled": { "type": "boolean" } }), vec!["slug", "enabled"]),
+            tool("get_plugin_settings", "Read plugin settings snapshot with redacted secrets (requires Admin + site:read).", json!({ "slug": { "type": "string" } }), vec!["slug"]),
+            tool("update_plugin_settings", "Update plugin settings with explicit CAS version (requires Admin + plugin_code:write).", json!({ "slug": { "type": "string" }, "version": { "type": "integer" }, "values": { "type": "object" } }), vec!["slug", "version", "values"]),
+            tool("list_plugin_logs", "List runtime owner logs for an installed plugin (requires Admin + site:read).", json!({ "slug": { "type": "string" }, "limit": { "type": "integer" } }), vec!["slug"]),
+            tool("list_plugin_jobs", "List background jobs for an installed plugin (requires Admin + site:read).", json!({ "slug": { "type": "string" }, "status": { "type": "string", "enum": ["pending", "running", "succeeded", "failed"] } }), vec!["slug"]),
+            tool("retry_plugin_job", "Retry a pending or failed plugin background job (requires Admin + plugin_code:write).", json!({ "slug": { "type": "string" }, "job_id": { "type": "string" } }), vec!["slug", "job_id"]),
+            tool("run_plugin_action", "Execute a non-lifecycle plugin action (blocks content_restore/content_purge; requires Admin + plugin_code:write).", json!({ "slug": { "type": "string" }, "action": { "type": "string" }, "input": { "type": "object" } }), vec!["slug", "action"]),
             tool("commerce_overview", "Get core e-commerce revenue, orders, and stock metrics (requires site:read).", json!({ "range": { "type": "string", "enum": ["7d", "30d", "90d", "all"] } }), vec![]),
             tool("commerce_upsert_product", "Create or update a product entry and its commerce options/variants (requires content:write; content:publish if status='published').", json!({ "entry_id": { "type": "integer" }, "slug": { "type": "string" }, "title": { "type": "string" }, "status": { "type": "string", "enum": ["draft", "published"] }, "locale": { "type": "string" }, "values": { "type": "object" }, "term_ids": { "type": "array", "items": { "type": "integer" } }, "commerce": { "type": "object" } }), vec!["slug", "title", "commerce"]),
             tool("commerce_list_orders", "List store orders with optional filters (requires content:read).", json!({ "q": { "type": "string" }, "payment_status": { "type": "string" }, "fulfillment_status": { "type": "string" }, "page": { "type": "integer" }, "limit": { "type": "integer" } }), vec![]),
-            tool("commerce_adjust_inventory", "Adjust stock quantity for a tracked product variant with ledger entry (requires content:write).", json!({ "variant_id": { "type": "integer" }, "delta_qty": { "type": "integer" }, "set_stock_qty": { "type": "integer" }, "note": { "type": "string" }, "expected_version": { "type": "integer" } }), vec!["variant_id", "expected_version"])
-        ]
-    }))
+            tool("commerce_adjust_inventory", "Adjust stock quantity for a tracked product variant with ledger entry (requires content:write).", json!({ "variant_id": { "type": "integer" }, "delta_qty": { "type": "integer" }, "set_stock_qty": { "type": "integer" }, "note": { "type": "string" }, "expected_version": { "type": "integer" } }), vec!["variant_id", "expected_version"]),
+    ];
+    crate::mcp::seo_tools::add_seo_tools(json!({ "tools": tools }))
 }
 
 pub async fn call_http_tool(
     state: &AppState,
     headers: &HeaderMap,
     actor: &SessionContext,
+    secrets: &crate::secrets::SecretStore,
     name: &str,
     args: &Value,
 ) -> Value {
@@ -260,6 +273,9 @@ pub async fn call_http_tool(
     if let Some(res) = tools_commerce::handle(state, headers, actor, name, args).await {
         return res;
     }
+    if let Some(res) = tools_contact::handle(state, headers, actor, secrets, name, args).await {
+        return res;
+    }
     if let Some(res) = tools_site::handle(state, headers, actor, &themes_root, name, args).await {
         return res;
     }
@@ -272,6 +288,12 @@ pub async fn call_http_tool(
         | "reload_plugin" | "toggle_plugin" => {
             tools_plugin::handle(name, args, state, headers).await
         }
+        "get_plugin_settings"
+        | "update_plugin_settings"
+        | "list_plugin_logs"
+        | "list_plugin_jobs"
+        | "retry_plugin_job"
+        | "run_plugin_action" => tools_plugin_ops::handle(name, args, state, headers).await,
         "docs_get" => ok_text(ai_docs_markdown().to_string()),
         "schema_get" => {
             let kind = args.get("kind").and_then(Value::as_str).unwrap_or("");
