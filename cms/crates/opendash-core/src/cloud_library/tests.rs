@@ -3,7 +3,10 @@ use crate::block_schema::{BlockCategory, BlockSchema};
 use crate::registry::{RegistryCatalog, ResourceOwner};
 use serde_json::json;
 
-fn sample_catalog(block_ids: &[&str], fields: Vec<FieldSpec>) -> RegistryCatalog<RegisteredBlockSchema> {
+fn sample_catalog(
+    block_ids: &[&str],
+    fields: Vec<FieldSpec>,
+) -> RegistryCatalog<RegisteredBlockSchema> {
     let mut catalog = RegistryCatalog::default();
     for &id in block_ids {
         let mut schema = BlockSchema {
@@ -28,11 +31,7 @@ fn sample_catalog(block_ids: &[&str], fields: Vec<FieldSpec>) -> RegistryCatalog
         if id == "core/image" && schema.fields.is_empty() {
             schema.fields = vec![FieldSpec::new("image", FieldType::Media, "Image")];
         }
-        catalog.register_declared(
-            id,
-            ResourceOwner::Core,
-            RegisteredBlockSchema { schema },
-        );
+        catalog.register_declared(id, ResourceOwner::Core, RegisteredBlockSchema { schema });
     }
     catalog
 }

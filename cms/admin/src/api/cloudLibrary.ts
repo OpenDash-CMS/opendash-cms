@@ -116,6 +116,7 @@ export function importCloudTemplate(
   return requestJson<CloudImportResult>('/api/admin/cloud-library/import', {
     method: 'POST',
     csrfToken,
+    contentType: 'application/json',
     signal,
     body: JSON.stringify(payload),
     defaultErrorMessage: 'Failed to import cloud template.',

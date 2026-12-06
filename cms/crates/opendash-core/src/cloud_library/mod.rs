@@ -209,29 +209,61 @@ pub enum CloudLibraryError {
 impl fmt::Display for CloudLibraryError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
-            Self::InvalidSchemaVersion(v) => write!(f, "Unsupported Cloud Library schema version: {v}."),
-            Self::TooManyItems => write!(f, "Cloud catalog exceeds maximum item count ({MAX_CLOUD_CATALOG_ITEMS})."),
+            Self::InvalidSchemaVersion(v) => {
+                write!(f, "Unsupported Cloud Library schema version: {v}.")
+            }
+            Self::TooManyItems => write!(
+                f,
+                "Cloud catalog exceeds maximum item count ({MAX_CLOUD_CATALOG_ITEMS})."
+            ),
             Self::DuplicateSlug(s) => write!(f, "Duplicate cloud template slug: {s}."),
             Self::InvalidSlug => f.write_str("Cloud template slug is invalid."),
             Self::InvalidTitle => f.write_str("Cloud template title is invalid."),
             Self::InvalidCategory => f.write_str("Cloud template category is invalid."),
             Self::TooManyTags => f.write_str("Cloud template has too many tags."),
             Self::InvalidDescription => f.write_str("Cloud template description exceeds limit."),
-            Self::InvalidBlockId(id) => write!(f, "Invalid block identifier in cloud template: {id}."),
-            Self::ForbiddenBlock(id) => write!(f, "Block is not allowed in portable cloud templates: {id}."),
+            Self::InvalidBlockId(id) => {
+                write!(f, "Invalid block identifier in cloud template: {id}.")
+            }
+            Self::ForbiddenBlock(id) => {
+                write!(f, "Block is not allowed in portable cloud templates: {id}.")
+            }
             Self::EmptyDocument => f.write_str("Cloud template document contains no blocks."),
-            Self::RequiresNewerCms(ver) => write!(f, "Cloud template requires a newer OpenDash CMS version ({ver})."),
-            Self::InvalidDocumentAst(msg) => write!(f, "Invalid cloud template Builder document: {msg}"),
-            Self::TooManyAssets => write!(f, "Cloud template exceeds maximum asset count ({MAX_CLOUD_PACKAGE_ASSETS})."),
+            Self::RequiresNewerCms(ver) => write!(
+                f,
+                "Cloud template requires a newer OpenDash CMS version ({ver})."
+            ),
+            Self::InvalidDocumentAst(msg) => {
+                write!(f, "Invalid cloud template Builder document: {msg}")
+            }
+            Self::TooManyAssets => write!(
+                f,
+                "Cloud template exceeds maximum asset count ({MAX_CLOUD_PACKAGE_ASSETS})."
+            ),
             Self::InvalidAssetKey(key) => write!(f, "Invalid cloud template asset key: {key}."),
             Self::DuplicateAssetKey(key) => write!(f, "Duplicate cloud template asset key: {key}."),
-            Self::InvalidAssetMimeType(mime) => write!(f, "Unsupported cloud asset MIME type: {mime}."),
-            Self::InvalidSha256 => f.write_str("Invalid SHA-256 digest in cloud template metadata."),
-            Self::MissingReferencedAsset(key) => write!(f, "Cloud template references missing asset key: {key}."),
-            Self::LeakedLocalMediaId(block_id) => write!(f, "Cloud template contains unmapped local media ID in {block_id}."),
-            Self::UnresolvedMediaPlaceholder(key) => write!(f, "Missing imported media mapping for placeholder: {key}."),
-            Self::UnsafeAssetUrl => f.write_str("Cloud template URL is outside the configured trusted origin."),
-            Self::InvalidSemver => f.write_str("Invalid version constraint in cloud template metadata."),
+            Self::InvalidAssetMimeType(mime) => {
+                write!(f, "Unsupported cloud asset MIME type: {mime}.")
+            }
+            Self::InvalidSha256 => {
+                f.write_str("Invalid SHA-256 digest in cloud template metadata.")
+            }
+            Self::MissingReferencedAsset(key) => {
+                write!(f, "Cloud template references missing asset key: {key}.")
+            }
+            Self::LeakedLocalMediaId(block_id) => write!(
+                f,
+                "Cloud template contains unmapped local media ID in {block_id}."
+            ),
+            Self::UnresolvedMediaPlaceholder(key) => {
+                write!(f, "Missing imported media mapping for placeholder: {key}.")
+            }
+            Self::UnsafeAssetUrl => {
+                f.write_str("Cloud template URL is outside the configured trusted origin.")
+            }
+            Self::InvalidSemver => {
+                f.write_str("Invalid version constraint in cloud template metadata.")
+            }
         }
     }
 }
@@ -239,7 +271,10 @@ impl fmt::Display for CloudLibraryError {
 impl std::error::Error for CloudLibraryError {}
 
 pub fn valid_sha256_hex(value: &str) -> bool {
-    value.len() == 64 && value.bytes().all(|b| matches!(b, b'0'..=b'9' | b'a'..=b'f'))
+    value.len() == 64
+        && value
+            .bytes()
+            .all(|b| matches!(b, b'0'..=b'9' | b'a'..=b'f'))
 }
 
 pub fn valid_cloud_asset_key(key: &str) -> bool {
@@ -256,7 +291,5 @@ pub fn valid_cloud_asset_mime(mime: &str) -> bool {
 pub(crate) fn valid_text_bounded(text: &str, min_chars: usize, max_chars: usize) -> bool {
     let trimmed = text.trim();
     let count = trimmed.chars().count();
-    count >= min_chars
-        && count <= max_chars
-        && !text.chars().any(char::is_control)
+    count >= min_chars && count <= max_chars && !text.chars().any(char::is_control)
 }

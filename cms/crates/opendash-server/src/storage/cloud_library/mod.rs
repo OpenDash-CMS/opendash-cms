@@ -9,8 +9,8 @@ use opendash_core::{
     block_schema::RegisteredBlockSchema,
     builder::{BuilderContextTarget, BuilderDocument},
     content::{
-        ContentEntryInput, ContentSupport, EffectiveContentSchema, EffectiveFieldStatus,
-        FieldRole, PublicExposure,
+        ContentEntryInput, ContentSupport, EffectiveContentSchema, EffectiveFieldStatus, FieldRole,
+        PublicExposure,
     },
     registry::RegistryCatalog,
 };

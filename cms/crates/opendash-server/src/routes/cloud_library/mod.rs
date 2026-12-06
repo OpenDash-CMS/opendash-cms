@@ -23,7 +23,9 @@ use crate::{
     cloud_library::CloudLibraryService,
     error::ApiResult,
     l10n::host_extractors::HostQuery,
-    storage::{cloud_library::list_existing_pattern_slugs, page::load_unified_block_catalog_in_conn},
+    storage::{
+        cloud_library::list_existing_pattern_slugs, page::load_unified_block_catalog_in_conn,
+    },
 };
 
 const MAX_CLOUD_IMPORT_BODY_BYTES: usize = 16 * 1024;
@@ -108,7 +110,12 @@ pub async fn cloud_library_list(
     let saved_patterns = list_existing_pattern_slugs(&state.db).await?;
     let cms_version = env!("CARGO_PKG_VERSION");
 
-    let kind_filter = match query.kind.as_deref().map(str::trim).filter(|s| !s.is_empty()) {
+    let kind_filter = match query
+        .kind
+        .as_deref()
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+    {
         None | Some("all") => None,
         Some("section") => Some(CloudTemplateKind::Section),
         Some("page") => Some(CloudTemplateKind::Page),

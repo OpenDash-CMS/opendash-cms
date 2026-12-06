@@ -64,7 +64,9 @@ pub fn is_portable_cloud_block(block_id: &str, kind: CloudTemplateKind) -> bool 
 
 pub fn validate_catalog_index(index: &CloudCatalogIndexV1) -> Result<(), CloudLibraryError> {
     if index.schema_version != CLOUD_LIBRARY_SCHEMA_VERSION {
-        return Err(CloudLibraryError::InvalidSchemaVersion(index.schema_version));
+        return Err(CloudLibraryError::InvalidSchemaVersion(
+            index.schema_version,
+        ));
     }
     if index.items.len() > MAX_CLOUD_CATALOG_ITEMS {
         return Err(CloudLibraryError::TooManyItems);
@@ -335,7 +337,8 @@ pub fn evaluate_item_compatibility(
     current_cms_version: &str,
     catalog: &RegistryCatalog<RegisteredBlockSchema>,
 ) -> CloudItemCompatibility {
-    let version_ok = cms_satisfies_min_version(current_cms_version, min_cms_version).unwrap_or(false);
+    let version_ok =
+        cms_satisfies_min_version(current_cms_version, min_cms_version).unwrap_or(false);
     let mut missing = Vec::new();
     for block_id in required_blocks {
         let active = catalog.get(block_id).is_some_and(|entry| {
@@ -405,10 +408,7 @@ pub fn rewrite_document_media_placeholders(
 
 /// Resolves relative or same-origin URLs safely under `base_url`, preventing path
 /// traversal, credential injection, query-injected escapes, and cross-origin SSRF.
-pub fn resolve_safe_cloud_asset_url(
-    base_url: &Url,
-    raw: &str,
-) -> Result<Url, CloudLibraryError> {
+pub fn resolve_safe_cloud_asset_url(base_url: &Url, raw: &str) -> Result<Url, CloudLibraryError> {
     let trimmed = raw.trim();
     if trimmed.is_empty()
         || trimmed.contains('\\')

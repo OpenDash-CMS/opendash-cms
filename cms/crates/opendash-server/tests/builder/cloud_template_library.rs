@@ -315,9 +315,18 @@ async fn start_mock_cloud() -> (String, MockCloudState, tokio::task::JoinHandle<
     };
     let app = Router::new()
         .route("/cloud-library/v1/index.json", get(mock_index))
-        .route("/cloud-library/v1/items/hero-smoke.json", get(mock_hero_item))
-        .route("/cloud-library/v1/items/landing-smoke.json", get(mock_page_item))
-        .route("/cloud-library/v1/items/ssrf-escape.json", get(mock_ssrf_item))
+        .route(
+            "/cloud-library/v1/items/hero-smoke.json",
+            get(mock_hero_item),
+        )
+        .route(
+            "/cloud-library/v1/items/landing-smoke.json",
+            get(mock_page_item),
+        )
+        .route(
+            "/cloud-library/v1/items/ssrf-escape.json",
+            get(mock_ssrf_item),
+        )
         .route("/cloud-library/v1/assets/hero.png", get(mock_asset_png))
         .with_state(state.clone());
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
@@ -325,14 +334,21 @@ async fn start_mock_cloud() -> (String, MockCloudState, tokio::task::JoinHandle<
     let handle = tokio::spawn(async move {
         let _ = axum::serve(listener, app).await;
     });
-    (format!("http://127.0.0.1:{}/cloud-library/v1/", addr.port()), state, handle)
+    (
+        format!("http://127.0.0.1:{}/cloud-library/v1/", addr.port()),
+        state,
+        handle,
+    )
 }
 
 async fn start_site(extra_env: &[(&str, &str)]) -> Site {
     let socket = TcpListener::bind("127.0.0.1:0").unwrap();
     let port = socket.local_addr().unwrap().port();
     drop(socket);
-    let unique = SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_nanos();
+    let unique = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .unwrap()
+        .as_nanos();
     let root = fs::canonicalize(std::env::temp_dir())
         .unwrap()
         .join(format!("opendash-cloud-{}-{unique}", std::process::id()));
@@ -350,7 +366,10 @@ async fn start_site(extra_env: &[(&str, &str)]) -> Site {
     let base = format!("http://127.0.0.1:{port}");
     for _ in 0..400 {
         if let Some(status) = child.try_wait().unwrap() {
-            panic!("server {status}: {}", fs::read_to_string(root.join("startup.log")).unwrap());
+            panic!(
+                "server {status}: {}",
+                fs::read_to_string(root.join("startup.log")).unwrap()
+            );
         }
         if let Ok(result) = Client::new().get(format!("{base}/api/health")).send().await
             && result.status().is_success()
@@ -392,7 +411,11 @@ async fn cloud_library_catalog_import_dedup_rbac_and_ssrf_guards() {
     let client = Client::new();
 
     // Unauthenticated rejected
-    let anon = client.get(format!("{}/api/admin/cloud-library", site.base)).send().await.unwrap();
+    let anon = client
+        .get(format!("{}/api/admin/cloud-library", site.base))
+        .send()
+        .await
+        .unwrap();
     assert_eq!(anon.status(), StatusCode::UNAUTHORIZED);
 
     let setup = client
@@ -436,7 +459,10 @@ async fn cloud_library_catalog_import_dedup_rbac_and_ssrf_guards() {
 
     // 2nd list + forced refresh within 15s cooldown reuse RAM cache
     let _ = client
-        .get(format!("{}/api/admin/cloud-library?refresh=true", site.base))
+        .get(format!(
+            "{}/api/admin/cloud-library?refresh=true",
+            site.base
+        ))
         .header(header::COOKIE, &admin_cookie)
         .send()
         .await
@@ -455,8 +481,8 @@ async fn cloud_library_catalog_import_dedup_rbac_and_ssrf_guards() {
         .unwrap();
     assert_eq!(prep1.status(), StatusCode::OK);
     let prep1_json: Value = prep1.json().await.unwrap();
-    let media_id_1 = prep1_json["document"]["blocks"][0]["children"][0]["children"][0]["children"][1]
-        ["props"]["image"]
+    let media_id_1 = prep1_json["document"]["blocks"][0]["children"][0]["children"][0]["children"]
+        [1]["props"]["image"]
         .as_str()
         .unwrap()
         .to_owned();
@@ -539,7 +565,10 @@ async fn cloud_library_catalog_import_dedup_rbac_and_ssrf_guards() {
         .send()
         .await
         .unwrap();
-    assert_eq!(adm_page_as_pattern.status(), StatusCode::UNPROCESSABLE_ENTITY);
+    assert_eq!(
+        adm_page_as_pattern.status(),
+        StatusCode::UNPROCESSABLE_ENTITY
+    );
 
     let ed_page = client
         .post(format!("{}/api/admin/cloud-library/import", site.base))
@@ -556,10 +585,17 @@ async fn cloud_library_catalog_import_dedup_rbac_and_ssrf_guards() {
     let page_slug = ed_page_json["slug"].as_str().unwrap().to_owned();
     assert_eq!(mock_state.asset_hits.load(Ordering::SeqCst), 2);
 
-    let pub_draft = client.get(format!("{}/{}", site.base, page_slug)).send().await.unwrap();
+    let pub_draft = client
+        .get(format!("{}/{}", site.base, page_slug))
+        .send()
+        .await
+        .unwrap();
     assert_eq!(pub_draft.status(), StatusCode::NOT_FOUND);
     let studio_open = client
-        .get(format!("{}/api/admin/entries/page/{page_id}/builder", site.base))
+        .get(format!(
+            "{}/api/admin/entries/page/{page_id}/builder",
+            site.base
+        ))
         .header(header::COOKIE, &editor_cookie)
         .send()
         .await

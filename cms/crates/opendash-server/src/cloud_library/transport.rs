@@ -12,7 +12,7 @@ use axum::http::StatusCode;
 use opendash_core::cloud_library::{
     CloudCatalogIndexV1, CloudLibraryError, CloudTemplatePackageRawV1, CloudTemplatePackageV1,
     MAX_CLOUD_INDEX_BYTES, MAX_CLOUD_ITEM_BYTES, parse_template_package,
-    resolve_safe_cloud_asset_url, validate_catalog_index, valid_sha256_hex,
+    resolve_safe_cloud_asset_url, valid_sha256_hex, validate_catalog_index,
 };
 use reqwest::header::{ETAG, IF_NONE_MATCH};
 use sha2::{Digest, Sha256};
@@ -54,12 +54,12 @@ pub(crate) fn is_loopback_host(url: &Url) -> bool {
 
 pub(crate) fn map_cloud_library_error(err: CloudLibraryError) -> ApiError {
     match err {
-        CloudLibraryError::RequiresNewerCms(_) => ApiError::unprocessable(
-            "This cloud template requires a newer version of OpenDash CMS.",
-        ),
-        CloudLibraryError::UnsafeAssetUrl => ApiError::unprocessable(
-            "Cloud Library URL is outside the configured trusted origin.",
-        ),
+        CloudLibraryError::RequiresNewerCms(_) => {
+            ApiError::unprocessable("This cloud template requires a newer version of OpenDash CMS.")
+        }
+        CloudLibraryError::UnsafeAssetUrl => {
+            ApiError::unprocessable("Cloud Library URL is outside the configured trusted origin.")
+        }
         CloudLibraryError::InvalidBlockId(_) | CloudLibraryError::ForbiddenBlock(_) => {
             ApiError::unprocessable(
                 "This cloud template contains blocks or schema fields not supported by this site.",
@@ -71,9 +71,9 @@ pub(crate) fn map_cloud_library_error(err: CloudLibraryError) -> ApiError {
         | CloudLibraryError::MissingReferencedAsset(_)
         | CloudLibraryError::LeakedLocalMediaId(_)
         | CloudLibraryError::UnresolvedMediaPlaceholder(_)
-        | CloudLibraryError::TooManyAssets => ApiError::unprocessable(
-            "Cloud template contains invalid or unmapped media assets.",
-        ),
+        | CloudLibraryError::TooManyAssets => {
+            ApiError::unprocessable("Cloud template contains invalid or unmapped media assets.")
+        }
         CloudLibraryError::InvalidSchemaVersion(_)
         | CloudLibraryError::TooManyItems
         | CloudLibraryError::DuplicateSlug(_)
@@ -85,9 +85,10 @@ pub(crate) fn map_cloud_library_error(err: CloudLibraryError) -> ApiError {
         | CloudLibraryError::EmptyDocument
         | CloudLibraryError::InvalidDocumentAst(_)
         | CloudLibraryError::InvalidSha256
-        | CloudLibraryError::InvalidSemver => {
-            ApiError(StatusCode::BAD_GATEWAY, "The Cloud Template Library returned an invalid response.".into())
-        }
+        | CloudLibraryError::InvalidSemver => ApiError(
+            StatusCode::BAD_GATEWAY,
+            "The Cloud Template Library returned an invalid response.".into(),
+        ),
     }
 }
 
@@ -129,7 +130,9 @@ async fn build_pinned_client(
         .await
         .map_err(|msg| {
             if msg.contains("permission_denied") {
-                ApiError::unprocessable("Cloud Library URL resolves to a forbidden network address.")
+                ApiError::unprocessable(
+                    "Cloud Library URL resolves to a forbidden network address.",
+                )
             } else {
                 ApiError(
                     StatusCode::BAD_GATEWAY,
@@ -180,7 +183,12 @@ async fn read_response_bytes_bounded(
     loop {
         let chunk_res = tokio::time::timeout_at(deadline.into(), response.chunk())
             .await
-            .map_err(|_| ApiError(StatusCode::GATEWAY_TIMEOUT, "Cloud template import timed out.".into()))?
+            .map_err(|_| {
+                ApiError(
+                    StatusCode::GATEWAY_TIMEOUT,
+                    "Cloud template import timed out.".into(),
+                )
+            })?
             .map_err(|_| {
                 ApiError(
                     StatusCode::BAD_GATEWAY,
@@ -214,7 +222,12 @@ async fn get_url_response(
     }
     tokio::time::timeout_at(deadline.into(), req.send())
         .await
-        .map_err(|_| ApiError(StatusCode::GATEWAY_TIMEOUT, "Cloud template import timed out.".into()))?
+        .map_err(|_| {
+            ApiError(
+                StatusCode::GATEWAY_TIMEOUT,
+                "Cloud template import timed out.".into(),
+            )
+        })?
         .map_err(|_| {
             ApiError(
                 StatusCode::BAD_GATEWAY,
@@ -229,8 +242,8 @@ pub(crate) async fn fetch_catalog_index(
     etag: Option<&str>,
     deadline: Instant,
 ) -> ApiResult<FetchedIndex> {
-    let url = resolve_safe_cloud_asset_url(base_url, "index.json")
-        .map_err(map_cloud_library_error)?;
+    let url =
+        resolve_safe_cloud_asset_url(base_url, "index.json").map_err(map_cloud_library_error)?;
     let resp = get_url_response(&url, allow_loopback_env, etag, deadline).await?;
     if resp.status() == reqwest::StatusCode::NOT_MODIFIED {
         return Ok(FetchedIndex::NotModified);
@@ -274,8 +287,7 @@ pub(crate) async fn fetch_template_package(
             "The Cloud Template Library returned an invalid response.".into(),
         ));
     }
-    let url = resolve_safe_cloud_asset_url(base_url, item_url)
-        .map_err(map_cloud_library_error)?;
+    let url = resolve_safe_cloud_asset_url(base_url, item_url).map_err(map_cloud_library_error)?;
     let resp = get_url_response(&url, allow_loopback_env, None, deadline).await?;
     if !resp.status().is_success() {
         return Err(ApiError(
@@ -309,8 +321,7 @@ pub(crate) async fn fetch_asset_bytes(
             "Cloud template contains invalid or unmapped media assets.",
         ));
     }
-    let url = resolve_safe_cloud_asset_url(base_url, asset_url)
-        .map_err(map_cloud_library_error)?;
+    let url = resolve_safe_cloud_asset_url(base_url, asset_url).map_err(map_cloud_library_error)?;
     let resp = get_url_response(&url, allow_loopback_env, None, deadline).await?;
     if !resp.status().is_success() {
         return Err(ApiError(

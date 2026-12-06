@@ -153,9 +153,7 @@ impl CloudLibraryService {
         Ok(base_url)
     }
 
-    pub(crate) fn try_acquire_import_permit(
-        &self,
-    ) -> ApiResult<tokio::sync::OwnedSemaphorePermit> {
+    pub(crate) fn try_acquire_import_permit(&self) -> ApiResult<tokio::sync::OwnedSemaphorePermit> {
         self.import_semaphore
             .clone()
             .try_acquire_owned()
@@ -213,8 +211,13 @@ impl CloudLibraryService {
             .and_then(|entry| entry.etag.clone());
         let deadline = now + PER_REQUEST_TIMEOUT;
         let _ = MAX_CLOUD_INDEX_BYTES;
-        match fetch_catalog_index(&base_url, self.allow_loopback, existing_etag.as_deref(), deadline)
-            .await
+        match fetch_catalog_index(
+            &base_url,
+            self.allow_loopback,
+            existing_etag.as_deref(),
+            deadline,
+        )
+        .await
         {
             Ok(FetchedIndex::NotModified) => {
                 *last_refresh = Some(Instant::now());

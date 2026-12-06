@@ -106,8 +106,8 @@ pub(crate) async fn finalize_validated_document_in_conn(
     default_locale: &str,
     allowed_ctx_fields: Option<&[String]>,
 ) -> ApiResult<BuilderDocument> {
-    let mut clean_doc = rewrite_document_media_placeholders(doc, media_map)
-        .map_err(map_cloud_library_error)?;
+    let mut clean_doc =
+        rewrite_document_media_placeholders(doc, media_map).map_err(map_cloud_library_error)?;
     entries::sanitize_disallowed_builder_doc(&mut clean_doc, None, allow_unfiltered_html);
     if clean_doc
         .validate_for_save_with_html_policy(block_catalog, ctx_target, None, allow_unfiltered_html)
@@ -232,16 +232,21 @@ async fn insert_cloud_draft_page_in_tx(
     }
     builder_storage::check_entry_body_edit_acl(&effective, actor)?;
     let caller_role = actor_field_role(actor);
-    entries::check_entry_role_gate_before_lookup(&effective, type_key, caller_role, &BTreeMap::new())?;
+    entries::check_entry_role_gate_before_lookup(
+        &effective,
+        type_key,
+        caller_role,
+        &BTreeMap::new(),
+    )?;
 
-    let body_blocks =
-        opendash_core::builder_blocks::serialize_builder_document_to_blocks(normalized).map_err(
-            |_| {
-                ApiError::unprocessable(
-                    "This cloud template contains blocks or schema fields not supported by this site.",
-                )
-            },
-        )?;
+    let body_blocks = opendash_core::builder_blocks::serialize_builder_document_to_blocks(
+        normalized,
+    )
+    .map_err(|_| {
+        ApiError::unprocessable(
+            "This cloud template contains blocks or schema fields not supported by this site.",
+        )
+    })?;
     let loc_ctx = entries::build_entry_location_ctx_in_conn(
         &mut *tx,
         type_key,
