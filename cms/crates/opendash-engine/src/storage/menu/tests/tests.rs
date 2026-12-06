@@ -571,7 +571,8 @@ async fn blueprint_multi_menus_and_portable_root_relative_urls_resolve_cleanly()
 
     let at_home = resolve_menu_view_for_path_in_tx(&mut tx, header.id, Some("/"))
         .await
-        .unwrap();
+        .unwrap()
+        .expect("menu view for /");
     assert!(!at_home.items[0].is_external);
     assert!(!at_home.items[0].is_active);
     assert!(!at_home.items[2].is_external);
@@ -583,7 +584,8 @@ async fn blueprint_multi_menus_and_portable_root_relative_urls_resolve_cleanly()
 
     let at_treatments = resolve_menu_view_for_path_in_tx(&mut tx, header.id, Some("/treatments"))
         .await
-        .unwrap();
+        .unwrap()
+        .expect("menu view for /treatments");
     assert!(at_treatments.items[0].is_active);
 
     tx.commit().await.unwrap();
