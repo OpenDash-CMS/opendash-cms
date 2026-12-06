@@ -1,6 +1,6 @@
 # Cloud Template Library — Universal Studio/Admin Cloud Catalog, Media Sideloader & Public Gallery
 
-- **Status:** Approved
+- **Status:** Implemented
 - **Approved By:** Owner
 - **Approval Evidence:** Owner approved the 5-pillar architecture and 3 scope choices (`"1. cả 2 nút đi / 2. dựng luôn mẫu hoàn chỉnh / 3. mở thêm 1 trang duyệt công khai. Mình chốt theo hướng bên trên"`) and directed executing Phase 1 (`"làm phần khung đi"`) in chat on 2026-12-06.
 - **Scope:** Cloud Template Library (`CloudLibraryV1`), Studio & Admin Cloud Catalog UI, SSRF-Safe Backend Proxy & SHA-256 Deduplicating Single-Tx Media Sideloader, Cloud Packaging Pipeline & Public `/templates` Gallery Framework (`opendashcms-theme`)
@@ -279,3 +279,8 @@ git diff --check
 
 #### Tầng 2 (Theo đợt release)
 - `python3 cms/scripts/run-tests.py --group all --release` *(chạy theo đợt release gom nhiều tính năng).*
+
+#### Kết quả Kiểm chứng Pha 1 (`S01`–`S04`, Pha 2 `S05` giữ nguyên trạng thái Hoãn)
+- **Trước merge `origin/main` (`873cef3b0`):** `RUST_TEST_THREADS=2 python3 cms/scripts/run-tests.py --changed` đạt **PASS** (`2720.7s`, **1,116 passed; 0 failed; 3 ignored** trên `opendash-core` `235/235`, `opendash-plugin-sdk` `10/10`, `opendash-server` unit `529/529` + `2` ignored, và 13 suite tích hợp `342/342` + `1` ignored).
+- **Hậu merge `origin/main` (#705, #706 tại `e540446b9`):** `opendash-core` (`235 passed`), `opendash-server --bin opendash media::` (`14 passed`), `--test builder cloud_template_library` (`2 passed`), `--test theme opendashcms_theme` (`2 passed`), Chrome Playwright `cloud_template_library_e2e.py` (`PASS`), `cms/admin` (`typecheck`, `build`, `test:nav` `7/7`), và `check-i18n.mjs --strict` (`0` lỗi / `16,866` candidates).
+- **Chưa chạy (`NOT RUN`):** `run-tests.py --group all --release` (giữ theo đợt release Tầng 2) và `S05` (bộ mẫu ~24+ & deploy live `opendashcms.com`, hoãn sang Pha 2 theo chốt của Owner).
