@@ -9,9 +9,9 @@
 
 ---
 
-## 1. Ranh giới Kiến trúc: `opendash-core`, `opendash-server`, `opendash-plugin-sdk` và `admin`
+## 1. Ranh giới Kiến trúc: `opendash-core`, `opendash-embedded-assets`, `opendash-server`, `opendash-plugin-sdk` và `admin`
 
-Mã nguồn CMS được tổ chức thành **Workspace Rust 3 crate** (`opendash-core`, `opendash-server`, `opendash-plugin-sdk`) kết hợp với ứng dụng **React Admin** và đóng gói ra **đúng một file thực thi duy nhất** (`opendash` / `opendash.exe`):
+Mã nguồn CMS được tổ chức thành **Workspace Rust 4 crate** (`opendash-core`, `opendash-embedded-assets`, `opendash-server`, `opendash-plugin-sdk`) kết hợp với ứng dụng **React Admin** và đóng gói ra **đúng một file thực thi duy nhất** (`opendash` / `opendash.exe`):
 
 ```mermaid
 flowchart LR
@@ -51,10 +51,12 @@ flowchart LR
    - **`routes/` (23 files: `mod.rs` + 22 modules):** Xác thực phiên/CSRF (`require_*`), admission lease (`AdmittedMutation`), kiểm tra body/headers và ánh xạ HTTP response (`ApiError`). Không chứa câu lệnh SQL.
    - **`storage/` (32 module files + 2 test files):** Sở hữu **100% truy vấn `sqlx::query*` / `sqlx::raw_sql`**, transactions `BEGIN IMMEDIATE` và migrations `0001`–`0052`.
    - **`plugin/`:** Vòng đời plugin revisions, worker cô lập tiến trình (`--plugin-worker`), `host_ops` (`kv_get`, `kv_set`, `http_request`, `content_save`) và HTTP egress chống SSRF (`egress.rs`).
-   - **Hạ tầng server:** `SiteCoordinator` (`operations.rs`), `SitePaths` (`paths.rs`), `template_sec.rs` (`C-SEC`), `document.rs` (`normalize_public_document`), `backup*.rs` & `restore.rs` (`age` encrypted), `media*.rs`, `smtp.rs`, `secrets.rs`, `config.rs`, và `rust-embed` (`app.rs`).
-3. **`cms/crates/opendash-plugin-sdk` (Rust Guest SDK cho Plugin WASM):**
+   - **Hạ tầng server:** `SiteCoordinator` (`operations.rs`), `SitePaths` (`paths.rs`), `template_sec.rs` (`C-SEC`), `document.rs` (`normalize_public_document`), `backup*.rs` & `restore.rs` (`age` encrypted), `media*.rs`, `smtp.rs`, `secrets.rs`, `config.rs`, và `opendash-embedded-assets`.
+3. **`cms/crates/opendash-embedded-assets` (Leaf crate tài nguyên nhúng):**
+   - Tách riêng `rust-embed` cho `cms/admin/dist/` (hỗ trợ feature `debug-embed`) và `build.rs` biên dịch `cms/l10n/vi.po` → `vi.mo` sau ranh giới `get_admin_asset` / `embedded_vi_mo`.
+4. **`cms/crates/opendash-plugin-sdk` (Rust Guest SDK cho Plugin WASM):**
    - Thư viện không phụ thuộc ngoài (`edition = "2024"`) nhắm tới `opendash_v1` ABI v1/v1.1 với macro `export_plugin!`, wrapper cho 15 Host Ops và `MockHost` native test harness.
-4. **`cms/admin/` (Giao diện quản trị và Builder trên trình duyệt):**
+5. **`cms/admin/` (Giao diện quản trị và Builder trên trình duyệt):**
    - **`api/` (21 files):** Mọi lời gọi HTTP đi qua [`client.ts`](../../cms/admin/src/api/client.ts).
    - **`shell/`:** `AdminShell.tsx` (điều hướng 3 nhóm `Nội dung`, `Giao diện`, `Hệ thống`), `router.ts`, `AuthPanel.tsx`.
    - **`builder/` & `studio/`:** `StudioWorkspace.tsx` (Mode 1 Customizer + Mode 2 Entry/Pattern UX Builder), `StudioBlockTree.tsx`, `StudioBlockCatalog.tsx`, `BuilderEditorCore.tsx`, `BuilderInspector.tsx`, `BuilderPreviewFrame.tsx` (`BuilderWorkspace.tsx`, `BuilderCanvas.tsx` và `BuilderTree.tsx` cũ đã được gỡ bỏ hoàn toàn).
@@ -79,10 +81,11 @@ flowchart LR
 opendash-cms/
 ├── .agents/                                # Skill ngữ cảnh opendash-elephant và tài liệu lịch sử
 ├── cms/                                    # Mã nguồn CMS, migrations và công cụ build/test
-│   ├── Cargo.toml                          # [workspace] members = ["crates/opendash-core", "crates/opendash-server", "crates/opendash-plugin-sdk"]
+│   ├── Cargo.toml                          # [workspace] members = ["crates/opendash-core", "crates/opendash-embedded-assets", "crates/opendash-server", "crates/opendash-plugin-sdk"]
 │   ├── Cargo.lock
 │   ├── crates/
 │   │   ├── opendash-core/src/              # 15 domain modules thuần Rust (lib.rs)
+│   │   ├── opendash-embedded-assets/src/   # Leaf crate: AdminAssets (rust-embed) & vi.mo (build.rs)
 │   │   ├── opendash-plugin-sdk/src/        # Rust Guest SDK cho Plugin WASM (opendash_v1 ABI v1/v1.1)
 │   │   └── opendash-server/src/            # Server binary: routes/ (23 files), storage/ (32 module files + 2 test files), plugin/, tests/
 │   ├── admin/src/                          # React + TS + Vite + Tailwind CSS (api/, shell/, studio/, builder/, i18n/, features/)

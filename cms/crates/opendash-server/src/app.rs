@@ -75,14 +75,9 @@ use axum::{
     routing::{delete, get, patch, post, put},
 };
 use opendash_core::builder::MAX_BUILDER_JSON_BYTES;
-use rust_embed::RustEmbed;
 use std::{path::PathBuf, sync::Arc};
 #[derive(Clone, Copy)]
 pub(crate) struct HostOriginRejected;
-
-#[derive(RustEmbed)]
-#[folder = "../../admin/dist/"]
-pub struct AdminAssets;
 
 pub fn build_router(state: AppState, expected_host: String) -> Router {
     let themes_root = state.coordinator.paths().themes_dir();

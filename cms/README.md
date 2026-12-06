@@ -6,7 +6,7 @@
 
 ## Local Interface & Invariants
 
-- **Workspace manifest ([`Cargo.toml`](Cargo.toml)):** `resolver = "3"` with 3 workspace members: `crates/opendash-core`, `crates/opendash-server`, and `crates/opendash-plugin-sdk`.
+- **Workspace manifest ([`Cargo.toml`](Cargo.toml)):** `resolver = "3"` with 4 workspace members: `crates/opendash-core`, `crates/opendash-embedded-assets`, `crates/opendash-server`, and `crates/opendash-plugin-sdk`.
 - **Pinned toolchain & dependencies ([`rust-toolchain.toml`](rust-toolchain.toml), `Cargo.lock`, `admin/package-lock.json`):** Rust `1.99.1` (`minimal` profile); pinned crates include `axum =0.8.9`, `sqlx =0.9.0`, `minijinja =3.0.5`, `wasmi =2.0.0`, `wat =1.263.0`, `image =0.25.10`, `age =0.11.2`, `argon2 =0.5.3`, `lettre =0.11.23`, `reqwest =0.12.12`, `rust-embed =8.6.0`, `tokio =1.54.1`, `jiff =1.0.2`, `zip =9.3.0`.
 - **Build invariants:** Builds and tests must pass with `--locked` (Cargo) and `npm ci` (Node lockfiles); React Admin output builds into `admin/dist/` before embedding into `opendash-server`.
 
@@ -14,8 +14,9 @@
 
 ### Rust Crates
 - `crates/opendash-core`: [`./crates/opendash-core/README.md`](./crates/opendash-core/README.md) — Pure-Rust domain types, validators, redirects/CSV helpers, Builder AST/codec, declarative block schema, RichText sanitizer, icons, and backup contracts (17 modules in `src/lib.rs`).
+- `crates/opendash-embedded-assets`: [`./crates/opendash-embedded-assets/README.md`](./crates/opendash-embedded-assets/README.md) — Leaf crate bundling `cms/admin/dist/` (`rust-embed` + `debug-embed`) and compiled `vi.mo` (`build.rs`) behind `get_admin_asset` / `embedded_vi_mo`.
 - `crates/opendash-plugin-sdk`: [`./crates/opendash-plugin-sdk/README.md`](./crates/opendash-plugin-sdk/README.md) — Guest-side Rust SDK targeting `opendash_v1` ABI v1/v1.1 with `export_plugin!`, typed host wrappers, and native `MockHost`.
-- `crates/opendash-server`: [`./crates/opendash-server/README.md`](./crates/opendash-server/README.md) — Single-binary Axum server (`opendash`) embedding `cms/admin/dist/` and orchestrating `SiteCoordinator`, `SitePaths`, C-SEC rendering, media/SMTP, and backup/restore.
+- `crates/opendash-server`: [`./crates/opendash-server/README.md`](./crates/opendash-server/README.md) — Single-binary Axum server (`opendash`) consuming [`opendash-embedded-assets`](./crates/opendash-embedded-assets/README.md) and orchestrating `SiteCoordinator`, `SitePaths`, C-SEC rendering, media/SMTP, and backup/restore.
   - `src/routes/`: [`./crates/opendash-server/src/routes/README.md`](./crates/opendash-server/src/routes/README.md) — 40 Axum HTTP handler modules (auth/RBAC, CSRF, `If-Match`, `AdmittedMutation`; zero direct SQL).
   - `src/storage/`: [`./crates/opendash-server/src/storage/README.md`](./crates/opendash-server/src/storage/README.md) — 52 SQLite/SQLx domain submodules (`mod` + domain modules) owning 100% of `sqlx::query*`/`sqlx::raw_sql` and migrations `0001`–`0075`.
   - `src/plugin/`: [`./crates/opendash-server/src/plugin/README.md`](./crates/opendash-server/src/plugin/README.md) — Isolated `--plugin-worker` Wasmi (`=2.0.0`) + Boa JS (`=0.22.0`) sandbox, `StagedCommitGuard`, and DNS-pinned SSRF-hardened egress.

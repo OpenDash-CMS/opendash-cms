@@ -3,12 +3,17 @@ name = "opendash-server"
 version = "0.1.1"
 edition = "2024"
 
+[features]
+default = []
+debug-embed = ["opendash-embedded-assets/debug-embed"]
+
 [[bin]]
 name = "opendash"
 path = "src/main.rs"
 
 [dependencies]
 opendash-core = { path = "../opendash-core" }
+opendash-embedded-assets = { path = "../opendash-embedded-assets" }
 age = { workspace = true }
 argon2 = { workspace = true }
 axum = { workspace = true }
@@ -28,7 +33,6 @@ tokio = { workspace = true }
 url = { workspace = true }
 webp = { workspace = true }
 reqwest = { workspace = true }
-rust-embed = { workspace = true }
 wasmi = { workspace = true }
 zip = { workspace = true }
 
