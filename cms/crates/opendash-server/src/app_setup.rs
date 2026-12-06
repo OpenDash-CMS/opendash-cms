@@ -29,9 +29,7 @@ pub fn build_contact_delivery_services(
     crate::smtp::SmtpService,
     crate::contact_sheets::SheetSyncService,
 ) {
-    let smtp_secrets_dir = crate::paths::SitePaths::from_env()
-        .map(|p| p.smtp_secrets_dir())
-        .unwrap_or_else(|_| std::path::PathBuf::from("database/secrets/smtp"));
+    let smtp_secrets_dir = state.coordinator.paths().smtp_secrets_dir();
     let secret_store = crate::secrets::SecretStore::new(smtp_secrets_dir);
     let smtp_service = crate::smtp::SmtpService::with_recovery_state(
         state.db.clone(),
@@ -46,21 +44,8 @@ pub fn build_contact_delivery_services(
     (secret_store, smtp_service, sheet_sync_service)
 }
 
-pub fn build_auth_secret_store(themes_root: &std::path::Path) -> crate::secrets::AuthSecretStore {
-    let auth_secrets_dir = if std::env::var_os("OPENDASH_DB_PATH").is_some()
-        || std::env::var_os("OPENDASH_DATA_DIR").is_some()
-    {
-        crate::paths::SitePaths::from_env()
-            .map(|p| p.auth_secrets_dir())
-            .unwrap_or_else(|_| std::path::PathBuf::from("database/secrets/auth"))
-    } else {
-        themes_root
-            .parent()
-            .filter(|p| !p.as_os_str().is_empty())
-            .map(|root| root.join("database/secrets/auth"))
-            .unwrap_or_else(|| std::path::PathBuf::from("database/secrets/auth"))
-    };
-    crate::secrets::AuthSecretStore::new(auth_secrets_dir)
+pub fn build_auth_secret_store(state: &AppState) -> crate::secrets::AuthSecretStore {
+    crate::secrets::AuthSecretStore::new(state.coordinator.paths().auth_secrets_dir())
 }
 
 pub(crate) fn attach_pre_origin_extensions(
@@ -108,7 +93,9 @@ pub(crate) fn finalize_app_router(
     trusted_is_https: bool,
 ) -> axum::Router {
     let expected_origin_host = expected_host.clone();
-    let auth_secret_store = build_auth_secret_store(&themes_root);
+    let auth_secret_store = build_auth_secret_store(&state);
+    let trusted_origin_fallback = trusted_origin.clone();
+    let bind_mode = state.runtime_config.bind_mode;
     let router_without_telemetry = attach_pre_origin_extensions(
         router,
         &state,
@@ -126,6 +113,7 @@ pub(crate) fn finalize_app_router(
         trusted_host,
         trusted_origin,
         trusted_is_https,
+        bind_mode,
     )
     .layer(axum::middleware::from_fn_with_state(
         state.clone(),
@@ -146,6 +134,8 @@ pub(crate) fn finalize_app_router(
         themes_root,
         ext_rate_limiter,
         &expected_origin_host,
+        trusted_origin_fallback.as_deref(),
+        bind_mode,
     );
     let router = if let Some(guard) = telemetry_drop_guard {
         router.layer(axum::Extension(guard))
@@ -161,7 +151,16 @@ pub(crate) fn attach_fallback_extensions(
     themes_root: std::path::PathBuf,
     ext_rate_limiter: crate::routes::extensions::ExtensionRouteRateLimiter,
     expected_host: &str,
+    trusted_origin: Option<&str>,
+    bind_mode: crate::config::BindMode,
 ) -> axum::Router<crate::state::AppState> {
+    let listener_origin = if bind_mode == crate::config::BindMode::ContainerProxy {
+        trusted_origin
+            .map(str::to_owned)
+            .unwrap_or_else(|| format!("http://{expected_host}"))
+    } else {
+        format!("http://{expected_host}")
+    };
     router
         .layer(axum::Extension(telemetry_buf))
         .layer(axum::Extension(crate::routes::themes::ThemeStoreRoot(
@@ -169,6 +168,6 @@ pub(crate) fn attach_fallback_extensions(
         )))
         .layer(axum::Extension(ext_rate_limiter))
         .layer(axum::Extension(
-            crate::routes::contact::ExpectedListenerOrigin(format!("http://{expected_host}")),
+            crate::routes::contact::ExpectedListenerOrigin(listener_origin),
         ))
 }

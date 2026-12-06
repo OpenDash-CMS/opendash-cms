@@ -85,9 +85,7 @@ pub(crate) struct HostOriginRejected;
 pub struct AdminAssets;
 
 pub fn build_router(state: AppState, expected_host: String) -> Router {
-    let themes_root = crate::paths::SitePaths::from_env()
-        .map(|p| p.themes_dir())
-        .unwrap_or_else(|_| PathBuf::from("themes"));
+    let themes_root = state.coordinator.paths().themes_dir();
     build_router_with_themes_root(state, expected_host, themes_root)
 }
 

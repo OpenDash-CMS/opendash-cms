@@ -47,6 +47,7 @@ pub mod storage_layout;
 pub mod storage_layout_migration;
 pub mod taxonomy;
 pub mod theme;
+pub mod upgrade_checks;
 
 use std::{path::Path, time::Duration};
 

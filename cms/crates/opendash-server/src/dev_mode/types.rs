@@ -497,3 +497,31 @@ pub(super) fn read_dev_plugin_templates_from_root(
     }
     Ok(out)
 }
+
+/// Validates startup safety guards before activating Dev Live-Edit Mode.
+pub fn validate_startup_guards(
+    has_dev_flags: bool,
+    portable: &PortableRuntimeConfigV1,
+    bind_mode: crate::config::BindMode,
+    allow_dev_remote: bool,
+) -> Result<(), String> {
+    if !has_dev_flags {
+        return Ok(());
+    }
+    if portable.recovery_safe_mode {
+        return Err(
+            "Không thể khởi chạy Dev Mode (--dev-theme/--dev-plugin) khi recovery_safe_mode đang bật."
+                .to_owned(),
+        );
+    }
+    if (portable.trusted_public_origin.is_some()
+        || bind_mode == crate::config::BindMode::ContainerProxy)
+        && !allow_dev_remote
+    {
+        return Err(
+            "Từ chối khởi chạy Dev Mode khi trusted_public_origin hoặc bind container đã được cấu hình; chỉ dùng cục bộ hoặc truyền thêm --allow-dev-remote."
+                .to_owned(),
+        );
+    }
+    Ok(())
+}

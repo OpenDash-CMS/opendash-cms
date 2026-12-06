@@ -35,6 +35,9 @@ pub fn try_run_subcommand(args: &[OsString]) -> Option<i32> {
     match first {
         "help" => Some(crate::cli_dev::print_help()),
         "--version" | "-V" => Some(crate::cli_dev::print_version()),
+        "init" => Some(crate::cli_setup::run_init_subcommand(&args[1..])),
+        "doctor" => Some(crate::cli_setup::run_doctor_subcommand(&args[1..])),
+        "healthcheck" => Some(crate::cli_setup::run_healthcheck_subcommand(&args[1..])),
         "check" => Some(crate::cli_dev::run_check_subcommand(&args[1..])),
         "new" => Some(crate::cli_dev::run_new_subcommand(&args[1..])),
         "pack" => Some(crate::cli_dev::run_pack_subcommand(&args[1..])),

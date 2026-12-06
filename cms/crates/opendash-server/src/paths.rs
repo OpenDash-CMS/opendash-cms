@@ -2,6 +2,17 @@ use std::ffi::OsString;
 use std::fs;
 use std::io;
 use std::path::{Path, PathBuf};
+use std::sync::OnceLock;
+
+static CLI_SITE_ROOT_OVERRIDE: OnceLock<PathBuf> = OnceLock::new();
+
+pub fn set_cli_site_root_override(path: PathBuf) {
+    let _ = CLI_SITE_ROOT_OVERRIDE.set(path);
+}
+
+pub fn cli_site_root_override() -> Option<&'static Path> {
+    CLI_SITE_ROOT_OVERRIDE.get().map(PathBuf::as_path)
+}
 
 /// Centralized runtime paths for an OpenDash website instance.
 ///
@@ -15,7 +26,7 @@ pub struct SitePaths {
 }
 
 impl SitePaths {
-    /// Resolves website paths from the executable location and environment overrides.
+    /// Resolves website paths from CLI `--site`, environment overrides, or executable layout.
     pub fn from_env() -> io::Result<Self> {
         let current_exe = std::env::current_exe()?;
         let executable_dir = current_exe.parent().ok_or_else(|| {
@@ -24,8 +35,20 @@ impl SitePaths {
                 "executable has no parent directory",
             )
         })?;
+        let configured_site_root = cli_site_root_override()
+            .map(|p| p.as_os_str().to_owned())
+            .or_else(|| std::env::var_os("OPENDASH_SITE_ROOT"))
+            .filter(|v| !v.is_empty());
+        let site_root = match configured_site_root {
+            Some(path) => PathBuf::from(path),
+            None => crate::paths_resolve::resolve_auto_site_root(
+                executable_dir,
+                std::env::args_os().next().as_deref(),
+                &std::env::current_dir()?,
+            )?,
+        };
         Ok(Self::resolve_from(
-            std::env::var_os("OPENDASH_SITE_ROOT"),
+            Some(site_root.into_os_string()),
             std::env::var_os("OPENDASH_DB_PATH"),
             executable_dir,
         ))
@@ -311,7 +334,7 @@ fn is_symlink_or_reparse(meta: &fs::Metadata) -> bool {
     false
 }
 
-fn reject_reparse_or_symlink_entry(path: &Path) -> io::Result<()> {
+pub(crate) fn reject_reparse_or_symlink_entry(path: &Path) -> io::Result<()> {
     match fs::symlink_metadata(path) {
         Ok(meta) => {
             if is_symlink_or_reparse(&meta) {
@@ -327,7 +350,7 @@ fn reject_reparse_or_symlink_entry(path: &Path) -> io::Result<()> {
     }
 }
 
-fn reject_reparse_or_symlink_ancestors(path: &Path) -> io::Result<()> {
+pub(crate) fn reject_reparse_or_symlink_ancestors(path: &Path) -> io::Result<()> {
     let mut current = PathBuf::new();
     for component in path.components() {
         current.push(component);

@@ -5,6 +5,7 @@ Uses only Python 3.11+ stdlib. --self-test proves violations fail in a temporary
 import argparse
 import json
 from pathlib import Path
+from check_admin_style_a import check_admin_style_a, self_test as check_admin_style_a_self_test
 import re
 import subprocess
 import sys
@@ -761,6 +762,7 @@ def check(root):
         errors.extend(import_errors)
         errors.extend(mutation_handlers(router_src, imports, functions, constructors, rel_router))
     errors.extend(check_loc_limits(root))
+    errors.extend(check_admin_style_a(root))
     return errors
 
 
@@ -1297,6 +1299,7 @@ pub async fn upload_restore_archive_with_timeout() -> ApiResult<Response> {
         f'{len(cases)} mutation + {len(public_failures)} public Origin + '
         f'{len(delegated_failures)} delegated CSRF negative regressions'
     )
+    check_admin_style_a_self_test()
 
 
 if __name__ == '__main__':
