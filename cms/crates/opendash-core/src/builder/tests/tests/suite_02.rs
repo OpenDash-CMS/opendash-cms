@@ -106,6 +106,23 @@ fn context_target_truth_table_enforces_all_allowed_context_rules() {
             .is_err()
     );
 
+    let toc_doc = BuilderDocument {
+        schema_version: 1,
+        blocks: vec![node("toc-1", "core/toc", json!({}), vec![])],
+    };
+    toc_doc
+        .validate_for_save(&catalog, &post_entry, None)
+        .unwrap();
+    toc_doc
+        .validate_for_save(&catalog, &single_post, None)
+        .unwrap();
+    assert!(toc_doc.validate_for_save(&catalog, &pattern, None).is_err());
+    assert!(
+        toc_doc
+            .validate_for_save(&catalog, &theme_pattern, None)
+            .is_err()
+    );
+
     let pat_doc = BuilderDocument {
         schema_version: 1,
         blocks: vec![node(

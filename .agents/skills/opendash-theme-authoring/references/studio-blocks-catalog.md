@@ -1,32 +1,32 @@
-# OpenDash Studio Core Blocks Catalog (54 Built-in Blocks) & Custom `BlockSchema`
+# OpenDash Studio Core Blocks Catalog (59 Built-in Blocks) & Custom `BlockSchema`
 
-## 1. All 54 Built-in `core/*` Blocks (Reuse First!)
+## 1. All 59 Built-in `core/*` Blocks (Reuse First!)
 
-Always compose layouts and dynamic CMS surfaces from these **54 native core blocks** before inventing custom `blocks/<slug>/` components. Discover them in MCP via `list_blocks` (returns cached Compact Digest by default; call `get_block_schema` for full `BlockSchema` V1 details of selected IDs).
+Always compose layouts and dynamic CMS surfaces from these **59 native core blocks** before inventing custom `blocks/<slug>/` components. Discover them in MCP via `list_blocks` (returns cached Compact Digest by default; call `get_block_schema` for full `BlockSchema` V1 details of selected IDs).
 
 <!-- contract:core-blocks:start -->
 | Group | Block IDs | Notes & Context Rules |
 | --- | --- | --- |
-| **Layout & Structure (7)** | `core/section`, `core/row`, `core/column`, `core/stack`, `core/card`, `core/divider`, `core/spacer` | Canonical Token-First hierarchy: `core/section` (`content_width: full\|boxed\|narrow`, `surface`, `spacing_y`, `border`, `sticky` on header) → `core/row` (12-col responsive grid) → `core/column` (`span` 1..12, `surface`) / `core/stack` (`surface`, `radius`, `max_width`, `center_box`) → `core/card` / leaf blocks. |
-| **Content, Actions & Marketing (11)** | `core/heading`, `core/text`, `core/html`, `core/button`, `core/badge`, `core/banner`, `core/stats`, `core/testimonial`, `core/logo-strip`, `core/feature-list`, `core/pattern-ref` | Token-First surfaces/text (`--od-token-*`), `core/button` option links (`link_source: "custom"\|"option"`, `option_key`), universal `core/badge` (also valid inside `core/loop-item`), `core/stats`/`testimonial`/`logo-strip`/`feature-list` (`CompiledCsec` with `od_icon()`/`od_image()`); `core/pattern-ref` is disallowed in `patterns/*.json`. |
-| **Media (3)** | `core/image`, `core/video`, `core/gallery` | `core/gallery` uses conditional `/assets/opendash-blocks.js` lightbox when enabled (`0` JS on static pages). |
-| **Interactive & Share (9)** | `core/tabs`, `core/tab-panel`, `core/accordion`, `core/accordion-item`, `core/slider`, `core/slide`, `core/popup`, `core/social-share`, `core/social-follow` | Powered automatically by server-flagged `/assets/opendash-blocks.js` (`< 12 KiB`). |
-| **Site Chrome & Forms (6)** | `core/site-brand`, `core/menu`, `core/language-switcher`, `core/search-form`, `core/contact-form`, `core/template-part` | Ideal for `template-part/header.html` (`core/site-brand` with `logo_inverse` + `badge_text`, `core/menu` `mobile_trigger`/`item_style`), `footer.html`, contact pages, and embedding reusable theme parts (`core/template-part` has `allowed_contexts: ["*", "!loop_item"]`, max depth `8`). |
+| **Layout & Structure (7)** | `core/section`, `core/row`, `core/column`, `core/stack`, `core/card`, `core/divider`, `core/spacer` | Canonical Token-First & Bento 2D hierarchy: `core/section` (`content_width`, `full_screen`, `surface` incl. `glass`, `bg_gradient`, `bg_video`, `reveal`, `spacing_y`, `border`, `sticky` on header) → `core/row` (12-col responsive grid) → `core/column` (`span` 1..12, `row_span` 1..4, `order`, `z_index`, `sticky_offset`, `surface`) / `core/stack` (`surface`, `z_index`, `radius`, `max_width`, `center_box`) → `core/card` (`surface_style: "glass"`, `reveal`) / leaf blocks. |
+| **Content, Actions & Marketing (14)** | `core/heading`, `core/text`, `core/html`, `core/button`, `core/badge`, `core/banner`, `core/stats`, `core/testimonial`, `core/logo-strip`, `core/feature-list`, `core/pricing-card`, `core/spec-list`, `core/countdown`, `core/pattern-ref` | Token-First surfaces/text (`--od-token-*` incl. `font-od-mono`), `core/heading` (`font_family`/`tracking`/`line_height`/`italic`/`uppercase`/`margin`), `core/button` (`align` + `option_key`), `core/logo-strip` (`layout: "marquee"`), `core/pricing-card` & `core/spec-list` (`specs\|menu\|cards\|table`), `core/countdown` (`needs_blocks_js`); `core/pattern-ref` is disallowed in `patterns/*.json`. |
+| **Media (4)** | `core/image`, `core/video`, `core/gallery`, `core/embed` | `core/gallery` lightbox + `core/embed` HTTPS Privacy Facade / `richtext_nonces` iframe (`sandbox`/`allow`) use conditional `/assets/opendash-blocks.js` (`0` JS when unused). |
+| **Interactive & Share (9)** | `core/tabs`, `core/tab-panel`, `core/accordion`, `core/accordion-item`, `core/slider`, `core/slide`, `core/popup`, `core/social-share`, `core/social-follow` | Powered automatically by server-flagged `/assets/opendash-blocks.js` (`< 16 KiB`); `core/slider` supports `1..6` `slides_per_view`. |
+| **Site Chrome & Forms (7)** | `core/site-brand`, `core/menu`, `core/language-switcher`, `core/search-form`, `core/contact-form`, `core/template-part`, `core/toc` | Ideal for `template-part/header.html` (`core/site-brand`, `core/menu` `mobile_style: "inline\|drawer_right\|drawer_left"`), `footer.html`, contact pages, reusable theme parts (`core/template-part`), and article table of contents (`core/toc` is disallowed in `patterns/*.json` and `loop_item`). |
 | **Dynamic & Curated Loops (2)** | `core/list`, `core/loop-item` | `core/list` supports both `query_mode: "dynamic"` and `query_mode: "manual"` (`entry_ids` up to 24 mixed public CPT entries with locale translation & dedupe), `columns: 1..6`, and 3 presets (`cards_3col`, `minimal_list`, `featured_2col`). |
 | **Single Entry Context (10)** | `core/breadcrumbs`, `core/entry-title`, `core/entry-excerpt`, `core/entry-content`, `core/entry-featured-image`, `core/entry-meta`, `core/entry-terms`, `core/entry-field`, `core/entry-nav`, `core/entry-related` | Use in `single*.html`, `page*.html`, `page-layouts/*.html`, and (where supported) `core/loop-item` (`core/entry-field` adapts to each mixed CPT item). |
 | **Archive & Search Context (6)** | `core/archive-title`, `core/archive-description`, `core/archive-featured-image`, `core/archive-loop`, `core/archive-pagination`, `core/search-results` | Use in `archive*.html`, `taxonomy*.html`, `index.html`, and `search.html` (`core/archive-loop` supports `columns: 1..6`). |
 <!-- contract:core-blocks:end -->
 
-### 22 Core Blocks Disallowed Inside `patterns/*.json` (`ThemePattern` Context)
+### 23 Core Blocks Disallowed Inside `patterns/*.json` (`ThemePattern` Context)
 
-`patterns/*.json` files are reusable static/marketing compositions (`BuilderContextTarget::ThemePattern`). The engine rejects any pattern containing these **22** context-bound or negated core blocks:
-- Negated (`!theme_pattern`): `core/list`, `core/contact-form`
+`patterns/*.json` files are reusable static/marketing compositions (`BuilderContextTarget::ThemePattern`). The engine rejects any pattern containing these **23** context-bound or negated core blocks:
+- Negated (`!theme_pattern`): `core/list`, `core/contact-form`, `core/toc`
 - Context-specific (lack `*` or `theme_pattern` in `allowed_contexts`):
   - `core/archive-description`, `core/archive-featured-image`, `core/archive-loop`, `core/archive-pagination`, `core/archive-title`
   - `core/entry-content`, `core/entry-excerpt`, `core/entry-featured-image`, `core/entry-field`, `core/entry-meta`, `core/entry-nav`, `core/entry-related`, `core/entry-terms`, `core/entry-title`
   - `core/breadcrumbs`, `core/language-switcher`, `core/menu`, `core/pattern-ref`, `core/search-results`, `core/site-brand`
 
-Place those 22 blocks inside **root templates** (`index.html`, `single*.html`, `archive*.html`), **`template-part/*.html`**, or **entry `builder_blocks` in `blueprint.json`** — never inside `patterns/*.json`. (`core/html` and `core/template-part` **are** valid inside `patterns/*.json`!)
+Place those 23 blocks inside **root templates** (`index.html`, `single*.html`, `archive*.html`), **`template-part/*.html`**, or **entry `builder_blocks` in `blueprint.json`** — never inside `patterns/*.json`. (`core/html` and `core/template-part` **are** valid inside `patterns/*.json`!)
 
 ---
 
@@ -64,3 +64,54 @@ Custom theme blocks live at `blocks/<kebab-slug>/block.json` + `blocks/<kebab-sl
    - Self-closing leaf block: `<!-- od:my-theme/hero-card {"id":"hero-1","props":{"title":"Hello"}} /-->`
    - Container block: `<!-- od:core/section {"id":"sec-1","props":{"tag":"section"}} -->...<!-- /od:core/section -->`
    - Every `id` inside a serialized block tree must be unique within that file.
+
+---
+
+## 3. Core Block Props Quick-Reference (`54` Built-in `core/*` Blocks)
+
+Use `get_block_schema` (up to `20` IDs/call) for full `FieldSpec` defaults and nested repeater schemas. Summary below covers verified prop keys & enums:
+
+### Layout & Containers (`supports_children: true`)
+- `core/section`: `tag` (`section|header|footer`), `content_width` (`narrow|boxed|wide|full`), `bleed`, `surface` (`default|surface|alt|brand|contrast`), `spacing_y` (`none|sm|md|lg|xl`), `border` (`none|top|bottom|both`), `sticky`, `text_scheme` (`auto|dark|light`), `min_height`, `bg_color`, `bg_image`, `bg_overlay`, `bg_focal_x`, `bg_focal_y`, `padding`, `margin`
+- `core/row`: `layout_mode` (`equal|grid_12`), `columns`, `gap`, `v_align` (`stretch|start|center|end`), `h_align` (`start|center|end|between`), `reverse_mobile`, `stack_below` (`md|lg|none`), `padding`, `margin`
+- `core/column`: `span`, `text_align` (`start|center|end|justify`), `v_align` (`start|center|end|stretch`), `bg_color`, `surface` (`none|flat|subtle|bordered|elevated`), `radius` (`none|sm|md|lg|xl|2xl`), `sticky`, `padding`, `margin`
+- `core/stack`: `direction` (`column|row`), `wrap`, `justify` (`start|center|end|between`), `align` (`stretch|start|center|end`), `gap`, `surface` (`none|flat|subtle|bordered|elevated`), `radius` (`theme|none|sm|md|lg|xl|2xl|full`), `max_width` (`none|sm|md|lg|xl`), `center_box`, `padding`, `margin`
+- `core/card`: `image`, `media_position` (`top|left|right|none`), `media_ratio` (`16_9|4_3|1_1|auto`), `surface_style` (`flat|bordered|elevated`), `tone` (`default|muted|accent|contrast|outline|ghost|neutral|brand`), `icon`, `icon_style` (`plain|badge|solid`), `align` (`start|center`), `hover_effect` (`none|lift|border`), `featured`, `bg_color`, `radius` (`theme|none|md|lg|xl|2xl`), `padding`, `card_link`
+- `core/banner`: `bg_image`, `bg_color`, `bg_overlay`, `bg_focal_x`, `bg_focal_y`, `min_height`, `tone` (`contrast|brand|surface_alt|surface`), `content_layout` (`stacked|split`), `v_align` (`start|center|end`), `h_align` (`start|center|end`), `text_scheme` (`auto|light|dark`), `radius` (`none|md|lg|xl|2xl`), `padding`
+- `core/spacer`: `height`
+- `core/divider`: `line_style` (`solid|dashed|dotted`), `thickness`, `width_pct`, `align` (`left|center|right`), `color`, `margin`
+
+### Typography, Marketing & Media
+- `core/heading`: `level` (`h1..h6`), `text`, `size` (`xs|sm|md|lg|xl|2xl|3xl|4xl`), `weight` (`normal|medium|semibold|bold|extrabold`), `max_width` (`none|narrow|medium|wide`), `align` (`left|center|right`), `color`, `decoration` (`none|underline|line_side`), `link`
+- `core/text`: `content` (`richtext`), `font_size` (`sm|base|lg|xl`), `align` (`left|center|right|justify`), `tone` (`default|muted|lead`), `color`, `max_width` (`none|prose|2xl|4xl`)
+- `core/button`: `link_source` (`custom|option`), `cta` (`link`), `option_key`, `option_label`, `open_in_new_tab`, `variant` (`primary|secondary|outline|ghost|contrast|link`), `size` (`xs|sm|md|lg|xl`), `radius` (`theme|none|md|lg|full`), `icon`, `icon_pos` (`left|right`), `full_width`
+- `core/badge`: `text`, `variant` (`subtle|outline|solid|eyebrow`), `tone` (`primary|neutral|contrast|success|warning`), `size` (`sm|md`), `icon`, `link`
+- `core/stats`: `items` (`repeater`), `columns`, `variant` (`cards|minimal|divided`), `align` (`center|start`), `padding`
+- `core/feature-list`: `columns`, `icon_default`, `variant` (`simple|cards|compact`), `items` (`repeater`), `padding`
+- `core/logo-strip`: `eyebrow`, `layout` (`row|grid`), `columns`, `grayscale`, `logo_height`, `items` (`repeater`), `padding`
+- `core/testimonial`: `quote`, `author_name`, `author_role`, `company`, `avatar`, `rating`, `variant` (`card|editorial|contrast`), `padding`
+- `core/image`: `image`, `alt`, `caption`, `aspect_ratio` (`auto|16_9|4_3|1_1|3_4`), `object_fit` (`cover|contain`), `radius` (`none|sm|md|lg|xl|2xl|full`), `link`
+- `core/gallery`: `images`, `captions`, `layout` (`grid|masonry`), `columns` (`1..6`), `gap` (`8|16|24`), `aspect_ratio` (`auto|16_9|4_3|1_1|3_4`), `radius` (`none|sm|md|lg|xl`), `lightbox`, `show_captions`, `padding`, `margin`
+- `core/video`: `video`, `poster`, `controls`, `muted`, `loop`
+- `core/html`: `html` (`textarea`)
+
+### Interactive UI (`supports_children: true` Containers + Children)
+- `core/tabs` + `core/tab-panel`: `tabs` (`style`: `underline|pills|boxed`, `default_tab`, `aria_label`, `padding`, `margin`); `tab-panel` (`title`, `icon`, `padding`)
+- `core/accordion` + `core/accordion-item`: `accordion` (`style`: `bordered|minimal|separated`, `allow_multiple`, `open_first`); `accordion-item` (`title`, `open_by_default`)
+- `core/slider` + `core/slide`: `slider` (`slides_per_view`: `1|2|3`, `gap`, `show_arrows`, `show_dots`, `loop`, `autoplay_seconds`, `aria_label`, `margin`); `slide` (`min_height`, `padding`)
+- `core/popup`: `popup_id`, `aria_label`, `close_on_backdrop`, `show_close_button`, `open_on_hash`, `position` (`center|left|right|top|bottom`), `width`, `full_height`, `backdrop_style` (`blur|dark|light|none`), `bg_color`, `radius`, `padding`
+- `core/social-follow` / `core/social-share`: `heading`, channel toggles, `display_style` (`pill|icon_only|minimal`), `align`, `padding` (`button_size`/`open_new_tab` on follow; `custom_url`/`margin` on share)
+
+### Site Chrome, Dynamic Loops, Entry/Archive & Forms (`22` Context-Bound Disallowed in `patterns/*.json`, EXCEPT `core/template-part`)
+- `core/template-part` *(allowed in `patterns/*.json`)*: `part_key`
+- `core/site-brand`: `display_mode` (`logo_only|title_only|logo_and_title|title_and_tagline`), `logo_height`, `title_tag` (`span|p|h1`), `link_home`, `align`, `logo_inverse`, `use_inverse_logo`, `badge_text`, `color`
+- `core/menu`: `source_mode` (`slot|menu`), `slot_key`, `menu_key`, `layout` (`horizontal|vertical`), `max_depth`, `mobile_drawer`, `mobile_trigger` (`icon_and_label|icon_only`), `item_style` (`plain|pills`), `align`, `gap`
+- `core/language-switcher`: `style` (`dropdown|inline|pills`), `label_mode` (`code|native_name`), `align`
+- `core/breadcrumbs`: `separator` (`chevron|slash|dot`), `show_home_icon`, `hide_on_home`, `align`, `color`
+- `core/contact-form`: `form_id`, `submit_label`, `style` (`default|compact`)
+- `core/search-form`: `placeholder`, `submit_label`, `show_type_filter`, `preserve_type_filter`, `label`, `label_source` (`custom|theme`)
+- `core/search-results`: `show_facets`, `show_excerpt`, `empty_message`, `empty_message_source` (`custom|theme`), `pagination_style` (`prev_next|numbers`)
+- `core/list` + `core/loop-item`: `list` (`query_mode`: `dynamic|manual`, `entry_ids`, `type_key`, `taxonomy_key`, `term_id`, `include_descendants`, `sort`: `id_desc|id_asc|published_at_desc|menu_order_asc|title_asc`, `page_size`, `offset`, `layout`: `grid|list`, `columns`, `show_image`, `show_date`, `show_excerpt`, `show_taxonomy`, `readmore_label`, `show_pagination`, `gap`); `loop-item` (`layout`: `vertical|horizontal`, `surface_style`: `flat|bordered|elevated|unstyled`, `bg_color`, `radius`, `padding`, `card_link_to_entry`)
+- `core/entry-title` (`tag`, `size`, `align`, `color`, `link_to_entry`, `max_lines`), `core/entry-content` (`prose_style`, `fallback_to_fields`), `core/entry-excerpt` (`font_size`, `align`, `color`, `max_chars`, `max_lines`, `hide_if_empty`), `core/entry-featured-image` (`aspect_ratio`, `object_fit`, `radius`, `link_to_entry`, `hide_if_empty`), `core/entry-field` (`field_key`, `label_mode`, `custom_label`, `display_format`, `hide_if_empty`), `core/entry-meta` (`items`, `date_format`, `separator`, `show_icons`, `align`), `core/entry-terms` (`taxonomy_key`, `style`, `prefix_label`, `max_items`, `link_to_term`, `align`, `hide_if_empty`, `primary_only`), `core/entry-nav` (`same_taxonomy`, `show_thumbnail`, `prev_label`, `next_label`, `style`), `core/entry-related` (`heading`, `limit`, `columns`, `gap`, `hide_if_empty`, `supports_children: true`)
+- `core/archive-title` (`tag`, `show_prefix`, `show_total_count`, `size`, `align`, `color`), `core/archive-description` (`font_size`, `align`, `color`, `hide_if_empty`), `core/archive-featured-image` (`aspect_ratio`, `object_fit`, `radius`, `hide_if_empty`), `core/archive-loop` (`columns`, `gap`, `empty_message`, `supports_children: true`), `core/archive-pagination` (`style`, `prev_label`, `next_label`, `align`, `appearance`)
+- `core/pattern-ref`: `pattern_id`

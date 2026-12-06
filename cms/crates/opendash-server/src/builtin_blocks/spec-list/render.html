@@ -1,0 +1,42 @@
+<section class="od-block-spec-list {{ padding.classes }}" data-od-spacing="padding">
+  {% if heading %}<h3 class="mb-4 font-od-heading text-xl font-bold text-od-text">{{ heading }}</h3>{% endif %}
+  {% if variant == 'table' %}
+  <div class="overflow-x-auto rounded-od-card border border-od-border bg-od-surface">
+    <table class="w-full min-w-[420px] border-collapse text-left text-sm">
+      <thead>
+        <tr class="border-b border-od-border bg-od-surface-alt text-xs font-semibold uppercase tracking-wide text-od-muted">
+          <th scope="col" class="px-4 py-3">{{ col_label }}</th>
+          <th scope="col" class="px-4 py-3">{{ col_meta }}</th>
+          <th scope="col" class="px-4 py-3 text-right">{{ col_value }}</th>
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-od-border">
+        {% for row in items %}
+        <tr class="{% if row.highlight %}bg-od-primary/10 font-medium{% endif %}">
+          <td class="px-4 py-3 font-medium text-od-text">{{ row.label }}</td>
+          <td class="px-4 py-3 text-od-muted">
+            {% if row.meta %}<span class="font-medium text-od-text">{{ row.meta }}</span>{% endif %}
+            {% if row.meta and row.detail %}<span> — </span>{% endif %}
+            {% if row.detail %}<span>{{ row.detail }}</span>{% endif %}
+          </td>
+          <td class="px-4 py-3 text-right font-od-mono font-semibold {% if row.highlight %}text-od-primary{% else %}text-od-text{% endif %}">{{ row.value }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  {% set row_cls = 'rounded-od-card border border-od-border bg-od-surface p-5 shadow-xs' if variant == 'cards' else 'border-b border-od-border pb-4' %}
+  <dl class="od-responsive-grid grid gap-4">
+    {% for row in items %}
+    <div class="{{ row_cls }}{% if row.highlight and variant == 'cards' %} border-od-primary/30 bg-od-primary/10{% endif %}">
+      <div class="flex items-baseline justify-between gap-4">
+        <dt class="font-semibold text-od-text">{{ row.label }}{% if row.meta %}<span class="ml-2 text-xs font-normal text-od-muted">{{ row.meta }}</span>{% endif %}</dt>
+        {% if row.value %}<dd class="shrink-0 font-od-mono text-sm font-semibold {% if row.highlight %}text-od-primary{% else %}text-od-text{% endif %}">{{ row.value }}</dd>{% endif %}
+      </div>
+      {% if row.detail %}<dd class="mt-1.5 text-sm text-od-muted">{{ row.detail }}</dd>{% endif %}
+    </div>
+    {% endfor %}
+  </dl>
+  {% endif %}
+</section>

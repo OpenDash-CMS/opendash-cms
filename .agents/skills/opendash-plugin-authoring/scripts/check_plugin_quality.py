@@ -164,6 +164,16 @@ P4_SCOPED_CAPS = {"custom_hooks", "media_write", "taxonomy_write", "jobs"}
 PUBLIC_ASSET_TEXT_EXTS = {"css", "js", "mjs"}
 PUBLIC_ASSET_BINARY_EXTS = {"png", "jpg", "jpeg", "webp", "gif", "avif", "ico", "woff2", "woff", "ttf", "otf"}
 PUBLIC_ASSET_EXTS = PUBLIC_ASSET_TEXT_EXTS | PUBLIC_ASSET_BINARY_EXTS
+PLUGIN_ASSET_POLYGLOT_PREFIXES = (
+    b"<svg",
+    b"<?xml",
+    b"<html",
+    b"<!doctype",
+    b"<script",
+    b"<iframe",
+    b"<body",
+    b"<?php",
+)
 
 ALLOWED_PLUGIN_ROOT_FILES = {
     "manifest.json",
@@ -287,6 +297,72 @@ def valid_public_asset_path(rel_posix: str) -> bool:
         return False
     stem, ext = leaf.rsplit(".", 1)
     return bool(stem) and ext.lower() in PUBLIC_ASSET_EXTS
+
+
+def _contains_polyglot_markup(raw_bytes: bytes) -> bool:
+    if raw_bytes.startswith(b"\x00asm"):
+        return True
+    trimmed = raw_bytes.lstrip()[:32].lower()
+    if any(trimmed.startswith(prefix) for prefix in PLUGIN_ASSET_POLYGLOT_PREFIXES):
+        return True
+    head = raw_bytes[:256].lower()
+    return b"<svg" in head or b"<script" in head
+
+
+def _has_valid_asset_magic_bytes(ext: str, raw_bytes: bytes) -> bool:
+    if ext == "png":
+        return raw_bytes.startswith(b"\x89PNG\r\n\x1a\n")
+    if ext in {"jpg", "jpeg"}:
+        return raw_bytes.startswith(b"\xff\xd8\xff")
+    if ext == "webp":
+        return len(raw_bytes) >= 12 and raw_bytes[:4] == b"RIFF" and raw_bytes[8:12] == b"WEBP"
+    if ext == "gif":
+        return raw_bytes.startswith(b"GIF87a") or raw_bytes.startswith(b"GIF89a")
+    if ext == "avif":
+        return (
+            len(raw_bytes) >= 12
+            and raw_bytes[4:8] == b"ftyp"
+            and raw_bytes[8:12] in {b"avif", b"avis", b"mif1"}
+        )
+    if ext == "ico":
+        return raw_bytes.startswith(b"\x00\x00\x01\x00") or raw_bytes.startswith(b"\x00\x00\x02\x00")
+    if ext == "woff2":
+        return raw_bytes.startswith(b"wOF2")
+    if ext == "woff":
+        return raw_bytes.startswith(b"wOFF")
+    if ext == "ttf":
+        return raw_bytes.startswith(b"\x00\x01\x00\x00") or raw_bytes.startswith(b"true")
+    if ext == "otf":
+        return raw_bytes.startswith(b"OTTO")
+    return False
+
+
+def _validate_plugin_asset_file(rel: str, fpath: Path, errors: list[str]) -> None:
+    if not valid_public_asset_path(rel):
+        errors.append(
+            f"{rel}: disallowed plugin asset path or extension under assets/ "
+            "(only 14 public_asset_mime extensions css|js|mjs|png|jpg|jpeg|webp|gif|avif|ico|woff2|woff|ttf|otf allowed; no .svg/.html/.sql/.txt)"
+        )
+        return
+    ext = fpath.suffix.lstrip(".").lower()
+    raw_bytes = fpath.read_bytes()
+    if ext in PUBLIC_ASSET_TEXT_EXTS:
+        if len(raw_bytes) > MAX_PUBLIC_ASSET_TEXT_BYTES:
+            errors.append(f"{rel}: public asset exceeds {MAX_PUBLIC_ASSET_TEXT_BYTES} byte limit")
+        try:
+            raw_bytes.decode("utf-8")
+        except UnicodeDecodeError:
+            errors.append(f"{rel}: text plugin asset must be valid UTF-8")
+        return
+    if not raw_bytes:
+        errors.append(f"{rel}: binary plugin asset cannot be empty")
+        return
+    if len(raw_bytes) > MAX_PUBLIC_ASSET_BINARY_BYTES:
+        errors.append(f"{rel}: public asset exceeds {MAX_PUBLIC_ASSET_BINARY_BYTES} byte limit")
+    if _contains_polyglot_markup(raw_bytes):
+        errors.append(f"{rel}: binary plugin asset contains disallowed active markup or Wasm prefix (polyglot rejected)")
+    elif not _has_valid_asset_magic_bytes(ext, raw_bytes):
+        errors.append(f"{rel}: binary plugin asset magic bytes do not match .{ext}")
 
 
 def _parse_semver_tuple(raw: str) -> tuple[int, int, int] | None:
@@ -1134,11 +1210,8 @@ def _check_plugin_dir_contents(plugin_dir: Path) -> dict[str, object]:
                     fpa = plugin_dir / pa
                     if not fpa.is_file():
                         errors.append(f"public_assets: missing packaged file '{pa}'")
-                    else:
-                        ext = fpa.suffix.lstrip(".").lower()
-                        limit = MAX_PUBLIC_ASSET_TEXT_BYTES if ext in PUBLIC_ASSET_TEXT_EXTS else MAX_PUBLIC_ASSET_BINARY_BYTES
-                        if fpa.stat().st_size > limit:
-                            errors.append(f"{pa}: public asset exceeds {limit} byte limit")
+    for asset_rel in assets_on_disk:
+        _validate_plugin_asset_file(asset_rel, plugin_dir / asset_rel, errors)
     if assets_on_disk and manifest_schema != 4:
         errors.append("assets/ directory in plugins requires manifest_schema == 4")
     if manifest_schema == 4:
@@ -1458,6 +1531,43 @@ class _SelfTests(unittest.TestCase):
             self.assertIn("Unpackaged source/build workspace items present", ws_joined)
             self.assertNotIn(".rustc_info.json", ws_joined)
             self.assertNotIn("node_modules/.bin", ws_joined)
+
+    def test_schema4_assets_enforce_strict_extensions_magic_and_polyglot(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            manifest = {
+                "id": "asset-sec-demo",
+                "version": "1.0.0",
+                "api_version": 1,
+                "manifest_schema": 4,
+                "min_host_version": "0.1.0",
+                "name": "Asset Security Demo",
+                "entrypoint": "plugin.js",
+                "public_assets": ["assets/badge.png"],
+            }
+            (root / "manifest.json").write_text(json.dumps(manifest), encoding="utf-8")
+            (root / "plugin.js").write_text('od.on("page/after_save", () => {});\n', encoding="utf-8")
+            (root / "assets").mkdir()
+            (root / "assets" / "badge.png").write_bytes(b"\x89PNG\r\n\x1a\n" + b"\x00" * 16)
+            ok_res = check_plugin_dir(root)
+            self.assertTrue(ok_res["ok"], ok_res)
+
+            # Undeclared .html and polyglot fake PNG must be rejected
+            (root / "assets" / "sneaky.html").write_text("<html><script>alert(1)</script></html>", encoding="utf-8")
+            (root / "assets" / "fake.png").write_bytes(b"<!doctype html><script>x</script>")
+            bad_res = check_plugin_dir(root)
+            self.assertFalse(bad_res["ok"])
+            joined = "\n".join(bad_res["errors"])  # type: ignore[arg-type]
+            self.assertIn("assets/sneaky.html: disallowed plugin asset path or extension", joined)
+            self.assertIn("polyglot rejected", joined)
+
+            # Declared file with wrong magic bytes must also be rejected
+            (root / "assets" / "fake.png").unlink()
+            (root / "assets" / "sneaky.html").unlink()
+            (root / "assets" / "badge.png").write_bytes(b"NOT_A_PNG_HEADER")
+            bad_magic = check_plugin_dir(root)
+            self.assertFalse(bad_magic["ok"])
+            self.assertIn("magic bytes do not match .png", "\n".join(bad_magic["errors"]))  # type: ignore[arg-type]
 
 
 def main(argv: list[str] | None = None) -> int:

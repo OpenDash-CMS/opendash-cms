@@ -3,7 +3,7 @@ use std::collections::BTreeMap;
 use opendash_core::builder::{BlockNode, gap_px_to_tw_step};
 use serde_json::Value;
 
-use super::blocks_layout::NativeParentInfo;
+use super::blocks_layout::{NativeParentInfo, responsive_str_cascade};
 use crate::storage::page::RegisteredBlockDef;
 
 /// Returns `(is_responsive, desktop, tablet, mobile, has_tablet, has_mobile)`.
@@ -276,6 +276,92 @@ pub(super) fn column_span_classes(node: &BlockNode, parent: NativeParentInfo<'_>
                 }
             }
         }
+    }
+    cls
+}
+
+pub(super) fn column_row_span_classes(
+    node: &BlockNode,
+    parent: NativeParentInfo<'_>,
+) -> Vec<String> {
+    let (is_resp, d_r, t_r, m_r, has_t, has_m) =
+        responsive_i64_cascade_flags(&node.props, "row_span", 1);
+    let (d, t, m) = (d_r.clamp(1, 4), t_r.clamp(1, 4), m_r.clamp(1, 4));
+    if d == 1 && t == 1 && m == 1 {
+        return Vec::new();
+    }
+    let mut cls = Vec::new();
+    match parent.stack_below {
+        "none" => {
+            if !is_resp {
+                cls.push(format!("row-span-{d}"));
+            } else {
+                let m_eff = if has_m {
+                    m
+                } else if has_t {
+                    t
+                } else {
+                    d
+                };
+                cls.push(format!("row-span-{m_eff}"));
+                if has_t && t != m_eff {
+                    cls.push(format!("md:row-span-{t}"));
+                }
+                if d != t {
+                    cls.push(format!("lg:row-span-{d}"));
+                }
+            }
+        }
+        "lg" => {
+            let m_eff = if is_resp && has_m { m } else { 1 };
+            cls.push(format!("row-span-{m_eff}"));
+            if is_resp && has_t && t != m_eff {
+                cls.push(format!("md:row-span-{t}"));
+            }
+            let prev = if is_resp && has_t { t } else { m_eff };
+            if d != prev {
+                cls.push(format!("lg:row-span-{d}"));
+            }
+        }
+        _ => {
+            if !is_resp {
+                cls.push("row-span-1".to_owned());
+                cls.push(format!("md:row-span-{d}"));
+            } else {
+                let m_eff = if has_m { m } else { 1 };
+                cls.push(format!("row-span-{m_eff}"));
+                if t != m_eff {
+                    cls.push(format!("md:row-span-{t}"));
+                }
+                if d != t {
+                    cls.push(format!("lg:row-span-{d}"));
+                }
+            }
+        }
+    }
+    cls
+}
+
+pub(super) fn column_order_classes(node: &BlockNode) -> Vec<String> {
+    if !node.props.contains_key("order") {
+        return Vec::new();
+    }
+    let (is_resp, d, t, m) = responsive_str_cascade(&node.props, "order", "default");
+    if d == "default" && t == "default" && m == "default" {
+        return Vec::new();
+    }
+    let map_ord = |s: &str| match s {
+        "first" => "order-first",
+        "last" => "order-last",
+        _ => "order-none",
+    };
+    let (mc, tc, dc) = (map_ord(m), map_ord(t), map_ord(d));
+    let mut cls = vec![mc.to_owned()];
+    if is_resp && tc != mc {
+        cls.push(format!("md:{tc}"));
+    }
+    if is_resp && dc != tc {
+        cls.push(format!("lg:{dc}"));
     }
     cls
 }

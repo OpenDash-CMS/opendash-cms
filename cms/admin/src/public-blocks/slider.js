@@ -1,4 +1,4 @@
-import { direct, focusNoScroll, ga, qs, qsa, ra, sa, supportsCss } from "./dom.js";
+import { direct, focusNoScroll, ga, prefersReduced, qs, qsa, ra, sa, supportsCss } from "./dom.js";
 
 const R_ATTR = "data-od-slider-root";
 
@@ -168,9 +168,6 @@ function setupSlider(root, reduced, signal) {
 }
 
 export function initSliders(signal) {
-  let reduced = false;
-  try {
-    reduced = !!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
-  } catch {}
+  const reduced = prefersReduced();
   qsa(document, `[${R_ATTR}]`).forEach((r) => setupSlider(r, reduced, signal));
 }

@@ -88,6 +88,7 @@ fn render_loop_subtree_node(
                 &nonce,
                 &node_scope,
                 native_parent,
+                &state.hydration_media,
                 is_preview,
                 budget,
             )?

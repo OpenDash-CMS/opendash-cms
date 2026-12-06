@@ -361,6 +361,12 @@ impl<'a> ValidationWalk<'a> {
 
             if node.block_id == "core/list" {
                 validate_list_cross_fields(&node.props)?;
+            } else if node.block_id == "core/embed"
+                && let Some(raw_url) = node.props.get("url").and_then(Value::as_str).map(str::trim)
+                && !raw_url.is_empty()
+                && sanitize_public_embed_url(raw_url).is_none()
+            {
+                return Err(BuilderError::Invalid("Invalid Builder embed URL"));
             } else if node.block_id == "core/button"
                 && node.props.get("link_source").and_then(Value::as_str) == Some("option")
                 && !node

@@ -26,11 +26,7 @@ class MockEl {
     this.parentElement = parent;
     this.listeners = new Map();
     this.dataset = {};
-    this.style = {
-      props: new Map(),
-      setProperty: (k, v) => this.style.props.set(k, String(v)),
-      removeProperty: (k) => this.style.props.delete(k),
-    };
+    this.style = { display: '', props: new Map(), setProperty: (k, v) => this.style.props.set(k, String(v)), removeProperty: (k) => this.style.props.delete(k) };
     this.classList = {
       set: new Set((attrs.class || '').split(/\s+/).filter(Boolean)),
       add: (c) => this.classList.set.add(c),
@@ -48,6 +44,7 @@ class MockEl {
     this.offsetLeft = 0;
     this.isConnected = true;
     this.paused = false;
+    this.played = false;
     this._rect = { left: 100, top: 100, right: 400, bottom: 400 };
     if (parent) parent.children.push(this);
   }
@@ -57,21 +54,19 @@ class MockEl {
     return i >= 0 && i + 1 < this.parentElement.children.length ? this.parentElement.children[i + 1] : null;
   }
   get target() { return this.getAttribute('target') || ''; }
+  get className() { return [...this.classList.set].join(' '); }
+  set className(v) { this.setAttribute('class', v); }
   appendChild(c) { c.parentElement = this; this.children.push(c); return c; }
   removeChild(c) { this.children = this.children.filter((x) => x !== c); c.parentElement = null; return c; }
-  contains(t) {
-    let cur = t;
-    while (cur) { if (cur === this) return true; cur = cur.parentElement; }
-    return false;
-  }
+  replaceChild(n, o) { const i = this.children.indexOf(o); if (i < 0) return o; this.children[i] = n; n.parentElement = this; o.parentElement = null; return o; }
+  contains(t) { let cur = t; while (cur) { if (cur === this) return true; cur = cur.parentElement; } return false; }
   getAttribute(k) { return this.attributes.has(k) ? this.attributes.get(k) : null; }
   setAttribute(k, v) { this.attributes.set(k, String(v)); if (k === 'id') this.id = String(v); if (k === 'open') this.open = true; if (k === 'class') this.classList.set = new Set(String(v).split(/\s+/).filter(Boolean)); }
   removeAttribute(k) { this.attributes.delete(k); if (k === 'open') this.open = false; }
   hasAttribute(k) { return this.attributes.has(k); }
   addEventListener(type, fn, options) { registerListener(this.listeners, type, fn, options); }
   dispatchEvent(ev) {
-    ev.target = ev.target || this;
-    if (ev.cancelable === undefined) ev.cancelable = true;
+    ev.target = ev.target || this; if (ev.cancelable === undefined) ev.cancelable = true;
     for (const fn of this.listeners.get(ev.type) || []) fn(ev);
     if (ev.bubbles && this.parentElement) this.parentElement.dispatchEvent(ev);
     return !ev.defaultPrevented;
@@ -106,26 +101,22 @@ class MockEl {
       if (part === '[data-od-popup-close]') return this.hasAttribute('data-od-popup-close');
       if (part === '[data-od-popup-trigger]') return this.hasAttribute('data-od-popup-trigger');
       if (part === 'a[href]') return this.tagName === 'A' && this.hasAttribute('href');
-      if (part === 'video') return this.tagName === 'VIDEO';
-      if (part === 'audio') return this.tagName === 'AUDIO';
+      if (part === 'dialog[data-od-menu-drawer="1"]') return this.tagName === 'DIALOG' && this.getAttribute('data-od-menu-drawer') === '1';
+      if (part === '.od-embed [data-od-embed-trigger]') return this.hasAttribute('data-od-embed-trigger') && Boolean(this.parentElement?.closest('.od-embed'));
+      if (part === 'video[data-od-bg-video="1"]') return this.tagName === 'VIDEO' && this.getAttribute('data-od-bg-video') === '1';
+      if (part === '[data-od-editable="1"]') return this.getAttribute('data-od-editable') === '1';
+      if (['.od-toc', '.od-entry-content', '.od-embed'].includes(part)) return this.classList.contains(part.slice(1));
+      if (part.startsWith('[data-od-cd-unit="') && part.endsWith('"]')) return this.getAttribute('data-od-cd-unit') === part.slice(18, -2);
+      if (['[id]', '[data-od-toc]', '[data-od-toc-list]', '[data-od-countdown]', '[data-od-cd-grid]', '[data-od-cd-expired]', '[data-od-reveal]'].includes(part)) return this.hasAttribute(part.slice(1, -1));
+      if (['summary', 'main', 'article', 'dialog', 'nav', 'header', 'footer', 'h2', 'h3', 'h4', 'video', 'audio'].includes(part)) return this.tagName === part.toUpperCase();
       return false;
     });
   }
-  closest(sel) {
-    let cur = this;
-    while (cur) { if (cur.matches && cur.matches(sel)) return cur; cur = cur.parentElement; }
-    return null;
-  }
+  closest(sel) { let cur = this; while (cur) { if (cur.matches && cur.matches(sel)) return cur; cur = cur.parentElement; } return null; }
   querySelectorAll(sel) {
     const out = [];
-    const walk = (n) => {
-      for (const c of n.children) {
-        if (c.matches && c.matches(sel)) out.push(c);
-        walk(c);
-      }
-    };
-    walk(this);
-    return out;
+    const walk = (n) => { for (const c of n.children) { if (c.matches && c.matches(sel)) out.push(c); walk(c); } };
+    walk(this); return out;
   }
   querySelector(sel) { return this.querySelectorAll(sel)[0] || null; }
   focus() { this.ownerDoc.activeElement = this; }
@@ -134,32 +125,30 @@ class MockEl {
   scrollIntoView() {}
   scrollTo({ left }) { this.scrollLeft = left; }
   pause() { this.paused = true; }
+  play() { this.played = true; return Promise.resolve(); }
 }
 
-function createEnv({ allowDiscrete = true, overlay = true, reduced = false, hash = '' } = {}) {
+function createEnv({ allowDiscrete = true, overlay = true, reduced = false, hash = '', useIO = false } = {}) {
   const root = new MockEl('html');
   const body = new MockEl('body', {}, root);
   const docListeners = new Map();
   const winListeners = new Map();
+  const mqListeners = new Map();
+  const activeTimers = new Set();
+  const observers = [];
   let clipboardText = null;
   let execCopied = false;
 
   const doc = {
     readyState: 'complete',
+    documentElement: root,
     body,
     activeElement: body,
     hidden: false,
     execCommand: (cmd) => { if (cmd === 'copy') { execCopied = true; return true; } return false; },
     createElement: (tag) => { const el = new MockEl(tag); el.ownerDoc = doc; return el; },
     getElementById: (id) => {
-      const walk = (n) => {
-        for (const c of n.children) {
-          if (c.id === id) return c;
-          const hit = walk(c);
-          if (hit) return hit;
-        }
-        return null;
-      };
+      const walk = (n) => { for (const c of n.children) { if (c.id === id) return c; const hit = walk(c); if (hit) return hit; } return null; };
       return walk(root);
     },
     querySelectorAll: (sel) => root.querySelectorAll(sel),
@@ -193,17 +182,31 @@ function createEnv({ allowDiscrete = true, overlay = true, reduced = false, hash
         return false;
       },
     },
-    matchMedia: () => ({ matches: reduced }),
+    matchMedia: (q) => ({
+      matches: String(q).includes('reduced-motion') ? reduced : false,
+      addEventListener: (t, fn, o) => registerListener(mqListeners, t, fn, o),
+    }),
     getComputedStyle: () => ({ direction: 'ltr' }),
     addEventListener: (t, fn, options) => registerListener(winListeners, t, fn, options),
+    innerHeight: 800,
     setTimeout,
     clearTimeout,
-    setInterval,
-    clearInterval,
+    setInterval: (fn, ms) => { const id = setInterval(fn, ms); activeTimers.add(id); return id; },
+    clearInterval: (id) => { activeTimers.delete(id); clearInterval(id); },
+    Date,
     URL,
     Promise,
     AbortController,
   };
+  if (useIO) {
+    win.IntersectionObserver = class {
+      constructor(cb) { this.cb = cb; this.observed = []; observers.push(this); }
+      observe(target) { this.observed.push(target); }
+      unobserve(target) { this.observed = this.observed.filter((x) => x !== target); }
+      disconnect() { this.observed = []; }
+      trigger(target, isIntersecting = true) { this.cb([{ target, isIntersecting }]); }
+    };
+  }
   win.document = doc;
   win.window = win;
 
@@ -230,7 +233,10 @@ function createEnv({ allowDiscrete = true, overlay = true, reduced = false, hash
     win,
     el,
     makeEvent,
-    listenerCounts: () => [...docListeners.values(), ...winListeners.values()].map(listeners => listeners.length),
+    listenerCounts: () => [...docListeners.values(), ...winListeners.values(), ...mqListeners.values()].map(listeners => listeners.length),
+    observers,
+    clearTimers: () => { for (const id of activeTimers) clearInterval(id); activeTimers.clear(); },
+    emitMediaChange: (matches) => { for (const fn of mqListeners.get('change') || []) fn({ matches }); },
     getClipboard: () => clipboardText,
     didExecCopy: () => execCopied,
     emitDocClick: (target, extra) => {
@@ -448,6 +454,118 @@ async function runTests() {
     assert.equal(navDlg.open, false);
   }
 
+  // Test 5: Menu Off-Canvas Drawer (summary a[href="#"], nav close skipFocus, mq change, pagehide)
+  {
+    const env = createEnv({ allowDiscrete: true, overlay: true });
+    const trig = env.el('button', { 'data-od-popup-trigger': 'od-menu-m1' }, env.body);
+    const dlg = env.el('dialog', { id: 'od-menu-dlg-m1', 'data-od-popup-dialog': 'od-menu-m1', 'data-od-menu-drawer': '1', 'data-od-popup-backdrop-close': 'true' }, env.body);
+    dlg.showModal = function () { this.open = true; this.setAttribute('open', ''); };
+    dlg.close = function () { this.open = false; this.removeAttribute('open'); this.dispatchEvent({ type: 'close' }); };
+    const subWrap = env.el('details', {}, dlg);
+    const sum = env.el('summary', {}, subWrap);
+    const sumLink = env.el('a', { href: '#' }, sum);
+    const navLink = env.el('a', { href: '/pricing' }, dlg);
+
+    vm.runInNewContext(code, env.win);
+    env.emitDocClick(trig);
+    assert.equal(dlg.open, true);
+    env.emitDocClick(sumLink);
+    assert.equal(dlg.open, true);
+    trig.focus();
+    env.emitDocClick(navLink);
+    assert.equal(dlg.open, false);
+    assert.equal(env.doc.activeElement, trig);
+    // Reopen -> matchMedia('(min-width: 768px)') change and pagehide close drawer
+    env.emitDocClick(trig);
+    assert.equal(dlg.open, true);
+    env.emitMediaChange(true);
+    assert.equal(dlg.open, false);
+    env.emitDocClick(trig);
+    assert.equal(dlg.open, true);
+    env.emitWinEvent('pagehide');
+    assert.equal(dlg.open, false);
+  }
+
+  // Test 6: TOC (.od-entry-content priority, exclusion, Vietnamese slugs, empty nav hide)
+  {
+    const env = createEnv();
+    const toc = env.el('nav', { 'data-od-toc': '', 'data-od-toc-max': 'h4' }, env.body);
+    const tocList = env.el('ol', { 'data-od-toc-list': '' }, toc);
+    const hdr = env.el('header', {}, env.body);
+    const hSkip = env.el('h2', {}, hdr); hSkip.textContent = 'Header Ignored';
+    const entry = env.el('div', { class: 'od-entry-content' }, env.body);
+    const h1 = env.el('h2', {}, entry); h1.textContent = 'Đánh Giá Thiết Kế';
+    const h2 = env.el('h2', {}, entry); h2.textContent = 'Đánh Giá Thiết Kế';
+    const h3 = env.el('h3', {}, entry); h3.textContent = 'Chi Tiết Lưới';
+    const h4 = env.el('h4', {}, entry); h4.textContent = 'Mục Con';
+
+    vm.runInNewContext(code, env.win);
+    assert.equal(h1.id, 'danh-gia-thiet-ke');
+    assert.equal(h2.id, 'danh-gia-thiet-ke-2');
+    assert.equal(tocList.children.length, 4);
+    assert.equal(tocList.children[2].className, 'pl-3');
+    assert.equal(tocList.children[3].className, 'pl-6');
+
+    // 0 headings hides <nav data-od-toc>
+    const envEmpty = createEnv();
+    const emptyNav = envEmpty.el('nav', { 'data-od-toc': '' }, envEmpty.body);
+    envEmpty.el('ol', { 'data-od-toc-list': '' }, emptyNav);
+    vm.runInNewContext(code, envEmpty.win);
+    assert.equal(emptyNav.style.display, 'none');
+  }
+
+  // Test 7: Embed Click-to-Load Facade + Countdown + Reveal/Bg-Video
+  {
+    const env = createEnv({ useIO: true });
+    const wrap = env.el('figure', { class: 'od-embed' }, env.body);
+    const btn = env.el('button', { 'data-od-embed-trigger': '', 'data-od-embed-src': 'https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ', 'data-od-embed-title': 'Demo' }, wrap);
+    const badBtn = env.el('button', { 'data-od-embed-trigger': '', 'data-od-embed-src': 'javascript:alert(1)' }, wrap);
+    const outBtn = env.el('button', { 'data-od-embed-trigger': '', 'data-od-embed-src': 'https://example.test/x' }, env.body);
+
+    const cdFuture = env.el('div', { 'data-od-countdown': '', 'data-od-cd-target': new Date(Date.now() + 90065000).toISOString() }, env.body);
+    const cdGrid = env.el('div', { 'data-od-cd-grid': '' }, cdFuture);
+    env.el('div', { 'data-od-cd-unit': 'd' }, cdGrid);
+    const uH = env.el('div', { 'data-od-cd-unit': 'h' }, cdGrid);
+    const cdExp = env.el('p', { 'data-od-cd-expired': '', class: 'hidden' }, cdFuture);
+
+    const cdPast = env.el('div', { 'data-od-countdown': '', 'data-od-cd-target': '2020-01-01T00:00:00Z' }, env.body);
+    const pastGrid = env.el('div', { 'data-od-cd-grid': '' }, cdPast);
+    const pastExp = env.el('p', { 'data-od-cd-expired': '', class: 'hidden' }, cdPast);
+
+    const vid = env.el('video', { 'data-od-bg-video': '1' }, env.body);
+    const revAbove = env.el('section', { 'data-od-reveal': 'fade_up' }, env.body); revAbove._rect.top = 120;
+    const revBelow = env.el('section', { 'data-od-reveal': 'fade_up' }, env.body); revBelow._rect.top = 1200;
+
+    vm.runInNewContext(code, env.win);
+    env.emitDocClick(badBtn);
+    env.emitDocClick(outBtn);
+    assert.equal(wrap.children.includes(badBtn), true);
+    assert.equal(env.body.children.includes(outBtn), true);
+    env.emitDocClick(btn);
+    const iframe = wrap.children.find((c) => c.tagName === 'IFRAME');
+    assert.ok(iframe && iframe.getAttribute('sandbox')?.includes('allow-scripts'));
+    assert.equal(uH.textContent, '01');
+    assert.equal(cdExp.classList.contains('hidden'), true);
+    assert.equal(pastGrid.classList.contains('hidden'), true);
+    assert.equal(pastExp.classList.contains('hidden'), false);
+    assert.equal(vid.played, true);
+    assert.equal(revAbove.hasAttribute('data-od-reveal-pending'), false);
+    assert.equal(revBelow.getAttribute('data-od-reveal-pending'), '1');
+    env.observers[0].trigger(revBelow, true);
+    assert.equal(revBelow.hasAttribute('data-od-reveal-pending'), false);
+    env.clearTimers();
+
+    // Reduced motion + Studio preview keep everything immediately visible and video paused
+    const envStudio = createEnv({ reduced: true });
+    const studioVid = envStudio.el('video', { 'data-od-bg-video': '1' }, envStudio.body);
+    envStudio.el('div', { 'data-od-editable': '1' }, envStudio.body);
+    const studioRev = envStudio.el('section', { 'data-od-reveal': 'fade_up', 'data-od-reveal-pending': '1' }, envStudio.body);
+    studioRev._rect.top = 1400;
+    vm.runInNewContext(code, envStudio.win);
+    assert.equal(studioVid.played, false);
+    assert.equal(studioRev.hasAttribute('data-od-reveal-pending'), false);
+  }
+
   {
     const env = createEnv({});
     vm.runInNewContext(code, env.win);
@@ -456,7 +574,7 @@ async function runTests() {
     env.win.__odBlocksInit(); env.win.__odBlocksInit();
     assert.deepEqual(env.listenerCounts(), originalCounts, 'rebind must replace global listeners rather than accumulate them');
   }
-  process.stdout.write('PASS test-public-blocks-js: 5/5 suites passed (Tabs, Slider, Lightbox+Share, Popup, Rebind)\n');
+  process.stdout.write('PASS test-public-blocks-js: 8/8 suites passed (Tabs, Slider, Lightbox+Share, Popup, Drawer, TOC, Embed+Countdown+Reveal, Rebind)\n');
 }
 
 await runTests();

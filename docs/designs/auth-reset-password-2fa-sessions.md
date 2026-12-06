@@ -2,7 +2,7 @@
 
 **Author:** Orion / Elephant
 **Date:** 2026-12-06
-**Status:** Approved
+**Status:** Implemented
 **Approved By:** Owner (Thien Tran)
 **Approval Evidence:** Owner chat approval 2026-12-06 ("Lựa chọn 1" — standalone CMS Email Password Reset, Active Session Management & TOTP 2FA on 2-role `Admin`/`Editor` baseline; 4-role RBAC dropped)
 **Baseline:** `origin/main@dbca3dab1`

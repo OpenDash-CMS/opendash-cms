@@ -1,10 +1,8 @@
 //! Admin HTTP handlers for editing, scaffolding, validating, and reloading folder plugins.
 
-use std::sync::Arc;
-
 use axum::{
     Json,
-    extract::{OriginalUri, Path as RoutePath, State},
+    extract::{OriginalUri, Path as RoutePath, Query, State},
     http::{HeaderMap, StatusCode, header},
     response::{IntoResponse, Response},
 };
@@ -15,13 +13,16 @@ use crate::{
     auth::{require_admin, require_admin_with_csrf},
     error::{ApiError, ApiResult},
     operations::{AdmittedMutation, MutationLease},
-    routes::themes::file_editor_fs::{PutFileBody, actor_from_session, reject_encoded_traversal},
+    routes::themes::{
+        binary_payload::parse_base64_encoding_param,
+        file_editor_fs::{actor_from_session, reject_encoded_traversal},
+    },
     state::AppState,
     storage::plugin::{
-        PluginBatchFileOp, apply_plugin_files_batch, create_folder_plugin, delete_plugin_text_file,
-        list_plugin_dir_files, read_plugin_text_file, refresh_plugin_runtime,
-        reload_plugin_from_disk, resolve_editable_plugin, sanitize_plugin_rel_path,
-        validate_plugin_on_disk, write_plugin_text_file,
+        PluginBatchFileOp, PluginPutFileBody, apply_plugin_files_batch, create_folder_plugin,
+        delete_plugin_text_file, list_plugin_dir_files, read_plugin_file_payload,
+        refresh_plugin_runtime, reload_plugin_from_disk, resolve_editable_plugin,
+        sanitize_plugin_rel_path, validate_plugin_on_disk, write_plugin_file_bytes,
     },
 };
 
@@ -90,20 +91,35 @@ pub async fn list_files(
     .into_response())
 }
 
+#[derive(Debug, Deserialize)]
+pub struct ReadPluginFileQuery {
+    #[serde(default)]
+    pub encoding: Option<String>,
+}
+
 pub async fn read_file(
     State(state): State<AppState>,
     OriginalUri(uri): OriginalUri,
     RoutePath((id, raw_path)): RoutePath<(String, String)>,
+    Query(query): Query<ReadPluginFileQuery>,
     headers: HeaderMap,
 ) -> ApiResult<Response> {
     require_admin(&headers, &state.db).await?;
     reject_encoded_traversal(uri.path())?;
+    let force_base64 = parse_base64_encoding_param(query.encoding.as_deref())?;
     let rel_path = sanitize_plugin_rel_path(&raw_path)?;
     let root = state.coordinator.paths().plugins_dir();
     let resolved =
         resolve_editable_plugin(&state.db, &root, &id, state.recovery.is_safe_mode()).await?;
-    let file = read_plugin_text_file(&resolved, &rel_path).await?;
-    Ok(([(header::ETAG, file.etag.clone())], Json(file)).into_response())
+    let payload = read_plugin_file_payload(
+        &resolved,
+        &rel_path,
+        force_base64,
+        crate::plugin::package_asset_sec::MAX_PLUGIN_BINARY_ASSET_BYTES,
+        false,
+    )
+    .await?;
+    Ok(([(header::ETAG, payload.etag)], Json(payload.json)).into_response())
 }
 
 pub async fn put_file(
@@ -112,19 +128,24 @@ pub async fn put_file(
     OriginalUri(uri): OriginalUri,
     RoutePath((id, raw_path)): RoutePath<(String, String)>,
     headers: HeaderMap,
-    Json(body): Json<PutFileBody>,
+    Json(body): Json<PluginPutFileBody>,
 ) -> ApiResult<Response> {
     let session = require_admin_with_csrf(&headers, &state.db).await?;
     reject_encoded_traversal(uri.path())?;
     let rel_path = sanitize_plugin_rel_path(&raw_path)?;
+    let bytes = body.decode_bytes(
+        &rel_path,
+        crate::plugin::package_asset_sec::MAX_PLUGIN_BINARY_ASSET_BYTES,
+        false,
+    )?;
     let actor = actor_from_session(&session);
     let root = state.coordinator.paths().plugins_dir();
-    let out = write_plugin_text_file(
+    let out = write_plugin_file_bytes(
         &state,
         &root,
         &id,
         &rel_path,
-        &body.content,
+        &bytes,
         Some(&headers),
         &actor,
     )

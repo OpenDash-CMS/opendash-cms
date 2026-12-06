@@ -22,6 +22,27 @@ pub async fn apply_plugin_files_batch(
     ops: &[PluginBatchFileOp],
     actor: &EditorAuditActor,
 ) -> ApiResult<PluginBatchOutcome> {
+    apply_plugin_files_batch_with_binary_limit(
+        state,
+        plugins_root,
+        id_or_slug,
+        ops,
+        actor,
+        crate::plugin::package_asset_sec::MAX_PLUGIN_BINARY_ASSET_BYTES,
+        false,
+    )
+    .await
+}
+
+pub async fn apply_plugin_files_batch_with_binary_limit(
+    state: &AppState,
+    plugins_root: &Path,
+    id_or_slug: &str,
+    ops: &[PluginBatchFileOp],
+    actor: &EditorAuditActor,
+    max_binary_bytes: usize,
+    is_mcp: bool,
+) -> ApiResult<PluginBatchOutcome> {
     if ops.is_empty() || ops.len() > MAX_PLUGIN_BATCH_FILES {
         return Err(ApiError::bad_request(
             "Batch must contain between 1 and 50 files.",
@@ -40,6 +61,8 @@ pub async fn apply_plugin_files_batch(
     let dir = dir.as_path();
     let mut seen = BTreeSet::new();
     let mut parsed_ops: Vec<(String, Option<Vec<u8>>)> = Vec::with_capacity(ops.len());
+    let mut written_set = BTreeSet::new();
+    let mut deleted_set = BTreeSet::new();
     let mut total_bytes: usize = 0;
     for op in ops {
         let rel = sanitize_plugin_rel_path(&op.path)?;
@@ -48,32 +71,34 @@ pub async fn apply_plugin_files_batch(
                 "Duplicate file path in batch: {rel}"
             )));
         }
-        match (op.delete.unwrap_or(false), &op.content) {
-            (true, Some(_)) | (false, None) => {
-                return Err(ApiError::bad_request(format!(
-                    "Batch entry '{rel}' must specify exactly one of `content` or `delete: true`."
-                )));
-            }
-            (true, None) => {
+        let is_delete = op.delete.unwrap_or(false);
+        match (is_delete, &op.content, &op.content_base64) {
+            (true, None, None) => {
                 if matches!(rel.as_str(), "manifest.json" | "plugin.js" | "plugin.wasm") {
                     return Err(ApiError::conflict(format!(
                         "Cannot delete essential file '{rel}'."
                     )));
                 }
+                deleted_set.insert(rel.clone());
                 parsed_ops.push((rel, None));
             }
-            (false, Some(text)) => {
-                let (_, editable, binary) = classify_plugin_file(&rel);
-                if binary || !editable {
-                    return Err(ApiError::bad_request(format!(
-                        "File '{rel}' is not editable as text."
-                    )));
+            (false, Some(_), None) | (false, None, Some(_)) => {
+                let body = PluginPutFileBody {
+                    content: op.content.clone(),
+                    content_base64: op.content_base64.clone(),
+                };
+                let bytes = body.decode_bytes(&rel, max_binary_bytes, is_mcp)?;
+                total_bytes = total_bytes.saturating_add(bytes.len());
+                if total_bytes > MAX_PLUGIN_BATCH_BYTES {
+                    return Err(ApiError::bad_request("Batch payload exceeds 4 MiB limit."));
                 }
-                total_bytes = total_bytes.saturating_add(text.len());
-                if text.len() > MAX_PLUGIN_EDIT_TEXT_BYTES || total_bytes > MAX_PLUGIN_BATCH_BYTES {
-                    return Err(ApiError::bad_request("Batch payload exceeds size limit."));
-                }
-                parsed_ops.push((rel, Some(text.as_bytes().to_vec())));
+                written_set.insert(rel.clone());
+                parsed_ops.push((rel, Some(bytes)));
+            }
+            _ => {
+                return Err(ApiError::bad_request(format!(
+                    "Batch entry '{rel}' must specify exactly one of `content`, `content_base64`, or `delete: true`."
+                )));
             }
         }
     }
@@ -95,6 +120,16 @@ pub async fn apply_plugin_files_batch(
             }
         }
     }
+    crate::storage::l10n_compile_sync::sync_po_mo_in_sim_map(
+        &mut next_files,
+        &written_set,
+        &deleted_set,
+        crate::plugin::package_l10n::MAX_PLUGIN_L10N_FILES,
+        Some(crate::plugin::package_l10n::MAX_PLUGIN_L10N_FILE_BYTES),
+        Some(crate::plugin::package::MAX_PLUGIN_FILES),
+        Some(crate::plugin::package::MAX_UNCOMPRESSED_TOTAL_BYTES),
+    )
+    .map_err(|err| ApiError::unprocessable(err.message))?;
     let (content_digest, _) = compute_canonical_file_map_digest(&next_files);
     validate_plugin_file_map(
         state.plugin_manager.engine(),
@@ -217,16 +252,25 @@ pub async fn reload_plugin_from_disk(
     .await?;
     let (slug, dir) = ensure_plugin_writable(&resolved, state.recovery.is_safe_mode())?;
     let slug_owned = slug.to_owned();
-    let files = {
+    let mut files = {
         let _guard = crate::package_fs::gate().read().await;
         let mut total = 0usize;
         let mut map = BTreeMap::new();
         collect_plugin_dir_recursive(dir, dir, 0, &mut total, &mut map)?;
         map
     };
+    let l10n_plan = crate::storage::l10n_compile_sync::sync_po_mo_in_reload_map(
+        &mut files,
+        crate::plugin::package_l10n::MAX_PLUGIN_L10N_FILES,
+        Some(crate::plugin::package_l10n::MAX_PLUGIN_L10N_FILE_BYTES),
+        Some(crate::plugin::package::MAX_PLUGIN_FILES),
+        Some(crate::plugin::package::MAX_UNCOMPRESSED_TOTAL_BYTES),
+    )
+    .map_err(|err| ApiError::unprocessable(err.message))?;
     let pkg = validate_plugin_file_map(state.plugin_manager.engine(), &resolved.plugin_id, &files)?;
     let (content_digest, _) = compute_canonical_file_map_digest(&files);
     let guard = crate::package_fs::gate().write().await;
+    crate::storage::l10n_compile_sync::apply_l10n_plan_on_disk(dir, &l10n_plan)?;
     sync_after_mutation_locked_or_drop(state, plugins_root, &slug_owned, guard).await?;
     log_plugin_editor_activity(
         &state.db,

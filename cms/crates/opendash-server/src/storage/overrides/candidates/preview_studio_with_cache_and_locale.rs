@@ -42,6 +42,7 @@ pub async fn preview_studio_with_cache_and_locale(
     let mut state =
         builder::read_render_context_for_locale_tx(&mut tx, Some(&effective_locale), true, None)
             .await?;
+    overlay_preview_theme_blocks_on_state(&mut state, active.as_ref());
     let mut options_richtext_nonces = template_sec::RichTextNonceTable::default();
     let (general, pub_settings, site_options, options, menus) = build_preview_context_in_tx(
         &mut tx,

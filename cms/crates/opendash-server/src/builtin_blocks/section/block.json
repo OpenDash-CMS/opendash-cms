@@ -74,6 +74,12 @@
       "default": false
     },
     {
+      "type": "boolean",
+      "key": "full_screen",
+      "label": "Full Screen Height",
+      "default": false
+    },
+    {
       "type": "select",
       "key": "surface",
       "label": "Surface",
@@ -97,6 +103,10 @@
         {
           "value": "contrast",
           "label": "Contrast"
+        },
+        {
+          "value": "glass",
+          "label": "Frosted Glass"
         }
       ],
       "default": "default"
@@ -219,6 +229,60 @@
       "label": "Background Image",
       "media_kind": "image",
       "css_var": "--od-sec-bg-img"
+    },
+    {
+      "type": "media",
+      "key": "bg_video",
+      "label": "Background Video (MP4)",
+      "media_kind": "video"
+    },
+    {
+      "type": "select",
+      "key": "bg_gradient",
+      "label": "Background Gradient",
+      "options": [
+        {
+          "value": "none",
+          "label": "None"
+        },
+        {
+          "value": "brand_soft",
+          "label": "Brand Soft"
+        },
+        {
+          "value": "contrast_glow",
+          "label": "Contrast Glow"
+        },
+        {
+          "value": "surface_fade",
+          "label": "Surface Fade"
+        },
+        {
+          "value": "radial_spotlight",
+          "label": "Radial Spotlight"
+        }
+      ],
+      "default": "none"
+    },
+    {
+      "type": "select",
+      "key": "reveal",
+      "label": "Scroll Reveal",
+      "options": [
+        {
+          "value": "none",
+          "label": "None"
+        },
+        {
+          "value": "fade_up",
+          "label": "Fade Up"
+        },
+        {
+          "value": "fade_in",
+          "label": "Fade In"
+        }
+      ],
+      "default": "none"
     },
     {
       "type": "color",

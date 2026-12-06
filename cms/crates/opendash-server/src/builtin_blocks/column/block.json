@@ -25,6 +25,37 @@
       "responsive": true
     },
     {
+      "type": "range",
+      "key": "row_span",
+      "label": "Row Span (Bento Grid)",
+      "min": 1,
+      "max": 4,
+      "step": 1,
+      "default": 1,
+      "responsive": true
+    },
+    {
+      "type": "select",
+      "key": "order",
+      "label": "Display Order",
+      "options": [
+        {
+          "value": "default",
+          "label": "Default"
+        },
+        {
+          "value": "first",
+          "label": "First"
+        },
+        {
+          "value": "last",
+          "label": "Last"
+        }
+      ],
+      "default": "default",
+      "responsive": true
+    },
+    {
       "type": "radio_buttons",
       "key": "text_align",
       "label": "Text Align",
@@ -103,9 +134,37 @@
         {
           "value": "elevated",
           "label": "Elevated"
+        },
+        {
+          "value": "glass",
+          "label": "Frosted Glass"
         }
       ],
       "default": "none"
+    },
+    {
+      "type": "select",
+      "key": "z_index",
+      "label": "Stack Layer (Z-Index)",
+      "options": [
+        {
+          "value": "auto",
+          "label": "Auto"
+        },
+        {
+          "value": "10",
+          "label": "Layer 10"
+        },
+        {
+          "value": "20",
+          "label": "Layer 20"
+        },
+        {
+          "value": "30",
+          "label": "Layer 30"
+        }
+      ],
+      "default": "auto"
     },
     {
       "type": "select",
@@ -144,6 +203,35 @@
       "key": "sticky",
       "label": "Sticky",
       "default": false
+    },
+    {
+      "type": "select",
+      "key": "sticky_offset",
+      "label": "Sticky Offset",
+      "options": [
+        {
+          "value": "sm",
+          "label": "Tight (1rem)"
+        },
+        {
+          "value": "header",
+          "label": "Below Sticky Header (5rem)"
+        },
+        {
+          "value": "lg",
+          "label": "Spacious (7rem)"
+        }
+      ],
+      "default": "sm",
+      "conditions": [
+        [
+          {
+            "field": "sticky",
+            "op": "eq",
+            "value": true
+          }
+        ]
+      ]
     },
     {
       "type": "spacing",

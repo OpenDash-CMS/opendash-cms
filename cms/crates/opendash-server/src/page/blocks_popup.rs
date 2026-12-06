@@ -16,7 +16,11 @@ use crate::{
 pub(super) fn sanitize_popup_id(raw: &str) -> Option<&str> {
     let trimmed = raw.trim().strip_prefix('#').unwrap_or(raw.trim());
     let bytes = trimmed.as_bytes();
-    if bytes.is_empty() || bytes.len() > 48 || !bytes[0].is_ascii_alphabetic() {
+    if trimmed.starts_with("od-menu-")
+        || bytes.is_empty()
+        || bytes.len() > 48
+        || !bytes[0].is_ascii_alphabetic()
+    {
         return None;
     }
     if bytes

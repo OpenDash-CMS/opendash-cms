@@ -9,6 +9,18 @@
     "template",
     "part"
   ],
+  "presets": [
+    {
+      "key": "offcanvas_right",
+      "title": "Off-Canvas Drawer (Right)",
+      "icon": "menu",
+      "props": {
+        "mobile_drawer": true,
+        "mobile_style": "drawer_right",
+        "mobile_trigger": "icon_only"
+      }
+    }
+  ],
   "fields": [
     {
       "type": "radio_buttons",
@@ -88,6 +100,35 @@
       "key": "mobile_drawer",
       "label": "Mobile Drawer",
       "default": true
+    },
+    {
+      "type": "select",
+      "key": "mobile_style",
+      "label": "Mobile Drawer Style",
+      "options": [
+        {
+          "value": "inline",
+          "label": "Inline Expand"
+        },
+        {
+          "value": "drawer_right",
+          "label": "Slide-Over Right"
+        },
+        {
+          "value": "drawer_left",
+          "label": "Slide-Over Left"
+        }
+      ],
+      "default": "inline",
+      "conditions": [
+        [
+          {
+            "field": "mobile_drawer",
+            "op": "eq",
+            "value": true
+          }
+        ]
+      ]
     },
     {
       "type": "radio_buttons",

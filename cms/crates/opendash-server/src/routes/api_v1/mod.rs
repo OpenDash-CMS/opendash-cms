@@ -13,12 +13,15 @@ use crate::{
     paths::SitePaths,
 };
 
+pub mod blueprint;
 pub mod builder;
+pub mod contact_forms;
 pub mod design;
 pub mod entries;
 pub mod media;
 pub mod openapi;
 pub mod overview;
+pub mod plugin_ops;
 pub mod plugins;
 pub mod site_ops;
 pub mod site_ops_ext;
@@ -229,6 +232,8 @@ pub fn router() -> Router<AppState> {
     Router::new()
         .merge(crate::routes::seo_authoring::api_router())
         .merge(openapi::router())
+        .merge(blueprint::router())
+        .merge(contact_forms::router())
         .merge(overview::router())
         .merge(entries::router())
         .merge(builder::router())
@@ -238,6 +243,7 @@ pub fn router() -> Router<AppState> {
         .merge(site_ops_ext::router())
         .merge(themes::router())
         .merge(themes_preview::router())
+        .merge(plugin_ops::router())
         .merge(plugins::router())
 }
 

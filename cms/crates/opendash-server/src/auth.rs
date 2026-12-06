@@ -412,6 +412,34 @@ pub async fn require_api_scope_for_mutation(
     Ok(session)
 }
 
+#[allow(dead_code)]
+pub async fn require_admin_api_scope(
+    headers: &HeaderMap,
+    db: &SqlitePool,
+    required: ApiScope,
+) -> ApiResult<SessionContext> {
+    let session = require_api_scope(headers, db, required).await?;
+    if session.user.role != Role::Admin {
+        return Err(ApiError::forbidden(
+            "Chỉ quản trị viên mới có quyền thực hiện thao tác này.",
+        ));
+    }
+    Ok(session)
+}
+
+#[allow(dead_code)]
+pub async fn require_admin_api_scope_for_mutation(
+    headers: &HeaderMap,
+    db: &SqlitePool,
+    recovery: &crate::config::RecoveryState,
+    required: ApiScope,
+) -> ApiResult<SessionContext> {
+    let session = require_admin_api_scope(headers, db, required).await?;
+    require_csrf(headers, &session)?;
+    require_not_safe_mode_for_bearer(&session, recovery)?;
+    Ok(session)
+}
+
 pub fn require_csrf(headers: &HeaderMap, session: &SessionContext) -> ApiResult<()> {
     if session.auth_method == AuthMethod::BearerToken {
         return Ok(());

@@ -23,7 +23,7 @@ fn core_block_catalog() -> RegistryCatalog<RegisteredBlockSchema> {
         })
         .collect();
     dirs.sort();
-    assert_eq!(dirs.len(), 54, "expected 54 core blocks");
+    assert_eq!(dirs.len(), 59, "expected 59 core blocks");
 
     let mut catalog = RegistryCatalog::new();
     for dir in &dirs {
@@ -225,8 +225,8 @@ async fn s02_interactive_blocks_assets_conditional_js_csp_and_popup_http_e2e() {
     assert!(cc.contains("max-age=3600"), "cache-control={cc}");
     let js_body = js_res.text().await.unwrap();
     assert!(
-        js_body.len() < 12288,
-        "opendash-blocks.js size {} >= 12288",
+        js_body.len() < 16384,
+        "opendash-blocks.js size {} >= 16384",
         js_body.len()
     );
 

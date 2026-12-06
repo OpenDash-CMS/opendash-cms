@@ -530,3 +530,279 @@ async fn contact_form_schema_submission_dedup_origin_and_rate_limits() {
         204
     );
 }
+
+#[tokio::test]
+async fn s02_remote_contact_forms_crud_mcp_and_sheet_secret_guard() {
+    let srv = spawn_server().await;
+    let client = Client::builder().redirect(Policy::none()).build().unwrap();
+    let ((admin_cookie, admin_csrf), (ed_cookie, _ed_csrf)) =
+        setup_admin_and_editor(&client, &srv.base_url).await;
+
+    let pat_resp = client
+        .post(format!("{}/api/admin/tokens", srv.base_url))
+        .header(header::COOKIE, &admin_cookie)
+        .header("X-CSRF-Token", &admin_csrf)
+        .json(&json!({
+            "name": "Contact Forms Agent",
+            "preset": "full_stack_developer"
+        }))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(pat_resp.status(), 201);
+    let token = pat_resp.json::<Value>().await.unwrap()["token"]
+        .as_str()
+        .unwrap()
+        .to_string();
+
+    // Role::Editor Cookie must receive 403 on new Admin-guarded /api/v1/contact/forms
+    assert_eq!(
+        client
+            .get(format!("{}/api/v1/contact/forms", srv.base_url))
+            .header(header::COOKIE, &ed_cookie)
+            .send()
+            .await
+            .unwrap()
+            .status(),
+        403
+    );
+
+    // 1. REST /api/v1/contact/forms CRUD + ETag / If-Match 428 & 412
+    let create_res = client
+        .post(format!("{}/api/v1/contact/forms", srv.base_url))
+        .bearer_auth(&token)
+        .json(&json!({
+            "slug": "remote-quote",
+            "title": "Remote Quote",
+            "schema": {
+                "version": 1,
+                "fields": [
+                    { "key": "name", "label": "Name", "kind": "text", "required": true },
+                    { "key": "email", "label": "Email", "kind": "email", "required": true }
+                ],
+                "reply_to_field": "email"
+            }
+        }))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(create_res.status(), 201);
+    assert_eq!(create_res.headers().get(header::ETAG).unwrap(), "\"v1\"");
+    let created: Value = create_res.json().await.unwrap();
+    let form_id = created["id"].as_i64().unwrap();
+    assert_eq!(created["has_sheet_config"], false);
+
+    // Missing If-Match -> 428
+    assert_eq!(
+        client
+            .put(format!("{}/api/v1/contact/forms/{form_id}", srv.base_url))
+            .bearer_auth(&token)
+            .json(&json!({
+                "slug": "remote-quote",
+                "title": "Remote Quote V2",
+                "schema": { "version": 1, "fields": [{ "key": "name", "label": "Name", "kind": "text", "required": true }] }
+            }))
+            .send()
+            .await
+            .unwrap()
+            .status(),
+        428
+    );
+
+    // Stale If-Match -> 412
+    assert_eq!(
+        client
+            .put(format!("{}/api/v1/contact/forms/{form_id}", srv.base_url))
+            .bearer_auth(&token)
+            .header(header::IF_MATCH, "\"v99\"")
+            .json(&json!({
+                "slug": "remote-quote",
+                "title": "Remote Quote V2",
+                "schema": { "version": 1, "fields": [{ "key": "name", "label": "Name", "kind": "text", "required": true }] }
+            }))
+            .send()
+            .await
+            .unwrap()
+            .status(),
+        412
+    );
+
+    // Valid PUT -> 200 & version 2
+    let upd_res = client
+        .put(format!("{}/api/v1/contact/forms/{form_id}", srv.base_url))
+        .bearer_auth(&token)
+        .header(header::IF_MATCH, "\"v1\"")
+        .json(&json!({
+            "slug": "remote-quote",
+            "title": "Remote Quote V2",
+            "schema": { "version": 1, "fields": [{ "key": "name", "label": "Name", "kind": "text", "required": true }] }
+        }))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(upd_res.status(), 200);
+    assert_eq!(upd_res.headers().get(header::ETAG).unwrap(), "\"v2\"");
+
+    // Attach Google Sheets config via Admin Cookie
+    assert_eq!(
+        client
+            .put(format!(
+                "{}/api/admin/contact/forms/{form_id}/sheet",
+                srv.base_url
+            ))
+            .header(header::COOKIE, &admin_cookie)
+            .header("X-CSRF-Token", &admin_csrf)
+            .header(header::IF_MATCH, "\"v0\"")
+            .json(&json!({
+                "enabled": true,
+                "webhook_url": "https://script.google.com/macros/s/AKfycbz1234567890_abc-DEF/exec",
+                "sheet_name": "Remote",
+                "secret_update": { "mode": "replace", "value": "remote_sheets_secret_xyz" }
+            }))
+            .send()
+            .await
+            .unwrap()
+            .status(),
+        200
+    );
+
+    let got: Value = client
+        .get(format!("{}/api/v1/contact/forms/{form_id}", srv.base_url))
+        .bearer_auth(&token)
+        .send()
+        .await
+        .unwrap()
+        .json()
+        .await
+        .unwrap();
+    assert_eq!(got["has_sheet_config"], true);
+    assert!(got.get("secret_ref").is_none());
+    assert!(got.get("webhook_url").is_none());
+
+    // Bearer delete must be rejected when Google Sheets config is attached
+    assert_eq!(
+        client
+            .delete(format!("{}/api/v1/contact/forms/{form_id}", srv.base_url))
+            .bearer_auth(&token)
+            .header(header::IF_MATCH, "\"v2\"")
+            .send()
+            .await
+            .unwrap()
+            .status(),
+        403
+    );
+
+    // 2. MCP Contact Forms tools (list, create, update requires explicit version, delete)
+    let mcp_create: Value = client
+        .post(format!("{}/mcp", srv.base_url))
+        .bearer_auth(&token)
+        .json(&json!({
+            "jsonrpc": "2.0",
+            "id": 1,
+            "method": "tools/call",
+            "params": {
+                "name": "create_contact_form",
+                "arguments": {
+                    "slug": "mcp-lead",
+                    "title": "MCP Lead",
+                    "schema": { "version": 1, "fields": [{ "key": "email", "label": "Email", "kind": "email", "required": true }], "reply_to_field": "email" }
+                }
+            }
+        }))
+        .send()
+        .await
+        .unwrap()
+        .json()
+        .await
+        .unwrap();
+    assert_eq!(mcp_create["result"]["isError"], false);
+    let mcp_form: Value =
+        serde_json::from_str(mcp_create["result"]["content"][0]["text"].as_str().unwrap()).unwrap();
+    let mcp_form_id = mcp_form["id"].as_i64().unwrap();
+
+    // Missing explicit version must error instead of defaulting to 1
+    let mcp_missing_ver: Value = client
+        .post(format!("{}/mcp", srv.base_url))
+        .bearer_auth(&token)
+        .json(&json!({
+            "jsonrpc": "2.0",
+            "id": 2,
+            "method": "tools/call",
+            "params": {
+                "name": "update_contact_form",
+                "arguments": {
+                    "id": mcp_form_id,
+                    "slug": "mcp-lead",
+                    "title": "No Version",
+                    "schema": { "version": 1, "fields": [{ "key": "email", "label": "Email", "kind": "email", "required": true }] }
+                }
+            }
+        }))
+        .send()
+        .await
+        .unwrap()
+        .json()
+        .await
+        .unwrap();
+    assert_eq!(mcp_missing_ver["result"]["isError"], true);
+
+    let mcp_del_sheet: Value = client
+        .post(format!("{}/mcp", srv.base_url))
+        .bearer_auth(&token)
+        .json(&json!({
+            "jsonrpc": "2.0",
+            "id": 3,
+            "method": "tools/call",
+            "params": {
+                "name": "delete_contact_form",
+                "arguments": { "id": form_id, "version": 2 }
+            }
+        }))
+        .send()
+        .await
+        .unwrap()
+        .json()
+        .await
+        .unwrap();
+    assert_eq!(mcp_del_sheet["result"]["isError"], true);
+
+    let mcp_del_clean: Value = client
+        .post(format!("{}/mcp", srv.base_url))
+        .bearer_auth(&token)
+        .json(&json!({
+            "jsonrpc": "2.0",
+            "id": 4,
+            "method": "tools/call",
+            "params": {
+                "name": "delete_contact_form",
+                "arguments": { "id": mcp_form_id, "version": 1 }
+            }
+        }))
+        .send()
+        .await
+        .unwrap()
+        .json()
+        .await
+        .unwrap();
+    assert_eq!(mcp_del_clean["result"]["isError"], false);
+
+    // Cookie Admin deletes sheet-backed form -> 204 & secret blob removed
+    assert_eq!(
+        client
+            .delete(format!("{}/api/v1/contact/forms/{form_id}", srv.base_url))
+            .header(header::COOKIE, &admin_cookie)
+            .header("X-CSRF-Token", &admin_csrf)
+            .header(header::IF_MATCH, "\"v2\"")
+            .send()
+            .await
+            .unwrap()
+            .status(),
+        204
+    );
+    let secrets_dir = srv.site_root.join("database/secrets/smtp");
+    let remaining_secrets = fs::read_dir(&secrets_dir)
+        .ok()
+        .map(|rd| rd.filter_map(|e| e.ok()).count())
+        .unwrap_or(0);
+    assert_eq!(remaining_secrets, 0);
+}

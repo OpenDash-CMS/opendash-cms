@@ -117,9 +117,37 @@
         {
           "value": "elevated",
           "label": "Elevated"
+        },
+        {
+          "value": "glass",
+          "label": "Frosted Glass"
         }
       ],
       "default": "none"
+    },
+    {
+      "type": "select",
+      "key": "z_index",
+      "label": "Stack Layer (Z-Index)",
+      "options": [
+        {
+          "value": "auto",
+          "label": "Auto"
+        },
+        {
+          "value": "10",
+          "label": "Layer 10"
+        },
+        {
+          "value": "20",
+          "label": "Layer 20"
+        },
+        {
+          "value": "30",
+          "label": "Layer 30"
+        }
+      ],
+      "default": "auto"
     },
     {
       "type": "select",

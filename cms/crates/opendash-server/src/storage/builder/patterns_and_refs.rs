@@ -15,7 +15,7 @@ fn collect_active_media_refs_rec(
             continue;
         }
         let mut collected = entry.descriptor.schema.collect_media_ids(&node.props);
-        if node.block_id == "core/video"
+        if matches!(node.block_id.as_str(), "core/video" | "core/embed")
             && let Some(poster_id) = node
                 .props
                 .get("poster")

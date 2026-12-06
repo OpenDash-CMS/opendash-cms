@@ -528,8 +528,8 @@ async fn s01_core_sync_cleanup_list_offset_and_fail_closed_locale_filters() {
 fn embedded_core_blocks_count_and_csec_templates_are_valid() {
     assert_eq!(
         EMBEDDED_CORE_BLOCK_SOURCES.len(),
-        54,
-        "expected 54 embedded core blocks"
+        59,
+        "expected 59 embedded core blocks"
     );
     let mut seen_ids = std::collections::BTreeSet::new();
     let mut csec_count = 0usize;
@@ -556,7 +556,7 @@ fn embedded_core_blocks_count_and_csec_templates_are_valid() {
         }
     }
     assert_eq!(
-        csec_count, 9,
-        "expected 9 CompiledCsec embedded core blocks"
+        csec_count, 11,
+        "expected 11 CompiledCsec embedded core blocks"
     );
 }
