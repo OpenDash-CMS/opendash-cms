@@ -15,17 +15,16 @@ pub struct PackageSource {
 }
 pub type PackageSources = BTreeMap<(String, String), PackageSource>;
 
-#[cfg(any(test, debug_assertions))]
 thread_local! {
     static SOURCE_QUERIES: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
 }
 
-#[cfg(any(test, debug_assertions))]
+#[doc(hidden)]
 pub fn reset_source_queries_for_test() {
     SOURCE_QUERIES.with(|count| count.set(0));
 }
 
-#[cfg(any(test, debug_assertions))]
+#[doc(hidden)]
 pub fn source_queries_for_test() -> usize {
     SOURCE_QUERIES.with(|count| count.get())
 }
@@ -224,7 +223,6 @@ pub async fn load_package_sources(
     let mut packages = PackageSources::new();
     for (kind, scope) in [("theme", L10nScope::Theme), ("plugin", L10nScope::Plugin)] {
         let installed = crate::storage::package_installations::list(&state.db, kind).await?;
-        #[cfg(any(test, debug_assertions))]
         SOURCE_QUERIES.with(|count| count.set(count.get() + 1));
         for package in installed {
             if package.availability != "ready" {
