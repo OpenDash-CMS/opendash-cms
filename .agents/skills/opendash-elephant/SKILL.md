@@ -10,7 +10,7 @@ description: Nạp ngữ cảnh kiến trúc, hợp đồng lõi, ranh giới co
 ## 1. Bất biến Kiến trúc & Sản phẩm của OpenDash
 
 1. **Ràng buộc Sản phẩm ([`docs/product/PRODUCT_REQUIREMENTS.md`](../../../docs/product/PRODUCT_REQUIREMENTS.md)):**
-   - CMS viết bằng **Rust + SQLite**, đóng gói thành **một file thực thi duy nhất** (`opendash` / `opendash.exe`) có nhúng React Admin (`rust-embed`).
+   - CMS viết bằng **Rust + SQLite**, đóng gói thành **một file thực thi duy nhất** (`opendash` / `opendash.exe`) có nhúng React Admin qua leaf crate `opendash-embedded-assets` (`rust-embed`).
    - Dữ liệu của website (`database/`, `themes/`, `plugins/`, `uploads/`, `backups/`, `config/`) tách biệt hoàn toàn với mã nguồn phát triển trong `cms/`.
    - **Bảo toàn dữ liệu:** Đổi/cập nhật theme hoặc tắt/gỡ plugin giữ nguyên CPT, custom fields, taxonomy terms, nội dung đã nhập và bố cục người dùng đã chỉnh.
    - **Lưu vs Xuất bản:** Với `post`, `page` và các CPT đặt `publication: "draft_publish"`, thao tác **Lưu** trên bản `draft` chỉ ghi DB (không công khai URL/archive/sitemap/media); chỉ thao tác **Xuất bản** mới công khai. Với Visual Builder (homepage/template overrides) và CPT chế độ `immediate`, **Lưu** cập nhật trang công khai ngay.
@@ -55,15 +55,11 @@ Mọi mục `### Verification Plan` trong `docs/designs/<feature>.md` và mọi 
 python3 cms/scripts/run-tests.py --check
 # (+ `npm --prefix cms/admin run typecheck` nếu sửa cms/admin/)
 
-# Tầng 1 (gom một đợt khi code xong toàn bộ tính năng, trước Bước 6 báo cáo Owner):
-python3 cms/scripts/check-standards.py
-python3 cms/scripts/check-standards.py --self-test
-python3 cms/scripts/check-plans.py
-python3 cms/scripts/check-plans.py --self-test
-cargo fmt --manifest-path cms/Cargo.toml --all --check
-# (+ `npm --prefix cms/admin run build && node cms/scripts/check-i18n.mjs --strict` nếu sửa cms/admin/)
+# Tầng 1 (gom một đợt cuối Bước 5 sau khi kéo `origin/main` 1 lần, trước Bước 6 báo cáo Owner):
+python3 cms/scripts/check-tier1-fast.py
+# (Hoặc chạy lẻ từng lệnh CI: check-standards.py [+ --self-test], check-plans.py [+ --self-test], check-agent-artifacts.py, bump-version.py --self-test, run-tests.py --self-test, worktree.py --self-test, cargo fmt --all --check, check-i18n.mjs --strict, git diff --check)
+# (+ `npm --prefix cms/admin run build` nếu sửa cms/admin/)
 python3 cms/scripts/run-tests.py --changed
-git diff --check
 
 # Tầng 2 (theo đợt gom 3–5 tính năng, trước release hoặc khi Owner yêu cầu):
 # python3 cms/scripts/run-tests.py --group all --release
