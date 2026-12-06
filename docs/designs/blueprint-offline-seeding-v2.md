@@ -1,10 +1,12 @@
 # Zero-Workaround Offline Seeding, `SiteBlueprintV1` v1.1 & Theme QA Lazy-Image Hardening (`blueprint-offline-seeding-v2`)
 
-**Status:** Draft
+**Status:** Approved
 **Author:** Nova / Elephant
 **Created:** 2026-12-07
 **Last Updated:** 2026-12-07
 **Baseline SHA:** `fc51a498`
+**Approved By:** Owner (thientran2359)
+**Approval Evidence:** Owner chat approval ("duyệt", 2026-12-07T00:53:42+07:00)
 **SQL Migrations:** `1` (`0081_blueprint_menus_and_post_excerpt.sql`, `+0` net `sqlite_schema` objects)
 **New Dependencies:** `0` (sử dụng thuần workspace dependencies hiện có; giữ nguyên 1 binary `--release` `opendash` và `opendash-core` thuần `{serde, serde_json, url}`)
 **Target Branch / Worktree:** `feat/blueprint-offline-seeding-v2` (`../worktrees/nova-blueprint-offline-seeding-v2`)
