@@ -23,7 +23,8 @@ UPDATE sessions
  WHERE session_id = '';
 
 CREATE UNIQUE INDEX idx_sessions_session_id
-    ON sessions(session_id);
+    ON sessions(session_id)
+    WHERE session_id != '';
 
 CREATE TABLE password_reset_tokens (
     id INTEGER PRIMARY KEY AUTOINCREMENT,

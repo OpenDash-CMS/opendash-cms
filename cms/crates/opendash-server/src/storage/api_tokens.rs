@@ -150,8 +150,8 @@ pub async fn load_active_bearer_token(
     db: &SqlitePool,
     token_hash: &str,
 ) -> Result<Option<LoadedBearerToken>, sqlx::Error> {
-    let row = sqlx::query_as::<_, (String, String, String, i64, String, String)>(
-        "SELECT t.id, t.token_prefix, t.scopes_json, u.id, u.username, u.role
+    let row = sqlx::query_as::<_, (String, String, String, i64, String, String, Option<String>, i64)>(
+        "SELECT t.id, t.token_prefix, t.scopes_json, u.id, u.username, u.role, u.email, u.totp_enabled
          FROM admin_api_tokens t
          JOIN users u ON u.id = t.user_id
          WHERE t.token_hash = ?
@@ -164,7 +164,7 @@ pub async fn load_active_bearer_token(
     .await?;
 
     Ok(row.and_then(
-        |(token_id, token_prefix, scopes_json, user_id, username, role_str)| {
+        |(token_id, token_prefix, scopes_json, user_id, username, role_str, email, totp_enabled)| {
             Role::from_str(&role_str).map(|role| LoadedBearerToken {
                 token_id,
                 token_prefix,
@@ -172,6 +172,8 @@ pub async fn load_active_bearer_token(
                     id: user_id,
                     username,
                     role,
+                    email,
+                    totp_enabled: totp_enabled != 0,
                 },
                 token_hash: token_hash.to_string(),
                 scopes: parse_scopes_json(&scopes_json),

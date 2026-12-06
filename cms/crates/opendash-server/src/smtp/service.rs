@@ -390,9 +390,56 @@ impl SmtpService {
         }
     }
 
+    pub async fn is_password_reset_available(&self) -> bool {
+        if self.recovery.is_safe_mode() {
+            return false;
+        }
+        let Ok(settings) = smtp_store::get_smtp_settings(&self.db).await else {
+            return false;
+        };
+        if !settings.enabled || validate_mailbox(&settings.from_address, "from_address").is_err() {
+            return false;
+        }
+        self.build_attempt_transport(
+            settings.provider,
+            &settings.provider_config,
+            &settings.host,
+            settings.port,
+            settings.tls_mode,
+            &settings.username,
+            settings.secret_ref.as_deref(),
+        )
+        .is_ok()
+    }
+
+    pub async fn send_transactional_email(
+        &self,
+        to_raw: &str,
+        subject: &str,
+        text: &str,
+        html: Option<&str>,
+        reply_to_raw: Option<&str>,
+    ) -> ApiResult<()> {
+        self.send_email_inner(true, to_raw, subject, text, html, reply_to_raw)
+            .await
+    }
+
     pub async fn send_plugin_email(
         &self,
         _plugin_id: &str,
+        to_raw: &str,
+        subject: &str,
+        text: &str,
+        html: Option<&str>,
+        reply_to_raw: Option<&str>,
+    ) -> ApiResult<()> {
+        self.send_email_inner(false, to_raw, subject, text, html, reply_to_raw)
+            .await
+    }
+
+    async fn send_email_inner(
+        &self,
+        require_enabled: bool,
         to_raw: &str,
         subject: &str,
         text: &str,
@@ -405,6 +452,11 @@ impl SmtpService {
             ));
         }
         let settings = smtp_store::get_smtp_settings(&self.db).await?;
+        if require_enabled && !settings.enabled {
+            return Err(ApiError::bad_request(
+                "Chưa cấu hình hoặc chưa bật dịch vụ email.",
+            ));
+        }
         let provider = settings.provider;
         let from = validate_mailbox(&settings.from_address, "from_address")?;
         let to = validate_mailbox(to_raw, "to")?;

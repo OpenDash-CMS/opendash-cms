@@ -46,20 +46,42 @@ pub fn build_contact_delivery_services(
     (secret_store, smtp_service, sheet_sync_service)
 }
 
+pub fn build_auth_secret_store(themes_root: &std::path::Path) -> crate::secrets::AuthSecretStore {
+    let auth_secrets_dir = if std::env::var_os("OPENDASH_DB_PATH").is_some()
+        || std::env::var_os("OPENDASH_DATA_DIR").is_some()
+    {
+        crate::paths::SitePaths::from_env()
+            .map(|p| p.auth_secrets_dir())
+            .unwrap_or_else(|_| std::path::PathBuf::from("database/secrets/auth"))
+    } else {
+        themes_root
+            .parent()
+            .filter(|p| !p.as_os_str().is_empty())
+            .map(|root| root.join("database/secrets/auth"))
+            .unwrap_or_else(|| std::path::PathBuf::from("database/secrets/auth"))
+    };
+    crate::secrets::AuthSecretStore::new(auth_secrets_dir)
+}
+
 pub(crate) fn attach_pre_origin_extensions(
     router: axum::Router<crate::state::AppState>,
     state: &AppState,
     secret_store: crate::secrets::SecretStore,
+    auth_secret_store: crate::secrets::AuthSecretStore,
     smtp_service: crate::smtp::SmtpService,
     sheet_sync_service: crate::contact_sheets::SheetSyncService,
     ext_rate_limiter: crate::routes::extensions::ExtensionRouteRateLimiter,
 ) -> axum::Router<crate::state::AppState> {
     router
         .layer(axum::Extension(secret_store))
+        .layer(axum::Extension(auth_secret_store))
         .layer(axum::Extension(smtp_service))
         .layer(axum::Extension(sheet_sync_service))
         .layer(axum::Extension(state.recovery.clone()))
         .layer(axum::Extension(state.runtime_config.clone()))
+        .layer(axum::Extension(
+            crate::auth::rate_limit::AuthRateLimiter::new(),
+        ))
         .layer(axum::Extension(
             crate::contact::ContactAdmissionLimiter::new(),
         ))
@@ -86,10 +108,12 @@ pub(crate) fn finalize_app_router(
     trusted_is_https: bool,
 ) -> axum::Router {
     let expected_origin_host = expected_host.clone();
+    let auth_secret_store = build_auth_secret_store(&themes_root);
     let router_without_telemetry = attach_pre_origin_extensions(
         router,
         &state,
         secret_store,
+        auth_secret_store,
         smtp_service,
         sheet_sync_service,
         ext_rate_limiter.clone(),

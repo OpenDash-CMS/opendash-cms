@@ -28,18 +28,20 @@ pub async fn list(
         )
     });
     let mut tx = db.begin().await?;
-    let total=sqlx::query_scalar("SELECT COUNT(*) FROM users WHERE (?1 IS NULL OR username LIKE ?1 ESCAPE '\\') AND (?2 IS NULL OR role=?2)").bind(&q).bind(role).fetch_one(&mut *tx).await?;
-    let rows:Vec<(i64,String,String,i64,String)>=sqlx::query_as("SELECT id,username,role,version,strftime('%Y-%m-%dT%H:%M:%SZ',created_at,'unixepoch') AS created_at FROM users WHERE (?1 IS NULL OR username LIKE ?1 ESCAPE '\\') AND (?2 IS NULL OR role=?2) ORDER BY id LIMIT ?3 OFFSET ?4").bind(&q).bind(role).bind(limit).bind(offset).fetch_all(&mut *tx).await?;
+    let total=sqlx::query_scalar("SELECT COUNT(*) FROM users WHERE (?1 IS NULL OR username LIKE ?1 ESCAPE '\\' OR COALESCE(email,'') LIKE ?1 ESCAPE '\\') AND (?2 IS NULL OR role=?2)").bind(&q).bind(role).fetch_one(&mut *tx).await?;
+    let rows:Vec<(i64,String,String,Option<String>,i64,i64,String)>=sqlx::query_as("SELECT id,username,role,email,totp_enabled,version,strftime('%Y-%m-%dT%H:%M:%SZ',created_at,'unixepoch') AS created_at FROM users WHERE (?1 IS NULL OR username LIKE ?1 ESCAPE '\\' OR COALESCE(email,'') LIKE ?1 ESCAPE '\\') AND (?2 IS NULL OR role=?2) ORDER BY id LIMIT ?3 OFFSET ?4").bind(&q).bind(role).bind(limit).bind(offset).fetch_all(&mut *tx).await?;
     tx.commit().await?;
     Ok(UsersPage {
         items: rows
             .into_iter()
-            .map(|(id, username, role, version, created_at)| {
+            .map(|(id, username, role, email, totp_enabled, version, created_at)| {
                 Ok(UserSummary {
                     id,
                     username,
                     role: Role::from_str(&role)
                         .ok_or_else(|| ApiError::internal("Invalid role."))?,
+                    email,
+                    totp_enabled: totp_enabled != 0,
                     version,
                     created_at,
                 })

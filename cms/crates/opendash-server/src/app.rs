@@ -222,6 +222,7 @@ pub fn build_router_with_telemetry(
         .route("/auth/login", post(auth_login))
         .route("/auth/me", get(auth_me))
         .route("/auth/logout", post(auth_logout))
+        .merge(crate::routes::auth_security::router())
         .route("/api/customer/register", post(crate::routes::customer_auth::customer_register).layer(DefaultBodyLimit::max(4096)))
         .route("/api/customer/login", post(crate::routes::customer_auth::customer_login).layer(DefaultBodyLimit::max(4096)))
         .route("/api/customer/me", get(crate::routes::customer_auth::customer_me).patch(crate::routes::customer_auth::customer_patch_me).layer(DefaultBodyLimit::max(64 * 1024)))

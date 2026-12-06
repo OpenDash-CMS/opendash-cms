@@ -545,8 +545,8 @@ pub async fn load_active_oauth_access_token(
     db: &SqlitePool,
     token_hash: &str,
 ) -> Result<Option<LoadedBearerToken>, sqlx::Error> {
-    let row = sqlx::query_as::<_, (String, String, String, i64, String, String)>(
-        "SELECT t.id, 'od_oat_' || substr(t.id, 5, 8), t.scopes_json, u.id, u.username, u.role
+    let row = sqlx::query_as::<_, (String, String, String, i64, String, String, Option<String>, i64)>(
+        "SELECT t.id, 'od_oat_' || substr(t.id, 5, 8), t.scopes_json, u.id, u.username, u.role, u.email, u.totp_enabled
          FROM oauth_tokens t
          JOIN oauth_clients c ON c.client_id = t.client_id
          JOIN users u ON u.id = t.user_id
@@ -561,7 +561,7 @@ pub async fn load_active_oauth_access_token(
     .await?;
 
     Ok(row.and_then(
-        |(token_id, token_prefix, scopes_json, user_id, username, role_str)| {
+        |(token_id, token_prefix, scopes_json, user_id, username, role_str, email, totp_enabled)| {
             Role::from_str(&role_str).map(|role| {
                 let scopes = parse_scopes_json(&scopes_json)
                     .into_iter()
@@ -574,6 +574,8 @@ pub async fn load_active_oauth_access_token(
                         id: user_id,
                         username,
                         role,
+                        email,
+                        totp_enabled: totp_enabled != 0,
                     },
                     token_hash: token_hash.to_string(),
                     scopes,
