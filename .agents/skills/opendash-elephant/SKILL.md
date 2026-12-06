@@ -18,7 +18,7 @@ description: Nạp ngữ cảnh kiến trúc, hợp đồng lõi, ranh giới co
    - `cms/crates/opendash-core/`: Thuần Rust (`serde`, `serde_json`, `url`), chứa domain types, validators (`id`, `registry`, `hooks`, `content`, `builder`, `theme`, `plugin`, `contact`, `backup`, `admin_extensions`). Tuyệt đối không chứa I/O, HTTP hay SQL.
    - `cms/crates/opendash-server/src/storage/`: Sở hữu **100% câu lệnh `sqlx::query*` và `sqlx::raw_sql`**. Không viết SQL trực tiếp trong `routes/`.
    - `cms/crates/opendash-server/src/routes/`: Chỉ thực hiện guard xác thực/CSRF (`require_session`, `require_admin`, `require_session_with_csrf`, `require_admin_with_csrf`), admission lease (`AdmittedMutation` từ `SiteCoordinator`), kiểm tra input và ánh xạ HTTP response.
-   - `cms/admin/src/`: React 18 + TypeScript + Vite + Tailwind CSS v4. Mọi lời gọi `fetch` đi qua `cms/admin/src/api/client.ts`; giữ bản nháp qua `EditorDraftStore` khi gặp `401`/`412`.
+   - `cms/admin/src/`: React 18 + TypeScript + Vite + Tailwind CSS v4. Mọi lời gọi `fetch` đi qua `cms/admin/src/api/client.ts`, giữ bản nháp qua `EditorDraftStore` khi gặp `401`/`412`, và giao diện tuân thủ chuẩn Style A trong [`docs/contracts/ADMIN_UI_STYLE_A.md`](../../../docs/contracts/ADMIN_UI_STYLE_A.md).
 3. **Runtime Plugin & Giao thức ABI ([`docs/contracts/PLUGIN_ABI.md`](../../../docs/contracts/PLUGIN_ABI.md)):**
    - Chạy WebAssembly qua **Wasmi (`=2.0.0`)** trong tiến trình worker cô lập (`--plugin-worker`), giới hạn fuel, bộ nhớ 16 MiB, deadline 5s, DNS-pinned HTTP egress và `StagedCommitGuard`.
 
@@ -34,6 +34,7 @@ Khi khởi chạy `/egm-review` hoặc `/egm-review-loop` cho một Design Spec 
   - [`docs/contracts/PLUGIN_ABI.md`](../../../docs/contracts/PLUGIN_ABI.md) *(chỉ khi spec đụng plugin, Wasmi worker hoặc hooks)*
   - [`docs/contracts/M8_WRITER_INVENTORY.md`](../../../docs/contracts/M8_WRITER_INVENTORY.md) *(chỉ khi spec thêm/sửa write endpoints, mutations hoặc admission lease)*
   - [`docs/contracts/UNIFIED_FIELD_SCHEMA.md`](../../../docs/contracts/UNIFIED_FIELD_SCHEMA.md) *(chỉ khi spec đụng fields, blocks hoặc CPT schemas)*
+  - [`docs/contracts/ADMIN_UI_STYLE_A.md`](../../../docs/contracts/ADMIN_UI_STYLE_A.md) *(bắt buộc khi spec thêm hoặc sửa giao diện trong `cms/admin/src/`)*
   - [`docs/architecture/CMS_ARCHITECTURE.md`](../../../docs/architecture/CMS_ARCHITECTURE.md) / [`docs/architecture/TECH_STACK.md`](../../../docs/architecture/TECH_STACK.md) *(chỉ khi spec đổi kiến trúc hoặc dependency)*
 
 ### 2.1. Quy tắc Tối ưu Token & Ngân sách Ngữ cảnh EGM

@@ -1,4 +1,37 @@
 import React, { useEffect, useRef } from 'react';
+import { __ } from '../i18n/index.tsx';
+import { AdminButton } from './AdminPrimitives.tsx';
+
+export interface ModalDialogHeaderProps {
+  title: React.ReactNode;
+  onClose: () => void;
+  busy?: boolean;
+  actions?: React.ReactNode;
+}
+
+export const ModalDialogHeader: React.FC<ModalDialogHeaderProps> = ({
+  title,
+  onClose,
+  busy = false,
+  actions,
+}) => (
+  <div className="mb-4 flex items-start justify-between gap-2">
+    <h3 className="text-base font-semibold text-zinc-950">{title}</h3>
+    <div className="flex shrink-0 items-center gap-1.5">
+      {actions}
+      <AdminButton
+        variant="ghost"
+        size="sm"
+        disabled={busy}
+        onClick={onClose}
+        aria-label={__("Close")}
+      >
+        <span aria-hidden="true">×</span>
+      </AdminButton>
+    </div>
+  </div>
+);
+
 export function ModalDialog({
   children,
   onClose,
