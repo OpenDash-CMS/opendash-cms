@@ -119,7 +119,7 @@ impl ThemeCompositionCache {
 }
 
 impl CompiledCsecComposition {
-    pub(crate) fn part_expansions(&self) -> usize {
+    pub fn part_expansions(&self) -> usize {
         self.part_expansions
     }
     /// Renders the C-SEC shell before substituting sanitized entry HTML.
@@ -138,7 +138,7 @@ impl CompiledCsecComposition {
 
     /// Public Builder composition can contain multiple independently compiled
     /// theme segments; all of them consume the same request-local fuel.
-    pub(crate) fn render_with_remaining_fuel(
+    pub fn render_with_remaining_fuel(
         &self,
         context: Value,
         sanitized_content_html: Option<&str>,
@@ -154,7 +154,7 @@ impl CompiledCsecComposition {
 
     /// Renders the compiled theme shell with host-configured date/timezone formatting
     /// while sharing the request-local fuel budget.
-    pub(crate) fn render_with_config_and_remaining_fuel(
+    pub fn render_with_config_and_remaining_fuel(
         &self,
         context: Value,
         sanitized_content_html: Option<&str>,
@@ -173,7 +173,7 @@ impl CompiledCsecComposition {
         result
     }
 
-    pub(crate) fn render_with_config_and_budget(
+    pub fn render_with_config_and_budget(
         &self,
         context: Value,
         sanitized_content_html: Option<&str>,
@@ -189,7 +189,7 @@ impl CompiledCsecComposition {
         )
     }
 
-    pub(crate) fn render_with_config_budget_and_queries(
+    pub fn render_with_config_budget_and_queries(
         &self,
         context: Value,
         sanitized_content_html: Option<&str>,

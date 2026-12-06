@@ -89,20 +89,20 @@ pub(crate) fn update_depths_from_tag_prefix(
 }
 
 #[derive(Debug, Clone)]
-pub(crate) struct HtmlBodyScanner {
+pub struct HtmlBodyScanner {
     pub(crate) state: HtmlScanState,
     pub(crate) depths: HtmlNestingDepths,
 }
 
 impl HtmlBodyScanner {
-    pub(crate) fn new() -> Self {
+    pub fn new() -> Self {
         Self {
             state: HtmlScanState::Body,
             depths: HtmlNestingDepths::default(),
         }
     }
 
-    pub(crate) fn consume(&mut self, byte: u8) {
+    pub fn consume(&mut self, byte: u8) {
         if byte == b'>'
             && let HtmlScanState::Tag {
                 quote: None,
@@ -115,7 +115,7 @@ impl HtmlBodyScanner {
         self.state = self.state.clone().consume(byte);
     }
 
-    pub(crate) fn is_safe_container_body(&self) -> bool {
+    pub fn is_safe_container_body(&self) -> bool {
         self.state == HtmlScanState::Body && self.depths.is_zero()
     }
 }

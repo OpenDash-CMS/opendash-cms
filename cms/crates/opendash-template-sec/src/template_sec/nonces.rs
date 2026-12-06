@@ -206,7 +206,7 @@ pub struct RenderBudget {
 /// edge occurrences and the active canonical-key stack before rendering.
 /// Every contiguous C-SEC segment debits the same remaining fuel.
 #[derive(Debug)]
-pub(crate) struct PreviewCompositionBudget {
+pub struct PreviewCompositionBudget {
     pub transient_part_documents:
         std::collections::BTreeMap<String, opendash_core::builder::BuilderDocument>,
     pub editable_part_key: Option<String>,
@@ -229,11 +229,11 @@ pub(crate) struct PreviewCompositionBudget {
 }
 
 impl PreviewCompositionBudget {
-    pub(crate) fn new() -> Self {
+    pub fn new() -> Self {
         Self::default()
     }
 
-    pub(crate) fn with_render_budget(rb: RenderBudget) -> Self {
+    pub fn with_render_budget(rb: RenderBudget) -> Self {
         Self {
             fuel_remaining: rb.fuel_remaining,
             html_bytes_used: rb.html_bytes_used,
@@ -256,7 +256,7 @@ impl PreviewCompositionBudget {
         }
     }
 
-    pub(crate) fn as_render_budget(&self) -> RenderBudget {
+    pub fn as_render_budget(&self) -> RenderBudget {
         RenderBudget {
             fuel_remaining: self.fuel_remaining,
             html_bytes_used: self.html_bytes_used,
@@ -275,7 +275,7 @@ impl PreviewCompositionBudget {
         }
     }
 
-    pub(crate) fn sync_from_render_budget(&mut self, rb: &RenderBudget) {
+    pub fn sync_from_render_budget(&mut self, rb: &RenderBudget) {
         self.fuel_remaining = rb.fuel_remaining;
         self.html_bytes_used = rb.html_bytes_used;
         self.builder_lists_used = rb.builder_lists_used;

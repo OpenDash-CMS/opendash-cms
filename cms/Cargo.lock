@@ -2117,6 +2117,7 @@ dependencies = [
  "opendash-core",
  "opendash-embedded-assets",
  "opendash-migrations",
+ "opendash-template-sec",
  "reqwest",
  "rustls",
  "rustls-pemfile",
@@ -2134,6 +2135,20 @@ dependencies = [
  "webp",
  "windows-sys 0.61.2",
  "zip",
+]
+
+[[package]]
+name = "opendash-template-sec"
+version = "0.1.1"
+dependencies = [
+ "argon2",
+ "jiff",
+ "minijinja",
+ "opendash-core",
+ "serde",
+ "serde_json",
+ "sha2 0.10.9",
+ "url",
 ]
 
 [[package]]

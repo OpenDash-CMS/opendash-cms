@@ -4,7 +4,7 @@ use super::*;
 /// `<link>`, `<!doctype>`, `<form>`, `on*`, `javascript:`/`data:` URLs, `formaction`/`action`,
 /// and unsafe `style="..."` CSS (`url()`, `expression()`, `@import`, etc.).
 
-pub(crate) fn validate_untrusted_extension_html_fragment(src: &str) -> Result<(), &'static str> {
+pub fn validate_untrusted_extension_html_fragment(src: &str) -> Result<(), &'static str> {
     let lower = src.to_ascii_lowercase();
     for forbidden_prefix in ["<style", "</style", "<meta", "<link", "<!doctype"] {
         let mut cursor = 0;

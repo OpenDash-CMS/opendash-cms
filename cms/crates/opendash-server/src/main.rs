@@ -21,7 +21,7 @@ mod contact;
 mod contact_sheets;
 mod content_render;
 mod dev_mode;
-mod document;
+pub(crate) use opendash_template_sec::{document, template_sec};
 mod error;
 mod field_hydrate;
 mod hooks;
@@ -55,7 +55,6 @@ mod smtp;
 mod state;
 mod storage;
 mod storage_migration;
-mod template_sec;
 mod theme;
 
 use std::{

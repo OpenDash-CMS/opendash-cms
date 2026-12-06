@@ -32,7 +32,7 @@ pub use trusted_env::*;
 mod trusted_block_env;
 pub use trusted_block_env::*;
 mod trusted_loader;
-pub(crate) use trusted_loader::*;
+pub use trusted_loader::*;
 mod theme_form_checks;
 pub use theme_form_checks::*;
 mod theme_html_walker;

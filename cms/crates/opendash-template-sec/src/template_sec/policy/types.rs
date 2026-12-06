@@ -162,7 +162,7 @@ impl ThemeUrlPolicy {
         }
     }
 
-    pub(crate) fn from_option_keys(keys: impl IntoIterator<Item = String>) -> Self {
+    pub fn from_option_keys(keys: impl IntoIterator<Item = String>) -> Self {
         Self::new(
             keys.into_iter()
                 .map(|key| format!("options.{key}"))
@@ -172,7 +172,7 @@ impl ThemeUrlPolicy {
         )
     }
 
-    pub(crate) fn from_option_specs(
+    pub fn from_option_specs(
         theme_options: &[opendash_core::field_schema::FieldSpec],
         declared_assets: BTreeSet<String>,
     ) -> Self {
@@ -207,7 +207,7 @@ impl ThemeUrlPolicy {
         }
     }
 
-    pub(crate) fn with_block_loader_templates(
+    pub fn with_block_loader_templates(
         mut self,
         loader_templates: BTreeMap<String, String>,
     ) -> Self {
@@ -215,14 +215,14 @@ impl ThemeUrlPolicy {
         self
     }
 
-    pub(crate) fn without_cpt_entry_fields(&self) -> Self {
+    pub fn without_cpt_entry_fields(&self) -> Self {
         let mut copy = self.clone();
         copy.entry_field_nodes.clear();
         copy.taxonomy_term_nodes.clear();
         copy
     }
 
-    pub(crate) fn with_cpt_entry_fields(
+    pub fn with_cpt_entry_fields(
         &self,
         fields: &[opendash_core::field_schema::FieldSpec],
     ) -> Self {
@@ -239,7 +239,7 @@ impl ThemeUrlPolicy {
         copy
     }
 
-    pub(crate) fn with_taxonomy_term_fields(
+    pub fn with_taxonomy_term_fields(
         &self,
         fields: &[opendash_core::field_schema::FieldSpec],
     ) -> Self {
@@ -256,7 +256,7 @@ impl ThemeUrlPolicy {
         copy
     }
 
-    pub(crate) fn with_custom_options_pages(
+    pub fn with_custom_options_pages(
         &self,
         pages: &BTreeMap<String, Vec<opendash_core::field_schema::FieldSpec>>,
     ) -> Self {
@@ -275,7 +275,7 @@ impl ThemeUrlPolicy {
         copy
     }
 
-    pub(crate) fn with_extra_site_and_theme_options(
+    pub fn with_extra_site_and_theme_options(
         &self,
         extra_site: &[opendash_core::field_schema::FieldSpec],
         extra_theme: &[opendash_core::field_schema::FieldSpec],

@@ -75,7 +75,7 @@ pub(crate) fn restricted_environment_core() -> Environment<'static> {
     env
 }
 
-pub(crate) fn install_dynamic_formatting_handlers(
+pub fn install_dynamic_formatting_handlers(
     env: &mut Environment<'_>,
     cfg: &RenderFormattingConfig,
 ) {
@@ -202,7 +202,7 @@ pub fn validate_template_csec_with_theme_urls(
     validate_template_csec_with_usage_flags(name, source, policy, false, false, false).map(|_| ())
 }
 
-pub(crate) fn is_taxonomy_target_name(name: &str) -> bool {
+pub fn is_taxonomy_target_name(name: &str) -> bool {
     let clean = name.strip_prefix("templates/").unwrap_or(name);
     name == "taxonomy"
         || name.starts_with("taxonomy:")

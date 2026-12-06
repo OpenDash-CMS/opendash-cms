@@ -195,7 +195,7 @@ fn collect_od_parts_in_stmts<'a>(stmts: &[Stmt<'a>], out: &mut Vec<String>) {
     }
 }
 
-pub(crate) fn preview_csec_part_keys_with_loader(
+pub fn preview_csec_part_keys_with_loader(
     name: &str,
     source: &str,
     loader_templates: &BTreeMap<String, String>,
@@ -333,7 +333,7 @@ pub(crate) fn validate_and_build_loader_composition(
 }
 
 #[allow(clippy::too_many_arguments)]
-pub(crate) fn render_plugin_csec_template_with_cache(
+pub fn render_plugin_csec_template_with_cache(
     plugin_id: &str,
     rel_path: &str,
     source: &str,

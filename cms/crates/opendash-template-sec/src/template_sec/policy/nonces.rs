@@ -261,7 +261,7 @@ impl IconNonceTable {
     }
 }
 
-pub(crate) fn register_core_icon_in_budget(
+pub fn register_core_icon_in_budget(
     budget: &mut super::RenderBudget,
     name: &str,
     class: Option<&str>,

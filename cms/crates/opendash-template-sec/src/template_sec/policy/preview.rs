@@ -206,7 +206,7 @@ pub(crate) fn render_preview_csec_fragment_with_loader_and_config(
 }
 
 #[allow(clippy::too_many_arguments)]
-pub(crate) fn render_preview_csec_fragment_with_loader_config_and_queries(
+pub fn render_preview_csec_fragment_with_loader_config_and_queries(
     name: &str,
     source: &str,
     context: Value,

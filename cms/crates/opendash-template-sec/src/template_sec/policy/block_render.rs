@@ -14,7 +14,7 @@ pub(crate) fn generate_richtext_nonce() -> Result<String, &'static str> {
     Ok(nonce)
 }
 
-pub(crate) fn extract_spacing_breakpoint_values(
+pub fn extract_spacing_breakpoint_values(
     val: Option<&serde_json::Value>,
     fallback: Option<opendash_core::field_schema::SpacingValue>,
     responsive: bool,
@@ -53,7 +53,7 @@ pub(crate) fn extract_spacing_breakpoint_values(
     }
 }
 
-pub(crate) fn spacing_field_tailwind_classes(
+pub fn spacing_field_tailwind_classes(
     val: Option<&serde_json::Value>,
     fallback: Option<opendash_core::field_schema::SpacingValue>,
     responsive: bool,

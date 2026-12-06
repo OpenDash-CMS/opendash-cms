@@ -239,7 +239,7 @@ pub fn normalize_document_with_policy(
                     for (k, v) in attrs {
                         if k == "lang" {
                             let trimmed = v.trim();
-                            if crate::storage::settings::valid_content_language(trimmed) {
+                            if opendash_core::id::valid_bcp47_tag(trimmed) {
                                 html_lang = Some(trimmed.to_owned());
                             }
                         } else if k == "dir" {

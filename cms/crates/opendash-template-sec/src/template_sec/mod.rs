@@ -2,7 +2,7 @@ mod block_validator;
 mod cache;
 mod composition;
 mod css;
-pub(crate) mod css_trust;
+pub mod css_trust;
 mod filters;
 mod image_nonces;
 mod nonces;

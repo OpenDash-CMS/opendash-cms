@@ -15,6 +15,7 @@ path = "src/main.rs"
 opendash-core = { path = "../opendash-core" }
 opendash-embedded-assets = { path = "../opendash-embedded-assets" }
 opendash-migrations = { path = "../opendash-migrations" }
+opendash-template-sec = { path = "../opendash-template-sec" }
 age = { workspace = true }
 argon2 = { workspace = true }
 axum = { workspace = true }

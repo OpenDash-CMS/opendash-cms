@@ -4,6 +4,7 @@ members = [
     "crates/opendash-core",
     "crates/opendash-embedded-assets",
     "crates/opendash-migrations",
+    "crates/opendash-template-sec",
     "crates/opendash-server",
     "crates/opendash-plugin-sdk",
 ]
