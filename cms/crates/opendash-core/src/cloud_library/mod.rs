@@ -47,6 +47,13 @@ pub const FORBIDDEN_CLOUD_BLOCKS: &[&str] = &[
     "core/site-brand",
     "core/video",
     "core/html",
+    "core/toc",
+    "core/breadcrumbs",
+    "core/language-switcher",
+    "core/archive-description",
+    "core/archive-featured-image",
+    "core/entry-nav",
+    "core/search-form",
 ];
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]

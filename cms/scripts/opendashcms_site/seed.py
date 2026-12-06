@@ -2,9 +2,11 @@
 import copy
 import json
 import secrets
+import subprocess
+import sys
 from urllib.parse import urlsplit
 
-from . import FIXTURE_ID, RUNTIME, THEME, THEME_ID
+from . import FIXTURE_ID, ROOT, RUNTIME, THEME, THEME_ID
 from .api import running_server
 from .fixtures import inspect_live, load_fixture, package_theme
 from .receipts import fresh_root, public_receipt, write_receipt
@@ -253,8 +255,9 @@ def _seed_menus_and_options(api, fixture, entries, terms):
         [
             _entry_item('nav_features', 0, 'Features', entries['page:features']['id']),
             _entry_item('nav_docs', 1, 'Docs', entries['doc:quickstart']['id']),
-            _term_item('nav_showcase', 2, 'Showcase', terms['showcase_category:themes']['id']),
-            _entry_item('nav_blog', 3, 'Blog', entries['page:blog']['id']),
+            _entry_item('nav_templates', 2, 'Templates', entries['page:templates']['id']),
+            _term_item('nav_showcase', 3, 'Showcase', terms['showcase_category:themes']['id']),
+            _entry_item('nav_blog', 4, 'Blog', entries['page:blog']['id']),
         ],
     )
 
@@ -285,8 +288,9 @@ def _seed_menus_and_options(api, fixture, entries, terms):
         'Footer Product',
         [
             _entry_item('fp_features', 0, 'Architecture & Features', entries['page:features']['id']),
-            _term_item('fp_showcase', 1, 'Themes Showcase', terms['showcase_category:themes']['id']),
-            _entry_item('fp_download', 2, 'Download Binary', entries['page:download']['id']),
+            _entry_item('fp_templates', 1, 'Cloud Template Library', entries['page:templates']['id']),
+            _term_item('fp_showcase', 2, 'Themes Showcase', terms['showcase_category:themes']['id']),
+            _entry_item('fp_download', 3, 'Download Binary', entries['page:download']['id']),
         ],
     )
     menus['footer_developers'] = _create_menu(
@@ -434,6 +438,20 @@ def seed(binary, name, runtime_base=RUNTIME):
     def stage(value):
         receipt['stage'] = value
         write_receipt(site, receipt)
+
+    cloud_src = ROOT / 'cms/cloud-library'
+    if (cloud_src / 'items').is_dir():
+        subprocess.run(
+            [
+                sys.executable,
+                str(ROOT / 'cms/scripts/build-cloud-library.py'),
+                '--source-dir',
+                str(cloud_src),
+                '--output-dir',
+                str(site / 'cloud-library/v1'),
+            ],
+            check=True,
+        )
 
     stage('created')
     try:

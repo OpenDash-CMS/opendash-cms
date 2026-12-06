@@ -99,6 +99,34 @@ fn package_validation_blocks_non_core_forbidden_and_leaked_media_ids() {
         Err(CloudLibraryError::ForbiddenBlock(ref id)) if id == "core/list"
     ));
 
+    // Builder V2 context-bound & site-chrome blocks (e.g. core/toc, core/breadcrumbs) must be rejected even in page templates
+    let cat_v2 = sample_catalog(&["core/section", "core/toc", "core/breadcrumbs"], Vec::new());
+    for forbidden_v2 in ["core/toc", "core/breadcrumbs"] {
+        let v2_bad: CloudTemplatePackageRawV1 = serde_json::from_value(json!({
+            "schema_version": 1,
+            "slug": "forbidden-v2",
+            "title": "Forbidden V2 Block",
+            "kind": "page",
+            "category": "landing",
+            "assets": [],
+            "document": {
+                "schema_version": 1,
+                "blocks": [{
+                    "id": "sec-1",
+                    "block_id": "core/section",
+                    "props": {},
+                    "children": [{"id": "blk-1", "block_id": forbidden_v2, "props": {}}]
+                }]
+            }
+        }))
+        .unwrap();
+        let parsed_v2 = parse_template_package(v2_bad, "0.1.1").unwrap();
+        assert!(matches!(
+            validate_template_package_assets(&parsed_v2, Some(&cat_v2)),
+            Err(CloudLibraryError::ForbiddenBlock(ref id)) if id == forbidden_v2
+        ));
+    }
+
     // Section containing core/pattern-ref or custom theme block must be rejected
     let custom_pkg: CloudTemplatePackageRawV1 = serde_json::from_value(json!({
         "schema_version": 1,
