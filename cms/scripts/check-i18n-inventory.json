@@ -1222,30 +1222,6 @@
       "format_note": "Preserve Rust interpolation fields and literal MiniJinja/HTML/CSS syntax. Keep interpolated key/path/source-line/snippet opaque; translate reviewed fixed template fragments only."
     },
     {
-      "id": "e9dfcda226920ce65a20f111",
-      "disposition": "internal-only",
-      "reason": "This exact source is CLI/MCP-only or raw text is discarded by the stated caller before display. No file/directory-wide exemption.",
-      "consumer": "Dev Mode startup guards/mount validation -> main.rs startup failure before Admin exists",
-      "source": "cms/crates/opendash-server/src/dev_mode/service.rs:20",
-      "symbol": "validate_startup_guards",
-      "en": "Cannot start Dev Mode (--dev-theme/--dev-plugin) while recovery_safe_mode is enabled.",
-      "vi": "Không thể khởi chạy Dev Mode (--dev-theme/--dev-plugin) khi recovery_safe_mode đang bật.",
-      "scanner_false_negative": false,
-      "raw_message": "Không thể khởi chạy Dev Mode (--dev-theme/--dev-plugin) khi recovery_safe_mode đang bật."
-    },
-    {
-      "id": "0585bd01e9bd223c66957d02",
-      "disposition": "internal-only",
-      "reason": "This exact source is CLI/MCP-only or raw text is discarded by the stated caller before display. No file/directory-wide exemption.",
-      "consumer": "Dev Mode startup guards/mount validation -> main.rs startup failure before Admin exists",
-      "source": "cms/crates/opendash-server/src/dev_mode/service.rs:26",
-      "symbol": "validate_startup_guards",
-      "en": "Cannot start Dev Mode while trusted_public_origin is configured; use it locally or pass --allow-dev-remote.",
-      "vi": "Từ chối khởi chạy Dev Mode khi trusted_public_origin đã được cấu hình; chỉ dùng cục bộ hoặc truyền thêm --allow-dev-remote.",
-      "scanner_false_negative": false,
-      "raw_message": "Từ chối khởi chạy Dev Mode khi trusted_public_origin đã được cấu hình; chỉ dùng cục bộ hoặc truyền thêm --allow-dev-remote."
-    },
-    {
       "id": "cd42e01d7145a977927b5721",
       "disposition": "internal-only",
       "reason": "This exact source is CLI/MCP-only or raw text is discarded by the stated caller before display. No file/directory-wide exemption.",
@@ -3719,6 +3695,302 @@
       "vi": "default_term_in_use: Không thể xóa term mặc định của phân loại.",
       "line": null,
       "placeholder_policy": "No format placeholders."
+    },
+    {
+      "id": "ed8d1c29ff097ea5728cfcac",
+      "disposition": "internal-only",
+      "reason": "This exact source is CLI/MCP-only or raw text is discarded by the stated caller before display. No file/directory-wide exemption.",
+      "consumer": "CLI subcommand validation/probe -> terminal stderr before HTTP or Admin starts",
+      "source": "cms/crates/opendash-server/src/cli_setup/mod.rs:56",
+      "raw_message": "Port for {flag_label} must be 1..=65535."
+    },
+    {
+      "id": "e5e6edbeddb9e1506347fd2e",
+      "disposition": "internal-only",
+      "reason": "This exact source is CLI/MCP-only or raw text is discarded by the stated caller before display. No file/directory-wide exemption.",
+      "consumer": "CLI subcommand validation/probe -> terminal stderr before HTTP or Admin starts",
+      "source": "cms/crates/opendash-server/src/cli_setup/mod.rs:98",
+      "raw_message": "Missing directory path in '{}'."
+    },
+    {
+      "id": "1b677190250d2843933e8474",
+      "disposition": "internal-only",
+      "reason": "This exact source is CLI/MCP-only or raw text is discarded by the stated caller before display. No file/directory-wide exemption.",
+      "consumer": "CLI subcommand validation/probe -> terminal stderr before HTTP or Admin starts",
+      "source": "cms/crates/opendash-server/src/cli_setup/mod.rs:151",
+      "raw_message": "Missing directory path after '--dev-theme='."
+    },
+    {
+      "id": "150e7982c8b18c05c24d2d37",
+      "disposition": "internal-only",
+      "reason": "This exact source is CLI/MCP-only or raw text is discarded by the stated caller before display. No file/directory-wide exemption.",
+      "consumer": "CLI subcommand validation/probe -> terminal stderr before HTTP or Admin starts",
+      "source": "cms/crates/opendash-server/src/cli_setup/mod.rs:163",
+      "raw_message": "Missing directory path after '--dev-plugin='."
+    },
+    {
+      "id": "4b39a44b11fe5183f985c552",
+      "disposition": "internal-only",
+      "reason": "This exact source is CLI/MCP-only or raw text is discarded by the stated caller before display. No file/directory-wide exemption.",
+      "consumer": "CLI subcommand validation/probe -> terminal stderr before HTTP or Admin starts",
+      "source": "cms/crates/opendash-server/src/cli_setup/mod.rs:168",
+      "raw_message": "Unknown argument '{}'. Run 'opendash --help' for usage."
+    },
+    {
+      "id": "53cbbf334ab7376fc00bb2dd",
+      "disposition": "internal-only",
+      "reason": "This exact source is CLI/MCP-only or raw text is discarded by the stated caller before display. No file/directory-wide exemption.",
+      "consumer": "CLI subcommand validation/probe -> terminal stderr before HTTP or Admin starts",
+      "source": "cms/crates/opendash-server/src/cli_setup/mod.rs:270",
+      "raw_message": "Invalid argument '{}'. Usage: opendash init [dir] [--port <u16>] [--origin <url>] [--force]"
+    },
+    {
+      "id": "ef4559ae4edb9fecea13ab56",
+      "disposition": "internal-only",
+      "reason": "This exact source is CLI/MCP-only or raw text is discarded by the stated caller before display. No file/directory-wide exemption.",
+      "consumer": "CLI subcommand validation/probe -> terminal stderr before HTTP or Admin starts",
+      "source": "cms/crates/opendash-server/src/cli_setup/mod.rs:287",
+      "raw_message": "Target path '{}' exists and is not a directory."
+    },
+    {
+      "id": "b2b2e0a6a87c4ebf8f4d1b47",
+      "disposition": "internal-only",
+      "reason": "This exact source is CLI/MCP-only or raw text is discarded by the stated caller before display. No file/directory-wide exemption.",
+      "consumer": "CLI subcommand validation/probe -> terminal stderr before HTTP or Admin starts",
+      "source": "cms/crates/opendash-server/src/cli_setup/mod.rs:306",
+      "raw_message": "Managed path '{}' exists and is not a directory."
+    },
+    {
+      "id": "651bc5adbd24c3332ffc2c8e",
+      "disposition": "internal-only",
+      "reason": "This exact source is CLI/MCP-only or raw text is discarded by the stated caller before display. No file/directory-wide exemption.",
+      "consumer": "CLI subcommand validation/probe -> terminal stderr before HTTP or Admin starts",
+      "source": "cms/crates/opendash-server/src/cli_setup/mod.rs:318",
+      "raw_message": "'{}' already exists (pass --force to overwrite site.json; database is never overwritten)."
+    },
+    {
+      "id": "2fffc1932719630c9938f436",
+      "disposition": "internal-only",
+      "reason": "This exact source is CLI/MCP-only or raw text is discarded by the stated caller before display. No file/directory-wide exemption.",
+      "consumer": "CLI subcommand validation/probe -> terminal stderr before HTTP or Admin starts",
+      "source": "cms/crates/opendash-server/src/cli_setup/mod.rs:325",
+      "raw_message": "Failed to stat config/site.json: {err}"
+    },
+    {
+      "id": "cfb75827f69c8d85bcd21c0d",
+      "disposition": "internal-only",
+      "reason": "This exact source is CLI/MCP-only or raw text is discarded by the stated caller before display. No file/directory-wide exemption.",
+      "consumer": "CLI subcommand validation/probe -> terminal stderr before HTTP or Admin starts",
+      "source": "cms/crates/opendash-server/src/cli_setup/probe.rs:77",
+      "raw_message": "Incomplete HTTP chunked size line."
+    },
+    {
+      "id": "bf5b4eeb81916b6e77c0b580",
+      "disposition": "internal-only",
+      "reason": "This exact source is CLI/MCP-only or raw text is discarded by the stated caller before display. No file/directory-wide exemption.",
+      "consumer": "CLI subcommand validation/probe -> terminal stderr before HTTP or Admin starts",
+      "source": "cms/crates/opendash-server/src/cli_setup/probe.rs:89",
+      "raw_message": "Truncated HTTP chunk payload."
+    },
+    {
+      "id": "3b50055c97a3a3950fed2997",
+      "disposition": "internal-only",
+      "reason": "This exact source is CLI/MCP-only or raw text is discarded by the stated caller before display. No file/directory-wide exemption.",
+      "consumer": "CLI subcommand validation/probe -> terminal stderr before HTTP or Admin starts",
+      "source": "cms/crates/opendash-server/src/cli_setup/probe.rs:229",
+      "raw_message": "--timeout-ms must be > 0."
+    },
+    {
+      "id": "b47d97f96e802e2e1f0f16d7",
+      "disposition": "internal-only",
+      "reason": "This exact source is CLI/MCP-only or raw text is discarded by the stated caller before display. No file/directory-wide exemption.",
+      "consumer": "CLI subcommand validation/probe -> terminal stderr before HTTP or Admin starts",
+      "source": "cms/crates/opendash-server/src/cli_setup/upgrade_checks.rs:42",
+      "raw_message": "Missing path after '--db='."
+    },
+    {
+      "id": "f77c43fb4256977e240280df",
+      "disposition": "internal-only",
+      "reason": "This exact source is CLI/MCP-only or raw text is discarded by the stated caller before display. No file/directory-wide exemption.",
+      "consumer": "CLI subcommand validation/probe -> terminal stderr before HTTP or Admin starts",
+      "source": "cms/crates/opendash-server/src/cli_setup/upgrade_checks.rs:47",
+      "raw_message": "Unknown argument '{}'. Usage: opendash check migration --db <temp_sqlite_path>"
+    },
+    {
+      "id": "eb2748fcf5d8aaaee6413eaa",
+      "disposition": "internal-only",
+      "reason": "This exact source is CLI/MCP-only or raw text is discarded by the stated caller before display. No file/directory-wide exemption.",
+      "consumer": "CLI subcommand validation/probe -> terminal stderr before HTTP or Admin starts",
+      "source": "cms/crates/opendash-server/src/cli_setup/upgrade_checks.rs:66",
+      "raw_message": "'{}' must be a regular non-symlink SQLite file."
+    },
+    {
+      "id": "b2b0d294cab33452fd853ce1",
+      "disposition": "internal-only",
+      "reason": "This exact source is CLI/MCP-only or raw text is discarded by the stated caller before display. No file/directory-wide exemption.",
+      "consumer": "CLI subcommand validation/probe -> terminal stderr before HTTP or Admin starts",
+      "source": "cms/crates/opendash-server/src/cli_setup/upgrade_checks.rs:84",
+      "raw_message": "Refusing migration dry-run inside configured site_root '{}'. Copy DB outside site_root."
+    },
+    {
+      "id": "eee119a4d12f33ed66f8b214",
+      "disposition": "internal-only",
+      "reason": "This exact source is CLI/MCP-only or raw text is discarded by the stated caller before display. No file/directory-wide exemption.",
+      "consumer": "CLI subcommand validation/probe -> terminal stderr before HTTP or Admin starts",
+      "source": "cms/crates/opendash-server/src/cli_setup/upgrade_checks.rs:92",
+      "raw_message": "Refusing migration dry-run against live database path."
+    },
+    {
+      "id": "215de9f80b31f1df590fa7ca",
+      "disposition": "internal-only",
+      "reason": "This exact source is CLI/MCP-only or raw text is discarded by the stated caller before display. No file/directory-wide exemption.",
+      "consumer": "CLI subcommand validation/probe -> terminal stderr before HTTP or Admin starts",
+      "source": "cms/crates/opendash-server/src/cli_setup/upgrade_checks.rs:99",
+      "raw_message": "Refusing migration dry-run against OPENDASH_DB_PATH."
+    },
+    {
+      "id": "49756cc2c629fdd8e5479c0a",
+      "disposition": "internal-only",
+      "reason": "This exact source is CLI/MCP-only or raw text is discarded by the stated caller before display. No file/directory-wide exemption.",
+      "consumer": "CLI subcommand validation/probe -> terminal stderr before HTTP or Admin starts",
+      "source": "cms/crates/opendash-server/src/cli_setup/upgrade_checks.rs:145",
+      "raw_message": "Invalid migration filename key '{key}' in manifest migration_checksums."
+    },
+    {
+      "id": "87f3b9786ac65aa62003a44e",
+      "disposition": "internal-only",
+      "reason": "This exact source is CLI/MCP-only or raw text is discarded by the stated caller before display. No file/directory-wide exemption.",
+      "consumer": "CLI subcommand validation/probe -> terminal stderr before HTTP or Admin starts",
+      "source": "cms/crates/opendash-server/src/cli_setup/upgrade_checks.rs:155",
+      "raw_message": "Manifest 'migration_checksums' is empty."
+    },
+    {
+      "id": "4ec1e351693818394d460e9f",
+      "disposition": "internal-only",
+      "reason": "This exact source is CLI/MCP-only or raw text is discarded by the stated caller before display. No file/directory-wide exemption.",
+      "consumer": "CLI subcommand validation/probe -> terminal stderr before HTTP or Admin starts",
+      "source": "cms/crates/opendash-server/src/cli_setup/upgrade_checks.rs:171",
+      "raw_message": "Missing path after '--manifest='."
+    },
+    {
+      "id": "7f230a354d203c7d80419780",
+      "disposition": "internal-only",
+      "reason": "This exact source is CLI/MCP-only or raw text is discarded by the stated caller before display. No file/directory-wide exemption.",
+      "consumer": "CLI subcommand validation/probe -> terminal stderr before HTTP or Admin starts",
+      "source": "cms/crates/opendash-server/src/cli_setup/upgrade_checks.rs:176",
+      "raw_message": "Unknown argument '{}'. Usage: opendash check db-compat --manifest <release-manifest.json>"
+    },
+    {
+      "id": "6eb816abd9ef8294c92bcaec",
+      "disposition": "internal-only",
+      "reason": "This exact source is CLI/MCP-only or raw text is discarded by the stated caller before display. No file/directory-wide exemption.",
+      "consumer": "CLI subcommand validation/probe -> terminal stderr before HTTP or Admin starts",
+      "source": "cms/crates/opendash-server/src/cli_setup/upgrade_checks.rs:196",
+      "raw_message": "Site database must be a regular non-symlink file."
+    },
+    {
+      "id": "f67f9aa24220c349371c8e48",
+      "disposition": "internal-only",
+      "reason": "This exact source is CLI/MCP-only or raw text is discarded by the stated caller before display. No file/directory-wide exemption.",
+      "consumer": "Server bind/config startup guard -> main.rs exits before Admin or public HTTP routes run",
+      "source": "cms/crates/opendash-server/src/config.rs:127",
+      "raw_message": "OPENDASH_PORT phải khác 0."
+    },
+    {
+      "id": "1898d2f52210f8506426db35",
+      "disposition": "internal-only",
+      "reason": "This exact source is CLI/MCP-only or raw text is discarded by the stated caller before display. No file/directory-wide exemption.",
+      "consumer": "Server bind/config startup guard -> main.rs exits before Admin or public HTTP routes run",
+      "source": "cms/crates/opendash-server/src/config.rs:133",
+      "raw_message": "--port phải khác 0."
+    },
+    {
+      "id": "d6845ba5d8392698d0ddcf0a",
+      "disposition": "internal-only",
+      "reason": "This exact source is CLI/MCP-only or raw text is discarded by the stated caller before display. No file/directory-wide exemption.",
+      "consumer": "Server bind/config startup guard -> main.rs exits before Admin or public HTTP routes run",
+      "source": "cms/crates/opendash-server/src/config.rs:166",
+      "raw_message": "OPENDASH_BIND_ADDR không hợp lệ."
+    },
+    {
+      "id": "ab68570e2ab094f93bb0c1cf",
+      "disposition": "internal-only",
+      "reason": "This exact source is CLI/MCP-only or raw text is discarded by the stated caller before display. No file/directory-wide exemption.",
+      "consumer": "Server bind/config startup guard -> main.rs exits before Admin or public HTTP routes run",
+      "source": "cms/crates/opendash-server/src/config.rs:168",
+      "raw_message": "OPENDASH_BIND_ADDR chỉ cho phép 127.0.0.1, ::1, 0.0.0.0 hoặc ::."
+    },
+    {
+      "id": "8ca845faedcc30d7a2be69ae",
+      "disposition": "internal-only",
+      "reason": "This exact source is CLI/MCP-only or raw text is discarded by the stated caller before display. No file/directory-wide exemption.",
+      "consumer": "Server bind/config startup guard -> main.rs exits before Admin or public HTTP routes run",
+      "source": "cms/crates/opendash-server/src/config.rs:176",
+      "raw_message": "listen_ip không hợp lệ."
+    },
+    {
+      "id": "9e493daaaf4690cbc936d3e1",
+      "disposition": "internal-only",
+      "reason": "This exact source is CLI/MCP-only or raw text is discarded by the stated caller before display. No file/directory-wide exemption.",
+      "consumer": "Server bind/config startup guard -> main.rs exits before Admin or public HTTP routes run",
+      "source": "cms/crates/opendash-server/src/config.rs:185",
+      "raw_message": "OPENDASH_BIND_ADDR=0.0.0.0/:: bắt buộc khai báo OPENDASH_PUBLIC_ORIGIN hoặc trusted_public_origin."
+    },
+    {
+      "id": "d77bdc4317e0b9b4e81cc8e8",
+      "disposition": "internal-only",
+      "reason": "This exact source is CLI/MCP-only or raw text is discarded by the stated caller before display. No file/directory-wide exemption.",
+      "consumer": "Server bind/config startup guard -> main.rs exits before Admin or public HTTP routes run",
+      "source": "cms/crates/opendash-server/src/config.rs:190",
+      "raw_message": "OPENDASH_BIND_ADDR=0.0.0.0/:: yêu cầu trusted_public_origin dùng https:// (chỉ cho phép http:// với localhost, 127.0.0.1 hoặc [::1])."
+    },
+    {
+      "id": "67ec43f2a083cc81418b528b",
+      "disposition": "internal-only",
+      "reason": "This exact source is CLI/MCP-only or raw text is discarded by the stated caller before display. No file/directory-wide exemption.",
+      "consumer": "Dev Mode startup guards -> main.rs startup failure before Admin exists",
+      "source": "cms/crates/opendash-server/src/dev_mode/types.rs:512",
+      "raw_message": "Không thể khởi chạy Dev Mode (--dev-theme/--dev-plugin) khi recovery_safe_mode đang bật."
+    },
+    {
+      "id": "3c6243c8c3ee0cafdf89c530",
+      "disposition": "internal-only",
+      "reason": "This exact source is CLI/MCP-only or raw text is discarded by the stated caller before display. No file/directory-wide exemption.",
+      "consumer": "Dev Mode startup guards -> main.rs startup failure before Admin exists",
+      "source": "cms/crates/opendash-server/src/dev_mode/types.rs:521",
+      "raw_message": "Từ chối khởi chạy Dev Mode khi trusted_public_origin hoặc bind container đã được cấu hình; chỉ dùng cục bộ hoặc truyền thêm --allow-dev-remote."
+    },
+    {
+      "id": "704d219d18944f9394d1774b",
+      "disposition": "internal-only",
+      "reason": "This exact source is CLI/MCP-only or raw text is discarded by the stated caller before display. No file/directory-wide exemption.",
+      "consumer": "CLI migration/db-compat preflight -> terminal stderr before HTTP starts",
+      "source": "cms/crates/opendash-server/src/storage/upgrade_checks.rs:33",
+      "raw_message": "Target release manifest contains no migration versions."
+    },
+    {
+      "id": "955fee7ee9c61b16e417f9af",
+      "disposition": "internal-only",
+      "reason": "This exact source is CLI/MCP-only or raw text is discarded by the stated caller before display. No file/directory-wide exemption.",
+      "consumer": "CLI migration/db-compat preflight -> terminal stderr before HTTP starts",
+      "source": "cms/crates/opendash-server/src/storage/upgrade_checks.rs:63",
+      "raw_message": "Database _sqlx_migrations ledger is empty."
+    },
+    {
+      "id": "2a7b921e195bacd38a148dd0",
+      "disposition": "internal-only",
+      "reason": "This exact source is CLI/MCP-only or raw text is discarded by the stated caller before display. No file/directory-wide exemption.",
+      "consumer": "CLI migration/db-compat preflight -> terminal stderr before HTTP starts",
+      "source": "cms/crates/opendash-server/src/storage/upgrade_checks.rs:89",
+      "raw_message": "Database contains incomplete migrations (success = 0): versions {:?}."
+    },
+    {
+      "id": "242eae05414a02a782b0b3ea",
+      "disposition": "internal-only",
+      "reason": "This exact source is CLI/MCP-only or raw text is discarded by the stated caller before display. No file/directory-wide exemption.",
+      "consumer": "CLI migration/db-compat preflight -> terminal stderr before HTTP starts",
+      "source": "cms/crates/opendash-server/src/storage/upgrade_checks.rs:95",
+      "raw_message": "Database contains applied schema versions {:?} absent from target manifest (restore from .odbackup.age into a clean site root instead of rolling back binaries)."
     }
   ]
 }

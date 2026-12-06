@@ -254,6 +254,7 @@ Tất cả icon mới cần dùng (`"play"`, `"list"`) được bổ sung vào `
    - `cms/admin/scripts/test-public-blocks-js.mjs`
    - `cms/crates/opendash-server/src/page/tests/m6_s05_tests/{mod.rs,v2_blocks_test.rs}` *(new test module)*
    - `cms/scripts/universal_builder_v2_e2e.py` *(new)*
+   - `cms/scripts/check-i18n-inventory.json` *(post-merge sync cho 37 CLI/startup error strings & 2 stale entries từ `origin/main` PR `#704`)*
 
 ---
 
@@ -352,6 +353,7 @@ Tất cả icon mới cần dùng (`"play"`, `"list"`) được bổ sung vào `
   - `cms/admin/scripts/test-public-blocks-js.mjs`
   - `cms/crates/opendash-server/src/page/tests/m6_s05_tests/{mod.rs,v2_blocks_test.rs}` *(new)*
   - `cms/scripts/universal_builder_v2_e2e.py` *(new)*
+  - `cms/scripts/check-i18n-inventory.json` *(post-merge sync từ `origin/main` PR `#704`)*
 - **Acceptance Criteria:**
   1. `test-public-blocks-js.mjs` pass 100% cho cả 9 module (`tabs`, `slider`, `gallery`, `share`, `popup` + menu drawer & `summary a[href="#"]` + `pagehide`, `toc`, `embed` facade, `countdown`, `reveal`).
   2. Rust unit tests (`v2_blocks_test.rs`) kiểm chứng đầy đủ Bento `row_span`/`order`/`sticky_offset`, `bg_video`, `drawer_right` + `in_popup`, `sanitize_public_embed_url` (từ chối `http://`, `javascript:`, `127.0.0.1`, `intranet`, port lạ), `core/embed` qua `CoreFallback`, `core/toc`, `core/countdown`, `core/pricing-card`, `core/spec-list`, và `sanitize_richtext` chặn `data-od-*`.
