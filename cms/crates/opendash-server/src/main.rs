@@ -15,6 +15,7 @@ mod cli_logs;
 mod cli_setup;
 mod cli_storage;
 mod cli_theme;
+mod cloud_library;
 mod config;
 mod contact;
 mod contact_sheets;

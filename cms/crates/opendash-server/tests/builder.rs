@@ -22,6 +22,8 @@ mod studio_builder;
 mod studio_container_acl;
 #[path = "builder/studio_preview_api.rs"]
 mod studio_preview_api;
+#[path = "builder/cloud_template_library.rs"]
+mod cloud_template_library;
 #[path = "builder/studio_template_blocks.rs"]
 mod studio_template_blocks;
 #[path = "builder/studio_unified_ast.rs"]

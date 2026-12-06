@@ -9,7 +9,10 @@ use crate::{
     media::{DecodedMedia, GeneratedVariant, MediaStore},
 };
 
-pub async fn find(db: &SqlitePool, id: &str) -> ApiResult<Option<MediaAsset>> {
+pub(crate) async fn find_in_conn<'e, E>(exec: E, id: &str) -> ApiResult<Option<MediaAsset>>
+where
+    E: sqlx::SqliteExecutor<'e>,
+{
     Ok(sqlx::query_as::<_, MediaAsset>(
         "SELECT *, id, COALESCE(content_sha256, id) AS content_sha256, kind, filename, title, alt_text, metadata_version, mime_type,
                 extension, byte_size, width, height, thumb_width, thumb_height, duration_ms,
@@ -18,8 +21,12 @@ pub async fn find(db: &SqlitePool, id: &str) -> ApiResult<Option<MediaAsset>> {
           FROM media_assets WHERE id = ? AND lifecycle_state = 'active'",
     )
     .bind(id)
-    .fetch_optional(db)
+    .fetch_optional(exec)
     .await?)
+}
+
+pub async fn find(db: &SqlitePool, id: &str) -> ApiResult<Option<MediaAsset>> {
+    find_in_conn(db, id).await
 }
 
 #[allow(dead_code)]
@@ -162,24 +169,23 @@ pub async fn save(db: &SqlitePool, asset: &MediaAsset) -> ApiResult<MediaAsset> 
         .ok_or_else(|| ApiError::internal("Không thể tải media vừa lưu."))
 }
 
-/// Resolves content deduplication and allocates a non-colliding `actual_id` in `BEGIN IMMEDIATE`
-/// BEFORE moving staged files to live paths (covering post-replace SHA re-uploads for both
-/// images and videos). Compensates by unlinking promoted files if any write/commit fails.
-pub async fn allocate_or_save_with_variants(
-    db: &SqlitePool,
+/// Transaction-scoped variant of [`allocate_or_save_with_variants`] for compound
+/// writers that combine media promotion with document/entry creation inside one `BEGIN IMMEDIATE` tx.
+/// Returns the resolved [`MediaAsset`] alongside any newly promoted paths so the caller can
+/// unlink `promoted_paths` cleanly if committing the enclosing transaction fails.
+pub(crate) async fn allocate_or_save_with_variants_in_tx(
+    tx: &mut sqlx::Transaction<'_, sqlx::Sqlite>,
     store: &MediaStore,
     template: &MediaAsset,
     stage_path: &Path,
     decoded_image: Option<&DecodedMedia>,
     variants: &[GeneratedVariant],
-) -> ApiResult<MediaAsset> {
+) -> ApiResult<(MediaAsset, Vec<PathBuf>)> {
     let sha = if template.content_sha256.is_empty() {
         template.id.as_str()
     } else {
         template.content_sha256.as_str()
     };
-
-    let mut tx = db.begin_with("BEGIN IMMEDIATE").await?;
 
     if let Some(existing) = sqlx::query_as::<_, MediaAsset>(
         "SELECT *, id, COALESCE(content_sha256, id) AS content_sha256, kind, filename, title, alt_text, metadata_version, mime_type,
@@ -191,19 +197,18 @@ pub async fn allocate_or_save_with_variants(
          LIMIT 1",
     )
     .bind(sha)
-    .fetch_optional(&mut *tx)
+    .fetch_optional(&mut **tx)
     .await?
     {
-        let _ = tx.rollback().await;
         remove_staging_target(stage_path).await;
-        return Ok(existing);
+        return Ok((existing, Vec::new()));
     }
 
     let deleting_same_id: Option<String> = sqlx::query_scalar(
         "SELECT lifecycle_state FROM media_assets WHERE id = ? AND lifecycle_state != 'active'",
     )
     .bind(sha)
-    .fetch_optional(&mut *tx)
+    .fetch_optional(&mut **tx)
     .await?;
     if deleting_same_id.is_some() {
         remove_staging_target(stage_path).await;
@@ -222,13 +227,13 @@ pub async fn allocate_or_save_with_variants(
         let id_taken: Option<i64> =
             sqlx::query_scalar("SELECT 1 FROM media_assets WHERE id = ? LIMIT 1")
                 .bind(&candidate_id)
-                .fetch_optional(&mut *tx)
+                .fetch_optional(&mut **tx)
                 .await?;
         let pending_del: Option<i64> = sqlx::query_scalar(
             "SELECT 1 FROM media_delete_jobs WHERE media_id = ? AND phase != 'finalized' LIMIT 1",
         )
         .bind(&candidate_id)
-        .fetch_optional(&mut *tx)
+        .fetch_optional(&mut **tx)
         .await?;
         if id_taken.is_none() && pending_del.is_none() {
             allocated_id = Some(candidate_id.clone());
@@ -239,7 +244,7 @@ pub async fn allocate_or_save_with_variants(
         allocated_id.ok_or_else(|| ApiError::internal("Could not allocate a unique media ID."))?;
 
     let location = crate::storage::storage_layout::allocate_media_location(
-        &mut tx,
+        tx,
         &store.uploads_root(),
         &template.filename,
         &template.kind,
@@ -247,21 +252,27 @@ pub async fn allocate_or_save_with_variants(
     )
     .await?;
     let located_store = store.with_location(location.clone());
-    let store = &located_store;
-    let promoted: Vec<PathBuf> = match decoded_image {
+    let located_ref = &located_store;
+    let promoted: Vec<PathBuf> = match match decoded_image {
         Some(decoded) => {
-            store
+            located_ref
                 .promote_staged_image_bundle(stage_path, &actual_id, decoded, 1)
-                .await?
+                .await
         }
         None => {
-            store
+            located_ref
                 .promote_staged_video_file(stage_path, &actual_id)
-                .await?
+                .await
+        }
+    } {
+        Ok(paths) => paths,
+        Err(err) => {
+            remove_staging_target(stage_path).await;
+            return Err(err);
         }
     };
 
-    let write_res: ApiResult<()> = async {
+    let write_res: ApiResult<MediaAsset> = async {
         let generation: i64 = sqlx::query_scalar(
             "INSERT INTO media_generations (media_id, next_generation)
              VALUES (?, 2)
@@ -269,7 +280,7 @@ pub async fn allocate_or_save_with_variants(
              RETURNING next_generation - 1",
         )
         .bind(&actual_id)
-        .fetch_one(&mut *tx)
+        .fetch_one(&mut **tx)
         .await?;
 
         let ready_ver = if template.kind == "image" { 1 } else { 0 };
@@ -298,14 +309,14 @@ pub async fn allocate_or_save_with_variants(
         .bind(&template.audio_codec)
         .bind(generation)
         .bind(ready_ver)
-        .execute(&mut *tx)
+        .execute(&mut **tx)
         .await?;
 
         if let Some(location) = &location {
-            crate::storage::storage_layout::set_location(&mut tx, &actual_id, location).await?;
+            crate::storage::storage_layout::set_location(tx, &actual_id, location).await?;
         }
         for v in variants {
-            let rel = store.stored_variant_relative_path(&actual_id, 1, v.spec, v.format)?;
+            let rel = located_ref.stored_variant_relative_path(&actual_id, 1, v.spec, v.format)?;
             sqlx::query(
                 "INSERT INTO media_variants
                  (media_id, version, spec, format, width, height, byte_size, relative_path, sha256)
@@ -319,25 +330,60 @@ pub async fn allocate_or_save_with_variants(
             .bind(v.bytes.len() as i64)
             .bind(rel)
             .bind(&v.sha256)
-            .execute(&mut *tx)
+            .execute(&mut **tx)
             .await?;
         }
 
-        tx.commit().await?;
-        Ok(())
+        find_in_conn(&mut **tx, &actual_id)
+            .await?
+            .ok_or_else(|| ApiError::internal("Không thể tải media vừa lưu."))
     }
     .await;
 
     remove_staging_target(stage_path).await;
-    if let Err(err) = write_res {
+    match write_res {
+        Ok(asset) => Ok((asset, promoted)),
+        Err(err) => {
+            MediaStore::remove_paths_best_effort(&promoted).await;
+            Err(err)
+        }
+    }
+}
+
+/// Resolves content deduplication and allocates a non-colliding `actual_id` in `BEGIN IMMEDIATE`
+/// BEFORE moving staged files to live paths (covering post-replace SHA re-uploads for both
+/// images and videos). Compensates by unlinking promoted files if any write/commit fails.
+pub async fn allocate_or_save_with_variants(
+    db: &SqlitePool,
+    store: &MediaStore,
+    template: &MediaAsset,
+    stage_path: &Path,
+    decoded_image: Option<&DecodedMedia>,
+    variants: &[GeneratedVariant],
+) -> ApiResult<MediaAsset> {
+    let mut tx = db.begin_with("BEGIN IMMEDIATE").await?;
+    let (asset, promoted) = allocate_or_save_with_variants_in_tx(
+        &mut tx,
+        store,
+        template,
+        stage_path,
+        decoded_image,
+        variants,
+    )
+    .await?;
+
+    if promoted.is_empty() {
+        let _ = tx.rollback().await;
+        return Ok(asset);
+    }
+
+    if let Err(err) = tx.commit().await {
         MediaStore::remove_paths_best_effort(&promoted).await;
-        return Err(err);
+        return Err(err.into());
     }
 
     crate::cache::SiteCacheEpoch::global().bump();
-    find(db, &actual_id)
-        .await?
-        .ok_or_else(|| ApiError::internal("Không thể tải media vừa lưu."))
+    Ok(asset)
 }
 
 async fn remove_staging_target(stage_path: &Path) {

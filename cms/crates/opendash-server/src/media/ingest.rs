@@ -6,7 +6,7 @@ use sqlx::SqlitePool;
 
 use crate::{
     error::{ApiError, ApiResult},
-    media::{DECODE_SLOTS, MAX_MEDIA_BYTES, MediaStore, decode_image},
+    media::{DECODE_SLOTS, DecodedMedia, MAX_MEDIA_BYTES, MediaStore, decode_image},
     operations::{MutationLease, SiteCoordinator},
     storage::media::{self as media_storage, MediaAsset},
 };
@@ -85,18 +85,21 @@ pub async fn upload_image_bytes_with_options(
     .await
 }
 
+pub(crate) struct StagedImageUpload {
+    pub decoded: DecodedMedia,
+    pub template: MediaAsset,
+    pub stage_dir: std::path::PathBuf,
+}
+
 #[allow(clippy::too_many_arguments)]
-pub(crate) async fn upload_image_bytes_for_host(
-    db: &SqlitePool,
-    store: &Arc<MediaStore>,
-    coordinator: &Arc<SiteCoordinator>,
+pub(crate) async fn decode_and_stage_image_for_upload(
+    store: &MediaStore,
     raw_bytes: Vec<u8>,
     declared_content_type: &str,
     filename_hint: &str,
     title: Option<&str>,
     alt_text: Option<&str>,
-    caller_holds_lease: bool,
-) -> ApiResult<MediaAsset> {
+) -> ApiResult<StagedImageUpload> {
     if raw_bytes.is_empty() || raw_bytes.len() > MAX_MEDIA_BYTES {
         return Err(ApiError::bad_request("Ảnh trống hoặc vượt quá 8 MiB."));
     }
@@ -114,19 +117,6 @@ pub(crate) async fn upload_image_bytes_for_host(
         let _ = tokio::fs::remove_dir_all(&stage_dir).await;
         return Err(err);
     }
-    let _owned_lease = if caller_holds_lease {
-        None
-    } else {
-        match coordinator.admit_mutation() {
-            Ok(lease) => Some(lease),
-            Err(_) => {
-                let _ = tokio::fs::remove_dir_all(&stage_dir).await;
-                return Err(ApiError::service_unavailable(
-                    "The system is under maintenance; media uploads are paused.",
-                ));
-            }
-        }
-    };
     let mut template = decoded.metadata(clean_name);
     if let Some(t) = title {
         template.title = sanitize_plain_text(t, 200);
@@ -134,17 +124,58 @@ pub(crate) async fn upload_image_bytes_for_host(
     if let Some(a) = alt_text {
         template.alt_text = sanitize_plain_text(a, 500);
     }
+    Ok(StagedImageUpload {
+        decoded,
+        template,
+        stage_dir,
+    })
+}
+
+#[allow(clippy::too_many_arguments)]
+pub(crate) async fn upload_image_bytes_for_host(
+    db: &SqlitePool,
+    store: &Arc<MediaStore>,
+    coordinator: &Arc<SiteCoordinator>,
+    raw_bytes: Vec<u8>,
+    declared_content_type: &str,
+    filename_hint: &str,
+    title: Option<&str>,
+    alt_text: Option<&str>,
+    caller_holds_lease: bool,
+) -> ApiResult<MediaAsset> {
+    let staged = decode_and_stage_image_for_upload(
+        store,
+        raw_bytes,
+        declared_content_type,
+        filename_hint,
+        title,
+        alt_text,
+    )
+    .await?;
+    let _owned_lease = if caller_holds_lease {
+        None
+    } else {
+        match coordinator.admit_mutation() {
+            Ok(lease) => Some(lease),
+            Err(_) => {
+                let _ = tokio::fs::remove_dir_all(&staged.stage_dir).await;
+                return Err(ApiError::service_unavailable(
+                    "The system is under maintenance; media uploads are paused.",
+                ));
+            }
+        }
+    };
     let res = media_storage::allocate_or_save_with_variants(
         db,
         store,
-        &template,
-        &stage_dir,
-        Some(&decoded),
-        &decoded.variants,
+        &staged.template,
+        &staged.stage_dir,
+        Some(&staged.decoded),
+        &staged.decoded.variants,
     )
     .await;
     if res.is_err() {
-        let _ = tokio::fs::remove_dir_all(&stage_dir).await;
+        let _ = tokio::fs::remove_dir_all(&staged.stage_dir).await;
     }
     res
 }
