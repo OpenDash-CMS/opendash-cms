@@ -306,6 +306,9 @@ pub(crate) async fn fetch_template_package(
         )
     })?;
     let pkg = parse_template_package(raw, current_cms_version).map_err(map_cloud_library_error)?;
+    for asset in &pkg.assets {
+        resolve_safe_cloud_asset_url(base_url, &asset.url).map_err(map_cloud_library_error)?;
+    }
     Ok(FetchPackageOutcome::Ready(Box::new(pkg)))
 }
 
