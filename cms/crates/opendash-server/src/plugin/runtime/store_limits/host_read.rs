@@ -538,7 +538,7 @@ fn translate_for_host_read(
         static EMBEDDED: std::sync::OnceLock<opendash_core::l10n::Catalog> =
             std::sync::OnceLock::new();
         let cat = EMBEDDED.get_or_init(|| {
-            opendash_core::l10n::parse_mo(crate::l10n::EMBEDDED_VI_MO).unwrap_or_default()
+            opendash_core::l10n::parse_mo(crate::l10n::embedded_vi_mo()).unwrap_or_default()
         });
         if let Some(found) = lookup_in_catalog(cat, msgid, msgid_plural, count, context) {
             return found;

@@ -310,12 +310,14 @@ fn serve_banner_check_migration_and_db_compat_roundtrip() {
         .env_remove("OPENDASH_SITE_ROOT")
         .env_remove("OPENDASH_BIND_ADDR")
         .env_remove("OPENDASH_PUBLIC_ORIGIN")
+        .env_remove("OPENDASH_TEST_TEMPLATE_DB")
+        .env_remove("OPENDASH_DEBUG_FAST_TEST")
         .stdout(Stdio::piped())
         .stderr(Stdio::piped());
     let mut guard = ServerGuard(Some(cmd.spawn().expect("spawn opendash serve")));
 
     let mut healthy = false;
-    for _ in 0..80 {
+    for _ in 0..160 {
         if let Some(status) = guard.child_mut().try_wait().expect("try_wait") {
             let mut err_buf = String::new();
             if let Some(mut s) = guard.child_mut().stderr.take() {

@@ -6,7 +6,7 @@ use std::{
 };
 
 use argon2::{
-    Argon2,
+    Algorithm, Argon2, Params, Version,
     password_hash::{PasswordHash, PasswordHasher, PasswordVerifier, SaltString, rand_core::OsRng},
 };
 use axum::http::{HeaderMap, header};
@@ -138,13 +138,25 @@ pub fn validate_password(password: &str) -> Result<(), &'static str> {
     Ok(())
 }
 
-pub fn hash_password(password: &str) -> Result<String, &'static str> {
+pub(crate) fn hash_password_with_fast_mode(
+    password: &str,
+    fast: bool,
+) -> Result<String, &'static str> {
     let salt = SaltString::generate(&mut OsRng);
-    let argon2 = Argon2::default();
+    let argon2 = if cfg!(debug_assertions) && fast {
+        let params = Params::new(8, 1, 1, None).map_err(|_| "Không thể băm mật khẩu.")?;
+        Argon2::new(Algorithm::Argon2id, Version::V0x13, params)
+    } else {
+        Argon2::default()
+    };
     argon2
         .hash_password(password.as_bytes(), &salt)
         .map(|hash| hash.to_string())
         .map_err(|_| "Không thể băm mật khẩu.")
+}
+
+pub fn hash_password(password: &str) -> Result<String, &'static str> {
+    hash_password_with_fast_mode(password, crate::config::debug_fast_test_mode())
 }
 
 pub fn verify_password(password: &str, password_hash: &str) -> bool {
@@ -484,4 +496,29 @@ pub async fn require_admin_with_csrf(
     let session = require_admin(headers, db).await?;
     require_csrf(headers, &session)?;
     Ok(session)
+}
+
+#[cfg(test)]
+mod password_hashing_tests {
+    use super::*;
+
+    #[test]
+    fn default_mode_always_uses_full_argon2_cost_and_verifies() {
+        let hash = hash_password_with_fast_mode("CorrectHorse!1", false).expect("default hash");
+        assert!(hash.starts_with("$argon2id$v=19$m=19456,t=2,p=1$"));
+        assert!(verify_password("CorrectHorse!1", &hash));
+        assert!(!verify_password("WrongPassword!1", &hash));
+    }
+
+    #[test]
+    fn fast_mode_only_applies_to_debug_builds_and_verifies() {
+        let hash = hash_password_with_fast_mode("CorrectHorse!1", true).expect("fast hash");
+        if cfg!(debug_assertions) {
+            assert!(hash.starts_with("$argon2id$v=19$m=8,t=1,p=1$"));
+        } else {
+            assert!(hash.starts_with("$argon2id$v=19$m=19456,t=2,p=1$"));
+        }
+        assert!(verify_password("CorrectHorse!1", &hash));
+        assert!(!verify_password("WrongPassword!1", &hash));
+    }
 }

@@ -222,7 +222,7 @@ impl CatalogRegistry {
         dev_overlays: BTreeMap<(L10nScope, String, String), Vec<u8>>,
     ) -> Result<(), L10nError> {
         let mut embedded = BTreeMap::new();
-        embedded.insert("vi".to_owned(), crate::l10n::EMBEDDED_VI_MO.to_vec());
+        embedded.insert("vi".to_owned(), crate::l10n::embedded_vi_mo().to_vec());
         self.reload_from_site_paths(paths, embedded, bundled_packages, dev_overlays)
     }
 

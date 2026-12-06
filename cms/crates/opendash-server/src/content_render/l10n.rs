@@ -108,7 +108,7 @@ pub struct CoreL10n {
 fn embedded_vi_catalog() -> &'static opendash_core::l10n::Catalog {
     static CAT: std::sync::OnceLock<opendash_core::l10n::Catalog> = std::sync::OnceLock::new();
     CAT.get_or_init(|| {
-        opendash_core::l10n::parse_mo(crate::l10n::EMBEDDED_VI_MO).unwrap_or_default()
+        opendash_core::l10n::parse_mo(crate::l10n::embedded_vi_mo()).unwrap_or_default()
     })
 }
 

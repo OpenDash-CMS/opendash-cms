@@ -44,7 +44,7 @@ async fn fixture() -> (std::path::PathBuf, AppState, Vec<Value>) {
     registry
         .reload_from_site_paths(
             &paths,
-            BTreeMap::from([("vi".into(), crate::l10n::EMBEDDED_VI_MO.to_vec())]),
+            BTreeMap::from([("vi".into(), crate::l10n::embedded_vi_mo().to_vec())]),
             BTreeMap::from([(
                 (L10nScope::Theme, "opendash-starter".into(), "vi".into()),
                 opendash_core::l10n::compile_po_to_mo(po).unwrap(),

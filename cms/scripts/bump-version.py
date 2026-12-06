@@ -12,7 +12,12 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 SEMVER_RE = re.compile(r"^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$")
-WORKSPACE_CRATES = ("opendash-core", "opendash-plugin-sdk", "opendash-server")
+WORKSPACE_CRATES = (
+    "opendash-core",
+    "opendash-embedded-assets",
+    "opendash-plugin-sdk",
+    "opendash-server",
+)
 
 
 def cargo_toml_paths(root: Path) -> list[tuple[str, Path]]:
@@ -178,7 +183,12 @@ def main() -> int:
         apply_bump(ROOT, args.version)
         print(f"Bumped workspace crates and Cargo.lock to {args.version}")
         print("Next commands (run manually when ready to cut a release):")
-        print(f"  git add cms/crates/opendash-core/Cargo.toml cms/crates/opendash-plugin-sdk/Cargo.toml cms/crates/opendash-server/Cargo.toml cms/Cargo.lock")
+        print(
+            "  git add cms/crates/opendash-core/Cargo.toml "
+            "cms/crates/opendash-embedded-assets/Cargo.toml "
+            "cms/crates/opendash-plugin-sdk/Cargo.toml "
+            "cms/crates/opendash-server/Cargo.toml cms/Cargo.lock"
+        )
         print(f"  git commit -m \"chore(release): prepare v{args.version}\"")
         print(f"  git tag -a v{args.version} -m \"Release v{args.version}\"")
         print(f"  git push origin v{args.version}")

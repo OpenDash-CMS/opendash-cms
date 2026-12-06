@@ -59,11 +59,16 @@ impl PluginDbManager {
 
     async fn connect_rw(db_path: &Path) -> ApiResult<SqlitePool> {
         let open_path = crate::paths::sqlite_open_path(db_path);
+        let sync_mode = if crate::config::debug_fast_test_mode() {
+            sqlx::sqlite::SqliteSynchronous::Off
+        } else {
+            SqliteSynchronous::Normal
+        };
         let opts = SqliteConnectOptions::new()
             .filename(&open_path)
             .create_if_missing(true)
             .journal_mode(SqliteJournalMode::Wal)
-            .synchronous(SqliteSynchronous::Normal)
+            .synchronous(sync_mode)
             .busy_timeout(Duration::from_secs(5))
             .foreign_keys(true)
             .pragma("trusted_schema", "OFF")

@@ -58,9 +58,28 @@ use sqlx::{
     sqlite::{SqliteConnectOptions, SqliteJournalMode, SqlitePoolOptions, SqliteSynchronous},
 };
 
+#[cfg(debug_assertions)]
+pub mod fast_test_template;
+
 pub static MIGRATOR: sqlx::migrate::Migrator = sqlx::migrate!("../../migrations");
 
 pub async fn init_db(db_path: &Path) -> Result<SqlitePool, Box<dyn std::error::Error>> {
+    init_db_with_options(db_path, crate::config::debug_fast_test_mode(), true, None).await
+}
+
+pub(crate) async fn init_db_with_fast_mode(
+    db_path: &Path,
+    fast: bool,
+) -> Result<SqlitePool, Box<dyn std::error::Error>> {
+    init_db_with_options(db_path, fast, fast, None).await
+}
+
+pub(crate) async fn init_db_with_options(
+    db_path: &Path,
+    fast: bool,
+    use_template: bool,
+    template_override: Option<&str>,
+) -> Result<SqlitePool, Box<dyn std::error::Error>> {
     let db_path = crate::paths::sqlite_open_path(db_path);
     if let Some(parent) = db_path
         .parent()
@@ -69,12 +88,36 @@ pub async fn init_db(db_path: &Path) -> Result<SqlitePool, Box<dyn std::error::E
         std::fs::create_dir_all(parent)?;
     }
 
+    let prepared_from_template = if cfg!(debug_assertions) && fast && use_template {
+        #[cfg(debug_assertions)]
+        {
+            if template_override.is_some() {
+                fast_test_template::try_prepare_db_from_template_at(&db_path, template_override)
+                    .await?
+            } else {
+                fast_test_template::try_prepare_db_from_template(&db_path).await?
+            }
+        }
+        #[cfg(not(debug_assertions))]
+        {
+            false
+        }
+    } else {
+        false
+    };
+
+    let sync_mode = if cfg!(debug_assertions) && fast {
+        SqliteSynchronous::Off
+    } else {
+        SqliteSynchronous::Normal
+    };
+
     let options = SqliteConnectOptions::new()
         .filename(&db_path)
         .create_if_missing(true)
         .foreign_keys(true)
         .journal_mode(SqliteJournalMode::Wal)
-        .synchronous(SqliteSynchronous::Normal)
+        .synchronous(sync_mode)
         .busy_timeout(Duration::from_secs(5));
 
     let db = SqlitePoolOptions::new()
@@ -82,13 +125,15 @@ pub async fn init_db(db_path: &Path) -> Result<SqlitePool, Box<dyn std::error::E
         .connect_with(options)
         .await?;
 
-    // Must run before SQLx migration 0008: never overwrite an existing
-    // user/theme/plugin post/page descriptor during bootstrap.
-    content::preflight_builtin_key_collisions(&db).await?;
-    MIGRATOR.run(&db).await?;
-    page::ensure_embedded_core_blocks(&db)
-        .await
-        .map_err(|e| format!("{}: {}", e.0, e.1))?;
+    if !prepared_from_template {
+        // Must run before SQLx migration 0008: never overwrite an existing
+        // user/theme/plugin post/page descriptor during bootstrap.
+        content::preflight_builtin_key_collisions(&db).await?;
+        MIGRATOR.run(&db).await?;
+        page::ensure_embedded_core_blocks(&db)
+            .await
+            .map_err(|e| format!("{}: {}", e.0, e.1))?;
+    }
     Ok(db)
 }
 
@@ -171,6 +216,93 @@ mod tests {
                 .expect("zero SQLite errors");
         }
         pool.close().await;
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    #[tokio::test]
+    async fn init_db_default_mode_preserves_normal_sync_and_migrations() {
+        let root = std::env::temp_dir().join(format!(
+            "od-init-default-{}-{}",
+            std::process::id(),
+            crate::auth::generate_random_token()
+        ));
+        let raw_db = root.join("database").join("opendash.sqlite");
+        let canon = SitePaths::from_parts(root.clone(), raw_db)
+            .canonicalize_for_runtime()
+            .expect("canonicalize");
+        let pool = init_db_with_fast_mode(canon.db_path(), false)
+            .await
+            .expect("default init_db");
+
+        let sync_mode: i64 = sqlx::query_scalar("PRAGMA synchronous")
+            .fetch_one(&pool)
+            .await
+            .unwrap();
+        assert_eq!(
+            sync_mode, 1,
+            "default mode must keep SqliteSynchronous::Normal"
+        );
+        let block_count: i64 = sqlx::query_scalar(
+            "SELECT count(*) FROM builder_block_definitions WHERE owner_kind = 'core'",
+        )
+        .fetch_one(&pool)
+        .await
+        .unwrap();
+        assert_eq!(block_count, page::embedded_core_block_defs().len() as i64);
+
+        pool.close().await;
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    #[cfg(debug_assertions)]
+    #[tokio::test]
+    async fn fast_template_init_populates_fresh_db_without_overwriting_existing() {
+        let root = std::env::temp_dir().join(format!(
+            "od-init-tpl-{}-{}",
+            std::process::id(),
+            crate::auth::generate_random_token()
+        ));
+        let tpl_dir = root.join("tpl");
+        let digest = fast_test_template::compute_template_schema_digest();
+        let resolved_tpl = fast_test_template::resolve_versioned_template_path(
+            &tpl_dir.to_string_lossy(),
+            &digest,
+        )
+        .expect("resolve template path");
+        let tpl_override = tpl_dir.to_string_lossy().into_owned();
+
+        let site_a = root.join("site-a").join("database").join("opendash.sqlite");
+        std::fs::create_dir_all(site_a.parent().unwrap()).unwrap();
+        let site_a_canon = SitePaths::from_parts(root.join("site-a"), site_a)
+            .canonicalize_for_runtime()
+            .unwrap();
+        let pool_a = init_db_with_options(site_a_canon.db_path(), true, true, Some(&tpl_override))
+            .await
+            .expect("fast template init");
+        assert!(resolved_tpl.is_file());
+        let sync_a: i64 = sqlx::query_scalar("PRAGMA synchronous")
+            .fetch_one(&pool_a)
+            .await
+            .unwrap();
+        assert_eq!(sync_a, 0, "debug fast mode uses SqliteSynchronous::Off");
+        sqlx::query("CREATE TABLE _template_marker (k TEXT PRIMARY KEY)")
+            .execute(&pool_a)
+            .await
+            .unwrap();
+        pool_a.close().await;
+
+        // Re-opening existing site_a must NOT overwrite its existing database.
+        let pool_a2 = init_db_with_options(site_a_canon.db_path(), true, true, Some(&tpl_override))
+            .await
+            .expect("reopen existing db");
+        let marker_exists: i64 = sqlx::query_scalar(
+            "SELECT count(*) FROM sqlite_master WHERE type='table' AND name='_template_marker'",
+        )
+        .fetch_one(&pool_a2)
+        .await
+        .unwrap();
+        assert_eq!(marker_exists, 1);
+        pool_a2.close().await;
         let _ = std::fs::remove_dir_all(&root);
     }
 }

@@ -10,7 +10,10 @@ pub mod registry;
 
 pub use registry::{CatalogRegistry, CatalogSnapshot, L10nScope, PreSerializedCatalog};
 
-pub const EMBEDDED_VI_MO: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/vi.mo"));
+/// Returns the compiled Core `vi.mo` binary catalog bundled by `opendash-embedded-assets`.
+pub const fn embedded_vi_mo() -> &'static [u8] {
+    opendash_embedded_assets::embedded_vi_mo()
+}
 
 #[cfg(test)]
 mod completeness_tests;
