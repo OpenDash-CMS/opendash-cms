@@ -60,4 +60,3 @@ export function mandatoryTwoFactorTargetHash(
   }
   return '#/users/profile?tab=security';
 }
-
