@@ -212,17 +212,16 @@ flowchart LR
 | `cms/crates/opendash-server/src/storage/blueprint/mod.rs` | Modify | Preflight conflicts/reading trước `activate_folder_theme`, gọi helper trả IDs | ~585 |
 | `cms/crates/opendash-server/src/storage/blueprint/preflight.rs` | Create | Preflight scope checks, `reading` validation & build `media_ids`/`form_ids` | ~180 |
 | `cms/crates/opendash-server/src/storage/blueprint/media.rs` | Modify | Hỗ trợ `media_id` & `data_base64` (`DECODE_SLOTS` + `spawn_blocking`, PNG/JPEG/WebP), dọn file đĩa khi rollback | ~360 |
-| `cms/crates/opendash-server/src/storage/blueprint/forms.rs` | Modify | Hỗ trợ cập nhật `media_id` metadata an toàn trong tx nếu cần & xuất `form_ids` | ~185 |
-| `cms/crates/opendash-server/src/storage/contact_sheets/config.rs` | Modify | Thêm helper `has_sheet_config_for_form` cho Bearer delete guard | ~165 |
+| `cms/crates/opendash-server/src/storage/contact_sheets/{config.rs,mod.rs}` | Modify | Thêm & export helper `has_sheet_config_for_form` / `list_form_ids_with_sheet_config` cho Bearer delete guard | ~185 |
 | `cms/crates/opendash-server/src/storage/theme/batch_ops.rs` | Modify | Gọi `l10n_compile_sync` trước `validate_theme_files_detailed` | ~325 |
 | `cms/crates/opendash-server/src/storage/theme/live_bundle_builder.rs` | Modify | Đối chiếu nhất quán `.mo`/`.po` runtime với `l10n_compile_sync` | ~165 |
 | `cms/crates/opendash-server/src/storage/plugin/editor_ops/mod.rs` | Modify | Chặn SVG/HTML/SQL under `assets/`, magic-byte check, enforce `104` files / `10 MiB` | ~520 |
 | `cms/crates/opendash-server/src/storage/plugin/editor_ops/mutations.rs` | Modify | `read_plugin_file` (`encoding=base64` `assets/*`), `write_plugin_file` (`content_base64` + auto `.mo`), validate trước khi ghi | ~480 |
 | `cms/crates/opendash-server/src/storage/plugin/editor_ops/batch_reload.rs` | Modify | Hỗ trợ `content_base64` Schema-4 `assets/*` & auto `.po` → `.mo` khi batch/reload | ~310 |
-| `cms/crates/opendash-server/src/plugin/package.rs` | Modify | Kiểm tra magic bytes & cấm SVG/HTML `assets/*` đồng nhất ở `PluginPackage` | ~580 |
+| `cms/crates/opendash-server/src/plugin/package_asset_sec.rs` | Create | Bộ kiểm tra magic bytes, kích thước & anti-polyglot dùng chung cho Schema-4 `assets/*` | ~118 |
+| `cms/crates/opendash-server/src/plugin/{package.rs,mod.rs}` | Modify | Xuất `package_asset_sec` & kiểm tra magic bytes / cấm SVG/HTML `assets/*` đồng nhất ở `PluginPackage` | ~595 |
 | `cms/crates/opendash-server/src/routes/themes/file_editor_helpers.rs` | Create | Helper ghi/xóa file theme đơn lẻ kèm `.po` → `.mo` & staged rollback | ~190 |
-| `cms/crates/opendash-server/src/routes/themes/file_editor.rs` | Modify | Dùng `file_editor_helpers` cho `.po` → `.mo` trên `put_file`/`delete_file`/`reload_theme` | ~420 |
-| `cms/crates/opendash-server/src/routes/themes/file_editor_validation.rs` | Modify | Bảo đảm validation theme hỗ trợ `.po` → `.mo` trước ghi dưới 600 LOC | ~598 |
+| `cms/crates/opendash-server/src/routes/themes/{file_editor.rs,mod.rs}` | Modify | Xuất & dùng `file_editor_helpers` cho `.po` → `.mo` trên `put_file`/`delete_file`/`reload_theme` | ~425 |
 | `cms/crates/opendash-server/src/routes/plugin/packages_and_lifecycle.rs` | Modify | Đổi `maybe_spawn_projection_recompute` sang `pub(crate)` | ~560 |
 | `cms/crates/opendash-server/src/routes/plugin/file_editor.rs` | Modify | Thống nhất `PutFileBody` (`content` XOR `content_base64` Schema-4 `assets/*`) & `encoding=base64` | ~310 |
 | `cms/crates/opendash-server/src/routes/api_v1/mod.rs` | Modify | Gắn router `blueprint`, `contact_forms`, `plugin_ops` | ~250 |
@@ -248,9 +247,14 @@ flowchart LR
 | `cms/crates/opendash-server/tests/ops/blueprint_apply.rs` | Modify | Test `data_base64`, `media_id`, PNG/JPEG/WebP, rollback/disk cleanup, preflight theme activation | ~580 |
 | `cms/crates/opendash-server/tests/site_media_seo/contact_forms.rs` | Modify | Test CRUD `/api/v1/contact/forms*`, MCP contact tools, và sheet secret deletion guard | ~340 |
 | `cms/crates/opendash-server/tests/theme/api_v1_themes.rs` | Modify | Test auto `.po` → `.mo` (theme + forked starter) & `GET /api/v1/themes/{slug}/assets/*` | ~280 |
-| `cms/crates/opendash-server/tests/plugin/remote_ops_and_assets.rs` | Create | Test plugin Schema-4 binary `assets/*`, SVG/Wasm block, `.po` → `.mo`, settings/logs/jobs/actions `403`/`503` | ~360 |
+| `cms/crates/opendash-server/tests/{plugin.rs,plugin/remote_ops_and_assets.rs}` | Create/Modify | Test plugin Schema-4 binary `assets/*`, SVG/Wasm block, `.po` → `.mo`, settings/logs/jobs/actions `403`/`503` | ~380 |
 | `cms/admin/src/features/users/ApiTokensPanel.tsx` | Modify | Thêm `<option value="full_stack_developer">` | ~210 |
 | `cms/l10n/opendash.pot` & `cms/l10n/vi.po` | Modify | Chuỗi i18n cho label preset `full_stack_developer` | Catalog PO/POT |
+| `cms/scripts/check-i18n-inventory.json` | Modify | Phân loại `rust-error` nội bộ / API developer mới trong S01–S05 cho `check-i18n.mjs --strict` | JSON inventory |
+| `cms/crates/opendash-server/src/storage/theme/{types.rs,fallback.rs,read/load_active_theme.rs}` | Modify | Thêm trường `preview_blocks` trên `ActiveTheme` cho preview theme chưa kích hoạt | ~540 max |
+| `cms/crates/opendash-server/src/storage/overrides/{preview_theme.rs,root_render.rs,public_render.rs,part_sources.rs,template_preview_data.rs}` | Modify | Nạp & phủ `preview_blocks` in-memory từ `blocks/*` khi render/inspect preview | ~390 max |
+| `cms/crates/opendash-server/src/storage/overrides/resolve_2axis/{render_public_builder.rs,resolve_template_2axis_on_connection.rs}` | Modify | Nối `overlay_preview_theme_blocks_on_state` / `overlay_preview_theme_catalog` | <= 585 |
+| `cms/crates/opendash-server/src/storage/overrides/candidates/{preview_placeholders.rs,preview_studio_with_cache_and_locale.rs,wrap_entry_body_in_preview_shell_in_tx_with_budget.rs}` & `cms/crates/opendash-server/src/storage/public_content/entry_builder_body.rs` | Modify | Phủ `preview_blocks` trong bộ nhớ cho surface inspection & entry body preview (không ghi SQLite) | <= 592 |
 | `.agents/skills/README.md` | Modify | Cập nhật mô tả 4 skills V3 | Doc Markdown |
 | `.agents/skills/opendash-stitch-to-theme/SKILL.md` | Modify | Liên kết `remote-site-assembly.md` & `--preview-theme` QA | Doc Markdown |
 | `.agents/skills/opendash-stitch-to-theme/references/ia-mapping-matrix.md` | Modify | Bổ sung ánh xạ remote Contact Forms CRUD & `--od-token-*` | Doc Markdown |
@@ -259,6 +263,7 @@ flowchart LR
 | `.agents/skills/opendash-theme-authoring/references/assets-js-and-functions.md` | Modify | Sửa singular `--od-{color,font,radius,spacing,shadow}-*` & bảng khóa `--od-token-*` | Doc Markdown |
 | `.agents/skills/opendash-theme-authoring/references/blueprint-and-seed.md` | Modify | Bổ sung `media[].{media_id,data_base64}` & `POST /api/v1/blueprint/apply` | Doc Markdown |
 | `.agents/skills/opendash-theme-authoring/references/studio-blocks-catalog.md` | Modify | Thêm `## 3. Core Block Props Quick-Reference` ngoài thẻ `<!-- contract:... -->` | Doc Markdown |
+| `.agents/skills/opendash-theme-authoring/references/templates-and-helpers.md` | Modify | Sửa helper asset sang `theme_assets["assets/..."]` + khai báo context `theme_assets` | Doc Markdown |
 | `.agents/skills/opendash-theme-authoring/scripts/check_theme_quality.py` | Modify | Kiểm tra ID `core/*` hợp lệ trên patterns/parts/templates + `--self-test` | Python stdlib |
 | `.agents/skills/opendash-plugin-authoring/SKILL.md` | Modify | Bổ sung binary `assets/*` Schema 4 & `settings`/`logs`/`jobs`/`actions` MCP/REST | Doc Markdown |
 | `.agents/skills/opendash-plugin-authoring/references/plugin-manifest-and-packaging.md` | Modify | Ghi rõ `assets/*` allowlist, cấm `.svg`/`.html` & auto `.po` → `.mo` | Doc Markdown |
@@ -274,7 +279,7 @@ flowchart LR
 
 ### Slice S01 — `TokenPreset::FullStackDeveloper`, Admin/Scope Auth, `SiteBlueprintV1` Remote Media & `POST /api/v1/blueprint/apply`
 - **Dependencies:** Không có (làm nền cho S02–S05).
-- **File Ownership:** `cms/crates/opendash-core/src/{api_auth.rs,blueprint/mod.rs}`, `cms/crates/opendash-server/src/{auth.rs,media/ingest.rs,storage/blueprint/{mod.rs,preflight.rs,media.rs,forms.rs},routes/api_v1/{mod.rs,openapi.rs,blueprint.rs,media.rs},routes/mcp_http/tools_design.rs,cli.rs,mcp/tools.rs}`, `cms/admin/src/features/users/ApiTokensPanel.tsx`, `cms/l10n/{opendash.pot,vi.po}`, `cms/crates/opendash-server/tests/ops/{api_tokens.rs,blueprint_apply.rs}`.
+- **File Ownership:** `cms/crates/opendash-core/src/{api_auth.rs,blueprint/mod.rs}`, `cms/crates/opendash-server/src/{auth.rs,media/ingest.rs,storage/blueprint/{mod.rs,preflight.rs,media.rs},routes/api_v1/{mod.rs,openapi.rs,blueprint.rs,media.rs},routes/mcp_http/tools_design.rs,cli.rs,mcp/tools.rs}`, `cms/admin/src/features/users/ApiTokensPanel.tsx`, `cms/l10n/{opendash.pot,vi.po}`, `cms/scripts/check-i18n-inventory.json`, `cms/crates/opendash-server/tests/ops/{api_tokens.rs,blueprint_apply.rs}`.
 - **Acceptance Criteria:**
   1. `TokenPreset::FullStackDeveloper` (`"full_stack_developer"`) cấp đủ 11 scopes non-legacy; `FullSiteBuilder` và `ThemeDeveloper` giữ nguyên scope cũ; `ApiTokensPanel.tsx` tạo được token mới với `check-i18n.mjs --strict` 0 lỗi.
   2. `require_admin_api_scope*` từ chối `403 Forbidden` khi Cookie `Role::Editor` (hoặc token non-Admin) gọi các route/tool mới; `/api/v1/blueprint/apply` & `/mcp` `blueprint_apply` kiểm tra scope chi tiết theo từng mục payload (`DesignWrite`, `SchemaWrite`, `ContentWrite`, `ContentPublish`, `MediaWrite`, `ContentRead`).
@@ -286,7 +291,7 @@ flowchart LR
 
 ### Slice S02 — Contact Forms CRUD qua `/mcp` & `/api/v1/contact/forms`
 - **Dependencies:** `S01` (`auth.rs` `require_admin_api_scope*` & `routes/api_v1/`).
-- **File Ownership:** `cms/crates/opendash-server/src/{storage/contact_sheets/config.rs,routes/api_v1/{mod.rs,openapi.rs,contact_forms.rs},routes/mcp_http/{mod.rs,dispatch.rs,tools_contact.rs}}`, `cms/crates/opendash-server/tests/site_media_seo/contact_forms.rs`.
+- **File Ownership:** `cms/crates/opendash-server/src/{storage/contact_sheets/{config.rs,mod.rs},routes/api_v1/{mod.rs,openapi.rs,contact_forms.rs},routes/mcp_http/{mod.rs,dispatch.rs,tools_contact.rs}}`, `cms/crates/opendash-server/tests/site_media_seo/contact_forms.rs`.
 - **Acceptance Criteria:**
   1. Đủ 5 route `/api/v1/contact/forms` (`GET`, `POST`) và `/api/v1/contact/forms/{id}` (`GET`, `PUT`, `DELETE`) dùng lại `storage::contact`, ép `Role::Admin` + `SiteRead`/`DesignWrite`, trả `ETag: "vN"`, bắt buộc `If-Match: "vN"` cho `PUT`/`DELETE`.
   2. Đủ 4 MCP HTTP tools (`list_contact_forms`, `create_contact_form`, `update_contact_form`, `delete_contact_form`) yêu cầu `id > 0` & `version >= 1` tường minh (không mặc định `1`).
@@ -295,9 +300,9 @@ flowchart LR
 
 ---
 
-### Slice S03 — Tự động Biên dịch `.po` → `.mo` trên Server cho Theme & Plugin
+### Slice S03 — Tự động Biên dịch `.po` → `.mo` trên Server cho Theme & Plugin (kèm lớp phủ block khi preview)
 - **Dependencies:** `S01` (`routes/themes/` & `storage/` plumbing).
-- **File Ownership:** `cms/crates/opendash-server/src/{storage/{mod.rs,l10n_compile_sync.rs,theme/{batch_ops.rs,live_bundle_builder.rs},plugin/editor_ops/{mod.rs,mutations.rs,batch_reload.rs}},routes/{themes/{file_editor_helpers.rs,file_editor.rs,file_editor_validation.rs},api_v1/{themes.rs,themes_files.rs},mcp_http/{tools_theme.rs,tools_theme_lifecycle.rs}}}`, `cms/crates/opendash-server/tests/theme/api_v1_themes.rs`.
+- **File Ownership:** `cms/crates/opendash-server/src/{storage/{mod.rs,l10n_compile_sync.rs,theme/{batch_ops.rs,live_bundle_builder.rs,types.rs,fallback.rs,read/load_active_theme.rs},overrides/{preview_theme.rs,root_render.rs,public_render.rs,part_sources.rs,template_preview_data.rs,resolve_2axis/{render_public_builder.rs,resolve_template_2axis_on_connection.rs},candidates/{preview_placeholders.rs,preview_studio_with_cache_and_locale.rs,wrap_entry_body_in_preview_shell_in_tx_with_budget.rs}},public_content/entry_builder_body.rs,plugin/editor_ops/{mod.rs,mutations.rs,batch_reload.rs}},routes/{themes/{mod.rs,file_editor_helpers.rs,file_editor.rs},api_v1/{themes.rs,themes_files.rs},mcp_http/{tools_theme.rs,tools_theme_lifecycle.rs}}}`, `cms/crates/opendash-server/tests/theme/api_v1_themes.rs`.
 - **Acceptance Criteria:**
   1. Ghi/cập nhật `languages/<stem>.po` (đơn lẻ hoặc batch trên Theme & Plugin) tự biên dịch và merge `languages/<stem>.mo` vào map file **trước** bước validate (tôn trọng trần `32` file `languages/`, `MAX_PLUGIN_FILES = 104`, `256 KiB` `.mo` plugin, chống va chạm ASCII hoa/thường); xóa `.po` đồng thời xóa `.mo` cùng cặp an toàn.
   2. `reload_theme` và `reload_plugin_from_disk` cập nhật `.mo` khớp `.po` trên đĩa (không vượt trần `32` / `104` files); mọi file `.rs` gồm `tools_theme.rs`, `file_editor_validation.rs` đều `<= 600` LOC nhờ trích sang `file_editor_helpers.rs`.
@@ -308,7 +313,7 @@ flowchart LR
 
 ### Slice S04 — Plugin Remote Operations, Schema-4 Binary `assets/*` & Preview Theme Asset Reader
 - **Dependencies:** `S01`, `S03` (`editor_ops`, `auth.rs`, `routes/api_v1/`, `routes/mcp_http/`).
-- **File Ownership:** `cms/crates/opendash-server/src/{storage/plugin/editor_ops/{mod.rs,mutations.rs,batch_reload.rs},plugin/package.rs,routes/{plugin/{packages_and_lifecycle.rs,file_editor.rs},api_v1/{plugins.rs,plugin_ops.rs,themes.rs,themes_files.rs,mod.rs,openapi.rs},mcp_http/{dispatch.rs,tools_plugin.rs,tools_plugin_ops.rs}}}`, `cms/crates/opendash-server/tests/plugin/remote_ops_and_assets.rs`, `cms/crates/opendash-server/tests/theme/api_v1_themes.rs`.
+- **File Ownership:** `cms/crates/opendash-server/src/{storage/plugin/editor_ops/{mod.rs,mutations.rs,batch_reload.rs},plugin/{mod.rs,package.rs,package_asset_sec.rs},routes/{plugin/{packages_and_lifecycle.rs,file_editor.rs},api_v1/{plugins.rs,plugin_ops.rs,themes.rs,themes_files.rs,mod.rs,openapi.rs},mcp_http/{dispatch.rs,tools_plugin.rs,tools_plugin_ops.rs}}}`, `cms/crates/opendash-server/tests/{plugin.rs,plugin/remote_ops_and_assets.rs}`, `cms/crates/opendash-server/tests/theme/api_v1_themes.rs`.
 - **Acceptance Criteria:**
   1. `classify_plugin_file` & `validate_plugin_file_map` khóa chặt plugin `assets/*` vào `public_asset_mime(path).is_some()`, chặn tuyệt đối `.svg`/`.html`/`.sql` ở cả text lẫn base64, kiểm tra magic bytes + polyglot HTML/SVG/Wasm prefix cho binary `assets/*`, đọc `encoding=base64` chỉ cho `assets/*`, và enforce `MAX_PLUGIN_FILES = 104` / `10 MiB` (`2.5 MiB` MCP / `8 MiB` REST single / `4 MiB` batch) trước khi ghi đĩa.
   2. Đủ `/api/v1/plugins/{slug}/{settings,logs,jobs,jobs/{job_id}/retry,actions/{action}}` và 6 MCP tools (`Role::Admin` + Safe Mode `503` cho cả Cookie và Bearer + di chuyển `MutationLease` + `ExecutionPrincipal` thật + `outcome.confirmation.is_none()` + từ chối `403` action `content_restore`/`content_purge`).
@@ -319,7 +324,7 @@ flowchart LR
 
 ### Slice S05 — `schemas.rs` Docs, Skills Suite V3, Validators, Remote Preview QA & Chrome E2E
 - **Dependencies:** `S01`, `S02`, `S03`, `S04`.
-- **File Ownership:** `cms/crates/opendash-core/src/schemas.rs`, `.agents/skills/README.md`, `.agents/skills/opendash-stitch-to-theme/{SKILL.md,references/ia-mapping-matrix.md}`, `.agents/skills/opendash-theme-authoring/{SKILL.md,references/{remote-site-assembly.md,assets-js-and-functions.md,blueprint-and-seed.md,studio-blocks-catalog.md},scripts/check_theme_quality.py}`, `.agents/skills/opendash-plugin-authoring/{SKILL.md,references/{plugin-manifest-and-packaging.md,routes-templates-and-admin-ui.md},scripts/check_plugin_quality.py}`, `.agents/skills/opendash-theme-qa/{SKILL.md,references/visual-qa-checklist.md,scripts/visual_qa_runner.py}`, `cms/packages/opendash-theme-kit/{README.md,plugin.json,pack-plugin.py,rules/AGENTS.md}`, `cms/scripts/remote_website_builder_e2e.py`.
+- **File Ownership:** `cms/crates/opendash-core/src/schemas.rs`, `.agents/skills/README.md`, `.agents/skills/opendash-stitch-to-theme/{SKILL.md,references/ia-mapping-matrix.md}`, `.agents/skills/opendash-theme-authoring/{SKILL.md,references/{remote-site-assembly.md,assets-js-and-functions.md,blueprint-and-seed.md,studio-blocks-catalog.md,templates-and-helpers.md},scripts/check_theme_quality.py}`, `.agents/skills/opendash-plugin-authoring/{SKILL.md,references/{plugin-manifest-and-packaging.md,routes-templates-and-admin-ui.md},scripts/check_plugin_quality.py}`, `.agents/skills/opendash-theme-qa/{SKILL.md,references/visual-qa-checklist.md,scripts/visual_qa_runner.py}`, `cms/packages/opendash-theme-kit/{README.md,plugin.json,pack-plugin.py,rules/AGENTS.md}`, `cms/scripts/remote_website_builder_e2e.py`.
 - **Acceptance Criteria:**
   1. `opendash://docs/ai` và `schema_json_for_kind("blueprint")` chính xác 100% với `/api/v1/*`, `/mcp`, `full_stack_developer`, và giữ nguyên 5 assert từ khóa trong `schemas.rs`.
   2. `remote-site-assembly.md` hoàn chỉnh; `assets-js-and-functions.md` dùng biến singular `--od-*` khớp 100% `tailwind-public.css`; `studio-blocks-catalog.md` có Core Props Quick-Ref ngoài thẻ contract; `check_theme_quality.py` bắt sai `core/*` block IDs và `check_plugin_quality.py` bắt `assets/*.{svg,html}` (cả hai PASS `--self-test`).

@@ -63,9 +63,7 @@ fn has_valid_magic_bytes(ext: &str, bytes: &[u8]) -> bool {
         }
         "woff2" => bytes.starts_with(b"wOF2"),
         "woff" => bytes.starts_with(b"wOFF"),
-        "ttf" => {
-            bytes.starts_with(&[0x00, 0x01, 0x00, 0x00]) || bytes.starts_with(b"true")
-        }
+        "ttf" => bytes.starts_with(&[0x00, 0x01, 0x00, 0x00]) || bytes.starts_with(b"true"),
         "otf" => bytes.starts_with(b"OTTO"),
         _ => false,
     }
@@ -110,8 +108,7 @@ pub(crate) fn validate_plugin_asset_entry(
         if bytes.contains(&0) {
             return Err("Text asset under assets/ cannot contain NUL bytes.");
         }
-        std::str::from_utf8(bytes)
-            .map_err(|_| "Text asset under assets/ must be valid UTF-8.")?;
+        std::str::from_utf8(bytes).map_err(|_| "Text asset under assets/ must be valid UTF-8.")?;
         return Ok(());
     }
     validate_binary_plugin_asset(rel_path, bytes)

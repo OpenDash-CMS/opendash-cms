@@ -149,7 +149,8 @@ async fn apply_with_ingested(
         }
         preflight::validate_dry_run_placeholders(blueprint, &ingested.media_map, &preview_forms)?;
         if dry_run {
-            let form_ids = preflight::build_report_form_ids(&blueprint.contact_forms, &existing_forms);
+            let form_ids =
+                preflight::build_report_form_ids(&blueprint.contact_forms, &existing_forms);
             return Ok(BlueprintApplyReport {
                 ok: true,
                 dry_run: true,

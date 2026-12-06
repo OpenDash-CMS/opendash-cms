@@ -203,6 +203,16 @@ pub(crate) fn build_active_theme_from_dir(
             custom_icons.insert(sanitized.name.clone(), sanitized);
         }
     }
+    let preview_blocks = match load_preview_blocks_from_dir(
+        rev_dir,
+        file_digests,
+        &manifest,
+        &effective_assets,
+        &loader_templates,
+    ) {
+        Ok(blocks) => blocks,
+        Err(()) => return Ok(None),
+    };
     Ok(Some(ActiveTheme {
         revision_id,
         compiled_digest: revision_digest.clone(),
@@ -216,6 +226,140 @@ pub(crate) fn build_active_theme_from_dir(
         l10n_catalogs,
         effective_assets,
         custom_icons,
+        preview_blocks,
         is_preview_theme: true,
     }))
+}
+
+fn load_preview_blocks_from_dir(
+    rev_dir: &Path,
+    file_digests: &BTreeMap<String, String>,
+    manifest: &ThemeManifest,
+    effective_assets: &[String],
+    loader_templates: &BTreeMap<String, String>,
+) -> Result<BTreeMap<String, crate::storage::page::RegisteredBlockDef>, ()> {
+    let mut block_files = BTreeMap::new();
+    for rel_path in file_digests.keys() {
+        if rel_path.starts_with("blocks/") {
+            let bytes = std::fs::read(rev_dir.join(rel_path)).map_err(|_| ())?;
+            block_files.insert(rel_path.clone(), bytes);
+        }
+    }
+    if block_files.is_empty() {
+        return Ok(BTreeMap::new());
+    }
+    let raw_manifest_json = std::fs::read_to_string(rev_dir.join("theme.json"))
+        .or_else(|_| serde_json::to_string(manifest))
+        .map_err(|_| ())?;
+    let declarations =
+        crate::theme::parse_theme_declarations(&raw_manifest_json).map_err(|_| ())?;
+    let block_policy = crate::theme::build_theme_block_url_policy(
+        &raw_manifest_json,
+        effective_assets,
+        &manifest.theme_id,
+        &declarations,
+    )
+    .map_err(|_| ())?
+    .with_block_loader_templates(crate::theme::filter_block_loader_templates(
+        loader_templates,
+    ));
+    let parsed_blocks =
+        crate::theme::collect_package_blocks(&block_files, &manifest.theme_id, Some(&block_policy))
+            .map_err(|_| ())?;
+    let mut preview_blocks = BTreeMap::new();
+    for (schema, template) in parsed_blocks {
+        let schema_json = serde_json::to_string(&schema).map_err(|_| ())?;
+        let digest = crate::storage::page::compute_block_definition_digest(&schema_json, &template);
+        let block_id = schema.id.clone();
+        preview_blocks.insert(
+            block_id.clone(),
+            crate::storage::page::RegisteredBlockDef {
+                block_id,
+                owner: opendash_core::registry::ResourceOwner::Theme(manifest.theme_id.clone()),
+                status: opendash_core::registry::ProviderStatus::Active,
+                declaration_state: opendash_core::registry::DeclarationState::Declared,
+                schema: opendash_core::block_schema::RegisteredBlockSchema { schema },
+                template,
+                revision_digest: digest,
+            },
+        );
+    }
+    Ok(preview_blocks)
+}
+
+/// Overlays an in-memory non-active preview theme's custom blocks onto `BuilderRenderContext`
+/// without mutating SQLite declarations.
+pub(crate) fn overlay_preview_theme_blocks_on_state(
+    state: &mut crate::storage::builder::BuilderRenderContext,
+    active: Option<&ActiveTheme>,
+) {
+    let Some(theme) = active.filter(|a| a.is_preview_theme) else {
+        return;
+    };
+    state.declared_blocks.retain(|_, def| {
+        !matches!(
+            &def.owner,
+            opendash_core::registry::ResourceOwner::Theme(tid) if tid == &theme.manifest.theme_id
+        )
+    });
+    for def in state.declared_blocks.values_mut() {
+        if matches!(
+            &def.owner,
+            opendash_core::registry::ResourceOwner::Theme(tid) if tid != &theme.manifest.theme_id
+        ) {
+            def.status = opendash_core::registry::ProviderStatus::ProviderInactive;
+        }
+    }
+    for (block_id, def) in &theme.preview_blocks {
+        state.declared_blocks.insert(block_id.clone(), def.clone());
+    }
+    if let Ok(preview_policy) = super::active_theme_url_policy(Some(theme)) {
+        state.theme_url_policy = preview_policy;
+    } else {
+        state.theme_url_policy = state.theme_url_policy.clone().with_block_loader_templates(
+            crate::theme::filter_block_loader_templates(&theme.loader_templates),
+        );
+    }
+}
+
+/// Overlays an in-memory non-active preview theme's custom blocks onto a transient
+/// `RegistryCatalog<RegisteredBlockSchema>` used during surface inspection.
+pub(crate) fn overlay_preview_theme_catalog(
+    catalog: &mut opendash_core::registry::RegistryCatalog<
+        opendash_core::block_schema::RegisteredBlockSchema,
+    >,
+    active: Option<&ActiveTheme>,
+) {
+    let Some(theme) = active.filter(|a| a.is_preview_theme) else {
+        return;
+    };
+    let other_theme_owners: Vec<opendash_core::registry::ResourceOwner> = catalog
+        .iter()
+        .filter_map(|(_, entry)| match &entry.owner {
+            opendash_core::registry::ResourceOwner::Theme(tid)
+                if tid != &theme.manifest.theme_id =>
+            {
+                Some(entry.owner.clone())
+            }
+            _ => None,
+        })
+        .collect();
+    for owner in other_theme_owners {
+        catalog.deactivate_owner(&owner);
+    }
+    let preview_owner =
+        opendash_core::registry::ResourceOwner::Theme(theme.manifest.theme_id.clone());
+    let active_keys: Vec<&str> = theme.preview_blocks.keys().map(String::as_str).collect();
+    catalog.withdraw_owner_except(&preview_owner, &active_keys);
+    for (block_id, def) in &theme.preview_blocks {
+        catalog.insert_loaded(
+            block_id.clone(),
+            opendash_core::registry::OwnedDescriptor {
+                owner: def.owner.clone(),
+                status: opendash_core::registry::ProviderStatus::Active,
+                declaration_state: opendash_core::registry::DeclarationState::Declared,
+                descriptor: def.schema.clone(),
+            },
+        );
+    }
 }

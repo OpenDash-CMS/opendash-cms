@@ -4,7 +4,9 @@ use serde_json::{Value, json};
 
 use crate::{
     app::AppState,
-    auth::{AuthMethod, SessionContext, require_admin_api_scope, require_admin_api_scope_for_mutation},
+    auth::{
+        AuthMethod, SessionContext, require_admin_api_scope, require_admin_api_scope_for_mutation,
+    },
     routes::api_v1::record_bearer_audit,
     secrets::SecretStore,
     storage::{contact, contact_sheets},
@@ -229,9 +231,8 @@ async fn delete_contact_form_tool(
     match contact::delete_form(&state.db, id, version).await {
         Ok(old_ref) => {
             if let Some(secret_ref) = old_ref {
-                let _ =
-                    contact_sheets::cleanup_unused_secret_blob(&state.db, secrets, &secret_ref)
-                        .await;
+                let _ = contact_sheets::cleanup_unused_secret_blob(&state.db, secrets, &secret_ref)
+                    .await;
             }
             record_bearer_audit(
                 &state.db,

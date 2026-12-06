@@ -294,6 +294,7 @@ pub async fn render_resolved_public_builder_with_template_data_for_locale(
         Some(list_base_path),
     )
     .await?;
+    overlay_preview_theme_blocks_on_state(&mut state, active);
     collect_db_docs_and_hydrate_state_for_theme_in_tx(
         &mut tx,
         &mut state,

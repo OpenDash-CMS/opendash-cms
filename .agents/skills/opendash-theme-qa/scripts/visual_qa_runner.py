@@ -12,6 +12,7 @@ Audits each route across 4 default viewports (1440x900, 1024x768, 390x844, 320x5
 
 Usage:
   python3 visual_qa_runner.py --base-url http://127.0.0.1:18800 --routes /,/blog [--out-dir ./qa-shots]
+  OPENDASH_TOKEN=od_pat_... python3 visual_qa_runner.py --base-url http://127.0.0.1:18800 --preview-theme my-theme --routes /,/missing-404:404
   python3 visual_qa_runner.py --self-test
 """
 
@@ -19,11 +20,14 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 from pathlib import Path
 import re
 import sys
 import unittest
-from urllib.parse import urlsplit
+import urllib.error
+from urllib.parse import unquote, urlsplit
+import urllib.request
 
 DEFAULT_VIEWPORTS = "1440x900,1024x768,390x844,320x568"
 VIEWPORT_TOKEN_RE = re.compile(r"^(\d{3,5})x(\d{3,5})$")
@@ -113,6 +117,140 @@ def slugify_route(route: str) -> str:
     return cleaned or "home"
 
 
+def resolve_preview_token(cli_token: str | None) -> tuple[str | None, str | None]:
+    env_tok = os.environ.get("OPENDASH_TOKEN", "").strip()
+    if env_tok:
+        return env_tok, None
+    cli = (cli_token or "").strip()
+    if cli:
+        return cli, "Warning: passing --token via CLI args can expose secrets in process listings; prefer OPENDASH_TOKEN."
+    return None, None
+
+
+def normalized_route_target(url_or_route: str) -> tuple[str, str]:
+    parsed = urlsplit(url_or_route)
+    path = parsed.path or "/"
+    return path, parsed.query
+
+
+def is_expected_document_error_response(
+    response_url: str,
+    status: int,
+    base_url: str,
+    route_path: str,
+    expected_status: int,
+) -> bool:
+    if status < 400:
+        return True
+    parsed_resp = urlsplit(response_url)
+    if parsed_resp.path.endswith("/favicon.ico"):
+        return True
+    if expected_status >= 400 and status == expected_status:
+        base_parts = urlsplit(base_url.rstrip("/"))
+        same_origin = (parsed_resp.scheme.lower(), parsed_resp.netloc.lower()) == (
+            base_parts.scheme.lower(),
+            base_parts.netloc.lower(),
+        )
+        if same_origin and normalized_route_target(response_url) == normalized_route_target(route_path):
+            return True
+    return False
+
+
+def is_expected_document_console_error(
+    msg_text: str,
+    msg_url: str,
+    base_url: str,
+    route_path: str,
+    expected_status: int,
+) -> bool:
+    if msg_url.endswith("/favicon.ico"):
+        return True
+    if (
+        expected_status >= 400
+        and f"status of {expected_status}" in msg_text
+        and (
+            not msg_url
+            or is_expected_document_error_response(
+                msg_url, expected_status, base_url, route_path, expected_status
+            )
+        )
+    ):
+        return True
+    return False
+
+
+def match_preview_theme_asset_rel(url_path: str, theme_slug: str) -> str | None:
+    slug = theme_slug.strip()
+    if not slug:
+        return None
+    patterns = (
+        re.compile(rf"^/theme/folder-{re.escape(slug)}-[^/]+/assets/(.+)$"),
+        re.compile(rf"^/themes/{re.escape(slug)}/assets/(.+)$"),
+    )
+    for pat in patterns:
+        m = pat.match(url_path)
+        if not m:
+            continue
+        rel = unquote(m.group(1)).lstrip("/")
+        if not rel or "\\" in rel or ".." in rel.split("/"):
+            return None
+        return rel
+    return None
+
+
+def _api_fetch_preview_route(
+    base: str, preview_theme: str, token: str, route_target: str, locale: str
+) -> tuple[int, dict[str, str], bytes]:
+    req = urllib.request.Request(
+        f"{base}/api/v1/themes/{preview_theme}/preview",
+        data=json.dumps({"route": route_target, "locale": locale}).encode("utf-8"),
+        headers={
+            "Authorization": f"Bearer {token}",
+            "Content-Type": "application/json",
+            "Accept": "application/json",
+        },
+        method="POST",
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=25) as resp:
+            payload = json.loads(resp.read().decode("utf-8"))
+    except urllib.error.HTTPError as err:
+        raw = err.read()
+        return err.code, {"content-type": "text/plain; charset=utf-8"}, raw
+
+    status = int(payload.get("status", 200))
+    headers: dict[str, str] = {}
+    for k, v in (payload.get("headers") or {}).items():
+        lk = str(k).lower()
+        if lk in {"content-length", "transfer-encoding", "connection", "content-encoding"}:
+            continue
+        headers[lk] = str(v)
+    if "content-type" not in headers:
+        headers["content-type"] = str(payload.get("content_type") or "text/html; charset=utf-8")
+    body = str(payload.get("html") or "").encode("utf-8")
+    return status, headers, body
+
+
+def _api_fetch_preview_asset(
+    base: str, preview_theme: str, token: str, asset_rel: str
+) -> tuple[int, dict[str, str], bytes]:
+    req = urllib.request.Request(
+        f"{base}/api/v1/themes/{preview_theme}/assets/{asset_rel}",
+        headers={"Authorization": f"Bearer {token}"},
+        method="GET",
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=20) as resp:
+            headers = {
+                k.lower(): v
+                for k, v in resp.headers.items()
+                if k.lower() not in {"content-length", "transfer-encoding", "connection", "content-encoding"}
+            }
+            return resp.status, headers, resp.read()
+    except urllib.error.HTTPError as err:
+        return err.code, {"content-type": "text/plain; charset=utf-8"}, err.read()
+
+
 def run_browser_qa(
     base_url: str,
     routes: list[tuple[str, int]],
@@ -122,10 +260,16 @@ def run_browser_qa(
     canary: str | None = None,
     require_h1: bool = True,
     allowed_external_hosts: set[str] | None = None,
+    preview_theme: str | None = None,
+    locale: str = "en",
+    token: str | None = None,
 ) -> dict[str, object]:
     from playwright.sync_api import sync_playwright
 
     base = base_url.rstrip("/")
+    base_parts = urlsplit(base)
+    if preview_theme and not token:
+        raise ValueError("--preview-theme requires a token via OPENDASH_TOKEN env var (or --token)")
     if out_dir is not None:
         out_dir.mkdir(parents=True, exist_ok=True)
 
@@ -141,22 +285,60 @@ def run_browser_qa(
         try:
             for width, height in viewports:
                 ctx = browser.new_context(viewport={"width": width, "height": height})
+                if preview_theme and token:
+                    def _handle_preview_route(route) -> None:
+                        req = route.request
+                        req_parts = urlsplit(req.url)
+                        same_origin = (req_parts.scheme.lower(), req_parts.netloc.lower()) == (
+                            base_parts.scheme.lower(),
+                            base_parts.netloc.lower(),
+                        )
+                        if not same_origin:
+                            route.continue_()
+                            return
+                        rel_target = (req_parts.path or "/") + (f"?{req_parts.query}" if req_parts.query else "")
+                        if (req.is_navigation_request() or req.resource_type == "document") and not rel_target.startswith("/api/"):
+                            st, hdrs, body = _api_fetch_preview_route(
+                                base, preview_theme, token, rel_target, locale
+                            )
+                            route.fulfill(status=st, headers=hdrs, body=body)
+                            return
+                        asset_rel = match_preview_theme_asset_rel(req_parts.path, preview_theme)
+                        if asset_rel is not None:
+                            st, hdrs, body = _api_fetch_preview_asset(base, preview_theme, token, asset_rel)
+                            route.fulfill(status=st, headers=hdrs, body=body)
+                            return
+                        route.continue_()
+
+                    ctx.route("**/*", _handle_preview_route)
+
                 page = ctx.new_page()
                 page_errors: list[str] = []
                 console_errors: list[str] = []
                 bad_responses: list[str] = []
+                current_path = ["/"]
+                current_expected = [200]
 
                 page.on("pageerror", lambda err: page_errors.append(str(err)))
                 page.on(
                     "console",
                     lambda msg: console_errors.append(msg.text)
-                    if msg.type == "error" and not msg.location.get("url", "").endswith("/favicon.ico")
+                    if msg.type == "error"
+                    and not is_expected_document_console_error(
+                        msg.text,
+                        msg.location.get("url", ""),
+                        base,
+                        current_path[0],
+                        current_expected[0],
+                    )
                     else None,
                 )
                 page.on(
                     "response",
                     lambda r: bad_responses.append(f"{r.status} {r.url}")
-                    if r.status >= 400 and not r.url.endswith("/favicon.ico") and r.url != base + current_path[0]
+                    if not is_expected_document_error_response(
+                        r.url, r.status, base, current_path[0], current_expected[0]
+                    )
                     else None,
                 )
                 page.add_init_script(
@@ -164,9 +346,9 @@ def run_browser_qa(
                     "e => (window.__od_csp ||= []).push(e.violatedDirective));"
                 )
 
-                current_path = ["/"]
                 for route_path, expected_status in routes:
                     current_path[0] = route_path
+                    current_expected[0] = expected_status
                     page_errors.clear()
                     console_errors.clear()
                     bad_responses.clear()
@@ -179,7 +361,9 @@ def run_browser_qa(
                     dom_probe = page.evaluate(
                         """() => ({
                             overflow_px: document.documentElement.scrollWidth - document.documentElement.clientWidth,
-                            has_visible_h1: Array.from(document.querySelectorAll('main h1')).some(
+                            has_visible_h1: Array.from(
+                                document.querySelectorAll('main h1, article h1, header h1, section h1, [role="main"] h1')
+                            ).some(
                                 el => el.offsetParent !== null && el.textContent.trim().length > 0
                             ),
                             broken_images: Array.from(document.images)
@@ -231,6 +415,8 @@ def run_browser_qa(
     return {
         "ok": all_ok,
         "base_url": base,
+        "preview_theme": preview_theme,
+        "locale": locale if preview_theme else None,
         "surface_checks": len(checks),
         "results": checks,
     }
@@ -269,6 +455,63 @@ class _SelfTests(unittest.TestCase):
         self.assertTrue(any("fonts.googleapis.com" in f for f in failures))
         self.assertTrue(any("canary" in f for f in failures))
 
+    def test_preview_helpers_and_404_normalization(self) -> None:
+        self.assertEqual(
+            match_preview_theme_asset_rel("/theme/folder-demo-abc123def456/assets/fonts/inter.woff2", "demo"),
+            "fonts/inter.woff2",
+        )
+        self.assertEqual(
+            match_preview_theme_asset_rel("/themes/demo/assets/style.css", "demo"),
+            "style.css",
+        )
+        self.assertIsNone(match_preview_theme_asset_rel("/theme/folder-other-abc/assets/style.css", "demo"))
+        self.assertIsNone(match_preview_theme_asset_rel("/theme/folder-demo-abc/assets/../secret.txt", "demo"))
+
+        self.assertTrue(
+            is_expected_document_error_response(
+                "http://127.0.0.1:8080/missing?a=1", 404, "http://127.0.0.1:8080", "/missing?a=1", 404
+            )
+        )
+        self.assertFalse(
+            is_expected_document_error_response(
+                "http://127.0.0.1:8080/assets/missing.css", 404, "http://127.0.0.1:8080", "/missing", 404
+            )
+        )
+        self.assertTrue(
+            is_expected_document_console_error(
+                "Failed to load resource: the server responded with a status of 404 (Not Found)",
+                "http://127.0.0.1:8080/missing",
+                "http://127.0.0.1:8080",
+                "/missing",
+                404,
+            )
+        )
+        self.assertFalse(
+            is_expected_document_console_error(
+                "Failed to load resource: the server responded with a status of 404 (Not Found)",
+                "http://127.0.0.1:8080/assets/missing.css",
+                "http://127.0.0.1:8080",
+                "/missing",
+                404,
+            )
+        )
+
+        prev_env = os.environ.pop("OPENDASH_TOKEN", None)
+        try:
+            tok, warn = resolve_preview_token("od_pat_secret_123")
+            self.assertEqual(tok, "od_pat_secret_123")
+            self.assertIsNotNone(warn)
+            self.assertNotIn("od_pat_secret_123", warn or "")
+            os.environ["OPENDASH_TOKEN"] = "od_pat_env_456"
+            tok2, warn2 = resolve_preview_token("od_pat_secret_123")
+            self.assertEqual(tok2, "od_pat_env_456")
+            self.assertIsNone(warn2)
+        finally:
+            if prev_env is None:
+                os.environ.pop("OPENDASH_TOKEN", None)
+            else:
+                os.environ["OPENDASH_TOKEN"] = prev_env
+
 
 def main(argv: list[str] | None = None) -> int:
     for _stream in (sys.stdout, sys.stderr):
@@ -280,8 +523,11 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--viewports", default=DEFAULT_VIEWPORTS, help="Comma-separated WIDTHxHEIGHT list.")
     parser.add_argument("--out-dir", help="Optional directory to save full-page PNG screenshots.")
     parser.add_argument("--canary", help="Optional unpublished draft token that must never appear in public HTML.")
-    parser.add_argument("--no-require-h1", action="store_true", help="Do not require visible `main h1` on 200 routes.")
+    parser.add_argument("--no-require-h1", action="store_true", help="Do not require visible `h1` on 200 routes.")
     parser.add_argument("--allow-external-host", action="append", default=[], help="Allowlisted external hostname.")
+    parser.add_argument("--preview-theme", help="Folder theme slug to preview without activating it.")
+    parser.add_argument("--locale", default="en", help="Locale for --preview-theme renders (default: en).")
+    parser.add_argument("--token", help="Bearer PAT fallback if OPENDASH_TOKEN env var is unset.")
     parser.add_argument("--self-test", action="store_true", help="Run stdlib unit tests without launching a browser.")
     args = parser.parse_args(argv)
 
@@ -293,6 +539,12 @@ def main(argv: list[str] | None = None) -> int:
     if not args.base_url:
         parser.error("--base-url <url> or --self-test is required.")
 
+    tok, warn = resolve_preview_token(args.token)
+    if warn:
+        print(warn, file=sys.stderr)
+    if args.preview_theme and not tok:
+        parser.error("--preview-theme requires OPENDASH_TOKEN env var or --token.")
+
     report = run_browser_qa(
         args.base_url,
         parse_routes(args.routes),
@@ -301,6 +553,9 @@ def main(argv: list[str] | None = None) -> int:
         canary=args.canary,
         require_h1=not args.no_require_h1,
         allowed_external_hosts=set(args.allow_external_host),
+        preview_theme=args.preview_theme,
+        locale=args.locale,
+        token=tok,
     )
     print(json.dumps(report, indent=2, ensure_ascii=False))
     return 0 if report["ok"] else 1

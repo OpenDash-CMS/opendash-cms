@@ -159,7 +159,9 @@ pub(super) async fn preflight_and_ingest_media(
                 .ok_or_else(|| {
                     val_err(
                         format!("media[{idx}].media_id"),
-                        format!("Referenced media_id '{trimmed_id}' was not found or is not active."),
+                        format!(
+                            "Referenced media_id '{trimmed_id}' was not found or is not active."
+                        ),
                     )
                 })?;
             if item.title.is_some() || item.alt.is_some() {
@@ -205,10 +207,8 @@ pub(super) async fn preflight_and_ingest_media(
                     )
                 })?
         } else if let Some(b64) = item.data_base64.as_deref() {
-            let raw_bytes =
-                crate::media::decode_base64_bounded(b64, crate::media::MAX_MEDIA_BYTES).map_err(
-                    |msg| val_err(format!("media[{idx}].data_base64"), msg),
-                )?;
+            let raw_bytes = crate::media::decode_base64_bounded(b64, crate::media::MAX_MEDIA_BYTES)
+                .map_err(|msg| val_err(format!("media[{idx}].data_base64"), msg))?;
             cumulative_decoded_bytes = cumulative_decoded_bytes
                 .checked_add(raw_bytes.len())
                 .filter(|total| *total <= MAX_BLUEPRINT_DECODED_BYTES)
@@ -329,10 +329,7 @@ pub(super) async fn cleanup_unreferenced_media(
             continue;
         };
         let job = match crate::storage::media_lifecycle::tombstone_media_in_tx(
-            &mut tx,
-            id,
-            generation,
-            version,
+            &mut tx, id, generation, version,
         )
         .await
         {

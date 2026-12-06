@@ -3719,6 +3719,326 @@
       "vi": "default_term_in_use: Không thể xóa term mặc định của phân loại.",
       "line": null,
       "placeholder_policy": "No format placeholders."
+    },
+    {
+      "id": "0b2f10c832cb65fa28a4eac7",
+      "file": "cms/crates/opendash-server/src/plugin/package_asset_sec.rs",
+      "kind": "rust-error",
+      "source": "Err(\"Binary plugin asset under assets/ cannot be empty.\"",
+      "message": "Binary plugin asset under assets/ cannot be empty.",
+      "consumer": "cms/crates/opendash-server/src/plugin/package_asset_sec.rs:1",
+      "disposition": "technical",
+      "reason": "Plugin package asset security validator diagnostic returned to package author, MCP, or REST v1 caller rather than Admin UI copy."
+    },
+    {
+      "id": "4cac49ad9b8d2703ff678774",
+      "file": "cms/crates/opendash-server/src/plugin/package_asset_sec.rs",
+      "kind": "rust-error",
+      "source": "Err(\"Binary plugin asset exceeds the 8 MiB limit.\"",
+      "message": "Binary plugin asset exceeds the 8 MiB limit.",
+      "consumer": "cms/crates/opendash-server/src/plugin/package_asset_sec.rs:1",
+      "disposition": "technical",
+      "reason": "Plugin package asset security validator diagnostic returned to package author, MCP, or REST v1 caller rather than Admin UI copy."
+    },
+    {
+      "id": "190ea17546adc541898dacff",
+      "file": "cms/crates/opendash-server/src/plugin/package_asset_sec.rs",
+      "kind": "rust-error",
+      "source": "Err(\"Binary plugin asset contains disallowed active markup or Wasm prefix.\"",
+      "message": "Binary plugin asset contains disallowed active markup or Wasm prefix.",
+      "consumer": "cms/crates/opendash-server/src/plugin/package_asset_sec.rs:1",
+      "disposition": "technical",
+      "reason": "Plugin package asset security validator diagnostic returned to package author, MCP, or REST v1 caller rather than Admin UI copy."
+    },
+    {
+      "id": "ed5e5d361dcee3b40cb63cdd",
+      "file": "cms/crates/opendash-server/src/plugin/package_asset_sec.rs",
+      "kind": "rust-error",
+      "source": "Err(\"Binary plugin asset magic bytes do not match its file extension.\"",
+      "message": "Binary plugin asset magic bytes do not match its file extension.",
+      "consumer": "cms/crates/opendash-server/src/plugin/package_asset_sec.rs:1",
+      "disposition": "technical",
+      "reason": "Plugin package asset security validator diagnostic returned to package author, MCP, or REST v1 caller rather than Admin UI copy."
+    },
+    {
+      "id": "32c333cd4f55fef05dd22913",
+      "file": "cms/crates/opendash-server/src/plugin/package_asset_sec.rs",
+      "kind": "rust-error",
+      "source": "Err(\n            \"Plugin assets/ only supports safe public extensions (css, js, mjs, png, jpg, jpeg, webp, gif, avif, ico, woff2, woff, ttf, otf).\"",
+      "message": "Plugin assets/ only supports safe public extensions (css, js, mjs, png, jpg, jpeg, webp, gif, avif, ico, woff2, woff, ttf, otf).",
+      "consumer": "cms/crates/opendash-server/src/plugin/package_asset_sec.rs:1",
+      "disposition": "technical",
+      "reason": "Plugin package asset security validator diagnostic returned to package author, MCP, or REST v1 caller rather than Admin UI copy."
+    },
+    {
+      "id": "a32867836ba9335fc2642b00",
+      "file": "cms/crates/opendash-server/src/plugin/package_asset_sec.rs",
+      "kind": "rust-error",
+      "source": "Err(\"Text asset under assets/ exceeds the 2 MiB limit.\"",
+      "message": "Text asset under assets/ exceeds the 2 MiB limit.",
+      "consumer": "cms/crates/opendash-server/src/plugin/package_asset_sec.rs:1",
+      "disposition": "technical",
+      "reason": "Plugin package asset security validator diagnostic returned to package author, MCP, or REST v1 caller rather than Admin UI copy."
+    },
+    {
+      "id": "4c2314329b7a4e92c79f5aa7",
+      "file": "cms/crates/opendash-server/src/plugin/package_asset_sec.rs",
+      "kind": "rust-error",
+      "source": "Err(\"Text asset under assets/ cannot contain NUL bytes.\"",
+      "message": "Text asset under assets/ cannot contain NUL bytes.",
+      "consumer": "cms/crates/opendash-server/src/plugin/package_asset_sec.rs:1",
+      "disposition": "technical",
+      "reason": "Plugin package asset security validator diagnostic returned to package author, MCP, or REST v1 caller rather than Admin UI copy."
+    },
+    {
+      "id": "a86fda29732289923fde68aa",
+      "file": "cms/crates/opendash-server/src/routes/api_v1/plugin_ops.rs",
+      "kind": "rust-error",
+      "source": "ApiError::conflict(\n            \"Plugin must be enabled before executing actions.\"",
+      "message": "Plugin must be enabled before executing actions.",
+      "consumer": "cms/crates/opendash-server/src/routes/api_v1/plugin_ops.rs:1",
+      "disposition": "technical",
+      "reason": "REST v1 Bearer/operator plugin ops diagnostic returned to API client rather than localized Chrome Admin UI prose."
+    },
+    {
+      "id": "7aeb32e7b6dc21296ce57051",
+      "file": "cms/crates/opendash-server/src/routes/mcp_http/tools_contact.rs",
+      "kind": "rust-error",
+      "source": "Err(\"schema is required.\"",
+      "message": "schema is required.",
+      "consumer": "cms/crates/opendash-server/src/routes/mcp_http/tools_contact.rs:1",
+      "disposition": "technical",
+      "reason": "MCP HTTP contact form tool argument validation error returned to AI agent caller."
+    },
+    {
+      "id": "61d2fee49b17fab9e2d2532a",
+      "file": "cms/crates/opendash-server/src/routes/themes/file_editor_helpers.rs",
+      "kind": "rust-error",
+      "source": "TemplateDiagnostic::new(\n                    rel_path,\n                    \"readonly_l10n_mo\",\n                    \"Compiled .mo files are auto-generated from languages/<stem>.po; write the .po file instead.\"",
+      "message": "Compiled .mo files are auto-generated from languages/<stem>.po; write the .po file instead.",
+      "consumer": "cms/crates/opendash-server/src/routes/themes/file_editor_helpers.rs:1",
+      "disposition": "technical",
+      "reason": "Theme editor/API l10n catalog rule diagnostic returned to theme developer or MCP/REST caller."
+    },
+    {
+      "id": "f05b6d894b214257aeee1b84",
+      "file": "cms/crates/opendash-server/src/routes/themes/file_editor_helpers.rs",
+      "kind": "rust-error",
+      "source": "ThemeValidationError::from_diag(\n                \"Compiled .mo files are auto-generated from languages/<stem>.po; write the .po file instead.\"",
+      "message": "Compiled .mo files are auto-generated from languages/<stem>.po; write the .po file instead.",
+      "consumer": "cms/crates/opendash-server/src/routes/themes/file_editor_helpers.rs:1",
+      "disposition": "technical",
+      "reason": "Theme editor/API l10n catalog rule diagnostic returned to theme developer or MCP/REST caller."
+    },
+    {
+      "id": "75e9820c8669f0434e50c3f2",
+      "file": "cms/crates/opendash-server/src/storage/plugin/editor_ops/batch_reload.rs",
+      "kind": "rust-error",
+      "source": "ApiError::bad_request(\"Batch payload exceeds 4 MiB limit.\"",
+      "message": "Batch payload exceeds 4 MiB limit.",
+      "consumer": "cms/crates/opendash-server/src/storage/plugin/editor_ops/batch_reload.rs:1",
+      "disposition": "internal-only",
+      "reason": "Plugin code editor and package size/path diagnostic returned to plugin author, MCP, or REST v1 caller rather than end-user Admin UI."
+    },
+    {
+      "id": "ec2390ae4adca5a0272f4727",
+      "file": "cms/crates/opendash-server/src/storage/plugin/editor_ops/mod.rs",
+      "kind": "rust-error",
+      "source": "ApiError::bad_request(\n                \"Compiled .mo files are auto-generated from languages/<stem>.po; write the .po file instead.\"",
+      "message": "Compiled .mo files are auto-generated from languages/<stem>.po; write the .po file instead.",
+      "consumer": "cms/crates/opendash-server/src/storage/plugin/editor_ops/mod.rs:1",
+      "disposition": "internal-only",
+      "reason": "Plugin code editor and package size/path diagnostic returned to plugin author, MCP, or REST v1 caller rather than end-user Admin UI."
+    },
+    {
+      "id": "cef2830bb1972e0ac5e9e4d1",
+      "file": "cms/crates/opendash-server/src/storage/plugin/editor_ops/mod.rs",
+      "kind": "rust-error",
+      "source": "ApiError::bad_request(\n                \"This file path cannot be modified via the plugin editor.\"",
+      "message": "This file path cannot be modified via the plugin editor.",
+      "consumer": "cms/crates/opendash-server/src/storage/plugin/editor_ops/mod.rs:1",
+      "disposition": "internal-only",
+      "reason": "Plugin code editor and package size/path diagnostic returned to plugin author, MCP, or REST v1 caller rather than end-user Admin UI."
+    },
+    {
+      "id": "fe531e7437ecd9088adcfcf6",
+      "file": "cms/crates/opendash-server/src/storage/plugin/editor_ops/mod.rs",
+      "kind": "rust-error",
+      "source": "ApiError::bad_request(\n                        \"Binary plugin assets under assets/ must use `content_base64`.\"",
+      "message": "Binary plugin assets under assets/ must use `content_base64`.",
+      "consumer": "cms/crates/opendash-server/src/storage/plugin/editor_ops/mod.rs:1",
+      "disposition": "internal-only",
+      "reason": "Plugin code editor and package size/path diagnostic returned to plugin author, MCP, or REST v1 caller rather than end-user Admin UI."
+    },
+    {
+      "id": "045ffa66b25f43d784062f73",
+      "file": "cms/crates/opendash-server/src/storage/plugin/editor_ops/mod.rs",
+      "kind": "rust-error",
+      "source": "ApiError::bad_request(format!(\n                        \"Plugin file exceeds {text_cap} byte text limit.\"",
+      "message": "Plugin file exceeds {text_cap} byte text limit.",
+      "consumer": "cms/crates/opendash-server/src/storage/plugin/editor_ops/mod.rs:1",
+      "disposition": "internal-only",
+      "reason": "Plugin code editor and package size/path diagnostic returned to plugin author, MCP, or REST v1 caller rather than end-user Admin UI."
+    },
+    {
+      "id": "e5a36eb1856ecb87e0f9e5d9",
+      "file": "cms/crates/opendash-server/src/storage/plugin/editor_ops/mod.rs",
+      "kind": "rust-error",
+      "source": "ApiError::bad_request(\n                            \"Binary plugin asset exceeds the 2.5 MiB MCP limit; upload via PUT /api/v1/plugins/{slug}/files/{path}.\"",
+      "message": "Binary plugin asset exceeds the 2.5 MiB MCP limit; upload via PUT /api/v1/plugins/{slug}/files/{path}.",
+      "consumer": "cms/crates/opendash-server/src/storage/plugin/editor_ops/mod.rs:1",
+      "disposition": "internal-only",
+      "reason": "Plugin code editor and package size/path diagnostic returned to plugin author, MCP, or REST v1 caller rather than end-user Admin UI."
+    },
+    {
+      "id": "b8a72ed28bf0bd7f214cfcfa",
+      "file": "cms/crates/opendash-server/src/storage/plugin/editor_ops/mod.rs",
+      "kind": "rust-error",
+      "source": "ApiError::bad_request(\"Plugin exceeds 104 files.\"",
+      "message": "Plugin exceeds 104 files.",
+      "consumer": "cms/crates/opendash-server/src/storage/plugin/editor_ops/mod.rs:1",
+      "disposition": "internal-only",
+      "reason": "Plugin code editor and package size/path diagnostic returned to plugin author, MCP, or REST v1 caller rather than end-user Admin UI."
+    },
+    {
+      "id": "83facaca02a33883f7210789",
+      "file": "cms/crates/opendash-server/src/storage/plugin/editor_ops/mod.rs",
+      "kind": "rust-error",
+      "source": "ApiError::unprocessable(\n            \"Plugin exceeds maximum of 104 files.\"",
+      "message": "Plugin exceeds maximum of 104 files.",
+      "consumer": "cms/crates/opendash-server/src/storage/plugin/editor_ops/mod.rs:1",
+      "disposition": "internal-only",
+      "reason": "Plugin code editor and package size/path diagnostic returned to plugin author, MCP, or REST v1 caller rather than end-user Admin UI."
+    },
+    {
+      "id": "2ca784ae01374370b2edf726",
+      "file": "cms/crates/opendash-server/src/storage/plugin/editor_ops/mod.rs",
+      "kind": "rust-error",
+      "source": "ApiError::unprocessable(\n            \"Plugin total uncompressed size exceeds 10 MiB limit.\"",
+      "message": "Plugin total uncompressed size exceeds 10 MiB limit.",
+      "consumer": "cms/crates/opendash-server/src/storage/plugin/editor_ops/mod.rs:1",
+      "disposition": "internal-only",
+      "reason": "Plugin code editor and package size/path diagnostic returned to plugin author, MCP, or REST v1 caller rather than end-user Admin UI."
+    },
+    {
+      "id": "e0b48a31f05296c1100e2eff",
+      "file": "cms/crates/opendash-server/src/storage/plugin/editor_ops/mod.rs",
+      "kind": "rust-error",
+      "source": "ApiError::unprocessable(format!(\n                \"Plugin path '{rel}' exceeds maximum directory depth of 4.\"",
+      "message": "Plugin path '{rel}' exceeds maximum directory depth of 4.",
+      "consumer": "cms/crates/opendash-server/src/storage/plugin/editor_ops/mod.rs:1",
+      "disposition": "internal-only",
+      "reason": "Plugin code editor and package size/path diagnostic returned to plugin author, MCP, or REST v1 caller rather than end-user Admin UI."
+    },
+    {
+      "id": "60e7a40cca5245dc506175c9",
+      "file": "cms/crates/opendash-server/src/storage/plugin/editor_ops/mutations.rs",
+      "kind": "rust-error",
+      "source": "ApiError::bad_request(\n            \"Binary entrypoints (plugin.wasm) and compiled .mo files cannot be read directly.\"",
+      "message": "Binary entrypoints (plugin.wasm) and compiled .mo files cannot be read directly.",
+      "consumer": "cms/crates/opendash-server/src/storage/plugin/editor_ops/mutations.rs:1",
+      "disposition": "internal-only",
+      "reason": "Plugin code editor and package size/path diagnostic returned to plugin author, MCP, or REST v1 caller rather than end-user Admin UI."
+    },
+    {
+      "id": "401e0ec1185037c615d98157",
+      "file": "cms/crates/opendash-server/src/storage/plugin/editor_ops/mutations.rs",
+      "kind": "rust-error",
+      "source": "ApiError::bad_request(\n            \"Base64 encoding is only supported for files under assets/.\"",
+      "message": "Base64 encoding is only supported for files under assets/.",
+      "consumer": "cms/crates/opendash-server/src/storage/plugin/editor_ops/mutations.rs:1",
+      "disposition": "internal-only",
+      "reason": "Plugin code editor and package size/path diagnostic returned to plugin author, MCP, or REST v1 caller rather than end-user Admin UI."
+    },
+    {
+      "id": "f54e9a7b58abc06c590dd43d",
+      "file": "cms/crates/opendash-server/src/storage/plugin/editor_ops/mutations.rs",
+      "kind": "rust-error",
+      "source": "ApiError::bad_request(\n                \"Binary plugin asset exceeds the 2.5 MiB MCP limit; read via GET /api/v1/plugins/{slug}/files/{path}.\"",
+      "message": "Binary plugin asset exceeds the 2.5 MiB MCP limit; read via GET /api/v1/plugins/{slug}/files/{path}.",
+      "consumer": "cms/crates/opendash-server/src/storage/plugin/editor_ops/mutations.rs:1",
+      "disposition": "internal-only",
+      "reason": "Plugin code editor and package size/path diagnostic returned to plugin author, MCP, or REST v1 caller rather than end-user Admin UI."
+    },
+    {
+      "id": "741cf3acdaf1fd12791a6d4b",
+      "file": "cms/crates/opendash-server/src/storage/plugin/editor_ops/mutations.rs",
+      "kind": "rust-error",
+      "source": "ApiError::bad_request(\"Failed to read bounded plugin file.\"",
+      "message": "Failed to read bounded plugin file.",
+      "consumer": "cms/crates/opendash-server/src/storage/plugin/editor_ops/mutations.rs:1",
+      "disposition": "internal-only",
+      "reason": "Plugin code editor and package size/path diagnostic returned to plugin author, MCP, or REST v1 caller rather than end-user Admin UI."
+    },
+    {
+      "id": "2c73e96de8f7112b07d286db",
+      "file": "cms/crates/opendash-server/src/storage/plugin/editor_ops/mutations.rs",
+      "kind": "rust-error",
+      "source": "ApiError::bad_request(\n            \"Compiled .mo files are auto-generated from languages/<stem>.po; write the .po file instead.\"",
+      "message": "Compiled .mo files are auto-generated from languages/<stem>.po; write the .po file instead.",
+      "consumer": "cms/crates/opendash-server/src/storage/plugin/editor_ops/mutations.rs:1",
+      "disposition": "internal-only",
+      "reason": "Plugin code editor and package size/path diagnostic returned to plugin author, MCP, or REST v1 caller rather than end-user Admin UI."
+    },
+    {
+      "id": "67f118ee4700a9654b5036cf",
+      "file": "cms/crates/opendash-server/src/storage/plugin/editor_ops/mutations.rs",
+      "kind": "rust-error",
+      "source": "ApiError::bad_request(\n            \"This file path cannot be modified via the plugin editor.\"",
+      "message": "This file path cannot be modified via the plugin editor.",
+      "consumer": "cms/crates/opendash-server/src/storage/plugin/editor_ops/mutations.rs:1",
+      "disposition": "internal-only",
+      "reason": "Plugin code editor and package size/path diagnostic returned to plugin author, MCP, or REST v1 caller rather than end-user Admin UI."
+    },
+    {
+      "id": "bc81dce09ce47d0acae5e3fd",
+      "file": "cms/crates/opendash-server/src/storage/plugin/editor_ops/mutations.rs",
+      "kind": "rust-error",
+      "source": "ApiError::bad_request(\n                \"This binary file path cannot be modified via the plugin editor.\"",
+      "message": "This binary file path cannot be modified via the plugin editor.",
+      "consumer": "cms/crates/opendash-server/src/storage/plugin/editor_ops/mutations.rs:1",
+      "disposition": "internal-only",
+      "reason": "Plugin code editor and package size/path diagnostic returned to plugin author, MCP, or REST v1 caller rather than end-user Admin UI."
+    },
+    {
+      "id": "dada2ad9569a2abb06ce47ba",
+      "file": "cms/crates/opendash-server/src/storage/theme/batch_ops.rs",
+      "kind": "rust-error",
+      "source": "TemplateDiagnostic::new(\n                                &rel,\n                                \"readonly_l10n_mo\",\n                                \"Compiled .mo files cannot be uploaded directly; write the matching .po file instead.\"",
+      "message": "Compiled .mo files cannot be uploaded directly; write the matching .po file instead.",
+      "consumer": "cms/crates/opendash-server/src/storage/theme/batch_ops.rs:1",
+      "disposition": "technical",
+      "reason": "Theme batch editor l10n catalog rule diagnostic returned to theme developer or MCP/REST caller."
+    },
+    {
+      "id": "988fcb42749444ef47626163",
+      "file": "cms/crates/opendash-server/src/storage/theme/batch_ops.rs",
+      "kind": "rust-error",
+      "source": "TemplateDiagnostic::new(\n                                &rel,\n                                \"readonly_l10n_mo\",\n                                \"Compiled .mo files cannot be uploaded directly; write the matching .po file instead.\"",
+      "message": "Compiled .mo files cannot be uploaded directly; write the matching .po file instead.",
+      "consumer": "cms/crates/opendash-server/src/storage/theme/batch_ops.rs:1",
+      "disposition": "technical",
+      "reason": "Theme batch editor l10n catalog rule diagnostic returned to theme developer or MCP/REST caller."
+    },
+    {
+      "id": "032bf347f65c7838c2f7431c",
+      "file": "cms/crates/opendash-server/src/storage/theme/batch_ops.rs",
+      "kind": "rust-error",
+      "source": "ThemeValidationError::from_diag(\n                            \"Compiled .mo files are auto-generated from languages/<stem>.po.\"",
+      "message": "Compiled .mo files are auto-generated from languages/<stem>.po.",
+      "consumer": "cms/crates/opendash-server/src/storage/theme/batch_ops.rs:1",
+      "disposition": "technical",
+      "reason": "Theme batch editor l10n catalog rule diagnostic returned to theme developer or MCP/REST caller."
+    },
+    {
+      "id": "5e33c5d1ddb653894cecf166",
+      "file": "cms/crates/opendash-server/src/storage/theme/batch_ops.rs",
+      "kind": "rust-error",
+      "source": "ThemeValidationError::from_diag(\n                            \"Compiled .mo files are auto-generated from languages/<stem>.po.\"",
+      "message": "Compiled .mo files are auto-generated from languages/<stem>.po.",
+      "consumer": "cms/crates/opendash-server/src/storage/theme/batch_ops.rs:1",
+      "disposition": "technical",
+      "reason": "Theme batch editor l10n catalog rule diagnostic returned to theme developer or MCP/REST caller."
     }
   ]
 }

@@ -140,9 +140,16 @@ pub async fn put_file(
     )?;
     let actor = actor_from_session(&session);
     let root = state.coordinator.paths().plugins_dir();
-    let out =
-        write_plugin_file_bytes(&state, &root, &id, &rel_path, &bytes, Some(&headers), &actor)
-            .await?;
+    let out = write_plugin_file_bytes(
+        &state,
+        &root,
+        &id,
+        &rel_path,
+        &bytes,
+        Some(&headers),
+        &actor,
+    )
+    .await?;
     Ok(([(header::ETAG, out.etag.clone())], Json(out)).into_response())
 }
 

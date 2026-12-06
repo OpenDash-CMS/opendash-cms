@@ -17,8 +17,8 @@ use super::{
         read_theme_file_payload,
     },
     file_editor_fs::{
-        actor_from_session, apply_override_shadow_flags, display_warnings,
-        list_dir_entries, sanitize_rel_path, validation_error_response,
+        actor_from_session, apply_override_shadow_flags, display_warnings, list_dir_entries,
+        sanitize_rel_path, validation_error_response,
     },
     file_editor_helpers::{
         ThemeFileOpError, execute_reload_theme, execute_single_theme_file_delete,
@@ -34,8 +34,7 @@ use crate::{
     storage::{
         overrides::{ResetThemeOverridesInput, reset_theme_studio_overrides},
         theme::{
-            compute_canonical_file_map_digest, load_theme_studio_overrides,
-            resolve_editable_theme,
+            compute_canonical_file_map_digest, load_theme_studio_overrides, resolve_editable_theme,
         },
     },
 };

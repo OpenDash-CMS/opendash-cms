@@ -134,7 +134,10 @@ pub(super) async fn apply_media_metadata_patches_in_tx(
             return match active {
                 None => Err(BlueprintApplyError::Validation(vec![BlueprintFieldError {
                     path: format!("media[{}].media_id", patch.idx),
-                    message: format!("Referenced media_id '{}' is no longer active.", patch.media_id),
+                    message: format!(
+                        "Referenced media_id '{}' is no longer active.",
+                        patch.media_id
+                    ),
                 }])),
                 Some(_) => Err(BlueprintApplyError::Conflict(format!(
                     "Media metadata for '{}' changed concurrently.",

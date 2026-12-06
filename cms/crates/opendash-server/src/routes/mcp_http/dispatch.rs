@@ -275,10 +275,12 @@ pub async fn call_http_tool(
         | "reload_plugin" | "toggle_plugin" => {
             tools_plugin::handle(name, args, state, headers).await
         }
-        "get_plugin_settings" | "update_plugin_settings" | "list_plugin_logs"
-        | "list_plugin_jobs" | "retry_plugin_job" | "run_plugin_action" => {
-            tools_plugin_ops::handle(name, args, state, headers).await
-        }
+        "get_plugin_settings"
+        | "update_plugin_settings"
+        | "list_plugin_logs"
+        | "list_plugin_jobs"
+        | "retry_plugin_job"
+        | "run_plugin_action" => tools_plugin_ops::handle(name, args, state, headers).await,
         "docs_get" => ok_text(ai_docs_markdown().to_string()),
         "schema_get" => {
             let kind = args.get("kind").and_then(Value::as_str).unwrap_or("");

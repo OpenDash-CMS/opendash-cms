@@ -19,9 +19,7 @@ use crate::{
             MAX_REST_THEME_BINARY_BYTES, PutFileBody, parse_base64_encoding_param,
             read_theme_file_payload,
         },
-        file_editor_fs::{
-            apply_override_shadow_flags, list_dir_entries, sanitize_rel_path,
-        },
+        file_editor_fs::{apply_override_shadow_flags, list_dir_entries, sanitize_rel_path},
         file_editor_helpers::{
             ThemeFileOpError, execute_single_theme_file_delete, execute_single_theme_file_write,
         },
@@ -146,17 +144,19 @@ pub(super) async fn read_asset(
 
     let bytes = {
         let _guard = crate::package_fs::gate().read().await;
-        read_unhashed_theme_asset(&root.0, &folder_slug, &rel_path, max_bytes).map_err(|e| {
-            match e {
+        read_unhashed_theme_asset(&root.0, &folder_slug, &rel_path, max_bytes).map_err(
+            |e| match e {
                 AssetReadError::NotFound => ApiV1Error::not_found("Theme asset not found."),
                 AssetReadError::TooLarge => {
                     ApiV1Error::bad_request("Theme asset exceeds maximum allowed size.")
                 }
-                AssetReadError::Forbidden | AssetReadError::Io => {
-                    ApiV1Error::new(StatusCode::FORBIDDEN, "forbidden", "Cannot read theme asset.")
-                }
-            }
-        })?
+                AssetReadError::Forbidden | AssetReadError::Io => ApiV1Error::new(
+                    StatusCode::FORBIDDEN,
+                    "forbidden",
+                    "Cannot read theme asset.",
+                ),
+            },
+        )?
     };
 
     let mut resp = (

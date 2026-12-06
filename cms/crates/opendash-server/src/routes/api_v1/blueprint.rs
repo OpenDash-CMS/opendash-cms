@@ -129,5 +129,7 @@ async fn blueprint_apply_handler(
         .await;
     }
 
-    Ok(Json(serde_json::to_value(report).unwrap_or_else(|_| json!({}))))
+    Ok(Json(
+        serde_json::to_value(report).unwrap_or_else(|_| json!({})),
+    ))
 }

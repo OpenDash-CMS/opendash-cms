@@ -64,3 +64,54 @@ Custom theme blocks live at `blocks/<kebab-slug>/block.json` + `blocks/<kebab-sl
    - Self-closing leaf block: `<!-- od:my-theme/hero-card {"id":"hero-1","props":{"title":"Hello"}} /-->`
    - Container block: `<!-- od:core/section {"id":"sec-1","props":{"tag":"section"}} -->...<!-- /od:core/section -->`
    - Every `id` inside a serialized block tree must be unique within that file.
+
+---
+
+## 3. Core Block Props Quick-Reference (`54` Built-in `core/*` Blocks)
+
+Use `get_block_schema` (up to `20` IDs/call) for full `FieldSpec` defaults and nested repeater schemas. Summary below covers verified prop keys & enums:
+
+### Layout & Containers (`supports_children: true`)
+- `core/section`: `tag` (`section|header|footer`), `content_width` (`narrow|boxed|wide|full`), `bleed`, `surface` (`default|surface|alt|brand|contrast`), `spacing_y` (`none|sm|md|lg|xl`), `border` (`none|top|bottom|both`), `sticky`, `text_scheme` (`auto|dark|light`), `min_height`, `bg_color`, `bg_image`, `bg_overlay`, `bg_focal_x`, `bg_focal_y`, `padding`, `margin`
+- `core/row`: `layout_mode` (`equal|grid_12`), `columns`, `gap`, `v_align` (`stretch|start|center|end`), `h_align` (`start|center|end|between`), `reverse_mobile`, `stack_below` (`md|lg|none`), `padding`, `margin`
+- `core/column`: `span`, `text_align` (`start|center|end|justify`), `v_align` (`start|center|end|stretch`), `bg_color`, `surface` (`none|flat|subtle|bordered|elevated`), `radius` (`none|sm|md|lg|xl|2xl`), `sticky`, `padding`, `margin`
+- `core/stack`: `direction` (`column|row`), `wrap`, `justify` (`start|center|end|between`), `align` (`stretch|start|center|end`), `gap`, `surface` (`none|flat|subtle|bordered|elevated`), `radius` (`theme|none|sm|md|lg|xl|2xl|full`), `max_width` (`none|sm|md|lg|xl`), `center_box`, `padding`, `margin`
+- `core/card`: `image`, `media_position` (`top|left|right|none`), `media_ratio` (`16_9|4_3|1_1|auto`), `surface_style` (`flat|bordered|elevated`), `tone` (`default|muted|accent|contrast|outline|ghost|neutral|brand`), `icon`, `icon_style` (`plain|badge|solid`), `align` (`start|center`), `hover_effect` (`none|lift|border`), `featured`, `bg_color`, `radius` (`theme|none|md|lg|xl|2xl`), `padding`, `card_link`
+- `core/banner`: `bg_image`, `bg_color`, `bg_overlay`, `bg_focal_x`, `bg_focal_y`, `min_height`, `tone` (`contrast|brand|surface_alt|surface`), `content_layout` (`stacked|split`), `v_align` (`start|center|end`), `h_align` (`start|center|end`), `text_scheme` (`auto|light|dark`), `radius` (`none|md|lg|xl|2xl`), `padding`
+- `core/spacer`: `height`
+- `core/divider`: `line_style` (`solid|dashed|dotted`), `thickness`, `width_pct`, `align` (`left|center|right`), `color`, `margin`
+
+### Typography, Marketing & Media
+- `core/heading`: `level` (`h1..h6`), `text`, `size` (`xs|sm|md|lg|xl|2xl|3xl|4xl`), `weight` (`normal|medium|semibold|bold|extrabold`), `max_width` (`none|narrow|medium|wide`), `align` (`left|center|right`), `color`, `decoration` (`none|underline|line_side`), `link`
+- `core/text`: `content` (`richtext`), `font_size` (`sm|base|lg|xl`), `align` (`left|center|right|justify`), `tone` (`default|muted|lead`), `color`, `max_width` (`none|prose|2xl|4xl`)
+- `core/button`: `link_source` (`custom|option`), `cta` (`link`), `option_key`, `option_label`, `open_in_new_tab`, `variant` (`primary|secondary|outline|ghost|contrast|link`), `size` (`xs|sm|md|lg|xl`), `radius` (`theme|none|md|lg|full`), `icon`, `icon_pos` (`left|right`), `full_width`
+- `core/badge`: `text`, `variant` (`subtle|outline|solid|eyebrow`), `tone` (`primary|neutral|contrast|success|warning`), `size` (`sm|md`), `icon`, `link`
+- `core/stats`: `items` (`repeater`), `columns`, `variant` (`cards|minimal|divided`), `align` (`center|start`), `padding`
+- `core/feature-list`: `columns`, `icon_default`, `variant` (`simple|cards|compact`), `items` (`repeater`), `padding`
+- `core/logo-strip`: `eyebrow`, `layout` (`row|grid`), `columns`, `grayscale`, `logo_height`, `items` (`repeater`), `padding`
+- `core/testimonial`: `quote`, `author_name`, `author_role`, `company`, `avatar`, `rating`, `variant` (`card|editorial|contrast`), `padding`
+- `core/image`: `image`, `alt`, `caption`, `aspect_ratio` (`auto|16_9|4_3|1_1|3_4`), `object_fit` (`cover|contain`), `radius` (`none|sm|md|lg|xl|2xl|full`), `link`
+- `core/gallery`: `images`, `captions`, `layout` (`grid|masonry`), `columns` (`1..6`), `gap` (`8|16|24`), `aspect_ratio` (`auto|16_9|4_3|1_1|3_4`), `radius` (`none|sm|md|lg|xl`), `lightbox`, `show_captions`, `padding`, `margin`
+- `core/video`: `video`, `poster`, `controls`, `muted`, `loop`
+- `core/html`: `html` (`textarea`)
+
+### Interactive UI (`supports_children: true` Containers + Children)
+- `core/tabs` + `core/tab-panel`: `tabs` (`style`: `underline|pills|boxed`, `default_tab`, `aria_label`, `padding`, `margin`); `tab-panel` (`title`, `icon`, `padding`)
+- `core/accordion` + `core/accordion-item`: `accordion` (`style`: `bordered|minimal|separated`, `allow_multiple`, `open_first`); `accordion-item` (`title`, `open_by_default`)
+- `core/slider` + `core/slide`: `slider` (`slides_per_view`: `1|2|3`, `gap`, `show_arrows`, `show_dots`, `loop`, `autoplay_seconds`, `aria_label`, `margin`); `slide` (`min_height`, `padding`)
+- `core/popup`: `popup_id`, `aria_label`, `close_on_backdrop`, `show_close_button`, `open_on_hash`, `position` (`center|left|right|top|bottom`), `width`, `full_height`, `backdrop_style` (`blur|dark|light|none`), `bg_color`, `radius`, `padding`
+- `core/social-follow` / `core/social-share`: `heading`, channel toggles, `display_style` (`pill|icon_only|minimal`), `align`, `padding` (`button_size`/`open_new_tab` on follow; `custom_url`/`margin` on share)
+
+### Site Chrome, Dynamic Loops, Entry/Archive & Forms (`22` Context-Bound Disallowed in `patterns/*.json`, EXCEPT `core/template-part`)
+- `core/template-part` *(allowed in `patterns/*.json`)*: `part_key`
+- `core/site-brand`: `display_mode` (`logo_only|title_only|logo_and_title|title_and_tagline`), `logo_height`, `title_tag` (`span|p|h1`), `link_home`, `align`, `logo_inverse`, `use_inverse_logo`, `badge_text`, `color`
+- `core/menu`: `source_mode` (`slot|menu`), `slot_key`, `menu_key`, `layout` (`horizontal|vertical`), `max_depth`, `mobile_drawer`, `mobile_trigger` (`icon_and_label|icon_only`), `item_style` (`plain|pills`), `align`, `gap`
+- `core/language-switcher`: `style` (`dropdown|inline|pills`), `label_mode` (`code|native_name`), `align`
+- `core/breadcrumbs`: `separator` (`chevron|slash|dot`), `show_home_icon`, `hide_on_home`, `align`, `color`
+- `core/contact-form`: `form_id`, `submit_label`, `style` (`default|compact`)
+- `core/search-form`: `placeholder`, `submit_label`, `show_type_filter`, `preserve_type_filter`, `label`, `label_source` (`custom|theme`)
+- `core/search-results`: `show_facets`, `show_excerpt`, `empty_message`, `empty_message_source` (`custom|theme`), `pagination_style` (`prev_next|numbers`)
+- `core/list` + `core/loop-item`: `list` (`query_mode`: `dynamic|manual`, `entry_ids`, `type_key`, `taxonomy_key`, `term_id`, `include_descendants`, `sort`: `id_desc|id_asc|published_at_desc|menu_order_asc|title_asc`, `page_size`, `offset`, `layout`: `grid|list`, `columns`, `show_image`, `show_date`, `show_excerpt`, `show_taxonomy`, `readmore_label`, `show_pagination`, `gap`); `loop-item` (`layout`: `vertical|horizontal`, `surface_style`: `flat|bordered|elevated|unstyled`, `bg_color`, `radius`, `padding`, `card_link_to_entry`)
+- `core/entry-title` (`tag`, `size`, `align`, `color`, `link_to_entry`, `max_lines`), `core/entry-content` (`prose_style`, `fallback_to_fields`), `core/entry-excerpt` (`font_size`, `align`, `color`, `max_chars`, `max_lines`, `hide_if_empty`), `core/entry-featured-image` (`aspect_ratio`, `object_fit`, `radius`, `link_to_entry`, `hide_if_empty`), `core/entry-field` (`field_key`, `label_mode`, `custom_label`, `display_format`, `hide_if_empty`), `core/entry-meta` (`items`, `date_format`, `separator`, `show_icons`, `align`), `core/entry-terms` (`taxonomy_key`, `style`, `prefix_label`, `max_items`, `link_to_term`, `align`, `hide_if_empty`, `primary_only`), `core/entry-nav` (`same_taxonomy`, `show_thumbnail`, `prev_label`, `next_label`, `style`), `core/entry-related` (`heading`, `limit`, `columns`, `gap`, `hide_if_empty`, `supports_children: true`)
+- `core/archive-title` (`tag`, `show_prefix`, `show_total_count`, `size`, `align`, `color`), `core/archive-description` (`font_size`, `align`, `color`, `hide_if_empty`), `core/archive-featured-image` (`aspect_ratio`, `object_fit`, `radius`, `hide_if_empty`), `core/archive-loop` (`columns`, `gap`, `empty_message`, `supports_children: true`), `core/archive-pagination` (`style`, `prev_label`, `next_label`, `align`, `appearance`)
+- `core/pattern-ref`: `pattern_id`

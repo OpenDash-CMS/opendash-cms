@@ -362,12 +362,15 @@ impl SiteBlueprintV1 {
                     message: "media key must be unique [a-z0-9][a-z0-9_-]* (<= 64 chars)".into(),
                 });
             }
-            let src_count =
-                u8::from(m.file.is_some()) + u8::from(m.media_id.is_some()) + u8::from(m.data_base64.is_some());
+            let src_count = u8::from(m.file.is_some())
+                + u8::from(m.media_id.is_some())
+                + u8::from(m.data_base64.is_some());
             if src_count != 1 {
                 errors.push(BlueprintFieldError {
                     path: format!("media[{i}]"),
-                    message: "media entry must declare exactly one of file, media_id, or data_base64".into(),
+                    message:
+                        "media entry must declare exactly one of file, media_id, or data_base64"
+                            .into(),
                 });
             }
             if let Some(file) = m.file.as_deref()
@@ -380,7 +383,10 @@ impl SiteBlueprintV1 {
             }
             if let Some(mid) = m.media_id.as_deref() {
                 let trimmed = mid.trim();
-                if trimmed.is_empty() || trimmed.len() > 128 || trimmed.chars().any(char::is_control) {
+                if trimmed.is_empty()
+                    || trimmed.len() > 128
+                    || trimmed.chars().any(char::is_control)
+                {
                     errors.push(BlueprintFieldError {
                         path: format!("media[{i}].media_id"),
                         message: "media_id must be 1..=128 chars without control chars".into(),
@@ -405,12 +411,24 @@ impl SiteBlueprintV1 {
                         message: "content_type is only valid alongside data_base64".into(),
                     });
                 } else {
-                    let base = ct.split(';').next().unwrap_or("").trim().to_ascii_lowercase();
-                    let norm = if base == "image/jpg" { "image/jpeg" } else { base.as_str() };
-                    if ct.trim().len() > 64 || !matches!(norm, "image/png" | "image/jpeg" | "image/webp") {
+                    let base = ct
+                        .split(';')
+                        .next()
+                        .unwrap_or("")
+                        .trim()
+                        .to_ascii_lowercase();
+                    let norm = if base == "image/jpg" {
+                        "image/jpeg"
+                    } else {
+                        base.as_str()
+                    };
+                    if ct.trim().len() > 64
+                        || !matches!(norm, "image/png" | "image/jpeg" | "image/webp")
+                    {
                         errors.push(BlueprintFieldError {
                             path: format!("media[{i}].content_type"),
-                            message: "content_type must be image/png, image/jpeg, or image/webp".into(),
+                            message: "content_type must be image/png, image/jpeg, or image/webp"
+                                .into(),
                         });
                     }
                 }

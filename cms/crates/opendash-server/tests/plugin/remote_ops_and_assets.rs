@@ -3,7 +3,7 @@ mod support;
 
 use std::{fs, net::TcpListener, process::Stdio, time::Duration};
 
-use reqwest::{Client, Method, StatusCode, header};
+use reqwest::{Client, StatusCode, header};
 use serde_json::{Value, json};
 use support::Site;
 
@@ -39,7 +39,14 @@ const PNG_1X1: &[u8] = &[
     0x42, 0x60, 0x82,
 ];
 
-async fn mcp_call(client: &Client, base: &str, token: &str, id: i64, name: &str, args: Value) -> Value {
+async fn mcp_call(
+    client: &Client,
+    base: &str,
+    token: &str,
+    id: i64,
+    name: &str,
+    args: Value,
+) -> Value {
     client
         .post(format!("{base}/mcp"))
         .bearer_auth(token)
@@ -78,6 +85,7 @@ async fn s04_plugin_binary_assets_l10n_and_remote_ops_lifecycle() {
         .post(format!("{}/api/admin/users", site.base))
         .header(header::COOKIE, &site.cookie)
         .header("X-CSRF-Token", &site.csrf)
+        .header(header::ORIGIN, &site.base)
         .json(&json!({
             "username": "editor_s04",
             "password": "EditorPassword123!",
@@ -130,6 +138,7 @@ async fn s04_plugin_binary_assets_l10n_and_remote_ops_lifecycle() {
         "entrypoint": "plugin.js",
         "permissions": {
             "sqlite": ["kv_read", "kv_write"],
+            "content_purge": ["page"],
             "jobs_enqueue": true
         },
         "public_assets": ["assets/badge.png"],
@@ -138,11 +147,8 @@ async fn s04_plugin_binary_assets_l10n_and_remote_ops_lifecycle() {
             { "key": "api_secret", "label": "Secret Key", "type": "secret" }
         ],
         "actions": [
-            { "id": "hello", "title": "Hello", "required_role": "admin", "capabilities": ["kv_read", "kv_write", "jobs_enqueue"] },
+            { "id": "hello", "title": "Hello", "required_role": "admin", "capabilities": ["kv_read", "kv_write", "jobs", "log"] },
             { "id": "purge-all", "title": "Purge All", "required_role": "admin", "capabilities": ["content_purge"] }
-        ],
-        "jobs": [
-            { "id": "work_job", "description": "Remote sync job" }
         ]
     });
     let plugin_js = r#"
@@ -184,7 +190,12 @@ od.onJob("work_job", (payload) => {
         .send()
         .await
         .unwrap();
-    assert_eq!(batch.status(), 200, "batch status: {}", batch.text().await.unwrap());
+    assert_eq!(
+        batch.status(),
+        200,
+        "batch status: {}",
+        batch.text().await.unwrap()
+    );
     assert!(
         site.root
             .join("plugins/s04-remote/languages/s04-remote-vi.mo")
@@ -201,23 +212,44 @@ od.onJob("work_job", (payload) => {
     )
     .await;
     assert_eq!(mcp_read_png["result"]["isError"], false);
-    let png_meta: Value =
-        serde_json::from_str(mcp_read_png["result"]["content"][0]["text"].as_str().unwrap())
-            .unwrap();
+    let png_meta: Value = serde_json::from_str(
+        mcp_read_png["result"]["content"][0]["text"]
+            .as_str()
+            .unwrap(),
+    )
+    .unwrap();
     assert_eq!(png_meta["encoding"], "base64");
     assert_eq!(png_meta["content_base64"], png_b64);
 
     // 3. Reject magic-byte mismatch, SVG, HTML, plugin.wasm, and direct .mo uploads.
     for (path, body) in [
-        ("assets/fake.png", json!({ "content_base64": encode_b64(b"NOT_A_PNG_FILE") })),
-        ("assets/xss.svg", json!({ "content": "<svg xmlns='http://www.w3.org/2000/svg'/>" })),
-        ("assets/page.html", json!({ "content": "<html><body>hi</body></html>" })),
-        ("plugin.wasm", json!({ "content_base64": encode_b64(b"\0asm\x01\x00\x00\x00") })),
-        ("languages/s04-remote-vi.mo", json!({ "content_base64": encode_b64(b"bad") })),
+        (
+            "assets/fake.png",
+            json!({ "content_base64": encode_b64(b"NOT_A_PNG_FILE") }),
+        ),
+        (
+            "assets/xss.svg",
+            json!({ "content": "<svg xmlns='http://www.w3.org/2000/svg'/>" }),
+        ),
+        (
+            "assets/page.html",
+            json!({ "content": "<html><body>hi</body></html>" }),
+        ),
+        (
+            "plugin.wasm",
+            json!({ "content_base64": encode_b64(b"\0asm\x01\x00\x00\x00") }),
+        ),
+        (
+            "languages/s04-remote-vi.mo",
+            json!({ "content_base64": encode_b64(b"bad") }),
+        ),
     ] {
         let rej = site
             .http
-            .put(format!("{}/api/v1/plugins/s04-remote/files/{path}", site.base))
+            .put(format!(
+                "{}/api/v1/plugins/s04-remote/files/{path}",
+                site.base
+            ))
             .bearer_auth(&tok)
             .json(&body)
             .send()
@@ -242,7 +274,10 @@ od.onJob("work_job", (payload) => {
         .await
         .unwrap();
     assert_eq!(pub_png.status(), 200);
-    assert_eq!(pub_png.headers().get(header::CONTENT_TYPE).unwrap(), "image/png");
+    assert_eq!(
+        pub_png.headers().get(header::CONTENT_TYPE).unwrap(),
+        "image/png"
+    );
     assert_eq!(pub_png.bytes().await.unwrap().as_ref(), PNG_1X1);
 
     // 5. Settings GET/PUT with CAS + secret redaction (never exposes secret plaintext).
@@ -294,10 +329,12 @@ od.onJob("work_job", (payload) => {
     )
     .await;
     assert_eq!(mcp_get_set["result"]["isError"], false);
-    assert!(!mcp_get_set["result"]["content"][0]["text"]
-        .as_str()
-        .unwrap()
-        .contains("top_secret_987"));
+    assert!(
+        !mcp_get_set["result"]["content"][0]["text"]
+            .as_str()
+            .unwrap()
+            .contains("top_secret_987")
+    );
 
     // 6. Execute non-lifecycle action `hello` -> 200; destructive `purge-all` -> 403.
     let hello_mcp = mcp_call(
@@ -313,7 +350,10 @@ od.onJob("work_job", (payload) => {
 
     let purge_rest = site
         .http
-        .post(format!("{}/api/v1/plugins/s04-remote/actions/purge-all", site.base))
+        .post(format!(
+            "{}/api/v1/plugins/s04-remote/actions/purge-all",
+            site.base
+        ))
         .bearer_auth(&tok)
         .send()
         .await
@@ -333,7 +373,10 @@ od.onJob("work_job", (payload) => {
     // 7. Logs & failing job -> wait for failed status -> flip KV -> retry job -> succeeded.
     let logs: Value = site
         .http
-        .get(format!("{}/api/v1/plugins/s04-remote/logs?limit=10", site.base))
+        .get(format!(
+            "{}/api/v1/plugins/s04-remote/logs?limit=10",
+            site.base
+        ))
         .bearer_auth(&tok)
         .send()
         .await
@@ -347,7 +390,10 @@ od.onJob("work_job", (payload) => {
     for _ in 0..80 {
         let jobs: Value = site
             .http
-            .get(format!("{}/api/v1/plugins/s04-remote/jobs?status=failed", site.base))
+            .get(format!(
+                "{}/api/v1/plugins/s04-remote/jobs?status=failed",
+                site.base
+            ))
             .bearer_auth(&tok)
             .send()
             .await
@@ -464,6 +510,7 @@ async fn s04_plugin_ops_enforce_503_in_safe_mode_for_both_cookie_and_bearer() {
         .put(format!("{base}/api/v1/plugins/any-plugin/settings"))
         .header(header::COOKIE, &cookie)
         .header("X-CSRF-Token", &csrf)
+        .header(header::ORIGIN, &base)
         .header(header::IF_MATCH, "\"v1\"")
         .json(&json!({ "values": {} }))
         .send()
@@ -475,6 +522,7 @@ async fn s04_plugin_ops_enforce_503_in_safe_mode_for_both_cookie_and_bearer() {
         .post(format!("{base}/api/v1/plugins/any-plugin/actions/hello"))
         .header(header::COOKIE, &cookie)
         .header("X-CSRF-Token", &csrf)
+        .header(header::ORIGIN, &base)
         .send()
         .await
         .unwrap();

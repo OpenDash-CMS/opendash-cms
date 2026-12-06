@@ -16,6 +16,7 @@ This skill coordinates a 6-phase conversion pipeline and pairs with two sibling 
 Read local references only when entering their phase:
 - Phase 1 rules & Stitch caveats: [stitch-extraction-rules.md](./references/stitch-extraction-rules.md)
 - Phase 2 route/block/CPT decomposition: [ia-mapping-matrix.md](./references/ia-mapping-matrix.md)
+- End-to-end remote live assembly (`/mcp` + `/api/v1/*`, `full_stack_developer`): [remote-site-assembly.md](../opendash-theme-authoring/references/remote-site-assembly.md)
 - Automated Stitch HTML parser: [audit_stitch_html.py](./scripts/audit_stitch_html.py)
 
 ---
@@ -27,9 +28,10 @@ Choose the authoring transport before writing files:
 1. **Local Filesystem / CLI Mode (Preferred when workspace or local `opendash` binary is available):**
    - Target path: `themes/<slug>/` (or `cms/examples/themes/<slug>/` inside the OpenDash repository).
    - Supports direct UTF-8 + binary assets (`.woff2`, `.webp`, `.png`, `.svg`), `opendash check theme`, `opendash seed`, `opendash serve --dev --dev-theme`, and `opendash pack theme`.
-2. **Remote Live CMS Mode (When connected only via `/mcp` with `theme_code:write` or REST `/api/v1/themes/*`):**
-   - Inspect `opendash://docs/ai` and `opendash://schemas/theme` first.
-   - Never mutate built-in themes directly; call `create_theme` or `fork_theme`, write UTF-8 text or `content_base64` binary files atomically via `write_theme_files` (`<= 2.5 MiB` decoded binaries via MCP; use REST `PUT/POST /api/v1/themes/{slug}/files/*` for up to `16 MiB` binary / `24 MiB` HTTP payloads), validate via `validate_theme`, and preview via `preview_theme_route` before asking the owner to activate.
+2. **Remote Live CMS Mode (When connected via `/mcp` or REST `/api/v1/*` using `full_stack_developer` / `OPENDASH_TOKEN`):**
+   - Inspect `opendash://docs/ai`, `opendash://schemas/theme`, `opendash://schemas/blueprint`, and follow [remote-site-assembly.md](../opendash-theme-authoring/references/remote-site-assembly.md).
+   - Never mutate built-in themes directly; call `create_theme` or `fork_theme`, write UTF-8 text or `content_base64` binary files atomically via `write_theme_files` (`<= 2.5 MiB` decoded binaries via MCP; use REST `PUT/POST /api/v1/themes/{slug}/files/*` for up to `16 MiB` binary / `24 MiB` HTTP payloads; writing/deleting `languages/*.po` auto-compiles sibling `.mo`), validate via `validate_theme`, and preview via `preview_theme_route` + `visual_qa_runner.py --preview-theme <slug>` before asking the owner to activate.
+   - Use remote `blueprint_apply` (`POST /api/v1/blueprint/apply` with `media[].data_base64` or `media_id`) and Contact Forms CRUD (`create_contact_form` / `/api/v1/contact/forms*`) for live seeding.
    - Watch for `shadowed_by_studio_override` warnings when updating templates/parts on disk; use `reset_theme_studio_overrides` (with `confirm: true` or `target_keys`) when revealing updated theme templates.
 
 ---
@@ -51,7 +53,7 @@ Choose the authoring transport before writing files:
 
 ### Phase 2 — OpenDash Information Architecture (IA) & Reuse Mapping
 1. Read [ia-mapping-matrix.md](./references/ia-mapping-matrix.md).
-2. Map Stitch visual tokens (`colors`, `fonts`, `radii`, `spacing`, `shadows`) to `design_tokens` in `theme.json` (`--od-<group>-<key>`).
+2. Map Stitch visual tokens (`colors`, `fonts`, `radii`, `spacing`, `shadows`) to `design_tokens` in `theme.json` using singular prefixes `--od-{color,font,radius,spacing,shadow}-<key>` bridged via `--od-token-*`.
 3. Decompose every Stitch screen into:
    - **Shared Chrome (`template-part/`):** `header.html` and `footer.html` (`part_formats: "blocks"` so site owners can edit them in Studio Mode 1), plus reusable HTML fragments (`sidebar`, `toc`, `search-modal`).
    - **Dynamic Route Templates:** `index.html`, `page.html`, `single.html` (`single-<cpt>.html`), `archive.html` (`archive-<cpt>.html`), `taxonomy.html` (`taxonomy-<tax>.html`), `search.html`, and `404.html`.
@@ -77,5 +79,5 @@ Choose the authoring transport before writing files:
 
 ### Phase 6 — Live Browser, Responsive & Studio QA (`opendash-theme-qa`)
 1. Activate **`opendash-theme-qa`**.
-2. Boot an isolated temporary site (ephemeral port + temporary site root — never touch a shared live/demo database), apply `blueprint.json` / `opendash seed`, and run `visual_qa_runner.py` across all principal routes at `1440×900`, `1024×768`, `390×844`, and `320px`.
+2. In Local Mode, boot an isolated temporary site (`OPENDASH_SITE_ROOT` + dynamic port) and apply `blueprint.json` / `opendash seed`; in Remote Live Mode (while the candidate theme is still inactive), run `OPENDASH_TOKEN="$OPENDASH_TOKEN" python3 .agents/skills/opendash-theme-qa/scripts/visual_qa_runner.py --base-url <url> --preview-theme <slug> --routes /,/blog,/search?s=open` across `1440×900`, `1024×768`, `390×844`, and `320px`.
 3. Verify `0` horizontal overflow, `0` console/page/CSP errors, `0` unexpected external network requests, working Studio Mode 1 (Header/Footer/Options) and Mode 2 (Page/Pattern edit & save), and visual fidelity against the Stitch reference screens.

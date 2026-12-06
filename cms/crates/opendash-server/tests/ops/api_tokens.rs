@@ -341,7 +341,10 @@ async fn full_stack_developer_preset_and_editor_admin_v1_guards() {
     // Scoped full_stack_developer stays blocked on /api/admin/blueprint/apply but works on /api/v1/blueprint/apply.
     assert_eq!(
         client
-            .post(format!("{}/api/admin/blueprint/apply?dry_run=true", srv.origin))
+            .post(format!(
+                "{}/api/admin/blueprint/apply?dry_run=true",
+                srv.origin
+            ))
             .header(header::AUTHORIZATION, format!("Bearer {fs_pat}"))
             .json(&json!({ "blueprint_version": 1 }))
             .send()
@@ -352,7 +355,10 @@ async fn full_stack_developer_preset_and_editor_admin_v1_guards() {
     );
     assert_eq!(
         client
-            .post(format!("{}/api/v1/blueprint/apply?dry_run=true", srv.origin))
+            .post(format!(
+                "{}/api/v1/blueprint/apply?dry_run=true",
+                srv.origin
+            ))
             .header(header::AUTHORIZATION, format!("Bearer {fs_pat}"))
             .json(&json!({ "blueprint_version": 1 }))
             .send()
@@ -368,7 +374,10 @@ async fn full_stack_developer_preset_and_editor_admin_v1_guards() {
         json!({ "blueprint_version": 1, "entries": [{ "content_type": "page", "slug": "p", "title": "P", "status": "published" }] }),
     ] {
         let resp = client
-            .post(format!("{}/api/v1/blueprint/apply?dry_run=true", srv.origin))
+            .post(format!(
+                "{}/api/v1/blueprint/apply?dry_run=true",
+                srv.origin
+            ))
             .header(header::AUTHORIZATION, format!("Bearer {td_pat}"))
             .json(&denied_bp)
             .send()
@@ -382,7 +391,9 @@ async fn full_stack_developer_preset_and_editor_admin_v1_guards() {
         .post(format!("{}/api/admin/users", srv.origin))
         .header(header::COOKIE, &cookie)
         .header("x-csrf-token", &csrf)
-        .json(&json!({ "username": "editor_v1", "password": "EditorPassword123!", "role": "editor" }))
+        .json(
+            &json!({ "username": "editor_v1", "password": "EditorPassword123!", "role": "editor" }),
+        )
         .send()
         .await
         .unwrap();
@@ -408,7 +419,10 @@ async fn full_stack_developer_preset_and_editor_admin_v1_guards() {
         .unwrap()
         .to_string();
     let ed_bp = client
-        .post(format!("{}/api/v1/blueprint/apply?dry_run=true", srv.origin))
+        .post(format!(
+            "{}/api/v1/blueprint/apply?dry_run=true",
+            srv.origin
+        ))
         .header(header::COOKIE, &ed_cookie)
         .header("x-csrf-token", &ed_csrf)
         .json(&json!({ "blueprint_version": 1 }))

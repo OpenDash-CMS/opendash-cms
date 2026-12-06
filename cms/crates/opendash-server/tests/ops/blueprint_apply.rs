@@ -650,8 +650,31 @@ async fn spec_b_s05_http_rejects_media_file_and_cli_seed_is_idempotent() {
     }
 }
 
+fn encode_b64(bytes: &[u8]) -> String {
+    const TABLE: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+    let mut out = String::new();
+    for chunk in bytes.chunks(3) {
+        let b0 = chunk[0] as u32;
+        let b1 = *chunk.get(1).unwrap_or(&0) as u32;
+        let b2 = *chunk.get(2).unwrap_or(&0) as u32;
+        let triple = (b0 << 16) | (b1 << 8) | b2;
+        out.push(TABLE[((triple >> 18) & 0x3f) as usize] as char);
+        out.push(TABLE[((triple >> 12) & 0x3f) as usize] as char);
+        out.push(if chunk.len() > 1 {
+            TABLE[((triple >> 6) & 0x3f) as usize] as char
+        } else {
+            '='
+        });
+        out.push(if chunk.len() > 2 {
+            TABLE[(triple & 0x3f) as usize] as char
+        } else {
+            '='
+        });
+    }
+    out
+}
+
 fn tiny_png_base64(r: u8, g: u8, b: u8) -> String {
-    use base64::{Engine as _, engine::general_purpose::STANDARD};
     let mut png_bytes = Vec::new();
     let img = image::RgbaImage::from_pixel(4, 4, image::Rgba([r, g, b, 255]));
     image::DynamicImage::ImageRgba8(img)
@@ -660,7 +683,7 @@ fn tiny_png_base64(r: u8, g: u8, b: u8) -> String {
             image::ImageFormat::Png,
         )
         .unwrap();
-    STANDARD.encode(png_bytes)
+    encode_b64(&png_bytes)
 }
 
 #[tokio::test]
@@ -809,7 +832,10 @@ async fn s01_remote_v1_blueprint_apply_media_base64_media_id_and_rollback_cleanu
         "reading": { "home_page_slug": "home" }
     });
     let dry_ok = client
-        .post(format!("{}/api/v1/blueprint/apply?dry_run=true", srv.origin))
+        .post(format!(
+            "{}/api/v1/blueprint/apply?dry_run=true",
+            srv.origin
+        ))
         .header(header::AUTHORIZATION, format!("Bearer {pat}"))
         .json(&good_bp)
         .send()
@@ -829,7 +855,10 @@ async fn s01_remote_v1_blueprint_apply_media_base64_media_id_and_rollback_cleanu
         .unwrap();
     assert_eq!(apply_ok.status(), StatusCode::OK);
     let apply_json: Value = apply_ok.json().await.unwrap();
-    let hero_id = apply_json["media_ids"]["remote_hero"].as_str().unwrap().to_string();
+    let hero_id = apply_json["media_ids"]["remote_hero"]
+        .as_str()
+        .unwrap()
+        .to_string();
     assert_eq!(apply_json["media_ids"]["reused"], json!(existing_id));
     assert!(apply_json["form_ids"]["remote-lead"].as_i64().unwrap() > 0);
 
@@ -863,7 +892,10 @@ async fn s01_remote_v1_blueprint_apply_media_base64_media_id_and_rollback_cleanu
     let items = media_items["items"].as_array().unwrap();
     let hero_item = items.iter().find(|i| i["id"] == json!(hero_id)).unwrap();
     assert_eq!(hero_item["title"], json!("Remote Hero"));
-    let reused_item = items.iter().find(|i| i["id"] == json!(existing_id)).unwrap();
+    let reused_item = items
+        .iter()
+        .find(|i| i["id"] == json!(existing_id))
+        .unwrap();
     assert_eq!(reused_item["title"], json!("Updated Title"));
     assert_eq!(reused_item["alt_text"], json!("Updated Alt"));
 }

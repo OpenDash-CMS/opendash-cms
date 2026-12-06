@@ -258,11 +258,9 @@ async fn mcp_post(
                 .get("arguments")
                 .cloned()
                 .unwrap_or_else(|| json!({}));
-            let secret_store = secrets
-                .map(|Extension(s)| s)
-                .unwrap_or_else(|| {
-                    crate::secrets::SecretStore::new(state.coordinator.paths().smtp_secrets_dir())
-                });
+            let secret_store = secrets.map(|Extension(s)| s).unwrap_or_else(|| {
+                crate::secrets::SecretStore::new(state.coordinator.paths().smtp_secrets_dir())
+            });
             let res =
                 dispatch::call_http_tool(&state, &headers, &actor, &secret_store, name, &args)
                     .await;

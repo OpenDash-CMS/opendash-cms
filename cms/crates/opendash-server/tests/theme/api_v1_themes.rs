@@ -239,7 +239,10 @@ async fn s03_fork_starter_theme_po_auto_compiles_mo_and_updates_rendered_l10n() 
     // while encoded path traversal or nonexistent assets fail cleanly.
     let asset_bytes = site
         .http
-        .get(format!("{}/api/v1/themes/starter-l10n/assets/style.css", site.base))
+        .get(format!(
+            "{}/api/v1/themes/starter-l10n/assets/style.css",
+            site.base
+        ))
         .bearer_auth(&tok)
         .send()
         .await
@@ -249,11 +252,17 @@ async fn s03_fork_starter_theme_po_auto_compiles_mo_and_updates_rendered_l10n() 
             asset_bytes.headers().get("x-content-type-options").unwrap(),
             "nosniff"
         );
-        assert_eq!(asset_bytes.headers().get("cache-control").unwrap(), "no-store");
+        assert_eq!(
+            asset_bytes.headers().get("cache-control").unwrap(),
+            "no-store"
+        );
     }
     assert_eq!(
         site.http
-            .get(format!("{}/api/v1/themes/starter-l10n/assets/missing.png", site.base))
+            .get(format!(
+                "{}/api/v1/themes/starter-l10n/assets/missing.png",
+                site.base
+            ))
             .bearer_auth(&tok)
             .send()
             .await
@@ -264,7 +273,10 @@ async fn s03_fork_starter_theme_po_auto_compiles_mo_and_updates_rendered_l10n() 
 
     let theme_json_resp: Value = site
         .http
-        .get(format!("{}/api/v1/themes/starter-l10n/files/theme.json", site.base))
+        .get(format!(
+            "{}/api/v1/themes/starter-l10n/files/theme.json",
+            site.base
+        ))
         .bearer_auth(&tok)
         .send()
         .await
@@ -297,7 +309,10 @@ async fn s03_fork_starter_theme_po_auto_compiles_mo_and_updates_rendered_l10n() 
     // 3. Inject translated marker into index.html and write matching .po via MCP.
     let index_resp: Value = site
         .http
-        .get(format!("{}/api/v1/themes/starter-l10n/files/index.html", site.base))
+        .get(format!(
+            "{}/api/v1/themes/starter-l10n/files/index.html",
+            site.base
+        ))
         .bearer_auth(&tok)
         .send()
         .await
@@ -306,7 +321,12 @@ async fn s03_fork_starter_theme_po_auto_compiles_mo_and_updates_rendered_l10n() 
         .await
         .unwrap();
     let orig_index = index_resp["content"].as_str().unwrap();
-    let updated_index = format!("{orig_index}\n<div data-s03=\"1\">{{{{ 'S03 Remote Phrase' | t }}}}</div>\n");
+    let updated_index = orig_index.replacen(
+        "<!-- od:layout {\"key\":\"main\"} -->",
+        "<div data-s03=\"1\">{{ __('S03 Remote Phrase') }}</div>\n<!-- od:layout {\"key\":\"main\"} -->",
+        1,
+    );
+    assert_ne!(updated_index, orig_index);
     let po_v1 = concat!(
         "msgid \"\"\n",
         "msgstr \"Content-Type: text/plain; charset=UTF-8\\n\"\n\n",
@@ -315,7 +335,10 @@ async fn s03_fork_starter_theme_po_auto_compiles_mo_and_updates_rendered_l10n() 
     );
     let batch_res = site
         .http
-        .post(format!("{}/api/v1/themes/starter-l10n/files/batch", site.base))
+        .post(format!(
+            "{}/api/v1/themes/starter-l10n/files/batch",
+            site.base
+        ))
         .bearer_auth(&tok)
         .json(&json!({
             "files": [
@@ -353,27 +376,99 @@ async fn s03_fork_starter_theme_po_auto_compiles_mo_and_updates_rendered_l10n() 
     assert_eq!(mcp_po["result"]["isError"], false);
 
     // Compiled .mo must exist on disk and appear in files list.
-    assert!(site
-        .root
-        .join(format!("themes/starter-l10n/languages/{domain}-vi.mo"))
-        .is_file());
+    assert!(
+        site.root
+            .join(format!("themes/starter-l10n/languages/{domain}-vi.mo"))
+            .is_file()
+    );
 
-    // Preview non-active theme renders translated phrase.
-    let prev: Value = site
+    // Preview non-active theme renders translated phrase in 'vi' and falls back in 'en'.
+    let prev_resp = site
         .http
         .post(format!("{}/api/v1/themes/starter-l10n/preview", site.base))
         .bearer_auth(&tok)
         .json(&json!({ "route": "/", "locale": "vi" }))
         .send()
         .await
-        .unwrap()
-        .json()
+        .unwrap();
+    let prev_status = prev_resp.status();
+    let prev_text = prev_resp.text().await.unwrap();
+    assert_eq!(
+        prev_status, 200,
+        "preview failed ({prev_status}): {prev_text}"
+    );
+    let prev: Value = serde_json::from_str(&prev_text).unwrap();
+    let prev_html = prev["html"]
+        .as_str()
+        .unwrap_or_else(|| panic!("missing preview html: {prev}"));
+    assert!(prev_html.contains("Cum tu S03 tu xa"), "html: {prev_html}");
+
+    let loc_get = site
+        .http
+        .get(format!("{}/api/admin/locales", site.base))
+        .header(reqwest::header::COOKIE, &site.cookie)
+        .send()
         .await
         .unwrap();
-    assert!(prev["html"].as_str().unwrap().contains("Cum tu S03 tu xa"));
+    let loc_etag = loc_get
+        .headers()
+        .get(reqwest::header::ETAG)
+        .unwrap()
+        .to_str()
+        .unwrap()
+        .to_owned();
+    let ml = site
+        .http
+        .put(format!("{}/api/admin/locales/multilingual", site.base))
+        .header(reqwest::header::COOKIE, &site.cookie)
+        .header("X-CSRF-Token", &site.csrf)
+        .header(reqwest::header::ORIGIN, &site.base)
+        .header(reqwest::header::IF_MATCH, &loc_etag)
+        .json(&json!({ "enabled": true }))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(ml.status(), 200);
+    let loc_etag2 = ml
+        .headers()
+        .get(reqwest::header::ETAG)
+        .unwrap()
+        .to_str()
+        .unwrap()
+        .to_owned();
+    let add_en = site
+        .http
+        .post(format!("{}/api/admin/locales", site.base))
+        .header(reqwest::header::COOKIE, &site.cookie)
+        .header("X-CSRF-Token", &site.csrf)
+        .header(reqwest::header::ORIGIN, &site.base)
+        .header(reqwest::header::IF_MATCH, &loc_etag2)
+        .json(&json!({ "code": "en", "label": "English" }))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(add_en.status(), 201);
+
+    let prev_en = site
+        .http
+        .post(format!("{}/api/v1/themes/starter-l10n/preview", site.base))
+        .bearer_auth(&tok)
+        .json(&json!({ "route": "/", "locale": "en" }))
+        .send()
+        .await
+        .unwrap()
+        .json::<Value>()
+        .await
+        .unwrap();
+    assert!(
+        prev_en["html"]
+            .as_str()
+            .unwrap()
+            .contains("S03 Remote Phrase")
+    );
 
     // 4. Activate theme, change text_domain + write <new_domain>-vi.po, verify CatalogRegistry live update.
-    let themes_list: Vec<Value> = site
+    let themes_list: Value = site
         .http
         .get(format!("{}/api/v1/themes", site.base))
         .bearer_auth(&tok)
@@ -383,16 +478,12 @@ async fn s03_fork_starter_theme_po_auto_compiles_mo_and_updates_rendered_l10n() 
         .json()
         .await
         .unwrap();
-    let forked_ver = themes_list
-        .iter()
-        .find(|t| t["folder_slug"] == "starter-l10n")
-        .and_then(|t| t["version"].as_i64())
-        .unwrap_or(1);
+    let sel_ver = themes_list["selection"]["version"].as_i64().unwrap();
     let act = site
         .http
         .post(format!("{}/api/v1/themes/starter-l10n/activate", site.base))
         .bearer_auth(&tok)
-        .header("If-Match", format!("\"v{forked_ver}\""))
+        .header("If-Match", format!("\"v{sel_ver}\""))
         .send()
         .await
         .unwrap();
@@ -419,27 +510,31 @@ async fn s03_fork_starter_theme_po_auto_compiles_mo_and_updates_rendered_l10n() 
         .await
         .unwrap();
     assert_eq!(batch_td.status(), 200);
-    assert!(site
-        .root
-        .join("themes/starter-l10n/languages/custom-starter-td-vi.mo")
-        .is_file());
+    assert!(
+        site.root
+            .join("themes/starter-l10n/languages/custom-starter-td-vi.mo")
+            .is_file()
+    );
 
-    // Live site renders updated text_domain translation without CLI compile.
+    // Live site (default locale 'vi') renders updated text_domain translation without CLI compile.
     let live_vi = site
         .http
-        .get(format!("{}/?lang=vi", site.base))
+        .get(format!("{}/", site.base))
         .send()
         .await
         .unwrap()
         .text()
         .await
         .unwrap();
-    assert!(live_vi.contains("Cum tu S03 domain moi"));
+    assert!(
+        live_vi.contains("Cum tu S03 domain moi"),
+        "live_vi: {live_vi}"
+    );
 
     // 5. Deleting .po deletes paired .mo; deleting orphan .mo works cleanly; reload compiles disk .po.
-    let del_po = site
+    let po_get = site
         .http
-        .delete(format!(
+        .get(format!(
             "{}/api/v1/themes/starter-l10n/files/languages/custom-starter-td-vi.po",
             site.base
         ))
@@ -447,14 +542,36 @@ async fn s03_fork_starter_theme_po_auto_compiles_mo_and_updates_rendered_l10n() 
         .send()
         .await
         .unwrap();
+    assert_eq!(po_get.status(), 200);
+    let po_etag = po_get
+        .headers()
+        .get(reqwest::header::ETAG)
+        .unwrap()
+        .to_str()
+        .unwrap()
+        .to_owned();
+    let del_po = site
+        .http
+        .delete(format!(
+            "{}/api/v1/themes/starter-l10n/files/languages/custom-starter-td-vi.po",
+            site.base
+        ))
+        .bearer_auth(&tok)
+        .header(reqwest::header::IF_MATCH, &po_etag)
+        .send()
+        .await
+        .unwrap();
     assert_eq!(del_po.status(), 200);
-    assert!(!site
-        .root
-        .join("themes/starter-l10n/languages/custom-starter-td-vi.mo")
-        .exists());
+    assert!(
+        !site
+            .root
+            .join("themes/starter-l10n/languages/custom-starter-td-vi.mo")
+            .exists()
+    );
 
     std::fs::write(
-        site.root.join(format!("themes/starter-l10n/languages/{domain}-vi.po")),
+        site.root
+            .join("themes/starter-l10n/languages/custom-starter-td-vi.po"),
         "msgid \"\"\nmsgstr \"Content-Type: text/plain; charset=UTF-8\\n\"\n\nmsgid \"S03 Remote Phrase\"\nmsgstr \"Reload compile OK\"\n",
     )
     .unwrap();
@@ -466,19 +583,57 @@ async fn s03_fork_starter_theme_po_auto_compiles_mo_and_updates_rendered_l10n() 
         .await
         .unwrap();
     assert_eq!(reload_res.status(), 200);
+    assert!(
+        site.root
+            .join("themes/starter-l10n/languages/custom-starter-td-vi.mo")
+            .is_file()
+    );
+    let live_reloaded = site
+        .http
+        .get(format!("{}/", site.base))
+        .send()
+        .await
+        .unwrap()
+        .text()
+        .await
+        .unwrap();
+    assert!(
+        live_reloaded.contains("Reload compile OK"),
+        "live_reloaded: {live_reloaded}"
+    );
 
     // Orphan .mo created after removing old .po can be deleted directly.
     std::fs::remove_file(
-        site.root.join(format!("themes/starter-l10n/languages/{domain}-vi.po")),
+        site.root
+            .join("themes/starter-l10n/languages/custom-starter-td-vi.po"),
     )
     .unwrap();
-    let del_orphan = site
+    let mo_get = site
         .http
-        .delete(format!(
-            "{}/api/v1/themes/starter-l10n/files/languages/{domain}-vi.mo",
+        .get(format!(
+            "{}/api/v1/themes/starter-l10n/files/languages/custom-starter-td-vi.mo?encoding=base64",
             site.base
         ))
         .bearer_auth(&tok)
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(mo_get.status(), 200);
+    let mo_etag = mo_get
+        .headers()
+        .get(reqwest::header::ETAG)
+        .unwrap()
+        .to_str()
+        .unwrap()
+        .to_owned();
+    let del_orphan = site
+        .http
+        .delete(format!(
+            "{}/api/v1/themes/starter-l10n/files/languages/custom-starter-td-vi.mo",
+            site.base
+        ))
+        .bearer_auth(&tok)
+        .header(reqwest::header::IF_MATCH, &mo_etag)
         .send()
         .await
         .unwrap();

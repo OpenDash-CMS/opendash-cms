@@ -18,8 +18,7 @@ use crate::{
         list_plugins_enriched, toggle_plugin_state,
     },
     routes::themes::{
-        binary_payload::parse_base64_encoding_param,
-        file_editor_fs::reject_encoded_traversal,
+        binary_payload::parse_base64_encoding_param, file_editor_fs::reject_encoded_traversal,
     },
     state::AppState,
     storage::plugin::{

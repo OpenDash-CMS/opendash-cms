@@ -74,10 +74,7 @@ fn check_package_caps(
     max_total_files: Option<usize>,
     max_total_bytes: Option<usize>,
 ) -> Result<(), L10nSyncError> {
-    let l10n_count = files
-        .keys()
-        .filter(|k| k.starts_with("languages/"))
-        .count();
+    let l10n_count = files.keys().filter(|k| k.starts_with("languages/")).count();
     if l10n_count > max_l10n_files {
         return Err(L10nSyncError {
             file: trigger_file.to_owned(),
@@ -181,9 +178,7 @@ pub fn sync_po_mo_in_sim_map(
             return Err(L10nSyncError {
                 file: rel.clone(),
                 code: "compiled_mo_too_large",
-                message: format!(
-                    "Compiled .mo for '{rel}' exceeds limit of {cap} bytes."
-                ),
+                message: format!("Compiled .mo for '{rel}' exceeds limit of {cap} bytes."),
             });
         }
         let existing_keys: Vec<String> = files
@@ -199,13 +194,7 @@ pub fn sync_po_mo_in_sim_map(
         }
         files.insert(canonical_mo.clone(), mo_bytes.clone());
         plan.sidecars_to_write.push((canonical_mo, mo_bytes));
-        check_package_caps(
-            files,
-            rel,
-            max_l10n_files,
-            max_total_files,
-            max_total_bytes,
-        )?;
+        check_package_caps(files, rel, max_l10n_files, max_total_files, max_total_bytes)?;
     }
 
     Ok(plan)
@@ -294,7 +283,10 @@ pub fn apply_l10n_plan_on_disk(dir: &Path, plan: &L10nMapSyncPlan) -> ApiResult<
     }
     for (rel, _) in &plan.sidecars_to_write {
         let p = dir.join(rel);
-        backups.push((rel.clone(), if p.exists() { fs::read(&p).ok() } else { None }));
+        backups.push((
+            rel.clone(),
+            if p.exists() { fs::read(&p).ok() } else { None },
+        ));
     }
 
     let apply_res: ApiResult<()> = (|| {

@@ -16,7 +16,9 @@ use crate::{
     },
     storage::{
         plugin::{list_owner_logs, list_plugin_jobs, resolve_editable_plugin, retry_plugin_job},
-        settings::{get_plugin_manifest_for_settings, get_plugin_settings_redacted, put_plugin_settings},
+        settings::{
+            get_plugin_manifest_for_settings, get_plugin_settings_redacted, put_plugin_settings,
+        },
     },
 };
 
@@ -250,8 +252,7 @@ async fn retry_plugin_job_tool(state: &AppState, headers: &HeaderMap, args: &Val
     match retry_plugin_job(&state.db, &plugin_id, job_id, &now_iso).await {
         Ok(job) => {
             state.plugin_manager.job_wakeup().notify_one();
-            record_bearer_audit(&state.db, &actor, "MCP", "retry_plugin_job", StatusCode::OK)
-                .await;
+            record_bearer_audit(&state.db, &actor, "MCP", "retry_plugin_job", StatusCode::OK).await;
             ok_json(json!({ "ok": true, "job": job }))
         }
         Err(e) => err_text(e.1.to_string()),
@@ -352,8 +353,9 @@ async fn run_plugin_action_tool(state: &AppState, headers: &HeaderMap, args: &Va
             .await;
             ok_json(json!(outcome.response))
         }
-        Err((status, resp)) => {
-            err_text(format!("Plugin action failed ({status}): {}", resp.error.unwrap_or_default()))
-        }
+        Err((status, resp)) => err_text(format!(
+            "Plugin action failed ({status}): {}",
+            resp.error.unwrap_or_default()
+        )),
     }
 }

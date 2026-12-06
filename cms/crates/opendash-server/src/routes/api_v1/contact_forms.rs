@@ -70,8 +70,13 @@ fn parse_json_body<T: serde::de::DeserializeOwned>(
 }
 
 fn etag_headers(version: i64) -> Result<[(header::HeaderName, HeaderValue); 2], ApiV1Error> {
-    let etag = HeaderValue::from_str(&format!("\"v{version}\""))
-        .map_err(|_| ApiV1Error::new(StatusCode::INTERNAL_SERVER_ERROR, "internal_error", "Invalid ETag"))?;
+    let etag = HeaderValue::from_str(&format!("\"v{version}\"")).map_err(|_| {
+        ApiV1Error::new(
+            StatusCode::INTERNAL_SERVER_ERROR,
+            "internal_error",
+            "Invalid ETag",
+        )
+    })?;
     Ok([
         (header::ETAG, etag),
         (header::CACHE_CONTROL, HeaderValue::from_static("no-store")),
@@ -144,8 +149,14 @@ async fn create_form(
         &body.schema,
     )
     .await?;
-    record_bearer_audit(&state.db, &actor, "POST", "/api/v1/contact/forms", StatusCode::CREATED)
-        .await;
+    record_bearer_audit(
+        &state.db,
+        &actor,
+        "POST",
+        "/api/v1/contact/forms",
+        StatusCode::CREATED,
+    )
+    .await;
     let hdrs = etag_headers(created.version)?;
     Ok((
         StatusCode::CREATED,

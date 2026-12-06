@@ -353,10 +353,7 @@ pub async fn write_plugin_file_bytes(
             !target.exists()
         };
         crate::storage::l10n_compile_sync::write_primary_and_l10n_sidecars(
-            dir,
-            rel_path,
-            bytes,
-            &l10n_plan,
+            dir, rel_path, bytes, &l10n_plan,
         )?;
         if resolved.is_installed {
             sync_after_mutation_locked_or_drop(state, plugins_root, slug, guard).await?;
@@ -444,9 +441,7 @@ pub async fn delete_plugin_text_file(
             let _ = check_preconditions(hdrs, &target)?;
         }
         crate::storage::l10n_compile_sync::remove_primary_and_l10n_sidecars(
-            dir,
-            rel_path,
-            &l10n_plan,
+            dir, rel_path, &l10n_plan,
         )?;
         if rel_path.starts_with("blocks/")
             && let Some(parent) = target.parent()

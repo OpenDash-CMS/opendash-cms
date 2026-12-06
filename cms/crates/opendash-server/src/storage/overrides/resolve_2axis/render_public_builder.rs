@@ -256,6 +256,7 @@ pub async fn resolve_and_render_header_footer_with_template_data_for_locale(
     let mut state =
         builder::read_render_context_for_locale_tx(&mut tx, Some(&effective_locale), false, None)
             .await?;
+    overlay_preview_theme_blocks_on_state(&mut state, active_v3);
     let schemas = state.unified_block_schemas()?;
     let mut part_docs = Vec::new();
     for slot_key in ["header", "footer"] {

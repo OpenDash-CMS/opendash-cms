@@ -22,7 +22,9 @@ use crate::{
     routes::plugin::{PluginLogsQuery, PluginSettingsPutInput, maybe_spawn_projection_recompute},
     storage::{
         plugin::{list_owner_logs, list_plugin_jobs, resolve_editable_plugin, retry_plugin_job},
-        settings::{get_plugin_manifest_for_settings, get_plugin_settings_redacted, put_plugin_settings},
+        settings::{
+            get_plugin_manifest_for_settings, get_plugin_settings_redacted, put_plugin_settings,
+        },
     },
 };
 

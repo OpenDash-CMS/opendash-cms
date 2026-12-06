@@ -96,6 +96,7 @@ pub(in crate::storage) async fn load_active_theme_in_conn(
             l10n_catalogs: snap.l10n_catalogs,
             effective_assets: snap.effective_assets,
             custom_icons: snap.custom_icons,
+            preview_blocks: BTreeMap::new(),
             is_preview_theme: false,
         }));
     }
@@ -118,6 +119,7 @@ pub(in crate::storage) async fn load_active_theme_in_conn(
             l10n_catalogs: bundle.l10n_catalogs.clone(),
             effective_assets: bundle.effective_assets.clone(),
             custom_icons: bundle.custom_icons.clone(),
+            preview_blocks: BTreeMap::new(),
             is_preview_theme: false,
         }));
     }
@@ -214,6 +216,7 @@ pub(in crate::storage) async fn load_active_theme_in_conn(
         l10n_catalogs,
         effective_assets,
         custom_icons,
+        preview_blocks: BTreeMap::new(),
         is_preview_theme: false,
     }))
 }
