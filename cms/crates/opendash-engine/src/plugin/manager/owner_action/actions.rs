@@ -392,10 +392,7 @@ impl PluginManager {
                     user_id: actor.user.id,
                     required_role: action_decl.required_role.clone(),
                 }),
-                crate::plugin::runtime::RuntimeExecExtras {
-                    has_active_mutation_lease: true,
-                    ..Default::default()
-                },
+                crate::plugin::runtime::RuntimeExecExtras::with_mutation_lease(),
             )
             .await;
 

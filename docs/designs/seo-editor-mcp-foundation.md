@@ -6,12 +6,12 @@
 **Approved By:** Owner
 **Approval Evidence:** Owner message on 2026-12-03: “Oke, mình duyệt spec này. Triển khai đầy đủ 5 nhóm theo spec giúp mình, kiểm thử và Goldfish review xong rồi báo lại, chưa merge nhé.” Resumed by “tiếp tục đi”.
 **Implementation authorization:** Full five-group implementation, verification and Goldfish review authorized. Owner subsequently reviewed the PR demo and authorized PR#670 merge and preview cleanup on2026-12-03: “oke rồi. merge rồi clear  demo pr 670 đi”.
-**Branch evidence:** [Implementation verification](../verification/seo-editor-mcp-foundation.md) and [final Goldfish](reviews/seo-editor-mcp-foundation/final_implementation_review.md); latest Owner merge instruction above supersedes the earlier no-merge restriction.
+**Branch evidence:** [Implementation verification](../verification/seo-editor-mcp-foundation.md) and final Goldfish *(lịch sử review trong Git)*; latest Owner merge instruction above supersedes the earlier no-merge restriction.
 **Owner scope evidence:** Owner requested a detailed spec and Goldfish review for the five agreed groups, explicitly without implementing code, on 2026-12-03.
 **Baseline:** `origin/main@450075e880de1468c03c8014427c0f5398416034`.
 **Feature branch:** `feat/seo-editor-mcp-foundation`; one feature worktree and one eventual feature PR.
 **Migration reservation:** `0071_seo_editor_mcp_foundation.sql`. No SQL file is created during drafting. `0070` is already reserved in [Activity History](admin-activity-history.md), although that feature currently uses a separate database. Do not reuse it without coordination. Recheck reservations before implementation; never renumber an applied migration.
-**Goldfish Review:** Two initial rounds plus Owner-authorized targeted follow-up completed. D1-1 and I6 independently closed; related I1 remains closed. Follow-up scope: 0 Blocker / 0 Major / 0 Nit. This is design review, not implementation approval. Evidence is recorded in [review report](reviews/seo-editor-mcp-foundation/goldfish_review_report.md).
+**Goldfish Review:** Two initial rounds plus Owner-authorized targeted follow-up completed. D1-1 and I6 independently closed; related I1 remains closed. Follow-up scope: 0 Blocker / 0 Major / 0 Nit. This is design review, not implementation approval. Evidence is recorded in review report *(lịch sử review trong Git)*.
 
 ## Overview
 

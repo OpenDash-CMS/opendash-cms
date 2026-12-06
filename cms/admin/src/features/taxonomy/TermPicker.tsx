@@ -10,6 +10,7 @@ import {
   type TaxonomyKind,
   type TaxonomyTerm,
 } from '../../api/taxonomy.ts';
+import { AdminButton } from '../../components/AdminPrimitives.tsx';
 import { TermInlineCreateModal } from './TermInlineCreateModal.tsx';
 import { TermPickerGroupBody } from './TermPickerGroupBody.tsx';
 interface TermsProps {
@@ -328,9 +329,9 @@ export function TermPicker({ userId, typeKey, locale, disabled, selectedIds, onC
     <section className="min-w-0 space-y-3" aria-label={__("Assign taxonomies to content")}>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="text-xs text-slate-600">{__("Select up to 32 categories or 64 terms for each other permitted taxonomy.")}</p>
-        <button type="button" className="btn-secondary" onClick={reload} disabled={disabled || loading}>
+        <AdminButton variant="secondary" size="sm" onClick={reload} disabled={disabled || loading}>
           {__("Reload taxonomies")}
-        </button>
+        </AdminButton>
       </div>
       <div>
         <label htmlFor={searchId} className="mb-1 block text-sm font-medium text-slate-700">{__("Search terms")}</label>
@@ -341,7 +342,7 @@ export function TermPicker({ userId, typeKey, locale, disabled, selectedIds, onC
       {error && (
         <div role="alert" className="space-y-2 text-sm text-red-700">
           <p>{error} {__("Selected IDs are retained in the draft.")}</p>
-          <button type="button" className="btn-secondary" onClick={reload} disabled={disabled}>{__("Try reloading")}</button>
+          <AdminButton variant="secondary" size="sm" onClick={reload} disabled={disabled}>{__("Try reloading")}</AdminButton>
         </div>
       )}
       {selectionError && <p role="alert" className="text-sm text-red-700">{selectionError}</p>}
@@ -435,9 +436,9 @@ export function TermFilters({ userId, typeKey, disabled, value, onChange, onApiE
     <div className="min-w-0 space-y-2" aria-label={__("Category and tag filters")}>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <span className="text-xs text-slate-600">{__("Filter results on the server before pagination.")}</span>
-        <button type="button" className="btn-secondary" onClick={reload} disabled={disabled || loading}>
+        <AdminButton variant="secondary" size="sm" onClick={reload} disabled={disabled || loading}>
           {__("Reload taxonomies")}
-        </button>
+        </AdminButton>
       </div>
       <div className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2">
         <label htmlFor={categoryId} className="block min-w-0 text-sm font-medium text-slate-700">
@@ -503,7 +504,7 @@ export function TermFilters({ userId, typeKey, disabled, value, onChange, onApiE
       {loading && <p role="status" className="text-xs text-slate-500">{__("Loading filters…")}</p>}
       {error && (
         <div role="alert" className="flex flex-wrap items-center gap-2 text-xs text-red-700">
-          {error} <button type="button" className="btn-secondary" onClick={reload} disabled={disabled}>{__("Try reloading")}</button>
+          {error} <AdminButton variant="secondary" size="sm" onClick={reload} disabled={disabled}>{__("Try reloading")}</AdminButton>
         </div>
       )}
     </div>

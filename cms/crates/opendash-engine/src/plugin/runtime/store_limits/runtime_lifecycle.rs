@@ -129,6 +129,46 @@ impl PluginRuntime {
             plugin_id: plugin_id.to_owned(),
         }))
     }
+
+    pub(super) async fn acquire_exec_permit(
+        &self,
+        execution_mode: HookExecutionMode,
+        principal: ExecutionPrincipal,
+        dispatch_depth: u8,
+    ) -> Result<tokio::sync::OwnedSemaphorePermit, PluginError> {
+        if dispatch_depth > 0 {
+            self.nested_custom_hook_semaphore
+                .clone()
+                .try_acquire_owned()
+                .map_err(|_| PluginError::ConcurrencyLimit)
+        } else if matches!(
+            execution_mode,
+            HookExecutionMode::FilterRender | HookExecutionMode::RouteGet
+        ) {
+            tokio::time::timeout(
+                PUBLIC_RENDER_SEMAPHORE_WAIT,
+                self.public_render_semaphore.clone().acquire_owned(),
+            )
+            .await
+            .map_err(|_| PluginError::ConcurrencyLimit)?
+            .map_err(|_| PluginError::ConcurrencyLimit)
+        } else {
+            let target_sem = match execution_mode {
+                HookExecutionMode::AsyncPostCommit
+                | HookExecutionMode::FilterContactBeforeSubmit => &self.background_public_semaphore,
+                HookExecutionMode::RoutePost | HookExecutionMode::Standard
+                    if principal == ExecutionPrincipal::Public =>
+                {
+                    &self.background_public_semaphore
+                }
+                _ => &self.admin_semaphore,
+            };
+            target_sem
+                .clone()
+                .try_acquire_owned()
+                .map_err(|_| PluginError::ConcurrencyLimit)
+        }
+    }
 }
 
 pub(super) struct PluginExecCounterGuard {

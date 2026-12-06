@@ -34,7 +34,6 @@ pub mod paths_resolve;
 pub mod plugin;
 pub mod public_context;
 pub mod redirects;
-#[allow(dead_code)]
 pub mod restore;
 pub mod secrets;
 pub mod seo;

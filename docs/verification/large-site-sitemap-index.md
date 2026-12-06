@@ -113,7 +113,7 @@ Logs/JSON/screenshots are ignored under `cms/target/seo-verification/`. Checked-
 
 ## Independent review and qualification limits
 
-[Goldfish implementation report](../designs/reviews/seo-editor-mcp-foundation/large_site_sitemap_implementation_review.md):two reviewers, initial plus targeted final round; five Major findings and one Nit closed. Narrow runtime-fix confirmations cover template reservation and worker contention/cancellation; explicit cancellation omission was corrected and independently closed. No remaining actionable finding in that reviewed scope. Reviewers did not run tests or reproduce performance receipts.
+Goldfish implementation report *(lịch sử review trong Git)*:two reviewers, initial plus targeted final round; five Major findings and one Nit closed. Narrow runtime-fix confirmations cover template reservation and worker contention/cancellation; explicit cancellation omission was corrected and independently closed. No remaining actionable finding in that reviewed scope. Reviewers did not run tests or reproduce performance receipts.
 
 NOT RUN:second physical/reference host, Windows/Linux qualification, full Tier2 release suite, full1M-site support and large-backup volume expansion. The paused-worker source-table/operation matrix is now complete with domain exceptions explicitly recorded above. These exclusions keep global Verified status open; recorded local10k/100k gates passed. Owner subsequently reviewed the PR preview and directed merge/preview cleanup despite the already-disclosed single-host qualification limit. This changes the merge decision, not the recorded test results or support claims. Full qualification remains unverified; merge receipt is recorded on PR#670. Deployment is separate.
 

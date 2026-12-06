@@ -1,7 +1,7 @@
 # Theme Ergonomics, C-SEC Pure Helpers, Rich View Context & `--check-theme` CLI — EGM Closure Verification (`#521`–`#523`, 2026-11-24)
 
 - **Design Spec:** [`docs/designs/theme-ergonomics-and-csec-helpers.md`](../designs/theme-ergonomics-and-csec-helpers.md)
-- **Drift Report:** [`.agents/research/2026-11-24_THEME_ERGONOMICS_DRIFT_REPORT.md`](../../.agents/research/2026-11-24_THEME_ERGONOMICS_DRIFT_REPORT.md) (`PASS: 0 Blocker · 0 Major · 1 Minor · 2 Nit`)
+- **Drift Report:** `.agents/research/2026-11-24_THEME_ERGONOMICS_DRIFT_REPORT.md` *(lịch sử `.agents/research/` trong Git)* (`PASS: 0 Blocker · 0 Major · 1 Minor · 2 Nit`)
 - **Evaluated `origin/main` SHA:** `651dffc1e1ad25ed9f9f283dde8c09ce46d356a6` (`f8c863e..651dffc`, `28` files `+9041 / -1078`)
 - **Merged Implementation PRs:**
   - Slice S01 (`#521`): PR `#532` (`feat(csec): implement Spec 1 Slice S01 theme ergonomics & filters (#521)`, merge `97980a4`) — implemented & merged by Orion
@@ -38,6 +38,6 @@
 
 ## 2. Observed Non-Blocking Notes & Limitations
 
-1. **Drift Report (`642fa6cb`) — `0 Blocker · 0 Major · 1 Minor · 2 Nit`:** Chi tiết ghi nhận tại [`.agents/research/2026-11-24_THEME_ERGONOMICS_DRIFT_REPORT.md`](../../.agents/research/2026-11-24_THEME_ERGONOMICS_DRIFT_REPORT.md). Trong đó `1 Minor` tại `template_sec.rs#L4370-L4384` (nhánh hậu render của `<meta>` kiểm tra `contains_key("charset") || name == "viewport"` thay vì chặn `name != "viewport"` độc lập) không thể khai thác trên Theme nhờ `finalize_theme_attr` (`L2886-L2898`) và `document.rs`; khuyến nghị siết trong một hardening pass sau.
+1. **Drift Report (`642fa6cb`) — `0 Blocker · 0 Major · 1 Minor · 2 Nit`:** Chi tiết ghi nhận tại `.agents/research/2026-11-24_THEME_ERGONOMICS_DRIFT_REPORT.md` *(lịch sử `.agents/research/` trong Git)*. Trong đó `1 Minor` tại `template_sec.rs#L4370-L4384` (nhánh hậu render của `<meta>` kiểm tra `contains_key("charset") || name == "viewport"` thay vì chặn `name != "viewport"` độc lập) không thể khai thác trên Theme nhờ `finalize_theme_attr` (`L2886-L2898`) và `document.rs`; khuyến nghị siết trong một hardening pass sau.
 2. **CodeGraph docs indexer cục bộ (`NOT RUN` trên macOS):** Lệnh `node cms/scripts/codegraph-index-docs.mjs` không chạy được cục bộ trên máy macOS này vì thiếu binary `@astudioplus/codegraph-mcp` (`CODEGRAPH_ENGINE_PATH`); không ảnh hưởng tới mã nguồn hay CI.
 3. **Phạm vi kiểm chứng:** Toàn bộ 460 test Rust release + CLI smoke test thực chạy trực tiếp trên **macOS Intel** ở `651dffc`; GitHub Actions CI (`OpenDash CMS Build & Test`, `OpenDash Governance`) đã xác nhận pass cho PR `#532`, `#533`, `#534` và được kích hoạt cho PR closure tài liệu này.

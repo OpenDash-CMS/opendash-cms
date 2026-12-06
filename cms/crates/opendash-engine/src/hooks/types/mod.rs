@@ -27,13 +27,9 @@ pub(super) use std::{
 
 mod definitions;
 pub use definitions::*;
-mod dispatch_core;
-pub use dispatch_core::*;
-mod dispatch_content;
-pub use dispatch_content::*;
-mod dispatch_custom;
-pub use dispatch_custom::*;
 mod dispatch_async;
-pub use dispatch_async::*;
+mod dispatch_content;
+mod dispatch_core;
+mod dispatch_custom;
 mod render_hooks;
 pub use render_hooks::*;

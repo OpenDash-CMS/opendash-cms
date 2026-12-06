@@ -24,7 +24,6 @@ use crate::{
         theme::{
             PreviewLoadError, compute_canonical_file_map_digest, delete_non_active_folder_theme,
             load_preview_active_theme_with_diagnostics, resolve_editable_theme,
-            sync_theme_metadata_after_disk_change,
         },
     },
     theme::validate_theme_files_detailed,

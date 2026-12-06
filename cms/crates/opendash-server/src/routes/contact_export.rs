@@ -3,7 +3,7 @@ use crate::l10n::host_extractors::HostQuery;
 use crate::{auth::require_admin, error::ApiResult, routes::contact::SubmissionListQuery};
 use axum::{
     body::{Body, Bytes, HttpBody},
-    extract::{Query, State},
+    extract::State,
     http::HeaderMap,
     response::{IntoResponse, Response},
 };

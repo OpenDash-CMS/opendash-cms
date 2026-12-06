@@ -113,7 +113,6 @@ export const StudioWorkspace: React.FC<Props> = ({
   const [previewHtml, setPreviewHtml] = useState('');
   const [publicSource, setPublicSource] = useState<string | null>(null);
   const [publicSampleUrl, setPublicSampleUrl] = useState<string | null>(null);
-  const [sampleMode, setSampleMode] = useState<string | null>(null);
   const [notice, setNotice] = useState('');
   const [error, setError] = useState(false);
   const [conflict, setConflict] = useState(false);
@@ -768,7 +767,6 @@ export const StudioWorkspace: React.FC<Props> = ({
           if (controller.signal.aborted || seq !== previewSeqRef.current) return;
           if (res.validation_generation !== seq) return;
           templateStatus.accept(templateStatus.fingerprint, res.validation_issues ?? [], res.candidate_token);
-          setSampleMode(res.resolved_sample?.mode ?? null);
           setPublicSource(res.resolution_details?.public_sample_source.target_key ?? null);
           setPublicSampleUrl(res.resolution_details?.public_sample_url ?? null);
           if (res.valid) setPreviewHtml(res.html);
@@ -1374,10 +1372,7 @@ export const StudioWorkspace: React.FC<Props> = ({
           viewport={viewport}
           loading={loading}
           previewLoading={previewLoading}
-          sampleMode={sampleMode}
           publicSource={publicSource}
-          publicSampleUrl={publicSampleUrl}
-          previewScope={JSON.stringify([activeThemeId, selectedTargetKey, effectivePreviewLocale, entryTypeKey, entryId])}
           onOpenSource={handleSelectTarget}
           previewHtml={!isMode2 && panel === 'templates' && selectedTarget && !templateDocument.snapshot ? '' : previewHtml}
           isMode2={isMode2}
@@ -1386,12 +1381,6 @@ export const StudioWorkspace: React.FC<Props> = ({
           templateEditingEnabled={templateEditingEnabled}
           activeSelectedId={activeSelectedId}
           activeDoc={activeDoc}
-          effectivePreviewLocale={effectivePreviewLocale}
-          previewEntry={previewEntry}
-          previewTerm={previewTerm}
-          onChangePreviewEntry={setPreviewEntry}
-          onChangePreviewTerm={setPreviewTerm}
-          disableSamplePicker={loading || saving || !csrfToken}
           onSelectNode={handleCanvasPick}
           onEditNode={handleCanvasEdit}
           onOpenNodeMenu={handleCanvasMenu}

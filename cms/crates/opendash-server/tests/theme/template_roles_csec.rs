@@ -317,7 +317,7 @@ async fn m5_s03_t01_roles_csec_install_compose_and_fallback() {
     assert_eq!(install_resp.status(), 201);
     let installed: Value = install_resp.json().await.map(current::normalize).unwrap();
     let rev_id = installed["revision_id"].as_str().unwrap().to_string();
-    let rev_digest = installed["revision_digest"].as_str().unwrap().to_string();
+    let _rev_digest = installed["revision_digest"].as_str().unwrap().to_string();
 
     let activate_resp = client
         .put(format!("{}/api/admin/themes/active", srv.base_url))

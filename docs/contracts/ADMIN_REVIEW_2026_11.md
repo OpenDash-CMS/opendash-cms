@@ -1,5 +1,7 @@
 # Admin review November 2026 — contract delta
 
+> **Lưu ý rà soát `v0.2.0`:** Các mục `Section` CPT, `#/builder`, và bố cục nhóm cũ bên dưới đã được thay thế bởi `OpenDash Studio` (`#/studio`) và Style A ([Đợt 1–10](../designs/admin-ui-polish-batches-1-to-10.md)); giữ lại làm tham chiếu lịch sử cho `entry-table` & `admin_extensions`.
+
 > **Superseded by [`docs/designs/cpt-content-builder-and-pattern-library.md`](../designs/cpt-content-builder-and-pattern-library.md) & [`docs/designs/phase2-legacy-builder-theme-v3-cleanup.md`](../designs/phase2-legacy-builder-theme-v3-cleanup.md):** [Spec 2](../designs/cpt-content-builder-and-pattern-library.md) (`Verified` 2026-11-22, [closure](../verification/2026-11-22-spec2-closure.md)) thay thế private Section CPT và giới hạn Page-only Builder bằng Generic CPT Builder, private Pattern CPT và Pattern Library (`0043`/`0044`); nhóm điều hướng thứ 3 đổi sang `Hệ thống` ([Admin Style A](../designs/admin-design-system-and-ui-polish.md)), và [Phase 2 Legacy Retirement](../designs/phase2-legacy-builder-theme-v3-cleanup.md) (`Verified` 2026-11-26) gỡ bỏ hoàn toàn `#/builder` (`BuilderWorkspace.tsx`) để hợp nhất về OpenDash Studio (`#/studio`, `#/studio/entry/:typeKey/:id`). Các phần không xung đột (entry-table, declarative admin extensions, single edit) vẫn giữ hiệu lực.
 
 > [!NOTE]

@@ -20,4 +20,3 @@ pub use max_claims::*;
 mod sync_claims_with_options_and_swap_and_limit;
 pub use sync_claims_with_options_and_swap_and_limit::*;
 mod permalinkputerror;
-pub use permalinkputerror::*;

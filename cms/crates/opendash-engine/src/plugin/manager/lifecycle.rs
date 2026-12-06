@@ -571,14 +571,6 @@ impl PluginManager {
 }
 
 impl PluginManager {
-    #[allow(dead_code)]
-    pub async fn record_hook_failure(&self, id: &str, correlation_id: &str, message: &str) {
-        self.record_owner_hook_failure(&RuntimeOwner::plugin(id), correlation_id, message)
-            .await;
-    }
-}
-
-impl PluginManager {
     pub async fn record_owner_hook_failure(
         &self,
         owner: &RuntimeOwner,

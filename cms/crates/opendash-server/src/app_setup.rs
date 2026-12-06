@@ -48,6 +48,25 @@ pub fn build_auth_secret_store(state: &AppState) -> crate::secrets::AuthSecretSt
     crate::secrets::AuthSecretStore::new(state.coordinator.paths().auth_secrets_dir())
 }
 
+pub(crate) fn resolve_telemetry_buffer(
+    state: &AppState,
+    telemetry: Option<std::sync::Arc<crate::redirects::RedirectTelemetryBuffer>>,
+) -> (
+    std::sync::Arc<crate::redirects::RedirectTelemetryBuffer>,
+    Option<std::sync::Arc<crate::redirects::RedirectTelemetryDropGuard>>,
+) {
+    match telemetry {
+        Some(existing) => (existing, None),
+        None => {
+            let (buf, guard) = crate::redirects::RedirectTelemetryBuffer::spawn_with_coordinator(
+                state.db.clone(),
+                state.coordinator.clone(),
+            );
+            (buf, Some(std::sync::Arc::new(guard)))
+        }
+    }
+}
+
 pub(crate) fn attach_pre_origin_extensions(
     router: axum::Router<crate::state::AppState>,
     state: &AppState,

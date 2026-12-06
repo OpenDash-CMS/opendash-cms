@@ -1,20 +1,20 @@
 //! Filesystem guards, classification, ETag preconditions, and 422 responses for the Theme Code Editor.
 
-use std::{fs, io::Write, path::Path};
+use std::{fs, path::Path};
 
 use axum::{
     Json,
-    http::{HeaderMap, StatusCode, header},
+    http::StatusCode,
     response::{IntoResponse, Response},
 };
 use opendash_core::{package_storage::readable_theme_asset_url, theme::TemplateDiagnostic};
-use serde::{Deserialize, Serialize};
+use serde::Serialize;
 
 use crate::{
     auth::SessionContext,
     error::{ApiError, ApiResult},
     package::V2ZipError,
-    package_fs::{hash_file, rename},
+    package_fs::hash_file,
     storage::theme::{EditorAuditActor, ResolvedEditableTheme, ThemeOverrideMap},
     theme::{ThemeValidationError, theme_entry_cap_and_allowlist},
 };
@@ -31,12 +31,6 @@ pub(crate) struct ListedThemeFile {
     pub preview_url: Option<String>,
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub shadowed_by_studio_override: bool,
-}
-
-#[derive(Deserialize)]
-#[serde(deny_unknown_fields)]
-pub(crate) struct PutFileBody {
-    pub content: String,
 }
 
 #[derive(Debug, Clone)]
@@ -336,8 +330,6 @@ pub(crate) fn apply_override_shadow_flags(
         file.shadowed_by_studio_override = override_map.shadowed_files.contains_key(&file.path);
     }
 }
-
-pub(crate) use crate::package_fs::{ensure_safe_parent_dirs, write_file_atomic};
 
 /// Display copies of host-generated warnings; raw receipt strings remain unchanged.
 pub(super) async fn display_warnings(

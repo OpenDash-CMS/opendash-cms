@@ -1,7 +1,7 @@
 # Spec 2: Plugin Hooks, Host Ops v1.1, Owner Settings (`SecretStore`) & Write-Time Projections — EGM Closure Verification (`#524`–`#527`, 2026-11-24)
 
 - **Design Spec:** [`docs/designs/plugin-hooks-host-ops-and-projections.md`](../designs/plugin-hooks-host-ops-and-projections.md)
-- **Drift Report:** [`.agents/research/2026-11-24_SPEC2_PLUGIN_HOOKS_DRIFT_REPORT.md`](../../.agents/research/2026-11-24_SPEC2_PLUGIN_HOOKS_DRIFT_REPORT.md) (Goldfish `4a0aa7d1` đối chiếu `65dd049` -> `0 Blocker · 2 Major · 5 Minor · 4 Nit`; sau PR hardening này: **`PASS: 0 Blocker · 0 Major · 2 Minor · 2 Nit`**)
+- **Drift Report:** `.agents/research/2026-11-24_SPEC2_PLUGIN_HOOKS_DRIFT_REPORT.md` *(lịch sử `.agents/research/` trong Git)* (Goldfish `4a0aa7d1` đối chiếu `65dd049` -> `0 Blocker · 2 Major · 5 Minor · 4 Nit`; sau PR hardening này: **`PASS: 0 Blocker · 0 Major · 2 Minor · 2 Nit`**)
 - **Merged Implementation PRs (`origin/main@65dd049`):**
   - Slice S01 (`#524`): PR `#536` (`e48a65dd074d6b7cd2f945a5ba0aeb9ac494b71e`) — Manifest v3, ABI v1.1 (`-2` readback), binary IPC, 15 Host Ops & `StagedCommitGuard`
   - Slice S02 (`#525`): PR `#540` (`e6e1934a1d40361a289a5f69def68b5ece119afe`) — Migration `0050`, Owner Settings PK isolation, write-only `SecretStore` & `<OwnerOptionsForm>`

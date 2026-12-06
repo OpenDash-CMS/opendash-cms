@@ -4,7 +4,6 @@ import { useAdminDirtyNavigation } from './shell/useAdminDirtyNavigation.ts';
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { I18nProvider, __, _x, useI18n } from './i18n/index.tsx';
 import { getAdminI18nBootstrap } from './api/auth.ts';
-import { MultilingualSettingsPage } from './features/settings/MultilingualSettingsPage.tsx';
 import {
   editorIdentity, isGuestAllowedHash, isMfaChallengeOutcome, mandatoryTwoFactorTargetHash,
   normalizeEditorHash, studioIdentity,
@@ -32,9 +31,8 @@ import { CustomOptionsPageView } from './features/options-pages/CustomOptionsPag
 import { OptionsPagesListPage } from './features/options-pages/OptionsPagesListPage.tsx';
 import type { OptionsPageMenuItem } from './shell/AdminShellMenu.tsx';
 import { UserProfilePanel } from './features/users/UserProfilePanel.tsx';
-import { GeneralSettingsPanel } from './features/system/GeneralSettingsPanel.tsx';
-import { clearPermalinkDrafts, discardPermalinkDraft, PermalinkSettingsPage } from './features/settings/PermalinkSettingsPage.tsx';
-import { clearReadingDrafts, discardReadingDraft, ReadingSettingsPanel } from './features/settings/ReadingSettingsPanel.tsx';
+import { clearPermalinkDrafts, discardPermalinkDraft } from './features/settings/PermalinkSettingsPage.tsx';
+import { clearReadingDrafts, discardReadingDraft } from './features/settings/ReadingSettingsPanel.tsx';
 import { StudioWorkspace } from './studio/StudioWorkspace.tsx';
 import { UsersPanel } from './features/users/UsersPanel.tsx';
 import { OAuthAuthorizePage } from './features/users/OAuthAuthorizePage.tsx';
@@ -46,9 +44,7 @@ import { MediaRoute } from './shell/MediaRoute.tsx';
 import { DashboardPage } from './features/dashboard/DashboardPage.tsx';
 import { ThemesPanel } from './features/themes/ThemesPanel.tsx';
 import { ThemeCodeEditorPage } from './features/theme-editor/ThemeCodeEditorPage.tsx';
-import { SeoPanel } from './features/seo/SeoPanel.tsx';
 import { ContactPanel } from './features/contact/ContactPanel.tsx';
-import { SmtpSettingsPanel } from './features/contact/SmtpSettingsPanel.tsx';
 import { AdminToolsOutlet } from './features/operations/AdminToolsOutlet.tsx';
 import { clearRedirectsDrafts, discardRedirectsDraft } from './features/operations/redirectsDraftStore.ts';
 import { useAdminPlugins } from './features/plugins/useAdminPlugins.ts';
@@ -59,7 +55,8 @@ import { TaxonomyPage } from './features/taxonomy/TaxonomyPage.tsx';
 import { TaxonomyDefinitionsPage } from './features/taxonomy/TaxonomyDefinitionsPage.tsx';
 import { PatternsPage } from './features/patterns/PatternsPage.tsx';
 import { TemplateLibraryPage } from './features/library/TemplateLibraryPage.tsx';
-import { CommerceOutlet, CommerceSettingsPage, useCommerceStatus } from './shell/CommerceOutlet.tsx';
+import { CommerceOutlet, useCommerceStatus } from './shell/CommerceOutlet.tsx';
+import { AdminSettingsOutlet } from './shell/AdminSettingsOutlet.tsx';
 
 const HISTORY_INDEX = '__openDashAdminHistoryIndex';
 
@@ -778,27 +775,23 @@ const AppContent: React.FC = () => {
           onPackagesChanged={() => { setThemeRevision(v => v + 1); void Promise.all([loadCptTypes(), loadPlugins(), loadPluginPages()]); }}
         />
       }
-      settingsContent={route.sub === 'general'
-        ? <GeneralSettingsPanel key={`general:${requestEpoch}`} csrfToken={csrfToken} localeState={localeState} onLocalesChanged={scopedLocaleRefresh} onDirtyChange={markSettingsDirty} onApiError={(error) => scopedTaxonomyApiError(error, __("Site settings failed."))} />
-        : route.sub === 'multilingual'
-          ? <MultilingualSettingsPage onDirtyChange={markSettingsDirty} key={`multilingual:${requestEpoch}`} csrfToken={csrfToken} localeState={localeState} onLocalesChanged={scopedLocaleRefresh} onApiError={(error) => scopedTaxonomyApiError(error, __("Site settings failed."))} />
-        : route.sub === 'permalinks'
-          ? <PermalinkSettingsPage key={`${siteInstanceId}:${user?.id ?? 'guest'}`}
-              user={user} siteInstanceId={siteInstanceId} csrfToken={csrfToken}
-              onApiError={(error) => scopedTaxonomyApiError(error, __("Permalink settings failed."))}
-              onDirtyChange={markPermalinkDirty} />
-        : route.sub === 'reading'
-          ? <ReadingSettingsPanel key={`${siteInstanceId}:${user?.id ?? 'guest'}`}
-              user={user} siteInstanceId={siteInstanceId} csrfToken={csrfToken} localeState={localeState}
-              onApiError={(error) => scopedTaxonomyApiError(error, __("Reading settings failed."))}
-              onDirtyChange={markReadingDirty} />
-        : route.sub === 'seo'
-          ? <SeoPanel csrfToken={csrfToken} localeState={localeState} onDirtyChange={markSettingsDirty} onApiError={(error) => handleApiError(error, __("Homepage SEO failed."))} />
-          : route.sub === 'smtp'
-            ? <SmtpSettingsPanel onDirtyChange={markSettingsDirty} csrfToken={csrfToken} onApiError={(error) => handleApiError(error, __("Email settings failed."))} />
-            : route.sub === 'commerce'
-              ? <CommerceSettingsPage csrfToken={csrfToken} onStatusChanged={() => { void refreshCommerceStatus(); void loadCptTypes(); }} onApiError={handleApiError} />
-              : null}
+      settingsContent={
+        <AdminSettingsOutlet
+          sub={route.sub}
+          requestEpoch={requestEpoch}
+          siteInstanceId={siteInstanceId}
+          user={user}
+          csrfToken={csrfToken}
+          localeState={localeState}
+          onLocalesChanged={scopedLocaleRefresh}
+          onSettingsDirty={markSettingsDirty}
+          onPermalinkDirty={markPermalinkDirty}
+          onReadingDirty={markReadingDirty}
+          onCommerceStatusChanged={() => { void refreshCommerceStatus(); void loadCptTypes(); }}
+          onApiError={handleApiError}
+          scopedTaxonomyApiError={scopedTaxonomyApiError}
+        />
+      }
       contactContent={
         <ContactPanel onDirtyChange={setters.contact}
           csrfToken={csrfToken}

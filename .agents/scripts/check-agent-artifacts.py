@@ -16,9 +16,7 @@ ACTIVE_SKILLS = {
     ".agents/skills/opendash-theme-authoring/SKILL.md": "opendash-theme-authoring",
     ".agents/skills/opendash-plugin-authoring/SKILL.md": "opendash-plugin-authoring",
     ".agents/skills/opendash-theme-qa/SKILL.md": "opendash-theme-qa",
-    ".agents/skills/github-task-pickup/SKILL.md": "github-task-pickup",
     ".agents/skills/github-pr-review-merge/SKILL.md": "github-pr-review-merge",
-    ".agents/skills/atlas-task-dispatch/SKILL.md": "atlas-task-dispatch",
 }
 STRONG_SECRETS = [
     re.compile(rb"-----BEGIN [A-Z ]*PRIVATE KEY-----"),

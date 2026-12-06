@@ -1,7 +1,7 @@
 //! Persistent scopes and their monotonic versions; no global-counter CAS.
 use super::sitemap_index::{IndexScope, SitemapIndexState};
 use crate::error::ApiResult;
-use sqlx::{SqliteConnection, SqlitePool};
+use sqlx::SqliteConnection;
 
 #[derive(Debug, Clone, sqlx::FromRow)]
 pub struct SitemapDirtyClaim {

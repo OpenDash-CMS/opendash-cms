@@ -163,7 +163,7 @@ async fn starter_bootstrap_import_repair_and_admin_theme_selection_are_durable()
         .as_str()
         .unwrap()
         .to_owned();
-    let starter_digest = themes["revisions"][0]["revision_digest"]
+    let _starter_digest = themes["revisions"][0]["revision_digest"]
         .as_str()
         .unwrap()
         .to_owned();

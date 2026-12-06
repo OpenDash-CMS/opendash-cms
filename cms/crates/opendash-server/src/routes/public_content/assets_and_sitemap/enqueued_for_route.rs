@@ -23,14 +23,6 @@ pub(crate) fn apply_design_tokens_override(
 /// A missing or withdrawn Reading Page renders only a non-entry context. The
 /// status and robots header remain authoritative even if an Index template
 /// supplies the visual shell.
-#[allow(dead_code)]
-pub(crate) async fn render_not_found_response(
-    db: &SqlitePool,
-    themes_root: Option<Extension<ThemeStoreRoot>>,
-) -> ApiResult<Response> {
-    render_not_found_response_for_locale(db, themes_root, None, None).await
-}
-
 pub(crate) async fn render_not_found_response_for_locale(
     db: &SqlitePool,
     themes_root: Option<Extension<ThemeStoreRoot>>,
@@ -63,7 +55,7 @@ pub(crate) async fn render_not_found_response_for_locale(
         origin: normalized_origin(pub_settings.public_origin.as_deref()),
         current_year: content_render::current_year_in_timezone(&site.timezone),
     };
-    let fmt_cfg = crate::template_sec::RenderFormattingConfig {
+    let _fmt_cfg = crate::template_sec::RenderFormattingConfig {
         timezone: site.timezone.clone(),
         ..Default::default()
     };

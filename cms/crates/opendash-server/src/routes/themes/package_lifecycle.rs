@@ -10,8 +10,7 @@ use crate::{
 };
 use axum::{
     Json,
-    body::Bytes,
-    extract::{Extension, Path as RoutePath, Query, State},
+    extract::{Extension, Path as RoutePath, State},
     http::{HeaderMap, StatusCode},
     response::{IntoResponse, Response},
 };

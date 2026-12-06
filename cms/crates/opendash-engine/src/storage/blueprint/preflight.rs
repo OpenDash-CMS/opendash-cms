@@ -2,9 +2,7 @@ use std::collections::BTreeMap;
 
 use opendash_core::{
     api_auth::ApiScope,
-    blueprint::{
-        BlueprintApplyMode, BlueprintContactFormSpec, BlueprintFieldError, SiteBlueprintV1,
-    },
+    blueprint::{BlueprintContactFormSpec, BlueprintFieldError, SiteBlueprintV1},
     hooks::sanitize_plain_text,
 };
 use serde_json::Value;

@@ -151,24 +151,6 @@ pub(super) fn permanent_redirect(location: String) -> Response {
         .into_response()
 }
 
-#[allow(dead_code)]
-pub(crate) async fn render_single_entry_response(
-    db: &SqlitePool,
-    themes_root: Option<Extension<ThemeStoreRoot>>,
-    entry: crate::storage::entries::ContentEntryRecord,
-    canonical_path_override: Option<String>,
-) -> ApiResult<Response> {
-    render_single_entry_response_with_query(
-        db,
-        themes_root,
-        entry,
-        canonical_path_override,
-        None,
-        None,
-    )
-    .await
-}
-
 pub(crate) async fn render_single_entry_response_with_query(
     db: &SqlitePool,
     themes_root: Option<Extension<ThemeStoreRoot>>,

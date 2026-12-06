@@ -2,8 +2,6 @@
 //! Enforces strict box/depth/track/sample/memory/time limits without external
 //! parsers or transcoders.
 
-use super::*;
-
 pub(super) use std::{
     fs::File,
     io::{Read, Seek, SeekFrom},

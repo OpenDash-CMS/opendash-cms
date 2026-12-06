@@ -2,7 +2,7 @@ pub use crate::state::AppState;
 use crate::{
     media::MAX_MEDIA_BYTES,
     media_video::MAX_VIDEO_BYTES,
-    package::{MAX_THEME_FILE_HTTP_BODY_BYTES, V2_MAX_THEME_ZIP_BYTES, V2_MAX_ZIP_BYTES},
+    package::{MAX_THEME_FILE_HTTP_BODY_BYTES, V2_MAX_THEME_ZIP_BYTES},
     routes::{
         auth::{auth_login, auth_logout, auth_me, auth_setup},
         builder::{
@@ -60,7 +60,7 @@ use crate::{
             taxonomy_eligibility_list, taxonomy_eligibility_put, taxonomy_get, taxonomy_list,
             taxonomy_patch, taxonomy_terms_resolve,
         },
-        themes::{ThemeStoreRoot, theme_activate, theme_asset, theme_install, theme_list},
+        themes::{theme_activate, theme_asset, theme_install, theme_list},
         users::{
             max_users_json_bytes, profile_get, profile_put, user_create, user_delete, user_list,
             user_patch, user_reset_password,
@@ -69,9 +69,8 @@ use crate::{
     theme::MAX_ZIP_BYTES,
 };
 use axum::{
-    Extension, Router,
+    Router,
     extract::DefaultBodyLimit,
-    middleware,
     routing::{delete, get, patch, post, put},
 };
 use opendash_core::builder::MAX_BUILDER_JSON_BYTES;
@@ -107,16 +106,8 @@ pub fn build_router_with_telemetry(
     themes_root: PathBuf,
     telemetry: Option<Arc<crate::redirects::RedirectTelemetryBuffer>>,
 ) -> Router {
-    let (telemetry_buf, telemetry_drop_guard) = match telemetry {
-        Some(existing) => (existing, None),
-        None => {
-            let (buf, guard) = crate::redirects::RedirectTelemetryBuffer::spawn_with_coordinator(
-                state.db.clone(),
-                state.coordinator.clone(),
-            );
-            (buf, Some(Arc::new(guard)))
-        }
-    };
+    let (telemetry_buf, telemetry_drop_guard) =
+        crate::app_setup::resolve_telemetry_buffer(&state, telemetry);
     let (secret_store, smtp_service, sheet_sync_service) =
         crate::app_setup::build_contact_delivery_services(&state);
     let trusted_host = state.runtime_config.trusted_host();
@@ -856,9 +847,8 @@ pub fn build_router_with_telemetry(
                 .layer(DefaultBodyLimit::max(redirects::MAX_NOT_FOUND_CLEAR_JSON_BYTES)),
         );
     let router_without_telemetry =
-        crate::routes::commerce::mount_commerce_routes(router_without_telemetry);
-    let router_without_telemetry =
-        router_without_telemetry.layer(DefaultBodyLimit::max(MAX_ZIP_BYTES));
+        crate::routes::commerce::mount_commerce_routes(router_without_telemetry)
+            .layer(DefaultBodyLimit::max(MAX_ZIP_BYTES));
     crate::app_setup::finalize_app_router(
         router_without_telemetry,
         state,

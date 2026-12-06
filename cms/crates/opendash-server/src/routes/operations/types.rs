@@ -1,6 +1,5 @@
 //! Admin operations routes: reconcile plan/apply, quarantine purge, diagnostics (M8-S02-T02).
 
-use super::*;
 use crate::l10n::host_extractors::HostPath;
 
 pub(super) use axum::{

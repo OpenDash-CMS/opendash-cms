@@ -10,7 +10,6 @@ use sqlx::SqlitePool;
 
 use crate::{
     cache::ExtensionRenderCache,
-    content_render,
     error::{ApiError, ApiResult},
     hooks::HookDispatcher,
     public_context::{

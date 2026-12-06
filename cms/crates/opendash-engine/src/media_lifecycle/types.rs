@@ -1,7 +1,5 @@
 //! Journaled media deletion, quarantine moves, and crash recovery (M8-S02-T01).
 
-use super::*;
-
 pub(super) use std::collections::{HashMap, HashSet};
 
 pub(super) use std::path::{Path, PathBuf};

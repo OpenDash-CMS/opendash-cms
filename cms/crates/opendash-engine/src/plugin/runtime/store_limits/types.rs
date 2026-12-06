@@ -74,6 +74,15 @@ pub struct RuntimeExecExtras {
     pub active_mutation_lease: Option<crate::operations::MutationLease>,
 }
 
+impl RuntimeExecExtras {
+    pub(crate) fn with_mutation_lease() -> Self {
+        Self {
+            has_active_mutation_lease: true,
+            ..Default::default()
+        }
+    }
+}
+
 #[derive(Clone, Default)]
 pub struct HostReadExtras {
     pub dispatch_depth: u8,
@@ -121,11 +130,6 @@ pub struct PluginRuntime {
     pub(crate) recovery: Option<crate::config::RecoveryState>,
     pub(crate) public_origin: Option<String>,
     pub(crate) worker_pool: Arc<crate::plugin::runtime::WarmWorkerPool>,
-}
-
-#[allow(dead_code)]
-pub(crate) fn scan_ipc_magic<R: std::io::Read>(reader: &mut R) -> Result<(), PluginError> {
-    scan_ipc_magic_bytes(reader, IPC_STREAM_MAGIC)
 }
 
 pub(crate) fn scan_ipc_magic_bytes<R: std::io::Read>(

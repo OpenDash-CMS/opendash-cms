@@ -21,7 +21,6 @@ use crate::{
     storage::theme::{
         EditorAuditActor, compute_canonical_file_map_digest, create_folder_theme,
         delete_non_active_folder_theme, fork_theme_to_folder, resolve_editable_theme,
-        sync_theme_metadata_after_disk_change,
     },
     theme::{ThemeValidationError, validate_theme_files_detailed},
 };

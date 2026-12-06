@@ -434,7 +434,6 @@ pub async fn collect_pins_in_tx(
 }
 
 /// Ensures every referenced `media_id` exists and is `lifecycle_state = 'active'` inside the writer tx.
-#[allow(dead_code)]
 pub async fn ensure_media_active_in_tx(
     conn: &mut SqliteConnection,
     media_id: &str,

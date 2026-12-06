@@ -1,14 +1,15 @@
 # OpenDash CMS — Khu vực hỗ trợ Agent (`.agents/`)
 
-Thư mục `.agents/` lưu trữ các skill vận hành cho quy trình **7 bước EGM Tinh gọn (Feature Worktree `feat/<slug>`)** theo chỉ đạo ngày `2026-11-27` (`AGENTS.md`, [ADR-0010](../docs/decisions/ADR-0010-agent-project-and-merge-authority.md)), cùng hồ sơ nghiên cứu và tài liệu tham chiếu lịch sử. Tài liệu chính thức của dự án nằm tại [`docs/`](../docs/README.md) và đặc tả thiết kế nằm tại [`docs/designs/`](../docs/designs/SITEMAP.md).
+Thư mục `.agents/` lưu trữ các skill và chuẩn vận hành cho quy trình **7 bước EGM Tinh gọn (Feature Worktree `feat/<slug>`)** theo chỉ đạo ngày `2026-11-27` ([`AGENTS.md`](../AGENTS.md), [ADR-0010](../docs/decisions/ADR-0010-agent-project-and-merge-authority.md)). Tài liệu sản phẩm, kiến trúc và thiết kế nằm tại [`docs/`](../docs/README.md) và [`docs/designs/SITEMAP.md`](../docs/designs/SITEMAP.md).
 
-- [`skills/README.md`](skills/README.md): 4 skill hợp lệ trong kiểm tra tự động:
-  - [`opendash-elephant`](skills/opendash-elephant/SKILL.md) *(Active)*: nạp ngữ cảnh dự án, `GoldfishContext`, kiểm chứng 3 tầng và quy trình 7 bước EGM.
-  - [`github-pr-review-merge`](skills/github-pr-review-merge/SKILL.md) *(Active)*: review & merge Feature PR (`feat/<slug>`) sau khi hoàn tất kiểm chứng Tầng 1 và Owner chốt bước cuối, kèm dọn worktree sau merge.
-  - [`atlas-task-dispatch`](skills/atlas-task-dispatch/SKILL.md) *(Standby / Retired 2026-11-27)*: trước đây dùng để giao Issue cho Forge/Harbor qua CoS adapter (hiện ngừng sử dụng theo Owner Directive 2026-11-27).
-  - [`github-task-pickup`](skills/github-task-pickup/SKILL.md) *(Standby / Retired 2026-11-27)*: trước đây dùng cho Harbor/Forge tự nhận Issue từng Slice trên GitHub Project #3 (hiện ngừng sử dụng theo Owner Directive 2026-11-27).
-- [`agents.yaml`](agents.yaml), [`ASTER.md`](ASTER.md), [`AGENT_OPERATING_STANDARD.md`](AGENT_OPERATING_STANDARD.md), [`GITHUB_WORKFLOW.md`](GITHUB_WORKFLOW.md), [`GIT_WORKTREE_IDENTITY.md`](GIT_WORKTREE_IDENTITY.md): định danh agent, chuẩn vận hành Feature Worktree và worktree Git identity.
-- `archive/skills/`: lưu trữ các skill đã ngừng sử dụng (`discussion-turn-responder`, các hook/watcher nền cũ).
-- `research/`, `discussions/`, `tasks/`, `scripts/`: hồ sơ nghiên cứu và công cụ kiểm tra (`check-agent-artifacts.py`, cùng các script dispatch/Issue lịch sử giữ cho unit test CI).
+- [`skills/README.md`](skills/README.md): **6 skill hợp lệ** được phép active trong [`.agents/scripts/check-agent-artifacts.py`](scripts/check-agent-artifacts.py):
+  - [`opendash-elephant`](skills/opendash-elephant/SKILL.md): nạp ngữ cảnh kiến trúc, `GoldfishContext`, kiểm chứng 3 tầng và quy trình 7 bước EGM.
+  - [`opendash-stitch-to-theme`](skills/opendash-stitch-to-theme/SKILL.md): điều phối 6 pha chuyển đổi thiết kế Google Stitch sang OpenDash Theme & website sống.
+  - [`opendash-theme-authoring`](skills/opendash-theme-authoring/SKILL.md): chuẩn hóa `Theme Format V1`, Studio blocks, Token-First CSS, `functions.js`, `blueprint.json` và `/mcp`.
+  - [`opendash-plugin-authoring`](skills/opendash-plugin-authoring/SKILL.md): chuẩn hóa Open Plugin V1–V4 (`od.db`, `od.jobs`, `admin_pages`, `metabox`, Wasmi/Boa).
+  - [`opendash-theme-qa`](skills/opendash-theme-qa/SKILL.md): kiểm chứng trình duyệt đa khung nhìn (`1440`/`1024`/`390`/`320`), QA theme chưa kích hoạt và Studio Mode 1/2.
+  - [`github-pr-review-merge`](skills/github-pr-review-merge/SKILL.md): review & merge Feature PR sau khi hoàn tất kiểm chứng Tầng 1 và Owner chốt bước cuối.
+- [`agents.yaml`](agents.yaml), [`AGENT_OPERATING_STANDARD.md`](AGENT_OPERATING_STANDARD.md), [`GITHUB_WORKFLOW.md`](GITHUB_WORKFLOW.md), [`GIT_WORKTREE_IDENTITY.md`](GIT_WORKTREE_IDENTITY.md): định danh agent (`Atlas`, `Aster`, `Nova`, `Orion`), chuẩn Feature Worktree và cấu hình Git identity theo worktree.
+- [`archive/README.md`](archive/README.md), [`research/README.md`](research/README.md), [`scripts/README.md`](scripts/README.md): ghi chú dọn dẹp tài liệu lịch sử và script kiểm tra an toàn `.agents/`.
 
-Không lưu thông tin xác thực, khóa bí mật, log runtime hoặc bản sao cơ sở dữ liệu SQLite vào Git. Kiểm tra an toàn bằng `python3 .agents/scripts/check-agent-artifacts.py`.
+Không lưu thông tin xác thực, khóa bí mật, log runtime hoặc bản sao SQLite vào Git. Kiểm tra bằng `python3 .agents/scripts/check-agent-artifacts.py`.

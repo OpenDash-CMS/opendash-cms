@@ -8,7 +8,7 @@ pub(super) use std::{
 pub(super) use opendash_core::{
     block_schema::RegisteredBlockSchema,
     builder::BuilderDocument,
-    builder_blocks::{parse_blocks_lenient_or_recover, parse_blocks_lenient_with_schemas},
+    builder_blocks::parse_blocks_lenient_with_schemas,
     content::{EffectiveFieldStatus, FieldRole, PublicExposure},
     field_schema::{
         CollectedMediaIds, FieldSpec, FieldType, SelectOptionsSource, valid_sha256_media_id,
@@ -25,7 +25,6 @@ pub(super) use serde_json::Value;
 pub(super) use sqlx::{SqliteConnection, SqlitePool};
 
 pub(super) use crate::{
-    dev_mode::DevOverlayConfig,
     error::{ApiError, ApiResult},
     storage::{
         content::load_effective_content_schema_in_tx, menu::extract_declared_menu_slots,
