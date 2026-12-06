@@ -76,7 +76,7 @@ pub(crate) fn write_file_atomic(target: &Path, bytes: &[u8]) -> ApiResult<()> {
     let tmp = parent.join(tmp_name);
     let mut file = fs::File::create(&tmp).map_err(super::io_error)?;
     file.write_all(bytes).map_err(super::io_error)?;
-    file.sync_all().map_err(super::io_error)?;
+    super::maybe_sync_file(&file).map_err(super::io_error)?;
     drop(file);
     rename(&tmp, target).map_err(super::io_error)?;
     Ok(())

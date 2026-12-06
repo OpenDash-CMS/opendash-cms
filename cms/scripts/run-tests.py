@@ -24,6 +24,7 @@ import fnmatch
 import os
 from pathlib import Path
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -66,6 +67,8 @@ GROUPS: tuple[GroupSpec, ...] = (
             "storage::theme",
             "storage::import",
             "storage::public_content",
+            "storage::template_queries",
+            "routes::public_csp",
             "routes::themes",
         ),
     ),
@@ -79,7 +82,10 @@ GROUPS: tuple[GroupSpec, ...] = (
             "storage::builder",
             "storage::page",
             "storage::revisions",
+            "storage::template_queries",
             "routes::builder",
+            "routes::mcp_http::block_digest",
+            "routes::public_csp",
             "routes::revisions",
         ),
     ),
@@ -99,6 +105,7 @@ GROUPS: tuple[GroupSpec, ...] = (
             "storage::revisions",
             "storage::search",
             "storage::taxonomy",
+            "storage::template_queries",
             "routes::entries",
             "routes::fields",
             "routes::options_pages",
@@ -117,6 +124,7 @@ GROUPS: tuple[GroupSpec, ...] = (
             "field_hydrate::",
             "storage::entry_lifecycle",
             "storage::plugin",
+            "storage::template_queries",
             "routes::plugin",
         ),
         run_plugin_sdk=True,
@@ -145,13 +153,17 @@ GROUPS: tuple[GroupSpec, ...] = (
             "i18n_redirects::",
             "smtp::",
             "contact_sheets::",
+            "storage::contact_export",
             "storage::contact_sheets::",
+            "storage::contact_triage",
             "storage::secret_refs::",
             "field_hydrate::",
             "storage::menu",
             "storage::permalinks",
+            "storage::restore",
             "storage::settings",
             "storage::builder::s03_media_acl_tests",
+            "routes::api_v1::media",
             "routes::media",
             "routes::options_pages",
             "routes::search",
@@ -163,9 +175,13 @@ GROUPS: tuple[GroupSpec, ...] = (
         description="SiteCoordinator, Maintenance Barriers, Media Reconcile, Backup, Restore & Runtime Config",
         test_patterns=("ops",),
         unit_filters=(
+            "api_audit::",
+            "backup::artifact_tests::",
             "storage_migration::",
             "package_fs::",
+            "storage::activity_logs",
             "storage::package_installations",
+            "storage::restore",
             "storage::storage_layout",
             "operations::",
             "paths::",
@@ -175,6 +191,7 @@ GROUPS: tuple[GroupSpec, ...] = (
             "storage::auth",
             "routes::operations",
             "routes::options_pages",
+            "routes::public_csp",
             "routes::search",
         ),
     ),
@@ -255,9 +272,6 @@ def classify_changed_file(rel: str) -> tuple[set[str], set[str], bool, bool]:
     if path.startswith("cms/fixtures/opendashcms-site/"):
         return {"theme"}, set(), False, False
 
-    if path.startswith("cms/cloud-library/"):
-        return {"builder"}, set(), False, False
-
     if path.startswith("cms/fixtures/"):
         return {"ops", "content"}, set(), False, False
 
@@ -270,6 +284,14 @@ def classify_changed_file(rel: str) -> tuple[set[str], set[str], bool, bool]:
         "cms/crates/opendash-plugin-sdk/Cargo.toml",
     }:
         return set(ALL_GROUP_NAMES), set(), True, False
+
+    if path.startswith("cms/crates/opendash-embedded-assets/"):
+        if path == "cms/crates/opendash-embedded-assets/build.rs":
+            return {"i18n", "ops"}, set(), False, False
+        return {"theme", "builder", "i18n", "ops"}, set(), False, False
+
+    if path.startswith("cms/cloud-library/"):
+        return {"builder", "theme"}, set(), False, False
 
     if path.startswith("cms/crates/opendash-plugin-sdk/") or path.startswith("cms/sdk/"):
         return {"plugin"}, set(), False, False
@@ -285,9 +307,15 @@ def classify_changed_file(rel: str) -> tuple[set[str], set[str], bool, bool]:
         core_prefixes: tuple[tuple[str, set[str]], ...] = (
             ("theme/", {"theme"}),
             ("builder/", {"builder", "content"}),
-            ("builder_blocks/", {"builder"}),
-            ("cloud_library/", {"builder"}),
+            ("builder_blocks/", {"builder", "theme"}),
+            ("block_schema/", {"builder", "theme"}),
+            ("blueprint/", {"ops", "theme", "content", "site-media-seo"}),
+            ("cloud_library/", {"builder", "theme", "site-media-seo"}),
+            ("icons/", {"builder", "theme"}),
+            ("media/", {"site-media-seo", "theme", "ops"}),
+            ("package_storage/", {"ops", "theme", "plugin"}),
             ("richtext/", {"builder", "content"}),
+            ("seo/", {"site-media-seo", "content", "i18n"}),
             ("content/", {"content"}),
             ("plugin/", {"plugin"}),
             ("l10n/", {"i18n"}),
@@ -304,7 +332,12 @@ def classify_changed_file(rel: str) -> tuple[set[str], set[str], bool, bool]:
             "builder.rs": {"builder", "content"},
             "builder_blocks.rs": {"builder"},
             "block_schema.rs": {"builder", "theme"},
+            "blueprint.rs": {"ops", "theme", "content", "site-media-seo"},
             "richtext.rs": {"builder", "content"},
+            "schemas.rs": {"ops", "builder", "theme"},
+            "runtime_policies.rs": {"theme", "builder", "ops"},
+            "backup_manifest_v2.rs": {"ops"},
+            "hooks_tests.rs": {"plugin"},
             "content.rs": {"content"},
             "plugin.rs": {"plugin"},
             "hooks.rs": {"plugin"},
@@ -398,7 +431,6 @@ def classify_changed_file(rel: str) -> tuple[set[str], set[str], bool, bool]:
             "storage/builder.rs": {"builder"},
             "storage/page.rs": {"builder"},
             "storage/patterns.rs": {"builder"},
-            "storage/cloud_library.rs": {"builder"},
             "routes/builder.rs": {"builder"},
             "routes/patterns.rs": {"builder"},
             # Content, Entries & Taxonomy
@@ -458,9 +490,18 @@ def classify_changed_file(rel: str) -> tuple[set[str], set[str], bool, bool]:
             "routes/smtp.rs": {"site-media-seo"},
             "routes/settings.rs": {"site-media-seo", "i18n", "theme"},
             # Operations, Backup & Recovery
+            "activity.rs": {"ops"},
+            "api_audit.rs": {"ops"},
             "backup.rs": {"ops"},
             "backup_archive.rs": {"ops"},
+            "backup_artifact_tests.rs": {"ops"},
             "backup_worker.rs": {"ops"},
+            "cli.rs": {"ops"},
+            "cli_dev.rs": {"ops", "theme", "plugin"},
+            "cli_logs.rs": {"ops"},
+            "cli_storage.rs": {"ops"},
+            "cli_theme.rs": {"ops", "theme"},
+            "seo_sitemap_worker.rs": {"site-media-seo"},
             "restore.rs": {"ops"},
             "operations.rs": {"ops"},
             "operations_tests.rs": {"ops"},
@@ -469,12 +510,62 @@ def classify_changed_file(rel: str) -> tuple[set[str], set[str], bool, bool]:
             "paths.rs": {"ops"},
             "paths_resolve.rs": {"ops"},
             "secrets.rs": {"ops", "site-media-seo"},
+            "storage/activity_logs.rs": {"ops"},
+            "storage/admin_ops_tests.rs": {"site-media-seo"},
             "storage/backup.rs": {"ops"},
+            "storage/contact_export.rs": {"site-media-seo"},
+            "storage/contact_triage.rs": {"site-media-seo"},
+            "storage/customers.rs": {"plugin", "ops"},
+            "storage/fast_test_template.rs": {"ops"},
+            "storage/l10n_compile_sync.rs": {"theme", "plugin", "i18n"},
+            "storage/media_pin_views.rs": {"site-media-seo"},
+            "storage/package_installations.rs": {"ops"},
+            "storage/plugin_templates.rs": {"plugin", "theme"},
             "storage/restore.rs": {"ops", "site-media-seo"},
+            "storage/storage_layout.rs": {"ops"},
+            "storage/storage_layout_audit.rs": {"ops"},
+            "storage/storage_layout_migration.rs": {"ops"},
             "storage/operations.rs": {"ops"},
             "storage/operations_tests.rs": {"ops"},
             "storage/upgrade_checks.rs": {"ops"},
+            "routes/activity.rs": {"ops"},
+            "routes/contact_export.rs": {"site-media-seo"},
+            "routes/contact_triage.rs": {"site-media-seo"},
+            "routes/customer_auth.rs": {"plugin", "site-media-seo"},
+            "routes/health.rs": {"ops"},
             "routes/operations.rs": {"ops"},
+            "routes/public_csp.rs": {"theme", "builder", "plugin", "ops"},
+            "routes/seo_analysis_limits.rs": {"site-media-seo"},
+            "routes/seo_authoring.rs": {"site-media-seo"},
+            "routes/seo_proposals.rs": {"site-media-seo"},
+            # Generated & specialized API v1 / MCP HTTP modules (keep routes/{api_v1,mcp_http}/{mod,dispatch}.rs on ALL)
+            "routes/api_v1/blueprint.rs": {"ops", "theme", "content", "site-media-seo"},
+            "routes/api_v1/builder.rs": {"builder", "theme"},
+            "routes/api_v1/contact_forms.rs": {"site-media-seo"},
+            "routes/api_v1/design.rs": {"builder", "theme"},
+            "routes/api_v1/entries.rs": {"content"},
+            "routes/api_v1/media.rs": {"site-media-seo"},
+            "routes/api_v1/openapi.rs": {"ops", "site-media-seo"},
+            "routes/api_v1/overview.rs": {"ops", "site-media-seo"},
+            "routes/api_v1/plugin_ops.rs": {"plugin"},
+            "routes/api_v1/plugins.rs": {"plugin"},
+            "routes/api_v1/seo_openapi.rs": {"site-media-seo", "ops"},
+            "routes/api_v1/site_ops.rs": {"ops", "site-media-seo"},
+            "routes/api_v1/site_ops_ext.rs": {"ops", "site-media-seo"},
+            "routes/api_v1/themes.rs": {"theme"},
+            "routes/api_v1/themes_files.rs": {"theme"},
+            "routes/api_v1/themes_overrides.rs": {"theme"},
+            "routes/api_v1/themes_preview.rs": {"theme"},
+            "routes/mcp_http/block_digest.rs": {"builder", "theme"},
+            "routes/mcp_http/tools_contact.rs": {"site-media-seo"},
+            "routes/mcp_http/tools_content.rs": {"content"},
+            "routes/mcp_http/tools_design.rs": {"builder", "theme"},
+            "routes/mcp_http/tools_plugin.rs": {"plugin"},
+            "routes/mcp_http/tools_plugin_ops.rs": {"plugin"},
+            "routes/mcp_http/tools_seo.rs": {"site-media-seo"},
+            "routes/mcp_http/tools_site.rs": {"ops", "site-media-seo"},
+            "routes/mcp_http/tools_theme.rs": {"theme"},
+            "routes/mcp_http/tools_theme_lifecycle.rs": {"theme"},
         }
         if sub.startswith("storage/search/") or sub == "storage/search.rs":
             return {"content", "site-media-seo", "theme", "ops"}, set(), False, False
@@ -482,12 +573,22 @@ def classify_changed_file(rel: str) -> tuple[set[str], set[str], bool, bool]:
             return server_routes[sub], set(), False, False
         server_prefixes: tuple[tuple[str, set[str]], ...] = (
             ("cli_setup/", {"ops"}),
+            ("mcp/", {"ops"}),
+            ("package_fs/", {"ops", "theme", "plugin"}),
+            ("storage_migration/", {"ops"}),
             ("theme/", {"theme"}),
             ("template_sec/", {"theme", "builder"}),
             ("content_render/", {"theme", "content"}),
             ("document/", {"theme"}),
             ("dev_mode/", {"theme"}),
             ("field_hydrate/", {"theme", "builder", "content", "plugin", "i18n", "site-media-seo"}),
+            ("storage/blueprint/", {"ops", "theme", "content", "site-media-seo"}),
+            ("storage/contact_export", {"site-media-seo"}),
+            ("storage/package_installations/", {"ops"}),
+            ("storage/plugin_db/", {"plugin", "ops"}),
+            ("storage/restore/", {"ops", "site-media-seo"}),
+            ("storage/storage_layout", {"ops"}),
+            ("storage/template_queries/", {"theme", "builder", "plugin", "content"}),
             ("storage/theme/", {"theme"}),
             ("storage/theme_tests/", {"theme"}),
             ("storage/overrides/", {"theme", "builder"}),
@@ -496,10 +597,11 @@ def classify_changed_file(rel: str) -> tuple[set[str], set[str], bool, bool]:
             ("routes/themes/", {"theme", "builder"}),
             ("routes/public_content/", {"theme", "content"}),
             ("page/", {"builder", "theme"}),
+            ("cloud_library/", {"builder", "theme", "site-media-seo"}),
+            ("routes/cloud_library/", {"builder", "theme", "site-media-seo"}),
+            ("storage/cloud_library/", {"builder", "theme", "site-media-seo"}),
             ("storage/builder/", {"builder"}),
             ("storage/page/", {"builder", "theme"}),
-            ("cloud_library/", {"builder"}),
-            ("routes/cloud_library/", {"builder"}),
             ("storage/content/", {"content"}),
             ("storage/entries/", {"content"}),
             ("storage/entry_lifecycle/", {"content", "plugin"}),
@@ -838,16 +940,33 @@ def detect_wiring_only_files(
 
 
 def canonical_tmpdir_env(base_env: dict[str, str], platform: str | None = None) -> dict[str, str]:
-    """Avoid macOS `/var -> /private/var` symlink rejections in runtime path tests."""
+    """Avoid macOS `/var -> /private/var` and Windows short/link temp path mismatches."""
     env = dict(base_env)
-    active_platform = platform or sys.platform
+    active_platform = platform or ("nt" if os.name == "nt" else sys.platform)
     if active_platform == "darwin":
         raw_tmp = env.get("TMPDIR") or tempfile.gettempdir()
         resolved = os.path.realpath(raw_tmp)
         if not resolved or not Path(resolved).is_dir():
             resolved = "/private/tmp"
         env["TMPDIR"] = resolved
+    elif active_platform in {"nt", "win32"}:
+        for key in ("TEMP", "TMP"):
+            raw = env.get(key)
+            if raw:
+                resolved = os.path.realpath(raw)
+                if resolved and Path(resolved).is_dir():
+                    env[key] = resolved
     return env
+
+
+def default_nextest_threads(base_env: dict[str, str] | os._Environ[str] | None = None) -> str:
+    """Cap nextest concurrent test processes to match safe server-spawn headroom."""
+    env = base_env if base_env is not None else os.environ
+    explicit = str(env.get("NEXTEST_TEST_THREADS", "")).strip()
+    if explicit:
+        return explicit
+    cpus = os.cpu_count() or 4
+    return str(min(4, max(2, cpus // 2)))
 
 
 def test_runner_env(base_env: dict[str, str], platform: str | None = None) -> dict[str, str]:
@@ -855,7 +974,135 @@ def test_runner_env(base_env: dict[str, str], platform: str | None = None) -> di
     env = canonical_tmpdir_env(base_env, platform=platform)
     if not env.get("RUST_TEST_THREADS", "").strip():
         env["RUST_TEST_THREADS"] = "4"
+    if not env.get("TOKIO_WORKER_THREADS", "").strip():
+        env["TOKIO_WORKER_THREADS"] = "2"
     return env
+
+
+def prepare_fast_test_env(
+    base_env: dict[str, str],
+    *,
+    release: bool,
+    no_fast_test: bool,
+    template_dir: Path | None,
+) -> dict[str, str]:
+    """Configure or strip OPENDASH_DEBUG_FAST_TEST / OPENDASH_TEST_TEMPLATE_DB."""
+    env = dict(base_env)
+    if release or no_fast_test:
+        env.pop("OPENDASH_DEBUG_FAST_TEST", None)
+        env.pop("OPENDASH_TEST_TEMPLATE_DB", None)
+        return env
+    env["OPENDASH_DEBUG_FAST_TEST"] = "1"
+    if template_dir is not None:
+        env["OPENDASH_TEST_TEMPLATE_DB"] = str(template_dir / "template.sqlite")
+    return env
+
+
+def resolve_test_runner(mode: str) -> str:
+    """Resolve `auto|nextest|cargo` test execution backend cleanly."""
+    if mode == "cargo":
+        return "cargo"
+    has_nextest = shutil.which("cargo-nextest") is not None
+    if not has_nextest:
+        probe = subprocess.run(
+            ["cargo", "nextest", "--version"],
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        has_nextest = probe.returncode == 0
+    if has_nextest:
+        return "nextest"
+    if mode == "nextest":
+        raise RuntimeError("cargo-nextest is not installed or unavailable on PATH.")
+    return "cargo"
+
+
+def _nextest_filter_clause(value: str) -> str:
+    escaped = re.escape(value).replace("/", r"\/")
+    return f"test(/{escaped}/)"
+
+
+def _nextest_unit_filter_expr(unit_filters: tuple[str, ...]) -> str:
+    clauses = " | ".join(f"test(/^{flt}/)" for flt in unit_filters)
+    return clauses
+
+
+def build_nextest_commands(
+    plan: SelectionPlan,
+    release: bool,
+    test_filter: str | None = None,
+    test_threads: str | int | None = None,
+) -> list[list[str]]:
+    threads = str(test_threads) if test_threads is not None else default_nextest_threads()
+    base = [
+        "cargo",
+        "nextest",
+        "--no-pager",
+        "run",
+        "--manifest-path",
+        str(CARGO_MANIFEST),
+        "--locked",
+        "--cargo-quiet",
+        "--cargo-quiet",
+        "--show-progress=none",
+        "--status-level",
+        "fail",
+        "--failure-output",
+        "immediate-final",
+        "-j",
+        threads,
+    ]
+    if test_filter:
+        base.append("--no-tests=pass")
+    if release:
+        base.append("--release")
+
+    if plan.run_all_workspace:
+        cmd = [*base, "--workspace"]
+        if test_filter:
+            cmd.extend(["-E", _nextest_filter_clause(test_filter)])
+        return [cmd]
+
+    commands: list[list[str]] = []
+    if plan.run_core:
+        cmd = [*base, "-p", "opendash-core"]
+        if test_filter:
+            cmd.extend(["-E", _nextest_filter_clause(test_filter)])
+        commands.append(cmd)
+    if plan.run_plugin_sdk:
+        cmd = [*base, "-p", "opendash-plugin-sdk"]
+        if test_filter:
+            cmd.extend(["-E", _nextest_filter_clause(test_filter)])
+        commands.append(cmd)
+
+    if plan.unit_filters or plan.integration_tests:
+        srv_cmd = [*base, "-p", "opendash-server"]
+        if plan.unit_filters:
+            srv_cmd.extend(["--bin", "opendash"])
+        for stem in plan.integration_tests:
+            srv_cmd.extend(["--test", stem])
+
+        expr: str | None = None
+        if plan.unit_filters:
+            unit_expr = _nextest_unit_filter_expr(plan.unit_filters)
+            if plan.integration_tests:
+                expr = (
+                    f"(package(=opendash-server) & kind(=bin) & binary(=opendash) & ({unit_expr}))"
+                    " | (package(=opendash-server) & kind(=test))"
+                )
+            else:
+                expr = f"package(=opendash-server) & kind(=bin) & binary(=opendash) & ({unit_expr})"
+            if test_filter:
+                expr = f"({expr}) & {_nextest_filter_clause(test_filter)}"
+        elif plan.integration_tests:
+            if test_filter:
+                expr = f"package(=opendash-server) & kind(=test) & {_nextest_filter_clause(test_filter)}"
+
+        if expr:
+            srv_cmd.extend(["-E", expr])
+        commands.append(srv_cmd)
+    return commands
 
 
 def build_cargo_commands(
@@ -1072,12 +1319,15 @@ class RunTestsSelfTest(unittest.TestCase):
     def test_runner_env_defaults_rust_test_threads_to_4(self) -> None:
         env = test_runner_env({"TMPDIR": "/private/tmp"}, platform="linux")
         self.assertEqual(env["RUST_TEST_THREADS"], "4")
+        self.assertEqual(env["TOKIO_WORKER_THREADS"], "2")
 
     def test_runner_env_preserves_explicit_rust_test_threads(self) -> None:
         env = test_runner_env(
-            {"TMPDIR": "/private/tmp", "RUST_TEST_THREADS": "8"}, platform="linux"
+            {"TMPDIR": "/private/tmp", "RUST_TEST_THREADS": "8", "TOKIO_WORKER_THREADS": "4"},
+            platform="linux",
         )
         self.assertEqual(env["RUST_TEST_THREADS"], "8")
+        self.assertEqual(env["TOKIO_WORKER_THREADS"], "4")
 
     def test_modular_subdirectories_route_without_escalating_to_all(self) -> None:
         all_tests = discover_integration_tests()
@@ -1229,6 +1479,123 @@ class RunTestsSelfTest(unittest.TestCase):
     def test_check_dry_run_exits_zero(self) -> None:
         self.assertEqual(main(["--check", "--dry-run"]), 0)
 
+    def test_newly_mapped_domain_files_and_security_escalations(self) -> None:
+        all_tests = discover_integration_tests()
+        targeted_cases = (
+            ("cms/crates/opendash-server/src/routes/api_v1/themes.rs", {"theme"}),
+            ("cms/crates/opendash-server/src/routes/api_v1/entries.rs", {"content"}),
+            ("cms/crates/opendash-server/src/routes/api_v1/media.rs", {"site-media-seo"}),
+            ("cms/crates/opendash-server/src/routes/api_v1/plugins.rs", {"plugin"}),
+            ("cms/crates/opendash-server/src/routes/mcp_http/block_digest.rs", {"builder", "theme"}),
+            ("cms/crates/opendash-server/src/routes/mcp_http/tools_content.rs", {"content"}),
+            ("cms/crates/opendash-server/src/routes/public_csp.rs", {"theme", "builder", "plugin", "ops"}),
+            ("cms/crates/opendash-server/src/storage/template_queries/mod.rs", {"theme", "builder", "plugin", "content"}),
+            ("cms/crates/opendash-server/src/storage/plugin_db/pool.rs", {"plugin", "ops"}),
+            ("cms/crates/opendash-server/src/storage/restore/budget_tests.rs", {"ops", "site-media-seo"}),
+            ("cms/crates/opendash-server/src/storage/activity_logs.rs", {"ops"}),
+            ("cms/crates/opendash-server/src/storage/fast_test_template.rs", {"ops"}),
+            ("cms/crates/opendash-server/src/package_fs/mod.rs", {"ops", "theme", "plugin"}),
+            ("cms/crates/opendash-server/src/cli_dev.rs", {"ops", "theme", "plugin"}),
+            ("cms/crates/opendash-server/src/mcp/mod.rs", {"ops"}),
+            ("cms/crates/opendash-core/src/schemas.rs", {"ops", "builder", "theme"}),
+            ("cms/crates/opendash-core/src/blueprint/mod.rs", {"ops", "theme", "content", "site-media-seo"}),
+            ("cms/crates/opendash-core/src/seo/mod.rs", {"site-media-seo", "content", "i18n"}),
+            ("cms/crates/opendash-core/src/runtime_policies.rs", {"theme", "builder", "ops"}),
+            ("cms/crates/opendash-embedded-assets/src/lib.rs", {"theme", "builder", "i18n", "ops"}),
+            ("cms/crates/opendash-embedded-assets/build.rs", {"i18n", "ops"}),
+            ("cms/crates/opendash-core/src/cloud_library/mod.rs", {"builder", "theme", "site-media-seo"}),
+            ("cms/crates/opendash-server/src/routes/cloud_library/import.rs", {"builder", "theme", "site-media-seo"}),
+            ("cms/cloud-library/categories.json", {"builder", "theme"}),
+        )
+        for path, expected_groups in targeted_cases:
+            plan = build_plan_from_files([path], all_tests)
+            self.assertFalse(plan.run_all_workspace, f"{path} should stay targeted")
+            self.assertEqual(set(plan.groups), expected_groups, path)
+
+        security_critical = (
+            "cms/crates/opendash-core/src/api_auth.rs",
+            "cms/crates/opendash-server/src/routes/api_v1/mod.rs",
+            "cms/crates/opendash-server/src/routes/mcp_http/mod.rs",
+            "cms/crates/opendash-server/src/routes/mcp_http/dispatch.rs",
+            "cms/crates/opendash-server/src/routes/auth.rs",
+            "cms/crates/opendash-server/src/routes/auth_tokens.rs",
+            "cms/crates/opendash-server/src/routes/oauth/endpoints.rs",
+            "cms/crates/opendash-server/src/storage/api_tokens.rs",
+            "cms/crates/opendash-server/src/storage/oauth.rs",
+            "cms/crates/opendash-server/src/storage/mod.rs",
+        )
+        for critical in security_critical:
+            plan = build_plan_from_files([critical], all_tests)
+            self.assertTrue(plan.run_all_workspace, f"{critical} must escalate to all")
+
+    def test_ten_new_unit_filters_registered_in_groups(self) -> None:
+        self.assertIn("storage::template_queries", GROUP_MAP["plugin"].unit_filters)
+        self.assertIn("routes::mcp_http::block_digest", GROUP_MAP["builder"].unit_filters)
+        self.assertIn("routes::public_csp", GROUP_MAP["builder"].unit_filters)
+        self.assertIn("routes::public_csp", GROUP_MAP["theme"].unit_filters)
+        self.assertIn("storage::template_queries", GROUP_MAP["content"].unit_filters)
+        self.assertIn("routes::api_v1::media", GROUP_MAP["site-media-seo"].unit_filters)
+        self.assertIn("storage::contact_triage", GROUP_MAP["site-media-seo"].unit_filters)
+        self.assertIn("storage::contact_export", GROUP_MAP["site-media-seo"].unit_filters)
+        self.assertIn("storage::restore", GROUP_MAP["site-media-seo"].unit_filters)
+        for flt in ("api_audit::", "backup::artifact_tests::", "routes::public_csp", "storage::activity_logs", "storage::restore"):
+            self.assertIn(flt, GROUP_MAP["ops"].unit_filters)
+
+    def test_build_nextest_commands_scopes_targets_and_filtersets(self) -> None:
+        all_tests = discover_integration_tests()
+        plan = build_plan_from_files(
+            ["cms/crates/opendash-server/src/routes/revisions/list.rs"], all_tests
+        )
+        cmds = build_nextest_commands(plan, release=False, test_filter="revisions", test_threads=4)
+        self.assertEqual(
+            cmds[0][:6],
+            ["cargo", "nextest", "--no-pager", "run", "--manifest-path", str(CARGO_MANIFEST)],
+        )
+        srv = next(c for c in cmds if "opendash-server" in c)
+        self.assertIn("-j", srv)
+        self.assertEqual(srv[srv.index("-j") + 1], "4")
+        self.assertIn("--no-tests=pass", srv)
+        self.assertIn("--failure-output", srv)
+        self.assertEqual(srv.count("--cargo-quiet"), 2)
+        self.assertIn("--bin", srv)
+        self.assertIn("opendash", srv)
+        self.assertIn("--test", srv)
+        self.assertIn("-E", srv)
+        expr = srv[srv.index("-E") + 1]
+        self.assertIn("test(/revisions/)", expr)
+        self.assertIn("binary(=opendash)", expr)
+
+    def test_default_nextest_threads_bounds_cpu_count(self) -> None:
+        with patch("os.cpu_count", return_value=12):
+            self.assertEqual(default_nextest_threads({}), "4")
+        with patch("os.cpu_count", return_value=24):
+            self.assertEqual(default_nextest_threads({}), "4")
+        with patch("os.cpu_count", return_value=4):
+            self.assertEqual(default_nextest_threads({}), "2")
+        self.assertEqual(default_nextest_threads({"NEXTEST_TEST_THREADS": "3"}), "3")
+
+    def test_windows_tmpdir_canonicalizes_temp_and_tmp(self) -> None:
+        with patch("os.path.realpath", side_effect=lambda p: p.replace("~1", "_LONG")) as resolve:
+            with patch.object(Path, "is_dir", return_value=True):
+                env = canonical_tmpdir_env({"TEMP": r"C:\RUN~1\Temp", "TMP": r"C:\TMP~1"}, platform="nt")
+        self.assertEqual(resolve.call_count, 2)
+        self.assertEqual(env["TEMP"], r"C:\RUN_LONG\Temp")
+        self.assertEqual(env["TMP"], r"C:\TMP_LONG")
+
+    def test_prepare_fast_test_env_enables_debug_fast_and_strips_on_release(self) -> None:
+        tpl_dir = Path("/private/tmp/od-fast-test-123")
+        debug_env = prepare_fast_test_env({}, release=False, no_fast_test=False, template_dir=tpl_dir)
+        self.assertEqual(debug_env["OPENDASH_DEBUG_FAST_TEST"], "1")
+        self.assertEqual(debug_env["OPENDASH_TEST_TEMPLATE_DB"], str(tpl_dir / "template.sqlite"))
+
+        rel_env = prepare_fast_test_env(debug_env, release=True, no_fast_test=False, template_dir=tpl_dir)
+        self.assertNotIn("OPENDASH_DEBUG_FAST_TEST", rel_env)
+        self.assertNotIn("OPENDASH_TEST_TEMPLATE_DB", rel_env)
+
+        disabled_env = prepare_fast_test_env(debug_env, release=False, no_fast_test=True, template_dir=tpl_dir)
+        self.assertNotIn("OPENDASH_DEBUG_FAST_TEST", disabled_env)
+        self.assertNotIn("OPENDASH_TEST_TEMPLATE_DB", disabled_env)
+
 
 def run_self_test() -> int:
     suite = unittest.defaultTestLoader.loadTestsFromTestCase(RunTestsSelfTest)
@@ -1277,6 +1644,17 @@ def parse_args(argv: list[str]) -> argparse.Namespace:
         help="Run Cargo in --release mode (default uses fast dev profile with opt-level=2 deps).",
     )
     parser.add_argument(
+        "--runner",
+        choices=("auto", "nextest", "cargo"),
+        default="auto",
+        help="Select test runner (`auto` prefers `cargo-nextest` if installed, fallback `cargo`).",
+    )
+    parser.add_argument(
+        "--no-fast-test",
+        action="store_true",
+        help="Disable OPENDASH_DEBUG_FAST_TEST and OPENDASH_TEST_TEMPLATE_DB in debug test runs.",
+    )
+    parser.add_argument(
         "--dry-run",
         action="store_true",
         help="Print selected groups and Cargo commands without executing them.",
@@ -1293,7 +1671,7 @@ def main(argv: list[str] | None = None) -> int:
     if args.check:
         if not args.dry_run and not ADMIN_DIST_INDEX.is_file():
             print(
-                "ERROR: cms/admin/dist/index.html is missing (required by rust-embed in opendash-server).\n"
+                "ERROR: cms/admin/dist/index.html is missing (required by opendash-embedded-assets).\n"
                 "Run first: npm --prefix cms/admin ci && npm --prefix cms/admin run build",
                 file=sys.stderr,
             )
@@ -1351,10 +1729,26 @@ def main(argv: list[str] | None = None) -> int:
         print("Specify one of --list, --check, --group <name>, --changed, --files <paths>, or --self-test.", file=sys.stderr)
         return 2
 
-    commands = build_cargo_commands(plan, release=args.release, test_filter=args.filter)
+    try:
+        runner = resolve_test_runner(args.runner)
+    except RuntimeError as err:
+        print(f"ERROR: {err}", file=sys.stderr)
+        return 2
+    commands = (
+        build_nextest_commands(
+            plan,
+            release=args.release,
+            test_filter=args.filter,
+            test_threads=default_nextest_threads(os.environ),
+        )
+        if runner == "nextest"
+        else build_cargo_commands(plan, release=args.release, test_filter=args.filter)
+    )
     profile_label = "release" if args.release else "fast-dev (deps opt-level=2)"
+    fast_label = "disabled (--release/--no-fast-test)" if (args.release or args.no_fast_test) else "enabled (debug fast test + template DB)"
 
     print(f"Profile : {profile_label}")
+    print(f"Runner  : {runner} (fast-test={fast_label})")
     print(f"Groups  : {', '.join(plan.groups) if plan.groups else ('core' if plan.run_core else 'none')}")
     if plan.reasons:
         print("Routing :")
@@ -1379,30 +1773,47 @@ def main(argv: list[str] | None = None) -> int:
     needs_server = plan.run_all_workspace or bool(plan.unit_filters) or bool(plan.integration_tests)
     if needs_server and not args.dry_run and not ADMIN_DIST_INDEX.is_file():
         print(
-            "ERROR: cms/admin/dist/index.html is missing (required by rust-embed in opendash-server).\n"
+            "ERROR: cms/admin/dist/index.html is missing (required by opendash-embedded-assets).\n"
             "Run first: npm --prefix cms/admin ci && npm --prefix cms/admin run build",
             file=sys.stderr,
         )
         return 1
 
     env = test_runner_env(dict(os.environ))
-    started = time.monotonic()
-    for cmd in commands:
-        printable = " ".join(cmd)
-        print(f"\n> {printable}")
-        if args.dry_run:
-            continue
-        step_start = time.monotonic()
-        proc = subprocess.run(cmd, cwd=str(ROOT), env=env, check=False)
-        elapsed = time.monotonic() - step_start
-        if proc.returncode != 0:
-            print(f"FAILED (exit {proc.returncode}) after {elapsed:.1f}s: {printable}", file=sys.stderr)
-            return proc.returncode
-        print(f"PASS ({elapsed:.1f}s)")
+    fast_tpl_dir: Path | None = None
+    try:
+        if not args.release and not args.no_fast_test and not args.dry_run:
+            env_tmp = env.get("TMPDIR") or env.get("TEMP") or env.get("TMP") or None
+            created = Path(tempfile.mkdtemp(prefix="od-fast-test-", dir=env_tmp))
+            if os.name != "nt":
+                os.chmod(created, 0o700)
+            fast_tpl_dir = created
+        env = prepare_fast_test_env(
+            env,
+            release=args.release,
+            no_fast_test=args.no_fast_test,
+            template_dir=fast_tpl_dir,
+        )
+        started = time.monotonic()
+        for cmd in commands:
+            printable = " ".join(cmd)
+            print(f"\n> {printable}", flush=True)
+            if args.dry_run:
+                continue
+            step_start = time.monotonic()
+            proc = subprocess.run(cmd, cwd=str(ROOT), env=env, check=False)
+            elapsed = time.monotonic() - step_start
+            if proc.returncode != 0:
+                print(f"FAILED (exit {proc.returncode}) after {elapsed:.1f}s: {printable}", file=sys.stderr)
+                return proc.returncode
+            print(f"PASS ({elapsed:.1f}s)")
 
-    if not args.dry_run:
-        print(f"\nAll selected test commands PASSED in {time.monotonic() - started:.1f}s.")
-    return 0
+        if not args.dry_run:
+            print(f"\nAll selected test commands PASSED in {time.monotonic() - started:.1f}s.")
+        return 0
+    finally:
+        if fast_tpl_dir is not None:
+            shutil.rmtree(fast_tpl_dir, ignore_errors=True)
 
 
 if __name__ == "__main__":

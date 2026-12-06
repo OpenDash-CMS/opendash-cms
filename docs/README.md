@@ -18,7 +18,7 @@ Từ ngày **20/11/2026**, OpenDash áp dụng quy trình **EGM (Elephant soạn
 2. [Yêu cầu sản phẩm V1](product/PRODUCT_REQUIREMENTS.md) — phạm vi sản phẩm và ràng buộc nghiệp vụ đã xác nhận.
 3. [Bộ khung lõi & Quy chuẩn code](contracts/CORE_FOUNDATION.md), [Unified Field Schema](contracts/UNIFIED_FIELD_SCHEMA.md), [Plugin ABI](contracts/PLUGIN_ABI.md) và [Writer & Recovery Inventory](contracts/M8_WRITER_INVENTORY.md) — các bất biến phân tầng, Base APIs, hệ kiểu trường thống nhất dùng chung (Content · Options · Studio), sandbox Wasmi và khóa bảo trì `SiteCoordinator`.
 4. [Design Sitemap (`docs/designs/SITEMAP.md`)](designs/SITEMAP.md) — danh mục các đặc tả thiết kế EGM (`0042`–`0075`) và các hợp đồng nền tảng (`M5`–`M8`, Admin Navigation, Owner Admin Review, Content Foundation `0001`–`0041`).
-5. [Tech stack](architecture/TECH_STACK.md) và [Kiến trúc CMS](architecture/CMS_ARCHITECTURE.md) — cấu trúc workspace 3 crate (`opendash-core`, `opendash-server`, `opendash-plugin-sdk`) + React Admin.
+5. [Tech stack](architecture/TECH_STACK.md) và [Kiến trúc CMS](architecture/CMS_ARCHITECTURE.md) — cấu trúc workspace 4 crate (`opendash-core`, `opendash-embedded-assets`, `opendash-server`, `opendash-plugin-sdk`) + React Admin.
 
 ## Demo và preview vận hành
 

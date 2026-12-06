@@ -2,6 +2,7 @@
 resolver = "3"
 members = [
     "crates/opendash-core",
+    "crates/opendash-embedded-assets",
     "crates/opendash-server",
     "crates/opendash-plugin-sdk",
 ]

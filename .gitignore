@@ -22,8 +22,8 @@
 
 # Rust and frontend build outputs
 /target/
-/cms/target/
-/cms/admin/node_modules/
+/cms/target
+/cms/admin/node_modules
 /cms/admin/dist/
 /cms/admin/coverage/
 /cms/admin/.vite/

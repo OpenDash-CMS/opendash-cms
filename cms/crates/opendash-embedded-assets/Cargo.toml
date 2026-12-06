@@ -1,0 +1,11 @@
+[package]
+name = "opendash-embedded-assets"
+version = "0.1.1"
+edition = "2024"
+
+[features]
+default = []
+debug-embed = ["rust-embed/debug-embed"]
+
+[dependencies]
+rust-embed = { workspace = true }

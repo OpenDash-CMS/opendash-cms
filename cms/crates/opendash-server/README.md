@@ -2,7 +2,7 @@
 
 ## Overview
 
-Single-binary Axum server (`[[bin]] name = "opendash"` in [`Cargo.toml`](Cargo.toml)) depending on [`opendash-core`](../opendash-core/README.md) and embedding the built React Admin bundle (`cms/admin/dist/`) via `rust-embed` (`[app.rs:AdminAssets]`). Orchestrates HTTP routing ([`src/routes/README.md`](src/routes/README.md)), SQLite persistence and migrations `0001_builder_slice.sql`–`0057_manual_redirects_and_404_log.sql` ([`src/storage/README.md`](src/storage/README.md)), and the unified isolated Wasmi `=2.0.0` + Boa `=0.22.0` JS/Wasm runtime ([`src/plugin/README.md`](src/plugin/README.md)), alongside top-level infrastructure modules (`src/*.rs` excluding `main.rs` and `app.rs`), `src/builtin_blocks/`, `src/builtin_themes/`, and domain-grouped `tests/`.
+Single-binary Axum server (`[[bin]] name = "opendash"` in [`Cargo.toml`](Cargo.toml)) depending on [`opendash-core`](../opendash-core/README.md) and [`opendash-embedded-assets`](../opendash-embedded-assets/README.md) (for the React Admin bundle `cms/admin/dist/` and compiled `vi.mo`). Orchestrates HTTP routing ([`src/routes/README.md`](src/routes/README.md)), SQLite persistence and migrations `0001_builder_slice.sql`–`0057_manual_redirects_and_404_log.sql` ([`src/storage/README.md`](src/storage/README.md)), and the unified isolated Wasmi `=2.0.0` + Boa `=0.22.0` JS/Wasm runtime ([`src/plugin/README.md`](src/plugin/README.md)), alongside top-level infrastructure modules (`src/*.rs` excluding `main.rs` and `app.rs`), `src/builtin_blocks/`, `src/builtin_themes/`, and domain-grouped `tests/`.
 
 See [Core Foundation](../../../docs/contracts/CORE_FOUNDATION.md), [CMS Architecture](../../../docs/architecture/CMS_ARCHITECTURE.md), and [M8 Writer Inventory](../../../docs/contracts/M8_WRITER_INVENTORY.md).
 
@@ -11,7 +11,7 @@ See [Core Foundation](../../../docs/contracts/CORE_FOUNDATION.md), [CMS Architec
 - **CLI & Process Entrypoints** ([`src/main.rs`](src/main.rs)):
   - HTTP server (`async_main`, with optional local Dev Live-Edit flags `--dev-theme <dir>`, `--dev-plugin <dir>`, `--allow-dev-remote`), `--check-theme <path>`, `--check-plugin <path>`, `--check-config`, `--operations-worker` (`[backup_worker.rs:run_operations_worker_from_stdio]`), and `--plugin-worker` (`[plugin/worker.rs:run_worker_from_stdio]`).
 - **Router, Middleware & App State** ([`src/app.rs`](src/app.rs), [`src/state.rs`](src/state.rs)):
-  - `[state.rs:AppState]`, `[app.rs:AdminAssets]`, `[app.rs:build_router]`, `[app.rs:build_router_with_themes_root]`, and `[app.rs:build_router_with_telemetry]` (Host/Origin validation, i18n error localization, safe-mode `X-Robots-Tag`, fallback routing, redirect telemetry extension).
+  - `[state.rs:AppState]`, `[routes/builder.rs:builder]`, `[app.rs:build_router]`, `[app.rs:build_router_with_themes_root]`, and `[app.rs:build_router_with_telemetry]` (Host/Origin validation, i18n error localization, safe-mode `X-Robots-Tag`, fallback routing, redirect telemetry extension).
 - **Subsystems**:
   - [`src/routes/README.md`](src/routes/README.md): 25 Axum handler modules (`auth`, `builder`, `contact`, `content`, `entries`, `extensions`, `fields`, `operations`, `plugin`, `public`, `public_content`, `redirects`, `seo`, `settings`, `themes`, etc.).
   - [`src/storage/README.md`](src/storage/README.md): 34 SQLite storage domain modules owning 100% of `sqlx::query*` calls and migrations `0001`–`0057`.

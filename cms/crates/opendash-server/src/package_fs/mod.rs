@@ -44,12 +44,21 @@ pub fn hash_file(path: &Path) -> ApiResult<String> {
     }
     Ok(format!("{:x}", sha.finalize()))
 }
+pub(crate) fn maybe_sync_file(file: &File) -> std::io::Result<()> {
+    #[cfg(debug_assertions)]
+    if crate::config::debug_fast_test_mode()
+        && std::env::var_os("OPENDASH_TEST_FORCE_FSYNC").is_none()
+    {
+        return Ok(());
+    }
+    file.sync_all()
+}
+
 pub fn sync_dir(path: &Path) -> ApiResult<()> {
     #[cfg(unix)]
     {
-        File::open(path)
-            .and_then(|f| f.sync_all())
-            .map_err(io_error)?;
+        let f = File::open(path).map_err(io_error)?;
+        maybe_sync_file(&f).map_err(io_error)?;
     }
     Ok(())
 }
@@ -104,7 +113,7 @@ fn write_json_inner<T: Serialize>(
     };
     let mut f = crate::secrets::create_private_file(&temp)?;
     f.write_all(&bytes)
-        .and_then(|_| f.sync_all())
+        .and_then(|_| maybe_sync_file(&f))
         .map_err(io_error)?;
     drop(f);
     rename(&temp, path).map_err(io_error)?;
@@ -356,7 +365,7 @@ pub fn prepare(
                 .open(&path)
                 .map_err(io_error)?;
             f.write_all(bytes)
-                .and_then(|_| f.sync_all())
+                .and_then(|_| maybe_sync_file(&f))
                 .map_err(io_error)?;
             sync_directory_chain(parent, &new)?;
         }

@@ -250,6 +250,11 @@ async fn async_main(args: Vec<OsString>) -> Result<(), Box<dyn std::error::Error
     paths_resolve::validate_site_paths_read_only(&paths)?;
     let runtime_cfg = config::RuntimeConfigV1::load_with_port_override(&paths, serve_opts.port)
         .map_err(|e| format!("{}: {}", e.0, e.1))?;
+    if runtime_cfg.bind_mode == config::BindMode::ContainerProxy
+        || runtime_cfg.bind_addr.is_unspecified()
+    {
+        config::disable_debug_fast_test_for_process();
+    }
     let coordinator = Arc::new(operations::SiteCoordinator::acquire(paths)?);
     let paths = coordinator.paths().clone();
     let fresh_site = storage_migration::check_startup(&paths)

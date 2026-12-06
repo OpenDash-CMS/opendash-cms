@@ -668,6 +668,7 @@ def check_loc_limits(root):
 
     scan_roots = [
         (root / 'cms/crates/opendash-core/src', {'.rs'}),
+        (root / 'cms/crates/opendash-embedded-assets/src', {'.rs'}),
         (root / 'cms/crates/opendash-server/src', {'.rs'}),
         (root / 'cms/admin/src', {'.ts', '.tsx'}),
     ]
@@ -703,6 +704,19 @@ def check(root):
         code = production_source(path.read_text(encoding='utf-8'))
         if re.search(r'\b(?:axum|sqlx|wasmi|tokio|reqwest)\s*::|\bstd\s*::\s*(?:fs|io|net|process|thread)\b|\bstd\s*::\s*\{[^}]*\b(?:fs|io|net|process|thread)\b', code):
             errors.append(f'core must not use framework/I/O: {path.relative_to(root)}')
+    embedded_assets = root / 'cms/crates/opendash-embedded-assets'
+    if not (embedded_assets / 'Cargo.toml').is_file():
+        errors.append('missing crate manifest: cms/crates/opendash-embedded-assets/Cargo.toml')
+    else:
+        ea_cargo = tomllib.loads((embedded_assets / 'Cargo.toml').read_text(encoding='utf-8'))
+        for name, spec in ea_cargo.get('dependencies', {}).items():
+            package = spec.get('package', name) if isinstance(spec, dict) else name
+            if package != 'rust-embed':
+                errors.append(f'opendash-embedded-assets dependency requires contract review: {name}')
+        for path in (embedded_assets / 'src').rglob('*.rs'):
+            code = production_source(path.read_text(encoding='utf-8'))
+            if re.search(r'\b(?:axum|sqlx|wasmi|tokio|reqwest)\s*::', code):
+                errors.append(f'opendash-embedded-assets must not use runtime frameworks: {path.relative_to(root)}')
     test_files = {
         'plugin/tests.rs': ('plugin/mod.rs', r'#\[cfg\(test\)\]\s*mod\s+tests\s*;'),
         'plugin/review_regressions.rs': ('plugin/mod.rs', r'#\[cfg\(test\)\]\s*mod\s+review_regressions\s*;'),
@@ -773,6 +787,8 @@ def self_test():
             'cms/crates/opendash-core/Cargo.toml': '[dependencies]\nserde = "1"\n',
             'cms/crates/opendash-core/src/lib.rs': '',
             'cms/crates/opendash-core/src/icons.rs': 'pub const CORE_ICONS: &[(&str, &str)] = &[("star", r#"<path d="M1 1"/>"#)];\n',
+            'cms/crates/opendash-embedded-assets/Cargo.toml': '[dependencies]\nrust-embed = "8"\n',
+            'cms/crates/opendash-embedded-assets/src/lib.rs': '',
             'cms/crates/opendash-server/src/plugin/mod.rs': '#[cfg(test)]\nmod tests;\n#[cfg(test)]\nmod review_regressions;',
             'cms/crates/opendash-server/src/app.rs': 'use crate::routes::page::save;\npost(save)',
             'cms/crates/opendash-server/src/routes/mod.rs':
@@ -1265,6 +1281,8 @@ pub async fn upload_restore_archive_with_timeout() -> ApiResult<Response> {
             'cms/crates/opendash-server/src/plugin/mod.rs': 'sqlx::query_scalar("SELECT 1");',
             'cms/crates/opendash-core/src/lib.rs': 'use std::fs;',
             'cms/crates/opendash-core/Cargo.toml': '[dependencies]\naxum = "0.8"',
+            'cms/crates/opendash-embedded-assets/src/lib.rs': 'pub fn bad() { sqlx::query("SELECT 1"); }',
+            'cms/crates/opendash-embedded-assets/Cargo.toml': '[dependencies]\ntokio = "1"',
             'cms/admin/src/rogue.ts': 'fetch("/api");',
             'cms/admin/src/fields/icons.ts': "export const CORE_ICONS = [{ name: 'other', paths: '<path d=\"M1 1\"/>' }];\n",
         }
