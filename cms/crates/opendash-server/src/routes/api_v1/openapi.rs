@@ -71,6 +71,8 @@ async fn openapi_spec(
         "/api/v1/themes/{slug}/activate": { "post": { "summary": "Activate folder theme", "x-scope": "design:write" } },
         "/api/v1/options-pages": { "get": { "summary": "List custom options pages", "x-scope": "site:read" } },
         "/api/v1/options-pages/{page_ref}/values": { "get": { "summary": "Get options page values", "x-scope": "site:read" }, "put": { "summary": "Update options page values", "x-scope": "design:write" } },
+        "/api/v1/contact/forms": { "get": { "summary": "List contact forms (includes has_sheet_config flag)", "x-scope": "site:read" }, "post": { "summary": "Create contact form", "x-scope": "design:write" } },
+        "/api/v1/contact/forms/{id}": { "get": { "summary": "Get contact form by id", "x-scope": "site:read" }, "put": { "summary": "Update contact form (requires If-Match)", "x-scope": "design:write" }, "delete": { "summary": "Delete contact form (requires If-Match; blocks Bearer delete when Google Sheets config is attached)", "x-scope": "design:write" } },
         "/api/v1/contact/submissions": { "get": { "summary": "List contact submissions", "x-scope": "site:read" } },
         "/api/v1/contact/submissions/{id}": { "patch": { "summary": "Triage contact submission", "x-scope": "content:write" } }
     }) {

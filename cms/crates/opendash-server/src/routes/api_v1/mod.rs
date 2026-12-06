@@ -15,6 +15,7 @@ use crate::{
 
 pub mod blueprint;
 pub mod builder;
+pub mod contact_forms;
 pub mod design;
 pub mod entries;
 pub mod media;
@@ -225,6 +226,7 @@ pub fn router() -> Router<AppState> {
         .merge(crate::routes::seo_authoring::api_router())
         .merge(openapi::router())
         .merge(blueprint::router())
+        .merge(contact_forms::router())
         .merge(overview::router())
         .merge(entries::router())
         .merge(builder::router())

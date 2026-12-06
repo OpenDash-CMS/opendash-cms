@@ -15,7 +15,7 @@ use crate::{
     },
 };
 
-use super::{tools_content, tools_design, tools_plugin, tools_site, tools_theme};
+use super::{tools_contact, tools_content, tools_design, tools_plugin, tools_site, tools_theme};
 
 pub(super) fn ok_text(text: String) -> Value {
     json!({
@@ -197,6 +197,10 @@ pub fn list_http_tools_json() -> Value {
             tool("update_options_page_values", "Update values for a custom options page.", json!({ "page_ref": { "type": "string" }, "version": { "type": "integer" }, "values": { "type": "object" } }), vec!["page_ref", "version", "values"]),
             tool("list_contact_submissions", "List contact form submissions.", json!({ "limit": { "type": "integer" } }), vec![]),
             tool("triage_contact", "Update triage status of a contact submission.", json!({ "id": { "type": "integer" }, "triage_status": { "type": "string" } }), vec!["id", "triage_status"]),
+            tool("list_contact_forms", "List contact forms with schema and has_sheet_config flag.", json!({}), vec![]),
+            tool("create_contact_form", "Create a structured contact form (requires design:write and Admin role).", json!({ "slug": { "type": "string" }, "title": { "type": "string" }, "status": { "type": "string", "enum": ["active", "disabled"] }, "schema": { "type": "object" } }), vec!["slug", "title", "schema"]),
+            tool("update_contact_form", "Update a contact form with explicit optimistic concurrency version (requires design:write and Admin role).", json!({ "id": { "type": "integer" }, "version": { "type": "integer" }, "slug": { "type": "string" }, "title": { "type": "string" }, "status": { "type": "string", "enum": ["active", "disabled"] }, "schema": { "type": "object" } }), vec!["id", "version", "slug", "title", "schema"]),
+            tool("delete_contact_form", "Delete an unused contact form with explicit version (blocked for Bearer tokens if Google Sheets config exists).", json!({ "id": { "type": "integer" }, "version": { "type": "integer" } }), vec!["id", "version"]),
             tool("docs_get", "Return OpenDash AI documentation.", json!({}), vec![]),
             tool("schema_get", "Return JSON Schema for theme, block, builder, plugin, or blueprint.", json!({ "kind": { "type": "string" } }), vec!["kind"]),
             tool("diagnostics_get", "Get system diagnostics.", json!({}), vec![]),
@@ -230,6 +234,7 @@ pub async fn call_http_tool(
     state: &AppState,
     headers: &HeaderMap,
     actor: &SessionContext,
+    secrets: &crate::secrets::SecretStore,
     name: &str,
     args: &Value,
 ) -> Value {
@@ -244,6 +249,9 @@ pub async fn call_http_tool(
         return res;
     }
     if let Some(res) = tools_design::handle(state, headers, actor, &themes_root, name, args).await {
+        return res;
+    }
+    if let Some(res) = tools_contact::handle(state, headers, actor, secrets, name, args).await {
         return res;
     }
     if let Some(res) = tools_site::handle(state, headers, actor, &themes_root, name, args).await {
