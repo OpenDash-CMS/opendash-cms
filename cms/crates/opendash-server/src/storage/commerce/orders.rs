@@ -198,6 +198,7 @@ pub async fn transition_order_payment(
     order_id: i64,
     expected_version: i64,
     input: PaymentTransitionInput,
+    public_origin: &str,
 ) -> ApiResult<OrderTransitionOutcome> {
     let mut tx = crate::storage::taxonomy::begin_admin_write(db, actor, false).await?;
     let row = sqlx::query(
@@ -338,10 +339,11 @@ pub async fn transition_order_payment(
                 detail.order.order_number
             );
             if !issued_grants.is_empty() {
+                let origin_base = public_origin.trim_end_matches('/');
                 body.push_str("\n\nLiên kết tải sản phẩm số:");
                 for (gid, title, tok) in &issued_grants {
                     body.push_str(&format!(
-                        "\n- {title}: /downloads/claim?grant={gid}&token={tok}"
+                        "\n- {title}: {origin_base}/downloads/claim?grant={gid}&token={tok}"
                     ));
                 }
             }

@@ -259,6 +259,23 @@ async fn digital_files_grants_claim_download_and_backup_restore_survival() {
         .unwrap();
     assert_eq!(ord_after_get["digital_grants"][0]["download_count"], 0);
 
+    // Digital-only order permits Admin contact/shipping edit with empty street & city.
+    let ord_ver = ord_after_get["order"]["version"].as_i64().unwrap();
+    let digi_ship_edit = site
+        .admin_req(
+            Method::PATCH,
+            &format!("/api/admin/commerce/orders/{order1_id}/shipping"),
+            Some(&format!("\"v{ord_ver}\"")),
+            Some(json!({
+                "customer_name": "Linh",
+                "customer_phone": "0905111222",
+                "customer_email": "linh@example.com",
+                "shipping_address": { "address_line1": "", "city_or_province": "", "country_code": "VN" }
+            })),
+        )
+        .await;
+    assert_eq!(digi_ship_edit.status(), StatusCode::OK);
+
     let range_rej = site
         .http
         .post(format!(

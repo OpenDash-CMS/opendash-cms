@@ -541,7 +541,7 @@
             headers: { "Content-Type": "application/json", "x-customer-csrf": me.csrf_token },
             body: JSON.stringify({ display_name: String(fd.get("display_name") || "") })
           });
-          if (msg) msg.textContent = "Đã lưu thông tin.";
+          if (msg) msg.textContent = profForm.getAttribute("data-saved-text") || "Profile saved.";
         } catch (err) { if (msg) msg.textContent = err.message; }
       });
     }

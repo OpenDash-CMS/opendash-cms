@@ -41,6 +41,14 @@
       </select>
     </label>
     {% endif %}
+    <label class="flex flex-col gap-1 text-xs font-medium">
+      <span>{{ commerce.labels.min_price }}</span>
+      <input type="number" min="0" step="any" name="min_price" value="{{ commerce.filters.min_price }}" class="h-10 w-28 rounded border border-od-border px-3 text-sm">
+    </label>
+    <label class="flex flex-col gap-1 text-xs font-medium">
+      <span>{{ commerce.labels.max_price }}</span>
+      <input type="number" min="0" step="any" name="max_price" value="{{ commerce.filters.max_price }}" class="h-10 w-28 rounded border border-od-border px-3 text-sm">
+    </label>
     <label class="inline-flex h-10 items-center gap-2 rounded border border-od-border px-3 text-sm whitespace-nowrap">
       <input type="checkbox" name="in_stock" value="1"{% if commerce.filters.in_stock == "1" %} checked{% endif %}>
       <span>{{ commerce.labels.in_stock_only }}</span>

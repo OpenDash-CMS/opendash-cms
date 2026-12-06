@@ -66,7 +66,7 @@ pub async fn update_order_shipping(
     };
     input
         .shipping_address
-        .normalize_and_validate(&customer_name, &customer_phone)
+        .normalize_optional_for_checkout(&customer_name, &customer_phone)
         .map_err(ApiError::unprocessable)?;
     let tracking_number = input
         .tracking_number
@@ -86,8 +86,6 @@ pub async fn update_order_shipping(
         Some(u) => Some(validate_tracking_url(u).map_err(ApiError::unprocessable)?),
         None => None,
     };
-    let ship_json = serde_json::to_string(&input.shipping_address)?;
-
     let mut tx = crate::storage::taxonomy::begin_admin_write(db, actor, false).await?;
     let row: Option<(String, i64)> =
         sqlx::query_as("SELECT fulfillment_status, version FROM commerce_orders WHERE id = ?")
@@ -107,6 +105,19 @@ pub async fn update_order_shipping(
             "invalid_order_transition: Không thể sửa thông tin giao hàng của đơn đã hủy.",
         ));
     }
+    let requires_shipping: i64 = sqlx::query_scalar(
+        "SELECT CASE WHEN EXISTS(SELECT 1 FROM commerce_order_items WHERE order_id = ? AND requires_shipping_snapshot = 1) THEN 1 ELSE 0 END",
+    )
+    .bind(order_id)
+    .fetch_one(&mut *tx)
+    .await?;
+    if requires_shipping != 0 {
+        input
+            .shipping_address
+            .require_physical_fields()
+            .map_err(ApiError::unprocessable)?;
+    }
+    let ship_json = serde_json::to_string(&input.shipping_address)?;
     sqlx::query(
         "UPDATE commerce_orders
             SET customer_name = ?, customer_phone = ?, customer_email = ?,
@@ -144,6 +155,7 @@ pub async fn queue_resend_order_email(
     actor: &SessionContext,
     order_id: i64,
     kind: ResendOrderEmailKind,
+    public_origin: &str,
 ) -> ApiResult<(OrderDetail, CommerceOrderEmailJob)> {
     let mut tx = crate::storage::taxonomy::begin_admin_write(db, actor, false).await?;
     let detail = load_order_detail_in_conn(&mut tx, order_id).await?;
@@ -163,7 +175,7 @@ pub async fn queue_resend_order_email(
     } else {
         Vec::new()
     };
-    let job = build_commerce_resend_email(&detail, to_email, kind, &digital_links);
+    let job = build_commerce_resend_email(&detail, to_email, kind, &digital_links, public_origin);
     sqlx::query(
         "INSERT INTO commerce_order_events (order_id, actor_kind, actor_label, event_type, message, meta_json)
          VALUES (?, 'admin', ?, 'order_email_queued', ?, NULL)",

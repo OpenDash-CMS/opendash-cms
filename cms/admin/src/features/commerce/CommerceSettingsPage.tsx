@@ -203,7 +203,7 @@ export const CommerceSettingsPage: React.FC<CommerceSettingsPageProps> = ({
 
         <section className="border-t border-zinc-200 pt-5 space-y-4">
           <h3 className="text-base font-semibold text-zinc-950">{__("Tax & Checkout")}</h3>
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-4">
             <label className="flex flex-col gap-1 text-xs font-medium text-zinc-700">
               <span>{__("Tax mode")}</span>
               <select
@@ -226,6 +226,18 @@ export const CommerceSettingsPage: React.FC<CommerceSettingsPageProps> = ({
                 value={taxRatePct}
                 onChange={e => setTaxRatePct(e.target.value)}
                 data-testid="settings-tax-rate"
+                className={ADMIN_CONTROL_CLASS}
+              />
+            </label>
+            <label className="flex flex-col gap-1 text-xs font-medium text-zinc-700">
+              <span>{__("Tax label")}</span>
+              <input
+                type="text"
+                maxLength={32}
+                value={settings.tax.label}
+                onChange={e => setSettings({ ...settings, tax: { ...settings.tax, label: e.target.value } })}
+                placeholder={__("VAT")}
+                data-testid="settings-tax-label"
                 className={ADMIN_CONTROL_CLASS}
               />
             </label>
@@ -421,6 +433,33 @@ export const CommerceSettingsPage: React.FC<CommerceSettingsPageProps> = ({
                       {__("Remove")}
                     </AdminButton>
                   </div>
+                  {r.kind === 'weight_tier' && (
+                    <div className="sm:col-span-12 grid grid-cols-1 gap-2.5 border-t border-zinc-100 pt-2.5 sm:grid-cols-2">
+                      <label className="flex flex-col gap-1 text-[11px] font-medium text-zinc-600">
+                        <span>{__("Min weight (g)")}</span>
+                        <input
+                          type="number"
+                          min={0}
+                          value={r.min_weight_grams}
+                          data-testid={`shipping-rate-min-weight-${zi}-${ri}`}
+                          onChange={e => setZones(prev => prev.map((zone, idx) => (idx === zi ? { ...zone, rates: zone.rates.map((rt, rIdx) => (rIdx === ri ? { ...rt, min_weight_grams: Math.max(0, Number(e.target.value) || 0) } : rt)) } : zone)))}
+                          className="h-8 rounded-md border border-zinc-300 bg-white px-2 text-xs text-zinc-900 focus:border-od-accent focus:outline-none"
+                        />
+                      </label>
+                      <label className="flex flex-col gap-1 text-[11px] font-medium text-zinc-600">
+                        <span>{__("Max weight (g)")}</span>
+                        <input
+                          type="number"
+                          min={0}
+                          value={r.max_weight_grams ?? ''}
+                          placeholder={__("Unlimited")}
+                          data-testid={`shipping-rate-max-weight-${zi}-${ri}`}
+                          onChange={e => setZones(prev => prev.map((zone, idx) => (idx === zi ? { ...zone, rates: zone.rates.map((rt, rIdx) => (rIdx === ri ? { ...rt, max_weight_grams: e.target.value === '' ? null : Math.max(0, Number(e.target.value) || 0) } : rt)) } : zone)))}
+                          className="h-8 rounded-md border border-zinc-300 bg-white px-2 text-xs text-zinc-900 focus:border-od-accent focus:outline-none"
+                        />
+                      </label>
+                    </div>
+                  )}
                 </div>
               ))}
             </AdminSubPanel>

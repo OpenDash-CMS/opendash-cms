@@ -189,6 +189,7 @@ GROUPS: tuple[GroupSpec, ...] = (
             "builtin_themes::commerce",
             "page::blocks_commerce",
             "storage::template_queries::commerce_queries",
+            "smtp::commerce_mail",
         ),
     ),
 )

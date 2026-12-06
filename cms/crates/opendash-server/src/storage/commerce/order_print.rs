@@ -54,35 +54,13 @@ fn format_addr(val: &serde_json::Value) -> String {
     .join(", ")
 }
 
-fn pay_status_vi(s: &str) -> &str {
-    match s {
-        "unpaid" => "Chưa thanh toán",
-        "pending" => "Chờ thanh toán",
-        "paid" => "Đã thanh toán",
-        "partially_refunded" => "Hoàn tiền một phần",
-        "refunded" => "Đã hoàn tiền",
-        "failed" => "Thanh toán thất bại",
-        _ => s,
-    }
-}
-
-fn ful_status_vi(s: &str) -> &str {
-    match s {
-        "unfulfilled" => "Chưa xử lý",
-        "processing" => "Đang xử lý",
-        "shipped" => "Đang giao hàng",
-        "delivered" => "Đã giao hàng",
-        "cancelled" => "Đã hủy",
-        "returned" => "Đã hoàn trả",
-        _ => s,
-    }
-}
-
-fn pay_method_vi(m: &str) -> &str {
-    match m {
-        "cod" => "Thanh toán khi nhận hàng (COD)",
-        "bank_vietqr" => "Chuyển khoản ngân hàng (VietQR)",
-        other => other,
+fn pay_method_label(m: &str, vi: bool) -> &str {
+    match (m, vi) {
+        ("cod", true) => "Thanh toán khi nhận hàng (COD)",
+        ("cod", false) => "Cash on Delivery (COD)",
+        ("bank_vietqr", true) => "Chuyển khoản ngân hàng (VietQR)",
+        ("bank_vietqr", false) => "Bank Transfer (VietQR)",
+        (other, _) => other,
     }
 }
 
@@ -94,15 +72,30 @@ fn fmt_date_short(raw: &str) -> String {
 
 fn build_print_document(detail: &OrderDetail, kind: OrderPrintKind, site_title: &str) -> String {
     let ord = &detail.order;
+    let vi = ord.locale.trim().is_empty()
+        || crate::routes::commerce::storefront_labels::is_vi_locale(&ord.locale);
+    let pay_status_txt = crate::routes::commerce::storefront_labels::payment_status_label(
+        ord.payment_status.as_str(),
+        vi,
+    );
+    let ful_status_txt = crate::routes::commerce::storefront_labels::fulfillment_status_label(
+        ord.fulfillment_status.as_str(),
+        vi,
+    );
     let is_invoice = kind == OrderPrintKind::Invoice;
-    let doc_title = if is_invoice {
-        format!("Hóa đơn {}", ord.order_number)
-    } else {
-        format!("Phiếu giao hàng {}", ord.order_number)
+    let doc_title = match (is_invoice, vi) {
+        (true, true) => format!("Hóa đơn {}", ord.order_number),
+        (true, false) => format!("Invoice {}", ord.order_number),
+        (false, true) => format!("Phiếu giao hàng {}", ord.order_number),
+        (false, false) => format!("Packing Slip {}", ord.order_number),
     };
     let mut rows_html = String::new();
     for item in &detail.items {
-        let var = item.variant_title_snapshot.as_deref().unwrap_or("");
+        let var = item
+            .variant_title_snapshot
+            .as_deref()
+            .filter(|v| !v.trim().is_empty() && *v != "Default")
+            .unwrap_or("");
         let sku = item.sku_snapshot.as_deref().unwrap_or("-");
         let price_cells = if is_invoice {
             format!(
@@ -123,11 +116,34 @@ fn build_print_document(detail: &OrderDetail, kind: OrderPrintKind, site_title: 
     }
 
     let totals_html = if is_invoice {
+        let (lbl_sub, lbl_disc, lbl_ship, lbl_tot, lbl_ref, lbl_net, lbl_qr) = if vi {
+            (
+                "Tạm tính",
+                "Giảm giá",
+                "Vận chuyển",
+                "Tổng cộng",
+                "Đã hoàn tiền",
+                "Thực thu",
+                "Thanh toán VietQR",
+            )
+        } else {
+            (
+                "Subtotal",
+                "Discount",
+                "Shipping",
+                "Total",
+                "Refunded",
+                "Net Paid",
+                "VietQR Payment",
+            )
+        };
+        let lbl_tax =
+            crate::routes::commerce::storefront_labels::format_tax_heading(vi, &detail.tax_label);
         let refunded_row = if detail.refunded_minor > 0 {
             let net = (ord.total_minor - detail.refunded_minor).max(0);
             format!(
-                "<tr><th>Đã hoàn tiền</th><td class=\"num\">-{}</td></tr>\
-                 <tr><th>Thực thu</th><td class=\"num\">{}</td></tr>",
+                "<tr><th>{lbl_ref}</th><td class=\"num\">-{}</td></tr>\
+                 <tr><th>{lbl_net}</th><td class=\"num\">{}</td></tr>",
                 esc(&format_money(detail.refunded_minor, &detail.currency)),
                 esc(&format_money(net, &detail.currency))
             )
@@ -139,15 +155,16 @@ fn build_print_document(detail: &OrderDetail, kind: OrderPrintKind, site_title: 
             PaymentStatus::Unpaid | PaymentStatus::Pending
         ) && let Some(ref svg) = detail.vietqr_svg
         {
-            format!("<div class=\"box\"><h3>Thanh toán VietQR</h3>{svg}</div>")
+            format!("<div class=\"box\"><h3>{lbl_qr}</h3>{svg}</div>")
         } else {
             String::new()
         };
         format!(
-            "<table class=\"totals\"><tr><th>Tạm tính</th><td class=\"num\">{}</td></tr><tr><th>Giảm giá</th><td class=\"num\">-{}</td></tr><tr><th>Vận chuyển</th><td class=\"num\">{}</td></tr><tr><th>Thuế</th><td class=\"num\">{}</td></tr>{refunded_row}<tr class=\"grand\"><th>Tổng cộng</th><td class=\"num\">{}</td></tr></table>{qr_block}",
+            "<table class=\"totals\"><tr><th>{lbl_sub}</th><td class=\"num\">{}</td></tr><tr><th>{lbl_disc}</th><td class=\"num\">-{}</td></tr><tr><th>{lbl_ship}</th><td class=\"num\">{}</td></tr><tr><th>{}</th><td class=\"num\">{}</td></tr>{refunded_row}<tr class=\"grand\"><th>{lbl_tot}</th><td class=\"num\">{}</td></tr></table>{qr_block}",
             esc(&format_money(ord.subtotal_minor, &detail.currency)),
             esc(&format_money(ord.discount_minor, &detail.currency)),
             esc(&format_money(ord.shipping_minor, &detail.currency)),
+            esc(&lbl_tax),
             esc(&format_money(ord.tax_minor, &detail.currency)),
             esc(&format_money(ord.total_minor, &detail.currency)),
         )
@@ -155,6 +172,7 @@ fn build_print_document(detail: &OrderDetail, kind: OrderPrintKind, site_title: 
         String::new()
     };
 
+    let lbl_tracking = if vi { "Mã vận đơn" } else { "Tracking" };
     let tracking_html = match (
         ord.tracking_number.as_deref(),
         ord.tracking_url
@@ -162,27 +180,55 @@ fn build_print_document(detail: &OrderDetail, kind: OrderPrintKind, site_title: 
             .and_then(|u| validate_tracking_url(u).ok()),
     ) {
         (Some(num), Some(safe_url)) => format!(
-            "<p><strong>Mã vận đơn:</strong> <a href=\"{}\" rel=\"noopener noreferrer\">{}</a></p>",
+            "<p><strong>{lbl_tracking}:</strong> <a href=\"{}\" rel=\"noopener noreferrer\">{}</a></p>",
             esc(&safe_url),
             esc(num)
         ),
-        (Some(num), None) => format!("<p><strong>Mã vận đơn:</strong> {}</p>", esc(num)),
+        (Some(num), None) => format!("<p><strong>{lbl_tracking}:</strong> {}</p>", esc(num)),
         _ => String::new(),
     };
-    let price_headers = if is_invoice {
-        "<th class=\"num\">Đơn giá</th><th class=\"num\">Thành tiền</th>"
+    let price_headers = match (is_invoice, vi) {
+        (true, true) => "<th class=\"num\">Đơn giá</th><th class=\"num\">Thành tiền</th>",
+        (true, false) => "<th class=\"num\">Unit price</th><th class=\"num\">Line total</th>",
+        (false, _) => "",
+    };
+    let lbl_cust_note = if vi {
+        "Ghi chú khách hàng"
     } else {
-        ""
+        "Customer note"
     };
     let cust_note = ord
         .customer_note
         .as_deref()
         .filter(|s| !s.trim().is_empty())
-        .map(|n| format!("<p><strong>Ghi chú khách hàng:</strong> {}</p>", esc(n)))
+        .map(|n| format!("<p><strong>{lbl_cust_note}:</strong> {}</p>", esc(n)))
         .unwrap_or_default();
+    let (lang, print_hint, h_rec, h_ord, l_pay, l_ful, th_prod, th_qty) = if vi {
+        (
+            "vi",
+            "Nhấn <strong>Ctrl + P</strong> (Windows/Linux) hoặc <strong>Cmd + P</strong> (macOS) để in hoặc lưu file PDF.",
+            "Người nhận",
+            "Đơn hàng",
+            "Thanh toán",
+            "Giao vận",
+            "Sản phẩm",
+            "SL",
+        )
+    } else {
+        (
+            "en",
+            "Press <strong>Ctrl + P</strong> (Windows/Linux) or <strong>Cmd + P</strong> (macOS) to print or save as PDF.",
+            "Recipient",
+            "Order",
+            "Payment",
+            "Fulfillment",
+            "Product",
+            "Qty",
+        )
+    };
 
     format!(
-        "<!doctype html><html lang=\"vi\"><head><meta charset=\"utf-8\"><title>{}</title><style>\
+        "<!doctype html><html lang=\"{lang}\"><head><meta charset=\"utf-8\"><title>{}</title><style>\
          body{{font-family:-apple-system,BlinkMacSystemFont,Segoe UI,sans-serif;color:#111827;margin:24px;line-height:1.45;font-size:13px}}\
          .head{{display:flex;justify-content:space-between;align-items:flex-start;border-bottom:2px solid #111827;padding-bottom:12px;margin-bottom:16px}}\
          h1{{margin:0;font-size:20px}}h2,h3{{margin:0 0 8px 0;font-size:14px}}\
@@ -194,11 +240,11 @@ fn build_print_document(detail: &OrderDetail, kind: OrderPrintKind, site_title: 
          .no-print{{background:#f4f4f5;border:1px solid #e4e4e7;border-radius:6px;padding:10px 14px;margin-bottom:16px;font-size:12px;color:#3f3f46}}\
          @media print{{@page{{margin:14mm}}body{{margin:0}}.no-print{{display:none!important}}}}\
          </style></head><body>\
-         <div class=\"no-print\">Nhấn <strong>Ctrl + P</strong> (Windows/Linux) hoặc <strong>Cmd + P</strong> (macOS) để in hoặc lưu file PDF.</div>\
+         <div class=\"no-print\">{print_hint}</div>\
          <header class=\"head\"><div><h1>{}</h1><div class=\"muted\">{}</div></div><div class=\"num\"><div><strong>{}</strong></div><div class=\"muted\">{}</div></div></header>\
-         <section class=\"grid\"><div class=\"box\"><h2>Người nhận</h2><p><strong>{}</strong> · {}</p><p>{}</p><p>{}</p></div>\
-         <div class=\"box\"><h2>Đơn hàng</h2><p><strong>Thanh toán:</strong> {} ({})</p><p><strong>Giao vận:</strong> {}</p>{tracking_html}{cust_note}</div></section>\
-         <table><thead><tr><th>Sản phẩm</th><th>SKU</th><th class=\"num\">SL</th>{price_headers}</tr></thead><tbody>{rows_html}</tbody></table>\
+         <section class=\"grid\"><div class=\"box\"><h2>{h_rec}</h2><p><strong>{}</strong> · {}</p><p>{}</p><p>{}</p></div>\
+         <div class=\"box\"><h2>{h_ord}</h2><p><strong>{l_pay}:</strong> {} ({})</p><p><strong>{l_ful}:</strong> {}</p>{tracking_html}{cust_note}</div></section>\
+         <table><thead><tr><th>{th_prod}</th><th>SKU</th><th class=\"num\">{th_qty}</th>{price_headers}</tr></thead><tbody>{rows_html}</tbody></table>\
          {totals_html}</body></html>",
         esc(&doc_title),
         esc(&doc_title),
@@ -209,9 +255,9 @@ fn build_print_document(detail: &OrderDetail, kind: OrderPrintKind, site_title: 
         esc(&ord.customer_phone),
         esc(ord.customer_email.as_deref().unwrap_or("")),
         esc(&format_addr(&ord.shipping_address)),
-        esc(pay_method_vi(&ord.payment_method)),
-        esc(pay_status_vi(ord.payment_status.as_str())),
-        esc(ful_status_vi(ord.fulfillment_status.as_str())),
+        esc(pay_method_label(&ord.payment_method, vi)),
+        esc(pay_status_txt),
+        esc(ful_status_txt),
     )
 }
 

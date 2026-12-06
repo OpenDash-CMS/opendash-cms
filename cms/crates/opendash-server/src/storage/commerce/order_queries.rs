@@ -144,6 +144,7 @@ pub(super) async fn load_order_detail_in_conn(
         refunded_minor,
         digital_grants,
         currency: settings.currency,
+        tax_label: settings.tax.label,
         vietqr_svg,
         bank_transfer,
     })

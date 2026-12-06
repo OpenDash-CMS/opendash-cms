@@ -37102,3 +37102,33 @@ msgstr "Phần trăm"
 
 msgid "Fixed amount"
 msgstr "Số tiền cố định"
+
+msgid "Start date"
+msgstr "Ngày bắt đầu"
+
+msgid "End date"
+msgstr "Ngày kết thúc"
+
+msgid "Tax ({{label}})"
+msgstr "Thuế ({{label}})"
+
+msgid "Order fulfillment is in terminal status ({{status}})."
+msgstr "Trạng thái giao vận đã ở bước cuối ({{status}})."
+
+msgid "City / Province (optional)"
+msgstr "Tỉnh/Thành phố (tùy chọn)"
+
+msgid "Street address (optional)"
+msgstr "Địa chỉ chi tiết (tùy chọn)"
+
+msgid "Tax label"
+msgstr "Nhãn thuế"
+
+msgid "VAT"
+msgstr "VAT"
+
+msgid "Min weight (g)"
+msgstr "Cân nặng từ (g)"
+
+msgid "Max weight (g)"
+msgstr "Cân nặng đến (g)"

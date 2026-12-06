@@ -9,6 +9,7 @@ import {
 import type { CurrencyConfig, ProductCommerceInput, ProductKind } from '../../api/commerce.ts';
 import { mediaThumbnailUrl } from '../../api/media.ts';
 import { MediaPicker } from '../media/MediaPicker.tsx';
+import { CommerceMoneyInput } from './CommerceMoneyInput.tsx';
 import { ProductDigitalDownloadsSection } from './ProductDigitalDownloadsSection.tsx';
 import { VariantMatrixEditor } from './VariantMatrixEditor.tsx';
 
@@ -34,6 +35,7 @@ export const ProductCommerceCard: React.FC<ProductCommerceCardProps> = ({
   const [galleryOpen, setGalleryOpen] = useState(false);
   const [variantImgIdx, setVariantImgIdx] = useState<number | null>(null);
   const currencyCode = currency?.code ?? 'VND';
+  const currencyDecimals = currency?.decimal_digits ?? 0;
   const primary = value.variants[0] ?? {
     sku: null,
     title: 'Default',
@@ -105,25 +107,23 @@ export const ProductCommerceCard: React.FC<ProductCommerceCardProps> = ({
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
           <label className="flex flex-col gap-1 text-xs font-medium text-zinc-700">
             <span>{__("Price ({{currency}})", { currency: currencyCode })}</span>
-            <input
-              type="number"
-              min={0}
+            <CommerceMoneyInput
+              minorValue={primary.price_minor}
+              decimals={currencyDecimals}
               disabled={disabled}
-              value={primary.price_minor}
-              onChange={e => patchSimple({ price_minor: Number(e.target.value) || 0 })}
-              data-testid="commerce-simple-price"
-              className={ADMIN_CONTROL_CLASS}
+              testId="commerce-simple-price"
+              onChangeMinor={val => patchSimple({ price_minor: val ?? 0 })}
             />
           </label>
           <label className="flex flex-col gap-1 text-xs font-medium text-zinc-700">
             <span>{__("Compare-at price")}</span>
-            <input
-              type="number"
-              min={0}
+            <CommerceMoneyInput
+              minorValue={primary.compare_at_minor}
+              decimals={currencyDecimals}
+              allowEmpty
               disabled={disabled}
-              value={primary.compare_at_minor ?? ''}
-              onChange={e => patchSimple({ compare_at_minor: e.target.value ? Number(e.target.value) : null })}
-              className={ADMIN_CONTROL_CLASS}
+              testId="commerce-simple-compare"
+              onChangeMinor={val => patchSimple({ compare_at_minor: val })}
             />
           </label>
           <label className="flex flex-col gap-1 text-xs font-medium text-zinc-700">
@@ -165,6 +165,7 @@ export const ProductCommerceCard: React.FC<ProductCommerceCardProps> = ({
           options={value.options}
           variants={value.variants}
           currencyCode={currencyCode}
+          currencyDecimals={currencyDecimals}
           disabled={disabled}
           onChange={(nextOptions, nextVariants) => onChange({ ...value, options: nextOptions, variants: nextVariants })}
           onPickVariantImage={idx => setVariantImgIdx(idx)}

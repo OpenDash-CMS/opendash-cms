@@ -19,7 +19,9 @@ use crate::{
 
 use super::public_storefront::wrap_commerce_fragment_to_response;
 use super::storefront_context::sha256_hex;
-use super::storefront_labels::labels_json_for_locale;
+use super::storefront_labels::{
+    format_tax_heading, is_vi_locale, labels_json_for_locale, scale_major_i64_to_minor,
+};
 
 #[allow(clippy::too_many_arguments)]
 pub(crate) async fn build_taxonomy_commerce_data(
@@ -39,20 +41,35 @@ pub(crate) async fn build_taxonomy_commerce_data(
     } else {
         String::new()
     };
+    let (comm_settings, _) = settings::get_commerce_settings(db).await?;
+    let vi = is_vi_locale(resolved_locale);
+    let decimals = comm_settings.currency.decimal_digits;
     let catalog_q = commerce_storage::ProductCatalogQuery {
         locale: Some(resolved_locale.to_owned()),
         category: (kind_key == "product_cat").then(|| term_slug.to_owned()),
         tag: (kind_key == "product_tag").then(|| term_slug.to_owned()),
         q: None,
-        min_price: query.filters.min_price,
-        max_price: query.filters.max_price,
+        min_price: query
+            .filters
+            .min_price
+            .map(|v| scale_major_i64_to_minor(v, decimals)),
+        max_price: query
+            .filters
+            .max_price
+            .map(|v| scale_major_i64_to_minor(v, decimals)),
         in_stock: query.filters.in_stock,
         sort: query.filters.sort.clone(),
         page: Some(query.page.max(1)),
         limit: Some(12),
     };
     let page = commerce_storage::query_public_products(db, &catalog_q).await?;
-    let (comm_settings, _) = settings::get_commerce_settings(db).await?;
+    let mut labels_val = labels_json_for_locale(resolved_locale);
+    if let Some(obj) = labels_val.as_object_mut() {
+        obj.insert(
+            "tax".into(),
+            Value::String(format_tax_heading(vi, &comm_settings.tax.label)),
+        );
+    }
     let cart_view = commerce_storage::load_cart_view_by_token_hash(
         db,
         services.and_then(|s| s.cart_token_hash.as_deref()),
@@ -79,7 +96,7 @@ pub(crate) async fn build_taxonomy_commerce_data(
         "account_url": format!("{prefix}/account"),
         "cart": cart_view,
         "currency": comm_settings.currency,
-        "labels": labels_json_for_locale(resolved_locale),
+        "labels": labels_val,
         "products": page.items,
         "total": page.total,
         "page": page.page,

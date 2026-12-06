@@ -350,6 +350,7 @@ export interface OrderDetail {
   refunded_minor?: number;
   digital_grants?: DownloadGrantDto[];
   currency: CurrencyConfig;
+  tax_label?: string;
   vietqr_svg: string | null;
   bank_transfer: BankTransferInfo | null;
 }

@@ -1,5 +1,7 @@
 use serde_json::{Map, Value};
 
+use crate::storage::commerce::ShippingZoneDto;
+
 use super::storefront_context::StorefrontRoute;
 
 pub(crate) fn is_vi_locale(locale: &str) -> bool {
@@ -295,6 +297,17 @@ pub(crate) fn labels_json_for_locale(locale: &str) -> Value {
         ("no_orders", "Bạn chưa có đơn hàng nào.", "No orders yet."),
         ("refunded_amount", "Đã hoàn tiền", "Refunded"),
         ("address_label", "Nhãn địa chỉ", "Address label"),
+        (
+            "download_claim_prompt",
+            "Nhấn nút bên dưới để xác nhận và bắt đầu tải tệp sản phẩm số của bạn.",
+            "Click the button below to confirm and start downloading your digital file.",
+        ),
+        (
+            "download_claim_invalid",
+            "Liên kết tải tệp không hợp lệ hoặc thiếu tham số.",
+            "Invalid or incomplete download link.",
+        ),
+        ("profile_saved", "Đã lưu thông tin.", "Profile saved."),
     ];
     let mut m = Map::with_capacity(pairs.len());
     for &(k, vi_s, en_s) in pairs {
@@ -304,4 +317,148 @@ pub(crate) fn labels_json_for_locale(locale: &str) -> Value {
         );
     }
     Value::Object(m)
+}
+
+pub(crate) fn format_tax_heading(vi: bool, tax_label: &str) -> String {
+    let base = if vi { "Thuế" } else { "Tax" };
+    let clean = tax_label.trim();
+    if clean.is_empty() || clean.eq_ignore_ascii_case("tax") || clean.eq_ignore_ascii_case("thuế")
+    {
+        base.to_owned()
+    } else {
+        format!("{base} ({clean})")
+    }
+}
+
+pub(crate) fn scale_major_i64_to_minor(val: i64, decimal_digits: u8) -> i64 {
+    val.max(0)
+        .saturating_mul(10_i64.pow(u32::from(decimal_digits.min(4))))
+}
+
+pub(crate) fn parse_major_money_filter(raw: &str, decimal_digits: u8) -> Option<i64> {
+    let trimmed = raw.trim();
+    if trimmed.is_empty() || trimmed.starts_with('-') {
+        return None;
+    }
+    let digits = u32::from(decimal_digits.min(4));
+    let (whole_raw, frac_raw) = match trimmed.split_once('.') {
+        Some((w, f)) => (w.trim(), f.trim()),
+        None => (trimmed, ""),
+    };
+    if whole_raw.is_empty() && frac_raw.is_empty() {
+        return None;
+    }
+    let whole: i64 = if whole_raw.is_empty() {
+        0
+    } else {
+        whole_raw.parse().ok()?
+    };
+    if whole < 0 || (!frac_raw.is_empty() && !frac_raw.bytes().all(|b| b.is_ascii_digit())) {
+        return None;
+    }
+    let scale = 10_i64.checked_pow(digits)?;
+    let mut minor = whole.checked_mul(scale)?;
+    if digits > 0 && !frac_raw.is_empty() {
+        let mut frac_scaled = 0_i64;
+        for i in 0..digits as usize {
+            let d = frac_raw
+                .as_bytes()
+                .get(i)
+                .map(|b| i64::from(b - b'0'))
+                .unwrap_or(0);
+            frac_scaled = frac_scaled * 10 + d;
+        }
+        minor = minor.checked_add(frac_scaled)?;
+    }
+    Some(minor)
+}
+
+pub(crate) fn build_storefront_country_options(
+    zones: &[ShippingZoneDto],
+    extra: Option<&str>,
+) -> Vec<String> {
+    const COMMON: &[&str] = &[
+        "VN", "US", "SG", "JP", "KR", "TH", "MY", "TW", "AU", "GB", "DE", "FR", "CA",
+    ];
+    let mut out: Vec<String> = Vec::new();
+    let mut push_code = |raw: &str| {
+        let cc = raw.trim().to_ascii_uppercase();
+        if cc.len() == 2 && cc.bytes().all(|b| b.is_ascii_uppercase()) && !out.contains(&cc) {
+            out.push(cc);
+        }
+    };
+
+    let active_zones: Vec<&ShippingZoneDto> = zones.iter().filter(|z| z.active).collect();
+    let has_wildcard = active_zones
+        .iter()
+        .any(|z| z.countries.iter().any(|c| c.trim() == "*"));
+
+    for z in &active_zones {
+        for c in &z.countries {
+            if c.trim().eq_ignore_ascii_case("VN") {
+                push_code("VN");
+            }
+        }
+    }
+    for z in &active_zones {
+        for c in &z.countries {
+            if c.trim() != "*" {
+                push_code(c);
+            }
+        }
+    }
+    if active_zones.is_empty() || has_wildcard {
+        for &cc in COMMON {
+            push_code(cc);
+        }
+    }
+    if let Some(ex) = extra {
+        push_code(ex);
+    }
+    if out.is_empty() {
+        out.push("VN".to_owned());
+        out.push("US".to_owned());
+    }
+    out
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::storage::commerce::ShippingRateDto;
+
+    #[test]
+    fn money_filters_tax_headings_and_dynamic_countries() {
+        assert_eq!(parse_major_money_filter("19.99", 2), Some(1999));
+        assert_eq!(parse_major_money_filter("19.5", 2), Some(1950));
+        assert_eq!(parse_major_money_filter("50000", 0), Some(50000));
+        assert_eq!(parse_major_money_filter("-10", 0), None);
+        assert_eq!(scale_major_i64_to_minor(20, 2), 2000);
+        assert_eq!(format_tax_heading(true, "VAT"), "Thuế (VAT)");
+        assert_eq!(format_tax_heading(false, "GST"), "Tax (GST)");
+        assert_eq!(format_tax_heading(true, "Thuế"), "Thuế");
+
+        let zones = vec![ShippingZoneDto {
+            id: 1,
+            name: "Asia".into(),
+            countries: vec!["SG".into(), "JP".into(), "VN".into()],
+            position: 0,
+            active: true,
+            rates: Vec::<ShippingRateDto>::new(),
+        }];
+        assert_eq!(
+            build_storefront_country_options(&zones, Some("AU")),
+            vec!["VN", "SG", "JP", "AU"]
+        );
+        let wildcard = vec![ShippingZoneDto {
+            id: 2,
+            name: "Global".into(),
+            countries: vec!["*".into()],
+            position: 0,
+            active: true,
+            rates: Vec::<ShippingRateDto>::new(),
+        }];
+        let opts = build_storefront_country_options(&wildcard, None);
+        assert!(opts.contains(&"KR".to_owned()) && opts.contains(&"VN".to_owned()));
+    }
 }

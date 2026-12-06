@@ -5,7 +5,7 @@
 
   {% if commerce.claim.action_url %}
   <form method="post" action="{{ commerce.claim.action_url }}" class="max-w-md space-y-4 rounded-lg border border-od-border p-5">
-    <p class="text-sm">Nhấn nút bên dưới để xác nhận và bắt đầu tải tệp sản phẩm số của bạn.</p>
+    <p class="text-sm">{{ commerce.labels.download_claim_prompt }}</p>
     {% if commerce.claim.token %}
     <input type="hidden" name="token" value="{{ commerce.claim.token }}">
     {% endif %}
@@ -13,7 +13,7 @@
   </form>
   {% else %}
   <div class="rounded-lg border border-od-border p-5 text-sm space-y-3">
-    <p>Liên kết tải tệp không hợp lệ hoặc thiếu tham số.</p>
+    <p>{{ commerce.labels.download_claim_invalid }}</p>
     <a href="{{ commerce.account_orders_url }}" class="underline">{{ commerce.labels.account_orders }}</a>
   </div>
   {% endif %}

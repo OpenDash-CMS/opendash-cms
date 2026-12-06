@@ -18,7 +18,7 @@
         </div>
         <button type="button" data-od-customer-logout data-testid="account-logout" class="rounded border border-od-border px-3 py-1.5 text-sm">{{ commerce.labels.sign_out }}</button>
       </div>
-      <form data-od-profile-form class="space-y-3">
+      <form data-od-profile-form data-saved-text="{{ commerce.labels.profile_saved }}" class="space-y-3">
         <label class="flex flex-col gap-1 text-sm">
           <span>{{ commerce.labels.full_name }}</span>
           <input type="text" name="display_name" required value="{{ commerce.customer.display_name }}" class="rounded border border-od-border px-3 py-2">
@@ -60,7 +60,11 @@
         </div>
         <div class="flex flex-wrap items-center justify-between gap-3">
           <label class="flex items-center gap-2 text-sm"><input type="checkbox" name="is_default" checked><span>{{ commerce.labels.default_address }}</span></label>
-          <select name="country_code" class="rounded border border-od-border px-3 py-2 text-sm"><option value="VN" selected>VN</option><option value="US">US</option></select>
+          <select name="country_code" class="rounded border border-od-border px-3 py-2 text-sm">
+            {% for cc in commerce.country_options %}
+            <option value="{{ cc }}"{% if commerce.selected_country == cc %} selected{% endif %}>{{ cc }}</option>
+            {% endfor %}
+          </select>
         </div>
         <p data-od-addr-msg class="text-sm"></p>
         <button type="submit" data-testid="save-address-btn" class="rounded bg-od-primary px-4 py-2 text-sm font-medium text-white">{{ commerce.labels.save_address }}</button>

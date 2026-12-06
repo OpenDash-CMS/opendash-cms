@@ -151,6 +151,23 @@ export function formatAdminDateTime(iso: string): string {
   return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`;
 }
 
+export function allowedNextFulfillmentStatuses(status: FulfillmentStatus): FulfillmentStatus[] {
+  switch (status) {
+    case 'unfulfilled':
+      return ['processing', 'shipped', 'cancelled'];
+    case 'processing':
+      return ['shipped', 'cancelled'];
+    case 'shipped':
+      return ['delivered', 'returned'];
+    case 'delivered':
+      return ['returned'];
+    case 'cancelled':
+    case 'returned':
+    default:
+      return [];
+  }
+}
+
 export function minorToMajorStr(minor: number, decimals = 0): string {
   const d = Math.max(0, Math.min(4, decimals));
   if (d === 0) return String(Math.trunc(minor));

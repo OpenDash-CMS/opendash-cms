@@ -36,6 +36,7 @@ export const CommerceOrderOpsPanels: React.FC<OrderOpsModalsProps> = ({
   onApiError,
 }) => {
   const { order, items, currency, digital_grants = [], refunded_minor = 0 } = detail;
+  const orderRequiresShipping = items.some(it => it.requires_shipping_snapshot);
   const [busy, setBusy] = useState(false);
   const [shipOpen, setShipOpen] = useState(false);
   const [refundOpen, setRefundOpen] = useState(false);
@@ -252,13 +253,13 @@ export const CommerceOrderOpsPanels: React.FC<OrderOpsModalsProps> = ({
                 <input type="text" value={addrWard} onChange={e => setAddrWard(e.target.value)} className={ADMIN_CONTROL_CLASS} />
               </label>
               <label className="flex flex-col gap-1 text-xs font-medium text-zinc-700">
-                <span>{__("City / Province")}</span>
-                <input type="text" required value={addrCity} onChange={e => setAddrCity(e.target.value)} className={ADMIN_CONTROL_CLASS} />
+                <span>{orderRequiresShipping ? __("City / Province") : __("City / Province (optional)")}</span>
+                <input type="text" required={orderRequiresShipping} value={addrCity} onChange={e => setAddrCity(e.target.value)} className={ADMIN_CONTROL_CLASS} />
               </label>
             </div>
             <label className="flex flex-col gap-1 text-xs font-medium text-zinc-700">
-              <span>{__("Street address")}</span>
-              <input type="text" required value={addrLine} onChange={e => setAddrLine(e.target.value)} className={ADMIN_CONTROL_CLASS} />
+              <span>{orderRequiresShipping ? __("Street address") : __("Street address (optional)")}</span>
+              <input type="text" required={orderRequiresShipping} value={addrLine} onChange={e => setAddrLine(e.target.value)} className={ADMIN_CONTROL_CLASS} />
             </label>
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <label className="flex flex-col gap-1 text-xs font-medium text-zinc-700">

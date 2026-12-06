@@ -97,6 +97,9 @@ def run_phase2_checks(
 
     guest.goto(f"{base}/shop?sort=price_asc&in_stock=1", wait_until="domcontentloaded")
     expect(guest.locator("body")).to_contain_text("Ebook OpenDash")
+    guest.goto(f"{base}/shop?min_price=40000&max_price=60000", wait_until="domcontentloaded")
+    expect(guest.locator("body")).to_contain_text("Ebook OpenDash")
+    expect(guest.locator("body")).not_to_contain_text("Áo Thun OpenDash")
     guest.get_by_role("link", name="Ebook OpenDash").first.click()
     guest.wait_for_url(re.compile(r"/products/.*"))
     with guest.expect_response(lambda r: r.url.endswith("/api/public/commerce/cart/items") and r.request.method == "POST") as add_res:
@@ -144,6 +147,22 @@ def run_phase2_checks(
 
     page.goto(f"{base}/admin#/commerce/customers", wait_until="domcontentloaded")
     expect(page.get_by_test_id("commerce-customers-page")).to_contain_text("buyer.e2e@example.com")
+
+    # D2. Verify state-machine fulfillment dropdown & digital order shipping edit without street/city.
+    page.goto(f"{base}/admin#/commerce/orders/{digi_order_id}", wait_until="domcontentloaded")
+    expect(page.get_by_test_id("commerce-order-detail")).to_contain_text(digi_order_num)
+    ful_options = page.get_by_test_id("order-fulfillment-select").locator("option").all_inner_texts()
+    assert ful_options == ["Returned"], f"Unexpected allowed transitions for delivered order: {ful_options}"
+    page.get_by_test_id("order-edit-shipping-btn").click()
+    ship_modal = page.get_by_test_id("order-shipping-modal")
+    expect(ship_modal).to_be_visible()
+    ship_inputs = ship_modal.locator("input")
+    ship_inputs.nth(4).fill("")
+    ship_inputs.nth(5).fill("")
+    with page.expect_response(lambda r: r.url.endswith("/shipping") and r.request.method == "PATCH") as dship_res:
+        ship_modal.get_by_role("button", name="Save Changes").click()
+    assert dship_res.value.status == 200, dship_res.value.text()
+    expect(ship_modal).to_be_hidden()
     checks["phase2_account_prefill_and_digital_download"] = "PASS"
 
     # E. Mobile 390x844 zero horizontal overflow audit across Admin & Storefront.

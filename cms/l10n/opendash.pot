@@ -37059,3 +37059,33 @@ msgstr ""
 
 msgid "Fixed amount"
 msgstr ""
+
+msgid "Start date"
+msgstr ""
+
+msgid "End date"
+msgstr ""
+
+msgid "Tax ({{label}})"
+msgstr ""
+
+msgid "Order fulfillment is in terminal status ({{status}})."
+msgstr ""
+
+msgid "City / Province (optional)"
+msgstr ""
+
+msgid "Street address (optional)"
+msgstr ""
+
+msgid "Tax label"
+msgstr ""
+
+msgid "VAT"
+msgstr ""
+
+msgid "Min weight (g)"
+msgstr ""
+
+msgid "Max weight (g)"
+msgstr ""

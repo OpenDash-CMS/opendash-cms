@@ -20,6 +20,7 @@ import {
 import { mediaThumbnailUrl } from '../../api/media.ts';
 import { CommerceOrderOpsPanels } from './CommerceOrderOpsPanels.tsx';
 import {
+  allowedNextFulfillmentStatuses,
   formatAdminDateTime,
   fulfillmentStatusInline,
   fulfillmentStatusLabel,
@@ -63,9 +64,8 @@ export const CommerceOrderDetailPage: React.FC<CommerceOrderDetailPageProps> = (
       setTrackingUrl(res.order.tracking_url ?? '');
       setInternalNote(res.order.internal_note ?? '');
       const f = res.order.fulfillment_status;
-      setNextFulfillment(
-        f === 'unfulfilled' ? 'processing' : f === 'processing' ? 'shipped' : f === 'shipped' ? 'delivered' : f,
-      );
+      const allowed = allowedNextFulfillmentStatuses(f);
+      if (allowed.length > 0) setNextFulfillment(allowed[0]);
     } catch (err) {
       onApiError(err, __("Could not load order details."));
     } finally {
@@ -77,11 +77,20 @@ export const CommerceOrderDetailPage: React.FC<CommerceOrderDetailPageProps> = (
     void load();
   }, [load]);
 
+  useEffect(() => {
+    if (!detail) return;
+    const allowed = allowedNextFulfillmentStatuses(detail.order.fulfillment_status);
+    if (allowed.length > 0 && !allowed.includes(nextFulfillment)) {
+      setNextFulfillment(allowed[0]);
+    }
+  }, [detail, nextFulfillment]);
+
   if (loading || !detail) {
     return <p className="text-sm text-zinc-500">{__("Loading order details…")}</p>;
   }
 
-  const { order, items, events, currency, vietqr_svg, bank_transfer, refunded_minor = 0 } = detail;
+  const { order, items, events, currency, vietqr_svg, bank_transfer, refunded_minor = 0, tax_label } = detail;
+  const allowedFulfillments = allowedNextFulfillmentStatuses(order.fulfillment_status);
   const alreadyRestocked = events.some(
     ev => ev.event_type === 'fulfillment_changed' && Boolean((ev.meta_json as Record<string, unknown> | null)?.restocked),
   );
@@ -247,7 +256,12 @@ export const CommerceOrderDetailPage: React.FC<CommerceOrderDetailPageProps> = (
               <div className="flex justify-between"><dt>{__("Subtotal")}</dt><dd className="tabular-nums">{formatCommerceMoney(order.subtotal_minor, currency)}</dd></div>
               {order.discount_minor > 0 && <div className="flex justify-between"><dt>{__("Discount")}</dt><dd className="tabular-nums">-{formatCommerceMoney(order.discount_minor, currency)}</dd></div>}
               <div className="flex justify-between"><dt>{__("Shipping")}</dt><dd className="tabular-nums">{formatCommerceMoney(order.shipping_minor, currency)}</dd></div>
-              {order.tax_minor > 0 && <div className="flex justify-between"><dt>{__("Tax")}</dt><dd className="tabular-nums">{formatCommerceMoney(order.tax_minor, currency)}</dd></div>}
+              {order.tax_minor > 0 && (
+                <div className="flex justify-between">
+                  <dt>{tax_label ? __("Tax ({{label}})", { label: tax_label }) : __("Tax")}</dt>
+                  <dd className="tabular-nums">{formatCommerceMoney(order.tax_minor, currency)}</dd>
+                </div>
+              )}
               <div className="flex justify-between border-t border-zinc-200 pt-2 text-base font-bold"><dt>{__("Total")}</dt><dd className="tabular-nums">{formatCommerceMoney(order.total_minor, currency)}</dd></div>
               {refunded_minor > 0 && (
                 <>
@@ -260,6 +274,11 @@ export const CommerceOrderDetailPage: React.FC<CommerceOrderDetailPageProps> = (
 
           <section className="border-t border-zinc-200 pt-5 space-y-3">
             <h3 className="text-sm font-semibold text-zinc-900">{__("Fulfillment")}</h3>
+            {allowedFulfillments.length === 0 ? (
+              <p className="text-xs text-zinc-500" data-testid="order-fulfillment-terminal">
+                {__("Order fulfillment is in terminal status ({{status}}).", { status: fulfillmentStatusInline(order.fulfillment_status) })}
+              </p>
+            ) : (
             <form onSubmit={e => void handleFulfillment(e)} className="grid grid-cols-1 gap-3 sm:grid-cols-3">
               <label className="flex flex-col gap-1 text-xs font-medium text-zinc-700">
                 <span>{__("Next status")}</span>
@@ -269,11 +288,9 @@ export const CommerceOrderDetailPage: React.FC<CommerceOrderDetailPageProps> = (
                   onChange={e => setNextFulfillment(e.target.value as FulfillmentStatus)}
                   data-testid="order-fulfillment-select"
                 >
-                  <option value="processing">{__("Processing")}</option>
-                  <option value="shipped">{__("Shipped")}</option>
-                  <option value="delivered">{__("Delivered")}</option>
-                  <option value="cancelled">{__("Cancelled")}</option>
-                  <option value="returned">{__("Returned")}</option>
+                  {allowedFulfillments.map(st => (
+                    <option key={st} value={st}>{fulfillmentStatusLabel(st)}</option>
+                  ))}
                 </select>
               </label>
               <label className="flex flex-col gap-1 text-xs font-medium text-zinc-700">
@@ -320,6 +337,7 @@ export const CommerceOrderDetailPage: React.FC<CommerceOrderDetailPageProps> = (
                 </AdminButton>
               </div>
             </form>
+            )}
           </section>
 
           <section className="border-t border-zinc-200 pt-5 space-y-3">

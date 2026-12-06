@@ -3,11 +3,13 @@ import { __ } from '../../i18n/index.tsx';
 import { ADMIN_CHECKBOX_CLASS, AdminButton } from '../../components/AdminPrimitives.tsx';
 import type { ProductOptionInput, VariantInput } from '../../api/commerce.ts';
 import { mediaThumbnailUrl } from '../../api/media.ts';
+import { CommerceMoneyInput } from './CommerceMoneyInput.tsx';
 
 interface VariantMatrixEditorProps {
   options: ProductOptionInput[];
   variants: VariantInput[];
   currencyCode: string;
+  currencyDecimals?: number;
   disabled: boolean;
   onChange: (nextOptions: ProductOptionInput[], nextVariants: VariantInput[]) => void;
   onPickVariantImage: (variantIdx: number) => void;
@@ -122,6 +124,7 @@ export const VariantMatrixEditor: React.FC<VariantMatrixEditorProps> = ({
   options,
   variants,
   currencyCode,
+  currencyDecimals = 0,
   disabled,
   onChange,
   onPickVariantImage,
@@ -224,25 +227,24 @@ export const VariantMatrixEditor: React.FC<VariantMatrixEditorProps> = ({
                       />
                     </td>
                     <td className="px-2.5 py-2">
-                      <input
-                        type="number"
-                        min={0}
+                      <CommerceMoneyInput
+                        minorValue={v.price_minor}
+                        decimals={currencyDecimals}
                         disabled={disabled}
-                        value={v.price_minor}
-                        onChange={e => updateVariant(idx, { price_minor: Number(e.target.value) || 0 })}
-                        data-testid={`commerce-variant-price-${idx}`}
+                        testId={`commerce-variant-price-${idx}`}
                         className="h-7 w-24 rounded border border-zinc-300 px-2"
+                        onChangeMinor={val => updateVariant(idx, { price_minor: val ?? 0 })}
                       />
                     </td>
                     <td className="px-2.5 py-2">
-                      <input
-                        type="number"
-                        min={0}
+                      <CommerceMoneyInput
+                        minorValue={v.compare_at_minor}
+                        decimals={currencyDecimals}
+                        allowEmpty
                         disabled={disabled}
-                        value={v.compare_at_minor ?? ''}
-                        onChange={e => updateVariant(idx, { compare_at_minor: e.target.value ? Number(e.target.value) : null })}
-                        data-testid={`commerce-variant-compare-${idx}`}
+                        testId={`commerce-variant-compare-${idx}`}
                         className="h-7 w-24 rounded border border-zinc-300 px-2"
+                        onChangeMinor={val => updateVariant(idx, { compare_at_minor: val })}
                       />
                     </td>
                     <td className="px-2.5 py-2">

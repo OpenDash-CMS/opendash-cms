@@ -111,6 +111,7 @@ pub struct OrderDetail {
     pub refunded_minor: i64,
     pub digital_grants: Vec<DownloadGrantDto>,
     pub currency: CurrencyConfig,
+    pub tax_label: String,
     pub vietqr_svg: Option<String>,
     pub bank_transfer: Option<BankTransferInfo>,
 }

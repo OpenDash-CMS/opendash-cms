@@ -63,8 +63,9 @@
           <label class="flex flex-col gap-1 text-sm">
             <span>{{ commerce.labels.country }}</span>
             <select name="country_code" class="rounded border border-od-border px-3 py-2">
-              <option value="VN"{% if not commerce.default_address or commerce.default_address.address.country_code == "VN" %} selected{% endif %}>VN</option>
-              <option value="US"{% if commerce.default_address and commerce.default_address.address.country_code == "US" %} selected{% endif %}>US</option>
+              {% for cc in commerce.country_options %}
+              <option value="{{ cc }}"{% if commerce.selected_country == cc %} selected{% endif %}>{{ cc }}</option>
+              {% endfor %}
             </select>
           </label>
         </div>
@@ -107,8 +108,9 @@
             <label class="flex flex-col gap-1 text-sm">
               <span>{{ commerce.labels.country }}</span>
               <select name="country_code" class="rounded border border-od-border px-3 py-2">
-                <option value="VN"{% if not commerce.default_address or commerce.default_address.address.country_code == "VN" %} selected{% endif %}>VN</option>
-                <option value="US"{% if commerce.default_address and commerce.default_address.address.country_code == "US" %} selected{% endif %}>US</option>
+                {% for cc in commerce.country_options %}
+                <option value="{{ cc }}"{% if commerce.selected_country == cc %} selected{% endif %}>{{ cc }}</option>
+                {% endfor %}
               </select>
             </label>
           </div>

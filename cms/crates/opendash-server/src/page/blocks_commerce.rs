@@ -71,6 +71,7 @@ pub fn render_product_buy_box_html(
     button_label: &str,
     show_sku: bool,
     show_stock: bool,
+    vi: bool,
 ) -> String {
     let def_var = product
         .variants
@@ -102,11 +103,16 @@ pub fn render_product_buy_box_html(
         String::new()
     };
 
+    let (in_lbl, out_lbl, added_lbl) = if vi {
+        ("Còn hàng", "Hết hàng", "Đã thêm vào giỏ")
+    } else {
+        ("In stock", "Out of stock", "Added to cart")
+    };
     let stock_html = if show_stock {
         let in_st = def_var.map_or(product.in_stock, |v| v.in_stock);
-        let text = if in_st { "Còn hàng" } else { "Hết hàng" };
+        let text = if in_st { in_lbl } else { out_lbl };
         format!(
-            "<div class=\"text-sm font-medium\" data-od-stock data-in-stock=\"Còn hàng\" data-out-of-stock=\"Hết hàng\">{text}</div>"
+            "<div class=\"text-sm font-medium\" data-od-stock data-in-stock=\"{in_lbl}\" data-out-of-stock=\"{out_lbl}\">{text}</div>"
         )
     } else {
         String::new()
@@ -145,7 +151,7 @@ pub fn render_product_buy_box_html(
             {sku_html}{stock_html}{opts_html}\
             <div class=\"flex items-center gap-3 pt-2\">\
                 <input type=\"number\" class=\"w-20 border border-od-border rounded px-2 py-2 text-center\" data-od-qty min=\"1\" max=\"999\" value=\"1\">\
-                <button type=\"button\" class=\"px-5 py-2.5 rounded bg-od-primary text-white font-medium\" data-od-add-to-cart data-added-text=\"Đã thêm vào giỏ\"{disabled}>{}</button>\
+                <button type=\"button\" class=\"px-5 py-2.5 rounded bg-od-primary text-white font-medium\" data-od-add-to-cart data-added-text=\"{added_lbl}\"{disabled}>{}</button>\
             </div>\
             <p class=\"text-sm\" data-od-buy-msg role=\"status\"></p>\
             <script type=\"application/json\" class=\"od-product-variants-json\">{payload_json}</script>\
@@ -178,6 +184,7 @@ pub fn render_default_single_product_section(
         },
         true,
         true,
+        vi,
     );
     let shop_lbl = if vi { "Cửa hàng" } else { "Shop" };
     let cart_lbl = if vi { "Giỏ hàng" } else { "Cart" };
@@ -201,12 +208,18 @@ pub fn render_default_single_product_section(
             related_products,
             "4",
             related_lbl,
+            vi,
         ));
     }
     out
 }
 
-fn render_product_grid_cards(items: &[ProductSummaryView], cols: &str, heading: &str) -> String {
+fn render_product_grid_cards(
+    items: &[ProductSummaryView],
+    cols: &str,
+    heading: &str,
+    vi: bool,
+) -> String {
     let grid_cols = match cols {
         "2" => "grid-cols-1 sm:grid-cols-2",
         "4" => "grid-cols-1 sm:grid-cols-2 lg:grid-cols-4",
@@ -259,7 +272,12 @@ fn render_product_grid_cards(items: &[ProductSummaryView], cols: &str, heading: 
         ));
     }
     if items.is_empty() {
-        cards.push_str("<p class=\"opacity-70\">Chưa có sản phẩm nào.</p>");
+        let empty_msg = if vi {
+            "Chưa có sản phẩm nào."
+        } else {
+            "No products found."
+        };
+        cards.push_str(&format!("<p class=\"opacity-70\">{empty_msg}</p>"));
     }
     format!(
         "<section class=\"od-product-grid\">{title_html}<div class=\"grid {grid_cols} gap-6\">{cards}</div></section>"
@@ -291,6 +309,7 @@ pub(super) fn render_commerce_block(
     is_preview: bool,
     _budget: &mut RenderBudget,
 ) -> Option<String> {
+    let vi = crate::routes::commerce::storefront_labels::is_vi_locale(&state.locale);
     match node.block_id.as_str() {
         "core/product-grid" => {
             let heading = node
@@ -310,14 +329,19 @@ pub(super) fn render_commerce_block(
                 .get(&node.id)
                 .map(Vec::as_slice)
                 .unwrap_or(&[]);
-            Some(render_product_grid_cards(items, cols, heading))
+            Some(render_product_grid_cards(items, cols, heading, vi))
         }
         "core/related-products" => {
             let heading = node
                 .props
                 .get("title")
                 .and_then(Value::as_str)
-                .unwrap_or("Related products")
+                .filter(|s| !s.trim().is_empty())
+                .unwrap_or(if vi {
+                    "Sản phẩm liên quan"
+                } else {
+                    "Related products"
+                })
                 .trim();
             let cols = node
                 .props
@@ -333,7 +357,7 @@ pub(super) fn render_commerce_block(
             if items.is_empty() && !is_preview {
                 Some(String::new())
             } else {
-                Some(render_product_grid_cards(items, cols, heading))
+                Some(render_product_grid_cards(items, cols, heading, vi))
             }
         }
         "core/product-gallery" => {
@@ -344,7 +368,14 @@ pub(super) fn render_commerce_block(
                 .unwrap_or(true);
             match resolve_target_product(state, node, context) {
                 Some(pv) => Some(render_product_gallery_html(&pv, show_thumbs)),
-                None if is_preview => Some("<div class=\"od-product-gallery border border-dashed p-6 text-center opacity-70\">Product Gallery Preview</div>".to_owned()),
+                None if is_preview => Some(format!(
+                    "<div class=\"od-product-gallery border border-dashed p-6 text-center opacity-70\">{}</div>",
+                    if vi {
+                        "Xem trước thư viện ảnh sản phẩm"
+                    } else {
+                        "Product Gallery Preview"
+                    }
+                )),
                 None => Some(String::new()),
             }
         }
@@ -354,7 +385,11 @@ pub(super) fn render_commerce_block(
                 .get("button_label")
                 .and_then(Value::as_str)
                 .filter(|s| !s.trim().is_empty())
-                .unwrap_or("Add to cart");
+                .unwrap_or(if vi {
+                    "Thêm vào giỏ"
+                } else {
+                    "Add to cart"
+                });
             let show_sku = node
                 .props
                 .get("show_sku")
@@ -366,13 +401,21 @@ pub(super) fn render_commerce_block(
                 .and_then(Value::as_bool)
                 .unwrap_or(true);
             match resolve_target_product(state, node, context) {
-                Some(pv) => Some(render_product_buy_box_html(&pv, btn_lbl, show_sku, show_stock)),
-                None if is_preview => Some("<div class=\"od-buy-box border border-dashed p-6 opacity-70\">Product Buy Box Preview</div>".to_owned()),
+                Some(pv) => Some(render_product_buy_box_html(
+                    &pv, btn_lbl, show_sku, show_stock, vi,
+                )),
+                None if is_preview => Some(format!(
+                    "<div class=\"od-buy-box border border-dashed p-6 opacity-70\">{}</div>",
+                    if vi {
+                        "Xem trước hộp mua hàng"
+                    } else {
+                        "Product Buy Box Preview"
+                    }
+                )),
                 None => Some(String::new()),
             }
         }
         "core/cart-badge" => {
-            let vi = state.locale.trim().to_ascii_lowercase().starts_with("vi");
             let label = node
                 .props
                 .get("label")
@@ -393,7 +436,7 @@ pub(super) fn render_commerce_block(
                 .and_then(|c| c.get("item_count").and_then(Value::as_i64))
                 .unwrap_or(0);
             Some(format!(
-                "<a class=\"od-cart-badge inline-flex items-center gap-2\" href=\"{}\" data-od-cart-badge><span>{}</span><span class=\"inline-flex items-center justify-center rounded-full px-2 py-0.5 text-xs font-semibold border\" data-od-cart-badge-count>{count}</span></a>",
+                "<a class=\"od-cart-badge inline-flex items-center gap-2 no-underline\" href=\"{}\" data-od-cart-badge><span>{}</span><span class=\"inline-flex items-center justify-center rounded-full px-2 py-0.5 text-xs font-semibold border\" data-od-cart-badge-count>{count}</span></a>",
                 escape_html(href),
                 escape_html(label),
             ))
@@ -404,13 +447,22 @@ pub(super) fn render_commerce_block(
                 .get("heading")
                 .and_then(Value::as_str)
                 .filter(|s| !s.trim().is_empty())
-                .unwrap_or("Your Cart");
+                .unwrap_or(if vi {
+                    "Giỏ hàng của bạn"
+                } else {
+                    "Your Cart"
+                });
             let checkout_lbl = node
                 .props
                 .get("checkout_label")
                 .and_then(Value::as_str)
                 .filter(|s| !s.trim().is_empty())
-                .unwrap_or("Checkout");
+                .unwrap_or(if vi { "Thanh toán" } else { "Checkout" });
+            let (empty_lbl, total_lbl, cart_lbl) = if vi {
+                ("Giỏ hàng trống", "Tổng", "Giỏ hàng")
+            } else {
+                ("Your cart is empty.", "Total", "Cart")
+            };
             let cart = context
                 .and_then(|c| c.query_bridge.as_ref())
                 .and_then(|qb| qb.load_commerce_cart_json());
@@ -459,14 +511,16 @@ pub(super) fn render_commerce_block(
                 }
             }
             if items_html.is_empty() {
-                items_html.push_str("<li class=\"text-sm opacity-70\">Giỏ hàng trống</li>");
+                items_html.push_str(&format!(
+                    "<li class=\"text-sm opacity-70\">{empty_lbl}</li>"
+                ));
             }
             Some(format!(
                 "<div class=\"od-mini-cart border border-od-border rounded-lg p-4 space-y-3\" data-od-mini-cart>\
                     <div class=\"font-semibold\">{} (<span data-od-mini-count>{count}</span>)</div>\
-                    <ul class=\"divide-y\" data-od-mini-items data-empty-text=\"Giỏ hàng trống\">{items_html}</ul>\
-                    <div class=\"flex justify-between font-semibold pt-2 border-t\"><span>Tổng</span><span data-od-mini-total>{}</span></div>\
-                    <div class=\"flex gap-2\"><a href=\"/cart\" class=\"px-3 py-1.5 border rounded text-sm\">Giỏ hàng</a><a href=\"/checkout\" class=\"px-3 py-1.5 rounded bg-od-primary text-white text-sm\">{}</a></div>\
+                    <ul class=\"divide-y\" data-od-mini-items data-empty-text=\"{empty_lbl}\">{items_html}</ul>\
+                    <div class=\"flex justify-between font-semibold pt-2 border-t\"><span>{total_lbl}</span><span data-od-mini-total>{}</span></div>\
+                    <div class=\"flex gap-2\"><a href=\"/cart\" class=\"px-3 py-1.5 border border-od-border rounded text-sm no-underline\">{cart_lbl}</a><a href=\"/checkout\" class=\"px-3 py-1.5 rounded bg-od-primary text-white text-sm no-underline\">{}</a></div>\
                 </div>",
                 escape_html(heading),
                 escape_html(&total_fmt),
@@ -474,5 +528,34 @@ pub(super) fn render_commerce_block(
             ))
         }
         _ => None,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn sample_product(in_stock: bool) -> ProductView {
+        let qty = if in_stock { 5 } else { 0 };
+        let raw = format!(
+            r#"{{"entry_id":1,"locale":"en","title":"Starter Guide","slug":"starter-guide","url":"/products/starter-guide","excerpt":"","product_kind":"simple","currency":{{"code":"USD","symbol":"$","symbol_position":"before","decimal_digits":2,"thousand_sep":",","decimal_sep":"."}},"price_min_minor":1999,"price_max_minor":1999,"price_formatted":"$19.99","compare_at_min_minor":null,"compare_at_formatted":null,"in_stock":{in_stock},"total_stock":{qty},"gallery_urls":[],"thumbnail_url":null,"options":[],"variants":[{{"id":10,"sku":"SG-1","title":"Default","option1":null,"option2":null,"option3":null,"price_minor":1999,"price_formatted":"$19.99","compare_at_minor":null,"compare_at_formatted":null,"track_inventory":true,"in_stock":{in_stock},"available_qty":{qty},"image_media_id":null,"image_url":null,"is_default":true}}],"categories":[],"tags":[]}}"#
+        );
+        serde_json::from_str(&raw).unwrap()
+    }
+
+    #[test]
+    fn bilingual_studio_blocks_have_no_mixed_locale_copy() {
+        let pv = sample_product(true);
+        let en_box = render_product_buy_box_html(&pv, "Add to cart", true, true, false);
+        assert!(en_box.contains("In stock") && en_box.contains("Added to cart"));
+        assert!(!en_box.contains("Còn hàng") && !en_box.contains("Đã thêm vào giỏ"));
+
+        let vi_box = render_product_buy_box_html(&pv, "Thêm vào giỏ", true, true, true);
+        assert!(vi_box.contains("Còn hàng") && vi_box.contains("Đã thêm vào giỏ"));
+
+        let en_empty = render_product_grid_cards(&[], "3", "", false);
+        assert!(en_empty.contains("No products found."));
+        let vi_empty = render_product_grid_cards(&[], "3", "", true);
+        assert!(vi_empty.contains("Chưa có sản phẩm nào."));
     }
 }

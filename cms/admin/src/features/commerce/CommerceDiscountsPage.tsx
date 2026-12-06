@@ -215,6 +215,26 @@ export const CommerceDiscountsPage: React.FC<CommerceDiscountsPageProps> = ({
               className={ADMIN_CONTROL_CLASS}
             />
           </label>
+          <label className="flex flex-col gap-1 text-xs font-medium text-zinc-700">
+            <span>{__("Start date")}</span>
+            <input
+              type="date"
+              value={(form.starts_at ?? '').slice(0, 10)}
+              onChange={e => setForm(prev => ({ ...prev, starts_at: e.target.value || null }))}
+              data-testid="discount-starts-at"
+              className={ADMIN_CONTROL_CLASS}
+            />
+          </label>
+          <label className="flex flex-col gap-1 text-xs font-medium text-zinc-700">
+            <span>{__("End date")}</span>
+            <input
+              type="date"
+              value={(form.ends_at ?? '').slice(0, 10)}
+              onChange={e => setForm(prev => ({ ...prev, ends_at: e.target.value || null }))}
+              data-testid="discount-ends-at"
+              className={ADMIN_CONTROL_CLASS}
+            />
+          </label>
           <label className="flex items-center gap-2 pt-5 text-sm text-zinc-800">
             <input
               type="checkbox"
@@ -272,7 +292,14 @@ export const CommerceDiscountsPage: React.FC<CommerceDiscountsPageProps> = ({
                     : formatCommerceMoney(d.value_minor, currency);
                 return (
                   <tr key={d.id}>
-                    <td className="px-4 py-3 font-mono font-semibold text-zinc-900">{d.code}</td>
+                    <td className="px-4 py-3">
+                      <span className="font-mono font-semibold text-zinc-900">{d.code}</span>
+                      {(d.starts_at || d.ends_at) && (
+                        <div className="text-[11px] text-zinc-500">
+                          {d.starts_at ? d.starts_at.slice(0, 10) : '…'} → {d.ends_at ? d.ends_at.slice(0, 10) : '…'}
+                        </div>
+                      )}
+                    </td>
                     <td className="px-4 py-3 text-xs"><AdminBadge tone="neutral">{discountKindLabel(d.kind)}</AdminBadge></td>
                     <td className="px-4 py-3 tabular-nums">{valueDisplay}</td>
                     <td className="px-4 py-3">{d.max_uses != null ? `${d.used_count} / ${d.max_uses}` : d.used_count}</td>
