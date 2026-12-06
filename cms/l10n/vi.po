@@ -36752,3 +36752,15 @@ msgstr "Mở Trung tâm Cập nhật"
 
 msgid "Official update v{{ver}}"
 msgstr "Cập nhật chính thức v{{ver}}"
+
+msgid "Failed to export Cloud template package."
+msgstr "Không xuất được gói mẫu Cloud."
+
+msgid "Exported Cloud package “{{slug}}”."
+msgstr "Đã xuất gói mẫu Cloud “{{slug}}”."
+
+msgid "Could not export Cloud package “{{slug}}”."
+msgstr "Không thể xuất gói mẫu Cloud “{{slug}}”."
+
+msgid "Export Cloud ZIP"
+msgstr "Xuất Cloud ZIP"
