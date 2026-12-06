@@ -142,14 +142,14 @@ mod tests {
         )));
         assert!(!is_shared_bin_dir(Path::new("/opt/my-portable-site")));
 
-        let cache_dir = Path::new("/worktrees/.cargo-target-orion/debug");
-        let cache_err = resolve_auto_site_root(cache_dir, None, &empty_cwd.0).unwrap_err();
-        assert_eq!(cache_err.kind(), io::ErrorKind::InvalidInput);
-
         let bin_dir = Path::new("/usr/local/bin");
         let empty_cwd = TempDir::new("empty-cwd");
         let err = resolve_auto_site_root(bin_dir, None, &empty_cwd.0).unwrap_err();
         assert_eq!(err.kind(), io::ErrorKind::InvalidInput);
+
+        let cache_dir = Path::new("/worktrees/.cargo-target-orion/debug");
+        let cache_err = resolve_auto_site_root(cache_dir, None, &empty_cwd.0).unwrap_err();
+        assert_eq!(cache_err.kind(), io::ErrorKind::InvalidInput);
 
         let site_cwd = TempDir::new("init-cwd");
         fs::create_dir_all(site_cwd.0.join("config")).unwrap();
