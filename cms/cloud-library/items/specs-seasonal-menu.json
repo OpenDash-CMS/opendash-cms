@@ -1,0 +1,118 @@
+{
+  "schema_version": 1,
+  "slug": "specs-seasonal-menu",
+  "title": "Two-Column Seasonal Tasting Menu",
+  "kind": "section",
+  "category": "specs",
+  "collection": "commerce-hospitality",
+  "tags": [
+    "menu",
+    "hospitality",
+    "dining"
+  ],
+  "description": "Two-column culinary tasting menu presenting courses, tasting notes, and per-course pricing cleanly.",
+  "preview_url": "previews/specs-seasonal-menu.webp",
+  "mobile_preview_url": "previews/specs-seasonal-menu-mobile.webp",
+  "min_cms_version": "0.1.0",
+  "updated_at": "2026-12-06T00:00:00Z",
+  "assets": [],
+  "document": {
+    "schema_version": 1,
+    "blocks": [
+      {
+        "id": "specsseasonalmenu-section-5",
+        "block_id": "core/section",
+        "props": {
+          "tag": "section",
+          "content_width": "wide",
+          "surface": "alt",
+          "spacing_y": "lg"
+        },
+        "children": [
+          {
+            "id": "specsseasonalmenu-stack-4",
+            "block_id": "core/stack",
+            "props": {
+              "direction": "column",
+              "gap": 20
+            },
+            "children": [
+              {
+                "id": "specsseasonalmenu-badge-1",
+                "block_id": "core/badge",
+                "props": {
+                  "text": "AUTUMN TASTING",
+                  "variant": "eyebrow",
+                  "tone": "warning"
+                }
+              },
+              {
+                "id": "specsseasonalmenu-heading-2",
+                "block_id": "core/heading",
+                "props": {
+                  "level": "h2",
+                  "text": "Curated seasonal tasting & cellar pairings.",
+                  "size": "3xl",
+                  "weight": "bold"
+                }
+              },
+              {
+                "id": "specsseasonalmenu-spec-list-3",
+                "block_id": "core/spec-list",
+                "props": {
+                  "heading": "",
+                  "variant": "menu",
+                  "columns": 2,
+                  "items": [
+                    {
+                      "label": "Charred Maitake & Black Garlic",
+                      "meta": "First Course",
+                      "detail": "Smoked kombu broth, crispy shallot lace, cold-pressed herb oil.",
+                      "value": "$24",
+                      "highlight": true
+                    },
+                    {
+                      "label": "Hokkaido Scallop Crudo",
+                      "meta": "Raw Bar",
+                      "detail": "Yuzu kosho vinaigrette, pickled green plum, puffed buckwheat.",
+                      "value": "$29",
+                      "highlight": false
+                    },
+                    {
+                      "label": "Dry-Aged Duck Breast",
+                      "meta": "Hearth Main",
+                      "detail": "Sour cherry reduction, braised fennel bulb, toasted cacao nib.",
+                      "value": "$48",
+                      "highlight": true
+                    },
+                    {
+                      "label": "Wild Sea Bass en Papillote",
+                      "meta": "Coastal Main",
+                      "detail": "Meyer lemon verbena butter, baby leek, heirloom fingerlings.",
+                      "value": "$44",
+                      "highlight": false
+                    },
+                    {
+                      "label": "Roasted Figs & Buckwheat Honey",
+                      "meta": "Dessert",
+                      "detail": "Cultured crème fraîche gelato, flaky sea salt.",
+                      "value": "$18",
+                      "highlight": false
+                    },
+                    {
+                      "label": "Sommelier Cellar Flight",
+                      "meta": "Pairing",
+                      "detail": "Five low-intervention pours matched across savory and sweet courses.",
+                      "value": "$65",
+                      "highlight": false
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}

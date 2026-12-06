@@ -1,0 +1,1009 @@
+{
+  "schema_version": 1,
+  "slug": "company-mission-careers",
+  "title": "Company Story, Principles & Open Roles",
+  "kind": "page",
+  "category": "landing",
+  "collection": "token-first-starter",
+  "tags": [
+    "landing",
+    "about",
+    "careers",
+    "full-page"
+  ],
+  "description": "Company & careers page combining Mission Hero, Impact Cards, Interactive Workflow Tabs, Open Positions, Testimonials, and Support FAQ.",
+  "preview_url": "previews/company-mission-careers.webp",
+  "mobile_preview_url": "previews/company-mission-careers-mobile.webp",
+  "min_cms_version": "0.1.0",
+  "updated_at": "2026-12-06T00:00:00Z",
+  "assets": [
+    {
+      "key": "avatar_elena",
+      "url": "assets/avatar-elena.webp",
+      "sha256": "6a4dd6ea45fe8bcbaa00d91ab806261a04715bc25a40970cce22381e7e72504b",
+      "mime_type": "image/webp",
+      "filename": "avatar-elena.webp",
+      "title": "Elena Rostova",
+      "alt": "Portrait of Elena Rostova"
+    },
+    {
+      "key": "avatar_marcus",
+      "url": "assets/avatar-marcus.webp",
+      "sha256": "a998658ac0f25d010c75e68c2a66b8afa1dbbe4047ec5a91a503904496af49cd",
+      "mime_type": "image/webp",
+      "filename": "avatar-marcus.webp",
+      "title": "Marcus Klein",
+      "alt": "Portrait of Marcus Klein"
+    },
+    {
+      "key": "avatar_minh",
+      "url": "assets/avatar-minh.webp",
+      "sha256": "5fbc0e2b6abaf010ce4a0b7cb9d4d20f9030b9758e02850f3a626055028ea1e1",
+      "mime_type": "image/webp",
+      "filename": "avatar-minh.webp",
+      "title": "Minh Tran",
+      "alt": "Portrait of Minh Tran"
+    },
+    {
+      "key": "bento_telemetry",
+      "url": "assets/bento-edge-telemetry.webp",
+      "sha256": "5135148d2655907e254142cbfa955f3062562f948a016afe2db3fcb91e08bea1",
+      "mime_type": "image/webp",
+      "filename": "bento-edge-telemetry.webp",
+      "title": "Global Edge Telemetry",
+      "alt": "Edge network node map and latency telemetry visual"
+    },
+    {
+      "key": "devtools_pipeline",
+      "url": "assets/devtools-pipeline-preview.webp",
+      "sha256": "d0f8ed4d85e04077e9c123749ac2d77f69f5b61d152d46aa7d9c755dc32c034a",
+      "mime_type": "image/webp",
+      "filename": "devtools-pipeline-preview.webp",
+      "title": "WASM Build Pipeline",
+      "alt": "OpenDash sandbox build verification terminal and stages"
+    },
+    {
+      "key": "saas_preview",
+      "url": "assets/saas-analytics-overview.webp",
+      "sha256": "e9d061d6065dcbbb0e9bbd6fbbc5f86f1b4635c89d2a23b5276c5710400b60d5",
+      "mime_type": "image/webp",
+      "filename": "saas-analytics-overview.webp",
+      "title": "OpenDash SaaS Dashboard Preview",
+      "alt": "OpenDash analytics dashboard and deployment metrics"
+    }
+  ],
+  "document": {
+    "schema_version": 1,
+    "blocks": [
+      {
+        "id": "companymissioncareers-section-12",
+        "block_id": "core/section",
+        "props": {
+          "tag": "section",
+          "content_width": "wide",
+          "surface": "default",
+          "spacing_y": "lg",
+          "bg_gradient": "brand_soft"
+        },
+        "children": [
+          {
+            "id": "companymissioncareers-row-11",
+            "block_id": "core/row",
+            "props": {
+              "layout_mode": "grid_12",
+              "gap": 32,
+              "v_align": "center",
+              "stack_below": "md"
+            },
+            "children": [
+              {
+                "id": "companymissioncareers-column-8",
+                "block_id": "core/column",
+                "props": {
+                  "span": {
+                    "desktop": 6,
+                    "tablet": 12,
+                    "mobile": 12
+                  }
+                },
+                "children": [
+                  {
+                    "id": "companymissioncareers-stack-7",
+                    "block_id": "core/stack",
+                    "props": {
+                      "direction": "column",
+                      "gap": 20
+                    },
+                    "children": [
+                      {
+                        "id": "companymissioncareers-badge-1",
+                        "block_id": "core/badge",
+                        "props": {
+                          "text": "CLOUD TEMPLATE LIBRARY",
+                          "variant": "subtle",
+                          "tone": "primary",
+                          "icon": "sparkles"
+                        }
+                      },
+                      {
+                        "id": "companymissioncareers-heading-2",
+                        "block_id": "core/heading",
+                        "props": {
+                          "level": "h1",
+                          "text": "Launch polished Studio layouts in seconds.",
+                          "size": "5xl",
+                          "weight": "extrabold",
+                          "tracking": "tight",
+                          "line_height": "tight"
+                        }
+                      },
+                      {
+                        "id": "companymissioncareers-text-3",
+                        "block_id": "core/text",
+                        "props": {
+                          "content": "<p>Every Cloud Library template maps cleanly to local Core blocks and sideloaded media assets—ready to customize in Studio without vendor lock-in.</p>",
+                          "font_size": "lg",
+                          "tone": "lead",
+                          "max_width": "prose"
+                        }
+                      },
+                      {
+                        "id": "companymissioncareers-stack-6",
+                        "block_id": "core/stack",
+                        "props": {
+                          "direction": "row",
+                          "gap": 12,
+                          "wrap": true
+                        },
+                        "children": [
+                          {
+                            "id": "companymissioncareers-button-4",
+                            "block_id": "core/button",
+                            "props": {
+                              "link_source": "custom",
+                              "cta": {
+                                "url": "/download",
+                                "label": "Get Started",
+                                "new_tab": false,
+                                "nofollow": false
+                              },
+                              "variant": "primary",
+                              "size": "lg",
+                              "icon": "arrow-right",
+                              "icon_pos": "right"
+                            }
+                          },
+                          {
+                            "id": "companymissioncareers-button-5",
+                            "block_id": "core/button",
+                            "props": {
+                              "link_source": "custom",
+                              "cta": {
+                                "url": "/features",
+                                "label": "Explore Architecture",
+                                "new_tab": false,
+                                "nofollow": false
+                              },
+                              "variant": "outline",
+                              "size": "lg"
+                            }
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "id": "companymissioncareers-column-10",
+                "block_id": "core/column",
+                "props": {
+                  "span": {
+                    "desktop": 6,
+                    "tablet": 12,
+                    "mobile": 12
+                  }
+                },
+                "children": [
+                  {
+                    "id": "companymissioncareers-image-9",
+                    "block_id": "core/image",
+                    "props": {
+                      "image": "$media:saas_preview",
+                      "alt": "OpenDash Studio visual builder preview dashboard",
+                      "aspect_ratio": "16_9",
+                      "radius": "2xl"
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "companymissioncareers-section-17",
+        "block_id": "core/section",
+        "props": {
+          "tag": "section",
+          "content_width": "wide",
+          "surface": "default",
+          "spacing_y": "lg"
+        },
+        "children": [
+          {
+            "id": "companymissioncareers-stack-15",
+            "block_id": "core/stack",
+            "props": {
+              "direction": "column",
+              "gap": 10,
+              "align": "center",
+              "max_width": "md",
+              "center_box": true,
+              "padding": {
+                "top": 0,
+                "right": 0,
+                "bottom": 24,
+                "left": 0
+              }
+            },
+            "children": [
+              {
+                "id": "companymissioncareers-heading-13",
+                "block_id": "core/heading",
+                "props": {
+                  "level": "h2",
+                  "text": "Measured performance at every scale.",
+                  "size": "3xl",
+                  "weight": "bold",
+                  "align": "center"
+                }
+              },
+              {
+                "id": "companymissioncareers-text-14",
+                "block_id": "core/text",
+                "props": {
+                  "content": "<p>Verified benchmarks gathered across single-node deployments under sustained concurrency.</p>",
+                  "align": "center",
+                  "tone": "muted"
+                }
+              }
+            ]
+          },
+          {
+            "id": "companymissioncareers-stats-16",
+            "block_id": "core/stats",
+            "props": {
+              "columns": 4,
+              "variant": "cards",
+              "align": "center",
+              "items": [
+                {
+                  "value": "99.98",
+                  "prefix": "",
+                  "suffix": "%",
+                  "label": "Observed Uptime",
+                  "caption": "Rolling 12-month availability"
+                },
+                {
+                  "value": "14",
+                  "prefix": "<",
+                  "suffix": "ms",
+                  "label": "Cached SSR TTFB",
+                  "caption": "In-process SQLite WAL read"
+                },
+                {
+                  "value": "0",
+                  "prefix": "",
+                  "suffix": "px",
+                  "label": "Layout Overflow",
+                  "caption": "Verified 320px to 1440px"
+                },
+                {
+                  "value": "1",
+                  "prefix": "",
+                  "suffix": "file",
+                  "label": "Single Binary",
+                  "caption": "Zero external Node or PHP daemon"
+                }
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "id": "companymissioncareers-section-43",
+        "block_id": "core/section",
+        "props": {
+          "tag": "section",
+          "content_width": "wide",
+          "surface": "alt",
+          "spacing_y": "lg"
+        },
+        "children": [
+          {
+            "id": "companymissioncareers-stack-20",
+            "block_id": "core/stack",
+            "props": {
+              "direction": "column",
+              "gap": 12,
+              "align": "center",
+              "max_width": "md",
+              "center_box": true,
+              "padding": {
+                "top": 0,
+                "right": 0,
+                "bottom": 24,
+                "left": 0
+              }
+            },
+            "children": [
+              {
+                "id": "companymissioncareers-badge-18",
+                "block_id": "core/badge",
+                "props": {
+                  "text": "INTERACTIVE WORKFLOW",
+                  "variant": "subtle",
+                  "tone": "primary"
+                }
+              },
+              {
+                "id": "companymissioncareers-heading-19",
+                "block_id": "core/heading",
+                "props": {
+                  "level": "h2",
+                  "text": "Inspect every stage from draft to global release.",
+                  "size": "3xl",
+                  "weight": "bold",
+                  "align": "center"
+                }
+              }
+            ]
+          },
+          {
+            "id": "companymissioncareers-tabs-42",
+            "block_id": "core/tabs",
+            "props": {
+              "style": "pills",
+              "default_tab": 1,
+              "aria_label": "Product workflow stages"
+            },
+            "children": [
+              {
+                "id": "companymissioncareers-tab-panel-27",
+                "block_id": "core/tab-panel",
+                "props": {
+                  "title": "1. Compose in Studio",
+                  "icon": "sparkles"
+                },
+                "children": [
+                  {
+                    "id": "companymissioncareers-row-26",
+                    "block_id": "core/row",
+                    "props": {
+                      "layout_mode": "grid_12",
+                      "gap": 24,
+                      "v_align": "center",
+                      "stack_below": "md"
+                    },
+                    "children": [
+                      {
+                        "id": "companymissioncareers-column-23",
+                        "block_id": "core/column",
+                        "props": {
+                          "span": {
+                            "desktop": 5,
+                            "tablet": 12,
+                            "mobile": 12
+                          }
+                        },
+                        "children": [
+                          {
+                            "id": "companymissioncareers-heading-21",
+                            "block_id": "core/heading",
+                            "props": {
+                              "level": "h3",
+                              "text": "Visual token control without CSS clutter.",
+                              "size": "2xl",
+                              "weight": "bold"
+                            }
+                          },
+                          {
+                            "id": "companymissioncareers-text-22",
+                            "block_id": "core/text",
+                            "props": {
+                              "content": "<p>Adjust column spans, responsive typography, surfaces, and media right inside Studio with live iframe fidelity.</p>"
+                            }
+                          }
+                        ]
+                      },
+                      {
+                        "id": "companymissioncareers-column-25",
+                        "block_id": "core/column",
+                        "props": {
+                          "span": {
+                            "desktop": 7,
+                            "tablet": 12,
+                            "mobile": 12
+                          }
+                        },
+                        "children": [
+                          {
+                            "id": "companymissioncareers-image-24",
+                            "block_id": "core/image",
+                            "props": {
+                              "image": "$media:saas_preview",
+                              "alt": "Studio composer view",
+                              "aspect_ratio": "16_9",
+                              "radius": "xl"
+                            }
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "id": "companymissioncareers-tab-panel-34",
+                "block_id": "core/tab-panel",
+                "props": {
+                  "title": "2. Verify Contracts",
+                  "icon": "shield"
+                },
+                "children": [
+                  {
+                    "id": "companymissioncareers-row-33",
+                    "block_id": "core/row",
+                    "props": {
+                      "layout_mode": "grid_12",
+                      "gap": 24,
+                      "v_align": "center",
+                      "stack_below": "md"
+                    },
+                    "children": [
+                      {
+                        "id": "companymissioncareers-column-30",
+                        "block_id": "core/column",
+                        "props": {
+                          "span": {
+                            "desktop": 5,
+                            "tablet": 12,
+                            "mobile": 12
+                          }
+                        },
+                        "children": [
+                          {
+                            "id": "companymissioncareers-heading-28",
+                            "block_id": "core/heading",
+                            "props": {
+                              "level": "h3",
+                              "text": "Every save validates schema and CSP.",
+                              "size": "2xl",
+                              "weight": "bold"
+                            }
+                          },
+                          {
+                            "id": "companymissioncareers-text-29",
+                            "block_id": "core/text",
+                            "props": {
+                              "content": "<p>Block parents, URL protocols, and asset hashes pass typed verification before any draft hits storage.</p>"
+                            }
+                          }
+                        ]
+                      },
+                      {
+                        "id": "companymissioncareers-column-32",
+                        "block_id": "core/column",
+                        "props": {
+                          "span": {
+                            "desktop": 7,
+                            "tablet": 12,
+                            "mobile": 12
+                          }
+                        },
+                        "children": [
+                          {
+                            "id": "companymissioncareers-image-31",
+                            "block_id": "core/image",
+                            "props": {
+                              "image": "$media:devtools_pipeline",
+                              "alt": "Verification pipeline",
+                              "aspect_ratio": "16_9",
+                              "radius": "xl"
+                            }
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "id": "companymissioncareers-tab-panel-41",
+                "block_id": "core/tab-panel",
+                "props": {
+                  "title": "3. Monitor Edge",
+                  "icon": "globe"
+                },
+                "children": [
+                  {
+                    "id": "companymissioncareers-row-40",
+                    "block_id": "core/row",
+                    "props": {
+                      "layout_mode": "grid_12",
+                      "gap": 24,
+                      "v_align": "center",
+                      "stack_below": "md"
+                    },
+                    "children": [
+                      {
+                        "id": "companymissioncareers-column-37",
+                        "block_id": "core/column",
+                        "props": {
+                          "span": {
+                            "desktop": 5,
+                            "tablet": 12,
+                            "mobile": 12
+                          }
+                        },
+                        "children": [
+                          {
+                            "id": "companymissioncareers-heading-35",
+                            "block_id": "core/heading",
+                            "props": {
+                              "level": "h3",
+                              "text": "Instant ETag invalidation at edge.",
+                              "size": "2xl",
+                              "weight": "bold"
+                            }
+                          },
+                          {
+                            "id": "companymissioncareers-text-36",
+                            "block_id": "core/text",
+                            "props": {
+                              "content": "<p>Served cleanly behind Caddy or Cloudflare with sub-20ms median delivery and zero runtime sidecars.</p>"
+                            }
+                          }
+                        ]
+                      },
+                      {
+                        "id": "companymissioncareers-column-39",
+                        "block_id": "core/column",
+                        "props": {
+                          "span": {
+                            "desktop": 7,
+                            "tablet": 12,
+                            "mobile": 12
+                          }
+                        },
+                        "children": [
+                          {
+                            "id": "companymissioncareers-image-38",
+                            "block_id": "core/image",
+                            "props": {
+                              "image": "$media:bento_telemetry",
+                              "alt": "Edge telemetry view",
+                              "aspect_ratio": "4_3",
+                              "radius": "xl"
+                            }
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "companymissioncareers-section-48",
+        "block_id": "core/section",
+        "props": {
+          "tag": "section",
+          "content_width": "wide",
+          "surface": "alt",
+          "spacing_y": "lg"
+        },
+        "children": [
+          {
+            "id": "companymissioncareers-stack-47",
+            "block_id": "core/stack",
+            "props": {
+              "direction": "column",
+              "gap": 16
+            },
+            "children": [
+              {
+                "id": "companymissioncareers-badge-44",
+                "block_id": "core/badge",
+                "props": {
+                  "text": "WE ARE HIRING",
+                  "variant": "subtle",
+                  "tone": "primary",
+                  "icon": "users"
+                }
+              },
+              {
+                "id": "companymissioncareers-heading-45",
+                "block_id": "core/heading",
+                "props": {
+                  "level": "h2",
+                  "text": "Open engineering & design roles.",
+                  "size": "3xl",
+                  "weight": "bold"
+                }
+              },
+              {
+                "id": "companymissioncareers-spec-list-46",
+                "block_id": "core/spec-list",
+                "props": {
+                  "heading": "",
+                  "variant": "cards",
+                  "columns": 2,
+                  "items": [
+                    {
+                      "label": "Staff Systems Engineer (Rust)",
+                      "meta": "Remote / Singapore",
+                      "detail": "Own SQLite query performance, WASM sandboxing, and zero-copy SSR rendering.",
+                      "value": "Full-time",
+                      "highlight": true
+                    },
+                    {
+                      "label": "Design Systems Architect",
+                      "meta": "Remote / Europe",
+                      "detail": "Shape semantic Core tokens, responsive Bento geometry, and Studio UX flows.",
+                      "value": "Full-time",
+                      "highlight": true
+                    },
+                    {
+                      "label": "Developer Experience Engineer",
+                      "meta": "Remote / Global",
+                      "detail": "Build theme SDK ergonomics, MCP APIs, and end-to-end validation harnesses.",
+                      "value": "Full-time",
+                      "highlight": false
+                    },
+                    {
+                      "label": "Security & Release Lead",
+                      "meta": "Remote / US-East",
+                      "detail": "Drive cryptographic signing, TOTP/session hardening, and VPS upgrade paths.",
+                      "value": "Full-time",
+                      "highlight": false
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "companymissioncareers-section-59",
+        "block_id": "core/section",
+        "props": {
+          "tag": "section",
+          "content_width": "wide",
+          "surface": "default",
+          "spacing_y": "lg"
+        },
+        "children": [
+          {
+            "id": "companymissioncareers-stack-51",
+            "block_id": "core/stack",
+            "props": {
+              "direction": "column",
+              "gap": 10,
+              "align": "center",
+              "max_width": "md",
+              "center_box": true,
+              "padding": {
+                "top": 0,
+                "right": 0,
+                "bottom": 28,
+                "left": 0
+              }
+            },
+            "children": [
+              {
+                "id": "companymissioncareers-badge-49",
+                "block_id": "core/badge",
+                "props": {
+                  "text": "CUSTOMER STORIES",
+                  "variant": "subtle",
+                  "tone": "success",
+                  "icon": "star"
+                }
+              },
+              {
+                "id": "companymissioncareers-heading-50",
+                "block_id": "core/heading",
+                "props": {
+                  "level": "h2",
+                  "text": "Teams ship faster without giving up ownership.",
+                  "size": "3xl",
+                  "weight": "bold",
+                  "align": "center"
+                }
+              }
+            ]
+          },
+          {
+            "id": "companymissioncareers-row-58",
+            "block_id": "core/row",
+            "props": {
+              "layout_mode": "equal",
+              "columns": 3,
+              "gap": 24,
+              "v_align": "stretch",
+              "stack_below": "md"
+            },
+            "children": [
+              {
+                "id": "companymissioncareers-column-53",
+                "block_id": "core/column",
+                "props": {},
+                "children": [
+                  {
+                    "id": "companymissioncareers-testimonial-52",
+                    "block_id": "core/testimonial",
+                    "props": {
+                      "quote": "We consolidated six regional marketing sites onto one binary. Editors launch campaign pages from Cloud templates in ten minutes flat.",
+                      "author_name": "Elena Rostova",
+                      "author_role": "VP of Digital Experience",
+                      "company": "Northstar Systems",
+                      "avatar": "$media:avatar_elena",
+                      "rating": 5,
+                      "variant": "card"
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "companymissioncareers-column-55",
+                "block_id": "core/column",
+                "props": {},
+                "children": [
+                  {
+                    "id": "companymissioncareers-testimonial-54",
+                    "block_id": "core/testimonial",
+                    "props": {
+                      "quote": "Sideloading images and enforcing strict block contracts eliminated every broken mobile layout across our product docs.",
+                      "author_name": "Minh Tran",
+                      "author_role": "Staff Platform Engineer",
+                      "company": "Lattice Ops",
+                      "avatar": "$media:avatar_minh",
+                      "rating": 5,
+                      "variant": "card"
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "companymissioncareers-column-57",
+                "block_id": "core/column",
+                "props": {},
+                "children": [
+                  {
+                    "id": "companymissioncareers-testimonial-56",
+                    "block_id": "core/testimonial",
+                    "props": {
+                      "quote": "Our agency switched from heavy page builders to Token-First Core patterns. Client handoff and audits now take hours, not weeks.",
+                      "author_name": "Marcus Klein",
+                      "author_role": "Design Systems Lead",
+                      "company": "Veridian Lab",
+                      "avatar": "$media:avatar_marcus",
+                      "rating": 5,
+                      "variant": "card"
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "companymissioncareers-section-79",
+        "block_id": "core/section",
+        "props": {
+          "tag": "section",
+          "content_width": "wide",
+          "surface": "default",
+          "spacing_y": "lg"
+        },
+        "children": [
+          {
+            "id": "companymissioncareers-row-78",
+            "block_id": "core/row",
+            "props": {
+              "layout_mode": "grid_12",
+              "gap": 32,
+              "v_align": "start",
+              "stack_below": "md"
+            },
+            "children": [
+              {
+                "id": "companymissioncareers-column-65",
+                "block_id": "core/column",
+                "props": {
+                  "span": {
+                    "desktop": 4,
+                    "tablet": 12,
+                    "mobile": 12
+                  }
+                },
+                "children": [
+                  {
+                    "id": "companymissioncareers-stack-64",
+                    "block_id": "core/stack",
+                    "props": {
+                      "direction": "column",
+                      "gap": 16
+                    },
+                    "children": [
+                      {
+                        "id": "companymissioncareers-badge-60",
+                        "block_id": "core/badge",
+                        "props": {
+                          "text": "QUESTIONS & ANSWERS",
+                          "variant": "subtle",
+                          "tone": "neutral",
+                          "icon": "help-circle"
+                        }
+                      },
+                      {
+                        "id": "companymissioncareers-heading-61",
+                        "block_id": "core/heading",
+                        "props": {
+                          "level": "h2",
+                          "text": "Clear answers before your team switches.",
+                          "size": "3xl",
+                          "weight": "bold"
+                        }
+                      },
+                      {
+                        "id": "companymissioncareers-text-62",
+                        "block_id": "core/text",
+                        "props": {
+                          "content": "<p>Need help planning a theme migration or custom block mapping? Our engineers publish full runbooks.</p>",
+                          "tone": "muted"
+                        }
+                      },
+                      {
+                        "id": "companymissioncareers-button-63",
+                        "block_id": "core/button",
+                        "props": {
+                          "link_source": "custom",
+                          "cta": {
+                            "url": "/docs",
+                            "label": "Open Documentation",
+                            "new_tab": false,
+                            "nofollow": false
+                          },
+                          "variant": "outline",
+                          "icon": "book-open",
+                          "icon_pos": "left"
+                        }
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "id": "companymissioncareers-column-77",
+                "block_id": "core/column",
+                "props": {
+                  "span": {
+                    "desktop": 8,
+                    "tablet": 12,
+                    "mobile": 12
+                  }
+                },
+                "children": [
+                  {
+                    "id": "companymissioncareers-accordion-76",
+                    "block_id": "core/accordion",
+                    "props": {
+                      "style": "bordered",
+                      "allow_multiple": false,
+                      "open_first": true
+                    },
+                    "children": [
+                      {
+                        "id": "companymissioncareers-accordion-item-67",
+                        "block_id": "core/accordion-item",
+                        "props": {
+                          "title": "Do Cloud Library templates lock me into one specific theme?",
+                          "open_by_default": true
+                        },
+                        "children": [
+                          {
+                            "id": "companymissioncareers-text-66",
+                            "block_id": "core/text",
+                            "props": {
+                              "content": "<p>No. Every Cloud template uses semantic Core blocks styled through your active theme tokens, so you can change themes anytime cleanly.</p>"
+                            }
+                          }
+                        ]
+                      },
+                      {
+                        "id": "companymissioncareers-accordion-item-69",
+                        "block_id": "core/accordion-item",
+                        "props": {
+                          "title": "How are remote images imported into my own server?",
+                          "open_by_default": false
+                        },
+                        "children": [
+                          {
+                            "id": "companymissioncareers-text-68",
+                            "block_id": "core/text",
+                            "props": {
+                              "content": "<p>All assets are verified against SHA-256 digests during import, stored in your local media library, and deduplicated automatically.</p>"
+                            }
+                          }
+                        ]
+                      },
+                      {
+                        "id": "companymissioncareers-accordion-item-71",
+                        "block_id": "core/accordion-item",
+                        "props": {
+                          "title": "What happens to existing pages when a template is updated?",
+                          "open_by_default": false
+                        },
+                        "children": [
+                          {
+                            "id": "companymissioncareers-text-70",
+                            "block_id": "core/text",
+                            "props": {
+                              "content": "<p>Templates import as independent copies into My Patterns or Draft Pages, ensuring your published pages never change unexpectedly.</p>"
+                            }
+                          }
+                        ]
+                      },
+                      {
+                        "id": "companymissioncareers-accordion-item-73",
+                        "block_id": "core/accordion-item",
+                        "props": {
+                          "title": "Can I combine multiple sections on one landing page?",
+                          "open_by_default": false
+                        },
+                        "children": [
+                          {
+                            "id": "companymissioncareers-text-72",
+                            "block_id": "core/text",
+                            "props": {
+                              "content": "<p>Yes. Use Insert a copy right inside Studio to stack heroes, Bento grids, pricing tiers, and FAQs in any order.</p>"
+                            }
+                          }
+                        ]
+                      },
+                      {
+                        "id": "companymissioncareers-accordion-item-75",
+                        "block_id": "core/accordion-item",
+                        "props": {
+                          "title": "Do interactive components work under strict Content Security Policy?",
+                          "open_by_default": false
+                        },
+                        "children": [
+                          {
+                            "id": "companymissioncareers-text-74",
+                            "block_id": "core/text",
+                            "props": {
+                              "content": "<p>Yes. Accordions, tabs, sliders, and countdown timers use pure core scripts verified under strict zero-inline-script CSP.</p>"
+                            }
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}

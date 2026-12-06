@@ -1,0 +1,222 @@
+{
+  "schema_version": 1,
+  "slug": "pricing-studio-retainer",
+  "title": "Split Studio Retainer & Plans",
+  "kind": "section",
+  "category": "pricing",
+  "collection": "editorial-studio",
+  "tags": [
+    "pricing",
+    "agency",
+    "retainer"
+  ],
+  "description": "4/8 asymmetric engagement section pairing advisory context with Sprint and Partner retainer cards.",
+  "preview_url": "previews/pricing-studio-retainer.webp",
+  "mobile_preview_url": "previews/pricing-studio-retainer-mobile.webp",
+  "min_cms_version": "0.1.0",
+  "updated_at": "2026-12-06T00:00:00Z",
+  "assets": [],
+  "document": {
+    "schema_version": 1,
+    "blocks": [
+      {
+        "id": "pricingstudioretainer-section-14",
+        "block_id": "core/section",
+        "props": {
+          "tag": "section",
+          "content_width": "wide",
+          "surface": "default",
+          "spacing_y": "lg"
+        },
+        "children": [
+          {
+            "id": "pricingstudioretainer-row-13",
+            "block_id": "core/row",
+            "props": {
+              "layout_mode": "grid_12",
+              "gap": 28,
+              "v_align": "start",
+              "stack_below": "lg"
+            },
+            "children": [
+              {
+                "id": "pricingstudioretainer-column-6",
+                "block_id": "core/column",
+                "props": {
+                  "span": {
+                    "desktop": 4,
+                    "tablet": 12,
+                    "mobile": 12
+                  }
+                },
+                "children": [
+                  {
+                    "id": "pricingstudioretainer-stack-5",
+                    "block_id": "core/stack",
+                    "props": {
+                      "direction": "column",
+                      "gap": 16
+                    },
+                    "children": [
+                      {
+                        "id": "pricingstudioretainer-badge-1",
+                        "block_id": "core/badge",
+                        "props": {
+                          "text": "ENGAGEMENT MODELS",
+                          "variant": "eyebrow",
+                          "tone": "neutral"
+                        }
+                      },
+                      {
+                        "id": "pricingstudioretainer-heading-2",
+                        "block_id": "core/heading",
+                        "props": {
+                          "level": "h2",
+                          "text": "Focused sprints or embedded design partnership.",
+                          "size": "3xl",
+                          "weight": "bold"
+                        }
+                      },
+                      {
+                        "id": "pricingstudioretainer-text-3",
+                        "block_id": "core/text",
+                        "props": {
+                          "content": "<p>Clear weekly deliverables, token-documented handoffs, and zero hourly billing surprises.</p>",
+                          "tone": "muted"
+                        }
+                      },
+                      {
+                        "id": "pricingstudioretainer-button-4",
+                        "block_id": "core/button",
+                        "props": {
+                          "link_source": "custom",
+                          "cta": {
+                            "url": "/contact",
+                            "label": "Schedule Intro Call",
+                            "new_tab": false,
+                            "nofollow": false
+                          },
+                          "variant": "outline",
+                          "icon": "calendar",
+                          "icon_pos": "left"
+                        }
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "id": "pricingstudioretainer-column-12",
+                "block_id": "core/column",
+                "props": {
+                  "span": {
+                    "desktop": 8,
+                    "tablet": 12,
+                    "mobile": 12
+                  }
+                },
+                "children": [
+                  {
+                    "id": "pricingstudioretainer-row-11",
+                    "block_id": "core/row",
+                    "props": {
+                      "layout_mode": "equal",
+                      "columns": 2,
+                      "gap": 24,
+                      "v_align": "stretch",
+                      "stack_below": "md"
+                    },
+                    "children": [
+                      {
+                        "id": "pricingstudioretainer-column-8",
+                        "block_id": "core/column",
+                        "props": {},
+                        "children": [
+                          {
+                            "id": "pricingstudioretainer-pricing-card-7",
+                            "block_id": "core/pricing-card",
+                            "props": {
+                              "name": "Brand Launch Sprint",
+                              "badge": "4 Weeks",
+                              "price": "$8,500",
+                              "period": "/ fixed",
+                              "description": "Custom design tokens, flagship landing system, and team Studio training.",
+                              "features": [
+                                {
+                                  "text": "Token & typography system",
+                                  "included": true
+                                },
+                                {
+                                  "text": "Up to 8 bespoke page starters",
+                                  "included": true
+                                },
+                                {
+                                  "text": "Responsive Chrome QA sweep",
+                                  "included": true
+                                }
+                              ],
+                              "cta": {
+                                "url": "/contact",
+                                "label": "Book Sprint",
+                                "new_tab": false,
+                                "nofollow": false
+                              },
+                              "cta_variant": "primary",
+                              "featured": false,
+                              "tone": "muted"
+                            }
+                          }
+                        ]
+                      },
+                      {
+                        "id": "pricingstudioretainer-column-10",
+                        "block_id": "core/column",
+                        "props": {},
+                        "children": [
+                          {
+                            "id": "pricingstudioretainer-pricing-card-9",
+                            "block_id": "core/pricing-card",
+                            "props": {
+                              "name": "Studio Partner",
+                              "badge": "Quarterly",
+                              "price": "$5,400",
+                              "period": "/ month",
+                              "description": "Continuous pattern expansion, experiments, and performance optimization.",
+                              "features": [
+                                {
+                                  "text": "Weekly pattern library drops",
+                                  "included": true
+                                },
+                                {
+                                  "text": "Direct designer & engineer access",
+                                  "included": true
+                                },
+                                {
+                                  "text": "Core upgrade compatibility QA",
+                                  "included": true
+                                }
+                              ],
+                              "cta": {
+                                "url": "/contact",
+                                "label": "Apply for Slot",
+                                "new_tab": false,
+                                "nofollow": false
+                              },
+                              "cta_variant": "contrast",
+                              "featured": true,
+                              "tone": "contrast"
+                            }
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}

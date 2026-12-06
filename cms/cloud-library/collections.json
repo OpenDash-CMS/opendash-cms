@@ -2,6 +2,26 @@
   {
     "key": "token-first-starter",
     "label": "Token-First Starter",
-    "description": "Theme-agnostic portable templates using Core semantic tokens."
+    "description": "Theme-agnostic portable foundations using semantic Core design tokens."
+  },
+  {
+    "key": "bento-saas",
+    "label": "Bento SaaS",
+    "description": "High-craft product launches, asymmetric Bento layouts, tabs, and tier pricing."
+  },
+  {
+    "key": "editorial-studio",
+    "label": "Editorial Studio",
+    "description": "Typographic hero compositions, agency portfolios, and longform narratives."
+  },
+  {
+    "key": "commerce-hospitality",
+    "label": "Commerce & Hospitality",
+    "description": "Flagship object storytelling, visual galleries, menus, and tactile craft pages."
+  },
+  {
+    "key": "enterprise-platform",
+    "label": "Enterprise Platform",
+    "description": "Infrastructure SLAs, trust matrices, compliance specs, and security workflows."
   }
 ]

@@ -1,0 +1,548 @@
+{
+  "schema_version": 1,
+  "slug": "hospitality-dining-house",
+  "title": "Boutique Dining & Tasting House",
+  "kind": "page",
+  "category": "landing",
+  "collection": "commerce-hospitality",
+  "tags": [
+    "landing",
+    "hospitality",
+    "restaurant",
+    "full-page"
+  ],
+  "description": "Warm hospitality experience featuring Contrast Culinary Hero, Seasonal Tasting Menu, Lightbox Exhibits, Guest Reviews, and CTA Banner.",
+  "preview_url": "previews/hospitality-dining-house.webp",
+  "mobile_preview_url": "previews/hospitality-dining-house-mobile.webp",
+  "min_cms_version": "0.1.0",
+  "updated_at": "2026-12-06T00:00:00Z",
+  "assets": [
+    {
+      "key": "avatar_elena",
+      "url": "assets/avatar-elena.webp",
+      "sha256": "6a4dd6ea45fe8bcbaa00d91ab806261a04715bc25a40970cce22381e7e72504b",
+      "mime_type": "image/webp",
+      "filename": "avatar-elena.webp",
+      "title": "Elena Rostova",
+      "alt": "Portrait of Elena Rostova"
+    },
+    {
+      "key": "commerce_object",
+      "url": "assets/commerce-flagship-object.webp",
+      "sha256": "52af8e7a95371d9a84d0972846f8a9a08903987bdece9e77aa8455d6b7833aa3",
+      "mime_type": "image/webp",
+      "filename": "commerce-flagship-object.webp",
+      "title": "Flagship Acoustic Hardware",
+      "alt": "Matte anodized studio acoustic hardware on travertine plinth"
+    },
+    {
+      "key": "hospitality_table",
+      "url": "assets/hospitality-culinary-table.webp",
+      "sha256": "6efb5db9c5f65e92293283b5c65ba306bb17da353248ceb990cd403476cd48d2",
+      "mime_type": "image/webp",
+      "filename": "hospitality-culinary-table.webp",
+      "title": "Seasonal Tasting Course",
+      "alt": "Artisanal stoneware plating and botanical dining table"
+    },
+    {
+      "key": "studio_editorial",
+      "url": "assets/studio-architecture-editorial.webp",
+      "sha256": "6cd377bfee719d84687b18044f895162f7c4371429fc489dd8fb2da12f716f3c",
+      "mime_type": "image/webp",
+      "filename": "studio-architecture-editorial.webp",
+      "title": "Architectural Monograph",
+      "alt": "Sunlit travertine architectural arch composition"
+    }
+  ],
+  "document": {
+    "schema_version": 1,
+    "blocks": [
+      {
+        "id": "hospitalitydininghouse-section-12",
+        "block_id": "core/section",
+        "props": {
+          "tag": "section",
+          "content_width": "wide",
+          "surface": "contrast",
+          "text_scheme": "light",
+          "spacing_y": "xl",
+          "bg_gradient": "radial_spotlight"
+        },
+        "children": [
+          {
+            "id": "hospitalitydininghouse-row-11",
+            "block_id": "core/row",
+            "props": {
+              "layout_mode": "grid_12",
+              "gap": 32,
+              "v_align": "center",
+              "stack_below": "md"
+            },
+            "children": [
+              {
+                "id": "hospitalitydininghouse-column-8",
+                "block_id": "core/column",
+                "props": {
+                  "span": {
+                    "desktop": 6,
+                    "tablet": 12,
+                    "mobile": 12
+                  }
+                },
+                "children": [
+                  {
+                    "id": "hospitalitydininghouse-stack-7",
+                    "block_id": "core/stack",
+                    "props": {
+                      "direction": "column",
+                      "gap": 20
+                    },
+                    "children": [
+                      {
+                        "id": "hospitalitydininghouse-badge-1",
+                        "block_id": "core/badge",
+                        "props": {
+                          "text": "OPEN FOR AUTUMN RESERVATIONS",
+                          "variant": "outline",
+                          "tone": "warning",
+                          "icon": "map-pin"
+                        }
+                      },
+                      {
+                        "id": "hospitalitydininghouse-heading-2",
+                        "block_id": "core/heading",
+                        "props": {
+                          "level": "h1",
+                          "text": "Open-fire coastal cuisine rooted in local harvests.",
+                          "size": "display",
+                          "weight": "bold",
+                          "line_height": "tight"
+                        }
+                      },
+                      {
+                        "id": "hospitalitydininghouse-text-3",
+                        "block_id": "core/text",
+                        "props": {
+                          "content": "<p>Seven courses evolving weekly around coastal fisheries, fermented botanicals, and hearth embers.</p>",
+                          "font_size": "lg",
+                          "max_width": "prose"
+                        }
+                      },
+                      {
+                        "id": "hospitalitydininghouse-stack-6",
+                        "block_id": "core/stack",
+                        "props": {
+                          "direction": "row",
+                          "gap": 12,
+                          "wrap": true
+                        },
+                        "children": [
+                          {
+                            "id": "hospitalitydininghouse-button-4",
+                            "block_id": "core/button",
+                            "props": {
+                              "link_source": "custom",
+                              "cta": {
+                                "url": "#menu",
+                                "label": "Explore Autumn Menu",
+                                "new_tab": false,
+                                "nofollow": false
+                              },
+                              "variant": "contrast",
+                              "size": "lg",
+                              "icon": "arrow-down",
+                              "icon_pos": "right"
+                            }
+                          },
+                          {
+                            "id": "hospitalitydininghouse-button-5",
+                            "block_id": "core/button",
+                            "props": {
+                              "link_source": "custom",
+                              "cta": {
+                                "url": "/contact",
+                                "label": "Reserve Table",
+                                "new_tab": false,
+                                "nofollow": false
+                              },
+                              "variant": "outline",
+                              "size": "lg"
+                            }
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "id": "hospitalitydininghouse-column-10",
+                "block_id": "core/column",
+                "props": {
+                  "span": {
+                    "desktop": 6,
+                    "tablet": 12,
+                    "mobile": 12
+                  }
+                },
+                "children": [
+                  {
+                    "id": "hospitalitydininghouse-image-9",
+                    "block_id": "core/image",
+                    "props": {
+                      "image": "$media:hospitality_table",
+                      "alt": "Seasonal tasting dish on handmade stoneware",
+                      "aspect_ratio": "4_3",
+                      "radius": "2xl"
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "hospitalitydininghouse-section-17",
+        "block_id": "core/section",
+        "props": {
+          "tag": "section",
+          "content_width": "wide",
+          "surface": "alt",
+          "spacing_y": "lg"
+        },
+        "children": [
+          {
+            "id": "hospitalitydininghouse-stack-16",
+            "block_id": "core/stack",
+            "props": {
+              "direction": "column",
+              "gap": 20
+            },
+            "children": [
+              {
+                "id": "hospitalitydininghouse-badge-13",
+                "block_id": "core/badge",
+                "props": {
+                  "text": "AUTUMN TASTING",
+                  "variant": "eyebrow",
+                  "tone": "warning"
+                }
+              },
+              {
+                "id": "hospitalitydininghouse-heading-14",
+                "block_id": "core/heading",
+                "props": {
+                  "level": "h2",
+                  "text": "Curated seasonal tasting & cellar pairings.",
+                  "size": "3xl",
+                  "weight": "bold"
+                }
+              },
+              {
+                "id": "hospitalitydininghouse-spec-list-15",
+                "block_id": "core/spec-list",
+                "props": {
+                  "heading": "",
+                  "variant": "menu",
+                  "columns": 2,
+                  "items": [
+                    {
+                      "label": "Charred Maitake & Black Garlic",
+                      "meta": "First Course",
+                      "detail": "Smoked kombu broth, crispy shallot lace, cold-pressed herb oil.",
+                      "value": "$24",
+                      "highlight": true
+                    },
+                    {
+                      "label": "Hokkaido Scallop Crudo",
+                      "meta": "Raw Bar",
+                      "detail": "Yuzu kosho vinaigrette, pickled green plum, puffed buckwheat.",
+                      "value": "$29",
+                      "highlight": false
+                    },
+                    {
+                      "label": "Dry-Aged Duck Breast",
+                      "meta": "Hearth Main",
+                      "detail": "Sour cherry reduction, braised fennel bulb, toasted cacao nib.",
+                      "value": "$48",
+                      "highlight": true
+                    },
+                    {
+                      "label": "Wild Sea Bass en Papillote",
+                      "meta": "Coastal Main",
+                      "detail": "Meyer lemon verbena butter, baby leek, heirloom fingerlings.",
+                      "value": "$44",
+                      "highlight": false
+                    },
+                    {
+                      "label": "Roasted Figs & Buckwheat Honey",
+                      "meta": "Dessert",
+                      "detail": "Cultured crème fraîche gelato, flaky sea salt.",
+                      "value": "$18",
+                      "highlight": false
+                    },
+                    {
+                      "label": "Sommelier Cellar Flight",
+                      "meta": "Pairing",
+                      "detail": "Five low-intervention pours matched across savory and sweet courses.",
+                      "value": "$65",
+                      "highlight": false
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "hospitalitydininghouse-section-22",
+        "block_id": "core/section",
+        "props": {
+          "tag": "section",
+          "content_width": "wide",
+          "surface": "default",
+          "spacing_y": "lg"
+        },
+        "children": [
+          {
+            "id": "hospitalitydininghouse-stack-20",
+            "block_id": "core/stack",
+            "props": {
+              "direction": "column",
+              "gap": 10,
+              "align": "start",
+              "padding": {
+                "top": 0,
+                "right": 0,
+                "bottom": 24,
+                "left": 0
+              }
+            },
+            "children": [
+              {
+                "id": "hospitalitydininghouse-badge-18",
+                "block_id": "core/badge",
+                "props": {
+                  "text": "SELECTED EXHIBITS",
+                  "variant": "eyebrow",
+                  "tone": "neutral"
+                }
+              },
+              {
+                "id": "hospitalitydininghouse-heading-19",
+                "block_id": "core/heading",
+                "props": {
+                  "level": "h2",
+                  "text": "Tactile craft across space, hardware, and table.",
+                  "size": "3xl",
+                  "weight": "bold"
+                }
+              }
+            ]
+          },
+          {
+            "id": "hospitalitydininghouse-gallery-21",
+            "block_id": "core/gallery",
+            "props": {
+              "images": [
+                "$media:studio_editorial",
+                "$media:commerce_object",
+                "$media:hospitality_table"
+              ],
+              "captions": "Sunlit limestone gallery & spatial design study\nPrecision anodized acoustic hardware Series 01\nSeasonal stoneware plating & botanical table craft",
+              "layout": "grid",
+              "columns": "3",
+              "gap": "24",
+              "aspect_ratio": "4_3",
+              "radius": "xl",
+              "lightbox": true,
+              "show_captions": true
+            }
+          }
+        ]
+      },
+      {
+        "id": "hospitalitydininghouse-section-26",
+        "block_id": "core/section",
+        "props": {
+          "tag": "section",
+          "content_width": "boxed",
+          "surface": "alt",
+          "spacing_y": "xl"
+        },
+        "children": [
+          {
+            "id": "hospitalitydininghouse-stack-25",
+            "block_id": "core/stack",
+            "props": {
+              "direction": "column",
+              "gap": 28
+            },
+            "children": [
+              {
+                "id": "hospitalitydininghouse-testimonial-23",
+                "block_id": "core/testimonial",
+                "props": {
+                  "quote": "Moving our flagship publication onto a single-binary CMS cut infrastructure complexity by eighty percent while giving our designers true typographic authority.",
+                  "author_name": "Elena Rostova",
+                  "author_role": "Creative Director",
+                  "company": "Monograph Press",
+                  "avatar": "$media:avatar_elena",
+                  "rating": 0,
+                  "variant": "editorial"
+                }
+              },
+              {
+                "id": "hospitalitydininghouse-stats-24",
+                "block_id": "core/stats",
+                "props": {
+                  "columns": 3,
+                  "variant": "minimal",
+                  "align": "center",
+                  "items": [
+                    {
+                      "value": "-80%",
+                      "prefix": "",
+                      "suffix": "",
+                      "label": "Ops Overhead",
+                      "caption": "Compared to multi-service CMS"
+                    },
+                    {
+                      "value": "3.4s",
+                      "prefix": "",
+                      "suffix": "",
+                      "label": "Fastest LCP",
+                      "caption": "Global p75 across mobile"
+                    },
+                    {
+                      "value": "42",
+                      "prefix": "",
+                      "suffix": "",
+                      "label": "Reusable Patterns",
+                      "caption": "Maintained by 1 designer"
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "hospitalitydininghouse-section-35",
+        "block_id": "core/section",
+        "props": {
+          "tag": "section",
+          "content_width": "wide",
+          "surface": "default",
+          "spacing_y": "lg"
+        },
+        "children": [
+          {
+            "id": "hospitalitydininghouse-banner-34",
+            "block_id": "core/banner",
+            "props": {
+              "tone": "contrast",
+              "bg_gradient": "contrast_glow",
+              "min_height": 360,
+              "content_layout": "stacked",
+              "v_align": "center",
+              "h_align": "center",
+              "text_scheme": "light",
+              "radius": "2xl"
+            },
+            "children": [
+              {
+                "id": "hospitalitydininghouse-badge-27",
+                "block_id": "core/badge",
+                "props": {
+                  "text": "V2 GENERAL AVAILABILITY",
+                  "variant": "outline",
+                  "tone": "contrast",
+                  "icon": "clock"
+                }
+              },
+              {
+                "id": "hospitalitydininghouse-heading-28",
+                "block_id": "core/heading",
+                "props": {
+                  "level": "h2",
+                  "text": "Ready to launch on a single binary?",
+                  "size": "4xl",
+                  "weight": "bold",
+                  "align": "center"
+                }
+              },
+              {
+                "id": "hospitalitydininghouse-text-29",
+                "block_id": "core/text",
+                "props": {
+                  "content": "<p>Reserve your team migration slot and deploy full Token-First patterns in minutes.</p>",
+                  "align": "center",
+                  "max_width": "prose"
+                }
+              },
+              {
+                "id": "hospitalitydininghouse-countdown-30",
+                "block_id": "core/countdown",
+                "props": {
+                  "target_datetime": "2030-06-15T16:00:00Z",
+                  "label": "Release window opens in",
+                  "expired_text": "Now available for production download",
+                  "variant": "pills",
+                  "align": "center"
+                }
+              },
+              {
+                "id": "hospitalitydininghouse-stack-33",
+                "block_id": "core/stack",
+                "props": {
+                  "direction": "row",
+                  "gap": 12,
+                  "justify": "center",
+                  "wrap": true
+                },
+                "children": [
+                  {
+                    "id": "hospitalitydininghouse-button-31",
+                    "block_id": "core/button",
+                    "props": {
+                      "link_source": "custom",
+                      "cta": {
+                        "url": "/download",
+                        "label": "Get Started Free",
+                        "new_tab": false,
+                        "nofollow": false
+                      },
+                      "variant": "contrast",
+                      "size": "lg",
+                      "icon": "arrow-right",
+                      "icon_pos": "right"
+                    }
+                  },
+                  {
+                    "id": "hospitalitydininghouse-button-32",
+                    "block_id": "core/button",
+                    "props": {
+                      "link_source": "custom",
+                      "cta": {
+                        "url": "/templates",
+                        "label": "Browse Templates",
+                        "new_tab": false,
+                        "nofollow": false
+                      },
+                      "variant": "outline",
+                      "size": "lg"
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}

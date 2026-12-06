@@ -18,7 +18,7 @@ MAX_ITEMS = 1000
 MAX_ASSETS = 24
 MAX_MEDIA_BYTES = 8 * 1024 * 1024
 ALLOWED_MIMES = {"image/webp", "image/png", "image/jpeg"}
-MEDIA_PROP_KEYS = {"image", "bg_image", "avatar", "logo", "logo_inverse", "poster", "media", "media_id"}
+MEDIA_PROP_KEYS = {"image", "images", "bg_image", "avatar", "logo", "logo_inverse", "poster", "media", "media_id"}
 
 FORBIDDEN_CLOUD_BLOCKS = frozenset({
     "core/pattern-ref",
