@@ -1,0 +1,12 @@
+[
+  {
+    "key": "hero",
+    "label": "Hero Sections",
+    "description": "Above-the-fold hero layouts built with portable Core blocks."
+  },
+  {
+    "key": "landing",
+    "label": "Landing Pages",
+    "description": "Complete multi-section page starters built for OpenDash Studio."
+  }
+]

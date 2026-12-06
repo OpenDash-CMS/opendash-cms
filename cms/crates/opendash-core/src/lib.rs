@@ -6,6 +6,7 @@ pub mod block_schema;
 pub mod blueprint;
 pub mod builder;
 pub mod builder_blocks;
+pub mod cloud_library;
 pub mod contact;
 pub mod content;
 pub mod field_schema;

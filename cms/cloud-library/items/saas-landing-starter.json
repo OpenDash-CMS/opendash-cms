@@ -1,0 +1,168 @@
+{
+  "schema_version": 1,
+  "slug": "saas-landing-starter",
+  "title": "SaaS Product Landing Starter",
+  "kind": "page",
+  "category": "landing",
+  "collection": "token-first-starter",
+  "tags": ["landing", "saas", "full-page"],
+  "description": "Complete multi-section landing page with hero split, capability highlights, and product visual.",
+  "preview_url": "previews/saas-landing-starter.webp",
+  "mobile_preview_url": "previews/saas-landing-starter.webp",
+  "min_cms_version": "0.1.0",
+  "updated_at": "2026-12-06T00:00:00Z",
+  "assets": [
+    {
+      "key": "hero_preview",
+      "url": "assets/sample-dashboard-preview.webp",
+      "sha256": "39cc0148aba7005731ff46109a5146e388731bb0a51bbe5310eea6c5710ba6d4",
+      "mime_type": "image/webp",
+      "filename": "sample-dashboard-preview.webp",
+      "title": "OpenDash Product Workspace",
+      "alt": "OpenDash SaaS workspace layout preview"
+    }
+  ],
+  "document": {
+    "schema_version": 1,
+    "blocks": [
+      {
+        "id": "saas-sec-hero",
+        "block_id": "core/section",
+        "props": {
+          "tag": "section",
+          "content_width": "wide"
+        },
+        "children": [
+          {
+            "id": "saas-row-hero",
+            "block_id": "core/row",
+            "props": {
+              "columns": 2,
+              "gap": 8
+            },
+            "children": [
+              {
+                "id": "saas-col-copy",
+                "block_id": "core/column",
+                "props": {
+                  "span": 6
+                },
+                "children": [
+                  {
+                    "id": "saas-badge",
+                    "block_id": "core/badge",
+                    "props": {
+                      "text": "FULL PAGE STARTER"
+                    }
+                  },
+                  {
+                    "id": "saas-heading",
+                    "block_id": "core/heading",
+                    "props": {
+                      "text": "One binary CMS built for product teams."
+                    }
+                  },
+                  {
+                    "id": "saas-intro",
+                    "block_id": "core/text",
+                    "props": {
+                      "content": "Create structured landing pages with portable Core blocks, clean responsive containers, and automatic local media deduplication."
+                    }
+                  },
+                  {
+                    "id": "saas-cta",
+                    "block_id": "core/button",
+                    "props": {
+                      "link_source": "custom",
+                      "variant": "primary",
+                      "cta": {
+                        "url": "/features",
+                        "label": "Explore Features",
+                        "new_tab": false,
+                        "nofollow": false
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "saas-col-media",
+                "block_id": "core/column",
+                "props": {
+                  "span": 6
+                },
+                "children": [
+                  {
+                    "id": "saas-hero-image",
+                    "block_id": "core/image",
+                    "props": {
+                      "image": "$media:hero_preview",
+                      "alt": "OpenDash SaaS workspace layout preview"
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "saas-sec-features",
+        "block_id": "core/section",
+        "props": {
+          "tag": "section",
+          "content_width": "wide"
+        },
+        "children": [
+          {
+            "id": "saas-row-features",
+            "block_id": "core/row",
+            "props": {
+              "columns": 1,
+              "gap": 6
+            },
+            "children": [
+              {
+                "id": "saas-col-features",
+                "block_id": "core/column",
+                "props": {
+                  "span": 12
+                },
+                "children": [
+                  {
+                    "id": "saas-features-heading",
+                    "block_id": "core/heading",
+                    "props": {
+                      "text": "Everything included out of the box"
+                    }
+                  },
+                  {
+                    "id": "saas-feature-list",
+                    "block_id": "core/feature-list",
+                    "props": {
+                      "columns": 3,
+                      "items": [
+                        {
+                          "title": "Portable Block AST",
+                          "description": "Switch themes at any time while keeping every section intact."
+                        },
+                        {
+                          "title": "Local Media Sideload",
+                          "description": "Cloud images download into your local media library on import."
+                        },
+                        {
+                          "title": "Safe Draft Imports",
+                          "description": "Every full-page import lands in draft status for review first."
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -35168,6 +35168,174 @@ msgstr ""
 msgid "Wide (56rem)"
 msgstr ""
 
+msgid "Cloud Template Library is temporarily unavailable in Safe Mode or by configuration."
+msgstr ""
+
+msgid "Cloud Library base URL is invalid or must use HTTPS."
+msgstr ""
+
+msgid "Cloud Library URL resolves to a forbidden network address."
+msgstr ""
+
+msgid "Cloud Library URL is outside the configured trusted origin."
+msgstr ""
+
+msgid "Failed to connect to the Cloud Template Library."
+msgstr ""
+
+msgid "The Cloud Template Library returned an invalid response."
+msgstr ""
+
+msgid "The Cloud Template Library response exceeded the size limit."
+msgstr ""
+
+msgid "The Cloud Template Library response did not match its expected SHA-256 digest."
+msgstr ""
+
+msgid "The requested cloud template does not exist in the catalog."
+msgstr ""
+
+msgid "This cloud template requires a newer version of OpenDash CMS."
+msgstr ""
+
+msgid "This cloud template contains blocks or schema fields not supported by this site."
+msgstr ""
+
+msgid "This cloud template cannot be saved as a Pattern because it uses page-only blocks."
+msgstr ""
+
+msgid "Cloud template import timed out."
+msgstr ""
+
+msgid "The system is under maintenance; cloud template import is paused."
+msgstr ""
+
+msgid "Page content type does not support Builder."
+msgstr ""
+
+msgid "Page content type has required custom fields without default values."
+msgstr ""
+
+msgid "Cloud template contains invalid or unmapped media assets."
+msgstr ""
+
+msgid "Cloud Library requests are temporarily limited; please retry shortly."
+msgstr ""
+
+msgid "Referenced media changed during import; please retry."
+msgstr ""
+
+msgid "Invalid Builder target context for Cloud Template import."
+msgstr ""
+
+msgid "Cloud template slug is invalid."
+msgstr ""
+
+msgid "All collections"
+msgstr ""
+
+msgid "All templates"
+msgstr ""
+
+msgid "Cloud library"
+msgstr ""
+
+msgid "Cloud templates synced from OpenDash CMS. Insert a copy to edit independently."
+msgstr ""
+
+msgid "Cloud templates synced from OpenDash CMS. Save as a Pattern or create a draft page."
+msgstr ""
+
+msgid "Could not connect to Cloud Template Library."
+msgstr ""
+
+msgid "Could not create draft page from Cloud Template Library."
+msgstr ""
+
+msgid "Could not import cloud template. Your current layout is preserved."
+msgstr ""
+
+msgid "Could not load Cloud Template Library."
+msgstr ""
+
+msgid "Could not save pattern from Cloud Template Library."
+msgstr ""
+
+msgid "Create draft page"
+msgstr ""
+
+msgid "Filter by collection"
+msgstr ""
+
+msgid "Filter by template kind"
+msgstr ""
+
+msgid "Full page"
+msgstr ""
+
+msgid "Full pages"
+msgstr ""
+
+msgid "Loading cloud templates…"
+msgstr ""
+
+msgid "Missing required blocks: {{blocks}}"
+msgstr ""
+
+msgid "My patterns"
+msgstr ""
+
+msgid "No cloud templates match the active filters."
+msgstr ""
+
+msgid "Pattern views"
+msgstr ""
+
+msgid "Portable Core template preview"
+msgstr ""
+
+msgid "Preview viewport"
+msgstr ""
+
+msgid "Required Core blocks"
+msgstr ""
+
+msgid "Requires OpenDash CMS v{{version}} or newer."
+msgstr ""
+
+msgid "Requires update"
+msgstr ""
+
+msgid "Save to My Patterns"
+msgstr ""
+
+msgid "Saved to Patterns"
+msgstr ""
+
+msgid "Saved “{{title}}” to My Patterns."
+msgstr ""
+
+msgid "Search cloud templates"
+msgstr ""
+
+msgid "Search sections and pages…"
+msgstr ""
+
+msgid "Sections"
+msgstr ""
+
+msgid "Showing cached cloud templates because the remote catalog is temporarily unreachable."
+msgstr ""
+
+msgid "Unavailable blocks"
+msgstr ""
+
+msgid "Visual preview image unavailable; template structure and media assets are verified on import."
+msgstr ""
+
+msgid "{{count}} blocks"
+msgstr ""
+
 #: core:universal-builder-v2
 msgid "16:9 Widescreen"
 msgstr ""

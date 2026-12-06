@@ -1,0 +1,111 @@
+{
+  "schema_version": 1,
+  "slug": "hero-split-token",
+  "title": "Split Hero & Product Visual",
+  "kind": "section",
+  "category": "hero",
+  "collection": "token-first-starter",
+  "tags": ["hero", "saas", "split"],
+  "description": "Two-column hero section combining a badge, headline, intro copy, CTA button, and sideloaded dashboard image.",
+  "preview_url": "previews/hero-split-token.webp",
+  "mobile_preview_url": "previews/hero-split-token.webp",
+  "min_cms_version": "0.1.0",
+  "updated_at": "2026-12-06T00:00:00Z",
+  "assets": [
+    {
+      "key": "hero_preview",
+      "url": "assets/sample-dashboard-preview.webp",
+      "sha256": "39cc0148aba7005731ff46109a5146e388731bb0a51bbe5310eea6c5710ba6d4",
+      "mime_type": "image/webp",
+      "filename": "sample-dashboard-preview.webp",
+      "title": "OpenDash Studio Preview",
+      "alt": "OpenDash Studio visual builder preview card"
+    }
+  ],
+  "document": {
+    "schema_version": 1,
+    "blocks": [
+      {
+        "id": "cloud-hero-sec",
+        "block_id": "core/section",
+        "props": {
+          "tag": "section",
+          "content_width": "wide"
+        },
+        "children": [
+          {
+            "id": "cloud-hero-row",
+            "block_id": "core/row",
+            "props": {
+              "columns": 2,
+              "gap": 8
+            },
+            "children": [
+              {
+                "id": "cloud-hero-col-left",
+                "block_id": "core/column",
+                "props": {
+                  "span": 6
+                },
+                "children": [
+                  {
+                    "id": "cloud-hero-badge",
+                    "block_id": "core/badge",
+                    "props": {
+                      "text": "CLOUD TEMPLATE LIBRARY"
+                    }
+                  },
+                  {
+                    "id": "cloud-hero-heading",
+                    "block_id": "core/heading",
+                    "props": {
+                      "text": "Launch polished Studio layouts in seconds."
+                    }
+                  },
+                  {
+                    "id": "cloud-hero-text",
+                    "block_id": "core/text",
+                    "props": {
+                      "content": "Every Cloud Library template maps cleanly to local Core blocks and sideloaded media assets—ready to customize in Studio without vendor lock-in."
+                    }
+                  },
+                  {
+                    "id": "cloud-hero-btn",
+                    "block_id": "core/button",
+                    "props": {
+                      "link_source": "custom",
+                      "variant": "primary",
+                      "cta": {
+                        "url": "/download",
+                        "label": "Get Started",
+                        "new_tab": false,
+                        "nofollow": false
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "cloud-hero-col-right",
+                "block_id": "core/column",
+                "props": {
+                  "span": 6
+                },
+                "children": [
+                  {
+                    "id": "cloud-hero-image",
+                    "block_id": "core/image",
+                    "props": {
+                      "image": "$media:hero_preview",
+                      "alt": "OpenDash Studio visual builder preview card"
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}

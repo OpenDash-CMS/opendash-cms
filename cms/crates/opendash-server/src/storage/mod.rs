@@ -7,6 +7,7 @@ pub mod auth_security;
 pub mod backup;
 pub mod blueprint;
 pub mod builder;
+pub mod cloud_library;
 pub mod content;
 pub mod customers;
 pub mod dashboard;

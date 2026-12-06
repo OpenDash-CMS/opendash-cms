@@ -290,6 +290,9 @@ def classify_changed_file(rel: str) -> tuple[set[str], set[str], bool, bool]:
             return {"i18n", "ops"}, set(), False, False
         return {"theme", "builder", "i18n", "ops"}, set(), False, False
 
+    if path.startswith("cms/cloud-library/"):
+        return {"builder", "theme"}, set(), False, False
+
     if path.startswith("cms/crates/opendash-plugin-sdk/") or path.startswith("cms/sdk/"):
         return {"plugin"}, set(), False, False
 
@@ -307,6 +310,7 @@ def classify_changed_file(rel: str) -> tuple[set[str], set[str], bool, bool]:
             ("builder_blocks/", {"builder", "theme"}),
             ("block_schema/", {"builder", "theme"}),
             ("blueprint/", {"ops", "theme", "content", "site-media-seo"}),
+            ("cloud_library/", {"builder", "theme", "site-media-seo"}),
             ("icons/", {"builder", "theme"}),
             ("media/", {"site-media-seo", "theme", "ops"}),
             ("package_storage/", {"ops", "theme", "plugin"}),
@@ -593,6 +597,9 @@ def classify_changed_file(rel: str) -> tuple[set[str], set[str], bool, bool]:
             ("routes/themes/", {"theme", "builder"}),
             ("routes/public_content/", {"theme", "content"}),
             ("page/", {"builder", "theme"}),
+            ("cloud_library/", {"builder", "theme", "site-media-seo"}),
+            ("routes/cloud_library/", {"builder", "theme", "site-media-seo"}),
+            ("storage/cloud_library/", {"builder", "theme", "site-media-seo"}),
             ("storage/builder/", {"builder"}),
             ("storage/page/", {"builder", "theme"}),
             ("storage/content/", {"content"}),
@@ -1496,6 +1503,9 @@ class RunTestsSelfTest(unittest.TestCase):
             ("cms/crates/opendash-core/src/runtime_policies.rs", {"theme", "builder", "ops"}),
             ("cms/crates/opendash-embedded-assets/src/lib.rs", {"theme", "builder", "i18n", "ops"}),
             ("cms/crates/opendash-embedded-assets/build.rs", {"i18n", "ops"}),
+            ("cms/crates/opendash-core/src/cloud_library/mod.rs", {"builder", "theme", "site-media-seo"}),
+            ("cms/crates/opendash-server/src/routes/cloud_library/import.rs", {"builder", "theme", "site-media-seo"}),
+            ("cms/cloud-library/categories.json", {"builder", "theme"}),
         )
         for path, expected_groups in targeted_cases:
             plan = build_plan_from_files([path], all_tests)
