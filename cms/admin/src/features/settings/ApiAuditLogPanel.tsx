@@ -1,11 +1,15 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { listApiAuditLogs, type ApiAuditEntry } from '../../api/auth.ts';
-import { AdminBadge, AdminButton } from '../../components/AdminPrimitives.tsx';
+import { AdminBadge, AdminButton, AdminEmptyState } from '../../components/AdminPrimitives.tsx';
 import { useI18n } from '../../i18n/index.tsx';
 
 interface ApiAuditLogPanelProps {
   onApiError: (error: unknown, fallback: string) => void;
 }
+
+const RELATED_LINK_CLASS =
+  'inline-flex items-center rounded-md border border-zinc-200 bg-zinc-50 px-2.5 py-1 text-xs font-medium text-zinc-700 no-underline ' +
+  'transition-colors hover:border-zinc-300 hover:bg-zinc-100 hover:text-zinc-950 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-od-accent';
 
 export const ApiAuditLogPanel: React.FC<ApiAuditLogPanelProps> = ({ onApiError }) => {
   const { __ } = useI18n();
@@ -30,19 +34,28 @@ export const ApiAuditLogPanel: React.FC<ApiAuditLogPanelProps> = ({ onApiError }
 
   return (
     <div className="space-y-2 pt-2">
-      <div className="flex items-center justify-between gap-2">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <h4 className="text-sm font-semibold text-zinc-900">{__('Recent AI & API Activity')}</h4>
-        <AdminButton variant="secondary" size="sm" loading={loading} onClick={() => void refresh()}>
-          {__('Refresh')}
-        </AdminButton>
+        <div className="flex flex-wrap items-center gap-2">
+          <a
+            href="#/tools/activity"
+            data-testid="api-audit-full-history-link"
+            className={RELATED_LINK_CLASS}
+          >
+            {__('Full activity history')}
+          </a>
+          <AdminButton variant="secondary" size="sm" loading={loading} onClick={() => void refresh()}>
+            {__('Refresh')}
+          </AdminButton>
+        </div>
       </div>
       {items.length === 0 ? (
-        <div className="rounded-xl border border-dashed border-zinc-200 bg-zinc-50/50 px-4 py-8 text-center text-sm text-zinc-500">
+        <AdminEmptyState>
           {loading ? __('Loading…') : __('No AI or API write activity recorded yet.')}
-        </div>
+        </AdminEmptyState>
       ) : (
         <div className="w-full overflow-x-auto rounded-xl border border-zinc-200 bg-white">
-          <table className="w-full min-w-[520px] text-left text-xs">
+          <table className="w-full min-w-[640px] text-left text-xs">
             <thead className="border-b border-zinc-200 bg-zinc-50 font-semibold uppercase tracking-wider text-zinc-600">
               <tr>
                 <th className="whitespace-nowrap px-3 py-2">{__('Token')}</th>
