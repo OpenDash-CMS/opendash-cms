@@ -1,0 +1,40 @@
+# Goldfish Review Report: `field-controls-and-models-ux`
+
+- **Target Spec:** [field-controls-and-models-ux.md](../../field-controls-and-models-ux.md) (`Status: Draft`)
+- **Sitemap:** [SITEMAP.md](../../SITEMAP.md)
+- **Worktree / Branch:** `nova-field-controls-and-models-ux` (`feat/field-controls-and-models-ux`)
+- **Baseline SHA:** `3b4bf942`
+- **Review Date:** 2026-12-07
+- **Reviewer (`@verifier`) Verdict:** Round 1 — `0` Blocker / `4` Major / `4` Minor (Resolved)
+
+---
+
+## Baseline Validation Snapshot
+
+- `python cms/scripts/check-plans.py`: PASS (`0` broken Markdown links, sitemap coverage complete)
+- `python cms/scripts/check_admin_style_a.py`: PASS (`0` violations)
+- `node cms/scripts/check-i18n.mjs --strict`: PASS (`0` failures)
+- `Migrations`: `0` · `New Dependencies`: `0` · `Rust Crates Modified`: `0`
+- Parallel lane overlap with `nova-patterns-inline-editor` and `nova-settings-api-mcp`: `0` feature-file collisions (shared merge-order updates limited cleanly to S05 `cms/scripts/check-i18n-inventory.json`, `cms/l10n/{opendash.pot,vi.po}`, and `docs/designs/SITEMAP.md`).
+
+---
+
+## Findings & Resolutions
+
+### Major Findings (All 4 Resolved)
+
+| # | Severity | Finding Summary | Resolution Applied in Spec |
+|---|---|---|---|
+| M1 | Major | **`check_admin_style_a.py` strict-mode traps (S03–S04):** Adopting `AdminPageHeader` / `AdminSubPanel` / `ModalDialogHeader` (`STRICT_OPT_IN_MARKERS` at `cms/scripts/check_admin_style_a.py:59, 330-358`) activates `RAW_BUTTON_RE`, `DOUBLE_SHADOW_CARD_RE`, and `FIELDSET_RE`. Sticky bottom bar using `bg-white ... shadow-sm` triggers `DOUBLE_SHADOW_CARD_RE`, `FieldSpecEditorCard.tsx:99` uses `bg-white shadow-2xs`, and raw `<button>` / `<fieldset>` existed in `FieldGroupEditorPage.tsx`, `FieldGroupsListPage.tsx`, `LocationRulesBuilder.tsx`, `FieldConditionalLogicEditor.tsx`, `ContentTypeSchemaSettings.tsx`, and `TaxonomySettingsPanel.tsx`. | **Resolved (Technical Plan §3–§4, S03–S04):** Specified `bg-zinc-50/95` (without `shadow-*`) for `FieldGroupEditorPage` sticky bottom bar; removed `shadow-2xs` on `FieldSpecEditorCard.tsx:99`; explicitly required `<AdminButton>` (or `<a href>`) on all raw buttons (`FieldGroupEditorPage` outline chips, `FieldSpecEditorCard.tsx:104, 118-129` keeping `aria-expanded`, `FieldGroupsListPage.tsx:177, 199`, `LocationRulesBuilder.tsx:180, 215, 269, 278`, `FieldConditionalLogicEditor.tsx:106+`, `ContentTypeSchemaSettings.tsx:966`), `<AdminTabs wrap>` on `FieldSpecEditorCard.tsx:137-158`, and `<AdminSubPanel>` / `<AdminSubPanel as="fieldset">` on `FieldGroupEditorPage.tsx:239, 283, 348`, `LocationRulesBuilder.tsx:163`, `TaxonomySettingsPanel.tsx:93, 206`, and `CustomOptionsPageView.tsx:349`. |
+| M2 | Major | **`.od-label-left > .od-field-control` DOM split & `NumberControl` layout (S01–S02):** `SpacingControl.tsx:43-57` wraps `<SpacingBoxControl>` in an extra `<div>` and `VisualControls.tsx:40` wraps `<ColorSwatchControl>` + opacity slider (with `accent-sky-600` at `L64`); `RangeNumberControl`, `SegmentedButtonsControl`, `ColorSwatchControl`, and `SpacingBoxControl` placed toolbars/mode pills/buttons inside `:first-child`; `NumberControl` (`BasicControls.tsx:157-189`) used `flex justify-between` + `w-24 shrink-0`. | **Resolved (Technical Plan §1–§2, S02):** Removed outer wrapper `<div>` in `SpacingControl.tsx`; added `testId` & `footer` props to `ColorSwatchControl` so `ColorControl` removes its outer wrapper (and changes `accent-sky-600` to `accent-od-accent`); structured `.od-field-control` as a 3-slot grid (`grid-cols-[minmax(0,1fr)_auto]`, `:first-child` label-only, `:nth-child(2)` optional toolbar, `col-span-full` body) so Studio/stacked renders keep label + right toolbar on row 1 while `.od-label-left` (`>= 768px`) places label in column 1 and toolbar + body in column 2; switched `NumberControl` to stacked full-width `.od-field-control` when `variant === 'admin'`. |
+| M3 | Major | **Nested `fieldErrors` prefix doubling & `CustomOptionsPageView` validation order (S01–S03):** `UnifiedFieldForm.tsx:420, 434` passes `fieldPathPrefix={fullKey}` into `GroupControl` / `RepeaterControl`, and `StructureControls.tsx:55, 177, 286` appends `.${field.key}` again (`hero.hero.title`, `slides.slides[0].heading`). Also `CustomOptionsPageView.tsx:202-211` short-circuits on `Object.keys(patch).length === 0` before checking missing required fields. | **Resolved (Technical Plan §2, S02, S03, S05):** Fixed `StructureControls.tsx:55` (`fieldPathPrefix \|\| field.key`) and `L177, 286` (`${fieldPathPrefix \|\| field.key}[${idx}]`) so `data-field-key`, `data-testid="unified-field-..."`, and `fieldErrors` align on canonical nested paths (`hero.title`, `slides[0].heading`), covered by SSR tests in S05. Reordered `CustomOptionsPageView.tsx` submit handler to run `collectMissingRequiredErrors` **before** the `Object.keys(patch).length === 0` no-change early return. |
+| M4 | Major | **Existing E2E selector drift coverage (S04–S05):** Need explicit guardrails for Playwright selectors in `acf_content_structure_e2e.py` and `entry_lifecycle_trash_e2e.py` (`L302`), plus stale selector `acf_content_structure_e2e.py:257` (`get_by_role("button", name="custom:brand_config")` vs `<LocationChoicePicker>` `<select>`). | **Resolved (Technical Plan §3–§4, S04–S05):** Documented every selector contract explicitly: preserve `{label} ({key})` on CPT pills (`L88, 99`) & `TaxonomySettingsPanel` checkboxes (`L156`), preserve `role="button"` on `LocationRulesBuilder` domain buttons (`L168, 256`), preserve unique `data-testid="save-field-group-btn"` (`L121, 174, 271`), preserve `dialog[aria-labelledby="delete-options-page-title"]` (`L309`), preserve `"No retained Trash entries"` inside `ContentTypeRetainedTrashPanel` `<AdminEmptyState>` (`entry_lifecycle_trash_e2e.py:302`), and update `acf_content_structure_e2e.py:73-75` (clean labels), `L257` (`get_by_label("Rule value").select_option("custom:brand_config")`), and `L264` (auto-expanded `card2`). |
+
+### Minor Findings (All 4 Resolved)
+
+| # | Severity | Finding Summary | Resolution Applied in Spec |
+|---|---|---|---|
+| m1 | Minor | **`TaxonomyDefinitionsPage.tsx` (`575` LOC) Tab 2 cleanup:** Removing Tab 2 leaves ~200 LOC of dead eligibility state/effects/handlers (`L48-58, 72-79, 134-194, 234-274, 358-406, 527-573`) and helper exports (`taxonomyDefinitionsHelpers.ts:11-80`). | **Resolved (Non-Goals, Technical Plan §4, S04):** Explicitly specified pruning all Tab 2 eligibility state/refs/effects/handlers/helpers (~200 LOC, keeping only `listContentTypes()` `types` prop needed by `TaxonomySettingsPanel`), bringing `TaxonomyDefinitionsPage.tsx` safely `< 450` LOC. |
+| m2 | Minor | **Cross-link prefill & async `mayLeave()` guard (`App.tsx:265-295, 316-340`, `router.ts:120-129`):** Mutating RAM prefill before `mayLeave()` leaks stale prefill if a dirty-leave dialog is cancelled, whereas `router.ts:127` sets no `redirectHash` on `field-groups`. | **Resolved (Non-Goals, Alternatives Considered, Target Files, S03–S04):** Switched `fieldGroupPrefill.ts` to stateless URL hash helpers `buildAttachFieldGroupHash(param, value)` + `parseFieldGroupPrefillFromHash(window.location.hash)` (strict allowlist + safe slug validation) evaluated only when `FieldGroupEditorPage` mounts after `mayLeave()` approves navigation. |
+| m3 | Minor | **`check_admin_style_a.py` `fields/` scope:** Clarify that `RAW_BUTTON_RE` / `FIELDSET_RE` / `DOUBLE_SHADOW_CARD_RE` remain scoped to strict `features/`, not `fields/`. | **Resolved (Technical Plan §1, S02):** Explicitly kept `fields/` enforcement focused on palette (`OFF_PALETTE_RE`, all `sky-*`), `STUDIO_INPUT_CLASS` ban, and `CHECK_RADIO_INPUT_RE`, leaving `RAW_BUTTON_RE` / `FIELDSET_RE` / `DOUBLE_SHADOW_CARD_RE` strictly on `features/`. |
+| m4 | Minor | **`UnifiedFieldForm.tsx` (`559` LOC) headroom:** Only `41` LOC below the `600`-LOC cap. | **Resolved (Non-Goals, Technical Plan §2, S01):** Placed `FieldSurfaceVariant`, `FieldVariantContext`, `useFieldVariant`, and `LEFT_LABEL_EXEMPT_TYPES` in `cms/admin/src/fields/fieldControlTheme.ts`, capping `UnifiedFieldForm.tsx` at `<= 580` LOC (`<= 600`). |
