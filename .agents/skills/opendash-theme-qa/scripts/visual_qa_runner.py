@@ -23,7 +23,9 @@ import json
 import os
 from pathlib import Path
 import re
+import subprocess
 import sys
+import threading
 import unittest
 import urllib.error
 from urllib.parse import unquote, urlsplit
@@ -306,6 +308,50 @@ def _trigger_lazy_media_and_reset_scroll(page: Any, viewport_height: int) -> Non
     )
 
 
+def _shutdown_playwright_cleanly(
+    pw: object, browser: object | None, *, timeout_sec: float = 3.0
+) -> None:
+    """Close Chromium and stop Playwright with a bounded timeout to avoid Windows pipe hangs."""
+    done = threading.Event()
+
+    def _close() -> None:
+        try:
+            if browser is not None:
+                browser.close()  # type: ignore[attr-defined]
+        except Exception:  # noqa: BLE001
+            pass
+        try:
+            pw.stop()  # type: ignore[attr-defined]
+        except Exception:  # noqa: BLE001
+            pass
+        finally:
+            done.set()
+
+    thread = threading.Thread(target=_close, daemon=True)
+    thread.start()
+    if done.wait(timeout=timeout_sec):
+        return
+
+    impl = getattr(pw, "_impl_obj", None)
+    conn = getattr(impl, "_connection", None)
+    transport = getattr(conn, "_transport", None)
+    drv_proc = getattr(transport, "_proc", None)
+    pid = getattr(drv_proc, "pid", None)
+    if pid is not None:
+        try:
+            if os.name == "nt":
+                subprocess.run(
+                    ["taskkill", "/F", "/T", "/PID", str(pid)],
+                    capture_output=True,
+                    check=False,
+                )
+            else:
+                drv_proc.kill()
+        except Exception:  # noqa: BLE001
+            pass
+    done.wait(timeout=2.0)
+
+
 def run_browser_qa(
     base_url: str,
     routes: list[tuple[str, int]],
@@ -331,142 +377,143 @@ def run_browser_qa(
     checks: list[dict[str, object]] = []
     all_ok = True
 
-    with sync_playwright() as pw:
+    pw = sync_playwright().start()
+    browser = None
+    try:
         try:
-            browser = pw.chromium.launch(channel="chrome", headless=True)
+            browser = pw.chromium.launch(channel="chrome", headless=True, timeout=8000)
         except Exception:
-            browser = pw.chromium.launch(headless=True)
+            browser = pw.chromium.launch(headless=True, timeout=15000)
 
-        try:
-            for width, height in viewports:
-                ctx = browser.new_context(viewport={"width": width, "height": height})
-                if preview_theme and token:
-                    def _handle_preview_route(route) -> None:
-                        req = route.request
-                        req_parts = urlsplit(req.url)
-                        same_origin = (req_parts.scheme.lower(), req_parts.netloc.lower()) == (
-                            base_parts.scheme.lower(),
-                            base_parts.netloc.lower(),
-                        )
-                        if not same_origin:
-                            route.continue_()
-                            return
-                        rel_target = (req_parts.path or "/") + (f"?{req_parts.query}" if req_parts.query else "")
-                        if (req.is_navigation_request() or req.resource_type == "document") and not rel_target.startswith("/api/"):
-                            st, hdrs, body = _api_fetch_preview_route(
-                                base, preview_theme, token, rel_target, locale
-                            )
-                            route.fulfill(status=st, headers=hdrs, body=body)
-                            return
-                        asset_rel = match_preview_theme_asset_rel(req_parts.path, preview_theme)
-                        if asset_rel is not None:
-                            st, hdrs, body = _api_fetch_preview_asset(base, preview_theme, token, asset_rel)
-                            route.fulfill(status=st, headers=hdrs, body=body)
-                            return
+        for width, height in viewports:
+            ctx = browser.new_context(viewport={"width": width, "height": height})
+            if preview_theme and token:
+                def _handle_preview_route(route) -> None:
+                    req = route.request
+                    req_parts = urlsplit(req.url)
+                    same_origin = (req_parts.scheme.lower(), req_parts.netloc.lower()) == (
+                        base_parts.scheme.lower(),
+                        base_parts.netloc.lower(),
+                    )
+                    if not same_origin:
                         route.continue_()
+                        return
+                    rel_target = (req_parts.path or "/") + (f"?{req_parts.query}" if req_parts.query else "")
+                    if (req.is_navigation_request() or req.resource_type == "document") and not rel_target.startswith("/api/"):
+                        st, hdrs, body = _api_fetch_preview_route(
+                            base, preview_theme, token, rel_target, locale
+                        )
+                        route.fulfill(status=st, headers=hdrs, body=body)
+                        return
+                    asset_rel = match_preview_theme_asset_rel(req_parts.path, preview_theme)
+                    if asset_rel is not None:
+                        st, hdrs, body = _api_fetch_preview_asset(base, preview_theme, token, asset_rel)
+                        route.fulfill(status=st, headers=hdrs, body=body)
+                        return
+                    route.continue_()
 
-                    ctx.route("**/*", _handle_preview_route)
+                ctx.route("**/*", _handle_preview_route)
 
-                page = ctx.new_page()
-                page_errors: list[str] = []
-                console_errors: list[str] = []
-                bad_responses: list[str] = []
-                current_path = ["/"]
-                current_expected = [200]
+            page = ctx.new_page()
+            page_errors: list[str] = []
+            console_errors: list[str] = []
+            bad_responses: list[str] = []
+            current_path = ["/"]
+            current_expected = [200]
 
-                page.on("pageerror", lambda err: page_errors.append(str(err)))
-                page.on(
-                    "console",
-                    lambda msg: console_errors.append(msg.text)
-                    if msg.type == "error"
-                    and not is_expected_document_console_error(
-                        msg.text,
-                        msg.location.get("url", ""),
-                        base,
-                        current_path[0],
-                        current_expected[0],
-                    )
-                    else None,
+            page.on("pageerror", lambda err: page_errors.append(str(err)))
+            page.on(
+                "console",
+                lambda msg: console_errors.append(msg.text)
+                if msg.type == "error"
+                and not is_expected_document_console_error(
+                    msg.text,
+                    msg.location.get("url", ""),
+                    base,
+                    current_path[0],
+                    current_expected[0],
                 )
-                page.on(
-                    "response",
-                    lambda r: bad_responses.append(f"{r.status} {r.url}")
-                    if not is_expected_document_error_response(
-                        r.url, r.status, base, current_path[0], current_expected[0]
-                    )
-                    else None,
+                else None,
+            )
+            page.on(
+                "response",
+                lambda r: bad_responses.append(f"{r.status} {r.url}")
+                if not is_expected_document_error_response(
+                    r.url, r.status, base, current_path[0], current_expected[0]
                 )
-                page.add_init_script(
-                    "document.addEventListener('securitypolicyviolation', "
-                    "e => (window.__od_csp ||= []).push(e.violatedDirective));"
+                else None,
+            )
+            page.add_init_script(
+                "document.addEventListener('securitypolicyviolation', "
+                "e => (window.__od_csp ||= []).push(e.violatedDirective));"
+            )
+
+            for route_path, expected_status in routes:
+                current_path[0] = route_path
+                current_expected[0] = expected_status
+                page_errors.clear()
+                console_errors.clear()
+                bad_responses.clear()
+
+                resp = page.goto(base + route_path, wait_until="networkidle")
+                status = resp.status if resp is not None else 0
+                page.evaluate("document.fonts ? document.fonts.ready : Promise.resolve()")
+                _trigger_lazy_media_and_reset_scroll(page, height)
+                html = page.content()
+
+                dom_probe = page.evaluate(
+                    """() => ({
+                        overflow_px: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+                        has_visible_h1: Array.from(
+                            document.querySelectorAll('main h1, article h1, header h1, section h1, [role="main"] h1')
+                        ).some(
+                            el => el.offsetParent !== null && el.textContent.trim().length > 0
+                        ),
+                        broken_images: Array.from(document.images)
+                            .filter(i => !i.complete || i.naturalWidth === 0)
+                            .map(i => i.currentSrc || i.src),
+                        csp_violations: window.__od_csp || [],
+                        external_urls: performance.getEntriesByType('resource')
+                            .map(e => e.name)
+                            .filter(u => !u.startsWith(location.origin) && !u.startsWith('data:') && !u.startsWith('blob:'))
+                    })"""
                 )
 
-                for route_path, expected_status in routes:
-                    current_path[0] = route_path
-                    current_expected[0] = expected_status
-                    page_errors.clear()
-                    console_errors.clear()
-                    bad_responses.clear()
+                metrics: dict[str, object] = {
+                    "route": route_path,
+                    "viewport": f"{width}x{height}",
+                    "status": status,
+                    "expected_status": expected_status,
+                    "overflow_px": dom_probe["overflow_px"],
+                    "has_visible_h1": dom_probe["has_visible_h1"],
+                    "broken_images": dom_probe["broken_images"],
+                    "csp_violations": dom_probe["csp_violations"],
+                    "external_urls": dom_probe["external_urls"],
+                    "page_errors": list(page_errors),
+                    "console_errors": list(console_errors),
+                    "bad_responses": list(bad_responses),
+                    "canary_leaked": bool(canary and canary in html),
+                }
+                failures = evaluate_surface_metrics(
+                    metrics,
+                    expected_status=expected_status,
+                    require_h1=require_h1,
+                    allowed_external_hosts=allowed_external_hosts,
+                )
+                metrics["ok"] = len(failures) == 0
+                metrics["failures"] = failures
+                if failures:
+                    all_ok = False
 
-                    resp = page.goto(base + route_path, wait_until="networkidle")
-                    status = resp.status if resp is not None else 0
-                    page.evaluate("document.fonts ? document.fonts.ready : Promise.resolve()")
-                    _trigger_lazy_media_and_reset_scroll(page, height)
-                    html = page.content()
+                if out_dir is not None:
+                    shot = out_dir / f"{slugify_route(route_path)}-{width}x{height}.png"
+                    page.screenshot(path=str(shot), full_page=True)
+                    metrics["screenshot"] = str(shot)
 
-                    dom_probe = page.evaluate(
-                        """() => ({
-                            overflow_px: document.documentElement.scrollWidth - document.documentElement.clientWidth,
-                            has_visible_h1: Array.from(
-                                document.querySelectorAll('main h1, article h1, header h1, section h1, [role="main"] h1')
-                            ).some(
-                                el => el.offsetParent !== null && el.textContent.trim().length > 0
-                            ),
-                            broken_images: Array.from(document.images)
-                                .filter(i => !i.complete || i.naturalWidth === 0)
-                                .map(i => i.currentSrc || i.src),
-                            csp_violations: window.__od_csp || [],
-                            external_urls: performance.getEntriesByType('resource')
-                                .map(e => e.name)
-                                .filter(u => !u.startsWith(location.origin) && !u.startsWith('data:') && !u.startsWith('blob:'))
-                        })"""
-                    )
-
-                    metrics: dict[str, object] = {
-                        "route": route_path,
-                        "viewport": f"{width}x{height}",
-                        "status": status,
-                        "expected_status": expected_status,
-                        "overflow_px": dom_probe["overflow_px"],
-                        "has_visible_h1": dom_probe["has_visible_h1"],
-                        "broken_images": dom_probe["broken_images"],
-                        "csp_violations": dom_probe["csp_violations"],
-                        "external_urls": dom_probe["external_urls"],
-                        "page_errors": list(page_errors),
-                        "console_errors": list(console_errors),
-                        "bad_responses": list(bad_responses),
-                        "canary_leaked": bool(canary and canary in html),
-                    }
-                    failures = evaluate_surface_metrics(
-                        metrics,
-                        expected_status=expected_status,
-                        require_h1=require_h1,
-                        allowed_external_hosts=allowed_external_hosts,
-                    )
-                    metrics["ok"] = len(failures) == 0
-                    metrics["failures"] = failures
-                    if failures:
-                        all_ok = False
-
-                    if out_dir is not None:
-                        shot = out_dir / f"{slugify_route(route_path)}-{width}x{height}.png"
-                        page.screenshot(path=str(shot), full_page=True)
-                        metrics["screenshot"] = str(shot)
-
-                    checks.append(metrics)
-                ctx.close()
-        finally:
-            browser.close()
+                checks.append(metrics)
+            ctx.close()
+    finally:
+        _shutdown_playwright_cleanly(pw, browser)
 
     return {
         "ok": all_ok,
@@ -596,6 +643,52 @@ class _SelfTests(unittest.TestCase):
         self.assertEqual(short_page.waits, [])
         self.assertIn("top: 0, left: 0, behavior: 'instant'", short_page.calls[-1][0])
 
+    def test_shutdown_playwright_cleanly_is_bounded_when_close_blocks(self) -> None:
+        release = threading.Event()
+        killed: list[str] = []
+
+        class _HangingProc:
+            pid = None
+
+            def kill(self) -> None:
+                killed.append("killed")
+                release.set()
+
+        class _FakeTransport:
+            _proc = _HangingProc()
+
+        class _FakeConn:
+            _transport = _FakeTransport()
+
+        class _FakeImpl:
+            _connection = _FakeConn()
+
+        class _FakeBrowser:
+            def close(self) -> None:
+                release.wait(timeout=5.0)
+
+        class _FakePw:
+            _impl_obj = _FakeImpl()
+
+            def stop(self) -> None:
+                release.wait(timeout=5.0)
+
+        # Avoid invoking Windows taskkill by overriding os.name lookup via pid=None check fallback
+        fake_proc = _FakePw._impl_obj._connection._transport._proc
+        fake_proc.pid = 999999
+        import time as _time
+        started = _time.monotonic()
+        orig_run = subprocess.run
+        try:
+            subprocess.run = lambda *a, **kw: fake_proc.kill()  # type: ignore[assignment]
+            _shutdown_playwright_cleanly(_FakePw(), _FakeBrowser(), timeout_sec=0.05)
+        finally:
+            subprocess.run = orig_run
+        elapsed = _time.monotonic() - started
+        self.assertLess(elapsed, 0.5)
+        if os.name == "nt":
+            self.assertEqual(killed, ["killed"])
+
 
 def main(argv: list[str] | None = None) -> int:
     for _stream in (sys.stdout, sys.stderr):
@@ -642,6 +735,8 @@ def main(argv: list[str] | None = None) -> int:
         token=tok,
     )
     print(json.dumps(report, indent=2, ensure_ascii=False))
+    sys.stdout.flush()
+    sys.stderr.flush()
     return 0 if report["ok"] else 1
 
 
