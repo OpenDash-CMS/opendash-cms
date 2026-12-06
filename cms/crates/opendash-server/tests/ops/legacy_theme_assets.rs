@@ -112,8 +112,9 @@ async fn legacy_theme_asset_http_wrapper_and_route_serve_calendar_fallback_asset
         site_cache_epoch: Arc::clone(SiteCacheEpoch::global()),
         render_cache: Arc::new(ExtensionRenderCache::new()),
         catalog_registry: Arc::new(CatalogRegistry::new_empty()),
-        recovery,
+        recovery: recovery.clone(),
         runtime_config: RuntimeConfigV1::load(&paths).unwrap(),
+        updates_service: Arc::new(opendash_engine::updates::UpdatesService::from_env(recovery)),
     };
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
     let address = listener.local_addr().unwrap();

@@ -1,5 +1,6 @@
 import { metadataLabel } from '../../i18n/metadata.ts';
 import { PackageUpdateButton } from '../shared/PackageUpdateButton.tsx';
+import { PackageUpdateNoticePill } from '../updates/UpdatesNoticeBanners.tsx';
 import React from 'react';
 import type { PluginSummary } from '../../types.ts';
 import { AdminAlert, AdminBadge, AdminButton } from '../../components/AdminPrimitives.tsx';
@@ -21,6 +22,7 @@ export const InstalledPluginCard: React.FC<{
         <p className="mt-0.5 break-all text-xs text-zinc-500">{plugin.id} · v{plugin.version}{plugin.source_kind === 'folder' ? ' · folder' : ''}</p>
       </div>
       <div className="flex flex-wrap items-center gap-1.5">
+        <PackageUpdateNoticePill kind="plugin" packageId={plugin.id} />
         {dev && <AdminBadge tone="warning">{__("DEV MODE")}</AdminBadge>}
         <AdminBadge tone={plugin.enabled ? 'success' : 'neutral'}>{plugin.enabled ? __("Enabled") : _x("Disabled", "multilingual.inactive")}</AdminBadge>
       </div>

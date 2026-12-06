@@ -122,6 +122,7 @@ impl PluginManager {
                         rt_kind,
                     )
                 } else {
+                    self.ensure_plugin_not_draining(id, &correlation_id)?;
                     let row_opt =
                         plugin_storage::load_plugin_executable_with_generation(&self.db_pool, id)
                             .await

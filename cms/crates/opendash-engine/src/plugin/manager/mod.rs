@@ -1,3 +1,4 @@
+mod drain;
 mod folder_exec;
 mod install_confirm;
 mod lifecycle;
@@ -7,6 +8,7 @@ mod staged_commit;
 mod subscriptions;
 mod types_cache;
 
+pub use drain::*;
 pub use install_confirm::*;
 pub use lifecycle::*;
 pub use owner_action::*;

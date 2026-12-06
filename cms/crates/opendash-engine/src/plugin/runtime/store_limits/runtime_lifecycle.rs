@@ -73,6 +73,82 @@ impl PluginRuntime {
     pub async fn invalidate_plugin_worker(&self, plugin_id: &str) {
         self.worker_pool.invalidate_plugin(plugin_id).await;
     }
+
+    pub fn is_plugin_draining(&self, plugin_id: &str) -> bool {
+        self.plugin_drain_state
+            .lock()
+            .map(|guard| guard.draining.contains(plugin_id))
+            .unwrap_or(false)
+    }
+
+    pub(crate) fn try_begin_plugin_drain(&self, plugin_id: &str) -> bool {
+        let Ok(mut guard) = self.plugin_drain_state.lock() else {
+            return false;
+        };
+        guard.draining.insert(plugin_id.to_owned())
+    }
+
+    pub(crate) fn end_plugin_drain(&self, plugin_id: &str) {
+        if let Ok(mut guard) = self.plugin_drain_state.lock() {
+            guard.draining.remove(plugin_id);
+        }
+        self.plugin_drain_notify.notify_waiters();
+    }
+
+    pub(crate) fn active_plugin_count(&self, plugin_id: &str) -> usize {
+        self.plugin_drain_state
+            .lock()
+            .map(|guard| guard.active.get(plugin_id).copied().unwrap_or(0))
+            .unwrap_or(0)
+    }
+
+    pub(crate) fn plugin_drain_notifier(&self) -> Arc<tokio::sync::Notify> {
+        Arc::clone(&self.plugin_drain_notify)
+    }
+
+    pub(super) fn acquire_plugin_exec_guard(
+        &self,
+        owner_kind: ExtensionOwnerKind,
+        plugin_id: &str,
+    ) -> Result<Option<PluginExecCounterGuard>, PluginError> {
+        if owner_kind != ExtensionOwnerKind::Plugin {
+            return Ok(None);
+        }
+        let mut guard = self
+            .plugin_drain_state
+            .lock()
+            .map_err(|_| PluginError::Internal("Plugin drain state poisoned.".into()))?;
+        if guard.draining.contains(plugin_id) {
+            return Err(PluginError::ConcurrencyLimit);
+        }
+        let entry = guard.active.entry(plugin_id.to_owned()).or_insert(0);
+        *entry += 1;
+        Ok(Some(PluginExecCounterGuard {
+            state: Arc::clone(&self.plugin_drain_state),
+            notify: Arc::clone(&self.plugin_drain_notify),
+            plugin_id: plugin_id.to_owned(),
+        }))
+    }
+}
+
+pub(super) struct PluginExecCounterGuard {
+    state: Arc<std::sync::Mutex<PluginDrainState>>,
+    notify: Arc<tokio::sync::Notify>,
+    plugin_id: String,
+}
+
+impl Drop for PluginExecCounterGuard {
+    fn drop(&mut self) {
+        if let Ok(mut guard) = self.state.lock()
+            && let Some(cnt) = guard.active.get_mut(&self.plugin_id)
+        {
+            *cnt = cnt.saturating_sub(1);
+            if *cnt == 0 {
+                guard.active.remove(&self.plugin_id);
+            }
+        }
+        self.notify.notify_waiters();
+    }
 }
 
 #[cfg(test)]

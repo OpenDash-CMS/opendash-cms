@@ -91,6 +91,12 @@ pub struct HostReadExtras {
     pub job_enqueued_flag: Arc<AtomicBool>,
 }
 
+#[derive(Default)]
+pub(crate) struct PluginDrainState {
+    pub(crate) draining: std::collections::HashSet<String>,
+    pub(crate) active: std::collections::BTreeMap<String, usize>,
+}
+
 #[derive(Clone)]
 pub struct PluginRuntime {
     pub(crate) engine: Engine,
@@ -100,6 +106,8 @@ pub struct PluginRuntime {
     pub(crate) nested_custom_hook_semaphore: Arc<Semaphore>,
     pub(crate) active_workers: Arc<AtomicUsize>,
     pub(crate) job_wakeup: Arc<tokio::sync::Notify>,
+    pub(crate) plugin_drain_state: Arc<std::sync::Mutex<PluginDrainState>>,
+    pub(crate) plugin_drain_notify: Arc<tokio::sync::Notify>,
     pub(crate) secrets_root: PathBuf,
     pub(crate) plugins_root: Option<PathBuf>,
     pub(crate) themes_root: Option<PathBuf>,

@@ -1,4 +1,5 @@
 import { PackageUpdateButton } from '../shared/PackageUpdateButton.tsx';
+import { PackageUpdateNoticePill } from '../updates/UpdatesNoticeBanners.tsx';
 import React, { useState } from 'react';
 import { useI18n } from '../../i18n/index.tsx';
 import {
@@ -91,6 +92,7 @@ export const ThemeRevisionActions: React.FC<ThemeRevisionActionsProps> = ({
           {__("Reload from Disk")}
         </AdminButton>
       )}
+      {revision.theme_id !== 'opendash-starter' && <PackageUpdateNoticePill kind="theme" packageId={revision.theme_id} />}
       {revision.install_generation !== undefined && <PackageUpdateButton kind="theme" id={revision.theme_id} generation={revision.install_generation} csrfToken={csrfToken} disabled={busy || isDevTheme} onUpdated={() => onDeleted(revision.revision_id)} onError={onError} />}
       {!isActive && revision.theme_id !== 'opendash-starter' && !isDevTheme && (
         <AdminButton

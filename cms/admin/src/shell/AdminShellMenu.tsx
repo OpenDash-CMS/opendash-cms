@@ -316,6 +316,7 @@ export function buildMenuTree(
         { label: __("Search index"), hash: '#/tools/search' },
         { label: __("Media reconciliation"), hash: '#/tools/media-reconcile' },
         { label: __("System health"), hash: '#/tools/health' },
+        { label: __("Official updates"), hash: '#/tools/updates' },
       ],
     },
     {
@@ -410,7 +411,7 @@ export function getAdminSubLabel(
     terms: _x("Terms", "shell.terms"), options: __("Theme options"), health: __("System health"),
     'media-reconcile': __("Media reconciliation"), backup: __("Backup & restore"),
     redirects: __("Redirects"), '404-log': __("404 Monitor"), search: __("Search index"),
-    install: __("Install"), profile: __("My profile"),
+    updates: __("Official updates"), install: __("Install"), profile: __("My profile"),
     overview: __("Overview"), products: __("Products"), inventory: __("Inventory"),
     customers: __("Customers"), orders: __("Orders"), 'order-detail': __("Order details"),
     discounts: __("Discounts"), reviews: __("Reviews"), settings: __("Store settings"), commerce: __("Commerce"),

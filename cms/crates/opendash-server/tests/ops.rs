@@ -38,6 +38,8 @@ mod media_reconcile;
 mod media_replace_and_lifecycle;
 #[path = "ops/oauth_mcp.rs"]
 mod oauth_mcp;
+#[path = "ops/official_updates/mod.rs"]
+mod official_updates;
 #[path = "ops/proxy_and_restore_cancel.rs"]
 mod proxy_and_restore_cancel;
 #[path = "ops/public_site_search_admin_tools.rs"]

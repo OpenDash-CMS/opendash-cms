@@ -143,6 +143,9 @@ async fn plugin_settings_http_routes_enforce_cas_no_store_redaction_and_secret_l
         catalog_registry: Arc::new(crate::l10n::CatalogRegistry::new_empty()),
         recovery: crate::config::RecoveryState::new(false),
         runtime_config,
+        updates_service: Arc::new(crate::updates::UpdatesService::from_env(
+            crate::config::RecoveryState::new(false),
+        )),
     };
 
     let wasm_bytes = wat::parse_str(

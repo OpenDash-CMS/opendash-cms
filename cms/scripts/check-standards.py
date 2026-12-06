@@ -894,6 +894,8 @@ def check(root):
         router_files.append('routes/commerce/mod.rs')
     if (server / 'routes/api_v1/commerce.rs').is_file():
         router_files.append('routes/api_v1/commerce.rs')
+    if (server / 'routes/updates/mod.rs').is_file():
+        router_files.append('routes/updates/mod.rs')
     for rel_router in router_files:
         router_src = production_source((server / rel_router).read_text(encoding='utf-8'))
         imports, constructors, import_errors = app_imports(router_src, rel_router)

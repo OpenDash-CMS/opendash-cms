@@ -22534,6 +22534,336 @@
       "commerce.review_if_match_mismatch",
       "Phiên bản đánh giá không khớp giữa If-Match và body.",
       "Product review version mismatch between If-Match and request body."
+    ],
+    [
+      "updates.stale_feed_expired",
+      "Nguồn cập nhật chính thức OpenDash đã hết hạn.",
+      "The Official OpenDash update feed has expired."
+    ],
+    [
+      "updates.feed_rollback_rejected",
+      "Đã từ chối bản tin cập nhật cũ hoặc có số thứ tự lùi.",
+      "Rejected stale or rolled-back update feed sequence."
+    ],
+    [
+      "updates.if_match_utf8",
+      "Header If-Match phải sử dụng mã UTF-8 hợp lệ.",
+      "The If-Match header must use valid UTF-8."
+    ],
+    [
+      "updates.if_match_format",
+      "Header If-Match phải tuân theo định dạng \"pkg-<N>\".",
+      "The If-Match header must use the \"pkg-<N>\" format."
+    ],
+    [
+      "updates.if_match_generation",
+      "Thế hệ cài đặt gói không khớp với header If-Match.",
+      "Package installation generation mismatched the If-Match header."
+    ],
+    [
+      "updates.policy_safe_mode",
+      "Không thể thay đổi chính sách cập nhật chính thức ở Chế độ An toàn (Safe Mode).",
+      "Official update policy cannot be modified in Safe Mode."
+    ],
+    [
+      "updates.policy_schema_version",
+      "Phiên bản schema chính sách cập nhật (schema_version) không được hỗ trợ.",
+      "Unsupported updates policy schema_version."
+    ],
+    [
+      "updates.invalid_package_id",
+      "Mã định danh gói (package_id) không hợp lệ.",
+      "Invalid package_id."
+    ],
+    [
+      "updates.storage_migration_required",
+      "Cập nhật yêu cầu định dạng lưu trữ số 2; vui lòng chuyển đổi dữ liệu trang trước.",
+      "Updates require storage format 2; migrate site storage first."
+    ],
+    [
+      "updates.disabled_or_safe_mode",
+      "Các tác vụ cập nhật chính thức hiện đang tắt hoặc tạm dừng trong Chế độ An toàn (Safe Mode).",
+      "Official update operations are disabled or paused in Safe Mode."
+    ],
+    [
+      "updates.builtin_managed_by_core",
+      "Giao diện mặc định (starter theme) được quản lý bởi các bản phát hành OpenDash Core.",
+      "The starter theme is managed by OpenDash Core releases."
+    ],
+    [
+      "updates.dev_overlay_active",
+      "Không thể cập nhật gói đang được gắn qua cờ phát triển --dev-theme hoặc --dev-plugin.",
+      "Cannot update a package currently mounted with --dev-theme or --dev-plugin."
+    ],
+    [
+      "updates.duplicate_local_package_id",
+      "Nhiều thư mục cục bộ đang khai báo trùng cùng một package_id.",
+      "Multiple local folders declare the same package_id."
+    ],
+    [
+      "updates.candidate_changed",
+      "Siêu dữ liệu bản phát hành chính thức đã thay đổi trước khi áp dụng cập nhật.",
+      "The official release metadata changed before applying the update."
+    ],
+    [
+      "updates.theme_manifest_mismatch",
+      "Định danh hoặc phiên bản manifest của tệp giao diện không khớp siêu dữ liệu nguồn.",
+      "Theme archive manifest identity or version mismatched feed metadata."
+    ],
+    [
+      "updates.theme_digest_mismatch",
+      "Mã băm nội dung chuẩn hóa của giao diện không khớp nguồn đã ký.",
+      "Theme archive canonical content digest mismatched signed feed."
+    ],
+    [
+      "updates.plugin_manifest_mismatch",
+      "Gói plugin không khớp định danh, phiên bản hoặc chưa đạt yêu cầu schema 4.",
+      "Plugin archive manifest identity, version, or schema_4 requirement failed."
+    ],
+    [
+      "updates.plugin_digest_mismatch",
+      "Mã băm nội dung chuẩn hóa của plugin không khớp nguồn đã ký.",
+      "Plugin archive canonical content digest mismatched signed feed."
+    ],
+    [
+      "updates.in_progress",
+      "Một tác vụ cập nhật hoặc khôi phục gói chính thức khác đang chạy.",
+      "Another official package update or rollback is already in progress."
+    ],
+    [
+      "updates.no_eligible_candidate",
+      "Không có bản cập nhật hợp lệ nào khớp với yêu cầu.",
+      "No eligible update candidate matched the request."
+    ],
+    [
+      "updates.serializer_closed",
+      "Hàng đợi tuần tự cập nhật đã đóng.",
+      "Update serializer closed."
+    ],
+    [
+      "updates.package_not_in_feed",
+      "Không tìm thấy gói trong danh sách cập nhật chính thức đã xác thực.",
+      "Package not found in verified official updates feed."
+    ],
+    [
+      "updates.incompatible_cms",
+      "Bản cập nhật này yêu cầu phiên bản OpenDash CMS mới hơn.",
+      "This update requires a newer version of OpenDash CMS."
+    ],
+    [
+      "updates.generation_mismatch",
+      "Trạng thái cài đặt gói đã thay đổi; vui lòng tải lại danh sách cập nhật trước khi thử lại.",
+      "Package installation state changed; refresh updates before retrying."
+    ],
+    [
+      "updates.major_confirm",
+      "Nâng cấp phiên bản chính (major) hoặc chuỗi 0.x cần xác nhận rõ từ quản trị viên.",
+      "Major or minor-series upgrade requires explicit confirmation."
+    ],
+    [
+      "updates.local_modified_confirm",
+      "Phát hiện tệp đã chỉnh sửa cục bộ; hãy xác nhận ghi đè để tiếp tục.",
+      "Local file modifications detected; confirm overwrite to proceed."
+    ],
+    [
+      "updates.validation_worker_failed",
+      "Tiến trình kiểm tra tính hợp lệ gói gặp sự cố.",
+      "Package validation worker failed."
+    ],
+    [
+      "updates.permissions_confirm",
+      "Bản cập nhật plugin yêu cầu thêm quyền hoặc tài nguyên công khai mới; vui lòng xác nhận để tiếp tục.",
+      "Plugin update requests new permissions or public assets; confirm to apply."
+    ],
+    [
+      "updates.plugin_busy",
+      "Tiến trình plugin hiện đang bận; vui lòng thử lại sau giây lát.",
+      "Plugin workers are currently busy; please retry shortly."
+    ],
+    [
+      "updates.changed_before_commit",
+      "Gói đã thay đổi trong lúc chuẩn bị cập nhật; vui lòng tải lại và thử lại.",
+      "Package changed while preparing the update; reload and retry."
+    ],
+    [
+      "updates.files_changed_during_download",
+      "Tệp gói cục bộ đã thay đổi trong khi tải bản cập nhật; vui lòng tải lại và thử lại.",
+      "Local package files changed while downloading the update; reload and retry."
+    ],
+    [
+      "updates.rollback_files_invalid",
+      "Tệp ảnh chụp khôi phục bị thiếu hoặc không hợp lệ.",
+      "Rollback snapshot files are missing or invalid."
+    ],
+    [
+      "updates.rollback_unsafe_path",
+      "Ảnh chụp khôi phục chứa đường dẫn tương đối không an toàn.",
+      "Rollback snapshot contains an unsafe relative path."
+    ],
+    [
+      "updates.rollback_symlink",
+      "Ảnh chụp khôi phục chứa liên kết tượng trưng (symlink) không hợp lệ.",
+      "Rollback snapshot contains a symlink."
+    ],
+    [
+      "updates.rollback_missing_disk_file",
+      "Thiếu tệp ảnh chụp khôi phục trên ổ đĩa.",
+      "Missing rollback snapshot file on disk."
+    ],
+    [
+      "updates.rollback_integrity_failed",
+      "Xác minh toàn vẹn ảnh chụp khôi phục thất bại.",
+      "Rollback snapshot integrity verification failed."
+    ],
+    [
+      "updates.rollback_not_installed",
+      "Gói này hiện chưa được cài đặt.",
+      "Package is not currently installed."
+    ],
+    [
+      "updates.rollback_generation_changed",
+      "Trạng thái cài đặt gói đã thay đổi; vui lòng tải lại trang cập nhật trước khi khôi phục.",
+      "Package installation state changed; reload updates before rolling back."
+    ],
+    [
+      "updates.rollback_unavailable",
+      "Không có ảnh chụp khôi phục nào cho gói này.",
+      "No rollback snapshot is available for this package."
+    ],
+    [
+      "updates.rollback_version_invalid",
+      "Ảnh chụp khôi phục đã lưu không còn hợp lệ cho phiên bản hiện tại.",
+      "The stored rollback snapshot is no longer valid for this version."
+    ],
+    [
+      "updates.rollback_local_modified_confirm",
+      "Phát hiện chỉnh sửa cục bộ trên phiên bản hiện tại; hãy xác nhận ghi đè để khôi phục.",
+      "Local modifications detected on the installed version; confirm overwrite to roll back."
+    ],
+    [
+      "updates.rollback_verify_worker_failed",
+      "Tác vụ kiểm tra khôi phục thất bại.",
+      "Rollback verification task failed."
+    ],
+    [
+      "updates.rollback_preflight_failed",
+      "Tiến trình kiểm tra tiền khôi phục gặp sự cố.",
+      "Rollback preflight worker failed."
+    ],
+    [
+      "updates.rollback_state_changed_commit",
+      "Trạng thái gói đã thay đổi trước khi ghi nhận khôi phục.",
+      "Package state changed before rollback commit."
+    ],
+    [
+      "updates.rollback_changed_prepare",
+      "Gói đã thay đổi trong lúc chuẩn bị khôi phục; vui lòng tải lại và thử lại.",
+      "Package changed while preparing rollback; reload and retry."
+    ],
+    [
+      "updates.rollback_files_changed_prepare",
+      "Tệp gói cục bộ đã thay đổi trong lúc chuẩn bị khôi phục; vui lòng tải lại và thử lại.",
+      "Local package files changed while preparing rollback; reload and retry."
+    ],
+    [
+      "updates.checks_disabled_or_safe_mode",
+      "Kiểm tra cập nhật chính thức hiện đang tắt hoặc tạm dừng trong Chế độ An toàn (Safe Mode).",
+      "Official updates checks are disabled or paused in Safe Mode."
+    ],
+    [
+      "updates.url_invalid",
+      "Đường dẫn nguồn cập nhật chính thức không hợp lệ.",
+      "Official updates URL is invalid."
+    ],
+    [
+      "updates.url_https_required",
+      "Đường dẫn nguồn cập nhật chính thức phải sử dụng giao thức HTTPS.",
+      "Official updates URL must use HTTPS."
+    ],
+    [
+      "updates.not_modified_without_cache",
+      "Máy chủ gốc trả về mã 304 Not Modified nhưng không có bản tin đệm.",
+      "Upstream returned 304 Not Modified without a cached feed."
+    ],
+    [
+      "updates.invalid_feed_timestamp",
+      "Dấu thời gian của bản tin cập nhật không hợp lệ.",
+      "Invalid feed timestamp."
+    ],
+    [
+      "updates.invalid_test_pubkey",
+      "Cấu hình khóa kiểm thử OPENDASH_UPDATES_TEST_PUBKEY_HEX không hợp lệ.",
+      "Invalid OPENDASH_UPDATES_TEST_PUBKEY_HEX test key configuration."
+    ],
+    [
+      "updates.feed_expired_verify",
+      "Bản tin cập nhật đã hết hạn.",
+      "Update feed has expired."
+    ],
+    [
+      "updates.feed_sequence_rollback",
+      "Phát hiện số thứ tự bản tin cập nhật bị lùi.",
+      "Update feed sequence rollback detected."
+    ],
+    [
+      "updates.feed_url_missing_host",
+      "Đường dẫn nguồn cập nhật chính thức thiếu tên miền.",
+      "Official update feed URL has no host."
+    ],
+    [
+      "updates.feed_url_invalid_port",
+      "Cổng của đường dẫn nguồn cập nhật chính thức không hợp lệ.",
+      "Official update feed URL has invalid port."
+    ],
+    [
+      "updates.feed_url_https_required",
+      "Đường dẫn nguồn cập nhật chính thức phải dùng HTTPS.",
+      "Official update feed URL must use HTTPS."
+    ],
+    [
+      "updates.feed_request_timeout",
+      "Yêu cầu tới nguồn cập nhật chính thức đã quá thời gian chờ.",
+      "Official update feed request timed out."
+    ],
+    [
+      "updates.http_client_build_failed",
+      "Không thể khởi tạo HTTP client cho máy chủ cập nhật chính thức OpenDash.",
+      "Failed to build HTTP client for Official OpenDash update host."
+    ],
+    [
+      "updates.feed_size_exceeded",
+      "Phản hồi bản tin cập nhật vượt quá kích thước tối đa cho phép.",
+      "Update feed response exceeded maximum allowed size."
+    ],
+    [
+      "updates.download_timeout",
+      "Quá thời gian chờ khi tải dữ liệu cập nhật chính thức OpenDash.",
+      "Timed out while downloading Official OpenDash update payload."
+    ],
+    [
+      "updates.connection_dropped",
+      "Kết nối bị ngắt khi đang đọc dữ liệu cập nhật chính thức OpenDash.",
+      "Connection dropped while reading Official OpenDash update payload."
+    ],
+    [
+      "updates.connect_timeout",
+      "Quá thời gian kết nối tới máy chủ cập nhật chính thức OpenDash.",
+      "Timed out connecting to Official OpenDash update host."
+    ],
+    [
+      "updates.connect_failed",
+      "Không thể kết nối tới máy chủ cập nhật chính thức OpenDash.",
+      "Failed to connect to Official OpenDash update host."
+    ],
+    [
+      "updates.package_size_ceiling",
+      "Kích thước gói khai báo trong bản tin vượt quá giới hạn tối đa cho phép.",
+      "Feed package size metadata exceeds maximum ceiling."
+    ],
+    [
+      "updates.package_ceiling_overflow",
+      "Tràn giới hạn kích thước gói.",
+      "Package ceiling overflow."
     ]
   ],
   "templates": [

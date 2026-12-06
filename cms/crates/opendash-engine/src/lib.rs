@@ -44,5 +44,6 @@ pub mod state;
 pub mod storage;
 pub mod storage_migration;
 pub mod theme;
+pub mod updates;
 
 pub use opendash_template_sec::{document, template_sec};

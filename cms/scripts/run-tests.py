@@ -205,6 +205,9 @@ GROUPS: tuple[GroupSpec, ...] = (
             "storage::fast_test_template",
             "storage::fast_test_site_template",
             "metadata_response::",
+            "updates::",
+            "storage::updates",
+            "routes::updates",
         ),
     ),
     GroupSpec(
@@ -382,6 +385,7 @@ def classify_changed_file(rel: str) -> tuple[set[str], set[str], bool, bool]:
             ("redirects/", {"site-media-seo"}),
             ("revisions/", {"builder", "content"}),
             ("commerce/", {"commerce"}),
+            ("updates/", {"ops"}),
         )
         for prefix, groups in core_prefixes:
             if sub_core.startswith(prefix):
@@ -589,6 +593,7 @@ def classify_changed_file(rel: str) -> tuple[set[str], set[str], bool, bool]:
             "backup_worker.rs": {"ops"},
             "cli.rs": {"ops"},
             "cli_dev.rs": {"ops", "theme", "plugin"},
+            "cli_updates.rs": {"ops"},
             "cli_logs.rs": {"ops"},
             "cli_storage.rs": {"ops"},
             "cli_theme.rs": {"ops", "theme"},
@@ -621,6 +626,7 @@ def classify_changed_file(rel: str) -> tuple[set[str], set[str], bool, bool]:
             "storage/storage_layout_migration.rs": {"ops"},
             "storage/operations.rs": {"ops"},
             "storage/operations_tests.rs": {"ops"},
+            "storage/updates.rs": {"ops"},
             "storage/upgrade_checks.rs": {"ops"},
             "routes/activity.rs": {"ops"},
             "routes/contact_export.rs": {"site-media-seo"},
@@ -744,6 +750,8 @@ def classify_changed_file(rel: str) -> tuple[set[str], set[str], bool, bool]:
             ("storage/template_queries/commerce_queries.rs", {"commerce", "theme"}),
             ("seo/", {"site-media-seo"}),
             ("restore/", {"ops"}),
+            ("updates/", {"ops"}),
+            ("routes/updates/", {"ops"}),
         )
         for prefix, groups in server_prefixes:
             if sub.startswith(prefix):
