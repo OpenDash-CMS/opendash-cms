@@ -1,11 +1,11 @@
 # Build & Test Pipeline Speedup — Package 2B (`build-and-test-speedup-p2`)
 
-**Status:** Draft
+**Status:** Approved
 **Author:** Orion / Elephant
 **Created:** 2026-12-06
 **Last Updated:** 2026-12-06
-**Approved By:** Pending Owner review
-**Approval Evidence:** Pending Step 3/4 Owner sign-off after Goldfish review
+**Approved By:** Owner
+**Approval Evidence:** Owner replied "duyệt" in chat (2026-12-06)
 **SQL Migrations:** 0 (`0` net `sqlite_schema` objects)
 **New Dependencies:** 0 (pure internal Cargo workspace split over pinned workspace dependencies; release remains 1 single executable `opendash`)
 **Target Branch / Worktree:** `feat/build-and-test-speedup-p2` (`../worktrees/orion-build-and-test-speedup-p2`)
