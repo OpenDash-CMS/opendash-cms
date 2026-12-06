@@ -28,3 +28,5 @@ pub mod search;
 pub mod seo;
 pub mod sheets;
 pub mod theme;
+pub mod totp;
+pub mod totp_qr;

@@ -174,7 +174,7 @@ async fn actual_sql_byte_limits_precede_authentication() {
 
 #[tokio::test]
 async fn current_and_historical_schema_restore_but_tampered_objects_reject() {
-    for version in [33, 69, 72, 73, 74, 75, 76, 77] {
+    for version in [33, 69, 72, 73, 74, 75, 76, 77, 80] {
         let fixture = Fixture::new();
         let mut conn = fixture.connection().await;
         let base = compiled_migrator();
@@ -333,5 +333,72 @@ async fn sanitize_restored_db_copy_wipes_oauth_tables() {
         retained_customers, 1,
         "restore sanitation must keep customers"
     );
+    reopened.close().await.unwrap();
+}
+
+#[tokio::test]
+async fn sanitize_restored_db_preserves_confirmed_2fa_and_wipes_ephemeral_auth() {
+    let fixture = Fixture::new();
+    let mut conn = fixture.connection().await;
+    compiled_migrator().run(&mut conn).await.unwrap();
+    let secret_ref = "a".repeat(64);
+    let pending_ref = "b".repeat(64);
+    sqlx::query(
+        "INSERT INTO users(username,password_hash,role,email,totp_enabled,totp_secret_ref,totp_pending_secret_ref,totp_last_step)
+         VALUES('sec_admin','test-hash','admin','sec@example.com',1,?,?,12345)",
+    )
+    .bind(&secret_ref)
+    .bind(&pending_ref)
+    .execute(&mut conn)
+    .await
+    .unwrap();
+    let uid: i64 = sqlx::query_scalar("SELECT id FROM users WHERE username = 'sec_admin'")
+        .fetch_one(&mut conn)
+        .await
+        .unwrap();
+    sqlx::query("INSERT INTO user_totp_recovery_codes(user_id,code_salt,code_hash) VALUES(?, 's', 'h')")
+        .bind(uid)
+        .execute(&mut conn)
+        .await
+        .unwrap();
+    sqlx::query("INSERT INTO password_reset_tokens(user_id,token_hash,expires_at) VALUES(?, 'rh', 9999999999)")
+        .bind(uid)
+        .execute(&mut conn)
+        .await
+        .unwrap();
+    sqlx::query("INSERT INTO auth_login_challenges(challenge_hash,user_id,user_version,expires_at) VALUES('ch', ?, 1, 9999999999)")
+        .bind(uid)
+        .execute(&mut conn)
+        .await
+        .unwrap();
+    conn.close().await.unwrap();
+
+    validate_and_rebase_copy(&fixture.db()).await.unwrap();
+
+    let mut reopened = fixture.connection().await;
+    let reset_count: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM password_reset_tokens")
+        .fetch_one(&mut reopened)
+        .await
+        .unwrap();
+    let ch_count: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM auth_login_challenges")
+        .fetch_one(&mut reopened)
+        .await
+        .unwrap();
+    let rc_count: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM user_totp_recovery_codes")
+        .fetch_one(&mut reopened)
+        .await
+        .unwrap();
+    let (enabled, kept_ref, cleared_pending): (i64, Option<String>, Option<String>) =
+        sqlx::query_as("SELECT totp_enabled, totp_secret_ref, totp_pending_secret_ref FROM users WHERE id = ?")
+            .bind(uid)
+            .fetch_one(&mut reopened)
+            .await
+            .unwrap();
+    assert_eq!(reset_count, 0);
+    assert_eq!(ch_count, 0);
+    assert_eq!(rc_count, 1);
+    assert_eq!(enabled, 1);
+    assert_eq!(kept_ref.as_deref(), Some(secret_ref.as_str()));
+    assert!(cleared_pending.is_none());
     reopened.close().await.unwrap();
 }
