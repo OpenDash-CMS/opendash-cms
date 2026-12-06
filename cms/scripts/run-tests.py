@@ -953,13 +953,13 @@ def canonical_tmpdir_env(base_env: dict[str, str], platform: str | None = None) 
 
 
 def default_nextest_threads(base_env: dict[str, str] | os._Environ[str] | None = None) -> str:
-    """Cap nextest concurrent test processes to avoid 12x Tokio oversubscription."""
+    """Cap nextest concurrent test processes to match safe server-spawn headroom."""
     env = base_env if base_env is not None else os.environ
     explicit = str(env.get("NEXTEST_TEST_THREADS", "")).strip()
     if explicit:
         return explicit
     cpus = os.cpu_count() or 4
-    return str(min(6, max(4, cpus // 2)))
+    return str(min(4, max(2, cpus // 2)))
 
 
 def test_runner_env(base_env: dict[str, str], platform: str | None = None) -> dict[str, str]:
@@ -1045,6 +1045,8 @@ def build_nextest_commands(
         "-j",
         threads,
     ]
+    if test_filter:
+        base.append("--no-tests=pass")
     if release:
         base.append("--release")
 
@@ -1533,11 +1535,12 @@ class RunTestsSelfTest(unittest.TestCase):
         plan = build_plan_from_files(
             ["cms/crates/opendash-server/src/routes/revisions/list.rs"], all_tests
         )
-        cmds = build_nextest_commands(plan, release=False, test_filter="revisions", test_threads=6)
+        cmds = build_nextest_commands(plan, release=False, test_filter="revisions", test_threads=4)
         self.assertEqual(cmds[0][:5], ["cargo", "nextest", "run", "--manifest-path", str(CARGO_MANIFEST)])
         srv = next(c for c in cmds if "opendash-server" in c)
         self.assertIn("-j", srv)
-        self.assertEqual(srv[srv.index("-j") + 1], "6")
+        self.assertEqual(srv[srv.index("-j") + 1], "4")
+        self.assertIn("--no-tests=pass", srv)
         self.assertIn("--failure-output", srv)
         self.assertEqual(srv.count("--cargo-quiet"), 2)
         self.assertIn("--bin", srv)
@@ -1550,11 +1553,11 @@ class RunTestsSelfTest(unittest.TestCase):
 
     def test_default_nextest_threads_bounds_cpu_count(self) -> None:
         with patch("os.cpu_count", return_value=12):
-            self.assertEqual(default_nextest_threads({}), "6")
-        with patch("os.cpu_count", return_value=24):
-            self.assertEqual(default_nextest_threads({}), "6")
-        with patch("os.cpu_count", return_value=4):
             self.assertEqual(default_nextest_threads({}), "4")
+        with patch("os.cpu_count", return_value=24):
+            self.assertEqual(default_nextest_threads({}), "4")
+        with patch("os.cpu_count", return_value=4):
+            self.assertEqual(default_nextest_threads({}), "2")
         self.assertEqual(default_nextest_threads({"NEXTEST_TEST_THREADS": "3"}), "3")
 
     def test_windows_tmpdir_canonicalizes_temp_and_tmp(self) -> None:
