@@ -12,6 +12,7 @@ pub use jobs::router as jobs_router;
 pub use packages_and_lifecycle::*;
 pub use settings_and_actions::*;
 pub use types::*;
+pub use crate::storage::plugin_projections::maybe_spawn_projection_recompute;
 
 #[cfg(test)]
 #[path = "tests/declarative_ui_tests.rs"]

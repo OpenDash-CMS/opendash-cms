@@ -36275,3 +36275,201 @@ msgstr "Cơ sở dữ liệu khôi phục có cấu hình 2FA không hợp lệ 
 
 msgid "The restore copy is missing a 2FA secret file referenced in the DB."
 msgstr "Bản sao lưu khôi phục thiếu tệp bí mật 2FA được tham chiếu trong cơ sở dữ liệu."
+
+msgid "The Official OpenDash update feed has expired."
+msgstr "Nguồn cập nhật chính thức OpenDash đã hết hạn."
+
+msgid "Rejected stale or rolled-back update feed sequence."
+msgstr "Đã từ chối bản tin cập nhật cũ hoặc có số thứ tự lùi."
+
+msgid "The If-Match header must use valid UTF-8."
+msgstr "Header If-Match phải sử dụng mã UTF-8 hợp lệ."
+
+msgid "The If-Match header must use the \"pkg-<N>\" format."
+msgstr "Header If-Match phải tuân theo định dạng \"pkg-<N>\"."
+
+msgid "Package installation generation mismatched the If-Match header."
+msgstr "Thế hệ cài đặt gói không khớp với header If-Match."
+
+msgid "Official update policy cannot be modified in Safe Mode."
+msgstr "Không thể thay đổi chính sách cập nhật chính thức ở Chế độ An toàn (Safe Mode)."
+
+msgid "Unsupported updates policy schema_version."
+msgstr "Phiên bản schema chính sách cập nhật (schema_version) không được hỗ trợ."
+
+msgid "Invalid package_id."
+msgstr "Mã định danh gói (package_id) không hợp lệ."
+
+msgid "Updates require storage format 2; migrate site storage first."
+msgstr "Cập nhật yêu cầu định dạng lưu trữ số 2; vui lòng chuyển đổi dữ liệu trang trước."
+
+msgid "Official update operations are disabled or paused in Safe Mode."
+msgstr "Các tác vụ cập nhật chính thức hiện đang tắt hoặc tạm dừng trong Chế độ An toàn (Safe Mode)."
+
+msgid "The starter theme is managed by OpenDash Core releases."
+msgstr "Giao diện mặc định (starter theme) được quản lý bởi các bản phát hành OpenDash Core."
+
+msgid "Cannot update a package currently mounted with --dev-theme or --dev-plugin."
+msgstr "Không thể cập nhật gói đang được gắn qua cờ phát triển --dev-theme hoặc --dev-plugin."
+
+msgid "Multiple local folders declare the same package_id."
+msgstr "Nhiều thư mục cục bộ đang khai báo trùng cùng một package_id."
+
+msgid "The official release metadata changed before applying the update."
+msgstr "Siêu dữ liệu bản phát hành chính thức đã thay đổi trước khi áp dụng cập nhật."
+
+msgid "Theme archive manifest identity or version mismatched feed metadata."
+msgstr "Định danh hoặc phiên bản manifest của tệp giao diện không khớp siêu dữ liệu nguồn."
+
+msgid "Theme archive canonical content digest mismatched signed feed."
+msgstr "Mã băm nội dung chuẩn hóa của giao diện không khớp nguồn đã ký."
+
+msgid "Plugin archive manifest identity, version, or schema_4 requirement failed."
+msgstr "Gói plugin không khớp định danh, phiên bản hoặc chưa đạt yêu cầu schema 4."
+
+msgid "Plugin archive canonical content digest mismatched signed feed."
+msgstr "Mã băm nội dung chuẩn hóa của plugin không khớp nguồn đã ký."
+
+msgid "Another official package update or rollback is already in progress."
+msgstr "Một tác vụ cập nhật hoặc khôi phục gói chính thức khác đang chạy."
+
+msgid "No eligible update candidate matched the request."
+msgstr "Không có bản cập nhật hợp lệ nào khớp với yêu cầu."
+
+msgid "Update serializer closed."
+msgstr "Hàng đợi tuần tự cập nhật đã đóng."
+
+msgid "Package not found in verified official updates feed."
+msgstr "Không tìm thấy gói trong danh sách cập nhật chính thức đã xác thực."
+
+msgid "This update requires a newer version of OpenDash CMS."
+msgstr "Bản cập nhật này yêu cầu phiên bản OpenDash CMS mới hơn."
+
+msgid "Package installation state changed; refresh updates before retrying."
+msgstr "Trạng thái cài đặt gói đã thay đổi; vui lòng tải lại danh sách cập nhật trước khi thử lại."
+
+msgid "Major or minor-series upgrade requires explicit confirmation."
+msgstr "Nâng cấp phiên bản chính (major) hoặc chuỗi 0.x cần xác nhận rõ từ quản trị viên."
+
+msgid "Local file modifications detected; confirm overwrite to proceed."
+msgstr "Phát hiện tệp đã chỉnh sửa cục bộ; hãy xác nhận ghi đè để tiếp tục."
+
+msgid "Package validation worker failed."
+msgstr "Tiến trình kiểm tra tính hợp lệ gói gặp sự cố."
+
+msgid "Plugin update requests new permissions or public assets; confirm to apply."
+msgstr "Bản cập nhật plugin yêu cầu thêm quyền hoặc tài nguyên công khai mới; vui lòng xác nhận để tiếp tục."
+
+msgid "Plugin workers are currently busy; please retry shortly."
+msgstr "Tiến trình plugin hiện đang bận; vui lòng thử lại sau giây lát."
+
+msgid "Package changed while preparing the update; reload and retry."
+msgstr "Gói đã thay đổi trong lúc chuẩn bị cập nhật; vui lòng tải lại và thử lại."
+
+msgid "Local package files changed while downloading the update; reload and retry."
+msgstr "Tệp gói cục bộ đã thay đổi trong khi tải bản cập nhật; vui lòng tải lại và thử lại."
+
+msgid "Rollback snapshot files are missing or invalid."
+msgstr "Tệp ảnh chụp khôi phục bị thiếu hoặc không hợp lệ."
+
+msgid "Rollback snapshot contains an unsafe relative path."
+msgstr "Ảnh chụp khôi phục chứa đường dẫn tương đối không an toàn."
+
+msgid "Rollback snapshot contains a symlink."
+msgstr "Ảnh chụp khôi phục chứa liên kết tượng trưng (symlink) không hợp lệ."
+
+msgid "Missing rollback snapshot file on disk."
+msgstr "Thiếu tệp ảnh chụp khôi phục trên ổ đĩa."
+
+msgid "Rollback snapshot integrity verification failed."
+msgstr "Xác minh toàn vẹn ảnh chụp khôi phục thất bại."
+
+msgid "Package is not currently installed."
+msgstr "Gói này hiện chưa được cài đặt."
+
+msgid "Package installation state changed; reload updates before rolling back."
+msgstr "Trạng thái cài đặt gói đã thay đổi; vui lòng tải lại trang cập nhật trước khi khôi phục."
+
+msgid "No rollback snapshot is available for this package."
+msgstr "Không có ảnh chụp khôi phục nào cho gói này."
+
+msgid "The stored rollback snapshot is no longer valid for this version."
+msgstr "Ảnh chụp khôi phục đã lưu không còn hợp lệ cho phiên bản hiện tại."
+
+msgid "Local modifications detected on the installed version; confirm overwrite to roll back."
+msgstr "Phát hiện chỉnh sửa cục bộ trên phiên bản hiện tại; hãy xác nhận ghi đè để khôi phục."
+
+msgid "Rollback verification task failed."
+msgstr "Tác vụ kiểm tra khôi phục thất bại."
+
+msgid "Rollback preflight worker failed."
+msgstr "Tiến trình kiểm tra tiền khôi phục gặp sự cố."
+
+msgid "Package state changed before rollback commit."
+msgstr "Trạng thái gói đã thay đổi trước khi ghi nhận khôi phục."
+
+msgid "Package changed while preparing rollback; reload and retry."
+msgstr "Gói đã thay đổi trong lúc chuẩn bị khôi phục; vui lòng tải lại và thử lại."
+
+msgid "Local package files changed while preparing rollback; reload and retry."
+msgstr "Tệp gói cục bộ đã thay đổi trong lúc chuẩn bị khôi phục; vui lòng tải lại và thử lại."
+
+msgid "Official updates checks are disabled or paused in Safe Mode."
+msgstr "Kiểm tra cập nhật chính thức hiện đang tắt hoặc tạm dừng trong Chế độ An toàn (Safe Mode)."
+
+msgid "Official updates URL is invalid."
+msgstr "Đường dẫn nguồn cập nhật chính thức không hợp lệ."
+
+msgid "Official updates URL must use HTTPS."
+msgstr "Đường dẫn nguồn cập nhật chính thức phải sử dụng giao thức HTTPS."
+
+msgid "Upstream returned 304 Not Modified without a cached feed."
+msgstr "Máy chủ gốc trả về mã 304 Not Modified nhưng không có bản tin đệm."
+
+msgid "Invalid feed timestamp."
+msgstr "Dấu thời gian của bản tin cập nhật không hợp lệ."
+
+msgid "Invalid OPENDASH_UPDATES_TEST_PUBKEY_HEX test key configuration."
+msgstr "Cấu hình khóa kiểm thử OPENDASH_UPDATES_TEST_PUBKEY_HEX không hợp lệ."
+
+msgid "Update feed has expired."
+msgstr "Bản tin cập nhật đã hết hạn."
+
+msgid "Update feed sequence rollback detected."
+msgstr "Phát hiện số thứ tự bản tin cập nhật bị lùi."
+
+msgid "Official update feed URL has no host."
+msgstr "Đường dẫn nguồn cập nhật chính thức thiếu tên miền."
+
+msgid "Official update feed URL has invalid port."
+msgstr "Cổng của đường dẫn nguồn cập nhật chính thức không hợp lệ."
+
+msgid "Official update feed URL must use HTTPS."
+msgstr "Đường dẫn nguồn cập nhật chính thức phải dùng HTTPS."
+
+msgid "Official update feed request timed out."
+msgstr "Yêu cầu tới nguồn cập nhật chính thức đã quá thời gian chờ."
+
+msgid "Failed to build HTTP client for Official OpenDash update host."
+msgstr "Không thể khởi tạo HTTP client cho máy chủ cập nhật chính thức OpenDash."
+
+msgid "Update feed response exceeded maximum allowed size."
+msgstr "Phản hồi bản tin cập nhật vượt quá kích thước tối đa cho phép."
+
+msgid "Timed out while downloading Official OpenDash update payload."
+msgstr "Quá thời gian chờ khi tải dữ liệu cập nhật chính thức OpenDash."
+
+msgid "Connection dropped while reading Official OpenDash update payload."
+msgstr "Kết nối bị ngắt khi đang đọc dữ liệu cập nhật chính thức OpenDash."
+
+msgid "Timed out connecting to Official OpenDash update host."
+msgstr "Quá thời gian kết nối tới máy chủ cập nhật chính thức OpenDash."
+
+msgid "Failed to connect to Official OpenDash update host."
+msgstr "Không thể kết nối tới máy chủ cập nhật chính thức OpenDash."
+
+msgid "Feed package size metadata exceeds maximum ceiling."
+msgstr "Kích thước gói khai báo trong bản tin vượt quá giới hạn tối đa cho phép."
+
+msgid "Package ceiling overflow."
+msgstr "Tràn giới hạn kích thước gói."

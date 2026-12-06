@@ -185,3 +185,60 @@ pub async fn record_auto_run_timestamp(
     conn.commit().await?;
     Ok(())
 }
+
+pub async fn is_package_active_or_enabled(
+    db: &SqlitePool,
+    kind: opendash_core::updates::OfficialPackageKind,
+    package_id: &str,
+) -> ApiResult<bool> {
+    match kind {
+        opendash_core::updates::OfficialPackageKind::Theme => {
+            let selected: Option<String> = sqlx::query_scalar(
+                "SELECT theme_id FROM runtime_theme_selection WHERE id = 1",
+            )
+            .fetch_optional(db)
+            .await?
+            .flatten();
+            Ok(selected.as_deref() == Some(package_id))
+        }
+        opendash_core::updates::OfficialPackageKind::Plugin => {
+            let enabled: Option<i64> =
+                sqlx::query_scalar("SELECT enabled FROM plugins WHERE id = ?")
+                    .bind(package_id)
+                    .fetch_optional(db)
+                    .await?;
+            Ok(enabled == Some(1))
+        }
+    }
+}
+
+pub async fn compute_plugin_db_schema_fingerprint(
+    db_path: &std::path::Path,
+) -> ApiResult<Option<String>> {
+    if !db_path.is_file() {
+        return Ok(None);
+    }
+    crate::secrets::ensure_no_reparse_or_symlink(db_path)?;
+    let open_path = crate::paths::sqlite_open_path(db_path);
+    let opts = sqlx::sqlite::SqliteConnectOptions::new()
+        .filename(&open_path)
+        .create_if_missing(false)
+        .read_only(true)
+        .pragma("trusted_schema", "OFF")
+        .pragma("query_only", "ON");
+    use sqlx::Connection as _;
+    let mut conn = sqlx::SqliteConnection::connect_with(&opts).await?;
+    let ddls: Vec<String> = sqlx::query_scalar(
+        "SELECT sql FROM sqlite_schema WHERE sql IS NOT NULL ORDER BY type, name",
+    )
+    .fetch_all(&mut conn)
+    .await?;
+    let _ = conn.close().await;
+    use sha2::{Digest, Sha256};
+    let mut hasher = Sha256::new();
+    for ddl in ddls {
+        hasher.update(ddl.as_bytes());
+        hasher.update(b"\n");
+    }
+    Ok(Some(format!("{:x}", hasher.finalize())))
+}

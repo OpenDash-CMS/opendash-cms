@@ -39,6 +39,13 @@ pub struct PackageDraft {
     pub content_digest: String,
 }
 
+#[derive(Debug, Clone, Default)]
+pub struct PublishPackageOptions {
+    pub allow_official_public_asset_expansion: bool,
+    pub allow_adopt_existing_folder: bool,
+    pub official_digest_update: Option<(String, Option<String>)>,
+}
+
 pub async fn find(db: &SqlitePool, kind: &str, id: &str) -> ApiResult<Option<InstalledPackage>> {
     Ok(
         sqlx::query_as("SELECT * FROM installed_packages WHERE kind=? AND package_id=?")
@@ -71,6 +78,23 @@ pub async fn save_in_tx(
     expected: Option<i64>,
     tx_id: &str,
 ) -> ApiResult<InstalledPackage> {
+    save_in_tx_with_options(
+        conn,
+        draft,
+        expected,
+        tx_id,
+        &PublishPackageOptions::default(),
+    )
+    .await
+}
+
+pub async fn save_in_tx_with_options(
+    conn: &mut SqliteConnection,
+    draft: &PackageDraft,
+    expected: Option<i64>,
+    tx_id: &str,
+    options: &PublishPackageOptions,
+) -> ApiResult<InstalledPackage> {
     opendash_core::id::validate_package_id(&draft.package_id).map_err(ApiError::bad_request)?;
     if !matches!(draft.kind.as_str(), "theme" | "plugin")
         || !opendash_core::package_storage::valid_package_slug(&draft.folder_slug)
@@ -94,6 +118,7 @@ pub async fn save_in_tx(
         return Err(ApiError::precondition_failed("Package generation changed"));
     }
     if draft.kind == "plugin"
+        && !options.allow_official_public_asset_expansion
         && let Some(installed) = previous.as_ref().filter(|p| p.availability != "removed")
         && !(draft.source_origin == "folder" && installed.source_origin == "folder")
     {
@@ -153,3 +178,5 @@ pub async fn remove_in_tx(
 
 mod lifecycle;
 pub use lifecycle::*;
+mod official_updates;
+pub use official_updates::*;

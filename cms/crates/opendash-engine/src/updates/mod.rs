@@ -4,11 +4,28 @@ use std::fmt;
 
 use crate::error::ApiError;
 
+pub mod apply;
+pub mod apply_stage;
 pub mod crypto;
+pub mod dto;
+pub mod helpers;
+pub mod rollback;
+pub mod scheduler;
 pub mod service;
+pub mod status;
 pub mod transport;
 
+pub use apply::apply_manual_update;
+pub use dto::{
+    ApplyOfficialUpdateRequest, ApplyUpdateResponse, CoreNoticeDto, PackageUpdateItemDto,
+    PermissionDiffDto, RollbackOfficialUpdateRequest, RollbackSnapshotV1, RollbackUpdateResponse,
+    UpdatesActionError, UpdatesStateView, UpdatesStatusResponse, UpdatesSummaryResponse,
+};
+pub use helpers::{cleanup_stale_rollback_temp_dirs, write_updates_activity_log};
+pub use rollback::rollback_official_update;
+pub use scheduler::{run_scheduler_cycle_once, spawn_updates_scheduler};
 pub use service::{CachedFeedSnapshot, UpdatesService, detect_deployment_channel};
+pub use status::{build_updates_status, build_updates_summary};
 
 #[derive(Debug)]
 pub enum UpdatesServiceError {

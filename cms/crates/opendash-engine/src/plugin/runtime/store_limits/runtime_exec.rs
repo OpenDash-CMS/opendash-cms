@@ -28,6 +28,8 @@ impl PluginRuntime {
             )),
             active_workers: Arc::new(AtomicUsize::new(0)),
             job_wakeup: Arc::new(tokio::sync::Notify::new()),
+            plugin_drain_state: Arc::new(std::sync::Mutex::new(PluginDrainState::default())),
+            plugin_drain_notify: Arc::new(tokio::sync::Notify::new()),
             secrets_root,
             plugins_root: None,
             themes_root: None,
@@ -266,6 +268,7 @@ impl PluginRuntime {
         actor_fence: Option<ActionActorFence>,
         extras: RuntimeExecExtras,
     ) -> Result<ActionExecutionOutput, PluginError> {
+        let _plugin_exec_guard = self.acquire_plugin_exec_guard(owner_kind, &manifest.id)?;
         let cancellation_token = Arc::new(AtomicBool::new(false));
 
         // Respect global 10-worker ceiling; nested custom hooks/filters (depth > 0) use the dedicated 8-permit pool.

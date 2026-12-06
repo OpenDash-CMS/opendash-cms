@@ -118,6 +118,7 @@ impl PluginManager {
         .unwrap_or(Value::Null);
         match owner.kind {
             ExtensionOwnerKind::Plugin => {
+                self.ensure_plugin_not_draining(&owner.id, &correlation_id)?;
                 self.run_plugin_with_principal(
                     &owner.id,
                     Some(v2_envelope),

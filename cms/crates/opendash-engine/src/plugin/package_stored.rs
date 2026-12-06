@@ -98,9 +98,6 @@ pub(super) fn walk_plugin_dir(
         let name = file_name
             .to_str()
             .ok_or_else(|| "Plugin file or directory name is not valid UTF-8.".to_owned())?;
-        if name.starts_with('.') {
-            return Err(format!("Không cho phép entry ẩn trong plugin: {name}"));
-        }
         let rel_path = if rel_prefix.is_empty() {
             name.to_owned()
         } else {
@@ -115,6 +112,17 @@ pub(super) fn walk_plugin_dir(
             return Err(format!(
                 "Không cho phép symlink bên trong plugin: {rel_path}"
             ));
+        }
+        if ft.is_file()
+            && matches!(
+                name.to_ascii_lowercase().as_str(),
+                ".ds_store" | "thumbs.db" | "desktop.ini"
+            )
+        {
+            continue;
+        }
+        if name.starts_with('.') {
+            return Err(format!("Không cho phép entry ẩn trong plugin: {name}"));
         }
         if ft.is_dir() {
             if depth >= MAX_PLUGIN_DIR_DEPTH {

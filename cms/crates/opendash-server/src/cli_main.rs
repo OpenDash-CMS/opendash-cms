@@ -259,6 +259,7 @@ async fn async_main(args: Vec<OsString>) -> Result<(), Box<dyn std::error::Error
         .await
         .map_err(|e| format!("{}: {}", e.0, e.1))?;
     media_store.cleanup_staging().await;
+    crate::updates::cleanup_stale_rollback_temp_dirs(&paths);
     if !storage::storage_layout::is_calendar(&db)
         .await
         .map_err(|e| e.1.to_string())?
@@ -359,6 +360,8 @@ async fn async_main(args: Vec<OsString>) -> Result<(), Box<dyn std::error::Error
         state.coordinator.clone(),
         state.recovery.clone(),
     );
+
+    crate::updates::spawn_updates_scheduler(state.clone(), shutdown_rx.clone());
 
     let app = build_router_with_telemetry(
         state,
