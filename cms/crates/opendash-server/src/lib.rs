@@ -8,6 +8,7 @@ pub mod cli_main;
 pub mod cli_setup;
 pub mod cli_storage;
 pub mod cli_theme;
+pub mod cli_updates;
 pub mod error_middleware;
 pub mod mcp;
 pub mod metadata_response;
@@ -19,5 +20,5 @@ pub(crate) use opendash_engine::{
     field_hydrate, hooks, i18n, l10n, media, media_lifecycle, media_video, operations,
     operations_worker_process, package, package_fs, page, paths, paths_resolve, plugin,
     public_context, redirects, restore, secrets, seo, seo_sitemap_worker, smtp, state, storage,
-    storage_migration, template_sec, theme,
+    storage_migration, template_sec, theme, updates,
 };
