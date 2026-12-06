@@ -282,3 +282,125 @@ impl RuntimeConfigV1 {
         })
     }
 }
+
+#[cfg(debug_assertions)]
+static DISABLE_DEBUG_FAST_TEST: AtomicBool = AtomicBool::new(false);
+
+#[cfg(debug_assertions)]
+pub(crate) fn disable_debug_fast_test_for_process() {
+    DISABLE_DEBUG_FAST_TEST.store(true, Ordering::SeqCst);
+}
+
+#[cfg(not(debug_assertions))]
+pub(crate) fn disable_debug_fast_test_for_process() {}
+
+#[cfg(debug_assertions)]
+pub(crate) fn debug_fast_test_mode_from_env(
+    fast_val: Option<&str>,
+    live_server: Option<&str>,
+    bind_addr: Option<&str>,
+    public_origin: Option<&str>,
+) -> bool {
+    if fast_val != Some("1") || live_server.is_some() {
+        return false;
+    }
+    if let Some(raw_bind) = bind_addr.map(str::trim).filter(|s| !s.is_empty()) {
+        let Ok(ip) = raw_bind.parse::<std::net::IpAddr>() else {
+            return false;
+        };
+        if ip.is_unspecified() {
+            return false;
+        }
+    }
+    if let Some(raw_origin) = public_origin.map(str::trim).filter(|s| !s.is_empty()) {
+        let Ok(parsed) = url::Url::parse(raw_origin) else {
+            return false;
+        };
+        if !matches!(parsed.scheme(), "http" | "https")
+            || !matches!(parsed.host_str(), Some("localhost" | "127.0.0.1" | "[::1]"))
+        {
+            return false;
+        }
+    }
+    true
+}
+
+#[cfg(not(debug_assertions))]
+#[allow(dead_code)]
+pub(crate) fn debug_fast_test_mode_from_env(
+    _fast_val: Option<&str>,
+    _live_server: Option<&str>,
+    _bind_addr: Option<&str>,
+    _public_origin: Option<&str>,
+) -> bool {
+    false
+}
+
+#[cfg(debug_assertions)]
+pub fn debug_fast_test_mode() -> bool {
+    if DISABLE_DEBUG_FAST_TEST.load(Ordering::Acquire) {
+        return false;
+    }
+    let fast_val = std::env::var("OPENDASH_DEBUG_FAST_TEST").ok();
+    let live_server = std::env::var("OPENDASH_LIVE_SERVER").ok();
+    let bind_addr = std::env::var("OPENDASH_BIND_ADDR").ok();
+    let public_origin = std::env::var("OPENDASH_PUBLIC_ORIGIN").ok();
+    debug_fast_test_mode_from_env(
+        fast_val.as_deref(),
+        live_server.as_deref(),
+        bind_addr.as_deref(),
+        public_origin.as_deref(),
+    )
+}
+
+#[cfg(not(debug_assertions))]
+pub const fn debug_fast_test_mode() -> bool {
+    false
+}
+
+#[cfg(test)]
+mod fast_test_mode_tests {
+    use super::*;
+
+    #[test]
+    fn fast_test_mode_guards_against_live_or_public_bindings() {
+        if cfg!(debug_assertions) {
+            assert!(debug_fast_test_mode_from_env(Some("1"), None, None, None));
+            assert!(debug_fast_test_mode_from_env(
+                Some("1"),
+                None,
+                Some("127.0.0.1"),
+                Some("http://localhost:18766")
+            ));
+            assert!(!debug_fast_test_mode_from_env(None, None, None, None));
+            assert!(!debug_fast_test_mode_from_env(Some("0"), None, None, None));
+            assert!(!debug_fast_test_mode_from_env(
+                Some("1"),
+                Some("1"),
+                None,
+                None
+            ));
+            assert!(!debug_fast_test_mode_from_env(
+                Some("1"),
+                None,
+                Some("0.0.0.0"),
+                None
+            ));
+            assert!(!debug_fast_test_mode_from_env(
+                Some("1"),
+                None,
+                Some("::"),
+                None
+            ));
+            assert!(!debug_fast_test_mode_from_env(
+                Some("1"),
+                None,
+                Some("127.0.0.1"),
+                Some("https://cms.example.com")
+            ));
+        } else {
+            assert!(!debug_fast_test_mode());
+            assert!(!debug_fast_test_mode_from_env(Some("1"), None, None, None));
+        }
+    }
+}
