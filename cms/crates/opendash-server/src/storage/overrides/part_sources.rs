@@ -223,7 +223,8 @@ pub(in crate::storage) async fn validate_effective_part_graph_in_tx(
     document: &BuilderDocument,
     active: Option<&ActiveTheme>,
 ) -> ApiResult<()> {
-    let schemas = crate::storage::page::load_unified_block_catalog_in_conn(&mut **tx).await?;
+    let mut schemas = crate::storage::page::load_unified_block_catalog_in_conn(&mut **tx).await?;
+    overlay_preview_theme_catalog(&mut schemas, active);
     let root = target.canonical_key().map_err(ApiError::bad_request)?;
     let edges = document_parts_and_slot_count_with_schemas(document, &schemas)?.0;
     let policy = active_theme_url_policy_in_conn(&mut **tx, active, None, None, None).await?;

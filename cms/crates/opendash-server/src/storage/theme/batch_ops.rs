@@ -127,6 +127,8 @@ pub async fn apply_theme_files_batch_with_binary_limit(
     let mut total_bytes: usize = 0;
 
     let mut written_paths: Vec<String> = Vec::new();
+    let mut written_set = BTreeSet::new();
+    let mut deleted_set = BTreeSet::new();
     for op in ops {
         let rel = sanitize_rel_path_str(&op.path)?;
         if !seen.insert(rel.clone()) {
@@ -140,18 +142,50 @@ pub async fn apply_theme_files_batch_with_binary_limit(
                 if rel == "theme.json" {
                     return Err(ApiError::conflict("Không thể xóa theme.json.").into());
                 }
+                deleted_set.insert(rel.clone());
                 normalized_ops.push((rel, None));
             }
             (false, Some(text), None) => {
+                if crate::storage::l10n_compile_sync::is_mo_rel(&rel).is_some() {
+                    return Err(BatchApplyError::Validation(
+                        crate::theme::ThemeValidationError::from_diag(
+                            "Compiled .mo files are auto-generated from languages/<stem>.po.",
+                            opendash_core::theme::TemplateDiagnostic::new(
+                                &rel,
+                                "readonly_l10n_mo",
+                                "Compiled .mo files cannot be uploaded directly; write the matching .po file instead.",
+                            ),
+                            crate::package::V2ZipError::BadRequest(
+                                "Compiled .mo files cannot be uploaded directly.",
+                            ),
+                        ),
+                    ));
+                }
                 let bytes = text.as_bytes().to_vec();
                 total_bytes = total_bytes.saturating_add(bytes.len());
                 if total_bytes > MAX_BATCH_BYTES {
                     return Err(ApiError::bad_request("Total batch size exceeds 16 MiB.").into());
                 }
                 written_paths.push(rel.clone());
+                written_set.insert(rel.clone());
                 normalized_ops.push((rel, Some(bytes)));
             }
             (false, None, Some(b64)) => {
+                if crate::storage::l10n_compile_sync::is_mo_rel(&rel).is_some() {
+                    return Err(BatchApplyError::Validation(
+                        crate::theme::ThemeValidationError::from_diag(
+                            "Compiled .mo files are auto-generated from languages/<stem>.po.",
+                            opendash_core::theme::TemplateDiagnostic::new(
+                                &rel,
+                                "readonly_l10n_mo",
+                                "Compiled .mo files cannot be uploaded directly; write the matching .po file instead.",
+                            ),
+                            crate::package::V2ZipError::BadRequest(
+                                "Compiled .mo files cannot be uploaded directly.",
+                            ),
+                        ),
+                    ));
+                }
                 let cap = crate::theme::theme_entry_cap_and_allowlist(&rel)
                     .map_err(ApiError::bad_request)?;
                 let is_mcp_cap = max_binary_bytes < crate::package::V2_MAX_THEME_BINARY_BYTES;
@@ -173,6 +207,7 @@ pub async fn apply_theme_files_batch_with_binary_limit(
                     return Err(ApiError::bad_request("Total batch size exceeds 16 MiB.").into());
                 }
                 written_paths.push(rel.clone());
+                written_set.insert(rel.clone());
                 normalized_ops.push((rel, Some(bytes)));
             }
             _ => {
@@ -202,6 +237,23 @@ pub async fn apply_theme_files_batch_with_binary_limit(
             }
         }
     }
+
+    crate::storage::l10n_compile_sync::sync_po_mo_in_sim_map(
+        &mut next_files,
+        &written_set,
+        &deleted_set,
+        crate::theme::MAX_THEME_LOCALE_FILES,
+        Some(crate::package::V2_MAX_THEME_TEMPLATE_TEXT_BYTES),
+        Some(crate::package::V2_MAX_THEME_FILES),
+        None,
+    )
+    .map_err(|err| {
+        BatchApplyError::Validation(crate::theme::ThemeValidationError::from_diag(
+            err.message.clone(),
+            opendash_core::theme::TemplateDiagnostic::new(&err.file, err.code, &err.message),
+            crate::package::V2ZipError::BadRequest("Invalid localization file."),
+        ))
+    })?;
 
     let (content_digest, file_digests) = compute_canonical_file_map_digest(&next_files);
     let pkg =

@@ -299,7 +299,8 @@ pub async fn inspect_public_surfaces_and_precompile(
     url_policy: &template_sec::ThemeUrlPolicy,
 ) -> ApiResult<PublicSurfaceInspection> {
     let mut tx = db.begin().await?;
-    let schemas = crate::storage::page::load_unified_block_catalog_in_conn(&mut *tx).await?;
+    let mut schemas = crate::storage::page::load_unified_block_catalog_in_conn(&mut *tx).await?;
+    overlay_preview_theme_catalog(&mut schemas, active);
     let precompiled_body = None;
     let mut precompiled_shell = PrecompiledPublicShell::default();
     let mut acc = SurfaceScanAcc::default();

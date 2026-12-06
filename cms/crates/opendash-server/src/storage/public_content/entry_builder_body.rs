@@ -58,6 +58,7 @@ pub(super) async fn render_public_entry_builder_body(
                 crate::theme::filter_block_loader_templates(&act.loader_templates),
             );
         }
+        overrides::overlay_preview_theme_blocks_on_state(&mut state, active);
         state.allow_unfiltered_html = settings::resolve_entry_author_unfiltered_in_conn(
             &mut *tx,
             &opendash_core::backup::PortableRuntimeConfigV1::default(),

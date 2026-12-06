@@ -26,6 +26,7 @@ pub(in crate::storage) async fn wrap_entry_body_in_preview_shell_with_budget(
     let mut state =
         builder::read_render_context_for_locale_tx(&mut tx, Some(&record.locale), true, None)
             .await?;
+    overlay_preview_theme_blocks_on_state(&mut state, active.as_ref());
     let mut options_richtext_nonces = template_sec::RichTextNonceTable::default();
     let (general, pub_settings, site_options, options, menus) = build_preview_context_in_tx(
         &mut tx,

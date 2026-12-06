@@ -384,6 +384,11 @@ impl PluginPackage {
             }) {
                 return Err("Schema 4 plugin package contains an invalid file.");
             }
+            for (path, bytes) in &files {
+                if path.starts_with("assets/") {
+                    super::package_asset_sec::validate_plugin_asset_entry(path, bytes)?;
+                }
+            }
             if !consistent_package_paths(files.keys().map(String::as_str)) {
                 return Err("Schema 4 plugin package contains conflicting paths.");
             }

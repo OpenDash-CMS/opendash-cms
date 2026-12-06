@@ -22,9 +22,11 @@ use crate::{
 
 pub mod block_digest;
 pub mod dispatch;
+mod tools_contact;
 mod tools_content;
 mod tools_design;
 mod tools_plugin;
+mod tools_plugin_ops;
 mod tools_site;
 
 const MAX_MCP_BODY_BYTES: usize = 4 * 1024 * 1024;
@@ -186,6 +188,7 @@ fn unauthorized_with_resource_metadata(
 async fn mcp_post(
     State(state): State<AppState>,
     Extension(expected_origin): Extension<ExpectedListenerOrigin>,
+    secrets: Option<Extension<crate::secrets::SecretStore>>,
     headers: HeaderMap,
     Json(req): Json<Value>,
 ) -> Response {
@@ -255,7 +258,12 @@ async fn mcp_post(
                 .get("arguments")
                 .cloned()
                 .unwrap_or_else(|| json!({}));
-            let res = dispatch::call_http_tool(&state, &headers, &actor, name, &args).await;
+            let secret_store = secrets.map(|Extension(s)| s).unwrap_or_else(|| {
+                crate::secrets::SecretStore::new(state.coordinator.paths().smtp_secrets_dir())
+            });
+            let res =
+                dispatch::call_http_tool(&state, &headers, &actor, &secret_store, name, &args)
+                    .await;
             json!({
                 "jsonrpc": "2.0",
                 "id": req_id,

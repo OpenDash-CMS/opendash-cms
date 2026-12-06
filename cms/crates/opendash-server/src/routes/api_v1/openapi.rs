@@ -19,6 +19,7 @@ async fn openapi_spec(
     let mut paths = serde_json::Map::new();
     if let Value::Object(m) = json!({
         "/api/v1/site/overview": { "get": { "summary": "Site overview", "x-scope": "site:read" } },
+        "/api/v1/blueprint/apply": { "post": { "summary": "Apply declarative SiteBlueprintV1 (supports media[].media_id and media[].data_base64)", "x-scope": "design:write" } },
         "/api/v1/blocks": { "get": { "summary": "Active block catalog", "x-scope": "site:read" } },
         "/api/v1/patterns": { "get": { "summary": "Theme & site patterns", "x-scope": "site:read" } },
         "/api/v1/content-types/{type_key}/entries": { "get": { "summary": "List entries", "x-scope": "content:read" }, "post": { "summary": "Create draft entry", "x-scope": "content:write" } },
@@ -67,9 +68,12 @@ async fn openapi_spec(
         "/api/v1/themes/{slug}/reload": { "post": { "summary": "Reload folder theme metadata", "x-scope": "theme_code:write" } },
         "/api/v1/themes/{slug}": { "delete": { "summary": "Delete non-active folder theme", "x-scope": "theme_code:write" } },
         "/api/v1/themes/{slug}/preview": { "post": { "summary": "Preview public route with non-active theme", "x-scope": "site:read" } },
+        "/api/v1/themes/{slug}/assets/{path}": { "get": { "summary": "Read non-active or active folder theme asset bytes (authenticated Admin + site:read)", "x-scope": "site:read" } },
         "/api/v1/themes/{slug}/activate": { "post": { "summary": "Activate folder theme", "x-scope": "design:write" } },
         "/api/v1/options-pages": { "get": { "summary": "List custom options pages", "x-scope": "site:read" } },
         "/api/v1/options-pages/{page_ref}/values": { "get": { "summary": "Get options page values", "x-scope": "site:read" }, "put": { "summary": "Update options page values", "x-scope": "design:write" } },
+        "/api/v1/contact/forms": { "get": { "summary": "List contact forms (includes has_sheet_config flag)", "x-scope": "site:read" }, "post": { "summary": "Create contact form", "x-scope": "design:write" } },
+        "/api/v1/contact/forms/{id}": { "get": { "summary": "Get contact form by id", "x-scope": "site:read" }, "put": { "summary": "Update contact form (requires If-Match)", "x-scope": "design:write" }, "delete": { "summary": "Delete contact form (requires If-Match; blocks Bearer delete when Google Sheets config is attached)", "x-scope": "design:write" } },
         "/api/v1/contact/submissions": { "get": { "summary": "List contact submissions", "x-scope": "site:read" } },
         "/api/v1/contact/submissions/{id}": { "patch": { "summary": "Triage contact submission", "x-scope": "content:write" } }
     }) {
@@ -79,11 +83,16 @@ async fn openapi_spec(
         "/api/v1/plugins": { "get": { "summary": "List installed and folder plugins", "x-scope": "site:read" }, "post": { "summary": "Scaffold a new folder plugin", "x-scope": "plugin_code:write" } },
         "/api/v1/plugins/{slug}/files": { "get": { "summary": "List plugin source files", "x-scope": "site:read" } },
         "/api/v1/plugins/{slug}/files/batch": { "post": { "summary": "Atomic multi-file plugin write", "x-scope": "plugin_code:write" } },
-        "/api/v1/plugins/{slug}/files/{path}": { "get": { "summary": "Read plugin file", "x-scope": "site:read" }, "put": { "summary": "Create or update plugin file", "x-scope": "plugin_code:write" }, "delete": { "summary": "Delete plugin file", "x-scope": "plugin_code:write" } },
+        "/api/v1/plugins/{slug}/files/{path}": { "get": { "summary": "Read plugin file (UTF-8 or base64 for assets/*)", "x-scope": "site:read" }, "put": { "summary": "Create or update plugin file (content or content_base64 for Schema-4 assets/*)", "x-scope": "plugin_code:write" }, "delete": { "summary": "Delete plugin file", "x-scope": "plugin_code:write" } },
         "/api/v1/plugins/{slug}/validate": { "post": { "summary": "Validate folder plugin on disk", "x-scope": "site:read" } },
         "/api/v1/plugins/{slug}/reload": { "post": { "summary": "Reload and sync folder plugin", "x-scope": "plugin_code:write" } },
         "/api/v1/plugins/{slug}/enable": { "post": { "summary": "Enable plugin", "x-scope": "plugin_code:write" } },
-        "/api/v1/plugins/{slug}/disable": { "post": { "summary": "Disable plugin", "x-scope": "plugin_code:write" } }
+        "/api/v1/plugins/{slug}/disable": { "post": { "summary": "Disable plugin", "x-scope": "plugin_code:write" } },
+        "/api/v1/plugins/{slug}/settings": { "get": { "summary": "Read plugin settings (secrets redacted)", "x-scope": "site:read" }, "put": { "summary": "Update plugin settings with If-Match CAS", "x-scope": "plugin_code:write" } },
+        "/api/v1/plugins/{slug}/logs": { "get": { "summary": "List plugin runtime owner logs", "x-scope": "site:read" } },
+        "/api/v1/plugins/{slug}/jobs": { "get": { "summary": "List plugin background jobs", "x-scope": "site:read" } },
+        "/api/v1/plugins/{slug}/jobs/{job_id}/retry": { "post": { "summary": "Retry a failed or pending plugin job", "x-scope": "plugin_code:write" } },
+        "/api/v1/plugins/{slug}/actions/{action}": { "post": { "summary": "Execute a non-lifecycle plugin action", "x-scope": "plugin_code:write" } }
     }) {
         paths.extend(m);
     }

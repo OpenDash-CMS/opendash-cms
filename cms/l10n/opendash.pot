@@ -23476,6 +23476,9 @@ msgstr ""
 msgid "Full Site Builder"
 msgstr ""
 
+msgid "Full-Stack Developer (Theme + Plugin + Publish)"
+msgstr ""
+
 msgid "Read-only (Headless)"
 msgstr ""
 

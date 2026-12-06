@@ -272,3 +272,162 @@ async fn bearer_api_tokens_crud_precedence_and_origin_exemption() {
         .unwrap();
     assert_eq!(after_revoke.status(), StatusCode::UNAUTHORIZED);
 }
+
+#[tokio::test]
+async fn full_stack_developer_preset_and_editor_admin_v1_guards() {
+    let srv = start_server(None).await;
+    let client = Client::new();
+
+    assert_eq!(
+        client
+            .post(format!("{}/auth/setup", srv.origin))
+            .json(&json!({ "username": "admin", "password": "Password123!" }))
+            .send()
+            .await
+            .unwrap()
+            .status(),
+        StatusCode::CREATED
+    );
+
+    let login = client
+        .post(format!("{}/auth/login", srv.origin))
+        .json(&json!({ "username": "admin", "password": "Password123!" }))
+        .send()
+        .await
+        .unwrap();
+    let cookie = login
+        .headers()
+        .get(header::SET_COOKIE)
+        .unwrap()
+        .to_str()
+        .unwrap()
+        .split(';')
+        .next()
+        .unwrap()
+        .to_string();
+    let csrf = login.json::<Value>().await.unwrap()["csrf_token"]
+        .as_str()
+        .unwrap()
+        .to_string();
+
+    let fs_tok = client
+        .post(format!("{}/api/admin/tokens", srv.origin))
+        .header(header::COOKIE, &cookie)
+        .header("x-csrf-token", &csrf)
+        .json(&json!({ "name": "fs-dev", "preset": "full_stack_developer" }))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(fs_tok.status(), StatusCode::CREATED);
+    let fs_pat = fs_tok.json::<Value>().await.unwrap()["token"]
+        .as_str()
+        .unwrap()
+        .to_string();
+
+    let td_tok = client
+        .post(format!("{}/api/admin/tokens", srv.origin))
+        .header(header::COOKIE, &cookie)
+        .header("x-csrf-token", &csrf)
+        .json(&json!({ "name": "theme-dev", "preset": "theme_developer" }))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(td_tok.status(), StatusCode::CREATED);
+    let td_pat = td_tok.json::<Value>().await.unwrap()["token"]
+        .as_str()
+        .unwrap()
+        .to_string();
+
+    // Scoped full_stack_developer stays blocked on /api/admin/blueprint/apply but works on /api/v1/blueprint/apply.
+    assert_eq!(
+        client
+            .post(format!(
+                "{}/api/admin/blueprint/apply?dry_run=true",
+                srv.origin
+            ))
+            .header(header::AUTHORIZATION, format!("Bearer {fs_pat}"))
+            .json(&json!({ "blueprint_version": 1 }))
+            .send()
+            .await
+            .unwrap()
+            .status(),
+        StatusCode::FORBIDDEN
+    );
+    assert_eq!(
+        client
+            .post(format!(
+                "{}/api/v1/blueprint/apply?dry_run=true",
+                srv.origin
+            ))
+            .header(header::AUTHORIZATION, format!("Bearer {fs_pat}"))
+            .json(&json!({ "blueprint_version": 1 }))
+            .send()
+            .await
+            .unwrap()
+            .status(),
+        StatusCode::OK
+    );
+
+    // ThemeDeveloper lacks schema:write and content:publish on blueprint_apply.
+    for denied_bp in [
+        json!({ "blueprint_version": 1, "content_types": [{ "key": "kb", "label": "KB" }] }),
+        json!({ "blueprint_version": 1, "entries": [{ "content_type": "page", "slug": "p", "title": "P", "status": "published" }] }),
+    ] {
+        let resp = client
+            .post(format!(
+                "{}/api/v1/blueprint/apply?dry_run=true",
+                srv.origin
+            ))
+            .header(header::AUTHORIZATION, format!("Bearer {td_pat}"))
+            .json(&denied_bp)
+            .send()
+            .await
+            .unwrap();
+        assert_eq!(resp.status(), StatusCode::FORBIDDEN);
+    }
+
+    // Create Role::Editor and ensure its cookie cannot call admin-tier /api/v1/blueprint/apply.
+    let ed_create = client
+        .post(format!("{}/api/admin/users", srv.origin))
+        .header(header::COOKIE, &cookie)
+        .header("x-csrf-token", &csrf)
+        .json(
+            &json!({ "username": "editor_v1", "password": "EditorPassword123!", "role": "editor" }),
+        )
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(ed_create.status(), StatusCode::CREATED);
+    let ed_login = client
+        .post(format!("{}/auth/login", srv.origin))
+        .json(&json!({ "username": "editor_v1", "password": "EditorPassword123!" }))
+        .send()
+        .await
+        .unwrap();
+    let ed_cookie = ed_login
+        .headers()
+        .get(header::SET_COOKIE)
+        .unwrap()
+        .to_str()
+        .unwrap()
+        .split(';')
+        .next()
+        .unwrap()
+        .to_string();
+    let ed_csrf = ed_login.json::<Value>().await.unwrap()["csrf_token"]
+        .as_str()
+        .unwrap()
+        .to_string();
+    let ed_bp = client
+        .post(format!(
+            "{}/api/v1/blueprint/apply?dry_run=true",
+            srv.origin
+        ))
+        .header(header::COOKIE, &ed_cookie)
+        .header("x-csrf-token", &ed_csrf)
+        .json(&json!({ "blueprint_version": 1 }))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(ed_bp.status(), StatusCode::FORBIDDEN);
+}

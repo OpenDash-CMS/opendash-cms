@@ -1,0 +1,108 @@
+# End-to-End Remote Website Assembly (`/mcp` & `/api/v1/*`)
+
+This playbook guides remote AI agents assembling, styling, extending, QA-testing, and deploying complete **OpenDash CMS** websites without direct filesystem access to the target server.
+
+---
+
+## 1. Token & Endpoint Provisioning (`full_stack_developer`)
+
+1. Mint an Admin token using the **`full_stack_developer`** preset (either in Admin `#/users` or via CLI):
+   ```bash
+   opendash token create --name "remote-builder" --preset full_stack_developer --expires-days 30 --json
+   ```
+   - `full_stack_developer` (`Role::Admin`) grants all `11` non-legacy scopes: `site:read`, `content:read`, `content:write`, `content:publish`, `builder:write`, `design:write`, `media:write`, `schema:write`, `theme_code:write`, `plugin_code:write`, and `mcp`.
+2. Set `OPENDASH_TOKEN="od_pat_..."` in the local shell environment rather than passing raw secrets on CLI arguments.
+3. **Transport Routing Rules:**
+   - Send `Authorization: Bearer $OPENDASH_TOKEN` to **MCP** (`POST /mcp`) and **REST v1** (`/api/v1/*`). No CSRF header or browser `Origin` is needed.
+   - **Never** send Scoped Tokens to `/api/admin/*` (for example `/api/admin/blueprint/apply` is reserved for Admin Cookie / legacy unscoped Admin tokens); always use **`/api/v1/blueprint/apply`**.
+   - **Editor Role Ceiling:** Admin-only remote endpoints (`/api/v1/themes*`, `/api/v1/plugins*`, `/api/v1/contact/forms*`, `/api/v1/blueprint/apply`) enforce `Role::Admin` + matching scope, returning `403` for `Editor` principals.
+
+---
+
+## 2. Live Contract Probe (Step 0)
+
+Always inspect live host contracts before writing templates, blocks, or blueprints:
+1. Call MCP `docs_get` (or read `opendash://docs/ai`) and `site_overview`.
+2. Call `list_blocks` (compact digest by default) and `get_block_schema` (`block_ids`, up to 20 per call) for exact prop names/enums across the `54` built-in `core/*` blocks.
+3. Read `opendash://schemas/theme`, `opendash://schemas/plugin`, `opendash://schemas/builder`, and `opendash://schemas/blueprint`.
+
+---
+
+## 3. Remote Theme Authoring, Binary Assets & Auto `.po` → `.mo`
+
+1. Never mutate built-in themes (`opendash-starter`, etc.). Start with:
+   - `fork_theme` (`source_slug: "opendash-starter"`, `new_slug: "<slug>"`) to customize a starter structure, OR
+   - `create_theme` (`slug: "<slug>"`) to scaffold cleanly from scratch.
+2. **Design Tokens (Singular Prefix Rule):**
+   - `theme.json` `design_tokens` (`colors`, `fonts`, `radii`, `spacing`, `shadows`) compile to **singular** CSS custom properties: `--od-color-<key>`, `--od-font-<key>`, `--od-radius-<key>`, `--od-spacing-<key>`, `--od-shadow-<key>`.
+   - Prefer semantic token keys bridged by `tailwind-public.css`: `colors.{primary,primary-text,surface,surface-alt,text,muted,border,contrast,contrast-text,accent}`, `fonts.{heading,body}`, `radii.{card,button}`.
+   - Reference `var(--od-color-primary)` / `var(--od-token-color-primary)` — never `--od-colors-*`.
+3. **Uploading Files & Binary Assets:**
+   - Use MCP `write_theme_files` / `write_theme_file` for UTF-8 files (`theme.json`, `*.html`, `blocks/**`, `patterns/**`, `functions.js`) and base64 binaries `<= 2.5 MiB` (`assets/*` via `content_base64`).
+   - For binary assets between `2.5 MiB` and `16 MiB`, upload over REST `PUT /api/v1/themes/{slug}/files/{*path}` (`<= 24 MiB` HTTP envelope) or `POST /api/v1/themes/{slug}/files/batch`.
+4. **Automatic `.po` → `.mo` Localization:**
+   - Write `languages/<text_domain>-<locale>.po` (single or batch) or delete it; the server automatically compiles & syncs `languages/<text_domain>-<locale>.mo` into the theme bundle and `CatalogRegistry` before validation runs.
+   - Changing `text_domain` + updating `<text_domain>-<locale>.po` or running `reload_theme` keeps compiled `.mo` files in sync automatically (subject to the `32`-file `languages/` ceiling).
+5. **Studio Override Shadowing:**
+   - Check `shadowed_by_studio_override` in `list_theme_files` / writes. When edits on disk are hidden by active Studio overrides, call `reset_theme_studio_overrides` (`confirm: true` or specific `target_keys`).
+6. Validate with `validate_theme` until `valid: true` (`diagnostics: []`).
+
+---
+
+## 4. Schema-4 Companion Plugins, Binary Assets & Runtime Ops
+
+When a site requires custom SQLite tables (`database/plugins/<id>.db`), scheduled jobs, mail sending, external webhooks, or storefront portals:
+1. Call `create_plugin` (`slug` `<= 32` chars `[a-z0-9-]` if shipping custom `blocks/`).
+2. Write `manifest.json` (`manifest_schema: 4`, `min_host_version`, `entrypoint: "plugin.js"` — Boa script mode, no `export`/`import` and no top-level Host Ops), `plugin.js`, `templates/*.html`, and optional `languages/*.po` (auto-compiles `.mo`).
+3. **Schema-4 Binary `assets/*`:**
+   - Remote plugin writes (`write_plugin_file`, `write_plugin_files`, `PUT /api/v1/plugins/{slug}/files/{*path}`, `POST /api/v1/plugins/{slug}/files/batch`) support `content_base64` **and** text `content` for the `14` allowlisted `public_asset_mime` extensions (`css`, `js`, `mjs`, `png`, `jpg`, `jpeg`, `webp`, `gif`, `avif`, `ico`, `woff2`, `woff`, `ttf`, `otf`) listed in `public_assets` (`<= 2.5 MiB` via MCP, `<= 8 MiB` binary / `12 MiB` HTTP body via REST).
+   - **Hard Security Boundaries (Rejected `400`/`422` Remotely):**
+     - Magic-byte mismatches and HTML/SVG/XML/PHP/Wasm polyglot prefixes are rejected.
+     - `assets/*.svg`, `assets/*.html`, `assets/*.sql`, `assets/*.txt`, `plugin.wasm`, and direct `.mo` binary uploads are strictly blocked over remote MCP/REST (write `.po` sources instead).
+4. Validate (`validate_plugin`), reload worker pool (`reload_plugin`), and enable only with owner consent (`toggle_plugin`).
+5. **Day-2 Plugin Operations (Admin Role; `503` in Safe Mode):**
+   - **Settings CAS + Redacted Secrets:** `get_plugin_settings` (`GET /api/v1/plugins/{slug}/settings`) returns masked secret values and current `version` / `ETag`; `update_plugin_settings` (`PUT .../settings` with `If-Match`) requires explicit `version >= 1`.
+   - **Logs, Jobs & Actions:** `list_plugin_logs`, `list_plugin_jobs`, `retry_plugin_job`, and `run_plugin_action` (`POST /api/v1/plugins/{slug}/actions/{action}`). Actions declaring `content_restore` or `content_purge` are denied (`403`) over remote bearers.
+
+---
+
+## 5. Non-Active Browser QA (`--preview-theme`) Before Activation
+
+Verify visual quality **before** switching the live site's active theme:
+```bash
+OPENDASH_TOKEN="$OPENDASH_TOKEN" python3 .agents/skills/opendash-theme-qa/scripts/visual_qa_runner.py \
+  --base-url https://site.example \
+  --preview-theme <slug> \
+  --locale en \
+  --routes /,/blog,/missing-404:404 \
+  --out-dir /tmp/qa-preview
+```
+- `visual_qa_runner.py --preview-theme` keeps real same-origin URLs in Playwright via `page.route(...)`, posting page navigations to `POST /api/v1/themes/{slug}/preview`, fetching theme assets via `GET /api/v1/themes/{slug}/assets/{*path}`, and preserving real HTTP status + `Content-Security-Policy` headers without exposing your Bearer token inside page headers.
+- Confirm `ok: true` across `1440×900`, `1024×768`, `390×844`, and `320×568`.
+
+---
+
+## 6. Remote Seeding (`blueprint_apply`) & Contact Forms CRUD
+
+1. **Upload or Embed Media Safely:**
+   - Option A: Call MCP `upload_media` / `POST /api/v1/media` first and pass `"media_id": <id>` inside `blueprint.media[]`.
+   - Option B: Pass `"data_base64"` + `"content_type"` (`image/png`, `image/jpeg`, or `image/webp`, `<= 8 MiB` decoded) directly in `blueprint.media[]`.
+   - Never pass `media[].file` remotely (`400`/`422` rejected).
+2. **Preflight & Apply Blueprint:**
+   - Reference seeded media/forms in `entries[]` and `builder_blocks[]` using `"$media:<key>"` and `"$form:<slug>"`.
+   - Always call MCP `blueprint_apply` (`POST /api/v1/blueprint/apply`) with **`dry_run: true`** first, inspect conflicts & required scopes, then apply with `mode: "upsert"` (`blueprint_apply` preflights reading slugs before `activate_folder_theme` and returns resolved `media_ids` and `form_ids`).
+   - Do **not** activate a customer-facing theme on production without Owner approval (**Owner Gate**).
+3. **Day-2 Contact Forms Management:**
+   - Use `list_contact_forms`, `create_contact_form`, `update_contact_form`, and `delete_contact_form` (or `/api/v1/contact/forms*` with `ETag: "vN"` / `If-Match`).
+   - Update/delete require explicit `id > 0` and `version >= 1`.
+   - Deleting a form that has a linked Google Sheets integration (`has_sheet_config: true`) is blocked (`403`) over Bearer tokens to protect sheet secrets.
+
+---
+
+## Cross-References
+
+- Theme manifest, limits & tokens: [theme-contract.md](./theme-contract.md) & [assets-js-and-functions.md](./assets-js-and-functions.md)
+- 54 core blocks & props: [studio-blocks-catalog.md](./studio-blocks-catalog.md)
+- Blueprint payload & rules: [blueprint-and-seed.md](./blueprint-and-seed.md)
+- Plugin manifest & remote binary limits: [../../opendash-plugin-authoring/references/plugin-manifest-and-packaging.md](../../opendash-plugin-authoring/references/plugin-manifest-and-packaging.md)
+- Automated multi-viewport preview QA: [../../opendash-theme-qa/SKILL.md](../../opendash-theme-qa/SKILL.md)

@@ -286,7 +286,27 @@ pub fn schema_json_for_kind(kind: &str) -> Option<Value> {
                 "terms": { "type": "array", "items": { "type": "object" } },
                 "entries": { "type": "array", "items": { "type": "object" } },
                 "menus": { "type": "array", "items": { "type": "object" } },
-                "media": { "type": "array", "items": { "type": "object" } },
+                "media": {
+                    "type": "array",
+                    "items": {
+                        "type": "object",
+                        "required": ["key"],
+                        "properties": {
+                            "key": { "type": "string" },
+                            "file": { "type": "string", "description": "Relative asset path (offline CLI only; forbidden over HTTP/MCP)." },
+                            "media_id": { "type": "integer", "minimum": 1 },
+                            "data_base64": { "type": "string" },
+                            "content_type": { "type": "string", "enum": ["image/png", "image/jpeg", "image/webp"] },
+                            "title": { "type": "string" },
+                            "alt": { "type": "string" }
+                        },
+                        "oneOf": [
+                            { "required": ["file"] },
+                            { "required": ["media_id"] },
+                            { "required": ["data_base64"] }
+                        ]
+                    }
+                },
                 "contact_forms": { "type": "array", "items": { "type": "object" } },
                 "reading": {
                     "type": "object",
@@ -303,10 +323,10 @@ pub fn schema_json_for_kind(kind: &str) -> Option<Value> {
 pub fn ai_docs_markdown() -> &'static str {
     r#"# OpenDash CMS — AI Agent Reference
 
-## 1. Authentication (Bearer Admin API Token)
-- Create token via Admin UI (`#/users`) or CLI:
-  `opendash token create --name "agent" --expires-days 30 --json`
-- Send `Authorization: Bearer od_pat_<64hex>` on `/api/admin/*` requests.
+## 1. Authentication (Bearer Scoped API Tokens & OAuth 2.1)
+- Create a full-stack remote builder token via Admin UI (`#/users`) or CLI (`Role::Admin`, all 11 non-legacy scopes):
+  `opendash token create --name "agent" --preset full_stack_developer --expires-days 30 --json`
+- Send `Authorization: Bearer od_pat_<64hex>` (or OAuth `od_oat_<64hex>`) on `/api/v1/*` and `/mcp` requests. (Legacy unscoped Admin tokens target `/api/admin/*` only; Scoped Tokens intentionally use `/api/v1/*` and `/mcp`.)
 - Bearer requests do NOT require `x-csrf-token` or browser `Origin` headers.
 
 ## 2. Folder-Based Themes (`themes/<slug>/`)
@@ -314,28 +334,32 @@ pub fn ai_docs_markdown() -> &'static str {
 - Templates & theme custom blocks (`blocks/<slug>/{block.json,render.html,<helper>.html}`, up to `256` blocks and `64`-char kebab segments) use trusted MiniJinja (`{% extends %}`, `{% include %}`, `{% macro %}`, `{{ ... | tojson }}`) plus free inline `<style>`, `<script>`, `onclick`, and inline `<svg>`.
 - Theme package limits: `64 MiB` ZIP / `128 MiB` decoded / `4096` files, `2 MiB` templates/patterns, `8 MiB` CSS/JS/JSON/`.gltf`, `16 MiB` binary assets (`png/jpg/webp/gif/avif/ico/woff2/mp4/webm/mp3/wav/ogg/glb/pdf`), `512 KiB` standalone `assets/*.svg`, `1024` custom SVG icons (`128 KiB` each), `1000` `design_tokens`, `64` `field_groups`, and `256` `styles`/`scripts`.
 - Template Queries: `od_query(type_or_opts, ...)` and `od_query_page(...)` (`limit`/`per_page` up to `200`, `where`/`field_filters` requiring `type_key` + `PublicExposure::Public` fields, `include_ids`/`exclude_ids`, `sort: "field:<key>" | "title_desc" | "random"`).
-- REST `/api/v1/themes/{slug}/files/*` supports up to `24 MiB` payloads (`content` or `content_base64`, `200` files / `16 MiB` batch) and `POST /api/v1/themes/{slug}/overrides/reset` (`design:write`); `/mcp` keeps a `4 MiB` envelope (`2.5 MiB` binary cap; upload >2.5 MiB binaries via REST).
-- Declare `design_tokens` (`colors`, `fonts`, `radii`, `spacing`, `shadows`) in `theme.json`; OpenDash compiles them to `<style id="od-theme-tokens">:root { --od-<group>-<key>: ...; }</style>`.
+- REST `/api/v1/themes/{slug}/files/*` supports up to `24 MiB` payloads (`content` or `content_base64`, `200` files / `16 MiB` batch) and `POST /api/v1/themes/{slug}/overrides/reset` (`design:write`); `GET /api/v1/themes/{slug}/assets/{*path}` (`site:read`) serves non-active preview assets; `/mcp` keeps a `4 MiB` envelope (`2.5 MiB` binary cap; upload >2.5 MiB binaries via REST).
+- Declare `design_tokens` (`colors`, `fonts`, `radii`, `spacing`, `shadows`) in `theme.json`; OpenDash compiles them with **singular** CSS custom-property prefixes (`<style id="od-theme-tokens">:root { --od-color-<key>: ...; --od-font-<key>: ...; --od-radius-<key>: ...; --od-spacing-<key>: ...; --od-shadow-<key>: ...; }</style>`).
+- Localization: writing, deleting, or reloading `languages/<stem>.po` on themes or plugins automatically compiles and syncs the sibling `languages/<stem>.mo` catalog before validation.
 - Validate locally: `opendash --check-theme themes/<slug>`.
 
 ## 3. Declarative Site Blueprint (`blueprint.json`, `blueprint_version: 1`)
-- Apply via HTTP `POST /api/admin/blueprint/apply?dry_run=true&mode=upsert` or CLI `opendash blueprint apply blueprint.json`.
-- Supports: `site`, `theme` (`activate`: `"folder:<slug>"`, `options`, `design_tokens_override`), `content_types`, `field_groups`, `taxonomies`, `terms`, `entries` (with `fields` and `builder_blocks`), `menus`, `reading.home_page_slug`.
+- Apply remotely with Scoped Token (`full_stack_developer`) via `POST /api/v1/blueprint/apply?dry_run=true&mode=upsert`, CLI `opendash blueprint apply blueprint.json --url <url> --token <pat>`, or MCP `blueprint_apply`. Offline seeding uses `opendash seed` or `--assets-dir`. (Note `/api/admin/blueprint/apply` rejects Scoped Tokens.)
+- Supports: `site`, `theme` (`activate`: `"folder:<slug>"`, `options`, `design_tokens_override`), `content_types`, `field_groups`, `taxonomies`, `terms`, `entries` (with `fields` and `builder_blocks`), `menus`, `media[]` (remote `media_id` or `data_base64` + `content_type` `image/png|image/jpeg|image/webp` `<= 8 MiB`; `file` is offline-only), `contact_forms[]`, and `reading.home_page_slug`.
+- Use `"$media:<key>"` / `"$form:<slug>"` placeholders; `BlueprintApplyReport` returns mapped `media_ids` and `form_ids`.
 
 ## 4. Built-in MCP Server v2 (`/mcp` Streamable HTTP & `opendash mcp`)
 - **Authentication:** Connect via OAuth 2.1 + DCR (`/.well-known/oauth-protected-resource`, PKCE `S256`) or Bearer token (`od_pat_<64hex>` / `od_oat_<64hex>`).
 - **Theme Authoring (`theme_code:write`):**
   1. Never edit built-in themes directly — use `create_theme` or `fork_theme` to create an editable folder theme.
-  2. Author full HTML5 templates (`<!doctype html>`, `{{ od_head() }}`, `{{ od_part("header") }}`, `<main><!-- od:layout {"key":"main"} -->...<!-- /od:layout --></main>`, `{{ od_part("footer") }}`, `{{ od_footer() }}`), `blocks/<slug>/{block.json,render.html}`, `patterns/*.json`, `assets/*`, and optional `functions.js` (Boa script mode using `od.on(...)` / `od.addFilter(...)`, NO `export` syntax; declare `"functions": {}` in `theme.json`) atomically via `write_theme_files`.
-  3. Run `validate_theme` for `file:line:col` diagnostics and `preview_theme_route` against live site data before asking the owner to call `activate_theme`.
-- **54 Core Blocks & Low-Token Page Composition Workflow:**
+  2. Author full HTML5 templates (`<!doctype html>`, `{{ od_head() }}`, `{{ od_part("header") }}`, `<main><!-- od:layout {"key":"main"} -->...<!-- /od:layout --></main>`, `{{ od_part("footer") }}`, `{{ od_footer() }}`), `blocks/<slug>/{block.json,render.html}`, `patterns/*.json`, `assets/*`, `languages/*.po`, and optional `functions.js` (Boa script mode using `od.on(...)` / `od.addFilter(...)`, NO `export` syntax; declare `"functions": {}` in `theme.json`) atomically via `write_theme_files`.
+  3. Run `validate_theme` for `file:line:col` diagnostics and `preview_theme_route` (`POST /api/v1/themes/{slug}/preview` + `GET /api/v1/themes/{slug}/assets/{*path}`) against live site data before asking the owner to call `activate_theme`.
+- **54 Core Blocks, Contact Forms & Low-Token Page Composition Workflow:**
   1. Reuse the **54 built-in `core/*` blocks** (including Token-First surfaces on `core/{section,column,stack,card,banner}`, typography/button variants + option links on `core/{heading,text,button,site-brand,menu}`, `core/{badge,stats,testimonial,logo-strip,feature-list}`, and `core/list` `query_mode: "manual"` + `columns: 1..6`).
   2. Discover blocks cheaply via `list_blocks` (returns cached Compact Digest by default; filter with `category`/`context`; pass `full: true` only when needed) or read `opendash://blocks/digest`.
   3. Inspect detailed schemas for selected blocks via `get_block_schema` (`block_ids`, up to 20 per call), inspect page trees via `get_page_outline`, read `opendash://schemas/builder` for `BuilderDocument` V1, and apply targeted edits via `patch_page_blocks`.
-- **Open Plugin Platform (`plugin_code:write`):**
-  1. Scaffold/edit folder plugins via `/api/v1/plugins/*` (`POST /plugins`, `PUT/DELETE /plugins/{slug}/files/{*path}`, `POST /plugins/{slug}/files/batch`, `POST /plugins/{slug}/validate`, `POST /plugins/{slug}/reload`, `POST /plugins/{slug}/enable|disable`) or MCP tools (`list_plugins`, `create_plugin`, `list_plugin_files`, `read_plugin_file`, `write_theme_file`, `write_plugin_file`, `write_plugin_files`, `delete_plugin_file`, `validate_plugin`, `reload_plugin`, `toggle_plugin`).
-  2. Author `manifest.json` (`manifest_schema: 3` or `4`, `entrypoint: "plugin.js"`) declaring `permissions.sqlite` (`db_read`/`db_write`/`db_migrate`/`db`), `permissions.mail_send`, `permissions.customer_read`/`customer_write`, `routes` (`GET|POST|PUT|PATCH|DELETE`, `"mount": "root"` for clean site URLs, or `"scoped"` under `/p/{pkg}/*`, `/api/p/{pkg}/*`, `/api/public/p/{pkg}/*`), `admin_extensions.admin_pages` (`declarative` or `iframe`), and `editor_panels` (`mode: "metabox"`).
-  3. Inside `plugin.js`, use `od.db.{query,queryOne,exec,batch}` (isolated `<site_root>/database/plugins/<plugin_id>.db`), `od.crypto.{sha256,hmacSha256,randomBytes,timingSafeEqual,hashPassword,verifyPassword}`, `od.mail.send`, `od.customer.*` (public customer identity also in `payload.customer` and MiniJinja `od_customer()`), `od.renderTemplate(name, data)` (3-tier theme-overridable `templates/plugins/<id>/...` -> `plugin/templates/...`), and rich HTTP route responses (`status`, `headers`, `cookies`, `redirect`, `body_base64`, `content_type`, `body`, `template`, `data`, `layout`, `json`).
+  4. Manage Contact Forms (`Admin` + `site:read`/`design:write`) via `/api/v1/contact/forms*` (`ETag: "vN"` / `If-Match`) or MCP (`list_contact_forms`, `create_contact_form`, `update_contact_form`, `delete_contact_form` requiring explicit `id > 0` & `version >= 1`; Bearer deletion of Google Sheets-backed forms is blocked with `403`).
+- **Open Plugin Platform (`plugin_code:write` & Runtime Ops):**
+  1. Scaffold/edit folder plugins (`Admin` role) via `/api/v1/plugins/*` (`GET/POST /plugins`, `GET /plugins/{slug}/files`, `GET/PUT/DELETE /plugins/{slug}/files/{*path}`, `POST /plugins/{slug}/files/batch`, `POST /plugins/{slug}/validate`, `POST /plugins/{slug}/reload`, `POST /plugins/{slug}/enable|disable`) or MCP tools (`list_plugins`, `create_plugin`, `list_plugin_files`, `read_plugin_file`, `write_plugin_file`, `write_plugin_files`, `delete_plugin_file`, `validate_plugin`, `reload_plugin`, `toggle_plugin`). Schema-4 `assets/*` accept `content_base64` (`<= 2.5 MiB` MCP / `<= 8 MiB` REST in `12 MiB` body) and `encoding=base64` reads across the `14` `public_asset_mime` extensions with magic-byte + anti-polyglot validation (`.svg`, `.html`, `.sql`, `plugin.wasm`, and raw `.mo` writes remain forbidden remotely; `.po` writes auto-compile `.mo`).
+  2. Operate installed plugins (`Admin` role; Safe Mode returns `503`) via `/api/v1/plugins/{slug}/{settings,logs,jobs,jobs/{job_id}/retry,actions/{action}}` and MCP (`get_plugin_settings`, `update_plugin_settings` with explicit `version >= 1` & secret masking, `list_plugin_logs`, `list_plugin_jobs`, `retry_plugin_job`, `run_plugin_action` blocking `content_restore`/`content_purge` actions with `403`).
+  3. Author `manifest.json` (`manifest_schema: 3` or `4`, `entrypoint: "plugin.js"`) declaring `permissions.sqlite` (`db_read`/`db_write`/`db_migrate`/`db`), `permissions.mail_send`, `permissions.customer_read`/`customer_write`, `routes` (`GET|POST|PUT|PATCH|DELETE`, `"mount": "root"` for clean site URLs, or `"scoped"` under `/p/{pkg}/*`, `/api/p/{pkg}/*`, `/api/public/p/{pkg}/*`), `admin_extensions.admin_pages` (`declarative` or `iframe`), and `editor_panels` (`mode: "metabox"`).
+  4. Inside `plugin.js`, use `od.db.{query,queryOne,exec,batch}` (isolated `<site_root>/database/plugins/<plugin_id>.db`), `od.crypto.{sha256,hmacSha256,randomBytes,timingSafeEqual,hashPassword,verifyPassword}`, `od.mail.send`, `od.customer.*` (public customer identity also in `payload.customer` and MiniJinja `od_customer()`), `od.renderTemplate(name, data)` (3-tier theme-overridable `templates/plugins/<id>/...` -> `plugin/templates/...`), and rich HTTP route responses (`status`, `headers`, `cookies`, `redirect`, `body_base64`, `content_type`, `body`, `template`, `data`, `layout`, `json`).
 "#
 }
 
