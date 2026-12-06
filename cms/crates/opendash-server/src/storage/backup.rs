@@ -8,8 +8,8 @@ use sqlx::{Connection, Row, SqliteConnection, SqlitePool};
 
 use crate::error::{ApiError, ApiResult};
 use crate::storage::media_refs::{
-    ExtensionSecretInventoryItem, collect_referenced_extension_secret_refs,
-    collect_referenced_secret_refs,
+    ExtensionSecretInventoryItem, collect_referenced_auth_secret_refs,
+    collect_referenced_extension_secret_refs, collect_referenced_secret_refs,
 };
 
 #[derive(Debug, Clone)]
@@ -40,6 +40,7 @@ pub struct BackupInventory {
     pub plugin_revisions: Vec<BackupPluginRevisionItem>,
     pub secret_refs: HashSet<String>,
     pub extension_secret_refs: Vec<ExtensionSecretInventoryItem>,
+    pub auth_secret_refs: HashSet<String>,
 }
 
 /// Executes `VACUUM main INTO <destination>` on a dedicated connection outside any open tx,
@@ -196,6 +197,7 @@ pub async fn collect_backup_inventory(db: &SqlitePool) -> ApiResult<BackupInvent
 
     let secret_refs = collect_referenced_secret_refs(db).await?;
     let extension_secret_refs = collect_referenced_extension_secret_refs(db).await?;
+    let auth_secret_refs = collect_referenced_auth_secret_refs(db).await?;
 
     Ok(BackupInventory {
         media,
@@ -204,5 +206,6 @@ pub async fn collect_backup_inventory(db: &SqlitePool) -> ApiResult<BackupInvent
         plugin_revisions,
         secret_refs,
         extension_secret_refs,
+        auth_secret_refs,
     })
 }

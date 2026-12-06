@@ -1,6 +1,7 @@
 pub mod activity;
 pub mod api_v1;
 pub mod auth;
+pub mod auth_security;
 pub mod auth_tokens;
 pub mod builder;
 pub mod cloud_library;

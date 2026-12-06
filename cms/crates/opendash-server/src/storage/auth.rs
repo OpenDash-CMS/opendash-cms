@@ -12,6 +12,8 @@ pub struct UserSummary {
     pub id: i64,
     pub username: String,
     pub role: Role,
+    pub email: Option<String>,
+    pub totp_enabled: bool,
     pub version: i64,
 }
 
@@ -21,23 +23,31 @@ pub struct UsersPage {
     pub total: i64,
 }
 
-type UserRow = (i64, String, String, i64, String);
+type UserRow = (i64, String, String, Option<String>, i64, i64, String);
 
 fn summary(row: UserRow) -> ApiResult<UserSummary> {
-    let (id, username, role, version, created_at) = row;
+    let (id, username, role, email, totp_enabled, version, created_at) = row;
     Ok(UserSummary {
         id,
         username,
         role: Role::from_str(&role)
             .ok_or_else(|| ApiError::internal("Vai trò người dùng không hợp lệ."))?,
+        email,
+        totp_enabled: totp_enabled != 0,
         version,
         created_at,
     })
 }
 
-fn mutation_error(error: sqlx::Error) -> ApiError {
+pub(crate) fn mutation_error(error: sqlx::Error) -> ApiError {
     if let sqlx::Error::Database(ref db_error) = error {
         if db_error.is_unique_violation() {
+            let msg = db_error.message();
+            if msg.contains("users.email") || msg.contains("idx_users_email_unique") {
+                return ApiError::conflict(
+                    "email_already_in_use: Email này đã được sử dụng bởi tài khoản khác.",
+                );
+            }
             return ApiError::conflict("Tên đăng nhập đã tồn tại.");
         }
         // SQLite BUSY/LOCKED may happen when another connection reserves the writer.
@@ -109,7 +119,17 @@ mod sqlite_error_tests {
         .await
         .unwrap();
         sqlx::query(
-            "CREATE TABLE sessions (token_hash TEXT PRIMARY KEY, user_id INTEGER NOT NULL, csrf_token TEXT, expires_at INTEGER)"
+            "CREATE TABLE sessions (
+                token_hash TEXT PRIMARY KEY,
+                user_id INTEGER NOT NULL,
+                csrf_token TEXT,
+                expires_at INTEGER,
+                session_id TEXT NOT NULL DEFAULT '',
+                ip_address TEXT DEFAULT NULL,
+                user_agent TEXT DEFAULT NULL,
+                last_seen_at INTEGER NOT NULL DEFAULT 0,
+                mfa_setup_only INTEGER NOT NULL DEFAULT 0
+            )",
         )
         .execute(&db)
         .await
@@ -152,7 +172,7 @@ mod sqlite_error_tests {
 
 /// Hold SQLite's single writer reservation before inspecting the actor and
 /// last-Admin invariant. This also prevents CAS and session revocation races.
-async fn begin_admin_mutation<'a>(
+pub(crate) async fn begin_admin_mutation<'a>(
     db: &'a SqlitePool,
     actor: &SessionContext,
 ) -> ApiResult<Transaction<'a, Sqlite>> {
@@ -182,17 +202,20 @@ async fn begin_admin_mutation<'a>(
     Ok(tx)
 }
 
-async fn load_target(
+pub(crate) async fn load_target(
     tx: &mut Transaction<'_, Sqlite>,
     id: i64,
     version: i64,
 ) -> ApiResult<UserSummary> {
-    let row: Option<UserRow> =
-        sqlx::query_as("SELECT id, username, role, version, strftime('%Y-%m-%dT%H:%M:%SZ', created_at, 'unixepoch') AS created_at FROM users WHERE id = ?")
-            .bind(id)
-            .fetch_optional(&mut **tx)
-            .await
-            .map_err(mutation_error)?;
+    let row: Option<UserRow> = sqlx::query_as(
+        "SELECT id, username, role, email, totp_enabled, version,
+                strftime('%Y-%m-%dT%H:%M:%SZ', created_at, 'unixepoch') AS created_at
+         FROM users WHERE id = ?",
+    )
+    .bind(id)
+    .fetch_optional(&mut **tx)
+    .await
+    .map_err(mutation_error)?;
     let target = summary(row.ok_or_else(|| ApiError::not_found("Không tìm thấy người dùng."))?)?;
     if target.version != version {
         return Err(ApiError::precondition_failed(
@@ -202,153 +225,25 @@ async fn load_target(
     Ok(target)
 }
 
-async fn require_another_admin(tx: &mut Transaction<'_, Sqlite>) -> ApiResult<()> {
-    let count: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM users WHERE role = 'admin'")
-        .fetch_one(&mut **tx)
-        .await
-        .map_err(mutation_error)?;
-    if count <= 1 {
-        return Err(ApiError::conflict(
-            "Không thể xóa hoặc hạ quyền Admin cuối cùng.",
-        ));
-    }
-    Ok(())
-}
-
-pub async fn list_users(db: &SqlitePool, limit: i64, offset: i64) -> ApiResult<UsersPage> {
-    super::auth_users_query::list(db, None, None, limit, offset).await
-}
-
-pub async fn create_user(
-    db: &SqlitePool,
-    actor: &SessionContext,
-    username: &str,
-    password_hash: &str,
-    role: Role,
-) -> ApiResult<UserSummary> {
-    let mut tx = begin_admin_mutation(db, actor).await?;
-    let result = sqlx::query("INSERT INTO users (username, password_hash, role) VALUES (?, ?, ?)")
-        .bind(username)
-        .bind(password_hash)
-        .bind(role.as_str())
-        .execute(&mut *tx)
-        .await
-        .map_err(mutation_error)?;
-    let created = UserSummary {
-        id: result.last_insert_rowid(),
-        username: username.to_string(),
-        role,
-        created_at: sqlx::query_scalar(
-            "SELECT strftime('%Y-%m-%dT%H:%M:%SZ',created_at,'unixepoch') FROM users WHERE id=?",
-        )
-        .bind(result.last_insert_rowid())
-        .fetch_one(&mut *tx)
-        .await?,
-        version: 1,
-    };
-    tx.commit().await.map_err(mutation_error)?;
-    Ok(created)
-}
-
-pub async fn patch_user(
-    db: &SqlitePool,
-    actor: &SessionContext,
-    id: i64,
-    expected: i64,
-    new_username: Option<&str>,
-    new_role: Option<Role>,
-) -> ApiResult<UserSummary> {
-    let mut tx = begin_admin_mutation(db, actor).await?;
-    let target = load_target(&mut tx, id, expected).await?;
-    let username = new_username.unwrap_or(&target.username);
-    let role = new_role.unwrap_or(target.role);
-    if target.username == username && target.role == role {
-        tx.commit().await.map_err(mutation_error)?;
-        return Ok(target);
-    }
-    if target.role == Role::Admin && role != Role::Admin {
-        require_another_admin(&mut tx).await?;
-    }
-    sqlx::query("UPDATE users SET username = ?, role = ?, version = version + 1 WHERE id = ? AND version = ?")
-        .bind(username).bind(role.as_str()).bind(id).bind(expected)
-        .execute(&mut *tx).await.map_err(mutation_error)?;
-    sqlx::query("DELETE FROM sessions WHERE user_id = ?")
-        .bind(id)
-        .execute(&mut *tx)
-        .await
-        .map_err(mutation_error)?;
-    tx.commit().await.map_err(mutation_error)?;
-    Ok(UserSummary {
-        id,
-        username: username.to_string(),
-        role,
-        version: expected + 1,
-        created_at: target.created_at,
-    })
-}
-
-pub async fn reset_password(
-    db: &SqlitePool,
-    actor: &SessionContext,
-    id: i64,
-    expected: i64,
-    password_hash: &str,
-) -> ApiResult<UserSummary> {
-    let mut tx = begin_admin_mutation(db, actor).await?;
-    let target = load_target(&mut tx, id, expected).await?;
-    sqlx::query(
-        "UPDATE users SET password_hash = ?, version = version + 1 WHERE id = ? AND version = ?",
-    )
-    .bind(password_hash)
-    .bind(id)
-    .bind(expected)
-    .execute(&mut *tx)
-    .await
-    .map_err(mutation_error)?;
-    sqlx::query("DELETE FROM sessions WHERE user_id = ?")
-        .bind(id)
-        .execute(&mut *tx)
-        .await
-        .map_err(mutation_error)?;
-    tx.commit().await.map_err(mutation_error)?;
-    Ok(UserSummary {
-        version: expected + 1,
-        ..target
-    })
-}
-
-pub async fn delete_user(
-    db: &SqlitePool,
-    actor: &SessionContext,
-    id: i64,
-    expected: i64,
-) -> ApiResult<()> {
-    let mut tx = begin_admin_mutation(db, actor).await?;
-    let target = load_target(&mut tx, id, expected).await?;
-    if target.role == Role::Admin {
-        require_another_admin(&mut tx).await?;
-    }
-    // Explicitly delete sessions as well as relying on the FK cascade.
-    sqlx::query("DELETE FROM sessions WHERE user_id = ?")
-        .bind(id)
-        .execute(&mut *tx)
-        .await
-        .map_err(mutation_error)?;
-    sqlx::query("DELETE FROM users WHERE id = ? AND version = ?")
-        .bind(id)
-        .bind(expected)
-        .execute(&mut *tx)
-        .await
-        .map_err(mutation_error)?;
-    tx.commit().await.map_err(mutation_error)?;
-    Ok(())
-}
+pub use super::auth_security::account_admin::{
+    create_user, delete_user, list_users, patch_user, reset_password,
+};
 
 pub async fn setup_initial_admin(
     db: &SqlitePool,
     username: &str,
     password_hash: &str,
 ) -> ApiResult<()> {
+    setup_initial_admin_with_email(db, username, password_hash, None).await
+}
+
+pub async fn setup_initial_admin_with_email(
+    db: &SqlitePool,
+    username: &str,
+    password_hash: &str,
+    email: Option<&str>,
+) -> ApiResult<()> {
+    let normalized_email = super::auth_security::profile::normalize_optional_email(email)?;
     let mut tx = db.begin().await?;
     let rows = sqlx::query("UPDATE bootstrap SET initialized = 1 WHERE id = 1 AND initialized = 0")
         .execute(&mut *tx)
@@ -363,11 +258,15 @@ pub async fn setup_initial_admin(
     if count > 0 {
         return Err(ApiError::conflict("Hệ thống đã được thiết lập."));
     }
-    sqlx::query("INSERT INTO users (username, password_hash, role) VALUES (?, ?, 'admin')")
-        .bind(username)
-        .bind(password_hash)
-        .execute(&mut *tx)
-        .await?;
+    sqlx::query(
+        "INSERT INTO users (username, email, password_hash, role) VALUES (?, ?, ?, 'admin')",
+    )
+    .bind(username)
+    .bind(normalized_email.as_deref())
+    .bind(password_hash)
+    .execute(&mut *tx)
+    .await
+    .map_err(mutation_error)?;
     tx.commit().await?;
     Ok(())
 }
@@ -384,6 +283,64 @@ pub async fn find_user_by_username(
     .await
 }
 
+pub struct LoginUserRecord {
+    pub id: i64,
+    pub username: String,
+    pub password_hash: String,
+    pub role: String,
+    pub version: i64,
+    pub email: Option<String>,
+    pub totp_enabled: bool,
+    pub totp_secret_ref: Option<String>,
+    pub totp_last_step: Option<i64>,
+}
+
+pub async fn find_user_for_login(
+    db: &SqlitePool,
+    username: &str,
+) -> Result<Option<LoginUserRecord>, sqlx::Error> {
+    let row: Option<(
+        i64,
+        String,
+        String,
+        String,
+        i64,
+        Option<String>,
+        i64,
+        Option<String>,
+        Option<i64>,
+    )> = sqlx::query_as(
+        "SELECT id, username, password_hash, role, version, email, totp_enabled, totp_secret_ref, totp_last_step
+         FROM users WHERE username = ?",
+    )
+    .bind(username)
+    .fetch_optional(db)
+    .await?;
+    Ok(row.map(
+        |(
+            id,
+            username,
+            password_hash,
+            role,
+            version,
+            email,
+            totp_enabled,
+            totp_secret_ref,
+            totp_last_step,
+        )| LoginUserRecord {
+            id,
+            username,
+            password_hash,
+            role,
+            version,
+            email,
+            totp_enabled: totp_enabled != 0,
+            totp_secret_ref,
+            totp_last_step,
+        },
+    ))
+}
+
 pub async fn insert_session(
     db: &SqlitePool,
     token_hash: &str,
@@ -392,18 +349,56 @@ pub async fn insert_session(
     expires_at: i64,
     expected_version: i64,
 ) -> Result<bool, sqlx::Error> {
+    Ok(insert_session_with_meta(
+        db,
+        token_hash,
+        user_id,
+        csrf_token,
+        expires_at,
+        expected_version,
+        None,
+        None,
+        false,
+    )
+    .await?
+    .is_some())
+}
+
+#[allow(clippy::too_many_arguments)]
+pub async fn insert_session_with_meta(
+    db: &SqlitePool,
+    token_hash: &str,
+    user_id: i64,
+    csrf_token: &str,
+    expires_at: i64,
+    expected_version: i64,
+    ip_address: Option<&str>,
+    user_agent: Option<&str>,
+    mfa_setup_only: bool,
+) -> Result<Option<String>, sqlx::Error> {
+    let session_id = auth::generate_random_token()[..32].to_string();
+    let now = auth::current_time_secs();
     let result = sqlx::query(
-        "INSERT INTO sessions (token_hash, user_id, csrf_token, expires_at)
-         SELECT ?, id, ?, ? FROM users WHERE id = ? AND version = ?",
+        "INSERT INTO sessions (
+            token_hash, user_id, csrf_token, expires_at,
+            session_id, ip_address, user_agent, last_seen_at, mfa_setup_only
+         )
+         SELECT ?, id, ?, ?, ?, ?, ?, ?, ?
+         FROM users WHERE id = ? AND version = ?",
     )
     .bind(token_hash)
     .bind(csrf_token)
     .bind(expires_at)
+    .bind(&session_id)
+    .bind(ip_address)
+    .bind(user_agent)
+    .bind(now)
+    .bind(if mfa_setup_only { 1_i64 } else { 0_i64 })
     .bind(user_id)
     .bind(expected_version)
     .execute(db)
     .await?;
-    Ok(result.rows_affected() == 1)
+    Ok((result.rows_affected() == 1).then_some(session_id))
 }
 
 pub async fn load_session_by_token_hash(
@@ -411,35 +406,69 @@ pub async fn load_session_by_token_hash(
     token_hash: &str,
     now: i64,
 ) -> Result<Option<SessionContext>, sqlx::Error> {
-    let row: Option<(i64, String, String, String, i64)> = sqlx::query_as(
-        "SELECT u.id, u.username, u.role, s.csrf_token, s.expires_at
-         FROM sessions s
-         JOIN users u ON u.id = s.user_id
-         WHERE s.token_hash = ? AND s.expires_at > ?",
-    )
-    .bind(token_hash)
-    .bind(now)
-    .fetch_optional(db)
-    .await?;
+    let row: Option<(i64, String, String, Option<String>, i64, String, String, i64)> =
+        sqlx::query_as(
+            "SELECT u.id, u.username, u.role, u.email, u.totp_enabled, s.session_id, s.csrf_token, s.last_seen_at
+             FROM sessions s
+             JOIN users u ON u.id = s.user_id
+             WHERE s.token_hash = ? AND s.expires_at > ?",
+        )
+        .bind(token_hash)
+        .bind(now)
+        .fetch_optional(db)
+        .await?;
 
-    Ok(
-        row.and_then(|(user_id, username, role_str, csrf_token, _expires_at)| {
-            let role = Role::from_str(&role_str)?;
-            Some(SessionContext {
-                user: AuthUser {
-                    id: user_id,
-                    username,
-                    role,
-                },
-                csrf_token,
-                token_hash: token_hash.to_string(),
-                auth_method: crate::auth::AuthMethod::CookieSession,
-                token_id: None,
-                token_prefix: None,
-                bearer_scopes: None,
-            })
-        }),
-    )
+    let Some((
+        user_id,
+        username,
+        role_str,
+        email,
+        totp_enabled_i64,
+        session_id,
+        csrf_token,
+        last_seen_at,
+    )) = row
+    else {
+        return Ok(None);
+    };
+    let Some(role) = Role::from_str(&role_str) else {
+        return Ok(None);
+    };
+    let mut conn = db.acquire().await?;
+    let policy = super::auth_security::load_two_factor_policy_in_conn(&mut conn).await?;
+    drop(conn);
+    let totp_enabled = totp_enabled_i64 != 0;
+    let mfa_setup_only =
+        super::auth_security::policy_requires_2fa(role, policy.policy) && !totp_enabled;
+
+    if now - last_seen_at >= 300 {
+        let _ = sqlx::query(
+            "UPDATE sessions SET last_seen_at = ? WHERE token_hash = ? AND last_seen_at < ?",
+        )
+        .bind(now)
+        .bind(token_hash)
+        .bind(now - 299)
+        .execute(db)
+        .await;
+    }
+
+    Ok(Some(SessionContext {
+        user: AuthUser {
+            id: user_id,
+            username,
+            role,
+            email,
+            totp_enabled,
+        },
+        session_id,
+        mfa_setup_only,
+        csrf_token,
+        token_hash: token_hash.to_string(),
+        auth_method: crate::auth::AuthMethod::CookieSession,
+        token_id: None,
+        token_prefix: None,
+        bearer_scopes: None,
+    }))
 }
 
 pub async fn delete_session_by_token_hash(
@@ -454,22 +483,16 @@ pub async fn delete_session_by_token_hash(
 }
 
 pub async fn get_profile(db: &SqlitePool, user_id: i64) -> ApiResult<UserSummary> {
-    let row: Option<UserRow> =
-        sqlx::query_as("SELECT id, username, role, version, strftime('%Y-%m-%dT%H:%M:%SZ', created_at, 'unixepoch') AS created_at FROM users WHERE id = ?")
-            .bind(user_id)
-            .fetch_optional(db)
-            .await?;
-    let Some((id, username, role, version, created_at)) = row else {
-        return Err(ApiError::not_found("Không tìm thấy tài khoản."));
-    };
-    Ok(UserSummary {
-        id,
-        username,
-        role: Role::from_str(&role)
-            .ok_or_else(|| ApiError::internal("Vai trò tài khoản không hợp lệ."))?,
-        version,
-        created_at,
-    })
+    let row: Option<UserRow> = sqlx::query_as(
+        "SELECT id, username, role, email, totp_enabled, version,
+                strftime('%Y-%m-%dT%H:%M:%SZ', created_at, 'unixepoch') AS created_at
+         FROM users WHERE id = ?",
+    )
+    .bind(user_id)
+    .fetch_optional(db)
+    .await?;
+    let row = row.ok_or_else(|| ApiError::not_found("Không tìm thấy tài khoản."))?;
+    summary(row)
 }
 
 pub async fn load_user_password_hash(db: &SqlitePool, user_id: i64) -> ApiResult<String> {
@@ -478,79 +501,6 @@ pub async fn load_user_password_hash(db: &SqlitePool, user_id: i64) -> ApiResult
         .fetch_optional(db)
         .await?;
     hash.ok_or_else(|| ApiError::not_found("Không tìm thấy tài khoản."))
-}
-
-pub async fn update_own_profile(
-    db: &SqlitePool,
-    actor: &SessionContext,
-    expected_version: i64,
-    new_username: Option<&str>,
-    new_password_hash: Option<&str>,
-) -> ApiResult<UserSummary> {
-    let mut tx = db.begin().await.map_err(mutation_error)?;
-    sqlx::query("UPDATE bootstrap SET initialized = initialized WHERE id = 1")
-        .execute(&mut *tx)
-        .await
-        .map_err(mutation_error)?;
-    let row: Option<i64> = sqlx::query_scalar(
-        "SELECT u.id FROM sessions s JOIN users u ON u.id = s.user_id
-         WHERE s.token_hash = ? AND s.expires_at > ?",
-    )
-    .bind(&actor.token_hash)
-    .bind(auth::current_time_secs())
-    .fetch_optional(&mut *tx)
-    .await?;
-    if row != Some(actor.user.id) {
-        return Err(ApiError::unauthorized("Phiên đăng nhập không hợp lệ."));
-    }
-    let target = load_target(&mut tx, actor.user.id, expected_version).await?;
-    let username = new_username.unwrap_or(&target.username);
-    if let Some(pw_hash) = new_password_hash {
-        let updated = sqlx::query(
-            "UPDATE users SET username = ?, password_hash = ?, version = version + 1
-             WHERE id = ? AND version = ?",
-        )
-        .bind(username)
-        .bind(pw_hash)
-        .bind(actor.user.id)
-        .bind(expected_version)
-        .execute(&mut *tx)
-        .await
-        .map_err(mutation_error)?;
-        if updated.rows_affected() == 0 {
-            return Err(ApiError::precondition_failed(
-                "Phiên bản tài khoản đã thay đổi. Hãy tải lại trước khi lưu.",
-            ));
-        }
-    } else {
-        if username == target.username {
-            tx.commit().await?;
-            return Ok(target);
-        }
-        let updated = sqlx::query(
-            "UPDATE users SET username = ?, version = version + 1
-             WHERE id = ? AND version = ?",
-        )
-        .bind(username)
-        .bind(actor.user.id)
-        .bind(expected_version)
-        .execute(&mut *tx)
-        .await
-        .map_err(mutation_error)?;
-        if updated.rows_affected() == 0 {
-            return Err(ApiError::precondition_failed(
-                "Phiên bản tài khoản đã thay đổi. Hãy tải lại trước khi lưu.",
-            ));
-        }
-    }
-    tx.commit().await?;
-    Ok(UserSummary {
-        id: target.id,
-        username: username.to_owned(),
-        role: target.role,
-        created_at: target.created_at,
-        version: expected_version + 1,
-    })
 }
 
 pub async fn compute_site_instance_id(db: &SqlitePool) -> Option<String> {

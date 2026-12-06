@@ -82,7 +82,13 @@ impl From<ApiError> for ApiV1Error {
         let code = match err.0 {
             StatusCode::BAD_REQUEST => "bad_request",
             StatusCode::UNAUTHORIZED => "unauthorized",
-            StatusCode::FORBIDDEN => "forbidden",
+            StatusCode::FORBIDDEN => {
+                if err.1.starts_with("mfa_setup_required:") {
+                    "mfa_setup_required"
+                } else {
+                    "forbidden"
+                }
+            }
             StatusCode::NOT_FOUND => "not_found",
             StatusCode::CONFLICT => "conflict",
             StatusCode::PRECONDITION_FAILED => "precondition_failed",

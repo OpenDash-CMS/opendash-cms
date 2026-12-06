@@ -29,7 +29,9 @@ export type AdminView =
   | 'content'
   | 'content-structure'
   | 'options-page'
-  | 'plugin-page';
+  | 'plugin-page'
+  | 'forgot-password'
+  | 'reset-password';
 
 export interface ParsedRoute {
   view: AdminView;
@@ -45,6 +47,8 @@ export interface ParsedRoute {
   studioPanel?: StudioPanelId;
   studioOptionsRoute?: StudioOptionsScope;
   studioTemplateKey?: string;
+  tab?: string;
+  resetToken?: string;
   redirectHash?: string;
   rawHash: string;
   isLegacyContentRedirect?: boolean;
@@ -73,6 +77,18 @@ export function parseAdminRoute(hash: string, pathname: string = '/admin/'): Par
   const params = new URLSearchParams(queryPart ?? '');
   const first = segs[0] ?? 'dashboard';
 
+  if (first === 'forgot-password') {
+    return { view: 'forgot-password', sub: 'forgot-password', rawHash: '#/forgot-password' };
+  }
+  if (first === 'reset-password') {
+    const resetToken = params.get('token')?.trim() || undefined;
+    return {
+      view: 'reset-password',
+      sub: 'reset-password',
+      ...(resetToken ? { resetToken } : {}),
+      rawHash: '#/reset-password',
+    };
+  }
   if (first === 'content') {
     return {
       view: 'content-structure',
@@ -343,7 +359,15 @@ export function parseAdminRoute(hash: string, pathname: string = '/admin/'): Par
     return { view: 'oauth-authorize', sub: 'authorize', rawHash: hash };
   }
   if (first === 'users') {
-    if (segs[1] === 'profile') return { view: 'profile', sub: 'profile', rawHash: '#/users/profile' };
+    if (segs[1] === 'profile') {
+      const tab = params.get('tab')?.trim() || undefined;
+      return {
+        view: 'profile',
+        sub: 'profile',
+        ...(tab ? { tab } : {}),
+        rawHash: tab ? `#/users/profile?tab=${encodeURIComponent(tab)}` : '#/users/profile',
+      };
+    }
     return { view: 'users', sub: segs[1] === 'new' ? 'new' : 'list', rawHash: `#/users${segs[1] === 'new' ? '/new' : ''}` };
   }
   if (first === 'tools') {

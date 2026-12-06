@@ -21389,6 +21389,191 @@
       "cloud_library.invalid_slug",
       "Slug mẫu Cloud không hợp lệ.",
       "Cloud template slug is invalid."
+    ],
+    [
+      "auth.mfa_setup_required_api_token",
+      "mfa_setup_required: Tài khoản phải thiết lập xác thực 2 bước (2FA) trước khi sử dụng API token.",
+      "mfa_setup_required: Account must configure two-factor authentication (2FA) before using an API token."
+    ],
+    [
+      "auth.mfa_setup_required_system",
+      "mfa_setup_required: Tài khoản phải thiết lập xác thực 2 bước (2FA) trước khi sử dụng hệ thống.",
+      "mfa_setup_required: Account must configure two-factor authentication (2FA) before accessing the system."
+    ],
+    [
+      "backup.referenced_auth_secret_missing",
+      "Referenced 2FA auth secret file is missing; snapshot aborted.",
+      "Referenced 2FA auth secret file is missing; snapshot aborted."
+    ],
+    [
+      "users.cannot_self_reset_2fa",
+      "cannot_self_reset_2fa: Không thể tự đặt lại 2FA của chính bạn qua màn quản trị.",
+      "cannot_self_reset_2fa: You cannot reset your own 2FA from user administration."
+    ],
+    [
+      "auth.enter_valid_username_or_email",
+      "Vui lòng nhập tên đăng nhập hoặc email hợp lệ.",
+      "Please enter a valid username or email address."
+    ],
+    [
+      "auth.invalid_or_expired_reset_token",
+      "invalid_or_expired_reset_token: Liên kết đặt lại mật khẩu không hợp lệ hoặc đã hết hạn.",
+      "invalid_or_expired_reset_token: The password reset link is invalid or has expired."
+    ],
+    [
+      "auth.session_not_found",
+      "Không tìm thấy phiên đăng nhập.",
+      "Sign-in session not found."
+    ],
+    [
+      "auth.invalid_2fa_challenge",
+      "invalid_2fa_challenge: Phiên xác thực 2 bước không hợp lệ hoặc đã hết hạn.",
+      "invalid_2fa_challenge: The two-factor authentication challenge is invalid or has expired."
+    ],
+    [
+      "auth.two_factor_already_enabled",
+      "two_factor_already_enabled: Tài khoản đã bật xác thực 2 bước (2FA).",
+      "two_factor_already_enabled: Two-factor authentication (2FA) is already enabled on this account."
+    ],
+    [
+      "auth.cannot_build_totp_uri",
+      "Không thể khởi tạo URI xác thực 2FA.",
+      "Could not generate the two-factor authentication URI."
+    ],
+    [
+      "auth.cannot_generate_totp_qr",
+      "Không thể tạo mã QR xác thực 2FA.",
+      "Could not generate the two-factor authentication QR code."
+    ],
+    [
+      "users.username_email_or_role_is_required",
+      "Cần username, email hoặc role.",
+      "username, email or role is required."
+    ],
+    [
+      "users.username_email_or_new_password_is_required",
+      "Cần username, email hoặc new_password.",
+      "username, email or new_password is required."
+    ],
+    [
+      "secrets.totp_base32_invalid",
+      "TOTP Base32 secret is invalid.",
+      "TOTP Base32 secret is invalid."
+    ],
+    [
+      "secrets.totp_secret_too_short",
+      "TOTP secret is shorter than 80 bits.",
+      "TOTP secret is shorter than 80 bits."
+    ],
+    [
+      "secrets.could_not_serialize_2fa_secret",
+      "Could not serialize 2FA secret.",
+      "Could not serialize 2FA secret."
+    ],
+    [
+      "secrets.corrupt_2fa_secret_file",
+      "Corrupt 2FA secret file.",
+      "Corrupt 2FA secret file."
+    ],
+    [
+      "secrets.unsupported_2fa_secret_version",
+      "Unsupported 2FA secret version.",
+      "Unsupported 2FA secret version."
+    ],
+    [
+      "secrets.corrupt_2fa_secret_key",
+      "Corrupt 2FA secret key.",
+      "Corrupt 2FA secret key."
+    ],
+    [
+      "secrets.invalid_2fa_secret_length",
+      "Invalid 2FA secret length.",
+      "Invalid 2FA secret length."
+    ],
+    [
+      "users.email_already_in_use",
+      "email_already_in_use: Email này đã được sử dụng bởi tài khoản khác.",
+      "email_already_in_use: This email address is already used by another account."
+    ],
+    [
+      "auth.user_account_no_longer_exists",
+      "User account no longer exists.",
+      "User account no longer exists."
+    ],
+    [
+      "auth.admin_2fa_required_before_policy",
+      "admin_2fa_required_before_policy: Bạn phải bật xác thực 2 bước (2FA) trên tài khoản Admin trước khi áp dụng bắt buộc cho hệ thống.",
+      "admin_2fa_required_before_policy: Enable two-factor authentication (2FA) on your Admin account before requiring it site-wide."
+    ],
+    [
+      "settings.auth_security_policy_stale",
+      "Chính sách bảo mật đăng nhập đã được cập nhật, hãy tải lại.",
+      "Authentication security policy has been updated; please reload."
+    ],
+    [
+      "settings.cannot_save_auth_security_policy",
+      "Không thể lưu chính sách bảo mật 2FA.",
+      "Could not save authentication security policy."
+    ],
+    [
+      "users.invalid_email",
+      "Email không hợp lệ.",
+      "Invalid email address."
+    ],
+    [
+      "users.current_password_required_for_email_or_password",
+      "invalid_current_password: Phải nhập mật khẩu hiện tại khi thay đổi email hoặc mật khẩu.",
+      "invalid_current_password: Enter your current password to change your email or password."
+    ],
+    [
+      "users.two_factor_not_pending",
+      "two_factor_not_pending: Chưa khởi tạo bí mật xác thực 2 bước.",
+      "two_factor_not_pending: Two-factor authentication setup has not been started."
+    ],
+    [
+      "auth.invalid_2fa_totp_code",
+      "invalid_2fa_code: Mã xác thực 6 số không đúng hoặc đã hết hạn.",
+      "invalid_2fa_code: The 6-digit verification code is incorrect or expired."
+    ],
+    [
+      "auth.policy_requires_2fa",
+      "policy_requires_2fa: Chính sách bảo mật hiện tại yêu cầu tài khoản này bật 2FA.",
+      "policy_requires_2fa: The current security policy requires 2FA on this account."
+    ],
+    [
+      "auth.two_factor_not_enabled",
+      "two_factor_not_enabled: Tài khoản chưa bật xác thực 2 bước (2FA).",
+      "two_factor_not_enabled: Two-factor authentication (2FA) is not enabled on this account."
+    ],
+    [
+      "auth.invalid_2fa_or_recovery_code",
+      "invalid_2fa_code: Mã xác thực 2 bước hoặc mã khôi phục không đúng.",
+      "invalid_2fa_code: The two-factor or recovery code is incorrect."
+    ],
+    [
+      "auth.invalid_2fa_totp_required",
+      "invalid_2fa_code: Cần mã TOTP 6 số hợp lệ từ ứng dụng xác thực.",
+      "invalid_2fa_code: A valid 6-digit TOTP code from your authenticator app is required."
+    ],
+    [
+      "users.target_two_factor_not_enabled",
+      "two_factor_not_enabled: Tài khoản này chưa bật xác thực 2 bước (2FA).",
+      "two_factor_not_enabled: Two-factor authentication (2FA) is not enabled on this account."
+    ],
+    [
+      "auth.invalid_2fa_code",
+      "invalid_2fa_code: Mã xác thực 2 bước không đúng.",
+      "invalid_2fa_code: The two-factor verification code is incorrect."
+    ],
+    [
+      "restore.invalid_2fa_config_no_secret_ref",
+      "Restored database has invalid 2FA configuration without a secret reference.",
+      "Restored database has invalid 2FA configuration without a secret reference."
+    ],
+    [
+      "restore.missing_2fa_secret_file",
+      "The restore copy is missing a 2FA secret file referenced in the DB.",
+      "The restore copy is missing a 2FA secret file referenced in the DB."
     ]
   ],
   "templates": [

@@ -6,6 +6,7 @@ import type { AuthUser } from '../types.ts';
 import type { OwnedContentTypeWithSettings } from '../api/content.ts';
 import { AdminButton } from '../components/AdminPrimitives.tsx';
 import { AuthPanel } from './AuthPanel.tsx';
+import { GuestAuthCard, MandatoryTwoFactorBanner, SignedInResetGuardCard } from '../features/users/AuthSecurityForms.tsx';
 import { ActivityBellButton } from './ActivityBellButton.tsx';
 import {
   isPlainLeftClick,
@@ -39,6 +40,10 @@ import {
 interface AdminShellProps {
   user: AuthUser | null;
   setupRequired?: boolean;
+  passwordResetAvailable?: boolean;
+  totpSetupRequired?: boolean;
+  mfaChallengeToken?: string | null;
+  setupEmail?: string;
   authUsername: string;
   authPassword: string;
   statusMessage: string;
@@ -48,6 +53,9 @@ interface AdminShellProps {
   isProcessing: boolean;
   onUsernameChange: (value: string) => void;
   onPasswordChange: (value: string) => void;
+  onSetupEmailChange?: (value: string) => void;
+  onVerify2fa?: (code: string) => Promise<void>;
+  onCancel2fa?: () => void;
   onSetup: () => void;
   onLogin: () => void;
   onLogout: () => void;
@@ -87,8 +95,11 @@ interface AdminShellProps {
 }
 
 export const AdminShell: React.FC<AdminShellProps> = ({
-  user, setupRequired, authUsername, authPassword, statusMessage, isError, statusErrorCode, onDismissStatus, isProcessing,
-  onUsernameChange, onPasswordChange, onSetup, onLogin, onLogout,
+  user, setupRequired = false, passwordResetAvailable = false, totpSetupRequired = false,
+  mfaChallengeToken = null, setupEmail = '', authUsername, authPassword,
+  statusMessage, isError, statusErrorCode, onDismissStatus, isProcessing,
+  onUsernameChange, onPasswordChange, onSetupEmailChange, onSetup, onLogin, onLogout,
+  onVerify2fa, onCancel2fa,
   route, routeForbidden, cptTypes, cptTaxonomies, optionsPages = [], pluginPages = [], onNavigateHash, hasUnsavedChanges,
   devMode = false, devTheme = null, devPlugins = [], devSyncing = false, onSyncDevManifest,
   contentContent, schemaSettingsContent, contentStructureContent, optionsPageContent, pluginPageContent,
@@ -100,7 +111,7 @@ export const AdminShell: React.FC<AdminShellProps> = ({
   const [mobileOpen, setMobileOpen] = useState(false);
 
   const menuTree = buildMenuTree(cptTypes, user?.role === 'admin', cptTaxonomies, optionsPages, pluginPages);
-  const visibleMenu = menuTree.filter(item => !item.adminOnly || user?.role === 'admin');
+  const visibleMenu = totpSetupRequired ? [] : menuTree.filter(item => !item.adminOnly || user?.role === 'admin');
   const activeOptionsPageMeta = route.view === 'options-page' && route.typeKey
     ? optionsPages.find(page => page.page_key === route.typeKey) ?? null
     : null;
@@ -222,7 +233,7 @@ export const AdminShell: React.FC<AdminShellProps> = ({
     route.rawHash.split('?')[0];
   const activeChild = activeParent?.children?.find(child => child.hash === selectedNavHash);
   const [siteTitle, setSiteTitle] = useState('OpenDash');
-  useEffect(() => { let active = true; if (user) void getGeneralSettings().then(settings => { if (active) setSiteTitle(settings.site_title); }).catch(() => {}); return () => { active = false; }; }, [user?.id]);
+  useEffect(() => { let active = true; if (user && !totpSetupRequired) void getGeneralSettings().then(settings => { if (active) setSiteTitle(settings.site_title); }).catch(() => {}); return () => { active = false; }; }, [user?.id, totpSetupRequired]);
   const pageTitle = routeForbidden
     ? __("403 Access denied")
     : route.view === 'media' ? __("Media library")
@@ -267,14 +278,13 @@ export const AdminShell: React.FC<AdminShellProps> = ({
           <section className="od-auth-card w-full max-w-md rounded-2xl p-7 shadow-xs sm:p-9">
             <div className="od-logo od-logo-large" aria-hidden="true">O</div>
             <div className="mt-4 text-xs font-semibold uppercase tracking-widest text-od-accent">OpenDash CMS</div>
-            <h1 className="mt-1.5 text-2xl font-bold tracking-tight text-zinc-950">{__("Admin sign in")}</h1>
-            <p className="mb-6 mt-1.5 text-sm text-zinc-600">{__("Manage website content and design in one workspace.")}</p>
-            <AuthPanel setupRequired={setupRequired}
-              user={user} authUsername={authUsername} authPassword={authPassword}
-              statusMessage={statusMessage} isError={isError} statusErrorCode={statusErrorCode} onDismissStatus={onDismissStatus} isProcessing={isProcessing}
-              onUsernameChange={onUsernameChange} onPasswordChange={onPasswordChange}
-              onSetup={onSetup} onLogin={onLogin} onLogout={onLogout}
-            />
+            <GuestAuthCard route={route} setupRequired={setupRequired} passwordResetAvailable={passwordResetAvailable}
+              mfaChallengeToken={mfaChallengeToken} authUsername={authUsername} authPassword={authPassword}
+              setupEmail={setupEmail} statusMessage={statusMessage} isError={isError} statusErrorCode={statusErrorCode}
+              onDismissStatus={onDismissStatus} isProcessing={isProcessing} onUsernameChange={onUsernameChange}
+              onPasswordChange={onPasswordChange} onSetupEmailChange={onSetupEmailChange ?? (() => {})}
+              onSetup={onSetup} onLogin={onLogin} onVerify2fa={onVerify2fa ?? (async () => {})}
+              onCancel2fa={onCancel2fa ?? (() => {})} onNavigateGuestHash={onNavigateHash} />
           </section>
         </main>
       )}
@@ -475,21 +485,17 @@ export const AdminShell: React.FC<AdminShellProps> = ({
                 </div>
               )}
               {hasUnsavedChanges && <span className="od-unsaved-label" role="status">{__("● Unsaved changes")}</span>}
-              {user && <ActivityBellButton userId={user.id} isAdmin={user.role === 'admin'} currentHash={route.rawHash} onNavigateHash={navigate} />}
-              {user && <AuthPanel setupRequired={setupRequired}
-                user={user} authUsername={authUsername} authPassword={authPassword}
-                statusMessage={statusMessage} isError={isError} statusErrorCode={statusErrorCode} onDismissStatus={onDismissStatus} isProcessing={isProcessing}
-                onUsernameChange={onUsernameChange} onPasswordChange={onPasswordChange}
-                onSetup={onSetup} onLogin={onLogin} onLogout={onLogout}
-                profileHref="#/users/profile"
-                isProfileActive={route.view === 'profile'}
-                onNavigateProfile={() => navigate('#/users/profile')}
-                onNavigateHash={navigate}
-              />}
+              {user && !totpSetupRequired && <ActivityBellButton userId={user.id} isAdmin={user.role === 'admin'} currentHash={route.rawHash} onNavigateHash={navigate} />}
+              {user && <AuthPanel setupRequired={setupRequired} user={user} authUsername={authUsername} authPassword={authPassword}
+                statusMessage={statusMessage} isError={isError} statusErrorCode={statusErrorCode} onDismissStatus={onDismissStatus}
+                isProcessing={isProcessing} onUsernameChange={onUsernameChange} onPasswordChange={onPasswordChange}
+                onSetup={onSetup} onLogin={onLogin} onLogout={onLogout} profileHref="#/users/profile"
+                isProfileActive={route.view === 'profile'} onNavigateProfile={() => navigate('#/users/profile')} onNavigateHash={navigate} />}
             </div>
           </header>
 
           <PageContainerTag id="admin-main" className="od-page-container px-4 py-5 sm:px-6 sm:py-6">
+            {user && totpSetupRequired && <MandatoryTwoFactorBanner onGoSecurity={() => navigate('#/users/profile?tab=security')} />}
             {user && routeForbidden && (
               <section className="od-admin-card border-rose-200 bg-rose-50" data-testid="rbac-forbidden" role="alert">
                 <h2 className="text-lg font-semibold text-rose-900">{__("403 — Access denied")}</h2>
@@ -561,6 +567,7 @@ export const AdminShell: React.FC<AdminShellProps> = ({
                 <section className={user?.role === 'admin' && route.view === 'users' ? 'od-admin-card min-w-0 max-w-full overflow-x-clip' : 'hidden'} aria-label={__("Users")} aria-hidden={user?.role !== 'admin' || route.view !== 'users'}>
                   {usersContent}
                 </section>
+                {user && route.view === 'reset-password' && <SignedInResetGuardCard username={user.username} onSignOut={onLogout} onBackToDashboard={() => navigate('#/dashboard')} />}
                 {user && route.view === 'profile' && <div className="od-admin-card min-w-0">{profileContent}</div>}
                 {user?.role === 'admin' && route.view === 'tools' && <div className="od-admin-card min-w-0">{toolsContent}</div>}
                 {user?.role === 'admin' && route.view === 'content-structure' && (
