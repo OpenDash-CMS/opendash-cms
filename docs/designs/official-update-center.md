@@ -1,6 +1,6 @@
 # Official Update Center — Core Release Notifier & Ed25519-Verified Plugin/Theme Updates
 
-- **Status:** Approved
+- **Status:** Implemented
 - **Approved By:** Owner
 - **Approval Evidence:** Owner chat approval ("duyệt", 2026-12-06)
 - **Goldfish Review:** 4-agent swarm · 2 rounds · 0 Blocker/Major remaining · 2026-12-06 · baseline f93ce0e3 ([report](reviews/official-update-center/goldfish_review_report.md))
