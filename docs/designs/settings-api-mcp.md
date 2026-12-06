@@ -208,7 +208,7 @@ None. Owner confirmed on 2026-12-07 that API & MCP configuration should move out
 | `cms/crates/opendash-core/src/schemas.rs` | Modify | Update `ai_docs_markdown()` (`Admin UI (#/users)` → `Admin UI (#/settings/api)`). |
 | `.agents/skills/opendash-theme-authoring/references/remote-site-assembly.md` | Modify | Update `#/users` reference to `#/settings/api` (verified via `pack-plugin.py --verify`). |
 | `cms/admin/src/features/README.md`, `cms/admin/src/shell/README.md`, `docs/product/ADMIN_NAVIGATION_AND_EDIT_SCREEN.md` | Modify | Document `ApiMcpSettingsPage` & relocated panels under `features/settings/` and `#/settings/api` under Settings navigation. |
-| `cms/scripts/mcp_theme_oauth_e2e.py`, `cms/scripts/admin_sidebar_ia_e2e.py`, `cms/scripts/cms_i18n_completeness_e2e.py` | Modify | Verify `#/settings/api` (endpoints card, PAT creation, `Account`/`Scopes` columns, OAuth client revocation), `#/settings/mcp` redirect, lazy zero-request boot & `#/users` separation, Editor `403`, `/settings/api` l10n coverage, and zero overflow (`1440×900` & `390×844`). |
+| `cms/scripts/e2e_helpers.py`, `cms/scripts/mcp_theme_oauth_e2e.py`, `cms/scripts/admin_sidebar_ia_e2e.py`, `cms/scripts/cms_i18n_completeness_e2e.py` | Modify | Share Windows-safe Playwright lifecycle (`managed_playwright`, `stop_playwright_safely`), verify `#/settings/api` (endpoints card, PAT creation, `Account`/`Scopes` columns, OAuth client revocation), `#/settings/mcp` redirect, lazy zero-request boot & `#/users` separation, Editor `403`, `/settings/api` l10n coverage, and zero overflow (`1440×900` & `390×844`). |
 
 ### Slice S01: Admin Router, Sidebar Menu & API/MCP Settings Workspace
 
@@ -237,7 +237,7 @@ None. Owner confirmed on 2026-12-07 that API & MCP configuration should move out
   - `cms/crates/opendash-core/src/schemas.rs`
   - `.agents/skills/opendash-theme-authoring/references/remote-site-assembly.md`
   - `cms/admin/src/features/README.md`, `cms/admin/src/shell/README.md`, `docs/product/ADMIN_NAVIGATION_AND_EDIT_SCREEN.md`
-  - `cms/scripts/{mcp_theme_oauth_e2e.py,admin_sidebar_ia_e2e.py,cms_i18n_completeness_e2e.py}`
+  - `cms/scripts/{e2e_helpers.py,mcp_theme_oauth_e2e.py,admin_sidebar_ia_e2e.py,cms_i18n_completeness_e2e.py}`
 - **Acceptance Criteria:**
   1. `node cms/scripts/check-i18n.mjs --strict` passes with `0` failures after updating `opendash.pot`, `vi.po`, and the 2 relocated `ApiTokensPanel.tsx` entries (`id`, `file`, `consumer`) in `cms/scripts/check-i18n-inventory.json`.
   2. `opendash://docs/ai` (`schemas.rs`) and `remote-site-assembly.md` reference `#/settings/api`, and `python cms/packages/opendash-theme-kit/pack-plugin.py --verify` plus `python .agents/scripts/check-agent-artifacts.py` pass with zero errors.

@@ -14,13 +14,12 @@ import shutil
 import subprocess
 import sys
 import tempfile
-import threading
 import time
 import urllib.parse
 
 from playwright.sync_api import expect, sync_playwright
 
-from e2e_helpers import admin_login, api_json, confirm_dialog, launch_server, stop_server
+from e2e_helpers import admin_login, api_json, confirm_dialog, launch_server, stop_playwright_safely, stop_server
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 DEFAULT_BINARY = ROOT / "cms" / "target" / "debug" / (
@@ -68,45 +67,6 @@ def launch_chromium(playwright):
         return playwright.chromium.launch(headless=True)
     except Exception:
         return playwright.chromium.launch(channel="chrome", headless=True)
-
-
-def stop_playwright_safely(playwright, browser) -> None:
-    driver_proc = getattr(
-        getattr(getattr(getattr(playwright, "_impl_obj", None), "_connection", None), "_transport", None),
-        "_proc",
-        None,
-    )
-    done = threading.Event()
-
-    def watchdog() -> None:
-        if done.wait(4.0):
-            return
-        if driver_proc is not None and getattr(driver_proc, "returncode", None) is None:
-            if sys.platform == "win32":
-                subprocess.run(
-                    ["taskkill", "/T", "/F", "/PID", str(driver_proc.pid)],
-                    stdout=subprocess.DEVNULL,
-                    stderr=subprocess.DEVNULL,
-                    check=False,
-                )
-            else:
-                driver_proc.kill()
-
-    timer = threading.Thread(target=watchdog, daemon=True)
-    timer.start()
-    try:
-        if browser is not None:
-            try:
-                browser.close()
-            except Exception:
-                pass
-        try:
-            playwright.stop()
-        except Exception:
-            pass
-    finally:
-        done.set()
-        timer.join(timeout=1.0)
 
 
 def run(binary: pathlib.Path) -> None:

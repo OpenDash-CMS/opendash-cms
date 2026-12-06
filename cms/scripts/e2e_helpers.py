@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+import contextlib
 import json
 import os
 import pathlib
@@ -10,6 +11,8 @@ import re
 import socket
 import struct
 import subprocess
+import sys
+import threading
 import time
 import urllib.request
 import zlib
@@ -158,3 +161,60 @@ def create_content_type_fixture(ctx, base, csrf, definition):
             "fields": fields,
         }, csrf, expected=201)
     return created
+
+
+def launch_chrome_or_chromium(playwright):
+    try:
+        return playwright.chromium.launch(channel="chrome", headless=True)
+    except Exception:
+        return playwright.chromium.launch(headless=True)
+
+
+@contextlib.contextmanager
+def managed_playwright():
+    from playwright.sync_api import sync_playwright
+
+    playwright = sync_playwright().start()
+    try:
+        yield playwright
+    finally:
+        stop_playwright_safely(playwright, None)
+
+
+def stop_playwright_safely(playwright, browser) -> None:
+    driver_proc = getattr(
+        getattr(getattr(getattr(playwright, "_impl_obj", None), "_connection", None), "_transport", None),
+        "_proc",
+        None,
+    )
+    done = threading.Event()
+
+    def watchdog() -> None:
+        if done.wait(4.0):
+            return
+        if driver_proc is not None and getattr(driver_proc, "returncode", None) is None:
+            if sys.platform == "win32":
+                subprocess.run(
+                    ["taskkill", "/T", "/F", "/PID", str(driver_proc.pid)],
+                    stdout=subprocess.DEVNULL,
+                    stderr=subprocess.DEVNULL,
+                    check=False,
+                )
+            else:
+                driver_proc.kill()
+
+    timer = threading.Thread(target=watchdog, daemon=True)
+    timer.start()
+    try:
+        if browser is not None:
+            try:
+                browser.close()
+            except Exception:
+                pass
+        try:
+            playwright.stop()
+        except Exception:
+            pass
+    finally:
+        done.set()
+        timer.join(timeout=1.0)

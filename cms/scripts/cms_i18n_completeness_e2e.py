@@ -12,8 +12,8 @@ import subprocess
 import time
 import traceback
 import urllib.request
-from playwright.sync_api import expect, sync_playwright
-from e2e_helpers import admin_login, api_json, free_port, set_cms_locale, stop_server
+from playwright.sync_api import expect
+from e2e_helpers import admin_login, api_json, free_port, launch_chrome_or_chromium, managed_playwright, set_cms_locale, stop_playwright_safely, stop_server
 from cms_i18n_package_checks import package_checks
 from cms_i18n_theme_editor_checks import theme_editor_checks
 
@@ -71,8 +71,8 @@ def run(args, report):
             if time.monotonic() >= deadline:
                 raise AssertionError("Native startup exceeded 120 seconds")
             time.sleep(0.2)
-        with sync_playwright() as pw:
-            browser = pw.chromium.launch(channel="chrome", headless=True)
+        with managed_playwright() as pw:
+            browser = launch_chrome_or_chromium(pw)
             try:
                 ctx = browser.new_context(viewport={"width": 1440, "height": 1000})
                 password = secrets.token_urlsafe(24)
@@ -171,8 +171,8 @@ def run(args, report):
                     page.goto(base + f'/admin/#/posts/{selected["id"]}/edit', wait_until="networkidle")
                     expect(page.locator("#entry-title-input")).to_have_value(selected["title"])
                     # TinyMCE has real bundled localized UI, without remote language files.
-                    page.wait_for_function("window.tinymce && tinymce.get().some(e => e.initialized)")
-                    assert page.evaluate("tinymce.get().filter(e => e.initialized).every(e => e.options.get('language') === document.documentElement.lang.slice(0,2))")
+                    page.wait_for_function("() => Boolean(window.tinymce && tinymce.get().some(e => e.initialized))")
+                    assert page.evaluate("() => tinymce.get().filter(e => e.initialized).every(e => e.options.get('language') === document.documentElement.lang.slice(0,2))")
                     page.screenshot(path=str(output.parent / f"editor-{locale}.png"), full_page=True)
                     report["checks"].append(f"{locale}-metadata-raw-equality-author-collisions-token-and-admin-routes")
                 assert report["token_errors"]["en"]["message"] != report["token_errors"]["vi"]["message"]
@@ -195,10 +195,10 @@ def run(args, report):
                 set_cms_locale(ctx, base, csrf, "en")
                 page.goto(base + "/__i18n_fixture")
                 try:
-                    page.wait_for_function("window.tinymce && tinymce.get().filter(e=>e.initialized).length === 2")
+                    page.wait_for_function("() => Boolean(window.tinymce && tinymce.get().filter(e=>e.initialized).length === 2)")
                 except BaseException:
                     report["fixture_dom"] = page.locator("body").inner_text()[:6000]
-                    report["fixture_editors"] = page.evaluate("window.tinymce ? tinymce.get().map(e=>({id:e.id,initialized:e.initialized})) : null")
+                    report["fixture_editors"] = page.evaluate("() => window.tinymce ? tinymce.get().map(e=>({id:e.id,initialized:e.initialized})) : null")
                     page.screenshot(path=str(output.parent / "fixture-failure.png"))
                     raise
                 plain = page.locator("#plain").frame_locator("iframe").locator("body")
@@ -214,14 +214,14 @@ def run(args, report):
                 set_cms_locale(ctx, base, csrf, "vi")
                 page.locator("#refresh").click()
                 expect(page.locator("#locale")).to_have_text("vi")
-                page.wait_for_function("tinymce.get().filter(e=>e.initialized).length === 2 && tinymce.get().every(e=>e.options.get('language') === 'vi')")
+                page.wait_for_function("() => tinymce.get().filter(e=>e.initialized).length === 2 && tinymce.get().every(e=>e.options.get('language') === 'vi')")
                 expect(page.locator("#plain-value")).to_contain_text("Unsaved plain tiếng Việt")
-                assert page.evaluate("tinymce.get().find(e=>e.options.get('editable_root') !== false).selection.getContent({format:'text'})") == "plain"
+                assert page.evaluate("() => tinymce.get().find(e=>e.options.get('editable_root') !== false).selection.getContent({format:'text'})") == "plain"
                 expect(source_text).to_have_value("<p>Pending source without Apply</p>")
                 assert page.locator("#mixed-value").inner_text() == before_pending, "Locale refresh implicitly applied source HTML"
                 expect(mixed.locator("[data-od-slot]").filter(has_text="Unsaved mixed text")).to_have_count(1)
                 # Real TinyMCE link dialog uses bundled VI translations.
-                page.evaluate("tinymce.get().find(e=>e.options.get('editable_root') !== false).execCommand('mceLink')")
+                page.evaluate("() => tinymce.get().find(e=>e.options.get('editable_root') !== false).execCommand('mceLink')")
                 expect(page.locator(".tox-dialog")).to_be_visible()
                 assert "Insert/Edit Link" not in page.locator(".tox-dialog__title").inner_text()
                 page.keyboard.press("Escape")
@@ -230,7 +230,7 @@ def run(args, report):
                 page.locator("#refresh").click()
                 page.locator("#replace").click()
                 expect(page.locator("#locale")).to_have_text("en")
-                page.wait_for_function("tinymce.get().filter(e=>e.initialized).length === 2 && tinymce.get().every(e=>e.options.get('language') === 'en')")
+                page.wait_for_function("() => tinymce.get().filter(e=>e.initialized).length === 2 && tinymce.get().every(e=>e.options.get('language') === 'en')")
                 expect(plain).to_contain_text("Authoritative replacement")
                 page.locator("#new-authority").click()
                 expect(plain).to_contain_text("New actor value")
@@ -241,7 +241,7 @@ def run(args, report):
                 assert not errors, errors
                 report["page_errors"] = errors
             finally:
-                browser.close()
+                stop_playwright_safely(pw, browser)
     finally:
         stop_server(server)
         report["server_stopped"] = server.poll() is not None
