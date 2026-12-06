@@ -2,33 +2,37 @@
 
 use axum::{
     Json, Router,
-    extract::{DefaultBodyLimit, OriginalUri, Path as RoutePath, State},
+    extract::{DefaultBodyLimit, OriginalUri, Path as RoutePath, Query, State},
     http::{HeaderMap, StatusCode, header},
     routing::{get, post},
 };
 use opendash_core::api_auth::ApiScope;
+use serde::Deserialize;
 use serde_json::{Value, json};
 
 use crate::{
-    auth::{require_api_scope, require_api_scope_for_mutation},
+    auth::{require_admin_api_scope, require_admin_api_scope_for_mutation},
     operations::AdmittedMutation,
     routes::plugin::{
-        file_editor::{BatchPluginFilesBody, CreatePluginBody},
+        file_editor::{BatchPluginFilesBody, CreatePluginBody, ReadPluginFileQuery},
         list_plugins_enriched, toggle_plugin_state,
     },
-    routes::themes::file_editor_fs::{PutFileBody, reject_encoded_traversal},
+    routes::themes::{
+        binary_payload::parse_base64_encoding_param, file_editor_fs::reject_encoded_traversal,
+    },
     state::AppState,
     storage::plugin::{
-        apply_plugin_files_batch, create_folder_plugin, delete_plugin_text_file,
-        list_plugin_dir_files, read_plugin_text_file, reload_plugin_from_disk,
-        resolve_editable_plugin, sanitize_plugin_rel_path, validate_plugin_on_disk,
-        write_plugin_text_file,
+        PluginPutFileBody, apply_plugin_files_batch_with_binary_limit, create_folder_plugin,
+        delete_plugin_text_file, list_plugin_dir_files, read_plugin_file_payload,
+        reload_plugin_from_disk, resolve_editable_plugin, sanitize_plugin_rel_path,
+        validate_plugin_on_disk, write_plugin_file_bytes,
     },
 };
 
 use super::{ApiV1Error, record_bearer_audit, themes::actor_from_v1};
 
-const MAX_PLUGIN_TEXT_BODY: usize = 4 * 1024 * 1024;
+const MAX_PLUGIN_BATCH_BODY: usize = 6 * 1024 * 1024;
+const MAX_PLUGIN_SINGLE_FILE_BODY: usize = 12 * 1024 * 1024;
 
 pub(super) fn router() -> Router<AppState> {
     Router::new()
@@ -36,14 +40,14 @@ pub(super) fn router() -> Router<AppState> {
         .route("/api/v1/plugins/{slug}/files", get(list_files))
         .route(
             "/api/v1/plugins/{slug}/files/batch",
-            post(batch_files).layer(DefaultBodyLimit::max(MAX_PLUGIN_TEXT_BODY)),
+            post(batch_files).layer(DefaultBodyLimit::max(MAX_PLUGIN_BATCH_BODY)),
         )
         .route(
             "/api/v1/plugins/{slug}/files/{*path}",
             get(read_file)
                 .put(put_file)
                 .delete(delete_file)
-                .layer(DefaultBodyLimit::max(MAX_PLUGIN_TEXT_BODY)),
+                .layer(DefaultBodyLimit::max(MAX_PLUGIN_SINGLE_FILE_BODY)),
         )
         .route("/api/v1/plugins/{slug}/validate", post(validate_plugin))
         .route("/api/v1/plugins/{slug}/reload", post(reload_plugin))
@@ -55,7 +59,7 @@ async fn list_plugins(
     State(state): State<AppState>,
     headers: HeaderMap,
 ) -> Result<Json<Value>, ApiV1Error> {
-    require_api_scope(&headers, &state.db, ApiScope::SiteRead).await?;
+    require_admin_api_scope(&headers, &state.db, ApiScope::SiteRead).await?;
     let items = list_plugins_enriched(&state).await?;
     Ok(Json(json!({ "items": items })))
 }
@@ -66,7 +70,7 @@ async fn create_plugin(
     headers: HeaderMap,
     Json(body): Json<CreatePluginBody>,
 ) -> Result<(StatusCode, Json<Value>), ApiV1Error> {
-    let actor = require_api_scope_for_mutation(
+    let actor = require_admin_api_scope_for_mutation(
         &headers,
         &state.db,
         &state.recovery,
@@ -101,7 +105,7 @@ async fn list_files(
     RoutePath(slug): RoutePath<String>,
     headers: HeaderMap,
 ) -> Result<Json<Value>, ApiV1Error> {
-    require_api_scope(&headers, &state.db, ApiScope::SiteRead).await?;
+    require_admin_api_scope(&headers, &state.db, ApiScope::SiteRead).await?;
     let root = state.coordinator.paths().plugins_dir();
     let resolved =
         resolve_editable_plugin(&state.db, &root, &slug, state.recovery.is_safe_mode()).await?;
@@ -124,16 +128,25 @@ async fn read_file(
     State(state): State<AppState>,
     OriginalUri(uri): OriginalUri,
     RoutePath((slug, raw_path)): RoutePath<(String, String)>,
+    Query(query): Query<ReadPluginFileQuery>,
     headers: HeaderMap,
 ) -> Result<([(header::HeaderName, String); 1], Json<Value>), ApiV1Error> {
-    require_api_scope(&headers, &state.db, ApiScope::SiteRead).await?;
+    require_admin_api_scope(&headers, &state.db, ApiScope::SiteRead).await?;
     reject_encoded_traversal(uri.path())?;
+    let force_base64 = parse_base64_encoding_param(query.encoding.as_deref())?;
     let rel_path = sanitize_plugin_rel_path(&raw_path)?;
     let root = state.coordinator.paths().plugins_dir();
     let resolved =
         resolve_editable_plugin(&state.db, &root, &slug, state.recovery.is_safe_mode()).await?;
-    let file = read_plugin_text_file(&resolved, &rel_path).await?;
-    Ok(([(header::ETAG, file.etag.clone())], Json(json!(file))))
+    let file = read_plugin_file_payload(
+        &resolved,
+        &rel_path,
+        force_base64,
+        crate::plugin::package_asset_sec::MAX_PLUGIN_BINARY_ASSET_BYTES,
+        false,
+    )
+    .await?;
+    Ok(([(header::ETAG, file.etag)], Json(file.json)))
 }
 
 async fn put_file(
@@ -142,9 +155,9 @@ async fn put_file(
     OriginalUri(uri): OriginalUri,
     RoutePath((slug, raw_path)): RoutePath<(String, String)>,
     headers: HeaderMap,
-    Json(body): Json<PutFileBody>,
+    Json(body): Json<PluginPutFileBody>,
 ) -> Result<([(header::HeaderName, String); 1], Json<Value>), ApiV1Error> {
-    let actor = require_api_scope_for_mutation(
+    let actor = require_admin_api_scope_for_mutation(
         &headers,
         &state.db,
         &state.recovery,
@@ -153,14 +166,19 @@ async fn put_file(
     .await?;
     reject_encoded_traversal(uri.path())?;
     let rel_path = sanitize_plugin_rel_path(&raw_path)?;
+    let bytes = body.decode_bytes(
+        &rel_path,
+        crate::plugin::package_asset_sec::MAX_PLUGIN_BINARY_ASSET_BYTES,
+        false,
+    )?;
     let audit_actor = actor_from_v1(&actor);
     let root = state.coordinator.paths().plugins_dir();
-    let out = write_plugin_text_file(
+    let out = write_plugin_file_bytes(
         &state,
         &root,
         &slug,
         &rel_path,
-        &body.content,
+        &bytes,
         Some(&headers),
         &audit_actor,
     )
@@ -183,7 +201,7 @@ async fn batch_files(
     headers: HeaderMap,
     Json(body): Json<BatchPluginFilesBody>,
 ) -> Result<Json<Value>, ApiV1Error> {
-    let actor = require_api_scope_for_mutation(
+    let actor = require_admin_api_scope_for_mutation(
         &headers,
         &state.db,
         &state.recovery,
@@ -192,7 +210,16 @@ async fn batch_files(
     .await?;
     let audit_actor = actor_from_v1(&actor);
     let root = state.coordinator.paths().plugins_dir();
-    let out = apply_plugin_files_batch(&state, &root, &slug, &body.files, &audit_actor).await?;
+    let out = apply_plugin_files_batch_with_binary_limit(
+        &state,
+        &root,
+        &slug,
+        &body.files,
+        &audit_actor,
+        crate::plugin::package_asset_sec::MAX_PLUGIN_BINARY_ASSET_BYTES,
+        false,
+    )
+    .await?;
     record_bearer_audit(
         &state.db,
         &actor,
@@ -211,7 +238,7 @@ async fn delete_file(
     RoutePath((slug, raw_path)): RoutePath<(String, String)>,
     headers: HeaderMap,
 ) -> Result<Json<Value>, ApiV1Error> {
-    let actor = require_api_scope_for_mutation(
+    let actor = require_admin_api_scope_for_mutation(
         &headers,
         &state.db,
         &state.recovery,
@@ -247,7 +274,7 @@ async fn validate_plugin(
     RoutePath(slug): RoutePath<String>,
     headers: HeaderMap,
 ) -> Result<Json<Value>, ApiV1Error> {
-    require_api_scope(&headers, &state.db, ApiScope::SiteRead).await?;
+    require_admin_api_scope(&headers, &state.db, ApiScope::SiteRead).await?;
     let root = state.coordinator.paths().plugins_dir();
     let out = validate_plugin_on_disk(&state, &root, &slug).await?;
     Ok(Json(json!(out)))
@@ -259,7 +286,7 @@ async fn reload_plugin(
     RoutePath(slug): RoutePath<String>,
     headers: HeaderMap,
 ) -> Result<Json<Value>, ApiV1Error> {
-    let actor = require_api_scope_for_mutation(
+    let actor = require_admin_api_scope_for_mutation(
         &headers,
         &state.db,
         &state.recovery,
@@ -286,7 +313,7 @@ async fn enable_plugin(
     RoutePath(slug): RoutePath<String>,
     headers: HeaderMap,
 ) -> Result<Json<Value>, ApiV1Error> {
-    let actor = require_api_scope_for_mutation(
+    let actor = require_admin_api_scope_for_mutation(
         &headers,
         &state.db,
         &state.recovery,
@@ -311,7 +338,7 @@ async fn disable_plugin(
     RoutePath(slug): RoutePath<String>,
     headers: HeaderMap,
 ) -> Result<Json<Value>, ApiV1Error> {
-    let actor = require_api_scope_for_mutation(
+    let actor = require_admin_api_scope_for_mutation(
         &headers,
         &state.db,
         &state.recovery,

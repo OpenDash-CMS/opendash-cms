@@ -23493,6 +23493,9 @@ msgstr "Trợ lý Nháp An toàn (Khuyên dùng)"
 msgid "Full Site Builder"
 msgstr "Trợ lý Dựng Website Toàn diện"
 
+msgid "Full-Stack Developer (Theme + Plugin + Publish)"
+msgstr "Lập trình viên Toàn diện (Theme + Plugin + Xuất bản)"
+
 msgid "Read-only (Headless)"
 msgstr "Chỉ đọc (Headless)"
 

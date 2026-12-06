@@ -1,22 +1,40 @@
 # Design Tokens, Self-Hosted Assets, `functions.js` & Localization
 
-## 1. `design_tokens` Compilation (`--od-<group>-<key>`)
+## 1. `design_tokens` Compilation (Singular `--od-<group>-<key>`)
 
-Declare brand tokens in `theme.json` under `design_tokens` (`colors`, `fonts`, `radii`, `spacing`, `shadows`). OpenDash automatically emits:
+Declare brand tokens in `theme.json` under `design_tokens` (`colors`, `fonts`, `radii`, `spacing`, `shadows`). OpenDash automatically emits **singular** CSS variable prefixes (`color`, `font`, `radius`, `spacing`, `shadow`):
 
 ```html
 <style id="od-theme-tokens">
   :root {
-    --od-colors-surface: #f7f9fb;
-    --od-colors-primary: #091426;
-    --od-fonts-heading: OpenDash Display, system-ui, sans-serif;
-    --od-radii-card: 8px;
+    --od-color-surface: #f7f9fb;
+    --od-color-primary: #091426;
+    --od-font-heading: OpenDash Display, system-ui, sans-serif;
+    --od-radius-card: 8px;
     --od-spacing-container: 1200px;
+    --od-shadow-card: 0 8px 24px rgba(9, 20, 38, 0.08);
   }
 </style>
 ```
 
-Reference `var(--od-colors-primary)` inside `assets/style.css` so site owners and `blueprint.json` (`design_tokens_override`) can re-skin the theme without editing CSS files.
+Reference `var(--od-color-primary)` or Tailwind's bridged `var(--od-token-color-primary)` inside `assets/style.css` — never plural `--od-colors-*`/`--od-fonts-*`/`--od-radii-*` — so site owners and `blueprint.json` (`design_tokens_override`) re-skin themes without editing CSS files.
+
+### Canonical `--od-token-*` Bridge Keys (`tailwind-public.css`)
+
+| `design_tokens` Path | Emitted CSS Variable | `tailwind-public.css` Bridge Variable |
+| --- | --- | --- |
+| `colors.primary` | `--od-color-primary` | `--od-token-color-primary` / `--od-token-primary` |
+| `colors.primary-text` *(or `primary_text`)* | `--od-color-primary-text` | `--od-token-color-primary-text` |
+| `colors.surface` | `--od-color-surface` | `--od-token-color-surface` / `--od-token-surface` |
+| `colors.surface-alt` *(or `surface_alt`)* | `--od-color-surface-alt` | `--od-token-color-surface-alt` / `--od-token-surface-alt` |
+| `colors.text` *(or `ink`)* | `--od-color-text` | `--od-token-color-text` / `--od-token-text` |
+| `colors.muted` | `--od-color-muted` | `--od-token-color-muted` / `--od-token-muted` |
+| `colors.border` | `--od-color-border` | `--od-token-color-border` / `--od-token-border` |
+| `colors.contrast` | `--od-color-contrast` | `--od-token-color-contrast` / `--od-token-contrast` |
+| `colors.contrast-text` *(or `contrast_text`)* | `--od-color-contrast-text` | `--od-token-color-contrast-text` / `--od-token-contrast-text` |
+| `colors.accent` | `--od-color-accent` | `--od-token-accent` |
+| `fonts.heading` / `fonts.body` | `--od-font-heading` / `--od-font-body` | `--od-token-font-heading` / `--od-token-font-body` |
+| `radii.card` *(or `lg`)* / `radii.button` *(or `md`)* | `--od-radius-card` / `--od-radius-button` | `--od-token-radius-card` / `--od-token-radius-button` |
 
 ---
 
@@ -82,8 +100,10 @@ Use `functions.js` at the theme root only when server-side hooks, filters, custo
 ## 4. Theme Localization (`languages/`)
 
 1. Keep English (`"default_locale": "en"`) as the source `msgid` in templates (`{{ __("Read Quickstart", "my-theme") }}`) and `theme.json` / `block.json` labels.
-2. Extract and compile catalogs via OpenDash CLI:
-   ```bash
-   opendash --l10n-extract themes/<slug> --out themes/<slug>/languages/<slug>.pot --domain <slug>
-   opendash --l10n-compile themes/<slug>/languages/<slug>-vi.po --out themes/<slug>/languages/<slug>-vi.mo --pot themes/<slug>/languages/<slug>.pot
-   ```
+2. **Local CLI Compilation & Automatic Server `.po` → `.mo` Sync:**
+   - **Offline / Local:**
+     ```bash
+     opendash --l10n-extract themes/<slug> --out themes/<slug>/languages/<slug>.pot --domain <slug>
+     opendash --l10n-compile themes/<slug>/languages/<slug>-vi.po --out themes/<slug>/languages/<slug>-vi.mo --pot themes/<slug>/languages/<slug>.pot
+     ```
+   - **Remote MCP / REST (`/api/v1/themes/{slug}/files/*` & `reload_theme`):** Whenever you write/update `languages/<stem>.po` (single or batch) or run `reload_theme`, the server automatically compiles and merges the sibling `languages/<stem>.mo` binary into the package and `CatalogRegistry` before validation runs; deleting a `.po` automatically deletes its sibling `.mo`. Direct raw `.mo` uploads over remote APIs are not needed (`32`-file limit under `languages/`).

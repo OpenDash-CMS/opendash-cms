@@ -254,7 +254,7 @@ Tất cả icon mới cần dùng (`"play"`, `"list"`) được bổ sung vào `
    - `cms/admin/scripts/test-public-blocks-js.mjs`
    - `cms/crates/opendash-server/src/page/tests/m6_s05_tests/{mod.rs,v2_blocks_test.rs}` *(new test module)*
    - `cms/scripts/universal_builder_v2_e2e.py` *(new)*
-   - `cms/scripts/check-i18n-inventory.json` *(post-merge sync cho 37 CLI/startup error strings & 2 stale entries từ `origin/main` PR `#704`)*
+   - `cms/scripts/check-i18n-inventory.json`, `.agents/skills/opendash-theme-authoring/references/remote-site-assembly.md` *(post-merge sync cho `origin/main` PR `#704`/`#706`)*
 
 ---
 

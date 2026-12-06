@@ -1,7 +1,7 @@
 use super::*;
 use crate::l10n::host_extractors::{HostBytes, HostPath, HostQuery};
 
-pub(super) async fn maybe_spawn_projection_recompute(
+pub(crate) async fn maybe_spawn_projection_recompute(
     db: &SqlitePool,
     plugins: &PluginManager,
     hooks: &Arc<HookDispatcher>,

@@ -32,7 +32,13 @@ Plugins may declare up to **`32`** `ExtensionRouteDecl` items (`manifest_schema 
 
 - **Additional Constraints:**
   - `content_read_private` / `content_write_private` capabilities require both `content_read` / `content_write` capabilities AND non-empty matching `permissions.content_*_private`.
-  - Any action declaring `content_restore` or `content_purge` cannot combine them with each other or with `kv_write`/`kv_delete`, `db_write`/`db_migrate`, `content_write`, `content_delete`, `http`, or `mail_send`.
+  - Any action declaring `content_restore` or `content_purge` cannot combine them with each other or with `kv_write`/`kv_delete`, `db_write`/`db_migrate`, `content_write`, `content_delete`, `http`, or `mail_send` — and is blocked (`403`) over remote `/api/v1/plugins/{slug}/actions/{action}` and MCP `run_plugin_action`.
+
+### Remote Plugin Runtime Operations (`/mcp` & `/api/v1/plugins/{slug}/*`)
+Installed plugins expose day-2 operational endpoints (`Role::Admin`, Safe Mode returns `503` on mutations/actions/retries):
+- **Settings CAS + Redacted Secrets:** `GET /api/v1/plugins/{slug}/settings` (`get_plugin_settings`) masks `type: "secret"` values and returns `ETag: "vN"` / `version`; `PUT .../settings` (`If-Match`) and `update_plugin_settings` require explicit `version >= 1`.
+- **Logs & Persistent Jobs:** `GET /api/v1/plugins/{slug}/logs` (`list_plugin_logs`), `GET .../jobs` (`list_plugin_jobs`), and `POST .../jobs/{job_id}/retry` (`retry_plugin_job`).
+- **Actions:** `POST /api/v1/plugins/{slug}/actions/{action}` (`run_plugin_action` blocking `content_restore` / `content_purge`).
 
 ---
 

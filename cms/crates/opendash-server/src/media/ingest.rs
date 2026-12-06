@@ -37,6 +37,13 @@ pub(crate) fn normalize_media_content_type(
     canonical.to_owned()
 }
 
+pub(crate) async fn acquire_decode_slot() -> ApiResult<tokio::sync::SemaphorePermit<'static>> {
+    DECODE_SLOTS
+        .acquire()
+        .await
+        .map_err(|_| ApiError::internal("Bộ xử lý ảnh không khả dụng."))
+}
+
 pub async fn upload_image_bytes(
     db: &SqlitePool,
     store: &Arc<MediaStore>,

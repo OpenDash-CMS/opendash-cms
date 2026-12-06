@@ -29,8 +29,8 @@ Every field below matches Rust `opendash-core::blueprint::SiteBlueprintV1` and `
       "cta_link": { "url": "/contact", "label": "Start a Project", "new_tab": false, "nofollow": false }
     },
     "design_tokens_override": {
-      "color": {
-        "brand-primary": "#0f766e"
+      "colors": {
+        "primary": "#0f766e"
       }
     }
   },
@@ -121,13 +121,13 @@ Every field below matches Rust `opendash-core::blueprint::SiteBlueprintV1` and `
 ### Strict Rust Validation Rules & Placeholder Syntax
 - **`entries[]`:** Always use `"content_type"` (never `type_key`). Pass `"terms"` as a **JSON array** of `{ "taxonomy": "<snake_key>", "slug": "<term_slug>" }` objects (never a dictionary map). Put custom/body/media values inside `"fields"` (note `excerpt` also injects into `fields` and accepts `<= 2000` chars). `page_layout_key` is only allowed when `"content_type": "page"`.
 - **Recursive `$media:` & `$form:` Placeholders:** Any string value equal to `"$media:<media_key>"` or `"$form:<form_slug>"` inside `entries[].fields` or `entries[].builder_blocks` resolves automatically to the ingested media ID or contact form ID string during `seed` / `blueprint apply`.
-- **`media[]`:** Max `64` items; unique `key` (`[a-z0-9][a-z0-9_-]*`, `<= 64` chars). Use **`"alt"`** (not `alt_text`), `<= 240` chars without control characters. `file` (`1..=512` chars relative to `--assets-dir`) works **offline only**.
+- **`media[]`:** Max `64` items; unique `key` (`[a-z0-9][a-z0-9_-]*`, `<= 64` chars). Provide **exactly one** source per item: `"file"` (`1..=512` chars relative to `--assets-dir`, **offline CLI only**), `"media_id"` (existing positive media ID from `upload_media`), or `"data_base64"` + `"content_type"` (`"image/png" | "image/jpeg" | "image/webp"`, `<= 8 MiB` decoded). Use **`"alt"`** (not `alt_text`), `<= 240` chars without control characters.
 - **`contact_forms[]`:** Strictly uses nested `"schema": { "version": 1, "reply_to_field"?, "fields": [...] }` (`#[serde(deny_unknown_fields)]`). Each `FormField` takes `key` (`snake_key <= 32` bytes; cannot be `"form_version"`, `"nonce"`, `"honeypot"`), `label`, and `kind` (`"text" | "email" | "textarea" | "select" | "checkbox"`), plus optional `required`, `options`, `placeholder`, `default_value`, `col_span`. Optional form `status` is `"active" | "disabled"`.
 - **`menus[]`:** Both `"key"` and `"title"` are required on every menu object (optional `"slot"` assigns it to the active theme's menu slot).
 
 ---
 
-## 3. Applying Blueprints & Seeding Sites
+## 3. Applying Blueprints, Remote Media & Day-2 Contact Forms CRUD
 
 1. **Offline CLI Seed (for isolated temporary QA sites — supports `media[].file`):**
    ```bash
@@ -139,7 +139,10 @@ Every field below matches Rust `opendash-core::blueprint::SiteBlueprintV1` and `
    opendash blueprint apply blueprint.json --assets-dir ./seed-assets --dry-run
    opendash blueprint apply blueprint.json --assets-dir ./seed-assets --mode upsert
    ```
-   Note: `opendash seed` is strictly offline-only (rejects `--url` / `--token`). Remote HTTP mode (`opendash blueprint apply ... --url <url> --token <pat>`, hitting `POST /api/admin/blueprint/apply`) forbids `--assets-dir` and `media[].file`.
+   Note: `opendash seed` is strictly offline-only (rejects `--url` / `--token`).
 
-2. **Live MCP / HTTP Apply (`blueprint_apply`):**
-   - Always preview with `dry_run: true` first (e.g. MCP tool **`blueprint_apply`** with `{ "blueprint": { ... }, "dry_run": true, "mode": "upsert" }`, or HTTP `?dry_run=true`) before mutating a live database, and keep newly seeded pages on existing production sites as `"status": "draft"` unless the owner explicitly requests publishing demo pages.
+2. **Live Remote HTTP & MCP (`POST /api/v1/blueprint/apply` & `blueprint_apply`):**
+   - Use Scoped Token (`full_stack_developer`) against **`POST /api/v1/blueprint/apply?dry_run=true&mode=upsert`**, `opendash blueprint apply blueprint.json --url <url> --token "$OPENDASH_TOKEN"`, or MCP tool **`blueprint_apply`** (`/api/admin/blueprint/apply` rejects Scoped Tokens and is reserved for Admin Cookie / legacy Admin tokens).
+   - Remote mode forbids `--assets-dir` and `media[].file`; provide `"media_id"` or `"data_base64"` + `"content_type"` (`image/png | image/jpeg | image/webp`) instead. `BlueprintApplyReport` returns mapped `media_ids` and `form_ids`.
+   - Always preview with `dry_run: true` first before mutating a live database, and keep newly seeded pages on existing production sites as `"status": "draft"` unless the owner explicitly requests publishing demo pages.
+   - Manage contact forms after initial seeding via MCP (`list_contact_forms`, `create_contact_form`, `update_contact_form`, `delete_contact_form`) or `/api/v1/contact/forms*` (`ETag: "vN"` / `If-Match`; explicit `id > 0` & `version >= 1` required; Bearer deletion of Google Sheets-backed forms returns `403`).

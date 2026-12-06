@@ -38,6 +38,12 @@ pub struct BlueprintMediaSpec {
     pub key: String,
     #[serde(default)]
     pub file: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub media_id: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub data_base64: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub content_type: Option<String>,
     #[serde(default)]
     pub alt: Option<String>,
     #[serde(default)]
@@ -66,6 +72,10 @@ pub struct BlueprintApplyReport {
     pub mode: BlueprintApplyMode,
     pub counts: BlueprintApplyCounts,
     pub warnings: Vec<String>,
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub media_ids: BTreeMap<String, String>,
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub form_ids: BTreeMap<String, i64>,
 }
 
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -352,6 +362,17 @@ impl SiteBlueprintV1 {
                     message: "media key must be unique [a-z0-9][a-z0-9_-]* (<= 64 chars)".into(),
                 });
             }
+            let src_count = u8::from(m.file.is_some())
+                + u8::from(m.media_id.is_some())
+                + u8::from(m.data_base64.is_some());
+            if src_count != 1 {
+                errors.push(BlueprintFieldError {
+                    path: format!("media[{i}]"),
+                    message:
+                        "media entry must declare exactly one of file, media_id, or data_base64"
+                            .into(),
+                });
+            }
             if let Some(file) = m.file.as_deref()
                 && (file.trim().is_empty() || file.chars().count() > 512)
             {
@@ -359,6 +380,58 @@ impl SiteBlueprintV1 {
                     path: format!("media[{i}].file"),
                     message: "media.file must be 1..=512 chars".into(),
                 });
+            }
+            if let Some(mid) = m.media_id.as_deref() {
+                let trimmed = mid.trim();
+                if trimmed.is_empty()
+                    || trimmed.len() > 128
+                    || trimmed.chars().any(char::is_control)
+                {
+                    errors.push(BlueprintFieldError {
+                        path: format!("media[{i}].media_id"),
+                        message: "media_id must be 1..=128 chars without control chars".into(),
+                    });
+                }
+            }
+            if let Some(b64) = m.data_base64.as_deref() {
+                const MAX_RAW_B64_BYTES: usize = 11_500_000;
+                const MAX_NON_WS_B64_CHARS: usize = 11_184_812;
+                let non_ws = b64.bytes().filter(|b| !b.is_ascii_whitespace()).count();
+                if non_ws == 0 || b64.len() > MAX_RAW_B64_BYTES || non_ws > MAX_NON_WS_B64_CHARS {
+                    errors.push(BlueprintFieldError {
+                        path: format!("media[{i}].data_base64"),
+                        message: "media data_base64 must be non-empty and <= 8 MiB decoded".into(),
+                    });
+                }
+            }
+            if let Some(ct) = m.content_type.as_deref() {
+                if m.data_base64.is_none() {
+                    errors.push(BlueprintFieldError {
+                        path: format!("media[{i}].content_type"),
+                        message: "content_type is only valid alongside data_base64".into(),
+                    });
+                } else {
+                    let base = ct
+                        .split(';')
+                        .next()
+                        .unwrap_or("")
+                        .trim()
+                        .to_ascii_lowercase();
+                    let norm = if base == "image/jpg" {
+                        "image/jpeg"
+                    } else {
+                        base.as_str()
+                    };
+                    if ct.trim().len() > 64
+                        || !matches!(norm, "image/png" | "image/jpeg" | "image/webp")
+                    {
+                        errors.push(BlueprintFieldError {
+                            path: format!("media[{i}].content_type"),
+                            message: "content_type must be image/png, image/jpeg, or image/webp"
+                                .into(),
+                        });
+                    }
+                }
             }
             for (field_name, opt) in [("alt", m.alt.as_deref()), ("title", m.title.as_deref())] {
                 if let Some(val) = opt
@@ -464,5 +537,26 @@ mod spec_b_tests {
         let mut bad_layout = valid.clone();
         bad_layout.entries[0].content_type = "post".into();
         assert!(bad_layout.validate().is_err());
+
+        let remote_ok: SiteBlueprintV1 = serde_json::from_value(serde_json::json!({
+            "blueprint_version": 1,
+            "media": [
+                { "key": "existing", "media_id": "abc123", "alt": "Existing" },
+                { "key": "uploaded", "data_base64": "AAAA", "content_type": "image/png", "title": "Uploaded" }
+            ]
+        }))
+        .unwrap();
+        assert!(remote_ok.validate().is_ok());
+
+        let mut both_sources = remote_ok.clone();
+        both_sources.media[0].data_base64 = Some("AAAA".into());
+        assert!(both_sources.validate().is_err());
+
+        let oversized: SiteBlueprintV1 = serde_json::from_value(serde_json::json!({
+            "blueprint_version": 1,
+            "media": [{ "key": "big", "data_base64": "A".repeat(11_184_813) }]
+        }))
+        .unwrap();
+        assert!(oversized.validate().is_err());
     }
 }

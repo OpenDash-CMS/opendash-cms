@@ -23,14 +23,25 @@ Always boot QA servers on a **temporary site directory** and a **dynamically cho
 - Seed representative pages, posts, CPT items, menus, media, and contact forms via `opendash seed` or `opendash blueprint apply` so every template surface renders real data.
 
 ### 2. Run Multi-Viewport Automated Browser Checks
-Execute [visual_qa_runner.py](./scripts/visual_qa_runner.py) against all principal routes (`/`, static pages, blog archive, single post, CPT archive/single, taxonomy archive, `/search?s=test`, and a 404 route if testing error states separately):
+Execute [visual_qa_runner.py](./scripts/visual_qa_runner.py) against all principal routes (`/`, static pages, blog archive, single post, CPT archive/single, taxonomy archive, `/search?s=test`, and a 404 route such as `/missing-404:404`):
 
-```bash
-python3 .agents/skills/opendash-theme-qa/scripts/visual_qa_runner.py \
-  --base-url http://127.0.0.1:<port> \
-  --routes /,/blog,/search?s=open \
-  --out-dir <temp_screenshot_dir>
-```
+- **Local Active Theme (Isolated Temporary Site):**
+  ```bash
+  python3 .agents/skills/opendash-theme-qa/scripts/visual_qa_runner.py \
+    --base-url http://127.0.0.1:<port> \
+    --routes /,/blog,/search?s=open,/missing-404:404 \
+    --out-dir <temp_screenshot_dir>
+  ```
+- **Remote Live CMS Preview (Non-Active Candidate Theme via `--preview-theme`):**
+  ```bash
+  OPENDASH_TOKEN="od_pat_..." python3 .agents/skills/opendash-theme-qa/scripts/visual_qa_runner.py \
+    --base-url https://site.example \
+    --preview-theme <folder_slug> \
+    --locale en \
+    --routes /,/blog,/search?s=open,/missing-404:404 \
+    --out-dir /tmp/qa-preview
+  ```
+  - `--preview-theme` intercepts same-origin document navigations in Playwright via `page.route(...)` (`POST /api/v1/themes/{slug}/preview`) and preview theme assets via `GET /api/v1/themes/{slug}/assets/{*path}` — preserving real `location.origin`, HTTP status, and server `Content-Security-Policy` headers without sending your Bearer token in page headers. Prefer `OPENDASH_TOKEN` env var over `--token`.
 
 Every tested surface must pass at all 4 default viewports (`1440×900`, `1024×768`, `390×844`, `320×568`):
 - HTTP `200`, fonts ready, and `100%` of `<img>` elements loaded (`naturalWidth > 0`).

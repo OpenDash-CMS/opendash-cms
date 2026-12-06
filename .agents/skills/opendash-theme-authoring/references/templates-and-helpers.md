@@ -59,7 +59,7 @@ Every root template (`index.html`, `page.html`, `single*.html`, `archive*.html`,
 | `od_footer()` | `{{ od_footer() }}` before `</body>` | Injects conditional `/assets/opendash-blocks.js`, deferred footer scripts, and the 0-JS Public Admin Bar for logged-in editors/admins. |
 | `od_part(key)` | `{{ od_part("header") }}` | Renders a declared or auto-discovered `template-part/<key>.html` (respecting active Studio Mode 1 overrides). |
 | `od_content()` | `{{ od_content() }}` | Renders sanitized entry body HTML + embedded Builder blocks on single/page routes. |
-| `od_asset(path)` | `{{ od_asset("assets/logo.svg") }}` | Resolves cache-busted slug-based public URL for a packaged file under `assets/`. |
+| `theme_assets[path]` | `{{ theme_assets["assets/logo.svg"] }}` | Resolves cache-busted public URL for a packaged file under `assets/` (if `theme.json` declares a non-empty `"assets"` array, the path must be listed in `"assets"`). |
 | `od_image(media, ...)` | `{{ od_image(entry.cover_url, alt=entry.title, class="...", picture_class="...", sizes="...", loading="lazy") }}` | Emits responsive `<picture>` / `<img>` with `-thumbnail`/`-medium`/`-large` `srcset` and C-SEC image nonces (`picture_class: "contents"` supported for flex/grid children). |
 | `od_icon(name, ...)` | `{{ od_icon("search", class="w-4 h-4") }}` | Renders safe inline SVG icon from built-in icon set or theme `icons/*.svg`. |
 | `__(msgid, domain?, params?)` | `{{ __("Read more", "my-theme") }}` | Translates string via `languages/<domain>-<locale>.mo` with optional `{"count": n}` interpolation. |
@@ -83,6 +83,7 @@ Every root template (`index.html`, `page.html`, `single*.html`, `archive*.html`,
 
 - **Global (all routes):**
   - `site`: `{ title, tagline, url, home_url }`
+  - `theme_assets`: `{ "<rel_path>": "/theme/<digest>/assets/..." }` map for declared/auto-discovered theme `assets/*` files
   - `locale`: `{ code, language_tag, direction, is_default, available_locales }`
   - `options`: Active Theme Options keyed by `options[].key` (plus `options_pages.<page_key>` if registered)
   - `menus`: `{ "<slot_key>": [{ label, url, target, is_current, children }] }`
