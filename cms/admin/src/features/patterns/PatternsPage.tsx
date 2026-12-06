@@ -1,11 +1,13 @@
 import { metadataLabel } from '../../i18n/metadata.ts';
 import { slugFromTitle } from '../editor/singleEditHelpers.ts';
-import { AdminAlert, AdminButton } from '../../components/AdminPrimitives.tsx';
+import { AdminAlert, AdminButton, AdminTabs, type AdminTabItem } from '../../components/AdminPrimitives.tsx';
 import { useAdminConfirm } from '../../components/AdminConfirmProvider.tsx';
 import { __, _x, useI18n } from '../../i18n/index.tsx';
 import { useEffect, useRef, useState } from 'react';
 import { ApiClientError } from '../../api/client.ts';
 import * as patterns from '../../api/patterns.ts';
+import { importCloudTemplate, type CloudCatalogItem } from '../../api/cloudLibrary.ts';
+import { CloudLibraryBrowser } from '../cloud-library/CloudLibraryBrowser.tsx';
 import type { AuthUser } from '../../types.ts';
 import type { ParsedRoute } from '../../shell/router.ts';
 interface Props {
@@ -37,6 +39,9 @@ export function PatternsPage({ route, user, csrfToken, onApiError, onNavigateHas
   const [slug, setSlug] = useState('');
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [cloudBusySlug, setCloudBusySlug] = useState<string | null>(null);
+  const [cloudRefreshSignal, setCloudRefreshSignal] = useState(0);
+  const [savedPatternHash, setSavedPatternHash] = useState<string | null>(null);
   const [notice, setNotice] = useState('');
   const [dirty, setDirty] = useState(false);
   const dirtyRef = useRef(false);
@@ -45,6 +50,7 @@ export function PatternsPage({ route, user, csrfToken, onApiError, onNavigateHas
   const seqRef = useRef(0);
   const isEdit = route.sub === 'edit';
   const isNew = route.sub === 'new';
+  const isCloud = route.sub === 'cloud';
   const canWrite = user?.role === 'admin' && Boolean(csrfToken);
   const markDirty = (next: boolean) => { dirtyRef.current = next; setDirty(next); onDirtyChange(next); };
 
@@ -64,9 +70,9 @@ export function PatternsPage({ route, user, csrfToken, onApiError, onNavigateHas
       setNotice(__("Your unsaved input was retained after reauthentication. The original version is used to check for conflicts."));
       return;
     }
-    setCurrent(null); setItems([]); setTitle(''); setSlug(''); setNotice('');
+    setCurrent(null); setItems([]); setTitle(''); setSlug(''); setNotice(''); setSavedPatternHash(null);
     markDirty(false);
-    if (isNew) return;
+    if (isNew || isCloud) return;
     setLoading(true);
     const request = isEdit && route.entryId ? patterns.getPattern(route.entryId) : patterns.listPatterns();
     request.then(result => {
@@ -135,21 +141,105 @@ export function PatternsPage({ route, user, csrfToken, onApiError, onNavigateHas
     } finally { if (seq === seqRef.current) setSaving(false); }
   };
 
+  const handleCloudSavePattern = async (item: CloudCatalogItem) => {
+    if (!canWrite || !csrfToken || cloudBusySlug) return;
+    setCloudBusySlug(item.slug);
+    setNotice('');
+    setSavedPatternHash(null);
+    try {
+      const saved = await importCloudTemplate({ slug: item.slug, mode: 'save_pattern' }, csrfToken);
+      if (saved.mode === 'save_pattern') {
+        const savedTitle = saved.title;
+        setSavedPatternHash(saved.studio_hash);
+        setNotice(__("Saved “{{title}}” to My Patterns.", { title: savedTitle }));
+        setCloudRefreshSignal(v => v + 1);
+      }
+    } catch (cause) {
+      const msg = __("Could not save pattern from Cloud Template Library.");
+      setNotice(msg);
+      onApiError(cause, msg);
+    } finally {
+      setCloudBusySlug(null);
+    }
+  };
+
+  const handleCloudCreateDraftPage = async (item: CloudCatalogItem) => {
+    if (!csrfToken || cloudBusySlug) return;
+    setCloudBusySlug(item.slug);
+    setNotice('');
+    setSavedPatternHash(null);
+    try {
+      const created = await importCloudTemplate({ slug: item.slug, mode: 'create_draft_page' }, csrfToken);
+      if (created.mode === 'create_draft_page') {
+        onNavigateHash(created.studio_hash);
+      }
+    } catch (cause) {
+      const msg = __("Could not create draft page from Cloud Template Library.");
+      setNotice(msg);
+      onApiError(cause, msg);
+    } finally {
+      setCloudBusySlug(null);
+    }
+  };
+
+  const viewTabs: AdminTabItem<'list' | 'cloud'>[] = [
+    { id: 'list', label: __("My patterns") },
+    { id: 'cloud', label: __("Cloud library") },
+  ];
+
   return <main className="od-admin-card min-w-0 space-y-5" data-testid="pattern-workspace">
     <header className="flex flex-wrap items-center justify-between gap-3">
       <div>
         <p className="text-xs font-semibold uppercase tracking-widest text-od-accent">{__("Appearance")} / {__("Patterns")}</p>
-        <h2 className="mt-1 text-2xl font-bold tracking-tight text-zinc-950">{isNew ? _x("Create pattern", "feature.patterns") : isEdit ? __("Edit pattern") : __("Patterns")}</h2>
-        <p className="mt-1 text-sm text-zinc-600">{__("Private patterns share builder layouts. Changes are reflected everywhere they are referenced.")}</p>
+        <h2 className="mt-1 text-2xl font-bold tracking-tight text-zinc-950">{isNew ? _x("Create pattern", "feature.patterns") : isEdit ? __("Edit pattern") : isCloud ? __("Cloud library") : __("Patterns")}</h2>
+        <p className="mt-1 text-sm text-zinc-600">{isCloud ? __("Cloud templates synced from OpenDash CMS. Save as a Pattern or create a draft page.") : __("Private patterns share builder layouts. Changes are reflected everywhere they are referenced.")}</p>
       </div>
       <div className="flex flex-wrap items-center gap-2">
         {(isEdit || isNew) && <AdminButton variant="secondary" size="sm" onClick={() => onNavigateHash('#/patterns')}>{__("All patterns")}</AdminButton>}
         {!isEdit && !isNew && canWrite && <AdminButton variant="primary" size="md" onClick={() => onNavigateHash('#/patterns/new')}>{__("Add pattern")}</AdminButton>}
       </div>
     </header>
+    {!isEdit && !isNew && (
+      <AdminTabs
+        tabs={viewTabs}
+        activeId={isCloud ? 'cloud' : 'list'}
+        onChange={next => onNavigateHash(next === 'cloud' ? '#/patterns/cloud' : '#/patterns')}
+        ariaLabel={__("Pattern views")}
+        idPrefix="patterns-view"
+        testId="patterns-view-tabs"
+        wrap
+      />
+    )}
     {loading && <p role="status" className="text-xs text-zinc-500">{__("Loading patterns…")}</p>}
-    {notice && <AdminAlert tone="info">{notice}</AdminAlert>}
-    {!isEdit && !isNew && <>
+    {notice && (
+      <AdminAlert tone={savedPatternHash ? 'success' : 'info'}>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <span>{notice}</span>
+          {savedPatternHash && (
+            <AdminButton variant="secondary" size="sm" onClick={() => onNavigateHash(savedPatternHash)}>
+              {__("Open pattern")}
+            </AdminButton>
+          )}
+        </div>
+      </AdminAlert>
+    )}
+    {isCloud && (
+      <CloudLibraryBrowser
+        mode="admin"
+        csrfToken={csrfToken}
+        canSavePattern={canWrite}
+        busySlug={cloudBusySlug}
+        refreshSignal={cloudRefreshSignal}
+        onApiError={(cause, fallback) => {
+          setNotice(fallback);
+          onApiError(cause, fallback);
+        }}
+        onSavePattern={item => void handleCloudSavePattern(item)}
+        onCreateDraftPage={item => void handleCloudCreateDraftPage(item)}
+        onNavigateHash={onNavigateHash}
+      />
+    )}
+    {!isEdit && !isNew && !isCloud && <>
       {items.length > 0 && <div className="overflow-x-auto rounded-xl border border-zinc-200 bg-white"><table className="w-full min-w-[600px] table-auto text-left text-xs">
         <thead className="border-b border-zinc-200 bg-zinc-50 text-[11px] font-semibold uppercase tracking-wider text-zinc-600"><tr><th scope="col" className="whitespace-nowrap px-3 py-2.5">{__("ID")}</th><th scope="col" className="whitespace-nowrap px-3 py-2.5">{__("Title")}</th><th scope="col" className="whitespace-nowrap px-3 py-2.5">{__("Slug")}</th><th scope="col" className="whitespace-nowrap px-3 py-2.5">{__("In use")}</th><th scope="col" className="whitespace-nowrap px-3 py-2.5 text-right">{__("Actions")}</th></tr></thead>
         <tbody className="divide-y divide-zinc-100">{items.map(item => <tr key={item.id} className="hover:bg-zinc-50/60">

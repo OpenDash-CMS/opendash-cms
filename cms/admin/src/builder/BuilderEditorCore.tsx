@@ -548,6 +548,8 @@ export function BuilderEditorCore({
 
       {showPatternLibrary && (
         <PatternLibraryModal allowSynced={contextTarget?.kind === 'entry_body'}
+          csrfToken={csrfToken}
+          contextTarget={contextTarget}
           themeRevision={themeRevision}
           onClose={() => setShowPatternLibrary(false)}
           onInsert={(source, title) => insertThemePattern(

@@ -5,10 +5,21 @@ import { StudioBlockWireframe } from '../studio/StudioBlockWireframe.tsx';
 import { useI18n } from '../i18n/index.tsx';
 import { useEffect, useRef, useState } from 'react';
 import { getThemePattern, listThemePatterns, type ThemePatternItem } from '../api/patterns.ts';
-import { AdminButton } from '../components/AdminPrimitives.tsx';
-import type { BuilderDocument } from './document.ts';
+import { importCloudTemplate, type CloudCatalogItem } from '../api/cloudLibrary.ts';
+import { CloudLibraryBrowser } from '../features/cloud-library/CloudLibraryBrowser.tsx';
+import {
+  ADMIN_TOOLBAR_INPUT_CLASS,
+  AdminAlert,
+  AdminButton,
+  AdminTabs,
+  type AdminTabItem,
+} from '../components/AdminPrimitives.tsx';
+import type { BuilderContextTarget, BuilderDocument } from './document.ts';
+
 interface Props {
   allowSynced?: boolean;
+  csrfToken?: string | null;
+  contextTarget?: BuilderContextTarget | null;
   themeRevision?: number;
   onClose: () => void;
   onInsert: (document: BuilderDocument, title: string) => boolean;
@@ -17,9 +28,17 @@ interface Props {
 
 /** Theme Library is a read-only source. Only the parent's explicit insertion
  * handler is allowed to change the unsaved Builder document. */
-export function PatternLibraryModal({ onClose, onInsert, onApiError, allowSynced = false, themeRevision = 0 }: Props) {
+export function PatternLibraryModal({
+  onClose,
+  onInsert,
+  onApiError,
+  allowSynced = false,
+  csrfToken = null,
+  contextTarget = null,
+  themeRevision = 0,
+}: Props) {
   const { __ } = useI18n();
-  const [tab, setTab] = useState<'theme' | 'synced'>('theme');
+  const [tab, setTab] = useState<'theme' | 'synced' | 'cloud'>('theme');
   const [category, setCategory] = useState('all');
   const [search, setSearch] = useState('');
   const [query, setQuery] = useState('');
@@ -47,6 +66,7 @@ export function PatternLibraryModal({ onClose, onInsert, onApiError, allowSynced
   }, [search]);
 
   useEffect(() => {
+    if (tab !== 'theme') return;
     const controller = new AbortController();
     setLoading(true);
     setError('');
@@ -64,9 +84,9 @@ export function PatternLibraryModal({ onClose, onInsert, onApiError, allowSynced
       })
       .finally(() => { if (!controller.signal.aborted) setLoading(false); });
     return () => controller.abort();
-  }, [category, query, themeRevision]);
+  }, [category, query, themeRevision, tab]);
 
-  const insert = async (item: ThemePatternItem) => {
+  const insertTheme = async (item: ThemePatternItem) => {
     if (inserting) return;
     const controller = new AbortController();
     insertAbort.current = controller;
@@ -89,13 +109,57 @@ export function PatternLibraryModal({ onClose, onInsert, onApiError, allowSynced
     }
   };
 
+  const insertCloud = async (item: CloudCatalogItem) => {
+    if (inserting || !csrfToken) return;
+    const controller = new AbortController();
+    insertAbort.current = controller;
+    setInserting(item.slug);
+    setError('');
+    try {
+      const result = await importCloudTemplate(
+        {
+          slug: item.slug,
+          mode: 'prepare_document',
+          target_context: contextTarget ?? { kind: 'entry_body', type_key: 'page' },
+        },
+        csrfToken,
+        controller.signal,
+      );
+      if (controller.signal.aborted) return;
+      if (result.mode !== 'prepare_document') {
+        throw new Error(__("The returned pattern does not match the selected item."));
+      }
+      if (onInsert(result.document, result.title)) onClose();
+      else setError(__("The pattern was not inserted. Check the Builder message."));
+    } catch (cause) {
+      if (controller.signal.aborted) return;
+      setError(__("Could not import cloud template. Your current layout is preserved."));
+      onApiError(cause, __("Could not load Cloud Template Library."));
+    } finally {
+      if (!controller.signal.aborted) setInserting(null);
+    }
+  };
+
+  const sourceTabs: AdminTabItem<'theme' | 'synced' | 'cloud'>[] = [
+    { id: 'theme', label: __('Theme patterns'), disabled: Boolean(inserting) },
+    { id: 'synced', label: __('Synced patterns'), disabled: Boolean(inserting) },
+    { id: 'cloud', label: __('Cloud library'), disabled: Boolean(inserting) },
+  ];
+
+  const subtitle = tab === 'cloud'
+    ? __("Cloud templates synced from OpenDash CMS. Insert a copy to edit independently.")
+    : __("Patterns from the active theme. Insert a copy to edit independently.");
+
+  const allowPageSections = !contextTarget
+    || (contextTarget.kind === 'entry_body' && (!contextTarget.type_key || contextTarget.type_key === 'page'));
+
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/55 p-3 sm:p-6"
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-zinc-950/55 p-3 sm:p-6"
       data-testid="pattern-library-overlay" onMouseDown={event => {
         if (event.target === event.currentTarget && !inserting) onClose();
       }}>
       <div ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby="pattern-library-heading"
-        className="flex h-[min(90vh,850px)] w-full max-w-6xl flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl"
+        className="flex h-[min(90vh,850px)] w-full max-w-6xl flex-col overflow-hidden rounded-2xl border border-zinc-200 bg-white"
         data-testid="pattern-library-modal"
         onKeyDown={event => {
           if (event.key === 'Escape' && !inserting) { event.preventDefault(); onClose(); }
@@ -112,72 +176,130 @@ export function PatternLibraryModal({ onClose, onInsert, onApiError, allowSynced
             focusable[0].focus();
           }
         }}>
-        <header className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-200 p-5">
+        <header className="flex flex-wrap items-start justify-between gap-3 border-b border-zinc-200 p-5">
           <div>
-            <h2 id="pattern-library-heading" className="!m-0 text-xl font-semibold text-slate-900">{__("Explore all patterns")}
+            <h2 id="pattern-library-heading" className="!m-0 text-xl font-semibold text-zinc-950">
+              {__("Explore all patterns")}
             </h2>
-            <p className="mt-1 text-sm text-slate-600">{__("Patterns from the active theme. Insert a copy to edit independently.")}</p>
+            <p className="mt-1 text-sm text-zinc-600">{subtitle}</p>
           </div>
           <AdminButton variant="secondary" size="sm" aria-label={__("Close pattern library")}
             disabled={Boolean(inserting)} onClick={onClose}>{__("Close")}</AdminButton>
         </header>
-        <div className="flex gap-4 border-b border-slate-200 px-5" role="tablist" aria-label={__('Pattern sources')}>
-          <button type="button" role="tab" aria-selected={tab === 'theme'} onClick={() => setTab('theme')}
-            className={`border-b-2 py-2.5 text-sm transition-colors ${tab === 'theme' ? 'border-sky-600 font-semibold text-sky-900' : 'border-transparent text-slate-600 hover:text-slate-900'}`}>
-            {__('Theme patterns')}
-          </button>
-          <button type="button" role="tab" aria-selected={tab === 'synced'} onClick={() => setTab('synced')}
-            className={`border-b-2 py-2.5 text-sm transition-colors ${tab === 'synced' ? 'border-sky-600 font-semibold text-sky-900' : 'border-transparent text-slate-600 hover:text-slate-900'}`}>
-            {__('Synced patterns')}
-          </button>
+
+        <div className="border-b border-zinc-200 px-5 py-2.5">
+          <AdminTabs
+            tabs={sourceTabs}
+            activeId={tab}
+            onChange={nextTab => {
+              if (!inserting) {
+                setError('');
+                setTab(nextTab);
+              }
+            }}
+            ariaLabel={__('Pattern sources')}
+            idPrefix="pattern-tab"
+            testId="pattern-tab"
+            wrap
+          />
         </div>
-        <div className="border-b border-slate-200 p-4 sm:px-5">
-          <label htmlFor="pattern-library-search" className="mb-1 block text-xs font-semibold text-slate-700">{__("Find patterns")}
-          </label>
-          <input ref={searchRef} id="pattern-library-search" type="search"
-            className="h-9 w-full max-w-lg rounded-md border border-slate-300 bg-white px-3 text-sm text-slate-900 placeholder:text-slate-400 focus-visible:outline-2 focus-visible:outline-od-accent"
-            placeholder={__("Search by name, description or category…")}
-            value={search} onChange={event => setSearch(event.target.value)} />
-        </div>
-        {tab === 'synced' ? <div className="min-h-0 overflow-auto p-5"><SyncedPatternsTab query={query} canInsert={allowSynced} onApiError={onApiError} onInsert={(id, title) => {
-          const document: BuilderDocument = { schema_version: 1, blocks: [{ id: 'synced-section', block_id: 'core/section', children: [{ id: 'synced-row', block_id: 'core/row', children: [{ id: 'synced-column', block_id: 'core/column', children: [{ id: 'synced-ref', block_id: 'core/pattern-ref', props: { pattern_id: String(id) } }] }] }] }] };
-          const inserted = onInsert(document, title); if (inserted) onClose(); return inserted;
-        }} /></div> : <div className="flex min-h-0 flex-1 flex-col sm:flex-row">
-          <nav aria-label={__("Pattern categories")} className="flex shrink-0 gap-1 overflow-x-auto border-b border-slate-200 p-3 sm:w-52 sm:flex-col sm:overflow-y-auto sm:border-b-0 sm:border-r">
-            {categories.map(name => <button key={name} type="button"
-              className={'shrink-0 rounded-lg px-3 py-2 text-left text-sm ' +
-                (name === category ? 'bg-sky-100 font-semibold text-sky-900' : 'text-slate-700 hover:bg-slate-100')}
-              aria-pressed={name === category} onClick={() => setCategory(name)}>
-              {name === 'all' ? __("All") : name}
-            </button>)}
-          </nav>
-          <div className="min-h-0 flex-1 overflow-y-auto p-4 sm:p-5">
-            {error && <p role="alert" className="mb-3 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800">{error}</p>}
-            {loading ? <p role="status" className="text-sm text-slate-600">{__("Loading pattern library…")}</p>
-              : items.length === 0
-                ? <p className="rounded-lg border border-dashed border-slate-300 p-8 text-center text-sm text-slate-600">{__("No matching patterns in the active theme.")}
-                </p>
-                : <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3" data-testid="pattern-library-grid">
-                  {items.map(item => <article key={item.id}
-                    className="flex min-w-0 flex-col overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
-                    {isThemeAssetPath(item.preview_url)
-                      ? <img src={item.preview_url} alt={__("Preview: {{title}}", { title: item.title })}
-                          loading="lazy" className="h-40 w-full bg-slate-100 object-cover" />
-                      : <StudioBlockWireframe kind={item.key} />}
-                    <div className="flex flex-1 flex-col gap-2 p-4">
-                      <span className="text-xs font-medium uppercase tracking-wide text-sky-700">{item.category}</span>
-                      <h3 className="!m-0 text-base font-semibold text-slate-900">{metadataLabel(item, 'title', item.title)}</h3>
-                      {item.description && <p className="text-sm text-slate-600">{metadataLabel(item, 'description', item.description)}</p>}
-                      <AdminButton variant="primary" size="sm" className="mt-auto w-full" disabled={Boolean(inserting)}
-                        data-testid={'insert-theme-pattern-' + item.key}
-                        onClick={() => void insert(item)}>
-                        {inserting === item.key ? __("Inserting…") : __("Insert a copy")}
-                      </AdminButton>
-                    </div>
-                  </article>)}
-                </div>}
+
+        {tab !== 'cloud' && (
+          <div className="border-b border-zinc-200 p-4 sm:px-5">
+            <label htmlFor="pattern-library-search" className="mb-1 block text-xs font-semibold text-zinc-700">
+              {__("Find patterns")}
+            </label>
+            <input ref={searchRef} id="pattern-library-search" type="search"
+              className={ADMIN_TOOLBAR_INPUT_CLASS}
+              placeholder={__("Search by name, description or category…")}
+              value={search} onChange={event => setSearch(event.target.value)} />
           </div>
-        </div>}
+        )}
+
+        {error && (
+          <div className="px-5 pt-3">
+            <AdminAlert tone="error">{error}</AdminAlert>
+          </div>
+        )}
+
+        {tab === 'cloud' ? (
+          <div className="min-h-0 flex-1 overflow-y-auto p-4 sm:p-5">
+            <CloudLibraryBrowser
+              mode="studio"
+              csrfToken={csrfToken}
+              allowPageSections={allowPageSections}
+              busySlug={inserting}
+              onApiError={onApiError}
+              onInsertCopy={item => void insertCloud(item)}
+            />
+          </div>
+        ) : tab === 'synced' ? (
+          <div className="min-h-0 overflow-auto p-5">
+            <SyncedPatternsTab query={query} canInsert={allowSynced} onApiError={onApiError} onInsert={(id, title) => {
+              const document: BuilderDocument = {
+                schema_version: 1,
+                blocks: [{
+                  id: 'synced-section',
+                  block_id: 'core/section',
+                  children: [{
+                    id: 'synced-row',
+                    block_id: 'core/row',
+                    children: [{
+                      id: 'synced-column',
+                      block_id: 'core/column',
+                      children: [{ id: 'synced-ref', block_id: 'core/pattern-ref', props: { pattern_id: String(id) } }],
+                    }],
+                  }],
+                }],
+              };
+              const inserted = onInsert(document, title); if (inserted) onClose(); return inserted;
+            }} />
+          </div>
+        ) : (
+          <div className="flex min-h-0 flex-1 flex-col sm:flex-row">
+            <nav aria-label={__("Pattern categories")} className="flex shrink-0 gap-1 overflow-x-auto border-b border-zinc-200 p-3 sm:w-52 sm:flex-col sm:overflow-y-auto sm:border-b-0 sm:border-r">
+              {categories.map(name => (
+                <AdminButton
+                  key={name}
+                  variant={name === category ? 'secondary' : 'ghost'}
+                  size="sm"
+                  className={name === category ? 'justify-start border-od-accent text-od-accent' : 'justify-start'}
+                  aria-pressed={name === category}
+                  onClick={() => setCategory(name)}
+                >
+                  {name === 'all' ? __("All") : name}
+                </AdminButton>
+              ))}
+            </nav>
+            <div className="min-h-0 flex-1 overflow-y-auto p-4 sm:p-5">
+              {loading ? <p role="status" className="text-sm text-zinc-600">{__("Loading pattern library…")}</p>
+                : items.length === 0
+                  ? <p className="rounded-lg border border-dashed border-zinc-300 p-8 text-center text-sm text-zinc-600">{__("No matching patterns in the active theme.")}
+                  </p>
+                  : <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3" data-testid="pattern-library-grid">
+                    {items.map(item => (
+                      <article key={item.id}
+                        className="flex min-w-0 flex-col overflow-hidden rounded-xl border border-zinc-200 bg-white">
+                        {isThemeAssetPath(item.preview_url)
+                          ? <img src={item.preview_url} alt={__("Preview: {{title}}", { title: item.title })}
+                              loading="lazy" className="h-40 w-full bg-zinc-100 object-cover" />
+                          : <StudioBlockWireframe kind={item.key} />}
+                        <div className="flex flex-1 flex-col gap-2 p-4">
+                          <span className="text-xs font-medium uppercase tracking-wide text-od-accent">{item.category}</span>
+                          <h3 className="!m-0 text-base font-semibold text-zinc-950">{metadataLabel(item, 'title', item.title)}</h3>
+                          {item.description && <p className="text-sm text-zinc-600">{metadataLabel(item, 'description', item.description)}</p>}
+                          <AdminButton variant="primary" size="sm" className="mt-auto w-full" disabled={Boolean(inserting)}
+                            data-testid={'insert-theme-pattern-' + item.key}
+                            onClick={() => void insertTheme(item)}>
+                            {inserting === item.key ? __("Inserting…") : __("Insert a copy")}
+                          </AdminButton>
+                        </div>
+                      </article>
+                    ))}
+                  </div>}
+            </div>
+          </div>
+        )}
       </div>
     </div>
   );

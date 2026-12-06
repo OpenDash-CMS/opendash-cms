@@ -35208,3 +35208,171 @@ msgstr "Khoảng đệm dọc"
 
 msgid "Wide (56rem)"
 msgstr "Rộng (56rem)"
+
+msgid "Cloud Template Library is temporarily unavailable in Safe Mode or by configuration."
+msgstr "Thư viện mẫu Cloud tạm thời không khả dụng ở Chế độ An toàn hoặc theo cấu hình."
+
+msgid "Cloud Library base URL is invalid or must use HTTPS."
+msgstr "URL cơ sở của Thư viện mẫu Cloud không hợp lệ hoặc phải dùng HTTPS."
+
+msgid "Cloud Library URL resolves to a forbidden network address."
+msgstr "URL Thư viện mẫu Cloud trỏ tới địa chỉ mạng bị cấm."
+
+msgid "Cloud Library URL is outside the configured trusted origin."
+msgstr "URL mẫu Cloud nằm ngoài nguồn tin cậy đã cấu hình."
+
+msgid "Failed to connect to the Cloud Template Library."
+msgstr "Không thể kết nối tới Thư viện mẫu Cloud."
+
+msgid "The Cloud Template Library returned an invalid response."
+msgstr "Thư viện mẫu Cloud trả về phản hồi không hợp lệ."
+
+msgid "The Cloud Template Library response exceeded the size limit."
+msgstr "Phản hồi từ Thư viện mẫu Cloud vượt quá giới hạn dung lượng."
+
+msgid "The Cloud Template Library response did not match its expected SHA-256 digest."
+msgstr "Phản hồi từ Thư viện mẫu Cloud không khớp mã băm SHA-256 dự kiến."
+
+msgid "The requested cloud template does not exist in the catalog."
+msgstr "Không tìm thấy mẫu Cloud được yêu cầu trong danh mục."
+
+msgid "This cloud template requires a newer version of OpenDash CMS."
+msgstr "Mẫu Cloud này yêu cầu phiên bản OpenDash CMS mới hơn."
+
+msgid "This cloud template contains blocks or schema fields not supported by this site."
+msgstr "Mẫu Cloud này chứa block hoặc trường dữ liệu chưa được hỗ trợ trên website này."
+
+msgid "This cloud template cannot be saved as a Pattern because it uses page-only blocks."
+msgstr "Không thể lưu mẫu Cloud này thành Pattern vì đang sử dụng block chỉ dành cho trang."
+
+msgid "Cloud template import timed out."
+msgstr "Quá thời gian nhập mẫu Cloud."
+
+msgid "The system is under maintenance; cloud template import is paused."
+msgstr "Hệ thống đang bảo trì; tạm dừng nhập mẫu Cloud."
+
+msgid "Page content type does not support Builder."
+msgstr "Loại nội dung Page hiện không hỗ trợ Trình dựng trang."
+
+msgid "Page content type has required custom fields without default values."
+msgstr "Loại nội dung Page có trường tùy chỉnh bắt buộc nhưng chưa có giá trị mặc định."
+
+msgid "Cloud template contains invalid or unmapped media assets."
+msgstr "Mẫu Cloud chứa tệp media không hợp lệ hoặc chưa ánh xạ."
+
+msgid "Cloud Library requests are temporarily limited; please retry shortly."
+msgstr "Quá nhiều yêu cầu tới Thư viện mẫu Cloud cùng lúc; vui lòng thử lại sau giây lát."
+
+msgid "Referenced media changed during import; please retry."
+msgstr "Media tham chiếu đã thay đổi trong lúc nhập mẫu; vui lòng thử lại."
+
+msgid "Invalid Builder target context for Cloud Template import."
+msgstr "Ngữ cảnh đích của Trình dựng trang không hợp lệ cho việc nhập mẫu Cloud."
+
+msgid "Cloud template slug is invalid."
+msgstr "Slug mẫu Cloud không hợp lệ."
+
+msgid "All collections"
+msgstr "Tất cả bộ sưu tập"
+
+msgid "All templates"
+msgstr "Tất cả mẫu"
+
+msgid "Cloud library"
+msgstr "Thư viện Cloud"
+
+msgid "Cloud templates synced from OpenDash CMS. Insert a copy to edit independently."
+msgstr "Mẫu Cloud đồng bộ từ OpenDash CMS. Chèn bản sao để tùy chỉnh độc lập."
+
+msgid "Cloud templates synced from OpenDash CMS. Save as a Pattern or create a draft page."
+msgstr "Mẫu Cloud đồng bộ từ OpenDash CMS. Lưu thành Pattern hoặc tạo trang nháp."
+
+msgid "Could not connect to Cloud Template Library."
+msgstr "Không thể kết nối tới Thư viện mẫu Cloud."
+
+msgid "Could not create draft page from Cloud Template Library."
+msgstr "Không thể tạo trang nháp từ Thư viện mẫu Cloud."
+
+msgid "Could not import cloud template. Your current layout is preserved."
+msgstr "Không thể nhập mẫu Cloud. Bố cục hiện tại được giữ nguyên."
+
+msgid "Could not load Cloud Template Library."
+msgstr "Không thể tải Thư viện mẫu Cloud."
+
+msgid "Could not save pattern from Cloud Template Library."
+msgstr "Không thể lưu Pattern từ Thư viện mẫu Cloud."
+
+msgid "Create draft page"
+msgstr "Tạo trang nháp"
+
+msgid "Filter by collection"
+msgstr "Lọc theo bộ sưu tập"
+
+msgid "Filter by template kind"
+msgstr "Lọc theo loại mẫu"
+
+msgid "Full page"
+msgstr "Trang hoàn chỉnh"
+
+msgid "Full pages"
+msgstr "Trang hoàn chỉnh"
+
+msgid "Loading cloud templates…"
+msgstr "Đang tải mẫu Cloud…"
+
+msgid "Missing required blocks: {{blocks}}"
+msgstr "Thiếu block bắt buộc: {{blocks}}"
+
+msgid "My patterns"
+msgstr "Pattern của tôi"
+
+msgid "No cloud templates match the active filters."
+msgstr "Không có mẫu Cloud nào khớp bộ lọc hiện tại."
+
+msgid "Pattern views"
+msgstr "Chế độ xem Pattern"
+
+msgid "Portable Core template preview"
+msgstr "Xem trước mẫu Core di động"
+
+msgid "Preview viewport"
+msgstr "Khung xem trước"
+
+msgid "Required Core blocks"
+msgstr "Block Core bắt buộc"
+
+msgid "Requires OpenDash CMS v{{version}} or newer."
+msgstr "Yêu cầu OpenDash CMS phiên bản {{version}} trở lên."
+
+msgid "Requires update"
+msgstr "Cần cập nhật CMS"
+
+msgid "Save to My Patterns"
+msgstr "Lưu vào My Patterns"
+
+msgid "Saved to Patterns"
+msgstr "Đã lưu vào Patterns"
+
+msgid "Saved “{{title}}” to My Patterns."
+msgstr "Đã lưu “{{title}}” vào My Patterns."
+
+msgid "Search cloud templates"
+msgstr "Tìm mẫu Cloud"
+
+msgid "Search sections and pages…"
+msgstr "Tìm section và trang…"
+
+msgid "Sections"
+msgstr "Section"
+
+msgid "Showing cached cloud templates because the remote catalog is temporarily unreachable."
+msgstr "Đang hiển thị danh mục mẫu Cloud đã lưu tạm vì máy chủ từ xa tạm thời không phản hồi."
+
+msgid "Unavailable blocks"
+msgstr "Thiếu block hỗ trợ"
+
+msgid "Visual preview image unavailable; template structure and media assets are verified on import."
+msgstr "Chưa có ảnh xem trước; cấu trúc block và tệp media sẽ được xác thực khi nhập."
+
+msgid "{{count}} blocks"
+msgstr "{{count}} block"
