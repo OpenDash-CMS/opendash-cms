@@ -10,7 +10,7 @@ Use this skill whenever the user provides a Google Stitch project URL, project I
 ## Companion Skills & Progressive Disclosure
 
 This skill coordinates a 6-phase conversion pipeline and pairs with two sibling skills:
-- **`opendash-theme-authoring`**: Load at **Phase 3** for the exact directory layout, `theme.json` (including `"tailwind": "runtime"` offline Tailwind CSS v4), 54 `core/*` blocks, custom `blocks/*`, MiniJinja query helpers, `functions.js`, l10n, and `blueprint.json` contract.
+- **`opendash-theme-authoring`**: Load at **Phase 3** for the exact directory layout, `theme.json` (including `"tailwind": "runtime"` offline Tailwind CSS v4), 59 `core/*` blocks, custom `blocks/*`, MiniJinja query helpers, `functions.js`, l10n, and `blueprint.json` contract.
 - **`opendash-theme-qa`**: Load at **Phase 6** for isolated browser verification across 4 viewports (`1440×900`, `1024×768`, `390×844`, `320px`) and OpenDash Studio Mode 1 & Mode 2 checks.
 
 Read local references only when entering their phase:
@@ -56,7 +56,7 @@ Choose the authoring transport before writing files:
    - **Shared Chrome (`template-part/`):** `header.html` and `footer.html` (`part_formats: "blocks"` so site owners can edit them in Studio Mode 1), plus reusable HTML fragments (`sidebar`, `toc`, `search-modal`).
    - **Dynamic Route Templates:** `index.html`, `page.html`, `single.html` (`single-<cpt>.html`), `archive.html` (`archive-<cpt>.html`), `taxonomy.html` (`taxonomy-<tax>.html`), `search.html`, and `404.html`.
    - **Page Layouts & Studio Patterns:** `page-layouts/{default,full-width,landing,canvas}.html` + `patterns/*.json` for rich marketing/landing pages.
-   - **Reuse-First Block Selection:** Call `list_blocks` (compact digest by default) + `get_block_schema` and map standard sections/grids/badges/stats/testimonials/logo-strips/feature-lists/curated-lists/menus/forms/tabs/accordions/HTML embeds to the **54 built-in `core/*` blocks** first; create custom `blocks/<slug>/{block.json,render.html}` only for signature visual components that cannot be cleanly composed from core blocks.
+   - **Reuse-First Block Selection:** Call `list_blocks` (compact digest by default) + `get_block_schema` and map standard sections/grids/badges/stats/testimonials/logo-strips/feature-lists/pricing-cards/spec-lists/curated-lists/menus/forms/tabs/accordions/embeds/countdowns/TOC to the **59 built-in `core/*` blocks** first; create custom `blocks/<slug>/{block.json,render.html}` only for signature visual components that cannot be cleanly composed from core blocks.
    - **Dynamic Schemas, Customers & Companion Plugins:** Put CPTs, taxonomies, and ACF-style `field_groups` in `theme.json` `declarations`; keep sample posts, pages, menus, media, and contact forms strictly separate in `blueprint.json`. When a Stitch screen includes member/customer accounts or app workflows (`login`, account dashboard, custom DB tables), pair theme `od_customer()` + `/api/customer/*` or `templates/plugins/<plugin_id>/*.html` overrides with a companion OpenDash plugin (`opendash-plugin-authoring`) rather than stuffing backend logic into theme HTML.
 4. Define the **4-Tier Responsive Reflow Contract** (`1440px` Desktop, `1024px` Tablet, `390px` Mobile, `320px` narrow reflow) because Stitch exports are typically Desktop-only (`1280px` or `2560px`).
 

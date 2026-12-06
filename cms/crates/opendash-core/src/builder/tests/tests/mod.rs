@@ -134,6 +134,15 @@ fn active_test_catalog() -> RegistryCatalog<RegisteredBlockSchema> {
             "allowed_contexts": ["single", "single_custom", "singular", "page", "page_layout", "index"],
             "fields": []
         }),
+        json!({
+            "schema_version": 1,
+            "id": "core/toc",
+            "title": "Table of Contents",
+            "category": "template",
+            "render": "native",
+            "allowed_contexts": ["*", "!loop_item", "!theme_pattern", "!pattern"],
+            "fields": []
+        }),
     ];
 
     let mut catalog = RegistryCatalog::new();

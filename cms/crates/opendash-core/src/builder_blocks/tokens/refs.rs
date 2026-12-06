@@ -17,6 +17,11 @@ fn collect_core_fallback_refs(
             if let Some(bg) = str_prop("bg_image") {
                 refs.image_ids.insert(bg.to_owned());
             }
+            if tag == "core/section"
+                && let Some(vid) = str_prop("bg_video")
+            {
+                refs.video_ids.insert(vid.to_owned());
+            }
         }
         "core/card" | "core/image" => {
             if let Some(img) = str_prop("image") {
@@ -51,6 +56,11 @@ fn collect_core_fallback_refs(
             if let Some(vid) = str_prop("video") {
                 refs.video_ids.insert(vid.to_owned());
             }
+            if let Some(poster) = str_prop("poster") {
+                refs.poster_image_ids.insert(poster.to_owned());
+            }
+        }
+        "core/embed" => {
             if let Some(poster) = str_prop("poster") {
                 refs.poster_image_ids.insert(poster.to_owned());
             }

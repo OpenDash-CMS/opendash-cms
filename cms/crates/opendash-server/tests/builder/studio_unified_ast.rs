@@ -336,7 +336,7 @@ fn core_catalog_tailwind_budget_and_ast_v1_invariants() {
     }
     assert_eq!(
         (native_count, csec_count, catalog.iter().count()),
-        (45, 9, 54)
+        (48, 11, 59)
     );
     validate_block_catalog_templates(&catalog).unwrap();
 
@@ -449,7 +449,7 @@ async fn studio_unified_ast_http_e2e_containers_accordion_card_and_pre_v1_reject
                 .is_some_and(|id| id.starts_with("core/"))
                 && i["status"] == "active")
             .count(),
-        54
+        59
     );
     assert!(!items.iter().any(|i| i["block_id"] == "core/showcase"));
 
