@@ -278,6 +278,19 @@ async fn authenticate_session_or_bearer(
             load_active_bearer_token(db, &token_hash).await?
         }
         .ok_or_else(|| ApiError::unauthorized("Invalid or expired API token."))?;
+        let mut policy_conn = db.acquire().await?;
+        let policy = crate::storage::auth_security::load_two_factor_policy_in_conn(
+            &mut policy_conn,
+        )
+        .await?;
+        drop(policy_conn);
+        if crate::storage::auth_security::policy_requires_2fa(loaded.user.role, policy.policy)
+            && !loaded.user.totp_enabled
+        {
+            return Err(ApiError::forbidden(
+                "mfa_setup_required: Tài khoản phải thiết lập xác thực 2 bước (2FA) trước khi sử dụng API token.",
+            ));
+        }
         if is_oauth {
             touch_oauth_token_last_used(db, &loaded.token_id).await;
         } else {

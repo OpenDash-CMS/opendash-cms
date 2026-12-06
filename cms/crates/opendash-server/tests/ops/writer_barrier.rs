@@ -294,6 +294,24 @@ fn audited_writer_inventory_covers_every_mutating_route_handler() {
                 "profile_put",
             ],
         ),
+        (
+            "auth_security.rs",
+            &[
+                "auth_login_2fa",
+                "auth_password_reset_request",
+                "auth_password_reset_confirm",
+                "profile_session_revoke",
+                "profile_sessions_revoke_others",
+                "profile_2fa_setup",
+                "profile_2fa_confirm",
+                "profile_2fa_disable",
+                "profile_2fa_recovery_regenerate",
+                "admin_user_session_revoke",
+                "admin_user_sessions_revoke_all",
+                "admin_user_2fa_reset",
+                "admin_auth_security_put",
+            ],
+        ),
     ];
 
     for (file, handlers) in required_handlers {

@@ -1,11 +1,18 @@
 pub mod account_admin;
+pub mod policy;
 pub mod profile;
 pub mod reset_tokens;
+pub mod sessions;
+pub mod totp;
+pub mod totp_challenges;
 
 use serde::{Deserialize, Serialize};
 use sqlx::SqliteConnection;
 
-use crate::auth::Role;
+use crate::{
+    auth::Role,
+    error::{ApiError, ApiResult},
+};
 
 pub const AUTH_2FA_POLICY_KEY: &str = "_auth_2fa_policy";
 
@@ -63,4 +70,27 @@ pub async fn load_two_factor_policy_in_conn(
     };
     serde_json::from_str::<StoredAuthSecurityPolicy>(&json_str)
         .map_err(|err| sqlx::Error::Decode(Box::new(err)))
+}
+
+pub async fn ensure_user_mfa_ready_in_conn(
+    conn: &mut SqliteConnection,
+    user_id: i64,
+) -> ApiResult<()> {
+    let row: Option<(String, i64)> =
+        sqlx::query_as("SELECT role, totp_enabled FROM users WHERE id = ?")
+            .bind(user_id)
+            .fetch_optional(&mut *conn)
+            .await?;
+    let Some((role_str, totp_enabled)) = row else {
+        return Err(ApiError::unauthorized("User account no longer exists."));
+    };
+    let policy = load_two_factor_policy_in_conn(&mut *conn).await?;
+    if Role::from_str(&role_str)
+        .is_some_and(|role| policy_requires_2fa(role, policy.policy) && totp_enabled == 0)
+    {
+        return Err(ApiError::forbidden(
+            "mfa_setup_required: Tài khoản phải thiết lập xác thực 2 bước (2FA) trước khi sử dụng API token.",
+        ));
+    }
+    Ok(())
 }

@@ -103,28 +103,84 @@ pub async fn auth_login(
     let role = auth::Role::from_str(&record.role).ok_or_else(invalid_creds)?;
 
     rate_limiter.clear_key(&user_key);
-    let mut policy_conn = db.acquire().await?;
-    let policy = load_two_factor_policy_in_conn(&mut policy_conn).await?;
-    drop(policy_conn);
-    let totp_setup_required = policy_requires_2fa(role, policy.policy) && !record.totp_enabled;
-
-    let session_token = auth::generate_random_token();
-    let token_hash = auth::hash_token(&session_token);
-    let csrf_token = auth::generate_random_token();
-    let expires_at = auth::current_time_secs() + auth::SESSION_DURATION_SECS;
     let user_agent = headers
         .get(header::USER_AGENT)
         .and_then(|v| v.to_str().ok())
         .map(|raw| opendash_core::hooks::sanitize_plain_text(raw, 256))
         .filter(|s| !s.is_empty());
 
-    if auth_storage::insert_session_with_meta(
-        &db,
-        &token_hash,
+    if record.totp_enabled {
+        let challenge_token = auth::generate_random_token();
+        let challenge_hash = auth::hash_token(&challenge_token);
+        crate::storage::auth_security::totp::create_login_challenge(
+            &db,
+            record.id,
+            record.version,
+            &challenge_hash,
+            client_ip_str.as_deref(),
+            user_agent.as_deref(),
+            auth::current_time_secs(),
+        )
+        .await?;
+        return Ok((
+            [(header::CACHE_CONTROL, "no-store")],
+            Json(serde_json::json!({
+                "mfa_required": true,
+                "challenge_token": challenge_token,
+                "expires_in_secs": crate::storage::auth_security::totp::LOGIN_CHALLENGE_TTL_SECS,
+            })),
+        )
+            .into_response());
+    }
+
+    complete_cookie_session_login(
+        &state,
+        runtime_cfg.as_ref(),
         record.id,
+        record.username,
+        role,
+        record.version,
+        record.email,
+        record.totp_enabled,
+        client_ip_str,
+        user_agent,
+        "login",
+    )
+    .await
+}
+
+#[allow(clippy::too_many_arguments)]
+pub(crate) async fn complete_cookie_session_login(
+    state: &AppState,
+    runtime_cfg: Option<&axum::Extension<crate::config::RuntimeConfigV1>>,
+    user_id: i64,
+    username: String,
+    role: auth::Role,
+    version: i64,
+    email: Option<String>,
+    totp_enabled: bool,
+    client_ip_str: Option<String>,
+    user_agent: Option<String>,
+    activity_action: &str,
+) -> ApiResult<Response> {
+    let db = &state.db;
+    let mut policy_conn = db.acquire().await?;
+    let policy = load_two_factor_policy_in_conn(&mut policy_conn).await?;
+    drop(policy_conn);
+    let totp_setup_required = policy_requires_2fa(role, policy.policy) && !totp_enabled;
+
+    let session_token = auth::generate_random_token();
+    let token_hash = auth::hash_token(&session_token);
+    let csrf_token = auth::generate_random_token();
+    let expires_at = auth::current_time_secs() + auth::SESSION_DURATION_SECS;
+
+    if auth_storage::insert_session_with_meta(
+        db,
+        &token_hash,
+        user_id,
         &csrf_token,
         expires_at,
-        record.version,
+        version,
         client_ip_str.as_deref(),
         user_agent.as_deref(),
         totp_setup_required,
@@ -132,14 +188,16 @@ pub async fn auth_login(
     .await?
     .is_none()
     {
-        return Err(invalid_creds());
+        return Err(ApiError::unauthorized(
+            "Tên đăng nhập hoặc mật khẩu không chính xác.",
+        ));
     }
 
     crate::activity::record_auth_activity(
-        &db,
-        Some(record.id),
-        &record.username,
-        "login",
+        db,
+        Some(user_id),
+        &username,
+        activity_action,
         StatusCode::OK,
         client_ip_str,
     )
@@ -148,9 +206,9 @@ pub async fn auth_login(
     let secure_cookie =
         runtime_cfg.is_some_and(|axum::Extension(cfg)| cfg.trusted_origin_is_https());
     let cookie_header = auth::session_cookie_header_with_secure(&session_token, secure_cookie);
-    let site_instance_id = auth_storage::compute_site_instance_id(&db).await;
+    let site_instance_id = auth_storage::compute_site_instance_id(db).await;
     let html_policy = crate::storage::settings::effective_unfiltered_html_policy(
-        &db,
+        db,
         &state.runtime_config.portable,
         state.recovery.is_safe_mode(),
     )
@@ -159,11 +217,11 @@ pub async fn auth_login(
         unfiltered_html_enabled: html_policy.allows_admin_role(role == auth::Role::Admin),
         unfiltered_html_policy: html_policy,
         user: AuthUser {
-            id: record.id,
-            username: record.username,
+            id: user_id,
+            username,
             role,
-            email: record.email,
-            totp_enabled: record.totp_enabled,
+            email,
+            totp_enabled,
         },
         csrf_token,
         site_instance_id,
@@ -171,7 +229,11 @@ pub async fn auth_login(
         mfa_required: false,
     });
 
-    Ok(([(header::SET_COOKIE, cookie_header)], body).into_response())
+    Ok((
+        [(header::SET_COOKIE, cookie_header), (header::CACHE_CONTROL, "no-store".to_owned())],
+        body,
+    )
+        .into_response())
 }
 
 pub async fn auth_me(

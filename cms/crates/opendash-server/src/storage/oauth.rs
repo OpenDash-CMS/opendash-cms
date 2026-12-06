@@ -346,15 +346,7 @@ pub async fn consume_auth_code_and_issue_tokens(
 
     let scopes = parse_scopes_json(&scopes_json);
     let family_id = format!("fam_{}", &generate_random_token()[..24]);
-    let pair = insert_oauth_token_pair(
-        &mut conn,
-        client_id,
-        user_id,
-        &family_id,
-        &scopes,
-        stored_resource.as_deref(),
-    )
-    .await?;
+    let pair = insert_oauth_token_pair(&mut conn, client_id, user_id, &family_id, &scopes, stored_resource.as_deref()).await?;
 
     sqlx::raw_sql("COMMIT").execute(&mut *conn).await?;
     Ok(pair)
@@ -444,28 +436,17 @@ pub async fn rotate_refresh_token(
     .await?;
 
     let scopes = parse_scopes_json(&scopes_json);
-    let pair = insert_oauth_token_pair(
-        &mut conn,
-        client_id,
-        user_id,
-        &family_id,
-        &scopes,
-        resource.as_deref(),
-    )
-    .await?;
+    let pair = insert_oauth_token_pair(&mut conn, client_id, user_id, &family_id, &scopes, resource.as_deref()).await?;
 
     sqlx::raw_sql("COMMIT").execute(&mut *conn).await?;
     Ok(pair)
 }
 
-async fn insert_oauth_token_pair(
-    conn: &mut sqlx::SqliteConnection,
-    client_id: &str,
-    user_id: i64,
-    family_id: &str,
-    scopes: &[ApiScope],
-    resource: Option<&str>,
-) -> ApiResult<OAuthTokenPair> {
+async fn insert_oauth_token_pair(conn: &mut sqlx::SqliteConnection, client_id: &str, user_id: i64, family_id: &str, scopes: &[ApiScope], resource: Option<&str>) -> ApiResult<OAuthTokenPair> {
+    if let Err(err) = crate::storage::auth_security::ensure_user_mfa_ready_in_conn(&mut *conn, user_id).await {
+        let _ = sqlx::raw_sql("ROLLBACK").execute(&mut *conn).await;
+        return Err(err);
+    }
     let _ = sqlx::query(
         "DELETE FROM oauth_tokens
          WHERE revoked_at IS NOT NULL

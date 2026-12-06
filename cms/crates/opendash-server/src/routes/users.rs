@@ -74,7 +74,7 @@ fn parse_role(role: &str) -> ApiResult<Role> {
     Role::from_str(role).ok_or_else(|| ApiError::bad_request("Vai trò phải là admin hoặc editor."))
 }
 
-fn valid_user_id(id: i64) -> ApiResult<()> {
+pub(crate) fn valid_user_id(id: i64) -> ApiResult<()> {
     if id > 0 {
         Ok(())
     } else {
@@ -84,7 +84,7 @@ fn valid_user_id(id: i64) -> ApiResult<()> {
     }
 }
 
-fn parse_version(headers: &HeaderMap) -> ApiResult<i64> {
+pub(crate) fn parse_version(headers: &HeaderMap) -> ApiResult<i64> {
     let value = headers
         .get(header::IF_MATCH)
         .ok_or_else(|| ApiError::precondition_required("Cần If-Match phiên bản người dùng."))?
@@ -104,6 +104,10 @@ fn parse_version(headers: &HeaderMap) -> ApiResult<i64> {
         return Err(ApiError::bad_request("If-Match không hợp lệ."));
     }
     Ok(version)
+}
+
+pub(crate) fn user_summary_response(status: StatusCode, summary: users::UserSummary) -> Response {
+    response(status, summary)
 }
 
 fn response(status: StatusCode, summary: users::UserSummary) -> Response {
