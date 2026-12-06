@@ -6,7 +6,7 @@ import { __, _x, useI18n } from '../../i18n/index.tsx';
 import { useEffect, useRef, useState } from 'react';
 import { ApiClientError } from '../../api/client.ts';
 import * as patterns from '../../api/patterns.ts';
-import { importCloudTemplate, type CloudCatalogItem } from '../../api/cloudLibrary.ts';
+import { exportCloudPackageZip, importCloudTemplate, type CloudCatalogItem } from '../../api/cloudLibrary.ts';
 import { CloudLibraryBrowser } from '../cloud-library/CloudLibraryBrowser.tsx';
 import type { AuthUser } from '../../types.ts';
 import type { ParsedRoute } from '../../shell/router.ts';
@@ -40,6 +40,7 @@ export function PatternsPage({ route, user, csrfToken, onApiError, onNavigateHas
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
   const [cloudBusySlug, setCloudBusySlug] = useState<string | null>(null);
+  const [exportingKey, setExportingKey] = useState<string | null>(null);
   const [cloudRefreshSignal, setCloudRefreshSignal] = useState(0);
   const [savedPatternHash, setSavedPatternHash] = useState<string | null>(null);
   const [notice, setNotice] = useState('');
@@ -182,6 +183,31 @@ export function PatternsPage({ route, user, csrfToken, onApiError, onNavigateHas
     }
   };
 
+  const handleExportCloudZip = async (id: number, slugValue: string) => {
+    if (!canWrite || exportingKey) return;
+    setExportingKey(`pattern:${id}`);
+    setNotice('');
+    setSavedPatternHash(null);
+    try {
+      const blob = await exportCloudPackageZip('pattern', id);
+      const url = URL.createObjectURL(blob);
+      const anchor = document.createElement('a');
+      anchor.href = url;
+      anchor.download = `${slugValue}-cloud-package.zip`;
+      document.body.appendChild(anchor);
+      anchor.click();
+      anchor.remove();
+      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+      setNotice(__("Exported Cloud package “{{slug}}”.", { slug: slugValue }));
+    } catch (cause) {
+      const msg = __("Could not export Cloud package “{{slug}}”.", { slug: slugValue });
+      setNotice(msg);
+      onApiError(cause, msg);
+    } finally {
+      setExportingKey(null);
+    }
+  };
+
   const viewTabs: AdminTabItem<'list' | 'cloud'>[] = [
     { id: 'list', label: __("My patterns") },
     { id: 'cloud', label: __("Cloud library") },
@@ -247,7 +273,22 @@ export function PatternsPage({ route, user, csrfToken, onApiError, onNavigateHas
           <td className="px-3 py-2.5 font-medium text-zinc-900">{metadataLabel(item, 'title', item.title)}</td>
           <td className="px-3 py-2.5 font-mono text-zinc-600">{item.slug}</td>
           <td className="whitespace-nowrap px-3 py-2.5 text-zinc-700">{__("{{count}} entries", { count: item.referencing_count })}</td>
-          <td className="px-3 py-2.5 text-right"><AdminButton variant="secondary" size="sm" onClick={() => onNavigateHash(`#/patterns/${item.id}/edit`)}>{__("View pattern")}</AdminButton></td>
+          <td className="px-3 py-2.5 text-right">
+            <div className="inline-flex flex-wrap items-center justify-end gap-2">
+              {canWrite && (
+                <AdminButton
+                  variant="secondary"
+                  size="sm"
+                  loading={exportingKey === `pattern:${item.id}`}
+                  disabled={Boolean(exportingKey)}
+                  onClick={() => void handleExportCloudZip(item.id, item.slug)}
+                >
+                  {exportingKey === `pattern:${item.id}` ? __("Exporting…") : __("Export Cloud ZIP")}
+                </AdminButton>
+              )}
+              <AdminButton variant="secondary" size="sm" onClick={() => onNavigateHash(`#/patterns/${item.id}/edit`)}>{__("View pattern")}</AdminButton>
+            </div>
+          </td>
         </tr>)}</tbody>
       </table></div>}
       {!items.length && !loading && <p className="rounded-xl border border-dashed border-zinc-300 bg-zinc-50/40 p-6 text-center text-sm text-zinc-500">{__("No patterns yet. Create a pattern to reuse in the builder.")}</p>}
@@ -264,6 +305,10 @@ export function PatternsPage({ route, user, csrfToken, onApiError, onNavigateHas
         {canWrite && <AdminButton type="submit" variant="primary" size="md" loading={saving} disabled={isEdit && !dirty}>{saving ? __("Saving…") : isNew ? __("Create & open in Studio") : __("Save pattern")}</AdminButton>}
         {current && canWrite && <AdminButton variant="secondary" size="md"
           onClick={() => onNavigateHash(`#/studio/entry/pattern/${current.id}`)}>{__("Open pattern builder")}</AdminButton>}
+        {current && canWrite && <AdminButton variant="secondary" size="md"
+          loading={exportingKey === `pattern:${current.id}`}
+          disabled={Boolean(exportingKey)}
+          onClick={() => void handleExportCloudZip(current.id, current.slug)}>{exportingKey === `pattern:${current.id}` ? __("Exporting…") : __("Export Cloud ZIP")}</AdminButton>}
         {current && canWrite && <AdminButton variant="danger" size="md" disabled={saving || dirty}
           onClick={() => void remove()}>{__("Delete pattern")}</AdminButton>}
       </div>

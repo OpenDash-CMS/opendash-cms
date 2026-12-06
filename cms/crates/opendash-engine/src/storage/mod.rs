@@ -8,6 +8,7 @@ pub mod backup;
 pub mod blueprint;
 pub mod builder;
 pub mod cloud_library;
+pub mod cloud_library_export;
 pub mod content;
 pub mod customers;
 pub mod dashboard;
