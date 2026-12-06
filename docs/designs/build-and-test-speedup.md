@@ -20,7 +20,7 @@
 1. **Tách micro-crate `opendash-embedded-assets` (`AdminAssets` & `EMBEDDED_VI_MO`):** Cô lập `#[derive(RustEmbed)]` cho `cms/admin/dist/` (kèm feature `debug-embed`) và bước `build.rs` biên dịch `cms/l10n/vi.po` → `vi.mo` ra khỏi monolith `opendash-server` (`241,117` LOC) qua ranh giới hàm (`get_admin_asset` / `embedded_vi_mo`), bỏ hẳn `build.rs` khỏi `opendash-server`.
 2. **Chế độ Khởi tạo Test Nhanh chỉ có ở bản Debug (`OPENDASH_DEBUG_FAST_TEST` + Template SQLite DB):** Được khóa chặt trong `#[cfg(debug_assertions)]` (biên dịch mất hoàn toàn trong `--release`), giúp giảm chi phí Argon2id test (~90ms → <0.1ms), tắt `F_FULLFSYNC`/`sync_all()` trên DB/package test tạm và clone từ một template SQLite khóa digest + file lock đã chạy sẵn `76` migrations + `59` core blocks qua `std::fs::copy` nguyên tử thay vì chạy lại toàn bộ migration cho mỗi trong `144` điểm spawn server tích hợp.
 3. **Hoàn thiện định tuyến thông minh trong `run-tests.py` + `cargo-nextest`:** Phân loại lại chính xác các module miền đang fallback sang `escalate_all` (kèm đủ `unit_filters` trong `GROUPS`), tích hợp `cargo nextest run` có truyền `-p`/`--bin`/`--test` + `-E` filterset (`--runner {auto,nextest,cargo}`) để tránh compile/link thừa các test binary không liên quan, và tự động quản lý thư mục tạm `0o700` cho `OPENDASH_TEST_TEMPLATE_DB` trên bản debug.
-4. **Dùng chung `CARGO_TARGET_DIR` theo từng Agent cho các Feature Worktree tuần tự (`worktree.py`):** Liên kết `<worktree>/cms/target` tới `<worktrees_root>/.cargo-target-<agent_lower>` khi chưa có worktree active nào khác của agent đó đang dùng (tự chuyển `--isolated-target` nếu chạy song song nhiều lane cùng agent, và không bao giờ chạm `opendash-cms/cms/target` của demo `main`); sửa `.gitignore` bỏ trailing slash để không lộ symlink `node_modules`/`target` trong `git status`; bảo vệ `paths_resolve.rs`/`paths.rs`/`dev.py` & Windows junction/macOS `.DS_Store` cleanup.
+4. **Dùng chung `CARGO_TARGET_DIR` theo từng Agent cho các Feature Worktree tuần tự (`worktree.py`):** Liên kết `<worktree>/cms/target` tới `<worktrees_root>/.cargo-target-<agent_lower>` khi chưa có worktree active nào khác của agent đó đang dùng (tự chuyển `--isolated-target` nếu chạy song song nhiều lane cùng agent, và không bao giờ chạm `opendash-cms/cms/target` của demo `main`); sửa `.gitignore` bỏ trailing slash để không lộ symlink `node_modules`/`target` trong `git status`; bảo vệ `paths_resolve.rs`/`dev.py` & Windows junction/macOS `.DS_Store` cleanup.
 5. **Chạy song song các cổng tĩnh Tầng 1 (`check-tier1-fast.py`) & đồng bộ `origin/main` trước Tầng 1 cuối Bước 5:** Giảm thời gian chạy loạt kiểm tra tĩnh đa luồng (dùng `sys.executable`, bao gồm `worktree.py --self-test`) và tránh phải build + test lại ở Bước 7 khi nhánh `main` chưa có thay đổi liên quan.
 
 ---
@@ -50,7 +50,7 @@
 - Tách `AdminAssets` (hỗ trợ forwarded feature `debug-embed = ["rust-embed/debug-embed"]`) và `build.rs` (`vi.po` → `vi.mo`) sang `opendash-embedded-assets` sao cho `opendash-server` không còn `build.rs` và giữ gọn ranh giới phụ thuộc qua hàm công khai.
 - Giảm đáng kể thời gian chạy integration test bằng chế độ `debug_assertions`-only (`OPENDASH_DEBUG_FAST_TEST` + Template SQLite DB nguyên tử khóa digest + lockfile) mà **0 ảnh hưởng tới binary `--release`** và **0 làm gãy/bỏ qua test migration/backup/restore thật**.
 - Ánh xạ chính xác các module miền trong `run-tests.py` kèm đầy đủ `GROUPS[*].unit_filters`, giữ nguyên escalate với mọi file bảo mật/auth/token/MCP dispatcher/shared kernel, hỗ trợ `cargo nextest run` có target filter (`-p`/`--bin`/`--test` + `-E`), và fallback `cargo test` trên CI.
-- Cho phép `worktree.py create` tái sử dụng `<worktrees_root>/.cargo-target-<agent_lower>` giữa các worktree tuần tự của cùng agent (tự động `--isolated-target` nếu agent đó đang có worktree active khác; tách biệt hoàn toàn `opendash-cms/cms/target`), sửa `.gitignore` cho symlinks, thêm guard vào `paths_resolve.rs`/`paths.rs`/`dev.py`, và dọn sạch không vấp `ENOTEMPTY`/NTFS junction/broken symlink.
+- Cho phép `worktree.py create` tái sử dụng `<worktrees_root>/.cargo-target-<agent_lower>` giữa các worktree tuần tự của cùng agent (tự động `--isolated-target` nếu agent đó đang có worktree active khác; tách biệt hoàn toàn `opendash-cms/cms/target`), sửa `.gitignore` cho symlinks, thêm guard vào `paths_resolve.rs`/`dev.py`, và dọn sạch không vấp `ENOTEMPTY`/NTFS junction/broken symlink.
 - Cung cấp `check-tier1-fast.py` chạy song song nhóm kiểm tra tĩnh Tầng 1 và cập nhật quy trình `AGENTS.md` / `opendash-elephant/SKILL.md` kéo `origin/main` ngay trước Tầng 1 ở cuối Bước 5.
 
 ### Non-Goals
@@ -167,15 +167,16 @@
     - Bổ sung unit test trong `RunTestsSelfTest` xác minh mọi nhóm ánh xạ mới và đảm bảo các file có `#[test]` không rơi vào `unit_filters` rỗng!
 - **Tích hợp `cargo-nextest` (`--runner {auto,nextest,cargo}`, `--no-fast-test`):**
   - `resolve_test_runner(mode)`: kiểm tra `shutil.which("cargo-nextest")` hoặc `cargo nextest --version` (`returncode == 0`); `--runner auto` chọn `nextest` khi có sẵn (không dùng cho `--check`).
-  - **Quan trọng (tránh compile thừa 13 integration binaries):** Khi dựng lệnh `cargo nextest run`, **luôn truyền cờ chọn package/target của Cargo** khớp với `plan`:
-    - `plan.run_all_workspace`: `cargo nextest run --manifest-path ... --locked --workspace -j <threads> [--release]` (nếu có `test_filter`: thêm `-E 'test(~<escaped>)'`).
-    - `plan` theo nhóm: truyền `-p opendash-core`, `-p opendash-plugin-sdk` (nếu `run_plugin_sdk`), `-p opendash-server --bin opendash` (nếu `unit_filters`), và `--test <stem>` cho từng `plan.integration_tests` — sau đó gắn `-E <expr>` để lọc đúng `unit_filters` trên `binary(=opendash)` (`package(=opendash-server) & binary(=opendash) & (test(/^foo::/) | ...)` | `package(=opendash-core)` | `package(=opendash-plugin-sdk)` | `package(=opendash-server) & kind(=test)`), và nếu có `--filter <substr>`, giao toàn bộ với `& test(~<escaped>)`.
+  - **Quan trọng (tránh compile thừa 13 integration binaries & tránh bão hòa CPU):** Khi dựng lệnh `cargo nextest --no-pager run`, **luôn truyền cờ chọn package/target của Cargo** khớp với `plan`, mặc định `-j min(4, max(2, cpus // 2))`, `RUST_TEST_THREADS=4`, `TOKIO_WORKER_THREADS=2`, và bổ sung `cms/.config/nextest.toml` giới hạn `heavy-ops` (`max-threads = 1`) + `plugin-workers` (`max-threads = 2`):
+    - `plan.run_all_workspace`: `cargo nextest --no-pager run --manifest-path ... --locked --workspace -j <threads> [--release]` (nếu có `test_filter`: thêm `-E 'test(/<escaped>/)'`).
+    - `plan` theo nhóm: truyền `-p opendash-core`, `-p opendash-plugin-sdk` (nếu `run_plugin_sdk`), `-p opendash-server --bin opendash` (nếu `unit_filters`), và `--test <stem>` cho từng `plan.integration_tests` — sau đó gắn `-E <expr>` để lọc đúng `unit_filters` trên `binary(=opendash)` (`package(=opendash-server) & binary(=opendash) & (test(/^foo::/) | ...)` | `package(=opendash-core)` | `package(=opendash-plugin-sdk)` | `package(=opendash-server) & kind(=test)`), và nếu có `--filter <substr>`, giao toàn bộ với `& test(/<escaped>/)` (`_nextest_filter_clause`).
+    - Tăng ngưỡng chờ song song trong `cli_setup_test.rs` (`80 -> 160`, `16s`) và `backup_restore_e2e.rs::poll_job` (`180 -> 300`, `30s`) để không timeout giả khi chạy đồng thời dưới `nextest`.
   - Cập nhật `canonical_tmpdir_env` (`L833-L843`) chuẩn hóa cả `TEMP`/`TMP` trên Windows (`nt`) bên cạnh `TMPDIR` trên `darwin`.
   - Trong `main()` (`L1381`), khi `not args.release and not args.check and not args.no_fast_test`: tạo thư mục tạm `tempfile.mkdtemp(prefix="od-fast-test-", dir=env_tmp)` quyền `0o700` trên Unix, đặt `OPENDASH_DEBUG_FAST_TEST=1` và `OPENDASH_TEST_TEMPLATE_DB=<dir>/template.sqlite`, rồi `shutil.rmtree(tpl_dir, ignore_errors=True)` trong khối `finally:`. Khi `--release`, tuyệt đối **không** đặt hai biến môi trường này!
 
 ### 4. Slice S04 — Shared Worktree Target Cache, `.gitignore`, `paths_resolve` & Dọn Dẹp An toàn
 - **Sửa `.gitignore#L25-L26`:** Đổi `/cms/target/` → `/cms/target` và `/cms/admin/node_modules/` → `/cms/admin/node_modules` (bỏ dấu `/` cuối để Git ignore cả thư mục lẫn symlink/`120000`).
-- **Bảo vệ `paths_resolve.rs#L37-L71` & `paths.rs#L401-L413`:**
+- **Bảo vệ `paths_resolve.rs#L37-L71` (`paths.rs::default_site_root` ủy quyền trực tiếp qua `paths_resolve::resolve_default_site_root`):**
   - Cập nhật `is_shared_bin_dir(dir)` nhận diện thêm đường dẫn có segment `.cargo-target-*` (và trong `default_site_root` tránh dùng `.cargo-target-*` làm `site_root`), nên chạy trực tiếp nhị phân trong shared target cache mà không truyền `--site`/`OPENDASH_SITE_ROOT` hoặc đứng trong initialized cwd sẽ **fail-closed**, không bao giờ tự tạo `database/` hoặc `runtime/` trong `.cargo-target-*`.
 - **Cập nhật `cms/scripts/worktree.py`:**
   - `worktree.py create <slug> --agent <Agent> [--isolated-target | --force-share-target] [--no-shared-node-modules]`:
@@ -234,30 +235,31 @@
 | --- | --- | --- | --- |
 | `cms/crates/opendash-embedded-assets/Cargo.toml` | Create | Micro-crate manifest (`version = "0.1.1"`, `debug-embed`, `rust-embed`) | ~18 LOC |
 | `cms/crates/opendash-embedded-assets/build.rs` | Create | Di chuyển compile `../../l10n/vi.po` → `$OUT_DIR/vi.mo` từ `opendash-server` | ~75 LOC |
-| `cms/crates/opendash-embedded-assets/src/lib.rs` | Create | `get_admin_asset(&str)` & `embedded_vi_mo()` với ranh giới hàm mờ | ~25 LOC |
+| `cms/crates/opendash-embedded-assets/src/lib.rs` & `README.md` | Create | `get_admin_asset(&str)` & `embedded_vi_mo()` với ranh giới hàm mờ + tài liệu crate | ~25 / ~20 LOC |
 | `cms/crates/opendash-server/build.rs` | Delete | Đã chuyển sang `opendash-embedded-assets/build.rs` | -74 LOC |
 | `cms/Cargo.toml` & `cms/Cargo.lock` | Modify | Đăng ký workspace member `crates/opendash-embedded-assets` | Lock sync |
 | `cms/crates/opendash-server/Cargo.toml` | Modify | Đổi `rust-embed` sang `opendash-embedded-assets` + feature `debug-embed` | ~50 LOC |
 | `cms/crates/opendash-server/src/app.rs` & `cms/crates/opendash-server/src/routes/builder.rs` | Modify | Gỡ `AdminAssets` khỏi `app.rs`, chuyển `routes/builder.rs` sang `opendash_embedded_assets::get_admin_asset` | ~860 / ~575 LOC |
 | `cms/crates/opendash-server/src/l10n/{mod.rs,registry.rs,metadata_middleware_benchmark_tests.rs}`, `cms/crates/opendash-server/src/content_render/l10n.rs`, `cms/crates/opendash-server/src/plugin/runtime/store_limits/host_read.rs` | Modify | Thay `EMBEDDED_VI_MO` const thành `embedded_vi_mo()` gọi `opendash_embedded_assets::embedded_vi_mo()` | Nhỏ (1–3 dòng/file) |
 | `cms/crates/opendash-server/src/config.rs` & `cms/crates/opendash-server/src/main.rs` | Modify | Thêm `debug_fast_test_mode()` / `_from_env` (`config.rs`) & tự vô hiệu hóa fast mode khi `BindMode::ContainerProxy` (`main.rs`) | ~375 / ~525 LOC |
-| `cms/crates/opendash-server/src/auth.rs` | Modify | `hash_password_with_fast_mode` (`m=8,t=1,p=1` khi fast mode) + unit tests | ~470 LOC |
-| `cms/crates/opendash-server/src/storage/{mod.rs,fast_test_template.rs,plugin_db/pool.rs}` | Create/Modify | `fast_test_template::try_init_db_from_template`, `init_db_with_options`, `SqliteSynchronous::Off` khi fast test + unit tests | ~210 / ~250 LOC |
+| `cms/crates/opendash-server/src/auth.rs` | Modify | `hash_password_with_fast_mode` (`m=8,t=1,p=1` khi fast mode) + unit tests | ~530 LOC |
+| `cms/crates/opendash-server/src/storage/{mod.rs,fast_test_template.rs,plugin_db/pool.rs}` | Create/Modify | `fast_test_template::try_prepare_db_from_template`, `init_db_with_options`, `SqliteSynchronous::Off` khi fast test + unit tests | ~290 / ~280 LOC |
 | `cms/crates/opendash-server/src/package_fs/{fs_ops.rs,mod.rs}` | Modify | `maybe_sync_file`, giữ `File::open` trong `sync_dir`, bỏ `sync_all()` khi `debug_fast_test_mode()` | ~140 / ~460 LOC |
-| `cms/crates/opendash-server/tests/ops/cli_setup_test.rs` | Modify | Clear `OPENDASH_TEST_TEMPLATE_DB`/`OPENDASH_DEBUG_FAST_TEST` khi test CLI `serve` migration thật | ~445 LOC |
-| `cms/crates/opendash-server/src/{paths.rs,paths_resolve.rs}` | Modify | Fail-closed `.cargo-target-*` trong `is_shared_bin_dir` / `default_site_root` (không ghi DB vào cache chung) | ~595 / ~165 LOC |
+| `cms/crates/opendash-server/tests/ops/{cli_setup_test.rs,backup_restore_e2e.rs}` | Modify | Clear `OPENDASH_TEST_TEMPLATE_DB`/`OPENDASH_DEBUG_FAST_TEST` & tăng poll chờ (`80->160`, `180->300`) | ~450 / ~400 LOC |
+| `cms/crates/opendash-server/src/paths_resolve.rs` | Modify | Fail-closed `.cargo-target-*` trong `is_shared_bin_dir` / `default_site_root` (không ghi DB vào cache chung) | ~170 LOC |
 | `.gitignore` & `dev.py` | Modify | Bỏ trailing slash `/cms/target` & `/cms/admin/node_modules`; `dev.py` đặt `OPENDASH_LIVE_SERVER=1` & unlink `node_modules` symlink trước `npm ci` | ~80 / ~540 LOC |
-| `cms/scripts/run-tests.py` | Modify | Ánh xạ miền đầy đủ + 10 `unit_filters`, giữ security escalations, tích hợp `cargo nextest run` có target flags + `-E`, quản lý dir tạm `0o700`, Windows `TEMP`/`TMP` canonical + self-tests | ~1,720 LOC |
-| `cms/scripts/worktree.py` | Modify | Shared `.cargo-target-<agent>` cho lane tuần tự + auto-isolate khi agent đang bận, Windows `mklink /J`/fallback, reparse-point & `ENOTEMPTY` safe `remove`, SHA lock check cho `node_modules`, `clean-cache` + unit tests | ~560 LOC |
-| `cms/scripts/check-tier1-fast.py` | Create | Script chạy song song nhóm kiểm tra tĩnh Tầng 1 (`sys.executable`, `worktree --self-test`) + `--self-test` | ~200 LOC |
-| `cms/scripts/{bump-version.py,check-standards.py,check-i18n-inventory.json}` | Modify | Thêm `opendash-embedded-assets` vào `WORKSPACE_CRATES` & `bump-version` print, `check_loc_limits`/`self_test()`/boundary guard; cập nhật inventory nếu `fast_test_template.rs` có Rust error mới | ~205 / ~1,300 LOC |
+| `cms/.config/nextest.toml` | Create | Giới hạn test-group song song (`heavy-ops max-threads = 1`, `plugin-workers max-threads = 2`) | 13 LOC |
+| `cms/scripts/run-tests.py` | Modify | Ánh xạ miền đầy đủ + 10 `unit_filters`, giữ security escalations, tích hợp `cargo nextest --no-pager run` (`-j 4`, `test(/.../)`), quản lý dir tạm `0o700`, `TOKIO_WORKER_THREADS=2`, Windows `TEMP`/`TMP` canonical + self-tests | ~1,810 LOC |
+| `cms/scripts/worktree.py` | Modify | Shared `.cargo-target-<agent>` cho lane tuần tự + auto-isolate khi agent đang bận, Windows `mklink /J`/fallback, reparse-point & `ENOTEMPTY` safe `remove`, SHA lock check cho `node_modules`, `clean-cache` + unit tests | ~790 LOC |
+| `cms/scripts/check-tier1-fast.py` | Create | Script chạy song song nhóm kiểm tra tĩnh Tầng 1 (`sys.executable`, `worktree --self-test`) + `--self-test` | ~225 LOC |
+| `cms/scripts/{bump-version.py,check-standards.py}` | Modify | Thêm `opendash-embedded-assets` vào `WORKSPACE_CRATES` & `bump-version` print, `check_loc_limits`/`self_test()`/boundary guard | ~205 / ~1,300 LOC |
 | `AGENTS.md`, `.agents/skills/opendash-elephant/SKILL.md`, `README.md`, `cms/README.md`, `cms/crates/opendash-server/README.md`, `cms/scripts/README.md`, `docs/{README,architecture/CMS_ARCHITECTURE}.md` | Modify | Đồng bộ 4 crates, `check-tier1-fast.py`, `worktree.py` cache, quy trình sync `origin/main` trước Tầng 1 ở cuối Bước 5 | Tài liệu |
 
 ---
 
 ### Slice S01 — Tách Micro-Crate `opendash-embedded-assets` (`AdminAssets` & `vi.mo`)
 - **Dependencies:** Không có (tạo nền sạch và cố định sớm `Cargo.lock`).
-- **File Ownership:** `cms/Cargo.toml`, `cms/Cargo.lock`, `cms/crates/opendash-embedded-assets/{Cargo.toml,build.rs,src/lib.rs}`, `cms/crates/opendash-server/{Cargo.toml,build.rs (delete),src/{app.rs,routes/builder.rs,l10n/{mod.rs,registry.rs,metadata_middleware_benchmark_tests.rs},content_render/l10n.rs,plugin/runtime/store_limits/host_read.rs}}`, `cms/scripts/{bump-version.py,check-standards.py}`, `README.md`, `cms/README.md`, `cms/crates/opendash-server/README.md`, `cms/scripts/README.md`, `docs/{README.md,architecture/CMS_ARCHITECTURE.md}`.
+- **File Ownership:** `cms/Cargo.toml`, `cms/Cargo.lock`, `cms/crates/opendash-embedded-assets/{Cargo.toml,build.rs,src/lib.rs,README.md}`, `cms/crates/opendash-server/{Cargo.toml,build.rs (delete),src/{app.rs,routes/builder.rs,l10n/{mod.rs,registry.rs,metadata_middleware_benchmark_tests.rs},content_render/l10n.rs,plugin/runtime/store_limits/host_read.rs}}`, `cms/scripts/{bump-version.py,check-standards.py}`, `README.md`, `cms/README.md`, `cms/crates/opendash-server/README.md`, `cms/scripts/README.md`, `docs/{README.md,architecture/CMS_ARCHITECTURE.md}`.
 - **Acceptance Criteria:**
   1. `opendash-embedded-assets` biên dịch qua `--locked`, đóng gói đầy đủ `cms/admin/dist/` (hỗ trợ forwarded feature `debug-embed = ["rust-embed/debug-embed"]`) và `$OUT_DIR/vi.mo` sau ranh giới hàm `get_admin_asset` / `embedded_vi_mo`.
   2. Chỉnh `cms/l10n/vi.po` trong `dev` hoặc cập nhật `cms/admin/dist/` khi build `--features opendash-server/debug-embed` / `--release` chỉ chạy `build.rs` / macro nhúng trên `opendash-embedded-assets`, giữ `opendash-server` không còn `build.rs` riêng.
@@ -268,7 +270,7 @@
 
 ### Slice S02 — Debug-Only Fast Test Mode (`OPENDASH_DEBUG_FAST_TEST` & Template SQLite DB)
 - **Dependencies:** `S01` (`Cargo.lock` ổn định).
-- **File Ownership:** `cms/crates/opendash-server/src/{config.rs,main.rs,auth.rs,storage/{mod.rs,fast_test_template.rs,plugin_db/pool.rs},package_fs/{fs_ops.rs,mod.rs}}`, `cms/crates/opendash-server/tests/ops/cli_setup_test.rs`, `cms/scripts/check-i18n-inventory.json` *(nếu phát sinh diagnostic mới)*, `dev.py` (`OPENDASH_LIVE_SERVER=1`).
+- **File Ownership:** `cms/crates/opendash-server/src/{config.rs,main.rs,auth.rs,storage/{mod.rs,fast_test_template.rs,plugin_db/pool.rs},package_fs/{fs_ops.rs,mod.rs}}`, `cms/crates/opendash-server/tests/ops/cli_setup_test.rs`, `dev.py` (`OPENDASH_LIVE_SERVER=1`).
 - **Acceptance Criteria:**
   1. `debug_fast_test_mode()` trả `false` tuyệt đối trên build `--release`; trong `debug_assertions`, chỉ trả `true` khi thỏa mãn kiểm env hợp lệ (`debug_fast_test_mode_from_env`) **và** `main.rs::async_main` tự vô hiệu hóa fast mode (`disable_debug_fast_test_for_process()`) nếu `runtime_cfg.bind_mode == BindMode::ContainerProxy`; `dev.py` luôn đặt `OPENDASH_LIVE_SERVER=1`.
   2. Khi `fast=true` (`hash_password_with_fast_mode`): tạo `$argon2id$v=19$m=8,t=1,p=1$...` vẫn verify hợp lệ qua `verify_password`; DB mới dùng `SqliteSynchronous::Off`; `package_fs` giữ `File::open(path)?` trong `sync_dir` và chỉ skip `.sync_all()` trừ `OPENDASH_TEST_FORCE_FSYNC=1`.
@@ -280,7 +282,7 @@
 
 ### Slice S03 — Hoàn thiện Định tuyến `run-tests.py` & `cargo-nextest` Unified Runner
 - **Dependencies:** `S01`, `S02` (để `run-tests.py` điều khiển đúng crate mới và `OPENDASH_DEBUG_FAST_TEST` + `OPENDASH_TEST_TEMPLATE_DB`).
-- **File Ownership:** `cms/scripts/run-tests.py`.
+- **File Ownership:** `cms/scripts/run-tests.py`, `cms/.config/nextest.toml`, `cms/crates/opendash-server/tests/ops/backup_restore_e2e.rs`.
 - **Acceptance Criteria:**
   1. Các file miền trong `routes/{api_v1,mcp_http,seo_*,contact_*}`, `storage/{blueprint,template_queries,plugin_db,customers,package_installations,storage_layout*,restore,l10n_compile_sync}`, `cli*.rs`, `mcp/`, `package_fs/`, `opendash-core/src/{schemas,blueprint,seo,block_schema,media,package_storage,runtime_policies}`, `opendash-embedded-assets/` ánh xạ đúng nhóm miền; mọi file bảo mật/Bearer/OAuth/Auth/MCP dispatcher/`field_schema/` giữ nguyên `escalate_all`; toàn bộ `10` `unit_filters` mới được gán đúng nhóm.
   2. `--runner auto` chọn `cargo nextest run` có truyền `-p`/`--bin`/`--test` đúng target + `-E` filterset chuẩn, hỗ trợ `--workspace --filter`, và fallback sạch sang `cargo test` khi `--runner cargo` hoặc thiếu `nextest`.
@@ -292,13 +294,13 @@
 
 ### Slice S04 — Shared Worktree Target Cache, `.gitignore`, `paths_resolve` & Cleanup (`worktree.py`)
 - **Dependencies:** Không phụ thuộc code Rust (`S01`–`S03`), thực hiện sau `S03` trên cùng worktree.
-- **File Ownership:** `.gitignore`, `dev.py` (unlink symlink `node_modules` trước `npm ci`), `cms/crates/opendash-server/src/{paths.rs,paths_resolve.rs}`, `cms/scripts/worktree.py`.
+- **File Ownership:** `.gitignore`, `dev.py` (unlink symlink `node_modules` trước `npm ci`), `cms/crates/opendash-server/src/paths_resolve.rs`, `cms/scripts/worktree.py`.
 - **Acceptance Criteria:**
   1. `.gitignore` dùng `/cms/target` và `/cms/admin/node_modules` (không trailing slash) nên symlink ở `worktree` bị Git ignore hoàn toàn.
   2. `worktree.py create` liên kết `cms/target -> <worktrees_root>/.cargo-target-<agent>` nếu chưa có worktree active khác của agent đó chiếm dụng (ngược lại tự dùng isolated target kèm cảnh báo); trên Windows xử lý `mklink /J` / fallback an toàn; chỉ share `node_modules` khi `package-lock.json` SHA-256 trùng khớp `main` (và `dev.py` unlink symlink trước `npm ci`).
-  3. `paths_resolve.rs` & `paths.rs` ngăn ghi `database/`/`runtime/` vào `.cargo-target-*` khi chạy nhị phân trực tiếp thiếu `--site`/`OPENDASH_SITE_ROOT`.
+  3. `paths_resolve.rs` ngăn ghi `database/`/`runtime/` vào `.cargo-target-*` khi chạy nhị phân trực tiếp thiếu `--site`/`OPENDASH_SITE_ROOT`.
   4. `worktree.py remove` nhận diện mọi symlink/reparse point/broken symlink (không dùng `.exists()`), gỡ bằng `os.rmdir`/`unlink` không đi qua junction, dọn rác `.DS_Store`/gitignored an toàn để `--delete-branch` luôn thành công; `worktree.py clean-cache` và `python3 cms/scripts/worktree.py --self-test` PASS 100%.
-- **Rollback:** Hoàn nguyên `.gitignore`, `dev.py`, `paths.rs`, `paths_resolve.rs`, `worktree.py`.
+- **Rollback:** Hoàn nguyên `.gitignore`, `dev.py`, `paths_resolve.rs`, `worktree.py`.
 
 ---
 

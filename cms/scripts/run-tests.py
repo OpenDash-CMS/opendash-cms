@@ -959,7 +959,7 @@ def default_nextest_threads(base_env: dict[str, str] | os._Environ[str] | None =
     if explicit:
         return explicit
     cpus = os.cpu_count() or 4
-    return str(min(6, max(4, cpus // 2)))
+    return str(min(4, max(2, cpus // 2)))
 
 
 def test_runner_env(base_env: dict[str, str], platform: str | None = None) -> dict[str, str]:
@@ -1557,11 +1557,11 @@ class RunTestsSelfTest(unittest.TestCase):
 
     def test_default_nextest_threads_bounds_cpu_count(self) -> None:
         with patch("os.cpu_count", return_value=12):
-            self.assertEqual(default_nextest_threads({}), "6")
-        with patch("os.cpu_count", return_value=24):
-            self.assertEqual(default_nextest_threads({}), "6")
-        with patch("os.cpu_count", return_value=4):
             self.assertEqual(default_nextest_threads({}), "4")
+        with patch("os.cpu_count", return_value=24):
+            self.assertEqual(default_nextest_threads({}), "4")
+        with patch("os.cpu_count", return_value=4):
+            self.assertEqual(default_nextest_threads({}), "2")
         self.assertEqual(default_nextest_threads({"NEXTEST_TEST_THREADS": "3"}), "3")
 
     def test_windows_tmpdir_canonicalizes_temp_and_tmp(self) -> None:
