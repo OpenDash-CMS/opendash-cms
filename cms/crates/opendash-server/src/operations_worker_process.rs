@@ -87,6 +87,7 @@ pub(crate) fn spawn_worker_process(cfg: WorkerSpawnConfig<'_>) -> io::Result<Gua
     for (k, v) in cfg.env_vars {
         cmd.env(k, v);
     }
+    crate::paths_resolve::apply_cli_site_root_to_command(&mut cmd);
     cmd.stdin(Stdio::piped()).stdout(Stdio::piped());
     if cfg.inherit_stderr {
         cmd.stderr(Stdio::inherit());
@@ -195,13 +196,14 @@ pub(crate) type OperationsChild = std::process::Child;
 #[cfg(not(target_os = "macos"))]
 pub(crate) fn spawn(exe: &Path, mode: &str) -> io::Result<OperationsChild> {
     use std::process::{Command, Stdio};
-    Command::new(exe)
-        .arg("--operations-worker")
+    let mut cmd = Command::new(exe);
+    cmd.arg("--operations-worker")
         .arg(mode)
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
-        .stderr(Stdio::null())
-        .spawn()
+        .stderr(Stdio::null());
+    crate::paths_resolve::apply_cli_site_root_to_command(&mut cmd);
+    cmd.spawn()
 }
 
 #[cfg(target_os = "macos")]
@@ -385,6 +387,7 @@ mod macos {
         for (k, v) in cfg.env_vars {
             env_map.insert(OsString::from(k), OsString::from(v));
         }
+        crate::paths_resolve::apply_cli_site_root_to_env_map(&mut env_map);
         let environment = env_map
             .into_iter()
             .map(|(key, value)| {

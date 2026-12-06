@@ -16,10 +16,27 @@ use crate::secrets::{
 
 const MAX_SITE_CONFIG_BYTES: u64 = 64 * 1024;
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum BindMode {
+    Loopback,
+    ContainerProxy,
+}
+
+impl BindMode {
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Loopback => "loopback",
+            Self::ContainerProxy => "container_proxy",
+        }
+    }
+}
+
 #[derive(Debug, Clone)]
 pub struct RuntimeConfigV1 {
     pub portable: PortableRuntimeConfigV1,
     pub ready_marker: Option<RestoreReadyMarker>,
+    pub bind_addr: std::net::IpAddr,
+    pub bind_mode: BindMode,
 }
 
 #[derive(Clone, Debug)]
@@ -91,10 +108,14 @@ pub fn load_portable_config(paths: &SitePaths) -> ApiResult<PortableRuntimeConfi
 
 impl RuntimeConfigV1 {
     pub fn load(paths: &SitePaths) -> ApiResult<Self> {
+        Self::load_with_port_override(paths, None)
+    }
+
+    pub fn load_with_port_override(paths: &SitePaths, cli_port: Option<u16>) -> ApiResult<Self> {
         let mut portable = load_portable_config(paths)?;
         let ready_marker = load_ready_marker(paths)?;
 
-        // Precedence: defaults < config/site.json < explicit valid env overrides.
+        // Precedence: defaults < config/site.json < explicit valid env overrides < CLI --port.
         if let Ok(port_str) = std::env::var("OPENDASH_PORT")
             && !port_str.trim().is_empty()
         {
@@ -102,6 +123,15 @@ impl RuntimeConfigV1 {
                 .trim()
                 .parse()
                 .map_err(|_| ApiError::bad_request("OPENDASH_PORT không phải cổng hợp lệ."))?;
+            if port == 0 {
+                return Err(ApiError::bad_request("OPENDASH_PORT phải khác 0."));
+            }
+            portable.port = port;
+        }
+        if let Some(port) = cli_port {
+            if port == 0 {
+                return Err(ApiError::bad_request("--port phải khác 0."));
+            }
             portable.port = port;
         }
         if let Ok(origin) = std::env::var("OPENDASH_PUBLIC_ORIGIN")
@@ -127,11 +157,57 @@ impl RuntimeConfigV1 {
                     .map_err(ApiError::bad_request)?,
             );
         }
+
+        let bind_addr: std::net::IpAddr = match std::env::var("OPENDASH_BIND_ADDR") {
+            Ok(raw) if !raw.trim().is_empty() => match raw.trim() {
+                "127.0.0.1" | "::1" | "0.0.0.0" | "::" => raw
+                    .trim()
+                    .parse()
+                    .map_err(|_| ApiError::bad_request("OPENDASH_BIND_ADDR không hợp lệ."))?,
+                _ => {
+                    return Err(ApiError::bad_request(
+                        "OPENDASH_BIND_ADDR chỉ cho phép 127.0.0.1, ::1, 0.0.0.0 hoặc ::.",
+                    ));
+                }
+            },
+            _ => portable
+                .listen_ip
+                .parse()
+                .map_err(|_| ApiError::bad_request("listen_ip không hợp lệ."))?,
+        };
+        let bind_mode = if bind_addr.is_unspecified() {
+            BindMode::ContainerProxy
+        } else {
+            BindMode::Loopback
+        };
+        if bind_mode == BindMode::ContainerProxy {
+            let Some(ref origin) = portable.trusted_public_origin else {
+                return Err(ApiError::bad_request(
+                    "OPENDASH_BIND_ADDR=0.0.0.0/:: bắt buộc khai báo OPENDASH_PUBLIC_ORIGIN hoặc trusted_public_origin.",
+                ));
+            };
+            if !origin.starts_with("https://") && !is_loopback_http_origin(origin) {
+                return Err(ApiError::bad_request(
+                    "OPENDASH_BIND_ADDR=0.0.0.0/:: yêu cầu trusted_public_origin dùng https:// (chỉ cho phép http:// với localhost, 127.0.0.1 hoặc [::1]).",
+                ));
+            }
+        }
+
         Ok(Self {
             portable,
             ready_marker,
+            bind_addr,
+            bind_mode,
         })
     }
+}
+
+pub fn is_loopback_http_origin(canon: &str) -> bool {
+    let Ok(parsed) = url::Url::parse(canon) else {
+        return false;
+    };
+    parsed.scheme() == "http"
+        && matches!(parsed.host_str(), Some("localhost" | "127.0.0.1" | "[::1]"))
 }
 
 pub fn persist_clear_safe_mode(paths: &SitePaths) -> ApiResult<PortableRuntimeConfigV1> {
@@ -182,10 +258,23 @@ impl RuntimeConfigV1 {
         Some(rest.to_string())
     }
 
+    pub fn expected_listener_host(&self, bound_addr: std::net::SocketAddr) -> String {
+        if bound_addr.ip().is_unspecified() {
+            match bound_addr {
+                std::net::SocketAddr::V4(v4) => format!("127.0.0.1:{}", v4.port()),
+                std::net::SocketAddr::V6(v6) => format!("[::1]:{}", v6.port()),
+            }
+        } else {
+            bound_addr.to_string()
+        }
+    }
+
     pub fn redacted_summary_json(&self) -> serde_json::Value {
         serde_json::json!({
             "version": self.portable.version,
             "listen_ip": self.portable.listen_ip,
+            "bind_addr": self.bind_addr.to_string(),
+            "bind_mode": self.bind_mode.as_str(),
             "port": self.portable.port,
             "trusted_public_origin": self.portable.trusted_public_origin,
             "log_level": self.portable.log_level,

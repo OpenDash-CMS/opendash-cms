@@ -462,6 +462,7 @@ def classify_changed_file(rel: str) -> tuple[set[str], set[str], bool, bool]:
             "operations_worker_process.rs": {"ops"},
             "config.rs": {"ops"},
             "paths.rs": {"ops"},
+            "paths_resolve.rs": {"ops"},
             "secrets.rs": {"ops", "site-media-seo"},
             "storage/backup.rs": {"ops"},
             "storage/restore.rs": {"ops", "site-media-seo"},

@@ -39,6 +39,7 @@ mod package;
 mod package_fs;
 mod page;
 mod paths;
+mod paths_resolve;
 mod plugin;
 mod public_context;
 mod redirects;
@@ -328,18 +329,20 @@ fn parse_dev_cli_options(args: &[OsString]) -> Result<DevCliOptions, String> {
 async fn async_main(args: Vec<OsString>) -> Result<(), Box<dyn std::error::Error>> {
     let dev_opts = parse_dev_cli_options(&args)?;
     let paths = paths::SitePaths::from_env()?;
+    paths_resolve::validate_site_paths_read_only(&paths)?;
+    let runtime_cfg =
+        config::RuntimeConfigV1::load(&paths).map_err(|e| format!("{}: {}", e.0, e.1))?;
     let coordinator = Arc::new(operations::SiteCoordinator::acquire(paths)?);
     let paths = coordinator.paths().clone();
     let fresh_site = storage_migration::check_startup(&paths)
         .await
         .map_err(|e| e.1.to_string())?;
-    let runtime_cfg =
-        config::RuntimeConfigV1::load(&paths).map_err(|e| format!("{}: {}", e.0, e.1))?;
     let has_dev_flags =
         dev_opts.dev_enabled || dev_opts.theme_dir.is_some() || !dev_opts.plugin_dirs.is_empty();
     dev_mode::validate_startup_guards(
         has_dev_flags,
         &runtime_cfg.portable,
+        runtime_cfg.bind_mode,
         dev_opts.allow_dev_remote,
     )?;
     let recovery = config::RecoveryState::new(runtime_cfg.portable.recovery_safe_mode);
@@ -461,17 +464,12 @@ async fn async_main(args: Vec<OsString>) -> Result<(), Box<dyn std::error::Error
     };
 
     let port = runtime_cfg.portable.port;
-    /* OPENDASH_PORT precedence handled in RuntimeConfigV1::load */
-    let _ = env::var("OPENDASH_PORT")
-        .unwrap_or_else(|_| "18766".into())
-        .parse::<u16>();
-    let listen_ip: std::net::IpAddr = runtime_cfg.portable.listen_ip.parse()?;
+    let listen_ip = runtime_cfg.bind_addr;
     let state_for_shutdown = state.clone();
     let listener = tokio::net::TcpListener::bind((listen_ip, port)).await?;
     let address = listener.local_addr()?;
-    let themes_root = crate::paths::SitePaths::from_env()
-        .map(|p| p.themes_dir())
-        .unwrap_or_else(|_| std::path::PathBuf::from("themes"));
+    let display_host = runtime_cfg.expected_listener_host(address);
+    let themes_root = paths.themes_dir();
     let (telemetry, telemetry_drop_guard) = RedirectTelemetryBuffer::spawn_with_coordinator(
         state.db.clone(),
         state.coordinator.clone(),
@@ -505,12 +503,12 @@ async fn async_main(args: Vec<OsString>) -> Result<(), Box<dyn std::error::Error
 
     let app = build_router_with_telemetry(
         state,
-        address.to_string(),
+        display_host.clone(),
         themes_root,
         Some(telemetry.clone()),
     );
 
-    println!("OpenDash: http://{address}/builder");
+    println!("OpenDash: http://{display_host}/builder");
     let coordinator_for_signal = state_for_shutdown.coordinator.clone();
     tokio::spawn(async move {
         shutdown_signal().await;

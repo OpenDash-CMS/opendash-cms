@@ -38,6 +38,8 @@ mod restore_admin_safe_mode;
 mod restore_failpoints;
 #[path = "ops/restored_startup.rs"]
 mod restored_startup;
+#[path = "ops/runtime_bind_test.rs"]
+mod runtime_bind_test;
 #[path = "ops/runtime_config_and_proxy.rs"]
 mod runtime_config_and_proxy;
 #[path = "ops/site_coordinator.rs"]
