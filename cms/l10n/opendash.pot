@@ -36709,3 +36709,38 @@ msgstr ""
 
 msgid "Official update v{{ver}}"
 msgstr ""
+
+msgid "Full activity history"
+msgstr ""
+
+msgid "API & MCP"
+msgstr ""
+
+msgid "Configure MCP server access, REST API bearer tokens, connected OAuth apps, and recent agent activity."
+msgstr ""
+
+msgid "MCP and REST API Endpoints"
+msgstr ""
+
+msgid "MCP & REST API Endpoints"
+msgstr ""
+
+msgid "Use the MCP URL for OAuth 2.1 clients or combine either endpoint with a Personal Access Token."
+msgstr ""
+
+msgid "MCP Server (Streamable HTTP + OAuth 2.1)"
+msgstr ""
+
+msgid "Copy MCP endpoint URL"
+msgstr ""
+
+msgid "REST API v1 (Bearer token)"
+msgstr ""
+
+msgid "Copy REST API endpoint URL"
+msgstr ""
+
+msgid "{{count}} scope"
+msgid_plural "{{count}} scopes"
+msgstr[0] ""
+msgstr[1] ""

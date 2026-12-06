@@ -764,18 +764,18 @@
       "recommendation": "Keep logs literal and escaped; translate surrounding timestamps/control labels separately."
     },
     {
-      "id": "5dfa71ecc38388f8d463009b",
+      "id": "bef7c5775072ce0bb8329bbe",
       "disposition": "technical",
       "reason": "Example token name cursor-agent is a literal format/identifier example in this input; translating it would alter the example syntax or identity.",
-      "consumer": "cms/admin/src/features/users/ApiTokensPanel.tsx:105",
+      "consumer": "cms/admin/src/features/settings/ApiTokensPanel.tsx:111",
       "kind": "jsx-attribute",
       "source": "placeholder=\"cursor-agent\""
     },
     {
-      "id": "e2efe23bbccf8fd90960ebee",
+      "id": "a0f8339ae664b74a50bf9094",
       "disposition": "authored",
       "reason": "Token name is the user-entered token identifier/description shown in the token list; preserve its authored spelling.",
-      "consumer": "cms/admin/src/features/users/ApiTokensPanel.tsx:155",
+      "consumer": "cms/admin/src/features/settings/ApiTokensPanel.tsx:171",
       "kind": "metadata-sink",
       "source": "tok.name"
     },

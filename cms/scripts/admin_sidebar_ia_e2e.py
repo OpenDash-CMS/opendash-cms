@@ -183,6 +183,16 @@ def run(binary: pathlib.Path, artifacts: pathlib.Path, checks: list[str]) -> dic
                     page.get_by_test_id("seo-redirects-link").click()
                     expect(page).to_have_url(base + "/admin/#/tools/redirects")
 
+                    nav.locator('button[data-menu-id="settings"]').click()
+                    api_link = nav.locator('a[href="#/settings/api"]')
+                    expect(api_link).to_have_text("API & MCP", timeout=15000)
+                    api_link.click()
+                    expect(page).to_have_url(base + "/admin/#/settings/api")
+                    expect(page.get_by_test_id("api-mcp-settings")).to_be_visible(timeout=15000)
+                    expect(page.get_by_test_id("breadcrumb")).to_have_text(
+                        "Administration / System / Settings / API & MCP"
+                    )
+
                     nav.locator('a[href="#/media"]').click()
                     expect(page).to_have_url(base + "/admin/#/media")
                     expect(page.get_by_test_id("media-reconcile-link")).to_be_visible(timeout=15000)
@@ -256,6 +266,7 @@ def run(binary: pathlib.Path, artifacts: pathlib.Path, checks: list[str]) -> dic
                     expect(nav.locator('a[href="#/appearance/library"]')).to_have_text("Thư viện mẫu")
                     nav.locator('button[data-menu-id="settings"]').click()
                     expect(nav.locator('a[href="#/settings/seo"]')).to_have_text("SEO trang chủ")
+                    expect(nav.locator('a[href="#/settings/api"]')).to_have_text("API & MCP")
                     page.screenshot(path=str(artifacts / "admin-sidebar-vi.png"), full_page=False)
                     set_cms_locale(ctx, base, csrf, "en")
                     checks.append("cuj5_content_structure_and_vi_l10n")
@@ -303,6 +314,8 @@ def run(binary: pathlib.Path, artifacts: pathlib.Path, checks: list[str]) -> dic
                         "#/users",
                         "#/tools/redirects",
                         "#/settings/general",
+                        "#/settings/api",
+                        "#/settings/mcp",
                     ):
                         editor_page.goto(base + "/admin/" + forbidden_hash, wait_until="domcontentloaded")
                         expect(editor_page.get_by_test_id("rbac-forbidden")).to_be_visible(timeout=15000)
