@@ -76,52 +76,56 @@ fn install_wave1_theme(themes_dir: &Path) {
                 { "kind": "taxonomy", "file": "taxonomy.html" },
                 { "kind": "search", "file": "search.html" }
             ],
-            "template_parts": [
-                { "key": "header", "file": "template-part/header.html" },
-                { "key": "footer", "file": "template-part/footer.html" }
-            ]
+            "parts": {
+                "header": "template-part/header.html",
+                "footer": "template-part/footer.html"
+            },
+            "part_formats": {
+                "header": "blocks",
+                "footer": "blocks"
+            }
         }))
         .unwrap(),
     )
     .unwrap();
-    let header = r#"<!-- od:core/section {"id":"hdr","props":{"tag":"header"}} --><!-- od:core/site-brand {"id":"hdr-brand"} /--><!-- od:core/menu {"id":"hdr-menu","props":{"source_mode":"slot","slot_key":"primary","max_depth":2}} /--><!-- /od:core/section -->"#;
-    let footer = r#"<!-- od:core/section {"id":"ftr","props":{"tag":"footer"}} --><!-- od:core/menu {"id":"ftr-menu","props":{"source_mode":"slot","slot_key":"footer","max_depth":2}} /--><!-- /od:core/section -->"#;
+    let header = r#"<!-- od:core/section {"id":"hdr","props":{"tag":"header"}} --><!-- od:core/row {"id":"hdr-row","props":{"columns":2}} --><!-- od:core/column {"id":"hdr-c1","props":{"span":6}} --><!-- od:core/site-brand {"id":"hdr-brand"} /--><!-- /od:core/column --><!-- od:core/column {"id":"hdr-c2","props":{"span":6}} --><!-- od:core/menu {"id":"hdr-menu","props":{"source_mode":"slot","slot_key":"primary","max_depth":2}} /--><!-- /od:core/column --><!-- /od:core/row --><!-- /od:core/section -->"#;
+    let footer = r#"<!-- od:core/section {"id":"ftr","props":{"tag":"footer"}} --><!-- od:core/row {"id":"ftr-row","props":{"columns":1}} --><!-- od:core/column {"id":"ftr-c1","props":{"span":12}} --><!-- od:core/menu {"id":"ftr-menu","props":{"source_mode":"slot","slot_key":"footer","max_depth":2}} /--><!-- /od:core/column --><!-- /od:core/row --><!-- /od:core/section -->"#;
     fs::write(theme_dir.join("template-part/header.html"), header).unwrap();
     fs::write(theme_dir.join("template-part/footer.html"), footer).unwrap();
 
     let shell = |body: &str| {
         format!(
-            "<!doctype html><html lang=\"{{{{ locale.language_tag }}}}\"><head><meta charset=\"utf-8\">{{{{ od_head() }}}}</head><body>{{{{ od_part(\"header\") }}}}<main>{body}</main>{{{{ od_part(\"footer\") }}}}{{{{ od_footer() }}}}</body></html>"
+            "<!doctype html><html lang=\"{{{{ locale.language_tag }}}}\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">{{{{ od_head() }}}}</head><body>{{{{ od_part(\"header\") }}}}<main>{body}</main>{{{{ od_part(\"footer\") }}}}{{{{ od_footer() }}}}</body></html>"
         )
     };
     fs::write(
         theme_dir.join("index.html"),
-        shell("<!-- od:layout {\"key\":\"main\"} --><h1>{{ site.title }}</h1><!-- /od:layout -->"),
+        shell("<h1>{{ site.title }}</h1><!-- od:layout {\"key\":\"main\"} --><!-- /od:layout -->"),
     )
     .unwrap();
     fs::write(
         theme_dir.join("page.html"),
-        shell("<!-- od:layout {\"key\":\"main\"} --><h1>{{ entry.title }}</h1>{{ od_content() }}<!-- /od:layout -->"),
+        shell("<h1>{{ entry.title }}</h1><!-- od:layout {\"key\":\"main\"} --><!-- od:core/section {\"id\":\"pg-s\"} --><!-- od:core/row {\"id\":\"pg-r\"} --><!-- od:core/column {\"id\":\"pg-c\"} --><!-- od:core/entry-content {\"id\":\"pg-ec\",\"props\":{\"prose_style\":\"none\"}} /--><!-- /od:core/column --><!-- /od:core/row --><!-- /od:core/section --><!-- /od:layout -->"),
     )
     .unwrap();
     fs::write(
         theme_dir.join("single.html"),
-        shell("<!-- od:layout {\"key\":\"main\"} --><h1>{{ entry.title }}</h1><p class=\"raw-excerpt\">{{ entry.excerpt }}</p><p class=\"field-excerpt\">{{ entry.fields.excerpt }}</p>{{ od_content() }}<!-- /od:layout -->"),
+        shell("<h1>{{ entry.title }}</h1><p class=\"raw-excerpt\">{{ entry.excerpt }}</p><p class=\"field-excerpt\">{{ entry.fields.excerpt }}</p><!-- od:layout {\"key\":\"main\"} --><!-- od:core/section {\"id\":\"sg-s\"} --><!-- od:core/row {\"id\":\"sg-r\"} --><!-- od:core/column {\"id\":\"sg-c\"} --><!-- od:core/entry-content {\"id\":\"sg-ec\",\"props\":{\"prose_style\":\"none\"}} /--><!-- /od:core/column --><!-- /od:core/row --><!-- /od:core/section --><!-- /od:layout -->"),
     )
     .unwrap();
     fs::write(
         theme_dir.join("archive.html"),
-        shell("<!-- od:layout {\"key\":\"main\"} --><h1>Archive</h1><!-- od:core/archive-loop {\"id\":\"arch\"} /--><!-- /od:layout -->"),
+        shell("<h1>Archive</h1><!-- od:layout {\"key\":\"main\"} --><!-- od:core/section {\"id\":\"ar-s\"} --><!-- od:core/row {\"id\":\"ar-r\"} --><!-- od:core/column {\"id\":\"ar-c\"} --><!-- od:core/archive-loop {\"id\":\"arch\"} --><!-- od:core/loop-item {\"id\":\"arch-item\"} --><!-- od:core/entry-title {\"id\":\"arch-t\",\"props\":{\"link_to_entry\":true}} /--><!-- /od:core/loop-item --><!-- /od:core/archive-loop --><!-- /od:core/column --><!-- /od:core/row --><!-- /od:core/section --><!-- /od:layout -->"),
     )
     .unwrap();
     fs::write(
         theme_dir.join("taxonomy.html"),
-        shell("<!-- od:layout {\"key\":\"main\"} --><h1>{{ term.name }}</h1><!-- /od:layout -->"),
+        shell("<h1>{{ term.name }}</h1><!-- od:layout {\"key\":\"main\"} --><!-- /od:layout -->"),
     )
     .unwrap();
     fs::write(
         theme_dir.join("search.html"),
-        shell("<!-- od:layout {\"key\":\"main\"} --><!-- od:core/search-form {\"id\":\"sf\"} /--><!-- od:core/search-results {\"id\":\"sr\",\"props\":{\"show_excerpt\":true}} /--><!-- /od:layout -->"),
+        shell("<h1>Search</h1><!-- od:layout {\"key\":\"main\"} --><!-- od:core/section {\"id\":\"sr-s\"} --><!-- od:core/row {\"id\":\"sr-r\"} --><!-- od:core/column {\"id\":\"sr-c\"} --><!-- od:core/search-form {\"id\":\"search-form\"} /--><!-- od:core/search-results {\"id\":\"search-results\",\"props\":{\"show_excerpt\":true}} /--><!-- /od:core/column --><!-- /od:core/row --><!-- /od:core/section --><!-- /od:layout -->"),
     )
     .unwrap();
 }
@@ -475,6 +479,7 @@ async fn admin_http_blueprint_apply_updates_app_state_ui_locale() {
     assert_eq!(
         client
             .post(format!("{}/auth/setup", srv.origin))
+            .header(header::ORIGIN, &srv.origin)
             .json(&json!({ "username": "admin", "password": "Password123!" }))
             .send()
             .await
@@ -484,6 +489,7 @@ async fn admin_http_blueprint_apply_updates_app_state_ui_locale() {
     );
     let login = client
         .post(format!("{}/auth/login", srv.origin))
+        .header(header::ORIGIN, &srv.origin)
         .json(&json!({ "username": "admin", "password": "Password123!" }))
         .send()
         .await
@@ -506,6 +512,7 @@ async fn admin_http_blueprint_apply_updates_app_state_ui_locale() {
     let apply_resp = client
         .post(format!("{}/api/admin/blueprint/apply", srv.origin))
         .header(header::COOKIE, &cookie)
+        .header(header::ORIGIN, &srv.origin)
         .header("x-csrf-token", &csrf)
         .json(&json!({
             "blueprint_version": 1,
@@ -522,7 +529,7 @@ async fn admin_http_blueprint_apply_updates_app_state_ui_locale() {
     assert_eq!(apply_resp.status(), StatusCode::OK);
 
     let boot: Value = client
-        .get(format!("{}/api/admin/i18n/bootstrap", srv.origin))
+        .get(format!("{}/api/i18n/admin", srv.origin))
         .header(header::COOKIE, &cookie)
         .send()
         .await
