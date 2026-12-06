@@ -24,6 +24,8 @@ mod contact_sheets_backup_restore;
 mod current_packages;
 #[path = "ops/email_provider_backup_restore.rs"]
 mod email_provider_backup_restore;
+#[path = "ops/legacy_theme_assets.rs"]
+mod legacy_theme_assets;
 #[path = "ops/macos_jetsam_stress.rs"]
 mod macos_jetsam_stress;
 #[path = "ops/mcp_stdio.rs"]

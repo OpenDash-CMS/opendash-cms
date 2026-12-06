@@ -120,11 +120,11 @@ pub(crate) fn finalize_app_router(
     )
     .layer(axum::middleware::from_fn_with_state(
         state.clone(),
-        crate::i18n::localize_error_response,
+        crate::error_middleware::localize_error_response,
     ))
     .layer(axum::middleware::from_fn_with_state(
         state.clone(),
-        crate::l10n::metadata_response::metadata_response,
+        crate::metadata_response::metadata_response,
     ))
     .fallback(crate::routes::public::public_fallback_with_admin_bar)
     .layer(axum::middleware::from_fn_with_state(

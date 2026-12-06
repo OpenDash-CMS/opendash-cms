@@ -276,7 +276,7 @@ pub async fn update_plugin(
 ) -> ApiResult<Response> {
     require_admin_with_csrf(&headers, &db).await?;
     let expected = generation(&headers)?;
-    let pkg = crate::plugin::PluginPackage::from_zip(&bytes, &wasmi::Engine::default())
+    let pkg = crate::plugin::PluginPackage::from_zip_default_engine(&bytes)
         .map_err(ApiError::bad_request)?;
     if pkg.manifest.id != id {
         return Err(ApiError::conflict("Plugin ID does not match update target"));

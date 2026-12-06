@@ -75,7 +75,7 @@ Canonical slugs standardize User Guide and Reference alongside the four existing
 | `menu_order` | Slug | Title | `doc_type` | Mode | Wave | Repo Truth Sources |
 | --- | --- | --- | --- | --- | --- | --- |
 | 101 | `introduction` | What Is OpenDash CMS? | Explanation | Studio Mode 2 | **Wave 1** | [`PRODUCT_REQUIREMENTS.md`](../product/PRODUCT_REQUIREMENTS.md), [`CMS_ARCHITECTURE.md`](../architecture/CMS_ARCHITECTURE.md) |
-| 102 | `quickstart` | Quickstart in 5 Minutes | Tutorial | Studio Mode 2 | **Wave 1** | [`cli_dev.rs`](../../cms/crates/opendash-server/src/cli_dev.rs), [`config.rs`](../../cms/crates/opendash-server/src/config.rs), [`PortableRuntimeConfigV1`](../../cms/crates/opendash-core/src/backup.rs) |
+| 102 | `quickstart` | Quickstart in 5 Minutes | Tutorial | Studio Mode 2 | **Wave 1** | [`cli_dev.rs`](../../cms/crates/opendash-server/src/cli_dev.rs), [`config.rs`](../../cms/crates/opendash-engine/src/config.rs), [`PortableRuntimeConfigV1`](../../cms/crates/opendash-core/src/backup.rs) |
 | 103 | `core-concepts` | Core Concepts: Drafts, Roles & Data Portability | Explanation | TinyMCE | **Wave 1** | [`PRODUCT_REQUIREMENTS.md`](../product/PRODUCT_REQUIREMENTS.md), [`CORE_FOUNDATION.md`](../contracts/CORE_FOUNDATION.md) |
 | 104 | `self-hosting-linux` | Self-Hosting on Linux, systemd & Nginx TLS | How-to | Studio Mode 2 | **Wave 1** | [`cms/deploy/README.md`](../../cms/deploy/README.md), [`cms/deploy/opendash.service`](../../cms/deploy/opendash.service), [`cms/deploy/nginx.conf.example`](../../cms/deploy/nginx.conf.example) |
 
@@ -97,9 +97,9 @@ Canonical slugs standardize User Guide and Reference alongside the four existing
 | `menu_order` | Slug | Title | `doc_type` | Mode | Wave | Repo Truth Sources |
 | --- | --- | --- | --- | --- | --- | --- |
 | 301 | `theme-quickstart` | Build & Live-Reload a Theme (`--dev-theme`) | Tutorial | Studio Mode 2 | **Wave 1** | [`opendash-starter-theme/README.md`](../../cms/examples/themes/opendash-starter-theme/README.md), [`cli_dev.rs`](../../cms/crates/opendash-server/src/cli_dev.rs) |
-| 302 | `theme-format-v1` | Theme Format V1, `od:layout` & Full HTML Documents | Reference | Studio Mode 2 | **Wave 1** | [`opendash-starter-theme/theme.json`](../../cms/examples/themes/opendash-starter-theme/theme.json), [`template_sec`](../../cms/crates/opendash-server/src/template_sec) |
+| 302 | `theme-format-v1` | Theme Format V1, `od:layout` & Full HTML Documents | Reference | Studio Mode 2 | **Wave 1** | [`opendash-starter-theme/theme.json`](../../cms/examples/themes/opendash-starter-theme/theme.json), [`template_sec`](../../cms/crates/opendash-template-sec/src/template_sec) |
 | 303 | `custom-blocks-patterns` | Custom Studio Blocks, Tailwind Tokens & Patterns | How-to | Studio Mode 2 | **Wave 1** | [`opendashcms-theme/blocks`](../../cms/examples/themes/opendashcms-theme/blocks), [`M5_THEME_TEMPLATES.md`](../contracts/M5_THEME_TEMPLATES.md) |
-| 304 | `minijinja-helpers` | MiniJinja Context, `od_head()`, `od_footer()` & Filters | Reference | TinyMCE | Wave 2 | [`template_sec`](../../cms/crates/opendash-server/src/template_sec) |
+| 304 | `minijinja-helpers` | MiniJinja Context, `od_head()`, `od_footer()` & Filters | Reference | TinyMCE | Wave 2 | [`template_sec`](../../cms/crates/opendash-template-sec/src/template_sec) |
 | 305 | `theme-functions-l10n` | Theme `functions.js` (Boa) & `.pot`/`.po`/`.mo` L10n | How-to | Studio Mode 2 | Wave 2 | [`opendash-starter-theme/README.md`](../../cms/examples/themes/opendash-starter-theme/README.md) |
 | 306 | `starter-theme-walkthrough` | Walkthrough: Inside `opendash-starter-theme` | Explanation | TinyMCE | Wave 2 | [`opendash-starter-theme`](../../cms/examples/themes/opendash-starter-theme) |
 
@@ -134,7 +134,7 @@ Canonical slugs standardize User Guide and Reference alongside the four existing
 | 603 | `backup-safe-mode` | Encrypted Backup, Restore & Safe Recovery Mode | How-to | Studio Mode 2 | Wave 2 | [`routes/operations`](../../cms/crates/opendash-server/src/routes/operations) |
 | 604 | `core-blocks-catalog` | Core Blocks Catalog (40+ Built-in Studio Blocks) | Reference | TinyMCE | Wave 2 | [`builtin_blocks/*/block.json`](../../cms/crates/opendash-server/src/builtin_blocks) |
 | 605 | `field-types-reference` | Unified Field Types Reference (25 Types + 3 UI Layout) | Reference | TinyMCE | Wave 2 | [`UNIFIED_FIELD_SCHEMA.md`](../contracts/UNIFIED_FIELD_SCHEMA.md) |
-| 606 | `configuration-reference` | `config/site.json`, Environment Variables & JSON Schemas | Reference | TinyMCE | Wave 2 | [`config.rs`](../../cms/crates/opendash-server/src/config.rs), [`schemas.rs`](../../cms/crates/opendash-core/src/schemas.rs) |
+| 606 | `configuration-reference` | `config/site.json`, Environment Variables & JSON Schemas | Reference | TinyMCE | Wave 2 | [`config.rs`](../../cms/crates/opendash-engine/src/config.rs), [`schemas.rs`](../../cms/crates/opendash-core/src/schemas.rs) |
 
 ---
 

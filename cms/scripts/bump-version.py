@@ -15,6 +15,9 @@ SEMVER_RE = re.compile(r"^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$")
 WORKSPACE_CRATES = (
     "opendash-core",
     "opendash-embedded-assets",
+    "opendash-migrations",
+    "opendash-template-sec",
+    "opendash-engine",
     "opendash-plugin-sdk",
     "opendash-server",
 )
@@ -186,6 +189,9 @@ def main() -> int:
         print(
             "  git add cms/crates/opendash-core/Cargo.toml "
             "cms/crates/opendash-embedded-assets/Cargo.toml "
+            "cms/crates/opendash-migrations/Cargo.toml "
+            "cms/crates/opendash-template-sec/Cargo.toml "
+            "cms/crates/opendash-engine/Cargo.toml "
             "cms/crates/opendash-plugin-sdk/Cargo.toml "
             "cms/crates/opendash-server/Cargo.toml cms/Cargo.lock"
         )

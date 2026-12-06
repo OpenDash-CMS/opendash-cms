@@ -2,7 +2,7 @@
 
 ## Overview
 
-`cms/migrations/` holds the forward-only SQLite schema history for OpenDash CMS: **74** `.sql` files numbered `0001` through `0075` (with `0016` skipped — no `0016_*.sql` file exists). All migrations are embedded directly into the `opendash-server` executable via `crate::storage::MIGRATOR` (`sqlx::migrate!("../../migrations")`) in [`storage/mod.rs:init_db`](../crates/opendash-server/src/storage/mod.rs) and applied automatically on startup.
+`cms/migrations/` holds the forward-only SQLite schema history for OpenDash CMS: `.sql` files numbered `0001` onward (with `0016` skipped — no `0016_*.sql` file exists). All migrations are embedded in leaf crate [`opendash-migrations`](../crates/opendash-migrations/src/lib.rs) via `sqlx::migrate!("../../migrations")` and applied in [`opendash_engine::storage::init_db`](../crates/opendash-engine/src/storage/mod.rs).
 
 | Group / Milestone | Migrations | Primary Tables & Schema Objects |
 | --- | --- | --- |
@@ -50,9 +50,9 @@
 
 ## Interface
 
-- **Embedded migrator:** [`storage/mod.rs:init_db`](../crates/opendash-server/src/storage/mod.rs) configures `SqliteConnectOptions` (`create_if_missing(true)`, `foreign_keys(true)`, `SqliteJournalMode::Wal`, `busy_timeout(5s)`), runs preflight checks, executes `sqlx::migrate!("../../migrations").run(&db)`, and seeds core blocks.
-- **Pre-migration hook:** [`storage/content.rs:preflight_builtin_key_collisions`](../crates/opendash-server/src/storage/content/mod.rs) validates built-in `post`/`page` descriptor keys before SQLx applies migration `0008`.
-- **Post-migration seed:** [`storage/page.rs:ensure_embedded_core_blocks`](../crates/opendash-server/src/storage/page/mod.rs) upserts `core`-owned rows in `builder_block_definitions`.
+- **Embedded migrator:** [`storage/mod.rs:init_db`](../crates/opendash-engine/src/storage/mod.rs) configures `SqliteConnectOptions` (`create_if_missing(true)`, `foreign_keys(true)`, `SqliteJournalMode::Wal`, `busy_timeout(5s)`), runs preflight checks, executes `opendash_migrations::migrator().run(&db)`, and seeds core blocks.
+- **Pre-migration hook:** [`storage/content.rs:preflight_builtin_key_collisions`](../crates/opendash-engine/src/storage/content/mod.rs) validates built-in `post`/`page` descriptor keys before SQLx applies migration `0008`.
+- **Post-migration seed:** [`storage/page.rs:ensure_embedded_core_blocks`](../crates/opendash-engine/src/storage/page/mod.rs) upserts `core`-owned rows in `builder_block_definitions`.
 - **Release manifest tracking:** [`build-release-linux.sh`](../scripts/build-release-linux.sh) hashes every `cms/migrations/*.sql` file into `release-manifest.json` (`migration_checksums`).
 
 ## Invariants
@@ -61,7 +61,7 @@
 - **Monotonic numbering:** Every new schema change must be added as the next sequential `NNNN_<snake_case>.sql` file (`0076_*` onward; `0016` remains permanently unused).
 - **Pre-existing ownership safety:** `preflight_builtin_key_collisions` must run before `0008` so user/theme/plugin-owned `post`/`page` descriptors are never overwritten during bootstrap.
 - **Database integrity enforcement:** Triggers (`content_entries_core_insert_draft`, `taxonomy_terms_parent_*`, `content_entries_pattern_private_*`, `content_entries_mark_has_been_published_*`, and `*_locale_*` triggers from `0047`) enforce domain invariants at the SQLite layer alongside `PRAGMA foreign_keys = ON`.
-- **Storage layering:** All runtime SQL queries (`sqlx::query*`) against these tables belong in `cms/crates/opendash-server/src/storage/`, per [CORE_FOUNDATION.md](../../docs/contracts/CORE_FOUNDATION.md).
+- **Storage layering:** All runtime SQL queries (`sqlx::query*`) against these tables belong in `cms/crates/opendash-engine/src/storage/`, per [CORE_FOUNDATION.md](../../docs/contracts/CORE_FOUNDATION.md).
 
 ## Side Effects
 

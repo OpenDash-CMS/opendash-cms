@@ -8,8 +8,7 @@ use std::{
     time::Duration,
 };
 
-#[path = "../../src/operations_worker_process.rs"]
-mod operations_worker_process;
+use opendash_engine::operations_worker_process;
 
 use reqwest::{Client, StatusCode};
 use serde_json::{Value, json};

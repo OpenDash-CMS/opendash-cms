@@ -1,5 +1,4 @@
-#[path = "../../src/template_sec/mod.rs"]
-mod template_sec;
+use opendash_template_sec::template_sec;
 
 use crate::current_packages as current;
 use std::{

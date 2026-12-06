@@ -1,0 +1,7 @@
+[package]
+name = "opendash-migrations"
+version = "0.1.1"
+edition = "2024"
+
+[dependencies]
+sqlx = { workspace = true }

@@ -47,10 +47,19 @@ mod l10n {
     impl std::error::Error for L10nError {}
 }
 
+fn compile_po_file(po_path: &PathBuf, out_mo: &PathBuf) {
+    println!("cargo:rerun-if-changed={}", po_path.display());
+    let po_text =
+        fs::read_to_string(po_path).unwrap_or_else(|e| panic!("read {}: {e}", po_path.display()));
+    let mo_bytes = l10n::compile_po_to_mo(&po_text)
+        .unwrap_or_else(|e| panic!("compile {} to .mo: {e}", po_path.display()));
+    if fs::read(out_mo).ok().as_deref() != Some(mo_bytes.as_slice()) {
+        fs::write(out_mo, mo_bytes).unwrap_or_else(|e| panic!("write {}: {e}", out_mo.display()));
+    }
+}
+
 fn main() {
     let manifest_dir = PathBuf::from(env::var("CARGO_MANIFEST_DIR").expect("CARGO_MANIFEST_DIR"));
-    let po_path = manifest_dir.join("../../l10n/vi.po");
-    println!("cargo:rerun-if-changed={}", po_path.display());
     for src in [
         "../opendash-core/src/l10n/catalog.rs",
         "../opendash-core/src/l10n/mo.rs",
@@ -63,12 +72,13 @@ fn main() {
         );
     }
 
-    let po_text = fs::read_to_string(&po_path).expect("read cms/l10n/vi.po");
-    let mo_bytes = l10n::compile_po_to_mo(&po_text).expect("compile cms/l10n/vi.po to .mo");
-
     let out_dir = PathBuf::from(env::var("OUT_DIR").expect("OUT_DIR"));
-    let out_mo = out_dir.join("vi.mo");
-    if fs::read(&out_mo).ok().as_deref() != Some(mo_bytes.as_slice()) {
-        fs::write(&out_mo, mo_bytes).expect("write OUT_DIR/vi.mo");
-    }
+    compile_po_file(
+        &manifest_dir.join("../../l10n/vi.po"),
+        &out_dir.join("vi.mo"),
+    );
+    compile_po_file(
+        &manifest_dir.join("../opendash-server/src/builtin_themes/opendash-starter/languages/opendash-starter-vi.po"),
+        &out_dir.join("opendash-starter-vi.mo"),
+    );
 }

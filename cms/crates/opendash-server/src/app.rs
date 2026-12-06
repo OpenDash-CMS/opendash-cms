@@ -79,6 +79,15 @@ use std::{path::PathBuf, sync::Arc};
 #[derive(Clone, Copy)]
 pub(crate) struct HostOriginRejected;
 
+impl axum::extract::FromRef<AppState> for crate::routes::public::PublicCspPolicy {
+    fn from_ref(state: &AppState) -> Self {
+        Self::from_runtime(
+            &state.runtime_config.portable,
+            state.recovery.is_safe_mode(),
+        )
+    }
+}
+
 pub fn build_router(state: AppState, expected_host: String) -> Router {
     let themes_root = state.coordinator.paths().themes_dir();
     build_router_with_themes_root(state, expected_host, themes_root)

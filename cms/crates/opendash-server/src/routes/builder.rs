@@ -277,7 +277,8 @@ mod block_schema_api_tests {
     #[test]
     fn schema_catalog_dto_never_serializes_render_template_source() {
         let schema: BlockSchema =
-            serde_json::from_str(include_str!("../builtin_blocks/spacer/block.json")).unwrap();
+            serde_json::from_str(opendash_embedded_assets::core_block_json("spacer").unwrap())
+                .unwrap();
         let response = BlockCatalogDto {
             items: vec![BlockCatalogItemDto {
                 block_id: schema.id.clone(),
