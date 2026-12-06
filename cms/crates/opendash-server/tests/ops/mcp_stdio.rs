@@ -65,14 +65,14 @@ fn mcp_stdio_initialize_resources_and_local_tools() {
     assert_eq!(responses[0]["result"]["protocolVersion"], "2024-11-05");
     assert_eq!(
         responses[1]["result"]["tools"].as_array().unwrap().len(),
-        15
+        17
     );
     assert_eq!(
         responses[2]["result"]["resources"]
             .as_array()
             .unwrap()
             .len(),
-        5
+        7
     );
     assert!(
         responses[3]["result"]["contents"][0]["text"]

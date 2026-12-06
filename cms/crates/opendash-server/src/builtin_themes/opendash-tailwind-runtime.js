@@ -4437,37 +4437,71 @@ input:where([type='button'], [type='reset'], [type='submit']),
 `,"utilities.css":`@tailwind utilities;
 `},_o=`/* Studio's public theme options override these defaults on rendered pages. */
 :root {
-  --od-token-color-primary: #2563eb;
-  --od-token-color-surface: #ffffff;
-  --od-token-color-surface-alt: #f8fafc;
-  --od-token-color-text: #0f172a;
-  --od-token-color-muted: #475569;
-  --od-token-color-border: #e2e8f0;
-  --od-token-font-heading: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-  --od-token-font-body: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --od-token-color-primary: var(--od-color-primary, #2563eb);
+  --od-token-color-primary-text: var(--od-color-primary-text, var(--od-color-primary_text, #ffffff));
+  --od-token-color-surface: var(--od-color-surface, #ffffff);
+  --od-token-color-surface-alt: var(--od-color-surface-alt, var(--od-color-surface_alt, #f8fafc));
+  --od-token-color-text: var(--od-color-text, var(--od-color-ink, #0f172a));
+  --od-token-color-muted: var(--od-color-muted, #475569);
+  --od-token-color-border: var(--od-color-border, #e2e8f0);
+  --od-token-color-contrast: var(--od-color-contrast, #0f172a);
+  --od-token-color-contrast-text: var(--od-color-contrast-text, var(--od-color-contrast_text, #f8fafc));
+  --od-token-font-heading: var(--od-font-heading, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif);
+  --od-token-font-body: var(--od-font-body, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif);
+  --od-token-radius-card: var(--od-radius-card, var(--od-radius-lg, 0.75rem));
+  --od-token-radius-button: var(--od-radius-button, var(--od-radius-md, 0.5rem));
+  --od-token-primary: var(--od-token-color-primary);
+  --od-token-accent: var(--od-color-accent, var(--od-token-color-primary));
+  --od-token-surface: var(--od-token-color-surface);
+  --od-token-surface-alt: var(--od-token-color-surface-alt);
+  --od-token-text: var(--od-token-color-text);
+  --od-token-muted: var(--od-token-color-muted);
+  --od-token-border: var(--od-token-color-border);
+  --od-token-contrast: var(--od-token-color-contrast);
+  --od-token-contrast-text: var(--od-token-color-contrast-text);
 }
 
-@theme {
+@theme inline {
   --color-od-primary: var(--od-token-color-primary);
+  --color-od-primary-text: var(--od-token-color-primary-text);
   --color-od-surface: var(--od-token-color-surface);
   --color-od-surface-alt: var(--od-token-color-surface-alt);
   --color-od-text: var(--od-token-color-text);
   --color-od-muted: var(--od-token-color-muted);
   --color-od-border: var(--od-token-color-border);
+  --color-od-contrast: var(--od-token-color-contrast);
+  --color-od-contrast-text: var(--od-token-color-contrast-text);
   --font-od-heading: var(--od-token-font-heading);
   --font-od-body: var(--od-token-font-body);
 }
 
 @layer base {
+  body {
+    background-color: var(--od-token-color-surface);
+    font-family: var(--od-token-font-body);
+    color: var(--od-token-color-text);
+    overflow-wrap: anywhere;
+  }
+
   .od-section {
     background-color: var(--od-sec-bg, transparent);
   }
 }
 
-body {
-  font-family: var(--od-token-font-body);
-  color: var(--od-token-color-text);
-  overflow-wrap: anywhere;
+@layer utilities {
+  .rounded-od-card {
+    border-radius: var(--od-token-radius-card);
+  }
+
+  .rounded-od-btn {
+    border-radius: var(--od-token-radius-button);
+  }
+
+  .od-text-display {
+    font-size: clamp(2.25rem, 4.5vw + 1rem, 4.5rem);
+    line-height: 1.08;
+    letter-spacing: -0.02em;
+  }
 }
 
 /* Preflight deliberately resets prose elements. Restore semantic formatting
@@ -4483,7 +4517,7 @@ body {
 .od-prose h1, .od-prose h2, .od-prose h3, .od-prose h4 {
   margin-top: 1.5em;
   margin-bottom: .55em;
-  color: var(--od-token-color-text);
+  color: inherit;
   font-family: var(--od-token-font-heading);
   font-weight: 700;
   line-height: 1.25;
@@ -4501,7 +4535,7 @@ body {
 .od-prose blockquote {
   border-left: 4px solid var(--od-token-color-primary);
   padding: .25rem 0 .25rem 1rem;
-  color: var(--od-token-color-muted);
+  color: color-mix(in srgb, currentColor 72%, transparent);
   font-style: italic;
 }
 .od-prose pre { overflow-x: auto; padding: 1rem; border-radius: .75rem; background: #0f172a; color: #f8fafc; }
@@ -4543,6 +4577,11 @@ body {
   width: auto;
 }
 
+.od-logo-strip-item img {
+  height: var(--od-logo-h, 32px);
+  width: auto;
+}
+
 .od-responsive-grid {
   grid-template-columns: repeat(var(--od-cols, 1), minmax(0, 1fr));
 }
@@ -4565,7 +4604,7 @@ body {
 .od-tabs-pills .od-tab[aria-selected="true"],
 .od-tabs-boxed .od-tab[aria-selected="true"] {
   background-color: var(--od-token-color-primary);
-  color: #ffffff;
+  color: var(--od-token-color-primary-text, #ffffff);
   border-radius: 0.5rem;
 }
 .od-tab:focus-visible {
@@ -4897,4 +4936,4 @@ dialog.od-popup-dialog:is([open]):where(:not([data-closing]))::backdrop {
 ${_o}
 ${t.join(`
 `)}
-`}function Zl(e){let t=document.documentElement;if(!t)return!1;let o=!1,n=s=>{let i=s.getAttribute("class");if(!i)return;let u=i.trim().split(/\s+/);for(let c of u)c&&!e.has(c)&&(e.add(c),o=!0)};n(t);let r=t.getElementsByTagName("*");for(let s=0;s<r.length;s+=1)n(r[s]);return o}function Xl(e){let t=e.replace(/^\.\//,"");return Vn[e]??Vn[t]??Vn[`tailwindcss/${t}`]??null}function Jl(){let e=document.head??document.documentElement;if(!e)return null;let t=document.querySelector(`style[${at}="1"]`);return t||(t=document.createElement("style"),t.setAttribute(at,"1"),e.appendChild(t)),t}async function Ql(){if(typeof document>"u"||!document.documentElement)return;let e=Gl(),t=Yl(e),o=!1;if(!Ke||Ke.sourceKey!==t){let i=await ot(e,{base:"/",loadStylesheet:async(u,c)=>{let d=Xl(u);if(d===null)throw new Error(`Unsupported stylesheet import in offline Tailwind runtime: ${u}`);return{path:u,base:c||"/",content:d}}});Ke={sourceKey:t,candidates:new Set,build:i.build},o=!0}let n=Zl(Ke.candidates);if(!o&&!n&&lt)return;let r=Ke.build(Array.from(Ke.candidates)),s=Jl();s&&r!==lt&&(s.textContent=r,lt=r)}function Tn(){return it=it.then(()=>Ql()).catch(e=>{console.warn("[opendash-tailwind-runtime] compile error:",e)}),it}function ea(){if(rt)return;rt=(typeof requestAnimationFrame=="function"?requestAnimationFrame:t=>window.setTimeout(()=>t(0),16))(()=>{rt=0,Tn()})}function na(){let e=document.documentElement;if(!e||typeof MutationObserver>"u")return;new MutationObserver(o=>{for(let n of o)if(!(n.target instanceof Element&&n.target.getAttribute(at)==="1")){ea();return}}).observe(e,{subtree:!0,childList:!0,attributes:!0,attributeFilter:["class","type"],characterData:!0})}typeof window<"u"&&(window.__odTailwindRuntime={rebuild:Tn},Tn(),document.readyState==="loading"&&document.addEventListener("DOMContentLoaded",()=>{Tn()}),na());})();
+`}function Zl(e){let t=document.documentElement;if(!t)return!1;let o=!1,n=s=>{let i=s.getAttribute("class");if(!i)return;let u=i.trim().split(/\s+/);for(let c of u)c&&!e.has(c)&&(e.add(c),o=!0)};n(t);let r=t.getElementsByTagName("*");for(let s=0;s<r.length;s+=1)n(r[s]);return o}function Xl(e){let t=e.replace(/^\.\//,"");return Vn[e]??Vn[t]??Vn[`tailwindcss/${t}`]??null}function Jl(){let e=document.head??document.documentElement;if(!e)return null;let t=document.querySelector(`style[${at}="1"]`);if(!t){t=document.createElement("style"),t.setAttribute(at,"1");let o=e.querySelector('style#od-theme-tokens, link[rel="stylesheet"]');o?e.insertBefore(t,o):e.appendChild(t)}return t}async function Ql(){if(typeof document>"u"||!document.documentElement)return;let e=Gl(),t=Yl(e),o=!1;if(!Ke||Ke.sourceKey!==t){let i=await ot(e,{base:"/",loadStylesheet:async(u,c)=>{let d=Xl(u);if(d===null)throw new Error(`Unsupported stylesheet import in offline Tailwind runtime: ${u}`);return{path:u,base:c||"/",content:d}}});Ke={sourceKey:t,candidates:new Set,build:i.build},o=!0}let n=Zl(Ke.candidates);if(!o&&!n&&lt)return;let r=Ke.build(Array.from(Ke.candidates)),s=Jl();s&&r!==lt&&(s.textContent=r,lt=r)}function Tn(){return it=it.then(()=>Ql()).catch(e=>{console.warn("[opendash-tailwind-runtime] compile error:",e)}),it}function ea(){if(rt)return;rt=(typeof requestAnimationFrame=="function"?requestAnimationFrame:t=>window.setTimeout(()=>t(0),16))(()=>{rt=0,Tn()})}function na(){let e=document.documentElement;if(!e||typeof MutationObserver>"u")return;new MutationObserver(o=>{for(let n of o)if(!(n.target instanceof Element&&n.target.getAttribute(at)==="1")){ea();return}}).observe(e,{subtree:!0,childList:!0,attributes:!0,attributeFilter:["class","type"],characterData:!0})}typeof window<"u"&&(window.__odTailwindRuntime={rebuild:Tn},Tn(),document.readyState==="loading"&&document.addEventListener("DOMContentLoaded",()=>{Tn()}),na());})();

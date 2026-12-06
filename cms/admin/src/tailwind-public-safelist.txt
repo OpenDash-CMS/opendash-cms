@@ -144,3 +144,13 @@ lg:columns-1 lg:columns-2 lg:columns-3 lg:columns-4 lg:columns-5 lg:columns-6
 break-inside-avoid mb-2 mb-4 mb-6 text-amber-500
 md:justify-start md:justify-center md:justify-end lg:justify-start lg:justify-center lg:justify-end
 grayscale hover:grayscale-0
+# Universal Builder Token-First Surfaces & Typography
+bg-od-contrast text-od-contrast-text border-od-contrast text-od-primary-text
+bg-od-primary/10 bg-od-primary/15 border-od-primary/30 bg-od-surface/90
+border-y border-t sticky top-0 z-40 backdrop-blur-md
+py-8 py-12 py-16 py-24 py-32 md:py-12 md:py-16 md:py-24 md:py-32
+max-w-3xl font-normal font-medium font-semibold font-bold font-extrabold
+rounded-od-card rounded-od-btn od-text-display
+bg-emerald-500/10 border-emerald-500/30 bg-amber-500/10 border-amber-500/30
+divide-y md:divide-y-0 md:divide-x divide-od-border ring-2 ring-od-primary
+gap-x-10 gap-y-6 px-2.5 py-0.5 px-3.5 px-8 text-xs text-lg

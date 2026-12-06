@@ -34909,3 +34909,302 @@ msgstr "od_query: trường '{0}' yêu cầu bộ lọc kiểu chuỗi."
 #: server:error:theme_api.batch_entry_mode_invalid_v2
 msgid "Batch entry '{0}' must specify exactly one of `content`, `content_base64`, or `delete: true`."
 msgstr "Mục batch '{0}' phải chỉ định đúng một trong `content`, `content_base64` hoặc `delete: true`."
+
+msgctxt "builder.studio_field_controls"
+msgid "Contrast Text"
+msgstr "Chữ tương phản"
+
+msgctxt "builder.studio_field_controls"
+msgid "Contrast"
+msgstr "Nền tương phản"
+
+msgid "5XL"
+msgstr "5XL"
+
+msgid "6XL"
+msgstr "6XL"
+
+msgid "Add feature"
+msgstr "Thêm tính năng"
+
+msgid "Add logo"
+msgstr "Thêm logo"
+
+msgid "Add metric"
+msgstr "Thêm chỉ số"
+
+msgid "Author Name"
+msgstr "Tên tác giả"
+
+msgid "Author Role"
+msgstr "Chức vụ"
+
+msgid "Avatar Image"
+msgstr "Ảnh đại diện"
+
+msgid "Badge Text"
+msgstr "Nội dung huy hiệu"
+
+msgid "Brand Badge (Optional)"
+msgstr "Huy hiệu thương hiệu (tùy chọn)"
+
+msgid "Brand Name"
+msgstr "Tên thương hiệu"
+
+msgid "Brand Primary"
+msgstr "Màu chính thương hiệu"
+
+msgid "Button Label Override"
+msgstr "Nhãn nút hiển thị"
+
+msgid "Caption (Optional)"
+msgstr "Chú thích (tùy chọn)"
+
+msgid "Center Container"
+msgstr "Căn giữa khung chứa"
+
+msgid "Centered Flex Row"
+msgstr "Hàng căn giữa linh hoạt"
+
+msgid "Color Tone"
+msgstr "Tông màu"
+
+msgid "Company"
+msgstr "Công ty / Tổ chức"
+
+msgid "Content Align"
+msgstr "Căn lề nội dung"
+
+msgid "Content Layout"
+msgstr "Bố cục nội dung"
+
+msgid "Contrast Dark"
+msgstr "Tối tương phản"
+
+msgid "Contrast Surface"
+msgstr "Nền tương phản"
+
+msgid "Contrast"
+msgstr "Tương phản"
+
+msgid "Default Icon"
+msgstr "Biểu tượng mặc định"
+
+msgid "Description (Optional)"
+msgstr "Mô tả (tùy chọn)"
+
+msgid "Display Fluid"
+msgstr "Tiêu đề cỡ lớn (Display)"
+
+msgid "Divided Bar"
+msgstr "Thanh chia cột"
+
+msgid "Dynamic Query"
+msgstr "Truy vấn động"
+
+msgid "Editorial Quote"
+msgstr "Trích dẫn biên tập"
+
+msgid "Elevated"
+msgstr "Nổi bóng"
+
+msgid "Enter a public Url/Link/EntryRef option key (e.g. primary_cta, social_linkedin)."
+msgstr "Nhập khóa option công khai kiểu Url/Link/EntryRef (ví dụ: primary_cta, social_linkedin)."
+
+msgid "Extra Bold"
+msgstr "Rất đậm"
+
+msgid "Extra Large (56rem)"
+msgstr "Rất lớn (56rem)"
+
+msgid "Eyebrow Label"
+msgstr "Nhãn tiêu đề phụ"
+
+msgid "Feature List"
+msgstr "Danh sách tính năng"
+
+msgid "Feature Title"
+msgstr "Tên tính năng"
+
+msgid "Featured Highlight"
+msgstr "Nổi bật"
+
+msgid "Features"
+msgstr "Tính năng"
+
+msgid "Font Weight"
+msgstr "Độ đậm chữ"
+
+msgid "Full Pill"
+msgstr "Bo tròn viên thuốc"
+
+msgid "Grid Columns"
+msgstr "Số cột lưới"
+
+msgid "Highlight Border"
+msgstr "Viền nhấn nổi bật"
+
+msgid "Hover Effect"
+msgstr "Hiệu ứng di chuột"
+
+msgid "Hover Pills"
+msgstr "Viên thuốc khi di chuột"
+
+msgid "Icon Style"
+msgstr "Kiểu biểu tượng"
+
+msgid "Inverse Logo (Dark Header)"
+msgstr "Logo đảo màu (nền tối)"
+
+msgid "Large (48rem)"
+msgstr "Lớn (48rem)"
+
+msgid "Layout Variant"
+msgstr "Biến thể bố cục"
+
+msgid "Lead Paragraph"
+msgstr "Đoạn mở đầu nổi bật"
+
+msgid "Link Source"
+msgstr "Nguồn liên kết"
+
+msgid "Link Style"
+msgstr "Kiểu liên kết"
+
+msgid "Link URL (Optional)"
+msgstr "URL liên kết (tùy chọn)"
+
+msgid "Logo Image (Optional)"
+msgstr "Ảnh logo (tùy chọn)"
+
+msgid "Logo Strip"
+msgstr "Dải logo"
+
+msgid "Logos"
+msgstr "Logo đối tác"
+
+msgid "Manual Selection"
+msgstr "Chọn thủ công"
+
+msgid "Medium (42rem)"
+msgstr "Trung bình (42rem)"
+
+msgid "Metric Value"
+msgstr "Giá trị chỉ số"
+
+msgid "Metrics"
+msgstr "Các chỉ số"
+
+msgid "Mobile Button Style"
+msgstr "Kiểu nút trên di động"
+
+msgid "Monochrome Logos (Color on Hover)"
+msgstr "Logo đơn sắc (hiện màu khi di chuột)"
+
+msgid "Muted"
+msgstr "Trung tính dịu"
+
+msgid "Narrow (36rem)"
+msgstr "Hẹp (36rem)"
+
+msgid "Narrow Container"
+msgstr "Khung hẹp"
+
+msgid "Open in New Tab"
+msgstr "Mở trong tab mới"
+
+msgid "Pinned Entries"
+msgstr "Bài viết ghim sẵn"
+
+msgid "Plain Links"
+msgstr "Liên kết thuần"
+
+msgid "Plain"
+msgstr "Thuần văn bản"
+
+msgid "Public Option Key"
+msgstr "Khóa Option công khai"
+
+msgid "Query Mode"
+msgstr "Chế độ truy vấn"
+
+msgid "Quote"
+msgstr "Nội dung trích dẫn"
+
+msgid "Regular"
+msgstr "Thường"
+
+msgid "Responsive Grid"
+msgstr "Lưới đáp ứng"
+
+msgid "Semibold"
+msgstr "Đậm vừa"
+
+msgid "Simple"
+msgstr "Đơn giản"
+
+msgid "Small (36rem)"
+msgstr "Nhỏ (36rem)"
+
+msgid "Soft Badge"
+msgstr "Huy hiệu nền dịu"
+
+msgid "Solid Accent"
+msgstr "Nền nhấn đặc"
+
+msgid "Split Row"
+msgstr "Chia hai cột"
+
+msgid "Stacked"
+msgstr "Xếp chồng dọc"
+
+msgid "Star Rating (0 = Hidden)"
+msgstr "Đánh giá sao (0 = Ẩn)"
+
+msgid "Stats Row"
+msgstr "Dải số liệu"
+
+msgid "Sticky Header"
+msgstr "Ghim đầu trang"
+
+msgid "Style Variant"
+msgstr "Biến thể kiểu"
+
+msgid "Subtle Lift"
+msgstr "Nâng nhẹ"
+
+msgid "Subtle Pill"
+msgstr "Viên thuốc nền dịu"
+
+msgid "Subtle"
+msgstr "Dịu nhẹ"
+
+msgid "Surface Alt"
+msgstr "Nền phụ"
+
+msgid "Surface Tone"
+msgstr "Tông màu nền"
+
+msgid "Testimonial"
+msgstr "Cảm nhận khách hàng"
+
+msgid "Text Link"
+msgstr "Liên kết chữ"
+
+msgid "Theme / Site Option"
+msgstr "Option của Theme / Website"
+
+msgid "Theme Default"
+msgstr "Mặc định của Theme"
+
+msgid "Top & Bottom"
+msgstr "Trên & Dưới"
+
+msgid "Use Inverse Logo"
+msgstr "Dùng logo đảo màu"
+
+msgid "Vertical Rhythm"
+msgstr "Khoảng đệm dọc"
+
+msgid "Wide (56rem)"
+msgstr "Rộng (56rem)"

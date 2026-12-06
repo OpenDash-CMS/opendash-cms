@@ -352,6 +352,23 @@ fn clean_field_map_with_root(
                     }
                 }
             }
+            FieldType::Text => {
+                if is_block
+                    && let Some(bad_vals) = ctx
+                        .missing_dynamic
+                        .get(&(field_path.as_str(), "theme_options"))
+                    && let Some(val) = values.get_mut(spec.key.as_str())
+                    && val
+                        .as_str()
+                        .map(str::trim)
+                        .is_some_and(|raw| bad_vals.contains(raw))
+                {
+                    *val = Value::String(String::new());
+                    if un_emptiable {
+                        return false;
+                    }
+                }
+            }
             FieldType::Group => {
                 if let Some(Value::Object(obj)) = values.get_mut(spec.key.as_str()) {
                     let mut sub_map: BTreeMap<String, Value> =

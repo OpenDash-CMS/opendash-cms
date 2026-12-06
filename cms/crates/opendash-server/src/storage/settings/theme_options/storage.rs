@@ -400,3 +400,103 @@ pub async fn put_theme_options_for_locale(
         }
     }
 }
+
+#[derive(Debug, Clone)]
+pub enum DesignTokensOverrideOutcome {
+    Saved {
+        version: i64,
+        tokens: opendash_core::theme::ThemeDesignTokens,
+    },
+    Stale,
+}
+
+pub async fn get_design_tokens_override(
+    db: &SqlitePool,
+) -> ApiResult<(i64, opendash_core::theme::ThemeDesignTokens)> {
+    let version: i64 =
+        sqlx::query_scalar("SELECT version FROM site_global_option_version WHERE id = 1")
+            .fetch_optional(db)
+            .await?
+            .unwrap_or(1);
+    let raw: Option<String> = sqlx::query_scalar(
+        "SELECT value_json FROM site_global_option_values WHERE option_key = '_design_tokens_override'",
+    )
+    .fetch_optional(db)
+    .await?;
+    let tokens = raw
+        .and_then(|s| serde_json::from_str::<opendash_core::theme::ThemeDesignTokens>(&s).ok())
+        .unwrap_or_default();
+    Ok((version, tokens))
+}
+
+pub async fn put_design_tokens_override(
+    db: &SqlitePool,
+    expected_version: i64,
+    raw_tokens: serde_json::Value,
+) -> ApiResult<DesignTokensOverrideOutcome> {
+    let parsed: opendash_core::theme::ThemeDesignTokens =
+        serde_json::from_value(raw_tokens).map_err(|err| ApiError::bad_request(err.to_string()))?;
+    parsed.validate().map_err(ApiError::bad_request)?;
+
+    let mut tx = db.begin().await?;
+    let current_ver: Option<i64> =
+        sqlx::query_scalar("SELECT version FROM site_global_option_version WHERE id = 1")
+            .fetch_optional(&mut *tx)
+            .await?;
+    let next_ver = match current_ver {
+        None => {
+            if expected_version != 1 {
+                return Ok(DesignTokensOverrideOutcome::Stale);
+            }
+            sqlx::query("INSERT INTO site_global_option_version (id, version) VALUES (1, 2)")
+                .execute(&mut *tx)
+                .await?;
+            2
+        }
+        Some(ver) => {
+            if ver != expected_version {
+                return Ok(DesignTokensOverrideOutcome::Stale);
+            }
+            let res = sqlx::query(
+                "UPDATE site_global_option_version
+                 SET version = version + 1,
+                     updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
+                 WHERE id = 1 AND version = ?",
+            )
+            .bind(expected_version)
+            .execute(&mut *tx)
+            .await?;
+            if res.rows_affected() != 1 {
+                return Ok(DesignTokensOverrideOutcome::Stale);
+            }
+            ver + 1
+        }
+    };
+
+    if parsed.is_empty() {
+        sqlx::query(
+            "DELETE FROM site_global_option_values WHERE option_key = '_design_tokens_override'",
+        )
+        .execute(&mut *tx)
+        .await?;
+    } else {
+        let v_json = serde_json::to_string(&parsed)?;
+        sqlx::query(
+            "INSERT INTO site_global_option_values (option_key, value_json, updated_at)
+             VALUES ('_design_tokens_override', ?, strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
+             ON CONFLICT(option_key) DO UPDATE SET
+                 value_json = excluded.value_json,
+                 updated_at = excluded.updated_at",
+        )
+        .bind(v_json)
+        .execute(&mut *tx)
+        .await?;
+    }
+
+    tx.commit().await?;
+    crate::cache::SiteCacheEpoch::global().bump();
+    Ok(DesignTokensOverrideOutcome::Saved {
+        version: next_ver,
+        tokens: parsed,
+    })
+}

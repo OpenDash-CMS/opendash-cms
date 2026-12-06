@@ -1,5 +1,4 @@
 /* Starter theme surfaces + Builder layout. The public Tailwind v4 bundle owns utilities. */
-:root { color-scheme: light; --od-token-color-primary: #2563eb; --od-token-color-surface: #ffffff; --od-token-color-surface-alt: #f8fafc; --od-token-color-text: #0f172a; --od-token-color-muted: #475569; --od-token-color-border: #e2e8f0; }
 .od-entry-content .builder-section { width: 100%; }
 .od-entry-content .builder-row { display: flex; flex-wrap: wrap; gap: 1.5rem; }
 .od-entry-content .builder-column { min-width: 0; flex: 1 1 240px; }

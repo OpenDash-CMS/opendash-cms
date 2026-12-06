@@ -40,6 +40,10 @@
       "label": "Content Width",
       "options": [
         {
+          "value": "narrow",
+          "label": "Narrow Container"
+        },
+        {
           "value": "boxed",
           "label": "Medium Container"
         },
@@ -68,6 +72,101 @@
       "key": "bleed",
       "label": "Full-Bleed (Edge to Edge)",
       "default": false
+    },
+    {
+      "type": "select",
+      "key": "surface",
+      "label": "Surface",
+      "options": [
+        {
+          "value": "default",
+          "label": "Default"
+        },
+        {
+          "value": "surface",
+          "label": "Surface"
+        },
+        {
+          "value": "alt",
+          "label": "Surface Alt"
+        },
+        {
+          "value": "brand",
+          "label": "Brand"
+        },
+        {
+          "value": "contrast",
+          "label": "Contrast"
+        }
+      ],
+      "default": "default"
+    },
+    {
+      "type": "select",
+      "key": "spacing_y",
+      "label": "Vertical Rhythm",
+      "options": [
+        {
+          "value": "none",
+          "label": "None"
+        },
+        {
+          "value": "sm",
+          "label": "Small"
+        },
+        {
+          "value": "md",
+          "label": "Medium"
+        },
+        {
+          "value": "lg",
+          "label": "Large"
+        },
+        {
+          "value": "xl",
+          "label": "Extra Large"
+        }
+      ],
+      "default": "none"
+    },
+    {
+      "type": "select",
+      "key": "border",
+      "label": "Border",
+      "options": [
+        {
+          "value": "none",
+          "label": "None"
+        },
+        {
+          "value": "top",
+          "label": "Top"
+        },
+        {
+          "value": "bottom",
+          "label": "Bottom"
+        },
+        {
+          "value": "both",
+          "label": "Top & Bottom"
+        }
+      ],
+      "default": "none"
+    },
+    {
+      "type": "boolean",
+      "key": "sticky",
+      "label": "Sticky Header",
+      "default": false,
+      "conditions": [
+        [
+          {
+            "field": "tag",
+            "op": "eq",
+            "value": "header"
+          }
+        ]
+      ]
     },
     {
       "type": "radio_buttons",

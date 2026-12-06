@@ -84,7 +84,12 @@ function ensureOutputStyleElement(): HTMLStyleElement | null {
   if (!el) {
     el = document.createElement('style');
     el.setAttribute(OUTPUT_ATTR, '1');
-    host.appendChild(el);
+    const anchor = host.querySelector('style#od-theme-tokens, link[rel="stylesheet"]');
+    if (anchor) {
+      host.insertBefore(el, anchor);
+    } else {
+      host.appendChild(el);
+    }
   }
   return el;
 }

@@ -11,7 +11,7 @@ Catches common AI theme-generation pitfalls before or alongside `opendash check 
 - `template-part/*.html` no `<!doctype>`/`<html>` + `"blocks"` part format check
 - `templates/plugins/<plugin_id>/*.html` package ID, subpath safety, no `od:layout`, and zero CDN check
 - `patterns/*.json` naming, schema, and all 22 `ThemePattern`-disallowed `core/*` blocks
-- Package ceilings (`64 MiB` ZIP, `4096` files, `128 MiB`, `100x` ratio), case-folding collisions, `icons/*.svg` (`128 KiB`, max `1024`),
+- Asset path grammar (`valid_theme_asset_path`), unauthorized external CDN asset loads, package ceilings (`64 MiB` ZIP, `4096` files, `128 MiB`, `100x` ratio), case-folding collisions, `icons/*.svg` (`128 KiB`, max `1024`),
   `.gltf`/`.json`/`.webmanifest`/`.map` JSON syntax, SVG XSS sanitization, and binary polyglot rejection
 
 Usage:

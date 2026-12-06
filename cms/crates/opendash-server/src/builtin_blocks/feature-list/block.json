@@ -1,0 +1,104 @@
+{
+  "schema_version": 1,
+  "id": "core/feature-list",
+  "title": "Feature List",
+  "category": "marketing",
+  "icon": "check-circle",
+  "render": "render.html",
+  "supports_children": false,
+  "allowed_contexts": [
+    "*",
+    "!loop_item"
+  ],
+  "fields": [
+    {
+      "type": "range",
+      "key": "columns",
+      "label": "Columns",
+      "min": 1,
+      "max": 4,
+      "step": 1,
+      "default": 2,
+      "responsive": true,
+      "css_var": "--od-cols"
+    },
+    {
+      "type": "icon",
+      "key": "icon_default",
+      "label": "Default Icon",
+      "default": "check"
+    },
+    {
+      "type": "select",
+      "key": "variant",
+      "label": "Style Variant",
+      "options": [
+        {
+          "value": "simple",
+          "label": "Simple"
+        },
+        {
+          "value": "cards",
+          "label": "Cards"
+        },
+        {
+          "value": "compact",
+          "label": "Compact"
+        }
+      ],
+      "default": "simple"
+    },
+    {
+      "type": "repeater",
+      "key": "items",
+      "label": "Features",
+      "min_items": 1,
+      "max_items": 16,
+      "button_label": "Add feature",
+      "item_label_field": "title",
+      "default": [
+        {
+          "icon": "check",
+          "title": "Token-First Design System",
+          "description": "Adapt colors, typography, and radii globally from theme design_tokens."
+        },
+        {
+          "icon": "check",
+          "title": "Single Binary Performance",
+          "description": "Fast SSR and SQLite reads with zero external runtime dependencies."
+        }
+      ],
+      "fields": [
+        {
+          "type": "icon",
+          "key": "icon",
+          "label": "Icon (Optional)"
+        },
+        {
+          "type": "text",
+          "key": "title",
+          "label": "Feature Title",
+          "required": true,
+          "max_chars": 120,
+          "default": "Feature Title"
+        },
+        {
+          "type": "textarea",
+          "key": "description",
+          "label": "Description (Optional)",
+          "rows": 2,
+          "max_chars": 400,
+          "default": ""
+        }
+      ]
+    },
+    {
+      "type": "spacing",
+      "key": "padding",
+      "label": "Padding",
+      "property": "padding",
+      "unit": "px",
+      "responsive": true
+    }
+  ]
+}
