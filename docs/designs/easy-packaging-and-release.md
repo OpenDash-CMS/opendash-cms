@@ -3,7 +3,7 @@
 - **Status:** Verified
 - **Approved By:** Owner
 - **Approval Evidence:** Owner chat approval ("chốt", 2026-12-06)
-- **Goldfish Review:** 4-agent swarm (`egm-design`, `egm-codebase-details`, `egm-implementation-readiness`, `egm-structural`) · 2 rounds · 0 Blocker/Major remaining · 2026-12-06 · baseline `c8083be7` ([report](reviews/easy-packaging-and-release/goldfish_review_report.md))
+- **Goldfish Review:** 4-agent swarm (`egm-design`, `egm-codebase-details`, `egm-implementation-readiness`, `egm-structural`) · 2 rounds · 0 Blocker/Major remaining · 2026-12-06 · baseline `c8083be7` (report *(lịch sử review trong Git)*)
 - **Author:** Nova / Elephant
 - **Created:** 2026-12-06
 - **Baseline SHA:** `c8083be7`

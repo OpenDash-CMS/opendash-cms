@@ -10,7 +10,7 @@
 - **Migrations:** `0` (zero SQL schema changes; zero new `sqlite_schema` objects)
 - **New Dependencies:** `0` (zero new Rust crates or npm packages)
 - **Feature Branch:** `feat/live-editable-themes`
-- **Goldfish Review:** Round 1 & Round 2 Resolved (`egm-design`, `egm-codebase-details`, `egm-implementation-readiness`, `egm-structural` against `6126d3f9a`) — tất cả Blocker/Major đã được đóng (`0` Blocker/Major còn lại ở `egm-design`, `egm-implementation-readiness`, `egm-structural`, và 2 điểm cuối của `egm-codebase-details` đã chốt đồng bộ ngay sau vòng 2). · [Review report](reviews/live-editable-auto-discovered-themes/goldfish_review_report.md)
+- **Goldfish Review:** Round 1 & Round 2 Resolved (`egm-design`, `egm-codebase-details`, `egm-implementation-readiness`, `egm-structural` against `6126d3f9a`) — tất cả Blocker/Major đã được đóng (`0` Blocker/Major còn lại ở `egm-design`, `egm-implementation-readiness`, `egm-structural`, và 2 điểm cuối của `egm-codebase-details` đã chốt đồng bộ ngay sau vòng 2). · Review report *(lịch sử review trong Git)*
 
 ---
 

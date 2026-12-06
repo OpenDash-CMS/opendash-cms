@@ -12,7 +12,7 @@
 
 Gói plugin cài đặt vào OpenDash (dạng `.zip` qua Admin API hoặc thư mục/ZIP qua CLI) phải tuân thủ nghiêm ngặt các giới hạn an toàn:
 
-1. **Các file được hỗ trợ trong gói (`cms/crates/opendash-server/src/plugin/package.rs`):**
+1. **Các file được hỗ trợ trong gói (`cms/crates/opendash-engine/src/plugin/package.rs`):**
    - `manifest.json` (bắt buộc, tối đa `64 KiB` — `MAX_MANIFEST_BYTES`): Định danh, phiên bản, phạm vi quyền, hooks/filters, actions, declarations và `settings_schema`.
    - `plugin.wasm` **hoặc** `plugin.js` (bắt buộc đúng 1 entrypoint khớp `manifest.entrypoint`, tối đa `2 MiB` — `MAX_WASM_BYTES`): Module WebAssembly (`wasm32-unknown-unknown`) hoặc script JavaScript ES2024 chạy zero-build trên `boa_engine = "=0.22.0"` dùng API `globalThis.od.*` (`cms/sdk/js/opendash.d.ts`). Theme V1 có thể đặt tùy chọn `functions.js` ở root khớp trường `functions` trong `theme.json`.
    - `README.md` (tùy chọn).
@@ -135,7 +135,7 @@ Gói plugin cài đặt vào OpenDash (dạng `.zip` qua Admin API hoặc thư m
 
 ## 4. Binary Worker IPC Framing & Ma trận 21 Host Operations (`HostPolicy`)
 
-- **Worker IPC Framing (`cms/crates/opendash-server/src/plugin/worker.rs`, `plugin/runtime/`):**
+- **Worker IPC Framing (`cms/crates/opendash-engine/src/plugin/worker.rs`, `plugin/runtime/`):**
   - Tiến trình con `--plugin-worker` hỗ trợ cả framing đơn phát `\x00ODIPC2\x00` lẫn persistent worker pool `--persistent` (`\x00ODIPC3\x00`, max `256` calls / idle `300s`, Jetsam `256 MiB`, cache compile JS/Wasm <= `16 MiB`, evict tức thì khi timeout/crash/reload/disable/uninstall), truyền frame **binary `u32 LE` length prefix + UTF-8 JSON payload** (`MAX_IPC_FRAME_BYTES = 8 MiB`, `MAX_JS_OUTPUT_BYTES = 6 MiB`, `MAX_HOST_CALLS = 512`, deadline `15s` chuẩn).
   - Worker không giữ `SqlitePool`; mọi `HostReadRequest` (`kv_get`, `kv_list`, `content_get`, `content_list`, `content_trash_get`, `content_trash_list`, `taxonomy_list`, `media_get`, `site_options_get`, `plugin_settings_get`, `plugin_secret_get`, `l10n_translate`, `l10n_translate_batch`) đi qua `WorkerToHostFrame::ReadRequest` / `HostToWorkerFrame::ReadResponse` về Host chính chịu kiểm soát `HostPolicy` và `Actor`/`Principal`.
 

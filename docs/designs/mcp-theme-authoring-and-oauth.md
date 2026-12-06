@@ -8,7 +8,7 @@
 - **Baseline:** `origin/main@7e4b6850` (migrations `0001`–`0074` incl. `0074_contact_form_google_sheets.sql`)
 - **Migrations:** `1` (reserved `0075_oauth_mcp_clients.sql`, `+11` `sqlite_schema` objects including `sqlite_autoindex_*` — within `1,024` schema budget)
 - **New Dependencies:** `0` (reuses `axum`, `serde_json`, `sha2`, `base64`, `url`, `sqlx` already in `cms/Cargo.toml`)
-- **Goldfish Review:** Round 1 (`egm-design`, `egm-implementation-readiness` · 2026-12-04 · `origin/main@044f066f`) — 2 Blockers, 6 Majors, 3 Minors, 2 Nits all resolved; 0 remaining Blocker/Major ([report](reviews/mcp-theme-authoring-and-oauth/goldfish_review_report.md))
+- **Goldfish Review:** Round 1 (`egm-design`, `egm-implementation-readiness` · 2026-12-04 · `origin/main@044f066f`) — 2 Blockers, 6 Majors, 3 Minors, 2 Nits all resolved; 0 remaining Blocker/Major (report *(lịch sử review trong Git)*)
 - **Related:** [PRODUCT_REQUIREMENTS.md](../product/PRODUCT_REQUIREMENTS.md) · [CORE_FOUNDATION.md](../contracts/CORE_FOUNDATION.md) · [M8_WRITER_INVENTORY.md](../contracts/M8_WRITER_INVENTORY.md) · [agent-api-v1-and-mcp-v2.md](agent-api-v1-and-mcp-v2.md) · [live-editable-auto-discovered-themes.md](live-editable-auto-discovered-themes.md)
 
 ---

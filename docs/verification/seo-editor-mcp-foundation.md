@@ -4,7 +4,7 @@ Date:2026-12-03. Branch:`feat/seo-editor-mcp-foundation`. Owner authorized all f
 
 ## Large-site follow-up (0072)
 
-The receipts below describe the original five-group baseline before0072. The approved [large-site amendment](../designs/large-site-sitemap-index.md) replaces the synchronous/persisted whole-plan cache with a transactional durable prepared index; old cache tests and old scale503 observations are historical. Current amendment evidence,384-object schema usage and final qualification limits are recorded separately in [large-site verification](large-site-sitemap-index.md), with [independent implementation review](../designs/reviews/seo-editor-mcp-foundation/large_site_sitemap_implementation_review.md). Current merge authorization/qualification limits are recorded in the large-site report.
+The receipts below describe the original five-group baseline before0072. The approved [large-site amendment](../designs/large-site-sitemap-index.md) replaces the synchronous/persisted whole-plan cache with a transactional durable prepared index; old cache tests and old scale503 observations are historical. Current amendment evidence,384-object schema usage and final qualification limits are recorded separately in [large-site verification](large-site-sitemap-index.md), with independent implementation review *(lịch sử review trong Git)*. Current merge authorization/qualification limits are recorded in the large-site report.
 
 ## Delivered scope
 
@@ -69,7 +69,7 @@ This is a material cold-path capacity limitation on this test environment, not e
 
 ## Goldfish and remaining boundaries
 
-[Final implementation review](../designs/reviews/seo-editor-mcp-foundation/final_implementation_review.md): two independent fresh-context reviewers, targeted follow-ups,0 remaining Blocker/Major. The six earlier implementation Major findings remain closed in the [earlier report](../designs/reviews/seo-editor-mcp-foundation/implementation_goldfish_review_report.md). Review is separate from actual runtime receipts.
+Final implementation review *(lịch sử review trong Git)*: two independent fresh-context reviewers, targeted follow-ups,0 remaining Blocker/Major. The six earlier implementation Major findings remain closed in the earlier report *(lịch sử review trong Git)*. Review is separate from actual runtime receipts.
 
 NOT RUN: Tier2 release workspace campaign; Windows/Linux native/browser qualification; large-backup capacity project; deployment/demo rollout; merge. CodeGraph indexing was attempted but its engine is absent; no engine/dependency was installed. The intentional theme test `actual_old_new_old_binary_roundtrip_preserves_data_and_cas` remains ignored because its external legacy binary is unavailable. Production-source `7d2014950`, test-only startup checkpoint `d2b2c219f`; subsequent closure changes documentation only. Final-binary browser receipt is recorded below.
 
@@ -85,4 +85,4 @@ Required standards/self-tests, plans/self-tests, agent-artifact, formatting and 
 
 ## Historical design-only large-site follow-up (superseded by0072 above)
 
-Owner requested research after the cold10k/100k503 result. The [large-site sitemap draft](../designs/large-site-sitemap-index.md) proposes a persistent derived index, transactional invalidation, incremental background refresh and explicit freshness/error semantics. [Goldfish](../designs/reviews/seo-editor-mcp-foundation/large_site_sitemap_review.md) completed two design/readiness rounds with0 remaining Blocker/Major. This follow-up changes documentation only; it does not repair or rebenchmark the runtime limit reported above. Its acceptance targets and migration0072 are not implemented or authorized.
+Owner requested research after the cold10k/100k503 result. The [large-site sitemap draft](../designs/large-site-sitemap-index.md) proposes a persistent derived index, transactional invalidation, incremental background refresh and explicit freshness/error semantics. Goldfish *(lịch sử review trong Git)* completed two design/readiness rounds with0 remaining Blocker/Major. This follow-up changes documentation only; it does not repair or rebenchmark the runtime limit reported above. Its acceptance targets and migration0072 are not implemented or authorized.

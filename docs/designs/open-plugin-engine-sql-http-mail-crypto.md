@@ -3,7 +3,7 @@
 - **Status:** Implemented
 - **Approved By:** Owner (Autonomous overnight 3-package directive, 2026-12-05)
 - **Approval Evidence:** Owner confirmed full autonomous execution for Packages 1–3 in chat on 2026-12-05 ("triển khai các gói này cho đến khi hoàn thành luôn nhá... k cần dừng lại giữa chừng > bạn cứ tự quyết").
-- **Goldfish Review:** Round 1 completed & resolved (`egm-design`, `egm-codebase-details` · 2026-12-05; see [goldfish_review_report.md](reviews/open-plugin-engine-sql-http-mail-crypto/goldfish_review_report.md)).
+- **Goldfish Review:** Round 1 completed & resolved (`egm-design`, `egm-codebase-details` · 2026-12-05; see goldfish_review_report.md *(lịch sử review trong Git)*).
 - **Author:** Orion / Elephant
 - **Created:** 2026-12-05
 - **Baseline:** `origin/main@0389096f8` (post-Package 1 `#690`)

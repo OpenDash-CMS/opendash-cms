@@ -7,7 +7,7 @@
 - **Author:** Orion / Elephant
 - **Created:** 2026-12-06
 - **Baseline:** `c00ab2c82`
-- **Goldfish Review:** Round 1 (`egm-design`, `egm-codebase-details`, `egm-structural` · 2026-12-06 · `0` unresolved Blocker/Major · see [goldfish_review_report.md](reviews/cloud-template-library/goldfish_review_report.md))
+- **Goldfish Review:** Round 1 (`egm-design`, `egm-codebase-details`, `egm-structural` · 2026-12-06 · `0` unresolved Blocker/Major · see goldfish_review_report.md *(lịch sử review trong Git)*)
 - **Related Specs & ADRs:** [Nâng cấp Toàn diện Core Builder Blocks (Token-First)](universal-builder-blocks-and-ai-ux.md), [OpenDash Admin Design System Style A](../contracts/ADMIN_UI_STYLE_A.md), [Core Foundation](../contracts/CORE_FOUNDATION.md), [M8 Writer & Recovery Inventory](../contracts/M8_WRITER_INVENTORY.md), [Product Requirements](../product/PRODUCT_REQUIREMENTS.md)
 - **Migrations:** `0` *(không thay đổi `sqlite_schema`; pattern lưu ở `entry_builder_documents`, page lưu ở `content_entries.values_json["body"]` với `content_mode = 'builder'`, ảnh lưu ở `media_assets` & `media_variants`)*
 - **New Dependencies:** `0` *(không thêm Rust crate hay npm package; dùng lại `reqwest`, `sha2`, `url`, `serde`, `tokio`)*

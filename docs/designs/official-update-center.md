@@ -3,7 +3,7 @@
 - **Status:** Implemented
 - **Approved By:** Owner
 - **Approval Evidence:** Owner chat approval ("duyệt", 2026-12-06)
-- **Goldfish Review:** 4-agent swarm · 2 rounds · 0 Blocker/Major remaining · 2026-12-06 · baseline f93ce0e3 ([report](reviews/official-update-center/goldfish_review_report.md))
+- **Goldfish Review:** 4-agent swarm · 2 rounds · 0 Blocker/Major remaining · 2026-12-06 · baseline f93ce0e3 (report *(lịch sử review trong Git)*)
 - **Scope:** Official OpenDash Update Feed (`UpdatesV1`), Ed25519 Supply-Chain Verification, Core Release Notifier (Notify-Only), 1-Click & Policy-Controlled Official Theme/Plugin Updates, 1-Click Package Rollback, Background Update Checker, Publisher Tooling, and Admin `#/tools/updates` UI
 - **Author:** Nova / Elephant
 - **Created:** 2026-12-06
