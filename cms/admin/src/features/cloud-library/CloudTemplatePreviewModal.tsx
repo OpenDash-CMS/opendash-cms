@@ -122,7 +122,7 @@ export function CloudTemplatePreviewModal({
           </AdminAlert>
         )}
 
-        <div ref={scrollRef} className="max-h-[68vh] overflow-y-auto rounded-xl border border-zinc-200 bg-zinc-50 p-3">
+        <div ref={scrollRef} className="max-h-[50vh] overflow-y-auto rounded-xl border border-zinc-200 bg-zinc-50 p-3">
           {activeSrc && !imgFailed ? (
             <div className={viewport === 'mobile' ? 'mx-auto max-w-[390px] overflow-hidden rounded-lg border border-zinc-200 bg-white' : 'w-full overflow-hidden rounded-lg border border-zinc-200 bg-white'}>
               <img

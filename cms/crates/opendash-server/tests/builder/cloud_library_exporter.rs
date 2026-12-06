@@ -68,9 +68,10 @@ fn read_zip_entries(zip_bytes: &[u8]) -> Vec<(String, Vec<u8>)> {
     let mut out = Vec::with_capacity(archive.len());
     for idx in 0..archive.len() {
         let mut file = archive.by_index(idx).unwrap();
+        let name = file.name().unwrap().into_owned();
         let mut buf = Vec::new();
         file.read_to_end(&mut buf).unwrap();
-        out.push((file.name().to_owned(), buf));
+        out.push((name, buf));
     }
     out
 }

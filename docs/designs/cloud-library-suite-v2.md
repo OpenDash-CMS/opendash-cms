@@ -1,6 +1,6 @@
 # Cloud Library Suite V2 — Uncropped Canvas Previews, MCP/REST API v1 Composition & Studio-to-Cloud Exporter
 
-- **Status:** Approved
+- **Status:** Implemented
 - **Approved By:** Owner
 - **Approval Evidence:** Owner directed executing all three streams in parallel via `/swarm` on 2026-12-07 (`"/swarm Triển khai song song cho Cloud Library: (1) Sửa triệt để lỗi cắt ảnh preview + chụp lại 52 ảnh .webp qua layout canvas + cuộn dọc modal + mặc định full-width khi tạo draft page; (2) Mở MCP tools + REST API /api/v1/cloud-library* + nâng cấp builder/compose ghép từ cloud:<slug>; (3) Làm Studio-to-Cloud Exporter (UI + CLI). Giữ nguyên orion-opendash-commerce-core, kiểm chứng đủ Tầng 1 và dừng ở cổng duyệt PR trước khi merge."`).
 - **Scope:** Uncropped Canvas Preview Capture & Scrollable Modal UX, Default `full-width` Page Layout on Cloud Draft Page Import, Bearer REST API `/api/v1/cloud-library*` & MCP `list_cloud_templates` / `import_cloud_template` + Multi-Source `builder/compose` (`cloud:<slug>` / `pattern:<slug>`), and Studio-to-Cloud ZIP Exporter + CLI (`opendash cloud-library export`)
@@ -112,4 +112,15 @@ git diff --check
 ```
 
 #### Tầng 2 (Theo đợt release)
-- `python3 cms/scripts/run-tests.py --group all --release` *(chạy theo đợt release gom nhiều tính năng).*
+- `python3 cms/scripts/run-tests.py --group all --release` — `NOT RUN` *(lưu lịch chạy gom theo đợt release per `AGENTS.md`)*.
+
+---
+
+## Verification Log (Tier 1)
+
+- **Static & Hygiene Gates:** `check-tier1-fast.py` (`14/14 PASS`, gồm `check-standards.py` + `--self-test`, `check-plans.py` + `--self-test`, `check-agent-artifacts.py`, `bump-version.py --self-test`, `run-tests.py --self-test`, `worktree.py --self-test`, `pack-plugin.py --verify` + `--self-test`, `cargo fmt --all --check`, `check-i18n.mjs --strict`, `opendash-sdk/test.mjs`, `git diff --check`) + `check-tier1-fast.py --self-test` (`3/3 OK`).
+- **Cloud Library Asset & Feed Validation:** `capture-cloud-library-previews.py` chụp lại trọn bộ **52 `.webp` previews** (`canvas` layout `full_page=True`, không cắt card/CTA; 6 full-page templates tái chụp với trần chiều cao mở rộng `desk_max_src_h=8400` / `mob_max_src_h=14000`), `build-cloud-library.py --self-test --check` (`26 templates validated` PASS).
+- **Admin Build & Nav:** `npm --prefix cms/admin run typecheck`, `npm --prefix cms/admin run build` (`394 modules`), `node cms/admin/scripts/test-admin-navigation.mjs` (`8/8 PASS`).
+- **Chrome Playwright E2E (`cloud_template_library_e2e.py`):** PASS (public `/templates`, Admin `#/patterns/cloud`, mặc định `page_layout_key == "full_width"` khi `create_draft_page`, chèn mẫu trong Studio + tải ảnh sideloaded, nút `Export Cloud ZIP` trên `#/patterns` & xác thực archive `items/<slug>.json` hợp chuẩn `CloudTemplatePackageV1`).
+- **Rust Workspace (`run-tests.py --changed`, `cargo nextest`):** **`1,092 passed; 0 failed; 3 skipped`** trên 21 binaries (`569.65s` / `598.5s` tổng).
+- **Visual QA Follow-up Note (Out of Scope / Pre-existing Core Block Token):** `cta-launch-countdown.webp` (và phần footer CTA trong `saas-landing-starter.webp`) có nút `variant: contrast` / `outline` nền tối bị thiếu tương phản trên token của `core/banner` (`opendashcms-theme` / builtin `core/button`); giữ nguyên phạm vi không sửa renderer lõi trong PR này.

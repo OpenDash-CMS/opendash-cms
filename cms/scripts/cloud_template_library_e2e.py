@@ -288,14 +288,29 @@ def run_e2e(binary: pathlib.Path) -> None:
                 admin_page.get_by_test_id("cloud-save-pattern-bento-product-capabilities").click()
                 expect(bento_card.get_by_text("Saved", exact=True)).to_be_visible(timeout=15000)
                 patterns_resp = api_json(admin_ctx, "GET", origin, "/api/admin/patterns")
-                assert any("Bento Grid" in p["title"] for p in patterns_resp["items"]), patterns_resp
+                bento_pattern = next(
+                    (p for p in patterns_resp["items"] if "Bento Grid" in p["title"]),
+                    None,
+                )
+                assert bento_pattern is not None, patterns_resp
 
                 admin_page.get_by_test_id("cloud-create-page-saas-landing-starter").click()
                 expect(admin_page).to_have_url(re.compile(r"#/studio/entry/page/\d+$"), timeout=15000)
+                draft_page_id = int(admin_page.url.rsplit("/", 1)[-1])
+                draft_entry = api_json(
+                    admin_ctx, "GET", origin, f"/api/admin/content-types/page/entries/{draft_page_id}"
+                )
+                assert draft_entry.get("page_layout_key") == "full_width", (
+                    f"Expected default full_width page_layout_key, got {draft_entry.get('page_layout_key')!r}"
+                )
                 draft_resp = admin_ctx.request.get(f"{origin}/saas-landing-starter")
                 assert draft_resp.status == 404, f"Expected draft page 404 publicly, got {draft_resp.status}"
 
                 # 3. Studio Explore patterns -> Cloud library -> Insert a copy
+                canvas = admin_page.frame_locator("#canvas")
+                expect(canvas.get_by_role("heading", name="Launch polished Studio layouts in seconds.")).to_have_count(
+                    1, timeout=20000
+                )
                 studio_btn = admin_page.get_by_test_id("studio-open-pattern-library")
                 expect(studio_btn).to_be_visible(timeout=20000)
                 studio_btn.click()
@@ -307,8 +322,9 @@ def run_e2e(binary: pathlib.Path) -> None:
                 insert_btn.click()
                 expect(cloud_tab).to_be_hidden(timeout=20000)
 
-                canvas = admin_page.frame_locator("#canvas")
-                expect(canvas.get_by_text("Launch polished Studio layouts in seconds.")).to_be_visible(timeout=20000)
+                hero_headings = canvas.get_by_role("heading", name="Launch polished Studio layouts in seconds.")
+                expect(hero_headings).to_have_count(2, timeout=20000)
+                expect(hero_headings.nth(1)).to_be_visible(timeout=20000)
                 first_img = canvas.locator("img").first
                 expect(first_img).to_be_visible(timeout=15000)
                 expect(first_img).to_have_js_property("complete", True, timeout=15000)
@@ -316,6 +332,27 @@ def run_e2e(binary: pathlib.Path) -> None:
                     "Expected sideloaded cloud image in #canvas to render"
                 )
                 assert_clean_page(admin_page, adm_pe, adm_ce, adm_bad, "studio-cloud-insert-1440")
+
+                admin_page.goto(f"{origin}/admin/#/patterns", wait_until="domcontentloaded")
+                leave_dialog = admin_page.get_by_test_id("unsaved-leave-dialog")
+                try:
+                    leave_dialog.wait_for(state="visible", timeout=3000)
+                    leave_dialog.get_by_role("button", name="Leave page").click()
+                except Exception:
+                    pass
+                expect(admin_page).to_have_url(re.compile(r"#/patterns$"), timeout=15000)
+                expect(admin_page.get_by_role("button", name="Export Cloud ZIP").first).to_be_visible(timeout=15000)
+                export_resp = admin_ctx.request.get(
+                    f'{origin}/api/admin/cloud-library/export/pattern/{bento_pattern["id"]}'
+                )
+                assert export_resp.status == 200, (export_resp.status, export_resp.text()[:260])
+                assert "application/zip" in export_resp.headers.get("content-type", ""), export_resp.headers
+                with zipfile.ZipFile(io.BytesIO(export_resp.body())) as zf:
+                    zip_names = zf.namelist()
+                    expected_item_json = f'items/{bento_pattern["slug"]}.json'
+                    assert expected_item_json in zip_names, (expected_item_json, zip_names)
+                    pkg = json.loads(zf.read(expected_item_json).decode("utf-8"))
+                    assert pkg.get("schema_version") == 1 and "document" in pkg, list(pkg.keys())
                 admin_ctx.close()
                 browser.close()
         finally:

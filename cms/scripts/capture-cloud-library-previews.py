@@ -203,7 +203,7 @@ def capture_previews(binary: pathlib.Path, source_dir: pathlib.Path, only_slugs:
                     assert resp is not None and resp.status == 200, (slug, resp.status if resp else None)
                     prepare_render(desk_page, frame_short=(kind == "section"))
                     desk_png = desk_page.screenshot(full_page=True, type="png")
-                    desk_max_src_h = 5400 if kind == "page" else 3600
+                    desk_max_src_h = 8400 if kind == "page" else 4200
                     desk_webp = encode_webp(conv_page, desk_png, 800, desk_max_src_h, 0.82)
                     desk_path = previews_dir / f"{slug}.webp"
                     desk_path.write_bytes(desk_webp)
@@ -213,7 +213,7 @@ def capture_previews(binary: pathlib.Path, source_dir: pathlib.Path, only_slugs:
                     assert mresp is not None and mresp.status == 200, (slug, mresp.status if mresp else None)
                     prepare_render(mob_page, frame_short=(kind == "section"))
                     mob_png = mob_page.screenshot(full_page=True, type="png")
-                    mob_max_src_h = 7600 if kind == "page" else 5600
+                    mob_max_src_h = 14000 if kind == "page" else 6400
                     mob_webp = encode_webp(conv_page, mob_png, 390, mob_max_src_h, 0.80)
                     mob_path = previews_dir / f"{slug}-mobile.webp"
                     mob_path.write_bytes(mob_webp)
