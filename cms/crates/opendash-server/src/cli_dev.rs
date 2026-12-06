@@ -70,6 +70,10 @@ AI, TOKEN & SCHEMA SUBCOMMANDS:
   seed <dir-or-file>           Seed site assets, forms, entries & terms offline (`--assets-dir`, `--dry-run`, `--mode`, `--json`)
   mcp                          Start the built-in MCP server over stdio
 
+AUTH RECOVERY SUBCOMMANDS:
+  auth reset-2fa --username <user>                    Disable 2FA and revoke sessions/tokens offline
+  auth reset-password --username <user> --password-stdin  Reset password from stdin and revoke credentials
+
 LEGACY VALIDATION & L10N FLAGS:
   --check-theme <path>         Validate a theme directory or `.zip`
   --check-plugin <path>        Validate a plugin directory or `.zip`

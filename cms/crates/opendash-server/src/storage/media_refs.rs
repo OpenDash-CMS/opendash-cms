@@ -504,8 +504,8 @@ pub async fn count_reconcile_records_bounded(
 }
 
 pub use super::secret_refs::{
-    ExtensionSecretInventoryItem, collect_referenced_extension_secret_refs,
-    collect_referenced_secret_refs,
+    ExtensionSecretInventoryItem, collect_referenced_auth_secret_refs,
+    collect_referenced_extension_secret_refs, collect_referenced_secret_refs,
 };
 
 pub async fn is_media_unreferenced(db: &SqlitePool, media_id: &str) -> ApiResult<bool> {

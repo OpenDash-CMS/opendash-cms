@@ -3,11 +3,14 @@ import type { FieldSpec } from './fields/types.ts';
 export type Role = 'admin' | 'editor';
 export type PublicCspMode = 'off' | 'permissive' | 'strict';
 export type UnfilteredHtmlPolicy = 'admin_and_editor' | 'admin_only' | 'none';
+export type TwoFactorPolicy = 'optional' | 'require_admin' | 'require_all';
 
 export interface AuthUser {
   id: number;
   username: string;
   role: Role;
+  email?: string | null;
+  totp_enabled?: boolean;
 }
 
 export interface AuthResponse {
@@ -16,7 +19,17 @@ export interface AuthResponse {
   site_instance_id?: string;
   unfiltered_html_enabled?: boolean;
   unfiltered_html_policy?: UnfilteredHtmlPolicy;
+  totp_setup_required?: boolean;
+  mfa_required?: boolean;
 }
+
+export interface LoginMfaChallengeResponse {
+  mfa_required: true;
+  challenge_token: string;
+  expires_in_secs: number;
+}
+
+export type LoginOutcome = AuthResponse | LoginMfaChallengeResponse;
 
 /** Declarative block.json v1 DTOs, mirrored from opendash-core/block_schema.rs.
  * Unknown persisted values are retained by Builder and sent back unchanged. */

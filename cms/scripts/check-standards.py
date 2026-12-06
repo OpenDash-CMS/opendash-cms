@@ -50,8 +50,18 @@ ITEM = re.compile(
     rf'\bmod\s+({IDENT})\s*(?=[;{{])|'
     rf'\b(?:pub(?:\s*\([^)]*\))?\s+)?(?:async\s+)?fn\s+({IDENT})\s*\('
 )
-CSRF_GUARD = re.compile(r'\b(?:require_(?:session|admin|customer_session)_with_csrf|require_api_scope_for_mutation)\s*\(')
-BOOTSTRAP = {'crate::routes::auth::auth_login', 'crate::routes::auth::auth_setup'}
+CSRF_GUARD = re.compile(
+    r'\b(?:require_(?:session|admin|customer_session)_with_csrf'
+    r'|require_session_with_csrf_allow_mfa_setup'
+    r'|require_api_scope_for_mutation)\s*\('
+)
+BOOTSTRAP = {
+    'crate::routes::auth::auth_login',
+    'crate::routes::auth::auth_setup',
+    'crate::routes::auth_security::auth_login_2fa',
+    'crate::routes::auth_security::auth_password_reset_request',
+    'crate::routes::auth_security::auth_password_reset_confirm',
+}
 CUSTOMER_BOOTSTRAP = {
     'crate::routes::customer_auth::customer_register',
     'crate::routes::customer_auth::customer_login',
@@ -103,13 +113,13 @@ def split_use_group(group):
     return parts
 
 
-def app_imports(app):
+def app_imports(app, source_name='app.rs'):
     """Expand module imports; reject scoped constructors we cannot resolve."""
     imports = {}
     constructors = {}
     errors = []
 
-    def expand(tree, prefix='', location='app.rs:1', local=False):
+    def expand(tree, prefix='', location=f'{source_name}:1', local=False):
         tree = tree.strip()
         # Rust permits an absolute crate-path import: use ::axum::routing::post.
         # Normalize it before processing either a bare or nested use tree.
@@ -166,7 +176,7 @@ def app_imports(app):
     for match in re.finditer(r'\buse\s+', app):
         depth = app[:match.start()].count('{') - app[:match.start()].count('}')
         end = app.find(';', match.end())
-        location = f'app.rs:{app.count(chr(10), 0, match.start()) + 1}'
+        location = f'{source_name}:{app.count(chr(10), 0, match.start()) + 1}'
         if end >= 0:
             expand(app[match.end():end], location=location, local=depth != 0)
         elif 'axum::routing' in app[match.end():]:
@@ -541,7 +551,7 @@ def delegated_csrf_guarded(functions, handler):
     return None
 
 
-def mutation_handlers(app, imports, functions, constructors=None):
+def mutation_handlers(app, imports, functions, constructors=None, source_name='app.rs'):
     errors = []
     constructors = constructors or {}
     registrations = checked = exemptions = found = public = delegated = 0
@@ -571,7 +581,7 @@ def mutation_handlers(app, imports, functions, constructors=None):
                 depth -= 1
             end += 1
         raw = app[start + 1:end - 1].strip() if depth == 0 else ''
-        location = f'app.rs:{app.count(chr(10), 0, match.start()) + 1}'
+        location = f'{source_name}:{app.count(chr(10), 0, match.start()) + 1}'
         called = constructor_alias or re.match(IDENT, match[0])[0]
         if called in constructors and len(constructors[called]) != 1:
             errors.append(
@@ -756,10 +766,15 @@ def check(root):
         )
         if not core_icon_pairs or core_icon_pairs != ts_icon_pairs:
             errors.append('CORE_ICONS mismatch between opendash-core/src/icons.rs and fields/icons.ts')
-    app = production_source((server / 'app.rs').read_text(encoding='utf-8'))
-    imports, constructors, import_errors = app_imports(app)
-    errors.extend(import_errors)
-    errors.extend(mutation_handlers(app, imports, route_functions(server / 'routes'), constructors))
+    functions = route_functions(server / 'routes')
+    router_files = ['app.rs']
+    if (server / 'routes/auth_security/mod.rs').is_file():
+        router_files.append('routes/auth_security/mod.rs')
+    for rel_router in router_files:
+        router_src = production_source((server / rel_router).read_text(encoding='utf-8'))
+        imports, constructors, import_errors = app_imports(router_src, rel_router)
+        errors.extend(import_errors)
+        errors.extend(mutation_handlers(router_src, imports, functions, constructors, rel_router))
     errors.extend(check_loc_limits(root))
     errors.extend(check_admin_style_a(root))
     return errors
@@ -1212,6 +1227,48 @@ pub async fn upload_restore_archive_with_timeout() -> ApiResult<Response> {
         )
         run(1, 'must call check_customer_bootstrap_origin')
         cust_path.unlink()
+
+        # Coverage for routes/auth_security/mod.rs, allow_mfa_setup guard, and public auth bootstrap exemptions.
+        auth_sec_dir = root / 'cms/crates/opendash-server/src/routes/auth_security'
+        auth_sec_dir.mkdir(parents=True, exist_ok=True)
+        (auth_sec_dir / 'mod.rs').write_text(
+            'use axum::routing::post;\n'
+            'pub fn router() {\n'
+            '    Router::new()\n'
+            '        .route("/auth/login/2fa", post(crate::routes::auth_security::auth_login_2fa))\n'
+            '        .route("/auth/password-reset/request", post(crate::routes::auth_security::auth_password_reset_request))\n'
+            '        .route("/auth/password-reset/confirm", post(crate::routes::auth_security::auth_password_reset_confirm))\n'
+            '        .route("/api/admin/profile/2fa/confirm", post(crate::routes::auth_security::mfa_setup_save));\n'
+            '}\n'
+            'pub async fn auth_login_2fa() {}\n'
+            'pub async fn auth_password_reset_request() {}\n'
+            'pub async fn auth_password_reset_confirm() {}\n'
+            'pub async fn mfa_setup_save() { require_session_with_csrf_allow_mfa_setup(&h, &db).await?; }\n'
+            'pub async fn unguarded() {}\n',
+            encoding='utf-8',
+        )
+        route_mod.write_text(
+            route_mod.read_text(encoding='utf-8') + '\npub mod auth_security;\n',
+            encoding='utf-8',
+        )
+        app_path.write_text(files['cms/crates/opendash-server/src/app.rs'], encoding='utf-8')
+        run(0, 'direct_guarded=1 delegated_csrf_guarded=0 public_origin_guarded=0 bootstrap_exemptions=3')
+        (auth_sec_dir / 'mod.rs').write_text(
+            'use axum::routing::post;\n'
+            'pub fn router() { post(crate::routes::auth_security::unguarded); }\n'
+            'pub async fn unguarded() {}\n',
+            encoding='utf-8',
+        )
+        run(1, 'mutation requires CSRF guard: crate::routes::auth_security::unguarded')
+        (auth_sec_dir / 'mod.rs').unlink()
+        auth_sec_dir.rmdir()
+        route_mod.write_text(old_modules, encoding='utf-8')
+        other_path = root / 'cms/crates/opendash-server/src/routes/other.rs'
+        old_other = other_path.read_text(encoding='utf-8')
+        other_path.write_text(old_other + '\npub async fn auth_login_2fa() {}\n', encoding='utf-8')
+        app_path.write_text('post(crate::routes::other::auth_login_2fa)', encoding='utf-8')
+        run(1, 'mutation requires CSRF guard: crate::routes::other::auth_login_2fa')
+        other_path.write_text(old_other, encoding='utf-8')
 
         # Remove synthetic policy routes before checking legacy regressions.
         app_path.write_text(files['cms/crates/opendash-server/src/app.rs'], encoding='utf-8')

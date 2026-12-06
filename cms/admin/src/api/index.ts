@@ -1,9 +1,19 @@
 export { ApiClientError, handleResponseText } from './client.ts';
 export { getDashboard } from './dashboard.ts';
-export { getAuthMe, setupAdmin, login, logout } from './auth.ts';
-export { listUsers, createUser, updateUser, resetUserPassword, removeUser } from './auth.ts';
-export { getProfile, updateProfile } from './users.ts';
-export type { UserProfile, UpdateProfileInput } from './users.ts';
+export { getAuthMe, setupAdmin, login, verifyLogin2fa, requestPasswordReset, confirmPasswordReset, logout } from './auth.ts';
+export {
+  listUsers, createUser, updateUser, resetUserPassword, removeUser,
+  listUserSessions, revokeUserSession, revokeAllUserSessions, adminResetUser2fa,
+  getAuthSecurityPolicy, saveAuthSecurityPolicy,
+} from './auth.ts';
+export {
+  getProfile, updateProfile, listOwnSessions, revokeOwnSession, revokeOtherOwnSessions,
+  getOwn2faStatus, startOwn2faSetup, confirmOwn2faSetup, disableOwn2fa, regenerateOwnRecoveryCodes,
+} from './users.ts';
+export type {
+  UserProfile, UpdateProfileInput, SessionSummary, ProfileSessionsResponse,
+  TwoFactorStatusResponse, TwoFactorSetupResponse, TwoFactorConfirmResponse,
+} from './users.ts';
 export { getPrivatePreviewMedia } from './builder.ts';
 export type { HomepagePreview, BuilderDiagnostic } from './builder.ts';
 export { getThemes, installTheme } from './themes.ts';

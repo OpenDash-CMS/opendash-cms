@@ -133,7 +133,7 @@ fn resolve_logical_dest(
             }
             Ok(p)
         }
-        BackupFileKind::SmtpSecret => {
+        BackupFileKind::SmtpSecret | BackupFileKind::AuthSecret => {
             let mut p = stage_root.join("database");
             for seg in segments {
                 p.push(seg);
@@ -205,7 +205,9 @@ pub async fn restore_to_new_root(
         if let Some(parent) = dest_path.parent() {
             if matches!(
                 record.kind,
-                BackupFileKind::ExtensionSecret | BackupFileKind::SmtpSecret
+                BackupFileKind::ExtensionSecret
+                    | BackupFileKind::SmtpSecret
+                    | BackupFileKind::AuthSecret
             ) {
                 let db_dir = stage_root.join("database");
                 let sec_dir = db_dir.join("secrets");
@@ -264,7 +266,10 @@ pub async fn restore_to_new_root(
         drop(dst);
         if matches!(
             record.kind,
-            BackupFileKind::ExtensionSecret | BackupFileKind::SmtpSecret | BackupFileKind::PluginDb
+            BackupFileKind::ExtensionSecret
+                | BackupFileKind::SmtpSecret
+                | BackupFileKind::AuthSecret
+                | BackupFileKind::PluginDb
         ) {
             ensure_no_reparse_or_symlink(&dest_path)?;
             crate::secrets::verify_file_acl(&dest_path)?;
