@@ -164,7 +164,9 @@ fn run_keygen(args: &[OsString]) -> i32 {
 
 fn run_sign_index(args: &[OsString]) -> i32 {
     let Some(index_raw) = flag_value(args, "--index") else {
-        eprintln!("Usage: opendash updates sign-index --index <file> --key-file <pk8> --key-id <id> [--out <sig>] [--base-url <url>] [--json]");
+        eprintln!(
+            "Usage: opendash updates sign-index --index <file> --key-file <pk8> --key-id <id> [--out <sig>] [--base-url <url>] [--json]"
+        );
         return 1;
     };
     let Some(key_raw) = flag_value(args, "--key-file") else {
@@ -176,7 +178,8 @@ fn run_sign_index(args: &[OsString]) -> i32 {
         return 1;
     };
     let json_mode = has_flag(args, "--json");
-    let out_path = PathBuf::from(flag_value(args, "--out").unwrap_or_else(|| format!("{index_raw}.sig")));
+    let out_path =
+        PathBuf::from(flag_value(args, "--out").unwrap_or_else(|| format!("{index_raw}.sig")));
     let base_url = match flag_value(args, "--base-url") {
         Some(raw) => match url::Url::parse(&raw) {
             Ok(url) => Some(url),

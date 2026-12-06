@@ -241,10 +241,24 @@ export const UpdatesCenterPage: React.FC<UpdatesCenterPageProps> = ({
     const set = new Set(draftPolicy.auto_update_packages);
     if (enabled) set.add(key);
     else set.delete(key);
-    void handleSavePolicy({
+    const nextPolicy: UpdatesPolicyV1 = {
       ...draftPolicy,
       auto_update_packages: Array.from(set).sort(),
-    });
+    };
+    setDraftPolicy(nextPolicy);
+    setData((prev) =>
+      prev
+        ? {
+            ...prev,
+            packages: prev.packages.map((pkg) =>
+              pkg.kind === item.kind && pkg.package_id === item.package_id
+                ? { ...pkg, auto_update_enabled: enabled }
+                : pkg,
+            ),
+          }
+        : prev,
+    );
+    void handleSavePolicy(nextPolicy);
   };
 
   const errorText = error;

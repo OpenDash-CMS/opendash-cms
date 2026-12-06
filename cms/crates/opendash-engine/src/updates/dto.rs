@@ -228,10 +228,7 @@ impl UpdatesActionError {
                 extras.insert("message".into(), serde_json::Value::String(message));
                 let mut headers = HeaderMap::new();
                 if let Ok(hv) = HeaderValue::from_str(code) {
-                    headers.insert(
-                        header::HeaderName::from_static("x-opendash-error-code"),
-                        hv,
-                    );
+                    headers.insert(header::HeaderName::from_static("x-opendash-error-code"), hv);
                 }
                 let mut pointers = vec!["/error".to_owned(), "/message".to_owned()];
                 pointers.shrink_to_fit();

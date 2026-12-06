@@ -75,9 +75,7 @@ impl axum::extract::FromRef<AppState> for Arc<crate::cache::ExtensionRenderCache
     }
 }
 
-impl axum::extract::FromRef<AppState>
-    for Arc<crate::updates::UpdatesService>
-{
+impl axum::extract::FromRef<AppState> for Arc<crate::updates::UpdatesService> {
     fn from_ref(state: &AppState) -> Self {
         state.updates_service.clone()
     }

@@ -41,7 +41,9 @@ pub enum UpdatesVerifyError {
 impl fmt::Display for UpdatesVerifyError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
-            Self::InvalidTestKeyConfig => f.write_str("Invalid updates test public key configuration."),
+            Self::InvalidTestKeyConfig => {
+                f.write_str("Invalid updates test public key configuration.")
+            }
             Self::InvalidSignature(msg) => write!(f, "Invalid update feed signature: {msg}"),
             Self::KeyRevoked(id) => write!(f, "Update signing key has been revoked: {id}"),
             Self::UnknownKey(id) => write!(f, "Unknown update signing key: {id}"),
@@ -68,8 +70,7 @@ pub fn decode_pubkey_hex(raw: &str) -> Result<[u8; 32], UpdatesVerifyError> {
     }
     let mut out = [0u8; 32];
     for (idx, chunk) in trimmed.as_bytes().chunks_exact(2).enumerate() {
-        let s = std::str::from_utf8(chunk)
-            .map_err(|_| UpdatesVerifyError::InvalidTestKeyConfig)?;
+        let s = std::str::from_utf8(chunk).map_err(|_| UpdatesVerifyError::InvalidTestKeyConfig)?;
         out[idx] =
             u8::from_str_radix(s, 16).map_err(|_| UpdatesVerifyError::InvalidTestKeyConfig)?;
     }
@@ -176,7 +177,8 @@ pub fn verify_signed_updates_index(
 
     // Fail-closed test key loading: honored ONLY on validated loopback URLs when
     // OPENDASH_UPDATES_ALLOW_LOOPBACK=1 is set; otherwise completely ignored.
-    let loopback_host = allow_loopback && crate::cloud_library::transport::is_loopback_host(base_url);
+    let loopback_host =
+        allow_loopback && crate::cloud_library::transport::is_loopback_host(base_url);
     let test_key = if loopback_host {
         match test_pubkey_env.map(str::trim).filter(|v| !v.is_empty()) {
             Some(hex) => Some(decode_pubkey_hex(hex)?),
@@ -186,8 +188,9 @@ pub fn verify_signed_updates_index(
         None
     };
 
-    let sig: UpdatesIndexSignatureV1 = serde_json::from_slice(raw_sig_bytes)
-        .map_err(|err| UpdatesVerifyError::InvalidSignature(format!("Malformed signature JSON: {err}")))?;
+    let sig: UpdatesIndexSignatureV1 = serde_json::from_slice(raw_sig_bytes).map_err(|err| {
+        UpdatesVerifyError::InvalidSignature(format!("Malformed signature JSON: {err}"))
+    })?;
     if sig.schema_version != UPDATES_SCHEMA_VERSION {
         return Err(UpdatesVerifyError::InvalidSignature(
             "Unsupported signature schema_version.".into(),
@@ -232,7 +235,8 @@ pub fn verify_signed_updates_index(
         ));
     }
 
-    let mut signed_payload = Vec::with_capacity(UPDATES_SIGNING_DOMAIN.len() + raw_index_bytes.len());
+    let mut signed_payload =
+        Vec::with_capacity(UPDATES_SIGNING_DOMAIN.len() + raw_index_bytes.len());
     signed_payload.extend_from_slice(UPDATES_SIGNING_DOMAIN);
     signed_payload.extend_from_slice(raw_index_bytes);
     UnparsedPublicKey::new(&ED25519, &trusted_pubkey)
@@ -244,9 +248,12 @@ pub fn verify_signed_updates_index(
     let index: UpdatesIndexV1 = serde_json::from_slice(raw_index_bytes).map_err(|err| {
         UpdatesVerifyError::InvalidFeedPayload(format!("Malformed index JSON: {err}"))
     })?;
-    let generated = index.generated_at.parse::<jiff::Timestamp>().map_err(|err| {
-        UpdatesVerifyError::InvalidFeedPayload(format!("Invalid generated_at timestamp: {err}"))
-    })?;
+    let generated = index
+        .generated_at
+        .parse::<jiff::Timestamp>()
+        .map_err(|err| {
+            UpdatesVerifyError::InvalidFeedPayload(format!("Invalid generated_at timestamp: {err}"))
+        })?;
     let expires = index.expires_at.parse::<jiff::Timestamp>().map_err(|err| {
         UpdatesVerifyError::InvalidFeedPayload(format!("Invalid expires_at timestamp: {err}"))
     })?;
@@ -299,16 +306,9 @@ mod tests {
         let base = Url::parse("http://127.0.0.1:19999/updates/v1/").unwrap();
         let now = "2026-12-07T00:00:00Z".parse::<jiff::Timestamp>().unwrap();
 
-        let (verified, key_id) = verify_signed_updates_index(
-            &raw_idx,
-            &sig_bytes,
-            &base,
-            true,
-            Some(&pub_hex),
-            now,
-            5,
-        )
-        .unwrap();
+        let (verified, key_id) =
+            verify_signed_updates_index(&raw_idx, &sig_bytes, &base, true, Some(&pub_hex), now, 5)
+                .unwrap();
         assert_eq!(verified.sequence, 5);
         assert_eq!(key_id, "ci-test-key");
 
@@ -323,7 +323,15 @@ mod tests {
         // Expired feed rejected.
         let after_exp = "2026-12-14T00:00:00Z".parse::<jiff::Timestamp>().unwrap();
         assert_eq!(
-            verify_signed_updates_index(&raw_idx, &sig_bytes, &base, true, Some(&pub_hex), after_exp, 1),
+            verify_signed_updates_index(
+                &raw_idx,
+                &sig_bytes,
+                &base,
+                true,
+                Some(&pub_hex),
+                after_exp,
+                1
+            ),
             Err(UpdatesVerifyError::StaleFeed)
         );
 
@@ -339,14 +347,30 @@ mod tests {
             Err(UpdatesVerifyError::InvalidTestKeyConfig)
         );
         assert_eq!(
-            verify_signed_updates_index(&raw_idx, &sig_bytes, &base, true, Some(&"0".repeat(64)), now, 1),
+            verify_signed_updates_index(
+                &raw_idx,
+                &sig_bytes,
+                &base,
+                true,
+                Some(&"0".repeat(64)),
+                now,
+                1
+            ),
             Err(UpdatesVerifyError::InvalidTestKeyConfig)
         );
 
         // Non-loopback host completely ignores test pubkey env!
         let https_base = Url::parse("https://opendashcms.com/updates/v1/").unwrap();
         assert!(matches!(
-            verify_signed_updates_index(&raw_idx, &sig_bytes, &https_base, true, Some(&pub_hex), now, 1),
+            verify_signed_updates_index(
+                &raw_idx,
+                &sig_bytes,
+                &https_base,
+                true,
+                Some(&pub_hex),
+                now,
+                1
+            ),
             Err(UpdatesVerifyError::UnknownKey(_))
         ));
     }

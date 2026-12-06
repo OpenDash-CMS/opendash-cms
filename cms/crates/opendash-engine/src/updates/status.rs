@@ -75,8 +75,7 @@ pub async fn build_updates_status(
     let cmd_version = latest_core.as_deref().unwrap_or(&current_cms);
     let upgrade_commands = upgrade_commands_for_version(cmd_version);
 
-    let mut registered: BTreeMap<(OfficialPackageKind, String), InstalledPackage> =
-        BTreeMap::new();
+    let mut registered: BTreeMap<(OfficialPackageKind, String), InstalledPackage> = BTreeMap::new();
     let mut folder_only: BTreeMap<
         (OfficialPackageKind, String),
         (String, String, Option<String>, PathBuf),
@@ -145,7 +144,10 @@ pub async fn build_updates_status(
         let folder_slug = reg
             .and_then(|r| r.folder_slug.clone())
             .or_else(|| fold.map(|f| f.0.clone()))
-            .or_else(|| rel.map(|r| r.slug.clone()).filter(|s| valid_package_slug(s)));
+            .or_else(|| {
+                rel.map(|r| r.slug.clone())
+                    .filter(|s| valid_package_slug(s))
+            });
         let folder_path = folder_slug
             .as_deref()
             .map(|slug| resolve_package_folder_root(paths, kind).join(slug));
@@ -211,8 +213,9 @@ pub async fn build_updates_status(
                 _ => false,
             };
 
-        let rb = read_rollback_snapshot(paths, kind, &package_id)
-            .filter(|s| s.rollback_available && s.target_version == installed_version.as_deref().unwrap_or(""));
+        let rb = read_rollback_snapshot(paths, kind, &package_id).filter(|s| {
+            s.rollback_available && s.target_version == installed_version.as_deref().unwrap_or("")
+        });
         let plugin_db_schema_changed = if kind == OfficialPackageKind::Plugin
             && let Some(ref snap) = rb
             && let Some(ref old_fp) = snap.plugin_db_schema_fingerprint
@@ -298,7 +301,11 @@ pub async fn build_updates_summary(
         .iter()
         .filter(|p| p.installed_version.is_some() && p.update_available && !p.managed_by_core)
         .count();
-    let rollback_available_count = status.packages.iter().filter(|p| p.rollback_available).count();
+    let rollback_available_count = status
+        .packages
+        .iter()
+        .filter(|p| p.rollback_available)
+        .count();
     Ok(UpdatesSummaryResponse {
         core_update_available: status.core_notice.update_available,
         core_latest_version: status.core_notice.latest_version,

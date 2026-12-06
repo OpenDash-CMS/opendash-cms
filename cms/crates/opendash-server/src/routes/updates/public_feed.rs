@@ -43,9 +43,9 @@ fn valid_zip_filename(name: &str) -> bool {
         && stem.len() <= 128
         && !stem.starts_with('.')
         && !stem.contains("..")
-        && stem
-            .bytes()
-            .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || matches!(b, b'-' | b'_' | b'.'))
+        && stem.bytes().all(|b| {
+            b.is_ascii_lowercase() || b.is_ascii_digit() || matches!(b, b'-' | b'_' | b'.')
+        })
 }
 
 fn classify_rel_path(raw: &str) -> Option<(Vec<&str>, FeedAssetKind, &'static str)> {
@@ -140,7 +140,10 @@ fn resolve_regular_feed_file_sync(
 }
 
 fn if_none_match_matches(headers: &HeaderMap, etag: &str) -> bool {
-    let Some(raw) = headers.get(header::IF_NONE_MATCH).and_then(|v| v.to_str().ok()) else {
+    let Some(raw) = headers
+        .get(header::IF_NONE_MATCH)
+        .and_then(|v| v.to_str().ok())
+    else {
         return false;
     };
     let normalized = etag.trim();
@@ -148,7 +151,9 @@ fn if_none_match_matches(headers: &HeaderMap, etag: &str) -> bool {
         let token = candidate.trim();
         token == "*"
             || token == normalized
-            || token.strip_prefix("W/").is_some_and(|w| w.trim() == normalized)
+            || token
+                .strip_prefix("W/")
+                .is_some_and(|w| w.trim() == normalized)
     })
 }
 
@@ -201,7 +206,9 @@ pub async fn serve_updates_feed_file(
     let site_root = state.coordinator.paths().site_root().to_path_buf();
     let owned_segments: Vec<String> = segments.into_iter().map(str::to_owned).collect();
     let max_bytes = match kind {
-        FeedAssetKind::SmallJson { max_bytes } | FeedAssetKind::ZipStream { max_bytes } => max_bytes,
+        FeedAssetKind::SmallJson { max_bytes } | FeedAssetKind::ZipStream { max_bytes } => {
+            max_bytes
+        }
     };
 
     let resolved = tokio::task::spawn_blocking(move || {
@@ -272,7 +279,12 @@ pub async fn serve_updates_feed_file(
                     }
                 }
             });
-            (StatusCode::OK, resp_headers, Body::new(ZipStreamBody { rx })).into_response()
+            (
+                StatusCode::OK,
+                resp_headers,
+                Body::new(ZipStreamBody { rx }),
+            )
+                .into_response()
         }
     }
 }

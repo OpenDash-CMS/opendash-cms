@@ -160,7 +160,5 @@ pub fn requires_major_upgrade_confirm(
     if cand <= cur {
         return Ok(false);
     }
-    Ok(cand.major > cur.major
-        || (cur.major == 0 && cand.minor > cur.minor)
-        || cand.pre.is_some())
+    Ok(cand.major > cur.major || (cur.major == 0 && cand.minor > cur.minor) || cand.pre.is_some())
 }

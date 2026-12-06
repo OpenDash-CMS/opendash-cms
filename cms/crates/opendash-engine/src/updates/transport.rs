@@ -256,9 +256,7 @@ pub(crate) async fn fetch_verified_package_zip(
         )));
     }
     let bytes = read_response_bytes_bounded(resp, stream_cap, deadline).await?;
-    if bytes.len() as u64 != release.zip_size_bytes
-        || sha256_hex(&bytes) != release.zip_sha256
-    {
+    if bytes.len() as u64 != release.zip_size_bytes || sha256_hex(&bytes) != release.zip_sha256 {
         return Err(UpdatesServiceError::DigestMismatch(format!(
             "Package '{}' failed zip size or SHA-256 verification.",
             release.package_id

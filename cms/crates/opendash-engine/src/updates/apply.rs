@@ -56,8 +56,15 @@ pub async fn apply_manual_update(
             )
         })?;
 
-    match apply_inner(state, Some(&req), req.kind, &req.package_id, Some(actor), ip_address)
-        .await?
+    match apply_inner(
+        state,
+        Some(&req),
+        req.kind,
+        &req.package_id,
+        Some(actor),
+        ip_address,
+    )
+    .await?
     {
         AutoSkipOrApplied::Applied(resp) => Ok(resp),
         AutoSkipOrApplied::Skipped => Err(UpdatesActionError::simple(
@@ -189,7 +196,9 @@ async fn apply_inner(
         });
 
     if let Some(ref cur_ver) = current_version {
-        if manual_req.is_none() && !is_auto_update_eligible(cur_ver, &release.version).unwrap_or(false) {
+        if manual_req.is_none()
+            && !is_auto_update_eligible(cur_ver, &release.version).unwrap_or(false)
+        {
             return Ok(AutoSkipOrApplied::Skipped);
         }
         if requires_major_upgrade_confirm(cur_ver, &release.version).unwrap_or(false)
@@ -273,7 +282,10 @@ async fn apply_inner(
             && !req.confirm_permission_changes
         {
             let mut extras = serde_json::Map::new();
-            extras.insert("permission_changes".into(), serde_json::json!(perm_diff.added));
+            extras.insert(
+                "permission_changes".into(),
+                serde_json::json!(perm_diff.added),
+            );
             extras.insert(
                 "new_public_assets".into(),
                 serde_json::json!(perm_diff.new_public_assets),
@@ -329,7 +341,11 @@ async fn apply_inner(
 
     let live_disk_files = if existing_dir.is_dir() {
         Some(read_disk_package_files(kind, &existing_dir).map_err(|e| {
-            UpdatesActionError::simple(StatusCode::PRECONDITION_FAILED, "updates.generation_mismatch", e)
+            UpdatesActionError::simple(
+                StatusCode::PRECONDITION_FAILED,
+                "updates.generation_mismatch",
+                e,
+            )
         })?)
     } else {
         None
@@ -369,9 +385,11 @@ async fn apply_inner(
             if db_path.is_file() {
                 crate::secrets::ensure_no_reparse_or_symlink(&db_path)?;
                 let snap_db_path = stage_dir.join("plugin-pre-update.db");
-                if let Err(err) =
-                    crate::storage::plugin_db::vacuum_into_plugin_db_snapshot(&db_path, &snap_db_path)
-                        .await
+                if let Err(err) = crate::storage::plugin_db::vacuum_into_plugin_db_snapshot(
+                    &db_path,
+                    &snap_db_path,
+                )
+                .await
                 {
                     let _ = crate::package_fs::remove_dir_all(&stage_dir);
                     return Err(err.into());
@@ -398,7 +416,8 @@ async fn apply_inner(
             plugin_db_schema_fingerprint,
             created_at: jiff::Timestamp::now().to_string(),
         };
-        if let Err(err) = crate::package_fs::write_json(&stage_dir.join("snapshot.json"), &snap_record)
+        if let Err(err) =
+            crate::package_fs::write_json(&stage_dir.join("snapshot.json"), &snap_record)
         {
             let _ = crate::package_fs::remove_dir_all(&stage_dir);
             return Err(err.into());
@@ -440,7 +459,9 @@ async fn apply_inner(
     if let Some((rb_root, stage_dir, final_dir, tx_stamp)) = staged_rollback
         && let Err(err) = promote_rollback_stage_dir(&rb_root, &stage_dir, &final_dir, &tx_stamp)
     {
-        eprintln!("Warning: update succeeded but rollback promotion failed for {package_id}: {err}");
+        eprintln!(
+            "Warning: update succeeded but rollback promotion failed for {package_id}: {err}"
+        );
     }
 
     drop(gate);

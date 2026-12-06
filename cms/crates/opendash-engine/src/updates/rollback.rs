@@ -212,39 +212,39 @@ pub async fn rollback_official_update(
     };
     let origin_copy = origin_for_registered.clone();
 
-    let (draft, preflight_files) =
-        tokio::task::spawn_blocking(
-            move || -> Result<(PackageDraft, BTreeMap<String, Vec<u8>>), UpdatesActionError> {
-                match kind_copy {
-        OfficialPackageKind::Theme => {
-            let pkg = crate::theme::validate_theme_files_detailed(old_files_preflight).map_err(
-                |e| {
-                    UpdatesActionError::simple(
-                        StatusCode::CONFLICT,
-                        "updates.rollback_unavailable",
-                        format!("Previous theme snapshot failed validation: {}", e.summary),
-                    )
-                },
-            )?;
-            let draft = theme_draft(&pkg, &slug_clone, &origin_copy)?;
-            Ok((draft, pkg.files))
-        }
-        OfficialPackageKind::Plugin => {
-            let pkg = crate::plugin::PluginPackage::from_dir_default_engine(&files_dir_preflight)
-                .map_err(|msg| {
-                    UpdatesActionError::simple(
-                        StatusCode::CONFLICT,
-                        "updates.rollback_unavailable",
-                        format!("Previous plugin snapshot failed validation: {msg}"),
-                    )
-                })?;
-            let files = plugin_files(&pkg).unwrap_or_else(|_| old_files_preflight);
-            let draft = plugin_draft(&pkg, &slug_clone, &origin_copy, &files)?;
-            Ok((draft, files))
-        }
+    let (draft, preflight_files) = tokio::task::spawn_blocking(
+        move || -> Result<(PackageDraft, BTreeMap<String, Vec<u8>>), UpdatesActionError> {
+            match kind_copy {
+                OfficialPackageKind::Theme => {
+                    let pkg = crate::theme::validate_theme_files_detailed(old_files_preflight)
+                        .map_err(|e| {
+                            UpdatesActionError::simple(
+                                StatusCode::CONFLICT,
+                                "updates.rollback_unavailable",
+                                format!("Previous theme snapshot failed validation: {}", e.summary),
+                            )
+                        })?;
+                    let draft = theme_draft(&pkg, &slug_clone, &origin_copy)?;
+                    Ok((draft, pkg.files))
+                }
+                OfficialPackageKind::Plugin => {
+                    let pkg =
+                        crate::plugin::PluginPackage::from_dir_default_engine(&files_dir_preflight)
+                            .map_err(|msg| {
+                                UpdatesActionError::simple(
+                                    StatusCode::CONFLICT,
+                                    "updates.rollback_unavailable",
+                                    format!("Previous plugin snapshot failed validation: {msg}"),
+                                )
+                            })?;
+                    let files = plugin_files(&pkg).unwrap_or_else(|_| old_files_preflight);
+                    let draft = plugin_draft(&pkg, &slug_clone, &origin_copy, &files)?;
+                    Ok((draft, files))
+                }
             }
-        })
-        .await
+        },
+    )
+    .await
     .map_err(|_| {
         UpdatesActionError::simple(
             StatusCode::INTERNAL_SERVER_ERROR,
@@ -362,7 +362,9 @@ pub async fn rollback_official_update(
     let plugin_db_schema_changed = if req.kind == OfficialPackageKind::Plugin
         && let Some(ref old_fp) = snapshot.plugin_db_schema_fingerprint
     {
-        let live_db = paths.plugin_dbs_dir().join(format!("{}.db", req.package_id));
+        let live_db = paths
+            .plugin_dbs_dir()
+            .join(format!("{}.db", req.package_id));
         compute_plugin_db_schema_fingerprint(&live_db)
             .await
             .ok()

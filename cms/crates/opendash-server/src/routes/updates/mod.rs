@@ -49,3 +49,6 @@ pub fn router() -> Router<AppState> {
                 .layer(DefaultBodyLimit::max(MAX_UPDATES_ACTION_JSON_BYTES)),
         )
 }
+
+#[cfg(test)]
+mod scheduler_tests;

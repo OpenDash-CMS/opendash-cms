@@ -13,9 +13,9 @@ use super::{
 
 pub fn valid_update_key_id(key_id: &str) -> bool {
     (1..=64).contains(&key_id.len())
-        && key_id
-            .bytes()
-            .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || matches!(b, b'.' | b'_' | b'-'))
+        && key_id.bytes().all(|b| {
+            b.is_ascii_lowercase() || b.is_ascii_digit() || matches!(b, b'.' | b'_' | b'-')
+        })
 }
 
 pub fn resolve_safe_update_url(base_url: &Url, raw: &str) -> Result<Url, UpdatesCoreError> {
@@ -85,7 +85,8 @@ pub fn validate_public_release_note_url(raw: &str) -> Result<Url, UpdatesCoreErr
         .ok_or(UpdatesCoreError::InvalidReleaseUrl)?
         .trim_start_matches('[')
         .trim_end_matches(']');
-    let is_loopback = host.eq_ignore_ascii_case("localhost") || host == "127.0.0.1" || host == "::1";
+    let is_loopback =
+        host.eq_ignore_ascii_case("localhost") || host == "127.0.0.1" || host == "::1";
     match parsed.scheme() {
         "https" => Ok(parsed),
         "http" if is_loopback => Ok(parsed),
@@ -93,7 +94,10 @@ pub fn validate_public_release_note_url(raw: &str) -> Result<Url, UpdatesCoreErr
     }
 }
 
-pub fn validate_updates_index(index: &UpdatesIndexV1, base_url: &Url) -> Result<(), UpdatesCoreError> {
+pub fn validate_updates_index(
+    index: &UpdatesIndexV1,
+    base_url: &Url,
+) -> Result<(), UpdatesCoreError> {
     if index.schema_version != UPDATES_SCHEMA_VERSION {
         return Err(UpdatesCoreError::InvalidSchemaVersion(index.schema_version));
     }

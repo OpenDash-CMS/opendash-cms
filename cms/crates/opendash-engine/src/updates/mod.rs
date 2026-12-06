@@ -78,7 +78,9 @@ impl fmt::Display for UpdatesServiceError {
             | Self::UpstreamTimeout(msg)
             | Self::InvalidRequest(msg) => f.write_str(msg),
             Self::StaleFeed => f.write_str("The Official OpenDash update feed has expired."),
-            Self::FeedRollback => f.write_str("Rejected stale or rolled-back update feed sequence."),
+            Self::FeedRollback => {
+                f.write_str("Rejected stale or rolled-back update feed sequence.")
+            }
             Self::Storage(err) => f.write_str(&err.1),
         }
     }

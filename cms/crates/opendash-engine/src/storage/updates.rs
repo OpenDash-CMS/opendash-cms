@@ -36,12 +36,11 @@ async fn upsert_global_option_in_conn(
 pub async fn load_updates_policy_in_conn(
     conn: &mut SqliteConnection,
 ) -> ApiResult<UpdatesPolicyV1> {
-    let raw: Option<String> = sqlx::query_scalar(
-        "SELECT value_json FROM site_global_option_values WHERE option_key = ?",
-    )
-    .bind(UPDATES_POLICY_OPTION_KEY)
-    .fetch_optional(&mut *conn)
-    .await?;
+    let raw: Option<String> =
+        sqlx::query_scalar("SELECT value_json FROM site_global_option_values WHERE option_key = ?")
+            .bind(UPDATES_POLICY_OPTION_KEY)
+            .fetch_optional(&mut *conn)
+            .await?;
     let Some(json_str) = raw else {
         return Ok(UpdatesPolicyV1::default());
     };
@@ -81,15 +80,12 @@ pub async fn save_updates_policy(
     Ok(normalized)
 }
 
-pub async fn load_updates_state_in_conn(
-    conn: &mut SqliteConnection,
-) -> ApiResult<UpdatesStateV1> {
-    let raw: Option<String> = sqlx::query_scalar(
-        "SELECT value_json FROM site_global_option_values WHERE option_key = ?",
-    )
-    .bind(UPDATES_STATE_OPTION_KEY)
-    .fetch_optional(&mut *conn)
-    .await?;
+pub async fn load_updates_state_in_conn(conn: &mut SqliteConnection) -> ApiResult<UpdatesStateV1> {
+    let raw: Option<String> =
+        sqlx::query_scalar("SELECT value_json FROM site_global_option_values WHERE option_key = ?")
+            .bind(UPDATES_STATE_OPTION_KEY)
+            .fetch_optional(&mut *conn)
+            .await?;
     let Some(json_str) = raw else {
         return Ok(UpdatesStateV1::default());
     };
@@ -193,12 +189,11 @@ pub async fn is_package_active_or_enabled(
 ) -> ApiResult<bool> {
     match kind {
         opendash_core::updates::OfficialPackageKind::Theme => {
-            let selected: Option<String> = sqlx::query_scalar(
-                "SELECT theme_id FROM runtime_theme_selection WHERE id = 1",
-            )
-            .fetch_optional(db)
-            .await?
-            .flatten();
+            let selected: Option<String> =
+                sqlx::query_scalar("SELECT theme_id FROM runtime_theme_selection WHERE id = 1")
+                    .fetch_optional(db)
+                    .await?
+                    .flatten();
             Ok(selected.as_deref() == Some(package_id))
         }
         opendash_core::updates::OfficialPackageKind::Plugin => {

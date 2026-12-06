@@ -303,10 +303,16 @@ fn manifest_permission_tokens(manifest: &PluginManifest) -> BTreeSet<String> {
         out.insert(format!("content_write:{w}"));
     }
     for g in &p.content_read_private {
-        out.insert(format!("content_read_private:{}:{:?}", g.content_type, g.field_keys));
+        out.insert(format!(
+            "content_read_private:{}:{:?}",
+            g.content_type, g.field_keys
+        ));
     }
     for g in &p.content_write_private {
-        out.insert(format!("content_write_private:{}:{:?}", g.content_type, g.field_keys));
+        out.insert(format!(
+            "content_write_private:{}:{:?}",
+            g.content_type, g.field_keys
+        ));
     }
     if p.taxonomy_read {
         out.insert("taxonomy_read".into());
@@ -370,8 +376,7 @@ pub fn compute_plugin_permission_diff(
     let Some(raw) = before_manifest_json else {
         return PermissionDiffDto::default();
     };
-    let Ok((before_manifest, before_assets)) =
-        PluginManifest::from_json_with_package_assets(raw)
+    let Ok((before_manifest, before_assets)) = PluginManifest::from_json_with_package_assets(raw)
     else {
         return PermissionDiffDto::default();
     };

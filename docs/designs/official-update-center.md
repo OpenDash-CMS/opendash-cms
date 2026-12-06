@@ -391,13 +391,13 @@ Tách hoàn toàn kiểu dữ liệu, kiểm tra URL và luật SemVer/Auto-Upda
 - **Goal:** Mở rộng `run-tests.py`, viết test tích hợp Rust (`official_updates_test.rs`) và kiểm thử Chrome Playwright (`official_update_center_e2e.py`), hoàn tất kiểm chứng Tầng 1 trước Bước 6.
 - **Dependencies:** `S01`–`S04`.
 - **File Ownership:**
-  - *Modify:* `cms/crates/opendash-server/tests/ops.rs`, `cms/scripts/run-tests.py`, `docs/designs/{official-update-center.md,SITEMAP.md}`
-  - *Create:* `cms/crates/opendash-server/tests/ops/official_updates_test.rs`, `cms/scripts/official_update_center_e2e.py`
+  - *Modify:* `cms/crates/opendash-server/src/routes/updates/mod.rs`, `cms/crates/opendash-server/tests/ops.rs`, `cms/scripts/run-tests.py`, `docs/designs/{official-update-center.md,SITEMAP.md}`
+  - *Create:* `cms/crates/opendash-server/src/routes/updates/scheduler_tests.rs`, `cms/crates/opendash-server/tests/ops/official_updates/{mod.rs,support.rs,feed_and_security.rs,apply_and_rollback.rs}`, `cms/scripts/official_update_center_e2e.py`
 - **Acceptance Criteria:**
   1. `cms/scripts/run-tests.py` ánh xạ chính xác `updates/`, `storage/updates.rs`, và `routes/updates/` kèm `unit_filters` để không escalate sai sang `all`.
-  2. `official_updates_test.rs` bao phủ đủ: Ed25519 verify & loopback test-key isolation, sai chữ ký/`sequence`/`expires_at`/`304` hết hạn, Core Notify-Only + các kênh, cập nhật Theme/Plugin (kể cả folder adopt & mở rộng `public_assets`), chống TOCTOU Code Editor (`412`), pinning candidate (`409`), chặn/confirm `local_modified` & `permissions`, Auto-Update chọn lọc theo SemVer, Rollback giữ nguyên `database/plugins/<id>.db` + `plugin-pre-update.db`, chặn Safe Mode / `--dev-theme`, và streaming `/updates/v1/*`.
+  2. `tests/ops/official_updates/` và `scheduler_tests.rs` bao phủ đủ: Ed25519 verify & loopback test-key isolation, sai chữ ký/`sequence`/`expires_at`/`304` hết hạn, Core Notify-Only + các kênh, cập nhật Theme/Plugin (kể cả folder adopt & mở rộng `public_assets`), chống TOCTOU Code Editor (`412`), pinning candidate (`409`), chặn/confirm `local_modified` & `permissions`, Auto-Update chọn lọc theo SemVer, Rollback giữ nguyên `database/plugins/<id>.db` + `plugin-pre-update.db`, chặn Safe Mode / `--dev-theme`, và streaming `/updates/v1/*`.
   3. `official_update_center_e2e.py` chạy Chrome thật trên `1440×900` & `390×844` (`0` console error, `0` tràn ngang, test đủ Core copy, 1-Click Update, Local Modified modal, Auto-Update toggle, Rollback); toàn bộ Tầng 1 (`check-tier1-fast.py`, `cargo fmt --check`, Admin `build`/`typecheck`/`test:nav`, `check-i18n --strict`, `build-updates-feed.py --self-test`, `run-tests.py --changed --runner nextest`) đạt 100% PASS.
-- **Rollback:** Gỡ `official_updates_test.rs` & `official_update_center_e2e.py`, hoàn tác `tests/ops.rs` & `run-tests.py`.
+- **Rollback:** Gỡ `scheduler_tests.rs`, `tests/ops/official_updates/` & `official_update_center_e2e.py`, hoàn tác `routes/updates/mod.rs`, `tests/ops.rs` & `run-tests.py`.
 
 ---
 
@@ -418,7 +418,7 @@ npm --prefix cms/admin run test:nav
 node cms/scripts/check-i18n.mjs --strict
 python3 cms/scripts/build-updates-feed.py --self-test
 python3 cms/scripts/run-tests.py --changed --runner nextest
-cargo test --manifest-path cms/Cargo.toml -p opendash-server --test ops official_updates_test
+cargo test --manifest-path cms/Cargo.toml --locked -p opendash-server --test ops official_updates
 python3 cms/scripts/official_update_center_e2e.py
 git diff --check
 ```

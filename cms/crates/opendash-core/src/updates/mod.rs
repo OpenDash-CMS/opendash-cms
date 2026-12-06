@@ -237,8 +237,7 @@ pub fn parse_policy_package_key(
         "plugin" => OfficialPackageKind::Plugin,
         _ => return Err(UpdatesCoreError::InvalidPackageKey),
     };
-    crate::id::validate_package_id(package_id)
-        .map_err(|_| UpdatesCoreError::InvalidPackageKey)?;
+    crate::id::validate_package_id(package_id).map_err(|_| UpdatesCoreError::InvalidPackageKey)?;
     Ok((kind, package_id.to_owned()))
 }
 
