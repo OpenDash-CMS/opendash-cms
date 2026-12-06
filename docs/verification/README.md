@@ -20,7 +20,6 @@ Mỗi báo cáo ghi rõ: **môi trường**, **đường dẫn mã**, **lệnh/c
 
 Không suy ra trạng thái `verified` từ tài liệu chuyển đến hoặc báo cáo của repository khác.
 
-- [Adapter Atlas → CoS Windows: W01 ACL và PONG thực tế (2026-11-12)](2026-11-12-cos-dispatch-w01-pong.md) — chứng cứ gửi chat trên Forge và giới hạn token rotation/production Issue pickup.
 - *(Các biên bản kiểm chứng tiền-EGM từ `2026-11-06` đến `2026-11-20` cho M1–M8 G0–G5 đã được dọn khỏi thư mục làm việc; lịch sử đầy đủ vẫn có trong Git history.)*
 
 - [Spec 1 S03 (#428) macOS implementation & verification (2026-11-21)](2026-11-21-egm-s03-428-macos-implementation.md) — biên bản triển khai và kiểm chứng Theme Format v3, Template Resolver 2 trục & Reading Settings trên macOS.

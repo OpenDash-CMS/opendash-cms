@@ -4,7 +4,7 @@
 
 ## Design/code drift
 
-[Sequential drift report](../../.agents/research/2026-11-22-spec2-closure/2026-11-22_DRIFT_REPORT.md): no drift detected in the selected [Spec 2](../designs/cpt-content-builder-and-pattern-library.md), including S01–S03 and D1–D3. Read the current source after CodeGraph reported stale source ranges: CPT capability/defaults and mode preservation; shared entry CAS/storage/guards/preview; private Pattern CRUD/depth/limits/1-hop media; Theme catalog/filter/copy/modal; Media sidebar; selected Section/descendant insertion; committed updated_at snapshot. Original D4/D5 documentation reconciliations remain applicable.
+Sequential drift report *(lịch sử `.agents/research/` trong Git)*: no drift detected in the selected [Spec 2](../designs/cpt-content-builder-and-pattern-library.md), including S01–S03 and D1–D3. Read the current source after CodeGraph reported stale source ranges: CPT capability/defaults and mode preservation; shared entry CAS/storage/guards/preview; private Pattern CRUD/depth/limits/1-hop media; Theme catalog/filter/copy/modal; Media sidebar; selected Section/descendant insertion; committed updated_at snapshot. Original D4/D5 documentation reconciliations remain applicable.
 
 ## Evidence and source boundaries
 

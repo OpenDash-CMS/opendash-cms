@@ -1,7 +1,7 @@
 # Biên bản Kiểm chứng — Trusted Theme HTML (Unrestricted Inline SVG & JS) & WordPress-Style Asset Enqueue System
 
 - **Design Spec:** [`docs/designs/trusted-theme-js-svg-and-asset-enqueue.md`](../designs/trusted-theme-js-svg-and-asset-enqueue.md)
-- **Drift Report:** [`.agents/research/2026-11-25-trusted-theme-js-svg-enqueue-drift-report.md`](../../.agents/research/2026-11-25-trusted-theme-js-svg-enqueue-drift-report.md) (`0 Blocker / 0 Major / 3 Minor / 3 Nit`; `F-01`, `F-03`, `N-01`, `N-02` đã đồng bộ ngay trong PR closure)
+- **Drift Report:** `.agents/research/2026-11-25-trusted-theme-js-svg-enqueue-drift-report.md` *(lịch sử `.agents/research/` trong Git)* (`0 Blocker / 0 Major / 3 Minor / 3 Nit`; `F-01`, `F-03`, `N-01`, `N-02` đã đồng bộ ngay trong PR closure)
 - **Date:** 2026-11-25
 - **Platform:** macOS (Intel) + GitHub Actions (`cms-ci`, `governance-ubuntu-latest`, `governance-windows-latest`)
 - **Merged Implementation Commits:**

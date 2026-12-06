@@ -4,7 +4,7 @@
 - **Audited Source:** `main@5a94b6549d6f9372745d27787dfd86b1d8d32909`
 - **Release Binary SHA-256 (`cms/target/release/opendash`):** `30ba142cd84ec8823d3feca8e512eff7a1a178b057fe16d66ae58745f5970a48`
 - **Design Spec:** [Declarative `block.json` Block Engine & OpenDash Studio Schema-Driven Blocks](../designs/declarative-block-json-engine.md)
-- **Drift Audit:** [EGM Drift Report](../../.agents/research/2026-11-22_DECLARATIVE_BLOCK_ENGINE_DRIFT_REPORT.md) (`egm-codebase-details` `13da9925-689b-4942-8019-9af6f3d8e4bf`, **`0 Blocker · 0 Major`**, 3 non-blocking Minor/Nit notes)
+- **Drift Audit:** EGM Drift Report *(lịch sử `.agents/research/` trong Git)* (`egm-codebase-details` `13da9925-689b-4942-8019-9af6f3d8e4bf`, **`0 Blocker · 0 Major`**, 3 non-blocking Minor/Nit notes)
 - **Related Issues & Merged PRs:**
   - `#472` (Slice S01 — `opendash-core` `BlockSchemaV1`, Reserved Grammar, Pure-Rust RichText & `validate_known`, delivered by Nova): [PR #477](https://github.com/thientran2359/opendash-cms/pull/477) (`head=ca7c031e89a036ddb2313b5083cfde0a601ab344`, `merge=9c860ffcda5fe8b4a53a9e224ef54413d456644f`, CI 3/3 `SUCCESS`)
   - `#473` (Slice S02 — Migration `0046`, C-SEC Joint Checker, Scoped CSS, `RenderBudget` & 5 Core Blocks, delivered by Nova): [PR #482](https://github.com/thientran2359/opendash-cms/pull/482) (`head=75f898e4c84b4fa9e3ea04757c5c2c121702f205`, `merge=b9d95892692c1ffeec8d1b26daabf06b34371491`, CI 3/3 `SUCCESS`)

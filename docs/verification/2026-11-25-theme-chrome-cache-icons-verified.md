@@ -1,7 +1,7 @@
 # Biên bản Kiểm chứng — Theme v3 PageLayout Chrome Contract, C-SEC Composition Cache & Safe Inline `od_icon()`
 
 - **Design Spec:** [`docs/designs/theme-chrome-cache-and-safe-icons.md`](../designs/theme-chrome-cache-and-safe-icons.md)
-- **Drift Report:** [`.agents/research/2026-11-25-theme-chrome-cache-icons-drift-report.md`](../../.agents/research/2026-11-25-theme-chrome-cache-icons-drift-report.md) (`0 Blocker / 0 Major / 0 Minor / 0 Nit` sau hardening)
+- **Drift Report:** `.agents/research/2026-11-25-theme-chrome-cache-icons-drift-report.md` *(lịch sử `.agents/research/` trong Git)* (`0 Blocker / 0 Major / 0 Minor / 0 Nit` sau hardening)
 - **Date:** 2026-11-25
 - **Platform:** macOS (Intel)
 - **Merged Implementation Commits:**

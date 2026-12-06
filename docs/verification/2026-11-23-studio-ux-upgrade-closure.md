@@ -1,7 +1,7 @@
 # OpenDash Studio UI/UX Upgrade — EGM Closure Verification (`#504`–`#506`, 2026-11-23)
 
 - **Design Spec:** [`docs/designs/studio-builder-ux-upgrade.md`](../designs/studio-builder-ux-upgrade.md)
-- **Drift Report:** [`.agents/research/2026-11-23_STUDIO_UX_UPGRADE_DRIFT_REPORT.md`](../../.agents/research/2026-11-23_STUDIO_UX_UPGRADE_DRIFT_REPORT.md) (`PASS: 0 Blocker · 0 Major · 2 Minor · 2 Nit`)
+- **Drift Report:** `.agents/research/2026-11-23_STUDIO_UX_UPGRADE_DRIFT_REPORT.md` *(lịch sử `.agents/research/` trong Git)* (`PASS: 0 Blocker · 0 Major · 2 Minor · 2 Nit`)
 - **Evaluated `origin/main` SHA:** `e71222f9d54f6b2c1e39e9f1df5d5946686fc2d3`
 - **Merged Implementation PRs:**
   - Slice S01 (`#504`): PR `#505` (`feat(studio): contextual sidebar builder UX (S01, #504)`, merge `268f2a5f`) — implemented & merged by Harbor
@@ -48,7 +48,7 @@ Chạy trên binary release đã build mới (`3c52e321...`) bằng phiên trìn
 
 ## 3. Observed Non-Blocking Notes & Follow-ups
 
-1. **Drift Report (`1b56d55c`) — `0 Blocker / 0 Major / 2 Minor / 2 Nit`:** Chi tiết ghi nhận tại [`.agents/research/2026-11-23_STUDIO_UX_UPGRADE_DRIFT_REPORT.md`](../../.agents/research/2026-11-23_STUDIO_UX_UPGRADE_DRIFT_REPORT.md).
+1. **Drift Report (`1b56d55c`) — `0 Blocker / 0 Major / 2 Minor / 2 Nit`:** Chi tiết ghi nhận tại `.agents/research/2026-11-23_STUDIO_UX_UPGRADE_DRIFT_REPORT.md` *(lịch sử `.agents/research/` trong Git)*.
 2. **Pre-existing Inspector/Backend behavior observed during E2E (ngoài phạm vi S01/S02):**
    - Xóa trống trường số `Cấp tiêu đề (1–6)` khi đang gõ gửi giá trị rỗng tới `/builder/preview` (HTTP 400) khiến Inspector tạm hiển thị thông báo unresolved trước khi nhập số hợp lệ hoặc bấm `Undo`.
    - Sau khi `Lưu bản nháp`, template mặc định của `page` render song song nội dung Builder và phần fallback `Nội dung` plain text ở phía dưới (hành vi có sẵn của renderer/theme trước S01/S02).
