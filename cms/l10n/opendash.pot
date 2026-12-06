@@ -35165,3 +35165,468 @@ msgstr ""
 
 msgid "Wide (56rem)"
 msgstr ""
+
+msgid "123456"
+msgstr ""
+
+msgid "2FA Off"
+msgstr ""
+
+msgid "2FA On"
+msgstr ""
+
+msgid "2FA setup only"
+msgstr ""
+
+msgid "2FA"
+msgstr ""
+
+msgid "6-digit authenticator code"
+msgstr ""
+
+msgid "6-digit verification code"
+msgstr ""
+
+msgid "Action failed."
+msgstr ""
+
+msgid "Active sessions for {{username}}"
+msgstr ""
+
+msgid "Active sessions"
+msgstr ""
+
+msgid "Active sign-in sessions"
+msgstr ""
+
+msgid "Authentication security policy updated."
+msgstr ""
+
+msgid "Authenticator or recovery code"
+msgstr ""
+
+msgid "Back to sign in"
+msgstr ""
+
+msgid "Browser session"
+msgstr ""
+
+msgid "Choose a new strong password for your OpenDash account."
+msgstr ""
+
+msgid "Confirm disable"
+msgstr ""
+
+msgid "Confirm reset 2FA"
+msgstr ""
+
+msgid "Confirmed"
+msgstr ""
+
+msgid "Copy all"
+msgstr ""
+
+msgid "Copy key"
+msgstr ""
+
+msgid "Could not confirm two-factor code."
+msgstr ""
+
+msgid "Could not disable two-factor authentication."
+msgstr ""
+
+msgid "Could not load active sessions."
+msgstr ""
+
+msgid "Could not load authentication security policy."
+msgstr ""
+
+msgid "Could not load two-factor authentication status."
+msgstr ""
+
+msgid "Could not load two-factor status."
+msgstr ""
+
+msgid "Could not load user sessions."
+msgstr ""
+
+msgid "Could not regenerate recovery codes."
+msgstr ""
+
+msgid "Could not request password reset."
+msgstr ""
+
+msgid "Could not reset password."
+msgstr ""
+
+msgid "Could not reset two-factor authentication."
+msgstr ""
+
+msgid "Could not revoke session."
+msgstr ""
+
+msgid "Could not revoke user session."
+msgstr ""
+
+msgid "Could not revoke user sessions."
+msgstr ""
+
+msgid "Could not save authentication security policy."
+msgstr ""
+
+msgid "Could not sign out other devices."
+msgstr ""
+
+msgid "Could not start two-factor setup."
+msgstr ""
+
+msgid "Could not verify two-factor code."
+msgstr ""
+
+msgid "Current password (required to change email)"
+msgstr ""
+
+msgid "Current session"
+msgstr ""
+
+msgid "Device / Session"
+msgstr ""
+
+msgid "Disable 2FA"
+msgstr ""
+
+msgid "Disable two-factor authentication"
+msgstr ""
+
+msgid "Disabled 2FA and revoked sessions for {{username}}."
+msgstr ""
+
+msgid "Download .txt"
+msgstr ""
+
+msgid "Each code can only be used once if you lose access to your authenticator app. Store them securely offline."
+msgstr ""
+
+msgid "Email (optional)"
+msgstr ""
+
+msgid "Email password reset is not configured yet. Ask a site administrator to configure Email Notifications, or use offline CLI recovery on the server."
+msgstr ""
+
+msgid "Enable 2FA on your Admin account before requiring it site-wide."
+msgstr ""
+
+msgid "Enable 2FA"
+msgstr ""
+
+msgid "Enforcement mode"
+msgstr ""
+
+msgid "Enter 6-digit code from app to confirm"
+msgstr ""
+
+msgid "Enter the 6-digit verification code from your authenticator app or a recovery code."
+msgstr ""
+
+msgid "Enter your account username or email address to receive a password reset link."
+msgstr ""
+
+msgid "Enter your two-factor verification code."
+msgstr ""
+
+msgid "Expires"
+msgstr ""
+
+msgid "Forgot password"
+msgstr ""
+
+msgid "Forgot password?"
+msgstr ""
+
+msgid "Generate new codes"
+msgstr ""
+
+msgid "Generated fresh recovery codes. Previous codes no longer work."
+msgstr ""
+
+msgid "Go to 2FA setup"
+msgstr ""
+
+msgid "IP address"
+msgstr ""
+
+msgid "Last active"
+msgstr ""
+
+msgid "Loading active sessions..."
+msgstr ""
+
+msgid "Loading security policy..."
+msgstr ""
+
+msgid "Loading two-factor status..."
+msgstr ""
+
+msgid "No active sessions found."
+msgstr ""
+
+msgid "Optional per account"
+msgstr ""
+
+msgid "Or enter this setup key manually:"
+msgstr ""
+
+msgid "Please enter a valid reset token from your email."
+msgstr ""
+
+msgid "Protect your account with an authenticator app (Google Authenticator, 1Password, Authy)."
+msgstr ""
+
+msgid "Recovery code"
+msgstr ""
+
+msgid "Recovery email (optional)"
+msgstr ""
+
+msgid "Regenerate recovery codes"
+msgstr ""
+
+msgid "Required for Admins"
+msgstr ""
+
+msgid "Required for all accounts (Admin & Editor)"
+msgstr ""
+
+msgid "Reset 2FA for {{username}}"
+msgstr ""
+
+msgid "Reset 2FA"
+msgstr ""
+
+msgid "Reset token"
+msgstr ""
+
+msgid "Review browsers and devices currently signed in to your account."
+msgstr ""
+
+msgid "Revoke all sessions and API tokens for {{username}}?"
+msgstr ""
+
+msgid "Revoke all sessions"
+msgstr ""
+
+msgid "Revoke this session for {{username}}?"
+msgstr ""
+
+msgid "Revoked {{count}} active session(s)."
+msgstr ""
+
+msgid "Save 2FA policy"
+msgstr ""
+
+msgid "Save your 2FA recovery codes"
+msgstr ""
+
+msgid "Save your recovery codes"
+msgstr ""
+
+msgid "Scan QR code with your authenticator app"
+msgstr ""
+
+msgid "Security & 2FA"
+msgstr ""
+
+msgid "Send reset instructions"
+msgstr ""
+
+msgid "Session revoked."
+msgstr ""
+
+msgid "Sessions for {{username}}"
+msgstr ""
+
+msgid "Sessions"
+msgstr ""
+
+msgid "Sessions: {{username}}"
+msgstr ""
+
+msgid "Set new password"
+msgstr ""
+
+msgid "Sign out all other devices and revoke personal API tokens?"
+msgstr ""
+
+msgid "Sign out all other devices"
+msgstr ""
+
+msgid "Sign out and continue"
+msgstr ""
+
+msgid "Sign out and revoke this session immediately?"
+msgstr ""
+
+msgid "Sign out before resetting password"
+msgstr ""
+
+msgid "Signed out {{count}} other session(s)."
+msgstr ""
+
+msgid "Start 2FA setup"
+msgstr ""
+
+msgid "This disables two-factor authentication, clears recovery codes, and revokes all active sessions for this account."
+msgstr ""
+
+msgid "Two-factor authentication (2FA) is required by your site's security policy before accessing other workspace tools."
+msgstr ""
+
+msgid "Two-factor authentication (TOTP)"
+msgstr ""
+
+msgid "Two-factor authentication QR code"
+msgstr ""
+
+msgid "Two-factor authentication has been disabled."
+msgstr ""
+
+msgid "Two-factor authentication is now enabled. Save your recovery codes."
+msgstr ""
+
+msgid "Two-factor authentication policy (2FA)"
+msgstr ""
+
+msgid "Two-factor authentication"
+msgstr ""
+
+msgid "Unused recovery codes: {{count}}"
+msgstr ""
+
+msgid "Use a recovery code instead"
+msgstr ""
+
+msgid "Use authenticator 6-digit code instead"
+msgstr ""
+
+msgid "Username or email"
+msgstr ""
+
+msgid "Verify and sign in"
+msgstr ""
+
+msgid "XXXX-XXXX-XXXX"
+msgstr ""
+
+msgid "You are currently signed in as {{username}}. Sign out first if you want to use a password reset link, or update your password from your profile."
+msgstr ""
+
+msgid "Your Admin password"
+msgstr ""
+
+msgid "admin or name@example.com"
+msgstr ""
+
+msgid "name@example.com"
+msgstr ""
+
+msgid "mfa_setup_required: Account must configure two-factor authentication (2FA) before using an API token."
+msgstr ""
+
+msgid "mfa_setup_required: Account must configure two-factor authentication (2FA) before accessing the system."
+msgstr ""
+
+msgid "Referenced 2FA auth secret file is missing; snapshot aborted."
+msgstr ""
+
+msgid "cannot_self_reset_2fa: You cannot reset your own 2FA from user administration."
+msgstr ""
+
+msgid "Please enter a valid username or email address."
+msgstr ""
+
+msgid "invalid_or_expired_reset_token: The password reset link is invalid or has expired."
+msgstr ""
+
+msgid "Sign-in session not found."
+msgstr ""
+
+msgid "invalid_2fa_challenge: The two-factor authentication challenge is invalid or has expired."
+msgstr ""
+
+msgid "two_factor_already_enabled: Two-factor authentication (2FA) is already enabled on this account."
+msgstr ""
+
+msgid "Could not generate the two-factor authentication URI."
+msgstr ""
+
+msgid "Could not generate the two-factor authentication QR code."
+msgstr ""
+
+msgid "username, email or role is required."
+msgstr ""
+
+msgid "username, email or new_password is required."
+msgstr ""
+
+msgid "TOTP Base32 secret is invalid."
+msgstr ""
+
+msgid "TOTP secret is shorter than 80 bits."
+msgstr ""
+
+msgid "Could not serialize 2FA secret."
+msgstr ""
+
+msgid "Corrupt 2FA secret file."
+msgstr ""
+
+msgid "Unsupported 2FA secret version."
+msgstr ""
+
+msgid "Corrupt 2FA secret key."
+msgstr ""
+
+msgid "Invalid 2FA secret length."
+msgstr ""
+
+msgid "email_already_in_use: This email address is already used by another account."
+msgstr ""
+
+msgid "User account no longer exists."
+msgstr ""
+
+msgid "admin_2fa_required_before_policy: Enable two-factor authentication (2FA) on your Admin account before requiring it site-wide."
+msgstr ""
+
+msgid "Authentication security policy has been updated; please reload."
+msgstr ""
+
+msgid "invalid_current_password: Enter your current password to change your email or password."
+msgstr ""
+
+msgid "two_factor_not_pending: Two-factor authentication setup has not been started."
+msgstr ""
+
+msgid "invalid_2fa_code: The 6-digit verification code is incorrect or expired."
+msgstr ""
+
+msgid "policy_requires_2fa: The current security policy requires 2FA on this account."
+msgstr ""
+
+msgid "two_factor_not_enabled: Two-factor authentication (2FA) is not enabled on this account."
+msgstr ""
+
+msgid "invalid_2fa_code: The two-factor or recovery code is incorrect."
+msgstr ""
+
+msgid "invalid_2fa_code: A valid 6-digit TOTP code from your authenticator app is required."
+msgstr ""
+
+msgid "invalid_2fa_code: The two-factor verification code is incorrect."
+msgstr ""
+
+msgid "Restored database has invalid 2FA configuration without a secret reference."
+msgstr ""
+
+msgid "The restore copy is missing a 2FA secret file referenced in the DB."
+msgstr ""

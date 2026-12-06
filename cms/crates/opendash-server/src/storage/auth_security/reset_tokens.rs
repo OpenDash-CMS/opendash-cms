@@ -168,3 +168,13 @@ pub async fn consume_reset_token_and_update_password(
 
     Ok(Some(ConsumedResetUser { user_id, username }))
 }
+
+/// Removes an unused reset token so failed email delivery does not burn the per-user quota.
+pub async fn delete_unused_reset_token(db: &SqlitePool, token_hash: &str) {
+    let _ = sqlx::query(
+        "DELETE FROM password_reset_tokens WHERE token_hash = ? AND used_at IS NULL",
+    )
+    .bind(token_hash)
+    .execute(db)
+    .await;
+}

@@ -1,18 +1,25 @@
 import { __, _x } from '../i18n/index.tsx';
-import { AdminI18nBootstrap, AuthResponse } from '../types.ts';
+import { AdminI18nBootstrap, AuthResponse, LoginOutcome, TwoFactorPolicy } from '../types.ts';
 import { requestJson, requestText } from './client.ts';
+import type { SessionSummary } from './users.ts';
 
 export type UserRole = 'admin' | 'editor';
 export interface UserSummary {
   id: number;
   username: string;
   role: UserRole;
+  email?: string | null;
+  totp_enabled?: boolean;
   version: number;
   created_at: string;
 }
 export interface UserPage {
   items: UserSummary[];
   total: number;
+}
+export interface AuthSecurityPolicyResponse {
+  two_factor_policy: TwoFactorPolicy;
+  version: number;
 }
 
 export async function getAuthMe(): Promise<AuthResponse> {
@@ -22,21 +29,52 @@ export async function getAuthMe(): Promise<AuthResponse> {
   });
 }
 
-export async function setupAdmin(username: string, password: string): Promise<void> {
+export async function setupAdmin(username: string, password: string, email?: string | null): Promise<void> {
   await requestText('/auth/setup', {
     method: 'POST',
     contentType: 'application/json',
-    body: JSON.stringify({ username, password }),
+    body: JSON.stringify({
+      username,
+      password,
+      ...(email?.trim() ? { email: email.trim() } : {}),
+    }),
     defaultErrorMessage: __("Could not set up the administrator."),
   });
 }
 
-export async function login(username: string, password: string): Promise<AuthResponse> {
-  return requestJson<AuthResponse>('/auth/login', {
+export async function login(username: string, password: string): Promise<LoginOutcome> {
+  return requestJson<LoginOutcome>('/auth/login', {
     method: 'POST',
     contentType: 'application/json',
     body: JSON.stringify({ username, password }),
     defaultErrorMessage: __("Could not sign in."),
+  });
+}
+
+export async function verifyLogin2fa(challengeToken: string, code: string): Promise<AuthResponse> {
+  return requestJson<AuthResponse>('/auth/login/2fa', {
+    method: 'POST',
+    contentType: 'application/json',
+    body: JSON.stringify({ challenge_token: challengeToken, code }),
+    defaultErrorMessage: __("Could not verify two-factor code."),
+  });
+}
+
+export async function requestPasswordReset(identifier: string): Promise<{ message: string }> {
+  return requestJson<{ message: string }>('/auth/password-reset/request', {
+    method: 'POST',
+    contentType: 'application/json',
+    body: JSON.stringify({ identifier }),
+    defaultErrorMessage: __("Could not request password reset."),
+  });
+}
+
+export async function confirmPasswordReset(token: string, newPassword: string): Promise<{ message: string }> {
+  return requestJson<{ message: string }>('/auth/password-reset/confirm', {
+    method: 'POST',
+    contentType: 'application/json',
+    body: JSON.stringify({ token, new_password: newPassword }),
+    defaultErrorMessage: __("Could not reset password."),
   });
 }
 
@@ -58,15 +96,20 @@ export function listUsers(limit: number, offset: number, filters: { q?: string; 
   });
 }
 
-export function createUser(username: string, password: string, role: UserRole, csrfToken: string): Promise<UserSummary> {
+export function createUser(username: string, password: string, role: UserRole, csrfToken: string, email?: string | null): Promise<UserSummary> {
   return requestJson<UserSummary>('/api/admin/users', {
     method: 'POST', contentType: 'application/json', csrfToken,
-    body: JSON.stringify({ username, password, role }),
+    body: JSON.stringify({
+      username,
+      password,
+      role,
+      ...(email?.trim() ? { email: email.trim() } : {}),
+    }),
     defaultErrorMessage: __("Could not create the user."),
   });
 }
 
-export function updateUser(id: number, version: number, changes: { username?: string; role?: UserRole }, csrfToken: string): Promise<UserSummary> {
+export function updateUser(id: number, version: number, changes: { username?: string; role?: UserRole; email?: string | null }, csrfToken: string): Promise<UserSummary> {
   return requestJson<UserSummary>('/api/admin/users/' + id, {
     method: 'PATCH', contentType: 'application/json', csrfToken, ifMatchVersion: version,
     body: JSON.stringify(changes),
@@ -86,6 +129,57 @@ export async function removeUser(id: number, version: number, csrfToken: string)
   await requestText('/api/admin/users/' + id, {
     method: 'DELETE', csrfToken, ifMatchVersion: version,
     defaultErrorMessage: __("Could not delete the account."),
+  });
+}
+
+export function listUserSessions(userId: number): Promise<{ items: SessionSummary[] }> {
+  return requestJson<{ items: SessionSummary[] }>(`/api/admin/users/${userId}/sessions`, {
+    defaultErrorMessage: __("Could not load user sessions."),
+  });
+}
+
+export async function revokeUserSession(userId: number, sessionId: string, csrfToken: string): Promise<void> {
+  await requestText(`/api/admin/users/${userId}/sessions/${encodeURIComponent(sessionId)}`, {
+    method: 'DELETE',
+    csrfToken,
+    defaultErrorMessage: __("Could not revoke user session."),
+  });
+}
+
+export function revokeAllUserSessions(userId: number, csrfToken: string): Promise<{ revoked_count: number }> {
+  return requestJson<{ revoked_count: number }>(`/api/admin/users/${userId}/sessions/revoke-all`, {
+    method: 'POST',
+    csrfToken,
+    defaultErrorMessage: __("Could not revoke user sessions."),
+  });
+}
+
+export function adminResetUser2fa(userId: number, version: number, adminCurrentPassword: string, csrfToken: string): Promise<UserSummary> {
+  return requestJson<UserSummary>(`/api/admin/users/${userId}/2fa/reset`, {
+    method: 'POST',
+    csrfToken,
+    ifMatchVersion: version,
+    contentType: 'application/json',
+    body: JSON.stringify({ admin_current_password: adminCurrentPassword }),
+    defaultErrorMessage: __("Could not reset two-factor authentication."),
+  });
+}
+
+export function getAuthSecurityPolicy(signal?: AbortSignal): Promise<AuthSecurityPolicyResponse> {
+  return requestJson<AuthSecurityPolicyResponse>('/api/admin/settings/auth-security', {
+    signal,
+    defaultErrorMessage: __("Could not load authentication security policy."),
+  });
+}
+
+export function saveAuthSecurityPolicy(policy: TwoFactorPolicy, version: number, csrfToken: string): Promise<AuthSecurityPolicyResponse> {
+  return requestJson<AuthSecurityPolicyResponse>('/api/admin/settings/auth-security', {
+    method: 'PUT',
+    csrfToken,
+    ifMatchVersion: version,
+    contentType: 'application/json',
+    body: JSON.stringify({ two_factor_policy: policy }),
+    defaultErrorMessage: __("Could not save authentication security policy."),
   });
 }
 

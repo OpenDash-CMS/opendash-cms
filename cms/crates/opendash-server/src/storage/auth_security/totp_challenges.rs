@@ -276,22 +276,39 @@ pub async fn verify_and_consume_login_challenge(
     })
 }
 
+#[derive(Debug)]
+pub enum CliAuthError {
+    EmptyUsername,
+    UserNotFound(String),
+    Storage(String),
+}
+
+impl std::fmt::Display for CliAuthError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::EmptyUsername => f.write_str("Username must not be empty."),
+            Self::UserNotFound(user) => write!(f, "User '{user}' not found."),
+            Self::Storage(detail) => f.write_str(detail),
+        }
+    }
+}
+
 /// Offline CLI helper: disables 2FA, deletes recovery codes, clears pending secrets,
 /// increments `version`, and revokes all active credentials for `username`.
 pub async fn cli_reset_user_2fa_by_username(
     db: &SqlitePool,
     auth_secrets: &AuthSecretStore,
     username: &str,
-) -> Result<i64, String> {
+) -> Result<i64, CliAuthError> {
     let clean_user = username.trim();
     if clean_user.is_empty() {
-        return Err("Username must not be empty.".to_string());
+        return Err(CliAuthError::EmptyUsername);
     }
-    let mut tx = db.begin().await.map_err(|e| format!("DB begin error: {e}"))?;
+    let mut tx = db.begin().await.map_err(|e| CliAuthError::Storage(e.to_string()))?;
     sqlx::query("UPDATE bootstrap SET initialized = initialized WHERE id = 1")
         .execute(&mut *tx)
         .await
-        .map_err(|e| format!("DB lock error: {e}"))?;
+        .map_err(|e| CliAuthError::Storage(e.to_string()))?;
 
     let row: Option<(i64, Option<String>, Option<String>)> = sqlx::query_as(
         "SELECT id, totp_secret_ref, totp_pending_secret_ref FROM users WHERE username = ?",
@@ -299,9 +316,9 @@ pub async fn cli_reset_user_2fa_by_username(
     .bind(clean_user)
     .fetch_optional(&mut *tx)
     .await
-    .map_err(|e| format!("DB query error: {e}"))?;
+    .map_err(|e| CliAuthError::Storage(e.to_string()))?;
     let Some((user_id, active_ref, pending_ref)) = row else {
-        return Err(format!("User '{clean_user}' not found."));
+        return Err(CliAuthError::UserNotFound(clean_user.to_string()));
     };
 
     sqlx::query(
@@ -317,16 +334,16 @@ pub async fn cli_reset_user_2fa_by_username(
     .bind(user_id)
     .execute(&mut *tx)
     .await
-    .map_err(|e| format!("Failed updating user 2FA state: {e}"))?;
+    .map_err(|e| CliAuthError::Storage(e.to_string()))?;
     sqlx::query("DELETE FROM user_totp_recovery_codes WHERE user_id = ?")
         .bind(user_id)
         .execute(&mut *tx)
         .await
-        .map_err(|e| format!("Failed clearing recovery codes: {e}"))?;
+        .map_err(|e| CliAuthError::Storage(e.to_string()))?;
     revoke_all_user_credentials_in_tx(&mut tx, user_id)
         .await
-        .map_err(|e| format!("Failed revoking user credentials: {e}"))?;
-    tx.commit().await.map_err(|e| format!("DB commit error: {e}"))?;
+        .map_err(|e| CliAuthError::Storage(e.to_string()))?;
+    tx.commit().await.map_err(|e| CliAuthError::Storage(e.to_string()))?;
 
     if let Some(r) = active_ref {
         auth_secrets.remove_totp_secret(&r);
@@ -343,24 +360,24 @@ pub async fn cli_reset_user_password_by_username(
     db: &SqlitePool,
     username: &str,
     password_hash: &str,
-) -> Result<i64, String> {
+) -> Result<i64, CliAuthError> {
     let clean_user = username.trim();
     if clean_user.is_empty() {
-        return Err("Username must not be empty.".to_string());
+        return Err(CliAuthError::EmptyUsername);
     }
-    let mut tx = db.begin().await.map_err(|e| format!("DB begin error: {e}"))?;
+    let mut tx = db.begin().await.map_err(|e| CliAuthError::Storage(e.to_string()))?;
     sqlx::query("UPDATE bootstrap SET initialized = initialized WHERE id = 1")
         .execute(&mut *tx)
         .await
-        .map_err(|e| format!("DB lock error: {e}"))?;
+        .map_err(|e| CliAuthError::Storage(e.to_string()))?;
 
     let user_id: Option<i64> = sqlx::query_scalar("SELECT id FROM users WHERE username = ?")
         .bind(clean_user)
         .fetch_optional(&mut *tx)
         .await
-        .map_err(|e| format!("DB query error: {e}"))?;
+        .map_err(|e| CliAuthError::Storage(e.to_string()))?;
     let Some(user_id) = user_id else {
-        return Err(format!("User '{clean_user}' not found."));
+        return Err(CliAuthError::UserNotFound(clean_user.to_string()));
     };
 
     sqlx::query("UPDATE users SET password_hash = ?, version = version + 1 WHERE id = ?")
@@ -368,10 +385,10 @@ pub async fn cli_reset_user_password_by_username(
         .bind(user_id)
         .execute(&mut *tx)
         .await
-        .map_err(|e| format!("Failed updating user password: {e}"))?;
+        .map_err(|e| CliAuthError::Storage(e.to_string()))?;
     revoke_all_user_credentials_in_tx(&mut tx, user_id)
         .await
-        .map_err(|e| format!("Failed revoking user credentials: {e}"))?;
-    tx.commit().await.map_err(|e| format!("DB commit error: {e}"))?;
+        .map_err(|e| CliAuthError::Storage(e.to_string()))?;
+    tx.commit().await.map_err(|e| CliAuthError::Storage(e.to_string()))?;
     Ok(user_id)
 }

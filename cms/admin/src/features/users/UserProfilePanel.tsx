@@ -1,8 +1,10 @@
 import { __, useI18n } from '../../i18n/index.tsx';
 import { UserPasswordFields } from './UserPasswordFields.tsx';
 import { userCreatedAt } from './userAccountHelpers.ts';
+import { ProfileSessionsTab } from './ProfileSessionsTab.tsx';
+import { ProfileTwoFactorTab } from './ProfileTwoFactorTab.tsx';
 import React, { useEffect, useState } from 'react';
-import { getProfile, updateProfile, type UserProfile } from '../../api/users.ts';
+import { getProfile, updateProfile, type UpdateProfileInput, type UserProfile } from '../../api/users.ts';
 import {
   AdminAlert,
   AdminBadge,
@@ -11,13 +13,23 @@ import {
   AdminTabs,
 } from '../../components/AdminPrimitives.tsx';
 
-type ProfileTabId = 'account' | 'password';
+type ProfileTabId = 'account' | 'security' | 'sessions' | 'password';
+
+function resolveProfileTab(raw?: string, lock2fa?: boolean): ProfileTabId {
+  if (raw === 'security' || raw === 'sessions') return raw;
+  if (lock2fa) return 'security';
+  if (raw === 'password' || raw === 'account') return raw;
+  return 'account';
+}
 
 interface UserProfilePanelProps {
   onDirtyChange?: (dirty: boolean) => void;
   csrfToken: string | null;
+  initialTab?: string;
+  totpSetupRequired?: boolean;
   onApiError: (error: unknown, fallback: string) => void;
   onProfileUpdated?: (profile: UserProfile) => void;
+  onTwoFactorChanged?: () => Promise<void> | void;
 }
 
 const INPUT_CLASS =
@@ -26,22 +38,35 @@ const INPUT_CLASS =
 
 export const UserProfilePanel: React.FC<UserProfilePanelProps> = ({
   csrfToken,
+  initialTab,
+  totpSetupRequired = false,
   onDirtyChange, onApiError,
   onProfileUpdated,
+  onTwoFactorChanged,
 }) => {
   const { __ } = useI18n();
   const [retry, setRetry] = useState(0);
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [username, setUsername] = useState('');
+  const [email, setEmail] = useState('');
+  const [emailCurrentPassword, setEmailCurrentPassword] = useState('');
   const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [confirmation, setConfirmation] = useState('');
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
-  const [activeTab, setActiveTab] = useState<ProfileTabId>('account');
+  const [activeTab, setActiveTab] = useState<ProfileTabId>(() => resolveProfileTab(initialTab, totpSetupRequired));
 
-  const formDirty = Boolean(profile && (username !== profile.username || currentPassword || newPassword || confirmation));
+  useEffect(() => {
+    setActiveTab(prev => {
+      const next = resolveProfileTab(initialTab, totpSetupRequired);
+      return initialTab || totpSetupRequired ? next : prev;
+    });
+  }, [initialTab, totpSetupRequired]);
+
+  const emailDirty = Boolean(profile && email.trim().toLowerCase() !== (profile.email ?? '').toLowerCase());
+  const formDirty = Boolean(profile && (username !== profile.username || emailDirty || emailCurrentPassword || currentPassword || newPassword || confirmation));
   useEffect(() => { onDirtyChange?.(formDirty); }, [formDirty, onDirtyChange]);
   useEffect(() => () => onDirtyChange?.(false), [onDirtyChange]);
 
@@ -52,6 +77,7 @@ export const UserProfilePanel: React.FC<UserProfilePanelProps> = ({
         if (!active) return;
         setProfile(data);
         setUsername(data.username);
+        setEmail(data.email ?? '');
       })
       .catch(err => { if (active) { setErrorMsg(__("Could not load your profile.")); onApiError(err, __("Could not load your profile.")); } });
     return () => {
@@ -61,25 +87,27 @@ export const UserProfilePanel: React.FC<UserProfilePanelProps> = ({
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!profile || !csrfToken || saving) return;
+    if (!profile || !csrfToken || saving || totpSetupRequired) return;
     if (newPassword !== confirmation) { setErrorMsg(__("Passwords do not match.")); return; }
     setSaving(true);
     setMessage(null);
     setErrorMsg(null);
     try {
-      const payload: {
-        username?: string;
-        current_password?: string;
-        new_password?: string;
-      } = {};
+      const payload: UpdateProfileInput = {};
       if (username.trim() && username.trim() !== profile.username) {
         payload.username = username.trim();
+      }
+      const nextEmail = email.trim();
+      if (nextEmail.toLowerCase() !== (profile.email ?? '').toLowerCase()) {
+        payload.email = nextEmail ? nextEmail : null;
       }
       if (newPassword) {
         payload.current_password = currentPassword;
         payload.new_password = newPassword;
+      } else if (payload.email !== undefined) {
+        payload.current_password = emailCurrentPassword;
       }
-      if (!payload.username && !payload.new_password) {
+      if (!payload.username && payload.email === undefined && !payload.new_password) {
         setErrorMsg(__("There are no changes to save."));
         setSaving(false);
         return;
@@ -87,6 +115,8 @@ export const UserProfilePanel: React.FC<UserProfilePanelProps> = ({
       const updated = await updateProfile(profile.version, payload, csrfToken);
       setProfile(updated);
       setUsername(updated.username);
+      setEmail(updated.email ?? '');
+      setEmailCurrentPassword('');
       setCurrentPassword('');
       setNewPassword('');
       setConfirmation('');
@@ -123,65 +153,127 @@ export const UserProfilePanel: React.FC<UserProfilePanelProps> = ({
       </div>
       {message && <AdminAlert tone="success">{message}</AdminAlert>}
       {errorMsg && <AdminAlert tone="error">{errorMsg}</AdminAlert>}
-      <form onSubmit={handleSubmit} className="space-y-4">
-        <AdminTabs
-          tabs={[
-            {
-              id: 'account',
-              label: __("Account info"),
-              dirty: Boolean(username.trim() && username.trim() !== profile.username),
-            },
-            {
-              id: 'password',
-              label: __("Password"),
-              dirty: Boolean(currentPassword || newPassword || confirmation),
-            },
-          ]}
-          activeId={activeTab}
-          onChange={setActiveTab}
-          ariaLabel={__("Profile sections")}
-          testId="profile-tabs"
-          idPrefix="profile"
-          wrap
+      <AdminTabs
+        tabs={[
+          {
+            id: 'account',
+            label: __("Account info"),
+            disabled: totpSetupRequired,
+            dirty: Boolean((username.trim() && username.trim() !== profile.username) || emailDirty),
+          },
+          {
+            id: 'security',
+            label: __("Security & 2FA"),
+          },
+          {
+            id: 'sessions',
+            label: __("Active sessions"),
+          },
+          {
+            id: 'password',
+            label: __("Password"),
+            disabled: totpSetupRequired,
+            dirty: Boolean(currentPassword || newPassword || confirmation),
+          },
+        ]}
+        activeId={activeTab}
+        onChange={setActiveTab}
+        ariaLabel={__("Profile sections")}
+        testId="profile-tabs"
+        idPrefix="profile"
+        wrap
+      />
+      {(activeTab === 'account' || activeTab === 'password') && (
+        <form onSubmit={handleSubmit} className="space-y-4">
+          <AdminTabPanel
+            active={activeTab === 'account'}
+            id="profile-panel-account"
+            labelledBy="profile-tab-account"
+            className="max-w-xl space-y-3"
+          >
+            <label className="flex flex-col gap-1 text-sm font-medium text-zinc-800">
+              <span>{__("Username / Display name")}</span>
+              <input
+                type="text"
+                className={INPUT_CLASS}
+                value={username}
+                disabled={saving}
+                minLength={3}
+                maxLength={32}
+                onChange={e => setUsername(e.target.value)}
+                required
+              />
+            </label>
+            <label className="flex flex-col gap-1 text-sm font-medium text-zinc-800">
+              <span>{__("Recovery email (optional)")}</span>
+              <input
+                type="email"
+                data-testid="profile-email-input"
+                className={INPUT_CLASS}
+                value={email}
+                disabled={saving}
+                placeholder={__("name@example.com")}
+                onChange={e => setEmail(e.target.value)}
+              />
+            </label>
+            {emailDirty && (
+              <label className="flex flex-col gap-1 text-sm font-medium text-zinc-800">
+                <span>{__("Current password (required to change email)")}</span>
+                <input
+                  type="password"
+                  className={INPUT_CLASS}
+                  value={emailCurrentPassword}
+                  disabled={saving}
+                  autoComplete="current-password"
+                  onChange={e => setEmailCurrentPassword(e.target.value)}
+                  required
+                />
+              </label>
+            )}
+          </AdminTabPanel>
+          <AdminTabPanel
+            active={activeTab === 'password'}
+            id="profile-panel-password"
+            labelledBy="profile-tab-password"
+            className="max-w-xl space-y-3"
+          >
+            <div>
+              <h3 className="text-sm font-semibold text-zinc-900">{__("Change password (optional)")}</h3>
+              <p className="mt-0.5 text-xs text-zinc-500">{__("Your current password is required when changing your password.")}</p>
+            </div>
+            <UserPasswordFields password={newPassword} confirmation={confirmation} required={false}
+              onPassword={setNewPassword} onConfirmation={setConfirmation} disabled={saving}
+              currentPassword={currentPassword} onCurrentPassword={setCurrentPassword} />
+          </AdminTabPanel>
+          <AdminButton type="submit" variant="primary" loading={saving} disabled={!csrfToken}>
+            {saving ? __("Saving...") : __("Save profile")}
+          </AdminButton>
+        </form>
+      )}
+      <AdminTabPanel
+        active={activeTab === 'security'}
+        id="profile-panel-security"
+        labelledBy="profile-tab-security"
+        className="space-y-3"
+      >
+        <ProfileTwoFactorTab
+          csrfToken={csrfToken}
+          username={profile.username}
+          onApiError={onApiError}
+          onTwoFactorChanged={async () => {
+            setRetry(v => v + 1);
+            await onTwoFactorChanged?.();
+          }}
         />
-        <AdminTabPanel
-          active={activeTab === 'account'}
-          id="profile-panel-account"
-          labelledBy="profile-tab-account"
-          className="max-w-xl space-y-3"
-        >
-          <label className="flex flex-col gap-1 text-sm font-medium text-zinc-800">
-            <span>{__("Username / Display name")}</span>
-            <input
-              type="text"
-              className={INPUT_CLASS}
-              value={username}
-              disabled={saving}
-              minLength={3}
-              maxLength={32}
-              onChange={e => setUsername(e.target.value)}
-              required
-            />
-          </label>
-        </AdminTabPanel>
-        <AdminTabPanel
-          active={activeTab === 'password'}
-          id="profile-panel-password"
-          labelledBy="profile-tab-password"
-          className="max-w-xl space-y-3"
-        >
-          <div>
-            <h3 className="text-sm font-semibold text-zinc-900">{__("Change password (optional)")}</h3>
-            <p className="mt-0.5 text-xs text-zinc-500">{__("Your current password is required when changing your password.")}</p>
-          </div>
-          <UserPasswordFields password={newPassword} confirmation={confirmation} required={false}
-            onPassword={setNewPassword} onConfirmation={setConfirmation} disabled={saving}
-            currentPassword={currentPassword} onCurrentPassword={setCurrentPassword} />
-        </AdminTabPanel>
-        <AdminButton type="submit" variant="primary" loading={saving} disabled={!csrfToken}>
-          {saving ? __("Saving...") : __("Save profile")}
-        </AdminButton>
-      </form>
+      </AdminTabPanel>
+      <AdminTabPanel
+        active={activeTab === 'sessions'}
+        id="profile-panel-sessions"
+        labelledBy="profile-tab-sessions"
+        className="space-y-3"
+      >
+        <ProfileSessionsTab csrfToken={csrfToken} onApiError={onApiError} />
+      </AdminTabPanel>
     </section>
   );
 };

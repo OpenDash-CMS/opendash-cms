@@ -148,6 +148,7 @@ pub async fn auth_password_reset_request(
             .send_transactional_email(&candidate.email, &subject, &text, None, None)
             .await
         {
+            reset_tokens::delete_unused_reset_token(&state.db, &token_hash).await;
             eprintln!("Password reset email delivery failed (non-fatal): {}", err.1);
             return;
         }
