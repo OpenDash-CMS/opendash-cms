@@ -1,7 +1,7 @@
 //! SITE-01 typed General Settings. SQL remains in storage.
 
 use serde::{Deserialize, Serialize};
-use sqlx::SqlitePool;
+use sqlx::{SqliteConnection, SqlitePool};
 
 use super::locales::normalize_locale_code;
 use crate::error::ApiError;
