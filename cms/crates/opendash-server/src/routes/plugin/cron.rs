@@ -23,11 +23,7 @@ use crate::{
     storage::plugin::{get_plugin_cron_manifest, list_plugin_cron_status},
 };
 
-static CRON_GUARD: OnceLock<InFlightCronGuard> = OnceLock::new();
-
-pub fn global_cron_guard() -> InFlightCronGuard {
-    CRON_GUARD.get_or_init(InFlightCronGuard::default).clone()
-}
+pub use crate::plugin::cron::global_cron_guard;
 
 pub fn router() -> Router<AppState> {
     Router::new()

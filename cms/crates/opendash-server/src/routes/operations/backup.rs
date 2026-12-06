@@ -27,7 +27,7 @@ pub async fn create_backup(
             "Mật khẩu xác nhận không khớp với mật khẩu backup.",
         ));
     }
-    let passphrase = age::secrecy::SecretString::from(req.passphrase);
+    let passphrase = crate::backup_archive::SecretString::from(req.passphrase);
     crate::backup_archive::validate_passphrase(&passphrase)?;
 
     let request_id = match req.request_id {

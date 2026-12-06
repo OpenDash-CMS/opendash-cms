@@ -49,13 +49,12 @@ mod l10n {
 
 fn compile_po_file(po_path: &PathBuf, out_mo: &PathBuf) {
     println!("cargo:rerun-if-changed={}", po_path.display());
-    let po_text = fs::read_to_string(po_path)
-        .unwrap_or_else(|e| panic!("read {}: {e}", po_path.display()));
+    let po_text =
+        fs::read_to_string(po_path).unwrap_or_else(|e| panic!("read {}: {e}", po_path.display()));
     let mo_bytes = l10n::compile_po_to_mo(&po_text)
         .unwrap_or_else(|e| panic!("compile {} to .mo: {e}", po_path.display()));
     if fs::read(out_mo).ok().as_deref() != Some(mo_bytes.as_slice()) {
-        fs::write(out_mo, mo_bytes)
-            .unwrap_or_else(|e| panic!("write {}: {e}", out_mo.display()));
+        fs::write(out_mo, mo_bytes).unwrap_or_else(|e| panic!("write {}: {e}", out_mo.display()));
     }
 }
 
@@ -74,7 +73,10 @@ fn main() {
     }
 
     let out_dir = PathBuf::from(env::var("OUT_DIR").expect("OUT_DIR"));
-    compile_po_file(&manifest_dir.join("../../l10n/vi.po"), &out_dir.join("vi.mo"));
+    compile_po_file(
+        &manifest_dir.join("../../l10n/vi.po"),
+        &out_dir.join("vi.mo"),
+    );
     compile_po_file(
         &manifest_dir.join("../opendash-server/src/builtin_themes/opendash-starter/languages/opendash-starter-vi.po"),
         &out_dir.join("opendash-starter-vi.mo"),

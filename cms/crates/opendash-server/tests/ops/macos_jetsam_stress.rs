@@ -2,8 +2,7 @@
 //! This uses the production posix_spawn wrapper, not a mocked policy check.
 
 #[cfg(target_os = "macos")]
-#[path = "../../src/operations_worker_process.rs"]
-mod operations_worker_process;
+use opendash_engine::operations_worker_process;
 
 #[cfg(target_os = "macos")]
 #[test]
@@ -48,7 +47,7 @@ fn macos_jetsam_stress_limit() {
         } else {
             assert_eq!(
                 output.status.signal(),
-                Some(libc::SIGKILL),
+                Some(operations_worker_process::SIGKILL_SIGNAL),
                 "600 MiB must be kernel-killed under the 512 MiB cap: {output:?}"
             );
             assert!(

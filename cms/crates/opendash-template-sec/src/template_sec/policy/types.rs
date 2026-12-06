@@ -222,10 +222,7 @@ impl ThemeUrlPolicy {
         copy
     }
 
-    pub fn with_cpt_entry_fields(
-        &self,
-        fields: &[opendash_core::field_schema::FieldSpec],
-    ) -> Self {
+    pub fn with_cpt_entry_fields(&self, fields: &[opendash_core::field_schema::FieldSpec]) -> Self {
         let mut copy = self.clone();
         copy.entry_field_nodes.clear();
         let vis = opendash_core::field_schema::HydrationVisibility::ContentPublic {

@@ -21,8 +21,32 @@ use crate::{
     },
     paths_resolve::validate_site_paths_read_only,
     secrets::{create_private_file, ensure_no_reparse_or_symlink, ensure_private_directory_tree},
-    strip_os_prefix,
 };
+
+pub fn strip_os_prefix(arg: &OsStr, prefix: &str) -> Option<OsString> {
+    #[cfg(unix)]
+    {
+        use std::os::unix::ffi::{OsStrExt, OsStringExt};
+        arg.as_bytes()
+            .strip_prefix(prefix.as_bytes())
+            .map(|rest| OsString::from_vec(rest.to_vec()))
+    }
+    #[cfg(windows)]
+    {
+        use std::os::windows::ffi::{OsStrExt, OsStringExt};
+        let prefix_units: Vec<u16> = prefix.encode_utf16().collect();
+        let arg_units: Vec<u16> = arg.encode_wide().collect();
+        arg_units
+            .strip_prefix(prefix_units.as_slice())
+            .map(OsString::from_wide)
+    }
+    #[cfg(not(any(unix, windows)))]
+    {
+        arg.to_str()
+            .and_then(|s| s.strip_prefix(prefix))
+            .map(OsString::from)
+    }
+}
 
 pub use doctor::run_doctor_subcommand;
 pub use probe::run_healthcheck_subcommand;

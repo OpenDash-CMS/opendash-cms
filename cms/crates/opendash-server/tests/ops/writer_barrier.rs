@@ -376,8 +376,9 @@ fn audited_writer_inventory_covers_every_mutating_route_handler() {
             "media.rs::{handler} must extract State(coordinator)"
         );
     }
-    let replace_engine_src = fs::read_to_string(manifest_dir.join("src/media/replace.rs"))
-        .expect("read media/replace.rs");
+    let replace_engine_src =
+        fs::read_to_string(manifest_dir.join("../opendash-engine/src/media/replace.rs"))
+            .expect("read media/replace.rs");
     let upload_route_src =
         fs::read_to_string(routes_dir.join("media/upload_and_read.rs")).expect("read upload");
     let regen_route_src =
@@ -388,8 +389,12 @@ fn audited_writer_inventory_covers_every_mutating_route_handler() {
             && regen_route_src.contains("coordinator.admit_mutation()"),
         "media upload, replace, and regenerate must gate DB writes via coordinator.admit_mutation()"
     );
-    let contact_src =
-        fs::read_to_string(manifest_dir.join("src").join("contact.rs")).expect("read contact.rs");
+    let contact_src = fs::read_to_string(
+        manifest_dir
+            .join("../opendash-engine/src")
+            .join("contact.rs"),
+    )
+    .expect("read contact.rs");
     assert!(
         contact_src.contains("coordinator.admit_mutation()")
             && contact_src.contains("dispatch_contact_before_submit"),
@@ -397,8 +402,13 @@ fn audited_writer_inventory_covers_every_mutating_route_handler() {
     );
 
     // Verify background SMTP & Google Sheets spawns require MutationLease
-    let smtp_src = fs::read_to_string(manifest_dir.join("src").join("smtp").join("service.rs"))
-        .expect("read smtp/service.rs");
+    let smtp_src = fs::read_to_string(
+        manifest_dir
+            .join("../opendash-engine/src")
+            .join("smtp")
+            .join("service.rs"),
+    )
+    .expect("read smtp/service.rs");
     let spawn_pos = smtp_src
         .find("pub fn spawn_initial_attempt(")
         .expect("spawn_initial_attempt exists");
@@ -414,7 +424,7 @@ fn audited_writer_inventory_covers_every_mutating_route_handler() {
 
     let sheet_src = fs::read_to_string(
         manifest_dir
-            .join("src")
+            .join("../opendash-engine/src")
             .join("contact_sheets")
             .join("service.rs"),
     )

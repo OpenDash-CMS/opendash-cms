@@ -6,12 +6,11 @@ use std::{
     path::{Path, PathBuf},
 };
 
-use super::{absolutize, take_flag_value};
+use super::{absolutize, strip_os_prefix, take_flag_value};
 use crate::{
     paths::{SitePaths, reject_reparse_or_symlink_ancestors, reject_reparse_or_symlink_entry},
     paths_resolve::validate_site_paths_read_only,
     secrets::ensure_no_reparse_or_symlink,
-    strip_os_prefix,
 };
 
 pub fn run_check_migration_subcommand(args: &[OsString]) -> i32 {

@@ -2085,22 +2085,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "opendash-migrations"
-version = "0.1.1"
-dependencies = [
- "sqlx",
-]
-
-[[package]]
-name = "opendash-plugin-sdk"
-version = "0.1.1"
-dependencies = [
- "serde",
- "serde_json",
-]
-
-[[package]]
-name = "opendash-server"
+name = "opendash-engine"
 version = "0.1.1"
 dependencies = [
  "age",
@@ -2134,6 +2119,45 @@ dependencies = [
  "wat",
  "webp",
  "windows-sys 0.61.2",
+ "zip",
+]
+
+[[package]]
+name = "opendash-migrations"
+version = "0.1.1"
+dependencies = [
+ "sqlx",
+]
+
+[[package]]
+name = "opendash-plugin-sdk"
+version = "0.1.1"
+dependencies = [
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "opendash-server"
+version = "0.1.1"
+dependencies = [
+ "age",
+ "axum",
+ "http-body",
+ "image",
+ "mime_guess",
+ "opendash-core",
+ "opendash-embedded-assets",
+ "opendash-engine",
+ "opendash-template-sec",
+ "reqwest",
+ "serde",
+ "serde_json",
+ "sha2 0.10.9",
+ "sqlx",
+ "tokio",
+ "url",
+ "wat",
  "zip",
 ]
 

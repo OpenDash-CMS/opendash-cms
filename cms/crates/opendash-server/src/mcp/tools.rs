@@ -228,13 +228,13 @@ fn run_theme_scaffold(args: &Value) -> Value {
         ),
         (
             "index.html",
-            crate::cli_dev::scaffold_root_document("index", true),
+            crate::theme::scaffold_root_document("index", true),
         ),
         (
             "single.html",
-            crate::cli_dev::scaffold_root_document("single", true),
+            crate::theme::scaffold_root_document("single", true),
         ),
-        ("page.html", crate::cli_dev::scaffold_root_document("page", true)),
+        ("page.html", crate::theme::scaffold_root_document("page", true)),
         (
             "template-part/header.html",
             "<header><a href=\"/\">{{ site.title }}</a></header>".to_string(),

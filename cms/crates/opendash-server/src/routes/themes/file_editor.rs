@@ -132,19 +132,7 @@ pub async fn read_file(
     Ok((resp_headers, Json(payload.json)).into_response())
 }
 
-pub(crate) async fn refresh_active_theme_runtime(state: &AppState, is_active: bool) {
-    if !is_active {
-        return;
-    }
-    state.plugin_manager.invalidate_active_theme_cache().await;
-    if let Ok(catalog) = crate::storage::content::load_content_type_catalog(&state.db).await {
-        *state.content_registry.write().await = catalog;
-    }
-    let _ = state
-        .catalog_registry
-        .reload_site_with_active_packages(&state.db, state.coordinator.paths())
-        .await;
-}
+pub(crate) use crate::theme::refresh_active_theme_runtime;
 
 pub async fn put_file(
     AdmittedMutation(_lease): AdmittedMutation,

@@ -237,38 +237,7 @@ fn scaffold_theme(dir: &Path, slug: &str) -> Result<(), String> {
 }
 
 /// Fresh theme scaffolds author the same full-root/native-region contract as installed themes.
-pub(crate) fn scaffold_root_document(family: &str, parts: bool) -> String {
-    use serde_json::json;
-    let entry = matches!(family, "single" | "page");
-    let children = if entry {
-        vec![
-            json!({"id":"title","block_id":"core/entry-title"}),
-            json!({"id":"content","block_id":"core/entry-content"}),
-        ]
-    } else {
-        vec![json!({"id":"heading","block_id":"core/heading","props":{
-            "level":"h1","text":if family == "not_found" { "404 Not Found" } else { "Welcome" }
-        }})]
-    };
-    let doc: opendash_core::builder::BuilderDocument = serde_json::from_value(json!({
-        "schema_version":1,"blocks":[{"id":"section","block_id":"core/section","children":[
-            {"id":"row","block_id":"core/row","children":[
-                {"id":"column","block_id":"core/column","children":children}
-            ]}
-        ]}]
-    }))
-    .expect("static scaffold AST");
-    let blocks = opendash_core::builder_blocks::serialize_builder_document_to_blocks(&doc)
-        .expect("static scaffold blocks");
-    let (header, footer) = if parts {
-        ("{{ od_part(\"header\") }}", "{{ od_part(\"footer\") }}")
-    } else {
-        ("", "")
-    };
-    format!(
-        "<!doctype html>\n<html>\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">\n{{{{ od_head() }}}}\n</head>\n<body>\n{header}\n<main>\n<!-- od:layout {{\"key\":\"main\"}} -->\n{blocks}<!-- /od:layout -->\n</main>\n{footer}\n{{{{ od_footer() }}}}\n</body>\n</html>\n"
-    )
-}
+pub(crate) use crate::theme::scaffold_root_document;
 
 fn scaffold_plugin(dir: &Path, slug: &str, lang: &str) -> Result<(), String> {
     match lang {
@@ -406,7 +375,7 @@ pub fn run_pack_subcommand(args: &[OsString]) -> i32 {
     files.sort_by(|a, b| a.0.cmp(&b.0));
 
     let payload: Vec<(String, Vec<u8>)> = if kind == "plugin" {
-        let pkg = match plugin::PluginPackage::from_dir(&dir, &wasmi::Engine::default()) {
+        let pkg = match plugin::PluginPackage::from_dir_default_engine(&dir) {
             Ok(p) => p,
             Err(e) => {
                 eprintln!("Plugin validation failed: {e}");
