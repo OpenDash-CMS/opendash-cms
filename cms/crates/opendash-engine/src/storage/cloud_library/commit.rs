@@ -307,7 +307,7 @@ async fn insert_cloud_draft_page_in_tx(
              publication_status, content_mode, page_layout_key, custom_template_key,
              primary_category_term_id, parent_id, menu_order, author_user_id,
              created_at, updated_at, published_at)
-         VALUES ('page', ?, ?, ?, ?, ?, 'draft', 'builder', NULL, NULL, NULL, NULL, 0, ?,
+         VALUES ('page', ?, ?, ?, ?, ?, 'draft', 'builder', ?, NULL, NULL, NULL, 0, ?,
                  datetime('now'), datetime('now'), NULL)",
     )
     .bind(&preflight.default_locale)
@@ -315,6 +315,7 @@ async fn insert_cloud_draft_page_in_tx(
     .bind(&candidate_slug)
     .bind(title)
     .bind(&values_json)
+    .bind(preflight.page_layout_key.as_deref())
     .bind(actor.user.id)
     .execute(&mut **tx)
     .await;
