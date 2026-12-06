@@ -153,7 +153,7 @@ fn validates_s02_lifecycle_v011_manifest_gates_and_http_exclusion() {
 
     // Rejects unsupported future min_host_version.
     let mut future_host = valid_s02.clone();
-    future_host["min_host_version"] = serde_json::json!("0.2.0");
+    future_host["min_host_version"] = serde_json::json!("99.0.0");
     assert!(PluginManifest::from_json_str(&future_host.to_string()).is_err());
 
     // Rejects schema 2 with new lifecycle grant.
