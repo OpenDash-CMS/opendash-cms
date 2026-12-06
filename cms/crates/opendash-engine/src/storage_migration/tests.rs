@@ -411,7 +411,7 @@ async fn folder_packages_keep_custom_slugs_and_old_runtime_asset_aliases() {
     .unwrap();
     match resolution {
         crate::storage::theme::ThemeAssetResolution::Asset { mime, bytes, .. } => {
-            assert_eq!(mime, "text/css");
+            assert_eq!(mime, "text/css; charset=utf-8");
             assert!(!bytes.is_empty());
         }
         other => panic!("expected Asset resolution, got {other:?}"),
