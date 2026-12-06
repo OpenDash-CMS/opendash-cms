@@ -1,0 +1,78 @@
+{
+  "id": "vietqr-webhook-plugin",
+  "version": "0.1.0",
+  "api_version": 1,
+  "manifest_schema": 4,
+  "min_host_version": "0.2.0",
+  "text_domain": "vietqr-webhook-plugin",
+  "name": "VietQR Auto-Reconcile Webhook",
+  "description": "Automatically reconciles VietQR bank transfer webhooks and confirms OpenDash Commerce orders via HMAC-SHA256.",
+  "entrypoint": "plugin.js",
+  "permissions": {
+    "sqlite": ["db_read", "db_write", "db_migrate"],
+    "plugin_settings_read": true,
+    "plugin_secrets_read": ["webhook_secret"],
+    "commerce_read": true,
+    "commerce_write": true
+  },
+  "routes": [
+    {
+      "id": "ipn",
+      "method": "POST",
+      "path": "/ipn",
+      "access": "webhook",
+      "capabilities": [
+        "db_read",
+        "db_write",
+        "db_migrate",
+        "plugin_settings_read",
+        "plugin_secrets_read",
+        "commerce_read",
+        "commerce_write",
+        "log"
+      ]
+    },
+    {
+      "id": "reconcile-status-page",
+      "method": "GET",
+      "path": "/reconcile-status",
+      "mount": "scoped",
+      "access": "admin",
+      "capabilities": ["db_read"]
+    }
+  ],
+  "actions": [
+    {
+      "id": "recent_receipts",
+      "title": "View recent VietQR webhook receipts",
+      "required_role": "admin",
+      "capabilities": ["db_read"]
+    }
+  ],
+  "settings_schema": [
+    {
+      "key": "webhook_secret",
+      "label": "Webhook HMAC Secret",
+      "type": "secret"
+    },
+    {
+      "key": "order_prefix",
+      "label": "Order Number Prefix",
+      "type": "text",
+      "default": "OD-"
+    }
+  ],
+  "admin_extensions": {
+    "schema_version": 1,
+    "admin_pages": [
+      {
+        "local_key": "reconcile_status",
+        "title": "VietQR Webhook",
+        "parent_menu": "system",
+        "required_role": "admin",
+        "render_mode": "iframe",
+        "route_id": "reconcile-status-page"
+      }
+    ]
+  }
+}
