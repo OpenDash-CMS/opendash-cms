@@ -303,25 +303,8 @@ pub async fn validate_and_rebase_copy(db_path: &Path) -> ApiResult<i64> {
             .map_err(|err| ApiError::bad_request(err.to_string()))?;
     }
 
-    // Clear stale auth sessions, autosaves, active operation leases/queues, and disable SMTP auto-sending.
-    sqlx::query("DELETE FROM sessions")
-        .execute(&mut conn)
-        .await?;
-    sqlx::query("DELETE FROM customer_sessions")
-        .execute(&mut conn)
-        .await?;
-    sqlx::query("DELETE FROM admin_api_tokens")
-        .execute(&mut conn)
-        .await?;
-    sqlx::query("DELETE FROM oauth_tokens")
-        .execute(&mut conn)
-        .await?;
-    sqlx::query("DELETE FROM oauth_auth_codes")
-        .execute(&mut conn)
-        .await?;
-    sqlx::query("DELETE FROM oauth_clients")
-        .execute(&mut conn)
-        .await?;
+    // Clear stale auth sessions, transient 2FA/reset challenges, autosaves, active operation leases/queues, and disable SMTP auto-sending.
+    crate::storage::restore_auth::sanitize_and_verify_restored_auth_in_conn(&mut conn).await?;
     sqlx::query("DELETE FROM entry_autosaves")
         .execute(&mut conn)
         .await?;
@@ -540,6 +523,11 @@ pub async fn verify_restored_db_references(db_path: &Path, site_root: &Path) -> 
             ));
         }
     }
+
+    crate::storage::restore_auth::verify_restored_auth_secret_files(
+        &inventory.auth_secret_refs,
+        site_root,
+    )?;
 
     for tr in &inventory.theme_revisions {
         if tr.source_format != "v1" {

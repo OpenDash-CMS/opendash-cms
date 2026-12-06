@@ -101,6 +101,11 @@ impl SitePaths {
     }
 
     #[allow(dead_code)]
+    pub fn auth_secrets_dir(&self) -> PathBuf {
+        self.secrets_dir().join("auth")
+    }
+
+    #[allow(dead_code)]
     pub fn plugin_secrets_dir(&self, plugin_id: &str) -> PathBuf {
         self.secrets_dir().join("plugins").join(plugin_id)
     }

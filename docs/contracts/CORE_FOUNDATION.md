@@ -95,3 +95,10 @@ python cms/scripts/check-standards.py --self-test
 python cms/scripts/check-plans.py
 python cms/scripts/check-plans.py --self-test
 ```
+
+
+## Auth Security, Reset Password, Sessions & 2FA Contract
+- Pure cryptographic/validation helpers (`totp`, `totp_qr` SVG/otpauth QR matrix, recovery-code formatting, email normalization) live in `opendash_core::{totp, totp_qr}` with zero I/O or SQLite dependencies.
+- 2FA TOTP secrets are encrypted/stored out-of-DB by `AuthSecretStore` under `database/secrets/auth/` (sibling to `database/secrets/smtp/`), backed up/restored atomically via `storage::restore_auth`.
+- Sessions enforce sliding idle TTL, `mfa_setup_only` capability restriction (`require_session_allow_mfa_setup` / `require_session_with_csrf_allow_mfa_setup`), dynamic policy gates (`optional` / `require_admin` / `require_all`) across cookie sessions, PATs, and OAuth tokens, and atomic revocation of sessions + PATs + OAuth + reset/login challenges on password reset or 2FA reset.
+- Offline VPS recovery is available via `opendash auth reset-2fa` and `opendash auth reset-password --password-stdin` holding `SiteCoordinator::acquire(paths)`.

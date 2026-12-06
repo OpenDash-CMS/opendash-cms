@@ -7,9 +7,9 @@ import { UserPasswordFields, userFieldClass } from './UserPasswordFields.tsx';
 
 interface UserAccountModalsProps {
   editing: UserSummary | null; resetting: UserSummary | null; busy: boolean; csrfToken: string | null;
-  error: string; notice: string; conflict: boolean; editUsername: string; editRole: UserRole;
+  error: string; notice: string; conflict: boolean; editUsername: string; editEmail: string; editRole: UserRole;
   resetPassword: string; resetConfirmation: string;
-  onUsername: (value: string) => void; onRole: (value: UserRole) => void;
+  onUsername: (value: string) => void; onEmail: (value: string) => void; onRole: (value: UserRole) => void;
   onPassword: (value: string) => void; onConfirmation: (value: string) => void;
   onSave: (event: FormEvent) => void; onReset: (event: FormEvent) => void;
   onClose: () => void; onReview: () => void;
@@ -41,6 +41,10 @@ export function UserAccountModals(props: UserAccountModalsProps) {
           <input autoFocus className={userFieldClass} autoComplete="off" required minLength={3} maxLength={32}
             value={props.editUsername} disabled={busy} onChange={event => props.onUsername(event.target.value)} />
         </label>
+        <label className="flex flex-col gap-1 text-xs font-medium text-zinc-700"><span>{__("Recovery email (optional)")}</span>
+          <input type="email" className={userFieldClass} autoComplete="off" placeholder={__("name@example.com")}
+            value={props.editEmail} disabled={busy} onChange={event => props.onEmail(event.target.value)} />
+        </label>
         <label className="flex flex-col gap-1 text-xs font-medium text-zinc-700"><span>{__("Role")}</span>
           <select className={userFieldClass} value={props.editRole} disabled={busy}
             onChange={event => props.onRole(event.target.value as UserRole)}>
@@ -57,4 +61,82 @@ export function UserAccountModals(props: UserAccountModalsProps) {
       </div>
     </form>
   </ModalDialog>;
+}
+
+export function Reset2faModal({
+  target,
+  busy,
+  csrfToken,
+  error,
+  notice,
+  conflict,
+  adminPassword,
+  onAdminPassword,
+  onSubmit,
+  onReview,
+  onClose,
+}: {
+  target: UserSummary | null;
+  busy: boolean;
+  csrfToken: string | null;
+  error: string;
+  notice: string;
+  conflict: boolean;
+  adminPassword: string;
+  onAdminPassword: (value: string) => void;
+  onSubmit: (event: FormEvent) => void;
+  onReview: () => void;
+  onClose: () => void;
+}) {
+  if (!target) return null;
+  const title = __("Reset 2FA for {{username}}", { username: target.username });
+  return (
+    <ModalDialog
+      key={`reset2fa-${target.id}`}
+      title={title}
+      testId="user-reset-2fa-dialog"
+      busy={busy}
+      onClose={onClose}
+      maxWidthClass="w-[min(32rem,calc(100vw-2rem))]"
+    >
+      <form onSubmit={onSubmit} className="space-y-4">
+        <div className="flex items-start justify-between gap-2">
+          <h3 className="text-base font-semibold text-zinc-950">{title}</h3>
+          <AdminButton type="button" variant="ghost" size="sm" disabled={busy} onClick={onClose} aria-label={__("Close")}>
+            ×
+          </AdminButton>
+        </div>
+        <p className="text-xs text-zinc-600">
+          {__("This disables two-factor authentication, clears recovery codes, and revokes all active sessions for this account.")}
+        </p>
+        {error && <AdminAlert tone="error">{error}</AdminAlert>}
+        {notice && <AdminAlert tone="success">{notice}</AdminAlert>}
+        {conflict && (
+          <AdminButton type="button" variant="secondary" size="sm" disabled={busy || !csrfToken} onClick={onReview}>
+            {__("Review latest account and keep changes")}
+          </AdminButton>
+        )}
+        <label className="flex flex-col gap-1 text-xs font-medium text-zinc-700">
+          <span>{__("Your Admin password")}</span>
+          <input
+            type="password"
+            data-testid="reset-2fa-admin-password"
+            className={userFieldClass}
+            value={adminPassword}
+            disabled={busy}
+            autoComplete="current-password"
+            onChange={event => onAdminPassword(event.target.value)}
+            required
+            autoFocus
+          />
+        </label>
+        <div className="flex flex-wrap justify-end gap-2">
+          <AdminButton type="button" variant="secondary" disabled={busy} onClick={onClose}>{__("Cancel")}</AdminButton>
+          <AdminButton type="submit" variant="danger" data-testid="reset-2fa-confirm" loading={busy} disabled={!csrfToken || conflict || !adminPassword}>
+            {__("Confirm reset 2FA")}
+          </AdminButton>
+        </div>
+      </form>
+    </ModalDialog>
+  );
 }

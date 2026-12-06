@@ -21,6 +21,8 @@ pub const MAX_PLUGIN_SECRET_BYTES: usize = 4096;
 
 pub const MAX_PLUGIN_SECRET_FILE_BYTES: usize = 8192;
 
+pub const MAX_AUTH_SECRET_FILE_BYTES: usize = 1024;
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct SecretRef(pub(super) String);
 
@@ -36,10 +38,21 @@ pub(super) struct PluginSecretPayload {
     pub(super) secret: String,
 }
 
+#[derive(Debug, Serialize, Deserialize)]
+pub(super) struct AuthTotpSecretPayload {
+    pub(super) v: u32,
+    pub(super) secret_b32: String,
+}
+
 #[derive(Debug, Clone)]
 pub struct SecretStore {
     pub(super) smtp_dir: PathBuf,
 }
+
+/// Distinct newtype wrapping the `database/secrets/auth` store so `axum::Extension`
+/// registration never collides with SMTP's `Extension<SecretStore>`.
+#[derive(Debug, Clone)]
+pub struct AuthSecretStore(pub SecretStore);
 
 pub fn ensure_no_reparse_or_symlink(path: &Path) -> ApiResult<()> {
     match fs::symlink_metadata(path) {

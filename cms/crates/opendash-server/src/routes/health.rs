@@ -14,11 +14,13 @@ pub struct Health {
     dev_mode: bool,
     dev_theme: Option<String>,
     dev_plugins: Vec<String>,
+    password_reset_available: bool,
 }
 
 pub async fn status(
     State(database): State<SqlitePool>,
     recovery: Option<Extension<crate::config::RecoveryState>>,
+    smtp_service: Option<Extension<crate::smtp::SmtpService>>,
 ) -> Result<Json<Health>, (StatusCode, &'static str)> {
     check_db_ready(&database)
         .await
@@ -37,6 +39,11 @@ pub async fn status(
         None => (false, None, Vec::new()),
     };
 
+    let password_reset_available = match (!safe_mode, smtp_service) {
+        (true, Some(Extension(service))) => service.is_password_reset_available().await,
+        _ => false,
+    };
+
     Ok(Json(Health {
         status: "ok",
         database: "ready",
@@ -46,5 +53,6 @@ pub async fn status(
         dev_mode,
         dev_theme,
         dev_plugins,
+        password_reset_available,
     }))
 }

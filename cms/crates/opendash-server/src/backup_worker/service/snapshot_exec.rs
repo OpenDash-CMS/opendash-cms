@@ -338,6 +338,23 @@ pub(crate) async fn execute_snapshot_worker(req: &SnapshotWorkerRequest) -> ApiR
         }
     }
 
+    for aref in &inventory.auth_secret_refs {
+        let sec_path = paths.auth_secrets_dir().join(format!("{aref}.json"));
+        if sec_path.exists() {
+            ensure_no_reparse_or_symlink(&sec_path)?;
+            planned.push(PlannedCopy {
+                kind: BackupFileKind::AuthSecret,
+                logical_key: format!("secrets/auth/{aref}.json"),
+                source_path: Some(sec_path),
+                inline_bytes: None,
+            });
+        } else {
+            return Err(ApiError::conflict(
+                "Referenced 2FA auth secret file is missing; snapshot aborted.",
+            ));
+        }
+    }
+
     // Portable config/site.json
     let cfg_bytes = if paths.site_config_path().exists() {
         ensure_no_reparse_or_symlink(&paths.site_config_path())?;

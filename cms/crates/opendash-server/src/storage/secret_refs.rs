@@ -96,3 +96,21 @@ pub async fn collect_referenced_extension_secret_refs(
 
     Ok(items.into_iter().collect())
 }
+
+/// Collects ONLY confirmed `totp_secret_ref` files for enabled 2FA accounts.
+/// Ephemeral `totp_pending_secret_ref` values are wiped on restore and excluded to prevent backup races.
+pub async fn collect_referenced_auth_secret_refs(db: &SqlitePool) -> ApiResult<HashSet<String>> {
+    let rows = sqlx::query(
+        "SELECT totp_secret_ref FROM users WHERE totp_enabled = 1 AND totp_secret_ref IS NOT NULL",
+    )
+    .fetch_all(db)
+    .await?;
+    let mut refs = HashSet::new();
+    for row in rows {
+        let raw: String = row.try_get("totp_secret_ref")?;
+        if let Ok(secret_ref) = crate::secrets::SecretRef::parse(raw.trim()) {
+            refs.insert(secret_ref.as_str().to_owned());
+        }
+    }
+    Ok(refs)
+}

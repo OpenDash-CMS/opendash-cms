@@ -1,4 +1,3 @@
-
 msgid ""
 msgstr "Project-Id-Version: OpenDash CMS 1.0.0\nContent-Type: text/plain; charset=UTF-8\nContent-Transfer-Encoding: 8bit\nLanguage: vi\nPlural-Forms: nplurals=1; plural=0;\n"
 
@@ -35639,3 +35638,472 @@ msgstr "Phong cách hiển thị"
 #: core:universal-builder-v2
 msgid "Widest"
 msgstr "Rộng nhất"
+
+#: admin:builder.inspector.invalid_css_classes
+msgid "CSS classes may only contain ASCII letters, numbers, spaces, '-' or '_' (max 256)."
+msgstr "Lớp CSS chỉ được chứa chữ cái ASCII, số, khoảng trắng, '-' hoặc '_' (tối đa 256 ký tự)."
+
+msgid "123456"
+msgstr "123456"
+
+msgid "2FA Off"
+msgstr "Chưa bật 2FA"
+
+msgid "2FA On"
+msgstr "Đã bật 2FA"
+
+msgid "2FA setup only"
+msgstr "Chỉ được thiết lập 2FA"
+
+msgid "2FA"
+msgstr "2FA"
+
+msgid "6-digit authenticator code"
+msgstr "Mã 6 số từ ứng dụng xác thực"
+
+msgid "6-digit verification code"
+msgstr "Mã xác thực 6 số"
+
+msgid "Action failed."
+msgstr "Thao tác thất bại."
+
+msgid "Active sessions for {{username}}"
+msgstr "Phiên đăng nhập đang hoạt động của {{username}}"
+
+msgid "Active sessions"
+msgstr "Phiên đăng nhập"
+
+msgid "Active sign-in sessions"
+msgstr "Các phiên đăng nhập đang hoạt động"
+
+msgid "Authentication security policy updated."
+msgstr "Đã cập nhật chính sách bảo mật xác thực."
+
+msgid "Authenticator or recovery code"
+msgstr "Mã ứng dụng xác thực hoặc mã khôi phục"
+
+msgid "Back to sign in"
+msgstr "Quay lại đăng nhập"
+
+msgid "Browser session"
+msgstr "Phiên trình duyệt"
+
+msgid "Choose a new strong password for your OpenDash account."
+msgstr "Chọn mật khẩu mới đủ mạnh cho tài khoản OpenDash của bạn."
+
+msgid "Confirm disable"
+msgstr "Xác nhận tắt 2FA"
+
+msgid "Confirm reset 2FA"
+msgstr "Xác nhận đặt lại 2FA"
+
+msgid "Confirmed"
+msgstr "Đã xác nhận"
+
+msgid "Copy all"
+msgstr "Sao chép tất cả"
+
+msgid "Copy key"
+msgstr "Sao chép khóa"
+
+msgid "Could not confirm two-factor code."
+msgstr "Không thể xác nhận mã xác thực 2 bước."
+
+msgid "Could not disable two-factor authentication."
+msgstr "Không thể tắt xác thực 2 bước."
+
+msgid "Could not load active sessions."
+msgstr "Không thể tải danh sách phiên đăng nhập."
+
+msgid "Could not load authentication security policy."
+msgstr "Không thể tải chính sách bảo mật xác thực."
+
+msgid "Could not load two-factor authentication status."
+msgstr "Không thể tải trạng thái xác thực 2 bước."
+
+msgid "Could not load two-factor status."
+msgstr "Không thể tải trạng thái xác thực 2 bước."
+
+msgid "Could not load user sessions."
+msgstr "Không thể tải danh sách phiên của người dùng."
+
+msgid "Could not regenerate recovery codes."
+msgstr "Không thể tạo lại mã khôi phục."
+
+msgid "Could not request password reset."
+msgstr "Không thể gửi yêu cầu đặt lại mật khẩu."
+
+msgid "Could not reset password."
+msgstr "Không thể đặt lại mật khẩu."
+
+msgid "Could not reset two-factor authentication."
+msgstr "Không thể đặt lại xác thực 2 bước."
+
+msgid "Could not revoke session."
+msgstr "Không thể thu hồi phiên đăng nhập."
+
+msgid "Could not revoke user session."
+msgstr "Không thể thu hồi phiên người dùng."
+
+msgid "Could not revoke user sessions."
+msgstr "Không thể thu hồi các phiên người dùng."
+
+msgid "Could not save authentication security policy."
+msgstr "Không thể lưu chính sách bảo mật 2FA."
+
+msgid "Could not sign out other devices."
+msgstr "Không thể đăng xuất các thiết bị khác."
+
+msgid "Could not start two-factor setup."
+msgstr "Không thể bắt đầu thiết lập xác thực 2 bước."
+
+msgid "Could not verify two-factor code."
+msgstr "Không thể xác minh mã xác thực 2 bước."
+
+msgid "Current password (required to change email)"
+msgstr "Mật khẩu hiện tại (bắt buộc khi đổi email)"
+
+msgid "Current session"
+msgstr "Phiên hiện tại"
+
+msgid "Device / Session"
+msgstr "Thiết bị / Phiên"
+
+msgid "Disable 2FA"
+msgstr "Tắt 2FA"
+
+msgid "Disable two-factor authentication"
+msgstr "Tắt xác thực 2 bước"
+
+msgid "Disabled 2FA and revoked sessions for {{username}}."
+msgstr "Đã tắt 2FA và thu hồi toàn bộ phiên của {{username}}."
+
+msgid "Download .txt"
+msgstr "Tải tệp .txt"
+
+msgid "Each code can only be used once if you lose access to your authenticator app. Store them securely offline."
+msgstr "Mỗi mã chỉ dùng được một lần khi bạn mất quyền truy cập ứng dụng xác thực. Hãy lưu trữ ngoại tuyến cẩn thận."
+
+msgid "Email (optional)"
+msgstr "Email (tùy chọn)"
+
+msgid "Email password reset is not configured yet. Ask a site administrator to configure Email Notifications, or use offline CLI recovery on the server."
+msgstr "Tính năng đặt lại mật khẩu qua email chưa được cấu hình. Hãy nhờ quản trị viên thiết lập Email Notifications hoặc dùng lệnh CLI khôi phục trên máy chủ."
+
+msgid "Enable 2FA on your Admin account before requiring it site-wide."
+msgstr "Hãy bật 2FA cho tài khoản Admin của bạn trước khi áp dụng bắt buộc toàn hệ thống."
+
+msgid "Enable 2FA"
+msgstr "Bật 2FA"
+
+msgid "Enforcement mode"
+msgstr "Chế độ áp dụng"
+
+msgid "Enter 6-digit code from app to confirm"
+msgstr "Nhập mã 6 số từ ứng dụng để xác nhận"
+
+msgid "Enter the 6-digit verification code from your authenticator app or a recovery code."
+msgstr "Nhập mã xác thực 6 số từ ứng dụng xác thực hoặc dùng mã khôi phục."
+
+msgid "Enter your account username or email address to receive a password reset link."
+msgstr "Nhập tên đăng nhập hoặc email của tài khoản để nhận liên kết đặt lại mật khẩu."
+
+msgid "Enter your two-factor verification code."
+msgstr "Vui lòng nhập mã xác thực 2 bước."
+
+msgid "Expires"
+msgstr "Hết hạn"
+
+msgid "Forgot password"
+msgstr "Quên mật khẩu"
+
+msgid "Forgot password?"
+msgstr "Quên mật khẩu?"
+
+msgid "Generate new codes"
+msgstr "Tạo mã mới"
+
+msgid "Generated fresh recovery codes. Previous codes no longer work."
+msgstr "Đã tạo bộ mã khôi phục mới. Các mã cũ không còn hiệu lực."
+
+msgid "Go to 2FA setup"
+msgstr "Đi tới thiết lập 2FA"
+
+msgid "IP address"
+msgstr "Địa chỉ IP"
+
+msgid "Last active"
+msgstr "Hoạt động gần nhất"
+
+msgid "Loading active sessions..."
+msgstr "Đang tải các phiên đăng nhập..."
+
+msgid "Loading security policy..."
+msgstr "Đang tải chính sách bảo mật..."
+
+msgid "Loading two-factor status..."
+msgstr "Đang tải trạng thái 2FA..."
+
+msgid "No active sessions found."
+msgstr "Không có phiên đăng nhập nào đang hoạt động."
+
+msgid "Optional per account"
+msgstr "Tùy chọn theo từng tài khoản"
+
+msgid "Or enter this setup key manually:"
+msgstr "Hoặc nhập thủ công khóa thiết lập sau:"
+
+msgid "Please enter a valid reset token from your email."
+msgstr "Vui lòng nhập mã đặt lại mật khẩu hợp lệ từ email."
+
+msgid "Protect your account with an authenticator app (Google Authenticator, 1Password, Authy)."
+msgstr "Bảo vệ tài khoản bằng ứng dụng xác thực (Google Authenticator, 1Password, Authy)."
+
+msgid "Recovery code"
+msgstr "Mã khôi phục"
+
+msgid "Recovery email (optional)"
+msgstr "Email khôi phục (tùy chọn)"
+
+msgid "Regenerate recovery codes"
+msgstr "Tạo lại mã khôi phục"
+
+msgid "Required for Admins"
+msgstr "Bắt buộc đối với Admin"
+
+msgid "Required for all accounts (Admin & Editor)"
+msgstr "Bắt buộc với mọi tài khoản (Admin & Editor)"
+
+msgid "Reset 2FA for {{username}}"
+msgstr "Đặt lại 2FA cho {{username}}"
+
+msgid "Reset 2FA"
+msgstr "Đặt lại 2FA"
+
+msgid "Reset token"
+msgstr "Mã đặt lại mật khẩu"
+
+msgid "Review browsers and devices currently signed in to your account."
+msgstr "Kiểm tra các trình duyệt và thiết bị đang đăng nhập vào tài khoản của bạn."
+
+msgid "Revoke all sessions and API tokens for {{username}}?"
+msgstr "Thu hồi toàn bộ phiên và API token của {{username}}?"
+
+msgid "Revoke all sessions"
+msgstr "Thu hồi tất cả phiên"
+
+msgid "Revoke this session for {{username}}?"
+msgstr "Thu hồi phiên này của {{username}}?"
+
+msgid "Revoked {{count}} active session(s)."
+msgstr "Đã thu hồi {{count}} phiên đang hoạt động."
+
+msgid "Save 2FA policy"
+msgstr "Lưu chính sách 2FA"
+
+msgid "Save your 2FA recovery codes"
+msgstr "Lưu mã khôi phục 2FA của bạn"
+
+msgid "Save your recovery codes"
+msgstr "Lưu các mã khôi phục của bạn"
+
+msgid "Scan QR code with your authenticator app"
+msgstr "Quét mã QR bằng ứng dụng xác thực của bạn"
+
+msgid "Security & 2FA"
+msgstr "Bảo mật & 2FA"
+
+msgid "Send reset instructions"
+msgstr "Gửi hướng dẫn đặt lại"
+
+msgid "Session revoked."
+msgstr "Đã thu hồi phiên đăng nhập."
+
+msgid "Sessions for {{username}}"
+msgstr "Phiên đăng nhập của {{username}}"
+
+msgid "Sessions"
+msgstr "Phiên đăng nhập"
+
+msgid "Sessions: {{username}}"
+msgstr "Phiên: {{username}}"
+
+msgid "Set new password"
+msgstr "Đặt mật khẩu mới"
+
+msgid "Sign out all other devices and revoke personal API tokens?"
+msgstr "Đăng xuất tất cả các thiết bị khác và thu hồi API token cá nhân?"
+
+msgid "Sign out all other devices"
+msgstr "Đăng xuất tất cả thiết bị khác"
+
+msgid "Sign out and continue"
+msgstr "Đăng xuất và tiếp tục"
+
+msgid "Sign out and revoke this session immediately?"
+msgstr "Đăng xuất và thu hồi phiên này ngay lập tức?"
+
+msgid "Sign out before resetting password"
+msgstr "Đăng xuất trước khi đặt lại mật khẩu"
+
+msgid "Signed out {{count}} other session(s)."
+msgstr "Đã đăng xuất {{count}} phiên khác."
+
+msgid "Start 2FA setup"
+msgstr "Bắt đầu thiết lập 2FA"
+
+msgid "This disables two-factor authentication, clears recovery codes, and revokes all active sessions for this account."
+msgstr "Thao tác này sẽ tắt xác thực 2 bước, xóa các mã khôi phục và thu hồi toàn bộ phiên đang hoạt động của tài khoản này."
+
+msgid "Two-factor authentication (2FA) is required by your site's security policy before accessing other workspace tools."
+msgstr "Chính sách bảo mật hệ thống yêu cầu thiết lập xác thực 2 bước (2FA) trước khi truy cập các công cụ quản trị khác."
+
+msgid "Two-factor authentication (TOTP)"
+msgstr "Xác thực 2 bước (TOTP)"
+
+msgid "Two-factor authentication QR code"
+msgstr "Mã QR xác thực 2 bước"
+
+msgid "Two-factor authentication has been disabled."
+msgstr "Đã tắt xác thực 2 bước."
+
+msgid "Two-factor authentication is now enabled. Save your recovery codes."
+msgstr "Xác thực 2 bước đã được bật. Hãy lưu lại các mã khôi phục."
+
+msgid "Two-factor authentication policy (2FA)"
+msgstr "Chính sách xác thực 2 bước (2FA)"
+
+msgid "Two-factor authentication"
+msgstr "Xác thực 2 bước"
+
+msgid "Unused recovery codes: {{count}}"
+msgstr "Số mã khôi phục chưa dùng: {{count}}"
+
+msgid "Use a recovery code instead"
+msgstr "Dùng mã khôi phục thay thế"
+
+msgid "Use authenticator 6-digit code instead"
+msgstr "Dùng mã 6 số từ ứng dụng xác thực"
+
+msgid "Username or email"
+msgstr "Tên đăng nhập hoặc email"
+
+msgid "Verify and sign in"
+msgstr "Xác minh và đăng nhập"
+
+msgid "XXXX-XXXX-XXXX"
+msgstr "XXXX-XXXX-XXXX"
+
+msgid "You are currently signed in as {{username}}. Sign out first if you want to use a password reset link, or update your password from your profile."
+msgstr "Bạn đang đăng nhập với tài khoản {{username}}. Hãy đăng xuất trước nếu muốn dùng liên kết đặt lại mật khẩu, hoặc đổi mật khẩu trong hồ sơ cá nhân."
+
+msgid "Your Admin password"
+msgstr "Mật khẩu Admin của bạn"
+
+msgid "admin or name@example.com"
+msgstr "admin hoặc name@example.com"
+
+msgid "name@example.com"
+msgstr "name@example.com"
+
+msgid "mfa_setup_required: Account must configure two-factor authentication (2FA) before using an API token."
+msgstr "mfa_setup_required: Tài khoản phải thiết lập xác thực 2 bước (2FA) trước khi sử dụng API token."
+
+msgid "mfa_setup_required: Account must configure two-factor authentication (2FA) before accessing the system."
+msgstr "mfa_setup_required: Tài khoản phải thiết lập xác thực 2 bước (2FA) trước khi sử dụng hệ thống."
+
+msgid "Referenced 2FA auth secret file is missing; snapshot aborted."
+msgstr "Thiếu tệp bí mật 2FA được tham chiếu; quá trình sao lưu đã dừng."
+
+msgid "cannot_self_reset_2fa: You cannot reset your own 2FA from user administration."
+msgstr "cannot_self_reset_2fa: Không thể tự đặt lại 2FA của chính bạn qua màn quản trị."
+
+msgid "Please enter a valid username or email address."
+msgstr "Vui lòng nhập tên đăng nhập hoặc email hợp lệ."
+
+msgid "invalid_or_expired_reset_token: The password reset link is invalid or has expired."
+msgstr "invalid_or_expired_reset_token: Liên kết đặt lại mật khẩu không hợp lệ hoặc đã hết hạn."
+
+msgid "Sign-in session not found."
+msgstr "Không tìm thấy phiên đăng nhập."
+
+msgid "invalid_2fa_challenge: The two-factor authentication challenge is invalid or has expired."
+msgstr "invalid_2fa_challenge: Phiên xác thực 2 bước không hợp lệ hoặc đã hết hạn."
+
+msgid "two_factor_already_enabled: Two-factor authentication (2FA) is already enabled on this account."
+msgstr "two_factor_already_enabled: Tài khoản đã bật xác thực 2 bước (2FA)."
+
+msgid "Could not generate the two-factor authentication URI."
+msgstr "Không thể khởi tạo URI xác thực 2FA."
+
+msgid "Could not generate the two-factor authentication QR code."
+msgstr "Không thể tạo mã QR xác thực 2FA."
+
+msgid "username, email or role is required."
+msgstr "Cần username, email hoặc role."
+
+msgid "username, email or new_password is required."
+msgstr "Cần username, email hoặc new_password."
+
+msgid "TOTP Base32 secret is invalid."
+msgstr "Mã bí mật Base32 TOTP không hợp lệ."
+
+msgid "TOTP secret is shorter than 80 bits."
+msgstr "Mã bí mật TOTP ngắn hơn 80 bit."
+
+msgid "Could not serialize 2FA secret."
+msgstr "Không thể tuần tự hóa bí mật 2FA."
+
+msgid "Corrupt 2FA secret file."
+msgstr "Tệp bí mật 2FA bị hỏng."
+
+msgid "Unsupported 2FA secret version."
+msgstr "Phiên bản bí mật 2FA không được hỗ trợ."
+
+msgid "Corrupt 2FA secret key."
+msgstr "Khóa bí mật 2FA bị hỏng."
+
+msgid "Invalid 2FA secret length."
+msgstr "Độ dài bí mật 2FA không hợp lệ."
+
+msgid "email_already_in_use: This email address is already used by another account."
+msgstr "email_already_in_use: Email này đã được sử dụng bởi tài khoản khác."
+
+msgid "User account no longer exists."
+msgstr "Tài khoản người dùng không còn tồn tại."
+
+msgid "admin_2fa_required_before_policy: Enable two-factor authentication (2FA) on your Admin account before requiring it site-wide."
+msgstr "admin_2fa_required_before_policy: Bạn phải bật xác thực 2 bước (2FA) trên tài khoản Admin trước khi áp dụng bắt buộc cho hệ thống."
+
+msgid "Authentication security policy has been updated; please reload."
+msgstr "Chính sách bảo mật đăng nhập đã được cập nhật, hãy tải lại."
+
+msgid "invalid_current_password: Enter your current password to change your email or password."
+msgstr "invalid_current_password: Phải nhập mật khẩu hiện tại khi thay đổi email hoặc mật khẩu."
+
+msgid "two_factor_not_pending: Two-factor authentication setup has not been started."
+msgstr "two_factor_not_pending: Chưa khởi tạo bí mật xác thực 2 bước."
+
+msgid "invalid_2fa_code: The 6-digit verification code is incorrect or expired."
+msgstr "invalid_2fa_code: Mã xác thực 6 số không đúng hoặc đã hết hạn."
+
+msgid "policy_requires_2fa: The current security policy requires 2FA on this account."
+msgstr "policy_requires_2fa: Chính sách bảo mật hiện tại yêu cầu tài khoản này bật 2FA."
+
+msgid "two_factor_not_enabled: Two-factor authentication (2FA) is not enabled on this account."
+msgstr "two_factor_not_enabled: Tài khoản chưa bật xác thực 2 bước (2FA)."
+
+msgid "invalid_2fa_code: The two-factor or recovery code is incorrect."
+msgstr "invalid_2fa_code: Mã xác thực 2 bước hoặc mã khôi phục không đúng."
+
+msgid "invalid_2fa_code: A valid 6-digit TOTP code from your authenticator app is required."
+msgstr "invalid_2fa_code: Cần mã TOTP 6 số hợp lệ từ ứng dụng xác thực."
+
+msgid "invalid_2fa_code: The two-factor verification code is incorrect."
+msgstr "invalid_2fa_code: Mã xác thực 2 bước không đúng."
+
+msgid "Restored database has invalid 2FA configuration without a secret reference."
+msgstr "Cơ sở dữ liệu khôi phục có cấu hình 2FA không hợp lệ do thiếu tham chiếu bí mật."
+
+msgid "The restore copy is missing a 2FA secret file referenced in the DB."
+msgstr "Bản sao lưu khôi phục thiếu tệp bí mật 2FA được tham chiếu trong cơ sở dữ liệu."

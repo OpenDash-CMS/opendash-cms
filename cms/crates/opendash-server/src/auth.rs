@@ -1,3 +1,5 @@
+pub mod rate_limit;
+
 use std::{
     sync::{Arc, LazyLock},
     time::{SystemTime, UNIX_EPOCH},
@@ -64,6 +66,8 @@ pub struct AuthUser {
     pub id: i64,
     pub username: String,
     pub role: Role,
+    pub email: Option<String>,
+    pub totp_enabled: bool,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -75,6 +79,8 @@ pub enum AuthMethod {
 #[derive(Debug, Clone)]
 pub struct SessionContext {
     pub user: AuthUser,
+    pub session_id: String,
+    pub mfa_setup_only: bool,
     pub csrf_token: String,
     pub token_hash: String,
     pub auth_method: AuthMethod,
@@ -89,6 +95,14 @@ pub struct AuthInput {
     pub password: String,
 }
 
+#[derive(Deserialize)]
+pub struct AuthSetupInput {
+    pub username: String,
+    pub password: String,
+    #[serde(default)]
+    pub email: Option<String>,
+}
+
 #[derive(Serialize)]
 pub struct AuthResponse {
     pub user: AuthUser,
@@ -97,6 +111,8 @@ pub struct AuthResponse {
     pub site_instance_id: Option<String>,
     pub unfiltered_html_enabled: bool,
     pub unfiltered_html_policy: UnfilteredHtmlPolicy,
+    pub totp_setup_required: bool,
+    pub mfa_required: bool,
 }
 
 pub fn validate_username(username: &str) -> Result<(), &'static str> {
@@ -262,6 +278,17 @@ async fn authenticate_session_or_bearer(
             load_active_bearer_token(db, &token_hash).await?
         }
         .ok_or_else(|| ApiError::unauthorized("Invalid or expired API token."))?;
+        let mut policy_conn = db.acquire().await?;
+        let policy =
+            crate::storage::auth_security::load_two_factor_policy_in_conn(&mut policy_conn).await?;
+        drop(policy_conn);
+        if crate::storage::auth_security::policy_requires_2fa(loaded.user.role, policy.policy)
+            && !loaded.user.totp_enabled
+        {
+            return Err(ApiError::forbidden(
+                "mfa_setup_required: Tài khoản phải thiết lập xác thực 2 bước (2FA) trước khi sử dụng API token.",
+            ));
+        }
         if is_oauth {
             touch_oauth_token_last_used(db, &loaded.token_id).await;
         } else {
@@ -269,6 +296,8 @@ async fn authenticate_session_or_bearer(
         }
         return Ok(SessionContext {
             user: loaded.user,
+            session_id: String::new(),
+            mfa_setup_only: false,
             csrf_token: String::new(),
             token_hash: loaded.token_hash,
             auth_method: AuthMethod::BearerToken,
@@ -286,7 +315,11 @@ async fn authenticate_session_or_bearer(
     Ok(session)
 }
 
-pub async fn require_session(headers: &HeaderMap, db: &SqlitePool) -> ApiResult<SessionContext> {
+async fn require_session_inner(
+    headers: &HeaderMap,
+    db: &SqlitePool,
+    allow_mfa_setup: bool,
+) -> ApiResult<SessionContext> {
     let session = authenticate_session_or_bearer(headers, db).await?;
     if session.auth_method == AuthMethod::BearerToken
         && !session
@@ -298,6 +331,31 @@ pub async fn require_session(headers: &HeaderMap, db: &SqlitePool) -> ApiResult<
             "Scoped API tokens may only be used on /api/v1/* and /mcp.",
         ));
     }
+    if session.mfa_setup_only && !allow_mfa_setup {
+        return Err(ApiError::forbidden(
+            "mfa_setup_required: Tài khoản phải thiết lập xác thực 2 bước (2FA) trước khi sử dụng hệ thống.",
+        ));
+    }
+    Ok(session)
+}
+
+pub async fn require_session(headers: &HeaderMap, db: &SqlitePool) -> ApiResult<SessionContext> {
+    require_session_inner(headers, db, false).await
+}
+
+pub async fn require_session_allow_mfa_setup(
+    headers: &HeaderMap,
+    db: &SqlitePool,
+) -> ApiResult<SessionContext> {
+    require_session_inner(headers, db, true).await
+}
+
+pub async fn require_session_with_csrf_allow_mfa_setup(
+    headers: &HeaderMap,
+    db: &SqlitePool,
+) -> ApiResult<SessionContext> {
+    let session = require_session_inner(headers, db, true).await?;
+    require_csrf(headers, &session)?;
     Ok(session)
 }
 

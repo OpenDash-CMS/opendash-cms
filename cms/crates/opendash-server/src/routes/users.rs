@@ -10,14 +10,16 @@ use axum::{
 use serde::{Deserialize, de::DeserializeOwned};
 use sqlx::SqlitePool;
 
+use opendash_core::content::PatchField;
+
 use crate::{
     auth::{
         Role, forbid_bearer_token, hash_password_blocking, require_admin, require_admin_with_csrf,
-        require_session, require_session_with_csrf, validate_password, validate_username,
-        verify_password_blocking,
+        require_session_allow_mfa_setup, require_session_with_csrf, validate_password,
+        validate_username, verify_password_blocking,
     },
     error::{ApiError, ApiResult},
-    storage::auth as users,
+    storage::{auth as users, auth_security::profile as profile_store},
 };
 
 const MAX_USERS_JSON_BYTES: usize = 8 * 1024;
@@ -40,6 +42,8 @@ pub struct NewUser {
     username: String,
     password: String,
     role: Option<String>,
+    #[serde(default)]
+    email: Option<String>,
 }
 
 #[derive(Deserialize)]
@@ -47,6 +51,11 @@ pub struct NewUser {
 pub struct PatchUser {
     username: Option<String>,
     role: Option<String>,
+    #[serde(
+        default,
+        deserialize_with = "opendash_core::content::deserialize_patch_field"
+    )]
+    email: PatchField<String>,
 }
 
 #[derive(Deserialize)]
@@ -65,7 +74,7 @@ fn parse_role(role: &str) -> ApiResult<Role> {
     Role::from_str(role).ok_or_else(|| ApiError::bad_request("Vai trò phải là admin hoặc editor."))
 }
 
-fn valid_user_id(id: i64) -> ApiResult<()> {
+pub(crate) fn valid_user_id(id: i64) -> ApiResult<()> {
     if id > 0 {
         Ok(())
     } else {
@@ -75,7 +84,7 @@ fn valid_user_id(id: i64) -> ApiResult<()> {
     }
 }
 
-fn parse_version(headers: &HeaderMap) -> ApiResult<i64> {
+pub(crate) fn parse_version(headers: &HeaderMap) -> ApiResult<i64> {
     let value = headers
         .get(header::IF_MATCH)
         .ok_or_else(|| ApiError::precondition_required("Cần If-Match phiên bản người dùng."))?
@@ -95,6 +104,10 @@ fn parse_version(headers: &HeaderMap) -> ApiResult<i64> {
         return Err(ApiError::bad_request("If-Match không hợp lệ."));
     }
     Ok(version)
+}
+
+pub(crate) fn user_summary_response(status: StatusCode, summary: users::UserSummary) -> Response {
+    response(status, summary)
 }
 
 fn response(status: StatusCode, summary: users::UserSummary) -> Response {
@@ -147,8 +160,10 @@ pub async fn user_create(
         Some(s) => parse_role(&s)?,
         None => Role::Editor,
     };
+    let email = profile_store::normalize_optional_email(input.email.as_deref())?;
     let hash = hash_password_blocking(input.password).await?;
-    let summary = users::create_user(&db, &actor, &input.username, &hash, role).await?;
+    let summary =
+        users::create_user(&db, &actor, &input.username, email.as_deref(), &hash, role).await?;
     Ok(response(StatusCode::CREATED, summary))
 }
 
@@ -164,15 +179,27 @@ pub async fn user_patch(
     valid_user_id(id)?;
     let version = parse_version(&headers)?;
     let input = parse_body(payload)?;
-    if input.username.is_none() && input.role.is_none() {
-        return Err(ApiError::bad_request("Cần username hoặc role."));
+    if input.username.is_none()
+        && input.role.is_none()
+        && matches!(input.email, PatchField::Omitted)
+    {
+        return Err(ApiError::bad_request("Cần username, email hoặc role."));
     }
     if let Some(username) = &input.username {
         validate_username(username).map_err(ApiError::bad_request)?;
     }
+    let email = profile_store::normalize_email_patch(input.email)?;
     let role = input.role.as_deref().map(parse_role).transpose()?;
-    let summary =
-        users::patch_user(&db, &actor, id, version, input.username.as_deref(), role).await?;
+    let summary = users::patch_user(
+        &db,
+        &actor,
+        id,
+        version,
+        input.username.as_deref(),
+        role,
+        email,
+    )
+    .await?;
     Ok(response(StatusCode::OK, summary))
 }
 
@@ -196,6 +223,7 @@ pub async fn user_reset_password(
 
 pub async fn user_delete(
     crate::operations::AdmittedMutation(_lease): crate::operations::AdmittedMutation,
+    auth_secrets: Option<axum::Extension<crate::secrets::AuthSecretStore>>,
     State(db): State<SqlitePool>,
     headers: HeaderMap,
     HostPath(id): HostPath<i64>,
@@ -204,7 +232,12 @@ pub async fn user_delete(
     forbid_bearer_token(&actor)?;
     valid_user_id(id)?;
     let version = parse_version(&headers)?;
-    users::delete_user(&db, &actor, id, version).await?;
+    let secret_refs = users::delete_user(&db, &actor, id, version).await?;
+    if let Some(axum::Extension(store)) = auth_secrets {
+        for secret_ref in secret_refs {
+            let _ = store.remove_totp_secret(&secret_ref);
+        }
+    }
     Ok((
         StatusCode::NO_CONTENT,
         [(header::CACHE_CONTROL, "no-store")],
@@ -216,12 +249,17 @@ pub async fn user_delete(
 #[serde(deny_unknown_fields)]
 pub struct UpdateProfileInput {
     pub username: Option<String>,
+    #[serde(
+        default,
+        deserialize_with = "opendash_core::content::deserialize_patch_field"
+    )]
+    pub email: PatchField<String>,
     pub current_password: Option<String>,
     pub new_password: Option<String>,
 }
 
 pub async fn profile_get(State(db): State<SqlitePool>, headers: HeaderMap) -> ApiResult<Response> {
-    let actor = require_session(&headers, &db).await?;
+    let actor = require_session_allow_mfa_setup(&headers, &db).await?;
     let summary = users::get_profile(&db, actor.user.id).await?;
     Ok(response(StatusCode::OK, summary))
 }
@@ -236,18 +274,19 @@ pub async fn profile_put(
     forbid_bearer_token(&actor)?;
     let version = parse_version(&headers)?;
     let input = parse_body(payload)?;
-    if input.username.is_none() && input.new_password.is_none() {
-        return Err(ApiError::bad_request("Cần username hoặc new_password."));
+    if input.username.is_none()
+        && input.new_password.is_none()
+        && matches!(input.email, PatchField::Omitted)
+    {
+        return Err(ApiError::bad_request(
+            "Cần username, email hoặc new_password.",
+        ));
     }
     if let Some(username) = &input.username {
         validate_username(username).map_err(ApiError::bad_request)?;
     }
-    let new_hash = if let Some(new_pw) = &input.new_password {
-        let Some(curr_pw) = input.current_password.as_deref() else {
-            return Err(ApiError::forbidden(
-                "invalid_current_password: Phải nhập mật khẩu hiện tại khi đổi mật khẩu.",
-            ));
-        };
+    let email = profile_store::normalize_email_patch(input.email)?;
+    let current_password_verified = if let Some(curr_pw) = input.current_password.as_deref() {
         let stored_hash = users::load_user_password_hash(&db, actor.user.id).await?;
         let ok = verify_password_blocking(curr_pw.to_owned(), stored_hash).await?;
         if !ok {
@@ -255,17 +294,29 @@ pub async fn profile_put(
                 "invalid_current_password: Mật khẩu hiện tại không đúng.",
             ));
         }
+        true
+    } else {
+        false
+    };
+    let new_hash = if let Some(new_pw) = &input.new_password {
+        if !current_password_verified {
+            return Err(ApiError::forbidden(
+                "invalid_current_password: Phải nhập mật khẩu hiện tại khi đổi mật khẩu.",
+            ));
+        }
         validate_password(new_pw).map_err(ApiError::bad_request)?;
         Some(hash_password_blocking(new_pw.clone()).await?)
     } else {
         None
     };
-    let summary = users::update_own_profile(
+    let summary = profile_store::update_own_profile(
         &db,
         &actor,
         version,
         input.username.as_deref(),
+        email,
         new_hash.as_deref(),
+        current_password_verified,
     )
     .await?;
     Ok(response(StatusCode::OK, summary))

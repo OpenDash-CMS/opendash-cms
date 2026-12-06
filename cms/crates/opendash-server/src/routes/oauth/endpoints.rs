@@ -419,7 +419,13 @@ async fn token_exchange(
             .await
             {
                 Ok(pair) => ([(header::CACHE_CONTROL, "no-store")], Json(pair)).into_response(),
-                Err(err) => oauth_error(StatusCode::BAD_REQUEST, "invalid_grant", &err.1),
+                Err(err) => {
+                    if err.0 == StatusCode::FORBIDDEN && err.1.starts_with("mfa_setup_required:") {
+                        oauth_error(StatusCode::FORBIDDEN, "mfa_setup_required", &err.1)
+                    } else {
+                        oauth_error(StatusCode::BAD_REQUEST, "invalid_grant", &err.1)
+                    }
+                }
             }
         }
         "refresh_token" => {
@@ -433,7 +439,13 @@ async fn token_exchange(
             let rt_hash = hash_token(rt);
             match rotate_refresh_token(&state.db, &rt_hash, client_id, client_secret).await {
                 Ok(pair) => ([(header::CACHE_CONTROL, "no-store")], Json(pair)).into_response(),
-                Err(err) => oauth_error(StatusCode::BAD_REQUEST, "invalid_grant", &err.1),
+                Err(err) => {
+                    if err.0 == StatusCode::FORBIDDEN && err.1.starts_with("mfa_setup_required:") {
+                        oauth_error(StatusCode::FORBIDDEN, "mfa_setup_required", &err.1)
+                    } else {
+                        oauth_error(StatusCode::BAD_REQUEST, "invalid_grant", &err.1)
+                    }
+                }
             }
         }
         _ => oauth_error(

@@ -24,7 +24,9 @@ fn has_flag(args: &[OsString], flag: &str) -> bool {
     args.iter().any(|a| a == flag)
 }
 
-/// Dispatches CLI subcommands (`--help`, `--version`, `check`, `new`, `pack`, `theme`, `logs`, `token`, `schema`, `docs`, `blueprint`, `mcp`). Returns `Some(exit_code)` when handled.
+pub mod auth;
+
+/// Dispatches CLI subcommands (`--help`, `--version`, `auth`, `check`, `new`, `pack`, `theme`, `logs`, `token`, `schema`, `docs`, `blueprint`, `mcp`). Returns `Some(exit_code)` when handled.
 pub fn try_run_subcommand(args: &[OsString]) -> Option<i32> {
     if args.iter().any(crate::cli_dev::is_help_flag) {
         return Some(crate::cli_dev::print_help());
@@ -47,6 +49,7 @@ pub fn try_run_subcommand(args: &[OsString]) -> Option<i32> {
         "docs" => Some(run_docs_subcommand(&args[1..])),
         "blueprint" => Some(run_blueprint_subcommand(&args[1..])),
         "seed" => Some(run_seed_subcommand(&args[1..])),
+        "auth" => Some(auth::run(&args[1..])),
         "mcp" => Some(crate::mcp::run_mcp_stdio()),
         _ => None,
     }

@@ -360,6 +360,7 @@ export async function requestJsonWithHeaders<T>(url: string, options: ApiRequest
 
 export interface HealthResponse {
   setup_required?: boolean;
+  password_reset_available?: boolean;
   status: string;
   database: string;
   scaffold: boolean;

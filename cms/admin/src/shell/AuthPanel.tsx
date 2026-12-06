@@ -18,6 +18,8 @@ interface AuthPanelProps {
   isProcessing: boolean;
   onUsernameChange: (username: string) => void;
   onPasswordChange: (password: string) => void;
+  onSetupEmailChange?: (email: string) => void;
+  setupEmail?: string;
   onSetup: () => void;
   onLogin: () => void;
   onLogout: () => void;
@@ -36,6 +38,7 @@ export const AuthPanel: React.FC<AuthPanelProps> = ({
   user,
   setupRequired = false, authUsername,
   authPassword,
+  setupEmail = '',
   statusMessage,
   isError,
   statusErrorCode,
@@ -43,6 +46,7 @@ export const AuthPanel: React.FC<AuthPanelProps> = ({
   isProcessing,
   onUsernameChange,
   onPasswordChange,
+  onSetupEmailChange,
   onSetup,
   onLogin,
   onLogout,
@@ -86,6 +90,21 @@ export const AuthPanel: React.FC<AuthPanelProps> = ({
             disabled={isProcessing}
           />
           <button type="button" aria-pressed={showPassword} onClick={() => setShowPassword(v => !v)}>{showPassword ? __("Hide password") : __("Show password")}</button>
+          {setupRequired && onSetupEmailChange && (
+            <>
+              <label htmlFor="auth-setup-email">{__("Recovery email (optional)")}</label>
+              <TextInput
+                id="auth-setup-email"
+                type="email"
+                className={AUTH_INPUT_CLASS}
+                placeholder={__("name@example.com")}
+                autoComplete="email"
+                value={setupEmail}
+                onValueChange={onSetupEmailChange}
+                disabled={isProcessing}
+              />
+            </>
+          )}
           <div className="mt-1 flex flex-col gap-2">
             <AdminButton
               type="submit"
@@ -106,6 +125,21 @@ export const AuthPanel: React.FC<AuthPanelProps> = ({
             >
               {__("Set up admin (first time)")}
             </AdminButton>}
+            {!setupRequired && (
+              <a
+                href="#/forgot-password"
+                data-testid="forgot-password-link"
+                onClick={event => {
+                  if (onNavigateHash && isPlainLeftClick(event)) {
+                    event.preventDefault();
+                    onNavigateHash('#/forgot-password');
+                  }
+                }}
+                className="self-start text-xs font-medium text-od-accent hover:underline"
+              >
+                {__("Forgot password?")}
+              </a>
+            )}
           </div>
         </form>
       ) : (

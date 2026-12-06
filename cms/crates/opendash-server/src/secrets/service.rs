@@ -22,6 +22,11 @@ impl SecretStore {
         Self { smtp_dir: dir }
     }
 
+    #[allow(dead_code)]
+    pub fn for_auth_dir(dir: PathBuf) -> Self {
+        Self { smtp_dir: dir }
+    }
+
     pub fn smtp_dir(&self) -> &Path {
         &self.smtp_dir
     }
@@ -197,6 +202,56 @@ impl SecretStore {
                 let _ = fs::remove_file(path);
             }
         }
+    }
+}
+
+impl AuthSecretStore {
+    #[allow(dead_code)]
+    pub fn new(auth_dir: PathBuf) -> Self {
+        Self(SecretStore::for_auth_dir(auth_dir))
+    }
+
+    #[allow(dead_code)]
+    pub fn write_totp_secret(&self, secret_b32: &str) -> ApiResult<SecretRef> {
+        let decoded = opendash_core::totp::decode_base32(secret_b32)
+            .map_err(|_| ApiError::bad_request("TOTP Base32 secret is invalid."))?;
+        if decoded.len() < 10 {
+            return Err(ApiError::bad_request(
+                "TOTP secret is shorter than 80 bits.",
+            ));
+        }
+        let norm_b32 = opendash_core::totp::encode_base32(&decoded);
+        let payload = AuthTotpSecretPayload {
+            v: 1,
+            secret_b32: norm_b32,
+        };
+        let bytes = serde_json::to_vec(&payload)
+            .map_err(|_| ApiError::internal("Could not serialize 2FA secret."))?;
+        self.0
+            .write_secret_bytes(&bytes, MAX_AUTH_SECRET_FILE_BYTES)
+    }
+
+    #[allow(dead_code)]
+    pub fn read_totp_secret(&self, raw_ref: &str) -> ApiResult<Vec<u8>> {
+        let buf = self
+            .0
+            .read_secret_bytes(raw_ref, MAX_AUTH_SECRET_FILE_BYTES)?;
+        let payload: AuthTotpSecretPayload = serde_json::from_slice(&buf)
+            .map_err(|_| ApiError::internal("Corrupt 2FA secret file."))?;
+        if payload.v != 1 {
+            return Err(ApiError::internal("Unsupported 2FA secret version."));
+        }
+        let decoded = opendash_core::totp::decode_base32(&payload.secret_b32)
+            .map_err(|_| ApiError::internal("Corrupt 2FA secret key."))?;
+        if decoded.len() < 10 {
+            return Err(ApiError::internal("Invalid 2FA secret length."));
+        }
+        Ok(decoded)
+    }
+
+    #[allow(dead_code)]
+    pub fn remove_totp_secret(&self, raw_ref: &str) {
+        self.0.remove_secret_blob(raw_ref);
     }
 }
 
