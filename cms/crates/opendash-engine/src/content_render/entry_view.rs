@@ -509,7 +509,7 @@ mod tests {
             Vec::new(),
         )
         .unwrap();
-        let explicit = "A curated field note exploring breathable lime render, charred cedar rainscreens, and monsoon ventilation details. ".repeat(3);
+        let explicit = "A curated field note exploring breathable lime render, charred cedar rainscreens, and monsoon ventilation details. ".repeat(3).trim().to_owned();
         assert!(explicit.chars().count() > 250);
         let with_excerpt = entry_view_with_context(
             &post_record(
