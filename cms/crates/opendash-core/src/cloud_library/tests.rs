@@ -1,7 +1,11 @@
 use super::*;
-use crate::block_schema::{BlockCategory, BlockSchema};
+use std::collections::BTreeMap;
+
+use crate::block_schema::{BlockCategory, BlockSchema, RegisteredBlockSchema};
+use crate::field_schema::{FieldSpec, FieldType};
 use crate::registry::{RegistryCatalog, ResourceOwner};
 use serde_json::json;
+use url::Url;
 
 fn sample_catalog(
     block_ids: &[&str],
@@ -29,9 +33,11 @@ fn sample_catalog(
             },
         };
         if id == "core/image" && schema.fields.is_empty() {
-            schema.fields = vec![FieldSpec::new("image", FieldType::Media, "Image")];
+            schema.fields = vec![FieldSpec::new(FieldType::Media, "image", "Image")];
         }
-        catalog.register_declared(id, ResourceOwner::Core, RegisteredBlockSchema { schema });
+        catalog
+            .register(id, ResourceOwner::Core, RegisteredBlockSchema { schema })
+            .unwrap();
     }
     catalog
 }
@@ -144,8 +150,8 @@ fn package_validation_blocks_non_core_forbidden_and_leaked_media_ids() {
 
 #[test]
 fn repeater_media_placeholders_validate_and_rewrite_cleanly() {
-    let mut logo_item = FieldSpec::new("items", FieldType::Repeater, "Logos");
-    logo_item.fields = vec![FieldSpec::new("logo", FieldType::Media, "Logo")];
+    let mut logo_item = FieldSpec::new(FieldType::Repeater, "items", "Logos");
+    logo_item.fields = vec![FieldSpec::new(FieldType::Media, "logo", "Logo")];
     let cat = sample_catalog(&["core/section", "core/logo-strip"], vec![logo_item]);
 
     let raw: CloudTemplatePackageRawV1 = serde_json::from_value(json!({
