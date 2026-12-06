@@ -71,6 +71,24 @@ def verify_bundle(bundle_dir: pathlib.Path, check_native_linux: bool = True) -> 
 
     if "opendash" not in seen_files or "release-manifest.json" not in seen_files:
         raise AssertionError("checksums.txt missing required core entries")
+    for req_rel in (
+        "QUICKSTART.md",
+        "deploy/install-linux.sh",
+        "deploy/opendash.service",
+        "deploy/opendash@.service",
+        "deploy/Caddyfile.example",
+        "deploy/nginx.conf.example",
+    ):
+        if req_rel not in seen_files or not (bundle_dir / req_rel).is_file():
+            raise AssertionError(f"Linux release bundle missing required asset: {req_rel}")
+    for lf_rel in (
+        "deploy/install-linux.sh",
+        "deploy/opendash.service",
+        "deploy/opendash@.service",
+        "deploy/Caddyfile.example",
+    ):
+        if b"\r\n" in (bundle_dir / lf_rel).read_bytes():
+            raise AssertionError(f"Expected LF-only line endings in {lf_rel}")
 
     if check_native_linux and platform.system() == "Linux":
         file_out = subprocess.check_output(["file", str(binary_path)], text=True)
@@ -91,48 +109,45 @@ def verify_bundle(bundle_dir: pathlib.Path, check_native_linux: bool = True) -> 
                 raise AssertionError(f"--check-config failed: {chk.stderr}")
 
 
+def _write_test_bundle(b: pathlib.Path, target: str) -> tuple[str, dict]:
+    (b / "deploy").mkdir(parents=True, exist_ok=True)
+    (b / "opendash").write_bytes(b"fake-static-binary")
+    (b / "QUICKSTART.md").write_bytes(b"# OpenDash Quickstart\n")
+    (b / "deploy/install-linux.sh").write_bytes(b"#!/usr/bin/env bash\n")
+    (b / "deploy/opendash.service").write_bytes(b"[Unit]\n")
+    (b / "deploy/opendash@.service").write_bytes(b"[Unit]\n")
+    (b / "deploy/Caddyfile.example").write_bytes(b"cms.example.com {}\n")
+    (b / "deploy/nginx.conf.example").write_bytes(b"server {}\n")
+    bin_sha = sha256_file(b / "opendash")
+    manifest = {
+        "format_version": 1,
+        "target": target,
+        "source_sha": "deadbeef",
+        "rust_version": "rustc 1.99.1",
+        "node_version": "v22.16.0",
+        "binary_sha256": bin_sha,
+        "admin_dist_sha256": "abcd",
+        "migration_checksums": {"0001.sql": "1234"},
+    }
+    (b / "release-manifest.json").write_text(json.dumps(manifest), encoding="utf-8")
+    lines = [
+        f"{sha256_file(p)}  {p.relative_to(b).as_posix()}"
+        for p in sorted(x for x in b.rglob("*") if x.is_file() and x.name != "checksums.txt")
+    ]
+    (b / "checksums.txt").write_text("\n".join(lines) + "\n", encoding="utf-8")
+    return bin_sha, manifest
+
+
 def run_self_test() -> None:
     for target in ("x86_64-unknown-linux-musl", "aarch64-unknown-linux-musl"):
         with tempfile.TemporaryDirectory() as tmp:
             b = pathlib.Path(tmp)
-            (b / "opendash").write_bytes(b"fake-static-binary")
-            bin_sha = sha256_file(b / "opendash")
-            manifest = {
-                "format_version": 1,
-                "target": target,
-                "source_sha": "deadbeef",
-                "rust_version": "rustc 1.99.1",
-                "node_version": "v22.16.0",
-                "binary_sha256": bin_sha,
-                "admin_dist_sha256": "abcd",
-                "migration_checksums": {"0001.sql": "1234"},
-            }
-            (b / "release-manifest.json").write_text(json.dumps(manifest), encoding="utf-8")
-            (b / "checksums.txt").write_text(
-                f"{bin_sha}  opendash\n{sha256_file(b / 'release-manifest.json')}  release-manifest.json\n",
-                encoding="utf-8",
-            )
+            _write_test_bundle(b, target)
             verify_bundle(b, check_native_linux=False)
 
     with tempfile.TemporaryDirectory() as tmp:
         b = pathlib.Path(tmp)
-        (b / "opendash").write_bytes(b"fake-static-binary")
-        bin_sha = sha256_file(b / "opendash")
-        manifest = {
-            "format_version": 1,
-            "target": "x86_64-unknown-linux-musl",
-            "source_sha": "deadbeef",
-            "rust_version": "rustc 1.99.1",
-            "node_version": "v22.16.0",
-            "binary_sha256": bin_sha,
-            "admin_dist_sha256": "abcd",
-            "migration_checksums": {"0001.sql": "1234"},
-        }
-        (b / "release-manifest.json").write_text(json.dumps(manifest), encoding="utf-8")
-        (b / "checksums.txt").write_text(
-            f"{bin_sha}  opendash\n{sha256_file(b / 'release-manifest.json')}  release-manifest.json\n",
-            encoding="utf-8",
-        )
+        bin_sha, manifest = _write_test_bundle(b, "x86_64-unknown-linux-musl")
 
         # Negative test: forbidden secret file
         secret = b / "test.key"
@@ -147,10 +162,11 @@ def run_self_test() -> None:
         secret.unlink()
         manifest["target"] = "mips-unknown-linux-gnu"
         (b / "release-manifest.json").write_text(json.dumps(manifest), encoding="utf-8")
-        (b / "checksums.txt").write_text(
-            f"{bin_sha}  opendash\n{sha256_file(b / 'release-manifest.json')}  release-manifest.json\n",
-            encoding="utf-8",
-        )
+        lines = [
+            f"{sha256_file(p)}  {p.relative_to(b).as_posix()}"
+            for p in sorted(x for x in b.rglob("*") if x.is_file() and x.name != "checksums.txt")
+        ]
+        (b / "checksums.txt").write_text("\n".join(lines) + "\n", encoding="utf-8")
         try:
             verify_bundle(b, check_native_linux=False)
             raise RuntimeError("Expected failure on unsupported target")

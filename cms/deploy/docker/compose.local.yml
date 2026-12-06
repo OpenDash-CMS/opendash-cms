@@ -1,0 +1,17 @@
+services:
+  opendash:
+    image: ${OPENDASH_IMAGE:-ghcr.io/thientran2359/opendash-cms:latest}
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:18766:18766"
+    environment:
+      OPENDASH_SITE_ROOT: /data
+      OPENDASH_PORT: "18766"
+      OPENDASH_BIND_ADDR: "0.0.0.0"
+      OPENDASH_PUBLIC_ORIGIN: http://localhost:18766
+      OPENDASH_LOG_LEVEL: ${OPENDASH_LOG_LEVEL:-info}
+    volumes:
+      - opendash_local_data:/data
+
+volumes:
+  opendash_local_data:

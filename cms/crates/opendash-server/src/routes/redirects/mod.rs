@@ -91,16 +91,30 @@ pub(super) fn map_csv_json_rejection(err: JsonRejection) -> ApiError {
     }
 }
 
-pub(super) fn extract_public_origin_from_headers(headers: &HeaderMap) -> Option<String> {
+pub(super) fn extract_public_origin_from_headers(
+    headers: &HeaderMap,
+    runtime_cfg: Option<&crate::config::RuntimeConfigV1>,
+) -> Option<String> {
     let host = crate::routes::public_content::extract_origin_host(headers);
     if host.is_empty() {
         return None;
     }
-    let proto = headers
-        .get("x-forwarded-proto")
-        .and_then(|v| v.to_str().ok())
-        .map(str::trim)
-        .filter(|p| p.eq_ignore_ascii_case("http") || p.eq_ignore_ascii_case("https"))
-        .unwrap_or("http");
+    let proto = if runtime_cfg.is_some_and(|c| {
+        c.portable.trusted_public_origin.is_some()
+            || c.bind_mode == crate::config::BindMode::ContainerProxy
+    }) {
+        if runtime_cfg.is_some_and(crate::config::RuntimeConfigV1::trusted_origin_is_https) {
+            "https"
+        } else {
+            "http"
+        }
+    } else {
+        headers
+            .get("x-forwarded-proto")
+            .and_then(|v| v.to_str().ok())
+            .map(str::trim)
+            .filter(|p| p.eq_ignore_ascii_case("http") || p.eq_ignore_ascii_case("https"))
+            .unwrap_or("http")
+    };
     Some(format!("{proto}://{host}"))
 }

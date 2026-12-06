@@ -10,17 +10,23 @@ Group=opendash
 WorkingDirectory=/var/lib/opendash
 EnvironmentFile=/etc/opendash/opendash.env
 ExecStartPre=/usr/local/lib/opendash/current/opendash --check-config
-ExecStart=/usr/local/lib/opendash/current/opendash
+ExecStart=/usr/local/lib/opendash/current/opendash serve
 KillSignal=SIGTERM
 TimeoutStopSec=35s
 Restart=on-failure
 RestartSec=5s
 
 # Hardening
+UMask=0077
 NoNewPrivileges=yes
 PrivateTmp=yes
+PrivateDevices=yes
 ProtectSystem=strict
 ProtectHome=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
 ReadWritePaths=/var/lib/opendash
 CapabilityBoundingSet=
 AmbientCapabilities=

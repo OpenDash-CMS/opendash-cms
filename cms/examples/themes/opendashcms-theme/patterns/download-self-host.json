@@ -29,24 +29,24 @@
                     "subtitle": "One static binary includes the web server, SQLite WAL engine, FTS5 search, embedded OpenDash Admin + Studio, and MCP server.",
                     "platforms": [
                       {
-                        "os_badge": "RECOMMENDED SERVER",
-                        "title": "Linux (Static musl)",
-                        "target": "x86_64-unknown-linux-musl · aarch64-unknown-linux-musl",
-                        "details": "Ideal for Ubuntu/Debian VPS, Alpine containers, and systemd services with zero shared library dependencies.",
+                        "os_badge": "RECOMMENDED SERVER · 1-COMMAND",
+                        "title": "Linux VPS & Docker",
+                        "target": "x86_64/arm64 static musl · ghcr.io/thientran2359/opendash-cms",
+                        "details": "1-command systemd + Caddy automatic HTTPS installer (`install.sh`) with multi-site `--site` support and distroless Docker Compose.",
                         "highlighted": true
                       },
                       {
                         "os_badge": "APPLE SILICON & INTEL",
                         "title": "macOS",
                         "target": "aarch64-apple-darwin · x86_64-apple-darwin",
-                        "details": "Instant local authoring, theme development, and Playwright verification in any site directory.",
+                        "details": "Install via `install.sh --cli-only` then run `opendash init ./my-site && opendash serve --open` for instant local authoring.",
                         "highlighted": false
                       },
                       {
                         "os_badge": "DESKTOP / WORKSTATION",
                         "title": "Windows",
                         "target": "x86_64-pc-windows-msvc",
-                        "details": "Portable opendash.exe with built-in SQLite persistence and sandboxed plugin support.",
+                        "details": "Install in PowerShell via `install.ps1`, initialize a site with `opendash init`, and launch `/admin/` with `--open`.",
                         "highlighted": false
                       }
                     ],
@@ -86,14 +86,14 @@
                   "props": {
                     "tone": "dark",
                     "eyebrow": "PRODUCTION SELF-HOSTING",
-                    "title": "Four steps to deploy on any Linux VPS.",
-                    "description": "Run opendash behind Nginx HTTPS with systemd process supervision and automated encrypted backups.",
-                    "filename": "deploy-vps.sh",
-                    "code_body": "# 1. Verify SHA-256 checksum & extract the Linux musl bundle\nsha256sum -c SHA256SUMS.txt --ignore-missing\ntar -xzf opendash-v0.1.1-x86_64-unknown-linux-musl.tar.gz\n\n# 2. Install binary, opendash user, and /etc/opendash/opendash.env\nsudo ./opendash-v0.1.1-x86_64-unknown-linux-musl/deploy/install-linux.sh \\\n  --bundle-dir ./opendash-v0.1.1-x86_64-unknown-linux-musl \\\n  --version v0.1.1\n\n# 3. Validate config & enable systemd service (loopback 127.0.0.1:18766)\nsudo -u opendash OPENDASH_SITE_ROOT=/var/lib/opendash \\\n  /usr/local/lib/opendash/current/opendash --check-config\nsudo cp ./opendash-v0.1.1-x86_64-unknown-linux-musl/deploy/opendash.service \\\n  /etc/systemd/system/opendash.service\nsudo systemctl daemon-reload && sudo systemctl enable --now opendash\n\n# 4. Run encrypted .odbackup.age snapshots from Admin (#/operations/backup)\n#    or POST /api/admin/operations/backups with a scoped Admin Bearer token",
+                    "title": "Deploy in one command on Linux VPS, Docker, or Desktop.",
+                    "description": "SHA-256 verified installers configure systemd, Caddy automatic HTTPS, Docker Compose, and copy-first upgrades.",
+                    "filename": "deploy-quickstart.sh",
+                    "code_body": "# 1. Linux VPS (single site with Caddy automatic HTTPS & systemd)\ncurl -fsSL https://github.com/thientran2359/opendash-cms/releases/latest/download/install.sh | \\\n  sh -s -- --domain cms.example.com --enable-service\n\n# 2. Docker Compose (production Caddy TLS or local localhost evaluation)\ndocker compose -f compose.yml up -d\n# docker compose -f compose.local.yml up -d\n\n# 3. Desktop CLI (macOS: install.sh --cli-only | Windows PowerShell: irm .../install.ps1 | iex)\nopendash init ./my-site && opendash serve --site ./my-site --open\n\n# 4. Safe upgrades & health diagnostics\nsudo /usr/local/lib/opendash/current/deploy/install-linux.sh --bundle-dir ./release --version v0.1.2 --upgrade --confirm-backup\nopendash doctor --json",
                     "bullets": [
-                      { "text": "Proxy HTTPS 443 to 127.0.0.1:18766 via Nginx or Caddy and configure trusted_public_origin (or OPENDASH_PUBLIC_ORIGIN)." },
-                      { "text": "SQLite WAL snapshots capture database state, uploads, themes, and plugins in one backup bundle." },
-                      { "text": "Upgrade by swapping the single binary and restarting systemd; forward migrations run automatically." }
+                      { "text": "Multi-site hosting supported out of the box (`--site blog` -> isolated `opendash@blog.service` + Caddy HTTPS)." },
+                      { "text": "Encrypted `.odbackup.age` snapshots protect DB, media, themes, and plugins; `--upgrade` runs copy-first migration checks." },
+                      { "text": "`opendash --site <dir> doctor` and `opendash healthcheck --json` verify readiness without mutating site locks or DB." }
                     ]
                   }
                 }

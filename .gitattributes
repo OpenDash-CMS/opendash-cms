@@ -1,4 +1,10 @@
 cms/migrations/*.sql text eol=lf
 cms/examples/plugins/sample-plugin/manifest.json text eol=lf
+*.sh text eol=lf
+*.service text eol=lf
+cms/deploy/Caddyfile* text eol=lf
+cms/deploy/docker/* text eol=lf
+cms/deploy/docker/.dockerignore text eol=lf
+cms/deploy/docker/.env.example text eol=lf
 *.sqlite binary
 *.zip binary
