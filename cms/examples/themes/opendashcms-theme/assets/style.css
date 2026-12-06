@@ -298,3 +298,24 @@ img{max-width:100%;height:auto}
   .odc-header-actions .odc-btn-primary{display:none}
   .odc-tile-grid{grid-template-columns:1fr}
 }
+
+/* Cloud Template Library Public Gallery */
+.odc-sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+.odc-cloud-toolbar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:14px;margin-bottom:24px}
+.odc-cloud-pills{display:flex;flex-wrap:wrap;gap:8px}
+.odc-cloud-pills .odc-chip.is-active,.odc-cloud-dialog-actions .odc-chip.is-active{background:var(--odc-accent);color:#fff;border-color:var(--odc-accent)}
+.odc-cloud-controls{display:flex;flex-wrap:wrap;align-items:center;gap:10px;max-width:100%}
+.odc-cloud-input,.odc-cloud-select{min-height:40px;padding:8px 12px;border:1px solid var(--odc-border);border-radius:var(--odc-radius-sm);background:var(--odc-card);color:var(--odc-ink);font:400 14px/1.4 'OpenDash Sans',sans-serif;max-width:100%}
+.odc-cloud-status{margin:0 0 20px;color:var(--odc-muted);font-size:14px}
+.odc-cloud-card{display:flex;flex-direction:column;gap:12px;min-width:0}
+.odc-cloud-thumb{width:100%;aspect-ratio:16/10;object-fit:cover;border-radius:var(--odc-radius-sm);border:1px solid var(--odc-border);background:var(--odc-surface)}
+.odc-cloud-meta{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.odc-cloud-card-actions{margin-top:auto;padding-top:6px;display:flex;flex-wrap:wrap;gap:8px}
+.odc-cloud-dialog{width:min(880px,calc(100vw - 24px));max-width:100%;border:1px solid var(--odc-border);border-radius:var(--odc-radius);padding:20px;background:var(--odc-card);color:var(--odc-ink)}
+.odc-cloud-dialog-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;padding-bottom:14px;border-bottom:1px solid var(--odc-border);margin-bottom:16px}
+.odc-cloud-dialog-head h2{margin-top:6px;font-size:20px}
+.odc-cloud-dialog-actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.odc-cloud-dialog-frame{padding:12px;border-radius:var(--odc-radius-sm);border:1px solid var(--odc-border);background:var(--odc-surface);margin-bottom:16px}
+.odc-cloud-dialog-frame.is-mobile{max-width:390px;margin-inline:auto}
+.odc-cloud-dialog-img{display:block;width:100%;max-height:420px;object-fit:contain;border-radius:4px}
+.odc-cloud-howto h3{font-size:16px;margin-bottom:6px}
