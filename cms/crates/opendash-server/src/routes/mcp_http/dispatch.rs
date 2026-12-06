@@ -1,3 +1,5 @@
+use std::sync::Arc;
+
 use axum::http::HeaderMap;
 use opendash_core::schemas::{ai_docs_markdown, schema_json_for_kind};
 use serde_json::{Value, json};
@@ -5,6 +7,7 @@ use serde_json::{Value, json};
 use crate::{
     app::AppState,
     auth::SessionContext,
+    cloud_library::CloudLibraryService,
     paths::SitePaths,
     storage::{
         content::list_content_types,
@@ -158,6 +161,30 @@ pub fn list_http_tools_json() -> Value {
             tool("list_blocks", "List active blocks (compact digest by default; set full: true for full schemas).", json!({ "category": { "type": "string" }, "context": { "type": "string" }, "full": { "type": "boolean" } }), vec![]),
             tool("get_block_schema", "Fetch full BlockSchemaV1 definitions for up to 20 block IDs.", json!({ "block_ids": { "type": "array", "items": { "type": "string" }, "minItems": 1, "maxItems": 20 } }), vec!["block_ids"]),
             tool("list_patterns", "List theme and site patterns.", json!({}), vec![]),
+            tool(
+                "list_cloud_templates",
+                "List portable Cloud Template Library catalog items with compatibility status.",
+                json!({
+                    "kind": { "type": "string", "enum": ["all", "section", "page"] },
+                    "category": { "type": "string" },
+                    "collection": { "type": "string" },
+                    "q": { "type": "string" },
+                    "refresh": { "type": "boolean" }
+                }),
+                vec![],
+            ),
+            tool(
+                "import_cloud_template",
+                "Import a Cloud template into a BuilderDocument, saved Pattern (Admin only), or draft Page (optional page_layout_key).",
+                json!({
+                    "slug": { "type": "string" },
+                    "mode": { "type": "string", "enum": ["prepare_document", "save_pattern", "create_draft_page"] },
+                    "title": { "type": "string" },
+                    "page_layout_key": { "type": "string" },
+                    "target_context": { "type": "object" }
+                }),
+                vec!["slug"],
+            ),
             tool("list_entries", "List entries for a content type.", json!({ "content_type": { "type": "string" }, "limit": { "type": "integer" } }), vec!["content_type"]),
             tool("get_entry", "Get a single entry by ID.", json!({ "content_type": { "type": "string" }, "id": { "type": "integer" } }), vec!["content_type", "id"]),
             tool("create_entry", "Create a new draft entry.", json!({ "content_type": { "type": "string" }, "title": { "type": "string" }, "slug": { "type": "string" }, "values": { "type": "object" }, "locale": { "type": "string" } }), vec!["content_type", "title", "slug"]),
@@ -168,7 +195,7 @@ pub fn list_http_tools_json() -> Value {
             tool("list_revisions", "List revision history for an entry.", json!({ "content_type": { "type": "string" }, "id": { "type": "integer" }, "limit": { "type": "integer" } }), vec!["content_type", "id"]),
             tool("restore_revision", "Restore an entry to a previous revision.", json!({ "content_type": { "type": "string" }, "id": { "type": "integer" }, "revision_id": { "type": "integer" }, "version": { "type": "integer" } }), vec!["content_type", "id", "revision_id", "version"]),
             tool("get_page_outline", "Get compact Recursive AST outline for an entry.", json!({ "content_type": { "type": "string" }, "id": { "type": "integer" } }), vec!["content_type", "id"]),
-            tool("compose_page_from_patterns", "Compose an entry layout from theme pattern keys.", json!({ "content_type": { "type": "string" }, "id": { "type": "integer" }, "version": { "type": "integer" }, "patterns": { "type": "array" }, "overrides": { "type": "array" } }), vec!["content_type", "id", "version", "patterns"]),
+            tool("compose_page_from_patterns", "Compose an entry layout from theme pattern keys, saved patterns (pattern:<slug_or_id>), and Cloud templates (cloud:<slug>).", json!({ "content_type": { "type": "string" }, "id": { "type": "integer" }, "version": { "type": "integer" }, "patterns": { "type": "array", "items": { "type": "string" } }, "overrides": { "type": "array" } }), vec!["content_type", "id", "version", "patterns"]),
             tool("patch_page_blocks", "Apply surgical block patches (UpdateProps, InsertBlock, MoveNode, DuplicateNode, DeleteNode).", json!({ "content_type": { "type": "string" }, "id": { "type": "integer" }, "version": { "type": "integer" }, "ops": { "type": "array" } }), vec!["content_type", "id", "version", "ops"]),
             tool("preview_page", "Render preview HTML for an entry.", json!({ "content_type": { "type": "string" }, "id": { "type": "integer" } }), vec!["content_type", "id"]),
             tool("update_theme_options", "Update active theme options.", json!({ "theme_id": { "type": "string" }, "version": { "type": "integer" }, "values": { "type": "object" }, "locale": { "type": "string" } }), vec!["theme_id", "version", "values"]),
@@ -244,20 +271,38 @@ pub async fn call_http_tool(
     headers: &HeaderMap,
     actor: &SessionContext,
     secrets: &crate::secrets::SecretStore,
+    cloud_service: &Arc<CloudLibraryService>,
     name: &str,
     args: &Value,
 ) -> Value {
     if let Some(result) = super::tools_seo::handle(state, headers, actor, name, args).await {
         return result;
     }
-    let themes_root = SitePaths::from_env()
-        .map(|p| p.themes_dir())
-        .unwrap_or_else(|_| std::path::PathBuf::from("themes"));
-    if let Some(res) = tools_content::handle(state, headers, actor, &themes_root, name, args).await
+    let themes_root = state.coordinator.paths().themes_dir();
+    if let Some(res) = tools_content::handle(
+        state,
+        headers,
+        actor,
+        &themes_root,
+        cloud_service,
+        name,
+        args,
+    )
+    .await
     {
         return res;
     }
-    if let Some(res) = tools_design::handle(state, headers, actor, &themes_root, name, args).await {
+    if let Some(res) = tools_design::handle(
+        state,
+        headers,
+        actor,
+        &themes_root,
+        cloud_service,
+        name,
+        args,
+    )
+    .await
+    {
         return res;
     }
     if let Some(res) = tools_contact::handle(state, headers, actor, secrets, name, args).await {
