@@ -50,7 +50,7 @@ SERVER FLAGS (or `opendash serve [SERVER_FLAGS]`):
   --allow-dev-remote           Allow non-loopback requests in dev mode
 
 SETUP & OPS SUBCOMMANDS:
-  init [dir]                   Initialize site directories & config/site.json (`--port`, `--origin`, `--force`)
+  init [dir]                   Initialize site directories & config/site.json (`--port`, `--origin`, `--lang`, `--title`, `--force`)
   doctor                       Run read-only site/config/lock/DB/health diagnostics (`--json`)
   healthcheck                  Probe local `/api/health` endpoint (`--port`, `--timeout-ms`, `--json`)
   serve [SERVER_FLAGS]         Start the OpenDash HTTP server

@@ -168,9 +168,94 @@ pub async fn finish_layout(db: &SqlitePool, run: &str) -> ApiResult<()> {
     Ok(())
 }
 pub async fn initialize_new_layout(db: &SqlitePool) -> ApiResult<()> {
+    initialize_new_layout_with_bootstrap(db, None, None).await
+}
+
+pub async fn initialize_new_layout_with_bootstrap(
+    db: &SqlitePool,
+    bootstrap_lang: Option<&str>,
+    bootstrap_title: Option<&str>,
+) -> ApiResult<()> {
+    let mut tx = db.begin_with("BEGIN IMMEDIATE").await?;
     sqlx::query("UPDATE site_storage_layout SET format=2 WHERE id=1")
-        .execute(db)
+        .execute(&mut *tx)
         .await?;
+    let effective_locale = if let Some(raw_lang) = bootstrap_lang {
+        match crate::storage::settings::apply_single_locale_content_language_in_conn(
+            &mut tx, raw_lang, true,
+        )
+        .await?
+        {
+            crate::storage::settings::SingleLocaleSwitchOutcome::Unchanged(code)
+            | crate::storage::settings::SingleLocaleSwitchOutcome::Switched(code) => {
+                let base_code = code.split('-').next().unwrap_or(&code);
+                if let Some(opt) = opendash_core::i18n::CMS_LANGUAGE_CATALOG
+                    .iter()
+                    .find(|opt| (opt.code == code || opt.code == base_code) && opt.installed)
+                {
+                    sqlx::query(
+                        "UPDATE site_general_settings
+                         SET cms_locale = ?, version = version + 1
+                         WHERE id = 1",
+                    )
+                    .bind(opt.code)
+                    .execute(&mut *tx)
+                    .await?;
+                }
+                Some(code)
+            }
+            crate::storage::settings::SingleLocaleSwitchOutcome::ReservedLanguage(msg) => {
+                return Err(ApiError::unprocessable(msg));
+            }
+            crate::storage::settings::SingleLocaleSwitchOutcome::MultiLocaleConflict
+            | crate::storage::settings::SingleLocaleSwitchOutcome::OrphanedLocaleConflict => {
+                return Err(ApiError::conflict(
+                    "Cannot apply bootstrap content_language on non-single-locale database.",
+                ));
+            }
+        }
+    } else {
+        None
+    };
+    if let Some(raw_title) = bootstrap_title {
+        let clean_title = raw_title.trim();
+        let target_locale = match effective_locale {
+            Some(code) => code,
+            None => sqlx::query_scalar::<_, String>(
+                "SELECT code FROM site_locales WHERE is_default = 1 AND deleted_at IS NULL LIMIT 1",
+            )
+            .fetch_one(&mut *tx)
+            .await?,
+        };
+        sqlx::query(
+            "UPDATE site_general_settings
+             SET site_title = ?, version = version + 1
+             WHERE id = 1",
+        )
+        .bind(clean_title)
+        .execute(&mut *tx)
+        .await?;
+        let cur_tagline: String = sqlx::query_scalar::<_, String>(
+            "SELECT tagline FROM site_general_settings_locales WHERE locale = ?",
+        )
+        .bind(&target_locale)
+        .fetch_optional(&mut *tx)
+        .await?
+        .unwrap_or_default();
+        sqlx::query(
+            "INSERT INTO site_general_settings_locales (locale, site_title, tagline, version)
+             VALUES (?, ?, ?, 2)
+             ON CONFLICT(locale) DO UPDATE SET
+                 site_title = excluded.site_title,
+                 version = site_general_settings_locales.version + 1",
+        )
+        .bind(&target_locale)
+        .bind(clean_title)
+        .bind(&cur_tagline)
+        .execute(&mut *tx)
+        .await?;
+    }
+    tx.commit().await?;
     Ok(())
 }
 pub async fn layout_status(db: &SqlitePool) -> ApiResult<(i64, Option<String>, String)> {

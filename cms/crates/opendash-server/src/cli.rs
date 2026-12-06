@@ -9,7 +9,7 @@ use crate::{
             MAX_ACTIVE_TOKENS_PER_USER, count_active_tokens_for_user, create_api_token,
             find_admin_user_for_token_cli,
         },
-        init_db,
+        init_db, init_db_with_template_option,
     },
 };
 
@@ -233,6 +233,17 @@ fn execute_blueprint_cli(
                 return 1;
             }
         };
+        let portable = if paths.site_config_path().is_file() {
+            match crate::config::load_portable_config(&paths) {
+                Ok(cfg) => cfg,
+                Err(err) => {
+                    eprintln!("Site config load failed: {}", err.1);
+                    return 1;
+                }
+            }
+        } else {
+            opendash_core::backup::PortableRuntimeConfigV1::default()
+        };
         let coordinator = match crate::operations::SiteCoordinator::acquire(paths) {
             Ok(c) => c,
             Err(err) => {
@@ -248,7 +259,69 @@ fn execute_blueprint_cli(
                 return 1;
             }
         };
-        let db = match init_db(paths.db_path()).await {
+        if fresh_site && dry_run {
+            let nanos = std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .map(|d| d.as_nanos())
+                .unwrap_or(0);
+            let temp_dir = std::env::temp_dir()
+                .join(format!("opendash-bp-dry-{}-{nanos}", std::process::id()));
+            let temp_db_path = temp_dir.join("dry.sqlite");
+            let temp_db = match init_db_with_template_option(&temp_db_path, false).await {
+                Ok(pool) => pool,
+                Err(err) => {
+                    eprintln!("Temp dry-run database init failed: {err}");
+                    let _ = std::fs::remove_dir_all(&temp_dir);
+                    return 1;
+                }
+            };
+            if let Err(err) = crate::storage::storage_layout::initialize_new_layout_with_bootstrap(
+                &temp_db,
+                portable.bootstrap_content_language.as_deref(),
+                portable.bootstrap_site_title.as_deref(),
+            )
+            .await
+            {
+                eprintln!("Storage layout init failed: {}", err.1);
+                temp_db.close().await;
+                let _ = std::fs::remove_dir_all(&temp_dir);
+                return 1;
+            }
+            let opts = crate::storage::blueprint::BlueprintApplyOptions {
+                assets_root,
+                uploads_root: Some(paths.uploads_dir()),
+            };
+            let res = crate::storage::blueprint::apply_blueprint_with_options(
+                &temp_db,
+                &paths.themes_dir(),
+                &blueprint,
+                mode,
+                true,
+                &opts,
+            )
+            .await;
+            temp_db.close().await;
+            let _ = std::fs::remove_dir_all(&temp_dir);
+            return match res {
+                Ok(report) => {
+                    println!(
+                        "{}",
+                        serde_json::to_string_pretty(&report).unwrap_or_default()
+                    );
+                    0
+                }
+                Err(err) => {
+                    eprintln!("Blueprint apply failed: {err:?}");
+                    1
+                }
+            };
+        }
+        let db = match init_db_with_template_option(
+            paths.db_path(),
+            !portable.has_bootstrap_overrides(),
+        )
+        .await
+        {
             Ok(pool) => pool,
             Err(err) => {
                 eprintln!("Database init failed: {err}");
@@ -256,7 +329,12 @@ fn execute_blueprint_cli(
             }
         };
         if fresh_site
-            && let Err(err) = crate::storage::storage_layout::initialize_new_layout(&db).await
+            && let Err(err) = crate::storage::storage_layout::initialize_new_layout_with_bootstrap(
+                &db,
+                portable.bootstrap_content_language.as_deref(),
+                portable.bootstrap_site_title.as_deref(),
+            )
+            .await
         {
             eprintln!("Storage layout init failed: {}", err.1);
             return 1;
