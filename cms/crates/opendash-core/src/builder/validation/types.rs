@@ -262,3 +262,98 @@ pub fn valid_button_option_key(raw: &str) -> bool {
             .iter()
             .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || *b == b'_')
 }
+
+fn valid_youtube_embed_id(id: &str) -> bool {
+    (6..=32).contains(&id.len())
+        && id
+            .bytes()
+            .all(|b| b.is_ascii_alphanumeric() || b == b'-' || b == b'_')
+}
+
+/// Enforces public HTTPS embed URLs without credentials, custom ports, or loopback/internal hosts,
+/// canonicalizing YouTube (`youtube-nocookie.com`) and Vimeo (`player.vimeo.com`) watch/share URLs.
+pub fn sanitize_public_embed_url(raw: &str) -> Option<String> {
+    let trimmed = raw.trim();
+    if trimmed.is_empty()
+        || trimmed.len() > 2048
+        || trimmed
+            .chars()
+            .any(|ch| ch.is_whitespace() || ch.is_control() || matches!(ch, '\\' | '<' | '>' | '"' | '\''))
+    {
+        return None;
+    }
+    let parsed = Url::parse(trimmed).ok()?;
+    if parsed.scheme() != "https"
+        || !parsed.username().is_empty()
+        || parsed.password().is_some()
+        || parsed.port().is_some()
+    {
+        return None;
+    }
+    let host = match parsed.host()? {
+        url::Host::Domain(d) => d.trim_end_matches('.').to_ascii_lowercase(),
+        _ => return None,
+    };
+    if host.is_empty()
+        || !host.contains('.')
+        || host.parse::<std::net::Ipv4Addr>().is_ok()
+        || host.parse::<std::net::Ipv6Addr>().is_ok()
+        || matches!(host.as_str(), "localhost" | "0.0.0.0")
+        || host.ends_with(".localhost")
+        || host.ends_with(".local")
+        || host.ends_with(".internal")
+        || host.ends_with(".arpa")
+        || host.ends_with(".nip.io")
+        || host.ends_with(".sslip.io")
+        || host.ends_with(".xip.io")
+    {
+        return None;
+    }
+    let segments: Vec<&str> = parsed
+        .path_segments()
+        .map(|s| s.filter(|p| !p.is_empty()).collect())
+        .unwrap_or_default();
+    if matches!(
+        host.as_str(),
+        "youtube.com"
+            | "www.youtube.com"
+            | "m.youtube.com"
+            | "youtu.be"
+            | "youtube-nocookie.com"
+            | "www.youtube-nocookie.com"
+    ) {
+        let vid = if host == "youtu.be" {
+            segments.first().copied()
+        } else if matches!(segments.first(), Some(&"embed" | &"shorts" | &"live")) {
+            segments.get(1).copied()
+        } else {
+            None
+        };
+        if let Some(id) = vid.filter(|id| valid_youtube_embed_id(id)) {
+            return Some(format!("https://www.youtube-nocookie.com/embed/{id}"));
+        }
+        if segments.first() == Some(&"watch")
+            && let Some((_, v)) = parsed.query_pairs().find(|(k, _)| k == "v")
+            && valid_youtube_embed_id(&v)
+        {
+            return Some(format!("https://www.youtube-nocookie.com/embed/{v}"));
+        }
+    }
+    if matches!(
+        host.as_str(),
+        "vimeo.com" | "www.vimeo.com" | "player.vimeo.com"
+    ) {
+        let vid = if host == "player.vimeo.com" && segments.first() == Some(&"video") {
+            segments.get(1).copied()
+        } else if host != "player.vimeo.com" && segments.len() == 1 {
+            segments.first().copied()
+        } else {
+            None
+        };
+        if let Some(id) = vid.filter(|id| !id.is_empty() && id.bytes().all(|b| b.is_ascii_digit()))
+        {
+            return Some(format!("https://player.vimeo.com/video/{id}"));
+        }
+    }
+    Some(parsed.into())
+}

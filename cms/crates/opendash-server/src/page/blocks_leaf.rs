@@ -284,6 +284,19 @@ pub(super) fn render_native_leaf(
             super::blocks_media_share::render_social_share(node, fields, is_preview, budget)
                 .map(Some)
         }
+        "core/toc" => Ok(Some(super::blocks_embed_toc::render_toc(
+            node, fields, is_preview, budget,
+        ))),
+        "core/embed" => Ok(Some(super::blocks_embed_toc::render_embed(
+            node,
+            fields,
+            hydration_media,
+            is_preview,
+            budget,
+        )?)),
+        "core/countdown" => Ok(Some(super::blocks_embed_toc::render_countdown(
+            node, fields, is_preview, budget,
+        ))),
         _ => Ok(None),
     }
 }

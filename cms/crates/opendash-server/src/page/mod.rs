@@ -2,6 +2,7 @@ mod archive_pagination_plain;
 mod blocks_archive;
 mod blocks_chrome;
 mod blocks_chrome_menu;
+mod blocks_embed_toc;
 mod blocks_entry;
 mod blocks_entry_field;
 mod blocks_entry_field_complex;
