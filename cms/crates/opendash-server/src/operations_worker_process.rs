@@ -6,7 +6,7 @@
 //! the parent must apply it with posix_spawnattr_setjetsam_ext before exec.
 
 use std::io::{self, Read, Write};
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::process::ExitStatus;
 
 pub(crate) const WORKER_MEMORY_LIMIT_BYTES: usize = 512 * 1024 * 1024;
@@ -30,71 +30,87 @@ pub(crate) enum GuardedChild {
     Mac(OperationsChild),
 }
 
+macro_rules! dispatch_child {
+    ($self:expr, $c:ident => $body:expr) => {
+        match $self {
+            #[cfg(not(target_os = "macos"))]
+            Self::Std($c) => $body,
+            #[cfg(target_os = "macos")]
+            Self::Mac($c) => $body,
+        }
+    };
+}
+
 impl GuardedChild {
     pub(crate) fn take_stdin(&mut self) -> Option<Box<dyn Write + Send>> {
-        match self {
-            #[cfg(not(target_os = "macos"))]
-            Self::Std(child) => child
-                .stdin
-                .take()
-                .map(|s| Box::new(s) as Box<dyn Write + Send>),
-            #[cfg(target_os = "macos")]
-            Self::Mac(child) => child
-                .stdin
-                .take()
-                .map(|s| Box::new(s) as Box<dyn Write + Send>),
-        }
+        dispatch_child!(self, c => c.stdin.take().map(|s| Box::new(s) as Box<dyn Write + Send>))
     }
 
     pub(crate) fn take_stdout(&mut self) -> Option<Box<dyn Read + Send>> {
         match self {
             #[cfg(not(target_os = "macos"))]
-            Self::Std(child) => child
-                .stdout
-                .take()
-                .map(|s| Box::new(s) as Box<dyn Read + Send>),
+            Self::Std(c) => c.stdout.take().map(|s| Box::new(s) as Box<dyn Read + Send>),
             #[cfg(target_os = "macos")]
-            Self::Mac(child) => child
-                .take_stdout()
-                .map(|s| Box::new(s) as Box<dyn Read + Send>),
+            Self::Mac(c) => c.take_stdout().map(|s| Box::new(s) as Box<dyn Read + Send>),
         }
     }
 
     pub(crate) fn kill(&mut self) -> io::Result<()> {
-        match self {
-            #[cfg(not(target_os = "macos"))]
-            Self::Std(child) => child.kill(),
-            #[cfg(target_os = "macos")]
-            Self::Mac(child) => child.kill(),
-        }
+        dispatch_child!(self, c => c.kill())
     }
 
     pub(crate) fn wait(&mut self) -> io::Result<ExitStatus> {
-        match self {
-            #[cfg(not(target_os = "macos"))]
-            Self::Std(child) => child.wait(),
-            #[cfg(target_os = "macos")]
-            Self::Mac(child) => child.wait(),
-        }
+        dispatch_child!(self, c => c.wait())
     }
 }
 
+fn cli_site_root_from_process_args() -> Option<PathBuf> {
+    let mut args = std::env::args_os().skip(1);
+    let mut found: Option<PathBuf> = None;
+    while let Some(arg) = args.next() {
+        if arg == "--" {
+            break;
+        }
+        let s = arg.to_string_lossy();
+        if s == "--site" || s == "--site-root" {
+            found = args.next().filter(|v| !v.is_empty()).map(PathBuf::from);
+        } else if let Some(rest) = s.strip_prefix("--site=").or_else(|| s.strip_prefix("--site-root="))
+            && !rest.is_empty()
+        {
+            found = Some(PathBuf::from(rest));
+        }
+    }
+    found.map(|p| if p.is_absolute() { p } else { std::env::current_dir().map(|d| d.join(&p)).unwrap_or(p) })
+}
+
 #[cfg(not(target_os = "macos"))]
-pub(crate) fn spawn_worker_process(cfg: WorkerSpawnConfig<'_>) -> io::Result<GuardedChild> {
+fn spawn_std_child(
+    exe: &Path,
+    args: &[&str],
+    env_vars: &[(&str, &str)],
+    inherit_stderr: bool,
+) -> io::Result<std::process::Child> {
     use std::process::{Command, Stdio};
-    let mut cmd = Command::new(cfg.exe);
-    cmd.args(cfg.args);
-    for (k, v) in cfg.env_vars {
+    let mut cmd = Command::new(exe);
+    cmd.args(args);
+    for (k, v) in env_vars {
         cmd.env(k, v);
     }
-    crate::paths_resolve::apply_cli_site_root_to_command(&mut cmd);
+    if let Some(root) = cli_site_root_from_process_args() {
+        cmd.env("OPENDASH_SITE_ROOT", root);
+    }
     cmd.stdin(Stdio::piped()).stdout(Stdio::piped());
-    if cfg.inherit_stderr {
+    if inherit_stderr {
         cmd.stderr(Stdio::inherit());
     } else {
         cmd.stderr(Stdio::null());
     }
-    cmd.spawn().map(GuardedChild::Std)
+    cmd.spawn()
+}
+
+#[cfg(not(target_os = "macos"))]
+pub(crate) fn spawn_worker_process(cfg: WorkerSpawnConfig<'_>) -> io::Result<GuardedChild> {
+    spawn_std_child(cfg.exe, cfg.args, cfg.env_vars, cfg.inherit_stderr).map(GuardedChild::Std)
 }
 
 #[cfg(target_os = "macos")]
@@ -195,15 +211,7 @@ pub(crate) type OperationsChild = std::process::Child;
 
 #[cfg(not(target_os = "macos"))]
 pub(crate) fn spawn(exe: &Path, mode: &str) -> io::Result<OperationsChild> {
-    use std::process::{Command, Stdio};
-    let mut cmd = Command::new(exe);
-    cmd.arg("--operations-worker")
-        .arg(mode)
-        .stdin(Stdio::piped())
-        .stdout(Stdio::piped())
-        .stderr(Stdio::null());
-    crate::paths_resolve::apply_cli_site_root_to_command(&mut cmd);
-    cmd.spawn()
+    spawn_std_child(exe, &["--operations-worker", mode], &[], false)
 }
 
 #[cfg(target_os = "macos")]
@@ -387,7 +395,9 @@ mod macos {
         for (k, v) in cfg.env_vars {
             env_map.insert(OsString::from(k), OsString::from(v));
         }
-        crate::paths_resolve::apply_cli_site_root_to_env_map(&mut env_map);
+        if let Some(root) = super::cli_site_root_from_process_args() {
+            env_map.insert(OsString::from("OPENDASH_SITE_ROOT"), root.into_os_string());
+        }
         let environment = env_map
             .into_iter()
             .map(|(key, value)| {
@@ -575,12 +585,5 @@ mod macos {
 }
 
 #[cfg(target_os = "macos")]
-pub(crate) use macos::OperationsChild;
-#[cfg(target_os = "macos")]
 #[allow(unused_imports)]
-pub(crate) use macos::confirm_parent_spawn_limit;
-#[cfg(target_os = "macos")]
-pub(crate) use macos::spawn;
-#[cfg(target_os = "macos")]
-#[allow(unused_imports)]
-pub(crate) use macos::spawn_with_args;
+pub(crate) use macos::{OperationsChild, confirm_parent_spawn_limit, spawn, spawn_with_args};

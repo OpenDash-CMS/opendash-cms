@@ -222,11 +222,12 @@ async fn container_local_localhost_origin_ignores_x_forwarded_proto() {
         .headers()
         .get(reqwest::header::SET_COOKIE)
         .and_then(|v| v.to_str().ok())
-        .expect("set-cookie");
+        .expect("set-cookie")
+        .to_owned();
     assert!(!set_cookie.contains("; Secure"));
-    let cookie = set_cookie.split(';').next().unwrap();
+    let cookie = set_cookie.split(';').next().unwrap().to_owned();
     let auth_body: Value = login.json().await.unwrap();
-    let csrf = auth_body["csrf_token"].as_str().unwrap();
+    let csrf = auth_body["csrf_token"].as_str().unwrap().to_owned();
 
     // X-Forwarded-Proto: https must NOT escalate scheme when ContainerProxy uses http://localhost
     let admin_page = client

@@ -468,6 +468,7 @@ def classify_changed_file(rel: str) -> tuple[set[str], set[str], bool, bool]:
             "storage/restore.rs": {"ops", "site-media-seo"},
             "storage/operations.rs": {"ops"},
             "storage/operations_tests.rs": {"ops"},
+            "storage/upgrade_checks.rs": {"ops"},
             "routes/operations.rs": {"ops"},
         }
         if sub.startswith("storage/search/") or sub == "storage/search.rs":
@@ -475,6 +476,7 @@ def classify_changed_file(rel: str) -> tuple[set[str], set[str], bool, bool]:
         if sub in server_routes:
             return server_routes[sub], set(), False, False
         server_prefixes: tuple[tuple[str, set[str]], ...] = (
+            ("cli_setup/", {"ops"}),
             ("theme/", {"theme"}),
             ("template_sec/", {"theme", "builder"}),
             ("content_render/", {"theme", "content"}),

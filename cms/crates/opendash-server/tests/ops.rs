@@ -10,6 +10,8 @@ mod backup_restore_e2e;
 mod blueprint_apply;
 #[path = "ops/cli_dev_test.rs"]
 mod cli_dev_test;
+#[path = "ops/cli_setup_test.rs"]
+mod cli_setup_test;
 #[path = "ops/contact_sheets_backup_restore.rs"]
 mod contact_sheets_backup_restore;
 #[path = "support/current_packages.rs"]

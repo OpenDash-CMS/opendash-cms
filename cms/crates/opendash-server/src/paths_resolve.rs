@@ -89,24 +89,6 @@ pub(crate) fn validate_site_paths_read_only(paths: &crate::paths::SitePaths) -> 
     Ok(())
 }
 
-pub(crate) fn apply_cli_site_root_to_command(cmd: &mut std::process::Command) {
-    if let Some(root) = crate::paths::cli_site_root_override() {
-        cmd.env("OPENDASH_SITE_ROOT", root);
-    }
-}
-
-#[cfg(target_os = "macos")]
-pub(crate) fn apply_cli_site_root_to_env_map(
-    env_map: &mut std::collections::BTreeMap<std::ffi::OsString, std::ffi::OsString>,
-) {
-    if let Some(root) = crate::paths::cli_site_root_override() {
-        env_map.insert(
-            std::ffi::OsString::from("OPENDASH_SITE_ROOT"),
-            root.as_os_str().to_os_string(),
-        );
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
