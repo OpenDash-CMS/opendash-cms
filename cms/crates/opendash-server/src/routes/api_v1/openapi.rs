@@ -19,6 +19,7 @@ async fn openapi_spec(
     let mut paths = serde_json::Map::new();
     if let Value::Object(m) = json!({
         "/api/v1/site/overview": { "get": { "summary": "Site overview", "x-scope": "site:read" } },
+        "/api/v1/blueprint/apply": { "post": { "summary": "Apply declarative SiteBlueprintV1 (supports media[].media_id and media[].data_base64)", "x-scope": "design:write" } },
         "/api/v1/blocks": { "get": { "summary": "Active block catalog", "x-scope": "site:read" } },
         "/api/v1/patterns": { "get": { "summary": "Theme & site patterns", "x-scope": "site:read" } },
         "/api/v1/content-types/{type_key}/entries": { "get": { "summary": "List entries", "x-scope": "content:read" }, "post": { "summary": "Create draft entry", "x-scope": "content:write" } },

@@ -3,15 +3,21 @@ use std::{
     path::{Component, Path, PathBuf},
 };
 
-use opendash_core::blueprint::{BlueprintFieldError, SiteBlueprintV1};
+use opendash_core::{
+    blueprint::{BlueprintFieldError, SiteBlueprintV1},
+    hooks::sanitize_plain_text,
+};
 use sqlx::SqlitePool;
 
-use super::{BlueprintApplyError, BlueprintApplyOptions};
+use super::{BlueprintApplyError, BlueprintApplyOptions, preflight::MediaMetadataPatch};
+
+const MAX_BLUEPRINT_DECODED_BYTES: usize = 16 * 1024 * 1024;
 
 #[derive(Debug, Default)]
 pub(super) struct IngestedBlueprintMedia {
     pub media_map: BTreeMap<String, String>,
     pub created_ids: Vec<String>,
+    pub metadata_patches: Vec<MediaMetadataPatch>,
 }
 
 fn val_err(path: impl Into<String>, message: impl Into<String>) -> BlueprintApplyError {
@@ -27,7 +33,6 @@ fn mime_for_image_ext(path: &Path) -> Option<&'static str> {
         "png" => Some("image/png"),
         "jpg" | "jpeg" => Some("image/jpeg"),
         "webp" => Some("image/webp"),
-        "gif" => Some("image/gif"),
         _ => None,
     }
 }
@@ -105,39 +110,35 @@ pub(super) async fn preflight_and_ingest_media(
     opts: &BlueprintApplyOptions,
     dry_run: bool,
 ) -> Result<IngestedBlueprintMedia, BlueprintApplyError> {
-    if opts.assets_root.is_none() {
-        if let Some((idx, _)) = blueprint
+    if opts.assets_root.is_none()
+        && let Some((idx, _)) = blueprint
             .media
             .iter()
             .enumerate()
             .find(|(_, m)| m.file.is_some())
-        {
-            return Err(val_err(
-                format!("media[{idx}].file"),
-                "media[].file is only permitted via offline CLI seed / --assets-dir.",
-            ));
-        }
-        if let Some((idx, _)) = blueprint.media.iter().enumerate().next() {
-            return Err(val_err(
-                format!("media[{idx}].file"),
-                "media[] ingestion requires --assets-dir in offline mode.",
-            ));
-        }
-        return Ok(IngestedBlueprintMedia::default());
+    {
+        return Err(val_err(
+            format!("media[{idx}].file"),
+            "media[].file is only permitted via offline CLI seed / --assets-dir.",
+        ));
     }
 
     if blueprint.media.is_empty() {
         return Ok(IngestedBlueprintMedia::default());
     }
 
-    let root_dir = opts.assets_root.as_deref().unwrap();
-    let canon_root = std::fs::canonicalize(root_dir)
-        .map_err(|_| val_err("media", "Assets directory could not be opened."))?;
-    let meta_root = std::fs::symlink_metadata(&canon_root)
-        .map_err(|_| val_err("media", "Assets directory is inaccessible."))?;
-    if !meta_root.file_type().is_dir() {
-        return Err(val_err("media", "Assets root must be a directory."));
-    }
+    let canon_root = if let Some(root_dir) = opts.assets_root.as_deref() {
+        let canon = std::fs::canonicalize(root_dir)
+            .map_err(|_| val_err("media", "Assets directory could not be opened."))?;
+        let meta_root = std::fs::symlink_metadata(&canon)
+            .map_err(|_| val_err("media", "Assets directory is inaccessible."))?;
+        if !meta_root.file_type().is_dir() {
+            return Err(val_err("media", "Assets root must be a directory."));
+        }
+        Some(canon)
+    } else {
+        None
+    };
 
     let uploads_root = opts.uploads_root.clone().unwrap_or_else(|| {
         themes_root
@@ -148,46 +149,128 @@ pub(super) async fn preflight_and_ingest_media(
     let store = crate::media::MediaStore::new(uploads_root);
 
     let mut out = IngestedBlueprintMedia::default();
+    let mut cumulative_decoded_bytes = 0usize;
     for (idx, item) in blueprint.media.iter().enumerate() {
-        let Some(rel) = item.file.as_deref() else {
+        if let Some(mid) = item.media_id.as_deref() {
+            let trimmed_id = mid.trim();
+            let existing = crate::storage::media::find(db, trimmed_id)
+                .await
+                .map_err(|e| BlueprintApplyError::Internal(e.1.to_string()))?
+                .ok_or_else(|| {
+                    val_err(
+                        format!("media[{idx}].media_id"),
+                        format!("Referenced media_id '{trimmed_id}' was not found or is not active."),
+                    )
+                })?;
+            if item.title.is_some() || item.alt.is_some() {
+                out.metadata_patches.push(MediaMetadataPatch {
+                    idx,
+                    media_id: existing.id.clone(),
+                    expected_version: existing.metadata_version,
+                    title: item.title.clone(),
+                    alt: item.alt.clone(),
+                });
+            }
+            out.media_map.insert(item.key.clone(), existing.id);
+            continue;
+        }
+
+        let decoded = if let Some(rel) = item.file.as_deref() {
+            let Some(root_dir) = canon_root.as_deref() else {
+                return Err(val_err(
+                    format!("media[{idx}].file"),
+                    "media[].file is only permitted via offline CLI seed / --assets-dir.",
+                ));
+            };
+            let canon_file = resolve_safe_asset_file(root_dir, idx, rel)?;
+            let Some(mime) = mime_for_image_ext(&canon_file) else {
+                return Err(val_err(
+                    format!("media[{idx}].file"),
+                    "Unsupported image extension (allowed: png, jpg, jpeg, webp).",
+                ));
+            };
+            let raw_bytes = tokio::fs::read(&canon_file)
+                .await
+                .map_err(|_| val_err(format!("media[{idx}].file"), "Failed reading media file."))?;
+            let _slot = crate::media::acquire_decode_slot()
+                .await
+                .map_err(|e| BlueprintApplyError::Internal(e.1.to_string()))?;
+            tokio::task::spawn_blocking(move || crate::media::decode_image(raw_bytes, mime))
+                .await
+                .map_err(|_| BlueprintApplyError::Internal("Image decode worker failed.".into()))?
+                .map_err(|e| {
+                    val_err(
+                        format!("media[{idx}].file"),
+                        format!("Invalid image payload: {}", e.1),
+                    )
+                })?
+        } else if let Some(b64) = item.data_base64.as_deref() {
+            let raw_bytes =
+                crate::media::decode_base64_bounded(b64, crate::media::MAX_MEDIA_BYTES).map_err(
+                    |msg| val_err(format!("media[{idx}].data_base64"), msg),
+                )?;
+            cumulative_decoded_bytes = cumulative_decoded_bytes
+                .checked_add(raw_bytes.len())
+                .filter(|total| *total <= MAX_BLUEPRINT_DECODED_BYTES)
+                .ok_or_else(|| {
+                    val_err(
+                        format!("media[{idx}].data_base64"),
+                        "Total decoded blueprint media exceeds 16 MiB per request.",
+                    )
+                })?;
+            let mime = crate::media::normalize_media_content_type(
+                &raw_bytes,
+                item.content_type.as_deref().unwrap_or(""),
+            );
+            if !matches!(mime.as_str(), "image/png" | "image/jpeg" | "image/webp") {
+                return Err(val_err(
+                    format!("media[{idx}].content_type"),
+                    "Unsupported image payload (allowed: image/png, image/jpeg, image/webp).",
+                ));
+            }
+            let _slot = crate::media::acquire_decode_slot()
+                .await
+                .map_err(|e| BlueprintApplyError::Internal(e.1.to_string()))?;
+            tokio::task::spawn_blocking(move || crate::media::decode_image(raw_bytes, &mime))
+                .await
+                .map_err(|_| BlueprintApplyError::Internal("Image decode worker failed.".into()))?
+                .map_err(|e| {
+                    val_err(
+                        format!("media[{idx}].data_base64"),
+                        format!("Invalid image payload: {}", e.1),
+                    )
+                })?
+        } else {
             return Err(val_err(
-                format!("media[{idx}].file"),
-                "media[].file is required.",
+                format!("media[{idx}]"),
+                "media entry must declare file, media_id, or data_base64.",
             ));
         };
-        let canon_file = resolve_safe_asset_file(&canon_root, idx, rel)?;
-        let Some(mime) = mime_for_image_ext(&canon_file) else {
-            return Err(val_err(
-                format!("media[{idx}].file"),
-                "Unsupported image extension (allowed: png, jpg, jpeg, webp, gif).",
-            ));
-        };
-        let raw_bytes = std::fs::read(&canon_file)
-            .map_err(|_| val_err(format!("media[{idx}].file"), "Failed reading media file."))?;
-        let decoded = crate::media::decode_image(raw_bytes, mime).map_err(|e| {
-            val_err(
-                format!("media[{idx}].file"),
-                format!("Invalid image payload: {}", e.1),
-            )
-        })?;
 
         if dry_run {
             out.media_map.insert(item.key.clone(), decoded.id);
             continue;
         }
 
-        let already_active = crate::storage::media::find(db, &decoded.id)
-            .await
-            .map_err(|e| BlueprintApplyError::Internal(e.1.to_string()))?
-            .is_some();
+        let existing_id: Option<String> = sqlx::query_scalar(
+            "SELECT id FROM media_assets WHERE (id = ? OR content_sha256 = ?) AND lifecycle_state = 'active' LIMIT 1",
+        )
+        .bind(&decoded.id)
+        .bind(&decoded.id)
+        .fetch_optional(db)
+        .await?;
+        if let Some(id) = existing_id {
+            out.media_map.insert(item.key.clone(), id);
+            continue;
+        }
 
         let fname = format!("{}.{}", item.key, decoded.extension);
         let mut template = decoded.metadata(fname);
         if let Some(title) = item.title.as_deref() {
-            template.title = title.trim().to_owned();
+            template.title = sanitize_plain_text(title, 200);
         }
         if let Some(alt) = item.alt.as_deref() {
-            template.alt_text = alt.trim().to_owned();
+            template.alt_text = sanitize_plain_text(alt, 500);
         }
 
         let stage_dir = store
@@ -208,7 +291,7 @@ pub(super) async fn preflight_and_ingest_media(
             &decoded.variants,
         )
         .await;
-        let mut asset = match saved {
+        let asset = match saved {
             Ok(a) => a,
             Err(err) => {
                 let _ = tokio::fs::remove_dir_all(&stage_dir).await;
@@ -216,32 +299,57 @@ pub(super) async fn preflight_and_ingest_media(
             }
         };
 
-        if item.title.is_some() || item.alt.is_some() {
-            asset = crate::storage::media::update_metadata(
-                db,
-                &asset.id,
-                asset.metadata_version,
-                item.title.as_deref().map(str::trim),
-                item.alt.as_deref().map(str::trim),
-            )
-            .await
-            .map_err(|e| BlueprintApplyError::Internal(e.1.to_string()))?;
-        }
-
-        if !already_active {
-            out.created_ids.push(asset.id.clone());
-        }
+        out.created_ids.push(asset.id.clone());
         out.media_map.insert(item.key.clone(), asset.id);
     }
 
     Ok(out)
 }
 
-pub(super) async fn cleanup_unreferenced_media(db: &SqlitePool, created_ids: &[String]) {
+pub(super) async fn cleanup_unreferenced_media(
+    db: &SqlitePool,
+    uploads_root: PathBuf,
+    created_ids: &[String],
+) {
+    let store = crate::media::MediaStore::new(uploads_root);
     for id in created_ids {
-        let _ = sqlx::query("DELETE FROM media_assets WHERE id = ? AND lifecycle_state = 'active'")
-            .bind(id)
-            .execute(db)
-            .await;
+        let Ok(mut tx) = db.begin_with("BEGIN IMMEDIATE").await else {
+            continue;
+        };
+        let row: Option<(i64, i64)> = sqlx::query_as(
+            "SELECT generation, version FROM media_assets WHERE id = ? AND lifecycle_state = 'active'",
+        )
+        .bind(id)
+        .fetch_optional(&mut *tx)
+        .await
+        .ok()
+        .flatten();
+        let Some((generation, version)) = row else {
+            let _ = tx.rollback().await;
+            continue;
+        };
+        let job = match crate::storage::media_lifecycle::tombstone_media_in_tx(
+            &mut tx,
+            id,
+            generation,
+            version,
+        )
+        .await
+        {
+            Ok(job) => job,
+            Err(_) => {
+                let _ = tx.rollback().await;
+                continue;
+            }
+        };
+        if tx.commit().await.is_err() {
+            continue;
+        }
+        if let Ok(final_job) =
+            crate::media_lifecycle::execute_delete_job_inner(db, &store, job).await
+            && final_job.phase == crate::media_lifecycle::MediaDeletePhase::Finalized
+        {
+            let _ = tokio::fs::remove_dir_all(store.quarantine_job_dir(&final_job.job_id)).await;
+        }
     }
 }

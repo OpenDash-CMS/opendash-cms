@@ -197,7 +197,7 @@ fn execute_blueprint_cli(
                 opendash_core::blueprint::BlueprintApplyMode::CreateOnly => "create_only",
             };
             let endpoint = format!(
-                "{}/api/admin/blueprint/apply?dry_run={dry_run}&mode={mode_str}",
+                "{}/api/v1/blueprint/apply?dry_run={dry_run}&mode={mode_str}",
                 base_url.trim_end_matches('/')
             );
             let resp = reqwest::Client::new()
@@ -306,7 +306,7 @@ fn run_token_subcommand(args: &[OsString]) -> i32 {
     let sub = args.first().and_then(|s| s.to_str()).unwrap_or("");
     if sub != "create" {
         eprintln!(
-            "Usage: opendash token create [--user <username>] --name <name> [--expires-days <1..365>] [--json]"
+            "Usage: opendash token create [--user <username>] --name <name> [--preset <safe_draft_assistant|full_site_builder|theme_developer|full_stack_developer|read_only|custom>] [--scopes <s1,s2>] [--expires-days <1..365>] [--json]"
         );
         return 1;
     }

@@ -13,6 +13,7 @@ use crate::{
     paths::SitePaths,
 };
 
+pub mod blueprint;
 pub mod builder;
 pub mod design;
 pub mod entries;
@@ -223,6 +224,7 @@ pub fn router() -> Router<AppState> {
     Router::new()
         .merge(crate::routes::seo_authoring::api_router())
         .merge(openapi::router())
+        .merge(blueprint::router())
         .merge(overview::router())
         .merge(entries::router())
         .merge(builder::router())

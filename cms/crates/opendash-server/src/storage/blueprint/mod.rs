@@ -1,6 +1,9 @@
 mod entries;
 mod forms;
 mod media;
+mod preflight;
+
+pub use preflight::required_blueprint_scopes;
 
 use std::{
     collections::BTreeMap,
@@ -12,7 +15,7 @@ use opendash_core::blueprint::{
     SiteBlueprintV1,
 };
 use serde_json::{Value, json};
-use sqlx::{SqliteConnection, SqlitePool};
+use sqlx::SqlitePool;
 
 use crate::storage::theme::{RevisionActivationOutcome, activate_folder_theme};
 
@@ -71,95 +74,15 @@ pub async fn apply_blueprint_with_options(
 
     let res = apply_with_ingested(db, themes_root, blueprint, mode, dry_run, &ingested).await;
     if res.is_err() && !dry_run && !ingested.created_ids.is_empty() {
-        media::cleanup_unreferenced_media(db, &ingested.created_ids).await;
+        let uploads_root = opts.uploads_root.clone().unwrap_or_else(|| {
+            themes_root
+                .parent()
+                .map(|p| p.join("uploads"))
+                .unwrap_or_else(|| PathBuf::from("uploads"))
+        });
+        media::cleanup_unreferenced_media(db, uploads_root, &ingested.created_ids).await;
     }
     res
-}
-
-async fn check_create_only_conflicts_in_conn(
-    conn: &mut SqliteConnection,
-    blueprint: &SiteBlueprintV1,
-    default_locale: &str,
-) -> Result<(), BlueprintApplyError> {
-    for ct in &blueprint.content_types {
-        let exists: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM content_types WHERE key = ?")
-            .bind(&ct.key)
-            .fetch_one(&mut *conn)
-            .await?;
-        if exists > 0 {
-            return Err(BlueprintApplyError::Conflict(format!(
-                "Content type '{}' already exists.",
-                ct.key
-            )));
-        }
-    }
-    for cf in &blueprint.contact_forms {
-        let exists: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM contact_forms WHERE slug = ?")
-            .bind(&cf.slug)
-            .fetch_one(&mut *conn)
-            .await?;
-        if exists > 0 {
-            return Err(BlueprintApplyError::Conflict(format!(
-                "Contact form '{}' already exists.",
-                cf.slug
-            )));
-        }
-    }
-    for entry in &blueprint.entries {
-        let loc = entry.locale.as_deref().unwrap_or(default_locale);
-        let exists: i64 = sqlx::query_scalar(
-            "SELECT COUNT(*) FROM content_entries WHERE content_type_key = ? AND slug = ? AND locale = ?",
-        )
-        .bind(&entry.content_type)
-        .bind(&entry.slug)
-        .bind(loc)
-        .fetch_one(&mut *conn)
-        .await?;
-        if exists > 0 {
-            return Err(BlueprintApplyError::Conflict(format!(
-                "Entry '{}/{}' already exists.",
-                entry.content_type, entry.slug
-            )));
-        }
-    }
-    Ok(())
-}
-
-fn validate_dry_run_placeholders(
-    blueprint: &SiteBlueprintV1,
-    media_map: &BTreeMap<String, String>,
-    form_map: &BTreeMap<String, i64>,
-) -> Result<(), BlueprintApplyError> {
-    if let Some(theme) = &blueprint.theme
-        && let Some(opts) = &theme.options
-    {
-        let mut val = Value::Object(opts.clone().into_iter().collect());
-        forms::resolve_blueprint_placeholders(&mut val, "theme.options", media_map, form_map)
-            .map_err(BlueprintApplyError::Validation)?;
-    }
-    for (idx, entry) in blueprint.entries.iter().enumerate() {
-        if let Some(fields) = &entry.fields {
-            let mut val = Value::Object(fields.clone().into_iter().collect());
-            forms::resolve_blueprint_placeholders(
-                &mut val,
-                &format!("entries[{idx}].fields"),
-                media_map,
-                form_map,
-            )
-            .map_err(BlueprintApplyError::Validation)?;
-        }
-        if let Some(blocks) = &entry.builder_blocks {
-            let mut val = Value::Array(blocks.clone());
-            forms::resolve_blueprint_placeholders(
-                &mut val,
-                &format!("entries[{idx}].builder_blocks"),
-                media_map,
-                form_map,
-            )
-            .map_err(BlueprintApplyError::Validation)?;
-        }
-    }
-    Ok(())
 }
 
 async fn apply_with_ingested(
@@ -210,25 +133,33 @@ async fn apply_with_ingested(
         contact_forms: blueprint.contact_forms.len(),
     };
 
-    if dry_run {
+    {
         let mut conn = db.acquire().await?;
         if mode == BlueprintApplyMode::CreateOnly {
-            check_create_only_conflicts_in_conn(&mut conn, blueprint, &default_locale).await?;
+            preflight::check_create_only_conflicts_in_conn(&mut conn, blueprint, &default_locale)
+                .await?;
         }
-        let mut dry_forms = forms::load_existing_form_ids_in_conn(&mut conn).await?;
+        preflight::validate_reading_target_in_conn(&mut conn, blueprint, &default_locale).await?;
+        let existing_forms = forms::load_existing_form_ids_in_conn(&mut conn).await?;
+        let mut preview_forms = existing_forms.clone();
         for (idx, cf) in blueprint.contact_forms.iter().enumerate() {
-            dry_forms
+            preview_forms
                 .entry(cf.slug.clone())
                 .or_insert_with(|| (idx as i64) + 1);
         }
-        validate_dry_run_placeholders(blueprint, &ingested.media_map, &dry_forms)?;
-        return Ok(BlueprintApplyReport {
-            ok: true,
-            dry_run: true,
-            mode,
-            counts,
-            warnings,
-        });
+        preflight::validate_dry_run_placeholders(blueprint, &ingested.media_map, &preview_forms)?;
+        if dry_run {
+            let form_ids = preflight::build_report_form_ids(&blueprint.contact_forms, &existing_forms);
+            return Ok(BlueprintApplyReport {
+                ok: true,
+                dry_run: true,
+                mode,
+                counts,
+                warnings,
+                media_ids: ingested.media_map.clone(),
+                form_ids,
+            });
+        }
     }
 
     if let Some(slug) = &folder_slug_to_activate {
@@ -252,9 +183,7 @@ async fn apply_with_ingested(
     }
 
     let mut tx = db.begin_with("BEGIN IMMEDIATE").await?;
-    if mode == BlueprintApplyMode::CreateOnly {
-        check_create_only_conflicts_in_conn(&mut tx, blueprint, &default_locale).await?;
-    }
+    preflight::apply_media_metadata_patches_in_tx(&mut tx, &ingested.metadata_patches).await?;
 
     let form_map =
         forms::upsert_contact_forms_in_tx(&mut tx, &blueprint.contact_forms, mode).await?;
@@ -349,12 +278,15 @@ async fn apply_with_ingested(
     .await?;
 
     tx.commit().await?;
+    let form_ids = preflight::build_report_form_ids(&blueprint.contact_forms, &form_map);
     Ok(BlueprintApplyReport {
         ok: true,
         dry_run: false,
         mode,
         counts,
         warnings,
+        media_ids: ingested.media_map.clone(),
+        form_ids,
     })
 }
 

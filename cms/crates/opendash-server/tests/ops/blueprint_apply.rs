@@ -649,3 +649,221 @@ async fn spec_b_s05_http_rejects_media_file_and_cli_seed_is_idempotent() {
         assert_eq!(body["code"], "blueprint_validation_error");
     }
 }
+
+fn tiny_png_base64(r: u8, g: u8, b: u8) -> String {
+    use base64::{Engine as _, engine::general_purpose::STANDARD};
+    let mut png_bytes = Vec::new();
+    let img = image::RgbaImage::from_pixel(4, 4, image::Rgba([r, g, b, 255]));
+    image::DynamicImage::ImageRgba8(img)
+        .write_to(
+            &mut std::io::Cursor::new(&mut png_bytes),
+            image::ImageFormat::Png,
+        )
+        .unwrap();
+    STANDARD.encode(png_bytes)
+}
+
+#[tokio::test]
+async fn s01_remote_v1_blueprint_apply_media_base64_media_id_and_rollback_cleanup() {
+    let srv = start_server().await;
+    let client = Client::new();
+
+    assert_eq!(
+        client
+            .post(format!("{}/auth/setup", srv.origin))
+            .json(&json!({ "username": "admin", "password": "Password123!" }))
+            .send()
+            .await
+            .unwrap()
+            .status(),
+        StatusCode::CREATED
+    );
+    let login = client
+        .post(format!("{}/auth/login", srv.origin))
+        .json(&json!({ "username": "admin", "password": "Password123!" }))
+        .send()
+        .await
+        .unwrap();
+    let cookie = login
+        .headers()
+        .get(header::SET_COOKIE)
+        .unwrap()
+        .to_str()
+        .unwrap()
+        .split(';')
+        .next()
+        .unwrap()
+        .to_string();
+    let csrf = login.json::<Value>().await.unwrap()["csrf_token"]
+        .as_str()
+        .unwrap()
+        .to_string();
+
+    let tok_resp = client
+        .post(format!("{}/api/admin/tokens", srv.origin))
+        .header(header::COOKIE, &cookie)
+        .header("x-csrf-token", &csrf)
+        .json(&json!({ "name": "fs-bp", "preset": "full_stack_developer" }))
+        .send()
+        .await
+        .unwrap();
+    let pat = tok_resp.json::<Value>().await.unwrap()["token"]
+        .as_str()
+        .unwrap()
+        .to_string();
+
+    // 1. Pre-upload an asset via /api/v1/media to test media_id references & metadata patch.
+    let existing_up = client
+        .post(format!("{}/api/v1/media", srv.origin))
+        .header(header::AUTHORIZATION, format!("Bearer {pat}"))
+        .json(&json!({
+            "filename": "existing.png",
+            "content_type": "image/png",
+            "data_base64": tiny_png_base64(12, 34, 56)
+        }))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(existing_up.status(), StatusCode::CREATED);
+    let existing_id = existing_up.json::<Value>().await.unwrap()["id"]
+        .as_str()
+        .unwrap()
+        .to_string();
+
+    // 2. Failing preflight (missing reading page + folder activation) must NOT activate bp-theme and must clean up ingested data_base64 disk files!
+    let bad_bp = json!({
+        "blueprint_version": 1,
+        "theme": { "activate": "folder:bp-theme" },
+        "media": [
+            { "key": "temp_fail", "data_base64": tiny_png_base64(99, 88, 77), "content_type": "image/png" }
+        ],
+        "reading": { "home_page_slug": "missing-home-page" }
+    });
+    let bad_resp = client
+        .post(format!("{}/api/v1/blueprint/apply", srv.origin))
+        .header(header::AUTHORIZATION, format!("Bearer {pat}"))
+        .json(&bad_bp)
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(bad_resp.status(), StatusCode::UNPROCESSABLE_ENTITY);
+
+    let overview_after_fail: Value = client
+        .get(format!("{}/api/v1/site/overview", srv.origin))
+        .header(header::AUTHORIZATION, format!("Bearer {pat}"))
+        .send()
+        .await
+        .unwrap()
+        .json()
+        .await
+        .unwrap();
+    assert_ne!(
+        overview_after_fail["active_theme"]["theme_id"],
+        json!("bp-theme"),
+        "failed preflight must not activate theme"
+    );
+
+    let media_after_fail: Value = client
+        .get(format!("{}/api/v1/media", srv.origin))
+        .header(header::AUTHORIZATION, format!("Bearer {pat}"))
+        .send()
+        .await
+        .unwrap()
+        .json()
+        .await
+        .unwrap();
+    assert_eq!(media_after_fail["items"].as_array().unwrap().len(), 1);
+    assert_eq!(media_after_fail["items"][0]["id"], json!(existing_id));
+
+    // 3. Apply valid remote blueprint with data_base64 + media_id + contact form + builder blocks.
+    let good_bp = json!({
+        "blueprint_version": 1,
+        "theme": { "activate": "folder:bp-theme" },
+        "media": [
+            { "key": "remote_hero", "data_base64": tiny_png_base64(210, 50, 50), "content_type": "image/png", "title": "Remote Hero", "alt": "Remote Alt" },
+            { "key": "reused", "media_id": existing_id, "title": "Updated Title", "alt": "Updated Alt" }
+        ],
+        "contact_forms": [
+            {
+                "slug": "remote-lead",
+                "title": "Remote Lead",
+                "status": "active",
+                "schema": {
+                    "version": 1,
+                    "fields": [{ "key": "email", "label": "Email", "kind": "email", "required": true, "col_span": 12 }]
+                }
+            }
+        ],
+        "entries": [
+            {
+                "content_type": "page",
+                "slug": "home",
+                "title": "Remote Home",
+                "status": "published",
+                "builder_blocks": [
+                    { "id": "b1", "block_id": "core/image", "props": { "image": "$media:remote_hero", "alt": "Remote Alt" } },
+                    { "id": "b2", "block_id": "core/contact-form", "props": { "form_id": "$form:remote-lead" } }
+                ]
+            }
+        ],
+        "reading": { "home_page_slug": "home" }
+    });
+    let dry_ok = client
+        .post(format!("{}/api/v1/blueprint/apply?dry_run=true", srv.origin))
+        .header(header::AUTHORIZATION, format!("Bearer {pat}"))
+        .json(&good_bp)
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(dry_ok.status(), StatusCode::OK);
+    let dry_json: Value = dry_ok.json().await.unwrap();
+    assert!(dry_json["media_ids"]["remote_hero"].as_str().is_some());
+    assert_eq!(dry_json["media_ids"]["reused"], json!(existing_id));
+
+    let apply_ok = client
+        .post(format!("{}/api/v1/blueprint/apply", srv.origin))
+        .header(header::AUTHORIZATION, format!("Bearer {pat}"))
+        .json(&good_bp)
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(apply_ok.status(), StatusCode::OK);
+    let apply_json: Value = apply_ok.json().await.unwrap();
+    let hero_id = apply_json["media_ids"]["remote_hero"].as_str().unwrap().to_string();
+    assert_eq!(apply_json["media_ids"]["reused"], json!(existing_id));
+    assert!(apply_json["form_ids"]["remote-lead"].as_i64().unwrap() > 0);
+
+    // SHA-256 dedup via data_base64 must NOT overwrite already_active title/alt.
+    let dedup_bp = json!({
+        "blueprint_version": 1,
+        "media": [
+            { "key": "dup_hero", "data_base64": tiny_png_base64(210, 50, 50), "title": "Overwrite Attempt", "alt": "Bad" }
+        ]
+    });
+    let dedup_resp = client
+        .post(format!("{}/api/v1/blueprint/apply", srv.origin))
+        .header(header::AUTHORIZATION, format!("Bearer {pat}"))
+        .json(&dedup_bp)
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(dedup_resp.status(), StatusCode::OK);
+    let dedup_json: Value = dedup_resp.json().await.unwrap();
+    assert_eq!(dedup_json["media_ids"]["dup_hero"], json!(hero_id));
+
+    let media_items: Value = client
+        .get(format!("{}/api/v1/media", srv.origin))
+        .header(header::AUTHORIZATION, format!("Bearer {pat}"))
+        .send()
+        .await
+        .unwrap()
+        .json()
+        .await
+        .unwrap();
+    let items = media_items["items"].as_array().unwrap();
+    let hero_item = items.iter().find(|i| i["id"] == json!(hero_id)).unwrap();
+    assert_eq!(hero_item["title"], json!("Remote Hero"));
+    let reused_item = items.iter().find(|i| i["id"] == json!(existing_id)).unwrap();
+    assert_eq!(reused_item["title"], json!("Updated Title"));
+    assert_eq!(reused_item["alt_text"], json!("Updated Alt"));
+}
