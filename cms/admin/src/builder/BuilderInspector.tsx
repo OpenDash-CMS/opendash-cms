@@ -116,8 +116,8 @@ export const BuilderInspector: React.FC<BuilderInspectorProps> = ({
       setMetaError(__("HTML ID may only contain letters, numbers, '-' or '_' (max 64)."));
       return;
     }
-    if (field === 'class_name' && trimmed && !/^[a-zA-Z0-9_ -]{1,256}$/.test(trimmed)) {
-      setMetaError(__("CSS classes may only contain ASCII letters, numbers, spaces, '-' or '_' (max 256)."));
+    if (field === 'class_name' && trimmed && (!/^[a-zA-Z0-9 _\-:/.[\]%#!(),]{1,256}$/.test(trimmed) || /url\(/i.test(trimmed))) {
+      setMetaError(__("CSS classes must be valid ASCII utility tokens without 'url(' (max 256)."));
       return;
     }
     setMetaError(null);

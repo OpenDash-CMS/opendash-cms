@@ -15,6 +15,7 @@ mod blocks_leaf_content;
 mod blocks_media_share;
 mod blocks_popup;
 mod blocks_runtime;
+mod blocks_section;
 mod budget_render;
 mod cache_types;
 mod html_helpers;

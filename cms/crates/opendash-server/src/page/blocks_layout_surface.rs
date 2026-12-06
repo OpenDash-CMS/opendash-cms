@@ -3,6 +3,7 @@ use std::collections::BTreeMap;
 use serde_json::Value;
 
 use super::blocks_layout::str_prop;
+use crate::template_sec::RenderBudget;
 
 /// Returns `true` when any specified axis key holds an explicit numeric value,
 /// checking both flat spacing maps and responsive `{ desktop, tablet, mobile }` maps.
@@ -38,6 +39,8 @@ pub(super) fn section_surface_classes(surface: &str, auto_text: bool) -> Vec<&'s
         ("brand", false) => vec!["bg-od-primary"],
         ("contrast", true) => vec!["bg-od-contrast", "text-od-contrast-text"],
         ("contrast", false) => vec!["bg-od-contrast"],
+        ("glass", true) => vec!["backdrop-blur-md", "bg-od-surface/75", "text-od-text"],
+        ("glass", false) => vec!["backdrop-blur-md", "bg-od-surface/75"],
         _ => Vec::new(),
     }
 }
@@ -97,6 +100,14 @@ pub(super) fn container_surface_classes(
             "border-od-border".to_owned(),
             "shadow-sm".to_owned(),
         ],
+        "glass" => vec![
+            "backdrop-blur-md".to_owned(),
+            "bg-od-surface/75".to_owned(),
+            "text-od-text".to_owned(),
+            "border".to_owned(),
+            "border-od-border/60".to_owned(),
+            "shadow-sm".to_owned(),
+        ],
         _ => return Vec::new(),
     };
     let explicit_radius = str_prop(props, "radius", default_radius);
@@ -120,5 +131,63 @@ pub(super) fn stack_max_width_class(max_width: &str) -> Option<&'static str> {
         "lg" => Some("max-w-3xl"),
         "xl" => Some("max-w-4xl"),
         _ => None,
+    }
+}
+
+pub(super) fn bg_gradient_class(gradient: &str) -> Option<&'static str> {
+    match gradient {
+        "brand_soft" => Some("od-bg-grad-brand-soft"),
+        "contrast_glow" => Some("od-bg-grad-contrast-glow"),
+        "surface_fade" => Some("od-bg-grad-surface-fade"),
+        "radial_spotlight" => Some("od-bg-grad-radial-spotlight"),
+        _ => None,
+    }
+}
+
+pub(super) fn z_index_class(props: &BTreeMap<String, Value>) -> Option<&'static str> {
+    match str_prop(props, "z_index", "auto") {
+        "10" => Some("z-10"),
+        "20" => Some("z-20"),
+        "30" => Some("z-30"),
+        _ => None,
+    }
+}
+
+pub(super) fn reveal_attr_and_mark_js(
+    props: &BTreeMap<String, Value>,
+    is_preview: bool,
+    budget: &mut RenderBudget,
+) -> &'static str {
+    match str_prop(props, "reveal", "none") {
+        "fade_up" => {
+            if !is_preview {
+                budget.needs_blocks_js = true;
+            }
+            " data-od-reveal=\"fade_up\""
+        }
+        "fade_in" => {
+            if !is_preview {
+                budget.needs_blocks_js = true;
+            }
+            " data-od-reveal=\"fade_in\""
+        }
+        _ => "",
+    }
+}
+
+pub(super) fn mark_csec_reveal_js(
+    block_id: &str,
+    defaulted_props: &BTreeMap<String, Value>,
+    is_preview: bool,
+    budget: &mut RenderBudget,
+) {
+    if !is_preview
+        && block_id == "core/card"
+        && matches!(
+            defaulted_props.get("reveal").and_then(Value::as_str),
+            Some("fade_up" | "fade_in")
+        )
+    {
+        budget.needs_blocks_js = true;
     }
 }

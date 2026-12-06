@@ -154,3 +154,10 @@ rounded-od-card rounded-od-btn od-text-display
 bg-emerald-500/10 border-emerald-500/30 bg-amber-500/10 border-amber-500/30
 divide-y md:divide-y-0 md:divide-x divide-od-border ring-2 ring-od-primary
 gap-x-10 gap-y-6 px-2.5 py-0.5 px-3.5 px-8 text-xs text-lg
+# Builder V2 Bento 2D, Surfaces, Editorial Typography, Off-Canvas Drawer
+font-od-mono row-span-1 row-span-2 row-span-3 row-span-4
+md:row-span-1 md:row-span-2 md:row-span-3 md:row-span-4
+lg:row-span-1 lg:row-span-2 lg:row-span-3 lg:row-span-4
+order-none md:order-first md:order-last md:order-none lg:order-first lg:order-last lg:order-none
+z-30 top-20 top-28 min-h-svh bg-od-surface/75 border-od-border/60
+italic tracking-normal tracking-widest leading-none aspect-[21/9] min-h-11 min-w-11

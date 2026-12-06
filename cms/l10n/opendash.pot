@@ -18971,7 +18971,7 @@ msgid "CSS classes"
 msgstr ""
 
 #: admin:builder.inspector.invalid_css_classes
-msgid "CSS classes may only contain ASCII letters, numbers, spaces, '-' or '_' (max 256)."
+msgid "CSS classes must be valid ASCII utility tokens without 'url(' (max 256)."
 msgstr ""
 
 #: admin:builder.editor_core.cannot_add_here

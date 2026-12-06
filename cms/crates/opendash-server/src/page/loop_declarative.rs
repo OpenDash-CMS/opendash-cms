@@ -127,7 +127,15 @@ pub(super) fn render_loop_csec_node(
             )
         });
     match res {
-        Ok(html) => Ok(html),
+        Ok(html) => {
+            super::blocks_layout_surface::mark_csec_reveal_js(
+                &node.block_id,
+                &defaulted,
+                is_preview,
+                budget,
+            );
+            Ok(html)
+        }
         Err(_) if budget.html_bytes_used > MAX_RENDERED_HTML_BYTES => Err(ApiError::bad_request(
             "Builder template composition exceeds 512 KiB.",
         )),

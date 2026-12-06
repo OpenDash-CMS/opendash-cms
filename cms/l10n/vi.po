@@ -18966,8 +18966,8 @@ msgid "CSS classes"
 msgstr "Lớp CSS"
 
 #: admin:builder.inspector.invalid_css_classes
-msgid "CSS classes may only contain ASCII letters, numbers, spaces, '-' or '_' (max 256)."
-msgstr "Lớp CSS chỉ được chứa chữ cái ASCII, số, khoảng trắng, '-' hoặc '_' (tối đa 256 ký tự)."
+msgid "CSS classes must be valid ASCII utility tokens without 'url(' (max 256)."
+msgstr "Lớp CSS chỉ được chứa token tiện ích ASCII hợp lệ và không chứa 'url(' (tối đa 256 ký tự)."
 
 #: admin:builder.editor_core.cannot_add_here
 msgid "Cannot add this block at the selected location."
