@@ -524,3 +524,69 @@ async fn resolve_menus_by_keys_filters_locale_and_enforces_eight_menu_cap() {
     drop(db);
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+#[tokio::test]
+async fn blueprint_multi_menus_and_portable_root_relative_urls_resolve_cleanly() {
+    let nanos = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .unwrap()
+        .as_nanos();
+    let dir = std::env::temp_dir().join(format!("opendash-menu-portable-{nanos}"));
+    let db = init_db(&dir.join("cms.db")).await.unwrap();
+    let mut tx = db.begin().await.unwrap();
+
+    let header = create_menu_in_tx(
+        &mut tx,
+        &CreateMenuInput {
+            menu_key: "primary".into(),
+            title: "Primary".into(),
+            origin_provenance: Some("blueprint".into()),
+        },
+    )
+    .await
+    .unwrap();
+    let _footer = create_menu_in_tx(
+        &mut tx,
+        &CreateMenuInput {
+            menu_key: "footer-nav".into(),
+            title: "Footer".into(),
+            origin_provenance: Some("blueprint".into()),
+        },
+    )
+    .await
+    .unwrap();
+    replace_menu_items_in_tx(
+        &mut tx,
+        header.id,
+        1,
+        &[
+            item_ext("Treatments", 0, "/treatments"),
+            item_ext("Book", 1, "/locations#appointment-form"),
+            item_ext("Search Implant", 2, "/?s=implant"),
+            item_ext("Docs", 3, "https://example.com/docs"),
+        ],
+    )
+    .await
+    .unwrap();
+
+    let at_home = resolve_menu_view_for_path_in_tx(&mut tx, header.id, Some("/"))
+        .await
+        .unwrap();
+    assert!(!at_home.items[0].is_external);
+    assert!(!at_home.items[0].is_active);
+    assert!(!at_home.items[2].is_external);
+    assert!(
+        !at_home.items[2].is_active,
+        "/?s=implant must not highlight active on /"
+    );
+    assert!(at_home.items[3].is_external);
+
+    let at_treatments = resolve_menu_view_for_path_in_tx(&mut tx, header.id, Some("/treatments"))
+        .await
+        .unwrap();
+    assert!(at_treatments.items[0].is_active);
+
+    tx.commit().await.unwrap();
+    drop(db);
+    let _ = std::fs::remove_dir_all(&dir);
+}

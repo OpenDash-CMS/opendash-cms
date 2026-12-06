@@ -460,7 +460,7 @@ async fn apply_schema_and_menus_in_tx(
             .bind(menu_id)
             .bind(idx as i64)
             .bind(&item.label)
-            .bind(&item.url)
+            .bind(item.url.as_deref().unwrap_or(""))
             .execute(&mut **tx)
             .await?;
         }
