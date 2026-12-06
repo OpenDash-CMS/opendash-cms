@@ -153,12 +153,21 @@ pub(in crate::storage) fn collect_all_options_sources_with_paths(
     }
 }
 
-fn collect_active_block_nodes<'a>(
+#[derive(Clone)]
+enum EnclosingListScope {
+    None,
+    Dynamic(String),
+    ManualIds(Vec<i64>),
+}
+
+fn collect_active_block_nodes_rec<'a>(
     nodes: &'a [opendash_core::builder::BlockNode],
     catalog: &'a RegistryCatalog<RegisteredBlockSchema>,
+    scope: &EnclosingListScope,
     out: &mut Vec<(
         &'a opendash_core::builder::BlockNode,
         &'a RegisteredBlockSchema,
+        EnclosingListScope,
     )>,
 ) {
     for node in nodes {
@@ -170,9 +179,87 @@ fn collect_active_block_nodes<'a>(
         {
             continue;
         }
-        out.push((node, &entry.descriptor));
-        collect_active_block_nodes(&node.children, catalog, out);
+        out.push((node, &entry.descriptor, scope.clone()));
+        let child_scope = if node.block_id == "core/list" {
+            if node.props.get("query_mode").and_then(Value::as_str) == Some("manual") {
+                let ids: Vec<i64> = node
+                    .props
+                    .get("entry_ids")
+                    .and_then(Value::as_array)
+                    .map(|arr| {
+                        arr.iter()
+                            .take(24)
+                            .filter_map(|v| {
+                                v.as_i64()
+                                    .or_else(|| v.as_str().and_then(|s| s.parse().ok()))
+                            })
+                            .filter(|id| *id > 0)
+                            .collect()
+                    })
+                    .unwrap_or_default();
+                EnclosingListScope::ManualIds(ids)
+            } else {
+                let tk = node
+                    .props
+                    .get("type_key")
+                    .and_then(Value::as_str)
+                    .map(str::trim)
+                    .filter(|s| !s.is_empty())
+                    .unwrap_or("post")
+                    .to_owned();
+                EnclosingListScope::Dynamic(tk)
+            }
+        } else {
+            scope.clone()
+        };
+        collect_active_block_nodes_rec(&node.children, catalog, &child_scope, out);
     }
+}
+
+async fn resolve_enclosing_list_context_fields_in_conn(
+    conn: &mut SqliteConnection,
+    scope: &EnclosingListScope,
+) -> ApiResult<Vec<String>> {
+    use opendash_core::content::EffectiveFieldStatus;
+    use opendash_core::field_schema::PublicExposure;
+
+    let type_keys: Vec<String> = match scope {
+        EnclosingListScope::None => return Ok(Vec::new()),
+        EnclosingListScope::Dynamic(tk) => vec![tk.clone()],
+        EnclosingListScope::ManualIds(ids) => {
+            if ids.is_empty() {
+                return Ok(Vec::new());
+            }
+            let ids_json = serde_json::to_string(ids)?;
+            sqlx::query_scalar(
+                "SELECT DISTINCT e.content_type_key
+                   FROM content_entries e
+                   JOIN content_types t ON t.key = e.content_type_key
+                  WHERE e.id IN (SELECT CAST(value AS INTEGER) FROM json_each(?))
+                    AND e.trashed_at IS NULL
+                    AND t.provider_status = 'active'
+                    AND e.content_type_key NOT IN ('pattern', 'section')",
+            )
+            .bind(ids_json)
+            .fetch_all(&mut *conn)
+            .await?
+        }
+    };
+    let mut keys = BTreeSet::new();
+    for tk in type_keys {
+        if let Some(schema) =
+            crate::storage::content::load_effective_content_schema_in_tx(conn, &tk).await?
+        {
+            for (k, fe) in &schema.effective_fields {
+                if fe.effective_status == EffectiveFieldStatus::Active
+                    && fe.definition.effective_acl().2 == PublicExposure::Public
+                {
+                    keys.insert(k.clone());
+                }
+            }
+        }
+    }
+    Ok(keys.into_iter().collect())
 }
 
 fn index_prev_nodes_rec<'a>(
@@ -199,29 +286,59 @@ pub async fn validate_document_block_refs_in_conn(
     }
 
     let mut active_nodes = Vec::new();
-    collect_active_block_nodes(&document.blocks, catalog, &mut active_nodes);
+    collect_active_block_nodes_rec(
+        &document.blocks,
+        catalog,
+        &EnclosingListScope::None,
+        &mut active_nodes,
+    );
 
-    for (node, descriptor) in active_nodes {
+    for (node, descriptor, list_scope) in active_nodes {
         let prev_vals = prev_nodes
             .get(&node.id)
             .and_then(|(prev_block_id, vals)| (*prev_block_id == node.block_id).then_some(*vals));
-        validate_relational_refs_in_conn(
-            conn,
-            &descriptor.schema.fields,
-            &node.props,
-            prev_vals,
-            required_locale,
-        )
-        .await?;
+        let is_manual_list = node.block_id == "core/list"
+            && node.props.get("query_mode").and_then(Value::as_str) == Some("manual");
+        let filtered_fields: Vec<_>;
+        let rel_fields = if is_manual_list {
+            filtered_fields = descriptor
+                .schema
+                .fields
+                .iter()
+                .filter(|f| f.key != "term_id")
+                .cloned()
+                .collect();
+            &filtered_fields
+        } else {
+            &descriptor.schema.fields
+        };
+        let eff_locale = if is_manual_list {
+            None
+        } else {
+            required_locale
+        };
+        validate_relational_refs_in_conn(conn, rel_fields, &node.props, prev_vals, eff_locale)
+            .await?;
         // Built-in core/template-part validates part_key syntax in opendash-core
         // and degrades missing targets to non-fatal `template_part_unavailable` diagnostics.
         if node.block_id != "core/template-part" {
+            let needs_list_ctx = !matches!(list_scope, EnclosingListScope::None)
+                && descriptor.schema.fields.iter().any(|f| {
+                    f.options_source
+                        == Some(opendash_core::field_schema::SelectOptionsSource::ContextFields)
+                });
+            let list_ctx_override = if needs_list_ctx {
+                Some(resolve_enclosing_list_context_fields_in_conn(conn, &list_scope).await?)
+            } else {
+                None
+            };
+            let effective_allowed = list_ctx_override.as_deref().or(allowed_context_fields);
             validate_block_dynamic_options_in_tx(
                 conn,
                 &descriptor.schema.fields,
                 &node.props,
                 prev_vals,
-                allowed_context_fields,
+                effective_allowed,
             )
             .await?;
         }

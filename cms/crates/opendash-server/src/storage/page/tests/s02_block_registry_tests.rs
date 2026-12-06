@@ -523,3 +523,40 @@ async fn s01_core_sync_cleanup_list_offset_and_fail_closed_locale_filters() {
     }
     tx.commit().await.unwrap();
 }
+
+#[test]
+fn embedded_core_blocks_count_and_csec_templates_are_valid() {
+    assert_eq!(
+        EMBEDDED_CORE_BLOCK_SOURCES.len(),
+        54,
+        "expected 54 embedded core blocks"
+    );
+    let mut seen_ids = std::collections::BTreeSet::new();
+    let mut csec_count = 0usize;
+    for (block_json, render_html) in EMBEDDED_CORE_BLOCK_SOURCES {
+        let schema: BlockSchema =
+            serde_json::from_str(block_json).expect("embedded core block.json must deserialize");
+        schema
+            .validate("core")
+            .unwrap_or_else(|e| panic!("core block '{}' schema invalid: {e}", schema.id));
+        assert!(
+            seen_ids.insert(schema.id.clone()),
+            "duplicate embedded core block id '{}'",
+            schema.id
+        );
+        if let Some(tpl) = render_html {
+            csec_count += 1;
+            crate::template_sec::validate_block_template_csec(&schema.id, tpl, &schema)
+                .unwrap_or_else(|e| {
+                    panic!(
+                        "core block '{}' render.html failed C-SEC validation: {e}",
+                        schema.id
+                    )
+                });
+        }
+    }
+    assert_eq!(
+        csec_count, 9,
+        "expected 9 CompiledCsec embedded core blocks"
+    );
+}

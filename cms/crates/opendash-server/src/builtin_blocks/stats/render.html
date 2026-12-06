@@ -1,0 +1,12 @@
+{% set align_cls = 'text-start' if align == 'start' else 'text-center' %}
+{% set wrap_cls = 'border border-od-border bg-od-surface rounded-od-card divide-y md:divide-y-0 md:divide-x divide-od-border gap-0' if variant == 'divided' else 'gap-6' %}
+{% set item_cls = 'p-6 rounded-od-card border border-od-border bg-od-surface' if variant == 'cards' else ('p-6' if variant == 'divided' else 'py-2') %}
+<section class="od-block-stats od-responsive-grid grid {{ wrap_cls }} {{ padding.classes }}" data-od-spacing="padding">
+  {% for item in items %}
+  <div class="{{ item_cls }} {{ align_cls }}">
+    <div class="font-od-heading text-3xl md:text-4xl font-bold tracking-tight text-od-primary">{% if item.prefix %}<span>{{ item.prefix }}</span>{% endif %}<span>{{ item.value }}</span>{% if item.suffix %}<span>{{ item.suffix }}</span>{% endif %}</div>
+    <p class="mt-2 text-sm font-medium text-od-text">{{ item.label }}</p>
+    {% if item.caption %}<p class="mt-1 text-xs text-od-muted">{{ item.caption }}</p>{% endif %}
+  </div>
+  {% endfor %}
+</section>

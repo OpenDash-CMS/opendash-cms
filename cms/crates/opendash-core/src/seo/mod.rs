@@ -1,6 +1,7 @@
 //! Shared, I/O-free SEO authoring contracts.
 mod analysis;
 mod extract;
+mod extract_blocks;
 mod policy;
 mod templates;
 mod types;

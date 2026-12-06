@@ -251,3 +251,14 @@ pub fn valid_button_url(value: &str) -> bool {
             && url.password().is_none()
     })
 }
+
+/// Option keys linked by `core/button` must be public snake_case identifiers (`^[a-z][a-z0-9_]{0,63}$`),
+/// rejecting internal `_`-prefixed keys such as `_design_tokens_override`.
+pub fn valid_button_option_key(raw: &str) -> bool {
+    let bytes = raw.as_bytes();
+    (1..=64).contains(&bytes.len())
+        && bytes[0].is_ascii_lowercase()
+        && bytes[1..]
+            .iter()
+            .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || *b == b'_')
+}

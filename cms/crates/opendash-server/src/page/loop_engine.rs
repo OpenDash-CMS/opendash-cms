@@ -1,5 +1,3 @@
-use std::collections::BTreeMap;
-
 use opendash_core::{
     builder::{BlockNode, MAX_LOOP_ITEMS_PER_REQUEST},
     content::EffectiveContentSchema,
@@ -178,6 +176,10 @@ fn render_loop_subtree_node(
             node,
             &def.schema.schema.fields,
             &state.hydration_media,
+            super::blocks_leaf_content::LeafOptionEnv {
+                options: &state.options,
+                site_options: &state.site_options,
+            },
             is_preview,
             state.allow_unfiltered_html,
             native_parent,
@@ -459,7 +461,7 @@ pub(super) fn render_loop_container_block(
                 diagnostics,
             )?;
             let mut grid_cls = vec!["od-archive-loop".to_owned()];
-            grid_cls.extend(grid_cols_classes(&node.props, 3));
+            grid_cls.extend(grid_cols_classes(&node.props, 3, 6));
             Ok(Some(format!(
                 "<div class=\"{}\" style=\"gap:var(--od-loop-gap,24px);grid-template-columns:repeat(var(--od-loop-cols,3),minmax(0,1fr));\">{cards}</div>",
                 grid_cls.join(" "),
@@ -495,7 +497,7 @@ pub(super) fn render_loop_container_block(
                 context,
                 diagnostics,
             )?;
-            let mut grid_cls = grid_cols_classes(&node.props, 4);
+            let mut grid_cls = grid_cols_classes(&node.props, 4, 4);
             grid_cls.insert(0, "od-related-grid".to_owned());
             Ok(Some(format!(
                 "<section class=\"od-entry-related space-y-4\"><h2 class=\"text-xl font-bold tracking-tight\">{}</h2><div class=\"{}\" style=\"gap:var(--od-rel-gap,24px);\">{cards}</div></section>",
@@ -550,7 +552,11 @@ pub(super) fn render_loop_container_block(
                     context,
                     diagnostics,
                 )?;
-                let mut grid_cls = grid_cols_classes(&node.props, 3);
+                let mut grid_cls = if str_prop(&node.props, "layout", "grid") == "list" {
+                    vec!["flex".to_owned(), "flex-col".to_owned()]
+                } else {
+                    grid_cols_classes(&node.props, 3, 6)
+                };
                 let (gap_cls, gap_style) =
                     gap_classes_and_fallback_with_var(&node.props, "gap", 16, "--od-list-gap");
                 grid_cls.extend(gap_cls);
@@ -558,7 +564,9 @@ pub(super) fn render_loop_container_block(
                     "<div class=\"{}\"{gap_style}>{cards}</div>",
                     grid_cls.join(" ")
                 ));
-                let show_pagination = bool_prop(&node.props, "show_pagination", true);
+                let is_manual =
+                    node.props.get("query_mode").and_then(Value::as_str) == Some("manual");
+                let show_pagination = !is_manual && bool_prop(&node.props, "show_pagination", true);
                 if show_pagination && (*page > 1 || *has_next) {
                     out.push_str("<div class=\"builder-list-nav flex gap-4 text-sm\">");
                     if *page > 1 {

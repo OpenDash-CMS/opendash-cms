@@ -82,10 +82,74 @@
         {
           "value": "4xl",
           "label": "4XL"
+        },
+        {
+          "value": "5xl",
+          "label": "5XL"
+        },
+        {
+          "value": "6xl",
+          "label": "6XL"
+        },
+        {
+          "value": "display",
+          "label": "Display Fluid"
         }
       ],
       "default": "2xl",
       "responsive": true
+    },
+    {
+      "type": "select",
+      "key": "weight",
+      "label": "Font Weight",
+      "options": [
+        {
+          "value": "normal",
+          "label": "Regular"
+        },
+        {
+          "value": "medium",
+          "label": "Medium"
+        },
+        {
+          "value": "semibold",
+          "label": "Semibold"
+        },
+        {
+          "value": "bold",
+          "label": "Bold"
+        },
+        {
+          "value": "extrabold",
+          "label": "Extra Bold"
+        }
+      ],
+      "default": "bold"
+    },
+    {
+      "type": "select",
+      "key": "max_width",
+      "label": "Max Width",
+      "options": [
+        {
+          "value": "none",
+          "label": "Unlimited"
+        },
+        {
+          "value": "narrow",
+          "label": "Narrow (36rem)"
+        },
+        {
+          "value": "medium",
+          "label": "Medium (42rem)"
+        },
+        {
+          "value": "wide",
+          "label": "Wide (56rem)"
+        }
+      ],
+      "default": "none"
     },
     {
       "type": "radio_buttons",

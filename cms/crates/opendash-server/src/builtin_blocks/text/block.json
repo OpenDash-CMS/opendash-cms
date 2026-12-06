@@ -63,6 +63,26 @@
       "responsive": true
     },
     {
+      "type": "select",
+      "key": "tone",
+      "label": "Text Tone",
+      "options": [
+        {
+          "value": "default",
+          "label": "Default"
+        },
+        {
+          "value": "muted",
+          "label": "Muted"
+        },
+        {
+          "value": "lead",
+          "label": "Lead Paragraph"
+        }
+      ],
+      "default": "default"
+    },
+    {
       "type": "color",
       "key": "color",
       "label": "Text Color",

@@ -539,7 +539,11 @@ pub async fn preview_studio_with_cache_and_locale(
     has_active_contact_form |= rendered.has_active_contact_form;
     let main_html = rendered.html;
     let seo = crate::seo::SeoView::for_noindex_page_with_dir(&bcp47_tag, &dir, &general.site_title);
-    let enqueued = preview_enqueued_styles(active.as_ref(), preview_condition(target.kind));
+    let enqueued = preview_enqueued_styles(
+        active.as_ref(),
+        preview_condition(target.kind),
+        &site_options,
+    );
     let full_html = finalize_preview_html_document(&main_html, &seo, &enqueued, &preview_budget)?;
     Ok(StudioPreviewResult {
         resolved_sample,

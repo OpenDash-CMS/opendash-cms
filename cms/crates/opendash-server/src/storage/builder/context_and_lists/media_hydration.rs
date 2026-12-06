@@ -44,14 +44,33 @@ fn collect_builder_nodes_hydration_rec(
         {
             continue;
         }
-        crate::field_hydrate::collect_hydration_ids(
-            &def.schema.schema.fields,
-            &node.props,
-            crate::field_hydrate::HydrationVisibility::All,
-            media_ids,
-            entry_ids,
-            term_ids,
-        );
+        if node.block_id == "core/list" {
+            let list_fields: Vec<_> = def
+                .schema
+                .schema
+                .fields
+                .iter()
+                .filter(|f| f.key != "entry_ids")
+                .cloned()
+                .collect();
+            crate::field_hydrate::collect_hydration_ids(
+                &list_fields,
+                &node.props,
+                crate::field_hydrate::HydrationVisibility::All,
+                media_ids,
+                entry_ids,
+                term_ids,
+            );
+        } else {
+            crate::field_hydrate::collect_hydration_ids(
+                &def.schema.schema.fields,
+                &node.props,
+                crate::field_hydrate::HydrationVisibility::All,
+                media_ids,
+                entry_ids,
+                term_ids,
+            );
+        }
         collect_default_media_ids(&def.schema.schema.fields, media_ids);
         collect_builder_nodes_hydration_rec(
             &node.children,

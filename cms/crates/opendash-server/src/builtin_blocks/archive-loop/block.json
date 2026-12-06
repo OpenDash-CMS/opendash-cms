@@ -309,7 +309,7 @@
       "key": "columns",
       "label": "Columns",
       "min": 1,
-      "max": 4,
+      "max": 6,
       "step": 1,
       "default": 3,
       "responsive": true,

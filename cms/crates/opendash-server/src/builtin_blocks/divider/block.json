@@ -74,7 +74,6 @@
       "type": "color",
       "key": "color",
       "label": "Colors",
-      "default": "#e4e4e7",
       "css_var": "--od-divider-c"
     },
     {

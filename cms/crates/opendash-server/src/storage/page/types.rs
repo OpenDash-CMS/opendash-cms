@@ -33,7 +33,7 @@ pub struct RegisteredBlockDef {
     pub revision_digest: String,
 }
 
-/// 42 Core Blocks: 37 `NativeRust` (`None` template) + 5 `CompiledCsec` (`Some(render.html)`).
+/// 54 Core Blocks: 45 `NativeRust` (`None` template) + 9 `CompiledCsec` (`Some(render.html)`).
 pub(in crate::storage) const EMBEDDED_CORE_BLOCK_SOURCES: &[(&str, Option<&str>)] = &[
     // Layout (4 NativeRust)
     (
@@ -53,6 +53,7 @@ pub(in crate::storage) const EMBEDDED_CORE_BLOCK_SOURCES: &[(&str, Option<&str>)
     (include_str!("../../builtin_blocks/image/block.json"), None),
     (include_str!("../../builtin_blocks/video/block.json"), None),
     (include_str!("../../builtin_blocks/button/block.json"), None),
+    (include_str!("../../builtin_blocks/badge/block.json"), None),
     (
         include_str!("../../builtin_blocks/divider/block.json"),
         None,
@@ -176,6 +177,24 @@ pub(in crate::storage) const EMBEDDED_CORE_BLOCK_SOURCES: &[(&str, Option<&str>)
         include_str!("../../builtin_blocks/social-follow/block.json"),
         Some(include_str!(
             "../../builtin_blocks/social-follow/render.html"
+        )),
+    ),
+    (
+        include_str!("../../builtin_blocks/stats/block.json"),
+        Some(include_str!("../../builtin_blocks/stats/render.html")),
+    ),
+    (
+        include_str!("../../builtin_blocks/testimonial/block.json"),
+        Some(include_str!("../../builtin_blocks/testimonial/render.html")),
+    ),
+    (
+        include_str!("../../builtin_blocks/logo-strip/block.json"),
+        Some(include_str!("../../builtin_blocks/logo-strip/render.html")),
+    ),
+    (
+        include_str!("../../builtin_blocks/feature-list/block.json"),
+        Some(include_str!(
+            "../../builtin_blocks/feature-list/render.html"
         )),
     ),
     (include_str!("../../builtin_blocks/tabs/block.json"), None),

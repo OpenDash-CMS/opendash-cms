@@ -94,6 +94,24 @@
       "responsive": true
     },
     {
+      "type": "media",
+      "key": "logo_inverse",
+      "label": "Inverse Logo (Dark Header)",
+      "media_kind": "image"
+    },
+    {
+      "type": "boolean",
+      "key": "use_inverse_logo",
+      "label": "Use Inverse Logo",
+      "default": false
+    },
+    {
+      "type": "text",
+      "key": "badge_text",
+      "label": "Brand Badge (Optional)",
+      "max_chars": 24
+    },
+    {
       "type": "color",
       "key": "color",
       "label": "Text Color",
