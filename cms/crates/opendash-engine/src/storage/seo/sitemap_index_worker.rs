@@ -5,7 +5,6 @@ use super::{
         sitemap_budget_connection, sitemap_budget_connection_with_signal, sitemap_write_error,
     },
     sitemap_index_candidates::*,
-    sitemap_index_dependencies::prepare_dependencies,
     sitemap_index_enumeration::*,
     sitemap_index_publish::*,
     sitemap_index_queue::*,

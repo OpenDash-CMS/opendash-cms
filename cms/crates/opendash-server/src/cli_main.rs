@@ -16,7 +16,7 @@ use crate::{
     media_lifecycle, operations, package_fs, paths, paths_resolve,
     plugin::{self, PluginManager},
     redirects::RedirectTelemetryBuffer,
-    seo_sitemap_worker, storage, storage_migration, theme,
+    storage, storage_migration, theme,
 };
 
 fn run_check_cli_flag<T: serde::Serialize + Send + 'static>(

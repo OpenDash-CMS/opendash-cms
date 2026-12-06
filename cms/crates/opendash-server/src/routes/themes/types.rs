@@ -1,8 +1,6 @@
 //! Admin-only Theme Format V1 revision install/activation/rollback,
 //! and revision-scoped `/theme/{revision_digest}/{*path}` asset serving.
 
-use super::*;
-
 pub(super) use std::{
     fs,
     path::PathBuf,
@@ -15,7 +13,6 @@ pub(super) use std::{
 
 pub(super) use axum::{
     Extension, Json,
-    body::Bytes,
     extract::{Path, State, rejection::JsonRejection},
     http::{HeaderMap, HeaderValue, StatusCode, header},
     response::{IntoResponse, Response},

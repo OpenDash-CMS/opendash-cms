@@ -1,5 +1,3 @@
-use super::*;
-
 pub(super) use std::{collections::BTreeMap, sync::Arc};
 
 pub(super) use opendash_core::hooks::{ExtensionOwnerKind, HookEvent};

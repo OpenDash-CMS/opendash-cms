@@ -166,7 +166,7 @@ async fn activate(
     cookie: &str,
     csrf: &str,
     revision_id: &str,
-    version: i64,
+    _version: i64,
 ) -> reqwest::Response {
     http.put(format!("{}/api/admin/themes/active", srv.origin))
         .header(header::COOKIE, cookie)

@@ -6,11 +6,9 @@ use axum::{
 use serde_json::{Value, json};
 
 use crate::{
-    api_audit::{ApiAuditEntry, append_audit_entry},
     app::AppState,
-    auth::{AuthMethod, SessionContext, current_time_secs},
+    auth::{AuthMethod, SessionContext},
     error::ApiError,
-    paths::SitePaths,
 };
 
 pub mod blueprint;

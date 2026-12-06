@@ -34,7 +34,6 @@ mod theme_block_context;
 
 pub use budget_render::*;
 pub use cache_types::*;
-pub use html_helpers::*;
 pub use render::*;
 pub use root_wrapper::*;
 pub use scoped_css::*;

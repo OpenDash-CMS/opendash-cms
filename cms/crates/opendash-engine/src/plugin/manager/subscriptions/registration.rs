@@ -1,21 +1,5 @@
 use super::*;
 impl PluginManager {
-    #[allow(dead_code)]
-    pub async fn filter_public_content_payload_for_plugin(
-        &self,
-        plugin_id: &str,
-        type_key: &str,
-        payload: &mut Value,
-    ) {
-        self.filter_public_content_payload_for_owner(
-            &RuntimeOwner::plugin(plugin_id),
-            type_key,
-            payload,
-        )
-        .await;
-    }
-}
-impl PluginManager {
     pub async fn filter_public_content_payload_for_owner(
         &self,
         owner: &RuntimeOwner,
@@ -242,24 +226,6 @@ impl PluginManager {
         }
         subs.sort_by(|a, b| (a.priority, &a.owner).cmp(&(b.priority, &b.owner)));
         Ok(subs)
-    }
-}
-impl PluginManager {
-    #[allow(dead_code)]
-    pub async fn filter_content_payload_for_plugin(
-        &self,
-        plugin_id: &str,
-        type_key: &str,
-        actor_role: opendash_core::content::FieldRole,
-        payload: &mut Value,
-    ) {
-        self.filter_content_payload_for_owner(
-            &RuntimeOwner::plugin(plugin_id),
-            type_key,
-            actor_role,
-            payload,
-        )
-        .await;
     }
 }
 impl PluginManager {

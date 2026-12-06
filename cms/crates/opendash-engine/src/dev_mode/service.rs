@@ -15,14 +15,6 @@ impl DevOverlayConfig {
         crate::cache::SiteCacheEpoch::global().bump();
     }
 
-    #[allow(dead_code)]
-    pub fn clear_global() {
-        let mut guard = global_slot().write().unwrap_or_else(|e| e.into_inner());
-        *guard = None;
-        crate::page::BlockTemplateCache::global().clear();
-        crate::cache::SiteCacheEpoch::global().bump();
-    }
-
     /// Returns active dev overlay config, or `None` if unconfigured or if runtime Safe Mode is enabled.
     pub fn global() -> Option<Arc<Self>> {
         let cfg = global_slot()

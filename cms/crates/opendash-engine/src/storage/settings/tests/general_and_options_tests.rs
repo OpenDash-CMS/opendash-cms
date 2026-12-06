@@ -1,5 +1,5 @@
 use super::*;
-use opendash_core::field_schema::{FieldContext, FieldSpec, FieldType, validate_field_values};
+use opendash_core::field_schema::{FieldContext, validate_field_values};
 use sqlx::SqlitePool;
 use std::collections::BTreeMap;
 

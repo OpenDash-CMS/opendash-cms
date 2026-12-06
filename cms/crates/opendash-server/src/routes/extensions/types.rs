@@ -6,8 +6,6 @@
 //! - `POST /api/public/p/{pkg}` and `/api/public/p/{pkg}/{*subpath}` (`Public` Origin + RateLimit OR
 //!   `Webhook` RateLimit + raw_body/HMAC headers, holding `MutationLease` with `ExecutionPrincipal::Public`)
 
-use super::*;
-
 pub(super) use std::{
     collections::{BTreeMap, HashMap, VecDeque},
     net::{IpAddr, Ipv4Addr, SocketAddr},
@@ -38,13 +36,11 @@ pub(super) use sqlx::SqlitePool;
 pub(super) use crate::{
     auth::{Role, require_session, require_session_with_csrf},
     contact::normalize_peer_ip,
-    content_render, document,
+    document,
     error::ApiResult,
     hooks::HookDispatcher,
     operations::SiteCoordinator,
     routes::contact::{ExpectedListenerOrigin, check_strict_contact_origin},
-    seo::SeoView,
-    storage::settings,
 };
 
 pub const MAX_EXTENSION_ROUTE_RESPONSE_BYTES: usize = 4 * 1024 * 1024;

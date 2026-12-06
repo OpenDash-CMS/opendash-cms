@@ -1,5 +1,4 @@
 import React from 'react';
-import type { TemplatePreviewEntry, TemplatePreviewTerm } from '../api/builder.ts';
 import type { StudioTargetItem } from '../api/studio.ts';
 import { BuilderPreviewFrame } from '../builder/BuilderPreviewFrame.tsx';
 import type { BuilderDocument, BuilderViewport } from '../builder/document.ts';
@@ -44,10 +43,7 @@ export interface StudioPreviewPaneProps {
   loading: boolean;
   previewLoading: boolean;
   previewHtml: string;
-  sampleMode?: string | null;
   publicSource?: string | null;
-  publicSampleUrl?: string | null;
-  previewScope: string;
   onOpenSource?: (target: string) => void;
   isMode2: boolean;
   panel: StudioPanelId;
@@ -55,12 +51,6 @@ export interface StudioPreviewPaneProps {
   templateEditingEnabled: boolean;
   activeSelectedId: string | null;
   activeDoc: BuilderDocument;
-  effectivePreviewLocale: string;
-  previewEntry: TemplatePreviewEntry | null;
-  previewTerm: TemplatePreviewTerm | null;
-  onChangePreviewEntry: (next: TemplatePreviewEntry | null) => void;
-  onChangePreviewTerm: (next: TemplatePreviewTerm | null) => void;
-  disableSamplePicker: boolean;
   onSelectNode: (id: string) => void;
   onEditNode: (id: string) => void;
   onOpenNodeMenu: (id: string, mode: 'open' | 'toggle', anchor?: { x: number; y: number } | null) => void;

@@ -1,8 +1,4 @@
-use axum::{
-    Router,
-    extract::{ConnectInfo, State},
-    http::HeaderMap,
-};
+use axum::{Router, extract::ConnectInfo, http::HeaderMap};
 use std::net::SocketAddr;
 
 use crate::{app::AppState, routes::contact::ExpectedListenerOrigin};

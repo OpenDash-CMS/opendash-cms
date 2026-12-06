@@ -197,12 +197,10 @@ impl SiteCoordinator {
         let _ = self.inner.maintenance_cancel_tx.send(true);
     }
 
-    #[allow(dead_code)]
     pub fn paths(&self) -> &SitePaths {
         &self.inner.paths
     }
 
-    #[allow(dead_code)]
     pub fn active_writers(&self) -> usize {
         self.inner
             .state
@@ -211,7 +209,6 @@ impl SiteCoordinator {
             .active_writers
     }
 
-    #[allow(dead_code)]
     pub fn is_maintenance_active(&self) -> bool {
         self.inner
             .state
@@ -497,7 +494,6 @@ pub struct ExclusiveOpsContext {
 }
 
 impl ExclusiveOpsContext {
-    #[allow(dead_code)]
     pub fn kind(&self) -> OperationKind {
         self.kind
     }
@@ -524,23 +520,19 @@ pub struct OperationCancelSignal {
 }
 
 impl OperationCancelSignal {
-    #[allow(dead_code)]
     pub fn new() -> Self {
         Self::default()
     }
 
-    #[allow(dead_code)]
     pub fn cancel(&self) {
         self.cancelled.store(true, Ordering::SeqCst);
         self.notify.notify_waiters();
     }
 
-    #[allow(dead_code)]
     pub fn is_cancelled(&self) -> bool {
         self.cancelled.load(Ordering::SeqCst)
     }
 
-    #[allow(dead_code)]
     pub async fn cancelled(&self) {
         loop {
             let notified = self.notify.notified();

@@ -11,10 +11,7 @@ pub(super) use std::{
 
 pub(super) use opendash_core::{
     builder::{BuilderContextTarget, BuilderDocument},
-    content::{
-        ContentSupport, ContentTypeDefinition, EffectiveContentSchema, FieldRole,
-        valid_content_type_key,
-    },
+    content::{ContentSupport, EffectiveContentSchema, FieldRole, valid_content_type_key},
     registry::{DeclarationState, ProviderStatus},
     theme::{
         EnqueueCondition, PageLayoutChrome, ResolvedEnqueuedAssets, TemplateCandidate,
