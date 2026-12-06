@@ -51,6 +51,16 @@ impl PluginRuntime {
         self
     }
 
+    pub fn with_recovery_state(mut self, recovery: crate::config::RecoveryState) -> Self {
+        self.recovery = Some(recovery);
+        self
+    }
+
+    pub fn with_public_origin(mut self, public_origin: String) -> Self {
+        self.public_origin = Some(public_origin);
+        self
+    }
+
     pub fn job_wakeup(&self) -> Arc<tokio::sync::Notify> {
         Arc::clone(&self.job_wakeup)
     }

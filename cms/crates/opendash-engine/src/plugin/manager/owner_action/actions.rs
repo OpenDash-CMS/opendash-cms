@@ -373,7 +373,7 @@ impl PluginManager {
 
         let action_res = self
             .runtime
-            .run_owner_action_with_principal(
+            .run_owner_action_with_extras(
                 owner_kind,
                 runtime_kind,
                 code_bytes,
@@ -391,6 +391,7 @@ impl PluginManager {
                     user_id: actor.user.id,
                     required_role: action_decl.required_role.clone(),
                 }),
+                crate::plugin::runtime::RuntimeExecExtras { has_active_mutation_lease: true, ..Default::default() },
             )
             .await;
 

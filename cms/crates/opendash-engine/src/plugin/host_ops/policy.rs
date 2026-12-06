@@ -188,6 +188,12 @@ pub fn check_read_policy(
         HostReadRequest::TemplateRender { .. } => {
             template_ops::check_template_render_policy(execution_mode)?;
         }
+        req @ (HostReadRequest::CommerceGetOrder(_)
+        | HostReadRequest::CommerceMarkOrderPaid(_)
+        | HostReadRequest::CommerceUpdateFulfillment(_)
+        | HostReadRequest::CommerceAddOrderNote(_)) => {
+            commerce_ops::check_commerce_read_policy(manifest, execution_mode, action_caps, req)?;
+        }
         req @ (HostReadRequest::CustomHookEmit(_)
         | HostReadRequest::CustomFilterApply(_)
         | HostReadRequest::MediaUpload(_)
@@ -579,7 +585,7 @@ pub fn handle_host_call(ctx: &mut HostContext, req_json: &str) -> HostOperationR
         }
         other => match custom_hook_ops::try_dispatch_ext_host_op(ctx, other) {
             Ok(resp) => resp,
-            Err(rest) => match customer_ops::try_dispatch_customer_host_op(ctx, rest) {
+            Err(rest) => match commerce_ops::try_dispatch_customer_or_commerce_host_op(ctx, rest) {
                 Ok(resp) => resp,
                 Err(_) => HostOperationResponse::err("Unsupported host operation."),
             },

@@ -61,12 +61,21 @@ pub enum CheckoutExecutionOutcome {
         email_job: Option<CommerceOrderEmailJob>,
         hook_payload: Value,
         paid_zero_total: bool,
+        payment_status: String,
+        payment_method: String,
+        total_minor: i64,
+        currency_code: String,
     },
     Replayed {
+        order_id: i64,
         order_number: String,
         fresh_lookup_token: String,
         redirect_url: String,
         vietqr_svg: Option<String>,
+        payment_status: String,
+        payment_method: String,
+        total_minor: i64,
+        currency_code: String,
     },
 }
 

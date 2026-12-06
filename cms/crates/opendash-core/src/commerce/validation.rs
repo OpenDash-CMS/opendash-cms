@@ -448,3 +448,50 @@ pub fn normalize_product_commerce_input(
     }
     Ok(input)
 }
+
+/// Validates a URL returned by `filter:commerce/checkout_redirect` against open-redirect vectors.
+pub fn validate_checkout_redirect_url(raw: &str) -> Result<String, &'static str> {
+    if raw.is_empty() || raw.len() > 2048 {
+        return Err("invalid_redirect_url: Redirect URL must be 1..=2048 bytes.");
+    }
+    if raw != raw.trim()
+        || raw
+            .chars()
+            .any(|c| c.is_control() || c == '\\' || c.is_whitespace())
+    {
+        return Err("invalid_redirect_url: Redirect URL contains whitespace, backslash, or control characters.");
+    }
+    if raw.starts_with('/') {
+        if raw.starts_with("//") {
+            return Err("invalid_redirect_url: Protocol-relative redirects ('//') are forbidden.");
+        }
+        return Ok(raw.to_owned());
+    }
+    let parsed = url::Url::parse(raw)
+        .map_err(|_| "invalid_redirect_url: Malformed checkout redirect URL.")?;
+    if parsed.scheme() != "https"
+        || parsed.host_str().is_none_or(str::is_empty)
+        || !parsed.username().is_empty()
+        || parsed.password().is_some()
+    {
+        return Err("invalid_redirect_url: External checkout redirects must use clean https:// URLs.");
+    }
+    Ok(raw.to_owned())
+}
+
+#[cfg(test)]
+mod redirect_tests {
+    use super::validate_checkout_redirect_url;
+
+    #[test]
+    fn checkout_redirect_rejects_open_redirects_and_allows_https_or_relative() {
+        assert!(validate_checkout_redirect_url("/order-received?order=OD-1").is_ok());
+        assert!(validate_checkout_redirect_url("https://pay.example.vn/v2/pay?tx=1").is_ok());
+        assert!(validate_checkout_redirect_url("//evil.example/phish").is_err());
+        assert!(validate_checkout_redirect_url("/\\evil.example").is_err());
+        assert!(validate_checkout_redirect_url("javascript:alert(1)").is_err());
+        assert!(validate_checkout_redirect_url("http://insecure.example/pay").is_err());
+        assert!(validate_checkout_redirect_url("https://user:pass@pay.example/").is_err());
+        assert!(validate_checkout_redirect_url(" /order-received").is_err());
+    }
+}

@@ -28,6 +28,10 @@ pub async fn execute_host_read_request_for_owner_with_extras(
             | HostReadRequest::TaxonomyDelete(_)
             | HostReadRequest::JobEnqueue(_)
             | HostReadRequest::JobStatus(_)
+            | HostReadRequest::CommerceGetOrder(_)
+            | HostReadRequest::CommerceMarkOrderPaid(_)
+            | HostReadRequest::CommerceUpdateFulfillment(_)
+            | HostReadRequest::CommerceAddOrderNote(_)
     ) {
         return execute_host_read_request_for_owner_with_roots(
             db,
@@ -45,6 +49,19 @@ pub async fn execute_host_read_request_for_owner_with_extras(
             req,
         )
         .await;
+    }
+
+    if matches!(
+        req,
+        HostReadRequest::CommerceGetOrder(_)
+            | HostReadRequest::CommerceMarkOrderPaid(_)
+            | HostReadRequest::CommerceUpdateFulfillment(_)
+            | HostReadRequest::CommerceAddOrderNote(_)
+    ) && owner_kind != ExtensionOwnerKind::Plugin
+    {
+        return HostOperationResponse::err(
+            "permission_denied: commerce APIs are restricted to plugins.",
+        );
     }
 
     if let Err(msg) =
@@ -321,6 +338,20 @@ pub async fn execute_host_read_request_for_owner_with_extras(
         }
         HostReadRequest::JobEnqueue(_) | HostReadRequest::JobStatus(_) => {
             crate::plugin::jobs::execute_job_host_read(db, plugin_id, principal, extras, req).await
+        }
+        HostReadRequest::CommerceGetOrder(_)
+        | HostReadRequest::CommerceMarkOrderPaid(_)
+        | HostReadRequest::CommerceUpdateFulfillment(_)
+        | HostReadRequest::CommerceAddOrderNote(_) => {
+            host_ops::execute_commerce_host_op(
+                db,
+                owner_kind,
+                plugin_id,
+                smtp_service,
+                extras,
+                req,
+            )
+            .await
         }
         _ => unreachable!(),
     }

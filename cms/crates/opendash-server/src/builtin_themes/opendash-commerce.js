@@ -367,8 +367,12 @@
           method: "POST",
           body: JSON.stringify(body)
         });
-        if (out && out.redirect_url) {
-          window.location.assign(out.redirect_url);
+        if (out && typeof out.redirect_url === "string") {
+          var target = out.redirect_url;
+          var safeRedirect = target === target.trim()
+            && !/[\u0000-\u001f\u007f\\]/.test(target)
+            && (/^https:\/\//i.test(target) || /^\/(?![/\\])/.test(target));
+          window.location.assign(safeRedirect ? target : ("/order-received?order=" + encodeURIComponent(out.order_number || "")));
         }
       } catch (err) {
         if (msgEl) msgEl.textContent = err.message;

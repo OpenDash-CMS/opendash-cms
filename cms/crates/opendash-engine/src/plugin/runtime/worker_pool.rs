@@ -321,11 +321,14 @@ pub(crate) struct WorkerExecParams {
     pub(crate) actor_user_id: Option<i64>,
     pub(crate) upload_scope_id: Option<String>,
     pub(crate) has_active_mutation_lease: bool,
+    pub(crate) active_mutation_lease: Option<crate::operations::MutationLease>,
     pub(crate) hook_dispatcher:
         Option<Arc<std::sync::OnceLock<std::sync::Weak<crate::hooks::HookDispatcher>>>>,
     pub(crate) temp_uploads: Option<Arc<crate::plugin::temp_uploads::TempUploadStore>>,
     pub(crate) media_store: Option<Arc<crate::media::MediaStore>>,
     pub(crate) coordinator: Option<Arc<crate::operations::SiteCoordinator>>,
+    pub(crate) recovery: Option<crate::config::RecoveryState>,
+    pub(crate) public_origin: Option<String>,
     pub(crate) job_enqueued_flag: Arc<AtomicBool>,
     pub(crate) remaining: Duration,
     pub(crate) deadline: Instant,
@@ -468,9 +471,12 @@ impl WarmWorkerPool {
                                 .and_then(|l| l.get().cloned()),
                             upload_scope_id: params.upload_scope_id.clone(),
                             has_active_mutation_lease: params.has_active_mutation_lease,
+                            active_mutation_lease: params.active_mutation_lease.clone(),
                             temp_uploads: params.temp_uploads.clone(),
                             media_store: params.media_store.clone(),
                             coordinator: params.coordinator.clone(),
+                            recovery: params.recovery.clone(),
+                            public_origin: params.public_origin.clone(),
                             job_enqueued_flag: Arc::clone(&params.job_enqueued_flag),
                         };
 

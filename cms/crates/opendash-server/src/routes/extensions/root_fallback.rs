@@ -399,7 +399,7 @@ pub(crate) async fn try_dispatch_root_mutation(
                 "This route is for administrators only.",
             ))));
         }
-        let Ok(_lease) = state.coordinator.admit_mutation() else {
+        let Ok(lease) = state.coordinator.admit_mutation() else {
             return Ok(Some(mark_plugin_response(json_error_response(
                 StatusCode::SERVICE_UNAVAILABLE,
                 "maintenance_active",
@@ -418,6 +418,7 @@ pub(crate) async fn try_dispatch_root_mutation(
             Err(r) => return Ok(Some(mark_plugin_response(r))),
         };
         resolved.has_active_mutation_lease = true;
+        resolved.active_mutation_lease = Some(lease);
         let mut payload = build_route_request_payload(
             &resolved,
             route_method.as_str(),
@@ -524,7 +525,7 @@ pub(crate) async fn try_dispatch_root_mutation(
         }
     }
 
-    let _lease = match state.coordinator.admit_mutation() {
+    let lease = match state.coordinator.admit_mutation() {
         Ok(lease) => lease,
         Err(err) => return Ok(Some(mark_plugin_response(err.into_response()))),
     };
@@ -540,6 +541,7 @@ pub(crate) async fn try_dispatch_root_mutation(
         Err(r) => return Ok(Some(mark_plugin_response(r))),
     };
     resolved.has_active_mutation_lease = true;
+    resolved.active_mutation_lease = Some(lease);
     let customer = if resolved.route.access == RouteAccess::Public {
         crate::storage::customers::resolve_customer_session_from_headers(&state.db, headers)
             .await

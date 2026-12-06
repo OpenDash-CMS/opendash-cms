@@ -156,7 +156,7 @@ pub async fn execute_checkout(
             crate::storage::settings::resolve_requested_locale_in_conn(&mut conn, locale).await?;
 
         if let Some(existing) = sqlx::query(
-            "SELECT id, order_number, checkout_payload_hash, payment_method, currency_code, total_minor,
+            "SELECT id, order_number, checkout_payload_hash, payment_method, payment_status, currency_code, total_minor,
                     (strftime('%s', 'now') - strftime('%s', created_at)) AS age_secs
                FROM commerce_orders
               WHERE idempotency_scope_hash = ?",
@@ -175,6 +175,7 @@ pub async fn execute_checkout(
             let order_id: i64 = existing.try_get("id")?;
             let order_number: String = existing.try_get("order_number")?;
             let pm: String = existing.try_get("payment_method")?;
+            let payment_status: String = existing.try_get("payment_status")?;
             let curr_code: String = existing.try_get("currency_code")?;
             let total_minor: i64 = existing.try_get("total_minor")?;
             let fresh_lookup_token = generate_random_token();
@@ -187,10 +188,15 @@ pub async fn execute_checkout(
             .await?;
 
             return Ok(CheckoutExecutionOutcome::Replayed {
+                order_id,
                 vietqr_svg: try_render_order_vietqr_svg(&settings, &pm, &curr_code, total_minor, &order_number),
                 redirect_url: format!("/order-received?order={order_number}"),
                 order_number,
                 fresh_lookup_token,
+                payment_status,
+                payment_method: pm,
+                total_minor,
+                currency_code: curr_code,
             });
         }
 
@@ -514,6 +520,10 @@ pub async fn execute_checkout(
             vietqr_svg,
             email_job,
             paid_zero_total,
+            payment_status: payment_status.to_owned(),
+            payment_method: args.payment_method.clone(),
+            total_minor: calc.total_minor,
+            currency_code: settings.currency.code.clone(),
             hook_payload: json!({
                 "order_id": order_id,
                 "order_number": order_number,

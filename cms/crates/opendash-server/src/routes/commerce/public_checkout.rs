@@ -7,7 +7,7 @@ use axum::{
     response::{IntoResponse, Response},
 };
 use serde::Deserialize;
-use serde_json::json;
+use serde_json::{Value, json};
 
 use crate::{
     app::AppState,
@@ -86,6 +86,57 @@ pub async fn reserve_checkout_handler(
     )
     .await?;
     Ok((StatusCode::OK, no_store_headers(None), Json(dto)).into_response())
+}
+
+#[allow(clippy::too_many_arguments)]
+async fn resolve_checkout_redirect_url(
+    state: &AppState,
+    listener_origin: &str,
+    order_id: i64,
+    order_number: &str,
+    total_minor: i64,
+    currency_code: &str,
+    payment_method: &str,
+    payment_status: &str,
+    default_redirect: &str,
+) -> String {
+    let listener_ext = Extension(ExpectedListenerOrigin(listener_origin.to_owned()));
+    let origin = super::admin_orders::resolve_commerce_public_origin(state, Some(&listener_ext));
+    let return_url = if origin.is_empty() {
+        default_redirect.to_owned()
+    } else {
+        format!("{origin}{default_redirect}")
+    };
+    let filtered = state
+        .hooks
+        .apply_commerce_custom_filter_with_timeout(
+            "filter:commerce/checkout_redirect",
+            Value::String(default_redirect.to_owned()),
+            json!({
+                "order_id": order_id,
+                "order_number": order_number,
+                "total_minor": total_minor,
+                "currency_code": currency_code,
+                "payment_method": payment_method,
+                "payment_status": payment_status,
+                "return_url": return_url,
+            }),
+            Duration::from_secs(6),
+        )
+        .await;
+    let candidate = filtered
+        .as_str()
+        .or_else(|| filtered.get("redirect_url").and_then(Value::as_str));
+    match candidate.map(opendash_core::commerce::validate_checkout_redirect_url) {
+        Some(Ok(valid)) => valid,
+        Some(Err(reason)) => {
+            eprintln!(
+                "[commerce] checkout_redirect filter returned unsafe URL ({reason}) for order {order_number}; falling back to default"
+            );
+            default_redirect.to_owned()
+        }
+        None => default_redirect.to_owned(),
+    }
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -181,7 +232,7 @@ pub async fn submit_checkout_handler(
     let mut resp_headers = no_store_headers(None);
     match outcome {
         CheckoutExecutionOutcome::Created {
-            order_id: _,
+            order_id,
             order_number,
             lookup_token,
             redirect_url,
@@ -189,7 +240,27 @@ pub async fn submit_checkout_handler(
             email_job,
             hook_payload,
             paid_zero_total,
+            payment_status,
+            payment_method,
+            total_minor,
+            currency_code,
         } => {
+            let final_redirect = if !paid_zero_total {
+                resolve_checkout_redirect_url(
+                    &state,
+                    &listener_origin,
+                    order_id,
+                    &order_number,
+                    total_minor,
+                    &currency_code,
+                    &payment_method,
+                    &payment_status,
+                    &redirect_url,
+                )
+                .await
+            } else {
+                redirect_url
+            };
             if let Ok(v) =
                 HeaderValue::from_str(&receipt_cookie_header(&order_number, &lookup_token, secure))
             {
@@ -219,18 +290,39 @@ pub async fn submit_checkout_handler(
                 Json(json!({
                     "order_number": order_number,
                     "lookup_token": lookup_token,
-                    "redirect_url": redirect_url,
+                    "redirect_url": final_redirect,
                     "vietqr_svg": vietqr_svg,
                 })),
             )
                 .into_response())
         }
         CheckoutExecutionOutcome::Replayed {
+            order_id,
             order_number,
             fresh_lookup_token,
             redirect_url,
             vietqr_svg,
+            payment_status,
+            payment_method,
+            total_minor,
+            currency_code,
         } => {
+            let final_redirect = if matches!(payment_status.as_str(), "unpaid" | "pending") {
+                resolve_checkout_redirect_url(
+                    &state,
+                    &listener_origin,
+                    order_id,
+                    &order_number,
+                    total_minor,
+                    &currency_code,
+                    &payment_method,
+                    &payment_status,
+                    &redirect_url,
+                )
+                .await
+            } else {
+                redirect_url
+            };
             if let Ok(v) = HeaderValue::from_str(&receipt_cookie_header(
                 &order_number,
                 &fresh_lookup_token,
@@ -243,7 +335,7 @@ pub async fn submit_checkout_handler(
                 resp_headers,
                 Json(json!({
                     "order_number": order_number,
-                    "redirect_url": redirect_url,
+                    "redirect_url": final_redirect,
                     "vietqr_svg": vietqr_svg,
                 })),
             )

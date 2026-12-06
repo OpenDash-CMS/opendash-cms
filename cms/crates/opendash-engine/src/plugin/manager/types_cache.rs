@@ -230,6 +230,7 @@ pub struct ResolvedExtensionRoute {
     pub owner_fence: OwnerFence,
     pub upload_scope_id: Option<String>,
     pub has_active_mutation_lease: bool,
+    pub active_mutation_lease: Option<crate::operations::MutationLease>,
 }
 
 #[derive(Debug, Clone)]

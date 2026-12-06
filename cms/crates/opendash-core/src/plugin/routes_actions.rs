@@ -137,6 +137,8 @@ pub(super) fn validate_v4_manifest_gate(manifest: &PluginManifest) -> Result<(),
         || manifest.permissions.media_write
         || manifest.permissions.taxonomy_write
         || manifest.permissions.jobs_enqueue
+        || manifest.permissions.commerce_read
+        || manifest.permissions.commerce_write
         || manifest.permissions.http.iter().any(|u| {
             let t = u.trim();
             t == "*" || t.eq_ignore_ascii_case("https://*")
@@ -154,7 +156,12 @@ pub(super) fn validate_v4_manifest_gate(manifest: &PluginManifest) -> Result<(),
             a.capabilities.iter().any(|c| {
                 matches!(
                     c.as_str(),
-                    "custom_hooks" | "media_write" | "taxonomy_write" | "jobs"
+                    "custom_hooks"
+                        | "media_write"
+                        | "taxonomy_write"
+                        | "jobs"
+                        | "commerce_read"
+                        | "commerce_write"
                 )
             })
         })
@@ -162,13 +169,18 @@ pub(super) fn validate_v4_manifest_gate(manifest: &PluginManifest) -> Result<(),
             r.capabilities.iter().any(|c| {
                 matches!(
                     c.as_str(),
-                    "custom_hooks" | "media_write" | "taxonomy_write" | "jobs"
+                    "custom_hooks"
+                        | "media_write"
+                        | "taxonomy_write"
+                        | "jobs"
+                        | "commerce_read"
+                        | "commerce_write"
                 )
             })
         });
     if uses_v4_features && (manifest.manifest_schema < 4 || manifest.min_host_version.is_none()) {
         return Err(
-            "v4 extensibility features (custom hooks/filters, priority, multipart/media_write, taxonomy_write, jobs, wildcard http) require manifest_schema >= 4 and a min_host_version declaration.",
+            "v4 extensibility features (custom hooks/filters, priority, multipart/media_write, taxonomy_write, jobs, wildcard http, commerce_read/commerce_write) require manifest_schema >= 4 and a min_host_version declaration.",
         );
     }
     Ok(())

@@ -37,6 +37,8 @@ impl PluginRuntime {
             temp_uploads: None,
             media_store: None,
             coordinator: None,
+            recovery: None,
+            public_origin: None,
             worker_pool: Arc::new(crate::plugin::runtime::WarmWorkerPool::new()),
         }
     }
@@ -355,10 +357,13 @@ impl PluginRuntime {
             actor_user_id: actor_fence.as_ref().map(|f| f.user_id),
             upload_scope_id: extras.upload_scope_id,
             has_active_mutation_lease: extras.has_active_mutation_lease,
+            active_mutation_lease: extras.active_mutation_lease,
             hook_dispatcher: self.hook_dispatcher.clone(),
             temp_uploads: self.temp_uploads.clone(),
             media_store: self.media_store.clone(),
             coordinator: self.coordinator.clone(),
+            recovery: self.recovery.clone(),
+            public_origin: self.public_origin.clone(),
             job_enqueued_flag: Arc::clone(&job_enqueued_flag),
             remaining,
             deadline,

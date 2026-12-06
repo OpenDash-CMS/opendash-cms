@@ -179,7 +179,7 @@ pub async fn transition_order_fulfillment_handler(
         .into_response())
 }
 
-fn resolve_commerce_public_origin(
+pub(crate) fn resolve_commerce_public_origin(
     state: &AppState,
     listener_origin: Option<&Extension<crate::routes::contact::ExpectedListenerOrigin>>,
 ) -> String {
