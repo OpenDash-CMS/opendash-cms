@@ -71,7 +71,6 @@ impl SitePaths {
         Self { site_root, db_path }
     }
 
-    #[allow(dead_code)]
     pub fn site_root(&self) -> &Path {
         &self.site_root
     }
@@ -80,109 +79,84 @@ impl SitePaths {
         &self.db_path
     }
 
-    #[allow(dead_code)]
     pub fn database_dir(&self) -> PathBuf {
         self.site_root.join("database")
     }
 
-    #[allow(dead_code)]
     pub fn secrets_dir(&self) -> PathBuf {
         self.database_dir().join("secrets")
     }
 
-    #[allow(dead_code)]
     pub fn plugin_dbs_dir(&self) -> PathBuf {
         self.database_dir().join("plugins")
     }
 
-    #[allow(dead_code)]
     pub fn smtp_secrets_dir(&self) -> PathBuf {
         self.secrets_dir().join("smtp")
     }
 
-    #[allow(dead_code)]
     pub fn auth_secrets_dir(&self) -> PathBuf {
         self.secrets_dir().join("auth")
     }
 
-    #[allow(dead_code)]
     pub fn plugin_secrets_dir(&self, plugin_id: &str) -> PathBuf {
         self.secrets_dir().join("plugins").join(plugin_id)
     }
 
-    #[allow(dead_code)]
-    pub fn theme_secrets_dir(&self, theme_id: &str) -> PathBuf {
-        self.secrets_dir().join("themes").join(theme_id)
-    }
-
-    #[allow(dead_code)]
     pub fn themes_dir(&self) -> PathBuf {
         self.site_root.join("themes")
     }
 
-    #[allow(dead_code)]
     pub fn plugins_dir(&self) -> PathBuf {
         self.site_root.join("plugins")
     }
 
-    #[allow(dead_code)]
     pub fn languages_dir(&self) -> PathBuf {
         self.site_root.join("languages")
     }
 
-    #[allow(dead_code)]
     pub fn core_languages_dir(&self) -> PathBuf {
         self.languages_dir().join("core")
     }
 
-    #[allow(dead_code)]
     pub fn theme_languages_dir(&self) -> PathBuf {
         self.languages_dir().join("themes")
     }
 
-    #[allow(dead_code)]
     pub fn plugin_languages_dir(&self) -> PathBuf {
         self.languages_dir().join("plugins")
     }
 
-    #[allow(dead_code)]
     pub fn uploads_dir(&self) -> PathBuf {
         self.site_root.join("uploads")
     }
 
-    #[allow(dead_code)]
     pub fn backups_dir(&self) -> PathBuf {
         self.site_root.join("backups")
     }
 
-    #[allow(dead_code)]
     pub fn backups_staging_dir(&self) -> PathBuf {
         self.backups_dir().join(".staging")
     }
 
-    #[allow(dead_code)]
     pub fn backups_artifacts_dir(&self) -> PathBuf {
         self.backups_dir().join("artifacts")
     }
 
-    #[allow(dead_code)]
     pub fn backups_restored_dir(&self) -> PathBuf {
         self.backups_dir().join("restored")
     }
 
-    #[allow(dead_code)]
     pub fn config_dir(&self) -> PathBuf {
         self.site_root.join("config")
     }
 
-    #[allow(dead_code)]
     pub fn site_config_path(&self) -> PathBuf {
         self.config_dir().join("site.json")
     }
 
     /// Same-volume staging directory inside `site_root` for ZIP extraction
     /// and atomic swap operations on Windows and Linux.
-    #[allow(dead_code)]
     pub fn staging_dir(&self) -> PathBuf {
         self.site_root.join("runtime").join("staging")
     }
@@ -218,7 +192,6 @@ impl SitePaths {
         paths
     }
 
-    #[allow(dead_code)]
     pub fn from_parts(site_root: PathBuf, db_path: PathBuf) -> Self {
         Self { site_root, db_path }
     }

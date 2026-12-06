@@ -5,7 +5,7 @@ use super::*;
 use crate::content_render::{
     AdjacentEntriesView, ArchiveTypeSummary, BreadcrumbItem, EntryView, HydratedMedia,
     LocaleRenderContext, PaginationView, PublicTermDetailView, SiteContext, TemplateRenderData,
-    TermRenderSummary, core_l10n, render_entry_body_fragment,
+    TermRenderSummary, core_l10n,
 };
 use crate::storage::seo;
 

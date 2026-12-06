@@ -2,10 +2,9 @@ use super::*;
 use crate::content_render::{
     self, PaginationView, PublicThemeContextInput, SearchView, SiteContext,
 };
-use crate::seo::{self, SeoView};
+use crate::seo::SeoView;
 use crate::storage::{overrides, settings, theme as theme_storage};
 use opendash_core::theme::EnqueueCondition;
-use std::path::Path;
 
 #[allow(clippy::too_many_arguments)]
 pub(super) async fn render_extension_html_document(
@@ -113,7 +112,7 @@ pub(super) async fn render_extension_html_document(
         origin: site_origin,
         current_year: content_render::current_year_in_timezone(&site.timezone),
     };
-    let fmt_cfg = crate::template_sec::RenderFormattingConfig {
+    let _fmt_cfg = crate::template_sec::RenderFormattingConfig {
         timezone: site.timezone.clone(),
         ..Default::default()
     };

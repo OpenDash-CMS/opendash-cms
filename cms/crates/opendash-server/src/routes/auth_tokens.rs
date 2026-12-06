@@ -1,7 +1,7 @@
 use crate::l10n::host_extractors::{HostJson, HostPath, HostQuery};
 use axum::{
     Json, Router,
-    extract::{DefaultBodyLimit, Path, Query, State},
+    extract::{DefaultBodyLimit, State},
     http::{HeaderMap, StatusCode},
     routing::{delete, get},
 };
@@ -10,7 +10,7 @@ use serde::{Deserialize, Serialize};
 use sqlx::SqlitePool;
 
 use crate::{
-    api_audit::{ApiAuditEntry, read_recent_audit_entries},
+    api_audit::ApiAuditEntry,
     app::AppState,
     auth::{
         forbid_bearer_token, generate_random_token, hash_token, require_admin,
@@ -18,7 +18,6 @@ use crate::{
     },
     error::{ApiError, ApiResult},
     operations::AdmittedMutation,
-    paths::SitePaths,
     storage::api_tokens::{
         AdminApiTokenSummary, MAX_ACTIVE_TOKENS_PER_USER, count_active_tokens_for_user,
         create_api_token, list_api_tokens, revoke_api_token,

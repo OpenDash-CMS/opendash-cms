@@ -22,7 +22,6 @@ impl SecretStore {
         Self { smtp_dir: dir }
     }
 
-    #[allow(dead_code)]
     pub fn for_auth_dir(dir: PathBuf) -> Self {
         Self { smtp_dir: dir }
     }
@@ -206,12 +205,10 @@ impl SecretStore {
 }
 
 impl AuthSecretStore {
-    #[allow(dead_code)]
     pub fn new(auth_dir: PathBuf) -> Self {
         Self(SecretStore::for_auth_dir(auth_dir))
     }
 
-    #[allow(dead_code)]
     pub fn write_totp_secret(&self, secret_b32: &str) -> ApiResult<SecretRef> {
         let decoded = opendash_core::totp::decode_base32(secret_b32)
             .map_err(|_| ApiError::bad_request("TOTP Base32 secret is invalid."))?;
@@ -231,7 +228,6 @@ impl AuthSecretStore {
             .write_secret_bytes(&bytes, MAX_AUTH_SECRET_FILE_BYTES)
     }
 
-    #[allow(dead_code)]
     pub fn read_totp_secret(&self, raw_ref: &str) -> ApiResult<Vec<u8>> {
         let buf = self
             .0
@@ -249,7 +245,6 @@ impl AuthSecretStore {
         Ok(decoded)
     }
 
-    #[allow(dead_code)]
     pub fn remove_totp_secret(&self, raw_ref: &str) {
         self.0.remove_secret_blob(raw_ref);
     }

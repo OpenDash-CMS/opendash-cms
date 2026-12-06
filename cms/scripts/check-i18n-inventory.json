@@ -1004,15 +1004,6 @@
       "source": "custom:"
     },
     {
-      "id": "539d73385a68ec03e8ec8969",
-      "disposition": "authored",
-      "reason": "This exact item.name is the name of a persisted taxonomy term selected or previewed here; term names are author content independent of Admin locale.",
-      "consumer": "cms/admin/src/studio/StudioSamplePickerBar.tsx:175",
-      "kind": "metadata-sink",
-      "source": "item.name",
-      "recommendation": "Preserve the term name; translate surrounding labels and taxonomy definition metadata separately."
-    },
-    {
       "id": "d95e834cde8c62c071205df7",
       "file": "cms/crates/opendash-engine/src/media/replace.rs",
       "kind": "rust-error",

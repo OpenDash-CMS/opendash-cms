@@ -886,7 +886,7 @@ async fn locale_registry_single_locale_rename_overlays_and_theme_options_e2e() {
         .await
         .unwrap();
     assert_eq!(act_v1.status(), StatusCode::OK);
-    let active_theme_etag = etag_version(&act_v1);
+    let _active_theme_etag = etag_version(&act_v1);
 
     // Assign default-locale slot header -> menu_id
     let slot_put = client

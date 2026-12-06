@@ -1,8 +1,7 @@
 use crate::l10n::host_extractors::{HostBytes, HostPath};
 use axum::{
     Json,
-    body::Bytes,
-    extract::{Path, Query, State, rejection::QueryRejection},
+    extract::{Query, State, rejection::QueryRejection},
     http::HeaderMap,
     response::{IntoResponse, Response},
 };

@@ -1,7 +1,7 @@
 # Spec 3: Dual Guest SDK (`AssemblyScript` & `opendash-plugin-sdk`) & Reference Examples — EGM Closure Verification (`#528`–`#530`, 2026-11-24)
 
 - **Design Spec:** [`docs/designs/plugin-dual-sdk-and-examples.md`](../designs/plugin-dual-sdk-and-examples.md)
-- **Drift Report:** [`.agents/research/2026-11-24_SPEC3_DUAL_SDK_DRIFT_REPORT.md`](../../.agents/research/2026-11-24_SPEC3_DUAL_SDK_DRIFT_REPORT.md) (Goldfish `e139fb38` đối chiếu `6bcd3d5` -> `1 Blocker · 1 Major · 4 Minor · 4 Nit`; sau các bản vá trước closure: **`PASS: 0 Blocker · 0 Major · 1 Minor · 1 Nit`**)
+- **Drift Report:** `.agents/research/2026-11-24_SPEC3_DUAL_SDK_DRIFT_REPORT.md` *(lịch sử `.agents/research/` trong Git)* (Goldfish `e139fb38` đối chiếu `6bcd3d5` -> `1 Blocker · 1 Major · 4 Minor · 4 Nit`; sau các bản vá trước closure: **`PASS: 0 Blocker · 0 Major · 1 Minor · 1 Nit`**)
 - **Merged Implementation PRs (`origin/main@6bcd3d5`):**
   - Slice S01 (`#528`): PR `#538` (`9d5c00373fdfd1c6203286cabaa367d4ef62349d`) — AssemblyScript SDK v1.1 (`-2` readback, `readEnvelope`, 15 Host Ops, 7 output helpers)
   - Slice S02 (`#529`): PR `#539` (`5e4c2fbc4efe174781f3851bc1f3aff00a4b6475`) — Rust Guest SDK `opendash-plugin-sdk` (`edition = "2024"`, `0` deps ngoài mới, `MockHost`, `export_plugin!`)

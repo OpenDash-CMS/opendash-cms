@@ -5,7 +5,7 @@
 - **Status:** Approved
 - **Approved By:** Owner
 - **Approval Evidence:** Owner in this chat, 2026-11-30: “ok, mình duyệt spec này, bạn triển khai giúp mình, nhớ kiểm thử kỹ phần chuyển dữ liệu cũ sang cấu trúc mới nhé”. Authorizes implementation and isolated verification, not live migration or merge.
-- **Goldfish Review:** Two scoped rounds completed, design critic + implementation readiness, 2026-11-30 against baseline `cfde2e819`. Findings and repairs: [review record](../../.agents/research/2026-11-30-direct-storage-goldfish.md). Final raw-backup CLI repair was author-checked after Round 2; no third independent review. No implementation verification is implied.
+- **Goldfish Review:** Two scoped rounds completed, design critic + implementation readiness, 2026-11-30 against baseline `cfde2e819`. Findings and repairs: review record *(lịch sử `.agents/research/` trong Git)*. Final raw-backup CLI repair was author-checked after Round 2; no third independent review. No implementation verification is implied.
 - **Baseline:** `origin/main@cfde2e819`, schema through `0068`.
 - **Migration reservation:** `0069_direct_package_and_calendar_media.sql`; reserved by this document and its SITEMAP entry. Do not create SQL while drafting. Recheck other feature reservations before implementation; do not renumber an already applied migration.
 - **Feature branch:** `feat/direct-site-storage`; one implementation PR after all slices.
@@ -590,4 +590,4 @@ Run one focused EGM drift pass before the feature PR; update docs indexing after
 
 ## Implementation evidence
 
-Feature code is committed on `feat/direct-site-storage`. The [verification record](../verification/2026-11-30-direct-storage.md) lists actual checks, migration/archive receipts, retained data and platform limits. The [focused drift report](../../.agents/research/2026-11-30_DRIFT_REPORT.md) records private-format choices, compatibility aliases and conservative embedded-path handling. These are as-built author notes for Owner review, not additional approval or a claim that the live site was migrated. The spec remains Approved pending the feature's review/merge gate.
+Feature code is committed on `feat/direct-site-storage`. The [verification record](../verification/2026-11-30-direct-storage.md) lists actual checks, migration/archive receipts, retained data and platform limits. The focused drift report *(lịch sử `.agents/research/` trong Git)* records private-format choices, compatibility aliases and conservative embedded-path handling. These are as-built author notes for Owner review, not additional approval or a claim that the live site was migrated. The spec remains Approved pending the feature's review/merge gate.

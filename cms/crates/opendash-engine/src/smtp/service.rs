@@ -59,7 +59,6 @@ impl SmtpService {
         )
     }
 
-    #[allow(dead_code)]
     pub fn with_sender_and_recovery(
         db: SqlitePool,
         secrets: SecretStore,

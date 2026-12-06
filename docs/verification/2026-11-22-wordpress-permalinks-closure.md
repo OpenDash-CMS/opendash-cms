@@ -4,7 +4,7 @@
 - **Audited Source:** `main@c05287a81a1f3ed6e2e741a355b40b6f84f62143` (contains S01–S03 merges through `c1cd643c7037032a35914e220a6ebd387542f6c8`)
 - **Release Binary SHA-256 (`cms/target/release/opendash`):** `620cc3868045d102cb6fc17c9d0da3b7022b8c65f6c2045a6045b6e457b8f833`
 - **Design Spec:** [WordPress-Style Permalinks (Phase 1)](../designs/wordpress-style-permalinks.md)
-- **Drift Audit:** [EGM Drift Report](../../.agents/research/2026-11-22_WORDPRESS_PERMALINKS_DRIFT_REPORT.md) (`egm-codebase-details` `aa99c02a-e803-4fbf-9432-c2fa62bc1817`, **`0 Blocker · 0 Major`**, 3 non-blocking Minor/closure items)
+- **Drift Audit:** EGM Drift Report *(lịch sử `.agents/research/` trong Git)* (`egm-codebase-details` `aa99c02a-e803-4fbf-9432-c2fa62bc1817`, **`0 Blocker · 0 Major`**, 3 non-blocking Minor/closure items)
 - **Related Issues & Merged PRs:**
   - `#478` (Slice S01 — Migration `0045`, WordPress Default Permalinks, `%category%`, `DynamicPattern`, Namespace Guards & Trailing Slash `301`): [PR #481](https://github.com/thientran2359/opendash-cms/pull/481) (`merge=9505a2ae3a1ff8833eafd6333c21389f97b4b6e3`, CI 3/3 `SUCCESS`)
   - `#479` (Slice S02 — `primary_category_term_id` Persistence, Auto-Clear & Opt-In `auto_unique_slug`): [PR #483](https://github.com/thientran2359/opendash-cms/pull/483) (`merge=cd5395a064968dc283b18e5b521a7f0640d4b640`, CI 3/3 `SUCCESS`)

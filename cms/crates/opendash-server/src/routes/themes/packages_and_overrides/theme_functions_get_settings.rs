@@ -321,13 +321,3 @@ pub async fn dev_sync(
     )
         .into_response())
 }
-
-mod hex {
-    pub fn encode(bytes: impl AsRef<[u8]>) -> String {
-        let mut out = String::with_capacity(bytes.as_ref().len() * 2);
-        for b in bytes.as_ref() {
-            out.push_str(&format!("{b:02x}"));
-        }
-        out
-    }
-}

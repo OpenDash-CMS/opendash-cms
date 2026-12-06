@@ -42,8 +42,6 @@ pub(super) use crate::plugin::host_ops::{
 
 pub(super) use crate::plugin::manifest::PluginManifest;
 
-pub(super) use crate::plugin::worker::IPC_STREAM_MAGIC;
-
 mod types;
 pub use types::*;
 mod host_read;
@@ -53,6 +51,6 @@ pub use host_read_ext::*;
 mod host_imports;
 pub use host_imports::*;
 mod runtime_exec;
-pub use runtime_exec::*;
 mod runtime_lifecycle;
+#[cfg(test)]
 pub use runtime_lifecycle::*;

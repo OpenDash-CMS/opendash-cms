@@ -7,7 +7,7 @@
 - **Author:** Orion / Elephant
 - **Created:** 2026-12-05
 - **Baseline:** `90c5808c3`
-- **Goldfish Review:** Round 1 (`egm-design`, `egm-codebase-details`, `egm-structural` · 2026-12-05 · `0` unresolved Blocker/Major · see [goldfish_review_report.md](reviews/universal-builder-blocks-and-ai-ux/goldfish_review_report.md))
+- **Goldfish Review:** Round 1 (`egm-design`, `egm-codebase-details`, `egm-structural` · 2026-12-05 · `0` unresolved Blocker/Major · see goldfish_review_report.md *(lịch sử review trong Git)*)
 - **Related Specs & ADRs:** [Spec B — Theme Builder Ergonomics & Seed](theme-builder-ergonomics-and-seed.md), [Spec A3 — Studio Interactive & Starter Blocks](studio-interactive-and-starter-blocks.md), [Package 1 — Open Theme, Content & Query Freedom](open-theme-content-and-query-freedom.md), [Agent API v1 & MCP v2](agent-api-v1-and-mcp-v2.md), [Unified Field Schema](../contracts/UNIFIED_FIELD_SCHEMA.md), [Core Foundation](../contracts/CORE_FOUNDATION.md), [ADR-0020](../decisions/ADR-0020-open-by-default-trusted-extensions.md)
 - **Migrations:** `0` (zero SQL schema changes; zero new `sqlite_schema` objects)
 - **New Dependencies:** `0` (zero new Rust crates or npm packages)

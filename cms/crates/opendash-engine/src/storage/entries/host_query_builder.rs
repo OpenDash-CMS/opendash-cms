@@ -1,6 +1,5 @@
 use super::*;
 use opendash_core::plugin::ContentListSort;
-use serde_json::Value;
 use sqlx::{QueryBuilder, Sqlite};
 
 #[derive(Debug, Clone)]

@@ -1,5 +1,3 @@
-use std::sync::Arc;
-
 use axum::{
     Json, Router,
     extract::{DefaultBodyLimit, Path, Query, State},
@@ -15,8 +13,6 @@ use crate::{
     app::AppState,
     auth::{require_api_scope, require_api_scope_for_mutation},
     config::RecoveryState,
-    hooks::HookDispatcher,
-    operations::AdmittedMutation,
     storage::{
         content::load_content_type_definition,
         entries as entry_storage,

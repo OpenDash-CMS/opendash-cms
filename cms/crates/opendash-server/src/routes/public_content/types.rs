@@ -3,10 +3,7 @@
 
 use super::*;
 
-pub(super) use std::{
-    collections::{BTreeMap, BTreeSet},
-    sync::Arc,
-};
+pub(super) use std::{collections::BTreeMap, sync::Arc};
 
 pub(super) use axum::{
     Extension,
@@ -90,7 +87,6 @@ pub struct ResolvedPublicHtml {
     pub canvas_layout: bool,
     pub theme_context: serde_json::Value,
     pub precompiled_shell: overrides::PrecompiledPublicShell,
-    pub(super) template_data: Option<template_data::OwnedPublicTemplateData>,
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -156,9 +152,8 @@ pub(super) async fn render_resolved_public_template_html_with_surface(
         }
     };
     let template_data::PreInspectedSurface {
-        url_policy,
+        url_policy: _,
         inspection,
-        cpt_schema: _,
     } = pre;
 
     if !inspection.has_shell_or_theme && matches!(&resolution, TemplateResolution::CoreFallback) {
@@ -170,7 +165,6 @@ pub(super) async fn render_resolved_public_template_html_with_surface(
             canvas_layout: true,
             theme_context: serde_json::Value::Null,
             precompiled_shell: overrides::PrecompiledPublicShell::default(),
-            template_data: None,
         });
     }
 
@@ -304,7 +298,6 @@ pub(super) async fn render_resolved_public_template_html_with_surface(
             canvas_layout: true,
             theme_context: context,
             precompiled_shell: inspection.precompiled_shell,
-            template_data: Some(owned_td),
         }),
         TemplateResolution::DbOverride(record) => {
             let canvas_layout = record.target.kind
@@ -345,7 +338,6 @@ pub(super) async fn render_resolved_public_template_html_with_surface(
                 canvas_layout,
                 theme_context: context,
                 precompiled_shell: inspection.precompiled_shell,
-                template_data: Some(owned_td),
             })
         }
         TemplateResolution::ActiveTheme { target_key, html } => {
@@ -388,7 +380,6 @@ pub(super) async fn render_resolved_public_template_html_with_surface(
                 ),
                 theme_context: context,
                 precompiled_shell: inspection.precompiled_shell,
-                template_data: Some(owned_td),
             })
         }
         TemplateResolution::PluginFallback {
@@ -432,7 +423,6 @@ pub(super) async fn render_resolved_public_template_html_with_surface(
                 canvas_layout: false,
                 theme_context: context,
                 precompiled_shell: inspection.precompiled_shell,
-                template_data: Some(owned_td),
             })
         }
     }

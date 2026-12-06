@@ -8,7 +8,7 @@
 **Baseline:** `origin/main@dbca3dab1`
 **Scope / Sequence:** Standalone (`feat/auth-reset-password-2fa-sessions`; 2-role `Admin` | `Editor` baseline)
 **Reserved Migration:** `0080_auth_email_sessions_reset_2fa.sql` (`+11` net compiled schema objects: 3 tables + 8 indexes; sequenced after `0076_customer_accounts`, `0077_plugin_jobs`, and PR `#698` `0078`–`0079`)
-**Goldfish Review:** 4-reviewer panel (`egm-structural`, `egm-design`, `egm-codebase-details`, `egm-implementation-readiness`) · Round 2 · 2026-12-05 · `PASS — 0 Blocker / 0 Major remaining` ([review report](reviews/auth-reset-password-2fa-sessions/goldfish_review_report.md))
+**Goldfish Review:** 4-reviewer panel (`egm-structural`, `egm-design`, `egm-codebase-details`, `egm-implementation-readiness`) · Round 2 · 2026-12-05 · `PASS — 0 Blocker / 0 Major remaining` (review report *(lịch sử review trong Git)*)
 
 ---
 

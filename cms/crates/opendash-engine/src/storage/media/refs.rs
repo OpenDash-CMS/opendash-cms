@@ -4,7 +4,7 @@ use opendash_core::content::EffectiveContentSchema;
 use serde_json::Value;
 use sqlx::SqlitePool;
 
-use super::queries::{find, valid_media_id};
+use super::queries::valid_media_id;
 use crate::error::{ApiError, ApiResult};
 
 pub fn collect_effective_media_ids(

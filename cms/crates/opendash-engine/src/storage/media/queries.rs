@@ -30,20 +30,6 @@ pub async fn find(db: &SqlitePool, id: &str) -> ApiResult<Option<MediaAsset>> {
 }
 
 #[allow(dead_code)]
-pub async fn find_any_state(db: &SqlitePool, id: &str) -> ApiResult<Option<MediaAsset>> {
-    Ok(sqlx::query_as::<_, MediaAsset>(
-        "SELECT *, id, COALESCE(content_sha256, id) AS content_sha256, kind, filename, title, alt_text, metadata_version, mime_type,
-                extension, byte_size, width, height, thumb_width, thumb_height, duration_ms,
-                video_codec, audio_codec, lifecycle_state, generation, version,
-                variants_ready_version, created_at, COALESCE(updated_at, created_at) AS updated_at
-          FROM media_assets WHERE id = ?",
-    )
-    .bind(id)
-    .fetch_optional(db)
-    .await?)
-}
-
-#[allow(dead_code)]
 pub async fn list(db: &SqlitePool, limit: i64, offset: i64) -> ApiResult<Vec<MediaAsset>> {
     list_filtered(db, None, limit, offset).await
 }

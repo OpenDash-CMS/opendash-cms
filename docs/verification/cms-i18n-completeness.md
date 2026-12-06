@@ -49,7 +49,7 @@ Restore catalog acceptance additionally passed on test-only checkpoint `4e74e104
 
 ## Goldfish
 
-[Independent implementation review and scoped closure](../designs/reviews/cms-i18n-completeness/code-review-summary.md). Reviewers inspected source only; coordinator supplied executable test evidence. Design review is separate from code review and Owner merge approval.
+Independent implementation review and scoped closure *(lịch sử review trong Git)*. Reviewers inspected source only; coordinator supplied executable test evidence. Design review is separate from code review and Owner merge approval.
 
 ## Performance investigation and qualification
 

@@ -7,7 +7,7 @@
 - **Author:** Nova / Elephant
 - **Created:** 2026-12-06
 - **Baseline:** `dbca3dab`
-- **Goldfish Review:** Round 1 scoped parallel review (`egm-design`, `egm-codebase-details`, `egm-structural` · 2026-12-06 · baseline `dbca3dab` · `0` unresolved Blocker/Major — see [goldfish_review_report.md](reviews/universal-builder-v2-bento-drawer-and-blocks/goldfish_review_report.md))
+- **Goldfish Review:** Round 1 scoped parallel review (`egm-design`, `egm-codebase-details`, `egm-structural` · 2026-12-06 · baseline `dbca3dab` · `0` unresolved Blocker/Major — see goldfish_review_report.md *(lịch sử review trong Git)*)
 - **Related Specs & ADRs:** [Universal Builder Blocks & AI UX (V1)](universal-builder-blocks-and-ai-ux.md), [Spec B — Theme Builder Ergonomics & Seed](theme-builder-ergonomics-and-seed.md), [Spec A3 — Studio Interactive & Starter Blocks](studio-interactive-and-starter-blocks.md), [Package 1 — Open Theme, Content & Query Freedom](open-theme-content-and-query-freedom.md), [Unified Field Schema](../contracts/UNIFIED_FIELD_SCHEMA.md), [Core Foundation](../contracts/CORE_FOUNDATION.md), [10 Stitch Demo Themes Catalog](../research/2026-12-06-ten-stitch-demo-themes.md)
 - **Migrations:** `0` (zero SQL schema changes; zero new `sqlite_schema` objects)
 - **New Dependencies:** `0` (zero new Rust crates or npm packages)

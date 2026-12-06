@@ -1,6 +1,5 @@
 use super::*;
 use crate::l10n::host_extractors::{HostPath, HostQuery};
-use axum::extract::{Path, Query};
 
 #[derive(Debug, Default, serde::Deserialize)]
 pub struct DeleteThemeQuery {

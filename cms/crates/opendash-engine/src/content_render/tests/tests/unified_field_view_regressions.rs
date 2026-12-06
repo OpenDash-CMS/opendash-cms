@@ -7,7 +7,7 @@ use opendash_core::content::{
 };
 use opendash_core::field_schema::{FieldRole, FieldSpec, FieldType, MediaFieldKind};
 use opendash_core::registry::{DeclarationState, OwnedDescriptor, ProviderStatus, ResourceOwner};
-use serde_json::{Value, json};
+use serde_json::json;
 use std::collections::BTreeMap;
 
 #[test]
