@@ -82,7 +82,11 @@ async fn static_feed_serves_from_site_root_with_etag_and_security_guards() {
         }
     }))
     .unwrap();
-    fs::write(feed_dir.join("items").join("self-host-hero.json"), &pkg_bytes).unwrap();
+    fs::write(
+        feed_dir.join("items").join("self-host-hero.json"),
+        &pkg_bytes,
+    )
+    .unwrap();
 
     let index_bytes = serde_json::to_vec(&json!({
         "schema_version": 1,
@@ -133,8 +137,16 @@ async fn static_feed_serves_from_site_root_with_etag_and_security_guards() {
         "/cloud-library/v1/%2e%2e/startup.log",
         "/cloud-library/v1/leak.json",
     ] {
-        let resp = client.get(format!("{}{blocked}", site.base)).send().await.unwrap();
-        assert_eq!(resp.status(), StatusCode::NOT_FOUND, "expected 404 for {blocked}");
+        let resp = client
+            .get(format!("{}{blocked}", site.base))
+            .send()
+            .await
+            .unwrap();
+        assert_eq!(
+            resp.status(),
+            StatusCode::NOT_FOUND,
+            "expected 404 for {blocked}"
+        );
     }
 
     // 3. Self-hosted CMS pointing OPENDASH_CLOUD_LIBRARY_URL at its own binary feed imports cleanly.
@@ -145,11 +157,18 @@ async fn static_feed_serves_from_site_root_with_etag_and_security_guards() {
     fs::create_dir_all(feed_dir2.join("items")).unwrap();
     fs::create_dir_all(feed_dir2.join("assets")).unwrap();
     fs::write(feed_dir2.join("assets").join("hero.webp"), &webp).unwrap();
-    fs::write(feed_dir2.join("items").join("self-host-hero.json"), &pkg_bytes).unwrap();
+    fs::write(
+        feed_dir2.join("items").join("self-host-hero.json"),
+        &pkg_bytes,
+    )
+    .unwrap();
     fs::write(feed_dir2.join("index.json"), &index_bytes).unwrap();
 
     let consumer = start_site(&[
-        ("OPENDASH_CLOUD_LIBRARY_URL", &format!("{}/cloud-library/v1/", feed_url_base.base)),
+        (
+            "OPENDASH_CLOUD_LIBRARY_URL",
+            &format!("{}/cloud-library/v1/", feed_url_base.base),
+        ),
         ("OPENDASH_CLOUD_LIBRARY_ALLOW_LOOPBACK", "1"),
     ])
     .await;

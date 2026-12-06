@@ -91,6 +91,9 @@ def run_e2e(binary):
                     _assert_surface_clean(page, api.base, path, errors, console_errors, bad_responses)
                     if path == '/templates':
                         expect(page.locator('[data-cloud-card]').first).to_be_visible(timeout=10000)
+                        assert page.locator('[data-cloud-card]').count() >= 24, (
+                            f'Expected >= 24 cloud cards on /templates, got {page.locator("[data-cloud-card]").count()}'
+                        )
 
                 expected_assets = {
                     '/themes/opendashcms-theme/assets/style.css',

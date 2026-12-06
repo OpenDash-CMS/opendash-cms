@@ -117,8 +117,10 @@ pub async fn serve_cloud_library_file(
             header::CACHE_CONTROL,
             HeaderValue::from_static(PUBLIC_CACHE_CONTROL),
         );
-        resp.headers_mut()
-            .insert(header::X_CONTENT_TYPE_OPTIONS, HeaderValue::from_static("nosniff"));
+        resp.headers_mut().insert(
+            header::X_CONTENT_TYPE_OPTIONS,
+            HeaderValue::from_static("nosniff"),
+        );
         if let Ok(etag_val) = HeaderValue::from_str(&etag) {
             resp.headers_mut().insert(header::ETAG, etag_val);
         }

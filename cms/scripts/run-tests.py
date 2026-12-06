@@ -255,6 +255,9 @@ def classify_changed_file(rel: str) -> tuple[set[str], set[str], bool, bool]:
     if path.startswith("cms/fixtures/opendashcms-site/"):
         return {"theme"}, set(), False, False
 
+    if path.startswith("cms/cloud-library/"):
+        return {"builder"}, set(), False, False
+
     if path.startswith("cms/fixtures/"):
         return {"ops", "content"}, set(), False, False
 
@@ -283,6 +286,7 @@ def classify_changed_file(rel: str) -> tuple[set[str], set[str], bool, bool]:
             ("theme/", {"theme"}),
             ("builder/", {"builder", "content"}),
             ("builder_blocks/", {"builder"}),
+            ("cloud_library/", {"builder"}),
             ("richtext/", {"builder", "content"}),
             ("content/", {"content"}),
             ("plugin/", {"plugin"}),
@@ -394,6 +398,7 @@ def classify_changed_file(rel: str) -> tuple[set[str], set[str], bool, bool]:
             "storage/builder.rs": {"builder"},
             "storage/page.rs": {"builder"},
             "storage/patterns.rs": {"builder"},
+            "storage/cloud_library.rs": {"builder"},
             "routes/builder.rs": {"builder"},
             "routes/patterns.rs": {"builder"},
             # Content, Entries & Taxonomy
@@ -493,6 +498,8 @@ def classify_changed_file(rel: str) -> tuple[set[str], set[str], bool, bool]:
             ("page/", {"builder", "theme"}),
             ("storage/builder/", {"builder"}),
             ("storage/page/", {"builder", "theme"}),
+            ("cloud_library/", {"builder"}),
+            ("routes/cloud_library/", {"builder"}),
             ("storage/content/", {"content"}),
             ("storage/entries/", {"content"}),
             ("storage/entry_lifecycle/", {"content", "plugin"}),

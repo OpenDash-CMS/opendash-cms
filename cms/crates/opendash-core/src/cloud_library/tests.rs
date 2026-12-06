@@ -100,7 +100,10 @@ fn package_validation_blocks_non_core_forbidden_and_leaked_media_ids() {
     ));
 
     // Builder V2 context-bound & site-chrome blocks (e.g. core/toc, core/breadcrumbs) must be rejected even in page templates
-    let cat_v2 = sample_catalog(&["core/section", "core/toc", "core/breadcrumbs"], Vec::new());
+    let cat_v2 = sample_catalog(
+        &["core/section", "core/toc", "core/breadcrumbs"],
+        Vec::new(),
+    );
     for forbidden_v2 in ["core/toc", "core/breadcrumbs"] {
         let v2_bad: CloudTemplatePackageRawV1 = serde_json::from_value(json!({
             "schema_version": 1,
