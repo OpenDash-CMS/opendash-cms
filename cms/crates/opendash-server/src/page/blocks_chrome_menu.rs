@@ -290,8 +290,7 @@ pub(super) fn render_menu_block(
             };
             let close_icon =
                 register_core_icon_in_budget(budget, "x", Some("w-4 h-4"))?.unwrap_or_default();
-            let drawer_items =
-                render_menu_items_html(&menu.items, max_depth, 1, true, item_style);
+            let drawer_items = render_menu_items_html(&menu.items, max_depth, 1, true, item_style);
             let desk_ul_cls = format!(
                 "hidden md:flex md:flex-row md:items-center list-none p-0 {}",
                 justify.join(" "),

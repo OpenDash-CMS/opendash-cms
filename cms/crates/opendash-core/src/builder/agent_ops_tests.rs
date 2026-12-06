@@ -96,13 +96,13 @@ fn build_outline_summarizes_universal_core_blocks() {
                 "core/spec-list",
                 json!({ "variant": "menu", "items": [{ "label": "Espresso" }] }),
             ),
-            mk("b11", "core/toc", json!({ "title": "Contents", "max_level": "h2" })),
-            mk("b12", "core/embed", json!({ "title": "Product Tour" })),
             mk(
-                "b13",
-                "core/countdown",
-                json!({ "label": "Release Day" }),
+                "b11",
+                "core/toc",
+                json!({ "title": "Contents", "max_level": "h2" }),
             ),
+            mk("b12", "core/embed", json!({ "title": "Product Tour" })),
+            mk("b13", "core/countdown", json!({ "label": "Release Day" })),
         ],
     };
     let outline = build_outline(&doc);

@@ -235,7 +235,7 @@ Tất cả icon mới cần dùng (`"play"`, `"list"`) được bổ sung vào `
    - `cms/crates/opendash-server/src/page/blocks_leaf_actions.rs` *(new)*, `cms/crates/opendash-server/src/page/{mod.rs,blocks_leaf.rs,blocks_leaf_content.rs,blocks_chrome.rs,blocks_chrome_menu.rs,blocks_interactive.rs,blocks_popup.rs,blocks_runtime.rs}`
    - `cms/admin/src/public-blocks/popup.js` *(rebuild chung ở S03)*
 3. **S03 — 5 Universal Core Blocks (`54 → 59`), Icons, Sanitizers, Micro-JS & Final CSS/JS Bundles:**
-   - `cms/crates/opendash-core/src/{icons.rs,icons/tests.rs,richtext/sanitizer.rs,builder/validation/checks.rs,builder/validation/mod.rs}`
+   - `cms/crates/opendash-core/src/{icons.rs,icons/tests.rs,richtext/sanitizer.rs,builder/validation/checks.rs,builder/validation/mod.rs,builder/validation/types.rs}`, `cms/admin/src/fields/icons.ts`
    - `cms/crates/opendash-server/src/builtin_blocks/{pricing-card,spec-list}/{block.json,render.html}` *(new)*
    - `cms/crates/opendash-server/src/builtin_blocks/{toc,embed,countdown}/block.json` *(new)*
    - `cms/crates/opendash-server/src/page/blocks_embed_toc.rs` *(new)*, `cms/crates/opendash-server/src/page/{mod.rs,blocks_leaf.rs,blocks_runtime.rs}`
@@ -246,8 +246,9 @@ Tất cả icon mới cần dùng (`"play"`, `"list"`) được bổ sung vào `
 4. **S04 — Registry (`59`), Media/SEO/Outline Extractors, AI Docs, L10n & Portable Skills Kit:**
    - `cms/crates/opendash-server/src/storage/page/{types.rs,tests/s02_block_registry_tests.rs}`
    - `cms/crates/opendash-core/src/{schemas.rs,builder_blocks/tokens/refs.rs,seo/extract_blocks.rs,builder/agent_ops.rs,builder/agent_ops_tests.rs,builder/tests/tests/suite_02.rs}`
-   - `cms/crates/opendash-server/src/{storage/builder/mutations_and_save.rs,storage/builder/patterns_and_refs.rs,l10n/metadata_benchmark_tests.rs}`
+   - `cms/crates/opendash-server/src/{storage/builder/mutations_and_save.rs,storage/builder/patterns_and_refs.rs,l10n/metadata_benchmark_tests.rs,routes/mcp_http/block_digest.rs}`
    - `cms/crates/opendash-server/tests/builder/{interactive_blocks_test.rs,studio_template_blocks.rs,studio_unified_ast.rs}`
+  - `cms/crates/opendash-server/tests/theme/chrome_cache_icons.rs`
    - `cms/l10n/{opendash.pot,vi.po}`, `.agents/skills/{README.md,opendash-theme-authoring/SKILL.md,opendash-theme-authoring/references/studio-blocks-catalog.md,opendash-stitch-to-theme/SKILL.md,opendash-stitch-to-theme/references/ia-mapping-matrix.md}`, `cms/packages/opendash-theme-kit/{README.md,rules/AGENTS.md}`
 5. **S05 — Unit Tests & Chrome Playwright E2E:**
    - `cms/admin/scripts/test-public-blocks-js.mjs`
@@ -302,7 +303,8 @@ Tất cả icon mới cần dùng (`"play"`, `"list"`) được bổ sung vào `
 - **Goal:** Bổ sung icon `"play"`/`"list"`, hardening `sanitize_richtext` (`data-od-*`), bổ sung 5 block phổ quát mới (`pricing-card`, `spec-list`, `toc`, `embed`, `countdown`), 4 module micro-JS nhỏ gọn, refactor `dom.js` và rebuild sạch các asset bundle cuối.
 - **Dependencies:** `S01`, `S02`.
 - **File Ownership:**
-  - `cms/crates/opendash-core/src/{icons.rs,icons/tests.rs,richtext/sanitizer.rs,builder/validation/checks.rs,builder/validation/mod.rs}`
+  - `cms/crates/opendash-core/src/{icons.rs,icons/tests.rs,richtext/sanitizer.rs,builder/validation/checks.rs,builder/validation/mod.rs,builder/validation/types.rs}`
+  - `cms/admin/src/fields/icons.ts`
   - `cms/crates/opendash-server/src/builtin_blocks/{pricing-card,spec-list}/{block.json,render.html}` *(new)*
   - `cms/crates/opendash-server/src/builtin_blocks/{toc,embed,countdown}/block.json` *(new)*
   - `cms/crates/opendash-server/src/page/blocks_embed_toc.rs` *(new)*
@@ -328,8 +330,9 @@ Tất cả icon mới cần dùng (`"play"`, `"list"`) được bổ sung vào `
 - **File Ownership:**
   - `cms/crates/opendash-server/src/storage/page/{types.rs,tests/s02_block_registry_tests.rs}`
   - `cms/crates/opendash-core/src/{schemas.rs,builder_blocks/tokens/refs.rs,seo/extract_blocks.rs,builder/agent_ops.rs,builder/agent_ops_tests.rs,builder/tests/tests/suite_02.rs}`
-  - `cms/crates/opendash-server/src/{storage/builder/mutations_and_save.rs,storage/builder/patterns_and_refs.rs,l10n/metadata_benchmark_tests.rs}`
+  - `cms/crates/opendash-server/src/{storage/builder/mutations_and_save.rs,storage/builder/patterns_and_refs.rs,l10n/metadata_benchmark_tests.rs,routes/mcp_http/block_digest.rs}`
   - `cms/crates/opendash-server/tests/builder/{interactive_blocks_test.rs,studio_template_blocks.rs,studio_unified_ast.rs}`
+  - `cms/crates/opendash-server/tests/theme/chrome_cache_icons.rs`
   - `cms/l10n/{opendash.pot,vi.po}`
   - `.agents/skills/{README.md,opendash-theme-authoring/SKILL.md,opendash-theme-authoring/references/studio-blocks-catalog.md,opendash-stitch-to-theme/SKILL.md,opendash-stitch-to-theme/references/ia-mapping-matrix.md}`
   - `cms/packages/opendash-theme-kit/{README.md,rules/AGENTS.md}`

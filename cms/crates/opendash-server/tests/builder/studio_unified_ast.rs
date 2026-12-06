@@ -75,6 +75,11 @@ const CORE_DIRS: &[&str] = &[
     "archive-loop",
     "loop-item",
     "archive-pagination",
+    "pricing-card",
+    "spec-list",
+    "toc",
+    "embed",
+    "countdown",
 ];
 
 pub(super) struct Site(Child, PathBuf, pub(super) String);

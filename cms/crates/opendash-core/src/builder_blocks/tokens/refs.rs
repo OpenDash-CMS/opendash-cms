@@ -235,7 +235,7 @@ pub(crate) fn extract_block_refs_impl(
         }
         if inactive_depth == 0 {
             let mut collected = schema.collect_media_ids(&p.props);
-            if tag == "core/video"
+            if matches!(tag, "core/video" | "core/embed")
                 && let Some(poster) = p
                     .props
                     .get("poster")

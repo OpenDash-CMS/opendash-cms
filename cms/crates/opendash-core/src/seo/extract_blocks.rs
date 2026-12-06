@@ -290,7 +290,10 @@ fn extract_block_node(doc: &mut SeoAnalysisDocument, node: &Value, props: &Value
                 push_image(
                     doc,
                     Some(id.into()),
-                    props.get("title").and_then(Value::as_str).map(str::to_owned),
+                    props
+                        .get("title")
+                        .and_then(Value::as_str)
+                        .map(str::to_owned),
                     p,
                 );
             }

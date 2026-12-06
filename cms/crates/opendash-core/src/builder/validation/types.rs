@@ -276,9 +276,9 @@ pub fn sanitize_public_embed_url(raw: &str) -> Option<String> {
     let trimmed = raw.trim();
     if trimmed.is_empty()
         || trimmed.len() > 2048
-        || trimmed
-            .chars()
-            .any(|ch| ch.is_whitespace() || ch.is_control() || matches!(ch, '\\' | '<' | '>' | '"' | '\''))
+        || trimmed.chars().any(|ch| {
+            ch.is_whitespace() || ch.is_control() || matches!(ch, '\\' | '<' | '>' | '"' | '\'')
+        })
     {
         return None;
     }
@@ -296,8 +296,7 @@ pub fn sanitize_public_embed_url(raw: &str) -> Option<String> {
     };
     if host.is_empty()
         || !host.contains('.')
-        || host.parse::<std::net::Ipv4Addr>().is_ok()
-        || host.parse::<std::net::Ipv6Addr>().is_ok()
+        || !matches!(url::Host::parse(&host), Ok(url::Host::Domain(_)))
         || matches!(host.as_str(), "localhost" | "0.0.0.0")
         || host.ends_with(".localhost")
         || host.ends_with(".local")

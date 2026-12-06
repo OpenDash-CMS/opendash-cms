@@ -256,7 +256,9 @@ pub(super) fn render_countdown(
     let unit_cls = match variant {
         "minimal" => "px-2 py-1 text-center",
         "pills" => "rounded-full border border-od-border bg-od-surface px-4 py-2 text-center",
-        _ => "rounded-od-card border border-od-border bg-od-surface px-4 py-3 min-w-16 text-center shadow-xs",
+        _ => {
+            "rounded-od-card border border-od-border bg-od-surface px-4 py-3 min-w-16 text-center shadow-xs"
+        }
     };
     let (mar_tw, mar_fb) = spacing_classes_or_attr(fields, &node.props, "margin");
     let mut cls = vec![
