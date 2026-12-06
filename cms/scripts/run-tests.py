@@ -952,11 +952,23 @@ def canonical_tmpdir_env(base_env: dict[str, str], platform: str | None = None) 
     return env
 
 
+def default_nextest_threads(base_env: dict[str, str] | os._Environ[str] | None = None) -> str:
+    """Cap nextest concurrent test processes to avoid 12x Tokio oversubscription."""
+    env = base_env if base_env is not None else os.environ
+    explicit = str(env.get("NEXTEST_TEST_THREADS", "")).strip()
+    if explicit:
+        return explicit
+    cpus = os.cpu_count() or 4
+    return str(min(6, max(4, cpus // 2)))
+
+
 def test_runner_env(base_env: dict[str, str], platform: str | None = None) -> dict[str, str]:
     """Build subprocess environment with canonical TMPDIR and bounded default parallelism."""
     env = canonical_tmpdir_env(base_env, platform=platform)
     if not env.get("RUST_TEST_THREADS", "").strip():
         env["RUST_TEST_THREADS"] = "4"
+    if not env.get("TOKIO_WORKER_THREADS", "").strip():
+        env["TOKIO_WORKER_THREADS"] = "2"
     return env
 
 
@@ -1010,9 +1022,29 @@ def _nextest_unit_filter_expr(unit_filters: tuple[str, ...]) -> str:
 
 
 def build_nextest_commands(
-    plan: SelectionPlan, release: bool, test_filter: str | None = None
+    plan: SelectionPlan,
+    release: bool,
+    test_filter: str | None = None,
+    test_threads: str | int | None = None,
 ) -> list[list[str]]:
-    base = ["cargo", "nextest", "run", "--manifest-path", str(CARGO_MANIFEST), "--locked"]
+    threads = str(test_threads) if test_threads is not None else default_nextest_threads()
+    base = [
+        "cargo",
+        "nextest",
+        "run",
+        "--manifest-path",
+        str(CARGO_MANIFEST),
+        "--locked",
+        "--cargo-quiet",
+        "--cargo-quiet",
+        "--show-progress=none",
+        "--status-level",
+        "fail",
+        "--failure-output",
+        "immediate-final",
+        "-j",
+        threads,
+    ]
     if release:
         base.append("--release")
 
@@ -1277,12 +1309,15 @@ class RunTestsSelfTest(unittest.TestCase):
     def test_runner_env_defaults_rust_test_threads_to_4(self) -> None:
         env = test_runner_env({"TMPDIR": "/private/tmp"}, platform="linux")
         self.assertEqual(env["RUST_TEST_THREADS"], "4")
+        self.assertEqual(env["TOKIO_WORKER_THREADS"], "2")
 
     def test_runner_env_preserves_explicit_rust_test_threads(self) -> None:
         env = test_runner_env(
-            {"TMPDIR": "/private/tmp", "RUST_TEST_THREADS": "8"}, platform="linux"
+            {"TMPDIR": "/private/tmp", "RUST_TEST_THREADS": "8", "TOKIO_WORKER_THREADS": "4"},
+            platform="linux",
         )
         self.assertEqual(env["RUST_TEST_THREADS"], "8")
+        self.assertEqual(env["TOKIO_WORKER_THREADS"], "4")
 
     def test_modular_subdirectories_route_without_escalating_to_all(self) -> None:
         all_tests = discover_integration_tests()
@@ -1498,9 +1533,13 @@ class RunTestsSelfTest(unittest.TestCase):
         plan = build_plan_from_files(
             ["cms/crates/opendash-server/src/routes/revisions/list.rs"], all_tests
         )
-        cmds = build_nextest_commands(plan, release=False, test_filter="revisions")
+        cmds = build_nextest_commands(plan, release=False, test_filter="revisions", test_threads=6)
         self.assertEqual(cmds[0][:5], ["cargo", "nextest", "run", "--manifest-path", str(CARGO_MANIFEST)])
         srv = next(c for c in cmds if "opendash-server" in c)
+        self.assertIn("-j", srv)
+        self.assertEqual(srv[srv.index("-j") + 1], "6")
+        self.assertIn("--failure-output", srv)
+        self.assertEqual(srv.count("--cargo-quiet"), 2)
         self.assertIn("--bin", srv)
         self.assertIn("opendash", srv)
         self.assertIn("--test", srv)
@@ -1508,6 +1547,15 @@ class RunTestsSelfTest(unittest.TestCase):
         expr = srv[srv.index("-E") + 1]
         self.assertIn('test(~"revisions")', expr)
         self.assertIn("binary(=opendash)", expr)
+
+    def test_default_nextest_threads_bounds_cpu_count(self) -> None:
+        with patch("os.cpu_count", return_value=12):
+            self.assertEqual(default_nextest_threads({}), "6")
+        with patch("os.cpu_count", return_value=24):
+            self.assertEqual(default_nextest_threads({}), "6")
+        with patch("os.cpu_count", return_value=4):
+            self.assertEqual(default_nextest_threads({}), "4")
+        self.assertEqual(default_nextest_threads({"NEXTEST_TEST_THREADS": "3"}), "3")
 
     def test_windows_tmpdir_canonicalizes_temp_and_tmp(self) -> None:
         with patch("os.path.realpath", side_effect=lambda p: p.replace("~1", "_LONG")) as resolve:
@@ -1670,7 +1718,12 @@ def main(argv: list[str] | None = None) -> int:
         print(f"ERROR: {err}", file=sys.stderr)
         return 2
     commands = (
-        build_nextest_commands(plan, release=args.release, test_filter=args.filter)
+        build_nextest_commands(
+            plan,
+            release=args.release,
+            test_filter=args.filter,
+            test_threads=default_nextest_threads(os.environ),
+        )
         if runner == "nextest"
         else build_cargo_commands(plan, release=args.release, test_filter=args.filter)
     )
@@ -1727,7 +1780,7 @@ def main(argv: list[str] | None = None) -> int:
         started = time.monotonic()
         for cmd in commands:
             printable = " ".join(cmd)
-            print(f"\n> {printable}")
+            print(f"\n> {printable}", flush=True)
             if args.dry_run:
                 continue
             step_start = time.monotonic()
