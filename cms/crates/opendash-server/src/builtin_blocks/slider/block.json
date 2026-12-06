@@ -84,6 +84,21 @@
         "show_dots": true,
         "loop": false
       }
+    },
+    {
+      "key": "carousel_5",
+      "title": "5-Item Carousel",
+      "icon": "sparkles",
+      "props": {
+        "slides_per_view": {
+          "desktop": "5",
+          "tablet": "3",
+          "mobile": "1"
+        },
+        "show_arrows": true,
+        "show_dots": false,
+        "loop": false
+      }
     }
   ],
   "fields": [
@@ -104,6 +119,18 @@
         {
           "value": "3",
           "label": "3 slide"
+        },
+        {
+          "value": "4",
+          "label": "4 slides"
+        },
+        {
+          "value": "5",
+          "label": "5 slides"
+        },
+        {
+          "value": "6",
+          "label": "6 slides"
         }
       ],
       "default": "1"

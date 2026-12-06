@@ -8,9 +8,8 @@ use serde_json::Value;
 
 use super::{
     blocks_layout::NativeParentInfo,
-    blocks_leaf_content::{
-        LeafOptionEnv, render_badge, render_button, render_divider, render_heading, render_text,
-    },
+    blocks_leaf_actions::{render_badge, render_button},
+    blocks_leaf_content::{LeafOptionEnv, render_divider, render_heading, render_text},
     render::escape_html,
     root_wrapper::{RootAttrs, apply_single_root_wrapper},
 };
@@ -241,7 +240,7 @@ pub(super) fn render_native_leaf(
     budget: &mut RenderBudget,
 ) -> ApiResult<Option<String>> {
     match node.block_id.as_str() {
-        "core/heading" => Ok(Some(render_heading(node))),
+        "core/heading" => Ok(Some(render_heading(node, fields))),
         "core/text" => render_text(
             node,
             hydration_media,

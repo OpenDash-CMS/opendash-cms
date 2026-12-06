@@ -212,6 +212,7 @@ pub(super) fn render_menu_block(
     scope: &str,
     td: Option<&TemplateRenderData<'_>>,
     l10n: &CoreL10n,
+    in_popup: bool,
     is_preview: bool,
     budget: &mut RenderBudget,
 ) -> Result<Option<String>, &'static str> {
@@ -244,6 +245,7 @@ pub(super) fn render_menu_block(
     )
     .unwrap_or(2);
     let mobile_drawer = bool_prop(&node.props, "mobile_drawer", true);
+    let mobile_style = str_prop(&node.props, "mobile_style", "inline");
     let mobile_trigger = str_prop(&node.props, "mobile_trigger", "icon_and_label");
     let item_style = str_prop(&node.props, "item_style", "plain");
     let is_vertical = layout == "vertical";
@@ -262,13 +264,8 @@ pub(super) fn render_menu_block(
     }
 
     if mobile_drawer {
-        let toggle_id = format!("od-mt-{scope}-{}", node.id);
         let menu_icon =
             register_core_icon_in_budget(budget, "menu", Some("w-5 h-5"))?.unwrap_or_default();
-        let ul_cls = format!(
-            "hidden peer-checked:flex flex-col md:flex md:flex-row md:items-center list-none p-0 {}",
-            justify.join(" "),
-        );
         let trigger_label = if mobile_trigger == "icon_only" {
             format!(
                 "<span class=\"sr-only\">{}</span>",
@@ -282,6 +279,41 @@ pub(super) fn render_menu_block(
         } else {
             "px-3 py-2"
         };
+        if matches!(mobile_style, "drawer_right" | "drawer_left") && !in_popup && !is_preview {
+            budget.needs_blocks_js = true;
+            let drawer_id = format!("od-menu-{scope}-{}", node.id);
+            let dlg_id = format!("od-menu-dlg-{scope}-{}", node.id);
+            let pos = if mobile_style == "drawer_left" {
+                "left"
+            } else {
+                "right"
+            };
+            let close_icon =
+                register_core_icon_in_budget(budget, "x", Some("w-4 h-4"))?.unwrap_or_default();
+            let drawer_items =
+                render_menu_items_html(&menu.items, max_depth, 1, true, item_style);
+            let desk_ul_cls = format!(
+                "hidden md:flex md:flex-row md:items-center list-none p-0 {}",
+                justify.join(" "),
+            );
+            return Ok(Some(format!(
+                "<nav class=\"{}\" aria-label=\"{}\"><button type=\"button\" data-od-popup-trigger=\"{}\" aria-label=\"{}\" class=\"inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center gap-2 rounded-lg border border-od-border {trigger_pad} text-sm font-medium md:hidden\">{menu_icon}{trigger_label}</button><ul class=\"{desk_ul_cls}\" style=\"gap:var(--od-menu-gap,16px);\">{items_html}</ul><dialog id=\"{}\" class=\"od-popup-dialog md:hidden\" style=\"--od-popup-w:22rem;\" data-od-popup-dialog=\"{}\" data-od-menu-drawer=\"1\" data-od-popup-pos=\"{pos}\" data-od-popup-full-h=\"true\" data-od-popup-backdrop=\"blur\" data-od-popup-radius=\"none\" data-od-popup-backdrop-close=\"true\" data-od-popup-hash=\"false\" closedby=\"any\" aria-modal=\"true\" aria-label=\"{}\"><div class=\"od-popup-surface p-5\"><div class=\"mb-4 flex items-center justify-between gap-3 border-b border-od-border pb-3\"><span class=\"text-sm font-semibold\">{}</span><button type=\"button\" class=\"inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg border border-od-border text-od-text cursor-pointer\" data-od-popup-close aria-label=\"{}\">{close_icon}</button></div><ul class=\"flex flex-col gap-3 list-none p-0\">{drawer_items}</ul></div></dialog></nav>",
+                nav_cls.join(" "),
+                escape_html(&menu.title),
+                escape_html(&drawer_id),
+                escape_html(l10n.menu_toggle.as_ref()),
+                escape_html(&dlg_id),
+                escape_html(&drawer_id),
+                escape_html(&menu.title),
+                escape_html(&menu.title),
+                escape_html(l10n.popup_close.as_ref()),
+            )));
+        }
+        let toggle_id = format!("od-mt-{scope}-{}", node.id);
+        let ul_cls = format!(
+            "hidden peer-checked:flex flex-col md:flex md:flex-row md:items-center list-none p-0 {}",
+            justify.join(" "),
+        );
         return Ok(Some(format!(
             "<nav class=\"{}\" aria-label=\"{}\"><input type=\"checkbox\" id=\"{}\" class=\"peer sr-only\" aria-hidden=\"true\"><label for=\"{}\" role=\"button\" aria-label=\"{}\" class=\"inline-flex cursor-pointer items-center gap-2 rounded-lg border border-od-border {trigger_pad} text-sm font-medium md:hidden\">{menu_icon}{trigger_label}</label><ul class=\"{ul_cls}\" style=\"gap:var(--od-menu-gap,16px);\">{items_html}</ul></nav>",
             nav_cls.join(" "),
