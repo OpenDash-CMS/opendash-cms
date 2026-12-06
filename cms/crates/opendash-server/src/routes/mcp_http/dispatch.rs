@@ -15,7 +15,10 @@ use crate::{
     },
 };
 
-use super::{tools_contact, tools_content, tools_design, tools_plugin, tools_site, tools_theme};
+use super::{
+    tools_contact, tools_content, tools_design, tools_plugin, tools_plugin_ops, tools_site,
+    tools_theme,
+};
 
 pub(super) fn ok_text(text: String) -> Value {
     json!({
@@ -219,13 +222,19 @@ pub fn list_http_tools_json() -> Value {
             tool("list_plugins", "List installed and folder plugins.", json!({}), vec![]),
             tool("create_plugin", "Scaffold a new folder plugin (requires plugin_code:write).", json!({ "slug": { "type": "string" }, "name": { "type": "string" }, "description": { "type": "string" }, "template": { "type": "string" } }), vec!["slug"]),
             tool("list_plugin_files", "List source files in a plugin folder.", json!({ "slug": { "type": "string" } }), vec!["slug"]),
-            tool("read_plugin_file", "Read a UTF-8 plugin source file and its ETag.", json!({ "slug": { "type": "string" }, "path": { "type": "string" } }), vec!["slug", "path"]),
-            tool("write_plugin_file", "Create or update a plugin source file such as manifest.json or plugin.js (requires plugin_code:write).", json!({ "slug": { "type": "string" }, "path": { "type": "string" }, "content": { "type": "string" } }), vec!["slug", "path", "content"]),
-            tool("write_plugin_files", "Atomically write or delete multiple plugin files and sync metadata (requires plugin_code:write).", json!({ "slug": { "type": "string" }, "files": { "type": "array" } }), vec!["slug", "files"]),
+            tool("read_plugin_file", "Read a plugin source file (UTF-8 or base64 for assets/*) and its ETag.", json!({ "slug": { "type": "string" }, "path": { "type": "string" }, "encoding": { "type": "string", "enum": ["utf8", "base64"] } }), vec!["slug", "path"]),
+            tool("write_plugin_file", "Create or update a plugin source or Schema-4 asset file (content or content_base64 <= 2.5 MiB).", json!({ "slug": { "type": "string" }, "path": { "type": "string" }, "content": { "type": "string" }, "content_base64": { "type": "string" } }), vec!["slug", "path"]),
+            tool("write_plugin_files", "Atomically write or delete multiple plugin files and sync metadata (supports content_base64 for assets/*).", json!({ "slug": { "type": "string" }, "files": { "type": "array" } }), vec!["slug", "files"]),
             tool("delete_plugin_file", "Delete a non-essential plugin source file (requires plugin_code:write).", json!({ "slug": { "type": "string" }, "path": { "type": "string" } }), vec!["slug", "path"]),
             tool("validate_plugin", "Validate a folder plugin manifest and JS entrypoint on disk.", json!({ "slug": { "type": "string" } }), vec!["slug"]),
             tool("reload_plugin", "Reload, resync, and evict warm workers for a folder plugin (requires plugin_code:write).", json!({ "slug": { "type": "string" } }), vec!["slug"]),
-            tool("toggle_plugin", "Enable or disable a plugin (requires plugin_code:write).", json!({ "slug": { "type": "string" }, "enabled": { "type": "boolean" } }), vec!["slug", "enabled"])
+            tool("toggle_plugin", "Enable or disable a plugin (requires plugin_code:write).", json!({ "slug": { "type": "string" }, "enabled": { "type": "boolean" } }), vec!["slug", "enabled"]),
+            tool("get_plugin_settings", "Read plugin settings snapshot with redacted secrets (requires Admin + site:read).", json!({ "slug": { "type": "string" } }), vec!["slug"]),
+            tool("update_plugin_settings", "Update plugin settings with explicit CAS version (requires Admin + plugin_code:write).", json!({ "slug": { "type": "string" }, "version": { "type": "integer" }, "values": { "type": "object" } }), vec!["slug", "version", "values"]),
+            tool("list_plugin_logs", "List runtime owner logs for an installed plugin (requires Admin + site:read).", json!({ "slug": { "type": "string" }, "limit": { "type": "integer" } }), vec!["slug"]),
+            tool("list_plugin_jobs", "List background jobs for an installed plugin (requires Admin + site:read).", json!({ "slug": { "type": "string" }, "status": { "type": "string", "enum": ["pending", "running", "succeeded", "failed"] } }), vec!["slug"]),
+            tool("retry_plugin_job", "Retry a pending or failed plugin background job (requires Admin + plugin_code:write).", json!({ "slug": { "type": "string" }, "job_id": { "type": "string" } }), vec!["slug", "job_id"]),
+            tool("run_plugin_action", "Execute a non-lifecycle plugin action (blocks content_restore/content_purge; requires Admin + plugin_code:write).", json!({ "slug": { "type": "string" }, "action": { "type": "string" }, "input": { "type": "object" } }), vec!["slug", "action"])
         ]
     }))
 }
@@ -265,6 +274,10 @@ pub async fn call_http_tool(
         | "write_plugin_file" | "write_plugin_files" | "delete_plugin_file" | "validate_plugin"
         | "reload_plugin" | "toggle_plugin" => {
             tools_plugin::handle(name, args, state, headers).await
+        }
+        "get_plugin_settings" | "update_plugin_settings" | "list_plugin_logs"
+        | "list_plugin_jobs" | "retry_plugin_job" | "run_plugin_action" => {
+            tools_plugin_ops::handle(name, args, state, headers).await
         }
         "docs_get" => ok_text(ai_docs_markdown().to_string()),
         "schema_get" => {

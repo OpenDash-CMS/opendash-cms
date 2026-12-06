@@ -43,6 +43,10 @@ pub fn router() -> Router<AppState> {
                 .layer(DefaultBodyLimit::max(MAX_THEME_FILE_HTTP_BODY_BYTES)),
         )
         .route(
+            "/api/v1/themes/{slug}/assets/{*path}",
+            get(super::themes_files::read_asset),
+        )
+        .route(
             "/api/v1/themes/{slug}/files/{*path}",
             get(super::themes_files::read_file)
                 .put(super::themes_files::put_file)

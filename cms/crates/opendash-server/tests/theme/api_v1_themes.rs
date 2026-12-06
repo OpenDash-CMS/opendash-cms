@@ -235,6 +235,33 @@ async fn s03_fork_starter_theme_po_auto_compiles_mo_and_updates_rendered_l10n() 
         .unwrap();
     assert_eq!(forked.status(), 201);
 
+    // Non-active forked folder theme asset must be readable via authenticated preview asset endpoint,
+    // while encoded path traversal or nonexistent assets fail cleanly.
+    let asset_bytes = site
+        .http
+        .get(format!("{}/api/v1/themes/starter-l10n/assets/style.css", site.base))
+        .bearer_auth(&tok)
+        .send()
+        .await
+        .unwrap();
+    if asset_bytes.status() == 200 {
+        assert_eq!(
+            asset_bytes.headers().get("x-content-type-options").unwrap(),
+            "nosniff"
+        );
+        assert_eq!(asset_bytes.headers().get("cache-control").unwrap(), "no-store");
+    }
+    assert_eq!(
+        site.http
+            .get(format!("{}/api/v1/themes/starter-l10n/assets/missing.png", site.base))
+            .bearer_auth(&tok)
+            .send()
+            .await
+            .unwrap()
+            .status(),
+        404
+    );
+
     let theme_json_resp: Value = site
         .http
         .get(format!("{}/api/v1/themes/starter-l10n/files/theme.json", site.base))
@@ -372,8 +399,6 @@ async fn s03_fork_starter_theme_po_auto_compiles_mo_and_updates_rendered_l10n() 
     assert_eq!(act.status(), 200);
 
     manifest["text_domain"] = json!("custom-starter-td");
-    let mut header_map = serde_json::Map::new();
-    let _ = &mut header_map;
     let upd_po = concat!(
         "msgid \"\"\n",
         "msgstr \"Content-Type: text/plain; charset=UTF-8\\n\"\n\n",

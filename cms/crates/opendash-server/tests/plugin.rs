@@ -44,6 +44,8 @@ mod plugin_e2e;
 mod render_hooks_cache;
 #[path = "plugin/revisions.rs"]
 mod revisions;
+#[path = "plugin/remote_ops_and_assets.rs"]
+mod remote_ops_and_assets;
 #[path = "plugin/taxonomy_bridge.rs"]
 mod taxonomy_bridge;
 #[path = "plugin/templates_override.rs"]

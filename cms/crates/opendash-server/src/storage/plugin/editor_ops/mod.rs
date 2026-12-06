@@ -30,8 +30,8 @@ use opendash_core::{
 pub const MAX_PLUGIN_EDIT_TEXT_BYTES: usize = 512 * 1024;
 pub const MAX_PLUGIN_BATCH_FILES: usize = 50;
 pub const MAX_PLUGIN_BATCH_BYTES: usize = 4 * 1024 * 1024;
-const MAX_PLUGIN_DIR_FILES: usize = 256;
-const MAX_PLUGIN_DIR_BYTES: usize = 10 * 1024 * 1024;
+const MAX_PLUGIN_DIR_FILES: usize = crate::plugin::package::MAX_PLUGIN_FILES;
+const MAX_PLUGIN_DIR_BYTES: usize = crate::plugin::package::MAX_UNCOMPRESSED_TOTAL_BYTES;
 
 #[derive(Debug, Clone)]
 pub struct ResolvedEditablePlugin {
@@ -56,14 +56,89 @@ pub struct ListedPluginFile {
     pub etag: String,
 }
 
-#[derive(Debug, Clone, Serialize)]
-pub struct ReadPluginFile {
-    pub path: String,
-    pub content: String,
-    pub size: usize,
+#[derive(Debug, Clone)]
+pub struct ReadPluginFilePayload {
     pub etag: String,
-    pub kind: &'static str,
-    pub editable: bool,
+    pub json: serde_json::Value,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct PluginPutFileBody {
+    #[serde(default)]
+    pub content: Option<String>,
+    #[serde(default)]
+    pub content_base64: Option<String>,
+}
+
+impl PluginPutFileBody {
+    pub fn decode_bytes(
+        &self,
+        rel_path: &str,
+        max_binary_bytes: usize,
+        is_mcp: bool,
+    ) -> ApiResult<Vec<u8>> {
+        let (_, editable, binary) = classify_plugin_file(rel_path);
+        if crate::storage::l10n_compile_sync::is_mo_rel(rel_path).is_some() {
+            return Err(ApiError::bad_request(
+                "Compiled .mo files are auto-generated from languages/<stem>.po; write the .po file instead.",
+            ));
+        }
+        if !editable {
+            return Err(ApiError::bad_request(
+                "This file path cannot be modified via the plugin editor.",
+            ));
+        }
+        let bytes = match (&self.content, &self.content_base64) {
+            (Some(text), None) => {
+                if binary {
+                    return Err(ApiError::bad_request(
+                        "Binary plugin assets under assets/ must use `content_base64`.",
+                    ));
+                }
+                let text_cap = if crate::plugin::package_asset_sec::is_text_plugin_asset(rel_path) {
+                    crate::plugin::package_asset_sec::MAX_PLUGIN_TEXT_ASSET_BYTES
+                } else {
+                    MAX_PLUGIN_EDIT_TEXT_BYTES
+                };
+                if text.len() > text_cap {
+                    return Err(ApiError::bad_request(format!(
+                        "Plugin file exceeds {text_cap} byte text limit."
+                    )));
+                }
+                text.as_bytes().to_vec()
+            }
+            (None, Some(b64)) => {
+                let cap = if binary {
+                    crate::plugin::package_asset_sec::MAX_PLUGIN_BINARY_ASSET_BYTES
+                        .min(max_binary_bytes)
+                } else if crate::plugin::package_asset_sec::is_text_plugin_asset(rel_path) {
+                    crate::plugin::package_asset_sec::MAX_PLUGIN_TEXT_ASSET_BYTES
+                } else {
+                    MAX_PLUGIN_EDIT_TEXT_BYTES
+                };
+                crate::media::decode_base64_bounded(b64, cap).map_err(|msg| {
+                    if is_mcp && binary && msg.contains("limit") {
+                        ApiError::bad_request(
+                            "Binary plugin asset exceeds the 2.5 MiB MCP limit; upload via PUT /api/v1/plugins/{slug}/files/{path}.",
+                        )
+                    } else {
+                        ApiError::bad_request(msg)
+                    }
+                })?
+            }
+            _ => {
+                return Err(ApiError::bad_request(
+                    "Specify exactly one of `content` (UTF-8) or `content_base64`.",
+                ));
+            }
+        };
+        if rel_path.starts_with("assets/") {
+            crate::plugin::package_asset_sec::validate_plugin_asset_entry(rel_path, &bytes)
+                .map_err(ApiError::bad_request)?;
+        }
+        Ok(bytes)
+    }
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -112,7 +187,11 @@ pub struct ValidatePluginOutcome {
 #[serde(deny_unknown_fields)]
 pub struct PluginBatchFileOp {
     pub path: String,
+    #[serde(default)]
     pub content: Option<String>,
+    #[serde(default)]
+    pub content_base64: Option<String>,
+    #[serde(default)]
     pub delete: Option<bool>,
 }
 
@@ -175,26 +254,15 @@ pub fn classify_plugin_file(rel: &str) -> (&'static str, bool, bool) {
                 ("l10n", rel.ends_with(".po") || rel.ends_with(".pot"), false)
             }
         }
-        _ => {
-            let ext = rel
-                .rsplit_once('.')
-                .map(|(_, e)| e.to_ascii_lowercase())
-                .unwrap_or_default();
-            let text_ok = matches!(
-                ext.as_str(),
-                "js" | "mjs"
-                    | "json"
-                    | "css"
-                    | "html"
-                    | "txt"
-                    | "md"
-                    | "sql"
-                    | "svg"
-                    | "po"
-                    | "pot"
-            );
-            ("asset", text_ok, !text_ok)
+        _ if rel.starts_with("assets/") => {
+            if opendash_core::plugin::public_asset_mime(rel).is_some() {
+                let text_ok = crate::plugin::package_asset_sec::is_text_plugin_asset(rel);
+                ("asset", true, !text_ok)
+            } else {
+                ("asset", false, false)
+            }
         }
+        _ => ("other", false, false),
     }
 }
 
@@ -382,7 +450,7 @@ pub(super) fn collect_plugin_dir_recursive(
             collect_plugin_dir_recursive(root, &path, depth + 1, total_bytes, out)?;
         } else if meta.is_file() {
             if out.len() >= MAX_PLUGIN_DIR_FILES {
-                return Err(ApiError::bad_request("Plugin exceeds 256 files."));
+                return Err(ApiError::bad_request("Plugin exceeds 104 files."));
             }
             let size = usize::try_from(meta.len()).unwrap_or(usize::MAX);
             *total_bytes = total_bytes.saturating_add(size);
@@ -427,6 +495,25 @@ pub fn validate_plugin_file_map(
     expected_plugin_id: &str,
     files: &BTreeMap<String, Vec<u8>>,
 ) -> ApiResult<PluginPackage> {
+    if files.len() > crate::plugin::package::MAX_PLUGIN_FILES {
+        return Err(ApiError::unprocessable(
+            "Plugin exceeds maximum of 104 files.",
+        ));
+    }
+    let total_bytes: usize = files.values().map(Vec::len).sum();
+    if total_bytes > crate::plugin::package::MAX_UNCOMPRESSED_TOTAL_BYTES {
+        return Err(ApiError::unprocessable(
+            "Plugin total uncompressed size exceeds 10 MiB limit.",
+        ));
+    }
+    for rel in files.keys() {
+        let dir_depth = rel.split('/').count().saturating_sub(1);
+        if dir_depth > crate::plugin::package::MAX_PLUGIN_DIR_DEPTH {
+            return Err(ApiError::unprocessable(format!(
+                "Plugin path '{rel}' exceeds maximum directory depth of 4."
+            )));
+        }
+    }
     let manifest_bytes = files
         .get("manifest.json")
         .ok_or_else(|| ApiError::unprocessable("Plugin package is missing manifest.json."))?;

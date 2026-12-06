@@ -9,10 +9,10 @@ use serde_json::{Value, json};
 
 use crate::{
     app::AppState,
-    auth::{require_api_scope, require_api_scope_for_mutation},
+    auth::{require_admin_api_scope, require_api_scope, require_api_scope_for_mutation},
     error::ApiError,
     operations::AdmittedMutation,
-    package_fs::sha256_hex,
+    package_fs::{AssetReadError, read_unhashed_theme_asset, sha256_hex},
     routes::themes::{
         ThemeStoreRoot,
         binary_payload::{
@@ -104,6 +104,86 @@ pub(super) async fn read_file(
         )?
     };
     Ok(([(header::ETAG, payload.etag)], Json(payload.json)))
+}
+
+pub(super) async fn read_asset(
+    State(state): State<AppState>,
+    Extension(root): Extension<ThemeStoreRoot>,
+    OriginalUri(uri): OriginalUri,
+    RoutePath((slug, raw_path)): RoutePath<(String, String)>,
+    headers: HeaderMap,
+) -> Result<axum::response::Response, ApiV1Error> {
+    use axum::{http::HeaderValue, response::IntoResponse};
+
+    require_admin_api_scope(&headers, &state.db, ApiScope::SiteRead).await?;
+    crate::routes::themes::file_editor_fs::reject_encoded_traversal(uri.path())?;
+    let trimmed = raw_path.trim_start_matches('/');
+    let rel_path = if trimmed.starts_with("assets/") {
+        trimmed.to_owned()
+    } else {
+        format!("assets/{trimmed}")
+    };
+    opendash_core::backup::validate_safe_relative_key(&rel_path).map_err(ApiError::bad_request)?;
+    let mime = crate::theme::theme_asset_mime(&rel_path)
+        .ok_or_else(|| ApiV1Error::not_found("Unsupported or unknown theme asset type."))?;
+    let max_bytes = crate::theme::theme_entry_cap_and_allowlist(&rel_path)
+        .map_err(|_| ApiV1Error::not_found("Disallowed theme asset path."))?;
+
+    let direct_dir = root.0.join(&slug);
+    let folder_slug = if opendash_core::package_storage::valid_package_slug(&slug)
+        && direct_dir.is_dir()
+        && crate::secrets::ensure_no_reparse_or_symlink(&direct_dir).is_ok()
+    {
+        slug
+    } else {
+        let resolved =
+            resolve_editable_theme(&state.db, &root.0, &slug, state.recovery.is_safe_mode())
+                .await?;
+        resolved
+            .folder_slug
+            .ok_or_else(|| ApiV1Error::not_found("Theme folder not found."))?
+    };
+
+    let bytes = {
+        let _guard = crate::package_fs::gate().read().await;
+        read_unhashed_theme_asset(&root.0, &folder_slug, &rel_path, max_bytes).map_err(|e| {
+            match e {
+                AssetReadError::NotFound => ApiV1Error::not_found("Theme asset not found."),
+                AssetReadError::TooLarge => {
+                    ApiV1Error::bad_request("Theme asset exceeds maximum allowed size.")
+                }
+                AssetReadError::Forbidden | AssetReadError::Io => {
+                    ApiV1Error::new(StatusCode::FORBIDDEN, "forbidden", "Cannot read theme asset.")
+                }
+            }
+        })?
+    };
+
+    let mut resp = (
+        StatusCode::OK,
+        [
+            (header::CONTENT_TYPE, HeaderValue::from_static(mime)),
+            (
+                header::X_CONTENT_TYPE_OPTIONS,
+                HeaderValue::from_static("nosniff"),
+            ),
+            (header::CACHE_CONTROL, HeaderValue::from_static("no-store")),
+        ],
+        bytes,
+    )
+        .into_response();
+    if mime == "image/svg+xml" {
+        resp.headers_mut().insert(
+            header::CONTENT_SECURITY_POLICY,
+            HeaderValue::from_static("default-src 'none'; style-src 'unsafe-inline'; sandbox"),
+        );
+    } else if mime.starts_with("font/") {
+        resp.headers_mut().insert(
+            header::ACCESS_CONTROL_ALLOW_ORIGIN,
+            HeaderValue::from_static("*"),
+        );
+    }
+    Ok(resp)
 }
 
 pub(super) async fn put_file(

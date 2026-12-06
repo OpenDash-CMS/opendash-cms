@@ -22,6 +22,27 @@ pub async fn apply_plugin_files_batch(
     ops: &[PluginBatchFileOp],
     actor: &EditorAuditActor,
 ) -> ApiResult<PluginBatchOutcome> {
+    apply_plugin_files_batch_with_binary_limit(
+        state,
+        plugins_root,
+        id_or_slug,
+        ops,
+        actor,
+        crate::plugin::package_asset_sec::MAX_PLUGIN_BINARY_ASSET_BYTES,
+        false,
+    )
+    .await
+}
+
+pub async fn apply_plugin_files_batch_with_binary_limit(
+    state: &AppState,
+    plugins_root: &Path,
+    id_or_slug: &str,
+    ops: &[PluginBatchFileOp],
+    actor: &EditorAuditActor,
+    max_binary_bytes: usize,
+    is_mcp: bool,
+) -> ApiResult<PluginBatchOutcome> {
     if ops.is_empty() || ops.len() > MAX_PLUGIN_BATCH_FILES {
         return Err(ApiError::bad_request(
             "Batch must contain between 1 and 50 files.",
@@ -50,13 +71,9 @@ pub async fn apply_plugin_files_batch(
                 "Duplicate file path in batch: {rel}"
             )));
         }
-        match (op.delete.unwrap_or(false), &op.content) {
-            (true, Some(_)) | (false, None) => {
-                return Err(ApiError::bad_request(format!(
-                    "Batch entry '{rel}' must specify exactly one of `content` or `delete: true`."
-                )));
-            }
-            (true, None) => {
+        let is_delete = op.delete.unwrap_or(false);
+        match (is_delete, &op.content, &op.content_base64) {
+            (true, None, None) => {
                 if matches!(rel.as_str(), "manifest.json" | "plugin.js" | "plugin.wasm") {
                     return Err(ApiError::conflict(format!(
                         "Cannot delete essential file '{rel}'."
@@ -65,24 +82,23 @@ pub async fn apply_plugin_files_batch(
                 deleted_set.insert(rel.clone());
                 parsed_ops.push((rel, None));
             }
-            (false, Some(text)) => {
-                if crate::storage::l10n_compile_sync::is_mo_rel(&rel).is_some() {
-                    return Err(ApiError::bad_request(
-                        "Compiled .mo files are auto-generated from languages/<stem>.po; write the .po file instead.",
-                    ));
-                }
-                let (_, editable, binary) = classify_plugin_file(&rel);
-                if binary || !editable {
-                    return Err(ApiError::bad_request(format!(
-                        "File '{rel}' is not editable as text."
-                    )));
-                }
-                total_bytes = total_bytes.saturating_add(text.len());
-                if text.len() > MAX_PLUGIN_EDIT_TEXT_BYTES || total_bytes > MAX_PLUGIN_BATCH_BYTES {
-                    return Err(ApiError::bad_request("Batch payload exceeds size limit."));
+            (false, Some(_), None) | (false, None, Some(_)) => {
+                let body = PluginPutFileBody {
+                    content: op.content.clone(),
+                    content_base64: op.content_base64.clone(),
+                };
+                let bytes = body.decode_bytes(&rel, max_binary_bytes, is_mcp)?;
+                total_bytes = total_bytes.saturating_add(bytes.len());
+                if total_bytes > MAX_PLUGIN_BATCH_BYTES {
+                    return Err(ApiError::bad_request("Batch payload exceeds 4 MiB limit."));
                 }
                 written_set.insert(rel.clone());
-                parsed_ops.push((rel, Some(text.as_bytes().to_vec())));
+                parsed_ops.push((rel, Some(bytes)));
+            }
+            _ => {
+                return Err(ApiError::bad_request(format!(
+                    "Batch entry '{rel}' must specify exactly one of `content`, `content_base64`, or `delete: true`."
+                )));
             }
         }
     }
