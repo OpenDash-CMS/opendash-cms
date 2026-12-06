@@ -1,0 +1,13 @@
+[test-groups.heavy-ops]
+max-threads = 1
+
+[test-groups.plugin-workers]
+max-threads = 2
+
+[[profile.default.overrides]]
+filter = "binary(=ops) & (test(/backup_/) | test(/restore/) | test(/snapshot_worker/) | test(/cli_setup_test::serve_banner/))"
+test-group = "heavy-ops"
+
+[[profile.default.overrides]]
+filter = "binary(=plugin)"
+test-group = "plugin-workers"

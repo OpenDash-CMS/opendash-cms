@@ -959,7 +959,7 @@ def default_nextest_threads(base_env: dict[str, str] | os._Environ[str] | None =
     if explicit:
         return explicit
     cpus = os.cpu_count() or 4
-    return str(min(4, max(2, cpus // 2)))
+    return str(min(6, max(4, cpus // 2)))
 
 
 def test_runner_env(base_env: dict[str, str], platform: str | None = None) -> dict[str, str]:
@@ -1011,9 +1011,9 @@ def resolve_test_runner(mode: str) -> str:
     return "cargo"
 
 
-def _nextest_quote(value: str) -> str:
-    escaped = value.replace("\\", "\\\\").replace('"', '\\"')
-    return f'"{escaped}"'
+def _nextest_filter_clause(value: str) -> str:
+    escaped = re.escape(value).replace("/", r"\/")
+    return f"test(/{escaped}/)"
 
 
 def _nextest_unit_filter_expr(unit_filters: tuple[str, ...]) -> str:
@@ -1031,6 +1031,7 @@ def build_nextest_commands(
     base = [
         "cargo",
         "nextest",
+        "--no-pager",
         "run",
         "--manifest-path",
         str(CARGO_MANIFEST),
@@ -1053,19 +1054,19 @@ def build_nextest_commands(
     if plan.run_all_workspace:
         cmd = [*base, "--workspace"]
         if test_filter:
-            cmd.extend(["-E", f"test(~{_nextest_quote(test_filter)})"])
+            cmd.extend(["-E", _nextest_filter_clause(test_filter)])
         return [cmd]
 
     commands: list[list[str]] = []
     if plan.run_core:
         cmd = [*base, "-p", "opendash-core"]
         if test_filter:
-            cmd.extend(["-E", f"test(~{_nextest_quote(test_filter)})"])
+            cmd.extend(["-E", _nextest_filter_clause(test_filter)])
         commands.append(cmd)
     if plan.run_plugin_sdk:
         cmd = [*base, "-p", "opendash-plugin-sdk"]
         if test_filter:
-            cmd.extend(["-E", f"test(~{_nextest_quote(test_filter)})"])
+            cmd.extend(["-E", _nextest_filter_clause(test_filter)])
         commands.append(cmd)
 
     if plan.unit_filters or plan.integration_tests:
@@ -1086,10 +1087,10 @@ def build_nextest_commands(
             else:
                 expr = f"package(=opendash-server) & kind(=bin) & binary(=opendash) & ({unit_expr})"
             if test_filter:
-                expr = f"({expr}) & test(~{_nextest_quote(test_filter)})"
+                expr = f"({expr}) & {_nextest_filter_clause(test_filter)}"
         elif plan.integration_tests:
             if test_filter:
-                expr = f"package(=opendash-server) & kind(=test) & test(~{_nextest_quote(test_filter)})"
+                expr = f"package(=opendash-server) & kind(=test) & {_nextest_filter_clause(test_filter)}"
 
         if expr:
             srv_cmd.extend(["-E", expr])
@@ -1536,7 +1537,10 @@ class RunTestsSelfTest(unittest.TestCase):
             ["cms/crates/opendash-server/src/routes/revisions/list.rs"], all_tests
         )
         cmds = build_nextest_commands(plan, release=False, test_filter="revisions", test_threads=4)
-        self.assertEqual(cmds[0][:5], ["cargo", "nextest", "run", "--manifest-path", str(CARGO_MANIFEST)])
+        self.assertEqual(
+            cmds[0][:6],
+            ["cargo", "nextest", "--no-pager", "run", "--manifest-path", str(CARGO_MANIFEST)],
+        )
         srv = next(c for c in cmds if "opendash-server" in c)
         self.assertIn("-j", srv)
         self.assertEqual(srv[srv.index("-j") + 1], "4")
@@ -1548,16 +1552,16 @@ class RunTestsSelfTest(unittest.TestCase):
         self.assertIn("--test", srv)
         self.assertIn("-E", srv)
         expr = srv[srv.index("-E") + 1]
-        self.assertIn('test(~"revisions")', expr)
+        self.assertIn("test(/revisions/)", expr)
         self.assertIn("binary(=opendash)", expr)
 
     def test_default_nextest_threads_bounds_cpu_count(self) -> None:
         with patch("os.cpu_count", return_value=12):
-            self.assertEqual(default_nextest_threads({}), "4")
+            self.assertEqual(default_nextest_threads({}), "6")
         with patch("os.cpu_count", return_value=24):
-            self.assertEqual(default_nextest_threads({}), "4")
+            self.assertEqual(default_nextest_threads({}), "6")
         with patch("os.cpu_count", return_value=4):
-            self.assertEqual(default_nextest_threads({}), "2")
+            self.assertEqual(default_nextest_threads({}), "4")
         self.assertEqual(default_nextest_threads({"NEXTEST_TEST_THREADS": "3"}), "3")
 
     def test_windows_tmpdir_canonicalizes_temp_and_tmp(self) -> None:

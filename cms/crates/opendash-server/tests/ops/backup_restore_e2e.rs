@@ -135,7 +135,7 @@ async fn login_session(
 }
 
 async fn poll_job(client: &Client, base_url: &str, cookie: &str, job_id: &str) -> Value {
-    for _ in 0..180 {
+    for _ in 0..300 {
         let resp = client
             .get(format!("{base_url}/api/admin/operations/jobs/{job_id}"))
             .header(header::COOKIE, cookie)
