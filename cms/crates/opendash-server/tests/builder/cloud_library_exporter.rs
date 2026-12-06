@@ -162,7 +162,10 @@ async fn cloud_library_exporter_zip_cli_rbac_and_validation() {
         }]
     });
     let pat_save = client
-        .put(format!("{}/api/admin/entries/pattern/{pat_id}/builder", site.base))
+        .put(format!(
+            "{}/api/admin/entries/pattern/{pat_id}/builder",
+            site.base
+        ))
         .header(header::COOKIE, &admin_cookie)
         .header(header::ORIGIN, &site.base)
         .header("X-CSRF-Token", &admin_csrf)
@@ -203,15 +206,20 @@ async fn cloud_library_exporter_zip_cli_rbac_and_validation() {
     assert_eq!(pat_zip_entries[1].0, "assets/hero-export-1.webp");
     assert_eq!(pat_zip_entries[2].0, "assets/hero-export-2.png");
 
-    let raw_pkg: CloudTemplatePackageRawV1 =
-        serde_json::from_slice(&pat_zip_entries[0].1).unwrap();
+    let raw_pkg: CloudTemplatePackageRawV1 = serde_json::from_slice(&pat_zip_entries[0].1).unwrap();
     let parsed_pkg = parse_template_package(raw_pkg, env!("CARGO_PKG_VERSION")).unwrap();
     assert_eq!(parsed_pkg.kind, CloudTemplateKind::Section);
     assert_eq!(parsed_pkg.category, "hero");
     assert_eq!(parsed_pkg.collection.as_deref(), Some("starter"));
     assert_eq!(parsed_pkg.assets.len(), 2);
-    assert_eq!(parsed_pkg.assets[0].sha256, sha256_hex(&pat_zip_entries[1].1));
-    assert_eq!(parsed_pkg.assets[1].sha256, sha256_hex(&pat_zip_entries[2].1));
+    assert_eq!(
+        parsed_pkg.assets[0].sha256,
+        sha256_hex(&pat_zip_entries[1].1)
+    );
+    assert_eq!(
+        parsed_pkg.assets[1].sha256,
+        sha256_hex(&pat_zip_entries[2].1)
+    );
     assert_eq!(
         parsed_pkg.document.blocks[0].props.get("bg_image").unwrap(),
         &json!("$media:asset_1")
@@ -272,7 +280,10 @@ async fn cloud_library_exporter_zip_cli_rbac_and_validation() {
         .send()
         .await
         .unwrap();
-    assert_eq!(non_builder_export.status(), StatusCode::UNPROCESSABLE_ENTITY);
+    assert_eq!(
+        non_builder_export.status(),
+        StatusCode::UNPROCESSABLE_ENTITY
+    );
 
     let builder_page_res = client
         .post(format!(
@@ -317,7 +328,10 @@ async fn cloud_library_exporter_zip_cli_rbac_and_validation() {
         }]
     });
     let page_save = client
-        .put(format!("{}/api/admin/entries/page/{page_id}/builder", site.base))
+        .put(format!(
+            "{}/api/admin/entries/page/{page_id}/builder",
+            site.base
+        ))
         .header(header::COOKIE, &admin_cookie)
         .header(header::ORIGIN, &site.base)
         .header("X-CSRF-Token", &admin_csrf)
@@ -434,8 +448,14 @@ async fn cloud_library_exporter_zip_cli_rbac_and_validation() {
 
     // 4. Editor gets 403 and anonymous gets 401.
     for target in [
-        format!("{}/api/admin/cloud-library/export/pattern/{pat_id}", site.base),
-        format!("{}/api/admin/cloud-library/export/page/{page_id}", site.base),
+        format!(
+            "{}/api/admin/cloud-library/export/pattern/{pat_id}",
+            site.base
+        ),
+        format!(
+            "{}/api/admin/cloud-library/export/page/{page_id}",
+            site.base
+        ),
     ] {
         let ed_res = client
             .get(&target)
@@ -470,11 +490,21 @@ async fn cloud_library_exporter_zip_cli_rbac_and_validation() {
     let export_dir = site.root.join("exported-cloud-dir");
     bundle.write_to_directory(&export_dir).unwrap();
     assert!(export_dir.join("items").join("hero-export.json").is_file());
-    assert!(export_dir.join("assets").join("hero-export-1.webp").is_file());
-    assert!(export_dir.join("assets").join("hero-export-2.png").is_file());
+    assert!(
+        export_dir
+            .join("assets")
+            .join("hero-export-1.webp")
+            .is_file()
+    );
+    assert!(
+        export_dir
+            .join("assets")
+            .join("hero-export-2.png")
+            .is_file()
+    );
 
-    let build_script = Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("../../scripts/build-cloud-library.py");
+    let build_script =
+        Path::new(env!("CARGO_MANIFEST_DIR")).join("../../scripts/build-cloud-library.py");
     if build_script.is_file() {
         let py = Command::new("python3")
             .arg(&build_script)

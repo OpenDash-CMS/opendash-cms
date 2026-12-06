@@ -372,7 +372,10 @@ async fn start_site(extra_env: &[(&str, &str)]) -> Site {
         .as_nanos();
     let root = fs::canonicalize(std::env::temp_dir())
         .unwrap()
-        .join(format!("opendash-cloud-api-{}-{unique}", std::process::id()));
+        .join(format!(
+            "opendash-cloud-api-{}-{unique}",
+            std::process::id()
+        ));
     fs::create_dir_all(&root).unwrap();
     let stderr = fs::File::create(root.join("startup.log")).unwrap();
     let mut cmd = Command::new(env!("CARGO_BIN_EXE_opendash"));
@@ -526,7 +529,12 @@ async fn cloud_library_rest_v1_compose_and_mcp_flows() {
         &admin_cookie,
         &admin_csrf,
         "no-media",
-        &["content:read", "content:write", "builder:write", "mcp:access"],
+        &[
+            "content:read",
+            "content:write",
+            "builder:write",
+            "mcp:access",
+        ],
     )
     .await;
     let no_mcp_tok = create_custom_token(
@@ -568,10 +576,10 @@ async fn cloud_library_rest_v1_compose_and_mcp_flows() {
         .unwrap();
     assert!(openapi["paths"]["/api/v1/cloud-library"]["get"].is_object());
     assert!(openapi["paths"]["/api/v1/cloud-library/import"]["post"].is_object());
-    let compose_summary = openapi["paths"]["/api/v1/entries/{type_key}/{id}/builder/compose"]
-        ["post"]["summary"]
-        .as_str()
-        .unwrap();
+    let compose_summary =
+        openapi["paths"]["/api/v1/entries/{type_key}/{id}/builder/compose"]["post"]["summary"]
+            .as_str()
+            .unwrap();
     assert!(compose_summary.contains("cloud:<slug>"));
     assert!(compose_summary.contains("pattern:<slug_or_id>"));
 
@@ -995,7 +1003,10 @@ async fn cloud_library_rest_v1_compose_and_mcp_flows() {
 
     // 6. Verify Bearer audit logs classify Cloud Library & MCP Cloud calls under "studio".
     let activity: Value = client
-        .get(format!("{}/api/admin/activity?category=studio&limit=50", site.base))
+        .get(format!(
+            "{}/api/admin/activity?category=studio&limit=50",
+            site.base
+        ))
         .header(header::COOKIE, &admin_cookie)
         .send()
         .await
