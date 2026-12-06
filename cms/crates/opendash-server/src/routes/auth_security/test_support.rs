@@ -167,6 +167,7 @@ impl TestSite {
             catalog_registry: Arc::new(crate::l10n::CatalogRegistry::new_empty()),
             recovery: recovery.clone(),
             runtime_config: runtime_config.clone(),
+            updates_service: Arc::new(crate::updates::UpdatesService::from_env(recovery.clone())),
         };
 
         let recorder = Arc::new(RecordingMailSender::default());

@@ -317,8 +317,9 @@ async fn async_main(args: Vec<OsString>) -> Result<(), Box<dyn std::error::Error
             let _ = reg.reload_site_with_active_packages(&db, &paths).await;
             reg
         },
-        recovery,
+        recovery: recovery.clone(),
         runtime_config: runtime_cfg.clone(),
+        updates_service: Arc::new(crate::updates::UpdatesService::from_env(recovery)),
     };
 
     let port = runtime_cfg.portable.port;

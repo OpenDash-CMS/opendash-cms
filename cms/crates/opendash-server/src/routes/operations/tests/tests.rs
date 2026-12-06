@@ -45,8 +45,9 @@ async fn test_app_state(label: &str, safe_mode: bool) -> (std::path::PathBuf, Ap
         site_cache_epoch: Arc::clone(crate::cache::SiteCacheEpoch::global()),
         render_cache: Arc::new(crate::cache::ExtensionRenderCache::new()),
         catalog_registry: Arc::new(crate::l10n::CatalogRegistry::new_empty()),
-        recovery,
+        recovery: recovery.clone(),
         runtime_config,
+        updates_service: Arc::new(crate::updates::UpdatesService::from_env(recovery)),
     };
     (root, state)
 }
