@@ -50,6 +50,11 @@
       "domain": "vietqr-webhook-plugin",
       "pot": "cms/examples/plugins/vietqr-webhook-plugin/languages/vietqr-webhook-plugin.pot",
       "vi": "cms/examples/plugins/vietqr-webhook-plugin/languages/vietqr-webhook-plugin-vi.po"
+    },
+    {
+      "domain": "opendash-storefront",
+      "pot": "cms/examples/themes/opendash-storefront-theme/languages/opendash-storefront.pot",
+      "vi": "cms/examples/themes/opendash-storefront-theme/languages/opendash-storefront-vi.po"
     }
   ],
   "items": [

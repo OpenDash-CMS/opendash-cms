@@ -95,6 +95,8 @@ PERMISSION_KEYS = {
     "mail_send",
     "customer_read",
     "customer_write",
+    "commerce_read",
+    "commerce_write",
     "jobs_enqueue",
     "custom_hooks_emit",
     "render_trusted_html",
@@ -149,6 +151,8 @@ ROUTE_CAPABILITIES = {
     "plugin_secrets_read",
     "customer_read",
     "customer_write",
+    "commerce_read",
+    "commerce_write",
     "custom_hooks",
     "jobs",
     "log",
@@ -159,7 +163,7 @@ ROUTE_CAPABILITIES = {
     "content_delete",
 }
 ACTION_CAPABILITIES = ROUTE_CAPABILITIES | {"content_trash_read", "content_restore", "content_purge"}
-P4_SCOPED_CAPS = {"custom_hooks", "media_write", "taxonomy_write", "jobs"}
+P4_SCOPED_CAPS = {"custom_hooks", "media_write", "taxonomy_write", "jobs", "commerce_read", "commerce_write"}
 
 PUBLIC_ASSET_TEXT_EXTS = {"css", "js", "mjs"}
 PUBLIC_ASSET_BINARY_EXTS = {"png", "jpg", "jpeg", "webp", "gif", "avif", "ico", "woff2", "woff", "ttf", "otf"}
@@ -1032,10 +1036,13 @@ def _check_plugin_dir_contents(plugin_dir: Path) -> dict[str, object]:
             has_non_v2_core_hook = True
         if not isinstance(ev, str) or (ev not in CORE_HOOKS and not _valid_custom_hook_or_filter(ev)):
             errors.append(f"hooks: invalid event {ev!r}")
+    uses_commerce_filter = False
     for f in filters:
         ev = f.get("event") if isinstance(f, dict) else f
         if isinstance(f, dict) or (isinstance(ev, str) and ev not in CORE_FILTERS):
             uses_p4_hooks = True
+        if isinstance(ev, str) and ev == "filter:commerce/checkout_redirect":
+            uses_commerce_filter = True
         if not isinstance(ev, str) or (ev not in CORE_FILTERS and (not ev.startswith("filter:") or not _valid_custom_hook_or_filter(ev))):
             errors.append(f"filters: invalid filter {ev!r}")
 
@@ -1099,9 +1106,13 @@ def _check_plugin_dir_contents(plugin_dir: Path) -> dict[str, object]:
             warnings.append(f"routes[{rid}]: empty capabilities[] denies P4 ops; specify explicit capabilities for least privilege")
         for cap in rcaps:
             if cap not in ROUTE_CAPABILITIES:
-                errors.append(f"routes[{rid}]: capability {cap!r} not in 26 route capability allowlist")
+                errors.append(f"routes[{rid}]: capability {cap!r} not in 28 route capability allowlist")
             if cap in P4_SCOPED_CAPS:
                 uses_p4_route = True
+        if "commerce_read" in rcaps and not perms.get("commerce_read") and not perms.get("commerce_write"):
+            errors.append(f"routes[{rid}]: capability 'commerce_read' requires permissions.commerce_read or permissions.commerce_write")
+        if "commerce_write" in rcaps and not perms.get("commerce_write"):
+            errors.append(f"routes[{rid}]: capability 'commerce_write' requires permissions.commerce_write")
 
     # Actions checks
     actions = manifest.get("actions") or []
@@ -1124,14 +1135,18 @@ def _check_plugin_dir_contents(plugin_dir: Path) -> dict[str, object]:
         acaps = set(a.get("capabilities") or [])
         for cap in acaps:
             if cap not in ACTION_CAPABILITIES:
-                errors.append(f"actions[{aid}]: capability {cap!r} not in 29 action capability allowlist")
+                errors.append(f"actions[{aid}]: capability {cap!r} not in 31 action capability allowlist")
             if cap in P4_SCOPED_CAPS:
                 uses_p4_action = True
             if cap in {"content_trash_read", "content_restore", "content_purge"}:
                 uses_lifecycle_v011 = True
+        if "commerce_read" in acaps and not perms.get("commerce_read") and not perms.get("commerce_write"):
+            errors.append(f"actions[{aid}]: capability 'commerce_read' requires permissions.commerce_read or permissions.commerce_write")
+        if "commerce_write" in acaps and not perms.get("commerce_write"):
+            errors.append(f"actions[{aid}]: capability 'commerce_write' requires permissions.commerce_write")
         if ("content_restore" in acaps and "content_purge" in acaps) or (
             acaps & {"content_restore", "content_purge"}
-            and acaps & {"kv_write", "kv_delete", "db_write", "db_migrate", "content_write", "content_delete", "http", "mail_send"}
+            and acaps & {"kv_write", "kv_delete", "db_write", "db_migrate", "content_write", "content_delete", "commerce_write", "http", "mail_send"}
         ):
             errors.append(f"actions[{aid}]: content_restore/content_purge cannot combine with destructive/write/http/mail caps")
 
@@ -1175,11 +1190,18 @@ def _check_plugin_dir_contents(plugin_dir: Path) -> dict[str, object]:
     if uses_v3 and (manifest_schema < 3 or min_host_ver is None):
         errors.append("v3 plugin features (plugin.js, filters, routes, settings_schema, cron, metabox, v3 perms/hooks) require manifest_schema >= 3 and min_host_version")
 
+    uses_commerce_v020 = (
+        bool(perms.get("commerce_read"))
+        or bool(perms.get("commerce_write"))
+        or uses_commerce_filter
+    )
     uses_v4 = (
         bool(emit_patterns)
         or bool(perms.get("media_write"))
         or bool(perms.get("taxonomy_write"))
         or bool(perms.get("jobs_enqueue"))
+        or bool(perms.get("commerce_read"))
+        or bool(perms.get("commerce_write"))
         or any(isinstance(u, str) and u.strip().lower() in {"*", "https://*"} for u in (perms.get("http") or []))
         or uses_p4_hooks
         or uses_p4_route
@@ -1188,9 +1210,11 @@ def _check_plugin_dir_contents(plugin_dir: Path) -> dict[str, object]:
     if manifest_schema == 4 and min_host_ver is None:
         errors.append("manifest_schema 4 requires min_host_version")
     if uses_v4 and (manifest_schema < 4 or min_host_ver is None):
-        errors.append("v4 extensibility features (custom hooks/filters, priority, multipart/media_write, taxonomy_write, jobs, wildcard http) require manifest_schema == 4 and min_host_version")
+        errors.append("v4 extensibility features (custom hooks/filters, priority, multipart/media_write, taxonomy_write, jobs, wildcard http, commerce_read/commerce_write) require manifest_schema == 4 and min_host_version")
     if uses_lifecycle_v011 and (min_host_tuple is None or min_host_tuple < (0, 1, 1)):
         errors.append("Lifecycle permissions (content_trash_read, content_restore, content_purge) require min_host_version >= 0.1.1")
+    if uses_commerce_v020 and (min_host_tuple is None or min_host_tuple < (0, 2, 0)):
+        errors.append("Commerce host ABI (commerce_read/commerce_write, filter:commerce/checkout_redirect) requires min_host_version >= 0.2.0")
 
     # public_assets & schema-4 forbidden legacy files
     pub_assets = manifest.get("public_assets")
@@ -1427,12 +1451,44 @@ class _SelfTests(unittest.TestCase):
             self.assertIn("require min_host_version >= 0.1.1", joined)
             self.assertIn("reserved system prefix", joined)
             self.assertIn("accepts_multipart requires POST|PUT|PATCH", joined)
-            self.assertIn("26 route capability allowlist", joined)
+            self.assertIn("28 route capability allowlist", joined)
             self.assertIn("required_role='editor' cannot reference an access='admin' route", joined)
             self.assertIn("public_assets", joined)
             self.assertIn("forbids ES module", joined)
             self.assertIn("top_level_host_call_forbidden", joined)
             self.assertIn("no helper partials", joined)
+
+    def test_validates_commerce_gateway_permissions_and_v020_gate(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "manifest.json").write_text(
+                json.dumps(
+                    {
+                        "id": "demo-gateway",
+                        "version": "1.0.0",
+                        "api_version": 1,
+                        "manifest_schema": 4,
+                        "min_host_version": "0.1.9",
+                        "name": "Bad Commerce Gate",
+                        "entrypoint": "plugin.js",
+                        "permissions": {"commerce_read": True},
+                        "routes": [
+                            {"id": "ipn", "method": "POST", "path": "/ipn", "access": "webhook", "capabilities": ["commerce_write"]}
+                        ],
+                    }
+                ),
+                encoding="utf-8",
+            )
+            (root / "plugin.js").write_text('od.addRoute("ipn", () => ({ status: 200 }));\n', encoding="utf-8")
+            bad = check_plugin_dir(root)
+            self.assertFalse(bad["ok"])
+            joined = "\n".join(bad["errors"])  # type: ignore[arg-type]
+            self.assertIn("permissions.commerce_write", joined)
+            self.assertIn("min_host_version >= 0.2.0", joined)
+        repo_vietqr = Path(__file__).resolve().parents[4] / "cms" / "examples" / "plugins" / "vietqr-webhook-plugin"
+        if repo_vietqr.is_dir():
+            ok_v = check_plugin_dir(repo_vietqr)
+            self.assertTrue(ok_v["ok"], ok_v)
 
     def test_rejects_over_32_char_plugin_id_when_shipping_blocks(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:

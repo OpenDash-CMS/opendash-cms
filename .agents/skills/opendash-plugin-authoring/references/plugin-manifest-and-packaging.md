@@ -52,7 +52,7 @@
 | `name` | Yes | Human display name (`1..=100` chars) |
 | `description` | No | Summary string (`<= 500` chars) |
 | `entrypoint` | No | `"plugin.js"` (schema `>= 3`) or `"plugin.wasm"` (defaults `"plugin.wasm"`) |
-| `permissions` | No | `PluginPermissions` object (25 allowlisted permission keys) |
+| `permissions` | No | `PluginPermissions` object (27 allowlisted permission keys) |
 | `hooks` | No | Array of `HookEvent` strings or `{ "event": "...", "priority": 10 }` (`manifest_schema >= 4` for priority or custom `<ns>/<ev>`) |
 | `filters` | No | Array of `FilterEvent` strings (`filter:...`) or `{ "event": "...", "priority": 10 }` (requires `manifest_schema >= 3`; `4` for priority/custom) |
 | `hook_priority` | No | Integer default priority (`0` default) |
@@ -70,7 +70,7 @@
 
 ---
 
-## 3. `PluginPermissions` (`25` Canonical Keys)
+## 3. `PluginPermissions` (`27` Canonical Keys)
 
 <!-- contract:plugin-permissions-fields:start -->
 | Field | Type & Allowed Values |
@@ -97,6 +97,8 @@
 | `mail_send` | Boolean for `od.mail.send` (blocked in Recovery Safe Mode) |
 | `customer_read` | Boolean (`manifest_schema >= 3`) for `od.customer.{get,getByEmail,list,verifyPassword}` |
 | `customer_write` | Boolean (`manifest_schema >= 3`) for `od.customer.{create,update,updateMeta}` |
+| `commerce_read` | Boolean (`manifest_schema >= 4` + `min_host_version >= "0.2.0"`) for `od.commerce.getOrder` |
+| `commerce_write` | Boolean (`manifest_schema >= 4` + `min_host_version >= "0.2.0"`) for `od.commerce.{markOrderPaid,updateFulfillment,addOrderNote}` (also satisfies `commerce_read`) |
 | `jobs_enqueue` | Boolean (`manifest_schema >= 4`) for persistent `od.jobs.{enqueue,status}` |
 | `custom_hooks_emit` | Up to `64` valid custom hook/filter patterns (`<ns>/<event>`, `<ns>/*`, `filter:<ns>/<event>`, `filter:<ns>/*`; `manifest_schema >= 4`) |
 | `render_trusted_html` | Boolean (default `true`; affects rendered template/fragment trust behavior) |
@@ -110,4 +112,4 @@
 | --- | --- | --- |
 | **Schema `>= 2`** | `field_groups`, `editor_panels` (`action`), `admin_extensions` (`columns`/`dashboard_widgets`), `content_read_private`, `content_write_private` | `manifest_schema >= 2` (plus `min_host_version` required for `content_*_private`; root `field_groups` cannot duplicate `declarations.field_groups`) |
 | **Schema `>= 3`** | `admin_extensions.admin_pages` (checks `>= 3`), **plus with `min_host_version` required:** `entrypoint: "plugin.js"`, `filters`, `routes`, `settings_schema`, `cron`, `render_cache != "by_route"`, `content_read_all_public`, `taxonomy_read`, `media_read`, `site_options_read`, `plugin_settings_read`, `customer_read`/`customer_write`, `plugin_secrets_read`, `content_delete`, `declarations.options_pages`, `editor_panels` `mode: "metabox"`, any hook other than `page/after_save`, `content/before_save`, `content/after_save` | `manifest_schema >= 3` + `min_host_version` (and `min_host_version >= "0.1.1"` whenever `content_trash_read`, `content_restore`, or `content_purge` is used) |
-| **Schema `4`** | `public_assets` (accepted **only** when `manifest_schema == 4`), `permissions.custom_hooks_emit`, `permissions.media_write`, `permissions.taxonomy_write`, `permissions.jobs_enqueue`, `permissions.http` wildcard `"*"`/`"https://*"`, `HookSubscriptionDecl` `priority` or custom `<ns>/<ev>` / `filter:<ns>/<ev>`, `routes[].accepts_multipart`, capability `"custom_hooks"`, `"media_write"`, `"taxonomy_write"`, `"jobs"` | `manifest_schema: 4` + `min_host_version` unconditionally; forbids legacy `blocks.json`/`admin-extensions.json` files; requires `consistent_package_paths` & existing `public_assets` files (`<= 5` segments, 14 extensions `css\|js\|mjs\|png\|jpg\|jpeg\|webp\|gif\|avif\|ico\|woff2\|woff\|ttf\|otf`, **no `.svg`**) |
+| **Schema `4`** | `public_assets` (accepted **only** when `manifest_schema == 4`), `permissions.commerce_read`, `permissions.commerce_write`, `permissions.custom_hooks_emit`, `permissions.media_write`, `permissions.taxonomy_write`, `permissions.jobs_enqueue`, `permissions.http` wildcard `"*"`/`"https://*"`, `HookSubscriptionDecl` `priority` or custom `<ns>/<ev>` / `filter:<ns>/<ev>` (incl. `filter:commerce/checkout_redirect`), `routes[].accepts_multipart`, capability `"custom_hooks"`, `"media_write"`, `"taxonomy_write"`, `"jobs"`, `"commerce_read"`, `"commerce_write"` | `manifest_schema: 4` + `min_host_version` unconditionally (`>= "0.2.0"` for Commerce Host ABI); forbids legacy `blocks.json`/`admin-extensions.json` files; requires `consistent_package_paths` & existing `public_assets` files (`<= 5` segments, 14 extensions `css\|js\|mjs\|png\|jpg\|jpeg\|webp\|gif\|avif\|ico\|woff2\|woff\|ttf\|otf`, **no `.svg`**) |

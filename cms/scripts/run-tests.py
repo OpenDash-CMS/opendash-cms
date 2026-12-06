@@ -280,6 +280,9 @@ def classify_changed_file(rel: str) -> tuple[set[str], set[str], bool, bool]:
     if path.startswith("cms/examples/themes/opendashcms-theme/"):
         return {"theme", "ops"}, set(), False, False
 
+    if path.startswith("cms/examples/themes/opendash-storefront-theme/"):
+        return {"commerce", "theme", "ops"}, set(), False, False
+
     if path.endswith(".md") or path.startswith("cms/deploy/") or path.startswith("cms/examples/"):
         return set(), set(), False, False
 
@@ -297,6 +300,9 @@ def classify_changed_file(rel: str) -> tuple[set[str], set[str], bool, bool]:
 
     if path.startswith("cms/fixtures/opendashcms-site/"):
         return {"theme"}, set(), False, False
+
+    if path.startswith("cms/fixtures/storefront-demo/"):
+        return {"commerce", "theme", "ops"}, set(), False, False
 
     if path.startswith("cms/fixtures/"):
         return {"ops", "content"}, set(), False, False
@@ -1374,6 +1380,8 @@ class RunTestsSelfTest(unittest.TestCase):
             ("cms/fixtures/starter-blog/content.json", ("theme",)),
             ("cms/examples/themes/opendashcms-theme/index.html", ("theme", "ops")),
             ("cms/fixtures/opendashcms-site/manifest.json", ("theme",)),
+            ("cms/examples/themes/opendash-storefront-theme/index.html", ("theme", "ops", "commerce")),
+            ("cms/fixtures/storefront-demo/blueprint.json", ("theme", "ops", "commerce")),
         ]:
             with self.subTest(path=path):
                 plan = build_plan_from_files([path], all_tests)

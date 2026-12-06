@@ -72,6 +72,11 @@ Every root template (`index.html`, `page.html`, `single*.html`, `archive*.html`,
 | `od_menu(slot)` | `{% set nav = od_menu("primary") %}` | Fetches a menu tree by slot key from templates or blocks. |
 | `od_option(key)` / `od_site_option(key)` | `{{ od_option("cta_link") }}` / `{{ od_site_option("site_title") }}` | Reads theme option or public site option globally. |
 | `od_customer()` | `{% set cust = od_customer() %}` | Returns the signed-in storefront customer (`{ id, email, display_name, status, email_verified, meta }`) from isolated `od_customer_session`, or `none`/falsy when anonymous (bypasses shared extension render cache per request; always guard fields with `{% if cust %}`). |
+| `od_products(...)` | `{% for p in od_products(limit=4, sort="newest") %}` | Queries published Commerce products (`category`, `tag`, `sort`, `limit`, `in_stock`) returning price/stock/URL summaries. |
+| `od_product(id_or_slug)` | `{% set p = od_product("ao-thun-opendash") %}` | Loads a single published Commerce product by entry ID or slug (options, variants, gallery). |
+| `od_product_reviews(entry_id, limit?)` | `{% set rv = od_product_reviews(entry.id, 10) %}` | Returns approved storefront reviews `{ average_rating, review_count, reviews[] }` (stripped of `author_email` / `customer_id`, limit `1..=20`). |
+| `od_cart()` | `{% set cart = od_cart() %}` | Reads the current visitor's session Commerce cart (`items`, `item_count`, `subtotal_minor`, `total_minor`, `coupon_code`). |
+| `od_money(minor)` | `{{ od_money(item.price_minor) }}` | Formats integer currency minor units using the store's `CurrencyConfig`. |
 | `date_format` | `{{ entry.published_at \| date_format("%b %d, %Y") }}` | Timezone- & locale-aware date filter (uses site timezone/format when args omitted). |
 | `tojson` / `default` / `safe` | `{{ data \| tojson }}`, `{{ val \| default("Fallback", true) }}`, `{{ html \| safe }}` | JSON serialization, empty fallback (`true` handles `""`/`null`), and trusted raw HTML output (enabled in both themes and declarative blocks). |
 

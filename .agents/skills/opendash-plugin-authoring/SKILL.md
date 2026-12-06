@@ -19,9 +19,9 @@ Before authoring a plugin, probe the target OpenDash host's live contract:
 
 ## Modular Reference Map (Load Only What You Need)
 
-- Package layout, ceilings, `manifest.json` (`23` keys), `permissions` (`25` keys), `manifest_schema` `1..=4` gates & `public_assets`: [plugin-manifest-and-packaging.md](./references/plugin-manifest-and-packaging.md)
-- Warm Worker Pool, Boa JS runtime signatures, `od.db.*` SQLite, `od.jobs.*`, `od.emit`/`applyFilters`, `od.customer.*`, `od.media.*`, `od.taxonomy.*`, `od.crypto.*`, `od.mail.send`, `od.http.request`: [js-runtime-db-and-jobs.md](./references/js-runtime-db-and-jobs.md)
-- HTTP `routes` (`mount: root|scoped`, `accepts_multipart`, cookies/redirects), `29` action vs `26` route capabilities, 3-tier `templates/*.html`, `admin_extensions.admin_pages` & `editor_panels` metaboxes: [routes-templates-and-admin-ui.md](./references/routes-templates-and-admin-ui.md)
+- Package layout, ceilings, `manifest.json` (`23` keys), `permissions` (`27` keys), `manifest_schema` `1..=4` gates & `public_assets`: [plugin-manifest-and-packaging.md](./references/plugin-manifest-and-packaging.md)
+- Warm Worker Pool, Boa JS runtime signatures, `od.db.*` SQLite, `od.jobs.*`, `od.emit`/`applyFilters`, `od.customer.*`, `od.commerce.*` + `filter:commerce/checkout_redirect`, `od.media.*`, `od.taxonomy.*`, `od.crypto.*`, `od.mail.send`, `od.http.request`: [js-runtime-db-and-jobs.md](./references/js-runtime-db-and-jobs.md)
+- HTTP `routes` (`mount: root|scoped`, `accepts_multipart`, cookies/redirects), `31` action vs `28` route capabilities, 3-tier `templates/*.html`, `admin_extensions.admin_pages` & `editor_panels` metaboxes: [routes-templates-and-admin-ui.md](./references/routes-templates-and-admin-ui.md)
 
 ---
 

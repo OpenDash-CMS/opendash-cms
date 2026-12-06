@@ -23,16 +23,16 @@ Plugins may declare up to **`32`** `ExtensionRouteDecl` items (`manifest_schema 
 
 ---
 
-## 2. Capability Allowlists (`29` Action vs `26` Route) & Empty-Array Semantics
+## 2. Capability Allowlists (`31` Action vs `28` Route) & Empty-Array Semantics
 
 | Surface | Allowed Capability Tokens | Empty `capabilities: []` Behavior |
 | --- | --- | --- |
-| **Actions (`29`)** | `kv_read`, `kv_list`, `kv_write`, `kv_delete`, `db_read`, `db_write`, `db_migrate`, `http`, `mail_send`, `taxonomy_read`, `taxonomy_write`, `media_read`, `media_write`, `site_options_read`, `plugin_settings_read`, `plugin_secrets_read`, `customer_read`, `customer_write`, `custom_hooks`, `jobs`, `log`, `content_read`, `content_read_private`, `content_write`, `content_write_private`, `content_delete`, **`content_trash_read`**, **`content_restore`**, **`content_purge`** | `actions.rs` passes `Some(&[])` — **denies every capability-scoped op**. Always list every needed capability! |
-| **Routes (`26`)** | Same 26 tokens **excluding** `content_trash_read`, `content_restore`, `content_purge` (lifecycle admin actions only) | `lifecycle.rs` passes `None`: **denies all Package 4 ops** (`custom_hooks`, `media_write`, `taxonomy_write`, `jobs`), while falling back to manifest `permissions` for pre-P4 ops. Always declare explicit `capabilities` for least privilege! |
+| **Actions (`31`)** | `kv_read`, `kv_list`, `kv_write`, `kv_delete`, `db_read`, `db_write`, `db_migrate`, `http`, `mail_send`, `taxonomy_read`, `taxonomy_write`, `media_read`, `media_write`, `site_options_read`, `plugin_settings_read`, `plugin_secrets_read`, `customer_read`, `customer_write`, `commerce_read`, `commerce_write`, `custom_hooks`, `jobs`, `log`, `content_read`, `content_read_private`, `content_write`, `content_write_private`, `content_delete`, **`content_trash_read`**, **`content_restore`**, **`content_purge`** | `actions.rs` passes `Some(&[])` — **denies every capability-scoped op**. Always list every needed capability! |
+| **Routes (`28`)** | Same `28` tokens **excluding** `content_trash_read`, `content_restore`, `content_purge` (lifecycle admin actions only) | `lifecycle.rs` passes `None`: **denies all Package 4 ops** (`custom_hooks`, `media_write`, `taxonomy_write`, `jobs`, `commerce_read`, `commerce_write`), while falling back to manifest `permissions` for pre-P4 ops. Always declare explicit `capabilities` for least privilege! |
 
 - **Additional Constraints:**
   - `content_read_private` / `content_write_private` capabilities require both `content_read` / `content_write` capabilities AND non-empty matching `permissions.content_*_private`.
-  - Any action declaring `content_restore` or `content_purge` cannot combine them with each other or with `kv_write`/`kv_delete`, `db_write`/`db_migrate`, `content_write`, `content_delete`, `http`, or `mail_send` — and is blocked (`403`) over remote `/api/v1/plugins/{slug}/actions/{action}` and MCP `run_plugin_action`.
+  - Any action declaring `content_restore` or `content_purge` cannot combine them with each other or with `kv_write`/`kv_delete`, `db_write`/`db_migrate`, `content_write`, `content_delete`, `commerce_write`, `http`, or `mail_send` — and is blocked (`403`) over remote `/api/v1/plugins/{slug}/actions/{action}` and MCP `run_plugin_action`.
 
 ### Remote Plugin Runtime Operations (`/mcp` & `/api/v1/plugins/{slug}/*`)
 Installed plugins expose day-2 operational endpoints (`Role::Admin`, Safe Mode returns `503` on mutations/actions/retries):
@@ -59,7 +59,7 @@ Installed plugins expose day-2 operational endpoints (`Role::Admin`, Safe Mode r
 - **`columns` (`<= 16`):** Add custom entry-list columns (`local_key`, `label`, `type_keys`, `field_key`, `format`: `"text"|"badge"|"link"`, `order`, optional `action_id`). `local_key` must be unique `snake_case` and never occupy `core*`, `layout*`, `title`, `slug`, `status`, `version`, `id`, `author`, `comments`, `trash`, `quick_edit`, `post`, `page`, `category`, or `tag`.
 - **`dashboard_widgets` (`<= 8`):** `{ local_key, title, description?, kind: "stat"|"list"|"status"|"action", route_id?, action_id?, order, required_role: "admin"|"editor" }`. Any `action_id` must exist in `manifest.actions`.
 - **`admin_pages` (`<= 16`, plugin-only):**
-  - Register custom sidebar pages (`render_mode: "declarative" | "iframe"`, optional `parent_menu`: `"top_level"|"content"|"appearance"|"site-tools"|"system"|"settings"|"plugin:<parent_key>"` with max 1-level nesting).
+  - Register custom sidebar pages (`AdminPageDecl`: `render_mode: "declarative" | "iframe"`, optional `parent_menu`: `"top_level"|"content"|"appearance"|"site-tools"|"system"|"settings"|"plugin:<parent_key>"` with max 1-level nesting; reference example in `cms/examples/plugins/vietqr-webhook-plugin/`).
   - `render_mode: "iframe"` **requires** `route_id`; whenever `route_id` is set, the route **must** be `mount: "scoped"`, `method: "GET"`, `access: "admin" | "session"`, with **no** `:param` segments.
   - **Role Consistency:** `required_role: "editor"` cannot point to a route with `access: "admin"`.
 

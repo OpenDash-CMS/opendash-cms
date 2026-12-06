@@ -1,0 +1,59 @@
+{
+  "schema_version": 1,
+  "blocks": [
+    {
+      "id": "sf-pat-hero-sec",
+      "block_id": "core/section",
+      "props": {
+        "tag": "section",
+        "content_width": "boxed"
+      },
+      "children": [
+        {
+          "id": "sf-pat-hero-row",
+          "block_id": "core/row",
+          "props": {
+            "columns": 1,
+            "layout_mode": "equal"
+          },
+          "children": [
+            {
+              "id": "sf-pat-hero-col",
+              "block_id": "core/column",
+              "children": [
+                {
+                  "id": "sf-pat-hero-h",
+                  "block_id": "core/heading",
+                  "props": {
+                    "level": "h1",
+                    "text": "Everyday Essentials, Built to Last"
+                  }
+                },
+                {
+                  "id": "sf-pat-hero-t",
+                  "block_id": "core/text",
+                  "props": {
+                    "content": "<p>Explore thoughtfully engineered physical apparel and instant digital kits.</p>"
+                  }
+                },
+                {
+                  "id": "sf-pat-hero-b",
+                  "block_id": "core/button",
+                  "props": {
+                    "link_source": "custom",
+                    "cta": {
+                      "url": "/shop",
+                      "label": "Shop Collection",
+                      "new_tab": false,
+                      "nofollow": false
+                    }
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

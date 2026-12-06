@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="{{ locale.language_tag }}" dir="{{ locale.direction }}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+{{ od_head() }}
+</head>
+<body class="bg-od-surface text-od-text">
+{{ od_part("header") }}
+<main id="main-content" class="od-sf-container py-8">
+<!-- od:layout {"key":"main"} -->
+<!-- od:core/section {"id":"sf-prod-main-sec","props":{"tag":"section","content_width":"boxed"},"meta":{"name":"Product Detail"}} -->
+<!-- od:core/row {"id":"sf-prod-main-row","props":{"layout_mode":"grid_12","gap":{"desktop":32,"tablet":24,"mobile":16}}} -->
+<!-- od:core/column {"id":"sf-prod-gallery-col","props":{"span":{"desktop":6,"mobile":12}}} -->
+<!-- od:core/product-gallery {"id":"sf-prod-gallery","props":{"show_thumbnails":true}} /-->
+<!-- /od:core/column -->
+<!-- od:core/column {"id":"sf-prod-buy-col","props":{"span":{"desktop":6,"mobile":12}}} -->
+<!-- od:core/entry-title {"id":"sf-prod-title","props":{"tag":"h1","size":"4xl"}} /-->
+<!-- od:core/product-buy-box {"id":"sf-prod-buy-box","props":{"show_sku":true,"show_stock":true}} /-->
+<!-- od:core/entry-content {"id":"sf-prod-content","props":{"prose_style":"none"}} /-->
+<!-- /od:core/column -->
+<!-- /od:core/row -->
+<!-- /od:core/section -->
+<!-- od:core/section {"id":"sf-prod-social-sec","props":{"tag":"section","content_width":"boxed"},"meta":{"name":"Reviews & Related"}} -->
+<!-- od:core/row {"id":"sf-prod-social-row","props":{"columns":1,"layout_mode":"equal","gap":24}} -->
+<!-- od:core/column {"id":"sf-prod-social-col","props":{"span":12}} -->
+<!-- od:core/product-reviews {"id":"sf-prod-reviews","props":{"limit":10,"show_form":true}} /-->
+<!-- od:core/related-products {"id":"sf-prod-related","props":{"heading":"Related Products","limit":4,"columns":"4"}} /-->
+<!-- /od:core/column -->
+<!-- /od:core/row -->
+<!-- /od:core/section -->
+<!-- /od:layout -->
+</main>
+{{ od_part("footer") }}
+{{ od_footer() }}
+</body>
+</html>

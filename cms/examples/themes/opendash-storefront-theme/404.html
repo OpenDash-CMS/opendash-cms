@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="{{ locale.language_tag }}" dir="{{ locale.direction }}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+{{ od_head() }}
+</head>
+<body class="bg-od-surface text-od-text">
+{{ od_part("header") }}
+<main id="main-content" class="od-sf-container py-16 text-center space-y-4">
+  <h1 class="text-4xl font-bold">{{ __("Page Not Found") }}</h1>
+  <p class="opacity-75">{{ __("The requested page or product could not be found.") }}</p>
+  <a href="/shop" class="inline-block rounded bg-od-primary px-5 py-2.5 text-sm font-medium text-white no-underline">{{ __("Back to Shop") }}</a>
+</main>
+{{ od_part("footer") }}
+{{ od_footer() }}
+</body>
+</html>
