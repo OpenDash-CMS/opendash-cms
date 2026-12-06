@@ -200,10 +200,10 @@ pub struct RuntimeConfigV1 {
      If matched, return `io::Error::new(io::ErrorKind::InvalidInput, "No OpenDash site found in the current directory. Run 'opendash init <dir>' or pass '--site <dir>' / set OPENDASH_SITE_ROOT.")`.
   4. **Portable standalone fallback (preserved):** Otherwise return `executable_dir`.
 
-### 3. Onboarding, Upgrade-Check & Ops CLI (`cli_setup.rs`, `storage/upgrade_checks.rs`, `cli.rs`, `cli_dev.rs`, `main.rs`)
+### 3. Onboarding, Upgrade-Check & Ops CLI (`cli_setup/`, `storage/upgrade_checks.rs`, `cli.rs`, `cli_dev.rs`, `main.rs`)
 
 [main.rs](../../cms/crates/opendash-server/src/main.rs) is `594` LOC and [cli_dev.rs](../../cms/crates/opendash-server/src/cli_dev.rs) is `568` LOC. To stay comfortably under the `600` LOC ceiling:
-- Create `cms/crates/opendash-server/src/cli_setup.rs` (`<= 550` LOC) and `cms/crates/opendash-server/src/storage/upgrade_checks.rs` (`<= 120` LOC, registered in `storage/mod.rs`).
+- Create modular `cms/crates/opendash-server/src/cli_setup/{mod.rs,doctor.rs,probe.rs,upgrade_checks.rs}` (each module well below `600` LOC) and `cms/crates/opendash-server/src/storage/upgrade_checks.rs` (`<= 120` LOC, registered in `storage/mod.rs`).
 - Move `DevCliOptions` & `parse_dev_cli_options` out of [main.rs](../../cms/crates/opendash-server/src/main.rs#L240-L326) into `cli_setup.rs` (reducing `main.rs` by ~85 lines, keeping `main.rs <= 550` LOC).
 - Keep [cli.rs](../../cms/crates/opendash-server/src/cli.rs) (`<= 465` LOC) and [cli_dev.rs](../../cms/crates/opendash-server/src/cli_dev.rs) (`<= 595` LOC) diffs minimal.
 
@@ -428,8 +428,8 @@ Before `--check-theme`, `--check-plugin`, `--l10n-*`, `try_run_subcommand`, or `
 ### Target Files to Create/Modify
 
 - **Create (Rust Server & Tests):**
-  - `cms/crates/opendash-server/src/paths_resolve.rs` — Smart auto-site-root discovery (`cwd` site markers, shared-bin-dir guard, workspace/portable fallback) + child worker `OPENDASH_SITE_ROOT` env helpers (`<= 220` LOC).
-  - `cms/crates/opendash-server/src/cli_setup.rs` — Global `--site` extractor, `ServeCliOptions` (`--site`, `--port`, `--open`, dev flags), startup banner printer, safe `--open` browser launcher, and `init` / `doctor` / `healthcheck` / `check migration` / `check db-compat` subcommands (`<= 550` LOC).
+  - `cms/crates/opendash-server/src/paths_resolve.rs` — Smart auto-site-root discovery (`cwd` site markers, shared-bin-dir guard, workspace/portable fallback) and read-only path symlink validation (`<= 220` LOC).
+  - `cms/crates/opendash-server/src/cli_setup/{mod.rs,doctor.rs,probe.rs,upgrade_checks.rs}` — Global `--site` extractor, `ServeCliOptions` (`--site`, `--port`, `--open`, dev flags), startup banner printer, safe `--open` browser launcher, `init`, read-only `doctor`, raw-TCP `healthcheck`, `check migration`, and `check db-compat` subcommands (`<= 600` LOC per file).
   - `cms/crates/opendash-server/src/storage/upgrade_checks.rs` — Read-only `_sqlx_migrations` compatibility reader (`check db-compat`) and isolated temp-copy migration preflight (`check migration`) (`<= 120` LOC).
   - `cms/crates/opendash-server/tests/ops/runtime_bind_test.rs` — Integration tests for `OPENDASH_BIND_ADDR=0.0.0.0` guardrails, scoped loopback `/api/health`, remote `Host: 127.0.0.1` rejection, `x-forwarded-proto` hardening, and smart `SitePaths` resolution.
   - `cms/crates/opendash-server/tests/ops/cli_setup_test.rs` — Integration tests for `init`, `doctor` (read-only guarantee), `healthcheck` (including chunked responses & `::1`), `check migration`, `check db-compat`, global `--site`, and `serve --site --port`.
@@ -437,7 +437,7 @@ Before `--check-theme`, `--check-plugin`, `--l10n-*`, `try_run_subcommand`, or `
   - `cms/crates/opendash-core/src/plugin/tests/hook_tests.rs` — Update `hook_tests.rs#L111` to `assert!(host_satisfies_min_version(CURRENT_HOST_VERSION, "0.1.1"));`.
   - `cms/crates/opendash-server/src/config.rs` — Add `BindMode`, `bind_addr`, `load_with_port_override`, `OPENDASH_BIND_ADDR` + `url::Url`-based `is_loopback_http_origin` validation, `expected_listener_host`, and `redacted_summary_json` fields.
   - `cms/crates/opendash-server/src/paths.rs` — Add `CLI_SITE_ROOT_OVERRIDE` (`OnceLock<PathBuf>`), `set_cli_site_root_override`, `cli_site_root_override`, and delegate `SitePaths::from_env()` auto-discovery to `paths_resolve`.
-  - `cms/crates/opendash-server/src/operations_worker_process.rs` — Unconditionally propagate `cli_site_root_override()` into child `--operations-worker` and `--plugin-worker` processes across Windows/Linux/macOS (`<= 595` LOC).
+  - `cms/crates/opendash-server/src/operations_worker_process.rs` — Unconditionally propagate `--site`/`--site-root` (`OPENDASH_SITE_ROOT`) via self-contained `cli_site_root_from_process_args` into child `--operations-worker` and `--plugin-worker` processes across Windows/Linux/macOS (retaining standalone `#[path]` integration test compilation; `<= 600` LOC).
   - `cms/crates/opendash-server/src/dev_mode/service.rs`, `cms/crates/opendash-server/src/dev_mode/types.rs`, `cms/crates/opendash-server/src/dev_mode/tests/tests.rs` — Relocate `validate_startup_guards` to `types.rs` with 4th `BindMode` parameter and update all `5` test call sites.
   - `cms/crates/opendash-server/src/app_origin.rs`, `cms/crates/opendash-server/src/app_setup.rs`, `cms/crates/opendash-server/src/app.rs` — Pass `BindMode`, enforce loopback-only `/api/health` scope for `expected_host` under `ContainerProxy`, update `ExpectedListenerOrigin`, and replace redundant `SitePaths::from_env()` calls with `state.coordinator.paths()`.
   - `cms/crates/opendash-server/src/routes/public_csp.rs`, `cms/crates/opendash-server/src/routes/redirects/{mod.rs,csv.rs,rules.rs}` — Ignore `x-forwarded-proto` when `trusted_public_origin` or `ContainerProxy` is active.
@@ -487,7 +487,7 @@ Before `--check-theme`, `--check-plugin`, `--l10n-*`, `try_run_subcommand`, or `
 - **File Ownership:**
   - `cms/crates/opendash-server/src/storage/mod.rs`
   - `cms/crates/opendash-server/src/storage/upgrade_checks.rs` *(new)*
-  - `cms/crates/opendash-server/src/cli_setup.rs` *(new)*
+  - `cms/crates/opendash-server/src/cli_setup/{mod.rs,doctor.rs,probe.rs,upgrade_checks.rs}` *(new modular directory)*
   - `cms/crates/opendash-server/src/{cli.rs,cli_dev.rs,main.rs}`
   - `cms/scripts/run-tests.py` *(map `cli_setup.rs` and `storage/upgrade_checks.rs` -> `{"ops"}`)*
   - `cms/crates/opendash-server/tests/ops.rs` & `cms/crates/opendash-server/tests/ops/cli_setup_test.rs` *(new)*

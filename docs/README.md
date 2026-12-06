@@ -24,6 +24,7 @@ Từ ngày **20/11/2026**, OpenDash áp dụng quy trình **EGM (Elephant soạn
 
 - [OpenDash Starter Theme và demo blog](designs/opendash-starter-theme-and-blog-demo.md): theme độc lập và demo blog đã merge ở PR #645 ([bằng chứng kiểm thử](verification/opendash-starter-theme-and-blog-demo.md)); mặc định `python dev.py` chạy site trống tại gốc repo, thêm `--starter-blog` để chạy [demo blog mẫu](../cms/fixtures/starter-blog/README.md).
 - [Demo live theo main](operations/live-main-demo.md): chạy trực tiếp `cms/target/debug/opendash` từ `opendash-cms` (`main`), cổng `18766`, tunnel và cập nhật thủ công bởi Owner. Không dùng feature worktree để chạy đè demo này.
+- [Self-Hosting, Install, Upgrade & Rollback Runbook](operations/self-hosting.md): hướng dẫn cài đặt 1 lệnh cho Linux VPS (`systemd` + Caddy/Nginx), Docker Distroless + Compose, macOS/Windows CLI (`init`/`doctor`/`healthcheck`), nâng cấp copy-first và rollback an toàn.
 
 ## Cấu trúc Thư mục `docs/`
 

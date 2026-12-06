@@ -1,3 +1,4 @@
+mod doctor;
 mod probe;
 mod upgrade_checks;
 
@@ -23,7 +24,8 @@ use crate::{
     strip_os_prefix,
 };
 
-pub use probe::{run_doctor_subcommand, run_healthcheck_subcommand};
+pub use doctor::run_doctor_subcommand;
+pub use probe::run_healthcheck_subcommand;
 pub use upgrade_checks::{run_check_db_compat_subcommand, run_check_migration_subcommand};
 
 #[derive(Debug, Clone)]
@@ -151,8 +153,11 @@ pub fn parse_serve_cli_options(args: &[OsString]) -> Result<ServeCliOptions, Str
             opts.theme_dir = Some(PathBuf::from(rest));
             i += 1;
         } else if arg == "--dev-plugin" {
-            opts.plugin_dirs
-                .push(PathBuf::from(take_flag_value(args, &mut i, "--dev-plugin")?));
+            opts.plugin_dirs.push(PathBuf::from(take_flag_value(
+                args,
+                &mut i,
+                "--dev-plugin",
+            )?));
         } else if let Some(rest) = strip_os_prefix(arg, "--dev-plugin=") {
             if rest.is_empty() {
                 return Err("Missing directory path after '--dev-plugin='.".to_owned());
@@ -249,13 +254,11 @@ fn run_init_inner(args: &[OsString]) -> Result<(), String> {
             i += 1;
         } else if arg == "--origin" {
             let raw = take_flag_value(args, &mut i, "--origin")?;
-            origin = Some(
-                canonicalize_trusted_origin(&raw.to_string_lossy()).map_err(str::to_owned)?,
-            );
+            origin =
+                Some(canonicalize_trusted_origin(&raw.to_string_lossy()).map_err(str::to_owned)?);
         } else if let Some(rest) = strip_os_prefix(arg, "--origin=") {
-            origin = Some(
-                canonicalize_trusted_origin(&rest.to_string_lossy()).map_err(str::to_owned)?,
-            );
+            origin =
+                Some(canonicalize_trusted_origin(&rest.to_string_lossy()).map_err(str::to_owned)?);
             i += 1;
         } else if let Some(s) = arg.to_str()
             && !s.starts_with('-')

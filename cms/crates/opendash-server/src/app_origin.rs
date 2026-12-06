@@ -80,9 +80,8 @@ fn evaluate_host_and_origin(
         .iter()
         .filter_map(|v| v.to_str().ok())
         .collect();
-    let valid_host = host_vals.len() == 1
-        && request.headers().get_all(header::HOST).iter().count() == 1
-        && {
+    let valid_host =
+        host_vals.len() == 1 && request.headers().get_all(header::HOST).iter().count() == 1 && {
             let raw = host_vals[0];
             let clean = !raw.is_empty()
                 && !raw.chars().any(|c| c.is_control() || c.is_whitespace())
@@ -191,13 +190,17 @@ mod tests {
         origin: Option<&str>,
         peer_ip: Option<IpAddr>,
     ) -> Request {
-        let mut builder = Request::builder().method(method).uri(uri).header(header::HOST, host);
+        let mut builder = Request::builder()
+            .method(method)
+            .uri(uri)
+            .header(header::HOST, host);
         if let Some(org) = origin {
             builder = builder.header(header::ORIGIN, org);
         }
         let mut req = builder.body(Body::empty()).unwrap();
         if let Some(ip) = peer_ip {
-            req.extensions_mut().insert(ConnectInfo(SocketAddr::new(ip, 44444)));
+            req.extensions_mut()
+                .insert(ConnectInfo(SocketAddr::new(ip, 44444)));
         }
         req
     }
@@ -234,7 +237,13 @@ mod tests {
         );
         assert_eq!(
             evaluate_host_and_origin(
-                &make_req("POST", "/auth/setup", expected, Some("http://127.0.0.1:18766"), loopback),
+                &make_req(
+                    "POST",
+                    "/auth/setup",
+                    expected,
+                    Some("http://127.0.0.1:18766"),
+                    loopback
+                ),
                 expected,
                 th,
                 to,
@@ -245,7 +254,13 @@ mod tests {
         );
         assert_eq!(
             evaluate_host_and_origin(
-                &make_req("POST", "/auth/setup", "cms.example.com", Some("http://127.0.0.1:18766"), bridge_peer),
+                &make_req(
+                    "POST",
+                    "/auth/setup",
+                    "cms.example.com",
+                    Some("http://127.0.0.1:18766"),
+                    bridge_peer
+                ),
                 expected,
                 th,
                 to,
@@ -256,7 +271,13 @@ mod tests {
         );
         assert_eq!(
             evaluate_host_and_origin(
-                &make_req("POST", "/auth/setup", "cms.example.com:443", Some("https://cms.example.com"), bridge_peer),
+                &make_req(
+                    "POST",
+                    "/auth/setup",
+                    "cms.example.com:443",
+                    Some("https://cms.example.com"),
+                    bridge_peer
+                ),
                 expected,
                 th,
                 to,

@@ -99,8 +99,14 @@ mod tests {
 
     impl TempDir {
         fn new(label: &str) -> Self {
-            let unique = SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_nanos();
-            let p = std::env::temp_dir().join(format!("od-paths-res-{label}-{}-{unique}", std::process::id()));
+            let unique = SystemTime::now()
+                .duration_since(UNIX_EPOCH)
+                .unwrap()
+                .as_nanos();
+            let p = std::env::temp_dir().join(format!(
+                "od-paths-res-{label}-{}-{unique}",
+                std::process::id()
+            ));
             fs::create_dir_all(&p).unwrap();
             Self(p)
         }
@@ -116,8 +122,12 @@ mod tests {
     fn resolves_initialized_cwd_and_guards_shared_bin_dirs() {
         assert!(is_shared_bin_dir(Path::new("/usr/local/bin")));
         assert!(is_shared_bin_dir(Path::new("/home/alice/.local/bin/")));
-        assert!(is_shared_bin_dir(Path::new("/usr/local/lib/opendash/v0.1.1")));
-        assert!(is_shared_bin_dir(Path::new(r"\\?\C:\Users\Alice\AppData\Local\OpenDash\bin")));
+        assert!(is_shared_bin_dir(Path::new(
+            "/usr/local/lib/opendash/v0.1.1"
+        )));
+        assert!(is_shared_bin_dir(Path::new(
+            r"\\?\C:\Users\Alice\AppData\Local\OpenDash\bin"
+        )));
         assert!(!is_shared_bin_dir(Path::new("/opt/my-portable-site")));
 
         let bin_dir = Path::new("/usr/local/bin");

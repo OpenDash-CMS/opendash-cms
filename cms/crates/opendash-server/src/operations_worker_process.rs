@@ -74,13 +74,21 @@ fn cli_site_root_from_process_args() -> Option<PathBuf> {
         let s = arg.to_string_lossy();
         if s == "--site" || s == "--site-root" {
             found = args.next().filter(|v| !v.is_empty()).map(PathBuf::from);
-        } else if let Some(rest) = s.strip_prefix("--site=").or_else(|| s.strip_prefix("--site-root="))
+        } else if let Some(rest) = s
+            .strip_prefix("--site=")
+            .or_else(|| s.strip_prefix("--site-root="))
             && !rest.is_empty()
         {
             found = Some(PathBuf::from(rest));
         }
     }
-    found.map(|p| if p.is_absolute() { p } else { std::env::current_dir().map(|d| d.join(&p)).unwrap_or(p) })
+    found.map(|p| {
+        if p.is_absolute() {
+            p
+        } else {
+            std::env::current_dir().map(|d| d.join(&p)).unwrap_or(p)
+        }
+    })
 }
 
 #[cfg(not(target_os = "macos"))]

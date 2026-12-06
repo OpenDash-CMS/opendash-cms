@@ -134,9 +134,7 @@ pub fn run_check_subcommand(args: &[OsString]) -> i32 {
         "migration" => crate::cli_setup::run_check_migration_subcommand(&args[1..]),
         "db-compat" => crate::cli_setup::run_check_db_compat_subcommand(&args[1..]),
         _ => {
-            eprintln!(
-                "Usage: opendash check <theme|plugin|config|migration|db-compat> [options]"
-            );
+            eprintln!("Usage: opendash check <theme|plugin|config|migration|db-compat> [options]");
             1
         }
     }

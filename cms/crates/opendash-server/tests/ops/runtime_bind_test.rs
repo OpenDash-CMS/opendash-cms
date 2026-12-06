@@ -99,9 +99,17 @@ fn container_bind_fails_closed_before_creating_lock_or_db() {
     for (label, bind_addr, origin) in [
         ("missing-origin", "0.0.0.0", None),
         ("remote-http", "0.0.0.0", Some("http://cms.example.com")),
-        ("evil-localhost-prefix", "0.0.0.0", Some("http://localhost.evil.com")),
+        (
+            "evil-localhost-prefix",
+            "0.0.0.0",
+            Some("http://localhost.evil.com"),
+        ),
         ("v6-remote-http", "::", Some("http://cms.example.com")),
-        ("lan-ip-rejected", "192.168.1.50", Some("https://cms.example.com")),
+        (
+            "lan-ip-rejected",
+            "192.168.1.50",
+            Some("https://cms.example.com"),
+        ),
     ] {
         let site_root = tmp.path().join(label);
         let mut cmd = Command::new(server_bin());
@@ -158,7 +166,10 @@ async fn container_bind_enforces_trusted_origin_and_allows_loopback_health() {
     let spoof_setup = client
         .post(format!("{}/auth/setup", srv.base_url))
         .header(reqwest::header::HOST, format!("127.0.0.1:{}", srv.port))
-        .header(reqwest::header::ORIGIN, format!("http://127.0.0.1:{}", srv.port))
+        .header(
+            reqwest::header::ORIGIN,
+            format!("http://127.0.0.1:{}", srv.port),
+        )
         .json(&json!({ "username": "admin", "password": "admin-password-123" }))
         .send()
         .await
@@ -169,7 +180,10 @@ async fn container_bind_enforces_trusted_origin_and_allows_loopback_health() {
     let spoof_origin = client
         .post(format!("{}/auth/setup", srv.base_url))
         .header(reqwest::header::HOST, "cms.example.com")
-        .header(reqwest::header::ORIGIN, format!("http://127.0.0.1:{}", srv.port))
+        .header(
+            reqwest::header::ORIGIN,
+            format!("http://127.0.0.1:{}", srv.port),
+        )
         .json(&json!({ "username": "admin", "password": "admin-password-123" }))
         .send()
         .await

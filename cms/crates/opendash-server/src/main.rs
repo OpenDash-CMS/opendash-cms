@@ -428,7 +428,12 @@ async fn async_main(args: Vec<OsString>) -> Result<(), Box<dyn std::error::Error
 
     let setup_required =
         crate::storage::auth_bootstrap::is_setup_required(&state_for_shutdown.db).await;
-    cli_setup::print_startup_banner(&display_host, paths.site_root(), &runtime_cfg, setup_required);
+    cli_setup::print_startup_banner(
+        &display_host,
+        paths.site_root(),
+        &runtime_cfg,
+        setup_required,
+    );
     cli_setup::maybe_open_browser(&serve_opts, &runtime_cfg, &display_host);
     let coordinator_for_signal = state_for_shutdown.coordinator.clone();
     tokio::spawn(async move {

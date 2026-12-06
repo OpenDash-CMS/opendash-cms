@@ -1,4 +1,10 @@
-use std::{collections::BTreeSet, env, ffi::OsString, fs, path::{Path, PathBuf}};
+use std::{
+    collections::BTreeSet,
+    env,
+    ffi::OsString,
+    fs,
+    path::{Path, PathBuf},
+};
 
 use super::{absolutize, take_flag_value};
 use crate::{
@@ -121,8 +127,12 @@ fn parse_manifest_migration_versions(manifest_path: &Path) -> Result<BTreeSet<i6
     ensure_no_reparse_or_symlink(manifest_path).map_err(|e| e.1)?;
     let raw = fs::read(manifest_path)
         .map_err(|e| format!("Failed to read manifest '{}': {e}", manifest_path.display()))?;
-    let json: serde_json::Value = serde_json::from_slice(&raw)
-        .map_err(|e| format!("Invalid JSON in manifest '{}': {e}", manifest_path.display()))?;
+    let json: serde_json::Value = serde_json::from_slice(&raw).map_err(|e| {
+        format!(
+            "Invalid JSON in manifest '{}': {e}",
+            manifest_path.display()
+        )
+    })?;
     let map = json
         .get("migration_checksums")
         .and_then(|v| v.as_object())

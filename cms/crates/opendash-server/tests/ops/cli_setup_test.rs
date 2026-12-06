@@ -72,7 +72,10 @@ fn free_loopback_port(addr: &str) -> Option<u16> {
         .map(|a| a.port())
 }
 
-fn spawn_single_http_response(addr: &str, raw_response: Vec<u8>) -> Option<(u16, thread::JoinHandle<()>)> {
+fn spawn_single_http_response(
+    addr: &str,
+    raw_response: Vec<u8>,
+) -> Option<(u16, thread::JoinHandle<()>)> {
     let listener = TcpListener::bind(addr).ok()?;
     let port = listener.local_addr().ok()?.port();
     let handle = thread::spawn(move || {
@@ -220,7 +223,7 @@ fn init_doctor_and_check_config_respect_read_only_and_global_site() {
 
 #[test]
 fn healthcheck_handles_chunked_encoding_64k_cap_and_ipv6_loopback() {
-    let chunked_resp = b"HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nTransfer-Encoding: chunked\r\nConnection: close\r\n\r\na\r\n{\"status\":\r\n6\r\n\"ok\"}\r\n0\r\n\r\n".to_vec();
+    let chunked_resp = b"HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nTransfer-Encoding: chunked\r\nConnection: close\r\n\r\na\r\n{\"status\":\r\n5\r\n\"ok\"}\r\n0\r\n\r\n".to_vec();
     let (port, handle) =
         spawn_single_http_response("127.0.0.1:0", chunked_resp).expect("bind mock listener");
     let hc = Command::new(opendash_bin())
