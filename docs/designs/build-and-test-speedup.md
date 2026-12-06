@@ -1,9 +1,11 @@
 # Build & Test Pipeline Speedup — Package 1 (`build-and-test-speedup`)
 
-**Status:** Draft
+**Status:** Approved
 **Author:** Orion / Elephant
 **Created:** 2026-12-06
 **Last Updated:** 2026-12-06
+**Approved By:** Owner
+**Approval Evidence:** Owner confirmed "duyệt" in chat on 2026-12-06 after Step 3 review of Draft spec on `feat/build-and-test-speedup` (base `bb534c9e6`).
 **SQL Migrations:** 0 (`0` net `sqlite_schema` objects)
 **New Dependencies:** 0 (reuses pinned `rust-embed =8.6.0`, `argon2 =0.5.3`, `sqlx =0.9.0`, Python 3.11+ stdlib, existing local `cargo-nextest`)
 **Target Branch / Worktree:** `feat/build-and-test-speedup` (`../worktrees/orion-build-and-test-speedup`)
@@ -116,7 +118,7 @@
   - `#[cfg(debug_assertions)]`:
     - Helper thuần `pub(crate) fn debug_fast_test_mode_from_env(fast_val: Option<&str>, live_server: Option<&str>, bind_addr: Option<&str>, public_origin: Option<&str>) -> bool`: chỉ trả `true` khi `fast_val == Some("1")`, `live_server.is_none()`, `bind_addr` (nếu có và khác rỗng sau `.trim()`) parse được `IpAddr` với `!ip.is_unspecified()` (`0.0.0.0`/`::`), và `public_origin` (nếu có và khác rỗng) là loopback (`localhost`/`127.0.0.1`/`[::1]`).
     - `pub fn debug_fast_test_mode() -> bool`: gọi `debug_fast_test_mode_from_env(...)` trực tiếp từ `std::env::var` (chi phí ~100ns mỗi lần gọi ở boot/hash, không bị `OnceLock` khóa cứng trong unit test).
-    - **Khóa bổ sung sau khi đọc `config/site.json` trong `main.rs::async_main` (ngay sau `RuntimeConfigV1::load_with_port_override` ở `main.rs#L250`):** nếu `debug_fast_test_mode()` là `true` mà `runtime_cfg.bind_mode == config::BindMode::ContainerProxy` (hoặc `portable.listen_ip` là `0.0.0.0`/`::`), trả lỗi `Err` từ chối khởi động server ngay lập tức (fail-closed!).
+    - **Khóa bổ sung sau khi đọc `config/site.json` trong `main.rs::async_main` (ngay sau `RuntimeConfigV1::load_with_port_override` ở `main.rs#L250`):** nếu `runtime_cfg.bind_mode == config::BindMode::ContainerProxy` (hoặc `listen_ip` là `0.0.0.0`/`::`), gọi `config::disable_debug_fast_test_for_process()` (`DISABLE_DEBUG_FAST_TEST` `AtomicBool`) để ép `debug_fast_test_mode()` về `false`, fallback về đầy đủ `Argon2::default()`, `SqliteSynchronous::Normal` và `MIGRATOR.run` ngay cả khi `bind_mode` đọc từ `config/site.json` và giữ tương thích với `tests/ops/runtime_bind_test.rs`.
     - Đặt `env["OPENDASH_LIVE_SERVER"] = "1"` trong `dev.py#L340` (`launch_server`) để dev launcher không bao giờ bị ảnh hưởng nếu shell có biến `OPENDASH_DEBUG_FAST_TEST`.
 - **3 tối ưu thực thi & API có tham số cho unit test:**
   1. **Argon2id test (`auth.rs#L125-L132`):** Tách hàm nội bộ `pub(crate) fn hash_password_with_fast_mode(password: &str, fast: bool) -> Result<String, &'static str>` (khi `fast == true` dùng `Params::new(8, 1, 1, None)` tạo `$argon2id$v=19$m=8,t=1,p=1$...`; khi `fast == false` dùng `Argon2::default()` `m=19456,t=2,p=1`). `hash_password(password)` gọi `hash_password_with_fast_mode(password, crate::config::debug_fast_test_mode())`. `verify_password` và `plugin/host_ops/crypto_ops.rs` giữ nguyên `Argon2::default()` (`DUMMY_CUSTOMER_TIMING_HASH` ở `customer_auth.rs#L38` tự nhanh theo `hash_password`, không ảnh hưởng `verify_password`).
@@ -218,7 +220,7 @@
 
 ## Non-Functional Requirements
 
-- **Security & Release Parity:** Mọi tối ưu test (`OPENDASH_DEBUG_FAST_TEST`, `OPENDASH_TEST_TEMPLATE_DB`) bắt buộc nằm dưới `#[cfg(debug_assertions)]`, từ chối kích hoạt khi `OPENDASH_BIND_ADDR` unspecified / `OPENDASH_PUBLIC_ORIGIN` không phải loopback / `OPENDASH_LIVE_SERVER=1`, và **fail-closed trong `main.rs::async_main` nếu `runtime_cfg.bind_mode == BindMode::ContainerProxy`**. Binary `--release` trả `const fn debug_fast_test_mode() -> bool { false }` và giữ nguyên 100% `Argon2::default()`, `SqliteSynchronous::Normal`, `File::sync_all()` và `MIGRATOR.run`.
+- **Security & Release Parity:** Mọi tối ưu test (`OPENDASH_DEBUG_FAST_TEST`, `OPENDASH_TEST_TEMPLATE_DB`) bắt buộc nằm dưới `#[cfg(debug_assertions)]`, từ chối kích hoạt khi `OPENDASH_BIND_ADDR` unspecified / `OPENDASH_PUBLIC_ORIGIN` không phải loopback / `OPENDASH_LIVE_SERVER=1`, và **tự vô hiệu hóa qua `disable_debug_fast_test_for_process()` trong `main.rs::async_main` nếu `runtime_cfg.bind_mode == BindMode::ContainerProxy`**. Binary `--release` trả `const fn debug_fast_test_mode() -> bool { false }` và giữ nguyên 100% `Argon2::default()`, `SqliteSynchronous::Normal`, `File::sync_all()` và `MIGRATOR.run`.
 - **Database Integrity & Cross-Process Safety in Tests:** Template SQLite tạo bên trong thư mục `0o700` với `<schema_block_digest>` trong tên tệp, khóa hai tầng (`Mutex` nội bộ + `File::lock()` liên tiến trình), mở qua `sqlite_open_path` với `SqliteJournalMode::Delete`, kiểm chứng `_sqlx_migrations` & `59` core blocks trước khi `close().await`, rồi rename qua Windows sharing-retry helper. Các test kiểm tra nâng cấp DB có sẵn (`symlink_metadata(db_path)` không phải `NotFound`) bỏ qua hoàn toàn cơ chế copy template và luôn thực thi full SQLx migrations.
 - **LOC & Standards Compliance:** Tất cả file `.rs` mới (`opendash-embedded-assets/src/lib.rs`, `storage/fast_test_template.rs`) giữ gọn `<= 250` LOC (dưới xa trần `600` LOC của `check-standards.py`); `check-standards.py` quét thêm `opendash-embedded-assets/src/*.rs` và tự kiểm chứng qua `--self-test`.
 
@@ -238,7 +240,7 @@
 | `cms/crates/opendash-server/Cargo.toml` | Modify | Đổi `rust-embed` sang `opendash-embedded-assets` + feature `debug-embed` | ~50 LOC |
 | `cms/crates/opendash-server/src/app.rs` & `cms/crates/opendash-server/src/routes/builder.rs` | Modify | Gỡ `AdminAssets` khỏi `app.rs`, chuyển `routes/builder.rs` sang `opendash_embedded_assets::get_admin_asset` | ~860 / ~575 LOC |
 | `cms/crates/opendash-server/src/l10n/{mod.rs,registry.rs,metadata_middleware_benchmark_tests.rs}`, `cms/crates/opendash-server/src/content_render/l10n.rs`, `cms/crates/opendash-server/src/plugin/runtime/store_limits/host_read.rs` | Modify | Thay `EMBEDDED_VI_MO` const thành `embedded_vi_mo()` gọi `opendash_embedded_assets::embedded_vi_mo()` | Nhỏ (1–3 dòng/file) |
-| `cms/crates/opendash-server/src/config.rs` & `cms/crates/opendash-server/src/main.rs` | Modify | Thêm `debug_fast_test_mode()` / `_from_env` (`config.rs`) & fail-closed khi `BindMode::ContainerProxy` (`main.rs`) | ~375 / ~525 LOC |
+| `cms/crates/opendash-server/src/config.rs` & `cms/crates/opendash-server/src/main.rs` | Modify | Thêm `debug_fast_test_mode()` / `_from_env` (`config.rs`) & tự vô hiệu hóa fast mode khi `BindMode::ContainerProxy` (`main.rs`) | ~375 / ~525 LOC |
 | `cms/crates/opendash-server/src/auth.rs` | Modify | `hash_password_with_fast_mode` (`m=8,t=1,p=1` khi fast mode) + unit tests | ~470 LOC |
 | `cms/crates/opendash-server/src/storage/{mod.rs,fast_test_template.rs,plugin_db/pool.rs}` | Create/Modify | `fast_test_template::try_init_db_from_template`, `init_db_with_options`, `SqliteSynchronous::Off` khi fast test + unit tests | ~210 / ~250 LOC |
 | `cms/crates/opendash-server/src/package_fs/{fs_ops.rs,mod.rs}` | Modify | `maybe_sync_file`, giữ `File::open` trong `sync_dir`, bỏ `sync_all()` khi `debug_fast_test_mode()` | ~140 / ~460 LOC |
@@ -268,7 +270,7 @@
 - **Dependencies:** `S01` (`Cargo.lock` ổn định).
 - **File Ownership:** `cms/crates/opendash-server/src/{config.rs,main.rs,auth.rs,storage/{mod.rs,fast_test_template.rs,plugin_db/pool.rs},package_fs/{fs_ops.rs,mod.rs}}`, `cms/crates/opendash-server/tests/ops/cli_setup_test.rs`, `cms/scripts/check-i18n-inventory.json` *(nếu phát sinh diagnostic mới)*, `dev.py` (`OPENDASH_LIVE_SERVER=1`).
 - **Acceptance Criteria:**
-  1. `debug_fast_test_mode()` trả `false` tuyệt đối trên build `--release`; trong `debug_assertions`, chỉ trả `true` khi thỏa mãn kiểm env hợp lệ (`debug_fast_test_mode_from_env`) **và** `main.rs::async_main` fail-closed nếu `runtime_cfg.bind_mode == BindMode::ContainerProxy`; `dev.py` luôn đặt `OPENDASH_LIVE_SERVER=1`.
+  1. `debug_fast_test_mode()` trả `false` tuyệt đối trên build `--release`; trong `debug_assertions`, chỉ trả `true` khi thỏa mãn kiểm env hợp lệ (`debug_fast_test_mode_from_env`) **và** `main.rs::async_main` tự vô hiệu hóa fast mode (`disable_debug_fast_test_for_process()`) nếu `runtime_cfg.bind_mode == BindMode::ContainerProxy`; `dev.py` luôn đặt `OPENDASH_LIVE_SERVER=1`.
   2. Khi `fast=true` (`hash_password_with_fast_mode`): tạo `$argon2id$v=19$m=8,t=1,p=1$...` vẫn verify hợp lệ qua `verify_password`; DB mới dùng `SqliteSynchronous::Off`; `package_fs` giữ `File::open(path)?` trong `sync_dir` và chỉ skip `.sync_all()` trừ `OPENDASH_TEST_FORCE_FSYNC=1`.
   3. `fast_test_template.rs` dùng `<schema_block_digest>`, `Mutex` + `File::lock()`, `SqliteJournalMode::Delete` + `close().await`, `sqlite_open_path`, Windows sharing retry, kiểm tra `_sqlx_migrations` + `59` core blocks, và bỏ qua khi `symlink_metadata(db_path)` không phải `NotFound`.
   4. Unit tests trong `auth.rs` & `storage/mod.rs` kiểm chứng cả chế độ mặc định (`fast=false`, `m=19456`, `PRAGMA synchronous = 1`) lẫn fast mode PASS 100%, và `cli_setup_test` tiếp tục test migration thật khi server khởi động sạch.
