@@ -242,7 +242,7 @@ mod tests {
             "default mode must keep SqliteSynchronous::Normal"
         );
         let block_count: i64 = sqlx::query_scalar(
-            "SELECT count(*) FROM builder_block_definitions WHERE owner = 'core'",
+            "SELECT count(*) FROM builder_block_definitions WHERE owner_kind = 'core'",
         )
         .fetch_one(&pool)
         .await

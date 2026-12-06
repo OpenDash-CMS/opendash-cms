@@ -144,10 +144,11 @@ async fn verify_template_db(tpl_path: &Path) -> bool {
     let mig_count: Result<i64, _> = sqlx::query_scalar("SELECT count(*) FROM _sqlx_migrations")
         .fetch_one(&pool)
         .await;
-    let block_count: Result<i64, _> =
-        sqlx::query_scalar("SELECT count(*) FROM builder_block_definitions WHERE owner = 'core'")
-            .fetch_one(&pool)
-            .await;
+    let block_count: Result<i64, _> = sqlx::query_scalar(
+        "SELECT count(*) FROM builder_block_definitions WHERE owner_kind = 'core'",
+    )
+    .fetch_one(&pool)
+    .await;
     pool.close().await;
     matches!(mig_count, Ok(n) if n >= expected_migrations)
         && matches!(block_count, Ok(n) if n == expected_blocks)
