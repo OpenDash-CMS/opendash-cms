@@ -1,6 +1,6 @@
 use std::{
     collections::{HashMap, VecDeque},
-    sync::{LazyLock, Mutex},
+    sync::{Arc, LazyLock, Mutex},
     time::{Duration, Instant},
 };
 
@@ -17,7 +17,8 @@ use serde_json::{Value, json};
 use crate::{
     app::AppState,
     auth::{generate_random_token, require_api_scope, require_api_scope_for_mutation},
-    routes::contact::ExpectedListenerOrigin,
+    cloud_library::CloudLibraryService,
+    routes::{cloud_library::resolve_cloud_service, contact::ExpectedListenerOrigin},
 };
 
 pub mod block_digest;
@@ -189,6 +190,7 @@ async fn mcp_post(
     State(state): State<AppState>,
     Extension(expected_origin): Extension<ExpectedListenerOrigin>,
     secrets: Option<Extension<crate::secrets::SecretStore>>,
+    cloud_lib: Option<Extension<Arc<CloudLibraryService>>>,
     headers: HeaderMap,
     Json(req): Json<Value>,
 ) -> Response {
@@ -261,9 +263,17 @@ async fn mcp_post(
             let secret_store = secrets.map(|Extension(s)| s).unwrap_or_else(|| {
                 crate::secrets::SecretStore::new(state.coordinator.paths().smtp_secrets_dir())
             });
-            let res =
-                dispatch::call_http_tool(&state, &headers, &actor, &secret_store, name, &args)
-                    .await;
+            let cloud_service = resolve_cloud_service(cloud_lib, &state);
+            let res = dispatch::call_http_tool(
+                &state,
+                &headers,
+                &actor,
+                &secret_store,
+                &cloud_service,
+                name,
+                &args,
+            )
+            .await;
             json!({
                 "jsonrpc": "2.0",
                 "id": req_id,

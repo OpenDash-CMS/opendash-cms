@@ -2,6 +2,7 @@
 
 mod import;
 mod public_feed;
+pub mod service;
 
 use std::sync::Arc;
 
@@ -14,22 +15,20 @@ use axum::{
 };
 use opendash_core::cloud_library::{
     CloudCatalogCategoryV1, CloudCatalogCollectionV1, CloudItemCompatibility, CloudTemplateKind,
-    evaluate_item_compatibility, resolve_optional_preview_url,
 };
 use serde::{Deserialize, Serialize};
 
 use crate::{
-    app::AppState,
-    auth::require_session,
-    cloud_library::CloudLibraryService,
-    error::ApiResult,
+    app::AppState, auth::require_session, cloud_library::CloudLibraryService, error::ApiResult,
     l10n::host_extractors::HostQuery,
-    storage::{
-        cloud_library::list_existing_pattern_slugs, page::load_unified_block_catalog_in_conn,
-    },
 };
 
-const MAX_CLOUD_IMPORT_BODY_BYTES: usize = 16 * 1024;
+pub use import::{CloudImportOutcome, CloudImportRequest, CloudImportTargetInput};
+pub use service::{
+    execute_cloud_import_for_actor, list_catalog_for_actor, resolve_compose_pattern_documents,
+};
+
+pub const MAX_CLOUD_IMPORT_BODY_BYTES: usize = 16 * 1024;
 
 pub fn router() -> Router<AppState> {
     Router::new()
@@ -45,7 +44,7 @@ pub fn router() -> Router<AppState> {
         )
 }
 
-pub(super) fn no_store_headers() -> HeaderMap {
+pub(crate) fn no_store_headers() -> HeaderMap {
     let mut headers = HeaderMap::new();
     headers.insert(header::CACHE_CONTROL, HeaderValue::from_static("no-store"));
     headers.insert(
@@ -53,6 +52,15 @@ pub(super) fn no_store_headers() -> HeaderMap {
         HeaderValue::from_static("nosniff"),
     );
     headers
+}
+
+pub fn resolve_cloud_service(
+    cloud_lib: Option<Extension<Arc<CloudLibraryService>>>,
+    state: &AppState,
+) -> Arc<CloudLibraryService> {
+    cloud_lib
+        .map(|Extension(svc)| svc)
+        .unwrap_or_else(|| Arc::new(CloudLibraryService::from_env(state.recovery.clone())))
 }
 
 #[derive(Debug, Default, Deserialize)]
@@ -101,122 +109,12 @@ pub struct CloudCatalogResponse {
 
 pub async fn cloud_library_list(
     State(state): State<AppState>,
-    Extension(cloud_lib): Extension<Arc<CloudLibraryService>>,
+    cloud_lib: Option<Extension<Arc<CloudLibraryService>>>,
     headers: HeaderMap,
     HostQuery(query): HostQuery<CloudLibraryListQuery>,
 ) -> ApiResult<Response> {
-    require_session(&headers, &state.db).await?;
-    let base_url = cloud_lib.ensure_available()?.clone();
-    let force_refresh = query.refresh.unwrap_or(false);
-    let snap = cloud_lib.get_catalog(force_refresh).await?;
-    let mut conn = state.db.acquire().await?;
-    let block_catalog = load_unified_block_catalog_in_conn(&mut conn).await?;
-    drop(conn);
-    let saved_patterns = list_existing_pattern_slugs(&state.db).await?;
-    let cms_version = env!("CARGO_PKG_VERSION");
-
-    let kind_filter = match query
-        .kind
-        .as_deref()
-        .map(str::trim)
-        .filter(|s| !s.is_empty())
-    {
-        None | Some("all") => None,
-        Some("section") => Some(CloudTemplateKind::Section),
-        Some("page") => Some(CloudTemplateKind::Page),
-        Some(_) => None,
-    };
-    let cat_filter = query
-        .category
-        .as_deref()
-        .map(str::trim)
-        .filter(|s| !s.is_empty() && *s != "all");
-    let col_filter = query
-        .collection
-        .as_deref()
-        .map(str::trim)
-        .filter(|s| !s.is_empty() && *s != "all");
-    let q_filter = query
-        .q
-        .as_deref()
-        .map(str::trim)
-        .filter(|s| !s.is_empty())
-        .map(str::to_ascii_lowercase);
-
-    let mut items = Vec::with_capacity(snap.index.items.len());
-    for item in &snap.index.items {
-        if let Some(k) = kind_filter
-            && item.kind != k
-        {
-            continue;
-        }
-        if let Some(cat) = cat_filter
-            && item.category != cat
-        {
-            continue;
-        }
-        if let Some(col) = col_filter
-            && item.collection.as_deref() != Some(col)
-        {
-            continue;
-        }
-        if let Some(needle) = q_filter.as_deref() {
-            let haystack_match = item.title.to_ascii_lowercase().contains(needle)
-                || item.slug.to_ascii_lowercase().contains(needle)
-                || item
-                    .description
-                    .as_deref()
-                    .is_some_and(|d| d.to_ascii_lowercase().contains(needle))
-                || item
-                    .tags
-                    .iter()
-                    .any(|t| t.to_ascii_lowercase().contains(needle));
-            if !haystack_match {
-                continue;
-            }
-        }
-
-        let compatibility = evaluate_item_compatibility(
-            item.kind,
-            &item.required_blocks,
-            item.min_cms_version.as_deref(),
-            cms_version,
-            &block_catalog,
-        );
-        let saved_pattern_id = saved_patterns.get(&item.slug).copied();
-        items.push(CloudCatalogItemDto {
-            slug: item.slug.clone(),
-            title: item.title.clone(),
-            kind: item.kind,
-            category: item.category.clone(),
-            collection: item.collection.clone(),
-            tags: item.tags.clone(),
-            description: item.description.clone(),
-            preview_url: resolve_optional_preview_url(&base_url, item.preview_url.as_deref()),
-            mobile_preview_url: resolve_optional_preview_url(
-                &base_url,
-                item.mobile_preview_url.as_deref(),
-            ),
-            block_count: item.block_count,
-            required_blocks: item.required_blocks.clone(),
-            min_cms_version: item.min_cms_version.clone(),
-            updated_at: item.updated_at.clone(),
-            compatibility,
-            saved_pattern_id,
-        });
-    }
-
-    Ok((
-        no_store_headers(),
-        Json(CloudCatalogResponse {
-            schema_version: snap.index.schema_version,
-            generated_at: snap.index.generated_at,
-            cached_at_age_secs: snap.cached_at_age_secs,
-            stale: snap.stale,
-            categories: snap.index.categories,
-            collections: snap.index.collections,
-            items,
-        }),
-    )
-        .into_response())
+    let actor = require_session(&headers, &state.db).await?;
+    let service = resolve_cloud_service(cloud_lib, &state);
+    let resp = list_catalog_for_actor(&state, &service, &actor, &query).await?;
+    Ok((no_store_headers(), Json(resp)).into_response())
 }
