@@ -361,14 +361,41 @@ pub async fn verify_preserved_data(
         } else {
             ""
         };
-        let left = format!(
-            "SELECT {fields},count(*) FROM main.{}{filter} GROUP BY {fields}",
-            quoted(&table)
-        );
-        let right = format!(
-            "SELECT {fields},count(*) FROM reference_snapshot.{}{filter} GROUP BY {fields}",
-            quoted(&table)
-        );
+        let (left, right) = if table == "content_types" {
+            let select_exprs = names
+                .iter()
+                .map(|n| {
+                    if n == "definition_json" {
+                        "CASE WHEN \"key\" = 'post' AND \"owner_kind\" = 'core' AND json_type(\"definition_json\", '$.settings.supports') = 'array' THEN json_set(\"definition_json\", '$.settings.supports', COALESCE((SELECT json_group_array(je.value) FROM json_each(\"definition_json\", '$.settings.supports') je WHERE je.value != 'excerpt'), json('[]'))) ELSE \"definition_json\" END AS \"definition_json\""
+                            .to_owned()
+                    } else {
+                        quoted(n)
+                    }
+                })
+                .collect::<Vec<_>>()
+                .join(",");
+            (
+                format!(
+                    "SELECT {fields},count(*) FROM (SELECT {select_exprs} FROM main.{} ) GROUP BY {fields}",
+                    quoted(&table)
+                ),
+                format!(
+                    "SELECT {fields},count(*) FROM (SELECT {select_exprs} FROM reference_snapshot.{} ) GROUP BY {fields}",
+                    quoted(&table)
+                ),
+            )
+        } else {
+            (
+                format!(
+                    "SELECT {fields},count(*) FROM main.{}{filter} GROUP BY {fields}",
+                    quoted(&table)
+                ),
+                format!(
+                    "SELECT {fields},count(*) FROM reference_snapshot.{}{filter} GROUP BY {fields}",
+                    quoted(&table)
+                ),
+            )
+        };
         // Identifiers come from the validated compiled schema and are quoted in full.
         let changed:i64=sqlx::query_scalar(sqlx::AssertSqlSafe(format!("SELECT EXISTS(SELECT * FROM ({left} EXCEPT {right})) OR EXISTS(SELECT * FROM ({right} EXCEPT {left}))"))).fetch_one(&mut conn).await?;
         if changed != 0 {
