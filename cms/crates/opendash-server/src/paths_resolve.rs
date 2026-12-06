@@ -64,6 +64,12 @@ pub(crate) fn is_shared_bin_dir(dir: &Path) -> bool {
     if lower.starts_with("/usr/local/lib/opendash/") || lower.ends_with("/.local/bin") {
         return true;
     }
+    if lower
+        .split('/')
+        .any(|segment| segment.starts_with(".cargo-target-"))
+    {
+        return true;
+    }
     lower.ends_with("/opendash/bin")
         || lower.ends_with("/programs/opendash/bin")
         || lower.ends_with("/program files/opendash")
@@ -128,7 +134,17 @@ mod tests {
         assert!(is_shared_bin_dir(Path::new(
             r"\\?\C:\Users\Alice\AppData\Local\OpenDash\bin"
         )));
+        assert!(is_shared_bin_dir(Path::new(
+            "/worktrees/.cargo-target-orion/debug"
+        )));
+        assert!(is_shared_bin_dir(Path::new(
+            r"\\?\C:\worktrees\.cargo-target-forge\debug\deps"
+        )));
         assert!(!is_shared_bin_dir(Path::new("/opt/my-portable-site")));
+
+        let cache_dir = Path::new("/worktrees/.cargo-target-orion/debug");
+        let cache_err = resolve_auto_site_root(cache_dir, None, &empty_cwd.0).unwrap_err();
+        assert_eq!(cache_err.kind(), io::ErrorKind::InvalidInput);
 
         let bin_dir = Path::new("/usr/local/bin");
         let empty_cwd = TempDir::new("empty-cwd");
