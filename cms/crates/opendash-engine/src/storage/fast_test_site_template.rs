@@ -145,6 +145,7 @@ mod debug_impl {
             .filename(sqlite_open_path(&tpl.final_db))
             .create_if_missing(false)
             .read_only(true)
+            .journal_mode(SqliteJournalMode::Delete)
             .busy_timeout(Duration::from_secs(5));
         let Ok(pool) = SqlitePoolOptions::new()
             .max_connections(1)
@@ -206,26 +207,98 @@ mod debug_impl {
         Ok(())
     }
 
+    async fn open_lock_file(lock_path: &Path, shared: bool) -> io::Result<File> {
+        reject_reparse_or_symlink_entry(lock_path)?;
+        let path = lock_path.to_path_buf();
+        tokio::task::spawn_blocking(move || -> io::Result<File> {
+            let mut opts = OpenOptions::new();
+            opts.read(true).write(true).create(true);
+            #[cfg(unix)]
+            {
+                use std::os::unix::fs::OpenOptionsExt;
+                opts.mode(0o600);
+            }
+            let f = opts.open(&path)?;
+            reject_reparse_or_symlink_entry(&path)?;
+            if shared {
+                f.lock_shared()?
+            } else {
+                f.lock()?
+            }
+            Ok(f)
+        })
+        .await
+        .map_err(io::Error::other)?
+    }
+
+    async fn finalize_delete_mode(db_path: &Path) -> Result<(), Box<dyn std::error::Error>> {
+        use sqlx::Connection;
+        let opts = SqliteConnectOptions::new()
+            .filename(sqlite_open_path(db_path))
+            .create_if_missing(false)
+            .journal_mode(SqliteJournalMode::Delete)
+            .synchronous(SqliteSynchronous::Off)
+            .busy_timeout(Duration::from_secs(5));
+        let mut conn = sqlx::SqliteConnection::connect_with(&opts).await?;
+        let ckpt = sqlx::query("PRAGMA wal_checkpoint(TRUNCATE)")
+            .execute(&mut conn)
+            .await;
+        let mode_res = match ckpt {
+            Ok(_) => {
+                sqlx::query_scalar::<_, String>("PRAGMA journal_mode = DELETE")
+                    .fetch_one(&mut conn)
+                    .await
+            }
+            Err(err) => Err(err),
+        };
+        let _ = conn.close().await;
+        let mode = mode_res?;
+        if !mode.eq_ignore_ascii_case("delete") {
+            return Err(io::Error::other(format!("unexpected journal_mode: {mode}")).into());
+        }
+        Ok(())
+    }
+
+    async fn build_and_publish_site_template(
+        tpl: &SiteTemplatePaths,
+        tmp_db: &Path,
+        tmp_themes: &Path,
+    ) -> Result<(), Box<dyn std::error::Error>> {
+        ensure_private_directory_tree(tmp_themes).map_err(|e| io::Error::other(e.1.to_string()))?;
+        create_new_private_file(tmp_db)?;
+        let opts = SqliteConnectOptions::new()
+            .filename(sqlite_open_path(tmp_db))
+            .create_if_missing(false)
+            .foreign_keys(true)
+            .journal_mode(SqliteJournalMode::Wal)
+            .synchronous(SqliteSynchronous::Off)
+            .busy_timeout(Duration::from_secs(5));
+        let pool = SqlitePoolOptions::new()
+            .max_connections(5)
+            .connect_with(opts)
+            .await?;
+        let build_res = build_site_template_contents(&pool, tmp_themes).await;
+        pool.close().await;
+        build_res?;
+        finalize_delete_mode(tmp_db).await?;
+        let wal_tmp = append_os_suffix(tmp_db, "-wal");
+        let shm_tmp = append_os_suffix(tmp_db, "-shm");
+        if !is_not_found(&wal_tmp)? || !is_not_found(&shm_tmp)? {
+            return Err(io::Error::other("site template database retained WAL sidecars").into());
+        }
+        crate::package_fs::rename(tmp_db, &tpl.final_db)?;
+        crate::package_fs::rename(tmp_themes, &tpl.final_themes)?;
+        let mut marker = create_new_private_file(&tpl.complete_marker)?;
+        marker.write_all(b"ok")?;
+        marker.flush()?;
+        Ok(())
+    }
+
     async fn ensure_site_template_ready(
         tpl: &SiteTemplatePaths,
     ) -> Result<(), Box<dyn std::error::Error>> {
-        if verify_site_template(tpl).await {
-            return Ok(());
-        }
         let _in_proc = SITE_TEMPLATE_INIT_MUTEX.lock().await;
-        reject_reparse_or_symlink_entry(&tpl.lock_path)?;
-        let lock_path = tpl.lock_path.clone();
-        let lock_file = tokio::task::spawn_blocking(move || -> io::Result<File> {
-            let f = OpenOptions::new()
-                .read(true)
-                .write(true)
-                .create(true)
-                .open(&lock_path)?;
-            reject_reparse_or_symlink_entry(&lock_path)?;
-            f.lock()?;
-            Ok(f)
-        })
-        .await??;
+        let lock_file = open_lock_file(&tpl.lock_path, false).await?;
 
         if verify_site_template(tpl).await {
             drop(lock_file);
@@ -242,93 +315,18 @@ mod debug_impl {
 
         let tmp_db = temp_sibling_path(&tpl.final_db);
         let tmp_themes = temp_sibling_path(&tpl.final_themes);
-        let cleanup_tmps = || {
+        let res = build_and_publish_site_template(tpl, &tmp_db, &tmp_themes).await;
+        if let Err(err) = res {
             let _ = fs::remove_file(&tmp_db);
             let _ = fs::remove_file(append_os_suffix(&tmp_db, "-wal"));
             let _ = fs::remove_file(append_os_suffix(&tmp_db, "-shm"));
             let _ = fs::remove_dir_all(&tmp_themes);
-        };
-
-        if let Err(err) = ensure_private_directory_tree(&tmp_themes)
-            .map_err(|e| io::Error::other(e.1.to_string()))
-        {
-            cleanup_tmps();
-            drop(lock_file);
-            return Err(err.into());
-        }
-        if let Err(err) = create_new_private_file(&tmp_db) {
-            cleanup_tmps();
-            drop(lock_file);
-            return Err(err.into());
-        }
-
-        let opts = SqliteConnectOptions::new()
-            .filename(sqlite_open_path(&tmp_db))
-            .create_if_missing(false)
-            .foreign_keys(true)
-            .journal_mode(SqliteJournalMode::Wal)
-            .synchronous(SqliteSynchronous::Off)
-            .busy_timeout(Duration::from_secs(5));
-        let pool = match SqlitePoolOptions::new()
-            .max_connections(5)
-            .connect_with(opts)
-            .await
-        {
-            Ok(pool) => pool,
-            Err(err) => {
-                cleanup_tmps();
-                drop(lock_file);
-                return Err(err.into());
-            }
-        };
-
-        if let Err(err) = build_site_template_contents(&pool, &tmp_themes).await {
-            pool.close().await;
-            cleanup_tmps();
-            drop(lock_file);
-            return Err(err);
-        }
-        let _ = sqlx::query("PRAGMA wal_checkpoint(TRUNCATE)")
-            .execute(&pool)
-            .await;
-        let _ = sqlx::query("PRAGMA journal_mode = DELETE")
-            .execute(&pool)
-            .await;
-        pool.close().await;
-
-        let wal_tmp = append_os_suffix(&tmp_db, "-wal");
-        let shm_tmp = append_os_suffix(&tmp_db, "-shm");
-        if !is_not_found(&wal_tmp)? || !is_not_found(&shm_tmp)? {
-            cleanup_tmps();
-            drop(lock_file);
-            return Err(io::Error::other("site template database retained WAL sidecars").into());
-        }
-
-        if let Err(err) = crate::package_fs::rename(&tmp_db, &tpl.final_db) {
-            cleanup_tmps();
-            drop(lock_file);
-            return Err(err.into());
-        }
-        if let Err(err) = crate::package_fs::rename(&tmp_themes, &tpl.final_themes) {
-            let _ = fs::remove_file(&tpl.final_db);
-            cleanup_tmps();
-            drop(lock_file);
-            return Err(err.into());
-        }
-        let mut marker = match create_new_private_file(&tpl.complete_marker) {
-            Ok(file) => file,
-            Err(err) => {
+            if !tpl.complete_marker.is_file() {
                 let _ = fs::remove_file(&tpl.final_db);
                 let _ = fs::remove_dir_all(&tpl.final_themes);
-                drop(lock_file);
-                return Err(err.into());
             }
-        };
-        if let Err(err) = marker.write_all(b"ok").and_then(|()| marker.flush()) {
-            let _ = fs::remove_file(&tpl.final_db);
-            let _ = fs::remove_dir_all(&tpl.final_themes);
             drop(lock_file);
-            return Err(err.into());
+            return Err(err);
         }
         drop(lock_file);
         Ok(())
@@ -363,7 +361,19 @@ mod debug_impl {
 
         let digest = compute_site_template_digest();
         let tpl = resolve_site_template_paths(raw_tpl, &digest)?;
-        ensure_site_template_ready(&tpl).await?;
+        let _shared_lock = {
+            let mut held = None;
+            for _ in 0..4 {
+                let shared = open_lock_file(&tpl.lock_path, true).await?;
+                if verify_site_template(&tpl).await {
+                    held = Some(shared);
+                    break;
+                }
+                drop(shared);
+                ensure_site_template_ready(&tpl).await?;
+            }
+            held.ok_or_else(|| io::Error::other("site template cache failed verification"))?
+        };
 
         ensure_private_directory_tree(&paths.database_dir())
             .map_err(|e| io::Error::other(e.1.to_string()))?;
