@@ -46,5 +46,10 @@ jobs:
       - name: Agent artifacts and obvious secret guard
         run: python .agents/scripts/check-agent-artifacts.py
 
+      - name: OpenDash Theme Kit verification and self-test
+        run: |
+          python cms/packages/opendash-theme-kit/pack-plugin.py --verify
+          python cms/packages/opendash-theme-kit/pack-plugin.py --self-test
+
       - name: Whitespace errors in proposed changes
         run: git diff --check HEAD^ HEAD

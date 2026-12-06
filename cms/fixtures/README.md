@@ -2,41 +2,23 @@
 
 ## Overview
 
-Deterministic, synthetic, and baseline fixtures supporting migration upgrade tests, Admin extension integration checks, M7 media/SMTP verification, M8 backup/restore E2E suites, and isolated feature scenarios. The approved [Starter blog demo](../../docs/designs/opendash-starter-theme-and-blog-demo.md) is the reference demo. None of these fixtures contain production credentials, personal data, or third-party proprietary media.
+Deterministic, synthetic, and baseline fixtures supporting migration upgrade tests, M7 media/SMTP verification, official website seeding, and isolated Starter Blog scenarios. The approved [Starter blog demo](../../docs/designs/opendash-starter-theme-and-blog-demo.md) is the reference demo. None of these fixtures contain production credentials, personal data, or third-party proprietary media.
 
 Directory index:
 - `baseline_0001.sqlite` (`24576` bytes): Pre-M1.1 baseline SQLite database (`git` origin `1fba9ac`) containing legacy `theme_blocks` and `home_page` tables; managed by [make_baseline_fixture.py](../scripts/make_baseline_fixture.py) and consumed by Rust upgrade integration tests ([field_groups.rs](../crates/opendash-server/tests/content/field_groups.rs) and [unified_field_content_cutover.rs](../crates/opendash-server/tests/content/unified_field_content_cutover.rs)).
-- `admin-review/`: Isolated deterministic `admin_extensions` manifests (`plugin/plugin.json` for `review-provider` and `theme/theme.json` for `review-theme`) for isolated Admin review/testing; never installed on a live owner site.
 - [m7](./m7/README.md): Synthetic MP4 (`video-avc-aac.mp4`) and localhost TLS test keypair (`smtp-test-cert.pem`, `smtp-test-key.pem`) for M7 media/SMTP E2E tests.
-- [m8](./m8/README.md): Schema fingerprint baseline ([schema_fingerprints.json](./m8/schema_fingerprints.json)) and OPS-01 restore contract/negative-corpus definitions for M8 E2E harnesses.
-
-Use [starter-blog](starter-blog/README.md) for new demos. Source assets, corpus checksums, screen inventory and coverage are versioned separately from runtime data. The retired demo source and runner have been removed.
-
-## Interface
-
-- **Baseline DB Generator & Verifier:** `[cms/scripts/make_baseline_fixture.py:create_baseline_fixture]` validates `baseline_0001.sqlite` schema/content (`theme_blocks`, `home_page` row `id = 1`) or regenerates it from a pre-M1.1 binary.
-- **Admin Extension Fixture Manifests (`admin-review/`):**
-  - `admin-review/plugin/plugin.json`: `review-provider` (`manifest_schema: 2`, `actions: ["inspect"]`, `admin_extensions.columns` + `declarations.field_groups`).
-  - `admin-review/theme/theme.json`: `review-theme` (`manifest_version: 3`, `templates: [{"kind": "single", "file": "single.html"}]`, `admin_extensions.columns` + `declarations.field_groups`).
-- **Subtree Packages:**
-  - [m7/README.md](./m7/README.md): SHA256-pinned synthetic `video-avc-aac.mp4` and loopback SMTP TLS certs.
-  - [m8/README.md](./m8/README.md): `schema_fingerprints.json` (`schema_version: 33`, `trusted_schema: "OFF"`, bounded DDL limits) and `M8-S08-T01` restore checks.
+- [opendashcms-site](./opendashcms-site/): Checksum-pinned documentation, showcase, blog, and page corpus for seeding `opendashcms.com` via `opendashcms-site.py`.
+- [starter-blog](./starter-blog/README.md): Reference isolated Starter Blog corpus, design baselines, and coverage matrix used by `dev.py --starter-blog`.
 
 ## Invariants
 
-- **Read-Only Source Fixtures:** Tests and scripts copy `baseline_0001.sqlite`, read `m7/` / `m8/` / `admin-review/` assets, and write scenario copies into temporary/gitignored `OPENDASH_SITE_ROOT` directories—never mutating committed fixtures in place.
-- **Zero Production Secrets:** Loopback TLS certs (`m7/`), `admin-review/` manifests are strictly synthetic and test-scoped; `.odbackup.age` archives and passphrases are never committed.
-- **Upgrade & Schema Determinism:** `baseline_0001.sqlite` preserves pre-M1.1 schema expectations for migration smoke tests, while `m8/schema_fingerprints.json` tracks the fail-closed restore bounds enforced by `[cms/crates/opendash-server/src/storage/restore.rs:validate_restored_db_read_only]`.
-
-## Side Effects
-
-- None from committed fixture files; running fixture-consuming scripts or tests creates temporary site roots (`std::env::temp_dir()`) and optional screenshots in explicitly selected artifact directories.
+- **Read-Only Source Fixtures:** Tests and scripts copy `baseline_0001.sqlite` or read `m7/` / `starter-blog/` / `opendashcms-site/` assets into temporary/gitignored `OPENDASH_SITE_ROOT` directories—never mutating committed fixtures in place.
+- **Zero Production Secrets:** Loopback TLS certs (`m7/`) are strictly synthetic test fixtures; `.odbackup.age` archives and passphrases are never committed.
+- **Compiled Schema Budget:** M8 restore limits are validated directly against the live Rust test `storage::restore::budget_tests::compiled_schema_budget` (`420/1,024` objects across `0001`–`0080`).
 
 ## Verification
 
-Verify the baseline SQLite fixture and M7/M8 integration suites:
-
 ```powershell
 python cms/scripts/make_baseline_fixture.py --destination cms/fixtures/baseline_0001.sqlite
-cargo test --manifest-path cms/Cargo.toml --locked -p opendash-server --test site_media_seo --test ops
+cargo test --manifest-path cms/Cargo.toml --locked -p opendash-engine storage::restore::budget_tests::compiled_schema_budget
 ```
