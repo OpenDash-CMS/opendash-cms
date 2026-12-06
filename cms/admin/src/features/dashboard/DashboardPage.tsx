@@ -7,12 +7,14 @@ import { getDashboard, type DashboardCounts } from '../../api/dashboard.ts';
 import { AdminAlert, AdminButton } from '../../components/AdminPrimitives.tsx';
 import { DashboardWidgets } from './DashboardWidgets.tsx';
 import { DashboardWidgetsSection } from './DashboardWidgetsSection.tsx';
+import { DashboardUpdateBanner } from '../updates/UpdatesNoticeBanners.tsx';
 interface DashboardPageProps {
   csrfToken?: string | null;
   onApiError: (error: unknown, fallback: string) => void;
+  isAdmin?: boolean;
 }
 
-export const DashboardPage: React.FC<DashboardPageProps> = ({ csrfToken, onApiError }) => {
+export const DashboardPage: React.FC<DashboardPageProps> = ({ csrfToken, onApiError, isAdmin = false }) => {
   const { __, _x } = useI18n();
   const metrics = [
     { kind: 'post', status: 'published', label: __("Published posts") },
@@ -52,6 +54,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ csrfToken, onApiEr
 
   return (
     <section className="space-y-3" aria-labelledby="dashboard-stats-heading">
+      <DashboardUpdateBanner isAdmin={isAdmin} />
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 id="dashboard-stats-heading" className="text-base font-semibold text-zinc-950">{__("Content statistics")}</h2>

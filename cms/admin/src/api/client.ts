@@ -31,6 +31,7 @@ export class ApiClientError extends Error {
   readonly diagnostic?: TemplateDiagnostic;
   readonly diagnostics?: TemplateDiagnostic[];
   readonly warnings?: string[];
+  readonly details?: Record<string, unknown>;
   validationIssues?: import('./studio.ts').TemplateEditIssue[];
 
   constructor(
@@ -45,6 +46,7 @@ export class ApiClientError extends Error {
     diagnostic?: TemplateDiagnostic,
     diagnostics?: TemplateDiagnostic[],
     warnings?: string[],
+    details?: Record<string, unknown>,
   ) {
     super(message);
     this.name = 'ApiClientError';
@@ -58,6 +60,7 @@ export class ApiClientError extends Error {
     this.diagnostic = diagnostic;
     this.diagnostics = diagnostics;
     this.warnings = warnings;
+    this.details = details;
   }
 }
 
@@ -174,8 +177,12 @@ function responseError(
   let diagnostic: TemplateDiagnostic | undefined;
   let diagnostics: TemplateDiagnostic[] | undefined;
   let warnings: string[] | undefined;
+  let details: Record<string, unknown> | undefined;
   try {
     const errObj = JSON.parse(text);
+    if (errObj && typeof errObj === 'object' && !Array.isArray(errObj)) {
+      details = errObj as Record<string, unknown>;
+    }
     if (errObj && typeof errObj.message === 'string') msg = errObj.message;
     else if (errObj && typeof errObj.error === 'string') msg = errObj.error;
     if (errObj && typeof errObj.code === 'string' && errObj.code.trim()) {
@@ -243,6 +250,7 @@ function responseError(
     diagnostic,
     diagnostics,
     warnings,
+    details,
   );
   try {
     const envelope = JSON.parse(text);

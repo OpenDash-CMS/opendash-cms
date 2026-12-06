@@ -7,6 +7,7 @@ import { BackupToolsPanel } from './BackupToolsPanel.tsx';
 import { ReconcilePanel } from './ReconcilePanel.tsx';
 import { RedirectsToolsPanel } from './RedirectsToolsPanel.tsx';
 import { SearchIndexToolsPanel } from './SearchIndexToolsPanel.tsx';
+import { UpdatesCenterPage } from '../updates/UpdatesCenterPage.tsx';
 
 interface AdminToolsOutletProps {
   sub: string;
@@ -17,6 +18,7 @@ interface AdminToolsOutletProps {
   scopedTaxonomyApiError: (error: unknown, fallback: string) => void;
   onToolsDirtyChange: (dirty: boolean) => void;
   onNavigateHash: (hash: string) => void;
+  onPackagesChanged?: () => void;
 }
 
 export const AdminToolsOutlet: React.FC<AdminToolsOutletProps> = ({
@@ -28,6 +30,7 @@ export const AdminToolsOutlet: React.FC<AdminToolsOutletProps> = ({
   scopedTaxonomyApiError,
   onToolsDirtyChange,
   onNavigateHash,
+  onPackagesChanged,
 }) => {
   const { __ } = useI18n();
 
@@ -75,6 +78,9 @@ export const AdminToolsOutlet: React.FC<AdminToolsOutletProps> = ({
   }
   if (sub === 'health') {
     return <SystemStatus csrfToken={csrfToken} />;
+  }
+  if (sub === 'updates') {
+    return <UpdatesCenterPage csrfToken={csrfToken} onApiError={onApiError} onPackagesChanged={onPackagesChanged} />;
   }
   return null;
 };

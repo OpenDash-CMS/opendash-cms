@@ -36,12 +36,14 @@ pub mod sitemap;
 pub mod smtp;
 pub mod taxonomy;
 pub mod themes;
+pub mod updates;
 pub mod users;
 
 pub fn merged_extension_routers() -> axum::Router<crate::app::AppState> {
     l10n::router()
         .merge(activity::router())
         .merge(cloud_library::router())
+        .merge(updates::router())
         .merge(api_v1::router())
         .merge(mcp_http::router())
         .merge(oauth::router())

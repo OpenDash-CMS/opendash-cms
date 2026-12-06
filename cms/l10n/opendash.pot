@@ -36232,3 +36232,480 @@ msgstr ""
 
 msgid "The restore copy is missing a 2FA secret file referenced in the DB."
 msgstr ""
+
+msgid "The Official OpenDash update feed has expired."
+msgstr ""
+
+msgid "Rejected stale or rolled-back update feed sequence."
+msgstr ""
+
+msgid "The If-Match header must use valid UTF-8."
+msgstr ""
+
+msgid "The If-Match header must use the \"pkg-<N>\" format."
+msgstr ""
+
+msgid "Package installation generation mismatched the If-Match header."
+msgstr ""
+
+msgid "Official update policy cannot be modified in Safe Mode."
+msgstr ""
+
+msgid "Unsupported updates policy schema_version."
+msgstr ""
+
+msgid "Invalid package_id."
+msgstr ""
+
+msgid "Updates require storage format 2; migrate site storage first."
+msgstr ""
+
+msgid "Official update operations are disabled or paused in Safe Mode."
+msgstr ""
+
+msgid "The starter theme is managed by OpenDash Core releases."
+msgstr ""
+
+msgid "Cannot update a package currently mounted with --dev-theme or --dev-plugin."
+msgstr ""
+
+msgid "Multiple local folders declare the same package_id."
+msgstr ""
+
+msgid "The official release metadata changed before applying the update."
+msgstr ""
+
+msgid "Theme archive manifest identity or version mismatched feed metadata."
+msgstr ""
+
+msgid "Theme archive canonical content digest mismatched signed feed."
+msgstr ""
+
+msgid "Plugin archive manifest identity, version, or schema_4 requirement failed."
+msgstr ""
+
+msgid "Plugin archive canonical content digest mismatched signed feed."
+msgstr ""
+
+msgid "Another official package update or rollback is already in progress."
+msgstr ""
+
+msgid "No eligible update candidate matched the request."
+msgstr ""
+
+msgid "Update serializer closed."
+msgstr ""
+
+msgid "Package not found in verified official updates feed."
+msgstr ""
+
+msgid "This update requires a newer version of OpenDash CMS."
+msgstr ""
+
+msgid "Package installation state changed; refresh updates before retrying."
+msgstr ""
+
+msgid "Major or minor-series upgrade requires explicit confirmation."
+msgstr ""
+
+msgid "Local file modifications detected; confirm overwrite to proceed."
+msgstr ""
+
+msgid "Package validation worker failed."
+msgstr ""
+
+msgid "Plugin update requests new permissions or public assets; confirm to apply."
+msgstr ""
+
+msgid "Plugin workers are currently busy; please retry shortly."
+msgstr ""
+
+msgid "Package changed while preparing the update; reload and retry."
+msgstr ""
+
+msgid "Local package files changed while downloading the update; reload and retry."
+msgstr ""
+
+msgid "Rollback snapshot files are missing or invalid."
+msgstr ""
+
+msgid "Rollback snapshot contains an unsafe relative path."
+msgstr ""
+
+msgid "Rollback snapshot contains a symlink."
+msgstr ""
+
+msgid "Missing rollback snapshot file on disk."
+msgstr ""
+
+msgid "Rollback snapshot integrity verification failed."
+msgstr ""
+
+msgid "Package is not currently installed."
+msgstr ""
+
+msgid "Package installation state changed; reload updates before rolling back."
+msgstr ""
+
+msgid "No rollback snapshot is available for this package."
+msgstr ""
+
+msgid "The stored rollback snapshot is no longer valid for this version."
+msgstr ""
+
+msgid "Local modifications detected on the installed version; confirm overwrite to roll back."
+msgstr ""
+
+msgid "Rollback verification task failed."
+msgstr ""
+
+msgid "Rollback preflight worker failed."
+msgstr ""
+
+msgid "Package state changed before rollback commit."
+msgstr ""
+
+msgid "Package changed while preparing rollback; reload and retry."
+msgstr ""
+
+msgid "Local package files changed while preparing rollback; reload and retry."
+msgstr ""
+
+msgid "Official updates checks are disabled or paused in Safe Mode."
+msgstr ""
+
+msgid "Official updates URL is invalid."
+msgstr ""
+
+msgid "Official updates URL must use HTTPS."
+msgstr ""
+
+msgid "Upstream returned 304 Not Modified without a cached feed."
+msgstr ""
+
+msgid "Invalid feed timestamp."
+msgstr ""
+
+msgid "Invalid OPENDASH_UPDATES_TEST_PUBKEY_HEX test key configuration."
+msgstr ""
+
+msgid "Update feed has expired."
+msgstr ""
+
+msgid "Update feed sequence rollback detected."
+msgstr ""
+
+msgid "Official update feed URL has no host."
+msgstr ""
+
+msgid "Official update feed URL has invalid port."
+msgstr ""
+
+msgid "Official update feed URL must use HTTPS."
+msgstr ""
+
+msgid "Official update feed request timed out."
+msgstr ""
+
+msgid "Failed to build HTTP client for Official OpenDash update host."
+msgstr ""
+
+msgid "Update feed response exceeded maximum allowed size."
+msgstr ""
+
+msgid "Timed out while downloading Official OpenDash update payload."
+msgstr ""
+
+msgid "Connection dropped while reading Official OpenDash update payload."
+msgstr ""
+
+msgid "Timed out connecting to Official OpenDash update host."
+msgstr ""
+
+msgid "Failed to connect to Official OpenDash update host."
+msgstr ""
+
+msgid "Feed package size metadata exceeds maximum ceiling."
+msgstr ""
+
+msgid "Package ceiling overflow."
+msgstr ""
+
+msgid "Could not load official updates."
+msgstr ""
+
+msgid "Could not load update summary."
+msgstr ""
+
+msgid "Could not save update policy."
+msgstr ""
+
+msgid "Could not apply official package update."
+msgstr ""
+
+msgid "Could not roll back package."
+msgstr ""
+
+msgid "updated official package"
+msgstr ""
+
+msgid "auto-updated official package"
+msgstr ""
+
+msgid "rolled back official package"
+msgstr ""
+
+msgid "updated Official Updates policy"
+msgstr ""
+
+msgid "Official updates"
+msgstr ""
+
+msgid "Docker Compose"
+msgstr ""
+
+msgid "Linux VPS (systemd)"
+msgstr ""
+
+msgid "macOS"
+msgstr ""
+
+msgid "Windows"
+msgstr ""
+
+msgid "Current: v{{ver}}"
+msgstr ""
+
+msgid "Latest: v{{ver}}"
+msgstr ""
+
+msgid "Latest version unavailable"
+msgstr ""
+
+msgid "Released {{date}}"
+msgstr ""
+
+msgid "OpenDash Core CMS"
+msgstr ""
+
+msgid "Security release available"
+msgstr ""
+
+msgid "Update available"
+msgstr ""
+
+msgid "Up to date"
+msgstr ""
+
+msgid "Status unverified"
+msgstr ""
+
+msgid "Release notes"
+msgstr ""
+
+msgid "OpenDash Core binaries are never overwritten from the web dashboard. Run the upgrade command below on your VPS, Docker host, or desktop machine."
+msgstr ""
+
+msgid "Deployment channel command"
+msgstr ""
+
+msgid "Copy command"
+msgstr ""
+
+msgid "All packages"
+msgstr ""
+
+msgid "Updates available"
+msgstr ""
+
+msgid "Official themes & plugins"
+msgstr ""
+
+msgid "All downloads come strictly from the verified Official OpenDash registry with atomic swap and 1-click rollback."
+msgstr ""
+
+msgid "Filter official packages"
+msgstr ""
+
+msgid "No official packages match this filter."
+msgstr ""
+
+msgid "Installed: v{{ver}}"
+msgstr ""
+
+msgid "Not installed"
+msgstr ""
+
+msgid "Official: v{{ver}}"
+msgstr ""
+
+msgid "No official release metadata"
+msgstr ""
+
+msgid "Requires OpenDash >= {{ver}}"
+msgstr ""
+
+msgid "Roll back to v{{ver}}"
+msgstr ""
+
+msgid "Roll back"
+msgstr ""
+
+msgid "Managed by Core"
+msgstr ""
+
+msgid "Security advisory"
+msgstr ""
+
+msgid "Modified on disk"
+msgstr ""
+
+msgid "Requires newer CMS"
+msgstr ""
+
+msgid "DB schema changed"
+msgstr ""
+
+msgid "Modified:"
+msgstr ""
+
+msgid "Changelog"
+msgstr ""
+
+msgid "Update now"
+msgstr ""
+
+msgid "Enable automatic patch/minor updates"
+msgstr ""
+
+msgid "Eligible for background patch/minor auto-update"
+msgstr ""
+
+msgid "Manual approval required (local edits or major/dev constraint)"
+msgstr ""
+
+msgid "Confirm official update for {{name}}"
+msgstr ""
+
+msgid "Review warnings below before replacing files with official release v{{ver}}."
+msgstr ""
+
+msgid "Roll back {{name}}"
+msgstr ""
+
+msgid "Restore v{{ver}} from the pre-update snapshot. Existing plugin SQLite database data is preserved."
+msgstr ""
+
+msgid "previous version"
+msgstr ""
+
+msgid "Apply official update"
+msgstr ""
+
+msgid "Local edits on disk will be overwritten"
+msgstr ""
+
+msgid "I understand local file changes on disk will be replaced."
+msgstr ""
+
+msgid "Permission or public asset expansion detected"
+msgstr ""
+
+msgid "Approve newly requested permissions and public assets."
+msgstr ""
+
+msgid "Major or 0.x minor series upgrade"
+msgstr ""
+
+msgid "Confirm major upgrade compatibility before applying."
+msgstr ""
+
+msgid "Confirm rollback"
+msgstr ""
+
+msgid "Plugin SQLite schema changed since the previous version. Live database data will be kept, so verify plugin behavior after rolling back."
+msgstr ""
+
+msgid "Local edits on disk will be overwritten during rollback"
+msgstr ""
+
+msgid "Overwrite modified files and restore previous version."
+msgstr ""
+
+msgid "Update schedule & signature verification"
+msgstr ""
+
+msgid "Ed25519 verified"
+msgstr ""
+
+msgid "Unverified / offline"
+msgstr ""
+
+msgid "Cached snapshot stale"
+msgstr ""
+
+msgid "Signed sequence: #{{seq}} · Key: {{key}} · Auto-update opt-ins: {{count}}"
+msgstr ""
+
+msgid "Last checked: {{checked}} · Last auto-update pass: {{autoRun}}"
+msgstr ""
+
+msgid "Save update policy"
+msgstr ""
+
+msgid "Automatically check the Official OpenDash feed and apply safe patch/minor updates for opted-in packages."
+msgstr ""
+
+msgid "Last feed check error:"
+msgstr ""
+
+msgid "Updated {{name}} to v{{ver}}."
+msgstr ""
+
+msgid "Rolled back {{name}} to v{{ver}}. Plugin SQLite database preserved."
+msgstr ""
+
+msgid "Update policy saved."
+msgstr ""
+
+msgid "System utilities"
+msgstr ""
+
+msgid "Official Updates"
+msgstr ""
+
+msgid "Review verified OpenDash Core release notices, update official themes and plugins, or roll back safely."
+msgstr ""
+
+msgid "Checking…"
+msgstr ""
+
+msgid "Check now"
+msgstr ""
+
+msgid "Safe Mode is active: official updates, policy edits, and rollbacks are paused until the site recovers."
+msgstr ""
+
+msgid "Remote official updates checks are disabled via OPENDASH_UPDATES_DISABLED. Offline rollback remains available unless Safe Mode is active."
+msgstr ""
+
+msgid "Could not reach the Official OpenDash update feed; showing local status only:"
+msgstr ""
+
+msgid "Loading official updates…"
+msgstr ""
+
+msgid "OpenDash v{{ver}} is available."
+msgstr ""
+
+msgid "Official package updates are available."
+msgstr ""
+
+msgid "{{count}} official theme/plugin updates ready."
+msgstr ""
+
+msgid "Open Updates Center"
+msgstr ""
+
+msgid "Official update v{{ver}}"
+msgstr ""

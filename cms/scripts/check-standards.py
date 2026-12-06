@@ -807,6 +807,8 @@ def check(root):
     router_files = ['app.rs']
     if (server / 'routes/auth_security/mod.rs').is_file():
         router_files.append('routes/auth_security/mod.rs')
+    if (server / 'routes/updates/mod.rs').is_file():
+        router_files.append('routes/updates/mod.rs')
     for rel_router in router_files:
         router_src = production_source((server / rel_router).read_text(encoding='utf-8'))
         imports, constructors, import_errors = app_imports(router_src, rel_router)
