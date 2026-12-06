@@ -2,17 +2,21 @@ use super::*;
 
 #[test]
 fn startup_guards_reject_safe_mode_and_remote_origin_without_override() {
+    use crate::config::BindMode;
     let mut cfg = PortableRuntimeConfigV1::default();
-    assert!(validate_startup_guards(false, &cfg, false).is_ok());
-    assert!(validate_startup_guards(true, &cfg, false).is_ok());
+    assert!(validate_startup_guards(false, &cfg, BindMode::Loopback, false).is_ok());
+    assert!(validate_startup_guards(true, &cfg, BindMode::Loopback, false).is_ok());
 
     cfg.recovery_safe_mode = true;
-    assert!(validate_startup_guards(true, &cfg, true).is_err());
+    assert!(validate_startup_guards(true, &cfg, BindMode::Loopback, true).is_err());
 
     cfg.recovery_safe_mode = false;
+    assert!(validate_startup_guards(true, &cfg, BindMode::ContainerProxy, false).is_err());
+    assert!(validate_startup_guards(true, &cfg, BindMode::ContainerProxy, true).is_ok());
+
     cfg.trusted_public_origin = Some("https://cms.example.com".into());
-    assert!(validate_startup_guards(true, &cfg, false).is_err());
-    assert!(validate_startup_guards(true, &cfg, true).is_ok());
+    assert!(validate_startup_guards(true, &cfg, BindMode::Loopback, false).is_err());
+    assert!(validate_startup_guards(true, &cfg, BindMode::Loopback, true).is_ok());
 }
 
 #[test]

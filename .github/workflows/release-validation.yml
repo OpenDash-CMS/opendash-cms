@@ -8,6 +8,8 @@ on:
       - 'cms/scripts/build-release-linux.sh'
       - 'cms/scripts/verify-release-artifact.py'
       - 'cms/scripts/package-release.py'
+      - 'cms/scripts/bump-version.py'
+      - 'cms/scripts/test-deploy-scripts.py'
       - 'cms/deploy/**'
       - '.github/workflows/release-validation.yml'
       - '.github/workflows/release.yml'
@@ -40,11 +42,32 @@ jobs:
       - name: Build Linux musl release bundle
         run: bash cms/scripts/build-release-linux.sh
 
-      - name: Verify release bundle and static ELF
+      - name: Verify release bundle, scripts and static ELF
         run: |
           python3 cms/scripts/verify-release-artifact.py --self-test
           python3 cms/scripts/package-release.py --self-test
+          python3 cms/scripts/bump-version.py --self-test
+          python3 cms/scripts/test-deploy-scripts.py --self-test
           python3 cms/scripts/verify-release-artifact.py cms/target/release-bundle
+
+      - name: Smoke test Docker distroless container (linux/amd64)
+        run: |
+          mkdir -p /tmp/od-docker-ctx/dist/linux-amd64
+          cp cms/target/release-bundle/opendash /tmp/od-docker-ctx/dist/linux-amd64/opendash
+          cp cms/deploy/docker/Dockerfile cms/deploy/docker/.dockerignore /tmp/od-docker-ctx/
+          docker buildx build --platform linux/amd64 --load -t opendash-pr-smoke /tmp/od-docker-ctx
+          if docker run --rm opendash-pr-smoke --check-config; then exit 1; fi
+          if docker run --rm -e OPENDASH_PUBLIC_ORIGIN=http://cms.example.com opendash-pr-smoke --check-config; then exit 1; fi
+          CID=$(docker run -d -e OPENDASH_PUBLIC_ORIGIN=http://localhost:18766 opendash-pr-smoke)
+          trap 'docker rm -f "$CID" >/dev/null 2>&1 || true; rm -rf /tmp/od-docker-ctx' EXIT
+          for i in $(seq 1 40); do
+            if docker exec "$CID" /usr/local/bin/opendash healthcheck --json; then
+              exit 0
+            fi
+            sleep 0.25
+          done
+          docker logs "$CID" || true
+          exit 1
 
       - name: Smoke test native binary startup on clean site root
         run: |

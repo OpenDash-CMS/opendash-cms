@@ -1,6 +1,6 @@
 # Full-Stack Remote Website Builder over MCP/API v1 & Skills Suite V3 (`remote-website-builder-mcp-and-skills`)
 
-**Status:** Approved
+**Status:** Implemented
 **Approved By:** Owner
 **Approval Evidence:** Owner confirmed "duyệt" in chat on 2026-12-06 after Step 3 review of Draft spec on feat/remote-website-builder-mcp-and-skills (base dbca3dab1).
 **Author:** Orion / Elephant

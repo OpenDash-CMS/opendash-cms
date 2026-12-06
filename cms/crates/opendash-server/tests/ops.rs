@@ -10,6 +10,8 @@ mod backup_restore_e2e;
 mod blueprint_apply;
 #[path = "ops/cli_dev_test.rs"]
 mod cli_dev_test;
+#[path = "ops/cli_setup_test.rs"]
+mod cli_setup_test;
 #[path = "ops/contact_sheets_backup_restore.rs"]
 mod contact_sheets_backup_restore;
 #[path = "support/current_packages.rs"]
@@ -38,6 +40,8 @@ mod restore_admin_safe_mode;
 mod restore_failpoints;
 #[path = "ops/restored_startup.rs"]
 mod restored_startup;
+#[path = "ops/runtime_bind_test.rs"]
+mod runtime_bind_test;
 #[path = "ops/runtime_config_and_proxy.rs"]
 mod runtime_config_and_proxy;
 #[path = "ops/site_coordinator.rs"]

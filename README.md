@@ -55,7 +55,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File cms/scripts/build.ps1 -Relea
 bash cms/scripts/build-release-linux.sh
 ```
 
-Binary bind loopback mặc định tại cổng `18766`, tự chạy migrations `0001`–`0075` khi khởi động. Đặt `OPENDASH_SITE_ROOT`, `OPENDASH_DB_PATH`, `OPENDASH_PORT` để tùy biến site và cổng.
+Binary bind loopback mặc định tại cổng `18766`, tự chạy migrations `0001`–`0075` khi khởi động. Khởi tạo site mới bằng `opendash init ./my-site && opendash serve --site ./my-site --open`. Xem hướng dẫn tự vận hành (Linux VPS 1 lệnh, Docker Compose, Windows/macOS CLI, nâng cấp & rollback) tại [`docs/operations/self-hosting.md`](docs/operations/self-hosting.md) và [`cms/deploy/QUICKSTART.md`](cms/deploy/QUICKSTART.md).
 
 ## Kiểm chứng tại workspace
 
