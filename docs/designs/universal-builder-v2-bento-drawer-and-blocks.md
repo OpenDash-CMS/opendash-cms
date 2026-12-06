@@ -1,8 +1,8 @@
 # Hoàn thiện Toàn diện Core Builder Blocks V2 (Bento 2D, Glass/Gradient/Video Hero, Off-Canvas Menu Drawer & 5 Universal Blocks)
 
-- **Status:** In Review
-- **Approved By:** Pending Owner Approval (Step 4)
-- **Approval Evidence:** Owner authorized Step 2 EGM spec drafting ("đồng ý") in chat on 2026-12-06; awaiting Step 4 implementation sign-off
+- **Status:** Approved
+- **Approved By:** Owner
+- **Approval Evidence:** Owner approved spec ("duyệt") in chat on 2026-12-06
 - **Scope:** Core Builder Blocks (`54 → 59`), Tailwind Inspector Parity, Mono Font Token Bridge, Bento 2D Grid & Sticky Offset, Hero Video/Gradient/Glass Surfaces, Editorial Typography, Off-Canvas Mobile Menu Drawer, Marquee/Slider `1..6` & Progressive Motion
 - **Author:** Nova / Elephant
 - **Created:** 2026-12-06
