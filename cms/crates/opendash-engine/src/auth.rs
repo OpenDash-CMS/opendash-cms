@@ -44,7 +44,6 @@ pub enum Role {
 }
 
 impl Role {
-    #[allow(dead_code)]
     pub fn as_str(&self) -> &'static str {
         match self {
             Role::Admin => "admin",
@@ -380,7 +379,6 @@ pub fn forbid_bearer_token(session: &SessionContext) -> ApiResult<()> {
     Ok(())
 }
 
-#[allow(dead_code)]
 pub fn require_not_safe_mode_for_bearer(
     session: &SessionContext,
     recovery: &crate::config::RecoveryState,
@@ -393,7 +391,6 @@ pub fn require_not_safe_mode_for_bearer(
     Ok(())
 }
 
-#[allow(dead_code)]
 pub async fn require_api_scope(
     headers: &HeaderMap,
     db: &SqlitePool,
@@ -411,7 +408,6 @@ pub async fn require_api_scope(
     Ok(session)
 }
 
-#[allow(dead_code)]
 pub async fn require_api_scope_for_mutation(
     headers: &HeaderMap,
     db: &SqlitePool,
@@ -424,7 +420,6 @@ pub async fn require_api_scope_for_mutation(
     Ok(session)
 }
 
-#[allow(dead_code)]
 pub async fn require_admin_api_scope(
     headers: &HeaderMap,
     db: &SqlitePool,
@@ -439,7 +434,6 @@ pub async fn require_admin_api_scope(
     Ok(session)
 }
 
-#[allow(dead_code)]
 pub async fn require_admin_api_scope_for_mutation(
     headers: &HeaderMap,
     db: &SqlitePool,

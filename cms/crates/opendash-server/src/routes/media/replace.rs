@@ -6,7 +6,7 @@ use std::{pin::Pin, sync::Arc};
 use axum::{
     Json,
     body::{Body, HttpBody},
-    extract::{Path, State},
+    extract::State,
     http::{HeaderMap, StatusCode, header},
     response::{IntoResponse, Response},
 };

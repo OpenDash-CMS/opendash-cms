@@ -7,8 +7,8 @@ use opendash_core::{
         valid_custom_options_page_key,
     },
     field_schema::{
-        FieldContext, FieldSpec, FieldType, HydrationVisibility, collect_media_ids,
-        default_value_for_field_spec, global_site_option_fields, validate_field_values,
+        FieldContext, FieldSpec, FieldType, collect_media_ids, default_value_for_field_spec,
+        global_site_option_fields, validate_field_values,
     },
     registry::DeclarationState,
 };

@@ -1,5 +1,3 @@
-use super::*;
-
 pub(crate) const FORBIDDEN_TAGS: &[&str] = &[
     "script",
     "iframe",

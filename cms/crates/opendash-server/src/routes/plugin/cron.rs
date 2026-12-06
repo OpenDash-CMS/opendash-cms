@@ -1,9 +1,9 @@
 use crate::l10n::host_extractors::HostPath;
-use std::sync::{Arc, OnceLock};
+use std::sync::Arc;
 
 use axum::{
     Json, Router,
-    extract::{Path, State},
+    extract::State,
     http::HeaderMap,
     routing::{get, post},
 };
@@ -16,10 +16,7 @@ use crate::{
     auth::{require_admin, require_admin_with_csrf},
     error::{ApiError, ApiResult},
     operations::AdmittedMutation,
-    plugin::{
-        PluginManager,
-        cron::{InFlightCronGuard, execute_cron_job_with_lease},
-    },
+    plugin::{PluginManager, cron::execute_cron_job_with_lease},
     storage::plugin::{get_plugin_cron_manifest, list_plugin_cron_status},
 };
 

@@ -9,7 +9,7 @@
 **SQL Migrations:** 0 (`0` net `sqlite_schema` objects)
 **New Dependencies:** 0 (reuses pinned `rust-embed =8.6.0`, `argon2 =0.5.3`, `sqlx =0.9.0`, Python 3.11+ stdlib, existing local `cargo-nextest`)
 **Target Branch / Worktree:** `feat/build-and-test-speedup` (`../worktrees/orion-build-and-test-speedup`)
-**Goldfish Review:** Round 1 completed & resolved (`egm-design`, `egm-codebase-details`, `egm-structural` · 2026-12-06 · `origin/main@bb534c9e6` · `0` remaining Blocker/Major — see [report](reviews/build-and-test-speedup/goldfish_review_report.md))
+**Goldfish Review:** Round 1 completed & resolved (`egm-design`, `egm-codebase-details`, `egm-structural` · 2026-12-06 · `origin/main@bb534c9e6` · `0` remaining Blocker/Major — see report *(lịch sử review trong Git)*)
 
 ---
 

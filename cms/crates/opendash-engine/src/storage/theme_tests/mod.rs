@@ -23,7 +23,7 @@ use crate::storage::{
         reset_typed_override, resolve_template_2axis, save_typed_override,
     },
     public_content,
-    theme::{ThemeSourceFormat, list},
+    theme::list,
 };
 
 struct TempDirGuard(PathBuf);

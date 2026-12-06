@@ -1,7 +1,7 @@
 # Phase 2 Legacy Retirement: Studio Pattern Cutover, M3–M5 Route Removal, Theme v3 Enforcement & PRD Sync — EGM Closure Verification (2026-11-26)
 
 - **Design Spec:** [`docs/designs/phase2-legacy-builder-theme-v3-cleanup.md`](../designs/phase2-legacy-builder-theme-v3-cleanup.md)
-- **Drift Report:** [`.agents/research/2026-11-26-phase2-legacy-retirement-drift-report.md`](../../.agents/research/2026-11-26-phase2-legacy-retirement-drift-report.md) (Goldfish `5b88c4d4` trên `42ab55f` -> `0 Blocker · 1 Major · 4 Minor · 3 Nit`; sau hardening `F-01`–`F-06` & `F-08`: **`0 Blocker · 0 Major · 0 Minor · 1 Nit benign`**)
+- **Drift Report:** `.agents/research/2026-11-26-phase2-legacy-retirement-drift-report.md` *(lịch sử `.agents/research/` trong Git)* (Goldfish `5b88c4d4` trên `42ab55f` -> `0 Blocker · 1 Major · 4 Minor · 3 Nit`; sau hardening `F-01`–`F-06` & `F-08`: **`0 Blocker · 0 Major · 0 Minor · 1 Nit benign`**)
 - **Implementation Commits (`agent/nova`):**
   - `9e055c0` — Slices `S01`–`S04` (Docs/PRD Sync, Frontend Studio Pattern Cutover & Removal of `BuilderWorkspace`, Backend M3–M5 Removal & Theme v3 / Media ACL / `.complete` Hardening, Fixtures & Test Alignment)
   - `42ab55f` — Merge `origin/main@fbf50ee` tích hợp `theme-chrome-cache-and-safe-icons` & `trusted-theme-js-svg-and-asset-enqueue`

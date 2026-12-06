@@ -227,17 +227,6 @@ impl HookDispatcher {
             .await
     }
 
-    #[allow(dead_code)]
-    pub async fn dispatch_content_before_save(
-        &self,
-        type_key: &str,
-        actor_role: opendash_core::content::FieldRole,
-        payload: Value,
-    ) -> Result<(), ContentBeforeSaveVeto> {
-        self.dispatch_content_before_save_for_actor(type_key, actor_role, payload)
-            .await
-    }
-
     pub async fn dispatch_content_before_save_for_actor(
         &self,
         type_key: &str,
@@ -381,16 +370,6 @@ impl HookDispatcher {
                 }
                 Ok(())
             })
-            .await
-    }
-    #[allow(dead_code)]
-    pub async fn dispatch_content_after_save(
-        &self,
-        type_key: &str,
-        actor_role: opendash_core::content::FieldRole,
-        payload: Value,
-    ) -> DispatchReport {
-        self.dispatch_content_after_save_for_actor(type_key, actor_role, payload)
             .await
     }
     pub async fn dispatch_content_after_save_for_actor(

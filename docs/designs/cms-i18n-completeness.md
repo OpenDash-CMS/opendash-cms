@@ -5,11 +5,11 @@
 **Status:** Implemented
 **Approved By:** Owner
 **Approval Evidence:** Owner approved this reviewed spec with “duyệt” in chat on 2026-12-04, following delivery of docs commit2214f275208e118bd93bb62876d91c7cc107d6cb. Owner subsequently explicitly authorized all five implementation slices, tests and code review on2026-12-04, without merge.
-**Goldfish Review:** Design + implementation-readiness; initial review and targeted follow-up completed on 2026-12-04, including confirmation of the final fixture-derivation correction; 0 remaining Blocker/Major. Results recorded in [review report](reviews/cms-i18n-completeness/goldfish_review_report.md).
+**Goldfish Review:** Design + implementation-readiness; initial review and targeted follow-up completed on 2026-12-04, including confirmation of the final fixture-derivation correction; 0 remaining Blocker/Major. Results recorded in review report *(lịch sử review trong Git)*.
 **Baseline SHA:** b956d3ac822b53a3fc6a8ecdef52253802649124
 **Execution Gate:** Owner authorized all five implementation slices, tests and implementation Goldfish in chat on2026-12-04; Owner subsequently authorized CI completion, merge and main-demo rollout on2026-12-04; final-head CI gates apply.
 **Migrations:** None; no change to SQL schema, backup format or capacity.
-**Implementation checkpoint:** S01–S05 implemented. Initial production closure `1443fa3c7`; final integration `779dcbeac` includes main PR674/675, their scoped i18n coverage and canonical PO normalization. See [verification](../verification/cms-i18n-completeness.md) and [independent code review](reviews/cms-i18n-completeness/code-review-summary.md) for actual executed scopes, performance disposition and limits. Owner authorized merge/demo rollout on2026-12-04; final-head CI gates apply.
+**Implementation checkpoint:** S01–S05 implemented. Initial production closure `1443fa3c7`; final integration `779dcbeac` includes main PR674/675, their scoped i18n coverage and canonical PO normalization. See [verification](../verification/cms-i18n-completeness.md) and independent code review *(lịch sử review trong Git)* for actual executed scopes, performance disposition and limits. Owner authorized merge/demo rollout on2026-12-04; final-head CI gates apply.
 **Delivery:** One feature branch/worktree `feat/cms-i18n-completeness`, five sequential internal slices, one feature PR, separate Owner approval before coding and before merging.
 
 ## Overview
@@ -22,7 +22,7 @@ This is a coverage and correctness repair, not a replacement localization engine
 
 On the audited main/demo baseline, an English Admin still shows Core labels such as “Tóm tắt” and “Cấu hình SEO”. The effective Editor API contains 10 Vietnamese label positions. Six Starter blocks contain 58 Vietnamese metadata positions. Native Admin extraction found 103 keys absent from the committed POT; 85 static keys and nine dynamic date/time labels lack Vietnamese translations. A rejected token returns a Vietnamese system error in English Admin. Several successful job DTOs expose untranslated errors. The current `check-i18n --strict` passes despite these holes.
 
-These are observed snapshot counts, not future fixed quotas. Lexical candidates include logs, technical tokens and user content; they must not be counted as confirmed defects. [Audit baseline and source evidence](reviews/cms-i18n-completeness/audit-baseline.md) define the starting scope.
+These are observed snapshot counts, not future fixed quotas. Lexical candidates include logs, technical tokens and user content; they must not be counted as confirmed defects. Audit baseline and source evidence *(lịch sử review trong Git)* define the starting scope.
 
 Existing specifications remain authoritative for gettext lookup, content locales, field ACL, storage format 2 and draft/publish behavior. This document refines coverage, display projection and verification of [gettext localization](gettext-pot-po-mo-localization.md), [English defaults](english-default-l10n.md), [Admin localization](admin-i18n-and-multilingual-settings.md), and [date/time formatting](site-datetime-format.md). It does not declare those historical features wholly unimplemented.
 
@@ -76,7 +76,7 @@ Use a server-side view overlay instead of localizing editable schema objects. Ad
 
 Proposed server function `project_admin_metadata(raw: &impl Serialize, sources: &MetadataSources, view: &AdminLocaleView) -> DisplayI18n`. `MetadataSources` contains trusted owner/reference bindings from the loaded registry, not client-supplied domain claims. `AdminLocaleView` captures one CatalogRegistry snapshot and effective UI locale for the response. The pure resolver enumerates only allowlisted leaves and returns a map; it never edits the input object.
 
-The [producer/consumer ownership contract](reviews/cms-i18n-completeness/ownership-contract.md) fixes endpoint, existing wire shape, sidecar placement, trusted loader and consumer for every affected resource family. Object responses gain an optional sidecar; array-root responses remain arrays and gain a sidecar on each item. Existing wrappers retain their original keys; each item of an `items` array owns its own map. Raw fields and ordering are unchanged. Never wrap an array in a new `{items, display_i18n}` object. The sidecar pointer is relative to its owning object, so an item-level `/descriptor/label` and an object-level `/schema/fields/0/label` cannot be confused.
+The producer/consumer ownership contract *(lịch sử review trong Git)* fixes endpoint, existing wire shape, sidecar placement, trusted loader and consumer for every affected resource family. Object responses gain an optional sidecar; array-root responses remain arrays and gain a sidecar on each item. Existing wrappers retain their original keys; each item of an `items` array owns its own map. Raw fields and ordering are unchanged. Never wrap an array in a new `{items, display_i18n}` object. The sidecar pointer is relative to its owning object, so an item-level `/descriptor/label` and an object-level `/schema/fields/0/label` cannot be confused.
 
 Admin helper `metadataLabel(display, pointer, raw): string` only resolves the sidecar; it must not run a second `__()` over resolved text. Thread the overlay through shared field controls, panel headings and catalog cards. Form controls that edit labels use raw schema values; only their surrounding display uses the overlay. Do not store display_i18n in local content/schema draft buffers or send it in mutation requests. Missing sidecar supports older server payloads.
 
@@ -157,7 +157,7 @@ Publish a machine-readable coverage report and reviewed inventory alongside test
 
 ### Target Files to Create/Modify
 
-The table below and [exact ownership contract](reviews/cms-i18n-completeness/ownership-contract.md) are the design allowlist; no code is changed in this spec. The [coverage source manifest](reviews/cms-i18n-completeness/coverage-source-files.json) enumerates existing audited files permitted for literal/catalog coverage repairs only, with candidate origins; it does not authorize architecture or adjacent refactors. Inventory entries classify known source candidates using section1 rules. A source outside these exact lists requires a spec amendment before edits; discovery is not permission to expand the feature silently.
+The table below and exact ownership contract *(lịch sử review trong Git)* are the design allowlist; no code is changed in this spec. The coverage source manifest *(lịch sử review trong Git)* enumerates existing audited files permitted for literal/catalog coverage repairs only, with candidate origins; it does not authorize architecture or adjacent refactors. Inventory entries classify known source candidates using section1 rules. A source outside these exact lists requires a spec amendment before edits; discovery is not permission to expand the feature silently.
 
 | Paths | Planned responsibility / signature |
 |---|---|

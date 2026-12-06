@@ -1,7 +1,7 @@
 # Quản lý Redirect Thủ công (301/302), Nhập/Xuất CSV & Nhật ký 404 — EGM Closure Verification (2026-11-27)
 
 - **Design Spec:** [`docs/designs/manual-redirects-and-404-log.md`](../designs/manual-redirects-and-404-log.md) (Owner Approved; S01–S03 implemented)
-- **Drift Report:** [`.agents/research/2026-11-27-manual-redirects-404-drift-report.md`](../../.agents/research/2026-11-27-manual-redirects-404-drift-report.md) — 2 vòng Goldfish `egm-codebase-details` độc lập (`18ff02c8` → `03914088`) → **`PASS — Ready for Verified`** (`0 Blocker · 0 Major · 0 Minor · 0 Nit` trong phạm vi tính năng)
+- **Drift Report:** `.agents/research/2026-11-27-manual-redirects-404-drift-report.md` *(lịch sử `.agents/research/` trong Git)* — 2 vòng Goldfish `egm-codebase-details` độc lập (`18ff02c8` → `03914088`) → **`PASS — Ready for Verified`** (`0 Blocker · 0 Major · 0 Minor · 0 Nit` trong phạm vi tính năng)
 - **Worktree & Branch:** `feat/manual-redirects-and-404-log` (rebased trên `origin/main@5ed3b45` — bao gồm Gettext `.pot`/`.po`/`.mo` `#615`/`#618` và migration `0056_unified_field_content_cutover.sql` `#616`; chuyển slot thành [`0057_manual_redirects_and_404_log.sql`](../../cms/migrations/0057_manual_redirects_and_404_log.sql); worktree cô lập `/Users/thientran/Local Sites/opendash-workspace/opendash-redirects-404`)
 - **Environment:** macOS `15.8.2` (`x86_64-apple-darwin`), `rustc 1.99.1`, Node/Vite (`cms/admin`, Vite `6.4.6`), Google Chrome `158.0.8127.37`, `TMPDIR` chuẩn hóa bỏ symlink `/var`.
 - **Overall Result:** **`PASS`** — đủ điều kiện giữ trạng thái [`docs/designs/manual-redirects-and-404-log.md`](../designs/manual-redirects-and-404-log.md) là **`Verified`** trên [`SITEMAP.md`](../designs/SITEMAP.md).

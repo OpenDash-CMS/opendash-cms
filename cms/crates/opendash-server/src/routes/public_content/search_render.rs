@@ -150,7 +150,7 @@ pub(crate) async fn render_search_response_for_locale(
         origin: normalized_origin(pub_settings.public_origin.as_deref()),
         current_year: content_render::current_year_in_timezone(&site.timezone),
     };
-    let fmt_cfg = crate::template_sec::RenderFormattingConfig {
+    let _fmt_cfg = crate::template_sec::RenderFormattingConfig {
         timezone: site.timezone.clone(),
         ..Default::default()
     };

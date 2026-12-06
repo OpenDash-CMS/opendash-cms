@@ -103,8 +103,8 @@ pub fn empty_error_message(status: axum::http::StatusCode, guard: bool) -> &'sta
 
 pub fn localize_json_error(
     value: &mut serde_json::Value,
-    locale: &str,
-    registry: Option<&CatalogRegistry>,
+    _locale: &str,
+    _registry: Option<&CatalogRegistry>,
 ) -> Option<&'static str> {
     let obj = value.as_object_mut()?;
     let is_veto = obj

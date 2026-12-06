@@ -17,7 +17,6 @@ pub(crate) use url::Url;
 pub(crate) use crate::{
     builder::{BoxSpacing, compile_box_spacing_tailwind},
     builder_blocks::{MAX_BUILDER_BLOCK_BODY_BYTES, contains_blocks},
-    icons::lookup_core_icon_paths,
     id::valid_snake_key,
     richtext::{MAX_RICHTEXT_OUTPUT_BYTES, sanitize_richtext, strip_richtext_to_plain},
 };

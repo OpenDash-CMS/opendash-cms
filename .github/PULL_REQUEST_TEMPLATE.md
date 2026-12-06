@@ -1,29 +1,24 @@
 ## Nhiệm vụ và danh tính
 
-- Issue / Task ID:
-- Design Spec & `source_sha`: `docs/designs/<feature>.md@<sha>` (nếu là PR triển khai hoặc cập nhật spec)
-- Agent thực hiện: `atlas | aster | nova | forge | harbor | orion`
-- Role:
-- Branch / baseline SHA / head SHA:
+- Design Spec: `docs/designs/<feature>.md` (nếu có)
+- Agent thực hiện: `atlas | aster | nova | orion`
+- Branch / head SHA:
 
-## Thay đổi và acceptance
+## Thay đổi và phạm vi
 
-- Phạm vi (Slice / Target Files):
+- Đã hoàn thành:
 - Ngoài phạm vi:
-- Acceptance Criteria đã đạt:
 
-## Kiểm chứng
+## Kiểm chứng Tầng 1
 
 - Môi trường (OS / Rust / Node):
-- Lệnh và kết quả `PASS / FAIL / NOT_RUN`:
-- Giới hạn và blocker còn lại:
+- `python3 cms/scripts/check-tier1-fast.py`:
+- `npm --prefix cms/admin run typecheck` / `build` (nếu sửa Admin):
+- `python3 cms/scripts/run-tests.py --changed`:
+- Chrome Playwright E2E (nếu có):
+- Giới hạn / `NOT RUN`:
 
-## Review và điều kiện merge
+## Review & Merge
 
-- Chế độ review: `REVIEW_ONLY | REVIEW_AND_MERGE`
-- Goldfish Review / Self-review receipt (ghi rõ reviewed head SHA):
-- Các gate cần đạt trước merge (`governance-*`, `cms-ci`, `check-standards.py`, `check-plans.py`):
-
-<!-- Reviewer ghi verdict, findings và Reviewed head SHA trong comment/review riêng.
-     Đừng tự điền kết quả reviewer trong phần mô tả PR.
-     Tham khảo .agents/GITHUB_WORKFLOW.md -->
+- `Reviewed head SHA`:
+- Xác nhận CI (`cms-ci`, `governance`) & Owner duyệt Bước 7 trước khi merge.

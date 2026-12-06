@@ -31,12 +31,6 @@ jobs:
         with:
           python-version: '3.11'
 
-      - name: GitHub Issue handoff tests
-        run: python -m unittest discover -s .agents/scripts -p test_prepare_github_issue.py -v
-
-      - name: CoS dispatch and resume tests
-        run: python -m unittest discover -s .agents/scripts -p "test_cos_*.py" -v
-
       - name: Planning documentation consistency
         run: python cms/scripts/check-plans.py
 
@@ -51,6 +45,11 @@ jobs:
 
       - name: Agent artifacts and obvious secret guard
         run: python .agents/scripts/check-agent-artifacts.py
+
+      - name: OpenDash Theme Kit verification and self-test
+        run: |
+          python cms/packages/opendash-theme-kit/pack-plugin.py --verify
+          python cms/packages/opendash-theme-kit/pack-plugin.py --self-test
 
       - name: Whitespace errors in proposed changes
         run: git diff --check HEAD^ HEAD

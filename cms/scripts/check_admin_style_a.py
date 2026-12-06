@@ -39,10 +39,7 @@ BASELINE_FEATURE_DIRS: frozenset[str] = frozenset({
     'users',
 })
 
-FROZEN_BTN_CLASS_CAPS: dict[str, int] = {
-    'cms/admin/src/builder/SyncedPatternsTab.tsx': 1,
-    'cms/admin/src/features/taxonomy/TermPicker.tsx': 4,
-}
+FROZEN_BTN_CLASS_CAPS: dict[str, int] = {}
 
 FROZEN_DARK_BG_CAPS: dict[str, int] = {
     'cms/admin/src/features/media/MediaPicker.tsx': 1,

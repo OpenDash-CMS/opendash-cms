@@ -9,7 +9,7 @@ use std::{
 use opendash_core::l10n::compile_po_to_mo;
 
 use crate::{
-    error::{ApiError, ApiResult},
+    error::ApiResult,
     package_fs::{ensure_safe_parent_dirs, remove_file, write_file_atomic},
 };
 

@@ -1,6 +1,5 @@
 use super::*;
 use crate::l10n::host_extractors::HostQuery;
-use axum::extract::Query;
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]

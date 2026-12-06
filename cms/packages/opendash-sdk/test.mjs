@@ -73,11 +73,15 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
   assert.deepEqual(filterRes, { ok: true, value: { title: "Custom" } });
 }
 
-// 4. Parity check: as/opendash.ts matches cms/sdk/as/opendash.ts
+// 4. Parity check: as/opendash.ts and index.d.ts match cms/sdk/ canonical files
 {
   const pkgAs = fs.readFileSync(path.join(__dirname, "as/opendash.ts"), "utf8");
   const srcAs = fs.readFileSync(path.resolve(__dirname, "../../sdk/as/opendash.ts"), "utf8");
   assert.equal(pkgAs, srcAs, "as/opendash.ts must stay in sync with cms/sdk/as/opendash.ts");
+
+  const pkgDts = fs.readFileSync(path.join(__dirname, "index.d.ts"), "utf8");
+  const srcDts = fs.readFileSync(path.resolve(__dirname, "../../sdk/js/opendash.d.ts"), "utf8");
+  assert.equal(pkgDts, srcDts, "index.d.ts must stay in sync with cms/sdk/js/opendash.d.ts");
 }
 
 console.log("PASS @opendash/sdk offline test harness (4/4)");

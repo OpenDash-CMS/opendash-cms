@@ -6,7 +6,7 @@
 - **Baseline SHA:** `54469b669`
 - **Approved By:** Owner
 - **Approval Evidence:** Owner chat 2026-12-01: “Duyệt thiết kế nhé, bạn triển khai trọn gói luôn đi”, explicitly including Studio Header/Footer/Single/Index/Archive and per-theme isolation.
-- **Goldfish Review:** Revised architecture: one full independent design review plus one focused repair review; cross-context fallback Major repaired, no remaining Major reported. Prior revision also had design/codebase review. [Previous review record](reviews/studio-editable-theme-parts/goldfish_review_report.md).
+- **Goldfish Review:** Revised architecture: one full independent design review plus one focused repair review; cross-context fallback Major repaired, no remaining Major reported. Prior revision also had design/codebase review. Previous review record *(lịch sử review trong Git)*.
 - **Migrations:** None. Reuse theme-scoped `template_overrides`; its ast_json stores an explicitly versioned template-layout envelope. No SQL migration number required.
 - **New Dependencies:** None.
 - **Merge Approval:** Owner chat 2026-12-01: “Duyệt merge PR #651 nhé. Bạn merge, dọn worktree rồi cập nhật demo để mình thử trực tiếp luôn.”

@@ -4,7 +4,7 @@
 **Product source:** `18c6b3d07` (`feat/tinymce-editor`)
 **Status:** Implemented; scoped native/browser acceptance passed. Owner authorized PR #672 merge on 2026-12-04: “chốt và merge luôn”.
 **Design:** [approved mixed-content specification](../designs/tinymce-editor.md).
-**Review:** [independent implementation review and closed findings](../designs/reviews/tinymce-editor/implementation_review.md).
+**Review:** independent implementation review and closed findings *(lịch sử review trong Git)*.
 
 ## Resulting behavior
 

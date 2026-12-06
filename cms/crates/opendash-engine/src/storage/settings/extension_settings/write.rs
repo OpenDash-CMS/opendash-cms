@@ -1,21 +1,12 @@
 //! SITE-01 typed General Settings. SQL remains in storage.
-use std::sync::LazyLock;
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use opendash_core::{
-    field_schema::{
-        CollectedMediaIds, FieldContext, FieldSpec, FieldType, collect_media_ids,
-        default_value_for_field_spec, global_site_option_defaults, global_site_option_fields,
-        valid_sha256_media_id, validate_field_values,
-    },
-    i18n::{
-        CMS_CATALOG_VERSION, CMS_LANGUAGE_CATALOG, CmsLocaleOption, find_cms_locale,
-        resolve_effective_ui_locale,
-    },
+use opendash_core::field_schema::{
+    CollectedMediaIds, FieldContext, FieldSpec, FieldType, collect_media_ids,
+    default_value_for_field_spec, valid_sha256_media_id, validate_field_values,
 };
-use serde::{Deserialize, Serialize};
-use sqlx::{SqliteConnection, SqlitePool};
+use sqlx::SqlitePool;
 
 use crate::error::{ApiError, ApiResult};
 

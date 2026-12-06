@@ -1,7 +1,7 @@
 //! Admin inbox triage and bounded CSV export.
 use crate::l10n::host_extractors::{HostJson, HostPath};
 use crate::{
-    auth::{require_admin, require_admin_with_csrf},
+    auth::require_admin_with_csrf,
     error::{ApiError, ApiResult},
     operations::AdmittedMutation,
     routes::settings::no_store_headers,
@@ -9,7 +9,7 @@ use crate::{
 };
 use axum::{
     Json,
-    extract::{Path, State},
+    extract::State,
     http::{HeaderMap, header},
     response::{IntoResponse, Response},
 };

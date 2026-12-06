@@ -1,8 +1,6 @@
-use std::collections::BTreeMap;
-
 use axum::{
     Extension, Json, Router,
-    extract::{Path, Query, State},
+    extract::{Path, State},
     http::{HeaderMap, StatusCode},
     routing::{delete, get, patch, post},
 };
@@ -16,11 +14,9 @@ use crate::{
     routes::themes::ThemeStoreRoot,
     seo::SeoMetadataInput,
     storage::{
-        contact_triage,
         content::load_content_type_definition,
         entries as entry_storage,
         media::update_metadata as update_media_metadata,
-        options_pages::{get_options_page_values, list_options_pages, put_options_page_values},
         overrides::get_template_document,
         redirects::{
             RedirectListFilter, create_manual_redirect, list_manual_redirects, list_not_found_logs,
@@ -28,7 +24,6 @@ use crate::{
         seo::{get_home_seo, put_home_seo},
         settings::{GeneralSettingsInput, list_locales, save_general},
         taxonomy::{create_term, delete_term, list_terms},
-        theme::{activate_folder_theme, list_with_folders},
     },
 };
 
@@ -93,25 +88,6 @@ fn default_301() -> u16 {
 }
 fn default_true() -> bool {
     true
-}
-
-#[derive(Deserialize, Default)]
-struct LimitQuery {
-    limit: Option<i64>,
-}
-
-#[derive(Deserialize)]
-struct OptionsValuesPut {
-    #[serde(default)]
-    locale: Option<String>,
-    #[serde(default)]
-    schema_token: Option<String>,
-    values: BTreeMap<String, Value>,
-}
-
-#[derive(Deserialize)]
-struct ContactTriagePatch {
-    triage_status: String,
 }
 
 async fn general_put(
