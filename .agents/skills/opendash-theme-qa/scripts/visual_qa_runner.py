@@ -251,6 +251,61 @@ def _api_fetch_preview_asset(
         return err.code, {"content-type": "text/plain; charset=utf-8"}, err.read()
 
 
+def _trigger_lazy_media_and_reset_scroll(page: Any, viewport_height: int) -> None:
+    """Instant-scroll through long pages to trigger `loading=\"lazy\"` media before resetting to `(0, 0)`."""
+    step_px = max(120, int(viewport_height * 0.75))
+    total_height = int(
+        page.evaluate(
+            "Math.max(document.body ? document.body.scrollHeight : 0, document.documentElement.scrollHeight || 0)"
+        )
+        or viewport_height
+    )
+    if total_height > viewport_height:
+        y = step_px
+        steps = 0
+        while y < total_height and steps < 80:
+            page.evaluate(
+                "(top) => window.scrollTo({ top, left: 0, behavior: 'instant' })",
+                y,
+            )
+            page.wait_for_timeout(35)
+            y += step_px
+            steps += 1
+        page.evaluate(
+            "(top) => window.scrollTo({ top, left: 0, behavior: 'instant' })",
+            total_height,
+        )
+        page.wait_for_timeout(50)
+
+    page.evaluate(
+        """async () => {
+            const imgs = Array.from(document.images || []);
+            await Promise.race([
+                Promise.all(imgs.map(img => {
+                    if (img.complete && img.naturalWidth > 0) return Promise.resolve();
+                    if (typeof img.decode === 'function') {
+                        return img.decode().catch(() => {});
+                    }
+                    return new Promise(res => {
+                        img.addEventListener('load', res, { once: true });
+                        img.addEventListener('error', res, { once: true });
+                    });
+                })),
+                new Promise(res => setTimeout(res, 3000))
+            ]);
+            if (document.fonts && document.fonts.ready) {
+                await document.fonts.ready;
+            }
+        }"""
+    )
+    page.evaluate(
+        """() => new Promise(res => {
+            window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
+            requestAnimationFrame(() => requestAnimationFrame(res));
+        })"""
+    )
+
+
 def run_browser_qa(
     base_url: str,
     routes: list[tuple[str, int]],
@@ -356,6 +411,7 @@ def run_browser_qa(
                     resp = page.goto(base + route_path, wait_until="networkidle")
                     status = resp.status if resp is not None else 0
                     page.evaluate("document.fonts ? document.fonts.ready : Promise.resolve()")
+                    _trigger_lazy_media_and_reset_scroll(page, height)
                     html = page.content()
 
                     dom_probe = page.evaluate(
@@ -511,6 +567,34 @@ class _SelfTests(unittest.TestCase):
                 os.environ.pop("OPENDASH_TOKEN", None)
             else:
                 os.environ["OPENDASH_TOKEN"] = prev_env
+
+    def test_lazy_media_scroll_uses_instant_behavior_and_resets_to_top(self) -> None:
+        class _FakePage:
+            def __init__(self, scroll_height: int) -> None:
+                self.scroll_height = scroll_height
+                self.calls: list[tuple[str, object]] = []
+                self.waits: list[int] = []
+
+            def evaluate(self, script: str, arg: object = None) -> object:
+                self.calls.append((script, arg))
+                if "scrollHeight" in script:
+                    return self.scroll_height
+                return None
+
+            def wait_for_timeout(self, ms: int) -> None:
+                self.waits.append(ms)
+
+        long_page = _FakePage(2200)
+        _trigger_lazy_media_and_reset_scroll(long_page, 800)
+        scroll_args = [arg for script, arg in long_page.calls if "window.scrollTo" in script and arg is not None]
+        self.assertEqual(scroll_args, [600, 1200, 1800, 2200])
+        self.assertTrue(all("behavior: 'instant'" in script for script, _ in long_page.calls if "window.scrollTo" in script))
+        self.assertIn("top: 0, left: 0, behavior: 'instant'", long_page.calls[-1][0])
+
+        short_page = _FakePage(600)
+        _trigger_lazy_media_and_reset_scroll(short_page, 800)
+        self.assertEqual(short_page.waits, [])
+        self.assertIn("top: 0, left: 0, behavior: 'instant'", short_page.calls[-1][0])
 
 
 def main(argv: list[str] | None = None) -> int:
