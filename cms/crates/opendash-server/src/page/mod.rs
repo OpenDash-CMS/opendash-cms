@@ -1,6 +1,7 @@
 mod archive_pagination_plain;
 mod blocks_archive;
 mod blocks_chrome;
+mod blocks_chrome_menu;
 pub mod blocks_commerce;
 mod blocks_entry;
 mod blocks_entry_field;
@@ -9,7 +10,9 @@ mod blocks_entry_nav;
 mod blocks_interactive;
 mod blocks_layout;
 mod blocks_layout_grid;
+mod blocks_layout_surface;
 mod blocks_leaf;
+mod blocks_leaf_content;
 mod blocks_media_share;
 mod blocks_popup;
 mod blocks_runtime;

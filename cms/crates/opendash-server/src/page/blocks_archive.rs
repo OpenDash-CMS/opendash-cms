@@ -18,10 +18,18 @@ use crate::{
     template_sec::RenderBudget,
 };
 
-pub(super) fn grid_cols_classes(props: &BTreeMap<String, Value>, default_cols: i64) -> Vec<String> {
+pub(super) fn grid_cols_classes(
+    props: &BTreeMap<String, Value>,
+    default_cols: i64,
+    max_cols: i64,
+) -> Vec<String> {
     let (is_resp, d_r, t_r, m_r, _has_t, has_m) =
         super::blocks_layout_grid::responsive_i64_cascade_flags(props, "columns", default_cols);
-    let (d, t, m) = (d_r.clamp(1, 4), t_r.clamp(1, 4), m_r.clamp(1, 4));
+    let (d, t, m) = (
+        d_r.clamp(1, max_cols),
+        t_r.clamp(1, max_cols),
+        m_r.clamp(1, max_cols),
+    );
     let mut cls = vec!["grid".to_owned()];
     if !is_resp {
         cls.push("grid-cols-1".to_owned());

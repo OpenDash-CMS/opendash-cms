@@ -11,6 +11,10 @@ use super::blocks_layout_grid::{
     resolve_row_layout_mode, resolve_row_stack_below, responsive_i64_cascade_flags,
     row_grid_classes,
 };
+use super::blocks_layout_surface::{
+    container_surface_classes, has_spacing_axis, section_border_classes, section_spacing_y_classes,
+    section_surface_classes, stack_max_width_class,
+};
 use crate::{error::ApiResult, storage::page::RegisteredBlockDef, template_sec::RenderBudget};
 
 #[derive(Debug, Clone, Copy)]
@@ -142,10 +146,13 @@ fn render_section(node: &BlockNode, fields: &[FieldSpec], child_nonce: &str) -> 
         _ => "section",
     };
     let bleed = bool_prop(&node.props, "bleed", false);
+    let narrow_px = !has_spacing_axis(&node.props, "padding", &["left", "right"]);
     let width_cls = if bleed {
         "max-w-none"
     } else {
         match str_prop(&node.props, "content_width", "boxed") {
+            "narrow" if narrow_px => "max-w-3xl mx-auto px-4 sm:px-6",
+            "narrow" => "max-w-3xl mx-auto",
             "full" => "max-w-none",
             "wide" => "max-w-screen-2xl mx-auto",
             _ => "max-w-7xl mx-auto",
@@ -156,6 +163,8 @@ fn render_section(node: &BlockNode, fields: &[FieldSpec], child_nonce: &str) -> 
         "dark" => Some("text-od-text"),
         _ => None,
     };
+    let surface = str_prop(&node.props, "surface", "default");
+    let sticky_hdr = tag == "header" && bool_prop(&node.props, "sticky", false);
     let has_overlay = node
         .props
         .get("bg_overlay")
@@ -190,6 +199,18 @@ fn render_section(node: &BlockNode, fields: &[FieldSpec], child_nonce: &str) -> 
     if let Some(s) = scheme_cls {
         outer_cls.push(s.to_owned());
     }
+    for s in section_surface_classes(surface, scheme_cls.is_none()) {
+        outer_cls.push(s.to_owned());
+    }
+    for b in section_border_classes(str_prop(&node.props, "border", "none")) {
+        outer_cls.push((*b).to_owned());
+    }
+    if sticky_hdr {
+        outer_cls.extend(["sticky", "top-0", "z-40", "backdrop-blur-md"].map(str::to_owned));
+        if surface == "default" && !has_bg_color && !has_bg_img {
+            outer_cls.push("bg-od-surface/90".to_owned());
+        }
+    }
     outer_cls.extend(mar_tw);
 
     let mut inner_cls = vec![
@@ -199,6 +220,11 @@ fn render_section(node: &BlockNode, fields: &[FieldSpec], child_nonce: &str) -> 
         "w-full".to_owned(),
         width_cls.to_owned(),
     ];
+    if !has_spacing_axis(&node.props, "padding", &["top", "bottom"]) {
+        for sy in section_spacing_y_classes(str_prop(&node.props, "spacing_y", "none")) {
+            inner_cls.push((*sy).to_owned());
+        }
+    }
     inner_cls.extend(pad_tw);
 
     let mar_attr = if mar_fb {
@@ -359,6 +385,7 @@ fn render_column(
     let (pad_tw, pad_fb) = spacing_classes_or_attr(fields, &node.props, "padding");
     let (mar_tw, mar_fb) = spacing_classes_or_attr(fields, &node.props, "margin");
     cls.extend(pad_tw);
+    cls.extend(container_surface_classes(&node.props, "none", true));
     if mar_fb {
         cls.push("min-w-0".to_owned());
         let pad_attr = if pad_fb {
@@ -420,6 +447,13 @@ fn render_stack(node: &BlockNode, fields: &[FieldSpec], child_nonce: &str) -> St
     );
     let (gap_cls, gap_fb) = gap_classes_and_fallback_px(&node.props, "gap", 16);
     cls.extend(gap_cls);
+    cls.extend(container_surface_classes(&node.props, "theme", false));
+    if let Some(mw) = stack_max_width_class(str_prop(&node.props, "max_width", "none")) {
+        cls.push(mw.to_owned());
+    }
+    if bool_prop(&node.props, "center_box", false) {
+        cls.extend(["mx-auto".to_owned(), "w-full".to_owned()]);
+    }
     let (pad_tw, pad_fb) = spacing_classes_or_attr(fields, &node.props, "padding");
     let (mar_tw, mar_fb) = spacing_classes_or_attr(fields, &node.props, "margin");
     cls.extend(pad_tw);

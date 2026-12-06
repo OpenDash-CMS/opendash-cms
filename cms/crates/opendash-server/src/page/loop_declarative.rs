@@ -42,7 +42,10 @@ pub(super) fn render_loop_csec_node(
     let mut local_rt = crate::template_sec::RichTextNonceTable::default();
     let loop_policy = if matches!(def.owner, opendash_core::registry::ResourceOwner::Theme(_)) {
         let mut p = state.theme_url_policy.clone();
-        if let Some(eff) = entry_schema.or_else(|| state.content_schemas.get(&entry.type_key)) {
+        if let Some(eff) = entry_schema
+            .filter(|s| s.base.descriptor.key == entry.type_key)
+            .or_else(|| state.content_schemas.get(&entry.type_key))
+        {
             let specs: Vec<_> = eff
                 .effective_fields
                 .values()

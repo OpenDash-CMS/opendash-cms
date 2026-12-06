@@ -9,3 +9,6 @@ pub use write::*;
 #[cfg(test)]
 #[path = "tests/s02_block_registry_tests.rs"]
 mod s02_block_registry_tests;
+#[cfg(test)]
+#[path = "tests/s04_manual_list_tests.rs"]
+mod s04_manual_list_tests;

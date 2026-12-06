@@ -16,20 +16,104 @@ pub struct OutlineNode {
     pub children: Vec<OutlineNode>,
 }
 
-fn extract_node_summary(props: &BTreeMap<String, Value>) -> Option<String> {
-    for key in ["heading", "title", "text", "label", "subtitle", "content"] {
-        if let Some(raw) = props.get(key).and_then(Value::as_str) {
-            let trimmed = raw.trim();
-            if !trimmed.is_empty() {
-                let mut s: String = trimmed.chars().take(120).collect();
-                if trimmed.chars().count() > 120 {
-                    s.push('…');
-                }
-                return Some(s);
+fn clamp_outline_text(raw: &str) -> Option<String> {
+    let trimmed = raw.trim();
+    if trimmed.is_empty() {
+        return None;
+    }
+    let mut s: String = trimmed.chars().take(120).collect();
+    if trimmed.chars().count() > 120 {
+        s.push('…');
+    }
+    Some(s)
+}
+
+fn str_prop<'a>(props: &'a BTreeMap<String, Value>, key: &str) -> Option<&'a str> {
+    props
+        .get(key)
+        .and_then(Value::as_str)
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+}
+
+fn extract_node_summary(block_id: &str, props: &BTreeMap<String, Value>) -> Option<String> {
+    match block_id {
+        "core/button" => {
+            if let Some(opt_lbl) = str_prop(props, "option_label") {
+                return clamp_outline_text(opt_lbl);
+            }
+            if let Some(cta_lbl) = props
+                .get("cta")
+                .and_then(|v| v.get("label"))
+                .and_then(Value::as_str)
+                .map(str::trim)
+                .filter(|s| !s.is_empty())
+            {
+                return clamp_outline_text(cta_lbl);
+            }
+            if let Some(lbl) = str_prop(props, "label") {
+                return clamp_outline_text(lbl);
+            }
+            if let Some(opt_key) = str_prop(props, "option_key") {
+                return clamp_outline_text(&format!("option:{opt_key}"));
+            }
+            None
+        }
+        "core/list" => {
+            if str_prop(props, "query_mode") == Some("manual") {
+                let count = props
+                    .get("entry_ids")
+                    .and_then(Value::as_array)
+                    .map_or(0, Vec::len);
+                Some(format!("manual ({count} entries)"))
+            } else {
+                let tk = str_prop(props, "type_key").unwrap_or("post");
+                let layout = str_prop(props, "layout").unwrap_or("grid");
+                Some(format!("{tk} ({layout})"))
             }
         }
+        "core/menu" => str_prop(props, "slot_key")
+            .and_then(clamp_outline_text)
+            .or_else(|| {
+                props
+                    .get("menu_id")
+                    .and_then(Value::as_i64)
+                    .map(|id| format!("menu #{id}"))
+            }),
+        "core/contact-form" => props
+            .get("form_id")
+            .and_then(Value::as_i64)
+            .map(|id| format!("form #{id}")),
+        "core/template-part" => str_prop(props, "part_key")
+            .or_else(|| str_prop(props, "slug"))
+            .or_else(|| str_prop(props, "area"))
+            .and_then(clamp_outline_text),
+        "core/text" => {
+            let raw = str_prop(props, "content").or_else(|| str_prop(props, "text"))?;
+            let plain = crate::richtext::strip_richtext_to_plain(raw);
+            clamp_outline_text(&plain)
+        }
+        "core/badge" => str_prop(props, "text").and_then(clamp_outline_text),
+        "core/testimonial" => {
+            let quote = str_prop(props, "quote").and_then(clamp_outline_text);
+            match (quote, str_prop(props, "author_name")) {
+                (Some(q), Some(author)) => clamp_outline_text(&format!("{q} — {author}")),
+                (Some(q), None) => Some(q),
+                (None, Some(author)) => clamp_outline_text(author),
+                (None, None) => None,
+            }
+        }
+        _ => {
+            for key in [
+                "heading", "title", "text", "label", "subtitle", "content", "quote", "eyebrow",
+            ] {
+                if let Some(raw) = str_prop(props, key) {
+                    return clamp_outline_text(raw);
+                }
+            }
+            None
+        }
     }
-    None
 }
 
 pub fn build_outline(doc: &BuilderDocument) -> Vec<OutlineNode> {
@@ -40,7 +124,7 @@ pub fn build_outline(doc: &BuilderDocument) -> Vec<OutlineNode> {
                 id: n.id.clone(),
                 block_id: n.block_id.clone(),
                 name: n.meta.as_ref().and_then(|m| m.name.clone()),
-                summary: extract_node_summary(&n.props),
+                summary: extract_node_summary(&n.block_id, &n.props),
                 children: map_nodes(&n.children),
             })
             .collect()
@@ -414,56 +498,5 @@ pub fn apply_block_patches(
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-    use serde_json::json;
-
-    fn sample_block(id: &str, block_id: &str, heading: &str) -> BlockNode {
-        let mut props = BTreeMap::new();
-        props.insert("heading".to_string(), json!(heading));
-        BlockNode {
-            id: id.to_string(),
-            block_id: block_id.to_string(),
-            props,
-            meta: None,
-            children: Vec::new(),
-        }
-    }
-
-    #[test]
-    fn outline_compose_and_patch_round_trip() {
-        let pat = BuilderDocument {
-            schema_version: 1,
-            blocks: vec![sample_block("hero-1", "core/banner", "Old Heading")],
-        };
-        let mut doc = compose_from_patterns(
-            &[pat],
-            &[PatternSlotOverride {
-                pattern_index: 0,
-                node_id: None,
-                block_id: Some("core/banner".into()),
-                props: BTreeMap::from([("heading".into(), json!("New Bakery"))]),
-            }],
-        )
-        .unwrap();
-        let outline = build_outline(&doc);
-        assert_eq!(outline.len(), 1);
-        assert_eq!(outline[0].summary.as_deref(), Some("New Bakery"));
-
-        let target_id = outline[0].id.clone();
-        apply_block_patches(
-            &mut doc,
-            &[
-                BlockPatchOp::UpdateProps {
-                    id: target_id.clone(),
-                    props: BTreeMap::from([("heading".into(), json!("Updated Bakery"))]),
-                    replace: false,
-                },
-                BlockPatchOp::DuplicateNode { id: target_id },
-            ],
-        )
-        .unwrap();
-        assert_eq!(doc.blocks.len(), 2);
-        assert_eq!(doc.blocks[0].props["heading"], json!("Updated Bakery"));
-    }
-}
+#[path = "agent_ops_tests.rs"]
+mod tests;

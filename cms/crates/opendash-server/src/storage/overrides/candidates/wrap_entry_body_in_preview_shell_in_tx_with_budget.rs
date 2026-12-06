@@ -286,7 +286,7 @@ pub(in crate::storage) async fn wrap_entry_body_in_preview_shell_with_budget(
     } else {
         EnqueueCondition::Single
     };
-    let enqueued = preview_enqueued_styles(active.as_ref(), condition);
+    let enqueued = preview_enqueued_styles(active.as_ref(), condition, &site_options);
     let full_html =
         finalize_preview_html_document(&template_html, &seo, &enqueued, &preview_budget)?;
     Ok(RenderedLayout {

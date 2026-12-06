@@ -125,11 +125,15 @@ fn collect_visible_text_fallback(node: &BlockNode, parts: &mut Vec<String>) {
             }
         }
         "core/button" => {
-            if let Some(lbl) = node
-                .props
-                .get("cta")
-                .and_then(|c| c.get("label"))
-                .and_then(Value::as_str)
+            let lbl = if node.props.get("link_source").and_then(Value::as_str) == Some("option") {
+                node.props.get("option_label").and_then(Value::as_str)
+            } else {
+                node.props
+                    .get("cta")
+                    .and_then(|c| c.get("label"))
+                    .and_then(Value::as_str)
+            };
+            if let Some(lbl) = lbl
                 && !lbl.trim().is_empty()
             {
                 parts.push(lbl.to_owned());
@@ -147,6 +151,64 @@ fn collect_visible_text_fallback(node: &BlockNode, parts: &mut Vec<String>) {
                 && !cap.trim().is_empty()
             {
                 parts.push(cap.to_owned());
+            }
+        }
+        "core/badge" => {
+            if let Some(t) = node.props.get("text").and_then(Value::as_str)
+                && !t.trim().is_empty()
+            {
+                parts.push(t.to_owned());
+            }
+        }
+        "core/testimonial" => {
+            for key in ["quote", "author_name", "author_role", "company"] {
+                if let Some(s) = node.props.get(key).and_then(Value::as_str)
+                    && !s.trim().is_empty()
+                {
+                    parts.push(s.to_owned());
+                }
+            }
+        }
+        "core/stats" => {
+            if let Some(items) = node.props.get("items").and_then(Value::as_array) {
+                for item in items {
+                    for key in ["prefix", "value", "suffix", "label", "caption"] {
+                        if let Some(s) = item.get(key).and_then(Value::as_str)
+                            && !s.trim().is_empty()
+                        {
+                            parts.push(s.to_owned());
+                        }
+                    }
+                }
+            }
+        }
+        "core/logo-strip" => {
+            if let Some(eyebrow) = node.props.get("eyebrow").and_then(Value::as_str)
+                && !eyebrow.trim().is_empty()
+            {
+                parts.push(eyebrow.to_owned());
+            }
+            if let Some(items) = node.props.get("items").and_then(Value::as_array) {
+                for item in items {
+                    if let Some(name) = item.get("name").and_then(Value::as_str)
+                        && !name.trim().is_empty()
+                    {
+                        parts.push(name.to_owned());
+                    }
+                }
+            }
+        }
+        "core/feature-list" => {
+            if let Some(items) = node.props.get("items").and_then(Value::as_array) {
+                for item in items {
+                    for key in ["title", "description"] {
+                        if let Some(s) = item.get(key).and_then(Value::as_str)
+                            && !s.trim().is_empty()
+                        {
+                            parts.push(s.to_owned());
+                        }
+                    }
+                }
             }
         }
         _ => {}

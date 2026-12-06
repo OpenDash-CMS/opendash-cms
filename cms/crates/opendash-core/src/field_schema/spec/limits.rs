@@ -54,13 +54,16 @@ pub const MAX_ON_OFF_LABEL_CHARS: usize = 64;
 
 pub const MAX_GROUP_DEPTH: usize = 2;
 
-pub const ALLOWED_COLOR_TOKENS: [&str; 6] = [
+pub const ALLOWED_COLOR_TOKENS: [&str; 9] = [
     "var(--od-token-primary)",
     "var(--od-token-accent)",
     "var(--od-token-surface)",
+    "var(--od-token-surface-alt)",
     "var(--od-token-muted)",
     "var(--od-token-text)",
     "var(--od-token-border)",
+    "var(--od-token-contrast)",
+    "var(--od-token-contrast-text)",
 ];
 
 pub const GLOBAL_PUBLIC_URL_OPTION_KEYS: &[&str] = &[

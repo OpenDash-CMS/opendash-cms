@@ -1,0 +1,141 @@
+{
+  "schema_version": 1,
+  "id": "core/stats",
+  "title": "Stats Row",
+  "category": "marketing",
+  "icon": "arrow-up",
+  "render": "render.html",
+  "supports_children": false,
+  "allowed_contexts": [
+    "*",
+    "!loop_item"
+  ],
+  "fields": [
+    {
+      "type": "repeater",
+      "key": "items",
+      "label": "Metrics",
+      "min_items": 1,
+      "max_items": 12,
+      "button_label": "Add metric",
+      "item_label_field": "label",
+      "default": [
+        {
+          "value": "99.9%",
+          "prefix": "",
+          "suffix": "",
+          "label": "Uptime SLA",
+          "caption": "Verified across global regions"
+        },
+        {
+          "value": "120k+",
+          "prefix": "",
+          "suffix": "",
+          "label": "Active Sites",
+          "caption": "Built on a single binary"
+        },
+        {
+          "value": "< 15",
+          "prefix": "",
+          "suffix": "ms",
+          "label": "Median Latency",
+          "caption": "Cached public delivery"
+        }
+      ],
+      "fields": [
+        {
+          "type": "text",
+          "key": "value",
+          "label": "Metric Value",
+          "required": true,
+          "max_chars": 32,
+          "default": "99.9%"
+        },
+        {
+          "type": "text",
+          "key": "prefix",
+          "label": "Prefix",
+          "max_chars": 16,
+          "default": ""
+        },
+        {
+          "type": "text",
+          "key": "suffix",
+          "label": "Suffix",
+          "max_chars": 16,
+          "default": ""
+        },
+        {
+          "type": "text",
+          "key": "label",
+          "label": "Label",
+          "required": true,
+          "max_chars": 80,
+          "default": "Metric Label"
+        },
+        {
+          "type": "text",
+          "key": "caption",
+          "label": "Caption (Optional)",
+          "max_chars": 120,
+          "default": ""
+        }
+      ]
+    },
+    {
+      "type": "range",
+      "key": "columns",
+      "label": "Columns",
+      "min": 1,
+      "max": 4,
+      "step": 1,
+      "default": 3,
+      "responsive": true,
+      "css_var": "--od-cols"
+    },
+    {
+      "type": "select",
+      "key": "variant",
+      "label": "Layout Variant",
+      "options": [
+        {
+          "value": "cards",
+          "label": "Cards"
+        },
+        {
+          "value": "minimal",
+          "label": "Minimal"
+        },
+        {
+          "value": "divided",
+          "label": "Divided Bar"
+        }
+      ],
+      "default": "cards"
+    },
+    {
+      "type": "radio_buttons",
+      "key": "align",
+      "label": "Alignment",
+      "options": [
+        {
+          "value": "center",
+          "label": "Center"
+        },
+        {
+          "value": "start",
+          "label": "Start"
+        }
+      ],
+      "default": "center"
+    },
+    {
+      "type": "spacing",
+      "key": "padding",
+      "label": "Padding",
+      "property": "padding",
+      "unit": "px",
+      "responsive": true
+    }
+  ]
+}

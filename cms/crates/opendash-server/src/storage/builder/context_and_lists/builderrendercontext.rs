@@ -223,6 +223,19 @@ async fn resolve_lists_in_tx_for_locale_inner(
             .children
             .iter()
             .any(|child| child.block_id == "core/loop-item");
+        if node.props.get("query_mode").and_then(Value::as_str) == Some("manual") {
+            let rendered = super::manual_list::resolve_manual_list_in_tx(
+                tx,
+                node,
+                &active_locale,
+                is_preview,
+                hydration_opts,
+                has_loop_item,
+            )
+            .await?;
+            results.insert(node.id.clone(), rendered);
+            continue;
+        }
         let show_pagination = bool_prop(&node.props, "show_pagination", true);
         let page = if show_pagination {
             pages
@@ -384,81 +397,82 @@ pub(crate) async fn read_render_context_tx(
     read_render_context_for_locale_tx(tx, None, false, None).await
 }
 
-pub(crate) async fn hydrate_render_context_for_documents_in_conn(
-    conn: &mut SqliteConnection,
+/// Resolve references once for the entire parent AST. Missing IDs (for
+/// example after an explicit force-delete) produce safe public omissions and
+/// preview diagnostics. A Pattern cannot pull a second Pattern or ContentList.
+pub async fn resolve_patterns_in_tx_with_budget(
+    tx: &mut Transaction<'_, Sqlite>,
     state: &mut BuilderRenderContext,
-    docs: &[&BuilderDocument],
+    document: &BuilderDocument,
     is_preview: bool,
-) -> ApiResult<()> {
-    let mut media_ids = BTreeSet::new();
-    let mut entry_ids = BTreeSet::new();
-    let mut term_ids = BTreeSet::new();
-    for doc in docs {
-        collect_builder_document_media_ids(
-            doc,
-            &state.declared_blocks,
-            &mut media_ids,
-            &mut entry_ids,
-            &mut term_ids,
-        );
+    budget: &mut page::RenderBudget,
+    cache: &page::BlockTemplateCache,
+) -> ApiResult<page::PatternResults> {
+    let schemas = state.unified_block_schemas()?;
+    let instances = pattern_ref_instances_with_schemas(document, &schemas);
+    if instances.len() > opendash_core::builder::MAX_BUILDER_PATTERN_INSTANCES {
+        return Err(ApiError::bad_request(
+            "Builder exceeds 16 Pattern references.",
+        ));
     }
-
-    let missing_entries: BTreeSet<i64> = entry_ids
-        .into_iter()
-        .filter(|id| !state.hydration_entries.contains_key(id))
-        .collect();
-    if !missing_entries.is_empty() {
-        state.hydration_entries.extend(
-            crate::storage::fields::load_entry_ref_hydration_map_in_conn(
-                conn,
-                &missing_entries,
-                is_preview,
-                None,
-            )
-            .await?,
-        );
+    let ids: BTreeSet<i64> = instances.iter().map(|(_, pid)| *pid).collect();
+    let rows = load_pattern_rows_in_tx(tx, &ids).await?;
+    let mut results = page::PatternResults::new();
+    let mut parsed = BTreeMap::new();
+    for (id, _slug, raw) in rows {
+        let Some(raw) = raw else { continue };
+        let Ok(doc) = BuilderDocument::from_json(raw.as_bytes()) else {
+            continue;
+        };
+        if has_nested_pattern_or_list_with_schemas(&doc, &schemas) {
+            continue;
+        }
+        parsed.insert(id, doc);
     }
-
-    let missing_terms: BTreeSet<i64> = term_ids
-        .into_iter()
-        .filter(|id| !state.hydration_terms.contains_key(id))
-        .collect();
-    if !missing_terms.is_empty() {
-        let loaded_terms = crate::storage::fields::load_term_ref_hydration_map_in_conn(
-            conn,
-            &missing_terms,
+    let mut expanded_count = node_count(document);
+    for (_, pid) in &instances {
+        if let Some(doc) = parsed.get(pid) {
+            expanded_count = expanded_count.saturating_add(node_count(doc));
+        }
+    }
+    if expanded_count > opendash_core::builder::MAX_EXPANDED_BUILDER_NODES {
+        return Err(ApiError::bad_request(
+            "Expanded Pattern exceeds 1024 Builder nodes.",
+        ));
+    }
+    let pattern_doc_refs: Vec<&BuilderDocument> = parsed.values().collect();
+    if !pattern_doc_refs.is_empty() {
+        hydrate_render_context_for_documents_in_conn(
+            &mut **tx,
+            state,
+            &pattern_doc_refs,
             is_preview,
-            None,
         )
         .await?;
-        for term in loaded_terms.values() {
-            if let Some(fid) = &term.featured_image_media_id {
-                media_ids.insert(fid.clone());
-            }
-        }
-        state.hydration_terms.extend(loaded_terms);
     }
-
-    let missing_media: BTreeSet<String> = media_ids
-        .into_iter()
-        .filter(|id| !state.hydration_media.contains_key(id))
-        .collect();
-    if !missing_media.is_empty() {
-        state.hydration_media.extend(
-            crate::storage::fields::load_media_hydration_map_in_conn(conn, &missing_media).await?,
-        );
+    for (node_id, pid) in instances {
+        let Some(doc) = parsed.get(&pid) else {
+            continue;
+        };
+        let forms = resolve_contact_forms_in_tx(tx, doc).await?;
+        let scope = format!("pat-{pid}-{node_id}");
+        let rendered = page::render_builder_with_budget(
+            state,
+            doc,
+            is_preview,
+            &ListResults::new(),
+            &forms,
+            None,
+            &page::PatternResults::new(),
+            true,
+            RenderAnnotationScope::None,
+            &scope,
+            budget,
+            cache,
+        )?;
+        results.insert(node_id, rendered);
     }
-    crate::storage::commerce::hydrate_commerce_blocks_in_conn(
-        conn,
-        &state.locale,
-        docs,
-        is_preview,
-        state.current_entry_id,
-        &mut state.commerce,
-    )
-    .await?;
-
-    Ok(())
+    Ok(results)
 }
 
 pub(in crate::storage) async fn validate_entry_builder_document(

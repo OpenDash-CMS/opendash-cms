@@ -249,3 +249,97 @@ export const AdminTabPanel: React.FC<AdminTabPanelProps> = ({
     {children}
   </div>
 );
+
+export const ADMIN_CONTROL_CLASS =
+  'h-9 min-w-0 w-full rounded-md border border-zinc-300 bg-white px-3 text-sm text-zinc-900 placeholder:text-zinc-400 focus:border-od-accent focus:outline-none focus-visible:outline-2 focus-visible:outline-od-accent disabled:bg-zinc-100 disabled:opacity-60';
+
+export const ADMIN_TOOLBAR_INPUT_CLASS =
+  'h-9 w-full rounded-md border border-zinc-300 bg-white px-3 text-sm text-zinc-900 placeholder:text-zinc-400 focus:border-od-accent focus:outline-none sm:w-64';
+
+export const ADMIN_TOOLBAR_SELECT_CLASS =
+  'h-9 rounded-md border border-zinc-300 bg-white px-2.5 text-sm text-zinc-900 focus:border-od-accent focus:outline-none disabled:bg-zinc-100 disabled:opacity-60';
+
+export const ADMIN_CHECKBOX_CLASS =
+  'h-4 w-4 shrink-0 rounded border-zinc-300 accent-od-accent focus-visible:outline-2 focus-visible:outline-od-accent disabled:opacity-50';
+
+export interface AdminPageHeaderProps {
+  eyebrow?: React.ReactNode;
+  title: React.ReactNode;
+  description?: React.ReactNode;
+  actions?: React.ReactNode;
+  className?: string;
+}
+
+export const AdminPageHeader: React.FC<AdminPageHeaderProps> = ({
+  eyebrow,
+  title,
+  description,
+  actions,
+  className = '',
+}) => (
+  <div className={`flex flex-wrap items-start justify-between gap-3 ${className}`.trim()}>
+    <div className="min-w-0">
+      {eyebrow && (
+        <p className="text-xs font-semibold uppercase tracking-widest text-od-accent">
+          {eyebrow}
+        </p>
+      )}
+      <h2 className="mt-1 text-2xl font-bold tracking-tight text-zinc-950">{title}</h2>
+      {description && <p className="mt-1 text-sm text-zinc-600">{description}</p>}
+    </div>
+    {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
+  </div>
+);
+
+export interface AdminEmptyStateProps extends React.HTMLAttributes<HTMLDivElement> {
+  action?: React.ReactNode;
+}
+
+export const AdminEmptyState: React.FC<AdminEmptyStateProps> = ({
+  action,
+  className = '',
+  children,
+  ...props
+}) => (
+  <div
+    className={`rounded-xl border border-dashed border-zinc-200 bg-zinc-50/50 px-4 py-10 text-center text-sm text-zinc-500 ${className}`.trim()}
+    {...props}
+  >
+    <div>{children}</div>
+    {action && <div className="mt-3 flex justify-center">{action}</div>}
+  </div>
+);
+
+export interface AdminSubPanelProps extends React.HTMLAttributes<HTMLElement> {
+  as?: 'div' | 'section' | 'fieldset';
+  disabled?: boolean;
+}
+
+export const AdminSubPanel: React.FC<AdminSubPanelProps> = ({
+  as = 'div',
+  disabled,
+  className = '',
+  children,
+  ...props
+}) => {
+  const classes = `m-0 min-w-0 rounded-xl border border-zinc-200 bg-zinc-50/60 p-4 ${className}`.trim();
+  if (as === 'fieldset') {
+    return (
+      <fieldset disabled={disabled} className={classes} {...props}>
+        {children}
+      </fieldset>
+    );
+  }
+  if (as === 'section') {
+    return (
+      <section className={classes} {...props}>
+        {children}
+      </section>
+    );
+  }
+  return (
+    <div className={classes} {...props}>
+      {children}
+    </div>
+  );
+};

@@ -41,11 +41,16 @@ pub fn list_http_resources_json() -> Value {
             { "uri": "opendash://site/overview", "name": "Site Overview", "mimeType": "application/json" },
             { "uri": "opendash://commerce/overview", "name": "Commerce Overview", "mimeType": "application/json" },
             { "uri": "opendash://theme/active", "name": "Active Theme Options", "mimeType": "application/json" },
+            { "uri": "opendash://blocks/digest", "name": "Compact Active Block Digest", "mimeType": "application/json" },
             { "uri": "opendash://blocks/catalog", "name": "Active Block Catalog", "mimeType": "application/json" },
             { "uri": "opendash://patterns/library", "name": "Theme & Site Pattern Library", "mimeType": "application/json" },
             { "uri": "opendash://content-types", "name": "Content Types", "mimeType": "application/json" },
             { "uri": "opendash://menus", "name": "Site Menus", "mimeType": "application/json" },
             { "uri": "opendash://docs/ai", "name": "OpenDash AI Reference", "mimeType": "text/markdown" },
+            { "uri": "opendash://schemas/theme", "name": "Theme Manifest Schema (theme.json)", "mimeType": "application/json" },
+            { "uri": "opendash://schemas/block", "name": "Block Schema (block.json)", "mimeType": "application/json" },
+            { "uri": "opendash://schemas/builder", "name": "Builder Document Schema (BuilderDocument V1)", "mimeType": "application/json" },
+            { "uri": "opendash://schemas/plugin", "name": "Plugin Manifest Schema (manifest.json)", "mimeType": "application/json" },
             { "uri": "opendash://schemas/blueprint", "name": "Site Blueprint Schema", "mimeType": "application/json" }
         ]
     })
@@ -72,6 +77,10 @@ pub async fn read_http_resource(state: &AppState, uri: &str) -> Result<Value, St
                 .await
                 .map_err(|e| e.1.to_string())?;
             serde_json::to_string_pretty(&opts).unwrap_or_default()
+        }
+        "opendash://blocks/digest" => {
+            let val = super::block_digest::read_digest_resource_json(state).await?;
+            serde_json::to_string_pretty(&val).unwrap_or_default()
         }
         "opendash://blocks/catalog" => {
             let mut conn = state.db.acquire().await.map_err(|e| e.to_string())?;
@@ -150,7 +159,8 @@ pub fn list_http_tools_json() -> Value {
     crate::mcp::seo_tools::add_seo_tools(json!({
         "tools": [
             tool("site_overview", "Get general settings, locales, reading settings, and content types.", json!({}), vec![]),
-            tool("list_blocks", "List active block schemas.", json!({}), vec![]),
+            tool("list_blocks", "List active blocks (compact digest by default; set full: true for full schemas).", json!({ "category": { "type": "string" }, "context": { "type": "string" }, "full": { "type": "boolean" } }), vec![]),
+            tool("get_block_schema", "Fetch full BlockSchemaV1 definitions for up to 20 block IDs.", json!({ "block_ids": { "type": "array", "items": { "type": "string" }, "minItems": 1, "maxItems": 20 } }), vec!["block_ids"]),
             tool("list_patterns", "List theme and site patterns.", json!({}), vec![]),
             tool("list_entries", "List entries for a content type.", json!({ "content_type": { "type": "string" }, "limit": { "type": "integer" } }), vec!["content_type"]),
             tool("get_entry", "Get a single entry by ID.", json!({ "content_type": { "type": "string" }, "id": { "type": "integer" } }), vec!["content_type", "id"]),
@@ -195,7 +205,7 @@ pub fn list_http_tools_json() -> Value {
             tool("list_contact_submissions", "List contact form submissions.", json!({ "limit": { "type": "integer" } }), vec![]),
             tool("triage_contact", "Update triage status of a contact submission.", json!({ "id": { "type": "integer" }, "triage_status": { "type": "string" } }), vec!["id", "triage_status"]),
             tool("docs_get", "Return OpenDash AI documentation.", json!({}), vec![]),
-            tool("schema_get", "Return JSON Schema for theme, block, plugin, or blueprint.", json!({ "kind": { "type": "string" } }), vec!["kind"]),
+            tool("schema_get", "Return JSON Schema for theme, block, builder, plugin, or blueprint.", json!({ "kind": { "type": "string" } }), vec!["kind"]),
             tool("diagnostics_get", "Get system diagnostics.", json!({}), vec![]),
             tool("create_theme", "Scaffold a new editable V1 folder theme (requires theme_code:write).", json!({ "slug": { "type": "string" }, "name": { "type": "string" }, "description": { "type": "string" } }), vec!["slug"]),
             tool("fork_theme", "Fork an existing or built-in theme into a new editable folder theme (requires theme_code:write).", json!({ "source_slug": { "type": "string" }, "new_slug": { "type": "string" }, "name": { "type": "string" } }), vec!["source_slug", "new_slug"]),
@@ -284,19 +294,8 @@ pub async fn call_http_tool(
                 "content_types": content_types,
             }))
         }
-        "list_blocks" => {
-            let Ok(mut conn) = state.db.acquire().await else {
-                return err_text("DB unavailable.".into());
-            };
-            let Ok(cat) = load_unified_block_catalog_in_conn(&mut conn).await else {
-                return err_text("Failed to load blocks.".into());
-            };
-            let items: Vec<Value> = cat
-                .iter()
-                .map(|(id, e)| json!({ "block_id": id, "schema": e.descriptor.schema }))
-                .collect();
-            ok_json(json!({ "items": items }))
-        }
+        "list_blocks" => super::block_digest::handle_list_blocks(state, args).await,
+        "get_block_schema" => super::block_digest::handle_get_block_schema(state, args).await,
         "list_patterns" => {
             let theme_patterns =
                 pattern_storage::list_theme_patterns(&state.db, &themes_root, None, None)

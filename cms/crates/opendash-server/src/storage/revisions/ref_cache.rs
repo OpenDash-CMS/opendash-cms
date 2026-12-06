@@ -26,6 +26,7 @@ pub(super) struct InspectionCaches {
     valid_terms: BTreeMap<i64, Option<(String, String)>>,
     pub(super) eligible_taxonomies: BTreeSet<String>,
     exact_schemas: BTreeMap<String, Option<EffectiveContentSchema>>,
+    public_url_options: Option<BTreeSet<String>>,
 }
 
 impl InspectionCaches {
@@ -52,6 +53,7 @@ impl InspectionCaches {
             valid_terms: BTreeMap::new(),
             eligible_taxonomies,
             exact_schemas: BTreeMap::new(),
+            public_url_options: None,
         })
     }
 
@@ -342,5 +344,74 @@ impl InspectionCaches {
             .map(|(k, _)| k.clone())
             .collect();
         Ok(Some(keys))
+    }
+
+    pub(super) async fn public_url_option_keys(
+        &mut self,
+        conn: &mut SqliteConnection,
+    ) -> ApiResult<&BTreeSet<String>> {
+        if self.public_url_options.is_none() {
+            use opendash_core::content::{
+                LocationEvalContext, evaluate_location_rules, is_restricted_to_admin_only,
+            };
+            use opendash_core::field_schema::{
+                FieldRole, FieldType, GLOBAL_PUBLIC_URL_OPTION_KEYS,
+            };
+
+            let mut keys: BTreeSet<String> = GLOBAL_PUBLIC_URL_OPTION_KEYS
+                .iter()
+                .map(|k| (*k).to_owned())
+                .collect();
+            let manifest = self.ensure_manifest(&mut *conn).await?.cloned();
+            let mut page_refs = vec!["site_global".to_owned()];
+            if let Some(m) = manifest.as_ref() {
+                for spec in &m.options {
+                    if spec.public
+                        && matches!(
+                            spec.field_type,
+                            FieldType::Url | FieldType::Link | FieldType::EntryRef
+                        )
+                    {
+                        keys.insert(spec.key.clone());
+                    }
+                }
+                page_refs.push(format!("theme:{}", m.theme_id));
+            }
+            if crate::storage::content::table_exists_in_tx(&mut *conn, "content_field_groups")
+                .await?
+            {
+                for page_ref in page_refs {
+                    let groups =
+                        crate::storage::options_pages::load_attached_options_groups_in_conn(
+                            &mut *conn, &page_ref,
+                        )
+                        .await?;
+                    let eval_ctx = LocationEvalContext {
+                        options_page: Some(page_ref),
+                        user_role: FieldRole::Editor,
+                        ..Default::default()
+                    };
+                    for grp in groups {
+                        if grp.is_runtime_active()
+                            && !is_restricted_to_admin_only(&grp.location)
+                            && evaluate_location_rules(&grp.location, &eval_ctx)
+                        {
+                            for spec in &grp.fields {
+                                if spec.public
+                                    && matches!(
+                                        spec.field_type,
+                                        FieldType::Url | FieldType::Link | FieldType::EntryRef
+                                    )
+                                {
+                                    keys.insert(spec.key.clone());
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            self.public_url_options = Some(keys);
+        }
+        Ok(self.public_url_options.as_ref().expect("populated above"))
     }
 }

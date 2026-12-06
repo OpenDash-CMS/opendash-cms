@@ -94,6 +94,117 @@
       "responsive": true
     },
     {
+      "type": "select",
+      "key": "surface",
+      "label": "Surface Style",
+      "options": [
+        {
+          "value": "none",
+          "label": "None"
+        },
+        {
+          "value": "flat",
+          "label": "Flat"
+        },
+        {
+          "value": "subtle",
+          "label": "Subtle"
+        },
+        {
+          "value": "bordered",
+          "label": "Bordered"
+        },
+        {
+          "value": "elevated",
+          "label": "Elevated"
+        }
+      ],
+      "default": "none"
+    },
+    {
+      "type": "select",
+      "key": "radius",
+      "label": "Border Radius",
+      "options": [
+        {
+          "value": "theme",
+          "label": "Theme Default"
+        },
+        {
+          "value": "none",
+          "label": "None"
+        },
+        {
+          "value": "sm",
+          "label": "Small"
+        },
+        {
+          "value": "md",
+          "label": "Medium"
+        },
+        {
+          "value": "lg",
+          "label": "Large"
+        },
+        {
+          "value": "xl",
+          "label": "Extra Large"
+        },
+        {
+          "value": "2xl",
+          "label": "2XL"
+        },
+        {
+          "value": "full",
+          "label": "Full"
+        }
+      ],
+      "default": "theme",
+      "conditions": [
+        [
+          {
+            "field": "surface",
+            "op": "neq",
+            "value": "none"
+          }
+        ]
+      ]
+    },
+    {
+      "type": "select",
+      "key": "max_width",
+      "label": "Max Width",
+      "options": [
+        {
+          "value": "none",
+          "label": "None"
+        },
+        {
+          "value": "sm",
+          "label": "Small (36rem)"
+        },
+        {
+          "value": "md",
+          "label": "Medium (42rem)"
+        },
+        {
+          "value": "lg",
+          "label": "Large (48rem)"
+        },
+        {
+          "value": "xl",
+          "label": "Extra Large (56rem)"
+        }
+      ],
+      "default": "none"
+    },
+    {
+      "type": "boolean",
+      "key": "center_box",
+      "label": "Center Container",
+      "default": false
+    },
+    {
       "type": "spacing",
       "key": "padding",
       "label": "Padding",

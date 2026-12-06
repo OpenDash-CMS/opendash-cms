@@ -14,21 +14,242 @@
   "allowed_children": [
     "core/loop-item"
   ],
+  "presets": [
+    {
+      "key": "cards_3col",
+      "title": "3-Column Cards Grid",
+      "icon": "book-open",
+      "props": {
+        "layout": "grid",
+        "columns": {
+          "desktop": 3,
+          "tablet": 2,
+          "mobile": 1
+        },
+        "gap": {
+          "desktop": 24
+        }
+      },
+      "children": [
+        {
+          "block_id": "core/loop-item",
+          "props": {
+            "layout": "vertical",
+            "surface_style": "bordered",
+            "card_link_to_entry": true
+          },
+          "children": [
+            {
+              "block_id": "core/entry-featured-image",
+              "props": {
+                "aspect_ratio": "16_9"
+              }
+            },
+            {
+              "block_id": "core/entry-title",
+              "props": {
+                "tag": "h3",
+                "size": {
+                  "desktop": "lg"
+                },
+                "link_to_entry": true,
+                "max_lines": "2"
+              }
+            },
+            {
+              "block_id": "core/entry-meta",
+              "props": {
+                "items": [
+                  "published_date"
+                ]
+              }
+            },
+            {
+              "block_id": "core/entry-excerpt",
+              "props": {
+                "max_lines": "2"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "key": "minimal_list",
+      "title": "Minimal Editorial List",
+      "icon": "menu",
+      "props": {
+        "layout": "list",
+        "columns": {
+          "desktop": 1,
+          "tablet": 1,
+          "mobile": 1
+        },
+        "gap": {
+          "desktop": 12
+        }
+      },
+      "children": [
+        {
+          "block_id": "core/loop-item",
+          "props": {
+            "layout": "vertical",
+            "surface_style": "flat",
+            "card_link_to_entry": true
+          },
+          "children": [
+            {
+              "block_id": "core/entry-meta",
+              "props": {
+                "items": [
+                  "published_date"
+                ]
+              }
+            },
+            {
+              "block_id": "core/entry-title",
+              "props": {
+                "tag": "h3",
+                "size": {
+                  "desktop": "base"
+                },
+                "link_to_entry": true,
+                "max_lines": "2"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "key": "featured_2col",
+      "title": "2-Column Featured Spotlight",
+      "icon": "sparkles",
+      "props": {
+        "layout": "grid",
+        "columns": {
+          "desktop": 2,
+          "tablet": 2,
+          "mobile": 1
+        },
+        "gap": {
+          "desktop": 24
+        }
+      },
+      "children": [
+        {
+          "block_id": "core/loop-item",
+          "props": {
+            "layout": "vertical",
+            "surface_style": "elevated",
+            "card_link_to_entry": true
+          },
+          "children": [
+            {
+              "block_id": "core/entry-featured-image",
+              "props": {
+                "aspect_ratio": "16_9"
+              }
+            },
+            {
+              "block_id": "core/badge",
+              "props": {
+                "text": "Featured",
+                "variant": "subtle",
+                "tone": "primary",
+                "size": "sm"
+              }
+            },
+            {
+              "block_id": "core/entry-title",
+              "props": {
+                "tag": "h3",
+                "size": {
+                  "desktop": "xl"
+                },
+                "link_to_entry": true,
+                "max_lines": "2"
+              }
+            },
+            {
+              "block_id": "core/entry-excerpt",
+              "props": {
+                "max_lines": "3"
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ],
   "fields": [
+    {
+      "type": "radio_buttons",
+      "key": "query_mode",
+      "label": "Query Mode",
+      "options": [
+        {
+          "value": "dynamic",
+          "label": "Dynamic Query"
+        },
+        {
+          "value": "manual",
+          "label": "Manual Selection"
+        }
+      ],
+      "default": "dynamic"
+    },
+    {
+      "type": "entry_ref",
+      "key": "entry_ids",
+      "label": "Pinned Entries",
+      "target_types": [
+        "*"
+      ],
+      "multiple": true,
+      "max_items": 24,
+      "conditions": [
+        [
+          {
+            "field": "query_mode",
+            "op": "eq",
+            "value": "manual"
+          }
+        ]
+      ]
+    },
     {
       "type": "select",
       "key": "type_key",
       "label": "Content Type",
       "options_source": "content_types",
       "required": true,
-      "default": "post"
+      "default": "post",
+      "conditions": [
+        [
+          {
+            "field": "query_mode",
+            "op": "neq",
+            "value": "manual"
+          }
+        ]
+      ]
     },
     {
       "type": "select",
       "key": "taxonomy_key",
       "label": "Filter Taxonomy",
       "options_source": "taxonomies",
-      "allow_null": true
+      "allow_null": true,
+      "conditions": [
+        [
+          {
+            "field": "query_mode",
+            "op": "neq",
+            "value": "manual"
+          }
+        ]
+      ]
     },
     {
       "type": "term_ref",
@@ -38,6 +259,11 @@
       "multiple": false,
       "conditions": [
         [
+          {
+            "field": "query_mode",
+            "op": "neq",
+            "value": "manual"
+          },
           {
             "field": "taxonomy_key",
             "op": "not_empty"
@@ -52,6 +278,11 @@
       "default": false,
       "conditions": [
         [
+          {
+            "field": "query_mode",
+            "op": "neq",
+            "value": "manual"
+          },
           {
             "field": "term_id",
             "op": "not_empty"
@@ -85,7 +316,16 @@
           "label": "Title (A–Z)"
         }
       ],
-      "default": "id_desc"
+      "default": "id_desc",
+      "conditions": [
+        [
+          {
+            "field": "query_mode",
+            "op": "neq",
+            "value": "manual"
+          }
+        ]
+      ]
     },
     {
       "type": "number",
@@ -93,7 +333,16 @@
       "label": "Posts Per Page",
       "min": 1,
       "max": 24,
-      "default": 6
+      "default": 6,
+      "conditions": [
+        [
+          {
+            "field": "query_mode",
+            "op": "neq",
+            "value": "manual"
+          }
+        ]
+      ]
     },
     {
       "type": "number",
@@ -101,7 +350,16 @@
       "label": "Skip First Post",
       "min": 0,
       "max": 200,
-      "default": 0
+      "default": 0,
+      "conditions": [
+        [
+          {
+            "field": "query_mode",
+            "op": "neq",
+            "value": "manual"
+          }
+        ]
+      ]
     },
     {
       "type": "radio_buttons",
@@ -124,7 +382,7 @@
       "key": "columns",
       "label": "Columns",
       "min": 1,
-      "max": 4,
+      "max": 6,
       "step": 1,
       "default": 3,
       "responsive": true,
@@ -173,7 +431,16 @@
       "type": "boolean",
       "key": "show_pagination",
       "label": "Show Pagination",
-      "default": true
+      "default": true,
+      "conditions": [
+        [
+          {
+            "field": "query_mode",
+            "op": "neq",
+            "value": "manual"
+          }
+        ]
+      ]
     },
     {
       "type": "range",

@@ -110,6 +110,26 @@
           "label": "Default"
         },
         {
+          "value": "muted",
+          "label": "Muted"
+        },
+        {
+          "value": "accent",
+          "label": "Accent"
+        },
+        {
+          "value": "contrast",
+          "label": "Contrast"
+        },
+        {
+          "value": "outline",
+          "label": "Outline"
+        },
+        {
+          "value": "ghost",
+          "label": "Ghost"
+        },
+        {
           "value": "neutral",
           "label": "Neutral"
         },
@@ -138,10 +158,71 @@
       "label": "Icon (Optional)"
     },
     {
+      "type": "select",
+      "key": "icon_style",
+      "label": "Icon Style",
+      "options": [
+        {
+          "value": "plain",
+          "label": "Plain"
+        },
+        {
+          "value": "badge",
+          "label": "Soft Badge"
+        },
+        {
+          "value": "solid",
+          "label": "Solid Accent"
+        }
+      ],
+      "default": "badge"
+    },
+    {
+      "type": "radio_buttons",
+      "key": "align",
+      "label": "Content Align",
+      "options": [
+        {
+          "value": "start",
+          "label": "Start"
+        },
+        {
+          "value": "center",
+          "label": "Center"
+        }
+      ],
+      "default": "start"
+    },
+    {
+      "type": "select",
+      "key": "hover_effect",
+      "label": "Hover Effect",
+      "options": [
+        {
+          "value": "none",
+          "label": "None"
+        },
+        {
+          "value": "lift",
+          "label": "Subtle Lift"
+        },
+        {
+          "value": "border",
+          "label": "Highlight Border"
+        }
+      ],
+      "default": "none"
+    },
+    {
+      "type": "boolean",
+      "key": "featured",
+      "label": "Featured Highlight",
+      "default": false
+    },
+    {
       "type": "color",
       "key": "bg_color",
       "label": "Custom Background Color",
-      "default": "#ffffff",
       "css_var": "--od-card-bg"
     },
     {
@@ -149,6 +230,10 @@
       "key": "radius",
       "label": "Border Radius",
       "options": [
+        {
+          "value": "theme",
+          "label": "Theme Default"
+        },
         {
           "value": "none",
           "label": "None"
@@ -170,7 +255,7 @@
           "label": "Extra Large"
         }
       ],
-      "default": "xl"
+      "default": "theme"
     },
     {
       "type": "spacing",

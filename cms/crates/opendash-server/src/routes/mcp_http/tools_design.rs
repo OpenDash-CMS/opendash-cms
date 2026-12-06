@@ -22,8 +22,8 @@ use crate::{
         },
         overrides::save_typed_override_fenced,
         settings::{
-            GlobalSiteOptionsOutcome, ReadingSettingsInput, ThemeOptionsOutcome,
-            get_global_site_options, put_global_site_options, put_theme_options_for_locale,
+            DesignTokensOverrideOutcome, ReadingSettingsInput, ThemeOptionsOutcome,
+            get_design_tokens_override, put_design_tokens_override, put_theme_options_for_locale,
             save_reading_for_locale,
         },
     },
@@ -110,18 +110,16 @@ async fn update_design_tokens(
         return err_text("Site is currently draining for maintenance.".into());
     };
     let tokens = args.get("tokens").cloned().unwrap_or_else(|| json!({}));
-    let mut snap = match get_global_site_options(&state.db).await {
-        Ok(s) => s,
+    let (cur_ver, _) = match get_design_tokens_override(&state.db).await {
+        Ok(cur) => cur,
         Err(e) => return err_text(e.1.to_string()),
     };
     let version = args
         .get("version")
         .and_then(Value::as_i64)
-        .unwrap_or(snap.version);
-    snap.values
-        .insert("_design_tokens_override".to_string(), tokens);
-    match put_global_site_options(&state.db, version, snap.values).await {
-        Ok(GlobalSiteOptionsOutcome::Saved(saved)) => {
+        .unwrap_or(cur_ver);
+    match put_design_tokens_override(&state.db, version, tokens).await {
+        Ok(DesignTokensOverrideOutcome::Saved { version, tokens }) => {
             record_bearer_audit(
                 &state.db,
                 actor,
@@ -130,11 +128,9 @@ async fn update_design_tokens(
                 StatusCode::OK,
             )
             .await;
-            ok_json(
-                json!({ "version": saved.version, "tokens": saved.values.get("_design_tokens_override") }),
-            )
+            ok_json(json!({ "version": version, "tokens": tokens }))
         }
-        Ok(GlobalSiteOptionsOutcome::Stale) => err_text("Design tokens version changed.".into()),
+        Ok(DesignTokensOverrideOutcome::Stale) => err_text("Design tokens version changed.".into()),
         Err(e) => err_text(e.1.to_string()),
     }
 }

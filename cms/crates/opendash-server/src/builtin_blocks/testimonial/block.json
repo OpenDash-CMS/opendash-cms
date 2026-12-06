@@ -1,0 +1,95 @@
+{
+  "schema_version": 1,
+  "id": "core/testimonial",
+  "title": "Testimonial",
+  "category": "marketing",
+  "icon": "message-circle",
+  "render": "render.html",
+  "supports_children": false,
+  "allowed_contexts": [
+    "*",
+    "!loop_item"
+  ],
+  "fields": [
+    {
+      "type": "textarea",
+      "key": "quote",
+      "label": "Quote",
+      "required": true,
+      "rows": 4,
+      "max_chars": 1200,
+      "default": "Switching to this architecture cut our launch timeline in half while keeping design tokens consistent across every template."
+    },
+    {
+      "type": "text",
+      "key": "author_name",
+      "label": "Author Name",
+      "required": true,
+      "max_chars": 120,
+      "default": "Alex Rivera"
+    },
+    {
+      "type": "text",
+      "key": "author_role",
+      "label": "Author Role",
+      "max_chars": 120,
+      "default": "Head of Engineering"
+    },
+    {
+      "type": "text",
+      "key": "company",
+      "label": "Company",
+      "max_chars": 120,
+      "default": "Northstar Systems"
+    },
+    {
+      "type": "media",
+      "key": "avatar",
+      "label": "Avatar Image",
+      "media_kind": "image"
+    },
+    {
+      "type": "range",
+      "key": "rating",
+      "label": "Star Rating (0 = Hidden)",
+      "min": 0,
+      "max": 5,
+      "step": 1,
+      "default": 5
+    },
+    {
+      "type": "select",
+      "key": "variant",
+      "label": "Style Variant",
+      "options": [
+        {
+          "value": "card",
+          "label": "Card"
+        },
+        {
+          "value": "editorial",
+          "label": "Editorial Quote"
+        },
+        {
+          "value": "contrast",
+          "label": "Contrast Surface"
+        }
+      ],
+      "default": "card"
+    },
+    {
+      "type": "spacing",
+      "key": "padding",
+      "label": "Padding",
+      "property": "padding",
+      "unit": "px",
+      "responsive": true,
+      "default": {
+        "top": 24,
+        "right": 24,
+        "bottom": 24,
+        "left": 24
+      }
+    }
+  ]
+}
