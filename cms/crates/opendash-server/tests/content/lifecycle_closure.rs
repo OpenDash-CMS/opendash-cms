@@ -649,7 +649,12 @@ async fn s01_public_and_writer_closure_across_routes_seo_media_studio_and_query_
     assert!(cat_html.contains("Survivor Post"));
 
     // Sitemap excludes trashed target, keeps EN sibling and survivor; EN sibling HTML must NOT include trashed VI hreflang!
-    let post_sitemap = sitemap_ready::part_after_withdrawal(&client, &site.base).await;
+    let immediate_sitemap = sitemap_ready::part_after_withdrawal(&client, &site.base).await;
+    assert!(
+        !immediate_sitemap.contains("/custom-target-url"),
+        "{immediate_sitemap}"
+    );
+    let post_sitemap = sitemap_ready::ready_part(&client, &site.base, &cookie).await;
     assert!(
         !post_sitemap.contains("/custom-target-url"),
         "{post_sitemap}"

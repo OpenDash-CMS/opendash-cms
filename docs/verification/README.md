@@ -1,5 +1,7 @@
 # Báo cáo kiểm chứng
 
+- [Đợt Kiểm chứng Tầng 2 (`--release`) chuẩn bị phát hành `v0.2.0` (2026-12-06)](2026-12-06-v0-2-0-release-verified.md) — đồng bộ `0.2.0` trên 7 crates + `Cargo.lock`, sửa `hook_tests.rs`/`metadata_sources.rs`/`test-field-engine.mjs` + 3 ngưỡng timing `--release`, Admin build (`387` modules) + 6/6 JS suites + packaging/deploy `--self-test`, Rust `--release` `1,079 passed / 0 failed / 3 skipped`, `compiled_schema_budget` `420/1,024`, smoke binary `117M` (`opendash 0.2.0`) & bundle `40M`.
+
 - [Studio editable components — S01–S08 acceptance](2026-12-01-studio-builder-editable-components.md) — native Hero/Post Card interiors, Header/Footer and Single/Index/Archive, saved and local-draft theme A/B/A; source `f1384553f`, merged [PR #652](https://github.com/thientran2359/opendash-cms/pull/652) at `f21deb90f`.
 
 - [Studio full-document templates — feature acceptance](2026-12-01-studio-full-document-templates.md) — actual five-target Studio editing, A/B/A isolation, full-document contract and two-theme visual receipts; Verified after [PR #651](https://github.com/thientran2359/opendash-cms/pull/651) (`f2f3309e8`).

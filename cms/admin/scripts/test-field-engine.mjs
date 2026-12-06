@@ -56,9 +56,9 @@ after(() => {
 });
 
 describe('CORE_ICONS parity', () => {
-  it('exposes exactly 48 unique icons with safe SVG primitives', () => {
-    assert.equal(icons.CORE_ICONS.length, 48);
-    assert.equal(new Set(icons.CORE_ICON_NAMES).size, 48);
+  it('exposes exactly 50 unique icons with safe SVG primitives', () => {
+    assert.equal(icons.CORE_ICONS.length, 50);
+    assert.equal(new Set(icons.CORE_ICON_NAMES).size, 50);
     assert.equal(icons.lookupCoreIconPaths('star')?.includes('<path'), true);
     assert.equal(icons.lookupCoreIconPaths('missing-icon'), null);
   });
