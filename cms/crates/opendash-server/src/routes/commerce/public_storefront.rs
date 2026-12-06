@@ -135,8 +135,13 @@ pub async fn try_render_commerce_fallback(
     )
     .await?;
     budget.set_locale_context(active.as_ref(), &resolved_locale, locale_ctx.clone());
+    let page_title = format!(
+        "{} — {}",
+        super::storefront_labels::route_title(route, &resolved_locale),
+        site.site_title
+    );
     budget.render_budget.locale = resolved_locale.clone();
-    budget.render_budget.page_title = Some(format!("{} — {}", route.title(), site.site_title));
+    budget.render_budget.page_title = Some(page_title.clone());
 
     let urls = StorefrontUrlSet {
         shop_url: &shop_url,
@@ -357,7 +362,7 @@ pub async fn try_render_commerce_fallback(
     let mut seo_view = SeoView::for_noindex_page_with_dir(
         &locale_render_ctx.bcp47_tag,
         &locale_render_ctx.direction,
-        &format!("{} — {}", route.title(), site.site_title),
+        &page_title,
     );
     if matches!(route, StorefrontRoute::Shop) {
         seo_view.robots = "index,follow".to_owned();

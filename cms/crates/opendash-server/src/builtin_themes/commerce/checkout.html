@@ -1,13 +1,17 @@
 <section class="od-commerce-checkout space-y-6">
-  <header class="flex items-center justify-between border-b border-od-border pb-4">
+  <header class="flex flex-wrap items-center justify-between gap-3 border-b border-od-border pb-4">
     <h1 class="text-3xl font-bold">{{ commerce.page_title }}</h1>
-    <a href="{{ commerce.cart_url }}" class="text-sm underline">{{ commerce.labels.back_to_cart }}</a>
+    <nav class="flex flex-wrap items-center gap-4 text-sm">
+      <a href="{{ commerce.cart_url }}" class="underline">{{ commerce.labels.back_to_cart }}</a>
+      <a href="{{ commerce.shop_url }}" class="underline">{{ commerce.labels.continue_shopping }}</a>
+      <a href="{{ commerce.account_url }}" class="underline">{{ commerce.labels.account }}</a>
+    </nav>
   </header>
 
   {% if commerce.cart.items | length == 0 %}
   <div class="rounded-lg border border-od-border p-8 text-center space-y-4">
     <p class="opacity-75">{{ commerce.labels.empty_cart }}</p>
-    <a href="{{ commerce.shop_url }}" class="inline-block rounded bg-od-primary px-5 py-2.5 text-sm font-medium text-white">{{ commerce.labels.continue_shopping }}</a>
+    <a href="{{ commerce.shop_url }}" class="inline-block rounded bg-od-primary px-5 py-2.5 text-sm font-medium text-white no-underline">{{ commerce.labels.continue_shopping }}</a>
   </div>
   {% else %}
   <form data-od-checkout-form class="grid grid-cols-1 gap-8 lg:grid-cols-12">
@@ -30,6 +34,7 @@
         </label>
       </div>
 
+      {% if commerce.cart.requires_shipping %}
       <div class="space-y-4 rounded-lg border border-od-border p-5">
         <h2 class="text-lg font-semibold">{{ commerce.labels.shipping_address }}</h2>
         {% if commerce.saved_addresses | length > 0 %}
@@ -65,21 +70,50 @@
         </div>
       </div>
 
-      {% if commerce.cart.requires_shipping %}
       <div class="space-y-3 rounded-lg border border-od-border p-5">
         <h2 class="text-lg font-semibold">{{ commerce.labels.shipping_method }}</h2>
         <div data-od-shipping-rates class="space-y-2 text-sm">
           {% for rate in commerce.shipping_rates %}
           <label class="flex items-center justify-between gap-3 rounded border border-od-border px-3 py-2">
             <span class="flex items-center gap-2">
-              <input type="radio" name="shipping_rate_id" value="{{ rate.rate_id }}"{% if loop.first %} checked{% endif %}>
+              <input type="radio" name="shipping_rate_id" value="{{ rate.rate_id }}" data-od-rate-amount="{{ rate.amount_minor }}"{% if loop.first %} checked{% endif %}>
               <span>{{ rate.label }}</span>
             </span>
-            <span class="font-medium">{{ od_money(rate.amount_minor) }}</span>
+            <span class="font-medium whitespace-nowrap tabular-nums">{{ od_money(rate.amount_minor) }}</span>
           </label>
           {% endfor %}
         </div>
       </div>
+      {% else %}
+      <div class="rounded-lg border border-od-border bg-od-surface-alt p-4 text-sm">
+        {{ commerce.labels.digital_delivery_notice }}
+      </div>
+      <details class="rounded-lg border border-od-border p-4"{% if commerce.default_address %} open{% endif %}>
+        <summary class="cursor-pointer text-sm font-medium">{{ commerce.labels.billing_address_optional }}</summary>
+        <div class="mt-4 space-y-4">
+          <label class="flex flex-col gap-1 text-sm">
+            <span>{{ commerce.labels.address_line1 }}</span>
+            <input type="text" name="address_line1" value="{% if commerce.default_address %}{{ commerce.default_address.address.address_line1 }}{% endif %}" class="rounded border border-od-border px-3 py-2">
+          </label>
+          <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
+            <label class="flex flex-col gap-1 text-sm">
+              <span>{{ commerce.labels.ward_district }}</span>
+              <input type="text" name="ward_or_district" value="{% if commerce.default_address and commerce.default_address.address.ward_or_district %}{{ commerce.default_address.address.ward_or_district }}{% endif %}" class="rounded border border-od-border px-3 py-2">
+            </label>
+            <label class="flex flex-col gap-1 text-sm">
+              <span>{{ commerce.labels.city_province }}</span>
+              <input type="text" name="city_or_province" value="{% if commerce.default_address %}{{ commerce.default_address.address.city_or_province }}{% endif %}" class="rounded border border-od-border px-3 py-2">
+            </label>
+            <label class="flex flex-col gap-1 text-sm">
+              <span>{{ commerce.labels.country }}</span>
+              <select name="country_code" class="rounded border border-od-border px-3 py-2">
+                <option value="VN"{% if not commerce.default_address or commerce.default_address.address.country_code == "VN" %} selected{% endif %}>VN</option>
+                <option value="US"{% if commerce.default_address and commerce.default_address.address.country_code == "US" %} selected{% endif %}>US</option>
+              </select>
+            </label>
+          </div>
+        </div>
+      </details>
       {% endif %}
 
       <div class="space-y-3 rounded-lg border border-od-border p-5">
@@ -102,25 +136,26 @@
       </div>
     </div>
 
-    <aside class="space-y-4 rounded-lg border border-od-border p-5 lg:col-span-5 h-fit">
+    <aside class="space-y-4 rounded-lg border border-od-border p-5 lg:col-span-5 h-fit" data-od-checkout-summary data-currency='{{ commerce.currency_json }}' data-base-total="{{ commerce.cart.total_minor }}" data-requires-shipping="{% if commerce.cart.requires_shipping %}1{% else %}0{% endif %}">
       <h2 class="text-lg font-semibold">{{ commerce.labels.summary }}</h2>
       <ul class="divide-y divide-od-border text-sm">
         {% for item in commerce.cart.items %}
         <li class="flex justify-between gap-2 py-2">
-          <span>{{ item.product_title }} ({{ item.variant_title }}) × {{ item.qty }}</span>
-          <span class="font-medium">{{ od_money(item.line_total_minor) }}</span>
+          <span>{{ item.product_title }}{% if item.variant_title and item.variant_title != "Default" %} ({{ item.variant_title }}){% endif %} × {{ item.qty }}</span>
+          <span class="font-medium whitespace-nowrap tabular-nums">{{ od_money(item.line_total_minor) }}</span>
         </li>
         {% endfor %}
       </ul>
       <dl class="space-y-2 border-t border-od-border pt-3 text-sm">
-        <div class="flex justify-between"><dt>{{ commerce.labels.subtotal }}</dt><dd>{{ od_money(commerce.cart.subtotal_minor) }}</dd></div>
+        <div class="flex justify-between gap-2"><dt>{{ commerce.labels.subtotal }}</dt><dd class="whitespace-nowrap tabular-nums">{{ od_money(commerce.cart.subtotal_minor) }}</dd></div>
         {% if commerce.cart.discount_minor > 0 %}
-        <div class="flex justify-between"><dt>{{ commerce.labels.discount }}</dt><dd>-{{ od_money(commerce.cart.discount_minor) }}</dd></div>
+        <div class="flex justify-between gap-2"><dt>{{ commerce.labels.discount }}</dt><dd class="whitespace-nowrap tabular-nums">-{{ od_money(commerce.cart.discount_minor) }}</dd></div>
         {% endif %}
+        <div class="flex justify-between gap-2"><dt>{{ commerce.labels.shipping }}</dt><dd data-od-summary-shipping class="whitespace-nowrap tabular-nums">{{ commerce.initial_shipping_formatted }}</dd></div>
         {% if commerce.cart.tax_minor > 0 %}
-        <div class="flex justify-between"><dt>{{ commerce.labels.tax }}</dt><dd>{{ od_money(commerce.cart.tax_minor) }}</dd></div>
+        <div class="flex justify-between gap-2"><dt>{{ commerce.labels.tax }}</dt><dd class="whitespace-nowrap tabular-nums">{{ od_money(commerce.cart.tax_minor) }}</dd></div>
         {% endif %}
-        <div class="flex justify-between border-t border-od-border pt-2 text-base font-bold"><dt>{{ commerce.labels.total }}</dt><dd>{{ od_money(commerce.cart.total_minor) }}</dd></div>
+        <div class="flex justify-between gap-2 border-t border-od-border pt-2 text-base font-bold"><dt>{{ commerce.labels.total }}</dt><dd data-od-summary-total class="whitespace-nowrap tabular-nums">{{ commerce.initial_total_formatted }}</dd></div>
       </dl>
       <p class="text-sm text-rose-600" data-od-checkout-msg role="alert"></p>
       <button type="submit" class="w-full rounded bg-od-primary px-5 py-3 text-sm font-semibold text-white">{{ commerce.labels.place_order }}</button>

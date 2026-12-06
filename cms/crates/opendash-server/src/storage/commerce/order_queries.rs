@@ -1,4 +1,4 @@
-use opendash_core::commerce::normalize_phone;
+use opendash_core::commerce::{PaymentStatus, normalize_phone};
 use serde_json::{Value, json};
 use sqlx::{QueryBuilder, Row, Sqlite, SqliteConnection, SqlitePool};
 use subtle::ConstantTimeEq;
@@ -303,20 +303,32 @@ pub async fn lookup_public_order(
             order.fulfillment_status.as_str(),
             crate::auth::current_time_secs(),
         );
-        let vietqr_svg = try_render_order_vietqr_svg(
-            &settings,
-            &order.payment_method,
-            &order.currency_code,
-            order.total_minor,
-            &order.order_number,
+        let awaiting_payment = matches!(
+            order.payment_status,
+            PaymentStatus::Unpaid | PaymentStatus::Pending
         );
-        let bank_transfer = bank_transfer_info(
-            &settings,
-            &order.payment_method,
-            &order.currency_code,
-            order.total_minor,
-            &order.order_number,
-        );
+        let vietqr_svg = if awaiting_payment {
+            try_render_order_vietqr_svg(
+                &settings,
+                &order.payment_method,
+                &order.currency_code,
+                order.total_minor,
+                &order.order_number,
+            )
+        } else {
+            None
+        };
+        let bank_transfer = if awaiting_payment {
+            bank_transfer_info(
+                &settings,
+                &order.payment_method,
+                &order.currency_code,
+                order.total_minor,
+                &order.order_number,
+            )
+        } else {
+            None
+        };
         Ok(PublicOrderReceiptView {
             pii_masked: false,
             order_number: order.order_number,

@@ -1,43 +1,45 @@
 <section class="od-commerce-account-orders space-y-6" data-od-account-page="orders">
   <header class="flex flex-wrap items-center justify-between gap-4 border-b border-od-border pb-4">
     <h1 class="text-3xl font-bold">{{ commerce.page_title }}</h1>
-    <nav class="flex gap-4 text-sm">
+    <nav class="flex flex-wrap items-center gap-4 text-sm">
       <a href="{{ commerce.account_url }}" class="underline">{{ commerce.labels.account }}</a>
+      <a href="{{ commerce.lookup_url }}" class="underline">{{ commerce.labels.track_order }}</a>
       <a href="{{ commerce.shop_url }}" class="underline">{{ commerce.labels.continue_shopping }}</a>
+      <a href="{{ commerce.cart_url }}" class="underline">{{ commerce.labels.cart }} (<span data-od-cart-badge-count>{{ commerce.cart.item_count }}</span>)</a>
     </nav>
   </header>
 
   {% if not commerce.customer %}
   <div class="rounded-lg border border-od-border p-6 text-sm space-y-3">
-    <p>Vui lòng đăng nhập để xem lịch sử đơn hàng của bạn.</p>
-    <a href="{{ commerce.account_url }}" class="inline-block rounded bg-od-primary px-4 py-2 font-medium text-white">{{ commerce.labels.sign_in }}</a>
+    <p>{{ commerce.labels.sign_in_for_orders }}</p>
+    <a href="{{ commerce.account_url }}" class="inline-block rounded bg-od-primary px-4 py-2 font-medium text-white no-underline">{{ commerce.labels.sign_in }}</a>
   </div>
   {% elif commerce.orders | length == 0 %}
   <div class="rounded-lg border border-od-border p-6 text-sm space-y-3">
     <p>{{ commerce.labels.no_orders }}</p>
-    <a href="{{ commerce.shop_url }}" class="inline-block rounded bg-od-primary px-4 py-2 font-medium text-white">{{ commerce.labels.continue_shopping }}</a>
+    <a href="{{ commerce.shop_url }}" class="inline-block rounded bg-od-primary px-4 py-2 font-medium text-white no-underline">{{ commerce.labels.continue_shopping }}</a>
   </div>
   {% else %}
   <div class="overflow-x-auto rounded-lg border border-od-border">
-    <table class="w-full min-w-[640px] text-left text-sm">
+    <table class="w-full min-w-[600px] text-left text-sm">
       <thead class="border-b border-od-border bg-black/5">
         <tr>
-          <th class="px-4 py-3">{{ commerce.labels.order_number }}</th>
-          <th class="px-4 py-3">{{ commerce.labels.payment_status }}</th>
-          <th class="px-4 py-3">{{ commerce.labels.fulfillment_status }}</th>
-          <th class="px-4 py-3 text-right">{{ commerce.labels.total }}</th>
-          <th class="px-4 py-3 text-right"></th>
+          <th class="px-4 py-3 whitespace-nowrap">{{ commerce.labels.order_number }}</th>
+          <th class="px-4 py-3 whitespace-nowrap">{{ commerce.labels.payment_status }}</th>
+          <th class="px-4 py-3 whitespace-nowrap">{{ commerce.labels.fulfillment_status }}</th>
+          <th class="px-4 py-3 text-right whitespace-nowrap">{{ commerce.labels.total }}</th>
+          <th class="px-4 py-3 text-right whitespace-nowrap"></th>
         </tr>
       </thead>
       <tbody class="divide-y divide-od-border">
         {% for ord in commerce.orders %}
         <tr>
-          <td class="px-4 py-3 font-medium">{{ ord.order_number }}</td>
-          <td class="px-4 py-3">{{ ord.payment_status }}</td>
-          <td class="px-4 py-3">{{ ord.fulfillment_status }}</td>
-          <td class="px-4 py-3 text-right">{{ od_money(ord.total_minor) }}</td>
-          <td class="px-4 py-3 text-right">
-            <a href="{{ commerce.account_orders_url }}?order={{ ord.order_number }}" class="underline">Chi tiết</a>
+          <td class="px-4 py-3 font-medium whitespace-nowrap">{{ ord.order_number }}</td>
+          <td class="px-4 py-3 whitespace-nowrap">{{ ord.payment_status_label | d(ord.payment_status) }}</td>
+          <td class="px-4 py-3 whitespace-nowrap">{{ ord.fulfillment_status_label | d(ord.fulfillment_status) }}</td>
+          <td class="px-4 py-3 text-right whitespace-nowrap tabular-nums">{{ od_money(ord.total_minor) }}</td>
+          <td class="px-4 py-3 text-right whitespace-nowrap">
+            <a href="{{ commerce.account_orders_url }}?order={{ ord.order_number }}" class="underline whitespace-nowrap">{{ commerce.labels.details }}</a>
           </td>
         </tr>
         {% endfor %}
@@ -49,10 +51,10 @@
   <div class="space-y-4 rounded-lg border border-od-border p-5" data-testid="account-order-detail">
     <div class="flex flex-wrap items-center justify-between gap-2">
       <h2 class="text-lg font-semibold">{{ commerce.selected_order.order_number }}</h2>
-      <span class="text-sm opacity-75">{{ commerce.selected_order.payment_status }} · {{ commerce.selected_order.fulfillment_status }}</span>
+      <span class="text-sm opacity-75">{{ commerce.selected_order.payment_status_label | d(commerce.selected_order.payment_status) }} · {{ commerce.selected_order.fulfillment_status_label | d(commerce.selected_order.fulfillment_status) }}</span>
     </div>
     {% if commerce.selected_order.refunded_minor > 0 %}
-    <p class="text-sm">{{ commerce.labels.refunded_amount }}: <strong>{{ od_money(commerce.selected_order.refunded_minor) }}</strong></p>
+    <p class="text-sm">{{ commerce.labels.refunded_amount }}: <strong class="whitespace-nowrap tabular-nums">{{ od_money(commerce.selected_order.refunded_minor) }}</strong></p>
     {% endif %}
     {% if commerce.vietqr_placeholder %}
     <div class="rounded border border-od-border bg-white p-4 inline-block" data-testid="account-order-vietqr">{{ commerce.vietqr_placeholder }}</div>
@@ -60,8 +62,8 @@
     <ul class="divide-y divide-od-border text-sm">
       {% for item in commerce.selected_order.items %}
       <li class="flex justify-between gap-3 py-2">
-        <span>{{ item.product_title_snapshot }}{% if item.variant_title_snapshot %} ({{ item.variant_title_snapshot }}){% endif %} × {{ item.qty }}</span>
-        <span>{{ od_money(item.line_total_minor) }}</span>
+        <span>{{ item.product_title_snapshot }}{% if item.variant_title_snapshot and item.variant_title_snapshot != "Default" %} ({{ item.variant_title_snapshot }}){% endif %} × {{ item.qty }}</span>
+        <span class="whitespace-nowrap tabular-nums">{{ od_money(item.line_total_minor) }}</span>
       </li>
       {% endfor %}
     </ul>
@@ -72,11 +74,11 @@
         {% for g in commerce.selected_order.digital_grants %}
         <li class="flex flex-wrap items-center justify-between gap-2 rounded border border-od-border p-2.5">
           <span>{{ g.title }} ({{ g.download_count }}{% if g.max_downloads %}/{{ g.max_downloads }}{% endif %})</span>
-          <button type="button" data-od-download-grant="{{ g.id }}" data-testid="account-download-grant-{{ g.id }}" {% if not g.claim_available %}disabled{% endif %} class="rounded bg-od-primary px-3 py-1 text-xs font-medium text-white disabled:opacity-50">{{ commerce.labels.download_file }}</button>
+          <button type="button" data-od-download-grant="{{ g.id }}" data-downloaded-text="{{ commerce.labels.download_started }}" data-testid="account-download-grant-{{ g.id }}" {% if not g.claim_available %}disabled{% endif %} class="rounded bg-od-primary px-3 py-1.5 text-xs font-medium text-white disabled:opacity-50">{{ commerce.labels.download_file }}</button>
         </li>
         {% endfor %}
       </ul>
-      <p data-od-download-msg class="text-sm"></p>
+      <p data-od-download-msg class="text-sm" role="status"></p>
     </div>
     {% endif %}
   </div>

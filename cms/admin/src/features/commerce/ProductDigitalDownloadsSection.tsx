@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { __ } from '../../i18n/index.tsx';
 import { AdminAlert, AdminBadge, AdminButton } from '../../components/AdminPrimitives.tsx';
+import { UploadFileButton } from '../../components/UploadFileButton.tsx';
 import {
   createExternalDigitalFile,
   deleteDigitalFile,
@@ -13,6 +14,7 @@ interface ProductDigitalDownloadsSectionProps {
   entryId: number | null;
   csrfToken: string | null;
   disabled: boolean;
+  requiresShipping?: boolean;
   onApiError: (error: unknown, fallback: string) => void;
 }
 
@@ -26,6 +28,7 @@ export const ProductDigitalDownloadsSection: React.FC<ProductDigitalDownloadsSec
   entryId,
   csrfToken,
   disabled,
+  requiresShipping = true,
   onApiError,
 }) => {
   const [files, setFiles] = useState<DigitalFileDto[]>([]);
@@ -36,6 +39,7 @@ export const ProductDigitalDownloadsSection: React.FC<ProductDigitalDownloadsSec
   const [expiresDays, setExpiresDays] = useState('30');
   const [extTitle, setExtTitle] = useState('');
   const [extUrl, setExtUrl] = useState('');
+  const [lastFileName, setLastFileName] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     if (!entryId) return;
@@ -57,6 +61,7 @@ export const ProductDigitalDownloadsSection: React.FC<ProductDigitalDownloadsSec
     const file = e.target.files?.[0];
     e.target.value = '';
     if (!file || !entryId || !csrfToken || busy) return;
+    setLastFileName(file.name);
     setBusy(true);
     try {
       const md = maxDownloads.trim() ? Number(maxDownloads) : null;
@@ -118,7 +123,7 @@ export const ProductDigitalDownloadsSection: React.FC<ProductDigitalDownloadsSec
           <h4 className="text-xs font-semibold text-zinc-800">{__("Digital Downloads")}</h4>
           <p className="text-xs text-zinc-500">{__("Attach downloadable files (max 8 MiB) or verified HTTPS delivery links.")}</p>
         </div>
-        <AdminBadge tone="neutral">{quotaText}</AdminBadge>
+        {(!requiresShipping || files.length > 0) && <AdminBadge tone="neutral">{quotaText}</AdminBadge>}
       </div>
 
       {!entryId ? (
@@ -137,7 +142,7 @@ export const ProductDigitalDownloadsSection: React.FC<ProductDigitalDownloadsSec
                 disabled={disabled || busy}
                 value={maxDownloads}
                 onChange={e => setMaxDownloads(e.target.value)}
-                className="od-input h-8 px-2.5 text-sm"
+                className="h-8 rounded-md border border-zinc-300 bg-white px-2.5 text-sm text-zinc-900 focus:border-od-accent focus:outline-none"
               />
             </label>
             <label className="flex flex-col gap-1 text-xs font-medium text-zinc-700">
@@ -149,19 +154,20 @@ export const ProductDigitalDownloadsSection: React.FC<ProductDigitalDownloadsSec
                 disabled={disabled || busy}
                 value={expiresDays}
                 onChange={e => setExpiresDays(e.target.value)}
-                className="od-input h-8 px-2.5 text-sm"
+                className="h-8 rounded-md border border-zinc-300 bg-white px-2.5 text-sm text-zinc-900 focus:border-od-accent focus:outline-none"
               />
             </label>
-            <label className="flex flex-col gap-1 text-xs font-medium text-zinc-700">
+            <div className="flex flex-col gap-1 text-xs font-medium text-zinc-700">
               <span>{__("Upload binary file (max 8 MiB)")}</span>
-              <input
-                type="file"
+              <UploadFileButton
+                buttonLabel={__("Choose file")}
+                selectedFileName={lastFileName}
+                emptyLabel={__("No file selected")}
+                testId="digital-file-upload-input"
                 disabled={disabled || busy || !csrfToken}
                 onChange={e => void handleUpload(e)}
-                data-testid="digital-file-upload-input"
-                className="block w-full text-xs text-zinc-600 file:mr-2 file:rounded-md file:border file:border-zinc-300 file:bg-white file:px-2.5 file:py-1 file:text-xs file:font-medium file:text-zinc-700"
               />
-            </label>
+            </div>
           </div>
 
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-12">
@@ -173,7 +179,7 @@ export const ProductDigitalDownloadsSection: React.FC<ProductDigitalDownloadsSec
               placeholder={__("External asset title")}
               aria-label={__("External asset title")}
               data-testid="digital-external-title"
-              className="od-input h-8 px-2.5 text-xs sm:col-span-4"
+              className="h-8 rounded-md border border-zinc-300 bg-white px-2.5 text-xs text-zinc-900 focus:border-od-accent focus:outline-none sm:col-span-4"
             />
             <input
               type="url"
@@ -183,7 +189,7 @@ export const ProductDigitalDownloadsSection: React.FC<ProductDigitalDownloadsSec
               placeholder={__("https://cdn.example.com/package.zip")}
               aria-label={__("External HTTPS download URL")}
               data-testid="digital-external-url"
-              className="od-input h-8 px-2.5 text-xs sm:col-span-6"
+              className="h-8 rounded-md border border-zinc-300 bg-white px-2.5 text-xs text-zinc-900 focus:border-od-accent focus:outline-none sm:col-span-6"
             />
             <AdminButton
               variant="secondary"

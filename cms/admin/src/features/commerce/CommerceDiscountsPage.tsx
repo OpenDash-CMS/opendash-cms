@@ -1,16 +1,28 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { __ } from '../../i18n/index.tsx';
-import { AdminBadge, AdminButton } from '../../components/AdminPrimitives.tsx';
+import {
+  ADMIN_CHECKBOX_CLASS,
+  ADMIN_CONTROL_CLASS,
+  AdminBadge,
+  AdminButton,
+  AdminEmptyState,
+  AdminPageHeader,
+  AdminSubPanel,
+} from '../../components/AdminPrimitives.tsx';
 import { useConfirmDialog } from '../../components/useConfirmDialog.ts';
 import {
   createCommerceDiscount,
   deleteCommerceDiscount,
+  formatCommerceMoney,
+  getCommerceSettings,
   listCommerceDiscounts,
   updateCommerceDiscount,
+  type CurrencyConfig,
   type DiscountDto,
   type DiscountInput,
   type DiscountKind,
 } from '../../api/commerce.ts';
+import { discountKindLabel, majorStrToMinor, minorToMajorStr } from './commerceLabels.ts';
 
 interface CommerceDiscountsPageProps {
   csrfToken: string | null;
@@ -33,17 +45,26 @@ export const CommerceDiscountsPage: React.FC<CommerceDiscountsPageProps> = ({
   onApiError,
 }) => {
   const [items, setItems] = useState<DiscountDto[]>([]);
+  const [currency, setCurrency] = useState<CurrencyConfig | undefined>(undefined);
   const [loading, setLoading] = useState(true);
   const [editingId, setEditingId] = useState<number | null>(null);
   const [form, setForm] = useState<DiscountInput>(emptyForm);
+  const [valueInput, setValueInput] = useState('10');
+  const [minSubtotalInput, setMinSubtotalInput] = useState('0');
   const [saving, setSaving] = useState(false);
   const { confirm, confirmDialogNode } = useConfirmDialog();
+  const currencyCode = currency?.code ?? 'VND';
+  const currencyDecimals = currency?.decimal_digits ?? 0;
 
   const load = useCallback(async () => {
     setLoading(true);
     try {
-      const res = await listCommerceDiscounts();
+      const [res, snap] = await Promise.all([
+        listCommerceDiscounts(),
+        getCommerceSettings().catch(() => null),
+      ]);
       setItems(res.items);
+      if (snap?.settings?.currency) setCurrency(snap.settings.currency);
     } catch (err) {
       onApiError(err, __("Could not load discount codes."));
     } finally {
@@ -55,18 +76,41 @@ export const CommerceDiscountsPage: React.FC<CommerceDiscountsPageProps> = ({
     void load();
   }, [load]);
 
+  const resetForm = (decimals = currencyDecimals) => {
+    setEditingId(null);
+    setForm(emptyForm());
+    setValueInput('10');
+    setMinSubtotalInput(minorToMajorStr(0, decimals));
+  };
+
+  const handleKindChange = (nextKind: DiscountKind) => {
+    setForm(prev => ({ ...prev, kind: nextKind }));
+    if (nextKind === 'percentage') setValueInput('10');
+    else if (nextKind === 'free_shipping') setValueInput('0');
+    else setValueInput(minorToMajorStr(form.value_minor, currencyDecimals));
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!csrfToken || saving) return;
     setSaving(true);
+    const valMinor = form.kind === 'percentage'
+      ? Math.max(0, Math.min(10000, Math.round((Number(valueInput) || 0) * 100)))
+      : form.kind === 'free_shipping'
+        ? 0
+        : majorStrToMinor(valueInput, currencyDecimals);
+    const payload: DiscountInput = {
+      ...form,
+      value_minor: valMinor,
+      min_subtotal_minor: majorStrToMinor(minSubtotalInput, currencyDecimals),
+    };
     try {
       if (editingId !== null) {
-        await updateCommerceDiscount(editingId, form, csrfToken);
+        await updateCommerceDiscount(editingId, payload, csrfToken);
       } else {
-        await createCommerceDiscount(form, csrfToken);
+        await createCommerceDiscount(payload, csrfToken);
       }
-      setEditingId(null);
-      setForm(emptyForm());
+      resetForm();
       await load();
     } catch (err) {
       onApiError(err, __("Could not save discount code."));
@@ -98,105 +142,116 @@ export const CommerceDiscountsPage: React.FC<CommerceDiscountsPageProps> = ({
   return (
     <div className="space-y-6" data-testid="commerce-discounts-page">
       {confirmDialogNode}
-      <div>
-        <h2 className="text-xl font-semibold text-zinc-950">{__("Discounts")}</h2>
-        <p className="text-sm text-zinc-600">{__("Create coupon codes for percentage, fixed amount, or free shipping promotions.")}</p>
-      </div>
+      <AdminPageHeader
+        eyebrow={__("Commerce")}
+        title={__("Discounts")}
+        description={__("Create coupon codes for percentage, fixed amount, or free shipping promotions.")}
+      />
 
-      <form onSubmit={e => void handleSubmit(e)} className="grid grid-cols-1 gap-4 rounded-xl border border-zinc-200 bg-white p-5 sm:grid-cols-3">
-        <label className="flex flex-col gap-1 text-xs font-medium text-zinc-700">
-          <span>{__("Coupon code")}</span>
-          <input
-            type="text"
-            required
-            value={form.code}
-            onChange={e => setForm(prev => ({ ...prev, code: e.target.value.toUpperCase() }))}
-            placeholder={__("WELCOME10")}
-            data-testid="discount-code-input"
-            className="h-9 rounded-md border border-zinc-300 px-3 text-sm uppercase"
-          />
-        </label>
-        <label className="flex flex-col gap-1 text-xs font-medium text-zinc-700">
-          <span>{__("Discount type")}</span>
-          <select
-            value={form.kind}
-            onChange={e => setForm(prev => ({ ...prev, kind: e.target.value as DiscountKind }))}
-            data-testid="discount-kind-select"
-            className="h-9 rounded-md border border-zinc-300 px-3 text-sm"
-          >
-            <option value="percentage">{__("Percentage (bps, 1000 = 10%)")}</option>
-            <option value="fixed_amount">{__("Fixed amount (minor units)")}</option>
-            <option value="free_shipping">{__("Free shipping")}</option>
-          </select>
-        </label>
-        <label className="flex flex-col gap-1 text-xs font-medium text-zinc-700">
-          <span>{__("Value (bps or minor)")}</span>
-          <input
-            type="number"
-            min={0}
-            value={form.value_minor}
-            disabled={form.kind === 'free_shipping'}
-            onChange={e => setForm(prev => ({ ...prev, value_minor: Number(e.target.value) || 0 }))}
-            data-testid="discount-value-input"
-            className="h-9 rounded-md border border-zinc-300 px-3 text-sm disabled:bg-zinc-100"
-          />
-        </label>
-        <label className="flex flex-col gap-1 text-xs font-medium text-zinc-700">
-          <span>{__("Min order subtotal (minor)")}</span>
-          <input
-            type="number"
-            min={0}
-            value={form.min_subtotal_minor}
-            onChange={e => setForm(prev => ({ ...prev, min_subtotal_minor: Number(e.target.value) || 0 }))}
-            className="h-9 rounded-md border border-zinc-300 px-3 text-sm"
-          />
-        </label>
-        <label className="flex flex-col gap-1 text-xs font-medium text-zinc-700">
-          <span>{__("Usage limit")}</span>
-          <input
-            type="number"
-            min={1}
-            value={form.max_uses ?? ''}
-            onChange={e => setForm(prev => ({ ...prev, max_uses: e.target.value ? Number(e.target.value) : null }))}
-            placeholder={__("Unlimited")}
-            className="h-9 rounded-md border border-zinc-300 px-3 text-sm"
-          />
-        </label>
-        <label className="flex items-center gap-2 pt-5 text-sm text-zinc-800">
-          <input
-            type="checkbox"
-            checked={form.active}
-            onChange={e => setForm(prev => ({ ...prev, active: e.target.checked }))}
-          />
-          <span>{__("Active")}</span>
-        </label>
-        <div className="flex items-center gap-2 sm:col-span-3">
-          <AdminButton
-            variant="primary"
-            type="submit"
-            loading={saving}
-            disabled={!csrfToken}
-            data-testid="discount-save-btn"
-          >
-            {editingId !== null ? __("Update discount") : __("Create discount")}
-          </AdminButton>
-          {editingId !== null && (
-            <AdminButton
-              variant="secondary"
-              onClick={() => { setEditingId(null); setForm(emptyForm()); }}
+      <AdminSubPanel>
+        <form onSubmit={e => void handleSubmit(e)} className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+          <label className="flex flex-col gap-1 text-xs font-medium text-zinc-700">
+            <span>{__("Coupon code")}</span>
+            <input
+              type="text"
+              required
+              value={form.code}
+              onChange={e => setForm(prev => ({ ...prev, code: e.target.value.toUpperCase() }))}
+              placeholder={__("WELCOME10")}
+              data-testid="discount-code-input"
+              className={`${ADMIN_CONTROL_CLASS} uppercase`}
+            />
+          </label>
+          <label className="flex flex-col gap-1 text-xs font-medium text-zinc-700">
+            <span>{__("Discount type")}</span>
+            <select
+              className={ADMIN_CONTROL_CLASS}
+              value={form.kind}
+              onChange={e => handleKindChange(e.target.value as DiscountKind)}
+              data-testid="discount-kind-select"
             >
-              {__("Cancel edit")}
+              <option value="percentage">{__("Percentage (%)")}</option>
+              <option value="fixed_amount">{__("Fixed amount ({{currency}})", { currency: currencyCode })}</option>
+              <option value="free_shipping">{__("Free shipping")}</option>
+            </select>
+          </label>
+          <label className="flex flex-col gap-1 text-xs font-medium text-zinc-700">
+            <span>
+              {form.kind === 'percentage'
+                ? __("Discount (%)")
+                : __("Discount amount ({{currency}})", { currency: currencyCode })}
+            </span>
+            <input
+              type="number"
+              min={0}
+              max={form.kind === 'percentage' ? 100 : undefined}
+              step={form.kind === 'percentage' || currencyDecimals > 0 ? '0.01' : '1'}
+              value={valueInput}
+              disabled={form.kind === 'free_shipping'}
+              onChange={e => setValueInput(e.target.value)}
+              data-testid="discount-value-input"
+              className={ADMIN_CONTROL_CLASS}
+            />
+          </label>
+          <label className="flex flex-col gap-1 text-xs font-medium text-zinc-700">
+            <span>{__("Min order subtotal ({{currency}})", { currency: currencyCode })}</span>
+            <input
+              type="number"
+              min={0}
+              step={currencyDecimals > 0 ? '0.01' : '1'}
+              value={minSubtotalInput}
+              onChange={e => setMinSubtotalInput(e.target.value)}
+              className={ADMIN_CONTROL_CLASS}
+            />
+          </label>
+          <label className="flex flex-col gap-1 text-xs font-medium text-zinc-700">
+            <span>{__("Usage limit")}</span>
+            <input
+              type="number"
+              min={1}
+              value={form.max_uses ?? ''}
+              onChange={e => setForm(prev => ({ ...prev, max_uses: e.target.value ? Number(e.target.value) : null }))}
+              placeholder={__("Unlimited")}
+              className={ADMIN_CONTROL_CLASS}
+            />
+          </label>
+          <label className="flex items-center gap-2 pt-5 text-sm text-zinc-800">
+            <input
+              type="checkbox"
+              className={ADMIN_CHECKBOX_CLASS}
+              checked={form.active}
+              onChange={e => setForm(prev => ({ ...prev, active: e.target.checked }))}
+            />
+            <span>{__("Active")}</span>
+          </label>
+          <div className="flex items-center gap-2 sm:col-span-3">
+            <AdminButton
+              variant="primary"
+              type="submit"
+              loading={saving}
+              disabled={!csrfToken}
+              data-testid="discount-save-btn"
+            >
+              {editingId !== null ? __("Update discount") : __("Create discount")}
             </AdminButton>
-          )}
-        </div>
-      </form>
+            {editingId !== null && (
+              <AdminButton
+                variant="secondary"
+                onClick={() => resetForm()}
+              >
+                {__("Cancel edit")}
+              </AdminButton>
+            )}
+          </div>
+        </form>
+      </AdminSubPanel>
 
       {loading ? (
         <p className="text-sm text-zinc-500">{__("Loading discounts…")}</p>
       ) : items.length === 0 ? (
-        <p className="text-sm text-zinc-500">{__("No discount codes yet.")}</p>
+        <AdminEmptyState>{__("No discount codes yet.")}</AdminEmptyState>
       ) : (
-        <div className="overflow-x-auto rounded-xl border border-zinc-200 bg-white">
+        <div className="overflow-x-auto rounded-lg border border-zinc-200 bg-white">
           <table className="w-full text-left text-sm">
             <thead className="border-b border-zinc-200 bg-zinc-50 text-xs uppercase text-zinc-500">
               <tr>
@@ -210,12 +265,16 @@ export const CommerceDiscountsPage: React.FC<CommerceDiscountsPageProps> = ({
             </thead>
             <tbody className="divide-y divide-zinc-100">
               {items.map(d => {
-                const kindLabel = d.kind;
+                const valueDisplay = d.kind === 'percentage'
+                  ? `${Number((d.value_minor / 100).toFixed(2))}%`
+                  : d.kind === 'free_shipping'
+                    ? __("Free shipping")
+                    : formatCommerceMoney(d.value_minor, currency);
                 return (
                   <tr key={d.id}>
                     <td className="px-4 py-3 font-mono font-semibold text-zinc-900">{d.code}</td>
-                    <td className="px-4 py-3 text-xs">{kindLabel}</td>
-                    <td className="px-4 py-3">{d.kind === 'percentage' ? `${(d.value_minor / 100).toFixed(2)}%` : d.value_minor}</td>
+                    <td className="px-4 py-3 text-xs"><AdminBadge tone="neutral">{discountKindLabel(d.kind)}</AdminBadge></td>
+                    <td className="px-4 py-3 tabular-nums">{valueDisplay}</td>
                     <td className="px-4 py-3">{d.max_uses != null ? `${d.used_count} / ${d.max_uses}` : d.used_count}</td>
                     <td className="px-4 py-3"><AdminBadge tone={d.active ? 'success' : 'neutral'}>{d.active ? __("Active") : __("Inactive")}</AdminBadge></td>
                     <td className="px-4 py-3 text-right space-x-2">
@@ -234,6 +293,12 @@ export const CommerceDiscountsPage: React.FC<CommerceDiscountsPageProps> = ({
                             ends_at: d.ends_at,
                             active: d.active,
                           });
+                          setValueInput(
+                            d.kind === 'percentage'
+                              ? String(Number((d.value_minor / 100).toFixed(2)))
+                              : minorToMajorStr(d.value_minor, currencyDecimals),
+                          );
+                          setMinSubtotalInput(minorToMajorStr(d.min_subtotal_minor, currencyDecimals));
                         }}
                       >
                         {__("Edit")}

@@ -4,9 +4,11 @@
       <h1 class="text-3xl font-bold">{{ commerce.page_title }}</h1>
       <p class="mt-1 text-sm opacity-75">{{ commerce.labels.total_prefix }} {{ commerce.total }}</p>
     </div>
-    <div class="flex items-center gap-3">
-      <a href="{{ commerce.shop_url }}" class="text-sm underline">{{ commerce.labels.all }}</a>
-      <a href="{{ commerce.cart_url }}" class="inline-flex items-center gap-2 rounded border border-od-border px-4 py-2 text-sm font-medium">
+    <div class="flex flex-wrap items-center gap-3 text-sm">
+      <a href="{{ commerce.shop_url }}" class="underline">{{ commerce.labels.all }}</a>
+      <a href="{{ commerce.lookup_url }}" class="underline">{{ commerce.labels.track_order }}</a>
+      <a href="{{ commerce.account_url }}" class="underline">{{ commerce.labels.account }}</a>
+      <a href="{{ commerce.cart_url }}" class="inline-flex items-center gap-2 rounded border border-od-border px-4 py-2 font-medium whitespace-nowrap">
         <span>{{ commerce.labels.cart }}</span>
         <span data-od-cart-badge-count class="rounded-full bg-od-primary px-2 py-0.5 text-xs text-white">{{ commerce.cart.item_count }}</span>
       </a>
@@ -15,27 +17,27 @@
 
   <form method="get" action="{{ commerce.taxonomy_url }}" class="flex flex-wrap items-end gap-3 rounded-lg border border-od-border p-4">
     <label class="flex flex-col gap-1 text-xs font-medium">
-      <span>Giá từ</span>
-      <input type="number" min="0" name="min_price" value="{{ commerce.filters.min_price }}" class="w-32 rounded border border-od-border px-3 py-2 text-sm">
+      <span>{{ commerce.labels.min_price }}</span>
+      <input type="number" min="0" name="min_price" value="{{ commerce.filters.min_price }}" class="h-10 w-32 rounded border border-od-border px-3 text-sm">
     </label>
     <label class="flex flex-col gap-1 text-xs font-medium">
-      <span>Giá đến</span>
-      <input type="number" min="0" name="max_price" value="{{ commerce.filters.max_price }}" class="w-32 rounded border border-od-border px-3 py-2 text-sm">
+      <span>{{ commerce.labels.max_price }}</span>
+      <input type="number" min="0" name="max_price" value="{{ commerce.filters.max_price }}" class="h-10 w-32 rounded border border-od-border px-3 text-sm">
     </label>
-    <label class="flex items-center gap-2 rounded border border-od-border px-3 py-2 text-sm">
+    <label class="inline-flex h-10 items-center gap-2 rounded border border-od-border px-3 text-sm whitespace-nowrap">
       <input type="checkbox" name="in_stock" value="1"{% if commerce.filters.in_stock == "1" %} checked{% endif %}>
-      <span>{{ commerce.labels.in_stock }}</span>
+      <span>{{ commerce.labels.in_stock_only }}</span>
     </label>
     <label class="flex flex-col gap-1 text-xs font-medium">
       <span>{{ commerce.labels.sort }}</span>
-      <select name="sort" class="rounded border border-od-border px-3 py-2 text-sm">
+      <select name="sort" class="h-10 rounded border border-od-border px-3 text-sm">
         <option value="newest"{% if commerce.filters.sort == "newest" %} selected{% endif %}>{{ commerce.labels.sort_newest }}</option>
         <option value="price_asc"{% if commerce.filters.sort == "price_asc" %} selected{% endif %}>{{ commerce.labels.sort_price_asc }}</option>
         <option value="price_desc"{% if commerce.filters.sort == "price_desc" %} selected{% endif %}>{{ commerce.labels.sort_price_desc }}</option>
         <option value="best_selling"{% if commerce.filters.sort == "best_selling" %} selected{% endif %}>{{ commerce.labels.sort_best }}</option>
       </select>
     </label>
-    <button type="submit" class="rounded bg-od-primary px-4 py-2 text-sm font-medium text-white">{{ commerce.labels.filter }}</button>
+    <button type="submit" class="h-10 shrink-0 whitespace-nowrap rounded bg-od-primary px-4 text-sm font-medium text-white">{{ commerce.labels.filter }}</button>
   </form>
 
   {% if commerce.products | length == 0 %}
@@ -48,7 +50,9 @@
         {% if item.thumbnail_url %}
         <img src="{{ item.thumbnail_url }}" alt="{{ item.title }}" class="aspect-square w-full object-cover">
         {% else %}
-        <div class="aspect-square w-full bg-od-surface-2"></div>
+        <div class="aspect-square w-full bg-od-surface-alt flex items-center justify-center text-od-muted/40" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" class="h-12 w-12"><path stroke-linecap="round" stroke-linejoin="round" d="M15.75 10.5V6a3.75 3.75 0 1 0-7.5 0v4.5m11.356-1.993 1.263 12c.07.665-.45 1.243-1.119 1.243H4.25a1.125 1.125 0 0 1-1.12-1.243l1.264-12A1.125 1.125 0 0 1 5.513 7.5h12.974c.576 0 1.059.435 1.119 1.007Z" /></svg>
+        </div>
         {% endif %}
       {% if item.url %}</a>{% endif %}
       <div class="flex flex-1 flex-col justify-between space-y-2 p-4">
@@ -56,8 +60,8 @@
           {% if item.url %}<a href="{{ item.url }}">{{ item.title }}</a>{% else %}{{ item.title }}{% endif %}
         </h2>
         <div class="flex items-baseline justify-between gap-2 text-sm">
-          <span class="font-semibold">{{ item.price_formatted }}{% if item.compare_at_formatted %} <del class="text-xs opacity-60">{{ item.compare_at_formatted }}</del>{% endif %}</span>
-          <span class="rounded border border-od-border px-2 py-0.5 text-xs">{% if item.in_stock %}{{ commerce.labels.in_stock }}{% else %}{{ commerce.labels.out_of_stock }}{% endif %}</span>
+          <span class="font-semibold whitespace-nowrap tabular-nums">{{ item.price_formatted }}{% if item.compare_at_formatted %} <del class="text-xs opacity-60">{{ item.compare_at_formatted }}</del>{% endif %}</span>
+          <span class="rounded border border-od-border px-2 py-0.5 text-xs whitespace-nowrap">{% if item.in_stock %}{{ commerce.labels.in_stock }}{% else %}{{ commerce.labels.out_of_stock }}{% endif %}</span>
         </div>
       </div>
     </article>

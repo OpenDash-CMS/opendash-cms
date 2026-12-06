@@ -1,6 +1,12 @@
 import React, { useState } from 'react';
 import { __ } from '../../i18n/index.tsx';
-import { AdminAlert, AdminBadge, AdminButton } from '../../components/AdminPrimitives.tsx';
+import {
+  ADMIN_CONTROL_CLASS,
+  AdminAlert,
+  AdminBadge,
+  AdminButton,
+  AdminSubPanel,
+} from '../../components/AdminPrimitives.tsx';
 import { purgeCommerceData, toggleCommerce } from '../../api/commerce.ts';
 
 interface CommerceToggleCardProps {
@@ -59,7 +65,7 @@ export const CommerceToggleCard: React.FC<CommerceToggleCardProps> = ({
   };
 
   return (
-    <section className="rounded-xl border border-zinc-200 bg-white p-5 space-y-4" data-testid="commerce-toggle-card">
+    <AdminSubPanel as="section" className="space-y-4" data-testid="commerce-toggle-card">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div className="space-y-1">
           <div className="flex items-center gap-2.5">
@@ -88,14 +94,15 @@ export const CommerceToggleCard: React.FC<CommerceToggleCardProps> = ({
       {!enabled && (
         <div className="border-t border-zinc-200 pt-3">
           {!purgeOpen ? (
-            <button
-              type="button"
+            <AdminButton
+              variant="ghost"
+              size="sm"
               data-testid="commerce-open-purge"
               onClick={() => setPurgeOpen(true)}
-              className="text-xs font-medium text-rose-700 hover:underline"
+              className="text-rose-700 hover:bg-rose-50 hover:text-rose-800"
             >
               {__("Danger Zone: Permanently purge commerce data")}
-            </button>
+            </AdminButton>
           ) : (
             <div className="space-y-3 rounded-lg border border-rose-200 bg-rose-50 p-4">
               <p className="text-xs font-medium text-rose-900">
@@ -108,29 +115,29 @@ export const CommerceToggleCard: React.FC<CommerceToggleCardProps> = ({
                   onChange={e => setConfirmText(e.target.value)}
                   placeholder={__("PURGE COMMERCE DATA")}
                   data-testid="commerce-purge-input"
-                  className="h-9 rounded-md border border-rose-300 bg-white px-3 text-sm text-zinc-900"
+                  className={`${ADMIN_CONTROL_CLASS} max-w-xs border-rose-300`}
                 />
-                <button
-                  type="button"
+                <AdminButton
+                  variant="danger"
+                  size="md"
                   data-testid="commerce-purge-confirm"
                   disabled={busy || !csrfToken || confirmText.trim() !== 'PURGE COMMERCE DATA'}
                   onClick={() => void handlePurge()}
-                  className="inline-flex h-9 items-center rounded-md bg-rose-700 px-3.5 text-sm font-medium text-white hover:bg-rose-800 disabled:opacity-50"
                 >
                   {__("Purge Data")}
-                </button>
-                <button
-                  type="button"
+                </AdminButton>
+                <AdminButton
+                  variant="secondary"
+                  size="md"
                   onClick={() => { setPurgeOpen(false); setConfirmText(''); }}
-                  className="inline-flex h-9 items-center rounded-md border border-zinc-300 bg-white px-3 text-sm font-medium text-zinc-700"
                 >
                   {__("Cancel")}
-                </button>
+                </AdminButton>
               </div>
             </div>
           )}
         </div>
       )}
-    </section>
+    </AdminSubPanel>
   );
 };

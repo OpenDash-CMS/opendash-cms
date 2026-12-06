@@ -1,7 +1,13 @@
 import React, { useState } from 'react';
 import { __ } from '../../i18n/index.tsx';
-import { AdminBadge, AdminButton } from '../../components/AdminPrimitives.tsx';
-import { ModalDialog } from '../../components/ModalDialog.tsx';
+import {
+  ADMIN_CONTROL_CLASS,
+  AdminAlert,
+  AdminBadge,
+  AdminButton,
+  AdminSubPanel,
+} from '../../components/AdminPrimitives.tsx';
+import { ModalDialog, ModalDialogHeader } from '../../components/ModalDialog.tsx';
 import {
   formatCommerceMoney,
   updateCommerceOrderPayment,
@@ -12,6 +18,7 @@ import {
   resendOrderEmail,
   updateOrderShipping,
 } from '../../api/commercePhase2.ts';
+import { majorStrToMinor, minorToMajorStr } from './commerceLabels.ts';
 
 interface OrderOpsModalsProps {
   detail: OrderDetail;
@@ -32,17 +39,20 @@ export const CommerceOrderOpsPanels: React.FC<OrderOpsModalsProps> = ({
   const [busy, setBusy] = useState(false);
   const [shipOpen, setShipOpen] = useState(false);
   const [refundOpen, setRefundOpen] = useState(false);
+  const [emailNotice, setEmailNotice] = useState<string | null>(null);
 
   const [cName, setCName] = useState(order.customer_name);
   const [cPhone, setCPhone] = useState(order.customer_phone);
   const [cEmail, setCEmail] = useState(order.customer_email ?? '');
   const [addrLine, setAddrLine] = useState(String(order.shipping_address.address_line1 ?? ''));
+  const [addrWard, setAddrWard] = useState(String(order.shipping_address.ward_or_district ?? ''));
   const [addrCity, setAddrCity] = useState(String(order.shipping_address.city_or_province ?? ''));
   const [trackNum, setTrackNum] = useState(order.tracking_number ?? '');
   const [trackUrl, setTrackUrl] = useState(order.tracking_url ?? '');
 
   const remainingMinor = Math.max(0, order.total_minor - refunded_minor);
-  const [refundAmount, setRefundAmount] = useState(String(remainingMinor));
+  const currencyDecimals = currency.decimal_digits ?? 0;
+  const [refundAmount, setRefundAmount] = useState(() => minorToMajorStr(remainingMinor, currencyDecimals));
   const [refundNote, setRefundNote] = useState('');
   const [restockMap, setRestockMap] = useState<Record<number, number>>({});
 
@@ -51,6 +61,7 @@ export const CommerceOrderOpsPanels: React.FC<OrderOpsModalsProps> = ({
     setCPhone(order.customer_phone);
     setCEmail(order.customer_email ?? '');
     setAddrLine(String(order.shipping_address.address_line1 ?? ''));
+    setAddrWard(String(order.shipping_address.ward_or_district ?? ''));
     setAddrCity(String(order.shipping_address.city_or_province ?? ''));
     setTrackNum(order.tracking_number ?? '');
     setTrackUrl(order.tracking_url ?? '');
@@ -58,7 +69,7 @@ export const CommerceOrderOpsPanels: React.FC<OrderOpsModalsProps> = ({
   };
 
   const openRefundModal = () => {
-    setRefundAmount(String(Math.max(0, order.total_minor - refunded_minor)));
+    setRefundAmount(minorToMajorStr(Math.max(0, order.total_minor - refunded_minor), currencyDecimals));
     setRefundNote('');
     setRestockMap({});
     setRefundOpen(true);
@@ -80,6 +91,7 @@ export const CommerceOrderOpsPanels: React.FC<OrderOpsModalsProps> = ({
             recipient_name: cName.trim(),
             phone: cPhone.trim(),
             address_line1: addrLine.trim(),
+            ward_or_district: addrWard.trim() || null,
             city_or_province: addrCity.trim(),
           },
           tracking_number: trackNum.trim() || null,
@@ -105,12 +117,12 @@ export const CommerceOrderOpsPanels: React.FC<OrderOpsModalsProps> = ({
       const restockItems = Object.entries(restockMap)
         .filter(([, qty]) => qty > 0)
         .map(([id, qty]) => ({ order_item_id: Number(id), qty }));
-      const amt = Number(refundAmount);
+      const amtMinor = majorStrToMinor(refundAmount, currencyDecimals);
       const updated = await updateCommerceOrderPayment(
         order.id,
         {
           action: 'mark_refunded',
-          amount_minor: Number.isFinite(amt) && amt > 0 ? amt : undefined,
+          amount_minor: amtMinor > 0 ? amtMinor : undefined,
           note: refundNote.trim() || null,
           restock_items: restockItems.length > 0 ? restockItems : undefined,
         },
@@ -129,9 +141,11 @@ export const CommerceOrderOpsPanels: React.FC<OrderOpsModalsProps> = ({
   const handleResend = async (kind: 'confirmation' | 'shipped' | 'digital_delivery') => {
     if (!csrfToken || busy) return;
     setBusy(true);
+    setEmailNotice(null);
     try {
       const updated = await resendOrderEmail(order.id, kind, csrfToken);
       onUpdated(updated);
+      setEmailNotice(__("Order email queued (delivery depends on configured Email settings)."));
     } catch (err) {
       onApiError(err, __("Could not queue order email."));
     } finally {
@@ -140,7 +154,7 @@ export const CommerceOrderOpsPanels: React.FC<OrderOpsModalsProps> = ({
   };
 
   return (
-    <section className="rounded-xl border border-zinc-200 bg-white p-5 space-y-4" data-testid="order-ops-panel">
+    <AdminSubPanel as="section" className="space-y-4" data-testid="order-ops-panel">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h3 className="text-sm font-semibold text-zinc-900">{__("Documents, Shipping & Notifications")}</h3>
         <div className="flex flex-wrap items-center gap-2">
@@ -182,13 +196,16 @@ export const CommerceOrderOpsPanels: React.FC<OrderOpsModalsProps> = ({
       )}
 
       {order.customer_email && csrfToken && (
-        <div className="flex flex-wrap items-center gap-2 border-t border-zinc-100 pt-3">
-          <span className="text-xs text-zinc-500">{__("Resend email:")}</span>
-          <AdminButton variant="ghost" size="sm" loading={busy} onClick={() => void handleResend('confirmation')}>{__("Confirmation")}</AdminButton>
-          <AdminButton variant="ghost" size="sm" loading={busy} onClick={() => void handleResend('shipped')}>{__("Shipping update")}</AdminButton>
-          {digital_grants.some(g => !g.revoked) && (
-            <AdminButton variant="ghost" size="sm" loading={busy} onClick={() => void handleResend('digital_delivery')}>{__("Digital links")}</AdminButton>
-          )}
+        <div className="space-y-2 border-t border-zinc-200 pt-3">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="text-xs font-medium text-zinc-600">{__("Resend email:")}</span>
+            <AdminButton variant="secondary" size="sm" loading={busy} onClick={() => void handleResend('confirmation')}>{__("Confirmation")}</AdminButton>
+            <AdminButton variant="secondary" size="sm" loading={busy} onClick={() => void handleResend('shipped')}>{__("Shipping update")}</AdminButton>
+            {digital_grants.some(g => !g.revoked) && (
+              <AdminButton variant="secondary" size="sm" loading={busy} onClick={() => void handleResend('digital_delivery')}>{__("Digital links")}</AdminButton>
+            )}
+          </div>
+          {emailNotice && <AdminAlert tone="info">{emailNotice}</AdminAlert>}
         </div>
       )}
 
@@ -216,37 +233,41 @@ export const CommerceOrderOpsPanels: React.FC<OrderOpsModalsProps> = ({
       {shipOpen && (
         <ModalDialog testId="order-shipping-modal" title={__("Edit Customer & Shipping")} onClose={() => setShipOpen(false)} busy={busy}>
           <form onSubmit={e => void handleShippingSubmit(e)} className="space-y-3">
-            <h3 className="text-base font-semibold text-zinc-950">{__("Edit Customer & Shipping")}</h3>
+            <ModalDialogHeader title={__("Edit Customer & Shipping")} onClose={() => setShipOpen(false)} busy={busy} />
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <label className="flex flex-col gap-1 text-xs font-medium text-zinc-700">
                 <span>{__("Recipient name")}</span>
-                <input type="text" required value={cName} onChange={e => setCName(e.target.value)} className="od-input h-9 px-3 text-sm" />
+                <input type="text" required value={cName} onChange={e => setCName(e.target.value)} className={ADMIN_CONTROL_CLASS} />
               </label>
               <label className="flex flex-col gap-1 text-xs font-medium text-zinc-700">
                 <span>{__("Phone")}</span>
-                <input type="text" required value={cPhone} onChange={e => setCPhone(e.target.value)} className="od-input h-9 px-3 text-sm" />
+                <input type="text" required value={cPhone} onChange={e => setCPhone(e.target.value)} className={ADMIN_CONTROL_CLASS} />
               </label>
               <label className="flex flex-col gap-1 text-xs font-medium text-zinc-700">
                 <span>{__("Email")}</span>
-                <input type="email" value={cEmail} onChange={e => setCEmail(e.target.value)} className="od-input h-9 px-3 text-sm" />
+                <input type="email" value={cEmail} onChange={e => setCEmail(e.target.value)} className={ADMIN_CONTROL_CLASS} />
+              </label>
+              <label className="flex flex-col gap-1 text-xs font-medium text-zinc-700">
+                <span>{__("Ward / District")}</span>
+                <input type="text" value={addrWard} onChange={e => setAddrWard(e.target.value)} className={ADMIN_CONTROL_CLASS} />
               </label>
               <label className="flex flex-col gap-1 text-xs font-medium text-zinc-700">
                 <span>{__("City / Province")}</span>
-                <input type="text" required value={addrCity} onChange={e => setAddrCity(e.target.value)} className="od-input h-9 px-3 text-sm" />
+                <input type="text" required value={addrCity} onChange={e => setAddrCity(e.target.value)} className={ADMIN_CONTROL_CLASS} />
               </label>
             </div>
             <label className="flex flex-col gap-1 text-xs font-medium text-zinc-700">
               <span>{__("Street address")}</span>
-              <input type="text" required value={addrLine} onChange={e => setAddrLine(e.target.value)} className="od-input h-9 px-3 text-sm" />
+              <input type="text" required value={addrLine} onChange={e => setAddrLine(e.target.value)} className={ADMIN_CONTROL_CLASS} />
             </label>
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <label className="flex flex-col gap-1 text-xs font-medium text-zinc-700">
                 <span>{__("Tracking number")}</span>
-                <input type="text" value={trackNum} onChange={e => setTrackNum(e.target.value)} className="od-input h-9 px-3 text-sm" />
+                <input type="text" value={trackNum} onChange={e => setTrackNum(e.target.value)} className={ADMIN_CONTROL_CLASS} />
               </label>
               <label className="flex flex-col gap-1 text-xs font-medium text-zinc-700">
                 <span>{__("Tracking URL (HTTPS)")}</span>
-                <input type="url" value={trackUrl} onChange={e => setTrackUrl(e.target.value)} className="od-input h-9 px-3 text-sm" />
+                <input type="url" value={trackUrl} onChange={e => setTrackUrl(e.target.value)} className={ADMIN_CONTROL_CLASS} />
               </label>
             </div>
             <div className="flex justify-end gap-2 pt-2">
@@ -260,15 +281,15 @@ export const CommerceOrderOpsPanels: React.FC<OrderOpsModalsProps> = ({
       {refundOpen && (
         <ModalDialog testId="order-refund-modal" title={__("Refund & Restock Items")} onClose={() => setRefundOpen(false)} busy={busy}>
           <form onSubmit={e => void handleRefundSubmit(e)} className="space-y-4">
-            <h3 className="text-base font-semibold text-zinc-950">{__("Refund & Restock Items")}</h3>
+            <ModalDialogHeader title={__("Refund & Restock Items")} onClose={() => setRefundOpen(false)} busy={busy} />
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <label className="flex flex-col gap-1 text-xs font-medium text-zinc-700">
-                <span>{__("Refund amount (minor units, max {{max}})", { max: remainingMinor })}</span>
-                <input type="number" min={1} max={remainingMinor} value={refundAmount} onChange={e => setRefundAmount(e.target.value)} className="od-input h-9 px-3 text-sm" data-testid="refund-amount-input" />
+                <span>{__("Refund amount ({{currency}}, max {{max}})", { currency: currency.code, max: minorToMajorStr(remainingMinor, currencyDecimals) })}</span>
+                <input type="number" min={currencyDecimals > 0 ? '0.01' : 1} step={currencyDecimals > 0 ? '0.01' : 1} max={minorToMajorStr(remainingMinor, currencyDecimals)} value={refundAmount} onChange={e => setRefundAmount(e.target.value)} className={ADMIN_CONTROL_CLASS} data-testid="refund-amount-input" />
               </label>
               <label className="flex flex-col gap-1 text-xs font-medium text-zinc-700">
                 <span>{__("Refund reason")}</span>
-                <input type="text" value={refundNote} onChange={e => setRefundNote(e.target.value)} className="od-input h-9 px-3 text-sm" />
+                <input type="text" value={refundNote} onChange={e => setRefundNote(e.target.value)} className={ADMIN_CONTROL_CLASS} />
               </label>
             </div>
             <div className="space-y-2">
@@ -287,7 +308,7 @@ export const CommerceOrderOpsPanels: React.FC<OrderOpsModalsProps> = ({
                       value={restockMap[it.id] ?? 0}
                       aria-label={itTitle}
                       onChange={e => setRestockMap(prev => ({ ...prev, [it.id]: Math.max(0, Math.min(maxRestock, Number(e.target.value) || 0)) }))}
-                      className="od-input h-8 w-20 px-2 text-xs"
+                      className="h-8 w-20 rounded-md border border-zinc-300 bg-white px-2 text-xs text-zinc-900 focus:border-od-accent focus:outline-none"
                     />
                   </div>
                 );
@@ -300,6 +321,6 @@ export const CommerceOrderOpsPanels: React.FC<OrderOpsModalsProps> = ({
           </form>
         </ModalDialog>
       )}
-    </section>
+    </AdminSubPanel>
   );
 };

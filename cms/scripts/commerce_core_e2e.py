@@ -91,7 +91,7 @@ def run_suite(binary: pathlib.Path) -> dict:
             expect(page.get_by_test_id("commerce-discounts-page")).to_be_visible()
             page.get_by_test_id("discount-code-input").fill("WELCOME10")
             page.get_by_test_id("discount-kind-select").select_option("percentage")
-            page.get_by_test_id("discount-value-input").fill("1000")
+            page.get_by_test_id("discount-value-input").fill("10")
             with page.expect_response(lambda r: r.url.endswith("/api/admin/commerce/discounts") and r.request.method == "POST") as d_res:
                 page.get_by_test_id("discount-save-btn").click()
             assert d_res.value.status == 201, d_res.value.text()

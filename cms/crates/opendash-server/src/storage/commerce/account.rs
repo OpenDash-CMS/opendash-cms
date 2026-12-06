@@ -250,20 +250,32 @@ pub async fn get_customer_order_detail(
         current_time_secs(),
     );
     let (settings, _) = crate::storage::settings::get_commerce_settings_in_conn(&mut conn).await?;
-    let vietqr_svg = try_render_order_vietqr_svg(
-        &settings,
-        &order.payment_method,
-        &order.currency_code,
-        order.total_minor,
-        &order.order_number,
+    let awaiting_payment = matches!(
+        order.payment_status,
+        PaymentStatus::Unpaid | PaymentStatus::Pending
     );
-    let bank_transfer = bank_transfer_info(
-        &settings,
-        &order.payment_method,
-        &order.currency_code,
-        order.total_minor,
-        &order.order_number,
-    );
+    let vietqr_svg = if awaiting_payment {
+        try_render_order_vietqr_svg(
+            &settings,
+            &order.payment_method,
+            &order.currency_code,
+            order.total_minor,
+            &order.order_number,
+        )
+    } else {
+        None
+    };
+    let bank_transfer = if awaiting_payment {
+        bank_transfer_info(
+            &settings,
+            &order.payment_method,
+            &order.currency_code,
+            order.total_minor,
+            &order.order_number,
+        )
+    } else {
+        None
+    };
 
     Ok(CustomerOrderDetailDto {
         id: order.id,

@@ -1,5 +1,6 @@
 import React from 'react';
 import { __ } from '../../i18n/index.tsx';
+import { ADMIN_CHECKBOX_CLASS, AdminButton } from '../../components/AdminPrimitives.tsx';
 import type { ProductOptionInput, VariantInput } from '../../api/commerce.ts';
 import { mediaThumbnailUrl } from '../../api/media.ts';
 
@@ -104,14 +105,15 @@ const AxisRow: React.FC<AxisRowProps> = ({
         data-testid={`commerce-option-values-${idx}`}
         className="h-8 rounded border border-zinc-300 bg-white px-2.5 text-sm sm:col-span-7"
       />
-      <button
-        type="button"
+      <AdminButton
+        variant="ghost"
+        size="sm"
         disabled={disabled}
         onClick={() => onRemoveAxis(idx)}
-        className="h-8 rounded border border-rose-200 px-2 text-xs text-rose-700 sm:col-span-1"
+        className="text-rose-700 hover:bg-rose-50 sm:col-span-1"
       >
         {__("Del")}
-      </button>
+      </AdminButton>
     </div>
   );
 };
@@ -155,24 +157,24 @@ export const VariantMatrixEditor: React.FC<VariantMatrixEditorProps> = ({
         <h4 className="text-xs font-semibold uppercase tracking-wide text-zinc-600">{__("Variant Option Axes (max 3)")}</h4>
         <div className="flex gap-2">
           {options.length < 3 && (
-            <button
-              type="button"
+            <AdminButton
+              variant="secondary"
+              size="sm"
               disabled={disabled}
               onClick={handleAddAxis}
-              className="rounded border border-zinc-300 px-2.5 py-1 text-xs font-medium text-zinc-700"
             >
               {__("+ Add option")}
-            </button>
+            </AdminButton>
           )}
-          <button
-            type="button"
+          <AdminButton
+            variant="primary"
+            size="sm"
             disabled={disabled || options.length === 0}
             data-testid="commerce-generate-variants"
             onClick={() => onChange(options, buildCombinations(options, variants))}
-            className="rounded bg-zinc-900 px-3 py-1 text-xs font-medium text-white disabled:opacity-50"
           >
             {__("Generate variants")}
-          </button>
+          </AdminButton>
         </div>
       </div>
 
@@ -198,6 +200,7 @@ export const VariantMatrixEditor: React.FC<VariantMatrixEditorProps> = ({
                 <th className="px-2.5 py-2">{__("Variant")}</th>
                 <th className="px-2.5 py-2">{__("SKU")}</th>
                 <th className="px-2.5 py-2">{__("Price ({{currency}})", { currency: currencyCode })}</th>
+                <th className="px-2.5 py-2">{__("Compare-at price")}</th>
                 <th className="px-2.5 py-2">{__("Stock")}</th>
                 <th className="px-2.5 py-2">{__("Track")}</th>
                 <th className="px-2.5 py-2">{__("Image")}</th>
@@ -235,6 +238,17 @@ export const VariantMatrixEditor: React.FC<VariantMatrixEditorProps> = ({
                       <input
                         type="number"
                         min={0}
+                        disabled={disabled}
+                        value={v.compare_at_minor ?? ''}
+                        onChange={e => updateVariant(idx, { compare_at_minor: e.target.value ? Number(e.target.value) : null })}
+                        data-testid={`commerce-variant-compare-${idx}`}
+                        className="h-7 w-24 rounded border border-zinc-300 px-2"
+                      />
+                    </td>
+                    <td className="px-2.5 py-2">
+                      <input
+                        type="number"
+                        min={0}
                         disabled={disabled || !v.track_inventory}
                         value={v.stock_qty}
                         onChange={e => updateVariant(idx, { stock_qty: Number(e.target.value) || 0 })}
@@ -245,6 +259,7 @@ export const VariantMatrixEditor: React.FC<VariantMatrixEditorProps> = ({
                     <td className="px-2.5 py-2">
                       <input
                         type="checkbox"
+                        className={ADMIN_CHECKBOX_CLASS}
                         disabled={disabled}
                         checked={v.track_inventory}
                         onChange={e => updateVariant(idx, { track_inventory: e.target.checked })}
@@ -255,14 +270,14 @@ export const VariantMatrixEditor: React.FC<VariantMatrixEditorProps> = ({
                         {v.image_media_id && (
                           <img src={mediaThumbnailUrl(v.image_media_id)} alt={vTitle} className="h-6 w-6 rounded object-cover" />
                         )}
-                        <button
-                          type="button"
+                        <AdminButton
+                          variant="secondary"
+                          size="sm"
                           disabled={disabled}
                           onClick={() => onPickVariantImage(idx)}
-                          className="rounded border border-zinc-300 px-2 py-0.5 text-[11px]"
                         >
                           {v.image_media_id ? __("Change") : __("Pick")}
-                        </button>
+                        </AdminButton>
                       </div>
                     </td>
                   </tr>

@@ -1,7 +1,19 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { __ } from '../../i18n/index.tsx';
-import { AdminAlert, AdminBadge, AdminButton } from '../../components/AdminPrimitives.tsx';
-import { ModalDialog } from '../../components/ModalDialog.tsx';
+import {
+  ADMIN_CHECKBOX_CLASS,
+  ADMIN_CONTROL_CLASS,
+  ADMIN_TOOLBAR_INPUT_CLASS,
+  ADMIN_TOOLBAR_SELECT_CLASS,
+  AdminAlert,
+  AdminBadge,
+  AdminButton,
+  AdminEmptyState,
+  AdminPageHeader,
+  AdminSubPanel,
+} from '../../components/AdminPrimitives.tsx';
+import { ModalDialog, ModalDialogHeader } from '../../components/ModalDialog.tsx';
+import { UploadFileButton } from '../../components/UploadFileButton.tsx';
 import { useConfirmDialog } from '../../components/useConfirmDialog.ts';
 import {
   formatCommerceMoney,
@@ -18,6 +30,7 @@ import {
   type CommerceCsvImportReport,
 } from '../../api/commercePhase2.ts';
 import { mediaThumbnailUrl } from '../../api/media.ts';
+import { SAMPLE_PRODUCTS_CSV, majorStrToMinor, minorToMajorStr } from './commerceLabels.ts';
 
 interface CommerceProductsPageProps {
   csrfToken?: string | null;
@@ -51,9 +64,12 @@ export const CommerceProductsPage: React.FC<CommerceProductsPageProps> = ({
   const [quickSku, setQuickSku] = useState('');
   const [csvOpen, setCsvOpen] = useState(false);
   const [csvText, setCsvText] = useState('');
+  const [csvFileName, setCsvFileName] = useState<string | null>(null);
   const [csvMode, setCsvMode] = useState<'upsert' | 'create_only'>('upsert');
   const [csvReport, setCsvReport] = useState<CommerceCsvImportReport | null>(null);
   const { confirm, confirmDialogNode } = useConfirmDialog();
+  const currencyCode = currency?.code ?? 'VND';
+  const currencyDecimals = currency?.decimal_digits ?? 0;
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -115,7 +131,7 @@ export const CommerceProductsPage: React.FC<CommerceProductsPageProps> = ({
 
   const openQuickEdit = (row: CommerceProductSummaryRow) => {
     setQuickTarget(row);
-    setQuickPrice(String(row.price_min_minor));
+    setQuickPrice(minorToMajorStr(row.price_min_minor, currencyDecimals));
     setQuickStock(String(row.total_stock));
     setQuickSku(row.default_sku ?? '');
   };
@@ -128,7 +144,7 @@ export const CommerceProductsPage: React.FC<CommerceProductsPageProps> = ({
       await quickUpdateVariant(
         quickTarget.default_variant_id,
         {
-          price_minor: Number(quickPrice) || 0,
+          price_minor: majorStrToMinor(quickPrice, currencyDecimals),
           stock_qty: Number(quickStock) || 0,
           sku: quickSku.trim() || null,
         },
@@ -142,6 +158,26 @@ export const CommerceProductsPage: React.FC<CommerceProductsPageProps> = ({
     } finally {
       setBusy(false);
     }
+  };
+
+  const handleCsvFilePick = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    setCsvFileName(file.name);
+    setCsvText(await file.text());
+  };
+
+  const downloadSampleCsv = () => {
+    const blob = new Blob([SAMPLE_PRODUCTS_CSV], { type: 'text/csv;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'opendash-products-sample.csv';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
   };
 
   const runCsvImport = async (dryRun: boolean) => {
@@ -163,60 +199,61 @@ export const CommerceProductsPage: React.FC<CommerceProductsPageProps> = ({
   return (
     <div className="space-y-5" data-testid="commerce-products-page">
       {confirmDialogNode}
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h2 className="text-xl font-semibold text-zinc-950">{__("Products")}</h2>
-          <p className="text-sm text-zinc-600">{__("Manage product catalog, pricing, SKUs, variants, digital files, and inventory.")}</p>
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          {isAdmin && (
-            <>
-              <a
-                href={exportProductsCsvUrl}
-                className="inline-flex h-9 items-center rounded-md border border-zinc-300 bg-white px-3 text-sm font-medium text-zinc-700 hover:bg-zinc-50"
-              >
-                {__("Export CSV")}
-              </a>
-              <AdminButton variant="secondary" size="md" onClick={() => { setCsvReport(null); setCsvOpen(true); }} data-testid="commerce-open-csv-import">
-                {__("Import CSV")}
-              </AdminButton>
-            </>
-          )}
-          <a
-            href="/shop"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex h-9 items-center rounded-md border border-zinc-300 bg-white px-3 text-sm font-medium text-zinc-700 hover:bg-zinc-50"
-          >
-            {__("View shop ↗")}
-          </a>
-          <AdminButton
-            variant="primary"
-            size="md"
-            data-testid="commerce-add-product-btn"
-            onClick={() => onNavigateHash('#/cpt/product/new')}
-          >
-            {__("+ Add product")}
-          </AdminButton>
-        </div>
-      </div>
+      <AdminPageHeader
+        eyebrow={__("Commerce")}
+        title={__("Products")}
+        description={__("Manage product catalog, pricing, SKUs, variants, digital files, and inventory.")}
+        actions={
+          <>
+            {isAdmin && (
+              <>
+                <a
+                  href={exportProductsCsvUrl}
+                  className="inline-flex h-9 items-center rounded-md border border-zinc-300 bg-white px-3 text-sm font-medium text-zinc-700 hover:bg-zinc-50"
+                >
+                  {__("Export CSV")}
+                </a>
+                <AdminButton variant="secondary" size="md" onClick={() => { setCsvReport(null); setCsvOpen(true); }} data-testid="commerce-open-csv-import">
+                  {__("Import CSV")}
+                </AdminButton>
+              </>
+            )}
+            <a
+              href="/shop"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex h-9 items-center rounded-md border border-zinc-300 bg-white px-3 text-sm font-medium text-zinc-700 hover:bg-zinc-50"
+            >
+              {__("View shop ↗")}
+            </a>
+            <AdminButton
+              variant="primary"
+              size="md"
+              data-testid="commerce-add-product-btn"
+              onClick={() => onNavigateHash('#/cpt/product/new')}
+            >
+              {__("+ Add product")}
+            </AdminButton>
+          </>
+        }
+      />
 
       {notice && <AdminAlert tone="success">{notice}</AdminAlert>}
 
-      <div className="flex flex-wrap items-center gap-3 rounded-xl border border-zinc-200 bg-zinc-50/70 p-3">
+      <AdminSubPanel className="flex flex-wrap items-center gap-3 p-3">
         <input
           type="search"
           value={q}
           onChange={e => { setQ(e.target.value); setPage(1); }}
           placeholder={__("Search products…")}
           aria-label={__("Search products")}
-          className="od-input h-9 min-w-[200px] flex-1 px-3 text-sm"
+          className={`${ADMIN_TOOLBAR_INPUT_CLASS} flex-1 sm:min-w-[200px]`}
         />
         <select
+          className={ADMIN_TOOLBAR_SELECT_CLASS}
           value={kind}
           onChange={e => { setKind(e.target.value); setPage(1); }}
           aria-label={__("Filter by kind")}
-          className="od-input h-9 px-3 text-sm"
         >
           <option value="">{__("All product kinds")}</option>
           <option value="simple">{__("Simple")}</option>
@@ -224,20 +261,20 @@ export const CommerceProductsPage: React.FC<CommerceProductsPageProps> = ({
           <option value="digital">{__("Digital")}</option>
         </select>
         <select
+          className={ADMIN_TOOLBAR_SELECT_CLASS}
           value={status}
           onChange={e => { setStatus(e.target.value); setPage(1); }}
           aria-label={__("Filter by status")}
-          className="od-input h-9 px-3 text-sm"
         >
           <option value="">{__("All statuses")}</option>
           <option value="published">{__("Published")}</option>
           <option value="draft">{__("Draft")}</option>
         </select>
         <select
+          className={ADMIN_TOOLBAR_SELECT_CLASS}
           value={stock}
           onChange={e => { setStock(e.target.value); setPage(1); }}
           aria-label={__("Filter by stock")}
-          className="od-input h-9 px-3 text-sm"
         >
           <option value="">{__("All stock levels")}</option>
           <option value="in_stock">{__("In stock")}</option>
@@ -245,10 +282,10 @@ export const CommerceProductsPage: React.FC<CommerceProductsPageProps> = ({
           <option value="out_of_stock">{__("Out of stock")}</option>
         </select>
         <select
+          className={ADMIN_TOOLBAR_SELECT_CLASS}
           value={sort}
           onChange={e => { setSort(e.target.value); setPage(1); }}
           aria-label={__("Sort products")}
-          className="od-input h-9 px-3 text-sm"
         >
           <option value="updated_desc">{__("Recently updated")}</option>
           <option value="price_asc">{__("Price: Low to High")}</option>
@@ -256,37 +293,35 @@ export const CommerceProductsPage: React.FC<CommerceProductsPageProps> = ({
           <option value="stock_asc">{__("Lowest stock")}</option>
           <option value="sales_desc">{__("Best selling")}</option>
         </select>
-      </div>
+      </AdminSubPanel>
 
       {selectedIds.length > 0 && csrfToken && (
-        <div className="flex flex-wrap items-center gap-2 rounded-xl border border-zinc-200 bg-white px-4 py-2.5 text-xs" data-testid="commerce-bulk-bar">
+        <AdminSubPanel className="flex flex-wrap items-center gap-2 px-4 py-2.5 text-xs" data-testid="commerce-bulk-bar">
           <span className="font-semibold text-zinc-900">{__("Selected ({{count}})", { count: selectedIds.length })}</span>
           <AdminButton variant="secondary" size="sm" loading={busy} onClick={() => void runBulk('publish')}>{__("Publish")}</AdminButton>
           <AdminButton variant="secondary" size="sm" loading={busy} onClick={() => void runBulk('draft')}>{__("Draft")}</AdminButton>
           <AdminButton variant="secondary" size="sm" loading={busy} onClick={() => void runBulk('set_taxable')}>{__("Taxable")}</AdminButton>
           <AdminButton variant="secondary" size="sm" loading={busy} onClick={() => void runBulk('set_untaxable')}>{__("Non-taxable")}</AdminButton>
           <AdminButton variant="danger" size="sm" loading={busy} onClick={() => void runBulk('trash')}>{__("Trash")}</AdminButton>
-        </div>
+        </AdminSubPanel>
       )}
 
       {loading ? (
         <p className="text-sm text-zinc-500">{__("Loading products…")}</p>
       ) : items.length === 0 ? (
-        <div className="rounded-xl border border-dashed border-zinc-300 p-8 text-center text-sm text-zinc-600">
-          {__("No products found. Click Add product to create your first item.")}
-        </div>
+        <AdminEmptyState>{__("No products found. Click Add product to create your first item.")}</AdminEmptyState>
       ) : (
-        <div className="overflow-x-auto rounded-xl border border-zinc-200 bg-white">
+        <div className="overflow-x-auto rounded-lg border border-zinc-200 bg-white">
           <table className="w-full min-w-[680px] text-left text-sm">
             <thead className="border-b border-zinc-200 bg-zinc-50 text-xs uppercase text-zinc-500">
               <tr>
                 <th className="w-9 px-3 py-3">
                   <input
                     type="checkbox"
+                    className={ADMIN_CHECKBOX_CLASS}
                     aria-label={__("Select all visible products")}
                     checked={items.length > 0 && items.every(r => selectedIds.includes(r.entry_id))}
                     onChange={e => setSelectedIds(e.target.checked ? items.map(r => r.entry_id) : [])}
-                    className="accent-od-accent"
                   />
                 </th>
                 <th className="px-4 py-3">{__("Product")}</th>
@@ -310,10 +345,10 @@ export const CommerceProductsPage: React.FC<CommerceProductsPageProps> = ({
                     <td className="px-3 py-3">
                       <input
                         type="checkbox"
+                        className={ADMIN_CHECKBOX_CLASS}
                         aria-label={rowTitle}
                         checked={selectedIds.includes(row.entry_id)}
                         onChange={() => toggleSelect(row.entry_id)}
-                        className="accent-od-accent"
                       />
                     </td>
                     <td className="px-4 py-3">
@@ -387,19 +422,19 @@ export const CommerceProductsPage: React.FC<CommerceProductsPageProps> = ({
         return (
         <ModalDialog testId="quick-variant-modal" title={__("Quick Edit Variant")} onClose={() => setQuickTarget(null)} busy={busy}>
           <form onSubmit={e => void saveQuickEdit(e)} className="space-y-4">
-            <h3 className="text-base font-semibold text-zinc-950">{quickTitle}</h3>
+            <ModalDialogHeader title={quickTitle} onClose={() => setQuickTarget(null)} busy={busy} />
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
               <label className="flex flex-col gap-1 text-xs font-medium text-zinc-700">
-                <span>{__("Price (minor)")}</span>
-                <input type="number" min={0} value={quickPrice} onChange={e => setQuickPrice(e.target.value)} className="od-input h-9 px-3 text-sm" />
+                <span>{__("Price ({{currency}})", { currency: currencyCode })}</span>
+                <input type="number" min={0} step={currencyDecimals > 0 ? '0.01' : '1'} value={quickPrice} onChange={e => setQuickPrice(e.target.value)} className={ADMIN_CONTROL_CLASS} />
               </label>
               <label className="flex flex-col gap-1 text-xs font-medium text-zinc-700">
                 <span>{__("Stock")}</span>
-                <input type="number" min={0} value={quickStock} onChange={e => setQuickStock(e.target.value)} className="od-input h-9 px-3 text-sm" />
+                <input type="number" min={0} value={quickStock} onChange={e => setQuickStock(e.target.value)} className={ADMIN_CONTROL_CLASS} />
               </label>
               <label className="flex flex-col gap-1 text-xs font-medium text-zinc-700">
                 <span>{__("SKU")}</span>
-                <input type="text" value={quickSku} onChange={e => setQuickSku(e.target.value)} className="od-input h-9 px-3 text-sm" />
+                <input type="text" value={quickSku} onChange={e => setQuickSku(e.target.value)} className={ADMIN_CONTROL_CLASS} />
               </label>
             </div>
             <div className="flex justify-end gap-2">
@@ -414,20 +449,37 @@ export const CommerceProductsPage: React.FC<CommerceProductsPageProps> = ({
       {csvOpen && (
         <ModalDialog testId="csv-import-modal" title={__("Import Products CSV")} onClose={() => setCsvOpen(false)} busy={busy}>
           <div className="space-y-4">
-            <div className="flex items-center justify-between">
-              <h3 className="text-base font-semibold text-zinc-950">{__("Import Products CSV")}</h3>
-              <select value={csvMode} onChange={e => setCsvMode(e.target.value as 'upsert' | 'create_only')} aria-label={__("Import mode")} className="od-input h-8 px-2 text-xs">
+            <ModalDialogHeader
+              title={__("Import Products CSV")}
+              onClose={() => setCsvOpen(false)}
+              busy={busy}
+              actions={
+                <AdminButton variant="ghost" size="sm" onClick={downloadSampleCsv}>
+                  {__("Download sample CSV")}
+                </AdminButton>
+              }
+            />
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <UploadFileButton
+                accept=".csv,text/csv"
+                buttonLabel={__("Choose CSV file")}
+                selectedFileName={csvFileName}
+                emptyLabel={__("No file selected")}
+                testId="csv-file-upload-input"
+                onChange={e => void handleCsvFilePick(e)}
+              />
+              <select className={ADMIN_TOOLBAR_SELECT_CLASS} value={csvMode} onChange={e => setCsvMode(e.target.value as 'upsert' | 'create_only')} aria-label={__("Import mode")}>
                 <option value="upsert">{__("Upsert existing & create new")}</option>
                 <option value="create_only">{__("Create new only")}</option>
               </select>
             </div>
             <textarea
               rows={8}
+              className="w-full rounded-md border border-zinc-300 bg-white p-2.5 font-mono text-xs text-zinc-900 focus:border-od-accent focus:outline-none"
               value={csvText}
               onChange={e => setCsvText(e.target.value)}
               placeholder={__("Paste UTF-8 CSV content here (25 standard columns)…")}
               aria-label={__("CSV content")}
-              className="od-input w-full p-2.5 font-mono text-xs"
             />
             {csvReport && (
               <AdminAlert tone={csvReport.ok ? 'success' : 'error'}>

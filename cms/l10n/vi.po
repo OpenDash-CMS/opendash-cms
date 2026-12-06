@@ -35804,6 +35804,14 @@ msgstr "Địa chỉ giao hàng bắt buộc (tối đa 200 ký tự)."
 msgid "City/Province is required (max 120 characters)."
 msgstr "Tỉnh/Thành phố bắt buộc (tối đa 120 ký tự)."
 
+#: error:commerce.shipping_address_too_long
+msgid "Shipping address must be at most 200 characters."
+msgstr "Địa chỉ giao hàng tối đa 200 ký tự."
+
+#: error:commerce.shipping_city_too_long
+msgid "City/Province must be at most 120 characters."
+msgstr "Tỉnh/Thành phố tối đa 120 ký tự."
+
 #: error:commerce.invalid_country_iso2
 msgid "Invalid 2-letter ISO country code."
 msgstr "Mã quốc gia ISO 2 ký tự không hợp lệ."
@@ -36991,3 +36999,106 @@ msgstr "Khoảng đệm dọc"
 
 msgid "Wide (56rem)"
 msgstr "Rộng (56rem)"
+
+msgid "Percentage (%)"
+msgstr "Phần trăm (%)"
+
+msgid "Fixed amount ({{currency}})"
+msgstr "Số tiền cố định ({{currency}})"
+
+msgid "Discount (%)"
+msgstr "Giảm giá (%)"
+
+msgid "Discount amount ({{currency}})"
+msgstr "Số tiền giảm ({{currency}})"
+
+msgid "Min order subtotal ({{currency}})"
+msgstr "Đơn tối thiểu ({{currency}})"
+
+msgid "No tracked variants match this filter."
+msgstr "Không có biến thể nào phù hợp bộ lọc."
+
+msgid "Net Paid"
+msgstr "Thực thu"
+
+msgid "Order email queued (delivery depends on configured Email settings)."
+msgstr "Đã xếp hàng đợi gửi email đơn hàng (việc gửi phụ thuộc cấu hình Email)."
+
+msgid "Ward / District"
+msgstr "Phường/Xã, Quận/Huyện"
+
+msgid "Refund amount ({{currency}}, max {{max}})"
+msgstr "Số tiền hoàn ({{currency}}, tối đa {{max}})"
+
+msgctxt "commerce"
+msgid "Order"
+msgstr "Mã đơn"
+
+msgid "Download sample CSV"
+msgstr "Tải CSV mẫu"
+
+msgid "Choose CSV file"
+msgstr "Chọn tệp CSV"
+
+msgid "Tax rate (%)"
+msgstr "Thuế suất (%)"
+
+msgid "Fee ({{currency}})"
+msgstr "Phí ({{currency}})"
+
+msgid "Min order ({{currency}})"
+msgstr "Đơn tối thiểu ({{currency}})"
+
+msgctxt "commerce_status"
+msgid "unpaid"
+msgstr "Chưa thanh toán"
+
+msgctxt "commerce_status"
+msgid "pending"
+msgstr "Chờ thanh toán"
+
+msgctxt "commerce_status"
+msgid "paid"
+msgstr "Đã thanh toán"
+
+msgctxt "commerce_status"
+msgid "partially_refunded"
+msgstr "Hoàn tiền một phần"
+
+msgctxt "commerce_status"
+msgid "refunded"
+msgstr "Đã hoàn tiền"
+
+msgctxt "commerce_status"
+msgid "failed"
+msgstr "Thất bại"
+
+msgctxt "commerce_status"
+msgid "unfulfilled"
+msgstr "Chưa xử lý"
+
+msgctxt "commerce_status"
+msgid "processing"
+msgstr "Đang xử lý"
+
+msgctxt "commerce_status"
+msgid "shipped"
+msgstr "Đang giao hàng"
+
+msgctxt "commerce_status"
+msgid "delivered"
+msgstr "Đã giao hàng"
+
+msgctxt "commerce_status"
+msgid "cancelled"
+msgstr "Đã hủy"
+
+msgctxt "commerce_status"
+msgid "returned"
+msgstr "Đã hoàn trả"
+
+msgid "Percentage"
+msgstr "Phần trăm"
+
+msgid "Fixed amount"
+msgstr "Số tiền cố định"

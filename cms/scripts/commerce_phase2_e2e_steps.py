@@ -155,7 +155,7 @@ def run_phase2_checks(
     page.set_viewport_size({"width": 1440, "height": 960})
 
     guest.set_viewport_size({"width": 390, "height": 844})
-    for pub_route in ["/shop", "/account", "/account/orders"]:
+    for pub_route in ["/shop", "/cart", "/account", "/account/orders"]:
         guest.goto(f"{base}{pub_route}", wait_until="domcontentloaded")
         _assert_no_horizontal_overflow(guest, pub_route)
     guest.set_viewport_size({"width": 1280, "height": 900})

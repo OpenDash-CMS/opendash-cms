@@ -1,6 +1,13 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { __ } from '../../i18n/index.tsx';
-import { AdminAlert, AdminButton } from '../../components/AdminPrimitives.tsx';
+import {
+  ADMIN_CHECKBOX_CLASS,
+  ADMIN_CONTROL_CLASS,
+  AdminAlert,
+  AdminButton,
+  AdminPageHeader,
+  AdminSubPanel,
+} from '../../components/AdminPrimitives.tsx';
 import {
   getCommerceSettings,
   listCommerceShippingZones,
@@ -11,6 +18,7 @@ import {
   type ShippingZoneInput,
 } from '../../api/commerce.ts';
 import { CommerceToggleCard } from './CommerceToggleCard.tsx';
+import { majorStrToMinor, minorToMajorStr } from './commerceLabels.ts';
 
 interface CommerceSettingsPageProps {
   csrfToken: string | null;
@@ -33,6 +41,7 @@ export const CommerceSettingsPage: React.FC<CommerceSettingsPageProps> = ({
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
+  const [taxRatePct, setTaxRatePct] = useState('0');
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -44,6 +53,7 @@ export const CommerceSettingsPage: React.FC<CommerceSettingsPageProps> = ({
       setEnabled(snap.enabled);
       setVersion(snap.version);
       setSettings(snap.settings);
+      setTaxRatePct(String(Number((snap.settings.tax.default_rate_bps / 100).toFixed(2))));
       setZones(
         zRes.zones.map(z => ({
           id: z.id,
@@ -79,7 +89,12 @@ export const CommerceSettingsPage: React.FC<CommerceSettingsPageProps> = ({
     setSaving(true);
     setNotice(null);
     try {
-      const saved = await putCommerceSettings(settings, version, csrfToken);
+      const rateBps = Math.max(0, Math.min(10000, Math.round((Number(taxRatePct) || 0) * 100)));
+      const nextSettings: CommerceSettingsV1 = {
+        ...settings,
+        tax: { ...settings.tax, default_rate_bps: rateBps },
+      };
+      const saved = await putCommerceSettings(nextSettings, version, csrfToken);
       setSettings(saved.settings);
       setVersion(saved.version);
       await putCommerceShippingZones(zones, csrfToken);
@@ -96,12 +111,16 @@ export const CommerceSettingsPage: React.FC<CommerceSettingsPageProps> = ({
     return <p className="text-sm text-zinc-500">{__("Loading commerce settings…")}</p>;
   }
 
+  const currencyCode = settings.currency.code || 'VND';
+  const currencyDecimals = settings.currency.decimal_digits ?? 0;
+
   return (
     <div className="space-y-6" data-testid="commerce-settings-page">
-      <div>
-        <h2 className="text-xl font-semibold text-zinc-950">{__("Commerce Settings")}</h2>
-        <p className="text-sm text-zinc-600">{__("Configure store status, currency, VAT tax, checkout, VietQR bank transfer, and shipping zones.")}</p>
-      </div>
+      <AdminPageHeader
+        eyebrow={__("Settings")}
+        title={__("Commerce Settings")}
+        description={__("Configure store status, currency, VAT tax, checkout, VietQR bank transfer, and shipping zones.")}
+      />
 
       <CommerceToggleCard
         enabled={enabled}
@@ -116,24 +135,24 @@ export const CommerceSettingsPage: React.FC<CommerceSettingsPageProps> = ({
       {notice && <AdminAlert tone="success">{notice}</AdminAlert>}
 
       <form onSubmit={e => void handleSaveAll(e)} className="space-y-6">
-        <section className="rounded-xl border border-zinc-200 bg-white p-5 space-y-4">
+        <section className="border-t border-zinc-200 pt-5 space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h3 className="text-base font-semibold text-zinc-950">{__("Currency")}</h3>
             <div className="flex gap-2">
-              <button
-                type="button"
+              <AdminButton
+                variant="secondary"
+                size="sm"
                 onClick={() => setSettings(s => (s ? { ...s, currency: VND_PRESET } : s))}
-                className="rounded border border-zinc-300 px-2.5 py-1 text-xs font-medium text-zinc-700"
               >
                 {__("Preset: VND")}
-              </button>
-              <button
-                type="button"
+              </AdminButton>
+              <AdminButton
+                variant="secondary"
+                size="sm"
                 onClick={() => setSettings(s => (s ? { ...s, currency: USD_PRESET } : s))}
-                className="rounded border border-zinc-300 px-2.5 py-1 text-xs font-medium text-zinc-700"
               >
                 {__("Preset: USD")}
-              </button>
+              </AdminButton>
             </div>
           </div>
           <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
@@ -145,7 +164,7 @@ export const CommerceSettingsPage: React.FC<CommerceSettingsPageProps> = ({
                 value={settings.currency.code}
                 onChange={e => setSettings({ ...settings, currency: { ...settings.currency, code: e.target.value.toUpperCase() } })}
                 data-testid="settings-currency-code"
-                className="h-9 rounded-md border border-zinc-300 px-3 text-sm"
+                className={ADMIN_CONTROL_CLASS}
               />
             </label>
             <label className="flex flex-col gap-1 text-xs font-medium text-zinc-700">
@@ -154,15 +173,15 @@ export const CommerceSettingsPage: React.FC<CommerceSettingsPageProps> = ({
                 type="text"
                 value={settings.currency.symbol}
                 onChange={e => setSettings({ ...settings, currency: { ...settings.currency, symbol: e.target.value } })}
-                className="h-9 rounded-md border border-zinc-300 px-3 text-sm"
+                className={ADMIN_CONTROL_CLASS}
               />
             </label>
             <label className="flex flex-col gap-1 text-xs font-medium text-zinc-700">
               <span>{__("Symbol position")}</span>
               <select
+                className={ADMIN_CONTROL_CLASS}
                 value={settings.currency.symbol_position}
                 onChange={e => setSettings({ ...settings, currency: { ...settings.currency, symbol_position: e.target.value as 'before' | 'after' } })}
-                className="h-9 rounded-md border border-zinc-300 px-3 text-sm"
               >
                 <option value="after">{__("After")}</option>
                 <option value="before">{__("Before")}</option>
@@ -176,21 +195,21 @@ export const CommerceSettingsPage: React.FC<CommerceSettingsPageProps> = ({
                 max={4}
                 value={settings.currency.decimal_digits}
                 onChange={e => setSettings({ ...settings, currency: { ...settings.currency, decimal_digits: Number(e.target.value) || 0 } })}
-                className="h-9 rounded-md border border-zinc-300 px-3 text-sm"
+                className={ADMIN_CONTROL_CLASS}
               />
             </label>
           </div>
         </section>
 
-        <section className="rounded-xl border border-zinc-200 bg-white p-5 space-y-4">
+        <section className="border-t border-zinc-200 pt-5 space-y-4">
           <h3 className="text-base font-semibold text-zinc-950">{__("Tax & Checkout")}</h3>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
             <label className="flex flex-col gap-1 text-xs font-medium text-zinc-700">
               <span>{__("Tax mode")}</span>
               <select
+                className={ADMIN_CONTROL_CLASS}
                 value={settings.tax.mode}
                 onChange={e => setSettings({ ...settings, tax: { ...settings.tax, mode: e.target.value as CommerceSettingsV1['tax']['mode'] } })}
-                className="h-9 rounded-md border border-zinc-300 px-3 text-sm"
               >
                 <option value="none">{__("Disabled")}</option>
                 <option value="exclusive">{__("Exclusive (added at checkout)")}</option>
@@ -198,14 +217,16 @@ export const CommerceSettingsPage: React.FC<CommerceSettingsPageProps> = ({
               </select>
             </label>
             <label className="flex flex-col gap-1 text-xs font-medium text-zinc-700">
-              <span>{__("Tax rate (bps, 1000 = 10%)")}</span>
+              <span>{__("Tax rate (%)")}</span>
               <input
                 type="number"
                 min={0}
-                max={10000}
-                value={settings.tax.default_rate_bps}
-                onChange={e => setSettings({ ...settings, tax: { ...settings.tax, default_rate_bps: Number(e.target.value) || 0 } })}
-                className="h-9 rounded-md border border-zinc-300 px-3 text-sm"
+                max={100}
+                step="0.01"
+                value={taxRatePct}
+                onChange={e => setTaxRatePct(e.target.value)}
+                data-testid="settings-tax-rate"
+                className={ADMIN_CONTROL_CLASS}
               />
             </label>
             <label className="flex flex-col gap-1 text-xs font-medium text-zinc-700">
@@ -214,18 +235,19 @@ export const CommerceSettingsPage: React.FC<CommerceSettingsPageProps> = ({
                 type="text"
                 value={settings.checkout.order_prefix}
                 onChange={e => setSettings({ ...settings, checkout: { ...settings.checkout, order_prefix: e.target.value } })}
-                className="h-9 rounded-md border border-zinc-300 px-3 text-sm"
+                className={ADMIN_CONTROL_CLASS}
               />
             </label>
           </div>
         </section>
 
-        <section className="rounded-xl border border-zinc-200 bg-white p-5 space-y-4">
+        <section className="border-t border-zinc-200 pt-5 space-y-4">
           <h3 className="text-base font-semibold text-zinc-950">{__("Payment Methods (COD & VietQR)")}</h3>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <label className="flex items-center gap-2 text-sm text-zinc-800">
               <input
                 type="checkbox"
+                className={ADMIN_CHECKBOX_CLASS}
                 checked={settings.payments.cod_enabled}
                 onChange={e => setSettings({ ...settings, payments: { ...settings.payments, cod_enabled: e.target.checked } })}
               />
@@ -234,6 +256,7 @@ export const CommerceSettingsPage: React.FC<CommerceSettingsPageProps> = ({
             <label className="flex items-center gap-2 text-sm text-zinc-800">
               <input
                 type="checkbox"
+                className={ADMIN_CHECKBOX_CLASS}
                 checked={settings.payments.bank_transfer_enabled}
                 onChange={e => setSettings({ ...settings, payments: { ...settings.payments, bank_transfer_enabled: e.target.checked } })}
               />
@@ -247,7 +270,7 @@ export const CommerceSettingsPage: React.FC<CommerceSettingsPageProps> = ({
                 onChange={e => setSettings({ ...settings, payments: { ...settings.payments, bank_bin: e.target.value } })}
                 placeholder={__("970436")}
                 data-testid="settings-bank-bin"
-                className="h-9 rounded-md border border-zinc-300 px-3 text-sm"
+                className={ADMIN_CONTROL_CLASS}
               />
             </label>
             <label className="flex flex-col gap-1 text-xs font-medium text-zinc-700">
@@ -258,7 +281,7 @@ export const CommerceSettingsPage: React.FC<CommerceSettingsPageProps> = ({
                 onChange={e => setSettings({ ...settings, payments: { ...settings.payments, bank_name: e.target.value } })}
                 placeholder={__("Vietcombank")}
                 data-testid="settings-bank-name"
-                className="h-9 rounded-md border border-zinc-300 px-3 text-sm"
+                className={ADMIN_CONTROL_CLASS}
               />
             </label>
             <label className="flex flex-col gap-1 text-xs font-medium text-zinc-700">
@@ -268,7 +291,7 @@ export const CommerceSettingsPage: React.FC<CommerceSettingsPageProps> = ({
                 value={settings.payments.account_number}
                 onChange={e => setSettings({ ...settings, payments: { ...settings.payments, account_number: e.target.value } })}
                 data-testid="settings-account-number"
-                className="h-9 rounded-md border border-zinc-300 px-3 text-sm"
+                className={ADMIN_CONTROL_CLASS}
               />
             </label>
             <label className="flex flex-col gap-1 text-xs font-medium text-zinc-700">
@@ -278,28 +301,28 @@ export const CommerceSettingsPage: React.FC<CommerceSettingsPageProps> = ({
                 value={settings.payments.account_name}
                 onChange={e => setSettings({ ...settings, payments: { ...settings.payments, account_name: e.target.value } })}
                 data-testid="settings-account-name"
-                className="h-9 rounded-md border border-zinc-300 px-3 text-sm"
+                className={ADMIN_CONTROL_CLASS}
               />
             </label>
           </div>
         </section>
 
-        <section className="rounded-xl border border-zinc-200 bg-white p-5 space-y-4">
-          <div className="flex items-center justify-between">
+        <section className="border-t border-zinc-200 pt-5 space-y-4">
+          <div className="flex items-center justify-between gap-2">
             <h3 className="text-base font-semibold text-zinc-950">{__("Shipping Zones & Rates")}</h3>
-            <button
-              type="button"
+            <AdminButton
+              variant="secondary"
+              size="sm"
               onClick={() => setZones(prev => [
                 ...prev,
                 { name: 'Vietnam', countries: ['VN'], active: true, rates: [{ label: __("Standard shipping"), kind: 'flat', amount_minor: 30000, min_subtotal_minor: 0, min_weight_grams: 0, max_weight_grams: null, active: true }] },
               ])}
-              className="rounded border border-zinc-300 px-3 py-1 text-xs font-medium text-zinc-700"
             >
               {__("+ Add zone")}
-            </button>
+            </AdminButton>
           </div>
           {zones.map((z, zi) => (
-            <div key={zi} className="rounded-lg border border-zinc-200 p-4 space-y-3">
+            <AdminSubPanel key={zi} className="space-y-3">
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
                 <label className="flex flex-col gap-1 text-xs font-medium text-zinc-700">
                   <span>{__("Zone name")}</span>
@@ -307,7 +330,7 @@ export const CommerceSettingsPage: React.FC<CommerceSettingsPageProps> = ({
                     type="text"
                     value={z.name}
                     onChange={e => setZones(prev => prev.map((item, idx) => (idx === zi ? { ...item, name: e.target.value } : item)))}
-                    className="h-8 rounded border border-zinc-300 px-2.5 text-sm"
+                    className={ADMIN_CONTROL_CLASS}
                   />
                 </label>
                 <label className="flex flex-col gap-1 text-xs font-medium text-zinc-700">
@@ -319,75 +342,88 @@ export const CommerceSettingsPage: React.FC<CommerceSettingsPageProps> = ({
                       const cc = e.target.value.split(',').map(s => s.trim().toUpperCase()).filter(Boolean);
                       setZones(prev => prev.map((item, idx) => (idx === zi ? { ...item, countries: cc.length ? cc : ['*'] } : item)));
                     }}
-                    className="h-8 rounded border border-zinc-300 px-2.5 text-sm"
+                    className={ADMIN_CONTROL_CLASS}
                   />
                 </label>
                 <div className="flex items-end justify-end gap-2">
-                  <button
-                    type="button"
+                  <AdminButton
+                    variant="secondary"
+                    size="sm"
                     onClick={() => setZones(prev => prev.map((item, idx) => (idx === zi ? {
                       ...item,
                       rates: [...item.rates, { label: __("Flat rate"), kind: 'flat', amount_minor: 25000, min_subtotal_minor: 0, min_weight_grams: 0, max_weight_grams: null, active: true }],
                     } : item)))}
-                    className="rounded border border-zinc-300 px-2.5 py-1 text-xs font-medium"
                   >
                     {__("+ Add rate")}
-                  </button>
-                  <button
-                    type="button"
+                  </AdminButton>
+                  <AdminButton
+                    variant="danger"
+                    size="sm"
                     onClick={() => setZones(prev => prev.filter((_, idx) => idx !== zi))}
-                    className="rounded border border-rose-300 px-2.5 py-1 text-xs font-medium text-rose-700"
                   >
                     {__("Remove zone")}
-                  </button>
+                  </AdminButton>
                 </div>
               </div>
               {z.rates.map((r, ri) => (
-                <div key={ri} className="grid grid-cols-1 gap-2 rounded bg-zinc-50 p-2.5 sm:grid-cols-5">
-                  <input
-                    type="text"
-                    value={r.label}
-                    aria-label={__("Rate label")}
-                    onChange={e => setZones(prev => prev.map((zone, idx) => (idx === zi ? { ...zone, rates: zone.rates.map((rt, rIdx) => (rIdx === ri ? { ...rt, label: e.target.value } : rt)) } : zone)))}
-                    className="h-8 rounded border border-zinc-300 bg-white px-2 text-xs"
-                  />
-                  <select
-                    value={r.kind}
-                    aria-label={__("Rate kind")}
-                    onChange={e => setZones(prev => prev.map((zone, idx) => (idx === zi ? { ...zone, rates: zone.rates.map((rt, rIdx) => (rIdx === ri ? { ...rt, kind: e.target.value as ShippingRateKind } : rt)) } : zone)))}
-                    className="h-8 rounded border border-zinc-300 bg-white px-2 text-xs"
-                  >
-                    <option value="flat">{__("Flat rate")}</option>
-                    <option value="free_over_subtotal">{__("Free over subtotal")}</option>
-                    <option value="local_pickup">{__("Local pickup")}</option>
-                    <option value="weight_tier">{__("Weight tier")}</option>
-                  </select>
-                  <input
-                    type="number"
-                    min={0}
-                    value={r.amount_minor}
-                    aria-label={__("Shipping fee")}
-                    onChange={e => setZones(prev => prev.map((zone, idx) => (idx === zi ? { ...zone, rates: zone.rates.map((rt, rIdx) => (rIdx === ri ? { ...rt, amount_minor: Number(e.target.value) || 0 } : rt)) } : zone)))}
-                    className="h-8 rounded border border-zinc-300 bg-white px-2 text-xs"
-                  />
-                  <input
-                    type="number"
-                    min={0}
-                    value={r.min_subtotal_minor}
-                    aria-label={__("Min subtotal")}
-                    onChange={e => setZones(prev => prev.map((zone, idx) => (idx === zi ? { ...zone, rates: zone.rates.map((rt, rIdx) => (rIdx === ri ? { ...rt, min_subtotal_minor: Number(e.target.value) || 0 } : rt)) } : zone)))}
-                    className="h-8 rounded border border-zinc-300 bg-white px-2 text-xs"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setZones(prev => prev.map((zone, idx) => (idx === zi ? { ...zone, rates: zone.rates.filter((_, rIdx) => rIdx !== ri) } : zone)))}
-                    className="h-8 rounded border border-rose-200 px-2 text-xs text-rose-700"
-                  >
-                    {__("Remove")}
-                  </button>
+                <div key={ri} className="grid grid-cols-1 items-end gap-2.5 rounded-lg border border-zinc-200 bg-white p-3 sm:grid-cols-12">
+                  <label className="flex flex-col gap-1 text-[11px] font-medium text-zinc-600 sm:col-span-4">
+                    <span>{__("Rate label")}</span>
+                    <input
+                      type="text"
+                      value={r.label}
+                      onChange={e => setZones(prev => prev.map((zone, idx) => (idx === zi ? { ...zone, rates: zone.rates.map((rt, rIdx) => (rIdx === ri ? { ...rt, label: e.target.value } : rt)) } : zone)))}
+                      className="h-8 rounded-md border border-zinc-300 bg-white px-2.5 text-xs text-zinc-900 focus:border-od-accent focus:outline-none"
+                    />
+                  </label>
+                  <label className="flex flex-col gap-1 text-[11px] font-medium text-zinc-600 sm:col-span-3">
+                    <span>{__("Rate kind")}</span>
+                    <select
+                      className="h-8 rounded-md border border-zinc-300 bg-white px-2 text-xs text-zinc-900 focus:border-od-accent focus:outline-none"
+                      value={r.kind}
+                      onChange={e => setZones(prev => prev.map((zone, idx) => (idx === zi ? { ...zone, rates: zone.rates.map((rt, rIdx) => (rIdx === ri ? { ...rt, kind: e.target.value as ShippingRateKind } : rt)) } : zone)))}
+                    >
+                      <option value="flat">{__("Flat rate")}</option>
+                      <option value="free_over_subtotal">{__("Free over subtotal")}</option>
+                      <option value="local_pickup">{__("Local pickup")}</option>
+                      <option value="weight_tier">{__("Weight tier")}</option>
+                    </select>
+                  </label>
+                  <label className="flex flex-col gap-1 text-[11px] font-medium text-zinc-600 sm:col-span-2">
+                    <span>{__("Fee ({{currency}})", { currency: currencyCode })}</span>
+                    <input
+                      type="number"
+                      min={0}
+                      step={currencyDecimals > 0 ? '0.01' : '1'}
+                      value={minorToMajorStr(r.amount_minor, currencyDecimals)}
+                      onChange={e => setZones(prev => prev.map((zone, idx) => (idx === zi ? { ...zone, rates: zone.rates.map((rt, rIdx) => (rIdx === ri ? { ...rt, amount_minor: majorStrToMinor(e.target.value, currencyDecimals) } : rt)) } : zone)))}
+                      className="h-8 rounded-md border border-zinc-300 bg-white px-2 text-xs text-zinc-900 focus:border-od-accent focus:outline-none"
+                    />
+                  </label>
+                  <label className="flex flex-col gap-1 text-[11px] font-medium text-zinc-600 sm:col-span-2">
+                    <span>{__("Min order ({{currency}})", { currency: currencyCode })}</span>
+                    <input
+                      type="number"
+                      min={0}
+                      step={currencyDecimals > 0 ? '0.01' : '1'}
+                      value={minorToMajorStr(r.min_subtotal_minor, currencyDecimals)}
+                      onChange={e => setZones(prev => prev.map((zone, idx) => (idx === zi ? { ...zone, rates: zone.rates.map((rt, rIdx) => (rIdx === ri ? { ...rt, min_subtotal_minor: majorStrToMinor(e.target.value, currencyDecimals) } : rt)) } : zone)))}
+                      className="h-8 rounded-md border border-zinc-300 bg-white px-2 text-xs text-zinc-900 focus:border-od-accent focus:outline-none"
+                    />
+                  </label>
+                  <div className="flex justify-end sm:col-span-1">
+                    <AdminButton
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => setZones(prev => prev.map((zone, idx) => (idx === zi ? { ...zone, rates: zone.rates.filter((_, rIdx) => rIdx !== ri) } : zone)))}
+                      className="text-rose-700 hover:bg-rose-50"
+                    >
+                      {__("Remove")}
+                    </AdminButton>
+                  </div>
                 </div>
               ))}
-            </div>
+            </AdminSubPanel>
           ))}
         </section>
 

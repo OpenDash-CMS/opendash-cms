@@ -28,6 +28,8 @@ fn safe_script_json(val: &Value) -> String {
         .replace('<', "\\u003c")
 }
 
+const PRODUCT_PLACEHOLDER_SVG: &str = "<div class=\"aspect-square bg-od-surface-alt flex items-center justify-center text-od-muted/40 rounded-lg\" aria-hidden=\"true\"><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" class=\"h-12 w-12\"><path stroke-linecap=\"round\" stroke-linejoin=\"round\" d=\"M15.75 10.5V6a3.75 3.75 0 1 0-7.5 0v4.5m11.356-1.993 1.263 12c.07.665-.45 1.243-1.119 1.243H4.25a1.125 1.125 0 0 1-1.12-1.243l1.264-12A1.125 1.125 0 0 1 5.513 7.5h12.974c.576 0 1.059.435 1.119 1.007Z\" /></svg></div>";
+
 pub fn render_product_gallery_html(product: &ProductView, show_thumbs: bool) -> String {
     let first = product
         .gallery_urls
@@ -36,7 +38,7 @@ pub fn render_product_gallery_html(product: &ProductView, show_thumbs: bool) -> 
         .cloned()
         .unwrap_or_default();
     let main_img = if first.is_empty() {
-        "<div class=\"aspect-square bg-od-surface-2 flex items-center justify-center text-sm opacity-60 rounded-lg\">No image</div>".to_owned()
+        PRODUCT_PLACEHOLDER_SVG.to_owned()
     } else {
         format!(
             "<img class=\"w-full aspect-square object-cover rounded-lg border border-od-border\" src=\"{}\" alt=\"{}\" data-od-gallery-main>",
@@ -157,6 +159,7 @@ pub fn render_product_buy_box_html(
 pub fn render_default_single_product_section(
     view: &EntryView,
     related_products: &[ProductSummaryView],
+    locale: &str,
 ) -> String {
     let Some(ref pval) = view.product else {
         return String::new();
@@ -164,16 +167,40 @@ pub fn render_default_single_product_section(
     let Ok(pv) = serde_json::from_value::<ProductView>(pval.clone()) else {
         return String::new();
     };
+    let vi = locale.trim().to_ascii_lowercase().starts_with("vi");
     let gal = render_product_gallery_html(&pv, true);
-    let buy = render_product_buy_box_html(&pv, "Thêm vào giỏ", true, true);
+    let buy = render_product_buy_box_html(
+        &pv,
+        if vi {
+            "Thêm vào giỏ"
+        } else {
+            "Add to cart"
+        },
+        true,
+        true,
+    );
+    let shop_lbl = if vi { "Cửa hàng" } else { "Shop" };
+    let cart_lbl = if vi { "Giỏ hàng" } else { "Cart" };
+    let related_lbl = if vi {
+        "Sản phẩm liên quan"
+    } else {
+        "Related products"
+    };
+    let nav = format!(
+        "<nav class=\"flex flex-wrap items-center justify-between gap-2 border-b border-od-border pb-3 mb-6 text-sm\">\
+            <div class=\"flex items-center gap-2\"><a href=\"/shop\" class=\"underline\">{shop_lbl}</a><span aria-hidden=\"true\">/</span><span>{}</span></div>\
+            <a href=\"/cart\" class=\"underline\">{cart_lbl}</a>\
+        </nav>",
+        escape_html(&view.title)
+    );
     let mut out = format!(
-        "<section class=\"grid grid-cols-1 md:grid-cols-2 gap-8 mb-8\">{gal}{buy}</section>"
+        "{nav}<section class=\"grid grid-cols-1 md:grid-cols-2 gap-8 mb-8\">{gal}{buy}</section>"
     );
     if !related_products.is_empty() {
         out.push_str(&render_product_grid_cards(
             related_products,
             "4",
-            "Sản phẩm liên quan",
+            related_lbl,
         ));
     }
     out
@@ -206,7 +233,7 @@ fn render_product_grid_cards(items: &[ProductSummaryView], cols: &str, heading: 
                     escape_html(&item.title)
                 )
             })
-            .unwrap_or_else(|| "<div class=\"aspect-square bg-od-surface-2\"></div>".to_owned());
+            .unwrap_or_else(|| PRODUCT_PLACEHOLDER_SVG.to_owned());
         let cmp = item
             .compare_at_formatted
             .as_deref()
@@ -345,12 +372,13 @@ pub(super) fn render_commerce_block(
             }
         }
         "core/cart-badge" => {
+            let vi = state.locale.trim().to_ascii_lowercase().starts_with("vi");
             let label = node
                 .props
                 .get("label")
                 .and_then(Value::as_str)
                 .filter(|s| !s.trim().is_empty())
-                .unwrap_or("Cart");
+                .unwrap_or(if vi { "Giỏ hàng" } else { "Cart" });
             let href = node
                 .props
                 .get("href")
@@ -419,9 +447,14 @@ pub(super) fn render_commerce_block(
                         .get("line_total_minor")
                         .and_then(Value::as_i64)
                         .unwrap_or(0);
+                    let variant_suffix = if !vt.is_empty() && vt != "Default" {
+                        format!(" ({})", escape_html(vt))
+                    } else {
+                        String::new()
+                    };
                     items_html.push_str(&format!(
-                        "<li class=\"flex items-center justify-between gap-2 text-sm py-1\"><span>{} ({}) × {}</span><span>{}</span></li>",
-                        escape_html(pt), escape_html(vt), qty, escape_html(&format_money(lm, &cur))
+                        "<li class=\"flex items-center justify-between gap-2 text-sm py-1\"><span>{}{variant_suffix} × {}</span><span class=\"whitespace-nowrap tabular-nums\">{}</span></li>",
+                        escape_html(pt), qty, escape_html(&format_money(lm, &cur))
                     ));
                 }
             }

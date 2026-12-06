@@ -221,6 +221,7 @@ pub(crate) async fn render_entry_response_with_cache(
         crate::page::blocks_commerce::render_default_single_product_section(
             &view,
             &related_products,
+            &entry_locale,
         )
     } else {
         String::new()

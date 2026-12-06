@@ -1,7 +1,15 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { __ } from '../../i18n/index.tsx';
-import { AdminBadge, AdminButton } from '../../components/AdminPrimitives.tsx';
-import { ModalDialog } from '../../components/ModalDialog.tsx';
+import {
+  ADMIN_TOOLBAR_INPUT_CLASS,
+  ADMIN_TOOLBAR_SELECT_CLASS,
+  AdminBadge,
+  AdminButton,
+  AdminEmptyState,
+  AdminPageHeader,
+  AdminSubPanel,
+} from '../../components/AdminPrimitives.tsx';
+import { ModalDialog, ModalDialogHeader } from '../../components/ModalDialog.tsx';
 import { formatCommerceMoney } from '../../api/commerce.ts';
 import {
   getAdminCommerceCustomerDetail,
@@ -11,6 +19,7 @@ import {
   type AdminCommerceCustomerRow,
 } from '../../api/commercePhase2.ts';
 import type { CurrencyConfig } from '../../api/commerce.ts';
+import { paymentStatusLabel, paymentStatusTone } from './commerceLabels.ts';
 
 interface CommerceCustomersPageProps {
   csrfToken: string | null;
@@ -85,40 +94,39 @@ export const CommerceCustomersPage: React.FC<CommerceCustomersPageProps> = ({
 
   return (
     <div className="space-y-5" data-testid="commerce-customers-page">
-      <div>
-        <h2 className="text-xl font-semibold text-zinc-950">{__("Customers")}</h2>
-        <p className="text-sm text-zinc-600">{__("Inspect customer lifetime value, saved shipping addresses, order history, and account status.")}</p>
-      </div>
+      <AdminPageHeader
+        eyebrow={__("Commerce")}
+        title={__("Customers")}
+        description={__("Inspect customer lifetime value, saved shipping addresses, order history, and account status.")}
+      />
 
-      <div className="flex flex-wrap items-center gap-3 rounded-xl border border-zinc-200 bg-zinc-50/70 p-3">
+      <AdminSubPanel className="flex flex-wrap items-center gap-3 p-3">
         <input
           type="search"
           value={q}
           onChange={e => { setQ(e.target.value); setPage(1); }}
           placeholder={__("Search customer email or name…")}
           aria-label={__("Search customers")}
-          className="od-input h-9 min-w-[200px] flex-1 px-3 text-sm"
+          className={`${ADMIN_TOOLBAR_INPUT_CLASS} flex-1 sm:min-w-[200px]`}
         />
         <select
+          className={ADMIN_TOOLBAR_SELECT_CLASS}
           value={status}
           onChange={e => { setStatus(e.target.value); setPage(1); }}
           aria-label={__("Filter customer status")}
-          className="od-input h-9 px-3 text-sm"
         >
           <option value="">{__("All statuses")}</option>
           <option value="active">{__("Active")}</option>
           <option value="disabled">{__("Disabled")}</option>
         </select>
-      </div>
+      </AdminSubPanel>
 
       {loading ? (
         <p className="text-sm text-zinc-500">{__("Loading customers…")}</p>
       ) : items.length === 0 ? (
-        <div className="rounded-xl border border-dashed border-zinc-300 p-8 text-center text-sm text-zinc-600">
-          {__("No customers found.")}
-        </div>
+        <AdminEmptyState>{__("No customers found.")}</AdminEmptyState>
       ) : (
-        <div className="overflow-x-auto rounded-xl border border-zinc-200 bg-white">
+        <div className="overflow-x-auto rounded-lg border border-zinc-200 bg-white">
           <table className="w-full min-w-[640px] text-left text-sm">
             <thead className="border-b border-zinc-200 bg-zinc-50 text-xs uppercase text-zinc-500">
               <tr>
@@ -141,7 +149,7 @@ export const CommerceCustomersPage: React.FC<CommerceCustomersPageProps> = ({
                       <div className="text-xs text-zinc-500">{c.email}</div>
                     </td>
                     <td className="px-4 py-3 text-xs">{c.paid_orders_count} / {c.orders_count}</td>
-                    <td className="px-4 py-3 text-right font-semibold">{formatCommerceMoney(c.total_spent_minor, currency)}</td>
+                    <td className="px-4 py-3 text-right font-semibold tabular-nums">{formatCommerceMoney(c.total_spent_minor, currency)}</td>
                     <td className="px-4 py-3 text-xs">{c.saved_addresses_count}</td>
                     <td className="px-4 py-3">
                       <AdminBadge tone={activeState ? 'success' : 'danger'}>
@@ -183,12 +191,11 @@ export const CommerceCustomersPage: React.FC<CommerceCustomersPageProps> = ({
           busy={busy}
         >
           <div className="space-y-4">
-            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-zinc-200 pb-3">
-              <div>
-                <h3 className="text-base font-semibold text-zinc-950">{detail.customer.display_name}</h3>
-                <p className="text-xs text-zinc-500">{detail.customer.email}</p>
-              </div>
-              <div className="flex items-center gap-2">
+            <ModalDialogHeader
+              title={detail.customer.display_name}
+              onClose={() => setDetail(null)}
+              busy={busy}
+              actions={
                 <AdminButton
                   variant={detail.customer.status === 'active' ? 'danger' : 'primary'}
                   size="sm"
@@ -198,13 +205,11 @@ export const CommerceCustomersPage: React.FC<CommerceCustomersPageProps> = ({
                 >
                   {detail.customer.status === 'active' ? __("Disable Account") : __("Enable Account")}
                 </AdminButton>
-                <AdminButton variant="ghost" size="sm" onClick={() => setDetail(null)}>
-                  {__("Close")}
-                </AdminButton>
-              </div>
-            </div>
+              }
+            />
+            <p className="-mt-2 text-xs text-zinc-500">{detail.customer.email}</p>
 
-            <div className="space-y-2">
+            <div className="space-y-2 border-t border-zinc-200 pt-3">
               <h4 className="text-xs font-semibold uppercase text-zinc-500">{__("Saved Addresses")}</h4>
               {detail.saved_addresses.length === 0 ? (
                 <p className="text-xs text-zinc-500">{__("No saved addresses.")}</p>
@@ -212,7 +217,14 @@ export const CommerceCustomersPage: React.FC<CommerceCustomersPageProps> = ({
                 <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                   {detail.saved_addresses.map(addr => {
                     const addrTag = addr.label;
-                    const addrSummary = `${addr.address.recipient_name} · ${addr.address.phone} · ${addr.address.address_line1}, ${addr.address.city_or_province}`;
+                    const addrPlace = [
+                      addr.address.address_line1,
+                      addr.address.ward_or_district,
+                      addr.address.city_or_province,
+                    ]
+                      .filter(Boolean)
+                      .join(', ');
+                    const addrSummary = `${addr.address.recipient_name} · ${addr.address.phone} · ${addrPlace}`;
                     return (
                       <div key={addr.id} className="rounded-lg border border-zinc-200 p-2.5 text-xs">
                         <div className="font-semibold text-zinc-900">{addrTag}</div>
@@ -230,24 +242,21 @@ export const CommerceCustomersPage: React.FC<CommerceCustomersPageProps> = ({
                 <p className="text-xs text-zinc-500">{__("No orders placed yet.")}</p>
               ) : (
                 <div className="divide-y divide-zinc-100 rounded-lg border border-zinc-200 text-xs">
-                  {detail.orders.map(o => {
-                    const payBadge = o.payment_status;
-                    return (
-                      <div key={o.id} className="flex items-center justify-between px-3 py-2">
-                        <a
-                          href={`#/commerce/orders/${o.id}`}
-                          onClick={e => { e.preventDefault(); setDetail(null); onNavigateHash(`#/commerce/orders/${o.id}`); }}
-                          className="font-mono font-semibold text-od-accent hover:underline"
-                        >
-                          {o.order_number}
-                        </a>
-                        <div className="flex items-center gap-2">
-                          <AdminBadge tone="neutral">{payBadge}</AdminBadge>
-                          <span className="font-semibold">{formatCommerceMoney(o.total_minor, detail.currency)}</span>
-                        </div>
+                  {detail.orders.map(o => (
+                    <div key={o.id} className="flex items-center justify-between px-3 py-2">
+                      <a
+                        href={`#/commerce/orders/${o.id}`}
+                        onClick={e => { e.preventDefault(); setDetail(null); onNavigateHash(`#/commerce/orders/${o.id}`); }}
+                        className="font-mono font-semibold text-od-accent hover:underline"
+                      >
+                        {o.order_number}
+                      </a>
+                      <div className="flex items-center gap-2">
+                        <AdminBadge tone={paymentStatusTone(o.payment_status)}>{paymentStatusLabel(o.payment_status)}</AdminBadge>
+                        <span className="font-semibold tabular-nums">{formatCommerceMoney(o.total_minor, detail.currency)}</span>
                       </div>
-                    );
-                  })}
+                    </div>
+                  ))}
                 </div>
               )}
             </div>

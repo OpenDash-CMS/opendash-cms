@@ -1,12 +1,21 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { __ } from '../../i18n/index.tsx';
-import { AdminBadge, AdminButton } from '../../components/AdminPrimitives.tsx';
+import {
+  ADMIN_TOOLBAR_INPUT_CLASS,
+  ADMIN_TOOLBAR_SELECT_CLASS,
+  AdminBadge,
+  AdminButton,
+  AdminEmptyState,
+  AdminPageHeader,
+  AdminSubPanel,
+} from '../../components/AdminPrimitives.tsx';
 import {
   adjustInventoryStock,
   listInventoryLedger,
   type InventoryLedgerEntryDto,
   type InventoryVariantStockDto,
 } from '../../api/commercePhase2.ts';
+import { formatAdminDateTime, ledgerReasonLabel } from './commerceLabels.ts';
 
 interface CommerceInventoryPageProps {
   csrfToken: string | null;
@@ -68,25 +77,26 @@ export const CommerceInventoryPage: React.FC<CommerceInventoryPageProps> = ({
 
   return (
     <div className="space-y-6" data-testid="commerce-inventory-page">
-      <div>
-        <h2 className="text-xl font-semibold text-zinc-950">{__("Inventory & Stock Ledger")}</h2>
-        <p className="text-sm text-zinc-600">{__("Adjust tracked variant quantities safely with version locking and inspect audit movements.")}</p>
-      </div>
+      <AdminPageHeader
+        eyebrow={__("Commerce")}
+        title={__("Inventory & Stock Ledger")}
+        description={__("Adjust tracked variant quantities safely with version locking and inspect audit movements.")}
+      />
 
-      <div className="flex flex-wrap items-center gap-3 rounded-xl border border-zinc-200 bg-zinc-50/70 p-3">
+      <AdminSubPanel className="flex flex-wrap items-center gap-3 p-3">
         <input
           type="search"
           value={q}
           onChange={e => setQ(e.target.value)}
           placeholder={__("Search SKU, product, or variant…")}
           aria-label={__("Search inventory")}
-          className="od-input h-9 min-w-[200px] flex-1 px-3 text-sm"
+          className={`${ADMIN_TOOLBAR_INPUT_CLASS} flex-1 sm:min-w-[200px]`}
         />
         <select
+          className={ADMIN_TOOLBAR_SELECT_CLASS}
           value={reason}
           onChange={e => setReason(e.target.value)}
           aria-label={__("Filter ledger reason")}
-          className="od-input h-9 px-3 text-sm"
         >
           <option value="">{__("All ledger reasons")}</option>
           <option value="checkout_reserve">{__("Checkout reserve")}</option>
@@ -96,98 +106,102 @@ export const CommerceInventoryPage: React.FC<CommerceInventoryPageProps> = ({
           <option value="return_restock">{__("Return restock")}</option>
           <option value="admin_adjustment">{__("Admin adjustment")}</option>
         </select>
-      </div>
+      </AdminSubPanel>
 
       {loading ? (
         <p className="text-sm text-zinc-500">{__("Loading inventory…")}</p>
       ) : (
         <>
-          <section className="rounded-xl border border-zinc-200 bg-white p-5 space-y-3">
+          <section className="border-t border-zinc-200 pt-5 space-y-3">
             <h3 className="text-sm font-semibold text-zinc-950">{__("Tracked Variants")}</h3>
-            <div className="overflow-x-auto">
-              <table className="w-full min-w-[680px] text-left text-xs">
-                <thead className="border-b border-zinc-200 bg-zinc-50 text-zinc-500 uppercase">
-                  <tr>
-                    <th className="px-3 py-2">{__("Product / Variant")}</th>
-                    <th className="px-3 py-2">{__("SKU")}</th>
-                    <th className="px-3 py-2">{__("Reserved / Available")}</th>
-                    <th className="px-3 py-2">{__("New Stock")}</th>
-                    <th className="px-3 py-2">{__("Reason Note")}</th>
-                    <th className="px-3 py-2 text-right">{__("Action")}</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-zinc-100">
-                  {variants.map(v => {
-                    const pText = v.product_title;
-                    const vText = v.variant_title;
-                    const valStr = stockEdits[v.variant_id] ?? String(v.stock_qty);
-                    return (
-                      <tr key={v.variant_id}>
-                        <td className="px-3 py-2.5">
-                          <a
-                            href={`#/cpt/product/${v.entry_id}/edit`}
-                            onClick={e => { e.preventDefault(); onNavigateHash(`#/cpt/product/${v.entry_id}/edit`); }}
-                            className="font-semibold text-zinc-900 hover:text-od-accent"
-                          >
-                            {pText}
-                          </a>
-                          <div className="text-zinc-500">{vText}</div>
-                        </td>
-                        <td className="px-3 py-2.5 font-mono text-zinc-600">{v.sku ?? '-'}</td>
-                        <td className="px-3 py-2.5">
-                          <AdminBadge tone={v.available_qty > 0 ? 'success' : 'danger'}>
-                            {v.reserved_qty} / {v.available_qty}
-                          </AdminBadge>
-                        </td>
-                        <td className="px-3 py-2.5">
-                          <input
-                            type="number"
-                            min={0}
-                            disabled={!v.track_inventory || busyId === v.variant_id}
-                            value={valStr}
-                            aria-label={__("Stock quantity")}
-                            data-testid={`inventory-stock-input-${v.variant_id}`}
-                            onChange={e => setStockEdits(prev => ({ ...prev, [v.variant_id]: e.target.value }))}
-                            className="od-input h-8 w-20 px-2 text-xs"
-                          />
-                        </td>
-                        <td className="px-3 py-2.5">
-                          <input
-                            type="text"
-                            disabled={!v.track_inventory || busyId === v.variant_id}
-                            value={notes[v.variant_id] ?? ''}
-                            placeholder={__("Optional adjustment note")}
-                            aria-label={__("Optional adjustment note")}
-                            onChange={e => setNotes(prev => ({ ...prev, [v.variant_id]: e.target.value }))}
-                            className="od-input h-8 w-40 px-2 text-xs"
-                          />
-                        </td>
-                        <td className="px-3 py-2.5 text-right">
-                          <AdminButton
-                            variant="secondary"
-                            size="sm"
-                            loading={busyId === v.variant_id}
-                            disabled={!v.track_inventory || !csrfToken}
-                            onClick={() => void handleAdjust(v)}
-                            data-testid={`inventory-save-${v.variant_id}`}
-                          >
-                            {__("Save")}
-                          </AdminButton>
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
+            {variants.length === 0 ? (
+              <AdminEmptyState>{__("No tracked variants match this filter.")}</AdminEmptyState>
+            ) : (
+              <div className="overflow-x-auto rounded-lg border border-zinc-200 bg-white">
+                <table className="w-full min-w-[680px] text-left text-xs">
+                  <thead className="border-b border-zinc-200 bg-zinc-50 text-zinc-500 uppercase">
+                    <tr>
+                      <th className="px-3 py-2">{__("Product / Variant")}</th>
+                      <th className="px-3 py-2">{__("SKU")}</th>
+                      <th className="px-3 py-2">{__("Reserved / Available")}</th>
+                      <th className="px-3 py-2">{__("New Stock")}</th>
+                      <th className="px-3 py-2">{__("Reason Note")}</th>
+                      <th className="px-3 py-2 text-right">{__("Action")}</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-zinc-100">
+                    {variants.map(v => {
+                      const pText = v.product_title;
+                      const vText = v.variant_title;
+                      const valStr = stockEdits[v.variant_id] ?? String(v.stock_qty);
+                      return (
+                        <tr key={v.variant_id}>
+                          <td className="px-3 py-2.5">
+                            <a
+                              href={`#/cpt/product/${v.entry_id}/edit`}
+                              onClick={e => { e.preventDefault(); onNavigateHash(`#/cpt/product/${v.entry_id}/edit`); }}
+                              className="font-semibold text-zinc-900 hover:text-od-accent"
+                            >
+                              {pText}
+                            </a>
+                            <div className="text-zinc-500">{vText}</div>
+                          </td>
+                          <td className="px-3 py-2.5 font-mono text-zinc-600">{v.sku ?? '-'}</td>
+                          <td className="px-3 py-2.5">
+                            <AdminBadge tone={v.available_qty > 0 ? 'success' : 'danger'}>
+                              {v.reserved_qty} / {v.available_qty}
+                            </AdminBadge>
+                          </td>
+                          <td className="px-3 py-2.5">
+                            <input
+                              type="number"
+                              min={0}
+                              disabled={!v.track_inventory || busyId === v.variant_id}
+                              value={valStr}
+                              aria-label={__("Stock quantity")}
+                              data-testid={`inventory-stock-input-${v.variant_id}`}
+                              onChange={e => setStockEdits(prev => ({ ...prev, [v.variant_id]: e.target.value }))}
+                              className="h-8 w-20 rounded-md border border-zinc-300 bg-white px-2 text-xs text-zinc-900 focus:border-od-accent focus:outline-none"
+                            />
+                          </td>
+                          <td className="px-3 py-2.5">
+                            <input
+                              type="text"
+                              disabled={!v.track_inventory || busyId === v.variant_id}
+                              value={notes[v.variant_id] ?? ''}
+                              placeholder={__("Optional adjustment note")}
+                              aria-label={__("Optional adjustment note")}
+                              onChange={e => setNotes(prev => ({ ...prev, [v.variant_id]: e.target.value }))}
+                              className="h-8 w-40 rounded-md border border-zinc-300 bg-white px-2 text-xs text-zinc-900 focus:border-od-accent focus:outline-none"
+                            />
+                          </td>
+                          <td className="px-3 py-2.5 text-right">
+                            <AdminButton
+                              variant="secondary"
+                              size="sm"
+                              loading={busyId === v.variant_id}
+                              disabled={!v.track_inventory || !csrfToken}
+                              onClick={() => void handleAdjust(v)}
+                              data-testid={`inventory-save-${v.variant_id}`}
+                            >
+                              {__("Save")}
+                            </AdminButton>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            )}
           </section>
 
-          <section className="rounded-xl border border-zinc-200 bg-white p-5 space-y-3">
+          <section className="border-t border-zinc-200 pt-5 space-y-3">
             <h3 className="text-sm font-semibold text-zinc-950">{__("Movement Audit Log")}</h3>
             {ledger.length === 0 ? (
-              <p className="text-xs text-zinc-500">{__("No inventory ledger movements recorded.")}</p>
+              <AdminEmptyState>{__("No inventory ledger movements recorded.")}</AdminEmptyState>
             ) : (
-              <div className="overflow-x-auto">
+              <div className="overflow-x-auto rounded-lg border border-zinc-200 bg-white">
                 <table className="w-full min-w-[600px] text-left text-xs">
                   <thead className="border-b border-zinc-200 bg-zinc-50 text-zinc-500 uppercase">
                     <tr>
@@ -202,13 +216,12 @@ export const CommerceInventoryPage: React.FC<CommerceInventoryPageProps> = ({
                     {ledger.map(entry => {
                       const pHead = entry.product_title;
                       const vSub = entry.variant_title;
-                      const rText = entry.reason;
                       const sign = entry.delta_qty > 0 ? `+${entry.delta_qty}` : String(entry.delta_qty);
                       return (
                         <tr key={entry.id}>
-                          <td className="px-3 py-2 text-zinc-500">{entry.created_at.slice(0, 19)}</td>
+                          <td className="px-3 py-2 text-zinc-500 whitespace-nowrap" title={entry.created_at}>{formatAdminDateTime(entry.created_at)}</td>
                           <td className="px-3 py-2 font-medium text-zinc-900">{pHead} ({vSub})</td>
-                          <td className="px-3 py-2"><AdminBadge tone="neutral">{rText}</AdminBadge></td>
+                          <td className="px-3 py-2"><AdminBadge tone="neutral">{ledgerReasonLabel(entry.reason)}</AdminBadge></td>
                           <td className={`px-3 py-2 text-right font-mono font-semibold ${entry.delta_qty >= 0 ? 'text-emerald-700' : 'text-rose-700'}`}>
                             {sign}
                           </td>

@@ -10,6 +10,11 @@ use crate::{
     storage::commerce::{self as commerce_storage, ProductCatalogQuery, QuotedShippingRate},
 };
 
+use super::storefront_labels::{
+    enrich_order_json_labels, is_vi_locale, labels_json_for_locale, localize_payment_label,
+    route_title,
+};
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum StorefrontRoute {
     Shop,
@@ -46,19 +51,6 @@ impl StorefrontRoute {
             Self::Account => "/account",
             Self::AccountOrders => "/account/orders",
             Self::DownloadClaim => "/downloads/claim",
-        }
-    }
-
-    pub fn title(self) -> &'static str {
-        match self {
-            Self::Shop => "Cửa hàng",
-            Self::Cart => "Giỏ hàng",
-            Self::Checkout => "Thanh toán",
-            Self::OrderReceived => "Xác nhận đơn hàng",
-            Self::OrderLookup => "Tra cứu đơn hàng",
-            Self::Account => "Tài khoản khách hàng",
-            Self::AccountOrders => "Đơn hàng của tôi",
-            Self::DownloadClaim => "Tải sản phẩm số",
         }
     }
 }
@@ -134,6 +126,9 @@ fn shop_page_url(base: &str, q: &ProductCatalogQuery, page: i64) -> String {
     if let Some(ref v) = q.sort {
         ser.append_pair("sort", v);
     }
+    if q.in_stock == Some(true) {
+        ser.append_pair("in_stock", "1");
+    }
     if page > 1 {
         ser.append_pair("page", &page.to_string());
     }
@@ -145,97 +140,12 @@ fn shop_page_url(base: &str, q: &ProductCatalogQuery, page: i64) -> String {
     }
 }
 
-pub(crate) fn labels_json() -> Value {
-    let pairs: &[(&str, &str)] = &[
-        ("total_prefix", "Tổng sản phẩm:"),
-        ("cart", "Giỏ hàng"),
-        ("search", "Tìm kiếm"),
-        ("search_placeholder", "Tên sản phẩm..."),
-        ("category", "Danh mục"),
-        ("tag", "Thẻ"),
-        ("all", "Tất cả"),
-        ("sort", "Sắp xếp"),
-        ("sort_newest", "Mới nhất"),
-        ("sort_price_asc", "Giá tăng dần"),
-        ("sort_price_desc", "Giá giảm dần"),
-        ("sort_best", "Bán chạy"),
-        ("filter", "Lọc"),
-        ("empty_shop", "Chưa có sản phẩm phù hợp."),
-        ("in_stock", "Còn hàng"),
-        ("out_of_stock", "Hết hàng"),
-        ("page_label", "Trang"),
-        ("prev", "Trước"),
-        ("next", "Sau"),
-        ("continue_shopping", "Tiếp tục mua sắm"),
-        ("empty_cart", "Giỏ hàng của bạn đang trống."),
-        ("remove", "Xóa"),
-        ("summary", "Tóm tắt đơn hàng"),
-        ("coupon_placeholder", "Mã giảm giá"),
-        ("apply", "Áp dụng"),
-        ("coupon_active", "Đang áp dụng mã:"),
-        ("subtotal", "Tạm tính"),
-        ("discount", "Giảm giá"),
-        ("tax", "Thuế"),
-        ("shipping", "Phí vận chuyển"),
-        ("total", "Tổng cộng"),
-        ("proceed_checkout", "Tiến hành thanh toán"),
-        ("back_to_cart", "Quay lại giỏ hàng"),
-        ("customer_info", "Thông tin người nhận"),
-        ("full_name", "Họ và tên"),
-        ("phone", "Số điện thoại"),
-        ("email", "Email"),
-        ("shipping_address", "Địa chỉ giao hàng"),
-        ("address_line1", "Địa chỉ chi tiết"),
-        ("ward_district", "Phường/Xã, Quận/Huyện"),
-        ("city_province", "Tỉnh/Thành phố"),
-        ("country", "Quốc gia"),
-        ("shipping_method", "Phương thức vận chuyển"),
-        ("payment_method", "Phương thức thanh toán"),
-        ("order_note", "Ghi chú đơn hàng"),
-        ("place_order", "Đặt hàng"),
-        ("order_number", "Mã đơn hàng"),
-        ("payment_status", "Thanh toán"),
-        ("fulfillment_status", "Xử lý đơn"),
-        ("bank_transfer_heading", "Thông tin chuyển khoản VietQR"),
-        ("bank_name", "Ngân hàng"),
-        ("account_number", "Số tài khoản"),
-        ("account_name", "Chủ tài khoản"),
-        ("transfer_note", "Nội dung chuyển khoản"),
-        ("order_items", "Sản phẩm đã đặt"),
-        ("track_order", "Tra cứu đơn hàng"),
-        (
-            "receipt_requires_lookup",
-            "Đơn hàng đã được ghi nhận hoặc phiên biên nhận đã hết hạn. Vui lòng sử dụng trang tra cứu đơn hàng để xem chi tiết.",
-        ),
-        ("lookup_token", "Mã tra cứu (tùy chọn)"),
-        ("account", "Tài khoản"),
-        ("account_orders", "Đơn hàng của tôi"),
-        ("sign_in", "Đăng nhập"),
-        ("register", "Đăng ký"),
-        ("sign_out", "Đăng xuất"),
-        ("addresses", "Sổ địa chỉ"),
-        ("save_address", "Lưu địa chỉ"),
-        ("saved_addresses", "Địa chỉ đã lưu"),
-        ("default_address", "Mặc định"),
-        ("downloads", "Tệp tải số"),
-        ("download_file", "Tải tệp xuống"),
-        ("no_orders", "Bạn chưa có đơn hàng nào."),
-        ("refunded_amount", "Đã hoàn tiền"),
-        ("address_label", "Nhãn địa chỉ"),
-    ];
-    let mut m = Map::with_capacity(pairs.len());
-    for &(k, v) in pairs {
-        m.insert(k.to_owned(), Value::String(v.to_owned()));
-    }
-    Value::Object(m)
-}
-
-fn payment_methods_json(settings: &CommerceSettingsV1, ids: &[String]) -> Vec<Value> {
+fn payment_methods_json(settings: &CommerceSettingsV1, ids: &[String], vi: bool) -> Vec<Value> {
     ids.iter()
         .map(|id| match id.as_str() {
             "bank_vietqr" => json!({
                 "id": "bank_vietqr",
-                "label": &settings.payments.bank_transfer_label,
+                "label": localize_payment_label("bank_vietqr", &settings.payments.bank_transfer_label, vi),
                 "instructions": if !settings.payments.bank_name.is_empty() {
                     format!("{} — {}", settings.payments.bank_name, settings.payments.account_number)
                 } else {
@@ -244,7 +154,11 @@ fn payment_methods_json(settings: &CommerceSettingsV1, ids: &[String]) -> Vec<Va
             }),
             _ => json!({
                 "id": id,
-                "label": if id == "cod" { &settings.payments.cod_label } else { id },
+                "label": if id == "cod" {
+                    localize_payment_label("cod", &settings.payments.cod_label, vi)
+                } else {
+                    id.to_owned()
+                },
                 "instructions": "",
             }),
         })
@@ -280,8 +194,12 @@ pub async fn build_commerce_route_data(
     )
     .await?;
 
+    let vi = is_vi_locale(resolved_locale);
     let mut map = Map::new();
-    map.insert("page_title".into(), json!(route.title()));
+    map.insert(
+        "page_title".into(),
+        json!(route_title(route, resolved_locale)),
+    );
     map.insert("shop_url".into(), json!(urls.shop_url));
     map.insert("cart_url".into(), json!(urls.cart_url));
     map.insert("checkout_url".into(), json!(urls.checkout_url));
@@ -289,10 +207,14 @@ pub async fn build_commerce_route_data(
     map.insert("account_url".into(), json!(urls.account_url));
     map.insert("account_orders_url".into(), json!(urls.account_orders_url));
     map.insert("cart".into(), serde_json::to_value(&cart_view)?);
-    map.insert("labels".into(), labels_json());
+    map.insert("labels".into(), labels_json_for_locale(resolved_locale));
     map.insert(
         "currency".into(),
         serde_json::to_value(&comm_settings.currency)?,
+    );
+    map.insert(
+        "currency_json".into(),
+        Value::String(serde_json::to_string(&comm_settings.currency)?),
     );
 
     let mut vietqr_replacement: Option<(String, String)> = None;
@@ -326,6 +248,7 @@ pub async fn build_commerce_route_data(
                     "category": q.category.as_deref().unwrap_or(""),
                     "tag": q.tag.as_deref().unwrap_or(""),
                     "q": q.q.as_deref().unwrap_or(""),
+                    "in_stock": if q.in_stock == Some(true) { "1" } else { "0" },
                     "sort": q.sort.as_deref().unwrap_or(""),
                 }),
             );
@@ -348,7 +271,7 @@ pub async fn build_commerce_route_data(
         }
         StorefrontRoute::Cart => {}
         StorefrontRoute::Checkout => {
-            let (rates, methods) = if let Some(ctx) =
+            let (rates, mut methods) = if let Some(ctx) =
                 commerce_storage::preview_checkout_filter_context(
                     db,
                     services.cart_token_hash.as_deref(),
@@ -386,10 +309,40 @@ pub async fn build_commerce_route_data(
             } else {
                 (Vec::new(), Vec::new())
             };
+            if !cart_view.requires_shipping {
+                methods.sort_by_key(|m| if m == "bank_vietqr" { 0 } else { 1 });
+            }
+            let initial_shipping_minor = if cart_view.requires_shipping {
+                rates.first().map(|r| r.amount_minor.max(0)).unwrap_or(0)
+            } else {
+                0
+            };
+            let initial_shipping_formatted = if cart_view.requires_shipping {
+                opendash_core::commerce::format_money(
+                    initial_shipping_minor,
+                    &comm_settings.currency,
+                )
+            } else if vi {
+                "Miễn phí (Sản phẩm số)".to_owned()
+            } else {
+                "Free (Digital)".to_owned()
+            };
+            let initial_total_formatted = opendash_core::commerce::format_money(
+                cart_view.total_minor.saturating_add(initial_shipping_minor),
+                &comm_settings.currency,
+            );
             map.insert("shipping_rates".into(), json!(rates));
             map.insert(
+                "initial_shipping_formatted".into(),
+                json!(initial_shipping_formatted),
+            );
+            map.insert(
+                "initial_total_formatted".into(),
+                json!(initial_total_formatted),
+            );
+            map.insert(
                 "payment_methods".into(),
-                Value::Array(payment_methods_json(comm_settings, &methods)),
+                Value::Array(payment_methods_json(comm_settings, &methods, vi)),
             );
             let saved_addresses = if let Some(ref cust) = services.current_customer {
                 commerce_storage::load_saved_customer_addresses(db, cust.id)
@@ -456,8 +409,10 @@ pub async fn build_commerce_route_data(
                 }
                 None
             });
+            let mut receipt_val = json!(receipt);
+            enrich_order_json_labels(&mut receipt_val, vi);
             map.insert("requested_order".into(), json!(req_ord));
-            map.insert("receipt".into(), json!(receipt));
+            map.insert("receipt".into(), receipt_val);
             map.insert("vietqr_placeholder".into(), json!(qr_token));
         }
         StorefrontRoute::OrderLookup => {
@@ -506,8 +461,12 @@ pub async fn build_commerce_route_data(
                     "customer".into(),
                     json!({ "id": cust.id, "email": cust.email, "display_name": cust.display_name }),
                 );
-                map.insert("orders".into(), json!(orders));
-                map.insert("selected_order".into(), json!(selected_order));
+                let mut orders_val = json!(orders);
+                enrich_order_json_labels(&mut orders_val, vi);
+                let mut sel_val = json!(selected_order);
+                enrich_order_json_labels(&mut sel_val, vi);
+                map.insert("orders".into(), orders_val);
+                map.insert("selected_order".into(), sel_val);
                 map.insert("vietqr_placeholder".into(), json!(qr_token));
             } else {
                 map.insert("customer".into(), Value::Null);

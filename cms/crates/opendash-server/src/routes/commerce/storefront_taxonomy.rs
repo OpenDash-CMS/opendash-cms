@@ -18,7 +18,8 @@ use crate::{
 };
 
 use super::public_storefront::wrap_commerce_fragment_to_response;
-use super::storefront_context::{labels_json, sha256_hex};
+use super::storefront_context::sha256_hex;
+use super::storefront_labels::labels_json_for_locale;
 
 #[allow(clippy::too_many_arguments)]
 pub(crate) async fn build_taxonomy_commerce_data(
@@ -74,9 +75,11 @@ pub(crate) async fn build_taxonomy_commerce_data(
         "taxonomy_url": canonical_base,
         "shop_url": format!("{prefix}/shop"),
         "cart_url": format!("{prefix}/cart"),
+        "lookup_url": format!("{prefix}/orders/lookup"),
+        "account_url": format!("{prefix}/account"),
         "cart": cart_view,
         "currency": comm_settings.currency,
-        "labels": labels_json(),
+        "labels": labels_json_for_locale(resolved_locale),
         "products": page.items,
         "total": page.total,
         "page": page.page,

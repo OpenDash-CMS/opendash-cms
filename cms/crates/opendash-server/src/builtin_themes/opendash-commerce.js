@@ -65,8 +65,10 @@
             var li = document.createElement("li");
             li.className = "flex items-center justify-between gap-2 text-sm py-1";
             var name = document.createElement("span");
-            name.textContent = item.product_title + " (" + item.variant_title + ") × " + item.qty;
+            var variantSuffix = item.variant_title && item.variant_title !== "Default" ? " (" + item.variant_title + ")" : "";
+            name.textContent = item.product_title + variantSuffix + " × " + item.qty;
             var amt = document.createElement("span");
+            amt.className = "whitespace-nowrap tabular-nums";
             amt.textContent = formatMinor(item.line_total_minor, cart.currency);
             li.appendChild(name);
             li.appendChild(amt);
@@ -269,6 +271,26 @@
       });
     });
     var ratesWrap = form.querySelector("[data-od-shipping-rates]");
+    var summaryBox = form.querySelector("[data-od-checkout-summary]");
+    var summaryCur = null;
+    if (summaryBox) {
+      try { summaryCur = JSON.parse(summaryBox.getAttribute("data-currency") || "null"); } catch (_) { summaryCur = null; }
+    }
+    function syncSummaryTotals() {
+      if (!summaryBox) return;
+      var shipEl = summaryBox.querySelector("[data-od-summary-shipping]");
+      var totalEl = summaryBox.querySelector("[data-od-summary-total]");
+      var reqShip = summaryBox.getAttribute("data-requires-shipping") === "1";
+      var baseTotal = parseInt(summaryBox.getAttribute("data-base-total") || "0", 10) || 0;
+      var checked = ratesWrap ? ratesWrap.querySelector('input[name="shipping_rate_id"]:checked') : null;
+      var shipAmt = reqShip && checked ? (parseInt(checked.getAttribute("data-od-rate-amount") || "0", 10) || 0) : 0;
+      if (shipEl && reqShip && summaryCur) shipEl.textContent = formatMinor(shipAmt, summaryCur);
+      if (totalEl && summaryCur) totalEl.textContent = formatMinor(baseTotal + shipAmt, summaryCur);
+    }
+    if (ratesWrap) {
+      ratesWrap.addEventListener("change", syncSummaryTotals);
+      syncSummaryTotals();
+    }
     if (countrySel && ratesWrap) {
       countrySel.addEventListener("change", async function () {
         try {
@@ -279,18 +301,27 @@
           while (ratesWrap.firstChild) ratesWrap.removeChild(ratesWrap.firstChild);
           (quote.rates || []).forEach(function (r, idx) {
             var lbl = document.createElement("label");
-            lbl.className = "flex items-center gap-2 py-1";
+            lbl.className = "flex items-center justify-between gap-3 rounded border border-od-border px-3 py-2";
+            var left = document.createElement("span");
+            left.className = "flex items-center gap-2";
             var inp = document.createElement("input");
             inp.type = "radio";
             inp.name = "shipping_rate_id";
             inp.value = String(r.rate_id);
+            inp.setAttribute("data-od-rate-amount", String(r.amount_minor || 0));
             if (idx === 0) inp.checked = true;
-            var txt = document.createElement("span");
-            txt.textContent = r.label + " (" + r.amount_minor + ")";
-            lbl.appendChild(inp);
-            lbl.appendChild(txt);
+            var title = document.createElement("span");
+            title.textContent = r.label;
+            left.appendChild(inp);
+            left.appendChild(title);
+            var fee = document.createElement("span");
+            fee.className = "font-medium whitespace-nowrap tabular-nums";
+            fee.textContent = summaryCur ? formatMinor(r.amount_minor || 0, summaryCur) : String(r.amount_minor || 0);
+            lbl.appendChild(left);
+            lbl.appendChild(fee);
             ratesWrap.appendChild(lbl);
           });
+          syncSummaryTotals();
         } catch (err) {
           if (msgEl) msgEl.textContent = err.message;
         }
@@ -369,7 +400,7 @@
           card.className = "border rounded-lg p-4 space-y-2 mt-4";
           var h = document.createElement("h2");
           h.className = "font-semibold text-lg";
-          h.textContent = res.order_number + " — " + res.fulfillment_status + " / " + res.payment_status;
+          h.textContent = res.order_number + " — " + (res.fulfillment_status_label || res.fulfillment_status) + " / " + (res.payment_status_label || res.payment_status);
           var p1 = document.createElement("p");
           p1.textContent = res.customer_name + " (" + res.customer_phone + ")";
           var p2 = document.createElement("p");
@@ -414,7 +445,12 @@
         var ct = (resp.headers.get("content-type") || "").toLowerCase();
         if (!resp.ok) {
           var errTxt = await resp.text();
-          throw new Error(errTxt || ("HTTP " + resp.status));
+          var errMsg = errTxt || ("HTTP " + resp.status);
+          try {
+            var parsedErr = JSON.parse(errTxt);
+            if (parsedErr && parsedErr.error) errMsg = parsedErr.error;
+          } catch (_) {}
+          throw new Error(errMsg);
         }
         if (ct.indexOf("application/json") !== -1) {
           var data = await resp.json();
@@ -432,6 +468,7 @@
           a.remove();
           setTimeout(function () { URL.revokeObjectURL(dlUrl); }, 2000);
         }
+        if (msgEl) msgEl.textContent = btn.getAttribute("data-downloaded-text") || "Đã bắt đầu tải tệp xuống.";
       } catch (err) {
         if (msgEl) msgEl.textContent = err.message;
       } finally {
@@ -572,6 +609,33 @@
     });
   }
 
+  function initCopyButtons() {
+    document.addEventListener("click", async function (ev) {
+      var btn = ev.target.closest("[data-od-copy]");
+      if (!btn) return;
+      var text = btn.getAttribute("data-od-copy") || "";
+      if (!text) return;
+      try {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          await navigator.clipboard.writeText(text);
+        } else {
+          var ta = document.createElement("textarea");
+          ta.value = text;
+          ta.style.position = "fixed";
+          ta.style.opacity = "0";
+          document.body.appendChild(ta);
+          ta.select();
+          document.execCommand("copy");
+          ta.remove();
+        }
+        var orig = btn.getAttribute("data-orig-label") || btn.textContent;
+        btn.setAttribute("data-orig-label", orig);
+        btn.textContent = btn.getAttribute("data-copied-label") || "Đã chép!";
+        setTimeout(function () { btn.textContent = orig; }, 1800);
+      } catch (_) {}
+    });
+  }
+
   document.addEventListener("DOMContentLoaded", function () {
     document.querySelectorAll("[data-od-buy-box]").forEach(initBuyBox);
     initGalleries();
@@ -580,5 +644,6 @@
     initOrderLookupPage();
     initAccountPages();
     initDownloadButtons();
+    initCopyButtons();
   });
 })();

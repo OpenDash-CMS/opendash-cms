@@ -1,6 +1,14 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { __ } from '../../i18n/index.tsx';
-import { AdminBadge, AdminButton } from '../../components/AdminPrimitives.tsx';
+import { __, _x } from '../../i18n/index.tsx';
+import {
+  ADMIN_TOOLBAR_INPUT_CLASS,
+  ADMIN_TOOLBAR_SELECT_CLASS,
+  AdminBadge,
+  AdminButton,
+  AdminEmptyState,
+  AdminPageHeader,
+  AdminSubPanel,
+} from '../../components/AdminPrimitives.tsx';
 import {
   formatCommerceMoney,
   getCommerceSettings,
@@ -9,6 +17,13 @@ import {
   type OrderDto,
 } from '../../api/commerce.ts';
 import { exportOrdersCsvUrl } from '../../api/commercePhase2.ts';
+import {
+  formatAdminDateTime,
+  fulfillmentStatusLabel,
+  fulfillmentStatusTone,
+  paymentStatusLabel,
+  paymentStatusTone,
+} from './commerceLabels.ts';
 
 interface CommerceOrdersPageProps {
   isAdmin?: boolean;
@@ -61,36 +76,37 @@ export const CommerceOrdersPage: React.FC<CommerceOrdersPageProps> = ({
 
   return (
     <div className="space-y-5" data-testid="commerce-orders-page">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h2 className="text-xl font-semibold text-zinc-950">{__("Orders")}</h2>
-          <p className="text-sm text-zinc-600">{__("Review customer orders, payment status, and shipping fulfillment.")}</p>
-        </div>
-        {isAdmin && (
-          <a
-            href={exportOrdersCsvUrl}
-            className="inline-flex h-9 items-center rounded-md border border-zinc-300 bg-white px-3 text-sm font-medium text-zinc-700 hover:bg-zinc-50"
-            data-testid="orders-export-csv"
-          >
-            {__("Export Orders CSV")}
-          </a>
-        )}
-      </div>
+      <AdminPageHeader
+        eyebrow={__("Commerce")}
+        title={__("Orders")}
+        description={__("Review customer orders, payment status, and shipping fulfillment.")}
+        actions={
+          isAdmin ? (
+            <a
+              href={exportOrdersCsvUrl}
+              className="inline-flex h-9 items-center rounded-md border border-zinc-300 bg-white px-3 text-sm font-medium text-zinc-700 hover:bg-zinc-50"
+              data-testid="orders-export-csv"
+            >
+              {__("Export Orders CSV")}
+            </a>
+          ) : undefined
+        }
+      />
 
-      <div className="flex flex-wrap items-center gap-3 rounded-xl border border-zinc-200 bg-zinc-50/70 p-3">
+      <AdminSubPanel className="flex flex-wrap items-center gap-3 p-3">
         <input
           type="search"
           value={q}
           onChange={e => { setQ(e.target.value); setPage(1); }}
           placeholder={__("Search order #, name, phone, email…")}
           aria-label={__("Search orders")}
-          className="od-input h-9 min-w-[220px] flex-1 px-3 text-sm"
+          className={`${ADMIN_TOOLBAR_INPUT_CLASS} flex-1 sm:min-w-[220px]`}
         />
         <select
+          className={ADMIN_TOOLBAR_SELECT_CLASS}
           value={paymentStatus}
           onChange={e => { setPaymentStatus(e.target.value); setPage(1); }}
           aria-label={__("Filter by payment status")}
-          className="od-input h-9 px-3 text-sm"
         >
           <option value="">{__("All payments")}</option>
           <option value="unpaid">{__("Unpaid")}</option>
@@ -101,10 +117,10 @@ export const CommerceOrdersPage: React.FC<CommerceOrdersPageProps> = ({
           <option value="refunded">{__("Refunded")}</option>
         </select>
         <select
+          className={ADMIN_TOOLBAR_SELECT_CLASS}
           value={fulfillmentStatus}
           onChange={e => { setFulfillmentStatus(e.target.value); setPage(1); }}
           aria-label={__("Filter by fulfillment status")}
-          className="od-input h-9 px-3 text-sm"
         >
           <option value="">{__("All fulfillment")}</option>
           <option value="unfulfilled">{__("Unfulfilled")}</option>
@@ -114,20 +130,18 @@ export const CommerceOrdersPage: React.FC<CommerceOrdersPageProps> = ({
           <option value="cancelled">{__("Cancelled")}</option>
           <option value="returned">{__("Returned")}</option>
         </select>
-      </div>
+      </AdminSubPanel>
 
       {loading ? (
         <p className="text-sm text-zinc-500">{__("Loading orders…")}</p>
       ) : items.length === 0 ? (
-        <div className="rounded-xl border border-dashed border-zinc-300 p-8 text-center text-sm text-zinc-600">
-          {__("No orders found.")}
-        </div>
+        <AdminEmptyState>{__("No orders found.")}</AdminEmptyState>
       ) : (
-        <div className="overflow-x-auto rounded-xl border border-zinc-200 bg-white">
+        <div className="overflow-x-auto rounded-lg border border-zinc-200 bg-white">
           <table className="w-full min-w-[640px] text-left text-sm">
             <thead className="border-b border-zinc-200 bg-zinc-50 text-xs uppercase text-zinc-500">
               <tr>
-                <th className="px-4 py-3">{__("Order")}</th>
+                <th className="px-4 py-3">{_x("Order", "commerce")}</th>
                 <th className="px-4 py-3">{__("Customer")}</th>
                 <th className="px-4 py-3">{__("Payment")}</th>
                 <th className="px-4 py-3">{__("Fulfillment")}</th>
@@ -139,13 +153,9 @@ export const CommerceOrdersPage: React.FC<CommerceOrdersPageProps> = ({
               {items.map(o => {
                 const detailHash = `#/commerce/orders/${o.id}`;
                 const custName = o.customer_name;
-                const payTone = o.payment_status === 'paid' ? 'success' : o.payment_status === 'failed' ? 'danger' : 'warning';
-                const fulTone = o.fulfillment_status === 'delivered' ? 'success' : o.fulfillment_status === 'cancelled' ? 'danger' : 'neutral';
-                const payText = o.payment_status;
-                const fulText = o.fulfillment_status;
                 return (
                   <tr key={o.id} className="hover:bg-zinc-50/70">
-                    <td className="px-4 py-3 font-mono font-semibold">
+                    <td className="px-4 py-3 font-mono font-semibold whitespace-nowrap">
                       <a href={detailHash} onClick={e => { e.preventDefault(); onNavigateHash(detailHash); }} className="text-od-accent hover:underline">
                         {o.order_number}
                       </a>
@@ -154,10 +164,10 @@ export const CommerceOrdersPage: React.FC<CommerceOrdersPageProps> = ({
                       <div className="font-medium text-zinc-900">{custName}</div>
                       <div className="text-xs text-zinc-500">{o.customer_phone}</div>
                     </td>
-                    <td className="px-4 py-3"><AdminBadge tone={payTone}>{payText}</AdminBadge></td>
-                    <td className="px-4 py-3"><AdminBadge tone={fulTone}>{fulText}</AdminBadge></td>
-                    <td className="px-4 py-3 text-right font-semibold text-zinc-900">{formatCommerceMoney(o.total_minor, currency)}</td>
-                    <td className="px-4 py-3 text-right text-xs text-zinc-500">{o.created_at.slice(0, 10)}</td>
+                    <td className="px-4 py-3 whitespace-nowrap"><AdminBadge tone={paymentStatusTone(o.payment_status)}>{paymentStatusLabel(o.payment_status)}</AdminBadge></td>
+                    <td className="px-4 py-3 whitespace-nowrap"><AdminBadge tone={fulfillmentStatusTone(o.fulfillment_status)}>{fulfillmentStatusLabel(o.fulfillment_status)}</AdminBadge></td>
+                    <td className="px-4 py-3 text-right font-semibold text-zinc-900 whitespace-nowrap tabular-nums">{formatCommerceMoney(o.total_minor, currency)}</td>
+                    <td className="px-4 py-3 text-right text-xs text-zinc-500 whitespace-nowrap" title={o.created_at}>{formatAdminDateTime(o.created_at)}</td>
                   </tr>
                 );
               })}

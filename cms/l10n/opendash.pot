@@ -35761,6 +35761,14 @@ msgstr ""
 msgid "City/Province is required (max 120 characters)."
 msgstr ""
 
+#: error:commerce.shipping_address_too_long
+msgid "Shipping address must be at most 200 characters."
+msgstr ""
+
+#: error:commerce.shipping_city_too_long
+msgid "City/Province must be at most 120 characters."
+msgstr ""
+
 #: error:commerce.invalid_country_iso2
 msgid "Invalid 2-letter ISO country code."
 msgstr ""
@@ -36947,4 +36955,107 @@ msgid "Vertical Rhythm"
 msgstr ""
 
 msgid "Wide (56rem)"
+msgstr ""
+
+msgid "Percentage (%)"
+msgstr ""
+
+msgid "Fixed amount ({{currency}})"
+msgstr ""
+
+msgid "Discount (%)"
+msgstr ""
+
+msgid "Discount amount ({{currency}})"
+msgstr ""
+
+msgid "Min order subtotal ({{currency}})"
+msgstr ""
+
+msgid "No tracked variants match this filter."
+msgstr ""
+
+msgid "Net Paid"
+msgstr ""
+
+msgid "Order email queued (delivery depends on configured Email settings)."
+msgstr ""
+
+msgid "Ward / District"
+msgstr ""
+
+msgid "Refund amount ({{currency}}, max {{max}})"
+msgstr ""
+
+msgctxt "commerce"
+msgid "Order"
+msgstr ""
+
+msgid "Download sample CSV"
+msgstr ""
+
+msgid "Choose CSV file"
+msgstr ""
+
+msgid "Tax rate (%)"
+msgstr ""
+
+msgid "Fee ({{currency}})"
+msgstr ""
+
+msgid "Min order ({{currency}})"
+msgstr ""
+
+msgctxt "commerce_status"
+msgid "unpaid"
+msgstr ""
+
+msgctxt "commerce_status"
+msgid "pending"
+msgstr ""
+
+msgctxt "commerce_status"
+msgid "paid"
+msgstr ""
+
+msgctxt "commerce_status"
+msgid "partially_refunded"
+msgstr ""
+
+msgctxt "commerce_status"
+msgid "refunded"
+msgstr ""
+
+msgctxt "commerce_status"
+msgid "failed"
+msgstr ""
+
+msgctxt "commerce_status"
+msgid "unfulfilled"
+msgstr ""
+
+msgctxt "commerce_status"
+msgid "processing"
+msgstr ""
+
+msgctxt "commerce_status"
+msgid "shipped"
+msgstr ""
+
+msgctxt "commerce_status"
+msgid "delivered"
+msgstr ""
+
+msgctxt "commerce_status"
+msgid "cancelled"
+msgstr ""
+
+msgctxt "commerce_status"
+msgid "returned"
+msgstr ""
+
+msgid "Percentage"
+msgstr ""
+
+msgid "Fixed amount"
 msgstr ""

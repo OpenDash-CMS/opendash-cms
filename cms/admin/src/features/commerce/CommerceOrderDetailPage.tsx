@@ -10,9 +10,24 @@ import {
   type OrderDetail,
   type PaymentAction,
 } from '../../api/commerce.ts';
-import { AdminButton } from '../../components/AdminPrimitives.tsx';
+import {
+  ADMIN_CHECKBOX_CLASS,
+  ADMIN_CONTROL_CLASS,
+  AdminBadge,
+  AdminButton,
+  AdminSubPanel,
+} from '../../components/AdminPrimitives.tsx';
 import { mediaThumbnailUrl } from '../../api/media.ts';
 import { CommerceOrderOpsPanels } from './CommerceOrderOpsPanels.tsx';
+import {
+  formatAdminDateTime,
+  fulfillmentStatusInline,
+  fulfillmentStatusLabel,
+  fulfillmentStatusTone,
+  paymentStatusInline,
+  paymentStatusLabel,
+  paymentStatusTone,
+} from './commerceLabels.ts';
 
 interface CommerceOrderDetailPageProps {
   orderId: number;
@@ -66,7 +81,7 @@ export const CommerceOrderDetailPage: React.FC<CommerceOrderDetailPageProps> = (
     return <p className="text-sm text-zinc-500">{__("Loading order details…")}</p>;
   }
 
-  const { order, items, events, currency, vietqr_svg, bank_transfer } = detail;
+  const { order, items, events, currency, vietqr_svg, bank_transfer, refunded_minor = 0 } = detail;
   const alreadyRestocked = events.some(
     ev => ev.event_type === 'fulfillment_changed' && Boolean((ev.meta_json as Record<string, unknown> | null)?.restocked),
   );
@@ -74,7 +89,9 @@ export const CommerceOrderDetailPage: React.FC<CommerceOrderDetailPageProps> = (
   const custName = order.customer_name;
   const custPhone = order.customer_phone;
   const addrLine = String(order.shipping_address.address_line1 ?? '');
+  const addrWard = String(order.shipping_address.ward_or_district ?? '');
   const addrCity = String(order.shipping_address.city_or_province ?? '');
+  const netPaidMinor = Math.max(0, order.total_minor - refunded_minor);
 
   const handleFulfillment = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -144,46 +161,42 @@ export const CommerceOrderDetailPage: React.FC<CommerceOrderDetailPageProps> = (
           >
             {__("← Back to Orders")}
           </AdminButton>
-          <h2 className="mt-1 text-xl font-bold text-zinc-950">{order.order_number}</h2>
+          <div className="mt-1 flex flex-wrap items-center gap-2">
+            <h2 className="text-2xl font-bold tracking-tight text-zinc-950">{order.order_number}</h2>
+            <AdminBadge tone={paymentStatusTone(order.payment_status)}>{paymentStatusLabel(order.payment_status)}</AdminBadge>
+            <AdminBadge tone={fulfillmentStatusTone(order.fulfillment_status)}>{fulfillmentStatusLabel(order.fulfillment_status)}</AdminBadge>
+          </div>
           <p className="text-xs text-zinc-500">
             {__("Created {{date}} · Payment: {{pay}} · Fulfillment: {{ful}}", {
-              date: order.created_at,
-              pay: order.payment_status,
-              ful: order.fulfillment_status,
+              date: formatAdminDateTime(order.created_at),
+              pay: paymentStatusInline(order.payment_status),
+              ful: fulfillmentStatusInline(order.fulfillment_status),
             })}
           </p>
         </div>
         {isAdmin && (
           <div className="flex flex-wrap gap-2">
             {(order.payment_status === 'unpaid' || order.payment_status === 'pending' || order.payment_status === 'failed') && (
-              <button
-                type="button"
-                disabled={busy || !csrfToken}
+              <AdminButton
+                variant="primary"
+                size="sm"
+                loading={busy}
+                disabled={!csrfToken}
                 data-testid="order-mark-paid"
                 onClick={() => void handlePayment('mark_paid')}
-                className="rounded-md bg-emerald-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-emerald-700 disabled:opacity-50"
               >
                 {__("Mark Paid")}
-              </button>
+              </AdminButton>
             )}
             {(order.payment_status === 'unpaid' || order.payment_status === 'pending') && (
-              <button
-                type="button"
-                disabled={busy || !csrfToken}
+              <AdminButton
+                variant="danger"
+                size="sm"
+                loading={busy}
+                disabled={!csrfToken}
                 onClick={() => void handlePayment('mark_failed')}
-                className="rounded-md border border-rose-300 px-3.5 py-2 text-xs font-semibold text-rose-700"
               >
                 {__("Mark Failed")}
-              </button>
-            )}
-            {(order.payment_status === 'paid' || order.payment_status === 'partially_refunded') && (
-              <AdminButton
-                variant="secondary"
-                size="sm"
-                disabled={busy || !csrfToken}
-                onClick={() => void handlePayment('mark_refunded')}
-              >
-                {__("Mark Refunded")}
               </AdminButton>
             )}
           </div>
@@ -200,11 +213,12 @@ export const CommerceOrderDetailPage: React.FC<CommerceOrderDetailPageProps> = (
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
         <div className="space-y-6 lg:col-span-8">
-          <section className="rounded-xl border border-zinc-200 bg-white p-5 space-y-3">
+          <section className="border-t border-zinc-200 pt-5 space-y-3">
             <h3 className="text-sm font-semibold text-zinc-900">{__("Order Items")}</h3>
-            <div className="divide-y divide-zinc-100 text-sm">
+            <div className="divide-y divide-zinc-100 rounded-lg border border-zinc-200 bg-white px-4 text-sm">
               {items.map(it => {
                 const itTitle = it.product_title_snapshot;
+                const showVariant = it.variant_title_snapshot && it.variant_title_snapshot !== 'Default';
                 return (
                   <div key={it.id} className="flex items-center justify-between gap-3 py-2.5">
                     <div className="flex items-center gap-3 min-w-0">
@@ -218,36 +232,42 @@ export const CommerceOrderDetailPage: React.FC<CommerceOrderDetailPageProps> = (
                       <div className="min-w-0">
                         <div className="font-medium text-zinc-900 truncate">{itTitle}</div>
                         <div className="text-xs text-zinc-500">
-                          {it.variant_title_snapshot ?? ''} {it.sku_snapshot ?? ''} × {it.qty}
+                          {showVariant ? `${it.variant_title_snapshot} ` : ''}{it.sku_snapshot ?? ''} × {it.qty}
                         </div>
                       </div>
                     </div>
-                    <div className="font-semibold text-zinc-900 shrink-0">
+                    <div className="font-semibold text-zinc-900 shrink-0 tabular-nums">
                       {formatCommerceMoney(it.line_total_minor, currency)}
                     </div>
                   </div>
                 );
               })}
             </div>
-            <dl className="space-y-1 border-t border-zinc-200 pt-3 text-sm">
-              <div className="flex justify-between"><dt>{__("Subtotal")}</dt><dd>{formatCommerceMoney(order.subtotal_minor, currency)}</dd></div>
-              {order.discount_minor > 0 && <div className="flex justify-between"><dt>{__("Discount")}</dt><dd>-{formatCommerceMoney(order.discount_minor, currency)}</dd></div>}
-              <div className="flex justify-between"><dt>{__("Shipping")}</dt><dd>{formatCommerceMoney(order.shipping_minor, currency)}</dd></div>
-              {order.tax_minor > 0 && <div className="flex justify-between"><dt>{__("Tax")}</dt><dd>{formatCommerceMoney(order.tax_minor, currency)}</dd></div>}
-              <div className="flex justify-between border-t border-zinc-200 pt-2 text-base font-bold"><dt>{__("Total")}</dt><dd>{formatCommerceMoney(order.total_minor, currency)}</dd></div>
+            <dl className="space-y-1 pt-2 text-sm">
+              <div className="flex justify-between"><dt>{__("Subtotal")}</dt><dd className="tabular-nums">{formatCommerceMoney(order.subtotal_minor, currency)}</dd></div>
+              {order.discount_minor > 0 && <div className="flex justify-between"><dt>{__("Discount")}</dt><dd className="tabular-nums">-{formatCommerceMoney(order.discount_minor, currency)}</dd></div>}
+              <div className="flex justify-between"><dt>{__("Shipping")}</dt><dd className="tabular-nums">{formatCommerceMoney(order.shipping_minor, currency)}</dd></div>
+              {order.tax_minor > 0 && <div className="flex justify-between"><dt>{__("Tax")}</dt><dd className="tabular-nums">{formatCommerceMoney(order.tax_minor, currency)}</dd></div>}
+              <div className="flex justify-between border-t border-zinc-200 pt-2 text-base font-bold"><dt>{__("Total")}</dt><dd className="tabular-nums">{formatCommerceMoney(order.total_minor, currency)}</dd></div>
+              {refunded_minor > 0 && (
+                <>
+                  <div className="flex justify-between text-rose-700"><dt>{__("Refunded")}</dt><dd className="tabular-nums">-{formatCommerceMoney(refunded_minor, currency)}</dd></div>
+                  <div className="flex justify-between font-semibold text-zinc-950"><dt>{__("Net Paid")}</dt><dd className="tabular-nums">{formatCommerceMoney(netPaidMinor, currency)}</dd></div>
+                </>
+              )}
             </dl>
           </section>
 
-          <section className="rounded-xl border border-zinc-200 bg-white p-5 space-y-3">
+          <section className="border-t border-zinc-200 pt-5 space-y-3">
             <h3 className="text-sm font-semibold text-zinc-900">{__("Fulfillment")}</h3>
             <form onSubmit={e => void handleFulfillment(e)} className="grid grid-cols-1 gap-3 sm:grid-cols-3">
               <label className="flex flex-col gap-1 text-xs font-medium text-zinc-700">
                 <span>{__("Next status")}</span>
                 <select
+                  className={ADMIN_CONTROL_CLASS}
                   value={nextFulfillment}
                   onChange={e => setNextFulfillment(e.target.value as FulfillmentStatus)}
                   data-testid="order-fulfillment-select"
-                  className="h-9 rounded-md border border-zinc-300 px-3 text-sm"
                 >
                   <option value="processing">{__("Processing")}</option>
                   <option value="shipped">{__("Shipped")}</option>
@@ -263,7 +283,7 @@ export const CommerceOrderDetailPage: React.FC<CommerceOrderDetailPageProps> = (
                   value={trackingNumber}
                   onChange={e => setTrackingNumber(e.target.value)}
                   data-testid="order-tracking-number"
-                  className="h-9 rounded-md border border-zinc-300 px-3 text-sm"
+                  className={ADMIN_CONTROL_CLASS}
                 />
               </label>
               <label className="flex flex-col gap-1 text-xs font-medium text-zinc-700">
@@ -272,13 +292,14 @@ export const CommerceOrderDetailPage: React.FC<CommerceOrderDetailPageProps> = (
                   type="url"
                   value={trackingUrl}
                   onChange={e => setTrackingUrl(e.target.value)}
-                  className="h-9 rounded-md border border-zinc-300 px-3 text-sm"
+                  className={ADMIN_CONTROL_CLASS}
                 />
               </label>
               {(nextFulfillment === 'cancelled' || nextFulfillment === 'returned') && (
                 <label className="flex items-center gap-2 text-xs text-zinc-700 sm:col-span-3">
                   <input
                     type="checkbox"
+                    className={ADMIN_CHECKBOX_CLASS}
                     checked={alreadyRestocked || restock}
                     disabled={alreadyRestocked}
                     onChange={e => setRestock(e.target.checked)}
@@ -287,27 +308,29 @@ export const CommerceOrderDetailPage: React.FC<CommerceOrderDetailPageProps> = (
                 </label>
               )}
               <div className="sm:col-span-3">
-                <button
+                <AdminButton
                   type="submit"
-                  disabled={busy || !csrfToken}
+                  variant="primary"
+                  size="md"
+                  loading={busy}
+                  disabled={!csrfToken}
                   data-testid="order-fulfillment-submit"
-                  className="inline-flex h-9 items-center rounded-md bg-od-accent px-4 text-sm font-medium text-white hover:bg-od-accent-hover disabled:opacity-50"
                 >
                   {__("Update Fulfillment")}
-                </button>
+                </AdminButton>
               </div>
             </form>
           </section>
 
-          <section className="rounded-xl border border-zinc-200 bg-white p-5 space-y-3">
+          <section className="border-t border-zinc-200 pt-5 space-y-3">
             <h3 className="text-sm font-semibold text-zinc-900">{__("Order Timeline & Internal Notes")}</h3>
             <form onSubmit={e => void handleSaveNote(e)} className="space-y-3">
               <textarea
                 rows={2}
+                className="w-full rounded-md border border-zinc-300 bg-white p-2.5 text-sm text-zinc-900 focus:border-od-accent focus:outline-none"
                 value={internalNote}
                 onChange={e => setInternalNote(e.target.value)}
                 placeholder={__("Internal note pinned to this order…")}
-                className="w-full rounded-md border border-zinc-300 p-2.5 text-sm"
               />
               <div className="flex gap-2">
                 <input
@@ -315,15 +338,17 @@ export const CommerceOrderDetailPage: React.FC<CommerceOrderDetailPageProps> = (
                   value={noteText}
                   onChange={e => setNoteText(e.target.value)}
                   placeholder={__("Add timeline log message…")}
-                  className="h-9 flex-1 rounded-md border border-zinc-300 px-3 text-sm"
+                  className={`${ADMIN_CONTROL_CLASS} flex-1`}
                 />
-                <button
+                <AdminButton
                   type="submit"
-                  disabled={busy || !csrfToken}
-                  className="rounded-md border border-zinc-300 px-3.5 text-sm font-medium text-zinc-800"
+                  variant="secondary"
+                  size="md"
+                  loading={busy}
+                  disabled={!csrfToken}
                 >
                   {__("Save Note")}
-                </button>
+                </AdminButton>
               </div>
             </form>
             <ul className="divide-y divide-zinc-100 text-xs">
@@ -333,7 +358,7 @@ export const CommerceOrderDetailPage: React.FC<CommerceOrderDetailPageProps> = (
                   <li key={ev.id} className="py-2">
                     <span className="font-semibold text-zinc-900">{ev.actor_label}</span>
                     <span className="mx-1.5 text-zinc-400">·</span>
-                    <span className="text-zinc-500">{ev.created_at}</span>
+                    <span className="text-zinc-500" title={ev.created_at}>{formatAdminDateTime(ev.created_at)}</span>
                     <p className="mt-0.5 text-zinc-700">{evMsg}</p>
                   </li>
                 );
@@ -343,28 +368,30 @@ export const CommerceOrderDetailPage: React.FC<CommerceOrderDetailPageProps> = (
         </div>
 
         <aside className="space-y-4 lg:col-span-4">
-          <section className="rounded-xl border border-zinc-200 bg-white p-5 space-y-2 text-sm">
+          <AdminSubPanel as="section" className="space-y-2 text-sm">
             <h3 className="font-semibold text-zinc-900">{__("Customer & Shipping")}</h3>
             <p className="font-medium text-zinc-900">{custName}</p>
             <p className="text-zinc-600">{custPhone}</p>
             {order.customer_email && <p className="text-zinc-600">{order.customer_email}</p>}
-            <p className="pt-1 text-zinc-700">{addrLine}</p>
-            <p className="text-zinc-700">{addrCity}</p>
-            {order.customer_note && (
-              <p className="rounded bg-zinc-50 p-2 text-xs text-zinc-700">{order.customer_note}</p>
+            {addrLine && <p className="pt-1 text-zinc-700">{addrLine}</p>}
+            {(addrWard || addrCity) && (
+              <p className="text-zinc-700">{[addrWard, addrCity].filter(Boolean).join(', ')}</p>
             )}
-          </section>
+            {order.customer_note && (
+              <p className="rounded bg-white border border-zinc-200 p-2 text-xs text-zinc-700">{order.customer_note}</p>
+            )}
+          </AdminSubPanel>
 
           {bank_transfer && qrSrc && (
-            <section className="rounded-xl border border-zinc-200 bg-white p-5 space-y-3 text-sm">
+            <AdminSubPanel as="section" className="space-y-3 text-sm">
               <h3 className="font-semibold text-zinc-900">{__("VietQR Transfer Preview")}</h3>
-              <img src={qrSrc} alt={__("VietQR payment code")} className="mx-auto h-44 w-44 rounded border border-zinc-200" />
+              <img src={qrSrc} alt={__("VietQR payment code")} className="mx-auto h-44 w-44 rounded border border-zinc-200 bg-white" />
               <div className="text-xs text-zinc-600 space-y-1">
                 <p>{bank_transfer.bank_name} ({bank_transfer.bank_bin})</p>
                 <p>{bank_transfer.account_number} — {bank_transfer.account_name}</p>
                 <p className="font-mono font-semibold text-zinc-900">{bank_transfer.transfer_note}</p>
               </div>
-            </section>
+            </AdminSubPanel>
           )}
         </aside>
       </div>

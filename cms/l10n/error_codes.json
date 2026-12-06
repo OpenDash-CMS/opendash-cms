@@ -21351,6 +21351,16 @@
       "City/Province is required (max 120 characters)."
     ],
     [
+      "commerce.shipping_address_too_long",
+      "Địa chỉ giao hàng tối đa 200 ký tự.",
+      "Shipping address must be at most 200 characters."
+    ],
+    [
+      "commerce.shipping_city_too_long",
+      "Tỉnh/Thành phố tối đa 120 ký tự.",
+      "City/Province must be at most 120 characters."
+    ],
+    [
       "commerce.invalid_country_iso2",
       "Mã quốc gia ISO 2 ký tự không hợp lệ.",
       "Invalid 2-letter ISO country code."

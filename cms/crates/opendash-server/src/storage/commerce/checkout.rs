@@ -24,6 +24,7 @@ struct ValidatedCheckoutArgs {
     customer_name: String,
     customer_phone: String,
     customer_email: Option<String>,
+    shipping_address: opendash_core::commerce::ShippingAddressInput,
     shipping_address_json: String,
     billing_address_json: Option<String>,
     country_code: String,
@@ -71,7 +72,7 @@ fn prepare_checkout_args(
     };
     input
         .shipping_address
-        .normalize_and_validate(&customer_name, &customer_phone)
+        .normalize_optional_for_checkout(&customer_name, &customer_phone)
         .map_err(ApiError::unprocessable)?;
     if let Some(ref mut billing) = input.billing_address {
         billing
@@ -115,15 +116,17 @@ fn prepare_checkout_args(
     });
     let checkout_payload_hash = hash_token(&serde_json::to_string(&payload_canon)?);
 
+    let country_code = input.shipping_address.country_code.clone();
     Ok(ValidatedCheckoutArgs {
         idempotency_scope_hash,
         checkout_payload_hash,
         customer_name,
         customer_phone,
         customer_email,
+        shipping_address: input.shipping_address,
         shipping_address_json,
         billing_address_json,
-        country_code: input.shipping_address.country_code,
+        country_code,
         shipping_rate_id: input.shipping_rate_id,
         payment_method,
         customer_note,
@@ -267,6 +270,11 @@ pub async fn execute_checkout(
 
         let pre_calc = calculate_cart_totals(&line_inputs, coupon_resolved.as_ref().map(|(_, s)| s), None, &settings.tax)
             .map_err(ApiError::unprocessable)?;
+        if pre_calc.requires_shipping {
+            args.shipping_address
+                .require_physical_fields()
+                .map_err(ApiError::unprocessable)?;
+        }
         let free_ship = coupon_resolved.as_ref().is_some_and(|(_, d)| d.kind == DiscountKind::FreeShipping);
         let (selected_rate_spec, shipping_label) = if !pre_calc.requires_shipping {
             (None, "Digital / No shipping".to_owned())

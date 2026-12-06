@@ -1,6 +1,11 @@
 import React, { useState } from 'react';
 import { __ } from '../../i18n/index.tsx';
-import { AdminButton } from '../../components/AdminPrimitives.tsx';
+import {
+  ADMIN_CHECKBOX_CLASS,
+  ADMIN_CONTROL_CLASS,
+  ADMIN_TOOLBAR_SELECT_CLASS,
+  AdminButton,
+} from '../../components/AdminPrimitives.tsx';
 import type { CurrencyConfig, ProductCommerceInput, ProductKind } from '../../api/commerce.ts';
 import { mediaThumbnailUrl } from '../../api/media.ts';
 import { MediaPicker } from '../media/MediaPicker.tsx';
@@ -75,7 +80,7 @@ export const ProductCommerceCard: React.FC<ProductCommerceCardProps> = ({
   };
 
   return (
-    <section className="rounded-xl border border-zinc-200 bg-white p-5 space-y-5 shadow-2xs" data-testid="product-commerce-card">
+    <section className="rounded-xl border border-zinc-200 bg-white p-5 space-y-5" data-testid="product-commerce-card">
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-zinc-200 pb-3">
         <div>
           <h3 className="text-sm font-semibold text-zinc-950">{__("Pricing, Variants & Inventory")}</h3>
@@ -84,11 +89,11 @@ export const ProductCommerceCard: React.FC<ProductCommerceCardProps> = ({
         <label className="flex items-center gap-2 text-xs font-medium text-zinc-700">
           <span>{__("Product Type")}</span>
           <select
+            className={ADMIN_TOOLBAR_SELECT_CLASS}
             disabled={disabled}
             value={value.product_kind}
             onChange={e => handleKindChange(e.target.value as ProductKind)}
             data-testid="commerce-product-kind"
-            className="h-8 rounded-md border border-zinc-300 bg-white px-2.5 text-sm"
           >
             <option value="simple">{__("Simple product")}</option>
             <option value="variable">{__("Variable product")}</option>
@@ -107,7 +112,7 @@ export const ProductCommerceCard: React.FC<ProductCommerceCardProps> = ({
               value={primary.price_minor}
               onChange={e => patchSimple({ price_minor: Number(e.target.value) || 0 })}
               data-testid="commerce-simple-price"
-              className="h-9 rounded-md border border-zinc-300 px-3 text-sm"
+              className={ADMIN_CONTROL_CLASS}
             />
           </label>
           <label className="flex flex-col gap-1 text-xs font-medium text-zinc-700">
@@ -118,7 +123,7 @@ export const ProductCommerceCard: React.FC<ProductCommerceCardProps> = ({
               disabled={disabled}
               value={primary.compare_at_minor ?? ''}
               onChange={e => patchSimple({ compare_at_minor: e.target.value ? Number(e.target.value) : null })}
-              className="h-9 rounded-md border border-zinc-300 px-3 text-sm"
+              className={ADMIN_CONTROL_CLASS}
             />
           </label>
           <label className="flex flex-col gap-1 text-xs font-medium text-zinc-700">
@@ -129,7 +134,7 @@ export const ProductCommerceCard: React.FC<ProductCommerceCardProps> = ({
               value={primary.sku ?? ''}
               onChange={e => patchSimple({ sku: e.target.value || null })}
               data-testid="commerce-simple-sku"
-              className="h-9 rounded-md border border-zinc-300 px-3 text-sm"
+              className={ADMIN_CONTROL_CLASS}
             />
           </label>
           <label className="flex flex-col gap-1 text-xs font-medium text-zinc-700">
@@ -141,12 +146,13 @@ export const ProductCommerceCard: React.FC<ProductCommerceCardProps> = ({
               value={primary.stock_qty}
               onChange={e => patchSimple({ stock_qty: Number(e.target.value) || 0 })}
               data-testid="commerce-simple-stock"
-              className="h-9 rounded-md border border-zinc-300 px-3 text-sm disabled:bg-zinc-100"
+              className={ADMIN_CONTROL_CLASS}
             />
           </label>
           <label className="flex items-center gap-2 pt-5 text-sm text-zinc-800">
             <input
               type="checkbox"
+              className={ADMIN_CHECKBOX_CLASS}
               disabled={disabled}
               checked={primary.track_inventory}
               onChange={e => patchSimple({ track_inventory: e.target.checked })}
@@ -169,6 +175,7 @@ export const ProductCommerceCard: React.FC<ProductCommerceCardProps> = ({
         <label className="flex items-center gap-2 text-sm text-zinc-800">
           <input
             type="checkbox"
+            className={ADMIN_CHECKBOX_CLASS}
             disabled={disabled}
             checked={value.taxable}
             onChange={e => onChange({ ...value, taxable: e.target.checked })}
@@ -178,6 +185,7 @@ export const ProductCommerceCard: React.FC<ProductCommerceCardProps> = ({
         <label className="flex items-center gap-2 text-sm text-zinc-800">
           <input
             type="checkbox"
+            className={ADMIN_CHECKBOX_CLASS}
             disabled={disabled}
             checked={value.requires_shipping}
             onChange={e => onChange({ ...value, requires_shipping: e.target.checked })}
@@ -192,7 +200,7 @@ export const ProductCommerceCard: React.FC<ProductCommerceCardProps> = ({
             disabled={disabled}
             value={value.weight_grams}
             onChange={e => onChange({ ...value, weight_grams: Number(e.target.value) || 0 })}
-            className="h-8 rounded-md border border-zinc-300 px-3 text-sm"
+            className={ADMIN_CONTROL_CLASS}
           />
         </label>
       </div>
@@ -224,6 +232,7 @@ export const ProductCommerceCard: React.FC<ProductCommerceCardProps> = ({
         entryId={entryId}
         csrfToken={csrfToken}
         disabled={disabled}
+        requiresShipping={value.requires_shipping}
         onApiError={onApiError}
       />
 

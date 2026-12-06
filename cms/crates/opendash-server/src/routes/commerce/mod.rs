@@ -12,6 +12,7 @@ pub mod public_downloads;
 pub mod public_storefront;
 pub mod rate_limit;
 pub(crate) mod storefront_context;
+pub(crate) mod storefront_labels;
 pub(crate) mod storefront_taxonomy;
 
 pub use rate_limit::CommerceRateLimiter;

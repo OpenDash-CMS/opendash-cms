@@ -196,6 +196,15 @@ impl ShippingAddressInput {
         fallback_name: &str,
         fallback_phone: &str,
     ) -> Result<(), &'static str> {
+        self.normalize_optional_for_checkout(fallback_name, fallback_phone)?;
+        self.require_physical_fields()
+    }
+
+    pub fn normalize_optional_for_checkout(
+        &mut self,
+        fallback_name: &str,
+        fallback_phone: &str,
+    ) -> Result<(), &'static str> {
         self.recipient_name = if self.recipient_name.trim().is_empty() {
             fallback_name.trim().to_owned()
         } else {
@@ -211,14 +220,19 @@ impl ShippingAddressInput {
         };
         self.phone = normalize_phone(raw_phone)?;
         self.address_line1 = self.address_line1.trim().to_owned();
-        if self.address_line1.is_empty() || self.address_line1.chars().count() > 200 {
-            return Err("Địa chỉ giao hàng bắt buộc (tối đa 200 ký tự).");
+        if self.address_line1.chars().count() > 200 {
+            return Err("Địa chỉ giao hàng tối đa 200 ký tự.");
         }
         self.city_or_province = self.city_or_province.trim().to_owned();
-        if self.city_or_province.is_empty() || self.city_or_province.chars().count() > 120 {
-            return Err("Tỉnh/Thành phố bắt buộc (tối đa 120 ký tự).");
+        if self.city_or_province.chars().count() > 120 {
+            return Err("Tỉnh/Thành phố tối đa 120 ký tự.");
         }
-        let cc = self.country_code.trim().to_ascii_uppercase();
+        let cc_raw = self.country_code.trim();
+        let cc = if cc_raw.is_empty() {
+            "VN".to_owned()
+        } else {
+            cc_raw.to_ascii_uppercase()
+        };
         if cc.len() != 2 || !cc.bytes().all(|b| b.is_ascii_uppercase()) {
             return Err("Mã quốc gia ISO 2 ký tự không hợp lệ.");
         }
@@ -241,6 +255,16 @@ impl ShippingAddressInput {
             .map(str::trim)
             .filter(|s| !s.is_empty())
             .map(str::to_owned);
+        Ok(())
+    }
+
+    pub fn require_physical_fields(&self) -> Result<(), &'static str> {
+        if self.address_line1.is_empty() || self.address_line1.chars().count() > 200 {
+            return Err("Địa chỉ giao hàng bắt buộc (tối đa 200 ký tự).");
+        }
+        if self.city_or_province.is_empty() || self.city_or_province.chars().count() > 120 {
+            return Err("Tỉnh/Thành phố bắt buộc (tối đa 120 ký tự).");
+        }
         Ok(())
     }
 }

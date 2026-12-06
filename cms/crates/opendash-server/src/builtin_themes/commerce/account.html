@@ -1,9 +1,10 @@
 <section class="od-commerce-account space-y-6" data-od-account-page="account">
   <header class="flex flex-wrap items-center justify-between gap-4 border-b border-od-border pb-4">
     <h1 class="text-3xl font-bold">{{ commerce.page_title }}</h1>
-    <nav class="flex gap-4 text-sm">
+    <nav class="flex flex-wrap items-center gap-4 text-sm">
       <a href="{{ commerce.account_orders_url }}" class="underline">{{ commerce.labels.account_orders }}</a>
       <a href="{{ commerce.shop_url }}" class="underline">{{ commerce.labels.continue_shopping }}</a>
+      <a href="{{ commerce.cart_url }}" class="underline">{{ commerce.labels.cart }} (<span data-od-cart-badge-count>{{ commerce.cart.item_count }}</span>)</a>
     </nav>
   </header>
 
@@ -23,7 +24,7 @@
           <input type="text" name="display_name" required value="{{ commerce.customer.display_name }}" class="rounded border border-od-border px-3 py-2">
         </label>
         <p data-od-profile-msg class="text-sm"></p>
-        <button type="submit" class="rounded bg-od-primary px-4 py-2 text-sm font-medium text-white">{{ commerce.labels.save_address }}</button>
+        <button type="submit" class="rounded bg-od-primary px-4 py-2 text-sm font-medium text-white">{{ commerce.labels.save_profile }}</button>
       </form>
     </div>
 
@@ -71,7 +72,7 @@
     <form data-od-customer-login class="space-y-3 rounded-lg border border-od-border p-5">
       <h2 class="text-lg font-semibold">{{ commerce.labels.sign_in }}</h2>
       <label class="flex flex-col gap-1 text-sm"><span>{{ commerce.labels.email }}</span><input type="email" name="email" required class="rounded border border-od-border px-3 py-2"></label>
-      <label class="flex flex-col gap-1 text-sm"><span>Mật khẩu</span><input type="password" name="password" required class="rounded border border-od-border px-3 py-2"></label>
+      <label class="flex flex-col gap-1 text-sm"><span>{{ commerce.labels.password }}</span><input type="password" name="password" required class="rounded border border-od-border px-3 py-2"></label>
       <p data-od-login-msg class="text-sm"></p>
       <button type="submit" data-testid="account-login-submit" class="rounded bg-od-primary px-4 py-2 text-sm font-medium text-white">{{ commerce.labels.sign_in }}</button>
     </form>
@@ -80,7 +81,7 @@
       <h2 class="text-lg font-semibold">{{ commerce.labels.register }}</h2>
       <label class="flex flex-col gap-1 text-sm"><span>{{ commerce.labels.full_name }}</span><input type="text" name="display_name" required class="rounded border border-od-border px-3 py-2"></label>
       <label class="flex flex-col gap-1 text-sm"><span>{{ commerce.labels.email }}</span><input type="email" name="email" required class="rounded border border-od-border px-3 py-2"></label>
-      <label class="flex flex-col gap-1 text-sm"><span>Mật khẩu (&gt;= 10 ký tự)</span><input type="password" name="password" required minlength="10" class="rounded border border-od-border px-3 py-2"></label>
+      <label class="flex flex-col gap-1 text-sm"><span>{{ commerce.labels.password_min10 }}</span><input type="password" name="password" required minlength="10" class="rounded border border-od-border px-3 py-2"></label>
       <p data-od-register-msg class="text-sm"></p>
       <button type="submit" data-testid="account-register-submit" class="rounded border border-od-border px-4 py-2 text-sm font-medium">{{ commerce.labels.register }}</button>
     </form>

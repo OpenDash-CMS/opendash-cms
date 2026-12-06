@@ -54,6 +54,44 @@ fn format_addr(val: &serde_json::Value) -> String {
     .join(", ")
 }
 
+fn pay_status_vi(s: &str) -> &str {
+    match s {
+        "unpaid" => "Chưa thanh toán",
+        "pending" => "Chờ thanh toán",
+        "paid" => "Đã thanh toán",
+        "partially_refunded" => "Hoàn tiền một phần",
+        "refunded" => "Đã hoàn tiền",
+        "failed" => "Thanh toán thất bại",
+        _ => s,
+    }
+}
+
+fn ful_status_vi(s: &str) -> &str {
+    match s {
+        "unfulfilled" => "Chưa xử lý",
+        "processing" => "Đang xử lý",
+        "shipped" => "Đang giao hàng",
+        "delivered" => "Đã giao hàng",
+        "cancelled" => "Đã hủy",
+        "returned" => "Đã hoàn trả",
+        _ => s,
+    }
+}
+
+fn pay_method_vi(m: &str) -> &str {
+    match m {
+        "cod" => "Thanh toán khi nhận hàng (COD)",
+        "bank_vietqr" => "Chuyển khoản ngân hàng (VietQR)",
+        other => other,
+    }
+}
+
+fn fmt_date_short(raw: &str) -> String {
+    raw.get(..16)
+        .map(|s| s.replace('T', " "))
+        .unwrap_or_else(|| raw.to_owned())
+}
+
 fn build_print_document(detail: &OrderDetail, kind: OrderPrintKind, site_title: &str) -> String {
     let ord = &detail.order;
     let is_invoice = kind == OrderPrintKind::Invoice;
@@ -86,9 +124,12 @@ fn build_print_document(detail: &OrderDetail, kind: OrderPrintKind, site_title: 
 
     let totals_html = if is_invoice {
         let refunded_row = if detail.refunded_minor > 0 {
+            let net = (ord.total_minor - detail.refunded_minor).max(0);
             format!(
-                "<tr><th>Đã hoàn tiền</th><td class=\"num\">-{}</td></tr>",
-                esc(&format_money(detail.refunded_minor, &detail.currency))
+                "<tr><th>Đã hoàn tiền</th><td class=\"num\">-{}</td></tr>\
+                 <tr><th>Thực thu</th><td class=\"num\">{}</td></tr>",
+                esc(&format_money(detail.refunded_minor, &detail.currency)),
+                esc(&format_money(net, &detail.currency))
             )
         } else {
             String::new()
@@ -150,8 +191,10 @@ fn build_print_document(detail: &OrderDetail, kind: OrderPrintKind, site_title: 
          table{{width:100%;border-collapse:collapse;margin-bottom:16px}}th,td{{border-bottom:1px solid #e5e7eb;padding:8px 6px;text-align:left}}\
          th.num,td.num{{text-align:right}}.muted{{color:#6b7280;font-size:12px}}\
          .totals{{width:320px;margin-left:auto}}.totals .grand th,.totals .grand td{{font-size:15px;font-weight:700;border-top:2px solid #111827}}\
-         @media print{{@page{{margin:14mm}}body{{margin:0}}}}\
+         .no-print{{background:#f4f4f5;border:1px solid #e4e4e7;border-radius:6px;padding:10px 14px;margin-bottom:16px;font-size:12px;color:#3f3f46}}\
+         @media print{{@page{{margin:14mm}}body{{margin:0}}.no-print{{display:none!important}}}}\
          </style></head><body>\
+         <div class=\"no-print\">Nhấn <strong>Ctrl + P</strong> (Windows/Linux) hoặc <strong>Cmd + P</strong> (macOS) để in hoặc lưu file PDF.</div>\
          <header class=\"head\"><div><h1>{}</h1><div class=\"muted\">{}</div></div><div class=\"num\"><div><strong>{}</strong></div><div class=\"muted\">{}</div></div></header>\
          <section class=\"grid\"><div class=\"box\"><h2>Người nhận</h2><p><strong>{}</strong> · {}</p><p>{}</p><p>{}</p></div>\
          <div class=\"box\"><h2>Đơn hàng</h2><p><strong>Thanh toán:</strong> {} ({})</p><p><strong>Giao vận:</strong> {}</p>{tracking_html}{cust_note}</div></section>\
@@ -161,14 +204,14 @@ fn build_print_document(detail: &OrderDetail, kind: OrderPrintKind, site_title: 
         esc(&doc_title),
         esc(site_title),
         esc(&ord.order_number),
-        esc(&ord.created_at),
+        esc(&fmt_date_short(&ord.created_at)),
         esc(&ord.customer_name),
         esc(&ord.customer_phone),
         esc(ord.customer_email.as_deref().unwrap_or("")),
         esc(&format_addr(&ord.shipping_address)),
-        esc(&ord.payment_method),
-        esc(ord.payment_status.as_str()),
-        esc(ord.fulfillment_status.as_str()),
+        esc(pay_method_vi(&ord.payment_method)),
+        esc(pay_status_vi(ord.payment_status.as_str())),
+        esc(ful_status_vi(ord.fulfillment_status.as_str())),
     )
 }
 
