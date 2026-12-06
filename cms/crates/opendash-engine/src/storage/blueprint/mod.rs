@@ -2,6 +2,7 @@ mod entries;
 mod forms;
 mod media;
 mod preflight;
+mod site_and_menus;
 
 pub use preflight::required_blueprint_scopes;
 
@@ -94,12 +95,6 @@ async fn apply_with_ingested(
     ingested: &media::IngestedBlueprintMedia,
 ) -> Result<BlueprintApplyReport, BlueprintApplyError> {
     let mut warnings = Vec::new();
-    let default_locale: String =
-        sqlx::query_scalar("SELECT code FROM site_locales WHERE is_default = 1 LIMIT 1")
-            .fetch_optional(db)
-            .await?
-            .unwrap_or_else(|| "en".to_string());
-
     let folder_slug_to_activate = blueprint
         .theme
         .as_ref()
@@ -133,13 +128,10 @@ async fn apply_with_ingested(
         contact_forms: blueprint.contact_forms.len(),
     };
 
-    {
+    let (locale_plan, existing_forms) = {
         let mut conn = db.acquire().await?;
-        if mode == BlueprintApplyMode::CreateOnly {
-            preflight::check_create_only_conflicts_in_conn(&mut conn, blueprint, &default_locale)
-                .await?;
-        }
-        preflight::validate_reading_target_in_conn(&mut conn, blueprint, &default_locale).await?;
+        let locale_plan =
+            preflight::prepare_blueprint_preflight_in_conn(&mut conn, blueprint, mode).await?;
         let existing_forms = forms::load_existing_form_ids_in_conn(&mut conn).await?;
         let mut preview_forms = existing_forms.clone();
         for (idx, cf) in blueprint.contact_forms.iter().enumerate() {
@@ -161,16 +153,23 @@ async fn apply_with_ingested(
                 form_ids,
             });
         }
-    }
+        (locale_plan, existing_forms)
+    };
+    let _ = existing_forms;
 
+    let mut prev_theme_selection: Option<(Option<String>, Option<String>, i64)> = None;
+    let mut activated_theme_slug: Option<&str> = None;
     if let Some(slug) = &folder_slug_to_activate {
-        let current_ver: Option<i64> =
-            sqlx::query_scalar("SELECT version FROM runtime_theme_selection WHERE id = 1")
-                .fetch_optional(db)
-                .await?;
-        let ver = current_ver.unwrap_or(1);
+        prev_theme_selection = sqlx::query_as(
+            "SELECT theme_id, revision_id, version FROM runtime_theme_selection WHERE id = 1",
+        )
+        .fetch_optional(db)
+        .await?;
+        let ver = prev_theme_selection.as_ref().map(|r| r.2).unwrap_or(1);
         match activate_folder_theme(db, themes_root, slug, Some(ver)).await {
-            Ok(RevisionActivationOutcome::Activated(_)) => {}
+            Ok(RevisionActivationOutcome::Activated(_)) => {
+                activated_theme_slug = Some(slug.as_str());
+            }
             Ok(other) => {
                 warnings.push(format!("Theme activation outcome: {other:?}"));
             }
@@ -183,29 +182,102 @@ async fn apply_with_ingested(
         }
     }
 
+    let tx_result = apply_blueprint_tx(
+        db,
+        blueprint,
+        mode,
+        ingested,
+        &locale_plan.effective_default_locale,
+    )
+    .await;
+    let form_map = match tx_result {
+        Ok(form_map) => form_map,
+        Err(err) => {
+            if let Some(activated_slug) = activated_theme_slug {
+                compensate_theme_selection_after_failed_tx(
+                    db,
+                    themes_root,
+                    activated_slug,
+                    prev_theme_selection,
+                )
+                .await;
+            }
+            return Err(err);
+        }
+    };
+
+    crate::cache::SiteCacheEpoch::global().bump();
+    let form_ids = preflight::build_report_form_ids(&blueprint.contact_forms, &form_map);
+    Ok(BlueprintApplyReport {
+        ok: true,
+        dry_run: false,
+        mode,
+        counts,
+        warnings,
+        media_ids: ingested.media_map.clone(),
+        form_ids,
+    })
+}
+
+async fn compensate_theme_selection_after_failed_tx(
+    db: &SqlitePool,
+    themes_root: &Path,
+    activated_slug: &str,
+    prev_theme_selection: Option<(Option<String>, Option<String>, i64)>,
+) {
+    let post_ver: Option<i64> =
+        sqlx::query_scalar("SELECT version FROM runtime_theme_selection WHERE id = 1")
+            .fetch_optional(db)
+            .await
+            .ok()
+            .flatten();
+    if let Some((_prev_tid, Some(prev_rev), _prev_ver)) = prev_theme_selection {
+        let _ =
+            crate::storage::theme::activate_revision(db, themes_root, &prev_rev, post_ver).await;
+    } else {
+        let _ = sqlx::query(
+            "UPDATE theme_active_selection
+             SET theme_id = NULL, revision_id = NULL, version = version + 1
+             WHERE id = 1",
+        )
+        .execute(db)
+        .await;
+        crate::storage::theme::live_cache::invalidate_live_theme_cache(
+            Some(themes_root),
+            Some(activated_slug),
+        );
+        crate::page::BlockTemplateCache::global().clear();
+        crate::template_sec::ThemeCompositionCache::global().clear();
+        crate::cache::SiteCacheEpoch::global().bump();
+    }
+}
+
+async fn apply_blueprint_tx(
+    db: &SqlitePool,
+    blueprint: &SiteBlueprintV1,
+    mode: BlueprintApplyMode,
+    ingested: &media::IngestedBlueprintMedia,
+    effective_default_locale: &str,
+) -> Result<BTreeMap<String, i64>, BlueprintApplyError> {
     let mut tx = db.begin_with("BEGIN IMMEDIATE").await?;
     preflight::apply_media_metadata_patches_in_tx(&mut tx, &ingested.metadata_patches).await?;
 
     let form_map =
         forms::upsert_contact_forms_in_tx(&mut tx, &blueprint.contact_forms, mode).await?;
 
-    if let Some(site) = &blueprint.site
-        && (site.title.is_some() || site.tagline.is_some() || site.timezone.is_some())
-    {
-        sqlx::query(
-            "UPDATE site_general_settings
-             SET site_title = COALESCE(?, site_title),
-                 tagline = COALESCE(?, tagline),
-                 timezone = COALESCE(?, timezone),
-                 version = version + 1
-             WHERE id = 1",
-        )
-        .bind(site.title.as_deref())
-        .bind(site.tagline.as_deref())
-        .bind(site.timezone.as_deref())
-        .execute(&mut *tx)
-        .await?;
-    }
+    site_and_menus::apply_site_settings_in_tx(
+        &mut tx,
+        blueprint.site.as_ref(),
+        effective_default_locale,
+    )
+    .await?;
+
+    let active_theme_id: Option<String> = sqlx::query_scalar::<_, Option<String>>(
+        "SELECT theme_id FROM runtime_theme_selection WHERE id = 1",
+    )
+    .fetch_optional(&mut *tx)
+    .await?
+    .flatten();
 
     if let Some(theme) = &blueprint.theme {
         if let Some(tokens) = &theme.design_tokens_override {
@@ -229,11 +301,7 @@ async fn apply_with_ingested(
                 &form_map,
             )
             .map_err(BlueprintApplyError::Validation)?;
-            let active_theme_id: Option<String> =
-                sqlx::query_scalar("SELECT theme_id FROM runtime_theme_selection WHERE id = 1")
-                    .fetch_optional(&mut *tx)
-                    .await?;
-            if let (Some(tid), Value::Object(map)) = (active_theme_id, resolved) {
+            if let (Some(tid), Value::Object(map)) = (active_theme_id.as_deref(), resolved) {
                 let known_media: std::collections::BTreeSet<&str> =
                     ingested.media_map.values().map(String::as_str).collect();
                 for (k, v) in map {
@@ -244,7 +312,7 @@ async fn apply_with_ingested(
                          VALUES ('theme', ?, ?, ?)
                          ON CONFLICT(owner_kind, owner_id, option_key) DO UPDATE SET value_json = excluded.value_json",
                     )
-                    .bind(&tid)
+                    .bind(tid)
                     .bind(&k)
                     .bind(&vj)
                     .execute(&mut *tx)
@@ -254,10 +322,10 @@ async fn apply_with_ingested(
                     if !opt_media_set.is_empty() {
                         crate::storage::settings::sync_theme_option_media_refs_in_conn(
                             &mut *tx,
-                            &tid,
+                            tid,
                             "theme",
-                            &tid,
-                            "",
+                            tid,
+                            effective_default_locale,
                             &k,
                             &opt_media_set,
                         )
@@ -272,29 +340,41 @@ async fn apply_with_ingested(
     apply_schema_and_menus_in_tx(
         &mut tx,
         blueprint,
-        &default_locale,
+        effective_default_locale,
+        active_theme_id.as_deref(),
         &ingested.media_map,
         &form_map,
     )
     .await?;
 
+    crate::storage::permalinks::sync_claims_in_tx(&mut tx)
+        .await
+        .map_err(|crate::error::ApiError(status, msg)| {
+            if status == axum::http::StatusCode::CONFLICT {
+                BlueprintApplyError::Conflict(msg.into_owned())
+            } else if status.is_client_error() {
+                BlueprintApplyError::Validation(vec![BlueprintFieldError {
+                    path: "permalinks".into(),
+                    message: msg.into_owned(),
+                }])
+            } else {
+                BlueprintApplyError::Internal(msg.into_owned())
+            }
+        })?;
+
+    crate::storage::search::rebuild_search_index_in_conn(&mut tx)
+        .await
+        .map_err(|e| BlueprintApplyError::Internal(e.1.to_string()))?;
+
     tx.commit().await?;
-    let form_ids = preflight::build_report_form_ids(&blueprint.contact_forms, &form_map);
-    Ok(BlueprintApplyReport {
-        ok: true,
-        dry_run: false,
-        mode,
-        counts,
-        warnings,
-        media_ids: ingested.media_map.clone(),
-        form_ids,
-    })
+    Ok(form_map)
 }
 
 async fn apply_schema_and_menus_in_tx(
     tx: &mut sqlx::Transaction<'_, sqlx::Sqlite>,
     blueprint: &SiteBlueprintV1,
-    default_locale: &str,
+    effective_default_locale: &str,
+    active_theme_id: Option<&str>,
     media_map: &BTreeMap<String, String>,
     form_map: &BTreeMap<String, i64>,
 ) -> Result<(), BlueprintApplyError> {
@@ -420,7 +500,7 @@ async fn apply_schema_and_menus_in_tx(
         .await?;
     }
     for term in &blueprint.terms {
-        let loc = term.locale.as_deref().unwrap_or(default_locale);
+        let loc = term.locale.as_deref().unwrap_or(effective_default_locale);
         let tg = format!("bp-{}-{}", term.taxonomy, term.slug);
         sqlx::query(
             "INSERT INTO taxonomy_terms (kind, locale, translation_group_id, name, slug)
@@ -435,83 +515,26 @@ async fn apply_schema_and_menus_in_tx(
         .execute(&mut **tx)
         .await?;
     }
-    entries::upsert_entries_in_tx(tx, &blueprint.entries, default_locale, media_map, form_map)
-        .await?;
-    for menu in &blueprint.menus {
-        let menu_id: i64 = sqlx::query_scalar(
-            "INSERT INTO site_menus (menu_key, title, version, origin_provenance)
-             VALUES (?, ?, 1, 'blueprint')
-             ON CONFLICT(menu_key) DO UPDATE SET title = excluded.title, version = site_menus.version + 1
-             RETURNING id",
-        )
-        .bind(&menu.key)
-        .bind(&menu.title)
-        .fetch_one(&mut **tx)
-        .await?;
-        sqlx::query("DELETE FROM site_menu_items WHERE menu_id = ?")
-            .bind(menu_id)
-            .execute(&mut **tx)
-            .await?;
-        for (idx, item) in menu.items.iter().enumerate() {
-            sqlx::query(
-                "INSERT INTO site_menu_items (menu_id, parent_id, position, label, target_kind, external_url)
-                 VALUES (?, NULL, ?, ?, 'external', ?)",
-            )
-            .bind(menu_id)
-            .bind(idx as i64)
-            .bind(&item.label)
-            .bind(item.url.as_deref().unwrap_or(""))
-            .execute(&mut **tx)
-            .await?;
-        }
-        if let Some(slot) = &menu.slot {
-            let active_theme_id: Option<String> =
-                sqlx::query_scalar("SELECT theme_id FROM runtime_theme_selection WHERE id = 1")
-                    .fetch_optional(&mut **tx)
-                    .await?;
-            if let Some(tid) = active_theme_id {
-                sqlx::query(
-                    "INSERT INTO site_menu_slot_assignments (theme_id, locale, slot_key, menu_id)
-                     VALUES (?, ?, ?, ?)
-                     ON CONFLICT(theme_id, locale, slot_key) DO UPDATE SET menu_id = excluded.menu_id",
-                )
-                .bind(&tid)
-                .bind(default_locale)
-                .bind(slot)
-                .bind(menu_id)
-                .execute(&mut **tx)
-                .await?;
-            }
-        }
-    }
-    if let Some(reading) = &blueprint.reading
-        && let Some(home_slug) = &reading.home_page_slug
-    {
-        let page_id: Option<i64> = sqlx::query_scalar(
-            "SELECT id FROM content_entries WHERE content_type_key = 'page' AND slug = ? AND locale = ? LIMIT 1",
-        )
-        .bind(home_slug)
-        .bind(default_locale)
-        .fetch_optional(&mut **tx)
-        .await?;
-        let Some(pid) = page_id else {
-            return Err(BlueprintApplyError::Validation(vec![BlueprintFieldError {
-                path: "reading.home_page_slug".into(),
-                message: format!("Page with slug '{home_slug}' not found."),
-            }]));
-        };
-        sqlx::query(
-            "INSERT INTO site_reading_settings (locale, homepage_page_id, version, updated_at)
-             VALUES (?1, ?2, 1, datetime('now'))
-             ON CONFLICT(locale) DO UPDATE SET
-                 homepage_page_id = excluded.homepage_page_id,
-                 version = site_reading_settings.version + 1,
-                 updated_at = excluded.updated_at",
-        )
-        .bind(default_locale)
-        .bind(pid)
-        .execute(&mut **tx)
-        .await?;
-    }
+    entries::upsert_entries_in_tx(
+        tx,
+        &blueprint.entries,
+        effective_default_locale,
+        media_map,
+        form_map,
+    )
+    .await?;
+    site_and_menus::apply_menus_in_tx(
+        tx,
+        &blueprint.menus,
+        effective_default_locale,
+        active_theme_id,
+    )
+    .await?;
+    site_and_menus::apply_reading_settings_in_tx(
+        tx,
+        blueprint.reading.as_ref(),
+        effective_default_locale,
+    )
+    .await?;
     Ok(())
 }

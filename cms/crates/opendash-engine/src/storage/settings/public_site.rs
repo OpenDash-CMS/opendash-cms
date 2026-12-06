@@ -124,6 +124,122 @@ pub enum PublicSaveOutcome {
     SyncFailed(ApiError),
 }
 
+pub(in crate::storage) enum SingleLocaleSwitchOutcome {
+    Unchanged(String),
+    Switched(String),
+    ReservedLanguage(&'static str),
+    MultiLocaleConflict,
+    OrphanedLocaleConflict,
+}
+
+/// Switches the active single-locale default language in `conn` (handling BCP-47
+/// casing updates, cascading FK `code` rename across `site_locales`, and updating
+/// un-FK'd locale tables such as `plugin_entry_projections` and `theme_option_media_refs`).
+pub(in crate::storage) async fn apply_single_locale_content_language_in_conn(
+    conn: &mut SqliteConnection,
+    raw_lang: &str,
+    sync_public_settings_row: bool,
+) -> Result<SingleLocaleSwitchOutcome, sqlx::Error> {
+    let locale_count: i64 =
+        sqlx::query_scalar("SELECT COUNT(*) FROM site_locales WHERE deleted_at IS NULL")
+            .fetch_one(&mut *conn)
+            .await?;
+    let current_default: (String, String) = sqlx::query_as(
+        "SELECT code, bcp47_tag FROM site_locales WHERE is_default = 1 AND deleted_at IS NULL LIMIT 1",
+    )
+    .fetch_one(&mut *conn)
+    .await?;
+    let (new_code, new_tag) = match normalize_locale_code(raw_lang) {
+        Ok(pair) => pair,
+        Err(msg) => return Ok(SingleLocaleSwitchOutcome::ReservedLanguage(msg)),
+    };
+    if current_default.1 == new_tag {
+        if sync_public_settings_row {
+            sqlx::query(
+                "UPDATE site_public_settings
+                    SET content_language = ?, version = version + 1
+                  WHERE id = 1 AND content_language != ?",
+            )
+            .bind(&new_tag)
+            .bind(&new_tag)
+            .execute(&mut *conn)
+            .await?;
+        }
+        return Ok(SingleLocaleSwitchOutcome::Unchanged(current_default.0));
+    }
+    let multilingual_enabled: bool =
+        sqlx::query_scalar("SELECT multilingual_enabled FROM site_locales_state WHERE id = 1")
+            .fetch_one(&mut *conn)
+            .await?;
+    if locale_count > 1 || multilingual_enabled {
+        return Ok(SingleLocaleSwitchOutcome::MultiLocaleConflict);
+    }
+    if current_default.0 != new_code {
+        let orphaned: bool = sqlx::query_scalar(
+            "SELECT EXISTS(SELECT 1 FROM site_locales WHERE code = ? AND deleted_at IS NOT NULL)",
+        )
+        .bind(&new_code)
+        .fetch_one(&mut *conn)
+        .await?;
+        if orphaned {
+            return Ok(SingleLocaleSwitchOutcome::OrphanedLocaleConflict);
+        }
+    }
+    if sync_public_settings_row {
+        sqlx::query(
+            "UPDATE site_public_settings
+                SET content_language = ?, version = version + 1
+              WHERE id = 1",
+        )
+        .bind(&new_tag)
+        .execute(&mut *conn)
+        .await?;
+    }
+    if current_default.0 == new_code {
+        sqlx::query("UPDATE site_locales SET bcp47_tag = ? WHERE is_default = 1")
+            .bind(&new_tag)
+            .execute(&mut *conn)
+            .await?;
+        return Ok(SingleLocaleSwitchOutcome::Switched(new_code));
+    }
+    let new_label: &str = match new_code.as_str() {
+        "vi" => "Tiếng Việt",
+        "en" => "English",
+        _ => new_tag.as_str(),
+    };
+    sqlx::query(
+        "UPDATE site_locales_state
+            SET rename_in_progress = 1, version = version + 1
+          WHERE id = 1",
+    )
+    .execute(&mut *conn)
+    .await?;
+    sqlx::query(
+        "UPDATE site_locales
+            SET code = ?, bcp47_tag = ?, label = ?
+          WHERE is_default = 1",
+    )
+    .bind(&new_code)
+    .bind(&new_tag)
+    .bind(new_label)
+    .execute(&mut *conn)
+    .await?;
+    sqlx::query("UPDATE plugin_entry_projections SET locale = ? WHERE locale = ?")
+        .bind(&new_code)
+        .bind(&current_default.0)
+        .execute(&mut *conn)
+        .await?;
+    sqlx::query("UPDATE theme_option_media_refs SET locale = ? WHERE locale = ? AND locale != ''")
+        .bind(&new_code)
+        .bind(&current_default.0)
+        .execute(&mut *conn)
+        .await?;
+    sqlx::query("UPDATE site_locales_state SET rename_in_progress = 0 WHERE id = 1")
+        .execute(&mut *conn)
+        .await?;
+    Ok(SingleLocaleSwitchOutcome::Switched(new_code))
+}
+
 pub async fn save_public(
     db: &SqlitePool,
     input: PublicSiteSettingsInput,
@@ -146,55 +262,23 @@ pub async fn save_public(
             return Ok(PublicSaveOutcome::Stale);
         }
 
-        let locale_count: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM site_locales WHERE deleted_at IS NULL")
-            .fetch_one(&mut *conn)
-            .await?;
-        let current_default: (String, String) =
-            sqlx::query_as("SELECT code, bcp47_tag FROM site_locales WHERE is_default = 1 AND deleted_at IS NULL LIMIT 1")
-                .fetch_one(&mut *conn)
-                .await?;
-        if current_default.1 != input.content_language {
-            let multilingual_enabled: bool = sqlx::query_scalar("SELECT multilingual_enabled FROM site_locales_state WHERE id = 1").fetch_one(&mut *conn).await?;
-            if locale_count <= 1 && !multilingual_enabled {
-                let (new_code, new_tag) = match normalize_locale_code(&input.content_language) {
-                    Ok(pair) => pair,
-                    Err(msg) => return Ok(PublicSaveOutcome::ReservedLanguage(msg)),
-                };
-                let orphaned: bool = sqlx::query_scalar(
-                    "SELECT EXISTS(SELECT 1 FROM site_locales WHERE code = ? AND deleted_at IS NOT NULL)",
-                ).bind(&new_code).fetch_one(&mut *conn).await?;
-                if orphaned {
-                    return Ok(PublicSaveOutcome::OrphanedLocaleConflict);
-                }
-                sqlx::query(
-                    "UPDATE site_locales_state
-                        SET rename_in_progress = 1, version = version + 1
-                      WHERE id = 1",
-                )
-                .execute(&mut *conn)
-                .await?;
-                sqlx::query(
-                    "UPDATE site_locales
-                        SET code = ?, bcp47_tag = ?
-                      WHERE is_default = 1",
-                )
-                .bind(&new_code)
-                .bind(&new_tag)
-                .execute(&mut *conn)
-                .await?;
-                sqlx::query("UPDATE plugin_entry_projections SET locale = ? WHERE locale = ?")
-                    .bind(&new_code)
-                    .bind(&current_default.0)
-                    .execute(&mut *conn)
-                    .await?;
-                sqlx::query("UPDATE site_locales_state SET rename_in_progress = 0 WHERE id = 1")
-                    .execute(&mut *conn)
-                    .await?;
+        match apply_single_locale_content_language_in_conn(&mut conn, &input.content_language, false)
+            .await?
+        {
+            SingleLocaleSwitchOutcome::Unchanged(_) => {}
+            SingleLocaleSwitchOutcome::Switched(_) => {
                 if let Err(err) = crate::storage::permalinks::sync_claims_in_tx(&mut conn).await {
                     return Ok(PublicSaveOutcome::SyncFailed(err));
                 }
-            } else {
+            }
+            SingleLocaleSwitchOutcome::ReservedLanguage(msg) => {
+                return Ok(PublicSaveOutcome::ReservedLanguage(msg));
+            }
+            SingleLocaleSwitchOutcome::MultiLocaleConflict => {
                 return Ok(PublicSaveOutcome::MultiLocaleConflict);
+            }
+            SingleLocaleSwitchOutcome::OrphanedLocaleConflict => {
+                return Ok(PublicSaveOutcome::OrphanedLocaleConflict);
             }
         }
 

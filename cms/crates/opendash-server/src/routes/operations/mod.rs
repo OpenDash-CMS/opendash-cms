@@ -1,6 +1,6 @@
 mod ai_docs;
 mod backup;
-mod blueprint;
+pub(crate) mod blueprint;
 mod diagnostics;
 pub(crate) mod job_i18n;
 mod restore_and_maintenance;
