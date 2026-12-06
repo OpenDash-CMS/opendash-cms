@@ -178,7 +178,7 @@ Không có câu hỏi mở — toàn bộ hướng triển khai (cả 2 nút `Sa
 ## Detailed Implementation Plan
 
 ### Target Files to Create/Modify
-- **Core (`S01`):** Sửa `cms/crates/opendash-core/src/lib.rs`; tạo mới `cms/crates/opendash-core/src/cloud_library/{mod.rs,tests.rs}`.
+- **Core (`S01`):** Sửa `cms/crates/opendash-core/src/lib.rs`; tạo mới `cms/crates/opendash-core/src/cloud_library/{mod.rs,validation.rs,tests.rs}`.
 - **Server (`S02`):** Sửa `cms/crates/opendash-server/src/{main.rs,app_setup.rs,routes/mod.rs,storage/mod.rs,storage/media/queries.rs}`, `cms/l10n/{error_codes.json,opendash.pot,vi.po}`, `docs/contracts/M8_WRITER_INVENTORY.md`, `cms/crates/opendash-server/tests/builder.rs`; tạo mới `cms/crates/opendash-server/src/cloud_library/{mod.rs,transport.rs}`, `storage/cloud_library.rs`, `routes/cloud_library.rs`, `tests/builder/cloud_template_library.rs`.
 - **Admin UI (`S03`):** Sửa `cms/admin/src/builder/{PatternLibraryModal.tsx,BuilderEditorCore.tsx}`, `cms/admin/src/features/patterns/PatternsPage.tsx`, `cms/admin/src/shell/{AdminShellMenu.tsx,router.ts}`, `cms/admin/scripts/test-admin-navigation.mjs`, `cms/l10n/{opendash.pot,vi.po}`; tạo mới `cms/admin/src/api/cloudLibrary.ts`, `cms/admin/src/features/cloud-library/{CloudLibraryBrowser.tsx,CloudTemplatePreviewModal.tsx}`.
 - **Packaging, Theme Gallery & E2E (`S04`):** Sửa `cms/examples/themes/opendashcms-theme/{theme.json,languages/{opendashcms-theme.pot,opendashcms-theme-vi.po,opendashcms-theme-vi.mo}}`, `cms/fixtures/opendashcms-site/{pages.json,manifest.json}`; tạo mới `cms/scripts/{build-cloud-library.py,cloud_template_library_e2e.py}`, `cms/cloud-library/{categories.json,collections.json,items/hero-split-token.json,items/saas-landing-starter.json,assets/sample-dashboard-preview.webp,previews/hero-split-token.webp,previews/saas-landing-starter.webp}`, `cms/examples/themes/opendashcms-theme/{assets/cloud-gallery.mjs,blocks/cloud-library-gallery/{block.json,render.html},patterns/templates-cloud-library.json}`.
@@ -189,7 +189,7 @@ Không có câu hỏi mở — toàn bộ hướng triển khai (cả 2 nút `Sa
 - **Dependencies:** Không (`c00ab2c82`).
 - **File Ownership:**
   - *Modify:* `cms/crates/opendash-core/src/lib.rs`
-  - *Create:* `cms/crates/opendash-core/src/cloud_library/mod.rs` *(new)*, `cms/crates/opendash-core/src/cloud_library/tests.rs` *(new)*
+  - *Create:* `cms/crates/opendash-core/src/cloud_library/mod.rs` *(new)*, `cms/crates/opendash-core/src/cloud_library/validation.rs` *(new)*, `cms/crates/opendash-core/src/cloud_library/tests.rs` *(new)*
 - **Acceptance Criteria:**
   1. `opendash-core::cloud_library` biên dịch sạch với `serde`, `serde_json`, `url` (0 I/O, 0 HTTP, 0 SQL, `< 600` LOC/file); DTO remote không dùng `deny_unknown_fields`; `document` phân tách lỗi AST tương lai (`requires_newer_cms`) vs AST hỏng; lỗi dùng enum `CloudLibraryError` (không chứa raw `Err("...")`).
   2. `validate_template_package_assets` chặn toàn bộ block ngoài `core/*` và danh sách `FORBIDDEN_CLOUD_BLOCKS` (`core/pattern-ref`, `core/contact-form`, `core/template-part`, `core/entry-*`, `core/archive-*`, `core/search-*`, `core/menu`, `core/site-brand`, `core/video`, `core/html`; chỉ cho `core/list` ở `kind == Page`), quét `FieldSpec` (`Media`/`Gallery` qua `Group`/`Repeater`) khi có `catalog` để cấm rò rỉ 64-hex `media_id` mà không false-positive trên văn bản, và kiểm tra 100% `"$media:<key>"` có mặt trong `pkg.assets`.
