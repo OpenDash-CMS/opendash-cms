@@ -4,7 +4,7 @@ use std::sync::Arc;
 use axum::{
     Json,
     extract::{
-        Extension, Path, Query, State,
+        Extension, Query, State,
         rejection::{JsonRejection, QueryRejection},
     },
     http::{HeaderMap, StatusCode},

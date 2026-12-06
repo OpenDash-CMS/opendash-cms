@@ -6,7 +6,7 @@ use std::collections::BTreeSet;
 
 use axum::{
     Json,
-    extract::{Extension, Query, State},
+    extract::{Extension, State},
     http::{HeaderMap, HeaderValue, header},
     response::{IntoResponse, Response},
 };
@@ -238,6 +238,9 @@ mod tests {
             catalog_registry: Arc::new(crate::l10n::CatalogRegistry::new_empty()),
             recovery: crate::config::RecoveryState::new(false),
             runtime_config,
+            updates_service: Arc::new(crate::updates::UpdatesService::from_env(
+                crate::config::RecoveryState::new(false),
+            )),
         };
 
         let default_locale: String =

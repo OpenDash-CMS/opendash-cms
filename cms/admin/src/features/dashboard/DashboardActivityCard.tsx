@@ -18,6 +18,14 @@ export function targetHrefForActivity(item: ActivityLogItem): string | null {
     return `#/cpt/${encodeURIComponent(item.target_type)}/${item.target_id}/edit`;
   }
   if (item.category === 'studio') return '#/studio';
+  if (
+    item.action === 'package.updated'
+    || item.action === 'package.auto_updated'
+    || item.action === 'package.rolled_back'
+    || item.action === 'updates.policy_updated'
+  ) {
+    return '#/tools/updates';
+  }
   return null;
 }
 
@@ -57,6 +65,14 @@ export function describeActivityAction(
       return __('published');
     case 'entry.delete':
       return __('deleted');
+    case 'package.updated':
+      return __('updated official package');
+    case 'package.auto_updated':
+      return __('auto-updated official package');
+    case 'package.rolled_back':
+      return __('rolled back official package');
+    case 'updates.policy_updated':
+      return __('updated Official Updates policy');
     default:
       return item.action;
   }

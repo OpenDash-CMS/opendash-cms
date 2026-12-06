@@ -4,18 +4,15 @@ use axum::{
     Extension, Json, Router,
     extract::{Path, State},
     http::{HeaderMap, StatusCode},
-    routing::{get, post, put},
+    routing::{get, put},
 };
 use opendash_core::{api_auth::ApiScope, builder::BuilderDocument, theme::TemplateCandidate};
 use serde::Deserialize;
 use serde_json::{Value, json};
-use sqlx::SqlitePool;
 
 use crate::{
     app::AppState,
     auth::{require_api_scope, require_api_scope_for_mutation},
-    config::RecoveryState,
-    operations::AdmittedMutation,
     routes::themes::ThemeStoreRoot,
     seo::SeoMetadataInput,
     storage::{

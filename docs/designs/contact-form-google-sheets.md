@@ -7,7 +7,7 @@
 **Approval Evidence:** Owner chat on 2026-12-04: “duyệt”
 **Baseline:** `db9bde351` (after Package A [PR #675](https://github.com/thientran2359/opendash-cms/pull/675))
 **Reserved Migration:** `0074_contact_form_google_sheets.sql` (`+3` net compiled schema objects)
-**Goldfish Review:** 3-reviewer (`egm-design`, `egm-codebase-details`, `egm-implementation-readiness`) · Round 1 · 2026-12-04 · `db9bde351` (`0 Blocker / 0 Major remaining`; [report](reviews/contact-form-google-sheets/goldfish_review_report.md))
+**Goldfish Review:** 3-reviewer (`egm-design`, `egm-codebase-details`, `egm-implementation-readiness`) · Round 1 · 2026-12-04 · `db9bde351` (`0 Blocker / 0 Major remaining`; report *(lịch sử review trong Git)*)
 
 ---
 

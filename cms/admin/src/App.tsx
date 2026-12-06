@@ -632,7 +632,7 @@ const AppContent: React.FC = () => {
         })),
       ]))}
       onNavigateHash={navigateHash}
-      dashboardContent={<DashboardPage csrfToken={csrfToken} onApiError={handleApiError} />}
+      dashboardContent={<DashboardPage csrfToken={csrfToken} onApiError={handleApiError} isAdmin={accountContextRole === 'admin'} />}
       hasUnsavedChanges={dirtyNavigation.hasAnyDirtyFlag}
       devMode={devMode}
       devTheme={devTheme}
@@ -771,6 +771,7 @@ const AppContent: React.FC = () => {
           scopedTaxonomyApiError={scopedTaxonomyApiError}
           onToolsDirtyChange={markToolsDirty}
           onNavigateHash={navigateHash}
+          onPackagesChanged={() => { setThemeRevision(v => v + 1); void Promise.all([loadCptTypes(), loadPlugins(), loadPluginPages()]); }}
         />
       }
       settingsContent={route.sub === 'general'

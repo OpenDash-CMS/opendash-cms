@@ -1,7 +1,7 @@
 use crate::l10n::host_extractors::{HostJson, HostQuery};
 use axum::{
     Extension, Json, Router,
-    extract::{DefaultBodyLimit, Query, State},
+    extract::{DefaultBodyLimit, State},
     http::{HeaderMap, StatusCode},
     response::{IntoResponse, Response},
     routing::post,

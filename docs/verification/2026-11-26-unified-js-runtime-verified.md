@@ -1,7 +1,7 @@
 # Unified JS Runtime (`boa_engine`), Render/Route Hooks, Extension Secrets & Dev Live-Edit — EGM Closure Verification (2026-11-26)
 
 - **Design Spec:** [`docs/designs/unified-js-runtime-render-hooks-and-dev-mode.md`](../designs/unified-js-runtime-render-hooks-and-dev-mode.md)
-- **Drift Report:** [`.agents/research/2026-11-26-unified-js-runtime-drift-report.md`](../../.agents/research/2026-11-26-unified-js-runtime-drift-report.md) (3 independent fresh-context Goldfish `egm-codebase-details` rounds: `38199ce8` → `ea75ff3b` → `2af31f4f` → **`PASS — Ready for Verified`**, `0 Blocker · 0 Major · 0 Minor · 0 Nit`)
+- **Drift Report:** `.agents/research/2026-11-26-unified-js-runtime-drift-report.md` *(lịch sử `.agents/research/` trong Git)* (3 independent fresh-context Goldfish `egm-codebase-details` rounds: `38199ce8` → `ea75ff3b` → `2af31f4f` → **`PASS — Ready for Verified`**, `0 Blocker · 0 Major · 0 Minor · 0 Nit`)
 - **Merged Commits & PRs on `main`:**
   - PR `#582` — Spec B Approved (`docs/designs/unified-js-runtime-render-hooks-and-dev-mode.md`)
   - PR `#586` (`f441c04`) — **Slice S01**: Unified JS Runtime (`boa_engine = "=0.22.0"`), Theme `functions.js`, migration `0053_theme_functions_runtime.sql` (`+0` net objects), `--plugin-worker` `128 MiB` OS RAM cap, `cms/sdk/js/opendash.d.ts`, `unified_js_runtime_s01_test.rs`

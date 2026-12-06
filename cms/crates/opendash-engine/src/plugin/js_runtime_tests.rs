@@ -1,7 +1,5 @@
 use super::*;
 
-use super::*;
-
 #[test]
 fn syntax_validator_accepts_valid_js_without_executing_and_rejects_broken_js() {
     validate_js_module_syntax(

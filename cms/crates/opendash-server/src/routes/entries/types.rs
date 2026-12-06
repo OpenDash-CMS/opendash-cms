@@ -1,13 +1,10 @@
 //! Authenticated content entry CRUD for CPTs (M3.3 backend).
 
-use super::*;
-
 pub(super) use std::{collections::BTreeSet, sync::Arc};
 
 pub(super) use axum::{
     Json,
-    body::Bytes,
-    extract::{Path, Query, RawQuery, State},
+    extract::{RawQuery, State},
     http::{HeaderMap, StatusCode, header},
     response::{IntoResponse, Response},
 };

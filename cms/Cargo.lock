@@ -2104,6 +2104,7 @@ dependencies = [
  "opendash-migrations",
  "opendash-template-sec",
  "reqwest",
+ "ring",
  "rustls",
  "rustls-pemfile",
  "rustls-pki-types",

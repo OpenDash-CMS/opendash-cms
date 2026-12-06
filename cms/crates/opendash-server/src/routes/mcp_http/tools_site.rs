@@ -8,7 +8,6 @@ use crate::{
     app::AppState,
     auth::{SessionContext, require_api_scope_for_mutation},
     routes::api_v1::record_bearer_audit,
-    seo::SeoMetadataInput,
     storage::{
         contact_triage,
         content::load_content_type_definition,

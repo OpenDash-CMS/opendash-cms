@@ -117,27 +117,6 @@ impl HookDispatcher {
         Ok(ContactBeforeSubmitDecision::Allow)
     }
 
-    #[allow(dead_code)]
-    pub async fn dispatch_projection_filters(
-        &self,
-        event: HookEvent,
-        plugin_id: Option<&str>,
-        entry_payload: Value,
-    ) -> crate::error::ApiResult<std::collections::BTreeMap<String, Value>> {
-        let owner_filter =
-            plugin_id.map(|id| (opendash_core::hooks::ExtensionOwnerKind::Plugin, id));
-        let raw = self
-            .dispatch_projection_filters_for_owners(event, owner_filter, entry_payload)
-            .await?;
-        let mut results = std::collections::BTreeMap::new();
-        for (owner_kind, id, _fence, val) in raw {
-            if owner_kind == opendash_core::hooks::ExtensionOwnerKind::Plugin {
-                results.insert(id, val);
-            }
-        }
-        Ok(results)
-    }
-
     #[allow(clippy::type_complexity)]
     pub async fn dispatch_projection_filters_for_owners(
         &self,

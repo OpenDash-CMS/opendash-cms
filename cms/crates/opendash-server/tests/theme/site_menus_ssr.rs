@@ -361,7 +361,7 @@ async fn site_menus_ssr_slug_update_draft_hide_and_theme_switch_restart() {
     assert!(!html.contains("Draft Link"));
 
     // 6. Switch theme A -> B -> A and verify menu + slot assignment preserved
-    for (ver, rev) in [(2, &rev_ids[1]), (3, &rev_ids[0])] {
+    for (_ver, rev) in [(2, &rev_ids[1]), (3, &rev_ids[0])] {
         let act = client
             .put(format!("{}/api/admin/themes/active", srv2.base_url))
             .header("Cookie", &cookie2)

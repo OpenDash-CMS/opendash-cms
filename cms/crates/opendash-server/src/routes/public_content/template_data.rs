@@ -56,7 +56,6 @@ impl OwnedPublicTemplateData {
 pub(super) struct PreInspectedSurface {
     pub(super) url_policy: crate::template_sec::ThemeUrlPolicy,
     pub(super) inspection: overrides::PublicSurfaceInspection,
-    pub(super) cpt_schema: Option<opendash_core::content::EffectiveContentSchema>,
 }
 
 pub(super) async fn inspect_surface_for_resolution(
@@ -94,7 +93,6 @@ pub(super) async fn inspect_surface_for_resolution(
     Ok(PreInspectedSurface {
         url_policy,
         inspection,
-        cpt_schema,
     })
 }
 

@@ -4,7 +4,7 @@ use std::{net::SocketAddr, sync::Arc};
 
 use axum::{
     Json,
-    extract::{ConnectInfo, Extension, OriginalUri, Path, Query, State},
+    extract::{ConnectInfo, Extension, OriginalUri, State},
     http::{HeaderMap, Method, StatusCode, header},
     response::{IntoResponse, Response},
 };
@@ -19,9 +19,7 @@ use serde::Deserialize;
 use sqlx::SqlitePool;
 
 use crate::{
-    auth::{
-        Role, require_admin, require_admin_with_csrf, require_session, require_session_with_csrf,
-    },
+    auth::{Role, require_session, require_session_with_csrf},
     cache::ExtensionRenderCache,
     error::{ApiError, ApiResult},
     hooks::HookDispatcher,

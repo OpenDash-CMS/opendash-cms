@@ -6,7 +6,6 @@ use sqlx::SqlitePool;
 
 use crate::{
     error::{ApiError, ApiResult},
-    package::V2ZipError,
     package_fs::{remove_dir_all, sha256_hex},
     theme::{ThemeValidationError, theme_entry_cap_and_allowlist, validate_theme_files_detailed},
 };
@@ -411,13 +410,4 @@ pub async fn delete_non_active_folder_theme(
 
 pub fn content_etag(bytes: &[u8]) -> String {
     format!("\"{}\"", sha256_hex(bytes))
-}
-
-#[allow(dead_code)]
-fn _diag_from_err(err: ApiError) -> ThemeValidationError {
-    ThemeValidationError::from_diag(
-        err.1.clone(),
-        opendash_core::theme::TemplateDiagnostic::new("theme", "theme_error", err.1.clone()),
-        V2ZipError::SourceDiagnostic(err.1.to_string()),
-    )
 }

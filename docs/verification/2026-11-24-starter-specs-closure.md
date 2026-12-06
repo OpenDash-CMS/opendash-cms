@@ -3,14 +3,14 @@
 - **Design Specs:**
   1. [`docs/designs/tailwind-frontend-and-starter-theme-v3.md`](../designs/tailwind-frontend-and-starter-theme-v3.md)
   2. [`docs/designs/starter-typed-url-and-conformance-delta.md`](../designs/starter-typed-url-and-conformance-delta.md)
-- **Drift Report:** [`.agents/research/2026-11-24_STARTER_SPECS_DRIFT_REPORT.md`](../../.agents/research/2026-11-24_STARTER_SPECS_DRIFT_REPORT.md) (Goldfish `egm-codebase-details` phát hiện `1 Major` `M-01` + `1 Minor` `m-01` trên `5e4c2fb`; sau fix `M-01` & đồng bộ tài liệu: **`PASS: 0 Blocker · 0 Major · 0 Minor · 2 Nit`**)
+- **Drift Report:** `.agents/research/2026-11-24_STARTER_SPECS_DRIFT_REPORT.md` *(lịch sử `.agents/research/` trong Git)* (Goldfish `egm-codebase-details` phát hiện `1 Major` `M-01` + `1 Minor` `m-01` trên `5e4c2fb`; sau fix `M-01` & đồng bộ tài liệu: **`PASS: 0 Blocker · 0 Major · 0 Minor · 2 Nit`**)
 - **Evaluated Baseline & Fix:** `origin/main@5e4c2fbc4efe174781f3851bc1f3aff00a4b6475` + fix `M-01` trong `cms/admin/src/builder/BlockSchemaForm.tsx` trên nhánh `fix/starter-url-field-and-verified-closure`
 - **Merged Implementation PRs Covered:**
   - `tailwind-frontend-and-starter-theme-v3.md` S01 (`#491`): PR `#493` (`a251b3a1a1e0b2c2df0863e1d0c96896b5fb7f70`)
   - `tailwind-frontend-and-starter-theme-v3.md` S02 (`#492`): PR `#494` (`091310c2e0d6e74b56be72221a928c3e5b6a0049`)
   - `starter-typed-url-and-conformance-delta.md` (`#495` → `#498`): PR `#502` (`feat(starter): typed URL policy and Starter 1.0.1 conformance (#498)`, merge SHA `19e21f4140fa975f59f83445292a4e21909382c9`)
 - **Prior Receipts Referenced:**
-  - [`docs/verification/2026-11-23-tailwind-starter-closure.md`](2026-11-23-tailwind-starter-closure.md) — Aster audit cho S01/S02 (`#491`, `#492`), nêu 3 phát hiện `P2` tại [`.agents/research/2026-11-23_TAILWIND_STARTER_DRIFT_REPORT.md`](../../.agents/research/2026-11-23_TAILWIND_STARTER_DRIFT_REPORT.md)
+  - [`docs/verification/2026-11-23-tailwind-starter-closure.md`](2026-11-23-tailwind-starter-closure.md) — Aster audit cho S01/S02 (`#491`, `#492`), nêu 3 phát hiện `P2` tại `.agents/research/2026-11-23_TAILWIND_STARTER_DRIFT_REPORT.md` *(lịch sử `.agents/research/` trong Git)*
   - [`docs/verification/2026-11-23-starter-url-delta-macos.md`](2026-11-23-starter-url-delta-macos.md) — Biên bản macOS Intel trước merge của Harbor cho `#498` (đã hợp nhất thành PR `#502` `19e21f4140fa975f59f83445292a4e21909382c9`), gồm kiểm tra binary cũ→mới→cũ có ghim `OPENDASH_STARTER_V100_BIN` (`SHA-256: 2c183dac8f211a49d760e8b0d49f0229308fb912335ccf0305cc6005c6006687`) và live Chrome Admin/Studio trên site dùng một lần
 - **Environment:** macOS `15.8.2` (`x86_64`), `rustc 1.99.1 (58cf8f9c3 2026-10-13)`, `Node v24.22.2`
 - **Verifiers:** Orion (Coordinator) + fresh-context Goldfish `egm-codebase-details` (`dc838bf6-2f52-4db7-bace-e5266c039768`) + GitHub Actions CI

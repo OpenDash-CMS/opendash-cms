@@ -10,11 +10,11 @@
 **Goldfish Review:** Independent mixed-content design review and focused follow-up
 on 2026-12-04 against `b956d3ac8`: initial 0 Blocker / 3 Major; all 3 fixed and
 independently rechecked, 0 remaining Blocker/Major in reviewed scope. Persona and
-implementation-readiness standard read in follow-up. [Review report](reviews/tinymce-editor/goldfish_review_report.md).
+implementation-readiness standard read in follow-up. Review report *(lịch sử review trong Git)*.
 This is design review closure, not runtime verification or two clean review rounds.
 
 **Implementation:** [feature acceptance](../verification/tinymce-editor.md),
-[independent diff review](reviews/tinymce-editor/implementation_review.md), and
+independent diff review *(lịch sử review trong Git)*, and
 [scoped drift report](../research/2026-12-04-tinymce-editor-DRIFT_REPORT.md).
 Product source `18c6b3d07`; Owner authorized [PR #672](https://github.com/thientran2359/opendash-cms/pull/672) merge in chat on 2026-12-04: “chốt và merge luôn”.
 

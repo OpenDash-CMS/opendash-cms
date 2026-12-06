@@ -87,6 +87,16 @@ pub async fn register(
 ) -> ApiResult<InstalledPackage> {
     let mut conn = db.begin_with("BEGIN IMMEDIATE").await?;
     let p = save_in_tx(&mut conn, draft, expected, tx_id).await?;
+    sync_registered_package_metadata_in_tx(&mut conn, draft, &p).await?;
+    conn.commit().await?;
+    Ok(p)
+}
+
+pub(super) async fn sync_registered_package_metadata_in_tx(
+    mut conn: &mut SqliteConnection,
+    draft: &PackageDraft,
+    p: &InstalledPackage,
+) -> ApiResult<()> {
     if draft.kind == "theme" {
         let manifest: opendash_core::theme::ThemeManifest =
             serde_json::from_str(&draft.manifest_json)?;
@@ -165,8 +175,11 @@ pub async fn register(
     } else {
         let manifest = opendash_core::plugin::PluginManifest::from_json_str(&draft.manifest_json)
             .map_err(ApiError::bad_request)?;
-        let provenance =
-            serde_json::json!({"source":"folder","folder_slug":draft.folder_slug}).to_string();
+        let provenance = serde_json::json!({
+            "source": draft.source_origin,
+            "folder_slug": draft.folder_slug,
+        })
+        .to_string();
         sqlx::query("INSERT INTO plugins(id,version,name,description,manifest_json,wasm_blob,enabled,active_revision_id,revision_generation,cas_version,provenance_json) VALUES(?,?,?,?,?,X'',0,?,?,1,?) ON CONFLICT(id) DO UPDATE SET version=excluded.version,name=excluded.name,description=excluded.description,manifest_json=excluded.manifest_json,wasm_blob=X'',active_revision_id=excluded.active_revision_id,revision_generation=excluded.revision_generation,cas_version=plugins.cas_version+1,provenance_json=excluded.provenance_json,last_error=NULL,updated_at=datetime('now')")
             .bind(&manifest.id).bind(&manifest.version).bind(&manifest.name).bind(&manifest.description).bind(serde_json::to_string(&manifest)?).bind(p.install_generation).bind(p.install_generation).bind(provenance).execute(&mut *conn).await?;
         let enabled: i64 = sqlx::query_scalar("SELECT enabled FROM plugins WHERE id=?")
@@ -228,10 +241,9 @@ pub async fn register(
         )
         .await?;
     }
-    crate::storage::page::resync_plugin_block_acls_in_tx(&mut conn).await?;
-    crate::storage::search::sync_builder_entries_in_conn(&mut conn).await?;
-    conn.commit().await?;
-    Ok(p)
+    crate::storage::page::resync_plugin_block_acls_in_tx(&mut *conn).await?;
+    crate::storage::search::sync_builder_entries_in_conn(&mut *conn).await?;
+    Ok(())
 }
 
 pub fn theme_draft(

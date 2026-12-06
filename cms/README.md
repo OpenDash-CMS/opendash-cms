@@ -27,21 +27,21 @@
 - `admin/src/shell`: [`./admin/src/shell/README.md`](./admin/src/shell/README.md) — 3-group navigation frame (`AdminShell`), auth/bootstrap panel, RBAC guards, and hash URL router (`router.ts`).
 - `admin/src/studio`: [`./admin/src/studio/README.md`](./admin/src/studio/README.md) — Fullscreen OpenDash Studio workspace combining Mode 1 site customizer/template overrides and Mode 2 entry visual page builder.
 - `admin/src/builder`: [`./admin/src/builder/README.md`](./admin/src/builder/README.md) — Unified Recursive AST V1 (`BuilderDocument`) visual builder, schema-driven forms, responsive controls, and sandboxed preview frame.
-- `admin/src/features`: [`./admin/src/features/README.md`](./admin/src/features/README.md) — Domain feature panels/workspaces across 21 `features/*` subdirectories (`editor/`, `content/`, `media/`, `themes/`, `theme-editor/`, `plugins/`, `operations/`, etc.).
+- `admin/src/features`: [`./admin/src/features/README.md`](./admin/src/features/README.md) — Domain feature panels/workspaces across `features/*` subdirectories (`cloud-library/`, `contact/`, `content/`, `dashboard/`, `editor/`, `media/`, `operations/`, `patterns/`, `plugins/`, `themes/`, `updates/`, etc.).
 - `admin/src/components`: [`./admin/src/components/README.md`](./admin/src/components/README.md) — Reusable Tailwind + React 18 UI, form, and locale-tab primitives.
 - `admin/src/i18n`: [`./admin/src/i18n/README.md`](./admin/src/i18n/README.md) — GNU Gettext (`.pot`/`.po`/`.mo`) site-wide i18n provider (`__`, `_x`, `_n`, `_nx`) backed by `cms/l10n/` (`opendash.pot`, `vi.po`, `error_codes.json`) and `Intl` formatters.
 
 ### Database, SDK, Tooling & Deployment
-- `migrations/`: [`./migrations/README.md`](./migrations/README.md) — 74 embedded forward-only SQLite migrations (`0001`–`0075`, omitting `0016`).
+- `migrations/`: [`./migrations/README.md`](./migrations/README.md) — 77 embedded forward-only SQLite migrations (`0001`–`0080`, omitting `0016`, `0078`, `0079`).
 - `sdk/`: [`./sdk/README.md`](./sdk/README.md) — AssemblyScript guest SDK (`sdk/as/opendash.ts`) & JS type contract (`sdk/js/opendash.d.ts`) for `opendash_v1` ABI v1/v1.1 (19 Host Ops) and Node test harness.
-- `scripts/`: [`./scripts/README.md`](./scripts/README.md) — 37 build, grouped fast test, health, architecture/plan/i18n gate, CodeGraph, smoke, benchmark, and live-browser E2E scripts.
+- `scripts/`: [`./scripts/README.md`](./scripts/README.md) — Build, grouped fast test, worktree, architecture/plan/i18n gate, CodeGraph, Cloud Library, Update Feed, benchmark, and live-browser E2E scripts.
 - `deploy/`: [`./deploy/README.md`](./deploy/README.md) — Linux installer, hardened `systemd` unit, and Nginx TLS reverse-proxy template.
 
 ### Examples & Fixtures
 - `examples/plugins/rust-seo-plugin`: [`./examples/plugins/rust-seo-plugin/README.md`](./examples/plugins/rust-seo-plugin/README.md) — Standalone Rust WASM plugin example (`manifest_schema: 3`) with `MockHost` tests.
 - `examples/plugins/sample-plugin`: [`./examples/plugins/sample-plugin/README.md`](./examples/plugins/sample-plugin/README.md) — Legacy v1 AssemblyScript transformer plugin example (`manifest_schema: 1`).
 - `examples/themes/sample-theme`: [`./examples/themes/sample-theme/README.md`](./examples/themes/sample-theme/README.md) — Minimal Theme Format V1 (`manifest_version: 1`) reference package.
-- `fixtures/`: [`./fixtures/README.md`](./fixtures/README.md) — Baseline SQLite upgrade fixture (`baseline_0001.sqlite`), `admin-review/` manifests, [`./fixtures/m7/README.md`](./fixtures/m7/README.md), and [`./fixtures/m8/README.md`](./fixtures/m8/README.md).
+- `fixtures/`: [`./fixtures/README.md`](./fixtures/README.md) — Baseline SQLite upgrade fixture (`baseline_0001.sqlite`), [`./fixtures/m7/README.md`](./fixtures/m7/README.md), [`./fixtures/starter-blog/README.md`](./fixtures/starter-blog/README.md), and `opendashcms-site/`.
 
 **Reference demo:** [OpenDash Starter Theme](examples/themes/opendash-starter-theme/README.md) and [Starter blog fixture](fixtures/starter-blog/README.md) provide the supported isolated demo. Default `python dev.py` launches a blank site at the repository root using the built-in `opendash-starter` theme, while `python dev.py --starter-blog` from the repository root creates/runs the isolated Starter Blog demo once on port 18767. Live-main is Owner-managed; see the [runbook](../docs/operations/live-main-demo.md).
 

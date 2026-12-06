@@ -1,5 +1,7 @@
 # Content foundation — November 2026
 
+> **Lưu ý rà soát `v0.2.0`:** Các tham chiếu `Harbor`, `Section` và mô tả `C1/C3` ban đầu bên dưới đã được thay bằng Pattern CPT (`0044`), Generic CPT Builder (`0043`) và WordPress-style Permalinks (`0045`); giữ lại làm tham chiếu lịch sử cho Custom Taxonomies & `rewrite_base`.
+
 > **Superseded by [`docs/designs/cpt-content-builder-and-pattern-library.md`](../designs/cpt-content-builder-and-pattern-library.md):** [Spec 2](../designs/cpt-content-builder-and-pattern-library.md) (`Verified` 2026-11-22, [closure](../verification/2026-11-22-spec2-closure.md)) replaces the Editor/FeaturedImage-only support list and Page-only Builder scope with Generic CPT Builder, private Pattern CPT and Pattern Library in migrations 0043/0044. Unrelated contracts remain applicable (and §4 Permalinks is superseded by [`wordpress-style-permalinks.md`](../designs/wordpress-style-permalinks.md)).
 
 > [!NOTE]

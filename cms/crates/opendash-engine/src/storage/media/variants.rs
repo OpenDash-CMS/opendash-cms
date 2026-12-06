@@ -1,4 +1,4 @@
-use std::collections::{BTreeMap, BTreeSet, HashSet};
+use std::collections::HashSet;
 
 use serde::Serialize;
 use sqlx::{QueryBuilder, Row, Sqlite, SqlitePool};
@@ -137,78 +137,6 @@ pub async fn find_details(
         details.pins = crate::storage::media_pin_views::media_pin_views(db, media_id).await?;
     }
     Ok(Some(details))
-}
-
-#[allow(dead_code)]
-pub async fn find_many_details_for_ids(
-    db: &SqlitePool,
-    ids: &[String],
-    admin_urls: bool,
-) -> ApiResult<BTreeMap<String, MediaAssetDetails>> {
-    let unique: Vec<String> = ids
-        .iter()
-        .filter(|id| super::queries::valid_media_id(id))
-        .cloned()
-        .collect::<BTreeSet<_>>()
-        .into_iter()
-        .collect();
-    if unique.is_empty() {
-        return Ok(BTreeMap::new());
-    }
-
-    let mut assets = Vec::new();
-    for chunk in unique.chunks(VARIANT_SQL_CHUNK) {
-        let mut qb: QueryBuilder<Sqlite> = QueryBuilder::new(
-            "SELECT *, id, COALESCE(content_sha256, id) AS content_sha256, kind, filename, title, alt_text, metadata_version, mime_type,
-                    extension, byte_size, width, height, thumb_width, thumb_height, duration_ms,
-                    video_codec, audio_codec, lifecycle_state, generation, version,
-                    variants_ready_version, created_at, COALESCE(updated_at, created_at) AS updated_at
-              FROM media_assets
-             WHERE lifecycle_state = 'active' AND id IN (",
-        );
-        let mut separated = qb.separated(", ");
-        for id in chunk {
-            separated.push_bind(id);
-        }
-        separated.push_unseparated(")");
-        assets.extend(qb.build_query_as::<MediaAsset>().fetch_all(db).await?);
-    }
-
-    let image_ids: Vec<String> = assets
-        .iter()
-        .filter(|a| a.kind == "image")
-        .map(|a| a.id.clone())
-        .collect();
-
-    let mut variants_by_media: BTreeMap<String, Vec<MediaVariantRow>> = BTreeMap::new();
-    for chunk in image_ids.chunks(VARIANT_SQL_CHUNK) {
-        let mut qb: QueryBuilder<Sqlite> = QueryBuilder::new(
-            "SELECT v.media_id, v.version, v.spec, v.format, v.width, v.height,
-                    v.byte_size, v.relative_path, v.sha256, v.created_at
-             FROM media_variants v
-             INNER JOIN media_assets a ON a.id = v.media_id AND a.version = v.version
-             WHERE a.lifecycle_state = 'active' AND v.media_id IN (",
-        );
-        let mut separated = qb.separated(", ");
-        for id in chunk {
-            separated.push_bind(id);
-        }
-        separated.push_unseparated(") ORDER BY v.spec ASC, v.format ASC");
-        for row in qb.build_query_as::<MediaVariantRow>().fetch_all(db).await? {
-            variants_by_media
-                .entry(row.media_id.clone())
-                .or_default()
-                .push(row);
-        }
-    }
-
-    let mut out = BTreeMap::new();
-    for asset in assets {
-        let rows = variants_by_media.remove(&asset.id).unwrap_or_default();
-        let id = asset.id.clone();
-        out.insert(id, build_details_from_parts(asset, &rows, admin_urls));
-    }
-    Ok(out)
 }
 
 pub async fn get_variants_status(db: &SqlitePool) -> ApiResult<MediaVariantsStatus> {

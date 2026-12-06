@@ -2,7 +2,7 @@
 
 - **Design Spec:** [`docs/designs/entry-lifecycle-bulk-quick-edit.md`](../designs/entry-lifecycle-bulk-quick-edit.md) (Owner Approved 2026-11-26)
 - **GitHub Issues:** `#578` (S01), `#579` (S02), `#580` (S03), `#581` (S04)
-- **Drift Report:** [`.agents/research/2026-11-26-entry-lifecycle-drift-report.md`](../../.agents/research/2026-11-26-entry-lifecycle-drift-report.md) — 3 independent fresh-context Goldfish `egm-codebase-details` rounds (`5895b7c9` → `32c84226` → `3d21e282`) → **`PASS — Ready for Verified`** (`0 Blocker · 0 Major · 0 Minor · 0 Nit`)
+- **Drift Report:** `.agents/research/2026-11-26-entry-lifecycle-drift-report.md` *(lịch sử `.agents/research/` trong Git)* — 3 independent fresh-context Goldfish `egm-codebase-details` rounds (`5895b7c9` → `32c84226` → `3d21e282`) → **`PASS — Ready for Verified`** (`0 Blocker · 0 Major · 0 Minor · 0 Nit`)
 - **Branch & Commits (`agent/orion`):**
   - `b834e11` — **Slice S01 (`#578`)**: Core Trash lifecycle, additive migration (originally `0053`, renumbered to `0054_entry_lifecycle.sql` after PR `#586`), `storage::entry_lifecycle`, full public/media/ordinary writer closure, Reading Settings guard, `entry_lifecycle_s01.rs`.
   - `050a53e` — **Slice S02 (`#579`)**: Admin HTTP Trash/Restore/Purge & retained-Trash maintenance, Plugin ABI v1.1 (`19` Host Ops including `content_trash_get`/`list`, `content_restore`, `content_purge`), `LifecycleConfirmationStore` (`409 confirmation_required` → `POST .../confirm-lifecycle`), `http` mutual exclusion, Rust (`0.1.1`) & AssemblyScript Dual SDK, `entry_lifecycle_s02.rs`, `plugin_entry_lifecycle_s02.rs`, `entry_lifecycle_trash_e2e.py`.

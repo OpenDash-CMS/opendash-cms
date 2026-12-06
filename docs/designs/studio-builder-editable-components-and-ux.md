@@ -7,7 +7,7 @@
 - **Owner Request:** Draft an EGM design addressing browser-audit F01–F14, prioritizing real template layouts and Hero/Post Card interiors, block correctness, Save state and Builder UX.
 - **Approved By:** Owner.
 - **Approval Evidence:** Owner chat 2026-12-01: “Duyệt spec nhé, bạn triển khai trọn gói 8 slice luôn”, requiring browser Hero/Post Card save/reload/public and theme A/B/A acceptance.
-- **Goldfish Review:** Two review rounds completed: 5 distinct Major issues repaired (one shared finding); focused round 2 reports no remaining Blocker/Major. One inventory wording Nit was corrected. [Review and resolution record](reviews/studio-builder-editable-components/goldfish_review_report.md).
+- **Goldfish Review:** Two review rounds completed: 5 distinct Major issues repaired (one shared finding); focused round 2 reports no remaining Blocker/Major. One inventory wording Nit was corrected. Review and resolution record *(lịch sử review trong Git)*.
 - **Migrations:** None. Reuse theme-scoped template_overrides and the version-2 layout envelope; no SQL migration number is required.
 - **Dependencies:** No new runtime dependency and no Plugin ABI change.
 - **Related Design:** [Full HTML templates and main regions](studio-editable-theme-parts-and-full-documents.md).

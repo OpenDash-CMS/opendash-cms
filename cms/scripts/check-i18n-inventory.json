@@ -1004,15 +1004,6 @@
       "source": "custom:"
     },
     {
-      "id": "539d73385a68ec03e8ec8969",
-      "disposition": "authored",
-      "reason": "This exact item.name is the name of a persisted taxonomy term selected or previewed here; term names are author content independent of Admin locale.",
-      "consumer": "cms/admin/src/studio/StudioSamplePickerBar.tsx:175",
-      "kind": "metadata-sink",
-      "source": "item.name",
-      "recommendation": "Preserve the term name; translate surrounding labels and taxonomy definition metadata separately."
-    },
-    {
       "id": "d95e834cde8c62c071205df7",
       "file": "cms/crates/opendash-engine/src/media/replace.rs",
       "kind": "rust-error",
@@ -4424,6 +4415,168 @@
       "file": "cms/crates/opendash-server/src/cli_main.rs",
       "kind": "rust-error",
       "source": "Err(format!(\n            \"OpenDash shutdown incomplete: timed_out_jobs={:?}, remaining_writers={:?}\""
+    },
+    {
+      "id": "dee25095f638e3dcb304d2c3",
+      "file": "cms/crates/opendash-engine/src/storage/package_installations/official_updates.rs",
+      "kind": "rust-error",
+      "source": "ApiError::conflict(\"package_already_installed\"",
+      "message": "package_already_installed",
+      "consumer": "Official package update commit -> Admin HTTP conflict",
+      "disposition": "technical",
+      "reason": "Stable package lifecycle discriminator shared with theme and plugin import; preserve verbatim while UI localizes presentation.",
+      "en": "package_already_installed",
+      "vi": "package_already_installed"
+    },
+    {
+      "id": "912f093c833b4ea3f86ad10f",
+      "file": "cms/crates/opendash-engine/src/updates/crypto.rs",
+      "kind": "rust-error",
+      "source": "Err(\"Refusing all-zero Ed25519 public key.\"",
+      "message": "Refusing all-zero Ed25519 public key.",
+      "consumer": "Offline Ed25519 keygen CLI stderr diagnostic",
+      "disposition": "internal-only",
+      "reason": "CLI publisher diagnostic emitted offline to terminal stderr; never shown in Admin UI."
+    },
+    {
+      "id": "59e9a58a1307c6a211afe189",
+      "file": "cms/crates/opendash-engine/src/updates/crypto.rs",
+      "kind": "rust-error",
+      "source": "Err(\"Invalid key_id (allowed: [a-z0-9._-], 1..=64 chars).\"",
+      "message": "Invalid key_id (allowed: [a-z0-9._-], 1..=64 chars).",
+      "consumer": "Offline Ed25519 sign-index CLI stderr diagnostic",
+      "disposition": "internal-only",
+      "reason": "CLI publisher diagnostic emitted offline to terminal stderr; never shown in Admin UI."
+    },
+    {
+      "id": "410009778f3053bb87875af8",
+      "file": "cms/crates/opendash-engine/src/updates/crypto.rs",
+      "kind": "rust-error",
+      "source": "Err(format!(\"Signing key '{key_id}' is revoked.\"",
+      "message": "Signing key '{key_id}' is revoked.",
+      "consumer": "Offline Ed25519 sign-index CLI stderr diagnostic",
+      "disposition": "internal-only",
+      "reason": "CLI publisher diagnostic emitted offline to terminal stderr; never shown in Admin UI."
+    },
+    {
+      "id": "86ae7927d53cd4c58be6f591",
+      "file": "cms/crates/opendash-engine/src/updates/crypto.rs",
+      "kind": "rust-error",
+      "source": "Err(format!(\n            \"Update index must be non-empty and <= {MAX_UPDATE_INDEX_BYTES} bytes.\"",
+      "message": "Update index must be non-empty and <= {MAX_UPDATE_INDEX_BYTES} bytes.",
+      "consumer": "Offline Ed25519 sign-index CLI stderr diagnostic",
+      "disposition": "internal-only",
+      "reason": "CLI publisher diagnostic emitted offline to terminal stderr; never shown in Admin UI."
+    },
+    {
+      "id": "d0505e11173ec44941841ab0",
+      "file": "cms/crates/opendash-engine/src/updates/crypto.rs",
+      "kind": "rust-error",
+      "source": "Err(format!(\n            \"expires_at must be after generated_at and within {MAX_FEED_LIFETIME_SECS} seconds.\"",
+      "message": "expires_at must be after generated_at and within {MAX_FEED_LIFETIME_SECS} seconds.",
+      "consumer": "Offline Ed25519 sign-index CLI stderr diagnostic",
+      "disposition": "internal-only",
+      "reason": "CLI publisher diagnostic emitted offline to terminal stderr; never shown in Admin UI."
+    },
+    {
+      "id": "db001f9a4f7d3c0bd5ec3691",
+      "file": "cms/crates/opendash-engine/src/updates/helpers.rs",
+      "kind": "rust-error",
+      "source": "Err(\"Invalid plugin directory.\"",
+      "message": "Invalid plugin directory.",
+      "consumer": "Disk plugin folder canonical digest scanner",
+      "disposition": "internal-only",
+      "reason": "Low-level filesystem security check converted to updates.generation_mismatch or local modification marker before UI presentation."
+    },
+    {
+      "id": "685d60b7470d8cfe315c2990",
+      "file": "cms/crates/opendash-engine/src/updates/helpers.rs",
+      "kind": "rust-error",
+      "source": "Err(\"Non-UTF-8 plugin path.\"",
+      "message": "Non-UTF-8 plugin path.",
+      "consumer": "Disk plugin folder canonical digest scanner",
+      "disposition": "internal-only",
+      "reason": "Low-level filesystem security check converted to updates.generation_mismatch or local modification marker before UI presentation."
+    },
+    {
+      "id": "0aa708284df6dc709c70bc76",
+      "file": "cms/crates/opendash-engine/src/updates/helpers.rs",
+      "kind": "rust-error",
+      "source": "Err(format!(\"Plugin symlink forbidden: {rel}\"",
+      "message": "Plugin symlink forbidden: {rel}",
+      "consumer": "Disk plugin folder canonical digest scanner",
+      "disposition": "internal-only",
+      "reason": "Low-level filesystem security check converted to updates.generation_mismatch or local modification marker before UI presentation."
+    },
+    {
+      "id": "12770a02e7e08c6778fb525e",
+      "file": "cms/crates/opendash-engine/src/updates/helpers.rs",
+      "kind": "rust-error",
+      "source": "Err(format!(\"Hidden plugin file forbidden: {rel}\"",
+      "message": "Hidden plugin file forbidden: {rel}",
+      "consumer": "Disk plugin folder canonical digest scanner",
+      "disposition": "internal-only",
+      "reason": "Low-level filesystem security check converted to updates.generation_mismatch or local modification marker before UI presentation."
+    },
+    {
+      "id": "a875ff544b591948dfe64a22",
+      "file": "cms/crates/opendash-engine/src/updates/helpers.rs",
+      "kind": "rust-error",
+      "source": "Err(format!(\"Plugin directory too deep: {rel}\"",
+      "message": "Plugin directory too deep: {rel}",
+      "consumer": "Disk plugin folder canonical digest scanner",
+      "disposition": "internal-only",
+      "reason": "Low-level filesystem security check converted to updates.generation_mismatch or local modification marker before UI presentation."
+    },
+    {
+      "id": "fedebde7bbd7ed73d532e8bc",
+      "file": "cms/crates/opendash-engine/src/updates/helpers.rs",
+      "kind": "rust-error",
+      "source": "Err(format!(\"Case-colliding plugin path: {rel}\"",
+      "message": "Case-colliding plugin path: {rel}",
+      "consumer": "Disk plugin folder canonical digest scanner",
+      "disposition": "internal-only",
+      "reason": "Low-level filesystem security check converted to updates.generation_mismatch or local modification marker before UI presentation."
+    },
+    {
+      "id": "f3defb758dba1c14d0397e5d",
+      "file": "cms/crates/opendash-engine/src/updates/helpers.rs",
+      "kind": "rust-error",
+      "source": "Err(\"Plugin exceeds file limits or has duplicate path.\"",
+      "message": "Plugin exceeds file limits or has duplicate path.",
+      "consumer": "Disk plugin folder canonical digest scanner",
+      "disposition": "internal-only",
+      "reason": "Low-level filesystem security check converted to updates.generation_mismatch or local modification marker before UI presentation."
+    },
+    {
+      "id": "e2c5d1dc80a3274b665ca038",
+      "file": "cms/crates/opendash-engine/src/updates/helpers.rs",
+      "kind": "rust-error",
+      "source": "Err(format!(\"Plugin file exceeds size cap: {rel}\"",
+      "message": "Plugin file exceeds size cap: {rel}",
+      "consumer": "Disk plugin folder canonical digest scanner",
+      "disposition": "internal-only",
+      "reason": "Low-level filesystem security check converted to updates.generation_mismatch or local modification marker before UI presentation."
+    },
+    {
+      "id": "e0c237ff19713392b794f701",
+      "file": "cms/crates/opendash-engine/src/updates/helpers.rs",
+      "kind": "rust-error",
+      "source": "Err(\"Plugin exceeds uncompressed size cap.\"",
+      "message": "Plugin exceeds uncompressed size cap.",
+      "consumer": "Disk plugin folder canonical digest scanner",
+      "disposition": "internal-only",
+      "reason": "Low-level filesystem security check converted to updates.generation_mismatch or local modification marker before UI presentation."
+    },
+    {
+      "id": "d77eb1ed856a6870dc2fd712",
+      "file": "cms/crates/opendash-server/src/cli_updates.rs",
+      "kind": "rust-error",
+      "source": "Err(format!(\n                \"Refusing to overwrite existing file without --force: {}\"",
+      "message": "Refusing to overwrite existing file without --force: {}",
+      "consumer": "Offline Ed25519 keygen/sign-index CLI stderr diagnostic",
+      "disposition": "internal-only",
+      "reason": "CLI publisher file-overwrite refusal printed to stderr; never exposed in HTTP or Admin UI."
     }
   ]
 }

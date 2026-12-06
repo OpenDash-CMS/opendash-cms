@@ -1,10 +1,8 @@
-use super::*;
-
 pub(super) use std::{collections::BTreeMap, fs, io::Write, path::Path};
 
 pub(super) use opendash_core::{block_schema::BlockSchema, registry::ProviderStatus};
 
-pub(super) use sha2::{Digest, Sha256};
+pub(super) use sha2::Digest;
 
 pub(super) use sqlx::{Row, SqliteConnection, SqlitePool};
 
