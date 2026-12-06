@@ -96,6 +96,10 @@
         {
           "value": "elevated",
           "label": "Shadow"
+        },
+        {
+          "value": "glass",
+          "label": "Frosted Glass"
         }
       ],
       "default": "bordered"
@@ -218,6 +222,26 @@
       "key": "featured",
       "label": "Featured Highlight",
       "default": false
+    },
+    {
+      "type": "select",
+      "key": "reveal",
+      "label": "Scroll Reveal",
+      "options": [
+        {
+          "value": "none",
+          "label": "None"
+        },
+        {
+          "value": "fade_up",
+          "label": "Fade Up"
+        },
+        {
+          "value": "fade_in",
+          "label": "Fade In"
+        }
+      ],
+      "default": "none"
     },
     {
       "type": "color",

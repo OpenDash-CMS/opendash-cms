@@ -20,10 +20,11 @@ Because OpenDash evolves actively, always check the target host's live contract 
 ## Modular Reference Map (Load Only What You Need)
 
 - Package layout, `theme.json` fields, auto-discovery, `templates/plugins/` & asset paths: [theme-contract.md](./references/theme-contract.md)
-- All **54 `core/*` blocks**, 22 `ThemePattern` exclusions & custom `block.json`: [studio-blocks-catalog.md](./references/studio-blocks-catalog.md)
+- All **59 `core/*` blocks**, 23 `ThemePattern` exclusions & custom `block.json`: [studio-blocks-catalog.md](./references/studio-blocks-catalog.md)
 - Full HTML5 templates, flexible `<!-- od:layout {"key":"main"} -->`, `template-part/`, `templates/plugins/` & MiniJinja helpers (`od_query`, `od_query_page`, `od_customer`): [templates-and-helpers.md](./references/templates-and-helpers.md)
-- `design_tokens` (`--od-*`), `"tailwind": "runtime"` offline Tailwind v4, self-hosted `.woff2` fonts/CSS/JS, `functions.js` (Boa + P4 hooks/filters) & `.pot/.po/.mo`: [assets-js-and-functions.md](./references/assets-js-and-functions.md)
-- Separating sample content, menus, media & forms into `blueprint.json` / `opendash seed`: [blueprint-and-seed.md](./references/blueprint-and-seed.md)
+- `design_tokens` (`--od-{color,font,radius,spacing,shadow}-*` + `--od-token-*`), `"tailwind": "runtime"`, self-hosted fonts/CSS/JS, `functions.js` & auto `.po` → `.mo`: [assets-js-and-functions.md](./references/assets-js-and-functions.md)
+- Separating sample content, menus, media & forms into `blueprint.json` / `opendash seed` / `/api/v1/blueprint/apply`: [blueprint-and-seed.md](./references/blueprint-and-seed.md)
+- End-to-end remote live website assembly (`/mcp` + `/api/v1/*` with `full_stack_developer`): [remote-site-assembly.md](./references/remote-site-assembly.md)
 
 ---
 
@@ -34,7 +35,7 @@ Because OpenDash evolves actively, always check the target host's live contract 
 2. Define `design_tokens`, `menus`, `options`, `part_formats`, `part_editor`, `page_layouts`, `patterns`, `styles`, `scripts`, and optional `declarations` (CPTs, taxonomies, field groups) in `theme.json`.
 3. Compose `template-part/header.html` and `template-part/footer.html` (prefer `"blocks"` format for Studio Mode 1 editability; **never** place `<!doctype>` or `<html>` in `template-part/*.html`).
 4. Author root templates (`index.html`, `page.html`, `single.html`, `archive.html`, `taxonomy.html`, `search.html`, `404.html`, plus CPT/taxonomy variants), optional plugin template overrides (`templates/plugins/<plugin_id>/*.html`), and `page-layouts/*.html` (either pure MiniJinja with `{{ od_content() }}` / `{% extends %}` / `od_customer()` or with `<!-- od:layout {"key":"main"} -->` for Studio Mode 2 editing). Both inline `<style>` / `style="..."` and `<script>` / event attributes remain unrestricted on theme templates and theme blocks.
-5. Reuse the **54 `core/*` blocks** first (including Token-First surfaces, `core/badge`, `core/stats`, `core/testimonial`, `core/logo-strip`, `core/feature-list`, `core/list` `query_mode: "manual"`, `core/html`, and `core/template-part`); create `blocks/<kebab-slug>/{block.json,render.html}` (up to `256` theme blocks, optional `blocks/<kebab-slug>/_helper.html` partials for `{% include %}`) only for bespoke visual sections. Keep the 22 context-bound core blocks out of `patterns/*.json`.
+5. Reuse the **59 `core/*` blocks** first (including Bento 2D/Glass/Gradient/Video surfaces, editorial/mono typography, off-canvas drawer `core/menu`, marquee `core/logo-strip`, `1..6` slides `core/slider`, `core/{badge,stats,testimonial,feature-list,pricing-card,spec-list,toc,embed,countdown}`, `core/list` `query_mode: "manual"`, `core/html`, and `core/template-part`); create `blocks/<kebab-slug>/{block.json,render.html}` (up to `256` theme blocks, optional `blocks/<kebab-slug>/_helper.html` partials for `{% include %}`) only for bespoke visual sections. Keep the 23 context-bound core blocks out of `patterns/*.json`.
 6. Package self-hosted `.woff2` fonts (`FONT-LICENSES.txt`), `assets/style.css`, progressive-enhancement `.mjs` modules, and optional audio/3D/PDF (`mp3`, `wav`, `ogg`, `glb`, `gltf`, `pdf`) under `assets/` with **zero external CDN loads**. If adding `functions.js` (Boa script mode — **no** `export`/`import` syntax), declare `"functions": {}` in `theme.json`.
 7. Extract & compile translations (`--l10n-extract` / `--l10n-compile`) if localizing strings.
 8. Validate before previewing (supports both theme folders and `.zip` archives):
@@ -43,8 +44,9 @@ Because OpenDash evolves actively, always check the target host's live contract 
    ```
    And when the `opendash` binary is available, pass `--opendash-bin <path_to_opendash>`.
 
-### B. Remote Live CMS Workflow (`/mcp` with `theme_code:write` or REST `/api/v1`)
-1. Call `create_theme` (new slug) or `fork_theme` (never edit built-in themes directly).
-2. Batch-write UTF-8 text or `content_base64` binary files (`theme.json`, `*.html`, `blocks/**`, `patterns/**`, `assets/*`, optional `functions.js`) atomically via `write_theme_files` (up to `200` files / `16 MiB`; binary assets `<= 2.5 MiB` via MCP, up to `16 MiB` binary / `24 MiB` HTTP body via REST `PUT/POST /api/v1/themes/{slug}/files/*`). Watch for `shadowed_by_studio_override` warnings on `list_theme_files` / writes and use `reset_theme_studio_overrides` (`confirm: true` or `target_keys`) when revealing disk template edits.
+### B. Remote Live CMS Workflow (`/mcp` or REST `/api/v1/*` with `full_stack_developer`)
+See [remote-site-assembly.md](./references/remote-site-assembly.md) for the full live assembly flow (`Admin` + `full_stack_developer` PAT in `OPENDASH_TOKEN`):
+1. Call `create_theme` or `fork_theme` (never edit built-in themes directly).
+2. Batch-write UTF-8 text or `content_base64` binary files (`theme.json`, `*.html`, `blocks/**`, `patterns/**`, `assets/*`, `languages/*.po`, optional `functions.js`) atomically via `write_theme_files` (up to `200` files / `16 MiB`; binary assets `<= 2.5 MiB` via MCP, up to `16 MiB` binary / `24 MiB` HTTP body via REST `PUT/POST /api/v1/themes/{slug}/files/*`). Writing, deleting, or reloading `languages/*.po` automatically compiles & syncs the sibling `.mo` catalog in `CatalogRegistry`. Watch for `shadowed_by_studio_override` warnings on `list_theme_files` / writes and use `reset_theme_studio_overrides` (`confirm: true` or `target_keys`) when revealing disk template edits.
 3. Call `validate_theme` and fix any `file:line:col` diagnostics until `valid: true` (`diagnostics: []`).
-4. Call `preview_theme_route` on `/`, single, archive, search, and 404 routes against live site data; ask the site owner before calling `activate_theme`.
+4. Preview via `preview_theme_route` (`POST /api/v1/themes/{slug}/preview`) and run `visual_qa_runner.py --preview-theme <slug>` (which fetches preview assets via `GET /api/v1/themes/{slug}/assets/{*path}`), seed content with `blueprint_apply` (`POST /api/v1/blueprint/apply`) + Contact Forms CRUD (`list/create/update/delete_contact_form`), and obtain owner confirmation before calling `activate_theme`.

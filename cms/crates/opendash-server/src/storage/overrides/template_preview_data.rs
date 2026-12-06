@@ -113,7 +113,8 @@ pub(in crate::storage) async fn inspect_preview_surfaces_in_tx(
     url_policy: &template_sec::ThemeUrlPolicy,
     is_canvas: bool,
 ) -> ApiResult<SurfaceScanAcc> {
-    let schemas = crate::storage::page::load_unified_block_catalog_in_conn(&mut **tx).await?;
+    let mut schemas = crate::storage::page::load_unified_block_catalog_in_conn(&mut **tx).await?;
+    overlay_preview_theme_catalog(&mut schemas, active);
     let mut acc = SurfaceScanAcc::default();
     let root_key = target.canonical_key().map_err(ApiError::bad_request)?;
     let stack = vec![root_key.clone()];

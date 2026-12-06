@@ -3,6 +3,10 @@ import { initSliders } from "./slider.js";
 import { initGalleries } from "./gallery.js";
 import { initShare } from "./share.js";
 import { initPopups } from "./popup.js";
+import { initToc } from "./toc.js";
+import { initEmbeds } from "./embed.js";
+import { initCountdowns } from "./countdown.js";
+import { initReveal } from "./reveal.js";
 
 let lifecycle;
 function boot() {
@@ -14,6 +18,10 @@ function boot() {
   initGalleries(signal);
   initShare(signal);
   initPopups(signal);
+  initToc();
+  initEmbeds(signal);
+  initCountdowns(signal);
+  initReveal(signal);
 }
 
 if (typeof window !== "undefined" && !window.__odBlocksInit) {

@@ -2,20 +2,22 @@ use std::collections::BTreeMap;
 
 use opendash_core::{
     builder::BlockNode,
-    field_schema::{FieldSpec, SpacingValue, valid_color_value, valid_sha256_media_id},
+    field_schema::{FieldSpec, SpacingValue},
 };
 use serde_json::Value;
 
 use super::blocks_layout_grid::{
-    column_span_classes, gap_classes_and_fallback_px, gap_classes_and_fallback_with_var,
-    resolve_row_layout_mode, resolve_row_stack_below, responsive_i64_cascade_flags,
-    row_grid_classes,
+    column_order_classes, column_row_span_classes, column_span_classes,
+    gap_classes_and_fallback_px, gap_classes_and_fallback_with_var, resolve_row_layout_mode,
+    resolve_row_stack_below, responsive_i64_cascade_flags, row_grid_classes,
 };
 use super::blocks_layout_surface::{
-    container_surface_classes, has_spacing_axis, section_border_classes, section_spacing_y_classes,
-    section_surface_classes, stack_max_width_class,
+    container_surface_classes, stack_max_width_class, z_index_class,
 };
-use crate::{error::ApiResult, storage::page::RegisteredBlockDef, template_sec::RenderBudget};
+use crate::{
+    error::ApiResult, storage::fields::HydratedMediaRow, storage::page::RegisteredBlockDef,
+    template_sec::RenderBudget,
+};
 
 #[derive(Debug, Clone, Copy)]
 pub(super) struct NativeParentInfo<'a> {
@@ -57,7 +59,7 @@ pub(super) fn str_prop<'a>(
         .unwrap_or(default)
 }
 
-fn bool_prop(props: &BTreeMap<String, Value>, key: &str, default: bool) -> bool {
+pub(super) fn bool_prop(props: &BTreeMap<String, Value>, key: &str, default: bool) -> bool {
     props.get(key).and_then(Value::as_bool).unwrap_or(default)
 }
 
@@ -126,142 +128,6 @@ pub(super) fn spacing_classes_or_attr(
         return (Vec::new(), true);
     };
     (classes, false)
-}
-
-fn has_positive_min_height(val: Option<&Value>) -> bool {
-    match val {
-        Some(Value::Object(obj)) => ["desktop", "tablet", "mobile"]
-            .into_iter()
-            .filter_map(|k| obj.get(k).and_then(Value::as_f64))
-            .any(|n| n.is_finite() && n > 0.0),
-        Some(v) => v.as_f64().is_some_and(|n| n.is_finite() && n > 0.0),
-        None => false,
-    }
-}
-
-fn render_section(node: &BlockNode, fields: &[FieldSpec], child_nonce: &str) -> String {
-    let tag = match str_prop(&node.props, "tag", "section") {
-        "header" => "header",
-        "footer" => "footer",
-        _ => "section",
-    };
-    let bleed = bool_prop(&node.props, "bleed", false);
-    let narrow_px = !has_spacing_axis(&node.props, "padding", &["left", "right"]);
-    let width_cls = if bleed {
-        "max-w-none"
-    } else {
-        match str_prop(&node.props, "content_width", "boxed") {
-            "narrow" if narrow_px => "max-w-3xl mx-auto px-4 sm:px-6",
-            "narrow" => "max-w-3xl mx-auto",
-            "full" => "max-w-none",
-            "wide" => "max-w-screen-2xl mx-auto",
-            _ => "max-w-7xl mx-auto",
-        }
-    };
-    let scheme_cls = match str_prop(&node.props, "text_scheme", "auto") {
-        "light" => Some("text-white"),
-        "dark" => Some("text-od-text"),
-        _ => None,
-    };
-    let surface = str_prop(&node.props, "surface", "default");
-    let sticky_hdr = tag == "header" && bool_prop(&node.props, "sticky", false);
-    let has_overlay = node
-        .props
-        .get("bg_overlay")
-        .and_then(Value::as_str)
-        .map(str::trim)
-        .is_some_and(|s| !s.is_empty() && s != "transparent" && valid_color_value(s));
-    let has_min_h = has_positive_min_height(node.props.get("min_height"));
-    let has_bg_color = node
-        .props
-        .get("bg_color")
-        .and_then(Value::as_str)
-        .map(str::trim)
-        .is_some_and(|s| !s.is_empty() && s != "transparent" && valid_color_value(s));
-    let has_bg_img = node
-        .props
-        .get("bg_image")
-        .and_then(Value::as_str)
-        .map(str::trim)
-        .is_some_and(|s| !s.is_empty() && valid_sha256_media_id(s));
-
-    let (pad_tw, pad_fb) = spacing_classes_or_attr(fields, &node.props, "padding");
-    let (mar_tw, mar_fb) = spacing_classes_or_attr(fields, &node.props, "margin");
-
-    let mut outer_cls = vec![
-        "od-section".to_owned(),
-        "relative".to_owned(),
-        "w-full".to_owned(),
-    ];
-    if bleed {
-        outer_cls.push("od-section-bleed".to_owned());
-    }
-    if let Some(s) = scheme_cls {
-        outer_cls.push(s.to_owned());
-    }
-    for s in section_surface_classes(surface, scheme_cls.is_none()) {
-        outer_cls.push(s.to_owned());
-    }
-    for b in section_border_classes(str_prop(&node.props, "border", "none")) {
-        outer_cls.push((*b).to_owned());
-    }
-    if sticky_hdr {
-        outer_cls.extend(["sticky", "top-0", "z-40", "backdrop-blur-md"].map(str::to_owned));
-        if surface == "default" && !has_bg_color && !has_bg_img {
-            outer_cls.push("bg-od-surface/90".to_owned());
-        }
-    }
-    outer_cls.extend(mar_tw);
-
-    let mut inner_cls = vec![
-        "od-section-inner".to_owned(),
-        "relative".to_owned(),
-        "z-10".to_owned(),
-        "w-full".to_owned(),
-        width_cls.to_owned(),
-    ];
-    if !has_spacing_axis(&node.props, "padding", &["top", "bottom"]) {
-        for sy in section_spacing_y_classes(str_prop(&node.props, "spacing_y", "none")) {
-            inner_cls.push((*sy).to_owned());
-        }
-    }
-    inner_cls.extend(pad_tw);
-
-    let mar_attr = if mar_fb {
-        " data-od-spacing=\"margin\""
-    } else {
-        ""
-    };
-    let pad_attr = if pad_fb {
-        " data-od-spacing=\"padding\""
-    } else {
-        ""
-    };
-    let overlay_html = if has_overlay {
-        "<div class=\"od-section-overlay pointer-events-none absolute inset-0\" style=\"background-color:var(--od-sec-overlay,transparent);\"></div>"
-    } else {
-        ""
-    };
-    let mut style_parts = String::new();
-    if has_min_h {
-        style_parts.push_str("min-height:var(--od-sec-min-h,0px);");
-    }
-    if has_bg_color {
-        style_parts.push_str("background-color:var(--od-sec-bg,transparent);");
-    }
-    if has_bg_img {
-        style_parts.push_str("background-image:var(--od-sec-bg-img,none);background-size:cover;background-position:var(--od-sec-fx,50%) var(--od-sec-fy,50%);");
-    }
-    let style_attr = if style_parts.is_empty() {
-        String::new()
-    } else {
-        format!(" style=\"{style_parts}\"")
-    };
-    format!(
-        "<{tag} class=\"{}\"{mar_attr}{style_attr}>{overlay_html}<div class=\"{}\"{pad_attr}>{child_nonce}</div></{tag}>",
-        outer_cls.join(" "),
-        inner_cls.join(" "),
-    )
 }
 
 fn render_row(
@@ -334,6 +200,8 @@ fn render_column(
     if parent.layout_mode == Some("grid_12") {
         cls.extend(column_span_classes(node, parent));
     }
+    cls.extend(column_row_span_classes(node, parent));
+    cls.extend(column_order_classes(node));
     if node.props.contains_key("text_align") {
         let (is_resp, d, t, m) = responsive_str_cascade(&node.props, "text_align", "start");
         let map_align = |s: &str| match s {
@@ -369,7 +237,15 @@ fn render_column(
         _ => {}
     }
     if bool_prop(&node.props, "sticky", false) {
-        cls.extend(["sticky", "top-4", "self-start"].map(str::to_owned));
+        let top_cls = match str_prop(&node.props, "sticky_offset", "sm") {
+            "header" => "top-20",
+            "lg" => "top-28",
+            _ => "top-4",
+        };
+        cls.extend(["sticky", top_cls, "self-start"].map(str::to_owned));
+    }
+    if let Some(z_cls) = z_index_class(&node.props) {
+        cls.push(z_cls.to_owned());
     }
     let has_bg = node
         .props
@@ -454,6 +330,9 @@ fn render_stack(node: &BlockNode, fields: &[FieldSpec], child_nonce: &str) -> St
     if bool_prop(&node.props, "center_box", false) {
         cls.extend(["mx-auto".to_owned(), "w-full".to_owned()]);
     }
+    if let Some(z_cls) = z_index_class(&node.props) {
+        cls.push(z_cls.to_owned());
+    }
     let (pad_tw, pad_fb) = spacing_classes_or_attr(fields, &node.props, "padding");
     let (mar_tw, mar_fb) = spacing_classes_or_attr(fields, &node.props, "margin");
     cls.extend(pad_tw);
@@ -492,11 +371,19 @@ pub(super) fn render_native_container(
     child_nonce: &str,
     node_scope: &str,
     parent: NativeParentInfo<'_>,
+    hydration_media: &BTreeMap<String, HydratedMediaRow>,
     is_preview: bool,
     budget: &mut RenderBudget,
 ) -> ApiResult<Option<String>> {
     match node.block_id.as_str() {
-        "core/section" => Ok(Some(render_section(node, fields, child_nonce))),
+        "core/section" => Ok(Some(super::blocks_section::render_section(
+            node,
+            fields,
+            child_nonce,
+            hydration_media,
+            is_preview,
+            budget,
+        ))),
         "core/row" => Ok(Some(render_row(node, fields, active_children, child_nonce))),
         "core/column" => Ok(Some(render_column(node, fields, child_nonce, parent))),
         "core/stack" => Ok(Some(render_stack(node, fields, child_nonce))),

@@ -60,6 +60,7 @@ pub async fn render_theme_root_with_template_data_for_locale(
         Some(list_base_path),
     )
     .await?;
+    overlay_preview_theme_blocks_on_state(&mut state, Some(active));
     let catalog = state.unified_block_schemas()?;
     let parsed = crate::theme::parse_optional_layout_region(
         source,

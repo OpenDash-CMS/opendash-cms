@@ -1,4 +1,4 @@
-use std::{fs, path::Path};
+use std::path::Path;
 
 use axum::http::{HeaderMap, StatusCode};
 use opendash_core::api_auth::ApiScope;
@@ -7,7 +7,6 @@ use serde_json::{Value, json};
 use crate::{
     app::AppState,
     auth::{SessionContext, require_api_scope, require_api_scope_for_mutation},
-    package_fs::{remove_file, sha256_hex},
     routes::{
         api_v1::record_bearer_audit,
         themes::{
@@ -15,22 +14,16 @@ use crate::{
                 MAX_MCP_THEME_BINARY_BYTES, PutFileBody, parse_base64_encoding_param,
                 read_theme_file_payload,
             },
-            file_editor::{load_syncable_disk_pkg, refresh_active_theme_runtime},
-            file_editor_fs::{
-                apply_override_shadow_flags, ensure_safe_parent_dirs, ensure_writable,
-                list_dir_entries, write_file_atomic,
-            },
-            file_editor_validation::{
-                validate_delete_candidate_with_extra_loader,
-                validate_put_candidate_with_extra_loader,
+            file_editor_fs::{apply_override_shadow_flags, list_dir_entries},
+            file_editor_helpers::{
+                ThemeFileOpError, execute_single_theme_file_delete, execute_single_theme_file_write,
             },
         },
     },
     storage::theme::{
         BatchApplyError, BatchFileOp, EditorAuditActor, apply_theme_files_batch_with_binary_limit,
-        create_folder_theme, fork_theme_to_folder, load_override_warning_for_write,
-        load_theme_studio_overrides, resolve_editable_theme, sanitize_rel_path_str,
-        sync_theme_metadata_after_disk_change,
+        create_folder_theme, fork_theme_to_folder, load_theme_studio_overrides,
+        resolve_editable_theme, sanitize_rel_path_str,
     },
 };
 
@@ -311,56 +304,21 @@ async fn write_theme_file(
         Ok(b) => b,
         Err(e) => return err_text(e.1.to_string()),
     };
-    let resolved = match resolve_editable_theme(
-        &state.db,
+    let audit = mcp_actor(&authed);
+    let outcome = match execute_single_theme_file_write(
+        state,
         themes_root,
         slug.trim(),
-        state.recovery.is_safe_mode(),
+        &rel_path,
+        &bytes,
+        None,
+        &audit,
     )
     .await
     {
-        Ok(r) => r,
-        Err(e) => return err_text(e.1.to_string()),
-    };
-    let (folder_slug, dir) = match ensure_writable(&resolved, state.recovery.is_safe_mode()) {
-        Ok(v) => v,
-        Err(e) => return err_text(e.1.to_string()),
-    };
-    let sim_files = {
-        let _guard = crate::package_fs::gate().read().await;
-        match crate::theme::load_theme_files_from_dir(dir) {
-            Ok(f) => f,
-            Err(e) => return err_text(e),
-        }
-    };
-    let override_warning = match load_override_warning_for_write(
-        &state.db,
-        &resolved.theme_id,
-        &sim_files,
-        &rel_path,
-        &bytes,
-    )
-    .await
-    {
-        Ok(w) => w,
-        Err(e) => return err_text(e.1.to_string()),
-    };
-    let extra_loader =
-        crate::storage::plugin_templates::collect_plugin_loader_templates_for_theme_files(
-            &state.db,
-            &state.coordinator.paths().plugins_dir(),
-            &sim_files,
-        )
-        .await;
-    let mut outcome = match validate_put_candidate_with_extra_loader(
-        sim_files,
-        &rel_path,
-        &bytes,
-        &resolved.theme_id,
-        &extra_loader,
-    ) {
-        Ok(o) => o,
-        Err(val) => {
+        Ok(out) => out,
+        Err(ThemeFileOpError::Api(e)) => return err_text(e.1.to_string()),
+        Err(ThemeFileOpError::Validation(val)) => {
             return err_text(
                 serde_json::to_string_pretty(&json!({
                     "error": val.summary,
@@ -370,48 +328,6 @@ async fn write_theme_file(
             );
         }
     };
-    if let Some(warning) = override_warning {
-        outcome.warnings.push(warning);
-    }
-    let target = dir.join(&rel_path);
-    let created;
-    let is_active;
-    {
-        let _guard = crate::package_fs::gate().write().await;
-        created = !target.exists();
-        if let Err(e) = ensure_safe_parent_dirs(dir, &target) {
-            return err_text(e.1.to_string());
-        }
-        if let Err(e) = write_file_atomic(&target, &bytes) {
-            return err_text(e.1.to_string());
-        }
-        let sync_pkg = match load_syncable_disk_pkg(dir) {
-            Ok(p) => p,
-            Err(e) => return err_text(e.1.to_string()),
-        };
-        let audit = mcp_actor(&authed);
-        let pkg_ref = sync_pkg.as_ref().map(|(p, d, c)| (p, d, c.as_str()));
-        is_active = match sync_theme_metadata_after_disk_change(
-            &state.db,
-            themes_root,
-            &resolved.theme_id,
-            folder_slug,
-            pkg_ref,
-            &audit,
-            if created {
-                "theme_file_create"
-            } else {
-                "theme_file_save"
-            },
-            Some(&rel_path),
-        )
-        .await
-        {
-            Ok(a) => a,
-            Err(e) => return err_text(e.1.to_string()),
-        };
-    }
-    refresh_active_theme_runtime(state, is_active).await;
     record_bearer_audit(
         &state.db,
         &authed,
@@ -421,12 +337,12 @@ async fn write_theme_file(
     )
     .await;
     ok_json(json!({
-        "path": rel_path,
-        "etag": format!("\"{}\"", sha256_hex(&bytes)),
-        "size": bytes.len(),
-        "created": created,
+        "path": outcome.path,
+        "etag": outcome.etag,
+        "size": outcome.size,
+        "created": outcome.created,
         "synced_block": outcome.synced_block,
-        "is_active": is_active,
+        "is_active": outcome.is_active,
         "warnings": outcome.warnings,
     }))
 }
@@ -504,90 +420,29 @@ async fn delete_theme_file(
         Ok(p) => p,
         Err(e) => return err_text(e.1.to_string()),
     };
-    if rel_path == "theme.json" {
-        return err_text("Cannot delete theme.json.".into());
-    }
-    let resolved = match resolve_editable_theme(
-        &state.db,
+    let audit = mcp_actor(&authed);
+    let outcome = match execute_single_theme_file_delete(
+        state,
         themes_root,
         slug.trim(),
-        state.recovery.is_safe_mode(),
+        &rel_path,
+        None,
+        &audit,
     )
     .await
     {
-        Ok(r) => r,
-        Err(e) => return err_text(e.1.to_string()),
-    };
-    let (folder_slug, dir) = match ensure_writable(&resolved, state.recovery.is_safe_mode()) {
-        Ok(v) => v,
-        Err(e) => return err_text(e.1.to_string()),
-    };
-    let target = dir.join(&rel_path);
-    let sim_files = {
-        let _guard = crate::package_fs::gate().read().await;
-        if !target.exists() {
-            return err_text("Theme file not found.".into());
-        }
-        match crate::theme::load_theme_files_from_dir(dir) {
-            Ok(f) => f,
-            Err(e) => return err_text(e),
+        Ok(out) => out,
+        Err(ThemeFileOpError::Api(e)) => return err_text(e.1.to_string()),
+        Err(ThemeFileOpError::Validation(val)) => {
+            return err_text(
+                serde_json::to_string_pretty(&json!({
+                    "error": val.summary,
+                    "diagnostics": val.diagnostics,
+                }))
+                .unwrap_or(val.summary),
+            );
         }
     };
-    let extra_loader =
-        crate::storage::plugin_templates::collect_plugin_loader_templates_for_theme_files(
-            &state.db,
-            &state.coordinator.paths().plugins_dir(),
-            &sim_files,
-        )
-        .await;
-    if let Err(val) = validate_delete_candidate_with_extra_loader(
-        &sim_files,
-        &rel_path,
-        &resolved.theme_id,
-        &extra_loader,
-    ) {
-        return err_text(
-            serde_json::to_string_pretty(&json!({
-                "error": val.summary,
-                "diagnostics": val.diagnostics,
-            }))
-            .unwrap_or(val.summary),
-        );
-    }
-    let is_active = {
-        let _guard = crate::package_fs::gate().write().await;
-        if let Err(e) = remove_file(&target) {
-            return err_text(format!("Delete failed: {e}"));
-        }
-        if rel_path.starts_with("blocks/")
-            && let Some(parent) = target.parent()
-            && fs::read_dir(parent).is_ok_and(|mut rd| rd.next().is_none())
-        {
-            let _ = fs::remove_dir(parent);
-        }
-        let sync_pkg = match load_syncable_disk_pkg(dir) {
-            Ok(p) => p,
-            Err(e) => return err_text(e.1.to_string()),
-        };
-        let audit = mcp_actor(&authed);
-        let pkg_ref = sync_pkg.as_ref().map(|(p, d, c)| (p, d, c.as_str()));
-        match sync_theme_metadata_after_disk_change(
-            &state.db,
-            themes_root,
-            &resolved.theme_id,
-            folder_slug,
-            pkg_ref,
-            &audit,
-            "theme_file_delete",
-            Some(&rel_path),
-        )
-        .await
-        {
-            Ok(a) => a,
-            Err(e) => return err_text(e.1.to_string()),
-        }
-    };
-    refresh_active_theme_runtime(state, is_active).await;
     record_bearer_audit(
         &state.db,
         &authed,
@@ -596,5 +451,9 @@ async fn delete_theme_file(
         StatusCode::OK,
     )
     .await;
-    ok_json(json!({ "deleted": true, "path": rel_path, "is_active": is_active }))
+    ok_json(json!({
+        "deleted": true,
+        "path": outcome.path,
+        "is_active": outcome.is_active,
+    }))
 }

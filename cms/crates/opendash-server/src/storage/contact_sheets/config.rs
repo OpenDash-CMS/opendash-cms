@@ -134,6 +134,25 @@ pub async fn put_sheet_config_cas(
     Ok(updated)
 }
 
+pub async fn has_sheet_config_for_form(db: &SqlitePool, form_id: i64) -> ApiResult<bool> {
+    let exists: i64 = sqlx::query_scalar(
+        "SELECT EXISTS(SELECT 1 FROM contact_form_sheet_configs WHERE form_id = ?1)",
+    )
+    .bind(form_id)
+    .fetch_one(db)
+    .await?;
+    Ok(exists != 0)
+}
+
+pub async fn list_form_ids_with_sheet_config(
+    db: &SqlitePool,
+) -> ApiResult<std::collections::HashSet<i64>> {
+    let ids: Vec<i64> = sqlx::query_scalar("SELECT form_id FROM contact_form_sheet_configs")
+        .fetch_all(db)
+        .await?;
+    Ok(ids.into_iter().collect())
+}
+
 pub async fn cleanup_unused_secret_blob(
     db: &SqlitePool,
     secrets: &SecretStore,

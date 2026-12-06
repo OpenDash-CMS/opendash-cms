@@ -316,6 +316,7 @@ pub struct ActiveTheme {
     pub effective_assets: Vec<String>,
     pub custom_icons: BTreeMap<String, opendash_core::icons::CustomThemeIcon>,
     pub loader_templates: BTreeMap<String, String>,
+    pub preview_blocks: BTreeMap<String, crate::storage::page::RegisteredBlockDef>,
     pub compiled_digest: String,
     pub is_preview_theme: bool,
 }

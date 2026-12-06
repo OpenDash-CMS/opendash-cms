@@ -79,6 +79,10 @@ export function collectPrivateMediaPaths(
     const val = el.getAttribute('poster') ?? '';
     if (PRIVATE_MEDIA_PATH.test(val)) candidates.push(val);
   }
+  for (const el of parsedDoc.querySelectorAll('video[src], source[src]')) {
+    const val = el.getAttribute('src') ?? '';
+    if (PRIVATE_MEDIA_PATH.test(val)) candidates.push(val);
+  }
   for (const style of scopedStyles) {
     CSS_MEDIA_URL.lastIndex = 0;
     for (const match of (style.textContent ?? '').matchAll(CSS_MEDIA_URL)) {
@@ -114,6 +118,13 @@ export function applyPreviewMediaRewrites(
     const replacement = replacements.get(el.getAttribute('poster') ?? '');
     if (replacement) {
       el.setAttribute('poster', replacement);
+    }
+  }
+
+  for (const el of parsedDoc.querySelectorAll('video[src], source[src]')) {
+    const replacement = replacements.get(el.getAttribute('src') ?? '');
+    if (replacement) {
+      el.setAttribute('src', replacement);
     }
   }
 

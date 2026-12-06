@@ -78,3 +78,11 @@ export const supportsCss = (prop, val) => {
     return false;
   }
 };
+
+export const prefersReduced = () => {
+  try {
+    return !!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+  } catch {
+    return false;
+  }
+};

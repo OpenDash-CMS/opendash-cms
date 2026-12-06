@@ -12,7 +12,8 @@ pub use attempts::{
     sanitize_restored_sheets_in_conn,
 };
 pub use config::{
-    cleanup_unused_secret_blob, get_sheet_config, get_sheet_config_in_conn, put_sheet_config_cas,
+    cleanup_unused_secret_blob, get_sheet_config, get_sheet_config_in_conn,
+    has_sheet_config_for_form, list_form_ids_with_sheet_config, put_sheet_config_cas,
 };
 
 #[derive(Debug, Clone, Serialize)]

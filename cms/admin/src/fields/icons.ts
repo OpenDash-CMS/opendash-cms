@@ -3,7 +3,7 @@ export interface CoreIconDef {
   readonly paths: string;
 }
 
-/** Curated 48-icon static registry synced 1:1 with `opendash-core/src/icons.rs::CORE_ICONS`. */
+/** Curated 50-icon static registry synced 1:1 with `opendash-core/src/icons.rs::CORE_ICONS`. */
 export const CORE_ICONS: readonly CoreIconDef[] = [
   { name: 'arrow-left', paths: '<path d="m12 19-7-7 7-7"/><path d="M19 12H5"/>' },
   { name: 'arrow-right', paths: '<path d="M5 12h14"/><path d="m12 5 7 7-7 7"/>' },
@@ -53,6 +53,8 @@ export const CORE_ICONS: readonly CoreIconDef[] = [
   { name: 'sun', paths: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>' },
   { name: 'moon', paths: '<path d="M20.5 14A9 9 0 0 1 10 3.5 9 9 0 1 0 20.5 14Z"/>' },
   { name: 'download', paths: '<path d="M12 3v12m-5-5 5 5 5-5M4 17v4h16v-4"/>' },
+  { name: 'play', paths: '<path d="m6 3 14 9-14 9V3z"/>' },
+  { name: 'list', paths: '<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>' },
 ] as const;
 
 export const CORE_ICON_MAP: ReadonlyMap<string, string> = new Map(

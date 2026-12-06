@@ -288,6 +288,7 @@ pub(super) fn render_chrome_block(
     scope: &str,
     td: Option<&TemplateRenderData<'_>>,
     hydration_media: &BTreeMap<String, HydratedMediaRow>,
+    in_popup: bool,
     is_preview: bool,
     budget: &mut RenderBudget,
 ) -> ApiResult<Option<Option<String>>> {
@@ -303,7 +304,7 @@ pub(super) fn render_chrome_block(
         "core/language-switcher" => render_language_switcher(node, td, &locale, is_preview, budget)
             .map(Some)
             .map_err(ApiError::bad_request),
-        "core/menu" => render_menu_block(node, scope, td, &l10n, is_preview, budget)
+        "core/menu" => render_menu_block(node, scope, td, &l10n, in_popup, is_preview, budget)
             .map(Some)
             .map_err(ApiError::bad_request),
         "core/breadcrumbs" => render_breadcrumbs_block(node, td, &l10n, is_preview, budget)

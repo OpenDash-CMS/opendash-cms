@@ -6,6 +6,7 @@ pub mod js_runtime;
 pub mod lifecycle_confirmation;
 pub mod manager;
 pub mod package;
+pub(crate) mod package_asset_sec;
 pub mod package_l10n;
 pub mod runtime;
 pub mod worker;

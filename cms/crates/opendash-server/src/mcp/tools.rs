@@ -258,6 +258,19 @@ fn run_theme_scaffold(args: &Value) -> Value {
     text_ok(format!("Scaffolded theme '{slug}' at {}", root.display()))
 }
 
+fn encode_url_component(raw: &str) -> String {
+    let mut out = String::with_capacity(raw.len());
+    for b in raw.bytes() {
+        if b.is_ascii_alphanumeric() || matches!(b, b'-' | b'_' | b'.' | b'~') {
+            out.push(b as char);
+        } else {
+            use std::fmt::Write;
+            let _ = write!(&mut out, "%{b:02X}");
+        }
+    }
+    out
+}
+
 fn run_live_http_tool(name: &str, args: &Value) -> Value {
     let base_url = std::env::var("OPENDASH_URL")
         .ok()
@@ -287,14 +300,7 @@ fn run_live_http_tool(name: &str, args: &Value) -> Value {
         let resp = match name {
             "site_info" => {
                 client
-                    .get(format!("{base}/api/admin/dashboard"))
-                    .bearer_auth(&token)
-                    .send()
-                    .await
-            }
-            "diagnostics_get" => {
-                client
-                    .get(format!("{base}/api/admin/operations/diagnostics"))
+                    .get(format!("{base}/api/v1/site/overview"))
                     .bearer_auth(&token)
                     .send()
                     .await
@@ -311,7 +317,8 @@ fn run_live_http_tool(name: &str, args: &Value) -> Value {
                 let bp = args.get("blueprint").cloned().unwrap_or_else(|| json!({}));
                 client
                     .post(format!(
-                        "{base}/api/admin/blueprint/apply?dry_run={dry_run}&mode={mode}"
+                        "{base}/api/v1/blueprint/apply?dry_run={dry_run}&mode={}",
+                        encode_url_component(mode)
                     ))
                     .bearer_auth(&token)
                     .json(&bp)
@@ -326,10 +333,11 @@ fn run_live_http_tool(name: &str, args: &Value) -> Value {
                 let limit = args.get("limit").and_then(|v| v.as_i64()).unwrap_or(20);
                 let offset = args.get("offset").and_then(|v| v.as_i64()).unwrap_or(0);
                 let mut url = format!(
-                    "{base}/api/admin/content-types/{ct}/entries?limit={limit}&offset={offset}"
+                    "{base}/api/v1/content-types/{}/entries?limit={limit}&offset={offset}",
+                    encode_url_component(ct)
                 );
                 if let Some(status) = args.get("status").and_then(|v| v.as_str()) {
-                    url.push_str(&format!("&status={status}"));
+                    url.push_str(&format!("&status={}", encode_url_component(status)));
                 }
                 client.get(url).bearer_auth(&token).send().await
             }
@@ -339,7 +347,7 @@ fn run_live_http_tool(name: &str, args: &Value) -> Value {
                     "entries": [args]
                 });
                 client
-                    .post(format!("{base}/api/admin/blueprint/apply?mode=upsert"))
+                    .post(format!("{base}/api/v1/blueprint/apply?mode=upsert"))
                     .bearer_auth(&token)
                     .json(&bp)
                     .send()

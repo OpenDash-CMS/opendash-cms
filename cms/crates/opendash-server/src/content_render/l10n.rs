@@ -96,6 +96,13 @@ pub struct CoreL10n {
     pub popup_default_label: Cow<'static, str>,
     pub popup_close: Cow<'static, str>,
     pub popup_invalid_id_preview: Cow<'static, str>,
+    pub embed_empty_preview: Cow<'static, str>,
+    pub embed_play_label: Cow<'static, str>,
+    pub countdown_empty_preview: Cow<'static, str>,
+    pub countdown_days: Cow<'static, str>,
+    pub countdown_hours: Cow<'static, str>,
+    pub countdown_minutes: Cow<'static, str>,
+    pub countdown_seconds: Cow<'static, str>,
 }
 
 fn embedded_vi_catalog() -> &'static opendash_core::l10n::Catalog {
@@ -208,6 +215,13 @@ pub fn core_l10n_with_registry(
         popup_default_label: tr("Popup dialog"),
         popup_close: tr("Close popup"),
         popup_invalid_id_preview: tr("Popup: Set a valid ID (letters, digits, - or _)."),
+        embed_empty_preview: tr("Embed: Enter an HTTPS URL in inspector."),
+        embed_play_label: tr("Load embedded media"),
+        countdown_empty_preview: tr("Countdown: Set target date & time."),
+        countdown_days: tr("Days"),
+        countdown_hours: tr("Hours"),
+        countdown_minutes: tr("Minutes"),
+        countdown_seconds: tr("Seconds"),
     }
 }
 

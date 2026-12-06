@@ -14,17 +14,17 @@
 │   └── <kebab-slug>/
 │       ├── block.json                 # BlockSchema V1 (schema_version: 1, id: "<plugin_id>/<slug>", render: "render.html")
 │       └── render.html                # Strict C-SEC MiniJinja template (<= 256 KiB)
-├── assets/                            # Schema 4 ONLY (declared in "public_assets", <= 5 segments)
+├── assets/                            # Schema 4 ONLY (declared in "public_assets", <= 5 segments; remote content_base64 allowed except plugin.wasm/.svg/.html)
 │   ├── store.css                      # <= 2 MiB for css/js/mjs
-│   └── badge.png                      # <= 8 MiB for raster/font binaries (NO .svg allowed!)
+│   └── badge.png                      # <= 8 MiB REST / 2.5 MiB MCP for magic-byte verified raster/font binaries (NO .svg/.html/.sql/.txt!)
 └── languages/
     ├── <text_domain>.pot
-    ├── <text_domain>-<locale>.po      # <= 256 KiB/file
-    └── <text_domain>-<locale>.mo
+    ├── <text_domain>-<locale>.po      # <= 256 KiB/file; remote write/delete/reload auto-compiles sibling .mo
+    └── <text_domain>-<locale>.mo      # Synced automatically from .po (remote raw .mo uploads blocked)
 ```
 
 ### Hard Package & ID Constraints (`plugin/package.rs`, `id.rs`)
-- **Package Ceilings:** Max `5 MiB` ZIP (`MAX_PLUGIN_ZIP_BYTES`), max `10 MiB` decoded (`MAX_UNCOMPRESSED_TOTAL_BYTES`), max **`104` total files** in package (`MAX_PLUGIN_FILES`; note `128` is the runtime bounded read cap in `read_templates_dir_bounded`), max directory depth `4`, zero symlinks, zero hidden `.` files/dirs, zero ASCII case-folding collisions (`consistent_package_paths`), and **never** include both `plugin.js` and `plugin.wasm`.
+- **Package Ceilings:** Max `5 MiB` ZIP (`MAX_PLUGIN_ZIP_BYTES`), max `10 MiB` decoded (`MAX_UNCOMPRESSED_TOTAL_BYTES`), max **`104` total files** in package (`MAX_PLUGIN_FILES`; note `128` is the runtime bounded read cap in `read_templates_dir_bounded`), max directory depth `4`, zero symlinks, zero hidden `.` files/dirs, zero ASCII case-folding collisions (`consistent_package_paths`), and **never** include both `plugin.js` and `plugin.wasm`. When writing/deleting/reloading `languages/<stem>.po` remotely, sibling `.mo` files count toward `MAX_PLUGIN_FILES = 104` and the `10 MiB` package ceiling pre-write; `assets/*` are strictly limited to the `14` `public_asset_mime` extensions (`css|js|mjs|png|jpg|jpeg|webp|gif|avif|ico|woff2|woff|ttf|otf`, **no `.svg`/`.html`/`.sql`/`.txt`**) with magic-byte + anti-polyglot verification.
 - **Runtime-Only ABI Files:** Runtime folders and `.zip` packages allow only ABI files (`manifest.json`, `plugin.js` XOR `plugin.wasm`, optional `README.md`, `blocks/`, `templates/*.html`, `languages/*.{pot,po,mo}`, and schema-4 `assets/`). Never ship Rust/AssemblyScript build trees (`Cargo.toml`, `Cargo.lock`, `target/`, `node_modules/`, `package.json`, `src/`, `assembly/`); run `opendash pack plugin <dir>` to strip build artifacts into a validated `.zip`.
 - **`manifest.id` Rule (`validate_package_id`):** Must be `3..=64` chars, `[a-z0-9-]` only (**no underscores `_`**), cannot start or end with `-`, and cannot be `"core"` or `"legacy"`.
 - **Plugin Custom Blocks Rule (`PackageBlockOptions::for_plugin`):** Whenever `blocks/` is non-empty:

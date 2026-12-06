@@ -8,10 +8,7 @@ use sqlx::SqlitePool;
 use super::*;
 use crate::{
     error::{ApiError, ApiResult},
-    package_fs::{
-        ensure_safe_parent_dirs, read_bounded_owned_file, remove_dir_all, remove_file, sha256_hex,
-        write_file_atomic,
-    },
+    package_fs::{read_bounded_owned_file, remove_dir_all, sha256_hex, write_file_atomic},
     routes::themes::file_editor_fs::check_preconditions,
     state::AppState,
     storage::theme::EditorAuditActor,
@@ -206,58 +203,112 @@ pub async fn create_folder_plugin(
     })
 }
 
-pub async fn read_plugin_text_file(
+pub async fn read_plugin_file_payload(
     resolved: &ResolvedEditablePlugin,
     rel_path: &str,
-) -> ApiResult<ReadPluginFile> {
+    force_base64: bool,
+    max_binary_bytes: usize,
+    is_mcp: bool,
+) -> ApiResult<ReadPluginFilePayload> {
     let dir = resolved
         .plugin_dir
         .as_deref()
         .ok_or_else(|| ApiError::conflict("Plugin does not support direct file reads."))?;
-    let (kind, editable, binary) = classify_plugin_file(rel_path);
-    if binary {
+    if rel_path == "plugin.wasm" || crate::storage::l10n_compile_sync::is_mo_rel(rel_path).is_some()
+    {
         return Err(ApiError::bad_request(
-            "Binary plugin files cannot be read as UTF-8 text.",
+            "Binary entrypoints (plugin.wasm) and compiled .mo files cannot be read directly.",
         ));
     }
+    if force_base64 && !rel_path.starts_with("assets/") {
+        return Err(ApiError::bad_request(
+            "Base64 encoding is only supported for files under assets/.",
+        ));
+    }
+    let (kind, editable, binary) = classify_plugin_file(rel_path);
+    let read_cap = if binary {
+        crate::plugin::package_asset_sec::MAX_PLUGIN_BINARY_ASSET_BYTES.min(max_binary_bytes)
+    } else if crate::plugin::package_asset_sec::is_text_plugin_asset(rel_path) {
+        crate::plugin::package_asset_sec::MAX_PLUGIN_TEXT_ASSET_BYTES
+    } else {
+        MAX_PLUGIN_EDIT_TEXT_BYTES
+    };
     let _guard = crate::package_fs::gate().read().await;
     let target = dir.join(rel_path);
     if !target.is_file() {
         return Err(ApiError::not_found("Plugin file not found."));
     }
-    let bytes = read_bounded_owned_file(dir, &target, MAX_PLUGIN_EDIT_TEXT_BYTES)
-        .ok_or_else(|| ApiError::bad_request("Failed to read bounded plugin text file."))?;
-    let content = String::from_utf8(bytes.clone())
-        .map_err(|_| ApiError::bad_request("Plugin file is not valid UTF-8."))?;
-    Ok(ReadPluginFile {
-        path: rel_path.to_owned(),
-        content,
-        size: bytes.len(),
-        etag: format!("\"{}\"", sha256_hex(&bytes)),
-        kind,
-        editable: editable && resolved.writable,
-    })
+    let bytes = read_bounded_owned_file(dir, &target, read_cap).ok_or_else(|| {
+        if is_mcp && binary {
+            ApiError::bad_request(
+                "Binary plugin asset exceeds the 2.5 MiB MCP limit; read via GET /api/v1/plugins/{slug}/files/{path}.",
+            )
+        } else {
+            ApiError::bad_request("Failed to read bounded plugin file.")
+        }
+    })?;
+    let etag = format!("\"{}\"", sha256_hex(&bytes));
+    let use_base64 = binary || force_base64;
+    let json = if use_base64 {
+        serde_json::json!({
+            "path": rel_path,
+            "encoding": "base64",
+            "content_base64": crate::storage::plugin_db::encode_base64(&bytes),
+            "size": bytes.len(),
+            "etag": etag,
+            "kind": kind,
+            "editable": editable && resolved.writable,
+            "binary": binary,
+        })
+    } else {
+        let content = String::from_utf8(bytes.clone())
+            .map_err(|_| ApiError::bad_request("Plugin file is not valid UTF-8."))?;
+        serde_json::json!({
+            "path": rel_path,
+            "content": content,
+            "size": bytes.len(),
+            "etag": etag,
+            "kind": kind,
+            "editable": editable && resolved.writable,
+        })
+    };
+    Ok(ReadPluginFilePayload { etag, json })
 }
 
-pub async fn write_plugin_text_file(
+pub async fn write_plugin_file_bytes(
     state: &AppState,
     plugins_root: &Path,
     id_or_slug: &str,
     rel_path: &str,
-    content: &str,
+    bytes: &[u8],
     headers: Option<&HeaderMap>,
     actor: &EditorAuditActor,
 ) -> ApiResult<WritePluginFileOutcome> {
-    if content.len() > MAX_PLUGIN_EDIT_TEXT_BYTES {
+    if crate::storage::l10n_compile_sync::is_mo_rel(rel_path).is_some() {
         return Err(ApiError::bad_request(
-            "Plugin file exceeds 512 KiB text limit.",
+            "Compiled .mo files are auto-generated from languages/<stem>.po; write the .po file instead.",
         ));
     }
     let (_, editable, binary) = classify_plugin_file(rel_path);
-    if binary || !editable {
+    if !editable {
         return Err(ApiError::bad_request(
-            "This file path cannot be modified via the text editor.",
+            "This file path cannot be modified via the plugin editor.",
         ));
+    }
+    if rel_path.starts_with("assets/") {
+        crate::plugin::package_asset_sec::validate_plugin_asset_entry(rel_path, bytes)
+            .map_err(ApiError::bad_request)?;
+    } else {
+        if binary {
+            return Err(ApiError::bad_request(
+                "This binary file path cannot be modified via the plugin editor.",
+            ));
+        }
+        if bytes.len() > MAX_PLUGIN_EDIT_TEXT_BYTES {
+            return Err(ApiError::bad_request(
+                "Plugin file exceeds 512 KiB text limit.",
+            ));
+        }
     }
     let resolved = resolve_editable_plugin(
         &state.db,
@@ -278,7 +329,19 @@ pub async fn write_plugin_text_file(
         collect_plugin_dir_recursive(dir, dir, 0, &mut total, &mut map)?;
         map
     };
-    files.insert(rel_path.to_owned(), content.as_bytes().to_vec());
+    files.insert(rel_path.to_owned(), bytes.to_vec());
+    let mut written = std::collections::BTreeSet::new();
+    written.insert(rel_path.to_owned());
+    let l10n_plan = crate::storage::l10n_compile_sync::sync_po_mo_in_sim_map(
+        &mut files,
+        &written,
+        &std::collections::BTreeSet::new(),
+        crate::plugin::package_l10n::MAX_PLUGIN_L10N_FILES,
+        Some(crate::plugin::package_l10n::MAX_PLUGIN_L10N_FILE_BYTES),
+        Some(crate::plugin::package::MAX_PLUGIN_FILES),
+        Some(crate::plugin::package::MAX_UNCOMPRESSED_TOTAL_BYTES),
+    )
+    .map_err(|err| ApiError::unprocessable(err.message))?;
     let pkg = validate_plugin_file_map(state.plugin_manager.engine(), &resolved.plugin_id, &files)?;
 
     let created;
@@ -289,8 +352,9 @@ pub async fn write_plugin_text_file(
         } else {
             !target.exists()
         };
-        ensure_safe_parent_dirs(dir, &target)?;
-        write_file_atomic(&target, content.as_bytes())?;
+        crate::storage::l10n_compile_sync::write_primary_and_l10n_sidecars(
+            dir, rel_path, bytes, &l10n_plan,
+        )?;
         if resolved.is_installed {
             sync_after_mutation_locked_or_drop(state, plugins_root, slug, guard).await?;
         }
@@ -314,7 +378,7 @@ pub async fn write_plugin_text_file(
     .await?;
     Ok(WritePluginFileOutcome {
         path: rel_path.to_owned(),
-        etag: format!("\"{}\"", sha256_hex(content.as_bytes())),
+        etag: format!("\"{}\"", sha256_hex(bytes)),
         created,
         synced: resolved.is_installed,
         version: pkg.manifest.version,
@@ -357,6 +421,18 @@ pub async fn delete_plugin_text_file(
         map
     };
     files.remove(rel_path);
+    let mut deleted = std::collections::BTreeSet::new();
+    deleted.insert(rel_path.to_owned());
+    let l10n_plan = crate::storage::l10n_compile_sync::sync_po_mo_in_sim_map(
+        &mut files,
+        &std::collections::BTreeSet::new(),
+        &deleted,
+        crate::plugin::package_l10n::MAX_PLUGIN_L10N_FILES,
+        Some(crate::plugin::package_l10n::MAX_PLUGIN_L10N_FILE_BYTES),
+        Some(crate::plugin::package::MAX_PLUGIN_FILES),
+        Some(crate::plugin::package::MAX_UNCOMPRESSED_TOTAL_BYTES),
+    )
+    .map_err(|err| ApiError::unprocessable(err.message))?;
     validate_plugin_file_map(state.plugin_manager.engine(), &resolved.plugin_id, &files)?;
 
     {
@@ -364,7 +440,9 @@ pub async fn delete_plugin_text_file(
         if let Some(hdrs) = headers {
             let _ = check_preconditions(hdrs, &target)?;
         }
-        remove_file(&target).map_err(crate::package_fs::io_error)?;
+        crate::storage::l10n_compile_sync::remove_primary_and_l10n_sidecars(
+            dir, rel_path, &l10n_plan,
+        )?;
         if rel_path.starts_with("blocks/")
             && let Some(parent) = target.parent()
             && fs::read_dir(parent).is_ok_and(|mut rd| rd.next().is_none())

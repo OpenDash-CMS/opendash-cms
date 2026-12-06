@@ -1,6 +1,35 @@
-{% set list_cls = 'od-responsive-grid grid items-center gap-6' if layout == 'grid' else 'flex flex-wrap items-center justify-center gap-x-10 gap-y-6' %}
 <section class="od-block-logo-strip {{ padding.classes }}" data-od-spacing="padding">
   {% if eyebrow %}<p class="mb-6 text-center text-xs font-semibold uppercase tracking-wider text-od-muted">{{ eyebrow }}</p>{% endif %}
+  {% if layout == 'marquee' %}
+  {% set speed_cls = 'od-marquee-slow' if speed == 'slow' else ('od-marquee-fast' if speed == 'fast' else 'od-marquee-normal') %}
+  <div class="od-marquee-viewport overflow-hidden">
+    <div class="od-marquee-track {{ speed_cls }}">
+      <div class="od-marquee-group">
+        {% for logo in items %}
+        <div class="od-logo-strip-item flex items-center justify-center p-2{% if grayscale %} grayscale transition duration-200 hover:grayscale-0{% endif %}">
+          {% if logo.url %}
+          <a href="{{ logo.url }}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center justify-center">{% if logo.image and logo.image.url %}{{ od_image(logo.image, sizes="160px", class="w-auto object-contain", alt=logo.name) }}{% else %}<span class="rounded-lg border border-od-border bg-od-surface-alt px-4 py-2 text-sm font-semibold text-od-muted">{{ logo.name }}</span>{% endif %}</a>
+          {% else %}
+          {% if logo.image and logo.image.url %}{{ od_image(logo.image, sizes="160px", class="w-auto object-contain", alt=logo.name) }}{% else %}<span class="rounded-lg border border-od-border bg-od-surface-alt px-4 py-2 text-sm font-semibold text-od-muted">{{ logo.name }}</span>{% endif %}
+          {% endif %}
+        </div>
+        {% endfor %}
+      </div>
+      <div class="od-marquee-group" aria-hidden="true" data-od-marquee-clone="1">
+        {% for logo in items %}
+        <div class="od-logo-strip-item flex items-center justify-center p-2{% if grayscale %} grayscale transition duration-200 hover:grayscale-0{% endif %}">
+          {% if logo.url %}
+          <a href="{{ logo.url }}" target="_blank" rel="noopener noreferrer" tabindex="-1" class="inline-flex items-center justify-center">{% if logo.image and logo.image.url %}{{ od_image(logo.image, sizes="160px", class="w-auto object-contain", alt=logo.name) }}{% else %}<span class="rounded-lg border border-od-border bg-od-surface-alt px-4 py-2 text-sm font-semibold text-od-muted">{{ logo.name }}</span>{% endif %}</a>
+          {% else %}
+          {% if logo.image and logo.image.url %}{{ od_image(logo.image, sizes="160px", class="w-auto object-contain", alt=logo.name) }}{% else %}<span class="rounded-lg border border-od-border bg-od-surface-alt px-4 py-2 text-sm font-semibold text-od-muted">{{ logo.name }}</span>{% endif %}
+          {% endif %}
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+  {% else %}
+  {% set list_cls = 'od-responsive-grid grid items-center gap-6' if layout == 'grid' else 'flex flex-wrap items-center justify-center gap-x-10 gap-y-6' %}
   <div class="{{ list_cls }}">
     {% for logo in items %}
     <div class="od-logo-strip-item flex items-center justify-center p-2{% if grayscale %} grayscale transition duration-200 hover:grayscale-0{% endif %}">
@@ -12,4 +41,5 @@
     </div>
     {% endfor %}
   </div>
+  {% endif %}
 </section>

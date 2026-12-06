@@ -180,6 +180,7 @@ class _SelfTests(unittest.TestCase):
             self.assertIn("opendash-theme-kit/rules/AGENTS.md", names)
             self.assertIn("opendash-theme-kit/skills/opendash-stitch-to-theme/SKILL.md", names)
             self.assertIn("opendash-theme-kit/skills/opendash-theme-authoring/SKILL.md", names)
+            self.assertIn("opendash-theme-kit/skills/opendash-theme-authoring/references/remote-site-assembly.md", names)
             self.assertIn("opendash-theme-kit/skills/opendash-plugin-authoring/SKILL.md", names)
             self.assertIn("opendash-theme-kit/skills/opendash-theme-qa/SKILL.md", names)
 

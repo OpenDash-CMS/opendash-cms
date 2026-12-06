@@ -78,11 +78,24 @@ pub(super) fn validate_node_meta(meta: Option<&NodeMeta>) -> Result<(), BuilderE
         && !class_name.is_empty()
     {
         let valid = class_name.len() <= 256
+            && !class_name.to_ascii_lowercase().contains("url(")
             && class_name.bytes().all(|b| {
                 b.is_ascii_alphanumeric()
                     || matches!(
                         b,
-                        b' ' | b'-' | b'_' | b':' | b'/' | b'.' | b'[' | b']' | b'%' | b'#'
+                        b' ' | b'-'
+                            | b'_'
+                            | b':'
+                            | b'/'
+                            | b'.'
+                            | b'['
+                            | b']'
+                            | b'%'
+                            | b'#'
+                            | b'!'
+                            | b'('
+                            | b')'
+                            | b','
                     )
             });
         if !valid {
