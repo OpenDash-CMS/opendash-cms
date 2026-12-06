@@ -5,6 +5,10 @@ use opendash_core::totp::{
 use serde::Serialize;
 use sqlx::SqlitePool;
 
+pub use super::totp_challenges::{
+    ChallengeVerifiedUser, LOGIN_CHALLENGE_TTL_SECS, create_login_challenge,
+    verify_and_consume_login_challenge,
+};
 use super::{
     TwoFactorPolicy, load_two_factor_policy_in_conn, policy_requires_2fa,
     profile::revoke_all_user_credentials_in_tx,
@@ -12,10 +16,6 @@ use super::{
         consume_recovery_code_in_tx, generate_recovery_codes_and_hashes,
         insert_recovery_codes_in_tx, is_6_digit_totp,
     },
-};
-pub use super::totp_challenges::{
-    ChallengeVerifiedUser, LOGIN_CHALLENGE_TTL_SECS, create_login_challenge,
-    verify_and_consume_login_challenge,
 };
 use crate::{
     auth::{Role, SessionContext},
@@ -228,7 +228,14 @@ pub async fn disable_totp(
     let secret = auth_secrets.read_totp_secret(secret_ref)?;
     let mut valid = false;
     if is_6_digit_totp(code_raw) {
-        valid = verify_totp(&secret, code_raw, now_secs, last_step, TOTP_DEFAULT_SKEW_STEPS).is_some();
+        valid = verify_totp(
+            &secret,
+            code_raw,
+            now_secs,
+            last_step,
+            TOTP_DEFAULT_SKEW_STEPS,
+        )
+        .is_some();
     } else if let Some(norm) = normalize_recovery_code(code_raw) {
         valid = consume_recovery_code_in_tx(&mut tx, actor.user.id, &norm, now_secs).await?;
     }
@@ -301,7 +308,13 @@ pub async fn regenerate_recovery_codes(
         ));
     };
     let secret = auth_secrets.read_totp_secret(&secret_ref)?;
-    let Some(step) = verify_totp(&secret, code_raw, now_secs, last_step, TOTP_DEFAULT_SKEW_STEPS) else {
+    let Some(step) = verify_totp(
+        &secret,
+        code_raw,
+        now_secs,
+        last_step,
+        TOTP_DEFAULT_SKEW_STEPS,
+    ) else {
         return Err(ApiError::unauthorized(
             "invalid_2fa_code: Cần mã TOTP 6 số hợp lệ từ ứng dụng xác thực.",
         ));
@@ -337,12 +350,11 @@ pub async fn admin_reset_user_2fa(
             "two_factor_not_enabled: Tài khoản này chưa bật xác thực 2 bước (2FA).",
         ));
     }
-    let refs: Option<(Option<String>, Option<String>)> = sqlx::query_as(
-        "SELECT totp_secret_ref, totp_pending_secret_ref FROM users WHERE id = ?",
-    )
-    .bind(target_id)
-    .fetch_optional(&mut *tx)
-    .await?;
+    let refs: Option<(Option<String>, Option<String>)> =
+        sqlx::query_as("SELECT totp_secret_ref, totp_pending_secret_ref FROM users WHERE id = ?")
+            .bind(target_id)
+            .fetch_optional(&mut *tx)
+            .await?;
 
     sqlx::query(
         "UPDATE users

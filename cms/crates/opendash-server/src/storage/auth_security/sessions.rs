@@ -31,9 +31,7 @@ type SessionRow = (
 );
 
 fn is_valid_session_id(raw: &str) -> bool {
-    !raw.is_empty()
-        && raw.len() <= 64
-        && raw.bytes().all(|b| b.is_ascii_hexdigit())
+    !raw.is_empty() && raw.len() <= 64 && raw.bytes().all(|b| b.is_ascii_hexdigit())
 }
 
 pub async fn list_user_sessions(
@@ -51,8 +49,8 @@ pub async fn list_user_sessions(
     let Some((role_str, totp_enabled)) = user_row else {
         return Err(ApiError::not_found("Không tìm thấy người dùng."));
     };
-    let role =
-        Role::from_str(&role_str).ok_or_else(|| ApiError::internal("Vai trò người dùng không hợp lệ."))?;
+    let role = Role::from_str(&role_str)
+        .ok_or_else(|| ApiError::internal("Vai trò người dùng không hợp lệ."))?;
     let policy = load_two_factor_policy_in_conn(&mut conn).await?;
     let dynamic_mfa_only = policy_requires_2fa(role, policy.policy) && totp_enabled == 0;
 

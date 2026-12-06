@@ -1,5 +1,11 @@
 #[path = "ops/api_tokens.rs"]
 mod api_tokens;
+#[path = "ops/auth_security_reset_sessions.rs"]
+mod auth_security_reset_sessions;
+#[path = "ops/auth_security_restore_cli.rs"]
+mod auth_security_restore_cli;
+#[path = "ops/auth_security_totp_policy.rs"]
+mod auth_security_totp_policy;
 #[path = "ops/backup_admin_jobs.rs"]
 mod backup_admin_jobs;
 #[path = "ops/backup_codec.rs"]

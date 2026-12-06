@@ -164,7 +164,16 @@ pub async fn load_active_bearer_token(
     .await?;
 
     Ok(row.and_then(
-        |(token_id, token_prefix, scopes_json, user_id, username, role_str, email, totp_enabled)| {
+        |(
+            token_id,
+            token_prefix,
+            scopes_json,
+            user_id,
+            username,
+            role_str,
+            email,
+            totp_enabled,
+        )| {
             Role::from_str(&role_str).map(|role| LoadedBearerToken {
                 token_id,
                 token_prefix,

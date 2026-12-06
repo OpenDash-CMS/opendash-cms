@@ -98,3 +98,10 @@ pub fn router() -> Router<AppState> {
                 .layer(DefaultBodyLimit::max(MAX_AUTH_SECURITY_JSON_BYTES)),
         )
 }
+
+#[cfg(test)]
+mod rate_limit_tests;
+#[cfg(test)]
+mod test_support;
+#[cfg(test)]
+mod tests;

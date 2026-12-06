@@ -279,10 +279,8 @@ async fn authenticate_session_or_bearer(
         }
         .ok_or_else(|| ApiError::unauthorized("Invalid or expired API token."))?;
         let mut policy_conn = db.acquire().await?;
-        let policy = crate::storage::auth_security::load_two_factor_policy_in_conn(
-            &mut policy_conn,
-        )
-        .await?;
+        let policy =
+            crate::storage::auth_security::load_two_factor_policy_in_conn(&mut policy_conn).await?;
         drop(policy_conn);
         if crate::storage::auth_security::policy_requires_2fa(loaded.user.role, policy.policy)
             && !loaded.user.totp_enabled

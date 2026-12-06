@@ -12,10 +12,10 @@ use sqlx::SqlitePool;
 use crate::{
     app::AppState,
     auth::{
-        self, AuthInput, AuthResponse, AuthSetupInput, AuthUser,
+        self, AuthInput, AuthResponse, AuthSetupInput, AuthUser, hash_password_blocking,
         rate_limit::{AUTH_WINDOW, AuthRateLimiter, extract_client_ip, rate_limit_response},
-        hash_password_blocking, require_session_allow_mfa_setup,
-        require_session_with_csrf_allow_mfa_setup, verify_password_blocking,
+        require_session_allow_mfa_setup, require_session_with_csrf_allow_mfa_setup,
+        verify_password_blocking,
     },
     contact::normalize_peer_ip,
     error::{ApiError, ApiResult},
@@ -58,7 +58,10 @@ pub async fn auth_login(
     if let Err(retry) = rate_limiter.check_and_record(&ip_key, AUTH_WINDOW, 25) {
         return Ok(rate_limit_response(retry));
     }
-    let user_key = format!("login:{ip_bucket}:{}", input.username.trim().to_ascii_lowercase());
+    let user_key = format!(
+        "login:{ip_bucket}:{}",
+        input.username.trim().to_ascii_lowercase()
+    );
     if let Err(retry) = rate_limiter.check_only(&user_key, AUTH_WINDOW, 10) {
         return Ok(rate_limit_response(retry));
     }
@@ -230,7 +233,10 @@ pub(crate) async fn complete_cookie_session_login(
     });
 
     Ok((
-        [(header::SET_COOKIE, cookie_header), (header::CACHE_CONTROL, "no-store".to_owned())],
+        [
+            (header::SET_COOKIE, cookie_header),
+            (header::CACHE_CONTROL, "no-store".to_owned()),
+        ],
         body,
     )
         .into_response())

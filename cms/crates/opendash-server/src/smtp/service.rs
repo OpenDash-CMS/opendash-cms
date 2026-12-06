@@ -51,12 +51,27 @@ impl SmtpService {
 
     #[cfg(test)]
     pub fn with_sender(db: SqlitePool, secrets: SecretStore, sender: Arc<dyn MailSender>) -> Self {
+        Self::with_sender_and_recovery(
+            db,
+            secrets,
+            sender,
+            crate::config::RecoveryState::new(false),
+        )
+    }
+
+    #[cfg(test)]
+    pub fn with_sender_and_recovery(
+        db: SqlitePool,
+        secrets: SecretStore,
+        sender: Arc<dyn MailSender>,
+        recovery: crate::config::RecoveryState,
+    ) -> Self {
         Self {
             db,
             secrets,
             permits: Arc::new(Semaphore::new(SMTP_MAX_CONCURRENT_SENDS)),
             sender,
-            recovery: crate::config::RecoveryState::new(false),
+            recovery,
         }
     }
 

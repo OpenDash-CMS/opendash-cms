@@ -371,9 +371,9 @@ pub fn normalize_and_validate_email(raw: &str) -> Result<String, TotpError> {
         || domain.len() > 253
         || domain.contains('@')
         || !domain.contains('.')
-        || domain
-            .split('.')
-            .any(|lbl| lbl.is_empty() || lbl.len() > 63 || lbl.starts_with('-') || lbl.ends_with('-'))
+        || domain.split('.').any(|lbl| {
+            lbl.is_empty() || lbl.len() > 63 || lbl.starts_with('-') || lbl.ends_with('-')
+        })
     {
         return Err(TotpError::InvalidEmail);
     }
@@ -432,7 +432,10 @@ mod tests {
         let raw = b"12345678901234567890";
         let b32 = encode_base32(raw);
         assert_eq!(b32, "GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ");
-        assert_eq!(decode_base32("gezd-gnbv gy3tqojq gezdgnbv gy3tqojq").unwrap(), raw);
+        assert_eq!(
+            decode_base32("gezd-gnbv gy3tqojq gezdgnbv gy3tqojq").unwrap(),
+            raw
+        );
         assert!(decode_base32("INVALID1").is_err());
 
         let long_vi_title = "Cổng Thông Tin Điện Tử Thương Mại Quốc Gia Việt Nam 2026 Mở Rộng";
@@ -446,14 +449,24 @@ mod tests {
     fn recovery_codes_and_email_validation() {
         let formatted = format_recovery_code(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]);
         assert_eq!(formatted, "2345-6789-ABCD");
-        assert_eq!(normalize_recovery_code(" 2345-6789 abcd ").unwrap(), "23456789ABCD");
+        assert_eq!(
+            normalize_recovery_code(" 2345-6789 abcd ").unwrap(),
+            "23456789ABCD"
+        );
         assert!(normalize_recovery_code("2345-6789-ABC0").is_none());
 
         assert_eq!(
             normalize_and_validate_email("  Alice.Ops+1@Example.COM ").unwrap(),
             "alice.ops+1@example.com"
         );
-        for bad in ["", "no-at.com", "a@localhost", "a\nb@x.com", "a <b@c.com>", "a@-bad.com"] {
+        for bad in [
+            "",
+            "no-at.com",
+            "a@localhost",
+            "a\nb@x.com",
+            "a <b@c.com>",
+            "a@-bad.com",
+        ] {
             assert!(normalize_and_validate_email(bad).is_err(), "{bad}");
         }
     }

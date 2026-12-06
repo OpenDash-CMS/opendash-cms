@@ -12,14 +12,16 @@ import { AdminAlert, AdminBadge, AdminButton } from '../../components/AdminPrimi
 import { ModalDialog } from '../../components/ModalDialog.tsx';
 import { formatSiteDateTime } from '../../i18n/format.ts';
 import { useI18n } from '../../i18n/index.tsx';
+import type { Role } from '../../types.ts';
 import { userFieldClass } from './UserPasswordFields.tsx';
 
 export const ProfileTwoFactorTab: React.FC<{
   csrfToken: string | null;
   username: string;
+  userRole: Role;
   onApiError: (error: unknown, fallback: string) => void;
   onTwoFactorChanged: () => Promise<void> | void;
-}> = ({ csrfToken, username, onApiError, onTwoFactorChanged }) => {
+}> = ({ csrfToken, username, userRole, onApiError, onTwoFactorChanged }) => {
   const { __ } = useI18n();
   const [status, setStatus] = useState<TwoFactorStatusResponse | null>(null);
   const [loading, setLoading] = useState(true);
@@ -138,7 +140,9 @@ export const ProfileTwoFactorTab: React.FC<{
     return <p className="text-sm text-zinc-500">{__("Loading two-factor status...")}</p>;
   }
 
-  const policyLocked = Boolean(status && status.policy !== 'optional' && (status.policy === 'require_all' || status.setup_required));
+  const policyLocked = Boolean(
+    status && (status.policy === 'require_all' || (status.policy === 'require_admin' && userRole === 'admin')),
+  );
 
   return (
     <div className="max-w-2xl space-y-4" data-testid="profile-2fa-section">

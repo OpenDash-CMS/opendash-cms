@@ -95,13 +95,11 @@ impl AuthRateLimiter {
         let now = Instant::now();
         let mut guard = self.buckets.lock().unwrap_or_else(|e| e.into_inner());
         Self::ensure_capacity(&mut guard, key, now);
-        let bucket = guard
-            .entry(key.to_owned())
-            .or_insert_with(|| RateBucket {
-                timestamps: VecDeque::new(),
-                window,
-                last_seen: now,
-            });
+        let bucket = guard.entry(key.to_owned()).or_insert_with(|| RateBucket {
+            timestamps: VecDeque::new(),
+            window,
+            last_seen: now,
+        });
         bucket.window = window;
         bucket.prune(now);
         bucket.timestamps.push_back(now);
@@ -117,13 +115,11 @@ impl AuthRateLimiter {
         let now = Instant::now();
         let mut guard = self.buckets.lock().unwrap_or_else(|e| e.into_inner());
         Self::ensure_capacity(&mut guard, key, now);
-        let bucket = guard
-            .entry(key.to_owned())
-            .or_insert_with(|| RateBucket {
-                timestamps: VecDeque::new(),
-                window,
-                last_seen: now,
-            });
+        let bucket = guard.entry(key.to_owned()).or_insert_with(|| RateBucket {
+            timestamps: VecDeque::new(),
+            window,
+            last_seen: now,
+        });
         bucket.window = window;
         bucket.prune(now);
         bucket.last_seen = now;
@@ -152,7 +148,10 @@ impl AuthRateLimiter {
 
 fn canonicalize_ip(ip: IpAddr) -> IpAddr {
     match ip {
-        IpAddr::V6(v6) => v6.to_ipv4_mapped().map(IpAddr::V4).unwrap_or(IpAddr::V6(v6)),
+        IpAddr::V6(v6) => v6
+            .to_ipv4_mapped()
+            .map(IpAddr::V4)
+            .unwrap_or(IpAddr::V6(v6)),
         v4 => v4,
     }
 }
@@ -173,10 +172,7 @@ pub fn extract_client_ip(
         return peer;
     }
 
-    if let Some(xff) = headers
-        .get("x-forwarded-for")
-        .and_then(|v| v.to_str().ok())
-    {
+    if let Some(xff) = headers.get("x-forwarded-for").and_then(|v| v.to_str().ok()) {
         for raw_hop in xff.rsplit(',') {
             let trimmed = raw_hop.trim();
             if trimmed.is_empty() {

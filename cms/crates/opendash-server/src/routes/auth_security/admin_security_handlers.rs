@@ -61,8 +61,7 @@ pub async fn admin_user_2fa_reset(
         ));
     }
 
-    let summary =
-        totp_store::admin_reset_user_2fa(&db, &auth_secrets, &actor, id, version).await?;
+    let summary = totp_store::admin_reset_user_2fa(&db, &auth_secrets, &actor, id, version).await?;
     crate::activity::record_session_activity(
         &db,
         &actor,

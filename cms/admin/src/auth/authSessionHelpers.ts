@@ -1,11 +1,15 @@
-import { draftUuidFromHash } from '../shell/ContentWorkspaces.tsx';
 import type { LoginMfaChallengeResponse, LoginOutcome } from '../types.ts';
 import type { AdminView, ParsedRoute } from '../shell/router.ts';
+
+function draftParam(hash: string): string | null {
+  const q = hash.split('?')[1];
+  return q ? new URLSearchParams(q).get('draft') : null;
+}
 
 export function normalizeEditorHash(hash: string): string {
   const normalized = hash.startsWith('#') ? hash : '#' + hash;
   if (!/^#\/(posts|pages|cpt\/[a-zA-Z0-9_-]+)\/new(?:\?|$)/.test(normalized)) return normalized;
-  if (draftUuidFromHash(normalized)) return normalized;
+  if (draftParam(normalized)) return normalized;
   const [path, search] = normalized.split('?');
   const params = new URLSearchParams(search ?? '');
   params.set('draft', `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 12)}`);
@@ -17,7 +21,7 @@ export function editorIdentity(route: ParsedRoute, hash: string): string | null 
   const typeKey = route.view === 'posts' ? 'post' : route.view === 'pages' ? 'page' : route.typeKey;
   if (!typeKey) return null;
   if (route.sub === 'edit' && route.entryId != null) return `${typeKey}:${route.entryId}`;
-  const uuid = draftUuidFromHash(hash);
+  const uuid = draftParam(hash);
   return uuid ? `${typeKey}:new:${uuid}` : null;
 }
 

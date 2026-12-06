@@ -2,6 +2,8 @@
 
 use std::fmt::{self, Write};
 
+use super::totp_qr_tables::{VERSIONS_M, VersionSpec};
+
 pub const MAX_QR_BYTE_CAPACITY: usize = 412;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -20,36 +22,6 @@ impl fmt::Display for QrError {
 }
 
 impl std::error::Error for QrError {}
-
-struct VersionSpec {
-    version: u8,
-    ec_per_block: usize,
-    g1_blocks: usize,
-    g1_data: usize,
-    g2_blocks: usize,
-    g2_data: usize,
-    max_bytes: usize,
-    rem_bits: usize,
-    align: &'static [usize],
-}
-
-const VERSIONS_M: &[VersionSpec] = &[
-    VersionSpec { version: 1, ec_per_block: 10, g1_blocks: 1, g1_data: 16, g2_blocks: 0, g2_data: 0, max_bytes: 14, rem_bits: 0, align: &[] },
-    VersionSpec { version: 2, ec_per_block: 16, g1_blocks: 1, g1_data: 28, g2_blocks: 0, g2_data: 0, max_bytes: 26, rem_bits: 7, align: &[6, 18] },
-    VersionSpec { version: 3, ec_per_block: 26, g1_blocks: 1, g1_data: 44, g2_blocks: 0, g2_data: 0, max_bytes: 42, rem_bits: 7, align: &[6, 22] },
-    VersionSpec { version: 4, ec_per_block: 18, g1_blocks: 2, g1_data: 32, g2_blocks: 0, g2_data: 0, max_bytes: 62, rem_bits: 7, align: &[6, 26] },
-    VersionSpec { version: 5, ec_per_block: 24, g1_blocks: 2, g1_data: 43, g2_blocks: 0, g2_data: 0, max_bytes: 84, rem_bits: 7, align: &[6, 30] },
-    VersionSpec { version: 6, ec_per_block: 16, g1_blocks: 4, g1_data: 27, g2_blocks: 0, g2_data: 0, max_bytes: 106, rem_bits: 7, align: &[6, 34] },
-    VersionSpec { version: 7, ec_per_block: 18, g1_blocks: 4, g1_data: 31, g2_blocks: 0, g2_data: 0, max_bytes: 122, rem_bits: 0, align: &[6, 22, 38] },
-    VersionSpec { version: 8, ec_per_block: 22, g1_blocks: 2, g1_data: 38, g2_blocks: 2, g2_data: 39, max_bytes: 152, rem_bits: 0, align: &[6, 24, 42] },
-    VersionSpec { version: 9, ec_per_block: 22, g1_blocks: 3, g1_data: 36, g2_blocks: 2, g2_data: 37, max_bytes: 180, rem_bits: 0, align: &[6, 26, 46] },
-    VersionSpec { version: 10, ec_per_block: 26, g1_blocks: 4, g1_data: 43, g2_blocks: 1, g2_data: 44, max_bytes: 213, rem_bits: 0, align: &[6, 28, 50] },
-    VersionSpec { version: 11, ec_per_block: 30, g1_blocks: 1, g1_data: 50, g2_blocks: 4, g2_data: 51, max_bytes: 251, rem_bits: 0, align: &[6, 30, 54] },
-    VersionSpec { version: 12, ec_per_block: 22, g1_blocks: 6, g1_data: 36, g2_blocks: 2, g2_data: 37, max_bytes: 287, rem_bits: 0, align: &[6, 32, 58] },
-    VersionSpec { version: 13, ec_per_block: 22, g1_blocks: 8, g1_data: 37, g2_blocks: 1, g2_data: 38, max_bytes: 331, rem_bits: 0, align: &[6, 34, 62] },
-    VersionSpec { version: 14, ec_per_block: 24, g1_blocks: 4, g1_data: 40, g2_blocks: 5, g2_data: 41, max_bytes: 362, rem_bits: 3, align: &[6, 26, 46, 66] },
-    VersionSpec { version: 15, ec_per_block: 24, g1_blocks: 5, g1_data: 41, g2_blocks: 5, g2_data: 42, max_bytes: 412, rem_bits: 3, align: &[6, 26, 48, 70] },
-];
 
 struct BitWriter {
     bytes: Vec<u8>,
@@ -137,7 +109,11 @@ fn encode_codewords(payload: &[u8], spec: &VersionSpec) -> Vec<u8> {
     bw.push_bits(0, pad_align as u8);
     let mut pad_idx = 0usize;
     while bw.bytes.len() < data_cw {
-        bw.bytes.push(if pad_idx.is_multiple_of(2) { 0xec } else { 0x11 });
+        bw.bytes.push(if pad_idx.is_multiple_of(2) {
+            0xec
+        } else {
+            0x11
+        });
         pad_idx += 1;
     }
 
@@ -146,7 +122,11 @@ fn encode_codewords(payload: &[u8], spec: &VersionSpec) -> Vec<u8> {
     let mut ec_blocks: Vec<Vec<u8>> = Vec::with_capacity(total_blocks);
     let mut offset = 0usize;
     for i in 0..total_blocks {
-        let len = if i < spec.g1_blocks { spec.g1_data } else { spec.g2_data };
+        let len = if i < spec.g1_blocks {
+            spec.g1_data
+        } else {
+            spec.g2_data
+        };
         let blk = &bw.bytes[offset..offset + len];
         data_blocks.push(blk);
         ec_blocks.push(rs_remainder(blk, spec.ec_per_block));
@@ -215,7 +195,11 @@ impl QrMatrix {
         for dr in -2isize..=2 {
             for dc in -2isize..=2 {
                 let dist = dr.abs().max(dc.abs());
-                self.set_func((r0 as isize + dr) as usize, (c0 as isize + dc) as usize, dist != 1);
+                self.set_func(
+                    (r0 as isize + dr) as usize,
+                    (c0 as isize + dc) as usize,
+                    dist != 1,
+                );
             }
         }
     }
@@ -372,7 +356,11 @@ impl QrMatrix {
                 let mut run_color = false;
                 let mut run_len = 0usize;
                 for b in 0..n {
-                    let color = if row_major { self.get(a, b) } else { self.get(b, a) };
+                    let color = if row_major {
+                        self.get(a, b)
+                    } else {
+                        self.get(b, a)
+                    };
                     if b == 0 || color != run_color {
                         run_color = color;
                         run_len = 1;
@@ -391,14 +379,19 @@ impl QrMatrix {
         for r in 0..n - 1 {
             for c in 0..n - 1 {
                 let v = self.get(r, c);
-                if v == self.get(r, c + 1) && v == self.get(r + 1, c) && v == self.get(r + 1, c + 1) {
+                if v == self.get(r, c + 1) && v == self.get(r + 1, c) && v == self.get(r + 1, c + 1)
+                {
                     score += 3;
                 }
             }
         }
         // N3: 1:1:3:1:1 finder-like patterns
-        const PAT_A: [bool; 11] = [true, false, true, true, true, false, true, false, false, false, false];
-        const PAT_B: [bool; 11] = [false, false, false, false, true, false, true, true, true, false, true];
+        const PAT_A: [bool; 11] = [
+            true, false, true, true, true, false, true, false, false, false, false,
+        ];
+        const PAT_B: [bool; 11] = [
+            false, false, false, false, true, false, true, true, true, false, true,
+        ];
         for r in 0..n {
             for c in 0..=n.saturating_sub(11) {
                 let matches_h = (0..11).all(|k| self.get(r, c + k) == PAT_A[k])
@@ -478,7 +471,10 @@ mod tests {
     fn renders_v1_through_v15_and_enforces_limits() {
         assert_eq!(render_qr_svg("").unwrap_err(), QrError::EmptyData);
         let too_big = "a".repeat(MAX_QR_BYTE_CAPACITY + 1);
-        assert_eq!(render_qr_svg(&too_big).unwrap_err(), QrError::PayloadTooLarge);
+        assert_eq!(
+            render_qr_svg(&too_big).unwrap_err(),
+            QrError::PayloadTooLarge
+        );
 
         let svg_small = render_qr_svg("otpauth://totp/OpenDash:admin?secret=GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ&issuer=OpenDash&algorithm=SHA1&digits=6&period=30").unwrap();
         assert!(svg_small.starts_with("<svg xmlns=\"http://www.w3.org/2000/svg\""));

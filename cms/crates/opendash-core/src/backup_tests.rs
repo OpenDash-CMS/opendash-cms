@@ -32,13 +32,15 @@ fn validates_canonical_keys_and_rejects_traversal_and_case_collisions() {
         .is_ok()
     );
     assert!(
-        validate_logical_key(BackupFileKind::AuthSecret, &format!("secrets/auth/{h}.json"))
-            .is_ok()
+        validate_logical_key(
+            BackupFileKind::AuthSecret,
+            &format!("secrets/auth/{h}.json")
+        )
+        .is_ok()
     );
     assert!(validate_logical_key(BackupFileKind::AuthSecret, &smtp_json).is_err());
     assert!(
-        validate_logical_key(BackupFileKind::AuthSecret, &format!("secrets/auth/{h}.bin"))
-            .is_err()
+        validate_logical_key(BackupFileKind::AuthSecret, &format!("secrets/auth/{h}.bin")).is_err()
     );
     let bad_ext = format!("secrets/plugins/BAD_ID/{h}.json");
     let chk =

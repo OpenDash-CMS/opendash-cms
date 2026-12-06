@@ -216,7 +216,9 @@ impl AuthSecretStore {
         let decoded = opendash_core::totp::decode_base32(secret_b32)
             .map_err(|_| ApiError::bad_request("TOTP Base32 secret is invalid."))?;
         if decoded.len() < 10 {
-            return Err(ApiError::bad_request("TOTP secret is shorter than 80 bits."));
+            return Err(ApiError::bad_request(
+                "TOTP secret is shorter than 80 bits.",
+            ));
         }
         let norm_b32 = opendash_core::totp::encode_base32(&decoded);
         let payload = AuthTotpSecretPayload {
@@ -231,7 +233,9 @@ impl AuthSecretStore {
 
     #[allow(dead_code)]
     pub fn read_totp_secret(&self, raw_ref: &str) -> ApiResult<Vec<u8>> {
-        let buf = self.0.read_secret_bytes(raw_ref, MAX_AUTH_SECRET_FILE_BYTES)?;
+        let buf = self
+            .0
+            .read_secret_bytes(raw_ref, MAX_AUTH_SECRET_FILE_BYTES)?;
         let payload: AuthTotpSecretPayload = serde_json::from_slice(&buf)
             .map_err(|_| ApiError::internal("Corrupt 2FA secret file."))?;
         if payload.v != 1 {

@@ -37,16 +37,15 @@ pub async fn create_user(
 ) -> ApiResult<UserSummary> {
     let normalized_email = normalize_optional_email(email)?;
     let mut tx = begin_admin_mutation(db, actor).await?;
-    let result = sqlx::query(
-        "INSERT INTO users (username, email, password_hash, role) VALUES (?, ?, ?, ?)",
-    )
-    .bind(username)
-    .bind(normalized_email.as_deref())
-    .bind(password_hash)
-    .bind(role.as_str())
-    .execute(&mut *tx)
-    .await
-    .map_err(mutation_error)?;
+    let result =
+        sqlx::query("INSERT INTO users (username, email, password_hash, role) VALUES (?, ?, ?, ?)")
+            .bind(username)
+            .bind(normalized_email.as_deref())
+            .bind(password_hash)
+            .bind(role.as_str())
+            .execute(&mut *tx)
+            .await
+            .map_err(mutation_error)?;
     let created = UserSummary {
         id: result.last_insert_rowid(),
         username: username.to_string(),
@@ -161,13 +160,12 @@ pub async fn delete_user(
     if target.role == Role::Admin {
         require_another_admin(&mut tx).await?;
     }
-    let refs: Option<(Option<String>, Option<String>)> = sqlx::query_as(
-        "SELECT totp_secret_ref, totp_pending_secret_ref FROM users WHERE id = ?",
-    )
-    .bind(id)
-    .fetch_optional(&mut *tx)
-    .await
-    .map_err(mutation_error)?;
+    let refs: Option<(Option<String>, Option<String>)> =
+        sqlx::query_as("SELECT totp_secret_ref, totp_pending_secret_ref FROM users WHERE id = ?")
+            .bind(id)
+            .fetch_optional(&mut *tx)
+            .await
+            .map_err(mutation_error)?;
     sqlx::query("DELETE FROM sessions WHERE user_id = ?")
         .bind(id)
         .execute(&mut *tx)

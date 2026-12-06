@@ -356,11 +356,13 @@ async fn sanitize_restored_db_preserves_confirmed_2fa_and_wipes_ephemeral_auth()
         .fetch_one(&mut conn)
         .await
         .unwrap();
-    sqlx::query("INSERT INTO user_totp_recovery_codes(user_id,code_salt,code_hash) VALUES(?, 's', 'h')")
-        .bind(uid)
-        .execute(&mut conn)
-        .await
-        .unwrap();
+    sqlx::query(
+        "INSERT INTO user_totp_recovery_codes(user_id,code_salt,code_hash) VALUES(?, 's', 'h')",
+    )
+    .bind(uid)
+    .execute(&mut conn)
+    .await
+    .unwrap();
     sqlx::query("INSERT INTO password_reset_tokens(user_id,token_hash,expires_at) VALUES(?, 'rh', 9999999999)")
         .bind(uid)
         .execute(&mut conn)
@@ -389,11 +391,13 @@ async fn sanitize_restored_db_preserves_confirmed_2fa_and_wipes_ephemeral_auth()
         .await
         .unwrap();
     let (enabled, kept_ref, cleared_pending): (i64, Option<String>, Option<String>) =
-        sqlx::query_as("SELECT totp_enabled, totp_secret_ref, totp_pending_secret_ref FROM users WHERE id = ?")
-            .bind(uid)
-            .fetch_one(&mut reopened)
-            .await
-            .unwrap();
+        sqlx::query_as(
+            "SELECT totp_enabled, totp_secret_ref, totp_pending_secret_ref FROM users WHERE id = ?",
+        )
+        .bind(uid)
+        .fetch_one(&mut reopened)
+        .await
+        .unwrap();
     assert_eq!(reset_count, 0);
     assert_eq!(ch_count, 0);
     assert_eq!(rc_count, 1);

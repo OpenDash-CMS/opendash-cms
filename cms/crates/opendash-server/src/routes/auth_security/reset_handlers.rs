@@ -11,9 +11,9 @@ use serde::{Deserialize, Serialize};
 use crate::{
     app::AppState,
     auth::{
-        self,
+        self, hash_password_blocking,
         rate_limit::{AUTH_WINDOW, AuthRateLimiter, extract_client_ip, rate_limit_response},
-        hash_password_blocking, validate_password,
+        validate_password,
     },
     contact::normalize_peer_ip,
     error::{ApiError, ApiResult},
@@ -46,7 +46,10 @@ pub struct PasswordResetConfirmResponse {
 }
 
 fn is_valid_reset_token_format(token: &str) -> bool {
-    token.len() == 64 && token.bytes().all(|b| matches!(b, b'0'..=b'9' | b'a'..=b'f'))
+    token.len() == 64
+        && token
+            .bytes()
+            .all(|b| matches!(b, b'0'..=b'9' | b'a'..=b'f'))
 }
 
 async fn resolve_reset_origin(state: &AppState, listener_origin: &str) -> String {
@@ -149,7 +152,10 @@ pub async fn auth_password_reset_request(
             .await
         {
             reset_tokens::delete_unused_reset_token(&state.db, &token_hash).await;
-            eprintln!("Password reset email delivery failed (non-fatal): {}", err.1);
+            eprintln!(
+                "Password reset email delivery failed (non-fatal): {}",
+                err.1
+            );
             return;
         }
 

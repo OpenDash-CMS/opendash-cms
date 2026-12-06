@@ -259,6 +259,7 @@ export const UserProfilePanel: React.FC<UserProfilePanelProps> = ({
         <ProfileTwoFactorTab
           csrfToken={csrfToken}
           username={profile.username}
+          userRole={profile.role}
           onApiError={onApiError}
           onTwoFactorChanged={async () => {
             setRetry(v => v + 1);

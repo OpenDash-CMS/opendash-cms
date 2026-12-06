@@ -20,6 +20,7 @@ pub mod media_lifecycle;
 pub mod media_refs;
 pub mod menu;
 pub mod oauth;
+pub(crate) mod oauth_clients;
 pub mod operations;
 pub mod options_pages;
 pub mod overrides;

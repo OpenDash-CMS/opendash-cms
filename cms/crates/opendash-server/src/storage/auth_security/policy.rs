@@ -22,11 +22,10 @@ pub async fn put_auth_security_policy_cas(
 ) -> ApiResult<StoredAuthSecurityPolicy> {
     let mut tx = begin_admin_mutation(db, actor).await?;
     if next_policy != TwoFactorPolicy::Optional {
-        let totp_enabled: i64 =
-            sqlx::query_scalar("SELECT totp_enabled FROM users WHERE id = ?")
-                .bind(actor.user.id)
-                .fetch_one(&mut *tx)
-                .await?;
+        let totp_enabled: i64 = sqlx::query_scalar("SELECT totp_enabled FROM users WHERE id = ?")
+            .bind(actor.user.id)
+            .fetch_one(&mut *tx)
+            .await?;
         if totp_enabled == 0 {
             return Err(ApiError::conflict(
                 "admin_2fa_required_before_policy: Bạn phải bật xác thực 2 bước (2FA) trên tài khoản Admin trước khi áp dụng bắt buộc cho hệ thống.",

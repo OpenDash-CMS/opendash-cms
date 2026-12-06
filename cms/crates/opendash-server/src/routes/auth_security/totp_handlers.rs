@@ -173,7 +173,8 @@ pub async fn profile_2fa_status(
 ) -> ApiResult<Response> {
     let actor = require_session_allow_mfa_setup(&headers, &state.db).await?;
     forbid_bearer_token(&actor)?;
-    let status = totp_store::get_two_factor_status(&state.db, actor.user.id, actor.user.role).await?;
+    let status =
+        totp_store::get_two_factor_status(&state.db, actor.user.id, actor.user.role).await?;
     Ok(([(header::CACHE_CONTROL, "no-store")], Json(status)).into_response())
 }
 
@@ -188,7 +189,8 @@ pub async fn profile_2fa_setup(
     forbid_bearer_token(&actor)?;
     verify_actor_current_password(&state.db, actor.user.id, &input.current_password).await?;
 
-    let status = totp_store::get_two_factor_status(&state.db, actor.user.id, actor.user.role).await?;
+    let status =
+        totp_store::get_two_factor_status(&state.db, actor.user.id, actor.user.role).await?;
     if status.enabled {
         return Err(ApiError::conflict(
             "two_factor_already_enabled: Tài khoản đã bật xác thực 2 bước (2FA).",

@@ -34,18 +34,20 @@ pub async fn list(
     Ok(UsersPage {
         items: rows
             .into_iter()
-            .map(|(id, username, role, email, totp_enabled, version, created_at)| {
-                Ok(UserSummary {
-                    id,
-                    username,
-                    role: Role::from_str(&role)
-                        .ok_or_else(|| ApiError::internal("Invalid role."))?,
-                    email,
-                    totp_enabled: totp_enabled != 0,
-                    version,
-                    created_at,
-                })
-            })
+            .map(
+                |(id, username, role, email, totp_enabled, version, created_at)| {
+                    Ok(UserSummary {
+                        id,
+                        username,
+                        role: Role::from_str(&role)
+                            .ok_or_else(|| ApiError::internal("Invalid role."))?,
+                        email,
+                        totp_enabled: totp_enabled != 0,
+                        version,
+                        created_at,
+                    })
+                },
+            )
             .collect::<ApiResult<_>>()?,
         total,
     })

@@ -224,7 +224,13 @@ pub async fn verify_and_consume_login_challenge(
     let mut verified_step: Option<i64> = None;
     let mut verified_recovery = false;
     if is_6_digit_totp(code_raw) {
-        verified_step = verify_totp(&secret, code_raw, now_secs, last_step, TOTP_DEFAULT_SKEW_STEPS);
+        verified_step = verify_totp(
+            &secret,
+            code_raw,
+            now_secs,
+            last_step,
+            TOTP_DEFAULT_SKEW_STEPS,
+        );
     } else if let Some(norm) = normalize_recovery_code(code_raw) {
         verified_recovery = consume_recovery_code_in_tx(&mut tx, user_id, &norm, now_secs).await?;
     }
@@ -304,7 +310,10 @@ pub async fn cli_reset_user_2fa_by_username(
     if clean_user.is_empty() {
         return Err(CliAuthError::EmptyUsername);
     }
-    let mut tx = db.begin().await.map_err(|e| CliAuthError::Storage(e.to_string()))?;
+    let mut tx = db
+        .begin()
+        .await
+        .map_err(|e| CliAuthError::Storage(e.to_string()))?;
     sqlx::query("UPDATE bootstrap SET initialized = initialized WHERE id = 1")
         .execute(&mut *tx)
         .await
@@ -343,7 +352,9 @@ pub async fn cli_reset_user_2fa_by_username(
     revoke_all_user_credentials_in_tx(&mut tx, user_id)
         .await
         .map_err(|e| CliAuthError::Storage(e.to_string()))?;
-    tx.commit().await.map_err(|e| CliAuthError::Storage(e.to_string()))?;
+    tx.commit()
+        .await
+        .map_err(|e| CliAuthError::Storage(e.to_string()))?;
 
     if let Some(r) = active_ref {
         auth_secrets.remove_totp_secret(&r);
@@ -365,7 +376,10 @@ pub async fn cli_reset_user_password_by_username(
     if clean_user.is_empty() {
         return Err(CliAuthError::EmptyUsername);
     }
-    let mut tx = db.begin().await.map_err(|e| CliAuthError::Storage(e.to_string()))?;
+    let mut tx = db
+        .begin()
+        .await
+        .map_err(|e| CliAuthError::Storage(e.to_string()))?;
     sqlx::query("UPDATE bootstrap SET initialized = initialized WHERE id = 1")
         .execute(&mut *tx)
         .await
@@ -389,6 +403,8 @@ pub async fn cli_reset_user_password_by_username(
     revoke_all_user_credentials_in_tx(&mut tx, user_id)
         .await
         .map_err(|e| CliAuthError::Storage(e.to_string()))?;
-    tx.commit().await.map_err(|e| CliAuthError::Storage(e.to_string()))?;
+    tx.commit()
+        .await
+        .map_err(|e| CliAuthError::Storage(e.to_string()))?;
     Ok(user_id)
 }

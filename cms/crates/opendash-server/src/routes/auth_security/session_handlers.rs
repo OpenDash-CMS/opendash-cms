@@ -82,7 +82,11 @@ pub async fn profile_session_revoke(
         None,
     )
     .await;
-    Ok((StatusCode::NO_CONTENT, [(header::CACHE_CONTROL, "no-store")]).into_response())
+    Ok((
+        StatusCode::NO_CONTENT,
+        [(header::CACHE_CONTROL, "no-store")],
+    )
+        .into_response())
 }
 
 pub async fn profile_sessions_revoke_others(
@@ -122,8 +126,7 @@ pub async fn admin_user_sessions_list(
     let actor = require_admin(&headers, &db).await?;
     forbid_bearer_token(&actor)?;
     valid_user_id(id)?;
-    let items =
-        sessions::list_user_sessions(&db, id, None, auth::current_time_secs()).await?;
+    let items = sessions::list_user_sessions(&db, id, None, auth::current_time_secs()).await?;
     Ok((
         [(header::CACHE_CONTROL, "no-store")],
         Json(AdminUserSessionsResponse { items }),
@@ -140,8 +143,7 @@ pub async fn admin_user_session_revoke(
     let actor = require_admin_with_csrf(&headers, &db).await?;
     forbid_bearer_token(&actor)?;
     valid_user_id(id)?;
-    let removed =
-        sessions::admin_revoke_user_session(&db, &actor, id, &session_id).await?;
+    let removed = sessions::admin_revoke_user_session(&db, &actor, id, &session_id).await?;
     if !removed {
         return Err(ApiError::not_found("Không tìm thấy phiên đăng nhập."));
     }
@@ -158,7 +160,11 @@ pub async fn admin_user_session_revoke(
         Some(serde_json::json!({ "session_id": session_id })),
     )
     .await;
-    Ok((StatusCode::NO_CONTENT, [(header::CACHE_CONTROL, "no-store")]).into_response())
+    Ok((
+        StatusCode::NO_CONTENT,
+        [(header::CACHE_CONTROL, "no-store")],
+    )
+        .into_response())
 }
 
 pub async fn admin_user_sessions_revoke_all(

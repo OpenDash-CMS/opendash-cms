@@ -372,7 +372,9 @@ const AppContent: React.FC = () => {
     } catch (err) { handleApiError(err, _x("Could not load plugins.", "app.plugin_list_error")); }
   };
 
+  const isSignedOut = !user;
   useEffect(() => {
+    if (!isSignedOut) return;
     const controller = new AbortController();
     void getHealth(controller.signal)
       .then(health => {
@@ -383,10 +385,10 @@ const AppContent: React.FC = () => {
         setDevPlugins(health.dev_plugins ?? []);
       })
       .catch(() => {
-        // Health check is best-effort on boot.
+        // Health check is best-effort on boot and sign-out.
       });
     return () => controller.abort();
-  }, []);
+  }, [isSignedOut]);
 
   const handleSyncDevManifest = async () => {
     if (!csrfToken || user?.role !== 'admin' || devSyncing) return;
