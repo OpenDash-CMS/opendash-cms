@@ -55,8 +55,10 @@ fi
 
 cp "$BIN_SRC" "$OUT_DIR/opendash"
 chmod 0755 "$OUT_DIR/opendash"
-cp "$ROOT_DIR/README.md" "$OUT_DIR/README.md"
+cp "$ROOT_DIR/cms/deploy/QUICKSTART.md" "$OUT_DIR/QUICKSTART.md"
 cp "$ROOT_DIR/cms/deploy/opendash.service" "$OUT_DIR/deploy/opendash.service"
+cp "$ROOT_DIR/cms/deploy/opendash@.service" "$OUT_DIR/deploy/opendash@.service"
+cp "$ROOT_DIR/cms/deploy/Caddyfile.example" "$OUT_DIR/deploy/Caddyfile.example"
 cp "$ROOT_DIR/cms/deploy/nginx.conf.example" "$OUT_DIR/deploy/nginx.conf.example"
 cp "$ROOT_DIR/cms/deploy/install-linux.sh" "$OUT_DIR/deploy/install-linux.sh"
 chmod 0755 "$OUT_DIR/deploy/install-linux.sh"

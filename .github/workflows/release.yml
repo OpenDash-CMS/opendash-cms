@@ -331,9 +331,105 @@ jobs:
           path: dist/opendash-*.zip
           if-no-files-found: error
 
+  publish-docker:
+    name: docker (distroless multi-arch)
+    needs: [validate-tag, build-linux]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Download Linux amd64 archive
+        uses: actions/download-artifact@v4
+        with:
+          name: opendash-x86_64-unknown-linux-musl
+          path: raw-amd64
+
+      - name: Download Linux arm64 archive
+        uses: actions/download-artifact@v4
+        with:
+          name: opendash-aarch64-unknown-linux-musl
+          path: raw-arm64
+
+      - name: Stage isolated Docker build context
+        run: |
+          TAG="${{ needs.validate-tag.outputs.tag }}"
+          mkdir -p docker-ctx/dist/linux-amd64 docker-ctx/dist/linux-arm64
+          tar -xzf "raw-amd64/opendash-${TAG}-x86_64-unknown-linux-musl.tar.gz" \
+            -C docker-ctx/dist/linux-amd64 --strip-components=1 "opendash-${TAG}-x86_64-unknown-linux-musl/opendash"
+          tar -xzf "raw-arm64/opendash-${TAG}-aarch64-unknown-linux-musl.tar.gz" \
+            -C docker-ctx/dist/linux-arm64 --strip-components=1 "opendash-${TAG}-aarch64-unknown-linux-musl/opendash"
+          chmod 0755 docker-ctx/dist/linux-amd64/opendash docker-ctx/dist/linux-arm64/opendash
+          cp cms/deploy/docker/Dockerfile cms/deploy/docker/.dockerignore docker-ctx/
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Build amd64 image & smoke test fail-closed container guardrails
+        run: |
+          TAG="${{ needs.validate-tag.outputs.tag }}"
+          docker buildx build --platform linux/amd64 --load -t "opendash-smoke:${TAG}" docker-ctx
+
+          # 1. Missing OPENDASH_PUBLIC_ORIGIN under 0.0.0.0 must fail closed
+          if docker run --rm "opendash-smoke:${TAG}" --check-config; then
+            echo "Expected container to reject 0.0.0.0 without OPENDASH_PUBLIC_ORIGIN" >&2
+            exit 1
+          fi
+
+          # 2. Remote http:// OPENDASH_PUBLIC_ORIGIN under 0.0.0.0 must fail closed
+          if docker run --rm -e OPENDASH_PUBLIC_ORIGIN=http://cms.example.com "opendash-smoke:${TAG}" --check-config; then
+            echo "Expected container to reject plaintext remote HTTP origin" >&2
+            exit 1
+          fi
+
+          # 3. Valid localhost HTTP evaluation passes startup & opendash healthcheck
+          CID=$(docker run -d -e OPENDASH_PUBLIC_ORIGIN=http://localhost:18766 "opendash-smoke:${TAG}")
+          trap 'docker rm -f "$CID" >/dev/null 2>&1 || true' EXIT
+          for i in $(seq 1 40); do
+            if docker exec "$CID" /usr/local/bin/opendash healthcheck --json; then
+              echo "Container distroless healthcheck passed"
+              exit 0
+            fi
+            sleep 0.25
+          done
+          docker logs "$CID" || true
+          exit 1
+
+      - name: Login to GHCR
+        if: github.event_name == 'push' || inputs.publish == true
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Compute lowercase GHCR image tags
+        id: meta
+        run: |
+          TAG="${{ needs.validate-tag.outputs.tag }}"
+          OWNER=$(echo "${{ github.repository_owner }}" | tr '[:upper:]' '[:lower:]')
+          REPO_IMG="ghcr.io/${OWNER}/opendash-cms"
+          TAGS="${REPO_IMG}:${TAG}"
+          if [ "${{ needs.validate-tag.outputs.is_prerelease }}" != "true" ]; then
+            TAGS="${TAGS},${REPO_IMG}:latest"
+          fi
+          echo "tags=${TAGS}" >> "$GITHUB_OUTPUT"
+
+      - name: Build and push multi-arch image to GHCR
+        if: github.event_name == 'push' || inputs.publish == true
+        uses: docker/build-push-action@v6
+        with:
+          context: docker-ctx
+          platforms: linux/amd64,linux/arm64
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+
   publish:
     name: checksums & release
-    needs: [validate-tag, build-linux, build-macos, build-windows]
+    needs: [validate-tag, build-linux, build-macos, build-windows, publish-docker]
     runs-on: ubuntu-24.04
     permissions:
       contents: write
@@ -348,12 +444,32 @@ jobs:
           pattern: opendash-*
           merge-multiple: true
 
-      - name: Generate and verify SHA256SUMS.txt
+      - name: Stage installers, Docker Compose & generate release-index.json + SHA256SUMS.txt
         run: |
+          TAG="${{ needs.validate-tag.outputs.tag }}"
+          cp cms/deploy/get-opendash.sh release-assets/install.sh
+          cp cms/deploy/install.ps1 release-assets/install.ps1
+          cp cms/deploy/docker/compose.yml release-assets/compose.yml
+          cp cms/deploy/docker/compose.local.yml release-assets/compose.local.yml
+          cp cms/deploy/docker/Caddyfile release-assets/Caddyfile
+          cp cms/deploy/docker/.env.example release-assets/env.example
+          chmod 0755 release-assets/install.sh
+
+          EXTRA_ARGS=()
+          if [ "${{ github.event_name }}" != "push" ] && [ "${{ inputs.publish }}" != "true" ]; then
+            EXTRA_ARGS+=(--skip-version-check)
+          fi
+          python3 cms/scripts/package-release.py index \
+            --tag "$TAG" \
+            --assets-dir release-assets \
+            --repo "${{ github.repository }}" \
+            "${EXTRA_ARGS[@]}"
           python3 cms/scripts/package-release.py checksums release-assets
           cat release-assets/SHA256SUMS.txt
-          COUNT=$(grep -cE '  opendash-.*\.(tar\.gz|zip)$' release-assets/SHA256SUMS.txt)
-          test "$COUNT" -eq 5
+          ARC_COUNT=$(grep -cE '  opendash-.*\.(tar\.gz|zip)$' release-assets/SHA256SUMS.txt)
+          TOTAL_COUNT=$(wc -l < release-assets/SHA256SUMS.txt)
+          test "$ARC_COUNT" -eq 5
+          test "$TOTAL_COUNT" -eq 12
 
       - name: Upload SHA256SUMS.txt artifact
         uses: actions/upload-artifact@v4
@@ -368,6 +484,7 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           TAG="${{ needs.validate-tag.outputs.tag }}"
+          OWNER=$(echo "${{ github.repository_owner }}" | tr '[:upper:]' '[:lower:]')
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release upload "$TAG" release-assets/* --clobber
           else
@@ -378,12 +495,15 @@ jobs:
             NOTES=$(printf '%s\n' \
               "OpenDash CMS ${TAG} single-binary release packages." \
               "" \
-              "Verify checksums:" \
+              "### Quick Install" \
+              '- **Linux VPS / macOS:** `curl -fsSL https://github.com/'"${GITHUB_REPOSITORY}"'/releases/download/'"${TAG}"'/install.sh | sh -s -- --domain cms.example.com --enable-service`' \
+              '- **Windows (PowerShell):** `irm https://github.com/'"${GITHUB_REPOSITORY}"'/releases/download/'"${TAG}"'/install.ps1 | iex`' \
+              "- **Docker / GHCR:** \`docker pull ghcr.io/${OWNER}/opendash-cms:${TAG}\` (see attached \`compose.yml\`, \`compose.local.yml\`, \`Caddyfile\`, \`env.example\`)" \
+              "" \
+              "### Verify Checksums" \
               '```bash' \
               "sha256sum -c SHA256SUMS.txt --ignore-missing" \
-              '```' \
-              "" \
-              'Linux tarballs include `deploy/install-linux.sh`, `deploy/opendash.service`, and `deploy/nginx.conf.example`.')
+              '```')
             gh release create "$TAG" release-assets/* \
               --title "OpenDash CMS $TAG" \
               --notes "$NOTES" \

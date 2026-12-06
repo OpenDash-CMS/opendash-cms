@@ -108,7 +108,7 @@ fn validates_manifest_schema_v3_features_and_rejects_misuse() {
 
 #[test]
 fn validates_s02_lifecycle_v011_manifest_gates_and_http_exclusion() {
-    assert_eq!(CURRENT_HOST_VERSION, "0.1.1");
+    assert!(host_satisfies_min_version(CURRENT_HOST_VERSION, "0.1.1"));
     assert!(!host_satisfies_min_version("0.1.0", "0.1.1"));
     assert!(host_satisfies_min_version("0.1.1", "0.1.1"));
     assert!(host_satisfies_min_version("0.1.1", "0.1.0"));

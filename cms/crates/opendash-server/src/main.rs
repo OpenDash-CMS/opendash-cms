@@ -12,6 +12,7 @@ mod cache;
 mod cli;
 mod cli_dev;
 mod cli_logs;
+mod cli_setup;
 mod cli_storage;
 mod cli_theme;
 mod config;
@@ -39,6 +40,7 @@ mod package;
 mod package_fs;
 mod page;
 mod paths;
+mod paths_resolve;
 mod plugin;
 mod public_context;
 mod redirects;
@@ -68,7 +70,7 @@ use media::MediaStore;
 use plugin::PluginManager;
 use redirects::RedirectTelemetryBuffer;
 
-fn strip_os_prefix(arg: &OsStr, prefix: &str) -> Option<OsString> {
+pub(crate) fn strip_os_prefix(arg: &OsStr, prefix: &str) -> Option<OsString> {
     #[cfg(unix)]
     {
         use std::os::unix::ffi::{OsStrExt, OsStringExt};
@@ -192,7 +194,14 @@ fn run_l10n_cli_flags(args: &[OsString]) {
 }
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
-    let args: Vec<OsString> = std::env::args_os().skip(1).collect();
+    let raw_args: Vec<OsString> = std::env::args_os().skip(1).collect();
+    let args = match cli_setup::extract_global_cli_args(&raw_args) {
+        Ok(rest) => rest,
+        Err(err) => {
+            eprintln!("Error: {err}");
+            std::process::exit(1);
+        }
+    };
 
     theme::try_run_check_theme_flag(&args);
     run_check_cli_flag(&args, "--check-plugin", plugin::check_plugin_path);
@@ -207,10 +216,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     };
 
     if args.iter().any(|a| a == "--check-config") {
-        let paths = paths::SitePaths::from_env()?;
-        let cfg = config::RuntimeConfigV1::load(&paths).map_err(|e| format!("{}: {}", e.0, e.1))?;
-        println!("{}", cfg.redacted_summary_json());
-        return Ok(());
+        std::process::exit(cli_setup::run_legacy_check_config(&args));
     }
 
     if args.iter().any(|a| a == "--operations-worker") {
@@ -238,118 +244,33 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         .block_on(async_main(args))
 }
 
-struct DevCliOptions {
-    dev_enabled: bool,
-    theme_dir: Option<std::path::PathBuf>,
-    plugin_dirs: Vec<std::path::PathBuf>,
-    allow_dev_remote: bool,
-}
-
-fn parse_dev_cli_options(args: &[OsString]) -> Result<DevCliOptions, String> {
-    let mut dev_enabled = false;
-    let mut theme_dir: Option<std::path::PathBuf> = None;
-    let mut plugin_dirs: Vec<std::path::PathBuf> = Vec::new();
-    let mut allow_dev_remote = false;
-
-    let mut i = 0;
-    while i < args.len() {
-        let arg = &args[i];
-        if arg == "--dev" {
-            dev_enabled = true;
-            i += 1;
-            continue;
-        }
-        if arg == "--allow-dev-remote" {
-            allow_dev_remote = true;
-            i += 1;
-            continue;
-        }
-        if arg == "--dev-theme" {
-            let next = args
-                .get(i + 1)
-                .filter(|v| !v.is_empty())
-                .ok_or_else(|| "Thiếu đường dẫn thư mục sau '--dev-theme'.".to_owned())?;
-            theme_dir = Some(std::path::PathBuf::from(next));
-            i += 2;
-            continue;
-        }
-        if let Some(rest) = strip_os_prefix(arg, "--dev-theme=") {
-            if rest.is_empty() {
-                return Err("Thiếu đường dẫn thư mục sau '--dev-theme='.".to_owned());
-            }
-            theme_dir = Some(std::path::PathBuf::from(rest));
-            i += 1;
-            continue;
-        }
-        if arg == "--dev-plugin" {
-            let next = args
-                .get(i + 1)
-                .filter(|v| !v.is_empty())
-                .ok_or_else(|| "Thiếu đường dẫn thư mục sau '--dev-plugin'.".to_owned())?;
-            plugin_dirs.push(std::path::PathBuf::from(next));
-            i += 2;
-            continue;
-        }
-        if let Some(rest) = strip_os_prefix(arg, "--dev-plugin=") {
-            if rest.is_empty() {
-                return Err("Thiếu đường dẫn thư mục sau '--dev-plugin='.".to_owned());
-            }
-            plugin_dirs.push(std::path::PathBuf::from(rest));
-            i += 1;
-            continue;
-        }
-        i += 1;
-    }
-
-    if theme_dir.is_none()
-        && let Some(env_theme) = env::var_os("OPENDASH_DEV_THEME_DIR")
-        && !env_theme.is_empty()
-    {
-        theme_dir = Some(std::path::PathBuf::from(env_theme));
-    }
-    if plugin_dirs.is_empty()
-        && let Some(env_plugins) = env::var_os("OPENDASH_DEV_PLUGIN_DIR")
-        && !env_plugins.is_empty()
-    {
-        for p in env::split_paths(&env_plugins) {
-            if !p.as_os_str().is_empty() {
-                plugin_dirs.push(p);
-            }
-        }
-    }
-
-    Ok(DevCliOptions {
-        dev_enabled,
-        theme_dir,
-        plugin_dirs,
-        allow_dev_remote,
-    })
-}
-
 async fn async_main(args: Vec<OsString>) -> Result<(), Box<dyn std::error::Error>> {
-    let dev_opts = parse_dev_cli_options(&args)?;
+    let serve_opts = cli_setup::parse_serve_cli_options(&args)?;
     let paths = paths::SitePaths::from_env()?;
+    paths_resolve::validate_site_paths_read_only(&paths)?;
+    let runtime_cfg = config::RuntimeConfigV1::load_with_port_override(&paths, serve_opts.port)
+        .map_err(|e| format!("{}: {}", e.0, e.1))?;
     let coordinator = Arc::new(operations::SiteCoordinator::acquire(paths)?);
     let paths = coordinator.paths().clone();
     let fresh_site = storage_migration::check_startup(&paths)
         .await
         .map_err(|e| e.1.to_string())?;
-    let runtime_cfg =
-        config::RuntimeConfigV1::load(&paths).map_err(|e| format!("{}: {}", e.0, e.1))?;
-    let has_dev_flags =
-        dev_opts.dev_enabled || dev_opts.theme_dir.is_some() || !dev_opts.plugin_dirs.is_empty();
+    let has_dev_flags = serve_opts.dev_enabled
+        || serve_opts.theme_dir.is_some()
+        || !serve_opts.plugin_dirs.is_empty();
     dev_mode::validate_startup_guards(
         has_dev_flags,
         &runtime_cfg.portable,
-        dev_opts.allow_dev_remote,
+        runtime_cfg.bind_mode,
+        serve_opts.allow_dev_remote,
     )?;
     let recovery = config::RecoveryState::new(runtime_cfg.portable.recovery_safe_mode);
     if has_dev_flags {
         let dev_engine = wasmi::Engine::default();
         let dev_cfg = dev_mode::DevOverlayConfig::load_and_validate_lenient(
-            dev_opts.theme_dir,
-            dev_opts.plugin_dirs,
-            dev_opts.dev_enabled,
+            serve_opts.theme_dir.clone(),
+            serve_opts.plugin_dirs.clone(),
+            serve_opts.dev_enabled,
             recovery.clone(),
             &dev_engine,
         );
@@ -462,17 +383,12 @@ async fn async_main(args: Vec<OsString>) -> Result<(), Box<dyn std::error::Error
     };
 
     let port = runtime_cfg.portable.port;
-    /* OPENDASH_PORT precedence handled in RuntimeConfigV1::load */
-    let _ = env::var("OPENDASH_PORT")
-        .unwrap_or_else(|_| "18766".into())
-        .parse::<u16>();
-    let listen_ip: std::net::IpAddr = runtime_cfg.portable.listen_ip.parse()?;
+    let listen_ip = runtime_cfg.bind_addr;
     let state_for_shutdown = state.clone();
     let listener = tokio::net::TcpListener::bind((listen_ip, port)).await?;
     let address = listener.local_addr()?;
-    let themes_root = crate::paths::SitePaths::from_env()
-        .map(|p| p.themes_dir())
-        .unwrap_or_else(|_| std::path::PathBuf::from("themes"));
+    let display_host = runtime_cfg.expected_listener_host(address);
+    let themes_root = paths.themes_dir();
     let (telemetry, telemetry_drop_guard) = RedirectTelemetryBuffer::spawn_with_coordinator(
         state.db.clone(),
         state.coordinator.clone(),
@@ -506,12 +422,20 @@ async fn async_main(args: Vec<OsString>) -> Result<(), Box<dyn std::error::Error
 
     let app = build_router_with_telemetry(
         state,
-        address.to_string(),
+        display_host.clone(),
         themes_root,
         Some(telemetry.clone()),
     );
 
-    println!("OpenDash: http://{address}/builder");
+    let setup_required =
+        crate::storage::auth_bootstrap::is_setup_required(&state_for_shutdown.db).await;
+    cli_setup::print_startup_banner(
+        &display_host,
+        paths.site_root(),
+        &runtime_cfg,
+        setup_required,
+    );
+    cli_setup::maybe_open_browser(&serve_opts, &runtime_cfg, &display_host);
     let coordinator_for_signal = state_for_shutdown.coordinator.clone();
     tokio::spawn(async move {
         shutdown_signal().await;

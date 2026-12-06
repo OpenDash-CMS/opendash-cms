@@ -5,8 +5,6 @@ use std::path::{Path, PathBuf};
 use zip::{CompressionMethod, ZipWriter, write::SimpleFileOptions};
 
 use crate::{
-    config::RuntimeConfigV1,
-    paths::SitePaths,
     plugin::{self, package::MAX_PLUGIN_ZIP_BYTES},
     theme,
 };
@@ -39,20 +37,28 @@ pub fn print_help() -> i32 {
 OpenDash CMS ({version}) — Single-binary Rust + SQLite CMS
 
 USAGE:
-  opendash [SERVER_FLAGS]
-  opendash <SUBCOMMAND> [OPTIONS]
+  opendash [--site <dir>] [SERVER_FLAGS]
+  opendash [--site <dir>] <SUBCOMMAND> [OPTIONS]
 
 SERVER FLAGS (or `opendash serve [SERVER_FLAGS]`):
+  --site <dir>                 Select target site root directory (`--site-root`)
+  --port <u16>                 Override HTTP listen port (`1..=65535`)
+  --open                       Open `/admin/` in default browser (loopback only)
   --dev                        Enable dev mode (live-reload & error overlay)
   --dev-theme <dir>            Mount a local theme directory in dev mode
   --dev-plugin <dir>           Mount a local plugin directory in dev mode
   --allow-dev-remote           Allow non-loopback requests in dev mode
 
-DEV & EXTENSION SUBCOMMANDS:
+SETUP & OPS SUBCOMMANDS:
+  init [dir]                   Initialize site directories & config/site.json (`--port`, `--origin`, `--force`)
+  doctor                       Run read-only site/config/lock/DB/health diagnostics (`--json`)
+  healthcheck                  Probe local `/api/health` endpoint (`--port`, `--timeout-ms`, `--json`)
   serve [SERVER_FLAGS]         Start the OpenDash HTTP server
+
+DEV & EXTENSION SUBCOMMANDS:
   new <theme|plugin> <slug>    Scaffold a new Theme V1 or Plugin (`--lang js|rust|as`, `--dir`, `--force`)
   pack <theme|plugin> <dir>    Validate and package a theme or plugin directory into `.zip` (`--out`)
-  check <theme|plugin|config>  Validate a theme dir/zip, plugin dir/zip, or runtime config
+  check <kind> [opts]          Validate `theme|plugin|config|migration|db-compat`
   theme reload <theme_id>      Validate and reload a live-editable folder theme (`--url --token` or offline DB)
   logs <id>                    Tail extension logs (`--owner plugin|theme`, `--follow`, `--limit`, `--url`, `--token`, `--json`)
 
@@ -124,22 +130,11 @@ pub fn run_check_subcommand(args: &[OsString]) -> i32 {
                 }
             }
         }
-        "config" => match SitePaths::from_env()
-            .map_err(|e| e.to_string())
-            .and_then(|paths| {
-                RuntimeConfigV1::load(&paths).map_err(|e| format!("{}: {}", e.0, e.1))
-            }) {
-            Ok(cfg) => {
-                println!("{}", cfg.redacted_summary_json());
-                0
-            }
-            Err(err) => {
-                eprintln!("Error: {err}");
-                1
-            }
-        },
+        "config" => crate::cli_setup::run_check_config_subcommand(&args[1..]),
+        "migration" => crate::cli_setup::run_check_migration_subcommand(&args[1..]),
+        "db-compat" => crate::cli_setup::run_check_db_compat_subcommand(&args[1..]),
         _ => {
-            eprintln!("Usage: opendash check <theme|plugin|config> [path]");
+            eprintln!("Usage: opendash check <theme|plugin|config|migration|db-compat> [options]");
             1
         }
     }
@@ -318,7 +313,8 @@ fn scaffold_plugin(dir: &Path, slug: &str, lang: &str) -> Result<(), String> {
             write_scaffold_file(
                 &dir.join("Cargo.toml"),
                 &format!(
-                    "[package]\nname = \"{crate_name}\"\nversion = \"0.1.0\"\nedition = \"2024\"\n\n[lib]\ncrate-type = [\"cdylib\"]\n\n[dependencies]\nopendash-plugin-sdk = \"0.1.1\"\n"
+                    "[package]\nname = \"{crate_name}\"\nversion = \"0.1.0\"\nedition = \"2024\"\n\n[lib]\ncrate-type = [\"cdylib\"]\n\n[dependencies]\nopendash-plugin-sdk = \"{sdk_ver}\"\n",
+                    sdk_ver = env!("CARGO_PKG_VERSION")
                 ),
             )?;
             write_scaffold_file(

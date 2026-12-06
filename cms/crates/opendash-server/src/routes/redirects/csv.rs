@@ -34,7 +34,7 @@ pub async fn import_redirects(
 ) -> ApiResult<Response> {
     require_admin_with_csrf(&headers, &state.db).await?;
     let Json(req) = payload.map_err(map_csv_json_rejection)?;
-    let public_origin = extract_public_origin_from_headers(&headers);
+    let public_origin = extract_public_origin_from_headers(&headers, Some(&state.runtime_config));
 
     let exec = if let Some(Extension(buf)) = telemetry {
         if !req.dry_run {

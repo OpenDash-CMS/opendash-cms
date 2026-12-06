@@ -184,11 +184,16 @@ fn safe_host_origin(headers: &HeaderMap, runtime_cfg: Option<&RuntimeConfigV1>) 
                 b.is_ascii_alphanumeric() || matches!(b, b'.' | b'-' | b':' | b'[' | b']')
             });
         if host_ok {
+            let trust_forwarded = runtime_cfg.is_none_or(|c| {
+                c.portable.trusted_public_origin.is_none()
+                    && c.bind_mode == crate::config::BindMode::Loopback
+            });
             let is_https = runtime_cfg.is_some_and(RuntimeConfigV1::trusted_origin_is_https)
-                || headers
-                    .get("x-forwarded-proto")
-                    .and_then(|v| v.to_str().ok())
-                    .is_some_and(|p| p.trim().eq_ignore_ascii_case("https"));
+                || (trust_forwarded
+                    && headers
+                        .get("x-forwarded-proto")
+                        .and_then(|v| v.to_str().ok())
+                        .is_some_and(|p| p.trim().eq_ignore_ascii_case("https")));
             let scheme = if is_https { "https" } else { "http" };
             let candidate = format!("{scheme}://{host}");
             if let Ok(canon) = opendash_core::backup::canonicalize_trusted_origin(&candidate) {

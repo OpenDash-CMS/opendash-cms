@@ -1,0 +1,33 @@
+# OpenDash Caddy v2 Reverse Proxy Example (Automatic HTTPS -> loopback upstream)
+# Set OPENDASH_PUBLIC_ORIGIN=https://cms.example.com in /etc/opendash/opendash.env
+# (or trusted_public_origin in config/site.json).
+# OpenDash does NOT trust Forwarded / X-Forwarded-* headers for auth or origin checks.
+
+cms.example.com {
+	request_body {
+		max_size 4100MiB
+	}
+
+	reverse_proxy 127.0.0.1:18766 {
+		header_up Host {host}
+		flush_interval -1
+		transport http {
+			response_header_timeout 300s
+		}
+	}
+}
+
+# Multi-site example (`install-linux.sh --site blog --domain blog.example.com --port 18768`):
+# blog.example.com {
+# 	request_body {
+# 		max_size 4100MiB
+# 	}
+#
+# 	reverse_proxy 127.0.0.1:18768 {
+# 		header_up Host {host}
+# 		flush_interval -1
+# 		transport http {
+# 			response_header_timeout 300s
+# 		}
+# 	}
+# }

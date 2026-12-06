@@ -104,6 +104,7 @@ pub async fn get_redirect(
 pub async fn create_redirect(
     AdmittedMutation(_lease): AdmittedMutation,
     State(db): State<SqlitePool>,
+    runtime_cfg: Option<Extension<crate::config::RuntimeConfigV1>>,
     telemetry: Option<Extension<Arc<RedirectTelemetryBuffer>>>,
     headers: HeaderMap,
     payload: Result<Json<CreateManualRedirectRequest>, JsonRejection>,
@@ -112,7 +113,7 @@ pub async fn create_redirect(
     let Json(input) = payload.map_err(map_json_rejection)?;
     let resolve_not_found = input.resolve_not_found.unwrap_or(true);
     let enabled = input.enabled.unwrap_or(true);
-    let public_origin = extract_public_origin_from_headers(&headers);
+    let public_origin = extract_public_origin_from_headers(&headers, runtime_cfg.as_deref());
 
     let item = if let Some(Extension(buf)) = telemetry {
         let flush_guard = buf.lock_flush().await;
@@ -159,6 +160,7 @@ pub async fn create_redirect(
 pub async fn update_redirect(
     AdmittedMutation(_lease): AdmittedMutation,
     State(db): State<SqlitePool>,
+    runtime_cfg: Option<Extension<crate::config::RuntimeConfigV1>>,
     telemetry: Option<Extension<Arc<RedirectTelemetryBuffer>>>,
     headers: HeaderMap,
     HostPath(id): HostPath<i64>,
@@ -167,7 +169,7 @@ pub async fn update_redirect(
     require_admin_with_csrf(&headers, &db).await?;
     let expected_version = parse_if_match(&headers)?;
     let Json(input) = payload.map_err(map_json_rejection)?;
-    let public_origin = extract_public_origin_from_headers(&headers);
+    let public_origin = extract_public_origin_from_headers(&headers, runtime_cfg.as_deref());
 
     let item = if let Some(Extension(buf)) = telemetry {
         let flush_guard = buf.lock_flush().await;
