@@ -749,3 +749,84 @@ msgstr ""
 #: theme:final-main-integration
 msgid "Language Badge"
 msgstr ""
+
+msgid "Cloud Template Library Gallery"
+msgstr ""
+
+msgid "Interactive public gallery displaying portable OpenDash Studio sections and full page starters from Cloud Library JSON."
+msgstr ""
+
+msgid "Gallery Eyebrow"
+msgstr ""
+
+msgid "Gallery Title"
+msgstr ""
+
+msgid "Gallery Subtitle"
+msgstr ""
+
+msgid "Catalog URL Path"
+msgstr ""
+
+msgid "All categories"
+msgstr ""
+
+msgid "All collections"
+msgstr ""
+
+msgid "Full Page"
+msgstr ""
+
+msgid "Blocks"
+msgstr ""
+
+msgid "Preview"
+msgstr ""
+
+msgid "Loading Cloud Template Library…"
+msgstr ""
+
+msgid "No templates match your current filter."
+msgstr ""
+
+msgid "Cloud catalog feed is currently unavailable. Connect from your OpenDash Admin Studio to import."
+msgstr ""
+
+msgid "Import in your OpenDash CMS site"
+msgstr ""
+
+msgid "Open Studio → Explore all patterns → Cloud library, or navigate to Appearance → Patterns → Cloud library in Admin."
+msgstr ""
+
+msgid "Desktop"
+msgstr ""
+
+msgid "Mobile"
+msgstr ""
+
+msgid "Template types"
+msgstr ""
+
+msgid "All"
+msgstr ""
+
+msgid "Full Pages"
+msgstr ""
+
+msgid "Search templates"
+msgstr ""
+
+msgid "Search templates…"
+msgstr ""
+
+msgid "Category"
+msgstr ""
+
+msgid "Collection"
+msgstr ""
+
+msgid "Template Preview"
+msgstr ""
+
+msgid "Public Cloud Template Library browser backed by portable Core blocks and /cloud-library/v1/index.json."
+msgstr ""

@@ -750,3 +750,84 @@ msgstr "Tên tệp hoặc nhãn lệnh"
 #: theme:final-main-integration
 msgid "Language Badge"
 msgstr "Nhãn ngôn ngữ"
+
+msgid "Cloud Template Library Gallery"
+msgstr "Thư viện Mẫu Cloud"
+
+msgid "Interactive public gallery displaying portable OpenDash Studio sections and full page starters from Cloud Library JSON."
+msgstr "Thư viện công khai tương tác hiển thị các section và trang khởi tạo OpenDash Studio dùng block Core di động từ Cloud Library JSON."
+
+msgid "Gallery Eyebrow"
+msgstr "Nhãn trên tiêu đề thư viện"
+
+msgid "Gallery Title"
+msgstr "Tiêu đề thư viện"
+
+msgid "Gallery Subtitle"
+msgstr "Mô tả thư viện"
+
+msgid "Catalog URL Path"
+msgstr "Đường dẫn JSON danh mục"
+
+msgid "All categories"
+msgstr "Tất cả danh mục"
+
+msgid "All collections"
+msgstr "Tất cả bộ sưu tập"
+
+msgid "Full Page"
+msgstr "Trang hoàn chỉnh"
+
+msgid "Blocks"
+msgstr "Block"
+
+msgid "Preview"
+msgstr "Xem trước"
+
+msgid "Loading Cloud Template Library…"
+msgstr "Đang tải Thư viện mẫu Cloud…"
+
+msgid "No templates match your current filter."
+msgstr "Không có mẫu nào khớp bộ lọc hiện tại."
+
+msgid "Cloud catalog feed is currently unavailable. Connect from your OpenDash Admin Studio to import."
+msgstr "Nguồn danh mục Cloud tạm thời không khả dụng. Hãy kết nối trực tiếp trong OpenDash Admin Studio để nhập mẫu."
+
+msgid "Import in your OpenDash CMS site"
+msgstr "Nhập vào website OpenDash CMS của bạn"
+
+msgid "Open Studio → Explore all patterns → Cloud library, or navigate to Appearance → Patterns → Cloud library in Admin."
+msgstr "Mở Studio → Khám phá tất cả pattern → Thư viện Cloud, hoặc vào Giao diện → Pattern → Thư viện Cloud trong Admin."
+
+msgid "Desktop"
+msgstr "Máy tính"
+
+msgid "Mobile"
+msgstr "Di động"
+
+msgid "Template types"
+msgstr "Loại mẫu"
+
+msgid "All"
+msgstr "Tất cả"
+
+msgid "Full Pages"
+msgstr "Trang hoàn chỉnh"
+
+msgid "Search templates"
+msgstr "Tìm mẫu"
+
+msgid "Search templates…"
+msgstr "Tìm mẫu…"
+
+msgid "Category"
+msgstr "Danh mục"
+
+msgid "Collection"
+msgstr "Bộ sưu tập"
+
+msgid "Template Preview"
+msgstr "Xem trước mẫu"
+
+msgid "Public Cloud Template Library browser backed by portable Core blocks and /cloud-library/v1/index.json."
+msgstr "Trình duyệt Thư viện mẫu Cloud công khai dùng block Core di động và /cloud-library/v1/index.json."

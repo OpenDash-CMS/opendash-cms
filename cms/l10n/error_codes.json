@@ -21286,6 +21286,111 @@
       "Theme v1 asset contains invalid JSON."
     ],
     [
+      "cloud_library.unavailable",
+      "Thư viện mẫu Cloud tạm thời không khả dụng ở Chế độ An toàn hoặc theo cấu hình.",
+      "Cloud Template Library is temporarily unavailable in Safe Mode or by configuration."
+    ],
+    [
+      "cloud_library.invalid_base_url",
+      "URL cơ sở của Thư viện mẫu Cloud không hợp lệ hoặc phải dùng HTTPS.",
+      "Cloud Library base URL is invalid or must use HTTPS."
+    ],
+    [
+      "cloud_library.forbidden_network_addr",
+      "URL Thư viện mẫu Cloud trỏ tới địa chỉ mạng bị cấm.",
+      "Cloud Library URL resolves to a forbidden network address."
+    ],
+    [
+      "cloud_library.untrusted_origin",
+      "URL mẫu Cloud nằm ngoài nguồn tin cậy đã cấu hình.",
+      "Cloud Library URL is outside the configured trusted origin."
+    ],
+    [
+      "cloud_library.connect_failed",
+      "Không thể kết nối tới Thư viện mẫu Cloud.",
+      "Failed to connect to the Cloud Template Library."
+    ],
+    [
+      "cloud_library.invalid_response",
+      "Thư viện mẫu Cloud trả về phản hồi không hợp lệ.",
+      "The Cloud Template Library returned an invalid response."
+    ],
+    [
+      "cloud_library.response_too_large",
+      "Phản hồi từ Thư viện mẫu Cloud vượt quá giới hạn dung lượng.",
+      "The Cloud Template Library response exceeded the size limit."
+    ],
+    [
+      "cloud_library.digest_mismatch",
+      "Phản hồi từ Thư viện mẫu Cloud không khớp mã băm SHA-256 dự kiến.",
+      "The Cloud Template Library response did not match its expected SHA-256 digest."
+    ],
+    [
+      "cloud_library.not_found",
+      "Không tìm thấy mẫu Cloud được yêu cầu trong danh mục.",
+      "The requested cloud template does not exist in the catalog."
+    ],
+    [
+      "cloud_library.requires_newer_cms",
+      "Mẫu Cloud này yêu cầu phiên bản OpenDash CMS mới hơn.",
+      "This cloud template requires a newer version of OpenDash CMS."
+    ],
+    [
+      "cloud_library.incompatible_blocks",
+      "Mẫu Cloud này chứa block hoặc trường dữ liệu chưa được hỗ trợ trên website này.",
+      "This cloud template contains blocks or schema fields not supported by this site."
+    ],
+    [
+      "cloud_library.pattern_forbidden_blocks",
+      "Không thể lưu mẫu Cloud này thành Pattern vì đang sử dụng block chỉ dành cho trang.",
+      "This cloud template cannot be saved as a Pattern because it uses page-only blocks."
+    ],
+    [
+      "cloud_library.timeout",
+      "Quá thời gian nhập mẫu Cloud.",
+      "Cloud template import timed out."
+    ],
+    [
+      "cloud_library.maintenance_paused",
+      "Hệ thống đang bảo trì; tạm dừng nhập mẫu Cloud.",
+      "The system is under maintenance; cloud template import is paused."
+    ],
+    [
+      "cloud_library.page_builder_unsupported",
+      "Loại nội dung Page hiện không hỗ trợ Trình dựng trang.",
+      "Page content type does not support Builder."
+    ],
+    [
+      "cloud_library.page_required_fields_missing",
+      "Loại nội dung Page có trường tùy chỉnh bắt buộc nhưng chưa có giá trị mặc định.",
+      "Page content type has required custom fields without default values."
+    ],
+    [
+      "cloud_library.invalid_assets",
+      "Mẫu Cloud chứa tệp media không hợp lệ hoặc chưa ánh xạ.",
+      "Cloud template contains invalid or unmapped media assets."
+    ],
+    [
+      "cloud_library.rate_limited",
+      "Quá nhiều yêu cầu tới Thư viện mẫu Cloud cùng lúc; vui lòng thử lại sau giây lát.",
+      "Cloud Library requests are temporarily limited; please retry shortly."
+    ],
+    [
+      "cloud_library.media_changed",
+      "Media tham chiếu đã thay đổi trong lúc nhập mẫu; vui lòng thử lại.",
+      "Referenced media changed during import; please retry."
+    ],
+    [
+      "cloud_library.invalid_target_context",
+      "Ngữ cảnh đích của Trình dựng trang không hợp lệ cho việc nhập mẫu Cloud.",
+      "Invalid Builder target context for Cloud Template import."
+    ],
+    [
+      "cloud_library.invalid_slug",
+      "Slug mẫu Cloud không hợp lệ.",
+      "Cloud template slug is invalid."
+    ],
+    [
       "auth.mfa_setup_required_api_token",
       "mfa_setup_required: Tài khoản phải thiết lập xác thực 2 bước (2FA) trước khi sử dụng API token.",
       "mfa_setup_required: Account must configure two-factor authentication (2FA) before using an API token."

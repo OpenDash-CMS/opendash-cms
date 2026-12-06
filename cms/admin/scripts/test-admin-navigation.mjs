@@ -400,6 +400,7 @@ test('buildMenuTree matches reorganized IA order, icons, groups, and clean Edito
   assert.deepEqual(appearance[2].children, [
     { label: 'All patterns', hash: '#/patterns' },
     { label: 'Add pattern', hash: '#/patterns/new' },
+    { label: 'Cloud library', hash: '#/patterns/cloud' },
     { label: 'Template library', hash: '#/appearance/library' },
   ]);
 

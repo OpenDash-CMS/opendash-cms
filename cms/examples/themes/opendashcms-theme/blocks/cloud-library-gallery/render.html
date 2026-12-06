@@ -1,0 +1,75 @@
+<section class="odc-band" data-cloud-gallery
+  data-cloud-catalog-url="{% if catalog_url %}{{ catalog_url }}{% else %}/cloud-library/v1/index.json{% endif %}"
+  data-i18n-all-categories="{{ __("All categories", "opendashcms-theme") }}"
+  data-i18n-all-collections="{{ __("All collections", "opendashcms-theme") }}"
+  data-i18n-kind-section="{{ __("Section", "opendashcms-theme") }}"
+  data-i18n-kind-page="{{ __("Full Page", "opendashcms-theme") }}"
+  data-i18n-blocks="{{ __("Blocks", "opendashcms-theme") }}"
+  data-i18n-preview="{{ __("Preview", "opendashcms-theme") }}"
+  data-i18n-loading="{{ __("Loading Cloud Template Library…", "opendashcms-theme") }}"
+  data-i18n-empty="{{ __("No templates match your current filter.", "opendashcms-theme") }}"
+  data-i18n-error="{{ __("Cloud catalog feed is currently unavailable. Connect from your OpenDash Admin Studio to import.", "opendashcms-theme") }}"
+  data-i18n-how-to-title="{{ __("Import in your OpenDash CMS site", "opendashcms-theme") }}"
+  data-i18n-how-to-body="{{ __("Open Studio → Explore all patterns → Cloud library, or navigate to Appearance → Patterns → Cloud library in Admin.", "opendashcms-theme") }}"
+  data-i18n-desktop="{{ __("Desktop", "opendashcms-theme") }}"
+  data-i18n-mobile="{{ __("Mobile", "opendashcms-theme") }}"
+  data-i18n-close="{{ __("Close", "opendashcms-theme") }}">
+  <div class="odc-container">
+    <div class="odc-section-head">
+      {% if eyebrow %}<span class="odc-eyebrow">{{ eyebrow }}</span>{% endif %}
+      {% if title %}<h1>{{ title }}</h1>{% endif %}
+      {% if subtitle %}<p>{{ subtitle }}</p>{% endif %}
+    </div>
+
+    <div class="odc-cloud-toolbar">
+      <div class="odc-cloud-pills" role="tablist" aria-label="{{ __("Template types", "opendashcms-theme") }}">
+        <button type="button" class="odc-chip is-active" role="tab" aria-selected="true" data-cloud-kind="all">{{ __("All", "opendashcms-theme") }}</button>
+        <button type="button" class="odc-chip" role="tab" aria-selected="false" data-cloud-kind="section">{{ __("Sections", "opendashcms-theme") }}</button>
+        <button type="button" class="odc-chip" role="tab" aria-selected="false" data-cloud-kind="page">{{ __("Full Pages", "opendashcms-theme") }}</button>
+      </div>
+      <div class="odc-cloud-controls">
+        <label class="odc-cloud-control-label">
+          <span class="odc-sr-only">{{ __("Search templates", "opendashcms-theme") }}</span>
+          <input type="search" class="odc-cloud-input" data-cloud-search placeholder="{{ __("Search templates…", "opendashcms-theme") }}" />
+        </label>
+        <label class="odc-cloud-control-label">
+          <span class="odc-sr-only">{{ __("Category", "opendashcms-theme") }}</span>
+          <select class="odc-cloud-select" data-cloud-category>
+            <option value="all">{{ __("All categories", "opendashcms-theme") }}</option>
+          </select>
+        </label>
+        <label class="odc-cloud-control-label">
+          <span class="odc-sr-only">{{ __("Collection", "opendashcms-theme") }}</span>
+          <select class="odc-cloud-select" data-cloud-collection>
+            <option value="all">{{ __("All collections", "opendashcms-theme") }}</option>
+          </select>
+        </label>
+      </div>
+    </div>
+
+    <p class="odc-cloud-status" role="status" data-cloud-status>{{ __("Loading Cloud Template Library…", "opendashcms-theme") }}</p>
+    <div class="odc-grid-3 odc-cloud-grid" data-cloud-grid></div>
+
+    <dialog class="odc-search-dialog odc-cloud-dialog" data-cloud-dialog aria-labelledby="odc-cloud-dialog-title">
+      <div class="odc-cloud-dialog-head">
+        <div>
+          <span class="odc-badge" data-cloud-dialog-kind></span>
+          <h2 id="odc-cloud-dialog-title" data-cloud-dialog-title>{{ __("Template Preview", "opendashcms-theme") }}</h2>
+        </div>
+        <div class="odc-cloud-dialog-actions">
+          <button type="button" class="odc-chip is-active" data-cloud-vp="desktop">{{ __("Desktop", "opendashcms-theme") }}</button>
+          <button type="button" class="odc-chip" data-cloud-vp="mobile">{{ __("Mobile", "opendashcms-theme") }}</button>
+          <button type="button" class="odc-btn odc-btn-outline" data-cloud-dialog-close>{{ __("Close", "opendashcms-theme") }}</button>
+        </div>
+      </div>
+      <div class="odc-cloud-dialog-body">
+        <p class="odc-code-desc" data-cloud-dialog-desc></p>
+        <div class="odc-cloud-dialog-frame" data-cloud-dialog-frame></div>
+        <div class="odc-card odc-cloud-howto">
+          <h3 data-cloud-howto-title>{{ __("Import in your OpenDash CMS site", "opendashcms-theme") }}</h3>
+          <p data-cloud-howto-body>{{ __("Open Studio → Explore all patterns → Cloud library, or navigate to Appearance → Patterns → Cloud library in Admin.", "opendashcms-theme") }}</p>
+        </div>
+      </div>
+    </dialog>
+  </div>
+</section>

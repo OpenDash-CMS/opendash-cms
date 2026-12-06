@@ -161,6 +161,13 @@
       "category": "documentation",
       "description": "Zero-external-deps tip callout paired with Linux Binary, Source Build, and Nginx Proxy quickstart tabs.",
       "file": "patterns/docs-quickstart.json"
+    },
+    {
+      "key": "templates_cloud_library",
+      "title": "Cloud Template Library Gallery",
+      "category": "showcase",
+      "description": "Public Cloud Template Library browser backed by portable Core blocks and /cloud-library/v1/index.json.",
+      "file": "patterns/templates-cloud-library.json"
     }
   ],
   "menus": [
@@ -669,6 +676,7 @@
     }
   ],
   "assets": [
+    "assets/cloud-gallery.mjs",
     "assets/code-copy.mjs",
     "assets/docs-reader.mjs",
     "assets/docs-search.mjs",

@@ -62,6 +62,9 @@ pub(crate) fn attach_pre_origin_extensions(
         .layer(axum::Extension(auth_secret_store))
         .layer(axum::Extension(smtp_service))
         .layer(axum::Extension(sheet_sync_service))
+        .layer(axum::Extension(std::sync::Arc::new(
+            crate::cloud_library::CloudLibraryService::from_env(state.recovery.clone()),
+        )))
         .layer(axum::Extension(state.recovery.clone()))
         .layer(axum::Extension(state.runtime_config.clone()))
         .layer(axum::Extension(
