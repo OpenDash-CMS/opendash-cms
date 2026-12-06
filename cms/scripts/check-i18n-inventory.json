@@ -4067,12 +4067,42 @@
       "reason": "CLI subcommand, container startup config, or offline migration/compat check diagnostic emitted before Admin HTTP server runs; never displayed in Admin UI."
     },
     {
-      "id": "53cbbf334ab7376fc00bb2dd",
+      "id": "0076b35f30a136e65f1b0a42",
       "file": "cms/crates/opendash-server/src/cli_setup/mod.rs",
       "kind": "rust-error",
-      "source": "Err(format!(\n                \"Invalid argument '{}'. Usage: opendash init [dir] [--port <u16>] [--origin <url>] [--force]\"",
-      "message": "Invalid argument '{}'. Usage: opendash init [dir] [--port <u16>] [--origin <url>] [--force]",
+      "source": "Err(format!(\n                \"Invalid argument '{}'. Usage: opendash init [dir] [--port <u16>] [--origin <url>] [--lang <bcp47>] [--title <text>] [--force]\"",
+      "message": "Invalid argument '{}'. Usage: opendash init [dir] [--port <u16>] [--origin <url>] [--lang <bcp47>] [--title <text>] [--force]",
       "consumer": "cms/crates/opendash-server/src/cli_setup/mod.rs:1 -> CLI/startup pre-bind error",
+      "disposition": "internal-only",
+      "reason": "CLI subcommand, container startup config, or offline migration/compat check diagnostic emitted before Admin HTTP server runs; never displayed in Admin UI."
+    },
+    {
+      "id": "49c56956e6c25f1149f04f72",
+      "file": "cms/crates/opendash-server/src/cli_setup/mod.rs",
+      "kind": "rust-error",
+      "source": "Err(\"Site title must not contain control characters.\"",
+      "message": "Site title must not contain control characters.",
+      "consumer": "cms/crates/opendash-server/src/cli_setup/mod.rs:1 -> CLI/startup pre-bind error",
+      "disposition": "internal-only",
+      "reason": "CLI subcommand, container startup config, or offline migration/compat check diagnostic emitted before Admin HTTP server runs; never displayed in Admin UI."
+    },
+    {
+      "id": "f120fcf84f36bc06a84d1971",
+      "file": "cms/crates/opendash-server/src/cli_setup/mod.rs",
+      "kind": "rust-error",
+      "source": "Err(\"Site title must be 1..=120 Unicode characters.\"",
+      "message": "Site title must be 1..=120 Unicode characters.",
+      "consumer": "cms/crates/opendash-server/src/cli_setup/mod.rs:1 -> CLI/startup pre-bind error",
+      "disposition": "internal-only",
+      "reason": "CLI subcommand, container startup config, or offline migration/compat check diagnostic emitted before Admin HTTP server runs; never displayed in Admin UI."
+    },
+    {
+      "id": "dce47aae7b483dd5e7a3bfab",
+      "file": "cms/crates/opendash-engine/src/storage/storage_layout_migration.rs",
+      "kind": "rust-error",
+      "source": "ApiError::conflict(\n                    \"Cannot apply bootstrap content_language on non-single-locale database.\"",
+      "message": "Cannot apply bootstrap content_language on non-single-locale database.",
+      "consumer": "cms/crates/opendash-engine/src/storage/storage_layout_migration.rs:1 -> CLI/startup pre-bind error",
       "disposition": "internal-only",
       "reason": "CLI subcommand, container startup config, or offline migration/compat check diagnostic emitted before Admin HTTP server runs; never displayed in Admin UI."
     },

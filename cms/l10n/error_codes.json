@@ -4811,6 +4811,21 @@
       "The menu URL is missing a host."
     ],
     [
+      "menu.menu_urls_cannot_contain_whitespace_or_control_characters",
+      "URL menu không được chứa khoảng trắng hoặc ký tự điều khiển.",
+      "Menu URLs must not contain whitespace or control characters."
+    ],
+    [
+      "menu.internal_slash_url_cannot_contain_unsafe_sequences",
+      "URL nội bộ bắt đầu bằng '/' không được chứa '//', '\\' hoặc '..'.",
+      "Internal URLs starting with '/' must not contain '//', '\\', or '..'."
+    ],
+    [
+      "menu.menu_urls_only_accept_root_relative_or_http_https",
+      "URL menu chỉ chấp nhận đường dẫn '/' hoặc http/https.",
+      "Menu URLs only accept root-relative '/' paths or http/https URLs."
+    ],
+    [
       "menu.invalid_menu_item_label",
       "Nhãn menu item không hợp lệ.",
       "Invalid menu item label."
@@ -8394,6 +8409,11 @@
       "backup.trusted_public_origin_must_not_contain_a_query_or_fragment",
       "trusted_public_origin không được chứa query hoặc fragment.",
       "trusted_public_origin must not contain a query or fragment."
+    ],
+    [
+      "backup.bootstrap_site_title_invalid",
+      "bootstrap_site_title phải có 1 đến 120 ký tự Unicode, không chứa ký tự điều khiển.",
+      "bootstrap_site_title must be 1 to 120 Unicode characters without control characters."
     ],
     [
       "backup.the_entry_index_exceeds_the_limit_of_20_000_payloads",

@@ -36275,3 +36275,19 @@ msgstr "Cơ sở dữ liệu khôi phục có cấu hình 2FA không hợp lệ 
 
 msgid "The restore copy is missing a 2FA secret file referenced in the DB."
 msgstr "Bản sao lưu khôi phục thiếu tệp bí mật 2FA được tham chiếu trong cơ sở dữ liệu."
+
+#: server:error:menu.menu_urls_cannot_contain_whitespace_or_control_characters
+msgid "Menu URLs must not contain whitespace or control characters."
+msgstr "URL menu không được chứa khoảng trắng hoặc ký tự điều khiển."
+
+#: server:error:menu.internal_slash_url_cannot_contain_unsafe_sequences
+msgid "Internal URLs starting with '/' must not contain '//', '\\', or '..'."
+msgstr "URL nội bộ bắt đầu bằng '/' không được chứa '//', '\\' hoặc '..'."
+
+#: server:error:menu.menu_urls_only_accept_root_relative_or_http_https
+msgid "Menu URLs only accept root-relative '/' paths or http/https URLs."
+msgstr "URL menu chỉ chấp nhận đường dẫn '/' hoặc http/https."
+
+#: server:error:backup.bootstrap_site_title_invalid
+msgid "bootstrap_site_title must be 1 to 120 Unicode characters without control characters."
+msgstr "bootstrap_site_title phải có 1 đến 120 ký tự Unicode, không chứa ký tự điều khiển."
