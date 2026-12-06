@@ -18,7 +18,7 @@ MAX_ITEMS = 1000
 MAX_ASSETS = 24
 MAX_MEDIA_BYTES = 8 * 1024 * 1024
 ALLOWED_MIMES = {"image/webp", "image/png", "image/jpeg"}
-MEDIA_PROP_KEYS = {"image", "bg_image", "avatar", "logo", "logo_inverse", "poster", "media", "media_id"}
+MEDIA_PROP_KEYS = {"image", "images", "bg_image", "avatar", "logo", "logo_inverse", "poster", "media", "media_id"}
 
 FORBIDDEN_CLOUD_BLOCKS = frozenset({
     "core/pattern-ref",
@@ -44,6 +44,13 @@ FORBIDDEN_CLOUD_BLOCKS = frozenset({
     "core/site-brand",
     "core/video",
     "core/html",
+    "core/toc",
+    "core/breadcrumbs",
+    "core/language-switcher",
+    "core/archive-description",
+    "core/archive-featured-image",
+    "core/entry-nav",
+    "core/search-form",
 })
 
 KEBAB_RE = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
@@ -303,6 +310,7 @@ def run_self_test() -> None:
             ("leaked-hex-id", lambda p: p["document"]["blocks"][0]["children"][0]["props"].update({"image": "a" * 64})),
             ("missing-placeholder", lambda p: p["document"]["blocks"][0]["children"][0]["props"].update({"image": "$media:missing"})),
             ("list-in-section", lambda p: p["document"]["blocks"].append({"id": "l", "block_id": "core/list"})),
+            ("toc-forbidden", lambda p: p["document"]["blocks"].append({"id": "t", "block_id": "core/toc"})),
         ]:
             bad_src = root / f"bad-{label}"
             shutil.copytree(src, bad_src)

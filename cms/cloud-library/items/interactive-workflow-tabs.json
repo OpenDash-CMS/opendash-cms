@@ -1,0 +1,339 @@
+{
+  "schema_version": 1,
+  "slug": "interactive-workflow-tabs",
+  "title": "Interactive Workflow Tour Tabs",
+  "kind": "section",
+  "category": "features",
+  "collection": "bento-saas",
+  "tags": [
+    "tabs",
+    "interactive",
+    "tour"
+  ],
+  "description": "Pill-style interactive workflow switcher showcasing Compose, Verify, and Edge Monitor views.",
+  "preview_url": "previews/interactive-workflow-tabs.webp",
+  "mobile_preview_url": "previews/interactive-workflow-tabs-mobile.webp",
+  "min_cms_version": "0.1.0",
+  "updated_at": "2026-12-06T00:00:00Z",
+  "assets": [
+    {
+      "key": "bento_telemetry",
+      "url": "assets/bento-edge-telemetry.webp",
+      "sha256": "5135148d2655907e254142cbfa955f3062562f948a016afe2db3fcb91e08bea1",
+      "mime_type": "image/webp",
+      "filename": "bento-edge-telemetry.webp",
+      "title": "Global Edge Telemetry",
+      "alt": "Edge network node map and latency telemetry visual"
+    },
+    {
+      "key": "devtools_pipeline",
+      "url": "assets/devtools-pipeline-preview.webp",
+      "sha256": "d0f8ed4d85e04077e9c123749ac2d77f69f5b61d152d46aa7d9c755dc32c034a",
+      "mime_type": "image/webp",
+      "filename": "devtools-pipeline-preview.webp",
+      "title": "WASM Build Pipeline",
+      "alt": "OpenDash sandbox build verification terminal and stages"
+    },
+    {
+      "key": "saas_preview",
+      "url": "assets/saas-analytics-overview.webp",
+      "sha256": "e9d061d6065dcbbb0e9bbd6fbbc5f86f1b4635c89d2a23b5276c5710400b60d5",
+      "mime_type": "image/webp",
+      "filename": "saas-analytics-overview.webp",
+      "title": "OpenDash SaaS Dashboard Preview",
+      "alt": "OpenDash analytics dashboard and deployment metrics"
+    }
+  ],
+  "document": {
+    "schema_version": 1,
+    "blocks": [
+      {
+        "id": "interactiveworkflowtabs-section-26",
+        "block_id": "core/section",
+        "props": {
+          "tag": "section",
+          "content_width": "wide",
+          "surface": "alt",
+          "spacing_y": "lg"
+        },
+        "children": [
+          {
+            "id": "interactiveworkflowtabs-stack-3",
+            "block_id": "core/stack",
+            "props": {
+              "direction": "column",
+              "gap": 12,
+              "align": "center",
+              "max_width": "md",
+              "center_box": true,
+              "padding": {
+                "top": 0,
+                "right": 0,
+                "bottom": 24,
+                "left": 0
+              }
+            },
+            "children": [
+              {
+                "id": "interactiveworkflowtabs-badge-1",
+                "block_id": "core/badge",
+                "props": {
+                  "text": "INTERACTIVE WORKFLOW",
+                  "variant": "subtle",
+                  "tone": "primary"
+                }
+              },
+              {
+                "id": "interactiveworkflowtabs-heading-2",
+                "block_id": "core/heading",
+                "props": {
+                  "level": "h2",
+                  "text": "Inspect every stage from draft to global release.",
+                  "size": "3xl",
+                  "weight": "bold",
+                  "align": "center"
+                }
+              }
+            ]
+          },
+          {
+            "id": "interactiveworkflowtabs-tabs-25",
+            "block_id": "core/tabs",
+            "props": {
+              "style": "pills",
+              "default_tab": 1,
+              "aria_label": "Product workflow stages"
+            },
+            "children": [
+              {
+                "id": "interactiveworkflowtabs-tab-panel-10",
+                "block_id": "core/tab-panel",
+                "props": {
+                  "title": "1. Compose in Studio",
+                  "icon": "sparkles"
+                },
+                "children": [
+                  {
+                    "id": "interactiveworkflowtabs-row-9",
+                    "block_id": "core/row",
+                    "props": {
+                      "layout_mode": "grid_12",
+                      "gap": 24,
+                      "v_align": "center",
+                      "stack_below": "md"
+                    },
+                    "children": [
+                      {
+                        "id": "interactiveworkflowtabs-column-6",
+                        "block_id": "core/column",
+                        "props": {
+                          "span": {
+                            "desktop": 5,
+                            "tablet": 12,
+                            "mobile": 12
+                          }
+                        },
+                        "children": [
+                          {
+                            "id": "interactiveworkflowtabs-heading-4",
+                            "block_id": "core/heading",
+                            "props": {
+                              "level": "h3",
+                              "text": "Visual token control without CSS clutter.",
+                              "size": "2xl",
+                              "weight": "bold"
+                            }
+                          },
+                          {
+                            "id": "interactiveworkflowtabs-text-5",
+                            "block_id": "core/text",
+                            "props": {
+                              "content": "<p>Adjust column spans, responsive typography, surfaces, and media right inside Studio with live iframe fidelity.</p>"
+                            }
+                          }
+                        ]
+                      },
+                      {
+                        "id": "interactiveworkflowtabs-column-8",
+                        "block_id": "core/column",
+                        "props": {
+                          "span": {
+                            "desktop": 7,
+                            "tablet": 12,
+                            "mobile": 12
+                          }
+                        },
+                        "children": [
+                          {
+                            "id": "interactiveworkflowtabs-image-7",
+                            "block_id": "core/image",
+                            "props": {
+                              "image": "$media:saas_preview",
+                              "alt": "Studio composer view",
+                              "aspect_ratio": "16_9",
+                              "radius": "xl"
+                            }
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "id": "interactiveworkflowtabs-tab-panel-17",
+                "block_id": "core/tab-panel",
+                "props": {
+                  "title": "2. Verify Contracts",
+                  "icon": "shield"
+                },
+                "children": [
+                  {
+                    "id": "interactiveworkflowtabs-row-16",
+                    "block_id": "core/row",
+                    "props": {
+                      "layout_mode": "grid_12",
+                      "gap": 24,
+                      "v_align": "center",
+                      "stack_below": "md"
+                    },
+                    "children": [
+                      {
+                        "id": "interactiveworkflowtabs-column-13",
+                        "block_id": "core/column",
+                        "props": {
+                          "span": {
+                            "desktop": 5,
+                            "tablet": 12,
+                            "mobile": 12
+                          }
+                        },
+                        "children": [
+                          {
+                            "id": "interactiveworkflowtabs-heading-11",
+                            "block_id": "core/heading",
+                            "props": {
+                              "level": "h3",
+                              "text": "Every save validates schema and CSP.",
+                              "size": "2xl",
+                              "weight": "bold"
+                            }
+                          },
+                          {
+                            "id": "interactiveworkflowtabs-text-12",
+                            "block_id": "core/text",
+                            "props": {
+                              "content": "<p>Block parents, URL protocols, and asset hashes pass typed verification before any draft hits storage.</p>"
+                            }
+                          }
+                        ]
+                      },
+                      {
+                        "id": "interactiveworkflowtabs-column-15",
+                        "block_id": "core/column",
+                        "props": {
+                          "span": {
+                            "desktop": 7,
+                            "tablet": 12,
+                            "mobile": 12
+                          }
+                        },
+                        "children": [
+                          {
+                            "id": "interactiveworkflowtabs-image-14",
+                            "block_id": "core/image",
+                            "props": {
+                              "image": "$media:devtools_pipeline",
+                              "alt": "Verification pipeline",
+                              "aspect_ratio": "16_9",
+                              "radius": "xl"
+                            }
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "id": "interactiveworkflowtabs-tab-panel-24",
+                "block_id": "core/tab-panel",
+                "props": {
+                  "title": "3. Monitor Edge",
+                  "icon": "globe"
+                },
+                "children": [
+                  {
+                    "id": "interactiveworkflowtabs-row-23",
+                    "block_id": "core/row",
+                    "props": {
+                      "layout_mode": "grid_12",
+                      "gap": 24,
+                      "v_align": "center",
+                      "stack_below": "md"
+                    },
+                    "children": [
+                      {
+                        "id": "interactiveworkflowtabs-column-20",
+                        "block_id": "core/column",
+                        "props": {
+                          "span": {
+                            "desktop": 5,
+                            "tablet": 12,
+                            "mobile": 12
+                          }
+                        },
+                        "children": [
+                          {
+                            "id": "interactiveworkflowtabs-heading-18",
+                            "block_id": "core/heading",
+                            "props": {
+                              "level": "h3",
+                              "text": "Instant ETag invalidation at edge.",
+                              "size": "2xl",
+                              "weight": "bold"
+                            }
+                          },
+                          {
+                            "id": "interactiveworkflowtabs-text-19",
+                            "block_id": "core/text",
+                            "props": {
+                              "content": "<p>Served cleanly behind Caddy or Cloudflare with sub-20ms median delivery and zero runtime sidecars.</p>"
+                            }
+                          }
+                        ]
+                      },
+                      {
+                        "id": "interactiveworkflowtabs-column-22",
+                        "block_id": "core/column",
+                        "props": {
+                          "span": {
+                            "desktop": 7,
+                            "tablet": 12,
+                            "mobile": 12
+                          }
+                        },
+                        "children": [
+                          {
+                            "id": "interactiveworkflowtabs-image-21",
+                            "block_id": "core/image",
+                            "props": {
+                              "image": "$media:bento_telemetry",
+                              "alt": "Edge telemetry view",
+                              "aspect_ratio": "4_3",
+                              "radius": "xl"
+                            }
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}

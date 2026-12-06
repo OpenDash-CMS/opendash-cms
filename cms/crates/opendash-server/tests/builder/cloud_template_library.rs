@@ -24,10 +24,10 @@ use std::{
     time::{Duration, SystemTime, UNIX_EPOCH},
 };
 
-struct Site {
-    child: Child,
-    root: PathBuf,
-    base: String,
+pub(super) struct Site {
+    pub(super) child: Child,
+    pub(super) root: PathBuf,
+    pub(super) base: String,
 }
 
 impl Drop for Site {
@@ -50,7 +50,7 @@ struct MockCloudState {
     asset_hits: Arc<AtomicUsize>,
 }
 
-fn sha256_hex(bytes: &[u8]) -> String {
+pub(super) fn sha256_hex(bytes: &[u8]) -> String {
     format!("{:x}", Sha256::digest(bytes))
 }
 
@@ -341,7 +341,7 @@ async fn start_mock_cloud() -> (String, MockCloudState, tokio::task::JoinHandle<
     )
 }
 
-async fn start_site(extra_env: &[(&str, &str)]) -> Site {
+pub(super) async fn start_site(extra_env: &[(&str, &str)]) -> Site {
     let socket = TcpListener::bind("127.0.0.1:0").unwrap();
     let port = socket.local_addr().unwrap().port();
     drop(socket);
@@ -381,7 +381,12 @@ async fn start_site(extra_env: &[(&str, &str)]) -> Site {
     panic!("server startup timeout");
 }
 
-async fn login(client: &Client, site: &Site, username: &str, password: &str) -> (String, String) {
+pub(super) async fn login(
+    client: &Client,
+    site: &Site,
+    username: &str,
+    password: &str,
+) -> (String, String) {
     let res = client
         .post(format!("{}/auth/login", site.base))
         .json(&json!({"username": username, "password": password}))

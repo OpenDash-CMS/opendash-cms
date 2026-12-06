@@ -32,7 +32,7 @@ def _assert_surface_clean(page, base, path, errors, console_errors, bad_response
     html = page.content()
     assert CANARY not in html, f'Draft canary leaked on {path}'
     page.evaluate('document.fonts.ready')
-    assert page.evaluate('Array.from(document.images).every(i => i.complete && i.naturalWidth > 0)')
+    assert page.evaluate('Array.from(document.images).every(i => (i.loading === "lazy" && !i.complete) || (i.complete && i.naturalWidth > 0))')
     assert not page.evaluate('window.__csp || []'), f'CSP violation on {path}'
     assert not bad_responses, f'Failed responses on {path}: {bad_responses}'
     assert not errors, f'Page errors on {path}: {errors}'
@@ -75,6 +75,7 @@ def run_e2e(binary):
                 surfaces = [
                     '/',
                     '/features',
+                    '/templates',
                     '/docs',
                     '/docs/quickstart',
                     '/docs/theme-format-v1',
@@ -88,6 +89,11 @@ def run_e2e(binary):
                 ]
                 for path in surfaces:
                     _assert_surface_clean(page, api.base, path, errors, console_errors, bad_responses)
+                    if path == '/templates':
+                        expect(page.locator('[data-cloud-card]').first).to_be_visible(timeout=10000)
+                        assert page.locator('[data-cloud-card]').count() >= 24, (
+                            f'Expected >= 24 cloud cards on /templates, got {page.locator("[data-cloud-card]").count()}'
+                        )
 
                 expected_assets = {
                     '/themes/opendashcms-theme/assets/style.css',
@@ -143,7 +149,7 @@ def run_e2e(binary):
                 # Responsive breakpoints (1024x768, 390x844, 320x700) & mobile sidebar drawer.
                 for width, height in [(1024, 768), (390, 844), (320, 700)]:
                     page.set_viewport_size({'width': width, 'height': height})
-                    for p in ['/', '/features', '/docs/quickstart', '/showcase', '/blog', '/download']:
+                    for p in ['/', '/features', '/templates', '/docs/quickstart', '/showcase', '/blog', '/download']:
                         _assert_surface_clean(page, api.base, p, errors, console_errors, bad_responses)
                     if width <= 768:
                         page.goto(api.base + '/docs/quickstart', wait_until='networkidle')

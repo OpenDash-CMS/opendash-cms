@@ -1,6 +1,7 @@
 //! Authenticated Admin catalog endpoint & router for Cloud Template Library.
 
 mod import;
+mod public_feed;
 
 use std::sync::Arc;
 
@@ -32,6 +33,10 @@ const MAX_CLOUD_IMPORT_BODY_BYTES: usize = 16 * 1024;
 
 pub fn router() -> Router<AppState> {
     Router::new()
+        .route(
+            "/cloud-library/v1/{*rel_path}",
+            get(public_feed::serve_cloud_library_file),
+        )
         .route("/api/admin/cloud-library", get(cloud_library_list))
         .route(
             "/api/admin/cloud-library/import",

@@ -1,0 +1,709 @@
+{
+  "schema_version": 1,
+  "slug": "commerce-flagship-story",
+  "title": "Flagship Hardware & Brand Story",
+  "kind": "page",
+  "category": "landing",
+  "collection": "commerce-hospitality",
+  "tags": [
+    "landing",
+    "commerce",
+    "product",
+    "full-page"
+  ],
+  "description": "Hardware flagship starter pairing Split Product Hero, Impact Metrics, Lightbox Gallery, Spec Matrix, Customer Slider, and Launch CTA.",
+  "preview_url": "previews/commerce-flagship-story.webp",
+  "mobile_preview_url": "previews/commerce-flagship-story-mobile.webp",
+  "min_cms_version": "0.1.0",
+  "updated_at": "2026-12-06T00:00:00Z",
+  "assets": [
+    {
+      "key": "avatar_elena",
+      "url": "assets/avatar-elena.webp",
+      "sha256": "6a4dd6ea45fe8bcbaa00d91ab806261a04715bc25a40970cce22381e7e72504b",
+      "mime_type": "image/webp",
+      "filename": "avatar-elena.webp",
+      "title": "Elena Rostova",
+      "alt": "Portrait of Elena Rostova"
+    },
+    {
+      "key": "avatar_marcus",
+      "url": "assets/avatar-marcus.webp",
+      "sha256": "a998658ac0f25d010c75e68c2a66b8afa1dbbe4047ec5a91a503904496af49cd",
+      "mime_type": "image/webp",
+      "filename": "avatar-marcus.webp",
+      "title": "Marcus Klein",
+      "alt": "Portrait of Marcus Klein"
+    },
+    {
+      "key": "avatar_minh",
+      "url": "assets/avatar-minh.webp",
+      "sha256": "5fbc0e2b6abaf010ce4a0b7cb9d4d20f9030b9758e02850f3a626055028ea1e1",
+      "mime_type": "image/webp",
+      "filename": "avatar-minh.webp",
+      "title": "Minh Tran",
+      "alt": "Portrait of Minh Tran"
+    },
+    {
+      "key": "commerce_object",
+      "url": "assets/commerce-flagship-object.webp",
+      "sha256": "52af8e7a95371d9a84d0972846f8a9a08903987bdece9e77aa8455d6b7833aa3",
+      "mime_type": "image/webp",
+      "filename": "commerce-flagship-object.webp",
+      "title": "Flagship Acoustic Hardware",
+      "alt": "Matte anodized studio acoustic hardware on travertine plinth"
+    },
+    {
+      "key": "hospitality_table",
+      "url": "assets/hospitality-culinary-table.webp",
+      "sha256": "6efb5db9c5f65e92293283b5c65ba306bb17da353248ceb990cd403476cd48d2",
+      "mime_type": "image/webp",
+      "filename": "hospitality-culinary-table.webp",
+      "title": "Seasonal Tasting Course",
+      "alt": "Artisanal stoneware plating and botanical dining table"
+    },
+    {
+      "key": "studio_editorial",
+      "url": "assets/studio-architecture-editorial.webp",
+      "sha256": "6cd377bfee719d84687b18044f895162f7c4371429fc489dd8fb2da12f716f3c",
+      "mime_type": "image/webp",
+      "filename": "studio-architecture-editorial.webp",
+      "title": "Architectural Monograph",
+      "alt": "Sunlit travertine architectural arch composition"
+    }
+  ],
+  "document": {
+    "schema_version": 1,
+    "blocks": [
+      {
+        "id": "commerceflagshipstory-section-12",
+        "block_id": "core/section",
+        "props": {
+          "tag": "section",
+          "content_width": "wide",
+          "surface": "alt",
+          "spacing_y": "xl"
+        },
+        "children": [
+          {
+            "id": "commerceflagshipstory-row-11",
+            "block_id": "core/row",
+            "props": {
+              "layout_mode": "grid_12",
+              "gap": 32,
+              "v_align": "center",
+              "stack_below": "md"
+            },
+            "children": [
+              {
+                "id": "commerceflagshipstory-column-8",
+                "block_id": "core/column",
+                "props": {
+                  "span": {
+                    "desktop": 6,
+                    "tablet": 12,
+                    "mobile": 12
+                  }
+                },
+                "children": [
+                  {
+                    "id": "commerceflagshipstory-stack-7",
+                    "block_id": "core/stack",
+                    "props": {
+                      "direction": "column",
+                      "gap": 20
+                    },
+                    "children": [
+                      {
+                        "id": "commerceflagshipstory-badge-1",
+                        "block_id": "core/badge",
+                        "props": {
+                          "text": "SERIES 01 FLAGSHIP",
+                          "variant": "subtle",
+                          "tone": "warning",
+                          "icon": "star"
+                        }
+                      },
+                      {
+                        "id": "commerceflagshipstory-heading-2",
+                        "block_id": "core/heading",
+                        "props": {
+                          "level": "h1",
+                          "text": "Precision acoustics milled from solid billet aluminum.",
+                          "size": "display",
+                          "weight": "bold",
+                          "tracking": "tight",
+                          "line_height": "tight"
+                        }
+                      },
+                      {
+                        "id": "commerceflagshipstory-text-3",
+                        "block_id": "core/text",
+                        "props": {
+                          "content": "<p>Balanced reference sound engineered for tactile home studios, housed in an enduring modular enclosure.</p>",
+                          "font_size": "lg",
+                          "tone": "lead",
+                          "max_width": "prose"
+                        }
+                      },
+                      {
+                        "id": "commerceflagshipstory-stack-6",
+                        "block_id": "core/stack",
+                        "props": {
+                          "direction": "row",
+                          "gap": 12,
+                          "wrap": true
+                        },
+                        "children": [
+                          {
+                            "id": "commerceflagshipstory-button-4",
+                            "block_id": "core/button",
+                            "props": {
+                              "link_source": "custom",
+                              "cta": {
+                                "url": "#specs",
+                                "label": "Inspect Specifications",
+                                "new_tab": false,
+                                "nofollow": false
+                              },
+                              "variant": "primary",
+                              "size": "lg",
+                              "icon": "arrow-right",
+                              "icon_pos": "right"
+                            }
+                          },
+                          {
+                            "id": "commerceflagshipstory-button-5",
+                            "block_id": "core/button",
+                            "props": {
+                              "link_source": "custom",
+                              "cta": {
+                                "url": "#reviews",
+                                "label": "Listener Notes",
+                                "new_tab": false,
+                                "nofollow": false
+                              },
+                              "variant": "outline",
+                              "size": "lg"
+                            }
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "id": "commerceflagshipstory-column-10",
+                "block_id": "core/column",
+                "props": {
+                  "span": {
+                    "desktop": 6,
+                    "tablet": 12,
+                    "mobile": 12
+                  }
+                },
+                "children": [
+                  {
+                    "id": "commerceflagshipstory-image-9",
+                    "block_id": "core/image",
+                    "props": {
+                      "image": "$media:commerce_object",
+                      "alt": "Flagship aluminum acoustic monolith on plinth",
+                      "aspect_ratio": "4_3",
+                      "radius": "2xl"
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "commerceflagshipstory-section-17",
+        "block_id": "core/section",
+        "props": {
+          "tag": "section",
+          "content_width": "wide",
+          "surface": "default",
+          "spacing_y": "lg"
+        },
+        "children": [
+          {
+            "id": "commerceflagshipstory-stack-15",
+            "block_id": "core/stack",
+            "props": {
+              "direction": "column",
+              "gap": 10,
+              "align": "center",
+              "max_width": "md",
+              "center_box": true,
+              "padding": {
+                "top": 0,
+                "right": 0,
+                "bottom": 24,
+                "left": 0
+              }
+            },
+            "children": [
+              {
+                "id": "commerceflagshipstory-heading-13",
+                "block_id": "core/heading",
+                "props": {
+                  "level": "h2",
+                  "text": "Measured performance at every scale.",
+                  "size": "3xl",
+                  "weight": "bold",
+                  "align": "center"
+                }
+              },
+              {
+                "id": "commerceflagshipstory-text-14",
+                "block_id": "core/text",
+                "props": {
+                  "content": "<p>Verified benchmarks gathered across single-node deployments under sustained concurrency.</p>",
+                  "align": "center",
+                  "tone": "muted"
+                }
+              }
+            ]
+          },
+          {
+            "id": "commerceflagshipstory-stats-16",
+            "block_id": "core/stats",
+            "props": {
+              "columns": 4,
+              "variant": "cards",
+              "align": "center",
+              "items": [
+                {
+                  "value": "99.98",
+                  "prefix": "",
+                  "suffix": "%",
+                  "label": "Observed Uptime",
+                  "caption": "Rolling 12-month availability"
+                },
+                {
+                  "value": "14",
+                  "prefix": "<",
+                  "suffix": "ms",
+                  "label": "Cached SSR TTFB",
+                  "caption": "In-process SQLite WAL read"
+                },
+                {
+                  "value": "0",
+                  "prefix": "",
+                  "suffix": "px",
+                  "label": "Layout Overflow",
+                  "caption": "Verified 320px to 1440px"
+                },
+                {
+                  "value": "1",
+                  "prefix": "",
+                  "suffix": "file",
+                  "label": "Single Binary",
+                  "caption": "Zero external Node or PHP daemon"
+                }
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "id": "commerceflagshipstory-section-22",
+        "block_id": "core/section",
+        "props": {
+          "tag": "section",
+          "content_width": "wide",
+          "surface": "default",
+          "spacing_y": "lg"
+        },
+        "children": [
+          {
+            "id": "commerceflagshipstory-stack-20",
+            "block_id": "core/stack",
+            "props": {
+              "direction": "column",
+              "gap": 10,
+              "align": "start",
+              "padding": {
+                "top": 0,
+                "right": 0,
+                "bottom": 24,
+                "left": 0
+              }
+            },
+            "children": [
+              {
+                "id": "commerceflagshipstory-badge-18",
+                "block_id": "core/badge",
+                "props": {
+                  "text": "SELECTED EXHIBITS",
+                  "variant": "eyebrow",
+                  "tone": "neutral"
+                }
+              },
+              {
+                "id": "commerceflagshipstory-heading-19",
+                "block_id": "core/heading",
+                "props": {
+                  "level": "h2",
+                  "text": "Tactile craft across space, hardware, and table.",
+                  "size": "3xl",
+                  "weight": "bold"
+                }
+              }
+            ]
+          },
+          {
+            "id": "commerceflagshipstory-gallery-21",
+            "block_id": "core/gallery",
+            "props": {
+              "images": [
+                "$media:studio_editorial",
+                "$media:commerce_object",
+                "$media:hospitality_table"
+              ],
+              "captions": "Sunlit limestone gallery & spatial design study\nPrecision anodized acoustic hardware Series 01\nSeasonal stoneware plating & botanical table craft",
+              "layout": "grid",
+              "columns": "3",
+              "gap": "24",
+              "aspect_ratio": "4_3",
+              "radius": "xl",
+              "lightbox": true,
+              "show_captions": true
+            }
+          }
+        ]
+      },
+      {
+        "id": "commerceflagshipstory-section-27",
+        "block_id": "core/section",
+        "props": {
+          "tag": "section",
+          "content_width": "boxed",
+          "surface": "default",
+          "spacing_y": "lg"
+        },
+        "children": [
+          {
+            "id": "commerceflagshipstory-stack-26",
+            "block_id": "core/stack",
+            "props": {
+              "direction": "column",
+              "gap": 16
+            },
+            "children": [
+              {
+                "id": "commerceflagshipstory-badge-23",
+                "block_id": "core/badge",
+                "props": {
+                  "text": "SPECIFICATION SHEET",
+                  "variant": "eyebrow",
+                  "tone": "primary"
+                }
+              },
+              {
+                "id": "commerceflagshipstory-heading-24",
+                "block_id": "core/heading",
+                "props": {
+                  "level": "h2",
+                  "text": "Verified runtime architecture & guarantees.",
+                  "size": "3xl",
+                  "weight": "bold"
+                }
+              },
+              {
+                "id": "commerceflagshipstory-spec-list-25",
+                "block_id": "core/spec-list",
+                "props": {
+                  "heading": "",
+                  "variant": "table",
+                  "col_label": "Subsystem",
+                  "col_meta": "Specification",
+                  "col_value": "Benchmark",
+                  "items": [
+                    {
+                      "label": "Storage Engine",
+                      "meta": "SQLite WAL + BEGIN IMMEDIATE writer leases",
+                      "detail": "Atomic backup snapshots & strict migration budget",
+                      "value": "< 1.5 ms write",
+                      "highlight": true
+                    },
+                    {
+                      "label": "Plugin Sandbox",
+                      "meta": "Wasmi 2.0 & isolated JS engine",
+                      "detail": "Capability-gated FS, HTTP, and timed quotas",
+                      "value": "Memory-capped",
+                      "highlight": false
+                    },
+                    {
+                      "label": "Template Security",
+                      "meta": "C-SEC allowlist & nonce-bound scripts",
+                      "detail": "Zero arbitrary HTML inside portable Cloud templates",
+                      "value": "CSP Strict",
+                      "highlight": true
+                    },
+                    {
+                      "label": "Media Pipeline",
+                      "meta": "SHA-256 content-addressed WebP storage",
+                      "detail": "Automatic responsive sizes and deduplication",
+                      "value": "Zero dupes",
+                      "highlight": false
+                    },
+                    {
+                      "label": "Concurrency Control",
+                      "meta": "ETag / If-Match optimistic locking",
+                      "detail": "Preserves unsaved drafts on 401/412 conflicts",
+                      "value": "Zero data loss",
+                      "highlight": false
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "commerceflagshipstory-section-37",
+        "block_id": "core/section",
+        "props": {
+          "tag": "section",
+          "content_width": "wide",
+          "surface": "alt",
+          "spacing_y": "lg"
+        },
+        "children": [
+          {
+            "id": "commerceflagshipstory-stack-29",
+            "block_id": "core/stack",
+            "props": {
+              "direction": "column",
+              "gap": 12,
+              "align": "center",
+              "max_width": "md",
+              "center_box": true,
+              "padding": {
+                "top": 0,
+                "right": 0,
+                "bottom": 24,
+                "left": 0
+              }
+            },
+            "children": [
+              {
+                "id": "commerceflagshipstory-heading-28",
+                "block_id": "core/heading",
+                "props": {
+                  "level": "h2",
+                  "text": "Listener notes from mastering rooms.",
+                  "size": "3xl",
+                  "weight": "bold",
+                  "align": "center"
+                }
+              }
+            ]
+          },
+          {
+            "id": "commerceflagshipstory-slider-36",
+            "block_id": "core/slider",
+            "props": {
+              "slides_per_view": {
+                "desktop": "2",
+                "tablet": "2",
+                "mobile": "1"
+              },
+              "gap": 24,
+              "show_arrows": true,
+              "show_dots": true,
+              "loop": true
+            },
+            "children": [
+              {
+                "id": "commerceflagshipstory-slide-31",
+                "block_id": "core/slide",
+                "props": {
+                  "min_height": 240
+                },
+                "children": [
+                  {
+                    "id": "commerceflagshipstory-testimonial-30",
+                    "block_id": "core/testimonial",
+                    "props": {
+                      "quote": "Zero cabinet resonance even at high room volume. It disappears acoustically the moment the track plays.",
+                      "author_name": "Elena Rostova",
+                      "author_role": "Mastering Engineer",
+                      "company": "Tonehouse Berlin",
+                      "avatar": "$media:avatar_elena",
+                      "rating": 5,
+                      "variant": "card"
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "commerceflagshipstory-slide-33",
+                "block_id": "core/slide",
+                "props": {
+                  "min_height": 240
+                },
+                "children": [
+                  {
+                    "id": "commerceflagshipstory-testimonial-32",
+                    "block_id": "core/testimonial",
+                    "props": {
+                      "quote": "Machined weight and analog attenuator feel like an heirloom studio console rather than disposable electronics.",
+                      "author_name": "Marcus Klein",
+                      "author_role": "Industrial Designer",
+                      "company": "Atelier Nord",
+                      "avatar": "$media:avatar_marcus",
+                      "rating": 5,
+                      "variant": "card"
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "commerceflagshipstory-slide-35",
+                "block_id": "core/slide",
+                "props": {
+                  "min_height": 240
+                },
+                "children": [
+                  {
+                    "id": "commerceflagshipstory-testimonial-34",
+                    "block_id": "core/testimonial",
+                    "props": {
+                      "quote": "Setup took four minutes and transient clarity immediately revealed mix details we previously missed on nearfields.",
+                      "author_name": "Minh Tran",
+                      "author_role": "Sound Director",
+                      "company": "Kinetic Audio",
+                      "avatar": "$media:avatar_minh",
+                      "rating": 5,
+                      "variant": "card"
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "commerceflagshipstory-section-46",
+        "block_id": "core/section",
+        "props": {
+          "tag": "section",
+          "content_width": "wide",
+          "surface": "default",
+          "spacing_y": "lg"
+        },
+        "children": [
+          {
+            "id": "commerceflagshipstory-banner-45",
+            "block_id": "core/banner",
+            "props": {
+              "tone": "contrast",
+              "bg_gradient": "contrast_glow",
+              "min_height": 360,
+              "content_layout": "stacked",
+              "v_align": "center",
+              "h_align": "center",
+              "text_scheme": "light",
+              "radius": "2xl"
+            },
+            "children": [
+              {
+                "id": "commerceflagshipstory-badge-38",
+                "block_id": "core/badge",
+                "props": {
+                  "text": "V2 GENERAL AVAILABILITY",
+                  "variant": "outline",
+                  "tone": "contrast",
+                  "icon": "clock"
+                }
+              },
+              {
+                "id": "commerceflagshipstory-heading-39",
+                "block_id": "core/heading",
+                "props": {
+                  "level": "h2",
+                  "text": "Ready to launch on a single binary?",
+                  "size": "4xl",
+                  "weight": "bold",
+                  "align": "center"
+                }
+              },
+              {
+                "id": "commerceflagshipstory-text-40",
+                "block_id": "core/text",
+                "props": {
+                  "content": "<p>Reserve your team migration slot and deploy full Token-First patterns in minutes.</p>",
+                  "align": "center",
+                  "max_width": "prose"
+                }
+              },
+              {
+                "id": "commerceflagshipstory-countdown-41",
+                "block_id": "core/countdown",
+                "props": {
+                  "target_datetime": "2030-06-15T16:00:00Z",
+                  "label": "Release window opens in",
+                  "expired_text": "Now available for production download",
+                  "variant": "pills",
+                  "align": "center"
+                }
+              },
+              {
+                "id": "commerceflagshipstory-stack-44",
+                "block_id": "core/stack",
+                "props": {
+                  "direction": "row",
+                  "gap": 12,
+                  "justify": "center",
+                  "wrap": true
+                },
+                "children": [
+                  {
+                    "id": "commerceflagshipstory-button-42",
+                    "block_id": "core/button",
+                    "props": {
+                      "link_source": "custom",
+                      "cta": {
+                        "url": "/download",
+                        "label": "Get Started Free",
+                        "new_tab": false,
+                        "nofollow": false
+                      },
+                      "variant": "contrast",
+                      "size": "lg",
+                      "icon": "arrow-right",
+                      "icon_pos": "right"
+                    }
+                  },
+                  {
+                    "id": "commerceflagshipstory-button-43",
+                    "block_id": "core/button",
+                    "props": {
+                      "link_source": "custom",
+                      "cta": {
+                        "url": "/templates",
+                        "label": "Browse Templates",
+                        "new_tab": false,
+                        "nofollow": false
+                      },
+                      "variant": "outline",
+                      "size": "lg"
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}

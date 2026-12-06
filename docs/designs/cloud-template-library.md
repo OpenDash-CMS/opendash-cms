@@ -25,7 +25,7 @@ OpenDash CMS hiện chỉ cho phép chèn mẫu có sẵn từ **Active Theme Pa
   2. Proxy backend SSRF-safe + RAM cache `ETag` + tự động sideload & khử trùng ảnh về `media_assets` nội bộ qua `/api/admin/cloud-library*` (`0` SQL migration, không vi phạm Admin CSP `connect-src 'self'`, ghi DB nguyên tử trong **1 `BEGIN IMMEDIATE` transaction** và không giữ `MutationLease` qua HTTP hay decode ảnh).
   3. Giao diện dùng chung `<CloudLibraryBrowser />` + `<CloudTemplatePreviewModal />` chuẩn Style A gắn vào **cả 2 nơi**: tab `Cloud library` trong Studio (`Insert a copy`) và tab `#/patterns/cloud` trên Admin Patterns (**cả 2 nút**: `Save to My Patterns` & `Create draft page`).
   4. Công cụ đóng gói & kiểm chuẩn `cms/scripts/build-cloud-library.py` kèm 2 mẫu smoke-test có `.webp` media thật, và khung trang công khai `/templates` trên [opendashcms-theme](../../cms/examples/themes/opendashcms-theme/theme.json).
-- **Pha 2 (`S05` — triển khai sau khi Owner hoàn thiện bộ block & skill mới):** Dựng bộ sưu tập mẫu hoàn chỉnh (~24+ mẫu Token-First gồm ~18 Sections + ~6 Full Pages đa ngành), tự động chụp `.webp` preview bằng Playwright và phát hành `/cloud-library/v1/*` + `/templates` lên `https://opendashcms.com`.
+- **Pha 2 (`S05` — đã hoàn tất trong mã nguồn repo trên `feat/cloud-library-pack`):** Đồng bộ `FORBIDDEN_CLOUD_BLOCKS` với Builder V2, bổ sung route tĩnh zero-proxy `GET /cloud-library/v1/{*rel_path}`, dựng trọn bộ **26 mẫu Token-First V2 (`20` Sections + `6` Full Pages)** kèm **15 asset `.webp` (`148.7 KiB`)**, công cụ chụp preview CMS thật [capture-cloud-library-previews.py](../../cms/scripts/capture-cloud-library-previews.py) (**52** ảnh Desktop/Mobile `.webp`), đấu nối `opendashcms-site`, và viết runbook phát hành [cloud-library-publishing.md](../operations/cloud-library-publishing.md). Live deploy `https://opendashcms.com` chờ Owner thực hiện theo [live-main-demo.md](../operations/live-main-demo.md).
 
 ---
 
@@ -237,31 +237,32 @@ Không có câu hỏi mở — toàn bộ hướng triển khai (cả 2 nút `Sa
   3. Chrome Playwright E2E `cms/scripts/cloud_template_library_e2e.py` (chạy reverse proxy cùng origin cho `/cloud-library/v1/*`) pass trên `1440×900` và `390×844` với `0` console error, `0` CSP error và `0` horizontal overflow cho Admin `#/patterns/cloud` (cả 2 nút), Studio `Cloud library` (`Insert a copy`), và Public `/templates`.
 - **Rollback:** Gỡ `cms/cloud-library/`, `build-cloud-library.py`, `cloud_template_library_e2e.py`, và hoàn tác block/pattern/l10n trong `opendashcms-theme` + `pages.json`/`manifest.json`.
 
-### Slice S05 - [Phase 2 — Deferred] Production Cloud Template Pack (~24+ Templates) & Live `opendashcms.com` Rollout
+### Slice S05 - Production Cloud Template Pack (26 Templates), Automated `.webp` Preview Capture & Single-Binary Feed Serving
 
-- **Goal:** *(Hoãn theo chỉ đạo của Owner ngày 2026-12-06 cho tới khi hoàn tất cập nhật Core Blocks & Skills)* Soạn trọn bộ ~18 Sections + ~6 Full Pages chuẩn Token-First, chụp tự động ảnh preview `.webp` bằng Playwright, và phát hành `/cloud-library/v1/*` + trang `/templates` lên `https://opendashcms.com`.
-- **Dependencies:** `S04` + hoàn tất nâng cấp Core Blocks & Authoring Skills của Owner.
+- **Goal:** Hoàn thiện bộ sưu tập 26 mẫu Cloud Template (`20` Sections + `6` Full Pages) chuẩn Token-First & Builder V2, phục vụ `/cloud-library/v1/{*rel_path}` trực tiếp từ binary `opendash` (zero-proxy) và cung cấp runbook phát hành lên `https://opendashcms.com`.
+- **Dependencies:** `S04`, Builder V2 (`PR #705`), Skills Suite V3 (`PR #706`).
 - **File Ownership:**
-  - *Modify:* `cms/cloud-library/{items/*.json,assets/*,previews/*}` *(bổ sung các mẫu sản phẩm Pha 2 khi triển khai)*
-  - *Create:* Tài liệu vận hành publish `/cloud-library/v1/*` trong `docs/operations/` *(new, tách riêng khỏi repo runtime trong Pha 2)*
+  - *Modify:* `cms/crates/opendash-core/src/cloud_library/{mod.rs,tests.rs}`, `cms/crates/opendash-server/src/routes/cloud_library/mod.rs`, `cms/crates/opendash-server/tests/{builder.rs,builder/cloud_template_library.rs}`, `cms/scripts/{build-cloud-library.py,cloud_template_library_e2e.py,opendashcms_site/seed.py,opendashcms_site_e2e.py}`, `cms/fixtures/opendashcms-site/{docs.json,manifest.json}`, `cms/cloud-library/{categories.json,collections.json,items/*.json,assets/*,previews/*}`, `docs/{README.md,designs/cloud-template-library.md,designs/SITEMAP.md}`
+  - *Create:* `cms/crates/opendash-server/src/routes/cloud_library/public_feed.rs`, `cms/crates/opendash-server/tests/builder/cloud_library_static_feed.rs`, `cms/scripts/generate-cloud-library-assets.py`, `cms/scripts/capture-cloud-library-previews.py`, `docs/operations/cloud-library-publishing.md`
 - **Acceptance Criteria:**
-  1. Đủ ~24+ mẫu đa ngành (Hero, Features/Bento, Logo Strip, Stats, Pricing, Testimonials, FAQ, CTA, Contact, Landing/About/Services...) vượt qua `build-cloud-library.py --check` và chụp `.webp` từ bản render CMS thật.
-  2. Live `https://opendashcms.com/cloud-library/v1/index.json` và `https://opendashcms.com/templates` phục vụ trực tiếp với TLS hợp lệ, một instance CMS độc lập kết nối thành công và import về hoạt động bình thường.
-- **Rollback:** Phục hồi snapshot tĩnh `/cloud-library/v1/` trước đó trên server live và ẩn trang `templates`.
+  1. Đủ 26 mẫu đa ngành (`20` Sections + `6` Full Pages với `15` `.webp` media và `52` ảnh Desktop `800×500` / Mobile `390×620` `.webp` chụp từ CMS thật qua `capture-cloud-library-previews.py`, tổng `~1.5 MB`) đều import thành công (`201 Created`) và vượt qua `build-cloud-library.py --check`.
+  2. Binary `opendash` phục vụ `GET /cloud-library/v1/{*rel_path}` từ `<site_root>/cloud-library/v1/` kèm `ETag`/`304`/`nosniff`/chặn traversal/symlink (`404` trên site thường); `cloud_template_library_e2e.py` (zero-proxy) và `opendashcms_site_e2e.py` pass với `>= 24` thẻ mẫu.
+  3. Tài liệu vận hành [cloud-library-publishing.md](../operations/cloud-library-publishing.md) sẵn sàng để Owner cập nhật `https://opendashcms.com` thủ công.
+- **Rollback:** Khôi phục snapshot `v1.prev` trên server theo runbook hoặc revert commit Pha 2.
 
 ---
 
 ### Verification Plan
 
-#### Tầng 0 (Giữa các Slice trung gian `S01..S03`)
+#### Tầng 0 (Giữa các Slice trung gian `S01..S03`, `S05a`)
 ```bash
 python3 cms/scripts/run-tests.py --check
 # (Khi sửa cms/admin/: chạy thêm `npm --prefix cms/admin run typecheck && npm --prefix cms/admin run build`)
 ```
 
-#### Tầng 1 (Gom một đợt sau khi hoàn tất `S04`, trước Bước 6 báo cáo Owner)
+#### Tầng 1 (Gom một đợt sau khi hoàn tất tính năng, trước Bước 6 báo cáo Owner)
 ```bash
-python3 cms/scripts/build-cloud-library.py --self-test
+python3 cms/scripts/build-cloud-library.py --self-test && python3 cms/scripts/build-cloud-library.py --check
 python3 cms/scripts/check-standards.py && python3 cms/scripts/check-standards.py --self-test
 python3 cms/scripts/check-plans.py && python3 cms/scripts/check-plans.py --self-test
 python3 .agents/scripts/check-agent-artifacts.py
@@ -271,16 +272,17 @@ npm --prefix cms/admin run test:nav
 node cms/scripts/check-i18n.mjs --strict
 cargo test --manifest-path cms/Cargo.toml -p opendash-core
 RUST_TEST_THREADS=2 python3 cms/scripts/run-tests.py --changed
+cargo test --manifest-path cms/Cargo.toml -p opendash-server --test builder cloud_library_static_feed
 cargo test --manifest-path cms/Cargo.toml -p opendash-server --test builder cloud_template_library
 cargo test --manifest-path cms/Cargo.toml -p opendash-server --test theme opendashcms_theme
 "/Users/thientran/Local Sites/opendash-workspace/.venv-e2e/bin/python" cms/scripts/cloud_template_library_e2e.py
+"/Users/thientran/Local Sites/opendash-workspace/.venv-e2e/bin/python" cms/scripts/opendashcms_site_e2e.py
 git diff --check
 ```
 
 #### Tầng 2 (Theo đợt release)
 - `python3 cms/scripts/run-tests.py --group all --release` *(chạy theo đợt release gom nhiều tính năng).*
 
-#### Kết quả Kiểm chứng Pha 1 (`S01`–`S04`, Pha 2 `S05` giữ nguyên trạng thái Hoãn)
-- **Trước merge `origin/main` (`873cef3b0`):** `RUST_TEST_THREADS=2 python3 cms/scripts/run-tests.py --changed` đạt **PASS** (`2720.7s`, **1,116 passed; 0 failed; 3 ignored** trên `opendash-core` `235/235`, `opendash-plugin-sdk` `10/10`, `opendash-server` unit `529/529` + `2` ignored, và 13 suite tích hợp `342/342` + `1` ignored).
-- **Hậu merge `origin/main` (#705, #706 tại `e540446b9`):** `opendash-core` (`235 passed`), `opendash-server --bin opendash media::` (`14 passed`), `--test builder cloud_template_library` (`2 passed`), `--test theme opendashcms_theme` (`2 passed`), Chrome Playwright `cloud_template_library_e2e.py` (`PASS`), `cms/admin` (`typecheck`, `build`, `test:nav` `7/7`), và `check-i18n.mjs --strict` (`0` lỗi / `16,866` candidates).
-- **Chưa chạy (`NOT RUN`):** `run-tests.py --group all --release` (giữ theo đợt release Tầng 2) và `S05` (bộ mẫu ~24+ & deploy live `opendashcms.com`, hoãn sang Pha 2 theo chốt của Owner).
+#### Kết quả Kiểm chứng Pha 1 & Pha 2 (`S01`–`S05`)
+- **Pha 1 (`PR #708`, merge `f65ac8e39`):** `run-tests.py --changed` trước merge tại `873cef3b0` (`1,116 passed; 0 failed; 3 ignored`), hậu merge `#705–#707` tại `e540446b9`..`571f7bb94` (`opendash-core` `240/240`, `builder::cloud_template_library` `2/2`, `theme::opendashcms_theme` `2/2`, `cloud_template_library_e2e.py` `PASS`).
+- **Pha 2 (`feat/cloud-library-pack`, `S05`, [PR #710](https://github.com/thientran2359/opendash-cms/pull/710) — Owner chốt merge 2026-12-06):** Tầng 1 PASS trên codebase `e6f335b85` + đồng bộ fixture `docs.json`/`manifest.json` (`check-standards` + `--self-test`, `check-plans` + `--self-test`, `check-agent-artifacts`, `cargo fmt --check`, `check-i18n --strict`, Admin `typecheck`/`build`/`test:nav` `8/8`, `build-cloud-library --self-test`/`--check` `26` mẫu, `capture-cloud-library-previews.py` `26/26` import + `52` `.webp`, `run-tests.py --changed` `613 passed; 0 failed; 1 ignored` gồm `opendash-core` `240/240`, server unit `230/230`, `--test builder` `28/28`, `--test theme` `115/115` + `1` ignored; `cloud_template_library_e2e.py` PASS không cần proxy rời; `opendashcms_site_e2e.py` PASS `13` bề mặt gồm `/templates` `>= 24` thẻ mẫu) và tái kiểm chứng hậu đồng bộ `origin/main` (`28db42023` `#709`). **Chưa chạy (`NOT RUN`):** `run-tests.py --group all --release` (giữ theo đợt release Tầng 2) và thao tác deploy live lên host `https://opendashcms.com` (giữ ở bước Owner vận hành theo [`live-main-demo.md`](../operations/live-main-demo.md) & [`cloud-library-publishing.md`](../operations/cloud-library-publishing.md)).

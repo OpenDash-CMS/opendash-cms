@@ -1,0 +1,126 @@
+{
+  "schema_version": 1,
+  "slug": "features-icon-cards",
+  "title": "3-Column Capability Cards",
+  "kind": "section",
+  "category": "features",
+  "collection": "token-first-starter",
+  "tags": [
+    "features",
+    "cards",
+    "icons"
+  ],
+  "description": "Centered intro above a balanced three-column grid of token-styled capability cards.",
+  "preview_url": "previews/features-icon-cards.webp",
+  "mobile_preview_url": "previews/features-icon-cards-mobile.webp",
+  "min_cms_version": "0.1.0",
+  "updated_at": "2026-12-06T00:00:00Z",
+  "assets": [],
+  "document": {
+    "schema_version": 1,
+    "blocks": [
+      {
+        "id": "featuresiconcards-section-6",
+        "block_id": "core/section",
+        "props": {
+          "tag": "section",
+          "content_width": "wide",
+          "surface": "alt",
+          "spacing_y": "lg"
+        },
+        "children": [
+          {
+            "id": "featuresiconcards-stack-4",
+            "block_id": "core/stack",
+            "props": {
+              "direction": "column",
+              "gap": 12,
+              "align": "center",
+              "max_width": "md",
+              "center_box": true,
+              "padding": {
+                "top": 0,
+                "right": 0,
+                "bottom": 32,
+                "left": 0
+              }
+            },
+            "children": [
+              {
+                "id": "featuresiconcards-badge-1",
+                "block_id": "core/badge",
+                "props": {
+                  "text": "CAPABILITIES",
+                  "variant": "subtle",
+                  "tone": "primary",
+                  "icon": "sparkles"
+                }
+              },
+              {
+                "id": "featuresiconcards-heading-2",
+                "block_id": "core/heading",
+                "props": {
+                  "level": "h2",
+                  "text": "Everything required for modern publishing teams.",
+                  "size": "3xl",
+                  "weight": "bold",
+                  "align": "center"
+                }
+              },
+              {
+                "id": "featuresiconcards-text-3",
+                "block_id": "core/text",
+                "props": {
+                  "content": "<p>Structured schemas, safe sandboxes, and crisp responsive rendering built straight into core.</p>",
+                  "align": "center",
+                  "tone": "muted"
+                }
+              }
+            ]
+          },
+          {
+            "id": "featuresiconcards-feature-list-5",
+            "block_id": "core/feature-list",
+            "props": {
+              "columns": 3,
+              "icon_default": "check-circle",
+              "variant": "cards",
+              "items": [
+                {
+                  "icon": "sparkles",
+                  "title": "Token-First Inheritance",
+                  "description": "Fonts, palette hues, and border radii adapt cleanly to any active theme."
+                },
+                {
+                  "icon": "shield",
+                  "title": "C-SEC & SSRF Hardened",
+                  "description": "Strict template validation and atomic SQLite transactions keep sites resilient."
+                },
+                {
+                  "icon": "globe",
+                  "title": "Built-in Localization",
+                  "description": "Serve regional routes cleanly with unified translation synchronization."
+                },
+                {
+                  "icon": "clock",
+                  "title": "Instant Preview & Drafts",
+                  "description": "Stage multi-section pages privately until editorial review approves publishing."
+                },
+                {
+                  "icon": "book-open",
+                  "title": "Unified Recursive AST",
+                  "description": "Compose patterns from portable JSON nodes editable by humans and agents."
+                },
+                {
+                  "icon": "lock",
+                  "title": "Sandboxed Extensions",
+                  "description": "Isolated Wasmi and JS workers never compromise host filesystem stability."
+                }
+              ]
+            }
+          }
+        ]
+      }
+    ]
+  }
+}
