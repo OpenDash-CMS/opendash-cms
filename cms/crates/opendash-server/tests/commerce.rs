@@ -10,6 +10,14 @@ mod phase2_customer_accounts;
 mod phase2_digital_goods;
 #[path = "commerce/phase2_order_and_inventory_ops.rs"]
 mod phase2_order_and_inventory_ops;
+#[path = "commerce/phase3_gateway.rs"]
+mod phase3_gateway;
+#[path = "commerce/phase3_reviews.rs"]
+mod phase3_reviews;
+#[path = "commerce/phase3_storefront_and_upgrade.rs"]
+mod phase3_storefront_and_upgrade;
+#[path = "commerce/phase3_vietqr_addon.rs"]
+mod phase3_vietqr_addon;
 #[path = "commerce/provisioning_and_products.rs"]
 mod provisioning_and_products;
 #[path = "commerce/storefront_and_blocks.rs"]

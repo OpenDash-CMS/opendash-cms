@@ -20,7 +20,7 @@ pub(in crate::storage) fn theme_part_document(
     let Some(source) = active.parts.get(key) else {
         return Ok(None);
     };
-    crate::theme::parse_theme_block_part(
+    crate::theme::parse_theme_block_part_preserving_inactive(
         source,
         schemas,
         &crate::theme::builder_context_for_manifest(target, Some(&active.manifest)),

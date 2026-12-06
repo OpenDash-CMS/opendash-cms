@@ -15,6 +15,7 @@ from playwright.sync_api import expect, sync_playwright
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 from e2e_helpers import admin_login, api_json, launch_server, make_png, stop_server  # noqa: E402
 from commerce_phase2_e2e_steps import run_phase2_checks  # noqa: E402
+from commerce_phase3_e2e_steps import run_phase3_checks  # noqa: E402
 
 REPO_ROOT = pathlib.Path(__file__).resolve().parents[2]
 
@@ -196,6 +197,7 @@ def run_suite(binary: pathlib.Path) -> dict:
             checks["admin_order_paid_and_shipped"] = "PASS"
 
             run_phase2_checks(page, guest, admin_ctx, base, csrf, order_id, order_number, checks)
+            run_phase3_checks(page, guest, admin_ctx, site_root, base, csrf, checks)
 
             page.goto(f"{base}/admin#/settings/commerce", wait_until="domcontentloaded")
             page.get_by_test_id("commerce-toggle-btn").click()

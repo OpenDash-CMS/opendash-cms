@@ -142,7 +142,9 @@ pub(in crate::storage) async fn template_document_in_tx(
             if active.as_ref().is_some_and(|a| {
                 crate::theme::is_builder_part(a, target.part_key.as_deref().unwrap_or(""))
             }) {
-                match crate::theme::parse_theme_block_part(source, &schemas, &ctx) {
+                match crate::theme::parse_theme_block_part_preserving_inactive(
+                    source, &schemas, &ctx,
+                ) {
                     Ok(doc) => Some(doc),
                     Err(e) => {
                         diagnostics.push(e.to_string());
@@ -154,7 +156,9 @@ pub(in crate::storage) async fn template_document_in_tx(
                 None
             }
         } else {
-            match crate::theme::parse_optional_layout_region(source, &schemas, &ctx) {
+            match crate::theme::parse_optional_layout_region_preserving_inactive(
+                source, &schemas, &ctx,
+            ) {
                 Ok(Some(parsed)) => Some(parsed.document),
                 Ok(None) => {
                     diagnostics.push(

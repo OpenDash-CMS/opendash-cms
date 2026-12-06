@@ -35,6 +35,10 @@
       "container_x": "1.25rem"
     }
   },
+  "assets": [
+    "assets/style.css",
+    "assets/screenshot.png"
+  ],
   "styles": [
     {
       "handle": "storefront-style",
@@ -46,6 +50,10 @@
     "primary",
     "footer"
   ],
+  "parts": {
+    "header": "template-part/header.html",
+    "footer": "template-part/footer.html"
+  },
   "part_formats": {
     "header": "blocks",
     "footer": "blocks"
@@ -86,9 +94,37 @@
   ],
   "templates": [
     {
+      "kind": "index",
+      "file": "index.html"
+    },
+    {
+      "kind": "page",
+      "file": "page.html"
+    },
+    {
+      "kind": "single",
+      "file": "single.html"
+    },
+    {
       "kind": "single",
       "content_type": "product",
       "file": "single-product.html"
+    },
+    {
+      "kind": "archive",
+      "file": "archive.html"
+    },
+    {
+      "kind": "taxonomy",
+      "file": "taxonomy.html"
+    },
+    {
+      "kind": "search",
+      "file": "search.html"
+    },
+    {
+      "kind": "not_found",
+      "file": "404.html"
     }
   ],
   "patterns": [

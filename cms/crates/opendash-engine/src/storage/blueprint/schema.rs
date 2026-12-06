@@ -153,14 +153,16 @@ pub(super) async fn apply_schema_and_menus_in_tx(
     entries::upsert_entries_in_tx(tx, &blueprint.entries, default_locale, media_map, form_map)
         .await?;
     for menu in &blueprint.menus {
+        let provenance = format!("blueprint:{}", menu.key);
         let menu_id: i64 = sqlx::query_scalar(
             "INSERT INTO site_menus (menu_key, title, version, origin_provenance)
-             VALUES (?, ?, 1, 'blueprint')
+             VALUES (?, ?, 1, ?)
              ON CONFLICT(menu_key) DO UPDATE SET title = excluded.title, version = site_menus.version + 1
              RETURNING id",
         )
         .bind(&menu.key)
         .bind(&menu.title)
+        .bind(&provenance)
         .fetch_one(&mut **tx)
         .await?;
         sqlx::query("DELETE FROM site_menu_items WHERE menu_id = ?")

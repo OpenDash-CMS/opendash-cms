@@ -18,9 +18,10 @@ pub(super) fn source_cache_key(
     catalog: &RegistryCatalog<RegisteredBlockSchema>,
     target: &BuilderContextTarget,
     layout: bool,
+    preserve_inactive: bool,
 ) -> String {
     let mut hash = Sha256::new();
-    hash.update([u8::from(layout)]);
+    hash.update([u8::from(layout), u8::from(preserve_inactive)]);
     hash.update(source.len().to_le_bytes());
     hash.update(source.as_bytes());
     let target = format!("{target:?}");

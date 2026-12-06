@@ -200,7 +200,7 @@ pub(in crate::storage) async fn inspect_theme_root_in_tx(
         .await?;
         return Ok(());
     }
-    let parsed = crate::theme::parse_optional_layout_region(
+    let parsed = crate::theme::parse_optional_layout_region_preserving_inactive(
         source,
         schemas,
         &crate::theme::builder_context_for_target(&target),

@@ -55,12 +55,15 @@ pub(super) async fn part_usage_in_tx(
         let doc = overrides.get(&key).cloned().or_else(|| {
             source.and_then(|source| {
                 if owner.kind == TemplateCandidateKind::Part {
-                    crate::theme::parse_theme_block_part(source, &schemas, &ctx).ok()
-                } else {
-                    crate::theme::parse_optional_layout_region(source, &schemas, &ctx)
+                    crate::theme::parse_theme_block_part_preserving_inactive(source, &schemas, &ctx)
                         .ok()
-                        .flatten()
-                        .map(|parsed| parsed.document)
+                } else {
+                    crate::theme::parse_optional_layout_region_preserving_inactive(
+                        source, &schemas, &ctx,
+                    )
+                    .ok()
+                    .flatten()
+                    .map(|parsed| parsed.document)
                 }
             })
         });

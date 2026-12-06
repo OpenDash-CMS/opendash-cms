@@ -1,6 +1,6 @@
 # OpenDash Commerce Core — Bidirectional Plugin Gateway ABI, VietQR Webhook Add-on, Product Reviews, Storefront Starter Theme & Skills V3 (Phase 3)
 
-- **Status:** Approved
+- **Status:** Implemented
 - **Approved By:** Owner
 - **Approval Evidence:** Owner confirmed approval in chat on 2026-12-06 ("duyệt, mình thấy bản 0.2.0 trên local build rồi, đang chạy trên github").
 - **Goldfish Review:** 4-agent Goldfish swarm (`egm-design`, `egm-codebase-details`, `egm-implementation-readiness`, `egm-structural`) · Rounds 1–2 completed & all findings resolved (`2026-12-06`; see [goldfish_review_report.md](reviews/opendash-commerce-phase3/goldfish_review_report.md))

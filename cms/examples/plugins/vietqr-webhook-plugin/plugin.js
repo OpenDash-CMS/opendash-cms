@@ -14,6 +14,14 @@ function ensureSchema() {
   );
 }
 
+function hasReceiptsTable() {
+  const row = od.db.queryOne(
+    "SELECT 1 AS ok FROM sqlite_master WHERE type = 'table' AND name = 'webhook_receipts' LIMIT 1",
+    []
+  );
+  return Boolean(row && row.ok);
+}
+
 function upsertReceipt(txRef, orderNumber, amountMinor, status, detail) {
   od.db.exec(
     "INSERT INTO webhook_receipts (transaction_ref, order_number, amount_minor, status, detail, processed_at) " +
@@ -166,12 +174,13 @@ od.addRoute("ipn", (env) => {
 });
 
 od.addRoute("reconcile-status-page", () => {
-  ensureSchema();
-  const q = od.db.query(
-    "SELECT transaction_ref, order_number, amount_minor, status, detail, processed_at " +
-      "FROM webhook_receipts ORDER BY processed_at DESC LIMIT 50",
-    []
-  );
+  const q = hasReceiptsTable()
+    ? od.db.query(
+        "SELECT transaction_ref, order_number, amount_minor, status, detail, processed_at " +
+          "FROM webhook_receipts ORDER BY processed_at DESC LIMIT 50",
+        []
+      )
+    : { rows: [] };
   const rows = (q && Array.isArray(q.rows)) ? q.rows : [];
   let tableBody = "";
   if (rows.length === 0) {
@@ -201,11 +210,13 @@ od.addRoute("reconcile-status-page", () => {
     "<th>" + od.escapeHtml(od.i18n.__("Processed At")) + "</th>" +
     "</tr></thead><tbody>" + tableBody + "</tbody></table>" +
     "</section>";
-  return { status: 200, layout: "standalone", content_type: "text/html; charset=utf-8", body: html };
+  return { status: 200, layout: "standalone", content_type: "text/html", body: html };
 });
 
 od.addAction("recent_receipts", () => {
-  ensureSchema();
+  if (!hasReceiptsTable()) {
+    return { items: [] };
+  }
   const q = od.db.query(
     "SELECT transaction_ref, order_number, amount_minor, status, detail, processed_at " +
       "FROM webhook_receipts ORDER BY processed_at DESC LIMIT 50",

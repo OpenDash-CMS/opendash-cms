@@ -23,7 +23,7 @@ fn core_block_catalog() -> RegistryCatalog<RegisteredBlockSchema> {
         })
         .collect();
     dirs.sort();
-    assert_eq!(dirs.len(), 59, "expected 59 core blocks");
+    assert_eq!(dirs.len(), 66, "expected 66 core blocks");
 
     let mut catalog = RegistryCatalog::new();
     for dir in &dirs {

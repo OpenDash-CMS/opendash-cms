@@ -11,3 +11,7 @@ test-group = "heavy-ops"
 [[profile.default.overrides]]
 filter = "binary(=plugin)"
 test-group = "plugin-workers"
+
+[[profile.default.overrides]]
+filter = "binary(=commerce) & (test(/backup_/) | test(/restore/))"
+test-group = "heavy-ops"

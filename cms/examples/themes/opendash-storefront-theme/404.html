@@ -7,10 +7,18 @@
 </head>
 <body class="bg-od-surface text-od-text">
 {{ od_part("header") }}
-<main id="main-content" class="od-sf-container py-16 text-center space-y-4">
-  <h1 class="text-4xl font-bold">{{ __("Page Not Found") }}</h1>
-  <p class="opacity-75">{{ __("The requested page or product could not be found.") }}</p>
-  <a href="/shop" class="inline-block rounded bg-od-primary px-5 py-2.5 text-sm font-medium text-white no-underline">{{ __("Back to Shop") }}</a>
+<main id="main-content" class="od-sf-container py-16">
+<!-- od:layout {"key":"main"} -->
+<!-- od:core/section {"id":"sf-404-sec","props":{"tag":"section","content_width":"boxed","padding":{"top":32,"right":0,"bottom":32,"left":0}},"meta":{"name":"Not Found"}} -->
+<!-- od:core/row {"id":"sf-404-row","props":{"columns":1,"layout_mode":"equal","gap":16}} -->
+<!-- od:core/column {"id":"sf-404-col","props":{"span":12}} -->
+<!-- od:core/heading {"id":"sf-404-h1","props":{"level":"h1","text":"Page Not Found","size":"4xl"}} /-->
+<!-- od:core/text {"id":"sf-404-text","props":{"content":"<p>The requested page or product could not be found.</p>","font_size":"lg"}} /-->
+<!-- od:core/button {"id":"sf-404-cta","props":{"link_source":"custom","cta":{"url":"/shop","label":"Back to Shop","new_tab":false,"nofollow":false}}} /-->
+<!-- /od:core/column -->
+<!-- /od:core/row -->
+<!-- /od:core/section -->
+<!-- /od:layout -->
 </main>
 {{ od_part("footer") }}
 {{ od_footer() }}

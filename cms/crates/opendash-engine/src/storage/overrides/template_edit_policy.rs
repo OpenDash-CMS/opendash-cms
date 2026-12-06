@@ -142,9 +142,11 @@ pub(in crate::storage) async fn validate_effective_roles_in_tx(
         let doc = if let Some(doc) = overrides.get(&key) {
             Some(doc.clone())
         } else {
-            crate::theme::parse_optional_layout_region(source, &schemas, &root_ctx)
-                .map_err(|e| ApiError::bad_request(e.to_string()))?
-                .map(|p| p.document)
+            crate::theme::parse_optional_layout_region_preserving_inactive(
+                source, &schemas, &root_ctx,
+            )
+            .map_err(|e| ApiError::bad_request(e.to_string()))?
+            .map(|p| p.document)
         };
         let mut children = doc
             .as_ref()

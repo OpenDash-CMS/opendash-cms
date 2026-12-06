@@ -283,6 +283,9 @@ def classify_changed_file(rel: str) -> tuple[set[str], set[str], bool, bool]:
     if path.startswith("cms/examples/themes/opendash-storefront-theme/"):
         return {"commerce", "theme", "ops"}, set(), False, False
 
+    if path.startswith("cms/examples/plugins/vietqr-webhook-plugin/"):
+        return {"commerce", "plugin"}, set(), False, False
+
     if path.endswith(".md") or path.startswith("cms/deploy/") or path.startswith("cms/examples/"):
         return set(), set(), False, False
 
