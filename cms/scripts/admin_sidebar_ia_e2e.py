@@ -145,17 +145,19 @@ def run(binary: pathlib.Path, artifacts: pathlib.Path, checks: list[str]) -> dic
                     expect(page.get_by_test_id("themes-upload")).to_have_count(0)
                     expect(page.get_by_test_id("themes-install-link")).to_be_visible()
 
-                    nav.locator('button[aria-controls="od-nav-sub-patterns"]').click()
                     nav.locator('a[href="#/appearance/library"]').click()
                     expect(page).to_have_url(base + "/admin/#/appearance/library")
                     expect(page.get_by_test_id("local-template-library")).to_be_visible(timeout=15000)
-                    expect(nav.locator('[data-menu-id="patterns"]')).to_have_attribute("aria-current", "page")
-                    expect(nav.locator('div.od-nav-link:has([data-menu-id="patterns"])')).to_have_attribute(
+                    expect(nav.locator('[data-menu-id="themes"]')).to_have_attribute("aria-current", "page")
+                    expect(nav.locator('div.od-nav-link:has([data-menu-id="themes"])')).to_have_attribute(
                         "class", __import__("re").compile(r"od-nav-link-active")
                     )
                     expect(page.get_by_test_id("breadcrumb")).to_have_text(
-                        "Administration / Appearance / Patterns / Template library"
+                        "Administration / Appearance / Themes / Template library"
                     )
+                    nav.locator('button[aria-controls="od-nav-sub-patterns"]').click()
+                    expect(nav.locator('#od-nav-sub-patterns a[href="#/patterns/theme"]')).to_be_visible()
+                    expect(nav.locator('#od-nav-sub-patterns a[href="#/appearance/library"]')).to_have_count(0)
                     checks.append("cuj1_themes_install_vs_installed_and_patterns_library")
 
                     # CUJ 2: Customize Studio -> Menus submenu, Contact canonical/alias + bidirectional SMTP, SEO -> Redirects, Media -> Reconcile.
@@ -266,8 +268,9 @@ def run(binary: pathlib.Path, artifacts: pathlib.Path, checks: list[str]) -> dic
                     expect(nav.locator('a[href="#/studio/menus"]')).to_have_text("Menus", timeout=15000)
                     nav.locator('button[aria-controls="od-nav-sub-themes"]').click()
                     expect(nav.locator('a[href="#/appearance/themes/install"]')).to_have_text("Cài theme")
-                    nav.locator('button[aria-controls="od-nav-sub-patterns"]').click()
                     expect(nav.locator('a[href="#/appearance/library"]')).to_have_text("Thư viện mẫu")
+                    nav.locator('button[aria-controls="od-nav-sub-patterns"]').click()
+                    expect(nav.locator('a[href="#/patterns/theme"]')).to_have_text("Mẫu từ giao diện")
                     nav.locator('button[aria-controls="od-nav-sub-settings"]').click()
                     expect(nav.locator('a[href="#/settings/seo"]')).to_have_text("SEO")
                     expect(nav.locator('a[href="#/settings/smtp"]')).to_have_text("Thông báo Email")

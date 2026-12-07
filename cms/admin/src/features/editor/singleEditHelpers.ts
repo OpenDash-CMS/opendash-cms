@@ -15,3 +15,11 @@ export function slugFromTitle(title: string): string {
   if (!s) return title.trim() ? 'item' : '';
   return /^[a-z]/.test(s) ? s : `item-${s}`.slice(0, 64).replace(/-+$/g, '');
 }
+
+/** Resolve canonical Admin edit hash for any entry type, including private patterns. */
+export function singleEditHashForEntry(entryTypeKey: string, entryId: number): string {
+  if (entryTypeKey === 'page') return `#/pages/${entryId}/edit`;
+  if (entryTypeKey === 'post') return `#/posts/${entryId}/edit`;
+  if (entryTypeKey === 'pattern') return `#/patterns/${entryId}/edit`;
+  return `#/cpt/${encodeURIComponent(entryTypeKey)}/${entryId}/edit`;
+}

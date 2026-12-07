@@ -18,14 +18,10 @@ import type { StudioBuilderView } from '../../builder/BuilderEditorCore.tsx';
 import type { StudioMenuRequest } from '../../studio/StudioBlockTree.tsx';
 import type { AuthUser } from '../../types.ts';
 import { editorDraftStore } from '../editor/EditorDraftStore.ts';
+import { singleEditHashForEntry } from '../editor/singleEditHelpers.ts';
 import type { RevisionModalInitialCompare } from './types.ts';
 
-export function singleEditHashForEntry(entryTypeKey: string, entryId: number): string {
-  if (entryTypeKey === 'page') return `#/pages/${entryId}/edit`;
-  if (entryTypeKey === 'post') return `#/posts/${entryId}/edit`;
-  if (entryTypeKey === 'pattern') return `#/patterns/${entryId}/edit`;
-  return `#/cpt/${encodeURIComponent(entryTypeKey)}/${entryId}/edit`;
-}
+export { singleEditHashForEntry };
 
 export interface UseStudioMode2ActionsOptions {
   active: boolean;
