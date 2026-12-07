@@ -755,10 +755,10 @@
       "recommendation": "Preserve the term name; translate surrounding labels and taxonomy definition metadata separately."
     },
     {
-      "id": "5e312536023f2e95653e7d83",
+      "id": "36d50a1ebc5a59e84bfd9bde",
       "disposition": "technical",
-      "reason": "ThemesPanel renders historical theme-functions log entries, not a current system UI message. Logs are excluded by spec non-goals; preserve recorded text.",
-      "consumer": "cms/admin/src/features/themes/ThemesPanel.tsx:571",
+      "reason": "ThemeFunctionsSection renders historical theme-functions log entries, not a current system UI message. Logs are excluded by spec non-goals; preserve recorded text.",
+      "consumer": "cms/admin/src/features/themes/ThemeFunctionsSection.tsx:170",
       "kind": "metadata-sink",
       "source": "log.message",
       "recommendation": "Keep logs literal and escaped; translate surrounding timestamps/control labels separately."

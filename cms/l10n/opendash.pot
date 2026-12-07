@@ -36813,3 +36813,99 @@ msgstr ""
 #: server:error:blueprint.zip_staging_error
 msgid "Failed to prepare blueprint ZIP staging directory."
 msgstr ""
+
+#: admin:api.blueprint.blueprint_json_exceeds_limit
+msgid "Blueprint JSON exceeds the 16 MiB limit."
+msgstr ""
+
+#: admin:api.blueprint.could_not_apply_json
+msgid "Could not apply blueprint JSON."
+msgstr ""
+
+#: admin:api.blueprint.could_not_apply_zip
+msgid "Could not apply blueprint ZIP."
+msgstr ""
+
+#: admin:feature.themes.blueprint_import.could_not_validate
+msgid "Could not validate demo blueprint."
+msgstr ""
+
+#: admin:feature.themes.blueprint_import.could_not_apply
+msgid "Could not apply demo blueprint."
+msgstr ""
+
+#: admin:feature.themes.blueprint_import.contact_forms
+msgid "Contact forms"
+msgstr ""
+
+#: admin:feature.themes.blueprint_import.heading
+msgid "Import Demo Blueprint"
+msgstr ""
+
+#: admin:feature.themes.blueprint_import.description
+msgid "Upload a blueprint.json file or packaged .zip demo bundle with seed media. A validation preview runs automatically before saving changes."
+msgstr ""
+
+#: admin:feature.themes.blueprint_import.package_label
+msgid "Blueprint package (.json or .zip)"
+msgstr ""
+
+#: admin:feature.themes.blueprint_import.choose_file
+msgid "Choose blueprint file"
+msgstr ""
+
+#: admin:feature.themes.blueprint_import.mode_label
+msgid "Import mode"
+msgstr ""
+
+#: admin:feature.themes.blueprint_import.mode_upsert
+msgid "Upsert (update matching slugs or create new)"
+msgstr ""
+
+#: admin:feature.themes.blueprint_import.mode_create_only
+msgid "Create only (abort if matching slugs exist)"
+msgstr ""
+
+#: admin:feature.themes.blueprint_import.validating
+msgid "Validating blueprint package (dry run)…"
+msgstr ""
+
+#: admin:feature.themes.blueprint_import.validation_issues
+msgid "Blueprint validation issues:"
+msgstr ""
+
+#: admin:feature.themes.blueprint_import.dry_run_preview
+msgid "Dry-run preview"
+msgstr ""
+
+#: admin:feature.themes.blueprint_import.ready_to_apply
+msgid "Ready to apply"
+msgstr ""
+
+#: admin:feature.themes.blueprint_import.review_required
+msgid "Review required"
+msgstr ""
+
+#: admin:feature.themes.blueprint_import.confirm_upsert
+msgid "I confirm that Upsert will update existing matching slugs, theme selection, menus, and site settings."
+msgstr ""
+
+#: admin:feature.themes.blueprint_import.apply_button
+msgid "Apply Demo Blueprint"
+msgstr ""
+
+#: admin:feature.themes.blueprint_import.applied_summary
+msgid "Applied demo blueprint ({{entries}} entries, {{media}} media, {{menus}} menus)."
+msgstr ""
+
+#: admin:feature.themes.blueprint_import.view_live_site
+msgid "View Live Site"
+msgstr ""
+
+#: admin:feature.themes.themespanel.manage_or_import_blueprint
+msgid "Manage themes or import a demo blueprint"
+msgstr ""
+
+#: admin:feature.themes.blueprint_import.terms
+msgid "Terms"
+msgstr ""

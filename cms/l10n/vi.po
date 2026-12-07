@@ -36856,3 +36856,99 @@ msgstr "Tệp blueprint.json trong ZIP không phải JSON hợp lệ."
 #: server:error:blueprint.zip_staging_error
 msgid "Failed to prepare blueprint ZIP staging directory."
 msgstr "Không thể chuẩn bị thư mục tạm để giải nén Blueprint ZIP."
+
+#: admin:api.blueprint.blueprint_json_exceeds_limit
+msgid "Blueprint JSON exceeds the 16 MiB limit."
+msgstr "Tệp Blueprint JSON vượt quá giới hạn 16 MiB."
+
+#: admin:api.blueprint.could_not_apply_json
+msgid "Could not apply blueprint JSON."
+msgstr "Không thể áp dụng Blueprint JSON."
+
+#: admin:api.blueprint.could_not_apply_zip
+msgid "Could not apply blueprint ZIP."
+msgstr "Không thể áp dụng gói Blueprint ZIP."
+
+#: admin:feature.themes.blueprint_import.could_not_validate
+msgid "Could not validate demo blueprint."
+msgstr "Không thể kiểm tra hợp lệ gói demo blueprint."
+
+#: admin:feature.themes.blueprint_import.could_not_apply
+msgid "Could not apply demo blueprint."
+msgstr "Không thể nạp gói demo blueprint."
+
+#: admin:feature.themes.blueprint_import.contact_forms
+msgid "Contact forms"
+msgstr "Biểu mẫu liên hệ"
+
+#: admin:feature.themes.blueprint_import.heading
+msgid "Import Demo Blueprint"
+msgstr "Nhập Demo Blueprint"
+
+#: admin:feature.themes.blueprint_import.description
+msgid "Upload a blueprint.json file or packaged .zip demo bundle with seed media. A validation preview runs automatically before saving changes."
+msgstr "Tải lên tệp blueprint.json hoặc gói demo .zip kèm ảnh mẫu. Hệ thống sẽ tự động chạy kiểm tra xem trước (dry run) trước khi lưu thay đổi."
+
+#: admin:feature.themes.blueprint_import.package_label
+msgid "Blueprint package (.json or .zip)"
+msgstr "Gói Blueprint (.json hoặc .zip)"
+
+#: admin:feature.themes.blueprint_import.choose_file
+msgid "Choose blueprint file"
+msgstr "Chọn tệp blueprint"
+
+#: admin:feature.themes.blueprint_import.mode_label
+msgid "Import mode"
+msgstr "Chế độ nhập"
+
+#: admin:feature.themes.blueprint_import.mode_upsert
+msgid "Upsert (update matching slugs or create new)"
+msgstr "Upsert (cập nhật slug trùng hoặc tạo mới)"
+
+#: admin:feature.themes.blueprint_import.mode_create_only
+msgid "Create only (abort if matching slugs exist)"
+msgstr "Chỉ tạo mới (dừng nếu slug đã tồn tại)"
+
+#: admin:feature.themes.blueprint_import.validating
+msgid "Validating blueprint package (dry run)…"
+msgstr "Đang kiểm tra gói blueprint (chạy thử)…"
+
+#: admin:feature.themes.blueprint_import.validation_issues
+msgid "Blueprint validation issues:"
+msgstr "Lỗi kiểm tra hợp lệ blueprint:"
+
+#: admin:feature.themes.blueprint_import.dry_run_preview
+msgid "Dry-run preview"
+msgstr "Xem trước thay đổi (Dry-run)"
+
+#: admin:feature.themes.blueprint_import.ready_to_apply
+msgid "Ready to apply"
+msgstr "Sẵn sàng áp dụng"
+
+#: admin:feature.themes.blueprint_import.review_required
+msgid "Review required"
+msgstr "Cần xem lại"
+
+#: admin:feature.themes.blueprint_import.confirm_upsert
+msgid "I confirm that Upsert will update existing matching slugs, theme selection, menus, and site settings."
+msgstr "Tôi xác nhận chế độ Upsert sẽ cập nhật các slug trùng khớp, lựa chọn giao diện, menu và thiết lập trang web hiện có."
+
+#: admin:feature.themes.blueprint_import.apply_button
+msgid "Apply Demo Blueprint"
+msgstr "Áp dụng Demo Blueprint"
+
+#: admin:feature.themes.blueprint_import.applied_summary
+msgid "Applied demo blueprint ({{entries}} entries, {{media}} media, {{menus}} menus)."
+msgstr "Đã áp dụng demo blueprint ({{entries}} nội dung, {{media}} tệp phương tiện, {{menus}} menu)."
+
+#: admin:feature.themes.blueprint_import.view_live_site
+msgid "View Live Site"
+msgstr "Xem trang công khai"
+
+#: admin:feature.themes.themespanel.manage_or_import_blueprint
+msgid "Manage themes or import a demo blueprint"
+msgstr "Quản lý giao diện hoặc nhập demo blueprint"
+
+#: admin:feature.themes.blueprint_import.terms
+msgid "Terms"
+msgstr "Thuật ngữ"
