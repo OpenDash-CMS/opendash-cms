@@ -90,8 +90,23 @@ pub(super) async fn upsert_entries_in_tx(
         };
         let tg = format!("bp-{}-{}", entry.content_type, entry.slug);
 
+        let trashed_id: Option<i64> = sqlx::query_scalar(
+            "SELECT id FROM content_entries WHERE content_type_key = ? AND slug = ? AND locale = ? AND trashed_at IS NOT NULL LIMIT 1",
+        )
+        .bind(&entry.content_type)
+        .bind(&entry.slug)
+        .bind(loc)
+        .fetch_optional(&mut **tx)
+        .await?;
+        if trashed_id.is_some() {
+            return Err(BlueprintApplyError::Conflict(format!(
+                "Entry '{}/{}' is currently in Trash for locale '{loc}'.",
+                entry.content_type, entry.slug
+            )));
+        }
+
         let existing_id: Option<i64> = sqlx::query_scalar(
-            "SELECT id FROM content_entries WHERE content_type_key = ? AND slug = ? AND locale = ?",
+            "SELECT id FROM content_entries WHERE content_type_key = ? AND slug = ? AND locale = ? AND trashed_at IS NULL",
         )
         .bind(&entry.content_type)
         .bind(&entry.slug)
@@ -222,10 +237,6 @@ pub(super) async fn upsert_entries_in_tx(
                 .await
                 .map_err(|e| BlueprintApplyError::Internal(e.1.to_string()))?;
         }
-
-        crate::storage::search::sync_entry_search_index_in_conn(&mut **tx, entry_id)
-            .await
-            .map_err(|e| BlueprintApplyError::Internal(e.1.to_string()))?;
     }
     Ok(())
 }

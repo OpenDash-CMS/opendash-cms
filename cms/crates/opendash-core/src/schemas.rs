@@ -257,65 +257,91 @@ pub fn schema_json_for_kind(kind: &str) -> Option<Value> {
                 }
             }))
         }
-        "blueprint" => Some(json!({
-            "$schema": "https://json-schema.org/draft/2020-12/schema",
-            "title": "OpenDash Site Blueprint V1 (blueprint.json)",
-            "type": "object",
-            "required": ["blueprint_version"],
-            "properties": {
-                "blueprint_version": { "const": 1 },
-                "site": {
-                    "type": "object",
-                    "properties": {
-                        "title": { "type": "string" },
-                        "tagline": { "type": "string" },
-                        "timezone": { "type": "string" }
-                    }
+        "blueprint" => {
+            let menu_item_schema = json!({
+                "type": "object",
+                "required": ["label"],
+                "properties": {
+                    "label": { "type": "string" },
+                    "url": { "type": "string", "description": "Root-relative /path or http(s):// URL." },
+                    "entry_slug": { "type": "string" },
+                    "content_type": { "type": "string" },
+                    "taxonomy": { "type": "string" },
+                    "term_slug": { "type": "string" },
+                    "locale": { "type": "string" },
+                    "children": { "type": "array", "items": { "type": "object" } }
+                }
+            });
+            let menu_schema = json!({
+                "type": "object",
+                "required": ["key", "title"],
+                "properties": {
+                    "key": { "type": "string" },
+                    "title": { "type": "string" },
+                    "slot": { "type": "string" },
+                    "items": { "type": "array", "items": menu_item_schema }
+                }
+            });
+            let media_schema = json!({
+                "type": "object",
+                "required": ["key"],
+                "properties": {
+                    "key": { "type": "string" },
+                    "file": { "type": "string", "description": "Relative asset path (offline CLI only; forbidden over HTTP/MCP)." },
+                    "media_id": { "type": "string" },
+                    "data_base64": { "type": "string" },
+                    "content_type": { "type": "string", "enum": ["image/png", "image/jpeg", "image/webp"] },
+                    "title": { "type": "string" },
+                    "alt": { "type": "string" }
                 },
-                "theme": {
-                    "type": "object",
-                    "properties": {
-                        "activate": { "type": "string" },
-                        "options": { "type": "object" },
-                        "design_tokens_override": { "type": "object" }
-                    }
-                },
-                "content_types": { "type": "array", "items": { "type": "object" } },
-                "field_groups": { "type": "array", "items": { "type": "object" } },
-                "taxonomies": { "type": "array", "items": { "type": "object" } },
-                "terms": { "type": "array", "items": { "type": "object" } },
-                "entries": { "type": "array", "items": { "type": "object" } },
-                "menus": { "type": "array", "items": { "type": "object" } },
-                "media": {
-                    "type": "array",
-                    "items": {
+                "oneOf": [
+                    { "required": ["file"] },
+                    { "required": ["media_id"] },
+                    { "required": ["data_base64"] }
+                ]
+            });
+            Some(json!({
+                "$schema": "https://json-schema.org/draft/2020-12/schema",
+                "title": "OpenDash Site Blueprint V1 (blueprint.json)",
+                "type": "object",
+                "required": ["blueprint_version"],
+                "properties": {
+                    "blueprint_version": { "const": 1 },
+                    "site": {
                         "type": "object",
-                        "required": ["key"],
                         "properties": {
-                            "key": { "type": "string" },
-                            "file": { "type": "string", "description": "Relative asset path (offline CLI only; forbidden over HTTP/MCP)." },
-                            "media_id": { "type": "integer", "minimum": 1 },
-                            "data_base64": { "type": "string" },
-                            "content_type": { "type": "string", "enum": ["image/png", "image/jpeg", "image/webp"] },
                             "title": { "type": "string" },
-                            "alt": { "type": "string" }
-                        },
-                        "oneOf": [
-                            { "required": ["file"] },
-                            { "required": ["media_id"] },
-                            { "required": ["data_base64"] }
-                        ]
-                    }
-                },
-                "contact_forms": { "type": "array", "items": { "type": "object" } },
-                "reading": {
-                    "type": "object",
-                    "properties": {
-                        "home_page_slug": { "type": "string" }
+                            "tagline": { "type": "string" },
+                            "timezone": { "type": "string" },
+                            "content_language": { "type": "string" },
+                            "cms_locale": { "type": "string" }
+                        }
+                    },
+                    "theme": {
+                        "type": "object",
+                        "properties": {
+                            "activate": { "type": "string" },
+                            "options": { "type": "object" },
+                            "design_tokens_override": { "type": "object" }
+                        }
+                    },
+                    "content_types": { "type": "array", "items": { "type": "object" } },
+                    "field_groups": { "type": "array", "items": { "type": "object" } },
+                    "taxonomies": { "type": "array", "items": { "type": "object" } },
+                    "terms": { "type": "array", "items": { "type": "object" } },
+                    "entries": { "type": "array", "items": { "type": "object" } },
+                    "menus": { "type": "array", "items": menu_schema },
+                    "media": { "type": "array", "items": media_schema },
+                    "contact_forms": { "type": "array", "items": { "type": "object" } },
+                    "reading": {
+                        "type": "object",
+                        "properties": {
+                            "home_page_slug": { "type": "string" }
+                        }
                     }
                 }
-            }
-        })),
+            }))
+        }
         _ => None,
     }
 }
@@ -341,7 +367,7 @@ pub fn ai_docs_markdown() -> &'static str {
 
 ## 3. Declarative Site Blueprint (`blueprint.json`, `blueprint_version: 1`)
 - Apply remotely with Scoped Token (`full_stack_developer`) via `POST /api/v1/blueprint/apply?dry_run=true&mode=upsert`, CLI `opendash blueprint apply blueprint.json --url <url> --token <pat>`, or MCP `blueprint_apply`. Offline seeding uses `opendash seed` or `--assets-dir`. (Note `/api/admin/blueprint/apply` rejects Scoped Tokens.)
-- Supports: `site`, `theme` (`activate`: `"folder:<slug>"`, `options`, `design_tokens_override`), `content_types`, `field_groups`, `taxonomies`, `terms`, `entries` (with `fields` and `builder_blocks`), `menus`, `media[]` (remote `media_id` or `data_base64` + `content_type` `image/png|image/jpeg|image/webp` `<= 8 MiB`; `file` is offline-only), `contact_forms[]`, and `reading.home_page_slug`.
+- Supports: `site` (`title`, `tagline`, `timezone`, single-locale `content_language`, `cms_locale`), `theme` (`activate`: `"folder:<slug>"`, `options`, `design_tokens_override`), `content_types`, `field_groups`, `taxonomies`, `terms`, `entries` (with `fields`, `excerpt`, `builder_blocks`), `menus[]` (multiple menus, root-relative `/...` `url` or `entry_slug`/`term_slug` and nested `children` up to depth `8`), `media[]` (remote `media_id` string or `data_base64` + `content_type` `image/png|image/jpeg|image/webp` `<= 8 MiB`; `file` is offline-only), `contact_forms[]`, and `reading.home_page_slug` (automatically syncs permalink claims and search index on commit).
 - Use `"$media:<key>"` / `"$form:<slug>"` placeholders; `BlueprintApplyReport` returns mapped `media_ids` and `form_ids`.
 
 ## 4. Built-in MCP Server v2 (`/mcp` Streamable HTTP & `opendash mcp`)

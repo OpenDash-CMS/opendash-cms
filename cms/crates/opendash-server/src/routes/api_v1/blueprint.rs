@@ -14,7 +14,6 @@ use serde_json::{Value, json};
 use crate::{
     app::AppState,
     auth::{AuthMethod, require_admin_api_scope_for_mutation},
-    cache::SiteCacheEpoch,
     operations::AdmittedMutation,
     routes::themes::ThemeStoreRoot,
     storage::blueprint::{
@@ -107,18 +106,8 @@ async fn blueprint_apply_handler(
     })?;
 
     if !query.dry_run {
-        SiteCacheEpoch::global().bump();
-        let should_refresh_runtime = blueprint
-            .theme
-            .as_ref()
-            .and_then(|t| t.activate.as_ref())
-            .is_some()
-            || !blueprint.content_types.is_empty()
-            || !blueprint.field_groups.is_empty()
-            || !blueprint.taxonomies.is_empty();
-        if should_refresh_runtime {
-            crate::routes::themes::file_editor::refresh_active_theme_runtime(&state, true).await;
-        }
+        crate::routes::operations::blueprint::finalize_blueprint_http_apply(&state, &blueprint)
+            .await;
         record_bearer_audit(
             &state.db,
             &actor,

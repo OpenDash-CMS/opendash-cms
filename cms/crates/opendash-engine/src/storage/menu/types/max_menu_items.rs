@@ -81,11 +81,20 @@ pub async fn create_menu_in_tx(
         if origin.trim().is_empty() || origin.len() > 256 {
             return Err(ApiError::bad_request("origin_provenance không hợp lệ."));
         }
-        let dup_origin: Option<i64> =
+        let dup_origin: Option<i64> = if origin == "blueprint" {
+            sqlx::query_scalar(
+                "SELECT id FROM site_menus WHERE origin_provenance = ? AND menu_key = ?",
+            )
+            .bind(origin)
+            .bind(&input.menu_key)
+            .fetch_optional(&mut *conn)
+            .await?
+        } else {
             sqlx::query_scalar("SELECT id FROM site_menus WHERE origin_provenance = ?")
                 .bind(origin)
                 .fetch_optional(&mut *conn)
-                .await?;
+                .await?
+        };
         if dup_origin.is_some() {
             return Err(ApiError::conflict("origin_provenance menu đã tồn tại."));
         }
