@@ -15,6 +15,9 @@ interface Props {
   mode: 'studio' | 'admin';
   csrfToken: string | null;
   canSavePattern: boolean;
+  allowPageSections?: boolean;
+  categoryLabel?: string;
+  collectionLabel?: string;
   busy: boolean;
   onClose: () => void;
   onInsertCopy?: (item: CloudCatalogItem) => void;
@@ -33,6 +36,9 @@ export function CloudTemplatePreviewModal({
   mode,
   csrfToken,
   canSavePattern,
+  allowPageSections = true,
+  categoryLabel,
+  collectionLabel,
   busy,
   onClose,
   onInsertCopy,
@@ -67,6 +73,7 @@ export function CloudTemplatePreviewModal({
   const needsUpdate = compat.requires_newer_cms;
   const hasListBlock = requiredBlocks.includes('core/list');
   const allowSaveAsPattern = isCompatible && canSavePattern && Boolean(csrfToken) && !hasListBlock;
+  const allowInsert = isCompatible && Boolean(csrfToken) && (allowPageSections || !hasListBlock);
   const allowAction = isCompatible && Boolean(csrfToken);
 
   const desktopSrc = isSafePreviewUrl(item.preview_url) ? item.preview_url : null;
@@ -106,8 +113,8 @@ export function CloudTemplatePreviewModal({
           <AdminBadge tone="neutral">
             {previewKind === 'page' ? __("Full page") : __("Section")}
           </AdminBadge>
-          <AdminBadge tone="neutral">{previewCat}</AdminBadge>
-          {previewCol && <AdminBadge tone="neutral">{previewCol}</AdminBadge>}
+          <AdminBadge tone="neutral">{categoryLabel || previewCat}</AdminBadge>
+          {previewCol && <AdminBadge tone="neutral">{collectionLabel || previewCol}</AdminBadge>}
           <AdminBadge tone="neutral">{__("{{count}} blocks", { count: blockCount })}</AdminBadge>
           {savedPatternId !== null && <AdminBadge tone="success">{__("Saved to Patterns")}</AdminBadge>}
         </div>
@@ -119,6 +126,11 @@ export function CloudTemplatePreviewModal({
             {needsUpdate
               ? __("Requires OpenDash CMS v{{version}} or newer.", { version: minCmsVersion || 'latest' })
               : __("Missing required blocks: {{blocks}}", { blocks: missingBlocks.join(', ') })}
+          </AdminAlert>
+        )}
+        {isCompatible && hasListBlock && ((mode === 'admin' && canSavePattern) || (mode === 'studio' && !allowPageSections)) && (
+          <AdminAlert tone="info" data-testid="cloud-preview-list-note">
+            {__("Templates containing core/list cannot be saved as reusable Patterns, and can only be inserted where post lists are allowed.")}
           </AdminAlert>
         )}
 
@@ -162,8 +174,9 @@ export function CloudTemplatePreviewModal({
             <AdminButton
               variant="primary"
               size="md"
-              disabled={!allowAction || busy}
+              disabled={!allowInsert || busy}
               loading={busy}
+              title={isCompatible && hasListBlock && !allowPageSections ? __("Contains core/list, which cannot be inserted here.") : undefined}
               data-testid="cloud-preview-insert-btn"
               onClick={() => onInsertCopy?.(item)}
             >
@@ -177,7 +190,7 @@ export function CloudTemplatePreviewModal({
                   variant="ghost"
                   size="sm"
                   disabled={busy}
-                  onClick={() => onNavigateHash(`#/studio/entry/pattern/${savedPatternId}`)}
+                  onClick={() => onNavigateHash(`#/patterns/${savedPatternId}/edit`)}
                 >
                   {__("Open pattern")}
                 </AdminButton>
@@ -187,6 +200,7 @@ export function CloudTemplatePreviewModal({
                 size="md"
                 disabled={!allowSaveAsPattern || busy}
                 loading={busy}
+                title={isCompatible && hasListBlock && canSavePattern ? __("Uses core/list, which cannot be saved as a reusable pattern.") : undefined}
                 data-testid="cloud-preview-save-pattern-btn"
                 onClick={() => onSavePattern?.(item)}
               >
