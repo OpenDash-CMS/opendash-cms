@@ -4,8 +4,10 @@ import { __ } from '../../i18n/index.tsx';
 import { ApiClientError } from '../../api/client.ts';
 import { createEntryTranslation } from '../../api/content.ts';
 import type { AdminLocaleState } from '../../api/locales.ts';
+import { AdminBadge, AdminButton, ADMIN_CONTROL_CLASS } from '../../components/AdminPrimitives.tsx';
 import type { TranslationLinkSummary } from '../content/types.ts';
 import { SingleEditTranslationModal } from './SingleEditTranslationModal.tsx';
+
 export interface SingleEditTranslationsPanelProps {
   typeKey: string;
   entryId: number | null;
@@ -75,9 +77,9 @@ export const SingleEditTranslationsPanel: React.FC<SingleEditTranslationsPanelPr
       if (error instanceof ApiClientError) {
         setTranslationError(error.message);
       } else {
-        setTranslationError(__("Could not create translation."));
+        setTranslationError(__('Could not create translation.'));
       }
-      onApiError(error, __("Could not create translation"));
+      onApiError(error, __('Could not create translation'));
     } finally {
       setCreatingTranslation(false);
     }
@@ -85,17 +87,17 @@ export const SingleEditTranslationsPanel: React.FC<SingleEditTranslationsPanelPr
 
   return (
     <>
-      <div className="space-y-2.5" data-testid="entry-translations-panel">
+      <div className="space-y-2.5 rounded-xl border border-zinc-200 bg-white p-4" data-testid="entry-translations-panel">
         {entryId === null ? (
           <label
             className="flex flex-col gap-1 text-xs font-medium text-zinc-700"
             htmlFor="entry-locale-select"
           >
-            <span>{__("Content language")}</span>
+            <span>{__('Content language')}</span>
             <select
               id="entry-locale-select"
               data-testid="entry-locale-select"
-              className="h-9 w-full rounded-md border border-zinc-300 bg-white px-2.5 text-sm text-zinc-900 focus-visible:outline-2 focus-visible:outline-od-accent"
+              className={ADMIN_CONTROL_CLASS}
               value={entryLocale || defaultLocaleCode}
               disabled={saving || !csrfToken}
               onChange={event => onLocaleChange(event.target.value)}
@@ -103,7 +105,7 @@ export const SingleEditTranslationsPanel: React.FC<SingleEditTranslationsPanelPr
               {localeState.allLocales.map(loc => (
                 <option key={loc.code} value={loc.code}>
                   {metadataLabel(loc, 'label', loc.label)} ({loc.code})
-                  {loc.is_default ? __(" — Default") : ''}
+                  {loc.is_default ? __(' — Default') : ''}
                 </option>
               ))}
             </select>
@@ -111,17 +113,14 @@ export const SingleEditTranslationsPanel: React.FC<SingleEditTranslationsPanelPr
         ) : (
           <>
             <div className="flex items-center justify-between text-xs">
-              <span className="font-medium text-zinc-700">{__("Language")}</span>
-              <span
-                className="rounded bg-zinc-100 px-2 py-0.5 font-mono text-zinc-800"
-                data-testid="entry-locked-locale"
-              >
+              <span className="font-medium text-zinc-700">{__('Language')}</span>
+              <AdminBadge tone="neutral" data-testid="entry-locked-locale" className="font-mono">
                 {entryLocale || defaultLocaleCode}
-              </span>
+              </AdminBadge>
             </div>
             {translations.length > 0 && (
               <div className="space-y-1">
-                <p className="text-xs font-medium text-zinc-600">{__("Linked translations")}</p>
+                <p className="text-xs font-medium text-zinc-600">{__('Linked translations')}</p>
                 <ul className="space-y-1">
                   {translations.map(tr => (
                     <li key={tr.id} className="flex items-center justify-between gap-2 text-xs">
@@ -137,9 +136,9 @@ export const SingleEditTranslationsPanel: React.FC<SingleEditTranslationsPanelPr
                       </a>
                       <span className="shrink-0 text-[11px] text-zinc-500">
                         {tr.publication_status === 'published'
-                          ? __("published")
+                          ? __('published')
                           : tr.publication_status === 'draft'
-                            ? __("draft")
+                            ? __('draft')
                             : tr.publication_status}
                       </span>
                     </li>
@@ -149,12 +148,13 @@ export const SingleEditTranslationsPanel: React.FC<SingleEditTranslationsPanelPr
             )}
             {missingTranslationLocales.length > 0 && (
               <div className="space-y-1 pt-1">
-                <p className="text-xs font-medium text-zinc-600">{__("Create translation")}</p>
+                <p className="text-xs font-medium text-zinc-600">{__('Create translation')}</p>
                 <div className="flex flex-wrap gap-1.5">
                   {missingTranslationLocales.map(loc => (
-                    <button
+                    <AdminButton
                       key={loc.code}
-                      type="button"
+                      variant="secondary"
+                      size="sm"
                       disabled={saving || !csrfToken}
                       onClick={() => {
                         setTranslationModalLocale(loc.code);
@@ -163,10 +163,9 @@ export const SingleEditTranslationsPanel: React.FC<SingleEditTranslationsPanelPr
                         setTranslationError(null);
                       }}
                       data-testid={`create-translation-${loc.code}`}
-                      className="inline-flex h-7 items-center rounded border border-zinc-300 bg-white px-2 text-xs font-medium text-zinc-800 hover:bg-zinc-50 disabled:opacity-50"
                     >
-                      {__("+ Create translation ({{locale}})", { locale: loc.code })}
-                    </button>
+                      {__('+ Create translation ({{locale}})', { locale: loc.code })}
+                    </AdminButton>
                   ))}
                 </div>
               </div>
