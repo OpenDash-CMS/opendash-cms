@@ -1,7 +1,9 @@
 //! Validate restore, rebase to separate site root, and atomic READY publish (M8-S05-T01).
 
-use std::fs::{self, File};
+use std::fs::{self, File, OpenOptions};
 use std::io::{Read, Write};
+#[cfg(unix)]
+use std::os::unix::fs::OpenOptionsExt as _;
 use std::path::{Path, PathBuf};
 
 use opendash_core::backup::{
@@ -162,7 +164,67 @@ fn resolve_logical_dest(
             }
             Ok(p)
         }
+        BackupFileKind::HubVaultFile | BackupFileKind::PublishedFeedFile => {
+            let mut p = stage_root.to_path_buf();
+            for seg in segments {
+                p.push(seg);
+            }
+            Ok(p)
+        }
     }
+}
+
+fn ensure_public_dir_tree(dir: &Path) -> ApiResult<()> {
+    ensure_no_reparse_or_symlink(dir)?;
+    fs::create_dir_all(dir).map_err(|_| ApiError::internal("Could not create feed directory."))?;
+    ensure_no_reparse_or_symlink(dir)?;
+    Ok(())
+}
+
+fn create_public_file(path: &Path) -> ApiResult<File> {
+    ensure_no_reparse_or_symlink(path)?;
+    let mut opts = OpenOptions::new();
+    opts.write(true).create_new(true);
+    #[cfg(unix)]
+    opts.mode(0o644);
+    opts.open(path)
+        .map_err(|_| ApiError::internal("Could not create restored feed or vault file."))
+}
+
+fn try_hardlink_vault_zip(
+    stage_root: &Path,
+    record: &BackupFileRecord,
+    dest_path: &Path,
+) -> ApiResult<bool> {
+    if record.kind != BackupFileKind::PublishedFeedFile
+        || !record.logical_key.starts_with("updates/v1/")
+        || !record.logical_key.ends_with(".zip")
+    {
+        return Ok(false);
+    }
+    let kind_dir = if record.logical_key.contains("/packages/themes/") {
+        "themes"
+    } else if record.logical_key.contains("/packages/plugins/") {
+        "plugins"
+    } else {
+        return Ok(false);
+    };
+    let vault_zip = stage_root
+        .join("hub-vault")
+        .join("packages")
+        .join(kind_dir)
+        .join(format!("{}.zip", record.sha256));
+    let Ok(meta) = fs::symlink_metadata(&vault_zip) else {
+        return Ok(false);
+    };
+    if meta.file_type().is_symlink() || !meta.is_file() || meta.len() != record.size {
+        return Ok(false);
+    }
+    ensure_no_reparse_or_symlink(&vault_zip)?;
+    if sha256_file(&vault_zip)? != record.sha256 {
+        return Ok(false);
+    }
+    Ok(fs::hard_link(&vault_zip, dest_path).is_ok())
 }
 
 pub async fn restore_to_new_root(
@@ -216,10 +278,20 @@ pub async fn restore_to_new_root(
                 if let Some(subdir_dir) = parent.parent() {
                     ensure_private_directory_tree(subdir_dir)?;
                 }
+                ensure_private_directory_tree(parent)?;
             } else if record.kind == BackupFileKind::PluginDb {
                 ensure_private_directory_tree(&stage_root.join("database"))?;
+                ensure_private_directory_tree(parent)?;
+            } else if record.kind == BackupFileKind::HubVaultFile {
+                let vault_root = stage_root.join("hub-vault");
+                ensure_private_directory_tree(&vault_root)?;
+                ensure_private_directory_tree(&vault_root.join("packages"))?;
+                ensure_private_directory_tree(parent)?;
+            } else if record.kind == BackupFileKind::PublishedFeedFile {
+                ensure_public_dir_tree(parent)?;
+            } else {
+                ensure_private_directory_tree(parent)?;
             }
-            ensure_private_directory_tree(parent)?;
         }
 
         if record.kind == BackupFileKind::Db {
@@ -244,9 +316,19 @@ pub async fn restore_to_new_root(
             continue;
         }
 
+        if try_hardlink_vault_zip(&stage_root, record, &dest_path)? {
+            continue;
+        }
         let mut src = File::open(&src_path)
             .map_err(|_| ApiError::internal("Không mở được payload khôi phục."))?;
-        let mut dst = create_private_file(&dest_path)?;
+        let mut dst = if matches!(
+            record.kind,
+            BackupFileKind::HubVaultFile | BackupFileKind::PublishedFeedFile
+        ) {
+            create_public_file(&dest_path)?
+        } else {
+            create_private_file(&dest_path)?
+        };
         let mut hasher = Sha256::new();
         let mut actual_size = 0u64;
         loop {

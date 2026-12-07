@@ -65,6 +65,7 @@ export function buildMenuTree(
   cptTaxonomies: Record<string, Array<{ key: string; label: string }>> = {},
   optionsPages: OptionsPageMenuItem[] = [],
   pluginPages: PluginAdminPageItem[] = [],
+  hubMode: boolean = false,
 ): ParentMenuItem[] {
   const customTypes = cptTypes
     .filter(
@@ -292,6 +293,7 @@ export function buildMenuTree(
         { label: __("Media reconciliation"), hash: '#/tools/media-reconcile' },
         { label: __("System health"), hash: '#/tools/health' },
         { label: __("Official updates"), hash: '#/tools/updates' },
+        ...(hubMode ? [{ label: __("Hub publisher"), hash: '#/tools/hub-publisher' }] : []),
       ],
     },
     {
@@ -386,7 +388,7 @@ export function getAdminSubLabel(
     terms: _x("Terms", "shell.terms"), options: __("Theme options"), health: __("System health"),
     'media-reconcile': __("Media reconciliation"), backup: __("Backup & restore"),
     redirects: __("Redirects"), '404-log': __("404 Monitor"), search: __("Search index"),
-    updates: __("Official updates"), install: __("Install"), profile: __("My profile"),
+    updates: __("Official updates"), 'hub-publisher': __("Hub publisher"), install: __("Install"), profile: __("My profile"),
   };
   return map[sub];
 }

@@ -15,6 +15,7 @@ pub mod entries;
 pub mod extensions;
 pub mod fields;
 pub mod health;
+pub mod hub;
 pub mod import;
 pub mod l10n;
 pub mod mcp_http;
@@ -45,6 +46,7 @@ pub fn merged_extension_routers() -> axum::Router<crate::app::AppState> {
         .merge(activity::router())
         .merge(cloud_library::router())
         .merge(cloud_library_export::router())
+        .merge(hub::router())
         .merge(updates::router())
         .merge(api_v1::router())
         .merge(mcp_http::router())

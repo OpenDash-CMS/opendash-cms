@@ -208,6 +208,9 @@ GROUPS: tuple[GroupSpec, ...] = (
             "updates::",
             "storage::updates",
             "routes::updates",
+            "hub::",
+            "storage::hub",
+            "routes::hub",
         ),
     ),
 )
@@ -427,7 +430,7 @@ def classify_changed_file(rel: str) -> tuple[set[str], set[str], bool, bool]:
             (("builder", "pattern", "section", "block"), "builder"),
             (("i18n", "multilingual", "locale"), "i18n"),
             (("permalink", "redirect", "404", "seo", "menu", "media", "responsive", "variant", "contact", "smtp", "option", "setting", "acf_content_structure"), "site-media-seo"),
-            (("backup", "operation", "maintenance", "restore", "job", "replace"), "ops"),
+            (("backup", "operation", "maintenance", "restore", "job", "replace", "hub"), "ops"),
         )
         matched_any = False
         for keywords, target in keyword_map:
@@ -657,6 +660,9 @@ def classify_changed_file(rel: str) -> tuple[set[str], set[str], bool, bool]:
             ("storage/blueprint/", {"ops", "theme", "content", "site-media-seo"}),
             ("storage/contact_export", {"site-media-seo"}),
             ("storage/package_installations/", {"ops"}),
+            ("hub/", {"ops"}),
+            ("storage/hub/", {"ops"}),
+            ("routes/hub/", {"ops"}),
             ("storage/plugin_db/", {"plugin", "ops"}),
             ("storage/restore/", {"ops", "site-media-seo"}),
             ("storage/storage_layout", {"ops"}),

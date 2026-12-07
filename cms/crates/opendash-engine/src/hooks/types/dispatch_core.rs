@@ -7,6 +7,7 @@ impl HookDispatcher {
             handlers: Vec::new(),
             recent_events: Mutex::new(Vec::new()),
             async_queue: None,
+            cloud_feed_tx: std::sync::OnceLock::new(),
         };
         dispatcher
             .register_handler("core/page_saved", HookEvent::PageAfterSave, 0, |event| {
@@ -793,17 +794,10 @@ impl HookDispatcher {
                                     "metadata_hook_scope_conflict: Không thể xác minh phạm vi phân loại của plugin filter; hãy mở trình chỉnh sửa đầy đủ (Single Edit).",
                                 )).into());
                             };
-                            let changed: Vec<i64> = prior_terms
-                                .symmetric_difference(&new_set)
-                                .copied()
-                                .collect();
+                            use crate::storage::entry_lifecycle::lookup_term_scope_in_conn;
                             let mut conn = pool.acquire().await?;
-                            for tid in changed {
-                                let info =
-                                    crate::storage::entry_lifecycle::lookup_term_scope_in_conn(
-                                        &mut conn, tid,
-                                    )
-                                    .await?;
+                            for &tid in prior_terms.symmetric_difference(&new_set) {
+                                let info = lookup_term_scope_in_conn(&mut conn, tid).await?;
                                 let valid = info.is_some_and(|(kind, loc, active)| {
                                     active && kind == allowed_key && loc == *entry_locale
                                 });

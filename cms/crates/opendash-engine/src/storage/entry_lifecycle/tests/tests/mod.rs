@@ -44,6 +44,7 @@ async fn seed_actor(pool: &SqlitePool, username: &str, role: Role) -> SessionCon
             role,
             email: None,
             totp_enabled: false,
+            hub_mode_enabled: false,
         },
         session_id: "sess_lifecycle".into(),
         mfa_setup_only: false,

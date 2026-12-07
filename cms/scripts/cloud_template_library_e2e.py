@@ -82,7 +82,7 @@ def seed_site(ctx, base: str) -> None:
     pages = {}
     for slug, title, layout, pat in [
         ("home", "OpenDash CMS — Home", "landing", "patterns/home-landing.json"),
-        ("templates", "Cloud Template Library", "full_width", "patterns/templates-cloud-library.json"),
+        ("cloud-templates", "Cloud Template Library Page", "full_width", "patterns/templates-cloud-library.json"),
     ]:
         created = api_json(ctx, "POST", base, "/api/admin/content-types/page/entries/composite", {
             "expected_schema_token": token,
@@ -185,10 +185,12 @@ def run_e2e(binary: pathlib.Path) -> None:
                 seed_site(seed_ctx, origin)
                 seed_ctx.close()
 
-                # 1. Public /templates gallery via native binary feed (desktop + mobile)
+                # 1. Public /templates and standalone /cloud-templates gallery via native binary feed
                 pub_ctx = browser.new_context(viewport={"width": 1440, "height": 900})
                 pub_page = pub_ctx.new_page()
                 pub_pe, pub_ce, pub_bad = attach_clean_telemetry(pub_page)
+                pub_page.goto(f"{origin}/cloud-templates", wait_until="networkidle")
+                expect(pub_page.locator('[data-cloud-card="hero-split-token"]')).to_be_visible(timeout=15000)
                 pub_page.goto(f"{origin}/templates", wait_until="networkidle")
                 expect(pub_page.locator('[data-cloud-card="hero-split-token"]')).to_be_visible(timeout=15000)
                 total_cards = pub_page.locator("[data-cloud-card]").count()

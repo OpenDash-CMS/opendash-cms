@@ -76,13 +76,21 @@ def run_e2e(binary):
                     '/',
                     '/features',
                     '/templates',
+                    '/templates/hero-split-token',
+                    '/template-category/hero',
+                    '/template-collection/token-first-starter',
+                    '/theme-catalog',
+                    '/theme-category/official',
+                    '/theme-catalog/opendash-starter',
+                    '/plugins',
+                    '/plugin-category/seo-analytics',
+                    '/plugins/seo-sitemap-helper',
+                    '/releases',
+                    '/releases/opendash-v0-2-0',
                     '/docs',
                     '/docs/quickstart',
                     '/docs/theme-format-v1',
                     '/docs-section/getting-started',
-                    '/showcase',
-                    '/showcase-type/themes',
-                    '/showcase/opendash-starter-theme',
                     '/blog',
                     receipt['routes'][post_slug],
                     '/download',
@@ -94,6 +102,8 @@ def run_e2e(binary):
                         assert page.locator('[data-cloud-card]').count() >= 24, (
                             f'Expected >= 24 cloud cards on /templates, got {page.locator("[data-cloud-card]").count()}'
                         )
+                    if path == '/download':
+                        expect(page.locator('main')).to_contain_text('0.2.0', timeout=5000)
 
                 expected_assets = {
                     '/themes/opendashcms-theme/assets/style.css',
@@ -133,7 +143,16 @@ def run_e2e(binary):
                 anon = API(api.base)
                 search_canary = anon.json('GET', f'/api/public/search?s={CANARY}&limit=10')
                 assert len(search_canary.get('items', [])) == 0
-                for hidden in ['/docs/draft-secret-doc', '/showcase/draft-secret-showcase', '/draft-secret-post', '/non-existent-route']:
+                hidden_routes = [
+                    '/docs/draft-secret-doc',
+                    '/templates/draft-secret-template',
+                    '/theme-catalog/draft-secret-theme',
+                    '/plugins/draft-secret-plugin',
+                    '/releases/draft-secret-release',
+                    '/draft-secret-post',
+                    '/non-existent-route',
+                ]
+                for hidden in hidden_routes:
                     _, _hdrs = anon.request('GET', hidden, expected=(404,))
 
                 # JS-disabled static rendering, SSR entry-nav, and /?s= search fallback.
@@ -149,7 +168,7 @@ def run_e2e(binary):
                 # Responsive breakpoints (1024x768, 390x844, 320x700) & mobile sidebar drawer.
                 for width, height in [(1024, 768), (390, 844), (320, 700)]:
                     page.set_viewport_size({'width': width, 'height': height})
-                    for p in ['/', '/features', '/templates', '/docs/quickstart', '/showcase', '/blog', '/download']:
+                    for p in ['/', '/features', '/templates', '/theme-catalog', '/plugins', '/releases', '/docs/quickstart', '/blog', '/download']:
                         _assert_surface_clean(page, api.base, p, errors, console_errors, bad_responses)
                     if width <= 768:
                         page.goto(api.base + '/docs/quickstart', wait_until='networkidle')

@@ -459,6 +459,7 @@ pub async fn load_session_by_token_hash(
             role,
             email,
             totp_enabled,
+            hub_mode_enabled: false,
         },
         session_id,
         mfa_setup_only,

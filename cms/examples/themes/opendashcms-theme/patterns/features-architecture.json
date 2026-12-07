@@ -198,8 +198,8 @@
                     "subtitle": "Read the developer documentation, install on Linux in four commands, or browse working Theme Format V1 packages.",
                     "download_link_source": "theme",
                     "secondary_cta": {
-                      "url": "/showcase",
-                      "label": "Browse Showcase",
+                      "url": "/templates",
+                      "label": "Browse Templates",
                       "new_tab": false,
                       "nofollow": false
                     },

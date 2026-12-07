@@ -202,6 +202,15 @@ impl RuntimeConfigV1 {
     }
 }
 
+pub fn env_hub_mode_override() -> Option<bool> {
+    let raw = std::env::var("OPENDASH_HUB_MODE").ok()?;
+    match raw.trim().to_ascii_lowercase().as_str() {
+        "1" | "true" | "yes" => Some(true),
+        "0" | "false" | "no" => Some(false),
+        _ => None,
+    }
+}
+
 pub fn is_loopback_http_origin(canon: &str) -> bool {
     let Ok(parsed) = url::Url::parse(canon) else {
         return false;
