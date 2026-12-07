@@ -1,4 +1,13 @@
 export type FieldContext = 'content' | 'term' | 'options' | 'owner_settings' | 'studio_block';
+export type FieldSurfaceVariant = 'admin' | 'studio';
+
+export interface ResponsiveDotInfo {
+  differs: boolean;
+  summary: string;
+  viewport: FieldViewport;
+  onReset: () => void;
+  testId?: string;
+}
 
 export type FieldType =
   | 'text'
