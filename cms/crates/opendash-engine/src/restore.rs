@@ -278,6 +278,7 @@ pub async fn restore_to_new_root(
                 if let Some(subdir_dir) = parent.parent() {
                     ensure_private_directory_tree(subdir_dir)?;
                 }
+                ensure_private_directory_tree(parent)?;
             } else if record.kind == BackupFileKind::PluginDb {
                 ensure_private_directory_tree(&stage_root.join("database"))?;
                 ensure_private_directory_tree(parent)?;

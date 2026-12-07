@@ -1,7 +1,7 @@
 use axum::{
     Json,
     body::Bytes,
-    extract::State,
+    extract::{State, rejection::JsonRejection},
     http::HeaderMap,
     response::{IntoResponse, Response},
 };
@@ -38,7 +38,7 @@ pub async fn hub_updates_prepare(
 pub async fn hub_updates_publish(
     State(state): State<AppState>,
     headers: HeaderMap,
-    Json(input): Json<HubPublishUpdatesInput>,
+    payload: Result<Json<HubPublishUpdatesInput>, JsonRejection>,
 ) -> ApiResult<Response> {
     if !opendash_engine::hub::is_hub_mode_enabled(&state).await? {
         return Err(ApiError::not_found(
@@ -51,6 +51,7 @@ pub async fn hub_updates_publish(
             "Hub Publisher mutations are disabled in Safe Mode.",
         ));
     }
+    let Json(input) = payload.map_err(|r| ApiError(r.status(), r.body_text().into()))?;
     let published =
         opendash_engine::hub::publish_signed_updates_feed(&state, &actor, input).await?;
     Ok((no_store_headers(None), Json(published)).into_response())
@@ -59,7 +60,7 @@ pub async fn hub_updates_publish(
 pub async fn hub_updates_rollback(
     State(state): State<AppState>,
     headers: HeaderMap,
-    Json(input): Json<HubRollbackInput>,
+    payload: Result<Json<HubRollbackInput>, JsonRejection>,
 ) -> ApiResult<Response> {
     if !opendash_engine::hub::is_hub_mode_enabled(&state).await? {
         return Err(ApiError::not_found(
@@ -72,6 +73,7 @@ pub async fn hub_updates_rollback(
             "Hub Publisher mutations are disabled in Safe Mode.",
         ));
     }
+    let Json(input) = payload.map_err(|r| ApiError(r.status(), r.body_text().into()))?;
     let result = opendash_engine::hub::rollback_feed(&state, &actor, &input.feed).await?;
     Ok((no_store_headers(None), Json(result)).into_response())
 }

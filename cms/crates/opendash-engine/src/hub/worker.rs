@@ -58,6 +58,10 @@ pub fn ensure_hub_worker_attached(state: &AppState) {
                 break;
             }
             let _ = dirty_rx.borrow_and_update();
+            if !worker_state.hooks.has_unsynced_cloud_feed_changes() {
+                pending_sync = false;
+                continue;
+            }
 
             if *maint_rx.borrow() || worker_state.coordinator.is_maintenance_active() {
                 tokio::select! {

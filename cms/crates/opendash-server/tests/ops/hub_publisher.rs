@@ -261,10 +261,23 @@ async fn hub_vault_rollover_gc_cloud_rollback_updates_signing_and_backup_restore
     );
 
     // 2. Cloud Template import-zip + publish + sync + generation rollback.
+    let default_locale = srv
+        .client
+        .get(format!("{}/api/admin/locales", srv.origin))
+        .header(header::COOKIE, &srv.cookie)
+        .send()
+        .await
+        .unwrap()
+        .json::<Value>()
+        .await
+        .unwrap()["default_code"]
+        .as_str()
+        .unwrap()
+        .to_owned();
     let (tc_code, _terms) = post_json(
         &srv,
         "/api/admin/taxonomy/terms",
-        json!({ "kind": "template_category", "name": "Hero", "slug": "hero", "locale": "en" }),
+        json!({ "kind": "template_category", "name": "Hero", "slug": "hero", "locale": &default_locale }),
     )
     .await;
     assert_eq!(tc_code, StatusCode::CREATED);
@@ -333,7 +346,7 @@ async fn hub_vault_rollover_gc_cloud_rollback_updates_signing_and_backup_restore
         "/api/admin/content-types/core_release/entries/composite",
         json!({
             "expected_schema_token": rel_token,
-            "locale": "en",
+            "locale": &default_locale,
             "title": "OpenDash 0.2.1",
             "slug": "opendash-0-2-1",
             "publication_status": "draft",

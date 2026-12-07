@@ -150,11 +150,14 @@ async fn ensure_hub_term_id(
         return Ok(Some(id));
     }
 
-    let tax_exists: Option<i64> =
-        sqlx::query_scalar("SELECT 1 FROM content_taxonomies WHERE kind = ? LIMIT 1")
-            .bind(kind)
-            .fetch_optional(db)
-            .await?;
+    let tax_exists: Option<i64> = sqlx::query_scalar(
+        "SELECT 1 FROM taxonomy_definitions
+          WHERE key = ? AND provider_status = 'active' AND declaration_state = 'declared'
+          LIMIT 1",
+    )
+    .bind(kind)
+    .fetch_optional(db)
+    .await?;
     if tax_exists.is_none() {
         return Ok(None);
     }

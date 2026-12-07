@@ -14,8 +14,8 @@ use opendash_core::{
         extract_cloud_media_ids_and_rewrite, sanitize_cloud_export_slug, validate_catalog_index,
     },
     hub::{
-        HUB_PREV_POINTER_FILE, HUB_RELEASES_DIR, HubCloudSyncReport, HubTemplateWarningDto,
-        valid_hub_generation_id,
+        HUB_CURRENT_POINTER_FILE, HUB_PREV_POINTER_FILE, HUB_RELEASES_DIR, HubCloudSyncReport,
+        HubTemplateWarningDto, valid_hub_generation_id,
     },
 };
 use serde_json::Value;
@@ -122,6 +122,7 @@ fn write_stage_file(root: &Path, rel: &str, bytes: &[u8]) -> ApiResult<()> {
 }
 
 pub async fn sync_cloud_feed_from_db(state: &AppState) -> ApiResult<HubCloudSyncReport> {
+    let dirty_seq = state.hooks.current_cloud_feed_dirty_seq();
     let snapshot = load_published_cloud_templates_for_feed(&state.db).await?;
     let mut conn = state.db.acquire().await?;
     let block_catalog = crate::storage::page::load_unified_block_catalog_in_conn(&mut conn).await?;
@@ -411,9 +412,24 @@ pub async fn sync_cloud_feed_from_db(state: &AppState) -> ApiResult<HubCloudSync
     let mut cols_bytes = serde_json::to_vec_pretty(&collections)?;
     cols_bytes.push(b'\n');
 
+    let mut canonical_index = index.clone();
+    canonical_index.generated_at.clear();
+    let mut content_hasher = Sha256::new();
+    content_hasher.update(serde_json::to_vec(&canonical_index)?);
+    for (rel, bytes) in &staged_files {
+        content_hasher.update(rel.as_bytes());
+        content_hasher.update(b"\0");
+        content_hasher.update(Sha256::digest(bytes));
+    }
+    let feed_content_sha = format!("{:x}", content_hasher.finalize());
+
     staged_files.push(("index.json".to_owned(), index_bytes));
     staged_files.push(("categories.json".to_owned(), cats_bytes));
     staged_files.push(("collections.json".to_owned(), cols_bytes));
+    staged_files.push((
+        ".feed-content-sha256".to_owned(),
+        format!("{feed_content_sha}\n").into_bytes(),
+    ));
 
     let gen_id = new_cloud_generation_id()?;
     let site_root = state.coordinator.paths().site_root().to_path_buf();
@@ -456,6 +472,24 @@ pub async fn sync_cloud_feed_from_db(state: &AppState) -> ApiResult<HubCloudSync
         let _lease = state.coordinator.admit_mutation()?;
         let _hub_guard = state.coordinator.lock_hub().await;
 
+        if let Some(cur_id) = read_pointer_file(&feed_dir, HUB_CURRENT_POINTER_FILE) {
+            let cur_hash_path = feed_dir
+                .join(HUB_RELEASES_DIR)
+                .join(&cur_id)
+                .join(".feed-content-sha256");
+            if let Ok(existing_hash) = fs::read_to_string(&cur_hash_path)
+                && existing_hash.trim() == feed_content_sha
+            {
+                let _ = fs::remove_dir_all(&stage_cleanup);
+                state.hooks.mark_cloud_feed_synced_up_to(dirty_seq);
+                return Ok(HubCloudSyncReport {
+                    generation: cur_id,
+                    published_count: index.items.len(),
+                    skipped_warnings: warnings,
+                });
+            }
+        }
+
         rename(&stage_cleanup, &final_gen_dir).map_err(io_error)?;
         set_dir_permissions_public(&final_gen_dir)?;
         swap_feed_generation_pointers(&site_root, &feed_dir, &gen_id)?;
@@ -479,6 +513,7 @@ pub async fn sync_cloud_feed_from_db(state: &AppState) -> ApiResult<HubCloudSync
         pub_state.last_cloud_sync_at = Some(generated_at);
         pub_state.last_cloud_warnings = warnings.clone();
         save_hub_publisher_state(&state.db, &pub_state).await?;
+        state.hooks.mark_cloud_feed_synced_up_to(dirty_seq);
 
         Ok(HubCloudSyncReport {
             generation: gen_id,
