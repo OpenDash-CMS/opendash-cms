@@ -172,7 +172,7 @@ def run_e2e(binary):
                         _assert_surface_clean(page, api.base, p, errors, console_errors, bad_responses)
                     if width <= 768:
                         page.goto(api.base + '/docs/quickstart', wait_until='networkidle')
-                        page.locator('[data-odc-sidebar-open]').click()
+                        page.locator('button[data-odc-sidebar-open]').click()
                         expect(page.locator('[data-odc-sidebar].is-open')).to_be_visible()
                         page.keyboard.press('Escape')
                         expect(page.locator('[data-odc-sidebar].is-open')).to_have_count(0)

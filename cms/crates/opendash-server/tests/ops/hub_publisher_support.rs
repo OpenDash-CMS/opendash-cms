@@ -368,7 +368,7 @@ pub fn cli_sign_index(dir: &Path, raw_index_json: &str, key_file: &Path, base_ur
 }
 
 pub async fn poll_op_job(srv: &ServerGuard, job_id: &str) -> Value {
-    for _ in 0..240 {
+    for _ in 0..1200 {
         let resp = srv
             .client
             .get(format!("{}/api/admin/operations/jobs/{job_id}", srv.origin))

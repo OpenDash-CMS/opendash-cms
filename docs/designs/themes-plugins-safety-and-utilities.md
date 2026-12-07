@@ -1,6 +1,6 @@
 # Themes Safety, Studio Mode 1 Exit, Plugins UX, Utilities Sub-Nav & Users/Profile Polish (`themes-plugins-safety-and-utilities`)
 
-- **Status:** Approved
+- **Status:** Verified
 - **Approved By:** Owner
 - **Approval Evidence:** Owner chat approval ("duyệt cả 3 spec Wave 2 P1", 2026-12-07)
 - **Author:** Nova / Elephant

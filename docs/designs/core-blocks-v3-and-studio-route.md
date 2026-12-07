@@ -1,6 +1,6 @@
 # Core Blocks V3 Ergonomics & Public `/studio` Route (`core-blocks-v3-and-studio-route`)
 
-**Status:** Implemented
+**Status:** Verified
 **Author:** Nova / Elephant
 **Created:** 2026-12-07
 **Last Updated:** 2026-12-07

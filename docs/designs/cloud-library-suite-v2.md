@@ -1,6 +1,6 @@
 # Cloud Library Suite V2 — Uncropped Canvas Previews, MCP/REST API v1 Composition & Studio-to-Cloud Exporter
 
-- **Status:** Implemented
+- **Status:** Verified
 - **Approved By:** Owner
 - **Approval Evidence:** Owner directed executing all three streams in parallel via `/swarm` on 2026-12-07 (`"/swarm Triển khai song song cho Cloud Library: (1) Sửa triệt để lỗi cắt ảnh preview + chụp lại 52 ảnh .webp qua layout canvas + cuộn dọc modal + mặc định full-width khi tạo draft page; (2) Mở MCP tools + REST API /api/v1/cloud-library* + nâng cấp builder/compose ghép từ cloud:<slug>; (3) Làm Studio-to-Cloud Exporter (UI + CLI). Giữ nguyên orion-opendash-commerce-core, kiểm chứng đủ Tầng 1 và dừng ở cổng duyệt PR trước khi merge."`).
 - **Scope:** Uncropped Canvas Preview Capture & Scrollable Modal UX, Default `full-width` Page Layout on Cloud Draft Page Import, Bearer REST API `/api/v1/cloud-library*` & MCP `list_cloud_templates` / `import_cloud_template` + Multi-Source `builder/compose` (`cloud:<slug>` / `pattern:<slug>`), and Studio-to-Cloud ZIP Exporter + CLI (`opendash cloud-library export`)
