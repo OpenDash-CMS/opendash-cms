@@ -183,6 +183,7 @@ pub async fn load_active_bearer_token(
                     role,
                     email,
                     totp_enabled: totp_enabled != 0,
+                    hub_mode_enabled: false,
                 },
                 token_hash: token_hash.to_string(),
                 scopes: parse_scopes_json(&scopes_json),

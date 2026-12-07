@@ -197,6 +197,9 @@ pub async fn revision_restore(
     .await
     {
         Ok(outcome) => {
+            if type_key == "cloud_template" {
+                hooks.notify_cloud_feed_dirty();
+            }
             let new_version = match &outcome {
                 RestoreRevisionOutcome::Entry { entry, .. } => entry.version,
                 RestoreRevisionOutcome::Pattern { version, .. } => *version,

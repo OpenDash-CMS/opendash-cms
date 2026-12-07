@@ -216,6 +216,9 @@ pub(crate) async fn complete_cookie_session_login(
         state.recovery.is_safe_mode(),
     )
     .await;
+    let hub_mode_enabled = opendash_engine::hub::is_hub_mode_enabled(state)
+        .await
+        .unwrap_or(false);
     let body = Json(AuthResponse {
         unfiltered_html_enabled: html_policy.allows_admin_role(role == auth::Role::Admin),
         unfiltered_html_policy: html_policy,
@@ -225,11 +228,13 @@ pub(crate) async fn complete_cookie_session_login(
             role,
             email,
             totp_enabled,
+            hub_mode_enabled,
         },
         csrf_token,
         site_instance_id,
         totp_setup_required,
         mfa_required: false,
+        hub_mode_enabled,
     });
 
     Ok((
@@ -254,13 +259,19 @@ pub async fn auth_me(
         state.recovery.is_safe_mode(),
     )
     .await;
+    let hub_mode_enabled = opendash_engine::hub::is_hub_mode_enabled(&state)
+        .await
+        .unwrap_or(false);
+    let mut user = session.user;
+    user.hub_mode_enabled = hub_mode_enabled;
     Ok(Json(AuthResponse {
         unfiltered_html_enabled: html_policy
-            .allows_admin_role(session.user.role == auth::Role::Admin),
+            .allows_admin_role(user.role == auth::Role::Admin),
         unfiltered_html_policy: html_policy,
         totp_setup_required: session.mfa_setup_only,
         mfa_required: false,
-        user: session.user,
+        hub_mode_enabled,
+        user,
         csrf_token: session.csrf_token,
         site_instance_id,
     }))

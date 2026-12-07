@@ -2,6 +2,7 @@
 //! generation-pointed feeds (`cloud-library/v1` and `updates/v1`), and coalescing worker.
 
 pub mod cloud_feed;
+pub mod cloud_import;
 pub mod updates_feed;
 pub mod vault;
 pub mod worker;
@@ -30,7 +31,8 @@ use crate::{
     state::AppState,
 };
 
-pub use cloud_feed::{import_cloud_template_zip, sync_cloud_feed_from_db};
+pub use cloud_feed::sync_cloud_feed_from_db;
+pub use cloud_import::import_cloud_template_zip;
 pub use updates_feed::{prepare_updates_feed, publish_signed_updates_feed, rollback_feed};
 pub use vault::{gc_unreferenced_vault_zips, upload_package_zip};
 pub use worker::ensure_hub_worker_attached;

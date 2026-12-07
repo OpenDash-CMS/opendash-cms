@@ -794,10 +794,7 @@ impl HookDispatcher {
                                     "metadata_hook_scope_conflict: Không thể xác minh phạm vi phân loại của plugin filter; hãy mở trình chỉnh sửa đầy đủ (Single Edit).",
                                 )).into());
                             };
-                            let changed: Vec<i64> = prior_terms
-                                .symmetric_difference(&new_set)
-                                .copied()
-                                .collect();
+                            let changed: Vec<i64> = prior_terms.symmetric_difference(&new_set).copied().collect();
                             let mut conn = pool.acquire().await?;
                             for tid in changed {
                                 let info =

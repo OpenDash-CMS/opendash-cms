@@ -60,6 +60,7 @@ async fn insert_test_user(db: &SqlitePool, username: &str, role: Role) -> Sessio
             role,
             email: None,
             totp_enabled: false,
+            hub_mode_enabled: false,
         },
         session_id: "sess_capture".to_owned(),
         mfa_setup_only: false,
