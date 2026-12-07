@@ -193,15 +193,6 @@
       "source": "placeholder=\"YYYY-MM-DDTHH:mm:ss\""
     },
     {
-      "id": "27c3418f6de85791db1f18f5",
-      "disposition": "authored",
-      "reason": "This exact term.name is the name of a persisted taxonomy term selected or previewed here; term names are author content independent of Admin locale.",
-      "consumer": "cms/admin/src/features/content/QuickEditForm.tsx:815",
-      "kind": "metadata-sink",
-      "source": "term.name",
-      "recommendation": "Preserve the term name; translate surrounding labels and taxonomy definition metadata separately."
-    },
-    {
       "id": "0c3206542115def4dbd81a0b",
       "disposition": "authored",
       "reason": "SEO preview title is the authored/effective content title used as an input placeholder; it must remain in content language.",
@@ -564,52 +555,10 @@
       "source": "· v"
     },
     {
-      "id": "ea8dfac81125a6a11fd17104",
-      "disposition": "authored",
-      "reason": "This exact term.name is the name of a persisted taxonomy term selected or previewed here; term names are author content independent of Admin locale.",
-      "consumer": "cms/admin/src/features/taxonomy/TaxonomyPage.tsx:298",
-      "kind": "metadata-sink",
-      "source": "term.name",
-      "recommendation": "Preserve the term name; translate surrounding labels and taxonomy definition metadata separately."
-    },
-    {
-      "id": "1c72b09b069c1a3c0e9e472f",
-      "disposition": "technical",
-      "reason": "ID # is the technical record-identifier notation directly followed by a numeric ID in this selector/identity row.",
-      "consumer": "cms/admin/src/features/taxonomy/TaxonomyPage.tsx:305",
-      "kind": "jsx-text",
-      "source": "· ID #"
-    },
-    {
-      "id": "61557c1b3cb39e9bf478d4b2",
-      "disposition": "technical",
-      "reason": "v is the conventional version prefix directly attached to a machine revision/version number in this badge/identity row.",
-      "consumer": "cms/admin/src/features/taxonomy/TaxonomyPage.tsx:305",
-      "kind": "jsx-text",
-      "source": "· v"
-    },
-    {
       "id": "1a90df584938225342ac2271",
       "disposition": "authored",
       "reason": "This exact term.name is the name of a persisted taxonomy term selected or previewed here; term names are author content independent of Admin locale.",
       "consumer": "cms/admin/src/features/taxonomy/TaxonomySettingsPanel.tsx:151",
-      "kind": "metadata-sink",
-      "source": "term.name",
-      "recommendation": "Preserve the term name; translate surrounding labels and taxonomy definition metadata separately."
-    },
-    {
-      "id": "c82af8f54ba89b44914c81de",
-      "disposition": "technical",
-      "reason": "ID # is the technical record-identifier notation directly followed by a numeric ID in this selector/identity row.",
-      "consumer": "cms/admin/src/features/taxonomy/TermEditPage.tsx:333",
-      "kind": "jsx-text",
-      "source": "ID #"
-    },
-    {
-      "id": "c41b126ad68f58965397f56d",
-      "disposition": "authored",
-      "reason": "This exact term.name is the name of a persisted taxonomy term selected or previewed here; term names are author content independent of Admin locale.",
-      "consumer": "cms/admin/src/features/taxonomy/TermEditPage.tsx:401",
       "kind": "metadata-sink",
       "source": "term.name",
       "recommendation": "Preserve the term name; translate surrounding labels and taxonomy definition metadata separately."
@@ -647,57 +596,6 @@
       "consumer": "cms/admin/src/features/taxonomy/TermPicker.tsx:406",
       "kind": "jsx-text",
       "source": "ID #"
-    },
-    {
-      "id": "c3fd9bbaa02de954c620b066",
-      "disposition": "technical",
-      "reason": "ID # is the technical record-identifier notation directly followed by a numeric ID in this selector/identity row.",
-      "consumer": "cms/admin/src/features/taxonomy/TermPicker.tsx:452",
-      "kind": "jsx-text",
-      "source": "ID #"
-    },
-    {
-      "id": "36599a3c67da97d454809392",
-      "disposition": "authored",
-      "reason": "This exact term.name is the name of a persisted taxonomy term selected or previewed here; term names are author content independent of Admin locale.",
-      "consumer": "cms/admin/src/features/taxonomy/TermPicker.tsx:454",
-      "kind": "metadata-sink",
-      "source": "term.name",
-      "recommendation": "Preserve the term name; translate surrounding labels and taxonomy definition metadata separately."
-    },
-    {
-      "id": "29fdb60961e4b5af7cfc4706",
-      "disposition": "technical",
-      "reason": "ID # is the technical record-identifier notation directly followed by a numeric ID in this selector/identity row.",
-      "consumer": "cms/admin/src/features/taxonomy/TermPicker.tsx:466",
-      "kind": "jsx-text",
-      "source": "ID #"
-    },
-    {
-      "id": "1323bcb18f4ab329157cea2c",
-      "disposition": "authored",
-      "reason": "This exact term.name is the name of a persisted taxonomy term selected or previewed here; term names are author content independent of Admin locale.",
-      "consumer": "cms/admin/src/features/taxonomy/TermPicker.tsx:467",
-      "kind": "metadata-sink",
-      "source": "term.name",
-      "recommendation": "Preserve the term name; translate surrounding labels and taxonomy definition metadata separately."
-    },
-    {
-      "id": "d1668185020e5617c0286ce3",
-      "disposition": "technical",
-      "reason": "ID # is the technical record-identifier notation directly followed by a numeric ID in this selector/identity row.",
-      "consumer": "cms/admin/src/features/taxonomy/TermPicker.tsx:490",
-      "kind": "jsx-text",
-      "source": "ID #"
-    },
-    {
-      "id": "69da904cb9590ef268d70aac",
-      "disposition": "authored",
-      "reason": "This exact term.name is the name of a persisted taxonomy term selected or previewed here; term names are author content independent of Admin locale.",
-      "consumer": "cms/admin/src/features/taxonomy/TermPicker.tsx:492",
-      "kind": "metadata-sink",
-      "source": "term.name",
-      "recommendation": "Preserve the term name; translate surrounding labels and taxonomy definition metadata separately."
     },
     {
       "id": "5b5bd5b0a067df93832f5fbb",
@@ -6340,6 +6238,116 @@
       "vi": "Hub Publisher is not enabled on this site.",
       "line": null,
       "placeholder_policy": "No format placeholders."
+    },
+    {
+      "id": "05dda9acaa37b50d6d4afef6",
+      "disposition": "technical",
+      "reason": "v is the conventional version prefix directly attached to a machine revision/version number in this badge/identity row.",
+      "consumer": "cms/admin/src/features/content/QuickEditForm.tsx:584",
+      "kind": "jsx-text",
+      "source": "· v"
+    },
+    {
+      "id": "fe8c2c92c9d620a2ab00c5af",
+      "disposition": "authored",
+      "reason": "This exact term.name is the name of a persisted taxonomy term selected or previewed here; term names are author content independent of Admin locale.",
+      "consumer": "cms/admin/src/features/content/QuickEditTaxonomyChecklist.tsx:167",
+      "kind": "metadata-sink",
+      "source": "term.name",
+      "recommendation": "Preserve the term name; translate surrounding labels and taxonomy definition metadata separately."
+    },
+    {
+      "id": "1128a0fbd8eb1f6a4294a90b",
+      "disposition": "authored",
+      "reason": "This exact term.name is the name of a persisted taxonomy term selected or previewed here; term names are author content independent of Admin locale.",
+      "consumer": "cms/admin/src/features/taxonomy/TaxonomyTermCard.tsx:77",
+      "kind": "metadata-sink",
+      "source": "term.name",
+      "recommendation": "Preserve the term name; translate surrounding labels and taxonomy definition metadata separately."
+    },
+    {
+      "id": "bfa526a33c4bb37f9fe4e185",
+      "disposition": "technical",
+      "reason": "ID # is the technical record-identifier notation directly followed by a numeric ID in this selector/identity row.",
+      "consumer": "cms/admin/src/features/taxonomy/TaxonomyTermCard.tsx:85",
+      "kind": "jsx-text",
+      "source": "· ID #"
+    },
+    {
+      "id": "4bf453fb39eae53f7c7bb765",
+      "disposition": "technical",
+      "reason": "v is the conventional version prefix directly attached to a machine revision/version number in this badge/identity row.",
+      "consumer": "cms/admin/src/features/taxonomy/TaxonomyTermCard.tsx:85",
+      "kind": "jsx-text",
+      "source": "· v"
+    },
+    {
+      "id": "d70ade3a5882acaef266dd8d",
+      "disposition": "authored",
+      "reason": "This exact term.name is the name of a persisted taxonomy term selected or previewed here; term names are author content independent of Admin locale.",
+      "consumer": "cms/admin/src/features/taxonomy/TermEditFormFields.tsx:172",
+      "kind": "metadata-sink",
+      "source": "term.name",
+      "recommendation": "Preserve the term name; translate surrounding labels and taxonomy definition metadata separately."
+    },
+    {
+      "id": "78feacad1a59d4e547fa07b7",
+      "disposition": "technical",
+      "reason": "ID # is the technical record-identifier notation directly followed by a numeric ID in this selector/identity row.",
+      "consumer": "cms/admin/src/features/taxonomy/TermEditHeaderSection.tsx:86",
+      "kind": "jsx-text",
+      "source": "ID #"
+    },
+    {
+      "id": "3576f966152ca2643bd0daf4",
+      "disposition": "technical",
+      "reason": "ID # is the technical record-identifier notation directly followed by a numeric ID in this selector/identity row.",
+      "consumer": "cms/admin/src/features/taxonomy/TermFilters.tsx:190",
+      "kind": "jsx-text",
+      "source": "ID #"
+    },
+    {
+      "id": "105a921a3c18a1181680f78c",
+      "disposition": "authored",
+      "reason": "This exact term.name is the name of a persisted taxonomy term selected or previewed here; term names are author content independent of Admin locale.",
+      "consumer": "cms/admin/src/features/taxonomy/TermFilters.tsx:196",
+      "kind": "metadata-sink",
+      "source": "term.name",
+      "recommendation": "Preserve the term name; translate surrounding labels and taxonomy definition metadata separately."
+    },
+    {
+      "id": "7941d4a8428ec7660e01aeb2",
+      "disposition": "technical",
+      "reason": "ID # is the technical record-identifier notation directly followed by a numeric ID in this selector/identity row.",
+      "consumer": "cms/admin/src/features/taxonomy/TermFilters.tsx:220",
+      "kind": "jsx-text",
+      "source": "ID #"
+    },
+    {
+      "id": "c34a5b2900d4bb7f91e28f62",
+      "disposition": "authored",
+      "reason": "This exact term.name is the name of a persisted taxonomy term selected or previewed here; term names are author content independent of Admin locale.",
+      "consumer": "cms/admin/src/features/taxonomy/TermFilters.tsx:225",
+      "kind": "metadata-sink",
+      "source": "term.name",
+      "recommendation": "Preserve the term name; translate surrounding labels and taxonomy definition metadata separately."
+    },
+    {
+      "id": "3ace1739b37064633458c4da",
+      "disposition": "technical",
+      "reason": "ID # is the technical record-identifier notation directly followed by a numeric ID in this selector/identity row.",
+      "consumer": "cms/admin/src/features/taxonomy/TermFilters.tsx:278",
+      "kind": "jsx-text",
+      "source": "ID #"
+    },
+    {
+      "id": "2d7bdd0578bbe0cd77e9b402",
+      "disposition": "authored",
+      "reason": "This exact term.name is the name of a persisted taxonomy term selected or previewed here; term names are author content independent of Admin locale.",
+      "consumer": "cms/admin/src/features/taxonomy/TermFilters.tsx:284",
+      "kind": "metadata-sink",
+      "source": "term.name",
+      "recommendation": "Preserve the term name; translate surrounding labels and taxonomy definition metadata separately."
     }
   ]
 }

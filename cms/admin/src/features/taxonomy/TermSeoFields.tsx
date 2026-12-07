@@ -1,8 +1,13 @@
-import { RobotsFields } from "../seo/RobotsFields.tsx";
+import { RobotsFields } from '../seo/RobotsFields.tsx';
 import React, { useState } from 'react';
 import { mediaThumbnailUrl } from '../../api/media.ts';
 import type { TermSeoInput } from '../../api/taxonomy.ts';
-import { AdminButton } from '../../components/AdminPrimitives.tsx';
+import {
+  ADMIN_CHECKBOX_CLASS,
+  ADMIN_CONTROL_CLASS,
+  AdminButton,
+  AdminSubPanel,
+} from '../../components/AdminPrimitives.tsx';
 import { __ } from '../../i18n/index.tsx';
 import { MediaPicker } from '../media/MediaPicker.tsx';
 
@@ -15,9 +20,6 @@ export interface TermSeoFieldsProps {
   onApiError: (error: unknown, fallback: string) => void;
 }
 
-const INPUT_CLASS =
-  'mt-1 h-9 w-full rounded-md border border-zinc-300 bg-white px-2.5 text-sm text-zinc-900 focus-visible:outline-2 focus-visible:outline-od-accent disabled:opacity-50';
-
 export const TermSeoFields: React.FC<TermSeoFieldsProps> = ({
   value,
   disabled,
@@ -29,31 +31,34 @@ export const TermSeoFields: React.FC<TermSeoFieldsProps> = ({
   const [pickingOg, setPickingOg] = useState(false);
 
   return (
-    <fieldset
+    <AdminSubPanel
+      as="fieldset"
       disabled={disabled || editorRestricted}
-      className="m-0 min-w-0 space-y-3 rounded-lg border border-zinc-200 bg-white p-4"
+      className="space-y-3 bg-white"
       data-testid="term-seo-fields"
     >
-      <legend className="sr-only">
-        {__("SEO metadata")}
-      </legend>
+      <legend className="sr-only">{__('SEO metadata')}</legend>
       <h3 className="text-xs font-semibold uppercase tracking-wide text-zinc-700">
-        {__("SEO metadata")}
+        {__('SEO metadata')}
       </h3>
       {editorRestricted && (
         <p className="text-xs text-zinc-500">
-          {__("Only admins can modify archive SEO metadata for terms.")}
+          {__('Only admins can modify archive SEO metadata for terms.')}
         </p>
       )}
 
-      <RobotsFields value={value.robots ?? {}} disabled={disabled || editorRestricted} onChange={robots => onChange({ ...value, robots })} />
+      <RobotsFields
+        value={value.robots ?? {}}
+        disabled={disabled || editorRestricted}
+        onChange={robots => onChange({ ...value, robots })}
+      />
       <div className="grid gap-3 sm:grid-cols-2">
         <label htmlFor="term-seo-title" className="block text-xs font-medium text-zinc-700">
-          <span>{__("SEO title (up to 120 characters)")}</span>
+          <span>{__('SEO title (up to 120 characters)')}</span>
           <input
             id="term-seo-title"
             type="text"
-            className={INPUT_CLASS}
+            className={`${ADMIN_CONTROL_CLASS} mt-1`}
             maxLength={120}
             value={value.title ?? ''}
             onChange={e => onChange({ ...value, title: e.target.value || null })}
@@ -61,11 +66,11 @@ export const TermSeoFields: React.FC<TermSeoFieldsProps> = ({
         </label>
 
         <label htmlFor="term-seo-canonical" className="block text-xs font-medium text-zinc-700">
-          <span>{__("Custom canonical URL")}</span>
+          <span>{__('Custom canonical URL')}</span>
           <input
             id="term-seo-canonical"
             type="url"
-            className={INPUT_CLASS}
+            className={`${ADMIN_CONTROL_CLASS} mt-1`}
             autoCorrect="off"
             autoCapitalize="none"
             spellCheck={false}
@@ -76,12 +81,12 @@ export const TermSeoFields: React.FC<TermSeoFieldsProps> = ({
       </div>
 
       <label htmlFor="term-seo-desc" className="block text-xs font-medium text-zinc-700">
-        <span>{__("SEO description (up to 320 characters)")}</span>
+        <span>{__('SEO description (up to 320 characters)')}</span>
         <textarea
           id="term-seo-desc"
           rows={2}
           maxLength={320}
-          className="mt-1 w-full rounded-md border border-zinc-300 bg-white px-2.5 py-1.5 text-sm text-zinc-900 focus-visible:outline-2 focus-visible:outline-od-accent disabled:opacity-50"
+          className={`${ADMIN_CONTROL_CLASS} mt-1 !h-auto py-1.5`}
           value={value.description ?? ''}
           onChange={e => onChange({ ...value, description: e.target.value || null })}
         />
@@ -89,9 +94,7 @@ export const TermSeoFields: React.FC<TermSeoFieldsProps> = ({
 
       <div className="space-y-2">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <span className="text-xs font-medium text-zinc-700">
-            {__("Social sharing image")}
-          </span>
+          <span className="text-xs font-medium text-zinc-700">{__('Social sharing image')}</span>
           <div className="flex gap-2">
             <AdminButton
               type="button"
@@ -100,7 +103,7 @@ export const TermSeoFields: React.FC<TermSeoFieldsProps> = ({
               disabled={disabled || editorRestricted}
               onClick={() => setPickingOg(true)}
             >
-              {value.og_image_id ? __("Change OG image") : __("Choose OG image")}
+              {value.og_image_id ? __('Change OG image') : __('Choose OG image')}
             </AdminButton>
             {value.og_image_id && (
               <AdminButton
@@ -110,7 +113,7 @@ export const TermSeoFields: React.FC<TermSeoFieldsProps> = ({
                 disabled={disabled || editorRestricted}
                 onClick={() => onChange({ ...value, og_image_id: null })}
               >
-                {__("Clear")}
+                {__('Clear')}
               </AdminButton>
             )}
           </div>
@@ -123,18 +126,20 @@ export const TermSeoFields: React.FC<TermSeoFieldsProps> = ({
               className="h-12 w-12 shrink-0 rounded border border-zinc-200 bg-white object-cover"
             />
           )}
-          <span className="text-xs text-zinc-600">{value.og_image_id ? __("Social sharing image selected") : __("No image selected")}</span>
+          <span className="text-xs text-zinc-600">
+            {value.og_image_id ? __('Social sharing image selected') : __('No image selected')}
+          </span>
         </div>
       </div>
 
       <label className="flex items-center gap-2 text-xs text-zinc-800">
         <input
           type="checkbox"
-          className="h-4 w-4 rounded border-zinc-300 accent-od-accent focus-visible:outline-2 focus-visible:outline-od-accent"
+          className={ADMIN_CHECKBOX_CLASS}
           checked={value.noindex}
           onChange={e => onChange({ ...value, noindex: e.target.checked })}
         />
-        <span>{__("Prevent search engines from indexing (noindex)")}</span>
+        <span>{__('Prevent search engines from indexing (noindex)')}</span>
       </label>
 
       {pickingOg && (
@@ -152,6 +157,6 @@ export const TermSeoFields: React.FC<TermSeoFieldsProps> = ({
           onError={onApiError}
         />
       )}
-    </fieldset>
+    </AdminSubPanel>
   );
 };
