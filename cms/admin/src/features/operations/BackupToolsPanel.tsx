@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useI18n } from '../../i18n/index.tsx';
-import { AdminTabPanel, AdminTabs } from '../../components/AdminPrimitives.tsx';
+import { AdminPageHeader, AdminTabPanel, AdminTabs } from '../../components/AdminPrimitives.tsx';
 import { BackupsPanel } from './BackupsPanel.tsx';
 import { RestorePanel } from './RestorePanel.tsx';
 
@@ -23,10 +23,7 @@ export const BackupToolsPanel: React.FC<BackupToolsPanelProps> = ({
 
   return (
     <section className="min-w-0 space-y-5" data-testid="backup-tools-panel">
-      <div>
-        <p className="text-xs font-semibold uppercase tracking-widest text-od-accent">{__('Utilities')}</p>
-        <h2 className="mt-1 text-2xl font-bold tracking-tight text-zinc-950">{__('Backup & restore')}</h2>
-      </div>
+      <AdminPageHeader eyebrow={__('Utilities')} title={__('Backup & restore')} />
       <AdminTabs
         tabs={[
           { id: 'backup', label: __("Backup") },

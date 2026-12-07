@@ -9,7 +9,7 @@ import {
   type SearchIndexStatus,
   type SearchReindexResult,
 } from '../../api/operations.ts';
-import { AdminAlert, AdminBadge, AdminButton } from '../../components/AdminPrimitives.tsx';
+import { AdminAlert, AdminBadge, AdminButton, AdminPageHeader, AdminSubPanel } from '../../components/AdminPrimitives.tsx';
 
 interface SearchIndexToolsPanelProps {
   csrfToken: string | null;
@@ -88,37 +88,35 @@ export const SearchIndexToolsPanel: React.FC<SearchIndexToolsPanelProps> = ({
 
   return (
     <section className="min-w-0 space-y-5" data-testid="search-index-tools-panel">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <p className="text-xs font-semibold uppercase tracking-widest text-od-accent">{__("Utilities")}</p>
-          <h2 className="mt-1 text-2xl font-bold tracking-tight text-zinc-950">{__("Search index")}</h2>
-          <p className="mt-1 text-sm text-zinc-600">
-            {__("Inspect SQLite FTS5 coverage across published public entries and rebuild the index on demand.")}
-          </p>
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <AdminButton
-            variant="secondary"
-            size="sm"
-            loading={loading}
-            disabled={reindexing}
-            onClick={() => { void loadStatus(); }}
-            data-testid="search-index-refresh-btn"
-          >
-            {__("Refresh")}
-          </AdminButton>
-          <AdminButton
-            variant="primary"
-            size="sm"
-            loading={reindexing}
-            disabled={loading || !status || !csrfToken || Boolean(status?.maintenance_active)}
-            onClick={() => { void handleReindex(); }}
-            data-testid="search-index-rebuild-btn"
-          >
-            {reindexing ? __("Rebuilding search index...") : __("Rebuild search index")}
-          </AdminButton>
-        </div>
-      </div>
+      <AdminPageHeader
+        eyebrow={__('Utilities')}
+        title={__('Search index')}
+        description={__('Inspect SQLite FTS5 coverage across published public entries and rebuild the index on demand.')}
+        actions={
+          <>
+            <AdminButton
+              variant="secondary"
+              size="sm"
+              loading={loading}
+              disabled={reindexing}
+              onClick={() => { void loadStatus(); }}
+              data-testid="search-index-refresh-btn"
+            >
+              {__('Refresh')}
+            </AdminButton>
+            <AdminButton
+              variant="primary"
+              size="sm"
+              loading={reindexing}
+              disabled={loading || !status || !csrfToken || Boolean(status?.maintenance_active)}
+              onClick={() => { void handleReindex(); }}
+              data-testid="search-index-rebuild-btn"
+            >
+              {reindexing ? __('Rebuilding search index...') : __('Rebuild search index')}
+            </AdminButton>
+          </>
+        }
+      />
 
       {loading && <p role="status" className="text-sm text-zinc-500">{__("Loading search index status…")}</p>}
       {notice && (
@@ -139,31 +137,31 @@ export const SearchIndexToolsPanel: React.FC<SearchIndexToolsPanelProps> = ({
 
       {status && (
         <dl className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-          <div className="flex flex-col justify-between rounded-xl border border-zinc-200 bg-zinc-50 p-3.5">
-            <dt className="text-xs font-medium text-zinc-600">{__("Indexed documents")}</dt>
+          <AdminSubPanel className="flex flex-col justify-between p-3.5">
+            <dt className="text-xs font-medium text-zinc-600">{__('Indexed documents')}</dt>
             <dd className="ml-0 mt-1 text-2xl font-semibold tabular-nums text-zinc-950" data-testid="search-indexed-count">
               {status.indexed_documents}
             </dd>
-          </div>
-          <div className="flex flex-col justify-between rounded-xl border border-zinc-200 bg-zinc-50 p-3.5">
-            <dt className="text-xs font-medium text-zinc-600">{__("Eligible published entries")}</dt>
+          </AdminSubPanel>
+          <AdminSubPanel className="flex flex-col justify-between p-3.5">
+            <dt className="text-xs font-medium text-zinc-600">{__('Eligible published entries')}</dt>
             <dd className="ml-0 mt-1 text-2xl font-semibold tabular-nums text-zinc-950" data-testid="search-eligible-count">
               {status.eligible_published_entries}
             </dd>
-          </div>
-          <div className="flex flex-col justify-between rounded-xl border border-zinc-200 bg-zinc-50 p-3.5">
-            <dt className="text-xs font-medium text-zinc-600">{__("Status")}</dt>
+          </AdminSubPanel>
+          <AdminSubPanel className="flex flex-col justify-between p-3.5">
+            <dt className="text-xs font-medium text-zinc-600">{__('Status')}</dt>
             <dd className="ml-0 mt-2" data-testid="search-sync-badge">
               <AdminBadge tone={status.in_sync ? 'success' : 'warning'}>
-                {status.in_sync ? __("In sync") : __("Out of sync")}
+                {status.in_sync ? __('In sync') : __('Out of sync')}
               </AdminBadge>
             </dd>
-          </div>
+          </AdminSubPanel>
         </dl>
       )}
 
-      <div className="space-y-2 rounded-xl border border-zinc-200 bg-zinc-50/50 p-4">
-        <h3 className="text-sm font-semibold text-zinc-950">{__("Last reindex job")}</h3>
+      <AdminSubPanel className="space-y-2">
+        <h3 className="text-sm font-semibold text-zinc-950">{__('Last reindex job')}</h3>
         {status?.last_job ? (
           <div className="space-y-1.5 text-sm text-zinc-700" data-testid="search-last-job">
             <div className="flex flex-wrap items-center gap-2">
@@ -177,7 +175,7 @@ export const SearchIndexToolsPanel: React.FC<SearchIndexToolsPanelProps> = ({
             </div>
             {status.last_job.finished_at && (
               <p className="text-xs text-zinc-500">
-                {__("Finished at: {{time}}", { time: formatMediaDate(status.last_job.finished_at) })}
+                {__('Finished at: {{time}}', { time: formatMediaDate(status.last_job.finished_at) })}
               </p>
             )}
             {status.last_job.error_message && (
@@ -185,9 +183,9 @@ export const SearchIndexToolsPanel: React.FC<SearchIndexToolsPanelProps> = ({
             )}
           </div>
         ) : (
-          <p className="text-sm text-zinc-500">{__("No reindex jobs recorded yet.")}</p>
+          <p className="text-sm text-zinc-500">{__('No reindex jobs recorded yet.')}</p>
         )}
-      </div>
+      </AdminSubPanel>
     </section>
   );
 };

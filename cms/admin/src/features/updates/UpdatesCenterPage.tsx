@@ -235,17 +235,19 @@ export const UpdatesCenterPage: React.FC<UpdatesCenterPageProps> = ({
     }
   };
 
-  const handleTogglePackageAutoUpdate = (item: PackageUpdateItemDto, enabled: boolean) => {
-    if (!draftPolicy) return;
+  const handleTogglePackageAutoUpdate = async (item: PackageUpdateItemDto, enabled: boolean) => {
+    if (!data || !csrfToken) return;
     const key = `${item.kind}:${item.package_id}`;
-    const set = new Set(draftPolicy.auto_update_packages);
+    const set = new Set(data.policy.auto_update_packages);
     if (enabled) set.add(key);
     else set.delete(key);
-    const nextPolicy: UpdatesPolicyV1 = {
-      ...draftPolicy,
-      auto_update_packages: Array.from(set).sort(),
+    const nextPackages = Array.from(set).sort();
+    const nextSavedPolicy: UpdatesPolicyV1 = {
+      ...data.policy,
+      auto_update_packages: nextPackages,
     };
-    setDraftPolicy(nextPolicy);
+    const previousData = data;
+    setDraftPolicy((prev) => (prev ? { ...prev, auto_update_packages: nextPackages } : nextSavedPolicy));
     setData((prev) =>
       prev
         ? {
@@ -258,17 +260,37 @@ export const UpdatesCenterPage: React.FC<UpdatesCenterPageProps> = ({
           }
         : prev,
     );
-    void handleSavePolicy(nextPolicy);
+    setBusy(true);
+    setError('');
+    setNotice('');
+    try {
+      const saved = await saveUpdatesPolicy(nextSavedPolicy, csrfToken);
+      setData((prev) => (prev ? { ...prev, policy: saved } : prev));
+      setDraftPolicy((prev) =>
+        prev ? { ...prev, auto_update_packages: saved.auto_update_packages } : saved,
+      );
+      setNotice(__('Update policy saved.'));
+      invalidateUpdatesSummaryCache();
+    } catch (cause) {
+      setData(previousData);
+      setDraftPolicy((prev) =>
+        prev ? { ...prev, auto_update_packages: previousData.policy.auto_update_packages } : previousData.policy,
+      );
+      setError(cause instanceof Error ? cause.message : __('Could not save update policy.'));
+    } finally {
+      setBusy(false);
+    }
   };
 
   const errorText = error;
   const noticeText = notice;
   const degradedText = data?.degraded_error ?? '';
+  const policyDirty = Boolean(data && draftPolicy && draftPolicy.check_enabled !== data.policy.check_enabled);
 
   return (
     <section className="space-y-4" data-testid="updates-center-page">
       <AdminPageHeader
-        eyebrow={__('System utilities')}
+        eyebrow={__('Utilities')}
         title={__('Official Updates')}
         description={__('Review verified OpenDash Core release notices, update official themes and plugins, or roll back safely.')}
         actions={
@@ -311,12 +333,16 @@ export const UpdatesCenterPage: React.FC<UpdatesCenterPageProps> = ({
           <UpdatePolicyCard
             policy={draftPolicy}
             state={data.state}
+            dirty={policyDirty}
             busy={busy}
             readOnly={data.safe_mode || !csrfToken}
             onChangeCheckEnabled={(checked) =>
               setDraftPolicy((prev) => (prev ? { ...prev, check_enabled: checked } : prev))
             }
-            onSavePolicy={() => void handleSavePolicy(draftPolicy)}
+            onDiscardPolicy={() =>
+              setDraftPolicy((prev) => (prev ? { ...prev, check_enabled: data.policy.check_enabled } : prev))
+            }
+            onSavePolicy={() => void handleSavePolicy({ ...data.policy, check_enabled: draftPolicy.check_enabled })}
           />
           <PackageUpdatesList
             packages={data.packages}
@@ -332,7 +358,7 @@ export const UpdatesCenterPage: React.FC<UpdatesCenterPageProps> = ({
                 overwriteChecked: false,
               })
             }
-            onToggleAutoUpdate={handleTogglePackageAutoUpdate}
+            onToggleAutoUpdate={(item, enabled) => void handleTogglePackageAutoUpdate(item, enabled)}
           />
         </div>
       ) : null}

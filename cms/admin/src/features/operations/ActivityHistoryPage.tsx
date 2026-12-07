@@ -1,9 +1,17 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { listActivityLogs, type ActivityLogItem } from '../../api/activity.ts';
-import { AdminBadge, AdminButton } from '../../components/AdminPrimitives.tsx';
+import {
+  ADMIN_TOOLBAR_INPUT_CLASS,
+  ADMIN_TOOLBAR_SELECT_CLASS,
+  AdminBadge,
+  AdminButton,
+  AdminEmptyState,
+  AdminPageHeader,
+} from '../../components/AdminPrimitives.tsx';
 import { useI18n } from '../../i18n/index.tsx';
 import { formatSiteDateTime } from '../../i18n/format.ts';
 import { describeActivityAction, targetHrefForActivity } from '../dashboard/DashboardActivityCard.tsx';
+import { useOperationsSearch } from './useOperationsSearch.ts';
 
 interface ActivityHistoryPageProps {
   onApiError: (error: unknown, fallback: string) => void;
@@ -19,6 +27,7 @@ export const ActivityHistoryPage: React.FC<ActivityHistoryPageProps> = ({ onApiE
   const [actorType, setActorType] = useState('');
   const [category, setCategory] = useState('');
   const [q, setQ] = useState('');
+  const debouncedQ = useOperationsSearch(q);
   const [loading, setLoading] = useState(false);
 
   const load = useCallback(
@@ -31,7 +40,7 @@ export const ActivityHistoryPage: React.FC<ActivityHistoryPageProps> = ({ onApiE
             offset,
             actor_type: actorType || undefined,
             category: category || undefined,
-            q: q.trim() || undefined,
+            q: debouncedQ || undefined,
           },
           signal,
         );
@@ -47,7 +56,7 @@ export const ActivityHistoryPage: React.FC<ActivityHistoryPageProps> = ({ onApiE
         if (!signal?.aborted) setLoading(false);
       }
     },
-    [offset, actorType, category, q, onApiError, __],
+    [offset, actorType, category, debouncedQ, onApiError, __],
   );
 
   useEffect(() => {
@@ -58,44 +67,48 @@ export const ActivityHistoryPage: React.FC<ActivityHistoryPageProps> = ({ onApiE
 
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
   const currentPage = Math.floor(offset / PAGE_SIZE) + 1;
+  const hasActiveFilters = Boolean(q || actorType || category);
+
+  const resetFilters = () => {
+    setOffset(0);
+    setQ('');
+    setActorType('');
+    setCategory('');
+  };
 
   return (
     <section className="space-y-4" aria-labelledby="activity-history-heading">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <p className="text-xs font-semibold uppercase tracking-widest text-od-accent">{__('Utilities')}</p>
-          <h2 id="activity-history-heading" className="mt-1 text-2xl font-bold tracking-tight text-zinc-950">
-            {__('Activity History')}
-          </h2>
-          <p className="mt-1 text-sm text-zinc-600">
-            {__('Audit log of User sign-ins, content edits, and AI Agent actions (retained 90 days / 10,000 entries).')}
-          </p>
-        </div>
-        <AdminButton variant="secondary" size="sm" loading={loading} onClick={() => void load()}>
-          {__('Refresh')}
-        </AdminButton>
-      </div>
+      <AdminPageHeader
+        eyebrow={__('Utilities')}
+        title={__('Activity History')}
+        description={__('Audit log of User sign-ins, content edits, and AI Agent actions (retained 90 days / 10,000 entries).')}
+        actions={
+          <AdminButton variant="secondary" size="sm" loading={loading} onClick={() => void load()}>
+            {__('Refresh')}
+          </AdminButton>
+        }
+      />
 
       <div className="flex flex-wrap items-center gap-2">
         <input
           type="search"
+          className={ADMIN_TOOLBAR_INPUT_CLASS}
           value={q}
+          placeholder={__('Search user, action, or title...')}
+          aria-label={__('Search activity')}
           onChange={(e) => {
             setOffset(0);
             setQ(e.target.value);
           }}
-          placeholder={__('Search user, action, or title...')}
-          aria-label={__('Search activity')}
-          className="h-9 w-full rounded-md border border-zinc-300 bg-white px-3 text-sm text-zinc-900 placeholder:text-zinc-400 focus:border-od-accent focus:outline-none sm:w-64"
         />
         <select
+          className={ADMIN_TOOLBAR_SELECT_CLASS}
           value={actorType}
+          aria-label={__('Filter by actor')}
           onChange={(e) => {
             setOffset(0);
             setActorType(e.target.value);
           }}
-          aria-label={__('Filter by actor')}
-          className="h-9 rounded-md border border-zinc-300 bg-white px-2.5 text-sm text-zinc-900 focus:border-od-accent focus:outline-none"
         >
           <option value="">{__('All actors')}</option>
           <option value="user">{__('User')}</option>
@@ -103,13 +116,13 @@ export const ActivityHistoryPage: React.FC<ActivityHistoryPageProps> = ({ onApiE
           <option value="anonymous">{__('Anonymous')}</option>
         </select>
         <select
+          className={ADMIN_TOOLBAR_SELECT_CLASS}
           value={category}
+          aria-label={__('Filter by category')}
           onChange={(e) => {
             setOffset(0);
             setCategory(e.target.value);
           }}
-          aria-label={__('Filter by category')}
-          className="h-9 rounded-md border border-zinc-300 bg-white px-2.5 text-sm text-zinc-900 focus:border-od-accent focus:outline-none"
         >
           <option value="">{__('All categories')}</option>
           <option value="auth">{__('Access')}</option>
@@ -119,12 +132,25 @@ export const ActivityHistoryPage: React.FC<ActivityHistoryPageProps> = ({ onApiE
           <option value="settings">{__('Settings')}</option>
           <option value="system">{__('System')}</option>
         </select>
+        {hasActiveFilters && (
+          <AdminButton variant="ghost" size="sm" onClick={resetFilters} data-testid="activity-reset-filters-btn">
+            {__('Reset filters')}
+          </AdminButton>
+        )}
       </div>
 
       {items.length === 0 ? (
-        <div className="rounded-xl border border-dashed border-zinc-200 bg-zinc-50/50 px-4 py-10 text-center text-sm text-zinc-500">
-          {loading ? __('Loading…') : __('No activity recorded yet.')}
-        </div>
+        <AdminEmptyState
+          action={
+            hasActiveFilters ? (
+              <AdminButton variant="secondary" size="sm" onClick={resetFilters}>
+                {__('Reset filters')}
+              </AdminButton>
+            ) : undefined
+          }
+        >
+          {loading ? __('Loading…') : hasActiveFilters ? __('No activity matches the active filters.') : __('No activity recorded yet.')}
+        </AdminEmptyState>
       ) : (
         <div className="w-full overflow-x-auto rounded-xl border border-zinc-200 bg-white">
           <table className="w-full min-w-[680px] text-left text-xs">
@@ -179,7 +205,7 @@ export const ActivityHistoryPage: React.FC<ActivityHistoryPageProps> = ({ onApiE
                       )}
                     </td>
                     <td className="px-3 py-2">
-                      <AdminBadge tone={item.outcome === 'ok' ? 'success' : 'warning'}>
+                      <AdminBadge tone={item.http_status >= 500 ? 'danger' : item.outcome === 'ok' ? 'success' : 'warning'}>
                         {String(item.http_status)}
                       </AdminBadge>
                     </td>
@@ -191,7 +217,7 @@ export const ActivityHistoryPage: React.FC<ActivityHistoryPageProps> = ({ onApiE
         </div>
       )}
 
-      <div className="flex items-center justify-between text-xs text-zinc-600">
+      <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-zinc-600">
         <span>
           {__('Page')} {currentPage} / {totalPages} ({total})
         </span>
