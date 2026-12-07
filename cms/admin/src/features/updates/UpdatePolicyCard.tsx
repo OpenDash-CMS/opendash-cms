@@ -4,6 +4,7 @@ import {
   ADMIN_CHECKBOX_CLASS,
   AdminBadge,
   AdminButton,
+  AdminSubPanel,
 } from '../../components/AdminPrimitives.tsx';
 import { formatSiteDate } from '../../i18n/format.ts';
 import { useI18n } from '../../i18n/index.tsx';
@@ -11,18 +12,22 @@ import { useI18n } from '../../i18n/index.tsx';
 interface UpdatePolicyCardProps {
   policy: UpdatesPolicyV1;
   state: UpdatesStateView;
+  dirty: boolean;
   busy: boolean;
   readOnly: boolean;
   onChangeCheckEnabled: (checked: boolean) => void;
+  onDiscardPolicy: () => void;
   onSavePolicy: () => void;
 }
 
 export const UpdatePolicyCard: React.FC<UpdatePolicyCardProps> = ({
   policy,
   state,
+  dirty,
   busy,
   readOnly,
   onChangeCheckEnabled,
+  onDiscardPolicy,
   onSavePolicy,
 }) => {
   const { __ } = useI18n();
@@ -32,8 +37,8 @@ export const UpdatePolicyCard: React.FC<UpdatePolicyCardProps> = ({
   const errorText = state.last_error;
 
   return (
-    <section
-      className="rounded-xl border border-zinc-200 bg-white p-4"
+    <AdminSubPanel
+      as="section"
       aria-labelledby="updates-policy-heading"
       data-testid="updates-policy-card"
     >
@@ -63,27 +68,38 @@ export const UpdatePolicyCard: React.FC<UpdatePolicyCardProps> = ({
           </p>
         </div>
 
-        <AdminButton
-          variant="primary"
-          size="sm"
-          loading={busy}
-          disabled={readOnly || busy}
-          onClick={onSavePolicy}
-          data-testid="updates-save-policy-btn"
-        >
-          {__('Save update policy')}
-        </AdminButton>
+        <div className="flex flex-wrap items-center gap-2">
+          <AdminButton
+            variant="secondary"
+            size="sm"
+            disabled={readOnly || busy || !dirty}
+            onClick={onDiscardPolicy}
+            data-testid="updates-discard-policy-btn"
+          >
+            {__('Discard')}
+          </AdminButton>
+          <AdminButton
+            variant="primary"
+            size="sm"
+            loading={busy}
+            disabled={readOnly || busy || !dirty}
+            onClick={onSavePolicy}
+            data-testid="updates-save-policy-btn"
+          >
+            {__('Save update policy')}
+          </AdminButton>
+        </div>
       </div>
 
-      <div className="mt-3 flex items-start gap-2.5 border-t border-zinc-100 pt-3">
+      <div className="mt-3 flex items-start gap-2.5 border-t border-zinc-200/80 pt-3">
         <input
           id="updates-check-enabled"
           type="checkbox"
           className={ADMIN_CHECKBOX_CLASS}
           checked={policy.check_enabled}
           disabled={readOnly || busy}
-          onChange={(e) => onChangeCheckEnabled(e.target.checked)}
           data-testid="updates-check-enabled-checkbox"
+          onChange={(e) => onChangeCheckEnabled(e.target.checked)}
         />
         <label htmlFor="updates-check-enabled" className="text-sm text-zinc-800">
           {__('Automatically check the Official OpenDash feed and apply safe patch/minor updates for opted-in packages.')}
@@ -95,6 +111,6 @@ export const UpdatePolicyCard: React.FC<UpdatePolicyCardProps> = ({
           {__('Last feed check error:')} {errorText}
         </p>
       )}
-    </section>
+    </AdminSubPanel>
   );
 };

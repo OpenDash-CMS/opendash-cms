@@ -83,6 +83,7 @@ def run(binary, artifacts):
                 assert page.get_by_test_id("themes-panel").get_by_text("SHA", exact=False).count() == 0
                 page.screenshot(path=str(artifacts / "theme-cards.png"))
                 checks["theme_cards_metadata"] = "PASS"
+                page.get_by_test_id("themes-workspace-tabs-import").click()
                 page.get_by_role("button", name="Preview (dry run)", exact=True).click()
                 expect(page.get_by_test_id("theme-import-plan-items")).to_be_visible()
                 assert page.get_by_test_id("theme-import-plan-items").locator("tbody tr").count() > 0

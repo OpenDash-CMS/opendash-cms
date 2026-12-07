@@ -11,8 +11,19 @@ import {
   type BackupListResponse,
   type OperationJob,
 } from '../../api/operations.ts';
-import { AdminAlert, AdminButton } from '../../components/AdminPrimitives.tsx';
+import {
+  ADMIN_CONTROL_CLASS,
+  AdminAlert,
+  AdminButton,
+  AdminEmptyState,
+  AdminSubPanel,
+} from '../../components/AdminPrimitives.tsx';
 import { ConfirmDialog } from '../../components/ConfirmDialog.tsx';
+import { enumLabel } from '../../i18n/enumLabels.ts';
+
+export function isBackupPassphraseLengthValid(passphrase: string): boolean {
+  return passphrase.length >= 16 && passphrase.length <= 128;
+}
 
 interface BackupsPanelProps {
   csrfToken: string | null;
@@ -88,6 +99,10 @@ export function BackupsPanel({ csrfToken, onApiError }: BackupsPanelProps) {
       setErrorMessage(__("Missing session CSRF token."));
       return;
     }
+    if (!isBackupPassphraseLengthValid(passphrase)) {
+      setErrorMessage(__("Encryption passphrase must be between 16 and 128 characters."));
+      return;
+    }
     if (passphrase !== confirmPassphrase) {
       setErrorMessage(__("The confirmation password does not match."));
       return;
@@ -160,52 +175,64 @@ export function BackupsPanel({ csrfToken, onApiError }: BackupsPanelProps) {
         <AdminButton variant="secondary" size="sm" onClick={() => void refresh()} loading={loading} disabled={busy}>{__("Refresh")}</AdminButton>
       </div>
 
+      <AdminSubPanel as="div">
       <form onSubmit={handleCreateBackup} className="flex max-w-xl flex-col gap-3">
         <label className="flex flex-col gap-1 text-sm font-medium text-zinc-800">
           <span>{__("Encryption passphrase (16–128 characters, not stored on the server)")}</span>
           <input
             type="password"
-            className="h-9 w-full rounded-md border border-zinc-300 bg-white px-3 text-sm font-normal text-zinc-900 focus:border-od-accent focus:outline-none"
+            className={`${ADMIN_CONTROL_CLASS} font-normal`}
             value={passphrase}
-            onChange={(e) => setPassphrase(e.target.value)}
+            minLength={16}
+            maxLength={128}
             autoComplete="new-password"
             required
+            onChange={(e) => setPassphrase(e.target.value)}
           />
         </label>
         <label className="flex flex-col gap-1 text-sm font-medium text-zinc-800">
           <span>{__("Confirm encryption passphrase")}</span>
           <input
             type="password"
-            className="h-9 w-full rounded-md border border-zinc-300 bg-white px-3 text-sm font-normal text-zinc-900 focus:border-od-accent focus:outline-none"
+            className={`${ADMIN_CONTROL_CLASS} font-normal`}
             value={confirmPassphrase}
-            onChange={(e) => setConfirmPassphrase(e.target.value)}
+            minLength={16}
+            maxLength={128}
             autoComplete="new-password"
             required
+            onChange={(e) => setConfirmPassphrase(e.target.value)}
           />
         </label>
         <label className="flex flex-col gap-1 text-sm font-medium text-zinc-800">
           <span>{__("Note (optional)")}</span>
           <input
             type="text"
-            className="h-9 w-full rounded-md border border-zinc-300 bg-white px-3 text-sm font-normal text-zinc-900 focus:border-od-accent focus:outline-none"
+            className={`${ADMIN_CONTROL_CLASS} font-normal`}
             value={reason}
-            onChange={(e) => setReason(e.target.value)}
             placeholder={__("Example: Before upgrading the theme")}
+            onChange={(e) => setReason(e.target.value)}
           />
         </label>
         <div className="flex flex-wrap items-center gap-2 pt-1">
           <AdminButton type="submit" variant="primary" loading={busy} disabled={Boolean(activeJob)}>{__("Create encrypted backup")}</AdminButton>
           {activeJob && (activeJob.state === 'queued' || activeJob.state === 'running') && (
             <AdminButton variant="danger" onClick={handleCancel} disabled={busy}>
-              {__("Cancel job ({{state}})", { state: activeJob.state })}
+              {__("Cancel job ({{state}})", { state: enumLabel(activeJob.state) })}
             </AdminButton>
           )}
         </div>
       </form>
+      </AdminSubPanel>
 
       {loading && <p role="status" className="text-sm text-zinc-500">{__("Loading backups…")}</p>}
       {errorMessage && <AdminAlert tone="error">{errorMessage}</AdminAlert>}
       {notice && <AdminAlert tone="info">{notice}</AdminAlert>}
+
+      {!loading && data && data.artifacts.length === 0 && (
+        <AdminEmptyState data-testid="backups-empty-state">
+          {__('No backup packages created yet.')}
+        </AdminEmptyState>
+      )}
 
       {data && data.artifacts.length > 0 && (
         <div className="overflow-x-auto rounded-xl border border-zinc-200 bg-white">

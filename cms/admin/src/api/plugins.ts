@@ -366,3 +366,60 @@ export function savePluginSettings(
     },
   );
 }
+
+export interface PluginCronRunRecord {
+  job_id: string;
+  schedule: string;
+  description: string | null;
+  last_run_at: string | null;
+  next_run_at: string | null;
+  last_status: string;
+  last_error: string | null;
+}
+
+export interface PluginJobRecord {
+  id: string;
+  plugin_id: string;
+  job_name: string;
+  idempotency_key: string | null;
+  payload_json: string;
+  enqueued_by_principal: string;
+  status: 'pending' | 'running' | 'succeeded' | 'failed' | string;
+  attempts: number;
+  max_attempts: number;
+  available_at: string;
+  locked_at: string | null;
+  last_error: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export function getPluginCronRuns(
+  pluginId: string,
+  signal?: AbortSignal,
+): Promise<{ items: PluginCronRunRecord[] }> {
+  return requestJson<{ items: PluginCronRunRecord[] }>(
+    `/api/admin/plugins/${encodeURIComponent(pluginId)}/cron`,
+    {
+      method: 'GET',
+      signal,
+      defaultErrorMessage: __("Could not load plugin scheduled cron status."),
+    },
+  );
+}
+
+export function getPluginJobs(
+  pluginId: string,
+  status?: string,
+  signal?: AbortSignal,
+): Promise<{ items: PluginJobRecord[] }> {
+  const query = status ? `?status=${encodeURIComponent(status)}` : '';
+  return requestJson<{ items: PluginJobRecord[] }>(
+    `/api/admin/plugins/${encodeURIComponent(pluginId)}/jobs${query}`,
+    {
+      method: 'GET',
+      signal,
+      defaultErrorMessage: __("Could not load plugin background jobs."),
+    },
+  );
+}

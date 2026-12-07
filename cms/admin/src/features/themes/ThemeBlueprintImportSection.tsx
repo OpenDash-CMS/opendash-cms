@@ -293,7 +293,7 @@ export const ThemeBlueprintImportSection: React.FC<ThemeBlueprintImportSectionPr
 
       {previewReport && !applyReport && (
         <div
-          className="space-y-3 rounded-lg border border-zinc-200 bg-white p-3.5 text-xs text-zinc-700"
+          className="space-y-3 rounded-lg border border-zinc-200 bg-zinc-50/70 p-3.5 text-xs text-zinc-700"
           data-testid="blueprint-dry-run-summary"
         >
           <div className="flex flex-wrap items-center justify-between gap-2">
@@ -309,7 +309,7 @@ export const ThemeBlueprintImportSection: React.FC<ThemeBlueprintImportSectionPr
             {countItems.map(({ key, label, count }) => (
               <div
                 key={key}
-                className="flex items-center justify-between rounded-md border border-zinc-100 bg-zinc-50/70 px-2.5 py-1.5"
+                className="flex items-center justify-between rounded-md border border-zinc-200/80 bg-zinc-100/70 px-2.5 py-1.5"
               >
                 <dt className="truncate text-zinc-600">{label}</dt>
                 <dd className="ml-2 font-mono font-semibold text-zinc-950">{count}</dd>

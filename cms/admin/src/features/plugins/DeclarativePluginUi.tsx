@@ -3,7 +3,7 @@ import { displayMetadata } from '../../i18n/metadata.ts';
 import { __, useI18n } from '../../i18n/index.tsx';
 import React, { useEffect, useRef, useState } from 'react';
 import { ApiClientError } from '../../api/client.ts';
-import { AdminAlert, AdminButton, AdminTabs } from '../../components/AdminPrimitives.tsx';
+import { AdminAlert, AdminButton, AdminSubPanel, AdminTabs } from '../../components/AdminPrimitives.tsx';
 import { getPluginUiSchema, invokePluginAction } from '../../api/plugins.ts';
 import type { PluginLifecycleConfirmation as PluginLifecycleConfirmationDto } from '../../types.ts';
 import {
@@ -26,6 +26,7 @@ interface DeclarativePluginUiProps {
   pluginId: string;
   routeId?: string;
   initialScreenId?: string;
+  embedded?: boolean;
   csrfToken: string | null;
   onUnauthorized: () => void;
 }
@@ -36,6 +37,7 @@ export const DeclarativePluginUi: React.FC<DeclarativePluginUiProps> = ({
   pluginId,
   routeId,
   initialScreenId,
+  embedded = false,
   csrfToken,
   onUnauthorized,
 }) => {
@@ -274,14 +276,16 @@ export const DeclarativePluginUi: React.FC<DeclarativePluginUiProps> = ({
   };
 
   return (
-    <section aria-label={__("Declarative plugin UI")} className="mt-4 space-y-3 rounded-xl border border-zinc-200 bg-white p-4">
-      <h3 className="text-sm font-semibold text-zinc-950">
-        {__("Declarative UI ({{pluginId}})", { pluginId: schema.plugin_id })}
-      </h3>
+    <AdminSubPanel as="section" aria-label={__("Declarative plugin UI")} className={embedded ? 'space-y-3' : 'mt-4 space-y-3'}>
+      {!embedded && (
+        <h3 className="text-sm font-semibold text-zinc-950">
+          {__("Declarative UI ({{pluginId}})", { pluginId: schema.plugin_id })}
+        </h3>
+      )}
       {schema.screens.length > 1 && (
         <AdminTabs tabs={displaySchema.screens.map(scr => ({ id: scr.id, label: scr.title }))}
           activeId={activeScreen.id} onChange={setActiveScreenId} ariaLabel={__("Plugin screens")}
-          idPrefix={`plugin-${pluginId}`} />
+          idPrefix={`plugin-${pluginId}`} wrap />
       )}
       <div className="space-y-3">{activeScreen.nodes.map(node => renderNode(node, 'default'))}</div>
       {pendingConfirmation && (
@@ -315,6 +319,6 @@ export const DeclarativePluginUi: React.FC<DeclarativePluginUiProps> = ({
       {actionResult && (
         <AdminAlert tone="success">{actionResult}</AdminAlert>
       )}
-    </section>
+    </AdminSubPanel>
   );
 };

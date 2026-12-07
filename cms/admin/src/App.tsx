@@ -20,6 +20,7 @@ import * as api from './api/index.ts';
 import { getHealth } from './api/client.ts';
 import { syncDevManifest } from './api/themes.ts';
 import { AdminShell, isRouteAllowed, parseAdminRoute, type ParsedRoute } from './shell/AdminShell.tsx';
+import { recordStudioOriginRoute } from './shell/router.ts';
 import {
   getEffectiveContentTypeTaxonomies,
   listContentTypes,
@@ -216,6 +217,7 @@ const AppContent: React.FC = () => {
     const next = { ...requested, rawHash: hash };
     acceptedHashRef.current = hash;
     routeRef.current = next;
+    recordStudioOriginRoute(next);
     setRoute(next);
     setStatusMessage(''); setIsError(false); setStatusErrorCode(null);
     if (requested.view === 'content-structure' && requested.sub === 'content-types' && requested.typeKey) {
@@ -666,6 +668,7 @@ const AppContent: React.FC = () => {
             />
           : <ThemesPanel
               mode={route.view === 'themes' && route.sub === 'install' ? 'install' : 'list'}
+              initialTab={route.tab}
               csrfToken={csrfToken} devTheme={devTheme} themeRevision={themeRevision} onApiError={handleApiError}
               onInstalled={() => setThemeRevision(v => v + 1)} onActivated={() => setThemeRevision(v => v + 1)}
               onBlueprintApplied={() => { setThemeRevision(v => v + 1); void Promise.all([loadCptTypes(), loadLocales(), loadPluginPages()]); }}

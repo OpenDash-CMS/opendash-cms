@@ -12,7 +12,13 @@ import {
   type OperationJob,
   type RecoveryStatus,
 } from '../../api/operations.ts';
-import { AdminAlert, AdminBadge, AdminButton } from '../../components/AdminPrimitives.tsx';
+import {
+  ADMIN_CONTROL_CLASS,
+  AdminAlert,
+  AdminBadge,
+  AdminButton,
+  AdminSubPanel,
+} from '../../components/AdminPrimitives.tsx';
 import { UploadFileButton } from '../../components/UploadFileButton.tsx';
 
 interface RestorePanelProps {
@@ -187,10 +193,11 @@ export const RestorePanel: React.FC<RestorePanelProps> = ({ csrfToken, onApiErro
               <span>{__("Administrator password")}</span>
               <input
                 type="password"
-                value={adminPassword} disabled={busy}
-                onChange={(e) => setAdminPassword(e.target.value)}
-                className="h-9 w-full rounded-md border border-zinc-300 bg-white px-3 text-sm text-zinc-900 focus:border-od-accent focus:outline-none"
+                className={ADMIN_CONTROL_CLASS}
+                value={adminPassword}
+                disabled={busy}
                 placeholder={__("Enter the current administrator password")}
+                onChange={(e) => setAdminPassword(e.target.value)}
               />
             </label>
             <AdminButton type="submit" variant="primary" disabled={locked}>{__("Unlock safe mode")}</AdminButton>
@@ -198,7 +205,8 @@ export const RestorePanel: React.FC<RestorePanelProps> = ({ csrfToken, onApiErro
         </form>
       )}
 
-      <form onSubmit={handleRestoreUploadAndRun} className="max-w-2xl space-y-4 rounded-xl border border-zinc-200 bg-zinc-50/50 p-4">
+      <AdminSubPanel as="div" className="max-w-2xl">
+      <form onSubmit={handleRestoreUploadAndRun} className="space-y-4">
         <div className="text-sm font-semibold text-zinc-900">{__("Restore from .odbackup.age package")}</div>
         <fieldset disabled={locked} className="m-0 flex flex-wrap gap-3 border-0 p-0 text-sm" aria-label={__("Backup source")}>
           <label
@@ -212,9 +220,9 @@ export const RestorePanel: React.FC<RestorePanelProps> = ({ csrfToken, onApiErro
               type="radio"
               name="restore-source"
               value="server"
+              className="h-4 w-4 shrink-0 border-zinc-300 accent-od-accent"
               checked={source === 'server'}
               onChange={() => setSource('server')}
-              className="h-4 w-4 shrink-0 border-zinc-300 accent-od-accent"
             />
             <span>{__("Server backup")}</span>
           </label>
@@ -229,9 +237,9 @@ export const RestorePanel: React.FC<RestorePanelProps> = ({ csrfToken, onApiErro
               type="radio"
               name="restore-source"
               value="upload"
+              className="h-4 w-4 shrink-0 border-zinc-300 accent-od-accent"
               checked={source === 'upload'}
               onChange={() => setSource('upload')}
-              className="h-4 w-4 shrink-0 border-zinc-300 accent-od-accent"
             />
             <span>{__("Upload file")}</span>
           </label>
@@ -240,7 +248,7 @@ export const RestorePanel: React.FC<RestorePanelProps> = ({ csrfToken, onApiErro
           <label className="flex flex-col gap-1 text-xs font-medium text-zinc-700">
             <span>{__("Choose a server backup")}</span>
             <select
-              className="h-9 w-full rounded-md border border-zinc-300 bg-white px-2.5 text-sm font-normal text-zinc-900 focus:border-od-accent focus:outline-none"
+              className={`${ADMIN_CONTROL_CLASS} font-normal`}
               data-testid="restore-server-artifact"
               disabled={locked || loading}
               value={artifactId}
@@ -277,11 +285,11 @@ export const RestorePanel: React.FC<RestorePanelProps> = ({ csrfToken, onApiErro
             <span>{__("Decryption passphrase")}</span>
             <input
               type="password"
+              className={`${ADMIN_CONTROL_CLASS} font-normal`}
               value={passphrase}
               disabled={locked}
-              onChange={(e) => setPassphrase(e.target.value)}
-              className="h-9 w-full rounded-md border border-zinc-300 bg-white px-3 text-sm font-normal text-zinc-900 focus:border-od-accent focus:outline-none"
               placeholder={__("Backup package passphrase")}
+              onChange={(e) => setPassphrase(e.target.value)}
             />
           </label>
         </div>
@@ -290,11 +298,11 @@ export const RestorePanel: React.FC<RestorePanelProps> = ({ csrfToken, onApiErro
             <span>{__("Note (optional)")}</span>
             <input
               type="text"
+              className={`${ADMIN_CONTROL_CLASS} font-normal`}
               value={reason}
               disabled={locked}
-              onChange={(e) => setReason(e.target.value)}
-              className="h-9 w-full rounded-md border border-zinc-300 bg-white px-3 text-sm font-normal text-zinc-900 focus:border-od-accent focus:outline-none"
               placeholder={__("Example: Test restore to a new directory")}
+              onChange={(e) => setReason(e.target.value)}
             />
           </label>
           <AdminButton
@@ -306,7 +314,17 @@ export const RestorePanel: React.FC<RestorePanelProps> = ({ csrfToken, onApiErro
             {busy ? __("Processing...") : __("Restore backup")}
           </AdminButton>
         </div>
+        {!locked && !loading && (!csrfToken || !passphrase || (source === 'server' ? !artifactId : !selectedFile)) && (
+          <p className="text-xs text-zinc-500" data-testid="restore-submit-hint">
+            {source === 'server' && !artifactId
+              ? __('Select a server backup and enter its decryption passphrase to enable restore.')
+              : source === 'upload' && !selectedFile
+                ? __('Choose an .odbackup.age file and enter its decryption passphrase to enable restore.')
+                : __('Enter the decryption passphrase to enable restore.')}
+          </p>
+        )}
       </form>
+      </AdminSubPanel>
 
       {activeJob && <RestoreJobResult job={activeJob} />}
     </section>

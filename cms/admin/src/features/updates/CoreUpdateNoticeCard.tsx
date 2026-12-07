@@ -1,6 +1,12 @@
 import React, { useEffect, useState } from 'react';
 import type { CoreNoticeDto, DeploymentChannel } from '../../api/updates.ts';
-import { AdminAlert, AdminBadge, AdminButton } from '../../components/AdminPrimitives.tsx';
+import {
+  ADMIN_TOOLBAR_SELECT_CLASS,
+  AdminAlert,
+  AdminBadge,
+  AdminButton,
+  AdminSubPanel,
+} from '../../components/AdminPrimitives.tsx';
 import { formatSiteDate } from '../../i18n/format.ts';
 import { useI18n } from '../../i18n/index.tsx';
 
@@ -46,8 +52,8 @@ export const CoreUpdateNoticeCard: React.FC<CoreUpdateNoticeCardProps> = ({ core
   };
 
   return (
-    <section
-      className="rounded-xl border border-zinc-200 bg-white p-4"
+    <AdminSubPanel
+      as="section"
       aria-labelledby="updates-core-heading"
       data-testid="updates-core-card"
     >
@@ -107,10 +113,10 @@ export const CoreUpdateNoticeCard: React.FC<CoreUpdateNoticeCardProps> = ({ core
           <div className="flex flex-wrap items-center gap-2">
             <select
               id="updates-channel-select"
-              className="h-9 rounded-md border border-zinc-300 bg-white px-2.5 text-sm text-zinc-900 focus:border-od-accent focus:outline-none disabled:bg-zinc-100 disabled:opacity-60"
+              className={ADMIN_TOOLBAR_SELECT_CLASS}
               value={channel}
-              onChange={(e) => setChannel(e.target.value as DeploymentChannel)}
               data-testid="updates-channel-select"
+              onChange={(e) => setChannel(e.target.value as DeploymentChannel)}
             >
               {channelOptions.map((opt) => {
                 const optionText = opt.label;
@@ -139,6 +145,6 @@ export const CoreUpdateNoticeCard: React.FC<CoreUpdateNoticeCardProps> = ({ core
           <code>{commandText}</code>
         </pre>
       </div>
-    </section>
+    </AdminSubPanel>
   );
 };

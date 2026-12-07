@@ -414,24 +414,6 @@
       "recommendation": "Preserve product/package name; translate settings schema labels through trusted package domain separately."
     },
     {
-      "id": "13597a5b6643b46367d294d0",
-      "disposition": "technical",
-      "reason": "This exact package name identifies the installed plugin product in a selector/card/settings heading. It comes from plugin identity, not an arbitrary settings label.",
-      "consumer": "cms/admin/src/features/plugins/PluginsPanel.tsx:400",
-      "kind": "metadata-sink",
-      "source": "settingsTargetPlugin.name",
-      "recommendation": "Preserve product/package name; translate settings schema labels through trusted package domain separately."
-    },
-    {
-      "id": "d9660532eaa58a2fca83724a",
-      "disposition": "technical",
-      "reason": "This exact package name identifies the installed plugin product in a selector/card/settings heading. It comes from plugin identity, not an arbitrary settings label.",
-      "consumer": "cms/admin/src/features/plugins/PluginsPanel.tsx:457",
-      "kind": "metadata-sink",
-      "source": "plugin.name",
-      "recommendation": "Preserve product/package name; translate settings schema labels through trusted package domain separately."
-    },
-    {
       "id": "cd1e106fcd2f0f9d57abc889",
       "disposition": "technical",
       "reason": "Arrow notation separates revision endpoints; it contains no human words.",
@@ -648,30 +630,6 @@
       "consumer": "cms/admin/src/features/settings/ApiTokensPanel.tsx:171",
       "kind": "metadata-sink",
       "source": "tok.name"
-    },
-    {
-      "id": "c35b679b28f05509408e1f68",
-      "disposition": "technical",
-      "reason": "v is the conventional version prefix directly attached to a machine revision/version number in this badge/identity row.",
-      "consumer": "cms/admin/src/features/users/UserAccountModals.tsx:27",
-      "kind": "jsx-text",
-      "source": "(v"
-    },
-    {
-      "id": "2fc47d3784328b231eac27f6",
-      "disposition": "technical",
-      "reason": "v is the conventional version prefix directly attached to a machine revision/version number in this badge/identity row.",
-      "consumer": "cms/admin/src/features/users/UsersPanel.tsx:268",
-      "kind": "jsx-text",
-      "source": "v"
-    },
-    {
-      "id": "4809a3fc975f31049c5b586d",
-      "disposition": "technical",
-      "reason": "v is the conventional version prefix directly attached to a machine revision/version number in this badge/identity row.",
-      "consumer": "cms/admin/src/features/users/UsersPanel.tsx:284",
-      "kind": "jsx-text",
-      "source": "v"
     },
     {
       "id": "96ff3877a5d1ddcc23013784",
@@ -1006,13 +964,6 @@
       "reason": "studio_preview host diagnostic /message is explicitly stamped CoreJson with /error. Raw parser details/snippets remain technical; this sink does not translate guest output.",
       "consumer": "studio_preview -> ApiError.diagnostic -> DiagnosticsBanner",
       "file": "cms/admin/src/builder/DiagnosticsBanner.tsx"
-    },
-    {
-      "id": "009bd60c5bfda5ab33c5b220",
-      "disposition": "typed-boundary",
-      "reason": "Current getThemes package adapter constructs only two wrapped localized availability messages. Legacy parser diagnostics retain technical detail; no arbitrary provider gettext.",
-      "consumer": "api/themes.ts getThemes -> ThemesPanel",
-      "file": "cms/admin/src/features/themes/ThemesPanel.tsx"
     },
     {
       "id": "050796eed363e4a1811690b5",
@@ -6262,6 +6213,43 @@
       "vi": "Hub Publisher is not enabled on this site.",
       "line": null,
       "placeholder_policy": "No format placeholders."
+    },
+    {
+      "id": "0ba3e61d062081bfa7cb40bb",
+      "disposition": "opaque-provider",
+      "reason": "PluginCronJobsSection renders plugin-declared cron job description strings from plugin manifest metadata; preserve provider text verbatim while localizing table headers and status badges.",
+      "consumer": "cms/admin/src/features/plugins/PluginCronJobsSection.tsx:133",
+      "kind": "metadata-sink",
+      "source": "item.description",
+      "recommendation": "Keep plugin-declared cron descriptions literal and translate surrounding table captions separately."
+    },
+    {
+      "id": "9f25d7e30db6cc04e96a58b7",
+      "disposition": "technical",
+      "reason": "This exact package name identifies the installed plugin product in a selector/card/settings heading. It comes from plugin identity, not an arbitrary settings label.",
+      "consumer": "cms/admin/src/features/plugins/PluginSettingsTab.tsx:75",
+      "kind": "metadata-sink",
+      "source": "plugin.name",
+      "recommendation": "Preserve product/package name; translate settings schema labels through trusted package domain separately."
+    },
+    {
+      "id": "759a5e0af48be76c9c6b5066",
+      "disposition": "technical",
+      "reason": "This exact package name identifies the installed plugin product in a selector/card/settings heading. It comes from plugin identity, not an arbitrary settings label.",
+      "consumer": "cms/admin/src/features/plugins/PluginSettingsTab.tsx:85",
+      "kind": "metadata-sink",
+      "source": "targetPlugin.name",
+      "recommendation": "Preserve product/package name; translate settings schema labels through trusted package domain separately."
+    },
+    {
+      "id": "46cc5cdd3cc18fa16af1150c",
+      "disposition": "typed-boundary",
+      "reason": "getThemes maps package availability into localized load_error.message strings at the API adapter boundary before rendering in InstalledThemesTab.",
+      "consumer": "cms/admin/src/features/themes/InstalledThemesTab.tsx:144",
+      "kind": "metadata-sink",
+      "source": "revision.load_error.message",
+      "producer": "cms/admin/src/api/themes.ts:82",
+      "recommendation": "Keep localization at api/themes.ts getThemes adapter and avoid double-wrapping revision.load_error.message."
     },
     {
       "id": "05dda9acaa37b50d6d4afef6",
