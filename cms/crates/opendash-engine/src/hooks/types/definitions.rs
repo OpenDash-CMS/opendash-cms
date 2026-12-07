@@ -153,6 +153,10 @@ pub struct HookDispatcher {
     pub(crate) handlers: Vec<Handler>,
     pub(crate) recent_events: Mutex<Vec<HookEnvelope>>,
     pub(crate) async_queue: Option<AsyncHookQueue>,
+    pub(crate) cloud_feed_tx: std::sync::OnceLock<(
+        tokio::sync::watch::Sender<u64>,
+        std::sync::atomic::AtomicU64,
+    )>,
 }
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
@@ -162,6 +166,47 @@ pub struct HookEnqueueOutcome {
 }
 
 impl HookDispatcher {
+    /// Trusted post-commit signal attached once by the background Hub cloud-library
+    /// coalescing worker so any `cloud_template` or taxonomy mutation wakes the sync loop.
+    pub fn attach_cloud_feed_notifier(&self) -> Option<tokio::sync::watch::Receiver<u64>> {
+        let (tx, rx) = tokio::sync::watch::channel(0_u64);
+        if self
+            .cloud_feed_tx
+            .set((tx, std::sync::atomic::AtomicU64::new(0)))
+            .is_ok()
+        {
+            Some(rx)
+        } else {
+            None
+        }
+    }
+
+    /// Signals the Hub cloud-library coalescing worker if attached (no-op otherwise).
+    pub fn notify_cloud_feed_dirty(&self) {
+        if let Some((tx, _)) = self.cloud_feed_tx.get() {
+            tx.send_modify(|n| *n = n.wrapping_add(1));
+        }
+    }
+
+    /// Returns the monotonic dirty sequence number for Hub cloud-library mutations.
+    pub fn current_cloud_feed_dirty_seq(&self) -> u64 {
+        self.cloud_feed_tx.get().map_or(0, |(tx, _)| *tx.borrow())
+    }
+
+    /// Advances the last synced Hub cloud-library sequence up to `seq`.
+    pub fn mark_cloud_feed_synced_up_to(&self, seq: u64) {
+        if let Some((_, synced)) = self.cloud_feed_tx.get() {
+            synced.fetch_max(seq, std::sync::atomic::Ordering::AcqRel);
+        }
+    }
+
+    /// Returns true if any `cloud_template` or taxonomy mutation happened after the latest sync.
+    pub fn has_unsynced_cloud_feed_changes(&self) -> bool {
+        self.cloud_feed_tx.get().is_some_and(|(tx, synced)| {
+            *tx.borrow() > synced.load(std::sync::atomic::Ordering::Acquire)
+        })
+    }
+
     /// Dispatches post-commit async hooks strictly from a trusted server-generated
     /// `EntryCommitReceipt`. Never inspects untrusted guest JSON output.
     pub fn enqueue_plugin_action_hooks(
@@ -176,6 +221,13 @@ impl HookDispatcher {
         let Some(receipt) = receipt else {
             return outcome;
         };
+        if receipt.type_key == "cloud_template"
+            && (receipt.publication_before.as_deref() == Some("published")
+                || receipt.publication_after.as_deref() == Some("published")
+                || matches!(receipt.operation, EntryMutationKind::Purge))
+        {
+            self.notify_cloud_feed_dirty();
+        }
         let type_key = Some(receipt.type_key.clone());
         let locale = Some(receipt.locale.clone());
         match receipt.operation {

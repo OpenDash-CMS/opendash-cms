@@ -37720,3 +37720,267 @@ msgstr "Tên đăng nhập (A–Z)"
 
 msgid "No accounts match the active filters."
 msgstr "Không có tài khoản nào khớp bộ lọc hiện tại."
+
+msgid "14 days"
+msgstr "14 ngày"
+
+msgid "30 days"
+msgstr "30 ngày"
+
+msgid "7 days"
+msgstr "7 ngày"
+
+msgid "Auto-detect"
+msgstr "Tự nhận diện"
+
+msgid "Browser Ed25519 Key (.pk8)"
+msgstr "Khóa Ed25519 trên trình duyệt (.pk8)"
+
+msgid "Choose Cloud ZIP"
+msgstr "Chọn Cloud ZIP"
+
+msgid "Choose Release ZIP"
+msgstr "Chọn gói ZIP phát hành"
+
+msgid "Clean up unused ZIPs"
+msgstr "Dọn các file ZIP thừa"
+
+msgid "Cloud Library V1 Feed"
+msgstr "Feed Cloud Library V1"
+
+msgid "Cloud Template ZIP exceeds the 52 MiB upload limit."
+msgstr "File Cloud Template ZIP vượt quá giới hạn tải lên 52 MiB."
+
+msgid "Cloud Templates"
+msgstr "Cloud Templates"
+
+msgid "Core Releases"
+msgstr "Bản phát hành Core"
+
+msgid "Core {{version}}"
+msgstr "Core {{version}}"
+
+msgid "Could not clean up Hub Vault."
+msgstr "Không thể dọn dẹp Hub Vault."
+
+msgid "Could not import Cloud Template ZIP."
+msgstr "Không thể nhập Cloud Template ZIP."
+
+msgid "Could not load Hub Publisher status."
+msgstr "Không thể tải trạng thái Hub Publisher."
+
+msgid "Could not prepare Official Updates feed candidate."
+msgstr "Không thể chuẩn bị bản nháp Official Updates feed."
+
+msgid "Could not publish signed Updates Feed."
+msgstr "Không thể phát hành Updates Feed đã ký."
+
+msgid "Could not roll back Hub feed."
+msgstr "Không thể quay lui Hub feed."
+
+msgid "Could not synchronize Cloud Library feed."
+msgstr "Không thể đồng bộ Cloud Library feed."
+
+msgid "Could not upload release ZIP to Hub Vault."
+msgstr "Không thể tải gói ZIP phát hành lên Hub Vault."
+
+msgid "Could not verify and publish Updates feed."
+msgstr "Không thể xác thực và phát hành Updates feed."
+
+msgid "Direct root"
+msgstr "Thư mục gốc trực tiếp"
+
+msgid "Download index JSON, sign offline, then paste the index.json.sig payload below."
+msgstr "Tải xuống index JSON, ký ngoại tuyến, sau đó dán nội dung index.json.sig vào bên dưới."
+
+msgid "Download index.json"
+msgstr "Tải xuống index.json"
+
+msgid "Expires: {{date}}"
+msgstr "Hết hạn: {{date}}"
+
+msgid "Expiring < 72h"
+msgstr "Sắp hết hạn (< 72 giờ)"
+
+msgid "Failed to sign index JSON."
+msgstr "Không thể ký index JSON."
+
+msgid "Feed validity window"
+msgstr "Thời hạn hiệu lực feed"
+
+msgid "Generation: {{gen}} · Items: {{count}}"
+msgstr "Thế hệ: {{gen}} · Số mục: {{count}}"
+
+msgid "Hub Publisher is only available when Official Hub mode is enabled."
+msgstr "Hub Publisher chỉ khả dụng khi bật chế độ Official Hub."
+
+msgid "Hub Publisher operation failed."
+msgstr "Thao tác Hub Publisher thất bại."
+
+msgid "Hub Publisher"
+msgstr "Hub Publisher"
+
+msgid "Hub publisher"
+msgstr "Hub Publisher"
+
+msgid "Import Draft"
+msgstr "Nhập bản nháp"
+
+msgid "Import Studio Cloud Template ZIP (saved as Draft)"
+msgstr "Nhập gói Studio Cloud Template ZIP (lưu dạng Nháp)"
+
+msgid "Imported draft Cloud Template \"{{title}}\" ({{imported}} new media, {{reused}} reused)."
+msgstr "Đã nhập bản nháp Cloud Template \"{{title}}\" ({{imported}} tệp media mới, {{reused}} tệp dùng lại)."
+
+msgid "Imported slug: {{slug}}"
+msgstr "Slug đã nhập: {{slug}}"
+
+msgid "Invalid signature JSON payload."
+msgstr "Dữ liệu chữ ký JSON không hợp lệ."
+
+msgid "Kind"
+msgstr "Loại"
+
+msgid "Loaded previous Updates feed candidate at monotonic sequence #{{seq}}. Sign locally to publish."
+msgstr "Đã nạp bản nháp Updates feed trước đó ở sequence đơn điệu #{{seq}}. Hãy ký cục bộ để phát hành."
+
+msgid "Loading Hub Publisher telemetry..."
+msgstr "Đang tải thông số Hub Publisher..."
+
+msgid "Manage"
+msgstr "Quản lý"
+
+msgid "No packages in this release index."
+msgstr "Chưa có gói nào trong danh sách phát hành này."
+
+msgid "Official OpenDash Hub"
+msgstr "OpenDash Hub Chính thức"
+
+msgid "Official Updates V1 Feed"
+msgstr "Feed Official Updates V1"
+
+msgid "Offline Signature JSON (.sig)"
+msgstr "Chữ ký JSON ngoại tuyến (.sig)"
+
+msgid "Open draft"
+msgstr "Mở bản nháp"
+
+msgid "PKCS#8 Private Key (.pk8)"
+msgstr "Khóa bí mật PKCS#8 (.pk8)"
+
+msgid "Package ID"
+msgstr "Mã gói"
+
+msgid "Package ZIP exceeds upload limit (64 MiB themes, 5 MiB plugins)."
+msgstr "Gói ZIP vượt giới hạn tải lên (64 MiB với theme, 5 MiB với plugin)."
+
+msgid "Package kind"
+msgstr "Loại gói"
+
+msgid "Paste UpdatesIndexSignatureV1 JSON here"
+msgstr "Dán JSON UpdatesIndexSignatureV1 vào đây"
+
+msgid "Plugin (v4 .zip)"
+msgstr "Plugin (v4 .zip)"
+
+msgid "Plugin Packages"
+msgstr "Gói Plugin"
+
+msgid "Prepare & Sign Updates"
+msgstr "Chuẩn bị & Ký Updates"
+
+msgid "Prepare Rollback"
+msgstr "Chuẩn bị quay lui"
+
+msgid "Publish Cloud Library templates, upload Theme/Plugin release ZIPs to private Hub Vault, and sign Updates V1 feeds locally via browser WebCrypto Ed25519."
+msgstr "Xuất bản mẫu Cloud Library, tải gói ZIP phát hành Theme/Plugin lên Hub Vault riêng tư và ký Updates V1 trực tiếp trên trình duyệt bằng WebCrypto Ed25519."
+
+msgid "Published signed Updates Feed sequence #{{seq}} ({{gen}}, {{count}} packages)."
+msgstr "Đã phát hành Updates Feed đã ký sequence #{{seq}} ({{gen}}, {{count}} gói)."
+
+msgid "Refresh status"
+msgstr "Làm mới trạng thái"
+
+msgid "Rollback"
+msgstr "Quay lui"
+
+msgid "Rolled back Cloud Library feed to generation {{gen}}."
+msgstr "Đã quay lui Cloud Library feed về thế hệ {{gen}}."
+
+msgid "Select ed25519.pk8"
+msgstr "Chọn ed25519.pk8"
+
+msgid "Select your local ed25519.pk8 private key file first."
+msgstr "Hãy chọn tệp khóa bí mật ed25519.pk8 cục bộ trước."
+
+msgid "Sequence #{{seq}} · Packages: {{count}} · Expires: {{date}}"
+msgstr "Sequence #{{seq}} · Gói: {{count}} · Hết hạn: {{date}}"
+
+msgid "Sequence #{{seq}}"
+msgstr "Sequence #{{seq}}"
+
+msgid "Sign & Publish Updates Feed"
+msgstr "Ký & Phát hành Updates Feed"
+
+msgid "Sign Locally & Publish"
+msgstr "Ký cục bộ & Phát hành"
+
+msgid "Signing Key ID"
+msgstr "ID khóa ký"
+
+msgid "Skipped unpublished or missing vault packages"
+msgstr "Gói bị bỏ qua (chưa xuất bản hoặc thiếu ZIP trong vault)"
+
+msgid "Stored {{kind}} release {{id}} v{{ver}} in Hub Vault."
+msgstr "Đã lưu bản phát hành {{kind}} {{id}} v{{ver}} vào Hub Vault."
+
+msgid "Sync Cloud Feed"
+msgstr "Đồng bộ Cloud Feed"
+
+msgid "Synced Cloud Library feed ({{gen}}): {{count}} published templates."
+msgstr "Đã đồng bộ Cloud Library feed ({{gen}}): {{count}} mẫu đã xuất bản."
+
+msgid "Template portability warnings"
+msgstr "Cảnh báo tính khả chuyển của mẫu"
+
+msgid "Theme (.zip)"
+msgstr "Theme (.zip)"
+
+msgid "Theme Packages"
+msgstr "Gói Theme"
+
+msgid "Unpublished"
+msgstr "Chưa phát hành"
+
+msgid "Updates signing mode"
+msgstr "Chế độ ký Updates"
+
+msgid "Upload & Validate"
+msgstr "Tải lên & Kiểm tra"
+
+msgid "Upload Theme / Plugin Release ZIP to Hub Vault"
+msgstr "Tải gói ZIP phát hành Theme / Plugin lên Hub Vault"
+
+msgid "Vault cleanup removed {{zips}} unused ZIPs and {{gens}} old generations ({{bytes}} freed)."
+msgstr "Dọn dẹp Vault đã xóa {{zips}} tệp ZIP thừa và {{gens}} thế hệ cũ (giải phóng {{bytes}})."
+
+msgid "Vault: {{count}} ZIPs ({{size}}) · Unreferenced: {{orphan}}"
+msgstr "Vault: {{count}} ZIP ({{size}}) · Chưa tham chiếu: {{orphan}}"
+
+msgid "Verify & Publish Feed"
+msgstr "Xác thực & Phát hành Feed"
+
+msgid "WebCrypto Ed25519 is unsupported in this browser context. Switched to Offline Signature JSON."
+msgstr "Trình duyệt hoặc ngữ cảnh hiện tại không hỗ trợ WebCrypto Ed25519. Đã chuyển sang chế độ Chữ ký JSON ngoại tuyến."
+
+msgid "Your ed25519.pk8 private key never leaves your browser. WebCrypto signs the exact feed JSON locally."
+msgstr "Khóa bí mật ed25519.pk8 không bao giờ rời khỏi trình duyệt. WebCrypto ký trực tiếp chính xác tệp index JSON trên máy bạn."
+
+msgid "{{id}} v{{version}} · sha256: {{sha}}…"
+msgstr "{{id}} v{{version}} · sha256: {{sha}}…"
+
+msgid "{{kb}} KB"
+msgstr "{{kb}} KB"
+
+msgid "{{slug}}: {{reason}}"
+msgstr "{{slug}}: {{reason}}"

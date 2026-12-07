@@ -291,6 +291,9 @@ pub(in crate::storage) async fn mutate_entry_builder(
     .await?;
     tx.commit().await?;
     crate::cache::SiteCacheEpoch::global().bump();
+    if type_key == "cloud_template" {
+        hooks.notify_cloud_feed_dirty();
+    }
     let _ = crate::storage::plugin_projections::recompute_entry_projections(db, hooks, id).await;
     Ok(saved.opened)
 }

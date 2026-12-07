@@ -4,7 +4,7 @@ use std::io;
 
 use std::path::PathBuf;
 
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU8, AtomicU64, Ordering};
 
 use std::sync::{Arc, Mutex};
 
@@ -134,6 +134,11 @@ struct CoordinatorInner {
     notify: Notify,
     maintenance_cancel_tx: tokio::sync::watch::Sender<bool>,
     shutdown_tx: tokio::sync::watch::Sender<bool>,
+    hub_mutex: tokio::sync::Mutex<()>,
+    hub_upload_sem: tokio::sync::Semaphore,
+    hub_worker_started: AtomicBool,
+    hub_theme_epoch: AtomicU64,
+    hub_theme_state: AtomicU8,
 }
 
 /// Process-wide instance coordinator holding exclusive canonical site + DB locks
@@ -180,6 +185,11 @@ impl SiteCoordinator {
                 notify: Notify::new(),
                 maintenance_cancel_tx,
                 shutdown_tx,
+                hub_mutex: tokio::sync::Mutex::const_new(()),
+                hub_upload_sem: tokio::sync::Semaphore::const_new(2),
+                hub_worker_started: AtomicBool::new(false),
+                hub_theme_epoch: AtomicU64::new(0),
+                hub_theme_state: AtomicU8::new(0),
             }),
         })
     }
@@ -199,6 +209,37 @@ impl SiteCoordinator {
 
     pub fn paths(&self) -> &SitePaths {
         &self.inner.paths
+    }
+
+    pub async fn lock_hub(&self) -> tokio::sync::MutexGuard<'_, ()> {
+        self.inner.hub_mutex.lock().await
+    }
+
+    pub fn hub_upload_sem(&self) -> &tokio::sync::Semaphore {
+        &self.inner.hub_upload_sem
+    }
+
+    pub fn mark_hub_worker_started(&self) -> bool {
+        self.inner
+            .hub_worker_started
+            .compare_exchange(false, true, Ordering::AcqRel, Ordering::Acquire)
+            .is_ok()
+    }
+
+    pub fn cached_active_theme_is_hub(&self, current_epoch: u64) -> Option<bool> {
+        let state = self.inner.hub_theme_state.load(Ordering::Acquire);
+        if state == 0 || self.inner.hub_theme_epoch.load(Ordering::Acquire) != current_epoch {
+            None
+        } else {
+            Some(state == 2)
+        }
+    }
+
+    pub fn store_active_theme_is_hub(&self, epoch: u64, is_hub: bool) {
+        self.inner.hub_theme_epoch.store(epoch, Ordering::Release);
+        self.inner
+            .hub_theme_state
+            .store(if is_hub { 2 } else { 1 }, Ordering::Release);
     }
 
     pub fn active_writers(&self) -> usize {

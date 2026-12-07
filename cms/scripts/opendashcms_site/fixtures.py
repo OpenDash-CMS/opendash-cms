@@ -2,9 +2,12 @@
 import hashlib
 import io
 import json
+import re
 import zipfile
 
 from . import FIXTURE, THEME, THEME_ID
+
+MEDIA_TOKEN_RE = re.compile(r'\$media:[0-9a-fA-F-]{8,64}')
 
 
 def digest(path):
@@ -39,7 +42,7 @@ def load_fixture(root=FIXTURE):
         'manifest': manifest,
         'pages': json.loads((root / 'pages.json').read_text(encoding='utf-8')),
         'docs': json.loads((root / 'docs.json').read_text(encoding='utf-8')),
-        'showcase': json.loads((root / 'showcase.json').read_text(encoding='utf-8')),
+        'hub_catalog': json.loads((root / 'hub_catalog.json').read_text(encoding='utf-8')),
         'posts': json.loads((root / 'posts.json').read_text(encoding='utf-8')),
     }
 
@@ -48,10 +51,15 @@ def load_fixture(root=FIXTURE):
         if doc['section'] not in doc_sections:
             raise ValueError(f'Unknown doc_section in fixture: {doc["section"]}')
 
-    showcase_cats = {item['slug'] for item in result['showcase']['categories']}
-    for item in result['showcase']['items']:
-        if item['category'] not in showcase_cats:
-            raise ValueError(f'Unknown showcase_category in fixture: {item["category"]}')
+    theme_cats = {item['slug'] for item in result['hub_catalog']['theme_categories']}
+    for item in result['hub_catalog']['theme_packages']:
+        if item['category'] not in theme_cats:
+            raise ValueError(f'Unknown theme_category in fixture: {item["category"]}')
+
+    plugin_cats = {item['slug'] for item in result['hub_catalog']['plugin_categories']}
+    for item in result['hub_catalog']['plugin_packages']:
+        if item['category'] not in plugin_cats:
+            raise ValueError(f'Unknown plugin_category in fixture: {item["category"]}')
 
     post_cats = {item['slug'] for item in result['posts']['categories']}
     for post in result['posts']['posts']:
@@ -67,6 +75,23 @@ def load_fixture(root=FIXTURE):
 def _term_count(api, kind):
     terms = api.json('GET', f'/api/admin/taxonomy/terms?kind={kind}&limit=100')
     return terms['total'] if isinstance(terms, dict) else len(terms)
+
+
+def _normalize_media_ids(values):
+    seen = {}
+
+    def map_id(raw):
+        if raw not in seen:
+            seen[raw] = f'media:{len(seen) + 1}'
+        return seen[raw]
+
+    out = dict(values)
+    for key in ('featured_image', 'mobile_preview'):
+        if isinstance(out.get(key), str) and out[key]:
+            out[key] = map_id(out[key])
+    if isinstance(out.get('body'), str):
+        out['body'] = MEDIA_TOKEN_RE.sub(lambda m: f'$media:{map_id(m.group(0))}', out['body'])
+    return out
 
 
 def _normalize_option(spec, value, entry_names, term_names):
@@ -93,7 +118,10 @@ def inspect_live(api, receipt):
     """Query live CMS APIs to verify seeded counts and build canonical resources_sha256."""
     pages = api.json('GET', '/api/admin/content-types/page/entry-table?limit=100')
     docs = api.json('GET', '/api/admin/content-types/doc/entry-table?limit=100')
-    showcase = api.json('GET', '/api/admin/content-types/showcase_item/entry-table?limit=100')
+    templates = api.json('GET', '/api/admin/content-types/cloud_template/entry-table?limit=100')
+    themes = api.json('GET', '/api/admin/content-types/theme_package/entry-table?limit=100')
+    plugins = api.json('GET', '/api/admin/content-types/plugin_package/entry-table?limit=100')
+    releases = api.json('GET', '/api/admin/content-types/core_release/entry-table?limit=100')
     posts = api.json('GET', '/api/admin/content-types/post/entry-table?limit=100')
 
     actual = {
@@ -101,9 +129,18 @@ def inspect_live(api, receipt):
         'published_docs': docs['status_counts']['published'],
         'draft_docs': docs['status_counts']['draft'],
         'doc_sections': _term_count(api, 'doc_section'),
-        'published_showcase': showcase['status_counts']['published'],
-        'draft_showcase': showcase['status_counts']['draft'],
-        'showcase_categories': _term_count(api, 'showcase_category'),
+        'published_cloud_templates': templates['status_counts']['published'],
+        'draft_cloud_templates': templates['status_counts']['draft'],
+        'template_categories': _term_count(api, 'template_category'),
+        'template_collections': _term_count(api, 'template_collection'),
+        'published_theme_packages': themes['status_counts']['published'],
+        'draft_theme_packages': themes['status_counts']['draft'],
+        'theme_categories': _term_count(api, 'theme_category'),
+        'published_plugin_packages': plugins['status_counts']['published'],
+        'draft_plugin_packages': plugins['status_counts']['draft'],
+        'plugin_categories': _term_count(api, 'plugin_category'),
+        'published_core_releases': releases['status_counts']['published'],
+        'draft_core_releases': releases['status_counts']['draft'],
         'published_posts': posts['status_counts']['published'],
         'draft_posts': posts['status_counts']['draft'],
         'categories': _term_count(api, 'category'),
@@ -112,9 +149,18 @@ def inspect_live(api, receipt):
     if actual != expected:
         raise ValueError(f'CMS counts differ from fixture: actual={actual}, expected={expected}')
 
+    tables = [
+        ('page', pages),
+        ('doc', docs),
+        ('cloud_template', templates),
+        ('theme_package', themes),
+        ('plugin_package', plugins),
+        ('core_release', releases),
+        ('post', posts),
+    ]
     table_rows = {
         (row.get('content_type_key') or kind, row['id']): row
-        for kind, tbl in [('page', pages), ('doc', docs), ('showcase_item', showcase), ('post', posts)]
+        for kind, tbl in tables
         for row in tbl['items']
     }
     entry_names = {row['id']: key for key, row in receipt['entries'].items()}
@@ -137,7 +183,7 @@ def inspect_live(api, receipt):
             'menu_order': live.get('menu_order', 0),
             'page_layout_key': live.get('page_layout_key'),
             'public': bool(row.get('public_url')),
-            'values': live['values'],
+            'values': _normalize_media_ids(live['values']),
             'terms': sorted(term_names[tid] for tid in live['term_ids']),
         })
         if kind == 'page':

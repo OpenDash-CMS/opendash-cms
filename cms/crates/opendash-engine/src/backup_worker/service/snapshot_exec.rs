@@ -378,6 +378,7 @@ pub(crate) async fn execute_snapshot_worker(req: &SnapshotWorkerRequest) -> ApiR
 
     collect_language_packs_for_snapshot(&paths, &mut planned)?;
     collect_plugin_dbs_for_snapshot(&paths, &mut planned)?;
+    collect_hub_files_for_snapshot(&paths, &mut planned)?;
 
     // Entry 1: DB snapshot via VACUUM INTO
     let db_entry_name = format_flat_entry_name(1).map_err(ApiError::internal)?;

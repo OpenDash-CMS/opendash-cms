@@ -831,3 +831,153 @@ msgstr "Xem trước mẫu"
 
 msgid "Public Cloud Template Library browser backed by portable Core blocks and /cloud-library/v1/index.json."
 msgstr "Trình duyệt Thư viện mẫu Cloud công khai dùng block Core di động và /cloud-library/v1/index.json."
+
+msgid "Latest Release"
+msgstr "Bản phát hành mới nhất"
+
+msgid "Security Advisory"
+msgstr "Cảnh báo bảo mật"
+
+msgid "All Releases"
+msgstr "Tất cả bản phát hành"
+
+msgid "Security"
+msgstr "Bảo mật"
+
+msgid "Official product, docs, template library, package catalog, blog, and self-host theme for opendashcms.com."
+msgstr "Giao diện chính thức về sản phẩm, tài liệu, thư viện mẫu, danh mục gói mở rộng, blog và hướng dẫn tự lưu trữ của opendashcms.com."
+
+msgid "Template Categories"
+msgstr "Danh mục mẫu"
+
+msgid "Template Category"
+msgstr "Danh mục mẫu"
+
+msgid "Template Collections"
+msgstr "Bộ sưu tập mẫu"
+
+msgid "Template Collection"
+msgstr "Bộ sưu tập mẫu"
+
+msgid "Theme Categories"
+msgstr "Danh mục giao diện"
+
+msgid "Theme Category"
+msgstr "Danh mục giao diện"
+
+msgid "Plugin Categories"
+msgstr "Danh mục plugin"
+
+msgid "Plugin Category"
+msgstr "Danh mục plugin"
+
+msgid "Templates"
+msgstr "Thư viện mẫu"
+
+msgid "Template"
+msgstr "Mẫu giao diện"
+
+msgid "Themes"
+msgstr "Giao diện"
+
+msgid "Theme Package"
+msgstr "Gói giao diện"
+
+msgid "Plugins"
+msgstr "Plugin"
+
+msgid "Plugin Package"
+msgstr "Gói plugin"
+
+msgid "Core Releases"
+msgstr "Bản phát hành Core"
+
+msgid "Core Release"
+msgstr "Bản phát hành Core"
+
+msgid "Cloud Template Metadata"
+msgstr "Siêu dữ liệu Mẫu Cloud"
+
+msgid "Template Kind"
+msgstr "Loại mẫu"
+
+msgid "Minimum CMS Version"
+msgstr "Phiên bản CMS tối thiểu"
+
+msgid "Mobile Preview Image"
+msgstr "Ảnh xem trước di động"
+
+msgid "Tags (comma-separated)"
+msgstr "Thẻ (phân cách bằng dấu phẩy)"
+
+msgid "Theme Package Release Metadata"
+msgstr "Siêu dữ liệu phát hành Gói giao diện"
+
+msgid "Package ID"
+msgstr "Mã gói"
+
+msgid "Latest Version"
+msgstr "Phiên bản mới nhất"
+
+msgid "Changelog Summary"
+msgstr "Tóm tắt thay đổi"
+
+msgid "Gallery Screenshots"
+msgstr "Ảnh chụp màn hình"
+
+msgid "Vault ZIP SHA-256"
+msgstr "SHA-256 ZIP trong Vault"
+
+msgid "Vault ZIP Size (bytes)"
+msgstr "Dung lượng ZIP trong Vault (byte)"
+
+msgid "Canonical Content Digest"
+msgstr "Mã băm nội dung chuẩn"
+
+msgid "Previous Releases"
+msgstr "Các bản phát hành trước"
+
+msgid "Version"
+msgstr "Phiên bản"
+
+msgid "Content Digest"
+msgstr "Mã băm nội dung"
+
+msgid "ZIP SHA-256"
+msgstr "ZIP SHA-256"
+
+msgid "Released At"
+msgstr "Ngày phát hành"
+
+msgid "Plugin Package Release Metadata"
+msgstr "Siêu dữ liệu phát hành Gói plugin"
+
+msgid "Plugin Runtime"
+msgstr "Môi trường thực thi Plugin"
+
+msgid "WebAssembly (Wasmi 2.0)"
+msgstr "WebAssembly (Wasmi 2.0)"
+
+msgid "JavaScript (Boa ES2024)"
+msgstr "JavaScript (Boa ES2024)"
+
+msgid "Hybrid (Wasm + JS)"
+msgstr "Kết hợp (Wasm + JS)"
+
+msgid "Permissions Summary"
+msgstr "Tóm tắt quyền hạn"
+
+msgid "Core Release Metadata"
+msgstr "Siêu dữ liệu bản phát hành Core"
+
+msgid "Release Version"
+msgstr "Phiên bản phát hành"
+
+msgid "Release Notes URL"
+msgstr "URL ghi chú phát hành"
+
+msgid "Changelog Highlights"
+msgstr "Điểm nổi bật của bản phát hành"
+
+msgid "Highlight"
+msgstr "Điểm nổi bật"

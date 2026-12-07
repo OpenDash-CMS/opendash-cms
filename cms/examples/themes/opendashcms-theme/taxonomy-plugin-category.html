@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="{{ locale.language_tag }}" dir="{{ locale.direction }}" data-odc-locale="{{ locale.code }}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+{{ od_head() }}
+</head>
+<body>
+{{ od_part("header") }}
+<main id="main-content" class="odc-main odc-container" style="padding-block:48px 80px;">
+<!-- od:layout {"key":"main"} -->
+<!-- od:core/section {"id":"section-plugin-tax-head","props":{"tag":"section","content_width":"full"}} -->
+<!-- od:core/row {"id":"row-plugin-tax-head","props":{"columns":1,"gap":8}} -->
+<!-- od:core/column {"id":"column-plugin-tax-head","props":{"span":12}} -->
+<!-- od:core/breadcrumbs {"id":"breadcrumbs-plugin-tax","props":{"separator":"chevron","hide_on_home":true}} /-->
+<!-- od:core/archive-title {"id":"title-plugin-tax","props":{"tag":"h1","size":"4xl","show_prefix":false,"show_total_count":true}} /-->
+<!-- od:core/archive-description {"id":"desc-plugin-tax","props":{"font_size":"lg"}} /-->
+<!-- /od:core/column -->
+<!-- /od:core/row -->
+<!-- /od:core/section -->
+<!-- od:core/section {"id":"section-plugin-tax-grid","props":{"tag":"section","content_width":"full","padding":{"top":24,"right":0,"bottom":0,"left":0}}} -->
+<!-- od:core/row {"id":"row-plugin-tax-grid","props":{"columns":1,"gap":24}} -->
+<!-- od:core/column {"id":"column-plugin-tax-grid","props":{"span":12}} -->
+<!-- od:core/archive-loop {"id":"loop-plugin-tax","props":{"columns":{"desktop":3,"tablet":2,"mobile":1},"gap":{"desktop":24,"tablet":20,"mobile":16},"empty_message":"No plugins found in this category."}} -->
+<!-- od:core/loop-item {"id":"item-plugin-tax","props":{"surface_style":"bordered","padding":{"top":20,"right":20,"bottom":20,"left":20},"card_link_to_entry":true}} -->
+<!-- od:core/entry-title {"id":"card-plugin-tax-title","props":{"tag":"h2","size":"xl","link_to_entry":true}} /-->
+<!-- od:core/entry-field {"id":"card-plugin-tax-runtime","props":{"field_key":"runtime_kind","label_mode":"hide","display_format":"badge","hide_if_empty":true}} /-->
+<!-- od:core/entry-excerpt {"id":"card-plugin-tax-excerpt","props":{"max_chars":160,"font_size":"sm"}} /-->
+<!-- /od:core/loop-item -->
+<!-- /od:core/archive-loop -->
+<!-- od:core/archive-pagination {"id":"pagination-plugin-tax","props":{"style":"numbers","appearance":"outlined"}} /-->
+<!-- /od:core/column -->
+<!-- /od:core/row -->
+<!-- /od:core/section -->
+<!-- /od:layout -->
+</main>
+{{ od_part("docs-search-modal") }}
+{{ od_part("footer") }}
+{{ od_footer() }}
+</body>
+</html>
