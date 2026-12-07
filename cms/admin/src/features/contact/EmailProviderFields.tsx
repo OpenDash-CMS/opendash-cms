@@ -110,6 +110,7 @@ export function EmailProviderFields({
             <label className="flex flex-col gap-1 text-xs font-medium text-zinc-700">
               <span>{__("TLS mode")}</span>
               <select
+                className={FIELD}
                 value={tlsMode}
                 onChange={(e) => {
                   const mode = e.target.value as TlsMode;
@@ -118,7 +119,6 @@ export function EmailProviderFields({
                     onPortInputChange(mode === 'starttls' ? '587' : '465');
                   }
                 }}
-                className={FIELD}
               >
                 <option value="starttls">{__("Required STARTTLS (port 587)")}</option>
                 <option value="implicit_tls">{__("Implicit TLS (port 465)")}</option>
@@ -152,9 +152,9 @@ export function EmailProviderFields({
               <label className="flex flex-col gap-1 text-xs font-medium text-zinc-700">
                 <span>{__("Mailgun region")}</span>
                 <select
+                  className={FIELD}
                   value={mailgunRegion}
                   onChange={(e) => onMailgunRegionChange(e.target.value as MailgunRegion)}
-                  className={FIELD}
                 >
                   <option value="us">{__("US (api.mailgun.net)")}</option>
                   <option value="eu">{__("EU (api.eu.mailgun.net)")}</option>
@@ -184,9 +184,9 @@ export function EmailProviderFields({
               : __("API key ({{status}})", { status: statusLabel })}
           </span>
           <select
+            className={FIELD}
             value={credentialMode}
             onChange={(e) => onCredentialModeChange(e.target.value as PasswordUpdateMode)}
-            className={FIELD}
           >
             <option value="keep">
               {isSmtp ? __("Keep current password") : __("Keep current API key")}

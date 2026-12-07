@@ -1,14 +1,20 @@
-import { ModalDialog } from '../../components/ModalDialog.tsx';
 import React from 'react';
-import { useI18n } from '../../i18n/index.tsx';
-import { AdminAlert, AdminBadge, AdminButton } from '../../components/AdminPrimitives.tsx';
-import { UploadFileButton } from '../../components/UploadFileButton.tsx';
 import {
   importRedirectsCsv,
   type ConflictPolicy,
   type CsvImportResponse,
   type CsvImportRowStatus,
 } from '../../api/redirects.ts';
+import { useAdminConfirm } from '../../components/AdminConfirmProvider.tsx';
+import {
+  ADMIN_CONTROL_CLASS,
+  AdminAlert,
+  AdminBadge,
+  AdminButton,
+} from '../../components/AdminPrimitives.tsx';
+import { ModalDialog, ModalDialogHeader } from '../../components/ModalDialog.tsx';
+import { UploadFileButton } from '../../components/UploadFileButton.tsx';
+import { useI18n } from '../../i18n/index.tsx';
 
 const MAX_CSV_BYTES = 2 * 1024 * 1024;
 
@@ -16,6 +22,7 @@ export interface CsvImportModalProps {
   csrfToken: string | null;
   csvText: string;
   conflictPolicy: ConflictPolicy;
+  dirty?: boolean;
   onChange: (patch: { csvText?: string; conflictPolicy?: ConflictPolicy }) => void;
   onCommitted: (res: CsvImportResponse) => void;
   onApiError: (err: unknown) => void;
@@ -43,16 +50,34 @@ export function CsvImportModal({
   csrfToken,
   csvText,
   conflictPolicy,
+  dirty = false,
   onChange,
   onCommitted,
   onApiError,
   onClose,
 }: CsvImportModalProps) {
   const { __, _x } = useI18n();
+  const confirmAction = useAdminConfirm();
+  const titleId = React.useId();
   const [preview, setPreview] = React.useState<CsvImportResponse | null>(null);
   const [selectedFileName, setSelectedFileName] = React.useState<string | null>(null);
   const [localError, setLocalError] = React.useState<string | null>(null);
   const [busyMode, setBusyMode] = React.useState<'preview' | 'commit' | null>(null);
+  const closingConfirmRef = React.useRef(false);
+  const isBusy = busyMode !== null;
+
+  const requestClose = async () => {
+    if (isBusy || closingConfirmRef.current) return;
+    if (dirty) {
+      closingConfirmRef.current = true;
+      try {
+        if (!(await confirmAction(__('Discard unsaved changes?')))) return;
+      } finally {
+        closingConfirmRef.current = false;
+      }
+    }
+    onClose();
+  };
 
   const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -124,28 +149,20 @@ export function CsvImportModal({
     preview.create_count + preview.update_count > 0 &&
     busyMode === null;
 
-  React.useEffect(() => {
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape' && busyMode === null) {
-        event.preventDefault();
-        onClose();
-      }
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [busyMode, onClose]);
-
   return (
-    <ModalDialog testId="csv-import-modal" title={__("Import redirects CSV")} busy={busyMode !== null} onClose={onClose}>
+    <ModalDialog
+      testId="csv-import-modal"
+      ariaLabelledBy={titleId}
+      busy={isBusy}
+      onClose={() => { void requestClose(); }}
+    >
       <div className="flex max-h-[calc(90vh-2.5rem)] w-full flex-col">
-        <div className="mb-4 flex items-center justify-between gap-2">
-          <h2 className="text-base font-semibold text-zinc-900">
-            {__('Import Redirects from CSV')}
-          </h2>
-          <AdminButton variant="ghost" size="sm" onClick={onClose} disabled={busyMode !== null} aria-label={__('Close')}>
-            ×
-          </AdminButton>
-        </div>
+        <ModalDialogHeader
+          titleId={titleId}
+          title={__('Import Redirects from CSV')}
+          busy={isBusy}
+          onClose={() => { void requestClose(); }}
+        />
 
         <div className="space-y-3 overflow-y-auto pr-1">
           {localError && <AdminAlert tone="error">{localError}</AdminAlert>}
@@ -158,15 +175,13 @@ export function CsvImportModal({
               <UploadFileButton
                 id="csv-file-input"
                 accept=".csv,text/csv"
-                disabled={busyMode !== null}
+                disabled={isBusy}
                 buttonLabel={__('Choose file')}
                 selectedFileName={selectedFileName}
                 ariaLabel={__('Choose .csv file (max 2 MiB / 5,000 rows)')}
                 testId="csv-file-input"
                 size="md"
-                onChange={(e) => {
-                  void handleFileChange(e);
-                }}
+                onChange={(e) => { void handleFileChange(e); }}
               />
             </div>
 
@@ -176,14 +191,14 @@ export function CsvImportModal({
               </label>
               <select
                 id="csv-conflict-policy"
+                className={ADMIN_CONTROL_CLASS}
                 value={conflictPolicy}
+                data-testid="csv-conflict-policy"
                 onChange={(e) => {
                   setPreview(null);
                   setLocalError(null);
                   onChange({ conflictPolicy: e.target.value as ConflictPolicy });
                 }}
-                data-testid="csv-conflict-policy"
-                className="h-9 w-full rounded-md border border-zinc-300 bg-white px-3 text-sm text-zinc-900 focus:border-od-accent focus:outline-none"
               >
                 <option value="skip">{__('Skip existing rules')}</option>
                 <option value="overwrite">{__('Overwrite existing rules (keep hits)')}</option>
@@ -199,15 +214,15 @@ export function CsvImportModal({
             <textarea
               id="csv-textarea"
               rows={6}
+              className="w-full rounded-md border border-zinc-300 px-3 py-2 font-mono text-xs text-zinc-900 focus:border-od-accent focus:outline-none"
               value={csvText}
+              placeholder={__('source_path,target_url,status_code,enabled,note\n/old.html,/new-page,301,true,legacy')}
+              data-testid="csv-textarea"
               onChange={(e) => {
                 setPreview(null);
                 setLocalError(null);
                 onChange({ csvText: e.target.value });
               }}
-              placeholder={__('source_path,target_url,status_code,enabled,note\n/old.html,/new-page,301,true,legacy')}
-              data-testid="csv-textarea"
-              className="w-full rounded-md border border-zinc-300 px-3 py-2 font-mono text-xs text-zinc-900 focus:border-od-accent focus:outline-none"
             />
           </div>
 
@@ -263,24 +278,20 @@ export function CsvImportModal({
         </div>
 
         <div className="mt-4 flex justify-end gap-2 border-t border-zinc-100 pt-3">
-          <AdminButton variant="secondary" onClick={onClose} disabled={busyMode !== null}>
+          <AdminButton variant="secondary" onClick={() => { void requestClose(); }} disabled={isBusy}>
             {_x('Cancel', 'redirects')}
           </AdminButton>
           <AdminButton
             variant="secondary"
-            onClick={() => {
-              void handleDryRun();
-            }}
-            disabled={!csvText.trim() || busyMode !== null || !csrfToken}
+            onClick={() => { void handleDryRun(); }}
+            disabled={!csvText.trim() || isBusy || !csrfToken}
             data-testid="csv-dry-run-btn"
           >
             {busyMode === 'preview' ? __('Previewing…') : __('Dry-Run Preview')}
           </AdminButton>
           <AdminButton
             variant="primary"
-            onClick={() => {
-              void handleCommit();
-            }}
+            onClick={() => { void handleCommit(); }}
             disabled={!canCommit}
             data-testid="csv-commit-btn"
           >

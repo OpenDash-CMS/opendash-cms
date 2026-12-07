@@ -6,7 +6,14 @@ import { useAdminConfirm } from '../../components/AdminConfirmProvider.tsx';
 import React from 'react';
 import type { AuthUser } from '../../types.ts';
 import { useI18n } from '../../i18n/index.tsx';
-import { AdminAlert, AdminButton } from '../../components/AdminPrimitives.tsx';
+import {
+  ADMIN_CHECKBOX_CLASS,
+  ADMIN_TOOLBAR_INPUT_CLASS,
+  ADMIN_TOOLBAR_SELECT_CLASS,
+  AdminAlert,
+  AdminButton,
+  AdminEmptyState,
+} from '../../components/AdminPrimitives.tsx';
 import {
   bulkDeleteNotFoundLogs,
   clearNotFoundLogs,
@@ -234,6 +241,10 @@ export function NotFoundLogPanel({
     data!.items.every((item) => selectedIds.includes(item.id));
   const totalPages = data ? Math.max(1, Math.ceil(data.total / data.per_page)) : 1;
 
+  const hasFilters = Boolean(q.trim());
+  const referrerUaSummary = (item: NotFoundLogItem) =>
+    [item.last_referrer, item.last_user_agent].filter(Boolean).join(' · ');
+
   return (
     <div className="space-y-4 pt-4" data-testid="not-found-log-panel">
       {notice && (
@@ -255,28 +266,43 @@ export function NotFoundLogPanel({
         <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
           <input
             type="search"
+            aria-label={__('Search 404 logs')}
+            className={ADMIN_TOOLBAR_INPUT_CLASS}
             value={q}
+            placeholder={__('Search 404 path or referrer…')}
+            data-testid="not-found-search-input"
             onChange={(e) => {
               setPage(1);
               setQ(e.target.value);
             }}
-            placeholder={__('Search 404 path or referrer…')}
-            data-testid="not-found-search-input"
-            className="h-9 w-full rounded-md border border-zinc-300 bg-white px-3 text-sm text-zinc-900 placeholder:text-zinc-400 focus:border-od-accent focus:outline-none sm:w-64"
           />
           <select
+            aria-label={__('Sort 404 logs')}
+            className={`${ADMIN_TOOLBAR_SELECT_CLASS} w-full sm:w-44`}
             value={sort}
+            data-testid="not-found-sort-select"
             onChange={(e) => {
               setPage(1);
               setSort(e.target.value as NotFoundSort);
             }}
-            data-testid="not-found-sort-select"
-            className="h-9 rounded-md border border-zinc-300 bg-white px-2.5 text-sm text-zinc-900 focus:border-od-accent focus:outline-none"
           >
             <option value="hits_desc">{__('Most hits')}</option>
             <option value="recent_desc">{__('Most recent')}</option>
             <option value="oldest_asc">{__('Oldest first')}</option>
           </select>
+          {hasFilters && (
+            <AdminButton
+              variant="ghost"
+              size="sm"
+              data-testid="not-found-reset-filters"
+              onClick={() => {
+                setPage(1);
+                setQ('');
+              }}
+            >
+              {__('Reset filters')}
+            </AdminButton>
+          )}
         </div>
 
         <div className="relative flex flex-wrap items-center gap-2">
@@ -317,24 +343,24 @@ export function NotFoundLogPanel({
               {__('Clear log')}
             </AdminButton>
             {clearOpen && (
-              <div role="menu" className="absolute right-0 z-20 mt-1 w-56 rounded-lg border border-zinc-200 bg-white p-1 shadow-lg">
+              <div role="menu" className="absolute right-0 z-20 mt-1 w-56 rounded-lg border border-zinc-200 bg-white p-1 shadow-xl">
                 <button
                   type="button"
                   role="menuitem"
+                  className="block w-full rounded px-3 py-1.5 text-left text-xs text-zinc-800 hover:bg-zinc-100"
                   onClick={() => {
                     void handleClear(30);
                   }}
-                  className="block w-full rounded px-3 py-1.5 text-left text-xs text-zinc-800 hover:bg-zinc-100"
                 >
                   {__('Clear older than 30 days')}
                 </button>
                 <button
                   type="button"
                   role="menuitem"
+                  className="block w-full rounded px-3 py-1.5 text-left text-xs text-rose-700 hover:bg-rose-50"
                   onClick={() => {
                     void handleClear(null);
                   }}
-                  className="block w-full rounded px-3 py-1.5 text-left text-xs text-rose-700 hover:bg-rose-50"
                 >
                   {__('Clear all 404 logs')}
                 </button>
@@ -345,11 +371,27 @@ export function NotFoundLogPanel({
       </div>
 
       {loading && <p role="status" className="text-sm text-zinc-500">{__("Loading…")}</p>}
-      {!data || data.items.length === 0 ? (
-        <div className="rounded-xl border border-dashed border-zinc-200 bg-zinc-50/50 px-4 py-10 text-center text-sm text-zinc-500">
-          {loading ? __('Loading…') : __('No 404 logs recorded yet.')}
-        </div>
-      ) : (
+      {!loading && (!data || data.items.length === 0) ? (
+        <AdminEmptyState
+          data-testid="not-found-empty-state"
+          action={
+            hasFilters ? (
+              <AdminButton
+                variant="secondary"
+                size="sm"
+                onClick={() => {
+                  setPage(1);
+                  setQ('');
+                }}
+              >
+                {__('Reset filters')}
+              </AdminButton>
+            ) : undefined
+          }
+        >
+          {hasFilters ? __('No 404 logs match your search.') : __('No 404 logs recorded yet.')}
+        </AdminEmptyState>
+      ) : data && data.items.length > 0 ? (
         <div className="overflow-x-auto rounded-xl border border-zinc-200 bg-white">
           <table className="w-full min-w-[760px] border-collapse text-left text-sm">
             <thead className="border-b border-zinc-200 bg-zinc-50 text-xs font-medium text-zinc-600">
@@ -357,9 +399,9 @@ export function NotFoundLogPanel({
                 <th className="w-8 px-3 py-2.5">
                   <input
                     type="checkbox"
+                    className={ADMIN_CHECKBOX_CLASS}
                     checked={allOnPageSelected}
                     aria-label={__('Select all 404 logs on this page')}
-                    className="h-4 w-4 rounded border-zinc-300 accent-od-accent"
                     onChange={(e) => {
                       if (!data) return;
                       setSelectedIds(e.target.checked ? data.items.map((i) => i.id) : []);
@@ -380,9 +422,9 @@ export function NotFoundLogPanel({
                   <td className="px-3 py-2.5">
                     <input
                       type="checkbox"
+                      className={ADMIN_CHECKBOX_CLASS}
                       checked={selectedIds.includes(item.id)}
                       aria-label={__('Select 404 log {{path}}', { path: item.path })}
-                      className="h-4 w-4 rounded border-zinc-300 accent-od-accent"
                       onChange={(e) => {
                         setSelectedIds((prev) =>
                           e.target.checked ? [...prev, item.id] : prev.filter((id) => id !== item.id),
@@ -394,8 +436,8 @@ export function NotFoundLogPanel({
                   <td className="px-3 py-2.5 text-xs font-medium text-zinc-800">{item.hit_count}</td>
                   <td className="px-3 py-2.5 text-xs text-zinc-600">{formatMediaDate(item.last_seen_at)}</td>
                   <td className="px-3 py-2.5 text-xs text-zinc-500">{formatMediaDate(item.first_seen_at)}</td>
-                  <td className="max-w-xs truncate px-3 py-2.5 text-xs text-zinc-500">
-                    {[item.last_referrer, item.last_user_agent].filter(Boolean).join(' · ') || '—'}
+                  <td className="max-w-xs truncate px-3 py-2.5 text-xs text-zinc-500" title={referrerUaSummary(item) || undefined}>
+                    {referrerUaSummary(item) || '—'}
                   </td>
                   <td className="px-3 py-2.5 text-right">
                     <div className="inline-flex items-center gap-1.5">
@@ -424,7 +466,7 @@ export function NotFoundLogPanel({
             </tbody>
           </table>
         </div>
-      )}
+      ) : null}
 
       {data && data.total > 0 && (
         <div className="flex items-center justify-between text-xs text-zinc-600">
@@ -462,6 +504,7 @@ export function NotFoundLogPanel({
           enabled={draft.enabled}
           note={draft.note}
           resolveNotFound={draft.resolveNotFound}
+          dirty={draft.dirty}
           staleConflict={false}
           busy={busy}
           formError={formError}

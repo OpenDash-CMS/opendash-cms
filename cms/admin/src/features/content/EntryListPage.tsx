@@ -25,7 +25,7 @@ import {
   type TaxonomyDefinition, type TaxonomyTerm, type TaxonomyTermLabel,
 } from '../../api/taxonomy.ts';
 import type { AuthUser, PluginLifecycleConfirmation as PluginLifecycleConfirmationDto } from '../../types.ts';
-import { AdminAlert, AdminBadge, AdminButton, AdminTabs } from '../../components/AdminPrimitives.tsx';
+import { ADMIN_CHECKBOX_CLASS, ADMIN_TOOLBAR_INPUT_CLASS, ADMIN_TOOLBAR_SELECT_CLASS, AdminAlert, AdminBadge, AdminButton, AdminEmptyState, AdminTabs } from '../../components/AdminPrimitives.tsx';
 import { editorDraftStore } from '../editor/EditorDraftStore.ts';
 import { PluginLifecycleConfirmation } from '../plugins/PluginLifecycleConfirmation.tsx';
 import {
@@ -39,6 +39,7 @@ import {
 } from './bulkEntryActions.ts';
 import { QuickEditModal, QuickEditTrashedNotice } from './QuickEditModal.tsx';
 import { EntrySiteDate } from './EntrySiteDate.tsx';
+import { EntryListMobileCards, useIsMobileEntryList } from './EntryListMobileCards.tsx';
 import { EntryExtraActions } from './EntryExtraActions.tsx';
 import {
   buildHierarchicalDisplayRows,
@@ -66,9 +67,8 @@ interface Props {
   onApiError: (error: unknown, fallback: string) => void;
 }
 
-const control =
-  'h-9 min-w-0 max-w-full rounded-md border border-zinc-300 bg-white px-2.5 text-sm text-zinc-900 ' +
-  'focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-od-accent disabled:opacity-50';
+const control = `${ADMIN_TOOLBAR_SELECT_CLASS} min-w-0 max-w-full`;
+const inputControl = `${ADMIN_TOOLBAR_INPUT_CLASS} min-w-0 max-w-full`;
 const sortButton =
   'inline-flex min-h-6 w-full items-center gap-1 text-left text-xs font-semibold uppercase tracking-wider text-zinc-600 ' +
   'hover:text-zinc-950 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-od-accent';
@@ -85,6 +85,7 @@ export function EntryListPage({
   localeState = EMPTY_ADMIN_LOCALE_STATE, onNavigateHash, onApiError, onDirtyChange,
 }: Props) {
   const confirmActionMessage = useAdminConfirm();
+  const isMobileList = useIsMobileEntryList();
   useI18n();
   const base = rootHash(typeKey);
   const filters = useMemo(() => parseEntryTableHash(routeHash), [routeHash]);
@@ -774,6 +775,12 @@ export function EntryListPage({
   const customDefinitions = terms?.definitions.filter(def => def.key !== 'category' && def.key !== 'tag') ?? [];
   const selectedTaxonomy = filters.taxonomy_key || taxonomyChoice;
   const chosenDefinition = terms?.definitions.find(def => def.key === selectedTaxonomy);
+  useEffect(() => {
+    if (!terms || isTrashView) return;
+    if (terms.categoryEnabled) loadFilterOptions('category');
+    if (terms.tagEnabled) loadFilterOptions('tag');
+    if (chosenDefinition) loadFilterOptions(chosenDefinition.key);
+  }, [terms, isTrashView, chosenDefinition?.key]);
 
   const captionId = `entry-table-caption-${typeKey}`;
   const activeSort = filters.sort ?? (isTrashView ? 'trashed_at' : 'updated_at');
@@ -807,6 +814,19 @@ export function EntryListPage({
   const quickEditRow = !isTrashView && quickEditRowId !== null
     ? (currentRows.find(r => r.id === quickEditRowId) ?? null)
     : null;
+  const openQuickEditForRow = async (rowId: number) => {
+    const activeId = quickEditRowId === rowId ? rowId : (quickEditRowId !== null ? quickEditRowId : null);
+    if (activeId !== null && quickEditDirtyRef.current && !(await confirmActionMessage(__("Discard unsaved Quick Edit changes?")))) return;
+    if (activeId !== null) {
+      editorDraftStore.deleteQuickEdit(typeKey, activeId);
+      quickEditDirtyRef.current = false; onDirtyChange?.(false);
+    }
+    if (quickEditRowId === rowId) { setQuickEditRowId(null); return; }
+    setQuickEditNotice('');
+    setQuickEditRowId(rowId);
+  };
+  const hasActiveFilters = Boolean(filters.q || (filters.status && filters.status !== 'all') || (filters.locale && filters.locale !== 'all') || filters.category_id || filters.tag_id || filters.taxonomy_key || filters.term_id || filters.updated_month);
+  const clearAllFilters = () => { setSearchInput(''); setTaxonomyChoice(''); onNavigateHash(base); };
 
   return (
     <section className="w-full min-w-0 space-y-3.5" data-testid={`entry-list-${typeKey}`} data-type-key={typeKey}>
@@ -848,7 +868,7 @@ export function EntryListPage({
 
       <div className="space-y-3 rounded-xl border border-zinc-200 bg-white p-3.5">
         <div className="flex flex-wrap items-end gap-2.5">
-          <form className="flex min-w-[220px] flex-1 items-end gap-2" role="search"
+          <form className="flex min-w-0 w-full flex-1 items-end gap-2 sm:min-w-[220px]" role="search"
             onSubmit={event => {
               event.preventDefault();
               const q = searchInput.trim().slice(0, 200);
@@ -856,7 +876,7 @@ export function EntryListPage({
             }}>
             <label htmlFor={`entry-table-search-${typeKey}`} className="flex min-w-0 flex-1 flex-col gap-1 text-xs font-medium text-zinc-600">
               <span>{__("Search title or slug")}</span>
-              <input id={`entry-table-search-${typeKey}`} type="search" className={`${control} w-full`}
+              <input id={`entry-table-search-${typeKey}`} type="search" className={`${inputControl} w-full`}
                 value={searchInput} maxLength={200} disabled={bulkBusy}
                 onChange={event => { const q = event.target.value; setSearchInput(q); if (searchTimer.current) clearTimeout(searchTimer.current); searchTimer.current = setTimeout(() => { void updateFilter({ q: q.trim() || undefined }); }, 300); }}
                 placeholder={__("Enter keywords…")} />
@@ -902,7 +922,7 @@ export function EntryListPage({
               {filters.category_id && !terms.byKind.category?.some(term => term.id === filters.category_id) &&
                 <option value={filters.category_id}>{selectedOptionLabel('category', filters.category_id)}</option>}
               {terms.byKind.category?.map(term => <option key={term.id} value={term.id}>{term.name}</option>)}
-              {!terms.byKind.category && <option disabled>{__("Tap to load categories…")}</option>}
+              {!terms.byKind.category && <option disabled>{__("Loading…")}</option>}
             </select>
           </label>}
 
@@ -919,7 +939,7 @@ export function EntryListPage({
               {filters.tag_id && !terms.byKind.tag?.some(term => term.id === filters.tag_id) &&
                 <option value={filters.tag_id}>{selectedOptionLabel('tag', filters.tag_id)}</option>}
               {terms.byKind.tag?.map(term => <option key={term.id} value={term.id}>{term.name}</option>)}
-              {!terms.byKind.tag && <option disabled>{__("Tap to load tags…")}</option>}
+              {!terms.byKind.tag && <option disabled>{__("Loading…")}</option>}
             </select>
           </label>}
 
@@ -953,13 +973,13 @@ export function EntryListPage({
                 <option value={filters.term_id}>{selectedOptionLabel(chosenDefinition.key, filters.term_id)}</option>}
               {(terms?.byKind[chosenDefinition.key] ?? []).map(term =>
                 <option key={term.id} value={term.id}>{term.name}</option>)}
-              {!terms?.byKind[chosenDefinition.key] && <option disabled>{__("Tap to load terms…")}</option>}
+              {!terms?.byKind[chosenDefinition.key] && <option disabled>{__("Loading…")}</option>}
             </select>
           </label>}
 
           {!isTrashView && <label className="flex min-w-[145px] flex-1 flex-col gap-1 text-xs font-medium text-zinc-600 sm:flex-none">
             <span>{__("Month (UTC)")}</span>
-            <input type="month" aria-label={__("Filter by update month")} className={`${control} w-full`}
+            <input type="month" aria-label={__("Filter by update month")} className={`${inputControl} w-full`}
               value={filters.updated_month ?? ''} disabled={bulkBusy}
               onChange={event => updateFilter({ updated_month: event.target.value || undefined })} />
           </label>}
@@ -977,12 +997,12 @@ export function EntryListPage({
         {!isTrashView && ((filters.category_id && terms?.categoryEnabled) || (filters.term_id && chosenDefinition?.hierarchical)) ? (
           <div className="flex flex-wrap items-center gap-4 border-t border-zinc-100 pt-2.5">
             {filters.category_id && terms?.categoryEnabled && <label className="flex items-center gap-2 text-xs text-zinc-700">
-              <input type="checkbox" checked={Boolean(filters.include_descendants)} disabled={bulkBusy}
+              <input type="checkbox" className={ADMIN_CHECKBOX_CLASS} checked={Boolean(filters.include_descendants)} disabled={bulkBusy}
                 onChange={event => updateFilter({ include_descendants: event.target.checked })} />
               {__("Include child categories")}
             </label>}
             {filters.term_id && chosenDefinition?.hierarchical && <label className="flex items-center gap-2 text-xs text-zinc-700">
-              <input type="checkbox" checked={Boolean(filters.include_descendants)} disabled={bulkBusy}
+              <input type="checkbox" className={ADMIN_CHECKBOX_CLASS} checked={Boolean(filters.include_descendants)} disabled={bulkBusy}
                 onChange={event => updateFilter({ include_descendants: event.target.checked })} />
               {__("Include child terms of")}{' '}{metadataLabel(chosenDefinition, 'label', chosenDefinition.label)}
             </label>}
@@ -1101,7 +1121,7 @@ export function EntryListPage({
           <div className="flex flex-wrap items-center gap-2.5 text-xs">
             <span className="text-zinc-500" role="status">{data ? _n("Total: {{count}} item", "Total: {{count}} items", data.total) : __("Loading counts…")}</span>
             <AdminButton variant="ghost" size="sm" disabled={bulkBusy}
-              onClick={() => { setSearchInput(''); setTaxonomyChoice(''); onNavigateHash(base); }}>
+              onClick={clearAllFilters}>
               {__("Clear filters")}
             </AdminButton>
           </div>
@@ -1184,6 +1204,7 @@ export function EntryListPage({
                         >
                           <input
                             type="checkbox"
+                            className={ADMIN_CHECKBOX_CLASS}
                             data-testid={`bulk-taxonomy-term-${term.id}`}
                             checked={checked}
                             disabled={bulkBusy}
@@ -1340,19 +1361,27 @@ export function EntryListPage({
 
       {loading && <p role="status" className="text-xs text-zinc-500">{__("Loading list from server…")}</p>}
 
-      <div
-        role="region"
-        aria-labelledby={captionId}
-        tabIndex={0}
-        className="w-full min-w-0 max-w-full overflow-x-auto [scrollbar-width:thin] rounded-xl border border-zinc-200 bg-white focus-visible:outline-2 focus-visible:outline-od-accent"
-        aria-busy={loading}
-      >
+      {!loading && !error && currentRows.length === 0 ? (
+        <AdminEmptyState data-testid="entry-list-empty-state"
+          action={hasActiveFilters ? <AdminButton variant="secondary" size="sm" data-testid="entry-reset-filters" onClick={clearAllFilters}>{__("Reset filters")}</AdminButton> : undefined}>
+          {data?.total === 0 ? __("No matching content. Clear filters to see more.") : __("No items on this page.")}
+        </AdminEmptyState>
+      ) : isMobileList ? (
+        <EntryListMobileCards typeKey={typeKey} base={base} editSuffix={editSuffix} rows={displayRows} isTrashView={isTrashView}
+          hasMultipleLocales={localeState.hasMultipleLocales} csrfToken={csrfToken} userRole={user.role} selected={selected} bulkBusy={bulkBusy}
+          quickEditRowId={quickEditRowId} termsEnabled={Boolean(terms && (terms.categoryEnabled || terms.tagEnabled || customDefinitions.length))}
+          termLabels={resolved?.labels ?? null} onToggleRow={toggleRow} onNavigateHash={onNavigateHash}
+          onQuickEdit={id => { void openQuickEditForRow(id); }} onTrashRow={row => { void trashSingleRow(row); }}
+          onRestoreRow={row => { void restoreSingleRow(row); }} onPurgeRow={row => { void purgeSingleRow(row); }} />
+      ) : (
+        <div role="region" aria-labelledby={captionId} tabIndex={0} aria-busy={loading}
+          className="w-full min-w-0 max-w-full overflow-x-auto [scrollbar-width:thin] rounded-xl border border-zinc-200 bg-white focus-visible:outline-2 focus-visible:outline-od-accent">
         <table className="w-full min-w-[780px] table-auto text-left text-sm" data-testid="entry-table">
           <caption id={captionId} className="sr-only">{__("Content table")}{' '}{typeKey}{__("; server-side search, status and pagination")}</caption>
           <thead className="border-b border-zinc-200 bg-zinc-50 text-xs font-semibold uppercase tracking-wider text-zinc-600">
             <tr>
               <th scope="col" className="w-10 px-3 py-2.5">
-                <input type="checkbox" className="h-4 w-4 cursor-pointer rounded border-zinc-300" aria-label={__("Select all on page")} checked={allSelected}
+                <input type="checkbox" className={ADMIN_CHECKBOX_CLASS} aria-label={__("Select all on page")} checked={allSelected}
                   disabled={!currentRows.length || bulkBusy || loading}
                   onChange={event => setSelected(prev => {
                     const next = new Set(prev);
@@ -1408,19 +1437,13 @@ export function EntryListPage({
             </tr>
           </thead>
           <tbody className="divide-y divide-zinc-100">
-            {!loading && !error && currentRows.length === 0 && <tr>
-              <td colSpan={isTrashView ? 4 : 5 + (terms?.definitions.length ?? 0) + listColumns.length + providerColumns.length}
-                className="px-4 py-8 text-center text-sm text-zinc-500">
-                {data?.total === 0 ? __("No matching content. Clear filters to see more.") : __("No items on this page.")}
-              </td>
-            </tr>}
             {displayRows.map(({ row, depth }) => {
               const path = !isTrashView && row.publication_status === 'published' ? safePublicPath(row.public_url) : null;
               const thumbId = !isTrashView && typeof row.fields?.featured_image === 'string' ? row.fields.featured_image.trim() : '';
               const readingBlocked = row.blocked_reasons?.trash === 'reading_page_assigned';
               const restoreLocaleBlocked = row.blocked_reasons?.restore === 'locale_disabled';
               return <tr key={row.id} data-entry-id={row.id} className="align-middle transition-colors hover:bg-zinc-50/70">
-                <td className="px-3 py-2.5"><input type="checkbox" className="h-4 w-4 cursor-pointer rounded border-zinc-300" aria-label={__("Select item #{{value1}}", { value1: row.id })}
+                <td className="px-3 py-2.5"><input type="checkbox" className={ADMIN_CHECKBOX_CLASS} aria-label={__("Select item #{{value1}}", { value1: row.id })}
                   checked={selected.has(row.id)} disabled={bulkBusy}
                   onChange={event => toggleRow(row.id, event.target.checked)} /></td>
                 {!isTrashView && (
@@ -1537,26 +1560,7 @@ export function EntryListPage({
                               className="rounded font-medium text-zinc-700 hover:text-od-accent hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-od-accent disabled:opacity-50"
                               disabled={bulkBusy}
                               aria-expanded={quickEditRowId === row.id}
-                              onClick={async () => {
-                                if (quickEditRowId === row.id) {
-                                  if (quickEditDirtyRef.current && !(await confirmActionMessage(__("Discard unsaved Quick Edit changes?")))) {
-                                    return;
-                                  }
-                                  editorDraftStore.deleteQuickEdit(typeKey, row.id);
-                                  quickEditDirtyRef.current = false; onDirtyChange?.(false);
-                                  setQuickEditRowId(null);
-                                  return;
-                                }
-                                if (quickEditRowId !== null && quickEditDirtyRef.current) {
-                                  if (!(await confirmActionMessage(__("Discard unsaved Quick Edit changes?")))) {
-                                    return;
-                                  }
-                                  editorDraftStore.deleteQuickEdit(typeKey, quickEditRowId);
-                                  quickEditDirtyRef.current = false; onDirtyChange?.(false);
-                                }
-                                setQuickEditNotice('');
-                                setQuickEditRowId(row.id);
-                              }}
+                              onClick={() => void openQuickEditForRow(row.id)}
                             >
                               {__("Quick Edit")}
                             </button>
@@ -1648,6 +1652,7 @@ export function EntryListPage({
           </tbody>
         </table>
       </div>
+      )}
       {quickEditRow && (
         <QuickEditModal
           typeKey={typeKey}

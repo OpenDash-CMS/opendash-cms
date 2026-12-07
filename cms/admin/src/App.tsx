@@ -769,9 +769,9 @@ const AppContent: React.FC = () => {
         />
       }
       settingsContent={route.sub === 'general'
-        ? <GeneralSettingsPanel key={`general:${requestEpoch}`} csrfToken={csrfToken} localeState={localeState} onLocalesChanged={scopedLocaleRefresh} onDirtyChange={markSettingsDirty} onApiError={(error) => scopedTaxonomyApiError(error, __("Site settings failed."))} />
+        ? <GeneralSettingsPanel key={`general:${requestEpoch}:${siteInstanceId}:${user?.id ?? 'guest'}`} csrfToken={csrfToken} localeState={localeState} onLocalesChanged={scopedLocaleRefresh} onDirtyChange={markSettingsDirty} onApiError={(error) => scopedTaxonomyApiError(error, __("Site settings failed."))} />
         : route.sub === 'multilingual'
-          ? <MultilingualSettingsPage onDirtyChange={markSettingsDirty} key={`multilingual:${requestEpoch}`} csrfToken={csrfToken} localeState={localeState} onLocalesChanged={scopedLocaleRefresh} onApiError={(error) => scopedTaxonomyApiError(error, __("Site settings failed."))} />
+          ? <MultilingualSettingsPage onDirtyChange={markSettingsDirty} key={`multilingual:${requestEpoch}:${siteInstanceId}:${user?.id ?? 'guest'}`} csrfToken={csrfToken} localeState={localeState} onLocalesChanged={scopedLocaleRefresh} onApiError={(error) => scopedTaxonomyApiError(error, __("Site settings failed."))} />
         : route.sub === 'permalinks'
           ? <PermalinkSettingsPage key={`${siteInstanceId}:${user?.id ?? 'guest'}`}
               user={user} siteInstanceId={siteInstanceId} csrfToken={csrfToken}
@@ -783,9 +783,9 @@ const AppContent: React.FC = () => {
               onApiError={(error) => scopedTaxonomyApiError(error, __("Reading settings failed."))}
               onDirtyChange={markReadingDirty} />
         : route.sub === 'seo'
-          ? <SeoPanel csrfToken={csrfToken} localeState={localeState} onDirtyChange={markSettingsDirty} onApiError={(error) => handleApiError(error, __("Homepage SEO failed."))} />
+          ? <SeoPanel key={`seo:${requestEpoch}:${siteInstanceId}:${user?.id ?? 'guest'}`} csrfToken={csrfToken} localeState={localeState} onDirtyChange={markSettingsDirty} onApiError={(error) => handleApiError(error, __("Homepage SEO failed."))} />
           : route.sub === 'smtp'
-            ? <SmtpSettingsPanel onDirtyChange={markSettingsDirty} csrfToken={csrfToken} onApiError={(error) => handleApiError(error, __("Email settings failed."))} />
+            ? <SmtpSettingsPanel key={`smtp:${requestEpoch}:${siteInstanceId}:${user?.id ?? 'guest'}`} onDirtyChange={markSettingsDirty} csrfToken={csrfToken} onApiError={(error) => handleApiError(error, __("Email settings failed."))} />
             : route.sub === 'api'
               ? <ApiMcpSettingsPage csrfToken={csrfToken} onApiError={handleApiError} />
               : null}

@@ -38536,3 +38536,156 @@ msgstr "nhân bản"
 
 msgid "{{count}} builder block(s)"
 msgstr "{{count}} khối dựng trang"
+
+msgid "Advanced media ID"
+msgstr "ID tệp phương tiện nâng cao"
+
+msgid "All content types"
+msgstr "Tất cả loại nội dung"
+
+msgid "Contains core/list, which cannot be inserted here."
+msgstr "Chứa khối core/list, không thể chèn vào vị trí này."
+
+msgid "Could not load published URLs."
+msgstr "Không thể tải danh sách URL đã xuất bản."
+
+msgid "Delete {{count}} selected manual redirect(s)?"
+msgstr "Xóa {{count}} quy tắc chuyển hướng thủ công đã chọn?"
+
+msgid "Deleted {{count}} redirect rule(s)."
+msgstr "Đã xóa {{count}} quy tắc chuyển hướng."
+
+msgid "Disable selected"
+msgstr "Tắt mục đã chọn"
+
+msgid "Disabled {{count}} redirect rule(s)."
+msgstr "Đã tắt {{count}} quy tắc chuyển hướng."
+
+msgid "Discard staged language pack upload and switch tab?"
+msgstr "Hủy gói ngôn ngữ đã chọn để tải lên và chuyển tab?"
+
+msgid "Discard unsaved 2FA policy changes?"
+msgstr "Hủy các thay đổi chính sách xác thực hai lớp (2FA) chưa lưu?"
+
+msgid "Discard unsaved email settings changes?"
+msgstr "Hủy các thay đổi cài đặt email chưa lưu?"
+
+msgid "Discard unsaved general settings changes?"
+msgstr "Hủy các thay đổi cài đặt chung chưa lưu?"
+
+msgid "Discard unsaved homepage SEO changes?"
+msgstr "Hủy các thay đổi SEO trang chủ chưa lưu?"
+
+msgid "Discard unsaved language changes and switch tab?"
+msgstr "Hủy các thay đổi ngôn ngữ chưa lưu và chuyển tab?"
+
+msgid "Discard unsaved public settings changes?"
+msgstr "Hủy các thay đổi cài đặt công khai chưa lưu?"
+
+msgid "Edit sitemap inclusion defaults"
+msgstr "Chỉnh sửa mặc định đưa vào sitemap"
+
+msgid "Enable selected"
+msgstr "Bật mục đã chọn"
+
+msgid "Enabled {{count}} redirect rule(s)."
+msgstr "Đã bật {{count}} quy tắc chuyển hướng."
+
+msgid "Filter by rule state"
+msgstr "Lọc theo trạng thái quy tắc"
+
+msgid "Filter by status code"
+msgstr "Lọc theo mã trạng thái"
+
+msgid "Filter published pages…"
+msgstr "Lọc trang đã xuất bản…"
+
+msgid "Filter published titles…"
+msgstr "Lọc tiêu đề đã xuất bản…"
+
+msgid "Filter time zones"
+msgstr "Lọc múi giờ"
+
+msgid "Hide published URLs"
+msgstr "Ẩn URL đã xuất bản"
+
+msgid "Loading email settings…"
+msgstr "Đang tải cài đặt email…"
+
+msgid "Loading published URLs…"
+msgstr "Đang tải danh sách URL đã xuất bản…"
+
+msgid "Missing required blocks in this theme or site."
+msgstr "Thiếu các khối bắt buộc trên giao diện hoặc trang web này."
+
+msgid "No 404 logs match your search."
+msgstr "Không có nhật ký 404 nào khớp với tìm kiếm của bạn."
+
+msgid "No manual redirects match these filters."
+msgstr "Không có quy tắc chuyển hướng nào khớp bộ lọc hiện tại."
+
+msgid "No published URLs match your search."
+msgstr "Không có URL đã xuất bản nào khớp với tìm kiếm của bạn."
+
+msgid "No sitemap URLs match the current filters."
+msgstr "Không có URL sitemap nào khớp bộ lọc hiện tại."
+
+msgid "Requires a newer version of OpenDash CMS."
+msgstr "Yêu cầu phiên bản OpenDash CMS mới hơn."
+
+msgid "Search 404 logs"
+msgstr "Tìm nhật ký 404"
+
+msgid "Search manual redirects"
+msgstr "Tìm chuyển hướng thủ công"
+
+msgid "Search published pages for homepage"
+msgstr "Tìm trang đã xuất bản làm trang chủ"
+
+msgid "Search published pages for posts page"
+msgstr "Tìm trang đã xuất bản làm trang bài viết"
+
+msgid "Search published pages or posts"
+msgstr "Tìm trang hoặc bài viết đã xuất bản"
+
+msgid "Search region or city (e.g. Ho_Chi_Minh, UTC, Tokyo)…"
+msgstr "Tìm khu vực hoặc thành phố (vd: Ho_Chi_Minh, UTC, Tokyo)…"
+
+msgid "Select all manual redirects on this page"
+msgstr "Chọn tất cả chuyển hướng thủ công trên trang này"
+
+msgid "Select redirect {{path}}"
+msgstr "Chọn chuyển hướng {{path}}"
+
+msgid "Sign in again to use cloud templates."
+msgstr "Vui lòng đăng nhập lại để sử dụng mẫu đám mây."
+
+msgid "Some selected redirect rules could not be updated."
+msgstr "Không thể cập nhật một số quy tắc chuyển hướng đã chọn."
+
+msgid "Sort 404 logs"
+msgstr "Sắp xếp nhật ký 404"
+
+msgid "Suggest existing URL"
+msgstr "Gợi ý URL hiện có"
+
+msgid "Templates containing core/list cannot be saved as reusable Patterns, and can only be inserted where post lists are allowed."
+msgstr "Mẫu có chứa khối core/list không thể lưu thành Mẫu tái sử dụng và chỉ chèn được ở nơi cho phép danh sách bài viết."
+
+msgid "Uncategorized"
+msgstr "Chưa phân loại"
+
+msgid "Uses core/list, which cannot be saved as a reusable pattern."
+msgstr "Sử dụng khối core/list, không thể lưu thành Mẫu tái sử dụng."
+
+msgid "You do not have permission to save patterns."
+msgstr "Bạn không có quyền lưu mẫu."
+
+msgid "{{count}} selected"
+msgstr "Đã chọn {{count}}"
+
+msgid "{{failed}} rule(s) failed ({{conflicts}} version conflict); list reloaded."
+msgstr "{{failed}} quy tắc thất bại ({{conflicts}} xung đột phiên bản); đã tải lại danh sách."
+
+msgid "{{shown}} / {{total}} time zones"
+msgstr "{{shown}} / {{total}} múi giờ"

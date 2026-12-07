@@ -16,6 +16,7 @@ interface Props {
   onDirtyChange?: (dirty: boolean) => void;
   csrfToken: string | null;
   onApiError: (error: unknown) => void;
+  resetSignal?: number;
 }
 
 const FIELD = 'h-9 w-full rounded-md border border-zinc-300 bg-white px-3 text-sm text-zinc-900 focus:border-od-accent focus:outline-none disabled:opacity-50';
@@ -31,7 +32,7 @@ function bytesToBase64(bytes: Uint8Array): string {
   return btoa(binary);
 }
 
-export function LanguagePacksPanel({ csrfToken, onApiError, onDirtyChange }: Props) {
+export function LanguagePacksPanel({ csrfToken, onApiError, onDirtyChange, resetSignal = 0 }: Props) {
   const { __, _x, refreshBootstrap } = useI18n();
   const [domains, setDomains] = useState<LanguageDomainSummary[]>([]);
   const [loading, setLoading] = useState(true);
@@ -102,6 +103,13 @@ export function LanguagePacksPanel({ csrfToken, onApiError, onDirtyChange }: Pro
 
   useEffect(() => { onDirtyChange?.(Boolean(file || locale)); }, [file, locale, onDirtyChange]);
   useEffect(() => () => onDirtyChange?.(false), [onDirtyChange]);
+  useEffect(() => {
+    if (resetSignal > 0) {
+      setFile(null);
+      setLocale('');
+      setError(null);
+    }
+  }, [resetSignal]);
   const [deleteTarget, setDeleteTarget] = useState<{ scope: L10nPackScope; domain: string; locale: string } | null>(null);
 
   const handleDelete = async (scope: L10nPackScope, domain: string, packLocale: string) => {
@@ -170,7 +178,7 @@ export function LanguagePacksPanel({ csrfToken, onApiError, onDirtyChange }: Pro
             onChange={(event) => setFile(event.target.files?.[0] ?? null)}
           />
         </div>
-        <div className="flex items-start sm:pt-5">
+        <div className="flex flex-wrap items-center gap-2 sm:pt-5">
           <AdminButton
             type="submit"
             variant="primary"
@@ -180,6 +188,20 @@ export function LanguagePacksPanel({ csrfToken, onApiError, onDirtyChange }: Pro
             data-testid="l10n-pack-upload-submit"
           >
             {__("Upload pack")}
+          </AdminButton>
+          <AdminButton
+            type="button"
+            variant="secondary"
+            size="md"
+            disabled={busy || (!file && !locale.trim())}
+            data-testid="l10n-pack-clear"
+            onClick={() => {
+              setFile(null);
+              setLocale('');
+              setError(null);
+            }}
+          >
+            {__("Clear")}
           </AdminButton>
         </div>
       </form>

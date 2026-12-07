@@ -1,9 +1,29 @@
-import { ModalDialog } from '../../components/ModalDialog.tsx';
 import React from 'react';
-import { useI18n } from '../../i18n/index.tsx';
-import { AdminAlert, AdminButton } from '../../components/AdminPrimitives.tsx';
+import {
+  effectiveContentTypeSettings,
+  listContentTypes,
+  queryContentEntryTable,
+} from '../../api/content.ts';
+import type { EntryTableRow } from '../content/types.ts';
 import { getManualRedirect, type ManualRedirectItem } from '../../api/redirects.ts';
+import { useAdminConfirm } from '../../components/AdminConfirmProvider.tsx';
+import {
+  ADMIN_CHECKBOX_CLASS,
+  ADMIN_CONTROL_CLASS,
+  AdminAlert,
+  AdminButton,
+  AdminSubPanel,
+} from '../../components/AdminPrimitives.tsx';
+import { ModalDialog, ModalDialogHeader } from '../../components/ModalDialog.tsx';
+import { useI18n } from '../../i18n/index.tsx';
+import { metadataLabel } from '../../i18n/metadata.ts';
+import { safePublicPath } from '../content/EntryListColumns.tsx';
 import type { RedirectModalMode } from './redirectsDraftStore.ts';
+
+interface TargetSuggestion {
+  row: EntryTableRow;
+  path: string;
+}
 
 export interface RedirectFormModalProps {
   mode: Extract<RedirectModalMode, 'create' | 'edit' | 'from_404'>;
@@ -14,6 +34,7 @@ export interface RedirectFormModalProps {
   enabled: boolean;
   note: string;
   resolveNotFound: boolean;
+  dirty?: boolean;
   staleConflict: boolean;
   busy: boolean;
   formError: string | null;
@@ -41,6 +62,7 @@ export function RedirectFormModal({
   enabled,
   note,
   resolveNotFound,
+  dirty = false,
   staleConflict,
   busy,
   formError,
@@ -52,24 +74,86 @@ export function RedirectFormModal({
   onClose,
 }: RedirectFormModalProps) {
   const { __, _x } = useI18n();
+  const confirmAction = useAdminConfirm();
+  const titleId = React.useId();
   const [rebasing, setRebasing] = React.useState(false);
+  const [suggestOpen, setSuggestOpen] = React.useState(false);
+  const [suggestTypes, setSuggestTypes] = React.useState<Array<{ key: string; label: string }>>([]);
+  const [suggestType, setSuggestType] = React.useState('');
+  const [suggestQuery, setSuggestQuery] = React.useState('');
+  const [suggestions, setSuggestions] = React.useState<TargetSuggestion[]>([]);
+  const [suggestLoading, setSuggestLoading] = React.useState(false);
+  const [suggestError, setSuggestError] = React.useState<string | null>(null);
   const sourceInputRef = React.useRef<HTMLInputElement>(null);
+  const closingConfirmRef = React.useRef(false);
+  const isBusy = busy || rebasing;
 
   React.useEffect(() => {
     const prev = document.activeElement as HTMLElement | null;
     sourceInputRef.current?.focus();
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape' && !busy && !rebasing) {
-        event.preventDefault();
-        onClose();
-      }
-    };
-    window.addEventListener('keydown', onKeyDown);
     return () => {
-      window.removeEventListener('keydown', onKeyDown);
       prev?.focus();
     };
-  }, [busy, rebasing, onClose]);
+  }, []);
+
+  React.useEffect(() => {
+    if (!suggestOpen) return;
+    const controller = new AbortController();
+    let active = true;
+    setSuggestLoading(true);
+    setSuggestError(null);
+
+    const loadSuggestions = async () => {
+      try {
+        let availableTypes = suggestTypes;
+        if (availableTypes.length === 0) {
+          const allTypes = await listContentTypes();
+          availableTypes = allTypes
+            .filter(
+              (t) =>
+                t.status === 'active' &&
+                !['pattern', 'section'].includes(t.descriptor.key) &&
+                effectiveContentTypeSettings(t.descriptor.key, t.descriptor.settings).public,
+            )
+            .map((t) => ({ key: t.descriptor.key, label: t.descriptor.label }));
+          if (!active) return;
+          setSuggestTypes(availableTypes);
+        }
+        const chosenType = suggestType && availableTypes.some((t) => t.key === suggestType)
+          ? suggestType
+          : (availableTypes.find((t) => t.key === 'page')?.key ?? availableTypes[0]?.key ?? '');
+        if (!chosenType) {
+          if (active) setSuggestions([]);
+          return;
+        }
+        if (chosenType !== suggestType) setSuggestType(chosenType);
+        const pageResult = await queryContentEntryTable(
+          chosenType,
+          { status: 'published', q: suggestQuery.trim() || undefined, limit: 25 },
+          controller.signal,
+        );
+        if (!active || controller.signal.aborted) return;
+        const mapped: TargetSuggestion[] = [];
+        for (const row of pageResult.items) {
+          const safePath = safePublicPath(row.public_url);
+          if (safePath) mapped.push({ row, path: safePath });
+        }
+        setSuggestions(mapped);
+      } catch (err) {
+        if (!active || controller.signal.aborted) return;
+        setSuggestError(err instanceof Error ? err.message : __('Could not load published URLs.'));
+      } finally {
+        if (active && !controller.signal.aborted) setSuggestLoading(false);
+      }
+    };
+
+    const timer = window.setTimeout(() => { void loadSuggestions(); }, 180);
+    return () => {
+      active = false;
+      controller.abort();
+      window.clearTimeout(timer);
+    };
+  }, [suggestOpen, suggestType, suggestQuery]);
 
   const title =
     mode === 'edit'
@@ -77,6 +161,19 @@ export function RedirectFormModal({
       : mode === 'from_404'
         ? __('Create Redirect from 404')
         : __('Add Manual Redirect');
+
+  const requestClose = async () => {
+    if (isBusy || closingConfirmRef.current) return;
+    if (dirty) {
+      closingConfirmRef.current = true;
+      try {
+        if (!(await confirmAction(__('Discard unsaved changes?')))) return;
+      } finally {
+        closingConfirmRef.current = false;
+      }
+    }
+    onClose();
+  };
 
   const handleRebase = async () => {
     if (!editingId) return;
@@ -94,18 +191,18 @@ export function RedirectFormModal({
   return (
     <ModalDialog
       testId="redirect-form-modal"
-      title={title}
-      busy={busy || rebasing}
-      onClose={onClose}
-      maxWidthClass="w-[min(32rem,calc(100vw-2rem))]"
+      ariaLabelledBy={titleId}
+      busy={isBusy}
+      onClose={() => { void requestClose(); }}
+      maxWidthClass="w-[min(34rem,calc(100vw-2rem))]"
     >
       <div className="w-full">
-        <div className="mb-4 flex items-center justify-between gap-2">
-          <h2 className="text-base font-semibold text-zinc-900">{title}</h2>
-          <AdminButton variant="ghost" size="sm" onClick={onClose} disabled={busy || rebasing} aria-label={__('Close')}>
-            ×
-          </AdminButton>
-        </div>
+        <ModalDialogHeader
+          titleId={titleId}
+          title={title}
+          busy={isBusy}
+          onClose={() => { void requestClose(); }}
+        />
 
         {staleConflict && (
           <AdminAlert tone="warning" className="mb-4 space-y-2">
@@ -114,9 +211,7 @@ export function RedirectFormModal({
               <AdminButton
                 variant="primary"
                 size="sm"
-                onClick={() => {
-                  void handleRebase();
-                }}
+                onClick={() => { void handleRebase(); }}
                 disabled={rebasing || !editingId}
                 data-testid="redirect-rebase-btn"
               >
@@ -144,30 +239,97 @@ export function RedirectFormModal({
               ref={sourceInputRef}
               id="redirect-source-input"
               type="text"
+              className={ADMIN_CONTROL_CLASS}
               value={sourcePath}
-              onChange={(e) => onChange({ sourcePath: e.target.value })}
               placeholder={__('/old-page.html')}
               required
               data-testid="redirect-source-input"
-              className="h-9 w-full rounded-md border border-zinc-300 bg-white px-3 text-sm text-zinc-900 focus:border-od-accent focus:outline-none"
+              onChange={(e) => onChange({ sourcePath: e.target.value })}
             />
             <p className="mt-1 text-xs text-zinc-500">{__('Exact case-sensitive match')}</p>
           </div>
 
-          <div>
-            <label htmlFor="redirect-target-input" className="mb-1 block text-xs font-medium text-zinc-700">
-              {__('Target URL')}
-            </label>
+          <div className="space-y-2">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <label htmlFor="redirect-target-input" className="block text-xs font-medium text-zinc-700">
+                {__('Target URL')}
+              </label>
+              <AdminButton
+                type="button"
+                variant="ghost"
+                size="sm"
+                disabled={isBusy}
+                data-testid="redirect-suggest-toggle"
+                onClick={() => setSuggestOpen((v) => !v)}
+              >
+                {suggestOpen ? __('Hide published URLs') : __('Suggest existing URL')}
+              </AdminButton>
+            </div>
             <input
               id="redirect-target-input"
               type="text"
+              className={ADMIN_CONTROL_CLASS}
               value={targetUrl}
-              onChange={(e) => onChange({ targetUrl: e.target.value })}
               placeholder={__('/new-page or https://example.com/path')}
               required
               data-testid="redirect-target-input"
-              className="h-9 w-full rounded-md border border-zinc-300 bg-white px-3 text-sm text-zinc-900 focus:border-od-accent focus:outline-none"
+              onChange={(e) => onChange({ targetUrl: e.target.value })}
             />
+            {suggestOpen && (
+              <AdminSubPanel className="space-y-2 border border-zinc-200" data-testid="redirect-suggest-panel">
+                <div className="grid gap-2 sm:grid-cols-2">
+                  <select
+                    aria-label={__('Content type')}
+                    className={ADMIN_CONTROL_CLASS}
+                    value={suggestType}
+                    disabled={suggestLoading}
+                    data-testid="redirect-suggest-type-select"
+                    onChange={(e) => setSuggestType(e.target.value)}
+                  >
+                    {suggestTypes.map((item) => (
+                      <option key={item.key} value={item.key}>
+                        {metadataLabel(item, 'label', item.label)}
+                      </option>
+                    ))}
+                  </select>
+                  <input
+                    type="search"
+                    aria-label={__('Search published pages or posts')}
+                    placeholder={__('Filter published titles…')}
+                    className={ADMIN_CONTROL_CLASS}
+                    value={suggestQuery}
+                    data-testid="redirect-suggest-search"
+                    onChange={(e) => setSuggestQuery(e.target.value)}
+                  />
+                </div>
+                {suggestError && <AdminAlert tone="error">{suggestError}</AdminAlert>}
+                {suggestLoading && <p className="text-xs text-zinc-500">{__('Loading published URLs…')}</p>}
+                {!suggestLoading && !suggestError && suggestions.length === 0 && (
+                  <p className="text-xs text-zinc-500">{__('No published URLs match your search.')}</p>
+                )}
+                {!suggestLoading && suggestions.length > 0 && (
+                  <div className="max-h-36 space-y-1 overflow-y-auto pr-1">
+                    {suggestions.map((item) => (
+                      <AdminButton
+                        key={`${suggestType}:${item.row.id}`}
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        className="w-full justify-between font-normal"
+                        data-testid="redirect-target-suggestion"
+                        onClick={() => {
+                          onChange({ targetUrl: item.path });
+                          setSuggestOpen(false);
+                        }}
+                      >
+                        <span className="truncate">{metadataLabel(item.row, 'title', item.row.title)}</span>
+                        <code className="ml-2 shrink-0 text-xs text-od-accent">{item.path}</code>
+                      </AdminButton>
+                    ))}
+                  </div>
+                )}
+              </AdminSubPanel>
+            )}
           </div>
 
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -177,10 +339,10 @@ export function RedirectFormModal({
               </label>
               <select
                 id="redirect-status-select"
+                className={ADMIN_CONTROL_CLASS}
                 value={statusCode}
-                onChange={(e) => onChange({ statusCode: e.target.value === '302' ? 302 : 301 })}
                 data-testid="redirect-status-select"
-                className="h-9 w-full rounded-md border border-zinc-300 bg-white px-3 text-sm text-zinc-900 focus:border-od-accent focus:outline-none"
+                onChange={(e) => onChange({ statusCode: e.target.value === '302' ? 302 : 301 })}
               >
                 <option value={301}>{__('301 — Permanent Redirect')}</option>
                 <option value={302}>{__('302 — Temporary Redirect')}</option>
@@ -191,10 +353,10 @@ export function RedirectFormModal({
               <label className="inline-flex items-center gap-2 text-sm text-zinc-800">
                 <input
                   type="checkbox"
+                  className={ADMIN_CHECKBOX_CLASS}
                   checked={enabled}
-                  onChange={(e) => onChange({ enabled: e.target.checked })}
                   data-testid="redirect-enabled-checkbox"
-                  className="h-4 w-4 shrink-0 rounded border-zinc-300 accent-od-accent"
+                  onChange={(e) => onChange({ enabled: e.target.checked })}
                 />
                 <span>{__('Rule enabled')}</span>
               </label>
@@ -208,11 +370,11 @@ export function RedirectFormModal({
             <input
               id="redirect-note-input"
               type="text"
+              className={ADMIN_CONTROL_CLASS}
               value={note}
               maxLength={256}
-              onChange={(e) => onChange({ note: e.target.value })}
               data-testid="redirect-note-input"
-              className="h-9 w-full rounded-md border border-zinc-300 bg-white px-3 text-sm text-zinc-900 focus:border-od-accent focus:outline-none"
+              onChange={(e) => onChange({ note: e.target.value })}
             />
           </div>
 
@@ -220,23 +382,23 @@ export function RedirectFormModal({
             <label className="inline-flex items-center gap-2 text-xs text-zinc-700">
               <input
                 type="checkbox"
+                className={ADMIN_CHECKBOX_CLASS}
                 checked={resolveNotFound}
-                onChange={(e) => onChange({ resolveNotFound: e.target.checked })}
                 data-testid="redirect-resolve-404-checkbox"
-                className="h-4 w-4 shrink-0 rounded border-zinc-300 accent-od-accent"
+                onChange={(e) => onChange({ resolveNotFound: e.target.checked })}
               />
               <span>{__('Remove matching 404 log entry after saving')}</span>
             </label>
           )}
 
           <div className="flex justify-end gap-2 pt-2">
-            <AdminButton variant="secondary" onClick={onClose} disabled={busy || rebasing}>
+            <AdminButton variant="secondary" onClick={() => { void requestClose(); }} disabled={isBusy}>
               {_x('Cancel', 'redirects')}
             </AdminButton>
             <AdminButton
               variant="primary"
               type="submit"
-              disabled={busy || rebasing || staleConflict}
+              disabled={isBusy || staleConflict}
               data-testid="redirect-save-btn"
             >
               {busy ? __('Saving…') : __('Save Redirect')}

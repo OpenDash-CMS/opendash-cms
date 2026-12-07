@@ -13,11 +13,14 @@ import { effectiveContentTypeSettings, listContentTypes, queryContentEntryTable,
 import { listTaxonomyDefinitions, type TaxonomyDefinition } from '../../api/taxonomy.ts';
 import type { AuthUser } from '../../types.ts';
 import {
+  ADMIN_CONTROL_CLASS,
   AdminAlert,
   AdminButton,
+  AdminPageHeader,
   AdminTabPanel,
   AdminTabs,
 } from '../../components/AdminPrimitives.tsx';
+import { useAdminSaveShortcut } from '../../components/useAdminSaveShortcut.ts';
 type PermalinkTabId = 'posts' | 'cpts' | 'taxonomies';
 
 interface Props {
@@ -258,8 +261,7 @@ export function PermalinkSettingsPage({ user, siteInstanceId, csrfToken, onApiEr
     void load();
   }
 
-  async function save(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
+  const submitSave = useCallback(async () => {
     if (!saved || !draft || !key || !csrfToken || !dirty || stale || saving || loadInFlightRef.current) return;
     const payload = draft;
     const baselineVersion = saved.version;
@@ -299,7 +301,17 @@ export function PermalinkSettingsPage({ user, siteInstanceId, csrfToken, onApiEr
     } finally {
       if (mounted.current) setSaving(false);
     }
+  }, [saved, draft, key, csrfToken, dirty, stale, saving]);
+
+  function save(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    void submitSave();
   }
+
+  useAdminSaveShortcut(
+    Boolean(saved && draft && key && csrfToken && dirty && !stale && !saving && !loadInFlightRef.current),
+    () => { void submitSave(); },
+  );
 
   const typeOptions = types.filter(type =>
     !['post', 'page', 'section', 'pattern'].includes(type.descriptor.key)
@@ -336,14 +348,17 @@ export function PermalinkSettingsPage({ user, siteInstanceId, csrfToken, onApiEr
   const taxonomiesDirty = Boolean(saved && draft && !sameBases(draft.taxonomy_bases, saved.taxonomy_bases));
 
   return (
-    <section className="min-w-0 space-y-5" data-testid="permalink-settings" aria-labelledby="permalink-heading">
-      <header>
-        <p className="text-xs font-semibold uppercase tracking-widest text-od-accent">{__("Settings")}</p>
-        <h2 id="permalink-heading" className="mt-1 text-2xl font-bold tracking-tight text-zinc-950">{__("Permalinks")}</h2>
-        <p className="mt-1 text-sm text-zinc-600">
-          {__("Choose how public URLs are generated for posts, custom post types and taxonomies. Current URLs change only after a successful save. Pages always use the root path (/<slug>); patterns are always private.")}
-        </p>
-      </header>
+    <section className="min-w-0 max-w-4xl space-y-5" data-testid="permalink-settings" aria-labelledby="permalink-heading">
+      <AdminPageHeader
+        eyebrow={__("Settings")}
+        title={<span id="permalink-heading">{__("Permalinks")}</span>}
+        description={__("Choose how public URLs are generated for posts, custom post types and taxonomies. Current URLs change only after a successful save. Pages always use the root path (/<slug>); patterns are always private.")}
+      />
+      <nav className="flex flex-wrap gap-2" aria-label={__("Related settings")}>
+        <a href="#/settings/reading" data-testid="permalinks-reading-link" className="inline-flex items-center rounded-md border border-zinc-200 bg-zinc-50 px-2.5 py-1 text-xs font-medium text-zinc-700 no-underline transition-colors hover:border-zinc-300 hover:bg-zinc-100 hover:text-zinc-950 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-od-accent">{__("Homepage and posts page")}</a>
+        <a href="#/settings/seo" className="inline-flex items-center rounded-md border border-zinc-200 bg-zinc-50 px-2.5 py-1 text-xs font-medium text-zinc-700 no-underline transition-colors hover:border-zinc-300 hover:bg-zinc-100 hover:text-zinc-950 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-od-accent">{__("Homepage SEO")}</a>
+        <a href="#/tools/redirects" className="inline-flex items-center rounded-md border border-zinc-200 bg-zinc-50 px-2.5 py-1 text-xs font-medium text-zinc-700 no-underline transition-colors hover:border-zinc-300 hover:bg-zinc-100 hover:text-zinc-950 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-od-accent">{__("Redirects & 404")}</a>
+      </nav>
       {loading && <p role="status" className="text-sm text-zinc-500">{__("Loading permalink settings…")}</p>}
       {error && <AdminAlert tone="error">{error}</AdminAlert>}
       {conflicts.length > 0 && (
@@ -398,7 +413,7 @@ export function PermalinkSettingsPage({ user, siteInstanceId, csrfToken, onApiEr
             className="space-y-2"
           >
             <label htmlFor="permalink-post-preset" className="block text-sm font-medium text-zinc-800">{__("Post URL structure")}</label>
-            <select id="permalink-post-preset" className="h-9 w-full max-w-2xl rounded-md border border-zinc-300 bg-white px-3 text-sm text-zinc-900 focus:border-od-accent focus:outline-none disabled:opacity-50"
+            <select id="permalink-post-preset" className={`${ADMIN_CONTROL_CLASS} max-w-2xl`}
               value={preset} disabled={loading || saving} onChange={event => {
                 if (event.target.value === CUSTOM) {
                   // Selecting Custom keeps the current preset as an editable starting point.
