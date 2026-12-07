@@ -1,7 +1,11 @@
 import React from 'react';
-import type { AuthUser } from '../../types.ts';
+import {
+  AdminPageHeader,
+  AdminTabPanel,
+  AdminTabs,
+} from '../../components/AdminPrimitives.tsx';
 import { useI18n } from '../../i18n/index.tsx';
-import { AdminTabPanel, AdminTabs } from '../../components/AdminPrimitives.tsx';
+import type { AuthUser } from '../../types.ts';
 import { ManualRedirectsPanel } from './ManualRedirectsPanel.tsx';
 import { NotFoundLogPanel } from './NotFoundLogPanel.tsx';
 
@@ -40,11 +44,20 @@ export function RedirectsToolsPanel({
 
   return (
     <section className="space-y-4" data-testid="redirects-tools-panel">
-      <div>
-        <p className="text-xs font-semibold uppercase tracking-widest text-od-accent">{__('Utilities')}</p>
-        <h2 className="mt-1 text-2xl font-bold tracking-tight text-zinc-950">{__('Redirects & 404')}</h2>
-        <p className="mt-1 text-sm text-zinc-600">{__('Manage manual 301/302 redirect rules, bulk CSV migration, and grouped 404 URLs.')}</p>
-      </div>
+      <AdminPageHeader
+        eyebrow={<>{__('Site Tools')} / {__('Redirects & 404')}</>}
+        title={__('Redirects & 404')}
+        description={__('Manage manual 301/302 redirect rules, bulk CSV migration, and grouped 404 URLs.')}
+        actions={
+          <a
+            href="#/settings/seo"
+            data-testid="redirects-seo-link"
+            className="inline-flex h-8 items-center rounded-md border border-zinc-300 bg-white px-2.5 text-xs font-medium text-zinc-800 no-underline transition-colors hover:border-zinc-400 hover:bg-zinc-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-od-accent"
+          >
+            {__('SEO settings')}
+          </a>
+        }
+      />
 
       <AdminTabs<'redirects' | 'not-found'>
         tabs={[
