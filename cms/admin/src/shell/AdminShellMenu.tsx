@@ -43,7 +43,6 @@ export interface SubMenuItem {
   label: string;
   hash: string;
   adminOnly?: boolean;
-  disabled?: boolean;
 }
 
 export type NavigationGroup = 'content' | 'appearance' | 'site-tools' | 'system';
@@ -55,7 +54,6 @@ export interface ParentMenuItem {
   hash: string;
   group?: NavigationGroup;
   adminOnly?: boolean;
-  disabled?: boolean;
   children?: SubMenuItem[];
 }
 
@@ -378,7 +376,7 @@ export function getAdminSubLabel(
   const map: Record<string, string> = {
     list: __("List"), new: __("Add new"), edit: _x("Edit", "shell.edit"), library: __("Library"), theme: __("Theme patterns"), cloud: __("Cloud library"),
     general: __("General"), multilingual: __("Multilingual"), reading: __("Homepage & posts"),
-    permalinks: __("Permalinks"), seo: __("SEO"), forms: __("Contact"), inbox: __("Contact"),
+    permalinks: __("Permalinks"), seo: __("SEO"), forms: _x("Contact forms", "shell.contact"), inbox: _x("Contact inbox", "shell.contact"),
     contact: __("Contact"), smtp: __("Email notifications"), api: __("API & MCP"), 'content-types': __("Content types"),
     taxonomies: __("Taxonomies"), 'field-groups': __("Field groups"), 'options-pages': __("Options pages"),
     view: __("Options page"), themes: __("Themes"), editor: __("Theme code editor"),
@@ -399,6 +397,98 @@ export function getSiteToolMenuId(route: ParsedRoute): string | null {
     return 'tools';
   }
   return null;
+}
+
+export function resolveActiveParentId({
+  route,
+  isAdmin,
+  activeOptionsPageMeta,
+  pluginPages,
+}: {
+  route: ParsedRoute;
+  isAdmin: boolean;
+  activeOptionsPageMeta: OptionsPageMenuItem | null;
+  pluginPages: PluginAdminPageItem[];
+}): string {
+  const pluginParent = resolvePluginPageParentId(route, pluginPages);
+  if (pluginParent) return pluginParent;
+  const toolParent = getSiteToolMenuId(route);
+  if (toolParent) return toolParent;
+  if (route.view === 'contact') return 'contact';
+  if (route.view === 'cpt' && route.typeKey) return `cpt:${route.typeKey}`;
+  if (route.view === 'content-structure') return 'schema';
+  if (route.view === 'options-page') {
+    if (isAdmin && activeOptionsPageMeta?.parent_menu === 'appearance' && isActiveDeclaredOptionsPage(activeOptionsPageMeta)) return 'studio';
+    if (isAdmin && activeOptionsPageMeta?.parent_menu === 'settings') return 'settings';
+    return route.typeKey ? `options:${route.typeKey}` : 'schema';
+  }
+  if (route.view === 'taxonomy') {
+    if (route.typeKey) return `cpt:${route.typeKey}`;
+    return route.taxonomyMode === 'definitions' || (route.taxonomyKind !== 'category' && route.taxonomyKind !== 'tag')
+      ? 'schema'
+      : 'posts';
+  }
+  if (route.view === 'profile') return 'profile';
+  if (route.view === 'studio' || route.view === 'studio-entry') return 'studio';
+  if (route.view === 'themes') return 'themes';
+  if (route.view === 'settings' && route.sub === 'content-types') return 'schema';
+  if (route.view === 'settings' && route.sub === 'contact') return 'contact';
+  return route.view;
+}
+
+export function resolveSelectedNavHash({
+  route,
+  isAdmin,
+  activeOptionsPageMeta,
+}: {
+  route: ParsedRoute;
+  isAdmin: boolean;
+  activeOptionsPageMeta: OptionsPageMenuItem | null;
+}): string {
+  if (route.view === 'content-structure') return `#/content-structure/${route.sub}`;
+  if (route.view === 'options-page' && route.typeKey) {
+    return isAdmin && activeOptionsPageMeta?.parent_menu === 'appearance' && isActiveDeclaredOptionsPage(activeOptionsPageMeta)
+      ? `#/studio/options/custom/${encodeURIComponent(route.typeKey)}`
+      : `#/options/${encodeURIComponent(route.typeKey)}`;
+  }
+  if (route.view === 'plugin-page' && route.pluginId && route.pluginPageKey) {
+    return `#/plugin-pages/${encodeURIComponent(route.pluginId)}/${encodeURIComponent(route.pluginPageKey)}`;
+  }
+  if (route.view === 'themes') {
+    if (route.sub === 'install') return '#/appearance/themes/install';
+    if (route.sub === 'editor') return '#/appearance/themes/editor';
+    if (route.sub === 'library') return '#/appearance/library';
+    return '#/appearance/themes';
+  }
+  if (route.view === 'taxonomy') {
+    if (route.typeKey && route.taxonomyKind) {
+      return `#/cpt/${encodeURIComponent(route.typeKey)}/taxonomy/${encodeURIComponent(route.taxonomyKind)}`;
+    }
+    return route.taxonomyMode === 'definitions' || (route.taxonomyKind !== 'category' && route.taxonomyKind !== 'tag')
+      ? '#/content-structure/taxonomies'
+      : `#/posts/${route.taxonomyKind === 'tag' ? 'tags' : 'categories'}`;
+  }
+  if (route.view === 'contact') return '#/contact';
+  if (route.view === 'profile') return '#/users/profile';
+  if (route.view === 'studio') {
+    if (route.studioPanel === 'identity') return '#/studio/identity';
+    if (route.studioPanel === 'menus') return '#/studio/menus';
+    if (route.studioPanel === 'templates') return '#/studio/templates';
+    if (route.studioPanel === 'options') {
+      return route.studioOptionsRoute?.kind === 'custom'
+        ? `#/studio/options/custom/${encodeURIComponent(route.studioOptionsRoute.pageKey)}`
+        : '#/studio/options';
+    }
+    return '#/studio';
+  }
+  if (route.view === 'tools') return `#/tools/${route.sub}`;
+  if (route.view === 'settings') {
+    return route.sub === 'content-types' ? '#/content-structure/content-types' : `#/settings/${route.sub}`;
+  }
+  if (route.view === 'media') return '#/media';
+  if (route.view === 'plugins') return route.sub === 'install' ? '#/plugins/install' : '#/plugins';
+  if (route.view === 'users') return route.sub === 'new' ? '#/users/new' : '#/users';
+  return route.rawHash.split('?')[0];
 }
 
 export function NavIcon({ name }: { name: string }) {

@@ -22,6 +22,7 @@ export interface MediaLibraryPageProps {
   user: AuthUser | null;
   csrfToken: string | null;
   onApiError: (error: unknown, fallback: string) => void;
+  uploadHint?: boolean;
 }
 
 const PAGE_SIZE = 36;
