@@ -753,3 +753,159 @@ test('canvas pick and re-highlight retain the third rendered occurrence of one a
   callbacks['window-message']({ source: parent, data: { type: 'od-highlight', nonce: 'nonce', selectedId: 'title', occurrence: messages.at(-1).occurrence } });
   assert.deepEqual(clones.map(node => node.hasAttribute('data-od-selected')), [false, false, true]);
 });
+
+test('previewScriptBridge separates opendash-tailwind-runtime.js from iframe script execution', async () => {
+  const { outputFiles: [{ text: bridgeCode }] } = await build({
+    entryPoints: [fileURLToPath(new URL('../src/builder/previewScriptBridge.ts', import.meta.url))],
+    bundle: true, write: false, platform: 'node', format: 'esm', target: 'es2022',
+  });
+  const { collectAndStripPreviewScripts } = await import(
+    `data:text/javascript;base64,${Buffer.from(bridgeCode).toString('base64')}`
+  );
+  const mkNode = (src) => {
+    const attrs = new Map(src === null ? [] : [['src', src]]);
+    return {
+      getAttribute: k => attrs.get(k) ?? null,
+      removeAttribute: k => attrs.delete(k),
+      remove: () => {},
+      textContent: '',
+    };
+  };
+  const nodes = [
+    mkNode('/assets/opendash-tailwind-runtime.js?v=abc123'),
+    mkNode('/assets/opendash-blocks.js?v=1'),
+  ];
+  const fakeDoc = { querySelectorAll: () => nodes };
+  const interactiveRes = await collectAndStripPreviewScripts(fakeDoc, 'http://127.0.0.1:3000');
+  assert.equal(interactiveRes.usesTailwindRuntime, true);
+  assert.equal(interactiveRes.tailwindRuntimeUrl, 'http://127.0.0.1:3000/assets/opendash-tailwind-runtime.js?v=abc123');
+  assert.deepEqual(interactiveRes.externalUrls, ['http://127.0.0.1:3000/assets/opendash-blocks.js?v=1']);
+
+  const staticRes = await collectAndStripPreviewScripts(fakeDoc, 'http://127.0.0.1:3000', { allowBlocksRuntime: false });
+  assert.equal(staticRes.usesTailwindRuntime, true);
+  assert.deepEqual(staticRes.externalUrls, []);
+});
+
+test('compilePreviewTailwindIfNeeded inserts compiled CSS before tokens and stays resilient on failure', async () => {
+  const { outputFiles: [{ text: compilerCode }] } = await build({
+    entryPoints: [fileURLToPath(new URL('../src/builder/previewTailwindCompiler.ts', import.meta.url))],
+    bundle: true, write: false, platform: 'node', format: 'esm', target: 'es2022',
+  });
+  const { compilePreviewTailwindIfNeeded } = await import(
+    `data:text/javascript;base64,${Buffer.from(compilerCode).toString('base64')}`
+  );
+
+  const headChildren = [
+    { tagName: 'STYLE', id: 'od-theme-tokens', attrs: { id: 'od-theme-tokens' }, textContent: ':root{--od-color-primary:#0f766e}' },
+  ];
+  const twTags = [
+    { textContent: '@theme { --color-brand: #0f766e; }', removed: false, remove() { this.removed = true; } },
+  ];
+  const domElements = [
+    { getAttribute: k => k === 'class' ? 'flex gap-4 bg-brand' : null },
+    { getAttribute: k => k === 'class' ? 'text-sm flex' : null },
+  ];
+  const head = {
+    querySelector: sel => sel.includes('#od-theme-tokens') ? headChildren[0] : null,
+    insertBefore: (node, ref) => headChildren.splice(headChildren.indexOf(ref), 0, node),
+    appendChild: node => headChildren.push(node),
+  };
+  const fakeDoc = {
+    documentElement: {
+      getAttribute: () => 'antialiased',
+      getElementsByTagName: () => domElements,
+    },
+    querySelectorAll: sel => sel.includes('text/tailwindcss') ? twTags : [],
+    createElement: tag => {
+      const attrs = {};
+      return {
+        tagName: tag.toUpperCase(),
+        attrs,
+        textContent: '',
+        setAttribute: (k, v) => { attrs[k] = v; },
+      };
+    },
+  };
+  const controller = new AbortController();
+  let seenChunks = null;
+  let seenCandidates = null;
+  await compilePreviewTailwindIfNeeded(
+    fakeDoc,
+    head,
+    { externalUrls: [], inlineScripts: [], scriptSrcTokens: [], usesTailwindRuntime: true, tailwindRuntimeUrl: null },
+    'http://127.0.0.1:3000',
+    controller.signal,
+    async (chunks, candidates) => {
+      seenChunks = chunks;
+      seenCandidates = candidates;
+      return '.flex{display:flex}';
+    },
+  );
+  assert.equal(twTags[0].removed, true);
+  assert.deepEqual(seenChunks, ['@theme { --color-brand: #0f766e; }']);
+  assert.deepEqual(seenCandidates, ['antialiased', 'flex', 'gap-4', 'bg-brand', 'text-sm']);
+  assert.equal(headChildren.length, 2);
+  assert.equal(headChildren[0].attrs['data-od-tailwind-compiled'], '1');
+  assert.equal(headChildren[1].id, 'od-theme-tokens');
+
+  const warnings = [];
+  const origWarn = console.warn;
+  console.warn = (...args) => warnings.push(args.join(' '));
+  try {
+    await compilePreviewTailwindIfNeeded(
+      fakeDoc,
+      head,
+      { externalUrls: [], inlineScripts: [], scriptSrcTokens: [], usesTailwindRuntime: true, tailwindRuntimeUrl: null },
+      'http://127.0.0.1:3000',
+      controller.signal,
+      async () => { throw new Error('syntax boom'); },
+    );
+  } finally {
+    console.warn = origWarn;
+  }
+  assert.equal(warnings.length, 1);
+  assert.match(warnings[0], /Failed to compile preview Tailwind CSS/);
+  assert.equal(headChildren.length, 2);
+});
+
+test('opendash-tailwind-runtime.js exposes compileForMarkup in compiler-only mode without starting DOM observer', async () => {
+  const runtimePath = new URL('../../crates/opendash-server/src/builtin_themes/opendash-tailwind-runtime.js', import.meta.url);
+  const runtimeSource = await readFile(runtimePath, 'utf8');
+  let observerObserved = false;
+  class StubMutationObserver {
+    observe() { observerObserved = true; }
+    disconnect() {}
+  }
+  const stubHead = { insertBefore() {}, appendChild() {} };
+  const stubDoc = {
+    currentScript: { getAttribute: k => (k === 'data-od-compiler-only' ? '1' : null) },
+    head: stubHead,
+    documentElement: stubHead,
+    querySelectorAll: () => [],
+    addEventListener: () => {},
+  };
+  const windowObj = { location: { origin: 'http://127.0.0.1:3000' } };
+  runInNewContext(runtimeSource, {
+    window: windowObj,
+    globalThis: windowObj,
+    document: stubDoc,
+    MutationObserver: StubMutationObserver,
+    console,
+    setTimeout,
+    clearTimeout,
+    queueMicrotask,
+    Promise,
+    URL,
+    TextDecoder,
+    TextEncoder,
+  });
+  assert.equal(observerObserved, false);
+  assert.equal(typeof windowObj.__odTailwindRuntime?.compileForMarkup, 'function');
+  const css = await windowObj.__odTailwindRuntime.compileForMarkup(
+    ['@import "tailwindcss" source(none);\n@theme { --color-brand: #0ea5e9; }'],
+    ['bg-brand', 'flex', 'gap-4'],
+  );
+  assert.match(css, /\.flex/);
+  assert.match(css, /\.gap-4/);
+  assert.match(css, /\.bg-brand/);
+});
