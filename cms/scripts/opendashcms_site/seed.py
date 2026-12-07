@@ -245,7 +245,8 @@ def _seed_menus_and_options(api, fixture, entries, terms):
             _external_item('nav_templates', 2, 'Templates', '/templates'),
             _external_item('nav_themes', 3, 'Themes', '/theme-catalog'),
             _external_item('nav_plugins', 4, 'Plugins', '/plugins'),
-            _entry_item('nav_blog', 5, 'Blog', entries['page:blog']['id']),
+            _external_item('nav_releases', 5, 'Releases', '/releases'),
+            _external_item('nav_blog', 6, 'Blog', '/blog'),
         ],
     )
 
@@ -287,7 +288,7 @@ def _seed_menus_and_options(api, fixture, entries, terms):
         'odc_footer_developers',
         'Footer Developers',
         [
-            _entry_item('fd_quick', 0, 'Quickstart Guide', entries['doc:quickstart']['id']),
+            _entry_item('fd_quick', 0, '5-Minute Quickstart', entries['doc:quickstart']['id']),
             _entry_item('fd_themes', 1, 'Theme Format V1', entries['doc:theme-format-v1']['id']),
             _entry_item('fd_plugins', 2, 'Plugin Sandbox', entries['doc:plugin-sandbox']['id']),
             _entry_item('fd_mcp', 3, 'Built-in MCP & API', entries['doc:built-in-mcp-api']['id']),
@@ -298,7 +299,7 @@ def _seed_menus_and_options(api, fixture, entries, terms):
         'odc_footer_community',
         'Footer Community',
         [
-            _entry_item('fc_blog', 0, 'Engineering Blog', entries['page:blog']['id']),
+            _external_item('fc_blog', 0, 'Engineering Blog', '/blog'),
             _external_item('fc_core_releases', 1, 'Core Releases', '/releases'),
             _external_item('fc_github', 2, 'GitHub Repository', 'https://github.com/OpenDash-CMS/opendash-cms'),
             _external_item('fc_releases', 3, 'GitHub Releases', 'https://github.com/OpenDash-CMS/opendash-cms/releases'),

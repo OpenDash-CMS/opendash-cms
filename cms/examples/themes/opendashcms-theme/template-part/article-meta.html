@@ -9,8 +9,18 @@
     {% if entry.reading_time_minutes %}
       <span class="odc-mono">{{ entry.reading_time_minutes }} {{ __("min read", "opendashcms-theme") }}</span>
     {% endif %}
-    {% if entry.author is defined and entry.author and entry.author.username %}
-      <span>{{ __("By", "opendashcms-theme") }} <strong>{{ entry.author.username }}</strong></span>
+    {% if entry.author is defined and entry.author %}
+      {% set author_name = "" %}
+      {% if entry.author.display_name is defined and entry.author.display_name %}
+        {% set author_name = entry.author.display_name | trim %}
+      {% elif entry.author.username is defined and entry.author.username %}
+        {% set uname = entry.author.username | trim %}
+        {% set uname_lower = uname | lower %}
+        {% if not (uname_lower is startingwith("opendashcms_") or uname_lower is endingwith("_admin") or uname_lower is endingwith("_editor")) %}
+          {% set author_name = uname %}
+        {% endif %}
+      {% endif %}
+      <span>{{ __("By", "opendashcms-theme") }} <strong>{{ author_name or __("OpenDash Team", "opendashcms-theme") }}</strong></span>
     {% endif %}
   {% endif %}
 </div>

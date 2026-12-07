@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" type="image/svg+xml" href="{{ theme_assets['assets/favicon.svg'] }}">
 {{ od_head() }}
 </head>
 <body>
@@ -20,11 +21,13 @@
 <!-- od:core/row {"id":"row-blog-split","props":{"layout_mode":"grid_12","gap":{"desktop":36,"tablet":28,"mobile":24},"v_align":"start"}} -->
 <!-- od:core/column {"id":"column-blog-posts","props":{"span":{"desktop":8,"tablet":12,"mobile":12}}} -->
 <!-- od:core/archive-loop {"id":"loop-blog-posts","props":{"columns":{"desktop":1,"tablet":1,"mobile":1},"gap":{"desktop":20,"tablet":18,"mobile":16},"empty_message":"No blog updates published yet."}} -->
-<!-- od:core/loop-item {"id":"item-blog-post","props":{"surface_style":"bordered","padding":{"top":24,"right":24,"bottom":24,"left":24},"card_link_to_entry":true}} -->
+<!-- od:core/loop-item {"id":"item-blog-post","props":{"surface_style":"flat","padding":{"top":0,"right":0,"bottom":0,"left":0},"card_link_to_entry":false},"meta":{"class_name":"odc-blog-loop-item"}} -->
+<!-- od:opendashcms-theme/blog-post-card {"id":"card-blog-post","props":{"skip_featured":true}} -->
 <!-- od:core/entry-terms {"id":"card-post-category","props":{"taxonomy_key":"category","primary_only":true,"style":"pill","max_items":1}} /-->
 <!-- od:core/entry-title {"id":"card-post-title","props":{"tag":"h2","size":"2xl","link_to_entry":true}} /-->
 <!-- od:core/entry-meta {"id":"card-post-meta","props":{"items":["published_date","reading_time"],"date_format":"short_month","show_icons":false}} /-->
 <!-- od:core/entry-excerpt {"id":"card-post-excerpt","props":{"max_chars":220,"font_size":"base"}} /-->
+<!-- /od:opendashcms-theme/blog-post-card -->
 <!-- /od:core/loop-item -->
 <!-- /od:core/archive-loop -->
 <!-- od:core/archive-pagination {"id":"pagination-blog","props":{"style":"numbers","appearance":"outlined"}} /-->

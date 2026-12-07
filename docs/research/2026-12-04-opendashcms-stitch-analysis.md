@@ -58,4 +58,4 @@ Per OpenDash product requirements and Owner decisions (2026-12-04):
    - `/docs`, `/docs/<slug>`, and `/docs-section/<slug>` use real `doc` CPT + `doc_section` taxonomy + `docs_sidebar` menu (`menu_order_asc`).
    - `/showcase`, `/showcase/<slug>`, and `/showcase-type/<slug>` use real `showcase_item` CPT + `showcase_category` taxonomy (with interactive JS progressive enhancement or canonical taxonomy URLs, never discarding pagination).
    - `/blog` uses Reading Settings (`posts_page_id` → `archive-post.html`) with real categories, `featured_post` `entry_ref`, and Studio-editable `changelog_entries` / `roadmap_items` Theme Options.
-4. **Editable External Links:** GitHub repository URL (`https://github.com/thientran2359/opendash-cms` default), Releases URL, and Live Demo URL are public `link` Theme Options configurable in OpenDash Studio without code edits.
+4. **Editable External Links:** GitHub repository URL (`https://github.com/OpenDash-CMS/opendash-cms` default), Releases URL, and Live Demo URL are public `link` Theme Options configurable in OpenDash Studio without code edits.

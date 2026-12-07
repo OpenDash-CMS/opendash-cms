@@ -154,7 +154,7 @@
       "key": "docs_quickstart",
       "title": "Docs Quickstart Callout & Tabs",
       "category": "documentation",
-      "description": "Zero-external-deps tip callout paired with Linux Binary, Source Build, and Nginx Proxy quickstart tabs.",
+      "description": "Zero-external-deps tip callout paired with Linux Binary, Source Build, and Caddy Automatic HTTPS quickstart tabs.",
       "file": "patterns/docs-quickstart.json"
     },
     {
@@ -948,6 +948,7 @@
     "assets/code-copy.mjs",
     "assets/docs-reader.mjs",
     "assets/docs-search.mjs",
+    "assets/favicon.svg",
     "assets/fonts/FONT-LICENSES.txt",
     "assets/fonts/inter-latin-vietnamese.woff2",
     "assets/fonts/jetbrains-mono-latin-vietnamese.woff2",

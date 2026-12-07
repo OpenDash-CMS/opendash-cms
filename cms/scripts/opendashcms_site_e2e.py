@@ -159,7 +159,7 @@ def run_e2e(binary):
                 no_js_ctx = browser.new_context(viewport={'width': 1440, 'height': 900}, java_script_enabled=False)
                 no_js_page = no_js_ctx.new_page()
                 assert no_js_page.goto(api.base + '/docs/quickstart').status == 200
-                expect(no_js_page.locator('.odc-docs-sidebar details[open]').first).to_be_visible()
+                expect(no_js_page.locator('.odc-docs-sidebar [data-odc-sidebar-open="true"] ul').first).to_be_visible()
                 expect(no_js_page.locator('.odc-entry-nav-slot a').first).to_be_visible()
                 assert no_js_page.goto(api.base + '/?s=Quickstart').status == 200
                 assert 'Quickstart' in no_js_page.locator('main').inner_text()

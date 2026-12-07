@@ -152,9 +152,9 @@ Validated directly against [`ThemeManifest`](../../cms/crates/opendash-core/src/
 - **`options` (ALL Theme Options include `label`, `type`, `"public": true`, `max_chars` / `max_items`, and any `link` `default` supplies full `LinkValue` `{"url": "...", "label": "..."}` or omits `default`):**
   - Site Chrome & Editable Links:
     - `version_badge` (`text`, `label: "Version Badge"`, `public: true`, `max_chars: 24`, `default: "v0.1"`)
-    - `github_link` (`link`, `label: "GitHub Repository Link"`, `public: true`, `default: { "url": "https://github.com/thientran2359/opendash-cms", "label": "GitHub" }`)
+    - `github_link` (`link`, `label: "GitHub Repository Link"`, `public: true`, `default: { "url": "https://github.com/OpenDash-CMS/opendash-cms", "label": "GitHub" }`)
     - `download_link` (`link`, `label: "Header & Primary Download Link"`, `public: true`, omit `default` until seeded/configured)
-    - `releases_link` (`link`, `label: "GitHub Releases Link"`, `public: true`, `default: { "url": "https://github.com/thientran2359/opendash-cms/releases", "label": "View GitHub Releases" }`)
+    - `releases_link` (`link`, `label: "GitHub Releases Link"`, `public: true`, `default: { "url": "https://github.com/OpenDash-CMS/opendash-cms/releases", "label": "View GitHub Releases" }`)
     - `live_demo_link` (`link`, `label: "Live Demo Link"`, `public: true`, omit `default` until configured)
     - `footer_summary` (`textarea`, `label: "Footer Brand Summary"`, `public: true`, `translatable: true`, `max_chars: 280`)
     - `footer_attribution` (`text`, `label: "Footer Attribution"`, `public: true`, `translatable: true`, `max_chars: 120`, `default: "© OpenDash Project · Open Source"`)
