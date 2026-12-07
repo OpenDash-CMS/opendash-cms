@@ -77,6 +77,7 @@ pub async fn builder(State(state): State<crate::state::AppState>, headers: Heade
 pub async fn serve_asset(
     headers: HeaderMap,
     axum::extract::Path(path): axum::extract::Path<String>,
+    RawQuery(raw_query): RawQuery,
 ) -> Response {
     let clean_path = path.trim_start_matches('/');
     if clean_path == "opendash-blocks.js" {
@@ -98,6 +99,16 @@ pub async fn serve_asset(
             "\"od-tw-rt-{}\"",
             crate::builtin_themes::public_tailwind_runtime_js_version_hash()
         );
+        let has_version = raw_query.as_deref().is_some_and(|query| {
+            query
+                .split('&')
+                .any(|pair| pair.starts_with("v=") && pair.len() > 2)
+        });
+        let cache_control = if has_version {
+            "public, max-age=31536000, immutable"
+        } else {
+            "public, max-age=3600, must-revalidate"
+        };
         let none_match = headers
             .get(header::IF_NONE_MATCH)
             .and_then(|v| v.to_str().ok())
@@ -109,7 +120,7 @@ pub async fn serve_asset(
             return axum::response::Response::builder()
                 .status(StatusCode::NOT_MODIFIED)
                 .header(header::ETAG, &etag)
-                .header(header::CACHE_CONTROL, "public, max-age=31536000, immutable")
+                .header(header::CACHE_CONTROL, cache_control)
                 .header(header::X_CONTENT_TYPE_OPTIONS, "nosniff")
                 .body(axum::body::Body::empty())
                 .unwrap_or_else(|_| axum::response::Response::new(axum::body::Body::empty()));
@@ -119,7 +130,7 @@ pub async fn serve_asset(
             .header(header::CONTENT_TYPE, "text/javascript; charset=utf-8")
             .header(header::X_CONTENT_TYPE_OPTIONS, "nosniff")
             .header(header::ETAG, &etag)
-            .header(header::CACHE_CONTROL, "public, max-age=31536000, immutable")
+            .header(header::CACHE_CONTROL, cache_control)
             .body(axum::body::Body::from(
                 crate::builtin_themes::PUBLIC_TAILWIND_RUNTIME_JS,
             ))
@@ -165,7 +176,12 @@ mod public_tailwind_asset_tests {
 
     #[tokio::test]
     async fn embedded_stylesheet_is_served_as_same_origin_css() {
-        let response = serve_asset(HeaderMap::new(), Path("opendash-tailwind.css".into())).await;
+        let response = serve_asset(
+            HeaderMap::new(),
+            Path("opendash-tailwind.css".into()),
+            RawQuery(None),
+        )
+        .await;
         assert_eq!(response.status(), StatusCode::OK);
         assert_eq!(
             response.headers()[header::CONTENT_TYPE],
@@ -198,6 +214,7 @@ mod public_tailwind_asset_tests {
         let resp = serve_asset(
             HeaderMap::new(),
             Path("opendash-tailwind-runtime.js".into()),
+            RawQuery(None),
         )
         .await;
         assert_eq!(resp.status(), StatusCode::OK);
@@ -205,11 +222,24 @@ mod public_tailwind_asset_tests {
             resp.headers()[header::CONTENT_TYPE],
             "text/javascript; charset=utf-8"
         );
+        assert_eq!(
+            resp.headers()[header::CACHE_CONTROL],
+            "public, max-age=3600, must-revalidate"
+        );
         let etag = resp.headers()[header::ETAG].to_str().unwrap().to_owned();
         let mut headers = HeaderMap::new();
         headers.insert(header::IF_NONE_MATCH, etag.parse().unwrap());
-        let not_mod = serve_asset(headers, Path("opendash-tailwind-runtime.js".into())).await;
+        let not_mod = serve_asset(
+            headers,
+            Path("opendash-tailwind-runtime.js".into()),
+            RawQuery(Some("v=abc123".into())),
+        )
+        .await;
         assert_eq!(not_mod.status(), StatusCode::NOT_MODIFIED);
+        assert_eq!(
+            not_mod.headers()[header::CACHE_CONTROL],
+            "public, max-age=31536000, immutable"
+        );
     }
 }
 

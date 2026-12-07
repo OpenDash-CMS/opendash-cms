@@ -4,6 +4,7 @@ import * as api from '../api/index.ts';
 import { type BuilderDocument, type BuilderViewport, VIEWPORT_WIDTHS, locate } from './document.ts';
 import { applyPreviewMediaRewrites, collectPrivateMediaPaths } from './previewMediaRewrite.ts';
 import { appendCollectedPreviewScripts, collectAndStripPreviewScripts } from './previewScriptBridge.ts';
+import { compilePreviewTailwindIfNeeded } from './previewTailwindCompiler.ts';
 
 import { BRIDGE_SCRIPT, BRIDGE_SCRIPT_SHA256 } from './previewFrameBridge.ts';
 import { usePreviewScale } from './previewFrameHelpers.ts';
@@ -42,8 +43,11 @@ export async function preparePreviewMarkup(
 ): Promise<{ html: string; skipped: number }> {
   const parsed = new DOMParser().parseFromString(html, 'text/html');
   const resolvedOrigin = options.origin ?? (typeof window !== 'undefined' ? window.location.origin : '');
-  const collectedScripts = await collectAndStripPreviewScripts(parsed, resolvedOrigin);
-  if (options.interactive) {
+  const interactive = Boolean(options.interactive);
+  const collectedScripts = await collectAndStripPreviewScripts(parsed, resolvedOrigin, {
+    allowBlocksRuntime: interactive,
+  });
+  if (interactive) {
     const runtime = `${resolvedOrigin}/assets/opendash-blocks.js`;
     if (!collectedScripts.externalUrls.some(url => url.split('?')[0] === runtime)) {
       collectedScripts.externalUrls.push(runtime); collectedScripts.scriptSrcTokens.push(runtime);
@@ -108,12 +112,15 @@ export async function preparePreviewMarkup(
     parsed.documentElement.appendChild(body);
   }
 
+  await compilePreviewTailwindIfNeeded(parsed, head, collectedScripts, resolvedOrigin, signal);
+
   head.querySelectorAll('style,link[rel="stylesheet"]').forEach(node => node.setAttribute('data-od-preview-style', '1'));
   const originSource = resolvedOrigin ? ` ${resolvedOrigin}` : '';
-  const interactive = Boolean(options.interactive);
   const scriptTokens: string[] = [];
-  if (interactive) scriptTokens.push(`'sha256-${BRIDGE_SCRIPT_SHA256}'`);
-  scriptTokens.push(...collectedScripts.scriptSrcTokens);
+  if (interactive) {
+    scriptTokens.push(`'sha256-${BRIDGE_SCRIPT_SHA256}'`);
+    scriptTokens.push(...collectedScripts.scriptSrcTokens);
+  }
   const scriptSrcDirective = scriptTokens.length > 0 ? scriptTokens.join(' ') : `'none'`;
   const cspContent =
     `default-src 'none'; ` +
@@ -186,7 +193,9 @@ export async function preparePreviewMarkup(
     body.appendChild(bridgeEl);
   }
 
-  appendCollectedPreviewScripts(parsed, body, collectedScripts);
+  if (interactive) {
+    appendCollectedPreviewScripts(parsed, body, collectedScripts);
+  }
 
   return { html: '<!doctype html>' + parsed.documentElement.outerHTML, skipped };
 }
