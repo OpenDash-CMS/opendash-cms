@@ -1,8 +1,9 @@
 # Official OpenDash Hub CPTs & Admin Feed Publisher (`cloud_template`, `theme_package`, `plugin_package`, `core_release`)
 
-- **Status:** Approved
+- **Status:** Implemented
 - **Approved By:** Owner
 - **Approval Evidence:** Owner chat approval ("duyệt", 2026-12-07)
+- **Implemented Commit:** `3b53ac2ea` *(merged `origin/main` `5aad10c9f` at `b5f46751e`)*
 - **Author:** Orion / Elephant
 - **Created:** 2026-12-07
 - **Baseline SHA:** `5cb36a50f`
@@ -204,18 +205,19 @@ Thay thế `showcase_item` / `showcase_category` cũ. Mọi field `FieldSpec` tu
 ### Target Files to Create/Modify
 
 - **Create:**
-  - `cms/crates/opendash-core/src/hub/mod.rs`
-  - `cms/crates/opendash-engine/src/hub/{mod.rs, vault.rs, cloud_feed.rs, updates_feed.rs, worker.rs}`
-  - `cms/crates/opendash-engine/src/storage/hub.rs`
+  - `cms/crates/opendash-core/src/hub/{mod.rs, backup_rules.rs, tests.rs}`
+  - `cms/crates/opendash-engine/src/hub/{mod.rs, vault.rs, cloud_feed.rs, cloud_import.rs, updates_feed.rs, worker.rs}`
+  - `cms/crates/opendash-engine/src/storage/hub/{mod.rs, packages.rs, state_and_counts.rs, templates.rs}`
+  - `cms/crates/opendash-engine/src/backup_worker/service/hub_collection.rs`
   - `cms/crates/opendash-server/src/routes/hub/{mod.rs, status.rs, templates.rs, packages.rs, updates.rs}`
   - `cms/admin/src/api/hub.ts`, `cms/admin/src/features/hub/{HubPublisherPage.tsx, UpdatesSignModal.tsx, ed25519BrowserSign.ts}`
   - `cms/examples/themes/opendashcms-theme/{archive-template, single-template, taxonomy-template-category, taxonomy-template-collection, archive-theme-package, single-theme-package, taxonomy-theme-category, archive-plugin-package, single-plugin-package, taxonomy-plugin-category, archive-core-release, single-core-release}.html`
-  - `cms/fixtures/opendashcms-site/hub_catalog.json`
-  - `cms/crates/opendash-server/tests/ops/hub_publisher.rs`, `cms/scripts/opendash_hub_publisher_e2e.py`
+  - `cms/fixtures/opendashcms-site/hub_catalog.json`, `cms/scripts/opendashcms_site/hub_seed.py`
+  - `cms/crates/opendash-server/tests/ops/{hub_publisher.rs, hub_publisher_support.rs}`, `cms/scripts/opendash_hub_publisher_e2e.py`
 - **Modify:**
-  - `cms/crates/opendash-core/src/{lib.rs, backup.rs, backup_manifest_v2.rs, backup_tests.rs}`
-  - `cms/crates/opendash-engine/src/{lib.rs, auth.rs, config.rs, paths.rs, state.rs, restore.rs, backup_worker/service/{snapshot_exec.rs, package_collection.rs}, storage/{mod.rs, theme/read/activate_revision.rs}}`
-  - `cms/crates/opendash-server/src/routes/{mod.rs, auth.rs, content.rs, builder.rs, cloud_library/public_feed.rs, updates/public_feed.rs, entries/{crud.rs, composite_update.rs, lifecycle_and_translations/{entry_metadata_patch.rs, is_builtin.rs, duplicate_and_empty_trash.rs}}, revisions/revisions_handlers.rs, api_v1/entries.rs, mcp_http/tools_content.rs, taxonomy/terms.rs}`
+  - `cms/crates/opendash-core/src/{lib.rs, backup.rs, backup_tests.rs}`
+  - `cms/crates/opendash-engine/src/{lib.rs, auth.rs, config.rs, operations.rs, restore.rs, hooks/types/{definitions.rs, dispatch_core.rs}, backup_worker/service/{mod.rs, snapshot_exec.rs}, plugin/tests/suite_01.rs, storage/{mod.rs, api_tokens.rs, auth.rs, oauth.rs, builder/read_and_preview/mutate_entry_builder.rs, builder/tests/tests.rs, entries/tests/tests/{mod.rs, suite_04.rs}, entry_lifecycle/tests/tests/mod.rs, revisions/capture_tests.rs, taxonomy/tests/tests.rs}}`
+  - `cms/crates/opendash-server/src/{app_setup.rs, routes/{mod.rs, auth.rs, cloud_library/public_feed.rs, updates/public_feed.rs, entries/composite_update.rs, revisions/revisions_handlers.rs, api_v1/entries.rs, mcp_http/tools_content.rs, taxonomy/terms.rs, themes/options_and_import.rs}}`
   - `cms/admin/src/{types.ts, shell/{AdminShell.tsx, AdminShellMenu.tsx}, features/operations/AdminToolsOutlet.tsx}`, `cms/admin/scripts/test-admin-navigation.mjs`, `cms/l10n/{opendash.pot, vi.po}`
   - `cms/examples/themes/opendashcms-theme/{theme.json, README.md, index.html, search.html, blocks/os-download-grid/render.html, template-part/blog-changelog-roadmap.html, patterns/features-architecture.json, languages/{opendashcms-theme.pot, opendashcms-theme-vi.po}}`
   - `cms/fixtures/opendashcms-site/{manifest.json, pages.json, posts.json, README.md}`, `cms/scripts/{check-standards.py, run-tests.py, cloud_template_library_e2e.py, opendashcms_site_e2e.py, test_opendashcms_site_runner.py, opendashcms_site/{fixtures.py, seed.py}}`, `cms/crates/opendash-server/tests/{ops.rs, theme/opendashcms_theme.rs}`
@@ -313,4 +315,25 @@ git diff --check
 ```
 
 #### Tầng 2 (Theo đợt release)
-- `python3 cms/scripts/run-tests.py --group all --release` *(lưu lịch chạy gom theo đợt release per `AGENTS.md`)*.
+- `python3 cms/scripts/run-tests.py --group all --release` *(lưu lịch chạy gom theo đợt release per `AGENTS.md`; **NOT RUN** trên PR này)*.
+
+---
+
+## Verification Evidence (`3b53ac2ea` / `b5f46751e`)
+
+- **Static & Policy Gates (`3b53ac2ea`):**
+  - `python3 cms/scripts/check-tier1-fast.py`: **14/14 PASS** (`10.23s`; `standards`, `standards-self-test`, `plans`, `plans-self-test`, `agent-artifacts`, `bump-version-self-test`, `run-tests-self-test`, `worktree-self-test`, `theme-kit-verify`, `theme-kit-self-test`, `cargo-fmt`, `i18n-strict`, `sdk-package-parity`, `git-diff-check`), plus `check-tier1-fast.py --self-test` (`3/3 OK` at `b5f46751e`).
+  - `App.tsx` & `app.rs` diff vs `origin/main`: `+0` LOC.
+- **Admin Build & Nav Tests (`b5f46751e`, không đổi `cms/admin/` sau đó):**
+  - `npm --prefix cms/admin run typecheck`: `PASS` (`0` errors).
+  - `npm --prefix cms/admin run build`: `PASS` (`424 modules transformed`).
+  - `node cms/admin/scripts/test-admin-navigation.mjs`: `PASS` (`9/9`).
+- **Theme Check & Seed Unit Suite:**
+  - `./cms/target/debug/opendash --check-theme cms/examples/themes/opendashcms-theme`: `{"ok":true,"theme_id":"opendashcms-theme","version":"1.0.0"}`.
+  - `python3 cms/scripts/test_opendashcms_site_runner.py`: `PASS` (`6/6 OK`).
+- **Chrome Playwright E2Es (binary build `3b53ac2ea`):**
+  - `cloud_template_library_e2e.py`: `PASS` (`26 templates`).
+  - `opendashcms_site_e2e.py`: `PASS` (`21 surfaces`, 4 Hub CPTs + 4 draft canaries).
+  - `opendash_hub_publisher_e2e.py`: `PASS` (sidebar link, Hub Vault `.zip` upload, `/download` `v0.2.1`, WebCrypto `Ed25519` `.pk8` signing + `/updates/v1/*`, Cloud ZIP import + `/templates` + `/templates/hub-e2e-hero`, `0` console/page/CSP/overflow errors).
+- **Scoped Rust Workspace Tests (`3b53ac2ea`):**
+  - `python3 cms/scripts/run-tests.py --changed`: `PASS` (`cargo nextest`: `1107 passed, 0 failed, 3 skipped` across `21` binaries trong `587.833s` / `727.7s` tổng).
