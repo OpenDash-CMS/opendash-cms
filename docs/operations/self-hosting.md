@@ -21,7 +21,7 @@ This runbook documents production and local self-hosting workflows across all th
 Run on Linux with root/`sudo` access and a DNS `A`/`AAAA` record pointing your domain to the server:
 
 ```sh
-curl -fsSL https://github.com/thientran2359/opendash-cms/releases/latest/download/install.sh | \
+curl -fsSL https://github.com/OpenDash-CMS/opendash-cms/releases/latest/download/install.sh | \
   sh -s -- --domain cms.example.com --enable-service
 ```
 
@@ -37,7 +37,7 @@ What this configures cleanly:
 Provision additional isolated sites on the same VPS using `--site <slug>` (`^[a-z0-9][a-z0-9-]*$`):
 
 ```sh
-curl -fsSL https://github.com/thientran2359/opendash-cms/releases/latest/download/install.sh | \
+curl -fsSL https://github.com/OpenDash-CMS/opendash-cms/releases/latest/download/install.sh | \
   sh -s -- --site blog --domain blog.example.com --enable-service
 ```
 
@@ -66,11 +66,11 @@ OpenDash refuses to listen on `0.0.0.0` or `::` unless the container host explic
 
 - **Windows (PowerShell 5.1 / 7+):**
   ```powershell
-  irm https://github.com/thientran2359/opendash-cms/releases/latest/download/install.ps1 | iex
+  irm https://github.com/OpenDash-CMS/opendash-cms/releases/latest/download/install.ps1 | iex
   ```
 - **macOS (Apple Silicon / Intel) or Linux user-local CLI:**
   ```sh
-  curl -fsSL https://github.com/thientran2359/opendash-cms/releases/latest/download/install.sh | sh -s -- --cli-only
+  curl -fsSL https://github.com/OpenDash-CMS/opendash-cms/releases/latest/download/install.sh | sh -s -- --cli-only
   ```
 
 ### Initialize, Launch & Diagnose Sites

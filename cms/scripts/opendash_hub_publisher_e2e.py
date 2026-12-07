@@ -277,7 +277,7 @@ def run_e2e(binary: pathlib.Path) -> None:
                     {
                         "expected_schema_token": rel_tok, "locale": "en", "title": "OpenDash CMS 0.2.1", "slug": "opendash-0-2-1",
                         "publication_status": "draft",
-                        "values": {"body": "<p>Security update</p>", "release_version": "0.2.1", "security_advisory": True, "release_url": "https://github.com/thientran2359/opendash-cms/releases/tag/v0.2.1"},
+                        "values": {"body": "<p>Security update</p>", "release_version": "0.2.1", "security_advisory": True, "release_url": "https://github.com/OpenDash-CMS/opendash-cms/releases/tag/v0.2.1"},
                     },
                     csrf, expected=201,
                 )["entry"]

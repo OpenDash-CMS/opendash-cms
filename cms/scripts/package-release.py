@@ -27,7 +27,7 @@ ALLOWED_TARGETS = {
     "x86_64-apple-darwin",
     "x86_64-pc-windows-msvc",
 }
-DEFAULT_REPO = "thientran2359/opendash-cms"
+DEFAULT_REPO = "OpenDash-CMS/opendash-cms"
 ASSET_ALLOWLIST = (
     "install.sh",
     "install.ps1",

@@ -80,7 +80,7 @@
       "key": "releases_link",
       "label": "Custom Releases Link",
       "default": {
-        "url": "https://github.com/thientran2359/opendash-cms/releases",
+        "url": "https://github.com/OpenDash-CMS/opendash-cms/releases",
         "label": "View GitHub Releases",
         "new_tab": false,
         "nofollow": false
@@ -99,7 +99,7 @@
       "key": "clone_command",
       "label": "Source Build Command",
       "max_chars": 400,
-      "default": "git clone https://github.com/thientran2359/opendash-cms.git\ncd opendash-cms\nnpm --prefix cms/admin ci && npm --prefix cms/admin run build\ncargo build --manifest-path cms/Cargo.toml --release -p opendash-server --bin opendash"
+      "default": "git clone https://github.com/OpenDash-CMS/opendash-cms.git\ncd opendash-cms\nnpm --prefix cms/admin ci && npm --prefix cms/admin run build\ncargo build --manifest-path cms/Cargo.toml --release -p opendash-server --bin opendash"
     }
   ]
 }

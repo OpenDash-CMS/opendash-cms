@@ -354,7 +354,7 @@ async fn hub_vault_rollover_gc_cloud_rollback_updates_signing_and_backup_restore
                 "body": "<p>Security release</p>",
                 "release_version": "0.2.1",
                 "security_advisory": true,
-                "release_url": "https://github.com/thientran2359/opendash-cms/releases/tag/v0.2.1"
+                "release_url": "https://github.com/OpenDash-CMS/opendash-cms/releases/tag/v0.2.1"
             }
         }),
     )
