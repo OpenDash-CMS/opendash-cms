@@ -7,6 +7,7 @@ impl HookDispatcher {
             handlers: Vec::new(),
             recent_events: Mutex::new(Vec::new()),
             async_queue: None,
+            cloud_feed_tx: std::sync::OnceLock::new(),
         };
         dispatcher
             .register_handler("core/page_saved", HookEvent::PageAfterSave, 0, |event| {
