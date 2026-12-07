@@ -336,7 +336,9 @@ def build_package_entry(
 
 
 def resolve_v1_dir(output_dir: Path) -> Path:
-    if output_dir.name == "v1" and output_dir.parent.name == "updates":
+    if output_dir.name == "updates-v1" or (
+        output_dir.name == "v1" and output_dir.parent.name == "updates"
+    ):
         return output_dir
     return output_dir / "updates" / "v1"
 
@@ -513,6 +515,13 @@ def run_self_test() -> None:
             }
         )
         assert theme_pkg["content_digest"] == expected_theme_digest
+
+        direct_v1 = root / "updates-v1"
+        assert resolve_v1_dir(direct_v1) == direct_v1
+        built_direct = build_feed(cfg_path, direct_v1, sequence_override=None, expires_hours=168)
+        assert Path(built_direct["v1_dir"]) == direct_v1
+        checked_direct = check_built_feed(direct_v1)
+        assert checked_direct["ok"] and checked_direct["packages_checked"] == 2
 
         # Reject schema-3 plugins from official feed
         (plugin_dir / "manifest.json").write_text(
