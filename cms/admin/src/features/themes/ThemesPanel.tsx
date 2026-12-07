@@ -406,23 +406,23 @@ export const ThemesPanel: React.FC<Props> = ({
               )}
             </div>
           )}
-          <ThemeBlueprintImportSection
-            csrfToken={csrfToken}
-            activeThemeId={activeThemeKey}
-            onBlueprintApplied={() => {
-              void refresh();
-              onBlueprintApplied?.();
-            }}
-            onApiError={onApiError}
-          />
-          <ThemeFunctionsSection
-            csrfToken={csrfToken}
-            devTheme={devTheme}
-            reloadEpoch={fnReloadEpoch}
-            onApiError={onApiError}
-          />
         </>
       )}
+      <ThemeBlueprintImportSection
+        csrfToken={csrfToken}
+        activeThemeId={activeThemeKey}
+        onBlueprintApplied={() => {
+          if (onBlueprintApplied) onBlueprintApplied();
+          else void refresh();
+        }}
+        onApiError={onApiError}
+      />
+      <ThemeFunctionsSection
+        csrfToken={csrfToken}
+        devTheme={devTheme}
+        reloadEpoch={fnReloadEpoch}
+        onApiError={onApiError}
+      />
       </>}
     </section>
   );

@@ -19,8 +19,16 @@ from e2e_helpers import admin_login, api_json, launch_server, make_png, stop_ser
 REPO_ROOT = pathlib.Path(__file__).resolve().parents[2]
 EXE_NAME = "opendash.exe" if platform.system() == "Windows" else "opendash"
 DEFAULT_BIN = REPO_ROOT / "cms/target/debug" / EXE_NAME
-DEFAULT_THEME_DIR = REPO_ROOT.parent / "opendash-themes/themes/aura-dental"
-DEFAULT_BLUEPRINT_DIR = REPO_ROOT.parent / "opendash-themes/blueprints/aura-dental"
+def _resolve_default_sibling(subpath: str) -> pathlib.Path:
+    for parent in (REPO_ROOT.parent, REPO_ROOT.parent.parent):
+        candidate = parent / subpath
+        if candidate.exists():
+            return candidate
+    return REPO_ROOT.parent / subpath
+
+
+DEFAULT_THEME_DIR = _resolve_default_sibling("opendash-themes/themes/aura-dental")
+DEFAULT_BLUEPRINT_DIR = _resolve_default_sibling("opendash-themes/blueprints/aura-dental")
 
 
 def close_playwright_safely(pw, browser=None, timeout_sec: float = 3.0) -> None:
@@ -82,7 +90,7 @@ def create_fallback_packages(work: pathlib.Path) -> tuple[pathlib.Path, pathlib.
     (tdir / "theme.json").write_text(json.dumps(manifest, indent=2), encoding="utf-8")
     tw_style = '<style type="text/tailwindcss">\n@import "tailwindcss";\n@theme { --color-demo-accent: #0f766e; }\n</style>\n'
     (tdir / "template-part/header.html").write_text(
-        '<!-- od:core/section {"id":"hdr-sec","props":{"tag":"header","content_width":"boxed"}} --><!-- od:core/heading {"id":"hdr-h","props":{"level":"p","text":"Demo Dental Studio"}} /--><!-- /od:core/section -->',
+        '<!-- od:core/section {"id":"hdr-sec","props":{"tag":"header","content_width":"boxed"}} --><!-- od:core/heading {"id":"hdr-h","props":{"level":"h2","text":"Demo Dental Studio"}} /--><!-- /od:core/section -->',
         encoding="utf-8",
     )
     (tdir / "template-part/footer.html").write_text(
@@ -92,7 +100,7 @@ def create_fallback_packages(work: pathlib.Path) -> tuple[pathlib.Path, pathlib.
     body = '{{ od_part("header") }}<main id="main-content" class="flex flex-col gap-6 p-6 bg-demo-accent/10"><div class="max-w-5xl mx-auto rounded-xl p-4" data-tw-check="1">{{ od_content() }}</div></main>{{ od_part("footer") }}'
     for name in ("index.html", "page.html", "single.html"):
         (tdir / name).write_text(
-            f'<!doctype html><html><head><meta charset="utf-8">{tw_style}{{{{ od_head() }}}}</head><body>{body}</body></html>',
+            f'<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">{tw_style}{{{{ od_head() }}}}</head><body>{body}{{{{ od_footer() }}}}</body></html>',
             encoding="utf-8",
         )
     theme_zip = work / "demo-dental-theme.zip"
@@ -169,7 +177,7 @@ def run_suite(args: argparse.Namespace) -> dict:
         work.mkdir()
         bp_zip = work / "blueprint.zip"
         bad_json = work / "bad.json"
-        bad_json.write_text('{"blueprint_version": 999}', encoding="utf-8")
+        bad_json.write_text('{"blueprint_version": 2}', encoding="utf-8")
 
         if use_real:
             theme_meta = json.loads((args.theme_dir / "theme.json").read_text(encoding="utf-8"))
@@ -202,7 +210,7 @@ def run_suite(args: argparse.Namespace) -> dict:
                         page.goto(f"{base}/admin/#/appearance/themes/install", wait_until="networkidle")
                         page.locator('input[type="checkbox"]').first.check()
                         page.get_by_test_id("themes-upload").set_input_files(str(theme_zip))
-                        expect(page.locator('a[href="#/appearance/themes"]').last).to_be_visible(timeout=20000)
+                        expect(page.get_by_text("Quản lý giao diện hoặc nhập demo blueprint").or_(page.get_by_text("Manage themes or import a demo blueprint"))).to_be_visible(timeout=20000)
 
                     page.goto(f"{base}/admin/#/appearance/themes", wait_until="networkidle")
                     section = page.get_by_test_id("blueprint-import-section")
@@ -241,12 +249,11 @@ def run_suite(args: argparse.Namespace) -> dict:
                     assert_studio_preview(page, sandbox="", viewport={"width": 1440, "height": 900})
                     assert_studio_preview(page, sandbox="", viewport={"width": 390, "height": 844})
 
-                    # Studio interactive sandbox="allow-scripts" verification on home page
-                    home_pages = api_json(ctx, "GET", base, "/api/admin/content-types/page/entries?limit=50")
-                    home_items = home_pages["items"] if isinstance(home_pages, dict) else home_pages
-                    home_id = next((item["id"] for item in home_items if item["slug"] == "home"), home_items[0]["id"])
-                    page.goto(f"{base}/admin/#/studio/page/{home_id}", wait_until="networkidle")
+                    # Studio interactive sandbox="allow-scripts" verification on header template part
+                    page.set_viewport_size({"width": 1440, "height": 900})
+                    page.goto(f"{base}/admin/#/studio/templates/part%3Aheader", wait_until="networkidle")
                     assert_studio_preview(page, sandbox="allow-scripts", viewport={"width": 1440, "height": 900})
+                    assert_studio_preview(page, sandbox="allow-scripts", viewport={"width": 390, "height": 844})
 
                     csp_v = page.evaluate("() => window.__odCspV || []")
                     assert not page_errors, f"Page errors: {page_errors}"
