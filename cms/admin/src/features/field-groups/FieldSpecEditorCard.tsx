@@ -1,32 +1,38 @@
+import React, { useEffect, useRef, useState } from 'react';
+import type { OwnedContentTypeWithSettings } from '../../api/content.ts';
+import type { TaxonomyDefinition } from '../../api/taxonomy.ts';
+import {
+  ADMIN_CHECKBOX_CLASS, ADMIN_CONTROL_CLASS, AdminAlert, AdminButton, AdminTabs, type AdminTabItem,
+} from '../../components/AdminPrimitives.tsx';
 import { useRowUids } from '../../components/useRowUids.ts';
-import React, { useState } from 'react';
-import type {
-  FieldAcl,
-  FieldSpec,
-  FieldType,
-  MessageTone,
-  RichTextToolbar,
-  SelectOptionsSource,
-  TermPickerStyle,
-} from '../../fields/types.ts';
+import type { FieldAcl, FieldSpec, FieldType, MessageTone, RichTextToolbar, SelectOptionsSource } from '../../fields/types.ts';
+import { N__, __, useI18n } from '../../i18n/index.tsx';
 import type { FieldGroupDomain, LocationRuleGroups } from '../content/types.ts';
-import { AdminButton } from '../../components/AdminPrimitives.tsx';
-import { __, useI18n } from '../../i18n/index.tsx';
 import { FieldAdvancedSettings } from './FieldAdvancedSettings.tsx';
 import { FieldChoicesEditor } from './FieldChoicesEditor.tsx';
 import { FieldConditionalLogicEditor } from './FieldConditionalLogicEditor.tsx';
+import { FieldPresentationTab } from './FieldPresentationTab.tsx';
+import { FieldRelationalSettings } from './FieldRelationalSettings.tsx';
 import {
-  createBlankFieldSpec,
-  DATA_FIELD_TYPES,
-  locationHasEntryTaxonomy,
-  moveArrayItem,
-  snakeKeyFromLabel, uniqueFieldKey,
+  createBlankFieldSpec, DATA_FIELD_TYPES, locationHasEntryTaxonomy, moveArrayItem, snakeKeyFromLabel, uniqueFieldKey,
 } from './fieldBuilderHelpers.ts';
+import type { FieldEditorTab, FieldValidationIssue } from './fieldGroupValidation.ts';
 
-type FieldTab = 'general' | 'validation' | 'presentation' | 'conditions';
+const OPTIONS_SOURCE_LABELS: Record<SelectOptionsSource, string> = {
+  menus: N__('Navigation menus'), menu_slots: N__('Theme menu slots'), contact_forms: N__('Contact forms'),
+  content_types: N__('Content types'), taxonomies: N__('Taxonomies'), context_fields: N__('Context fields'),
+  template_parts: N__('Template parts'), patterns: N__('Patterns'),
+};
 
-const INPUT_CLASS =
-  'h-8 w-full min-w-0 rounded-md border border-zinc-300 bg-white px-2.5 text-xs text-zinc-900 focus-visible:outline-2 focus-visible:outline-od-accent disabled:opacity-50';
+const FIELD_TYPE_GROUPS = (() => {
+  const map = new Map<string, Array<{ type: FieldType; label: string }>>();
+  for (const ft of DATA_FIELD_TYPES) {
+    const list = map.get(ft.group) ?? [];
+    list.push({ type: ft.type, label: ft.label });
+    map.set(ft.group, list);
+  }
+  return Array.from(map.entries());
+})();
 
 interface FieldSpecEditorCardProps {
   field: FieldSpec;
@@ -39,6 +45,15 @@ interface FieldSpecEditorCardProps {
   adminOnlyLocation: boolean;
   depth?: number;
   disabled?: boolean;
+  cardUid?: string;
+  fieldPath?: string;
+  expanded?: boolean;
+  onToggleExpanded?: () => void;
+  expandCommand?: { seq: number; open: boolean };
+  validationErrors?: Record<string, FieldValidationIssue>;
+  forceRevealSeq?: number;
+  contentTypes?: readonly OwnedContentTypeWithSettings[];
+  taxonomies?: readonly TaxonomyDefinition[];
   onChange: (next: FieldSpec) => void;
   onMove: (delta: -1 | 1) => void;
   onDuplicate: () => void;
@@ -49,84 +64,121 @@ interface FieldSpecEditorCardProps {
 }
 
 export const FieldSpecEditorCard: React.FC<FieldSpecEditorCardProps> = ({
-  field,
-  index,
-  total,
-  siblings,
-  rootFields,
-  domain,
-  location,
-  adminOnlyLocation,
-  depth = 0,
-  disabled = false,
-  onChange,
-  onMove,
-  onDuplicate,
-  onRemove,
-  onDragStart,
-  onDragOver,
-  onDrop,
+  field, index, total, siblings, rootFields, domain, location, adminOnlyLocation,
+  depth = 0, disabled = false, cardUid, fieldPath, expanded: controlledExpanded,
+  onToggleExpanded, expandCommand, validationErrors, forceRevealSeq = 0,
+  contentTypes = [], taxonomies = [], onChange, onMove, onDuplicate, onRemove, onDragStart, onDragOver, onDrop,
 }) => {
   useI18n();
-  const [expanded, setExpanded] = useState(index === 0 && depth === 0);
-  const [tab, setTab] = useState<FieldTab>('general');
+  const [localExpanded, setLocalExpanded] = useState(index === 0 && depth === 0);
+  const expanded = controlledExpanded ?? localExpanded;
+  const toggleExpanded = onToggleExpanded ?? (() => setLocalExpanded(v => !v));
+
+  const [tab, setTab] = useState<FieldEditorTab>('general');
   const [keyManuallyEdited, setKeyManuallyEdited] = useState(Boolean(field.key && !/^new_field(?:_\d+)?$/.test(field.key)));
   const [liveStatus, setLiveStatus] = useState('');
+
+  const myPath = fieldPath ?? String(index);
+  const myIssue = validationErrors?.[myPath];
+  const hasDescendantIssue = Boolean(
+    validationErrors && Object.keys(validationErrors).some(k => k === myPath || k.startsWith(`${myPath}.`)),
+  );
+
+  const lastExpandSeqRef = useRef(expandCommand?.seq ?? 0);
+  useEffect(() => {
+    if (!expandCommand || expandCommand.seq === lastExpandSeqRef.current) return;
+    lastExpandSeqRef.current = expandCommand.seq;
+    if (controlledExpanded === undefined) setLocalExpanded(expandCommand.open);
+  }, [expandCommand, controlledExpanded]);
+
+  const lastRevealSeqRef = useRef(forceRevealSeq);
+  useEffect(() => {
+    if (forceRevealSeq !== lastRevealSeqRef.current) {
+      lastRevealSeqRef.current = forceRevealSeq;
+      if (hasDescendantIssue) {
+        if (controlledExpanded === undefined) setLocalExpanded(true);
+        if (myIssue) setTab(myIssue.tab);
+      }
+    } else if (myIssue && hasDescendantIssue) {
+      if (controlledExpanded === undefined) setLocalExpanded(true);
+      setTab(myIssue.tab);
+    }
+  }, [forceRevealSeq, hasDescendantIssue, myIssue, controlledExpanded]);
 
   const isUiOnly = field.type === 'tab' || field.type === 'accordion' || field.type === 'message';
   const hasOptions = field.type === 'select' || field.type === 'checkbox' || field.type === 'radio_buttons';
   const isContainer = field.type === 'group' || field.type === 'repeater';
-  const canSyncEntryTerms =
-    domain === 'content' && depth === 0 && field.type === 'term_ref' && !locationHasEntryTaxonomy(location);
+  const canSyncEntryTerms = domain === 'content' && depth === 0 && field.type === 'term_ref' && !locationHasEntryTaxonomy(location);
 
   const update = (patch: Partial<FieldSpec>) => onChange({ ...field, ...patch });
   const updateAcl = (patch: Partial<FieldAcl>) =>
     update({ acl: { min_view_role: 'editor', min_edit_role: 'editor', public_exposure: 'public', ...field.acl, ...patch } });
 
   const subfields = field.fields ?? [];
-  const rowUids = useRowUids(subfields);
+  const subRowUids = useRowUids(subfields);
+  const [subExpandedByUid, setSubExpandedByUid] = useState<Record<string, boolean>>({});
+  const knownSubUidsRef = useRef<Set<string>>(new Set());
+  const subMountedRef = useRef(false);
+
+  useEffect(() => {
+    if (!subMountedRef.current) {
+      subMountedRef.current = true;
+      knownSubUidsRef.current = new Set(subRowUids);
+      return;
+    }
+    const added = subRowUids.filter(uid => !knownSubUidsRef.current.has(uid));
+    knownSubUidsRef.current = new Set(subRowUids);
+    if (added.length === 0) return;
+    setSubExpandedByUid(prev => ({ ...prev, ...Object.fromEntries(added.map(uid => [uid, true])) }));
+    if (typeof window !== 'undefined') {
+      const target = added[added.length - 1];
+      window.requestAnimationFrame(() => {
+        document.querySelector<HTMLInputElement>(`[data-field-card-uid="${CSS.escape(target)}"] input[data-field-label-input]`)?.focus();
+      });
+    }
+  }, [subRowUids]);
+
+  const lastSubExpandSeqRef = useRef(expandCommand?.seq ?? 0);
+  useEffect(() => {
+    if (!expandCommand || expandCommand.seq === lastSubExpandSeqRef.current) return;
+    lastSubExpandSeqRef.current = expandCommand.seq;
+    setSubExpandedByUid(Object.fromEntries(subRowUids.map(uid => [uid, expandCommand.open])));
+  }, [expandCommand, subRowUids]);
+
   const candidateConditions = Array.from(
     new Map([...rootFields, ...siblings].filter(s => s.key !== field.key).map(s => [s.key, s])).values(),
   );
+  const tabItems: AdminTabItem<FieldEditorTab>[] = [
+    { id: 'general', label: __("General"), badge: myIssue?.tab === 'general' ? '!' : undefined, badgeTone: 'danger' },
+    { id: 'validation', label: __("Validation"), badge: myIssue?.tab === 'validation' ? '!' : undefined, badgeTone: 'danger' },
+    { id: 'presentation', label: __("Presentation & Access"), badge: myIssue?.tab === 'presentation' ? '!' : undefined, badgeTone: 'danger' },
+    { id: 'conditions', label: __("Conditional Logic") },
+  ];
+  const fieldTypeLabel = DATA_FIELD_TYPES.find(ft => ft.type === field.type)?.label;
 
   return (
-    <article
-      draggable={Boolean(!disabled && onDragStart)}
-      onDragStart={onDragStart}
-      onDragOver={onDragOver}
-      onDrop={onDrop}
-      data-testid={`field-builder-card-${field.key}`}
-      className="rounded-lg border border-zinc-200 bg-white shadow-2xs"
-    >
+    <article draggable={Boolean(!disabled && onDragStart)} onDragStart={onDragStart} onDragOver={onDragOver} onDrop={onDrop}
+      data-field-card-uid={cardUid} data-field-path={myPath} data-testid={`field-builder-card-${field.key}`}
+      className={`rounded-lg border bg-white ${myIssue || hasDescendantIssue ? 'border-rose-400 ring-1 ring-rose-300' : 'border-zinc-200'}`}>
       <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2.5">
         <div className="flex min-w-0 items-center gap-2">
-          {onDragStart && <span className="cursor-grab text-zinc-400 select-none" aria-hidden="true">⋮⋮</span>}
-          <button
-            type="button"
-            aria-expanded={expanded}
-            onClick={() => setExpanded(v => !v)}
-            className="flex min-w-0 flex-wrap items-center gap-2 rounded text-left text-xs font-semibold text-zinc-900 hover:text-od-accent focus-visible:outline-2 focus-visible:outline-od-accent"
-          >
+          {onDragStart && <span className="cursor-grab select-none text-zinc-400" aria-hidden="true">⋮⋮</span>}
+          <AdminButton type="button" variant="ghost" size="sm" aria-expanded={expanded} onClick={toggleExpanded}
+            className="h-auto flex-wrap justify-start gap-2 px-1.5 py-1 text-left text-xs font-semibold text-zinc-900 hover:text-od-accent">
             <span>{field.label || __("Untitled field")}</span>
             <code className="rounded bg-zinc-100 px-1.5 py-0.5 font-mono text-[11px] font-normal text-zinc-600">{field.key}</code>
-            <span className="rounded bg-blue-50 px-1.5 py-0.5 text-[11px] font-medium text-od-accent ring-1 ring-inset ring-blue-200">{field.type}</span>
+            <span className="rounded bg-od-accent-soft px-1.5 py-0.5 text-[11px] font-medium text-od-accent">{fieldTypeLabel ? __(fieldTypeLabel) : field.type}</span>
             {field.required && <span className="text-rose-600">*</span>}
-          </button>
+          </AdminButton>
         </div>
 
         <div className="flex flex-wrap items-center gap-1">
-          <button type="button" disabled={disabled || index === 0}
-            aria-label={__("Move field {{value1}} up", { value1: field.label })}
-            onClick={() => onMove(-1)}
-            className="h-8 w-8 rounded-md border border-zinc-300 bg-white text-xs text-zinc-800 hover:border-zinc-400 hover:bg-zinc-50 focus-visible:outline-2 focus-visible:outline-od-accent disabled:opacity-40">↑</button>
-          <button type="button" disabled={disabled || index === total - 1}
-            aria-label={__("Move field {{value1}} down", { value1: field.label })}
-            onClick={() => onMove(1)}
-            className="h-8 w-8 rounded-md border border-zinc-300 bg-white text-xs text-zinc-800 hover:border-zinc-400 hover:bg-zinc-50 focus-visible:outline-2 focus-visible:outline-od-accent disabled:opacity-40">↓</button>
-          <button type="button" disabled={disabled} onClick={onDuplicate}
-            className="h-8 rounded-md border border-zinc-300 bg-white px-2.5 text-xs font-medium text-zinc-700 hover:border-zinc-400 hover:bg-zinc-50 focus-visible:outline-2 focus-visible:outline-od-accent disabled:opacity-40">{__("Duplicate")}</button>
-          <button type="button" disabled={disabled} onClick={onRemove}
-            className="h-8 rounded-md border border-rose-200 bg-rose-50 px-2.5 text-xs font-medium text-rose-700 hover:border-rose-300 hover:bg-rose-100 focus-visible:outline-2 focus-visible:outline-od-accent disabled:opacity-40">{__("Delete")}</button>
+          <AdminButton type="button" variant="secondary" size="sm" disabled={disabled || index === 0}
+            aria-label={__("Move field {{value1}} up", { value1: field.label })} onClick={() => onMove(-1)} className="w-8 px-0">↑</AdminButton>
+          <AdminButton type="button" variant="secondary" size="sm" disabled={disabled || index === total - 1}
+            aria-label={__("Move field {{value1}} down", { value1: field.label })} onClick={() => onMove(1)} className="w-8 px-0">↓</AdminButton>
+          <AdminButton type="button" variant="secondary" size="sm" disabled={disabled} onClick={onDuplicate}>{__("Duplicate")}</AdminButton>
+          <AdminButton type="button" variant="danger" size="sm" disabled={disabled} onClick={onRemove}>{__("Delete")}</AdminButton>
         </div>
       </div>
 
@@ -134,35 +186,16 @@ export const FieldSpecEditorCard: React.FC<FieldSpecEditorCardProps> = ({
 
       {expanded && (
         <div className="space-y-3 border-t border-zinc-100 bg-zinc-50/40 p-3">
-          <div role="tablist" aria-label={__("Field setting sections")} className="flex flex-wrap gap-1.5 border-b border-zinc-200 pb-2">
-            {([
-              ['general', __("General")],
-              ['validation', __("Validation")],
-              ['presentation', __("Presentation & Access")],
-              ['conditions', __("Conditional Logic")],
-            ] as const).map(([id, label]) => (
-              <button
-                key={id}
-                type="button"
-                role="tab"
-                aria-selected={tab === id}
-                onClick={() => setTab(id)}
-                className={
-                  'h-8 rounded-md px-3 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-od-accent ' +
-                  (tab === id ? 'bg-od-accent text-white' : 'border border-zinc-300 bg-white text-zinc-700 hover:border-zinc-400 hover:bg-zinc-50')
-                }
-              >
-                {label}
-              </button>
-            ))}
-          </div>
+          {myIssue && <AdminAlert tone="error" data-testid={`field-validation-error-${myPath}`}>{myIssue.message}</AdminAlert>}
+
+          <AdminTabs tabs={tabItems} activeId={tab} onChange={setTab} ariaLabel={__("Field setting sections")} wrap />
 
           {tab === 'general' && (
             <div className="space-y-3">
               <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
                 <label className="flex flex-col gap-1 text-xs font-medium text-zinc-700">
                   <span>{__("Field label *")}</span>
-                  <input type="text" className={INPUT_CLASS} value={field.label} disabled={disabled} maxLength={100}
+                  <input type="text" data-field-label-input="1" className={ADMIN_CONTROL_CLASS} value={field.label} disabled={disabled} maxLength={100}
                     onChange={e => {
                       const label = e.target.value;
                       if (!keyManuallyEdited && label.trim()) {
@@ -174,35 +207,30 @@ export const FieldSpecEditorCard: React.FC<FieldSpecEditorCardProps> = ({
                 </label>
                 <label className="flex flex-col gap-1 text-xs font-medium text-zinc-700">
                   <span>{__("Field key *")}</span>
-                  <input type="text" className={`${INPUT_CLASS} font-mono`} value={field.key} disabled={disabled} maxLength={64}
+                  <input type="text" className={`${ADMIN_CONTROL_CLASS} font-mono`} value={field.key} disabled={disabled} maxLength={64}
                     onChange={e => { setKeyManuallyEdited(true); update({ key: e.target.value }); }} />
                 </label>
                 <label className="flex flex-col gap-1 text-xs font-medium text-zinc-700">
                   <span>{__("Field type")}</span>
-                  <select className={INPUT_CLASS} value={field.type} disabled={disabled}
+                  <select className={ADMIN_CONTROL_CLASS} value={field.type} disabled={disabled}
                     onChange={e => {
                       const nextType = e.target.value as FieldType;
                       const fresh = createBlankFieldSpec(siblings, adminOnlyLocation, nextType, depth === 0 ? domain : 'content');
                       const nextUiOnly = nextType === 'tab' || nextType === 'accordion' || nextType === 'message';
                       onChange({
-                        ...fresh,
-                        key: field.key,
-                        label: field.label,
-                        width: field.width,
+                        ...fresh, key: field.key, label: field.label, width: field.width,
                         required: nextUiOnly ? undefined : field.required,
                         instructions: field.instructions, placeholder: field.placeholder, conditions: field.conditions,
-                        ...(nextUiOnly
-                          ? {}
-                          : {
-                              acl: field.acl ?? fresh.acl,
-                              ...(domain === 'options_page' && depth === 0
-                                ? { public: field.public ?? fresh.public ?? false }
-                                : {}),
-                            }),
+                        ...(nextUiOnly ? {} : {
+                          acl: field.acl ?? fresh.acl,
+                          ...(domain === 'options_page' && depth === 0 ? { public: field.public ?? fresh.public ?? false } : {}),
+                        }),
                       });
                     }}>
-                    {DATA_FIELD_TYPES.map(ft => (
-                      <option key={ft.type} value={ft.type}>{__(ft.group)}: {__(ft.label)} ({ft.type})</option>
+                    {FIELD_TYPE_GROUPS.map(([groupName, groupItems]) => (
+                      <optgroup key={groupName} label={__(groupName)}>
+                        {groupItems.map(ft => <option key={ft.type} value={ft.type}>{__(ft.label)}</option>)}
+                      </optgroup>
                     ))}
                   </select>
                 </label>
@@ -212,19 +240,18 @@ export const FieldSpecEditorCard: React.FC<FieldSpecEditorCardProps> = ({
                 <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
                   <label className="flex flex-col gap-1 text-xs font-medium text-zinc-700">
                     <span>{__("Instructions")}</span>
-                    <input type="text" className={INPUT_CLASS} value={field.instructions ?? ''} disabled={disabled} maxLength={300}
+                    <input type="text" className={ADMIN_CONTROL_CLASS} value={field.instructions ?? ''} disabled={disabled} maxLength={300}
                       onChange={e => update({ instructions: e.target.value || undefined })} />
                   </label>
                   <label className="flex flex-col gap-1 text-xs font-medium text-zinc-700">
                     <span>{__("Placeholder")}</span>
-                    <input type="text" className={INPUT_CLASS} value={field.placeholder ?? ''} disabled={disabled} maxLength={120}
+                    <input type="text" className={ADMIN_CONTROL_CLASS} value={field.placeholder ?? ''} disabled={disabled} maxLength={120}
                       onChange={e => update({ placeholder: e.target.value || undefined })} />
                   </label>
                   <label className="flex flex-col gap-1 text-xs font-medium text-zinc-700">
                     <span>{__("Default value (string or JSON)")}</span>
-                    <input type="text" className={`${INPUT_CLASS} font-mono`}
+                    <input type="text" className={`${ADMIN_CONTROL_CLASS} font-mono`} disabled={disabled}
                       value={field.default === undefined ? '' : typeof field.default === 'string' ? field.default : JSON.stringify(field.default)}
-                      disabled={disabled}
                       onChange={e => {
                         const raw = e.target.value;
                         if (raw === '') { update({ default: undefined }); return; }
@@ -239,9 +266,7 @@ export const FieldSpecEditorCard: React.FC<FieldSpecEditorCardProps> = ({
                             update({ default: JSON.parse(raw) });
                             return;
                           }
-                        } catch {
-                          // Keep raw string while user is typing partial JSON.
-                        }
+                        } catch { /* Keep partial JSON input until complete. */ }
                         update({ default: raw });
                       }} />
                   </label>
@@ -254,23 +279,23 @@ export const FieldSpecEditorCard: React.FC<FieldSpecEditorCardProps> = ({
                   <div className="space-y-2">
                     <label className="flex flex-col gap-1 text-xs font-medium text-zinc-700">
                       <span>{__("Dynamic options source")}</span>
-                      <select className={INPUT_CLASS} value={field.options_source ?? ''} disabled={disabled}
+                      <select className={ADMIN_CONTROL_CLASS} value={field.options_source ?? ''} disabled={disabled}
                         onChange={e => update({ options_source: (e.target.value || undefined) as SelectOptionsSource | undefined })}>
                         <option value="">{__("Static choices above")}</option>
                         {(['menus', 'menu_slots', 'contact_forms', 'content_types', 'taxonomies', 'template_parts', 'patterns'] as const).map(src => (
-                          <option key={src} value={src}>{src}</option>
+                          <option key={src} value={src}>{__(OPTIONS_SOURCE_LABELS[src])}</option>
                         ))}
                       </select>
                     </label>
                     {field.type === 'select' && (
                       <div className="flex flex-wrap gap-3 text-xs text-zinc-700">
                         <label className="inline-flex items-center gap-1.5">
-                          <input type="checkbox" className="h-4 w-4 shrink-0 rounded border-zinc-300 accent-od-accent" checked={Boolean(field.multiple)} disabled={disabled}
+                          <input type="checkbox" className={ADMIN_CHECKBOX_CLASS} checked={Boolean(field.multiple)} disabled={disabled}
                             onChange={e => update({ multiple: e.target.checked })} />
                           <span>{__("Multiple select")}</span>
                         </label>
                         <label className="inline-flex items-center gap-1.5">
-                          <input type="checkbox" className="h-4 w-4 shrink-0 rounded border-zinc-300 accent-od-accent" checked={Boolean(field.allow_null)} disabled={disabled}
+                          <input type="checkbox" className={ADMIN_CHECKBOX_CLASS} checked={Boolean(field.allow_null)} disabled={disabled}
                             onChange={e => update({ allow_null: e.target.checked })} />
                           <span>{__("Allow empty option")}</span>
                         </label>
@@ -283,7 +308,7 @@ export const FieldSpecEditorCard: React.FC<FieldSpecEditorCardProps> = ({
               {field.type === 'richtext' && (
                 <label className="flex flex-col gap-1 text-xs font-medium text-zinc-700">
                   <span>{__("Rich text toolbar")}</span>
-                  <select className={INPUT_CLASS} value={field.toolbar ?? 'standard'} disabled={disabled}
+                  <select className={ADMIN_CONTROL_CLASS} value={field.toolbar ?? 'standard'} disabled={disabled}
                     onChange={e => update({ toolbar: e.target.value as RichTextToolbar })}>
                     <option value="standard">{__("Standard")}</option>
                     <option value="minimal">{__("Minimal")}</option>
@@ -291,63 +316,21 @@ export const FieldSpecEditorCard: React.FC<FieldSpecEditorCardProps> = ({
                 </label>
               )}
 
-              {field.type === 'entry_ref' && (
-                <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-                  <label className="flex flex-col gap-1 text-xs font-medium text-zinc-700">
-                    <span>{__("Target content types (comma-separated)")}</span>
-                    <input type="text" className={`${INPUT_CLASS} font-mono`} value={(field.target_types ?? []).join(', ')} disabled={disabled}
-                      onChange={e => update({ target_types: e.target.value.split(',').map(v => v.trim()).filter(Boolean) })} />
-                  </label>
-                  <label className="flex items-center gap-2 self-end pb-1 text-xs text-zinc-700">
-                    <input type="checkbox" className="h-4 w-4 shrink-0 rounded border-zinc-300 accent-od-accent" checked={Boolean(field.multiple)} disabled={disabled}
-                      onChange={e => update({ multiple: e.target.checked })} />
-                    <span>{__("Allow multiple entries")}</span>
-                  </label>
-                </div>
-              )}
-
-              {field.type === 'term_ref' && (
-                <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-4">
-                  <label className="flex flex-col gap-1 text-xs font-medium text-zinc-700">
-                    <span>{__("Taxonomy key")}</span>
-                    <input type="text" className={`${INPUT_CLASS} font-mono`} value={field.taxonomy ?? 'category'} disabled={disabled}
-                      onChange={e => update({ taxonomy: e.target.value.trim() || undefined })} />
-                  </label>
-                  <label className="flex flex-col gap-1 text-xs font-medium text-zinc-700">
-                    <span>{__("Picker UI style")}</span>
-                    <select className={INPUT_CLASS} value={field.picker_style ?? 'auto'} disabled={disabled}
-                      onChange={e => update({ picker_style: e.target.value as TermPickerStyle })}>
-                      <option value="auto">{__("Auto (follows taxonomy)")}</option>
-                      <option value="checklist">{__("Checklist")}</option>
-                      <option value="tags">{__("Tag input")}</option>
-                      <option value="select">{__("Dropdown select")}</option>
-                      <option value="radio">{__("Radio buttons")}</option>
-                    </select>
-                  </label>
-                  <label className="flex items-center gap-1.5 self-end pb-1 text-xs text-zinc-700">
-                    <input type="checkbox" className="h-4 w-4 shrink-0 rounded border-zinc-300 accent-od-accent" checked={Boolean(field.multiple)} disabled={disabled}
-                      onChange={e => update({ multiple: e.target.checked })} />
-                    <span>{__("Multiple terms")}</span>
-                  </label>
-                  <label className="flex items-center gap-1.5 self-end pb-1 text-xs text-zinc-700">
-                    <input type="checkbox" className="h-4 w-4 shrink-0 rounded border-zinc-300 accent-od-accent" checked={Boolean(field.sync_entry_terms)}
-                      disabled={disabled || !canSyncEntryTerms}
-                      onChange={e => update({ sync_entry_terms: e.target.checked })} />
-                    <span>{__("Sync to entry taxonomy")}</span>
-                  </label>
-                </div>
+              {(field.type === 'entry_ref' || field.type === 'term_ref') && (
+                <FieldRelationalSettings field={field} disabled={disabled} canSyncEntryTerms={canSyncEntryTerms}
+                  contentTypes={contentTypes} taxonomies={taxonomies} onUpdate={update} />
               )}
 
               {field.type === 'boolean' && (
                 <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                   <label className="flex flex-col gap-1 text-xs font-medium text-zinc-700">
                     <span>{__("True label")}</span>
-                    <input type="text" className={INPUT_CLASS} value={field.on_label ?? ''} disabled={disabled}
+                    <input type="text" className={ADMIN_CONTROL_CLASS} value={field.on_label ?? ''} disabled={disabled}
                       onChange={e => update({ on_label: e.target.value || undefined })} />
                   </label>
                   <label className="flex flex-col gap-1 text-xs font-medium text-zinc-700">
                     <span>{__("False label")}</span>
-                    <input type="text" className={INPUT_CLASS} value={field.off_label ?? ''} disabled={disabled}
+                    <input type="text" className={ADMIN_CONTROL_CLASS} value={field.off_label ?? ''} disabled={disabled}
                       onChange={e => update({ off_label: e.target.value || undefined })} />
                   </label>
                 </div>
@@ -357,7 +340,7 @@ export const FieldSpecEditorCard: React.FC<FieldSpecEditorCardProps> = ({
                 <div className="grid grid-cols-1 gap-2 sm:grid-cols-[140px_1fr]">
                   <label className="flex flex-col gap-1 text-xs font-medium text-zinc-700">
                     <span>{__("Tone")}</span>
-                    <select className={INPUT_CLASS} value={field.tone ?? 'info'} disabled={disabled}
+                    <select className={ADMIN_CONTROL_CLASS} value={field.tone ?? 'info'} disabled={disabled}
                       onChange={e => update({ tone: e.target.value as MessageTone })}>
                       <option value="info">{__("Information")}</option>
                       <option value="warning">{__("Warning")}</option>
@@ -366,7 +349,7 @@ export const FieldSpecEditorCard: React.FC<FieldSpecEditorCardProps> = ({
                   </label>
                   <label className="flex flex-col gap-1 text-xs font-medium text-zinc-700">
                     <span>{__("Message text")}</span>
-                    <input type="text" className={INPUT_CLASS} value={field.body ?? ''} disabled={disabled}
+                    <input type="text" className={ADMIN_CONTROL_CLASS} value={field.body ?? ''} disabled={disabled}
                       onChange={e => update({ body: e.target.value || undefined })} />
                   </label>
                 </div>
@@ -377,47 +360,39 @@ export const FieldSpecEditorCard: React.FC<FieldSpecEditorCardProps> = ({
               {isContainer && depth < 4 && (
                 <div className="space-y-2 rounded-lg border border-zinc-200 bg-white p-2.5">
                   <div className="flex items-center justify-between gap-2">
-                    <span className="text-xs font-semibold text-zinc-800">
-                      {__("Nested sub-fields")} ({subfields.length})
-                    </span>
-                    <AdminButton
-                      type="button"
-                      variant="secondary"
-                      size="sm"
-                      disabled={disabled}
-                      onClick={() => {
-                        const child = createBlankFieldSpec(subfields, adminOnlyLocation);
-                        update({ fields: [...subfields, child] });
-                        setLiveStatus(__("Added sub-field."));
-                      }}
-                    >
+                    <span className="text-xs font-semibold text-zinc-800">{__("Nested sub-fields")} ({subfields.length})</span>
+                    <AdminButton type="button" variant="secondary" size="sm" disabled={disabled} onClick={() => {
+                      update({ fields: [...subfields, createBlankFieldSpec(subfields, adminOnlyLocation)] });
+                      setLiveStatus(__("Added sub-field."));
+                    }}>
                       {__("+ Add sub-field")}
                     </AdminButton>
                   </div>
                   <div className="space-y-2">
-                    {subfields.map((sub, subIdx) => (
-                      <FieldSpecEditorCard
-                        key={rowUids[subIdx]}
-                        field={sub}
-                        index={subIdx}
-                        total={subfields.length}
-                        siblings={subfields}
-                        rootFields={rootFields}
-                        domain={domain}
-                        location={location}
-                        adminOnlyLocation={adminOnlyLocation}
-                        depth={depth + 1}
-                        disabled={disabled}
-                        onChange={nextSub => update({ fields: subfields.map((s, i) => (i === subIdx ? nextSub : s)) })}
-                        onMove={d => update({ fields: moveArrayItem(subfields, subIdx, subIdx + d) })}
-                        onDuplicate={() => {
-                          const clone = structuredClone(sub);
-                          clone.key = uniqueFieldKey(`${sub.key}_copy`, subfields);
-                          update({ fields: [...subfields, clone] });
-                        }}
-                        onRemove={() => update({ fields: subfields.filter((_, i) => i !== subIdx) })}
-                      />
-                    ))}
+                    {subfields.map((sub, subIdx) => {
+                      const subUid = subRowUids[subIdx];
+                      const subOpen = subExpandedByUid[subUid] ?? (!subMountedRef.current ? false : true);
+                      return (
+                        <FieldSpecEditorCard
+                          key={subUid} cardUid={subUid} fieldPath={`${myPath}.${subIdx}`} field={sub} index={subIdx}
+                          total={subfields.length} siblings={subfields} rootFields={rootFields} domain={domain} location={location}
+                          adminOnlyLocation={adminOnlyLocation} depth={depth + 1} disabled={disabled} expanded={subOpen}
+                          onToggleExpanded={() => setSubExpandedByUid(prev => ({ ...prev, [subUid]: !subOpen }))}
+                          expandCommand={expandCommand} validationErrors={validationErrors} forceRevealSeq={forceRevealSeq}
+                          contentTypes={contentTypes} taxonomies={taxonomies}
+                          onChange={nextSub => update({ fields: subfields.map((s, i) => (i === subIdx ? nextSub : s)) })}
+                          onMove={d => update({ fields: moveArrayItem(subfields, subIdx, subIdx + d) })}
+                          onDuplicate={() => {
+                            const clone = structuredClone(sub);
+                            clone.key = uniqueFieldKey(`${sub.key}_copy`, subfields);
+                            clone.label = `${sub.label} (Copy)`;
+                            update({ fields: [...subfields.slice(0, subIdx + 1), clone, ...subfields.slice(subIdx + 1)] });
+                            setLiveStatus(__("Duplicated sub-field {{value1}}.", { value1: sub.key }));
+                          }}
+                          onRemove={() => update({ fields: subfields.filter((_, i) => i !== subIdx) })}
+                        />
+                      );
+                    })}
                   </div>
                 </div>
               )}
@@ -427,103 +402,16 @@ export const FieldSpecEditorCard: React.FC<FieldSpecEditorCardProps> = ({
           {tab === 'validation' && !isUiOnly && (
             <FieldAdvancedSettings field={field} section="validation" disabled={disabled} onChange={update} />
           )}
-
           {tab === 'validation' && isUiOnly && (
             <p className="text-xs text-zinc-500">{__("UI layout elements do not store data or run validation.")}</p>
           )}
-
           {tab === 'presentation' && (
-            <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
-              <label className="flex flex-col gap-1 text-xs font-medium text-zinc-700">
-                <span>{__("Grid width (%)")}</span>
-                <select className={INPUT_CLASS} value={field.width ?? 100} disabled={disabled}
-                  onChange={e => update({ width: Number(e.target.value) as FieldSpec['width'] })}>
-                  {[100, 75, 66, 50, 33, 25].map(w => <option key={w} value={w}>{w}%</option>)}
-                </select>
-              </label>
-              {!isUiOnly && (
-                <>
-                  <label className="flex flex-col gap-1 text-xs font-medium text-zinc-700">
-                    <span>{__("CSS custom var")}</span>
-                    <input type="text" className={`${INPUT_CLASS} font-mono`} value={field.css_var ?? ''} disabled={disabled}
-                      onChange={e => update({ css_var: e.target.value || undefined })} />
-                  </label>
-                  <label className="flex flex-col gap-1 text-xs font-medium text-zinc-700">
-                    <span>{__("Role access (View / Edit)")}</span>
-                    <select className={INPUT_CLASS}
-                      value={`${field.acl?.min_view_role ?? 'editor'}:${field.acl?.min_edit_role ?? 'editor'}`}
-                      disabled={disabled}
-                      onChange={e => {
-                        const [v, ed] = e.target.value.split(':') as ['editor' | 'admin', 'editor' | 'admin'];
-                        if (v === 'admin') {
-                          update({
-                            ...(domain === 'options_page' && depth === 0 ? { public: false } : {}),
-                            acl: { min_view_role: v, min_edit_role: ed, public_exposure: 'private' },
-                          });
-                        } else {
-                          updateAcl({ min_view_role: v, min_edit_role: ed });
-                        }
-                      }}>
-                      <option value="editor:editor">{__("Editor views & edits")}</option>
-                      <option value="editor:admin">{__("Editor views, Admin edits")}</option>
-                      <option value="admin:admin">{__("Admin only")}</option>
-                    </select>
-                  </label>
-                  <label className="flex flex-col gap-1 text-xs font-medium text-zinc-700">
-                    <span>{__("Public hydration exposure")}</span>
-                    <select className={INPUT_CLASS}
-                      value={
-                        domain === 'options_page' && depth === 0
-                          ? (field.public ? 'public' : 'private')
-                          : (field.acl?.public_exposure ?? 'public')
-                      }
-                      disabled={disabled || adminOnlyLocation}
-                      onChange={e => {
-                        const exp = e.target.value as 'public' | 'private';
-                        if (domain === 'options_page' && depth === 0) {
-                          update({
-                            public: exp === 'public',
-                            acl: {
-                              min_view_role: exp === 'public' ? 'editor' : (field.acl?.min_view_role ?? 'editor'),
-                              min_edit_role: field.acl?.min_edit_role ?? 'editor',
-                              public_exposure: exp,
-                            },
-                          });
-                        } else {
-                          updateAcl({ public_exposure: exp });
-                        }
-                      }}>
-                      <option value="public">{__("Public (rendered in themes)")}</option>
-                      <option value="private">{__("Private (Admin/Editor only)")}</option>
-                    </select>
-                  </label>
-                  <div className="flex flex-wrap items-center gap-3 self-end pb-1 text-xs text-zinc-700 sm:col-span-2">
-                    <label className="inline-flex items-center gap-1.5">
-                      <input type="checkbox" className="h-4 w-4 shrink-0 rounded border-zinc-300 accent-od-accent" checked={Boolean(field.show_in_list)}
-                        disabled={disabled || domain !== 'content' || depth > 0}
-                        onChange={e => update({ show_in_list: e.target.checked })} />
-                      <span>{__("Show in list column")}</span>
-                    </label>
-
-                    <label className="inline-flex items-center gap-1.5">
-                      <input type="checkbox" className="h-4 w-4 shrink-0 rounded border-zinc-300 accent-od-accent" checked={Boolean(field.translatable)}
-                        disabled={disabled || domain !== 'options_page' || depth > 0}
-                        onChange={e => update({ translatable: e.target.checked })} />
-                      <span>{__("Translatable (multilingual)")}</span>
-                    </label>
-                  </div>
-                </>
-              )}
-            </div>
+            <FieldPresentationTab field={field} domain={domain} depth={depth} isUiOnly={isUiOnly}
+              adminOnlyLocation={adminOnlyLocation} disabled={disabled} onUpdate={update} onUpdateAcl={updateAcl} />
           )}
-
           {tab === 'conditions' && (
-            <FieldConditionalLogicEditor
-              conditions={field.conditions}
-              candidateFields={candidateConditions}
-              disabled={disabled}
-              onChange={next => update({ conditions: next })}
-            />
+            <FieldConditionalLogicEditor conditions={field.conditions} candidateFields={candidateConditions}
+              disabled={disabled} onChange={next => update({ conditions: next })} />
           )}
         </div>
       )}
