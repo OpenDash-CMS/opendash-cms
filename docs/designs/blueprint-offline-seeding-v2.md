@@ -1,6 +1,6 @@
 # Zero-Workaround Offline Seeding, `SiteBlueprintV1` v1.1 & Theme QA Lazy-Image Hardening (`blueprint-offline-seeding-v2`)
 
-**Status:** Approved
+**Status:** Implemented
 **Author:** Nova / Elephant
 **Created:** 2026-12-07
 **Last Updated:** 2026-12-07
@@ -10,7 +10,7 @@
 **SQL Migrations:** `1` (`0081_blueprint_menus_and_post_excerpt.sql`, `+0` net `sqlite_schema` objects)
 **New Dependencies:** `0` (sử dụng thuần workspace dependencies hiện có; giữ nguyên 1 binary `--release` `opendash` và `opendash-core` thuần `{serde, serde_json, url}`)
 **Target Branch / Worktree:** `feat/blueprint-offline-seeding-v2` (`../worktrees/nova-blueprint-offline-seeding-v2`)
-**Goldfish Review:** Round 1 & Round 2 completed (`egm-structural`, `egm-design`, `egm-implementation-readiness`, `egm-codebase-details` — `0` Blocker / `0` Major remaining after post-Round-2 cleanup; see [report](reviews/blueprint-offline-seeding-v2/goldfish_review_report.md))
+**Goldfish Review:** Round 1 & Round 2 completed (`egm-structural`, `egm-design`, `egm-implementation-readiness`, `egm-codebase-details` — `0` Blocker / `0` Major remaining after post-Round-2 cleanup; see report *(lịch sử review trong Git)*)
 **Related Contracts:** [Product Requirements](../product/PRODUCT_REQUIREMENTS.md), [Core Foundation](../contracts/CORE_FOUNDATION.md), [M8 Writer & Recovery Inventory](../contracts/M8_WRITER_INVENTORY.md), [Unified Field Schema](../contracts/UNIFIED_FIELD_SCHEMA.md)
 
 ---
