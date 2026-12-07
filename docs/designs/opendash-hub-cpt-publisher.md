@@ -1,10 +1,12 @@
 # Official OpenDash Hub CPTs & Admin Feed Publisher (`cloud_template`, `theme_package`, `plugin_package`, `core_release`)
 
-- **Status:** Draft
+- **Status:** Approved
+- **Approved By:** Owner
+- **Approval Evidence:** Owner chat approval ("duyệt", 2026-12-07)
 - **Author:** Orion / Elephant
 - **Created:** 2026-12-07
 - **Baseline SHA:** `5cb36a50f`
-- **Goldfish Review:** Round 1 (`egm-design`, `egm-codebase-details`, `egm-structural`) · Resolved all Blocker/Major/Minor findings at `5cb36a50f` *(spec draft chờ duyệt Owner tại Bước 4)*
+- **Goldfish Review:** Round 1 (`egm-design`, `egm-codebase-details`, `egm-structural`) · Resolved all Blocker/Major/Minor findings at `5cb36a50f`
 - **Scope:** Zero-CLI Hub Content Management on `opendashcms.com` via 4 Theme-Declared CPTs (`cloud_template`, `theme_package`, `plugin_package`, `core_release`), Private Hub `.zip` Storage Vault, Backup/Restore `BackupFileKind` Parity, Lock-Safe & Generation-Pointer `CloudLibraryV1` & `UpdatesV1` Feed Materializers, and Browser-Side WebCrypto Ed25519 Signing (`#/tools/hub-publisher`)
 - **Related Contracts & Specs:** [Product Requirements](../product/PRODUCT_REQUIREMENTS.md), [Core Foundation](../contracts/CORE_FOUNDATION.md), [M8 Writer & Recovery Inventory](../contracts/M8_WRITER_INVENTORY.md), [Unified Field Schema V1](../contracts/UNIFIED_FIELD_SCHEMA.md), [Admin UI Style A](../contracts/ADMIN_UI_STYLE_A.md), [Official Update Center](official-update-center.md), [Cloud Template Library](cloud-template-library.md), [Cloud Library Suite V2](cloud-library-suite-v2.md)
 - **Migrations:** `0` *(không thay đổi `sqlite_schema`; CPT/Taxonomy/Field Group khai báo qua `opendashcms-theme/theme.json`, trạng thái publisher lưu tại `site_global_option_values` của `0048_global_site_options.sql`, và audit ghi vào `activity_logs`)*
