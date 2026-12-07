@@ -59,10 +59,12 @@ def attach_diagnostics(page):
         """
     )
     page.on("pageerror", lambda err: page_errors.append(str(err)))
-    page.on("response", lambda res: failed_http_urls.append(f"{res.status} {res.url}") if res.status >= 400 and not allow_expected_http["active"] else None)
+    page.on("response", lambda res: failed_http_urls.append(f"{res.status} {res.url}") if res.status >= 400 and not res.url.endswith("/favicon.ico") and not allow_expected_http["active"] else None)
 
     def on_console(msg):
         if msg.type != "error":
+            return
+        if (msg.location or {}).get("url", "").endswith("/favicon.ico"):
             return
         text = msg.text
         if allow_expected_http["active"] and "the server responded with a status of" in text:

@@ -1,6 +1,6 @@
 # Official OpenDash Hub CPTs & Admin Feed Publisher (`cloud_template`, `theme_package`, `plugin_package`, `core_release`)
 
-- **Status:** Implemented
+- **Status:** Verified
 - **Approved By:** Owner
 - **Approval Evidence:** Owner chat approval ("duyệt", 2026-12-07)
 - **Implemented Commit:** `3b53ac2ea` *(merged `origin/main` `5aad10c9f` at `b5f46751e`)*

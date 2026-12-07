@@ -1,6 +1,6 @@
 # Cloud Template Library — Universal Studio/Admin Cloud Catalog, Media Sideloader & Public Gallery
 
-- **Status:** Implemented
+- **Status:** Verified
 - **Approved By:** Owner
 - **Approval Evidence:** Owner approved the 5-pillar architecture and 3 scope choices (`"1. cả 2 nút đi / 2. dựng luôn mẫu hoàn chỉnh / 3. mở thêm 1 trang duyệt công khai. Mình chốt theo hướng bên trên"`) and directed executing Phase 1 (`"làm phần khung đi"`) in chat on 2026-12-06.
 - **Scope:** Cloud Template Library (`CloudLibraryV1`), Studio & Admin Cloud Catalog UI, SSRF-Safe Backend Proxy & SHA-256 Deduplicating Single-Tx Media Sideloader, Cloud Packaging Pipeline & Public `/templates` Gallery Framework (`opendashcms-theme`)

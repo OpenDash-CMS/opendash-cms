@@ -279,6 +279,7 @@ def run(binary: pathlib.Path, artifact_dir: pathlib.Path) -> None:
                     page.get_by_test_id(f"entry-quick-edit-btn-{root_pg['id']}").click()
                     parent_sel = page.get_by_test_id("quick-edit-parent")
                     expect(parent_sel).to_be_visible()
+                    expect(parent_sel.locator(f'option[value="{peer_pg["id"]}"]')).to_be_attached(timeout=10000)
                     opt_values = parent_sel.locator("option").evaluate_all("els => els.map(e => e.value)")
                     assert str(root_pg["id"]) not in opt_values
                     assert str(child_pg["id"]) not in opt_values

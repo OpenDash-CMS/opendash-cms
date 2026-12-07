@@ -385,7 +385,7 @@ pub async fn get_submission(db: &SqlitePool, id: i64) -> ApiResult<ContactSubmis
 }
 
 pub async fn delete_submission(db: &SqlitePool, id: i64) -> ApiResult<()> {
-    let mut tx = db.begin().await?;
+    let mut tx = db.begin_with("BEGIN IMMEDIATE").await?;
     let sending: Option<i64> = sqlx::query_scalar(
         "SELECT id FROM contact_notification_attempts WHERE submission_id = ?1 AND state = 'sending'
          UNION ALL
@@ -437,7 +437,7 @@ pub async fn check_and_increment_rate_limits(
     peer_hash_fn: impl FnOnce(&str) -> String,
     now_secs: i64,
 ) -> ApiResult<Option<u64>> {
-    let mut tx = db.begin().await?;
+    let mut tx = db.begin_with("BEGIN IMMEDIATE").await?;
     let salt = get_or_init_rate_salt_in_tx(&mut tx).await?;
     let peer_hash = peer_hash_fn(&salt);
 

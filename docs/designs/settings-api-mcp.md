@@ -1,6 +1,6 @@
 # Settings → API & MCP (`#/settings/api`)
 
-- **Status:** Approved
+- **Status:** Verified
 - **Approved By:** Owner
 - **Approval Evidence:** Owner chat approval ("/swarm  Duyệt spec settings-api-mcp để triển khai luôn; đồng thời chạy song song bước soạn EGM Spec cho 2 gói patterns-inline-editor và field-controls-and-models-ux trên các worktree riêng", 2026-12-07)
 - **Author:** Nova / Elephant

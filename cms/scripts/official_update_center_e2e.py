@@ -125,7 +125,7 @@ def assert_zero_overflow(page, label: str) -> None:
 def run_e2e() -> int:
     exe_path = build_and_find_opendash_bin()
     with tempfile.TemporaryDirectory(prefix="od-updates-e2e-") as tmp:
-        root = Path(tmp)
+        root = Path(tmp).resolve()
         site_root = root / "site"
         src_root = root / "src"
         keys_dir = root / "keys"

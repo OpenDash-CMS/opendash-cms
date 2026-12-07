@@ -1,6 +1,6 @@
 # Single Edit, Mixed Body, SEO, Quick Edit, Revisions & Terms Flow Overhaul (Wave 2 P1-A)
 
-- **Status:** Approved
+- **Status:** Verified
 - **Date:** 2026-12-07
 - **Author:** Nova / Elephant
 - **Lane:** Wave 2 P1-A (`feat/single-edit-and-terms-flow`)

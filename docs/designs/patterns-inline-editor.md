@@ -1,6 +1,6 @@
 # Patterns Inline Editor, Hub Consolidation & Style A Redesign (`patterns-inline-editor`)
 
-- **Status:** Approved
+- **Status:** Verified
 - **Approved By:** Owner
 - **Approval Evidence:** Owner chat approval ("merge PR #717 và duyệt cả 2 spec để /swarm triển khai", 2026-12-07)
 - **Goldfish Review:** 1 round (external `@verifier` Goldfish review · 0 Blocker / 3 Major / 2 Minor resolved · 2026-12-07 · baseline `3b4bf942`) ([report](reviews/patterns-inline-editor/goldfish_review_report.md))
