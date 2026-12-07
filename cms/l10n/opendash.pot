@@ -38063,3 +38063,177 @@ msgstr ""
 
 msgid "{{slug}}: {{reason}}"
 msgstr ""
+
+msgid "(Formatted content)"
+msgstr ""
+
+msgid "(No parent)"
+msgstr ""
+
+msgid "(empty)"
+msgstr ""
+
+msgid "Allow indexing"
+msgstr ""
+
+msgid "Apply or cancel pending HTML edits before saving."
+msgstr ""
+
+msgid "Attributes & order"
+msgstr ""
+
+msgid "Block search indexing (noindex)"
+msgstr ""
+
+msgid "Cancel HTML edit"
+msgstr ""
+
+msgid "Clear all terms in the emptied taxonomy selections? Other taxonomies remain untouched."
+msgstr ""
+
+msgid "Conflict (412)"
+msgstr ""
+
+msgid "Content Editor"
+msgstr ""
+
+msgid "Content fields"
+msgstr ""
+
+msgid "Could not save changes. Fix errors and try again."
+msgstr ""
+
+msgid "Custom URL path"
+msgstr ""
+
+msgid "Custom template"
+msgstr ""
+
+msgid "Disable search snippet"
+msgstr ""
+
+msgid "Discard unapplied HTML edits in this slot?"
+msgstr ""
+
+msgid "Duplicate {{count}} selected item(s)? Immediate content will become publicly visible."
+msgstr ""
+
+msgid "Duplicate {{count}} selected item(s)?"
+msgstr ""
+
+msgid "Duplicated {{succeeded}} · Failed {{failed}}"
+msgstr ""
+
+msgid "Editing mode"
+msgstr ""
+
+msgid "Filter terms..."
+msgstr ""
+
+msgid "Hide from search engines (noindex)"
+msgstr ""
+
+msgid "In Trash"
+msgstr ""
+
+msgid "Language: {{value1}}"
+msgstr ""
+
+msgid "Last updated:"
+msgstr ""
+
+msgid "Live (saves immediately)"
+msgstr ""
+
+msgid "Live"
+msgstr ""
+
+msgid "No agent proposals yet."
+msgstr ""
+
+msgid "No matching terms."
+msgstr ""
+
+msgid "Nofollow links"
+msgstr ""
+
+msgid "Open Visual Studio"
+msgstr ""
+
+msgid "Order & SEO options"
+msgstr ""
+
+msgid "Page layout"
+msgstr ""
+
+msgid "Please fix the highlighted fields before saving."
+msgstr ""
+
+msgid "Plugin metaboxes"
+msgstr ""
+
+msgid "Publication date"
+msgstr ""
+
+msgid "Publish now"
+msgstr ""
+
+msgid "Published date ({{value1}})"
+msgstr ""
+
+msgid "Quick edit: {{title}}"
+msgstr ""
+
+msgid "Readable view"
+msgstr ""
+
+msgid "Restore revision #{{value1}}? This creates a new saved version from that snapshot."
+msgstr ""
+
+msgid "Saves go live immediately without a separate draft step."
+msgstr ""
+
+msgid "Search engine indexing"
+msgstr ""
+
+msgid "Search indexing rules"
+msgstr ""
+
+msgid "Search {{value1}}"
+msgstr ""
+
+msgid "Social image"
+msgstr ""
+
+msgid "Status & schedule"
+msgstr ""
+
+msgid "Technical diff"
+msgstr ""
+
+msgid "Theme template"
+msgstr ""
+
+msgid "Title & slug"
+msgstr ""
+
+msgid "Unapplied slot HTML"
+msgstr ""
+
+msgid "Unsaved sections before opening Visual Studio:"
+msgstr ""
+
+msgid "View live"
+msgstr ""
+
+msgid "Visual Studio edits the full visual layout of this entry using live page blocks."
+msgstr ""
+
+msgid "Your session expired while duplicating entries."
+msgstr ""
+
+msgid "duplicate"
+msgstr ""
+
+msgid "{{count}} builder block(s)"
+msgstr ""

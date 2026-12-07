@@ -142,7 +142,7 @@ def run(binary: pathlib.Path, artifact_dir: pathlib.Path) -> None:
                     page.locator("#entry-title-input").fill("Cloud Migration Case")
                     page.locator('[data-panel-id="user:case_study_meta"]').get_by_label("Client Organization").fill("Acme Corp")
                     with page.expect_response(lambda r: r.url.endswith("/api/admin/content-types/portfolio_case/entries/composite") and r.request.method == "POST") as entry_res:
-                        page.get_by_role("button", name="Create new", exact=True).click()
+                        page.get_by_test_id("publish-box-primary-action").click()
                     assert entry_res.value.status == 201, entry_res.value.text()
                     entry_id = entry_res.value.json()["entry"]["id"]
                     page.reload(wait_until="domcontentloaded")

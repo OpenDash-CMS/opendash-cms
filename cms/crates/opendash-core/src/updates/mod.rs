@@ -144,19 +144,19 @@ pub fn upgrade_commands_for_version(version: &str) -> BTreeMap<DeploymentChannel
     cmds.insert(
         DeploymentChannel::LinuxSystemd,
         format!(
-            "curl -fsSL https://github.com/thientran2359/opendash-cms/releases/latest/download/install.sh | sudo sh -s -- --upgrade --version {tag} --confirm-backup"
+            "curl -fsSL https://github.com/OpenDash-CMS/opendash-cms/releases/latest/download/install.sh | sudo sh -s -- --upgrade --version {tag} --confirm-backup"
         ),
     );
     cmds.insert(
         DeploymentChannel::Macos,
         format!(
-            "curl -fsSL https://github.com/thientran2359/opendash-cms/releases/latest/download/install.sh | sh -s -- --cli-only --version {tag}"
+            "curl -fsSL https://github.com/OpenDash-CMS/opendash-cms/releases/latest/download/install.sh | sh -s -- --cli-only --version {tag}"
         ),
     );
     cmds.insert(
         DeploymentChannel::Windows,
         format!(
-            "& ([scriptblock]::Create((irm https://github.com/thientran2359/opendash-cms/releases/latest/download/install.ps1))) -Version {tag}"
+            "& ([scriptblock]::Create((irm https://github.com/OpenDash-CMS/opendash-cms/releases/latest/download/install.ps1))) -Version {tag}"
         ),
     );
     cmds

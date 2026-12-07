@@ -486,7 +486,7 @@ def run_self_test() -> None:
                     "core": {
                         "latest_version": "0.2.0",
                         "security_advisory": True,
-                        "release_url": "https://github.com/thientran2359/opendash-cms/releases/tag/v0.2.0",
+                        "release_url": "https://github.com/OpenDash-CMS/opendash-cms/releases/tag/v0.2.0",
                         "changelog_highlights": ["Official Update Center"],
                     },
                     "themes": [{"source": "src/editorial-folio", "min_cms_version": "0.1.1"}],

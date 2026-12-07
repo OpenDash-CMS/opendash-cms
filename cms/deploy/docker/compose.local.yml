@@ -1,6 +1,6 @@
 services:
   opendash:
-    image: ${OPENDASH_IMAGE:-ghcr.io/thientran2359/opendash-cms:latest}
+    image: ${OPENDASH_IMAGE:-ghcr.io/opendash-cms/opendash-cms:latest}
     restart: unless-stopped
     ports:
       - "127.0.0.1:18766:18766"

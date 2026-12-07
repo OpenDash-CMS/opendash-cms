@@ -31,7 +31,7 @@
                       {
                         "os_badge": "RECOMMENDED SERVER · 1-COMMAND",
                         "title": "Linux VPS & Docker",
-                        "target": "x86_64/arm64 static musl · ghcr.io/thientran2359/opendash-cms",
+                        "target": "x86_64/arm64 static musl · ghcr.io/opendash-cms/opendash-cms",
                         "details": "1-command systemd + Caddy automatic HTTPS installer (`install.sh`) with multi-site `--site` support and distroless Docker Compose.",
                         "highlighted": true
                       },
@@ -52,7 +52,7 @@
                     ],
                     "releases_link_source": "theme",
                     "clone_label": "Build from source (Rust stable + Node LTS)",
-                    "clone_command": "git clone https://github.com/thientran2359/opendash-cms.git\ncd opendash-cms\nnpm --prefix cms/admin ci && npm --prefix cms/admin run build\ncargo build --manifest-path cms/Cargo.toml --release -p opendash-server --bin opendash"
+                    "clone_command": "git clone https://github.com/OpenDash-CMS/opendash-cms.git\ncd opendash-cms\nnpm --prefix cms/admin ci && npm --prefix cms/admin run build\ncargo build --manifest-path cms/Cargo.toml --release -p opendash-server --bin opendash"
                   }
                 }
               ]
@@ -89,7 +89,7 @@
                     "title": "Deploy in one command on Linux VPS, Docker, or Desktop.",
                     "description": "SHA-256 verified installers configure systemd, Caddy automatic HTTPS, Docker Compose, and copy-first upgrades.",
                     "filename": "deploy-quickstart.sh",
-                    "code_body": "# 1. Linux VPS (single site with Caddy automatic HTTPS & systemd)\ncurl -fsSL https://github.com/thientran2359/opendash-cms/releases/latest/download/install.sh | \\\n  sh -s -- --domain cms.example.com --enable-service\n\n# 2. Docker Compose (production Caddy TLS or local localhost evaluation)\ndocker compose -f compose.yml up -d\n# docker compose -f compose.local.yml up -d\n\n# 3. Desktop CLI (macOS: install.sh --cli-only | Windows PowerShell: irm .../install.ps1 | iex)\nopendash init ./my-site && opendash serve --site ./my-site --open\n\n# 4. Safe upgrades & health diagnostics\nsudo /usr/local/lib/opendash/current/deploy/install-linux.sh --bundle-dir ./release --version v0.1.2 --upgrade --confirm-backup\nopendash doctor --json",
+                    "code_body": "# 1. Linux VPS (single site with Caddy automatic HTTPS & systemd)\ncurl -fsSL https://github.com/OpenDash-CMS/opendash-cms/releases/latest/download/install.sh | \\\n  sh -s -- --domain cms.example.com --enable-service\n\n# 2. Docker Compose (production Caddy TLS or local localhost evaluation)\ndocker compose -f compose.yml up -d\n# docker compose -f compose.local.yml up -d\n\n# 3. Desktop CLI (macOS: install.sh --cli-only | Windows PowerShell: irm .../install.ps1 | iex)\nopendash init ./my-site && opendash serve --site ./my-site --open\n\n# 4. Safe upgrades & health diagnostics\nsudo /usr/local/lib/opendash/current/deploy/install-linux.sh --bundle-dir ./release --version v0.1.2 --upgrade --confirm-backup\nopendash doctor --json",
                     "bullets": [
                       { "text": "Multi-site hosting supported out of the box (`--site blog` -> isolated `opendash@blog.service` + Caddy HTTPS)." },
                       { "text": "Encrypted `.odbackup.age` snapshots protect DB, media, themes, and plugins; `--upgrade` runs copy-first migration checks." },

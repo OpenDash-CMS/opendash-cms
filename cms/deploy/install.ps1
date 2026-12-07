@@ -1,7 +1,7 @@
 [CmdletBinding()]
 param(
     [string]$Version = "",
-    [string]$Repo = "thientran2359/opendash-cms",
+    [string]$Repo = "OpenDash-CMS/opendash-cms",
     [string]$InstallDir = "",
     [string]$BaseUrl = "",
     [switch]$NoPath,

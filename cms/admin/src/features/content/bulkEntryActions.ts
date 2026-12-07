@@ -1,4 +1,4 @@
-import { ApiClientError } from '../../api/client.ts';
+import { ApiClientError, requestJson } from '../../api/client.ts';
 import {
   changeContentEntryPublication,
   patchEntryMetadata,
@@ -25,6 +25,7 @@ export type BulkActionSpec =
   | { kind: 'trash' }
   | { kind: 'restore'; confirmPublicRestore: boolean }
   | { kind: 'purge' }
+  | { kind: 'duplicate'; confirmImmediate?: boolean }
   | {
       kind: 'taxonomy';
       taxonomyKey: string;
@@ -33,6 +34,22 @@ export type BulkActionSpec =
       termIds: number[];
       schemaToken: string;
     };
+
+export function duplicateEntry(
+  typeKey: string,
+  id: number,
+  options: { confirm_immediate_duplicate?: boolean; signal?: AbortSignal },
+  csrfToken: string,
+): Promise<unknown> {
+  return requestJson(`/api/admin/content-types/${encodeURIComponent(typeKey)}/entries/${id}/duplicate`, {
+    method: 'POST',
+    csrfToken,
+    signal: options.signal,
+    contentType: 'application/json',
+    body: JSON.stringify({ confirm_immediate_duplicate: Boolean(options.confirm_immediate_duplicate) }),
+    defaultErrorMessage: __('Could not duplicate entry.'),
+  });
+}
 
 export interface BulkCapturedRow {
   id: number;
@@ -99,6 +116,8 @@ export function describeBulkAction(spec: BulkActionSpec): string {
       return __("Restore");
     case 'purge':
       return __("Delete permanently");
+    case 'duplicate':
+      return __('duplicate');
     case 'taxonomy':
       return spec.operation === 'add'
         ? __("add {{value1}} terms", { value1: spec.taxonomyLabel })
@@ -124,6 +143,10 @@ export function buildBulkConfirmationPrompt(
         : __("Restore {{value1}} selected item(s) in language {{value2}} from Trash?", { value1: countText, value2: localeLabel });
     case 'purge':
       return __("Permanently delete {{value1}} selected item(s) in language {{value2}}? This action cannot be undone.", { value1: countText, value2: localeLabel });
+    case 'duplicate':
+      return spec.confirmImmediate
+        ? __('Duplicate {{count}} selected item(s)? Immediate content will become publicly visible.', { count })
+        : __('Duplicate {{count}} selected item(s)?', { count });
     case 'taxonomy':
       if (spec.operation === 'replace' && spec.termIds.length === 0) {
         return __("Clear all {{value1}} terms on {{value2}} selected item(s) in language {{value3}}? Other taxonomies remain untouched.", {
@@ -245,6 +268,14 @@ export async function runSequentialBulk(
           await purgeContentEntry(typeKey, row.id, row.version, csrfToken, {
             signal: controller.signal,
           });
+          break;
+        case 'duplicate':
+          await duplicateEntry(
+            typeKey,
+            row.id,
+            { confirm_immediate_duplicate: Boolean(spec.confirmImmediate), signal: controller.signal },
+            csrfToken,
+          );
           break;
         case 'taxonomy':
           await patchEntryMetadata(
