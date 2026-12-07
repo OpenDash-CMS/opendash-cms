@@ -11,8 +11,6 @@ import { Reset2faModal, UserAccountModals } from './UserAccountModals.tsx';
 import { UserPasswordFields } from './UserPasswordFields.tsx';
 import { loadUserForReview, userCreatedAt } from './userAccountHelpers.ts';
 import { UserSessionsModal } from './UserSessionsModal.tsx';
-import { ApiTokensPanel } from './ApiTokensPanel.tsx';
-import { OAuthAppsPanel } from './OAuthAppsPanel.tsx';
 
 interface UsersPanelProps {
   mode?: 'list' | 'new';
@@ -372,8 +370,6 @@ export const UsersPanel: React.FC<UsersPanelProps> = ({
         onClose={() => { setReset2faTarget(null); setReset2faPassword(''); setError(''); setConflict(false); }} />
       <UserSessionsModal target={sessionsTarget} currentUserId={currentUserId} csrfToken={csrfToken}
         onClose={() => setSessionsTarget(null)} onOwnSessionsRevoked={onOwnAccountChanged} onApiError={onApiError} />
-      <ApiTokensPanel csrfToken={csrfToken} onApiError={onApiError} />
-      <OAuthAppsPanel csrfToken={csrfToken} onApiError={onApiError} />
       </>}
       {mode === 'new' && (
         <div className="space-y-5">

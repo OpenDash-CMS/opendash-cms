@@ -350,7 +350,7 @@ pub fn ai_docs_markdown() -> &'static str {
     r#"# OpenDash CMS — AI Agent Reference
 
 ## 1. Authentication (Bearer Scoped API Tokens & OAuth 2.1)
-- Create a full-stack remote builder token via Admin UI (`#/users`) or CLI (`Role::Admin`, all 11 non-legacy scopes):
+- Create a full-stack remote builder token via Admin UI (`#/settings/api`) or CLI (`Role::Admin`, all 11 non-legacy scopes):
   `opendash token create --name "agent" --preset full_stack_developer --expires-days 30 --json`
 - Send `Authorization: Bearer od_pat_<64hex>` (or OAuth `od_oat_<64hex>`) on `/api/v1/*` and `/mcp` requests. (Legacy unscoped Admin tokens target `/api/admin/*` only; Scoped Tokens intentionally use `/api/v1/*` and `/mcp`.)
 - Bearer requests do NOT require `x-csrf-token` or browser `Origin` headers.

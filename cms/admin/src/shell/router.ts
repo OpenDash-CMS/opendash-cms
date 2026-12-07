@@ -388,6 +388,14 @@ export function parseAdminRoute(hash: string, pathname: string = '/admin/'): Par
         redirectHash: isInbox ? '#/contact/inbox' : '#/contact',
       };
     }
+    if (sub === 'mcp' || sub === 'api-mcp') {
+      return {
+        view: 'settings',
+        sub: 'api',
+        rawHash: `#/settings/${sub}`,
+        redirectHash: '#/settings/api',
+      };
+    }
     const typeKey = sub === 'content-types' && segs[2] ? decodeURIComponent(segs[2]) : undefined;
     if (sub === 'content-types') {
       return {

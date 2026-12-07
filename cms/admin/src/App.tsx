@@ -35,13 +35,13 @@ import { UserProfilePanel } from './features/users/UserProfilePanel.tsx';
 import { GeneralSettingsPanel } from './features/system/GeneralSettingsPanel.tsx';
 import { clearPermalinkDrafts, discardPermalinkDraft, PermalinkSettingsPage } from './features/settings/PermalinkSettingsPage.tsx';
 import { clearReadingDrafts, discardReadingDraft, ReadingSettingsPanel } from './features/settings/ReadingSettingsPanel.tsx';
+import { ApiMcpSettingsPage } from './features/settings/ApiMcpSettingsPage.tsx';
 import { StudioWorkspace } from './studio/StudioWorkspace.tsx';
 import { UsersPanel } from './features/users/UsersPanel.tsx';
 import { OAuthAuthorizePage } from './features/users/OAuthAuthorizePage.tsx';
 import { PluginsPanel } from './features/plugins/PluginsPanel.tsx';
 import { buildContentWorkspaces } from './shell/ContentWorkspaces.tsx';
 import { editorDraftStore } from './features/editor/EditorDraftStore.ts';
-
 import { MediaRoute } from './shell/MediaRoute.tsx';
 import { DashboardPage } from './features/dashboard/DashboardPage.tsx';
 import { ThemesPanel } from './features/themes/ThemesPanel.tsx';
@@ -602,13 +602,7 @@ const AppContent: React.FC = () => {
   };
 
   if (route.view === 'oauth-authorize' && user && accountContextRole === 'admin') {
-    return (
-      <OAuthAuthorizePage
-        csrfToken={csrfToken}
-        rawHash={route.rawHash}
-        onBackToDashboard={() => navigateHash('#/dashboard')}
-      />
-    );
+    return <OAuthAuthorizePage csrfToken={csrfToken} rawHash={route.rawHash} onBackToDashboard={() => navigateHash('#/dashboard')} />;
   }
 
   return (
@@ -792,7 +786,9 @@ const AppContent: React.FC = () => {
           ? <SeoPanel csrfToken={csrfToken} localeState={localeState} onDirtyChange={markSettingsDirty} onApiError={(error) => handleApiError(error, __("Homepage SEO failed."))} />
           : route.sub === 'smtp'
             ? <SmtpSettingsPanel onDirtyChange={markSettingsDirty} csrfToken={csrfToken} onApiError={(error) => handleApiError(error, __("Email settings failed."))} />
-            : null}
+            : route.sub === 'api'
+              ? <ApiMcpSettingsPage csrfToken={csrfToken} onApiError={handleApiError} />
+              : null}
       contactContent={
         <ContactPanel onDirtyChange={setters.contact}
           csrfToken={csrfToken}
