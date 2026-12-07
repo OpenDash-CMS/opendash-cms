@@ -238,27 +238,7 @@ pub fn build_router_with_telemetry(
         )
         .route("/api/dev/events", get(crate::dev_mode::dev_events_sse))
         .route("/api/admin/library", get(crate::routes::themes::local_library_list))
-        .route(
-            "/api/admin/patterns",
-            get(crate::routes::patterns::pattern_list)
-                .post(crate::routes::patterns::pattern_create)
-                .layer(DefaultBodyLimit::max(4096)),
-        )
-        .route(
-            "/api/admin/patterns/{id}",
-            get(crate::routes::patterns::pattern_get)
-                .put(crate::routes::patterns::pattern_update)
-                .delete(crate::routes::patterns::pattern_delete)
-                .layer(DefaultBodyLimit::max(4096)),
-        )
-        .route(
-            "/api/admin/patterns/library",
-            get(crate::routes::patterns::pattern_library_list),
-        )
-        .route(
-            "/api/admin/patterns/library/theme/{key}",
-            get(crate::routes::patterns::pattern_library_theme_get),
-        )
+        .merge(crate::routes::patterns::router())
         .route(
             "/api/admin/entries/{type_key}/{id}/builder",
             get(entry_builder_get)

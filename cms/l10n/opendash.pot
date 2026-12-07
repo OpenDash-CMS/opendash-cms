@@ -36773,6 +36773,321 @@ msgstr ""
 msgid "Export Cloud ZIP"
 msgstr ""
 
+msgid "Could not duplicate the pattern."
+msgstr ""
+
+msgid "Active-theme template roles and site template overrides. Manage reusable content blocks in Patterns."
+msgstr ""
+
+msgid "Open Patterns Hub"
+msgstr ""
+
+msgid "Search templates and overrides…"
+msgstr ""
+
+msgid "Reset search"
+msgstr ""
+
+msgid "No theme templates match your search."
+msgstr ""
+
+msgid "No site template overrides match your search."
+msgstr ""
+
+msgid "Content / HTML"
+msgstr ""
+
+msgid "Builder JSON"
+msgstr ""
+
+msgid "Live Preview"
+msgstr ""
+
+msgid "Pattern Content"
+msgstr ""
+
+msgid "Start from Theme pattern"
+msgstr ""
+
+msgid "Start from Theme pattern…"
+msgstr ""
+
+msgid "Pattern editor views"
+msgstr ""
+
+msgid "Unfiltered HTML is currently restricted (policy or Recovery Safe Mode). Raw <script>, <style>, or inline event handlers will be sanitized on save."
+msgstr ""
+
+msgid "Multi-block layout ({{count}} blocks)"
+msgstr ""
+
+msgid "This pattern uses nested blocks. Edit it in Visual Studio or modify its Builder JSON directly."
+msgstr ""
+
+msgid "Open in Visual Studio"
+msgstr ""
+
+msgid "Edit Builder JSON"
+msgstr ""
+
+msgid "Inline content block type"
+msgstr ""
+
+msgid "HTML code (core/html)"
+msgstr ""
+
+msgid "Rich text / safe HTML (core/text)"
+msgstr ""
+
+msgid "Editing single block:"
+msgstr ""
+
+msgid "Pattern HTML or text content"
+msgstr ""
+
+msgid "Enter HTML markup or text content for this pattern…"
+msgstr ""
+
+msgid "Invalid Builder JSON"
+msgstr ""
+
+msgid "Valid BuilderDocument v1"
+msgstr ""
+
+msgid "Format JSON"
+msgstr ""
+
+msgid "Builder document JSON"
+msgstr ""
+
+msgid "Status & Actions"
+msgstr ""
+
+msgid "Create this pattern to unlock live preview and referencing tracking."
+msgstr ""
+
+msgid "Create pattern"
+msgstr ""
+
+msgid "Create & open in Visual Studio"
+msgstr ""
+
+msgid "Shortcut: Ctrl/Cmd+S"
+msgstr ""
+
+msgid "Duplicate pattern"
+msgstr ""
+
+msgid "Referenced by"
+msgstr ""
+
+msgid "Not referenced in any content yet. Insert it via the Reusable Pattern block in Visual Studio."
+msgstr ""
+
+msgid "Showing first {{shown}} of {{total}} entries."
+msgstr ""
+
+msgid "Invalid pattern ID."
+msgstr ""
+
+msgid "Replace the current starter content with this theme pattern?"
+msgstr ""
+
+msgid "Loaded “{{title}}” as starter layout."
+msgstr ""
+
+msgid "Could not load theme pattern."
+msgstr ""
+
+msgid "A title (1–200 characters) is required."
+msgstr ""
+
+msgid "A valid slug (lowercase letters, digits and hyphens, starting with a letter) is required."
+msgstr ""
+
+msgid "A pattern with this slug already exists. Choose another Private slug below."
+msgstr ""
+
+msgid "Pattern saved. Its layout will be updated everywhere it is referenced."
+msgstr ""
+
+msgid "The pattern changed in another session (412). Your input is retained; reload the latest version before saving again."
+msgstr ""
+
+msgid "Discard unsaved changes to this pattern?"
+msgstr ""
+
+msgid "Duplicate the last saved version of this pattern and open the copy? Unsaved local edits will be discarded."
+msgstr ""
+
+msgid "Discard unsaved edits and permanently delete pattern “{{value1}}” (#{{value2}})? This cannot be undone."
+msgstr ""
+
+msgid "Edit pattern: {{title}}"
+msgstr ""
+
+msgid "Discard unsaved edits and reload the latest pattern?"
+msgstr ""
+
+msgid "Reload latest"
+msgstr ""
+
+msgid "No public URL; shared via Pattern block."
+msgstr ""
+
+msgid "Search patterns"
+msgstr ""
+
+msgid "Search title, slug, or #id…"
+msgstr ""
+
+msgid "Filter by usage"
+msgstr ""
+
+msgid "All usage"
+msgstr ""
+
+msgid "Unused"
+msgstr ""
+
+msgid "Sort patterns"
+msgstr ""
+
+msgid "Newest first"
+msgstr ""
+
+msgid "Title A–Z"
+msgstr ""
+
+msgid "Most referenced"
+msgstr ""
+
+msgid "Visual Studio"
+msgstr ""
+
+msgid "Reset filters"
+msgstr ""
+
+msgid "No patterns match your current search or filter."
+msgstr ""
+
+msgid "Could not render live preview."
+msgstr ""
+
+msgid "Refresh preview"
+msgstr ""
+
+msgid "Fix the Builder JSON syntax or schema errors before previewing."
+msgstr ""
+
+msgid "Pattern live preview"
+msgstr ""
+
+msgid "Rendering live preview…"
+msgstr ""
+
+msgid "Live preview updates automatically as you edit."
+msgstr ""
+
+msgid "Duplicated “{{title}}”."
+msgstr ""
+
+msgid "Deleted pattern “{{title}}”."
+msgstr ""
+
+msgid "Read-only patterns bundled with the active theme. Save an editable copy to My Patterns."
+msgstr ""
+
+msgid "This theme pattern contains page-only blocks and cannot be saved as a Pattern."
+msgstr ""
+
+msgid "Could not save theme pattern copy."
+msgstr ""
+
+msgid "Search theme patterns"
+msgstr ""
+
+msgid "Search theme patterns…"
+msgstr ""
+
+msgid "Filter theme pattern category"
+msgstr ""
+
+msgid "Loading theme patterns…"
+msgstr ""
+
+msgid "Save copy to My Patterns"
+msgstr ""
+
+msgid "No theme patterns match your filter."
+msgstr ""
+
+msgid "The active theme does not declare any patterns."
+msgstr ""
+
+msgid "Loading theme pattern structure…"
+msgstr ""
+
+msgid "Included blocks ({{count}})"
+msgstr ""
+
+msgid "Inspect Builder JSON"
+msgstr ""
+
+msgid "Pattern nesting exceeds the maximum depth of {{max}} levels."
+msgstr ""
+
+msgid "Each block entry in “blocks” must be an object."
+msgstr ""
+
+msgid "Every block requires a lowercase alphanumeric/hyphen “id” (1–64 chars)."
+msgstr ""
+
+msgid "Duplicate block id “{{id}}”."
+msgstr ""
+
+msgid "Block “{{id}}” has an invalid “block_id” (expected namespace/name)."
+msgstr ""
+
+msgid "Patterns cannot contain core/pattern-ref or core/list blocks."
+msgstr ""
+
+msgid "Block “{{id}}” props must be an object."
+msgstr ""
+
+msgid "Block “{{id}}” meta must be an object."
+msgstr ""
+
+msgid "Block “{{id}}” children must be an array."
+msgstr ""
+
+msgid "Unknown block “{{id}}”."
+msgstr ""
+
+msgid "Block “{{id}}” is not allowed inside a Pattern."
+msgstr ""
+
+msgid "Block “{{id}}” cannot be placed at the root of a Pattern."
+msgstr ""
+
+msgid "Block “{{id}}” cannot be nested inside its parent container."
+msgstr ""
+
+msgid "Syntax error"
+msgstr ""
+
+msgid "Invalid JSON: {{message}}"
+msgstr ""
+
+msgid "Builder JSON must be an object with schema_version: 1 and a blocks array."
+msgstr ""
+
+msgid "Pattern document exceeds the maximum allowed node or byte limit."
+msgstr ""
+
+msgid "Pattern #{{id}} · v{{version}}"
+msgstr ""
+
 msgid "Admin table columns"
 msgstr ""
 
@@ -36997,4 +37312,3 @@ msgstr ""
 
 msgid "Top-level"
 msgstr ""
-

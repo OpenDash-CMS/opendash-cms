@@ -36815,6 +36815,321 @@ msgstr "Không thể xuất gói mẫu Cloud “{{slug}}”."
 msgid "Export Cloud ZIP"
 msgstr "Xuất Cloud ZIP"
 
+msgid "Could not duplicate the pattern."
+msgstr "Không thể nhân bản pattern."
+
+msgid "Active-theme template roles and site template overrides. Manage reusable content blocks in Patterns."
+msgstr "Các vai trò mẫu của giao diện hiện tại và mẫu ghi đè của trang. Quản lý các khối nội dung tái sử dụng tại mục Patterns."
+
+msgid "Open Patterns Hub"
+msgstr "Mở trung tâm Patterns"
+
+msgid "Search templates and overrides…"
+msgstr "Tìm mẫu và bản ghi đè…"
+
+msgid "Reset search"
+msgstr "Đặt lại tìm kiếm"
+
+msgid "No theme templates match your search."
+msgstr "Không có mẫu giao diện nào khớp với tìm kiếm của bạn."
+
+msgid "No site template overrides match your search."
+msgstr "Không có mẫu ghi đè nào khớp với tìm kiếm của bạn."
+
+msgid "Content / HTML"
+msgstr "Nội dung / HTML"
+
+msgid "Builder JSON"
+msgstr "JSON trình dựng"
+
+msgid "Live Preview"
+msgstr "Xem trước trực tiếp"
+
+msgid "Pattern Content"
+msgstr "Nội dung Pattern"
+
+msgid "Start from Theme pattern"
+msgstr "Bắt đầu từ mẫu giao diện"
+
+msgid "Start from Theme pattern…"
+msgstr "Bắt đầu từ mẫu giao diện…"
+
+msgid "Pattern editor views"
+msgstr "Chế độ trình sửa Pattern"
+
+msgid "Unfiltered HTML is currently restricted (policy or Recovery Safe Mode). Raw <script>, <style>, or inline event handlers will be sanitized on save."
+msgstr "HTML không lọc hiện đang bị hạn chế (do chính sách hoặc Chế độ an toàn phục hồi). Thẻ <script>, <style> hoặc trình xử lý sự kiện nội tuyến sẽ bị làm sạch khi lưu."
+
+msgid "Multi-block layout ({{count}} blocks)"
+msgstr "Bố cục nhiều khối ({{count}} khối)"
+
+msgid "This pattern uses nested blocks. Edit it in Visual Studio or modify its Builder JSON directly."
+msgstr "Pattern này sử dụng các khối lồng nhau. Hãy chỉnh sửa trong Visual Studio hoặc sửa trực tiếp JSON trình dựng."
+
+msgid "Open in Visual Studio"
+msgstr "Mở trong Visual Studio"
+
+msgid "Edit Builder JSON"
+msgstr "Sửa JSON trình dựng"
+
+msgid "Inline content block type"
+msgstr "Loại khối nội dung nội tuyến"
+
+msgid "HTML code (core/html)"
+msgstr "Mã HTML (core/html)"
+
+msgid "Rich text / safe HTML (core/text)"
+msgstr "Văn bản định dạng / HTML an toàn (core/text)"
+
+msgid "Editing single block:"
+msgstr "Đang sửa khối đơn:"
+
+msgid "Pattern HTML or text content"
+msgstr "Nội dung HTML hoặc văn bản của pattern"
+
+msgid "Enter HTML markup or text content for this pattern…"
+msgstr "Nhập mã HTML hoặc nội dung văn bản cho pattern này…"
+
+msgid "Invalid Builder JSON"
+msgstr "JSON trình dựng không hợp lệ"
+
+msgid "Valid BuilderDocument v1"
+msgstr "BuilderDocument v1 hợp lệ"
+
+msgid "Format JSON"
+msgstr "Định dạng JSON"
+
+msgid "Builder document JSON"
+msgstr "JSON tài liệu trình dựng"
+
+msgid "Status & Actions"
+msgstr "Trạng thái & Thao tác"
+
+msgid "Create this pattern to unlock live preview and referencing tracking."
+msgstr "Tạo pattern này để mở khóa xem trước trực tiếp và theo dõi nơi tham chiếu."
+
+msgid "Create pattern"
+msgstr "Tạo pattern"
+
+msgid "Create & open in Visual Studio"
+msgstr "Tạo & mở trong Visual Studio"
+
+msgid "Shortcut: Ctrl/Cmd+S"
+msgstr "Phím tắt: Ctrl/Cmd+S"
+
+msgid "Duplicate pattern"
+msgstr "Nhân bản pattern"
+
+msgid "Referenced by"
+msgstr "Được tham chiếu bởi"
+
+msgid "Not referenced in any content yet. Insert it via the Reusable Pattern block in Visual Studio."
+msgstr "Chưa được tham chiếu trong nội dung nào. Chèn pattern qua khối Reusable Pattern trong Visual Studio."
+
+msgid "Showing first {{shown}} of {{total}} entries."
+msgstr "Đang hiển thị {{shown}} mục đầu tiên trên tổng số {{total}} mục."
+
+msgid "Invalid pattern ID."
+msgstr "ID pattern không hợp lệ."
+
+msgid "Replace the current starter content with this theme pattern?"
+msgstr "Thay thế nội dung khởi tạo hiện tại bằng mẫu giao diện này?"
+
+msgid "Loaded “{{title}}” as starter layout."
+msgstr "Đã tải “{{title}}” làm bố cục khởi tạo."
+
+msgid "Could not load theme pattern."
+msgstr "Không thể tải mẫu giao diện."
+
+msgid "A title (1–200 characters) is required."
+msgstr "Cần nhập tiêu đề (1–200 ký tự)."
+
+msgid "A valid slug (lowercase letters, digits and hyphens, starting with a letter) is required."
+msgstr "Cần nhập slug hợp lệ (chữ thường, chữ số và dấu gạch ngang, bắt đầu bằng chữ cái)."
+
+msgid "A pattern with this slug already exists. Choose another Private slug below."
+msgstr "Đã tồn tại pattern với slug này. Hãy chọn một Slug riêng khác bên dưới."
+
+msgid "Pattern saved. Its layout will be updated everywhere it is referenced."
+msgstr "Đã lưu pattern. Bố cục của pattern sẽ được cập nhật ở mọi nơi đang tham chiếu."
+
+msgid "The pattern changed in another session (412). Your input is retained; reload the latest version before saving again."
+msgstr "Pattern đã thay đổi ở phiên khác (412). Dữ liệu bạn nhập vẫn được giữ; hãy tải lại phiên bản mới nhất trước khi lưu lại."
+
+msgid "Discard unsaved changes to this pattern?"
+msgstr "Bỏ các thay đổi chưa lưu của pattern này?"
+
+msgid "Duplicate the last saved version of this pattern and open the copy? Unsaved local edits will be discarded."
+msgstr "Nhân bản phiên bản đã lưu gần nhất của pattern này và mở bản sao? Các thay đổi cục bộ chưa lưu sẽ bị bỏ."
+
+msgid "Discard unsaved edits and permanently delete pattern “{{value1}}” (#{{value2}})? This cannot be undone."
+msgstr "Bỏ các chỉnh sửa chưa lưu và xóa vĩnh viễn pattern “{{value1}}” (#{{value2}})? Thao tác này không thể hoàn tác."
+
+msgid "Edit pattern: {{title}}"
+msgstr "Sửa pattern: {{title}}"
+
+msgid "Discard unsaved edits and reload the latest pattern?"
+msgstr "Bỏ các chỉnh sửa chưa lưu và tải lại pattern mới nhất?"
+
+msgid "Reload latest"
+msgstr "Tải lại bản mới nhất"
+
+msgid "No public URL; shared via Pattern block."
+msgstr "Không có URL công khai; được chia sẻ qua khối Pattern."
+
+msgid "Search patterns"
+msgstr "Tìm kiếm pattern"
+
+msgid "Search title, slug, or #id…"
+msgstr "Tìm tiêu đề, slug hoặc #id…"
+
+msgid "Filter by usage"
+msgstr "Lọc theo mức sử dụng"
+
+msgid "All usage"
+msgstr "Tất cả trạng thái dùng"
+
+msgid "Unused"
+msgstr "Chưa dùng"
+
+msgid "Sort patterns"
+msgstr "Sắp xếp pattern"
+
+msgid "Newest first"
+msgstr "Mới nhất trước"
+
+msgid "Title A–Z"
+msgstr "Tiêu đề A–Z"
+
+msgid "Most referenced"
+msgstr "Tham chiếu nhiều nhất"
+
+msgid "Visual Studio"
+msgstr "Visual Studio"
+
+msgid "Reset filters"
+msgstr "Đặt lại bộ lọc"
+
+msgid "No patterns match your current search or filter."
+msgstr "Không có pattern nào khớp với tìm kiếm hoặc bộ lọc hiện tại."
+
+msgid "Could not render live preview."
+msgstr "Không thể kết xuất xem trước trực tiếp."
+
+msgid "Refresh preview"
+msgstr "Làm mới xem trước"
+
+msgid "Fix the Builder JSON syntax or schema errors before previewing."
+msgstr "Sửa lỗi cú pháp hoặc lược đồ JSON trình dựng trước khi xem trước."
+
+msgid "Pattern live preview"
+msgstr "Xem trước trực tiếp pattern"
+
+msgid "Rendering live preview…"
+msgstr "Đang kết xuất xem trước trực tiếp…"
+
+msgid "Live preview updates automatically as you edit."
+msgstr "Xem trước trực tiếp tự động cập nhật khi bạn chỉnh sửa."
+
+msgid "Duplicated “{{title}}”."
+msgstr "Đã nhân bản “{{title}}”."
+
+msgid "Deleted pattern “{{title}}”."
+msgstr "Đã xóa pattern “{{title}}”."
+
+msgid "Read-only patterns bundled with the active theme. Save an editable copy to My Patterns."
+msgstr "Các mẫu chỉ đọc đi kèm giao diện đang kích hoạt. Lưu một bản sao có thể chỉnh sửa vào Pattern của tôi."
+
+msgid "This theme pattern contains page-only blocks and cannot be saved as a Pattern."
+msgstr "Mẫu giao diện này chứa khối chỉ dành cho trang nên không thể lưu thành Pattern."
+
+msgid "Could not save theme pattern copy."
+msgstr "Không thể lưu bản sao mẫu giao diện."
+
+msgid "Search theme patterns"
+msgstr "Tìm mẫu từ giao diện"
+
+msgid "Search theme patterns…"
+msgstr "Tìm mẫu từ giao diện…"
+
+msgid "Filter theme pattern category"
+msgstr "Lọc danh mục mẫu giao diện"
+
+msgid "Loading theme patterns…"
+msgstr "Đang tải mẫu từ giao diện…"
+
+msgid "Save copy to My Patterns"
+msgstr "Lưu bản sao vào Pattern của tôi"
+
+msgid "No theme patterns match your filter."
+msgstr "Không có mẫu giao diện nào khớp với bộ lọc."
+
+msgid "The active theme does not declare any patterns."
+msgstr "Giao diện đang kích hoạt chưa khai báo mẫu nào."
+
+msgid "Loading theme pattern structure…"
+msgstr "Đang tải cấu trúc mẫu giao diện…"
+
+msgid "Included blocks ({{count}})"
+msgstr "Các khối đi kèm ({{count}})"
+
+msgid "Inspect Builder JSON"
+msgstr "Xem JSON trình dựng"
+
+msgid "Pattern nesting exceeds the maximum depth of {{max}} levels."
+msgstr "Mức lồng pattern vượt quá giới hạn tối đa {{max}} cấp."
+
+msgid "Each block entry in “blocks” must be an object."
+msgstr "Mỗi phần tử khối trong “blocks” phải là một đối tượng."
+
+msgid "Every block requires a lowercase alphanumeric/hyphen “id” (1–64 chars)."
+msgstr "Mỗi khối bắt buộc có “id” gồm chữ thường, chữ số hoặc gạch ngang (1–64 ký tự)."
+
+msgid "Duplicate block id “{{id}}”."
+msgstr "Trùng mã khối “{{id}}”."
+
+msgid "Block “{{id}}” has an invalid “block_id” (expected namespace/name)."
+msgstr "Khối “{{id}}” có “block_id” không hợp lệ (cần dạng namespace/name)."
+
+msgid "Patterns cannot contain core/pattern-ref or core/list blocks."
+msgstr "Pattern không thể chứa khối core/pattern-ref hoặc core/list."
+
+msgid "Block “{{id}}” props must be an object."
+msgstr "Thuộc tính props của khối “{{id}}” phải là một đối tượng."
+
+msgid "Block “{{id}}” meta must be an object."
+msgstr "Dữ liệu meta của khối “{{id}}” phải là một đối tượng."
+
+msgid "Block “{{id}}” children must be an array."
+msgstr "Trường children của khối “{{id}}” phải là một mảng."
+
+msgid "Unknown block “{{id}}”."
+msgstr "Khối không xác định “{{id}}”."
+
+msgid "Block “{{id}}” is not allowed inside a Pattern."
+msgstr "Khối “{{id}}” không được phép dùng bên trong Pattern."
+
+msgid "Block “{{id}}” cannot be placed at the root of a Pattern."
+msgstr "Khối “{{id}}” không thể đặt ở cấp gốc của Pattern."
+
+msgid "Block “{{id}}” cannot be nested inside its parent container."
+msgstr "Khối “{{id}}” không thể lồng bên trong vùng chứa cha của nó."
+
+msgid "Syntax error"
+msgstr "Lỗi cú pháp"
+
+msgid "Invalid JSON: {{message}}"
+msgstr "JSON không hợp lệ: {{message}}"
+
+msgid "Builder JSON must be an object with schema_version: 1 and a blocks array."
+msgstr "JSON trình dựng phải là một đối tượng có schema_version: 1 và mảng blocks."
+
+msgid "Pattern document exceeds the maximum allowed node or byte limit."
+msgstr "Tài liệu pattern vượt quá giới hạn số nút hoặc dung lượng byte cho phép."
+
+msgid "Pattern #{{id}} · v{{version}}"
+msgstr "Pattern #{{id}} · v{{version}}"
+
 msgid "Admin table columns"
 msgstr "Các cột bảng quản trị"
 
@@ -37039,4 +37354,3 @@ msgstr "Nhà cung cấp đang tắt"
 
 msgid "Top-level"
 msgstr "Cấp cao nhất"
-

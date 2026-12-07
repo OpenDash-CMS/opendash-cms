@@ -20,6 +20,7 @@ function generateStudioNonce(): string {
 
 export interface PreparePreviewOptions {
   interactive?: boolean;
+  allowTrustedScripts?: boolean;
   nonce?: string;
   scroll?: { x: number; y: number };
   selectedId?: string | null;
@@ -111,9 +112,10 @@ export async function preparePreviewMarkup(
   head.querySelectorAll('style,link[rel="stylesheet"]').forEach(node => node.setAttribute('data-od-preview-style', '1'));
   const originSource = resolvedOrigin ? ` ${resolvedOrigin}` : '';
   const interactive = Boolean(options.interactive);
+  const allowTrustedScripts = Boolean(interactive || options.allowTrustedScripts);
   const scriptTokens: string[] = [];
   if (interactive) scriptTokens.push(`'sha256-${BRIDGE_SCRIPT_SHA256}'`);
-  scriptTokens.push(...collectedScripts.scriptSrcTokens);
+  if (allowTrustedScripts) scriptTokens.push(...collectedScripts.scriptSrcTokens);
   const scriptSrcDirective = scriptTokens.length > 0 ? scriptTokens.join(' ') : `'none'`;
   const cspContent =
     `default-src 'none'; ` +
@@ -186,7 +188,9 @@ export async function preparePreviewMarkup(
     body.appendChild(bridgeEl);
   }
 
-  appendCollectedPreviewScripts(parsed, body, collectedScripts);
+  if (allowTrustedScripts) {
+    appendCollectedPreviewScripts(parsed, body, collectedScripts);
+  }
 
   return { html: '<!doctype html>' + parsed.documentElement.outerHTML, skipped };
 }
@@ -195,6 +199,7 @@ export interface BuilderPreviewFrameProps {
   html: string;
   viewport: BuilderViewport;
   interactive?: boolean;
+  allowTrustedScripts?: boolean;
   selectedId?: string | null;
   document?: BuilderDocument;
   onSelectNode?: (id: string) => void;
@@ -214,6 +219,7 @@ export function BuilderPreviewFrame({
   html,
   viewport,
   interactive = false,
+  allowTrustedScripts = false,
   selectedId = null,
   document: builderDocument,
   onSelectNode,
@@ -275,6 +281,7 @@ export function BuilderPreviewFrame({
     setPreparing(true);
     void preparePreviewMarkup(html, controller.signal, {
       interactive,
+      allowTrustedScripts,
       nonce: nextNonce,
       scroll: scrollRef.current,
       selectedId: selectedIdRef.current,
@@ -307,7 +314,7 @@ export function BuilderPreviewFrame({
     return () => {
       controller.abort();
     };
-  }, [html, interactive]);
+  }, [html, interactive, allowTrustedScripts]);
 
   useEffect(() => {
     if (!interactive) return;
@@ -430,11 +437,11 @@ export function BuilderPreviewFrame({
     >
       {preparedHtml ? (
         <iframe
-          key={interactive ? 'interactive' : 'static'}
+          key={`${interactive ? 'interactive' : 'static'}-${allowTrustedScripts ? 'scripts' : 'noscripts'}`}
           ref={iframeRef}
           id="canvas"
           title={title ?? __("Builder preview (opaque sandbox)")}
-          sandbox={interactive ? 'allow-scripts' : ''}
+          sandbox={interactive || allowTrustedScripts ? 'allow-scripts' : ''}
           referrerPolicy="no-referrer"
           onLoad={() => {
             readyRef.current = true;

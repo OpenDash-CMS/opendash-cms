@@ -139,7 +139,7 @@ export const AdminShell: React.FC<AdminShellProps> = ({
                 : route.view === 'studio' || route.view === 'studio-entry'
                   ? 'studio'
                   : route.view === 'themes'
-                    ? (route.sub === 'library' ? 'patterns' : 'themes')
+                    ? 'themes'
                     : route.view === 'settings' && route.sub === 'content-types'
                       ? 'schema'
                       : route.view === 'settings' && route.sub === 'contact'
@@ -259,7 +259,7 @@ export const AdminShell: React.FC<AdminShellProps> = ({
   );
   // PatternsPage, TemplateLibraryPage, and Studio own their own <main> landmark.
   const routeOwnsMain = Boolean(
-    user && !routeForbidden && (
+    !routeForbidden && (
       route.view === 'patterns' ||
       route.view === 'studio' ||
       route.view === 'studio-entry' ||
@@ -557,7 +557,11 @@ export const AdminShell: React.FC<AdminShellProps> = ({
                 {user && route.view === 'taxonomy' && <div className="od-admin-card min-w-0 max-w-full">{taxonomyContent}</div>}
                 {user?.role === 'admin' && route.view === 'themes' && (route.sub === 'themes' || route.sub === 'install' || route.sub === 'editor') && <div className="od-admin-card min-w-0">{themesContent}</div>}
                 {user?.role === 'admin' && route.view === 'themes' && route.sub === 'library' && <div className="min-w-0">{libraryContent}</div>}
-                {user?.role === 'admin' && route.view === 'patterns' && <div className="min-w-0">{patternsContent}</div>}
+                {route.view === 'patterns' && (
+                  <div className={user?.role === 'admin' ? 'min-w-0' : 'hidden'} aria-hidden={user?.role !== 'admin'}>
+                    {patternsContent}
+                  </div>
+                )}
 
                 <section className={user && route.view === 'cpt' ? 'od-editor-panel' : 'hidden'} aria-label={__("Custom content")} aria-hidden={!user || route.view !== 'cpt'}>
                   <div id="content-main">{contentContent}</div>
