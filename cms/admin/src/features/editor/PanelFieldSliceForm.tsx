@@ -4,6 +4,7 @@ import { useI18n } from '../../i18n/index.tsx';
 import { isUiOnlyFieldType } from '../../fields/helpers.ts';
 import type { FieldSpec } from '../../fields/types.ts';
 import { UnifiedFieldForm } from '../../fields/UnifiedFieldForm.tsx';
+import { AdminButton } from '../../components/AdminPrimitives.tsx';
 import type {
   ContentFieldValue,
   EffectiveEditorConfigProjection,
@@ -115,13 +116,14 @@ export const PanelFieldSliceForm: React.FC<Props> = ({
                   </span>
                 )}
                 {canClear && (
-                  <button
-                    type="button"
+                  <AdminButton
+                    variant="ghost"
+                    size="sm"
                     onClick={() => onFieldClear(fk)}
-                    className="inline-flex items-center rounded px-1.5 py-0.5 text-xs font-medium text-zinc-500 transition-colors hover:bg-rose-50 hover:text-rose-700 focus-visible:outline-2 focus-visible:outline-od-accent"
+                    className="h-6 px-1.5 text-xs text-zinc-500 hover:bg-rose-50 hover:text-rose-700"
                   >
                     {__("Clear value")} ({metadataLabel(eff.definition, 'label', eff.definition.label)})
-                  </button>
+                  </AdminButton>
                 )}
               </span>
             );

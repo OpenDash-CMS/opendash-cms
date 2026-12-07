@@ -25,7 +25,7 @@ import {
   type TaxonomyDefinition, type TaxonomyTerm, type TaxonomyTermLabel,
 } from '../../api/taxonomy.ts';
 import type { AuthUser, PluginLifecycleConfirmation as PluginLifecycleConfirmationDto } from '../../types.ts';
-import { ADMIN_CHECKBOX_CLASS, ADMIN_TOOLBAR_INPUT_CLASS, ADMIN_TOOLBAR_SELECT_CLASS, AdminAlert, AdminBadge, AdminButton, AdminEmptyState, AdminTabs } from '../../components/AdminPrimitives.tsx';
+import { ADMIN_CHECKBOX_CLASS, ADMIN_TOOLBAR_INPUT_CLASS, ADMIN_TOOLBAR_SELECT_CLASS, AdminAlert, AdminBadge, AdminButton, AdminEmptyState, AdminLinkButton, AdminTabs } from '../../components/AdminPrimitives.tsx';
 import { editorDraftStore } from '../editor/EditorDraftStore.ts';
 import { PluginLifecycleConfirmation } from '../plugins/PluginLifecycleConfirmation.tsx';
 import {
@@ -734,8 +734,8 @@ export function EntryListPage({
       <span className="inline-flex flex-wrap items-center gap-x-1 gap-y-0.5">
         {matched.map((term, idx) => (
           <span key={term.id} className="inline-flex items-center">
-            <button
-              type="button"
+            <AdminLinkButton
+              tone="muted"
               disabled={bulkBusy}
               onClick={() => {
                 if (kind === 'category') {
@@ -757,11 +757,10 @@ export function EntryListPage({
                   });
                 }
               }}
-              className="text-left text-zinc-700 hover:text-od-accent hover:underline disabled:opacity-50"
               title={__("Filter by {{value1}}", { value1: term.name })}
             >
               {term.name}
-            </button>
+            </AdminLinkButton>
             {idx < matched.length - 1 && <span className="text-zinc-400">,</span>}
           </span>
         ))}
@@ -1391,11 +1390,11 @@ export function EntryListPage({
               </th>
               {!isTrashView && <th scope="col" className="w-14 px-2 py-2.5 text-center">{__("Image")}</th>}
               <th scope="col" aria-sort={ariaSortFor('title')} className="min-w-[220px] px-3 py-2.5">
-                <button type="button" data-testid="sort-title" className={sortButton}
+                <AdminLinkButton tone="unstyled" data-testid="sort-title" className={sortButton}
                   disabled={bulkBusy} onClick={() => sortBy('title')}>
                   <span>{__("Title")}</span>
                   {activeSort === 'title' && <span aria-hidden="true">{activeOrder === 'asc' ? '↑' : '↓'}</span>}
-                </button>
+                </AdminLinkButton>
               </th>
               <th scope="col" className="whitespace-nowrap px-3 py-2.5">{__("Status")}</th>
               {!isTrashView && terms?.categoryEnabled && <th scope="col" className="px-3 py-2.5">{_x("Category", "feature.content")}</th>}
@@ -1406,10 +1405,10 @@ export function EntryListPage({
                   aria-sort={col.kind === 'menu_order' ? ariaSortFor('menu_order') : undefined}
                   className="min-w-[100px] px-3 py-2.5">
                   {col.kind === 'menu_order' ? (
-                    <button type="button" className={sortButton} disabled={bulkBusy} onClick={() => sortBy('menu_order')}>
+                    <AdminLinkButton tone="unstyled" className={sortButton} disabled={bulkBusy} onClick={() => sortBy('menu_order')}>
                       <span>{resolveListColumnLabel(col, terms?.definitions ?? [])}</span>
                       {activeSort === 'menu_order' && <span aria-hidden="true">{activeOrder === 'asc' ? '↑' : '↓'}</span>}
-                    </button>
+                    </AdminLinkButton>
                   ) : (
                     resolveListColumnLabel(col, terms?.definitions ?? [])
                   )}
@@ -1419,19 +1418,19 @@ export function EntryListPage({
                 className="min-w-[120px] px-3 py-2.5">{metadataLabel(column, 'label', column.label)}</th>)}
               {isTrashView ? (
                 <th scope="col" aria-sort={ariaSortFor('trashed_at')} className="min-w-[140px] whitespace-nowrap px-3 py-2.5">
-                  <button type="button" data-testid="sort-trashed" className={sortButton}
+                  <AdminLinkButton tone="unstyled" data-testid="sort-trashed" className={sortButton}
                     disabled={bulkBusy} onClick={() => sortBy('trashed_at')}>
                     <span>{__("Trashed date")}</span>
                     {activeSort === 'trashed_at' && <span aria-hidden="true">{activeOrder === 'asc' ? '↑' : '↓'}</span>}
-                  </button>
+                  </AdminLinkButton>
                 </th>
               ) : (
                 <th scope="col" aria-sort={ariaSortFor('updated_at')} className="min-w-[140px] whitespace-nowrap px-3 py-2.5">
-                  <button type="button" data-testid="sort-updated" className={sortButton}
+                  <AdminLinkButton tone="unstyled" data-testid="sort-updated" className={sortButton}
                     disabled={bulkBusy} onClick={() => sortBy('updated_at')}>
                     <span>{__("Updated date")}</span>
                     {activeSort === 'updated_at' && <span aria-hidden="true">{activeOrder === 'asc' ? '↑' : '↓'}</span>}
-                  </button>
+                  </AdminLinkButton>
                 </th>
               )}
             </tr>
@@ -1481,14 +1480,14 @@ export function EntryListPage({
                         {metadataLabel(row, 'title', row.title)}
                       </span>
                     ) : (
-                      <button
-                        type="button"
+                      <AdminLinkButton
+                        tone="strong"
                         disabled={bulkBusy}
                         onClick={() => onNavigateHash(`${base}/${row.id}/edit${editSuffix}`)}
-                        className="inline rounded text-left text-sm font-semibold text-zinc-950 hover:text-od-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-od-accent"
+                        className="text-sm"
                       >
                         {metadataLabel(row, 'title', row.title)}
-                      </button>
+                      </AdminLinkButton>
                     )}
                     <span className="ml-1.5 inline-block align-middle rounded bg-zinc-100 px-1.5 py-0.5 font-mono text-[11px] font-medium text-zinc-500">
                       #{row.id}
@@ -1508,28 +1507,26 @@ export function EntryListPage({
                     <div className="mt-1 space-y-1">
                       <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
                         {csrfToken && (
-                          <button
-                            type="button"
+                          <AdminLinkButton
+                            tone="accent"
                             data-testid={`entry-restore-btn-${row.id}`}
-                            className="font-medium text-od-accent hover:underline disabled:opacity-50"
                             disabled={bulkBusy || row.capabilities?.restore === false}
                             onClick={() => void restoreSingleRow(row)}
                           >
                             {__("Restore")}
-                          </button>
+                          </AdminLinkButton>
                         )}
                         {csrfToken && user.role === 'admin' && row.capabilities?.purge !== false && (
                           <>
                             <span className="text-zinc-300" aria-hidden="true">·</span>
-                            <button
-                              type="button"
+                            <AdminLinkButton
+                              tone="danger"
                               data-testid={`entry-purge-btn-${row.id}`}
-                              className="font-medium text-rose-600 hover:text-rose-700 hover:underline disabled:opacity-50"
                               disabled={bulkBusy}
                               onClick={() => void purgeSingleRow(row)}
                             >
                               {__("Delete permanently")}
-                            </button>
+                            </AdminLinkButton>
                           </>
                         )}
                       </div>
@@ -1542,28 +1539,26 @@ export function EntryListPage({
                   ) : (
                     <div className="mt-1 space-y-1">
                       <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
-                        <button
-                          type="button"
-                          className="font-medium text-od-accent hover:underline"
+                        <AdminLinkButton
+                          tone="accent"
                           disabled={bulkBusy}
                           aria-label={__("Edit {{value1}}, ID {{value2}}", { value1: row.title, value2: row.id })}
                           onClick={() => onNavigateHash(`${base}/${row.id}/edit${editSuffix}`)}
                         >
                           {_x("Edit", "shell.edit")}
-                        </button>
+                        </AdminLinkButton>
                         {csrfToken && row.capabilities?.quick_edit !== false && (
                           <>
                             <span className="text-zinc-300" aria-hidden="true">·</span>
-                            <button
-                              type="button"
+                            <AdminLinkButton
+                              tone="muted"
                               data-testid={`entry-quick-edit-btn-${row.id}`}
-                              className="rounded font-medium text-zinc-700 hover:text-od-accent hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-od-accent disabled:opacity-50"
                               disabled={bulkBusy}
                               aria-expanded={quickEditRowId === row.id}
                               onClick={() => void openQuickEditForRow(row.id)}
                             >
                               {__("Quick Edit")}
-                            </button>
+                            </AdminLinkButton>
                           </>
                         )}
                         {path && (
@@ -1597,17 +1592,16 @@ export function EntryListPage({
                         {csrfToken && (
                           <>
                             <span className="text-zinc-300" aria-hidden="true">·</span>
-                            <button
-                              type="button"
+                            <AdminLinkButton
+                              tone="danger"
                               data-testid={`entry-trash-btn-${row.id}`}
-                              className="font-medium text-rose-600 hover:text-rose-700 hover:underline disabled:cursor-not-allowed disabled:opacity-50"
                               disabled={bulkBusy || row.capabilities?.trash === false}
                               title={readingBlocked ? __("Assigned in Reading Settings (Homepage or Posts page); reassign before moving to Trash.") : undefined}
                               aria-label={__("Delete {{value1}}, ID {{value2}}", { value1: row.title, value2: row.id })}
                               onClick={() => void trashSingleRow(row)}
                             >
                               {__("Move to Trash")}
-                            </button>
+                            </AdminLinkButton>
                           </>
                         )}
                       </div>
@@ -1615,14 +1609,14 @@ export function EntryListPage({
                         <p className="text-[11px] text-amber-800" data-testid={`reading-blocked-hint-${row.id}`}>
                           {__("Assigned in Reading Settings (Homepage or Posts page); reassign before moving to Trash.")}{' '}
                           {user.role === 'admin' && (
-                            <button
-                              type="button"
+                            <AdminLinkButton
+                              tone="accent"
                               data-testid={`reading-settings-link-${row.id}`}
                               onClick={() => onNavigateHash('#/settings/reading')}
-                              className="font-medium text-od-accent underline"
+                              className="underline"
                             >
                               {__("Reading Settings")}
-                            </button>
+                            </AdminLinkButton>
                           )}
                         </p>
                       )}

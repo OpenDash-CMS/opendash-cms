@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { requestPasswordReset } from '../../api/auth.ts';
 import { scrubResetTokenFromUrl } from '../../auth/authSessionHelpers.ts';
-import { AdminAlert, AdminButton } from '../../components/AdminPrimitives.tsx';
+import { AdminAlert, AdminButton, AdminLinkButton } from '../../components/AdminPrimitives.tsx';
 import { TextInput } from '../../components/FormPrimitives.tsx';
 import { useI18n } from '../../i18n/index.tsx';
 import { AuthPanel } from '../../shell/AuthPanel.tsx';
@@ -153,10 +153,10 @@ function TwoFactorChallengeForm({
         disabled={isProcessing}
         autoFocus
       />
-      <button
-        type="button"
+      <AdminLinkButton
+        tone="accent"
         data-testid="toggle-recovery-code"
-        className="self-start text-xs font-medium text-od-accent underline hover:text-od-accent-hover"
+        className="self-start text-xs underline"
         disabled={isProcessing}
         onClick={() => {
           setUseRecovery(prev => !prev);
@@ -164,7 +164,7 @@ function TwoFactorChallengeForm({
         }}
       >
         {useRecovery ? __("Use authenticator 6-digit code instead") : __("Use a recovery code instead")}
-      </button>
+      </AdminLinkButton>
       <div className="mt-1 flex flex-col gap-2">
         <AdminButton
           type="submit"

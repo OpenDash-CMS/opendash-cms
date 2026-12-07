@@ -13,7 +13,7 @@ import {
 } from '../../api/plugins.ts';
 import type { ThemeEditorFileEntry } from '../../api/themeEditor.ts';
 import { CodeEditorPane } from '../theme-editor/CodeEditorPane.tsx';
-import { AdminAlert, AdminBadge, AdminButton } from '../../components/AdminPrimitives.tsx';
+import { AdminAlert, AdminBadge, AdminButton, AdminLinkButton } from '../../components/AdminPrimitives.tsx';
 import { ConfirmDialog } from '../../components/ConfirmDialog.tsx';
 
 interface PluginCodeEditorProps {
@@ -372,17 +372,17 @@ export const PluginCodeEditor: React.FC<PluginCodeEditorProps> = ({
                 const active = file.path === selectedPath;
                 return (
                   <li key={file.path}>
-                    <button
-                      type="button"
+                    <AdminLinkButton
+                      tone="unstyled"
                       data-testid={`plugin-file-${file.path}`}
                       disabled={loading || saving || deleting || reloading}
                       onClick={() => guardDirty(() => void openFile(selectedPluginId, file.path, file))}
-                      className={`flex w-full items-center justify-between gap-1.5 rounded-md px-2 py-1 text-left font-mono text-xs transition-colors focus-visible:outline-2 focus-visible:outline-od-accent ${
+                      className={`flex w-full items-center justify-between gap-1.5 rounded-md px-2 py-1 text-left font-mono text-xs ${
                         active ? 'bg-od-accent/10 font-medium text-od-accent' : 'text-zinc-700 hover:bg-zinc-200/70'
                       }`}
                     >
                       <span className="truncate" title={file.path}>{file.path}{active && dirty ? ' *' : ''}</span>
-                    </button>
+                    </AdminLinkButton>
                   </li>
                 );
               })}
