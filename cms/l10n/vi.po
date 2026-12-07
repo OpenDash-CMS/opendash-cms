@@ -37522,3 +37522,321 @@ msgstr "Nhà cung cấp đang tắt"
 
 msgid "Top-level"
 msgstr "Cấp cao nhất"
+
+msgctxt "shell.contact"
+msgid "Contact forms"
+msgstr "Biểu mẫu liên hệ"
+
+msgctxt "shell.contact"
+msgid "Contact inbox"
+msgstr "Hộp thư liên hệ"
+
+msgid "(Untitled)"
+msgstr "(Chưa đặt tiêu đề)"
+
+msgid "+ New {{label}}"
+msgstr "+ Tạo {{label}}"
+
+msgid "Account menu"
+msgstr "Menu tài khoản"
+
+msgid "Active unsaved changes"
+msgstr "Thay đổi chưa lưu"
+
+msgid "Activity notifications ({{count}} unread)"
+msgstr "Thông báo hoạt động ({{count}} chưa đọc)"
+
+msgid "Administrator access"
+msgstr "Quyền quản trị viên"
+
+msgid "Capture an idea right away as a private draft."
+msgstr "Lưu nhanh ý tưởng thành bản nháp riêng tư."
+
+msgid "Configure form fields, slug, and reply-to address."
+msgstr "Cấu hình các trường biểu mẫu, slug và địa chỉ trả lời."
+
+msgid "Connect via the Model Context Protocol endpoint (/mcp)."
+msgstr "Kết nối qua điểm cuối Model Context Protocol (/mcp)."
+
+msgid "Continue editing"
+msgstr "Tiếp tục chỉnh sửa"
+
+msgid "Could not save quick draft."
+msgstr "Không thể lưu bản nháp nhanh."
+
+msgid "Create & edit content"
+msgstr "Tạo & sửa nội dung"
+
+msgid "Create and edit server-side folder plugins and plugin.js."
+msgstr "Tạo và chỉnh sửa plugin thư mục phía máy chủ và plugin.js."
+
+msgid "Create and edit theme templates, assets, and server-side functions.js."
+msgstr "Tạo và chỉnh sửa template giao diện, tài nguyên và functions.js phía máy chủ."
+
+msgid "Create and update draft posts, pages, custom entries, and terms."
+msgstr "Tạo và cập nhật bản nháp bài viết, trang, nội dung tùy chỉnh và mục phân loại."
+
+msgid "Create or update content types, field groups, and taxonomies."
+msgstr "Tạo hoặc cập nhật loại nội dung, nhóm trường và phân loại."
+
+msgid "Custom permission scope."
+msgstr "Phạm vi quyền tùy chỉnh."
+
+msgid "Discard unsaved changes in {{label}}?"
+msgstr "Hủy các thay đổi chưa lưu trong {{label}}?"
+
+msgid "Discard unsaved form or Google Sheets changes?"
+msgstr "Hủy các thay đổi chưa lưu của biểu mẫu hoặc Google Sheets?"
+
+msgid "Draft title…"
+msgstr "Tiêu đề bản nháp…"
+
+msgid "Drop JPEG, PNG, WebP, or MP4 files to upload."
+msgstr "Thả tệp JPEG, PNG, WebP hoặc MP4 vào đây để tải lên."
+
+msgid "Edit Studio layouts"
+msgstr "Sửa bố cục Studio"
+
+msgid "Edit content models"
+msgstr "Sửa mô hình nội dung"
+
+msgid "Edit design tokens"
+msgstr "Sửa token thiết kế"
+
+msgid "Edit plugin code"
+msgstr "Sửa mã nguồn plugin"
+
+msgid "Edit theme code"
+msgstr "Sửa mã nguồn giao diện"
+
+msgid "Entry SEO"
+msgstr "SEO nội dung"
+
+msgid "Entry content"
+msgstr "Nội dung mục"
+
+msgid "Finalized"
+msgstr "Đã hoàn tất"
+
+msgid "Form fields & settings"
+msgstr "Trường biểu mẫu & cài đặt"
+
+msgid "Full administrative control across site content and configuration."
+msgstr "Toàn quyền quản trị đối với nội dung và cấu hình trang web."
+
+msgid "Google Sheets sync (optional)"
+msgstr "Đồng bộ Google Sheets (tùy chọn)"
+
+msgid "Hide advanced options"
+msgstr "Ẩn tùy chọn nâng cao"
+
+msgid "Jump to controls"
+msgstr "Chuyển đến vùng nhập"
+
+msgid "Jump to page, content type, or setting…"
+msgstr "Chuyển nhanh đến trang, loại nội dung hoặc cài đặt…"
+
+msgid "Jump to"
+msgstr "Đi tới"
+
+msgid "Latest modified posts, pages, and custom content entries."
+msgstr "Bài viết, trang và nội dung tùy chỉnh được sửa gần đây nhất."
+
+msgid "Mark read"
+msgstr "Đánh dấu đã đọc"
+
+msgid "Mark spam"
+msgstr "Đánh dấu thư rác"
+
+msgid "Mark unread"
+msgstr "Đánh dấu chưa đọc"
+
+msgid "Marked for deletion"
+msgstr "Đã đánh dấu xóa"
+
+msgid "Message #{{id}}"
+msgstr "Tin nhắn #{{id}}"
+
+msgid "Modify Studio blocks, patterns, menus, and template overrides."
+msgstr "Chỉnh sửa khối Studio, mẫu, menu và ghi đè template."
+
+msgid "Moving to quarantine"
+msgstr "Đang chuyển vào cách ly"
+
+msgid "Navigation"
+msgstr "Điều hướng"
+
+msgid "No contact messages match the current filters."
+msgstr "Không có tin nhắn liên hệ nào khớp với bộ lọc hiện tại."
+
+msgid "No entries yet. Create a draft from Quick Draft or the actions above."
+msgstr "Chưa có mục nội dung nào. Hãy tạo bản nháp từ Nháp nhanh hoặc các nút phía trên."
+
+msgid "No matching admin pages found."
+msgstr "Không tìm thấy trang quản trị phù hợp."
+
+msgid "No media files match the current filters."
+msgstr "Không có tệp phương tiện nào khớp với bộ lọc hiện tại."
+
+msgid "No media files yet. Drag files here or upload your first image or video."
+msgstr "Chưa có tệp phương tiện nào. Kéo thả tệp vào đây hoặc tải lên hình ảnh/video đầu tiên."
+
+msgid "No media found. Upload a new file."
+msgstr "Không tìm thấy phương tiện nào. Hãy tải lên tệp mới."
+
+msgid "No media matches your search or filter."
+msgstr "Không có phương tiện nào khớp với tìm kiếm hoặc bộ lọc."
+
+msgid "Notes / Content"
+msgstr "Ghi chú / Nội dung"
+
+msgid "Open full editor"
+msgstr "Mở trình soạn thảo đầy đủ"
+
+msgid "Open original"
+msgstr "Mở tệp gốc"
+
+msgid "Optional draft notes or opening paragraph…"
+msgstr "Ghi chú nháp hoặc đoạn mở đầu tùy chọn…"
+
+msgid "Overview of site content, recent edits, and site activity."
+msgstr "Tổng quan nội dung trang web, chỉnh sửa gần đây và hoạt động hệ thống."
+
+msgid "Overview"
+msgstr "Tổng quan"
+
+msgid "Permanently delete contact message #{{id}}?"
+msgstr "Xóa vĩnh viễn tin nhắn liên hệ #{{id}}?"
+
+msgid "Publish content"
+msgstr "Xuất bản nội dung"
+
+msgid "Publish, schedule, unpublish, or trash entries."
+msgstr "Xuất bản, hẹn giờ, hủy xuất bản hoặc bỏ vào thùng rác."
+
+msgid "Quarantined"
+msgstr "Đã cách ly"
+
+msgid "Quick Draft"
+msgstr "Nháp nhanh"
+
+msgid "Quick jump results"
+msgstr "Kết quả chuyển nhanh"
+
+msgid "Quick jump"
+msgstr "Chuyển nhanh"
+
+msgid "Read content"
+msgstr "Đọc nội dung"
+
+msgid "Read posts, pages, custom entries, taxonomies, and media metadata."
+msgstr "Đọc bài viết, trang, nội dung tùy chỉnh, phân loại và siêu dữ liệu phương tiện."
+
+msgid "Read site info"
+msgstr "Xem thông tin trang"
+
+msgid "Recent drafts & edits"
+msgstr "Bản nháp & chỉnh sửa gần đây"
+
+msgid "Reload latest form"
+msgstr "Tải lại biểu mẫu mới nhất"
+
+msgid "Saved draft “{{title}}”."
+msgstr "Đã lưu bản nháp “{{title}}”."
+
+msgid "Search admin pages"
+msgstr "Tìm trang quản trị"
+
+msgid "Search media library"
+msgstr "Tìm trong thư viện phương tiện"
+
+msgid "Select JPEG/PNG/WebP images (≤ 8 MiB) or MP4 videos (≤ 100 MiB), or drag files into the library."
+msgstr "Chọn ảnh JPEG/PNG/WebP (≤ 8 MiB) hoặc video MP4 (≤ 100 MiB), hoặc kéo thả tệp vào thư viện."
+
+msgid "Sheets: {{state}}"
+msgstr "Sheets: {{state}}"
+
+msgid "Showing {{start}}–{{end}} / {{total}} · Page {{page}} / {{pages}}"
+msgstr "Đang hiển thị {{start}}–{{end}} / {{total}} · Trang {{page}} / {{pages}}"
+
+msgid "Site option"
+msgstr "Tùy chọn trang"
+
+msgid "Taxonomy term"
+msgstr "Mục phân loại"
+
+msgid "Theme option"
+msgstr "Tùy chọn giao diện"
+
+msgid "Unsaved editor drafts stay safely in memory if your session expires (401)."
+msgstr "Bản nháp trình soạn thảo chưa lưu vẫn được giữ an toàn trong bộ nhớ nếu phiên hết hạn (401)."
+
+msgid "Update site design tokens, typography, and theme options."
+msgstr "Cập nhật token thiết kế, kiểu chữ và tùy chọn giao diện."
+
+msgid "Upload & manage media"
+msgstr "Tải lên & quản lý phương tiện"
+
+msgid "Upload media"
+msgstr "Tải lên phương tiện"
+
+msgid "Upload, filter, inspect metadata, and manage images and MP4 videos."
+msgstr "Tải lên, lọc, xem siêu dữ liệu và quản lý hình ảnh cùng video MP4."
+
+msgid "Upload, replace, and update images and MP4 videos."
+msgstr "Tải lên, thay thế và cập nhật hình ảnh cùng video MP4."
+
+msgid "Uploaded {{count}} media file."
+msgid_plural "Uploaded {{count}} media files."
+msgstr[0] "Đã tải lên {{count}} tệp phương tiện."
+
+msgid "Use MCP server"
+msgstr "Dùng máy chủ MCP"
+
+msgid "View site title, settings metadata, themes, and active locales."
+msgstr "Xem tiêu đề trang, thông tin cài đặt, giao diện và ngôn ngữ đang bật."
+
+msgid "Your session expired. Your draft input is kept here."
+msgstr "Phiên đăng nhập đã hết hạn. Nội dung nháp của bạn vẫn được giữ tại đây."
+
+msgid "activated theme"
+msgstr "đã kích hoạt giao diện"
+
+msgid "created user"
+msgstr "đã tạo người dùng"
+
+msgid "deleted media"
+msgstr "đã xóa phương tiện"
+
+msgid "disabled plugin"
+msgstr "đã tắt plugin"
+
+msgid "enabled plugin"
+msgstr "đã bật plugin"
+
+msgid "moved to trash"
+msgstr "đã chuyển vào thùng rác"
+
+msgid "replaced media"
+msgstr "đã thay thế phương tiện"
+
+msgid "restored from trash"
+msgstr "đã khôi phục từ thùng rác"
+
+msgid "updated settings"
+msgstr "đã cập nhật cài đặt"
+
+msgid "updated user"
+msgstr "đã cập nhật người dùng"
+
+msgid "uploaded media"
+msgstr "đã tải lên phương tiện"
+
+msgid "{{count}}d ago"
+msgstr "{{count}} ngày trước"
+
+msgid "{{count}}h ago"
+msgstr "{{count}} giờ trước"
+
+msgid "{{count}}m ago"
+msgstr "{{count}} phút trước"

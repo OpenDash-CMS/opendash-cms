@@ -161,7 +161,7 @@ export const DashboardQuickDraftCard: React.FC<{
           <label className="flex flex-col gap-1 text-xs font-medium text-zinc-700 sm:col-span-1">
             <span>{__('Content type')}</span>
             <select id="quick-draft-type" className={ADMIN_CONTROL_CLASS} value={typeKey} disabled={saving} onChange={(e) => setTypeKey(e.target.value)}>
-              {typeOptions.map((opt) => <option key={opt.key} value={opt.key}>{opt.label}</option>)}
+              {typeOptions.map(({ key, label }) => <option key={key} value={key}>{label}</option>)}
             </select>
           </label>
           <label className="flex flex-col gap-1 text-xs font-medium text-zinc-700 sm:col-span-2">

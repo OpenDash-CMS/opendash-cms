@@ -76,18 +76,18 @@ export function DashboardWidgets({
             </p>
           </div>
           <div className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            {cptItems.map(([key, item]) => (
+            {cptItems.map(([key, { label, draft, published }]) => (
               <article key={key} className="flex items-center justify-between gap-3 rounded-xl border border-zinc-200 bg-white p-4">
                 <div className="min-w-0 space-y-1">
-                  <h4 className="truncate text-sm font-semibold text-zinc-950">{item.label}</h4>
+                  <h4 className="truncate text-sm font-semibold text-zinc-950">{label}</h4>
                   <p className="truncate text-xs text-zinc-500">/{key}</p>
                   <p className="flex flex-wrap items-center gap-1.5 text-xs text-zinc-600">
                     <a href={`#/cpt/${encodeURIComponent(key)}?status=draft`} className="hover:text-od-accent hover:underline">
-                      {__('Draft')}: {formatNumber(item.draft)}
+                      {__('Draft')}: {formatNumber(draft)}
                     </a>
                     <span aria-hidden="true">·</span>
                     <a href={`#/cpt/${encodeURIComponent(key)}?status=published`} className="hover:text-od-accent hover:underline">
-                      {__('Published')}: {formatNumber(item.published)}
+                      {__('Published')}: {formatNumber(published)}
                     </a>
                   </p>
                 </div>

@@ -98,31 +98,31 @@ export const AdminBreadcrumbs: React.FC<{
 }> = ({ segments, onNavigateHash, ariaLabel }) => (
   <nav aria-label={ariaLabel} data-testid="breadcrumb" className="text-[11px] font-medium leading-4 text-zinc-500">
     <ol className="m-0 flex list-none flex-wrap items-center gap-x-0.5 p-0">
-      {segments.map((seg, idx) => {
+      {segments.map(({ label: segLabel, hash: segHash }, idx) => {
         const isLast = idx === segments.length - 1;
         return (
-          <li key={`${idx}-${seg.label}`} className="inline-flex items-center">
+          <li key={`${idx}-${segLabel}`} className="inline-flex items-center">
             {idx > 0 && (
               <span aria-hidden="true" className="text-zinc-400">
                 {' / '}
               </span>
             )}
-            {!isLast && seg.hash ? (
+            {!isLast && segHash ? (
               <a
-                href={seg.hash}
+                href={segHash}
                 onClick={event => {
                   if (isPlainLeftClick(event)) {
                     event.preventDefault();
-                    onNavigateHash(seg.hash!);
+                    onNavigateHash(segHash);
                   }
                 }}
                 className="rounded text-zinc-500 no-underline transition-colors hover:text-zinc-900 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-od-accent"
               >
-                {seg.label}
+                {segLabel}
               </a>
             ) : (
               <span aria-current={isLast ? 'page' : undefined} className={isLast ? 'text-zinc-700' : undefined}>
-                {seg.label}
+                {segLabel}
               </span>
             )}
           </li>

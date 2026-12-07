@@ -96,25 +96,25 @@ export const AdminUnsavedPopover: React.FC<{
 
           {dirtyScopes.length > 0 ? (
             <ul className="m-0 list-none space-y-2 p-0">
-              {dirtyScopes.map(scope => (
-                <li key={scope.key} className="flex items-center justify-between gap-2 rounded-lg border border-zinc-200 bg-zinc-50/70 px-2.5 py-2 text-xs">
+              {dirtyScopes.map(({ key: scopeKey, label: scopeLabel, hash: scopeHash, onDiscard }) => (
+                <li key={scopeKey} className="flex items-center justify-between gap-2 rounded-lg border border-zinc-200 bg-zinc-50/70 px-2.5 py-2 text-xs">
                   <div className="min-w-0">
-                    <div className="truncate font-medium text-zinc-900">{scope.label}</div>
-                    <div className="truncate text-[11px] text-zinc-500">{scope.hash}</div>
+                    <div className="truncate font-medium text-zinc-900">{scopeLabel}</div>
+                    <div className="truncate text-[11px] text-zinc-500">{scopeHash}</div>
                   </div>
                   <div className="flex shrink-0 items-center gap-1.5">
-                    <AdminButton variant="secondary" size="sm" onClick={() => focusWorkspace(scope.hash)}>
+                    <AdminButton variant="secondary" size="sm" onClick={() => focusWorkspace(scopeHash)}>
                       {__("Jump to")}
                     </AdminButton>
-                    {scope.onDiscard && (
+                    {onDiscard && (
                       <AdminButton
                         variant="danger"
                         size="sm"
-                        data-testid={`unsaved-discard-${scope.key}`}
+                        data-testid={`unsaved-discard-${scopeKey}`}
                         onClick={() => {
-                          void confirmAction(__("Discard unsaved changes in {{label}}?", { label: scope.label })).then(ok => {
+                          void confirmAction(__("Discard unsaved changes in {{label}}?", { label: scopeLabel })).then(ok => {
                             if (ok) {
-                              scope.onDiscard?.();
+                              onDiscard();
                               setOpen(false);
                             }
                           });

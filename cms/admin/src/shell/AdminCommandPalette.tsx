@@ -33,10 +33,15 @@ export function buildCommandPaletteItems({
   _x: (msgid: string, context: string) => string;
 }): CommandPaletteItem[] {
   const byHash = new Map<string, CommandPaletteItem>();
-  const addItem = (item: CommandPaletteItem) => {
+  const addItem = (item: CommandPaletteItem, preferLabel = false) => {
     const existing = byHash.get(item.hash);
     if (!existing) { byHash.set(item.hash, item); return; }
-    const extra = [item.label, item.keywords].filter(Boolean).join(' ');
+    const displacedLabel = preferLabel ? existing.label : item.label;
+    if (preferLabel) {
+      existing.label = item.label;
+      existing.group = item.group;
+    }
+    const extra = [displacedLabel, item.keywords].filter(Boolean).join(' ');
     if (extra) existing.keywords = [existing.keywords, extra].filter(Boolean).join(' ');
   };
 
@@ -60,7 +65,7 @@ export function buildCommandPaletteItems({
     if (key === 'post' || key === 'page' || key === 'section' || key === 'pattern') continue;
     const label = ct.descriptor.settings?.menu_name?.trim() || metadataLabel(ct.descriptor, 'label', ct.descriptor.label);
     addItem({ id: `cpt:${key}`, label, group: __("Content"), hash: `#/cpt/${key}`, keywords: `${key} list` });
-    addItem({ id: `cpt:${key}:new`, label: __("+ New {{label}}", { label }), group: label, hash: `#/cpt/${key}/new`, keywords: `${key} new create` });
+    addItem({ id: `cpt:${key}:new`, label: __("+ New {{label}}", { label }), group: label, hash: `#/cpt/${key}/new`, keywords: `${key} new create` }, true);
   }
 
   for (const page of optionsPages) {
@@ -177,16 +182,17 @@ export const AdminCommandPalette: React.FC<{
               <div id="command-palette-listbox" role="listbox" aria-label={__("Quick jump results")} className="max-h-72 space-y-0.5 overflow-y-auto pr-0.5">
                 {filtered.map((item, idx) => {
                   const selected = idx === activeIndex;
+                  const { id: itemId, label: itemLabel, group: itemGroup } = item;
                   return (
                     <button
-                      key={item.id} id={`cmd-opt-${idx}`} type="button" role="option" aria-selected={selected}
+                      key={itemId} id={`cmd-opt-${idx}`} type="button" role="option" aria-selected={selected}
                       data-testid="command-palette-option" onMouseEnter={() => setActiveIndex(idx)} onClick={() => selectItem(item)}
                       className={`flex w-full items-center justify-between gap-3 rounded-lg px-3 py-2 text-left text-sm transition-colors ${
                         selected ? 'bg-od-accent-soft text-od-accent font-medium' : 'text-zinc-800 hover:bg-zinc-100'
                       }`}
                     >
-                      <span className="min-w-0 truncate">{item.label}</span>
-                      <span className="shrink-0 text-xs text-zinc-500">{item.group}</span>
+                      <span className="min-w-0 truncate">{itemLabel}</span>
+                      <span className="shrink-0 text-xs text-zinc-500">{itemGroup}</span>
                     </button>
                   );
                 })}

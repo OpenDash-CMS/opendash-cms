@@ -18,11 +18,9 @@ import tempfile
 BASELINE_FEATURE_DIRS: frozenset[str] = frozenset({
     'contact',
     'content',
-    'dashboard',
     'editor',
     'extensions',
     'field-groups',
-    'media',
     'operations',
     'options-pages',
     'plugins',
@@ -40,7 +38,6 @@ BASELINE_FEATURE_DIRS: frozenset[str] = frozenset({
 FROZEN_BTN_CLASS_CAPS: dict[str, int] = {}
 
 FROZEN_DARK_BG_CAPS: dict[str, int] = {
-    'cms/admin/src/features/media/MediaPicker.tsx': 1,
     'cms/admin/src/features/revisions/RevisionHistoryModal.tsx': 2,
     'cms/admin/src/features/editor/PanelRegionRenderer.tsx': 1,
 }
