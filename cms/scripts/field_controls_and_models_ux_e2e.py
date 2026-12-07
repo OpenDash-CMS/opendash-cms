@@ -6,54 +6,22 @@ import argparse
 import json
 import pathlib
 import shutil
-import subprocess
 import sys
 import tempfile
-import threading
 import traceback
+from urllib.parse import quote
 
-from playwright.sync_api import expect, sync_playwright
-from e2e_helpers import admin_login, api_json, confirm_dialog, launch_server, stop_server
-
-
-def stop_playwright_safely(playwright, browser) -> None:
-    driver_proc = getattr(
-        getattr(getattr(getattr(playwright, "_impl_obj", None), "_connection", None), "_transport", None),
-        "_proc",
-        None,
-    )
-    done = threading.Event()
-
-    def watchdog() -> None:
-        if done.wait(4.0):
-            return
-        if driver_proc is not None and getattr(driver_proc, "returncode", None) is None:
-            if sys.platform == "win32":
-                subprocess.run(
-                    ["taskkill", "/T", "/F", "/PID", str(driver_proc.pid)],
-                    stdout=subprocess.DEVNULL,
-                    stderr=subprocess.DEVNULL,
-                    check=False,
-                )
-            else:
-                driver_proc.kill()
-
-    threading.Thread(target=watchdog, daemon=True).start()
-    try:
-        try:
-            browser.close()
-        except Exception:
-            pass
-        playwright.stop()
-    finally:
-        done.set()
-
-
-def launch_chromium(playwright):
-    try:
-        return playwright.chromium.launch(headless=True)
-    except Exception:
-        return playwright.chromium.launch(channel="chrome", headless=True)
+from playwright.sync_api import expect
+from e2e_helpers import (
+    admin_login,
+    api_json,
+    confirm_dialog,
+    launch_chrome_or_chromium,
+    launch_server,
+    managed_playwright,
+    stop_playwright_safely,
+    stop_server,
+)
 
 
 def assert_no_overflow(page, label: str) -> None:
@@ -72,18 +40,37 @@ def run_suite(binary: pathlib.Path, artifact_dir: pathlib.Path) -> dict:
     console_errors: list[str] = []
     page_errors: list[str] = []
     server_errors: list[str] = []
+    not_found_urls: list[str] = []
 
     try:
-        with sync_playwright() as p:
-            browser = launch_chromium(p)
+        with managed_playwright() as p:
+            browser = launch_chrome_or_chromium(p)
             try:
                 ctx = browser.new_context(viewport={"width": 1440, "height": 900})
-                csrf = admin_login(ctx, base, "admin", "dev-admin-password", cms_locale="en")
+                pw_admin = "Fcmu-Admin-Pass-2026!"
+                api_json(ctx, "POST", base, "/auth/setup", {"username": "admin", "password": pw_admin}, expected=201)
+                csrf = admin_login(ctx, base, "admin", pw_admin, cms_locale="en")
                 page = ctx.new_page()
                 page.set_default_timeout(15000)
-                page.on("console", lambda m: console_errors.append(m.text) if m.type == "error" else None)
+                page.on(
+                    "console",
+                    lambda m: (
+                        console_errors.append(f"{m.text} ({(m.location or {}).get('url', '')})")
+                        if m.type == "error" and not (m.location or {}).get("url", "").endswith("/favicon.ico")
+                        else None
+                    ),
+                )
                 page.on("pageerror", lambda err: page_errors.append(str(err)))
-                page.on("response", lambda r: server_errors.append(f"{r.status} {r.url}") if r.status >= 500 else None)
+                page.on(
+                    "response",
+                    lambda r: (
+                        server_errors.append(f"{r.status} {r.url}")
+                        if r.status >= 500
+                        else not_found_urls.append(f"{r.status} {r.url}")
+                        if r.status == 404 and not r.url.endswith("/favicon.ico")
+                        else None
+                    ),
+                )
 
                 def go(route_hash: str) -> None:
                     page.goto(f"{base}/admin#{route_hash}", wait_until="domcontentloaded")
@@ -98,7 +85,7 @@ def run_suite(binary: pathlib.Path, artifact_dir: pathlib.Path) -> dict:
                         "menu_label": "Brand UX",
                         "description": "UX test screen",
                         "parent_menu": "settings",
-                        "menu_icon": "sliders",
+                        "menu_icon": "settings",
                         "menu_position": 40,
                         "min_edit_role": "admin",
                     },
@@ -109,9 +96,17 @@ def run_suite(binary: pathlib.Path, artifact_dir: pathlib.Path) -> dict:
                     {
                         "local_key": "brand_ux_fields",
                         "title": "Brand UX Fields",
-                        "domain": "options_page",
+                        "description": "",
+                        "active": True,
                         "location": [[{"param": "options_page", "op": "eq", "value": "custom:brand_ux"}]],
-                        "presentation": {"placement": "normal", "style": "default", "label_placement": "left"},
+                        "presentation": {
+                            "region": "main_primary",
+                            "order": 10,
+                            "collapsible": True,
+                            "collapsed_by_default": False,
+                            "style": "card",
+                            "label_placement": "left",
+                        },
                         "fields": [
                             {"key": "headline", "label": "Headline", "type": "text", "required": True},
                             {"key": "count_num", "label": "Count Number", "type": "number", "default": 5},
@@ -123,14 +118,14 @@ def run_suite(binary: pathlib.Path, artifact_dir: pathlib.Path) -> dict:
                                 "fields": [{"key": "subtitle", "label": "Subtitle", "type": "text", "required": True}],
                             },
                             {
-                                "key": "items", "label": "Repeater Items", "type": "repeater",
+                                "key": "items", "label": "Repeater Items", "type": "repeater", "layout": "table",
                                 "fields": [{"key": "item_name", "label": "Item Name", "type": "text", "required": True}],
                             },
                         ],
                     },
                     csrf, expected=201,
                 )
-                fg_id = fg["id"]
+                fg_id = fg["group_id"]
 
                 # CUJ 1: Field Controls Decoupling, .od-label-left, Ctrl+S, Field Errors, Repeater Prefix, Discard
                 go("/options/brand_ux")
@@ -159,32 +154,34 @@ def run_suite(binary: pathlib.Path, artifact_dir: pathlib.Path) -> dict:
                 assert grid_info["skyCount"] == 0, grid_info
 
                 # Nested repeater row isolation + fieldPathPrefix validation
-                opt_view.get_by_role("button", name="+ Add Repeater Items", exact=False).click()
-                opt_view.get_by_role("button", name="+ Add Repeater Items", exact=False).click()
-                item_inputs = opt_view.locator('input[placeholder=""]').all()
-                row_inputs = opt_view.get_by_label("Item Name").all()
-                assert len(row_inputs) == 2, len(row_inputs)
-                row_inputs[0].fill("Alpha Row")
-                row_inputs[1].fill("Beta Row")
-                expect(row_inputs[0]).to_have_value("Alpha Row")
-                expect(row_inputs[1]).to_have_value("Beta Row")
+                opt_view.get_by_role("button", name="+ Add item", exact=True).click()
+                opt_view.get_by_role("button", name="+ Add item", exact=True).click()
+                row0_input = opt_view.locator('[data-field-key="items[0].item_name"] input')
+                row1_input = opt_view.locator('[data-field-key="items[1].item_name"] input')
+                expect(row0_input).to_be_visible()
+                expect(row1_input).to_be_visible()
+                row0_input.fill("Alpha Row")
+                row1_input.fill("Beta Row")
+                expect(row0_input).to_have_value("Alpha Row")
+                expect(row1_input).to_have_value("Beta Row")
 
                 # Ctrl+S with empty required Headline triggers inline field error
-                opt_view.get_by_label("Headline").focus()
+                headline_input = opt_view.locator('[data-field-key="headline"] input')
+                headline_input.focus()
                 page.keyboard.press("Control+s")
                 expect(opt_view.locator(".od-field-error").first).to_be_visible()
 
-                opt_view.get_by_label("Headline").fill("Hello UX")
-                opt_view.get_by_label("Subtitle").fill("Sub UX")
+                headline_input.fill("Hello UX")
+                opt_view.locator('[data-field-key="hero_group.subtitle"] input').fill("Sub UX")
                 with page.expect_response(lambda r: "/api/admin/options-pages/brand_ux/values" in r.url and r.request.method == "PUT") as save_res:
                     page.keyboard.press("Control+s")
                 assert save_res.value.status == 200, save_res.value.text()
 
                 # Discard changes restores saved value
-                opt_view.get_by_label("Headline").fill("Modified Unsaved")
+                headline_input.fill("Modified Unsaved")
                 opt_view.get_by_role("button", name="Discard changes", exact=True).click()
                 confirm_dialog(page)
-                expect(opt_view.get_by_label("Headline")).to_have_value("Hello UX")
+                expect(headline_input).to_have_value("Hello UX")
                 checks["cuj1_field_controls_and_options"] = "PASS"
 
                 # CUJ 2: Field Group Editor Overhaul + Prefill URL + Auto-Expand + Duplicate + Sticky Bar + Error Reveal
@@ -211,12 +208,12 @@ def run_suite(binary: pathlib.Path, artifact_dir: pathlib.Path) -> dict:
                 # Collapse all, clear duplicate label, save -> auto-reveals collapsed invalid card
                 fg_editor.get_by_role("button", name="Collapse all", exact=True).click()
                 expect(cards.nth(0).locator('button[aria-expanded="false"]')).to_be_visible()
-                cards.nth(1).locator('button[aria-expanded]').click()
+                cards.nth(1).locator('button[aria-expanded]').first.click()
                 cards.nth(1).get_by_label("Field label *").fill("")
-                cards.nth(1).locator('button[aria-expanded]').click()
-                expect(cards.nth(1).locator('button[aria-expanded="false"]')).to_be_visible()
+                cards.nth(1).locator('button[aria-expanded]').first.click()
+                expect(cards.nth(1).locator('button[aria-expanded="false"]').first).to_be_visible()
                 page.get_by_test_id("save-field-group-btn").click()
-                expect(cards.nth(1).locator('button[aria-expanded="true"]')).to_be_visible()
+                expect(cards.nth(1).locator('button[aria-expanded="true"]').first).to_be_visible()
                 expect(cards.nth(1).get_by_text("Field label is required.")).to_be_visible()
 
                 cards.nth(1).get_by_label("Field label *").fill("Secondary Tag")
@@ -224,7 +221,7 @@ def run_suite(binary: pathlib.Path, artifact_dir: pathlib.Path) -> dict:
                 with page.expect_response(lambda r: r.url.endswith("/api/admin/content-field-groups") and r.request.method == "POST") as post_fg:
                     page.get_by_test_id("save-field-group-btn").click()
                 assert post_fg.value.status == 201, post_fg.value.text()
-                post_fg_id = post_fg.value.json()["id"]
+                post_fg_id = post_fg.value.json()["group_id"]
                 assert_no_overflow(page, "desktop field-group-editor")
                 checks["cuj2_field_group_editor"] = "PASS"
 
@@ -234,8 +231,8 @@ def run_suite(binary: pathlib.Path, artifact_dir: pathlib.Path) -> dict:
                 expect(tax_page).to_be_visible()
                 assert page.get_by_test_id("taxonomy-definitions-tabs").count() == 0
                 tax_page.get_by_role("button", name="+ Add taxonomy", exact=True).click()
-                tax_page.locator("#tax-key").fill("ux_topic")
-                tax_page.locator("#tax-label").fill("UX Topic")
+                tax_page.get_by_label("Key *").fill("ux_topic")
+                tax_page.get_by_label("Display name *").fill("UX Topic")
                 with page.expect_response(lambda r: r.url.endswith("/api/admin/taxonomy/definitions") and r.request.method == "POST") as tax_res:
                     tax_page.get_by_role("button", name="Save definition", exact=True).click()
                 assert tax_res.value.status == 201, tax_res.value.text()
@@ -243,7 +240,7 @@ def run_suite(binary: pathlib.Path, artifact_dir: pathlib.Path) -> dict:
                 expect(attach_link).to_be_visible()
                 assert "param=taxonomy_term" in (attach_link.get_attribute("href") or "")
                 tax_page.get_by_label("Search taxonomies").fill("UX Topic")
-                expect(tax_page.get_by_text("ux_topic")).to_be_visible()
+                expect(tax_page.get_by_text("(ux_topic)", exact=True)).to_be_visible()
 
                 go("/content-structure/options-pages")
                 ops_list = page.get_by_test_id("options-pages-list-page")
@@ -260,11 +257,11 @@ def run_suite(binary: pathlib.Path, artifact_dir: pathlib.Path) -> dict:
                 ct_page = page.get_by_test_id("content-type-schema-settings")
                 expect(ct_page).to_be_visible()
                 ct_page.get_by_role("button", name="Posts (post)").click()
-                page.get_by_test_id("content-type-tab-layout").click()
+                page.get_by_test_id("content-type-tabs-layout").click()
                 layout_cfg = page.get_by_test_id("editor-layout-configurator")
                 expect(layout_cfg).to_be_visible()
                 expect(page.get_by_test_id("editor-layout-schematic")).to_be_visible()
-                expect(layout_cfg.locator(f'a[href="#/content-structure/field-groups/{post_fg_id}"]')).to_be_visible()
+                expect(layout_cfg.locator(f'a[href="#/content-structure/field-groups/{quote(post_fg_id, safe="")}"]')).to_be_visible()
 
                 sub_btn = layout_cfg.get_by_role("button", name="Subgroups (0)").first
                 sub_btn.click()
@@ -276,7 +273,7 @@ def run_suite(binary: pathlib.Path, artifact_dir: pathlib.Path) -> dict:
                 sub_panel.get_by_role("button", name="Rename", exact=True).first.click()
                 sub_panel.get_by_label("Rename subgroup").fill("Renamed Alpha")
                 sub_panel.get_by_role("button", name="Apply", exact=True).click()
-                expect(sub_panel.get_by_text("Renamed Alpha")).to_be_visible()
+                expect(sub_panel.get_by_text("Renamed Alpha", exact=True)).to_be_visible()
                 sub_panel.get_by_role("button", name="Move subgroup Renamed Alpha down", exact=True).click()
                 with page.expect_response(lambda r: "/api/admin/content-types/post/editor-layout" in r.url and r.request.method == "PUT") as layout_put:
                     layout_cfg.get_by_role("button", name="Save layout", exact=True).click()
@@ -298,6 +295,7 @@ def run_suite(binary: pathlib.Path, artifact_dir: pathlib.Path) -> dict:
                 checks["mobile_390x844_zero_overflow"] = "PASS"
 
                 assert not console_errors, f"console errors: {console_errors}"
+                assert not not_found_urls, f"404 responses: {not_found_urls}"
                 assert not page_errors, f"page errors: {page_errors}"
                 assert not server_errors, f"5xx responses: {server_errors}"
                 checks["runtime_cleanliness"] = "PASS"

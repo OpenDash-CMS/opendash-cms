@@ -10,8 +10,17 @@ import tempfile
 import traceback
 from contextlib import closing
 
-from playwright.sync_api import expect, sync_playwright
-from e2e_helpers import admin_login, api_json, launch_server, set_cms_locale, stop_server
+from playwright.sync_api import expect
+from e2e_helpers import (
+    admin_login,
+    api_json,
+    launch_chrome_or_chromium,
+    launch_server,
+    managed_playwright,
+    set_cms_locale,
+    stop_playwright_safely,
+    stop_server,
+)
 
 
 def default_binary() -> pathlib.Path:
@@ -31,8 +40,8 @@ def run(binary: pathlib.Path, artifact_dir: pathlib.Path) -> None:
         db_path = root / "database/opendash.sqlite"
         proc, base = launch_server(binary, root)
         try:
-            with sync_playwright() as pw:
-                browser = pw.chromium.launch(channel="chrome", headless=True)
+            with managed_playwright() as pw:
+                browser = launch_chrome_or_chromium(pw)
                 try:
                     ctx = browser.new_context(viewport={"width": 1360, "height": 960})
                     pw_admin = "Acf-Admin-Pass-2026!"
@@ -49,12 +58,12 @@ def run(binary: pathlib.Path, artifact_dir: pathlib.Path) -> None:
                     go("/dashboard")
                     expect(page.get_by_test_id("admin-layout")).to_be_visible()
 
-                    # Verify Migration 0061 schema budget (< 256 sqlite_schema objects, no forbidden tables).
+                    # Verify schema object budget (< 1024, matching engine MAX_SCHEMA_OBJECTS) and expected tables.
                     with closing(sqlite3.connect(db_path)) as conn:
                         total_objs = conn.execute(
                             "SELECT COUNT(*) FROM sqlite_schema WHERE name NOT LIKE 'sqlite_%'"
                         ).fetchone()[0]
-                        assert total_objs < 256, f"sqlite_schema count {total_objs} >= 256"
+                        assert total_objs < 1024, f"sqlite_schema count {total_objs} >= 1024"
                         for tbl in ("content_types", "content_field_groups", "taxonomy_definitions", "taxonomy_terms", "custom_options_pages"):
                             cnt = conn.execute("SELECT COUNT(*) FROM sqlite_schema WHERE type='table' AND name=?", (tbl,)).fetchone()[0]
                             assert cnt == 1, f"missing expected table {tbl}"
@@ -70,9 +79,9 @@ def run(binary: pathlib.Path, artifact_dir: pathlib.Path) -> None:
                     cpt_form.locator("#content-type-key").fill("portfolio_case")
                     cpt_form.locator("#content-type-label").fill("Portfolio Cases")
                     cpt_form.locator("#content-type-singular").fill("Portfolio Case")
-                    cpt_form.get_by_label("Hierarchical parent-child tree").check()
-                    cpt_form.get_by_label("Excerpt").check()
-                    cpt_form.get_by_label("Menu order").check()
+                    cpt_form.get_by_label("Hierarchical parent-child tree", exact=True).check()
+                    cpt_form.get_by_label("Excerpt", exact=True).check()
+                    cpt_form.get_by_label("Menu order", exact=True).check()
                     with page.expect_response(lambda r: r.url.endswith("/api/admin/content-types") and r.request.method == "POST") as cpt_res:
                         cpt_form.get_by_role("button", name="Create content type", exact=True).click()
                     assert cpt_res.value.status == 201, cpt_res.value.text()
@@ -99,7 +108,7 @@ def run(binary: pathlib.Path, artifact_dir: pathlib.Path) -> None:
                     expect(page.get_by_role("button", name="Scratch Items (scratch_item)")).to_have_count(0)
 
                     # Dynamic sidebar entry for Portfolio Cases should be visible.
-                    expect(page.locator("nav button", has_text="Portfolio Cases")).to_be_visible()
+                    expect(page.locator('nav a[href="#/cpt/portfolio_case"]')).to_have_text("Portfolio Cases")
                     checks["cuj1_cpt_and_delete_dialog"] = "PASS"
 
                     # ---------------------------------------------------------
@@ -317,7 +326,7 @@ def run(binary: pathlib.Path, artifact_dir: pathlib.Path) -> None:
                     page.screenshot(path=str(artifact_dir / "acf_e2e_options_multilingual.png"))
                     checks["cuj4_options_page_multilingual_rbac"] = "PASS"
                 finally:
-                    browser.close()
+                    stop_playwright_safely(pw, browser)
         finally:
             stop_server(proc)
 
