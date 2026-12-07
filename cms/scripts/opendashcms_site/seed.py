@@ -300,8 +300,8 @@ def _seed_menus_and_options(api, fixture, entries, terms):
         [
             _entry_item('fc_blog', 0, 'Engineering Blog', entries['page:blog']['id']),
             _external_item('fc_core_releases', 1, 'Core Releases', '/releases'),
-            _external_item('fc_github', 2, 'GitHub Repository', 'https://github.com/thientran2359/opendash-cms'),
-            _external_item('fc_releases', 3, 'GitHub Releases', 'https://github.com/thientran2359/opendash-cms/releases'),
+            _external_item('fc_github', 2, 'GitHub Repository', 'https://github.com/OpenDash-CMS/opendash-cms'),
+            _external_item('fc_releases', 3, 'GitHub Releases', 'https://github.com/OpenDash-CMS/opendash-cms/releases'),
         ],
     )
 
@@ -311,7 +311,7 @@ def _seed_menus_and_options(api, fixture, entries, terms):
     options = {
         'version_badge': 'v0.1',
         'github_link': {
-            'url': 'https://github.com/thientran2359/opendash-cms',
+            'url': 'https://github.com/OpenDash-CMS/opendash-cms',
             'label': 'GitHub',
             'new_tab': False,
             'nofollow': False,
@@ -323,7 +323,7 @@ def _seed_menus_and_options(api, fixture, entries, terms):
             'nofollow': False,
         },
         'releases_link': {
-            'url': 'https://github.com/thientran2359/opendash-cms/releases',
+            'url': 'https://github.com/OpenDash-CMS/opendash-cms/releases',
             'label': 'View GitHub Releases',
             'new_tab': False,
             'nofollow': False,

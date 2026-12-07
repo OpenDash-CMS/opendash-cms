@@ -34,7 +34,7 @@ def resolve_default_binary() -> pathlib.Path:
 
 
 def _sibling(subpath: str) -> pathlib.Path:
-    for p in (REPO_ROOT.parent, REPO_ROOT.parent.parent):
+    for p in (REPO_ROOT.parent, REPO_ROOT.parent.parent, REPO_ROOT.parent.parent / "repos"):
         if (cand := p / subpath).exists():
             return cand
     return REPO_ROOT.parent / subpath

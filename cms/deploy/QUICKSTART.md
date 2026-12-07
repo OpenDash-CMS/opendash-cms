@@ -28,14 +28,14 @@ opendash serve --site ./my-site --port 8080 --open
 Run as root or a user with `sudo` on Debian/Ubuntu/Linux:
 
 ```sh
-curl -fsSL https://github.com/thientran2359/opendash-cms/releases/latest/download/install.sh | \
+curl -fsSL https://github.com/OpenDash-CMS/opendash-cms/releases/latest/download/install.sh | \
   sh -s -- --domain cms.example.com --enable-service
 ```
 
 Add an isolated second site (`opendash@blog.service` on the next available port):
 
 ```sh
-curl -fsSL https://github.com/thientran2359/opendash-cms/releases/latest/download/install.sh | \
+curl -fsSL https://github.com/OpenDash-CMS/opendash-cms/releases/latest/download/install.sh | \
   sh -s -- --site blog --domain blog.example.com --enable-service
 ```
 

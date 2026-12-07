@@ -37,7 +37,7 @@ import {
   type BulkActionSpec,
   type BulkResultItem,
 } from './bulkEntryActions.ts';
-import { QuickEditModal } from './QuickEditModal.tsx';
+import { QuickEditModal, QuickEditTrashedNotice } from './QuickEditModal.tsx';
 import { EntrySiteDate } from './EntrySiteDate.tsx';
 import { EntryExtraActions } from './EntryExtraActions.tsx';
 import {
@@ -1023,6 +1023,8 @@ export function EntryListPage({
                   csrfToken={csrfToken}
                   isAdmin={user.role === 'admin'}
                   trash={false}
+                  publicationPolicy={activeTypeSettings?.publication}
+                  selectedRows={selectedRows}
                   selectedIds={selectedRows.map(r => r.id)}
                   disabled={bulkBusy}
                   onChanged={() => { setSelected(new Set()); setRetry(value => value + 1); }}
@@ -1313,58 +1315,17 @@ export function EntryListPage({
       {quickEditNotice && <AdminAlert tone="success" data-testid="quick-edit-saved-notice">{quickEditNotice}</AdminAlert>}
       {!isTrashView && quickEditRowId !== null && !currentRows.some(r => r.id === quickEditRowId) && (() => {
         const detachedDraft = editorDraftStore.getQuickEdit(typeKey, quickEditRowId);
-        const recoverable = JSON.stringify(
-          detachedDraft?.patch ?? {},
-          null,
-          2,
-        );
         return (
-          <div
-            role="alert"
-            data-testid="quick-edit-trashed-guard"
-            className="space-y-2 rounded-lg border border-amber-300 bg-amber-50 p-3.5 text-xs text-amber-950"
-          >
-            <p className="font-semibold">{__("Entry moved to Trash (409)")}</p>
-            <p>{__("This entry can no longer be saved from Quick Edit. Copy any unsaved text below or restore it from Trash first.")}</p>
-            {detachedDraft && (
-              <label className="block space-y-1">
-                <span className="font-medium">{__("Recoverable unsaved edits")}</span>
-                <textarea
-                  readOnly
-                  rows={5}
-                  data-testid="quick-edit-recoverable-text"
-                  value={recoverable}
-                  className="w-full rounded border border-amber-300 bg-white p-2 font-mono text-xs text-zinc-900"
-                />
-              </label>
-            )}
-            <div className="flex flex-wrap gap-2">
-              <AdminButton
-                type="button"
-                size="sm"
-                variant="primary"
-                onClick={() => onNavigateHash(`${base}?status=trash`)}
-              >
-                {__("Open Trash")}
-              </AdminButton>
-              <AdminButton
-                type="button"
-                size="sm"
-                variant="secondary"
-                data-testid="quick-edit-cancel-btn"
-                onClick={async () => {
-                  if (quickEditDirtyRef.current && !(await confirmActionMessage(__("Discard unsaved Quick Edit changes?")))) {
-                    return;
-                  }
-                  editorDraftStore.deleteQuickEdit(typeKey, quickEditRowId);
-                  quickEditDirtyRef.current = false; onDirtyChange?.(false);
-                  setQuickEditRowId(null);
-                }}
-              >
-                {_x("Cancel", "quick_edit.cancel")}
-              </AdminButton>
-            </div>
-          </div>
+          <QuickEditTrashedNotice
+            recoverable={detachedDraft ? JSON.stringify(detachedDraft.patch ?? {}, null, 2) : null}
+            onOpenTrash={() => onNavigateHash(`${base}?status=trash`)}
+            onCancel={async () => {
+              if (quickEditDirtyRef.current && !(await confirmActionMessage(__('Discard unsaved Quick Edit changes?')))) return;
+              editorDraftStore.deleteQuickEdit(typeKey, quickEditRowId);
+              quickEditDirtyRef.current = false; onDirtyChange?.(false);
+              setQuickEditRowId(null);
+            }}
+          />
         );
       })()}
       {providerError && <AdminAlert tone="error" className="flex flex-wrap items-center gap-2">
@@ -1693,6 +1654,7 @@ export function EntryListPage({
           row={quickEditRow}
           schemaToken={data?.schema_token ?? ''}
           taxonomies={terms?.definitions ?? []}
+          typeSettings={activeTypeSettings}
           user={user}
           siteInstanceId={siteInstanceId}
           authGeneration={authGeneration}

@@ -210,7 +210,7 @@ pub async fn load_published_updates_inputs(db: &SqlitePool) -> ApiResult<HubUpda
             .map(ToOwned::to_owned)
             .unwrap_or_else(|| {
                 let tag = opendash_core::updates::format_release_tag(&version);
-                format!("https://github.com/thientran2359/opendash-cms/releases/tag/{tag}")
+                format!("https://github.com/OpenDash-CMS/opendash-cms/releases/tag/{tag}")
             });
         let changelog_highlights = values
             .get("changelog_highlights")

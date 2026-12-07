@@ -34,7 +34,7 @@ def accept_next_confirm(page: Page, expected_substring: str | None = None):
     def verify():
         from e2e_helpers import confirm_dialog
         # Route changes use the persistent shell confirmation host.
-        page.locator('dialog[open]').wait_for(state='visible', timeout=15000)
+        page.get_by_test_id("confirm-dialog").or_(page.get_by_test_id("unsaved-leave-dialog")).wait_for(state='visible', timeout=15000)
         test_id = "unsaved-leave-dialog" if page.get_by_test_id("unsaved-leave-dialog").count() else "confirm-dialog"
         return confirm_dialog(page, test_id, expected_substring)
     return verify
@@ -254,6 +254,7 @@ def run(binary: pathlib.Path, artifacts: pathlib.Path, checks: list[str]) -> dic
                     )
 
                     page.get_by_test_id("revision-restore-btn").click()
+                    accept_next_confirm(page)()
                     expect(modal).to_be_hidden( timeout=15000)
                     expect(page.get_by_test_id("publish-box-revision-count")).to_have_text(
                         "4", timeout=15000
@@ -309,6 +310,7 @@ def run(binary: pathlib.Path, artifacts: pathlib.Path, checks: list[str]) -> dic
                         "Added Subcopy", timeout=15000
                     )
                     page.get_by_test_id("revision-restore-btn").click()
+                    accept_next_confirm(page)()
                     expect(modal).to_be_hidden( timeout=15000)
                     expect(page.get_by_test_id("studio-dirty-badge")).to_have_count(0)
 
@@ -318,6 +320,7 @@ def run(binary: pathlib.Path, artifacts: pathlib.Path, checks: list[str]) -> dic
                     expect(modal).to_be_visible(timeout=15000)
                     page.get_by_test_id("revision-item-1").click()
                     page.get_by_test_id("revision-restore-btn").click()
+                    accept_next_confirm(page)()
                     expect(modal).to_be_hidden( timeout=15000)
                     expect(
                         page.get_by_test_id("studio-restored-editor-mode-notice")
@@ -372,6 +375,7 @@ def run(binary: pathlib.Path, artifacts: pathlib.Path, checks: list[str]) -> dic
                         "Promo Line", timeout=15000
                     )
                     page.get_by_test_id("revision-restore-btn").click()
+                    accept_next_confirm(page)()
                     expect(modal).to_be_hidden( timeout=15000)
 
                     # Insert a Section using its stable block ID, then exercise dirty hash navigation.
@@ -389,10 +393,10 @@ def run(binary: pathlib.Path, artifacts: pathlib.Path, checks: list[str]) -> dic
                     expect(page.get_by_test_id("admin-layout")).to_be_visible(timeout=15000)
                     # Leaving Posts -> Pages must NOT re-prompt for stale Studio dirty state
                     admin_nav = page.get_by_role("navigation", name="Admin sections")
-                    pages_btn = admin_nav.locator('button[data-menu-id="pages"]')
+                    pages_btn = admin_nav.locator('button[aria-label="Toggle Pages"], button[data-menu-id="pages"]').first
                     if pages_btn.get_attribute("aria-expanded") != "true":
                         pages_btn.click()
-                    all_pages_link = admin_nav.locator('a[href="#/pages"]')
+                    all_pages_link = admin_nav.get_by_role("link", name="All pages", exact=True)
                     expect(all_pages_link).to_be_visible(timeout=10000)
                     all_pages_link.click()
                     expect(page).to_have_url(re.compile(r"#/pages$"), timeout=10000)
@@ -584,7 +588,7 @@ def run(binary: pathlib.Path, artifacts: pathlib.Path, checks: list[str]) -> dic
                     expect(page.get_by_test_id("revision-compare-to")).to_have_value(
                         "autosave", timeout=10000
                     )
-                    page.get_by_test_id("revision-modal-close").click()
+                    modal.get_by_role("button", name="Close", exact=True).click()
                     expect(modal).to_be_hidden( timeout=10000)
 
                     page.get_by_test_id("autosave-banner-restore").click()
@@ -687,6 +691,7 @@ def run(binary: pathlib.Path, artifacts: pathlib.Path, checks: list[str]) -> dic
                     expect(modal).to_be_visible(timeout=15000)
                     page.get_by_test_id("revision-item-1").click()
                     page.get_by_test_id("revision-restore-btn").click()
+                    accept_next_confirm(page)()
                     confirm_box = page.get_by_test_id("revision-missing-refs-confirm")
                     expect(confirm_box).to_be_visible(timeout=15000)
                     page.get_by_test_id("revision-missing-refs-cancel").click()
@@ -694,6 +699,7 @@ def run(binary: pathlib.Path, artifacts: pathlib.Path, checks: list[str]) -> dic
                     expect(modal).to_be_visible()
 
                     page.get_by_test_id("revision-restore-btn").click()
+                    accept_next_confirm(page)()
                     expect(confirm_box).to_be_visible(timeout=15000)
                     page.get_by_test_id("revision-missing-refs-proceed").click()
                     expect(modal).to_be_hidden( timeout=15000)

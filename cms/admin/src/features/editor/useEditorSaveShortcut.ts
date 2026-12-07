@@ -7,6 +7,9 @@ export function useEditorSaveShortcut(saving: boolean, onSave: () => void) {
     const listener = (event: KeyboardEvent) => {
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 's') {
         event.preventDefault();
+        if (document.querySelector('dialog[open], [role="dialog"][aria-modal="true"]') !== null) {
+          return;
+        }
         if (!latest.current.saving) latest.current.onSave();
       }
     };

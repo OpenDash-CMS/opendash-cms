@@ -19,6 +19,7 @@ export interface TinyMceEditorProps {
   unfilteredHtml?: boolean;
   onChange: (html: string, editor?: Editor) => void;
   onReady?: (editor: Editor) => void;
+  onSaveShortcut?: () => void;
   validate?: () => boolean;
 }
 
@@ -27,9 +28,12 @@ export function TinyMceEditor(props: TinyMceEditorProps) {
   const contextUnfiltered = useUnfilteredHtmlEnabled();
   const unfiltered = props.unfilteredHtml ?? contextUnfiltered;
   const id = useId();
+  const wrapperRef = useRef<HTMLDivElement>(null);
   const target = useRef<HTMLTextAreaElement>(null);
   const instance = useRef<Editor | null>(null);
   const latest = useRef(props); latest.current = props;
+  const onSaveShortcutRef = useRef(props.onSaveShortcut);
+  onSaveShortcutRef.current = props.onSaveShortcut;
   const emitted = useRef(props.value);
   const serialized = useRef('');
   const replacement = useRef(false); replacement.current = props.value !== emitted.current;
@@ -123,6 +127,36 @@ export function TinyMceEditor(props: TinyMceEditorProps) {
             clipboard.setData('text/plain', editor.selection.getContent({ format: 'text' }));
             event.preventDefault();
           });
+          let shortcutQueued = false;
+          const handleEditorSaveShortcut = () => {
+            if (shortcutQueued) return;
+            shortcutQueued = true;
+            emit();
+            queueMicrotask(() => {
+              shortcutQueued = false;
+              if (onSaveShortcutRef.current) {
+                onSaveShortcutRef.current();
+              } else {
+                (wrapperRef.current ?? window).dispatchEvent(
+                  new KeyboardEvent('keydown', {
+                    key: 's',
+                    code: 'KeyS',
+                    ctrlKey: true,
+                    bubbles: true,
+                    cancelable: true,
+                  }),
+                );
+              }
+            });
+          };
+          editor.addShortcut('meta+s', 'Save entry', handleEditorSaveShortcut);
+          editor.on('keydown', event => {
+            if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 's') {
+              event.preventDefault();
+              event.stopPropagation();
+              handleEditorSaveShortcut();
+            }
+          });
         },
       });
       if (cancelled) editors.forEach(editor => editor.remove());
@@ -163,7 +197,7 @@ export function TinyMceEditor(props: TinyMceEditorProps) {
     return () => { live = false; };
   }, [props.value, props.projected, unfiltered]);
   useEffect(() => { instance.current?.mode.set(props.disabled || replacement.current ? 'readonly' : 'design'); }, [props.disabled, props.value]);
-  return <div data-testid="tinymce-editor" className={props.hideLabel ? 'min-w-0' : 'min-w-0 space-y-2'}>
+  return <div ref={wrapperRef} data-testid="tinymce-editor" className={props.hideLabel ? 'min-w-0' : 'min-w-0 space-y-2'}>
     {!props.hideLabel && <label htmlFor={id} className="text-xs font-semibold text-zinc-700">{metadataLabel(props, 'label', props.label)}</label>}
     <textarea readOnly ref={target} id={id} aria-label={metadataLabel(props, 'label', props.label)} defaultValue={props.value} />
     {error && <div role="alert" className="mt-2 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-700">{error} <button type="button" className="ml-2 font-medium underline" onClick={() => setRetry(n => n + 1)}>{__('Retry')}</button></div>}
