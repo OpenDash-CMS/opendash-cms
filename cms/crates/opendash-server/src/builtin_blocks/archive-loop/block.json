@@ -332,6 +332,45 @@
       "key": "empty_message",
       "label": "Empty Message",
       "default": ""
+    },
+    {
+      "type": "boolean",
+      "key": "show_taxonomy_filter",
+      "label": "Show Taxonomy Filter Bar",
+      "default": false
+    },
+    {
+      "type": "select",
+      "key": "filter_taxonomy",
+      "label": "Filter Taxonomy",
+      "instructions": "Leave blank to detect automatically from the current archive or taxonomy route.",
+      "options_source": "taxonomies",
+      "allow_null": true,
+      "conditions": [[{"field": "show_taxonomy_filter", "op": "eq", "value": true}]]
+    },
+    {
+      "type": "text",
+      "key": "filter_all_label",
+      "label": "All Filter Label",
+      "max_chars": 60,
+      "default": "",
+      "conditions": [[{"field": "show_taxonomy_filter", "op": "eq", "value": true}]]
+    },
+    {
+      "type": "text",
+      "key": "filter_all_url",
+      "label": "All Filter URL",
+      "placeholder": "/treatments",
+      "max_chars": 200,
+      "default": "",
+      "conditions": [[{"field": "show_taxonomy_filter", "op": "eq", "value": true}]]
+    },
+    {
+      "type": "boolean",
+      "key": "filter_hide_empty",
+      "label": "Hide Empty Terms",
+      "default": true,
+      "conditions": [[{"field": "show_taxonomy_filter", "op": "eq", "value": true}]]
     }
   ]
 }

@@ -11,6 +11,7 @@ pub struct PublicSurfaceInspection {
     pub related_limit: usize,
     pub requested_menu_slots: BTreeSet<String>,
     pub requested_menu_keys: BTreeSet<String>,
+    pub archive_filter_requests: BTreeSet<crate::content_render::ArchiveTaxonomyFilterRequest>,
     pub loop_projection: opendash_core::builder::LoopProjection,
     pub has_shell_or_theme: bool,
 }
@@ -25,6 +26,7 @@ pub(in crate::storage) struct SurfaceScanAcc {
     pub related_limit: usize,
     pub requested_menu_slots: BTreeSet<String>,
     pub requested_menu_keys: BTreeSet<String>,
+    pub archive_filter_requests: BTreeSet<crate::content_render::ArchiveTaxonomyFilterRequest>,
     pub loop_projection: opendash_core::builder::LoopProjection,
     pub inspected_parts: BTreeMap<String, Option<Arc<template_sec::CompiledCsecComposition>>>,
     pub part_expansions: usize,
@@ -40,6 +42,8 @@ impl SurfaceScanAcc {
         self.related_limit = self.related_limit.max(other.related_limit);
         self.requested_menu_slots.extend(other.requested_menu_slots);
         self.requested_menu_keys.extend(other.requested_menu_keys);
+        self.archive_filter_requests
+            .extend(other.archive_filter_requests);
         self.merge_loop_projection(&other.loop_projection);
     }
 
@@ -99,6 +103,7 @@ impl SurfaceScanAcc {
             related_limit: self.related_limit,
             requested_menu_slots: self.requested_menu_slots,
             requested_menu_keys: self.requested_menu_keys,
+            archive_filter_requests: self.archive_filter_requests,
             loop_projection: self.loop_projection,
             has_shell_or_theme,
         }
@@ -132,6 +137,33 @@ fn scan_builder_nodes_template_requirements(
                     .unwrap_or(4)
                     .clamp(2, 8) as usize;
                 acc.related_limit = acc.related_limit.max(limit);
+            }
+            "core/archive-loop" => {
+                if node
+                    .props
+                    .get("show_taxonomy_filter")
+                    .and_then(serde_json::Value::as_bool)
+                    .unwrap_or(false)
+                {
+                    let tax_override = node
+                        .props
+                        .get("filter_taxonomy")
+                        .and_then(serde_json::Value::as_str)
+                        .map(str::trim)
+                        .filter(|s| !s.is_empty())
+                        .map(str::to_owned);
+                    let hide_empty = node
+                        .props
+                        .get("filter_hide_empty")
+                        .and_then(serde_json::Value::as_bool)
+                        .unwrap_or(true);
+                    acc.archive_filter_requests.insert(
+                        crate::content_render::ArchiveTaxonomyFilterRequest {
+                            taxonomy_override: tax_override,
+                            hide_empty,
+                        },
+                    );
+                }
             }
             "core/menu" => {
                 let mode = node

@@ -270,6 +270,7 @@ pub(crate) async fn render_canonical_taxonomy(
             term: Some(&term_detail),
             term_schema: term_schema.as_ref(),
             term_summary: Some(term_summary),
+            active_filter_term_id: Some(term_id),
             content_type: Some(&ct_value),
             archive_type: None,
             entry: None,

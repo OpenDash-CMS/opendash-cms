@@ -180,6 +180,22 @@ pub struct LocaleRenderContext {
     pub alternates: Vec<LocaleAlternateItem>,
 }
 
+#[derive(Debug, Clone, Default, PartialEq, Eq, PartialOrd, Ord)]
+pub struct ArchiveTaxonomyFilterRequest {
+    pub taxonomy_override: Option<String>,
+    pub hide_empty: bool,
+}
+
+#[derive(Debug, Clone, Default, Serialize)]
+pub struct ArchiveTaxonomyFilterBar {
+    pub requested_taxonomy: Option<String>,
+    pub hide_empty: bool,
+    pub taxonomy_key: String,
+    pub taxonomy_label: String,
+    pub all_url: String,
+    pub terms: Vec<super::PublicTermView>,
+}
+
 pub struct TemplateRenderData<'a> {
     pub site: &'a SiteContext<'a>,
     pub site_logo: Option<&'a HydratedMedia>,
@@ -196,6 +212,8 @@ pub struct TemplateRenderData<'a> {
     pub adjacent_entries_same_taxonomy: Option<&'a AdjacentEntriesView>,
     pub related_entries: &'a [EntryView],
     pub archive_entries: &'a [EntryView],
+    pub archive_taxonomy_filters: &'a [ArchiveTaxonomyFilterBar],
+    pub active_term_id: Option<i64>,
     pub content_type: Option<&'a ArchiveTypeSummary>,
     pub term: Option<&'a TermRenderSummary>,
     pub is_preview: bool,

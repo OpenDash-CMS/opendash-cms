@@ -3,9 +3,9 @@
 
 use super::*;
 use crate::content_render::{
-    AdjacentEntriesView, ArchiveTypeSummary, BreadcrumbItem, EntryView, HydratedMedia,
-    LocaleRenderContext, PaginationView, PublicTermDetailView, SiteContext, TemplateRenderData,
-    TermRenderSummary, core_l10n,
+    AdjacentEntriesView, ArchiveTaxonomyFilterBar, ArchiveTypeSummary, BreadcrumbItem, EntryView,
+    HydratedMedia, LocaleRenderContext, PaginationView, PublicTermDetailView, SiteContext,
+    TemplateRenderData, TermRenderSummary, core_l10n,
 };
 use crate::storage::seo;
 
@@ -60,6 +60,8 @@ pub(in crate::storage) struct OwnedPreviewTemplateData {
     pub adjacent_entries_same_taxonomy: Option<AdjacentEntriesView>,
     pub related_entries: Vec<EntryView>,
     pub archive_entries: Vec<EntryView>,
+    pub archive_taxonomy_filters: Vec<ArchiveTaxonomyFilterBar>,
+    pub active_term_id: Option<i64>,
     pub content_type: Option<ArchiveTypeSummary>,
     pub term: Option<TermRenderSummary>,
     pub query_bridge: Option<std::sync::Arc<dyn crate::template_sec::TemplateQueryExecutor>>,
@@ -95,6 +97,8 @@ impl OwnedPreviewTemplateData {
             adjacent_entries_same_taxonomy: self.adjacent_entries_same_taxonomy.as_ref(),
             related_entries: &self.related_entries,
             archive_entries: &self.archive_entries,
+            archive_taxonomy_filters: &self.archive_taxonomy_filters,
+            active_term_id: self.active_term_id,
             content_type: self.content_type.as_ref(),
             term: self.term.as_ref(),
             is_preview: true,
@@ -255,6 +259,7 @@ pub(in crate::storage) async fn build_preview_template_data_in_tx(
     let mut adjacent_entries_same_taxonomy = None;
     let mut related_entries = Vec::new();
     let mut archive_entries = Vec::new();
+    let mut archive_taxonomy_filters = Vec::new();
     let mut content_type: Option<ArchiveTypeSummary> = None;
     let term = input
         .resolved_term
@@ -515,6 +520,47 @@ pub(in crate::storage) async fn build_preview_template_data_in_tx(
         }];
     }
 
+    if !input.surface.archive_filter_requests.is_empty()
+        && matches!(
+            input.target.kind,
+            K::Archive | K::Taxonomy | K::Index | K::Search | K::Part
+        )
+    {
+        let preview_route_kind = match input.target.kind {
+            K::Archive => "archive",
+            K::Taxonomy => "taxonomy",
+            K::Index => "index",
+            K::Search => "search",
+            K::Part => "part",
+            _ => "archive",
+        };
+        let preview_ct = if matches!(input.target.kind, K::Archive | K::Index) {
+            Some(input.target.content_type.as_deref().unwrap_or("post"))
+        } else {
+            None
+        };
+        let preview_term_kind = if input.target.kind == K::Taxonomy {
+            input.target.taxonomy.as_deref()
+        } else {
+            None
+        };
+        let fctx = public_content::ArchiveFilterQueryContext {
+            locale: input.locale,
+            is_preview: true,
+            route_kind: preview_route_kind,
+            content_type_key: preview_ct,
+            term_kind: preview_term_kind,
+            active_term_id: input.resolved_term.map(|(t, _)| t.id),
+            home_url: &locale_ctx.home_url,
+        };
+        archive_taxonomy_filters = public_content::resolve_archive_taxonomy_filters_in_conn(
+            &mut **tx,
+            &fctx,
+            &input.surface.archive_filter_requests,
+        )
+        .await?;
+    }
+
     Ok(OwnedPreviewTemplateData {
         site_logo,
         locale: locale_ctx,
@@ -530,6 +576,8 @@ pub(in crate::storage) async fn build_preview_template_data_in_tx(
         adjacent_entries_same_taxonomy,
         related_entries,
         archive_entries,
+        archive_taxonomy_filters,
+        active_term_id: input.resolved_term.map(|(t, _)| t.id),
         content_type,
         term,
         query_bridge: None,

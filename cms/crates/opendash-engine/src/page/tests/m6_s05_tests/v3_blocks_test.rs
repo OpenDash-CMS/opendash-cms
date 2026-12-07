@@ -1,0 +1,347 @@
+use super::*;
+use crate::content_render::{
+    ArchiveTaxonomyFilterBar, EntryView, LocaleRenderContext, PublicTermView, SiteContext,
+    TemplateRenderData, core_l10n,
+};
+use crate::storage::contact::ContactFormRecord;
+use opendash_core::contact::{FormField, FormKind, FormSchema};
+
+pub(super) fn v3_site() -> SiteContext<'static> {
+    SiteContext {
+        title: "Aura Dental",
+        tagline: "Smile Care",
+        timezone: "UTC",
+        origin: "https://example.test",
+        current_year: 2026,
+    }
+}
+
+pub(super) fn v3_locale() -> LocaleRenderContext {
+    LocaleRenderContext {
+        code: "en".into(),
+        bcp47_tag: "en".into(),
+        label: "English".into(),
+        direction: "ltr".into(),
+        home_url: "/".into(),
+        search_url: "/search".into(),
+        alternates: vec![],
+    }
+}
+
+pub(super) fn v3_tpl_ctx<'a>(
+    parts: &'a BTreeMap<String, String>,
+    td: &'a TemplateRenderData<'a>,
+) -> BuilderTemplateContext<'a> {
+    BuilderTemplateContext {
+        content_html: None,
+        route_context: None,
+        fmt_cfg: None,
+        parts,
+        search: None,
+        template_data: Some(td),
+        query_bridge: None,
+    }
+}
+
+pub(super) fn v3_td<'a>(
+    site: &'a SiteContext<'a>,
+    loc: &'a LocaleRenderContext,
+    menus: &'a BTreeMap<String, crate::storage::menu::MenuViewModel>,
+    archive_entries: &'a [EntryView],
+    filters: &'a [ArchiveTaxonomyFilterBar],
+    active_term_id: Option<i64>,
+) -> TemplateRenderData<'a> {
+    TemplateRenderData {
+        site,
+        site_logo: None,
+        locale: loc,
+        menus_by_slot: menus,
+        menus_by_key: menus,
+        breadcrumbs: &[],
+        pagination: None,
+        entry: None,
+        entry_schema: None,
+        entry_body_html: None,
+        entry_has_builder_body: false,
+        adjacent_entries_global: None,
+        adjacent_entries_same_taxonomy: None,
+        related_entries: &[],
+        archive_entries,
+        archive_taxonomy_filters: filters,
+        active_term_id,
+        content_type: None,
+        term: None,
+        is_preview: false,
+        query_bridge: None,
+    }
+}
+
+#[test]
+fn v3_archive_loop_filter_bar_visibility_urls_and_single_root() {
+    let state = BuilderRenderContext {
+        declared_blocks: crate::storage::page::embedded_core_block_defs().clone(),
+        ..Default::default()
+    };
+    let (site, loc) = (v3_site(), v3_locale());
+    let (empty_menus, empty_parts) = (BTreeMap::new(), BTreeMap::new());
+    let bar = ArchiveTaxonomyFilterBar {
+        requested_taxonomy: None,
+        hide_empty: true,
+        taxonomy_key: "treatment_category".into(),
+        taxonomy_label: "Treatments".into(),
+        all_url: "/treatments".into(),
+        terms: vec![
+            PublicTermView {
+                id: 11,
+                kind: "treatment_category".into(),
+                name: "Implants".into(),
+                slug: "implants".into(),
+                url: Some("/treatment-category/implants".into()),
+            },
+            PublicTermView {
+                id: 12,
+                kind: "treatment_category".into(),
+                name: "Whitening".into(),
+                slug: "whitening".into(),
+                url: Some("/treatment-category/whitening".into()),
+            },
+        ],
+    };
+    let loop_doc = doc_in_section(
+        "s1",
+        "r1",
+        "c1",
+        vec![node(
+            "al-1",
+            "core/archive-loop",
+            json!({
+                "show_taxonomy_filter": true,
+                "filter_all_label": "<script>All</script>",
+                "filter_all_url": "/care"
+            }),
+            vec![node(
+                "li-1",
+                "core/loop-item",
+                json!({}),
+                vec![node("et-1", "core/entry-title", json!({}), vec![])],
+            )],
+        )],
+    );
+    let archive = vec![EntryView {
+        id: 1,
+        title: "Implant Care".into(),
+        slug: "implant-care".into(),
+        ..Default::default()
+    }];
+
+    let td_all = v3_td(
+        &site,
+        &loc,
+        &empty_menus,
+        &archive,
+        std::slice::from_ref(&bar),
+        None,
+    );
+    let ctx_all = v3_tpl_ctx(&empty_parts, &td_all);
+    let out_all = render_builder_with_template_context(
+        &state,
+        &loop_doc,
+        false,
+        &BTreeMap::new(),
+        &BTreeMap::new(),
+        Some(&ctx_all),
+    )
+    .unwrap();
+    assert!(out_all.html.contains("od-archive-loop-wrap"));
+    assert!(out_all.html.contains("<nav class=\"od-archive-filters "));
+    assert!(
+        out_all
+            .html
+            .contains("aria-label=\"Filter by taxonomy: Treatments\"")
+    );
+    assert!(out_all.html.contains("href=\"/care\""));
+    assert!(out_all.html.contains("&lt;script&gt;All&lt;/script&gt;"));
+    assert!(
+        out_all
+            .html
+            .contains("href=\"/treatment-category/implants\"")
+    );
+
+    let mut bad_url_doc = loop_doc.clone();
+    bad_url_doc.blocks[0].children[0].children[0].children[0]
+        .props
+        .insert("filter_all_url".into(), json!("javascript:alert(1)"));
+    let td_term = v3_td(
+        &site,
+        &loc,
+        &empty_menus,
+        &archive,
+        std::slice::from_ref(&bar),
+        Some(11),
+    );
+    let ctx_term = v3_tpl_ctx(&empty_parts, &td_term);
+    let out_term = render_builder_with_template_context(
+        &state,
+        &bad_url_doc,
+        false,
+        &BTreeMap::new(),
+        &BTreeMap::new(),
+        Some(&ctx_term),
+    )
+    .unwrap();
+    assert!(out_term.html.contains("href=\"/treatments\""));
+    assert!(!out_term.html.contains("javascript:"));
+    assert!(out_term.html.contains(
+        "bg-od-primary text-od-primary-text transition-colors\" aria-current=\"page\">Implants</a>"
+    ));
+
+    let empty_bar = ArchiveTaxonomyFilterBar {
+        terms: vec![],
+        ..bar
+    };
+    let td_empty_none = v3_td(
+        &site,
+        &loc,
+        &empty_menus,
+        &archive,
+        std::slice::from_ref(&empty_bar),
+        None,
+    );
+    let ctx_empty_none = v3_tpl_ctx(&empty_parts, &td_empty_none);
+    let out_empty_none = render_builder_with_template_context(
+        &state,
+        &loop_doc,
+        false,
+        &BTreeMap::new(),
+        &BTreeMap::new(),
+        Some(&ctx_empty_none),
+    )
+    .unwrap();
+    assert!(!out_empty_none.html.contains("od-archive-filters"));
+    assert!(!out_empty_none.html.contains("od-archive-loop-wrap"));
+
+    let td_empty_active = v3_td(
+        &site,
+        &loc,
+        &empty_menus,
+        &archive,
+        std::slice::from_ref(&empty_bar),
+        Some(11),
+    );
+    let ctx_empty_active = v3_tpl_ctx(&empty_parts, &td_empty_active);
+    let out_empty_active = render_builder_with_template_context(
+        &state,
+        &loop_doc,
+        false,
+        &BTreeMap::new(),
+        &BTreeMap::new(),
+        Some(&ctx_empty_active),
+    )
+    .unwrap();
+    assert!(out_empty_active.html.contains("od-archive-filters"));
+}
+
+#[test]
+fn v3_countdown_unit_labels_contact_select_placeholder_and_l10n() {
+    let state = BuilderRenderContext {
+        declared_blocks: crate::storage::page::embedded_core_block_defs().clone(),
+        ..Default::default()
+    };
+    let mut forms = ContactFormResults::new();
+    forms.insert(
+        "cf-v3".into(),
+        Some(ContactFormRecord {
+            id: 1,
+            slug: "consult".into(),
+            title: "Consult".into(),
+            status: "active".into(),
+            version: 1,
+            created_at: String::new(),
+            updated_at: String::new(),
+            schema: FormSchema {
+                version: 1,
+                reply_to_field: None,
+                fields: vec![
+                    FormField {
+                        key: "branch".into(),
+                        label: "Branch".into(),
+                        kind: FormKind::Select,
+                        required: true,
+                        options: Some(vec!["Q1".into()]),
+                        placeholder: Some("Pick branch".into()),
+                        default_value: None,
+                        col_span: None,
+                    },
+                    FormField {
+                        key: "care".into(),
+                        label: "Care".into(),
+                        kind: FormKind::Select,
+                        required: true,
+                        options: Some(vec!["Implant".into()]),
+                        placeholder: None,
+                        default_value: None,
+                        col_span: None,
+                    },
+                ],
+            },
+        }),
+    );
+    let doc = doc_in_section(
+        "s1",
+        "r1",
+        "c1",
+        vec![
+            node(
+                "cd-1",
+                "core/countdown",
+                json!({ "target_datetime": "2030-01-01T00:00:00Z", "days_label": "D", "hours_label": "<H>" }),
+                vec![],
+            ),
+            node(
+                "cf-v3",
+                "core/contact-form",
+                json!({ "form_id": "consult", "select_placeholder": "Choose <treatment>" }),
+                vec![],
+            ),
+        ],
+    );
+    let mut budget = RenderBudget::new();
+    budget.locale = "en".into();
+    let res = render_builder_with_budget(
+        &state,
+        &doc,
+        false,
+        &BTreeMap::new(),
+        &forms,
+        None,
+        &BTreeMap::new(),
+        false,
+        RenderAnnotationScope::None,
+        "page",
+        &mut budget,
+        BlockTemplateCache::global(),
+    )
+    .unwrap();
+    assert!(
+        res.html
+            .contains("data-od-cd-unit=\"d\">00</div><div class=\"text-xs text-od-muted\">D</div>")
+    );
+    assert!(res.html.contains(
+        "data-od-cd-unit=\"h\">00</div><div class=\"text-xs text-od-muted\">&lt;H&gt;</div>"
+    ));
+    assert!(res.html.contains(
+        "data-od-cd-unit=\"m\">00</div><div class=\"text-xs text-od-muted\">Minutes</div>"
+    ));
+    assert!(
+        res.html
+            .contains("<option value=\"\" disabled selected>Pick branch</option>")
+    );
+    assert!(
+        res.html
+            .contains("<option value=\"\" disabled selected>Choose &lt;treatment&gt;</option>")
+    );
+
+    let vi = core_l10n("vi");
+    assert_eq!(vi.archive_filter_all.as_ref(), "Tất cả");
+    assert_eq!(vi.archive_filter_nav.as_ref(), "Lọc theo phân loại");
+}

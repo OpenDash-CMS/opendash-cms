@@ -285,10 +285,10 @@ pub(super) fn render_countdown(
         )
     };
     let units = [
-        ("d", l10n.countdown_days.as_ref()),
-        ("h", l10n.countdown_hours.as_ref()),
-        ("m", l10n.countdown_minutes.as_ref()),
-        ("s", l10n.countdown_seconds.as_ref()),
+        ("d", str_prop(&node.props, "days_label", l10n.countdown_days.as_ref())),
+        ("h", str_prop(&node.props, "hours_label", l10n.countdown_hours.as_ref())),
+        ("m", str_prop(&node.props, "minutes_label", l10n.countdown_minutes.as_ref())),
+        ("s", str_prop(&node.props, "seconds_label", l10n.countdown_seconds.as_ref())),
     ]
     .into_iter()
     .map(|(k, lbl)| {

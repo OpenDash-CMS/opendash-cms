@@ -7,8 +7,13 @@ use opendash_core::{
 use serde_json::Value;
 
 use super::{
-    blocks_chrome::preview_empty_placeholder,
+    blocks_chrome::{bool_prop, preview_empty_placeholder},
     blocks_entry_field_complex::{render_complex_spec_value, render_image_markup_for_media},
+    blocks_entry_field_format::{
+        EntryFieldFormatOptions, escape_badge_with_tone, format_options_from_props,
+        render_link_with_opts, render_scalar_with_opts, wrap_group_with_affixes,
+        wrap_scalar_with_affixes,
+    },
     blocks_layout::str_prop,
     render::escape_html,
 };
@@ -31,36 +36,25 @@ pub(super) fn clamp_chars_ellipsis(text: &str, max_chars: usize) -> String {
     format!("{}…", prefix.trim_end())
 }
 
-pub(super) fn escape_text_or_badge(raw: &str, display_format: &str) -> String {
-    if display_format == "badge" {
-        format!(
-            "<span class=\"od-badge inline-block rounded-full bg-od-surface-alt px-2.5 py-0.5 text-xs font-medium\">{}</span>",
-            escape_html(raw),
-        )
-    } else {
-        format!("<span>{}</span>", escape_html(raw))
-    }
-}
-
 fn render_core_field_value(
     field_key: &str,
     display_format: &str,
+    fmt_opts: &EntryFieldFormatOptions<'_>,
     entry: &EntryView,
     in_loop: bool,
     is_preview: bool,
 ) -> Option<String> {
     match field_key {
         "title" => {
-            let txt = if in_loop {
-                clamp_chars_ellipsis(&entry.title, LOOP_TEXT_CLAMP_CHARS)
-            } else {
-                entry.title.clone()
-            };
-            (!txt.trim().is_empty()).then(|| escape_text_or_badge(&txt, display_format))
+            let txt = entry.title.trim();
+            (!txt.is_empty()).then(|| {
+                render_scalar_with_opts(&entry.title, None, display_format, in_loop, fmt_opts)
+            })
         }
         "slug" => {
             let txt = entry.slug.trim();
-            (!txt.is_empty()).then(|| escape_text_or_badge(txt, display_format))
+            (!txt.is_empty())
+                .then(|| render_scalar_with_opts(txt, None, display_format, in_loop, fmt_opts))
         }
         "url" => {
             let url = entry
@@ -73,15 +67,15 @@ fn render_core_field_value(
             } else {
                 url.to_owned()
             };
-            if display_format == "text" {
-                Some(format!("<span>{}</span>", escape_html(&lbl)))
-            } else {
-                Some(format!(
-                    "<a href=\"{}\" class=\"underline hover:text-od-primary\">{}</a>",
-                    escape_html(url),
-                    escape_html(&lbl),
-                ))
-            }
+            Some(render_link_with_opts(
+                url,
+                &lbl,
+                None,
+                "",
+                display_format,
+                fmt_opts,
+                true,
+            ))
         }
         "cover_url" => {
             if let Some(cover) = &entry.cover {
@@ -112,6 +106,7 @@ fn render_string_list_pills(
     val: Option<&Value>,
     in_loop: bool,
     display_format: &str,
+    fmt_opts: &EntryFieldFormatOptions<'_>,
 ) -> Option<String> {
     let items: Vec<String> = val
         .and_then(Value::as_array)
@@ -127,21 +122,18 @@ fn render_string_list_pills(
         return None;
     }
     if display_format == "text" {
-        return Some(format!("<span>{}</span>", escape_html(&items.join(", "))));
+        let joined = wrap_scalar_with_affixes(&items.join(", "), fmt_opts);
+        return Some(format!("<span>{}</span>", escape_html(&joined)));
     }
     let pills: Vec<String> = items
         .iter()
-        .map(|item| {
-            format!(
-                "<span class=\"od-badge inline-block rounded-full bg-od-surface-alt px-2 py-0.5 text-xs\">{}</span>",
-                escape_html(item)
-            )
-        })
+        .map(|item| escape_badge_with_tone(item, item, None, fmt_opts))
         .collect();
-    Some(format!(
+    let group = format!(
         "<span class=\"inline-flex flex-wrap gap-1\">{}</span>",
         pills.join("")
-    ))
+    );
+    Some(wrap_group_with_affixes(&group, fmt_opts))
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -150,6 +142,7 @@ pub(super) fn render_spec_value(
     val: Option<&Value>,
     richtext_override: Option<&str>,
     display_format: &str,
+    fmt_opts: &EntryFieldFormatOptions<'_>,
     entry: &EntryView,
     in_loop: bool,
     is_preview: bool,
@@ -177,16 +170,22 @@ pub(super) fn render_spec_value(
             else {
                 return Ok(None);
             };
-            let clamped = if in_loop {
-                clamp_chars_ellipsis(s, LOOP_TEXT_CLAMP_CHARS)
-            } else {
-                s.to_owned()
-            };
-            Ok(Some(escape_text_or_badge(&clamped, display_format)))
+            Ok(Some(render_scalar_with_opts(
+                s,
+                None,
+                display_format,
+                in_loop,
+                fmt_opts,
+            )))
         }
         FieldType::Select => {
             if spec.multiple {
-                Ok(render_string_list_pills(val, in_loop, display_format))
+                Ok(render_string_list_pills(
+                    val,
+                    in_loop,
+                    display_format,
+                    fmt_opts,
+                ))
             } else {
                 let Some(s) = val
                     .and_then(Value::as_str)
@@ -195,15 +194,21 @@ pub(super) fn render_spec_value(
                 else {
                     return Ok(None);
                 };
-                let clamped = if in_loop {
-                    clamp_chars_ellipsis(s, LOOP_TEXT_CLAMP_CHARS)
-                } else {
-                    s.to_owned()
-                };
-                Ok(Some(escape_text_or_badge(&clamped, display_format)))
+                Ok(Some(render_scalar_with_opts(
+                    s,
+                    None,
+                    display_format,
+                    in_loop,
+                    fmt_opts,
+                )))
             }
         }
-        FieldType::Checkbox => Ok(render_string_list_pills(val, in_loop, display_format)),
+        FieldType::Checkbox => Ok(render_string_list_pills(
+            val,
+            in_loop,
+            display_format,
+            fmt_opts,
+        )),
         FieldType::Email => {
             let Some(s) = val
                 .and_then(Value::as_str)
@@ -213,15 +218,14 @@ pub(super) fn render_spec_value(
                 return Ok(None);
             };
             let mailto = format!("mailto:{s}");
-            if display_format == "text" || !valid_safe_url(&mailto) {
-                Ok(Some(format!("<span>{}</span>", escape_html(s))))
+            let mode = if valid_safe_url(&mailto) {
+                display_format
             } else {
-                Ok(Some(format!(
-                    "<a href=\"{}\" class=\"underline hover:text-od-primary\">{}</a>",
-                    escape_html(&mailto),
-                    escape_html(s),
-                )))
-            }
+                "text"
+            };
+            Ok(Some(render_link_with_opts(
+                &mailto, s, None, "", mode, fmt_opts, true,
+            )))
         }
         FieldType::Url => {
             let Some(u) = val
@@ -236,15 +240,15 @@ pub(super) fn render_spec_value(
             } else {
                 u.to_owned()
             };
-            if display_format == "text" {
-                Ok(Some(format!("<span>{}</span>", escape_html(&label))))
-            } else {
-                Ok(Some(format!(
-                    "<a href=\"{}\" class=\"underline hover:text-od-primary\" rel=\"noopener noreferrer\">{}</a>",
-                    escape_html(u),
-                    escape_html(&label),
-                )))
-            }
+            Ok(Some(render_link_with_opts(
+                u,
+                &label,
+                None,
+                " rel=\"noopener noreferrer\"",
+                display_format,
+                fmt_opts,
+                true,
+            )))
         }
         FieldType::Link => {
             let Some(obj) = val.and_then(Value::as_object) else {
@@ -264,46 +268,49 @@ pub(super) fn render_spec_value(
                 .map(str::trim)
                 .filter(|s| !s.is_empty())
                 .unwrap_or(u);
-            if display_format == "text" {
-                Ok(Some(format!("<span>{}</span>", escape_html(label))))
-            } else if display_format == "badge" {
-                Ok(Some(format!(
-                    "<a href=\"{}\" class=\"od-badge inline-block rounded-full bg-od-surface-alt px-2.5 py-0.5 text-xs font-medium hover:underline\" rel=\"noopener noreferrer\">{}</a>",
-                    escape_html(u),
-                    escape_html(label),
-                )))
+            let attrs = if obj.get("new_tab").and_then(Value::as_bool) == Some(true) {
+                " target=\"_blank\" rel=\"noopener noreferrer\""
             } else {
-                let target = if obj.get("new_tab").and_then(Value::as_bool) == Some(true) {
-                    " target=\"_blank\" rel=\"noopener noreferrer\""
-                } else {
-                    " rel=\"noopener noreferrer\""
-                };
-                Ok(Some(format!(
-                    "<a href=\"{}\"{target} class=\"underline hover:text-od-primary\">{}</a>",
-                    escape_html(u),
-                    escape_html(label),
-                )))
-            }
+                " rel=\"noopener noreferrer\""
+            };
+            Ok(Some(render_link_with_opts(
+                u,
+                label,
+                None,
+                attrs,
+                display_format,
+                fmt_opts,
+                true,
+            )))
         }
         FieldType::Number | FieldType::Range => {
             let Some(num) = val.and_then(Value::as_f64).filter(|f| f.is_finite()) else {
                 return Ok(None);
             };
-            Ok(Some(escape_text_or_badge(
+            Ok(Some(render_scalar_with_opts(
                 &format_number_locale(num, locale),
+                None,
                 display_format,
+                in_loop,
+                fmt_opts,
             )))
         }
         FieldType::Boolean => {
             let Some(flag) = val.and_then(Value::as_bool) else {
                 return Ok(None);
             };
-            let text = if flag {
-                l10n.yes.as_ref()
+            let (raw_code, text) = if flag {
+                ("true", l10n.yes.as_ref())
             } else {
-                l10n.no.as_ref()
+                ("false", l10n.no.as_ref())
             };
-            Ok(Some(escape_text_or_badge(text, display_format)))
+            Ok(Some(render_scalar_with_opts(
+                text,
+                Some(raw_code),
+                display_format,
+                in_loop,
+                fmt_opts,
+            )))
         }
         FieldType::Date | FieldType::Datetime | FieldType::Time => {
             let Some(s) = val
@@ -321,7 +328,13 @@ pub(super) fn render_spec_value(
                 timezone,
                 locale,
             );
-            Ok(Some(escape_text_or_badge(&fmt, display_format)))
+            Ok(Some(render_scalar_with_opts(
+                &fmt,
+                None,
+                display_format,
+                in_loop,
+                fmt_opts,
+            )))
         }
         FieldType::Color => {
             let Some(s) = val
@@ -366,12 +379,13 @@ pub(super) fn render_spec_value(
             let Some(html) = clean_html else {
                 return Ok(None);
             };
-            render_sanitized_richtext_field(&html, display_format, in_loop, budget)
+            render_sanitized_richtext_field(&html, display_format, in_loop, fmt_opts, budget)
         }
         _ => render_complex_spec_value(
             spec,
             val,
             display_format,
+            fmt_opts,
             entry,
             in_loop,
             is_preview,
@@ -388,6 +402,7 @@ fn render_sanitized_richtext_field(
     html: &str,
     display_format: &str,
     in_loop: bool,
+    fmt_opts: &EntryFieldFormatOptions<'_>,
     budget: &mut RenderBudget,
 ) -> Result<Option<String>, &'static str> {
     if in_loop || display_format == "text" {
@@ -400,9 +415,11 @@ fn render_sanitized_richtext_field(
                 .as_str(),
             LOOP_TEXT_CLAMP_CHARS,
         );
-        return Ok(
-            (!clean.trim().is_empty()).then(|| format!("<span>{}</span>", escape_html(&clean)))
-        );
+        if clean.trim().is_empty() {
+            return Ok(None);
+        }
+        let formatted = wrap_scalar_with_affixes(&clean, fmt_opts);
+        return Ok(Some(format!("<span>{}</span>", escape_html(&formatted))));
     }
     let nonce = budget.richtext_nonces.register_sanitized(html.to_owned())?;
     Ok(Some(format!("<div class=\"od-prose\">{nonce}</div>")))
@@ -432,8 +449,11 @@ pub(super) fn render_entry_field(
         .map(str::trim)
         .unwrap_or("");
     let display_format = str_prop(&node.props, "display_format", "auto");
+    let _hide_if_empty = bool_prop(&node.props, "hide_if_empty", true);
+    let fmt_opts = format_options_from_props(&node.props);
     let locale = budget.locale.clone();
     let l10n = core_l10n(&locale);
+    let mut suppress_fallback = false;
 
     let (label_text, value_html): (String, Option<String>) =
         if matches!(field_key, "title" | "slug" | "url" | "cover_url") {
@@ -444,7 +464,14 @@ pub(super) fn render_entry_field(
             };
             (
                 lbl,
-                render_core_field_value(field_key, display_format, entry, in_loop, is_preview),
+                render_core_field_value(
+                    field_key,
+                    display_format,
+                    &fmt_opts,
+                    entry,
+                    in_loop,
+                    is_preview,
+                ),
             )
         } else if let Some(eff) = schema {
             let Some(fe) = eff.effective_fields.get(field_key) else {
@@ -457,6 +484,11 @@ pub(super) fn render_entry_field(
             {
                 return Ok(preview_empty_placeholder("Entry Field", is_preview));
             }
+            suppress_fallback = fe.definition.is_ui_only()
+                || matches!(
+                    fe.definition.field_type,
+                    FieldType::Secret | FieldType::Spacing
+                );
             let lbl = if !custom_label.is_empty() {
                 custom_label.to_owned()
             } else {
@@ -468,6 +500,7 @@ pub(super) fn render_entry_field(
                 entry.fields.get(field_key),
                 rt_html,
                 display_format,
+                &fmt_opts,
                 entry,
                 in_loop,
                 is_preview,
@@ -491,7 +524,13 @@ pub(super) fn render_entry_field(
                     .map(|f| f.label.clone())
                     .unwrap_or_else(|| field_key.to_owned())
             };
-            let html = render_sanitized_richtext_field(rt_html, display_format, in_loop, budget)?;
+            let html = render_sanitized_richtext_field(
+                rt_html,
+                display_format,
+                in_loop,
+                &fmt_opts,
+                budget,
+            )?;
             (lbl, html)
         } else {
             let fv = entry.field_list.iter().find(|f| f.key == field_key);
@@ -503,20 +542,19 @@ pub(super) fn render_entry_field(
             };
             let html = fv.and_then(|f| {
                 let txt = f.text.trim();
-                (!txt.is_empty()).then(|| {
-                    let s = if in_loop {
-                        clamp_chars_ellipsis(txt, LOOP_TEXT_CLAMP_CHARS)
-                    } else {
-                        txt.to_owned()
-                    };
-                    escape_text_or_badge(&s, display_format)
-                })
+                (!txt.is_empty())
+                    .then(|| render_scalar_with_opts(txt, None, display_format, in_loop, &fmt_opts))
             });
             (lbl, html)
         };
 
-    let Some(val_html) = value_html else {
-        return Ok(preview_empty_placeholder("Entry Field", is_preview));
+    let val_html = match value_html {
+        Some(v) => v,
+        None if !suppress_fallback && !fmt_opts.fallback.is_empty() => format!(
+            "<span class=\"text-od-muted\">{}</span>",
+            escape_html(fmt_opts.fallback)
+        ),
+        None => return Ok(preview_empty_placeholder("Entry Field", is_preview)),
     };
     let out = match label_mode {
         "hide" => format!("<div class=\"od-entry-field\">{val_html}</div>"),

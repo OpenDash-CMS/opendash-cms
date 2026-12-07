@@ -37523,6 +37523,66 @@ msgstr "Nhà cung cấp đang tắt"
 msgid "Top-level"
 msgstr "Cấp cao nhất"
 
+msgid "Filter by taxonomy"
+msgstr "Lọc theo phân loại"
+
+msgid "Show Taxonomy Filter Bar"
+msgstr "Hiện thanh lọc phân loại"
+
+msgid "Leave blank to detect automatically from the current archive or taxonomy route."
+msgstr "Để trống để tự động nhận diện theo trang lưu trữ hoặc phân loại hiện tại."
+
+msgid "All Filter Label"
+msgstr "Nhãn nút Tất cả"
+
+msgid "All Filter URL"
+msgstr "URL nút Tất cả"
+
+msgid "/treatments"
+msgstr "/treatments"
+
+msgid "Hide Empty Terms"
+msgstr "Ẩn mục trống"
+
+msgid "Default Select Placeholder"
+msgstr "Placeholder mặc định cho Select"
+
+msgid "Days Unit Label"
+msgstr "Nhãn đơn vị Ngày"
+
+msgid "Hours Unit Label"
+msgstr "Nhãn đơn vị Giờ"
+
+msgid "Minutes Unit Label"
+msgstr "Nhãn đơn vị Phút"
+
+msgid "Seconds Unit Label"
+msgstr "Nhãn đơn vị Giây"
+
+msgid "Badge Tone"
+msgstr "Màu sắc nhãn"
+
+msgid "Danger"
+msgstr "Nguy hiểm"
+
+msgid "Badge Tone Value Map"
+msgstr "Ánh xạ màu nhãn theo giá trị"
+
+msgid "Optional comma- or newline-separated rules (`value:tone`, tones: neutral, primary, contrast, success, warning, danger)."
+msgstr "Quy tắc tùy chọn cách nhau bằng dấu phẩy hoặc xuống dòng (`giá_trị:màu`, hỗ trợ: neutral, primary, contrast, success, warning, danger)."
+
+msgid "V:success, GF:warning, Spicy:danger"
+msgstr "V:success, GF:warning, Spicy:danger"
+
+msgid "Value Prefix"
+msgstr "Tiền tố giá trị"
+
+msgid "Value Suffix"
+msgstr "Hậu tố giá trị"
+
+msgid "Empty Fallback Text"
+msgstr "Văn bản thay thế khi trống"
+
 msgctxt "shell.contact"
 msgid "Contact forms"
 msgstr "Biểu mẫu liên hệ"

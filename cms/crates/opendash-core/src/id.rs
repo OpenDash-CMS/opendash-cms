@@ -50,7 +50,7 @@ pub fn valid_lowercase_locale_code(value: &str) -> bool {
     valid_bcp47_tag(value) && !value.bytes().any(|b| b.is_ascii_uppercase())
 }
 
-/// Single source of truth for the 26 reserved system path prefixes across core,
+/// Single source of truth for the 25 reserved system path prefixes across core,
 /// routing, and manual redirects.
 pub const RESERVED_SYSTEM_ROOTS: &[&str] = &[
     "admin",
@@ -74,7 +74,6 @@ pub const RESERVED_SYSTEM_ROOTS: &[&str] = &[
     "sitemap.xml",
     "sitemaps",
     "static",
-    "studio",
     "taxonomy",
     "theme",
     "themes",
@@ -101,7 +100,9 @@ pub fn valid_content_language_code(raw: &str) -> Result<(String, String), &'stat
         );
     }
     let code = raw.to_ascii_lowercase();
-    if matches!(code.as_str(), "multilingual" | "orphans") || is_reserved_namespace_key(&code) {
+    if matches!(code.as_str(), "multilingual" | "orphans" | "studio")
+        || is_reserved_namespace_key(&code)
+    {
         return Err("Mã ngôn ngữ trùng với tiền tố hệ thống được bảo vệ.");
     }
     Ok((code, raw.to_owned()))
@@ -475,6 +476,7 @@ mod tests {
             " en",
             "multilingual",
             "orphans",
+            "studio",
             "admin",
             "API",
             "posts",
@@ -483,6 +485,10 @@ mod tests {
         ] {
             assert!(valid_content_language_code(bad).is_err(), "{bad}");
         }
+        assert_eq!(RESERVED_SYSTEM_ROOTS.len(), 25);
+        assert!(!is_reserved_system_root("studio"));
+        assert!(!is_reserved_namespace_key("studio"));
+        assert!(valid_kebab_segment_with_limit("studio", 64));
         assert!(valid_menu_key("primary"));
         assert!(valid_menu_key("footer-nav_1"));
         assert!(!valid_menu_key("-bad"));

@@ -218,7 +218,7 @@ fn render_loop_subtree_node(
 }
 
 #[allow(clippy::too_many_arguments)]
-fn render_loop_item_iterations(
+pub(super) fn render_loop_item_iterations(
     loop_item: &BlockNode,
     entries: &[EntryView],
     entry_schema: Option<&EffectiveContentSchema>,
@@ -438,36 +438,18 @@ pub(super) fn render_loop_container_block(
     let td = context.and_then(|c| c.template_data);
 
     match node.block_id.as_str() {
-        "core/archive-loop" => {
-            let entries = td.map(|d| d.archive_entries).unwrap_or(&[]);
-            let capped = &entries[..entries.len().min(24)];
-            if capped.is_empty() {
-                let empty_msg = str_prop(&node.props, "empty_message", l10n.empty_content.as_ref());
-                return Ok(Some(format!(
-                    "<div class=\"od-archive-loop\"><p class=\"od-archive-empty text-sm text-od-muted\">{}</p></div>",
-                    escape_html(empty_msg),
-                )));
-            }
-            let cards = render_loop_item_iterations(
-                loop_item,
-                capped,
-                None,
-                state,
-                scope,
-                is_preview,
-                allow_editable,
-                cache,
-                budget,
-                context,
-                diagnostics,
-            )?;
-            let mut grid_cls = vec!["od-archive-loop".to_owned()];
-            grid_cls.extend(grid_cols_classes(&node.props, 3, 6));
-            Ok(Some(format!(
-                "<div class=\"{}\" style=\"gap:var(--od-loop-gap,24px);grid-template-columns:repeat(var(--od-loop-cols,3),minmax(0,1fr));\">{cards}</div>",
-                grid_cls.join(" "),
-            )))
-        }
+        "core/archive-loop" => super::blocks_archive_filters::render_archive_loop_block(
+            node,
+            loop_item,
+            state,
+            scope,
+            context,
+            is_preview,
+            allow_editable,
+            cache,
+            budget,
+            diagnostics,
+        ),
         "core/entry-related" => {
             let limit = usize::try_from(
                 node.props
