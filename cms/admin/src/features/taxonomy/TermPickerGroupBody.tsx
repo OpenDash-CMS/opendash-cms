@@ -2,7 +2,13 @@ import { metadataLabel } from '../../i18n/metadata.ts';
 import React from 'react';
 import type { TaxonomyDefinition, TaxonomyTerm } from '../../api/taxonomy.ts';
 import type { TermPickerStyle } from '../../fields/types.ts';
+import {
+  ADMIN_CHECKBOX_CLASS,
+  ADMIN_CONTROL_CLASS,
+  AdminButton,
+} from '../../components/AdminPrimitives.tsx';
 import { __, _x } from '../../i18n/index.tsx';
+
 export interface TermPickerGroupItem {
   kind: string;
   title: string;
@@ -58,7 +64,9 @@ export const TermPickerGroupBody: React.FC<TermPickerGroupBodyProps> = ({
     style !== 'auto'
       ? style
       : selectionMode === 'single'
-        ? (group.hierarchical ? 'radio' : 'select')
+        ? group.hierarchical
+          ? 'radio'
+          : 'select'
         : group.kind === 'tag'
           ? 'tags'
           : 'checklist';
@@ -70,12 +78,12 @@ export const TermPickerGroupBody: React.FC<TermPickerGroupBodyProps> = ({
       {group.terms.length > 5 && effectiveStyle !== 'select' && (
         <input
           type="search"
-          aria-label={__("Search in {{value1}}", { value1: group.title })}
+          aria-label={__('Search in {{value1}}', { value1: group.title })}
           value={searchQuery}
           onChange={e => onSearchChange(e.target.value)}
-          placeholder={__("Search {{value1}}...", { value1: group.title.toLowerCase() })}
+          placeholder={__('Search {{value1}}...', { value1: group.title.toLowerCase() })}
           disabled={disabled}
-          className="h-8 w-full min-w-0 rounded-md border border-zinc-300 bg-white px-2.5 text-xs text-zinc-900 placeholder:text-zinc-400 focus-visible:outline-2 focus-visible:outline-od-accent disabled:opacity-50"
+          className={`${ADMIN_CONTROL_CLASS} !h-8 text-xs`}
         />
       )}
 
@@ -88,15 +96,16 @@ export const TermPickerGroupBody: React.FC<TermPickerGroupBodyProps> = ({
                 className="inline-flex items-center gap-1 rounded-full bg-od-accent-soft px-2.5 py-0.5 text-xs font-medium text-od-accent-ink"
               >
                 {term.name}
-                <button
-                  type="button"
-                  aria-label={__("Remove {{value1}}", { value1: term.name })}
+                <AdminButton
+                  variant="ghost"
+                  size="sm"
+                  aria-label={__('Remove {{value1}}', { value1: term.name })}
                   disabled={disabled}
-                  className="rounded-full px-0.5 font-bold hover:bg-white/60 disabled:opacity-50"
+                  className="h-5 rounded-full px-1 font-bold hover:bg-white/60"
                   onClick={() => onToggleTerm(term.id, false)}
                 >
                   ×
-                </button>
+                </AdminButton>
               </span>
             ))}
           </div>
@@ -107,11 +116,7 @@ export const TermPickerGroupBody: React.FC<TermPickerGroupBodyProps> = ({
           aria-label={metadataLabel(group, 'title', group.title)}
           data-testid={`term-select-${group.kind}`}
           disabled={disabled || loading || hasError}
-          value={
-            selectionMode === 'single'
-              ? (currentSingleId ? String(currentSingleId) : '')
-              : ''
-          }
+          value={selectionMode === 'single' ? (currentSingleId ? String(currentSingleId) : '') : ''}
           onChange={e => {
             const raw = e.target.value;
             if (selectionMode === 'single') {
@@ -120,15 +125,15 @@ export const TermPickerGroupBody: React.FC<TermPickerGroupBodyProps> = ({
               onToggleTerm(Number(raw), true);
             }
           }}
-          className="h-9 w-full rounded-md border border-zinc-300 bg-white px-2.5 text-sm text-zinc-900 focus-visible:outline-2 focus-visible:outline-od-accent disabled:opacity-50"
+          className={ADMIN_CONTROL_CLASS}
         >
           <option value="">
-            {selectionMode === 'single' ? __("— None —") : __("+ Choose term to add…")}
+            {selectionMode === 'single' ? __('— None —') : __('+ Choose term to add…')}
           </option>
           {group.terms.map(({ term, depth }) => (
             <option key={term.id} value={String(term.id)}>
               {depth > 0 ? `${'— '.repeat(Math.min(depth, 8))}${term.name}` : term.name}
-              {selectionMode === 'multiple' && selected.has(term.id) ? ` (${__("selected")})` : ''}
+              {selectionMode === 'multiple' && selected.has(term.id) ? ` (${__('selected')})` : ''}
             </option>
           ))}
         </select>
@@ -137,14 +142,15 @@ export const TermPickerGroupBody: React.FC<TermPickerGroupBodyProps> = ({
       {effectiveStyle === 'radio' && (
         <div className="space-y-1.5" data-testid={`term-radio-${group.kind}`}>
           {!settings?.required_on_publish && currentSingleId !== null && (
-            <button
-              type="button"
+            <AdminButton
+              variant="ghost"
+              size="sm"
               disabled={disabled}
               onClick={() => onSelectExclusiveTerm(group.kind, null)}
-              className="text-xs text-od-accent hover:underline disabled:opacity-50"
+              className="h-6 px-1.5 text-xs text-od-accent hover:bg-od-accent-soft/40 hover:text-od-accent"
             >
-              {__("Clear selection")}
-            </button>
+              {__('Clear selection')}
+            </AdminButton>
           )}
           <div className="max-h-52 space-y-1 overflow-y-auto pr-1">
             {visible.map(({ term, depth }) => (
@@ -158,12 +164,9 @@ export const TermPickerGroupBody: React.FC<TermPickerGroupBodyProps> = ({
                   checked={selected.has(term.id)}
                   disabled={disabled || loading || hasError}
                   onChange={() => onSelectExclusiveTerm(group.kind, term.id)}
-                  className="shrink-0 accent-od-accent"
+                  className={ADMIN_CHECKBOX_CLASS}
                 />
-                <span
-                  className="min-w-0 break-words"
-                  style={{ paddingLeft: `${Math.min(depth, 8) * 10}px` }}
-                >
+                <span className="min-w-0 break-words" style={{ paddingLeft: `${Math.min(depth, 8) * 10}px` }}>
                   {term.name}
                 </span>
               </label>
@@ -192,7 +195,7 @@ export const TermPickerGroupBody: React.FC<TermPickerGroupBodyProps> = ({
                   <input
                     type={selectionMode === 'single' ? 'radio' : 'checkbox'}
                     name={selectionMode === 'single' ? `term-picker-single-${group.kind}` : undefined}
-                    className="shrink-0"
+                    className={ADMIN_CHECKBOX_CLASS}
                     checked={isChecked}
                     onChange={e => {
                       if (selectionMode === 'single') {
@@ -203,31 +206,29 @@ export const TermPickerGroupBody: React.FC<TermPickerGroupBodyProps> = ({
                     }}
                     disabled={isDisabled}
                   />
-                  <span
-                    className="min-w-0 break-words"
-                    style={{ paddingLeft: `${Math.min(depth, 8) * 10}px` }}
-                  >
+                  <span className="min-w-0 break-words" style={{ paddingLeft: `${Math.min(depth, 8) * 10}px` }}>
                     {term.name}
                   </span>
                 </label>
                 {group.kind === 'category' && isChecked && onPrimaryCategoryChange && (
-                  <button
-                    type="button"
+                  <AdminButton
+                    variant="secondary"
+                    size="sm"
                     data-testid={`set-primary-term-${term.id}`}
                     aria-pressed={primaryCategoryTermId === term.id}
                     disabled={disabled || loading || hasError}
                     onClick={() => onPrimaryCategoryChange(term.id)}
-                    className="shrink-0 rounded-md border border-zinc-200 px-2 py-0.5 text-[11px] font-medium text-od-accent hover:bg-od-accent-soft disabled:opacity-50"
+                    className="h-6 shrink-0 px-2 text-[11px] text-od-accent"
                   >
-                    {primaryCategoryTermId === term.id ? _x("Primary", "feature.taxonomy") : __("Set as primary")}
-                  </button>
+                    {primaryCategoryTermId === term.id ? _x('Primary', 'feature.taxonomy') : __('Set as primary')}
+                  </AdminButton>
                 )}
               </div>
             );
           })}
           {!loading && visible.length === 0 && (
             <p className="py-1 text-xs text-zinc-500">
-              {searchQuery ? _x("No matching items.", "feature.taxonomy") : __("No items yet.")}
+              {searchQuery ? _x('No matching items.', 'feature.taxonomy') : __('No items yet.')}
             </p>
           )}
         </div>
@@ -235,15 +236,16 @@ export const TermPickerGroupBody: React.FC<TermPickerGroupBodyProps> = ({
 
       {canInlineCreate && onOpenInlineCreate && (
         <div className="border-t border-zinc-100 pt-2">
-          <button
-            type="button"
+          <AdminButton
+            variant="ghost"
+            size="sm"
             disabled={disabled || loading}
             data-testid={`inline-add-term-${group.kind}`}
             onClick={onOpenInlineCreate}
-            className="text-xs font-medium text-od-accent hover:underline disabled:opacity-50"
+            className="h-7 px-1.5 text-xs text-od-accent hover:bg-od-accent-soft/40 hover:text-od-accent"
           >
-            {__("+ Add {{value1}}", { value1: group.title })}
-          </button>
+            {__('+ Add {{value1}}', { value1: group.title })}
+          </AdminButton>
         </div>
       )}
     </div>
