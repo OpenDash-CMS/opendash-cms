@@ -103,15 +103,17 @@ fn resolve_regular_feed_file_sync(
     segments: &[&str],
     max_bytes: u64,
 ) -> Option<(PathBuf, u64, u128)> {
-    let updates_dir = site_root.join("updates");
-    let feed_root = updates_dir.join("v1");
-    for ancestor in [&updates_dir, &feed_root] {
-        crate::secrets::ensure_no_reparse_or_symlink(ancestor).ok()?;
-        let meta = std::fs::symlink_metadata(ancestor).ok()?;
-        if meta.file_type().is_symlink() || !meta.file_type().is_dir() {
-            return None;
-        }
+    if opendash_engine::hub::is_public_feed_disabled_by_env() {
+        return None;
     }
+    let updates_dir = site_root.join("updates");
+    let base_feed_dir = updates_dir.join("v1");
+    crate::secrets::ensure_no_reparse_or_symlink(&updates_dir).ok()?;
+    let meta = std::fs::symlink_metadata(&updates_dir).ok()?;
+    if meta.file_type().is_symlink() || !meta.file_type().is_dir() {
+        return None;
+    }
+    let feed_root = opendash_engine::hub::resolve_public_feed_root(&base_feed_dir)?;
 
     let mut cur = feed_root;
     for (idx, seg) in segments.iter().enumerate() {

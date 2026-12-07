@@ -6,6 +6,24 @@
       {% if subtitle %}<p>{{ subtitle }}</p>{% endif %}
     </div>
 
+    {% set core_releases = od_query("core_release", limit=1, sort="id_desc") %}
+    {% if core_releases %}
+      {% set latest_release = core_releases[0] %}
+      <div class="odc-card" style="margin-bottom:24px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;padding:16px 20px;">
+        <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+          <span class="odc-badge odc-badge-accent">{{ __("Latest Release", "opendashcms-theme") }}</span>
+          {% if latest_release.fields.release_version %}
+            <strong class="odc-mono" style="font-size:15px;">v{{ latest_release.fields.release_version }}</strong>
+          {% endif %}
+          {% if latest_release.fields.security_advisory %}
+            <span class="odc-badge">{{ __("Security Advisory", "opendashcms-theme") }}</span>
+          {% endif %}
+          <span style="font-size:14px;color:var(--odc-muted);">{{ latest_release.title }}</span>
+        </div>
+        <a class="odc-btn odc-btn-outline" href="/releases">{{ __("All Releases", "opendashcms-theme") }}</a>
+      </div>
+    {% endif %}
+
     {% if platforms %}
       <div class="odc-grid-3" style="margin-bottom:32px;">
         {% for item in platforms %}

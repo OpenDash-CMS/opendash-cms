@@ -28,6 +28,7 @@ async fn s04_editor_context(db: &SqlitePool) -> SessionContext {
             role: auth::Role::Editor,
             email: None,
             totp_enabled: false,
+            hub_mode_enabled: false,
         },
         session_id: "sess_s04".to_owned(),
         mfa_setup_only: false,

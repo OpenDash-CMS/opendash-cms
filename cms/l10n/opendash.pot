@@ -37799,3 +37799,267 @@ msgstr ""
 
 msgid "{{count}}m ago"
 msgstr ""
+
+msgid "14 days"
+msgstr ""
+
+msgid "30 days"
+msgstr ""
+
+msgid "7 days"
+msgstr ""
+
+msgid "Auto-detect"
+msgstr ""
+
+msgid "Browser Ed25519 Key (.pk8)"
+msgstr ""
+
+msgid "Choose Cloud ZIP"
+msgstr ""
+
+msgid "Choose Release ZIP"
+msgstr ""
+
+msgid "Clean up unused ZIPs"
+msgstr ""
+
+msgid "Cloud Library V1 Feed"
+msgstr ""
+
+msgid "Cloud Template ZIP exceeds the 52 MiB upload limit."
+msgstr ""
+
+msgid "Cloud Templates"
+msgstr ""
+
+msgid "Core Releases"
+msgstr ""
+
+msgid "Core {{version}}"
+msgstr ""
+
+msgid "Could not clean up Hub Vault."
+msgstr ""
+
+msgid "Could not import Cloud Template ZIP."
+msgstr ""
+
+msgid "Could not load Hub Publisher status."
+msgstr ""
+
+msgid "Could not prepare Official Updates feed candidate."
+msgstr ""
+
+msgid "Could not publish signed Updates Feed."
+msgstr ""
+
+msgid "Could not roll back Hub feed."
+msgstr ""
+
+msgid "Could not synchronize Cloud Library feed."
+msgstr ""
+
+msgid "Could not upload release ZIP to Hub Vault."
+msgstr ""
+
+msgid "Could not verify and publish Updates feed."
+msgstr ""
+
+msgid "Direct root"
+msgstr ""
+
+msgid "Download index JSON, sign offline, then paste the index.json.sig payload below."
+msgstr ""
+
+msgid "Download index.json"
+msgstr ""
+
+msgid "Expires: {{date}}"
+msgstr ""
+
+msgid "Expiring < 72h"
+msgstr ""
+
+msgid "Failed to sign index JSON."
+msgstr ""
+
+msgid "Feed validity window"
+msgstr ""
+
+msgid "Generation: {{gen}} · Items: {{count}}"
+msgstr ""
+
+msgid "Hub Publisher is only available when Official Hub mode is enabled."
+msgstr ""
+
+msgid "Hub Publisher operation failed."
+msgstr ""
+
+msgid "Hub Publisher"
+msgstr ""
+
+msgid "Hub publisher"
+msgstr ""
+
+msgid "Import Draft"
+msgstr ""
+
+msgid "Import Studio Cloud Template ZIP (saved as Draft)"
+msgstr ""
+
+msgid "Imported draft Cloud Template \"{{title}}\" ({{imported}} new media, {{reused}} reused)."
+msgstr ""
+
+msgid "Imported slug: {{slug}}"
+msgstr ""
+
+msgid "Invalid signature JSON payload."
+msgstr ""
+
+msgid "Kind"
+msgstr ""
+
+msgid "Loaded previous Updates feed candidate at monotonic sequence #{{seq}}. Sign locally to publish."
+msgstr ""
+
+msgid "Loading Hub Publisher telemetry..."
+msgstr ""
+
+msgid "Manage"
+msgstr ""
+
+msgid "No packages in this release index."
+msgstr ""
+
+msgid "Official OpenDash Hub"
+msgstr ""
+
+msgid "Official Updates V1 Feed"
+msgstr ""
+
+msgid "Offline Signature JSON (.sig)"
+msgstr ""
+
+msgid "Open draft"
+msgstr ""
+
+msgid "PKCS#8 Private Key (.pk8)"
+msgstr ""
+
+msgid "Package ID"
+msgstr ""
+
+msgid "Package ZIP exceeds upload limit (64 MiB themes, 5 MiB plugins)."
+msgstr ""
+
+msgid "Package kind"
+msgstr ""
+
+msgid "Paste UpdatesIndexSignatureV1 JSON here"
+msgstr ""
+
+msgid "Plugin (v4 .zip)"
+msgstr ""
+
+msgid "Plugin Packages"
+msgstr ""
+
+msgid "Prepare & Sign Updates"
+msgstr ""
+
+msgid "Prepare Rollback"
+msgstr ""
+
+msgid "Publish Cloud Library templates, upload Theme/Plugin release ZIPs to private Hub Vault, and sign Updates V1 feeds locally via browser WebCrypto Ed25519."
+msgstr ""
+
+msgid "Published signed Updates Feed sequence #{{seq}} ({{gen}}, {{count}} packages)."
+msgstr ""
+
+msgid "Refresh status"
+msgstr ""
+
+msgid "Rollback"
+msgstr ""
+
+msgid "Rolled back Cloud Library feed to generation {{gen}}."
+msgstr ""
+
+msgid "Select ed25519.pk8"
+msgstr ""
+
+msgid "Select your local ed25519.pk8 private key file first."
+msgstr ""
+
+msgid "Sequence #{{seq}} · Packages: {{count}} · Expires: {{date}}"
+msgstr ""
+
+msgid "Sequence #{{seq}}"
+msgstr ""
+
+msgid "Sign & Publish Updates Feed"
+msgstr ""
+
+msgid "Sign Locally & Publish"
+msgstr ""
+
+msgid "Signing Key ID"
+msgstr ""
+
+msgid "Skipped unpublished or missing vault packages"
+msgstr ""
+
+msgid "Stored {{kind}} release {{id}} v{{ver}} in Hub Vault."
+msgstr ""
+
+msgid "Sync Cloud Feed"
+msgstr ""
+
+msgid "Synced Cloud Library feed ({{gen}}): {{count}} published templates."
+msgstr ""
+
+msgid "Template portability warnings"
+msgstr ""
+
+msgid "Theme (.zip)"
+msgstr ""
+
+msgid "Theme Packages"
+msgstr ""
+
+msgid "Unpublished"
+msgstr ""
+
+msgid "Updates signing mode"
+msgstr ""
+
+msgid "Upload & Validate"
+msgstr ""
+
+msgid "Upload Theme / Plugin Release ZIP to Hub Vault"
+msgstr ""
+
+msgid "Vault cleanup removed {{zips}} unused ZIPs and {{gens}} old generations ({{bytes}} freed)."
+msgstr ""
+
+msgid "Vault: {{count}} ZIPs ({{size}}) · Unreferenced: {{orphan}}"
+msgstr ""
+
+msgid "Verify & Publish Feed"
+msgstr ""
+
+msgid "WebCrypto Ed25519 is unsupported in this browser context. Switched to Offline Signature JSON."
+msgstr ""
+
+msgid "Your ed25519.pk8 private key never leaves your browser. WebCrypto signs the exact feed JSON locally."
+msgstr ""
+
+msgid "{{id}} v{{version}} · sha256: {{sha}}…"
+msgstr ""
+
+msgid "{{kb}} KB"
+msgstr ""
+
+msgid "{{slug}}: {{reason}}"
+msgstr ""

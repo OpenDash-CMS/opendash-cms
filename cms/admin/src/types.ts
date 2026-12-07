@@ -11,6 +11,7 @@ export interface AuthUser {
   role: Role;
   email?: string | null;
   totp_enabled?: boolean;
+  hub_mode_enabled?: boolean;
 }
 
 export interface AuthResponse {
@@ -21,6 +22,7 @@ export interface AuthResponse {
   unfiltered_html_policy?: UnfilteredHtmlPolicy;
   totp_setup_required?: boolean;
   mfa_required?: boolean;
+  hub_mode_enabled?: boolean;
 }
 
 export interface LoginMfaChallengeResponse {

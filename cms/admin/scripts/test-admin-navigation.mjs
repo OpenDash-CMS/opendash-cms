@@ -706,3 +706,15 @@ test('P1-B shell header meta, breadcrumbs, plugin-page selection, and command pa
   assert.ok(editorItems.some(i => i.hash === '#/options/brand'));
   assert.equal(resolveActiveParentId({ route: parseAdminRoute('#/contact'), isAdmin: true, activeOptionsPageMeta: null, pluginPages: [] }), 'contact');
 });
+
+test('Hub publisher navigation is hidden by default and exposed when hubMode is active', () => {
+  const defaultTree = buildMenuTree([], true, {}, [], [], false);
+  const toolsDefault = defaultTree.find(item => item.id === 'tools');
+  assert.equal(toolsDefault.children.some(c => c.hash === '#/tools/hub-publisher'), false);
+
+  const hubTree = buildMenuTree([], true, {}, [], [], true);
+  const toolsHub = hubTree.find(item => item.id === 'tools');
+  assert.equal(toolsHub.children.some(c => c.hash === '#/tools/hub-publisher'), true);
+  assert.equal(getSiteToolMenuId(parseAdminRoute('#/tools/hub-publisher')), 'tools');
+  assert.equal(getAdminSubLabel('hub-publisher', s => s, s => s), 'Hub publisher');
+});

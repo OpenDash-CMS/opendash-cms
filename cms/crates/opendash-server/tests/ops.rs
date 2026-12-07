@@ -28,6 +28,10 @@ mod contact_sheets_backup_restore;
 mod current_packages;
 #[path = "ops/email_provider_backup_restore.rs"]
 mod email_provider_backup_restore;
+#[path = "ops/hub_publisher.rs"]
+mod hub_publisher;
+#[path = "ops/hub_publisher_support.rs"]
+mod hub_publisher_support;
 #[path = "ops/legacy_theme_assets.rs"]
 mod legacy_theme_assets;
 #[path = "ops/macos_jetsam_stress.rs"]

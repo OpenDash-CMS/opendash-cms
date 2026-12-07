@@ -26,6 +26,7 @@ async fn fixture(db: &SqlitePool) -> SessionContext {
             role: Role::Admin,
             email: None,
             totp_enabled: false,
+            hub_mode_enabled: false,
         },
         session_id: "sess_tax".to_string(),
         mfa_setup_only: false,

@@ -70,6 +70,7 @@ async fn s02_admin_context(db: &SqlitePool) -> SessionContext {
             role: auth::Role::Admin,
             email: None,
             totp_enabled: false,
+            hub_mode_enabled: false,
         },
         session_id: "sess_s02".to_owned(),
         mfa_setup_only: false,

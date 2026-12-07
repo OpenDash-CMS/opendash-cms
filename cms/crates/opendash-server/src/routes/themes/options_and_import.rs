@@ -197,6 +197,11 @@ pub async fn theme_activate(
                     *content_registry.write().await =
                         crate::storage::content::load_content_type_catalog(&db).await?;
                     plugins.invalidate_active_theme_cache().await;
+                    coordinator.store_active_theme_is_hub(
+                        crate::cache::SiteCacheEpoch::global().current(),
+                        selection.theme_id.as_deref()
+                            == Some(opendash_core::hub::OPENDASHCMS_THEME_ID),
+                    );
                     if !recovery.is_safe_mode() {
                         if let Some((theme_id, rev_id, sel_ver, runtime_manifest)) =
                             plugins.active_theme_manifest().await

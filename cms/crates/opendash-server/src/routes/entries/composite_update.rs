@@ -127,5 +127,11 @@ pub async fn entry_composite_update(
         dispatch_depth: 0,
         lease,
     });
+    if type_key == "cloud_template"
+        && (before_status.as_deref() == Some("published")
+            || result.entry.publication_status == "published")
+    {
+        hooks.notify_cloud_feed_dirty();
+    }
     Ok(([(header::ETAG, etag(result.entry.version))], Json(result)).into_response())
 }

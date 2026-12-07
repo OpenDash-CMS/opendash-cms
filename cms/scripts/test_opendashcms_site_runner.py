@@ -39,7 +39,9 @@ class OpendashCmsSiteRunnerTests(unittest.TestCase):
         self.assertEqual(len(data['docs']['sections']), 6)
         self.assertEqual(sum(d['status'] == 'published' for d in data['docs']['docs']), 6)
         self.assertEqual(sum(d['status'] == 'draft' for d in data['docs']['docs']), 1)
-        self.assertEqual(sum(i['status'] == 'published' for i in data['showcase']['items']), 6)
+        self.assertEqual(sum(i['status'] == 'published' for i in data['hub_catalog']['theme_packages']), 2)
+        self.assertEqual(sum(i['status'] == 'published' for i in data['hub_catalog']['plugin_packages']), 2)
+        self.assertEqual(sum(i['status'] == 'published' for i in data['hub_catalog']['releases']), 2)
         self.assertEqual(sum(p['status'] == 'published' for p in data['posts']['posts']), 5)
 
         from opendashcms_site import fixtures
