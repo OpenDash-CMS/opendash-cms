@@ -205,8 +205,11 @@ export const FieldGroupEditorPage: React.FC<FieldGroupEditorPageProps> = ({
     if (firstPath && typeof window !== 'undefined') {
       const targetUid = rowUids[Number(firstPath.split('.')[0])];
       window.requestAnimationFrame(() => {
-        const sel = targetUid ? `[data-field-card-uid="${CSS.escape(targetUid)}"]` : `[data-field-path="${CSS.escape(firstPath)}"]`;
-        document.querySelector(sel)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        window.requestAnimationFrame(() => {
+          const targetEl = document.querySelector(`[data-field-path="${CSS.escape(firstPath)}"]`)
+            ?? (targetUid ? document.querySelector(`[data-field-card-uid="${CSS.escape(targetUid)}"]`) : null);
+          targetEl?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        });
       });
     }
   };

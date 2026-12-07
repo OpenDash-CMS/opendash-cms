@@ -11,6 +11,7 @@ const result = await build({
   stdin: {
     contents: `export { FieldAdvancedSettings } from './FieldAdvancedSettings.tsx';
       export { FieldChoicesEditor } from './FieldChoicesEditor.tsx';
+      export { FieldSpecEditorCard } from './FieldSpecEditorCard.tsx';
       export { LocationChoicePicker } from './LocationValuePicker.tsx';
       export { UnifiedFieldForm } from '../../fields/UnifiedFieldForm.tsx';
       export { FieldVariantContext } from '../../fields/fieldControlTheme.ts';
@@ -42,6 +43,7 @@ new Function('require', 'module', 'exports', result.outputFiles[0].text)(createR
 const {
   FieldAdvancedSettings,
   FieldChoicesEditor,
+  FieldSpecEditorCard,
   LocationChoicePicker,
   UnifiedFieldForm,
   FieldVariantContext,
@@ -205,4 +207,39 @@ test('EditorLayoutSubgroups and ContentTypeRetainedTrashPanel render S04 UX impr
     onReload() {}, onChangeOffset() {}, onPurgeRow() {},
   });
   assert.doesNotMatch(trashRows, /08:00 UTC/);
+});
+
+test('FieldSpecEditorCard marks parent card and General tab when nested child field fails validation', () => {
+  const html = render(FieldSpecEditorCard, {
+    cardUid: 'uid-group-0',
+    fieldPath: '0',
+    field: {
+      key: 'hero_group',
+      label: 'Hero Group',
+      type: 'group',
+      fields: [{ key: 'sub_item', label: '', type: 'text' }],
+    },
+    index: 0,
+    total: 1,
+    siblings: [],
+    rootFields: [],
+    domain: 'content',
+    location: [[{ param: 'content_type', op: 'eq', value: 'post' }]],
+    adminOnlyLocation: false,
+    depth: 0,
+    expanded: true,
+    validationErrors: {
+      '0.0': { path: '0.0', fieldKey: 'sub_item', tab: 'general', message: 'Field label is required.' },
+    },
+    forceRevealSeq: 1,
+    contentTypes: [],
+    taxonomies: [],
+    onChange() {},
+    onMove() {},
+    onDuplicate() {},
+    onRemove() {},
+  });
+  assert.match(html, /data-field-path="0"/);
+  assert.match(html, /border-rose-400/);
+  assert.match(html, /General.*?>!<\/span>/);
 });

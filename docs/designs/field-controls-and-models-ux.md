@@ -308,9 +308,13 @@ ContentTypeSchemaSettings → Taxonomies tab         TaxonomyDefinitionsPage →
 - **4 Màn `Content Models` & `EditorLayoutConfigurator`:**
   - `cms/admin/src/features/content/contentTypeDraftHelpers.ts` *(Create)*: tách hằng số, `copySettings`, `settingsDiffer`, `rebaseSettingsDraft` helper ra khỏi `ContentTypeSchemaSettings.tsx`.
   - `cms/admin/src/features/content/ContentTypeTaxonomiesPanel.tsx` *(Create)*: tách tab `Taxonomies` (kèm loại trừ nhất quán `pattern` và `section`) khỏi `ContentTypeSchemaSettings.tsx`.
+  - `cms/admin/src/features/content/useContentTypeSettings.ts` *(Create)*: tách state/load/save/discard/reload của `Overview & settings` khỏi `ContentTypeSchemaSettings.tsx`.
+  - `cms/admin/src/features/content/useContentTypeTaxonomies.ts` *(Create)*: tách state/gắn/bỏ/override/reorder của `Taxonomies` khỏi `ContentTypeSchemaSettings.tsx`.
+  - `cms/admin/src/features/content/useContentTypeRetainedTrash.ts` *(Create)*: tách truy vấn và xóa vĩnh viễn `Retained Trash` cho dormant CPT khỏi `ContentTypeSchemaSettings.tsx`.
   - `cms/admin/src/features/content/EditorLayoutSchematic.tsx` *(Create)*: sơ đồ trực quan 2 cột (`main_top / main_primary / main_bottom | sidebar`) hiển thị tóm tắt panel bật/ẩn.
   - `cms/admin/src/features/content/EditorLayoutSubgroups.tsx` *(Create)*: quản lý subgroup riêng từng panel (thêm mới, đổi tên inline, sắp xếp `↑`/`↓`, gắn field kèm thông báo khi di chuyển field từ subgroup khác).
   - `cms/admin/src/features/content/ContentTypeSchemaSettings.tsx`, `ContentTypeForm.tsx`, `ContentTypeGeneralPanel.tsx`, `ContentTypeColumnsEditor.tsx`, `ContentTypeRetainedTrashPanel.tsx`, `ContentTypeDeleteModal.tsx`, `EditorLayoutConfigurator.tsx` *(Modify)*: thống nhất `<AdminPageHeader>`/`<AdminSubPanel>`/`<ModalDialogHeader>`, thông báo lưu Overview, xác nhận `Reload` + `Discard changes`, numeric text states, `<IconPickerControl>`, bỏ hậu tố dev, `formatSiteDateTime` + `min-w-[640px]`, nâng cấp layout configurator (`enumLabel`, badge loại panel + link Field Group, banner `412`/`409` + reload, `Ctrl/Cmd+S`), cross-link `"Attach field group"`.
+  - `cms/admin/src/features/taxonomy/TaxonomyEditorPanel.tsx` *(Create)*: tách panel chỉnh sửa/tạo taxonomy khỏi `TaxonomyDefinitionsPage.tsx` để giữ `< 450` LOC.
   - `cms/admin/src/features/taxonomy/TaxonomyDefinitionsPage.tsx`, `TaxonomySettingsPanel.tsx`, `taxonomyDefinitionsHelpers.ts` *(Modify)*: bỏ tab 2 trùng lặp `Content type eligibility`, thêm tìm kiếm/lọc + `<AdminEmptyState>`, `Discard changes` + `Close`, `"Manage terms"`, thống nhất loại trừ `pattern`/`section`, cross-link `"Attach field group"` & `"Manage CPT overrides"`.
   - `cms/admin/src/features/options-pages/OptionsPagesListPage.tsx` *(Modify)*: thêm tìm kiếm + lọc theo parent menu + `<AdminEmptyState>`, dịch nhãn enum, `<ModalDialog ariaLabelledBy="delete-options-page-title">` + `<ModalDialogHeader>`, cross-link `"Attach field group"`.
 - **Tests, Ratchets & L10n:**
@@ -405,6 +409,9 @@ ContentTypeSchemaSettings → Taxonomies tab         TaxonomyDefinitionsPage →
 - **File Ownership:**
   - `cms/admin/src/features/content/contentTypeDraftHelpers.ts` *(Create)*
   - `cms/admin/src/features/content/ContentTypeTaxonomiesPanel.tsx` *(Create)*
+  - `cms/admin/src/features/content/useContentTypeSettings.ts` *(Create)*
+  - `cms/admin/src/features/content/useContentTypeTaxonomies.ts` *(Create)*
+  - `cms/admin/src/features/content/useContentTypeRetainedTrash.ts` *(Create)*
   - `cms/admin/src/features/content/EditorLayoutSchematic.tsx` *(Create)*
   - `cms/admin/src/features/content/EditorLayoutSubgroups.tsx` *(Create)*
   - `cms/admin/src/features/content/ContentTypeSchemaSettings.tsx` *(Modify)*
@@ -414,6 +421,7 @@ ContentTypeSchemaSettings → Taxonomies tab         TaxonomyDefinitionsPage →
   - `cms/admin/src/features/content/ContentTypeRetainedTrashPanel.tsx` *(Modify)*
   - `cms/admin/src/features/content/ContentTypeDeleteModal.tsx` *(Modify)*
   - `cms/admin/src/features/content/EditorLayoutConfigurator.tsx` *(Modify)*
+  - `cms/admin/src/features/taxonomy/TaxonomyEditorPanel.tsx` *(Create)*
   - `cms/admin/src/features/taxonomy/TaxonomyDefinitionsPage.tsx` *(Modify)*
   - `cms/admin/src/features/taxonomy/TaxonomySettingsPanel.tsx` *(Modify)*
   - `cms/admin/src/features/taxonomy/taxonomyDefinitionsHelpers.ts` *(Modify)*

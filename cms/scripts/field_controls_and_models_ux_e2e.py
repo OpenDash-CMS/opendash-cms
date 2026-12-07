@@ -218,6 +218,29 @@ def run_suite(binary: pathlib.Path, artifact_dir: pathlib.Path) -> dict:
 
                 cards.nth(1).get_by_label("Field label *").fill("Secondary Tag")
                 cards.nth(1).get_by_label("Field key *").fill("secondary_tag")
+
+                # Nested sub-field error auto-reveal: add Group + sub-field with empty label,
+                # switch Group to Presentation tab, Collapse all -> Save auto-reopens parent & child.
+                page.get_by_test_id("add-field-btn").click()
+                group_card = cards.nth(2)
+                group_card.get_by_label("Field label *").fill("UX Group")
+                group_card.get_by_label("Field key *").fill("ux_group")
+                group_card.get_by_label("Field type").select_option("group")
+                group_card.get_by_role("button", name="+ Add sub-field", exact=True).click()
+                sub_card = group_card.locator('[data-field-path="2.0"]')
+                expect(sub_card).to_be_visible()
+                sub_card.get_by_label("Field label *").fill("")
+                group_card.get_by_role("tab", name="Presentation & Access", exact=True).first.click()
+                fg_editor.get_by_role("button", name="Collapse all", exact=True).click()
+                expect(group_card.locator('button[aria-expanded="false"]').first).to_be_visible()
+                page.get_by_test_id("save-field-group-btn").click()
+                expect(group_card.locator('button[aria-expanded="true"]').first).to_be_visible()
+                expect(sub_card).to_be_visible()
+                expect(sub_card.locator('button[aria-expanded="true"]').first).to_be_visible()
+                expect(sub_card.get_by_text("Field label is required.")).to_be_visible()
+                sub_card.get_by_label("Field label *").fill("Nested Caption")
+                sub_card.get_by_label("Field key *").fill("nested_caption")
+
                 with page.expect_response(lambda r: r.url.endswith("/api/admin/content-field-groups") and r.request.method == "POST") as post_fg:
                     page.get_by_test_id("save-field-group-btn").click()
                 assert post_fg.value.status == 201, post_fg.value.text()

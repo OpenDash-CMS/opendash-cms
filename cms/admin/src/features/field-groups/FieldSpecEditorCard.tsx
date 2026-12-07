@@ -80,9 +80,16 @@ export const FieldSpecEditorCard: React.FC<FieldSpecEditorCardProps> = ({
 
   const myPath = fieldPath ?? String(index);
   const myIssue = validationErrors?.[myPath];
-  const hasDescendantIssue = Boolean(
-    validationErrors && Object.keys(validationErrors).some(k => k === myPath || k.startsWith(`${myPath}.`)),
+  const hasChildIssue = Boolean(
+    validationErrors && Object.keys(validationErrors).some(k => k.startsWith(`${myPath}.`)),
   );
+  const hasDescendantIssue = Boolean(myIssue || hasChildIssue);
+
+  const subfields = field.fields ?? [];
+  const subRowUids = useRowUids(subfields);
+  const [subExpandedByUid, setSubExpandedByUid] = useState<Record<string, boolean>>({});
+  const knownSubUidsRef = useRef<Set<string>>(new Set());
+  const subMountedRef = useRef(false);
 
   const lastExpandSeqRef = useRef(expandCommand?.seq ?? 0);
   useEffect(() => {
@@ -91,19 +98,31 @@ export const FieldSpecEditorCard: React.FC<FieldSpecEditorCardProps> = ({
     if (controlledExpanded === undefined) setLocalExpanded(expandCommand.open);
   }, [expandCommand, controlledExpanded]);
 
-  const lastRevealSeqRef = useRef(forceRevealSeq);
+  const lastRevealSeqRef = useRef(0);
   useEffect(() => {
     if (forceRevealSeq !== lastRevealSeqRef.current) {
       lastRevealSeqRef.current = forceRevealSeq;
       if (hasDescendantIssue) {
         if (controlledExpanded === undefined) setLocalExpanded(true);
-        if (myIssue) setTab(myIssue.tab);
+        setTab(myIssue ? myIssue.tab : 'general');
+        if (hasChildIssue && subfields.length > 0 && validationErrors) {
+          const failingSubUids = subRowUids.filter((_, subIdx) => {
+            const subPath = `${myPath}.${subIdx}`;
+            return Object.keys(validationErrors).some(k => k === subPath || k.startsWith(`${subPath}.`));
+          });
+          if (failingSubUids.length > 0) {
+            setSubExpandedByUid(prev => ({
+              ...prev,
+              ...Object.fromEntries(failingSubUids.map(uid => [uid, true])),
+            }));
+          }
+        }
       }
     } else if (myIssue && hasDescendantIssue) {
       if (controlledExpanded === undefined) setLocalExpanded(true);
       setTab(myIssue.tab);
     }
-  }, [forceRevealSeq, hasDescendantIssue, myIssue, controlledExpanded]);
+  }, [forceRevealSeq, hasDescendantIssue, hasChildIssue, myIssue, controlledExpanded, myPath, subfields.length, subRowUids, validationErrors]);
 
   const isUiOnly = field.type === 'tab' || field.type === 'accordion' || field.type === 'message';
   const hasOptions = field.type === 'select' || field.type === 'checkbox' || field.type === 'radio_buttons';
@@ -113,12 +132,6 @@ export const FieldSpecEditorCard: React.FC<FieldSpecEditorCardProps> = ({
   const update = (patch: Partial<FieldSpec>) => onChange({ ...field, ...patch });
   const updateAcl = (patch: Partial<FieldAcl>) =>
     update({ acl: { min_view_role: 'editor', min_edit_role: 'editor', public_exposure: 'public', ...field.acl, ...patch } });
-
-  const subfields = field.fields ?? [];
-  const subRowUids = useRowUids(subfields);
-  const [subExpandedByUid, setSubExpandedByUid] = useState<Record<string, boolean>>({});
-  const knownSubUidsRef = useRef<Set<string>>(new Set());
-  const subMountedRef = useRef(false);
 
   useEffect(() => {
     if (!subMountedRef.current) {
@@ -149,7 +162,7 @@ export const FieldSpecEditorCard: React.FC<FieldSpecEditorCardProps> = ({
     new Map([...rootFields, ...siblings].filter(s => s.key !== field.key).map(s => [s.key, s])).values(),
   );
   const tabItems: AdminTabItem<FieldEditorTab>[] = [
-    { id: 'general', label: __("General"), badge: myIssue?.tab === 'general' ? '!' : undefined, badgeTone: 'danger' },
+    { id: 'general', label: __("General"), badge: myIssue?.tab === 'general' || hasChildIssue ? '!' : undefined, badgeTone: 'danger' },
     { id: 'validation', label: __("Validation"), badge: myIssue?.tab === 'validation' ? '!' : undefined, badgeTone: 'danger' },
     { id: 'presentation', label: __("Presentation & Access"), badge: myIssue?.tab === 'presentation' ? '!' : undefined, badgeTone: 'danger' },
     { id: 'conditions', label: __("Conditional Logic") },
