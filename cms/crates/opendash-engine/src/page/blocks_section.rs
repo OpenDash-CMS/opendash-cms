@@ -39,15 +39,17 @@ pub(super) fn render_section(
         _ => "section",
     };
     let bleed = bool_prop(&node.props, "bleed", false);
-    let narrow_px = !has_spacing_axis(&node.props, "padding", &["left", "right"]);
+    let auto_px = !has_spacing_axis(&node.props, "padding", &["left", "right"]);
     let width_cls = if bleed {
         "max-w-none"
     } else {
         match str_prop(&node.props, "content_width", "boxed") {
-            "narrow" if narrow_px => "max-w-3xl mx-auto px-4 sm:px-6",
+            "narrow" if auto_px => "max-w-3xl mx-auto px-4 sm:px-6",
             "narrow" => "max-w-3xl mx-auto",
             "full" => "max-w-none",
+            "wide" if auto_px => "max-w-screen-2xl mx-auto px-4 sm:px-6 lg:px-8",
             "wide" => "max-w-screen-2xl mx-auto",
+            _ if auto_px => "max-w-7xl mx-auto px-4 sm:px-6 lg:px-8",
             _ => "max-w-7xl mx-auto",
         }
     };
