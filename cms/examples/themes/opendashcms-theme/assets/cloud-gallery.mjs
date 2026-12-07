@@ -1,5 +1,5 @@
 /**
- * CSP-strict public Cloud Template Library gallery renderer (`0` innerHTML).
+ * CSP-strict public Cloud Template Library gallery renderer using safe DOM APIs.
  */
 
 function isSafeGalleryUrl(raw) {

@@ -103,6 +103,35 @@ function setupSidebarDrawer(root, signal) {
   );
 }
 
+function setupSidebarGroups(root, signal) {
+  const sidebar = root.querySelector('[data-odc-sidebar]');
+  if (!sidebar) {
+    return;
+  }
+  for (const toggle of sidebar.querySelectorAll('[data-odc-sidebar-toggle]')) {
+    toggle.addEventListener(
+      'click',
+      () => {
+        const group = toggle.closest('[data-odc-sidebar-section]');
+        const list = group ? group.querySelector('ul') : null;
+        const nextExpanded = toggle.getAttribute('aria-expanded') !== 'true';
+        toggle.setAttribute('aria-expanded', nextExpanded ? 'true' : 'false');
+        if (group) {
+          if (nextExpanded) {
+            group.setAttribute('data-odc-sidebar-open', 'true');
+          } else {
+            group.removeAttribute('data-odc-sidebar-open');
+          }
+        }
+        if (list) {
+          list.hidden = !nextExpanded;
+        }
+      },
+      { signal },
+    );
+  }
+}
+
 function setupTableOfContents(root, signal) {
   const rail = root.querySelector('[data-odc-toc-rail]');
   const tocNav = root.querySelector('[data-odc-toc]');
@@ -284,6 +313,7 @@ function setupResponsiveTables(root) {
 
 export function initDocsReader(root = document, signal) {
   setupSidebarDrawer(root, signal);
+  setupSidebarGroups(root, signal);
   setupTableOfContents(root, signal);
   setupSidebarPager(root);
   setupResponsiveTables(root);

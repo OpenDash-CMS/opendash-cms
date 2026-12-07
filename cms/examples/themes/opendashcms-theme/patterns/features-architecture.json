@@ -29,7 +29,7 @@
                     "title": "Designed as a compact, deterministic monolith with hard privilege boundaries.",
                     "subtitle": "No Redis, no PHP-FPM pools, no separate search daemon. All public SSR, OpenDash Studio AST compilation, Admin APIs, and MCP run inside a single Rust server backed by SQLite WAL.",
                     "ingress_title": "1. Edge Reverse Proxy",
-                    "ingress_detail": "Nginx or Caddy terminates HTTPS TLS and forwards cleanly to 127.0.0.1:8080.",
+                    "ingress_detail": "Caddy automatic HTTPS (default) or Nginx terminates TLS and forwards cleanly to 127.0.0.1:18766.",
                     "core_title": "2. opendash Single Rust Binary",
                     "tiles": [
                       { "label": "SSR + C-SEC Compiler", "detail": "MiniJinja static template verification, strict script-src 'self', zero inline JS." },
@@ -195,7 +195,7 @@
                   "props": {
                     "eyebrow": "READY TO INSPECT?",
                     "title": "Audit the architecture or launch locally today.",
-                    "subtitle": "Read the developer documentation, install on Linux in four commands, or browse working Theme Format V1 packages.",
+                    "subtitle": "Read the developer documentation, install on Linux in one command, or browse working Theme Format V1 packages.",
                     "download_link_source": "theme",
                     "secondary_cta": {
                       "url": "/templates",

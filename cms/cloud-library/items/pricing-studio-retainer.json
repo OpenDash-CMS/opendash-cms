@@ -202,7 +202,7 @@
                                 "new_tab": false,
                                 "nofollow": false
                               },
-                              "cta_variant": "contrast",
+                              "cta_variant": "primary",
                               "featured": true,
                               "tone": "contrast"
                             }

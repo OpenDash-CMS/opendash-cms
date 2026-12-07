@@ -11,14 +11,19 @@
     <nav aria-label="{{ __("Docs Menu", "opendashcms-theme") }}">
       {% for item in menus.docs_sidebar.items %}
         {% if item.children is defined and item.children %}
-          <details{% if item.is_active or item.is_ancestor %} open{% endif %}>
-            <summary><a href="{{ item.url }}" data-odc-sidebar-group{% if item.is_active %} aria-current="page"{% endif %}>{{ item.label }}</a></summary>
-            <ul>
+          {% set group_open = item.is_active or item.is_ancestor %}
+          {% set group_id = "odc-sidebar-group-" ~ loop.index %}
+          <div class="odc-sidebar-group" data-odc-sidebar-section{% if group_open %} data-odc-sidebar-open="true"{% endif %}>
+            <div class="odc-sidebar-group-head">
+              <a href="{{ item.url }}" data-odc-sidebar-group{% if item.is_active %} aria-current="page"{% endif %}>{{ item.label }}</a>
+              <button type="button" class="odc-sidebar-group-toggle" data-odc-sidebar-toggle aria-expanded="{% if group_open %}true{% else %}false{% endif %}" aria-controls="{{ group_id }}" aria-label="{{ __("Toggle section", "opendashcms-theme") }}: {{ item.label }}">{{ od_icon("chevron-down", "odc-icon") }}</button>
+            </div>
+            <ul id="{{ group_id }}"{% if not group_open %} hidden{% endif %}>
               {% for child in item.children %}
                 <li><a href="{{ child.url }}" data-odc-sidebar-doc{% if child.is_active %} aria-current="page"{% endif %}>{{ child.label }}</a></li>
               {% endfor %}
             </ul>
-          </details>
+          </div>
         {% else %}
           <ul>
             <li><a href="{{ item.url }}" data-odc-sidebar-doc{% if item.is_active %} aria-current="page"{% endif %}>{{ item.label }}</a></li>

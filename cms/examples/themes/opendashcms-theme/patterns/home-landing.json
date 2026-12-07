@@ -218,7 +218,7 @@
                   "props": {
                     "eyebrow": "RUN IN FIVE MINUTES",
                     "title": "Deploy OpenDash CMS with one static executable.",
-                    "subtitle": "Download a release binary, step through the 3-minute quickstart, or explore the Showcase running natively on opendash.",
+                    "subtitle": "Download a release binary, step through the 5-minute quickstart, or explore the Showcase running natively on opendash.",
                     "download_link_source": "theme",
                     "secondary_cta": {
                       "url": "/docs/quickstart",
