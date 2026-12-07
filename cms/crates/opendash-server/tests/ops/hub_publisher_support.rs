@@ -390,10 +390,7 @@ pub async fn poll_op_job(srv: &ServerGuard, job_id: &str) -> Value {
 }
 
 pub fn decrypt_backup_manifest(age_bytes: &[u8], passphrase: &str) -> BackupManifestV1 {
-    let age::Decryptor::Passphrase(mut dec) = age::Decryptor::new(Cursor::new(age_bytes)).unwrap()
-    else {
-        panic!("expected passphrase decryptor");
-    };
+    let dec = age::Decryptor::new(Cursor::new(age_bytes)).unwrap();
     let mut id = age::scrypt::Identity::new(SecretString::from(passphrase.to_owned()));
     id.set_max_work_factor(16);
     let mut reader = dec

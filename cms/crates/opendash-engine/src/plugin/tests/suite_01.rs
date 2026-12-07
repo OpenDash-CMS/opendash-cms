@@ -2166,26 +2166,6 @@ mod tests {
         .execute(&db)
         .await
         .unwrap();
-        let s01_actor = |id: i64, username: &str, role: crate::auth::Role, sid: &str| {
-            crate::auth::SessionContext {
-                user: crate::auth::AuthUser {
-                    id,
-                    username: username.into(),
-                    role,
-                    email: None,
-                    totp_enabled: false,
-                    hub_mode_enabled: false,
-                },
-                session_id: sid.into(),
-                mfa_setup_only: false,
-                csrf_token: "c".into(),
-                token_hash: "t".into(),
-                auth_method: crate::auth::AuthMethod::CookieSession,
-                token_id: None,
-                token_prefix: None,
-                bearer_scopes: None,
-            }
-        };
         let actor = s01_actor(1, "admin_s01", crate::auth::Role::Admin, "sess_s01");
         let content_reg = std::sync::Arc::new(tokio::sync::RwLock::new(
             opendash_core::registry::RegistryCatalog::default(),
@@ -2495,5 +2475,31 @@ mod tests {
                 .len(),
             1
         );
+    }
+
+    fn s01_actor(
+        id: i64,
+        username: &str,
+        role: crate::auth::Role,
+        sid: &str,
+    ) -> crate::auth::SessionContext {
+        crate::auth::SessionContext {
+            user: crate::auth::AuthUser {
+                id,
+                username: username.into(),
+                role,
+                email: None,
+                totp_enabled: false,
+                hub_mode_enabled: false,
+            },
+            session_id: sid.into(),
+            mfa_setup_only: false,
+            csrf_token: "c".into(),
+            token_hash: "t".into(),
+            auth_method: crate::auth::AuthMethod::CookieSession,
+            token_id: None,
+            token_prefix: None,
+            bearer_scopes: None,
+        }
     }
 }
