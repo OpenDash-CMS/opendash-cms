@@ -36,3 +36,5 @@ mod studio_template_blocks;
 mod studio_unified_ast;
 #[path = "builder/unified_field_engine.rs"]
 mod unified_field_engine;
+#[path = "builder/v3_blocks_integration.rs"]
+mod v3_blocks_integration;

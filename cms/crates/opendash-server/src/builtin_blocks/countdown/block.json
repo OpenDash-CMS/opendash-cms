@@ -11,6 +11,10 @@
     { "type": "datetime", "key": "target_datetime", "label": "Target Date & Time", "default": "" },
     { "type": "text", "key": "label", "label": "Heading Label", "max_chars": 80, "default": "Launch countdown" },
     { "type": "text", "key": "expired_text", "label": "Completed Message", "max_chars": 120, "default": "Event started" },
+    { "type": "text", "key": "days_label", "label": "Days Unit Label", "max_chars": 24, "default": "" },
+    { "type": "text", "key": "hours_label", "label": "Hours Unit Label", "max_chars": 24, "default": "" },
+    { "type": "text", "key": "minutes_label", "label": "Minutes Unit Label", "max_chars": 24, "default": "" },
+    { "type": "text", "key": "seconds_label", "label": "Seconds Unit Label", "max_chars": 24, "default": "" },
     {
       "type": "select",
       "key": "variant",

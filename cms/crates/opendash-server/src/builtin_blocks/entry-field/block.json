@@ -90,6 +90,52 @@
       "default": "auto"
     },
     {
+      "type": "select",
+      "key": "badge_tone",
+      "label": "Badge Tone",
+      "options": [
+        { "value": "neutral", "label": "Neutral" },
+        { "value": "primary", "label": "Primary" },
+        { "value": "contrast", "label": "Contrast" },
+        { "value": "success", "label": "Success" },
+        { "value": "warning", "label": "Warning" },
+        { "value": "danger", "label": "Danger" }
+      ],
+      "default": "neutral",
+      "conditions": [[{"field": "display_format", "op": "eq", "value": "badge"}]]
+    },
+    {
+      "type": "textarea",
+      "key": "badge_tone_map",
+      "label": "Badge Tone Value Map",
+      "instructions": "Optional comma- or newline-separated rules (`value:tone`, tones: neutral, primary, contrast, success, warning, danger).",
+      "placeholder": "V:success, GF:warning, Spicy:danger",
+      "max_chars": 400,
+      "rows": 2,
+      "default": ""
+    },
+    {
+      "type": "text",
+      "key": "prefix",
+      "label": "Value Prefix",
+      "max_chars": 40,
+      "default": ""
+    },
+    {
+      "type": "text",
+      "key": "suffix",
+      "label": "Value Suffix",
+      "max_chars": 40,
+      "default": ""
+    },
+    {
+      "type": "text",
+      "key": "fallback",
+      "label": "Empty Fallback Text",
+      "max_chars": 120,
+      "default": ""
+    },
+    {
       "type": "boolean",
       "key": "hide_if_empty",
       "label": "Hide When Empty",

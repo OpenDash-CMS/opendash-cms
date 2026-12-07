@@ -289,6 +289,7 @@ pub(crate) async fn render_entry_response_with_cache(
             term: None,
             term_schema: None,
             term_summary: None,
+            active_filter_term_id: None,
             content_type: Some(&ct_value),
             archive_type: Some(content_render::ArchiveTypeSummary {
                 key: schema.key.clone(),

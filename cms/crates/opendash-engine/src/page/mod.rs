@@ -1,11 +1,13 @@
 mod archive_pagination_plain;
 mod blocks_archive;
+mod blocks_archive_filters;
 mod blocks_chrome;
 mod blocks_chrome_menu;
 mod blocks_embed_toc;
 mod blocks_entry;
 mod blocks_entry_field;
 mod blocks_entry_field_complex;
+mod blocks_entry_field_format;
 mod blocks_entry_nav;
 mod blocks_interactive;
 mod blocks_layout;

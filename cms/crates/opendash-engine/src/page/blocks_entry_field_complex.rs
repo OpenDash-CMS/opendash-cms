@@ -5,7 +5,11 @@ use opendash_core::{
 use serde_json::Value;
 
 use super::{
-    blocks_entry_field::{escape_text_or_badge, render_spec_value},
+    blocks_entry_field::render_spec_value,
+    blocks_entry_field_format::{
+        EntryFieldFormatOptions, escape_badge_with_tone, render_link_with_opts,
+        wrap_group_with_affixes,
+    },
     render::escape_html,
 };
 use crate::{
@@ -63,6 +67,7 @@ pub(super) fn render_complex_spec_value(
     spec: &FieldSpec,
     val: Option<&Value>,
     display_format: &str,
+    fmt_opts: &EntryFieldFormatOptions<'_>,
     entry: &EntryView,
     in_loop: bool,
     is_preview: bool,
@@ -168,37 +173,47 @@ pub(super) fn render_complex_spec_value(
                 if text.is_empty() {
                     continue;
                 }
+                let slug_opt = obj
+                    .get("slug")
+                    .and_then(Value::as_str)
+                    .map(str::trim)
+                    .filter(|s| !s.is_empty());
                 let url = obj
                     .get("url")
                     .and_then(Value::as_str)
                     .map(str::trim)
                     .filter(|u| valid_safe_url(u));
                 if display_format == "text" || url.is_none() {
-                    out.push(escape_text_or_badge(text, display_format));
-                } else if let Some(u) = url {
-                    let cls = if display_format == "badge" {
-                        "od-badge inline-block rounded-full bg-od-surface-alt px-2.5 py-0.5 text-xs hover:underline"
+                    if display_format == "badge" {
+                        out.push(escape_badge_with_tone(text, text, slug_opt, fmt_opts));
                     } else {
-                        "underline hover:text-od-primary"
-                    };
-                    out.push(format!(
-                        "<a href=\"{}\" class=\"{cls}\">{}</a>",
-                        escape_html(u),
-                        escape_html(text)
+                        out.push(format!("<span>{}</span>", escape_html(text)));
+                    }
+                } else if let Some(u) = url {
+                    out.push(render_link_with_opts(
+                        u,
+                        text,
+                        slug_opt,
+                        "",
+                        display_format,
+                        fmt_opts,
+                        false,
                     ));
                 }
             }
             Ok((!out.is_empty()).then(|| {
-                format!(
+                let group = format!(
                     "<span class=\"inline-flex flex-wrap gap-2\">{}</span>",
                     out.join("")
-                )
+                );
+                wrap_group_with_affixes(&group, fmt_opts)
             }))
         }
         FieldType::Group => {
             let Some(obj) = val.and_then(Value::as_object) else {
                 return Ok(None);
             };
+            let default_opts = EntryFieldFormatOptions::default();
             let mut items = String::new();
             for sub in &spec.fields {
                 if let Some(sub_html) = render_spec_value(
@@ -206,6 +221,7 @@ pub(super) fn render_complex_spec_value(
                     obj.get(&sub.key),
                     None,
                     "auto",
+                    &default_opts,
                     entry,
                     in_loop,
                     is_preview,
@@ -239,6 +255,7 @@ pub(super) fn render_complex_spec_value(
             if rows.is_empty() {
                 return Ok(None);
             }
+            let default_opts = EntryFieldFormatOptions::default();
             let mut li_html = String::new();
             for row in rows {
                 let mut row_parts = Vec::new();
@@ -248,6 +265,7 @@ pub(super) fn render_complex_spec_value(
                         row.get(&sub.key),
                         None,
                         "auto",
+                        &default_opts,
                         entry,
                         in_loop,
                         is_preview,

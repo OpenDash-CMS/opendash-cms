@@ -839,7 +839,7 @@ async fn s01_wordpress_permalinks_trailing_slash_security_and_409_conflicts() {
 
     // 2. Draft trailing slash & reserved fallback roots return 404 without Location leak;
     //    explicit system route /admin/ serves 200 SPA shell without trailing-slash 301.
-    for path in ["/nhap/", "/studio/", "/section/", "/pattern/", "/content/"] {
+    for path in ["/nhap/", "/preview/", "/section/", "/pattern/", "/content/"] {
         let resp = client
             .get(format!("{}{path}", srv.base_url))
             .send()

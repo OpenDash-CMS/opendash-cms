@@ -19,8 +19,8 @@ const scanRoots = [
   'cms/examples/themes/opendash-starter-theme',
 ];
 const rustDirs = [
-  'cms/crates/opendash-server/src/content_render',
-  'cms/crates/opendash-server/src/page',
+  'cms/crates/opendash-engine/src/content_render',
+  'cms/crates/opendash-engine/src/page',
   'cms/crates/opendash-server/src/routes/public_content',
 ];
 const rustSources = [

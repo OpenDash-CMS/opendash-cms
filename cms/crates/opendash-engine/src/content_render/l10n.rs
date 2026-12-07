@@ -103,6 +103,8 @@ pub struct CoreL10n {
     pub countdown_hours: Cow<'static, str>,
     pub countdown_minutes: Cow<'static, str>,
     pub countdown_seconds: Cow<'static, str>,
+    pub archive_filter_all: Cow<'static, str>,
+    pub archive_filter_nav: Cow<'static, str>,
 }
 
 fn embedded_vi_catalog() -> &'static opendash_core::l10n::Catalog {
@@ -222,6 +224,8 @@ pub fn core_l10n_with_registry(
         countdown_hours: tr("Hours"),
         countdown_minutes: tr("Minutes"),
         countdown_seconds: tr("Seconds"),
+        archive_filter_all: tr("All"),
+        archive_filter_nav: tr("Filter by taxonomy"),
     }
 }
 
