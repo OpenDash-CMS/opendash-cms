@@ -1,10 +1,12 @@
 # Core Blocks V3 Ergonomics & Public `/studio` Route (`core-blocks-v3-and-studio-route`)
 
-**Status:** Review
+**Status:** Approved
 **Author:** Nova / Elephant
 **Created:** 2026-12-07
 **Last Updated:** 2026-12-07
 **Baseline SHA:** `5aad10c9`
+**Approved By:** Owner (thientran2359)
+**Approval Evidence:** Owner chat approval ("duyệt", 2026-12-07T12:39:30+07:00)
 **SQL Migrations:** `0` *(không thay đổi `sqlite_schema`; tái sử dụng các bảng taxonomy, content type, permalinks, options pages và contact forms hiện hành)*
 **New Dependencies:** `0` *(không thêm crate Rust hay npm package mới; tái sử dụng Tailwind v4 có sẵn trong `cms/admin`)*
 **Target Branch / Worktree:** `feat/core-blocks-v3-and-studio-route` (`../worktrees/nova-core-blocks-v3-and-studio-route`)
