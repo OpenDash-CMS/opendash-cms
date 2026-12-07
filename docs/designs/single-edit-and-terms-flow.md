@@ -1,9 +1,12 @@
 # Single Edit, Mixed Body, SEO, Quick Edit, Revisions & Terms Flow Overhaul (Wave 2 P1-A)
 
-- **Status:** Draft
+- **Status:** Approved
 - **Date:** 2026-12-07
 - **Author:** Nova / Elephant
 - **Lane:** Wave 2 P1-A (`feat/single-edit-and-terms-flow`)
+- **Approved By:** Owner
+- **Approval Evidence:** Owner chat approval ("duyệt cả 3 spec Wave 2 P1", 2026-12-07)
+- **Goldfish Review:** 2 rounds (external `@verifier-3` Goldfish review · 0 Blocker / 0 Major remaining · 2026-12-07) ([report](reviews/single-edit-and-terms-flow/goldfish_review_report.md))
 - **Migrations:** None (0 SQL changes)
 - **New Dependencies:** None (0 npm / Cargo additions)
 **Related Specs & Contracts:**

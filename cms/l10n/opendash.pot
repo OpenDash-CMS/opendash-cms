@@ -36773,6 +36773,174 @@ msgstr ""
 msgid "Export Cloud ZIP"
 msgstr ""
 
+#: server:error:blueprint.media_files_exceed_48mib
+msgid "Total decoded blueprint media files exceed 48 MiB per request."
+msgstr ""
+
+#: server:error:blueprint.zip_unsupported_media_type
+msgid "Blueprint upload requires a ZIP archive (application/zip)."
+msgstr ""
+
+#: server:error:blueprint.zip_too_large
+msgid "Blueprint ZIP exceeds the 32 MiB limit."
+msgstr ""
+
+#: server:error:blueprint.zip_invalid
+msgid "Blueprint ZIP archive is invalid or corrupted."
+msgstr ""
+
+#: server:error:blueprint.zip_duplicate_entry
+msgid "Blueprint ZIP archive contains duplicate entry paths."
+msgstr ""
+
+#: server:error:blueprint.zip_too_many_entries
+msgid "Blueprint ZIP archive exceeds the maximum entry count."
+msgstr ""
+
+#: server:error:blueprint.zip_symlink_forbidden
+msgid "Blueprint ZIP archive must not contain symlinks."
+msgstr ""
+
+#: server:error:blueprint.zip_dir_data_forbidden
+msgid "Blueprint ZIP directory entries must not contain data."
+msgstr ""
+
+#: server:error:blueprint.zip_invalid_path
+msgid "Blueprint ZIP contains an invalid or unsafe relative path."
+msgstr ""
+
+#: server:error:blueprint.zip_too_many_files
+msgid "Blueprint ZIP exceeds the maximum of 256 files."
+msgstr ""
+
+#: server:error:blueprint.zip_duplicate_path
+msgid "Blueprint ZIP contains duplicate or case-conflicting paths."
+msgstr ""
+
+#: server:error:blueprint.zip_missing_manifest
+msgid "Blueprint ZIP must contain a single blueprint.json at the archive root or inside one top-level folder."
+msgstr ""
+
+#: server:error:blueprint.zip_disallowed_file
+msgid "Blueprint ZIP only permits blueprint.json and PNG, JPEG, or WebP images."
+msgstr ""
+
+#: server:error:blueprint.zip_manifest_too_large
+msgid "blueprint.json inside ZIP exceeds the 4 MiB limit."
+msgstr ""
+
+#: server:error:blueprint.zip_image_too_large
+msgid "Image file in blueprint ZIP exceeds the 8 MiB limit."
+msgstr ""
+
+#: server:error:blueprint.zip_decoded_too_large
+msgid "Total uncompressed size of blueprint ZIP exceeds the 48 MiB limit."
+msgstr ""
+
+#: server:error:blueprint.zip_ratio_rejected
+msgid "Blueprint ZIP was rejected due to an abnormal compression ratio."
+msgstr ""
+
+#: server:error:blueprint.zip_invalid_json
+msgid "blueprint.json inside ZIP is not valid JSON."
+msgstr ""
+
+#: server:error:blueprint.zip_staging_error
+msgid "Failed to prepare blueprint ZIP staging directory."
+msgstr ""
+
+#: admin:api.blueprint.blueprint_json_exceeds_limit
+msgid "Blueprint JSON exceeds the 16 MiB limit."
+msgstr ""
+
+#: admin:api.blueprint.could_not_apply_json
+msgid "Could not apply blueprint JSON."
+msgstr ""
+
+#: admin:api.blueprint.could_not_apply_zip
+msgid "Could not apply blueprint ZIP."
+msgstr ""
+
+#: admin:feature.themes.blueprint_import.could_not_validate
+msgid "Could not validate demo blueprint."
+msgstr ""
+
+#: admin:feature.themes.blueprint_import.could_not_apply
+msgid "Could not apply demo blueprint."
+msgstr ""
+
+#: admin:feature.themes.blueprint_import.heading
+msgid "Import Demo Blueprint"
+msgstr ""
+
+#: admin:feature.themes.blueprint_import.description
+msgid "Upload a blueprint.json file or packaged .zip demo bundle with seed media. A validation preview runs automatically before saving changes."
+msgstr ""
+
+#: admin:feature.themes.blueprint_import.package_label
+msgid "Blueprint package (.json or .zip)"
+msgstr ""
+
+#: admin:feature.themes.blueprint_import.choose_file
+msgid "Choose blueprint file"
+msgstr ""
+
+#: admin:feature.themes.blueprint_import.mode_label
+msgid "Import mode"
+msgstr ""
+
+#: admin:feature.themes.blueprint_import.mode_upsert
+msgid "Upsert (update matching slugs or create new)"
+msgstr ""
+
+#: admin:feature.themes.blueprint_import.mode_create_only
+msgid "Create only (abort if matching slugs exist)"
+msgstr ""
+
+#: admin:feature.themes.blueprint_import.validating
+msgid "Validating blueprint package (dry run)…"
+msgstr ""
+
+#: admin:feature.themes.blueprint_import.validation_issues
+msgid "Blueprint validation issues:"
+msgstr ""
+
+#: admin:feature.themes.blueprint_import.dry_run_preview
+msgid "Dry-run preview"
+msgstr ""
+
+#: admin:feature.themes.blueprint_import.ready_to_apply
+msgid "Ready to apply"
+msgstr ""
+
+#: admin:feature.themes.blueprint_import.review_required
+msgid "Review required"
+msgstr ""
+
+#: admin:feature.themes.blueprint_import.confirm_upsert
+msgid "I confirm that Upsert will update existing matching slugs, theme selection, menus, and site settings."
+msgstr ""
+
+#: admin:feature.themes.blueprint_import.apply_button
+msgid "Apply Demo Blueprint"
+msgstr ""
+
+#: admin:feature.themes.blueprint_import.applied_summary
+msgid "Applied demo blueprint ({{entries}} entries, {{media}} media, {{menus}} menus)."
+msgstr ""
+
+#: admin:feature.themes.blueprint_import.view_live_site
+msgid "View Live Site"
+msgstr ""
+
+#: admin:feature.themes.themespanel.manage_or_import_blueprint
+msgid "Manage themes or import a demo blueprint"
+msgstr ""
+
+#: admin:feature.themes.blueprint_import.terms
+msgid "Terms"
+msgstr ""
+
 msgid "Could not duplicate the pattern."
 msgstr ""
 
