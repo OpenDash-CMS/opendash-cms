@@ -1,5 +1,6 @@
 mod archive_pagination_plain;
 mod blocks_archive;
+mod blocks_archive_filters;
 mod blocks_chrome;
 mod blocks_chrome_menu;
 mod blocks_embed_toc;
