@@ -2,11 +2,9 @@ use opendash_core::{builder::BlockNode, field_schema::valid_safe_url};
 use serde_json::Value;
 
 use super::{
-    blocks_archive::grid_cols_classes,
-    blocks_chrome::bool_prop,
-    blocks_layout::str_prop,
-    render::escape_html,
     BuilderDiagnostic, BuilderRenderContext, BuilderTemplateContext,
+    blocks_archive::grid_cols_classes, blocks_chrome::bool_prop, blocks_layout::str_prop,
+    render::escape_html,
 };
 use crate::{
     content_render::{ArchiveTaxonomyFilterBar, CoreL10n, TemplateRenderData, core_l10n},
@@ -53,7 +51,7 @@ fn render_taxonomy_filter_nav(
     td: Option<&TemplateRenderData<'_>>,
     context: Option<&BuilderTemplateContext<'_>>,
     l10n: &CoreL10n,
-) -> String {
+) -> Option<String> {
     let active_tid = td.and_then(|d| d.term.map(|t| t.id).or(d.active_term_id));
     let is_search = context
         .and_then(|c| c.search.as_ref())
@@ -65,12 +63,13 @@ fn render_taxonomy_filter_nav(
         .map(str::trim)
         .filter(|u| !u.is_empty() && valid_safe_url(u))
         .unwrap_or(bar.all_url.as_str());
-    let all_label = str_prop(&node.props, "filter_all_label", l10n.archive_filter_all.as_ref());
+    let all_label = str_prop(
+        &node.props,
+        "filter_all_label",
+        l10n.archive_filter_all.as_ref(),
+    );
 
-    let mut links = String::new();
-    if valid_safe_url(all_url) || all_url.starts_with('#') {
-        links.push_str(&render_pill_link(all_url, all_label, active_tid.is_none() && !is_search));
-    }
+    let mut term_links = String::new();
     for term in &bar.terms {
         let Some(url) = term.url.as_deref().map(str::trim).filter(|u| !u.is_empty()) else {
             continue;
@@ -78,17 +77,37 @@ fn render_taxonomy_filter_nav(
         if !valid_safe_url(url) && !url.starts_with('#') {
             continue;
         }
-        links.push_str(&render_pill_link(url, &term.name, active_tid == Some(term.id)));
+        term_links.push_str(&render_pill_link(
+            url,
+            &term.name,
+            active_tid == Some(term.id),
+        ));
+    }
+    if term_links.is_empty() && active_tid.is_none() {
+        return None;
+    }
+
+    let mut links = String::new();
+    if valid_safe_url(all_url) || all_url.starts_with('#') {
+        links.push_str(&render_pill_link(
+            all_url,
+            all_label,
+            active_tid.is_none() && !is_search,
+        ));
+    }
+    links.push_str(&term_links);
+    if links.is_empty() {
+        return None;
     }
     let nav_aria = if bar.taxonomy_label.trim().is_empty() {
         l10n.archive_filter_nav.as_ref().to_owned()
     } else {
         format!("{}: {}", l10n.archive_filter_nav, bar.taxonomy_label)
     };
-    format!(
+    Some(format!(
         "<nav class=\"od-archive-filters mb-6 flex flex-wrap gap-2\" aria-label=\"{}\">{links}</nav>",
         escape_html(&nav_aria),
-    )
+    ))
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -104,8 +123,12 @@ pub(super) fn render_archive_loop_block(
     budget: &mut RenderBudget,
     diagnostics: &mut Vec<BuilderDiagnostic>,
 ) -> ApiResult<Option<String>> {
-    let l10n = core_l10n(&budget.locale);
     let td = context.and_then(|c| c.template_data);
+    let locale = td
+        .map(|d| d.locale.code.as_str())
+        .filter(|c| !c.is_empty())
+        .unwrap_or(&budget.locale);
+    let l10n = core_l10n(locale);
     let entries = td.map(|d| d.archive_entries).unwrap_or(&[]);
     let capped = &entries[..entries.len().min(24)];
     let body_html = if capped.is_empty() {
@@ -138,9 +161,11 @@ pub(super) fn render_archive_loop_block(
 
     if bool_prop(&node.props, "show_taxonomy_filter", false)
         && let Some(bar) = find_matching_filter_bar(td, node)
+        && let Some(nav_html) = render_taxonomy_filter_nav(node, bar, td, context, &l10n)
     {
-        let nav_html = render_taxonomy_filter_nav(node, bar, td, context, &l10n);
-        return Ok(Some(format!("<div class=\"od-archive-loop-wrap\">{nav_html}{body_html}</div>")));
+        return Ok(Some(format!(
+            "<div class=\"od-archive-loop-wrap\">{nav_html}{body_html}</div>"
+        )));
     }
 
     Ok(Some(body_html))

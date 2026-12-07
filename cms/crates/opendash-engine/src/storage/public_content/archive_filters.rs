@@ -340,3 +340,143 @@ pub async fn resolve_archive_taxonomy_filters_in_conn(
     }
     Ok(bars)
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use sqlx::SqlitePool;
+
+    #[tokio::test]
+    async fn resolve_archive_filters_respects_hide_empty_active_term_and_preview() {
+        let db = SqlitePool::connect("sqlite::memory:").await.unwrap();
+        crate::storage::migrator().run(&db).await.unwrap();
+
+        let ct_def = opendash_core::content::ContentTypeDefinition {
+            key: "service".into(),
+            label: "Services".into(),
+            singular_label: Some("Service".into()),
+            description: None,
+            settings: opendash_core::content::ContentTypeSettings {
+                public: true,
+                has_archive: true,
+                ..Default::default()
+            },
+        };
+        let mut conn = db.acquire().await.unwrap();
+        sqlx::query(
+            "INSERT INTO content_types(key, definition_json, owner_kind, provider_status, declaration_state, version)
+             VALUES ('service', ?, 'user', 'active', 'declared', 1)",
+        )
+        .bind(serde_json::to_string(&ct_def).unwrap())
+        .execute(&mut *conn)
+        .await
+        .unwrap();
+        sqlx::query(
+            "INSERT INTO taxonomy_definitions(key, label, hierarchical, public, owner_kind, declaration_state, provider_status)
+             VALUES ('service_type', 'Service Types', 1, 1, 'user', 'declared', 'active')",
+        )
+        .execute(&mut *conn)
+        .await
+        .unwrap();
+        sqlx::query(
+            "INSERT INTO content_type_taxonomy_eligibility(content_type_key, taxonomy_kind, owner_kind, declaration_state, provider_status)
+             VALUES ('service', 'service_type', 'user', 'declared', 'active')",
+        )
+        .execute(&mut *conn)
+        .await
+        .unwrap();
+        let cleaning_id: i64 = sqlx::query_scalar(
+            "INSERT INTO taxonomy_terms(kind, locale, translation_group_id, name, slug)
+             VALUES ('service_type', 'vi', 'tg-clean', 'Cleaning', 'cleaning') RETURNING id",
+        )
+        .fetch_one(&mut *conn)
+        .await
+        .unwrap();
+        let empty_id: i64 = sqlx::query_scalar(
+            "INSERT INTO taxonomy_terms(kind, locale, translation_group_id, name, slug)
+             VALUES ('service_type', 'vi', 'tg-empty', 'Empty Care', 'empty-care') RETURNING id",
+        )
+        .fetch_one(&mut *conn)
+        .await
+        .unwrap();
+        let entry_id: i64 = sqlx::query_scalar(
+            "INSERT INTO content_entries(content_type_key, slug, title, values_json, publication_status, locale, translation_group_id)
+             VALUES ('service', 'deep-clean', 'Deep Clean', '{}', 'published', 'vi', 'tg-entry-1') RETURNING id",
+        )
+        .fetch_one(&mut *conn)
+        .await
+        .unwrap();
+        sqlx::query("INSERT INTO entry_terms(entry_id, term_id) VALUES (?, ?)")
+            .bind(entry_id)
+            .bind(cleaning_id)
+            .execute(&mut *conn)
+            .await
+            .unwrap();
+
+        let preview_ctx = ArchiveFilterQueryContext {
+            locale: "vi",
+            is_preview: true,
+            route_kind: "archive",
+            content_type_key: Some("service"),
+            term_kind: None,
+            active_term_id: None,
+            home_url: "/",
+        };
+        let reqs_empty = BTreeSet::new();
+        assert!(
+            resolve_archive_taxonomy_filters_in_conn(&mut conn, &preview_ctx, &reqs_empty)
+                .await
+                .unwrap()
+                .is_empty()
+        );
+
+        let req_hide = BTreeSet::from([ArchiveTaxonomyFilterRequest {
+            taxonomy_override: None,
+            hide_empty: true,
+        }]);
+        let prev_bars =
+            resolve_archive_taxonomy_filters_in_conn(&mut conn, &preview_ctx, &req_hide)
+                .await
+                .unwrap();
+        assert_eq!(prev_bars[0].terms.len(), 1);
+        assert_eq!(
+            prev_bars[0].terms[0].url.as_deref(),
+            Some("#preview-term-cleaning")
+        );
+
+        crate::storage::permalinks::sync_claims_in_tx(&mut conn)
+            .await
+            .unwrap();
+        let live_ctx = ArchiveFilterQueryContext {
+            is_preview: false,
+            ..preview_ctx
+        };
+        let live_bars = resolve_archive_taxonomy_filters_in_conn(&mut conn, &live_ctx, &req_hide)
+            .await
+            .unwrap();
+        assert_eq!(live_bars[0].all_url, "/service");
+        assert_eq!(live_bars[0].terms.len(), 1);
+
+        let req_all = BTreeSet::from([ArchiveTaxonomyFilterRequest {
+            taxonomy_override: None,
+            hide_empty: false,
+        }]);
+        let all_bars = resolve_archive_taxonomy_filters_in_conn(&mut conn, &live_ctx, &req_all)
+            .await
+            .unwrap();
+        assert_eq!(all_bars[0].terms.len(), 2);
+
+        let tax_ctx = ArchiveFilterQueryContext {
+            route_kind: "taxonomy",
+            term_kind: Some("service_type"),
+            active_term_id: Some(empty_id),
+            content_type_key: None,
+            ..live_ctx
+        };
+        let tax_bars = resolve_archive_taxonomy_filters_in_conn(&mut conn, &tax_ctx, &req_hide)
+            .await
+            .unwrap();
+        assert_eq!(tax_bars[0].terms.len(), 2);
+        assert!(tax_bars[0].terms.iter().any(|t| t.id == empty_id));
+    }
+}

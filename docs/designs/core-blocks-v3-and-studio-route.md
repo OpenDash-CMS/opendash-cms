@@ -480,8 +480,9 @@ render_archive_loop_block() (cms/crates/opendash-engine/src/page/blocks_archive_
 | `cms/l10n/{opendash.pot,vi.po}` | Modify | Bổ sung chuỗi mới (`Filter by taxonomy` + 4 `block.json`, không trùng `"All"`) (`S03`) |
 | `cms/crates/opendash-core/src/{id.rs,content/options_pages.rs}` | Modify | Gỡ `"studio"` khỏi `RESERVED_SYSTEM_ROOTS` (`26 -> 25`), giữ khóa ở `valid_content_language_code` & `RESERVED_OPTIONS_PAGE_KEYS` (`S04`) |
 | `.agents/skills/opendash-theme-authoring/references/studio-blocks-catalog.md` | Modify | Đồng bộ Quick-Ref props mới của 4 block & lưu ý `/studio` (`S04`) |
-| `cms/crates/opendash-engine/src/page/tests/m6_s05_tests/{mod.rs,v2_blocks_test.rs,v3_blocks_test.rs}` | Modify / Create | Tách toàn bộ unit test Wave 3 sang `v3_blocks_test.rs <= 350 LOC` (`S04`) |
-| `cms/crates/opendash-server/tests/{builder/,site_media_seo/public_routes.rs}` | Modify | Bổ sung integration test Studio/archive/entry-field & `/studio` `200 OK` / `301` / sitemap (`S04`) |
+| `cms/crates/opendash-engine/src/page/tests/m6_s05_tests/{mod.rs,v2_blocks_test.rs,v3_blocks_test.rs,v3_entry_field_test.rs}` | Modify / Create | Tách unit test Wave 3 thành `v3_blocks_test.rs` & `v3_entry_field_test.rs` (`<= 350 LOC`) (`S04`) |
+| `cms/crates/opendash-server/tests/{builder.rs,builder/v3_blocks_integration.rs}` | Modify / Create | Bổ sung integration test Studio/archive/entry-field cho filter pills & formatters (`S04`) |
+| `cms/crates/opendash-server/tests/{site_media_seo.rs,site_media_seo/public_routes.rs,site_media_seo/studio_route.rs}` | Modify / Create | Thay `"/studio/"` -> `"/preview/"` & test `/studio` `200 OK` / `301` / canonical / sitemap (`S04`) |
 | `cms/scripts/core_blocks_v3_and_studio_route_e2e.py` | Create | Chrome Playwright & HTTP E2E với showcase theme `aura-dental` & `--fallback-fixture` (`<= 280 LOC`) (`S04`) |
 
 ---

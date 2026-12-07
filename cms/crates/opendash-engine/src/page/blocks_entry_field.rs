@@ -542,9 +542,8 @@ pub(super) fn render_entry_field(
             };
             let html = fv.and_then(|f| {
                 let txt = f.text.trim();
-                (!txt.is_empty()).then(|| {
-                    render_scalar_with_opts(txt, None, display_format, in_loop, &fmt_opts)
-                })
+                (!txt.is_empty())
+                    .then(|| render_scalar_with_opts(txt, None, display_format, in_loop, &fmt_opts))
             });
             (lbl, html)
         };
