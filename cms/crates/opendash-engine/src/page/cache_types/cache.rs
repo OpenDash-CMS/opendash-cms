@@ -21,6 +21,7 @@ pub(crate) fn render_contact_form_html(
     node_id: &str,
     form: &crate::storage::contact::ContactFormRecord,
     submit_label: &str,
+    select_placeholder: Option<&str>,
     is_preview: bool,
     l10n: &crate::content_render::CoreL10n,
 ) -> String {
@@ -97,9 +98,12 @@ pub(crate) fn render_contact_form_html(
                 let custom_ph = field
                     .placeholder
                     .as_deref()
-                    .filter(|s| !s.trim().is_empty());
-                if custom_ph.is_some() || !field.required {
-                    let opt_label = custom_ph
+                    .map(str::trim)
+                    .filter(|s| !s.is_empty());
+                let effective_ph = custom_ph
+                    .or_else(|| select_placeholder.map(str::trim).filter(|s| !s.is_empty()));
+                if effective_ph.is_some() || !field.required {
+                    let opt_label = effective_ph
                         .map(escape_html)
                         .unwrap_or_else(|| escape_html(&l10n.select_placeholder));
                     let disabled_attr = if field.required { " disabled" } else { "" };

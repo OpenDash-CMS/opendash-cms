@@ -37480,3 +37480,63 @@ msgstr ""
 
 msgid "Top-level"
 msgstr ""
+
+msgid "Filter by taxonomy"
+msgstr ""
+
+msgid "Show Taxonomy Filter Bar"
+msgstr ""
+
+msgid "Leave blank to detect automatically from the current archive or taxonomy route."
+msgstr ""
+
+msgid "All Filter Label"
+msgstr ""
+
+msgid "All Filter URL"
+msgstr ""
+
+msgid "/treatments"
+msgstr ""
+
+msgid "Hide Empty Terms"
+msgstr ""
+
+msgid "Default Select Placeholder"
+msgstr ""
+
+msgid "Days Unit Label"
+msgstr ""
+
+msgid "Hours Unit Label"
+msgstr ""
+
+msgid "Minutes Unit Label"
+msgstr ""
+
+msgid "Seconds Unit Label"
+msgstr ""
+
+msgid "Badge Tone"
+msgstr ""
+
+msgid "Danger"
+msgstr ""
+
+msgid "Badge Tone Value Map"
+msgstr ""
+
+msgid "Optional comma- or newline-separated rules (`value:tone`, tones: neutral, primary, contrast, success, warning, danger)."
+msgstr ""
+
+msgid "V:success, GF:warning, Spicy:danger"
+msgstr ""
+
+msgid "Value Prefix"
+msgstr ""
+
+msgid "Value Suffix"
+msgstr ""
+
+msgid "Empty Fallback Text"
+msgstr ""
