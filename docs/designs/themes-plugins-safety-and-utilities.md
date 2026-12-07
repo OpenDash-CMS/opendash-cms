@@ -1,10 +1,12 @@
 # Themes Safety, Studio Mode 1 Exit, Plugins UX, Utilities Sub-Nav & Users/Profile Polish (`themes-plugins-safety-and-utilities`)
 
-- **Status:** Draft
+- **Status:** Approved
+- **Approved By:** Owner
+- **Approval Evidence:** Owner chat approval ("duyệt cả 3 spec Wave 2 P1", 2026-12-07)
 - **Author:** Nova / Elephant
 - **Created:** 2026-12-07
 - **Baseline SHA:** `5aad10c9` (post-`PR #720` / `#721` / `#722` / `#717`)
-- **Goldfish Review:** [Round 1 & Round 2 Report](reviews/themes-plugins-safety-and-utilities/goldfish_review_report.md) (`0 Blocker, 0 Major`)
+- **Goldfish Review:** 2 rounds (external `@verifier-3` Goldfish review · 0 Blocker / 0 Major remaining · 2026-12-07) ([report](reviews/themes-plugins-safety-and-utilities/goldfish_review_report.md))
 - **Migrations:** None (0 SQL changes)
 - **Dependencies:** None (0 new Cargo crates or npm packages)
 - **Feature Branch:** `feat/themes-plugins-safety-and-utilities`
