@@ -1,6 +1,8 @@
 # Patterns Inline Editor, Hub Consolidation & Style A Redesign (`patterns-inline-editor`)
 
-- **Status:** Draft
+- **Status:** Approved
+- **Approved By:** Owner
+- **Approval Evidence:** Owner chat approval ("merge PR #717 và duyệt cả 2 spec để /swarm triển khai", 2026-12-07)
 - **Goldfish Review:** 1 round (external `@verifier` Goldfish review · 0 Blocker / 3 Major / 2 Minor resolved · 2026-12-07 · baseline `3b4bf942`) ([report](reviews/patterns-inline-editor/goldfish_review_report.md))
 - **Author:** Nova / Elephant
 - **Created:** 2026-12-07
@@ -25,7 +27,7 @@ This specification upgrades the end-to-end Pattern authoring and management expe
      - **`Content / HTML`:** Directly edits `core/html` (`props.html`) or `core/text` (`props.content`) via `<textarea>` for empty or single-root `core/text` / `core/html` patterns while respecting `useUnfilteredHtmlEnabled()`, and shows a friendly Block Structure Summary + Studio/JSON shortcuts for multi-block patterns.
      - **`Builder JSON`:** Directly edits the full `BuilderDocument` (`schema_version: 1`) AST with live client-side schema/context/limit validation and formatting.
      - **`Live Preview`:** Debounced (`350ms`) server-rendered preview via `previewEntryBuilder('pattern', id, doc, csrfToken)` inside `BuilderPreviewFrame` with Desktop / Tablet / Mobile viewport switching.
-   - Places **Status & Actions** (`Save changes` with `Ctrl/Cmd+S` via `useEditorSaveShortcut`, `Discard changes`, `Open in Visual Studio`, `Duplicate pattern`, and non-deadlocked `Delete pattern`) plus a clickable **Referenced by** entry list (`#/pages/:id/edit`, `#/posts/:id/edit`, `#/cpt/:type/:id/edit`) in the right sidebar (`xl:col-span-4`), fixing error alerts to `<AdminAlert tone="error">`.
+   - Places **Status & Actions** (`Save changes` with `Ctrl/Cmd+S` via `useEditorSaveShortcut`, `Discard changes`, `Open in Visual Studio`, `Duplicate pattern`, `Export Cloud ZIP` preserving `PR #718`'s `exportCloudPackageZip('pattern', id)` from `../../api/cloudLibrary.ts`, and non-deadlocked `Delete pattern`) plus a clickable **Referenced by** entry list (`#/pages/:id/edit`, `#/posts/:id/edit`, `#/cpt/:type/:id/edit`) in the right sidebar (`xl:col-span-4`), fixing error alerts to `<AdminAlert tone="error">`.
 2. **Targeted Backend Improvements (`0` migrations):**
    - Return `referencing_entries` (top 50 `{ id, type_key, title }`) on `GET /api/admin/patterns/{id}` (`PatternRecord`).
    - Support optional `document: Option<BuilderDocument>` on `POST /api/admin/patterns` (`PatternInput`), validated against `BuilderContextTarget::Pattern`, unfiltered HTML policy, nested `core/pattern-ref` / `core/list` prohibitions, dynamic block options, and active media references at `v1`.
@@ -250,6 +252,8 @@ Render `<PatternEditorWorkspace>` directly on the `#fafafa` canvas (no `.od-admi
 6. **Delete & Discard Semantics:**
    - `Discard changes` (`AdminButton variant="secondary"`, disabled when `!dirty || saving`) prompts via `useAdminConfirm` if `dirty`, then restores `title`, `slug`, `doc`, `jsonText`, `inlineText`, clears `metaDirty`/`docDirty`, and refreshes `previewHtml`.
    - `Delete pattern` (`AdminButton variant="danger"`, disabled only when `saving || !canWrite`) stays **enabled even when `dirty`**. If `dirty`, confirmation explicitly warns that unsaved edits will be discarded and the pattern permanently deleted; if referenced (`409` with `referencing_entries`), prompts with the affected entry list for `?force=true`.
+7. **Preserved `PR #718` Cloud Export Action (`PatternEditorWorkspace`):**
+   - `PatternEditorWorkspace` sidebar actions (`#/patterns/:id/edit`) MUST preserve `PR #718`'s `Export Cloud ZIP` action (`exportCloudPackageZip('pattern', id)` from `../../api/cloudLibrary.ts`).
 
 ---
 
@@ -270,7 +274,7 @@ Render `<PatternEditorWorkspace>` directly on the `#fafafa` canvas (no `.od-admi
    - Renders directly on `#fafafa` canvas with `<AdminPageHeader>` + `<AdminTabs wrap>` (`My patterns`, `Theme patterns`, `Cloud library`) + `Add pattern` CTA.
    - **`My patterns` (`#/patterns`, `PatternListTab.tsx`):**
      - Search (`ADMIN_TOOLBAR_INPUT_CLASS`, matches title, slug, or `#id`), usage filter (`ADMIN_TOOLBAR_SELECT_CLASS`: `all` | `in_use` | `unused`), sort (`ADMIN_TOOLBAR_SELECT_CLASS`: `updated_desc` | `newest` | `title_asc` | `most_used`).
-     - Table (`overflow-x-auto rounded-xl border border-zinc-200 bg-white`, `<table className="w-full min-w-[640px]">`) showing `Title` (clickable link to `#/patterns/:id/edit` + `#id`), `Slug`, `In use` (`AdminBadge`), `Updated` (`formatSiteDate(item.updated_at)` with `formatSiteDateTime` tooltip), and row quick actions (`Edit`, `Visual Studio`, `Duplicate`, `Delete`).
+     - Table (`overflow-x-auto rounded-xl border border-zinc-200 bg-white`, `<table className="w-full min-w-[640px]">`) showing `Title` (clickable link to `#/patterns/:id/edit` + `#id`), `Slug`, `In use` (`AdminBadge`), `Updated` (`formatSiteDate(item.updated_at)` with `formatSiteDateTime` tooltip), and row quick actions (`Edit`, `Visual Studio`, `Duplicate`, `Export Cloud ZIP` preserving `PR #718`'s `exportCloudPackageZip('pattern', id)` from `../../api/cloudLibrary.ts`, `Delete`).
      - Uses `<AdminEmptyState>` both when 0 patterns exist and when filters match 0 rows (with `"Reset filters"` action).
    - **`Theme patterns` (`#/patterns/theme`, `ThemePatternsTab.tsx`):**
      - Loads `listThemePatterns(category, debouncedQuery)` with `AbortController`, category `<select className={ADMIN_TOOLBAR_SELECT_CLASS}>`, search `<input className={ADMIN_TOOLBAR_INPUT_CLASS}>`, and empty-state reset button.
@@ -332,9 +336,9 @@ Render `<PatternEditorWorkspace>` directly on the `#fafafa` canvas (no `.od-admi
 | `cms/admin/src/builder/BuilderPreviewFrame.tsx` | Modify | Add `allowTrustedScripts?: boolean` (updating `useEffect` deps & `iframe` `key`); prevent `<script>` tag emission inside `sandbox=""` |
 | `cms/admin/src/studio/StudioPreviewPane.tsx` | Modify | Pass `allowTrustedScripts={true}` to `<BuilderPreviewFrame>` so Studio Mode 1 keeps Tailwind/block runtime scripts |
 | `cms/admin/src/features/patterns/patternDocumentHelpers.ts` | Create | `detectInlinePatternMode`, `extractInlineSourceText`, `buildInlinePatternDocument`, `validatePatternBuilderJson`, `summarizePatternBlocks`, `slugFromThemePatternKey`, `nextAvailablePatternSlug` |
-| `cms/admin/src/features/patterns/PatternEditorWorkspace.tsx` | Create | 2-column Style A create/edit workspace (`#/patterns/new`, `#/patterns/:id/edit`), combined CAS save, `Ctrl/Cmd+S`, `Discard changes`, `Duplicate`, non-deadlocked `Delete`, `Referenced by` |
+| `cms/admin/src/features/patterns/PatternEditorWorkspace.tsx` | Create | 2-column Style A create/edit workspace (`#/patterns/new`, `#/patterns/:id/edit`), combined CAS save, `Ctrl/Cmd+S`, `Discard changes`, `Duplicate`, `Export Cloud ZIP` (`exportCloudPackageZip('pattern', id)`), non-deadlocked `Delete`, `Referenced by` |
 | `cms/admin/src/features/patterns/PatternPreviewPane.tsx` | Create (optional) | Optional split if `PatternEditorWorkspace.tsx` approaches ~520 LOC to guarantee `<= 600` LOC |
-| `cms/admin/src/features/patterns/PatternListTab.tsx` | Create | Search, usage filter, sort toolbar, `formatSiteDate` `Updated` column, `AdminEmptyState`, quick row actions |
+| `cms/admin/src/features/patterns/PatternListTab.tsx` | Create | Search, usage filter, sort toolbar, `formatSiteDate` `Updated` column, `AdminEmptyState`, quick row actions (preserving `PR #718` `Export Cloud ZIP` via `exportCloudPackageZip('pattern', id)`) |
 | `cms/admin/src/features/patterns/ThemePatternsTab.tsx` | Create | Theme patterns catalog filter/grid, `StudioBlockWireframe` fallback, preview modal (`ModalDialogHeader`), 1-click `"Save copy to My Patterns"` |
 | `cms/admin/src/features/patterns/PatternsPage.tsx` | Modify | Streamlined Patterns Hub shell (`My patterns`, `Theme patterns`, `Cloud library`) + `PatternEditorWorkspace` router (`<= 350` LOC) |
 | `cms/admin/src/shell/router.ts` | Modify | Parse `#/patterns/theme` and `#/appearance/patterns/theme` (`sub: 'theme'`), plus `#/appearance/library?tab=patterns` `redirectHash: '#/patterns'` |
@@ -427,7 +431,7 @@ Render `<PatternEditorWorkspace>` directly on the `#fafafa` canvas (no `.od-admi
   - `docs/product/ADMIN_NAVIGATION_AND_EDIT_SCREEN.md`
   - `cms/scripts/{admin_sidebar_ia_e2e.py,studio_ux_polish_e2e.py,patterns_inline_editor_e2e.py}`
 - **Acceptance Criteria:**
-  - `Appearance -> Patterns` houses the 3-tab hub (`My patterns`, `Theme patterns`, `Cloud library`) with search/filter/sort, `formatSiteDate`, `AdminEmptyState`, quick actions (`Edit`, `Visual Studio`, `Duplicate`, `Delete`), and Theme Pattern preview + `"Save copy to My Patterns"`.
+  - `Appearance -> Patterns` houses the 3-tab hub (`My patterns`, `Theme patterns`, `Cloud library`) with search/filter/sort, `formatSiteDate`, `AdminEmptyState`, quick actions (`Edit`, `Visual Studio`, `Duplicate`, `Export Cloud ZIP` preserving `PR #718`'s `exportCloudPackageZip('pattern', id)` from `../../api/cloudLibrary.ts`, `Delete` — and preserving `Export Cloud ZIP` in `PatternEditorWorkspace` sidebar actions), and Theme Pattern preview + `"Save copy to My Patterns"`.
   - `TemplateLibraryPage` (`#/appearance/library`) removes duplicate `Synced patterns`, lives under `Appearance -> Themes`, redirects `?tab=patterns` -> `#/patterns`, and links to `#/patterns`.
   - `SyncedPatternsTab.tsx` uses `AdminButton`/`AdminAlert` (`0` `.btn-primary`); `SyncedPatternsTab.tsx`, `'patterns'`, and `'library'` are removed from `check_admin_style_a.py` exemptions, and `check_admin_style_a.py` passes `100%`.
   - Every new/modified `.tsx`/`.ts` file (except `App.tsx` within `879`) is `<= 600` LOC.
