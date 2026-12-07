@@ -40,7 +40,7 @@ Lệnh tạo:
      "core": {
        "latest_version": "0.2.0",
        "security_advisory": false,
-       "release_url": "https://github.com/thientran2359/opendash-cms/releases/tag/v0.2.0",
+       "release_url": "https://github.com/OpenDash-CMS/opendash-cms/releases/tag/v0.2.0",
        "changelog_highlights": [
          "Official Update Center (notify-only Core + signed Theme/Plugin updates)"
        ]

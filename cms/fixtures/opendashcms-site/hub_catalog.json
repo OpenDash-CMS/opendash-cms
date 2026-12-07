@@ -31,7 +31,7 @@
           "label": "See Blog Surface"
         },
         "source_repo_url": {
-          "url": "https://github.com/thientran2359/opendash-cms/tree/main/cms/crates/opendash-server/src/builtin_themes/opendash-starter",
+          "url": "https://github.com/OpenDash-CMS/opendash-cms/tree/main/cms/crates/opendash-server/src/builtin_themes/opendash-starter",
           "label": "Source on GitHub"
         }
       }
@@ -55,7 +55,7 @@
           "label": "Preview Live Site"
         },
         "source_repo_url": {
-          "url": "https://github.com/thientran2359/opendash-cms/tree/main/cms/examples/themes/opendashcms-theme",
+          "url": "https://github.com/OpenDash-CMS/opendash-cms/tree/main/cms/examples/themes/opendashcms-theme",
           "label": "Browse Theme Source"
         }
       }
@@ -106,7 +106,7 @@
         "changelog_summary": "Checks canonical URLs and missing meta descriptions at publish time.",
         "permissions_summary": "content:read, seo:read",
         "source_repo_url": {
-          "url": "https://github.com/thientran2359/opendash-cms/tree/main/docs/contracts/PLUGIN_ABI.md",
+          "url": "https://github.com/OpenDash-CMS/opendash-cms/tree/main/docs/contracts/PLUGIN_ABI.md",
           "label": "Plugin ABI Contract"
         }
       }
@@ -128,7 +128,7 @@
         "changelog_summary": "Added strict anchor and heading depth checks under Plugin API V4.",
         "permissions_summary": "contact:validate, content:read",
         "source_repo_url": {
-          "url": "https://github.com/thientran2359/opendash-cms/tree/main/cms/sdk",
+          "url": "https://github.com/OpenDash-CMS/opendash-cms/tree/main/cms/sdk",
           "label": "Rust Plugin SDK"
         }
       }
@@ -161,7 +161,7 @@
       "meta": {
         "release_version": "0.1.1",
         "security_advisory": false,
-        "release_url": "https://github.com/thientran2359/opendash-cms/releases/tag/v0.1.1",
+        "release_url": "https://github.com/OpenDash-CMS/opendash-cms/releases/tag/v0.1.1",
         "changelog_highlights": [
           { "highlight": "C-SEC HTML state machine validator for Theme Format V1" },
           { "highlight": "Wasmi 2.0 & Boa ES2024 isolated plugin subprocesses" }
@@ -178,7 +178,7 @@
       "meta": {
         "release_version": "0.2.0",
         "security_advisory": false,
-        "release_url": "https://github.com/thientran2359/opendash-cms/releases/tag/v0.2.0",
+        "release_url": "https://github.com/OpenDash-CMS/opendash-cms/releases/tag/v0.2.0",
         "changelog_highlights": [
           { "highlight": "Studio-to-Cloud Exporter, REST /api/v1/cloud-library, and MCP tools" },
           { "highlight": "Generation-pointed Cloud Library & Updates V1 feeds with Hub Vault" }
@@ -195,7 +195,7 @@
       "meta": {
         "release_version": "0.99.0-canary",
         "security_advisory": false,
-        "release_url": "https://github.com/thientran2359/opendash-cms/releases/tag/v0.99.0"
+        "release_url": "https://github.com/OpenDash-CMS/opendash-cms/releases/tag/v0.99.0"
       }
     }
   ],

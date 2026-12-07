@@ -360,7 +360,7 @@ async fn opendashcms_theme_install_activate_preserve_and_draft_isolation() {
                     "body": "<p>Hub CPT Publisher release</p>",
                     "release_version": "0.2.0",
                     "security_advisory": false,
-                    "release_url": "https://github.com/thientran2359/opendash-cms/releases/tag/v0.2.0"
+                    "release_url": "https://github.com/OpenDash-CMS/opendash-cms/releases/tag/v0.2.0"
                 }
             })),
             StatusCode::CREATED,

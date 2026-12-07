@@ -77,7 +77,7 @@ fn validate_index_checks_fields_and_bounds() {
             latest_version: "0.2.0".into(),
             released_at: Some("2026-12-06T00:00:00Z".into()),
             security_advisory: false,
-            release_url: "https://github.com/thientran2359/opendash-cms/releases/tag/v0.2.0".into(),
+            release_url: "https://github.com/OpenDash-CMS/opendash-cms/releases/tag/v0.2.0".into(),
             changelog_highlights: vec!["Faster package updates".into()],
         },
         packages: vec![OfficialPackageReleaseV1 {

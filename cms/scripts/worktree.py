@@ -25,6 +25,7 @@ import sys
 import tempfile
 import time
 import unittest
+import unittest.mock
 
 
 KNOWN_AGENTS: dict[str, str] = {
@@ -105,7 +106,10 @@ def default_worktrees_root(main_root: Path) -> Path:
     override = os.environ.get("OPENDASH_WORKTREE_ROOT", "").strip()
     if override:
         return Path(override).expanduser().resolve()
-    return main_root.parent / "worktrees"
+    parent = main_root.parent
+    if parent.name == "repos" and parent.parent != parent:
+        return parent.parent / "worktrees"
+    return parent / "worktrees"
 
 
 def parse_worktree_list(main_root: Path) -> list[WorktreeEntry]:
@@ -717,6 +721,16 @@ class WorktreeScriptTests(unittest.TestCase):
                 )
             finally:
                 os.chdir(prev_cwd)
+
+    def test_default_worktrees_root_supports_flat_and_repos_layout(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            base = Path(tmp).resolve()
+            with unittest.mock.patch.dict(os.environ, {"OPENDASH_WORKTREE_ROOT": ""}, clear=False):
+                self.assertEqual(default_worktrees_root(base / "opendash-cms"), base / "worktrees")
+                self.assertEqual(
+                    default_worktrees_root(base / "repos" / "opendash-cms"),
+                    base / "worktrees",
+                )
 
 
 def build_parser() -> argparse.ArgumentParser:

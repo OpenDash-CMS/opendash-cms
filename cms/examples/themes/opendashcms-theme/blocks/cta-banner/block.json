@@ -75,7 +75,7 @@
       "key": "github_link",
       "label": "Custom GitHub Link",
       "default": {
-        "url": "https://github.com/thientran2359/opendash-cms",
+        "url": "https://github.com/OpenDash-CMS/opendash-cms",
         "label": "GitHub Repository",
         "new_tab": false,
         "nofollow": false
