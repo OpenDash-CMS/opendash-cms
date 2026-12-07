@@ -233,3 +233,235 @@ async fn pattern_private_crud_document_cas_and_public_fences() {
     assert_eq!(after["document"], design);
     assert_eq!(after["version"], 2);
 }
+
+#[tokio::test]
+async fn pattern_create_with_document_referencing_entries_and_duplicate() {
+    let site = start().await;
+    let client = Client::new();
+    let setup = client
+        .post(format!("{}/auth/setup", site.base))
+        .header("Origin", &site.base)
+        .json(&json!({"username":"siteadmin","password":"AdminPassword123!"}))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(setup.status(), StatusCode::CREATED);
+    let (cookie, csrf) = login(&client, &site, "siteadmin", "AdminPassword123!").await;
+
+    let doc = json!({
+        "schema_version": 1,
+        "blocks": [{
+            "id": "pat-text",
+            "block_id": "core/text",
+            "props": { "content": "<p>Reusable copy</p>" }
+        }]
+    });
+    let created = client
+        .post(format!("{}/api/admin/patterns", site.base))
+        .header("Cookie", &cookie)
+        .header("Origin", &site.base)
+        .header("X-CSRF-Token", &csrf)
+        .json(&json!({"title":"Inline Pattern","slug":"inline-pattern","document":doc}))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(created.status(), StatusCode::CREATED);
+    assert_eq!(created.headers().get("etag").unwrap(), "\"v1\"");
+    let created_json: Value = created.json().await.unwrap();
+    let pattern_id = created_json["id"].as_i64().unwrap();
+    assert_eq!(created_json["version"], 1);
+    assert_eq!(created_json["referencing_entries"], json!([]));
+    assert!(created_json["updated_at"].as_str().unwrap().ends_with('Z'));
+
+    let loaded_doc: Value = client
+        .get(format!(
+            "{}/api/admin/entries/pattern/{pattern_id}/builder",
+            site.base
+        ))
+        .header("Cookie", &cookie)
+        .send()
+        .await
+        .unwrap()
+        .json()
+        .await
+        .unwrap();
+    assert_eq!(loaded_doc["version"], 1);
+    assert_eq!(
+        loaded_doc["document"]["blocks"][0]["props"]["content"],
+        "<p>Reusable copy</p>"
+    );
+
+    // Reject nested core/pattern-ref & invalid media ref on POST
+    let nested_bad = client
+        .post(format!("{}/api/admin/patterns", site.base))
+        .header("Cookie", &cookie)
+        .header("Origin", &site.base)
+        .header("X-CSRF-Token", &csrf)
+        .json(&json!({
+            "title": "Nested Bad",
+            "slug": "nested-bad",
+            "document": {
+                "schema_version": 1,
+                "blocks": [{"id": "ref1", "block_id": "core/pattern-ref", "props": {"pattern_id": pattern_id}}]
+            }
+        }))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(nested_bad.status(), StatusCode::BAD_REQUEST);
+
+    let media_bad = client
+        .post(format!("{}/api/admin/patterns", site.base))
+        .header("Cookie", &cookie)
+        .header("Origin", &site.base)
+        .header("X-CSRF-Token", &csrf)
+        .json(&json!({
+            "title": "Media Bad",
+            "slug": "media-bad",
+            "document": {
+                "schema_version": 1,
+                "blocks": [{"id": "img1", "block_id": "core/image", "props": {"image": "missing-media-id"}}]
+            }
+        }))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(media_bad.status(), StatusCode::BAD_REQUEST);
+
+    // Duplicate slug -> 409
+    let dup_slug = client
+        .post(format!("{}/api/admin/patterns", site.base))
+        .header("Cookie", &cookie)
+        .header("Origin", &site.base)
+        .header("X-CSRF-Token", &csrf)
+        .json(&json!({"title":"Conflict","slug":"inline-pattern"}))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(dup_slug.status(), StatusCode::CONFLICT);
+
+    // PUT rejects unknown document field
+    let put_with_doc = client
+        .put(format!("{}/api/admin/patterns/{pattern_id}", site.base))
+        .header("Cookie", &cookie)
+        .header("Origin", &site.base)
+        .header("X-CSRF-Token", &csrf)
+        .header("If-Match", "\"v1\"")
+        .json(&json!({"title":"Renamed","slug":"inline-pattern","document":doc}))
+        .send()
+        .await
+        .unwrap();
+    assert!(!put_with_doc.status().is_success());
+
+    // Create a Page referencing the pattern -> verify GET /patterns/{id} returns referencing_entries
+    let page_res = client
+        .post(format!(
+            "{}/api/admin/content-types/page/entries",
+            site.base
+        ))
+        .header("Cookie", &cookie)
+        .header("Origin", &site.base)
+        .header("X-CSRF-Token", &csrf)
+        .json(&json!({"title":"Ref Host Page","slug":"ref-host-page","values":{}}))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(page_res.status(), StatusCode::CREATED);
+    let page_id = page_res.json::<Value>().await.unwrap()["id"]
+        .as_i64()
+        .unwrap();
+    let page_save = client
+        .put(format!("{}/api/admin/entries/page/{page_id}/builder", site.base))
+        .header("Cookie", &cookie)
+        .header("Origin", &site.base)
+        .header("X-CSRF-Token", &csrf)
+        .header("If-Match", "\"v1\"")
+        .json(&json!({
+            "schema_version": 1,
+            "blocks": [{"id": "pref", "block_id": "core/pattern-ref", "props": {"pattern_id": pattern_id}}]
+        }))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(page_save.status(), StatusCode::OK);
+
+    let got: Value = client
+        .get(format!("{}/api/admin/patterns/{pattern_id}", site.base))
+        .header("Cookie", &cookie)
+        .send()
+        .await
+        .unwrap()
+        .json()
+        .await
+        .unwrap();
+    assert_eq!(got["referencing_count"], 1);
+    assert_eq!(got["referencing_entries"][0]["id"], page_id);
+    assert_eq!(got["referencing_entries"][0]["type_key"], "page");
+    assert_eq!(got["referencing_entries"][0]["title"], "Ref Host Page");
+
+    let list_res: Value = client
+        .get(format!("{}/api/admin/patterns", site.base))
+        .header("Cookie", &cookie)
+        .send()
+        .await
+        .unwrap()
+        .json()
+        .await
+        .unwrap();
+    assert!(list_res["items"][0].get("referencing_entries").is_none());
+    assert!(list_res["items"][0].get("document").is_none());
+
+    // Duplicate twice -> unique -copy and -copy-2 slugs + cloned document
+    let dup1 = client
+        .post(format!(
+            "{}/api/admin/patterns/{pattern_id}/duplicate",
+            site.base
+        ))
+        .header("Cookie", &cookie)
+        .header("Origin", &site.base)
+        .header("X-CSRF-Token", &csrf)
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(dup1.status(), StatusCode::CREATED);
+    assert_eq!(dup1.headers().get("etag").unwrap(), "\"v1\"");
+    let dup1_json: Value = dup1.json().await.unwrap();
+    assert_eq!(dup1_json["slug"], "inline-pattern-copy");
+    assert_eq!(dup1_json["title"], "Inline Pattern (Copy)");
+    assert_eq!(dup1_json["referencing_count"], 0);
+    assert_eq!(dup1_json["referencing_entries"], json!([]));
+    let dup1_id = dup1_json["id"].as_i64().unwrap();
+    let dup1_doc: Value = client
+        .get(format!(
+            "{}/api/admin/entries/pattern/{dup1_id}/builder",
+            site.base
+        ))
+        .header("Cookie", &cookie)
+        .send()
+        .await
+        .unwrap()
+        .json()
+        .await
+        .unwrap();
+    assert_eq!(
+        dup1_doc["document"]["blocks"][0]["props"]["content"],
+        "<p>Reusable copy</p>"
+    );
+
+    let dup2 = client
+        .post(format!(
+            "{}/api/admin/patterns/{pattern_id}/duplicate",
+            site.base
+        ))
+        .header("Cookie", &cookie)
+        .header("Origin", &site.base)
+        .header("X-CSRF-Token", &csrf)
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(dup2.status(), StatusCode::CREATED);
+    assert_eq!(
+        dup2.json::<Value>().await.unwrap()["slug"],
+        "inline-pattern-copy-2"
+    );
+}

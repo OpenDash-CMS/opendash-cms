@@ -323,6 +323,7 @@ Render `<PatternEditorWorkspace>` directly on the `#fafafa` canvas (no `.od-admi
 | File | Action | Purpose & Planned Symbols |
 | :--- | :--- | :--- |
 | `cms/crates/opendash-engine/src/storage/patterns.rs` | Modify | `PatternInput` (`document?: BuilderDocument`), `PatternUpdateInput`, `PatternRecord.referencing_entries`, `query_referencing_entries_in_tx`, `create_for_actor_with_html_policy`, `duplicate_for_actor`, `strftime('%Y-%m-%dT%H:%M:%fZ', 'now')` |
+| `cms/crates/opendash-engine/src/storage/patterns/theme_library.rs` | Create | Split active-theme pattern library queries (`list_theme_patterns`, `get_theme_pattern`) so `storage/patterns.rs` stays `<= 600` LOC |
 | `cms/crates/opendash-server/src/routes/patterns.rs` | Modify | `router()` (`MethodRouter` body limits), `pattern_create` (`AppState` HTML policy), `pattern_update` (`PatternUpdateInput`), `pattern_duplicate` (`AdmittedMutation` + `require_admin_with_csrf`) |
 | `cms/crates/opendash-server/src/app.rs` | Modify | Mount `.merge(crate::routes::patterns::router())`, keeping `app.rs <= 883` LOC |
 | `cms/crates/opendash-server/src/routes/README.md` | Modify | Register `pattern_duplicate` in Patterns routes documentation |
@@ -360,6 +361,8 @@ Render `<PatternEditorWorkspace>` directly on the `#fafafa` canvas (no `.od-admi
 - **Dependencies:** None (baseline `3b4bf942`).
 - **File Ownership:**
   - `cms/crates/opendash-engine/src/storage/patterns.rs`
+  - `cms/crates/opendash-engine/src/storage/patterns/theme_library.rs`
+  - `cms/scripts/run-tests.py` (register `storage/patterns/` -> `builder`)
   - `cms/crates/opendash-server/src/routes/patterns.rs`
   - `cms/crates/opendash-server/src/app.rs`
   - `cms/crates/opendash-server/src/routes/README.md`
