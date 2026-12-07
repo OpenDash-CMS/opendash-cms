@@ -101,12 +101,15 @@ export interface OwnerOptionsFormProps {
   notice?: string;
   error?: string;
   hideSubmitButton?: boolean;
+  embedded?: boolean;
+  hideVersionBadge?: boolean;
   submitLabel?: string;
   testId?: string;
   headerExtra?: React.ReactNode;
   beforeFields?: React.ReactNode;
   afterFields?: React.ReactNode;
   onChange: (nextValues: Record<string, unknown>) => void;
+  onDiscard?: () => void;
   onSubmit?: () => void;
   onApiError: (error: unknown, fallback: string) => void;
 }
@@ -127,16 +130,20 @@ export const OwnerOptionsForm: React.FC<OwnerOptionsFormProps> = ({
   notice = '',
   error = '',
   hideSubmitButton = false,
+  embedded = false,
+  hideVersionBadge = false,
   submitLabel,
   testId,
   headerExtra,
   beforeFields,
   afterFields,
   onChange,
+  onDiscard,
   onSubmit,
   onApiError,
 }) => {
   const resolvedTimezone = useSiteTimezone(siteTimezone);
+  const dirty = savedValues ? !sameOwnerOptionValues(values, savedValues) : true;
 
   const renderFields = () => (
     <UnifiedFieldForm
@@ -165,7 +172,7 @@ export const OwnerOptionsForm: React.FC<OwnerOptionsFormProps> = ({
             {ownerKind === 'theme' || ownerKind === 'theme_functions' ? __("Theme: ") : __("Plugin: ")}
             <strong className="font-medium text-zinc-700">{ownerId}</strong>
           </span>
-          <AdminBadge tone="neutral">v{version}</AdminBadge>
+          {!hideVersionBadge && <AdminBadge tone="neutral">v{version}</AdminBadge>}
         </div>
         {notice && <AdminAlert tone="success">{notice}</AdminAlert>}
         {error && <AdminAlert tone="error">{error}</AdminAlert>}
@@ -174,6 +181,8 @@ export const OwnerOptionsForm: React.FC<OwnerOptionsFormProps> = ({
     );
   }
 
+  const showHeader = Boolean(title || headerExtra || !hideVersionBadge);
+
   return (
     <form
       onSubmit={(event) => {
@@ -181,24 +190,37 @@ export const OwnerOptionsForm: React.FC<OwnerOptionsFormProps> = ({
         onSubmit?.();
       }}
       data-testid={testId}
-      className="space-y-4 rounded-xl border border-zinc-200 bg-white p-5"
+      className={embedded ? 'space-y-4' : 'space-y-4 rounded-xl border border-zinc-200 bg-white p-5'}
     >
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-zinc-100 pb-3">
-        <h3 className="text-base font-semibold text-zinc-950">{title}</h3>
-        <div className="flex items-center gap-2">
-          {headerExtra}
-          <AdminBadge tone="neutral">v{version}</AdminBadge>
+      {showHeader && (
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-zinc-100 pb-3">
+          {title ? <h3 className="text-base font-semibold text-zinc-950">{title}</h3> : <span />}
+          <div className="flex items-center gap-2">
+            {headerExtra}
+            {!hideVersionBadge && <AdminBadge tone="neutral">v{version}</AdminBadge>}
+          </div>
         </div>
-      </div>
+      )}
       {beforeFields}
       {notice && <AdminAlert tone="success">{notice}</AdminAlert>}
       {error && <AdminAlert tone="error">{error}</AdminAlert>}
       {renderFields()}
       {afterFields}
-      <div className="pt-1">
-        <AdminButton type="submit" variant="primary" size="md" disabled={!csrfToken || saving}>
+      <div className="flex flex-wrap items-center gap-2 pt-1">
+        <AdminButton type="submit" variant="primary" size="md" disabled={!csrfToken || saving || !dirty}>
           {submitLabel ?? (saving ? __("Saving…") : __("Save settings"))}
         </AdminButton>
+        {onDiscard && (
+          <AdminButton
+            type="button"
+            variant="secondary"
+            size="md"
+            disabled={saving || !dirty}
+            onClick={onDiscard}
+          >
+            {__("Discard changes")}
+          </AdminButton>
+        )}
       </div>
     </form>
   );

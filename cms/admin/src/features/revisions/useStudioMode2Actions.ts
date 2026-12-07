@@ -1,4 +1,5 @@
 import { useAdminConfirm } from '../../components/AdminConfirmProvider.tsx';
+import { getStudioMode1ReturnHash } from '../../shell/router.ts';
 import { useCallback, type MutableRefObject } from 'react';
 import { __ } from '../../i18n/index.tsx';
 import * as api from '../../api/index.ts';
@@ -328,7 +329,7 @@ export function useStudioMode2Actions(options: UseStudioMode2ActionsOptions) {
 
   const handleExit = async () => {
     if (!isMode2 || entryId === null) {
-      onNavigateHash('#/dashboard');
+      onNavigateHash(getStudioMode1ReturnHash('#/appearance/themes'));
       return;
     }
     const target = singleEditHashForEntry(entryTypeKey, entryId);

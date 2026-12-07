@@ -8,6 +8,8 @@ import {
   type ThemeFunctionsSettingsSnapshot,
 } from '../../api/themes.ts';
 import { AdminAlert, AdminBadge, AdminButton, AdminSubPanel } from '../../components/AdminPrimitives.tsx';
+import { enumLabel } from '../../i18n/enumLabels.ts';
+import { formatSiteDateTime } from '../../i18n/format.ts';
 import { useI18n } from '../../i18n/index.tsx';
 import { buildOwnerOptionsSubmitPayload, OwnerOptionsForm } from '../shared/OwnerOptionsForm.tsx';
 
@@ -16,10 +18,11 @@ export interface ThemeFunctionsSectionProps {
   devTheme?: string | null;
   reloadEpoch: number;
   onApiError: (error: unknown, fallback: string) => void;
+  onLoadedState?: (hasFunctions: boolean) => void;
 }
 
 export const ThemeFunctionsSection: React.FC<ThemeFunctionsSectionProps> = ({
-  csrfToken, devTheme = null, reloadEpoch, onApiError,
+  csrfToken, devTheme = null, reloadEpoch, onApiError, onLoadedState,
 }) => {
   const { __ } = useI18n();
   const [fnSettings, setFnSettings] = useState<ThemeFunctionsSettingsSnapshot | null>(null);
@@ -32,6 +35,8 @@ export const ThemeFunctionsSection: React.FC<ThemeFunctionsSectionProps> = ({
   const [actionOutput, setActionOutput] = useState<string>('');
   const onErrorRef = useRef(onApiError);
   onErrorRef.current = onApiError;
+  const onLoadedRef = useRef(onLoadedState);
+  onLoadedRef.current = onLoadedState;
   const mounted = useRef(true);
 
   const loadThemeFunctions = async () => {
@@ -44,10 +49,12 @@ export const ThemeFunctionsSection: React.FC<ThemeFunctionsSectionProps> = ({
       setFnSettings(settings);
       setFnDraft(settings.values);
       setFnLogs(logsResp.items);
+      onLoadedRef.current?.(Boolean(settings.has_functions));
     } catch {
       if (mounted.current) {
         setFnSettings(null);
         setFnLogs([]);
+        onLoadedRef.current?.(false);
       }
     }
   };
@@ -121,31 +128,26 @@ export const ThemeFunctionsSection: React.FC<ThemeFunctionsSectionProps> = ({
       </div>
       {fnSettings.fields.length > 0 && (
         <OwnerOptionsForm
-          ownerKind="theme_functions"
-          ownerId={fnSettings.theme_id ?? 'active'}
-          title={__("Theme Functions settings")}
-          fields={fnSettings.fields}
-          values={fnDraft}
-          savedValues={fnSettings.values}
-          version={fnSettings.version}
-          csrfToken={csrfToken}
-          saving={fnSaving}
-          notice={fnNotice}
-          error={fnError}
-          testId="theme-functions-settings-form"
-          onChange={setFnDraft}
+          ownerKind="theme_functions" ownerId={fnSettings.theme_id ?? 'active'}
+          title={__("Theme Functions settings")} fields={fnSettings.fields}
+          values={fnDraft} savedValues={fnSettings.values} version={fnSettings.version}
+          csrfToken={csrfToken} saving={fnSaving} notice={fnNotice} error={fnError}
+          embedded hideVersionBadge testId="theme-functions-settings-form"
+          onChange={(next) => { setFnDraft(next); setFnNotice(''); setFnError(''); }}
+          onDiscard={() => { setFnDraft({ ...fnSettings.values }); setFnNotice(''); setFnError(''); }}
           onSubmit={() => { void handleSaveThemeFunctions(); }}
           onApiError={onApiError}
         />
       )}
       {fnSettings.fields.length === 0 && fnError && <AdminAlert tone="error">{fnError}</AdminAlert>}
       {fnSettings.actions.length > 0 && (
-        <div className="space-y-2 border-t border-zinc-100 pt-3" data-testid="theme-functions-actions">
+        <div className="space-y-2 border-t border-zinc-200/80 pt-3" data-testid="theme-functions-actions">
           <h4 className="text-sm font-semibold text-zinc-900">{__("Theme actions")}</h4>
           <div className="flex flex-wrap gap-2">
             {fnSettings.actions.map(action => (
               <AdminButton key={action.id} variant="secondary" size="sm" disabled={!csrfToken || Boolean(runningActionId)} onClick={() => void handleRunThemeAction(action.id)}>
-                {runningActionId === action.id ? __("Running…") : `${action.title || action.id} (${action.required_role})`}
+                <span>{runningActionId === action.id ? __("Running…") : (action.title || action.id)}</span>
+                <AdminBadge tone="neutral">{enumLabel(action.required_role)}</AdminBadge>
               </AdminButton>
             ))}
           </div>
@@ -157,19 +159,26 @@ export const ThemeFunctionsSection: React.FC<ThemeFunctionsSectionProps> = ({
           )}
         </div>
       )}
-      <div className="space-y-2 border-t border-zinc-100 pt-3" data-testid="theme-functions-logs">
+      <div className="space-y-2 border-t border-zinc-200/80 pt-3" data-testid="theme-functions-logs">
         <h4 className="text-sm font-semibold text-zinc-900">{__("Recent Theme Functions logs")}</h4>
         {fnLogs.length === 0 ? (
           <p className="text-xs text-zinc-500">{__("No Theme Functions logs recorded yet.")}</p>
         ) : (
           <ul className="list-none space-y-1.5 pl-0 text-xs">
-            {fnLogs.map(log => (
-              <li key={log.id} className="flex flex-wrap items-baseline gap-2 rounded-md border border-zinc-100 bg-zinc-50/70 px-2.5 py-1.5">
-                <AdminBadge tone={log.level === 'error' ? 'danger' : log.level === 'warn' ? 'warning' : 'neutral'}>{log.level}</AdminBadge>
-                <span className="font-mono text-[11px] text-zinc-500">{log.created_at}</span>
-                <span className="break-words text-zinc-800">{log.message}</span>
-              </li>
-            ))}
+            {fnLogs.map(log => {
+              const levelLabel = log.level === 'error'
+                ? __('Error')
+                : log.level === 'warn'
+                  ? enumLabel('warning')
+                  : enumLabel(log.level);
+              return (
+                <li key={log.id} className="flex flex-wrap items-baseline gap-2 rounded-md border border-zinc-200/70 bg-zinc-50/70 px-2.5 py-1.5">
+                  <AdminBadge tone={log.level === 'error' ? 'danger' : log.level === 'warn' ? 'warning' : 'neutral'}>{levelLabel}</AdminBadge>
+                  <span className="font-mono text-[11px] text-zinc-500">{formatSiteDateTime(log.created_at)}</span>
+                  <span className="break-words text-zinc-800">{log.message}</span>
+                </li>
+              );
+            })}
           </ul>
         )}
       </div>
