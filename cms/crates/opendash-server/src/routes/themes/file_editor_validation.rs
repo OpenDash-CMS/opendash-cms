@@ -207,21 +207,6 @@ fn validate_theme_sources_for_sim_with_extra(
     )
 }
 
-pub(crate) fn validate_put_candidate(
-    sim_files: BTreeMap<String, Vec<u8>>,
-    rel_path: &str,
-    bytes: &[u8],
-    expected_theme_id: &str,
-) -> Result<PutValidationOutcome, ThemeValidationError> {
-    validate_put_candidate_with_extra_loader(
-        sim_files,
-        rel_path,
-        bytes,
-        expected_theme_id,
-        &BTreeMap::new(),
-    )
-}
-
 pub(crate) fn validate_put_candidate_with_extra_loader(
     mut sim_files: BTreeMap<String, Vec<u8>>,
     rel_path: &str,
@@ -535,19 +520,6 @@ pub(crate) fn validate_put_candidate_with_extra_loader(
         warnings,
         synced_block,
     })
-}
-
-pub(crate) fn validate_delete_candidate(
-    sim_files: &BTreeMap<String, Vec<u8>>,
-    rel_path: &str,
-    expected_theme_id: &str,
-) -> Result<(), ThemeValidationError> {
-    validate_delete_candidate_with_extra_loader(
-        sim_files,
-        rel_path,
-        expected_theme_id,
-        &BTreeMap::new(),
-    )
 }
 
 pub(crate) fn validate_delete_candidate_with_extra_loader(

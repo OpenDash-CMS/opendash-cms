@@ -46,7 +46,7 @@ Sửa cuối sau S05: bộ lọc đọc trạng thái mới nhất sau async con
 
 ## Drift và giới hạn
 
-Đối chiếu có phạm vi với spec đã duyệt và implementation reconciliation: [drift report](../../.agents/research/2026-11-30-admin-editor-dashboard-media-ux-drift-report.md). Không phát hiện drift mới trong các sửa cuối. Đây là kiểm tra của agent tiếp tục phiên, không tự nhận là một vòng Goldfish độc lập mới.
+Đối chiếu có phạm vi với spec đã duyệt và implementation reconciliation: drift report *(lịch sử `.agents/research/` trong Git)*. Không phát hiện drift mới trong các sửa cuối. Đây là kiểm tra của agent tiếp tục phiên, không tự nhận là một vòng Goldfish độc lập mới.
 
 `node cms/scripts/codegraph-index-docs.mjs` đã chạy nhưng không thể cập nhật chỉ mục: thiếu CodeGraph engine `@astudioplus/codegraph-mcp`; không cài thêm hoặc tạo index thay Owner.
 

@@ -12,7 +12,6 @@ use std::{
 
 use axum::{
     Json,
-    body::Bytes,
     extract::State,
     http::{HeaderMap, StatusCode, header},
     response::{IntoResponse, Response},
@@ -401,6 +400,7 @@ mod tests {
     use super::*;
     use crate::paths::SitePaths;
     use crate::storage::{auth as auth_storage, init_db};
+    use axum::body::Bytes;
 
     #[tokio::test]
     async fn regenerate_blocked_by_active_maintenance_writes_zero_jobs() {

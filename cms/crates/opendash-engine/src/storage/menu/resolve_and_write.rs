@@ -42,44 +42,14 @@ pub struct MenuViewModel {
 }
 
 pub fn validate_menu_key(raw: &str) -> ApiResult<()> {
-    let valid = (1..=64).contains(&raw.len())
-        && raw
-            .bytes()
-            .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'-' || b == b'_')
-        && !raw.starts_with('-')
-        && !raw.ends_with('-');
-    if !valid {
+    if !opendash_core::id::valid_menu_key(raw) {
         return Err(ApiError::bad_request("menu_key không hợp lệ."));
     }
     Ok(())
 }
 
 pub fn validate_external_url(raw: &str) -> ApiResult<String> {
-    let trimmed = raw.trim();
-    if trimmed.is_empty() || trimmed.len() > 2048 {
-        return Err(ApiError::bad_request("URL menu không hợp lệ hoặc quá dài."));
-    }
-    if trimmed.starts_with("//") || trimmed.chars().any(|c| c.is_control()) {
-        return Err(ApiError::bad_request(
-            "URL menu không được dùng protocol-relative hoặc ký tự điều khiển.",
-        ));
-    }
-    let parsed = Url::parse(trimmed)
-        .map_err(|_| ApiError::bad_request("URL menu phải là HTTP(S) hợp lệ."))?;
-    if !matches!(parsed.scheme(), "http" | "https") {
-        return Err(ApiError::bad_request(
-            "URL menu chỉ chấp nhận http hoặc https.",
-        ));
-    }
-    if !parsed.username().is_empty() || parsed.password().is_some() {
-        return Err(ApiError::bad_request(
-            "URL menu không được chứa credentials.",
-        ));
-    }
-    if parsed.host_str().is_none() {
-        return Err(ApiError::bad_request("URL menu thiếu host."));
-    }
-    Ok(trimmed.to_string())
+    opendash_core::id::valid_blueprint_menu_url(raw).map_err(ApiError::bad_request)
 }
 
 pub(in crate::storage) fn validate_label(raw: &str) -> ApiResult<String> {

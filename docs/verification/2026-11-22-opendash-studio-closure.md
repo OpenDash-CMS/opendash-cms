@@ -4,7 +4,7 @@
 - **Audited Source:** `main@4309bc946343ac2b088f25476a5d01304156a349`
 - **Release Binary SHA-256 (`cms/target/release/opendash`):** `3908128183a62d6e53afe52d1e6a94e4bd97dd44ea1f12bb89e0ca0425678d28`
 - **Design Spec:** [OpenDash Studio Customizer & UX Builder Spec](../designs/opendash-studio-customizer-and-ux-builder.md)
-- **Drift Audit:** [EGM Drift Report](../../.agents/research/2026-11-22_OPENDASH_STUDIO_DRIFT_REPORT.md) (`egm-codebase-details` `42cb2b2f`, **Zero Blocker / Zero Major Drift**)
+- **Drift Audit:** EGM Drift Report *(lịch sử `.agents/research/` trong Git)* (`egm-codebase-details` `42cb2b2f`, **Zero Blocker / Zero Major Drift**)
 - **Related Issues & Merged PRs:**
   - `#458` (Slice S01 — Unified Comment-Block Entry Content & Ref Sync): [PR #463](https://github.com/thientran2359/opendash-cms/pull/463) (`merge=3b891a2c5e53cc63601cdace86d929f7dbda5100`, CI 3/3 `SUCCESS`)
   - `#459` (Slice S02 — Preview Annotations, Studio Targets & Preview API): [PR #464](https://github.com/thientran2359/opendash-cms/pull/464) (`merge=f355d277d8550ec6f79396053f0eff40551e5d90`, CI 3/3 `SUCCESS`)

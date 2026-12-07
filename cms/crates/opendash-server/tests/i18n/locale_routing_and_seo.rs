@@ -1148,7 +1148,7 @@ async fn s02_disable_locale_hides_routes_redirects_and_media_acl_without_data_lo
         true,
     )
     .await;
-    let (vi_post_id, _) = create_entry_http(
+    let (_vi_post_id, _) = create_entry_http(
         &client,
         &srv.base_url,
         &cookie,

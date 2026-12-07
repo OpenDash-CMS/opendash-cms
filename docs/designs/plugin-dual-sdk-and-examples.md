@@ -4,7 +4,7 @@
 - **Approved By:** Owner
 - **Approval Evidence:** Owner chat decisions 1A-4A & directive 2026-11-24 (Issue từng Slice cho Nova)
 - **Goldfish Review:** 3-round zero-context Goldfish review (egm-design, egm-codebase-details, egm-implementation-readiness) · 2026-11-24 · 3/3 APPROVED
-- **Implementation & Closure Evidence:** S01 `#528` / PR `#538` (`9d5c003`), S02 `#529` / PR `#539` (`5e4c2fb`), S03 `#530` / PR `#545` (`6bcd3d5`), drift report & closure: [2026-11-24 drift report](../../.agents/research/2026-11-24_SPEC3_DUAL_SDK_DRIFT_REPORT.md) (`0 Blocker · 0 Major · 1 Minor · 1 Nit` sau vá drift) và [2026-11-24 closure](../verification/2026-11-24-spec3-dual-sdk-closure.md).
+- **Implementation & Closure Evidence:** S01 `#528` / PR `#538` (`9d5c003`), S02 `#529` / PR `#539` (`5e4c2fb`), S03 `#530` / PR `#545` (`6bcd3d5`), drift report & closure: 2026-11-24 drift report *(lịch sử `.agents/research/` trong Git)* (`0 Blocker · 0 Major · 1 Minor · 1 Nit` sau vá drift) và [2026-11-24 closure](../verification/2026-11-24-spec3-dual-sdk-closure.md).
 - **Date:** 2026-11-24
 - **Author:** Orion (Elephant)
 - **Thuộc Lộ trình:** Giai đoạn 4 trong Tầm nhìn 6 Giai đoạn (`concepts_brief.md`: Decision `4A`)

@@ -116,6 +116,32 @@ fn migrated_core_references_are_parseable_and_require_complete_descriptor_equali
         raw["descriptor"]["label"] = json!("Save");
         assert!(super::metadata_references::core_descriptor_label(&raw).is_none());
     }
+    // Post-0081 Core 'post' retains DB-seeded label "Bài viết" alongside ContentSupport::Excerpt
+    // and must continue resolving to canonical English msgid "Posts".
+    let post_0081 = json!({
+        "owner": {"kind": "core"},
+        "descriptor": {
+            "key": "post",
+            "label": "Bài viết",
+            "singular_label": null,
+            "description": null,
+            "settings": {
+                "public": true,
+                "has_archive": true,
+                "publication": "draft_publish",
+                "supports": ["editor", "featured_image", "excerpt"],
+                "hierarchical": false,
+                "archive_per_page": 20
+            }
+        }
+    });
+    assert_eq!(
+        super::metadata_references::core_descriptor_label(&post_0081),
+        Some(("/descriptor/label", "Posts".to_owned()))
+    );
+    let mut customized_post = post_0081;
+    customized_post["descriptor"]["label"] = json!("News");
+    assert!(super::metadata_references::core_descriptor_label(&customized_post).is_none());
 }
 
 #[test]

@@ -86,6 +86,68 @@ pub fn is_reserved_system_root(root: &str) -> bool {
     RESERVED_SYSTEM_ROOTS.contains(&root)
 }
 
+/// Returns `true` when `key` collides with a reserved system root or built-in archive prefix
+/// (`posts`, `category`, `tag`) and therefore cannot serve as a taxonomy/CPT/locale key.
+pub fn is_reserved_namespace_key(key: &str) -> bool {
+    is_reserved_system_root(key) || matches!(key, "posts" | "category" | "tag")
+}
+
+/// Validates and canonicalizes a single-locale/multilingual content language tag, returning
+/// `(lowercase_code, original_bcp47_tag)` while rejecting reserved system namespaces.
+pub fn valid_content_language_code(raw: &str) -> Result<(String, String), &'static str> {
+    if raw.trim() != raw || !valid_bcp47_tag(raw) {
+        return Err(
+            "Ngôn ngữ nội dung phải là mã BCP47 ASCII hợp lệ (tối đa 35 bytes, ví dụ vi hoặc en-US).",
+        );
+    }
+    let code = raw.to_ascii_lowercase();
+    if matches!(code.as_str(), "multilingual" | "orphans") || is_reserved_namespace_key(&code) {
+        return Err("Mã ngôn ngữ trùng với tiền tố hệ thống được bảo vệ.");
+    }
+    Ok((code, raw.to_owned()))
+}
+
+/// Validates a canonical navigation menu key or slot identifier (`1..=64` ASCII
+/// `[a-z0-9_-]`, neither starting nor ending with `-`).
+pub fn valid_menu_key(raw: &str) -> bool {
+    (1..=64).contains(&raw.len())
+        && raw
+            .bytes()
+            .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'-' || b == b'_')
+        && !raw.starts_with('-')
+        && !raw.ends_with('-')
+}
+
+/// Validates a portable menu URL: single-slash root-relative path (`/work`, `/?s=foo`,
+/// `/loc#form`, rejecting `//`, `\`, `..`) OR absolute `http://` / `https://` URL with host
+/// and without embedded credentials, whitespace, or control characters.
+pub fn valid_blueprint_menu_url(raw: &str) -> Result<String, &'static str> {
+    let trimmed = raw.trim();
+    if trimmed.is_empty() || trimmed.len() > 2048 {
+        return Err("URL menu không hợp lệ hoặc quá dài.");
+    }
+    if trimmed.chars().any(|c| c.is_control() || c.is_whitespace()) {
+        return Err("URL menu không được chứa khoảng trắng hoặc ký tự điều khiển.");
+    }
+    if trimmed.starts_with('/') {
+        if trimmed.starts_with("//") || trimmed.contains('\\') || trimmed.contains("..") {
+            return Err("URL nội bộ bắt đầu bằng '/' không được chứa '//', '\\' hoặc '..'.");
+        }
+        return Ok(trimmed.to_owned());
+    }
+    let parsed = url::Url::parse(trimmed).map_err(|_| "URL menu phải là HTTP(S) hợp lệ.")?;
+    if !matches!(parsed.scheme(), "http" | "https") {
+        return Err("URL menu chỉ chấp nhận đường dẫn '/' hoặc http/https.");
+    }
+    if !parsed.username().is_empty() || parsed.password().is_some() {
+        return Err("URL menu không được chứa credentials.");
+    }
+    if parsed.host_str().is_none() {
+        return Err("URL menu thiếu host.");
+    }
+    Ok(trimmed.to_owned())
+}
+
 /// Validates a namespaced block identifier (`<namespace>/<name>`) where each
 /// segment is a `kebab-case` identifier up to 64 characters (e.g. `sample-theme/hero-banner`).
 pub fn valid_namespaced_block_id(value: &str) -> bool {
@@ -401,5 +463,53 @@ mod tests {
             Some("project_info")
         );
         assert_eq!(valid_layout_slice_panel_id("layout:bad-key"), None);
+    }
+
+    #[test]
+    fn validates_language_codes_menu_keys_and_portable_menu_urls() {
+        assert_eq!(
+            valid_content_language_code("en-US").unwrap(),
+            ("en-us".into(), "en-US".into())
+        );
+        for bad in [
+            " en",
+            "multilingual",
+            "orphans",
+            "admin",
+            "API",
+            "posts",
+            "category",
+            "tag",
+        ] {
+            assert!(valid_content_language_code(bad).is_err(), "{bad}");
+        }
+        assert!(valid_menu_key("primary"));
+        assert!(valid_menu_key("footer-nav_1"));
+        assert!(!valid_menu_key("-bad"));
+        assert!(!valid_menu_key("bad-"));
+        assert_eq!(valid_blueprint_menu_url("/work").unwrap(), "/work");
+        assert_eq!(
+            valid_blueprint_menu_url("/locations#appointment-form").unwrap(),
+            "/locations#appointment-form"
+        );
+        assert_eq!(
+            valid_blueprint_menu_url("/?s=implant").unwrap(),
+            "/?s=implant"
+        );
+        assert_eq!(
+            valid_blueprint_menu_url("https://example.com/path").unwrap(),
+            "https://example.com/path"
+        );
+        for bad in [
+            "",
+            "//evil.test/x",
+            "/../etc/passwd",
+            "/with space",
+            "https://user:pass@example.com",
+            "javascript:alert(1)",
+            "relative/no-slash",
+        ] {
+            assert!(valid_blueprint_menu_url(bad).is_err(), "{bad}");
+        }
     }
 }

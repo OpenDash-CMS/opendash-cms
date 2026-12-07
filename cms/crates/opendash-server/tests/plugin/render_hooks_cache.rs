@@ -473,7 +473,7 @@ async fn s02_render_hooks_trust_seo_protection_cache_invalidation_and_safe_mode(
         .send()
         .await
         .unwrap();
-    let etag = list_themes
+    let _etag = list_themes
         .headers()
         .get(header::ETAG)
         .unwrap()

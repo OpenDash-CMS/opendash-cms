@@ -14,6 +14,8 @@ mod backup_codec;
 mod backup_restore_e2e;
 #[path = "ops/blueprint_apply.rs"]
 mod blueprint_apply;
+#[path = "ops/blueprint_offline_seeding_v2.rs"]
+mod blueprint_offline_seeding_v2;
 #[path = "ops/cli_dev_test.rs"]
 mod cli_dev_test;
 #[path = "ops/cli_setup_test.rs"]

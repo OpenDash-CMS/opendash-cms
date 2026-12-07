@@ -1,5 +1,3 @@
-use super::*;
-
 pub const MAX_FIELD_KEY_LEN: usize = 64;
 
 pub const MAX_LABEL_LEN: usize = 100;

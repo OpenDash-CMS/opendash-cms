@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   AdminAlert,
   AdminBadge,
@@ -43,6 +43,14 @@ export function CloudTemplatePreviewModal({
   const { __ } = useI18n();
   const [viewport, setViewport] = useState<'desktop' | 'mobile'>('desktop');
   const [imgFailed, setImgFailed] = useState(false);
+  const scrollRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    setImgFailed(false);
+    if (scrollRef.current) {
+      scrollRef.current.scrollTop = 0;
+    }
+  }, [viewport, item.slug]);
 
   const previewTitle = item.title;
   const previewDesc = item.description ?? '';
@@ -114,13 +122,13 @@ export function CloudTemplatePreviewModal({
           </AdminAlert>
         )}
 
-        <div className="overflow-hidden rounded-xl border border-zinc-200 bg-zinc-50 p-3">
+        <div ref={scrollRef} className="max-h-[50vh] overflow-y-auto rounded-xl border border-zinc-200 bg-zinc-50 p-3">
           {activeSrc && !imgFailed ? (
             <div className={viewport === 'mobile' ? 'mx-auto max-w-[390px] overflow-hidden rounded-lg border border-zinc-200 bg-white' : 'w-full overflow-hidden rounded-lg border border-zinc-200 bg-white'}>
               <img
                 src={activeSrc}
                 alt={__("Preview: {{title}}", { title: previewTitle })}
-                className="max-h-[420px] w-full object-contain"
+                className="block h-auto w-full"
                 onError={() => setImgFailed(true)}
               />
             </div>

@@ -201,10 +201,10 @@ export function CloudLibraryBrowser({
                     src={previewUrl}
                     alt={__("Preview: {{title}}", { title: cardTitle })}
                     loading="lazy"
-                    className="aspect-video w-full border-b border-zinc-200 bg-zinc-50 object-cover"
+                    className="aspect-[16/10] w-full border-b border-zinc-200 bg-zinc-50 object-cover object-top"
                   />
                 ) : (
-                  <div className="flex aspect-video w-full items-center justify-center border-b border-zinc-200 bg-zinc-50 px-4 text-center text-xs text-zinc-500">
+                  <div className="flex aspect-[16/10] w-full items-center justify-center border-b border-zinc-200 bg-zinc-50 px-4 text-center text-xs text-zinc-500">
                     {__("Portable Core template preview")}
                   </div>
                 )}

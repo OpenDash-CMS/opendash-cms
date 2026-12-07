@@ -16,7 +16,7 @@ use super::{
     },
 };
 use crate::{
-    error::{ApiError, ApiResult},
+    error::ApiError,
     package::{V2_MAX_THEME_FILES, V2_MAX_THEME_TEMPLATE_TEXT_BYTES, V2ZipError},
     package_fs::sha256_hex,
     state::AppState,
@@ -356,10 +356,4 @@ pub(crate) async fn execute_reload_theme(
         content_digest,
         warnings: pkg.warnings,
     })
-}
-
-pub(crate) fn reload_theme_catalog_best_effort(
-    _files: &BTreeMap<String, Vec<u8>>,
-) -> ApiResult<()> {
-    Ok(())
 }

@@ -1,16 +1,9 @@
 //! SITE-01 typed General Settings. SQL remains in storage.
 use std::sync::LazyLock;
 
-use std::collections::{BTreeMap, BTreeSet};
-
 use opendash_core::{
     backup::PortableRuntimeConfigV1,
-    field_schema::{
-        CollectedMediaIds, FieldContext, FieldSpec, FieldType, collect_media_ids,
-        default_value_for_field_spec, global_site_option_defaults, global_site_option_fields,
-        valid_sha256_media_id, validate_field_values,
-    },
-    i18n::{find_cms_locale, resolve_effective_ui_locale},
+    i18n::find_cms_locale,
     runtime_policies::{PublicCspMode, UnfilteredHtmlPolicy},
 };
 use serde::{Deserialize, Serialize};
@@ -122,6 +115,11 @@ pub async fn get_cms_locale_in_conn(conn: &mut SqliteConnection) -> ApiResult<St
             .fetch_one(&mut *conn)
             .await?,
     )
+}
+
+pub async fn get_cms_locale(db: &SqlitePool) -> ApiResult<String> {
+    let mut conn = db.acquire().await?;
+    get_cms_locale_in_conn(&mut conn).await
 }
 
 pub async fn get_general_for_locale(

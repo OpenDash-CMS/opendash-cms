@@ -57,7 +57,7 @@ jobs:
             exit 0
           fi
           CHANGED_ADMIN="$(git diff --name-only "$BASE_SHA" "$HEAD_SHA" -- 'cms/admin/**' 'cms/l10n/**' '.github/workflows/cms-ci.yml')"
-          CHANGED_RUST="$(git diff --name-only "$BASE_SHA" "$HEAD_SHA" -- 'cms/crates/**' 'cms/migrations/**' 'cms/sdk/**' 'cms/fixtures/**' 'cms/scripts/run-tests.py' 'cms/Cargo.toml' 'cms/Cargo.lock' 'cms/rust-toolchain.toml' '.github/workflows/cms-ci.yml')"
+          CHANGED_RUST="$(git diff --name-only "$BASE_SHA" "$HEAD_SHA" -- 'cms/crates/**' 'cms/migrations/**' 'cms/sdk/**' 'cms/packages/opendash-sdk/**' 'cms/fixtures/**' 'cms/scripts/run-tests.py' 'cms/Cargo.toml' 'cms/Cargo.lock' 'cms/rust-toolchain.toml' '.github/workflows/cms-ci.yml')"
           if [ -n "$CHANGED_ADMIN" ]; then
             echo "Admin/l10n changes detected:"
             echo "$CHANGED_ADMIN"
@@ -94,6 +94,10 @@ jobs:
       - name: Check Admin i18n catalogs
         if: steps.changes.outputs.run_admin == 'true'
         run: node cms/scripts/check-i18n.mjs --strict
+
+      - name: Verify @opendash/sdk package parity & test harness
+        if: steps.changes.outputs.run_admin == 'true' || steps.changes.outputs.run_rust == 'true'
+        run: node cms/packages/opendash-sdk/test.mjs
 
       - name: Setup Rust 1.99.1
         if: steps.changes.outputs.run_rust == 'true'

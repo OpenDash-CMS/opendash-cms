@@ -7,7 +7,6 @@ use axum::{
     routing::{get, post},
 };
 use opendash_core::api_auth::ApiScope;
-use serde::Deserialize;
 use serde_json::{Value, json};
 
 use crate::{

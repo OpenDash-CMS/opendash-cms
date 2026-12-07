@@ -4,7 +4,7 @@
 - Agent: Aster; native Darwin x86_64.
 - Exact implementation source: `091310c2e0d6e74b56be72221a928c3e5b6a0049` on `agent/aster`, safely fast-forwarded from `9f9368c`. Harbor branch untouched.
 - Scope: both slices of [approved spec](../designs/tailwind-frontend-and-starter-theme-v3.md); this is not a drift audit of every design in the repository.
-- Decision: **Implemented**, not Verified; [drift report](../../.agents/research/2026-11-23_TAILWIND_STARTER_DRIFT_REPORT.md) identifies three P2 discrepancies tracked in [#495](https://github.com/thientran2359/opendash-cms/issues/495).
+- Decision: **Implemented**, not Verified; drift report *(lịch sử `.agents/research/` trong Git)* identifies three P2 discrepancies tracked in [#495](https://github.com/thientran2359/opendash-cms/issues/495).
 
 ## Merge and CI evidence
 

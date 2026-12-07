@@ -5,8 +5,8 @@ use std::{path::PathBuf, pin::Pin, sync::Arc};
 
 use axum::{
     Json,
-    body::{Body, Bytes, HttpBody},
-    extract::{Path, Query, State},
+    body::{Body, HttpBody},
+    extract::State,
     http::{HeaderMap, Method, StatusCode, header},
     response::{IntoResponse, Response},
 };
@@ -25,7 +25,7 @@ use crate::{
     },
     media_video::{MAX_VIDEO_BYTES, inspect_mp4},
     operations::SiteCoordinator,
-    storage::media::{self as media_storage, MediaAsset},
+    storage::media::{self as media_storage},
 };
 
 #[derive(Debug, Deserialize, Default)]

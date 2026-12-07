@@ -6,7 +6,7 @@ $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
 
 $cmsRoot = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
-foreach ($package in 'admin', 'examples/plugins/sample-plugin') {
+foreach ($package in @('admin')) {
     $packageRoot = Join-Path $cmsRoot $package
     if (-not (Test-Path -LiteralPath (Join-Path $packageRoot 'package-lock.json'))) {
         throw "$package/package-lock.json missing"

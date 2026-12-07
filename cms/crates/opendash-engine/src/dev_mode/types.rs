@@ -28,8 +28,8 @@ pub(super) use sha2::{Digest, Sha256};
 pub(super) use crate::{
     config::RecoveryState,
     package::{
-        V2_MAX_TEXT_BYTES, V2_MAX_THEME_DECODED_BYTES, V2_MAX_THEME_FILES,
-        V2_MAX_THEME_TEMPLATE_TEXT_BYTES, validate_theme_relative_path,
+        V2_MAX_THEME_DECODED_BYTES, V2_MAX_THEME_FILES, V2_MAX_THEME_TEMPLATE_TEXT_BYTES,
+        validate_theme_relative_path,
     },
     secrets::ensure_no_reparse_or_symlink,
 };

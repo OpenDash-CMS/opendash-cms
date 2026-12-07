@@ -258,10 +258,23 @@ pub fn run_init_subcommand(args: &[OsString]) -> i32 {
     }
 }
 
+fn parse_init_title(raw: &str) -> Result<String, String> {
+    if raw.chars().any(char::is_control) {
+        return Err("Site title must not contain control characters.".to_owned());
+    }
+    let trimmed = raw.trim();
+    if trimmed.is_empty() || trimmed.chars().count() > 120 {
+        return Err("Site title must be 1..=120 Unicode characters.".to_owned());
+    }
+    Ok(trimmed.to_owned())
+}
+
 fn run_init_inner(args: &[OsString]) -> Result<(), String> {
     let mut target_dir: Option<PathBuf> = None;
     let mut port: Option<u16> = None;
     let mut origin: Option<String> = None;
+    let mut lang: Option<String> = None;
+    let mut title: Option<String> = None;
     let mut force = false;
 
     let mut i = 0;
@@ -284,6 +297,24 @@ fn run_init_inner(args: &[OsString]) -> Result<(), String> {
             origin =
                 Some(canonicalize_trusted_origin(&rest.to_string_lossy()).map_err(str::to_owned)?);
             i += 1;
+        } else if arg == "--lang" {
+            let raw = take_flag_value(args, &mut i, "--lang")?;
+            let raw_str = raw.to_string_lossy();
+            let (_, tag) =
+                opendash_core::id::valid_content_language_code(&raw_str).map_err(str::to_owned)?;
+            lang = Some(tag);
+        } else if let Some(rest) = strip_os_prefix(arg, "--lang=") {
+            let raw_str = rest.to_string_lossy();
+            let (_, tag) =
+                opendash_core::id::valid_content_language_code(&raw_str).map_err(str::to_owned)?;
+            lang = Some(tag);
+            i += 1;
+        } else if arg == "--title" {
+            let raw = take_flag_value(args, &mut i, "--title")?;
+            title = Some(parse_init_title(&raw.to_string_lossy())?);
+        } else if let Some(rest) = strip_os_prefix(arg, "--title=") {
+            title = Some(parse_init_title(&rest.to_string_lossy())?);
+            i += 1;
         } else if let Some(s) = arg.to_str()
             && !s.starts_with('-')
             && target_dir.is_none()
@@ -292,7 +323,7 @@ fn run_init_inner(args: &[OsString]) -> Result<(), String> {
             i += 1;
         } else {
             return Err(format!(
-                "Invalid argument '{}'. Usage: opendash init [dir] [--port <u16>] [--origin <url>] [--force]",
+                "Invalid argument '{}'. Usage: opendash init [dir] [--port <u16>] [--origin <url>] [--lang <bcp47>] [--title <text>] [--force]",
                 arg.to_string_lossy()
             ));
         }
@@ -354,6 +385,8 @@ fn run_init_inner(args: &[OsString]) -> Result<(), String> {
         cfg.port = p;
     }
     cfg.trusted_public_origin = origin;
+    cfg.bootstrap_content_language = lang;
+    cfg.bootstrap_site_title = title;
     cfg.validate().map_err(str::to_owned)?;
 
     fs::create_dir_all(&abs_target)

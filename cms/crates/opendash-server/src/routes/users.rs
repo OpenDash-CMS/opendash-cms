@@ -3,7 +3,7 @@
 use crate::l10n::host_extractors::{HostPath, HostQuery};
 use axum::{
     Json,
-    extract::{Path, Query, State, rejection::JsonRejection},
+    extract::{State, rejection::JsonRejection},
     http::{HeaderMap, StatusCode, header},
     response::{IntoResponse, Response},
 };

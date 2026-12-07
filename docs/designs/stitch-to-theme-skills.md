@@ -5,7 +5,7 @@
 **Author:** Nova / Elephant
 **Approved By:** Owner (chat approval 2026-12-05)
 **Approval Evidence:** Owner reviewed and approved the 3-skill modular Stitch-to-Theme architecture, two-layer Contract-Agnostic / Contract-Bound split for zero conflict with Orion's active Open Theme & Plugin changes, and dual workspace/plugin packaging in chat on 2026-12-05 ("oke. mình đồng ý").
-**Goldfish Review:** Round 1 (`egm-codebase-details` + `egm-implementation-readiness` · 2026-12-05 · `origin/main@e905b658` · `0` Blocker / `0` Major remaining — [report](reviews/stitch-to-theme-skills/goldfish_review_report.md))
+**Goldfish Review:** Round 1 (`egm-codebase-details` + `egm-implementation-readiness` · 2026-12-05 · `origin/main@e905b658` · `0` Blocker / `0` Major remaining — report *(lịch sử review trong Git)*)
 **SQL Migrations:** 0 (`0` net `sqlite_schema` objects)
 **New Dependencies:** 0
 

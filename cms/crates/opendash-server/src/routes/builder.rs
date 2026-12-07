@@ -4,7 +4,7 @@ use std::sync::Arc;
 use axum::{
     Extension, Json,
     body::Bytes,
-    extract::{Path, RawQuery, State},
+    extract::{RawQuery, State},
     http::{HeaderMap, HeaderValue, StatusCode, header},
     response::{IntoResponse, Response},
 };
@@ -161,6 +161,7 @@ pub async fn serve_asset(
 #[cfg(test)]
 mod public_tailwind_asset_tests {
     use super::*;
+    use axum::extract::Path;
 
     #[tokio::test]
     async fn embedded_stylesheet_is_served_as_same_origin_css() {

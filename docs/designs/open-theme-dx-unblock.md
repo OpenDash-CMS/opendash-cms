@@ -6,7 +6,7 @@
 **Last Updated:** 2026-12-05
 **Approved By:** Owner (thientran)
 **Approval Evidence:** Owner replied "duyệt" in conversation 90a2d8a9-883d-47b6-8dce-2b87e1572526 on 2026-12-05 (`2026-12-05` scope refinements applied: WP root template aliases removed; audio/3D/PDF `assets/` + inline CSS/JS clarification added)
-**Goldfish Review:** Round 1 completed & resolved (`egm-design` + `egm-codebase-details` · 2026-12-05 · `0` remaining Blocker/Major; see [report](reviews/open-theme-dx-unblock/goldfish_review_report.md))
+**Goldfish Review:** Round 1 completed & resolved (`egm-design` + `egm-codebase-details` · 2026-12-05 · `0` remaining Blocker/Major; see report *(lịch sử review trong Git)*)
 **Migrations:** 0 (zero SQL migrations / zero schema object delta)
 **New Dependencies:** 0 (reuses existing workspace crates and internal helpers `crate::media::decode_base64` and `crate::storage::plugin_db::encode_base64`)
 **Target Branch / Worktree:** `feat/open-theme-dx-unblock` (`../worktrees/orion-open-theme-dx-unblock`)

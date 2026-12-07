@@ -1,7 +1,7 @@
 //! Admin Theme Code Editor HTTP endpoints (`files`, read/put/delete file, reload).
 use crate::l10n::host_extractors::{HostBytes as Bytes, HostPath as RoutePath};
 
-use std::{collections::BTreeMap, fs, path::Path};
+use std::{collections::BTreeMap, path::Path};
 
 use axum::{
     Json,

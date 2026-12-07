@@ -307,7 +307,7 @@ pub async fn preview_studio_with_cache_and_locale(
             pagination: &preview_search_pagination,
         });
     let mut canvas_layout = is_canvas_target(active.as_ref(), target);
-    let main_scope = if target.kind == K::Part {
+    let _main_scope = if target.kind == K::Part {
         part_scope_prefix(target.part_key.as_deref().unwrap_or("part"), 0)
     } else {
         "ov".to_owned()

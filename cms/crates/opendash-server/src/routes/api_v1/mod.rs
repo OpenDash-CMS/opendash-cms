@@ -6,15 +6,14 @@ use axum::{
 use serde_json::{Value, json};
 
 use crate::{
-    api_audit::{ApiAuditEntry, append_audit_entry},
     app::AppState,
-    auth::{AuthMethod, SessionContext, current_time_secs},
+    auth::{AuthMethod, SessionContext},
     error::ApiError,
-    paths::SitePaths,
 };
 
 pub mod blueprint;
 pub mod builder;
+pub mod cloud_library;
 pub mod contact_forms;
 pub mod design;
 pub mod entries;
@@ -181,6 +180,9 @@ pub async fn record_bearer_audit(
     } else if target.contains("theme")
         || target.contains("builder")
         || target.contains("template")
+        || target.contains("cloud-library")
+        || target.contains("cloud_template")
+        || target.contains("cloud")
         || target.contains("menu")
         || target.contains("design")
         || target.contains("options")
@@ -237,6 +239,7 @@ pub fn router() -> Router<AppState> {
         .merge(overview::router())
         .merge(entries::router())
         .merge(builder::router())
+        .merge(cloud_library::router())
         .merge(design::router())
         .merge(media::router())
         .merge(site_ops::router())

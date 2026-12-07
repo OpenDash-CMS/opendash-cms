@@ -1,7 +1,7 @@
 use crate::l10n::host_extractors::{HostJson, HostQuery};
 use axum::{
     Extension, Json, Router,
-    extract::{DefaultBodyLimit, Query, State},
+    extract::{DefaultBodyLimit, State},
     http::{HeaderMap, StatusCode},
     response::{IntoResponse, Response},
     routing::post,
@@ -9,7 +9,6 @@ use axum::{
 use opendash_core::blueprint::{BlueprintApplyMode, SiteBlueprintV1};
 use serde::Deserialize;
 use serde_json::json;
-use sqlx::SqlitePool;
 
 use crate::{
     app::AppState,
@@ -17,7 +16,9 @@ use crate::{
     cache::SiteCacheEpoch,
     operations::AdmittedMutation,
     routes::themes::ThemeStoreRoot,
-    storage::blueprint::{BlueprintApplyError, apply_blueprint},
+    storage::blueprint::{
+        BlueprintApplyError, BlueprintApplyOptions, apply_blueprint_with_options,
+    },
 };
 
 #[derive(Debug, Deserialize)]
@@ -35,26 +36,60 @@ pub fn router() -> Router<AppState> {
     )
 }
 
+pub(crate) async fn finalize_blueprint_http_apply(state: &AppState, blueprint: &SiteBlueprintV1) {
+    SiteCacheEpoch::global().bump();
+    let should_refresh_runtime = blueprint.theme.as_ref().is_some_and(|t| {
+        t.activate.is_some() || t.options.is_some() || t.design_tokens_override.is_some()
+    }) || !blueprint.content_types.is_empty()
+        || !blueprint.field_groups.is_empty()
+        || !blueprint.taxonomies.is_empty()
+        || blueprint
+            .site
+            .as_ref()
+            .is_some_and(|s| s.content_language.is_some());
+    if should_refresh_runtime {
+        crate::routes::themes::file_editor::refresh_active_theme_runtime(state, true).await;
+    }
+    if let Ok(cms_locale) = crate::storage::settings::get_cms_locale(&state.db).await
+        && let Ok(mut guard) = state.ui_locale.write()
+    {
+        *guard = crate::i18n::encode_ui_locale_str(&cms_locale);
+    }
+}
+
 async fn blueprint_apply_handler(
     AdmittedMutation(_lease): AdmittedMutation,
-    State(db): State<SqlitePool>,
+    State(state): State<AppState>,
     themes_root: Option<Extension<ThemeStoreRoot>>,
     headers: HeaderMap,
     HostQuery(query): HostQuery<BlueprintApplyQuery>,
     HostJson(blueprint): HostJson<SiteBlueprintV1>,
 ) -> Response {
-    if let Err(err) = require_admin_with_csrf(&headers, &db).await {
+    if let Err(err) = require_admin_with_csrf(&headers, &state.db).await {
         return err.into_response();
     }
     let root = themes_root
         .map(|Extension(r)| r.0)
-        .unwrap_or_else(|| std::path::PathBuf::from("themes"));
+        .unwrap_or_else(|| state.coordinator.paths().themes_dir());
+    let opts = BlueprintApplyOptions {
+        assets_root: None,
+        uploads_root: Some(state.media_store.uploads_root()),
+    };
 
     let mut pointers = vec!["/error".to_owned()];
-    let response = match apply_blueprint(&db, &root, &blueprint, query.mode, query.dry_run).await {
+    let response = match apply_blueprint_with_options(
+        &state.db,
+        &root,
+        &blueprint,
+        query.mode,
+        query.dry_run,
+        &opts,
+    )
+    .await
+    {
         Ok(report) => {
             if !query.dry_run {
-                SiteCacheEpoch::global().bump();
+                finalize_blueprint_http_apply(&state, &blueprint).await;
             }
             (StatusCode::OK, Json(report)).into_response()
         }

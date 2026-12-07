@@ -1,10 +1,6 @@
 use super::*;
 use crate::l10n::host_extractors::{HostJson, HostPath, HostQuery};
 
-pub(crate) fn is_builtin(key: &str) -> bool {
-    matches!(key, "post" | "page")
-}
-
 pub(crate) fn actor_field_role(
     actor: &crate::auth::SessionContext,
 ) -> opendash_core::content::FieldRole {

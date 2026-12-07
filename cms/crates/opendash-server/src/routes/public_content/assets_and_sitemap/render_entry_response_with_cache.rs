@@ -33,7 +33,7 @@ pub(crate) async fn render_entry_response_with_cache(
         effective_schema,
         eligible_public_taxonomies,
         terms,
-        active: active,
+        active,
         mut resolution,
         body: entry_body,
         budget: mut entry_render_budget,

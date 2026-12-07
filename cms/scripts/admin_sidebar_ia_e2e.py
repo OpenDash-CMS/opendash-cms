@@ -11,8 +11,8 @@ import subprocess
 import tempfile
 import traceback
 
-from playwright.sync_api import expect, sync_playwright
-from e2e_helpers import admin_login, api_json, launch_server, set_cms_locale, stop_server
+from playwright.sync_api import expect
+from e2e_helpers import admin_login, api_json, launch_chrome_or_chromium, launch_server, managed_playwright, set_cms_locale, stop_playwright_safely, stop_server
 
 
 def digest(path: pathlib.Path) -> str:
@@ -26,8 +26,8 @@ def run(binary: pathlib.Path, artifacts: pathlib.Path, checks: list[str]) -> dic
         root.mkdir(mode=0o700)
         server, base = launch_server(binary, root)
         try:
-            with sync_playwright() as playwright:
-                browser = playwright.chromium.launch(channel="chrome", headless=True)
+            with managed_playwright() as playwright:
+                browser = launch_chrome_or_chromium(playwright)
                 try:
                     errors: list[str] = []
                     ctx = browser.new_context(viewport={"width": 1440, "height": 900})
@@ -112,23 +112,25 @@ def run(binary: pathlib.Path, artifacts: pathlib.Path, checks: list[str]) -> dic
                         "cpt:project",
                         "media",
                         "contact",
+                        "schema",
                         "themes",
                         "studio",
                         "patterns",
-                        "schema",
-                        "plugins",
-                        "users",
+                        "seo",
+                        "redirects",
                         "tools",
+                        "users",
+                        "plugins",
                         "settings",
                     ], menu_ids
 
-                    nav.locator('button[data-menu-id="cpt:project"]').click()
+                    nav.locator('button[aria-controls="od-nav-sub-cpt:project"]').click()
                     expect(nav.locator('a[href="#/cpt/project/taxonomy/category"]')).to_have_text("Categories")
                     expect(nav.locator('a[href="#/cpt/project/taxonomy/tag"]')).to_have_text("Tags")
                     checks.append("admin_sidebar_order_and_cpt_plurals")
 
                     # CUJ 1: Pure accordion expand without navigating + Themes Install vs Installed + Template Library under Patterns.
-                    themes_btn = nav.locator('button[data-menu-id="themes"]')
+                    themes_btn = nav.locator('button[aria-controls="od-nav-sub-themes"]')
                     themes_btn.click()
                     expect(themes_btn).to_have_attribute("aria-expanded", "true")
                     expect(page).to_have_url(base + "/admin/#/dashboard")
@@ -143,11 +145,12 @@ def run(binary: pathlib.Path, artifacts: pathlib.Path, checks: list[str]) -> dic
                     expect(page.get_by_test_id("themes-upload")).to_have_count(0)
                     expect(page.get_by_test_id("themes-install-link")).to_be_visible()
 
-                    nav.locator('button[data-menu-id="patterns"]').click()
+                    nav.locator('button[aria-controls="od-nav-sub-patterns"]').click()
                     nav.locator('a[href="#/appearance/library"]').click()
                     expect(page).to_have_url(base + "/admin/#/appearance/library")
                     expect(page.get_by_test_id("local-template-library")).to_be_visible(timeout=15000)
-                    expect(nav.locator('button[data-menu-id="patterns"]')).to_have_attribute(
+                    expect(nav.locator('[data-menu-id="patterns"]')).to_have_attribute("aria-current", "page")
+                    expect(nav.locator('div.od-nav-link:has([data-menu-id="patterns"])')).to_have_attribute(
                         "class", __import__("re").compile(r"od-nav-link-active")
                     )
                     expect(page.get_by_test_id("breadcrumb")).to_have_text(
@@ -156,7 +159,7 @@ def run(binary: pathlib.Path, artifacts: pathlib.Path, checks: list[str]) -> dic
                     checks.append("cuj1_themes_install_vs_installed_and_patterns_library")
 
                     # CUJ 2: Customize Studio -> Menus submenu, Contact canonical/alias + bidirectional SMTP, SEO -> Redirects, Media -> Reconcile.
-                    nav.locator('button[data-menu-id="studio"]').click()
+                    nav.locator('button[aria-controls="od-nav-sub-studio"]').click()
                     menus_link = nav.locator('a[href="#/studio/menus"]')
                     expect(menus_link).to_be_visible()
                     menus_link.click()
@@ -177,20 +180,31 @@ def run(binary: pathlib.Path, artifacts: pathlib.Path, checks: list[str]) -> dic
 
                     page.goto(base + "/admin/#/settings/seo", wait_until="domcontentloaded")
                     expect(page.get_by_test_id("breadcrumb")).to_have_text(
-                        "Administration / System / Settings / Homepage SEO"
+                        "Administration / Site Tools / SEO"
                     )
                     expect(page.get_by_test_id("seo-redirects-link")).to_be_visible(timeout=15000)
                     page.get_by_test_id("seo-redirects-link").click()
                     expect(page).to_have_url(base + "/admin/#/tools/redirects")
 
+                    nav.locator('button[aria-controls="od-nav-sub-settings"]').click()
+                    api_link = nav.locator('a[href="#/settings/api"]')
+                    expect(api_link).to_have_text("API & MCP", timeout=15000)
+                    api_link.click()
+                    expect(page).to_have_url(base + "/admin/#/settings/api")
+                    expect(page.get_by_test_id("api-mcp-settings")).to_be_visible(timeout=15000)
+                    expect(page.get_by_test_id("breadcrumb")).to_have_text(
+                        "Administration / System / Settings / API & MCP"
+                    )
+
                     nav.locator('a[href="#/media"]').click()
                     expect(page).to_have_url(base + "/admin/#/media")
+                    page.locator("details.od-media-more > summary").click()
                     expect(page.get_by_test_id("media-reconcile-link")).to_be_visible(timeout=15000)
                     page.screenshot(path=str(artifacts / "admin-sidebar-en.png"), full_page=False)
                     checks.append("cuj2_menus_contact_smtp_seo_media_crosslinks")
 
                     # CUJ 3: Pure accordion while post draft is dirty + collapsing active parent + Ctrl/Cmd-Click popup.
-                    nav.locator('button[data-menu-id="posts"]').click()
+                    nav.locator('button[aria-controls="od-nav-sub-posts"]').click()
                     nav.locator('a[href="#/posts/new"]').click()
                     title_input = page.locator("#entry-title-input")
                     expect(title_input).to_be_visible(timeout=20000)
@@ -200,12 +214,12 @@ def run(binary: pathlib.Path, artifacts: pathlib.Path, checks: list[str]) -> dic
                         dialog_fired.append(dialog.message)
                         dialog.dismiss()
                     page.on("dialog", reject_dialog)
-                    plugins_btn = nav.locator('button[data-menu-id="plugins"]')
+                    plugins_btn = nav.locator('button[aria-controls="od-nav-sub-plugins"]')
                     plugins_btn.click()
                     expect(plugins_btn).to_have_attribute("aria-expanded", "true")
                     assert not dialog_fired, f"Accordion expand must not trigger leave dialog: {dialog_fired}"
                     # Active Posts parent can be collapsed cleanly.
-                    posts_btn = nav.locator('button[data-menu-id="posts"]')
+                    posts_btn = nav.locator('button[aria-controls="od-nav-sub-posts"]')
                     expect(posts_btn).to_have_attribute("aria-expanded", "true")
                     posts_btn.click()
                     expect(posts_btn).to_have_attribute("aria-expanded", "false")
@@ -227,8 +241,8 @@ def run(binary: pathlib.Path, artifacts: pathlib.Path, checks: list[str]) -> dic
                     confirm_dialog(page, "unsaved-leave-dialog")
                     expect(page).to_have_url(base + "/admin/#/dashboard", timeout=15000)
 
-                    nav.locator('button[data-menu-id="schema"]').click()
-                    nav.locator('a[href="#/content-structure/content-types"]').click()
+                    nav.locator('button[aria-controls="od-nav-sub-schema"]').click()
+                    nav.locator('#od-nav-sub-schema a[href="#/content-structure/content-types"]').click()
                     expect(page).to_have_url(__import__("re").compile(r"#/content-structure/content-types"))
                     nav.locator('a[href="#/content-structure/taxonomies"]').click()
                     expect(page).to_have_url(base + "/admin/#/content-structure/taxonomies")
@@ -246,16 +260,18 @@ def run(binary: pathlib.Path, artifacts: pathlib.Path, checks: list[str]) -> dic
                     # Switch CMS locale to Vietnamese and verify translated sidebar & new labels.
                     set_cms_locale(ctx, base, csrf, "vi")
                     page.reload(wait_until="domcontentloaded")
-                    studio_btn = nav.locator('button[data-menu-id="studio"]')
-                    expect(studio_btn).to_contain_text("Tùy chỉnh Studio", timeout=15000)
-                    studio_btn.click()
+                    studio_link = nav.locator('[data-menu-id="studio"]')
+                    expect(studio_link).to_contain_text("Tùy chỉnh Studio", timeout=15000)
+                    nav.locator('button[aria-controls="od-nav-sub-studio"]').click()
                     expect(nav.locator('a[href="#/studio/menus"]')).to_have_text("Menus", timeout=15000)
-                    nav.locator('button[data-menu-id="themes"]').click()
+                    nav.locator('button[aria-controls="od-nav-sub-themes"]').click()
                     expect(nav.locator('a[href="#/appearance/themes/install"]')).to_have_text("Cài theme")
-                    nav.locator('button[data-menu-id="patterns"]').click()
+                    nav.locator('button[aria-controls="od-nav-sub-patterns"]').click()
                     expect(nav.locator('a[href="#/appearance/library"]')).to_have_text("Thư viện mẫu")
-                    nav.locator('button[data-menu-id="settings"]').click()
-                    expect(nav.locator('a[href="#/settings/seo"]')).to_have_text("SEO trang chủ")
+                    nav.locator('button[aria-controls="od-nav-sub-settings"]').click()
+                    expect(nav.locator('a[href="#/settings/seo"]')).to_have_text("SEO")
+                    expect(nav.locator('a[href="#/settings/smtp"]')).to_have_text("Thông báo Email")
+                    expect(nav.locator('a[href="#/settings/api"]')).to_have_text("API & MCP")
                     page.screenshot(path=str(artifacts / "admin-sidebar-vi.png"), full_page=False)
                     set_cms_locale(ctx, base, csrf, "en")
                     checks.append("cuj5_content_structure_and_vi_l10n")
@@ -303,6 +319,8 @@ def run(binary: pathlib.Path, artifacts: pathlib.Path, checks: list[str]) -> dic
                         "#/users",
                         "#/tools/redirects",
                         "#/settings/general",
+                        "#/settings/api",
+                        "#/settings/mcp",
                     ):
                         editor_page.goto(base + "/admin/" + forbidden_hash, wait_until="domcontentloaded")
                         expect(editor_page.get_by_test_id("rbac-forbidden")).to_be_visible(timeout=15000)
@@ -324,7 +342,7 @@ def run(binary: pathlib.Path, artifacts: pathlib.Path, checks: list[str]) -> dic
                     checks.append("chrome_page_errors_none")
                     return {"chrome_version": browser.version}
                 finally:
-                    browser.close()
+                    stop_playwright_safely(playwright, browser)
         finally:
             stop_server(server)
 

@@ -4,7 +4,6 @@ mod render_filters;
 mod route_dispatch;
 mod types;
 
-pub use async_queue::*;
 pub use content_hooks::*;
 pub use render_filters::*;
 pub use route_dispatch::*;

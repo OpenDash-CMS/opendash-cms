@@ -9,7 +9,7 @@
 **SQL Migrations:** 0 (`0` net `sqlite_schema` objects)
 **New Dependencies:** 0 (pure Rust std/existing crates + TypeScript + Python 3.11+ stdlib)
 **Target Branch / Worktree:** `feat/remote-website-builder-mcp-and-skills` (`../worktrees/orion-remote-website-builder-mcp-and-skills`)
-**Goldfish Review:** Round 1 completed & resolved (`egm-design`, `egm-codebase-details`, `egm-structural` · 2026-12-06 · `origin/main@dbca3dab1` · `0` remaining Blocker/Major — see [report](reviews/remote-website-builder-mcp-and-skills/goldfish_review_report.md))
+**Goldfish Review:** Round 1 completed & resolved (`egm-design`, `egm-codebase-details`, `egm-structural` · 2026-12-06 · `origin/main@dbca3dab1` · `0` remaining Blocker/Major — see report *(lịch sử review trong Git)*)
 
 ---
 

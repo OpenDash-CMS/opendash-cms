@@ -1,5 +1,7 @@
 # M5 Theme & Templates — selected contracts and blocked sub-contracts
 
+> **Lưu ý rà soát `v0.2.0`:** Các mục `Theme ZIP v2` (`Mục 1`), đường dẫn cố định `/content/{type_key}` (`Mục 2`), và danh sách cấm C-SEC nghiêm ngặt trước đây (`Mục 3 / C-SEC`) đã được thay thế lần lượt bởi Theme Format V1 (`0063`), WordPress Permalinks (`0045`) và Trusted Theme Engine ([`ADR-0020`](../decisions/ADR-0020-open-by-default-trusted-extensions.md)); giữ lại làm hồ sơ lịch sử M5.
+
 > Storage format 2: [Direct folders and calendar media](../designs/direct-package-and-calendar-media-storage.md) replaces live theme/plugin revision directories and hash-sharded media with one current package descriptor and explicit media paths. Legacy schema/struct names may remain as read adapters; they do not provide a format-2 package history. Guest ABI, content entry revisions and media access rules are unchanged. Follow the [offline migration runbook](../operations/storage-layout-migration.md) for existing sites.
 
 > [!NOTE]

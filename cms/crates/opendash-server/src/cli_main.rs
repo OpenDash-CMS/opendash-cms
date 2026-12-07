@@ -16,7 +16,7 @@ use crate::{
     media_lifecycle, operations, package_fs, paths, paths_resolve,
     plugin::{self, PluginManager},
     redirects::RedirectTelemetryBuffer,
-    seo_sitemap_worker, storage, storage_migration, theme,
+    storage, storage_migration, theme,
 };
 
 fn run_check_cli_flag<T: serde::Serialize + Send + 'static>(
@@ -193,7 +193,8 @@ async fn async_main(args: Vec<OsString>) -> Result<(), Box<dyn std::error::Error
         serve_opts.allow_dev_remote,
     )?;
     let recovery = config::RecoveryState::new(runtime_cfg.portable.recovery_safe_mode);
-    let bootstrapped_site = if fresh_site && !has_dev_flags {
+    let has_bootstrap_overrides = runtime_cfg.portable.has_bootstrap_overrides();
+    let bootstrapped_site = if fresh_site && !has_dev_flags && !has_bootstrap_overrides {
         storage::try_bootstrap_fresh_calendar_site(&paths, has_dev_flags).await?
     } else {
         false
@@ -216,12 +217,16 @@ async fn async_main(args: Vec<OsString>) -> Result<(), Box<dyn std::error::Error
     let db = if bootstrapped_site {
         storage::init_preseeded_db(paths.db_path(), &paths.themes_dir()).await?
     } else {
-        storage::init_db(paths.db_path()).await?
+        storage::init_db_with_template_option(paths.db_path(), !has_bootstrap_overrides).await?
     };
     if fresh_site && !bootstrapped_site {
-        storage::storage_layout::initialize_new_layout(&db)
-            .await
-            .map_err(|e| e.1.to_string())?;
+        storage::storage_layout::initialize_new_layout_with_bootstrap(
+            &db,
+            runtime_cfg.portable.bootstrap_content_language.as_deref(),
+            runtime_cfg.portable.bootstrap_site_title.as_deref(),
+        )
+        .await
+        .map_err(|e| e.1.to_string())?;
     }
     package_fs::recover(&db, &paths.themes_dir())
         .await

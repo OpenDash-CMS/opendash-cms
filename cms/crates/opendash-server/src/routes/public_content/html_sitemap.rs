@@ -6,8 +6,8 @@ use crate::{
 use axum::Extension;
 use axum::{
     extract::{Path, RawQuery, State},
-    http::{StatusCode, header},
-    response::{IntoResponse, Response},
+    http::header,
+    response::Response,
 };
 use sqlx::SqlitePool;
 fn escape(value: &str) -> String {

@@ -36752,3 +36752,65 @@ msgstr "Mở Trung tâm Cập nhật"
 
 msgid "Official update v{{ver}}"
 msgstr "Cập nhật chính thức v{{ver}}"
+
+msgid "Full activity history"
+msgstr "Lịch sử hoạt động đầy đủ"
+
+msgid "API & MCP"
+msgstr "API & MCP"
+
+msgid "Configure MCP server access, REST API bearer tokens, connected OAuth apps, and recent agent activity."
+msgstr "Cấu hình quyền truy cập máy chủ MCP, token Bearer cho REST API, ứng dụng OAuth đã kết nối và hoạt động agent gần đây."
+
+msgid "MCP and REST API Endpoints"
+msgstr "Các điểm cuối MCP và REST API"
+
+msgid "MCP & REST API Endpoints"
+msgstr "Điểm cuối MCP & REST API"
+
+msgid "Use the MCP URL for OAuth 2.1 clients or combine either endpoint with a Personal Access Token."
+msgstr "Dùng URL MCP cho ứng dụng OAuth 2.1 hoặc kết hợp một trong hai điểm cuối với Token truy cập cá nhân."
+
+msgid "MCP Server (Streamable HTTP + OAuth 2.1)"
+msgstr "Máy chủ MCP (Streamable HTTP + OAuth 2.1)"
+
+msgid "Copy MCP endpoint URL"
+msgstr "Sao chép URL điểm cuối MCP"
+
+msgid "REST API v1 (Bearer token)"
+msgstr "REST API v1 (Token Bearer)"
+
+msgid "Copy REST API endpoint URL"
+msgstr "Sao chép URL điểm cuối REST API"
+
+msgid "{{count}} scope"
+msgid_plural "{{count}} scopes"
+msgstr[0] "{{count}} phạm vi"
+
+#: server:error:menu.menu_urls_cannot_contain_whitespace_or_control_characters
+msgid "Menu URLs must not contain whitespace or control characters."
+msgstr "URL menu không được chứa khoảng trắng hoặc ký tự điều khiển."
+
+#: server:error:menu.internal_slash_url_cannot_contain_unsafe_sequences
+msgid "Internal URLs starting with '/' must not contain '//', '\\', or '..'."
+msgstr "URL nội bộ bắt đầu bằng '/' không được chứa '//', '\\' hoặc '..'."
+
+#: server:error:menu.menu_urls_only_accept_root_relative_or_http_https
+msgid "Menu URLs only accept root-relative '/' paths or http/https URLs."
+msgstr "URL menu chỉ chấp nhận đường dẫn '/' hoặc http/https."
+
+#: server:error:backup.bootstrap_site_title_invalid
+msgid "bootstrap_site_title must be 1 to 120 Unicode characters without control characters."
+msgstr "bootstrap_site_title phải có 1 đến 120 ký tự Unicode, không chứa ký tự điều khiển."
+
+msgid "Failed to export Cloud template package."
+msgstr "Không xuất được gói mẫu Cloud."
+
+msgid "Exported Cloud package “{{slug}}”."
+msgstr "Đã xuất gói mẫu Cloud “{{slug}}”."
+
+msgid "Could not export Cloud package “{{slug}}”."
+msgstr "Không thể xuất gói mẫu Cloud “{{slug}}”."
+
+msgid "Export Cloud ZIP"
+msgstr "Xuất Cloud ZIP"
