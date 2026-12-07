@@ -1,10 +1,12 @@
 # Studio Static Tailwind Preview & Admin Demo Blueprint Import (`studio-tailwind-and-blueprint-import`)
 
-**Status:** Draft  
+**Status:** Approved  
 **Author:** Nova / Elephant  
 **Created:** 2026-12-07  
 **Last Updated:** 2026-12-07  
 **Baseline SHA:** `e496d218`  
+**Approved By:** Owner (thientran2359)  
+**Approval Evidence:** Owner chat approval ("duyệt", 2026-12-07T08:14:03+07:00)  
 **SQL Migrations:** `0` *(không thay đổi `sqlite_schema`; tái sử dụng nguyên hợp đồng `SiteBlueprintV1` và đường dẫn nạp media đã có từ Đợt 1)*  
 **New Dependencies:** `0` *(không thêm crate Rust hay npm package mới; tái sử dụng compiler `tailwindcss@4.1.17` trong `opendash-tailwind-runtime.js` và crate `zip` sẵn có trong `opendash-engine::package`)*  
 **Target Branch / Worktree:** `feat/studio-tailwind-and-blueprint-import` (`../worktrees/nova-studio-tailwind-and-blueprint-import`)  
