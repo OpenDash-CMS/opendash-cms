@@ -366,9 +366,15 @@ fn core_catalog_tailwind_budget_and_ast_v1_invariants() {
         "divide-y",
         "rounded-2xl",
         "aspect-video",
+        "od-col-stretch",
+        ":only-child",
+        "auto-rows-fr",
+        "md\\:auto-rows-fr",
+        "lg\\:auto-rows-fr",
     ] {
         assert!(tw.contains(tok), "missing Tailwind token {tok}");
     }
+    assert!(!tw.contains(".justify-stretch"));
 
     let doc: BuilderDocument = serde_json::from_str(
         r#"{"schema_version":1,"blocks":[{"id":"sec-rt","block_id":"core/section","children":[{"id":"row-rt","block_id":"core/row","children":[{"id":"col-rt","block_id":"core/column","children":[{"id":"hd-rt","block_id":"core/heading","props":{"level":"h2","text":"Roundtrip"}}]}]}]}]}"#,

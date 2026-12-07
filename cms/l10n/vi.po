@@ -33593,6 +33593,10 @@ msgstr "Máy tính (< 1024px)"
 msgid "Never (Keep Columns)"
 msgstr "Không bao giờ (Giữ nguyên cột)"
 
+#: builtin_blocks:row
+msgid "Equal Row Heights"
+msgstr "Chiều cao hàng bằng nhau"
+
 #: builtin_blocks:section
 msgid "Full-Bleed (Edge to Edge)"
 msgstr "Tràn viền (Full-Bleed)"

@@ -161,3 +161,5 @@ lg:row-span-1 lg:row-span-2 lg:row-span-3 lg:row-span-4
 order-none md:order-first md:order-last md:order-none lg:order-first lg:order-last lg:order-none
 z-30 top-20 top-28 min-h-svh bg-od-surface/75 border-od-border/60
 italic tracking-normal tracking-widest leading-none aspect-[21/9] min-h-11 min-w-11
+# Equal Height Layout
+auto-rows-fr md:auto-rows-fr lg:auto-rows-fr

@@ -4506,6 +4506,14 @@ input:where([type='button'], [type='reset'], [type='submit']),
     line-height: 1.08;\r
     letter-spacing: -0.02em;\r
   }\r
+\r
+  .od-col-stretch > * {\r
+    flex: 1 1 auto;\r
+  }\r
+\r
+  .od-row.items-stretch > .od-column:not(.justify-center):not(.justify-end) > :is(.od-block-card, .od-block-testimonial, .od-block-pricing-card):only-child {\r
+    height: 100%;\r
+  }\r
 }\r
 \r
 /* Preflight deliberately resets prose elements. Restore semantic formatting\r

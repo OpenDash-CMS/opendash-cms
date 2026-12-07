@@ -1,12 +1,7 @@
-/* Starter theme surfaces + Builder layout. The public Tailwind v4 bundle owns utilities. */
-.od-entry-content .builder-section { width: 100%; }
-.od-entry-content .builder-row { display: flex; flex-wrap: wrap; gap: 1.5rem; }
-.od-entry-content .builder-column { min-width: 0; flex: 1 1 240px; }
-.od-entry-content .builder-element { min-width: 0; }
+/* Starter theme surfaces & components. Builder core + public Tailwind v4 own layout utilities. */
 .od-starter-stats-bar p { margin: .375rem 0 0; }
 .od-starter-quote-box blockquote,
 .od-starter-testimonial blockquote { margin: 0; }
-@media (max-width: 767px) { .od-entry-content .builder-column { flex-basis: 100%; } }
 
 /* Native Studio wrappers preserve part geometry; native spacing/alignment classes remain active. */
 .od-template-row{min-width:0}
