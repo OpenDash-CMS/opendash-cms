@@ -37522,3 +37522,180 @@ msgstr "Nhà cung cấp đang tắt"
 
 msgid "Top-level"
 msgstr "Cấp cao nhất"
+
+msgid "(Formatted content)"
+msgstr "(Nội dung có định dạng)"
+
+msgid "(No parent)"
+msgstr "(Không có mục cha)"
+
+msgid "(Untitled)"
+msgstr "(Chưa có tiêu đề)"
+
+msgid "(empty)"
+msgstr "(trống)"
+
+msgid "Allow indexing"
+msgstr "Cho phép lập chỉ mục"
+
+msgid "Apply or cancel pending HTML edits before saving."
+msgstr "Hãy áp dụng hoặc hủy chỉnh sửa HTML đang chờ trước khi lưu."
+
+msgid "Attributes & order"
+msgstr "Thuộc tính và thứ tự"
+
+msgid "Block search indexing (noindex)"
+msgstr "Chặn lập chỉ mục tìm kiếm (noindex)"
+
+msgid "Cancel HTML edit"
+msgstr "Hủy chỉnh sửa HTML"
+
+msgid "Clear all terms in the emptied taxonomy selections? Other taxonomies remain untouched."
+msgstr "Xóa toàn bộ mục trong các phân loại đã bỏ chọn? Các phân loại khác vẫn được giữ nguyên."
+
+msgid "Conflict (412)"
+msgstr "Xung đột phiên bản (412)"
+
+msgid "Content Editor"
+msgstr "Trình soạn thảo nội dung"
+
+msgid "Content fields"
+msgstr "Trường nội dung"
+
+msgid "Could not save changes. Fix errors and try again."
+msgstr "Không thể lưu thay đổi. Hãy sửa các lỗi rồi thử lại."
+
+msgid "Custom URL path"
+msgstr "Đường dẫn URL tùy chỉnh"
+
+msgid "Custom template"
+msgstr "Mẫu giao diện tùy chỉnh"
+
+msgid "Disable search snippet"
+msgstr "Tắt đoạn trích tìm kiếm"
+
+msgid "Discard unapplied HTML edits in this slot?"
+msgstr "Hủy các chỉnh sửa HTML chưa áp dụng trong vùng này?"
+
+msgid "Duplicate {{count}} selected item(s)? Immediate content will become publicly visible."
+msgstr "Nhân bản {{count}} mục đã chọn? Nội dung xuất bản ngay sẽ hiển thị công khai."
+
+msgid "Duplicate {{count}} selected item(s)?"
+msgstr "Nhân bản {{count}} mục đã chọn?"
+
+msgid "Duplicated {{succeeded}} · Failed {{failed}}"
+msgstr "Đã nhân bản {{succeeded}} · Thất bại {{failed}}"
+
+msgid "Editing mode"
+msgstr "Chế độ chỉnh sửa"
+
+msgid "Filter terms..."
+msgstr "Lọc mục phân loại..."
+
+msgid "Hide from search engines (noindex)"
+msgstr "Ẩn khỏi công cụ tìm kiếm (noindex)"
+
+msgid "In Trash"
+msgstr "Trong thùng rác"
+
+msgid "Language: {{value1}}"
+msgstr "Ngôn ngữ: {{value1}}"
+
+msgid "Last updated:"
+msgstr "Cập nhật lần cuối:"
+
+msgid "Live (saves immediately)"
+msgstr "Công khai (lưu tức thì)"
+
+msgid "Live"
+msgstr "Công khai"
+
+msgid "No agent proposals yet."
+msgstr "Chưa có đề xuất nào từ tác nhân."
+
+msgid "No matching terms."
+msgstr "Không có mục phân loại phù hợp."
+
+msgid "Nofollow links"
+msgstr "Không theo liên kết (nofollow)"
+
+msgid "Open Visual Studio"
+msgstr "Mở Visual Studio"
+
+msgid "Order & SEO options"
+msgstr "Tùy chọn thứ tự & SEO"
+
+msgid "Page layout"
+msgstr "Bố cục trang"
+
+msgid "Please fix the highlighted fields before saving."
+msgstr "Vui lòng sửa các trường được đánh dấu trước khi lưu."
+
+msgid "Plugin metaboxes"
+msgstr "Hộp dữ liệu plugin"
+
+msgid "Publication date"
+msgstr "Ngày xuất bản"
+
+msgid "Publish now"
+msgstr "Xuất bản ngay"
+
+msgid "Published date ({{value1}})"
+msgstr "Ngày xuất bản ({{value1}})"
+
+msgid "Quick edit: {{title}}"
+msgstr "Sửa nhanh: {{title}}"
+
+msgid "Readable view"
+msgstr "Chế độ dễ đọc"
+
+msgid "Restore revision #{{value1}}? This creates a new saved version from that snapshot."
+msgstr "Khôi phục phiên bản #{{value1}}? Thao tác này sẽ tạo một phiên bản mới từ bản chụp đó."
+
+msgid "Saves go live immediately without a separate draft step."
+msgstr "Mỗi lần lưu sẽ hiển thị công khai ngay mà không qua bước nháp."
+
+msgid "Search engine indexing"
+msgstr "Lập chỉ mục tìm kiếm"
+
+msgid "Search indexing rules"
+msgstr "Quy tắc lập chỉ mục tìm kiếm"
+
+msgid "Search {{value1}}"
+msgstr "Tìm {{value1}}"
+
+msgid "Social image"
+msgstr "Ảnh chia sẻ mạng xã hội"
+
+msgid "Status & schedule"
+msgstr "Trạng thái và lịch đăng"
+
+msgid "Technical diff"
+msgstr "So sánh kỹ thuật"
+
+msgid "Theme template"
+msgstr "Mẫu giao diện"
+
+msgid "Title & slug"
+msgstr "Tiêu đề và slug"
+
+msgid "Unapplied slot HTML"
+msgstr "HTML vùng chưa áp dụng"
+
+msgid "Unsaved sections before opening Visual Studio:"
+msgstr "Các phần chưa lưu trước khi mở Visual Studio:"
+
+msgid "View live"
+msgstr "Xem trực tiếp"
+
+msgid "Visual Studio edits the full visual layout of this entry using live page blocks."
+msgstr "Visual Studio chỉnh sửa toàn bộ bố cục trực quan của mục này bằng các khối trang thực."
+
+msgid "Your session expired while duplicating entries."
+msgstr "Phiên đăng nhập đã hết hạn khi đang nhân bản mục."
+
+msgid "duplicate"
+msgstr "nhân bản"
+
+msgid "{{count}} builder block(s)"
+msgstr "{{count}} khối dựng trang"

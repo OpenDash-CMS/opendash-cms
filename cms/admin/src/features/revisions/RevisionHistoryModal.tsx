@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { __, _x } from '../../i18n/index.tsx';
 import { ApiClientError } from '../../api/client.ts';
 import {
@@ -49,6 +49,10 @@ export const RevisionHistoryModal: React.FC<RevisionHistoryModalProps> = ({
   onApiError,
 }) => {
   const confirmAction = useAdminConfirm();
+  const onApiErrorRef = useRef(onApiError);
+  onApiErrorRef.current = onApiError;
+  const initialFrom = initialCompare?.from ?? '';
+  const initialTo = initialCompare?.to ?? '';
 
   const [revisions, setRevisions] = useState<RevisionSummaryDto[]>([]);
   const [total, setTotal] = useState(0);
@@ -78,6 +82,11 @@ export const RevisionHistoryModal: React.FC<RevisionHistoryModalProps> = ({
 
   useEffect(() => {
     if (!open) {
+      setRevisions([]);
+      setTotal(0);
+      setSelectedRevId(null);
+      setFromTarget('');
+      setToTarget('current');
       setPendingMissingRefs(null);
       setRestoreError(null);
       setRestoreFieldErrors(null);
@@ -85,6 +94,11 @@ export const RevisionHistoryModal: React.FC<RevisionHistoryModalProps> = ({
     }
 
     const controller = new AbortController();
+    setRevisions([]);
+    setTotal(0);
+    setSelectedRevId(null);
+    setFromTarget('');
+    setToTarget('current');
     setLoadingList(true);
     setListError(null);
     setCompareData(null);
@@ -102,15 +116,15 @@ export const RevisionHistoryModal: React.FC<RevisionHistoryModalProps> = ({
         setRevisions(res.items);
         setTotal(res.total);
         setHasAutosave(res.has_autosave);
-        if (initialCompare) {
-          const parsedFrom = Number(initialCompare.from);
+        if (initialFrom || initialTo) {
+          const parsedFrom = Number(initialFrom);
           setSelectedRevId(
             Number.isSafeInteger(parsedFrom) && parsedFrom > 0
               ? parsedFrom
               : (res.items[0]?.id ?? null),
           );
-          setFromTarget(initialCompare.from);
-          setToTarget(initialCompare.to);
+          setFromTarget(initialFrom);
+          setToTarget(initialTo);
         } else if (res.items.length >= 2) {
           setSelectedRevId(res.items[1].id);
           setFromTarget(String(res.items[1].id));
@@ -129,7 +143,7 @@ export const RevisionHistoryModal: React.FC<RevisionHistoryModalProps> = ({
         if (controller.signal.aborted) return;
         setListError(err instanceof Error ? err.message : __('Could not load revision history.'));
         if (err instanceof ApiClientError && err.status === 401) {
-          onApiError(err, __('Your session expired while loading revision history.'));
+          onApiErrorRef.current(err, __('Your session expired while loading revision history.'));
         }
       })
       .finally(() => {
@@ -137,7 +151,7 @@ export const RevisionHistoryModal: React.FC<RevisionHistoryModalProps> = ({
       });
 
     return () => controller.abort();
-  }, [open, typeKey, entryId, initialCompare, onApiError]);
+  }, [open, typeKey, entryId, initialFrom, initialTo]);
 
   useEffect(() => {
     if (!open || activeTab !== 'diff' || !fromTarget || !toTarget) return;
@@ -153,7 +167,7 @@ export const RevisionHistoryModal: React.FC<RevisionHistoryModalProps> = ({
         if (controller.signal.aborted) return;
         setCompareError(err instanceof Error ? err.message : __('Could not compare revisions.'));
         if (err instanceof ApiClientError && err.status === 401) {
-          onApiError(err, __('Your session expired while comparing revisions.'));
+          onApiErrorRef.current(err, __('Your session expired while comparing revisions.'));
         }
       })
       .finally(() => {
@@ -161,7 +175,7 @@ export const RevisionHistoryModal: React.FC<RevisionHistoryModalProps> = ({
       });
 
     return () => controller.abort();
-  }, [open, activeTab, typeKey, entryId, fromTarget, toTarget, onApiError]);
+  }, [open, activeTab, typeKey, entryId, fromTarget, toTarget]);
 
   useEffect(() => {
     if (!open || activeTab !== 'snapshot' || selectedRevId === null) return;
@@ -177,7 +191,7 @@ export const RevisionHistoryModal: React.FC<RevisionHistoryModalProps> = ({
         if (controller.signal.aborted) return;
         setDetailError(err instanceof Error ? err.message : __('Could not load revision details.'));
         if (err instanceof ApiClientError && err.status === 401) {
-          onApiError(err, __('Your session expired while loading revision details.'));
+          onApiErrorRef.current(err, __('Your session expired while loading revision details.'));
         }
       })
       .finally(() => {
@@ -185,7 +199,7 @@ export const RevisionHistoryModal: React.FC<RevisionHistoryModalProps> = ({
       });
 
     return () => controller.abort();
-  }, [open, activeTab, typeKey, entryId, selectedRevId, onApiError]);
+  }, [open, activeTab, typeKey, entryId, selectedRevId]);
 
   const handleLoadMore = async () => {
     if (loadingMore || revisions.length >= total) return;

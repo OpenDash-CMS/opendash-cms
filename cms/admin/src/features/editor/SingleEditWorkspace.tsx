@@ -338,6 +338,13 @@ export const SingleEditWorkspace: React.FC<SingleEditWorkspaceProps> = ({
       ),
     );
   }, []);
+  const handleSourceDirtyChange = useCallback((nextSourceDirty: boolean) => {
+    mixedSourceDirtyRef.current = nextSourceDirty;
+    setMixedSourceDirty(nextSourceDirty);
+    const hasDiff = baselineRef.current && draftRef.current
+      ? diffEditorPayload(baselineRef.current, draftRef.current).length > 0 : false;
+    setDirty(hasDiff || themeKeyDirtyRef.current || metaboxDirtyRef.current || nextSourceDirty);
+  }, []);
 
   const revisions = useSingleEditRevisions({
     typeKey,
@@ -969,13 +976,6 @@ export const SingleEditWorkspace: React.FC<SingleEditWorkspaceProps> = ({
   });
   const listLabel = typeKey === 'post' ? __('All posts') : typeKey === 'page'
     ? __('All pages') : __('All {{label}}', { label: metadataLabel(config, 'label', config.label) });
-  const handleSourceDirtyChange = useCallback((nextSourceDirty: boolean) => {
-    mixedSourceDirtyRef.current = nextSourceDirty;
-    setMixedSourceDirty(nextSourceDirty);
-    const hasDiff = baselineRef.current && draftRef.current
-      ? diffEditorPayload(baselineRef.current, draftRef.current).length > 0 : false;
-    setDirty(hasDiff || themeKeyDirtyRef.current || metaboxDirtyRef.current || nextSourceDirty);
-  }, []);
   const handleDiscardChanges = async () => {
     if (!user || !config || !dirty || saving || !baselineRef.current) return;
     if (!(await confirmActionMessage(__('Discard unsaved changes?')))) return;
