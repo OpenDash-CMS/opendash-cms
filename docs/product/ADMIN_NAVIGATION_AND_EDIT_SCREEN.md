@@ -20,10 +20,10 @@ Thanh điều hướng Admin (desktop sidebar thu gọn được + mobile drawer
 | **Nội dung** | **CPT tùy chỉnh** | Danh sách (`#/cpt/:typeKey`) · Thêm mới (`#/cpt/:typeKey/new`) · Taxonomy gắn với CPT (nhãn số nhiều `Chuyên mục`/`Thẻ` với taxonomy tích hợp) | Admin, Editor |
 | **Nội dung** | **Thư viện media** | Media (`#/media`, có liên kết Admin tới Đối soát Media) | Admin, Editor |
 | **Nội dung** | **Liên hệ** | Cấu hình và quản lý liên hệ (`#/contact`, alias `#/settings/contact`, liên thông hai chiều với SMTP) | Admin |
-| **Giao diện** | **Theme** | Themes đã cài (`#/appearance/themes`) · Cài theme (`#/appearance/themes/install`, alias `#/themes/install`) | Admin |
+| **Giao diện** | **Theme** | Themes đã cài (`#/appearance/themes`) · Cài theme (`#/appearance/themes/install`, alias `#/themes/install`) · Thư viện mẫu (`#/appearance/library`, alias `?tab=patterns` chuyển về `#/patterns`) | Admin |
 | **Giao diện** | **Tùy chỉnh giao diện** | OpenDash Studio (`#/studio`) | Admin |
 | **Giao diện** | **Menus** | Quản lý Menu & Vị trí (`#/studio?panel=menus`, alias `#/appearance/menus`) | Admin |
-| **Giao diện** | **Patterns** | Tất cả Pattern (`#/patterns`) · Thêm Pattern (`#/patterns/new`) · Thư viện mẫu (`#/appearance/library`) | Admin |
+| **Giao diện** | **Patterns** | Tất cả Pattern (`#/patterns`) · Thêm Pattern (`#/patterns/new`) · Pattern của Theme (`#/patterns/theme`) · Thư viện Cloud (`#/patterns/cloud`) | Admin |
 | **Hệ thống** | **Cấu trúc nội dung** | Loại nội dung & Trường (`#/content-structure/content-types`, alias `#/appearance/content-types`, `#/settings/content-types`) · Taxonomy tùy chỉnh (`#/content-structure/taxonomies`, alias `#/taxonomy/definitions`) | Admin |
 | **Hệ thống** | **Plugins** | Plugins đã cài (`#/plugins`) · Cài plugin (`#/plugins/install`) | Admin |
 | **Hệ thống** | **Người dùng** | Tất cả người dùng (`#/users`) · Thêm người dùng (`#/users/new`) | Admin *(Editor không thấy nhóm Hệ thống)* |

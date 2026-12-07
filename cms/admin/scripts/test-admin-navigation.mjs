@@ -143,6 +143,23 @@ test('themes install route separates from Template Library (#/appearance/library
     sub: 'library',
     rawHash: '#/appearance/library',
   });
+  assert.deepEqual(parseAdminRoute('#/appearance/library?tab=patterns'), {
+    view: 'themes',
+    sub: 'library',
+    rawHash: '#/appearance/library?tab=patterns',
+    redirectHash: '#/patterns',
+  });
+  assert.deepEqual(parseAdminRoute('#/patterns/theme'), {
+    view: 'patterns',
+    sub: 'theme',
+    rawHash: '#/patterns/theme',
+  });
+  assert.deepEqual(parseAdminRoute('#/appearance/patterns/theme'), {
+    view: 'patterns',
+    sub: 'theme',
+    rawHash: '#/patterns/theme',
+  });
+  assert.equal(getAdminSubLabel('theme', s => s, s => s), 'Theme patterns');
   assert.deepEqual(parseAdminRoute('#/appearance/menus'), {
     view: 'studio',
     sub: 'menus',
@@ -389,6 +406,7 @@ test('buildMenuTree matches reorganized IA order, icons, groups, and clean Edito
     { label: 'Installed themes', hash: '#/appearance/themes' },
     { label: 'Install theme', hash: '#/appearance/themes/install' },
     { label: 'Theme code editor', hash: '#/appearance/themes/editor' },
+    { label: 'Template library', hash: '#/appearance/library' },
   ]);
   assert.equal(appearance[1].label, 'Customize Studio');
   assert.deepEqual(appearance[1].children, [
@@ -404,8 +422,8 @@ test('buildMenuTree matches reorganized IA order, icons, groups, and clean Edito
   assert.deepEqual(appearance[2].children, [
     { label: 'All patterns', hash: '#/patterns' },
     { label: 'Add pattern', hash: '#/patterns/new' },
+    { label: 'Theme patterns', hash: '#/patterns/theme' },
     { label: 'Cloud library', hash: '#/patterns/cloud' },
-    { label: 'Template library', hash: '#/appearance/library' },
   ]);
 
   // Verify Contact, Content structure, Users, Tools, Settings

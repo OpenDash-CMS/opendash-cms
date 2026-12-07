@@ -5,6 +5,7 @@ import {
   AdminTabPanel, AdminTabs, type AdminTabItem,
 } from '../../components/AdminPrimitives.tsx';
 import { __ } from '../../i18n/index.tsx';
+import { metadataLabel } from '../../i18n/metadata.ts';
 import type { InlinePatternMode, PatternBlockSummaryItem } from './patternDocumentHelpers.ts';
 import { PatternPreviewPane } from './PatternPreviewPane.tsx';
 
@@ -68,7 +69,7 @@ export function PatternContentSection({
             >
               <option value="">{__("Start from Theme pattern…")}</option>
               {themeCatalog.map(item => (
-                <option key={item.key} value={item.key}>{item.title} ({item.category})</option>
+                <option key={item.key} value={item.key}>{metadataLabel(item, 'title', item.title)} ({item.category})</option>
               ))}
             </select>
           </div>
@@ -116,7 +117,7 @@ export function PatternContentSection({
             <ul className="space-y-1 text-xs text-zinc-700">
               {blockSummary.map(node => (
                 <li key={node.id} style={{ paddingLeft: `${(node.depth - 1) * 14}px` }} className="flex items-center gap-2">
-                  <span className="font-medium text-zinc-900">{node.label}</span>
+                  <span className="font-medium text-zinc-900">{metadataLabel(node, 'label', node.label)}</span>
                   <span className="font-mono text-[11px] text-zinc-500">{node.blockId}</span>
                 </li>
               ))}

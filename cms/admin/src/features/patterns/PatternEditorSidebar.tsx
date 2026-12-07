@@ -36,7 +36,7 @@ export function PatternEditorSidebar({
         <h3 className="text-base font-semibold text-zinc-950">{__("Status & Actions")}</h3>
         {current ? (
           <div className="space-y-1 text-xs text-zinc-600">
-            <p className="font-mono text-zinc-800">#{current.id} · v{current.version}</p>
+            <p className="font-mono text-zinc-800">{__("Pattern #{{id}} · v{{version}}", { id: current.id, version: current.version })}</p>
             <p>{__("Updated")}: {formatSiteDateTime(current.updated_at)}</p>
           </div>
         ) : (

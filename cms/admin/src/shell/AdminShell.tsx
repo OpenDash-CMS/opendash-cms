@@ -139,7 +139,7 @@ export const AdminShell: React.FC<AdminShellProps> = ({
                 : route.view === 'studio' || route.view === 'studio-entry'
                   ? 'studio'
                   : route.view === 'themes'
-                    ? (route.sub === 'library' ? 'patterns' : 'themes')
+                    ? 'themes'
                     : route.view === 'settings' && route.sub === 'content-types'
                       ? 'schema'
                       : route.view === 'settings' && route.sub === 'contact'
