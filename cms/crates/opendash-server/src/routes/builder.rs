@@ -81,27 +81,23 @@ pub async fn serve_asset(
 ) -> Response {
     let clean_path = path.trim_start_matches('/');
     if clean_path == "opendash-blocks.js" {
-        return axum::response::Response::builder()
-            .status(axum::http::StatusCode::OK)
-            .header(
-                axum::http::header::CONTENT_TYPE,
-                "text/javascript; charset=utf-8",
-            )
-            .header(axum::http::header::X_CONTENT_TYPE_OPTIONS, "nosniff")
-            .header(axum::http::header::CACHE_CONTROL, "public, max-age=3600")
+        return Response::builder()
+            .status(StatusCode::OK)
+            .header(header::CONTENT_TYPE, "text/javascript; charset=utf-8")
+            .header(header::X_CONTENT_TYPE_OPTIONS, "nosniff")
+            .header(header::CACHE_CONTROL, "public, max-age=3600")
             .body(axum::body::Body::from(
                 crate::builtin_themes::PUBLIC_BLOCKS_JS,
             ))
-            .unwrap_or_else(|_| axum::response::Response::new(axum::body::Body::empty()));
+            .unwrap_or_else(|_| Response::new(axum::body::Body::empty()));
     }
     if clean_path == "opendash-tailwind-runtime.js" {
         let etag = format!(
             "\"od-tw-rt-{}\"",
             crate::builtin_themes::public_tailwind_runtime_js_version_hash()
         );
-        let has_version = raw_query.as_deref().is_some_and(|query| {
-            query
-                .split('&')
+        let has_version = raw_query.as_deref().is_some_and(|q| {
+            q.split('&')
                 .any(|pair| pair.starts_with("v=") && pair.len() > 2)
         });
         let cache_control = if has_version {
@@ -117,15 +113,15 @@ pub async fn serve_asset(
                     .any(|item| item.trim() == etag || item.trim() == "*")
             });
         if none_match {
-            return axum::response::Response::builder()
+            return Response::builder()
                 .status(StatusCode::NOT_MODIFIED)
                 .header(header::ETAG, &etag)
                 .header(header::CACHE_CONTROL, cache_control)
                 .header(header::X_CONTENT_TYPE_OPTIONS, "nosniff")
                 .body(axum::body::Body::empty())
-                .unwrap_or_else(|_| axum::response::Response::new(axum::body::Body::empty()));
+                .unwrap_or_else(|_| Response::new(axum::body::Body::empty()));
         }
-        return axum::response::Response::builder()
+        return Response::builder()
             .status(StatusCode::OK)
             .header(header::CONTENT_TYPE, "text/javascript; charset=utf-8")
             .header(header::X_CONTENT_TYPE_OPTIONS, "nosniff")
@@ -134,7 +130,7 @@ pub async fn serve_asset(
             .body(axum::body::Body::from(
                 crate::builtin_themes::PUBLIC_TAILWIND_RUNTIME_JS,
             ))
-            .unwrap_or_else(|_| axum::response::Response::new(axum::body::Body::empty()));
+            .unwrap_or_else(|_| Response::new(axum::body::Body::empty()));
     }
     if clean_path == "opendash-tailwind.css" {
         return (
@@ -211,12 +207,8 @@ mod public_tailwind_asset_tests {
 
     #[tokio::test]
     async fn tailwind_runtime_asset_serves_with_etag_and_304_not_modified() {
-        let resp = serve_asset(
-            HeaderMap::new(),
-            Path("opendash-tailwind-runtime.js".into()),
-            RawQuery(None),
-        )
-        .await;
+        let path = Path("opendash-tailwind-runtime.js".into());
+        let resp = serve_asset(HeaderMap::new(), path, RawQuery(None)).await;
         assert_eq!(resp.status(), StatusCode::OK);
         assert_eq!(
             resp.headers()[header::CONTENT_TYPE],

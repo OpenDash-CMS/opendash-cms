@@ -30,10 +30,20 @@ pub struct BlueprintApplyQuery {
 }
 
 pub fn router() -> Router<AppState> {
-    Router::new().route(
-        "/api/admin/blueprint/apply",
-        post(blueprint_apply_handler).layer(DefaultBodyLimit::max(16 * 1024 * 1024)),
-    )
+    Router::new()
+        .route(
+            "/api/admin/blueprint/apply",
+            post(crate::routes::operations::blueprint::blueprint_apply_handler)
+                .layer(DefaultBodyLimit::max(16 * 1024 * 1024)),
+        )
+        .route(
+            "/api/admin/blueprint/apply-zip",
+            post(crate::routes::operations::blueprint_zip::blueprint_zip_apply_handler).layer(
+                DefaultBodyLimit::max(
+                    crate::routes::operations::blueprint_zip::MAX_BLUEPRINT_ZIP_BYTES,
+                ),
+            ),
+        )
 }
 
 pub(crate) async fn finalize_blueprint_http_apply(state: &AppState, blueprint: &SiteBlueprintV1) {
@@ -57,7 +67,7 @@ pub(crate) async fn finalize_blueprint_http_apply(state: &AppState, blueprint: &
     }
 }
 
-async fn blueprint_apply_handler(
+pub async fn blueprint_apply_handler(
     AdmittedMutation(_lease): AdmittedMutation,
     State(state): State<AppState>,
     themes_root: Option<Extension<ThemeStoreRoot>>,
@@ -76,7 +86,6 @@ async fn blueprint_apply_handler(
         uploads_root: Some(state.media_store.uploads_root()),
     };
 
-    let mut pointers = vec!["/error".to_owned()];
     let response = match apply_blueprint_with_options(
         &state.db,
         &root,
@@ -93,7 +102,15 @@ async fn blueprint_apply_handler(
             }
             (StatusCode::OK, Json(report)).into_response()
         }
-        Err(BlueprintApplyError::Validation(field_errors)) => {
+        Err(err) => return blueprint_apply_error_response(err),
+    };
+    crate::l10n::error_policy::core_json_error(response, vec!["/error".to_owned()])
+}
+
+pub(super) fn blueprint_apply_error_response(err: BlueprintApplyError) -> Response {
+    let mut pointers = vec!["/error".to_owned()];
+    let response = match err {
+        BlueprintApplyError::Validation(field_errors) => {
             pointers.extend((0..field_errors.len()).map(|i| format!("/field_errors/{i}/message")));
             (
                 StatusCode::UNPROCESSABLE_ENTITY,
@@ -105,7 +122,7 @@ async fn blueprint_apply_handler(
             )
                 .into_response()
         }
-        Err(BlueprintApplyError::Conflict(msg)) => (
+        BlueprintApplyError::Conflict(msg) => (
             StatusCode::CONFLICT,
             Json(json!({
                 "code": "blueprint_conflict",
@@ -113,7 +130,7 @@ async fn blueprint_apply_handler(
             })),
         )
             .into_response(),
-        Err(BlueprintApplyError::Internal(msg)) => (
+        BlueprintApplyError::Internal(msg) => (
             StatusCode::INTERNAL_SERVER_ERROR,
             Json(json!({
                 "code": "blueprint_internal_error",

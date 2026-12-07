@@ -36737,3 +36737,79 @@ msgstr ""
 
 msgid "Export Cloud ZIP"
 msgstr ""
+
+#: server:error:blueprint.media_files_exceed_48mib
+msgid "Total decoded blueprint media files exceed 48 MiB per request."
+msgstr ""
+
+#: server:error:blueprint.zip_unsupported_media_type
+msgid "Blueprint upload requires a ZIP archive (application/zip)."
+msgstr ""
+
+#: server:error:blueprint.zip_too_large
+msgid "Blueprint ZIP exceeds the 32 MiB limit."
+msgstr ""
+
+#: server:error:blueprint.zip_invalid
+msgid "Blueprint ZIP archive is invalid or corrupted."
+msgstr ""
+
+#: server:error:blueprint.zip_duplicate_entry
+msgid "Blueprint ZIP archive contains duplicate entry paths."
+msgstr ""
+
+#: server:error:blueprint.zip_too_many_entries
+msgid "Blueprint ZIP archive exceeds the maximum entry count."
+msgstr ""
+
+#: server:error:blueprint.zip_symlink_forbidden
+msgid "Blueprint ZIP archive must not contain symlinks."
+msgstr ""
+
+#: server:error:blueprint.zip_dir_data_forbidden
+msgid "Blueprint ZIP directory entries must not contain data."
+msgstr ""
+
+#: server:error:blueprint.zip_invalid_path
+msgid "Blueprint ZIP contains an invalid or unsafe relative path."
+msgstr ""
+
+#: server:error:blueprint.zip_too_many_files
+msgid "Blueprint ZIP exceeds the maximum of 256 files."
+msgstr ""
+
+#: server:error:blueprint.zip_duplicate_path
+msgid "Blueprint ZIP contains duplicate or case-conflicting paths."
+msgstr ""
+
+#: server:error:blueprint.zip_missing_manifest
+msgid "Blueprint ZIP must contain a single blueprint.json at the archive root or inside one top-level folder."
+msgstr ""
+
+#: server:error:blueprint.zip_disallowed_file
+msgid "Blueprint ZIP only permits blueprint.json and PNG, JPEG, or WebP images."
+msgstr ""
+
+#: server:error:blueprint.zip_manifest_too_large
+msgid "blueprint.json inside ZIP exceeds the 4 MiB limit."
+msgstr ""
+
+#: server:error:blueprint.zip_image_too_large
+msgid "Image file in blueprint ZIP exceeds the 8 MiB limit."
+msgstr ""
+
+#: server:error:blueprint.zip_decoded_too_large
+msgid "Total uncompressed size of blueprint ZIP exceeds the 48 MiB limit."
+msgstr ""
+
+#: server:error:blueprint.zip_ratio_rejected
+msgid "Blueprint ZIP was rejected due to an abnormal compression ratio."
+msgstr ""
+
+#: server:error:blueprint.zip_invalid_json
+msgid "blueprint.json inside ZIP is not valid JSON."
+msgstr ""
+
+#: server:error:blueprint.zip_staging_error
+msgid "Failed to prepare blueprint ZIP staging directory."
+msgstr ""

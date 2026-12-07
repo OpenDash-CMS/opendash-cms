@@ -36780,3 +36780,79 @@ msgstr "Không thể xuất gói mẫu Cloud “{{slug}}”."
 
 msgid "Export Cloud ZIP"
 msgstr "Xuất Cloud ZIP"
+
+#: server:error:blueprint.media_files_exceed_48mib
+msgid "Total decoded blueprint media files exceed 48 MiB per request."
+msgstr "Tổng dung lượng ảnh media giải mã của blueprint vượt quá giới hạn 48 MiB mỗi yêu cầu."
+
+#: server:error:blueprint.zip_unsupported_media_type
+msgid "Blueprint upload requires a ZIP archive (application/zip)."
+msgstr "Tải lên blueprint yêu cầu tệp nén ZIP (application/zip)."
+
+#: server:error:blueprint.zip_too_large
+msgid "Blueprint ZIP exceeds the 32 MiB limit."
+msgstr "Gói Blueprint ZIP vượt quá giới hạn 32 MiB."
+
+#: server:error:blueprint.zip_invalid
+msgid "Blueprint ZIP archive is invalid or corrupted."
+msgstr "Tệp Blueprint ZIP không hợp lệ hoặc bị hỏng."
+
+#: server:error:blueprint.zip_duplicate_entry
+msgid "Blueprint ZIP archive contains duplicate entry paths."
+msgstr "Tệp Blueprint ZIP chứa đường dẫn mục bị trùng lặp."
+
+#: server:error:blueprint.zip_too_many_entries
+msgid "Blueprint ZIP archive exceeds the maximum entry count."
+msgstr "Tệp Blueprint ZIP vượt quá số lượng mục tối đa cho phép."
+
+#: server:error:blueprint.zip_symlink_forbidden
+msgid "Blueprint ZIP archive must not contain symlinks."
+msgstr "Tệp Blueprint ZIP không được chứa symlink."
+
+#: server:error:blueprint.zip_dir_data_forbidden
+msgid "Blueprint ZIP directory entries must not contain data."
+msgstr "Mục thư mục trong Blueprint ZIP không được chứa dữ liệu."
+
+#: server:error:blueprint.zip_invalid_path
+msgid "Blueprint ZIP contains an invalid or unsafe relative path."
+msgstr "Blueprint ZIP chứa đường dẫn tương đối không hợp lệ hoặc không an toàn."
+
+#: server:error:blueprint.zip_too_many_files
+msgid "Blueprint ZIP exceeds the maximum of 256 files."
+msgstr "Blueprint ZIP vượt quá giới hạn tối đa 256 tệp."
+
+#: server:error:blueprint.zip_duplicate_path
+msgid "Blueprint ZIP contains duplicate or case-conflicting paths."
+msgstr "Blueprint ZIP chứa đường dẫn trùng lặp hoặc xung đột chữ hoa/thường."
+
+#: server:error:blueprint.zip_missing_manifest
+msgid "Blueprint ZIP must contain a single blueprint.json at the archive root or inside one top-level folder."
+msgstr "Blueprint ZIP phải chứa đúng một tệp blueprint.json ở gốc hoặc trong một thư mục bao ngoài duy nhất."
+
+#: server:error:blueprint.zip_disallowed_file
+msgid "Blueprint ZIP only permits blueprint.json and PNG, JPEG, or WebP images."
+msgstr "Blueprint ZIP chỉ cho phép blueprint.json và ảnh PNG, JPEG hoặc WebP."
+
+#: server:error:blueprint.zip_manifest_too_large
+msgid "blueprint.json inside ZIP exceeds the 4 MiB limit."
+msgstr "Tệp blueprint.json trong ZIP vượt quá giới hạn 4 MiB."
+
+#: server:error:blueprint.zip_image_too_large
+msgid "Image file in blueprint ZIP exceeds the 8 MiB limit."
+msgstr "Tệp ảnh trong Blueprint ZIP vượt quá giới hạn 8 MiB."
+
+#: server:error:blueprint.zip_decoded_too_large
+msgid "Total uncompressed size of blueprint ZIP exceeds the 48 MiB limit."
+msgstr "Tổng dung lượng giải nén của Blueprint ZIP vượt quá giới hạn 48 MiB."
+
+#: server:error:blueprint.zip_ratio_rejected
+msgid "Blueprint ZIP was rejected due to an abnormal compression ratio."
+msgstr "Blueprint ZIP bị từ chối do tỷ lệ giải nén bất thường."
+
+#: server:error:blueprint.zip_invalid_json
+msgid "blueprint.json inside ZIP is not valid JSON."
+msgstr "Tệp blueprint.json trong ZIP không phải JSON hợp lệ."
+
+#: server:error:blueprint.zip_staging_error
+msgid "Failed to prepare blueprint ZIP staging directory."
+msgstr "Không thể chuẩn bị thư mục tạm để giải nén Blueprint ZIP."
