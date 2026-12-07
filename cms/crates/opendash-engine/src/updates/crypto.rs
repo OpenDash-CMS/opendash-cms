@@ -289,7 +289,7 @@ mod tests {
                 "latest_version": "0.2.0",
                 "released_at": "2026-12-06T00:00:00Z",
                 "security_advisory": false,
-                "release_url": "https://github.com/thientran2359/opendash-cms/releases/tag/v0.2.0",
+                "release_url": "https://github.com/OpenDash-CMS/opendash-cms/releases/tag/v0.2.0",
                 "changelog_highlights": ["Official Update Center"]
             },
             "packages": []

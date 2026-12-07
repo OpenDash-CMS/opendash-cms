@@ -93,7 +93,7 @@
       "id": "a104f9561c480c1723632668",
       "disposition": "technical",
       "reason": "setStatus receives the ContactFormRecord active/disabled machine enum; this is state initialization, not displayed prose.",
-      "consumer": "cms/admin/src/features/contact/ContactPanel.tsx:77",
+      "consumer": "cms/admin/src/features/contact/ContactPanel.tsx:121",
       "kind": "message-literal",
       "source": "'active'"
     },
@@ -193,15 +193,6 @@
       "source": "placeholder=\"YYYY-MM-DDTHH:mm:ss\""
     },
     {
-      "id": "27c3418f6de85791db1f18f5",
-      "disposition": "authored",
-      "reason": "This exact term.name is the name of a persisted taxonomy term selected or previewed here; term names are author content independent of Admin locale.",
-      "consumer": "cms/admin/src/features/content/QuickEditForm.tsx:815",
-      "kind": "metadata-sink",
-      "source": "term.name",
-      "recommendation": "Preserve the term name; translate surrounding labels and taxonomy definition metadata separately."
-    },
-    {
       "id": "0c3206542115def4dbd81a0b",
       "disposition": "authored",
       "reason": "SEO preview title is the authored/effective content title used as an input placeholder; it must remain in content language.",
@@ -261,7 +252,7 @@
       "id": "13e1990cb659433fe12ab2f1",
       "disposition": "technical",
       "reason": "SI/CSS unit symbol 'px' accompanies a numeric measurement; the symbol is locale-independent and is not English prose.",
-      "consumer": "cms/admin/src/features/media/MediaDetailsPanel.tsx:207",
+      "consumer": "cms/admin/src/features/media/MediaDetailsPanel.tsx:262",
       "kind": "jsx-text",
       "source": "px"
     },
@@ -269,7 +260,7 @@
       "id": "c54f59f9df181191023e6984",
       "disposition": "technical",
       "reason": "SI/CSS unit symbol 'px' accompanies a numeric measurement; the symbol is locale-independent and is not English prose.",
-      "consumer": "cms/admin/src/features/media/MediaDetailsPanel.tsx:211",
+      "consumer": "cms/admin/src/features/media/MediaDetailsPanel.tsx:264",
       "kind": "jsx-text",
       "source": "px"
     },
@@ -277,7 +268,7 @@
       "id": "ed0fcab823ff2eff55d2ce25",
       "disposition": "technical",
       "reason": "MP4 identifies the video container format; play glyph and separator are technical presentation.",
-      "consumer": "cms/admin/src/features/media/MediaLibraryGrid.tsx:25",
+      "consumer": "cms/admin/src/features/media/MediaLibraryGrid.tsx:38",
       "kind": "jsx-text",
       "source": "▶ MP4 ·"
     },
@@ -285,7 +276,7 @@
       "id": "8b2308c629ee1fc967532cfe",
       "disposition": "technical",
       "reason": "SI/CSS unit symbol 's' accompanies a numeric measurement; the symbol is locale-independent and is not English prose.",
-      "consumer": "cms/admin/src/features/media/MediaLibraryGrid.tsx:25",
+      "consumer": "cms/admin/src/features/media/MediaLibraryGrid.tsx:38",
       "kind": "jsx-text",
       "source": "s"
     },
@@ -293,7 +284,7 @@
       "id": "bfa68d7f79e8ce0fe9c72883",
       "disposition": "technical",
       "reason": "MP4 identifies the video container format; play glyph and separator are technical presentation.",
-      "consumer": "cms/admin/src/features/media/MediaPicker.tsx:276",
+      "consumer": "cms/admin/src/features/media/MediaPicker.tsx:272",
       "kind": "jsx-text",
       "source": "MP4 ·"
     },
@@ -301,7 +292,7 @@
       "id": "b1464260c065796fde2740d2",
       "disposition": "technical",
       "reason": "SI/CSS unit symbol 's' accompanies a numeric measurement; the symbol is locale-independent and is not English prose.",
-      "consumer": "cms/admin/src/features/media/MediaPicker.tsx:276",
+      "consumer": "cms/admin/src/features/media/MediaPicker.tsx:272",
       "kind": "jsx-text",
       "source": "s"
     },
@@ -546,52 +537,10 @@
       "source": "· v"
     },
     {
-      "id": "ea8dfac81125a6a11fd17104",
-      "disposition": "authored",
-      "reason": "This exact term.name is the name of a persisted taxonomy term selected or previewed here; term names are author content independent of Admin locale.",
-      "consumer": "cms/admin/src/features/taxonomy/TaxonomyPage.tsx:298",
-      "kind": "metadata-sink",
-      "source": "term.name",
-      "recommendation": "Preserve the term name; translate surrounding labels and taxonomy definition metadata separately."
-    },
-    {
-      "id": "1c72b09b069c1a3c0e9e472f",
-      "disposition": "technical",
-      "reason": "ID # is the technical record-identifier notation directly followed by a numeric ID in this selector/identity row.",
-      "consumer": "cms/admin/src/features/taxonomy/TaxonomyPage.tsx:305",
-      "kind": "jsx-text",
-      "source": "· ID #"
-    },
-    {
-      "id": "61557c1b3cb39e9bf478d4b2",
-      "disposition": "technical",
-      "reason": "v is the conventional version prefix directly attached to a machine revision/version number in this badge/identity row.",
-      "consumer": "cms/admin/src/features/taxonomy/TaxonomyPage.tsx:305",
-      "kind": "jsx-text",
-      "source": "· v"
-    },
-    {
       "id": "1a90df584938225342ac2271",
       "disposition": "authored",
       "reason": "This exact term.name is the name of a persisted taxonomy term selected or previewed here; term names are author content independent of Admin locale.",
       "consumer": "cms/admin/src/features/taxonomy/TaxonomySettingsPanel.tsx:151",
-      "kind": "metadata-sink",
-      "source": "term.name",
-      "recommendation": "Preserve the term name; translate surrounding labels and taxonomy definition metadata separately."
-    },
-    {
-      "id": "c82af8f54ba89b44914c81de",
-      "disposition": "technical",
-      "reason": "ID # is the technical record-identifier notation directly followed by a numeric ID in this selector/identity row.",
-      "consumer": "cms/admin/src/features/taxonomy/TermEditPage.tsx:333",
-      "kind": "jsx-text",
-      "source": "ID #"
-    },
-    {
-      "id": "c41b126ad68f58965397f56d",
-      "disposition": "authored",
-      "reason": "This exact term.name is the name of a persisted taxonomy term selected or previewed here; term names are author content independent of Admin locale.",
-      "consumer": "cms/admin/src/features/taxonomy/TermEditPage.tsx:401",
       "kind": "metadata-sink",
       "source": "term.name",
       "recommendation": "Preserve the term name; translate surrounding labels and taxonomy definition metadata separately."
@@ -629,57 +578,6 @@
       "consumer": "cms/admin/src/features/taxonomy/TermPicker.tsx:406",
       "kind": "jsx-text",
       "source": "ID #"
-    },
-    {
-      "id": "c3fd9bbaa02de954c620b066",
-      "disposition": "technical",
-      "reason": "ID # is the technical record-identifier notation directly followed by a numeric ID in this selector/identity row.",
-      "consumer": "cms/admin/src/features/taxonomy/TermPicker.tsx:452",
-      "kind": "jsx-text",
-      "source": "ID #"
-    },
-    {
-      "id": "36599a3c67da97d454809392",
-      "disposition": "authored",
-      "reason": "This exact term.name is the name of a persisted taxonomy term selected or previewed here; term names are author content independent of Admin locale.",
-      "consumer": "cms/admin/src/features/taxonomy/TermPicker.tsx:454",
-      "kind": "metadata-sink",
-      "source": "term.name",
-      "recommendation": "Preserve the term name; translate surrounding labels and taxonomy definition metadata separately."
-    },
-    {
-      "id": "29fdb60961e4b5af7cfc4706",
-      "disposition": "technical",
-      "reason": "ID # is the technical record-identifier notation directly followed by a numeric ID in this selector/identity row.",
-      "consumer": "cms/admin/src/features/taxonomy/TermPicker.tsx:466",
-      "kind": "jsx-text",
-      "source": "ID #"
-    },
-    {
-      "id": "1323bcb18f4ab329157cea2c",
-      "disposition": "authored",
-      "reason": "This exact term.name is the name of a persisted taxonomy term selected or previewed here; term names are author content independent of Admin locale.",
-      "consumer": "cms/admin/src/features/taxonomy/TermPicker.tsx:467",
-      "kind": "metadata-sink",
-      "source": "term.name",
-      "recommendation": "Preserve the term name; translate surrounding labels and taxonomy definition metadata separately."
-    },
-    {
-      "id": "d1668185020e5617c0286ce3",
-      "disposition": "technical",
-      "reason": "ID # is the technical record-identifier notation directly followed by a numeric ID in this selector/identity row.",
-      "consumer": "cms/admin/src/features/taxonomy/TermPicker.tsx:490",
-      "kind": "jsx-text",
-      "source": "ID #"
-    },
-    {
-      "id": "69da904cb9590ef268d70aac",
-      "disposition": "authored",
-      "reason": "This exact term.name is the name of a persisted taxonomy term selected or previewed here; term names are author content independent of Admin locale.",
-      "consumer": "cms/admin/src/features/taxonomy/TermPicker.tsx:492",
-      "kind": "metadata-sink",
-      "source": "term.name",
-      "recommendation": "Preserve the term name; translate surrounding labels and taxonomy definition metadata separately."
     },
     {
       "id": "5b5bd5b0a067df93832f5fbb",
@@ -865,7 +763,7 @@
       "id": "30f77938b1f08d8953af521b",
       "disposition": "technical",
       "reason": "Single O is an aria-hidden logo glyph, not readable UI copy.",
-      "consumer": "cms/admin/src/shell/AdminShell.tsx:273",
+      "consumer": "cms/admin/src/shell/AdminShell.tsx:151",
       "kind": "jsx-text",
       "source": "O"
     },
@@ -873,7 +771,7 @@
       "id": "a1dec1f5be7ba8f907d02c23",
       "disposition": "technical",
       "reason": "OpenDash CMS is the product proper name in the sign-in brand mark.",
-      "consumer": "cms/admin/src/shell/AdminShell.tsx:274",
+      "consumer": "cms/admin/src/shell/AdminShell.tsx:152",
       "kind": "jsx-text",
       "source": "OpenDash CMS"
     },
@@ -881,7 +779,7 @@
       "id": "ab4f5517381bf92e86c195c2",
       "disposition": "technical",
       "reason": "Single O is an aria-hidden logo glyph, not readable UI copy.",
-      "consumer": "cms/admin/src/shell/AdminShell.tsx:301",
+      "consumer": "cms/admin/src/shell/AdminShell.tsx:174",
       "kind": "jsx-text",
       "source": "O"
     },
@@ -1392,7 +1290,7 @@
       "source": "placeholder=\"https://script.google.com/macros/s/.../exec\"",
       "disposition": "technical",
       "reason": "Google Apps Script endpoint syntax is a literal URL example; translation would change its format.",
-      "consumer": "cms/admin/src/features/contact/ContactFormSheetPanel.tsx:257"
+      "consumer": "cms/admin/src/features/contact/ContactFormSheetPanel.tsx:182"
     },
     {
       "id": "eb15d73dc1cb9d0155f24b32",
@@ -1400,7 +1298,7 @@
       "source": "placeholder=\"Sheet1\"",
       "disposition": "technical",
       "reason": "Example spreadsheet tab identifier; the tab name is user-authored and preserved literally.",
-      "consumer": "cms/admin/src/features/contact/ContactFormSheetPanel.tsx:267"
+      "consumer": "cms/admin/src/features/contact/ContactFormSheetPanel.tsx:186"
     },
     {
       "id": "7cd9014c49ec5d8336ec0495",
@@ -1408,7 +1306,7 @@
       "source": "Code.gs",
       "disposition": "technical",
       "reason": "Required Apps Script source filename, a technical identifier preserved literally.",
-      "consumer": "cms/admin/src/features/contact/ContactFormSheetPanel.tsx:349"
+      "consumer": "cms/admin/src/features/contact/ContactFormSheetPanel.tsx:241"
     },
     {
       "id": "78c09e67d4311d134ced00ce",
@@ -4549,6 +4447,30 @@
       "producer": "cms/admin/src/features/field-groups/FieldSpecEditorCard.tsx:21-25"
     },
     {
+      "id": "6a38dfcfded04109a3321154",
+      "disposition": "technical",
+      "reason": "Single O is an aria-hidden logo glyph in the OAuth consent brand mark, not readable UI copy.",
+      "consumer": "cms/admin/src/features/users/OAuthAuthorizePage.tsx:82",
+      "kind": "jsx-text",
+      "source": "O"
+    },
+    {
+      "id": "1cb02b0b505d1b5ffaa5b082",
+      "disposition": "technical",
+      "reason": "OpenDash CMS is the product proper name in the OAuth consent brand mark.",
+      "consumer": "cms/admin/src/features/users/OAuthAuthorizePage.tsx:83",
+      "kind": "jsx-text",
+      "source": "OpenDash CMS"
+    },
+    {
+      "id": "18b28c174a37bf2d005e2bb4",
+      "disposition": "technical",
+      "reason": "Keyboard shortcut notation ⌘K on the Quick jump button is technical keybinding shorthand.",
+      "consumer": "cms/admin/src/shell/AdminCommandPalette.tsx:160",
+      "kind": "jsx-text",
+      "source": "⌘K"
+    },
+    {
       "id": "cd648d0059e5d34a33896d4f",
       "file": "cms/crates/opendash-core/src/hub/backup_rules.rs",
       "kind": "rust-error",
@@ -6328,6 +6250,116 @@
       "source": "revision.load_error.message",
       "producer": "cms/admin/src/api/themes.ts:82",
       "recommendation": "Keep localization at api/themes.ts getThemes adapter and avoid double-wrapping revision.load_error.message."
+    },
+    {
+      "id": "05dda9acaa37b50d6d4afef6",
+      "disposition": "technical",
+      "reason": "v is the conventional version prefix directly attached to a machine revision/version number in this badge/identity row.",
+      "consumer": "cms/admin/src/features/content/QuickEditForm.tsx:584",
+      "kind": "jsx-text",
+      "source": "· v"
+    },
+    {
+      "id": "fe8c2c92c9d620a2ab00c5af",
+      "disposition": "authored",
+      "reason": "This exact term.name is the name of a persisted taxonomy term selected or previewed here; term names are author content independent of Admin locale.",
+      "consumer": "cms/admin/src/features/content/QuickEditTaxonomyChecklist.tsx:167",
+      "kind": "metadata-sink",
+      "source": "term.name",
+      "recommendation": "Preserve the term name; translate surrounding labels and taxonomy definition metadata separately."
+    },
+    {
+      "id": "1128a0fbd8eb1f6a4294a90b",
+      "disposition": "authored",
+      "reason": "This exact term.name is the name of a persisted taxonomy term selected or previewed here; term names are author content independent of Admin locale.",
+      "consumer": "cms/admin/src/features/taxonomy/TaxonomyTermCard.tsx:77",
+      "kind": "metadata-sink",
+      "source": "term.name",
+      "recommendation": "Preserve the term name; translate surrounding labels and taxonomy definition metadata separately."
+    },
+    {
+      "id": "bfa526a33c4bb37f9fe4e185",
+      "disposition": "technical",
+      "reason": "ID # is the technical record-identifier notation directly followed by a numeric ID in this selector/identity row.",
+      "consumer": "cms/admin/src/features/taxonomy/TaxonomyTermCard.tsx:85",
+      "kind": "jsx-text",
+      "source": "· ID #"
+    },
+    {
+      "id": "4bf453fb39eae53f7c7bb765",
+      "disposition": "technical",
+      "reason": "v is the conventional version prefix directly attached to a machine revision/version number in this badge/identity row.",
+      "consumer": "cms/admin/src/features/taxonomy/TaxonomyTermCard.tsx:85",
+      "kind": "jsx-text",
+      "source": "· v"
+    },
+    {
+      "id": "d70ade3a5882acaef266dd8d",
+      "disposition": "authored",
+      "reason": "This exact term.name is the name of a persisted taxonomy term selected or previewed here; term names are author content independent of Admin locale.",
+      "consumer": "cms/admin/src/features/taxonomy/TermEditFormFields.tsx:172",
+      "kind": "metadata-sink",
+      "source": "term.name",
+      "recommendation": "Preserve the term name; translate surrounding labels and taxonomy definition metadata separately."
+    },
+    {
+      "id": "78feacad1a59d4e547fa07b7",
+      "disposition": "technical",
+      "reason": "ID # is the technical record-identifier notation directly followed by a numeric ID in this selector/identity row.",
+      "consumer": "cms/admin/src/features/taxonomy/TermEditHeaderSection.tsx:86",
+      "kind": "jsx-text",
+      "source": "ID #"
+    },
+    {
+      "id": "3576f966152ca2643bd0daf4",
+      "disposition": "technical",
+      "reason": "ID # is the technical record-identifier notation directly followed by a numeric ID in this selector/identity row.",
+      "consumer": "cms/admin/src/features/taxonomy/TermFilters.tsx:190",
+      "kind": "jsx-text",
+      "source": "ID #"
+    },
+    {
+      "id": "105a921a3c18a1181680f78c",
+      "disposition": "authored",
+      "reason": "This exact term.name is the name of a persisted taxonomy term selected or previewed here; term names are author content independent of Admin locale.",
+      "consumer": "cms/admin/src/features/taxonomy/TermFilters.tsx:196",
+      "kind": "metadata-sink",
+      "source": "term.name",
+      "recommendation": "Preserve the term name; translate surrounding labels and taxonomy definition metadata separately."
+    },
+    {
+      "id": "7941d4a8428ec7660e01aeb2",
+      "disposition": "technical",
+      "reason": "ID # is the technical record-identifier notation directly followed by a numeric ID in this selector/identity row.",
+      "consumer": "cms/admin/src/features/taxonomy/TermFilters.tsx:220",
+      "kind": "jsx-text",
+      "source": "ID #"
+    },
+    {
+      "id": "c34a5b2900d4bb7f91e28f62",
+      "disposition": "authored",
+      "reason": "This exact term.name is the name of a persisted taxonomy term selected or previewed here; term names are author content independent of Admin locale.",
+      "consumer": "cms/admin/src/features/taxonomy/TermFilters.tsx:225",
+      "kind": "metadata-sink",
+      "source": "term.name",
+      "recommendation": "Preserve the term name; translate surrounding labels and taxonomy definition metadata separately."
+    },
+    {
+      "id": "3ace1739b37064633458c4da",
+      "disposition": "technical",
+      "reason": "ID # is the technical record-identifier notation directly followed by a numeric ID in this selector/identity row.",
+      "consumer": "cms/admin/src/features/taxonomy/TermFilters.tsx:278",
+      "kind": "jsx-text",
+      "source": "ID #"
+    },
+    {
+      "id": "2d7bdd0578bbe0cd77e9b402",
+      "disposition": "authored",
+      "reason": "This exact term.name is the name of a persisted taxonomy term selected or previewed here; term names are author content independent of Admin locale.",
+      "consumer": "cms/admin/src/features/taxonomy/TermFilters.tsx:284",
+      "kind": "metadata-sink",
+      "source": "term.name",
+      "recommendation": "Preserve the term name; translate surrounding labels and taxonomy definition metadata separately."
     }
   ]
 }

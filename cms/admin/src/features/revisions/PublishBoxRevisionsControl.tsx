@@ -1,5 +1,6 @@
 import React from 'react';
 import { __ } from '../../i18n/index.tsx';
+import { AdminBadge, AdminButton } from '../../components/AdminPrimitives.tsx';
 import { formatRevisionTimestamp, type AutosaveState } from './types.ts';
 
 export interface PublishBoxRevisionsControlProps {
@@ -19,42 +20,38 @@ export const PublishBoxRevisionsControl: React.FC<PublishBoxRevisionsControlProp
 }) => {
   const statusText =
     autosaveState.status === 'saving'
-      ? __("Autosaving…")
+      ? __('Autosaving…')
       : autosaveState.status === 'saved' && autosaveState.savedAt
-        ? __("Autosaved at {{value1}}", {
+        ? __('Autosaved at {{value1}}', {
             value1: formatRevisionTimestamp(autosaveState.savedAt),
-          }) +
-          (autosaveState.isStaleBase
-            ? ` · ${__("Stale base version")}`
-            : '')
+          }) + (autosaveState.isStaleBase ? ` · ${__('Stale base version')}` : '')
         : '';
 
   return (
     <div className="space-y-1">
       <div className="flex flex-wrap items-center justify-between gap-1.5">
-        <span>
-          {__("Revisions:")}{' '}
-          <strong
-            className="font-semibold text-zinc-900"
-            data-testid="publish-box-revision-count"
-          >
-            {revisionCount ?? 0}
-          </strong>
-          {hasAutosave && (
-            <span className="ml-1.5 inline-flex items-center rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-medium text-amber-800">
-              {__("Autosave")}
-            </span>
-          )}
+        <span className="flex items-center gap-1.5">
+          <span>
+            {__('Revisions:')}{' '}
+            <strong
+              className="font-semibold text-zinc-900"
+              data-testid="publish-box-revision-count"
+            >
+              {revisionCount === null ? '—' : revisionCount}
+            </strong>
+          </span>
+          {hasAutosave && <AdminBadge tone="warning">{__('Autosave')}</AdminBadge>}
         </span>
-        <button
-          type="button"
+        <AdminButton
+          variant="ghost"
+          size="sm"
           disabled={disabled}
           onClick={onOpenHistory}
           data-testid="publish-box-open-revisions"
-          className="inline-flex min-h-6 min-w-6 items-center justify-center rounded px-1.5 text-od-accent hover:underline disabled:opacity-50"
+          className="h-6 px-1.5 text-xs text-od-accent hover:bg-od-accent-soft/40 hover:text-od-accent"
         >
-          {__("Browse")}
-        </button>
+          {__('Browse')}
+        </AdminButton>
       </div>
       <div
         role="status"
@@ -76,7 +73,7 @@ export const PublishBoxRevisionsControl: React.FC<PublishBoxRevisionsControlProp
           data-testid="editor-autosave-error"
           className="text-[11px] font-medium text-rose-700"
         >
-          {autosaveState.errorMessage || __("Autosave failed.")}
+          {autosaveState.errorMessage || __('Autosave failed.')}
         </div>
       )}
     </div>

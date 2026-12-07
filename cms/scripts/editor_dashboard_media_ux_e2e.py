@@ -153,13 +153,13 @@ def run(binary, artifacts):
                     child = api_json(ctx, "POST", base, "/api/admin/content-types/package2_tree/entries/composite", {**page_payload, "title": "Child page", "slug": "child-page", "parent_id": parent["id"], "menu_order": 1}, csrf, expected=201)["entry"]
                     page.goto(base + "/admin/#/cpt/package2_tree")
                     page.get_by_test_id(f'entry-quick-edit-btn-{child["id"]}').click()
-                    page.get_by_label("Parent ID", exact=True).fill("")
+                    page.get_by_test_id("quick-edit-parent").select_option("")
                     page.get_by_test_id("quick-edit-title").fill("Rebased child")
                     api_json(ctx, "PATCH", base, f'/api/admin/content-types/package2_tree/entries/{child["id"]}/metadata', {"expected_schema_token": page_schema, "menu_order": 9}, csrf, {"If-Match": f'"v{child["version"]}"'})
                     page.get_by_test_id("quick-edit-save-btn").click()
                     expect(page.get_by_test_id("quick-edit-conflict-412")).to_be_visible()
                     page.get_by_test_id("quick-edit-rebase-btn").click()
-                    expect(page.get_by_label("Parent ID", exact=True)).to_have_value("")
+                    expect(page.get_by_test_id("quick-edit-parent")).to_have_value("")
                     expect(page.get_by_label("Menu order", exact=True)).to_have_value("9")
                     page.get_by_test_id("quick-edit-save-btn").click()
                     expect(page.get_by_test_id("quick-edit-modal")).to_be_hidden()
@@ -191,12 +191,12 @@ def run(binary, artifacts):
                     assert metadata["metadata_version"] == 4 and metadata["version"] == image["version"]
                     checks["metadata_ui_412_preserves_draft"] = "PASS"
                     page.set_viewport_size({"width": 390, "height": 844})
-                    expect(page.locator(".od-media-details-open")).to_be_visible()
+                    expect(page.get_by_test_id("media-details-drawer")).to_be_visible()
                     page.screenshot(path=str(artifacts / "media-mobile.png"), full_page=True)
                     checks["media_search_metadata_mobile_drawer"] = "PASS"
                     page.goto(base + "/admin/#/dashboard")
                     expect(page.get_by_role("link", name="View site ↗")).to_be_visible()
-                    expect(page.get_by_text("Recent entries", exact=True)).to_be_visible()
+                    expect(page.get_by_text("Recent drafts & edits", exact=True)).to_be_visible()
                     checks["dashboard_and_site_link"] = "PASS"
                     current = api_json(ctx, "GET", base, entry_path)
                     api_json(ctx, "POST", base, entry_path + "/publication", {"status": "published"}, csrf, {"If-Match": f'"v{current["version"]}"'})

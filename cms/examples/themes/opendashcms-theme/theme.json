@@ -747,7 +747,7 @@
       "type": "link",
       "public": true,
       "default": {
-        "url": "https://github.com/thientran2359/opendash-cms",
+        "url": "https://github.com/OpenDash-CMS/opendash-cms",
         "label": "GitHub",
         "new_tab": false,
         "nofollow": false
@@ -765,7 +765,7 @@
       "type": "link",
       "public": true,
       "default": {
-        "url": "https://github.com/thientran2359/opendash-cms/releases",
+        "url": "https://github.com/OpenDash-CMS/opendash-cms/releases",
         "label": "View GitHub Releases",
         "new_tab": false,
         "nofollow": false

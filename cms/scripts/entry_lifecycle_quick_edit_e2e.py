@@ -28,7 +28,7 @@ def sha(path: pathlib.Path) -> str:
 def accept_once(page, accept: bool = True):
     def verify():
         from e2e_helpers import confirm_dialog, cancel_dialog
-        page.locator('dialog[open]').wait_for(state='visible', timeout=15000)
+        page.get_by_test_id("confirm-dialog").or_(page.get_by_test_id("unsaved-leave-dialog")).wait_for(state='visible', timeout=15000)
         test_id = "unsaved-leave-dialog" if page.get_by_test_id("unsaved-leave-dialog").count() else "confirm-dialog"
         if accept:
             return confirm_dialog(page, test_id, None)
@@ -120,8 +120,8 @@ def run(binary: pathlib.Path, artifact_dir: pathlib.Path) -> None:
 
                     page.get_by_test_id("quick-edit-title").fill("Quick Edited Title")
                     page.get_by_test_id("quick-edit-status").select_option("published")
-                    page.get_by_test_id("quick-edit-published-at").fill("2025-05-10T14:30:00")
-                    page.get_by_test_id("quick-edit-taxonomy-key").select_option("tag")
+                    page.get_by_test_id("quick-edit-published-at").fill("2025-05-10T14:30")
+                    expect(page.get_by_test_id("quick-edit-taxonomy-terms-tag")).to_be_visible()
                     expect(page.get_by_test_id(f"quick-edit-term-{tag_b['id']}")).to_be_visible()
                     page.get_by_test_id(f"quick-edit-term-{tag_b['id']}").check()
                     page.get_by_test_id("quick-edit-save-btn").click()
@@ -137,9 +137,9 @@ def run(binary: pathlib.Path, artifact_dir: pathlib.Path) -> None:
 
                     # 2. Replace tags with explicit confirmation (clears tags, preserves category!).
                     page.get_by_test_id(f"entry-quick-edit-btn-{post_id}").click()
-                    page.get_by_test_id("quick-edit-taxonomy-key").select_option("tag")
-                    page.get_by_test_id("quick-edit-taxonomy-op").select_option("replace")
-                    expect(page.get_by_test_id("quick-edit-taxonomy-terms")).to_be_visible()
+                    expect(page.get_by_test_id("quick-edit-taxonomy-terms-tag")).to_be_visible()
+                    page.get_by_test_id(f"quick-edit-term-{tag_a['id']}").uncheck()
+                    page.get_by_test_id(f"quick-edit-term-{tag_b['id']}").uncheck()
                     verify_replace_dlg = accept_once(page, accept=True)
                     page.get_by_test_id("quick-edit-save-btn").click()
                     verify_replace_dlg()
@@ -181,7 +181,7 @@ def run(binary: pathlib.Path, artifact_dir: pathlib.Path) -> None:
                     expect(title_input).to_be_visible()
                     title_input.fill("Full Single Edit Unsaved Draft")
                     verify_leave = accept_once(page, accept=True)
-                    page.get_by_role("link", name="All posts").click()
+                    page.get_by_role("navigation", name="Admin sections").get_by_role("link", name="All posts").click()
                     verify_leave()
 
                     expect(page.get_by_test_id(f"entry-quick-edit-btn-{post_id}")).to_be_visible()
@@ -216,7 +216,7 @@ def run(binary: pathlib.Path, artifact_dir: pathlib.Path) -> None:
 
                     # 5. Trashed-target 409 guard in Quick Edit preserves recoverable text!
                     verify_leave2 = accept_once(page, accept=True)
-                    page.get_by_role("link", name="All posts").click()
+                    page.get_by_role("navigation", name="Admin sections").get_by_role("link", name="All posts").click()
                     verify_leave2()
                     csrf = api_json(ctx, "GET", base, "/auth/me")["csrf_token"]
                     fresh_entry = api_json(ctx, "GET", base, f"/api/admin/content-types/post/entries/{post_id}")

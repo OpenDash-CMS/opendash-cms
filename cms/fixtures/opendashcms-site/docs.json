@@ -44,7 +44,7 @@
         "doc_type": "tutorial",
         "reading_time": "4 min read",
         "edit_url": {
-          "url": "https://github.com/thientran2359/opendash-cms/blob/main/docs/README.md",
+          "url": "https://github.com/OpenDash-CMS/opendash-cms/blob/main/docs/README.md",
           "label": "View source on GitHub"
         }
       },
@@ -62,7 +62,7 @@
         "doc_type": "guide",
         "reading_time": "6 min read",
         "edit_url": {
-          "url": "https://github.com/thientran2359/opendash-cms/blob/main/docs/contracts/UNIFIED_FIELD_SCHEMA.md",
+          "url": "https://github.com/OpenDash-CMS/opendash-cms/blob/main/docs/contracts/UNIFIED_FIELD_SCHEMA.md",
           "label": "Field Schema Contract"
         }
       },
@@ -80,7 +80,7 @@
         "doc_type": "reference",
         "reading_time": "8 min read",
         "edit_url": {
-          "url": "https://github.com/thientran2359/opendash-cms/blob/main/docs/contracts/CORE_FOUNDATION.md",
+          "url": "https://github.com/OpenDash-CMS/opendash-cms/blob/main/docs/contracts/CORE_FOUNDATION.md",
           "label": "Theme Architecture Contract"
         }
       },
@@ -98,7 +98,7 @@
         "doc_type": "explanation",
         "reading_time": "7 min read",
         "edit_url": {
-          "url": "https://github.com/thientran2359/opendash-cms/blob/main/docs/contracts/PLUGIN_ABI.md",
+          "url": "https://github.com/OpenDash-CMS/opendash-cms/blob/main/docs/contracts/PLUGIN_ABI.md",
           "label": "Plugin ABI Contract"
         }
       },
@@ -116,7 +116,7 @@
         "doc_type": "api",
         "reading_time": "6 min read",
         "edit_url": {
-          "url": "https://github.com/thientran2359/opendash-cms/blob/main/docs/README.md",
+          "url": "https://github.com/OpenDash-CMS/opendash-cms/blob/main/docs/README.md",
           "label": "API Documentation"
         }
       },
@@ -134,7 +134,7 @@
         "doc_type": "guide",
         "reading_time": "5 min read",
         "edit_url": {
-          "url": "https://github.com/thientran2359/opendash-cms/blob/main/docs/operations/live-main-demo.md",
+          "url": "https://github.com/OpenDash-CMS/opendash-cms/blob/main/docs/operations/live-main-demo.md",
           "label": "Operations Guide"
         }
       },

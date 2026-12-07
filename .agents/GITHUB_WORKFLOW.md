@@ -4,14 +4,14 @@
 
 ## 1. Quy ước Nhánh & Worktree
 
-- **Repository duy nhất:** `thientran2359/opendash-cms`.
+- **Repository duy nhất:** `OpenDash-CMS/opendash-cms`.
 - **Thư mục `main` dùng chung:** luôn giữ sạch ở nhánh `main` (dành cho demo site / tham chiếu). Tuyệt đối không sửa code trực tiếp hoặc chuyển nhánh trong checkout gốc.
-- **Nhánh tính năng:** `feat/<slug>`, `fix/<slug>`, `chore/<slug>`, `docs/<slug>`, `refactor/<slug>` trong worktree anh em `../worktrees/<agent>-<slug>` tạo qua [`cms/scripts/worktree.py`](../cms/scripts/worktree.py).
+- **Nhánh tính năng:** `feat/<slug>`, `fix/<slug>`, `chore/<slug>`, `docs/<slug>`, `refactor/<slug>` trong worktree anh em `../worktrees/<agent>-<slug>` (hoặc `../../worktrees/<agent>-<slug>` trong `repos/`) tạo qua [`cms/scripts/worktree.py`](../cms/scripts/worktree.py).
 - **Giới hạn đồng thời:** Tối đa 2–3 active worktree/máy; xóa ngay sau khi PR đã merge vào `main`.
 
 ## 2. Danh tính & Commit
 
-Bốn coordinator/implementer (`Atlas`, `Aster`, `Nova`, `Orion`) dùng chung tài khoản GitHub đã xác thực (`thientran2359`); truy vết theo từng worktree bằng `git config --worktree user.name "<Agent>"` ([GIT_WORKTREE_IDENTITY.md](GIT_WORKTREE_IDENTITY.md)) mà không sửa `git config --global`.
+Bốn coordinator/implementer (`Atlas`, `Aster`, `Nova`, `Orion`) dùng chung tài khoản GitHub đã xác thực (trong Organization `OpenDash-CMS`); truy vết theo từng worktree bằng `git config --worktree user.name "<Agent>"` ([GIT_WORKTREE_IDENTITY.md](GIT_WORKTREE_IDENTITY.md)) mà không sửa `git config --global`.
 
 ```bash
 git commit -m "feat(<scope>): mô tả ngắn" -m "Agent: <Agent>"

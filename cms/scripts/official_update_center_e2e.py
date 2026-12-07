@@ -158,7 +158,7 @@ def run_e2e() -> int:
                     "core": {
                         "latest_version": "9.9.9",
                         "security_advisory": True,
-                        "release_url": "https://github.com/thientran2359/opendash-cms/releases/tag/v9.9.9",
+                        "release_url": "https://github.com/OpenDash-CMS/opendash-cms/releases/tag/v9.9.9",
                         "changelog_highlights": ["Official Update Center E2E verification"],
                     },
                     "themes": [],

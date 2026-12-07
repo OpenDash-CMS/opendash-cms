@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { createTaxonomyTerm, type TaxonomyDefinition, type TaxonomyTerm } from '../../api/taxonomy.ts';
-import { AdminAlert, AdminButton } from '../../components/AdminPrimitives.tsx';
+import { ADMIN_CONTROL_CLASS, AdminAlert, AdminButton } from '../../components/AdminPrimitives.tsx';
+import { ModalDialog, ModalDialogHeader } from '../../components/ModalDialog.tsx';
 import { __ } from '../../i18n/index.tsx';
 import { allowedParents, slugFromName } from './termEditHelpers.ts';
 
@@ -31,24 +32,18 @@ export const TermInlineCreateModal: React.FC<TermInlineCreateModalProps> = ({
   const [parentId, setParentId] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
-  const dialogRef = useRef<HTMLDialogElement | null>(null);
   const nameInputRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
-    const dlg = dialogRef.current;
-    if (!dlg) return;
-    if (open && !dlg.open) {
+    if (open) {
       setName('');
       setSlug('');
       setManualSlug(false);
       setParentId('');
       setError('');
-      dlg.showModal();
-      nameInputRef.current?.focus();
-    } else if (!open && dlg.open) {
-      dlg.close();
+      window.setTimeout(() => nameInputRef.current?.focus(), 0);
     }
-  }, [open]);
+  }, [open, definition?.key]);
 
   if (!open || !definition) return null;
 
@@ -61,11 +56,11 @@ export const TermInlineCreateModal: React.FC<TermInlineCreateModalProps> = ({
     const trimmedName = name.trim();
     const resolvedSlug = (slug.trim() || slugFromName(trimmedName) || 'term').slice(0, 64);
     if (!trimmedName) {
-      setError(__("Name cannot be empty."));
+      setError(__('Name cannot be empty.'));
       return;
     }
     if (!/^[a-z][a-z0-9-]{0,63}$/.test(resolvedSlug)) {
-      setError(__("Slug must start with a-z and contain only lowercase letters, numbers, and hyphens."));
+      setError(__('Slug must start with a-z and contain only lowercase letters, numbers, and hyphens.'));
       return;
     }
     setBusy(true);
@@ -83,35 +78,32 @@ export const TermInlineCreateModal: React.FC<TermInlineCreateModalProps> = ({
       );
       onCreated(created);
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : __("Could not create term."));
-      onApiError(cause, __("Could not create term."));
+      setError(cause instanceof Error ? cause.message : __('Could not create term.'));
+      onApiError(cause, __('Could not create term.'));
     } finally {
       setBusy(false);
     }
   };
 
   return (
-    <dialog
-      ref={dialogRef}
-      aria-labelledby="inline-term-create-title"
-      data-testid={`inline-create-term-dialog-${definition.key}`}
-      className="fixed inset-0 m-auto w-full max-w-md rounded-xl border border-zinc-200 bg-white p-5 text-zinc-900 shadow-xl backdrop:bg-zinc-950/40 backdrop:overflow-hidden backdrop:[overscroll-behavior:contain] [overscroll-behavior:contain]"
-      onCancel={e => {
-        if (busy) {
-          e.preventDefault();
-          return;
-        }
-        onClose();
-      }}
+    <ModalDialog
+      testId={`inline-create-term-dialog-${definition.key}`}
+      ariaLabelledBy="inline-term-create-title"
+      onClose={onClose}
+      busy={busy}
+      maxWidthClass="max-w-md w-full"
     >
       <form onSubmit={e => void handleSubmit(e)} className="space-y-4">
-        <h2 id="inline-term-create-title" className="text-base font-bold text-zinc-950">
-          {__("Add new {{value1}}", { value1: definition.label })}
-        </h2>
+        <ModalDialogHeader
+          title={__('Add new {{value1}}', { value1: definition.label })}
+          titleId="inline-term-create-title"
+          onClose={onClose}
+          busy={busy}
+        />
         {error && <AdminAlert tone="error">{error}</AdminAlert>}
 
         <label htmlFor="inline-term-name" className="block text-xs font-medium text-zinc-700">
-          <span>{__("Name *")}</span>
+          <span>{__('Name *')}</span>
           <input
             ref={nameInputRef}
             id="inline-term-name"
@@ -119,7 +111,7 @@ export const TermInlineCreateModal: React.FC<TermInlineCreateModalProps> = ({
             required
             maxLength={120}
             disabled={busy}
-            className="mt-1 h-9 w-full rounded-md border border-zinc-300 bg-white px-2.5 text-sm text-zinc-900 focus-visible:outline-2 focus-visible:outline-od-accent"
+            className={`${ADMIN_CONTROL_CLASS} mt-1`}
             value={name}
             onChange={e => {
               const v = e.target.value;
@@ -130,7 +122,7 @@ export const TermInlineCreateModal: React.FC<TermInlineCreateModalProps> = ({
         </label>
 
         <label htmlFor="inline-term-slug" className="block text-xs font-medium text-zinc-700">
-          <span>{__("Slug *")}</span>
+          <span>{__('Slug *')}</span>
           <input
             id="inline-term-slug"
             type="text"
@@ -138,7 +130,7 @@ export const TermInlineCreateModal: React.FC<TermInlineCreateModalProps> = ({
             maxLength={64}
             pattern="[a-z](?:[a-z0-9]|-)*"
             disabled={busy}
-            className="mt-1 h-9 w-full rounded-md border border-zinc-300 bg-white px-2.5 font-mono text-xs text-zinc-900 focus-visible:outline-2 focus-visible:outline-od-accent"
+            className={`${ADMIN_CONTROL_CLASS} mt-1 font-mono text-xs`}
             value={slug}
             onChange={e => {
               setManualSlug(true);
@@ -149,15 +141,15 @@ export const TermInlineCreateModal: React.FC<TermInlineCreateModalProps> = ({
 
         {definition.hierarchical && (
           <label htmlFor="inline-term-parent" className="block text-xs font-medium text-zinc-700">
-            <span>{__("Parent term")}</span>
+            <span>{__('Parent term')}</span>
             <select
               id="inline-term-parent"
               disabled={busy}
-              className="mt-1 h-9 w-full rounded-md border border-zinc-300 bg-white px-2.5 text-sm text-zinc-900"
+              className={`${ADMIN_CONTROL_CLASS} mt-1`}
               value={parentId}
               onChange={e => setParentId(e.target.value)}
             >
-              <option value="">{__("None (root term)")}</option>
+              <option value="">{__('None (root term)')}</option>
               {parents.map(p => (
                 <option key={p.id} value={String(p.id)}>
                   {p.name}
@@ -169,13 +161,13 @@ export const TermInlineCreateModal: React.FC<TermInlineCreateModalProps> = ({
 
         <div className="flex justify-end gap-2 pt-1">
           <AdminButton type="button" variant="secondary" disabled={busy} onClick={onClose}>
-            {__("Cancel")}
+            {__('Cancel')}
           </AdminButton>
-          <AdminButton type="submit" variant="primary" disabled={busy || !csrfToken}>
-            {busy ? __("Creating…") : __("Create term")}
+          <AdminButton type="submit" variant="primary" loading={busy} disabled={!csrfToken}>
+            {busy ? __('Creating…') : __('Create term')}
           </AdminButton>
         </div>
       </form>
-    </dialog>
+    </ModalDialog>
   );
 };

@@ -7,7 +7,7 @@ description: "Dùng khi Atlas, Aster, Nova hoặc Orion được yêu cầu revi
 
 > Theo [ADR-0010](../../../docs/decisions/ADR-0010-agent-project-and-merge-authority.md) và `Owner Directive 2026-11-27`, quy trình chuẩn là **1 Feature = 1 Worktree (`feat/<slug>`) = 1 Feature PR** vào `main`. **Chờ Owner chốt ở Bước 7 trước khi merge Feature PR** (trừ khi Owner ủy quyền merge ngay từ đầu).
 
-Đọc [`AGENTS.md`](../../../AGENTS.md), [`.agents/skills/opendash-elephant/SKILL.md`](../opendash-elephant/SKILL.md), [Agent Operating Standard](../../AGENT_OPERATING_STANDARD.md), [GitHub workflow](../../GITHUB_WORKFLOW.md) và [agents.yaml](../../agents.yaml). Chỉ thao tác trên repo `thientran2359/opendash-cms`, đích `main`. Không đổi ruleset, không bypass required checks hoặc dùng quyền admin để vượt gate.
+Đọc [`AGENTS.md`](../../../AGENTS.md), [`.agents/skills/opendash-elephant/SKILL.md`](../opendash-elephant/SKILL.md), [Agent Operating Standard](../../AGENT_OPERATING_STANDARD.md), [GitHub workflow](../../GITHUB_WORKFLOW.md) và [agents.yaml](../../agents.yaml). Chỉ thao tác trên repo `OpenDash-CMS/opendash-cms`, đích `main`. Không đổi ruleset, không bypass required checks hoặc dùng quyền admin để vượt gate.
 
 ## Chế độ hoạt động
 
