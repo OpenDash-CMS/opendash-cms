@@ -150,7 +150,7 @@ export const PanelRegionRenderer: React.FC<PanelRegionRendererProps> = ({
   headerBar,
   persistedStatus = 'draft',
   discardEpoch = 0,
-  onSourceDirtyChange: _onSourceDirtyChange,
+  onSourceDirtyChange,
   csrfToken,
   siteTimezone,
   saving,
@@ -283,6 +283,10 @@ export const PanelRegionRenderer: React.FC<PanelRegionRendererProps> = ({
                   value={typeof rawBody === 'string' ? rawBody : ''}
                   disabled={saving || !config.effective_fields.body?.editable}
                   csrfToken={csrfToken}
+                  discardEpoch={discardEpoch}
+                  onSourceDirtyChange={onSourceDirtyChange}
+                  onOpenBuilder={onOpenBuilder}
+                  canOpenBuilder={canOpenBuilder}
                   onChange={body => onFieldChange('body', body)}
                 />
               </div>

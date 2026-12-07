@@ -39,6 +39,7 @@ import {
   cloneEditorDraftPayload,
   extractMediaPickerSelectedIds,
   resolveEntryThemeKeys,
+  summarizeDirtySections,
 } from './singleEditDirtySummary.ts';
 import { AdminAlert, AdminButton } from '../../components/AdminPrimitives.tsx';
 import { buildCompositeEntrySavePayload } from './entrySavePayload.ts';
@@ -157,6 +158,7 @@ export const SingleEditWorkspace: React.FC<SingleEditWorkspaceProps> = ({
   const [mixedSourceDirty, setMixedSourceDirty] = useState(false);
   const [discardEpoch, setDiscardEpoch] = useState(0);
   const [hasStaleConflict, setHasStaleConflict] = useState(false);
+  const [builderPromptError, setBuilderPromptError] = useState<string | null>(null);
   const lastSaveErrorRef = useRef<string | null>(null);
   const [pendingActionConfirmation, setPendingActionConfirmation] = useState<{
     pluginId: string;
@@ -238,6 +240,7 @@ export const SingleEditWorkspace: React.FC<SingleEditWorkspaceProps> = ({
     mixedSourceDirtyRef.current = false;
     setMixedSourceDirty(false);
     setHasStaleConflict(false);
+    setBuilderPromptError(null);
   }, [mediaScopeKey]);
   const applyMediaSelection = (target: FieldMediaPickerTarget, ids: string[]) => {
     const current = draftRef.current;
@@ -757,6 +760,7 @@ export const SingleEditWorkspace: React.FC<SingleEditWorkspaceProps> = ({
       }
       setHasLocalRestoredDraft(false);
       setHasStaleConflict(false);
+      setBuilderPromptError(null);
       lastSaveErrorRef.current = null;
       revisions.clearServerAutosaveState();
       if (hasNewerChanges) {
@@ -993,6 +997,7 @@ export const SingleEditWorkspace: React.FC<SingleEditWorkspaceProps> = ({
     setFieldErrors({});
     setHasStaleConflict(false);
     setStatusNote(null);
+    setBuilderPromptError(null);
     setHasLocalRestoredDraft(false);
     editRevisionRef.current += 1;
     setEditRevision(editRevisionRef.current);
@@ -1258,6 +1263,7 @@ export const SingleEditWorkspace: React.FC<SingleEditWorkspaceProps> = ({
             return;
           }
           if (dirty) {
+            setBuilderPromptError(null);
             setBuilderPromptOpen(true);
             return;
           }
@@ -1273,9 +1279,18 @@ export const SingleEditWorkspace: React.FC<SingleEditWorkspaceProps> = ({
         open={builderPromptOpen}
         entryId={entryId}
         saving={saving}
-        onClose={() => setBuilderPromptOpen(false)}
+        dirtySections={summarizeDirtySections({
+          baseline: baselineRef.current,
+          draft: draftRef.current,
+          themeKeyDirty,
+          metaboxDirty,
+          mixedSourceDirty,
+        })}
+        errorMessage={builderPromptError}
+        onClose={() => { setBuilderPromptError(null); setBuilderPromptOpen(false); }}
         onDiscardAndOpen={() => {
           revisions.abortAndClearInflight();
+          setBuilderPromptError(null);
           setBuilderPromptOpen(false);
           editorDraftStore.delete(draftKey);
           mixedSourceDirtyRef.current = false; setMixedSourceDirty(false);
@@ -1286,9 +1301,13 @@ export const SingleEditWorkspace: React.FC<SingleEditWorkspaceProps> = ({
           onNavigateHash(entryBuilderHash);
         }}
         onSaveAndOpen={async () => {
+          setBuilderPromptError(null);
           const intent = publicationPolicy === 'draft_publish' ? publicationStatus : undefined;
           const savedId = await handleSave(intent, false);
-          if (savedId === null) return false;
+          if (savedId === null) {
+            setBuilderPromptError(lastSaveErrorRef.current ?? __('Could not save changes. Fix errors and try again.'));
+            return false;
+          }
           setBuilderPromptOpen(false);
           onNavigateHash(`#/studio/entry/${encodeURIComponent(typeKey)}/${savedId}`);
           return true;
