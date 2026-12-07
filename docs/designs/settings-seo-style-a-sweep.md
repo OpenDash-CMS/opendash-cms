@@ -1,6 +1,8 @@
 # Settings, SEO, Redirects, Cloud Library & Style A Sweep (`settings-seo-style-a-sweep`)
 
-- **Status:** Draft
+- **Status:** Approved
+- **Approved By:** Owner
+- **Approval Evidence:** Owner chat approval ("duyệt", 2026-12-07)
 - **Author:** Nova / Elephant
 - **Created:** 2026-12-07
 - **Baseline SHA:** `07e7de35` (post-`PR #726` / `#724` / `#727` / `#725`)
