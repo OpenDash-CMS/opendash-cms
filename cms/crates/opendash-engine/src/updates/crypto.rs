@@ -17,9 +17,9 @@ pub const OFFICIAL_UPDATE_PUBKEYS: &[(&str, Option<[u8; 32]>)] = &[
     (
         "opendash-2026-primary",
         Some([
-            0xa3, 0x19, 0x6c, 0x90, 0xaa, 0xde, 0xa8, 0xa2, 0x58, 0x25, 0xfd, 0xef, 0x29, 0xb5,
-            0xae, 0x46, 0x30, 0x9b, 0x49, 0x87, 0xa1, 0xff, 0x8e, 0xee, 0xf6, 0x08, 0x8d, 0xa3,
-            0xe6, 0x67, 0x26, 0x3f,
+            0x5e, 0x96, 0xf3, 0x60, 0x42, 0xc1, 0xfa, 0xbd, 0xe5, 0x4f, 0xc6, 0x51, 0x72, 0x3c,
+            0x69, 0xdb, 0x0e, 0x8a, 0x9a, 0xa1, 0x73, 0x2c, 0x2f, 0xcd, 0x4c, 0xf8, 0x32, 0xb8,
+            0xb9, 0x0c, 0x44, 0x4d,
         ]),
     ),
     ("opendash-2026-next", None),
@@ -373,5 +373,19 @@ mod tests {
             ),
             Err(UpdatesVerifyError::UnknownKey(_))
         ));
+    }
+
+    #[test]
+    fn official_primary_pubkey_matches_enrolled_hex() {
+        let enrolled = OFFICIAL_UPDATE_PUBKEYS
+            .iter()
+            .find_map(|(id, pk)| (*id == "opendash-2026-primary").then_some(*pk))
+            .flatten()
+            .expect("opendash-2026-primary key must be enrolled");
+        assert_ne!(enrolled, [0u8; 32]);
+        assert_eq!(
+            encode_hex_lower(&enrolled),
+            "5e96f36042c1fabde54fc651723c69db0e8a9aa1732c2fcd4cf832b8b90c444d"
+        );
     }
 }
