@@ -1,4 +1,4 @@
-use std::{collections::BTreeMap, path::Path};
+use std::{collections::BTreeMap, path::Path, sync::Arc};
 
 use axum::http::{HeaderMap, StatusCode};
 use opendash_core::{
@@ -12,15 +12,23 @@ use serde_json::{Value, json};
 use crate::{
     app::AppState,
     auth::{
-        AuthMethod, SessionContext, require_admin_api_scope_for_mutation,
+        AuthMethod, Role, SessionContext, require_admin_api_scope_for_mutation, require_api_scope,
         require_api_scope_for_mutation,
     },
+    cloud_library::CloudLibraryService,
     media::{MAX_MEDIA_BYTES, decode_base64_bounded, upload_image_bytes},
-    routes::api_v1::record_bearer_audit,
+    routes::{
+        api_v1::record_bearer_audit,
+        cloud_library::{
+            CloudImportOutcome, CloudImportRequest, CloudImportTargetInput, CloudLibraryListQuery,
+            execute_cloud_import_for_actor, list_catalog_for_actor,
+        },
+    },
     storage::{
         blueprint::{
             BlueprintApplyOptions, apply_blueprint_with_options, required_blueprint_scopes,
         },
+        cloud_library::CloudImportMode,
         media::list_filtered as list_media_filtered,
         menu::{
             MenuItemInput, create_menu_admin, put_menu_slots_for_locale, update_menu_with_title,
@@ -41,6 +49,7 @@ pub async fn handle(
     headers: &HeaderMap,
     actor: &SessionContext,
     themes_root: &Path,
+    cloud_service: &Arc<CloudLibraryService>,
     name: &str,
     args: &Value,
 ) -> Option<Value> {
@@ -55,6 +64,12 @@ pub async fn handle(
         "list_media" => list_media(state, args).await,
         "upload_media" => upload_media(state, headers, actor, args).await,
         "blueprint_apply" => blueprint_apply(state, headers, actor, themes_root, args).await,
+        "list_cloud_templates" => {
+            list_cloud_templates(state, headers, actor, cloud_service, args).await
+        }
+        "import_cloud_template" => {
+            import_cloud_template(state, headers, actor, cloud_service, args).await
+        }
         _ => return None,
     })
 }
@@ -416,5 +431,104 @@ async fn blueprint_apply(
             ok_json(serde_json::to_value(report).unwrap_or_default())
         }
         Err(e) => err_text(format!("{e:?}")),
+    }
+}
+
+async fn list_cloud_templates(
+    state: &AppState,
+    headers: &HeaderMap,
+    actor: &SessionContext,
+    cloud_service: &Arc<CloudLibraryService>,
+    args: &Value,
+) -> Value {
+    if let Err(e) = require_api_scope(headers, &state.db, ApiScope::ContentRead).await {
+        return err_text(e.1.to_string());
+    }
+    let query = CloudLibraryListQuery {
+        kind: args.get("kind").and_then(Value::as_str).map(str::to_owned),
+        category: args
+            .get("category")
+            .and_then(Value::as_str)
+            .map(str::to_owned),
+        collection: args
+            .get("collection")
+            .and_then(Value::as_str)
+            .map(str::to_owned),
+        q: args.get("q").and_then(Value::as_str).map(str::to_owned),
+        refresh: args.get("refresh").and_then(Value::as_bool),
+    };
+    match list_catalog_for_actor(state, cloud_service, actor, &query).await {
+        Ok(resp) => ok_json(serde_json::to_value(resp).unwrap_or_default()),
+        Err(e) => err_text(e.1.to_string()),
+    }
+}
+
+async fn import_cloud_template(
+    state: &AppState,
+    headers: &HeaderMap,
+    actor: &SessionContext,
+    cloud_service: &Arc<CloudLibraryService>,
+    args: &Value,
+) -> Value {
+    let slug = args
+        .get("slug")
+        .and_then(Value::as_str)
+        .map(str::trim)
+        .unwrap_or("")
+        .to_owned();
+    if slug.is_empty() {
+        return err_text("Missing required 'slug' argument.".into());
+    }
+    let mode = match args.get("mode").and_then(Value::as_str) {
+        None => CloudImportMode::CreateDraftPage,
+        Some("prepare_document") => CloudImportMode::PrepareDocument,
+        Some("save_pattern") => CloudImportMode::SavePattern,
+        Some("create_draft_page") => CloudImportMode::CreateDraftPage,
+        Some(other) => return err_text(format!("Invalid import mode: {other}")),
+    };
+    let required_scope = match mode {
+        CloudImportMode::PrepareDocument => ApiScope::BuilderWrite,
+        CloudImportMode::SavePattern => ApiScope::DesignWrite,
+        CloudImportMode::CreateDraftPage => ApiScope::ContentWrite,
+    };
+    if let Err(e) =
+        require_api_scope_for_mutation(headers, &state.db, &state.recovery, required_scope).await
+    {
+        return err_text(e.1.to_string());
+    }
+    if matches!(mode, CloudImportMode::SavePattern) && !matches!(actor.user.role, Role::Admin) {
+        return err_text("Pattern Builder requires Admin.".into());
+    }
+    let target_context = match args.get("target_context") {
+        None | Some(Value::Null) => None,
+        Some(val) => match serde_json::from_value::<CloudImportTargetInput>(val.clone()) {
+            Ok(tc) => Some(tc),
+            Err(e) => return err_text(format!("Invalid 'target_context': {e}")),
+        },
+    };
+    let req = CloudImportRequest {
+        slug,
+        mode,
+        target_context,
+        title: args.get("title").and_then(Value::as_str).map(str::to_owned),
+        page_layout_key: args
+            .get("page_layout_key")
+            .and_then(Value::as_str)
+            .map(str::to_owned),
+    };
+    match execute_cloud_import_for_actor(state, cloud_service, actor, &req, true).await {
+        Ok(CloudImportOutcome::Veto(veto)) => err_text(veto.message),
+        Ok(outcome) => {
+            record_bearer_audit(
+                &state.db,
+                actor,
+                "MCP",
+                "import_cloud_template",
+                StatusCode::OK,
+            )
+            .await;
+            ok_json(outcome.into_json())
+        }
+        Err(e) => err_text(e.1.to_string()),
     }
 }

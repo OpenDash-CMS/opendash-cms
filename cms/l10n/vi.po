@@ -36768,3 +36768,15 @@ msgstr "URL menu chỉ chấp nhận đường dẫn '/' hoặc http/https."
 #: server:error:backup.bootstrap_site_title_invalid
 msgid "bootstrap_site_title must be 1 to 120 Unicode characters without control characters."
 msgstr "bootstrap_site_title phải có 1 đến 120 ký tự Unicode, không chứa ký tự điều khiển."
+
+msgid "Failed to export Cloud template package."
+msgstr "Không xuất được gói mẫu Cloud."
+
+msgid "Exported Cloud package “{{slug}}”."
+msgstr "Đã xuất gói mẫu Cloud “{{slug}}”."
+
+msgid "Could not export Cloud package “{{slug}}”."
+msgstr "Không thể xuất gói mẫu Cloud “{{slug}}”."
+
+msgid "Export Cloud ZIP"
+msgstr "Xuất Cloud ZIP"

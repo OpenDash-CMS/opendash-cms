@@ -56,6 +56,7 @@ pub struct CloudImportPreflight {
     pub block_catalog: RegistryCatalog<RegisteredBlockSchema>,
     pub allow_unfiltered_html: bool,
     pub page_schema: Option<EffectiveContentSchema>,
+    pub page_layout_key: Option<String>,
 }
 
 pub enum CloudCommitResult {
@@ -148,14 +149,63 @@ where
     Ok(found.is_some())
 }
 
+async fn resolve_cloud_page_layout_in_conn(
+    conn: &mut sqlx::SqliteConnection,
+    themes_root: &std::path::Path,
+    requested_page_layout: Option<&str>,
+) -> ApiResult<Option<String>> {
+    let requested = requested_page_layout
+        .map(str::trim)
+        .filter(|key| !key.is_empty());
+    if let Some(key) = requested {
+        if !opendash_core::id::valid_snake_key(key)
+            && !opendash_core::id::valid_kebab_segment_with_limit(key, 64)
+        {
+            return Err(ApiError::unprocessable("Tên layout/template không hợp lệ."));
+        }
+    }
+    let active = crate::storage::theme::load_active_theme_in_conn(conn, themes_root).await?;
+    if let Some(key) = requested {
+        let is_declared = active.as_ref().is_some_and(|theme| {
+            theme
+                .manifest
+                .page_layouts
+                .iter()
+                .any(|layout| layout.key == key)
+        });
+        if !is_declared {
+            return Err(ApiError::unprocessable(
+                "Page Layout không có trong theme đang hoạt động.",
+            ));
+        }
+        return Ok(Some(key.to_owned()));
+    }
+    let default_layout = active.as_ref().and_then(|theme| {
+        ["full_width", "full-width"]
+            .into_iter()
+            .find_map(|candidate| {
+                theme
+                    .manifest
+                    .page_layouts
+                    .iter()
+                    .any(|layout| layout.key == candidate)
+                    .then(|| candidate.to_owned())
+            })
+    });
+    Ok(default_layout)
+}
+
+#[allow(clippy::too_many_arguments)]
 pub async fn preflight_cloud_import(
     db: &SqlitePool,
+    themes_root: &std::path::Path,
     actor: &SessionContext,
     runtime_cfg: &RuntimeConfigV1,
     recovery: &RecoveryState,
     mode: CloudImportMode,
     slug_hint: &str,
     title: &str,
+    requested_page_layout: Option<&str>,
 ) -> ApiResult<CloudImportPreflight> {
     if mode == CloudImportMode::SavePattern && !matches!(actor.user.role, Role::Admin) {
         return Err(ApiError::forbidden("Pattern Builder requires Admin."));
@@ -172,7 +222,7 @@ pub async fn preflight_cloud_import(
     )
     .await;
 
-    let page_schema = if mode == CloudImportMode::CreateDraftPage {
+    let (page_schema, page_layout_key) = if mode == CloudImportMode::CreateDraftPage {
         let type_key = "page";
         let effective =
             crate::storage::content::load_effective_content_schema_in_tx(&mut conn, type_key)
@@ -239,9 +289,12 @@ pub async fn preflight_cloud_import(
                 "Page content type has required custom fields without default values.",
             ));
         }
-        Some(effective)
+        let resolved_layout =
+            resolve_cloud_page_layout_in_conn(&mut conn, themes_root, requested_page_layout)
+                .await?;
+        (Some(effective), resolved_layout)
     } else {
-        None
+        (None, None)
     };
 
     Ok(CloudImportPreflight {
@@ -249,6 +302,7 @@ pub async fn preflight_cloud_import(
         block_catalog,
         allow_unfiltered_html,
         page_schema,
+        page_layout_key,
     })
 }
 

@@ -36725,3 +36725,15 @@ msgstr ""
 #: server:error:backup.bootstrap_site_title_invalid
 msgid "bootstrap_site_title must be 1 to 120 Unicode characters without control characters."
 msgstr ""
+
+msgid "Failed to export Cloud template package."
+msgstr ""
+
+msgid "Exported Cloud package “{{slug}}”."
+msgstr ""
+
+msgid "Could not export Cloud package “{{slug}}”."
+msgstr ""
+
+msgid "Export Cloud ZIP"
+msgstr ""

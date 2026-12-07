@@ -1,3 +1,7 @@
+#[path = "builder/cloud_library_api_mcp.rs"]
+mod cloud_library_api_mcp;
+#[path = "builder/cloud_library_exporter.rs"]
+mod cloud_library_exporter;
 #[path = "builder/cloud_library_static_feed.rs"]
 mod cloud_library_static_feed;
 #[path = "builder/cloud_template_library.rs"]

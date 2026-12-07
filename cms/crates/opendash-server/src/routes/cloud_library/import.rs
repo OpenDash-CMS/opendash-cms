@@ -1,9 +1,10 @@
 //! Authenticated CSRF-guarded import endpoint (`prepare_document`, `save_pattern`,
-//! `create_draft_page`) for Cloud Template Library.
+//! `create_draft_page`) and shared request/asset-staging helpers for Cloud Template Library.
 
 use std::{
     collections::{BTreeMap, BTreeSet},
     sync::Arc,
+    time::Instant,
 };
 
 use axum::{
@@ -13,34 +14,31 @@ use axum::{
     response::{IntoResponse, Response},
 };
 use opendash_core::{
-    builder::BuilderContextTarget,
-    cloud_library::{
-        MAX_CLOUD_TOTAL_ASSETS_BYTES, collect_required_blocks, evaluate_item_compatibility,
-        validate_template_package_assets,
-    },
-    hooks::{HookEvent, sanitize_plain_text},
+    api_auth::{ApiScope, scopes_grant},
+    builder::{BuilderContextTarget, BuilderDocument},
+    cloud_library::{CloudTemplateKind, CloudTemplatePackageV1, MAX_CLOUD_TOTAL_ASSETS_BYTES},
     id::valid_kebab_segment_with_limit,
 };
 use serde::Deserialize;
 use serde_json::{Value, json};
 
-use super::no_store_headers;
+use super::{execute_cloud_import_for_actor, no_store_headers, resolve_cloud_service};
 use crate::{
     app::AppState,
-    auth::{Role, require_session_with_csrf},
-    cloud_library::{CachedAssetEntry, CloudLibraryService, transport::map_cloud_library_error},
+    auth::{AuthMethod, SessionContext, require_session_with_csrf},
+    cloud_library::CloudLibraryService,
     error::{ApiError, ApiResult},
-    hooks::AsyncHookJob,
+    hooks::{AsyncHookJob, ContentBeforeSaveVeto},
     l10n::host_extractors::HostJson,
     media::decode_and_stage_image_for_upload,
     routes::entries::execution_principal_for_actor,
     storage::cloud_library::{
-        CloudCommitResult, CloudImportMode, StagedCloudAsset, commit_cloud_import_in_tx,
-        preflight_cloud_import, prepare_document_readonly, verify_active_media_sha_in_conn,
+        CloudCommitResult, CloudImportMode, StagedCloudAsset, verify_active_media_sha_in_conn,
     },
 };
+use opendash_core::hooks::HookEvent;
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Clone, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct CloudImportTargetInput {
     pub kind: String,
@@ -58,7 +56,7 @@ pub struct CloudImportTargetInput {
     pub caller_tokens: Vec<String>,
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Clone, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct CloudImportRequest {
     pub slug: String,
@@ -67,9 +65,104 @@ pub struct CloudImportRequest {
     pub target_context: Option<CloudImportTargetInput>,
     #[serde(default)]
     pub title: Option<String>,
+    #[serde(default)]
+    pub page_layout_key: Option<String>,
 }
 
-fn parse_target_context(input: Option<&CloudImportTargetInput>) -> ApiResult<BuilderContextTarget> {
+pub enum CloudImportOutcome {
+    Veto(ContentBeforeSaveVeto),
+    Prepared {
+        slug: String,
+        title: String,
+        kind: CloudTemplateKind,
+        document: BuilderDocument,
+    },
+    SavedPattern {
+        pattern_id: i64,
+        slug: String,
+        title: String,
+        locale: String,
+        translation_group_id: String,
+        version: i64,
+    },
+    CreatedDraftPage {
+        entry_id: i64,
+        slug: String,
+        title: String,
+        locale: String,
+        translation_group_id: String,
+        version: i64,
+        page_layout_key: Option<String>,
+    },
+}
+
+impl CloudImportOutcome {
+    pub fn http_status(&self) -> StatusCode {
+        match self {
+            Self::Veto(_) => StatusCode::UNPROCESSABLE_ENTITY,
+            Self::Prepared { .. } => StatusCode::OK,
+            Self::SavedPattern { .. } | Self::CreatedDraftPage { .. } => StatusCode::CREATED,
+        }
+    }
+
+    pub fn into_json(self) -> Value {
+        match self {
+            Self::Veto(veto) => serde_json::to_value(veto).unwrap_or_default(),
+            Self::Prepared {
+                slug,
+                title,
+                kind,
+                document,
+            } => json!({
+                "mode": "prepare_document",
+                "slug": slug,
+                "title": title,
+                "kind": kind,
+                "document": document,
+            }),
+            Self::SavedPattern {
+                pattern_id,
+                slug,
+                title,
+                locale,
+                translation_group_id,
+                version,
+            } => json!({
+                "mode": "save_pattern",
+                "pattern_id": pattern_id,
+                "slug": slug,
+                "title": title,
+                "locale": locale,
+                "translation_group_id": translation_group_id,
+                "version": version,
+                "studio_hash": format!("#/studio/entry/pattern/{pattern_id}"),
+            }),
+            Self::CreatedDraftPage {
+                entry_id,
+                slug,
+                title,
+                locale,
+                translation_group_id,
+                version,
+                page_layout_key,
+            } => json!({
+                "mode": "create_draft_page",
+                "entry_id": entry_id,
+                "slug": slug,
+                "title": title,
+                "locale": locale,
+                "translation_group_id": translation_group_id,
+                "version": version,
+                "page_layout_key": page_layout_key,
+                "studio_hash": format!("#/studio/entry/page/{entry_id}"),
+            }),
+        }
+    }
+}
+
+pub(super) fn parse_target_context(
+    input: Option<&CloudImportTargetInput>,
+) -> ApiResult<BuilderContextTarget> {
     use opendash_core::theme::TemplateCandidateKind;
 
     let Some(target) = input else {
@@ -137,78 +230,15 @@ fn parse_target_context(input: Option<&CloudImportTargetInput>) -> ApiResult<Bui
     }
 }
 
-pub async fn cloud_library_import(
-    State(state): State<AppState>,
-    Extension(cloud_lib): Extension<Arc<CloudLibraryService>>,
-    headers: HeaderMap,
-    HostJson(req): HostJson<CloudImportRequest>,
-) -> ApiResult<Response> {
-    let actor = require_session_with_csrf(&headers, &state.db).await?;
-    if matches!(req.mode, CloudImportMode::SavePattern) && !matches!(actor.user.role, Role::Admin) {
-        return Err(ApiError::forbidden("Pattern Builder requires Admin."));
-    }
-    if !valid_kebab_segment_with_limit(&req.slug, 64) {
-        return Err(ApiError::bad_request("Cloud template slug is invalid."));
-    }
-    let target_ctx = parse_target_context(req.target_context.as_ref())?;
-    cloud_lib.ensure_available()?;
-    let _import_permit = cloud_lib.try_acquire_import_permit()?;
-    let deadline = CloudLibraryService::import_deadline();
-
-    let raw_title_hint = req.title.as_deref().unwrap_or(&req.slug);
-    let preflight = preflight_cloud_import(
-        &state.db,
-        &actor,
-        &state.runtime_config,
-        &state.recovery,
-        req.mode,
-        &req.slug,
-        raw_title_hint,
-    )
-    .await?;
-
-    let (_catalog_item, pkg) = cloud_lib
-        .fetch_item_package_verified(&req.slug, deadline)
-        .await?;
-    let eff_ctx = match req.mode {
-        CloudImportMode::PrepareDocument => target_ctx,
-        CloudImportMode::SavePattern => BuilderContextTarget::Pattern,
-        CloudImportMode::CreateDraftPage => BuilderContextTarget::EntryBody {
-            content_type: "page".to_owned(),
-        },
-    };
-    if matches!(eff_ctx, BuilderContextTarget::Pattern)
-        && collect_required_blocks(&pkg.document)
-            .iter()
-            .any(|id| id == "core/list")
-    {
-        return Err(ApiError::unprocessable(
-            "This cloud template cannot be saved as a Pattern because it uses page-only blocks.",
-        ));
-    }
-
-    let required_blocks = collect_required_blocks(&pkg.document);
-    let compat = evaluate_item_compatibility(
-        pkg.kind,
-        &required_blocks,
-        pkg.min_cms_version.as_deref(),
-        env!("CARGO_PKG_VERSION"),
-        &preflight.block_catalog,
-    );
-    if compat.requires_newer_cms {
-        return Err(ApiError::unprocessable(
-            "This cloud template requires a newer version of OpenDash CMS.",
-        ));
-    }
-    if !compat.compatible {
-        return Err(ApiError::unprocessable(
-            "This cloud template contains blocks or schema fields not supported by this site.",
-        ));
-    }
-    let used_keys: BTreeSet<String> =
-        validate_template_package_assets(&pkg, Some(&preflight.block_catalog))
-            .map_err(map_cloud_library_error)?;
-
+pub(super) async fn resolve_or_stage_cloud_assets(
+    state: &AppState,
+    cloud_lib: &CloudLibraryService,
+    actor: &SessionContext,
+    pkg: &CloudTemplatePackageV1,
+    used_keys: &BTreeSet<String>,
+    deadline: Instant,
+    enforce_bearer_media_scope: bool,
+) -> ApiResult<(BTreeMap<String, (String, String)>, Vec<StagedCloudAsset>)> {
     let mut pre_resolved: BTreeMap<String, (String, String)> = BTreeMap::new();
     let mut staged_assets: Vec<StagedCloudAsset> = Vec::new();
     let mut fetched_total_bytes: usize = 0;
@@ -222,6 +252,15 @@ pub async fn cloud_library_import(
                 continue;
             }
             cloud_lib.remove_cached_asset(&asset.sha256).await;
+        }
+        if enforce_bearer_media_scope && actor.auth_method == AuthMethod::BearerToken {
+            let scopes = actor.bearer_scopes.as_deref().unwrap_or(&[]);
+            if !scopes_grant(scopes, ApiScope::MediaWrite) {
+                StagedCloudAsset::cleanup_all(staged_assets).await;
+                return Err(ApiError::forbidden(
+                    "The API token lacks the permission scopes required for this operation.",
+                ));
+            }
         }
         let bytes = match cloud_lib
             .fetch_asset(&asset.url, &asset.sha256, deadline)
@@ -269,153 +308,32 @@ pub async fn cloud_library_import(
         });
     }
 
-    let import_title = req
-        .title
-        .as_deref()
-        .map(|s| sanitize_plain_text(s, 200))
-        .filter(|s| !s.trim().is_empty())
-        .unwrap_or_else(|| pkg.title.clone());
+    Ok((pre_resolved, staged_assets))
+}
 
-    if staged_assets.is_empty() && req.mode == CloudImportMode::PrepareDocument {
-        match prepare_document_readonly(
-            &state.db,
-            &pkg.document,
-            &pre_resolved,
-            &preflight.block_catalog,
-            &eff_ctx,
-            preflight.allow_unfiltered_html,
-            &preflight.default_locale,
-        )
-        .await
-        {
-            Ok(doc) => {
-                return Ok((
-                    no_store_headers(),
-                    Json(json!({
-                        "mode": "prepare_document",
-                        "slug": pkg.slug,
-                        "title": import_title,
-                        "kind": pkg.kind,
-                        "document": doc,
-                    })),
-                )
-                    .into_response());
-            }
-            Err(err) => {
-                for key in used_keys {
-                    if let Some(asset) = pkg.assets.iter().find(|a| a.key == key) {
-                        cloud_lib.remove_cached_asset(&asset.sha256).await;
-                    }
-                }
-                return Err(err);
-            }
-        }
-    }
-
-    if !matches!(req.mode, CloudImportMode::PrepareDocument) {
-        let hook_type = if req.mode == CloudImportMode::SavePattern {
-            "pattern"
-        } else {
-            "page"
-        };
-        let actor_role = match actor.user.role {
-            Role::Admin => opendash_core::content::FieldRole::Admin,
-            Role::Editor => opendash_core::content::FieldRole::Editor,
-        };
-        if let Err(veto) = state
-            .hooks
-            .dispatch_content_before_save_for_actor(
-                hook_type,
-                actor_role,
-                json!({
-                    "operation": "create",
-                    "type_key": hook_type,
-                    "entry_id": Value::Null,
-                    "locale": &preflight.default_locale,
-                    "title": &import_title,
-                    "slug": &pkg.slug,
-                    "source": "cloud_library",
-                }),
-            )
-            .await
-        {
-            StagedCloudAsset::cleanup_all(staged_assets).await;
-            return Ok(crate::l10n::error_policy::veto_response(
-                veto,
-                no_store_headers(),
-            ));
-        }
-    }
-
-    let lease = match state.coordinator.admit_mutation() {
-        Ok(l) => l,
-        Err(_) => {
-            StagedCloudAsset::cleanup_all(staged_assets).await;
-            return Err(ApiError::service_unavailable(
-                "The system is under maintenance; cloud template import is paused.",
-            ));
-        }
-    };
-
-    let commit_res = commit_cloud_import_in_tx(
-        &state.db,
-        &state.media_store,
-        &actor,
-        req.mode,
-        &preflight,
-        &pkg.slug,
-        &import_title,
-        &pkg.document,
-        &eff_ctx,
-        &pre_resolved,
-        staged_assets,
-    )
-    .await;
-
-    let outcome = match commit_res {
-        Ok(out) => out,
-        Err(err) => {
-            for asset in &pkg.assets {
-                cloud_lib.remove_cached_asset(&asset.sha256).await;
-            }
-            return Err(err);
-        }
-    };
-
-    let newly_cached = match &outcome {
-        CloudCommitResult::PrepareDocument { newly_cached, .. }
-        | CloudCommitResult::SavePattern { newly_cached, .. }
-        | CloudCommitResult::CreateDraftPage { newly_cached, .. } => newly_cached.clone(),
-    };
-    for (raw_sha, media_id, decoded_sha) in newly_cached {
-        cloud_lib
-            .put_cached_asset(
-                raw_sha,
-                CachedAssetEntry {
-                    media_id,
-                    decoded_sha256: decoded_sha,
-                },
-            )
-            .await;
-    }
-
+#[allow(clippy::too_many_arguments)]
+pub(super) async fn finalize_cloud_commit(
+    state: &AppState,
+    actor: &SessionContext,
+    outcome: CloudCommitResult,
+    lease: crate::operations::MutationLease,
+    pkg_slug: String,
+    import_title: String,
+    pkg_kind: CloudTemplateKind,
+    page_layout_key: Option<String>,
+) -> ApiResult<CloudImportOutcome> {
     match outcome {
         CloudCommitResult::PrepareDocument {
             document,
             newly_cached: _,
         } => {
             drop(lease);
-            Ok((
-                no_store_headers(),
-                Json(json!({
-                    "mode": "prepare_document",
-                    "slug": pkg.slug,
-                    "title": import_title,
-                    "kind": pkg.kind,
-                    "document": document,
-                })),
-            )
-                .into_response())
+            Ok(CloudImportOutcome::Prepared {
+                slug: pkg_slug,
+                title: import_title,
+                kind: pkg_kind,
+                document,
+            })
         }
         CloudCommitResult::SavePattern {
             pattern_id,
@@ -426,41 +344,25 @@ pub async fn cloud_library_import(
             version,
             newly_cached: _,
         } => {
-            let _ = crate::storage::plugin_projections::recompute_entry_projections(
-                &state.db,
-                &state.hooks,
+            enqueue_cloud_after_save(
+                state,
+                actor,
+                lease,
+                "pattern",
                 pattern_id,
+                &locale,
+                &translation_group_id,
+                version,
             )
             .await;
-            state.hooks.enqueue_async(AsyncHookJob {
-                event: HookEvent::ContentAfterSave,
-                principal: execution_principal_for_actor(&actor),
-                locale: Some(locale.clone()),
-                type_key: Some("pattern".to_owned()),
-                payload: json!({
-                    "type_key": "pattern",
-                    "id": pattern_id,
-                    "entry_id": pattern_id,
-                    "operation": "create",
-                    "version": version,
-                    "locale": &locale,
-                    "translation_group_id": &translation_group_id,
-                }),
-                dispatch_depth: 0,
-                lease,
-            });
-            Ok((
-                StatusCode::CREATED,
-                no_store_headers(),
-                Json(json!({
-                    "mode": "save_pattern",
-                    "pattern_id": pattern_id,
-                    "slug": slug,
-                    "title": title,
-                    "studio_hash": format!("#/studio/entry/pattern/{pattern_id}"),
-                })),
-            )
-                .into_response())
+            Ok(CloudImportOutcome::SavedPattern {
+                pattern_id,
+                slug,
+                title,
+                locale,
+                translation_group_id,
+                version,
+            })
         }
         CloudCommitResult::CreateDraftPage {
             entry_id,
@@ -471,41 +373,82 @@ pub async fn cloud_library_import(
             version,
             newly_cached: _,
         } => {
-            let _ = crate::storage::plugin_projections::recompute_entry_projections(
-                &state.db,
-                &state.hooks,
+            enqueue_cloud_after_save(
+                state,
+                actor,
+                lease,
+                "page",
                 entry_id,
+                &locale,
+                &translation_group_id,
+                version,
             )
             .await;
-            state.hooks.enqueue_async(AsyncHookJob {
-                event: HookEvent::ContentAfterSave,
-                principal: execution_principal_for_actor(&actor),
-                locale: Some(locale.clone()),
-                type_key: Some("page".to_owned()),
-                payload: json!({
-                    "type_key": "page",
-                    "id": entry_id,
-                    "entry_id": entry_id,
-                    "operation": "create",
-                    "version": version,
-                    "locale": &locale,
-                    "translation_group_id": &translation_group_id,
-                }),
-                dispatch_depth: 0,
-                lease,
-            });
-            Ok((
-                StatusCode::CREATED,
-                no_store_headers(),
-                Json(json!({
-                    "mode": "create_draft_page",
-                    "entry_id": entry_id,
-                    "slug": slug,
-                    "title": title,
-                    "studio_hash": format!("#/studio/entry/page/{entry_id}"),
-                })),
-            )
-                .into_response())
+            Ok(CloudImportOutcome::CreatedDraftPage {
+                entry_id,
+                slug,
+                title,
+                locale,
+                translation_group_id,
+                version,
+                page_layout_key,
+            })
+        }
+    }
+}
+
+#[allow(clippy::too_many_arguments)]
+async fn enqueue_cloud_after_save(
+    state: &AppState,
+    actor: &SessionContext,
+    lease: crate::operations::MutationLease,
+    type_key: &str,
+    entry_id: i64,
+    locale: &str,
+    translation_group_id: &str,
+    version: i64,
+) {
+    let _ = crate::storage::plugin_projections::recompute_entry_projections(
+        &state.db,
+        &state.hooks,
+        entry_id,
+    )
+    .await;
+    state.hooks.enqueue_async(AsyncHookJob {
+        event: HookEvent::ContentAfterSave,
+        principal: execution_principal_for_actor(actor),
+        locale: Some(locale.to_owned()),
+        type_key: Some(type_key.to_owned()),
+        payload: json!({
+            "type_key": type_key,
+            "id": entry_id,
+            "entry_id": entry_id,
+            "operation": "create",
+            "version": version,
+            "locale": locale,
+            "translation_group_id": translation_group_id,
+        }),
+        dispatch_depth: 0,
+        lease,
+    });
+}
+
+pub async fn cloud_library_import(
+    State(state): State<AppState>,
+    cloud_lib: Option<Extension<Arc<CloudLibraryService>>>,
+    headers: HeaderMap,
+    HostJson(req): HostJson<CloudImportRequest>,
+) -> ApiResult<Response> {
+    let actor = require_session_with_csrf(&headers, &state.db).await?;
+    let service = resolve_cloud_service(cloud_lib, &state);
+    match execute_cloud_import_for_actor(&state, &service, &actor, &req, false).await? {
+        CloudImportOutcome::Veto(veto) => Ok(crate::l10n::error_policy::veto_response(
+            veto,
+            no_store_headers(),
+        )),
+        other => {
+            let status = other.http_status();
+            Ok((status, no_store_headers(), Json(other.into_json())).into_response())
         }
     }
 }
