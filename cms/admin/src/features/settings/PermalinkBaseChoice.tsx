@@ -23,11 +23,11 @@ export function PermalinkBaseChoice({ name, value, present, disabled, onChange }
           >
             <input
               type="radio"
+              className="h-4 w-4 shrink-0 border-zinc-300 accent-od-accent"
               name={name}
               value={option}
               checked={active}
               onChange={() => onChange(option === 'inherit' ? undefined : option === 'system' ? null : value ?? '')}
-              className="h-4 w-4 shrink-0 border-zinc-300 accent-od-accent"
             />
             <span>{option === 'inherit' ? __("Inherit") : option === 'system' ? __("System") : __("Custom")}</span>
           </label>
