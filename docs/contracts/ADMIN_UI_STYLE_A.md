@@ -41,7 +41,7 @@ Mọi màn hình trong `cms/admin/src/features/` tái sử dụng đúng các pr
 | Thành phần | Primitive / Class chuẩn | Ghi chú bắt buộc |
 | --- | --- | --- |
 | Header đầu trang | `<AdminPageHeader eyebrow={...} title={...} description={...} actions={...} />` | Tiêu đề `h2 text-2xl font-bold tracking-tight text-zinc-950`, nhãn nhóm chữ hoa `text-od-accent`. |
-| Nút bấm | `<AdminButton variant="primary \| secondary \| ghost \| danger" size="sm \| md" loading={...}>` | Cấm viết `<button>` HTML thô cho nút thao tác chuẩn (chỉ ngoại lệ inline link-button hoặc ARIA widget có `role="tab\|switch\|menuitem\|option\|combobox\|radio"`). |
+| Nút bấm | `<AdminButton variant="primary \| secondary \| ghost \| danger" size="sm \| md" loading={...}>` · `<AdminLinkButton tone="accent \| muted \| strong \| danger \| unstyled">` | Cấm viết `<button>` HTML thô cho nút thao tác chuẩn; dùng `<AdminButton>` cho CTA/toolbar/panel và `<AdminLinkButton>` cho link-button nội dòng, nút chọn hàng danh sách/cây thư mục hoặc tiêu đề sắp xếp cột (chỉ ngoại lệ ARIA widget có `role="tab\|switch\|menuitem\|option\|combobox\|radio"`). |
 | Chọn tệp | `<UploadFileButton ... />` (hoặc `ZipUploadField`) | Cấm render `<input type="file">` thô trực tiếp trong feature panels. |
 | Huy hiệu & Cảnh báo | `<AdminBadge tone="neutral \| success \| warning \| danger" />`, `<AdminAlert tone="info \| success \| warning \| error" />` | `AdminAlert` tự gắn `role="alert"` cho `error` và `role="status"` cho trạng thái khác. |
 | Tabs | `<AdminTabs tabs={...} wrap />` + `<AdminTabPanel>` | Luôn bật `wrap` khi có từ `3` tab trở lên để không cắt chữ trên mobile `390×844`. |
@@ -75,4 +75,4 @@ Chạy độc lập `python3 cms/scripts/check_admin_style_a.py` (kèm `--self-t
 3. Chặn `<input type="file">` thô ngoài `UploadFileButton.tsx` và trình upload media cốt lõi.
 4. Ép kỷ luật `@layer` cho `cms/admin/src/styles.css` và `cms/admin/src/features/**/*.css` (không viết selector ngoài `@layer` / `@theme`).
 5. Chặn lặp tiêu đề thô bên trong `<ModalDialog>` (bắt buộc dùng `ModalDialogHeader`).
-6. Bật kiểm tra **0-ngoại lệ (strict mode)** trên mọi module feature mới (`features/<new_dir>/`) hoặc mọi file đã áp dụng `AdminPageHeader` / `AdminSubPanel`: bắt buộc `accent-od-accent` trên checkbox/radio, dùng `AdminButton`/`UploadFileButton` thay `<button>` thô, không lồng card `bg-white shadow-*`, và reset viền `<fieldset>`.
+6. Bật kiểm tra **0-ngoại lệ (strict mode, `BASELINE_FEATURE_DIRS = 0`)** trên toàn bộ `cms/admin/src/features/**` và `cms/admin/src/fields/**`: bắt buộc `accent-od-accent` / `ADMIN_CHECKBOX_CLASS` trên checkbox/radio, dùng `AdminButton` / `AdminLinkButton` / `UploadFileButton` thay `<button>` thô, `<select>` / `<textarea>` gắn Style A `className`, không lồng card `bg-white shadow-*`, và reset viền `<fieldset>`.

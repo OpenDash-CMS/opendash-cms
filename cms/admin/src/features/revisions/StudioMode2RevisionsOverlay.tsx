@@ -1,5 +1,6 @@
 import React from 'react';
 import { __ } from '../../i18n/index.tsx';
+import { AdminButton, AdminLinkButton } from '../../components/AdminPrimitives.tsx';
 import type {
   AutosaveSnapshotDto,
   RestoreRevisionResponse,
@@ -75,21 +76,22 @@ export const StudioMode2RevisionsOverlay: React.FC<
           {__("This restored revision uses the standard Editor mode (editor).")}
         </p>
         <div className="flex flex-wrap items-center gap-2">
-          <button
-            type="button"
+          <AdminButton
+            variant="secondary"
+            size="sm"
             data-testid="studio-open-editor-after-restore"
             onClick={() => onNavigateHash(singleEditHash)}
-            className="inline-flex min-h-7 items-center rounded border border-sky-300 bg-white px-2 text-xs font-medium text-sky-900 hover:bg-sky-100"
+            className="h-7 border-sky-300 px-2 text-xs text-sky-900 hover:bg-sky-100"
           >
             {__("Open in Editor")}
-          </button>
-          <button
-            type="button"
+          </AdminButton>
+          <AdminLinkButton
+            tone="unstyled"
             onClick={onDismissEditorModeNotice}
-            className="text-xs font-medium text-sky-700 hover:underline"
+            className="rounded text-xs font-medium text-sky-800 hover:underline"
           >
             {__("Dismiss")}
-          </button>
+          </AdminLinkButton>
         </div>
       </div>
     )}
@@ -119,34 +121,37 @@ export const StudioMode2RevisionsOverlay: React.FC<
             )}
             <div className="flex flex-wrap gap-1.5">
               {!isPatternEntry && (
-                <button
-                  type="button"
+                <AdminButton
+                  variant="primary"
+                  size="sm"
                   disabled={discardingAutosave}
                   onClick={() => onNavigateHash(singleEditHash)}
                   data-testid="studio-autosave-open-editor"
-                  className="inline-flex min-h-7 items-center rounded bg-od-accent px-2.5 text-xs font-medium text-white hover:bg-od-accent-hover disabled:opacity-50"
+                  className="h-7 px-2.5 text-xs"
                 >
                   {__("Open in Editor")}
-                </button>
+                </AdminButton>
               )}
-              <button
-                type="button"
+              <AdminButton
+                variant="secondary"
+                size="sm"
                 disabled={discardingAutosave}
                 onClick={onCompareAutosave}
                 data-testid="autosave-banner-compare"
-                className="inline-flex min-h-7 items-center rounded border border-amber-400 bg-white px-2 text-xs font-medium text-amber-950 hover:bg-amber-100 disabled:opacity-50"
+                className="h-7 border-amber-400 px-2 text-xs text-amber-950 hover:bg-amber-100"
               >
                 {__("Compare with current")}
-              </button>
-              <button
-                type="button"
+              </AdminButton>
+              <AdminButton
+                variant="secondary"
+                size="sm"
                 disabled={discardingAutosave}
                 onClick={onDiscardAutosave}
                 data-testid="autosave-banner-discard"
-                className="inline-flex min-h-7 items-center rounded border border-zinc-300 bg-white px-2 text-xs font-medium text-zinc-700 hover:bg-zinc-50 disabled:opacity-50"
+                className="h-7 px-2 text-xs"
               >
                 {__("Discard autosave")}
-              </button>
+              </AdminButton>
             </div>
           </section>
         ) : (
@@ -166,14 +171,13 @@ export const StudioMode2RevisionsOverlay: React.FC<
                     "Saved from Content Editor; applying here loads only Visual Builder blocks.",
                   )}
                 </span>
-                <button
-                  type="button"
+                <AdminLinkButton
+                  tone="accent"
                   onClick={() => onNavigateHash(singleEditHash)}
                   data-testid="studio-autosave-open-editor"
-                  className="font-medium text-od-accent hover:underline"
                 >
                   {__("Open in Editor")}
-                </button>
+                </AdminLinkButton>
               </div>
             )}
           </>

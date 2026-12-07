@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { useI18n } from '../../i18n/index.tsx';
 import type { ThemeEditorFileEntry } from '../../api/themeEditor.ts';
-import { AdminBadge, AdminButton } from '../../components/AdminPrimitives.tsx';
+import { AdminBadge, AdminButton, AdminLinkButton } from '../../components/AdminPrimitives.tsx';
 import { ConfirmDialog } from '../../components/ConfirmDialog.tsx';
 
 export type NewFilePreset = 'page' | 'single' | 'part' | 'partial' | 'asset_css' | 'block';
@@ -173,11 +173,11 @@ export const ThemeFileTree: React.FC<ThemeFileTreeProps> = ({
                   const isDirty = entry.path === dirtyPath;
                   return (
                     <li key={entry.path}>
-                      <button
-                        type="button"
+                      <AdminLinkButton
+                        tone="unstyled"
                         onClick={() => onSelectFile(entry.path)}
                         data-testid={`theme-file-${entry.path}`}
-                        className={`flex w-full items-center justify-between gap-1.5 rounded-md px-2 py-1 text-left text-xs transition-colors focus-visible:outline-2 focus-visible:outline-od-accent ${
+                        className={`flex w-full items-center justify-between gap-1.5 rounded-md px-2 py-1 text-left text-xs ${
                           isSelected
                             ? 'bg-od-accent/10 font-medium text-od-accent'
                             : 'text-zinc-700 hover:bg-zinc-200/70'
@@ -190,7 +190,7 @@ export const ThemeFileTree: React.FC<ThemeFileTreeProps> = ({
                         {(entry.binary || !entry.editable) && (
                           <AdminBadge tone="neutral">{__('Read-only')}</AdminBadge>
                         )}
-                      </button>
+                      </AdminLinkButton>
                     </li>
                   );
                 })}

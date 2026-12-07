@@ -1,5 +1,6 @@
 import React from 'react';
 import { __ } from '../../i18n/index.tsx';
+import { AdminButton, AdminLinkButton } from '../../components/AdminPrimitives.tsx';
 import type { RevisionSummaryDto } from '../../api/revisions.ts';
 import { formatRevisionSource, formatRevisionTimestamp } from './types.ts';
 
@@ -51,13 +52,13 @@ export const RevisionListSidebar: React.FC<RevisionListSidebarProps> = ({
         const selected = rev.id === selectedRevId;
         return (
           <li key={rev.id}>
-            <button
-              type="button"
+            <AdminLinkButton
+              tone="unstyled"
               data-testid={`revision-item-${rev.revision_number}`}
               onClick={() => onSelectRevision(rev.id)}
-              className={`w-full rounded-lg border px-2.5 py-2 text-left text-xs transition-colors ${
+              className={`w-full rounded-lg border px-2.5 py-2 text-left text-xs ${
                 selected
-                  ? 'border-od-accent bg-blue-50/70 text-zinc-950'
+                  ? 'border-od-accent bg-od-accent-soft/60 text-zinc-950'
                   : 'border-zinc-200 bg-white text-zinc-700 hover:bg-zinc-50'
               }`}
             >
@@ -79,21 +80,22 @@ export const RevisionListSidebar: React.FC<RevisionListSidebarProps> = ({
               <div className="mt-0.5 truncate text-[11px] text-zinc-500">
                 {rev.author_username} · {formatRevisionTimestamp(rev.created_at)}
               </div>
-            </button>
+            </AdminLinkButton>
           </li>
         );
       })}
     </ul>
     {revisions.length < total && (
-      <button
-        type="button"
-        disabled={loadingMore}
+      <AdminButton
+        variant="secondary"
+        size="sm"
+        loading={loadingMore}
         onClick={onLoadMore}
         data-testid="revision-load-more"
-        className="mt-2 inline-flex min-h-8 w-full items-center justify-center rounded-md border border-zinc-300 bg-white px-2.5 text-xs font-medium text-zinc-800 hover:bg-zinc-50 disabled:opacity-50"
+        className="mt-2 w-full"
       >
         {loadingMore ? __("Loading…") : __("Load older revisions")}
-      </button>
+      </AdminButton>
     )}
   </aside>
 );

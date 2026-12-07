@@ -48,6 +48,32 @@ export const AdminButton = React.forwardRef<HTMLButtonElement, AdminButtonProps>
 );
 AdminButton.displayName = 'AdminButton';
 
+export type AdminLinkButtonTone = 'accent' | 'muted' | 'strong' | 'danger' | 'unstyled';
+
+export interface AdminLinkButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
+  tone?: AdminLinkButtonTone;
+}
+
+const LINK_BUTTON_TONES: Record<AdminLinkButtonTone, string> = {
+  accent: 'inline rounded text-left font-medium text-od-accent hover:text-od-accent-hover hover:underline',
+  muted: 'inline rounded text-left font-medium text-zinc-700 hover:text-od-accent hover:underline',
+  strong: 'inline rounded text-left font-semibold text-zinc-950 hover:text-od-accent',
+  danger: 'inline rounded text-left font-medium text-rose-600 hover:text-rose-700 hover:underline',
+  unstyled: '',
+};
+
+export const AdminLinkButton = React.forwardRef<HTMLButtonElement, AdminLinkButtonProps>(
+  ({ tone = 'accent', type = 'button', className = '', ...props }, ref) => (
+    <button
+      ref={ref}
+      type={type}
+      className={`transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-od-accent disabled:cursor-not-allowed disabled:opacity-50 ${LINK_BUTTON_TONES[tone]} ${className}`.trim()}
+      {...props}
+    />
+  ),
+);
+AdminLinkButton.displayName = 'AdminLinkButton';
+
 export type AdminBadgeTone = 'neutral' | 'success' | 'warning' | 'danger';
 
 export interface AdminBadgeProps extends React.HTMLAttributes<HTMLSpanElement> {
