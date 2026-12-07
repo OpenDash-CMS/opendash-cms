@@ -36814,3 +36814,229 @@ msgstr "Không thể xuất gói mẫu Cloud “{{slug}}”."
 
 msgid "Export Cloud ZIP"
 msgstr "Xuất Cloud ZIP"
+
+msgid "Admin table columns"
+msgstr "Các cột bảng quản trị"
+
+msgid "Visual Builder"
+msgstr "Trình dựng trực quan"
+
+msgid "Public entries"
+msgstr "Mục công khai"
+
+msgid "Enable archive"
+msgstr "Bật trang lưu trữ"
+
+msgid "Hierarchical parent-child tree"
+msgstr "Cây phân cấp cha-con"
+
+msgid "Publish immediately"
+msgstr "Xuất bản ngay"
+
+msgid "Public content"
+msgstr "Nội dung công khai"
+
+msgid "Content Models / Content types"
+msgstr "Mô hình nội dung / Loại nội dung"
+
+msgid "Attach field group"
+msgstr "Gắn nhóm trường"
+
+msgid "Patterns and internal sections do not support taxonomies."
+msgstr "Mẫu bố cục và phân vùng nội bộ không hỗ trợ phân loại."
+
+msgid "Field group"
+msgstr "Nhóm trường"
+
+msgid "Plugin action"
+msgstr "Hành động plugin"
+
+msgid "Plugin metabox"
+msgstr "Hộp siêu dữ liệu plugin"
+
+msgid "Core"
+msgstr "Lõi"
+
+msgid "The editor layout changed on the server ({{value1}}). Your unsaved changes are retained; reload the latest layout before saving."
+msgstr "Bố cục trình soạn thảo đã thay đổi trên máy chủ ({{value1}}). Thay đổi chưa lưu của bạn vẫn được giữ lại; hãy tải lại bố cục mới nhất trước khi lưu."
+
+msgid "Moved field {{value1}} from \"{{value2}}\" to \"{{value3}}\"."
+msgstr "Đã chuyển trường {{value1}} từ \"{{value2}}\" sang \"{{value3}}\"."
+
+msgid "Reload latest layout"
+msgstr "Tải lại bố cục mới nhất"
+
+msgid "No panels assigned"
+msgstr "Chưa gán bảng nào"
+
+msgid "Live editor layout preview"
+msgstr "Xem trước bố cục trình soạn thảo"
+
+msgid "2-column editor structure reflecting panel visibility and order"
+msgstr "Cấu trúc trình soạn thảo 2 cột phản ánh hiển thị và thứ tự bảng"
+
+msgid "New subgroup title"
+msgstr "Tiêu đề nhóm con mới"
+
+msgid "Rename subgroup"
+msgstr "Đổi tên nhóm con"
+
+msgid "Rename"
+msgstr "Đổi tên"
+
+msgid "Move subgroup {{value1}} up"
+msgstr "Di chuyển nhóm con {{value1}} lên"
+
+msgid "Move subgroup {{value1}} down"
+msgstr "Di chuyển nhóm con {{value1}} xuống"
+
+msgid "Saved {{value1}} configuration."
+msgstr "Đã lưu cấu hình {{value1}}."
+
+msgid "Discard unsaved changes and reload from server?"
+msgstr "Hủy các thay đổi chưa lưu và tải lại từ máy chủ?"
+
+msgid "Remove rule"
+msgstr "Xóa điều kiện"
+
+msgid "Show this field conditionally"
+msgstr "Hiển thị trường này có điều kiện"
+
+msgid "Matches when any group passes (all rules inside a group must match)."
+msgstr "Khớp khi bất kỳ nhóm nào đạt (tất cả điều kiện trong một nhóm phải khớp)."
+
+msgid "Discard all unsaved changes to this field group?"
+msgstr "Hủy toàn bộ thay đổi chưa lưu đối với nhóm trường này?"
+
+msgid "Unsaved changes discarded."
+msgstr "Đã hủy các thay đổi chưa lưu."
+
+msgid "Content Models / Field groups"
+msgstr "Mô hình nội dung / Nhóm trường"
+
+msgid "Expand all"
+msgstr "Mở rộng tất cả"
+
+msgid "Collapse all"
+msgstr "Thu gọn tất cả"
+
+msgid "Field jump outline"
+msgstr "Mục lục nhảy nhanh trường"
+
+msgid "Duplicated field {{value1}}."
+msgstr "Đã nhân bản trường {{value1}}."
+
+msgid "{{count}}/64 fields"
+msgstr "{{count}}/64 trường"
+
+msgid "Target content types"
+msgstr "Loại nội dung đích"
+
+msgid "All content types (*)"
+msgstr "Tất cả loại nội dung (*)"
+
+msgid "— Select taxonomy —"
+msgstr "— Chọn phân loại —"
+
+msgid "unavailable"
+msgstr "không khả dụng"
+
+msgid "Navigation menus"
+msgstr "Menu điều hướng"
+
+msgid "Theme menu slots"
+msgstr "Vị trí menu của giao diện"
+
+msgid "Contact forms"
+msgstr "Biểu mẫu liên hệ"
+
+msgid "Context fields"
+msgstr "Trường ngữ cảnh"
+
+msgid "Duplicated sub-field {{value1}}."
+msgstr "Đã nhân bản trường con {{value1}}."
+
+msgid "Field label is required."
+msgstr "Cần nhập nhãn trường."
+
+msgid "Field key must be lowercase snake_case starting with a letter."
+msgstr "Khóa trường phải viết thường dạng snake_case bắt đầu bằng chữ cái."
+
+msgid "Duplicate field key \"{{value1}}\"."
+msgstr "Khóa trường bị trùng \"{{value1}}\"."
+
+msgid "Add at least one choice or select a dynamic options source."
+msgstr "Hãy thêm ít nhất một lựa chọn hoặc chọn nguồn tùy chọn động."
+
+msgid "Select at least one target content type."
+msgstr "Hãy chọn ít nhất một loại nội dung đích."
+
+msgid "Select a target taxonomy."
+msgstr "Hãy chọn một phân loại đích."
+
+msgid "Add at least one nested sub-field."
+msgstr "Hãy thêm ít nhất một trường con lồng nhau."
+
+msgid "Minimum value cannot exceed maximum value."
+msgstr "Giá trị tối thiểu không được vượt quá giá trị tối đa."
+
+msgid "Minimum length cannot exceed maximum length."
+msgstr "Độ dài tối thiểu không được vượt quá độ dài tối đa."
+
+msgid "Minimum items cannot exceed maximum items."
+msgstr "Số mục tối thiểu không được vượt quá số mục tối đa."
+
+msgid "CSS custom variable must start with -- and use letters, digits, hyphens, or underscores."
+msgstr "Biến CSS tùy chỉnh phải bắt đầu bằng -- và chỉ dùng chữ cái, chữ số, dấu gạch ngang hoặc gạch dưới."
+
+msgid "Discard all unsaved changes on this options page?"
+msgstr "Hủy toàn bộ thay đổi chưa lưu trên trang tùy chọn này?"
+
+msgid "Content Models / Options pages"
+msgstr "Mô hình nội dung / Trang tùy chọn"
+
+msgid "Search options pages"
+msgstr "Tìm trang tùy chọn"
+
+msgid "Search options pages…"
+msgstr "Tìm trang tùy chọn…"
+
+msgid "Filter by parent menu"
+msgstr "Lọc theo menu cha"
+
+msgid "All menus"
+msgstr "Tất cả menu"
+
+msgid "No options pages match the current filter."
+msgstr "Không có trang tùy chọn nào khớp bộ lọc hiện tại."
+
+msgid "Content Models / Taxonomies"
+msgstr "Mô hình nội dung / Phân loại"
+
+msgid "Create grouping types, manage terms and configure applicable content types."
+msgstr "Tạo loại phân nhóm, quản lý mục phân loại và cấu hình loại nội dung áp dụng."
+
+msgid "Search taxonomies"
+msgstr "Tìm phân loại"
+
+msgid "Search taxonomies…"
+msgstr "Tìm phân loại…"
+
+msgid "Built-in & Provider"
+msgstr "Mặc định & Tiện ích"
+
+msgid "No taxonomies match the current filter."
+msgstr "Không có phân loại nào khớp bộ lọc hiện tại."
+
+msgid "Manage terms"
+msgstr "Quản lý mục phân loại"
+
+msgid "Manage CPT overrides"
+msgstr "Quản lý ghi đè theo loại nội dung"
+
+msgid "Provider inactive"
+msgstr "Nhà cung cấp đang tắt"
+
+msgid "Top-level"
+msgstr "Cấp cao nhất"
+

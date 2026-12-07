@@ -14,13 +14,10 @@ const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'opendash-field-engine-'));
 fs.writeFileSync(path.join(tmpDir, 'package.json'), JSON.stringify({ type: 'module' }));
 
 function transpileTsFile(sourcePath, name) {
-  const source = fs.readFileSync(sourcePath, 'utf8').replace(/(from\s+['"](?:\.{1,2}\/)+[a-zA-Z0-9_/-]+)\.ts(['"])/g, '$1.mjs$2').replace(
-    /(from\s+['"]\.\/[a-zA-Z0-9_]+)\.ts(['"])/g,
-    '$1.mjs$2',
-  ).replace(
-    /(from\s+['"]\.\.\/[a-zA-Z0-9_/-]+)\.ts(['"])/g,
-    (m, p1, p2) => `${p1}.mjs${p2}`,
-  );
+  const source = fs.readFileSync(sourcePath, 'utf8')
+    .replace(/(from\s+['"](?:\.{1,2}\/)+[a-zA-Z0-9_/-]+)\.(?:ts|tsx)(['"])/g, '$1.mjs$2')
+    .replace(/(from\s+['"]\.\/[a-zA-Z0-9_]+)\.(?:ts|tsx)(['"])/g, '$1.mjs$2')
+    .replace(/(from\s+['"]\.\.\/[a-zA-Z0-9_/-]+)\.(?:ts|tsx)(['"])/g, (m, p1, p2) => `${p1}.mjs${p2}`);
   const { outputText } = ts.transpileModule(source, {
     compilerOptions: {
       module: ts.ModuleKind.ESNext,
@@ -36,6 +33,12 @@ function transpileTsFile(sourcePath, name) {
 }
 
 const SRC_FIELD_GROUPS_DIR = path.resolve(__dirname, '../src/features/field-groups');
+fs.mkdirSync(path.join(tmpDir, 'i18n'), { recursive: true });
+fs.writeFileSync(
+  path.join(tmpDir, 'i18n/index.mjs'),
+  'export const __ = v => v; export const N__ = v => v; export const _x = v => v;\n',
+  'utf8',
+);
 transpileTsFile(path.resolve(__dirname, '../src/i18n/markers.ts'), 'i18n/markers');
 const typesUrl = transpileTsFile(path.join(SRC_FIELDS_DIR, 'types.ts'), 'fields/types');
 const iconsUrl = transpileTsFile(path.join(SRC_FIELDS_DIR, 'icons.ts'), 'fields/icons');
@@ -43,6 +46,11 @@ const helpersUrl = transpileTsFile(path.join(SRC_FIELDS_DIR, 'helpers.ts'), 'fie
 const conditionsUrl = transpileTsFile(path.join(SRC_FIELDS_DIR, 'conditions.ts'), 'fields/conditions');
 const locEvalUrl = transpileTsFile(path.join(SRC_FIELD_GROUPS_DIR, 'locationRulesEvaluator.ts'), 'features/field-groups/locationRulesEvaluator');
 const builderHelpersUrl = transpileTsFile(path.join(SRC_FIELD_GROUPS_DIR, 'fieldBuilderHelpers.ts'), 'features/field-groups/fieldBuilderHelpers');
+const prefillUrl = transpileTsFile(path.join(SRC_FIELD_GROUPS_DIR, 'fieldGroupPrefill.ts'), 'features/field-groups/fieldGroupPrefill');
+const validationUrl = transpileTsFile(path.join(SRC_FIELD_GROUPS_DIR, 'fieldGroupValidation.ts'), 'features/field-groups/fieldGroupValidation');
+const editorHelpersUrl = transpileTsFile(path.resolve(__dirname, '../src/features/editor/singleEditHelpers.ts'), 'editor-helpers');
+const menuMovesUrl = transpileTsFile(path.resolve(__dirname, '../src/studio/StudioMenuMoveHelpers.ts'), 'menu-moves');
+const draftStoreUrl = transpileTsFile(path.resolve(__dirname, '../src/features/editor/EditorDraftStore.ts'), 'draft-store');
 
 await import(typesUrl);
 const icons = await import(iconsUrl);
@@ -50,6 +58,11 @@ const helpers = await import(helpersUrl);
 const conditions = await import(conditionsUrl);
 const locEval = await import(locEvalUrl);
 const builderHelpers = await import(builderHelpersUrl);
+const prefill = await import(prefillUrl);
+const fgValidation = await import(validationUrl);
+const { slugFromTitle } = await import(editorHelpersUrl);
+const { moveMenuSubtree, canMoveMenuSubtree } = await import(menuMovesUrl);
+const { diffEditorPayload } = await import(draftStoreUrl);
 
 after(() => {
   fs.rmSync(tmpDir, { recursive: true, force: true });
@@ -326,13 +339,6 @@ describe('locationRulesEvaluator.ts DNF parity with Rust', () => {
   });
 });
 
-const editorHelpersUrl = transpileTsFile(path.resolve(__dirname, '../src/features/editor/singleEditHelpers.ts'), 'editor-helpers');
-const menuMovesUrl = transpileTsFile(path.resolve(__dirname, '../src/studio/StudioMenuMoveHelpers.ts'), 'menu-moves');
-const draftStoreUrl = transpileTsFile(path.resolve(__dirname, '../src/features/editor/EditorDraftStore.ts'), 'draft-store');
-const { slugFromTitle } = await import(editorHelpersUrl);
-const { moveMenuSubtree, canMoveMenuSubtree } = await import(menuMovesUrl);
-const { diffEditorPayload } = await import(draftStoreUrl);
-
 describe('Admin safety regressions', () => {
   it('preserves Vietnamese d and produces stable leading-digit slugs', () => {
     assert.equal(slugFromTitle('Đánh giá 2026'), 'danh-gia-2026');
@@ -360,5 +366,37 @@ describe('Admin safety regressions', () => {
     assert.equal(copy.length, 64);
     assert.notEqual(copy, key);
     assert.notEqual(builderHelpers.uniqueFieldKey(key, [{ key }, { key: copy }]), copy);
+  });
+});
+
+describe('Field group prefill & validation (S05)', () => {
+  it('builds and validates safe attach-field-group hashes', () => {
+    const hash = prefill.buildAttachFieldGroupHash('options_page', 'custom:brand_config');
+    assert.equal(hash, '#/content-structure/field-groups/new?param=options_page&value=custom%3Abrand_config');
+    assert.deepEqual(prefill.parseFieldGroupPrefillFromHash(hash), {
+      param: 'options_page',
+      value: 'custom:brand_config',
+    });
+    assert.equal(prefill.parseFieldGroupPrefillFromHash('#/content-structure/field-groups/new?param=user_role&value=admin'), null);
+    assert.equal(prefill.parseFieldGroupPrefillFromHash('#/content-structure/field-groups/new?param=content_type&value=../evil'), null);
+  });
+
+  it('collects per-field validation tabs and paths across root & nested fields', () => {
+    const res = fgValidation.validateFieldGroupForm({
+      title: 'Specs',
+      localKey: 'specs_fg',
+      domain: 'content',
+      adminOnlyLocation: false,
+      location: [[{ param: 'content_type', op: 'eq', value: 'post' }]],
+      fields: [
+        { key: 'num', label: 'Num', type: 'number', min: 20, max: 10 },
+        { key: 'css', label: 'Css', type: 'color', css_var: 'bad_var' },
+        { key: 'grp', label: 'Group', type: 'group', fields: [{ key: '', label: '', type: 'text' }] },
+      ],
+    });
+    assert.equal(res.firstPath, '0');
+    assert.equal(res.fieldErrors['0']?.tab, 'validation');
+    assert.equal(res.fieldErrors['1']?.tab, 'presentation');
+    assert.equal(res.fieldErrors['2.0']?.tab, 'general');
   });
 });
