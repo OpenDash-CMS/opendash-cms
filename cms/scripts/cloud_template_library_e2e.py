@@ -28,6 +28,7 @@ from e2e_helpers import (
     free_port,
     launch_chrome_or_chromium,
     managed_playwright,
+    stop_playwright_safely,
     stop_server,
     wait_for_health,
 )
@@ -369,7 +370,7 @@ def run_e2e(binary: pathlib.Path) -> None:
                     pkg = json.loads(zf.read(expected_item_json).decode("utf-8"))
                     assert pkg.get("schema_version") == 1 and "document" in pkg, list(pkg.keys())
                 admin_ctx.close()
-                browser.close()
+                stop_playwright_safely(p, browser)
         finally:
             stop_server(proc)
 

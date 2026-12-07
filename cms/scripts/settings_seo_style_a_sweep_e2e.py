@@ -18,6 +18,8 @@ from e2e_helpers import (
     launch_chrome_or_chromium,
     launch_server,
     managed_playwright,
+    stop_playwright_safely,
+    stop_server,
 )
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
@@ -29,10 +31,22 @@ def attach_telemetry(page):
     console_errors: list[str] = []
     bad_responses: list[str] = []
     page.on("pageerror", lambda err: page_errors.append(str(err)))
-    page.on("console", lambda msg: console_errors.append(msg.text) if msg.type == "error" else None)
+    page.on(
+        "console",
+        lambda msg: console_errors.append(f"{msg.text} ({msg.location.get('url', '')})")
+        if msg.type == "error" and not msg.location.get("url", "").endswith("/favicon.ico")
+        else None,
+    )
     page.on(
         "response",
-        lambda res: bad_responses.append(f"{res.status} {res.url}") if res.status >= 500 else None,
+        lambda res: bad_responses.append(f"{res.status} {res.url}")
+        if res.status >= 400 and not res.url.endswith("/favicon.ico")
+        else None,
+    )
+    page.add_init_script(
+        "window.__cspViolations = [];"
+        "document.addEventListener('securitypolicyviolation', e => "
+        "window.__cspViolations.push(e.violatedDirective + ':' + e.blockedURI));"
     )
     return page_errors, console_errors, bad_responses
 
@@ -45,9 +59,11 @@ def assert_no_overflow(page, label: str) -> None:
 
 
 def assert_clean(page, pe, ce, br, label: str) -> None:
+    csp = page.evaluate("window.__cspViolations || []")
     assert not pe, f"{label} pageerror: {pe}"
-    assert not ce, f"{label} console.error: {ce}"
-    assert not br, f"{label} >=500 response: {br}"
+    assert not ce, f"{label} console.error: {ce} (bad_http={br})"
+    assert not br, f"{label} bad HTTP responses: {br}"
+    assert not csp, f"{label} CSP violations: {csp}"
     assert_no_overflow(page, label)
 
 
@@ -102,6 +118,7 @@ def seed_site(ctx, base: str, csrf: str) -> None:
             expected=201,
         )
     assert ctx.request.get(f"{base}/missing-404-sweep").status == 404
+    smtp_cur = api_json(ctx, "GET", base, "/api/admin/settings/smtp")
     api_json(
         ctx,
         "PUT",
@@ -120,7 +137,7 @@ def seed_site(ctx, base: str, csrf: str) -> None:
             "recipient_address": "ops@example.com",
         },
         csrf,
-        headers={"If-Match": '"v1"'},
+        {"If-Match": f'"v{smtp_cur["version"]}"'},
         expected=200,
     )
 
@@ -134,10 +151,11 @@ def verify_seo(page, base: str, pe, ce, br) -> None:
     page.get_by_role("tab", name="Sitemaps", exact=True).click()
     expect(page.get_by_test_id("sitemap-index-status")).to_be_visible(timeout=15000)
     page.get_by_test_id("sitemap-reason-filter").select_option("sitemap_scope_excluded")
+    page.get_by_role("button", name="Filter", exact=True).click()
     expect(page.get_by_test_id("sitemap-diagnostics-empty")).to_be_visible(timeout=10000)
     page.get_by_test_id("sitemap-reset-filters-btn").click()
     page.get_by_test_id("sitemap-open-metadata-defaults").click()
-    expect(page.get_by_role("button", name="Save metadata defaults", exact=True)).to_be_visible(timeout=15000)
+    expect(page.get_by_role("button", name="Save defaults", exact=True)).to_be_visible(timeout=15000)
     assert_clean(page, pe, ce, br, "seo-1440")
 
 
@@ -243,7 +261,7 @@ def verify_mobile_390(page, base: str, pe, ce, br) -> None:
         page.wait_for_timeout(300)
         assert_clean(page, pe, ce, br, f"mobile-390-{route}")
 
-    page.goto(f"{base}/admin/#/content/post", wait_until="domcontentloaded")
+    page.goto(f"{base}/admin/#/posts", wait_until="domcontentloaded")
     expect(page.get_by_test_id("entry-mobile-cards")).to_be_visible(timeout=15000)
     expect(page.get_by_test_id("entry-table")).to_be_hidden()
     assert_clean(page, pe, ce, br, "mobile-390-posts")
@@ -288,7 +306,7 @@ def run(binary: pathlib.Path, artifacts: pathlib.Path) -> None:
                     raise
                 finally:
                     ctx.close()
-                    browser.close()
+                    stop_playwright_safely(pw, browser)
         finally:
             stop_server(server)
     print("PASS settings_seo_style_a_sweep_e2e.py")

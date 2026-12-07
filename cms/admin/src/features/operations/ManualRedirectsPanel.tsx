@@ -217,7 +217,7 @@ export function ManualRedirectsPanel({
       const anchor = document.createElement('a');
       anchor.href = url; anchor.download = 'opendash-redirects.csv';
       document.body.appendChild(anchor); anchor.click(); anchor.remove();
-      URL.revokeObjectURL(url);
+      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
       setNotice(__('CSV exported.'));
     } catch (err) {
       onApiError(err);

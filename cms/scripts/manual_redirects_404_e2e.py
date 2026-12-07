@@ -16,7 +16,7 @@ from urllib.parse import urlparse
 from playwright.sync_api import expect
 from e2e_helpers import (
     admin_login, api_json, confirm_dialog, launch_chrome_or_chromium,
-    launch_server, managed_playwright, set_cms_locale, stop_server,
+    launch_server, managed_playwright, set_cms_locale, stop_playwright_safely, stop_server,
 )
 
 
@@ -321,7 +321,7 @@ def run(binary: pathlib.Path, artifacts: pathlib.Path, checks: list[str]) -> dic
                     checks.append("chrome_page_errors_none")
                     return {"chrome_version": browser.version}
                 finally:
-                    browser.close()
+                    stop_playwright_safely(playwright, browser)
         finally:
             stop_server(server)
 
