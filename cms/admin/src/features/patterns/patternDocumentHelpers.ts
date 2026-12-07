@@ -13,6 +13,9 @@ import {
   type BlockNode,
   type BuilderDocument,
 } from '../../builder/document.ts';
+import { ApiClientError } from '../../api/client.ts';
+import { exportCloudPackageZip } from '../../api/cloudLibrary.ts';
+import type { PatternDeleteConflict } from '../../api/patterns.ts';
 import { __ } from '../../i18n/index.tsx';
 import type { BlockCatalogItemDto, BlockSchema } from '../../types.ts';
 import { slugFromTitle } from '../editor/singleEditHelpers.ts';
@@ -227,4 +230,32 @@ export function nextAvailablePatternSlug(baseSlug: string, existingSlugs: Readon
     if (!existingSlugs.has(candidate)) return candidate;
   }
   return `${cleanBase.slice(0, 54).replace(/-+$/, '')}-${Date.now().toString(36).slice(-6)}`.slice(0, 64);
+}
+
+/** Extract structured 409 reference details when deleting an in-use pattern fails without force. */
+export function parsePatternDeleteConflict(error: unknown): PatternDeleteConflict | null {
+  if (!(error instanceof ApiClientError) || error.status !== 409) return null;
+  try {
+    const body: unknown = JSON.parse(error.message);
+    if (!body || typeof body !== 'object') return null;
+    const info = body as Partial<PatternDeleteConflict>;
+    return Number.isSafeInteger(info.referencing_count) && Array.isArray(info.referencing_entries)
+      ? (info as PatternDeleteConflict)
+      : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Export a portable Cloud Template ZIP package for a pattern and trigger browser download. */
+export async function downloadPatternCloudZip(id: number, slugValue: string): Promise<void> {
+  const blob = await exportCloudPackageZip('pattern', id);
+  const url = URL.createObjectURL(blob);
+  const anchor = document.createElement('a');
+  anchor.href = url;
+  anchor.download = `${slugValue}-cloud-package.zip`;
+  document.body.appendChild(anchor);
+  anchor.click();
+  anchor.remove();
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
 }

@@ -338,7 +338,9 @@ Render `<PatternEditorWorkspace>` directly on the `#fafafa` canvas (no `.od-admi
 | `cms/admin/src/studio/StudioPreviewPane.tsx` | Modify | Pass `allowTrustedScripts={true}` to `<BuilderPreviewFrame>` so Studio Mode 1 keeps Tailwind/block runtime scripts |
 | `cms/admin/src/features/patterns/patternDocumentHelpers.ts` | Create | `detectInlinePatternMode`, `extractInlineSourceText`, `buildInlinePatternDocument`, `validatePatternBuilderJson`, `summarizePatternBlocks`, `slugFromThemePatternKey`, `nextAvailablePatternSlug` |
 | `cms/admin/src/features/patterns/PatternEditorWorkspace.tsx` | Create | 2-column Style A create/edit workspace (`#/patterns/new`, `#/patterns/:id/edit`), combined CAS save, `Ctrl/Cmd+S`, `Discard changes`, `Duplicate`, `Export Cloud ZIP` (`exportCloudPackageZip('pattern', id)`), non-deadlocked `Delete`, `Referenced by` |
-| `cms/admin/src/features/patterns/PatternPreviewPane.tsx` | Create (optional) | Optional split if `PatternEditorWorkspace.tsx` approaches ~520 LOC to guarantee `<= 600` LOC |
+| `cms/admin/src/features/patterns/PatternContentSection.tsx` | Create | `Pattern Content` tabs (`Content / HTML`, `Builder JSON`, `Live Preview`) and Theme starter selector (`<= 220` LOC) |
+| `cms/admin/src/features/patterns/PatternEditorSidebar.tsx` | Create | Right sidebar (`Status & Actions` incl. `Export Cloud ZIP` + `Referenced by` links, `<= 220` LOC) |
+| `cms/admin/src/features/patterns/PatternPreviewPane.tsx` | Create | Debounced `Live Preview` tab with Desktop/Tablet/Mobile viewport switching (`<= 160` LOC) |
 | `cms/admin/src/features/patterns/PatternListTab.tsx` | Create | Search, usage filter, sort toolbar, `formatSiteDate` `Updated` column, `AdminEmptyState`, quick row actions (preserving `PR #718` `Export Cloud ZIP` via `exportCloudPackageZip('pattern', id)`) |
 | `cms/admin/src/features/patterns/ThemePatternsTab.tsx` | Create | Theme patterns catalog filter/grid, `StudioBlockWireframe` fallback, preview modal (`ModalDialogHeader`), 1-click `"Save copy to My Patterns"` |
 | `cms/admin/src/features/patterns/PatternsPage.tsx` | Modify | Streamlined Patterns Hub shell (`My patterns`, `Theme patterns`, `Cloud library`) + `PatternEditorWorkspace` router (`<= 350` LOC) |
@@ -404,7 +406,9 @@ Render `<PatternEditorWorkspace>` directly on the `#fafafa` canvas (no `.od-admi
 - **Dependencies:** Slice S02.
 - **File Ownership:**
   - `cms/admin/src/features/patterns/PatternEditorWorkspace.tsx`
-  - `cms/admin/src/features/patterns/PatternPreviewPane.tsx` (if split for LOC margin)
+  - `cms/admin/src/features/patterns/PatternContentSection.tsx`
+  - `cms/admin/src/features/patterns/PatternEditorSidebar.tsx`
+  - `cms/admin/src/features/patterns/PatternPreviewPane.tsx`
 - **Acceptance Criteria:**
   - `#/patterns/new` and `#/patterns/:id/edit` render directly on `#fafafa` canvas with `<AdminPageHeader>` + `xl:grid-cols-12` flat white cards (`bg-white` without `shadow-*`).
   - `Private slug` is visible & editable on both `#/patterns/new` and `#/patterns/:id/edit`, resolving `409` conflicts without losing input.
