@@ -37481,6 +37481,325 @@ msgstr ""
 msgid "Top-level"
 msgstr ""
 
+msgctxt "shell.contact"
+msgid "Contact forms"
+msgstr ""
+
+msgctxt "shell.contact"
+msgid "Contact inbox"
+msgstr ""
+
+msgid "(Untitled)"
+msgstr ""
+
+msgid "+ New {{label}}"
+msgstr ""
+
+msgid "Account menu"
+msgstr ""
+
+msgid "Active unsaved changes"
+msgstr ""
+
+msgid "Activity notifications ({{count}} unread)"
+msgstr ""
+
+msgid "Administrator access"
+msgstr ""
+
+msgid "Capture an idea right away as a private draft."
+msgstr ""
+
+msgid "Configure form fields, slug, and reply-to address."
+msgstr ""
+
+msgid "Connect via the Model Context Protocol endpoint (/mcp)."
+msgstr ""
+
+msgid "Continue editing"
+msgstr ""
+
+msgid "Could not save quick draft."
+msgstr ""
+
+msgid "Create & edit content"
+msgstr ""
+
+msgid "Create and edit server-side folder plugins and plugin.js."
+msgstr ""
+
+msgid "Create and edit theme templates, assets, and server-side functions.js."
+msgstr ""
+
+msgid "Create and update draft posts, pages, custom entries, and terms."
+msgstr ""
+
+msgid "Create or update content types, field groups, and taxonomies."
+msgstr ""
+
+msgid "Custom permission scope."
+msgstr ""
+
+msgid "Discard unsaved changes in {{label}}?"
+msgstr ""
+
+msgid "Discard unsaved form or Google Sheets changes?"
+msgstr ""
+
+msgid "Draft title…"
+msgstr ""
+
+msgid "Drop JPEG, PNG, WebP, or MP4 files to upload."
+msgstr ""
+
+msgid "Edit Studio layouts"
+msgstr ""
+
+msgid "Edit content models"
+msgstr ""
+
+msgid "Edit design tokens"
+msgstr ""
+
+msgid "Edit plugin code"
+msgstr ""
+
+msgid "Edit theme code"
+msgstr ""
+
+msgid "Entry SEO"
+msgstr ""
+
+msgid "Entry content"
+msgstr ""
+
+msgid "Finalized"
+msgstr ""
+
+msgid "Form fields & settings"
+msgstr ""
+
+msgid "Full administrative control across site content and configuration."
+msgstr ""
+
+msgid "Google Sheets sync (optional)"
+msgstr ""
+
+msgid "Hide advanced options"
+msgstr ""
+
+msgid "Jump to controls"
+msgstr ""
+
+msgid "Jump to page, content type, or setting…"
+msgstr ""
+
+msgid "Jump to"
+msgstr ""
+
+msgid "Latest modified posts, pages, and custom content entries."
+msgstr ""
+
+msgid "Mark read"
+msgstr ""
+
+msgid "Mark spam"
+msgstr ""
+
+msgid "Mark unread"
+msgstr ""
+
+msgid "Marked for deletion"
+msgstr ""
+
+msgid "Message #{{id}}"
+msgstr ""
+
+msgid "Modify Studio blocks, patterns, menus, and template overrides."
+msgstr ""
+
+msgid "Moving to quarantine"
+msgstr ""
+
+msgid "Navigation"
+msgstr ""
+
+msgid "No contact messages match the current filters."
+msgstr ""
+
+msgid "No entries yet. Create a draft from Quick Draft or the actions above."
+msgstr ""
+
+msgid "No matching admin pages found."
+msgstr ""
+
+msgid "No media files match the current filters."
+msgstr ""
+
+msgid "No media files yet. Drag files here or upload your first image or video."
+msgstr ""
+
+msgid "No media found. Upload a new file."
+msgstr ""
+
+msgid "No media matches your search or filter."
+msgstr ""
+
+msgid "Notes / Content"
+msgstr ""
+
+msgid "Open full editor"
+msgstr ""
+
+msgid "Open original"
+msgstr ""
+
+msgid "Optional draft notes or opening paragraph…"
+msgstr ""
+
+msgid "Overview of site content, recent edits, and site activity."
+msgstr ""
+
+msgid "Overview"
+msgstr ""
+
+msgid "Permanently delete contact message #{{id}}?"
+msgstr ""
+
+msgid "Publish content"
+msgstr ""
+
+msgid "Publish, schedule, unpublish, or trash entries."
+msgstr ""
+
+msgid "Quarantined"
+msgstr ""
+
+msgid "Quick Draft"
+msgstr ""
+
+msgid "Quick jump results"
+msgstr ""
+
+msgid "Quick jump"
+msgstr ""
+
+msgid "Read content"
+msgstr ""
+
+msgid "Read posts, pages, custom entries, taxonomies, and media metadata."
+msgstr ""
+
+msgid "Read site info"
+msgstr ""
+
+msgid "Recent drafts & edits"
+msgstr ""
+
+msgid "Reload latest form"
+msgstr ""
+
+msgid "Saved draft “{{title}}”."
+msgstr ""
+
+msgid "Search admin pages"
+msgstr ""
+
+msgid "Search media library"
+msgstr ""
+
+msgid "Select JPEG/PNG/WebP images (≤ 8 MiB) or MP4 videos (≤ 100 MiB), or drag files into the library."
+msgstr ""
+
+msgid "Sheets: {{state}}"
+msgstr ""
+
+msgid "Showing {{start}}–{{end}} / {{total}} · Page {{page}} / {{pages}}"
+msgstr ""
+
+msgid "Site option"
+msgstr ""
+
+msgid "Taxonomy term"
+msgstr ""
+
+msgid "Theme option"
+msgstr ""
+
+msgid "Unsaved editor drafts stay safely in memory if your session expires (401)."
+msgstr ""
+
+msgid "Update site design tokens, typography, and theme options."
+msgstr ""
+
+msgid "Upload & manage media"
+msgstr ""
+
+msgid "Upload media"
+msgstr ""
+
+msgid "Upload, filter, inspect metadata, and manage images and MP4 videos."
+msgstr ""
+
+msgid "Upload, replace, and update images and MP4 videos."
+msgstr ""
+
+msgid "Uploaded {{count}} media file."
+msgid_plural "Uploaded {{count}} media files."
+msgstr[0] ""
+msgstr[1] ""
+
+msgid "Use MCP server"
+msgstr ""
+
+msgid "View site title, settings metadata, themes, and active locales."
+msgstr ""
+
+msgid "Your session expired. Your draft input is kept here."
+msgstr ""
+
+msgid "activated theme"
+msgstr ""
+
+msgid "created user"
+msgstr ""
+
+msgid "deleted media"
+msgstr ""
+
+msgid "disabled plugin"
+msgstr ""
+
+msgid "enabled plugin"
+msgstr ""
+
+msgid "moved to trash"
+msgstr ""
+
+msgid "replaced media"
+msgstr ""
+
+msgid "restored from trash"
+msgstr ""
+
+msgid "updated settings"
+msgstr ""
+
+msgid "updated user"
+msgstr ""
+
+msgid "uploaded media"
+msgstr ""
+
+msgid "{{count}}d ago"
+msgstr ""
+
+msgid "{{count}}h ago"
+msgstr ""
+
+msgid "{{count}}m ago"
+msgstr ""
+
 msgid "14 days"
 msgstr ""
 
@@ -37749,9 +38068,6 @@ msgid "(Formatted content)"
 msgstr ""
 
 msgid "(No parent)"
-msgstr ""
-
-msgid "(Untitled)"
 msgstr ""
 
 msgid "(empty)"

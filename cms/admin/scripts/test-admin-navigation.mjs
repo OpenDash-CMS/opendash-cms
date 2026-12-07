@@ -16,21 +16,25 @@ const reactStubPlugin = {
         const noop = () => {};
         export const Fragment = Symbol('Fragment');
         export function createContext(v) { return { Provider: noop, _defaultValue: v }; }
+        export function forwardRef(fn) { return fn; }
+        export function createElement() { return null; }
         export function useCallback(fn) { return fn; }
         export function useContext(ctx) { return ctx?._defaultValue; }
         export function useEffect() {}
+        export function useId() { return 'stub-id'; }
+        export function useMemo(fn) { return fn(); }
         export function useRef(v) { return { current: v }; }
         export function useState(v) { return [typeof v === 'function' ? v() : v, noop]; }
         export function jsx() { return null; }
         export function jsxs() { return null; }
-        export default { createContext, useCallback, useContext, useEffect, useRef, useState, Fragment };
+        export default { createContext, forwardRef, createElement, useCallback, useContext, useEffect, useId, useMemo, useRef, useState, Fragment };
       `,
       loader: 'js',
     }));
   },
 };
 
-const [{ outputFiles: [routerOut] }, { outputFiles: [menuOut] }, { outputFiles: [helpersOut] }] = await Promise.all([
+const [{ outputFiles: [routerOut] }, { outputFiles: [menuOut] }, { outputFiles: [helpersOut] }, { outputFiles: [breadcrumbsOut] }, { outputFiles: [paletteOut] }] = await Promise.all([
   build({
     entryPoints: [fileURLToPath(new URL('../src/shell/router.ts', import.meta.url))],
     bundle: true,
@@ -56,6 +60,24 @@ const [{ outputFiles: [routerOut] }, { outputFiles: [menuOut] }, { outputFiles: 
     format: 'esm',
     target: 'es2022',
   }),
+  build({
+    entryPoints: [fileURLToPath(new URL('../src/shell/AdminBreadcrumbs.tsx', import.meta.url))],
+    bundle: true,
+    write: false,
+    platform: 'node',
+    format: 'esm',
+    target: 'es2022',
+    plugins: [reactStubPlugin],
+  }),
+  build({
+    entryPoints: [fileURLToPath(new URL('../src/shell/AdminCommandPalette.tsx', import.meta.url))],
+    bundle: true,
+    write: false,
+    platform: 'node',
+    format: 'esm',
+    target: 'es2022',
+    plugins: [reactStubPlugin],
+  }),
 ]);
 
 const {
@@ -65,7 +87,7 @@ const {
   isViewAllowed,
 } = await import(`data:text/javascript;base64,${Buffer.from(routerOut.text).toString('base64')}`);
 
-const { buildMenuTree, getAdminSubLabel, getSiteToolMenuId } = await import(
+const { buildMenuTree, getAdminSubLabel, getSiteToolMenuId, resolveActiveParentId, resolveSelectedNavHash } = await import(
   `data:text/javascript;base64,${Buffer.from(menuOut.text).toString('base64')}`
 );
 
@@ -73,6 +95,14 @@ const {
   mandatoryTwoFactorTargetHash,
   isGuestAllowedHash,
 } = await import(`data:text/javascript;base64,${Buffer.from(helpersOut.text).toString('base64')}`);
+
+const { resolveShellHeaderMeta, buildBreadcrumbSegments } = await import(
+  `data:text/javascript;base64,${Buffer.from(breadcrumbsOut.text).toString('base64')}`
+);
+
+const { buildCommandPaletteItems } = await import(
+  `data:text/javascript;base64,${Buffer.from(paletteOut.text).toString('base64')}`
+);
 
 test('contact routes normalize canonical #/contact and keep legacy aliases', () => {
   assert.deepEqual(parseAdminRoute('#/contact'), {
@@ -572,6 +602,109 @@ test('auth security routes, profile tab parsing, and mandatory 2FA onboarding lo
   assert.equal(mandatoryTwoFactorTargetHash(accountProfile, true), '#/users/profile?tab=security');
   assert.equal(mandatoryTwoFactorTargetHash(parseAdminRoute('#/posts'), true), '#/users/profile?tab=security');
   assert.equal(mandatoryTwoFactorTargetHash(parseAdminRoute('#/posts'), false), null);
+});
+
+test('P1-B shell header meta, breadcrumbs, plugin-page selection, and command palette RBAC', () => {
+  const __ = (s, params) => (params ? s.replace(/\{\{(\w+)\}\}/g, (_, k) => String(params[k] ?? '')) : s);
+  const _x = s => s;
+  assert.equal(getAdminSubLabel('forms', __, _x), 'Contact forms');
+  assert.equal(getAdminSubLabel('inbox', __, _x), 'Contact inbox');
+
+  const pluginPage = {
+    plugin_id: 'shop', local_key: 'orders', menu_label: 'Orders',
+    parent_menu: 'system', required_role: 'admin', order: 10,
+  };
+  const pluginRoute = parseAdminRoute('#/plugin-pages/shop/orders');
+  assert.equal(
+    resolveSelectedNavHash({ route: pluginRoute, isAdmin: true, activeOptionsPageMeta: null }),
+    '#/plugin-pages/shop/orders',
+  );
+  const pluginMeta = resolveShellHeaderMeta({
+    route: pluginRoute,
+    routeForbidden: false,
+    user: { id: 1, username: 'admin', role: 'admin' },
+    activeParent: { label: 'Orders', hash: '#/plugin-pages/shop/orders' },
+    activePluginPage: pluginPage,
+    activeGroupLabel: 'System',
+    __,
+    _x,
+  });
+  assert.equal(pluginMeta.pageTitle, 'Orders');
+
+  const optMeta = resolveShellHeaderMeta({
+    route: parseAdminRoute('#/options/brand_settings'),
+    routeForbidden: false,
+    user: { id: 1, username: 'admin', role: 'admin' },
+    activeOptionsPageMeta: { page_key: 'brand_settings', menu_label: 'Brand Settings', parent_menu: 'content', menu_position: 10, min_edit_role: 'editor' },
+    activeGroupLabel: 'Content',
+    __,
+    _x,
+  });
+  assert.equal(optMeta.pageTitle, 'Brand Settings');
+  assert.equal(
+    resolveShellHeaderMeta({
+      route: parseAdminRoute('#/media/upload'),
+      routeForbidden: false,
+      user: { id: 1, username: 'admin', role: 'admin' },
+      __,
+      _x,
+    }).pageTitle,
+    'Upload media',
+  );
+  assert.equal(
+    resolveShellHeaderMeta({
+      route: parseAdminRoute('#/contact/inbox'),
+      routeForbidden: false,
+      user: { id: 1, username: 'admin', role: 'admin' },
+      activeParent: { label: 'Contact', hash: '#/contact' },
+      activeGroupLabel: 'Content',
+      __,
+      _x,
+    }).pageTitle,
+    'Contact inbox',
+  );
+
+  const segments = buildBreadcrumbSegments({
+    pageTitle: 'Template library',
+    activeGroupLabel: 'Appearance',
+    activeParent: { label: 'Themes', hash: '#/appearance/themes' },
+    __,
+  });
+  assert.deepEqual(segments, [
+    { label: 'Administration', hash: '#/dashboard' },
+    { label: 'Appearance' },
+    { label: 'Themes', hash: '#/appearance/themes' },
+    { label: 'Template library' },
+  ]);
+
+  const sampleCpts = [{ descriptor: { key: 'project', label: 'Projects', settings: { show_in_menu: true, menu_position: 10 } } }];
+  const adminItems = buildCommandPaletteItems({
+    visibleMenu: buildMenuTree(sampleCpts, true),
+    cptTypes: sampleCpts,
+    optionsPages: [{ page_key: 'brand', menu_label: 'Brand', parent_menu: 'content', menu_position: 1, min_edit_role: 'editor' }],
+    pluginPages: [pluginPage],
+    isAdmin: true,
+    __,
+    _x,
+  });
+  assert.ok(adminItems.some(i => i.hash === '#/cpt/project/new' && i.label.includes('Projects')));
+  assert.ok(adminItems.some(i => i.hash === '#/tools/backup'));
+  assert.ok(adminItems.some(i => i.hash === '#/studio'));
+  assert.equal(new Set(adminItems.map(i => i.hash)).size, adminItems.length);
+
+  const editorMenu = buildMenuTree(sampleCpts, false).filter(i => !i.adminOnly);
+  const editorItems = buildCommandPaletteItems({
+    visibleMenu: editorMenu,
+    cptTypes: sampleCpts,
+    optionsPages: [{ page_key: 'brand', menu_label: 'Brand', parent_menu: 'content', menu_position: 1, min_edit_role: 'editor' }],
+    pluginPages: [pluginPage],
+    isAdmin: false,
+    __,
+    _x,
+  });
+  assert.equal(editorItems.some(i => i.hash.startsWith('#/studio') || i.hash.startsWith('#/tools') || i.hash.startsWith('#/settings') || i.hash === '#/contact'), false);
+  assert.ok(editorItems.some(i => i.hash === '#/options/brand'));
+  assert.equal(resolveActiveParentId({ route: parseAdminRoute('#/contact'), isAdmin: true, activeOptionsPageMeta: null, pluginPages: [] }), 'contact');
 });
 
 test('Hub publisher navigation is hidden by default and exposed when hubMode is active', () => {
