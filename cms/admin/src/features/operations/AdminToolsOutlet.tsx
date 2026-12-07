@@ -8,6 +8,8 @@ import { ReconcilePanel } from './ReconcilePanel.tsx';
 import { RedirectsToolsPanel } from './RedirectsToolsPanel.tsx';
 import { SearchIndexToolsPanel } from './SearchIndexToolsPanel.tsx';
 import { UpdatesCenterPage } from '../updates/UpdatesCenterPage.tsx';
+import { HubPublisherPage } from '../hub/HubPublisherPage.tsx';
+import { AdminAlert, AdminPageHeader } from '../../components/AdminPrimitives.tsx';
 
 interface AdminToolsOutletProps {
   sub: string;
@@ -81,6 +83,25 @@ export const AdminToolsOutlet: React.FC<AdminToolsOutletProps> = ({
   }
   if (sub === 'updates') {
     return <UpdatesCenterPage csrfToken={csrfToken} onApiError={onApiError} onPackagesChanged={onPackagesChanged} />;
+  }
+  if (sub === 'hub-publisher') {
+    if (!user?.hub_mode_enabled) {
+      return (
+        <section className="space-y-4">
+          <AdminPageHeader title={__('Hub Publisher')} />
+          <AdminAlert tone="warning">
+            {__('Hub Publisher is only available when Official Hub mode is enabled.')}
+          </AdminAlert>
+        </section>
+      );
+    }
+    return (
+      <HubPublisherPage
+        csrfToken={csrfToken}
+        onApiError={onApiError}
+        onNavigateHash={onNavigateHash}
+      />
+    );
   }
   return null;
 };

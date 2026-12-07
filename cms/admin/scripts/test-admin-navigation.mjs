@@ -555,3 +555,15 @@ test('auth security routes, profile tab parsing, and mandatory 2FA onboarding lo
   assert.equal(mandatoryTwoFactorTargetHash(parseAdminRoute('#/posts'), true), '#/users/profile?tab=security');
   assert.equal(mandatoryTwoFactorTargetHash(parseAdminRoute('#/posts'), false), null);
 });
+
+test('Hub publisher navigation is hidden by default and exposed when hubMode is active', () => {
+  const defaultTree = buildMenuTree([], true, {}, [], [], false);
+  const toolsDefault = defaultTree.find(item => item.id === 'tools');
+  assert.equal(toolsDefault.children.some(c => c.hash === '#/tools/hub-publisher'), false);
+
+  const hubTree = buildMenuTree([], true, {}, [], [], true);
+  const toolsHub = hubTree.find(item => item.id === 'tools');
+  assert.equal(toolsHub.children.some(c => c.hash === '#/tools/hub-publisher'), true);
+  assert.equal(getSiteToolMenuId(parseAdminRoute('#/tools/hub-publisher')), 'tools');
+  assert.equal(getAdminSubLabel('hub-publisher', s => s, s => s), 'Hub publisher');
+});

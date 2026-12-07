@@ -110,7 +110,7 @@ export const AdminShell: React.FC<AdminShellProps> = ({
   const { __, _x, setSection } = useI18n();
   const [mobileOpen, setMobileOpen] = useState(false);
 
-  const menuTree = buildMenuTree(cptTypes, user?.role === 'admin', cptTaxonomies, optionsPages, pluginPages);
+  const menuTree = buildMenuTree(cptTypes, user?.role === 'admin', cptTaxonomies, optionsPages, pluginPages, Boolean(user?.hub_mode_enabled));
   const visibleMenu = totpSetupRequired ? [] : menuTree.filter(item => !item.adminOnly || user?.role === 'admin');
   const activeOptionsPageMeta = route.view === 'options-page' && route.typeKey
     ? optionsPages.find(page => page.page_key === route.typeKey) ?? null
