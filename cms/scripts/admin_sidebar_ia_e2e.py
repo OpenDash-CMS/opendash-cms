@@ -188,7 +188,10 @@ def run(binary: pathlib.Path, artifacts: pathlib.Path, checks: list[str]) -> dic
                     page.get_by_test_id("seo-redirects-link").click()
                     expect(page).to_have_url(base + "/admin/#/tools/redirects")
 
-                    nav.locator('button[aria-controls="od-nav-sub-settings"]').click()
+                    settings_btn = nav.locator('button[aria-controls="od-nav-sub-settings"]')
+                    expect(settings_btn).to_have_attribute("aria-expanded", "true")
+                    if settings_btn.get_attribute("aria-expanded") != "true":
+                        settings_btn.click()
                     api_link = nav.locator('a[href="#/settings/api"]')
                     expect(api_link).to_have_text("API & MCP", timeout=15000)
                     api_link.click()
