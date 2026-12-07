@@ -20,9 +20,17 @@ import sys
 import tempfile
 import zipfile
 
-from playwright.sync_api import expect, sync_playwright
+from playwright.sync_api import expect
 
-from e2e_helpers import admin_login, api_json, free_port, stop_server, wait_for_health
+from e2e_helpers import (
+    admin_login,
+    api_json,
+    free_port,
+    launch_chrome_or_chromium,
+    managed_playwright,
+    stop_server,
+    wait_for_health,
+)
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 CMS = ROOT / "cms"
@@ -179,8 +187,8 @@ def run_e2e(binary: pathlib.Path) -> None:
                 tail = log_path.read_text(encoding="utf-8", errors="replace")[-2000:] if log_path.is_file() else ""
                 raise RuntimeError(f"Server startup failed: {exc}\n--- log ---\n{tail}") from exc
 
-            with sync_playwright() as p:
-                browser = p.chromium.launch(channel="chrome", headless=True)
+            with managed_playwright() as p:
+                browser = launch_chrome_or_chromium(p)
                 seed_ctx = browser.new_context(viewport={"width": 1440, "height": 900})
                 seed_site(seed_ctx, origin)
                 seed_ctx.close()
@@ -258,9 +266,14 @@ def run_e2e(binary: pathlib.Path) -> None:
                 saas_card = admin_page.get_by_test_id("cloud-card-saas-landing-starter")
                 expect(hero_card).to_be_visible(timeout=15000)
                 expect(bento_card).to_be_visible()
+                expect(bento_card.get_by_text("Features & Bento", exact=True)).to_be_visible()
                 expect(saas_card).to_be_visible()
                 admin_count = admin_page.locator('[data-testid^="cloud-card-"]').count()
                 assert admin_count >= 24, f"Expected >= 24 cards in Admin Cloud tab, got {admin_count}"
+                admin_page.get_by_test_id("cloud-search-input").fill("zz-no-match-999")
+                expect(admin_page.get_by_test_id("cloud-library-empty-state")).to_be_visible(timeout=10000)
+                admin_page.get_by_test_id("cloud-reset-filters").click()
+                expect(hero_card).to_be_visible(timeout=10000)
                 admin_page.wait_for_function(
                     "() => Array.from(document.querySelectorAll('[data-testid^=\"cloud-card-\"] img')).slice(0, 6)"
                     ".every(i => i.complete && i.naturalWidth > 0) && "

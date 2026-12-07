@@ -34,21 +34,22 @@ export function cloudPatternDisableReason(
   },
   translate: (text: string) => string = text => text,
 ): string {
+  const tr = translate;
   if (opts.busy) return '';
-  if (!opts.hasCsrfToken) return translate('Sign in again to use cloud templates.');
+  if (!opts.hasCsrfToken) return tr('Sign in again to use cloud templates.');
   if (!opts.isCompatible) {
     return opts.requiresNewerCms
-      ? translate('Requires a newer version of OpenDash CMS.')
-      : translate('Missing required blocks in this theme or site.');
+      ? tr('Requires a newer version of OpenDash CMS.')
+      : tr('Missing required blocks in this theme or site.');
   }
   if (opts.mode === 'studio' && !opts.allowPageSections && opts.hasListBlock) {
-    return translate('Contains core/list, which cannot be inserted here.');
+    return tr('Contains core/list, which cannot be inserted here.');
   }
   if (opts.mode === 'admin' && opts.hasListBlock) {
-    return translate('Uses core/list, which cannot be saved as a reusable pattern.');
+    return tr('Uses core/list, which cannot be saved as a reusable pattern.');
   }
   if (opts.mode === 'admin' && !opts.canSavePattern) {
-    return translate('You do not have permission to save patterns.');
+    return tr('You do not have permission to save patterns.');
   }
   return '';
 }

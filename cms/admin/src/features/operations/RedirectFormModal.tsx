@@ -4,6 +4,7 @@ import {
   listContentTypes,
   queryContentEntryTable,
 } from '../../api/content.ts';
+import type { EntryTableRow } from '../content/types.ts';
 import { getManualRedirect, type ManualRedirectItem } from '../../api/redirects.ts';
 import { useAdminConfirm } from '../../components/AdminConfirmProvider.tsx';
 import {
@@ -20,8 +21,7 @@ import { safePublicPath } from '../content/EntryListColumns.tsx';
 import type { RedirectModalMode } from './redirectsDraftStore.ts';
 
 interface TargetSuggestion {
-  id: number;
-  title: string;
+  row: EntryTableRow;
   path: string;
 }
 
@@ -136,7 +136,7 @@ export function RedirectFormModal({
         const mapped: TargetSuggestion[] = [];
         for (const row of pageResult.items) {
           const safePath = safePublicPath(row.public_url);
-          if (safePath) mapped.push({ id: row.id, title: row.title, path: safePath });
+          if (safePath) mapped.push({ row, path: safePath });
         }
         setSuggestions(mapped);
       } catch (err) {
@@ -311,7 +311,7 @@ export function RedirectFormModal({
                   <div className="max-h-36 space-y-1 overflow-y-auto pr-1">
                     {suggestions.map((item) => (
                       <AdminButton
-                        key={`${suggestType}:${item.id}`}
+                        key={`${suggestType}:${item.row.id}`}
                         type="button"
                         variant="ghost"
                         size="sm"
@@ -322,7 +322,7 @@ export function RedirectFormModal({
                           setSuggestOpen(false);
                         }}
                       >
-                        <span className="truncate">{item.title}</span>
+                        <span className="truncate">{metadataLabel(item.row, 'title', item.row.title)}</span>
                         <code className="ml-2 shrink-0 text-xs text-od-accent">{item.path}</code>
                       </AdminButton>
                     ))}

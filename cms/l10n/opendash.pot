@@ -38495,3 +38495,156 @@ msgstr ""
 
 msgid "{{count}} builder block(s)"
 msgstr ""
+
+msgid "Advanced media ID"
+msgstr ""
+
+msgid "All content types"
+msgstr ""
+
+msgid "Contains core/list, which cannot be inserted here."
+msgstr ""
+
+msgid "Could not load published URLs."
+msgstr ""
+
+msgid "Delete {{count}} selected manual redirect(s)?"
+msgstr ""
+
+msgid "Deleted {{count}} redirect rule(s)."
+msgstr ""
+
+msgid "Disable selected"
+msgstr ""
+
+msgid "Disabled {{count}} redirect rule(s)."
+msgstr ""
+
+msgid "Discard staged language pack upload and switch tab?"
+msgstr ""
+
+msgid "Discard unsaved 2FA policy changes?"
+msgstr ""
+
+msgid "Discard unsaved email settings changes?"
+msgstr ""
+
+msgid "Discard unsaved general settings changes?"
+msgstr ""
+
+msgid "Discard unsaved homepage SEO changes?"
+msgstr ""
+
+msgid "Discard unsaved language changes and switch tab?"
+msgstr ""
+
+msgid "Discard unsaved public settings changes?"
+msgstr ""
+
+msgid "Edit sitemap inclusion defaults"
+msgstr ""
+
+msgid "Enable selected"
+msgstr ""
+
+msgid "Enabled {{count}} redirect rule(s)."
+msgstr ""
+
+msgid "Filter by rule state"
+msgstr ""
+
+msgid "Filter by status code"
+msgstr ""
+
+msgid "Filter published pages…"
+msgstr ""
+
+msgid "Filter published titles…"
+msgstr ""
+
+msgid "Filter time zones"
+msgstr ""
+
+msgid "Hide published URLs"
+msgstr ""
+
+msgid "Loading email settings…"
+msgstr ""
+
+msgid "Loading published URLs…"
+msgstr ""
+
+msgid "Missing required blocks in this theme or site."
+msgstr ""
+
+msgid "No 404 logs match your search."
+msgstr ""
+
+msgid "No manual redirects match these filters."
+msgstr ""
+
+msgid "No published URLs match your search."
+msgstr ""
+
+msgid "No sitemap URLs match the current filters."
+msgstr ""
+
+msgid "Requires a newer version of OpenDash CMS."
+msgstr ""
+
+msgid "Search 404 logs"
+msgstr ""
+
+msgid "Search manual redirects"
+msgstr ""
+
+msgid "Search published pages for homepage"
+msgstr ""
+
+msgid "Search published pages for posts page"
+msgstr ""
+
+msgid "Search published pages or posts"
+msgstr ""
+
+msgid "Search region or city (e.g. Ho_Chi_Minh, UTC, Tokyo)…"
+msgstr ""
+
+msgid "Select all manual redirects on this page"
+msgstr ""
+
+msgid "Select redirect {{path}}"
+msgstr ""
+
+msgid "Sign in again to use cloud templates."
+msgstr ""
+
+msgid "Some selected redirect rules could not be updated."
+msgstr ""
+
+msgid "Sort 404 logs"
+msgstr ""
+
+msgid "Suggest existing URL"
+msgstr ""
+
+msgid "Templates containing core/list cannot be saved as reusable Patterns, and can only be inserted where post lists are allowed."
+msgstr ""
+
+msgid "Uncategorized"
+msgstr ""
+
+msgid "Uses core/list, which cannot be saved as a reusable pattern."
+msgstr ""
+
+msgid "You do not have permission to save patterns."
+msgstr ""
+
+msgid "{{count}} selected"
+msgstr ""
+
+msgid "{{failed}} rule(s) failed ({{conflicts}} version conflict); list reloaded."
+msgstr ""
+
+msgid "{{shown}} / {{total}} time zones"
+msgstr ""

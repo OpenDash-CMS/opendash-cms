@@ -16,19 +16,13 @@ import sys
 import tempfile
 
 BASELINE_FEATURE_DIRS: frozenset[str] = frozenset({
-    'contact',
     'content',
     'editor',
     'extensions',
     'field-groups',
-    'operations',
     'options-pages',
     'plugins',
     'revisions',
-    'seo',
-    'settings',
-    'shared',
-    'system',
     'taxonomy',
     'theme-editor',
     'users',
