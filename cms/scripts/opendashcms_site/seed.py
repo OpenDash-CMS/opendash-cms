@@ -2,13 +2,12 @@
 import copy
 import json
 import secrets
-import subprocess
-import sys
 from urllib.parse import urlsplit
 
 from . import FIXTURE_ID, ROOT, RUNTIME, THEME, THEME_ID
 from .api import running_server
 from .fixtures import inspect_live, load_fixture, package_theme
+from .hub_seed import seed_hub_entries, seed_hub_taxonomies
 from .receipts import fresh_root, public_receipt, write_receipt
 
 DOC_PILLAR_ICONS = {
@@ -111,7 +110,6 @@ def _seed_taxonomies(api, fixture):
     terms = {}
     groups = [
         ('doc_section', fixture['docs']['sections']),
-        ('showcase_category', fixture['showcase']['categories']),
         ('category', fixture['posts']['categories']),
     ]
     for idx_group, (kind, items) in enumerate(groups):
@@ -125,6 +123,7 @@ def _seed_taxonomies(api, fixture):
                 'locale': 'en',
             }
             terms[f'{kind}:{item["slug"]}'] = api.json('POST', '/api/admin/taxonomy/terms', payload)
+    terms.update(seed_hub_taxonomies(api, fixture, ROOT / 'cms/cloud-library'))
     return terms
 
 
@@ -154,30 +153,17 @@ def _seed_cpt_and_posts(api, fixture, terms):
             created = _publish(api, 'doc', created)
         entries[f'doc:{doc["slug"]}'] = created
 
-    for item in fixture['showcase']['items']:
-        meta = item.get('meta', {})
-        values = {
-            'body': item['body'],
-            'excerpt': item['excerpt'],
-            'package_kind': meta.get('package_kind', ''),
-            'runtime_badge': meta.get('runtime_badge', ''),
-            'cli_command': meta.get('cli_command', ''),
-        }
-        if meta.get('source_url'):
-            values['source_url'] = _with_link_defaults(meta['source_url'])
-        if meta.get('preview_url'):
-            values['preview_url'] = _with_link_defaults(meta['preview_url'])
-        created = _create_entry(
+    entries.update(
+        seed_hub_entries(
             api,
-            'showcase_item',
-            item,
-            values,
-            term_ids=[terms[f'showcase_category:{item["category"]}']['id']],
-            menu_order=item['menu_order'],
-        )
-        if item['status'] == 'published':
-            created = _publish(api, 'showcase_item', created)
-        entries[f'showcase_item:{item["slug"]}'] = created
+            fixture,
+            terms,
+            ROOT / 'cms/cloud-library',
+            _create_entry,
+            _publish,
+            _with_link_defaults,
+        ),
+    )
 
     for post in fixture['posts']['posts']:
         values = {'body': post['body'], 'excerpt': post['excerpt']}
@@ -196,7 +182,8 @@ def _seed_cpt_and_posts(api, fixture, terms):
 
 
 def _populate_public_urls(api, entries):
-    for kind in ['page', 'doc', 'showcase_item', 'post']:
+    kinds = ['page', 'doc', 'cloud_template', 'theme_package', 'plugin_package', 'core_release', 'post']
+    for kind in kinds:
         table = api.json('GET', f'/api/admin/content-types/{kind}/entry-table?limit=100')
         urls = {row['id']: row.get('public_url') for row in table['items']}
         for keyed_slug, entry in entries.items():
@@ -255,9 +242,10 @@ def _seed_menus_and_options(api, fixture, entries, terms):
         [
             _entry_item('nav_features', 0, 'Features', entries['page:features']['id']),
             _entry_item('nav_docs', 1, 'Docs', entries['doc:quickstart']['id']),
-            _entry_item('nav_templates', 2, 'Templates', entries['page:templates']['id']),
-            _term_item('nav_showcase', 3, 'Showcase', terms['showcase_category:themes']['id']),
-            _entry_item('nav_blog', 4, 'Blog', entries['page:blog']['id']),
+            _external_item('nav_templates', 2, 'Templates', '/templates'),
+            _external_item('nav_themes', 3, 'Themes', '/theme-catalog'),
+            _external_item('nav_plugins', 4, 'Plugins', '/plugins'),
+            _entry_item('nav_blog', 5, 'Blog', entries['page:blog']['id']),
         ],
     )
 
@@ -288,9 +276,10 @@ def _seed_menus_and_options(api, fixture, entries, terms):
         'Footer Product',
         [
             _entry_item('fp_features', 0, 'Architecture & Features', entries['page:features']['id']),
-            _entry_item('fp_templates', 1, 'Cloud Template Library', entries['page:templates']['id']),
-            _term_item('fp_showcase', 2, 'Themes Showcase', terms['showcase_category:themes']['id']),
-            _entry_item('fp_download', 3, 'Download Binary', entries['page:download']['id']),
+            _external_item('fp_templates', 1, 'Cloud Template Library', '/templates'),
+            _external_item('fp_themes', 2, 'Official Themes', '/theme-catalog'),
+            _external_item('fp_plugins', 3, 'Official Plugins', '/plugins'),
+            _entry_item('fp_download', 4, 'Download Binary', entries['page:download']['id']),
         ],
     )
     menus['footer_developers'] = _create_menu(
@@ -310,8 +299,9 @@ def _seed_menus_and_options(api, fixture, entries, terms):
         'Footer Community',
         [
             _entry_item('fc_blog', 0, 'Engineering Blog', entries['page:blog']['id']),
-            _external_item('fc_github', 1, 'GitHub Repository', 'https://github.com/thientran2359/opendash-cms'),
-            _external_item('fc_releases', 2, 'GitHub Releases', 'https://github.com/thientran2359/opendash-cms/releases'),
+            _external_item('fc_core_releases', 1, 'Core Releases', '/releases'),
+            _external_item('fc_github', 2, 'GitHub Repository', 'https://github.com/thientran2359/opendash-cms'),
+            _external_item('fc_releases', 3, 'GitHub Releases', 'https://github.com/thientran2359/opendash-cms/releases'),
         ],
     )
 
@@ -344,11 +334,6 @@ def _seed_menus_and_options(api, fixture, entries, terms):
             'new_tab': False,
             'nofollow': False,
         },
-        'demo_spotlight_bullets': [
-            {'label': 'Studio Mode 1 (Header/Footer Parts) & Mode 2 (Landing Canvas)'},
-            {'label': 'ACF-style Doc & Showcase Content Models with Field ACLs'},
-            {'label': 'FTS5 Live Search, Draft Canary Isolation & ETag Optimistic Locks'},
-        ],
         'docs_pillars': [
             {
                 'term': terms[f'doc_section:{sec["slug"]}']['id'],
@@ -358,9 +343,6 @@ def _seed_menus_and_options(api, fixture, entries, terms):
             for sec in fixture['docs']['sections']
         ],
         'enable_toc': True,
-        'showcase_category_links': [
-            terms[f'showcase_category:{cat["slug"]}']['id'] for cat in fixture['showcase']['categories']
-        ],
         'featured_post': entries[f'post:{featured["slug"]}']['id'],
         'blog_category_links': [
             terms[f'category:{cat["slug"]}']['id'] for cat in fixture['posts']['categories']
@@ -438,20 +420,6 @@ def seed(binary, name, runtime_base=RUNTIME):
     def stage(value):
         receipt['stage'] = value
         write_receipt(site, receipt)
-
-    cloud_src = ROOT / 'cms/cloud-library'
-    if (cloud_src / 'items').is_dir():
-        subprocess.run(
-            [
-                sys.executable,
-                str(ROOT / 'cms/scripts/build-cloud-library.py'),
-                '--source-dir',
-                str(cloud_src),
-                '--output-dir',
-                str(site / 'cloud-library/v1'),
-            ],
-            check=True,
-        )
 
     stage('created')
     try:

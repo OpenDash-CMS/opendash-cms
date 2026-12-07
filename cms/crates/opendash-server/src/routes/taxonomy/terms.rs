@@ -200,6 +200,7 @@ pub async fn taxonomy_get(
 pub async fn taxonomy_create(
     crate::operations::AdmittedMutation(_lease): crate::operations::AdmittedMutation,
     State(db): State<SqlitePool>,
+    State(hooks): State<std::sync::Arc<crate::hooks::HookDispatcher>>,
     headers: HeaderMap,
     payload: Result<Json<NewTaxonomyTerm>, JsonRejection>,
 ) -> ApiResult<Response> {
@@ -233,12 +234,19 @@ pub async fn taxonomy_create(
         "editor"
     };
     let created = taxonomy::term_with_effective_extensions(&db, created, role).await?;
+    if matches!(
+        created.kind.as_str(),
+        "template_category" | "template_collection"
+    ) {
+        hooks.notify_cloud_feed_dirty();
+    }
     Ok(term_response(StatusCode::CREATED, created))
 }
 
 pub async fn taxonomy_patch(
     crate::operations::AdmittedMutation(_lease): crate::operations::AdmittedMutation,
     State(db): State<SqlitePool>,
+    State(hooks): State<std::sync::Arc<crate::hooks::HookDispatcher>>,
     headers: HeaderMap,
     HostPath(id): HostPath<i64>,
     payload: Result<Json<PatchTaxonomyTerm>, JsonRejection>,
@@ -286,6 +294,12 @@ pub async fn taxonomy_patch(
         "editor"
     };
     let updated = taxonomy::term_with_effective_extensions(&db, updated, role).await?;
+    if matches!(
+        updated.kind.as_str(),
+        "template_category" | "template_collection"
+    ) {
+        hooks.notify_cloud_feed_dirty();
+    }
     Ok(term_response(StatusCode::OK, updated))
 }
 
@@ -312,13 +326,19 @@ pub async fn taxonomy_effective_editor_config(
 pub async fn taxonomy_delete(
     crate::operations::AdmittedMutation(_lease): crate::operations::AdmittedMutation,
     State(db): State<SqlitePool>,
+    State(hooks): State<std::sync::Arc<crate::hooks::HookDispatcher>>,
     headers: HeaderMap,
     HostPath(id): HostPath<i64>,
 ) -> ApiResult<Response> {
     let actor = require_admin_with_csrf(&headers, &db).await?;
     valid_id(id)?;
     let version = expected_version(&headers)?;
+    let prior = taxonomy::get_term(&db, id).await?;
     taxonomy::delete_term(&db, &actor, id, version).await?;
+    if prior.is_some_and(|t| matches!(t.kind.as_str(), "template_category" | "template_collection"))
+    {
+        hooks.notify_cloud_feed_dirty();
+    }
     Ok((
         StatusCode::NO_CONTENT,
         [(header::CACHE_CONTROL, "no-store")],

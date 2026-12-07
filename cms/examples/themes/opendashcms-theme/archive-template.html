@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="{{ locale.language_tag }}" dir="{{ locale.direction }}" data-odc-locale="{{ locale.code }}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+{{ od_head() }}
+</head>
+<body>
+{{ od_part("header") }}
+<main id="main-content" class="odc-main" style="padding-bottom:80px;">
+<!-- od:layout {"key":"main"} -->
+<!-- od:core/section {"id":"section-templates-gallery","props":{"tag":"section","content_width":"full","padding":{"top":0,"right":0,"bottom":0,"left":0}}} -->
+<!-- od:core/row {"id":"row-templates-gallery","props":{"columns":1,"gap":0}} -->
+<!-- od:core/column {"id":"column-templates-gallery","props":{"span":12}} -->
+<!-- od:opendashcms-theme/cloud-library-gallery {"id":"block-templates-cloud-gallery","props":{"eyebrow":"OPENDASH STUDIO · CLOUD LIBRARY","title":"Cloud Template Library","subtitle":"Browse theme-agnostic sections and full page starters built with portable Core blocks. Import directly inside OpenDash Studio or inspect every template entry below.","catalog_url":"/cloud-library/v1/index.json"}} /-->
+<!-- /od:core/column -->
+<!-- /od:core/row -->
+<!-- /od:core/section -->
+<!-- od:core/section {"id":"section-templates-ssr","props":{"tag":"section","content_width":"boxed","padding":{"top":32,"right":0,"bottom":0,"left":0}},"meta":{"class_name":"odc-container"}} -->
+<!-- od:core/row {"id":"row-templates-ssr","props":{"columns":1,"gap":20}} -->
+<!-- od:core/column {"id":"column-templates-ssr","props":{"span":12}} -->
+<!-- od:core/heading {"id":"heading-templates-ssr","props":{"level":"h2","text":"Published Cloud Template Pages","size":"2xl"}} /-->
+<!-- od:core/archive-loop {"id":"loop-templates-ssr","props":{"columns":{"desktop":3,"tablet":2,"mobile":1},"gap":{"desktop":20,"tablet":16,"mobile":16},"empty_message":"No cloud templates published yet."}} -->
+<!-- od:core/loop-item {"id":"item-template-ssr","props":{"surface_style":"bordered","padding":{"top":20,"right":20,"bottom":20,"left":20},"card_link_to_entry":true}} -->
+<!-- od:core/entry-terms {"id":"card-template-cat","props":{"taxonomy_key":"template_category","style":"pill","max_items":1}} /-->
+<!-- od:core/entry-title {"id":"card-template-title","props":{"tag":"h3","size":"lg","link_to_entry":true}} /-->
+<!-- od:core/entry-field {"id":"card-template-kind","props":{"field_key":"template_kind","label_mode":"hide","display_format":"badge","hide_if_empty":true}} /-->
+<!-- od:core/entry-excerpt {"id":"card-template-excerpt","props":{"max_chars":140,"font_size":"sm"}} /-->
+<!-- /od:core/loop-item -->
+<!-- /od:core/archive-loop -->
+<!-- od:core/archive-pagination {"id":"pagination-templates-ssr","props":{"style":"numbers","appearance":"outlined"}} /-->
+<!-- /od:core/column -->
+<!-- /od:core/row -->
+<!-- /od:core/section -->
+<!-- /od:layout -->
+</main>
+{{ od_part("docs-search-modal") }}
+{{ od_part("footer") }}
+{{ od_footer() }}
+</body>
+</html>

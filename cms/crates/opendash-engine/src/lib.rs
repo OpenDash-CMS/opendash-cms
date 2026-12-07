@@ -15,6 +15,7 @@ pub mod dev_mode;
 pub mod error;
 pub mod field_hydrate;
 pub mod hooks;
+pub mod hub;
 pub mod i18n;
 #[cfg(test)]
 mod i18n_redirects;

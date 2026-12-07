@@ -28,8 +28,8 @@
       "category": "releases",
       "status": "published",
       "featured": true,
-      "excerpt": "How the official OpenDash website runs all six surfaces—Landing, Features, Docs, Showcase, Blog, and Downloads—from one unified Theme Format V1 package.",
-      "body": "<p>Instead of maintaining a separate marketing static site alongside our CMS codebase, <code>opendashcms.com</code> runs natively as a unified Theme Format V1 package inside OpenDash CMS.</p><h2>Why Unified Dogfooding Matters</h2><p>Every layout constraint we ship for users—C-SEC static template validation, Mode 1 Chrome Editing, Unified Field Schema, and optimistic concurrency—governs our own website too.</p><h2>What Ships Inside One Package</h2><p>Eleven custom <code>block.json</code> components, four Studio patterns, custom <code>doc</code> and <code>showcase_item</code> post types, and bilingual <code>en</code>/<code>vi</code> translation catalogs live cleanly in one portable folder.</p><h3>Zero Core Hacks Required</h3><p>Everything renders without custom SQLite migrations or bypassing the C-SEC URL whitelist.</p>"
+      "excerpt": "How the official OpenDash website runs all core surfaces—Landing, Features, Docs, Cloud Templates, Themes & Plugins, Releases, Blog, and Downloads—from one unified Theme Format V1 package.",
+      "body": "<p>Instead of maintaining a separate marketing static site alongside our CMS codebase, <code>opendashcms.com</code> runs natively as a unified Theme Format V1 package inside OpenDash CMS.</p><h2>Why Unified Dogfooding Matters</h2><p>Every layout constraint we ship for users—C-SEC static template validation, Mode 1 Chrome Editing, Unified Field Schema, and optimistic concurrency—governs our own website too.</p><h2>What Ships Inside One Package</h2><p>Eleven custom <code>block.json</code> components, five Studio patterns, custom <code>doc</code>, <code>cloud_template</code>, <code>theme_package</code>, <code>plugin_package</code>, and <code>core_release</code> post types, and bilingual <code>en</code>/<code>vi</code> translation catalogs live cleanly in one portable folder.</p><h3>Zero Core Hacks Required</h3><p>Everything renders without custom SQLite migrations or bypassing the C-SEC URL whitelist.</p>"
     },
     {
       "slug": "csec-and-unified-field-schema",
@@ -81,7 +81,7 @@
     {
       "badge": "THEME V1",
       "title": "Unified opendashcms-theme Website Architecture",
-      "summary": "Six integrated public surfaces (Home, Features, 3-Col Docs, Showcase, Blog, Download) with 11 declarative Studio blocks and C-SEC compliance."
+      "summary": "Integrated public surfaces (Home, Features, 3-Col Docs, Templates, Themes, Plugins, Releases, Blog, Download) with declarative Studio blocks and C-SEC compliance."
     },
     {
       "badge": "STUDIO + EDITOR",
