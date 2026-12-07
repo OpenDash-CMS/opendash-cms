@@ -2,8 +2,8 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use opendash_core::{
     content::{
-        AttachedFieldGroupSnapshot, EffectiveTermSchema, FieldGroupDomain, FieldGroupPresentation,
-        FieldRole, LocationEvalContext, TaxonomyDefinition, TermSeoInput, evaluate_location_rules,
+        EffectiveTermSchema, FieldGroupDomain, FieldGroupPresentation, FieldRole,
+        LocationEvalContext, TaxonomyDefinition, TermSeoInput, evaluate_location_rules,
         validate_taxonomy_target_cpts,
     },
     field_schema::{

@@ -7,7 +7,7 @@
 **Approval Evidence:** Owner on2026-12-03: “Oke, mình duyệt phương án này. Triển khai giúp mình, kiểm thử với 10.000 và 100.000 URL, cho Goldfish review xong rồi báo lại, chưa merge nhé.”
 **Implementation authorization:** Implement and verify this amendment on the existing feature lane/PR#670. Latest Owner decision after preview review on2026-12-03: “oke rồi. merge rồi clear  demo pr 670 đi”; merge/preview cleanup authorized. Deployment is separate.
 **Baseline:** SEO feature PR [#670](https://github.com/thientran2359/opendash-cms/pull/670), `8663086e8`; production sitemap code `7d2014950`. That baseline was unmerged.
-**Goldfish Review:** Review results are recorded in [the report](reviews/seo-editor-mcp-foundation/large_site_sitemap_review.md).
+**Goldfish Review:** Review results are recorded in the report *(lịch sử review trong Git)*.
 **Related:** [SEO foundation](seo-editor-mcp-foundation.md), [actual verification](../verification/seo-editor-mcp-foundation.md), [schema budget](seo-schema-budget-amendment.md).
 **Migration:** `0072_large_site_sitemap_index.sql`, created under Owner approval on this feature branch. Main sync includes0070;0071 belongs to the SEO foundation. Applied migrations were not renumbered.
 

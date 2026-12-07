@@ -1,8 +1,8 @@
 use std::collections::{BTreeMap, BTreeSet, HashSet};
 
 use opendash_core::content::{
-    FieldGroupDomain, FieldGroupRecord, LocationRuleGroups, ManifestFieldGroupInput,
-    NormalizedFieldGroup, extract_materialized_targets,
+    FieldGroupDomain, FieldGroupRecord, ManifestFieldGroupInput, NormalizedFieldGroup,
+    extract_materialized_targets,
 };
 use opendash_core::field_schema::{FieldScopeKind, FieldSpec};
 

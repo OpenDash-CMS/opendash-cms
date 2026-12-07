@@ -44,7 +44,7 @@ Lượt kế tiếp `/private/tmp/package3-e2e-final` vẫn tái hiện lỗi mo
 
 Các hành trình chạy sau modal (live edit/save shortcut, resize/viewport, menu drag/shared save và Mode 1 Browse) chưa được xác nhận trọn bộ. Script: `cms/scripts/studio_ux_polish_e2e.py`; artifact cục bộ `/private/tmp/package3-e2e-final/{failure.png,failure.txt,partial-summary.json}`, cùng log `/private/tmp/package3-e2e-*.log`. Log/artifact thô là tệp tạm, biên bản này giữ kết luận bền.
 
-[Drift report](../../.agents/research/2026-11-30-studio-themes-patterns-ux-polish-drift-report.md) ghi rõ blocker CUJ-3.
+Drift report *(lịch sử `.agents/research/` trong Git)* ghi rõ blocker CUJ-3.
 
 ## Lịch sử kết quả Rust trước remediation
 

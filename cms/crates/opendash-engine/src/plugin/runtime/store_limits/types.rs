@@ -117,11 +117,6 @@ pub struct PluginRuntime {
     pub(crate) worker_pool: Arc<crate::plugin::runtime::WarmWorkerPool>,
 }
 
-#[allow(dead_code)]
-pub(crate) fn scan_ipc_magic<R: std::io::Read>(reader: &mut R) -> Result<(), PluginError> {
-    scan_ipc_magic_bytes(reader, IPC_STREAM_MAGIC)
-}
-
 pub(crate) fn scan_ipc_magic_bytes<R: std::io::Read>(
     reader: &mut R,
     magic: &[u8; 8],

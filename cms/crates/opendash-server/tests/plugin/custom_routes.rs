@@ -568,7 +568,7 @@ async fn s03_scoped_custom_routes_public_session_admin_webhook_ssrf_and_ratelimi
         .send()
         .await
         .unwrap();
-    let etag = list_t
+    let _etag = list_t
         .headers()
         .get(header::ETAG)
         .unwrap()

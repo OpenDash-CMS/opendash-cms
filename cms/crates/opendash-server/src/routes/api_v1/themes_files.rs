@@ -12,7 +12,7 @@ use crate::{
     auth::{require_admin_api_scope, require_api_scope, require_api_scope_for_mutation},
     error::ApiError,
     operations::AdmittedMutation,
-    package_fs::{AssetReadError, read_unhashed_theme_asset, sha256_hex},
+    package_fs::{AssetReadError, read_unhashed_theme_asset},
     routes::themes::{
         ThemeStoreRoot,
         binary_payload::{

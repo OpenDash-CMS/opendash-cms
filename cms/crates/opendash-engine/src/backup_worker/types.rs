@@ -1,9 +1,5 @@
 //! Isolated `--operations-worker snapshot` process with native 512MiB memory limit and lifeline (M8-S03-T01).
-pub(super) use opendash_core::backup_manifest_v2::{
-    parse_backup_manifest, validate_runtime_manifest as validate_manifest_v1,
-};
-
-use super::*;
+pub(super) use opendash_core::backup_manifest_v2::validate_runtime_manifest as validate_manifest_v1;
 
 pub(super) use std::collections::HashSet;
 

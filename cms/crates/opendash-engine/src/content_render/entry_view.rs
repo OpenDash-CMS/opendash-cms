@@ -147,19 +147,21 @@ pub(super) fn build_entry_view_with_defs(
     let cover_url = featured_cover_url.or(first_image_cover_url);
     let cover_media = featured_cover_media.or(first_image_cover_media);
 
-    let excerpt_source = if let Some(ref explicit) = excerpt_plain {
+    let excerpt = if let Some(ref explicit) = excerpt_plain {
         explicit.as_str().to_owned()
-    } else if let Some(ref summary) = summary_plain {
-        summary.as_str().to_owned()
-    } else if let Some(ref body) = body_plain {
-        body.as_str().to_owned()
     } else {
-        fallback_plain_parts.join(" ")
-    };
-    let excerpt = if excerpt_source.is_empty() {
-        String::new()
-    } else {
-        truncate_excerpt(&excerpt_source)
+        let fallback_source = if let Some(ref summary) = summary_plain {
+            summary.as_str().to_owned()
+        } else if let Some(ref body) = body_plain {
+            body.as_str().to_owned()
+        } else {
+            fallback_plain_parts.join(" ")
+        };
+        if fallback_source.is_empty() {
+            String::new()
+        } else {
+            truncate_excerpt(&fallback_source)
+        }
     };
 
     let reading_source = if let Some(ref body) = body_plain {
@@ -448,4 +450,100 @@ pub fn authenticated_preview_view_with_context(
         actor_role,
     );
     rewrite_preview_media_urls(view, &effective_schema.base.descriptor.key)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use opendash_core::content::{
+        ContentMode, ContentTypeDefinition, ContentTypeSettings, EffectiveContentSchema,
+    };
+    use opendash_core::registry::{
+        DeclarationState, OwnedDescriptor, ProviderStatus, ResourceOwner,
+    };
+    use serde_json::Value;
+
+    fn post_record(values: BTreeMap<String, Value>) -> ContentEntryRecord {
+        ContentEntryRecord {
+            id: 1,
+            content_type_key: "post".into(),
+            locale: "en".into(),
+            translation_group_id: "tg-post-1".into(),
+            translations: vec![],
+            slug: "lime-and-timber".into(),
+            title: "Lime and Timber".into(),
+            values,
+            term_ids: vec![],
+            primary_category_term_id: None,
+            publication_status: "published".into(),
+            parent_id: None,
+            menu_order: 0,
+            page_layout_key: None,
+            custom_template_key: None,
+            content_mode: ContentMode::Editor,
+            version: 1,
+            created_at: "".into(),
+            updated_at: "".into(),
+            published_at: Some("2026-12-07T00:00:00Z".into()),
+            author_user_id: None,
+            author_username: None,
+        }
+    }
+
+    #[test]
+    fn explicit_post_excerpt_is_not_truncated_while_fallback_truncates_at_200() {
+        let schema = EffectiveContentSchema::assemble(
+            OwnedDescriptor {
+                owner: ResourceOwner::Core,
+                status: ProviderStatus::Active,
+                declaration_state: DeclarationState::Declared,
+                descriptor: ContentTypeDefinition {
+                    key: "post".into(),
+                    label: "Posts".into(),
+                    singular_label: None,
+                    description: None,
+                    settings: ContentTypeSettings::builtin_publication(),
+                },
+            },
+            1,
+            Vec::new(),
+        )
+        .unwrap();
+        let explicit = "A curated field note exploring breathable lime render, charred cedar rainscreens, and monsoon ventilation details. ".repeat(3).trim().to_owned();
+        assert!(explicit.chars().count() > 250);
+        let with_excerpt = entry_view_with_context(
+            &post_record(
+                [
+                    ("excerpt".into(), Value::String(explicit.clone())),
+                    (
+                        "body".into(),
+                        Value::String("Body text should be ignored for excerpt".into()),
+                    ),
+                ]
+                .into(),
+            ),
+            &schema,
+            Some("/lime-and-timber".into()),
+            &[],
+            &[],
+            FieldRole::Editor,
+        );
+        assert_eq!(with_excerpt.excerpt, explicit);
+        assert_eq!(
+            with_excerpt.fields.get("excerpt").and_then(Value::as_str),
+            Some(explicit.as_str())
+        );
+
+        let long_body = "Monsoon overhang stone drainage ".repeat(15);
+        let fallback_only = entry_view_with_context(
+            &post_record([("body".into(), Value::String(long_body))].into()),
+            &schema,
+            Some("/lime-and-timber".into()),
+            &[],
+            &[],
+            FieldRole::Editor,
+        );
+        assert!(fallback_only.excerpt.chars().count() <= 200);
+        assert!(fallback_only.excerpt.ends_with("..."));
+    }
 }

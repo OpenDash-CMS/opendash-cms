@@ -11,7 +11,7 @@ use opendash_core::{
     },
     registry::{DeclarationState, OwnedDescriptor, ProviderStatus, ResourceOwner},
 };
-use serde_json::{Value, json};
+use serde_json::json;
 use std::{
     collections::{BTreeMap, BTreeSet},
     fs,

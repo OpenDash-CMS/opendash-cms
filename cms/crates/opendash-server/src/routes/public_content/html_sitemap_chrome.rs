@@ -1,6 +1,5 @@
 //! Reuses the public head, theme parts, menus, asset and nonce finalizers.
 use super::*;
-use std::collections::BTreeMap;
 pub(super) async fn sitemap_document(
     db: &SqlitePool,
     root: Option<Extension<ThemeStoreRoot>>,

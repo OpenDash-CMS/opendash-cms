@@ -1,6 +1,6 @@
 # OpenDash Theme, Plugin & Stitch Conversion Kit (`opendash-theme-kit`)
 
-Portable **Antigravity Plugin** & Agent Skills V3 bundle (`v1.2.0`) for converting **Google Stitch** designs into production-ready **OpenDash CMS** themes & live sites over MCP / REST v1, authoring Theme Format V1 & Open Plugin V1–V4 packages, and running multi-viewport Playwright + non-active `--preview-theme` QA.
+Portable **Antigravity Plugin** & Agent Skills V3 bundle (`v1.3.0`) for converting **Google Stitch** designs into production-ready **OpenDash CMS** themes & live sites over MCP / REST v1, authoring Theme Format V1 & Open Plugin V1–V4 packages, and running multi-viewport Playwright + non-active `--preview-theme` QA.
 
 ## Included Skills
 

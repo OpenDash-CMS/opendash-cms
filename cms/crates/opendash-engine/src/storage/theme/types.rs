@@ -1,8 +1,6 @@
 //! M3/M5 theme package, immutable revision, and singleton active selection storage.
 //! Never mutate `home_page` when activating or installing a theme.
 
-#![allow(dead_code)]
-
 use super::*;
 
 pub(super) use std::{

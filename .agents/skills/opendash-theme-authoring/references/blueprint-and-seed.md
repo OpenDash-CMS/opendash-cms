@@ -21,7 +21,9 @@ Every field below matches Rust `opendash-core::blueprint::SiteBlueprintV1` and `
   "site": {
     "title": "Acme Studio",
     "tagline": "Precision Digital Craft",
-    "timezone": "UTC"
+    "timezone": "UTC",
+    "content_language": "en",
+    "cms_locale": "en"
   },
   "theme": {
     "activate": "folder:acme-theme",
@@ -103,12 +105,21 @@ Every field below matches Rust `opendash-core::blueprint::SiteBlueprintV1` and `
   ],
   "menus": [
     {
-      "key": "primary_nav",
+      "key": "primary",
       "title": "Primary Navigation",
       "slot": "primary",
       "items": [
         { "label": "Home", "url": "/" },
-        { "label": "Blog", "url": "/blog" }
+        { "label": "Blog", "url": "/blog" },
+        { "label": "Engineering", "taxonomy": "category", "term_slug": "engineering", "children": [{ "label": "Deep Dive", "entry_slug": "design-systems-at-scale", "content_type": "post" }] }
+      ]
+    },
+    {
+      "key": "footer",
+      "title": "Footer Navigation",
+      "slot": "footer",
+      "items": [
+        { "label": "Search Notes", "url": "/?s=tokens" }
       ]
     }
   ],
@@ -123,7 +134,8 @@ Every field below matches Rust `opendash-core::blueprint::SiteBlueprintV1` and `
 - **Recursive `$media:` & `$form:` Placeholders:** Any string value equal to `"$media:<media_key>"` or `"$form:<form_slug>"` inside `entries[].fields` or `entries[].builder_blocks` resolves automatically to the ingested media ID or contact form ID string during `seed` / `blueprint apply`.
 - **`media[]`:** Max `64` items; unique `key` (`[a-z0-9][a-z0-9_-]*`, `<= 64` chars). Provide **exactly one** source per item: `"file"` (`1..=512` chars relative to `--assets-dir`, **offline CLI only**), `"media_id"` (existing positive media ID from `upload_media`), or `"data_base64"` + `"content_type"` (`"image/png" | "image/jpeg" | "image/webp"`, `<= 8 MiB` decoded). Use **`"alt"`** (not `alt_text`), `<= 240` chars without control characters.
 - **`contact_forms[]`:** Strictly uses nested `"schema": { "version": 1, "reply_to_field"?, "fields": [...] }` (`#[serde(deny_unknown_fields)]`). Each `FormField` takes `key` (`snake_key <= 32` bytes; cannot be `"form_version"`, `"nonce"`, `"honeypot"`), `label`, and `kind` (`"text" | "email" | "textarea" | "select" | "checkbox"`), plus optional `required`, `options`, `placeholder`, `default_value`, `col_span`. Optional form `status` is `"active" | "disabled"`.
-- **`menus[]`:** Both `"key"` and `"title"` are required on every menu object (optional `"slot"` assigns it to the active theme's menu slot).
+- **`menus[]`:** Both `"key"` (`[a-z0-9_-]{1,64}`, hyphens allowed) and `"title"` are required on every menu object; optional `"slot"` assigns it to the active theme's slot. Multiple menus (`>= 2`) under `origin_provenance = "blueprint"` are supported. Each item uses `label`, optional `locale`, optional nested `children` (depth `1..=8`, `<= 200` items/menu), and **exactly one** target: `url` (portable single-slash root-relative `/path`, `/loc#form`, `/?s=q` rendered without `target="_blank"`, or `http(s)://...`), `entry_slug` (+ optional `content_type`), or `taxonomy` + `term_slug`.
+- **Automatic Sync & Single-Locale Switch:** `site.content_language` updates single-locale sites (rejected with `409 Conflict` if `multilingual_enabled = 1`), syncs `site_general_settings_locales`, aligns installed `cms_locale`, and `blueprint apply` automatically syncs `permalink_route_claims` + rebuilds `entry_search_fts` at commit without separate Admin API post-sync scripts. Built-in `post` includes `ContentSupport::Excerpt` (`<= 2000` chars) and renders explicit `excerpt` untruncated.
 
 ---
 

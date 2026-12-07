@@ -521,25 +521,6 @@ pub async fn record_owner_execution_result(
     }
 }
 
-#[allow(dead_code)]
-pub async fn insert_plugin_log_in_conn(
-    conn: &mut SqliteConnection,
-    plugin_id: &str,
-    correlation_id: &str,
-    level: &str,
-    message: &str,
-) -> Result<sqlx::sqlite::SqliteQueryResult, sqlx::Error> {
-    insert_owner_log_in_conn(
-        conn,
-        opendash_core::hooks::ExtensionOwnerKind::Plugin,
-        plugin_id,
-        correlation_id,
-        level,
-        message,
-    )
-    .await
-}
-
 pub async fn insert_owner_log_in_conn(
     conn: &mut SqliteConnection,
     owner_kind: opendash_core::hooks::ExtensionOwnerKind,

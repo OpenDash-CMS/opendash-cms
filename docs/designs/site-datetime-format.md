@@ -1,6 +1,6 @@
 # Site-Wide Date & Time Format Settings (Settings → General, Public SSR & Admin)
 
-- **Status:** Approved
+- **Status:** Implemented
 - **Approved By:** Owner
 - **Approval Evidence:** Chat approval 2026-12-03
 - **Goldfish Review:** Lightweight (scoped settings + formatting)

@@ -65,99 +65,8 @@
   }
 }
 
-/* Existing Builder and unmigrated panels retain their styling inside .od-legacy-scope. */
+/* Shared minimal legacy selectors kept for ToastBanner / FormGroup / BuilderPreviewFrame. */
 @layer legacy {
-:root {
-  --color-bg: #f8fafc;
-  --color-surface: #ffffff;
-  --color-border: #cbd5e1;
-  --color-text: #0f172a;
-  --color-text-muted: #64748b;
-  --color-primary: #2563eb;
-  --color-primary-hover: #1d4ed8;
-  --color-danger: #dc2626;
-  --color-success: #16a34a;
-}
-
-.od-legacy-scope h1 {
-  font-size: 1.5rem;
-  margin: 0 0 16px;
-  color: var(--color-text);
-}
-
-.od-legacy-scope h2 {
-  font-size: 1.15rem;
-  margin: 16px 0 10px;
-}
-
-.od-legacy-scope input,
-.od-legacy-scope select,
-.od-legacy-scope textarea,
-.od-legacy-scope button {
-  font: inherit;
-  font-size: 0.875rem;
-  padding: 6px 10px;
-  border-radius: 6px;
-  border: 1px solid #d4d4d8;
-}
-
-.od-legacy-scope input:focus,
-.od-legacy-scope select:focus,
-.od-legacy-scope textarea:focus {
-  outline: 2px solid var(--color-primary);
-  outline-offset: 1px;
-}
-
-.od-legacy-scope button {
-  background: #ffffff;
-  color: #18181b;
-  border: 1px solid #d4d4d8;
-  cursor: pointer;
-  font-weight: 500;
-  transition: background-color 0.15s ease, border-color 0.15s ease;
-}
-
-.od-legacy-scope button:hover:not(:disabled) {
-  background: #f4f4f5;
-  border-color: #a1a1aa;
-}
-
-.od-legacy-scope button[type="submit"]:not([class]) {
-  background: var(--color-primary);
-  color: #fff;
-  border-color: var(--color-primary);
-}
-
-.od-legacy-scope button[type="submit"]:not([class]):hover:not(:disabled) {
-  background: var(--color-primary-hover);
-  border-color: var(--color-primary-hover);
-}
-
-.od-legacy-scope button:disabled {
-  opacity: 0.55;
-  cursor: not-allowed;
-}
-
-.od-legacy-scope button.btn-secondary {
-  background: #ffffff;
-  color: #27272a;
-  border: 1px solid #d4d4d8;
-}
-
-.od-legacy-scope button.btn-secondary:hover:not(:disabled) {
-  background: #f4f4f5;
-}
-
-.od-legacy-scope button.btn-danger {
-  background: #fff1f2;
-  color: #be123c;
-  border: 1px solid #fecdd3;
-}
-
-.od-legacy-scope button.btn-danger:hover:not(:disabled) {
-  background: #ffe4e6;
-}
-
 #status {
   margin: 12px 0 0;
   font-size: 0.85rem;
@@ -170,24 +79,6 @@
 
 #status.success {
   color: #065f46;
-}
-
-#builder-main {
-  display: grid;
-  grid-template-columns: 360px 1fr;
-  gap: 24px;
-  align-items: start;
-}
-
-.editor-sidebar {
-  background: var(--color-surface);
-  border: 1px solid var(--color-border);
-  border-radius: 8px;
-  padding: 20px;
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-  box-shadow: 0 1px 3px rgba(0,0,0,0.05);
 }
 
 .form-group {
@@ -204,15 +95,9 @@
 #canvas {
   width: 100%;
   height: 500px;
-  border: 1px solid var(--color-border);
+  border: 1px solid #cbd5e1;
   border-radius: 6px;
   background: #fff;
-}
-
-.od-admin-card > .admin-section:first-child {
-  border-top: 0;
-  padding-top: 0;
-  margin-top: 0;
 }
 
 .check-field {
@@ -220,122 +105,6 @@
   gap: 8px;
   align-items: center;
   font-weight: 500;
-}
-
-@media (max-width: 960px) {
-  #builder-main {
-    grid-template-columns: 1fr;
-  }
-}
-
-/* M3.5: media picker isolated from Builder's iframe and Admin form layout. */
-.media-modal-overlay {
-  position: fixed;
-  inset: 0;
-  z-index: 1000;
-  background: rgba(15, 23, 42, 0.72);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 18px;
-}
-.media-modal {
-  width: min(980px, 100%);
-  max-height: 92vh;
-  overflow: auto;
-  border-radius: 12px;
-  padding: 22px;
-  background: var(--color-surface);
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-.media-toolbar,
-.media-field-actions,
-.media-dialog-footer {
-  display: flex;
-  gap: 10px;
-  align-items: center;
-  flex-wrap: wrap;
-  justify-content: space-between;
-}
-.media-upload-control {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  padding: 8px;
-  border: 1px solid var(--color-border);
-  border-radius: 6px;
-  cursor: pointer;
-}
-.media-upload-control input { max-width: 200px; }
-.media-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(132px, 1fr));
-  gap: 10px;
-  min-height: 150px;
-}
-.media-tile {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  width: 100%;
-  height: 100%;
-  padding: 8px;
-  text-align: left;
-  background: #f8fafc;
-  color: var(--color-text);
-  border: 1px solid var(--color-border);
-}
-.media-tile:hover:not(:disabled) { background: #eaf5ff; }
-.media-tile.selected { border: 3px solid var(--color-primary); }
-.media-tile img {
-  width: 100%;
-  height: 110px;
-  object-fit: contain;
-  background: #e2e8f0;
-}
-.media-tile small { color: var(--color-text-muted); }
-.media-filename {
-  overflow-wrap: anywhere;
-  font-size: 0.83rem;
-}
-.media-inline-preview {
-  display: block;
-  width: 130px;
-  height: 100px;
-  object-fit: contain;
-  background: #e2e8f0;
-  margin: 8px 0;
-  border: 1px solid var(--color-border);
-}
-.media-selected-gallery {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
-  margin-top: 8px;
-}
-.media-selected-item {
-  width: 120px;
-  border: 1px solid var(--color-border);
-  border-radius: 7px;
-  padding: 6px;
-  background: #f8fafc;
-}
-.media-selected-item img {
-  width: 100%;
-  height: 80px;
-  object-fit: contain;
-}
-.media-selected-item code {
-  display: block;
-  margin: 4px 0;
-  font-size: 0.75rem;
-}
-.media-selected-item button { padding: 4px 8px; }
-@media (max-width: 520px) {
-  .media-modal { padding: 12px; max-height: 96vh; }
-  .media-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 }
 
@@ -407,11 +176,7 @@
     background: #fffbeb; padding: 3px 10px; color: #92400e;
     font-size: 11px; font-weight: 600;
   }
-  .od-editor-panel #builder-main { grid-template-columns: minmax(280px, 355px) minmax(0, 1fr); gap: 20px; }
-  .od-editor-panel #builder-main, .od-editor-panel #content-main { min-width: 0; }
-  .od-editor-panel .editor-sidebar {
-    border-color: var(--color-od-border); border-radius: 10px;
-  }
+  .od-editor-panel #content-main { min-width: 0; }
   .od-admin-card {
     background: var(--color-od-surface); border: 1px solid var(--color-od-border); border-radius: 10px;
     padding: 20px;
@@ -451,7 +216,6 @@
     .od-topbar { position: relative; }
     .od-topbar #user-info { display: none; }
     .od-topbar #auth-bar { margin-left: 0; }
-    .od-editor-panel #builder-main { grid-template-columns: minmax(0, 1fr); }
     .od-admin-card { padding: 14px; }
   }
   @media (max-width: 639px) {

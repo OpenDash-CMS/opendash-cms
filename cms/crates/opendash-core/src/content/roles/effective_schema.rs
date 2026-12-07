@@ -135,7 +135,7 @@ impl EffectiveContentSchema {
                     "excerpt",
                     crate::l10n::mark_msgid("Excerpt"),
                 );
-                exc_spec.max_chars = Some(1000);
+                exc_spec.max_chars = Some(2000);
                 exc_spec.acl = Some(crate::field_schema::FieldAcl::canonical(
                     FieldRole::Editor,
                     FieldRole::Editor,

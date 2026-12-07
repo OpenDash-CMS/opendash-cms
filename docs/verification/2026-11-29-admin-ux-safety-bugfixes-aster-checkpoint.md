@@ -56,7 +56,7 @@ Raw logs/receipts ban đầu ở `/tmp/aster-admin-ux-e2e/`; hai suite chạy l�
 - Lượt Rust ban đầu: `site_menus_ssr::site_menus_ssr_slug_update_draft_hide_and_theme_switch_restart` timeout chờ healthy. Fixture hiện canonicalize thư mục tạm macOS, đọc stderr nếu process thoát sớm, giới hạn từng HTTP request 1s, chờ readiness tối đa 10s và kill/wait child khi timeout. Không đổi kiểm tra đường dẫn an toàn của runtime.
 - Lượt Cargo chẩn đoán trực tiếp đã bộc lộ `/var` symlink và làm nhiều fixture khác lỗi do không qua canonical TMPDIR của runner; không dùng lượt đó làm bằng chứng Tầng 1. Lượt chuẩn cuối dùng `run-tests.py --changed`, canonical TMPDIR và 4 test threads, PASS toàn workspace. Không khẳng định symlink là nguyên nhân duy nhất của timeout lịch sử.
 - Một test ignored vẫn yêu cầu binary legacy `OPENDASH_STARTER_V100_BIN`; không bỏ qua thêm test nào để đạt PASS.
-- [Drift report](../../.agents/research/2026-11-29-admin-ux-safety-bugfixes-drift-report.md): 0 Blocker / 0 Major còn mở sau tiếp tục.
+- Drift report *(lịch sử `.agents/research/` trong Git)*: 0 Blocker / 0 Major còn mở sau tiếp tục.
 - Bước 7 đã được Owner chốt; catalog chuyển Implemented → drift checkpoint → Verified sau khi merge. Dọn feature worktree/target sau khi đẩy closure metadata.
 - Gói 2–4 chưa triển khai. Sau khi Gói 1 merge, Gói 2 / Gói 4 cần dùng migration `0067` / `0068` và đối chiếu Dashboard widgets / plugin uninstall đã có trên main.
 

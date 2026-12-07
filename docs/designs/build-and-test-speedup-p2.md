@@ -9,7 +9,7 @@
 **SQL Migrations:** 0 (`0` net `sqlite_schema` objects)
 **New Dependencies:** 0 (pure internal Cargo workspace split over pinned workspace dependencies; release remains 1 single executable `opendash`)
 **Target Branch / Worktree:** `feat/build-and-test-speedup-p2` (`../worktrees/orion-build-and-test-speedup-p2`)
-**Goldfish Review:** Round 1 & Round 2 completed & resolved (`egm-design`, `egm-codebase-details`, `egm-structural`: `0` remaining Blocker / `0` remaining Major; see [report](reviews/build-and-test-speedup-p2/goldfish_review_report.md))
+**Goldfish Review:** Round 1 & Round 2 completed & resolved (`egm-design`, `egm-codebase-details`, `egm-structural`: `0` remaining Blocker / `0` remaining Major; see report *(lịch sử review trong Git)*)
 
 ---
 

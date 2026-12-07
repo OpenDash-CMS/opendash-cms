@@ -1,7 +1,7 @@
 # Đa ngôn ngữ Nội dung (Content i18n) & Bản địa hóa Theme v3 (Theme L10n) — EGM Closure Verification (`#510`–`#514`, 2026-11-24)
 
 - **Design Spec:** [`docs/designs/multilingual-content-and-theme-l10n.md`](../designs/multilingual-content-and-theme-l10n.md)
-- **Drift Report:** [`.agents/research/2026-11-24_MULTILINGUAL_DRIFT_REPORT.md`](../../.agents/research/2026-11-24_MULTILINGUAL_DRIFT_REPORT.md) (`PASS: 0 Blocker · 0 Major · 3 Minor · 1 Nit`, kèm đồng bộ [`M8_WRITER_INVENTORY.md`](../contracts/M8_WRITER_INVENTORY.md))
+- **Drift Report:** `.agents/research/2026-11-24_MULTILINGUAL_DRIFT_REPORT.md` *(lịch sử `.agents/research/` trong Git)* (`PASS: 0 Blocker · 0 Major · 3 Minor · 1 Nit`, kèm đồng bộ [`M8_WRITER_INVENTORY.md`](../contracts/M8_WRITER_INVENTORY.md))
 - **Evaluated `origin/main` SHA:** `367c16c00e4313261d50b7b877005a9bf1e28d30`
 - **Merged Implementation PRs:**
   - Slice S01 (`#510`): PR `#516` (`a8b4901`) — Core Locale Registry, Migration `0047` Topo Rebuild, Overlays & Single-Locale Parity

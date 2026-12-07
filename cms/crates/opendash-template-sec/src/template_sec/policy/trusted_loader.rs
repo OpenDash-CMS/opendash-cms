@@ -267,8 +267,8 @@ pub(crate) fn validate_and_build_loader_composition(
     parts: &BTreeMap<String, String>,
     loader_templates: &BTreeMap<String, String>,
     kind: CsecContentKind,
-    policy: &ThemeUrlPolicy,
-    is_taxonomy_template: bool,
+    _policy: &ThemeUrlPolicy,
+    _is_taxonomy_template: bool,
 ) -> Result<CompiledCsecComposition, &'static str> {
     check_no_forbidden_markers(root_source)?;
     let mut theme_files = loader_templates.clone();

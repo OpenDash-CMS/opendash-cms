@@ -1,7 +1,7 @@
 use super::*;
-use crate::package_fs::{hash_file, io_error, sync_dir};
+use crate::package_fs::{hash_file, io_error};
 use std::{
-    fs::{self, File, OpenOptions},
+    fs::{self, File},
     io::{Read, Write},
 };
 

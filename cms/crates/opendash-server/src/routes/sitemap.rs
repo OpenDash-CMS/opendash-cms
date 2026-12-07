@@ -2,7 +2,7 @@
 use crate::l10n::host_extractors::HostPath;
 use crate::storage::sitemap::SITEMAP_MAX_PARTS;
 use axum::{
-    extract::{Path, State},
+    extract::State,
     http::{StatusCode, header},
     response::{IntoResponse, Response},
 };

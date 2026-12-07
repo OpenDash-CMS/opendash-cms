@@ -65,7 +65,7 @@ const {
   isViewAllowed,
 } = await import(`data:text/javascript;base64,${Buffer.from(routerOut.text).toString('base64')}`);
 
-const { buildMenuTree, getSiteToolMenuId } = await import(
+const { buildMenuTree, getAdminSubLabel, getSiteToolMenuId } = await import(
   `data:text/javascript;base64,${Buffer.from(menuOut.text).toString('base64')}`
 );
 
@@ -295,6 +295,9 @@ test('RBAC blocks editor from contact, themes install, library, content-structur
     '#/settings/seo',
     '#/plugins',
     '#/settings/general',
+    '#/settings/api',
+    '#/settings/mcp',
+    '#/settings/api-mcp',
   ];
   for (const hash of adminRoutes) {
     const parsed = parseAdminRoute(hash);
@@ -448,8 +451,28 @@ test('buildMenuTree matches reorganized IA order, icons, groups, and clean Edito
       ['Permalinks', '#/settings/permalinks'],
       ['Multilingual', '#/settings/multilingual'],
       ['Email notifications', '#/settings/smtp'],
+      ['API & MCP', '#/settings/api'],
     ],
   );
+  assert.equal(getAdminSubLabel('api', s => s, s => s), 'API & MCP');
+  assert.deepEqual(parseAdminRoute('#/settings/api'), {
+    view: 'settings',
+    sub: 'api',
+    typeKey: undefined,
+    rawHash: '#/settings/api',
+  });
+  assert.deepEqual(parseAdminRoute('#/settings/mcp'), {
+    view: 'settings',
+    sub: 'api',
+    rawHash: '#/settings/mcp',
+    redirectHash: '#/settings/api',
+  });
+  assert.deepEqual(parseAdminRoute('#/settings/api-mcp'), {
+    view: 'settings',
+    sub: 'api',
+    rawHash: '#/settings/api-mcp',
+    redirectHash: '#/settings/api',
+  });
 
   // Verify Editor sees ONLY ungrouped Dashboard + Content (excluding Contact); zero Appearance/System items;
   // appearance options page granted min_edit_role='editor' falls back cleanly into Content -> #/options/:key.

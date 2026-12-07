@@ -1,7 +1,7 @@
 # Bản địa hóa Giao diện Admin (`cms_locale`), Tách biệt Cài đặt Đa ngôn ngữ & Công cụ Dọn Dữ liệu Mồ côi — EGM Closure Verification (`#548`–`#552`, 2026-11-25)
 
 - **Design Spec:** [`docs/designs/admin-i18n-and-multilingual-settings.md`](../designs/admin-i18n-and-multilingual-settings.md) (`source_sha: b21ff98ac95ecf2fa2490bc129b129f3d3a6ebe9`)
-- **Drift Report:** [`.agents/research/2026-11-25-admin-i18n-drift-report.md`](../../.agents/research/2026-11-25-admin-i18n-drift-report.md) (Goldfish `dd3c4b79` đối chiếu `main@38df364` -> `0 Blocker · 1 Major · 5 Minor · 1 Nit`; sau các bản vá `F-01`–`F-04` & `F-07` trên nhánh closure: **`0 Blocker · 0 Major · 2 Minor (pre-existing) · 0 Nit`**)
+- **Drift Report:** `.agents/research/2026-11-25-admin-i18n-drift-report.md` *(lịch sử `.agents/research/` trong Git)* (Goldfish `dd3c4b79` đối chiếu `main@38df364` -> `0 Blocker · 1 Major · 5 Minor · 1 Nit`; sau các bản vá `F-01`–`F-04` & `F-07` trên nhánh closure: **`0 Blocker · 0 Major · 2 Minor (pre-existing) · 0 Nit`**)
 - **Merged Implementation Slices (`origin/main@38df364e9b45bbd0cf5ac7683fb65cb22ebbdd6a`):**
   - Slice S01 (`#548`): PR `#554` / `#553` (`195f388740b19c7387863fcdac383b582b689603`) — Migration `0051`, PRD sync, `CMS_LANGUAGE_CATALOG` (32 ngôn ngữ), `/api/i18n/admin`, middleware `localize_error_response` & 18 sửa chuỗi mojibake
   - Slice S02 (`#549`): PR `#555` (`d9b5622032a61e0b537a4559664e4ce8151d48c4`) — Toggle `multilingual_enabled` bảo toàn DB, soft-delete/revive (`deleted_at`), `parked_redirects` & Purge tô-pô nguyên tử trên 12 storage modules
@@ -47,6 +47,6 @@
 ## 3. Limits & Honest Notes
 
 1. **Legacy `windows_auth_smoke.py` pre-0009 rollback (`SKIPPED`):** Chạy với `--baseline-db cms/fixtures/baseline_0001.sqlite` mà không truyền `--baseline-binary` bản nhị phân trước migration 0009, nên riêng nhánh rollback synthetic pre-0009 được script bỏ qua có chủ đích.
-2. **Legacy M1–M4 selector/version scripts (`F-05`) & PRD §3 nav table (`F-06`):** Giữ nguyên theo ranh giới đã ghi nhận trong [`.agents/research/2026-11-25-admin-i18n-drift-report.md`](../../.agents/research/2026-11-25-admin-i18n-drift-report.md); ngoài `5` script đại diện đã chạy thực tế + `template_library_e2e.py` đã sửa casing, các script lịch sử khác ngoài danh sách đại diện chỉ được Harbor rà static ở S05.
+2. **Legacy M1–M4 selector/version scripts (`F-05`) & PRD §3 nav table (`F-06`):** Giữ nguyên theo ranh giới đã ghi nhận trong `.agents/research/2026-11-25-admin-i18n-drift-report.md` *(lịch sử `.agents/research/` trong Git)*; ngoài `5` script đại diện đã chạy thực tế + `template_library_e2e.py` đã sửa casing, các script lịch sử khác ngoài danh sách đại diện chỉ được Harbor rà static ở S05.
 3. **CodeGraph native docs indexer (`NOT RUN (tooling)`):** Trên máy macOS này kiểm tra non-engine qua `node cms/scripts/codegraph-index-docs.mjs --list-sources`; indexing DB đầy đủ phụ thuộc binary `@astudioplus/codegraph-mcp`.
 4. **Cross-platform CI (`Windows`/`Linux`):** Toàn bộ kiểm chứng Windows & Linux chạy tự động trên GitHub Actions CI (`OpenDash CMS Build & Test`, `OpenDash Governance`) trên PR closure trước khi merge vào `main`.

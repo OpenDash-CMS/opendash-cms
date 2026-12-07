@@ -1,7 +1,7 @@
 use crate::l10n::host_extractors::HostPath;
 use axum::{
     Json, Router,
-    extract::{Path, State},
+    extract::State,
     http::{HeaderMap, StatusCode, header},
     response::IntoResponse,
     routing::get,

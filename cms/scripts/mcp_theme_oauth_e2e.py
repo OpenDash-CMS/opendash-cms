@@ -9,17 +9,17 @@ import hashlib
 import json
 import os
 import pathlib
+import re
 import shutil
 import subprocess
 import sys
 import tempfile
-import threading
 import time
 import urllib.parse
 
 from playwright.sync_api import expect, sync_playwright
 
-from e2e_helpers import admin_login, api_json, confirm_dialog, launch_server, stop_server
+from e2e_helpers import admin_login, api_json, confirm_dialog, launch_server, stop_playwright_safely, stop_server
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 DEFAULT_BINARY = ROOT / "cms" / "target" / "debug" / (
@@ -69,45 +69,6 @@ def launch_chromium(playwright):
         return playwright.chromium.launch(channel="chrome", headless=True)
 
 
-def stop_playwright_safely(playwright, browser) -> None:
-    driver_proc = getattr(
-        getattr(getattr(getattr(playwright, "_impl_obj", None), "_connection", None), "_transport", None),
-        "_proc",
-        None,
-    )
-    done = threading.Event()
-
-    def watchdog() -> None:
-        if done.wait(4.0):
-            return
-        if driver_proc is not None and getattr(driver_proc, "returncode", None) is None:
-            if sys.platform == "win32":
-                subprocess.run(
-                    ["taskkill", "/T", "/F", "/PID", str(driver_proc.pid)],
-                    stdout=subprocess.DEVNULL,
-                    stderr=subprocess.DEVNULL,
-                    check=False,
-                )
-            else:
-                driver_proc.kill()
-
-    timer = threading.Thread(target=watchdog, daemon=True)
-    timer.start()
-    try:
-        if browser is not None:
-            try:
-                browser.close()
-            except Exception:
-                pass
-        try:
-            playwright.stop()
-        except Exception:
-            pass
-    finally:
-        done.set()
-        timer.join(timeout=1.0)
-
-
 def run(binary: pathlib.Path) -> None:
     assert binary.is_file(), f"Missing opendash binary: {binary}"
     root = (
@@ -135,16 +96,61 @@ def run(binary: pathlib.Path) -> None:
                 admin_login(ctx, base, "admin", "PwOAuthE2ePassword123!", cms_locale="en")
 
                 page = ctx.new_page()
+                page_errors: list[str] = []
+                page.on("pageerror", lambda err: page_errors.append(str(err)))
+                api_boot_requests: list[str] = []
 
-                # 1. Verify Theme Developer PAT preset creates an od_pat_ token in #/users.
-                page.goto(f"{base}/admin/#/users")
+                def track_api_requests(req) -> None:
+                    path = urllib.parse.urlparse(req.url).path
+                    if path.startswith("/api/admin/tokens") or path.startswith("/api/admin/oauth/clients"):
+                        api_boot_requests.append(f"{req.method} {path}")
+
+                page.on("request", track_api_requests)
+
+                # 0. Verify lazy zero-request boot on #/dashboard and clean separation on #/users.
+                page.goto(f"{base}/admin/#/dashboard", wait_until="networkidle")
+                expect(page.get_by_test_id("admin-layout")).to_be_visible(timeout=15000)
+                page.goto(f"{base}/admin/#/users", wait_until="networkidle")
+                expect(page.get_by_role("heading", name="Accounts")).to_be_visible(timeout=15000)
+                expect(page.get_by_label("API Tokens")).to_have_count(0)
+                expect(page.get_by_label("Connected OAuth Apps")).to_have_count(0)
+                assert not api_boot_requests, f"Expected zero API/OAuth fetches outside #/settings/api: {api_boot_requests}"
+                page.remove_listener("request", track_api_requests)
+
+                # 1. Verify #/settings/mcp redirects to #/settings/api, endpoints card, and Theme Developer PAT.
+                page.goto(f"{base}/admin/#/settings/mcp")
+                expect(page).to_have_url(f"{base}/admin/#/settings/api", timeout=15000)
+                endpoints_section = page.get_by_label("MCP and REST API Endpoints")
+                expect(endpoints_section).to_be_visible(timeout=15000)
+                expect(endpoints_section.get_by_test_id("mcp-endpoint-url")).to_have_text(f"{base}/mcp")
+                expect(endpoints_section.get_by_test_id("rest-endpoint-url")).to_have_text(f"{base}/api/v1")
+                mcp_copy_btn = endpoints_section.get_by_test_id("copy-mcp-endpoint")
+                mcp_copy_btn.click()
+                expect(mcp_copy_btn).to_have_text("Copied", timeout=5000)
+                rest_copy_btn = endpoints_section.get_by_test_id("copy-rest-endpoint")
+                rest_copy_btn.click()
+                expect(rest_copy_btn).to_have_text("Copied", timeout=5000)
+
                 tokens_section = page.get_by_label("API Tokens")
                 expect(tokens_section).to_be_visible(timeout=15000)
                 tokens_section.get_by_placeholder("cursor-agent").fill("pw-theme-dev")
                 tokens_section.get_by_label("Permission preset").select_option("theme_developer")
                 tokens_section.get_by_role("button", name="Create token").click()
                 expect(tokens_section.locator("code", has_text="od_pat_")).to_be_visible(timeout=15000)
-                expect(tokens_section.get_by_text("pw-theme-dev")).to_be_visible()
+                tok_row = tokens_section.locator("tr", has_text="pw-theme-dev")
+                expect(tok_row).to_be_visible()
+                expect(tok_row.get_by_text("admin", exact=True)).to_be_visible()
+                expect(tok_row.get_by_text("theme_code:write", exact=True)).to_be_visible()
+                expect(tok_row.get_by_text(re.compile(r"^\d+ scopes?$"))).to_be_visible()
+                expect(tokens_section.get_by_test_id("api-audit-full-history-link")).to_have_attribute("href", "#/tools/activity")
+
+                for vp in ({"width": 1440, "height": 900}, {"width": 390, "height": 844}):
+                    page.set_viewport_size(vp)
+                    overflow = page.evaluate(
+                        "() => ({ w: document.documentElement.scrollWidth, iw: window.innerWidth })"
+                    )
+                    assert overflow["w"] <= overflow["iw"], (vp, overflow)
+                page.set_viewport_size({"width": 1440, "height": 960})
 
                 # 2. Register OAuth 2.1 MCP client via Dynamic Client Registration.
                 redirect_uri = "http://127.0.0.1:39123/callback"
@@ -300,8 +306,8 @@ def run(binary: pathlib.Path) -> None:
                 assert live_home.status == 200
                 assert "PW_E2E_PREVIEW_MARKER" not in live_home.text()
 
-                # 6. Revoke connected OAuth client in Admin UI and confirm 401 on /mcp.
-                page.goto(f"{base}/admin/#/users")
+                # 6. Revoke connected OAuth client in Admin UI (#/settings/api) and confirm 401 on /mcp.
+                page.goto(f"{base}/admin/#/settings/api")
                 apps_section = page.get_by_label("Connected OAuth Apps")
                 expect(apps_section).to_be_visible(timeout=15000)
                 app_row = apps_section.locator("tr", has_text="Playwright MCP E2E")
@@ -321,6 +327,7 @@ def run(binary: pathlib.Path) -> None:
                     timeout=15000,
                 )
                 assert revoked_mcp.status == 401, (revoked_mcp.status, revoked_mcp.text())
+                assert not page_errors, page_errors
 
                 page.close()
                 ctx.close()

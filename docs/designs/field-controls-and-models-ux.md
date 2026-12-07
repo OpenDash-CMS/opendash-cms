@@ -8,7 +8,7 @@
 - **Author:** Nova / Elephant
 - **Date:** 2026-12-07
 - **Baseline SHA:** `3b4bf942`
-- **Related Contracts & Specs:** [Product Requirements](../product/PRODUCT_REQUIREMENTS.md) · [Core Foundation](../contracts/CORE_FOUNDATION.md) · [Unified Field Schema V1](../contracts/UNIFIED_FIELD_SCHEMA.md) · [Admin UI Style A](../contracts/ADMIN_UI_STYLE_A.md) · [Unified Field Engine](unified-field-engine.md) · [ACF Content Structure](acf-content-structure.md) · [Admin Design System Style A](admin-design-system-and-ui-polish.md) · [Batch 2 Polish](admin-ui-batch2-polish.md) · [Batch 3 Polish](admin-ui-batch3-polish.md)
+- **Related Contracts & Specs:** [Product Requirements](../product/PRODUCT_REQUIREMENTS.md) · [Core Foundation](../contracts/CORE_FOUNDATION.md) · [Unified Field Schema V1](../contracts/UNIFIED_FIELD_SCHEMA.md) · [Admin UI Style A](../contracts/ADMIN_UI_STYLE_A.md) · [Unified Field Engine](unified-field-engine.md) · [ACF Content Structure](acf-content-structure.md) · [Admin Design System Style A](admin-design-system-and-ui-polish.md) · [Admin UI Polish Batches 1–10](admin-ui-polish-batches-1-to-10.md)
 - **Migrations:** `0` *(không thay đổi `sqlite_schema`, không thêm SQL migration)*
 - **New Dependencies:** `0` *(không thêm Rust crate hoặc npm package ngoài mới; thuần frontend React Admin + `check_admin_style_a.py` + test/E2E)*
 - **Feature Branch:** `feat/field-controls-and-models-ux`

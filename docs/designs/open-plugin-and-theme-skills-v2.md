@@ -6,7 +6,7 @@
 **Last Updated:** 2026-12-05
 **Approved By:** Owner (thientran)
 **Approval Evidence:** Owner replied "duyệt" in chat on 2026-12-05 approving the Goldfish-reviewed EGM V2 spec.
-**Goldfish Review:** Round 1 completed & resolved (`egm-codebase-details` + `egm-implementation-readiness` · 2026-12-05 · `origin/main@90c5808c` · `0` remaining Blocker/Major — see [report](reviews/open-plugin-and-theme-skills-v2/goldfish_review_report.md))
+**Goldfish Review:** Round 1 completed & resolved (`egm-codebase-details` + `egm-implementation-readiness` · 2026-12-05 · `origin/main@90c5808c` · `0` remaining Blocker/Major — see report *(lịch sử review trong Git)*)
 **SQL Migrations:** 0 (`0` net `sqlite_schema` objects)
 **New Dependencies:** 0 (pure Markdown/JSON + Python 3.11+ stdlib)
 **Target Branch / Worktree:** `feat/open-plugin-and-theme-skills-v2` (`../worktrees/nova-open-plugin-and-theme-skills-v2`)

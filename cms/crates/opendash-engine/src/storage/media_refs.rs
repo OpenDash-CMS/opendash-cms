@@ -391,32 +391,6 @@ pub async fn collect_pins_in_tx(
     Ok(summary)
 }
 
-/// Ensures every referenced `media_id` exists and is `lifecycle_state = 'active'` inside the writer tx.
-#[allow(dead_code)]
-pub async fn ensure_media_active_in_tx(
-    conn: &mut SqliteConnection,
-    media_id: &str,
-) -> ApiResult<i64> {
-    let row = sqlx::query("SELECT lifecycle_state, generation FROM media_assets WHERE id = ?")
-        .bind(media_id)
-        .fetch_optional(&mut *conn)
-        .await?;
-
-    let Some(row) = row else {
-        return Err(ApiError::bad_request(format!(
-            "Media asset '{media_id}' không tồn tại."
-        )));
-    };
-    let state: String = row.try_get("lifecycle_state")?;
-    let generation: i64 = row.try_get("generation")?;
-    if state != "active" {
-        return Err(ApiError::conflict(format!(
-            "Media asset '{media_id}' đang trong quá trình xóa; không thể tạo tham chiếu mới."
-        )));
-    }
-    Ok(generation)
-}
-
 #[derive(Debug, Clone)]
 pub struct MediaInventoryRow {
     pub id: String,

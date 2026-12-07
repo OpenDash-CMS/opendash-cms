@@ -6,7 +6,7 @@ use std::collections::BTreeSet;
 
 use axum::{
     Json,
-    extract::{Extension, Query, State},
+    extract::{Extension, State},
     http::{HeaderMap, HeaderValue, header},
     response::{IntoResponse, Response},
 };

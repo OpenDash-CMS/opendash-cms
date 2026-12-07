@@ -523,7 +523,7 @@ async fn s01_unified_js_runtime_theme_and_plugin_e2e_isolation_seo_limits_and_sa
         .await
         .unwrap();
     assert_eq!(list_themes.status(), StatusCode::OK);
-    let etag = list_themes
+    let _etag = list_themes
         .headers()
         .get(header::ETAG)
         .unwrap()
@@ -555,7 +555,7 @@ async fn s01_unified_js_runtime_theme_and_plugin_e2e_isolation_seo_limits_and_sa
         StatusCode::OK,
         "activate theme A failed: {act_a_body}"
     );
-    let etag_after_a = act_a_etag.unwrap();
+    let _etag_after_a = act_a_etag.unwrap();
 
     // Verify theme/after_activate ran & Active Theme default permissions work
     let db = open_readonly_db(&temp.path).await;
@@ -862,7 +862,7 @@ async fn s01_unified_js_runtime_theme_and_plugin_e2e_isolation_seo_limits_and_sa
         .await
         .unwrap();
     assert_eq!(act_b.status(), StatusCode::OK);
-    let etag_after_b = act_b
+    let _etag_after_b = act_b
         .headers()
         .get(header::ETAG)
         .unwrap()
@@ -919,7 +919,7 @@ async fn s01_unified_js_runtime_theme_and_plugin_e2e_isolation_seo_limits_and_sa
         .await
         .unwrap();
     assert_eq!(act_a2.status(), StatusCode::OK);
-    let etag_after_a2 = act_a2
+    let _etag_after_a2 = act_a2
         .headers()
         .get(header::ETAG)
         .unwrap()

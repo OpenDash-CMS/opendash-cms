@@ -153,16 +153,6 @@ pub async fn execute_delete_job(
     execute_delete_job_inner(db, media_store, job).await
 }
 
-#[allow(dead_code)]
-pub async fn recover_delete_job(
-    db: &SqlitePool,
-    media_store: &MediaStore,
-    job: MediaDeleteJob,
-    _maint: &ExclusiveOpsContext,
-) -> ApiResult<MediaDeleteJob> {
-    execute_delete_job_inner(db, media_store, job).await
-}
-
 pub async fn recover_pending_delete_jobs_on_startup(
     db: &SqlitePool,
     media_store: &MediaStore,

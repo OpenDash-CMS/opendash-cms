@@ -3,7 +3,7 @@
 - **Status:** Approved
 - **Approved By:** Owner
 - **Approval Evidence:** Owner confirmed approval in chat on 2026-12-05 ("duyệt").
-- **Goldfish Review:** Round 1 completed & resolved (`egm-design` + `egm-codebase-details` · 2026-12-05 · `0` remaining Blocker/Major; see [goldfish_review_report.md](reviews/open-extensibility-hooks-media-jobs/goldfish_review_report.md)).
+- **Goldfish Review:** Round 1 completed & resolved (`egm-design` + `egm-codebase-details` · 2026-12-05 · `0` remaining Blocker/Major; see goldfish_review_report.md *(lịch sử review trong Git)*).
 - **Author:** Orion / Elephant
 - **Created:** 2026-12-05
 - **Baseline:** `origin/main@22d93c80e` (post-Package 3 `#694` + CodeGraph standardization `#695`)

@@ -162,7 +162,7 @@ pub async fn build_reset_candidate_chain(
 pub(in crate::storage) async fn build_reset_candidate_chain_for_locale_in_conn(
     conn: &mut SqliteConnection,
     target: &TemplateCandidate,
-    locale: Option<&str>,
+    _locale: Option<&str>,
 ) -> ApiResult<Vec<TemplateCandidate>> {
     use TemplateCandidateKind as K;
     let mut candidates = vec![target.clone()];
