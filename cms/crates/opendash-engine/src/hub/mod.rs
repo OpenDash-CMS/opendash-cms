@@ -183,8 +183,17 @@ pub fn resolve_public_feed_root(feed_dir: &Path) -> Option<PathBuf> {
     }
 }
 
-pub(crate) fn swap_feed_generation_pointers(feed_dir: &Path, next_gen_id: &str) -> ApiResult<()> {
-    ensure_safe_parent_dirs(feed_dir, feed_dir)?;
+/// Ensures `target_dir` and its intermediate parents under `base_dir` exist without symlinks.
+pub(crate) fn ensure_safe_dir_tree(base_dir: &Path, target_dir: &Path) -> ApiResult<()> {
+    ensure_safe_parent_dirs(base_dir, &target_dir.join(".dir_probe"))
+}
+
+pub(crate) fn swap_feed_generation_pointers(
+    site_root: &Path,
+    feed_dir: &Path,
+    next_gen_id: &str,
+) -> ApiResult<()> {
+    ensure_safe_dir_tree(site_root, feed_dir)?;
     set_dir_permissions_public(feed_dir)?;
     let previous = read_pointer_file(feed_dir, HUB_CURRENT_POINTER_FILE);
     if let Some(prev_id) = previous.as_deref()

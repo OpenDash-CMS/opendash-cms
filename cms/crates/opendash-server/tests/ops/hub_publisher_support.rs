@@ -276,7 +276,7 @@ pub fn build_plugin_pkg_zip(id: &str, version: &str) -> (Vec<u8>, String) {
     .unwrap();
     let mut files = BTreeMap::new();
     files.insert("manifest.json".into(), manifest);
-    files.insert("plugin.js".into(), b"export function onLoad() {}".to_vec());
+    files.insert("plugin.js".into(), b"function onLoad() {}\n".to_vec());
     let digest = canonical_digest(&files);
     (build_zip(&files), digest)
 }

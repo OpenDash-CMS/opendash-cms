@@ -26,7 +26,7 @@ use super::{
 use crate::{
     auth::SessionContext,
     error::{ApiError, ApiResult},
-    package_fs::{ensure_safe_parent_dirs, hash_file, io_error, rename, sync_dir},
+    package_fs::{hash_file, io_error, rename, sync_dir},
     secrets::ensure_no_reparse_or_symlink,
     state::AppState,
     storage::hub::{HubPackageUpsertInput, upsert_uploaded_package_entry},
@@ -54,11 +54,13 @@ pub(crate) fn vault_zip_path(site_root: &Path, kind: OfficialPackageKind, sha256
 
 pub(crate) fn ensure_vault_dirs(site_root: &Path) -> ApiResult<PathBuf> {
     let vault = hub_vault_root(site_root);
-    ensure_safe_parent_dirs(&vault, &vault)?;
-    set_dir_permissions_private(&vault)?;
-    for sub in ["packages", "packages/themes", "packages/plugins"] {
-        let dir = vault.join(sub);
-        ensure_safe_parent_dirs(&vault, &dir)?;
+    for dir in [
+        vault.clone(),
+        vault.join("packages"),
+        vault.join("packages").join("themes"),
+        vault.join("packages").join("plugins"),
+    ] {
+        super::ensure_safe_dir_tree(site_root, &dir)?;
         set_dir_permissions_private(&dir)?;
     }
     Ok(vault)

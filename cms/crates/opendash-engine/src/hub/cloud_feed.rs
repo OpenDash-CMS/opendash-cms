@@ -22,8 +22,8 @@ use serde_json::Value;
 use sha2::{Digest, Sha256};
 
 use super::{
-    cloud_feed_base_dir, new_cloud_generation_id, now_utc_rfc3339_secs, random_hex_id,
-    read_pointer_file, set_dir_permissions_public, set_file_permissions_public,
+    cloud_feed_base_dir, ensure_safe_dir_tree, new_cloud_generation_id, now_utc_rfc3339_secs,
+    random_hex_id, read_pointer_file, set_dir_permissions_public, set_file_permissions_public,
     swap_feed_generation_pointers,
 };
 use crate::{
@@ -421,13 +421,17 @@ pub async fn sync_cloud_feed_from_db(state: &AppState) -> ApiResult<HubCloudSync
     let releases_dir = feed_dir.join(HUB_RELEASES_DIR);
     let stage_dir = releases_dir.join(format!(".staging-{}", random_hex_id(6)?));
     let final_gen_dir = releases_dir.join(&gen_id);
+    let site_root_stage = site_root.clone();
     let releases_dir_stage = releases_dir.clone();
     let feed_dir_stage = feed_dir.clone();
     let stage_dir_worker = stage_dir.clone();
     let stage_cleanup = stage_dir;
 
     let stage_write_res = tokio::task::spawn_blocking(move || -> ApiResult<PathBuf> {
-        ensure_safe_parent_dirs(&releases_dir_stage, &stage_dir_worker)?;
+        ensure_safe_dir_tree(&site_root_stage, &stage_dir_worker)?;
+        if let Some(cloud_root) = feed_dir_stage.parent() {
+            set_dir_permissions_public(cloud_root)?;
+        }
         set_dir_permissions_public(&feed_dir_stage)?;
         set_dir_permissions_public(&releases_dir_stage)?;
         set_dir_permissions_public(&stage_dir_worker)?;
@@ -454,7 +458,7 @@ pub async fn sync_cloud_feed_from_db(state: &AppState) -> ApiResult<HubCloudSync
 
         rename(&stage_cleanup, &final_gen_dir).map_err(io_error)?;
         set_dir_permissions_public(&final_gen_dir)?;
-        swap_feed_generation_pointers(&feed_dir, &gen_id)?;
+        swap_feed_generation_pointers(&site_root, &feed_dir, &gen_id)?;
 
         // Prune older cloud generations besides CURRENT & PREV
         let prev = read_pointer_file(&feed_dir, HUB_PREV_POINTER_FILE);

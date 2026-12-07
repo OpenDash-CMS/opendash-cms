@@ -95,7 +95,7 @@ def build_plugin_v4_zip(pkg_id: str, version: str) -> bytes:
     buf = io.BytesIO()
     with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as zf:
         zf.writestr("manifest.json", json.dumps(manifest, indent=2))
-        zf.writestr("plugin.js", "export function onLoad() {}")
+        zf.writestr("plugin.js", "function onLoad() {}\n")
     return buf.getvalue()
 
 

@@ -16,9 +16,9 @@ use serde_json::json;
 use url::Url;
 
 use super::{
-    cloud_feed_base_dir, inspect_updates_feed_health, random_hex_id, read_pointer_file,
-    set_dir_permissions_public, set_file_permissions_public, swap_feed_generation_pointers,
-    updates_feed_base_dir, vault::vault_zip_path,
+    cloud_feed_base_dir, ensure_safe_dir_tree, inspect_updates_feed_health, random_hex_id,
+    read_pointer_file, set_dir_permissions_public, set_file_permissions_public,
+    swap_feed_generation_pointers, updates_feed_base_dir, vault::vault_zip_path,
 };
 use crate::{
     auth::SessionContext,
@@ -317,7 +317,10 @@ pub async fn publish_signed_updates_feed(
     let site_root_clone = site_root.clone();
 
     let stage_res = tokio::task::spawn_blocking(move || -> ApiResult<()> {
-        ensure_safe_parent_dirs(&releases_dir_clone, &stage_dir)?;
+        ensure_safe_dir_tree(&site_root_clone, &stage_dir)?;
+        if let Some(updates_root) = feed_dir_clone.parent() {
+            set_dir_permissions_public(updates_root)?;
+        }
         set_dir_permissions_public(&feed_dir_clone)?;
         set_dir_permissions_public(&releases_dir_clone)?;
         set_dir_permissions_public(&stage_dir)?;
@@ -384,7 +387,7 @@ pub async fn publish_signed_updates_feed(
 
     rename(&stage_cleanup, &final_gen_dir).map_err(io_error)?;
     set_dir_permissions_public(&final_gen_dir)?;
-    swap_feed_generation_pointers(&feed_dir, &gen_id)?;
+    swap_feed_generation_pointers(&site_root, &feed_dir, &gen_id)?;
 
     publisher_state.max_updates_sequence = publisher_state
         .max_updates_sequence
@@ -441,7 +444,7 @@ pub async fn rollback_feed(
                     "Previous Cloud Library generation directory no longer exists.",
                 ));
             }
-            swap_feed_generation_pointers(&feed_dir, &prev)?;
+            swap_feed_generation_pointers(&site_root, &feed_dir, &prev)?;
             let _ = record_hub_activity(
                 &state.db,
                 actor,
