@@ -41,7 +41,7 @@ async fn updates_feed_ed25519_verification_tamper_rollback_expiry_and_core_notic
             "latest_version": "9.9.9",
             "released_at": "2026-12-06T00:00:00Z",
             "security_advisory": true,
-            "release_url": "https://github.com/thientran2359/opendash-cms/releases/tag/v9.9.9",
+            "release_url": "https://github.com/OpenDash-CMS/opendash-cms/releases/tag/v9.9.9",
             "changelog_highlights": ["Ed25519 feed verification", "Plugin DB backup before hot-swap"]
         },
         "packages": [

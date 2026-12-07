@@ -36,7 +36,7 @@ OpenDash áp dụng **quy trình 7 bước EGM Tinh gọn (Feature Worktree + Te
   - `1 Feature = 1 Worktree = 1 Branch (feat/<slug>) = 1 PR`.
   - **Mô hình 1 thư mục gốc `main` dùng chung (`Owner Directive 2026-11-30`):**
     - Tất cả agent trên cùng một máy dùng chung **1 thư mục repo gốc duy nhất**, luôn giữ sạch ở `main` cho Demo site (`dev.py` / [`docs/operations/live-main-demo.md`](docs/operations/live-main-demo.md)). **Cấm agent sửa code hoặc `git checkout`/`git switch` trực tiếp trong thư mục `main`.**
-    - Tạo worktree ở thư mục anh em bên ngoài (`../worktrees/<agent>-<slug>`) từ `origin/main` bằng:
+    - Tạo worktree ở thư mục anh em bên ngoài (`../worktrees/<agent>-<slug>` hoặc `../../worktrees/<agent>-<slug>` khi đặt trong `repos/`) từ `origin/main` bằng:
       `python3 cms/scripts/worktree.py create <slug> --agent <Agent>` *(tự chia sẻ `.cargo-target-<agent>` cho lane tuần tự, tự tách isolated khi agent đã có worktree đang mở; truyền `--isolated-target` để ép tách riêng).*
     - Khi chạy binary/server/E2E trong worktree dùng shared target cache: **bắt buộc** truyền `--site <dir>` hoặc `OPENDASH_SITE_ROOT=<dir>` với cổng động/riêng, không đụng cổng hay `database/`/`runtime/` của demo site ở `main`.
     - Sau khi merge ở Bước 7, dọn ngay bằng:

@@ -253,7 +253,7 @@ async fn scheduler_auto_updates_patch_skips_major_local_modified_and_safe_mode()
             "sequence": seq,
             "generated_at": now_iso,
             "expires_at": exp_iso,
-            "core": { "latest_version": "0.1.1", "security_advisory": false, "release_url": "https://github.com/thientran2359/opendash-cms/releases/tag/v0.1.1", "changelog_highlights": [] },
+            "core": { "latest_version": "0.1.1", "security_advisory": false, "release_url": "https://github.com/OpenDash-CMS/opendash-cms/releases/tag/v0.1.1", "changelog_highlights": [] },
             "packages": [
                 { "kind": "plugin", "package_id": "auto-plug", "slug": "auto-plug", "name": "Auto", "version": auto_ver, "download_url": auto_url, "zip_sha256": sha256_hex(auto_zip), "zip_size_bytes": auto_zip.len(), "content_digest": auto_dig },
                 { "kind": "plugin", "package_id": "major-plug", "slug": "major-plug", "name": "Major", "version": "2.0.0", "download_url": "packages/major-2.0.0.zip", "zip_sha256": sha256_hex(&maj_200), "zip_size_bytes": maj_200.len(), "content_digest": maj_200_dig },
