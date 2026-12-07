@@ -168,77 +168,84 @@ fn try_parse_package_zip(
     }
 
     let zip_sha256 = format!("{:x}", Sha256::digest(&raw_bytes));
-    let (kind, package_id, title, description, version, min_cms_version, runtime_kind, content_digest) =
-        if is_theme {
-            if zip_size_bytes > MAX_THEME_UPDATE_ZIP_BYTES {
-                return Err(ApiError(
-                    axum::http::StatusCode::PAYLOAD_TOO_LARGE,
-                    "Theme ZIP exceeds 64 MiB limit.".into(),
-                ));
-            }
-            let pkg = crate::theme::parse_theme_zip_detailed(&raw_bytes).map_err(|e| {
-                match e.into_v2_zip_error() {
-                    crate::package::V2ZipError::PayloadTooLarge(m) => {
-                        ApiError(axum::http::StatusCode::PAYLOAD_TOO_LARGE, m.into())
-                    }
-                    crate::package::V2ZipError::BadRequest(m) => ApiError::bad_request(m),
-                    crate::package::V2ZipError::SourceDiagnostic(m) => ApiError::bad_request(m),
+    let (
+        kind,
+        package_id,
+        title,
+        description,
+        version,
+        min_cms_version,
+        runtime_kind,
+        content_digest,
+    ) = if is_theme {
+        if zip_size_bytes > MAX_THEME_UPDATE_ZIP_BYTES {
+            return Err(ApiError(
+                axum::http::StatusCode::PAYLOAD_TOO_LARGE,
+                "Theme ZIP exceeds 64 MiB limit.".into(),
+            ));
+        }
+        let pkg = crate::theme::parse_theme_zip_detailed(&raw_bytes).map_err(|e| {
+            match e.into_v2_zip_error() {
+                crate::package::V2ZipError::PayloadTooLarge(m) => {
+                    ApiError(axum::http::StatusCode::PAYLOAD_TOO_LARGE, m.into())
                 }
-            })?;
-            let _semver = SemverVersion::parse(&pkg.manifest.version).map_err(|_| {
-                ApiError::unprocessable("Theme manifest version must be valid SemVer 2.0.0.")
-            })?;
-            let draft = theme_draft(&pkg, &pkg.manifest.theme_id, "zip")?;
-            (
-                OfficialPackageKind::Theme,
-                pkg.manifest.theme_id.clone(),
-                pkg.manifest.name.clone(),
-                pkg.manifest.description.clone(),
-                pkg.manifest.version.clone(),
-                None,
-                None,
-                draft.content_digest,
-            )
-        } else if is_plugin {
-            if zip_size_bytes > MAX_PLUGIN_UPDATE_ZIP_BYTES {
-                return Err(ApiError(
-                    axum::http::StatusCode::PAYLOAD_TOO_LARGE,
-                    "Plugin ZIP exceeds 5 MiB limit.".into(),
-                ));
+                crate::package::V2ZipError::BadRequest(m) => ApiError::bad_request(m),
+                crate::package::V2ZipError::SourceDiagnostic(m) => ApiError::bad_request(m),
             }
-            let pkg = crate::plugin::PluginPackage::from_zip_default_engine(&raw_bytes)
-                .map_err(ApiError::bad_request)?;
-            if pkg.manifest.manifest_schema != 4 {
-                return Err(ApiError::unprocessable(
-                    "Hub plugins must declare manifest_schema == 4.",
-                ));
-            }
-            let _semver = SemverVersion::parse(&pkg.manifest.version).map_err(|_| {
-                ApiError::unprocessable("Plugin manifest version must be valid SemVer 2.0.0.")
-            })?;
-            let runtime_kind = if !pkg.wasm_bytes.is_empty() && !pkg.manifest.actions.is_empty() {
-                "hybrid"
-            } else if !pkg.wasm_bytes.is_empty() {
-                "wasm"
-            } else {
-                "js"
-            };
-            let files = plugin_files(&pkg)?;
-            let draft = plugin_draft(&pkg, "zip", &pkg.manifest.id, &files)?;
-            (
-                OfficialPackageKind::Plugin,
-                pkg.manifest.id.clone(),
-                pkg.manifest.name.clone(),
-                (!pkg.manifest.description.trim().is_empty())
-                    .then(|| pkg.manifest.description.clone()),
-                pkg.manifest.version.clone(),
-                pkg.manifest.min_host_version.clone(),
-                Some(runtime_kind.to_owned()),
-                draft.content_digest,
-            )
+        })?;
+        let _semver = SemverVersion::parse(&pkg.manifest.version).map_err(|_| {
+            ApiError::unprocessable("Theme manifest version must be valid SemVer 2.0.0.")
+        })?;
+        let draft = theme_draft(&pkg, &pkg.manifest.theme_id, "zip")?;
+        (
+            OfficialPackageKind::Theme,
+            pkg.manifest.theme_id.clone(),
+            pkg.manifest.name.clone(),
+            pkg.manifest.description.clone(),
+            pkg.manifest.version.clone(),
+            None,
+            None,
+            draft.content_digest,
+        )
+    } else if is_plugin {
+        if zip_size_bytes > MAX_PLUGIN_UPDATE_ZIP_BYTES {
+            return Err(ApiError(
+                axum::http::StatusCode::PAYLOAD_TOO_LARGE,
+                "Plugin ZIP exceeds 5 MiB limit.".into(),
+            ));
+        }
+        let pkg = crate::plugin::PluginPackage::from_zip_default_engine(&raw_bytes)
+            .map_err(ApiError::bad_request)?;
+        if pkg.manifest.manifest_schema != 4 {
+            return Err(ApiError::unprocessable(
+                "Hub plugins must declare manifest_schema == 4.",
+            ));
+        }
+        let _semver = SemverVersion::parse(&pkg.manifest.version).map_err(|_| {
+            ApiError::unprocessable("Plugin manifest version must be valid SemVer 2.0.0.")
+        })?;
+        let runtime_kind = if !pkg.wasm_bytes.is_empty() && !pkg.manifest.actions.is_empty() {
+            "hybrid"
+        } else if !pkg.wasm_bytes.is_empty() {
+            "wasm"
         } else {
-            return Err(ApiError::bad_request("Unsupported package kind."));
+            "js"
         };
+        let files = plugin_files(&pkg)?;
+        let draft = plugin_draft(&pkg, "zip", &pkg.manifest.id, &files)?;
+        (
+            OfficialPackageKind::Plugin,
+            pkg.manifest.id.clone(),
+            pkg.manifest.name.clone(),
+            (!pkg.manifest.description.trim().is_empty()).then(|| pkg.manifest.description.clone()),
+            pkg.manifest.version.clone(),
+            pkg.manifest.min_host_version.clone(),
+            Some(runtime_kind.to_owned()),
+            draft.content_digest,
+        )
+    } else {
+        return Err(ApiError::bad_request("Unsupported package kind."));
+    };
 
     let vault = ensure_vault_dirs(site_root)?;
     let incoming_name = format!(".incoming-{}.zip", random_hex_id(8)?);

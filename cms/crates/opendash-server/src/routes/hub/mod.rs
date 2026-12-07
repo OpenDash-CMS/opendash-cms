@@ -75,7 +75,12 @@ pub(super) fn extract_zip_and_optional_kind(
         .and_then(|v| v.to_str().ok())
         .unwrap_or("")
         .trim();
-    let media_type = ct.split(';').next().unwrap_or("").trim().to_ascii_lowercase();
+    let media_type = ct
+        .split(';')
+        .next()
+        .unwrap_or("")
+        .trim()
+        .to_ascii_lowercase();
     if media_type != "multipart/form-data" {
         if raw_body.is_empty() {
             return Err(ApiError::bad_request("Missing ZIP payload."));

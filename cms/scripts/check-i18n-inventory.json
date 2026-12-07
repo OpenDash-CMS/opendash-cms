@@ -4790,10 +4790,10 @@
       "placeholder_policy": "No format placeholders."
     },
     {
-      "id": "f0631d95105eab5277401cc8",
+      "id": "5babe46b23cd9a307e717a92",
       "file": "cms/crates/opendash-engine/src/backup_worker/service/hub_collection.rs",
       "kind": "rust-error",
-      "source": "ApiError::conflict(\"Could not inspect Hub generation pointer.\"",
+      "source": "ApiError::conflict(\n                \"Could not inspect Hub generation pointer.\"",
       "message": "Could not inspect Hub generation pointer.",
       "consumer": "cms/crates/opendash-engine/src/backup_worker/service/hub_collection.rs:1",
       "disposition": "internal-only",
@@ -4982,10 +4982,10 @@
       "placeholder_policy": "No format placeholders."
     },
     {
-      "id": "9c36fb92c61276cf5023485e",
+      "id": "366c116608ecf2bb5d48c3f8",
       "file": "cms/crates/opendash-engine/src/backup_worker/service/hub_collection.rs",
       "kind": "rust-error",
-      "source": "ApiError::conflict(\"Symlink forbidden inside published feed.\"",
+      "source": "ApiError::conflict(\n                \"Symlink forbidden inside published feed.\"",
       "message": "Symlink forbidden inside published feed.",
       "consumer": "cms/crates/opendash-engine/src/backup_worker/service/hub_collection.rs:1",
       "disposition": "internal-only",
@@ -5142,10 +5142,10 @@
       "placeholder_policy": "No format placeholders."
     },
     {
-      "id": "ef18422ef59e8e016e34ee67",
+      "id": "01185c87c88d142859c6ac2e",
       "file": "cms/crates/opendash-engine/src/hub/cloud_import.rs",
       "kind": "rust-error",
-      "source": "ApiError::bad_request(\"Cloud ZIP entry count out of bounds.\"",
+      "source": "ApiError::bad_request(\n            \"Cloud ZIP entry count out of bounds.\"",
       "message": "Cloud ZIP entry count out of bounds.",
       "consumer": "cms/crates/opendash-engine/src/hub/cloud_import.rs:1",
       "disposition": "technical",
@@ -5590,10 +5590,10 @@
       "placeholder_policy": "No format placeholders."
     },
     {
-      "id": "5d2624ea026462ac4d90ef11",
+      "id": "fbfc803748aa298a3d66a26a",
       "file": "cms/crates/opendash-engine/src/hub/updates_feed.rs",
       "kind": "rust-error",
-      "source": "ApiError::unprocessable(\n            \"Feed validity exceeds 30 days.\"",
+      "source": "ApiError::unprocessable(\"Feed validity exceeds 30 days.\"",
       "message": "Feed validity exceeds 30 days.",
       "consumer": "cms/crates/opendash-engine/src/hub/updates_feed.rs:1",
       "disposition": "technical",
@@ -5718,10 +5718,10 @@
       "placeholder_policy": "No format placeholders."
     },
     {
-      "id": "077290e194052c44dd0d6447",
+      "id": "de282d99dbf712b027a99b26",
       "file": "cms/crates/opendash-engine/src/hub/updates_feed.rs",
       "kind": "rust-error",
-      "source": "ApiError::conflict(\"No previous Cloud Library generation is available for rollback.\"",
+      "source": "ApiError::conflict(\n                    \"No previous Cloud Library generation is available for rollback.\"",
       "message": "No previous Cloud Library generation is available for rollback.",
       "consumer": "cms/crates/opendash-engine/src/hub/updates_feed.rs:1",
       "disposition": "technical",
@@ -5958,10 +5958,10 @@
       "placeholder_policy": "No format placeholders."
     },
     {
-      "id": "0f7ca25e4e2ac68e99eed99c",
+      "id": "00fad21067b385fbd5ed745d",
       "file": "cms/crates/opendash-engine/src/hub/vault.rs",
       "kind": "rust-error",
-      "source": "ApiError::unprocessable(\n                    \"Hub plugins must declare manifest_schema == 4.\"",
+      "source": "ApiError::unprocessable(\n                \"Hub plugins must declare manifest_schema == 4.\"",
       "message": "Hub plugins must declare manifest_schema == 4.",
       "consumer": "cms/crates/opendash-engine/src/hub/vault.rs:1",
       "disposition": "technical",

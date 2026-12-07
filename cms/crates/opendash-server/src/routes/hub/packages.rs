@@ -52,8 +52,8 @@ pub async fn hub_packages_upload(
     }
     let (zip_bytes, form_kind) = extract_zip_and_optional_kind(&headers, &body)?;
     let kind_override = parse_kind_hint(form_kind.as_deref().or(query.kind.as_deref()))?;
-    let res = opendash_engine::hub::upload_package_zip(&state, &actor, kind_override, zip_bytes)
-        .await?;
+    let res =
+        opendash_engine::hub::upload_package_zip(&state, &actor, kind_override, zip_bytes).await?;
     Ok((no_store_headers(None), Json(res)).into_response())
 }
 

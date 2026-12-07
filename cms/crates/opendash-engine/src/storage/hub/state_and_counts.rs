@@ -9,9 +9,7 @@ use opendash_core::{
 use serde_json::Value;
 use sqlx::{Row as _, SqlitePool};
 
-use super::{
-    HubCoreReleaseFeedRow, HubPackageFeedRow, HubUpdatesFeedSnapshot,
-};
+use super::{HubCoreReleaseFeedRow, HubPackageFeedRow, HubUpdatesFeedSnapshot};
 use crate::{
     auth::SessionContext,
     error::{ApiError, ApiResult},
@@ -318,11 +316,7 @@ pub async fn load_published_updates_inputs(db: &SqlitePool) -> ApiResult<HubUpda
             .map(ToOwned::to_owned);
         let release_url = values
             .get("source_repo_url")
-            .and_then(|v| {
-                v.get("url")
-                    .and_then(Value::as_str)
-                    .or_else(|| v.as_str())
-            })
+            .and_then(|v| v.get("url").and_then(Value::as_str).or_else(|| v.as_str()))
             .map(str::trim)
             .filter(|s| !s.is_empty())
             .map(ToOwned::to_owned);

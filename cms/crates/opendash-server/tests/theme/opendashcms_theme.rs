@@ -300,22 +300,48 @@ async fn opendashcms_theme_install_activate_preserve_and_draft_isolation() {
     // Create taxonomy terms + published doc + draft canary + Hub CPTs (cloud_template, theme_package, plugin_package, core_release).
     let sec = admin.json_expect(reqwest::Method::POST, "/api/admin/taxonomy/terms", None, Some(json!({"kind": "doc_section", "name": "Getting Started", "slug": "getting-started", "locale": "en"})), StatusCode::CREATED).await;
     let sec_id = sec["id"].as_i64().unwrap();
-    let doc_token = admin.get("/api/admin/content-types/doc/entry-table").await["schema_token"].as_str().unwrap().to_owned();
+    let doc_token = admin.get("/api/admin/content-types/doc/entry-table").await["schema_token"]
+        .as_str()
+        .unwrap()
+        .to_owned();
     let pub_doc = admin.json_expect(reqwest::Method::POST, "/api/admin/content-types/doc/entries/composite", None, Some(json!({"expected_schema_token": doc_token, "locale": "en", "title": "Quickstart Guide", "slug": "quickstart", "publication_status": "draft", "term_ids": [sec_id], "values": {"body": "<h2>Install Binary</h2><p>Launch quickly.</p>", "badge": "START HERE", "doc_type": "tutorial", "reading_time": "4 min read"}})), StatusCode::CREATED).await;
     let pub_doc_id = pub_doc["entry"]["id"].as_i64().unwrap();
     let pub_doc_ver = pub_doc["entry"]["version"].as_i64().unwrap();
-    admin.json_expect(reqwest::Method::POST, &format!("/api/admin/content-types/doc/entries/{pub_doc_id}/publication"), Some(&format!("\"v{pub_doc_ver}\"")), Some(json!({"status": "published"})), StatusCode::OK).await;
+    admin
+        .json_expect(
+            reqwest::Method::POST,
+            &format!("/api/admin/content-types/doc/entries/{pub_doc_id}/publication"),
+            Some(&format!("\"v{pub_doc_ver}\"")),
+            Some(json!({"status": "published"})),
+            StatusCode::OK,
+        )
+        .await;
     admin.json_expect(reqwest::Method::POST, "/api/admin/content-types/doc/entries/composite", None, Some(json!({"expected_schema_token": doc_token, "locale": "en", "title": "Hidden Canary Doc", "slug": "draft-secret-doc", "publication_status": "draft", "values": {"body": "<p>CANARY_UNPUBLISHED_OPENDASHCMS_TOKEN</p>"}})), StatusCode::CREATED).await;
 
     let theme_cat = admin.json_expect(reqwest::Method::POST, "/api/admin/taxonomy/terms", None, Some(json!({"kind": "theme_category", "name": "Official", "slug": "official", "locale": "en"})), StatusCode::CREATED).await;
     let theme_cat_id = theme_cat["id"].as_i64().unwrap();
-    let theme_token = admin.get("/api/admin/content-types/theme_package/entry-table").await["schema_token"].as_str().unwrap().to_owned();
+    let theme_token = admin
+        .get("/api/admin/content-types/theme_package/entry-table")
+        .await["schema_token"]
+        .as_str()
+        .unwrap()
+        .to_owned();
     let theme_entry = admin.json_expect(reqwest::Method::POST, "/api/admin/content-types/theme_package/entries/composite", None, Some(json!({"expected_schema_token": theme_token, "locale": "en", "title": "Starter Theme Package", "slug": "demo-theme", "publication_status": "draft", "term_ids": [theme_cat_id], "values": {"body": "<p>Validated Theme Format V1 package</p>", "package_id": "demo-theme", "latest_version": "1.0.0", "security_advisory": false}})), StatusCode::CREATED).await;
     let theme_id = theme_entry["entry"]["id"].as_i64().unwrap();
     let theme_ver = theme_entry["entry"]["version"].as_i64().unwrap();
-    admin.json_expect(reqwest::Method::POST, &format!("/api/admin/content-types/theme_package/entries/{theme_id}/publication"), Some(&format!("\"v{theme_ver}\"")), Some(json!({"status": "published"})), StatusCode::OK).await;
+    admin
+        .json_expect(
+            reqwest::Method::POST,
+            &format!("/api/admin/content-types/theme_package/entries/{theme_id}/publication"),
+            Some(&format!("\"v{theme_ver}\"")),
+            Some(json!({"status": "published"})),
+            StatusCode::OK,
+        )
+        .await;
 
-    let rel_token = admin.get("/api/admin/content-types/core_release/entry-table").await["schema_token"]
+    let rel_token = admin
+        .get("/api/admin/content-types/core_release/entry-table")
+        .await["schema_token"]
         .as_str()
         .unwrap()
         .to_owned();

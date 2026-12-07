@@ -7,7 +7,9 @@ mod templates;
 
 use std::collections::BTreeMap;
 
-use opendash_core::{builder::BuilderDocument, cloud_library::CloudTemplateKind, updates::OfficialPackageKind};
+use opendash_core::{
+    builder::BuilderDocument, cloud_library::CloudTemplateKind, updates::OfficialPackageKind,
+};
 use serde_json::Value;
 
 pub use packages::*;

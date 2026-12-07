@@ -177,9 +177,8 @@ pub async fn upsert_uploaded_package_entry(
             values,
             term_ids: None,
         };
-        let rec =
-            crate::storage::entries::create_entry(db, actor, type_key, &schema, &entry_input)
-                .await?;
+        let rec = crate::storage::entries::create_entry(db, actor, type_key, &schema, &entry_input)
+            .await?;
         Ok(HubPackageUpsertOutcome {
             entry_id: rec.id,
             slug: rec.slug,

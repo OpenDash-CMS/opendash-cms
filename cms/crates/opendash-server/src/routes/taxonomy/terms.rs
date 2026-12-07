@@ -335,12 +335,8 @@ pub async fn taxonomy_delete(
     let version = expected_version(&headers)?;
     let prior = taxonomy::get_term(&db, id).await?;
     taxonomy::delete_term(&db, &actor, id, version).await?;
-    if prior.is_some_and(|t| {
-        matches!(
-            t.kind.as_str(),
-            "template_category" | "template_collection"
-        )
-    }) {
+    if prior.is_some_and(|t| matches!(t.kind.as_str(), "template_category" | "template_collection"))
+    {
         hooks.notify_cloud_feed_dirty();
     }
     Ok((

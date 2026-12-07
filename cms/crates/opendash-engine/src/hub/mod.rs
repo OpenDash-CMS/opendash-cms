@@ -291,16 +291,15 @@ pub async fn get_hub_status(state: &AppState) -> ApiResult<HubStatusResponse> {
     let last_updates_published_at = publisher_state.last_updates_published_at.clone();
     let max_seq = publisher_state.max_updates_sequence;
 
-    let (cloud_feed, updates_feed, vault_stats) =
-        tokio::task::spawn_blocking(move || {
-            let cloud = inspect_cloud_feed_health(&site_root, last_cloud_sync_at);
-            let (updates, live_index) =
-                inspect_updates_feed_health(&site_root, last_updates_published_at, max_seq);
-            let vault = vault::inspect_vault_stats(&site_root, &referenced_zips, live_index.as_ref());
-            (cloud, updates, vault)
-        })
-        .await
-        .map_err(|_| crate::error::ApiError::internal("Failed to inspect Hub status."))?;
+    let (cloud_feed, updates_feed, vault_stats) = tokio::task::spawn_blocking(move || {
+        let cloud = inspect_cloud_feed_health(&site_root, last_cloud_sync_at);
+        let (updates, live_index) =
+            inspect_updates_feed_health(&site_root, last_updates_published_at, max_seq);
+        let vault = vault::inspect_vault_stats(&site_root, &referenced_zips, live_index.as_ref());
+        (cloud, updates, vault)
+    })
+    .await
+    .map_err(|_| crate::error::ApiError::internal("Failed to inspect Hub status."))?;
 
     Ok(HubStatusResponse {
         hub_mode_enabled,

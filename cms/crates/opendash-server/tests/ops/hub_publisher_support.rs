@@ -187,7 +187,12 @@ pub fn package_dir_zip(dir: &Path) -> Vec<u8> {
             if p.is_dir() {
                 walk(base, &p, out);
             } else {
-                let rel = p.strip_prefix(base).unwrap().to_str().unwrap().replace('\\', "/");
+                let rel = p
+                    .strip_prefix(base)
+                    .unwrap()
+                    .to_str()
+                    .unwrap()
+                    .replace('\\', "/");
                 out.insert(rel, fs::read(&p).unwrap());
             }
         }
@@ -197,8 +202,8 @@ pub fn package_dir_zip(dir: &Path) -> Vec<u8> {
 }
 
 pub async fn activate_opendashcms_theme(srv: &ServerGuard) {
-    let theme_dir = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("../../examples/themes/opendashcms-theme");
+    let theme_dir =
+        PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../examples/themes/opendashcms-theme");
     let zip_bytes = package_dir_zip(&theme_dir);
     let inst = srv
         .client
@@ -301,16 +306,30 @@ pub fn build_cloud_template_pkg_zip(slug: &str, title: &str) -> Vec<u8> {
         }
     });
     let mut files = BTreeMap::new();
-    files.insert("package.json".into(), serde_json::to_vec_pretty(&pkg).unwrap());
+    files.insert(
+        "package.json".into(),
+        serde_json::to_vec_pretty(&pkg).unwrap(),
+    );
     build_zip(&files)
 }
 
 pub fn cli_keygen(dir: &Path) -> (PathBuf, String) {
     let out = Command::new(env!("CARGO_BIN_EXE_opendash"))
-        .args(["updates", "keygen", "--out-dir", dir.to_str().unwrap(), "--force", "--json"])
+        .args([
+            "updates",
+            "keygen",
+            "--out-dir",
+            dir.to_str().unwrap(),
+            "--force",
+            "--json",
+        ])
         .output()
         .unwrap();
-    assert!(out.status.success(), "keygen failed: {}", String::from_utf8_lossy(&out.stderr));
+    assert!(
+        out.status.success(),
+        "keygen failed: {}",
+        String::from_utf8_lossy(&out.stderr)
+    );
     let v: Value = serde_json::from_slice(&out.stdout).unwrap();
     (
         PathBuf::from(v["private_key_path"].as_str().unwrap()),
@@ -340,7 +359,11 @@ pub fn cli_sign_index(dir: &Path, raw_index_json: &str, key_file: &Path, base_ur
         ])
         .output()
         .unwrap();
-    assert!(out.status.success(), "sign-index failed: {}", String::from_utf8_lossy(&out.stderr));
+    assert!(
+        out.status.success(),
+        "sign-index failed: {}",
+        String::from_utf8_lossy(&out.stderr)
+    );
     serde_json::from_slice(&fs::read(&sig_path).unwrap()).unwrap()
 }
 
@@ -355,7 +378,10 @@ pub async fn poll_op_job(srv: &ServerGuard, job_id: &str) -> Value {
             .unwrap();
         assert_eq!(resp.status(), StatusCode::OK);
         let job: Value = resp.json().await.map(current::normalize).unwrap();
-        if matches!(job["state"].as_str(), Some("succeeded" | "failed" | "canceled")) {
+        if matches!(
+            job["state"].as_str(),
+            Some("succeeded" | "failed" | "canceled")
+        ) {
             return job;
         }
         tokio::time::sleep(Duration::from_millis(50)).await;
@@ -364,12 +390,15 @@ pub async fn poll_op_job(srv: &ServerGuard, job_id: &str) -> Value {
 }
 
 pub fn decrypt_backup_manifest(age_bytes: &[u8], passphrase: &str) -> BackupManifestV1 {
-    let age::Decryptor::Passphrase(mut dec) = age::Decryptor::new(Cursor::new(age_bytes)).unwrap() else {
+    let age::Decryptor::Passphrase(mut dec) = age::Decryptor::new(Cursor::new(age_bytes)).unwrap()
+    else {
         panic!("expected passphrase decryptor");
     };
     let mut id = age::scrypt::Identity::new(SecretString::from(passphrase.to_owned()));
     id.set_max_work_factor(16);
-    let mut reader = dec.decrypt(std::iter::once(&id as &dyn age::Identity)).unwrap();
+    let mut reader = dec
+        .decrypt(std::iter::once(&id as &dyn age::Identity))
+        .unwrap();
     let mut zip_bytes = Vec::new();
     reader.read_to_end(&mut zip_bytes).unwrap();
     let mut archive = zip::ZipArchive::new(Cursor::new(zip_bytes)).unwrap();

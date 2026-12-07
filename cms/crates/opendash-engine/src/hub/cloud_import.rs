@@ -75,7 +75,9 @@ fn parse_cloud_import_zip(raw_zip: &[u8]) -> ApiResult<ParsedImportCloudZip> {
     let mut archive = zip::ZipArchive::new(std::io::Cursor::new(raw_zip))
         .map_err(|_| ApiError::bad_request("Invalid Cloud ZIP archive."))?;
     if archive.is_empty() || archive.len() > MAX_CLOUD_IMPORT_ZIP_ENTRIES {
-        return Err(ApiError::bad_request("Cloud ZIP entry count out of bounds."));
+        return Err(ApiError::bad_request(
+            "Cloud ZIP entry count out of bounds.",
+        ));
     }
 
     let mut files: BTreeMap<String, Vec<u8>> = BTreeMap::new();
@@ -91,19 +93,27 @@ fn parse_cloud_import_zip(raw_zip: &[u8]) -> ApiResult<ParsedImportCloudZip> {
         let entry_name = entry
             .name()
             .map_err(|_| ApiError::bad_request("Cloud ZIP contains non-UTF-8 entry name."))?;
-        let raw_name = entry_name.strip_prefix("./").unwrap_or(&entry_name).to_owned();
+        let raw_name = entry_name
+            .strip_prefix("./")
+            .unwrap_or(&entry_name)
+            .to_owned();
         if raw_name.is_empty()
             || raw_name.starts_with('/')
             || raw_name.contains('\\')
             || raw_name.contains('\0')
-            || raw_name.split('/').any(|seg| seg.is_empty() || seg == "." || seg == "..")
+            || raw_name
+                .split('/')
+                .any(|seg| seg.is_empty() || seg == "." || seg == "..")
         {
             return Err(ApiError::bad_request("Unsafe path in Cloud ZIP."));
         }
         if !seen_lower.insert(raw_name.to_ascii_lowercase()) {
             return Err(ApiError::bad_request("Duplicate entry path in Cloud ZIP."));
         }
-        if entry.unix_mode().is_some_and(|m| (m & 0o170000) == 0o120000) {
+        if entry
+            .unix_mode()
+            .is_some_and(|m| (m & 0o170000) == 0o120000)
+        {
             return Err(ApiError::bad_request("Symlinks forbidden in Cloud ZIP."));
         }
         let cap = if raw_name.ends_with(".json") {
@@ -155,7 +165,9 @@ fn parse_cloud_import_zip(raw_zip: &[u8]) -> ApiResult<ParsedImportCloudZip> {
         let rel = asset.url.strip_prefix("./").unwrap_or(&asset.url);
         let bytes = files
             .get(rel)
-            .ok_or_else(|| ApiError::unprocessable(format!("Missing asset bytes for '{}'.", asset.url)))?
+            .ok_or_else(|| {
+                ApiError::unprocessable(format!("Missing asset bytes for '{}'.", asset.url))
+            })?
             .clone();
         if bytes.is_empty() || bytes.len() > MAX_MEDIA_BYTES {
             return Err(ApiError::unprocessable("Asset file exceeds 8 MiB limit."));

@@ -49,7 +49,10 @@ async fn upload_zip(srv: &ServerGuard, path: &str, bytes: Vec<u8>) -> (StatusCod
 async fn publish_entry(srv: &ServerGuard, type_key: &str, id: i64) {
     let got: Value = srv
         .client
-        .get(format!("{}/api/admin/content-types/{type_key}/entries/{id}", srv.origin))
+        .get(format!(
+            "{}/api/admin/content-types/{type_key}/entries/{id}",
+            srv.origin
+        ))
         .header(header::COOKIE, &srv.cookie)
         .send()
         .await
@@ -60,7 +63,10 @@ async fn publish_entry(srv: &ServerGuard, type_key: &str, id: i64) {
     let ver = got["version"].as_i64().unwrap();
     let res = srv
         .client
-        .post(format!("{}/api/admin/content-types/{type_key}/entries/{id}/publication", srv.origin))
+        .post(format!(
+            "{}/api/admin/content-types/{type_key}/entries/{id}/publication",
+            srv.origin
+        ))
         .header(header::COOKIE, &srv.cookie)
         .header(header::ORIGIN, &srv.origin)
         .header("X-CSRF-Token", &srv.csrf)
@@ -123,17 +129,21 @@ async fn normal_site_isolates_hub_endpoints_and_backups() {
     assert_eq!(job["state"], "succeeded");
     let dl = srv
         .client
-        .get(format!("{}/api/admin/operations/backups/{}/file", srv.origin, b_norm["id"].as_str().unwrap()))
+        .get(format!(
+            "{}/api/admin/operations/backups/{}/file",
+            srv.origin,
+            b_norm["id"].as_str().unwrap()
+        ))
         .header(header::COOKIE, &srv.cookie)
         .send()
         .await
         .unwrap();
     let manifest = decrypt_backup_manifest(&dl.bytes().await.unwrap(), pass);
     assert!(
-        manifest
-            .files
-            .iter()
-            .all(|f| !matches!(f.kind, BackupFileKind::HubVaultFile | BackupFileKind::PublishedFeedFile)),
+        manifest.files.iter().all(|f| !matches!(
+            f.kind,
+            BackupFileKind::HubVaultFile | BackupFileKind::PublishedFeedFile
+        )),
         "normal site backup must emit zero Hub entries"
     );
 
@@ -147,7 +157,10 @@ async fn normal_site_isolates_hub_endpoints_and_backups() {
     assert_eq!(
         srv_disabled
             .client
-            .get(format!("{}/cloud-library/v1/index.json", srv_disabled.origin))
+            .get(format!(
+                "{}/cloud-library/v1/index.json",
+                srv_disabled.origin
+            ))
             .send()
             .await
             .unwrap()
@@ -220,15 +233,32 @@ async fn hub_vault_rollover_gc_cloud_rollback_updates_signing_and_backup_restore
     publish_entry(&srv, "plugin_package", upp["entry_id"].as_i64().unwrap()).await;
 
     // Plant unreferenced orphan vault zip -> vault/gc removes only orphan, preserves v1.0.0 history & v1.1.0.
-    let orphan_path = site_tmp.0.join(format!("hub-vault/packages/themes/{}.zip", "a".repeat(64)));
+    let orphan_path = site_tmp
+        .0
+        .join(format!("hub-vault/packages/themes/{}.zip", "a".repeat(64)));
     fs::write(&orphan_path, b"not-referenced").unwrap();
     let (gc_code, gc_res) = post_json(&srv, "/api/admin/hub/vault/gc", json!({})).await;
     assert_eq!(gc_code, StatusCode::OK);
     assert_eq!(gc_res["removed_vault_zips"], 1);
     assert!(!orphan_path.exists());
-    assert!(site_tmp.0.join(format!("hub-vault/packages/themes/{theme_sha1}.zip")).is_file());
-    assert!(site_tmp.0.join(format!("hub-vault/packages/themes/{theme_sha2}.zip")).is_file());
-    assert!(site_tmp.0.join(format!("hub-vault/packages/plugins/{plug_sha}.zip")).is_file());
+    assert!(
+        site_tmp
+            .0
+            .join(format!("hub-vault/packages/themes/{theme_sha1}.zip"))
+            .is_file()
+    );
+    assert!(
+        site_tmp
+            .0
+            .join(format!("hub-vault/packages/themes/{theme_sha2}.zip"))
+            .is_file()
+    );
+    assert!(
+        site_tmp
+            .0
+            .join(format!("hub-vault/packages/plugins/{plug_sha}.zip"))
+            .is_file()
+    );
 
     // 2. Cloud Template import-zip + publish + sync + generation rollback.
     let (tc_code, _terms) = post_json(
@@ -261,7 +291,12 @@ async fn hub_vault_rollover_gc_cloud_rollback_updates_signing_and_backup_restore
     let (_, sync2) = post_json(&srv, "/api/admin/hub/templates/sync", json!({})).await;
     assert_eq!(sync2["published_count"], 2);
 
-    let (c_rb_code, c_rb) = post_json(&srv, "/api/admin/hub/updates/rollback", json!({ "feed": "cloud_library" })).await;
+    let (c_rb_code, c_rb) = post_json(
+        &srv,
+        "/api/admin/hub/updates/rollback",
+        json!({ "feed": "cloud_library" }),
+    )
+    .await;
     assert_eq!(c_rb_code, StatusCode::OK);
     assert_eq!(c_rb["active_generation"], gen1);
     let idx_after_cloud_rb: Value = srv
@@ -279,7 +314,10 @@ async fn hub_vault_rollover_gc_cloud_rollback_updates_signing_and_backup_restore
     // 3. Publish core_release -> updates/prepare -> sign -> publish -> monotonic replay guard -> rollback candidate.
     let rel_token = srv
         .client
-        .get(format!("{}/api/admin/content-types/core_release/entry-table", srv.origin))
+        .get(format!(
+            "{}/api/admin/content-types/core_release/entry-table",
+            srv.origin
+        ))
         .header(header::COOKIE, &srv.cookie)
         .send()
         .await
@@ -311,7 +349,12 @@ async fn hub_vault_rollover_gc_cloud_rollback_updates_signing_and_backup_restore
     assert_eq!(cr_code, StatusCode::CREATED);
     publish_entry(&srv, "core_release", cr["entry"]["id"].as_i64().unwrap()).await;
 
-    let (prep_code, prep) = post_json(&srv, "/api/admin/hub/updates/prepare", json!({ "expires_days": 14 })).await;
+    let (prep_code, prep) = post_json(
+        &srv,
+        "/api/admin/hub/updates/prepare",
+        json!({ "expires_days": 14 }),
+    )
+    .await;
     assert_eq!(prep_code, StatusCode::OK, "prepare: {prep}");
     assert_eq!(prep["sequence"], 1);
     let raw_idx = prep["raw_index_json"].as_str().unwrap().to_owned();
@@ -349,7 +392,10 @@ async fn hub_vault_rollover_gc_cloud_rollback_updates_signing_and_backup_restore
     assert_eq!(live_idx["core"]["latest_version"], "0.2.1");
     let pkg_dl = srv
         .client
-        .get(format!("{}/updates/v1/packages/themes/hub-sample-theme-1.1.0.zip", srv.origin))
+        .get(format!(
+            "{}/updates/v1/packages/themes/hub-sample-theme-1.1.0.zip",
+            srv.origin
+        ))
         .send()
         .await
         .unwrap();
@@ -357,7 +403,12 @@ async fn hub_vault_rollover_gc_cloud_rollback_updates_signing_and_backup_restore
     assert_eq!(sha256_hex(&pkg_dl.bytes().await.unwrap()), theme_sha2);
 
     // Prepare seq #2 and publish, then rollback returns candidate at seq #3.
-    let (_, prep2) = post_json(&srv, "/api/admin/hub/updates/prepare", json!({ "expires_days": 14 })).await;
+    let (_, prep2) = post_json(
+        &srv,
+        "/api/admin/hub/updates/prepare",
+        json!({ "expires_days": 14 }),
+    )
+    .await;
     assert_eq!(prep2["sequence"], 2);
     let raw2 = prep2["raw_index_json"].as_str().unwrap();
     let sig2 = cli_sign_index(&key_tmp.0, raw2, &pk8_path, &feed_base);
@@ -369,7 +420,12 @@ async fn hub_vault_rollover_gc_cloud_rollback_updates_signing_and_backup_restore
     .await;
     assert_eq!(p2_code, StatusCode::OK);
 
-    let (u_rb_code, u_rb) = post_json(&srv, "/api/admin/hub/updates/rollback", json!({ "feed": "updates" })).await;
+    let (u_rb_code, u_rb) = post_json(
+        &srv,
+        "/api/admin/hub/updates/rollback",
+        json!({ "feed": "updates" }),
+    )
+    .await;
     assert_eq!(u_rb_code, StatusCode::OK);
     assert_eq!(u_rb["mode"], "prepared_candidate");
     assert_eq!(u_rb["candidate"]["sequence"], 3);
@@ -388,7 +444,11 @@ async fn hub_vault_rollover_gc_cloud_rollback_updates_signing_and_backup_restore
     assert_eq!(bk_job["state"], "succeeded");
     let age_bytes = srv
         .client
-        .get(format!("{}/api/admin/operations/backups/{}/file", srv.origin, bk_norm["id"].as_str().unwrap()))
+        .get(format!(
+            "{}/api/admin/operations/backups/{}/file",
+            srv.origin,
+            bk_norm["id"].as_str().unwrap()
+        ))
         .header(header::COOKIE, &srv.cookie)
         .send()
         .await
@@ -398,12 +458,25 @@ async fn hub_vault_rollover_gc_cloud_rollback_updates_signing_and_backup_restore
         .unwrap()
         .to_vec();
     let manifest = decrypt_backup_manifest(&age_bytes, pass);
-    assert!(manifest.files.iter().any(|f| f.kind == BackupFileKind::HubVaultFile));
-    assert!(manifest.files.iter().any(|f| f.kind == BackupFileKind::PublishedFeedFile));
+    assert!(
+        manifest
+            .files
+            .iter()
+            .any(|f| f.kind == BackupFileKind::HubVaultFile)
+    );
+    assert!(
+        manifest
+            .files
+            .iter()
+            .any(|f| f.kind == BackupFileKind::PublishedFeedFile)
+    );
 
     let up_rest = srv
         .client
-        .post(format!("{}/api/admin/operations/restore-uploads", srv.origin))
+        .post(format!(
+            "{}/api/admin/operations/restore-uploads",
+            srv.origin
+        ))
         .header(header::COOKIE, &srv.cookie)
         .header(header::ORIGIN, &srv.origin)
         .header("X-CSRF-Token", &srv.csrf)
@@ -444,7 +517,10 @@ async fn hub_vault_rollover_gc_cloud_rollback_updates_signing_and_backup_restore
     assert_eq!(
         restored
             .client
-            .get(format!("{}/updates/v1/packages/themes/hub-sample-theme-1.1.0.zip", restored.origin))
+            .get(format!(
+                "{}/updates/v1/packages/themes/hub-sample-theme-1.1.0.zip",
+                restored.origin
+            ))
             .send()
             .await
             .unwrap()

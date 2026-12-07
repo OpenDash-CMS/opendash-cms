@@ -31,8 +31,7 @@ pub async fn hub_updates_prepare(
         serde_json::from_slice(&body)
             .map_err(|_| ApiError::bad_request("Invalid JSON for prepare request."))?
     };
-    let prepared =
-        opendash_engine::hub::prepare_updates_feed(&state, input.expires_days).await?;
+    let prepared = opendash_engine::hub::prepare_updates_feed(&state, input.expires_days).await?;
     Ok((no_store_headers(None), Json(prepared)).into_response())
 }
 

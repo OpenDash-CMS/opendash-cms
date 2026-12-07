@@ -1,7 +1,4 @@
-use std::{
-    fs,
-    path::Path,
-};
+use std::{fs, path::Path};
 
 use opendash_core::{
     hub::{
@@ -99,9 +96,7 @@ pub async fn prepare_updates_feed(
         let Ok(ver) = SemverVersion::parse(&core.version) else {
             continue;
         };
-        let replace = best_core
-            .as_ref()
-            .is_none_or(|(best_v, _)| ver > *best_v);
+        let replace = best_core.as_ref().is_none_or(|(best_v, _)| ver > *best_v);
         if replace {
             best_core = Some((
                 ver,
@@ -300,9 +295,7 @@ pub async fn publish_signed_updates_feed(
         ));
     }
     if expires_ts.as_second() - generated_ts.as_second() > MAX_FEED_LIFETIME_SECS {
-        return Err(ApiError::unprocessable(
-            "Feed validity exceeds 30 days.",
-        ));
+        return Err(ApiError::unprocessable("Feed validity exceeds 30 days."));
     }
 
     let gen_id = format!("seq-{}", verified_index.sequence);
@@ -340,12 +333,8 @@ pub async fn publish_signed_updates_feed(
         set_file_permissions_public(&sig_dest)?;
 
         for pkg in &pkgs {
-            let (_rel_expected, expected_url) = package_download_rel_and_url(
-                &base_url,
-                pkg.kind,
-                &pkg.package_id,
-                &pkg.version,
-            );
+            let (_rel_expected, expected_url) =
+                package_download_rel_and_url(&base_url, pkg.kind, &pkg.package_id, &pkg.version);
             if pkg.download_url != expected_url {
                 return Err(ApiError::unprocessable(format!(
                     "Package '{}' download_url mismatch.",
@@ -377,12 +366,8 @@ pub async fn publish_signed_updates_feed(
                     pkg.package_id
                 )));
             }
-            let (rel, _) = package_download_rel_and_url(
-                &base_url,
-                pkg.kind,
-                &pkg.package_id,
-                &pkg.version,
-            );
+            let (rel, _) =
+                package_download_rel_and_url(&base_url, pkg.kind, &pkg.package_id, &pkg.version);
             link_or_copy_public_zip(&src_zip, &stage_dir.join(&rel), &stage_dir)?;
         }
 
@@ -401,8 +386,9 @@ pub async fn publish_signed_updates_feed(
     set_dir_permissions_public(&final_gen_dir)?;
     swap_feed_generation_pointers(&feed_dir, &gen_id)?;
 
-    publisher_state.max_updates_sequence =
-        publisher_state.max_updates_sequence.max(verified_index.sequence);
+    publisher_state.max_updates_sequence = publisher_state
+        .max_updates_sequence
+        .max(verified_index.sequence);
     publisher_state.last_updates_published_at = Some(verified_index.generated_at.clone());
     publisher_state.last_updates_key_id = Some(key_id.clone());
     publisher_state.last_updates_expires_at = Some(verified_index.expires_at.clone());
@@ -445,7 +431,9 @@ pub async fn rollback_feed(
         "cloud_library" | "cloud-library" => {
             let feed_dir = cloud_feed_base_dir(&site_root);
             let prev = read_pointer_file(&feed_dir, HUB_PREV_POINTER_FILE).ok_or_else(|| {
-                ApiError::conflict("No previous Cloud Library generation is available for rollback.")
+                ApiError::conflict(
+                    "No previous Cloud Library generation is available for rollback.",
+                )
             })?;
             let prev_dir = feed_dir.join(HUB_RELEASES_DIR).join(&prev);
             if !prev_dir.is_dir() {
@@ -474,7 +462,10 @@ pub async fn rollback_feed(
             let prev = read_pointer_file(&feed_dir, HUB_PREV_POINTER_FILE).ok_or_else(|| {
                 ApiError::conflict("No previous Updates Feed generation is available for rollback.")
             })?;
-            let prev_idx_path = feed_dir.join(HUB_RELEASES_DIR).join(&prev).join("index.json");
+            let prev_idx_path = feed_dir
+                .join(HUB_RELEASES_DIR)
+                .join(&prev)
+                .join("index.json");
             let bytes = fs::read(&prev_idx_path).map_err(|_| {
                 ApiError::conflict("Previous Updates Feed index.json could not be read.")
             })?;
@@ -520,9 +511,13 @@ pub async fn rollback_feed(
                     fs::copy(&fallback_zip, &vault_path).map_err(io_error)?;
                     set_file_permissions_public(&vault_path)?;
                 }
-                pkg.download_url =
-                    package_download_rel_and_url(&base_url, pkg.kind, &pkg.package_id, &pkg.version)
-                        .1;
+                pkg.download_url = package_download_rel_and_url(
+                    &base_url,
+                    pkg.kind,
+                    &pkg.package_id,
+                    &pkg.version,
+                )
+                .1;
             }
 
             let now_secs = jiff::Timestamp::now().as_second();

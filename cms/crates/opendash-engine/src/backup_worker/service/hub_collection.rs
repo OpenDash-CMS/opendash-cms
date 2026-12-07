@@ -12,7 +12,11 @@ fn read_generation_pointer(path: &Path) -> ApiResult<Option<String>> {
     let meta = match fs::symlink_metadata(path) {
         Ok(m) => m,
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(None),
-        Err(_) => return Err(ApiError::conflict("Could not inspect Hub generation pointer.")),
+        Err(_) => {
+            return Err(ApiError::conflict(
+                "Could not inspect Hub generation pointer.",
+            ));
+        }
     };
     ensure_no_reparse_or_symlink(path)?;
     if meta.file_type().is_symlink() || !meta.is_file() || meta.len() > 64 {
@@ -27,7 +31,10 @@ fn read_generation_pointer(path: &Path) -> ApiResult<Option<String>> {
     Ok(Some(trimmed.to_owned()))
 }
 
-fn collect_vault_packages(paths: &crate::paths::SitePaths, out: &mut Vec<PlannedCopy>) -> ApiResult<()> {
+fn collect_vault_packages(
+    paths: &crate::paths::SitePaths,
+    out: &mut Vec<PlannedCopy>,
+) -> ApiResult<()> {
     let pkg_root = paths
         .site_root()
         .join(HUB_PACKAGE_VAULT_DIR)
@@ -51,8 +58,7 @@ fn collect_vault_packages(paths: &crate::paths::SitePaths, out: &mut Vec<Planned
         let rd = fs::read_dir(&dir)
             .map_err(|_| ApiError::conflict("Could not list hub-vault package files."))?;
         for entry in rd {
-            let entry =
-                entry.map_err(|_| ApiError::conflict("Error reading hub-vault entry."))?;
+            let entry = entry.map_err(|_| ApiError::conflict("Error reading hub-vault entry."))?;
             let fname = entry.file_name().to_string_lossy().to_string();
             if fname.starts_with('.') {
                 continue;
@@ -102,15 +108,12 @@ fn collect_feed_tree_skipping_temp(
         let meta = fs::symlink_metadata(&path)
             .map_err(|_| ApiError::conflict("Could not stat feed entry."))?;
         if meta.file_type().is_symlink() {
-            return Err(ApiError::conflict("Symlink forbidden inside published feed."));
+            return Err(ApiError::conflict(
+                "Symlink forbidden inside published feed.",
+            ));
         }
         if meta.is_dir() {
-            if skip_top_dirs
-                && matches!(
-                    fname.as_str(),
-                    HUB_RELEASES_DIR | "v1.prev"
-                )
-            {
+            if skip_top_dirs && matches!(fname.as_str(), HUB_RELEASES_DIR | "v1.prev") {
                 continue;
             }
             let next_prefix = format!("{prefix}/{fname}");

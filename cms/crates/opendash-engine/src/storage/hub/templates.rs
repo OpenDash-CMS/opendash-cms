@@ -208,8 +208,14 @@ pub async fn upsert_imported_cloud_template_draft(
     let default_locale = crate::storage::settings::get_default_locale_code(db).await?;
 
     let mut term_ids = Vec::new();
-    if let Some(cat_id) =
-        ensure_hub_term_id(db, actor, "template_category", &default_locale, &input.category).await?
+    if let Some(cat_id) = ensure_hub_term_id(
+        db,
+        actor,
+        "template_category",
+        &default_locale,
+        &input.category,
+    )
+    .await?
     {
         term_ids.push(cat_id);
     }

@@ -265,8 +265,7 @@ pub async fn auth_me(
     let mut user = session.user;
     user.hub_mode_enabled = hub_mode_enabled;
     Ok(Json(AuthResponse {
-        unfiltered_html_enabled: html_policy
-            .allows_admin_role(user.role == auth::Role::Admin),
+        unfiltered_html_enabled: html_policy.allows_admin_role(user.role == auth::Role::Admin),
         unfiltered_html_policy: html_policy,
         totp_setup_required: session.mfa_setup_only,
         mfa_required: false,

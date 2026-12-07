@@ -12,10 +12,7 @@ use crate::{
     routes::settings::no_store_headers,
 };
 
-pub async fn hub_status(
-    State(state): State<AppState>,
-    headers: HeaderMap,
-) -> ApiResult<Response> {
+pub async fn hub_status(State(state): State<AppState>, headers: HeaderMap) -> ApiResult<Response> {
     if !opendash_engine::hub::is_hub_mode_enabled(&state).await? {
         return Err(ApiError::not_found(
             "Hub Publisher is not enabled on this site.",

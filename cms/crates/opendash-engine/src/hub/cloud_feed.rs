@@ -29,11 +29,13 @@ use super::{
 use crate::{
     error::{ApiError, ApiResult},
     media::MAX_MEDIA_BYTES,
-    package_fs::{ensure_safe_parent_dirs, io_error, rename, sync_directory_chain, write_file_atomic},
+    package_fs::{
+        ensure_safe_parent_dirs, io_error, rename, sync_directory_chain, write_file_atomic,
+    },
     state::AppState,
     storage::hub::{
-        find_active_image_by_id, load_hub_publisher_state,
-        load_published_cloud_templates_for_feed, save_hub_publisher_state,
+        find_active_image_by_id, load_hub_publisher_state, load_published_cloud_templates_for_feed,
+        save_hub_publisher_state,
     },
 };
 
@@ -166,7 +168,10 @@ pub async fn sync_cloud_feed_from_db(state: &AppState) -> ApiResult<HubCloudSync
             .and_then(Value::as_str)
             .unwrap_or_default();
         if raw_body.trim().is_empty() {
-            push_warn(&mut warnings, "Template has empty Studio Builder document.".to_owned());
+            push_warn(
+                &mut warnings,
+                "Template has empty Studio Builder document.".to_owned(),
+            );
             continue;
         }
         let parsed = match parse_blocks_to_builder_document(raw_body) {
@@ -192,7 +197,10 @@ pub async fn sync_cloud_feed_from_db(state: &AppState) -> ApiResult<HubCloudSync
         ) {
             Ok(v) => v,
             Err(err) => {
-                push_warn(&mut warnings, format!("Non-portable blocks or media: {err}"));
+                push_warn(
+                    &mut warnings,
+                    format!("Non-portable blocks or media: {err}"),
+                );
                 continue;
             }
         };
@@ -342,7 +350,10 @@ pub async fn sync_cloud_feed_from_db(state: &AppState) -> ApiResult<HubCloudSync
         let mut pkg_bytes = serde_json::to_vec_pretty(&package)?;
         pkg_bytes.push(b'\n');
         if pkg_bytes.len() > MAX_CLOUD_ITEM_BYTES {
-            push_warn(&mut warnings, "Serialized item JSON exceeds 2 MiB.".to_owned());
+            push_warn(
+                &mut warnings,
+                "Serialized item JSON exceeds 2 MiB.".to_owned(),
+            );
             continue;
         }
         let item_sha = format!("{:x}", Sha256::digest(&pkg_bytes));
@@ -350,7 +361,11 @@ pub async fn sync_cloud_feed_from_db(state: &AppState) -> ApiResult<HubCloudSync
 
         let mut block_count = 0u16;
         let mut required_blocks = BTreeSet::new();
-        collect_block_stats_recursive(&package.document.blocks, &mut block_count, &mut required_blocks);
+        collect_block_stats_recursive(
+            &package.document.blocks,
+            &mut block_count,
+            &mut required_blocks,
+        );
 
         index_items.push(CloudCatalogItemV1 {
             slug: row.slug.clone(),
