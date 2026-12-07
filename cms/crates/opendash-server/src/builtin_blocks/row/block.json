@@ -325,6 +325,12 @@
       "default": "md"
     },
     {
+      "type": "boolean",
+      "key": "equal_rows",
+      "label": "Equal Row Heights",
+      "default": false
+    },
+    {
       "type": "spacing",
       "key": "padding",
       "label": "Padding",

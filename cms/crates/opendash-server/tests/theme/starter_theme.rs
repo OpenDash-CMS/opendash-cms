@@ -210,7 +210,23 @@ async fn starter_bootstrap_import_repair_and_admin_theme_selection_are_durable()
         stylesheet.headers()[header::CONTENT_TYPE],
         "text/css; charset=utf-8"
     );
-    assert!(stylesheet.text().await.unwrap().contains(".od-prose"));
+    let tw_css = stylesheet.text().await.unwrap();
+    for tok in [
+        ".od-prose",
+        ".od-col-stretch",
+        ":only-child",
+        "auto-rows-fr",
+        "md\\:auto-rows-fr",
+        "lg\\:auto-rows-fr",
+    ] {
+        assert!(tw_css.contains(tok), "missing Tailwind CSS token {tok}");
+    }
+    assert!(!tw_css.contains(".justify-stretch"));
+    let starter_style = fs::read_to_string(rev_root.join("assets/style.css")).unwrap();
+    assert!(
+        !starter_style.contains(".builder-row") && !starter_style.contains(".builder-column"),
+        "opendash-starter style.css must not override .builder-row/.builder-column grid"
+    );
 
     let layouts = get_json(
         &client,
@@ -357,7 +373,22 @@ async fn starter_bootstrap_import_repair_and_admin_theme_selection_are_durable()
                 { "id": "mkt-tm", "block_id": "opendash-starter/testimonial", "props": { "quote": "Rất nhanh", "author": "An", "rating": 5 } },
                 { "id": "mkt-sb", "block_id": "opendash-starter/stats-bar", "props": { "columns": { "desktop": "3" }, "items": [{ "value": "100+", "label": "Dự án" }] } },
                 { "id": "mkt-ls", "block_id": "opendash-starter/logo-strip", "props": { "columns": { "desktop": "4" }, "items": [{ "name": "Acme Corp" }] } },
-                { "id": "mkt-fl", "block_id": "opendash-starter/feature-list", "props": { "columns": { "desktop": "2" }, "items": [{ "title": "An toàn CSP" }] } }
+                { "id": "mkt-fl", "block_id": "opendash-starter/feature-list", "props": { "columns": { "desktop": "2" }, "items": [{ "title": "An toàn CSP" }] } },
+                {
+                    "id": "mkt-eq-row",
+                    "block_id": "core/row",
+                    "props": { "columns": 2, "equal_rows": true },
+                    "children": [
+                        {
+                            "id": "mkt-eq-col",
+                            "block_id": "core/column",
+                            "props": { "v_align": "stretch" },
+                            "children": [
+                                { "id": "mkt-eq-card", "block_id": "core/card", "props": {} }
+                            ]
+                        }
+                    ]
+                }
             ]
         }]
     });
@@ -411,9 +442,15 @@ async fn starter_bootstrap_import_repair_and_admin_theme_selection_are_durable()
         "od-starter-stats-bar",
         "od-starter-logo-strip",
         "od-starter-feature-list",
+        "od-row builder-row grid",
+        "md:auto-rows-fr",
+        "items-stretch",
+        "od-col-stretch",
+        "od-block-card",
     ] {
         assert!(mkt_html.contains(tok), "missing {tok} in starter page");
     }
+    assert!(!mkt_html.contains("justify-stretch"));
 
     drop(srv);
     // Interrupted or missing marker is repaired using embedded bytes on startup.

@@ -33550,6 +33550,10 @@ msgstr ""
 msgid "Never (Keep Columns)"
 msgstr ""
 
+#: builtin_blocks:row
+msgid "Equal Row Heights"
+msgstr ""
+
 #: builtin_blocks:section
 msgid "Full-Bleed (Edge to Edge)"
 msgstr ""
