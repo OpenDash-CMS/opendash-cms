@@ -3,6 +3,7 @@ import React, { useId, useState } from 'react';
 import { MediaCardControl } from '../../builder/StudioFieldControls.tsx';
 import { MediaPicker } from '../../features/media/MediaPicker.tsx';
 import type { MediaKind } from '../../api/media.ts';
+import { useFieldVariant } from '../fieldControlTheme.ts';
 import type { FieldSpec } from '../types.ts';
 function mapMediaAcceptKind(kind: FieldSpec['media_kind']): MediaKind | 'any' {
   if (kind === 'video') return 'video';
@@ -19,6 +20,7 @@ export const MediaControl: React.FC<{
   onApiError: (error: unknown, fallback: string) => void;
 }> = ({ field, value, csrfToken, disabled = false, onChange, onApiError }) => {
   const id = useId();
+  const variant = useFieldVariant();
   const [pickerOpen, setPickerOpen] = useState(false);
   const currentId = typeof value === 'string' ? value : '';
   const acceptKind = mapMediaAcceptKind(field.media_kind);
@@ -32,6 +34,7 @@ export const MediaControl: React.FC<{
         value={currentId}
         acceptKind={cardKind}
         disabled={disabled}
+        variant={variant}
         testId={`field-media-${field.key}`}
         onPick={() => setPickerOpen(true)}
         onClear={() => onChange(null)}
