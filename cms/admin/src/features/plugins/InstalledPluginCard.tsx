@@ -23,12 +23,13 @@ export const InstalledPluginCard: React.FC<{
       </div>
       <div className="flex flex-wrap items-center gap-1.5">
         <PackageUpdateNoticePill kind="plugin" packageId={plugin.id} />
+        {plugin.permissions?.cron && <AdminBadge tone="neutral">{__("Scheduled cron")}</AdminBadge>}
         {dev && <AdminBadge tone="warning">{__("DEV MODE")}</AdminBadge>}
         <AdminBadge tone={plugin.enabled ? 'success' : 'neutral'}>{plugin.enabled ? __("Enabled") : _x("Disabled", "multilingual.inactive")}</AdminBadge>
       </div>
     </div>
     {plugin.description && <p className="mt-2.5 break-words text-sm text-zinc-600">{metadataLabel(plugin, 'description', plugin.description)}</p>}
-    <div className="mt-3 rounded-lg border border-zinc-200 bg-white p-3">
+    <div className="mt-3 border-t border-zinc-200 pt-3">
       {(plugin.availability === 'missing' || plugin.availability === 'invalid') && <p role="status" className="mt-2 text-sm text-amber-700">{plugin.availability === 'missing' ? __('Package files are missing.') : __('Package files changed. Upload a validated ZIP to update them.')}</p>}
       <h5 className="text-[11px] font-semibold uppercase tracking-wider text-zinc-500">{__("Manifest permissions")}</h5>
       {grants.length === 0 ? <p className="mt-1 text-xs text-zinc-500">{__("No SQLite or HTTP permissions required.")}</p>

@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import type { PluginAdminPageItem } from '../../api/plugins.ts';
-import { AdminAlert } from '../../components/AdminPrimitives.tsx';
+import { AdminAlert, AdminPageHeader } from '../../components/AdminPrimitives.tsx';
 import { useI18n } from '../../i18n/index.tsx';
 import { metadataLabel } from '../../i18n/metadata.ts';
 import { DeclarativePluginUi } from './DeclarativePluginUi.tsx';
@@ -82,14 +82,13 @@ export const PluginAdminPageView: React.FC<PluginAdminPageViewProps> = ({
     const titleText = metadataLabel(page, 'title', page.title);
     return (
       <div className="space-y-4" data-testid={`plugin-page-declarative-${page.plugin_id}-${page.local_key}`}>
-        <div className="border-b border-zinc-200 pb-3">
-          <h2 className="text-base font-semibold text-zinc-950">{titleText}</h2>
-        </div>
+        <AdminPageHeader eyebrow={__('Plugin page')} title={titleText} />
         <DeclarativePluginUi
           key={`${page.plugin_id}:${page.local_key}:${page.route_id ?? 'default'}`}
           pluginId={page.plugin_id}
           routeId={page.route_id ?? undefined}
           initialScreenId={page.screen_id ?? undefined}
+          embedded
           csrfToken={csrfToken}
           onUnauthorized={onUnauthorized}
         />
@@ -108,9 +107,7 @@ export const PluginAdminPageView: React.FC<PluginAdminPageViewProps> = ({
   const frameTitle = metadataLabel(page, 'title', page.title);
   return (
     <div className="space-y-3" data-testid={`plugin-page-iframe-wrap-${page.plugin_id}-${page.local_key}`}>
-      <div className="border-b border-zinc-200 pb-3">
-        <h2 className="text-base font-semibold text-zinc-950">{frameTitle}</h2>
-      </div>
+      <AdminPageHeader eyebrow={__('Plugin page')} title={frameTitle} />
       <iframe
         ref={iframeRef}
         src={page.route_path}
