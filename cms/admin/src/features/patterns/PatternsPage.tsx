@@ -243,7 +243,7 @@ export function PatternsPage({
         </AdminAlert>
       )}
 
-      {activeTab === 'list' && (
+      {Boolean(user) && activeTab === 'list' && (
         <PatternListTab
           items={items}
           loading={loading}
@@ -256,7 +256,7 @@ export function PatternsPage({
         />
       )}
 
-      {activeTab === 'theme' && (
+      {Boolean(user) && activeTab === 'theme' && (
         <ThemePatternsTab
           themeRevision={themeRevision}
           canWrite={canWrite}
@@ -271,7 +271,7 @@ export function PatternsPage({
         />
       )}
 
-      {activeTab === 'cloud' && (
+      {Boolean(user) && activeTab === 'cloud' && (
         <CloudLibraryBrowser
           mode="admin"
           csrfToken={csrfToken}

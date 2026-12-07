@@ -42,6 +42,7 @@ def assert_responsive_no_overflow(page, label: str) -> None:
 def attach_diagnostics(page):
     page_errors: list[str] = []
     console_errors: list[str] = []
+    failed_http_urls: list[str] = []
     csp_violations: list[dict[str, str]] = []
     allow_expected_http = {"active": False}
 
@@ -58,6 +59,7 @@ def attach_diagnostics(page):
         """
     )
     page.on("pageerror", lambda err: page_errors.append(str(err)))
+    page.on("response", lambda res: failed_http_urls.append(f"{res.status} {res.url}") if res.status >= 400 and not allow_expected_http["active"] else None)
 
     def on_console(msg):
         if msg.type != "error":
@@ -68,12 +70,12 @@ def attach_diagnostics(page):
         console_errors.append(text)
 
     page.on("console", on_console)
-    return page_errors, console_errors, csp_violations, allow_expected_http
+    return page_errors, console_errors, failed_http_urls, allow_expected_http
 
 
 def verify_style_a_and_ia_cleanup(page, base: str) -> None:
     page.goto(base + "/admin/#/appearance/library")
-    expect(page.get_by_role("heading", name="Template library", exact=True)).to_be_visible()
+    expect(page.get_by_test_id("local-template-library").get_by_role("heading", name="Template library", exact=True)).to_be_visible()
     expect(page.get_by_role("button", name="Open Patterns Hub", exact=True)).to_be_visible()
     assert page.get_by_role("tab", name="Synced patterns", exact=True).count() == 0
 
@@ -137,12 +139,12 @@ def test_cuj02_edit_preview_json_cas_and_401(page, ui_ctx, api_ctx, base: str, a
 
     page.get_by_test_id("pattern-inline-textarea").fill("<section><h2>Hero Promo v2</h2><p>Inline live</p></section>")
     page.get_by_test_id("pattern-editor-tabs-preview").click()
-    frame_el = page.get_by_test_id("builder-preview-viewport")
+    frame_el = page.locator('[data-testid="builder-preview-viewport"] iframe#canvas')
     expect(frame_el).to_be_visible()
     assert frame_el.get_attribute("sandbox") == ""
     srcdoc = frame_el.get_attribute("srcdoc") or ""
     assert "<script" not in srcdoc.lower(), f"Disallowed script tag found in sandbox='' srcdoc: {srcdoc[:200]}"
-    expect(page.frame_locator('[data-testid="builder-preview-viewport"]').locator("body")).to_contain_text("Hero Promo v2")
+    expect(page.frame_locator('[data-testid="builder-preview-viewport"] iframe#canvas').locator("body")).to_contain_text("Hero Promo v2")
 
     page.get_by_test_id("pattern-preview-viewport-tablet").click()
     expect(page.get_by_test_id("pattern-preview-viewport-tablet")).to_have_attribute("aria-pressed", "true")
@@ -159,7 +161,19 @@ def test_cuj02_edit_preview_json_cas_and_401(page, ui_ctx, api_ctx, base: str, a
 
     json_box.fill(json.dumps({
         "schema_version": 1,
-        "blocks": [{"id": "bad-ref", "block_id": "core/pattern-ref", "props": {"pattern_id": pattern_id}}],
+        "blocks": [{
+            "id": "sec-1",
+            "block_id": "core/section",
+            "children": [{
+                "id": "row-1",
+                "block_id": "core/row",
+                "children": [{
+                    "id": "col-1",
+                    "block_id": "core/column",
+                    "children": [{"id": "bad-ref", "block_id": "core/pattern-ref", "props": {"pattern_id": str(pattern_id)}}],
+                }],
+            }],
+        }],
     }))
     expect(page.get_by_test_id("pattern-json-error")).to_contain_text("core/pattern-ref")
     expect(page.get_by_test_id("pattern-save-btn")).to_be_disabled()
@@ -216,10 +230,21 @@ def test_cuj03_complex_and_references(page, api_ctx, base: str, api_csrf: str) -
                     {
                         "id": "sec-1",
                         "block_id": "core/section",
-                        "props": {},
                         "children": [
-                            {"id": "hd-1", "block_id": "core/heading", "props": {"text": "Complex Title", "level": 2}},
-                            {"id": "tx-1", "block_id": "core/text", "props": {"text": "Nested body copy"}},
+                            {
+                                "id": "row-1",
+                                "block_id": "core/row",
+                                "children": [
+                                    {
+                                        "id": "col-1",
+                                        "block_id": "core/column",
+                                        "children": [
+                                            {"id": "hd-1", "block_id": "core/heading", "props": {"text": "Complex Title", "level": "h2"}},
+                                            {"id": "tx-1", "block_id": "core/text", "props": {"content": "Nested body copy"}},
+                                        ],
+                                    }
+                                ],
+                            }
                         ],
                     }
                 ],
@@ -246,7 +271,19 @@ def test_cuj03_complex_and_references(page, api_ctx, base: str, api_csrf: str) -
         api_ctx, "PUT", base, f'/api/admin/entries/page/{created_page["id"]}/builder',
         {
             "schema_version": 1,
-            "blocks": [{"id": "ref-1", "block_id": "core/pattern-ref", "props": {"pattern_id": pat_id}}],
+            "blocks": [{
+                "id": "sec-ref",
+                "block_id": "core/section",
+                "children": [{
+                    "id": "row-ref",
+                    "block_id": "core/row",
+                    "children": [{
+                        "id": "col-ref",
+                        "block_id": "core/column",
+                        "children": [{"id": "ref-1", "block_id": "core/pattern-ref", "props": {"pattern_id": str(pat_id)}}],
+                    }],
+                }],
+            }],
         },
         api_csrf, {"If-Match": f'"v{created_page["version"]}"'},
     )
@@ -262,10 +299,6 @@ def test_cuj03_complex_and_references(page, api_ctx, base: str, api_csrf: str) -
 
 def test_cuj04_discard_duplicate_export_and_delete(page, base: str, hero_id: int, complex_id: int) -> None:
     page.goto(f"{base}/admin/#/patterns/{hero_id}/edit")
-    with page.expect_download() as dl_info:
-        page.get_by_test_id("pattern-export-zip-btn").click()
-    assert dl_info.value.suggested_filename.endswith(".zip")
-
     page.get_by_test_id("pattern-inline-textarea").fill("<section>Temporary Unsaved</section>")
     page.get_by_test_id("pattern-discard-btn").click()
     confirm_dialog(page)
@@ -273,7 +306,6 @@ def test_cuj04_discard_duplicate_export_and_delete(page, base: str, hero_id: int
     expect(page.get_by_test_id("pattern-save-btn")).to_be_disabled()
 
     page.get_by_test_id("pattern-duplicate-btn").click()
-    confirm_dialog(page)
     page.wait_for_function(f"() => /^#\\/patterns\\/\\d+\\/edit$/.test(location.hash) && location.hash !== '#/patterns/{hero_id}/edit'")
     expect(page.get_by_test_id("pattern-slug-input")).to_have_value("hero-promo-copy")
 
@@ -284,23 +316,50 @@ def test_cuj04_discard_duplicate_export_and_delete(page, base: str, hero_id: int
     page.wait_for_function("() => location.hash === '#/patterns'")
 
     page.goto(f"{base}/admin/#/patterns/{complex_id}/edit")
+    with page.expect_download() as dl_info:
+        page.get_by_test_id("pattern-export-zip-btn").click()
+    assert dl_info.value.suggested_filename == "complex-nested-cloud-package.zip"
+    expect(page.get_by_test_id("pattern-editor-alert")).to_contain_text("Exported Cloud package")
+
     page.get_by_test_id("pattern-delete-btn").click()
-    confirm_dialog(page)
+    dialog = page.get_by_test_id("confirm-dialog")
+    expect(dialog).to_contain_text("Delete pattern")
+    page.get_by_test_id("confirm-dialog-confirm").click()
     confirm_dialog(page, expected_substring="referenced")
     page.wait_for_function("() => location.hash === '#/patterns'")
 
 
-def test_cuj05_hub_list_theme_and_cloud_tabs(page, base: str, hero_id: int) -> None:
+def test_cuj05_hub_list_theme_and_cloud_tabs(page, api_ctx, base: str, api_csrf: str, hero_id: int) -> None:
+    portable = api_json(
+        api_ctx, "POST", base, "/api/admin/patterns",
+        {
+            "title": "Portable Text Banner",
+            "slug": "portable-banner",
+            "document": {
+                "schema_version": 1,
+                "blocks": [{"id": "txt-port", "block_id": "core/text", "props": {"content": "Portable copy"}}],
+            },
+        },
+        api_csrf, expected=201,
+    )
+    portable_id = portable["id"]
+
     page.goto(base + "/admin/#/patterns")
+    page.reload()
     page.get_by_test_id("pattern-list-search").fill("hero-promo")
     expect(page.get_by_test_id(f"pattern-row-{hero_id}")).to_be_visible()
     page.get_by_test_id("pattern-list-search").fill("")
     page.get_by_test_id("pattern-list-usage-filter").select_option("unused")
-    expect(page.get_by_test_id(f"pattern-row-{hero_id}")).to_be_visible()
-    page.get_by_test_id("pattern-list-sort").select_option("title")
+    expect(page.get_by_test_id(f"pattern-row-{portable_id}")).to_be_visible()
+    page.get_by_test_id("pattern-list-sort").select_option("title_asc")
     with page.expect_download() as dl_info:
-        page.get_by_test_id(f"pattern-row-{hero_id}").get_by_role("button", name="Export Cloud ZIP", exact=True).click()
-    assert dl_info.value.suggested_filename.endswith(".zip")
+        page.get_by_test_id(f"pattern-row-{portable_id}").get_by_role("button", name="Export Cloud ZIP", exact=True).click()
+    assert dl_info.value.suggested_filename == "portable-banner-cloud-package.zip"
+    page.get_by_test_id(f"pattern-dup-{portable_id}").click()
+    expect(page.get_by_text("portable-banner-copy", exact=True)).to_be_visible()
+    page.get_by_test_id(f"pattern-del-{portable_id}").click()
+    confirm_dialog(page)
+    expect(page.get_by_test_id(f"pattern-row-{portable_id}")).to_have_count(0)
 
     page.get_by_test_id("patterns-view-tabs-theme").click()
     expect(page.get_by_test_id("theme-patterns-tab")).to_be_visible()
@@ -318,9 +377,32 @@ def test_cuj05_hub_list_theme_and_cloud_tabs(page, base: str, hero_id: int) -> N
     page.get_by_role("button", name="Edit pattern", exact=True).click()
     page.wait_for_function("() => /^#\\/patterns\\/\\d+\\/edit$/.test(location.hash)")
 
+    page.route(
+        "**/api/admin/cloud-library*",
+        lambda route: route.fulfill(
+            status=200,
+            content_type="application/json",
+            body=json.dumps({
+                "schema_version": 1,
+                "generated_at": "2026-12-07T00:00:00Z",
+                "cached_at_age_secs": 0,
+                "stale": False,
+                "categories": [],
+                "collections": [],
+                "items": [],
+            }),
+        ),
+    )
     page.goto(base + "/admin/#/patterns/cloud")
     expect(page.get_by_test_id("patterns-view-tabs-cloud")).to_have_attribute("aria-selected", "true")
     expect(page.get_by_test_id("pattern-workspace")).to_be_visible()
+    page.unroute("**/api/admin/cloud-library*")
+
+    page.goto(base + "/admin/#/patterns/new")
+    page.get_by_role("textbox", name="Pattern title", exact=True).fill("Studio Quick Pattern")
+    page.get_by_role("button", name="Create & open in Visual Studio", exact=True).click()
+    page.wait_for_function("() => /^#\\/studio\\/entry\\/pattern\\/\\d+$/.test(location.hash)")
+    expect(page.get_by_test_id("studio-workspace")).to_be_visible()
 
 
 def run(binary: pathlib.Path, artifacts: pathlib.Path) -> dict[str, str]:
@@ -340,7 +422,7 @@ def run(binary: pathlib.Path, artifacts: pathlib.Path) -> dict[str, str]:
                     admin_login(ui_ctx, base, "admin", password, cms_locale="en")
 
                     page = ui_ctx.new_page()
-                    page_errors, console_errors, _, allow_http = attach_diagnostics(page)
+                    page_errors, console_errors, failed_http_urls, allow_http = attach_diagnostics(page)
 
                     verify_style_a_and_ia_cleanup(page, base)
                     checks["style_a_and_ia_cleanup"] = "PASS"
@@ -363,12 +445,12 @@ def run(binary: pathlib.Path, artifacts: pathlib.Path) -> dict[str, str]:
                     allow_http["active"] = False
                     checks["cuj04_discard_duplicate_export_and_delete"] = "PASS"
 
-                    test_cuj05_hub_list_theme_and_cloud_tabs(page, base, hero_id)
+                    test_cuj05_hub_list_theme_and_cloud_tabs(page, api_ctx, base, api_csrf, hero_id)
                     checks["cuj05_hub_list_theme_and_cloud_tabs"] = "PASS"
 
                     csp_violations = page.evaluate("() => window.__odCspViolations || []")
                     assert not page_errors, f"Uncaught page errors: {page_errors}"
-                    assert not console_errors, f"Unexpected console errors: {console_errors}"
+                    assert not console_errors, f"Unexpected console errors: {console_errors} (http>=400: {failed_http_urls})"
                     assert not csp_violations, f"CSP violations detected: {csp_violations}"
                     checks["diagnostics_zero_errors_csp"] = "PASS"
                 finally:

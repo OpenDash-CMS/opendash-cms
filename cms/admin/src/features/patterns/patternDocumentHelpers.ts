@@ -235,6 +235,14 @@ export function nextAvailablePatternSlug(baseSlug: string, existingSlugs: Readon
 /** Extract structured 409 reference details when deleting an in-use pattern fails without force. */
 export function parsePatternDeleteConflict(error: unknown): PatternDeleteConflict | null {
   if (!(error instanceof ApiClientError) || error.status !== 409) return null;
+  const fromDetails = error.details as Partial<PatternDeleteConflict> | undefined;
+  if (
+    fromDetails
+    && Number.isSafeInteger(fromDetails.referencing_count)
+    && Array.isArray(fromDetails.referencing_entries)
+  ) {
+    return fromDetails as PatternDeleteConflict;
+  }
   try {
     const body: unknown = JSON.parse(error.message);
     if (!body || typeof body !== 'object') return null;

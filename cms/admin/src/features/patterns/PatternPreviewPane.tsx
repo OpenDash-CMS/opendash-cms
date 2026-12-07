@@ -110,7 +110,6 @@ export function PatternPreviewPane({
             html={previewHtml}
             viewport={viewport}
             interactive={false}
-            allowTrustedScripts={true}
             title={__("Pattern live preview")}
             onApiError={onApiError}
             className="w-full"

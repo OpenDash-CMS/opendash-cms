@@ -270,7 +270,7 @@ def run(binary: pathlib.Path, artifacts: pathlib.Path, checks: list[str]) -> dic
                     expect(nav.locator('a[href="#/appearance/themes/install"]')).to_have_text("Cài theme")
                     expect(nav.locator('a[href="#/appearance/library"]')).to_have_text("Thư viện mẫu")
                     nav.locator('button[aria-controls="od-nav-sub-patterns"]').click()
-                    expect(nav.locator('a[href="#/patterns/theme"]')).to_have_text("Pattern của theme")
+                    expect(nav.locator('a[href="#/patterns/theme"]')).to_have_text("Mẫu từ giao diện")
                     nav.locator('button[aria-controls="od-nav-sub-settings"]').click()
                     expect(nav.locator('a[href="#/settings/seo"]')).to_have_text("SEO")
                     expect(nav.locator('a[href="#/settings/smtp"]')).to_have_text("Thông báo Email")

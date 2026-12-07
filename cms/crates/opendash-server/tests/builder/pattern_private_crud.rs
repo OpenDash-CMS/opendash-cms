@@ -378,7 +378,19 @@ async fn pattern_create_with_document_referencing_entries_and_duplicate() {
         .header("If-Match", "\"v1\"")
         .json(&json!({
             "schema_version": 1,
-            "blocks": [{"id": "pref", "block_id": "core/pattern-ref", "props": {"pattern_id": pattern_id}}]
+            "blocks": [{
+                "id": "sec-1",
+                "block_id": "core/section",
+                "children": [{
+                    "id": "row-1",
+                    "block_id": "core/row",
+                    "children": [{
+                        "id": "col-1",
+                        "block_id": "core/column",
+                        "children": [{"id": "pref", "block_id": "core/pattern-ref", "props": {"pattern_id": pattern_id.to_string()}}]
+                    }]
+                }]
+            }]
         }))
         .send()
         .await
