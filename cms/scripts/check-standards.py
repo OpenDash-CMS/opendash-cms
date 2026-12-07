@@ -809,6 +809,8 @@ def check(root):
         router_files.append('routes/auth_security/mod.rs')
     if (server / 'routes/updates/mod.rs').is_file():
         router_files.append('routes/updates/mod.rs')
+    if (server / 'routes/patterns.rs').is_file():
+        router_files.append('routes/patterns.rs')
     if (server / 'routes/operations/blueprint.rs').is_file():
         router_files.append('routes/operations/blueprint.rs')
     for rel_router in router_files:

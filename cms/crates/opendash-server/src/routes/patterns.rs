@@ -3,10 +3,11 @@
 
 use crate::l10n::host_extractors::{HostJson, HostPath, HostQuery};
 use axum::{
-    Extension, Json,
-    extract::State,
+    Extension, Json, Router,
+    extract::{DefaultBodyLimit, State},
     http::{HeaderMap, HeaderValue, StatusCode, header},
     response::{IntoResponse, Response},
+    routing::{get, post},
 };
 use serde::Deserialize;
 use sqlx::SqlitePool;
@@ -15,8 +16,39 @@ use crate::{
     auth::{require_admin_with_csrf, require_session},
     error::{ApiError, ApiResult},
     routes::themes::ThemeStoreRoot,
-    storage::patterns::{self, DeleteOutcome, PatternInput},
+    storage::patterns::{self, DeleteOutcome, PatternInput, PatternUpdateInput},
 };
+
+pub(crate) fn router() -> Router<crate::app::AppState> {
+    Router::new()
+        .route(
+            "/api/admin/patterns",
+            get(crate::routes::patterns::pattern_list)
+                .post(crate::routes::patterns::pattern_create)
+                .layer(DefaultBodyLimit::max(
+                    opendash_core::builder::MAX_BUILDER_JSON_BYTES + 16 * 1024,
+                )),
+        )
+        .route(
+            "/api/admin/patterns/{id}",
+            get(crate::routes::patterns::pattern_get)
+                .put(crate::routes::patterns::pattern_update)
+                .delete(crate::routes::patterns::pattern_delete)
+                .layer(DefaultBodyLimit::max(4096)),
+        )
+        .route(
+            "/api/admin/patterns/{id}/duplicate",
+            post(crate::routes::patterns::pattern_duplicate).layer(DefaultBodyLimit::max(4096)),
+        )
+        .route(
+            "/api/admin/patterns/library",
+            get(crate::routes::patterns::pattern_library_list),
+        )
+        .route(
+            "/api/admin/patterns/library/theme/{key}",
+            get(crate::routes::patterns::pattern_library_theme_get),
+        )
+}
 
 fn version_from_if_match(headers: &HeaderMap) -> ApiResult<i64> {
     let text = headers
@@ -79,12 +111,35 @@ pub async fn pattern_get(
 
 pub async fn pattern_create(
     crate::operations::AdmittedMutation(_lease): crate::operations::AdmittedMutation,
-    State(db): State<SqlitePool>,
+    State(state): State<crate::app::AppState>,
     headers: HeaderMap,
     HostJson(input): HostJson<PatternInput>,
 ) -> ApiResult<Response> {
+    let actor = require_admin_with_csrf(&headers, &state.db).await?;
+    let record = patterns::create_for_actor_with_html_policy(
+        &state.db,
+        &input,
+        Some(&actor),
+        &state.runtime_config.portable,
+        state.recovery.is_safe_mode(),
+    )
+    .await?;
+    Ok((
+        StatusCode::CREATED,
+        private_headers(Some(record.version)),
+        Json(record),
+    )
+        .into_response())
+}
+
+pub async fn pattern_duplicate(
+    crate::operations::AdmittedMutation(_lease): crate::operations::AdmittedMutation,
+    State(db): State<SqlitePool>,
+    headers: HeaderMap,
+    HostPath(id): HostPath<i64>,
+) -> ApiResult<Response> {
     let actor = require_admin_with_csrf(&headers, &db).await?;
-    let record = patterns::create_for_actor(&db, &input, Some(&actor)).await?;
+    let record = patterns::duplicate_for_actor(&db, id, Some(&actor)).await?;
     Ok((
         StatusCode::CREATED,
         private_headers(Some(record.version)),
@@ -98,7 +153,7 @@ pub async fn pattern_update(
     State(db): State<SqlitePool>,
     headers: HeaderMap,
     HostPath(id): HostPath<i64>,
-    HostJson(input): HostJson<PatternInput>,
+    HostJson(input): HostJson<PatternUpdateInput>,
 ) -> ApiResult<Response> {
     let actor = require_admin_with_csrf(&headers, &db).await?;
     let record = patterns::update_for_actor(
@@ -127,7 +182,8 @@ pub async fn pattern_delete(
     HostQuery(query): HostQuery<PatternDeleteQuery>,
 ) -> ApiResult<Response> {
     require_admin_with_csrf(&headers, &db).await?;
-    let outcome = patterns::delete(&db, id, version_from_if_match(&headers)?, query.force).await?;
+    let outcome =
+        patterns::delete_pattern(&db, id, version_from_if_match(&headers)?, query.force).await?;
     match outcome {
         DeleteOutcome::Deleted => {
             Ok((StatusCode::NO_CONTENT, private_headers(None)).into_response())

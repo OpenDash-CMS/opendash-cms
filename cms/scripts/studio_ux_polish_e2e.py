@@ -97,7 +97,7 @@ def run(binary, artifacts):
 
                 page.goto(base + "/admin/#/patterns/new")
                 page.get_by_role("textbox", name="Pattern title", exact=True).fill("Studio quick pattern")
-                page.get_by_role("button", name="Create & open in Studio", exact=True).click()
+                page.get_by_role("button", name="Create & open in Visual Studio", exact=True).click()
                 expect(page).to_have_url(__import__('re').compile(r"studio/entry/pattern/\d+"))
                 expect(page.get_by_test_id("studio-workspace")).to_be_visible()
                 checks["one_step_pattern_creation"] = "PASS"

@@ -840,7 +840,7 @@ const AppContent: React.FC = () => {
       })}
       patternsContent={
         <PatternsPage key={siteInstanceId}
-          route={route} user={user} csrfToken={csrfToken} onApiError={handleApiError}
+          route={route} user={user} csrfToken={csrfToken} themeRevision={themeRevision} onApiError={handleApiError}
           onDirtyChange={markPatternsDirty} onNavigateHash={navigateHash} />
       }
       mediaContent={<MediaRoute user={user} csrfToken={csrfToken} onApiError={handleApiError} />}

@@ -2,6 +2,8 @@ import { __, _x } from '../i18n/index.tsx';
 import { requestJson, requestText } from './client.ts';
 import type { BuilderDocument } from '../builder/document.ts';
 
+export interface PatternReferencingEntry { id: number; type_key: string; title: string }
+
 export interface PatternRecord {
   id: number;
   title: string;
@@ -10,11 +12,21 @@ export interface PatternRecord {
   referencing_count: number;
   created_at: string;
   updated_at: string;
+  referencing_entries?: PatternReferencingEntry[];
 }
 
-export interface PatternInput { title: string; slug: string }
+export interface PatternInput {
+  title: string;
+  slug: string;
+  document?: BuilderDocument;
+}
+
+export interface PatternUpdateInput {
+  title: string;
+  slug: string;
+}
+
 export interface PatternList { items: PatternRecord[] }
-export interface PatternReferencingEntry { id: number; type_key: string; title: string }
 export interface PatternDeleteConflict {
   error: string;
   referencing_count: number;
@@ -34,7 +46,11 @@ export const createPattern = (input: PatternInput, csrfToken: string) => request
   method: 'POST', csrfToken, contentType: 'application/json', body: JSON.stringify(input),
   defaultErrorMessage: __("Could not create the pattern."),
 });
-export const updatePattern = (id: number, input: PatternInput, version: number, csrfToken: string) =>
+export const duplicatePattern = (id: number, csrfToken: string) => requestJson<PatternRecord>(`${itemUrl(id)}/duplicate`, {
+  method: 'POST', csrfToken,
+  defaultErrorMessage: __("Could not duplicate the pattern."),
+});
+export const updatePattern = (id: number, input: PatternUpdateInput, version: number, csrfToken: string) =>
   requestJson<PatternRecord>(itemUrl(id), {
     method: 'PUT', csrfToken, contentType: 'application/json', ifMatchVersion: version,
     body: JSON.stringify(input), defaultErrorMessage: __("Could not update the pattern."),

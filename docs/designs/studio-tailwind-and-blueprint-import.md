@@ -1,16 +1,16 @@
 # Studio Static Tailwind Preview & Admin Demo Blueprint Import (`studio-tailwind-and-blueprint-import`)
 
-**Status:** Approved  
-**Author:** Nova / Elephant  
-**Created:** 2026-12-07  
-**Last Updated:** 2026-12-07  
-**Baseline SHA:** `e496d218`  
-**Approved By:** Owner (thientran2359)  
-**Approval Evidence:** Owner chat approval ("duyệt", 2026-12-07T08:14:03+07:00)  
-**SQL Migrations:** `0` *(không thay đổi `sqlite_schema`; tái sử dụng nguyên hợp đồng `SiteBlueprintV1` và đường dẫn nạp media đã có từ Đợt 1)*  
-**New Dependencies:** `0` *(không thêm crate Rust hay npm package mới; tái sử dụng compiler `tailwindcss@4.1.17` trong `opendash-tailwind-runtime.js` và crate `zip` sẵn có trong `opendash-engine::package`)*  
-**Target Branch / Worktree:** `feat/studio-tailwind-and-blueprint-import` (`../worktrees/nova-studio-tailwind-and-blueprint-import`)  
-**Goldfish Review:** Round 1 completed (`egm-design`, `egm-implementation-readiness`, `egm-structural` — 6 Blockers / 11 Majors found & resolved in spec; `0` Blocker / `0` Major remaining; see [report](reviews/studio-tailwind-and-blueprint-import/goldfish_review_report.md))  
+**Status:** Implemented
+**Author:** Nova / Elephant
+**Created:** 2026-12-07
+**Last Updated:** 2026-12-07
+**Baseline SHA:** `e496d218`
+**Approved By:** Owner (thientran2359)
+**Approval Evidence:** Owner chat approval ("duyệt", 2026-12-07T08:14:03+07:00)
+**SQL Migrations:** `0` *(không thay đổi `sqlite_schema`; tái sử dụng nguyên hợp đồng `SiteBlueprintV1` và đường dẫn nạp media đã có từ Đợt 1)*
+**New Dependencies:** `0` *(không thêm crate Rust hay npm package mới; tái sử dụng compiler `tailwindcss@4.1.17` trong `opendash-tailwind-runtime.js` và crate `zip` sẵn có trong `opendash-engine::package`)*
+**Target Branch / Worktree:** `feat/studio-tailwind-and-blueprint-import` (`../worktrees/nova-studio-tailwind-and-blueprint-import`)
+**Goldfish Review:** Round 1 completed (`egm-design`, `egm-implementation-readiness`, `egm-structural` — 6 Blockers / 11 Majors found & resolved in spec; `0` Blocker / `0` Major remaining; see [report](reviews/studio-tailwind-and-blueprint-import/goldfish_review_report.md))
 **Related Contracts:** [Product Requirements](../product/PRODUCT_REQUIREMENTS.md), [Core Foundation](../contracts/CORE_FOUNDATION.md), [M8 Writer & Recovery Inventory](../contracts/M8_WRITER_INVENTORY.md), [Admin UI Style A](../contracts/ADMIN_UI_STYLE_A.md), [Zero-Workaround Offline Seeding (Đợt 1)](blueprint-offline-seeding-v2.md)
 
 ---

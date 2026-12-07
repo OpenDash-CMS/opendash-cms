@@ -190,7 +190,12 @@ fn audited_writer_inventory_covers_every_mutating_route_handler() {
         ),
         (
             "patterns.rs",
-            &["pattern_create", "pattern_update", "pattern_delete"],
+            &[
+                "pattern_create",
+                "pattern_duplicate",
+                "pattern_update",
+                "pattern_delete",
+            ],
         ),
         (
             "plugin.rs",
