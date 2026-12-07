@@ -481,6 +481,7 @@ pub async fn load_active_oauth_access_token(
                         role,
                         email,
                         totp_enabled: totp_enabled != 0,
+                        hub_mode_enabled: false,
                     },
                     token_hash: token_hash.to_string(),
                     scopes,

@@ -2,11 +2,34 @@
   <section class="odc-rail-card">
     <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:14px;">
       <h2 style="font-size:17px;">{{ __("Recent Changelog", "opendashcms-theme") }}</h2>
-      {% if options.releases_link is defined and options.releases_link and options.releases_link.url %}
-        <a class="odc-mono" href="{{ options.releases_link.url }}" style="font-size:11px;color:var(--odc-accent);text-decoration:none;">{{ __("Releases →", "opendashcms-theme") }}</a>
-      {% endif %}
+      <a class="odc-mono" href="/releases" style="font-size:11px;color:var(--odc-accent);text-decoration:none;">{{ __("Releases →", "opendashcms-theme") }}</a>
     </div>
-    {% if options.changelog_entries is defined and options.changelog_entries %}
+    {% set core_releases = od_query("core_release", limit=6, sort="id_desc") %}
+    {% if core_releases %}
+      {% for rel in core_releases %}
+        <div class="odc-timeline-item">
+          <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:6px;">
+            {% if rel.fields.release_version %}
+              <span class="odc-badge odc-badge-accent">v{{ rel.fields.release_version }}</span>
+            {% endif %}
+            {% if rel.fields.security_advisory %}
+              <span class="odc-badge">{{ __("Security", "opendashcms-theme") }}</span>
+            {% endif %}
+          </div>
+          <h3 style="font-size:14px;margin-bottom:4px;">{{ rel.title }}</h3>
+          {% if rel.excerpt %}
+            <p style="font-size:13px;color:var(--odc-muted);margin:0;">{{ rel.excerpt }}</p>
+          {% endif %}
+          {% if rel.fields.changelog_highlights %}
+            <ul style="margin:6px 0 0;padding-left:16px;font-size:12px;color:var(--odc-muted);">
+              {% for item in rel.fields.changelog_highlights %}
+                {% if item.highlight %}<li>{{ item.highlight }}</li>{% endif %}
+              {% endfor %}
+            </ul>
+          {% endif %}
+        </div>
+      {% endfor %}
+    {% elif options.changelog_entries is defined and options.changelog_entries %}
       {% for item in options.changelog_entries %}
         <div class="odc-timeline-item">
           {% if item.badge %}

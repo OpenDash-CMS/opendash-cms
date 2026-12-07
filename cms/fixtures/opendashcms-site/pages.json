@@ -22,13 +22,6 @@
       "reading_role": null
     },
     {
-      "slug": "templates",
-      "title": "Cloud Template Library",
-      "page_layout_key": "full_width",
-      "pattern": "patterns/templates-cloud-library.json",
-      "reading_role": null
-    },
-    {
       "slug": "blog",
       "title": "Engineering Blog & Changelog",
       "page_layout_key": "default",

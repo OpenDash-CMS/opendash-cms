@@ -86,12 +86,15 @@ pub async fn serve_cloud_library_file(
     let Some(segments) = sanitize_segments(&rel_path) else {
         return StatusCode::NOT_FOUND.into_response();
     };
-    let feed_root = state
+    let base_dir = state
         .coordinator
         .paths()
         .site_root()
         .join("cloud-library")
         .join("v1");
+    let Some(feed_root) = opendash_engine::hub::resolve_public_feed_root(&base_dir) else {
+        return StatusCode::NOT_FOUND.into_response();
+    };
     let Some(file_path) = resolve_regular_cloud_file(&feed_root, &segments).await else {
         return StatusCode::NOT_FOUND.into_response();
     };

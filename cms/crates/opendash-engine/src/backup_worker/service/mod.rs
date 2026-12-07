@@ -1,5 +1,7 @@
 use super::*;
 
+mod hub_collection;
+use hub_collection::*;
 mod package_collection;
 pub use package_collection::*;
 mod stdio_workers;
