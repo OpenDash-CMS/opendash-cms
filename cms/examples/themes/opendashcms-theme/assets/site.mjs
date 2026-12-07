@@ -27,10 +27,18 @@ export function initSite(root = document) {
   if (navToggle && headerNav) {
     const headerRoot = root.querySelector('.odc-header');
     const navCol = headerNav.closest('.od-part-navigation-column');
+    const mobileActions = root.querySelector('[data-odc-mobile-nav-actions]');
+    if (mobileActions && navCol && mobileActions.parentElement !== navCol) {
+      navCol.appendChild(mobileActions);
+    }
     const setNavOpen = (isOpen) => {
       headerNav.classList.toggle('is-open', isOpen);
       if (navCol) {
         navCol.classList.toggle('is-open', isOpen);
+      }
+      if (mobileActions) {
+        mobileActions.classList.toggle('is-open', isOpen);
+        mobileActions.hidden = !isOpen;
       }
       navToggle.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
     };
@@ -39,7 +47,7 @@ export function initSite(root = document) {
       () => setNavOpen(!headerNav.classList.contains('is-open')),
       { signal },
     );
-    headerNav.addEventListener(
+    (navCol || headerNav).addEventListener(
       'click',
       (event) => {
         if (event.target instanceof Element && event.target.closest('a')) {

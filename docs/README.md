@@ -26,6 +26,7 @@ Từ ngày **20/11/2026**, OpenDash áp dụng quy trình **EGM (Elephant soạn
 - [Cloud Template Library Publishing Runbook](operations/cloud-library-publishing.md): đóng gói, tái tạo preview `.webp` từ CMS thật (`capture-cloud-library-previews.py`), phát hành nguyên tử `/cloud-library/v1/*` trên single binary và rollback an toàn.
 - [Demo live theo main](operations/live-main-demo.md): chạy trực tiếp `cms/target/debug/opendash` từ `opendash-cms` (`main`), cổng `18766`, tunnel và cập nhật thủ công bởi Owner. Không dùng feature worktree để chạy đè demo này.
 - [Official Updates Feed Publishing Runbook](operations/updates-feed-publishing.md): ký số Ed25519 và phát hành kho cập nhật `/updates/v1/*` trên single binary.
+- [Production Cutover Runbook (`opendashcms.com` `v0.2.1`)](operations/opendashcms-v021-cutover-runbook.md): checklist từng bước nâng cấp `https://opendashcms.com` lên `v0.2.1` (sao lưu `.odbackup.age`, nâng binary & theme, dọn `showcase_*` / `page:templates`, nạp Hub Vault & ký WebCrypto Ed25519, smoke-check và rollback an toàn).
 - [Self-Hosting, Install, Upgrade & Rollback Runbook](operations/self-hosting.md): hướng dẫn cài đặt 1 lệnh cho Linux VPS (`systemd` + Caddy/Nginx), Docker Distroless + Compose, macOS/Windows CLI (`init`/`doctor`/`healthcheck`), nâng cấp copy-first và rollback an toàn.
 
 ## Cấu trúc Thư mục `docs/`

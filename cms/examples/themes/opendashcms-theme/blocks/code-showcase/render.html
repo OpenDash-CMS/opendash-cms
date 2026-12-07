@@ -12,7 +12,7 @@
             {% for bullet in bullets %}
               <li style="display:flex;align-items:flex-start;gap:10px;">
                 <span style="color:var(--odc-emerald);margin-top:2px;">{{ od_icon("check-circle", "odc-icon") }}</span>
-                <span>{{ bullet.text }}</span>
+                <span>{% for seg in bullet.text | split('`') %}{% if loop.index0 is odd and seg %}<code>{{ seg }}</code>{% else %}{{ seg }}{% endif %}{% endfor %}</span>
               </li>
             {% endfor %}
           </ul>

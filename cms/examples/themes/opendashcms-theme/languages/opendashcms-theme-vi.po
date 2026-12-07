@@ -561,8 +561,8 @@ msgstr "Các thẻ tệp thực thi Linux/macOS/Windows, hướng dẫn biên d�
 msgid "Docs Quickstart Callout & Tabs"
 msgstr "Khung chú thích và các thẻ bắt đầu nhanh tài liệu"
 
-msgid "Zero-external-deps tip callout paired with Linux Binary, Source Build, and Nginx Proxy quickstart tabs."
-msgstr "Khung mẹo không cần phụ thuộc bên ngoài đi cùng các thẻ bắt đầu nhanh cho tệp thực thi Linux, biên dịch mã nguồn và proxy Nginx."
+msgid "Zero-external-deps tip callout paired with Linux Binary, Source Build, and Caddy Automatic HTTPS quickstart tabs."
+msgstr "Khung mẹo không cần phụ thuộc bên ngoài đi cùng các thẻ bắt đầu nhanh cho tệp thực thi Linux, biên dịch mã nguồn và Caddy tự động HTTPS."
 
 msgid "Doc Sections"
 msgstr "Các mục tài liệu"
@@ -981,3 +981,15 @@ msgstr "Điểm nổi bật của bản phát hành"
 
 msgid "Highlight"
 msgstr "Điểm nổi bật"
+
+msgid "Blog Post Card"
+msgstr "Thẻ bài viết blog"
+
+msgid "Skip featured entry"
+msgstr "Bỏ qua bài nổi bật"
+
+msgid "OpenDash Team"
+msgstr "Đội ngũ OpenDash"
+
+msgid "Toggle section"
+msgstr "Đóng mở chuyên mục"

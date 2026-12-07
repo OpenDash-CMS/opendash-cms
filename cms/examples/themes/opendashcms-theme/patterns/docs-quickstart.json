@@ -61,12 +61,12 @@
                     {
                       "id": "qs-tab-vps",
                       "block_id": "core/tab-panel",
-                      "props": { "title": "Nginx Reverse Proxy" },
+                      "props": { "title": "Caddy Automatic HTTPS" },
                       "children": [
                         {
                           "id": "qs-tab-vps-text",
                           "block_id": "core/text",
-                          "props": { "content": "<p>Forward TLS traffic cleanly to the local loopback listener:</p><pre><code>location / {\n  proxy_pass http://127.0.0.1:8080;\n  proxy_set_header Host $host;\n  proxy_set_header X-Forwarded-Proto $scheme;\n}</code></pre>" }
+                          "props": { "content": "<p>Provision Caddy automatic HTTPS and systemd in one command, or proxy directly in your <code>Caddyfile</code>:</p><pre><code>curl -fsSL https://github.com/OpenDash-CMS/opendash-cms/releases/latest/download/install.sh | \\\n  sh -s -- --domain cms.example.com --enable-service\n\n# /etc/caddy/Caddyfile\ncms.example.com {\n  reverse_proxy 127.0.0.1:18766\n}</code></pre>" }
                         }
                       ]
                     }

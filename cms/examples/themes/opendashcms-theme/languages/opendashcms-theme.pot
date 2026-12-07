@@ -560,7 +560,7 @@ msgstr ""
 msgid "Docs Quickstart Callout & Tabs"
 msgstr ""
 
-msgid "Zero-external-deps tip callout paired with Linux Binary, Source Build, and Nginx Proxy quickstart tabs."
+msgid "Zero-external-deps tip callout paired with Linux Binary, Source Build, and Caddy Automatic HTTPS quickstart tabs."
 msgstr ""
 
 msgid "Doc Sections"
@@ -979,4 +979,16 @@ msgid "Changelog Highlights"
 msgstr ""
 
 msgid "Highlight"
+msgstr ""
+
+msgid "Blog Post Card"
+msgstr ""
+
+msgid "Skip featured entry"
+msgstr ""
+
+msgid "OpenDash Team"
+msgstr ""
+
+msgid "Toggle section"
 msgstr ""

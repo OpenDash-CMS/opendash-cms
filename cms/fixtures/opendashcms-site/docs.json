@@ -28,13 +28,13 @@
     {
       "slug": "operations",
       "name": "Self-Hosting & Backups",
-      "description": "Operate opendash behind Nginx/Caddy with systemd and online encrypted age backups."
+      "description": "Operate opendash behind Caddy automatic HTTPS (or Nginx) with systemd and online encrypted age backups."
     }
   ],
   "docs": [
     {
       "slug": "quickstart",
-      "title": "Single-Binary Quickstart",
+      "title": "5-Minute Quickstart",
       "section": "getting-started",
       "status": "published",
       "menu_order": 10,
@@ -42,7 +42,7 @@
       "meta": {
         "badge": "START HERE",
         "doc_type": "tutorial",
-        "reading_time": "4 min read",
+        "reading_time": "5 min read",
         "edit_url": {
           "url": "https://github.com/OpenDash-CMS/opendash-cms/blob/main/docs/README.md",
           "label": "View source on GitHub"
@@ -128,7 +128,7 @@
       "section": "operations",
       "status": "published",
       "menu_order": 60,
-      "excerpt": "Deploy behind Nginx TLS, manage systemd supervision, and create verifiable offline snapshots with age encryption.",
+      "excerpt": "Deploy behind Caddy automatic HTTPS (or Nginx TLS), manage systemd supervision, and create verifiable offline snapshots with age encryption.",
       "meta": {
         "badge": "OPS",
         "doc_type": "guide",

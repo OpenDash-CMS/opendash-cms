@@ -34,7 +34,7 @@
             </div>
             {% if item.title %}<h2 style="font-size:20px;margin:4px 0 0;">{{ item.title }}</h2>{% endif %}
             {% if item.target %}<div class="odc-mono" style="font-size:12px;color:var(--odc-primary);background:var(--odc-subtle);padding:6px 10px;border-radius:4px;border:1px solid var(--odc-border);">{{ item.target }}</div>{% endif %}
-            {% if item.details %}<p style="font-size:14px;color:var(--odc-muted);margin:0 0 8px;">{{ item.details }}</p>{% endif %}
+            {% if item.details %}<p style="font-size:14px;color:var(--odc-muted);margin:0 0 8px;">{% for seg in item.details | split('`') %}{% if loop.index0 is odd and seg %}<code>{{ seg }}</code>{% else %}{{ seg }}{% endif %}{% endfor %}</p>{% endif %}
             <div style="margin-top:auto;">
               {% if releases_link_source == "custom" %}
                 {% if releases_link and releases_link.url %}<a class="odc-btn {% if item.highlighted %}odc-btn-primary{% else %}odc-btn-outline{% endif %}" href="{{ releases_link.url }}" style="width:100%;">{% if releases_link.label %}{{ releases_link.label }}{% else %}{{ __("View GitHub Releases", "opendashcms-theme") }}{% endif %}</a>{% endif %}
