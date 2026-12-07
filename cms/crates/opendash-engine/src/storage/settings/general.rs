@@ -117,6 +117,11 @@ pub async fn get_cms_locale_in_conn(conn: &mut SqliteConnection) -> ApiResult<St
     )
 }
 
+pub async fn get_cms_locale(db: &SqlitePool) -> ApiResult<String> {
+    let mut conn = db.acquire().await?;
+    get_cms_locale_in_conn(&mut conn).await
+}
+
 pub async fn get_general_for_locale(
     db: &SqlitePool,
     requested_locale: Option<&str>,

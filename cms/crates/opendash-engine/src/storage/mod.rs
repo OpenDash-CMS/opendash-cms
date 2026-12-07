@@ -93,6 +93,19 @@ pub async fn init_db(db_path: &Path) -> Result<SqlitePool, Box<dyn std::error::E
     init_db_with_options(db_path, crate::config::debug_fast_test_mode(), true, None).await
 }
 
+pub async fn init_db_with_template_option(
+    db_path: &Path,
+    use_template: bool,
+) -> Result<SqlitePool, Box<dyn std::error::Error>> {
+    init_db_with_options(
+        db_path,
+        crate::config::debug_fast_test_mode(),
+        use_template,
+        None,
+    )
+    .await
+}
+
 pub async fn init_preseeded_db(
     db_path: &Path,
     themes_root: &Path,

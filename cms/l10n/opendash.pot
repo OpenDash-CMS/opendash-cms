@@ -36710,6 +36710,22 @@ msgstr ""
 msgid "Official update v{{ver}}"
 msgstr ""
 
+#: server:error:menu.menu_urls_cannot_contain_whitespace_or_control_characters
+msgid "Menu URLs must not contain whitespace or control characters."
+msgstr ""
+
+#: server:error:menu.internal_slash_url_cannot_contain_unsafe_sequences
+msgid "Internal URLs starting with '/' must not contain '//', '\\', or '..'."
+msgstr ""
+
+#: server:error:menu.menu_urls_only_accept_root_relative_or_http_https
+msgid "Menu URLs only accept root-relative '/' paths or http/https URLs."
+msgstr ""
+
+#: server:error:backup.bootstrap_site_title_invalid
+msgid "bootstrap_site_title must be 1 to 120 Unicode characters without control characters."
+msgstr ""
+
 msgid "Failed to export Cloud template package."
 msgstr ""
 

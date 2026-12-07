@@ -423,19 +423,8 @@ async fn blueprint_apply(
     match apply_blueprint_with_options(&state.db, themes_root, &bp, mode, dry_run, &opts).await {
         Ok(report) => {
             if !dry_run {
-                crate::cache::SiteCacheEpoch::global().bump();
-                let should_refresh_runtime = bp
-                    .theme
-                    .as_ref()
-                    .and_then(|t| t.activate.as_ref())
-                    .is_some()
-                    || !bp.content_types.is_empty()
-                    || !bp.field_groups.is_empty()
-                    || !bp.taxonomies.is_empty();
-                if should_refresh_runtime {
-                    crate::routes::themes::file_editor::refresh_active_theme_runtime(state, true)
-                        .await;
-                }
+                crate::routes::operations::blueprint::finalize_blueprint_http_apply(state, &bp)
+                    .await;
                 record_bearer_audit(&state.db, actor, "MCP", "blueprint_apply", StatusCode::OK)
                     .await;
             }

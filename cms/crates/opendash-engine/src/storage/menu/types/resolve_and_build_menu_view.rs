@@ -121,25 +121,25 @@ pub(in crate::storage) async fn resolve_and_build_menu_view_for_locale(
                     None
                 }
             },
-            Some(MenuTargetKind::External) => {
-                is_external = true;
-                match item.external_url.as_deref() {
-                    Some(raw) => match validate_external_url(raw) {
-                        Ok(url) => Some(url),
-                        Err(_) => {
-                            if !strict_preview_missing_id {
-                                diagnostics.push(MenuDiagnostic {
-                                    item_id: item.id,
-                                    code: "menu_target_external_invalid",
-                                    message: "Invalid external URL.".to_string(),
-                                });
-                            }
-                            None
+            Some(MenuTargetKind::External) => match item.external_url.as_deref() {
+                Some(raw) => match validate_external_url(raw) {
+                    Ok(url) => {
+                        is_external = !url.starts_with('/');
+                        Some(url)
+                    }
+                    Err(_) => {
+                        if !strict_preview_missing_id {
+                            diagnostics.push(MenuDiagnostic {
+                                item_id: item.id,
+                                code: "menu_target_external_invalid",
+                                message: "Invalid external URL.".to_string(),
+                            });
                         }
-                    },
-                    None => None,
-                }
-            }
+                        None
+                    }
+                },
+                None => None,
+            },
             None => None,
         };
 
@@ -152,10 +152,33 @@ pub(in crate::storage) async fn resolve_and_build_menu_view_for_locale(
         }
     }
 
+    fn item_has_non_empty_query(raw: &str) -> bool {
+        raw.split('#')
+            .next()
+            .unwrap_or("")
+            .split_once('?')
+            .is_some_and(|(_, query)| !query.is_empty())
+    }
+
+    fn normalized_path_preserving_query(raw: &str) -> String {
+        let no_frag = raw.split('#').next().unwrap_or("");
+        if let Some((path, query)) = no_frag.split_once('?') {
+            let base = normalize_menu_path(path);
+            if query.is_empty() {
+                base
+            } else {
+                format!("{base}?{query}")
+            }
+        } else {
+            normalize_menu_path(no_frag)
+        }
+    }
+
     fn build_tree(
         parent: Option<i64>,
         resolved: &BTreeMap<i64, (String, String, bool)>,
         children_map: &BTreeMap<Option<i64>, Vec<i64>>,
+        current_path: Option<&str>,
         normalized_current: Option<&str>,
         depth: usize,
     ) -> Vec<MenuItemView> {
@@ -172,11 +195,19 @@ pub(in crate::storage) async fn resolve_and_build_menu_view_for_locale(
                     Some(id),
                     resolved,
                     children_map,
+                    current_path,
                     normalized_current,
                     depth + 1,
                 );
                 let is_active = !*is_external
-                    && normalized_current.is_some_and(|cur| normalize_menu_path(url) == cur);
+                    && if item_has_non_empty_query(url) {
+                        current_path.is_some_and(|cur| {
+                            normalized_path_preserving_query(cur)
+                                == normalized_path_preserving_query(url)
+                        })
+                    } else {
+                        normalized_current.is_some_and(|cur| normalize_menu_path(url) == cur)
+                    };
                 let is_ancestor = children.iter().any(|c| c.is_active || c.is_ancestor);
                 out.push(MenuItemView {
                     id,
@@ -197,6 +228,7 @@ pub(in crate::storage) async fn resolve_and_build_menu_view_for_locale(
         None,
         &resolved_items,
         &children_map,
+        current_path,
         normalized_current.as_deref(),
         1,
     );

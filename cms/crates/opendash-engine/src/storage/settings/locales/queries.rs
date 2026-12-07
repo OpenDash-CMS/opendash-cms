@@ -81,18 +81,7 @@ impl From<crate::storage::permalinks::PermalinkPutError> for LocaleMutationError
 }
 
 pub fn normalize_locale_code(tag: &str) -> Result<(String, String), &'static str> {
-    if !opendash_core::id::valid_bcp47_tag(tag) {
-        return Err(
-            "Ngôn ngữ nội dung phải là mã BCP47 ASCII hợp lệ (tối đa 35 bytes, ví dụ vi hoặc en-US).",
-        );
-    }
-    let code = tag.to_ascii_lowercase();
-    if matches!(code.as_str(), "multilingual" | "orphans")
-        || crate::seo::is_reserved_namespace_key(&code)
-    {
-        return Err("Mã ngôn ngữ trùng với tiền tố hệ thống được bảo vệ.");
-    }
-    Ok((code, tag.to_owned()))
+    opendash_core::id::valid_content_language_code(tag)
 }
 
 pub(crate) fn generate_translation_group_id(prefix: &str) -> String {
