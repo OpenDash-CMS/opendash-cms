@@ -86,7 +86,8 @@ def settings_and_users(page, base, checks, artifacts):
     expect(dialog).to_have_class(__import__('re').compile("od-modal-dialog"))
     dialog.get_by_role("button", name="Cancel", exact=True).click()
     expect(dialog).not_to_be_visible()
-    page.get_by_role("button", name="Change password for ops_editor", exact=True).first.click()
+    page.get_by_label("More actions for ops_editor", exact=True).first.click()
+    page.get_by_role("menuitem", name="Change password for ops_editor", exact=True).first.click()
     expect(page.get_by_test_id("user-reset-dialog")).to_be_visible()
     page.get_by_test_id("user-reset-dialog").get_by_role("button", name="Cancel", exact=True).click()
     checks["user_filters_and_native_dialogs"] = "PASS"

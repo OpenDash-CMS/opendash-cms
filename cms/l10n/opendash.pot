@@ -37480,3 +37480,201 @@ msgstr ""
 
 msgid "Top-level"
 msgstr ""
+
+msgid "Could not load plugin scheduled cron status."
+msgstr ""
+
+msgid "Could not load plugin background jobs."
+msgstr ""
+
+msgid "No activity matches the active filters."
+msgstr ""
+
+msgid "Utilities navigation"
+msgstr ""
+
+msgid "Encryption passphrase must be between 16 and 128 characters."
+msgstr ""
+
+msgid "No backup packages created yet."
+msgstr ""
+
+msgid "No quarantine directories or orphaned secrets are eligible for purge (items require a 7-day grace period)."
+msgstr ""
+
+msgid "Select a server backup and enter its decryption passphrase to enable restore."
+msgstr ""
+
+msgid "Choose an .odbackup.age file and enter its decryption passphrase to enable restore."
+msgstr ""
+
+msgid "Enter the decryption passphrase to enable restore."
+msgstr ""
+
+msgid "Scheduled cron"
+msgstr ""
+
+msgid "Plugin page"
+msgstr ""
+
+msgid "Could not load plugin jobs and cron status."
+msgstr ""
+
+msgid "Scheduled cron & background jobs"
+msgstr ""
+
+msgid "Read-only view of declared cron schedules and queued background jobs."
+msgstr ""
+
+msgid "Filter jobs by status"
+msgstr ""
+
+msgid "Loading cron and job status…"
+msgstr ""
+
+msgid "No scheduled cron jobs declared for this plugin."
+msgstr ""
+
+msgid "Job ID"
+msgstr ""
+
+msgid "Schedule"
+msgstr ""
+
+msgid "Last run"
+msgstr ""
+
+msgid "Next run"
+msgstr ""
+
+msgid "Background jobs"
+msgstr ""
+
+msgid "No background jobs recorded for this plugin."
+msgstr ""
+
+msgid "Job"
+msgstr ""
+
+msgid "Attempts"
+msgstr ""
+
+msgid "Available"
+msgstr ""
+
+msgid "Created plugin {{id}}."
+msgstr ""
+
+msgid "Filter logs by level"
+msgstr ""
+
+msgid "All levels"
+msgstr ""
+
+msgid "No log entries match the selected level."
+msgstr ""
+
+msgid "No plugins installed"
+msgstr ""
+
+msgid "View logs"
+msgstr ""
+
+msgid "This plugin has no configurable settings."
+msgstr ""
+
+msgid "You have unsaved plugin settings changes. Discard them and switch plugin?"
+msgstr ""
+
+msgid "Uninstalled plugin {{name}}."
+msgstr ""
+
+msgid "Developer tools"
+msgstr ""
+
+msgid "Logs & Jobs"
+msgstr ""
+
+msgid "Also permanently delete this plugin's isolated SQLite database"
+msgstr ""
+
+msgid "View installed themes"
+msgstr ""
+
+msgid "Activate a theme to configure theme options and functions."
+msgstr ""
+
+msgid "Loading theme settings…"
+msgstr ""
+
+msgid "The active theme does not declare theme options or functions."
+msgstr ""
+
+msgid "Theme options changed in another tab (412). Your unsaved changes are retained. Reload to review the latest values before retrying."
+msgstr ""
+
+msgid "Configure declared theme options for the active theme."
+msgstr ""
+
+msgid "Customize in Visual Studio"
+msgstr ""
+
+msgid "Theme Code"
+msgstr ""
+
+msgid "Also permanently delete theme folder from disk"
+msgstr ""
+
+msgid "Warning: permanently removes the theme folder and all edited template/asset files on disk. This cannot be undone."
+msgstr ""
+
+msgid "Only the database revision is removed; files on disk and site content remain preserved."
+msgstr ""
+
+msgid "Preview and import sample pages, menus, media, and settings bundled with the active theme."
+msgstr ""
+
+msgid "Activate a theme to run selective sample data import."
+msgstr ""
+
+msgid "Theme options & functions"
+msgstr ""
+
+msgid "Sample & blueprint import"
+msgstr ""
+
+msgid "Themes workspace sections"
+msgstr ""
+
+msgid "Two-factor authentication cannot be disabled because your site security policy requires it for your role."
+msgstr ""
+
+msgid "Copied!"
+msgstr ""
+
+msgid "Discard unsaved changes to this account?"
+msgstr ""
+
+msgid "More actions for {{username}}"
+msgstr ""
+
+msgid "Account actions"
+msgstr ""
+
+msgid "Discard unsaved account details?"
+msgstr ""
+
+msgid "2FA status"
+msgstr ""
+
+msgid "All 2FA statuses"
+msgstr ""
+
+msgid "Default order"
+msgstr ""
+
+msgid "Username (A–Z)"
+msgstr ""
+
+msgid "No accounts match the active filters."
+msgstr ""

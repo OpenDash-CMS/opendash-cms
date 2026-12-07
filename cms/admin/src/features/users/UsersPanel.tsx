@@ -425,7 +425,7 @@ export const UsersPanel: React.FC<UsersPanelProps> = ({
               {hasActiveFilters ? __('No accounts match the active filters.') : __('No accounts on this page.')}
             </AdminEmptyState>
           ) : (
-            <div aria-busy={loading || pendingFilters} className="od-users-table w-full min-w-0 overflow-x-auto rounded-xl border border-zinc-200 bg-white">
+            <div aria-busy={loading || pendingFilters} className="od-users-table block w-full min-w-0 overflow-x-auto rounded-xl border border-zinc-200 bg-white">
               <table className="w-full min-w-[640px] border-collapse text-left text-sm">
                 <thead className="border-b border-zinc-200 bg-zinc-50 text-xs font-semibold uppercase tracking-wider text-zinc-600">
                   <tr>

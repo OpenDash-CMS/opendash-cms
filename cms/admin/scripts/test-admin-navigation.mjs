@@ -63,6 +63,10 @@ const {
   parseAdminView,
   isRouteAllowed,
   isViewAllowed,
+  isStudioReturnOriginRoute,
+  recordStudioOriginRoute,
+  getStudioMode1ReturnHash,
+  resetStudioMode1ReturnHashForTests,
 } = await import(`data:text/javascript;base64,${Buffer.from(routerOut.text).toString('base64')}`);
 
 const { buildMenuTree, getAdminSubLabel, getSiteToolMenuId } = await import(
@@ -572,4 +576,68 @@ test('auth security routes, profile tab parsing, and mandatory 2FA onboarding lo
   assert.equal(mandatoryTwoFactorTargetHash(accountProfile, true), '#/users/profile?tab=security');
   assert.equal(mandatoryTwoFactorTargetHash(parseAdminRoute('#/posts'), true), '#/users/profile?tab=security');
   assert.equal(mandatoryTwoFactorTargetHash(parseAdminRoute('#/posts'), false), null);
+});
+
+test('themes workspace ?tab query parsing preserves valid tabs and ignores unknown tabs', () => {
+  assert.deepEqual(parseAdminRoute('#/appearance/themes'), {
+    view: 'themes',
+    sub: 'themes',
+    rawHash: '#/appearance/themes',
+  });
+  for (const tab of ['installed', 'options', 'import']) {
+    assert.deepEqual(parseAdminRoute(`#/appearance/themes?tab=${tab}`), {
+      view: 'themes',
+      sub: 'themes',
+      tab,
+      rawHash: `#/appearance/themes?tab=${tab}`,
+    });
+    assert.deepEqual(parseAdminRoute(`#/themes?tab=${tab}`), {
+      view: 'themes',
+      sub: 'themes',
+      tab,
+      rawHash: `#/themes?tab=${tab}`,
+      redirectHash: `#/appearance/themes?tab=${tab}`,
+    });
+  }
+  assert.deepEqual(parseAdminRoute('#/appearance/themes?tab=bogus'), {
+    view: 'themes',
+    sub: 'themes',
+    rawHash: '#/appearance/themes',
+  });
+});
+
+test('Studio Mode 1 origin tracking records safe non-Studio routes and ignores redirects or Studio subroutes', () => {
+  resetStudioMode1ReturnHashForTests();
+  assert.equal(getStudioMode1ReturnHash(), '#/appearance/themes');
+  assert.equal(getStudioMode1ReturnHash('#/custom-fallback'), '#/custom-fallback');
+
+  const themesOptions = parseAdminRoute('#/appearance/themes?tab=options');
+  assert.equal(isStudioReturnOriginRoute(themesOptions), true);
+  recordStudioOriginRoute(themesOptions);
+  assert.equal(getStudioMode1ReturnHash(), '#/appearance/themes?tab=options');
+
+  const settingsReading = parseAdminRoute('#/settings/reading');
+  recordStudioOriginRoute(settingsReading);
+  assert.equal(getStudioMode1ReturnHash(), '#/settings/reading');
+
+  // Entering Studio, navigating inside Studio, aliases/redirects, guest auth, and invalid routes do not overwrite origin.
+  for (const hash of [
+    '#/studio',
+    '#/studio/options',
+    '#/studio/entry/post/42',
+    '#/themes',
+    '#/appearance/options',
+    '#/forgot-password',
+    '#/patterns/invalid/extra',
+    '#/posts',
+  ]) {
+    const parsed = parseAdminRoute(hash);
+    if (hash === '#/posts') {
+      // Simulate blocked/cancelled navigation where recordStudioOriginRoute is not called.
+      continue;
+    }
+    assert.equal(isStudioReturnOriginRoute(parsed), false, hash);
+    recordStudioOriginRoute(parsed);
+  }
+  assert.equal(getStudioMode1ReturnHash(), '#/settings/reading');
 });

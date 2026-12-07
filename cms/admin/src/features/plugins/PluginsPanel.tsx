@@ -403,7 +403,7 @@ export const PluginsPanel: React.FC<PluginsPanelProps> = ({
                 onClick={() => setDevToolsOpen(v => !v)}
               >
                 <span>{__('Developer tools')}</span>
-                {devPlugins.length > 0 && <AdminBadge tone="warning">DEV</AdminBadge>}
+                {devPlugins.length > 0 && <AdminBadge tone="warning">{__('DEV MODE')}</AdminBadge>}
               </AdminButton>
               {csrfToken && (
                 <AdminButton variant="primary" size="sm" onClick={() => setCreateOpen(v => !v)} disabled={busy || loading} data-testid="new-plugin-btn">

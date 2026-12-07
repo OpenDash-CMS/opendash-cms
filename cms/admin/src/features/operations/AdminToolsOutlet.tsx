@@ -22,14 +22,14 @@ interface AdminToolsOutletProps {
   onPackagesChanged?: () => void;
 }
 
-const UTILITY_TABS = [
-  { id: 'activity', label: 'Activity history' },
-  { id: 'backup', label: 'Backup & restore' },
-  { id: 'search', label: 'Search index' },
-  { id: 'media-reconcile', label: 'Media reconciliation' },
-  { id: 'health', label: 'System health' },
-  { id: 'updates', label: 'Official updates' },
-] as const;
+const UTILITY_TAB_IDS = new Set([
+  'activity',
+  'backup',
+  'search',
+  'media-reconcile',
+  'health',
+  'updates',
+]);
 
 export const AdminToolsOutlet: React.FC<AdminToolsOutletProps> = ({
   sub,
@@ -43,7 +43,15 @@ export const AdminToolsOutlet: React.FC<AdminToolsOutletProps> = ({
   onPackagesChanged,
 }) => {
   const { __ } = useI18n();
-  const isUtilityTab = UTILITY_TABS.some((tab) => tab.id === sub);
+  const isUtilityTab = UTILITY_TAB_IDS.has(sub);
+  const utilityTabs = [
+    { id: 'activity', label: __('Activity history') },
+    { id: 'backup', label: __('Backup & restore') },
+    { id: 'search', label: __('Search index') },
+    { id: 'media-reconcile', label: __('Media reconciliation') },
+    { id: 'health', label: __('System health') },
+    { id: 'updates', label: __('Official updates') },
+  ];
 
   const renderPanel = () => {
     if (sub === 'backup') {
@@ -102,7 +110,7 @@ export const AdminToolsOutlet: React.FC<AdminToolsOutletProps> = ({
       {isUtilityTab && (
         <nav aria-label={__('Utilities navigation')} className="mb-5">
           <AdminTabs
-            tabs={UTILITY_TABS.map((tab) => ({ id: tab.id, label: __(tab.label) }))}
+            tabs={utilityTabs}
             activeId={sub}
             onChange={(id) => onNavigateHash(`#/tools/${id}`)}
             ariaLabel={__('Utilities')}

@@ -33,7 +33,6 @@ BASELINE_FEATURE_DIRS: frozenset[str] = frozenset({
     'system',
     'taxonomy',
     'theme-editor',
-    'themes',
     'users',
 })
 

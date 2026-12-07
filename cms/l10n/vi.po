@@ -37522,3 +37522,201 @@ msgstr "Nhà cung cấp đang tắt"
 
 msgid "Top-level"
 msgstr "Cấp cao nhất"
+
+msgid "Could not load plugin scheduled cron status."
+msgstr "Không thể tải trạng thái tác vụ định kỳ của plugin."
+
+msgid "Could not load plugin background jobs."
+msgstr "Không thể tải danh sách tác vụ nền của plugin."
+
+msgid "No activity matches the active filters."
+msgstr "Không có hoạt động nào khớp bộ lọc hiện tại."
+
+msgid "Utilities navigation"
+msgstr "Điều hướng tiện ích"
+
+msgid "Encryption passphrase must be between 16 and 128 characters."
+msgstr "Cụm mật khẩu mã hóa phải dài từ 16 đến 128 ký tự."
+
+msgid "No backup packages created yet."
+msgstr "Chưa có gói sao lưu nào được tạo."
+
+msgid "No quarantine directories or orphaned secrets are eligible for purge (items require a 7-day grace period)."
+msgstr "Chưa có thư mục cách ly hoặc bí mật mồ côi nào đủ điều kiện dọn vĩnh viễn (cần thời gian chờ 7 ngày)."
+
+msgid "Select a server backup and enter its decryption passphrase to enable restore."
+msgstr "Chọn bản sao lưu trên máy chủ và nhập cụm mật khẩu giải mã để bật khôi phục."
+
+msgid "Choose an .odbackup.age file and enter its decryption passphrase to enable restore."
+msgstr "Chọn tệp .odbackup.age và nhập cụm mật khẩu giải mã để bật khôi phục."
+
+msgid "Enter the decryption passphrase to enable restore."
+msgstr "Nhập cụm mật khẩu giải mã để bật khôi phục."
+
+msgid "Scheduled cron"
+msgstr "Tác vụ định kỳ"
+
+msgid "Plugin page"
+msgstr "Trang plugin"
+
+msgid "Could not load plugin jobs and cron status."
+msgstr "Không thể tải trạng thái tác vụ nền và lịch định kỳ của plugin."
+
+msgid "Scheduled cron & background jobs"
+msgstr "Lịch định kỳ & tác vụ nền"
+
+msgid "Read-only view of declared cron schedules and queued background jobs."
+msgstr "Chế độ chỉ đọc các lịch định kỳ đã khai báo và tác vụ nền đang chờ."
+
+msgid "Filter jobs by status"
+msgstr "Lọc tác vụ theo trạng thái"
+
+msgid "Loading cron and job status…"
+msgstr "Đang tải trạng thái lịch định kỳ và tác vụ…"
+
+msgid "No scheduled cron jobs declared for this plugin."
+msgstr "Plugin này chưa khai báo lịch định kỳ nào."
+
+msgid "Job ID"
+msgstr "Mã tác vụ"
+
+msgid "Schedule"
+msgstr "Lịch chạy"
+
+msgid "Last run"
+msgstr "Chạy gần nhất"
+
+msgid "Next run"
+msgstr "Chạy tiếp theo"
+
+msgid "Background jobs"
+msgstr "Tác vụ nền"
+
+msgid "No background jobs recorded for this plugin."
+msgstr "Chưa ghi nhận tác vụ nền nào cho plugin này."
+
+msgid "Job"
+msgstr "Tác vụ"
+
+msgid "Attempts"
+msgstr "Số lần thử"
+
+msgid "Available"
+msgstr "Khả dụng"
+
+msgid "Created plugin {{id}}."
+msgstr "Đã tạo plugin {{id}}."
+
+msgid "Filter logs by level"
+msgstr "Lọc nhật ký theo mức độ"
+
+msgid "All levels"
+msgstr "Tất cả mức độ"
+
+msgid "No log entries match the selected level."
+msgstr "Không có mục nhật ký nào khớp mức độ đã chọn."
+
+msgid "No plugins installed"
+msgstr "Chưa cài plugin nào"
+
+msgid "View logs"
+msgstr "Xem nhật ký"
+
+msgid "This plugin has no configurable settings."
+msgstr "Plugin này không có tùy chọn cấu hình."
+
+msgid "You have unsaved plugin settings changes. Discard them and switch plugin?"
+msgstr "Bạn có thay đổi cài đặt plugin chưa lưu. Hủy thay đổi và chuyển plugin?"
+
+msgid "Uninstalled plugin {{name}}."
+msgstr "Đã gỡ cài đặt plugin {{name}}."
+
+msgid "Developer tools"
+msgstr "Công cụ phát triển"
+
+msgid "Logs & Jobs"
+msgstr "Nhật ký & Tác vụ"
+
+msgid "Also permanently delete this plugin's isolated SQLite database"
+msgstr "Đồng thời xóa vĩnh viễn cơ sở dữ liệu SQLite riêng của plugin này"
+
+msgid "View installed themes"
+msgstr "Xem giao diện đã cài"
+
+msgid "Activate a theme to configure theme options and functions."
+msgstr "Kích hoạt một giao diện để cấu hình tùy chọn và hàm giao diện."
+
+msgid "Loading theme settings…"
+msgstr "Đang tải cài đặt giao diện…"
+
+msgid "The active theme does not declare theme options or functions."
+msgstr "Giao diện đang kích hoạt không khai báo tùy chọn hoặc hàm nào."
+
+msgid "Theme options changed in another tab (412). Your unsaved changes are retained. Reload to review the latest values before retrying."
+msgstr "Tùy chọn giao diện đã thay đổi ở tab khác (412). Các thay đổi chưa lưu của bạn vẫn được giữ lại. Hãy tải lại để kiểm tra giá trị mới nhất trước khi thử lại."
+
+msgid "Configure declared theme options for the active theme."
+msgstr "Cấu hình các tùy chọn đã khai báo cho giao diện đang kích hoạt."
+
+msgid "Customize in Visual Studio"
+msgstr "Tùy chỉnh trong Visual Studio"
+
+msgid "Theme Code"
+msgstr "Mã nguồn giao diện"
+
+msgid "Also permanently delete theme folder from disk"
+msgstr "Đồng thời xóa vĩnh viễn thư mục giao diện khỏi ổ đĩa"
+
+msgid "Warning: permanently removes the theme folder and all edited template/asset files on disk. This cannot be undone."
+msgstr "Cảnh báo: xóa vĩnh viễn thư mục giao diện và toàn bộ tệp mẫu/tài nguyên đã chỉnh sửa trên ổ đĩa. Thao tác này không thể hoàn tác."
+
+msgid "Only the database revision is removed; files on disk and site content remain preserved."
+msgstr "Chỉ xóa bản ghi trong cơ sở dữ liệu; tệp trên ổ đĩa và nội dung trang vẫn được giữ nguyên."
+
+msgid "Preview and import sample pages, menus, media, and settings bundled with the active theme."
+msgstr "Xem trước và nhập trang mẫu, menu, phương tiện và cài đặt đi kèm giao diện đang kích hoạt."
+
+msgid "Activate a theme to run selective sample data import."
+msgstr "Kích hoạt một giao diện để chạy nhập dữ liệu mẫu chọn lọc."
+
+msgid "Theme options & functions"
+msgstr "Tùy chọn & hàm giao diện"
+
+msgid "Sample & blueprint import"
+msgstr "Nhập dữ liệu mẫu & blueprint"
+
+msgid "Themes workspace sections"
+msgstr "Các mục quản lý giao diện"
+
+msgid "Two-factor authentication cannot be disabled because your site security policy requires it for your role."
+msgstr "Không thể tắt xác thực hai lớp vì chính sách bảo mật trang web yêu cầu cho vai trò của bạn."
+
+msgid "Copied!"
+msgstr "Đã sao chép!"
+
+msgid "Discard unsaved changes to this account?"
+msgstr "Hủy các thay đổi chưa lưu cho tài khoản này?"
+
+msgid "More actions for {{username}}"
+msgstr "Thao tác khác cho {{username}}"
+
+msgid "Account actions"
+msgstr "Thao tác tài khoản"
+
+msgid "Discard unsaved account details?"
+msgstr "Hủy thông tin tài khoản chưa lưu?"
+
+msgid "2FA status"
+msgstr "Trạng thái 2FA"
+
+msgid "All 2FA statuses"
+msgstr "Tất cả trạng thái 2FA"
+
+msgid "Default order"
+msgstr "Thứ tự mặc định"
+
+msgid "Username (A–Z)"
+msgstr "Tên đăng nhập (A–Z)"
+
+msgid "No accounts match the active filters."
+msgstr "Không có tài khoản nào khớp bộ lọc hiện tại."
