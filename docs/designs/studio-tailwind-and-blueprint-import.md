@@ -237,7 +237,7 @@ Tự động gọi Preview (dry_run=true, mode=upsert|create_only)
 | `cms/admin/src/builder/previewTailwindCompiler.ts` | Tạo mới (`<= 180 LOC`) | `hasTailwindRuntimeStyleTags`, `extractPreviewClassCandidates`, `compilePreviewTailwindIfNeeded`: same-origin validation, singleton load Promise (xóa + `script.remove()` onerror), per-call `AbortSignal` cleanup, catch lỗi CSS không xóa trắng preview, chèn `<style data-od-tailwind-compiled="1">` trước `style#od-theme-tokens, link[rel="stylesheet"], style:not([data-od-tailwind-compiled])` |
 | `cms/admin/src/builder/BuilderPreviewFrame.tsx` | Sửa | Tạo `head`/`body` xong gọi `compilePreviewTailwindIfNeeded` trước tagging `data-od-preview-style="1"`; khi `!interactive` bỏ `opendash-blocks.js` & `appendCollectedPreviewScripts`, ép `script-src 'none'` |
 | `cms/admin/vite.config.ts` | Sửa | Proxy `assets/opendash-tailwind-runtime\.js(?:\?[^#]*)?\|assets/opendash-blocks\.js(?:\?[^#]*)?` trên Vite dev/preview server |
-| `cms/crates/opendash-engine/src/storage/blueprint/{mod.rs,media.rs,preflight.rs}` | Sửa | Preflight xung đột + decode/bounds check trước khi lưu media, cleanup `out.created_ids` khi lỗi giữa vòng lặp `media.rs`, `MAX_BLUEPRINT_FILE_BYTES = 48 MiB` cho `item.file`, và sửa rollback Format 2 `NotFound` trong `compensate_theme_selection_after_failed_tx` |
+| `cms/crates/opendash-engine/src/storage/blueprint/{mod.rs,media.rs}` | Sửa | Preflight xung đột + decode/bounds check trước khi lưu media, cleanup `out.created_ids` khi lỗi giữa vòng lặp `media.rs`, `MAX_BLUEPRINT_FILE_DECODED_BYTES = 48 MiB` cho `item.file`, và sửa rollback Format 2 `NotFound` trong `compensate_theme_selection_after_failed_tx` |
 | `cms/crates/opendash-server/src/routes/operations/blueprint_zip.rs` | Tạo mới (`<= 300 LOC`) | `extract_blueprint_zip_to_staging`, `TempStagingDirGuard` + sweep thư mục cũ, handler streaming auth/CSRF/`Content-Type`/`Content-Length` trước khi đọc body & dùng `Semaphore(2)` + `admit_mutation()` chỉ cho `!dry_run` |
 | `cms/crates/opendash-server/src/routes/operations/blueprint.rs` & `mod.rs` | Sửa | Tách `pub(super) fn blueprint_apply_error_response`, dùng đường dẫn đầy đủ trong `blueprint::router()`, mount `/api/admin/blueprint/apply-zip`, khai báo `pub(crate) mod blueprint_zip;` |
 | `cms/scripts/check-standards.py` & `docs/contracts/M8_WRITER_INVENTORY.md` | Sửa | Thêm `'routes/operations/blueprint.rs'` vào `router_files` CSRF audit & cập nhật contract `admit_mutation()` của `/api/admin/blueprint/apply-zip` |
@@ -277,7 +277,6 @@ Tự động gọi Preview (dry_run=true, mode=upsert|create_only)
 - **File Ownership:**
   - `cms/crates/opendash-engine/src/storage/blueprint/mod.rs`
   - `cms/crates/opendash-engine/src/storage/blueprint/media.rs`
-  - `cms/crates/opendash-engine/src/storage/blueprint/preflight.rs`
   - `cms/crates/opendash-server/src/routes/operations/blueprint_zip.rs`
   - `cms/crates/opendash-server/src/routes/operations/blueprint.rs`
   - `cms/crates/opendash-server/src/routes/operations/mod.rs`

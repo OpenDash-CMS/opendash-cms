@@ -4,7 +4,7 @@ import {
   revokeOAuthClient,
   type OAuthClientSummary,
 } from '../../api/oauth.ts';
-import { AdminBadge, AdminButton } from '../../components/AdminPrimitives.tsx';
+import { AdminBadge, AdminButton, AdminEmptyState } from '../../components/AdminPrimitives.tsx';
 import { ConfirmDialog } from '../../components/ConfirmDialog.tsx';
 import { useI18n } from '../../i18n/index.tsx';
 
@@ -65,12 +65,12 @@ export const OAuthAppsPanel: React.FC<OAuthAppsPanelProps> = ({ csrfToken, onApi
       </div>
 
       {clients.length === 0 ? (
-        <div className="rounded-xl border border-dashed border-zinc-200 bg-zinc-50/50 px-4 py-8 text-center text-sm text-zinc-500">
+        <AdminEmptyState>
           {loading ? __('Loading…') : __('No connected OAuth applications.')}
-        </div>
+        </AdminEmptyState>
       ) : (
         <div className="w-full overflow-x-auto rounded-xl border border-zinc-200 bg-white">
-          <table className="w-full min-w-[520px] text-left text-sm">
+          <table className="w-full min-w-[640px] text-left text-sm">
             <thead className="border-b border-zinc-200 bg-zinc-50 text-xs font-semibold uppercase tracking-wider text-zinc-600">
               <tr>
                 <th className="whitespace-nowrap px-3 py-2.5">{__('Application')}</th>
