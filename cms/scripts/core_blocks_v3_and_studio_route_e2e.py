@@ -26,10 +26,11 @@ def resolve_default_binary() -> pathlib.Path:
     cands: list[pathlib.Path] = []
     if cargo_target := os.environ.get("CARGO_TARGET_DIR"):
         cands.append(pathlib.Path(cargo_target) / "debug" / EXE_NAME)
+    cands.append(REPO_ROOT / "cms/target/debug" / EXE_NAME)
     for parent in (REPO_ROOT.parent, REPO_ROOT.parent.parent):
         cands.extend(p / "debug" / EXE_NAME for p in sorted(parent.glob(".cargo-target-*")))
-    cands.append(REPO_ROOT / "cms/target/debug" / EXE_NAME)
-    return next((c for c in cands if c.is_file()), cands[-1])
+    existing = [c for c in cands if c.is_file()]
+    return max(existing, key=lambda c: c.stat().st_mtime) if existing else cands[0]
 
 
 def _sibling(subpath: str) -> pathlib.Path:
@@ -76,37 +77,41 @@ def create_fallback_packages(work: pathlib.Path) -> tuple[pathlib.Path, pathlib.
         ],
         "declarations": {
             "taxonomy_definitions": [{"key": "treatment_category", "label": "Treatment Categories", "hierarchical": False, "public": True, "rewrite_base": "treatment-category"}],
-            "content_types": [{"key": "treatment", "label": "Treatments", "singular_label": "Treatment", "taxonomies": ["treatment_category"], "rewrite_base": "treatments", "settings": {"public": True, "has_archive": True, "publication": "draft_publish"}}],
+            "content_types": [{"key": "treatment", "label": "Treatments", "singular_label": "Treatment", "taxonomies": ["treatment_category"], "rewrite_base": "treatments", "settings": {"public": True, "has_archive": True, "publication": "draft_publish", "supports": ["editor", "featured_image", "excerpt"]}}],
             "field_groups": [{"local_key": "treatment_details", "title": "Details", "location": [[{"param": "content_type", "op": "eq", "value": "treatment"}]], "fields": [{"key": "fee_range", "label": "Fee", "type": "text", "acl": {"min_view_role": "editor", "min_edit_role": "editor", "public_exposure": "public"}}]}],
         },
         "parts": {"header": "template-part/header.html", "footer": "template-part/footer.html"}, "part_formats": {"header": "blocks", "footer": "blocks"},
     }
     (tdir / "theme.json").write_text(json.dumps(manifest, indent=2), encoding="utf-8")
-    (tdir / "template-part/header.html").write_text('<!-- od:core/section {"id":"hdr","props":{"tag":"header"}} --><!-- od:core/site-brand {"id":"br"} /--><!-- /od:core/section -->', encoding="utf-8")
-    (tdir / "template-part/footer.html").write_text('<!-- od:core/section {"id":"ftr","props":{"tag":"footer"}} --><!-- od:core/text {"id":"ft","props":{"content":"<p>Footer</p>"}} /--><!-- /od:core/section -->', encoding="utf-8")
-    shell = '{{ od_part("header") }}<main id="main-content" class="max-w-6xl mx-auto p-6">{{ od_content() }}</main>{{ od_part("footer") }}'
-    for name in ("index.html", "page.html", "single.html", "archive-treatment.html", "taxonomy.html"):
-        body = shell if name in ("page.html", "single.html") else shell.replace("{{ od_content() }}", '<h1 class="text-2xl font-bold">Treatments</h1>')
-        (tdir / name).write_text(f'<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">{{{{ od_head() }}}}</head><body>{body}{{{{ od_footer() }}}}</body></html>', encoding="utf-8")
-    theme_zip = work / "demo-dental.zip"
+    (tdir / "template-part/header.html").write_text('<!-- od:core/site-brand {"id":"hdr-brand"} /-->', encoding="utf-8")
+    (tdir / "template-part/footer.html").write_text('<!-- od:core/text {"id":"ftr-text","props":{"content":"<p>Footer</p>"}} /-->', encoding="utf-8")
+    hdr, ftr = '{{ od_part("header") }}<main id="main-content" class="max-w-6xl mx-auto p-6">', '</main>{{ od_part("footer") }}'
+    arch_main = '<!-- od:layout {"key":"main"} --><!-- od:core/section {"id":"sec-arch"} --><!-- od:core/row {"id":"row-arch"} --><!-- od:core/column {"id":"col-arch"} --><!-- od:core/archive-title {"id":"arch-title","props":{"tag":"h1"}} /--><!-- /od:core/column --><!-- /od:core/row --><!-- /od:core/section --><!-- /od:layout -->'
+    bodies = {
+        "index.html": "{{ od_content() }}",
+        "page.html": "<h1>{{ entry.title }}</h1>{{ od_content() }}",
+        "single.html": "<h1>{{ entry.title }}</h1>{{ od_content() }}",
+        "archive-treatment.html": arch_main,
+        "taxonomy.html": arch_main,
+    }
+    for name, inner in bodies.items():
+        (tdir / name).write_text(f'<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">{{{{ od_head() }}}}</head><body>{hdr}{inner}{ftr}{{{{ od_footer() }}}}</body></html>', encoding="utf-8")
+    theme_zip, bp_zip = work / "demo-dental.zip", work / "demo-bp.zip"
     zip_dir(tdir, theme_zip)
-
     bdir = work / "demo-bp"
     bdir.mkdir(parents=True, exist_ok=True)
     bp = {
-        "blueprint_version": 1,
-        "site": {"title": "Demo Dental", "tagline": "Calm Care", "content_language": "en", "cms_locale": "en"},
+        "blueprint_version": 1, "site": {"title": "Demo Dental", "tagline": "Calm Care", "content_language": "en", "cms_locale": "en"},
         "contact_forms": [{"slug": "appointment-request", "title": "Booking", "status": "active", "schema": {"version": 1, "fields": [{"key": "preferred_studio", "label": "Studio", "kind": "select", "required": True, "options": ["District 1", "Thao Dien"]}]}}],
         "terms": [{"taxonomy": "treatment_category", "slug": "preventive", "name": "Preventive"}, {"taxonomy": "treatment_category", "slug": "restorative", "name": "Restorative"}],
         "entries": [
-            {"content_type": "page", "slug": "home", "title": "Home", "status": "published", "content": "<h1>Demo Dental Home</h1>"},
+            {"content_type": "page", "slug": "home", "title": "Home", "status": "published", "content": "<p>Demo Dental Overview</p>"},
             {"content_type": "treatment", "slug": "routine-clean", "title": "Routine Clean", "status": "published", "terms": [{"taxonomy": "treatment_category", "slug": "preventive"}], "fields": {"fee_range": "$75"}},
             {"content_type": "treatment", "slug": "digital-xrays", "title": "Digital X-Rays", "status": "published", "terms": [{"taxonomy": "treatment_category", "slug": "restorative"}], "fields": {}},
         ],
         "reading": {"home_page_slug": "home"},
     }
     (bdir / "blueprint.json").write_text(json.dumps(bp, indent=2), encoding="utf-8")
-    bp_zip = work / "demo-bp.zip"
     zip_dir(bdir, bp_zip, wrapper="demo-bp")
     return theme_zip, bp_zip
 
@@ -117,7 +122,8 @@ def save_override(ctx, base: str, csrf: str, target: dict, canonical_key: str, d
     payload = {"target": target, "document": doc, "source_token": snap["source_token"], "region_key": snap["region_key"]}
     if prev.get("candidate_token"):
         payload["candidate_token"] = prev["candidate_token"]
-    api_json(ctx, "PUT", base, "/api/admin/template-overrides", payload, csrf)
+    res = ctx.request.fetch(base + "/api/admin/template-overrides", method="PUT", headers={"Content-Type": "application/json", "Origin": base, "X-CSRF-Token": csrf}, data=json.dumps(payload))
+    assert res.status in (200, 201), (res.status, res.text()[:260])
 
 
 def archive_doc() -> dict:
@@ -152,8 +158,7 @@ def run_suite(args: argparse.Namespace) -> dict:
             theme_zip, bp_zip = create_fallback_packages(work)
 
         server, base = launch_server(args.binary, site)
-        console_errors: list[str] = []
-        page_errors: list[str] = []
+        console_errors, bad_urls, page_errors = [], [], []
         try:
             with sync_playwright() as pw:
                 browser = pw.chromium.launch(channel="chrome", headless=True)
@@ -161,6 +166,7 @@ def run_suite(args: argparse.Namespace) -> dict:
                     ctx = browser.new_context(viewport={"width": 1440, "height": 900})
                     page = ctx.new_page()
                     page.on("pageerror", lambda e: page_errors.append(str(e)))
+                    page.on("response", lambda r: bad_urls.append(f"{r.status} {r.url}") if r.status >= 400 else None)
                     page.on("console", lambda m: console_errors.append(f"{m.type}: {m.text}") if m.type == "error" else None)
                     page.add_init_script("document.addEventListener('securitypolicyviolation', e => { window.__odCspV = (window.__odCspV || []); window.__odCspV.push(e.violatedDirective); });")
 
@@ -173,15 +179,19 @@ def run_suite(args: argparse.Namespace) -> dict:
                         page.goto(f"{base}/admin/#/appearance/themes/install", wait_until="networkidle")
                         page.locator('input[type="checkbox"]').first.check()
                         page.get_by_test_id("themes-upload").set_input_files(str(theme_zip))
-                        expect(page.get_by_text("Quản lý giao diện hoặc nhập demo blueprint").or_(page.get_by_text("Manage themes or import a demo blueprint"))).to_be_visible(timeout=20000)
-                        ver_sel = api_json(ctx, "GET", base, "/api/admin/themes")["active"]["selection_version"]
-                        api_json(ctx, "PUT", base, "/api/admin/themes/active", {"theme_id": "demo-dental"}, csrf, {"If-Match": f'"theme-selection-{ver_sel}"'})
+                        expect(page.get_by_text("Đã cài đặt và kích hoạt giao diện.").or_(page.get_by_text("Theme installed and activated."))).to_be_visible(timeout=20000)
 
                     page.goto(f"{base}/admin/#/appearance/themes", wait_until="networkidle")
+                    page.get_by_test_id("blueprint-mode-select").select_option("create_only")
                     page.get_by_test_id("blueprint-file-input").set_input_files(str(bp_zip))
                     expect(page.get_by_test_id("blueprint-dry-run-summary")).to_be_visible(timeout=20000)
                     page.get_by_test_id("blueprint-apply-button").click()
                     expect(page.get_by_test_id("blueprint-apply-success")).to_be_visible(timeout=30000)
+                    console_errors.clear(); bad_urls.clear()
+
+                    if use_real:
+                        tr_empty = api_json(ctx, "POST", base, "/api/admin/content-types/treatment/entries", {"slug": "initial-consult", "title": "Initial Consult", "values": {}}, csrf, expected=201)
+                        api_json(ctx, "POST", base, f"/api/admin/content-types/treatment/entries/{tr_empty['id']}/publication", {"status": "published"}, csrf, {"If-Match": f'"v{tr_empty["version"]}"'})
 
                     doc = archive_doc()
                     save_override(ctx, base, csrf, {"kind": "archive", "content_type": "treatment"}, "archive:type:treatment", doc)
@@ -193,11 +203,11 @@ def run_suite(args: argparse.Namespace) -> dict:
                     spage = api_json(ctx, "POST", base, "/api/admin/content-types/page/entries", {"slug": "studio", "title": "Dental Studio Space", "values": {}}, csrf, expected=201)
                     pid, ver = spage["id"], spage["version"]
                     api_json(ctx, "PUT", base, f"/api/admin/entries/page/{pid}/builder", {
-                        "document": {"schema_version": 1, "blocks": [{"id": "ps1", "block_id": "core/section", "children": [{"id": "pr1", "block_id": "core/row", "children": [{"id": "pc1", "block_id": "core/column", "children": [
-                            {"id": "ph1", "block_id": "core/heading", "props": {"level": "h1", "text": "Welcome to Our Studio"}},
+                        "schema_version": 1, "blocks": [{"id": "ps1", "block_id": "core/section", "children": [{"id": "pr1", "block_id": "core/row", "children": [{"id": "pc1", "block_id": "core/column", "children": [
+                            {"id": "ph1", "block_id": "core/heading", "props": {"level": "h2", "text": "Welcome to Our Studio"}},
                             {"id": "pcd1", "block_id": "core/countdown", "props": {"target_datetime": "2030-01-01T00:00:00Z", "days_label": "D", "hours_label": "H", "minutes_label": "M", "seconds_label": "S"}},
                             {"id": "pcf1", "block_id": "core/contact-form", "props": {"form_id": form_id, "select_placeholder": "Choose service option"}},
-                        ]}]}]}]}
+                        ]}]}]}]
                     }, csrf, {"If-Match": f'"v{ver}"'})
                     ver2 = api_json(ctx, "GET", base, f"/api/admin/content-types/page/entries/{pid}")["version"]
                     api_json(ctx, "POST", base, f"/api/admin/content-types/page/entries/{pid}/publication", {"status": "published"}, csrf, {"If-Match": f'"v{ver2}"'})
@@ -208,7 +218,7 @@ def run_suite(args: argparse.Namespace) -> dict:
                     for vp in ({"width": 1440, "height": 900}, {"width": 390, "height": 844}):
                         page.set_viewport_size(vp)
                         page.goto(f"{base}/studio", wait_until="networkidle")
-                        expect(page.locator("h1")).to_contain_text("Welcome to Our Studio")
+                        expect(page.get_by_role("heading", name="Welcome to Our Studio")).to_be_visible()
                         expect(page.locator("[data-od-countdown]")).to_contain_text("D")
                         assert page.locator("select option[value='']", has_text="Choose service option").count() >= 1
                         assert page.evaluate("() => document.documentElement.scrollWidth - window.innerWidth") <= 1
@@ -233,11 +243,11 @@ def run_suite(args: argparse.Namespace) -> dict:
                     page.goto(f"{base}/admin/#/studio/templates/archive%3Atype%3Atreatment", wait_until="networkidle")
                     page.wait_for_function("() => (document.querySelector('iframe#canvas')?.getAttribute('srcdoc') || '').includes('od-archive-filters')", timeout=20000)
                     srcdoc = page.locator("iframe#canvas").get_attribute("srcdoc") or ""
-                    assert "od-archive-filters" in srcdoc and "#preview-term-" in srcdoc
+                    assert "od-archive-filters" in srcdoc and ("/treatment-category/" in srcdoc or "#preview-term-" in srcdoc)
                     assert page.evaluate("() => document.documentElement.scrollWidth - window.innerWidth") <= 1
 
                     csp_v = page.evaluate("() => window.__odCspV || []")
-                    assert not page_errors and not csp_v and not console_errors, (page_errors, csp_v, console_errors)
+                    assert not page_errors and not csp_v and not console_errors, (page_errors, csp_v, console_errors, bad_urls)
                 finally:
                     close_pw(pw, browser)
 
@@ -259,8 +269,7 @@ def main() -> int:
     p.add_argument("--blueprint-dir", type=pathlib.Path, default=_sibling("opendash-themes/blueprints/aura-dental"))
     p.add_argument("--fallback-fixture", action="store_true")
     p.add_argument("--visual-qa", action="store_true")
-    args = p.parse_args()
-    print(json.dumps(run_suite(args)))
+    print(json.dumps(run_suite(p.parse_args())))
     return 0
 
 

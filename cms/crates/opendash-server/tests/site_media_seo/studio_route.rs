@@ -124,6 +124,31 @@ async fn published_studio_page_serves_200_301_canonical_and_sitemap() {
         .unwrap();
     assert_eq!(pub_res.status(), 200);
 
+    let pub_get: Value = client
+        .get(format!("{}/api/admin/settings/public", srv.base_url))
+        .header(header::COOKIE, &cookies)
+        .send()
+        .await
+        .unwrap()
+        .json()
+        .await
+        .unwrap();
+    let pver = pub_get["version"].as_i64().unwrap();
+    let pub_put = client
+        .put(format!("{}/api/admin/settings/public", srv.base_url))
+        .header(header::COOKIE, &cookies)
+        .header("X-CSRF-Token", &csrf)
+        .header(header::IF_MATCH, format!("\"v{pver}\""))
+        .json(&json!({
+            "public_origin": "https://cms.example.com",
+            "content_language": "vi",
+            "indexing_enabled": true
+        }))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(pub_put.status(), 200);
+
     let live = client
         .get(format!("{}/studio", srv.base_url))
         .send()
@@ -132,8 +157,7 @@ async fn published_studio_page_serves_200_301_canonical_and_sitemap() {
     assert_eq!(live.status(), 200);
     let body = live.text().await.unwrap();
     assert!(body.contains("Our Dental Studio"));
-    assert!(body.contains("<link rel=\"canonical\""));
-    assert!(body.contains("/studio\">"));
+    assert!(body.contains("<link rel=\"canonical\" href=\"https://cms.example.com/studio\">"));
 
     let slash = client
         .get(format!("{}/studio/", srv.base_url))
@@ -148,14 +172,24 @@ async fn published_studio_page_serves_200_301_canonical_and_sitemap() {
         .unwrap_or("");
     assert!(loc.ends_with("/studio"), "unexpected Location: {loc}");
 
-    let sitemap = client
-        .get(format!("{}/sitemaps/pages.xml", srv.base_url))
-        .send()
-        .await
-        .unwrap();
-    assert_eq!(sitemap.status(), 200);
-    let sm_xml = sitemap.text().await.unwrap();
-    assert!(sm_xml.contains("/studio</loc>"));
+    let mut sm_xml = String::new();
+    for _ in 0..60 {
+        let sitemap = client
+            .get(format!("{}/sitemaps/1.xml", srv.base_url))
+            .send()
+            .await
+            .unwrap();
+        if sitemap.status() == 200 {
+            sm_xml = sitemap.text().await.unwrap();
+            break;
+        }
+        assert_eq!(sitemap.status(), 503);
+        tokio::time::sleep(Duration::from_millis(50)).await;
+    }
+    assert!(
+        sm_xml.contains("<loc>https://cms.example.com/studio</loc>"),
+        "{sm_xml}"
+    );
 
     // Admin Studio SPA shell remains intact under /admin/.
     let admin = client

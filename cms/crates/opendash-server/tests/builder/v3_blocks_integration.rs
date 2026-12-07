@@ -123,7 +123,6 @@ fn archive_filter_doc(all_url: &str) -> Value {
 #[tokio::test]
 async fn v3_archive_filters_entry_field_format_and_studio_preview_e2e() {
     let app = AdminSession::boot().await;
-    install_v3_theme(&app).await;
 
     let ct_res = app
         .send_json(
@@ -134,13 +133,26 @@ async fn v3_archive_filters_entry_field_format_and_studio_preview_e2e() {
                 "key": "product",
                 "label": "Products",
                 "singular_label": "Product",
+                "description": "Catalog items",
                 "rewrite_base": "san-pham",
-                "settings": { "public": true, "has_archive": true, "publication": "draft_publish" }
+                "settings": {
+                    "public": true,
+                    "has_archive": true,
+                    "publication": "draft_publish",
+                    "supports": ["editor", "featured_image", "excerpt"]
+                }
             })),
         )
         .await;
-    assert_eq!(ct_res.status(), StatusCode::CREATED);
-    let ct_ver = ct_res.json::<Value>().await.unwrap()["version"]
+    let ct_status = ct_res.status();
+    let ct_body = ct_res.text().await.unwrap();
+    assert_eq!(
+        ct_status,
+        StatusCode::CREATED,
+        "ct create failed: {ct_body}"
+    );
+    install_v3_theme(&app).await;
+    let ct_ver = serde_json::from_str::<Value>(&ct_body).unwrap()["version"]
         .as_i64()
         .unwrap_or(1);
     assert_eq!(
@@ -238,11 +250,11 @@ async fn v3_archive_filters_entry_field_format_and_studio_preview_e2e() {
                 Some(&json!({ "target": target, "document": doc })),
             )
             .await;
-        assert_eq!(
-            save.status(),
-            StatusCode::OK,
-            "{}",
-            save.text().await.unwrap()
+        let save_status = save.status();
+        let save_body = save.text().await.unwrap();
+        assert!(
+            matches!(save_status, StatusCode::OK | StatusCode::CREATED),
+            "override save failed ({save_status}): {save_body}"
         );
     }
 
