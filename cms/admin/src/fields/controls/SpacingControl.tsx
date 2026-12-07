@@ -1,11 +1,9 @@
 import { metadataLabel } from '../../i18n/metadata.ts';
 import React from 'react';
-import {
-  SpacingBoxControl,
-  type ResponsiveDotInfo,
-} from '../../builder/StudioFieldControls.tsx';
+import { SpacingBoxControl } from '../../builder/StudioFieldControls.tsx';
 import type { BoxSpacing } from '../../builder/document.ts';
-import type { FieldSpec, SpacingValue } from '../types.ts';
+import { useFieldVariant } from '../fieldControlTheme.ts';
+import type { FieldSpec, ResponsiveDotInfo, SpacingValue } from '../types.ts';
 function toBoxSpacing(raw: unknown): BoxSpacing | undefined {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return undefined;
   const obj = raw as Record<string, unknown>;
@@ -33,6 +31,7 @@ export const SpacingControl: React.FC<{
   responsiveInfo?: ResponsiveDotInfo;
   onChange: (next: SpacingValue) => void;
 }> = ({ field, value, disabled = false, responsiveInfo, onChange }) => {
+  const variant = useFieldVariant();
   const prop = field.property === 'margin' ? 'margin' : 'padding';
   const propPrefix = prop === 'margin' ? 'm' : 'p';
   const minVal = field.min ?? (prop === 'margin' ? -128 : 0);
@@ -40,20 +39,19 @@ export const SpacingControl: React.FC<{
   const unit = field.unit ?? 'px';
 
   return (
-    <div>
-      <SpacingBoxControl
-        label={metadataLabel(field, 'label', field.label)}
-        propPrefix={propPrefix}
-        value={toBoxSpacing(value)}
-        min={minVal}
-        max={maxVal}
-        unit={unit}
-        allowTailwind={unit === 'px'}
-        disabled={disabled}
-        responsiveInfo={responsiveInfo}
-        onChange={nextBox => onChange(fromBoxSpacing(nextBox))}
-        testIdPrefix={`field-spacing-${field.key}`}
-      />
-    </div>
+    <SpacingBoxControl
+      label={metadataLabel(field, 'label', field.label)}
+      propPrefix={propPrefix}
+      value={toBoxSpacing(value)}
+      min={minVal}
+      max={maxVal}
+      unit={unit}
+      allowTailwind={unit === 'px'}
+      disabled={disabled}
+      variant={variant}
+      responsiveInfo={responsiveInfo}
+      onChange={nextBox => onChange(fromBoxSpacing(nextBox))}
+      testIdPrefix={`field-spacing-${field.key}`}
+    />
   );
 };

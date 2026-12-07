@@ -1,4 +1,9 @@
 import { metadataLabel } from '../../i18n/metadata.ts';
+import {
+  FIELD_CONTROL_GRID_CLASS,
+  fieldLabelTextClass,
+  type FieldSurfaceVariant,
+} from '../../fields/fieldControlTheme.ts';
 import { useI18n } from '../../i18n/index.tsx';
 import { useEffect, useState } from 'react';
 import type { SpacingValue } from '../../fields/types.ts';
@@ -6,7 +11,7 @@ import type { BoxSpacing } from '../document.ts';
 import { TW_PADDING_STEPS, TW_MARGIN_STEPS, pxToTwStep, ResponsiveDot, type ResponsiveDotInfo } from './shared.tsx';
 export function SpacingBoxControl({
   label, propPrefix = 'p', value, min = 0, max = 256, unit = 'px',
-  allowTailwind = true, disabled = false, responsiveInfo, onChange, testIdPrefix,
+  allowTailwind = true, disabled = false, variant = 'studio', responsiveInfo, onChange, testIdPrefix,
 }: {
   label: string;
   propPrefix?: 'p' | 'm';
@@ -18,6 +23,7 @@ export function SpacingBoxControl({
   unit?: string;
   allowTailwind?: boolean;
   disabled?: boolean;
+  variant?: FieldSurfaceVariant;
   responsiveInfo?: ResponsiveDotInfo;
   onChange: (next: SpacingValue) => void;
   onReset?: () => void;
@@ -25,6 +31,7 @@ export function SpacingBoxControl({
   testIdPrefix?: string;
 }) {
   const { __ } = useI18n();
+  const isAdmin = variant === 'admin';
   const baseSteps = min < 0 ? TW_MARGIN_STEPS : TW_PADDING_STEPS;
   const twSteps = baseSteps.filter(step => step * 4 >= min && step * 4 <= max);
   const allowTw = allowTailwind && unit === 'px' && twSteps.length > 0;
@@ -98,7 +105,11 @@ export function SpacingBoxControl({
             const step = Number(e.target.value);
             if (Number.isFinite(step)) onUpdatePx(step * 4);
           }}
-          className="h-7 w-full rounded border border-zinc-300 bg-white px-1 font-mono text-xs text-zinc-900 focus-visible:outline-2 focus-visible:outline-sky-600"
+          className={
+            isAdmin
+              ? 'h-9 w-full rounded-md border border-zinc-300 bg-white px-2 font-mono text-sm text-zinc-900 focus-visible:outline-2 focus-visible:outline-od-accent'
+              : 'h-7 w-full rounded border border-zinc-300 bg-white px-1 font-mono text-xs text-zinc-900 focus-visible:outline-2 focus-visible:outline-sky-600'
+          }
         >
           {matched === null && <option value="">{currentPx}px</option>}
           {twSteps.map(step => (
@@ -125,66 +136,73 @@ export function SpacingBoxControl({
             onUpdatePx(Math.min(max, Math.max(min, unit === 'px' ? Math.round(parsed) : parsed)));
           }
         }}
-        className="h-7 w-full rounded border border-zinc-300 bg-white px-1 text-center font-mono text-xs text-zinc-900 tabular-nums focus-visible:outline-2 focus-visible:outline-sky-600"
+        className={
+          isAdmin
+            ? 'h-9 w-full rounded-md border border-zinc-300 bg-white px-2 text-center font-mono text-sm text-zinc-900 tabular-nums focus-visible:outline-2 focus-visible:outline-od-accent'
+            : 'h-7 w-full rounded border border-zinc-300 bg-white px-1 text-center font-mono text-xs text-zinc-900 tabular-nums focus-visible:outline-2 focus-visible:outline-sky-600'
+        }
       />
     );
   };
 
   return (
-    <div className="min-w-0 max-w-full space-y-1.5" data-testid={testIdPrefix}>
-      <div className="flex flex-wrap items-center justify-between gap-1.5">
-        <div className="flex min-w-0 items-center gap-1.5">
-          <span className="text-xs font-semibold text-zinc-800">{label}</span>
-          <ResponsiveDot info={responsiveInfo} />
+    <div className={`${FIELD_CONTROL_GRID_CLASS} min-w-0 max-w-full`} data-testid={testIdPrefix}>
+      <div className="flex min-w-0 items-center gap-1.5">
+        <span className={fieldLabelTextClass(variant)}>{label}</span>
+        <ResponsiveDot info={responsiveInfo} />
+      </div>
+      <div className="flex min-w-0 flex-wrap items-center justify-end gap-1">
+        <div className="inline-flex max-w-full flex-wrap rounded border border-zinc-200 bg-zinc-100/80 p-0.5">
+          {([
+            { id: 'equal', label: __("Equal") },
+            { id: 'xy', label: 'X · Y' },
+            { id: 'sides', label: __("4 sides") },
+          ] as const).map(opt => (
+            <button
+              key={opt.id}
+              type="button"
+              disabled={disabled}
+              aria-pressed={mode === opt.id}
+              data-testid={testIdPrefix ? `${testIdPrefix}-mode-${opt.id}` : undefined}
+              onClick={() => setMode(opt.id)}
+              className={'rounded px-1.5 py-0.5 text-[10px] font-medium transition-colors ' +
+                (mode === opt.id
+                  ? (isAdmin ? 'bg-od-accent font-semibold text-white' : 'bg-sky-600 font-semibold text-white')
+                  : 'text-zinc-600 hover:text-zinc-900')}
+            >
+              {metadataLabel(opt, 'label', opt.label)}
+            </button>
+          ))}
         </div>
-        <div className="flex min-w-0 flex-wrap items-center gap-1">
-          <div className="inline-flex max-w-full flex-wrap rounded border border-zinc-200 bg-zinc-100/80 p-0.5">
-            {([
-              { id: 'equal', label: __("Equal") },
-              { id: 'xy', label: 'X · Y' },
-              { id: 'sides', label: __("4 sides") },
-            ] as const).map(opt => (
+        {allowTw && (
+          <div className="inline-flex rounded border border-zinc-200 bg-zinc-100/80 p-0.5">
+            {(['tw', 'px'] as const).map(u => (
               <button
-                key={opt.id}
+                key={u}
                 type="button"
                 disabled={disabled}
-                aria-pressed={mode === opt.id}
-                data-testid={testIdPrefix ? `${testIdPrefix}-mode-${opt.id}` : undefined}
-                onClick={() => setMode(opt.id)}
-                className={'rounded px-1.5 py-0.5 text-[10px] font-medium transition-colors ' +
-                  (mode === opt.id ? 'bg-sky-600 font-semibold text-white' : 'text-zinc-600 hover:text-zinc-900')}
+                aria-pressed={unitMode === u}
+                data-testid={testIdPrefix ? `${testIdPrefix}-unit-${u}` : undefined}
+                onClick={() => {
+                  if (u === 'tw' && !allAligned && definedSides.length > 0) {
+                    emitBox(snapPx(curT), snapPx(curR), snapPx(curB), snapPx(curL));
+                  }
+                  setUnitMode(u);
+                }}
+                className={'rounded px-1.5 py-0.5 text-[10px] font-semibold transition-colors ' +
+                  (unitMode === u
+                    ? (isAdmin ? 'bg-od-accent text-white' : 'bg-sky-600 text-white')
+                    : 'text-zinc-600 hover:text-zinc-900')}
               >
-                {metadataLabel(opt, 'label', opt.label)}
+                {u === 'tw' ? __('Presets') : __('Custom px')}
               </button>
             ))}
           </div>
-          {allowTw && (
-            <div className="inline-flex rounded border border-zinc-200 bg-zinc-100/80 p-0.5">
-              {(['tw', 'px'] as const).map(u => (
-                <button
-                  key={u}
-                  type="button"
-                  disabled={disabled}
-                  aria-pressed={unitMode === u}
-                  data-testid={testIdPrefix ? `${testIdPrefix}-unit-${u}` : undefined}
-                  onClick={() => {
-                    if (u === 'tw' && !allAligned && definedSides.length > 0) {
-                      emitBox(snapPx(curT), snapPx(curR), snapPx(curB), snapPx(curL));
-                    }
-                    setUnitMode(u);
-                  }}
-                  className={'rounded px-1.5 py-0.5 text-[10px] font-semibold transition-colors ' +
-                    (unitMode === u ? 'bg-sky-600 text-white' : 'text-zinc-600 hover:text-zinc-900')}
-                >
-                  {u === 'tw' ? __('Presets') : __('Custom px')}
-                </button>
-              ))}
-            </div>
-          )}
-        </div>
+        )}
       </div>
 
-      {mode === 'equal' && (
+      <div className="col-span-full min-w-0">
+        {mode === 'equal' && (
         <label className="flex items-center gap-2">
           <span className="shrink-0 text-[11px] text-zinc-500">
             {__("4 sides ({{unit}}):", { unit: unitMode === 'tw' && allowTw ? `${propPrefix}-*` : unit })}
@@ -247,6 +265,7 @@ export function SpacingBoxControl({
           ))}
         </div>
       )}
+      </div>
     </div>
   );
 }

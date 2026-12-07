@@ -7,16 +7,14 @@ import {
   type ContentTypeDefinitionWithSettings,
 } from '../../api/content.ts';
 import type { TaxonomyDefinition } from '../../api/taxonomy.ts';
-import { AdminAlert, AdminButton } from '../../components/AdminPrimitives.tsx';
-import { CoreIconSvg } from '../../components/CoreIcon.tsx';
-import { CORE_ICONS } from '../../fields/icons.ts';
+import { ADMIN_CHECKBOX_CLASS, ADMIN_CONTROL_CLASS, AdminAlert, AdminButton, AdminSubPanel } from '../../components/AdminPrimitives.tsx';
+import { IconPickerControl } from '../../fields/controls/VisualControls.tsx';
+import { FieldVariantContext } from '../../fields/fieldControlTheme.ts';
 import { __, useI18n } from '../../i18n/index.tsx';
 import { contentStructureKey } from './contentStructureKeys.ts';
 
-const INPUT_CLASS =
-  'h-9 w-full min-w-0 rounded-md border border-zinc-300 bg-white px-3 text-sm text-zinc-900 focus-visible:outline-2 focus-visible:outline-od-accent disabled:opacity-50';
-const SELECT_CLASS =
-  'h-9 w-full min-w-0 rounded-md border border-zinc-300 bg-white px-2.5 text-sm text-zinc-900 focus-visible:outline-2 focus-visible:outline-od-accent disabled:opacity-50';
+const INPUT_CLASS = ADMIN_CONTROL_CLASS;
+const SELECT_CLASS = ADMIN_CONTROL_CLASS;
 
 const snakeKeyPattern = /^[a-z][a-z0-9_]{0,63}$/;
 const kebabBasePattern = /^[a-z0-9](?:[a-z0-9-]{0,62}[a-z0-9])?$/;
@@ -115,6 +113,8 @@ export const ContentTypeForm: React.FC<ContentTypeFormProps> = ({
   const [draft, setDraft] = useState<ContentTypeCreationDraft>(() =>
     copyDraft(initialDraft ?? blankContentTypeCreationDraft()),
   );
+  const [archivePerPageText, setArchivePerPageText] = useState(() => String(draft.archivePerPage));
+  const [menuPosText, setMenuPosText] = useState(() => String(draft.menuPosition));
   const draftRef = useRef(draft);
   const [error, setError] = useState('');
   const dirty = isContentTypeCreationDraftDirty(draft);
@@ -198,7 +198,10 @@ export const ContentTypeForm: React.FC<ContentTypeFormProps> = ({
       const schema = buildSchema();
       const created = await onCreate(schema);
       if (created) {
-        updateDraft(blankContentTypeCreationDraft());
+        const fresh = blankContentTypeCreationDraft();
+        updateDraft(fresh);
+        setArchivePerPageText(String(fresh.archivePerPage));
+        setMenuPosText(String(fresh.menuPosition));
       }
     } catch (err) {
       setError(err instanceof Error ? err.message : __("Could not read the CPT configuration."));
@@ -206,11 +209,11 @@ export const ContentTypeForm: React.FC<ContentTypeFormProps> = ({
   };
 
   const supportOptions: Array<{ key: ContentSupport; label: string }> = [
-    { key: 'editor', label: __("Editor (editor)") },
-    { key: 'featured_image', label: __("Featured image (featured_image)") },
-    { key: 'builder', label: __("Visual Builder (builder)") },
-    { key: 'excerpt', label: __("Excerpt (excerpt)") },
-    { key: 'menu_order', label: __("Menu order (menu_order)") },
+    { key: 'editor', label: __("Editor") },
+    { key: 'featured_image', label: __("Featured image") },
+    { key: 'builder', label: __("Visual Builder") },
+    { key: 'excerpt', label: __("Excerpt") },
+    { key: 'menu_order', label: __("Menu order") },
     { key: 'custom_template', label: __("Custom template selector") },
   ];
 
@@ -284,29 +287,25 @@ export const ContentTypeForm: React.FC<ContentTypeFormProps> = ({
       </label>
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-        <div className="space-y-3 rounded-lg border border-zinc-200 bg-white p-4">
+        <AdminSubPanel className="space-y-3">
           <h4 className="text-xs font-semibold uppercase tracking-wide text-zinc-700">{__("Content type behavior")}</h4>
           <label className="flex items-center gap-2 text-sm text-zinc-800">
-            <input type="checkbox" checked={draft.isPublic} disabled={disabled}
-              className="h-4 w-4 shrink-0 rounded border-zinc-300 accent-od-accent focus-visible:outline-2 focus-visible:outline-od-accent"
+            <input type="checkbox" checked={draft.isPublic} disabled={disabled} className={ADMIN_CHECKBOX_CLASS}
               onChange={e => update({ isPublic: e.target.checked })} />
-            <span>{__("Public entries (public)")}</span>
+            <span>{__("Public entries")}</span>
           </label>
           <label className="flex items-center gap-2 text-sm text-zinc-800">
-            <input type="checkbox" checked={draft.hasArchive} disabled={disabled}
-              className="h-4 w-4 shrink-0 rounded border-zinc-300 accent-od-accent focus-visible:outline-2 focus-visible:outline-od-accent"
+            <input type="checkbox" checked={draft.hasArchive} disabled={disabled} className={ADMIN_CHECKBOX_CLASS}
               onChange={e => update({ hasArchive: e.target.checked })} />
-            <span>{__("Enable archive (has_archive)")}</span>
+            <span>{__("Enable archive")}</span>
           </label>
           <label className="flex items-center gap-2 text-sm text-zinc-800">
-            <input type="checkbox" checked={draft.hierarchical} disabled={disabled}
-              className="h-4 w-4 shrink-0 rounded border-zinc-300 accent-od-accent focus-visible:outline-2 focus-visible:outline-od-accent"
+            <input type="checkbox" checked={draft.hierarchical} disabled={disabled} className={ADMIN_CHECKBOX_CLASS}
               onChange={e => update({ hierarchical: e.target.checked })} />
-            <span>{__("Hierarchical parent-child tree (hierarchical)")}</span>
+            <span>{__("Hierarchical parent-child tree")}</span>
           </label>
           <label className="flex items-center gap-2 text-sm text-zinc-800">
-            <input type="checkbox" checked={draft.excludeFromSitemap} disabled={disabled}
-              className="h-4 w-4 shrink-0 rounded border-zinc-300 accent-od-accent focus-visible:outline-2 focus-visible:outline-od-accent"
+            <input type="checkbox" checked={draft.excludeFromSitemap} disabled={disabled} className={ADMIN_CHECKBOX_CLASS}
               onChange={e => update({ excludeFromSitemap: e.target.checked })} />
             <span>{__("Exclude from sitemap.xml")}</span>
           </label>
@@ -314,7 +313,7 @@ export const ContentTypeForm: React.FC<ContentTypeFormProps> = ({
             <span>{__("Publishing workflow")}</span>
             <select className={SELECT_CLASS} value={draft.publication} disabled={disabled}
               onChange={e => update({ publication: e.target.value as ContentPublicationPolicy })}>
-              <option value="immediate">{__("Publish immediately (immediate)")}</option>
+              <option value="immediate">{__("Publish immediately")}</option>
               <option value="draft_publish">{__("Save draft / Publish")}</option>
             </select>
           </label>
@@ -327,8 +326,22 @@ export const ContentTypeForm: React.FC<ContentTypeFormProps> = ({
             </label>
             <label className="flex flex-col gap-1 text-xs font-medium text-zinc-800">
               <span>{__("Archive posts per page")}</span>
-              <input type="number" min={1} max={100} className={INPUT_CLASS} value={draft.archivePerPage}
-                disabled={disabled} onChange={e => update({ archivePerPage: Number(e.target.value) || 12 })} />
+              <input
+                type="number"
+                min={1}
+                max={100}
+                className={INPUT_CLASS}
+                value={archivePerPageText}
+                disabled={disabled}
+                onChange={e => {
+                  const raw = e.target.value;
+                  setArchivePerPageText(raw);
+                  if (raw.trim() !== '' && Number.isFinite(Number(raw))) {
+                    update({ archivePerPage: Math.max(1, Math.min(100, Math.trunc(Number(raw)))) });
+                  }
+                }}
+                onBlur={() => setArchivePerPageText(String(draftRef.current.archivePerPage))}
+              />
             </label>
           </div>
           <label className="flex flex-col gap-1 text-xs font-medium text-zinc-800">
@@ -342,28 +355,26 @@ export const ContentTypeForm: React.FC<ContentTypeFormProps> = ({
               <option value="menu_order_asc">{__("Menu order ascending")}</option>
             </select>
           </label>
-        </div>
+        </AdminSubPanel>
 
         <div className="space-y-4">
-          <div className="space-y-2.5 rounded-lg border border-zinc-200 bg-white p-4">
+          <AdminSubPanel className="space-y-2.5">
             <h4 className="text-xs font-semibold uppercase tracking-wide text-zinc-700">{__("Editor screen features")}</h4>
             <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
               {supportOptions.map(opt => (
                 <label key={opt.key} className="flex items-center gap-2 text-sm text-zinc-800">
-                  <input type="checkbox" checked={draft.supports.includes(opt.key)} disabled={disabled}
-                    className="h-4 w-4 shrink-0 rounded border-zinc-300 accent-od-accent focus-visible:outline-2 focus-visible:outline-od-accent"
+                  <input type="checkbox" checked={draft.supports.includes(opt.key)} disabled={disabled} className={ADMIN_CHECKBOX_CLASS}
                     onChange={e => toggleSupport(opt.key, e.target.checked)} />
                   <span>{metadataLabel(opt, 'label', opt.label)}</span>
                 </label>
               ))}
             </div>
-          </div>
+          </AdminSubPanel>
 
-          <div className="space-y-3 rounded-lg border border-zinc-200 bg-white p-4">
+          <AdminSubPanel className="space-y-3">
             <h4 className="text-xs font-semibold uppercase tracking-wide text-zinc-700">{__("Sidebar menu visibility")}</h4>
             <label className="flex items-center gap-2 text-sm text-zinc-800">
-              <input type="checkbox" checked={draft.showInMenu} disabled={disabled}
-                className="h-4 w-4 shrink-0 rounded border-zinc-300 accent-od-accent focus-visible:outline-2 focus-visible:outline-od-accent"
+              <input type="checkbox" checked={draft.showInMenu} disabled={disabled} className={ADMIN_CHECKBOX_CLASS}
                 onChange={e => update({ showInMenu: e.target.checked })} />
               <span>{__("Show in admin sidebar")}</span>
             </label>
@@ -375,43 +386,51 @@ export const ContentTypeForm: React.FC<ContentTypeFormProps> = ({
               </label>
               <label className="flex flex-col gap-1 text-xs font-medium text-zinc-800">
                 <span>{__("Position (0-1000)")}</span>
-                <input type="number" min={0} max={1000} className={INPUT_CLASS} value={draft.menuPosition}
-                  disabled={disabled} onChange={e => update({ menuPosition: Number(e.target.value) || 0 })} />
+                <input
+                  type="number"
+                  min={0}
+                  max={1000}
+                  className={INPUT_CLASS}
+                  value={menuPosText}
+                  disabled={disabled}
+                  onChange={e => {
+                    const raw = e.target.value;
+                    setMenuPosText(raw);
+                    if (raw.trim() !== '' && Number.isFinite(Number(raw))) {
+                      update({ menuPosition: Math.max(0, Math.min(1000, Math.trunc(Number(raw)))) });
+                    }
+                  }}
+                  onBlur={() => setMenuPosText(String(draftRef.current.menuPosition))}
+                />
               </label>
-              <label className="flex flex-col gap-1 text-xs font-medium text-zinc-800 sm:col-span-2">
-                <span>{__("Menu icon")}</span>
-                <div className="flex items-center gap-2">
-                  <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-md border border-zinc-200 bg-zinc-50 text-zinc-700">
-                    {draft.menuIcon ? <CoreIconSvg name={draft.menuIcon} size={16} /> : '—'}
-                  </span>
-                  <select className={SELECT_CLASS} value={draft.menuIcon} disabled={disabled}
-                    onChange={e => update({ menuIcon: e.target.value })}>
-                    <option value="">{__("Default")}</option>
-                    {CORE_ICONS.map(icon => (
-                      <option key={icon.name} value={icon.name}>{icon.name}</option>
-                    ))}
-                  </select>
-                </div>
-              </label>
+              <div className="sm:col-span-2">
+                <FieldVariantContext.Provider value="admin">
+                  <IconPickerControl
+                    field={{ key: 'cpt_menu_icon', type: 'icon', label: __("Menu icon") }}
+                    value={draft.menuIcon}
+                    disabled={disabled}
+                    onChange={menuIcon => update({ menuIcon })}
+                  />
+                </FieldVariantContext.Provider>
+              </div>
             </div>
-          </div>
+          </AdminSubPanel>
         </div>
       </div>
 
       {availableTaxonomies.length > 0 && (
-        <div className="space-y-2.5 rounded-lg border border-zinc-200 bg-white p-4">
+        <AdminSubPanel className="space-y-2.5">
           <h4 className="text-xs font-semibold uppercase tracking-wide text-zinc-700">{__("Attach taxonomies")}</h4>
           <div className="flex flex-wrap gap-2">
             {availableTaxonomies.filter(t => t.provider_status === 'active' && t.declaration_state === 'declared').map(tax => (
-              <label key={tax.key} className="inline-flex items-center gap-1.5 rounded-md border border-zinc-200 bg-zinc-50 px-2.5 py-1.5 text-xs text-zinc-800">
-                <input type="checkbox" checked={draft.taxonomies.includes(tax.key)} disabled={disabled}
-                  className="h-4 w-4 shrink-0 rounded border-zinc-300 accent-od-accent focus-visible:outline-2 focus-visible:outline-od-accent"
+              <label key={tax.key} className="inline-flex items-center gap-1.5 rounded-md border border-zinc-200 bg-white px-2.5 py-1.5 text-xs text-zinc-800">
+                <input type="checkbox" checked={draft.taxonomies.includes(tax.key)} disabled={disabled} className={ADMIN_CHECKBOX_CLASS}
                   onChange={e => toggleTaxonomy(tax.key, e.target.checked)} />
                 <span>{metadataLabel(tax, 'label', tax.label)} ({tax.key})</span>
               </label>
             ))}
           </div>
-        </div>
+        </AdminSubPanel>
       )}
 
       {error && <AdminAlert tone="error">{error}</AdminAlert>}

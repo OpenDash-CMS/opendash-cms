@@ -4,13 +4,11 @@ import React, { useEffect, useState } from 'react';
 import { getEffectiveEditorConfig, type ContentListColumn, type ContentListColumnKind } from '../../api/content.ts';
 import type { FieldSpec } from '../../fields/types.ts';
 import type { TaxonomyDefinition } from '../../api/taxonomy.ts';
-import { AdminAlert, AdminButton } from '../../components/AdminPrimitives.tsx';
+import { ADMIN_CONTROL_CLASS, AdminAlert, AdminButton, AdminSubPanel } from '../../components/AdminPrimitives.tsx';
 import { __, useI18n } from '../../i18n/index.tsx';
 const MAX_COLUMNS = 8;
-const SELECT_CLASS =
-  'h-8 w-full min-w-0 rounded-md border border-zinc-300 bg-white px-2 text-xs text-zinc-900 focus-visible:outline-2 focus-visible:outline-od-accent disabled:opacity-50';
-const INPUT_CLASS =
-  'h-8 w-full min-w-0 rounded-md border border-zinc-300 bg-white px-2.5 text-xs text-zinc-900 focus-visible:outline-2 focus-visible:outline-od-accent disabled:opacity-50';
+const SELECT_CLASS = ADMIN_CONTROL_CLASS;
+const INPUT_CLASS = ADMIN_CONTROL_CLASS;
 
 interface ContentTypeColumnsEditorProps {
   typeKey: string;
@@ -73,9 +71,9 @@ export const ContentTypeColumnsEditor: React.FC<ContentTypeColumnsEditorProps> =
   };
 
   return (
-    <div className="space-y-3 rounded-lg border border-zinc-200 bg-zinc-50/50 p-4">
+    <AdminSubPanel className="space-y-3">
       <h4 className="text-xs font-semibold uppercase tracking-wide text-zinc-700">
-        {__("Admin table columns (list_columns)")} ({columns.length}/{MAX_COLUMNS})
+        {__("Admin table columns")} ({columns.length}/{MAX_COLUMNS})
       </h4>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="text-xs text-zinc-500">
@@ -186,38 +184,41 @@ export const ContentTypeColumnsEditor: React.FC<ContentTypeColumnsEditorProps> =
               />
 
               <div className="flex items-center justify-end gap-1">
-                <button
+                <AdminButton
                   type="button"
+                  variant="secondary"
+                  size="sm"
                   disabled={disabled || idx === 0}
                   aria-label={__("Move column {{value1}} up", { value1: idx + 1 })}
                   onClick={() => moveColumn(idx, -1)}
-                  className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-zinc-300 bg-white text-xs text-zinc-700 transition-colors hover:bg-zinc-50 focus-visible:outline-2 focus-visible:outline-od-accent disabled:opacity-40"
                 >
                   ↑
-                </button>
-                <button
+                </AdminButton>
+                <AdminButton
                   type="button"
+                  variant="secondary"
+                  size="sm"
                   disabled={disabled || idx === columns.length - 1}
                   aria-label={__("Move column {{value1}} down", { value1: idx + 1 })}
                   onClick={() => moveColumn(idx, 1)}
-                  className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-zinc-300 bg-white text-xs text-zinc-700 transition-colors hover:bg-zinc-50 focus-visible:outline-2 focus-visible:outline-od-accent disabled:opacity-40"
                 >
                   ↓
-                </button>
-                <button
+                </AdminButton>
+                <AdminButton
                   type="button"
+                  variant="danger"
+                  size="sm"
                   disabled={disabled}
                   aria-label={__("Remove column {{value1}}", { value1: idx + 1 })}
                   onClick={() => removeColumn(idx)}
-                  className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-rose-200 bg-rose-50 text-xs font-medium text-rose-700 transition-colors hover:bg-rose-100 focus-visible:outline-2 focus-visible:outline-od-accent disabled:opacity-40"
                 >
                   ×
-                </button>
+                </AdminButton>
               </div>
             </li>
           ))}
         </ul>
       )}
-    </div>
+    </AdminSubPanel>
   );
 };

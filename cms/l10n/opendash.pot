@@ -37087,3 +37087,228 @@ msgstr ""
 
 msgid "Pattern #{{id}} · v{{version}}"
 msgstr ""
+
+msgid "Admin table columns"
+msgstr ""
+
+msgid "Visual Builder"
+msgstr ""
+
+msgid "Public entries"
+msgstr ""
+
+msgid "Enable archive"
+msgstr ""
+
+msgid "Hierarchical parent-child tree"
+msgstr ""
+
+msgid "Publish immediately"
+msgstr ""
+
+msgid "Public content"
+msgstr ""
+
+msgid "Content Models / Content types"
+msgstr ""
+
+msgid "Attach field group"
+msgstr ""
+
+msgid "Patterns and internal sections do not support taxonomies."
+msgstr ""
+
+msgid "Field group"
+msgstr ""
+
+msgid "Plugin action"
+msgstr ""
+
+msgid "Plugin metabox"
+msgstr ""
+
+msgid "Core"
+msgstr ""
+
+msgid "The editor layout changed on the server ({{value1}}). Your unsaved changes are retained; reload the latest layout before saving."
+msgstr ""
+
+msgid "Moved field {{value1}} from \"{{value2}}\" to \"{{value3}}\"."
+msgstr ""
+
+msgid "Reload latest layout"
+msgstr ""
+
+msgid "No panels assigned"
+msgstr ""
+
+msgid "Live editor layout preview"
+msgstr ""
+
+msgid "2-column editor structure reflecting panel visibility and order"
+msgstr ""
+
+msgid "New subgroup title"
+msgstr ""
+
+msgid "Rename subgroup"
+msgstr ""
+
+msgid "Rename"
+msgstr ""
+
+msgid "Move subgroup {{value1}} up"
+msgstr ""
+
+msgid "Move subgroup {{value1}} down"
+msgstr ""
+
+msgid "Saved {{value1}} configuration."
+msgstr ""
+
+msgid "Discard unsaved changes and reload from server?"
+msgstr ""
+
+msgid "Remove rule"
+msgstr ""
+
+msgid "Show this field conditionally"
+msgstr ""
+
+msgid "Matches when any group passes (all rules inside a group must match)."
+msgstr ""
+
+msgid "Discard all unsaved changes to this field group?"
+msgstr ""
+
+msgid "Unsaved changes discarded."
+msgstr ""
+
+msgid "Content Models / Field groups"
+msgstr ""
+
+msgid "Expand all"
+msgstr ""
+
+msgid "Collapse all"
+msgstr ""
+
+msgid "Field jump outline"
+msgstr ""
+
+msgid "Duplicated field {{value1}}."
+msgstr ""
+
+msgid "{{count}}/64 fields"
+msgstr ""
+
+msgid "Target content types"
+msgstr ""
+
+msgid "All content types (*)"
+msgstr ""
+
+msgid "— Select taxonomy —"
+msgstr ""
+
+msgid "unavailable"
+msgstr ""
+
+msgid "Navigation menus"
+msgstr ""
+
+msgid "Theme menu slots"
+msgstr ""
+
+msgid "Contact forms"
+msgstr ""
+
+msgid "Context fields"
+msgstr ""
+
+msgid "Duplicated sub-field {{value1}}."
+msgstr ""
+
+msgid "Field label is required."
+msgstr ""
+
+msgid "Field key must be lowercase snake_case starting with a letter."
+msgstr ""
+
+msgid "Duplicate field key \"{{value1}}\"."
+msgstr ""
+
+msgid "Add at least one choice or select a dynamic options source."
+msgstr ""
+
+msgid "Select at least one target content type."
+msgstr ""
+
+msgid "Select a target taxonomy."
+msgstr ""
+
+msgid "Add at least one nested sub-field."
+msgstr ""
+
+msgid "Minimum value cannot exceed maximum value."
+msgstr ""
+
+msgid "Minimum length cannot exceed maximum length."
+msgstr ""
+
+msgid "Minimum items cannot exceed maximum items."
+msgstr ""
+
+msgid "CSS custom variable must start with -- and use letters, digits, hyphens, or underscores."
+msgstr ""
+
+msgid "Discard all unsaved changes on this options page?"
+msgstr ""
+
+msgid "Content Models / Options pages"
+msgstr ""
+
+msgid "Search options pages"
+msgstr ""
+
+msgid "Search options pages…"
+msgstr ""
+
+msgid "Filter by parent menu"
+msgstr ""
+
+msgid "All menus"
+msgstr ""
+
+msgid "No options pages match the current filter."
+msgstr ""
+
+msgid "Content Models / Taxonomies"
+msgstr ""
+
+msgid "Create grouping types, manage terms and configure applicable content types."
+msgstr ""
+
+msgid "Search taxonomies"
+msgstr ""
+
+msgid "Search taxonomies…"
+msgstr ""
+
+msgid "Built-in & Provider"
+msgstr ""
+
+msgid "No taxonomies match the current filter."
+msgstr ""
+
+msgid "Manage terms"
+msgstr ""
+
+msgid "Manage CPT overrides"
+msgstr ""
+
+msgid "Provider inactive"
+msgstr ""
+
+msgid "Top-level"
+msgstr ""

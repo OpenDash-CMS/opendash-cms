@@ -2,8 +2,10 @@ import { metadataLabel } from '../../i18n/metadata.ts';
 import { N__ } from '../../i18n/index.tsx';
 import React from 'react';
 import type { ConditionGroups, ConditionOp, ConditionRule, FieldSpec } from '../../fields/types.ts';
-import { AdminButton } from '../../components/AdminPrimitives.tsx';
+import { ADMIN_CHECKBOX_CLASS, AdminButton } from '../../components/AdminPrimitives.tsx';
+import { useRowUids } from '../../components/useRowUids.ts';
 import { __, useI18n } from '../../i18n/index.tsx';
+
 const CONTROL =
   'h-8 w-full min-w-0 rounded-md border border-zinc-300 bg-white px-2 text-xs text-zinc-900 focus-visible:outline-2 focus-visible:outline-od-accent';
 
@@ -45,6 +47,144 @@ function formatRuleInputValue(value: unknown): string {
   return String(value);
 }
 
+const ConditionGroupCard: React.FC<{
+  branch: ConditionRule[];
+  orIdx: number;
+  selectable: readonly FieldSpec[];
+  disabled: boolean;
+  onUpdateBranch: (nextBranch: ConditionRule[]) => void;
+}> = ({ branch, orIdx, selectable, disabled, onUpdateBranch }) => {
+  const ruleUids = useRowUids(branch);
+  return (
+    <div className="space-y-2 rounded-lg border border-zinc-200 bg-white p-3">
+      <div className="flex items-center justify-between gap-2 text-[11px] font-semibold uppercase tracking-wider text-zinc-500">
+        <span>{orIdx === 0 ? __("Show if") : __("OR if")}</span>
+        <AdminButton
+          type="button"
+          variant="ghost"
+          size="sm"
+          disabled={disabled}
+          onClick={() => onUpdateBranch([])}
+          className="h-7 px-2 text-xs text-rose-600 hover:bg-rose-50 hover:text-rose-700"
+        >
+          {__("Remove group")}
+        </AdminButton>
+      </div>
+      {branch.map((rule, andIdx) => {
+        const targetSpec = selectable.find(f => f.key === rule.field);
+        const opMeta = CONDITION_OPS.find(o => o.op === rule.op) ?? CONDITION_OPS[0];
+        return (
+          <div key={ruleUids[andIdx]} className="grid grid-cols-1 gap-2 sm:grid-cols-[1fr_140px_1fr_auto]">
+            <select
+              aria-label={__("Condition target field")}
+              className={CONTROL}
+              value={rule.field}
+              disabled={disabled}
+              onChange={e =>
+                onUpdateBranch(
+                  branch.map((r, idx) => (idx === andIdx ? { ...r, field: e.target.value } : r)),
+                )
+              }
+            >
+              {selectable.map(cand => (
+                <option key={cand.key} value={cand.key}>
+                  {metadataLabel(cand, 'label', cand.label)} ({cand.key})
+                </option>
+              ))}
+              {rule.field && !selectable.some(c => c.key === rule.field) && (
+                <option value={rule.field}>{rule.field}</option>
+              )}
+            </select>
+            <select
+              aria-label={__("Condition operator")}
+              className={CONTROL}
+              value={rule.op}
+              disabled={disabled}
+              onChange={e => {
+                const nextOp = e.target.value as ConditionOp;
+                const needsVal = CONDITION_OPS.find(o => o.op === nextOp)?.needsValue ?? false;
+                onUpdateBranch(
+                  branch.map((r, idx) =>
+                    idx === andIdx ? { field: r.field, op: nextOp, ...(needsVal ? { value: r.value ?? '' } : {}) } : r,
+                  ),
+                );
+              }}
+            >
+              {CONDITION_OPS.map(item => (
+                <option key={item.op} value={item.op}>{__(item.label)}</option>
+              ))}
+            </select>
+            {opMeta.needsValue ? (
+              targetSpec?.type === 'boolean' ? (
+                <select
+                  aria-label={__("Condition value")}
+                  className={CONTROL}
+                  value={rule.value === true ? 'true' : 'false'}
+                  disabled={disabled}
+                  onChange={e =>
+                    onUpdateBranch(
+                      branch.map((r, idx) =>
+                        idx === andIdx ? { ...r, value: e.target.value === 'true' } : r,
+                      ),
+                    )
+                  }
+                >
+                  <option value="true">{__("Yes / True")}</option>
+                  <option value="false">{__("No / False")}</option>
+                </select>
+              ) : (
+                <input
+                  type="text"
+                  aria-label={__("Condition value")}
+                  className={CONTROL}
+                  value={formatRuleInputValue(rule.value)}
+                  disabled={disabled}
+                  placeholder={rule.op === 'in' ? __("a, b, c") : __("Value")}
+                  onChange={e =>
+                    onUpdateBranch(
+                      branch.map((r, idx) =>
+                        idx === andIdx
+                          ? { ...r, value: parseRuleInputValue(e.target.value, rule.op, targetSpec) }
+                          : r,
+                      ),
+                    )
+                  }
+                />
+              )
+            ) : (
+              <span className="flex items-center text-[11px] text-zinc-400">—</span>
+            )}
+            <div className="flex items-center gap-1">
+              <AdminButton
+                type="button"
+                variant="secondary"
+                size="sm"
+                disabled={disabled || branch.length >= 16}
+                onClick={() =>
+                  onUpdateBranch([...branch, { field: selectable[0].key, op: 'not_empty' }])
+                }
+              >
+                {__("+ AND")}
+              </AdminButton>
+              <AdminButton
+                type="button"
+                variant="danger"
+                size="sm"
+                disabled={disabled}
+                aria-label={__("Remove rule")}
+                onClick={() => onUpdateBranch(branch.filter((_, idx) => idx !== andIdx))}
+                className="w-8 px-0"
+              >
+                ×
+              </AdminButton>
+            </div>
+          </div>
+        );
+      })}
+    </div>
+  );
+};
+
 export const FieldConditionalLogicEditor: React.FC<FieldConditionalLogicEditorProps> = ({
   conditions,
   candidateFields,
@@ -53,6 +193,7 @@ export const FieldConditionalLogicEditor: React.FC<FieldConditionalLogicEditorPr
 }) => {
   useI18n();
   const groups = conditions ?? [];
+  const branchUids = useRowUids(groups);
   const selectable = candidateFields.filter(
     f => f.type !== 'tab' && f.type !== 'accordion' && f.type !== 'message',
   );
@@ -88,142 +229,31 @@ export const FieldConditionalLogicEditor: React.FC<FieldConditionalLogicEditorPr
 
   return (
     <div className="space-y-2.5">
-      <label className="inline-flex items-center gap-2 text-xs font-medium text-zinc-800">
-        <input
-          type="checkbox"
-          className="h-4 w-4 shrink-0 rounded border-zinc-300 accent-od-accent"
-          checked={groups.length > 0}
-          disabled={disabled}
-          onChange={e => toggleEnabled(e.target.checked)}
-        />
-        <span>{__("Enable conditional logic (DNF: OR of AND groups)")}</span>
-      </label>
+      <div className="space-y-0.5">
+        <label className="inline-flex items-center gap-2 text-xs font-medium text-zinc-800">
+          <input
+            type="checkbox"
+            className={ADMIN_CHECKBOX_CLASS}
+            checked={groups.length > 0}
+            disabled={disabled}
+            onChange={e => toggleEnabled(e.target.checked)}
+          />
+          <span>{__("Show this field conditionally")}</span>
+        </label>
+        <p className="pl-6 text-[11px] text-zinc-500">
+          {__("Matches when any group passes (all rules inside a group must match).")}
+        </p>
+      </div>
 
       {groups.map((branch, orIdx) => (
-        <div key={orIdx} className="space-y-2 rounded-lg border border-zinc-200 bg-white p-3">
-          <div className="flex items-center justify-between gap-2 text-[11px] font-semibold uppercase tracking-wider text-zinc-500">
-            <span>{orIdx === 0 ? __("Show if") : __("OR if")}</span>
-            <button
-              type="button"
-              disabled={disabled}
-              onClick={() => updateGroup(orIdx, [])}
-              className="rounded text-rose-600 hover:underline focus-visible:outline-2 focus-visible:outline-od-accent disabled:opacity-40"
-            >
-              {__("Remove group")}
-            </button>
-          </div>
-          {branch.map((rule, andIdx) => {
-            const targetSpec = selectable.find(f => f.key === rule.field);
-            const opMeta = CONDITION_OPS.find(o => o.op === rule.op) ?? CONDITION_OPS[0];
-            return (
-              <div key={andIdx} className="grid grid-cols-1 gap-2 sm:grid-cols-[1fr_140px_1fr_auto]">
-                <select
-                  aria-label={__("Condition target field")}
-                  className={CONTROL}
-                  value={rule.field}
-                  disabled={disabled}
-                  onChange={e =>
-                    updateGroup(
-                      orIdx,
-                      branch.map((r, idx) => (idx === andIdx ? { ...r, field: e.target.value } : r)),
-                    )
-                  }
-                >
-                  {selectable.map(cand => (
-                    <option key={cand.key} value={cand.key}>
-                      {metadataLabel(cand, 'label', cand.label)} ({cand.key})
-                    </option>
-                  ))}
-                  {rule.field && !selectable.some(c => c.key === rule.field) && (
-                    <option value={rule.field}>{rule.field}</option>
-                  )}
-                </select>
-                <select
-                  aria-label={__("Condition operator")}
-                  className={CONTROL}
-                  value={rule.op}
-                  disabled={disabled}
-                  onChange={e => {
-                    const nextOp = e.target.value as ConditionOp;
-                    const needsVal = CONDITION_OPS.find(o => o.op === nextOp)?.needsValue ?? false;
-                    updateGroup(
-                      orIdx,
-                      branch.map((r, idx) =>
-                        idx === andIdx ? { field: r.field, op: nextOp, ...(needsVal ? { value: r.value ?? '' } : {}) } : r,
-                      ),
-                    );
-                  }}
-                >
-                  {CONDITION_OPS.map(item => (
-                    <option key={item.op} value={item.op}>{__(item.label)}</option>
-                  ))}
-                </select>
-                {opMeta.needsValue ? (
-                  targetSpec?.type === 'boolean' ? (
-                    <select
-                      aria-label={__("Condition value")}
-                      className={CONTROL}
-                      value={rule.value === true ? 'true' : 'false'}
-                      disabled={disabled}
-                      onChange={e =>
-                        updateGroup(
-                          orIdx,
-                          branch.map((r, idx) =>
-                            idx === andIdx ? { ...r, value: e.target.value === 'true' } : r,
-                          ),
-                        )
-                      }
-                    >
-                      <option value="true">{__("Yes / True")}</option>
-                      <option value="false">{__("No / False")}</option>
-                    </select>
-                  ) : (
-                    <input
-                      type="text"
-                      aria-label={__("Condition value")}
-                      className={CONTROL}
-                      value={formatRuleInputValue(rule.value)}
-                      disabled={disabled}
-                      placeholder={rule.op === 'in' ? __("a, b, c") : __("Value")}
-                      onChange={e =>
-                        updateGroup(
-                          orIdx,
-                          branch.map((r, idx) =>
-                            idx === andIdx
-                              ? { ...r, value: parseRuleInputValue(e.target.value, rule.op, targetSpec) }
-                              : r,
-                          ),
-                        )
-                      }
-                    />
-                  )
-                ) : (
-                  <span className="flex items-center text-[11px] text-zinc-400">—</span>
-                )}
-                <div className="flex items-center gap-1">
-                  <button
-                    type="button"
-                    disabled={disabled || branch.length >= 16}
-                    onClick={() =>
-                      updateGroup(orIdx, [...branch, { field: selectable[0].key, op: 'not_empty' }])
-                    }
-                    className="h-8 rounded-md border border-zinc-300 bg-white px-2.5 text-xs font-medium text-zinc-700 hover:border-zinc-400 hover:bg-zinc-50 focus-visible:outline-2 focus-visible:outline-od-accent disabled:opacity-40"
-                  >
-                    {__("+ AND")}
-                  </button>
-                  <button
-                    type="button"
-                    disabled={disabled}
-                    onClick={() => updateGroup(orIdx, branch.filter((_, idx) => idx !== andIdx))}
-                    className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-rose-200 bg-rose-50 text-xs font-medium text-rose-700 hover:border-rose-300 hover:bg-rose-100 focus-visible:outline-2 focus-visible:outline-od-accent disabled:opacity-40"
-                  >
-                    ×
-                  </button>
-                </div>
-              </div>
-            );
-          })}
-        </div>
+        <ConditionGroupCard
+          key={branchUids[orIdx]}
+          branch={branch}
+          orIdx={orIdx}
+          selectable={selectable}
+          disabled={disabled}
+          onUpdateBranch={nextBranch => updateGroup(orIdx, nextBranch)}
+        />
       ))}
 
       {groups.length > 0 && groups.length < 16 && (

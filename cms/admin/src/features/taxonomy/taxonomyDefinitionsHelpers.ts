@@ -1,14 +1,13 @@
 import type { AuthUser } from '../../types.ts';
 import type {
   TaxonomyDefinition,
+  TaxonomyDefinitionChanges,
   TaxonomySelectionMode,
   TaxonomySettings,
 } from '../../api/taxonomy.ts';
-import { ApiClientError, requestJson } from '../../api/client.ts';
+import { ApiClientError } from '../../api/client.ts';
 import type { TermPickerStyle } from '../../fields/types.ts';
 import { __ } from '../../i18n/index.tsx';
-
-export type TaxonomyDefsTabId = 'definitions' | 'eligibility';
 
 export interface Props {
   user: AuthUser | null;
@@ -46,11 +45,6 @@ export interface DefinitionsDraft {
   baseline: FormValues;
   definitionVersion: number | null;
   conflict: boolean;
-  typeKey: string;
-  eligible: string[];
-  eligibilityBaseline: string[];
-  typeVersion: number | null;
-  eligibilityConflict: boolean;
 }
 
 export const definitionDrafts = new Map<string, DefinitionsDraft>();
@@ -59,25 +53,6 @@ export const draftScope = (siteInstanceId: string | undefined, user: AuthUser | 
     ? JSON.stringify([siteInstanceId, user.id, user.role]) : null;
 export const keysEqual = (a: string[], b: string[]): boolean =>
   [...a].sort().join('\u0000') === [...b].sort().join('\u0000');
-
-export interface ConfiguredTaxonomies {
-  taxonomies: string[];
-  has_override: boolean;
-  effective: string[];
-  type_version: number;
-}
-
-export const getConfiguredTaxonomies = async (typeKey: string, signal?: AbortSignal): Promise<ConfiguredTaxonomies> => {
-  const configured: ConfiguredTaxonomies = await requestJson(`/api/admin/taxonomy/eligibility/${encodeURIComponent(typeKey)}/configured`, {
-    signal, defaultErrorMessage: __("Could not load saved taxonomy configuration."),
-  });
-  if (!Number.isSafeInteger(configured.type_version) || configured.type_version < 1) {
-    throw new Error(__("The server did not return type_version from the same taxonomy snapshot; saving is unsafe."));
-  }
-  return configured;
-};
-
-export const selectedKeys = (config: ConfiguredTaxonomies): string[] => config.taxonomies;
 
 export const DEFAULT_TAXONOMY_SETTINGS: Required<TaxonomySettings> = {
   singular_label: null,
@@ -159,4 +134,18 @@ export function termsHash(key: string): string {
   if (key === 'category') return '#/posts/categories';
   if (key === 'tag') return '#/posts/tags';
   return `#/taxonomy/${encodeURIComponent(key)}/terms`;
+}
+
+export function buildTaxonomyChanges(form: FormValues, baseline: FormValues, isCore: boolean): TaxonomyDefinitionChanges {
+  const settingsChanged = JSON.stringify(settingsFromForm(form)) !== JSON.stringify(settingsFromForm(baseline));
+  const normRewrite = form.rewrite_base.trim() || null;
+  const baseRewrite = baseline.rewrite_base.trim() || null;
+  return {
+    ...(form.label.trim() !== baseline.label ? { label: form.label.trim() } : {}),
+    ...(!isCore && form.hierarchical !== baseline.hierarchical ? { hierarchical: form.hierarchical } : {}),
+    ...(form.public !== baseline.public ? { public: form.public } : {}),
+    ...(settingsChanged ? { settings: settingsFromForm(form) } : {}),
+    ...(!keysEqual(form.content_types, baseline.content_types) ? { content_types: form.content_types } : {}),
+    ...(normRewrite !== baseRewrite ? { rewrite_base: normRewrite } : {}),
+  };
 }

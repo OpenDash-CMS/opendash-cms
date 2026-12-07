@@ -1,5 +1,5 @@
 import { metadataLabel } from '../../i18n/metadata.ts';
-import React, { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
+import React, { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
 import { ApiClientError } from '../../api/client.ts';
 import {
   createOptionsPage,
@@ -8,12 +8,25 @@ import {
   updateOptionsPage,
   type CustomOptionsPageDefinition,
   type CustomOptionsPageInput,
+  type OptionsPageParentMenu,
 } from '../../api/optionsPages.ts';
-import { AdminAlert, AdminBadge, AdminButton } from '../../components/AdminPrimitives.tsx';
+import { useAdminConfirm } from '../../components/AdminConfirmProvider.tsx';
+import {
+  ADMIN_CHECKBOX_CLASS,
+  ADMIN_TOOLBAR_INPUT_CLASS,
+  ADMIN_TOOLBAR_SELECT_CLASS,
+  AdminAlert,
+  AdminBadge,
+  AdminButton,
+  AdminEmptyState,
+  AdminPageHeader,
+} from '../../components/AdminPrimitives.tsx';
 import { CoreIconSvg } from '../../components/CoreIcon.tsx';
-import { useConfirmDialog } from '../../components/useConfirmDialog.ts';
+import { ModalDialog, ModalDialogHeader } from '../../components/ModalDialog.tsx';
+import { enumLabel } from '../../i18n/enumLabels.ts';
 import { __ } from '../../i18n/index.tsx';
 import type { AuthUser } from '../../types.ts';
+import { buildAttachFieldGroupHash } from '../field-groups/fieldGroupPrefill.ts';
 import {
   emptyOptionsPageForm,
   OptionsPageFormCard,
@@ -47,11 +60,12 @@ export const OptionsPagesListPage: React.FC<OptionsPagesListPageProps> = ({
   const [manualKey, setManualKey] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
+  const [createdPageKey, setCreatedPageKey] = useState('');
+  const [searchQuery, setSearchQuery] = useState('');
+  const [parentFilter, setParentFilter] = useState<'all' | OptionsPageParentMenu>('all');
   const [deleteTarget, setDeleteTarget] = useState<CustomOptionsPageDefinition | null>(null);
   const [purgeValues, setPurgeValues] = useState(false);
-  const dialogRef = useRef<HTMLDialogElement | null>(null);
-  const cancelBtnRef = useRef<HTMLButtonElement | null>(null);
-  const { confirm, confirmDialogNode } = useConfirmDialog();
+  const confirmActionMessage = useAdminConfirm();
 
   const isNew = activeKey === '__new__';
   const activeDef = pages.find(p => p.page_key === activeKey) ?? null;
@@ -60,6 +74,17 @@ export const OptionsPagesListPage: React.FC<OptionsPagesListPageProps> = ({
   const dirty =
     (isNew && JSON.stringify(form) !== JSON.stringify(emptyOptionsPageForm())) ||
     (!isNew && activeDef !== null && JSON.stringify(form) !== JSON.stringify(baseline));
+
+  const filteredPages = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    return pages.filter(item => {
+      if (parentFilter !== 'all' && item.parent_menu !== parentFilter) return false;
+      if (!q) return true;
+      return metadataLabel(item, 'title', item.title).toLowerCase().includes(q)
+        || item.page_key.toLowerCase().includes(q)
+        || item.menu_label.toLowerCase().includes(q);
+    });
+  }, [pages, parentFilter, searchQuery]);
 
   useEffect(() => {
     onDirtyChange?.(dirty);
@@ -88,27 +113,12 @@ export const OptionsPagesListPage: React.FC<OptionsPagesListPageProps> = ({
     return () => controller.abort();
   }, [reload]);
 
-  useEffect(() => {
-    const dlg = dialogRef.current;
-    if (!dlg) return;
-    if (deleteTarget && !dlg.open) {
-      dlg.showModal();
-      cancelBtnRef.current?.focus();
-    } else if (!deleteTarget && dlg.open) {
-      dlg.close();
-    }
-  }, [deleteTarget]);
-
   const selectItem = async (key: string) => {
     if (key === activeKey) return;
-    if (dirty && !(await confirm({
-      title: __("Discard unsaved changes?"),
-      description: __("Discard unsaved changes to this options page?"),
-      confirmLabel: __("Discard"),
-      tone: 'danger',
-    }))) return;
+    if (dirty && !(await confirmActionMessage(__("Discard unsaved changes to this options page?")))) return;
     setError('');
     setNotice('');
+    setCreatedPageKey('');
     setActiveKey(key);
     if (key === '__new__') {
       const fresh = emptyOptionsPageForm();
@@ -154,6 +164,7 @@ export const OptionsPagesListPage: React.FC<OptionsPagesListPageProps> = ({
     setBusy(true);
     setError('');
     setNotice('');
+    setCreatedPageKey('');
     try {
       const saved = isNew
         ? await createOptionsPage(payload, csrfToken)
@@ -166,6 +177,7 @@ export const OptionsPagesListPage: React.FC<OptionsPagesListPageProps> = ({
       setMenuPosText(String(nextForm.menu_position));
       setManualKey(true);
       setNotice(__("Saved options page {{value1}} (v{{value2}}).", { value1: saved.page_key, value2: saved.version }));
+      if (isNew) setCreatedPageKey(saved.page_key);
       onChanged?.();
     } catch (cause) {
       const msg = cause instanceof ApiClientError && cause.status === 412
@@ -207,49 +219,96 @@ export const OptionsPagesListPage: React.FC<OptionsPagesListPageProps> = ({
     }
   };
 
+  const handleDiscard = async () => {
+    if (dirty && !(await confirmActionMessage(__("Discard unsaved changes?")))) return;
+    if (isNew) {
+      const fresh = emptyOptionsPageForm();
+      setActiveKey('');
+      setForm(fresh);
+      setBaseline(fresh);
+      setMenuPosText(String(fresh.menu_position));
+    } else {
+      setForm({ ...baseline });
+      setMenuPosText(String(baseline.menu_position));
+    }
+    setError('');
+  };
+
   if (!user) return null;
 
   return (
     <section className="w-full min-w-0 space-y-5" data-testid="options-pages-list-page">
-      <header className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <p className="text-xs font-semibold uppercase tracking-widest text-od-accent">
-            {__("Content Structure / Options Pages")}
-          </p>
-          <h2 className="mt-1 text-2xl font-bold tracking-tight text-zinc-950">{__("Options pages")}</h2>
-          <p className="text-sm text-zinc-600">
-            {__("Create custom settings screens attached to Admin navigation and bind field groups via location rules.")}
-          </p>
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <AdminButton variant="secondary" size="sm" loading={loading} disabled={busy} onClick={() => void reload()}>
-            {__("Reload")}
-          </AdminButton>
-          {user.role === 'admin' && (
-            <AdminButton
-              variant="primary"
-              size="sm"
-              disabled={busy || pages.length >= 64}
-              data-testid="add-options-page-btn"
-              onClick={() => void selectItem('__new__')}
-            >
-              {__("+ Add options page")}
+      <AdminPageHeader
+        eyebrow={__("Content Models / Options pages")}
+        title={__("Options pages")}
+        description={__("Create custom settings screens attached to Admin navigation and bind field groups via location rules.")}
+        actions={
+          <>
+            <AdminButton variant="secondary" size="sm" loading={loading} disabled={busy} onClick={() => void reload()}>
+              {__("Reload")}
             </AdminButton>
-          )}
-        </div>
-      </header>
+            {user.role === 'admin' && (
+              <AdminButton
+                variant="primary"
+                size="sm"
+                disabled={busy || pages.length >= 64}
+                data-testid="add-options-page-btn"
+                onClick={() => void selectItem('__new__')}
+              >
+                {__("+ Add options page")}
+              </AdminButton>
+            )}
+          </>
+        }
+      />
 
       {error && <AdminAlert tone="error">{error}</AdminAlert>}
-      {notice && <AdminAlert tone="success">{notice}</AdminAlert>}
+      {notice && (
+        <AdminAlert tone="success">
+          <span>{notice}</span>
+          {createdPageKey && (
+            <a
+              href={buildAttachFieldGroupHash('options_page', `custom:${createdPageKey}`)}
+              className="ml-2 font-medium text-od-accent hover:underline"
+            >
+              {__("Attach field group")}
+            </a>
+          )}
+        </AdminAlert>
+      )}
+
+      <div className="flex flex-wrap items-center gap-2">
+        <input
+          type="search"
+          className={ADMIN_TOOLBAR_INPUT_CLASS}
+          aria-label={__("Search options pages")}
+          placeholder={__("Search options pages…")}
+          value={searchQuery}
+          onChange={e => setSearchQuery(e.target.value)}
+        />
+        <select
+          aria-label={__("Filter by parent menu")}
+          className={ADMIN_TOOLBAR_SELECT_CLASS}
+          value={parentFilter}
+          onChange={e => setParentFilter(e.target.value as 'all' | OptionsPageParentMenu)}
+        >
+          <option value="all">{__("All menus")}</option>
+          {(['settings', 'content', 'appearance', 'system', 'top_level'] as const).map(menu => (
+            <option key={menu} value={menu}>{enumLabel(menu)}</option>
+          ))}
+        </select>
+      </div>
 
       <div className={isNew || activeDef ? 'grid min-w-0 gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.35fr)]' : 'min-w-0 space-y-2.5'}>
         <div className="space-y-2.5">
-          {!loading && pages.length === 0 && (
-            <p className="rounded-xl border border-dashed border-zinc-300 bg-zinc-50/40 p-6 text-center text-sm text-zinc-500">
-              {__("No custom options pages defined yet.")}
-            </p>
+          {!loading && filteredPages.length === 0 && (
+            <AdminEmptyState>
+              {pages.length === 0
+                ? __("No custom options pages defined yet.")
+                : __("No options pages match the current filter.")}
+            </AdminEmptyState>
           )}
-          {pages.map(item => {
+          {filteredPages.map(item => {
             const active = activeKey === item.page_key;
             return (
               <article
@@ -267,12 +326,12 @@ export const OptionsPagesListPage: React.FC<OptionsPagesListPageProps> = ({
                       <span className="font-mono text-xs text-zinc-500">custom:{item.page_key}</span>
                     </div>
                     <p className="text-xs text-zinc-500">
-                      {__("Menu")}: {item.menu_label} · {__("Parent")}: {item.parent_menu} · {__("Role")}: {item.min_edit_role} · v{item.version}
+                      {__("Menu")}: {item.menu_label} · {__("Parent")}: {enumLabel(item.parent_menu)} · {__("Role")}: {enumLabel(item.min_edit_role)} · v{item.version}
                     </p>
                     <div className="flex flex-wrap gap-1.5">
-                      <AdminBadge tone="neutral">{item.owner.kind}</AdminBadge>
+                      <AdminBadge tone="neutral">{enumLabel(item.owner.kind)}</AdminBadge>
                       {(item.provider_status !== 'active' || item.declaration_state !== 'declared') && (
-                        <AdminBadge tone="warning">{item.provider_status}</AdminBadge>
+                        <AdminBadge tone="warning">{enumLabel(item.provider_status)}</AdminBadge>
                       )}
                     </div>
                   </div>
@@ -335,31 +394,28 @@ export const OptionsPagesListPage: React.FC<OptionsPagesListPageProps> = ({
               onManualKeyChange={setManualKey}
               onMenuPosTextChange={setMenuPosText}
               onSubmit={e => void handleSave(e)}
+              onDiscard={() => void handleDiscard()}
               onClose={() => void selectItem('')}
             />
           </div>
         )}
       </div>
 
-      {confirmDialogNode}
-
-      <dialog
-        ref={dialogRef}
-        aria-labelledby="delete-options-page-title"
-        className="fixed inset-0 m-auto w-full max-w-md rounded-xl border border-zinc-200 bg-white p-5 text-zinc-900 shadow-xl backdrop:bg-zinc-950/40 backdrop:overflow-hidden backdrop:[overscroll-behavior:contain] [overscroll-behavior:contain]"
-        onCancel={e => {
-          if (busy) {
-            e.preventDefault();
-            return;
-          }
-          setDeleteTarget(null);
-        }}
-      >
-        {deleteTarget && (
+      {deleteTarget && (
+        <ModalDialog
+          testId="delete-options-page-dialog"
+          ariaLabelledBy="delete-options-page-title"
+          maxWidthClass="w-[min(28rem,calc(100vw-2rem))]"
+          busy={busy}
+          onClose={() => setDeleteTarget(null)}
+        >
           <div className="space-y-4">
-            <h2 id="delete-options-page-title" className="text-base font-bold text-zinc-950">
-              {__("Delete options page {{value1}}?", { value1: deleteTarget.title })}
-            </h2>
+            <ModalDialogHeader
+              title={__("Delete options page {{value1}}?", { value1: deleteTarget.title })}
+              titleId="delete-options-page-title"
+              busy={busy}
+              onClose={() => setDeleteTarget(null)}
+            />
             <p className="text-sm text-zinc-600">
               {__("Key")}: <code className="font-mono text-xs">{deleteTarget.page_key}</code>
             </p>
@@ -368,16 +424,16 @@ export const OptionsPagesListPage: React.FC<OptionsPagesListPageProps> = ({
                 type="checkbox"
                 checked={purgeValues}
                 disabled={busy}
+                className={`mt-0.5 ${ADMIN_CHECKBOX_CLASS}`}
                 onChange={e => setPurgeValues(e.target.checked)}
-                className="mt-0.5 h-4 w-4 shrink-0 rounded border-zinc-300 accent-od-accent"
               />
               <span>{__("Also permanently purge all saved option values for this page")}</span>
             </label>
             <div className="flex justify-end gap-2">
               <AdminButton
-                ref={cancelBtnRef}
                 type="button"
                 variant="secondary"
+                autoFocus
                 disabled={busy}
                 onClick={() => setDeleteTarget(null)}
               >
@@ -394,8 +450,8 @@ export const OptionsPagesListPage: React.FC<OptionsPagesListPageProps> = ({
               </AdminButton>
             </div>
           </div>
-        )}
-      </dialog>
+        </ModalDialog>
+      )}
     </section>
   );
 };
