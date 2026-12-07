@@ -1,7 +1,7 @@
 # Đợt Kiểm chứng Tầng 2 (`--release`) chuẩn bị phát hành `v0.2.1` (2026-12-07)
 
 - **Phiên bản phát hành chuẩn bị:** `0.2.1` (`v0.2.1` đồng bộ trên cả `7` crates `opendash-*` và [`cms/Cargo.lock`](../../cms/Cargo.lock) qua [`bump-version.py`](../../cms/scripts/bump-version.py))
-- **Commit nền (`main`):** `048cc4c0c3df46e99651d9eceaecf97c097d7a91` (`PR #730`, bao trọn `17` PR tính năng và UX sau `v0.2.0`: `#714`–`#730`; kiểm chứng tại worktree cô lập `../worktrees/orion-release-v0-2-1`, nhánh `chore/release-v0-2-1`)
+- **Commit nền (`main`):** Quét Tầng 2 ban đầu tại `048cc4c0c3df46e99651d9eceaecf97c097d7a91` (`PR #730`, bao trọn `17` PR tính năng và UX sau `v0.2.0`: `#714`–`#730`); tại Bước 7 đã đồng bộ `origin/main` tới `a063e6bb61b974780bd8508df20c478826c50114` (`PR #731`–`#733`) vào worktree cô lập `../worktrees/orion-release-v0-2-1` (nhánh `chore/release-v0-2-1`) và tái kiểm chứng có phạm vi toàn bộ thay đổi mới.
 - **Môi trường kiểm chứng:** `macOS` (`Darwin x86_64`), `rustc 1.99.1 (58cf8f9c3 2026-10-13)`, `cargo-nextest 0.9.152`, `Node v24.22.3` / Vite `6.4.6`, `TMPDIR=/private/tmp`, Cargo `--locked --release` (toàn bộ mã `OPENDASH_DEBUG_FAST_TEST` bị loại bỏ ở biên dịch)
 - **Kết quả chung:** **`PASS`** — đủ điều kiện nâng trạng thái `Verified` cho `14` đặc tả hậu `v0.2.0` (`#714`–`#730`) và [`cloud-template-library.md`](../designs/cloud-template-library.md) trong [`SITEMAP.md`](../designs/SITEMAP.md).
 
@@ -17,11 +17,12 @@
    - Commit `822664d76` (`PR #728`, chuyển URL GitHub sang org `OpenDash-CMS`) đã sửa `docs.json` và `hub_catalog.json` nhưng chưa cập nhật lại digest trong [`manifest.json`](../../cms/fixtures/opendashcms-site/manifest.json), làm [`opendashcms_site_e2e.py`](../../cms/scripts/opendashcms_site_e2e.py) lỗi `Fixture checksum mismatch: docs.json`. Đã cập nhật đúng SHA-256 cho `docs.json` và `hub_catalog.json`.
 3. **Đồng bộ số migration `0081` trong tài liệu tổng quan:**
    - Cập nhật [`README.md`](../../README.md) và [`SKILL.md`](../../.agents/skills/opendash-elephant/SKILL.md) từ `0001`–`0080` (`77` migrations) sang `0001`–`0081` (`78` SQLite migrations).
-4. **Khắc phục `4` lỗi script Playwright E2E phát hiện khi chạy đồng loạt trên `main`:**
+4. **Khắc phục `5` lỗi script Playwright E2E phát hiện khi chạy đồng loạt trên `main`:**
    - [`patterns_inline_editor_e2e.py`](../../cms/scripts/patterns_inline_editor_e2e.py): bổ sung loại trừ `/favicon.ico` (`404` console error tự động của Chromium) khớp với `13` E2E script còn lại.
    - [`single_edit_and_terms_flow_e2e.py`](../../cms/scripts/single_edit_and_terms_flow_e2e.py): chờ `<option value="...">` trong `quick-edit-parent` hoàn tất nạp bất đồng bộ từ `listContentEntries` trước khi đọc danh sách option.
    - [`core_blocks_v3_and_studio_route_e2e.py`](../../cms/scripts/core_blocks_v3_and_studio_route_e2e.py): bấm tab `themes-workspace-tabs-import` trên `#/appearance/themes` (khớp bố cục 3 tab từ `PR #725`) và loại trừ `/favicon.ico`.
    - [`official_update_center_e2e.py`](../../cms/scripts/official_update_center_e2e.py): thêm `.resolve()` cho thư mục tạm (`root = Path(tmp).resolve()`) để tránh lỗi symlink `/var -> /private/var` mặc định trên macOS.
+   - [`opendashcms_site_e2e.py`](../../cms/scripts/opendashcms_site_e2e.py): thu hẹp selector mở drawer mobile thành `button[data-odc-sidebar-open]` sau khi `PR #732` bổ sung `data-odc-sidebar-open="true"` lên `.odc-sidebar-group`.
 5. **Nới `3` ngưỡng timeout cho chế độ `--release` thật (`F_FULLFSYNC` & `age::scrypt`):**
    - [`content_hooks.rs`](../../cms/crates/opendash-server/tests/plugin/content_hooks.rs#L148) và [`content_type_bridge.rs`](../../cms/crates/opendash-server/tests/plugin/content_type_bridge.rs#L106): nới deadline chờ khởi động server từ `15s` lên `45s`.
    - [`hub_publisher_support.rs`](../../cms/crates/opendash-server/tests/ops/hub_publisher_support.rs#L371): nới `poll_op_job` từ `240` (`12s`) lên `1,200` lần lặp (`60s`).
@@ -60,7 +61,7 @@ Chạy tuần tự (`concurrency: 1`) bằng `.venv-e2e` trên binary `--release
 | [`official_update_center_e2e.py`](../../cms/scripts/official_update_center_e2e.py) | `#714`, `#719` | **PASS** | `7/7` stages (`1440×900` & `390×844`) |
 | [`cloud_template_library_e2e.py`](../../cms/scripts/cloud_template_library_e2e.py) | `#708`, `#710`, `#718` | **PASS** | `26` mẫu, Studio insert, pattern save, draft page, ZIP export |
 | [`opendash_hub_publisher_e2e.py`](../../cms/scripts/opendash_hub_publisher_e2e.py) | `#723` | **PASS** | Hub CPTs, WebCrypto Ed25519 signing, `/updates/v1/*`, `/cloud-library/v1/*` |
-| [`opendashcms_site_e2e.py`](../../cms/scripts/opendashcms_site_e2e.py) | `#723`, `#728` | **PASS** | `21` bề mặt `opendashcms-theme` |
+| [`opendashcms_site_e2e.py`](../../cms/scripts/opendashcms_site_e2e.py) | `#723`, `#728`, `#732` | **PASS** | `21` bề mặt `opendashcms-theme` — đã chạy lại trên binary `--release` hậu đồng bộ `main@a063e6bb6` sau khi chỉnh `button[data-odc-sidebar-open]` |
 | [`studio_tailwind_and_blueprint_import_e2e.py`](../../cms/scripts/studio_tailwind_and_blueprint_import_e2e.py) | `#716`, `#720` | **PASS** | `--fallback-fixture`, `console_issues: 0` |
 | [`field_controls_and_models_ux_e2e.py`](../../cms/scripts/field_controls_and_models_ux_e2e.py) | `#721` | **PASS** | `6/6` checks (`390×844` `0` overflow) |
 | [`patterns_inline_editor_e2e.py`](../../cms/scripts/patterns_inline_editor_e2e.py) | `#722` | **PASS** | `7/7` checks |
@@ -84,21 +85,29 @@ Chạy tuần tự (`concurrency: 1`) bằng `.venv-e2e` trên binary `--release
    - `opendash-engine --lib -E 'test(/contact/)'` (`--release`): **`12 passed, 0 failed`** (`1.404s`, `415` filtered out).
    - `opendash-server --test plugin --test ops` (`--release`, `-j 4 --no-fail-fast`): **`102 tests run: 102 passed (2 slow), 0 failed, 0 skipped`** (`562.381s`).
    - Tổng lũy kế toàn workspace sau bản sửa cuối (`19` binary không bị ảnh hưởng đã đạt từ lượt quét đầy đủ + `opendash-engine` contact unit tests + `2` binary tích hợp `plugin`/`ops` chạy lại toàn bộ): **`1,114 passed, 0 failed, 3 skipped`** (`100%` test chạy được đều PASS ở `--release`).
+4. **Tái kiểm chứng có phạm vi hậu đồng bộ `origin/main@a063e6bb61b9` (`PR #731`–`#733`):**
+   - `python3 cms/scripts/bump-version.py --check` (`0.2.1` trên `7` crates + `Cargo.lock`) & `package-release.py check-tag v0.2.1`: **`PASS`**
+   - `python3 cms/scripts/build-cloud-library.py --self-test` & `--check` (`26` mẫu): **`PASS`**
+   - `python3 cms/scripts/check-tier1-fast.py`: **`PASS`** (`14/14` checks trong `13.11s`)
+   - Biên dịch tăng dần `cms/target/release/opendash` (`opendash 0.2.1`) & `./cms/target/release/opendash --check-theme cms/examples/themes/opendashcms-theme`: **`PASS`** (`"ok": true`)
+   - `cargo test -q --manifest-path cms/Cargo.toml --locked --release -p opendash-engine --lib m6_s05_tests`: **`PASS`** (`22 passed; 0 failed; 0 ignored; 406 filtered out`, `0.03s`)
+   - `cargo test -q --manifest-path cms/Cargo.toml --locked --release -p opendash-server --test builder -- cloud_template_library v3_blocks`: **`PASS`** (`3 passed; 0 failed; 0 ignored; 29 filtered out`, `13.98s`)
+   - `opendashcms_site_e2e.py --binary cms/target/release/opendash`: **`PASS`** (`21` bề mặt)
 
 ---
 
 ## 5. Release Single Binary & Archive Smoke (`v0.2.1`)
 
-- **Binary `--release` cuối cùng (sau bản vá `contact.rs`):** `cms/target/release/opendash` (`cargo build --manifest-path cms/Cargo.toml --locked --release -p opendash-server --bin opendash`)
-  - **Kích thước:** `123M`
-  - **SHA-256:** `4c8f294ad965bce04fd13d477f3853cc56cc9137d906c33728976fbae309d243`
+- **Binary `--release` cuối cùng (hậu đồng bộ `main@a063e6bb61b9`):** `cms/target/release/opendash` (`TMPDIR=/private/tmp cargo build --manifest-path cms/Cargo.toml --locked --release -p opendash-server --bin opendash`)
+  - **Kích thước:** `124M`
+  - **SHA-256:** `3a7134f2c97d1d6fd788ff5f4851ceb068fb1caced482bf68534a4`
 
 | Kiểm tra smoke (trên site cô lập `/private/tmp/od-v021-smoke2.*`, `OPENDASH_PORT=18799`) | Kết quả | Chi tiết |
 | --- | --- | --- |
-| `opendash --version` | **PASS** | `opendash 0.2.1` |
-| `--check-theme` / `--check-plugin` (chạy trên binary `0.2.1` đầu lượt; không sửa code theme/plugin sau đó) | **PASS** | `opendash-starter-theme` (`1.2.0`, `19` blocks), `opendashcms-theme` (`1.0.0`, `13` blocks), `plugin-js-example` (`1.0.0`, `manifest_schema: 3`) |
-| `opendash init`, `--check-config`, `serve`, `/api/health`, `/admin/`, `healthcheck --json`, `doctor` | **PASS** | `/api/health` HTTP `200` (`"status":"ok"`), `/admin/` HTTP `200` (`456 B` HTML nhúng), `healthcheck --json` `{"ok":true,"status":200}`, `doctor` toàn bộ checks `[pass]` |
-| `package-release.py bundle --tag v0.2.1 --target x86_64-apple-darwin` | **PASS** | `opendash-v0.2.1-x86_64-apple-darwin.tar.gz` (`43M`, SHA-256 `35a6a25d6093862a1ef49a4d9f7ff7c1d08b149d9f2d553cff62faad30b2d904`) |
+| `opendash --version` | **PASS** | `opendash 0.2.1` (xác nhận lại trên binary cuối `3a7134f2c97d...`) |
+| `--check-theme` / `--check-plugin` | **PASS** | `opendashcms-theme` (`1.0.0`, `"ok": true`) chạy lại trên binary cuối `3a7134f2c97d...`; `opendash-starter-theme` (`1.2.0`, `19` blocks) & `plugin-js-example` (`1.0.0`, `manifest_schema: 3`) chạy trên binary `0.2.1` đầu lượt |
+| `opendash init`, `--check-config`, `serve`, `/api/health`, `/admin/`, `healthcheck --json`, `doctor` | **PASS** | `/api/health` HTTP `200` (`"status":"ok"`), `/admin/` HTTP `200` (`456 B` HTML nhúng), `healthcheck --json` `{"ok":true,"status":200}`, `doctor` toàn bộ checks `[pass]` (chạy trên binary `4c8f294ad965...` trước đồng bộ `#733`, vốn chỉ sửa `blocks_section.rs` `+4/-2`) |
+| `package-release.py bundle --tag v0.2.1 --target x86_64-apple-darwin` | **PASS** | `opendash-v0.2.1-x86_64-apple-darwin.tar.gz` (`43M`, SHA-256 `94d3773726df3fb8f7c21662181fb425364eb2609bb095f470a258438970e8d4`) |
 
 ---
 
