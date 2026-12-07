@@ -297,119 +297,56 @@ async fn opendashcms_theme_install_activate_preserve_and_draft_isolation() {
     // Ensure English ("en") is the active default locale (fresh DB boots with "vi" & multilingual=false).
     ensure_english_default_locale(&admin).await;
 
-    // Create taxonomy terms + published doc + draft canary + showcase item.
-    let sec = admin
-        .json_expect(
-            reqwest::Method::POST,
-            "/api/admin/taxonomy/terms",
-            None,
-            Some(json!({"kind": "doc_section", "name": "Getting Started", "slug": "getting-started", "locale": "en"})),
-            StatusCode::CREATED,
-        )
-        .await;
+    // Create taxonomy terms + published doc + draft canary + Hub CPTs (cloud_template, theme_package, plugin_package, core_release).
+    let sec = admin.json_expect(reqwest::Method::POST, "/api/admin/taxonomy/terms", None, Some(json!({"kind": "doc_section", "name": "Getting Started", "slug": "getting-started", "locale": "en"})), StatusCode::CREATED).await;
     let sec_id = sec["id"].as_i64().unwrap();
-
-    let doc_token = admin.get("/api/admin/content-types/doc/entry-table").await["schema_token"]
-        .as_str()
-        .unwrap()
-        .to_owned();
-
-    let pub_doc = admin
-        .json_expect(
-            reqwest::Method::POST,
-            "/api/admin/content-types/doc/entries/composite",
-            None,
-            Some(json!({
-                "expected_schema_token": doc_token,
-                "locale": "en",
-                "title": "Quickstart Guide",
-                "slug": "quickstart",
-                "publication_status": "draft",
-                "term_ids": [sec_id],
-                "values": {
-                    "body": "<h2>Install Binary</h2><p>Launch quickly.</p>",
-                    "badge": "START HERE",
-                    "doc_type": "tutorial",
-                    "reading_time": "4 min read"
-                }
-            })),
-            StatusCode::CREATED,
-        )
-        .await;
+    let doc_token = admin.get("/api/admin/content-types/doc/entry-table").await["schema_token"].as_str().unwrap().to_owned();
+    let pub_doc = admin.json_expect(reqwest::Method::POST, "/api/admin/content-types/doc/entries/composite", None, Some(json!({"expected_schema_token": doc_token, "locale": "en", "title": "Quickstart Guide", "slug": "quickstart", "publication_status": "draft", "term_ids": [sec_id], "values": {"body": "<h2>Install Binary</h2><p>Launch quickly.</p>", "badge": "START HERE", "doc_type": "tutorial", "reading_time": "4 min read"}})), StatusCode::CREATED).await;
     let pub_doc_id = pub_doc["entry"]["id"].as_i64().unwrap();
     let pub_doc_ver = pub_doc["entry"]["version"].as_i64().unwrap();
-    admin
-        .json_expect(
-            reqwest::Method::POST,
-            &format!("/api/admin/content-types/doc/entries/{pub_doc_id}/publication"),
-            Some(&format!("\"v{pub_doc_ver}\"")),
-            Some(json!({"status": "published"})),
-            StatusCode::OK,
-        )
-        .await;
+    admin.json_expect(reqwest::Method::POST, &format!("/api/admin/content-types/doc/entries/{pub_doc_id}/publication"), Some(&format!("\"v{pub_doc_ver}\"")), Some(json!({"status": "published"})), StatusCode::OK).await;
+    admin.json_expect(reqwest::Method::POST, "/api/admin/content-types/doc/entries/composite", None, Some(json!({"expected_schema_token": doc_token, "locale": "en", "title": "Hidden Canary Doc", "slug": "draft-secret-doc", "publication_status": "draft", "values": {"body": "<p>CANARY_UNPUBLISHED_OPENDASHCMS_TOKEN</p>"}})), StatusCode::CREATED).await;
 
-    admin
-        .json_expect(
-            reqwest::Method::POST,
-            "/api/admin/content-types/doc/entries/composite",
-            None,
-            Some(json!({
-                "expected_schema_token": doc_token,
-                "locale": "en",
-                "title": "Hidden Canary Doc",
-                "slug": "draft-secret-doc",
-                "publication_status": "draft",
-                "values": {"body": "<p>CANARY_UNPUBLISHED_OPENDASHCMS_TOKEN</p>"}
-            })),
-            StatusCode::CREATED,
-        )
-        .await;
+    let theme_cat = admin.json_expect(reqwest::Method::POST, "/api/admin/taxonomy/terms", None, Some(json!({"kind": "theme_category", "name": "Official", "slug": "official", "locale": "en"})), StatusCode::CREATED).await;
+    let theme_cat_id = theme_cat["id"].as_i64().unwrap();
+    let theme_token = admin.get("/api/admin/content-types/theme_package/entry-table").await["schema_token"].as_str().unwrap().to_owned();
+    let theme_entry = admin.json_expect(reqwest::Method::POST, "/api/admin/content-types/theme_package/entries/composite", None, Some(json!({"expected_schema_token": theme_token, "locale": "en", "title": "Starter Theme Package", "slug": "demo-theme", "publication_status": "draft", "term_ids": [theme_cat_id], "values": {"body": "<p>Validated Theme Format V1 package</p>", "package_id": "demo-theme", "latest_version": "1.0.0", "security_advisory": false}})), StatusCode::CREATED).await;
+    let theme_id = theme_entry["entry"]["id"].as_i64().unwrap();
+    let theme_ver = theme_entry["entry"]["version"].as_i64().unwrap();
+    admin.json_expect(reqwest::Method::POST, &format!("/api/admin/content-types/theme_package/entries/{theme_id}/publication"), Some(&format!("\"v{theme_ver}\"")), Some(json!({"status": "published"})), StatusCode::OK).await;
 
-    let show_cat = admin
-        .json_expect(
-            reqwest::Method::POST,
-            "/api/admin/taxonomy/terms",
-            None,
-            Some(json!({"kind": "showcase_category", "name": "Themes", "slug": "themes", "locale": "en"})),
-            StatusCode::CREATED,
-        )
-        .await;
-    let show_cat_id = show_cat["id"].as_i64().unwrap();
-
-    let show_token = admin
-        .get("/api/admin/content-types/showcase_item/entry-table")
-        .await["schema_token"]
+    let rel_token = admin.get("/api/admin/content-types/core_release/entry-table").await["schema_token"]
         .as_str()
         .unwrap()
         .to_owned();
-    let show_entry = admin
+    let rel_entry = admin
         .json_expect(
             reqwest::Method::POST,
-            "/api/admin/content-types/showcase_item/entries/composite",
+            "/api/admin/content-types/core_release/entries/composite",
             None,
             Some(json!({
-                "expected_schema_token": show_token,
+                "expected_schema_token": rel_token,
                 "locale": "en",
-                "title": "Starter Theme Package",
-                "slug": "demo-pkg",
+                "title": "OpenDash CMS 0.2.0",
+                "slug": "opendash-0-2-0",
                 "publication_status": "draft",
-                "term_ids": [show_cat_id],
                 "values": {
-                    "body": "<p>Validated package</p>",
-                    "package_kind": "theme",
-                    "runtime_badge": "THEME FORMAT V1"
+                    "body": "<p>Hub CPT Publisher release</p>",
+                    "release_version": "0.2.0",
+                    "security_advisory": false,
+                    "release_url": "https://github.com/thientran2359/opendash-cms/releases/tag/v0.2.0"
                 }
             })),
             StatusCode::CREATED,
         )
         .await;
-    let show_id = show_entry["entry"]["id"].as_i64().unwrap();
-    let show_ver = show_entry["entry"]["version"].as_i64().unwrap();
+    let rel_id = rel_entry["entry"]["id"].as_i64().unwrap();
+    let rel_ver = rel_entry["entry"]["version"].as_i64().unwrap();
     admin
         .json_expect(
             reqwest::Method::POST,
-            &format!("/api/admin/content-types/showcase_item/entries/{show_id}/publication"),
-            Some(&format!("\"v{show_ver}\"")),
+            &format!("/api/admin/content-types/core_release/entries/{rel_id}/publication"),
+            Some(&format!("\"v{rel_ver}\"")),
             Some(json!({"status": "published"})),
             StatusCode::OK,
         )
@@ -421,9 +358,13 @@ async fn opendashcms_theme_install_activate_preserve_and_draft_isolation() {
         "/docs",
         "/docs/quickstart",
         "/docs-section/getting-started",
-        "/showcase",
-        "/showcase/demo-pkg",
-        "/showcase-type/themes",
+        "/templates",
+        "/theme-catalog",
+        "/theme-catalog/demo-theme",
+        "/theme-category/official",
+        "/plugins",
+        "/releases",
+        "/releases/opendash-0-2-0",
     ] {
         let page = client
             .get(format!("{}{path}", srv.origin))

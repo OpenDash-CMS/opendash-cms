@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="{{ locale.language_tag }}" dir="{{ locale.direction }}" data-odc-locale="{{ locale.code }}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+{{ od_head() }}
+</head>
+<body>
+{{ od_part("header") }}
+<main id="main-content" class="odc-main odc-container" style="padding-block:48px 80px;">
+<!-- od:layout {"key":"main"} -->
+<!-- od:core/section {"id":"section-themes-head","props":{"tag":"section","content_width":"full"}} -->
+<!-- od:core/row {"id":"row-themes-head","props":{"columns":1,"gap":8}} -->
+<!-- od:core/column {"id":"column-themes-head","props":{"span":12}} -->
+<!-- od:core/breadcrumbs {"id":"breadcrumbs-themes","props":{"separator":"chevron","hide_on_home":true}} /-->
+<!-- od:core/heading {"id":"heading-themes-archive","props":{"level":"h1","text":"Official OpenDash Themes","size":"4xl"}} /-->
+<!-- od:core/text {"id":"lead-themes-archive","props":{"content":"<p>C-SEC verified Theme Format V1 packages distributed with deterministic content digests and signed Updates V1 bundles.</p>","font_size":"lg"}} /-->
+<!-- /od:core/column -->
+<!-- /od:core/row -->
+<!-- /od:core/section -->
+<!-- od:core/section {"id":"section-themes-grid","props":{"tag":"section","content_width":"full","padding":{"top":24,"right":0,"bottom":0,"left":0}}} -->
+<!-- od:core/row {"id":"row-themes-grid","props":{"columns":1,"gap":24}} -->
+<!-- od:core/column {"id":"column-themes-grid","props":{"span":12}} -->
+<!-- od:core/archive-loop {"id":"loop-themes","props":{"columns":{"desktop":3,"tablet":2,"mobile":1},"gap":{"desktop":24,"tablet":20,"mobile":16},"empty_message":"No themes published yet."}} -->
+<!-- od:core/loop-item {"id":"item-theme","props":{"surface_style":"bordered","padding":{"top":20,"right":20,"bottom":20,"left":20},"card_link_to_entry":true}} -->
+<!-- od:core/entry-terms {"id":"card-theme-cat","props":{"taxonomy_key":"theme_category","style":"pill","max_items":1}} /-->
+<!-- od:core/entry-title {"id":"card-theme-title","props":{"tag":"h2","size":"xl","link_to_entry":true}} /-->
+<!-- od:core/stack {"id":"stack-theme-card-meta","props":{"direction":"row","gap":8,"align":"center"}} -->
+<!-- od:core/entry-field {"id":"card-theme-ver","props":{"field_key":"latest_version","label_mode":"hide","display_format":"badge","hide_if_empty":true}} /-->
+<!-- od:core/entry-field {"id":"card-theme-id","props":{"field_key":"package_id","label_mode":"hide","display_format":"text","hide_if_empty":true}} /-->
+<!-- /od:core/stack -->
+<!-- od:core/entry-excerpt {"id":"card-theme-excerpt","props":{"max_chars":160,"font_size":"sm"}} /-->
+<!-- /od:core/loop-item -->
+<!-- /od:core/archive-loop -->
+<!-- od:core/archive-pagination {"id":"pagination-themes","props":{"style":"numbers","appearance":"outlined"}} /-->
+<!-- /od:core/column -->
+<!-- /od:core/row -->
+<!-- /od:core/section -->
+<!-- /od:layout -->
+</main>
+{{ od_part("docs-search-modal") }}
+{{ od_part("footer") }}
+{{ od_footer() }}
+</body>
+</html>

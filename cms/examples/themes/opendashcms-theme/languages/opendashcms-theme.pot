@@ -830,3 +830,153 @@ msgstr ""
 
 msgid "Public Cloud Template Library browser backed by portable Core blocks and /cloud-library/v1/index.json."
 msgstr ""
+
+msgid "Latest Release"
+msgstr ""
+
+msgid "Security Advisory"
+msgstr ""
+
+msgid "All Releases"
+msgstr ""
+
+msgid "Security"
+msgstr ""
+
+msgid "Official product, docs, template library, package catalog, blog, and self-host theme for opendashcms.com."
+msgstr ""
+
+msgid "Template Categories"
+msgstr ""
+
+msgid "Template Category"
+msgstr ""
+
+msgid "Template Collections"
+msgstr ""
+
+msgid "Template Collection"
+msgstr ""
+
+msgid "Theme Categories"
+msgstr ""
+
+msgid "Theme Category"
+msgstr ""
+
+msgid "Plugin Categories"
+msgstr ""
+
+msgid "Plugin Category"
+msgstr ""
+
+msgid "Templates"
+msgstr ""
+
+msgid "Template"
+msgstr ""
+
+msgid "Themes"
+msgstr ""
+
+msgid "Theme Package"
+msgstr ""
+
+msgid "Plugins"
+msgstr ""
+
+msgid "Plugin Package"
+msgstr ""
+
+msgid "Core Releases"
+msgstr ""
+
+msgid "Core Release"
+msgstr ""
+
+msgid "Cloud Template Metadata"
+msgstr ""
+
+msgid "Template Kind"
+msgstr ""
+
+msgid "Minimum CMS Version"
+msgstr ""
+
+msgid "Mobile Preview Image"
+msgstr ""
+
+msgid "Tags (comma-separated)"
+msgstr ""
+
+msgid "Theme Package Release Metadata"
+msgstr ""
+
+msgid "Package ID"
+msgstr ""
+
+msgid "Latest Version"
+msgstr ""
+
+msgid "Changelog Summary"
+msgstr ""
+
+msgid "Gallery Screenshots"
+msgstr ""
+
+msgid "Vault ZIP SHA-256"
+msgstr ""
+
+msgid "Vault ZIP Size (bytes)"
+msgstr ""
+
+msgid "Canonical Content Digest"
+msgstr ""
+
+msgid "Previous Releases"
+msgstr ""
+
+msgid "Version"
+msgstr ""
+
+msgid "Content Digest"
+msgstr ""
+
+msgid "ZIP SHA-256"
+msgstr ""
+
+msgid "Released At"
+msgstr ""
+
+msgid "Plugin Package Release Metadata"
+msgstr ""
+
+msgid "Plugin Runtime"
+msgstr ""
+
+msgid "WebAssembly (Wasmi 2.0)"
+msgstr ""
+
+msgid "JavaScript (Boa ES2024)"
+msgstr ""
+
+msgid "Hybrid (Wasm + JS)"
+msgstr ""
+
+msgid "Permissions Summary"
+msgstr ""
+
+msgid "Core Release Metadata"
+msgstr ""
+
+msgid "Release Version"
+msgstr ""
+
+msgid "Release Notes URL"
+msgstr ""
+
+msgid "Changelog Highlights"
+msgstr ""
+
+msgid "Highlight"
+msgstr ""
