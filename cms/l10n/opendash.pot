@@ -36709,3 +36709,15 @@ msgstr ""
 
 msgid "Official update v{{ver}}"
 msgstr ""
+
+msgid "Failed to export Cloud template package."
+msgstr ""
+
+msgid "Exported Cloud package “{{slug}}”."
+msgstr ""
+
+msgid "Could not export Cloud package “{{slug}}”."
+msgstr ""
+
+msgid "Export Cloud ZIP"
+msgstr ""

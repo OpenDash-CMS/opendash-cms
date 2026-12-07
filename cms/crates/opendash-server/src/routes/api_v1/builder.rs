@@ -21,12 +21,17 @@ use sqlx::SqlitePool;
 use crate::{
     app::AppState,
     auth::{require_api_scope, require_api_scope_for_mutation},
+    cloud_library::CloudLibraryService,
     config::RecoveryState,
+    error::ApiError,
     hooks::HookDispatcher,
     operations::AdmittedMutation,
     page::BlockTemplateCache,
-    routes::themes::ThemeStoreRoot,
-    storage::{builder as builder_storage, patterns as pattern_storage},
+    routes::{
+        cloud_library::{resolve_cloud_service, resolve_compose_pattern_documents},
+        themes::ThemeStoreRoot,
+    },
+    storage::builder as builder_storage,
 };
 
 use super::{ApiV1Error, parse_if_match_version, record_bearer_audit};
@@ -94,17 +99,20 @@ async fn builder_outline(
 }
 
 async fn builder_compose(
-    AdmittedMutation(_lease): AdmittedMutation,
-    State(db): State<SqlitePool>,
-    State(hooks): State<Arc<HookDispatcher>>,
-    Extension(recovery): Extension<RecoveryState>,
-    Extension(themes_root): Extension<ThemeStoreRoot>,
+    State(state): State<AppState>,
+    cloud_lib: Option<Extension<Arc<CloudLibraryService>>>,
+    themes_root: Option<Extension<ThemeStoreRoot>>,
     headers: HeaderMap,
     Path((type_key, id)): Path<(String, i64)>,
     Json(input): Json<ComposeInput>,
 ) -> Result<Json<Value>, ApiV1Error> {
-    let actor =
-        require_api_scope_for_mutation(&headers, &db, &recovery, ApiScope::BuilderWrite).await?;
+    let actor = require_api_scope_for_mutation(
+        &headers,
+        &state.db,
+        &state.recovery,
+        ApiScope::BuilderWrite,
+    )
+    .await?;
     validate_type_key(&type_key)?;
     let expected_version = parse_if_match_version(&headers)?;
     if input.patterns.is_empty() || input.patterns.len() > 16 {
@@ -113,18 +121,38 @@ async fn builder_compose(
         ));
     }
 
-    let mut pattern_docs = Vec::with_capacity(input.patterns.len());
-    for key in &input.patterns {
-        let pat = pattern_storage::get_theme_pattern(&db, &themes_root.0, key).await?;
-        pattern_docs.push(pat.document);
+    let opened = builder_storage::read_entry_builder(&state.db, &actor, &type_key, id).await?;
+    if opened.version != expected_version {
+        return Err(ApiV1Error::from(ApiError::precondition_failed(
+            "Entry version changed.",
+        )));
     }
+
+    let service = resolve_cloud_service(cloud_lib, &state);
+    let themes_dir = themes_root
+        .map(|Extension(r)| r.0)
+        .unwrap_or_else(|| state.coordinator.paths().themes_dir());
+    let pattern_docs = resolve_compose_pattern_documents(
+        &state,
+        &service,
+        &actor,
+        &themes_dir,
+        &type_key,
+        &input.patterns,
+    )
+    .await?;
     let doc = compose_from_patterns(&pattern_docs, &input.overrides)
         .map_err(|e| ApiV1Error::bad_request(e.to_string()))?;
 
+    let _lease = state.coordinator.admit_mutation().map_err(|_| {
+        ApiV1Error::from(ApiError::service_unavailable(
+            "Site is currently draining for maintenance.",
+        ))
+    })?;
     let saved = builder_storage::save_entry_builder(
-        &db,
+        &state.db,
         &actor,
-        &hooks,
+        &state.hooks,
         &type_key,
         id,
         expected_version,
@@ -141,7 +169,7 @@ async fn builder_compose(
     })?;
 
     record_bearer_audit(
-        &db,
+        &state.db,
         &actor,
         "POST",
         &format!("/api/v1/entries/{type_key}/{id}/builder/compose"),

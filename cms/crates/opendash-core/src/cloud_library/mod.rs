@@ -1,6 +1,7 @@
 //! Portable Cloud Template Library (`CloudLibraryV1`) schema, compatibility
 //! evaluation, same-origin URL containment, and `$media:<key>` placeholder rewriting.
 
+mod export;
 mod validation;
 
 #[cfg(test)]
@@ -11,6 +12,7 @@ use std::fmt;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
+pub use export::*;
 pub use validation::*;
 
 pub const CLOUD_LIBRARY_SCHEMA_VERSION: u8 = 1;
