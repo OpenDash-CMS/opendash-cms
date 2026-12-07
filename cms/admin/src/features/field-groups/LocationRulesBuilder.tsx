@@ -11,16 +11,60 @@ import type {
   LocationRule,
   LocationRuleGroups,
 } from '../content/types.ts';
-import { AdminAlert, AdminBadge, AdminButton } from '../../components/AdminPrimitives.tsx';
+import {
+  AdminAlert,
+  AdminBadge,
+  AdminButton,
+  AdminSubPanel,
+} from '../../components/AdminPrimitives.tsx';
+import { useRowUids } from '../../components/useRowUids.ts';
+import { enumLabel } from '../../i18n/enumLabels.ts';
 import { __, useI18n } from '../../i18n/index.tsx';
 import { LocationChoicePicker, LocationRecordPicker } from './LocationValuePicker.tsx';
 import { inferDomainFromLocation } from './fieldBuilderHelpers.ts';
+
 const CONTROL =
   'h-8 w-full min-w-0 rounded-md border border-zinc-300 bg-white px-2 text-xs text-zinc-900 focus-visible:outline-2 focus-visible:outline-od-accent';
+
+export interface FieldTargetCatalog {
+  contentTypes: OwnedContentTypeWithSettings[];
+  taxonomies: TaxonomyDefinition[];
+  layouts: ThemeLayoutCatalog | null;
+  themeIds: string[];
+  optionsPages: CustomOptionsPageDefinition[];
+  loadError: string;
+}
+
+export async function loadFieldTargetCatalog(
+  onError?: (cause: unknown, fallback: string) => void,
+): Promise<FieldTargetCatalog> {
+  let loadError = '';
+  const failed = (cause: unknown) => {
+    loadError = __("Could not load rule targets.");
+    onError?.(cause, loadError);
+  };
+  const [cts, taxes, themeLayoutSnap, themesSnap, optPages] = await Promise.all([
+    listContentTypes().catch(cause => { failed(cause); return []; }),
+    listTaxonomyDefinitions().catch(cause => { failed(cause); return []; }),
+    getActiveThemeLayouts().catch(cause => { failed(cause); return null; }),
+    getThemes().catch(cause => { failed(cause); return null; }),
+    listOptionsPages().catch(cause => { failed(cause); return []; }),
+  ]);
+  return {
+    contentTypes: cts.filter(ct => ct.descriptor.key !== 'pattern' && ct.descriptor.key !== 'section'),
+    taxonomies: taxes,
+    layouts: themeLayoutSnap,
+    themeIds: themesSnap ? Array.from(new Set(themesSnap.revisions.map(r => r.theme_id))) : [],
+    optionsPages: optPages,
+    loadError,
+  };
+}
 
 interface LocationRulesBuilderProps {
   location: LocationRuleGroups;
   disabled?: boolean;
+  catalog?: FieldTargetCatalog;
+  onRetryCatalog?: () => void;
   onChange: (next: LocationRuleGroups) => void;
   onApiError?: (cause: unknown, fallback: string) => void;
 }
@@ -49,50 +93,266 @@ function allowedParamsForDomain(domain: FieldGroupDomain): Array<{ param: Locati
   ];
 }
 
+const LocationRuleBranch: React.FC<{
+  branch: LocationRule[];
+  orIdx: number;
+  totalBranches: number;
+  domain: FieldGroupDomain;
+  paramChoices: Array<{ param: LocationParam; label: string }>;
+  disabled: boolean;
+  catalog: FieldTargetCatalog;
+  onUpdateBranch: (nextBranch: LocationRule[]) => void;
+  onApiError?: (cause: unknown, fallback: string) => void;
+}> = ({
+  branch,
+  orIdx,
+  totalBranches,
+  domain,
+  paramChoices,
+  disabled,
+  catalog,
+  onUpdateBranch,
+  onApiError,
+}) => {
+  const ruleUids = useRowUids(branch);
+
+  const renderValueControl = (rule: LocationRule, andIdx: number) => {
+    const setValue = (val: string) =>
+      onUpdateBranch(branch.map((r, i) => (i === andIdx ? { ...r, value: val } : r)));
+
+    switch (rule.param) {
+      case 'content_type':
+        return (
+          <LocationChoicePicker
+            value={rule.value}
+            disabled={disabled}
+            onChange={setValue}
+            choices={[
+              ...(rule.op === 'eq' ? [{ value: 'all', label: __("All content types (all)") }] : []),
+              ...catalog.contentTypes.map(ct => ({
+                value: ct.descriptor.key,
+                label: `${ct.descriptor.label} (${ct.descriptor.key})`,
+              })),
+            ]}
+          />
+        );
+      case 'taxonomy_term':
+        return (
+          <LocationChoicePicker
+            value={rule.value}
+            disabled={disabled}
+            onChange={setValue}
+            choices={[
+              ...(rule.op === 'eq' ? [{ value: 'all', label: __("All taxonomies (all)") }] : []),
+              ...catalog.taxonomies.map(tax => ({ value: tax.key, label: `${tax.label} (${tax.key})` })),
+            ]}
+          />
+        );
+      case 'special_page':
+        return (
+          <select
+            aria-label={__("Rule value")}
+            className={CONTROL}
+            value={rule.value}
+            disabled={disabled}
+            onChange={e => setValue(e.target.value)}
+          >
+            <option value="homepage">{__("Homepage (homepage)")}</option>
+            <option value="posts_page">{__("Posts Page (posts_page)")}</option>
+          </select>
+        );
+      case 'user_role':
+        return (
+          <select
+            aria-label={__("Rule value")}
+            className={CONTROL}
+            value={rule.value}
+            disabled={disabled}
+            onChange={e => setValue(e.target.value)}
+          >
+            <option value="admin">{__("Administrator (admin)")}</option>
+            <option value="editor">{__("Editor (editor)")}</option>
+          </select>
+        );
+      case 'page_layout':
+        return (
+          <LocationChoicePicker
+            value={rule.value}
+            disabled={disabled}
+            onChange={setValue}
+            choices={(catalog.layouts?.page_layouts ?? []).map(item => ({ value: item.key, label: item.key }))}
+          />
+        );
+      case 'custom_template':
+        return (
+          <LocationChoicePicker
+            value={rule.value}
+            disabled={disabled}
+            onChange={setValue}
+            choices={(catalog.layouts?.custom_templates ?? []).map(item => ({
+              value: item.custom_key,
+              label: item.custom_key,
+            }))}
+          />
+        );
+      case 'options_page':
+        return (
+          <LocationChoicePicker
+            value={rule.value}
+            disabled={disabled}
+            onChange={setValue}
+            choices={[
+              { value: 'site_global', label: __("Site settings") },
+              ...catalog.themeIds.map(id => ({ value: `theme:${id}`, label: `theme:${id}` })),
+              ...catalog.optionsPages.map(page => ({
+                value: `custom:${page.page_key}`,
+                label: `${page.title} (${page.page_key})`,
+              })),
+            ]}
+          />
+        );
+      case 'entry_taxonomy':
+      case 'entry_id':
+        return (
+          <LocationRecordPicker
+            kind={rule.param}
+            value={rule.value}
+            disabled={disabled}
+            contentTypes={catalog.contentTypes}
+            taxonomies={catalog.taxonomies}
+            onChange={setValue}
+            onApiError={onApiError}
+          />
+        );
+    }
+  };
+
+  return (
+    <div className="space-y-2 rounded-lg border border-zinc-200 bg-white p-3">
+      <div className="flex items-center justify-between text-[11px] font-semibold uppercase tracking-wider text-zinc-500">
+        <span>{orIdx === 0 ? __("Show this field group if") : __("OR")}</span>
+        {totalBranches > 1 && (
+          <AdminButton
+            type="button"
+            variant="ghost"
+            size="sm"
+            disabled={disabled}
+            onClick={() => onUpdateBranch([])}
+            className="h-7 px-2 text-xs text-rose-600 hover:bg-rose-50 hover:text-rose-700"
+          >
+            {__("Remove OR group")}
+          </AdminButton>
+        )}
+      </div>
+
+      {branch.map((rule, andIdx) => (
+        <div
+          key={ruleUids[andIdx]}
+          className="grid grid-cols-1 items-start gap-2 sm:grid-cols-[minmax(0,170px)_minmax(0,130px)_minmax(0,1fr)_auto]"
+        >
+          <select
+            aria-label={__("Location parameter")}
+            className={CONTROL}
+            value={rule.param}
+            disabled={disabled}
+            onChange={e => {
+              const param = e.target.value as LocationParam;
+              const defaultVal =
+                param === 'content_type' ? 'post'
+                  : param === 'taxonomy_term' ? 'category'
+                    : param === 'options_page' ? 'site_global'
+                      : param === 'special_page' ? 'homepage'
+                        : param === 'user_role' ? 'admin'
+                          : '';
+              onUpdateBranch(
+                branch.map((r, i) => (i === andIdx ? { param, op: 'eq', value: defaultVal } : r)),
+              );
+            }}
+          >
+            {paramChoices.map(p => (
+              <option key={p.param} value={p.param}>{metadataLabel(p, 'label', p.label)}</option>
+            ))}
+          </select>
+
+          <select
+            aria-label={__("Location operator")}
+            className={CONTROL}
+            value={rule.op}
+            disabled={disabled || domain === 'options_page'}
+            onChange={e =>
+              onUpdateBranch(
+                branch.map((r, i) => (i === andIdx ? { ...r, op: e.target.value as LocationOp } : r)),
+              )
+            }
+          >
+            <option value="eq">{__("is equal to")}</option>
+            {domain !== 'options_page' && <option value="neq">{__("is not equal to")}</option>}
+          </select>
+
+          {renderValueControl(rule, andIdx)}
+
+          <div className="flex items-start gap-1">
+            <AdminButton
+              type="button"
+              variant="secondary"
+              size="sm"
+              disabled={disabled || branch.length >= 16}
+              onClick={() => onUpdateBranch([...branch, defaultRuleForDomain(domain)])}
+            >
+              {__("+ AND")}
+            </AdminButton>
+            {branch.length > 1 && (
+              <AdminButton
+                type="button"
+                variant="danger"
+                size="sm"
+                disabled={disabled}
+                aria-label={__("Remove rule")}
+                onClick={() => onUpdateBranch(branch.filter((_, i) => i !== andIdx))}
+                className="w-8 px-0"
+              >
+                ×
+              </AdminButton>
+            )}
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+};
+
 export const LocationRulesBuilder: React.FC<LocationRulesBuilderProps> = ({
   location,
   disabled = false,
+  catalog,
+  onRetryCatalog,
   onChange,
   onApiError,
 }) => {
   useI18n();
   const domain = inferDomainFromLocation(location);
-  const [contentTypes, setContentTypes] = useState<OwnedContentTypeWithSettings[]>([]);
-  const [taxonomies, setTaxonomies] = useState<TaxonomyDefinition[]>([]);
-  const [layouts, setLayouts] = useState<ThemeLayoutCatalog | null>(null);
-  const [themeIds, setThemeIds] = useState<string[]>([]);
-  const [loadError, setLoadError] = useState('');
+  const branchUids = useRowUids(location);
+  const [localCatalog, setLocalCatalog] = useState<FieldTargetCatalog>({
+    contentTypes: [],
+    taxonomies: [],
+    layouts: null,
+    themeIds: [],
+    optionsPages: [],
+    loadError: '',
+  });
   const [retry, setRetry] = useState(0);
-  const [optionsPages, setOptionsPages] = useState<CustomOptionsPageDefinition[]>([]);
 
   useEffect(() => {
+    if (catalog) return;
     let alive = true;
-    setLoadError('');
-    const failed = (cause: unknown) => {
-      if (!alive) return;
-      const fallback = __("Could not load rule targets.");
-      setLoadError(fallback);
-      onApiError?.(cause, fallback);
-    };
-    void Promise.all([
-      listContentTypes().catch(cause => { failed(cause); return []; }),
-      listTaxonomyDefinitions().catch(cause => { failed(cause); return []; }),
-      getActiveThemeLayouts().catch(cause => { failed(cause); return null; }),
-      getThemes().catch(cause => { failed(cause); return null; }),
-      listOptionsPages().catch(cause => { failed(cause); return []; }),
-    ]).then(([cts, taxes, themeLayoutSnap, themesSnap, optPages]) => {
-      if (!alive) return;
-      setContentTypes(cts.filter(ct => ct.descriptor.key !== 'pattern' && ct.descriptor.key !== 'section'));
-      setTaxonomies(taxes);
-      setLayouts(themeLayoutSnap);
-      setOptionsPages(optPages);
-      if (themesSnap) {
-        const uniq = Array.from(new Set(themesSnap.revisions.map(r => r.theme_id)));
-        setThemeIds(uniq);
-      }
+    void loadFieldTargetCatalog(onApiError).then(loaded => {
+      if (alive) setLocalCatalog(loaded);
     });
     return () => { alive = false; };
-  }, [retry]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [catalog, retry]);
+
+  const effectiveCatalog = catalog ?? localCatalog;
 
   const switchDomain = (nextDomain: FieldGroupDomain) => {
     if (nextDomain === domain) return;
@@ -107,60 +367,10 @@ export const LocationRulesBuilder: React.FC<LocationRulesBuilderProps> = ({
     onChange(next);
   };
 
-  const renderValueControl = (rule: LocationRule, orIdx: number, andIdx: number) => {
-    const setValue = (val: string) =>
-      updateBranch(orIdx, location[orIdx].map((r, i) => (i === andIdx ? { ...r, value: val } : r)));
-
-    switch (rule.param) {
-      case 'content_type':
-        return <LocationChoicePicker value={rule.value} disabled={disabled} onChange={setValue} choices={[
-          ...(rule.op === 'eq' ? [{ value: 'all', label: __("All content types (all)") }] : []),
-          ...contentTypes.map(ct => ({ value: ct.descriptor.key, label: `${ct.descriptor.label} (${ct.descriptor.key})` })),
-        ]} />;
-      case 'taxonomy_term':
-        return <LocationChoicePicker value={rule.value} disabled={disabled} onChange={setValue} choices={[
-          ...(rule.op === 'eq' ? [{ value: 'all', label: __("All taxonomies (all)") }] : []),
-          ...taxonomies.map(tax => ({ value: tax.key, label: `${tax.label} (${tax.key})` })),
-        ]} />;
-      case 'special_page':
-        return (
-          <select aria-label={__("Rule value")} className={CONTROL} value={rule.value} disabled={disabled}
-            onChange={e => setValue(e.target.value)}>
-            <option value="homepage">{__("Homepage (homepage)")}</option>
-            <option value="posts_page">{__("Posts Page (posts_page)")}</option>
-          </select>
-        );
-      case 'user_role':
-        return (
-          <select aria-label={__("Rule value")} className={CONTROL} value={rule.value} disabled={disabled}
-            onChange={e => setValue(e.target.value)}>
-            <option value="admin">{__("Administrator (admin)")}</option>
-            <option value="editor">{__("Editor (editor)")}</option>
-          </select>
-        );
-      case 'page_layout':
-        return <LocationChoicePicker value={rule.value} disabled={disabled} onChange={setValue}
-          choices={(layouts?.page_layouts ?? []).map(item => ({ value: item.key, label: item.key }))} />;
-      case 'custom_template':
-        return <LocationChoicePicker value={rule.value} disabled={disabled} onChange={setValue}
-          choices={(layouts?.custom_templates ?? []).map(item => ({ value: item.custom_key, label: item.custom_key }))} />;
-      case 'options_page':
-        return <LocationChoicePicker value={rule.value} disabled={disabled} onChange={setValue} choices={[
-          { value: 'site_global', label: __("Site settings") },
-          ...themeIds.map(id => ({ value: `theme:${id}`, label: `theme:${id}` })),
-          ...optionsPages.map(page => ({ value: `custom:${page.page_key}`, label: `${page.title} (${page.page_key})` })),
-        ]} />;
-      case 'entry_taxonomy':
-      case 'entry_id':
-        return <LocationRecordPicker kind={rule.param} value={rule.value} disabled={disabled} contentTypes={contentTypes}
-          taxonomies={taxonomies} onChange={setValue} onApiError={onApiError} />;
-    }
-  };
-
   const paramChoices = allowedParamsForDomain(domain);
 
   return (
-    <fieldset className="space-y-3 rounded-xl border border-zinc-200 bg-zinc-50/40 p-4" data-testid="location-rules-builder">
+    <AdminSubPanel as="fieldset" className="space-y-3" data-testid="location-rules-builder">
       <legend className="sr-only">
         {__("Location rules")}
       </legend>
@@ -169,7 +379,7 @@ export const LocationRulesBuilder: React.FC<LocationRulesBuilderProps> = ({
           <p className="text-xs font-semibold uppercase tracking-wide text-zinc-700" aria-hidden="true">
             {__("Location rules")}
           </p>
-          <AdminBadge tone="neutral">{domain}</AdminBadge>
+          <AdminBadge tone="neutral">{enumLabel(domain)}</AdminBadge>
         </div>
         <div className="flex flex-wrap items-center gap-1.5 text-xs">
           {([
@@ -177,19 +387,17 @@ export const LocationRulesBuilder: React.FC<LocationRulesBuilderProps> = ({
             ['term', __("Taxonomy Term")],
             ['options_page', __("Options Page")],
           ] as const).map(([dom, label]) => (
-            <button
+            <AdminButton
               key={dom}
               type="button"
+              size="sm"
+              variant={domain === dom ? 'primary' : 'secondary'}
               disabled={disabled}
               aria-pressed={domain === dom}
               onClick={() => switchDomain(dom)}
-              className={
-                'h-8 rounded-md px-3 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-od-accent ' +
-                (domain === dom ? 'bg-od-accent text-white' : 'border border-zinc-300 bg-white text-zinc-700 hover:border-zinc-400 hover:bg-zinc-50')
-              }
             >
               {label}
-            </button>
+            </AdminButton>
           ))}
         </div>
       </div>
@@ -198,96 +406,37 @@ export const LocationRulesBuilder: React.FC<LocationRulesBuilderProps> = ({
         {__("Every rule within a group uses AND; multiple groups use OR. Rules inside a group cannot mix Content, Term, and Options Page targets.")}
       </p>
 
-      {loadError && (
+      {effectiveCatalog.loadError && (
         <AdminAlert tone="error" className="flex flex-wrap items-center justify-between gap-2">
-          <span>{loadError}</span>
-          <AdminButton type="button" variant="secondary" size="sm" disabled={disabled} onClick={() => setRetry(n => n + 1)}>
+          <span>{effectiveCatalog.loadError}</span>
+          <AdminButton
+            type="button"
+            variant="secondary"
+            size="sm"
+            disabled={disabled}
+            onClick={() => {
+              if (onRetryCatalog) onRetryCatalog();
+              else setRetry(n => n + 1);
+            }}
+          >
             {__("Retry")}
           </AdminButton>
         </AdminAlert>
       )}
       <div className="space-y-2.5">
         {location.map((branch, orIdx) => (
-          <div key={orIdx} className="space-y-2 rounded-lg border border-zinc-200 bg-white p-3">
-            <div className="flex items-center justify-between text-[11px] font-semibold uppercase tracking-wider text-zinc-500">
-              <span>{orIdx === 0 ? __("Show this field group if") : __("OR")}</span>
-              {location.length > 1 && (
-                <button type="button" disabled={disabled}
-                  onClick={() => updateBranch(orIdx, [])}
-                  className="rounded text-rose-600 hover:underline focus-visible:outline-2 focus-visible:outline-od-accent">
-                  {__("Remove OR group")}
-                </button>
-              )}
-            </div>
-
-            {branch.map((rule, andIdx) => (
-              <div key={andIdx} className="grid grid-cols-1 items-start gap-2 sm:grid-cols-[minmax(0,170px)_minmax(0,130px)_minmax(0,1fr)_auto]">
-                <select
-                  aria-label={__("Location parameter")}
-                  className={CONTROL}
-                  value={rule.param}
-                  disabled={disabled}
-                  onChange={e => {
-                    const param = e.target.value as LocationParam;
-                    const defaultVal =
-                      param === 'content_type' ? 'post'
-                        : param === 'taxonomy_term' ? 'category'
-                          : param === 'options_page' ? 'site_global'
-                            : param === 'special_page' ? 'homepage'
-                              : param === 'user_role' ? 'admin'
-                                : '';
-                    updateBranch(
-                      orIdx,
-                      branch.map((r, i) => (i === andIdx ? { param, op: 'eq', value: defaultVal } : r)),
-                    );
-                  }}
-                >
-                  {paramChoices.map(p => (
-                    <option key={p.param} value={p.param}>{metadataLabel(p, 'label', p.label)}</option>
-                  ))}
-                </select>
-
-                <select
-                  aria-label={__("Location operator")}
-                  className={CONTROL}
-                  value={rule.op}
-                  disabled={disabled || domain === 'options_page'}
-                  onChange={e =>
-                    updateBranch(
-                      orIdx,
-                      branch.map((r, i) => (i === andIdx ? { ...r, op: e.target.value as LocationOp } : r)),
-                    )
-                  }
-                >
-                  <option value="eq">{__("is equal to")}</option>
-                  {domain !== 'options_page' && <option value="neq">{__("is not equal to")}</option>}
-                </select>
-
-                {renderValueControl(rule, orIdx, andIdx)}
-
-                <div className="flex items-start gap-1">
-                  <button
-                    type="button"
-                    disabled={disabled || branch.length >= 16}
-                    onClick={() => updateBranch(orIdx, [...branch, defaultRuleForDomain(domain)])}
-                    className="h-8 rounded-md border border-zinc-300 bg-white px-2.5 text-xs font-medium text-zinc-700 hover:border-zinc-400 hover:bg-zinc-50 focus-visible:outline-2 focus-visible:outline-od-accent disabled:opacity-40"
-                  >
-                    {__("+ AND")}
-                  </button>
-                  {branch.length > 1 && (
-                    <button
-                      type="button"
-                      disabled={disabled}
-                      onClick={() => updateBranch(orIdx, branch.filter((_, i) => i !== andIdx))}
-                      className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-rose-200 bg-rose-50 text-xs font-medium text-rose-700 hover:border-rose-300 hover:bg-rose-100 focus-visible:outline-2 focus-visible:outline-od-accent disabled:opacity-40"
-                    >
-                      ×
-                    </button>
-                  )}
-                </div>
-              </div>
-            ))}
-          </div>
+          <LocationRuleBranch
+            key={branchUids[orIdx]}
+            branch={branch}
+            orIdx={orIdx}
+            totalBranches={location.length}
+            domain={domain}
+            paramChoices={paramChoices}
+            disabled={disabled}
+            catalog={effectiveCatalog}
+            onUpdateBranch={nextBranch => updateBranch(orIdx, nextBranch)}
+            onApiError={onApiError}
+          />
         ))}
       </div>
 
@@ -302,6 +451,6 @@ export const LocationRulesBuilder: React.FC<LocationRulesBuilderProps> = ({
           {__("+ Add rule group (OR)")}
         </AdminButton>
       )}
-    </fieldset>
+    </AdminSubPanel>
   );
 };

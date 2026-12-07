@@ -3,6 +3,7 @@ import React, { useId, useMemo, useState } from 'react';
 import { ColorSwatchControl } from '../../builder/StudioFieldControls.tsx';
 import { AdminButton } from '../../components/AdminPrimitives.tsx';
 import { useI18n } from '../../i18n/index.tsx';
+import { FIELD_CONTROL_GRID_CLASS, fieldInputClass, useFieldVariant } from '../fieldControlTheme.ts';
 import { CORE_ICONS, CORE_ICON_MAP } from '../icons.ts';
 import type { FieldSpec } from '../types.ts';
 import { FieldLabelHeader } from './BasicControls.tsx';
@@ -33,42 +34,45 @@ export const ColorControl: React.FC<{
 }> = ({ field, value, disabled = false, onChange }) => {
   const { __ } = useI18n();
   const id = useId();
+  const variant = useFieldVariant();
   const strVal = typeof value === 'string' ? value : '';
   const parsedAlpha = field.allow_alpha ? splitHexAlpha(strVal) : null;
 
   return (
-    <div className="space-y-1.5" data-testid={`field-color-${field.key}`}>
-      <ColorSwatchControl
-        id={id}
-        label={metadataLabel(field, 'label', field.label)}
-        value={strVal}
-        disabled={disabled}
-        onChange={onChange}
-      />
-      {field.allow_alpha && parsedAlpha && (
-        <div className="flex items-center gap-2 rounded border border-zinc-200 bg-zinc-50 px-2 py-1 text-[11px] text-zinc-600">
-          <span>{__("Opacity")}</span>
-          <input
-            type="range"
-            min={0}
-            max={255}
-            step={1}
-            disabled={disabled}
-            value={parsedAlpha.alpha}
-            aria-label={__("Opacity for {{label}}", { label: field.label })}
-            onChange={e => {
-              const a = Number(e.target.value);
-              const hexA = a.toString(16).padStart(2, '0');
-              onChange(a === 255 ? parsedAlpha.rgbHex : `${parsedAlpha.rgbHex}${hexA}`);
-            }}
-            className="h-1.5 flex-1 cursor-pointer accent-sky-600"
-          />
-          <span className="w-9 text-right font-mono tabular-nums">
-            {Math.round((parsedAlpha.alpha / 255) * 100)}%
-          </span>
-        </div>
-      )}
-    </div>
+    <ColorSwatchControl
+      id={id}
+      label={metadataLabel(field, 'label', field.label)}
+      value={strVal}
+      disabled={disabled}
+      variant={variant}
+      testId={`field-color-${field.key}`}
+      onChange={onChange}
+      footer={
+        field.allow_alpha && parsedAlpha ? (
+          <div className="flex items-center gap-2 rounded border border-zinc-200 bg-zinc-50 px-2 py-1 text-[11px] text-zinc-600">
+            <span>{__("Opacity")}</span>
+            <input
+              type="range"
+              min={0}
+              max={255}
+              step={1}
+              disabled={disabled}
+              value={parsedAlpha.alpha}
+              aria-label={__("Opacity for {{label}}", { label: field.label })}
+              onChange={e => {
+                const a = Number(e.target.value);
+                const hexA = a.toString(16).padStart(2, '0');
+                onChange(a === 255 ? parsedAlpha.rgbHex : `${parsedAlpha.rgbHex}${hexA}`);
+              }}
+              className="h-1.5 flex-1 cursor-pointer accent-od-accent"
+            />
+            <span className="w-9 text-right font-mono tabular-nums">
+              {Math.round((parsedAlpha.alpha / 255) * 100)}%
+            </span>
+          </div>
+        ) : undefined
+      }
+    />
   );
 };
 
@@ -79,6 +83,7 @@ export const IconPickerControl: React.FC<{
   onChange: (next: string) => void;
 }> = ({ field, value, disabled = false, onChange }) => {
   const { __ } = useI18n();
+  const variant = useFieldVariant();
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
   const current = typeof value === 'string' ? value : '';
@@ -91,102 +96,104 @@ export const IconPickerControl: React.FC<{
   }, [query]);
 
   return (
-    <div className="space-y-1.5" data-testid={`field-icon-${field.key}`}>
+    <div className={FIELD_CONTROL_GRID_CLASS} data-testid={`field-icon-${field.key}`}>
       <FieldLabelHeader label={metadataLabel(field, 'label', field.label)} required={field.required} />
-      <div className="flex flex-wrap items-center gap-2 rounded-md border border-zinc-300 bg-white px-2.5 py-1.5">
-        <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded border border-zinc-200 bg-zinc-50 text-zinc-700">
-          {currentPaths ? (
-            <svg
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth={2}
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              className="h-4 w-4"
-              aria-hidden="true"
-              dangerouslySetInnerHTML={{ __html: currentPaths }}
-            />
-          ) : (
-            <span className="text-[10px] text-zinc-400">—</span>
-          )}
-        </div>
-        <span className="min-w-0 flex-1 truncate font-mono text-xs text-zinc-800">
-          {current || __("No icon selected")}
-        </span>
-        <AdminButton
-          size="sm"
-          variant="secondary"
-          disabled={disabled}
-          onClick={() => setOpen(v => !v)}
-        >
-          {open ? __("Close") : __("Choose icon")}
-        </AdminButton>
-        {current && (
+      <div className="col-span-full space-y-1.5">
+        <div className="flex flex-wrap items-center gap-2 rounded-md border border-zinc-300 bg-white px-2.5 py-1.5">
+          <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded border border-zinc-200 bg-zinc-50 text-zinc-700">
+            {currentPaths ? (
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth={2}
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                className="h-4 w-4"
+                aria-hidden="true"
+                dangerouslySetInnerHTML={{ __html: currentPaths }}
+              />
+            ) : (
+              <span className="text-[10px] text-zinc-400">—</span>
+            )}
+          </div>
+          <span className="min-w-0 flex-1 truncate font-mono text-xs text-zinc-800">
+            {current || __("No icon selected")}
+          </span>
           <AdminButton
             size="sm"
-            variant="ghost"
+            variant="secondary"
             disabled={disabled}
-            onClick={() => onChange('')}
+            onClick={() => setOpen(v => !v)}
           >
-            {__("Clear")}
+            {open ? __("Close") : __("Choose icon")}
           </AdminButton>
-        )}
-      </div>
-
-      {open && (
-        <div className="space-y-2 rounded-lg border border-zinc-200 bg-zinc-50/80 p-2.5">
-          <input
-            type="search"
-            value={query}
-            disabled={disabled}
-            placeholder={__("Search 48 core icons…")}
-            onChange={e => setQuery(e.target.value)}
-            className="h-8 w-full rounded-md border border-zinc-300 bg-white px-2.5 text-xs text-zinc-900 focus-visible:outline-2 focus-visible:outline-od-accent"
-          />
-          {filtered.length === 0 ? (
-            <p className="text-xs text-zinc-500">{__("No matching icon found.")}</p>
-          ) : (
-            <div className="grid max-h-56 grid-cols-6 gap-1 overflow-y-auto p-1 sm:grid-cols-8">
-              {filtered.map(icon => {
-                const selected = icon.name === current;
-                return (
-                  <button
-                    key={icon.name}
-                    type="button"
-                    disabled={disabled}
-                    title={icon.name}
-                    aria-label={icon.name}
-                    aria-pressed={selected}
-                    onClick={() => {
-                      onChange(icon.name);
-                      setOpen(false);
-                    }}
-                    className={
-                      'flex h-8 w-full items-center justify-center rounded-md border transition-colors focus-visible:outline-2 focus-visible:outline-od-accent ' +
-                      (selected
-                        ? 'border-od-accent bg-od-accent text-white'
-                        : 'border-zinc-200 bg-white text-zinc-700 hover:border-zinc-300 hover:bg-zinc-100')
-                    }
-                  >
-                    <svg
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth={2}
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      className="h-4 w-4"
-                      aria-hidden="true"
-                      dangerouslySetInnerHTML={{ __html: icon.paths }}
-                    />
-                  </button>
-                );
-              })}
-            </div>
+          {current && (
+            <AdminButton
+              size="sm"
+              variant="ghost"
+              disabled={disabled}
+              onClick={() => onChange('')}
+            >
+              {__("Clear")}
+            </AdminButton>
           )}
         </div>
-      )}
+
+        {open && (
+          <div className="space-y-2 rounded-lg border border-zinc-200 bg-zinc-50/80 p-2.5">
+            <input
+              type="search"
+              value={query}
+              disabled={disabled}
+              placeholder={__("Search 48 core icons…")}
+              onChange={e => setQuery(e.target.value)}
+              className={fieldInputClass(variant)}
+            />
+            {filtered.length === 0 ? (
+              <p className="text-xs text-zinc-500">{__("No matching icon found.")}</p>
+            ) : (
+              <div className="grid max-h-56 grid-cols-6 gap-1 overflow-y-auto p-1 sm:grid-cols-8">
+                {filtered.map(icon => {
+                  const selected = icon.name === current;
+                  return (
+                    <button
+                      key={icon.name}
+                      type="button"
+                      disabled={disabled}
+                      title={icon.name}
+                      aria-label={icon.name}
+                      aria-pressed={selected}
+                      onClick={() => {
+                        onChange(icon.name);
+                        setOpen(false);
+                      }}
+                      className={
+                        'flex h-8 w-full items-center justify-center rounded-md border transition-colors focus-visible:outline-2 focus-visible:outline-od-accent ' +
+                        (selected
+                          ? 'border-od-accent bg-od-accent text-white'
+                          : 'border-zinc-200 bg-white text-zinc-700 hover:border-zinc-300 hover:bg-zinc-100')
+                      }
+                    >
+                      <svg
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth={2}
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        className="h-4 w-4"
+                        aria-hidden="true"
+                        dangerouslySetInnerHTML={{ __html: icon.paths }}
+                      />
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        )}
+      </div>
     </div>
   );
 };

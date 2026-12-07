@@ -5,6 +5,7 @@ import { __, useI18n } from '../../i18n/index.tsx';
 import { AdminAlert, AdminButton } from '../../components/AdminPrimitives.tsx';
 import { FieldGroupEditorPage } from './FieldGroupEditorPage.tsx';
 import { FieldGroupsListPage } from './FieldGroupsListPage.tsx';
+import { parseFieldGroupPrefillFromHash } from './fieldGroupPrefill.ts';
 
 interface FieldGroupsWorkspaceProps {
   selectedGroupKey?: string;
@@ -44,11 +45,16 @@ export const FieldGroupsWorkspace: React.FC<FieldGroupsWorkspaceProps> = ({
   }, [revision, load]);
 
   if (selectedGroupKey === 'new') {
+    const prefill = !duplicateSource && typeof window !== 'undefined'
+      ? parseFieldGroupPrefillFromHash(window.location.hash)
+      : null;
+    const prefillKey = prefill ? `${prefill.param}:${prefill.value}` : 'none';
     return (
       <FieldGroupEditorPage
-        key={`new-${duplicateSource?.group_id ?? 'blank'}`}
+        key={`new-${duplicateSource?.group_id ?? 'blank'}-${prefillKey}`}
         existing={null}
         duplicateSource={duplicateSource}
+        prefill={prefill}
         csrfToken={csrfToken}
         onSaved={() => {
           setDuplicateSource(null);

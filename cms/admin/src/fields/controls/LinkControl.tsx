@@ -2,8 +2,9 @@ import { metadataLabel } from '../../i18n/metadata.ts';
 import React, { useId, useState } from 'react';
 import { queryContentEntryTable } from '../../api/content.ts';
 import type { EntryTableRow } from '../../features/content/types.ts';
-import { STUDIO_INPUT_CLASS, ToggleSwitchControl } from '../../builder/StudioFieldControls.tsx';
+import { ToggleSwitchControl } from '../../builder/StudioFieldControls.tsx';
 import { useI18n } from '../../i18n/index.tsx';
+import { FIELD_CONTROL_GRID_CLASS, fieldInputClass, useFieldVariant } from '../fieldControlTheme.ts';
 import type { FieldSpec, LinkValue } from '../types.ts';
 import { FieldLabelHeader } from './BasicControls.tsx';
 function normalizeLink(raw: unknown): LinkValue {
@@ -27,6 +28,7 @@ export const LinkControl: React.FC<{
   onChange: (next: LinkValue) => void;
 }> = ({ field, value, locale, disabled = false, onChange }) => {
   const { __, _x } = useI18n();
+  const variant = useFieldVariant();
   const labelId = useId();
   const urlId = useId();
   const [showInternal, setShowInternal] = useState(false);
@@ -52,102 +54,104 @@ export const LinkControl: React.FC<{
   };
 
   return (
-    <div className="space-y-2 rounded-lg border border-zinc-200 bg-zinc-50/50 p-2.5" data-testid={`field-link-${field.key}`}>
-      <div className="flex items-center justify-between gap-2">
-        <FieldLabelHeader htmlFor={urlId} label={metadataLabel(field, 'label', field.label)} required={field.required} />
-        <button
-          type="button"
-          disabled={disabled}
-          onClick={toggleInternal}
-          className="text-[11px] font-medium text-sky-700 hover:underline disabled:opacity-45"
-        >
-          {showInternal
-            ? __("Close list")
-            : __("Choose page/post…")}
-        </button>
-      </div>
+    <div className={FIELD_CONTROL_GRID_CLASS} data-testid={`field-link-${field.key}`}>
+      <FieldLabelHeader htmlFor={urlId} label={metadataLabel(field, 'label', field.label)} required={field.required} />
+      <button
+        type="button"
+        disabled={disabled}
+        onClick={toggleInternal}
+        className="justify-self-end text-xs font-medium text-od-accent hover:underline focus-visible:outline-2 focus-visible:outline-od-accent disabled:opacity-45"
+      >
+        {showInternal
+          ? __("Close list")
+          : __("Choose page/post…")}
+      </button>
 
-      <div className="space-y-1">
-        <label htmlFor={labelId} className="block text-[11px] font-medium text-zinc-600">
-          {__("Link label")}
-        </label>
-        <input
-          id={labelId}
-          type="text"
-          maxLength={160}
-          value={link.label ?? ''}
-          placeholder={__("Button or anchor text")}
-          disabled={disabled}
-          onChange={e => onChange({ ...link, label: e.target.value })}
-          className={STUDIO_INPUT_CLASS}
-        />
-      </div>
+      <div className="col-span-full space-y-2 rounded-lg border border-zinc-200 bg-zinc-50/50 p-2.5">
+        <div className="space-y-1">
+          <label htmlFor={labelId} className="block text-xs font-medium text-zinc-600">
+            {__("Link label")}
+          </label>
+          <input
+            id={labelId}
+            type="text"
+            maxLength={160}
+            value={link.label ?? ''}
+            placeholder={__("Button or anchor text")}
+            disabled={disabled}
+            onChange={e => onChange({ ...link, label: e.target.value })}
+            className={fieldInputClass(variant)}
+          />
+        </div>
 
-      <div className="space-y-1">
-        <label htmlFor={urlId} className="block text-[11px] font-medium text-zinc-600">
-          {_x("URL", "builder.studio_field_controls")}
-        </label>
-        <input
-          id={urlId}
-          type="text"
-          maxLength={2048}
-          value={link.url}
-          placeholder={field.placeholder ?? __("https://... or /path")}
-          disabled={disabled}
-          onChange={e => onChange({ ...link, url: e.target.value })}
-          className={STUDIO_INPUT_CLASS}
-        />
-      </div>
+        <div className="space-y-1">
+          <label htmlFor={urlId} className="block text-xs font-medium text-zinc-600">
+            {_x("URL", "builder.studio_field_controls")}
+          </label>
+          <input
+            id={urlId}
+            type="text"
+            maxLength={2048}
+            value={link.url}
+            placeholder={field.placeholder ?? __("https://... or /path")}
+            disabled={disabled}
+            onChange={e => onChange({ ...link, url: e.target.value })}
+            className={fieldInputClass(variant)}
+          />
+        </div>
 
-      {showInternal && (
-        <select
-          aria-label={__("Choose a published page or post")}
-          disabled={disabled || loadingEntries}
-          value=""
-          onChange={e => {
-            if (e.target.value) {
-              const chosen = entries.find(row => (row.public_url ?? (row.type_key === 'page' ? `/${row.slug}/` : `/${row.type_key}/${row.slug}/`)) === e.target.value);
-              onChange({
-                ...link,
-                url: e.target.value,
-                label: link.label || chosen?.title || '',
-              });
-              setShowInternal(false);
-            }
-          }}
-          className={STUDIO_INPUT_CLASS}
-        >
-          <option value="">
-            {loadingEntries
-              ? __("Loading list…")
-              : entries.length
-                ? __("Choose internal link…")
-                : __("No published content")}
-          </option>
-          {entries.map(row => {
-            const href = row.public_url ?? (row.type_key === 'page' ? `/${row.slug}/` : `/${row.type_key}/${row.slug}/`);
-            return (
-              <option key={`${row.type_key}-${row.id}`} value={href}>
-                [{row.type_key}] {metadataLabel(row, 'title', row.title)} ({href})
-              </option>
-            );
-          })}
-        </select>
-      )}
+        {showInternal && (
+          <select
+            aria-label={__("Choose a published page or post")}
+            disabled={disabled || loadingEntries}
+            value=""
+            onChange={e => {
+              if (e.target.value) {
+                const chosen = entries.find(row => (row.public_url ?? (row.type_key === 'page' ? `/${row.slug}/` : `/${row.type_key}/${row.slug}/`)) === e.target.value);
+                onChange({
+                  ...link,
+                  url: e.target.value,
+                  label: link.label || chosen?.title || '',
+                });
+                setShowInternal(false);
+              }
+            }}
+            className={fieldInputClass(variant)}
+          >
+            <option value="">
+              {loadingEntries
+                ? __("Loading list…")
+                : entries.length
+                  ? __("Choose internal link…")
+                  : __("No published content")}
+            </option>
+            {entries.map(row => {
+              const href = row.public_url ?? (row.type_key === 'page' ? `/${row.slug}/` : `/${row.type_key}/${row.slug}/`);
+              return (
+                <option key={`${row.type_key}-${row.id}`} value={href}>
+                  [{row.type_key}] {metadataLabel(row, 'title', row.title)} ({href})
+                </option>
+              );
+            })}
+          </select>
+        )}
 
-      <div className="space-y-1 pt-0.5">
-        <ToggleSwitchControl
-          label={__("Open in new tab")}
-          checked={Boolean(link.new_tab)}
-          disabled={disabled}
-          onChange={new_tab => onChange({ ...link, new_tab })}
-        />
-        <ToggleSwitchControl
-          label={__("rel=\"nofollow\" attribute")}
-          checked={Boolean(link.nofollow)}
-          disabled={disabled}
-          onChange={nofollow => onChange({ ...link, nofollow })}
-        />
+        <div className="space-y-1 pt-0.5">
+          <ToggleSwitchControl
+            label={__("Open in new tab")}
+            checked={Boolean(link.new_tab)}
+            disabled={disabled}
+            variant={variant}
+            onChange={new_tab => onChange({ ...link, new_tab })}
+          />
+          <ToggleSwitchControl
+            label={__("rel=\"nofollow\" attribute")}
+            checked={Boolean(link.nofollow)}
+            disabled={disabled}
+            variant={variant}
+            onChange={nofollow => onChange({ ...link, nofollow })}
+          />
+        </div>
       </div>
     </div>
   );

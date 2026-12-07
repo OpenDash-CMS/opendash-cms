@@ -59,6 +59,7 @@ OFF_PALETTE_RE = re.compile(
     r'|bg-blue-(?:500|600|700)|text-blue-600)\b'
 )
 FEATURE_SKY_RE = re.compile(r'\b(?:bg|text)-sky-600\b')
+FIELDS_SKY_RE = re.compile(r'\b[a-z-]+-sky-\d+\b')
 DARK_CTA_BG_RE = re.compile(r'(?<!:)\bbg-(?:zinc-900|zinc-950|slate-900|neutral-900)\b(?!/)')
 LEGACY_BTN_RE = re.compile(r'\bbtn-(?:primary|secondary|danger)\b')
 FILE_INPUT_RE = re.compile(r'<input\b[^>]*\btype\s*=\s*["\']file["\']', re.DOTALL)
@@ -283,7 +284,7 @@ def check_admin_style_a(root: Path) -> list[str]:
                 f'{rel}:{_line_of(code, btn_matches[0].start())}: banned legacy `{btn_matches[0].group(0)}` ({len(btn_matches)} > cap {btn_cap}); use `AdminButton`'
             )
 
-        if top_dir in {'features', 'shell', 'components', 'studio'}:
+        if top_dir in {'features', 'shell', 'components', 'studio', 'fields'}:
             for m in OFF_PALETTE_RE.finditer(code):
                 errors.append(
                     f'{rel}:{_line_of(code, m.start())}: off-palette Style A color `{m.group(0)}`; use `od-accent` and `zinc-*`'
@@ -292,6 +293,15 @@ def check_admin_style_a(root: Path) -> list[str]:
             for m in FEATURE_SKY_RE.finditer(code):
                 errors.append(
                     f'{rel}:{_line_of(code, m.start())}: off-palette Style A color `{m.group(0)}`; use `od-accent` and `zinc-*`'
+                )
+        if top_dir == 'fields':
+            for m in FIELDS_SKY_RE.finditer(code):
+                errors.append(
+                    f'{rel}:{_line_of(code, m.start())}: off-palette Style A color `{m.group(0)}`; use `od-accent` and `zinc-*`'
+                )
+            for m in re.finditer(r'\bSTUDIO_INPUT_CLASS\b', code):
+                errors.append(
+                    f'{rel}:{_line_of(code, m.start())}: banned `STUDIO_INPUT_CLASS` inside `fields/`; use `fieldControlTheme` variant helpers'
                 )
 
         if top_dir == 'features':
@@ -323,13 +333,15 @@ def check_admin_style_a(root: Path) -> list[str]:
         feat_dir = _feature_dir_name(rel)
         is_new_feature_dir = feat_dir is not None and feat_dir not in BASELINE_FEATURE_DIRS
         is_strict_opt_in = feat_dir is not None and any(marker in code for marker in STRICT_OPT_IN_MARKERS)
-        if (is_new_feature_dir or is_strict_opt_in) and ts_path.suffix == '.tsx':
+        if (is_new_feature_dir or is_strict_opt_in or top_dir == 'fields') and ts_path.suffix == '.tsx':
             for cm in CHECK_RADIO_INPUT_RE.finditer(code):
                 tag = cm.group(0)
-                if 'accent-od-accent' not in tag and 'ADMIN_CHECKBOX_CLASS' not in tag:
+                allowed_field_helper = top_dir == 'fields' and ('fieldCheckboxClass' in tag or 'fieldRadioClass' in tag)
+                if 'accent-od-accent' not in tag and 'ADMIN_CHECKBOX_CLASS' not in tag and not allowed_field_helper:
                     errors.append(
                         f'{rel}:{_line_of(code, cm.start())}: checkbox/radio must include `accent-od-accent` or `ADMIN_CHECKBOX_CLASS`'
                     )
+        if (is_new_feature_dir or is_strict_opt_in) and ts_path.suffix == '.tsx':
             for bm in RAW_BUTTON_RE.finditer(code):
                 attrs = bm.group(1)
                 if not ROLE_WIDGET_RE.search(attrs):
@@ -373,6 +385,14 @@ def self_test() -> None:
                 '<fieldset className="m-0 min-w-0 border-0 p-0" /></div>;\n'
                 '}\n'
             ),
+            'cms/admin/src/fields/controls/Sample.tsx': (
+                'import { fieldCheckboxClass, fieldInputClass } from "../fieldControlTheme";\n'
+                'export function Sample() {\n'
+                '  return <div><input className={fieldInputClass("admin")} />'
+                '<input type="checkbox" className={fieldCheckboxClass("admin")} />'
+                '<button type="button">Micro</button></div>;\n'
+                '}\n'
+            ),
         }
         for rel, content in clean_files.items():
             p = root / rel
@@ -401,6 +421,9 @@ def self_test() -> None:
             ('cms/admin/src/features/catalog/Panel.tsx', '<section className="rounded-xl bg-white p-4 shadow-2xs" />', 'avoid nested `bg-white shadow-*` cards'),
             ('cms/admin/src/features/catalog/Panel.tsx', '<select />', 'must set Style A `className`'),
             ('cms/admin/src/features/catalog/Panel.tsx', '<fieldset><legend>X</legend></fieldset>', 'must reset borders'),
+            ('cms/admin/src/fields/controls/Sample.tsx', '<div className="outline-sky-600" />', 'off-palette Style A color'),
+            ('cms/admin/src/fields/controls/Sample.tsx', '<input className={STUDIO_INPUT_CLASS} />', 'banned `STUDIO_INPUT_CLASS` inside `fields/`'),
+            ('cms/admin/src/fields/controls/Sample.tsx', '<input type="checkbox" />', 'accent-od-accent'),
         ]
         for rel, bad_src, needle in mutations:
             p = root / rel

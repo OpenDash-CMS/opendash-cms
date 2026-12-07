@@ -1,9 +1,14 @@
-import React, { type FormEvent } from 'react';
+import React, { useRef, type FormEvent } from 'react';
 import type {
   CustomOptionsPageDefinition,
   OptionsPageParentMenu,
 } from '../../api/optionsPages.ts';
-import { AdminAlert, AdminButton } from '../../components/AdminPrimitives.tsx';
+import {
+  ADMIN_CONTROL_CLASS,
+  AdminAlert,
+  AdminButton,
+} from '../../components/AdminPrimitives.tsx';
+import { useAdminSaveShortcut } from '../../components/useAdminSaveShortcut.ts';
 import { IconPickerControl } from '../../fields/controls/VisualControls.tsx';
 import { __ } from '../../i18n/index.tsx';
 import type { FieldRole } from '../content/types.ts';
@@ -17,8 +22,7 @@ export interface PageFormState {
   menu_position: number;
   min_edit_role: FieldRole;
 }
-const INPUT_CLASS =
-  'mt-1 h-9 w-full rounded-md border border-zinc-300 bg-white px-2.5 text-sm text-zinc-900 focus-visible:outline-2 focus-visible:outline-od-accent disabled:opacity-50';
+const INPUT_CLASS = `mt-1 ${ADMIN_CONTROL_CLASS}`;
 export function emptyOptionsPageForm(): PageFormState {
   return {
     page_key: '',
@@ -69,6 +73,7 @@ interface OptionsPageFormCardProps {
   onManualKeyChange: (manual: boolean) => void;
   onMenuPosTextChange: (text: string) => void;
   onSubmit: (event: FormEvent<HTMLFormElement>) => void;
+  onDiscard?: () => void;
   onClose: () => void;
 }
 export const OptionsPageFormCard: React.FC<OptionsPageFormCardProps> = ({
@@ -85,9 +90,17 @@ export const OptionsPageFormCard: React.FC<OptionsPageFormCardProps> = ({
   onManualKeyChange,
   onMenuPosTextChange,
   onSubmit,
+  onDiscard,
   onClose,
-}) => (
+}) => {
+  const formRef = useRef<HTMLFormElement>(null);
+  useAdminSaveShortcut(
+    canEditForm && !busy && Boolean(csrfToken) && (isNew || dirty),
+    () => formRef.current?.requestSubmit(),
+  );
+  return (
   <form
+    ref={formRef}
     onSubmit={onSubmit} className="space-y-4 rounded-xl border border-zinc-200 bg-zinc-50/40 p-4 sm:p-5"
     data-testid="options-page-form"
   >
@@ -214,6 +227,16 @@ export const OptionsPageFormCard: React.FC<OptionsPageFormCardProps> = ({
       >
         {busy ? __("Saving…") : __("Save options page")}
       </AdminButton>
+      {onDiscard && (
+        <AdminButton
+          type="button"
+          variant="secondary"
+          disabled={busy || !dirty}
+          onClick={onDiscard}
+        >
+          {__("Discard changes")}
+        </AdminButton>
+      )}
       <AdminButton
         type="button" variant="secondary"
         disabled={busy} onClick={onClose}
@@ -222,4 +245,5 @@ export const OptionsPageFormCard: React.FC<OptionsPageFormCardProps> = ({
       </AdminButton>
     </div>
   </form>
-);
+  );
+};

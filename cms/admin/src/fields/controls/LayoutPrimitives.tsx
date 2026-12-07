@@ -63,9 +63,9 @@ export const FieldTabLayout: React.FC<{
                 data-testid={`${idPrefix}-tab-${section.tab.key}`}
                 onClick={() => onSelect(section.tab.key)}
                 className={
-                  'rounded-md px-2.5 py-1.5 text-left text-xs font-medium transition-colors ' +
+                  'rounded-md px-2.5 py-1.5 text-left text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-od-accent ' +
                   (isSelected
-                    ? 'bg-sky-50 font-semibold text-sky-800 ring-1 ring-inset ring-sky-200'
+                    ? 'bg-od-accent-soft font-semibold text-od-accent ring-1 ring-inset ring-od-accent/30'
                     : 'text-zinc-600 hover:bg-zinc-100 hover:text-zinc-900')
                 }
               >
@@ -95,6 +95,7 @@ export const FieldTabLayout: React.FC<{
         ariaLabel={active.tab.label}
         idPrefix={idPrefix}
         testId={`${idPrefix}-tabs`}
+        wrap
       />
       <div
         role="tabpanel"
