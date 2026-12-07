@@ -39,7 +39,7 @@ import {
 } from './bulkEntryActions.ts';
 import { QuickEditModal, QuickEditTrashedNotice } from './QuickEditModal.tsx';
 import { EntrySiteDate } from './EntrySiteDate.tsx';
-import { EntryListMobileCards } from './EntryListMobileCards.tsx';
+import { EntryListMobileCards, useIsMobileEntryList } from './EntryListMobileCards.tsx';
 import { EntryExtraActions } from './EntryExtraActions.tsx';
 import {
   buildHierarchicalDisplayRows,
@@ -85,6 +85,7 @@ export function EntryListPage({
   localeState = EMPTY_ADMIN_LOCALE_STATE, onNavigateHash, onApiError, onDirtyChange,
 }: Props) {
   const confirmActionMessage = useAdminConfirm();
+  const isMobileList = useIsMobileEntryList();
   useI18n();
   const base = rootHash(typeKey);
   const filters = useMemo(() => parseEntryTableHash(routeHash), [routeHash]);
@@ -1365,16 +1366,16 @@ export function EntryListPage({
           action={hasActiveFilters ? <AdminButton variant="secondary" size="sm" data-testid="entry-reset-filters" onClick={clearAllFilters}>{__("Reset filters")}</AdminButton> : undefined}>
           {data?.total === 0 ? __("No matching content. Clear filters to see more.") : __("No items on this page.")}
         </AdminEmptyState>
+      ) : isMobileList ? (
+        <EntryListMobileCards typeKey={typeKey} base={base} editSuffix={editSuffix} rows={displayRows} isTrashView={isTrashView}
+          hasMultipleLocales={localeState.hasMultipleLocales} csrfToken={csrfToken} userRole={user.role} selected={selected} bulkBusy={bulkBusy}
+          quickEditRowId={quickEditRowId} termsEnabled={Boolean(terms && (terms.categoryEnabled || terms.tagEnabled || customDefinitions.length))}
+          termLabels={resolved?.labels ?? null} onToggleRow={toggleRow} onNavigateHash={onNavigateHash}
+          onQuickEdit={id => { void openQuickEditForRow(id); }} onTrashRow={row => { void trashSingleRow(row); }}
+          onRestoreRow={row => { void restoreSingleRow(row); }} onPurgeRow={row => { void purgeSingleRow(row); }} />
       ) : (
-        <>
-          <EntryListMobileCards typeKey={typeKey} base={base} editSuffix={editSuffix} rows={displayRows} isTrashView={isTrashView}
-            hasMultipleLocales={localeState.hasMultipleLocales} csrfToken={csrfToken} userRole={user.role} selected={selected} bulkBusy={bulkBusy}
-            quickEditRowId={quickEditRowId} termsEnabled={Boolean(terms && (terms.categoryEnabled || terms.tagEnabled || customDefinitions.length))}
-            termLabels={resolved?.labels ?? null} onToggleRow={toggleRow} onNavigateHash={onNavigateHash}
-            onQuickEdit={id => { void openQuickEditForRow(id); }} onTrashRow={row => { void trashSingleRow(row); }}
-            onRestoreRow={row => { void restoreSingleRow(row); }} onPurgeRow={row => { void purgeSingleRow(row); }} />
-          <div role="region" aria-labelledby={captionId} tabIndex={0} aria-busy={loading}
-            className="hidden sm:block w-full min-w-0 max-w-full overflow-x-auto [scrollbar-width:thin] rounded-xl border border-zinc-200 bg-white focus-visible:outline-2 focus-visible:outline-od-accent">
+        <div role="region" aria-labelledby={captionId} tabIndex={0} aria-busy={loading}
+          className="w-full min-w-0 max-w-full overflow-x-auto [scrollbar-width:thin] rounded-xl border border-zinc-200 bg-white focus-visible:outline-2 focus-visible:outline-od-accent">
         <table className="w-full min-w-[780px] table-auto text-left text-sm" data-testid="entry-table">
           <caption id={captionId} className="sr-only">{__("Content table")}{' '}{typeKey}{__("; server-side search, status and pagination")}</caption>
           <thead className="border-b border-zinc-200 bg-zinc-50 text-xs font-semibold uppercase tracking-wider text-zinc-600">
@@ -1651,7 +1652,6 @@ export function EntryListPage({
           </tbody>
         </table>
       </div>
-        </>
       )}
       {quickEditRow && (
         <QuickEditModal

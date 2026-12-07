@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react';
 import { contentEntryPreviewPath } from '../../api/content.ts';
 import { mediaThumbnailUrl } from '../../api/media.ts';
 import type { TaxonomyTermLabel } from '../../api/taxonomy.ts';
@@ -22,13 +23,26 @@ export interface EntryListMobileCardsProps {
   onPurgeRow: (row: EntryTableRow) => void;
 }
 
+export function useIsMobileEntryList(): boolean {
+  const [mobile, setMobile] = useState(() => (typeof window !== 'undefined' && typeof window.matchMedia === 'function' ? window.matchMedia('(max-width: 639px)').matches : false));
+  useEffect(() => {
+    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return;
+    const mq = window.matchMedia('(max-width: 639px)');
+    const sync = () => setMobile(mq.matches);
+    sync();
+    mq.addEventListener('change', sync);
+    return () => mq.removeEventListener('change', sync);
+  }, []);
+  return mobile;
+}
+
 export function EntryListMobileCards({
   typeKey, base, editSuffix, rows, isTrashView, hasMultipleLocales, csrfToken, userRole,
   selected, bulkBusy, quickEditRowId, termsEnabled, termLabels, onToggleRow, onNavigateHash,
   onQuickEdit, onTrashRow, onRestoreRow, onPurgeRow,
 }: EntryListMobileCardsProps) {
   return (
-    <div className="space-y-3 sm:hidden" data-testid="entry-mobile-cards">
+    <div className="space-y-3" data-testid="entry-mobile-cards">
       {rows.map(({ row, depth }) => {
         const title = metadataLabel(row, 'title', row.title);
         const path = !isTrashView && row.publication_status === 'published' ? safePublicPath(row.public_url) : null;
@@ -74,32 +88,13 @@ export function EntryListMobileCards({
             <div className="flex flex-wrap items-center gap-2 border-t border-zinc-100 pt-2">
               {isTrashView ? (
                 <>
-                  {csrfToken && (
-                    <AdminButton variant="secondary" size="sm" data-testid={`entry-mobile-restore-btn-${row.id}`}
-                      disabled={bulkBusy || row.capabilities?.restore === false} onClick={() => onRestoreRow(row)}>
-                      {__("Restore")}
-                    </AdminButton>
-                  )}
-                  {csrfToken && userRole === 'admin' && row.capabilities?.purge !== false && (
-                    <AdminButton variant="danger" size="sm" data-testid={`entry-mobile-purge-btn-${row.id}`}
-                      disabled={bulkBusy} onClick={() => onPurgeRow(row)}>
-                      {__("Delete permanently")}
-                    </AdminButton>
-                  )}
+                  {csrfToken && <AdminButton variant="secondary" size="sm" data-testid={`entry-restore-btn-${row.id}`} disabled={bulkBusy || row.capabilities?.restore === false} onClick={() => onRestoreRow(row)}>{__("Restore")}</AdminButton>}
+                  {csrfToken && userRole === 'admin' && row.capabilities?.purge !== false && <AdminButton variant="danger" size="sm" data-testid={`entry-purge-btn-${row.id}`} disabled={bulkBusy} onClick={() => onPurgeRow(row)}>{__("Delete permanently")}</AdminButton>}
                 </>
               ) : (
                 <>
-                  <AdminButton variant="secondary" size="sm" disabled={bulkBusy}
-                    aria-label={__("Edit {{value1}}, ID {{value2}}", { value1: row.title, value2: row.id })}
-                    onClick={() => onNavigateHash(`${base}/${row.id}/edit${editSuffix}`)}>
-                    {_x("Edit", "shell.edit")}
-                  </AdminButton>
-                  {csrfToken && row.capabilities?.quick_edit !== false && (
-                    <AdminButton variant="ghost" size="sm" data-testid={`entry-mobile-quick-edit-btn-${row.id}`}
-                      disabled={bulkBusy} aria-expanded={quickEditRowId === row.id} onClick={() => onQuickEdit(row.id)}>
-                      {__("Quick Edit")}
-                    </AdminButton>
-                  )}
+                  <AdminButton variant="secondary" size="sm" disabled={bulkBusy} aria-label={__("Edit {{value1}}, ID {{value2}}", { value1: row.title, value2: row.id })} onClick={() => onNavigateHash(`${base}/${row.id}/edit${editSuffix}`)}>{_x("Edit", "shell.edit")}</AdminButton>
+                  {csrfToken && row.capabilities?.quick_edit !== false && <AdminButton variant="ghost" size="sm" data-testid={`entry-quick-edit-btn-${row.id}`} disabled={bulkBusy} aria-expanded={quickEditRowId === row.id} onClick={() => onQuickEdit(row.id)}>{__("Quick Edit")}</AdminButton>}
                   {path && (
                     <a href={path} target="_blank" rel="noopener noreferrer"
                       className="inline-flex min-h-8 items-center rounded-md border border-zinc-200 bg-white px-2.5 text-xs font-medium text-zinc-700 hover:bg-zinc-50"
@@ -115,7 +110,7 @@ export function EntryListMobileCards({
                     </a>
                   )}
                   {csrfToken && (
-                    <AdminButton variant="danger" size="sm" data-testid={`entry-mobile-trash-btn-${row.id}`}
+                    <AdminButton variant="danger" size="sm" data-testid={`entry-trash-btn-${row.id}`}
                       disabled={bulkBusy || row.capabilities?.trash === false}
                       title={readingBlocked ? __("Assigned in Reading Settings (Homepage or Posts page); reassign before moving to Trash.") : undefined}
                       aria-label={__("Delete {{value1}}, ID {{value2}}", { value1: row.title, value2: row.id })}

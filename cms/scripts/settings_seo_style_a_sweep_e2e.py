@@ -234,11 +234,11 @@ def verify_settings(page, base: str, pe, ce, br) -> None:
     pack_locale = page.get_by_test_id("l10n-pack-locale")
     expect(pack_locale).to_be_visible(timeout=15000)
     pack_locale.fill("fr")
-    page.get_by_role("tab", name="Languages & support", exact=True).click()
+    page.locator("#multilingual-tab-languages").click()
     cancel_dialog(page)
     expect(pack_locale).to_be_visible()
     page.get_by_test_id("l10n-pack-clear").click()
-    page.get_by_role("tab", name="Languages & support", exact=True).click()
+    page.locator("#multilingual-tab-languages").click()
     expect(page.get_by_test_id("content-locales-section")).to_be_visible(timeout=15000)
 
     page.goto(f"{base}/admin/#/settings/smtp", wait_until="domcontentloaded")

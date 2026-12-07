@@ -44,8 +44,15 @@ def run(binary: pathlib.Path, artifacts: pathlib.Path, checks: list[str]) -> dic
         root.mkdir(mode=0o700)
         server, base = launch_server(binary, root)
         try:
+            dl_dir = root / "downloads"
+            dl_dir.mkdir(exist_ok=True)
             with managed_playwright() as playwright:
-                browser = launch_chrome_or_chromium(playwright)
+                try:
+                    browser = playwright.chromium.launch(
+                        channel="chrome", headless=True, downloads_path=str(dl_dir)
+                    )
+                except Exception:
+                    browser = launch_chrome_or_chromium(playwright)
                 try:
                     errors: list[str] = []
                     ctx = browser.new_context(
