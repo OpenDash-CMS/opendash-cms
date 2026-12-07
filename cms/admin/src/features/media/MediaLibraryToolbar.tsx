@@ -1,7 +1,12 @@
 import React, { useEffect, useRef } from 'react';
-import { useI18n } from '../../i18n/index.tsx';
-import { AdminButton, AdminTabs } from '../../components/AdminPrimitives.tsx';
 import type { MediaKind } from '../../api/media.ts';
+import {
+  ADMIN_TOOLBAR_INPUT_CLASS,
+  ADMIN_TOOLBAR_SELECT_CLASS,
+  AdminButton,
+  AdminTabs,
+} from '../../components/AdminPrimitives.tsx';
+import { useI18n } from '../../i18n/index.tsx';
 
 interface Props {
   kind: 'all' | MediaKind;
@@ -23,10 +28,6 @@ interface Props {
   onDelete: () => void;
 }
 
-const CONTROL_CLASS =
-  'h-9 min-w-0 rounded-md border border-zinc-300 bg-white px-3 text-sm text-zinc-900 ' +
-  'placeholder:text-zinc-400 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-od-accent disabled:opacity-50';
-
 export function MediaLibraryToolbar(p: Props) {
   const { __, _n } = useI18n();
   const kindTabs = [
@@ -37,13 +38,7 @@ export function MediaLibraryToolbar(p: Props) {
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap items-end justify-between gap-2.5 border-b border-zinc-200">
-        <AdminTabs
-          tabs={kindTabs}
-          activeId={p.kind}
-          onChange={p.onKind}
-          ariaLabel={__('Filter by media type')}
-          className="border-b-0"
-        />
+        <AdminTabs tabs={kindTabs} activeId={p.kind} onChange={p.onKind} ariaLabel={__('Filter by media type')} className="border-b-0" />
         {p.actions && <div className="flex flex-wrap items-center gap-2 pb-1.5">{p.actions}</div>}
       </div>
 
@@ -53,17 +48,17 @@ export function MediaLibraryToolbar(p: Props) {
             type="search"
             aria-label={__('Search media')}
             placeholder={__('Search media…')}
-            className={`${CONTROL_CLASS} min-w-[160px] flex-1`}
+            className={`${ADMIN_TOOLBAR_INPUT_CLASS} min-w-[160px] flex-1 sm:w-auto`}
             value={p.search}
             disabled={p.busy}
-            onChange={e => p.onSearch(e.target.value)}
+            onChange={(e) => p.onSearch(e.target.value)}
           />
           <select
             aria-label={__('Sort media')}
-            className={`${CONTROL_CLASS} w-auto min-w-[120px] shrink-0 px-2.5`}
+            className={`${ADMIN_TOOLBAR_SELECT_CLASS} w-auto min-w-[120px] shrink-0`}
             value={p.sort}
             disabled={p.busy || p.loading}
-            onChange={e => p.onSort(e.target.value)}
+            onChange={(e) => p.onSort(e.target.value)}
           >
             {[['newest', __('Newest')], ['oldest', __('Oldest')], ['largest', __('Largest')], ['name', __('Name')]]
               .map(([value, label]) => <option key={value} value={value}>{label}</option>)}
@@ -112,20 +107,20 @@ export function MediaLibraryMoreActions({ isAdmin, busy, onReload }: { isAdmin: 
     return () => document.removeEventListener('pointerdown', dismiss);
   }, []);
   return (
-    <details className="od-media-more" ref={ref} onKeyDown={event => {
+    <details className="od-media-more" ref={ref} onKeyDown={(event) => {
       if (event.key === 'Escape') { ref.current?.removeAttribute('open'); ref.current?.querySelector('summary')?.focus(); }
     }}>
       <summary className="inline-flex h-9 items-center gap-1.5 rounded-md border border-zinc-300 bg-white px-3 text-sm font-medium text-zinc-800 transition-colors hover:border-zinc-400 hover:bg-zinc-50">
         <span>{__('More actions')}</span>
         <span aria-hidden="true" className="text-xs text-zinc-500">▾</span>
       </summary>
-      <div className="od-media-more-items">
-        <button type="button" className={MENU_ITEM_CLASS} disabled={busy} onClick={() => { onReload(); ref.current?.removeAttribute('open'); }}>
+      <div className="od-media-more-items" role="menu">
+        <button type="button" role="menuitem" className={MENU_ITEM_CLASS} disabled={busy} onClick={() => { onReload(); ref.current?.removeAttribute('open'); }}>
           {__('Reload')}
         </button>
         {isAdmin && (
-          <a href="#/tools/media-reconcile" data-testid="media-reconcile-link"
-            className={MENU_ITEM_CLASS} aria-disabled={busy} onClick={event => { if (busy) event.preventDefault(); }}>
+          <a href="#/tools/media-reconcile" role="menuitem" data-testid="media-reconcile-link"
+            className={MENU_ITEM_CLASS} aria-disabled={busy} onClick={(event) => { if (busy) event.preventDefault(); }}>
             {__('Media reconciliation')}
           </a>
         )}
