@@ -6,7 +6,7 @@ import {
   type SessionSummary,
 } from '../../api/users.ts';
 import { useAdminConfirm } from '../../components/AdminConfirmProvider.tsx';
-import { AdminAlert, AdminBadge, AdminButton } from '../../components/AdminPrimitives.tsx';
+import { AdminAlert, AdminBadge, AdminButton, AdminEmptyState } from '../../components/AdminPrimitives.tsx';
 import { formatSiteDateTime } from '../../i18n/format.ts';
 import { useI18n } from '../../i18n/index.tsx';
 
@@ -23,7 +23,7 @@ export function SessionListTable({
 }) {
   const { __ } = useI18n();
   if (items.length === 0) {
-    return <p className="text-sm text-zinc-500">{__("No active sessions found.")}</p>;
+    return <AdminEmptyState>{__("No active sessions found.")}</AdminEmptyState>;
   }
   return (
     <div className="overflow-x-auto rounded-xl border border-zinc-200 bg-white">

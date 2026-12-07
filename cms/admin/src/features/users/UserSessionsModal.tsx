@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useId, useState } from 'react';
 import {
   listUserSessions,
   revokeAllUserSessions,
@@ -8,7 +8,7 @@ import {
 import type { SessionSummary } from '../../api/users.ts';
 import { useAdminConfirm } from '../../components/AdminConfirmProvider.tsx';
 import { AdminAlert, AdminButton } from '../../components/AdminPrimitives.tsx';
-import { ModalDialog } from '../../components/ModalDialog.tsx';
+import { ModalDialog, ModalDialogHeader } from '../../components/ModalDialog.tsx';
 import { useI18n } from '../../i18n/index.tsx';
 import { SessionListTable } from './ProfileSessionsTab.tsx';
 
@@ -22,6 +22,7 @@ export const UserSessionsModal: React.FC<{
 }> = ({ target, currentUserId, csrfToken, onClose, onOwnSessionsRevoked, onApiError }) => {
   const { __ } = useI18n();
   const confirmAction = useAdminConfirm();
+  const titleId = useId();
   const [items, setItems] = useState<SessionSummary[]>([]);
   const [loading, setLoading] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -99,31 +100,29 @@ export const UserSessionsModal: React.FC<{
   return (
     <ModalDialog
       testId="user-sessions-dialog"
-      title={__("Active sessions for {{username}}", { username: target.username })}
+      ariaLabelledBy={titleId}
       busy={busy}
       onClose={onClose}
     >
+      <ModalDialogHeader
+        titleId={titleId}
+        title={__("Active sessions for {{username}}", { username: target.username })}
+        busy={busy}
+        onClose={onClose}
+        actions={
+          <AdminButton
+            type="button"
+            size="sm"
+            variant="danger"
+            data-testid="admin-revoke-all-sessions"
+            disabled={busy || loading || items.length === 0 || !csrfToken}
+            onClick={() => void handleRevokeAll()}
+          >
+            {__("Revoke all sessions")}
+          </AdminButton>
+        }
+      />
       <div className="space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <h3 className="text-base font-semibold text-zinc-950">
-            {__("Sessions: {{username}}", { username: target.username })}
-          </h3>
-          <div className="flex flex-wrap gap-2">
-            <AdminButton
-              type="button"
-              size="sm"
-              variant="danger"
-              data-testid="admin-revoke-all-sessions"
-              disabled={busy || loading || items.length === 0 || !csrfToken}
-              onClick={() => void handleRevokeAll()}
-            >
-              {__("Revoke all sessions")}
-            </AdminButton>
-            <AdminButton type="button" size="sm" variant="ghost" disabled={busy} onClick={onClose}>
-              {__("Close")}
-            </AdminButton>
-          </div>
-        </div>
         {notice && <AdminAlert tone="success">{notice}</AdminAlert>}
         {error && <AdminAlert tone="error">{error}</AdminAlert>}
         {loading ? (
