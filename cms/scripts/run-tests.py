@@ -649,6 +649,7 @@ def classify_changed_file(rel: str) -> tuple[set[str], set[str], bool, bool]:
             ("cli_setup/", {"ops"}),
             ("mcp/", {"ops"}),
             ("package_fs/", {"ops", "theme", "plugin"}),
+            ("storage/patterns/", {"builder"}),
             ("storage_migration/", {"ops"}),
             ("theme/", {"theme"}),
             ("template_sec/", {"theme", "builder"}),

@@ -1,24 +1,31 @@
 import { metadataLabel } from '../../i18n/metadata.ts';
+import {
+  FIELD_CONTROL_GRID_CLASS,
+  fieldLabelTextClass,
+  type FieldSurfaceVariant,
+} from '../../fields/fieldControlTheme.ts';
 import { useI18n } from '../../i18n/index.tsx';
 import { useEffect, useId, useState } from 'react';
 import { RESET_BTN_CLASS, TW_GAP_STEPS, pxToTwStep, ResponsiveDot, type ResponsiveDotInfo } from './shared.tsx';
 export function ToggleSwitchControl({
-  id, label, description, checked, disabled = false, onChange, testId,
+  id, label, description, checked, disabled = false, variant = 'studio', onChange, testId,
 }: {
   id?: string;
   label: string;
   description?: string;
   checked: boolean;
   disabled?: boolean;
+  variant?: FieldSurfaceVariant;
   onChange: (checked: boolean) => void;
   testId?: string;
 }) {
   const autoId = useId();
   const controlId = id ?? autoId;
+  const isAdmin = variant === 'admin';
   return (
     <div className="flex items-center justify-between gap-3 py-0.5">
       <label htmlFor={controlId} className="min-w-0 flex-1 cursor-pointer select-none">
-        <span className="block text-xs font-medium text-zinc-800">{label}</span>
+        <span className={`block ${isAdmin ? 'text-sm font-medium text-zinc-800' : 'text-xs font-medium text-zinc-800'}`}>{label}</span>
         {description && <span className="block text-[11px] text-zinc-500">{description}</span>}
       </label>
       <button
@@ -29,8 +36,9 @@ export function ToggleSwitchControl({
         disabled={disabled}
         data-testid={testId}
         onClick={() => onChange(!checked)}
-        className={'relative inline-flex h-5 w-9 shrink-0 cursor-pointer items-center rounded-full border border-transparent transition-colors focus-visible:outline-2 focus-visible:outline-sky-600 disabled:cursor-not-allowed disabled:opacity-45 ' +
-          (checked ? 'bg-sky-600' : 'bg-zinc-300')}
+        className={'relative inline-flex h-5 w-9 shrink-0 cursor-pointer items-center rounded-full border border-transparent transition-colors disabled:cursor-not-allowed disabled:opacity-45 ' +
+          (isAdmin ? 'focus-visible:outline-2 focus-visible:outline-od-accent ' : 'focus-visible:outline-2 focus-visible:outline-sky-600 ') +
+          (checked ? (isAdmin ? 'bg-od-accent' : 'bg-sky-600') : 'bg-zinc-300')}
       >
         <span
           aria-hidden="true"
@@ -44,7 +52,7 @@ export function ToggleSwitchControl({
 
 export function RangeNumberControl({
   id, label, readout, badge, value, fallbackValue, min = 0, max = 100, step = 1, unit, placeholder,
-  disabled = false, responsiveInfo, onChange, onReset, resetLabel,
+  disabled = false, variant = 'studio', responsiveInfo, onChange, onReset, resetLabel,
 }: {
   id?: string;
   label: string;
@@ -58,6 +66,7 @@ export function RangeNumberControl({
   unit?: string;
   placeholder?: string;
   disabled?: boolean;
+  variant?: FieldSurfaceVariant;
   responsiveInfo?: ResponsiveDotInfo;
   onChange: (next: number | undefined) => void;
   onReset?: () => void;
@@ -68,37 +77,43 @@ export function RangeNumberControl({
   const inputId = id ?? autoId;
   const effective = value ?? fallbackValue;
   const sliderVal = effective ?? min;
+  const isAdmin = variant === 'admin';
+  const scrubProps = isAdmin
+    ? {}
+    : {
+        title: __("Drag left/right to adjust"),
+        onPointerDown: (e: React.PointerEvent<HTMLDivElement>) => {
+          if (disabled || (e.target as HTMLElement).closest('button')) return;
+          const startX = e.clientX;
+          const startVal = sliderVal;
+          const onMove = (ev: PointerEvent) => {
+            const delta = Math.round((ev.clientX - startX) / 6) * step;
+            const next = Math.min(max, Math.max(min, Number((startVal + delta).toFixed(4))));
+            onChange(next);
+          };
+          const onUp = () => {
+            window.removeEventListener('pointermove', onMove);
+            window.removeEventListener('pointerup', onUp);
+          };
+          window.addEventListener('pointermove', onMove);
+          window.addEventListener('pointerup', onUp);
+        },
+      };
 
   return (
-    <div className="space-y-1.5">
-      <div className="flex items-center justify-between gap-2">
-        <div
-          className="flex min-w-0 cursor-ew-resize select-none items-center gap-1.5"
-          title={__("Drag left/right to adjust")}
-          onPointerDown={e => {
-            if (disabled || (e.target as HTMLElement).closest('button')) return;
-            const startX = e.clientX;
-            const startVal = sliderVal;
-            const onMove = (ev: PointerEvent) => {
-              const delta = Math.round((ev.clientX - startX) / 6) * step;
-              const next = Math.min(max, Math.max(min, Number((startVal + delta).toFixed(4))));
-              onChange(next);
-            };
-            const onUp = () => {
-              window.removeEventListener('pointermove', onMove);
-              window.removeEventListener('pointerup', onUp);
-            };
-            window.addEventListener('pointermove', onMove);
-            window.addEventListener('pointerup', onUp);
-          }}
-        >
-          <label htmlFor={inputId} className="cursor-ew-resize text-xs font-semibold text-zinc-800">
-            {label}
-            {badge && <span className="ml-1 font-normal text-zinc-500">{badge}</span>}
-          </label>
-          <ResponsiveDot info={responsiveInfo} />
-        </div>
-        <div className="flex items-center gap-1.5">
+    <div className={FIELD_CONTROL_GRID_CLASS}>
+      <div
+        className={`flex min-w-0 items-center gap-1.5 ${isAdmin ? '' : 'cursor-ew-resize select-none'}`.trim()}
+        {...scrubProps}
+      >
+        <label htmlFor={inputId} className={`${isAdmin ? '' : 'cursor-ew-resize '}${fieldLabelTextClass(variant)}`.trim()}>
+          {label}
+          {badge && <span className="ml-1 font-normal text-zinc-500">{badge}</span>}
+        </label>
+        <ResponsiveDot info={responsiveInfo} />
+      </div>
+      {(readout || onReset) && (
+        <div className="flex items-center justify-end gap-1.5">
           {readout && <span className="font-mono text-[11px] text-zinc-500">{readout}</span>}
           {onReset && (
             <button type="button" disabled={disabled} className={RESET_BTN_CLASS} onClick={onReset}>
@@ -106,63 +121,71 @@ export function RangeNumberControl({
             </button>
           )}
         </div>
-      </div>
-      {min === 1 && max === 12 && step === 1 && (
-        <div className="grid grid-cols-12 gap-0.5 pt-0.5" role="group" aria-label={label}>
-          {Array.from({ length: 12 }, (_, idx) => idx + 1).map(col => (
-            <button
-              key={col}
-              type="button"
-              disabled={disabled}
-              onClick={() => onChange(col)}
-              className={`h-5 rounded-[3px] text-[10px] font-medium transition-colors ${
-                col <= sliderVal
-                  ? 'bg-sky-600 text-white'
-                  : 'bg-zinc-100 text-zinc-500 hover:bg-zinc-200'
-              }`}
-            >
-              {col}
-            </button>
-          ))}
-        </div>
       )}
-      <div className="flex items-center gap-2">
-        <input
-          type="range"
-          min={min}
-          max={max}
-          step={step}
-          value={Math.min(max, Math.max(min, sliderVal))}
-          disabled={disabled}
-          aria-label={label}
-          onChange={e => {
-            const n = Number(e.target.value);
-            if (Number.isFinite(n)) onChange(n);
-          }}
-          className="h-1.5 min-w-0 flex-1 cursor-pointer accent-sky-600"
-        />
-        <div className="flex h-7 items-center rounded-md border border-zinc-300 bg-white px-1.5">
+      <div className="col-span-full space-y-1.5">
+        {min === 1 && max === 12 && step === 1 && (
+          <div className="grid grid-cols-12 gap-0.5 pt-0.5" role="group" aria-label={label}>
+            {Array.from({ length: 12 }, (_, idx) => idx + 1).map(col => (
+              <button
+                key={col}
+                type="button"
+                disabled={disabled}
+                onClick={() => onChange(col)}
+                className={`${isAdmin ? 'h-8 text-xs' : 'h-5 text-[10px]'} rounded-[3px] font-medium transition-colors ${
+                  col <= sliderVal
+                    ? (isAdmin ? 'bg-od-accent text-white' : 'bg-sky-600 text-white')
+                    : 'bg-zinc-100 text-zinc-500 hover:bg-zinc-200'
+                }`}
+              >
+                {col}
+              </button>
+            ))}
+          </div>
+        )}
+        <div className="flex items-center gap-2">
           <input
-            id={inputId}
-            type="number"
+            type="range"
             min={min}
             max={max}
             step={step}
-            value={value ?? ''}
-            placeholder={placeholder ?? (fallbackValue !== undefined ? String(fallbackValue) : '')}
+            value={Math.min(max, Math.max(min, sliderVal))}
             disabled={disabled}
+            aria-label={label}
             onChange={e => {
-              const raw = e.target.value;
-              if (raw === '') {
-                onChange(undefined);
-                return;
-              }
-              const n = Number(raw);
+              const n = Number(e.target.value);
               if (Number.isFinite(n)) onChange(n);
             }}
-            className="w-11 bg-transparent text-right font-mono text-xs text-zinc-900 tabular-nums focus:outline-none"
+            className={`h-1.5 min-w-0 flex-1 cursor-pointer ${isAdmin ? 'accent-od-accent' : 'accent-sky-600'}`}
           />
-          {unit && <span className="ml-1 text-[10px] font-medium text-zinc-500">{unit}</span>}
+          <div
+            className={
+              isAdmin
+                ? 'flex h-9 items-center rounded-md border border-zinc-300 bg-white px-2.5 focus-within:border-od-accent'
+                : 'flex h-7 items-center rounded-md border border-zinc-300 bg-white px-1.5'
+            }
+          >
+            <input
+              id={inputId}
+              type="number"
+              min={min}
+              max={max}
+              step={step}
+              value={value ?? ''}
+              placeholder={placeholder ?? (fallbackValue !== undefined ? String(fallbackValue) : '')}
+              disabled={disabled}
+              onChange={e => {
+                const raw = e.target.value;
+                if (raw === '') {
+                  onChange(undefined);
+                  return;
+                }
+                const n = Number(raw);
+                if (Number.isFinite(n)) onChange(n);
+              }}
+              className={`${isAdmin ? 'w-14 text-sm' : 'w-11 text-xs'} bg-transparent text-right font-mono text-zinc-900 tabular-nums focus:outline-none`}
+            />
+            {unit && <span className="ml-1 text-[10px] font-medium text-zinc-500">{unit}</span>}
+          </div>
         </div>
       </div>
     </div>
@@ -288,7 +311,7 @@ export function TailwindGapControl({
 }
 
 export function SegmentedButtonsControl({
-  label, readout, badge, value, options, disabled = false, responsiveInfo, onChange, onReset, resetLabel, testIdPrefix,
+  label, readout, badge, value, options, disabled = false, variant = 'studio', responsiveInfo, onChange, onReset, resetLabel, testIdPrefix,
 }: {
   label: string;
   readout?: string;
@@ -296,6 +319,7 @@ export function SegmentedButtonsControl({
   value: string;
   options: Array<{ value: string; label: string; title?: string }>;
   disabled?: boolean;
+  variant?: FieldSurfaceVariant;
   responsiveInfo?: ResponsiveDotInfo;
   onChange: (val: string) => void;
   onReset?: () => void;
@@ -303,6 +327,7 @@ export function SegmentedButtonsControl({
   testIdPrefix?: string;
 }) {
   const { __ } = useI18n();
+  const isAdmin = variant === 'admin';
   const colsClass = options.length <= 2
     ? 'grid-cols-2'
     : options.length === 3
@@ -313,16 +338,16 @@ export function SegmentedButtonsControl({
           ? 'grid-cols-6'
           : 'grid-cols-4';
   return (
-    <div className="space-y-1.5">
-      <div className="flex items-center justify-between gap-2">
-        <div className="flex min-w-0 items-center gap-1.5">
-          <span className="text-xs font-semibold text-zinc-800">
-            {label}
-            {badge && <span className="ml-1 font-normal text-zinc-500">{badge}</span>}
-          </span>
-          <ResponsiveDot info={responsiveInfo} />
-        </div>
-        <div className="flex items-center gap-1.5">
+    <div className={FIELD_CONTROL_GRID_CLASS}>
+      <div className="flex min-w-0 items-center gap-1.5">
+        <span className={fieldLabelTextClass(variant)}>
+          {label}
+          {badge && <span className="ml-1 font-normal text-zinc-500">{badge}</span>}
+        </span>
+        <ResponsiveDot info={responsiveInfo} />
+      </div>
+      {(readout || onReset) && (
+        <div className="flex items-center justify-end gap-1.5">
           {readout && <span className="font-mono text-[11px] text-zinc-500">{readout}</span>}
           {onReset && (
             <button type="button" disabled={disabled} className={RESET_BTN_CLASS} onClick={onReset}>
@@ -330,8 +355,8 @@ export function SegmentedButtonsControl({
             </button>
           )}
         </div>
-      </div>
-      <div className={`grid ${colsClass} gap-1 rounded-md border border-zinc-200 bg-zinc-100/80 p-0.5`} role="group" aria-label={label}>
+      )}
+      <div className={`col-span-full grid ${colsClass} gap-1 rounded-md border border-zinc-200 bg-zinc-100/80 p-0.5`} role="group" aria-label={label}>
         {options.map(opt => {
           const active = value === opt.value;
           return (
@@ -343,10 +368,14 @@ export function SegmentedButtonsControl({
               title={opt.title ?? opt.label}
               data-testid={testIdPrefix ? `${testIdPrefix}-${opt.value}` : undefined}
               onClick={() => onChange(opt.value)}
-              className={'truncate rounded px-1.5 py-1 text-[11px] font-medium transition-colors disabled:opacity-45 ' +
+              className={
+                (isAdmin
+                  ? 'truncate rounded px-2 py-1.5 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-od-accent disabled:opacity-45 '
+                  : 'truncate rounded px-1.5 py-1 text-[11px] font-medium transition-colors disabled:opacity-45 ') +
                 (active
-                  ? 'bg-sky-600 font-semibold text-white shadow-xs'
-                  : 'text-zinc-600 hover:bg-white/80 hover:text-zinc-900')}
+                  ? (isAdmin ? 'bg-od-accent font-semibold text-white shadow-xs' : 'bg-sky-600 font-semibold text-white shadow-xs')
+                  : 'text-zinc-600 hover:bg-white/80 hover:text-zinc-900')
+              }
             >
               {metadataLabel(opt, 'label', opt.label)}
             </button>

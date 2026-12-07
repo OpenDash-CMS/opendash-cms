@@ -114,24 +114,6 @@
       "source": "placeholder=\"admin@example.com\""
     },
     {
-      "id": "9fe07ec60cf771504572faf8",
-      "disposition": "technical",
-      "reason": "This icon picker exposes the registered CORE_ICONS identifier as its option/title/accessibility identifier; it is also the saved icon token.",
-      "consumer": "cms/admin/src/features/content/ContentTypeForm.tsx:382",
-      "kind": "metadata-sink",
-      "source": "icon.name",
-      "recommendation": "Preserve icon token. A future friendly-caption table must be a separate finite display mapping."
-    },
-    {
-      "id": "3f7ca75eb53788af77f8d74e",
-      "disposition": "technical",
-      "reason": "This icon picker exposes the registered CORE_ICONS identifier as its option/title/accessibility identifier; it is also the saved icon token.",
-      "consumer": "cms/admin/src/features/content/ContentTypeGeneralPanel.tsx:288",
-      "kind": "metadata-sink",
-      "source": "icon.name",
-      "recommendation": "Preserve icon token. A future friendly-caption table must be a separate finite display mapping."
-    },
-    {
       "id": "52b724128a40a41962e6c1a1",
       "disposition": "technical",
       "reason": "v is the conventional version prefix directly attached to a machine revision/version number in this badge/identity row.",
@@ -244,16 +226,6 @@
       "consumer": "cms/admin/src/features/field-groups/FieldGroupEditorPage.tsx:203",
       "kind": "jsx-text",
       "source": "· v"
-    },
-    {
-      "id": "7c52d39da4e32d1e99c5fac1",
-      "disposition": "finite-table",
-      "reason": "ft.group comes only from the readonly DATA_FIELD_TYPES table whose group literals are N__ markers.",
-      "consumer": "cms/admin/src/features/field-groups/FieldSpecEditorCard.tsx:204",
-      "kind": "dynamic-gettext",
-      "source": "__(ft.group)",
-      "recommendation": "Bind this candidate to DATA_FIELD_TYPES[].group and require extraction of every distinct group.",
-      "producer": "cms/admin/src/features/field-groups/fieldBuilderHelpers.ts:9-38"
     },
     {
       "id": "afa28154c60924c36933c709",
@@ -755,10 +727,10 @@
       "recommendation": "Preserve the term name; translate surrounding labels and taxonomy definition metadata separately."
     },
     {
-      "id": "5e312536023f2e95653e7d83",
+      "id": "36d50a1ebc5a59e84bfd9bde",
       "disposition": "technical",
-      "reason": "ThemesPanel renders historical theme-functions log entries, not a current system UI message. Logs are excluded by spec non-goals; preserve recorded text.",
-      "consumer": "cms/admin/src/features/themes/ThemesPanel.tsx:571",
+      "reason": "ThemeFunctionsSection renders historical theme-functions log entries, not a current system UI message. Logs are excluded by spec non-goals; preserve recorded text.",
+      "consumer": "cms/admin/src/features/themes/ThemeFunctionsSection.tsx:170",
       "kind": "metadata-sink",
       "source": "log.message",
       "recommendation": "Keep logs literal and escaped; translate surrounding timestamps/control labels separately."
@@ -4577,6 +4549,53 @@
       "consumer": "Offline Ed25519 keygen/sign-index CLI stderr diagnostic",
       "disposition": "internal-only",
       "reason": "CLI publisher file-overwrite refusal printed to stderr; never exposed in HTTP or Admin UI."
+    },
+    {
+      "id": "48cf2e1dc4496bc72581cbf0",
+      "disposition": "technical",
+      "reason": "Keyboard shortcut notation Ctrl/Cmd+S in sticky footer bar is technical keybinding shorthand.",
+      "consumer": "cms/admin/src/features/field-groups/FieldGroupEditorPage.tsx:400",
+      "kind": "jsx-text",
+      "source": "· Ctrl/Cmd+S"
+    },
+    {
+      "id": "4a1c698614c56c6da9872dbb",
+      "disposition": "finite-table",
+      "reason": "fieldTypeLabel comes strictly from DATA_FIELD_TYPES[].label N__ markers in fieldBuilderHelpers.ts.",
+      "consumer": "cms/admin/src/features/field-groups/FieldSpecEditorCard.tsx:170",
+      "kind": "dynamic-gettext",
+      "source": "__(fieldTypeLabel)",
+      "recommendation": "Keep bounded to DATA_FIELD_TYPES table.",
+      "producer": "cms/admin/src/features/field-groups/fieldBuilderHelpers.ts:9-38"
+    },
+    {
+      "id": "5587c13ccdd555248dfdb8f5",
+      "disposition": "typed-boundary",
+      "reason": "myIssue.message is already localized via __() in fieldGroupValidation.ts before rendering.",
+      "consumer": "cms/admin/src/features/field-groups/FieldSpecEditorCard.tsx:189",
+      "kind": "metadata-sink",
+      "source": "myIssue.message",
+      "recommendation": "Do not double-wrap already translated FieldValidationIssue.message."
+    },
+    {
+      "id": "58f59f08b4a0e9643bf2c7ce",
+      "disposition": "finite-table",
+      "reason": "groupName comes strictly from DATA_FIELD_TYPES[].group N__ markers grouped into FIELD_TYPE_GROUPS.",
+      "consumer": "cms/admin/src/features/field-groups/FieldSpecEditorCard.tsx:231",
+      "kind": "dynamic-gettext",
+      "source": "__(groupName)",
+      "recommendation": "Keep bounded to DATA_FIELD_TYPES group literals.",
+      "producer": "cms/admin/src/features/field-groups/fieldBuilderHelpers.ts:9-38"
+    },
+    {
+      "id": "7456dfff3637db7c946d584b",
+      "disposition": "finite-table",
+      "reason": "OPTIONS_SOURCE_LABELS[src] maps a fixed union SelectOptionsSource to N__ literals at FieldSpecEditorCard.tsx:21-25.",
+      "consumer": "cms/admin/src/features/field-groups/FieldSpecEditorCard.tsx:286",
+      "kind": "dynamic-gettext",
+      "source": "__(OPTIONS_SOURCE_LABELS[src])",
+      "recommendation": "Keep bounded to OPTIONS_SOURCE_LABELS finite table.",
+      "producer": "cms/admin/src/features/field-groups/FieldSpecEditorCard.tsx:21-25"
     },
     {
       "id": "cd648d0059e5d34a33896d4f",

@@ -193,6 +193,7 @@ export function parseAdminRoute(hash: string, pathname: string = '/admin/'): Par
     const typeKey = decodeURIComponent(segs[1]);
     if (typeKey === 'pattern' || typeKey === 'section') {
       if (segs[2] === 'new' && segs.length === 3) return { view: 'patterns', sub: 'new', rawHash: '#/patterns/new' };
+      if (segs[2] === 'theme' && segs.length === 3) return { view: 'patterns', sub: 'theme', rawHash: '#/patterns/theme' };
       if (segs[2] === 'cloud' && segs.length === 3) return { view: 'patterns', sub: 'cloud', rawHash: '#/patterns/cloud' };
       if (segs.length === 4 && segs[3] === 'edit' && /^[1-9]\d*$/.test(segs[2]) && Number.isSafeInteger(Number(segs[2]))) {
         return { view: 'patterns', sub: 'edit', entryId: Number(segs[2]), rawHash: `#/patterns/${segs[2]}/edit` };
@@ -233,6 +234,7 @@ export function parseAdminRoute(hash: string, pathname: string = '/admin/'): Par
   // Preserve bookmarks while using only the new Pattern routes and API.
   if (first === 'patterns' || first === 'sections') {
     if (segs[1] === 'new' && segs.length === 2) return { view: 'patterns', sub: 'new', rawHash: '#/patterns/new' };
+    if (segs[1] === 'theme' && segs.length === 2) return { view: 'patterns', sub: 'theme', rawHash: '#/patterns/theme' };
     if (segs[1] === 'cloud' && segs.length === 2) return { view: 'patterns', sub: 'cloud', rawHash: '#/patterns/cloud' };
     if (segs.length === 3 && segs[2] === 'edit' && /^[1-9]\d*$/.test(segs[1]) && Number.isSafeInteger(Number(segs[1]))) {
       return { view: 'patterns', sub: 'edit', entryId: Number(segs[1]), rawHash: `#/patterns/${segs[1]}/edit` };
@@ -308,8 +310,14 @@ export function parseAdminRoute(hash: string, pathname: string = '/admin/'): Par
         rawHash: typeKey ? `#/appearance/content-types/${typeKey}` : '#/appearance/content-types',
       };
     }
-    if (sub === 'library') return { view: 'themes', sub: 'library', rawHash: '#/appearance/library' };
+    if (sub === 'library') {
+      if (params.get('tab') === 'patterns') {
+        return { view: 'themes', sub: 'library', rawHash: hash, redirectHash: '#/patterns' };
+      }
+      return { view: 'themes', sub: 'library', rawHash: '#/appearance/library' };
+    }
     if (sub === 'patterns') {
+      if (segs[2] === 'theme' && segs.length === 3) return { view: 'patterns', sub: 'theme', rawHash: '#/patterns/theme' };
       if (segs[2] === 'cloud' && segs.length === 3) return { view: 'patterns', sub: 'cloud', rawHash: '#/patterns/cloud' };
       if (segs.length === 2) return { view: 'patterns', sub: 'list', rawHash: '#/patterns' };
     }

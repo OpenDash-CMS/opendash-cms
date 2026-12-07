@@ -95,10 +95,7 @@ export const PanelFieldSliceForm: React.FC<Props> = ({
   if (sliceSpecs.length === 0) return null;
 
   return (
-    <div
-      className={labelPlacement === 'left' ? 'space-y-2.5 [&_.space-y-1]:md:flex [&_.space-y-1]:md:items-start [&_.space-y-1]:md:gap-3' : 'space-y-2.5'}
-      data-label-placement={labelPlacement}
-    >
+    <div className="space-y-2.5" data-label-placement={labelPlacement}>
       {statusItems.length > 0 && (
         <div className="flex flex-wrap items-center gap-2 text-xs text-zinc-600">
           {statusItems.map(({ fk, eff }) => {
@@ -134,6 +131,7 @@ export const PanelFieldSliceForm: React.FC<Props> = ({
       <UnifiedFieldForm
         context="content"
         layoutMode="grid"
+        labelPlacement={labelPlacement}
         fields={sliceSpecs}
         rootSpecs={rootSpecs}
         rootValues={values}

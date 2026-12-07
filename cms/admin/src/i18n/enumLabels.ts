@@ -9,6 +9,12 @@ const statusLabels: Record<string, string> = {
   sidebar: N__('Sidebar'), header_bar: N__('Header bar'),
   none: N__('None'), standard: N__('Standard'), large: N__('Large'),
   info: N__('Information'), warning: N__('Warning'), neutral: N__('Neutral'),
+  draft: N__('Draft'), published: N__('Published'),
+  content: N__('Content'), term: N__('Term'), options_page: N__('Options page'),
+  core: N__('Core'), user: N__('User'), theme: N__('Theme'), plugin: N__('Plugin'),
+  provider_inactive: N__('Provider inactive'), withdrawn: N__('Withdrawn'),
+  editor: N__('Editor'), admin: N__('Admin'),
+  settings: N__('Settings'), system: N__('System'), appearance: N__('Appearance'), top_level: N__('Top-level'),
 };
 const seoFields: Record<string, string> = {
   title: N__('SEO title'), description: N__('SEO description'), og_image_id: N__('Open Graph image'),

@@ -1,6 +1,5 @@
 {
   "cms/admin/src/App.tsx": 868,
-  "cms/admin/src/features/content/ContentTypeSchemaSettings.tsx": 1255,
   "cms/admin/src/features/content/EntryListPage.tsx": 1740,
   "cms/admin/src/features/content/QuickEditForm.tsx": 794,
   "cms/admin/src/features/editor/SingleEditWorkspace.tsx": 1342,

@@ -17,6 +17,20 @@ export type {
 export { getPrivatePreviewMedia } from './builder.ts';
 export type { HomepagePreview, BuilderDiagnostic } from './builder.ts';
 export { getThemes, installTheme } from './themes.ts';
+export {
+  applyBlueprintJson,
+  applyBlueprintZip,
+  applyBlueprintFile,
+  extractBlueprintFieldErrors,
+  isBlueprintZipFile,
+} from './blueprint.ts';
+export type {
+  BlueprintApplyMode,
+  BlueprintApplyCounts,
+  BlueprintApplyReport,
+  BlueprintFieldError,
+  BlueprintApplyRequestOptions,
+} from './blueprint.ts';
 export { getPlugins, installPlugin, runPlugin, disablePlugin, enablePlugin } from './plugins.ts';
 export {
   listTaxonomyTerms,

@@ -1,9 +1,18 @@
 import { metadataLabel } from '../../i18n/metadata.ts';
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useState } from 'react';
 import { ApiClientError } from '../../api/client.ts';
 import { deleteFieldGroup, setFieldGroupActive } from '../../api/content.ts';
-import { AdminAlert, AdminBadge, AdminButton } from '../../components/AdminPrimitives.tsx';
+import {
+  ADMIN_TOOLBAR_INPUT_CLASS,
+  AdminAlert,
+  AdminBadge,
+  AdminButton,
+  AdminEmptyState,
+  AdminPageHeader,
+} from '../../components/AdminPrimitives.tsx';
 import { ConfirmDialog } from '../../components/ConfirmDialog.tsx';
+import { ModalDialog, ModalDialogHeader } from '../../components/ModalDialog.tsx';
+import { enumLabel } from '../../i18n/enumLabels.ts';
 import { __, useI18n } from '../../i18n/index.tsx';
 import type { FieldGroupDomain, FieldGroupRecord } from '../content/types.ts';
 interface FieldGroupsListPageProps {
@@ -35,14 +44,6 @@ export const FieldGroupsListPage: React.FC<FieldGroupsListPageProps> = ({
   const [notice, setNotice] = useState('');
   const [purgeTarget, setPurgeTarget] = useState<FieldGroupRecord | null>(null);
   const [withdrawTarget, setWithdrawTarget] = useState<FieldGroupRecord | null>(null);
-  const dialogRef = useRef<HTMLDialogElement | null>(null);
-
-  useEffect(() => {
-    const dlg = dialogRef.current;
-    if (!dlg) return;
-    if (purgeTarget && !dlg.open) dlg.showModal();
-    else if (!purgeTarget && dlg.open) dlg.close();
-  }, [purgeTarget]);
 
   const filtered = groups.filter(g => {
     if (domainFilter !== 'all' && g.domain !== domainFilter) return false;
@@ -101,18 +102,23 @@ export const FieldGroupsListPage: React.FC<FieldGroupsListPageProps> = ({
 
   return (
     <section className="space-y-4" data-testid="field-groups-list-page">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <p className="text-xs font-semibold uppercase tracking-widest text-od-accent">{__("Structure / Field groups")}</p>
-          <h2 className="mt-1 text-2xl font-bold tracking-tight text-zinc-950">{__("Field groups")}</h2>
-          <p className="mt-1 text-sm text-zinc-600">
-            {__("Create reusable field groups targeting content types, taxonomy terms, or custom options pages.")}
-          </p>
-        </div>
-        <AdminButton type="button" variant="primary" size="md" disabled={!csrfToken} onClick={onCreateNew} data-testid="new-field-group-btn">
-          {__("+ Add field group")}
-        </AdminButton>
-      </div>
+      <AdminPageHeader
+        eyebrow={__("Content Models / Field groups")}
+        title={__("Field groups")}
+        description={__("Create reusable field groups targeting content types, taxonomy terms, or custom options pages.")}
+        actions={
+          <AdminButton
+            type="button"
+            variant="primary"
+            size="md"
+            disabled={!csrfToken}
+            onClick={onCreateNew}
+            data-testid="new-field-group-btn"
+          >
+            {__("+ Add field group")}
+          </AdminButton>
+        }
+      />
 
       <div className="flex flex-wrap items-center justify-between gap-2.5 border-b border-zinc-200 pb-3">
         <div className="flex flex-wrap gap-1.5" role="group" aria-label={__("Filter by domain")}>
@@ -122,27 +128,23 @@ export const FieldGroupsListPage: React.FC<FieldGroupsListPageProps> = ({
             ['term', __("Term")],
             ['options_page', __("Options Page")],
           ] as const).map(([key, label]) => (
-            <button
+            <AdminButton
               key={key}
               type="button"
+              size="sm"
+              variant={domainFilter === key ? 'primary' : 'secondary'}
               aria-pressed={domainFilter === key}
               onClick={() => setDomainFilter(key)}
-              className={
-                'h-9 rounded-md px-3 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-od-accent ' +
-                (domainFilter === key
-                  ? 'bg-od-accent text-white'
-                  : 'border border-zinc-300 bg-white text-zinc-700 hover:border-zinc-400 hover:bg-zinc-50')
-              }
             >
               {label}
-            </button>
+            </AdminButton>
           ))}
         </div>
         <input
           type="search"
           aria-label={__("Search field groups")}
           placeholder={__("Search title or key…")}
-          className="h-9 w-full rounded-md border border-zinc-300 bg-white px-3 text-sm text-zinc-900 focus-visible:outline-2 focus-visible:outline-od-accent sm:w-64"
+          className={ADMIN_TOOLBAR_INPUT_CLASS}
           value={query}
           onChange={e => setQuery(e.target.value)}
         />
@@ -153,9 +155,17 @@ export const FieldGroupsListPage: React.FC<FieldGroupsListPageProps> = ({
       {loading && <p role="status" className="text-xs text-zinc-500">{__("Loading field groups…")}</p>}
 
       {!loading && filtered.length === 0 ? (
-        <p className="rounded-xl border border-dashed border-zinc-300 bg-zinc-50/40 p-6 text-center text-sm text-zinc-500">
+        <AdminEmptyState
+          action={
+            groups.length === 0 && csrfToken ? (
+              <AdminButton type="button" variant="primary" size="sm" onClick={onCreateNew}>
+                {__("+ Add field group")}
+              </AdminButton>
+            ) : undefined
+          }
+        >
           {__("No matching field groups found.")}
-        </p>
+        </AdminEmptyState>
       ) : filtered.length > 0 ? (
         <div role="region" aria-label={__("Field groups table")} tabIndex={0} className="overflow-x-auto rounded-xl border border-zinc-200 bg-white">
           <table className="w-full min-w-[700px] table-auto text-left text-xs">
@@ -174,20 +184,22 @@ export const FieldGroupsListPage: React.FC<FieldGroupsListPageProps> = ({
                 return (
                   <tr key={g.group_id} data-group-id={g.group_id} className="hover:bg-zinc-50/60">
                     <td className="px-3 py-2.5">
-                      <button
+                      <AdminButton
                         type="button"
+                        variant="ghost"
+                        size="sm"
                         onClick={() => onEdit(g.group_id)}
-                        className="rounded text-left text-sm font-semibold text-zinc-950 hover:text-od-accent focus-visible:outline-2 focus-visible:outline-od-accent"
+                        className="-ml-2.5 h-auto py-0.5 text-left text-sm font-semibold text-zinc-950 hover:text-od-accent"
                       >
                         {metadataLabel(g, 'title', g.title)}
-                      </button>
+                      </AdminButton>
                       <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-[11px] text-zinc-500">
                         <code className="font-mono">{g.local_key}</code>
-                        <span>· {g.owner.kind}{g.owner.id ? `:${g.owner.id}` : ''}</span>
+                        <span>· {enumLabel(g.owner.kind)}{g.owner.id ? `:${g.owner.id}` : ''}</span>
                       </div>
                     </td>
                     <td className="px-3 py-2.5">
-                      <AdminBadge tone="neutral">{g.domain}</AdminBadge>
+                      <AdminBadge tone="neutral">{enumLabel(g.domain)}</AdminBadge>
                     </td>
                     <td className="px-3 py-2.5 tabular-nums text-zinc-700">{g.fields.length}</td>
                     <td className="px-3 py-2.5">
@@ -196,14 +208,16 @@ export const FieldGroupsListPage: React.FC<FieldGroupsListPageProps> = ({
                           {g.status !== 'active' ? __("Withdrawn") : g.active ? __("Active") : __("Inactive")}
                         </AdminBadge>
                         {isUser && g.status === 'active' && (
-                          <button
+                          <AdminButton
                             type="button"
+                            variant="ghost"
+                            size="sm"
                             disabled={!csrfToken || busyId === g.group_id}
                             onClick={() => void handleToggleActive(g)}
-                            className="rounded text-[11px] font-medium text-od-accent hover:underline focus-visible:outline-2 focus-visible:outline-od-accent"
+                            className="h-7 px-2 text-xs text-od-accent"
                           >
                             {g.active ? __("Disable") : __("Enable")}
-                          </button>
+                          </AdminButton>
                         )}
                       </div>
                     </td>
@@ -256,20 +270,21 @@ export const FieldGroupsListPage: React.FC<FieldGroupsListPageProps> = ({
         }}
       />
 
-      <dialog
-        ref={dialogRef}
-        aria-labelledby="purge-group-dialog-title"
-        onCancel={e => {
-          if (busyId) e.preventDefault();
-          else setPurgeTarget(null);
-        }}
-        className="fixed inset-0 m-auto max-w-md rounded-xl border border-zinc-200 bg-white p-5 shadow-xl overscroll-contain backdrop:bg-zinc-950/50 backdrop:overscroll-contain"
-      >
-        {purgeTarget && (
+      {purgeTarget && (
+        <ModalDialog
+          testId="purge-group-dialog"
+          ariaLabelledBy="purge-group-dialog-title"
+          busy={Boolean(busyId)}
+          maxWidthClass="max-w-md"
+          onClose={() => setPurgeTarget(null)}
+        >
+          <ModalDialogHeader
+            title={__("Permanently delete {{value1}}?", { value1: purgeTarget.title })}
+            titleId="purge-group-dialog-title"
+            busy={Boolean(busyId)}
+            onClose={() => setPurgeTarget(null)}
+          />
           <div className="space-y-4">
-            <h2 id="purge-group-dialog-title" className="text-base font-semibold text-zinc-950">
-              {__("Permanently delete {{value1}}?", { value1: purgeTarget.title })}
-            </h2>
             <p className="text-sm text-zinc-600">
               {__("Purging removes the field group definition permanently (?purge=true) once all stored references are safe or empty.")}
             </p>
@@ -284,8 +299,8 @@ export const FieldGroupsListPage: React.FC<FieldGroupsListPageProps> = ({
               </AdminButton>
             </div>
           </div>
-        )}
-      </dialog>
+        </ModalDialog>
+      )}
     </section>
   );
 };

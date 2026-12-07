@@ -36773,6 +36773,714 @@ msgstr ""
 msgid "Export Cloud ZIP"
 msgstr ""
 
+#: server:error:blueprint.media_files_exceed_48mib
+msgid "Total decoded blueprint media files exceed 48 MiB per request."
+msgstr ""
+
+#: server:error:blueprint.zip_unsupported_media_type
+msgid "Blueprint upload requires a ZIP archive (application/zip)."
+msgstr ""
+
+#: server:error:blueprint.zip_too_large
+msgid "Blueprint ZIP exceeds the 32 MiB limit."
+msgstr ""
+
+#: server:error:blueprint.zip_invalid
+msgid "Blueprint ZIP archive is invalid or corrupted."
+msgstr ""
+
+#: server:error:blueprint.zip_duplicate_entry
+msgid "Blueprint ZIP archive contains duplicate entry paths."
+msgstr ""
+
+#: server:error:blueprint.zip_too_many_entries
+msgid "Blueprint ZIP archive exceeds the maximum entry count."
+msgstr ""
+
+#: server:error:blueprint.zip_symlink_forbidden
+msgid "Blueprint ZIP archive must not contain symlinks."
+msgstr ""
+
+#: server:error:blueprint.zip_dir_data_forbidden
+msgid "Blueprint ZIP directory entries must not contain data."
+msgstr ""
+
+#: server:error:blueprint.zip_invalid_path
+msgid "Blueprint ZIP contains an invalid or unsafe relative path."
+msgstr ""
+
+#: server:error:blueprint.zip_too_many_files
+msgid "Blueprint ZIP exceeds the maximum of 256 files."
+msgstr ""
+
+#: server:error:blueprint.zip_duplicate_path
+msgid "Blueprint ZIP contains duplicate or case-conflicting paths."
+msgstr ""
+
+#: server:error:blueprint.zip_missing_manifest
+msgid "Blueprint ZIP must contain a single blueprint.json at the archive root or inside one top-level folder."
+msgstr ""
+
+#: server:error:blueprint.zip_disallowed_file
+msgid "Blueprint ZIP only permits blueprint.json and PNG, JPEG, or WebP images."
+msgstr ""
+
+#: server:error:blueprint.zip_manifest_too_large
+msgid "blueprint.json inside ZIP exceeds the 4 MiB limit."
+msgstr ""
+
+#: server:error:blueprint.zip_image_too_large
+msgid "Image file in blueprint ZIP exceeds the 8 MiB limit."
+msgstr ""
+
+#: server:error:blueprint.zip_decoded_too_large
+msgid "Total uncompressed size of blueprint ZIP exceeds the 48 MiB limit."
+msgstr ""
+
+#: server:error:blueprint.zip_ratio_rejected
+msgid "Blueprint ZIP was rejected due to an abnormal compression ratio."
+msgstr ""
+
+#: server:error:blueprint.zip_invalid_json
+msgid "blueprint.json inside ZIP is not valid JSON."
+msgstr ""
+
+#: server:error:blueprint.zip_staging_error
+msgid "Failed to prepare blueprint ZIP staging directory."
+msgstr ""
+
+#: admin:api.blueprint.blueprint_json_exceeds_limit
+msgid "Blueprint JSON exceeds the 16 MiB limit."
+msgstr ""
+
+#: admin:api.blueprint.could_not_apply_json
+msgid "Could not apply blueprint JSON."
+msgstr ""
+
+#: admin:api.blueprint.could_not_apply_zip
+msgid "Could not apply blueprint ZIP."
+msgstr ""
+
+#: admin:feature.themes.blueprint_import.could_not_validate
+msgid "Could not validate demo blueprint."
+msgstr ""
+
+#: admin:feature.themes.blueprint_import.could_not_apply
+msgid "Could not apply demo blueprint."
+msgstr ""
+
+#: admin:feature.themes.blueprint_import.heading
+msgid "Import Demo Blueprint"
+msgstr ""
+
+#: admin:feature.themes.blueprint_import.description
+msgid "Upload a blueprint.json file or packaged .zip demo bundle with seed media. A validation preview runs automatically before saving changes."
+msgstr ""
+
+#: admin:feature.themes.blueprint_import.package_label
+msgid "Blueprint package (.json or .zip)"
+msgstr ""
+
+#: admin:feature.themes.blueprint_import.choose_file
+msgid "Choose blueprint file"
+msgstr ""
+
+#: admin:feature.themes.blueprint_import.mode_label
+msgid "Import mode"
+msgstr ""
+
+#: admin:feature.themes.blueprint_import.mode_upsert
+msgid "Upsert (update matching slugs or create new)"
+msgstr ""
+
+#: admin:feature.themes.blueprint_import.mode_create_only
+msgid "Create only (abort if matching slugs exist)"
+msgstr ""
+
+#: admin:feature.themes.blueprint_import.validating
+msgid "Validating blueprint package (dry run)…"
+msgstr ""
+
+#: admin:feature.themes.blueprint_import.validation_issues
+msgid "Blueprint validation issues:"
+msgstr ""
+
+#: admin:feature.themes.blueprint_import.dry_run_preview
+msgid "Dry-run preview"
+msgstr ""
+
+#: admin:feature.themes.blueprint_import.ready_to_apply
+msgid "Ready to apply"
+msgstr ""
+
+#: admin:feature.themes.blueprint_import.review_required
+msgid "Review required"
+msgstr ""
+
+#: admin:feature.themes.blueprint_import.confirm_upsert
+msgid "I confirm that Upsert will update existing matching slugs, theme selection, menus, and site settings."
+msgstr ""
+
+#: admin:feature.themes.blueprint_import.apply_button
+msgid "Apply Demo Blueprint"
+msgstr ""
+
+#: admin:feature.themes.blueprint_import.applied_summary
+msgid "Applied demo blueprint ({{entries}} entries, {{media}} media, {{menus}} menus)."
+msgstr ""
+
+#: admin:feature.themes.blueprint_import.view_live_site
+msgid "View Live Site"
+msgstr ""
+
+#: admin:feature.themes.themespanel.manage_or_import_blueprint
+msgid "Manage themes or import a demo blueprint"
+msgstr ""
+
+#: admin:feature.themes.blueprint_import.terms
+msgid "Terms"
+msgstr ""
+
+msgid "Could not duplicate the pattern."
+msgstr ""
+
+msgid "Active-theme template roles and site template overrides. Manage reusable content blocks in Patterns."
+msgstr ""
+
+msgid "Open Patterns Hub"
+msgstr ""
+
+msgid "Search templates and overrides…"
+msgstr ""
+
+msgid "Reset search"
+msgstr ""
+
+msgid "No theme templates match your search."
+msgstr ""
+
+msgid "No site template overrides match your search."
+msgstr ""
+
+msgid "Content / HTML"
+msgstr ""
+
+msgid "Builder JSON"
+msgstr ""
+
+msgid "Live Preview"
+msgstr ""
+
+msgid "Pattern Content"
+msgstr ""
+
+msgid "Start from Theme pattern"
+msgstr ""
+
+msgid "Start from Theme pattern…"
+msgstr ""
+
+msgid "Pattern editor views"
+msgstr ""
+
+msgid "Unfiltered HTML is currently restricted (policy or Recovery Safe Mode). Raw <script>, <style>, or inline event handlers will be sanitized on save."
+msgstr ""
+
+msgid "Multi-block layout ({{count}} blocks)"
+msgstr ""
+
+msgid "This pattern uses nested blocks. Edit it in Visual Studio or modify its Builder JSON directly."
+msgstr ""
+
+msgid "Open in Visual Studio"
+msgstr ""
+
+msgid "Edit Builder JSON"
+msgstr ""
+
+msgid "Inline content block type"
+msgstr ""
+
+msgid "HTML code (core/html)"
+msgstr ""
+
+msgid "Rich text / safe HTML (core/text)"
+msgstr ""
+
+msgid "Editing single block:"
+msgstr ""
+
+msgid "Pattern HTML or text content"
+msgstr ""
+
+msgid "Enter HTML markup or text content for this pattern…"
+msgstr ""
+
+msgid "Invalid Builder JSON"
+msgstr ""
+
+msgid "Valid BuilderDocument v1"
+msgstr ""
+
+msgid "Format JSON"
+msgstr ""
+
+msgid "Builder document JSON"
+msgstr ""
+
+msgid "Status & Actions"
+msgstr ""
+
+msgid "Create this pattern to unlock live preview and referencing tracking."
+msgstr ""
+
+msgid "Create pattern"
+msgstr ""
+
+msgid "Create & open in Visual Studio"
+msgstr ""
+
+msgid "Shortcut: Ctrl/Cmd+S"
+msgstr ""
+
+msgid "Duplicate pattern"
+msgstr ""
+
+msgid "Referenced by"
+msgstr ""
+
+msgid "Not referenced in any content yet. Insert it via the Reusable Pattern block in Visual Studio."
+msgstr ""
+
+msgid "Showing first {{shown}} of {{total}} entries."
+msgstr ""
+
+msgid "Invalid pattern ID."
+msgstr ""
+
+msgid "Replace the current starter content with this theme pattern?"
+msgstr ""
+
+msgid "Loaded “{{title}}” as starter layout."
+msgstr ""
+
+msgid "Could not load theme pattern."
+msgstr ""
+
+msgid "A title (1–200 characters) is required."
+msgstr ""
+
+msgid "A valid slug (lowercase letters, digits and hyphens, starting with a letter) is required."
+msgstr ""
+
+msgid "A pattern with this slug already exists. Choose another Private slug below."
+msgstr ""
+
+msgid "Pattern saved. Its layout will be updated everywhere it is referenced."
+msgstr ""
+
+msgid "The pattern changed in another session (412). Your input is retained; reload the latest version before saving again."
+msgstr ""
+
+msgid "Discard unsaved changes to this pattern?"
+msgstr ""
+
+msgid "Duplicate the last saved version of this pattern and open the copy? Unsaved local edits will be discarded."
+msgstr ""
+
+msgid "Discard unsaved edits and permanently delete pattern “{{value1}}” (#{{value2}})? This cannot be undone."
+msgstr ""
+
+msgid "Edit pattern: {{title}}"
+msgstr ""
+
+msgid "Discard unsaved edits and reload the latest pattern?"
+msgstr ""
+
+msgid "Reload latest"
+msgstr ""
+
+msgid "No public URL; shared via Pattern block."
+msgstr ""
+
+msgid "Search patterns"
+msgstr ""
+
+msgid "Search title, slug, or #id…"
+msgstr ""
+
+msgid "Filter by usage"
+msgstr ""
+
+msgid "All usage"
+msgstr ""
+
+msgid "Unused"
+msgstr ""
+
+msgid "Sort patterns"
+msgstr ""
+
+msgid "Newest first"
+msgstr ""
+
+msgid "Title A–Z"
+msgstr ""
+
+msgid "Most referenced"
+msgstr ""
+
+msgid "Visual Studio"
+msgstr ""
+
+msgid "Reset filters"
+msgstr ""
+
+msgid "No patterns match your current search or filter."
+msgstr ""
+
+msgid "Could not render live preview."
+msgstr ""
+
+msgid "Refresh preview"
+msgstr ""
+
+msgid "Fix the Builder JSON syntax or schema errors before previewing."
+msgstr ""
+
+msgid "Pattern live preview"
+msgstr ""
+
+msgid "Rendering live preview…"
+msgstr ""
+
+msgid "Live preview updates automatically as you edit."
+msgstr ""
+
+msgid "Duplicated “{{title}}”."
+msgstr ""
+
+msgid "Deleted pattern “{{title}}”."
+msgstr ""
+
+msgid "Read-only patterns bundled with the active theme. Save an editable copy to My Patterns."
+msgstr ""
+
+msgid "This theme pattern contains page-only blocks and cannot be saved as a Pattern."
+msgstr ""
+
+msgid "Could not save theme pattern copy."
+msgstr ""
+
+msgid "Search theme patterns"
+msgstr ""
+
+msgid "Search theme patterns…"
+msgstr ""
+
+msgid "Filter theme pattern category"
+msgstr ""
+
+msgid "Loading theme patterns…"
+msgstr ""
+
+msgid "Save copy to My Patterns"
+msgstr ""
+
+msgid "No theme patterns match your filter."
+msgstr ""
+
+msgid "The active theme does not declare any patterns."
+msgstr ""
+
+msgid "Loading theme pattern structure…"
+msgstr ""
+
+msgid "Included blocks ({{count}})"
+msgstr ""
+
+msgid "Inspect Builder JSON"
+msgstr ""
+
+msgid "Pattern nesting exceeds the maximum depth of {{max}} levels."
+msgstr ""
+
+msgid "Each block entry in “blocks” must be an object."
+msgstr ""
+
+msgid "Every block requires a lowercase alphanumeric/hyphen “id” (1–64 chars)."
+msgstr ""
+
+msgid "Duplicate block id “{{id}}”."
+msgstr ""
+
+msgid "Block “{{id}}” has an invalid “block_id” (expected namespace/name)."
+msgstr ""
+
+msgid "Patterns cannot contain core/pattern-ref or core/list blocks."
+msgstr ""
+
+msgid "Block “{{id}}” props must be an object."
+msgstr ""
+
+msgid "Block “{{id}}” meta must be an object."
+msgstr ""
+
+msgid "Block “{{id}}” children must be an array."
+msgstr ""
+
+msgid "Unknown block “{{id}}”."
+msgstr ""
+
+msgid "Block “{{id}}” is not allowed inside a Pattern."
+msgstr ""
+
+msgid "Block “{{id}}” cannot be placed at the root of a Pattern."
+msgstr ""
+
+msgid "Block “{{id}}” cannot be nested inside its parent container."
+msgstr ""
+
+msgid "Syntax error"
+msgstr ""
+
+msgid "Invalid JSON: {{message}}"
+msgstr ""
+
+msgid "Builder JSON must be an object with schema_version: 1 and a blocks array."
+msgstr ""
+
+msgid "Pattern document exceeds the maximum allowed node or byte limit."
+msgstr ""
+
+msgid "Pattern #{{id}} · v{{version}}"
+msgstr ""
+
+msgid "Admin table columns"
+msgstr ""
+
+msgid "Visual Builder"
+msgstr ""
+
+msgid "Public entries"
+msgstr ""
+
+msgid "Enable archive"
+msgstr ""
+
+msgid "Hierarchical parent-child tree"
+msgstr ""
+
+msgid "Publish immediately"
+msgstr ""
+
+msgid "Public content"
+msgstr ""
+
+msgid "Content Models / Content types"
+msgstr ""
+
+msgid "Attach field group"
+msgstr ""
+
+msgid "Patterns and internal sections do not support taxonomies."
+msgstr ""
+
+msgid "Field group"
+msgstr ""
+
+msgid "Plugin action"
+msgstr ""
+
+msgid "Plugin metabox"
+msgstr ""
+
+msgid "Core"
+msgstr ""
+
+msgid "The editor layout changed on the server ({{value1}}). Your unsaved changes are retained; reload the latest layout before saving."
+msgstr ""
+
+msgid "Moved field {{value1}} from \"{{value2}}\" to \"{{value3}}\"."
+msgstr ""
+
+msgid "Reload latest layout"
+msgstr ""
+
+msgid "No panels assigned"
+msgstr ""
+
+msgid "Live editor layout preview"
+msgstr ""
+
+msgid "2-column editor structure reflecting panel visibility and order"
+msgstr ""
+
+msgid "New subgroup title"
+msgstr ""
+
+msgid "Rename subgroup"
+msgstr ""
+
+msgid "Rename"
+msgstr ""
+
+msgid "Move subgroup {{value1}} up"
+msgstr ""
+
+msgid "Move subgroup {{value1}} down"
+msgstr ""
+
+msgid "Saved {{value1}} configuration."
+msgstr ""
+
+msgid "Discard unsaved changes and reload from server?"
+msgstr ""
+
+msgid "Remove rule"
+msgstr ""
+
+msgid "Show this field conditionally"
+msgstr ""
+
+msgid "Matches when any group passes (all rules inside a group must match)."
+msgstr ""
+
+msgid "Discard all unsaved changes to this field group?"
+msgstr ""
+
+msgid "Unsaved changes discarded."
+msgstr ""
+
+msgid "Content Models / Field groups"
+msgstr ""
+
+msgid "Expand all"
+msgstr ""
+
+msgid "Collapse all"
+msgstr ""
+
+msgid "Field jump outline"
+msgstr ""
+
+msgid "Duplicated field {{value1}}."
+msgstr ""
+
+msgid "{{count}}/64 fields"
+msgstr ""
+
+msgid "Target content types"
+msgstr ""
+
+msgid "All content types (*)"
+msgstr ""
+
+msgid "— Select taxonomy —"
+msgstr ""
+
+msgid "unavailable"
+msgstr ""
+
+msgid "Navigation menus"
+msgstr ""
+
+msgid "Theme menu slots"
+msgstr ""
+
+msgid "Contact forms"
+msgstr ""
+
+msgid "Context fields"
+msgstr ""
+
+msgid "Duplicated sub-field {{value1}}."
+msgstr ""
+
+msgid "Field label is required."
+msgstr ""
+
+msgid "Field key must be lowercase snake_case starting with a letter."
+msgstr ""
+
+msgid "Duplicate field key \"{{value1}}\"."
+msgstr ""
+
+msgid "Add at least one choice or select a dynamic options source."
+msgstr ""
+
+msgid "Select at least one target content type."
+msgstr ""
+
+msgid "Select a target taxonomy."
+msgstr ""
+
+msgid "Add at least one nested sub-field."
+msgstr ""
+
+msgid "Minimum value cannot exceed maximum value."
+msgstr ""
+
+msgid "Minimum length cannot exceed maximum length."
+msgstr ""
+
+msgid "Minimum items cannot exceed maximum items."
+msgstr ""
+
+msgid "CSS custom variable must start with -- and use letters, digits, hyphens, or underscores."
+msgstr ""
+
+msgid "Discard all unsaved changes on this options page?"
+msgstr ""
+
+msgid "Content Models / Options pages"
+msgstr ""
+
+msgid "Search options pages"
+msgstr ""
+
+msgid "Search options pages…"
+msgstr ""
+
+msgid "Filter by parent menu"
+msgstr ""
+
+msgid "All menus"
+msgstr ""
+
+msgid "No options pages match the current filter."
+msgstr ""
+
+msgid "Content Models / Taxonomies"
+msgstr ""
+
+msgid "Create grouping types, manage terms and configure applicable content types."
+msgstr ""
+
+msgid "Search taxonomies"
+msgstr ""
+
+msgid "Search taxonomies…"
+msgstr ""
+
+msgid "Built-in & Provider"
+msgstr ""
+
+msgid "No taxonomies match the current filter."
+msgstr ""
+
+msgid "Manage terms"
+msgstr ""
+
+msgid "Manage CPT overrides"
+msgstr ""
+
+msgid "Provider inactive"
+msgstr ""
+
+msgid "Top-level"
+msgstr ""
+
 msgid "14 days"
 msgstr ""
 

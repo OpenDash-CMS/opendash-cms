@@ -1,10 +1,16 @@
 import { metadataLabel } from '../../i18n/metadata.ts';
 import React, { useEffect, useId, useMemo, useState } from 'react';
 import { queryContentEntryTable } from '../../api/content.ts';
-import { STUDIO_INPUT_CLASS } from '../../builder/StudioFieldControls.tsx';
 import { AdminBadge, AdminButton } from '../../components/AdminPrimitives.tsx';
 import type { EntryTableRow } from '../../features/content/types.ts';
+import { enumLabel } from '../../i18n/enumLabels.ts';
 import { useI18n } from '../../i18n/index.tsx';
+import {
+  FIELD_CONTROL_GRID_CLASS,
+  fieldInputClass,
+  fieldMicroButtonClass,
+  useFieldVariant,
+} from '../fieldControlTheme.ts';
 import { fetchOptionsSource, resolveEntriesByIds } from '../optionsSource.ts';
 import type { DynamicSelectOption, FieldSpec, ResolvedEntrySummary } from '../types.ts';
 import { FieldLabelHeader } from './BasicControls.tsx';
@@ -18,6 +24,8 @@ export const EntryRefControl: React.FC<{
 }> = ({ field, value, locale, disabled = false, onChange, onApiError }) => {
   const { __, _x } = useI18n();
   const id = useId();
+  const variant = useFieldVariant();
+  const microBtnClass = fieldMicroButtonClass(variant);
   const isWildcard = field.target_types?.length === 1 && field.target_types[0] === '*';
   const multiple = Boolean(field.multiple);
   const maxItems = Math.max(1, Math.min(50, field.max_items ?? 50));
@@ -159,145 +167,150 @@ export const EntryRefControl: React.FC<{
   };
 
   return (
-    <div className="space-y-2" data-testid={`field-entry-ref-${field.key}`}>
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <FieldLabelHeader htmlFor={id} label={metadataLabel(field, 'label', field.label)} required={field.required} />
-        <AdminButton
-          size="sm"
-          variant="secondary"
-          disabled={disabled}
-          onClick={() => setSearchOpen(v => !v)}
-        >
-          {searchOpen ? __("Close") : _x("Choose entry", "fields.entry_ref")}
-        </AdminButton>
-      </div>
+    <div className={FIELD_CONTROL_GRID_CLASS} data-testid={`field-entry-ref-${field.key}`}>
+      <FieldLabelHeader htmlFor={id} label={metadataLabel(field, 'label', field.label)} required={field.required} />
+      <AdminButton
+        size="sm"
+        variant="secondary"
+        className="justify-self-end"
+        disabled={disabled}
+        onClick={() => setSearchOpen(v => !v)}
+      >
+        {searchOpen ? __("Close") : _x("Choose entry", "fields.entry_ref")}
+      </AdminButton>
 
-      {selectedIds.length === 0 ? (
-        <p className="text-xs italic text-zinc-400">{__("No entry selected.")}</p>
-      ) : (
-        <ul className="space-y-1">
-          {selectedIds.map((entryId, idx) => {
-            const summary = resolvedMap[entryId];
-            return (
-              <li
-                key={entryId}
-                className="flex items-center justify-between gap-2 rounded-md border border-zinc-200 bg-white px-2.5 py-1.5 text-xs"
-              >
-                <div className="min-w-0 flex-1">
-                  <span className="font-medium text-zinc-900">
-                    {summary ? summary.title : `#${entryId}`}
-                  </span>
-                  <div className="mt-0.5 flex flex-wrap items-center gap-1">
-                    {summary ? (
-                      <>
-                        <AdminBadge tone="neutral">{summary.content_type_key}</AdminBadge>
-                        <AdminBadge tone={summary.publication_status === 'published' ? 'success' : 'warning'}>
-                          {summary.publication_status}
-                        </AdminBadge>
-                        {summary.locale && <AdminBadge tone="neutral">{summary.locale}</AdminBadge>}
-                      </>
-                    ) : (
-                      <span className="text-[11px] text-zinc-400">ID #{entryId}</span>
-                    )}
+      <div className="col-span-full space-y-2">
+        {selectedIds.length === 0 ? (
+          <p className="text-xs italic text-zinc-400">{__("No entry selected.")}</p>
+        ) : (
+          <ul className="space-y-1">
+            {selectedIds.map((entryId, idx) => {
+              const summary = resolvedMap[entryId];
+              return (
+                <li
+                  key={entryId}
+                  className="flex items-center justify-between gap-2 rounded-md border border-zinc-200 bg-white px-2.5 py-1.5 text-xs"
+                >
+                  <div className="min-w-0 flex-1">
+                    <span className="font-medium text-zinc-900">
+                      {summary ? summary.title : `#${entryId}`}
+                    </span>
+                    <div className="mt-0.5 flex flex-wrap items-center gap-1">
+                      {summary ? (
+                        <>
+                          <AdminBadge tone="neutral">{summary.content_type_key}</AdminBadge>
+                          <AdminBadge tone={summary.publication_status === 'published' ? 'success' : 'warning'}>
+                            {enumLabel(summary.publication_status)}
+                          </AdminBadge>
+                          {summary.locale && <AdminBadge tone="neutral">{summary.locale}</AdminBadge>}
+                        </>
+                      ) : (
+                        <span className="text-[11px] text-zinc-400">ID #{entryId}</span>
+                      )}
+                    </div>
                   </div>
-                </div>
-                <div className="flex items-center gap-1">
-                  {multiple && (
-                    <>
-                      <button
-                        type="button"
-                        disabled={disabled || idx === 0}
-                        aria-label={_x("Move up", "fields.common")}
-                        onClick={() => moveEntry(idx, -1)}
-                        className="rounded px-1 text-zinc-600 hover:bg-zinc-100 disabled:opacity-35"
-                      >
-                        ↑
-                      </button>
-                      <button
-                        type="button"
-                        disabled={disabled || idx === selectedIds.length - 1}
-                        aria-label={_x("Move down", "fields.common")}
-                        onClick={() => moveEntry(idx, 1)}
-                        className="rounded px-1 text-zinc-600 hover:bg-zinc-100 disabled:opacity-35"
-                      >
-                        ↓
-                      </button>
-                    </>
-                  )}
-                  <button
-                    type="button"
-                    disabled={disabled}
-                    aria-label={__("Remove")}
-                    onClick={() => removeEntry(entryId)}
-                    className="rounded px-1 text-rose-600 hover:bg-rose-50 disabled:opacity-35"
-                  >
-                    ✕
-                  </button>
-                </div>
-              </li>
-            );
-          })}
-        </ul>
-      )}
-
-      {searchOpen && (
-        <div className="space-y-2 rounded-lg border border-zinc-200 bg-zinc-50/80 p-2.5">
-          <div className="flex flex-wrap items-center gap-2">
-            {cptOptions.length > 1 && (
-              <select
-                aria-label={__("Content type")}
-                disabled={disabled}
-                value={activeCpt}
-                onChange={e => setActiveCpt(e.target.value)}
-                className="h-7 rounded border border-zinc-300 bg-white px-2 text-xs text-zinc-900"
-              >
-                {cptOptions.map(opt => (
-                  <option key={opt.value} value={opt.value}>
-                    {metadataLabel(opt, 'label', opt.label)}
-                  </option>
-                ))}
-              </select>
-            )}
-            <input
-              id={id}
-              type="search"
-              value={query}
-              disabled={disabled}
-              placeholder={__("Search by title…")}
-              onChange={e => setQuery(e.target.value)}
-              className={`${STUDIO_INPUT_CLASS} flex-1`}
-            />
-          </div>
-
-          {searching ? (
-            <p className="text-xs text-zinc-500">{__("Loading…")}</p>
-          ) : searchRows.length === 0 ? (
-            <p className="text-xs italic text-zinc-400">{__("No matching entries found.")}</p>
-          ) : (
-            <ul className="max-h-48 space-y-1 overflow-y-auto">
-              {searchRows.map(row => {
-                const picked = selectedIds.includes(row.id);
-                const limitHit = multiple && selectedIds.length >= maxItems && !picked;
-                return (
-                  <li key={row.id}>
+                  <div className="flex items-center gap-1">
+                    {multiple && (
+                      <>
+                        <button
+                          type="button"
+                          disabled={disabled || idx === 0}
+                          aria-label={_x("Move up", "fields.common")}
+                          onClick={() => moveEntry(idx, -1)}
+                          className={microBtnClass}
+                        >
+                          ↑
+                        </button>
+                        <button
+                          type="button"
+                          disabled={disabled || idx === selectedIds.length - 1}
+                          aria-label={_x("Move down", "fields.common")}
+                          onClick={() => moveEntry(idx, 1)}
+                          className={microBtnClass}
+                        >
+                          ↓
+                        </button>
+                      </>
+                    )}
                     <button
                       type="button"
-                      disabled={disabled || picked || limitHit}
-                      onClick={() => addEntry(row)}
-                      className="flex w-full items-center justify-between gap-2 rounded border border-zinc-200 bg-white px-2.5 py-1.5 text-left text-xs hover:bg-sky-50 disabled:opacity-50"
+                      disabled={disabled}
+                      aria-label={__("Remove")}
+                      onClick={() => removeEntry(entryId)}
+                      className={`${microBtnClass} text-rose-600 hover:bg-rose-50 hover:text-rose-700`}
                     >
-                      <span className="truncate font-medium text-zinc-800">{metadataLabel(row, 'title', row.title)}</span>
-                      <span className="shrink-0 font-mono text-[10px] text-zinc-500">
-                        {picked ? __("Selected") : `#${row.id} · ${row.publication_status}`}
-                      </span>
+                      ✕
                     </button>
-                  </li>
-                );
-              })}
-            </ul>
-          )}
-        </div>
-      )}
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+
+        {searchOpen && (
+          <div className="space-y-2 rounded-lg border border-zinc-200 bg-zinc-50/80 p-2.5">
+            <div className="flex flex-wrap items-center gap-2">
+              {cptOptions.length > 1 && (
+                <select
+                  aria-label={__("Content type")}
+                  disabled={disabled}
+                  value={activeCpt}
+                  onChange={e => setActiveCpt(e.target.value)}
+                  className={
+                    variant === 'admin'
+                      ? 'h-9 rounded-md border border-zinc-300 bg-white px-2.5 text-sm text-zinc-900 focus-visible:outline-2 focus-visible:outline-od-accent'
+                      : 'h-8 rounded border border-zinc-300 bg-white px-2 text-xs text-zinc-900 focus-visible:outline-2 focus-visible:outline-od-accent'
+                  }
+                >
+                  {cptOptions.map(opt => (
+                    <option key={opt.value} value={opt.value}>
+                      {metadataLabel(opt, 'label', opt.label)}
+                    </option>
+                  ))}
+                </select>
+              )}
+              <input
+                id={id}
+                type="search"
+                value={query}
+                disabled={disabled}
+                placeholder={__("Search by title…")}
+                onChange={e => setQuery(e.target.value)}
+                className={`${fieldInputClass(variant)} flex-1`}
+              />
+            </div>
+
+            {searching ? (
+              <p className="text-xs text-zinc-500">{__("Loading…")}</p>
+            ) : searchRows.length === 0 ? (
+              <p className="text-xs italic text-zinc-400">{__("No matching entries found.")}</p>
+            ) : (
+              <ul className="max-h-48 space-y-1 overflow-y-auto">
+                {searchRows.map(row => {
+                  const picked = selectedIds.includes(row.id);
+                  const limitHit = multiple && selectedIds.length >= maxItems && !picked;
+                  return (
+                    <li key={row.id}>
+                      <button
+                        type="button"
+                        disabled={disabled || picked || limitHit}
+                        onClick={() => addEntry(row)}
+                        className="flex w-full items-center justify-between gap-2 rounded border border-zinc-200 bg-white px-2.5 py-1.5 text-left text-xs hover:bg-od-accent-soft disabled:opacity-50"
+                      >
+                        <span className="truncate font-medium text-zinc-800">{metadataLabel(row, 'title', row.title)}</span>
+                        <span className="shrink-0 font-mono text-[10px] text-zinc-500">
+                          {picked ? __("Selected") : `#${row.id} · ${enumLabel(row.publication_status)}`}
+                        </span>
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          </div>
+        )}
+      </div>
     </div>
   );
 };

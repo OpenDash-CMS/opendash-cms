@@ -666,12 +666,9 @@ const AppContent: React.FC = () => {
             />
           : <ThemesPanel
               mode={route.view === 'themes' && route.sub === 'install' ? 'install' : 'list'}
-              csrfToken={csrfToken}
-              onApiError={handleApiError}
-              devTheme={devTheme}
-              themeRevision={themeRevision}
-              onInstalled={() => setThemeRevision(value => value + 1)}
-              onActivated={() => setThemeRevision(value => value + 1)}
+              csrfToken={csrfToken} devTheme={devTheme} themeRevision={themeRevision} onApiError={handleApiError}
+              onInstalled={() => setThemeRevision(v => v + 1)} onActivated={() => setThemeRevision(v => v + 1)}
+              onBlueprintApplied={() => { setThemeRevision(v => v + 1); void Promise.all([loadCptTypes(), loadLocales(), loadPluginPages()]); }}
             />
       }
       libraryContent={<TemplateLibraryPage key={`${siteInstanceId}:${user?.id ?? 'none'}:${user?.role ?? 'none'}`}
@@ -843,7 +840,7 @@ const AppContent: React.FC = () => {
       })}
       patternsContent={
         <PatternsPage key={siteInstanceId}
-          route={route} user={user} csrfToken={csrfToken} onApiError={handleApiError}
+          route={route} user={user} csrfToken={csrfToken} themeRevision={themeRevision} onApiError={handleApiError}
           onDirtyChange={markPatternsDirty} onNavigateHash={navigateHash} />
       }
       mediaContent={<MediaRoute user={user} csrfToken={csrfToken} onApiError={handleApiError} />}

@@ -1,6 +1,8 @@
 import { metadataLabel } from '../../i18n/metadata.ts';
 import React from 'react';
-import { AdminAlert, AdminBadge, AdminButton } from '../../components/AdminPrimitives.tsx';
+import { AdminAlert, AdminBadge, AdminButton, AdminEmptyState, AdminSubPanel } from '../../components/AdminPrimitives.tsx';
+import { useSiteTimezone } from '../../fields/useSiteTimezone.ts';
+import { formatSiteDateTime } from '../../i18n/format.ts';
 import { __, useI18n } from '../../i18n/index.tsx';
 import type { EntryTableResult, EntryTableRow } from './types.ts';
 interface ContentTypeRetainedTrashPanelProps {
@@ -31,10 +33,12 @@ export const ContentTypeRetainedTrashPanel: React.FC<ContentTypeRetainedTrashPan
   onPurgeRow,
 }) => {
   useI18n();
+  const siteTimezone = useSiteTimezone();
 
   return (
-    <section
-      className="mt-4 rounded-xl border border-amber-200 bg-white p-5 space-y-3"
+    <AdminSubPanel
+      as="section"
+      className="mt-4 space-y-3 border-amber-200"
       data-testid="retained-trash-maintenance"
       aria-label={__("Retained Trash Maintenance")}
     >
@@ -82,15 +86,15 @@ export const ContentTypeRetainedTrashPanel: React.FC<ContentTypeRetainedTrashPan
       )}
 
       {!retainedTrashLoading && retainedTrash?.key === activeKey && retainedTrash.data.items.length === 0 && !retainedTrashError && (
-        <p className="rounded-lg border border-dashed border-zinc-200 p-4 text-xs text-zinc-500">
+        <AdminEmptyState>
           {__("No retained Trash entries for this content type.")}
-        </p>
+        </AdminEmptyState>
       )}
 
       {retainedTrash?.key === activeKey && retainedTrash.data.items.length > 0 && (
         <div className="space-y-3">
-          <div className="overflow-x-auto rounded-lg border border-zinc-200">
-            <table className="w-full table-auto text-left text-xs">
+          <div className="overflow-x-auto rounded-lg border border-zinc-200 bg-white">
+            <table className="w-full min-w-[640px] table-auto text-left text-xs">
               <thead className="border-b border-zinc-200 bg-zinc-50 text-[11px] font-semibold uppercase tracking-wider text-zinc-600">
                 <tr>
                   <th className="px-3 py-2">{__("Title")}</th>
@@ -114,7 +118,7 @@ export const ContentTypeRetainedTrashPanel: React.FC<ContentTypeRetainedTrashPan
                       </AdminBadge>
                     </td>
                     <td className="px-3 py-2 font-mono text-zinc-600">
-                      {row.trashed_at ? `${row.trashed_at.slice(0, 16)} UTC` : '—'}
+                      {row.trashed_at ? formatSiteDateTime(row.trashed_at, siteTimezone) : '—'}
                     </td>
                     <td className="px-3 py-2 text-right">
                       <AdminButton
@@ -159,6 +163,6 @@ export const ContentTypeRetainedTrashPanel: React.FC<ContentTypeRetainedTrashPan
           )}
         </div>
       )}
-    </section>
+    </AdminSubPanel>
   );
 };

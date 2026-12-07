@@ -1,6 +1,8 @@
 import { useI18n } from '../../i18n/index.tsx';
-import type { SpacingValue } from '../../fields/types.ts';
+import type { ResponsiveDotInfo, SpacingValue } from '../../fields/types.ts';
 import type { BoxSpacing } from '../document.ts';
+
+export type { ResponsiveDotInfo };
 
 export const STUDIO_INPUT_CLASS =
   'h-8 w-full rounded-md border border-zinc-300 bg-white px-2.5 text-xs text-zinc-900 ' +
@@ -56,14 +58,6 @@ export function formatSpacingSummary(
   if (t === r && r === b && b === l) return `${t}px`;
   if (t === b && l === r) return `${t}px ${r}px`;
   return `${t}px ${r}px ${b}px ${l}px`;
-}
-
-export interface ResponsiveDotInfo {
-  differs: boolean;
-  summary: string;
-  viewport: 'desktop' | 'tablet' | 'mobile';
-  onReset: () => void;
-  testId?: string;
 }
 
 export function ResponsiveDot({ info }: { info?: ResponsiveDotInfo }) {

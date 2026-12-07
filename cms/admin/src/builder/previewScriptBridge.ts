@@ -4,30 +4,57 @@ export interface CollectedTrustedScripts {
   externalUrls: string[];
   inlineScripts: Array<{ code: string; sha256Base64: string }>;
   scriptSrcTokens: string[];
+  usesTailwindRuntime: boolean;
+  tailwindRuntimeUrl: string | null;
 }
 
-function isTrustedScriptSrc(rawSrc: string, origin: string): string | null {
+export interface CollectPreviewScriptsOptions {
+  allowBlocksRuntime?: boolean;
+}
+
+function isSameOriginUrl(candidateUrl: string, baseOrigin: string): boolean {
+  if (!baseOrigin) return false;
+  try {
+    const parsed = new URL(candidateUrl, baseOrigin);
+    if (typeof (globalThis as { Origin?: { from?: unknown } }).Origin?.from === 'function') {
+      const OriginApi = (globalThis as unknown as {
+        Origin: { from: (value: string) => { isSameOrigin: (other: unknown) => boolean } };
+      }).Origin;
+      return OriginApi.from(parsed.toString()).isSameOrigin(OriginApi.from(baseOrigin));
+    }
+    return parsed.origin !== 'null' && parsed.origin === new URL(baseOrigin).origin;
+  } catch {
+    return false;
+  }
+}
+
+function matchTrustedAssetUrl(
+  rawSrc: string,
+  origin: string,
+): { url: string; kind: 'blocks' | 'tailwind-runtime' | 'extra' } | null {
   const trimmed = rawSrc.trim();
   if (!trimmed) return null;
-  if (
-    /^\/assets\/opendash-blocks\.js(?:\?[^#]*)?$/.test(trimmed) ||
-    /^\/assets\/opendash-tailwind-runtime\.js(?:\?[^#]*)?$/.test(trimmed)
-  ) {
-    return origin ? `${origin}${trimmed}` : trimmed;
+  if (/^\/assets\/opendash-blocks\.js(?:\?[^#]*)?$/.test(trimmed)) {
+    return { url: origin ? `${origin}${trimmed}` : trimmed, kind: 'blocks' };
+  }
+  if (/^\/assets\/opendash-tailwind-runtime\.js(?:\?[^#]*)?$/.test(trimmed)) {
+    return { url: origin ? `${origin}${trimmed}` : trimmed, kind: 'tailwind-runtime' };
   }
   if (TRUSTED_PATH_PREFIXES.some(prefix => trimmed.startsWith(prefix))) {
-    return origin ? `${origin}${trimmed}` : trimmed;
+    return { url: origin ? `${origin}${trimmed}` : trimmed, kind: 'extra' };
   }
   if (!origin) return null;
   try {
     const parsed = new URL(trimmed, origin);
-    if (parsed.origin !== origin) return null;
-    if (
-      parsed.pathname === "/assets/opendash-blocks.js" ||
-      parsed.pathname === "/assets/opendash-tailwind-runtime.js" ||
-      TRUSTED_PATH_PREFIXES.some(prefix => parsed.pathname.startsWith(prefix))
-    ) {
-      return parsed.toString();
+    if (!isSameOriginUrl(parsed.toString(), origin)) return null;
+    if (parsed.pathname === '/assets/opendash-blocks.js') {
+      return { url: parsed.toString(), kind: 'blocks' };
+    }
+    if (parsed.pathname === '/assets/opendash-tailwind-runtime.js') {
+      return { url: parsed.toString(), kind: 'tailwind-runtime' };
+    }
+    if (TRUSTED_PATH_PREFIXES.some(prefix => parsed.pathname.startsWith(prefix))) {
+      return { url: parsed.toString(), kind: 'extra' };
     }
   } catch {
     return null;
@@ -35,47 +62,42 @@ function isTrustedScriptSrc(rawSrc: string, origin: string): string | null {
   return null;
 }
 
-async function sha256Base64(text: string): Promise<string> {
-  const bytes = new TextEncoder().encode(text);
-  const digest = await globalThis.crypto.subtle.digest('SHA-256', bytes);
-  const arr = new Uint8Array(digest);
-  let bin = '';
-  for (let i = 0; i < arr.length; i += 1) {
-    bin += String.fromCharCode(arr[i]);
-  }
-  return btoa(bin);
-}
-
 export async function collectAndStripPreviewScripts(
   parsed: Document,
   resolvedOrigin: string,
+  options: CollectPreviewScriptsOptions = {},
 ): Promise<CollectedTrustedScripts> {
+  const allowBlocksRuntime = options.allowBlocksRuntime !== false;
   const externalUrls: string[] = [];
   const inlineScripts: Array<{ code: string; sha256Base64: string }> = [];
   const scriptSrcTokens: string[] = [];
+  let usesTailwindRuntime = false;
+  let tailwindRuntimeUrl: string | null = null;
 
   const nodes = Array.from(parsed.querySelectorAll('script'));
   for (const node of nodes) {
     const src = node.getAttribute('src');
     node.removeAttribute('nonce');
     if (src !== null) {
-      const trusted = isTrustedScriptSrc(src, resolvedOrigin);
+      const matched = matchTrustedAssetUrl(src, resolvedOrigin);
       node.remove();
-      if (trusted && !externalUrls.includes(trusted)) {
-        externalUrls.push(trusted);
+      if (!matched) continue;
+      if (matched.kind === 'tailwind-runtime') {
+        usesTailwindRuntime = true;
+        if (!tailwindRuntimeUrl) {
+          tailwindRuntimeUrl = matched.url;
+        }
+        continue;
+      }
+      if (matched.kind === 'blocks' && !allowBlocksRuntime) {
+        continue;
+      }
+      if (!externalUrls.includes(matched.url)) {
+        externalUrls.push(matched.url);
       }
       continue;
     }
-    const code = node.textContent ?? '';
     node.remove();
-    if (false && code.trim().length > 0 && globalThis.crypto?.subtle) {
-      const hash = await sha256Base64(code);
-      inlineScripts.push({ code, sha256Base64: hash });
-      const token = `'sha256-${hash}'`;
-      if (!scriptSrcTokens.includes(token)) {
-        scriptSrcTokens.push(token);
-      }
-    }
   }
 
   for (const url of externalUrls) {
@@ -84,7 +106,13 @@ export async function collectAndStripPreviewScripts(
     }
   }
 
-  return { externalUrls, inlineScripts, scriptSrcTokens };
+  return {
+    externalUrls,
+    inlineScripts,
+    scriptSrcTokens,
+    usesTailwindRuntime,
+    tailwindRuntimeUrl,
+  };
 }
 
 export function appendCollectedPreviewScripts(

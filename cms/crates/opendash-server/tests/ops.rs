@@ -16,6 +16,8 @@ mod backup_restore_e2e;
 mod blueprint_apply;
 #[path = "ops/blueprint_offline_seeding_v2.rs"]
 mod blueprint_offline_seeding_v2;
+#[path = "ops/blueprint_zip_import.rs"]
+mod blueprint_zip_import;
 #[path = "ops/cli_dev_test.rs"]
 mod cli_dev_test;
 #[path = "ops/cli_setup_test.rs"]

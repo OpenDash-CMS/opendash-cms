@@ -223,6 +223,7 @@ export function buildMenuTree(
         { label: __("Installed themes"), hash: '#/appearance/themes' },
         { label: __("Install theme"), hash: '#/appearance/themes/install' },
         { label: __("Theme code editor"), hash: '#/appearance/themes/editor' },
+        { label: __("Template library"), hash: '#/appearance/library' },
       ],
     },
     {
@@ -258,8 +259,8 @@ export function buildMenuTree(
       children: [
         { label: __("All patterns"), hash: '#/patterns' },
         { label: __("Add pattern"), hash: '#/patterns/new' },
+        { label: __("Theme patterns"), hash: '#/patterns/theme' },
         { label: __("Cloud library"), hash: '#/patterns/cloud' },
-        { label: __("Template library"), hash: '#/appearance/library' },
       ],
     },
     {
@@ -377,7 +378,7 @@ export function getAdminSubLabel(
   _x: (s: string, ctx: string) => string,
 ): string | undefined {
   const map: Record<string, string> = {
-    list: __("List"), new: __("Add new"), edit: _x("Edit", "shell.edit"), library: __("Library"), cloud: __("Cloud library"),
+    list: __("List"), new: __("Add new"), edit: _x("Edit", "shell.edit"), library: __("Library"), theme: __("Theme patterns"), cloud: __("Cloud library"),
     general: __("General"), multilingual: __("Multilingual"), reading: __("Homepage & posts"),
     permalinks: __("Permalinks"), seo: __("SEO"), forms: __("Contact"), inbox: __("Contact"),
     contact: __("Contact"), smtp: __("Email notifications"), api: __("API & MCP"), 'content-types': __("Content types"),

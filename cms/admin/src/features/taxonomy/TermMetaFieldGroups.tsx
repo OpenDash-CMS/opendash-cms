@@ -1,7 +1,7 @@
 import { metadataLabel } from '../../i18n/metadata.ts';
 import React, { useMemo, useState } from 'react';
 import type { EffectiveTermEditorConfig } from '../../api/taxonomy.ts';
-import { AdminButton } from '../../components/AdminPrimitives.tsx';
+import { AdminButton, AdminSubPanel } from '../../components/AdminPrimitives.tsx';
 import { isUiOnlyFieldType } from '../../fields/helpers.ts';
 import { UnifiedFieldForm } from '../../fields/UnifiedFieldForm.tsx';
 import { __ } from '../../i18n/index.tsx';
@@ -9,6 +9,7 @@ export interface TermMetaFieldGroupsProps {
   config: EffectiveTermEditorConfig;
   values: Record<string, unknown>;
   savedValues?: Record<string, unknown>;
+  fieldErrors?: Record<string, string>;
   disabled: boolean;
   csrfToken: string | null;
   locale: string | null;
@@ -21,6 +22,7 @@ export const TermMetaFieldGroups: React.FC<TermMetaFieldGroupsProps> = ({
   config,
   values,
   savedValues,
+  fieldErrors,
   disabled,
   csrfToken,
   locale,
@@ -51,16 +53,9 @@ export const TermMetaFieldGroups: React.FC<TermMetaFieldGroupsProps> = ({
       {sortedGroups.map(grp => {
         const isCollapsed = grp.presentation.collapsible && Boolean(collapsed[grp.group_id]);
         const readOnlySet = new Set(grp.read_only_keys);
-        const containerClass = grp.presentation.style === 'seamless'
-          ? 'm-0 min-w-0 border-0 p-0 space-y-3 py-1'
-          : 'm-0 min-w-0 space-y-3 rounded-lg border border-zinc-200 bg-white p-4';
-
-        return (
-          <fieldset
-            key={grp.group_id}
-            className={containerClass}
-            data-term-group={grp.group_id}
-          >
+        const isSeamless = grp.presentation.style === 'seamless';
+        const header = (
+          <>
             <legend className="sr-only">{metadataLabel(grp, 'title', grp.title)}</legend>
             <div className="flex flex-wrap items-start justify-between gap-2">
               <div>
@@ -85,9 +80,11 @@ export const TermMetaFieldGroups: React.FC<TermMetaFieldGroupsProps> = ({
               <UnifiedFieldForm
                 context="term"
                 layoutMode="grid"
+                labelPlacement={grp.presentation.label_placement}
                 fields={grp.fields}
                 values={values}
                 savedValues={savedValues}
+                fieldErrors={fieldErrors}
                 readOnlyKeys={readOnlySet}
                 disabled={disabled}
                 csrfToken={csrfToken}
@@ -106,7 +103,26 @@ export const TermMetaFieldGroups: React.FC<TermMetaFieldGroupsProps> = ({
                 onApiError={onApiError}
               />
             )}
+          </>
+        );
+
+        return isSeamless ? (
+          <fieldset
+            key={grp.group_id}
+            className="m-0 min-w-0 space-y-3 border-0 p-0 py-1"
+            data-term-group={grp.group_id}
+          >
+            {header}
           </fieldset>
+        ) : (
+          <AdminSubPanel
+            as="fieldset"
+            key={grp.group_id}
+            className="space-y-3"
+            data-term-group={grp.group_id}
+          >
+            {header}
+          </AdminSubPanel>
         );
       })}
     </div>
