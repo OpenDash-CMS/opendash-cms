@@ -74,7 +74,7 @@ pub enum PanelKind {
         render_route_path: Option<String>,
         #[serde(default, skip_serializing_if = "Option::is_none")]
         save_action_id: Option<String>,
-        #[serde(default, skip_serializing_if = "Vec::is_empty")]
+        #[serde(default)]
         fields: Vec<MetaboxFieldDecl>,
         #[serde(default, skip_serializing_if = "Option::is_none")]
         height: Option<u32>,
@@ -221,5 +221,32 @@ impl LayoutValidationError {
             code,
             message: format!("{code}: {}", message.into()),
         }
+    }
+}
+
+#[cfg(test)]
+mod layout_types_tests {
+    use super::PanelKind;
+
+    #[test]
+    fn plugin_metabox_serializes_empty_fields_and_deserializes_omitted_fields() {
+        let metabox = PanelKind::PluginMetabox {
+            plugin_id: "opendash-hub".to_owned(),
+            render_route_path: Some("/api/p/opendash-hub/metabox".to_owned()),
+            save_action_id: None,
+            fields: Vec::new(),
+            height: Some(260),
+            editable: true,
+        };
+        let encoded = serde_json::to_value(&metabox).expect("serialize PanelKind::PluginMetabox");
+        assert_eq!(encoded.get("fields"), Some(&serde_json::json!([])));
+
+        let decoded: PanelKind = serde_json::from_value(serde_json::json!({
+            "kind": "plugin_metabox",
+            "plugin_id": "opendash-hub",
+            "editable": true
+        }))
+        .expect("deserialize omitted fields");
+        assert!(matches!(decoded, PanelKind::PluginMetabox { fields, .. } if fields.is_empty()));
     }
 }

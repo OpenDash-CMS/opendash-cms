@@ -258,6 +258,17 @@ pub fn env_hub_webhook_secret() -> Option<String> {
         .filter(|s| !s.is_empty())
 }
 
+pub fn env_hub_github_auto_sync_enabled() -> bool {
+    !std::env::var("OPENDASH_HUB_AUTO_SYNC")
+        .ok()
+        .is_some_and(|v| {
+            matches!(
+                v.trim().to_ascii_lowercase().as_str(),
+                "0" | "false" | "no" | "off"
+            )
+        })
+}
+
 pub fn is_loopback_http_origin(canon: &str) -> bool {
     let Ok(parsed) = url::Url::parse(canon) else {
         return false;

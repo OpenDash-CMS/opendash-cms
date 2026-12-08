@@ -69,7 +69,9 @@ async fn run_worker_cycle(state: &AppState) {
     }
     let run_mutex = hub_sync_run_mutex(state.coordinator.paths().site_root());
     let _run_guard = run_mutex.lock().await;
-    let _ = sync_hub_github_entries(state, false).await;
+    if crate::config::env_hub_github_auto_sync_enabled() {
+        let _ = sync_hub_github_entries(state, false).await;
+    }
     let _ = sync_cloud_feed_from_db(state).await;
     let _ = maybe_auto_sign_updates_feed(state, false).await;
 }

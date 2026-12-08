@@ -499,7 +499,7 @@ export const PanelRegionRenderer: React.FC<PanelRegionRendererProps> = ({
       return <PluginMetaboxPanel key={`metabox-${entryId ?? 'new'}-${discardEpoch}`}
         panelId={proj.panel.panel_id} pluginId={kind.plugin_id}
         title={metadataLabel(proj.panel, 'title', proj.panel.title)}
-        renderRoutePath={kind.render_route_path} fields={kind.fields} height={kind.height} editable={kind.editable}
+        renderRoutePath={kind.render_route_path} fields={kind.fields ?? []} height={kind.height} editable={kind.editable}
         typeKey={config.type_key} entryId={entryId} values={metaboxValues[proj.panel.panel_id] ?? {}}
         error={metaboxErrors[proj.panel.panel_id]} registry={metaboxRegistry}
         onValuesChange={(pid, next) => onMetaboxValuesChange?.(pid, next)} onMarkDirty={() => onMetaboxDirty?.()} />;

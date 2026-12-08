@@ -1,11 +1,11 @@
 # Website Repo Extraction (`opendashcms-website`), `opendash-hub` Plugin V4 & GitHub-Backed CPT Static Feed Sync — Feature Verification
 
 - **Date:** 2026-12-08
-- **Author / Implementer:** Orion (`feat/hub-github-cpt-and-website-repo`)
-- **Status:** Implemented (Feature PR verification complete on `feat/hub-github-cpt-and-website-repo` and `opendashcms-website`; awaiting Owner merge approval at Gate 2)
-- **Baseline:** `origin/main@bd2f072f9` (`origin/main` merged via `76912d92a`)
-- **Checkpoints on Branch:** Design `7094ca7a5`, S02 `43fd6c9fe`, S03 `f0a48f1d9`, S04 `39eaa352c`, `origin/main` merge `76912d92a`, plus S05 completion & verification commit.
-- **Standalone Website Repo:** `repos/opendashcms-website` at `main@7293b79` (local Git repository; no remote configured yet).
+- **Author / Implementer:** Orion (`PR #737` `feat/hub-github-cpt-and-website-repo` -> `main@c01404df2`, `PR #739` `feat/hub-monorepo-library-sync`)
+- **Status:** Implemented (PR #737 merged into `main@c01404df2`; PR #739 S06 + metabox/activity-log fixes approved by Owner for Gate 2 merge on top of `origin/main@4a2f0a87`)
+- **Baseline:** `origin/main@bd2f072f9` (PR #737), then `origin/main@4a2f0a87` (PR #739 post-sync)
+- **Checkpoints on Branch:** Design `7094ca7a5`, S02 `43fd6c9fe`, S03 `f0a48f1d9`, S04 `39eaa352c`, `origin/main` merge `76912d92a`, S05 merge `c01404df2` (`PR #737`); follow-up S06 `6b96c481`, `PluginMetaboxPanel`/`record_hub_activity` fixes `2f8254ca` & `f4711b16` (`PR #739`).
+- **Standalone Website Repo:** `OpenDash-CMS/opendashcms-website` at `main@77f6e01` (`110` Cloud Templates / `12` Themes / `2` Schema-4 JS Plugins / `3` Core Releases) + `OpenDash-CMS/opendash-templates` at `main@6e30f49`.
 - **Environment:** macOS (`Darwin`), Python 3.13 (`/Users/thientran/.local/bin/python3` & `.venv-e2e/bin/python`), `opendash` dev binary built via `cargo build --manifest-path cms/Cargo.toml --locked -p opendash-server --bin opendash` (`188,797,136` bytes), headless Chrome via Playwright.
 - **Related Docs:** [Design Spec](../designs/hub-github-cpt-and-website-repo.md) · [Design Sitemap](../designs/SITEMAP.md) · [M8 Writer & Recovery Inventory](../contracts/M8_WRITER_INVENTORY.md) · [Plugin ABI](../contracts/PLUGIN_ABI.md)
 
@@ -50,4 +50,15 @@
 ## Not Run / Deferred Scope
 
 - **Tier 2 (`--release`) Batch Suite:** `python3 cms/scripts/run-tests.py --group all --release` — **NOT RUN** in this feature verification (deferred to the next release batch per EGM 3-tier policy).
-- **External GitHub Remote & Production Cutover:** Creating/pushing the remote GitHub repository for `opendashcms-website` and provisioning `OPENDASH_HUB_SIGNING_KEY_FILE` outside `SitePaths` on live `opendashcms.com` remain Owner deployment steps after Gate 2 merge.
+- **External GitHub Remote & Production Cutover:** Creating/pushing the remote GitHub repository for `opendashcms-website` (completed at `OpenDash-CMS/opendashcms-website` `main@77f6e01`) and provisioning `OPENDASH_HUB_SIGNING_KEY_FILE` outside `SitePaths` on live `opendashcms.com` remain Owner deployment steps.
+
+---
+
+## Slice S06 & PR #739 Follow-Up Verification
+
+1. **Delivered in `feat/hub-monorepo-library-sync` ([PR #739](https://github.com/OpenDash-CMS/opendash-cms/pull/739)):**
+   - **Monorepo Hub Sync (`S06`, `6b96c481`):** Slashed-archive `cloud_template` slicing by `slug` for `library/` monorepos (`> 256` files without root `item.json`) in `github_fetch.rs` & `cloud_import.rs`, per-cycle `CycleArchiveCache` in `github_sync.rs`, `OPENDASH_HUB_AUTO_SYNC` worker toggle (`config.rs`, `hub/worker.rs`), scoped `refs/heads/<branch>` + `<slug|package_id>-v` / `@` GitHub webhooks (`webhook.rs`, `github_events.rs`), and end-to-end integration test `monorepo_library_slug_slicing_dedup_cache_and_scoped_webhooks` in [hub_monorepo_sync.rs](../../cms/crates/opendash-server/tests/ops/hub_monorepo_sync.rs).
+   - **CPT Edit White-Screen & `activity_logs` Fixes (`2f8254ca`, `f4711b16`):** Removed `skip_serializing_if = "Vec::is_empty"` on `PanelKind::PluginMetabox::fields` in [layout_types.rs](../../cms/crates/opendash-core/src/content/editor_projection/layout_types.rs) (with unit test `plugin_metabox_serializes_empty_fields_and_deserializes_omitted_fields`), added defensive `fields?:` / `fields = []` fallbacks in [types.ts](../../cms/admin/src/features/content/types.ts), [PluginMetaboxPanel.tsx](../../cms/admin/src/features/editor/PluginMetaboxPanel.tsx) & [PanelRegionRenderer.tsx](../../cms/admin/src/features/editor/PanelRegionRenderer.tsx), and updated `record_hub_activity` in [state_and_counts.rs](../../cms/crates/opendash-engine/src/storage/hub/state_and_counts.rs) to emit `channel = "admin_ui"`, `category = "system"`, `outcome = "ok"` matching `activity_logs` SQLite `CHECK` constraints.
+2. **Post-`origin/main` (`4a2f0a87`) Sync & Sibling Repo Checks:**
+   - Post-merge re-verification on merged tree (`origin/main@4a2f0a87` + `f4711b16`): `npm --prefix cms/admin run typecheck && npm --prefix cms/admin run build` (**PASS**, `454` modules in `7.65s`), `check-tier1-fast.py` (**PASS**, `14/14` in `14.02s`), `run-tests.py --check` (**PASS**), `cargo test --manifest-path cms/Cargo.toml --locked -p opendash-core editor_projection` (**PASS**, `1/1` in `0.01s`), `cargo test --manifest-path cms/Cargo.toml --locked -p opendash-server --test ops hub` (**PASS**, `5/5` in `24.05s`).
+   - Standalone `opendashcms-website` (`main@77f6e01`) + `opendash-templates` (`main@6e30f49`): `124/124` entries synced live from GitHub (`110` templates, `12` themes, `2` Schema-4 JS plugins, `0` errors), `test_website_runner.py` (`6/6`), `website_e2e.py` (`22` surfaces x 4 viewports + CPT edit/metabox checks), and live Playwright sweep across `40` desktop public + `7` mobile public + `66` Admin routes (including `#/cpt/theme_package/124/edit`) **PASS** (`0` issues).

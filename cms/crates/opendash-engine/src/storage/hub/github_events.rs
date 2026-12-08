@@ -70,11 +70,40 @@ pub async fn record_hub_sync_failure(
     Ok(true)
 }
 
+struct RepoEntry {
+    id: i64,
+    version: i64,
+    slug: String,
+    values: BTreeMap<String, Value>,
+}
+
+fn matches_package_tag_prefix(entry: &RepoEntry, tag_lower: &str) -> bool {
+    let mut keys = Vec::with_capacity(2);
+    let slug_low = entry.slug.trim().to_ascii_lowercase();
+    if !slug_low.is_empty() {
+        keys.push(slug_low);
+    }
+    if let Some(pkg_id) = entry
+        .values
+        .get("package_id")
+        .and_then(Value::as_str)
+        .map(|s| s.trim().to_ascii_lowercase())
+        .filter(|s| !s.is_empty())
+        && !keys.contains(&pkg_id)
+    {
+        keys.push(pkg_id);
+    }
+    keys.iter().any(|k| {
+        tag_lower.starts_with(&format!("{k}-v")) || tag_lower.starts_with(&format!("{k}@"))
+    })
+}
+
 pub async fn apply_github_webhook_event(
     db: &SqlitePool,
     repo_full_name_or_url: &str,
     tag_ref: &str,
     release_zip_url_opt: Option<&str>,
+    is_branch_push: bool,
     peer_ip: Option<&str>,
     event_name: &str,
 ) -> ApiResult<usize> {
@@ -102,10 +131,10 @@ pub async fn apply_github_webhook_event(
     .fetch_all(&mut *tx)
     .await?;
 
-    let mut matched = BTreeSet::new();
+    let mut repo_entries = Vec::new();
     for row in rows {
         let values_json: String = row.get("values_json");
-        let Ok(mut values) = serde_json::from_str::<BTreeMap<String, Value>>(&values_json) else {
+        let Ok(values) = serde_json::from_str::<BTreeMap<String, Value>>(&values_json) else {
             continue;
         };
         let Some(repo_url) = extract_source_url(values.get("source_repo_url")) else {
@@ -117,19 +146,56 @@ pub async fn apply_github_webhook_event(
         if entry_repo_lower != target_repo_lower {
             continue;
         }
-        let entry_id: i64 = row.get("id");
-        let version: i64 = row.get("version");
-        let slug: String = row.get("slug");
-        values.insert("git_ref".to_owned(), Value::String(tag_ref.to_owned()));
-        if let Some(zip_url) = release_zip_url_opt.filter(|s| !s.trim().is_empty()) {
-            values.insert(
-                "release_zip_url".to_owned(),
-                Value::String(zip_url.to_owned()),
-            );
+        repo_entries.push(RepoEntry {
+            id: row.get("id"),
+            version: row.get("version"),
+            slug: row.get("slug"),
+            values,
+        });
+    }
+
+    let ref_trimmed = tag_ref.trim();
+    let tag_lower = ref_trimmed.to_ascii_lowercase();
+    let scoped_prefix_hit = !is_branch_push
+        && repo_entries
+            .iter()
+            .any(|e| matches_package_tag_prefix(e, &tag_lower));
+
+    let mut matched = BTreeSet::new();
+    for mut entry in repo_entries {
+        if is_branch_push {
+            let cur_ref = entry
+                .values
+                .get("git_ref")
+                .and_then(Value::as_str)
+                .map(str::trim);
+            if cur_ref != Some(ref_trimmed) {
+                continue;
+            }
+            entry
+                .values
+                .insert("synced_source_key".to_owned(), Value::String(String::new()));
+        } else {
+            if scoped_prefix_hit && !matches_package_tag_prefix(&entry, &tag_lower) {
+                continue;
+            }
+            entry
+                .values
+                .insert("git_ref".to_owned(), Value::String(ref_trimmed.to_owned()));
+            if let Some(zip_url) = release_zip_url_opt.filter(|s| !s.trim().is_empty()) {
+                entry.values.insert(
+                    "release_zip_url".to_owned(),
+                    Value::String(zip_url.to_owned()),
+                );
+            }
         }
-        values.insert("failed_source_key".to_owned(), Value::String(String::new()));
-        values.insert("sync_status".to_owned(), Value::String("idle".to_owned()));
-        let encoded = serde_json::to_string(&values)?;
+        entry
+            .values
+            .insert("failed_source_key".to_owned(), Value::String(String::new()));
+        entry
+            .values
+            .insert("sync_status".to_owned(), Value::String("idle".to_owned()));
+        let encoded = serde_json::to_string(&entry.values)?;
         let affected = sqlx::query(
             "UPDATE content_entries
                 SET values_json = ?, version = version + 1,
@@ -137,13 +203,13 @@ pub async fn apply_github_webhook_event(
               WHERE id = ? AND version = ? AND trashed_at IS NULL",
         )
         .bind(encoded)
-        .bind(entry_id)
-        .bind(version)
+        .bind(entry.id)
+        .bind(entry.version)
         .execute(&mut *tx)
         .await?
         .rows_affected();
         if affected == 1 {
-            matched.insert(slug);
+            matched.insert(entry.slug);
         }
     }
     tx.commit().await?;

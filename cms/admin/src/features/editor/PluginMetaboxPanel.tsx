@@ -10,7 +10,7 @@ export interface PluginMetaboxPanelProps {
   pluginId: string;
   title: string;
   renderRoutePath?: string | null;
-  fields: MetaboxFieldDecl[];
+  fields?: MetaboxFieldDecl[];
   height?: number | null;
   editable: boolean;
   typeKey: string;
@@ -27,7 +27,7 @@ export const PluginMetaboxPanel: React.FC<PluginMetaboxPanelProps> = ({
   pluginId,
   title,
   renderRoutePath,
-  fields,
+  fields = [],
   height,
   editable,
   typeKey,

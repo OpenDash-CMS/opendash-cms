@@ -132,7 +132,7 @@ pub async fn hub_github_webhook(
         })
         .ok_or_else(|| ApiError::bad_request("Webhook payload missing repository identifier."))?;
 
-    let (tag_ref, release_zip_url): (String, Option<String>) = match event {
+    let (tag_ref, release_zip_url, is_branch_push): (String, Option<String>, bool) = match event {
         "release" => {
             let action = payload.get("action").and_then(Value::as_str).unwrap_or("");
             if action != "published" {
@@ -162,17 +162,40 @@ pub async fn hub_github_webhook(
                         url.ends_with(".zip").then(|| url.to_owned())
                     })
                 });
-            (tag.to_owned(), zip_asset)
+            (tag.to_owned(), zip_asset, false)
         }
         "push" => {
+            if payload.get("deleted") == Some(&Value::Bool(true)) {
+                return Ok(Json(
+                    json!({ "ok": true, "ignored": true, "reason": "deleted_ref_push" }),
+                )
+                .into_response());
+            }
             let ref_raw = payload.get("ref").and_then(Value::as_str).unwrap_or("");
-            let Some(tag) = ref_raw.strip_prefix("refs/tags/") else {
-                return Ok(
-                    Json(json!({ "ok": true, "ignored": true, "reason": "non_tag_push" }))
-                        .into_response(),
-                );
-            };
-            (tag.trim().to_owned(), None)
+            if let Some(tag) = ref_raw.strip_prefix("refs/tags/") {
+                let trimmed = tag.trim();
+                if trimmed.is_empty() {
+                    return Ok(Json(
+                        json!({ "ok": true, "ignored": true, "reason": "empty_tag_push" }),
+                    )
+                    .into_response());
+                }
+                (trimmed.to_owned(), None, false)
+            } else if let Some(branch) = ref_raw.strip_prefix("refs/heads/") {
+                let trimmed = branch.trim();
+                if trimmed.is_empty() {
+                    return Ok(Json(
+                        json!({ "ok": true, "ignored": true, "reason": "empty_branch_push" }),
+                    )
+                    .into_response());
+                }
+                (trimmed.to_owned(), None, true)
+            } else {
+                return Ok(Json(
+                    json!({ "ok": true, "ignored": true, "reason": "unsupported_ref_push" }),
+                )
+                .into_response());
+            }
         }
         _ => {
             return Ok(Json(json!({ "ok": true, "ignored": true, "event": event })).into_response());
@@ -186,6 +209,7 @@ pub async fn hub_github_webhook(
         repo_str,
         &tag_ref,
         release_zip_url.as_deref(),
+        is_branch_push,
         Some(&peer_str),
         event,
     )

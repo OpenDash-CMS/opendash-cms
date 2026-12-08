@@ -30,12 +30,12 @@ use crate::hub_publisher_support::{
 };
 
 #[derive(Clone, Default)]
-struct MockGitHubState {
-    zips: Arc<Mutex<HashMap<String, Vec<u8>>>>,
-    hits: Arc<AtomicUsize>,
+pub(super) struct MockGitHubState {
+    pub(super) zips: Arc<Mutex<HashMap<String, Vec<u8>>>>,
+    pub(super) hits: Arc<AtomicUsize>,
 }
 
-async fn start_mock_github() -> (String, MockGitHubState) {
+pub(super) async fn start_mock_github() -> (String, MockGitHubState) {
     async fn serve_archive(
         State(st): State<MockGitHubState>,
         AxPath((owner, repo, file)): AxPath<(String, String, String)>,
@@ -119,7 +119,7 @@ fn wrap_zip_under_prefix(zip_bytes: &[u8], prefix: &str) -> Vec<u8> {
     build_zip(&files)
 }
 
-fn hmac_sha256_hex(secret: &[u8], body: &[u8]) -> String {
+pub(super) fn hmac_sha256_hex(secret: &[u8], body: &[u8]) -> String {
     let mut key_block = [0u8; 64];
     if secret.len() > 64 {
         let digest = Sha256::digest(secret);
@@ -137,7 +137,7 @@ fn hmac_sha256_hex(secret: &[u8], body: &[u8]) -> String {
     format!("{:x}", Sha256::digest(&outer))
 }
 
-async fn create_admin_pat(srv: &ServerGuard) -> String {
+pub(super) async fn create_admin_pat(srv: &ServerGuard) -> String {
     let resp = srv
         .client
         .post(format!("{}/api/admin/tokens", srv.origin))
@@ -153,7 +153,7 @@ async fn create_admin_pat(srv: &ServerGuard) -> String {
     body["token"].as_str().unwrap().to_owned()
 }
 
-async fn v1_create_and_publish(
+pub(super) async fn v1_create_and_publish(
     srv: &ServerGuard,
     pat: &str,
     type_key: &str,
@@ -217,7 +217,7 @@ fn set_private_mode(path: &Path, mode: u32) {
     let _ = (path, mode);
 }
 
-fn link_val(url: &str) -> Value {
+pub(super) fn link_val(url: &str) -> Value {
     json!({ "url": url, "label": "GitHub Repo", "new_tab": false, "nofollow": false })
 }
 
