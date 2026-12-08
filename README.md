@@ -10,7 +10,7 @@ Quá trình thiết kế và kiểm chứng tuân theo quy trình **EGM (Elephan
 
 | Thư mục | Nội dung |
 |---|---|
-| [`cms/`](cms/README.md) | Mã nguồn và công cụ phát triển: `crates/` (`opendash-core`, `opendash-embedded-assets`, `opendash-migrations`, `opendash-template-sec`, `opendash-engine`, `opendash-server`, `opendash-plugin-sdk`), `admin/`, `sdk/`, `examples/`, `migrations/` (`0001`–`0081`), `fixtures/`, `deploy/`, `scripts/`; chứa `Cargo.toml` và `Cargo.lock` |
+| [`cms/`](cms/README.md) | Mã nguồn và công cụ phát triển: `crates/` (`opendash-core`, `opendash-embedded-assets`, `opendash-migrations`, `opendash-template-sec`, `opendash-engine`, `opendash-server`, `opendash-plugin-sdk`), `admin/`, `packages/`, `sdk/`, `examples/`, `l10n/`, `migrations/` (`0001`–`0081`), `fixtures/`, `deploy/`, `scripts/`; chứa `Cargo.toml` và `Cargo.lock` |
 | [`docs/`](docs/README.md) | Tài liệu sản phẩm, kiến trúc, contracts, thiết kế EGM (`designs/`), quyết định (`decisions/`), bằng chứng (`verification/`) và lưu trữ lịch sử (`archive/`) |
 | [`themes/`](themes/README.md) | Theme đã cài của website |
 | [`plugins/`](plugins/README.md) | Plugin đã cài của website |
@@ -32,13 +32,9 @@ Mặc định `python dev.py` build và chạy bản debug (`cms/target/debug/op
 python dev.py --port 18767
 # Hoặc chạy một thư mục site riêng (dùng chung binary debug):
 python dev.py --site-root /duong/dan/site-rieng --port 18767
-# Hoặc bật bộ demo OpenDash Starter Blog có dữ liệu mẫu tại runtime/starter-blog/dev-local:
-python dev.py --starter-blog --port 18767
 ```
 
-Xem [theme](cms/examples/themes/opendash-starter-theme/README.md), [corpus và lệnh demo](cms/fixtures/starter-blog/README.md) cùng [ma trận kiểm thử](cms/fixtures/starter-blog/coverage.md) khi dùng `--starter-blog`. Seed thất bại được giữ lại để chẩn đoán; launcher không tự xóa hay ghi đè site chưa hoàn tất.
-
-Yêu cầu Python 3.10+ có Tkinter (hoặc `--headless`), Node.js 22+ và Rust/Cargo trong `PATH`. `--site-root` không tự nhập demo; `--no-demo` được giữ lại để tương thích ngược; `--no-watch` tắt auto-rebuild. Không chạy launcher phát triển chiếm cổng demo live `18766`.
+Yêu cầu Python 3.10+ có Tkinter (hoặc `--headless`), Node.js 22+ và Rust/Cargo trong `PATH`. `--site-root` không tự nhập demo; `--no-demo` được giữ lại để tương thích ngược; `--no-watch` tắt auto-rebuild. Không chạy launcher phát triển chiếm cổng demo live `18766`. Theme mặc định `opendash-starter` (`v2.0.0`) tích hợp sẵn sample pages/menus có thể nạp từ Admin UI; xem thêm theme tham chiếu độc lập tại [`cms/examples/themes/opendash-starter-theme/README.md`](cms/examples/themes/opendash-starter-theme/README.md).
 
 **Demo live theo `main`:** xem [runbook và kết quả kiểm tra](docs/operations/live-main-demo.md). Đây là service riêng trên máy Mac, tách khỏi feature worktree; **Owner tự cập nhật server demo**. Agent chỉ ghi nhận thông tin vận hành, không quản lý việc cập nhật live-main.
 

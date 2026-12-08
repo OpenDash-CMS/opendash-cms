@@ -7,7 +7,7 @@
 - Execution identity: acceptance JSON records `24f4a999` plus `source_dirty: true` because S05 was tested before its commit. This is feature-worktree evidence, not an exact-main or release certification.
 - Native binary: `opendash 0.1.1`, SHA-256 `54de0f54daa63d23d12f1e99f049001add6887de0c6d0c3a160888a20c3c040f`.
 - Environment: macOS 15.8.2, x86_64, Chrome `158.0.8127.37`; Python 3.13 for repository checks/runner, existing Python 3.9 Playwright environment for native browser acceptance.
-- Scope: [design](../designs/opendash-starter-theme-and-blog-demo.md), [coverage/commands](../../cms/fixtures/starter-blog/coverage.md), [theme/package instructions](../../cms/examples/themes/opendash-starter-theme/README.md).
+- Scope: [design](../designs/opendash-starter-theme-and-blog-demo.md), coverage/commands *(lịch sử trong Git)*, [theme/package instructions](../../cms/examples/themes/opendash-starter-theme/README.md).
 
 ## Delivered behavior
 
@@ -39,7 +39,7 @@ The stdlib runner stages writes through existing APIs, refuses existing/symlink 
 | Recovery | PASS: encrypted backup, restore into a generated different root inside the isolated site, data retained in Safe Mode, explicit password/generation activation, SMTP remains disabled. |
 | Visual | PASS: eight reviewed light baselines (1440×1000 / 390×844 viewports), two dark captures; all eight final comparisons have differing-pixel ratio 0. Environment and per-image hash guards apply; ordinary runs never write baselines. |
 | Assets | PASS: fonts211,532 B, JS9,402 B (below 20 KiB), CSS below16 KiB (limit60 KiB), twelve images76,128 B total/max6,466 B. Local font subsets were checked for Vietnamese horn bases and tone marks with fontTools; no system-font substitution was used to hide missing subset glyphs. |
-| Scoped review/drift | A whole-branch review and a separate fresh-context bounded review were completed. The latter read AGENTS/spec/PRD/Core and corresponding code; its BFCache Major was fixed and the browser lifecycle regression added. No open static Blocker/Major remains after the bounded recheck. [Drift report](../research/2026-11-30_STARTER_DRIFT_REPORT.md). |
+| Scoped review/drift | A whole-branch review and a separate fresh-context bounded review were completed. The latter read AGENTS/spec/PRD/Core and corresponding code; its BFCache Major was fixed and the browser lifecycle regression added. No open static Blocker/Major remains after the bounded recheck. Drift report *(lịch sử trong Git)*. |
 | CodeGraph docs | PASS: canonical documentation indexing with the existing compatible Darwin engine. Default engine path was unavailable; no new dependency install was needed. Source-graph CLI reported no usable source index, so source verification used actual files after that attempt. |
 
 ## Reproducibility

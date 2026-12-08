@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Captures real OpenDash CMS desktop & mobile .webp previews for cms/cloud-library/."""
+"""Captures real OpenDash CMS desktop & mobile .webp previews for a CloudLibraryV1 source directory."""
 
 from __future__ import annotations
 
@@ -235,7 +235,7 @@ def capture_previews(binary: pathlib.Path, source_dir: pathlib.Path, only_slugs:
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--binary", type=pathlib.Path, default=DEFAULT_BINARY)
-    parser.add_argument("--source-dir", type=pathlib.Path, default=DEFAULT_SRC)
+    parser.add_argument("--source-dir", type=pathlib.Path, required=True, help="Path to CloudLibraryV1 source directory (e.g. ../opendash-templates).")
     parser.add_argument("--slug", type=str, default=None, help="Optional comma-separated subset of slugs.")
     args = parser.parse_args()
     only = {s.strip() for s in args.slug.split(",") if s.strip()} if args.slug else None

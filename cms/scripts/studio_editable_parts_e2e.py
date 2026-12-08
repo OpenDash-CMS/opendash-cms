@@ -21,9 +21,7 @@ from urllib.parse import urlsplit
 import zipfile
 
 from playwright.sync_api import sync_playwright
-from starter_blog.api import running_server
-from starter_blog.seed import create_entry, published
-from e2e_helpers import make_png
+from e2e_helpers import create_entry, make_png, published, running_server
 
 HERE = Path(__file__).resolve().parents[2]
 THEMES = {

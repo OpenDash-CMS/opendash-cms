@@ -23,9 +23,9 @@ Fragment roots are rejected. Old raw AST rows remain available for diagnostics/r
 
 CRUD/isolation fixtures clone the shipped built-in source under two independent IDs and omit its more-specific content-type roots so the generic Single/Archive being edited also win the public routes. Block source/layouts are not replaced with synthetic starter documents. The separate visual matrix uses both unmodified starter packages, including specific roots. A generic override intentionally cannot leapfrog a more-specific declared root.
 
-[Results](assets/studio-full-documents/studio-results.json) · [runtime provenance](assets/studio-full-documents/studio-runtime.json).
+Results (`studio-results.json`) · runtime provenance (`studio-runtime.json`) *(lịch sử trong Git)*.
 
-Screenshots: [Header](assets/studio-full-documents/studio-header.png), [Footer](assets/studio-full-documents/studio-footer.png), [Single](assets/studio-full-documents/studio-single.png), [Index](assets/studio-full-documents/studio-index.png), [Archive](assets/studio-full-documents/studio-archive.png).
+Screenshots (`studio-header.png`, `studio-footer.png`, `studio-single.png`, `studio-index.png`, `studio-archive.png` — *ảnh nhị phân lưu trong lịch sử Git*).
 
 ## Theme A/B/A isolation
 
@@ -33,11 +33,11 @@ Screenshots: [Header](assets/studio-full-documents/studio-header.png), [Footer](
 
 ## Full-document contract
 
-**PASS: 24 checks.** A valid package installs; eight malformed document/region/integration variants reject with diagnostics. Public output has one envelope and correct title/status. Single/Index/Archive previews work. An Index-only theme cannot supply entry/Page/Search/404 roots: native family fallbacks preserve HTTP 200/404 and remain read-only in Studio. [Results](assets/studio-full-documents/full-documents.json).
+**PASS: 24 checks.** A valid package installs; eight malformed document/region/integration variants reject with diagnostics. Public output has one envelope and correct title/status. Single/Index/Archive previews work. An Index-only theme cannot supply entry/Page/Search/404 roots: native family fallbacks preserve HTTP 200/404 and remain read-only in Studio (`full-documents.json`, *lịch sử trong Git*).
 
-Offline `--check-theme`: **4/4 PASS**, version 1.1.0: built-in `opendash-starter`, independent `opendash-starter-theme`, `sample-theme`, `theme-js-starter`. [Receipts](assets/studio-full-documents/offline-themes.json).
+Offline `--check-theme`: **4/4 PASS**, version 1.1.0: built-in `opendash-starter`, independent `opendash-starter-theme`, `sample-theme`, `theme-js-starter` (`offline-themes.json`, *lịch sử trong Git*).
 
-The final sample-theme metadata restoration also passed a disposable-site ZIP install and published render: publication date/reading time retained, absent plugin badge guarded, body exactly once, main region editable. [Six-check receipt](assets/studio-full-documents/sample-theme.json). The populated plugin-projection branch was not separately exercised in this smoke.
+The final sample-theme metadata restoration also passed a disposable-site ZIP install and published render: publication date/reading time retained, absent plugin badge guarded, body exactly once, main region editable (`sample-theme.json`, *lịch sử trong Git*). The populated plugin-projection branch was not separately exercised in this smoke.
 
 ## Visual acceptance
 
@@ -58,15 +58,15 @@ Public/Studio comparisons use matched server-rendered data, locale, options and 
 
 Related-post checks prove six expected items in public/preview at all three viewports. A bounded dataset with one category-eligible classic post and an unrelated Builder fixture produces zero on both surfaces; it does not contain only one total published entry.
 
-[Visual summary](assets/studio-full-documents/visual-summary.json). Runtime SHA-256: `d518fb2706dc7a82160e4cc09d6dc13fd2e686999c35f58bef2cf616797fe74d`.
+Visual summary (`visual-summary.json`, *lịch sử trong Git*). Runtime SHA-256: `d518fb2706dc7a82160e4cc09d6dc13fd2e686999c35f58bef2cf616797fe74d`.
 
-After the final source-inspection repair, a frozen `73071aff6fe63cfc55bb083fce92f9fbb225513da254d160a17140dfcad8cd11` binary passed four desktop Index/Archive baseline cases (12 strict comparisons) and a separate twelve-case desktop Single/SSR/state run (28 strict comparisons, two intentional classic deltas and two unavailable old editorial baselines). Fresh public/Studio Header/Footer/main comparisons passed for both starters; related counts remain 6/6/6. Offline checks also passed 4/4. [Post-fix receipt](assets/studio-full-documents/post-fix-visual.json). These overlap the 144-case matrix and are not counted as new unique cases. The editorial directory digest changed only because README was updated; runtime assets/templates stayed unchanged. Full Studio CRUD/A/B/A was also repeated 11/11 on this final frozen binary, with the linked PNGs/hash receipt refreshed.
+After the final source-inspection repair, a frozen `73071aff6fe63cfc55bb083fce92f9fbb225513da254d160a17140dfcad8cd11` binary passed four desktop Index/Archive baseline cases (12 strict comparisons) and a separate twelve-case desktop Single/SSR/state run (28 strict comparisons, two intentional classic deltas and two unavailable old editorial baselines). Fresh public/Studio Header/Footer/main comparisons passed for both starters; related counts remain 6/6/6. Offline checks also passed 4/4 (`post-fix-visual.json`, *lịch sử trong Git*). These overlap the 144-case matrix and are not counted as new unique cases. The editorial directory digest changed only because README was updated; runtime assets/templates stayed unchanged. Full Studio CRUD/A/B/A was also repeated 11/11 on this final frozen binary, with the linked PNGs/hash receipt refreshed.
 
 ## Native, Admin and governance checks
 
 The initial changed-suite invocation passed Core 192, SDK 6, server unit 423, Builder 24 and Content 54. It exposed an omitted-target bug: declared slug roots were absent from the Studio list before first save. Enumerating all declared candidates repaired it; the complete i18n group then passed 19/19. The continuation also passed 350 related units and Operations 34/34, then exposed missing plugin projections for authored HTML archive loops. Root source inspection now retains the same conservative batch field/projection hydration as ordinary HTML parts, under unchanged public/role/location filters. The original projection/SEO/no-Wasm regression passed after repair (1/1, 7.87s). Three startup-timeout cases passed unchanged under two threads (3/3, 9.62s). Independent bounded reviews found no actionable issues in either correction. A complete changed-workspace rerun uses two threads; timeout limits and production guards were not changed.
 
-**Final complete changed-workspace invocation: PASS — 905 passed, 0 failed, 1 ignored**, exit 0, 1038.8 seconds, two test threads. Core 192, SDK 6, server unit 423; integration groups Builder 24, Content 54, i18n 19, Operations 34, Plugin 30, SSRF 1, Media/SEO 22, Theme 100 plus one ignored. This is a complete green workspace invocation after both repairs, not an aggregate of partial runs. [Native machine receipt](assets/studio-full-documents/rust-results.json). Its runtime hash matches the final Studio/visual frozen binary.
+**Final complete changed-workspace invocation: PASS — 905 passed, 0 failed, 1 ignored**, exit 0, 1038.8 seconds, two test threads. Core 192, SDK 6, server unit 423; integration groups Builder 24, Content 54, i18n 19, Operations 34, Plugin 30, SSRF 1, Media/SEO 22, Theme 100 plus one ignored. This is a complete green workspace invocation after both repairs, not an aggregate of partial runs (`rust-results.json`, *lịch sử trong Git*). Its runtime hash matches the final Studio/visual frozen binary.
 
 The suite's opt-in old/new/old legacy-binary roundtrip remains ignored, requiring `OPENDASH_STARTER_V100_BIN`. It is not counted as passed; this feature deliberately removes old-template rendering compatibility.
 

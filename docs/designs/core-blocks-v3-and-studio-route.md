@@ -10,7 +10,7 @@
 **SQL Migrations:** `0` *(không thay đổi `sqlite_schema`; tái sử dụng các bảng taxonomy, content type, permalinks, options pages và contact forms hiện hành)*
 **New Dependencies:** `0` *(không thêm crate Rust hay npm package mới; tái sử dụng Tailwind v4 có sẵn trong `cms/admin`)*
 **Target Branch / Worktree:** `feat/core-blocks-v3-and-studio-route` (`../worktrees/nova-core-blocks-v3-and-studio-route`)
-**Goldfish Review:** Round 1 completed (`egm-design`, `egm-implementation-readiness`, `egm-structural` — 4 Blockers / 12 Majors / 8 Minors found & resolved in spec; `0` Blocker / `0` Major remaining; see [report](reviews/core-blocks-v3-and-studio-route/goldfish_review_report.md))
+**Goldfish Review:** Round 1 completed (`egm-design`, `egm-implementation-readiness`, `egm-structural` — 4 Blockers / 12 Majors / 8 Minors found & resolved in spec; `0` Blocker / `0` Major remaining; see report *(lịch sử trong Git)*)
 **Related Contracts:** [Product Requirements](../product/PRODUCT_REQUIREMENTS.md), [Core Foundation](../contracts/CORE_FOUNDATION.md), [Unified Field Schema](../contracts/UNIFIED_FIELD_SCHEMA.md), [Zero-Workaround Offline Seeding (Đợt 1)](blueprint-offline-seeding-v2.md), [Studio Static Tailwind & Admin Blueprint Import (Đợt 2)](studio-tailwind-and-blueprint-import.md)
 
 ---

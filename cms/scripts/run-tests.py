@@ -281,9 +281,6 @@ def classify_changed_file(rel: str) -> tuple[set[str], set[str], bool, bool]:
     if path.startswith("cms/scripts/"):
         return set(), set(), False, False
 
-    if path.startswith("cms/fixtures/starter-blog/"):
-        return {"theme"}, set(), False, False
-
     if path.startswith("cms/fixtures/"):
         return {"ops", "content"}, set(), False, False
 
@@ -326,9 +323,6 @@ def classify_changed_file(rel: str) -> tuple[set[str], set[str], bool, bool]:
         if sub_ts == "lib.rs":
             return {"theme", "builder", "content"}, set(), False, False
         return set(ALL_GROUP_NAMES), set(), True, False
-
-    if path.startswith("cms/cloud-library/"):
-        return {"builder", "theme"}, set(), False, False
 
     if path.startswith("cms/crates/opendash-plugin-sdk/") or path.startswith("cms/sdk/"):
         return {"plugin"}, set(), False, False
@@ -1349,16 +1343,13 @@ class RunTestsSelfTest(unittest.TestCase):
         self.assertTrue(plan.admin_only_note)
         self.assertEqual(build_cargo_commands(plan, release=False), [])
 
-    def test_standalone_starter_theme_and_fixture_are_mapped(self) -> None:
+    def test_standalone_starter_theme_is_mapped(self) -> None:
         all_tests = discover_integration_tests()
-        for path, expected in [
-            ("cms/examples/themes/opendash-starter-theme/index.html", ("theme", "ops")),
-            ("cms/fixtures/starter-blog/content.json", ("theme",)),
-        ]:
-            with self.subTest(path=path):
-                plan = build_plan_from_files([path], all_tests)
-                self.assertEqual(plan.groups, expected)
-                self.assertIn("theme", plan.integration_tests)
+        plan = build_plan_from_files(
+            ["cms/examples/themes/opendash-starter-theme/index.html"], all_tests
+        )
+        self.assertEqual(plan.groups, ("theme", "ops"))
+        self.assertIn("theme", plan.integration_tests)
 
     def test_theme_starter_routes_only_theme_group(self) -> None:
         all_tests = discover_integration_tests()
@@ -1724,7 +1715,6 @@ class RunTestsSelfTest(unittest.TestCase):
             ("cms/crates/opendash-embedded-assets/build.rs", {"i18n", "ops"}),
             ("cms/crates/opendash-core/src/cloud_library/mod.rs", {"builder", "theme", "site-media-seo"}),
             ("cms/crates/opendash-server/src/routes/cloud_library/import.rs", {"builder", "theme", "site-media-seo"}),
-            ("cms/cloud-library/categories.json", {"builder", "theme"}),
             ("cms/l10n/opendash.pot", {"i18n", "ops"}),
         )
         for path, expected_groups in targeted_cases:

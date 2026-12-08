@@ -23,10 +23,10 @@
 
 ## The Problem
 
-Qua kiểm chứng thực tế trên codebase tại `origin/main` (`e905b658`) và hai đợt chuyển đổi Stitch thật đã thực hiện trong dự án ([`2026-11-30-opendash-starter-stitch-analysis.md`](../research/2026-11-30-opendash-starter-stitch-analysis.md) và [`2026-12-04-opendashcms-stitch-analysis.md`](../research/2026-12-04-opendashcms-stitch-analysis.md)), ba vấn đề kỹ thuật sau đang cản trở việc giao cho AI Agent tự động chuyển thiết kế Stitch thành OpenDash Theme:
+Qua kiểm chứng thực tế trên codebase tại `origin/main` (`e905b658`) và hai đợt chuyển đổi Stitch thật đã thực hiện trong dự án (`2026-11-30-opendash-starter-stitch-analysis.md` *(lịch sử trong Git)* và `2026-12-04-opendashcms-stitch-analysis.md` *(lịch sử trong Git)*), ba vấn đề kỹ thuật sau đang cản trở việc giao cho AI Agent tự động chuyển thiết kế Stitch thành OpenDash Theme:
 
 1. **Khoảng cách lớn giữa bản xuất HTML của Stitch và một Theme CMS sản xuất thật:**
-   - Bản xuất Stitch chỉ có kích thước Desktop (`1280px` hoặc `2560px`), ảnh chụp màn hình đôi khi thiếu chữ hoặc vỡ logo trong khi HTML gốc có đủ văn bản ([`2026-11-30-opendash-starter-stitch-analysis.md`](../research/2026-11-30-opendash-starter-stitch-analysis.md)).
+   - Bản xuất Stitch chỉ có kích thước Desktop (`1280px` hoặc `2560px`), ảnh chụp màn hình đôi khi thiếu chữ hoặc vỡ logo trong khi HTML gốc có đủ văn bản (`2026-11-30-opendash-starter-stitch-analysis.md` *(lịch sử trong Git)*).
    - Mọi HTML xuất từ Stitch đều nhúng Tailwind CDN runtime (`cdn.tailwindcss.com`), Google Fonts, Material Symbols, ảnh từ URL ngoài, liên kết giả `href="#"`, bộ lọc thẻ tĩnh bằng JS trên vài thẻ cố định, form liên hệ không gửi dữ liệu thật, số liệu bịa đặt (`2.4k views`, `1,840+ subscribers`, điểm Lighthouse giả), và cấu hình `tailwind.config` inline làm đổi nghĩa các lớp chuẩn (như `rounded-full`).
    - Nếu đọc trực tiếp nhiều ảnh chụp Stitch độ phân giải cao (`2560×10900`) vào phiên hội thoại chính vượt ngưỡng ngữ cảnh, agent còn bị mất prompt cache và tăng độ trễ suy luận gấp nhiều lần.
 2. **Ràng buộc cấu trúc nghiêm ngặt của OpenDash Theme V1 dễ khiến Agent sinh mã lỗi nếu thiếu tài liệu dẫn hướng:**

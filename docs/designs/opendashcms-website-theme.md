@@ -10,7 +10,7 @@
 - **Goldfish Review:** Round 1 scoped parallel review (`egm-codebase-details` + `egm-implementation-readiness`, 2026-12-04, baseline `origin/main@6126d3f9a`) — all Blockers (`homepage_page_id`, `ManifestFieldGroupInput` `local_key`/`title`/`default_region`, `FieldSpec` `label`/`max_chars`/`max_items`/`LinkValue`, `CORE_ICONS` `menu_icon: "sparkles"`, `<main>`/`od:layout` boundaries on `archive-post.html`/`single-post.html`/`404.html`), Majors (`core/column` in `header`/`footer` + 4-column footer menu slots, mandatory `core/entry-content` on `page`/`page_layout`/`single`, canonical `entry.public_url` for `/%postname%` blog posts, S03 two-step Builder + `page_layout_key` + `/api/themes/{id}/options` + `menus` contracts, sequential canonical `doc` publish order for `core/entry-nav`, explicit `part_editor` declarations & `"html"` part field constraint), and Minors/Nits resolved in full; `0` remaining Blocker/Major. See Goldfish Review Report *(lịch sử review trong Git)*.
 - **Feature Lane:** `feat/opendashcms-theme` (isolated worktree, 1 Feature PR)
 - **SQL Migrations:** None (`0` SQL migrations, `0` new Rust/npm dependencies, `0` core Rust/Admin production changes)
-- **Design Source:** [Stitch project](https://stitch.google.com/projects/9435667224375726008) and [six-screen analysis](../research/2026-12-04-opendashcms-stitch-analysis.md)
+- **Design Source:** [Stitch project](https://stitch.google.com/projects/9435667224375726008) and six-screen analysis *(lịch sử trong Git)*
 
 ---
 
@@ -252,7 +252,7 @@ Built-in core blocks reused directly: `core/tabs` + `core/tab-panel` (conditiona
 
 ### 5. Reproducible Fixture & Isolated Seed Runner (`cms/fixtures/opendashcms-site/`, `cms/scripts/opendashcms-site.py`)
 
-Follows [`starter-blog-demo.py`](../../cms/scripts/starter-blog-demo.py) isolation & [`seed.py`](../../cms/scripts/starter_blog/seed.py) HTTP API contracts (importing or cleanly sharing helpers without modifying `starter_blog/`):
+Follows `starter-blog-demo.py` *(lịch sử trong Git)* isolation & `seed.py` *(lịch sử trong Git)* HTTP API contracts (importing or cleanly sharing helpers without modifying `starter_blog/`):
 - **Strict Isolation:** Site roots restricted to `runtime/opendashcms-site/<run-name>` (`[a-z0-9-]+`). Rejects existing/symlinked/traversal roots and **hard-rejects `--port 18766`** across `seed`, `inspect`, and `serve` (default port **`18769`**).
 - **Receipt & Digest Pre-Check:** Validates `manifest.json` SHA-256 checksums before touching disk; writes `0600` `seed-meta.json` with runtime Admin/Editor credentials and deterministic stage receipts (`created → setup → theme-install → reading-and-pages → taxonomies → entries → menus-and-options → complete`).
 - **Exact Storage Format 2 API Pipeline (zero direct SQL):**

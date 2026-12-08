@@ -11,7 +11,7 @@
 - **Migrations:** None. Reuse theme-scoped template_overrides and the version-2 layout envelope; no SQL migration number is required.
 - **Dependencies:** No new runtime dependency and no Plugin ABI change.
 - **Related Design:** [Full HTML templates and main regions](studio-editable-theme-parts-and-full-documents.md).
-- **Evidence:** [Browser audit, F01–F14](../research/2026-12-01-studio-builder-browser-audit.md).
+- **Evidence:** Browser audit, F01–F14 *(lịch sử trong Git)*.
 - **Implementation Verification:** [S01–S08 acceptance](../verification/2026-12-01-studio-builder-editable-components.md), source `f1384553f`; merged [PR #652](https://github.com/thientran2359/opendash-cms/pull/652) at `f21deb90f` after Owner approval.
 
 ## Overview
