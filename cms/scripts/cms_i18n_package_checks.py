@@ -48,21 +48,35 @@ def package_checks(ctx, base, csrf, root: pathlib.Path, checks):
                 for p in directory.rglob('*') if p.is_file() and p.name not in ('README.md', '.DS_Store')}
 
     a = "opendash-starter"
-    endpoint = f"/api/themes/{a}/options?locale=vi"
-    options = api("GET", endpoint)
-    field = next(f for f in options["fields"] if f["type"] == "text")
-    author_values = dict(options["values"], **{field["key"]:"Authored Save"})
-    saved = api("PUT", endpoint, {"values":author_values}, {"If-Match":f'"v{options["version"]}"'})
-    assert saved["values"][field["key"]] == "Authored Save"
-    original_values = saved["values"]
+    a_endpoint = f"/api/themes/{a}/options?locale=vi"
+    assert api("GET", a_endpoint)["fields"] == []
 
-    # Install another real package with overlapping msgid; no seed/sample content is imported.
+    # Install another real package with overlapping msgid; inject a text option to verify option preservation.
     b = HUB_TEST_THEME_ID
     bfiles = build_hub_test_theme_files()
+    b_manifest = json.loads(bfiles["theme.json"].decode("utf-8"))
+    b_manifest["options"] = [
+        {
+            "key": "notice_label",
+            "label": "Notice Label",
+            "type": "text",
+            "public": True,
+            "max_chars": 120,
+            "default": "Default Notice",
+        }
+    ]
+    bfiles["theme.json"] = json.dumps(b_manifest, indent=2).encode("utf-8")
     installed = ctx.request.post(base + "/api/admin/themes", data=archive(bfiles),
         headers={"Origin":base,"X-CSRF-Token":csrf,"Content-Type":"application/zip"})
     assert installed.status == 201, installed.text()
     activate(b)
+    b_endpoint = f"/api/themes/{b}/options?locale=vi"
+    b_options = api("GET", b_endpoint)
+    b_field = next(f for f in b_options["fields"] if f["type"] == "text")
+    author_values = dict(b_options["values"], **{b_field["key"]: "Authored Save"})
+    saved = api("PUT", b_endpoint, {"values": author_values}, {"If-Match": f'"v{b_options["version"]}"'})
+    assert saved["values"][b_field["key"]] == "Authored Save"
+    original_b_values = saved["values"]
     set_cms_locale(ctx, base, csrf, "vi")
     catalog = items()
     def leaves(block):
@@ -81,7 +95,9 @@ def package_checks(ctx, base, csrf, root: pathlib.Path, checks):
     api("DELETE", f"/api/admin/l10n/packs/theme/{b}/vi")
     assert all(text != override for block in items() for _, text in leaves(block))
     activate(a)
-    assert api("GET", endpoint)["values"] == original_values
+    activate(b)
+    assert api("GET", b_endpoint)["values"] == original_b_values
+    activate(a)
     checks.append("native-theme-A-B-A-domain-isolation-and-override-upload-delete-preserve-values")
 
     # The immutable 1.2.0 baseline archive tests compatibility without rewriting it.
@@ -101,11 +117,11 @@ def package_checks(ctx, base, csrf, root: pathlib.Path, checks):
     update(archive(custom))
     feature = next(block for block in items() if block["block_id"] == a + "/feature-list")
     assert feature["schema"]["title"] == "Save" and "display_i18n" not in feature
-    # Explicit normal update to 1.2.1; startup never performs this replacement.
+    # Explicit normal update to 2.0.0 (100% Core Blocks, zero options); startup never performs this replacement.
     update(archive(source_files(root / prefix)))
     set_cms_locale(ctx, base, csrf, "vi")
-    feature = next(block for block in items() if block["block_id"] == a + "/feature-list")
-    assert feature["schema"]["title"] == "Feature List"
-    assert feature["display_i18n"]["labels"]["/schema/title"] != "Feature List"
-    assert api("GET", endpoint)["values"] == original_values
-    checks.append("native-legacy-exact-near-match-and-explicit-1-2-1-upgrade-preserve-options")
+    assert not any(block["block_id"].startswith(a + "/") for block in items())
+    core_feature = next(block for block in items() if block["block_id"] == "core/feature-list")
+    assert core_feature["display_i18n"]["labels"]
+    assert api("GET", a_endpoint)["fields"] == []
+    checks.append("native-legacy-exact-near-match-and-explicit-2-0-0-upgrade-zero-options")

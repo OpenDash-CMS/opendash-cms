@@ -323,7 +323,7 @@ async fn e2e_page_layout_chrome_and_inline_icons_with_strict_csp() {
         assert_eq!(public.status(), StatusCode::OK, "GET /{slug}");
         let html = public.text().await.unwrap();
         assert_eq!(
-            html.contains("OPENDASH STARTER"),
+            html.contains("<header"),
             expect_chrome,
             "starter header for {slug}: {html}"
         );

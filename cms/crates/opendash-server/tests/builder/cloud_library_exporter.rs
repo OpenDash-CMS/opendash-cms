@@ -507,7 +507,7 @@ async fn cloud_library_exporter_zip_cli_rbac_and_validation() {
     let build_script =
         Path::new(env!("CARGO_MANIFEST_DIR")).join("../../scripts/build-cloud-library.py");
     if build_script.is_file() {
-        let py = Command::new("python3")
+        let py = Command::new(if cfg!(windows) { "python" } else { "python3" })
             .arg(&build_script)
             .arg("--source-dir")
             .arg(&export_dir)

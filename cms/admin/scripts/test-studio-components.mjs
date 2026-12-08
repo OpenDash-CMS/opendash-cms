@@ -52,8 +52,14 @@ for (const base of ['examples/themes/opendash-starter-theme/', 'crates/opendash-
       assert.doesNotMatch(source, /od_content\(/, key);
     }
     const index = await readFile(new URL(base + 'index.html', root), 'utf8');
-    assert.match(index, /\/post-card-layout /);
-    assert.doesNotMatch(index, /\/post-card /);
+    if (base.includes('opendash-starter-theme')) {
+      assert.match(index, /\/post-card-layout /);
+      assert.doesNotMatch(index, /\/post-card /);
+    } else {
+      assert.match(index, /<!-- od:core\/archive-loop /);
+      assert.match(index, /<!-- od:core\/loop-item /);
+      assert.doesNotMatch(index, /opendash-starter\//);
+    }
   });
 }
 

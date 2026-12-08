@@ -138,6 +138,26 @@ async fn get_admin(http: &Client, srv: &Server, cookie: &str, path: &str) -> Val
         .unwrap()
 }
 
+async fn put_option_for(
+    http: &Client,
+    srv: &Server,
+    cookie: &str,
+    csrf: &str,
+    theme_id: &str,
+    version: i64,
+    value: &str,
+) -> reqwest::Response {
+    http.put(format!("{}/api/themes/{theme_id}/options", srv.origin))
+        .header(header::COOKIE, cookie)
+        .header(header::ORIGIN, &srv.origin)
+        .header("X-CSRF-Token", csrf)
+        .header(header::IF_MATCH, format!("\"v{version}\""))
+        .json(&json!({"values":{"header_cta_url":value}}))
+        .send()
+        .await
+        .unwrap()
+}
+
 async fn put_option(
     http: &Client,
     srv: &Server,
@@ -146,18 +166,74 @@ async fn put_option(
     version: i64,
     value: &str,
 ) -> reqwest::Response {
-    http.put(format!(
-        "{}/api/themes/opendash-starter/options",
-        srv.origin
-    ))
-    .header(header::COOKIE, cookie)
-    .header(header::ORIGIN, &srv.origin)
-    .header("X-CSRF-Token", csrf)
-    .header(header::IF_MATCH, format!("\"v{version}\""))
-    .json(&json!({"values":{"header_cta_url":value}}))
-    .send()
-    .await
-    .unwrap()
+    put_option_for(http, srv, cookie, csrf, "opendash-starter", version, value).await
+}
+
+async fn activate_theme(
+    http: &Client,
+    srv: &Server,
+    cookie: &str,
+    csrf: &str,
+    theme_id: &str,
+) -> reqwest::Response {
+    http.put(format!("{}/api/admin/themes/active", srv.origin))
+        .header(header::COOKIE, cookie)
+        .header(header::ORIGIN, &srv.origin)
+        .header("X-CSRF-Token", csrf)
+        .header(
+            header::IF_MATCH,
+            current::selection_etag(http, &srv.origin, cookie).await,
+        )
+        .json(&json!({"theme_id": theme_id}))
+        .send()
+        .await
+        .unwrap()
+}
+
+fn typed_url_fixture_zip() -> Vec<u8> {
+    use std::io::Write;
+    use zip::{CompressionMethod, ZipWriter, write::SimpleFileOptions};
+
+    let mut bytes = Vec::new();
+    {
+        let mut writer = ZipWriter::new(std::io::Cursor::new(&mut bytes));
+        let options = SimpleFileOptions::default().compression_method(CompressionMethod::Deflated);
+        let manifest = br#"{
+            "manifest_version": 1,
+            "theme_id": "typed-url-fixture",
+            "name": "Typed URL Fixture",
+            "version": "1.0.0",
+            "parts": { "header": "header.html", "footer": "footer.html" },
+            "templates": [
+                { "kind": "index", "file": "index.html" },
+                { "kind": "page", "file": "page.html" }
+            ],
+            "options": [
+                {
+                    "key": "header_cta_url",
+                    "label": "Header CTA URL",
+                    "type": "url",
+                    "public": true,
+                    "default": "/contact"
+                }
+            ]
+        }"#;
+        for (path, content) in [
+            ("theme.json", manifest.as_slice()),
+            (
+                "header.html",
+                br#"<header>{% if options.header_cta_url %}<a href="{{ options.header_cta_url }}">CTA</a>{% endif %}</header>"#.as_slice(),
+            ),
+            ("footer.html", b"<footer>end</footer>".as_slice()),
+            ("index.html", b"<main>{{ od_content() }}</main>".as_slice()),
+            ("page.html", b"<main>{{ od_content() }}</main>".as_slice()),
+        ] {
+            writer.start_file(path, options).unwrap();
+            writer.write_all(content).unwrap();
+        }
+        writer.finish().unwrap();
+    }
+    current::current_theme_fixture_zip(bytes)
 }
 
 async fn activate(
@@ -192,10 +268,35 @@ async fn typed_url_fresh_public_saved_and_unsaved_preview() {
     let (cookie, csrf) = login(&http, &srv).await;
     let themes = get_admin(&http, &srv, &cookie, "/api/admin/themes").await;
     assert_eq!(themes["revisions"].as_array().unwrap().len(), 1);
-    assert_eq!(themes["revisions"][0]["version"], "1.2.1");
+    assert_eq!(themes["revisions"][0]["version"], "2.0.0");
+    assert_eq!(themes["selection"]["theme_id"], "opendash-starter");
     assert!(themes["selection"]["version"].as_i64().unwrap() >= 1);
 
-    let options = get_admin(&http, &srv, &cookie, "/api/themes/opendash-starter/options").await;
+    let starter_options =
+        get_admin(&http, &srv, &cookie, "/api/themes/opendash-starter/options").await;
+    assert!(starter_options["fields"].as_array().unwrap().is_empty());
+
+    let uploaded = http
+        .post(format!("{}/api/admin/themes", srv.origin))
+        .header(header::COOKIE, &cookie)
+        .header(header::ORIGIN, &srv.origin)
+        .header("X-CSRF-Token", &csrf)
+        .header(header::CONTENT_TYPE, "application/zip")
+        .body(typed_url_fixture_zip())
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(uploaded.status(), StatusCode::CREATED);
+    let act_fixture = activate_theme(&http, &srv, &cookie, &csrf, "typed-url-fixture").await;
+    assert_eq!(act_fixture.status(), StatusCode::OK);
+
+    let options = get_admin(
+        &http,
+        &srv,
+        &cookie,
+        "/api/themes/typed-url-fixture/options",
+    )
+    .await;
     let version = options["version"].as_i64().unwrap();
     let original = options["values"]["header_cta_url"].clone();
     assert_eq!(
@@ -208,11 +309,24 @@ async fn typed_url_fresh_public_saved_and_unsaved_preview() {
         "url"
     );
 
-    let invalid_save =
-        put_option(&http, &srv, &cookie, &csrf, version, "javascript:alert(1)").await;
+    let invalid_save = put_option_for(
+        &http,
+        &srv,
+        &cookie,
+        &csrf,
+        "typed-url-fixture",
+        version,
+        "javascript:alert(1)",
+    )
+    .await;
     assert_eq!(invalid_save.status(), StatusCode::BAD_REQUEST);
-    let after_invalid =
-        get_admin(&http, &srv, &cookie, "/api/themes/opendash-starter/options").await;
+    let after_invalid = get_admin(
+        &http,
+        &srv,
+        &cookie,
+        "/api/themes/typed-url-fixture/options",
+    )
+    .await;
     assert_eq!(after_invalid["version"], version);
     assert_eq!(after_invalid["values"]["header_cta_url"], original);
 
@@ -254,8 +368,13 @@ async fn typed_url_fresh_public_saved_and_unsaved_preview() {
             .unwrap()
             .contains("href=\"#contact\"")
     );
-    let after_preview =
-        get_admin(&http, &srv, &cookie, "/api/themes/opendash-starter/options").await;
+    let after_preview = get_admin(
+        &http,
+        &srv,
+        &cookie,
+        "/api/themes/typed-url-fixture/options",
+    )
+    .await;
     assert_eq!(after_preview["version"], version);
     assert_eq!(after_preview["values"]["header_cta_url"], original);
 
@@ -272,7 +391,16 @@ async fn typed_url_fresh_public_saved_and_unsaved_preview() {
     assert_eq!(invalid_preview.status(), StatusCode::UNPROCESSABLE_ENTITY);
 
     let new_url = "/lien-he?from=header&x=2";
-    let saved = put_option(&http, &srv, &cookie, &csrf, version, new_url).await;
+    let saved = put_option_for(
+        &http,
+        &srv,
+        &cookie,
+        &csrf,
+        "typed-url-fixture",
+        version,
+        new_url,
+    )
+    .await;
     assert_eq!(saved.status(), StatusCode::OK);
     let saved_json = saved.json::<Value>().await.map(current::normalize).unwrap();
     assert_eq!(saved_json["values"]["header_cta_url"], new_url);
@@ -328,6 +456,11 @@ async fn typed_url_fresh_public_saved_and_unsaved_preview() {
         1,
         "Header must render the exact escaped stored CTA URL: {body}"
     );
+
+    // Switch back to opendash-starter v2 to verify its single-post template
+    // resolves the authoritative Posts Page path (/news).
+    let act_starter = activate_theme(&http, &srv, &cookie, &csrf, "opendash-starter").await;
+    assert_eq!(act_starter.status(), StatusCode::OK);
 
     // The post back-link must follow the actual Posts Page assignment, never
     // a hardcoded /posts fallback when the authoritative path is /news.
@@ -408,19 +541,26 @@ async fn typed_url_fresh_public_saved_and_unsaved_preview() {
         .unwrap();
     assert_eq!(public_post.status(), StatusCode::OK);
     let post_html = public_post.text().await.unwrap();
-    assert!(post_html.contains("href=\"&#x2f;news\""), "{post_html}");
+    assert!(
+        post_html.contains("href=\"/news\"") || post_html.contains("href=\"&#x2f;news\""),
+        "{post_html}"
+    );
     // The Starter's global site navigation has a separate static /posts link;
     // its existence does not affect the single-entry archive backlink.
 
+    let before_restart = get_admin(&http, &srv, &cookie, "/api/admin/themes").await;
     drop(srv);
     let srv = spawn(binary, &root.0).await;
     let (cookie, _) = login(&http, &srv).await;
     let restarted = get_admin(&http, &srv, &cookie, "/api/admin/themes").await;
     assert_eq!(
-        restarted["selection"], themes["selection"],
+        restarted["selection"], before_restart["selection"],
         "restart must preserve selected identity and CAS"
     );
-    assert_eq!(restarted["revisions"].as_array().unwrap().len(), 1);
+    assert_eq!(
+        restarted["revisions"].as_array().unwrap().len(),
+        before_restart["revisions"].as_array().unwrap().len()
+    );
     drop(srv);
 }
 
