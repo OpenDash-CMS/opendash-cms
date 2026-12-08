@@ -148,9 +148,7 @@ async fn create_entry(
     };
     match entry_storage::create_entry(&state.db, actor, ct, &schema, &input).await {
         Ok(entry) => {
-            if ct == "cloud_template" && entry.publication_status == "published" {
-                state.hooks.notify_cloud_feed_dirty();
-            }
+            state.hooks.notify_hub_cpt_if_applicable(ct);
             record_bearer_audit(&state.db, actor, "MCP", "create_entry", StatusCode::OK).await;
             ok_json(serde_json::to_value(entry).unwrap_or_default())
         }
@@ -196,9 +194,7 @@ async fn update_entry(
     };
     match entry_storage::update_entry(&state.db, actor, ct, &schema, id, version, &input).await {
         Ok(entry) => {
-            if ct == "cloud_template" && entry.publication_status == "published" {
-                state.hooks.notify_cloud_feed_dirty();
-            }
+            state.hooks.notify_hub_cpt_if_applicable(ct);
             record_bearer_audit(&state.db, actor, "MCP", "update_entry", StatusCode::OK).await;
             ok_json(serde_json::to_value(entry).unwrap_or_default())
         }
@@ -238,9 +234,7 @@ async fn publish_entry(
     };
     match entry_storage::set_publication_status(&state.db, ct, id, version, status).await {
         Ok(entry) => {
-            if ct == "cloud_template" {
-                state.hooks.notify_cloud_feed_dirty();
-            }
+            state.hooks.notify_hub_cpt_if_applicable(ct);
             record_bearer_audit(&state.db, actor, "MCP", "publish_entry", StatusCode::OK).await;
             ok_json(serde_json::to_value(entry).unwrap_or_default())
         }
@@ -272,7 +266,7 @@ async fn lifecycle_entry(
         .to_string();
     let id = args.get("id").and_then(Value::as_i64).unwrap_or(0);
     let version = args.get("version").and_then(Value::as_i64).unwrap_or(1);
-    let notify_cloud = ct == "cloud_template";
+    let notify_hub_cpt = ct.clone();
     let cmd = LifecycleCommand {
         operation,
         type_key: ct,
@@ -287,9 +281,7 @@ async fn lifecycle_entry(
     };
     match execute_lifecycle_transition(&state.db, &cmd, &authority).await {
         Ok(receipt) => {
-            if notify_cloud {
-                state.hooks.notify_cloud_feed_dirty();
-            }
+            state.hooks.notify_hub_cpt_if_applicable(&notify_hub_cpt);
             record_bearer_audit(&state.db, actor, "MCP", tool_name, StatusCode::OK).await;
             ok_json(json!({ "id": id, "version": receipt.version_after.unwrap_or(version) }))
         }
@@ -350,9 +342,7 @@ async fn restore_revision(
     .await
     {
         Ok(outcome) => {
-            if ct == "cloud_template" {
-                state.hooks.notify_cloud_feed_dirty();
-            }
+            state.hooks.notify_hub_cpt_if_applicable(ct);
             record_bearer_audit(&state.db, actor, "MCP", "restore_revision", StatusCode::OK).await;
             ok_json(serde_json::to_value(outcome).unwrap_or_else(|_| json!({ "restored": true })))
         }

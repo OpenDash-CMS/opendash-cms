@@ -1,6 +1,8 @@
 //! SQLite storage queries and adapters for the Official OpenDash Hub (`cloud_template`,
 //! `theme_package`, `plugin_package`, `core_release`, `_hub_publisher_state`, and vault refs).
 
+mod github;
+mod github_events;
 mod packages;
 mod state_and_counts;
 mod templates;
@@ -12,6 +14,8 @@ use opendash_core::{
 };
 use serde_json::Value;
 
+pub use github::*;
+pub use github_events::*;
 pub use packages::*;
 pub use state_and_counts::*;
 pub use templates::*;

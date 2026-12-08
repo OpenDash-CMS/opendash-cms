@@ -33,23 +33,14 @@ from e2e_helpers import (
     wait_for_health,
 )
 
+from hub_test_fixture import THEME_ID, build_hub_test_theme_zip, get_hub_test_pattern
+
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 CMS = ROOT / "cms"
 CLOUD_SRC = CMS / "cloud-library"
-THEME_DIR = CMS / "examples" / "themes" / "opendashcms-theme"
 BUILD_CLI = CMS / "scripts" / "build-cloud-library.py"
 DEFAULT_BINARY = CMS / "target" / "debug" / "opendash"
 RESERVED_PORTS = {18766, 18964}
-
-
-def package_theme_zip(theme_dir: pathlib.Path) -> bytes:
-    out = io.BytesIO()
-    with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as zf:
-        for path in sorted(theme_dir.rglob("*")):
-            if not path.is_file() or path.name in {"README.md", ".DS_Store"}:
-                continue
-            zf.write(path, path.relative_to(theme_dir).as_posix())
-    return out.getvalue()
 
 
 def launch_native_server(
@@ -78,13 +69,13 @@ def seed_site(ctx, base: str) -> None:
     upload = ctx.request.post(
         base + "/api/admin/themes",
         headers={"Origin": base, "X-CSRF-Token": csrf, "Content-Type": "application/zip"},
-        data=package_theme_zip(THEME_DIR),
+        data=build_hub_test_theme_zip(),
         timeout=30000,
     )
     assert upload.status in (200, 201), (upload.status, upload.text()[:260])
     themes = api_json(ctx, "GET", base, "/api/admin/themes")
     ver = themes["active"]["selection_version"]
-    api_json(ctx, "PUT", base, "/api/admin/themes/active", {"theme_id": "opendashcms-theme"}, csrf, {"If-Match": f'"theme-selection-{ver}"'})
+    api_json(ctx, "PUT", base, "/api/admin/themes/active", {"theme_id": THEME_ID}, csrf, {"If-Match": f'"theme-selection-{ver}"'})
 
     default_locale = api_json(ctx, "GET", base, "/api/admin/locales")["default_code"]
     token = api_json(ctx, "GET", base, "/api/admin/content-types/page/entry-table")["schema_token"]
@@ -102,7 +93,7 @@ def seed_site(ctx, base: str) -> None:
             "page_layout_key": layout,
             "values": {"body": ""},
         }, csrf, expected=201)["entry"]
-        ast_doc = json.loads((THEME_DIR / pat).read_text(encoding="utf-8"))
+        ast_doc = get_hub_test_pattern(pat)
         api_json(ctx, "PUT", base, f'/api/admin/entries/page/{created["id"]}/builder', {
             "schema_version": ast_doc["schema_version"],
             "blocks": ast_doc["blocks"],

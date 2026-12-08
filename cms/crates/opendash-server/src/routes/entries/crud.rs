@@ -195,6 +195,7 @@ pub async fn entry_create(
         None => entry_storage::create_entry(&db, &actor, &type_key, &schema, &input).await?,
     };
     crate::storage::plugin_projections::recompute_entry_projections(&db, &hooks, entry.id).await?;
+    hooks.notify_hub_cpt_if_applicable(&type_key);
     let principal = execution_principal_for_actor(&actor);
     if entry.publication_status == "published" {
         hooks.enqueue_async(crate::hooks::AsyncHookJob {
@@ -418,6 +419,7 @@ pub async fn entry_update(
         }
     };
     crate::storage::plugin_projections::recompute_entry_projections(&db, &hooks, entry.id).await?;
+    hooks.notify_hub_cpt_if_applicable(&type_key);
     hooks.enqueue_async(crate::hooks::AsyncHookJob {
         event: opendash_core::hooks::HookEvent::ContentAfterSave,
         principal: execution_principal_for_actor(&actor),

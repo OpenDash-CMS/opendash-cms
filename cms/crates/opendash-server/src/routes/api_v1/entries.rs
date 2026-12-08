@@ -167,9 +167,7 @@ async fn create_entry(
             .map_err(crate::error::ApiError::bad_request)?;
     }
     let entry = entry_storage::create_entry(&state.db, &actor, &type_key, &schema, &input).await?;
-    if type_key == "cloud_template" && entry.publication_status == "published" {
-        state.hooks.notify_cloud_feed_dirty();
-    }
+    state.hooks.notify_hub_cpt_if_applicable(&type_key);
     record_bearer_audit(
         &state.db,
         &actor,
@@ -245,9 +243,7 @@ async fn update_entry(
     let entry =
         entry_storage::update_entry(&state.db, &actor, &type_key, &schema, id, version, &input)
             .await?;
-    if type_key == "cloud_template" && entry.publication_status == "published" {
-        state.hooks.notify_cloud_feed_dirty();
-    }
+    state.hooks.notify_hub_cpt_if_applicable(&type_key);
     record_bearer_audit(
         &state.db,
         &actor,
@@ -277,9 +273,7 @@ async fn publish_entry(
         "published",
     )
     .await?;
-    if type_key == "cloud_template" {
-        state.hooks.notify_cloud_feed_dirty();
-    }
+    state.hooks.notify_hub_cpt_if_applicable(&type_key);
     Ok(resp)
 }
 
@@ -289,9 +283,7 @@ async fn unpublish_entry(
     Path((type_key, id)): Path<(String, i64)>,
 ) -> Result<([(header::HeaderName, String); 1], Json<Value>), ApiV1Error> {
     let resp = set_pub_status(&state.db, &state.recovery, &headers, &type_key, id, "draft").await?;
-    if type_key == "cloud_template" {
-        state.hooks.notify_cloud_feed_dirty();
-    }
+    state.hooks.notify_hub_cpt_if_applicable(&type_key);
     Ok(resp)
 }
 
@@ -336,9 +328,7 @@ async fn trash_entry(
         LifecycleOperation::Trash,
     )
     .await?;
-    if type_key == "cloud_template" {
-        state.hooks.notify_cloud_feed_dirty();
-    }
+    state.hooks.notify_hub_cpt_if_applicable(&type_key);
     Ok(resp)
 }
 
@@ -356,9 +346,7 @@ async fn restore_entry(
         LifecycleOperation::Restore,
     )
     .await?;
-    if type_key == "cloud_template" {
-        state.hooks.notify_cloud_feed_dirty();
-    }
+    state.hooks.notify_hub_cpt_if_applicable(&type_key);
     Ok(resp)
 }
 
@@ -451,9 +439,7 @@ async fn restore_revision(
     )
     .await
     .map_err(|e| ApiV1Error::bad_request(format!("{e:?}")))?;
-    if type_key == "cloud_template" {
-        state.hooks.notify_cloud_feed_dirty();
-    }
+    state.hooks.notify_hub_cpt_if_applicable(&type_key);
     record_bearer_audit(
         &state.db,
         &actor,

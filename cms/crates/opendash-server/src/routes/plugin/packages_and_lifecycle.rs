@@ -35,6 +35,7 @@ pub async fn plugin_install(
         .map_err(map_plugin_storage_err)?;
     *content_registry.write().await =
         crate::storage::content::load_content_type_catalog(&db).await?;
+    crate::cache::SiteCacheEpoch::global().bump();
     if summary.enabled {
         maybe_spawn_projection_recompute(&db, &plugins, &hooks, &coordinator, &summary.id).await;
     }
@@ -144,6 +145,7 @@ pub async fn plugin_disable(
         .map_err(map_plugin_storage_err)?;
     *content_registry.write().await =
         crate::storage::content::load_content_type_catalog(&db).await?;
+    crate::cache::SiteCacheEpoch::global().bump();
     let _ = crate::l10n::CatalogRegistry::global()
         .reload_site_with_active_packages(&db, coordinator.paths())
         .await;
@@ -227,6 +229,7 @@ pub async fn plugin_enable(
     };
     *content_registry.write().await =
         crate::storage::content::load_content_type_catalog(&db).await?;
+    crate::cache::SiteCacheEpoch::global().bump();
     maybe_spawn_projection_recompute(&db, &plugins, &hooks, &coordinator, &id).await;
     let _ = crate::l10n::CatalogRegistry::global()
         .reload_site_with_active_packages(&db, coordinator.paths())
@@ -335,6 +338,7 @@ pub async fn plugin_delete(
     }
     *content_registry.write().await =
         crate::storage::content::load_content_type_catalog(&db).await?;
+    crate::cache::SiteCacheEpoch::global().bump();
     let _ = crate::l10n::CatalogRegistry::global()
         .reload_site_with_active_packages(&db, coordinator.paths())
         .await;

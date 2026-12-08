@@ -59,6 +59,7 @@ pub async fn content_type_create(
     require_admin_with_csrf(&headers, &db).await?;
     let result = content_storage::insert_user_content_type(&db, &input).await?;
     *content_registry.write().await = content_storage::load_content_type_catalog(&db).await?;
+    crate::cache::SiteCacheEpoch::global().bump();
     Ok((
         StatusCode::CREATED,
         no_store_headers(Some(result.version)),
@@ -84,6 +85,7 @@ pub async fn content_type_update(
     let result =
         content_storage::update_user_content_type(&db, &type_key, expected_version, &input).await?;
     *content_registry.write().await = content_storage::load_content_type_catalog(&db).await?;
+    crate::cache::SiteCacheEpoch::global().bump();
     Ok((no_store_headers(Some(result.version)), Json(result)))
 }
 
@@ -109,6 +111,7 @@ pub async fn content_type_delete(
     let expected_version = parse_if_match(&headers)?;
     content_storage::delete_user_content_type(&db, &type_key, expected_version, false).await?;
     *content_registry.write().await = content_storage::load_content_type_catalog(&db).await?;
+    crate::cache::SiteCacheEpoch::global().bump();
     Ok((
         no_store_headers(None),
         Json(serde_json::json!({ "deleted_key": type_key })),

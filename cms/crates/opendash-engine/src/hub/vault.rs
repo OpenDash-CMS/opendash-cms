@@ -118,21 +118,21 @@ pub(crate) fn inspect_vault_stats(
     stats
 }
 
-struct ParsedPackageStaged {
-    kind: OfficialPackageKind,
-    package_id: String,
-    title: String,
-    description: Option<String>,
-    version: String,
-    min_cms_version: Option<String>,
-    runtime_kind: Option<String>,
-    zip_sha256: String,
-    zip_size_bytes: u64,
-    content_digest: String,
-    incoming_path: PathBuf,
+pub(crate) struct ParsedPackageStaged {
+    pub(crate) kind: OfficialPackageKind,
+    pub(crate) package_id: String,
+    pub(crate) title: String,
+    pub(crate) description: Option<String>,
+    pub(crate) version: String,
+    pub(crate) min_cms_version: Option<String>,
+    pub(crate) runtime_kind: Option<String>,
+    pub(crate) zip_sha256: String,
+    pub(crate) zip_size_bytes: u64,
+    pub(crate) content_digest: String,
+    pub(crate) incoming_path: PathBuf,
 }
 
-fn try_parse_package_zip(
+pub(crate) fn try_parse_package_zip(
     site_root: &Path,
     kind_override: Option<OfficialPackageKind>,
     raw_bytes: Vec<u8>,
@@ -279,6 +279,30 @@ fn try_parse_package_zip(
     })
 }
 
+pub(crate) fn promote_staged_package_to_vault(
+    site_root: &Path,
+    staged: &ParsedPackageStaged,
+) -> ApiResult<()> {
+    let target_path = vault_zip_path(site_root, staged.kind, &staged.zip_sha256);
+    if target_path.exists() {
+        ensure_no_reparse_or_symlink(&target_path)?;
+        let existing_hash = hash_file(&target_path)?;
+        if existing_hash == staged.zip_sha256 {
+            let _ = fs::remove_file(&staged.incoming_path);
+        } else {
+            rename(&staged.incoming_path, &target_path).map_err(io_error)?;
+            set_file_permissions_public(&target_path)?;
+        }
+    } else {
+        rename(&staged.incoming_path, &target_path).map_err(io_error)?;
+        set_file_permissions_public(&target_path)?;
+    }
+    if let Some(parent) = target_path.parent() {
+        sync_dir(parent)?;
+    }
+    Ok(())
+}
+
 pub async fn upload_package_zip(
     state: &AppState,
     actor: &SessionContext,
@@ -304,27 +328,7 @@ pub async fn upload_package_zip(
         let _lease = state.coordinator.admit_mutation()?;
         let _hub_guard = state.coordinator.lock_hub().await;
 
-        let target_path = vault_zip_path(
-            state.coordinator.paths().site_root(),
-            staged.kind,
-            &staged.zip_sha256,
-        );
-        if target_path.exists() {
-            ensure_no_reparse_or_symlink(&target_path)?;
-            let existing_hash = hash_file(&target_path)?;
-            if existing_hash == staged.zip_sha256 {
-                let _ = fs::remove_file(&staged.incoming_path);
-            } else {
-                rename(&staged.incoming_path, &target_path).map_err(io_error)?;
-                set_file_permissions_public(&target_path)?;
-            }
-        } else {
-            rename(&staged.incoming_path, &target_path).map_err(io_error)?;
-            set_file_permissions_public(&target_path)?;
-        }
-        if let Some(parent) = target_path.parent() {
-            sync_dir(parent)?;
-        }
+        promote_staged_package_to_vault(state.coordinator.paths().site_root(), &staged)?;
 
         let outcome = upsert_uploaded_package_entry(
             &state.db,

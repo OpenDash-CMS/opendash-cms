@@ -24,6 +24,8 @@ async fn openapi_spec(
         "/api/v1/patterns": { "get": { "summary": "Theme & site patterns", "x-scope": "site:read" } },
         "/api/v1/cloud-library": { "get": { "summary": "List Cloud Template Library catalog items and compatibility status", "x-scope": "content:read" } },
         "/api/v1/cloud-library/import": { "post": { "summary": "Import a Cloud template (prepare_document, save_pattern, or create_draft_page with optional page_layout_key)", "x-scope": "content:write builder:write design:write media:write" } },
+        "/api/v1/hub/status": { "get": { "summary": "Get Official Hub Publisher feed health, vault counts, auto-sign flag, and per-CPT GitHub sync status (404 unless hub_mode)", "x-scope": "site:read" } },
+        "/api/v1/hub/sync": { "post": { "summary": "Run full 3-phase Hub sync (GitHub CPT pull -> Cloud Library feed -> UpdatesV1 auto-sign/renewal; 404 unless hub_mode)", "x-scope": "content:publish" } },
         "/api/v1/content-types/{type_key}/entries": { "get": { "summary": "List entries", "x-scope": "content:read" }, "post": { "summary": "Create draft entry", "x-scope": "content:write" } },
         "/api/v1/content-types/{type_key}/entries/{id}": { "get": { "summary": "Get entry", "x-scope": "content:read" }, "put": { "summary": "Update entry", "x-scope": "content:write" } },
         "/api/v1/content-types/{type_key}/entries/{id}/publish": { "post": { "summary": "Publish entry", "x-scope": "content:publish" } },
