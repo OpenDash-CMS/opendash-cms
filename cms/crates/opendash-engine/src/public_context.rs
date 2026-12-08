@@ -40,6 +40,10 @@ pub struct PublicFilters {
     pub term_id: Option<i64>,
     pub descendants: bool,
     pub preview_theme: Option<String>,
+    pub min_price: Option<i64>,
+    pub max_price: Option<i64>,
+    pub in_stock: Option<bool>,
+    pub sort: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -85,6 +89,10 @@ pub fn parse_query(raw: Option<&str>, scope: QueryScope) -> Result<PublicQuery, 
                 | "include_descendants"
                 | "descendants"
                 | "preview_theme"
+                | "min_price"
+                | "max_price"
+                | "in_stock"
+                | "sort"
         );
         if !recognized {
             continue;
@@ -138,8 +146,45 @@ pub fn parse_query(raw: Option<&str>, scope: QueryScope) -> Result<PublicQuery, 
                 }
                 query.filters.preview_theme = Some(value.into_owned());
             }
+            "min_price" if matches!(scope, QueryScope::TaxonomyArchive(_)) => {
+                let p = value
+                    .parse::<i64>()
+                    .ok()
+                    .filter(|n| (0..=100_000_000_000).contains(n) && n.to_string() == value)
+                    .ok_or("Giá lọc tối thiểu không hợp lệ.")?;
+                query.filters.min_price = Some(p);
+            }
+            "max_price" if matches!(scope, QueryScope::TaxonomyArchive(_)) => {
+                let p = value
+                    .parse::<i64>()
+                    .ok()
+                    .filter(|n| (0..=100_000_000_000).contains(n) && n.to_string() == value)
+                    .ok_or("Giá lọc tối đa không hợp lệ.")?;
+                query.filters.max_price = Some(p);
+            }
+            "in_stock" if matches!(scope, QueryScope::TaxonomyArchive(_)) => {
+                query.filters.in_stock = Some(match value.as_ref() {
+                    "1" | "true" => true,
+                    "0" | "false" => false,
+                    _ => return Err("Giá trị in_stock không hợp lệ."),
+                });
+            }
+            "sort" if matches!(scope, QueryScope::TaxonomyArchive(_)) => {
+                if !matches!(
+                    value.as_ref(),
+                    "newest" | "price_asc" | "price_desc" | "best_selling"
+                ) {
+                    return Err("Tham số sắp xếp không hợp lệ.");
+                }
+                query.filters.sort = Some(value.into_owned());
+            }
             _ => return Err("Tham số query không dùng được trên route này."),
         }
+    }
+    if let (Some(min_p), Some(max_p)) = (query.filters.min_price, query.filters.max_price)
+        && min_p > max_p
+    {
+        return Err("min_price không được lớn hơn max_price.");
     }
     if query.filters.taxonomy_key.is_some() != query.filters.term_id.is_some() {
         return Err("taxonomy_key và term_id phải dùng cùng nhau.");
@@ -338,6 +383,18 @@ impl CanonicalUrlBuilder {
                 "descendants"
             };
             pairs.append_pair(key, "true");
+        }
+        if let Some(min_p) = query.filters.min_price {
+            pairs.append_pair("min_price", &min_p.to_string());
+        }
+        if let Some(max_p) = query.filters.max_price {
+            pairs.append_pair("max_price", &max_p.to_string());
+        }
+        if let Some(in_stock) = query.filters.in_stock {
+            pairs.append_pair("in_stock", if in_stock { "1" } else { "0" });
+        }
+        if let Some(ref sort) = query.filters.sort {
+            pairs.append_pair("sort", sort);
         }
         let query = pairs.finish();
         if query.is_empty() {

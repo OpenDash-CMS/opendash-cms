@@ -528,8 +528,8 @@ async fn s01_core_sync_cleanup_list_offset_and_fail_closed_locale_filters() {
 fn embedded_core_blocks_count_and_csec_templates_are_valid() {
     assert_eq!(
         EMBEDDED_CORE_BLOCK_SOURCES.len(),
-        59,
-        "expected 59 embedded core blocks"
+        66,
+        "expected 66 embedded core blocks"
     );
     let mut seen_ids = std::collections::BTreeSet::new();
     let mut csec_count = 0usize;

@@ -1,0 +1,86 @@
+<section class="od-commerce-order-received space-y-6">
+  <header class="flex flex-wrap items-center justify-between gap-3 border-b border-od-border pb-4">
+    <h1 class="text-3xl font-bold">{{ commerce.page_title }}</h1>
+    <nav class="flex flex-wrap items-center gap-4 text-sm">
+      <a href="{{ commerce.shop_url }}" class="underline">{{ commerce.labels.continue_shopping }}</a>
+      <a href="{{ commerce.account_orders_url }}" class="underline">{{ commerce.labels.account_orders }}</a>
+    </nav>
+  </header>
+
+  {% if commerce.receipt %}
+  <div class="space-y-6">
+    <div class="grid grid-cols-1 gap-4 rounded-lg border border-od-border p-5 sm:grid-cols-2 lg:grid-cols-4 text-sm">
+      <div><span class="block text-xs opacity-70">{{ commerce.labels.order_number }}</span><strong>{{ commerce.receipt.order_number }}</strong></div>
+      <div><span class="block text-xs opacity-70">{{ commerce.labels.payment_status }}</span><strong>{{ commerce.receipt.payment_status_label | d(commerce.receipt.payment_status) }}</strong></div>
+      <div><span class="block text-xs opacity-70">{{ commerce.labels.fulfillment_status }}</span><strong>{{ commerce.receipt.fulfillment_status_label | d(commerce.receipt.fulfillment_status) }}</strong></div>
+      <div><span class="block text-xs opacity-70">{{ commerce.labels.total }}</span><strong class="whitespace-nowrap tabular-nums">{{ od_money(commerce.receipt.total_minor) }}</strong></div>
+    </div>
+
+    {% if commerce.receipt.bank_transfer %}
+    <div class="grid grid-cols-1 gap-6 rounded-lg border border-od-border p-5 md:grid-cols-12">
+      <div class="space-y-2 text-sm md:col-span-7">
+        <h2 class="text-lg font-semibold">{{ commerce.labels.bank_transfer_heading }}</h2>
+        <p>{{ commerce.labels.bank_name }}: <strong>{{ commerce.receipt.bank_transfer.bank_name }}</strong> ({{ commerce.receipt.bank_transfer.bank_bin }})</p>
+        <p>{{ commerce.labels.account_number }}: <strong>{{ commerce.receipt.bank_transfer.account_number }}</strong> <button type="button" data-od-copy="{{ commerce.receipt.bank_transfer.account_number }}" data-copied-label="{{ commerce.labels.copied }}" class="ml-2 rounded border border-od-border px-2 py-0.5 text-xs">{{ commerce.labels.copy }}</button></p>
+        <p>{{ commerce.labels.account_name }}: <strong>{{ commerce.receipt.bank_transfer.account_name }}</strong></p>
+        <p>{{ commerce.labels.transfer_note }}: <strong>{{ commerce.receipt.bank_transfer.transfer_note }}</strong> <button type="button" data-od-copy="{{ commerce.receipt.bank_transfer.transfer_note }}" data-copied-label="{{ commerce.labels.copied }}" class="ml-2 rounded border border-od-border px-2 py-0.5 text-xs">{{ commerce.labels.copy }}</button></p>
+        <p>{{ commerce.labels.total }}: <strong class="whitespace-nowrap tabular-nums">{{ od_money(commerce.receipt.total_minor) }}</strong> <button type="button" data-od-copy="{{ commerce.receipt.total_minor }}" data-copied-label="{{ commerce.labels.copied }}" class="ml-2 rounded border border-od-border px-2 py-0.5 text-xs">{{ commerce.labels.copy }}</button></p>
+      </div>
+      {% if commerce.vietqr_placeholder %}
+      <div class="flex flex-col items-center justify-center rounded border border-od-border bg-white p-4 md:col-span-5" data-testid="commerce-vietqr">
+        {{ commerce.vietqr_placeholder }}
+      </div>
+      {% endif %}
+    </div>
+    {% endif %}
+
+    <div class="rounded-lg border border-od-border p-5 space-y-3">
+      <h2 class="text-lg font-semibold">{{ commerce.labels.order_items }}</h2>
+      <ul class="divide-y divide-od-border text-sm">
+        {% for item in commerce.receipt.items %}
+        <li class="flex justify-between gap-4 py-2">
+          <span>{{ item.product_title_snapshot }}{% if item.variant_title_snapshot and item.variant_title_snapshot != "Default" %} ({{ item.variant_title_snapshot }}){% endif %} × {{ item.qty }}</span>
+          <span class="font-medium whitespace-nowrap tabular-nums">{{ od_money(item.line_total_minor) }}</span>
+        </li>
+        {% endfor %}
+      </ul>
+      <dl class="space-y-1 border-t border-od-border pt-3 text-sm">
+        <div class="flex justify-between gap-2"><dt>{{ commerce.labels.subtotal }}</dt><dd class="whitespace-nowrap tabular-nums">{{ od_money(commerce.receipt.subtotal_minor) }}</dd></div>
+        {% if commerce.receipt.discount_minor > 0 %}<div class="flex justify-between gap-2"><dt>{{ commerce.labels.discount }}</dt><dd class="whitespace-nowrap tabular-nums">-{{ od_money(commerce.receipt.discount_minor) }}</dd></div>{% endif %}
+        <div class="flex justify-between gap-2"><dt>{{ commerce.labels.shipping }}</dt><dd class="whitespace-nowrap tabular-nums">{{ od_money(commerce.receipt.shipping_minor) }}</dd></div>
+        {% if commerce.receipt.tax_minor > 0 %}<div class="flex justify-between gap-2"><dt>{{ commerce.labels.tax }}</dt><dd class="whitespace-nowrap tabular-nums">{{ od_money(commerce.receipt.tax_minor) }}</dd></div>{% endif %}
+        <div class="flex justify-between gap-2 font-bold text-base pt-1"><dt>{{ commerce.labels.total }}</dt><dd class="whitespace-nowrap tabular-nums">{{ od_money(commerce.receipt.total_minor) }}</dd></div>
+      </dl>
+    </div>
+
+    {% if commerce.receipt.digital_grants | length > 0 %}
+    <div class="rounded-lg border border-od-border p-5 space-y-3" data-testid="receipt-digital-downloads">
+      <h2 class="text-lg font-semibold">{{ commerce.labels.downloads }}</h2>
+      <ul class="space-y-2 text-sm">
+        {% for g in commerce.receipt.digital_grants %}
+        <li class="flex flex-wrap items-center justify-between gap-2 rounded border border-od-border p-2.5">
+          <span>{{ g.title }} ({{ g.download_count }}{% if g.max_downloads %}/{{ g.max_downloads }}{% endif %})</span>
+          <button type="button" data-od-download-grant="{{ g.id }}" data-downloaded-text="{{ commerce.labels.download_started }}" data-testid="receipt-download-grant-{{ g.id }}" {% if not g.claim_available %}disabled{% endif %} class="rounded bg-od-primary px-3 py-1.5 text-xs font-medium text-white disabled:opacity-50">{{ commerce.labels.download_file }}</button>
+        </li>
+        {% endfor %}
+      </ul>
+      <p data-od-download-msg class="text-sm" role="status"></p>
+    </div>
+    {% endif %}
+
+    <div class="flex flex-wrap gap-4 text-sm">
+      <a href="{{ commerce.lookup_url }}" class="underline">{{ commerce.labels.track_order }}</a>
+      <a href="{{ commerce.account_orders_url }}" class="underline">{{ commerce.labels.account_orders }}</a>
+      <a href="{{ commerce.shop_url }}" class="underline">{{ commerce.labels.continue_shopping }}</a>
+    </div>
+  </div>
+  {% else %}
+  <div class="rounded-lg border border-od-border p-6 space-y-3 text-sm">
+    <p>{{ commerce.labels.receipt_requires_lookup }}</p>
+    <div class="flex flex-wrap gap-3">
+      <a href="{{ commerce.lookup_url }}" class="rounded bg-od-primary px-4 py-2 font-medium text-white no-underline">{{ commerce.labels.track_order }}</a>
+      <a href="{{ commerce.shop_url }}" class="rounded border border-od-border px-4 py-2 font-medium no-underline">{{ commerce.labels.continue_shopping }}</a>
+    </div>
+  </div>
+  {% endif %}
+</section>

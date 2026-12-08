@@ -388,7 +388,74 @@ pub async fn collect_pins_in_tx(
         push_pin(&mut summary, "term_seo", term_id.to_string());
     }
 
+    // 10. Commerce product gallery, variant images, and immutable order item snapshots
+    let has_commerce_tables: i64 = sqlx::query_scalar(
+        "SELECT EXISTS(SELECT 1 FROM sqlite_schema WHERE type = 'table' AND name = 'commerce_product_meta')",
+    )
+    .fetch_one(&mut *conn)
+    .await?;
+    if has_commerce_tables != 0 {
+        let prod_gallery_rows: Vec<i64> = sqlx::query_scalar(
+            "SELECT entry_id FROM commerce_product_meta
+             WHERE EXISTS (SELECT 1 FROM json_each(gallery_json) WHERE value = ?)
+             ORDER BY entry_id",
+        )
+        .bind(media_id)
+        .fetch_all(&mut *conn)
+        .await?;
+        for entry_id in prod_gallery_rows {
+            push_pin(
+                &mut summary,
+                "commerce_product_gallery",
+                entry_id.to_string(),
+            );
+        }
+        let variant_media_rows: Vec<i64> = sqlx::query_scalar(
+            "SELECT id FROM commerce_variants WHERE image_media_id = ? ORDER BY id",
+        )
+        .bind(media_id)
+        .fetch_all(&mut *conn)
+        .await?;
+        for variant_id in variant_media_rows {
+            push_pin(&mut summary, "commerce_variant", variant_id.to_string());
+        }
+        let order_snapshot_rows: Vec<i64> = sqlx::query_scalar(
+            "SELECT DISTINCT order_id FROM commerce_order_items WHERE image_media_id_snapshot = ? ORDER BY order_id",
+        )
+        .bind(media_id)
+        .fetch_all(&mut *conn)
+        .await?;
+        for order_id in order_snapshot_rows {
+            push_pin(&mut summary, "commerce_order_item", order_id.to_string());
+        }
+    }
+
     Ok(summary)
+}
+
+/// Ensures every referenced `media_id` exists and is `lifecycle_state = 'active'` inside the writer tx.
+pub async fn ensure_media_active_in_tx(
+    conn: &mut SqliteConnection,
+    media_id: &str,
+) -> ApiResult<i64> {
+    let row = sqlx::query("SELECT lifecycle_state, generation FROM media_assets WHERE id = ?")
+        .bind(media_id)
+        .fetch_optional(&mut *conn)
+        .await?;
+
+    let Some(row) = row else {
+        return Err(ApiError::bad_request(format!(
+            "Media asset '{media_id}' không tồn tại."
+        )));
+    };
+    let state: String = row.try_get("lifecycle_state")?;
+    let generation: i64 = row.try_get("generation")?;
+    if state != "active" {
+        return Err(ApiError::conflict(format!(
+            "Media asset '{media_id}' đang trong quá trình xóa; không thể tạo tham chiếu mới."
+        )));
+    }
+    Ok(generation)
 }
 
 #[derive(Debug, Clone)]

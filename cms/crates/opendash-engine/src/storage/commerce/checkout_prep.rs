@@ -1,0 +1,309 @@
+use std::collections::{BTreeMap, HashSet};
+
+use opendash_core::commerce::{ShippingAddressInput, calculate_cart_totals, render_vietqr_svg};
+use serde::{Deserialize, Serialize};
+use serde_json::Value;
+use sqlx::{SqliteConnection, SqlitePool};
+
+use crate::{
+    auth::{current_time_secs, generate_random_token},
+    error::{ApiError, ApiResult},
+    smtp::CommerceOrderEmailJob,
+};
+
+use super::{QuotedShippingRate, load_cart_snapshot_in_conn};
+
+#[derive(Debug, Clone, Serialize)]
+pub struct CheckoutReservationDto {
+    pub checkout_token: String,
+    pub expires_at: i64,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct CheckoutInput {
+    pub idempotency_key: String,
+    #[serde(default)]
+    pub checkout_token: Option<String>,
+    pub customer_name: String,
+    pub customer_phone: String,
+    #[serde(default)]
+    pub customer_email: Option<String>,
+    pub shipping_address: ShippingAddressInput,
+    #[serde(default)]
+    pub billing_address: Option<ShippingAddressInput>,
+    #[serde(default)]
+    pub shipping_rate_id: Option<i64>,
+    pub payment_method: String,
+    #[serde(default)]
+    pub customer_note: Option<String>,
+}
+
+#[derive(Debug, Clone, Serialize)]
+pub struct CheckoutFilterContext {
+    pub subtotal_after_discount_minor: i64,
+    pub total_weight_grams: i64,
+    pub free_shipping_coupon: bool,
+    pub requires_shipping: bool,
+    pub country_code: String,
+    pub quoted_rates: Vec<QuotedShippingRate>,
+    pub base_payment_methods: Vec<String>,
+}
+
+#[derive(Debug, Clone)]
+pub enum CheckoutExecutionOutcome {
+    Created {
+        order_id: i64,
+        order_number: String,
+        lookup_token: String,
+        redirect_url: String,
+        vietqr_svg: Option<String>,
+        email_job: Option<CommerceOrderEmailJob>,
+        hook_payload: Value,
+        paid_zero_total: bool,
+        payment_status: String,
+        payment_method: String,
+        total_minor: i64,
+        currency_code: String,
+    },
+    Replayed {
+        order_id: i64,
+        order_number: String,
+        fresh_lookup_token: String,
+        redirect_url: String,
+        vietqr_svg: Option<String>,
+        payment_status: String,
+        payment_method: String,
+        total_minor: i64,
+        currency_code: String,
+    },
+}
+
+pub(super) fn valid_client_token(raw: &str) -> Option<String> {
+    let trimmed = raw.trim();
+    let valid = (8..=128).contains(&trimmed.len())
+        && trimmed
+            .bytes()
+            .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'-' | b'_'));
+    valid.then(|| trimmed.to_owned())
+}
+
+pub(super) async fn recompute_product_meta_stock_in_conn(
+    conn: &mut SqliteConnection,
+    entry_ids: &HashSet<i64>,
+    sales_deltas: &BTreeMap<i64, i64>,
+) -> ApiResult<()> {
+    for &entry_id in entry_ids {
+        let sold = sales_deltas.get(&entry_id).copied().unwrap_or(0);
+        sqlx::query(
+            "UPDATE commerce_product_meta
+                SET total_stock = COALESCE((
+                        SELECT SUM(CASE WHEN v.track_inventory = 1 THEN v.stock_qty ELSE 0 END)
+                          FROM commerce_variants v
+                         WHERE v.entry_id = ?
+                    ), 0),
+                    in_stock = CASE
+                        WHEN EXISTS (
+                            SELECT 1 FROM commerce_variants v
+                             WHERE v.entry_id = ? AND (v.track_inventory = 0 OR v.stock_qty > 0)
+                        ) THEN 1 ELSE 0
+                    END,
+                    sales_count = sales_count + ?,
+                    updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
+              WHERE entry_id = ?",
+        )
+        .bind(entry_id)
+        .bind(entry_id)
+        .bind(sold)
+        .bind(entry_id)
+        .execute(&mut *conn)
+        .await?;
+    }
+    Ok(())
+}
+
+pub(super) fn try_render_order_vietqr_svg(
+    settings: &opendash_core::commerce::CommerceSettingsV1,
+    payment_method: &str,
+    currency_code: &str,
+    total_minor: i64,
+    order_number: &str,
+) -> Option<String> {
+    if payment_method != "bank_vietqr"
+        || !currency_code.eq_ignore_ascii_case("VND")
+        || total_minor <= 0
+        || settings.payments.bank_bin.trim().is_empty()
+        || settings.payments.account_number.trim().is_empty()
+    {
+        return None;
+    }
+    let prefix = settings.payments.qr_note_prefix.trim();
+    let purpose = if prefix.is_empty() {
+        order_number.to_owned()
+    } else {
+        format!("{prefix} {order_number}")
+    };
+    render_vietqr_svg(
+        currency_code,
+        &settings.payments.bank_bin,
+        &settings.payments.account_number,
+        Some(total_minor),
+        &purpose,
+    )
+    .ok()
+    .map(|(_, svg)| svg)
+}
+
+pub async fn preview_checkout_filter_context(
+    db: &SqlitePool,
+    cart_token_hash: Option<&str>,
+    country_code: Option<&str>,
+) -> ApiResult<Option<CheckoutFilterContext>> {
+    let mut conn = db.acquire().await?;
+    let (settings, _) = crate::storage::settings::get_commerce_settings_in_conn(&mut conn).await?;
+    let mut base_payment_methods = Vec::new();
+    if settings.payments.cod_enabled {
+        base_payment_methods.push("cod".to_owned());
+    }
+    if settings.payments.bank_transfer_enabled {
+        base_payment_methods.push("bank_vietqr".to_owned());
+    }
+    let Some(th) = cart_token_hash else {
+        return Ok(None);
+    };
+    let Some(state) = load_cart_snapshot_in_conn(&mut conn, th, current_time_secs(), None).await?
+    else {
+        return Ok(None);
+    };
+    if state.rows.is_empty() {
+        return Ok(None);
+    }
+
+    let line_inputs: Vec<opendash_core::commerce::CartLineInput> = state
+        .rows
+        .iter()
+        .map(|r| opendash_core::commerce::CartLineInput {
+            variant_id: r.variant_id,
+            qty: r.qty,
+            unit_price_minor: r.unit_price_minor,
+            weight_grams: r.weight_grams,
+            taxable: r.taxable,
+            requires_shipping: r.requires_shipping,
+        })
+        .collect();
+    let subtotal_raw: i64 = state.rows.iter().fold(0_i64, |acc, r| {
+        acc.saturating_add(r.qty.saturating_mul(r.unit_price_minor))
+    });
+    let valid_disc = if let Some(ref code) = state.coupon_code {
+        super::validate_active_discount_in_conn(&mut conn, code, subtotal_raw)
+            .await
+            .ok()
+            .map(|(_, s)| s)
+    } else {
+        None
+    };
+    let free_shipping_coupon = valid_disc
+        .as_ref()
+        .is_some_and(|d| d.kind == opendash_core::commerce::DiscountKind::FreeShipping);
+    let calc = calculate_cart_totals(&line_inputs, valid_disc.as_ref(), None, &settings.tax)
+        .unwrap_or_else(|_| {
+            calculate_cart_totals(&line_inputs, None, None, &settings.tax)
+                .expect("valid cart lines")
+        });
+    let cc = country_code
+        .map(|s| s.trim().to_ascii_uppercase())
+        .filter(|s| !s.is_empty())
+        .unwrap_or_else(|| "VN".to_owned());
+    let after_disc = (calc.subtotal_minor - calc.discount_minor).max(0);
+    let quoted_rates = super::quote_shipping_rates_in_conn(
+        &mut conn,
+        &cc,
+        after_disc,
+        calc.total_weight_grams,
+        free_shipping_coupon,
+    )
+    .await?;
+
+    Ok(Some(CheckoutFilterContext {
+        subtotal_after_discount_minor: after_disc,
+        total_weight_grams: calc.total_weight_grams,
+        free_shipping_coupon,
+        requires_shipping: calc.requires_shipping,
+        country_code: cc,
+        quoted_rates,
+        base_payment_methods,
+    }))
+}
+
+pub async fn reserve_checkout_stock(
+    db: &SqlitePool,
+    cart_token_hash: &str,
+    existing_checkout_token: Option<&str>,
+) -> ApiResult<CheckoutReservationDto> {
+    let mut conn = db.acquire().await?;
+    sqlx::query("BEGIN IMMEDIATE").execute(&mut *conn).await?;
+
+    let outcome = async {
+        let now = current_time_secs();
+        sqlx::query("DELETE FROM commerce_inventory_reservations WHERE order_id IS NULL AND expires_at <= ?")
+            .bind(now)
+            .execute(&mut *conn)
+            .await?;
+
+        let (settings, _) = crate::storage::settings::get_commerce_settings_in_conn(&mut conn).await?;
+        let token = existing_checkout_token
+            .and_then(valid_client_token)
+            .unwrap_or_else(generate_random_token);
+
+        let state = load_cart_snapshot_in_conn(&mut conn, cart_token_hash, now, Some(&token))
+            .await?
+            .ok_or_else(|| ApiError::bad_request("empty_cart: Giỏ hàng trống hoặc đã hết hạn."))?;
+        if state.rows.is_empty() {
+            return Err(ApiError::bad_request("empty_cart: Giỏ hàng hiện không có sản phẩm nào."));
+        }
+
+        sqlx::query("DELETE FROM commerce_inventory_reservations WHERE checkout_token = ? AND order_id IS NULL")
+            .bind(&token)
+            .execute(&mut *conn)
+            .await?;
+
+        for row in &state.rows {
+            if row.track_inventory && (row.stock_qty - row.active_holds) < row.qty {
+                return Err(ApiError::conflict(format!(
+                    "out_of_stock: Sản phẩm '{}' ({}) không đủ tồn kho.",
+                    row.product_title, row.variant_title
+                )));
+            }
+        }
+
+        let expires_at = now + settings.checkout.reservation_ttl_secs.max(60);
+        for row in &state.rows {
+            if row.track_inventory {
+                sqlx::query(
+                    "INSERT INTO commerce_inventory_reservations (checkout_token, variant_id, qty, expires_at, order_id)
+                     VALUES (?, ?, ?, ?, NULL)",
+                )
+                .bind(&token)
+                .bind(row.variant_id)
+                .bind(row.qty)
+                .bind(expires_at)
+                .execute(&mut *conn)
+                .await?;
+            }
+        }
+
+        Ok(CheckoutReservationDto { checkout_token: token, expires_at })
+    }
+    .await;
+
+    match outcome {
+        Ok(dto) => {
+            sqlx::query("COMMIT").execute(&mut *conn).await?;
+            Ok(dto)
+        }
+        Err(err) => {
+            let _ = sqlx::query("ROLLBACK").execute(&mut *conn).await;
+            Err(err)
+        }
+    }
+}

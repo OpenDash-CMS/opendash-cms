@@ -46,6 +46,8 @@ pub(crate) struct PublicRenderServices {
     pub csp_policy: crate::routes::public::PublicCspPolicy,
     pub preview_theme: Option<crate::storage::theme::ActiveTheme>,
     pub current_customer: Option<crate::storage::customers::CustomerView>,
+    pub cart_token_hash: Option<String>,
+    pub cart_used: Arc<std::sync::atomic::AtomicBool>,
 }
 
 pub(super) struct PublicRouteContext<'a> {
@@ -75,7 +77,10 @@ pub(super) struct PublicRouteContext<'a> {
     pub(super) entry: Option<&'a content_render::EntryView>,
     pub(super) list_pages: Option<&'a BTreeMap<String, i64>>,
     pub(super) search: &'a content_render::SearchView,
+    pub(super) commerce: Option<&'a serde_json::Value>,
     pub(super) current_customer: Option<&'a crate::storage::customers::CustomerView>,
+    pub(super) cart_token_hash: Option<&'a str>,
+    pub(super) cart_used: Option<Arc<std::sync::atomic::AtomicBool>>,
 }
 
 pub struct ResolvedPublicHtml {
@@ -221,6 +226,8 @@ pub(super) async fn render_resolved_public_template_html_with_surface(
             inspection: &inspection,
             related_entries: related_entries.clone(),
             current_customer: route_ctx.current_customer,
+            cart_token_hash: route_ctx.cart_token_hash.map(str::to_owned),
+            cart_used: route_ctx.cart_used.clone(),
         },
     )
     .await?;
@@ -244,7 +251,7 @@ pub(super) async fn render_resolved_public_template_html_with_surface(
     let theme_assets = active
         .map(theme_storage::ActiveTheme::asset_url_map)
         .unwrap_or_default();
-    let context = content_render::build_public_theme_context(PublicThemeContextInput {
+    let mut context = content_render::build_public_theme_context(PublicThemeContextInput {
         site: site_ctx,
         site_options: site_opts,
         options: theme_opts,
@@ -268,6 +275,9 @@ pub(super) async fn render_resolved_public_template_html_with_surface(
         entry: route_ctx.entry,
         search: route_ctx.search,
     })?;
+    if let (Some(comm_val), serde_json::Value::Object(map)) = (route_ctx.commerce, &mut context) {
+        map.insert("commerce".to_owned(), comm_val.clone());
+    }
     let fmt_cfg = crate::template_sec::RenderFormattingConfig {
         timezone: site_ctx.timezone.to_owned(),
         ..Default::default()

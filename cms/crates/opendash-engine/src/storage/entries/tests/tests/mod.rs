@@ -121,6 +121,7 @@ fn base_composite_input(
         menu_order: None,
         created_at: None,
         updated_at: None,
+        commerce: None,
     }
 }
 

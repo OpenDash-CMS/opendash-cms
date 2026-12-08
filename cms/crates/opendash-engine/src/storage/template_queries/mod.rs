@@ -1,5 +1,6 @@
 mod args;
 pub mod bridge;
+mod commerce_queries;
 mod field_filters;
 mod field_sql;
 mod queries;

@@ -90,7 +90,7 @@ OPENDASH_TOKEN="$OPENDASH_TOKEN" python3 .agents/skills/opendash-theme-qa/script
    - Never pass `media[].file` remotely (`400`/`422` rejected).
 2. **Preflight & Apply Blueprint:**
    - Reference seeded media/forms in `entries[]` and `builder_blocks[]` using `"$media:<key>"` and `"$form:<slug>"`.
-   - Always call MCP `blueprint_apply` (`POST /api/v1/blueprint/apply`) with **`dry_run: true`** first, inspect conflicts & required scopes, then apply with `mode: "upsert"` (`blueprint_apply` preflights reading slugs before `activate_folder_theme` and returns resolved `media_ids` and `form_ids`).
+   - Always call MCP `blueprint_apply` (`POST /api/v1/blueprint/apply`) with **`dry_run: true`** first, inspect conflicts & required scopes, then apply with `mode: "upsert"` (`blueprint_apply` preflights reading slugs before `activate_folder_theme` and returns resolved `media_ids` and `form_ids`). Note: `blueprint.commerce` admin provisioning (`enabled`, `settings`, `shipping_zones`, `discounts`) is blocked (`403`) over Bearer tokens and requires Owner Cookie/CLI execution (`blueprint.commerce.products[]` works over API v1/MCP). See reference fixture `cms/fixtures/storefront-demo/blueprint.json`.
    - Do **not** activate a customer-facing theme on production without Owner approval (**Owner Gate**).
 3. **Day-2 Contact Forms Management:**
    - Use `list_contact_forms`, `create_contact_form`, `update_contact_form`, and `delete_contact_form` (or `/api/v1/contact/forms*` with `ETag: "vN"` / `If-Match`).
@@ -102,7 +102,7 @@ OPENDASH_TOKEN="$OPENDASH_TOKEN" python3 .agents/skills/opendash-theme-qa/script
 ## Cross-References
 
 - Theme manifest, limits & tokens: [theme-contract.md](./theme-contract.md) & [assets-js-and-functions.md](./assets-js-and-functions.md)
-- 59 core blocks & props: [studio-blocks-catalog.md](./studio-blocks-catalog.md)
+- All **66** core blocks & props: [studio-blocks-catalog.md](./studio-blocks-catalog.md)
 - Blueprint payload & rules: [blueprint-and-seed.md](./blueprint-and-seed.md)
 - Plugin manifest & remote binary limits: [../../opendash-plugin-authoring/references/plugin-manifest-and-packaging.md](../../opendash-plugin-authoring/references/plugin-manifest-and-packaging.md)
 - Automated multi-viewport preview QA: [../../opendash-theme-qa/SKILL.md](../../opendash-theme-qa/SKILL.md)

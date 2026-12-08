@@ -51,6 +51,16 @@ impl PluginRuntime {
         self
     }
 
+    pub fn with_recovery_state(mut self, recovery: crate::config::RecoveryState) -> Self {
+        self.recovery = Some(recovery);
+        self
+    }
+
+    pub fn with_public_origin(mut self, public_origin: String) -> Self {
+        self.public_origin = Some(public_origin);
+        self
+    }
+
     pub fn job_wakeup(&self) -> Arc<tokio::sync::Notify> {
         Arc::clone(&self.job_wakeup)
     }
@@ -118,6 +128,46 @@ impl PluginRuntime {
             notify: Arc::clone(&self.plugin_drain_notify),
             plugin_id: plugin_id.to_owned(),
         }))
+    }
+
+    pub(super) async fn acquire_exec_permit(
+        &self,
+        execution_mode: HookExecutionMode,
+        principal: ExecutionPrincipal,
+        dispatch_depth: u8,
+    ) -> Result<tokio::sync::OwnedSemaphorePermit, PluginError> {
+        if dispatch_depth > 0 {
+            self.nested_custom_hook_semaphore
+                .clone()
+                .try_acquire_owned()
+                .map_err(|_| PluginError::ConcurrencyLimit)
+        } else if matches!(
+            execution_mode,
+            HookExecutionMode::FilterRender | HookExecutionMode::RouteGet
+        ) {
+            tokio::time::timeout(
+                PUBLIC_RENDER_SEMAPHORE_WAIT,
+                self.public_render_semaphore.clone().acquire_owned(),
+            )
+            .await
+            .map_err(|_| PluginError::ConcurrencyLimit)?
+            .map_err(|_| PluginError::ConcurrencyLimit)
+        } else {
+            let target_sem = match execution_mode {
+                HookExecutionMode::AsyncPostCommit
+                | HookExecutionMode::FilterContactBeforeSubmit => &self.background_public_semaphore,
+                HookExecutionMode::RoutePost | HookExecutionMode::Standard
+                    if principal == ExecutionPrincipal::Public =>
+                {
+                    &self.background_public_semaphore
+                }
+                _ => &self.admin_semaphore,
+            };
+            target_sem
+                .clone()
+                .try_acquire_owned()
+                .map_err(|_| PluginError::ConcurrencyLimit)
+        }
     }
 }
 

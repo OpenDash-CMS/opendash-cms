@@ -213,6 +213,20 @@ GROUPS: tuple[GroupSpec, ...] = (
             "routes::hub",
         ),
     ),
+    GroupSpec(
+        name="commerce",
+        description="OpenDash Commerce Core (Products, Variants, Carts, Checkout, Orders, Storefront & Blocks)",
+        test_patterns=("commerce", "commerce_*"),
+        unit_filters=(
+            "storage::commerce",
+            "storage::settings::commerce_settings",
+            "routes::commerce",
+            "builtin_themes::commerce",
+            "page::blocks_commerce",
+            "storage::template_queries::commerce_queries",
+            "smtp::commerce_mail",
+        ),
+    ),
 )
 
 GROUP_MAP: dict[str, GroupSpec] = {group.name: group for group in GROUPS}
@@ -269,6 +283,12 @@ def classify_changed_file(rel: str) -> tuple[set[str], set[str], bool, bool]:
     if path.startswith("cms/examples/themes/opendash-starter-theme/"):
         return {"theme", "ops"}, set(), False, False
 
+    if path.startswith("cms/examples/themes/opendash-storefront-theme/"):
+        return {"commerce", "theme", "ops"}, set(), False, False
+
+    if path.startswith("cms/examples/plugins/vietqr-webhook-plugin/"):
+        return {"commerce", "plugin"}, set(), False, False
+
     if path.endswith(".md") or path.startswith("cms/deploy/") or path.startswith("cms/examples/"):
         return set(), set(), False, False
 
@@ -280,6 +300,9 @@ def classify_changed_file(rel: str) -> tuple[set[str], set[str], bool, bool]:
 
     if path.startswith("cms/scripts/"):
         return set(), set(), False, False
+
+    if path.startswith("cms/fixtures/storefront-demo/"):
+        return {"commerce", "theme", "ops"}, set(), False, False
 
     if path.startswith("cms/fixtures/"):
         return {"ops", "content"}, set(), False, False
@@ -352,6 +375,7 @@ def classify_changed_file(rel: str) -> tuple[set[str], set[str], bool, bool]:
             ("l10n/", {"i18n"}),
             ("redirects/", {"site-media-seo"}),
             ("revisions/", {"builder", "content"}),
+            ("commerce/", {"commerce"}),
             ("updates/", {"ops"}),
         )
         for prefix, groups in core_prefixes:
@@ -379,6 +403,7 @@ def classify_changed_file(rel: str) -> tuple[set[str], set[str], bool, bool]:
             "sheets.rs": {"site-media-seo", "ops"},
             "contact.rs": {"site-media-seo"},
             "backup.rs": {"ops"},
+            "commerce.rs": {"commerce"},
         }
         if filename in core_routes:
             return core_routes[filename], set(), False, False
@@ -396,6 +421,7 @@ def classify_changed_file(rel: str) -> tuple[set[str], set[str], bool, bool]:
                 "i18n": "i18n",
                 "site_media_seo": "site-media-seo",
                 "ops": "ops",
+                "commerce": "commerce",
             }
             if top_dir in dir_to_group:
                 return {dir_to_group[top_dir]}, set(), False, False
@@ -419,6 +445,7 @@ def classify_changed_file(rel: str) -> tuple[set[str], set[str], bool, bool]:
             (("i18n", "multilingual", "locale"), "i18n"),
             (("permalink", "redirect", "404", "seo", "menu", "media", "responsive", "variant", "contact", "smtp", "option", "setting", "acf_content_structure"), "site-media-seo"),
             (("backup", "operation", "maintenance", "restore", "job", "replace", "hub"), "ops"),
+            (("commerce", "product", "order", "cart", "shipping", "discount"), "commerce"),
         )
         matched_any = False
         for keywords, target in keyword_map:
@@ -436,6 +463,8 @@ def classify_changed_file(rel: str) -> tuple[set[str], set[str], bool, bool]:
         if not path.startswith(crate_src_prefix):
             continue
         sub = path[len(crate_src_prefix) :]
+        if sub.startswith("builtin_themes/commerce/") or sub == "builtin_themes/opendash-commerce.js":
+            return {"commerce", "theme"}, set(), False, False
         if sub.startswith("builtin_themes/"):
             return {"theme"}, set(), False, False
         if sub.startswith("builtin_blocks/"):
@@ -484,6 +513,7 @@ def classify_changed_file(rel: str) -> tuple[set[str], set[str], bool, bool]:
             "routes/public_content.rs": {"theme", "content"},
             # Builder & Studio
             "page.rs": {"builder", "theme"},
+            "page/blocks_commerce.rs": {"commerce", "builder", "theme"},
             "storage/builder.rs": {"builder"},
             "storage/page.rs": {"builder"},
             "storage/patterns.rs": {"builder"},
@@ -602,6 +632,7 @@ def classify_changed_file(rel: str) -> tuple[set[str], set[str], bool, bool]:
             # Generated & specialized API v1 / MCP HTTP modules (keep routes/{api_v1,mcp_http}/{mod,dispatch}.rs on ALL)
             "routes/api_v1/blueprint.rs": {"ops", "theme", "content", "site-media-seo"},
             "routes/api_v1/builder.rs": {"builder", "theme"},
+            "routes/api_v1/commerce.rs": {"commerce"},
             "routes/api_v1/contact_forms.rs": {"site-media-seo"},
             "routes/api_v1/design.rs": {"builder", "theme"},
             "routes/api_v1/entries.rs": {"content"},
@@ -618,6 +649,7 @@ def classify_changed_file(rel: str) -> tuple[set[str], set[str], bool, bool]:
             "routes/api_v1/themes_overrides.rs": {"theme"},
             "routes/api_v1/themes_preview.rs": {"theme"},
             "routes/mcp_http/block_digest.rs": {"builder", "theme"},
+            "routes/mcp_http/tools_commerce.rs": {"commerce"},
             "routes/mcp_http/tools_contact.rs": {"site-media-seo"},
             "routes/mcp_http/tools_content.rs": {"content"},
             "routes/mcp_http/tools_design.rs": {"builder", "theme"},
@@ -707,6 +739,10 @@ def classify_changed_file(rel: str) -> tuple[set[str], set[str], bool, bool]:
             ("backup_worker/", {"ops"}),
             ("secrets/", {"ops", "site-media-seo"}),
             ("routes/operations/", {"ops"}),
+            ("storage/commerce/", {"commerce"}),
+            ("routes/commerce/", {"commerce"}),
+            ("storage/settings/commerce_settings.rs", {"commerce", "site-media-seo"}),
+            ("storage/template_queries/commerce_queries.rs", {"commerce", "theme"}),
             ("seo/", {"site-media-seo"}),
             ("restore/", {"ops"}),
             ("updates/", {"ops"}),
@@ -1345,11 +1381,15 @@ class RunTestsSelfTest(unittest.TestCase):
 
     def test_standalone_starter_theme_is_mapped(self) -> None:
         all_tests = discover_integration_tests()
-        plan = build_plan_from_files(
-            ["cms/examples/themes/opendash-starter-theme/index.html"], all_tests
-        )
-        self.assertEqual(plan.groups, ("theme", "ops"))
-        self.assertIn("theme", plan.integration_tests)
+        for path, expected in [
+            ("cms/examples/themes/opendash-starter-theme/index.html", ("theme", "ops")),
+            ("cms/examples/themes/opendash-storefront-theme/index.html", ("theme", "ops", "commerce")),
+            ("cms/fixtures/storefront-demo/blueprint.json", ("theme", "ops", "commerce")),
+        ]:
+            with self.subTest(path=path):
+                plan = build_plan_from_files([path], all_tests)
+                self.assertEqual(plan.groups, expected)
+                self.assertIn("theme", plan.integration_tests)
 
     def test_theme_starter_routes_only_theme_group(self) -> None:
         all_tests = discover_integration_tests()
@@ -1685,6 +1725,19 @@ class RunTestsSelfTest(unittest.TestCase):
 
     def test_check_dry_run_exits_zero(self) -> None:
         self.assertEqual(main(["--check", "--dry-run"]), 0)
+
+    def test_commerce_paths_route_to_commerce_group(self) -> None:
+        all_tests = discover_integration_tests()
+        for path in (
+            "cms/migrations/0082_commerce_core.sql",
+            "cms/crates/opendash-core/src/commerce/pricing.rs",
+            "cms/crates/opendash-engine/src/storage/commerce/checkout.rs",
+            "cms/crates/opendash-server/src/routes/commerce/public_checkout.rs",
+            "cms/crates/opendash-server/tests/commerce/checkout_concurrency.rs",
+        ):
+            plan = build_plan_from_files([path], all_tests)
+            self.assertFalse(plan.run_all_workspace, path)
+            self.assertIn("commerce", plan.groups, path)
 
     def test_newly_mapped_domain_files_and_security_escalations(self) -> None:
         all_tests = discover_integration_tests()

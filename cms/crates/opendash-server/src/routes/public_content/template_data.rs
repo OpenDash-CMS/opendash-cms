@@ -124,6 +124,8 @@ pub(super) struct BuildPublicTemplateDataInput<'a> {
     pub(super) inspection: &'a overrides::PublicSurfaceInspection,
     pub(super) related_entries: Vec<content_render::EntryView>,
     pub(super) current_customer: Option<&'a crate::storage::customers::CustomerView>,
+    pub(super) cart_token_hash: Option<String>,
+    pub(super) cart_used: Option<std::sync::Arc<std::sync::atomic::AtomicBool>>,
 }
 
 pub(super) async fn build_public_template_data(
@@ -211,19 +213,22 @@ pub(super) async fn build_public_template_data(
             .1
             .unwrap_or_default()
     };
-    let query_bridge: Arc<dyn crate::template_sec::TemplateQueryExecutor> =
-        crate::storage::template_queries::TemplateQueryBridge::new(
-            db.clone(),
-            input.resolved_locale.to_owned(),
-            false,
-            input.active_theme_id.map(str::to_owned),
-            input.route_path.map(str::to_owned),
-            &merged_menus,
-            input.theme_opts,
-            input.site_opts,
-            html_policy,
-        )
-        .with_customer(input.current_customer.cloned());
+    let mut query_bridge = crate::storage::template_queries::TemplateQueryBridge::new(
+        db.clone(),
+        input.resolved_locale.to_owned(),
+        false,
+        input.active_theme_id.map(str::to_owned),
+        input.route_path.map(str::to_owned),
+        &merged_menus,
+        input.theme_opts,
+        input.site_opts,
+        html_policy,
+    )
+    .with_customer(input.current_customer.cloned());
+    if let Some(cart_used) = input.cart_used {
+        query_bridge = query_bridge.with_commerce_cart(input.cart_token_hash, cart_used);
+    }
+    let query_bridge: Arc<dyn crate::template_sec::TemplateQueryExecutor> = query_bridge;
 
     let active_term_id = input
         .term

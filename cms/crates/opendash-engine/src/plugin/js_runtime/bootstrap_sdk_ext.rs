@@ -292,6 +292,69 @@ pub(super) const OD_BOOTSTRAP_SDK_EXT_JS: &str = r#"
           }).data.job;
         },
       }),
+      commerce: Object.freeze({
+        getOrder(optsOrId) {
+          const req = (optsOrId && typeof optsOrId === "object")
+            ? {
+                op: "commerce_get_order",
+                id: optsOrId.id != null ? Number(optsOrId.id) : undefined,
+                order_number: (optsOrId.orderNumber !== undefined ? optsOrId.orderNumber : optsOrId.order_number) != null
+                  ? String(optsOrId.orderNumber !== undefined ? optsOrId.orderNumber : optsOrId.order_number)
+                  : undefined,
+              }
+            : (typeof optsOrId === "number"
+                ? { op: "commerce_get_order", id: Number(optsOrId) }
+                : { op: "commerce_get_order", order_number: String(optsOrId == null ? "" : optsOrId) });
+          return _invoke(req).data;
+        },
+        markOrderPaid(opts) {
+          const o = opts && typeof opts === "object" ? opts : {};
+          const onum = o.orderNumber !== undefined ? o.orderNumber : o.order_number;
+          const amt = o.expectedAmountMinor !== undefined ? o.expectedAmountMinor : o.expected_amount_minor;
+          const cur = o.currencyCode !== undefined ? o.currencyCode : o.currency_code;
+          const gw = o.gatewayId !== undefined ? o.gatewayId : o.gateway_id;
+          const tx = o.transactionRef !== undefined ? o.transactionRef : o.transaction_ref;
+          const req = {
+            op: "commerce_mark_order_paid",
+            expected_amount_minor: Number(amt),
+            gateway_id: String(gw == null ? "" : gw),
+            transaction_ref: String(tx == null ? "" : tx),
+          };
+          if (o.id != null) req.id = Number(o.id);
+          if (onum != null) req.order_number = String(onum);
+          if (cur != null) req.currency_code = String(cur);
+          if (o.note != null) req.note = String(o.note);
+          return _invoke(req).data;
+        },
+        updateFulfillment(opts) {
+          const o = opts && typeof opts === "object" ? opts : {};
+          const onum = o.orderNumber !== undefined ? o.orderNumber : o.order_number;
+          const tn = o.trackingNumber !== undefined ? o.trackingNumber : o.tracking_number;
+          const tu = o.trackingUrl !== undefined ? o.trackingUrl : o.tracking_url;
+          const req = {
+            op: "commerce_update_fulfillment",
+            status: String(o.status == null ? "" : o.status),
+          };
+          if (o.id != null) req.id = Number(o.id);
+          if (onum != null) req.order_number = String(onum);
+          if (tn !== undefined) req.tracking_number = tn === null ? "" : String(tn);
+          if (tu !== undefined) req.tracking_url = tu === null ? "" : String(tu);
+          if (typeof o.restock === "boolean") req.restock = o.restock;
+          if (o.note != null) req.note = String(o.note);
+          return _invoke(req).data;
+        },
+        addOrderNote(opts) {
+          const o = opts && typeof opts === "object" ? opts : {};
+          const onum = o.orderNumber !== undefined ? o.orderNumber : o.order_number;
+          const req = {
+            op: "commerce_add_order_note",
+            message: String(o.message == null ? "" : o.message),
+          };
+          if (o.id != null) req.id = Number(o.id);
+          if (onum != null) req.order_number = String(onum);
+          return _invoke(req).data;
+        },
+      }),
     };
   };
 })();

@@ -12,7 +12,7 @@ use serde_json::json;
 
 use crate::{
     app::AppState,
-    auth::require_admin_with_csrf,
+    auth::{AuthMethod, require_admin_with_csrf},
     cache::SiteCacheEpoch,
     operations::AdmittedMutation,
     routes::themes::ThemeStoreRoot,
@@ -75,15 +75,17 @@ pub async fn blueprint_apply_handler(
     HostQuery(query): HostQuery<BlueprintApplyQuery>,
     HostJson(blueprint): HostJson<SiteBlueprintV1>,
 ) -> Response {
-    if let Err(err) = require_admin_with_csrf(&headers, &state.db).await {
-        return err.into_response();
-    }
+    let actor = match require_admin_with_csrf(&headers, &state.db).await {
+        Ok(a) => a,
+        Err(err) => return err.into_response(),
+    };
     let root = themes_root
         .map(|Extension(r)| r.0)
         .unwrap_or_else(|| state.coordinator.paths().themes_dir());
     let opts = BlueprintApplyOptions {
         assets_root: None,
         uploads_root: Some(state.media_store.uploads_root()),
+        forbid_commerce_admin: actor.auth_method == AuthMethod::BearerToken,
     };
 
     let response = match apply_blueprint_with_options(
@@ -110,6 +112,14 @@ pub async fn blueprint_apply_handler(
 pub(super) fn blueprint_apply_error_response(err: BlueprintApplyError) -> Response {
     let mut pointers = vec!["/error".to_owned()];
     let response = match err {
+        BlueprintApplyError::Forbidden(msg) => (
+            StatusCode::FORBIDDEN,
+            Json(json!({
+                "code": "blueprint_forbidden",
+                "error": msg,
+            })),
+        )
+            .into_response(),
         BlueprintApplyError::Validation(field_errors) => {
             pointers.extend((0..field_errors.len()).map(|i| format!("/field_errors/{i}/message")));
             (

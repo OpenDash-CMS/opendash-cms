@@ -1,0 +1,358 @@
+{
+  "blueprint_version": 1,
+  "site": {
+    "title": "OpenDash Store",
+    "tagline": "Curated everyday essentials and digital downloads",
+    "timezone": "Asia/Ho_Chi_Minh"
+  },
+  "theme": {
+    "activate": "folder:opendash-storefront"
+  },
+  "media": [
+    {
+      "key": "tee_cover",
+      "data_base64": "iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAIAAACQkWg2AAAAFklEQVR42mPgF9ciCTGMahjVMHw1AABvNlABbtifoAAAAABJRU5ErkJggg==",
+      "content_type": "image/png",
+      "title": "OpenDash Tee Photo",
+      "alt": "OpenDash Cotton Tee"
+    },
+    {
+      "key": "cap_cover",
+      "data_base64": "iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAIAAACQkWg2AAAAFklEQVR42mNQTX5NEmIY1TCqYfhqAAB2SXMQ7LkbdQAAAABJRU5ErkJggg==",
+      "content_type": "image/png",
+      "title": "OpenDash Cap Photo",
+      "alt": "OpenDash Baseball Cap"
+    },
+    {
+      "key": "kit_cover",
+      "data_base64": "iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAIAAACQkWg2AAAAFklEQVR42mMQ2NlIEmIY1TCqYfhqAAD/mEoQGflfYAAAAABJRU5ErkJggg==",
+      "content_type": "image/png",
+      "title": "OpenDash Starter Kit Cover",
+      "alt": "OpenDash Storefront Starter Guide"
+    }
+  ],
+  "terms": [
+    {
+      "taxonomy": "product_cat",
+      "slug": "apparel",
+      "name": "Apparel"
+    },
+    {
+      "taxonomy": "product_cat",
+      "slug": "accessories",
+      "name": "Accessories"
+    },
+    {
+      "taxonomy": "product_cat",
+      "slug": "digital-kits",
+      "name": "Digital Kits"
+    },
+    {
+      "taxonomy": "product_tag",
+      "slug": "bestseller",
+      "name": "Bestseller"
+    },
+    {
+      "taxonomy": "product_tag",
+      "slug": "new-arrival",
+      "name": "New Arrival"
+    }
+  ],
+  "entries": [
+    {
+      "content_type": "page",
+      "slug": "store-home",
+      "title": "Storefront Home",
+      "status": "published",
+      "builder_blocks": [
+        {
+          "id": "demo-home-sec",
+          "block_id": "core/section",
+          "props": {
+            "tag": "section",
+            "content_width": "boxed"
+          },
+          "children": [
+            {
+              "id": "demo-home-row",
+              "block_id": "core/row",
+              "props": {
+                "columns": 1,
+                "layout_mode": "equal"
+              },
+              "children": [
+                {
+                  "id": "demo-home-col",
+                  "block_id": "core/column",
+                  "props": {
+                    "span": 12
+                  },
+                  "children": [
+                    {
+                      "id": "demo-home-hero",
+                      "block_id": "core/heading",
+                      "props": {
+                        "level": "h1",
+                        "text": "Welcome to OpenDash Store"
+                      }
+                    },
+                    {
+                      "id": "demo-home-grid",
+                      "block_id": "core/product-grid",
+                      "props": {
+                        "title": "Featured Collection",
+                        "sort": "newest",
+                        "limit": 6,
+                        "columns": "3"
+                      }
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "menus": [
+    {
+      "key": "primary",
+      "title": "Primary Navigation",
+      "slot": "primary",
+      "items": [
+        {
+          "label": "Home",
+          "url": "/"
+        },
+        {
+          "label": "Shop",
+          "url": "/shop"
+        },
+        {
+          "label": "Cart",
+          "url": "/cart"
+        },
+        {
+          "label": "Track Order",
+          "url": "/orders/lookup"
+        },
+        {
+          "label": "Account",
+          "url": "/account"
+        }
+      ]
+    },
+    {
+      "key": "footer",
+      "title": "Footer Navigation",
+      "slot": "footer",
+      "items": [
+        {
+          "label": "Shop All",
+          "url": "/shop"
+        },
+        {
+          "label": "Orders",
+          "url": "/account/orders"
+        }
+      ]
+    }
+  ],
+  "reading": {
+    "home_page_slug": "store-home"
+  },
+  "commerce": {
+    "enabled": true,
+    "settings": {
+      "currency": {
+        "code": "VND",
+        "symbol": "₫",
+        "symbol_position": "after",
+        "decimal_digits": 0,
+        "thousand_sep": ".",
+        "decimal_sep": ","
+      },
+      "payments": {
+        "cod_enabled": true,
+        "cod_label": "Thanh toán khi nhận hàng (COD)",
+        "bank_transfer_enabled": true,
+        "bank_transfer_label": "Chuyển khoản ngân hàng (VietQR)",
+        "bank_bin": "970436",
+        "bank_name": "Vietcombank",
+        "account_number": "0123456789",
+        "account_name": "CONG TY OPENDASH"
+      },
+      "reviews": {
+        "enabled": true,
+        "require_verified_purchase": false,
+        "auto_approve_verified": false
+      }
+    },
+    "shipping_zones": [
+      {
+        "name": "Vietnam Nationwide",
+        "countries": [
+          "VN"
+        ],
+        "active": true,
+        "rates": [
+          {
+            "label": "Standard Shipping",
+            "kind": "flat",
+            "amount_minor": 30000,
+            "active": true
+          }
+        ]
+      }
+    ],
+    "discounts": [
+      {
+        "code": "WELCOME10",
+        "kind": "percentage",
+        "value_minor": 10,
+        "min_subtotal_minor": 100000,
+        "active": true
+      }
+    ],
+    "products": [
+      {
+        "slug": "ao-thun-opendash",
+        "title": "Áo Thun OpenDash",
+        "status": "published",
+        "excerpt": "Soft combed cotton tee in relaxed fit.",
+        "categories": [
+          "apparel"
+        ],
+        "tags": [
+          "bestseller"
+        ],
+        "commerce": {
+          "product_kind": "variable",
+          "gallery_media_ids": [
+            "$media:tee_cover"
+          ],
+          "requires_shipping": true,
+          "taxable": true,
+          "weight_grams": 220,
+          "options": [
+            {
+              "name": "Size",
+              "values": [
+                "S",
+                "M"
+              ]
+            },
+            {
+              "name": "Color",
+              "values": [
+                "Black",
+                "White"
+              ]
+            }
+          ],
+          "variants": [
+            {
+              "sku": "OD-TEE-S-BLK",
+              "option1": "S",
+              "option2": "Black",
+              "price_minor": 199000,
+              "track_inventory": true,
+              "stock_qty": 15,
+              "is_default": true
+            },
+            {
+              "sku": "OD-TEE-S-WHT",
+              "option1": "S",
+              "option2": "White",
+              "price_minor": 199000,
+              "track_inventory": true,
+              "stock_qty": 12,
+              "is_default": false
+            },
+            {
+              "sku": "OD-TEE-M-BLK",
+              "option1": "M",
+              "option2": "Black",
+              "price_minor": 219000,
+              "track_inventory": true,
+              "stock_qty": 20,
+              "is_default": false
+            },
+            {
+              "sku": "OD-TEE-M-WHT",
+              "option1": "M",
+              "option2": "White",
+              "price_minor": 219000,
+              "track_inventory": true,
+              "stock_qty": 18,
+              "is_default": false
+            }
+          ]
+        }
+      },
+      {
+        "slug": "mu-luoi-trai-opendash",
+        "title": "Mũ Lưỡi Trai OpenDash",
+        "status": "published",
+        "excerpt": "Structured cotton twill cap with adjustable strap.",
+        "categories": [
+          "accessories"
+        ],
+        "tags": [
+          "new-arrival"
+        ],
+        "commerce": {
+          "product_kind": "simple",
+          "gallery_media_ids": [
+            "$media:cap_cover"
+          ],
+          "requires_shipping": true,
+          "taxable": true,
+          "weight_grams": 120,
+          "variants": [
+            {
+              "sku": "OD-CAP-ONE",
+              "title": "Default",
+              "price_minor": 149000,
+              "track_inventory": true,
+              "stock_qty": 25,
+              "is_default": true
+            }
+          ]
+        }
+      },
+      {
+        "slug": "bo-huong-dan-opendash",
+        "title": "Bộ Hướng Dẫn Thương Mại OpenDash",
+        "status": "published",
+        "excerpt": "Complete architecture guide ready for digital delivery attachment.",
+        "categories": [
+          "digital-kits"
+        ],
+        "tags": [
+          "bestseller"
+        ],
+        "commerce": {
+          "product_kind": "simple",
+          "gallery_media_ids": [
+            "$media:kit_cover"
+          ],
+          "requires_shipping": false,
+          "taxable": true,
+          "weight_grams": 0,
+          "variants": [
+            {
+              "sku": "OD-KIT-DIGI",
+              "title": "Default",
+              "price_minor": 99000,
+              "track_inventory": false,
+              "stock_qty": 0,
+              "is_default": true
+            }
+          ]
+        }
+      }
+    ]
+  }
+}

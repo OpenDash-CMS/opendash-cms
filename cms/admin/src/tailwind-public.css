@@ -117,7 +117,8 @@
 }
 .od-prose pre { overflow-x: auto; padding: 1rem; border-radius: .75rem; background: #0f172a; color: #f8fafc; }
 .od-prose :not(pre) > code { padding: .12em .35em; border-radius: .25rem; background: var(--od-token-color-surface-alt); }
-.od-prose a { color: var(--od-token-color-primary); text-decoration: underline; text-underline-offset: 2px; }
+.od-prose a:not([class~="bg-od-primary"]):not([class~="text-white"]):not([class~="no-underline"]) { color: var(--od-token-color-primary); text-decoration: underline; text-underline-offset: 2px; }
+.od-prose a[class~="bg-od-primary"] { color: #ffffff; text-decoration: none; }
 .od-prose img { max-width: 100%; height: auto; border-radius: .5rem; }
 .od-prose hr { margin: 1.75rem 0; border-color: var(--od-token-color-border); }
 .od-prose table { width: 100%; border-collapse: collapse; }

@@ -64,6 +64,7 @@ export function buildMenuTree(
   optionsPages: OptionsPageMenuItem[] = [],
   pluginPages: PluginAdminPageItem[] = [],
   hubMode: boolean = false,
+  commerceEnabled: boolean = false,
 ): ParentMenuItem[] {
   const customTypes = cptTypes
     .filter(
@@ -72,6 +73,7 @@ export function buildMenuTree(
         ct.descriptor.key !== 'page' &&
         ct.descriptor.key !== 'section' &&
         ct.descriptor.key !== 'pattern' &&
+        ct.descriptor.key !== 'product' &&
         ct.descriptor.settings?.show_in_menu !== false,
     )
     .slice()
@@ -164,6 +166,30 @@ export function buildMenuTree(
         ],
       };
     }),
+    ...(commerceEnabled
+      ? [
+          {
+            id: 'commerce',
+            label: __("Commerce"),
+            icon: 'commerce',
+            hash: '#/commerce/overview',
+            group: 'content' as const,
+            children: [
+              { label: __("Overview"), hash: '#/commerce/overview' },
+              { label: __("Products"), hash: '#/commerce/products' },
+              { label: __("Add product"), hash: '#/cpt/product/new' },
+              { label: __("Categories"), hash: '#/cpt/product/taxonomy/product_cat' },
+              { label: __("Tags"), hash: '#/cpt/product/taxonomy/product_tag' },
+              { label: __("Inventory"), hash: '#/commerce/inventory' },
+              { label: __("Orders"), hash: '#/commerce/orders' },
+              { label: __("Customers"), hash: '#/commerce/customers', adminOnly: true },
+              { label: __("Discounts"), hash: '#/commerce/discounts', adminOnly: true },
+              { label: __("Reviews"), hash: '#/commerce/reviews', adminOnly: true },
+              { label: __("Store settings"), hash: '#/commerce/settings', adminOnly: true },
+            ],
+          },
+        ]
+      : []),
     ...visibleOptionsPages
       .filter(page => !(page.parent_menu === 'settings' && isAdmin) && !(page.parent_menu === 'appearance' && isAdmin))
       .filter(page => !(page.parent_menu === 'appearance' && !isAdmin && !isActiveDeclaredOptionsPage(page)))
@@ -333,6 +359,7 @@ export function buildMenuTree(
         { label: __("Multilingual"), hash: '#/settings/multilingual', adminOnly: true },
         { label: __("Email notifications"), hash: '#/settings/smtp' },
         { label: __("API & MCP"), hash: '#/settings/api' },
+        { label: __("Commerce"), hash: '#/settings/commerce', adminOnly: true },
         ...(isAdmin
           ? visibleOptionsPages
               .filter(page => page.parent_menu === 'settings')
@@ -387,9 +414,13 @@ export function getAdminSubLabel(
     'media-reconcile': __("Media reconciliation"), backup: __("Backup & restore"),
     redirects: __("Redirects"), '404-log': __("404 Monitor"), search: __("Search index"),
     updates: __("Official updates"), 'hub-publisher': __("Hub publisher"), install: __("Install"), profile: __("My profile"),
+    overview: __("Overview"), products: __("Products"), inventory: __("Inventory"),
+    customers: __("Customers"), orders: __("Orders"), 'order-detail': __("Order details"),
+    discounts: __("Discounts"), reviews: __("Reviews"), settings: __("Store settings"), commerce: __("Commerce"),
   };
   return map[sub];
 }
+
 
 /** Resolve standalone Site Tools links before the generic settings/tools parent. */
 export function getSiteToolMenuId(route: ParsedRoute): string | null {
@@ -406,12 +437,21 @@ export function resolveActiveParentId({
   isAdmin,
   activeOptionsPageMeta,
   pluginPages,
+  commerceEnabled = false,
 }: {
   route: ParsedRoute;
   isAdmin: boolean;
   activeOptionsPageMeta: OptionsPageMenuItem | null;
   pluginPages: PluginAdminPageItem[];
+  commerceEnabled?: boolean;
 }): string {
+  if (commerceEnabled && (
+    route.view === 'commerce'
+    || (route.view === 'cpt' && route.typeKey === 'product')
+    || (route.view === 'taxonomy' && route.typeKey === 'product')
+  )) {
+    return 'commerce';
+  }
   const pluginParent = resolvePluginPageParentId(route, pluginPages);
   if (pluginParent) return pluginParent;
   const toolParent = getSiteToolMenuId(route);
@@ -447,6 +487,9 @@ export function resolveSelectedNavHash({
   isAdmin: boolean;
   activeOptionsPageMeta: OptionsPageMenuItem | null;
 }): string {
+  if (route.view === 'commerce') {
+    return route.sub === 'order-detail' ? '#/commerce/orders' : `#/commerce/${route.sub}`;
+  }
   if (route.view === 'content-structure') return `#/content-structure/${route.sub}`;
   if (route.view === 'options-page' && route.typeKey) {
     return isAdmin && activeOptionsPageMeta?.parent_menu === 'appearance' && isActiveDeclaredOptionsPage(activeOptionsPageMeta)
@@ -512,6 +555,7 @@ export function NavIcon({ name }: { name: string }) {
     schema: <><ellipse cx="12" cy="5" rx="8" ry="3" /><path d="M4 5v6c0 1.66 3.58 3 8 3s8-1.34 8-3V5M4 11v6c0 1.66 3.58 3 8 3s8-1.34 8-3v-6" /></>,
     plugins: <><path d="M9 3h6v5h5v5h-5v8H9v-8H4V8h5z" /></>,
     users: <><circle cx="9" cy="8" r="3" /><path d="M3 21v-2a6 6 0 0 1 12 0v2M17 5a3 3 0 0 1 0 6M18 15a5 5 0 0 1 3 5v1" /></>,
+    commerce: <><path d="M6 7h12l1 13H5L6 7z" /><path d="M9 7a3 3 0 0 1 6 0" /></>,
     tools: <><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z" /></>,
     settings: <><circle cx="12" cy="12" r="3" /><path d="m10 2-1 3-3 1-3-1-2 4 3 2v2l-3 2 2 4 3-1 3 1 1 3h4l1-3 3-1 3 1 2-4-3-2v-2l3-2-2-4-3 1-3-1-1-3z" /></>,
   };

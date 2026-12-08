@@ -83,7 +83,11 @@ pub(super) async fn apply_public_render_hooks(
             .map(strip_media_provenance),
         principal: opendash_core::hooks::ExecutionPrincipal::Public,
     };
-    let bypass_cache = services.preview_theme.is_some() || services.current_customer.is_some();
+    let bypass_cache = services.preview_theme.is_some()
+        || services.current_customer.is_some()
+        || services
+            .cart_used
+            .load(std::sync::atomic::Ordering::Relaxed);
     let output = services
         .hooks
         .dispatch_render_hooks_with_options(&ctx, slots, &services.render_cache, bypass_cache)
@@ -224,7 +228,7 @@ pub(crate) async fn redirect_canonical_taxonomy(
     raw_query: Option<&str>,
 ) -> ApiResult<Response> {
     let kind = require_term_kind(db, term_id, None).await?;
-    let scope = QueryScope::TaxonomyArchive(if kind == "tag" {
+    let scope = QueryScope::TaxonomyArchive(if matches!(kind.as_str(), "tag" | "product_tag") {
         TaxonomyKind::Tag
     } else {
         TaxonomyKind::Category

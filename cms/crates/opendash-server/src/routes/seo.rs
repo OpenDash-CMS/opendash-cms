@@ -30,7 +30,8 @@ use crate::{
     redirects::RedirectTelemetryBuffer,
     routes::{
         public_content::{
-            PublicRenderServices, build_public_render_services, redirect_canonical_taxonomy,
+            PublicRenderServices, build_public_render_services, manual_public_redirect,
+            missing_public_page, permanent_public_redirect, redirect_canonical_taxonomy,
             render_canonical_archive, render_canonical_taxonomy,
             render_single_entry_response_with_query,
         },
@@ -280,6 +281,23 @@ pub(crate) async fn public_fallback_with_services(
     }
 
     let Some(resolved) = resolved else {
+        if let Some(resp) = Box::pin(
+            crate::routes::commerce::public_storefront::try_render_commerce_fallback(
+                &state,
+                themes_root.as_ref().map(|Extension(r)| r.0.as_path()),
+                &headers,
+                &method,
+                &uri,
+                lookup_path,
+                had_trailing_slash,
+                raw,
+                &services,
+            ),
+        )
+        .await?
+        {
+            return Ok(resp);
+        }
         let theme_dir = themes_root.as_ref().map(|Extension(r)| r.0.as_path());
         if let Some(resp) = crate::routes::extensions::try_serve_static_or_root_get(
             &state,
@@ -374,14 +392,14 @@ pub(crate) async fn public_fallback_with_services(
                 ))
                 .await
             } else {
-                render_single_entry_response_with_query(
+                Box::pin(render_single_entry_response_with_query(
                     &db,
                     themes_root,
                     record,
                     Some(resolved.canonical_path),
                     raw,
                     Some(&services),
-                )
+                ))
                 .await
             }
         }
@@ -416,7 +434,7 @@ pub(crate) async fn public_fallback_with_services(
                     raw,
                 ));
             }
-            render_canonical_archive(
+            Box::pin(render_canonical_archive(
                 db,
                 themes_root,
                 type_key,
@@ -424,7 +442,7 @@ pub(crate) async fn public_fallback_with_services(
                 resolved.canonical_path,
                 raw.map(str::to_owned),
                 Some(services),
-            )
+            ))
             .await
         }
         PublicRouteTarget::Term {
@@ -435,7 +453,7 @@ pub(crate) async fn public_fallback_with_services(
                 return redirect_canonical_taxonomy(&db, term_id, resolved.canonical_path, raw)
                     .await;
             }
-            render_canonical_taxonomy(
+            Box::pin(render_canonical_taxonomy(
                 &db,
                 themes_root.map(|Extension(root)| root),
                 term_id,
@@ -444,7 +462,7 @@ pub(crate) async fn public_fallback_with_services(
                 raw,
                 None,
                 Some(&services),
-            )
+            ))
             .await
         }
         PublicRouteTarget::Home { locale } => {
@@ -507,48 +525,6 @@ pub(crate) async fn public_fallback_with_services(
             .await
         }
     }
-}
-
-fn manual_public_redirect(status_code: u16, location: String) -> Response {
-    let status = if status_code == 302 {
-        StatusCode::FOUND
-    } else {
-        StatusCode::MOVED_PERMANENTLY
-    };
-    (
-        status,
-        [
-            (header::LOCATION, location),
-            (header::CACHE_CONTROL, "no-store".to_owned()),
-        ],
-        "",
-    )
-        .into_response()
-}
-
-fn permanent_public_redirect(location: String, raw_query: Option<&str>) -> Response {
-    let location = crate::routes::public::append_preview_theme_query(location, raw_query);
-    (
-        StatusCode::MOVED_PERMANENTLY,
-        [(header::LOCATION, location)],
-        "",
-    )
-        .into_response()
-}
-
-async fn missing_public_page(
-    db: &SqlitePool,
-    themes_root: Option<Extension<ThemeStoreRoot>>,
-    locale: Option<&str>,
-    services: Option<&PublicRenderServices>,
-) -> ApiResult<Response> {
-    crate::routes::public_content::render_not_found_response_for_locale(
-        db,
-        themes_root,
-        locale,
-        services,
-    )
-    .await
 }
 
 pub async fn get_entry_seo(

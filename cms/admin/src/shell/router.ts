@@ -30,6 +30,7 @@ export type AdminView =
   | 'content-structure'
   | 'options-page'
   | 'plugin-page'
+  | 'commerce'
   | 'forgot-password'
   | 'reset-password';
 
@@ -159,6 +160,33 @@ export function parseAdminRoute(hash: string, pathname: string = '/admin/'): Par
       };
     }
     return { view: 'plugin-page', sub: 'invalid', pluginId, pluginPageKey, rawHash: hash };
+  }
+  if (first === 'commerce') {
+    const sub = segs[1];
+    if (!sub || sub === 'overview') {
+      return { view: 'commerce', sub: 'overview', rawHash: '#/commerce/overview' };
+    }
+    if (sub === 'products' || sub === 'inventory' || sub === 'customers') {
+      return { view: 'commerce', sub, rawHash: `#/commerce/${sub}${tableSuffix}` };
+    }
+    if (sub === 'orders') {
+      if (segs.length === 2) {
+        return { view: 'commerce', sub: 'orders', rawHash: `#/commerce/orders${tableSuffix}` };
+      }
+      if (segs.length === 3 && /^[1-9]\d*$/.test(segs[2]) && Number.isSafeInteger(Number(segs[2]))) {
+        return {
+          view: 'commerce',
+          sub: 'order-detail',
+          entryId: Number(segs[2]),
+          rawHash: `#/commerce/orders/${segs[2]}`,
+        };
+      }
+      return { view: 'commerce', sub: 'invalid', rawHash: hash };
+    }
+    if (sub === 'discounts' || sub === 'reviews' || sub === 'settings') {
+      return { view: 'commerce', sub, rawHash: `#/commerce/${sub}` };
+    }
+    return { view: 'commerce', sub: 'invalid', rawHash: hash };
   }
   if (first === 'dashboard') {
     return { view: 'dashboard', sub: 'dashboard', rawHash: '#/dashboard' };
@@ -448,6 +476,7 @@ export function isRouteAllowed(route: ParsedRoute, role: Role): boolean {
   if (route.view === 'content-structure' && route.sub === 'invalid') return false;
   if (route.view === 'options-page' && route.sub === 'invalid') return false;
   if (route.view === 'plugin-page' && route.sub === 'invalid') return false;
+  if (route.view === 'commerce' && route.sub === 'invalid') return false;
   if (route.view === 'studio' && (route.sub === 'invalid' || role !== 'admin')) return false;
   if (route.view === 'studio-entry') {
     if (route.typeKey === 'pattern' && role !== 'admin') return false;
@@ -459,6 +488,9 @@ export function isRouteAllowed(route: ParsedRoute, role: Role): boolean {
       && (route.entryId ?? 0) > 0;
   }
   if (role === 'admin') return true;
+  if (route.view === 'commerce' && (route.sub === 'customers' || route.sub === 'discounts' || route.sub === 'reviews' || route.sub === 'settings')) {
+    return false;
+  }
   if (route.view === 'patterns') return false;
   // Editors may list, create (guarded by `editor_can_create_terms`), and edit terms.
   if (route.view === 'taxonomy' && !['list', 'new', 'edit'].includes(route.taxonomyMode ?? '')) return false;

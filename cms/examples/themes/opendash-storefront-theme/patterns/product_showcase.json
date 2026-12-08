@@ -1,0 +1,41 @@
+{
+  "schema_version": 1,
+  "blocks": [
+    {
+      "id": "sf-pat-prod-sec",
+      "block_id": "core/section",
+      "props": {
+        "tag": "section",
+        "content_width": "boxed"
+      },
+      "children": [
+        {
+          "id": "sf-pat-prod-row",
+          "block_id": "core/row",
+          "props": {
+            "columns": 1,
+            "layout_mode": "equal"
+          },
+          "children": [
+            {
+              "id": "sf-pat-prod-col",
+              "block_id": "core/column",
+              "children": [
+                {
+                  "id": "sf-pat-prod-grid",
+                  "block_id": "core/product-grid",
+                  "props": {
+                    "title": "Featured Products",
+                    "sort": "newest",
+                    "limit": 4,
+                    "columns": "4"
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

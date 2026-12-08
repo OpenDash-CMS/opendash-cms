@@ -71,6 +71,16 @@ pub struct RuntimeExecExtras {
     pub dispatch_depth: u8,
     pub upload_scope_id: Option<String>,
     pub has_active_mutation_lease: bool,
+    pub active_mutation_lease: Option<crate::operations::MutationLease>,
+}
+
+impl RuntimeExecExtras {
+    pub(crate) fn with_mutation_lease() -> Self {
+        Self {
+            has_active_mutation_lease: true,
+            ..Default::default()
+        }
+    }
 }
 
 #[derive(Clone, Default)]
@@ -81,9 +91,12 @@ pub struct HostReadExtras {
     pub hook_dispatcher: Option<std::sync::Weak<crate::hooks::HookDispatcher>>,
     pub upload_scope_id: Option<String>,
     pub has_active_mutation_lease: bool,
+    pub active_mutation_lease: Option<crate::operations::MutationLease>,
     pub temp_uploads: Option<Arc<crate::plugin::temp_uploads::TempUploadStore>>,
     pub media_store: Option<Arc<crate::media::MediaStore>>,
     pub coordinator: Option<Arc<crate::operations::SiteCoordinator>>,
+    pub recovery: Option<crate::config::RecoveryState>,
+    pub public_origin: Option<String>,
     pub job_enqueued_flag: Arc<AtomicBool>,
 }
 
@@ -114,6 +127,8 @@ pub struct PluginRuntime {
     pub(crate) temp_uploads: Option<Arc<crate::plugin::temp_uploads::TempUploadStore>>,
     pub(crate) media_store: Option<Arc<crate::media::MediaStore>>,
     pub(crate) coordinator: Option<Arc<crate::operations::SiteCoordinator>>,
+    pub(crate) recovery: Option<crate::config::RecoveryState>,
+    pub(crate) public_origin: Option<String>,
     pub(crate) worker_pool: Arc<crate::plugin::runtime::WarmWorkerPool>,
 }
 

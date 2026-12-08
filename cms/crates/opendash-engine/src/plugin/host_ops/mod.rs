@@ -1,3 +1,4 @@
+mod commerce_ops;
 mod content_ops;
 mod crypto_ops;
 mod custom_hook_ops;
@@ -13,6 +14,7 @@ mod template_ops;
 mod types;
 mod types_ext;
 
+pub use commerce_ops::*;
 pub use content_ops::*;
 pub use crypto_ops::*;
 pub use customer_ops::*;

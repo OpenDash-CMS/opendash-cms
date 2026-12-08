@@ -249,6 +249,15 @@ pub async fn customer_register(
     }
     customers::normalize_and_validate_email(&input.email).map_err(ApiError::bad_request)?;
     validate_password(&input.password).map_err(ApiError::bad_request)?;
+    if input
+        .meta
+        .as_ref()
+        .is_some_and(|m| m.get("commerce_addresses").is_some())
+    {
+        return Err(ApiError::bad_request(
+            "commerce_addresses must be managed via commerce addresses API.",
+        ));
+    }
     let password_hash = hash_password_blocking(input.password).await?;
     let display_name = input.display_name.as_deref().unwrap_or("");
     let customer = customers::create_customer(
@@ -323,6 +332,15 @@ pub async fn customer_patch_me(
     HostJson(input): HostJson<CustomerSelfPatchInput>,
 ) -> ApiResult<Response> {
     let session = require_customer_session_with_csrf(&headers, &state.db).await?;
+    if input
+        .meta
+        .as_ref()
+        .is_some_and(|m| m.get("commerce_addresses").is_some())
+    {
+        return Err(ApiError::bad_request(
+            "commerce_addresses must be managed via commerce addresses API.",
+        ));
+    }
     let mut new_password_hash = None;
     if let Some(new_pw) = input.new_password {
         let current_pw = input.current_password.ok_or_else(|| {
@@ -377,14 +395,19 @@ pub async fn customer_logout(
     customers::delete_customer_session_by_token_hash(&state.db, &session.token_hash).await?;
     let secure = runtime_cfg.is_some_and(|Extension(cfg)| cfg.trusted_origin_is_https());
     let clear = clear_customer_session_cookie_header_with_secure(secure);
-    Ok((
-        StatusCode::NO_CONTENT,
-        [
-            (header::SET_COOKIE, clear),
-            (header::CACHE_CONTROL, "no-store".to_owned()),
-        ],
-    )
-        .into_response())
+    let clear_receipt = crate::storage::commerce::clear_receipt_cookie_header(secure);
+    let mut resp_headers = HeaderMap::new();
+    if let Ok(v) = header::HeaderValue::from_str(&clear) {
+        resp_headers.append(header::SET_COOKIE, v);
+    }
+    if let Ok(v) = header::HeaderValue::from_str(&clear_receipt) {
+        resp_headers.append(header::SET_COOKIE, v);
+    }
+    resp_headers.insert(
+        header::CACHE_CONTROL,
+        header::HeaderValue::from_static("no-store"),
+    );
+    Ok((StatusCode::NO_CONTENT, resp_headers).into_response())
 }
 
 pub async fn customer_admin_list(

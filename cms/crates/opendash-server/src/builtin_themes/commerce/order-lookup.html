@@ -1,0 +1,30 @@
+<section class="od-commerce-order-lookup space-y-6">
+  <header class="flex flex-wrap items-center justify-between gap-3 border-b border-od-border pb-4">
+    <h1 class="text-3xl font-bold">{{ commerce.page_title }}</h1>
+    <nav class="flex flex-wrap items-center gap-4 text-sm">
+      <a href="{{ commerce.shop_url }}" class="underline">{{ commerce.labels.continue_shopping }}</a>
+      <a href="{{ commerce.account_url }}" class="underline">{{ commerce.labels.account }}</a>
+      <a href="{{ commerce.cart_url }}" class="underline">{{ commerce.labels.cart }} (<span data-od-cart-badge-count>{{ commerce.cart.item_count }}</span>)</a>
+    </nav>
+  </header>
+
+  <form data-od-lookup-form class="grid grid-cols-1 gap-4 rounded-lg border border-od-border p-5 sm:grid-cols-3">
+    <label class="flex flex-col gap-1 text-sm">
+      <span>{{ commerce.labels.order_number }} *</span>
+      <input type="text" name="order_number" value="{{ commerce.requested_order }}" required class="rounded border border-od-border px-3 py-2">
+    </label>
+    <label class="flex flex-col gap-1 text-sm">
+      <span>{{ commerce.labels.phone }}</span>
+      <input type="tel" name="customer_phone" class="rounded border border-od-border px-3 py-2">
+    </label>
+    <label class="flex flex-col gap-1 text-sm">
+      <span>{{ commerce.labels.lookup_token }}</span>
+      <input type="text" name="lookup_token" class="rounded border border-od-border px-3 py-2">
+    </label>
+    <div class="sm:col-span-3">
+      <button type="submit" class="rounded bg-od-primary px-5 py-2.5 text-sm font-medium text-white">{{ commerce.labels.track_order }}</button>
+    </div>
+  </form>
+
+  <div data-od-lookup-result class="text-sm"></div>
+</section>

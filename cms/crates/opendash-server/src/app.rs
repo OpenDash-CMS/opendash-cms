@@ -106,16 +106,8 @@ pub fn build_router_with_telemetry(
     themes_root: PathBuf,
     telemetry: Option<Arc<crate::redirects::RedirectTelemetryBuffer>>,
 ) -> Router {
-    let (telemetry_buf, telemetry_drop_guard) = match telemetry {
-        Some(existing) => (existing, None),
-        None => {
-            let (buf, guard) = crate::redirects::RedirectTelemetryBuffer::spawn_with_coordinator(
-                state.db.clone(),
-                state.coordinator.clone(),
-            );
-            (buf, Some(Arc::new(guard)))
-        }
-    };
+    let (telemetry_buf, telemetry_drop_guard) =
+        crate::app_setup::resolve_telemetry_buffer(&state, telemetry);
     let (secret_store, smtp_service, sheet_sync_service) =
         crate::app_setup::build_contact_delivery_services(&state);
     let trusted_host = state.runtime_config.trusted_host();
@@ -833,8 +825,10 @@ pub fn build_router_with_telemetry(
             "/api/admin/404-logs/clear",
             post(redirects::not_found_logs::clear_not_found_logs_handler)
                 .layer(DefaultBodyLimit::max(redirects::MAX_NOT_FOUND_CLEAR_JSON_BYTES)),
-        )
-        .layer(DefaultBodyLimit::max(MAX_ZIP_BYTES));
+        );
+    let router_without_telemetry =
+        crate::routes::commerce::mount_commerce_routes(router_without_telemetry)
+            .layer(DefaultBodyLimit::max(MAX_ZIP_BYTES));
     crate::app_setup::finalize_app_router(
         router_without_telemetry,
         state,

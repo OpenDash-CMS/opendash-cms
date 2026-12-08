@@ -182,6 +182,7 @@ pub(super) async fn execute_api_post_after_auth(
             Err(r) => return Ok(r),
         };
     resolved.has_active_mutation_lease = true;
+    resolved.active_mutation_lease = Some(lease.clone());
     let mut payload = build_route_request_payload(
         &resolved,
         method.as_str(),

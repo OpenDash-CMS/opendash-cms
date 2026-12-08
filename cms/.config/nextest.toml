@@ -9,5 +9,14 @@ filter = "binary(=ops) & (test(/backup_/) | test(/restore/) | test(/snapshot_wor
 test-group = "heavy-ops"
 
 [[profile.default.overrides]]
+filter = "binary(=plugin) & test(/render_hooks_cache/)"
+test-group = "heavy-ops"
+threads-required = "num-test-threads"
+
+[[profile.default.overrides]]
 filter = "binary(=plugin)"
 test-group = "plugin-workers"
+
+[[profile.default.overrides]]
+filter = "binary(=commerce) & (test(/backup_/) | test(/restore/))"
+test-group = "heavy-ops"

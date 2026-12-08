@@ -104,6 +104,10 @@ pub struct PluginPermissions {
     #[serde(default)]
     pub customer_write: bool,
     #[serde(default)]
+    pub commerce_read: bool,
+    #[serde(default)]
+    pub commerce_write: bool,
+    #[serde(default)]
     pub jobs_enqueue: bool,
     #[serde(default)]
     pub custom_hooks_emit: Vec<String>,
@@ -136,6 +140,8 @@ impl Default for PluginPermissions {
             mail_send: false,
             customer_read: false,
             customer_write: false,
+            commerce_read: false,
+            commerce_write: false,
             jobs_enqueue: false,
             custom_hooks_emit: Vec::new(),
             render_trusted_html: true,

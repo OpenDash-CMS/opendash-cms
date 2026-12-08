@@ -374,7 +374,7 @@ impl PluginManager {
 
         let action_res = self
             .runtime
-            .run_owner_action_with_principal(
+            .run_owner_action_with_extras(
                 owner_kind,
                 runtime_kind,
                 code_bytes,
@@ -392,6 +392,7 @@ impl PluginManager {
                     user_id: actor.user.id,
                     required_role: action_decl.required_role.clone(),
                 }),
+                crate::plugin::runtime::RuntimeExecExtras::with_mutation_lease(),
             )
             .await;
 
@@ -909,10 +910,7 @@ impl PluginManager {
         )
         .await;
         let data = if saved_records.len() == 1 {
-            serde_json::json!({
-                "output": exec_out.output,
-                "entry": &saved_records[0],
-            })
+            serde_json::json!({ "output": exec_out.output, "entry": &saved_records[0] })
         } else if !saved_records.is_empty() {
             serde_json::json!({
                 "output": exec_out.output,

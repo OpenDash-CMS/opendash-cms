@@ -12,6 +12,11 @@ pub async fn commit_composite_entry_save(
     let effective =
         verify_schema_token_in_tx(&mut tx, type_key, &plan.preflight_schema_token).await?;
     verify_supported_values(type_key, &input.values, &effective.base.descriptor.settings)?;
+    if input.commerce.is_some() && type_key != "product" {
+        return Err(ApiError::bad_request(
+            "Chỉ áp dụng dữ liệu thương mại cho loại nội dung 'product'.",
+        ));
+    }
     let caller_role = actor_field_role(actor.user.role);
     check_entry_role_gate_before_lookup(&effective, type_key, caller_role, &input.values)?;
     let (existing_locale, previous_values): (Option<String>, Option<BTreeMap<String, Value>>) =
@@ -365,6 +370,29 @@ pub async fn commit_composite_entry_save(
         clear_uid,
     )
     .await?;
+    let commerce = if type_key == "product" {
+        if let Some(ref comm_input) = input.commerce {
+            Some(
+                crate::storage::commerce::upsert_product_commerce_in_tx(
+                    &mut *tx,
+                    saved_id,
+                    comm_input,
+                    None,
+                    Some(&actor.user.username),
+                )
+                .await?,
+            )
+        } else if entry_id.is_none() {
+            Some(
+                crate::storage::commerce::ensure_default_product_commerce_in_tx(&mut *tx, saved_id)
+                    .await?,
+            )
+        } else {
+            crate::storage::commerce::get_product_commerce_in_conn(&mut *tx, saved_id).await?
+        }
+    } else {
+        None
+    };
     tx.commit().await?;
     crate::cache::SiteCacheEpoch::global().bump();
     filter_entry_values_for_role(&mut record, &effective, actor_field_role(actor.user.role));
@@ -375,5 +403,6 @@ pub async fn commit_composite_entry_save(
         seo,
         seo_authoring,
         schema_token: effective.schema_token,
+        commerce,
     })
 }

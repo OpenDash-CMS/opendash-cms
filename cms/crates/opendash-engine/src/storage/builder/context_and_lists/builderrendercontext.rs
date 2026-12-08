@@ -16,6 +16,9 @@ pub struct BuilderRenderContext {
     pub content_schemas: BTreeMap<String, opendash_core::content::EffectiveContentSchema>,
     pub theme_url_policy: crate::template_sec::ThemeUrlPolicy,
     pub allow_unfiltered_html: bool,
+    pub locale: String,
+    pub current_entry_id: Option<i64>,
+    pub commerce: crate::storage::commerce::BuilderCommerceHydration,
 }
 
 impl Default for BuilderRenderContext {
@@ -35,6 +38,9 @@ impl Default for BuilderRenderContext {
             content_schemas: BTreeMap::new(),
             theme_url_policy: crate::template_sec::ThemeUrlPolicy::default(),
             allow_unfiltered_html: false,
+            locale: "en".to_owned(),
+            current_entry_id: None,
+            commerce: crate::storage::commerce::BuilderCommerceHydration::default(),
         }
     }
 }
@@ -380,6 +386,7 @@ pub(crate) async fn read_render_context_for_locale_tx(
         locale_search_url,
         theme_url_policy,
         allow_unfiltered_html,
+        locale,
         ..Default::default()
     })
 }

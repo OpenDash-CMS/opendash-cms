@@ -39,6 +39,8 @@ impl PluginRuntime {
             temp_uploads: None,
             media_store: None,
             coordinator: None,
+            recovery: None,
+            public_origin: None,
             worker_pool: Arc::new(crate::plugin::runtime::WarmWorkerPool::new()),
         }
     }
@@ -272,44 +274,9 @@ impl PluginRuntime {
         let cancellation_token = Arc::new(AtomicBool::new(false));
 
         // Respect global 10-worker ceiling; nested custom hooks/filters (depth > 0) use the dedicated 8-permit pool.
-        let permit = if extras.dispatch_depth > 0 {
-            match self
-                .nested_custom_hook_semaphore
-                .clone()
-                .try_acquire_owned()
-            {
-                Ok(p) => p,
-                Err(_) => return Err(PluginError::ConcurrencyLimit),
-            }
-        } else if matches!(
-            execution_mode,
-            HookExecutionMode::FilterRender | HookExecutionMode::RouteGet
-        ) {
-            match tokio::time::timeout(
-                PUBLIC_RENDER_SEMAPHORE_WAIT,
-                self.public_render_semaphore.clone().acquire_owned(),
-            )
-            .await
-            {
-                Ok(Ok(p)) => p,
-                _ => return Err(PluginError::ConcurrencyLimit),
-            }
-        } else {
-            let target_sem = match execution_mode {
-                HookExecutionMode::AsyncPostCommit
-                | HookExecutionMode::FilterContactBeforeSubmit => &self.background_public_semaphore,
-                HookExecutionMode::RoutePost | HookExecutionMode::Standard
-                    if principal == ExecutionPrincipal::Public =>
-                {
-                    &self.background_public_semaphore
-                }
-                _ => &self.admin_semaphore,
-            };
-            match target_sem.clone().try_acquire_owned() {
-                Ok(p) => p,
-                Err(_) => return Err(PluginError::ConcurrencyLimit),
-            }
-        };
+        let permit = self
+            .acquire_exec_permit(execution_mode, principal, extras.dispatch_depth)
+            .await?;
 
         let start = Instant::now();
         let effective_budget = timeout_override
@@ -358,10 +325,13 @@ impl PluginRuntime {
             actor_user_id: actor_fence.as_ref().map(|f| f.user_id),
             upload_scope_id: extras.upload_scope_id,
             has_active_mutation_lease: extras.has_active_mutation_lease,
+            active_mutation_lease: extras.active_mutation_lease,
             hook_dispatcher: self.hook_dispatcher.clone(),
             temp_uploads: self.temp_uploads.clone(),
             media_store: self.media_store.clone(),
             coordinator: self.coordinator.clone(),
+            recovery: self.recovery.clone(),
+            public_origin: self.public_origin.clone(),
             job_enqueued_flag: Arc::clone(&job_enqueued_flag),
             remaining,
             deadline,

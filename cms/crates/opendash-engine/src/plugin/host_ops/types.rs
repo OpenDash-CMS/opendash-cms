@@ -89,45 +89,6 @@ pub struct HostContext {
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
-pub struct StagedContentCommand {
-    pub type_key: String,
-    #[serde(default)]
-    pub entry_id: Option<i64>,
-    #[serde(default)]
-    pub expected_version: Option<i64>,
-    #[serde(default)]
-    pub locale: Option<String>,
-    pub slug: String,
-    pub title: String,
-    #[serde(default)]
-    pub values: BTreeMap<String, Value>,
-    #[serde(default)]
-    pub term_ids: Option<Vec<i64>>,
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case")]
-pub enum StagedLifecycleOperation {
-    Trash,
-    Restore,
-    Purge,
-}
-
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-pub struct StagedLifecycleCommand {
-    pub operation: StagedLifecycleOperation,
-    pub type_key: String,
-    pub entry_id: i64,
-    pub expected_version: i64,
-}
-
-#[derive(Debug, Clone, Serialize, Deserialize)]
-pub struct StagedPluginLog {
-    pub level: String,
-    pub message: String,
-}
-
-#[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(tag = "op", rename_all = "snake_case")]
 pub enum HostReadRequest {
     KvGet {
@@ -284,6 +245,10 @@ pub enum HostReadRequest {
     TaxonomyDelete(TaxonomyDeleteReq),
     JobEnqueue(JobEnqueueReq),
     JobStatus(JobStatusReq),
+    CommerceGetOrder(CommerceGetOrderReq),
+    CommerceMarkOrderPaid(CommerceMarkOrderPaidReq),
+    CommerceUpdateFulfillment(CommerceUpdateFulfillmentReq),
+    CommerceAddOrderNote(CommerceAddOrderNoteReq),
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -540,6 +505,10 @@ pub enum HostOperationRequest {
     TaxonomyDelete(TaxonomyDeleteReq),
     JobEnqueue(JobEnqueueReq),
     JobStatus(JobStatusReq),
+    CommerceGetOrder(CommerceGetOrderReq),
+    CommerceMarkOrderPaid(CommerceMarkOrderPaidReq),
+    CommerceUpdateFulfillment(CommerceUpdateFulfillmentReq),
+    CommerceAddOrderNote(CommerceAddOrderNoteReq),
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]

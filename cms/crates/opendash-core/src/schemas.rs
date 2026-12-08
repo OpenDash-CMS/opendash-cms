@@ -179,6 +179,8 @@ pub fn schema_json_for_kind(kind: &str) -> Option<Value> {
                             "mail_send": { "type": "boolean" },
                             "customer_read": { "type": "boolean" },
                             "customer_write": { "type": "boolean" },
+                            "commerce_read": { "type": "boolean" },
+                            "commerce_write": { "type": "boolean" },
                             "render_trusted_html": { "type": "boolean", "default": true }
                         }
                     },
@@ -338,6 +340,17 @@ pub fn schema_json_for_kind(kind: &str) -> Option<Value> {
                         "properties": {
                             "home_page_slug": { "type": "string" }
                         }
+                    },
+                    "commerce": {
+                        "type": "object",
+                        "description": "Core E-Commerce setup & products (enabled/settings/shipping_zones/discounts require Admin session or CLI; Bearer tokens are limited to products).",
+                        "properties": {
+                            "enabled": { "type": "boolean" },
+                            "settings": { "type": "object" },
+                            "shipping_zones": { "type": "array", "items": { "type": "object" } },
+                            "discounts": { "type": "array", "items": { "type": "object" } },
+                            "products": { "type": "array", "items": { "type": "object" } }
+                        }
                     }
                 }
             }))
@@ -376,16 +389,22 @@ pub fn ai_docs_markdown() -> &'static str {
   1. Never edit built-in themes directly — use `create_theme` or `fork_theme` to create an editable folder theme.
   2. Author full HTML5 templates (`<!doctype html>`, `{{ od_head() }}`, `{{ od_part("header") }}`, `<main><!-- od:layout {"key":"main"} -->...<!-- /od:layout --></main>`, `{{ od_part("footer") }}`, `{{ od_footer() }}`), `blocks/<slug>/{block.json,render.html}`, `patterns/*.json`, `assets/*`, `languages/*.po`, and optional `functions.js` (Boa script mode using `od.on(...)` / `od.addFilter(...)`, NO `export` syntax; declare `"functions": {}` in `theme.json`) atomically via `write_theme_files`.
   3. Run `validate_theme` for `file:line:col` diagnostics and `preview_theme_route` (`POST /api/v1/themes/{slug}/preview` + `GET /api/v1/themes/{slug}/assets/{*path}`) against live site data before asking the owner to call `activate_theme`.
-- **59 Core Blocks, Contact Forms & Low-Token Page Composition Workflow:**
-  1. Reuse the **59 built-in `core/*` blocks** (including Token-First/glass/gradient/video surfaces & Bento 2D grid on `core/{section,row,column,stack,card,banner}`, editorial/mono typography & option links on `core/{heading,text,button,site-brand}`, off-canvas drawer `mobile_style` on `core/menu`, marquee `core/logo-strip`, `1..6` slides on `core/slider`, `core/{badge,stats,testimonial,feature-list,pricing-card,spec-list,toc,embed,countdown}`, and `core/list` `query_mode: "manual"` + `columns: 1..6`).
+- **66 Core Blocks, Contact Forms & Low-Token Page Composition Workflow:**
+  1. Reuse the **66 built-in `core/*` blocks** (including Token-First/glass/gradient/video surfaces & Bento 2D grid on `core/{section,row,column,stack,card,banner}`, editorial/mono typography & option links on `core/{heading,text,button,site-brand}`, off-canvas drawer `mobile_style` on `core/menu`, marquee `core/logo-strip`, `1..6` slides on `core/slider`, `core/{badge,stats,testimonial,feature-list,pricing-card,spec-list,toc,embed,countdown}`, `core/list` `query_mode: "manual"` + `columns: 1..6`, and `core/{product-grid,product-gallery,product-buy-box,cart-badge,mini-cart,related-products,product-reviews}`).
   2. Discover blocks cheaply via `list_blocks` (returns cached Compact Digest by default; filter with `category`/`context`; pass `full: true` only when needed) or read `opendash://blocks/digest`.
   3. Inspect detailed schemas for selected blocks via `get_block_schema` (`block_ids`, up to 20 per call), inspect page trees via `get_page_outline`, read `opendash://schemas/builder` for `BuilderDocument` V1, and apply targeted edits via `patch_page_blocks`.
   4. Manage Contact Forms (`Admin` + `site:read`/`design:write`) via `/api/v1/contact/forms*` (`ETag: "vN"` / `If-Match`) or MCP (`list_contact_forms`, `create_contact_form`, `update_contact_form`, `delete_contact_form` requiring explicit `id > 0` & `version >= 1`; Bearer deletion of Google Sheets-backed forms is blocked with `403`).
 - **Open Plugin Platform (`plugin_code:write` & Runtime Ops):**
   1. Scaffold/edit folder plugins (`Admin` role) via `/api/v1/plugins/*` (`GET/POST /plugins`, `GET /plugins/{slug}/files`, `GET/PUT/DELETE /plugins/{slug}/files/{*path}`, `POST /plugins/{slug}/files/batch`, `POST /plugins/{slug}/validate`, `POST /plugins/{slug}/reload`, `POST /plugins/{slug}/enable|disable`) or MCP tools (`list_plugins`, `create_plugin`, `list_plugin_files`, `read_plugin_file`, `write_plugin_file`, `write_plugin_files`, `delete_plugin_file`, `validate_plugin`, `reload_plugin`, `toggle_plugin`). Schema-4 `assets/*` accept `content_base64` (`<= 2.5 MiB` MCP / `<= 8 MiB` REST in `12 MiB` body) and `encoding=base64` reads across the `14` `public_asset_mime` extensions with magic-byte + anti-polyglot validation (`.svg`, `.html`, `.sql`, `plugin.wasm`, and raw `.mo` writes remain forbidden remotely; `.po` writes auto-compile `.mo`).
   2. Operate installed plugins (`Admin` role; Safe Mode returns `503`) via `/api/v1/plugins/{slug}/{settings,logs,jobs,jobs/{job_id}/retry,actions/{action}}` and MCP (`get_plugin_settings`, `update_plugin_settings` with explicit `version >= 1` & secret masking, `list_plugin_logs`, `list_plugin_jobs`, `retry_plugin_job`, `run_plugin_action` blocking `content_restore`/`content_purge` actions with `403`).
-  3. Author `manifest.json` (`manifest_schema: 3` or `4`, `entrypoint: "plugin.js"`) declaring `permissions.sqlite` (`db_read`/`db_write`/`db_migrate`/`db`), `permissions.mail_send`, `permissions.customer_read`/`customer_write`, `routes` (`GET|POST|PUT|PATCH|DELETE`, `"mount": "root"` for clean site URLs, or `"scoped"` under `/p/{pkg}/*`, `/api/p/{pkg}/*`, `/api/public/p/{pkg}/*`), `admin_extensions.admin_pages` (`declarative` or `iframe`), and `editor_panels` (`mode: "metabox"`).
-  4. Inside `plugin.js`, use `od.db.{query,queryOne,exec,batch}` (isolated `<site_root>/database/plugins/<plugin_id>.db`), `od.crypto.{sha256,hmacSha256,randomBytes,timingSafeEqual,hashPassword,verifyPassword}`, `od.mail.send`, `od.customer.*` (public customer identity also in `payload.customer` and MiniJinja `od_customer()`), `od.renderTemplate(name, data)` (3-tier theme-overridable `templates/plugins/<id>/...` -> `plugin/templates/...`), and rich HTTP route responses (`status`, `headers`, `cookies`, `redirect`, `body_base64`, `content_type`, `body`, `template`, `data`, `layout`, `json`).
+  3. Author `manifest.json` (`manifest_schema: 3` or `4`, `entrypoint: "plugin.js"`) declaring `permissions.sqlite` (`db_read`/`db_write`/`db_migrate`/`db`), `permissions.mail_send`, `permissions.customer_read`/`customer_write`, `permissions.commerce_read`/`commerce_write` (`manifest_schema: 4`), `routes` (`GET|POST|PUT|PATCH|DELETE`, `"mount": "root"` for clean site URLs, or `"scoped"` under `/p/{pkg}/*`, `/api/p/{pkg}/*`, `/api/public/p/{pkg}/*`), `admin_extensions.admin_pages` (`declarative` or `iframe`), and `editor_panels` (`mode: "metabox"`).
+  4. Inside `plugin.js`, use `od.db.{query,queryOne,exec,batch}` (isolated `<site_root>/database/plugins/<plugin_id>.db`), `od.crypto.{sha256,hmacSha256,randomBytes,timingSafeEqual,hashPassword,verifyPassword}`, `od.mail.send`, `od.customer.*` (public customer identity also in `payload.customer` and MiniJinja `od_customer()`), `od.commerce.{getOrder,markOrderPaid,updateFulfillment,addOrderNote}` (plugins only; `filter:commerce/checkout_redirect` validates `https://` or `/...` URLs), `od.renderTemplate(name, data)` (3-tier theme-overridable `templates/plugins/<id>/...` -> `plugin/templates/...`), and rich HTTP route responses (`status`, `headers`, `cookies`, `redirect`, `body_base64`, `content_type`, `body`, `template`, `data`, `layout`, `json`).
+
+## 5. Core E-Commerce Extension (`/api/v1/commerce/*`, MCP & `blueprint.commerce`)
+- **REST API v1 (`/api/v1/commerce/*`):**
+  - `GET /api/v1/commerce/overview` (`site:read`), `GET /api/v1/commerce/products` (`content:read`), `POST /api/v1/commerce/products` & `GET / PUT /api/v1/commerce/products/{entry_id}` (`12 MiB` body limit, `content:write`, plus **`content:publish`** required when creating/updating a published product, `ETag: "vN"` on `content_entries.version`), `GET /api/v1/commerce/orders`, `GET /api/v1/commerce/orders/{id}`, `POST /api/v1/commerce/orders/{id}/fulfillment` (`content:write` + `If-Match: "vN"`), `POST /api/v1/commerce/inventory/adjust` (`content:write` + `If-Match: "vN"`), `GET /api/v1/commerce/reviews` (`content:read`), and `PATCH /api/v1/commerce/reviews/{id}` (`content:publish` + `If-Match: "vN"`).
+- **MCP Resources & Tools:** HTTP MCP exposes `opendash://commerce/overview` plus `commerce_overview`, `commerce_upsert_product` (enforces `content:publish` when `status == "published"`), `commerce_list_orders`, `commerce_adjust_inventory`, and `moderate_commerce_review`.
+- **Blueprint `commerce` Block:** `SiteBlueprintV1.commerce` accepts `products[]` (upserted atomically with `$media:<key>` support in offline CLI `--assets-dir` mode); administrative keys (`enabled`, `settings`, `shipping_zones`, `discounts`) are rejected for Bearer tokens (`403` / `forbid_bearer_token`) and permitted only via Admin Cookie session or offline CLI.
 "#
 }
 
@@ -452,6 +471,9 @@ mod tests {
         assert!(docs.contains("24 MiB"));
         assert!(docs.contains("2.5 MiB"));
         assert!(docs.contains("overrides/reset"));
+        assert!(docs.contains("/api/v1/commerce/overview"));
+        let bp_schema = schema_json_for_kind("blueprint").expect("blueprint schema");
+        assert!(bp_schema["properties"].get("commerce").is_some());
         assert!(docs.contains("get_block_schema"));
 
         let builder_schema = schema_json_for_kind("builder").expect("builder schema");

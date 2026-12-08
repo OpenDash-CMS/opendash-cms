@@ -1,4 +1,5 @@
 import type { SeoAuthoring, SeoProposalAcceptance } from "../../api/seoAuthoring.ts";
+import type { ProductCommerceDetail, ProductCommerceInput } from "../../api/commerce.ts";
 import type { FieldAcl, FieldRole, FieldSpec, FieldType, PublicExposure } from '../../fields/types';
 
 export type { FieldAcl, FieldRole, FieldSpec, FieldType, PublicExposure };
@@ -457,6 +458,7 @@ export interface CompositeEntrySaveInput {
   updated_at?: string;
   seo_authoring?: SeoAuthoring;
   seo_proposal_acceptance?: SeoProposalAcceptance;
+  commerce?: ProductCommerceInput;
 }
 
 export interface CompositeEntrySaveResult {
@@ -472,4 +474,5 @@ export interface CompositeEntrySaveResult {
     noindex: boolean;
   } | null;
   schema_token: string;
+  commerce?: ProductCommerceDetail | null;
 }

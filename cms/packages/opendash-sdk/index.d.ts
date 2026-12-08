@@ -288,6 +288,68 @@ export interface OdCustomerListResult {
   total: number;
 }
 
+export interface OdCommerceOrderView {
+  id: number;
+  order_number: string;
+  customer_id: number | null;
+  payment_status: "unpaid" | "pending" | "paid" | "partially_refunded" | "refunded" | "failed";
+  fulfillment_status: "unfulfilled" | "processing" | "shipped" | "delivered" | "cancelled" | "returned";
+  currency_code: string;
+  subtotal_minor: number;
+  discount_minor: number;
+  shipping_minor: number;
+  tax_minor: number;
+  total_minor: number;
+  payment_method: string;
+  gateway_id: string | null;
+  paid_at: string | null;
+  tracking_number: string | null;
+  tracking_url: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface OdCommerceOrderItemView {
+  id: number;
+  entry_id: number | null;
+  variant_id: number | null;
+  product_title: string;
+  variant_title: string | null;
+  sku: string | null;
+  qty: number;
+  unit_price_minor: number;
+  line_discount_minor: number;
+  line_tax_minor: number;
+  line_total_minor: number;
+  requires_shipping: boolean;
+  restocked_qty: number;
+}
+
+export interface OdCommerceOrderBundle {
+  order: OdCommerceOrderView;
+  items: OdCommerceOrderItemView[];
+}
+
+export interface OdCommerceMarkPaidParams {
+  id?: number;
+  orderNumber?: string;
+  expectedAmountMinor: number;
+  currencyCode?: string;
+  gatewayId: string;
+  transactionRef: string;
+  note?: string;
+}
+
+export interface OdCommerceUpdateFulfillmentParams {
+  id?: number;
+  orderNumber?: string;
+  status: "unfulfilled" | "processing" | "shipped" | "delivered" | "cancelled" | "returned";
+  trackingNumber?: string | null;
+  trackingUrl?: string | null;
+  restock?: boolean;
+  note?: string;
+}
+
 export interface OdCustomerVerifyPasswordResult {
   valid: boolean;
   customer: OdCustomerView | null;
@@ -612,6 +674,12 @@ export interface OpenDashHostApi {
     update(id: number, patch: OdCustomerUpdateParams): OdCustomerView;
     updateMeta(id: number, metaPatch: Record<string, unknown>, merge?: boolean): OdCustomerView;
     verifyPassword(email: string, password: string): OdCustomerVerifyPasswordResult;
+  };
+  readonly commerce: {
+    getOrder(optsOrId: number | string | { id?: number; orderNumber?: string }): OdCommerceOrderBundle;
+    markOrderPaid(params: OdCommerceMarkPaidParams): OdCommerceOrderBundle & { ok: true; idempotent: boolean };
+    updateFulfillment(params: OdCommerceUpdateFulfillmentParams): OdCommerceOrderBundle & { ok: true; restocked: boolean };
+    addOrderNote(params: { id?: number; orderNumber?: string; message: string }): { ok: true; order_id: number; event_id: number };
   };
   renderTemplate(name: string, data?: Record<string, unknown>): OdTemplateRenderResult;
 

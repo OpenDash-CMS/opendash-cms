@@ -172,7 +172,7 @@ pub(in crate::storage) async fn contextual_parent_in_tx(
             } else {
                 source
                     .map(|s| {
-                        crate::theme::parse_optional_layout_region(
+                        crate::theme::parse_optional_layout_region_preserving_inactive(
                             s,
                             &schemas,
                             &crate::theme::builder_context_for_target(&current),

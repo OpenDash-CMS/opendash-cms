@@ -1,4 +1,5 @@
 import { seoAuthoringForSave } from './seoDraft.ts';
+import type { ProductCommerceInput } from '../../api/commerce.ts';
 import type { EditorDraftPayload } from './EditorDraftStore.ts';
 import { diffEditorPayload } from './EditorDraftStore.ts';
 import { supportAllowsField } from './editorFieldValidation.ts';
@@ -26,6 +27,7 @@ export interface BuildCompositeSaveArgs {
   canWriteSeo: boolean;
   customCreatedAt: string | null;
   customUpdatedAt: string | null;
+  commerce?: ProductCommerceInput;
 }
 
 export function buildCompositeEntrySavePayload(args: BuildCompositeSaveArgs) {
@@ -47,6 +49,7 @@ export function buildCompositeEntrySavePayload(args: BuildCompositeSaveArgs) {
     canWriteSeo,
     customCreatedAt,
     customUpdatedAt,
+    commerce,
   } = args;
 
   const submitValues: Record<string, ContentFieldValue> = {};
@@ -101,5 +104,6 @@ export function buildCompositeEntrySavePayload(args: BuildCompositeSaveArgs) {
     } : {}),
     ...(customCreatedAt ? { created_at: customCreatedAt } : {}),
     ...(customUpdatedAt ? { updated_at: customUpdatedAt } : {}),
+    ...(commerce ? { commerce } : {}),
   };
 }

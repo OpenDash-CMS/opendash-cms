@@ -174,7 +174,7 @@ async fn actual_sql_byte_limits_precede_authentication() {
 
 #[tokio::test]
 async fn current_and_historical_schema_restore_but_tampered_objects_reject() {
-    for version in [33, 69, 72, 73, 74, 75, 76, 77, 80, 81] {
+    for version in [33, 69, 72, 73, 74, 75, 76, 77, 80, 81, 82, 83, 84] {
         let fixture = Fixture::new();
         let mut conn = fixture.connection().await;
         let base = compiled_migrator();
@@ -333,6 +333,79 @@ async fn sanitize_restored_db_copy_wipes_oauth_tables() {
         retained_customers, 1,
         "restore sanitation must keep customers"
     );
+    reopened.close().await.unwrap();
+}
+
+#[tokio::test]
+async fn sanitize_restored_db_copy_wipes_commerce_ephemeral_tables() {
+    let fixture = Fixture::new();
+    let mut conn = fixture.connection().await;
+    compiled_migrator().run(&mut conn).await.unwrap();
+    sqlx::query(
+        "INSERT INTO users(username,password_hash,role) VALUES('comm_admin','test-hash','admin')",
+    )
+    .execute(&mut conn)
+    .await
+    .unwrap();
+    sqlx::query("INSERT INTO content_entries(content_type_key,locale,translation_group_id,slug,title,values_json,publication_status) VALUES('post',(SELECT code FROM site_locales WHERE is_default=1),'p-1','prod-1','Prod 1','{}','draft')").execute(&mut conn).await.unwrap();
+    let eid: i64 = sqlx::query_scalar("SELECT id FROM content_entries WHERE slug = 'prod-1'")
+        .fetch_one(&mut conn)
+        .await
+        .unwrap();
+    sqlx::query("INSERT INTO commerce_variants(entry_id,sku,title,price_minor,track_inventory,stock_qty,is_default) VALUES(?,'SKU-RST','Default',100000,1,3,1)").bind(eid).execute(&mut conn).await.unwrap();
+    let vid: i64 = sqlx::query_scalar("SELECT id FROM commerce_variants WHERE sku = 'SKU-RST'")
+        .fetch_one(&mut conn)
+        .await
+        .unwrap();
+    sqlx::query("INSERT INTO commerce_carts(cart_token_hash,currency_code,expires_at) VALUES('cart_hash_1','VND',4102444800)").execute(&mut conn).await.unwrap();
+    let cid: i64 =
+        sqlx::query_scalar("SELECT id FROM commerce_carts WHERE cart_token_hash = 'cart_hash_1'")
+            .fetch_one(&mut conn)
+            .await
+            .unwrap();
+    sqlx::query("INSERT INTO commerce_cart_items(cart_id,variant_id,qty) VALUES(?,?,1)")
+        .bind(cid)
+        .bind(vid)
+        .execute(&mut conn)
+        .await
+        .unwrap();
+    sqlx::query("INSERT INTO commerce_inventory_reservations(checkout_token,variant_id,qty,expires_at) VALUES('res_tok_1',?,1,4102444800)").bind(vid).execute(&mut conn).await.unwrap();
+    sqlx::query("INSERT INTO commerce_orders(order_number,public_lookup_token_hash,idempotency_scope_hash,checkout_payload_hash,customer_phone,customer_name,shipping_address_json,currency_code,subtotal_minor,total_minor,shipping_method_label,payment_method,payment_status,fulfillment_status) VALUES('OD-2026-000001','lh','ish','ph','0901234567','Buyer','{}','VND',100000,100000,'Flat','cod','unpaid','unfulfilled')").execute(&mut conn).await.unwrap();
+    conn.close().await.unwrap();
+
+    validate_and_rebase_copy(&fixture.db()).await.unwrap();
+
+    let mut reopened = fixture.connection().await;
+    for (tbl, sql) in [
+        ("commerce_carts", "SELECT COUNT(*) FROM commerce_carts"),
+        (
+            "commerce_cart_items",
+            "SELECT COUNT(*) FROM commerce_cart_items",
+        ),
+        (
+            "commerce_inventory_reservations",
+            "SELECT COUNT(*) FROM commerce_inventory_reservations",
+        ),
+    ] {
+        let n: i64 = sqlx::query_scalar(sql)
+            .fetch_one(&mut reopened)
+            .await
+            .unwrap();
+        assert_eq!(n, 0, "restore sanitation must wipe {tbl}");
+    }
+    for (tbl, sql) in [
+        ("commerce_orders", "SELECT COUNT(*) FROM commerce_orders"),
+        (
+            "commerce_variants",
+            "SELECT COUNT(*) FROM commerce_variants",
+        ),
+    ] {
+        let n: i64 = sqlx::query_scalar(sql)
+            .fetch_one(&mut reopened)
+            .await
+            .unwrap();
+        assert_eq!(n, 1, "restore sanitation must retain {tbl}");
+    }
     reopened.close().await.unwrap();
 }
 

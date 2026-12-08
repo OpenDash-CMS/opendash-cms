@@ -390,6 +390,7 @@ pub async fn preview_studio_with_cache_and_locale(
             }
             _ => {}
         }
+        state.current_entry_id = entry.as_ref().map(|(e, _)| e.id);
         if !hydrate_roots.is_empty() {
             collect_db_docs_and_hydrate_state_in_tx(&mut tx, &mut state, &hydrate_roots, true)
                 .await?;

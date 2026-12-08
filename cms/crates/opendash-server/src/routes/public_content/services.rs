@@ -1,10 +1,19 @@
 use std::sync::Arc;
 
-use axum::{http::HeaderMap, response::Response};
+use axum::{
+    extract::Extension,
+    http::{HeaderMap, StatusCode, header},
+    response::{IntoResponse, Response},
+};
 use sqlx::SqlitePool;
 
 use super::{PublicRenderServices, extract_origin_host};
-use crate::{cache::ExtensionRenderCache, hooks::HookDispatcher, routes::public::PublicCspPolicy};
+use crate::{
+    cache::ExtensionRenderCache,
+    error::ApiResult,
+    hooks::HookDispatcher,
+    routes::{public::PublicCspPolicy, themes::ThemeStoreRoot},
+};
 
 pub(crate) async fn build_public_render_services(
     db: &SqlitePool,
@@ -26,6 +35,11 @@ pub(crate) async fn build_public_render_services(
         crate::storage::customers::resolve_customer_session_from_headers(db, headers)
             .await
             .map(|s| s.customer);
+    let cart_token_hash = crate::storage::commerce::extract_cookie_value(
+        headers,
+        crate::storage::commerce::CART_COOKIE_NAME,
+    )
+    .map(|raw| crate::auth::hash_token(&raw));
     Ok(PublicRenderServices {
         hooks,
         render_cache,
@@ -33,5 +47,49 @@ pub(crate) async fn build_public_render_services(
         csp_policy,
         preview_theme,
         current_customer,
+        cart_token_hash,
+        cart_used: Arc::new(std::sync::atomic::AtomicBool::new(false)),
     })
+}
+
+pub(crate) fn manual_public_redirect(status_code: u16, location: String) -> Response {
+    let status = if status_code == 302 {
+        StatusCode::FOUND
+    } else {
+        StatusCode::MOVED_PERMANENTLY
+    };
+    (
+        status,
+        [
+            (header::LOCATION, location),
+            (header::CACHE_CONTROL, "no-store".to_owned()),
+        ],
+        "",
+    )
+        .into_response()
+}
+
+pub(crate) fn permanent_public_redirect(location: String, raw_query: Option<&str>) -> Response {
+    let location = crate::routes::public::append_preview_theme_query(location, raw_query);
+    (
+        StatusCode::MOVED_PERMANENTLY,
+        [(header::LOCATION, location)],
+        "",
+    )
+        .into_response()
+}
+
+pub(crate) async fn missing_public_page(
+    db: &SqlitePool,
+    themes_root: Option<Extension<ThemeStoreRoot>>,
+    locale: Option<&str>,
+    services: Option<&PublicRenderServices>,
+) -> ApiResult<Response> {
+    crate::routes::public_content::render_not_found_response_for_locale(
+        db,
+        themes_root,
+        locale,
+        services,
+    )
+    .await
 }

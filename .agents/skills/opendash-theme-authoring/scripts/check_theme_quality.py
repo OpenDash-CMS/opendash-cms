@@ -118,7 +118,7 @@ PATTERN_KEYS = {
     "preview_asset",
 }
 
-# Exact 22 core blocks rejected by BuilderContextTarget::ThemePattern (post PR #690; core/template-part & core/html are allowed)
+# Core blocks rejected by BuilderContextTarget::ThemePattern (core/template-part & core/html are allowed)
 PATTERN_DISALLOWED_CORE_BLOCKS = {
     "core/list",
     "core/contact-form",
@@ -142,6 +142,21 @@ PATTERN_DISALLOWED_CORE_BLOCKS = {
     "core/pattern-ref",
     "core/search-results",
     "core/site-brand",
+    "core/toc",
+    "core/related-products",
+    "core/product-reviews",
+}
+
+COMMERCE_OVERRIDE_SLUGS = {
+    "shop.html",
+    "taxonomy-product.html",
+    "cart.html",
+    "checkout.html",
+    "order-received.html",
+    "order-lookup.html",
+    "account.html",
+    "account-orders.html",
+    "download-claim.html",
 }
 
 BUILTIN_CORE_BLOCKS = {
@@ -157,9 +172,12 @@ BUILTIN_CORE_BLOCKS = {
     "core/breadcrumbs",
     "core/button",
     "core/card",
+    "core/cart-badge",
     "core/column",
     "core/contact-form",
+    "core/countdown",
     "core/divider",
+    "core/embed",
     "core/entry-content",
     "core/entry-excerpt",
     "core/entry-featured-image",
@@ -179,8 +197,15 @@ BUILTIN_CORE_BLOCKS = {
     "core/logo-strip",
     "core/loop-item",
     "core/menu",
+    "core/mini-cart",
     "core/pattern-ref",
     "core/popup",
+    "core/pricing-card",
+    "core/product-buy-box",
+    "core/product-gallery",
+    "core/product-grid",
+    "core/product-reviews",
+    "core/related-products",
     "core/row",
     "core/search-form",
     "core/search-results",
@@ -191,6 +216,7 @@ BUILTIN_CORE_BLOCKS = {
     "core/social-follow",
     "core/social-share",
     "core/spacer",
+    "core/spec-list",
     "core/stack",
     "core/stats",
     "core/tab-panel",
@@ -198,6 +224,7 @@ BUILTIN_CORE_BLOCKS = {
     "core/template-part",
     "core/testimonial",
     "core/text",
+    "core/toc",
     "core/video",
 }
 
@@ -918,14 +945,30 @@ def _check_theme_dir_contents(theme_dir: Path) -> dict[str, object]:
             errors.append(f"{rel}: template exceeds {MAX_THEME_TEMPLATE_TEXT_BYTES} byte (2 MiB) limit")
         _check_html_layout_and_cdns(rel, tpl.read_text(encoding="utf-8", errors="replace"), errors, warnings)
 
-    # templates/plugins/<plugin_id>/<rel>.html checks (Tier-1 theme overrides)
+    # templates/{plugins/<plugin_id>/<rel>.html, commerce/<view>.html} checks (Tier-1 theme overrides)
     templates_dir = theme_dir / "templates"
     if templates_dir.is_dir():
         for tfile in sorted(p for p in templates_dir.rglob("*") if p.is_file()):
             rel = tfile.relative_to(theme_dir).as_posix()
             sub = rel[len("templates/") :]
+            if sub.startswith("commerce/"):
+                c_inner = sub[len("commerce/") :]
+                if c_inner not in COMMERCE_OVERRIDE_SLUGS:
+                    errors.append(
+                        f"{rel}: commerce override must be one of {sorted(COMMERCE_OVERRIDE_SLUGS)}"
+                    )
+                    continue
+                if tfile.stat().st_size > MAX_THEME_TEMPLATE_TEXT_BYTES:
+                    errors.append(f"{rel}: template exceeds {MAX_THEME_TEMPLATE_TEXT_BYTES} byte (2 MiB) limit")
+                t_src = tfile.read_text(encoding="utf-8", errors="replace")
+                if "<!-- od:layout" in t_src:
+                    errors.append(f"{rel}: commerce override templates cannot declare <!-- od:layout -->")
+                _check_html_layout_and_cdns(rel, t_src, errors, warnings)
+                continue
             if not sub.startswith("plugins/"):
-                errors.append(f"{rel}: only templates/plugins/<plugin_id>/<view>.html overrides are permitted under templates/")
+                errors.append(
+                    f"{rel}: only templates/plugins/<plugin_id>/<view>.html or templates/commerce/<view>.html overrides are permitted under templates/"
+                )
                 continue
             rest = sub[len("plugins/") :]
             if "/" not in rest:
@@ -1129,6 +1172,15 @@ class _SelfTests(unittest.TestCase):
             tpl_plugin_dir = root / "templates" / "plugins" / "acme-shop"
             tpl_plugin_dir.mkdir(parents=True)
             (tpl_plugin_dir / "cart.html").write_text("<div>{{ od_customer() }}</div>", encoding="utf-8")
+            tpl_comm_dir = root / "templates" / "commerce"
+            tpl_comm_dir.mkdir(parents=True)
+            (tpl_comm_dir / "shop.html").write_text('<section data-od-shop-page="1">Shop</section>', encoding="utf-8")
+            p_comm = root / "patterns" / "featured_store.json"
+            p_comm.parent.mkdir(parents=True, exist_ok=True)
+            p_comm.write_text(
+                json.dumps({"schema_version": 1, "blocks": [{"id": "pg1", "block_id": "core/product-grid", "props": {}}]}),
+                encoding="utf-8",
+            )
             (root / "icons").mkdir()
             (root / "icons" / "badge-star.svg").write_text('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M0 0h24v24z"/></svg>', encoding="utf-8")
             (root / "assets").mkdir()
@@ -1192,11 +1244,13 @@ class _SelfTests(unittest.TestCase):
                 '<!-- od:core/not-a-real-block {"id":"bad1"} /-->', encoding="utf-8"
             )
             (pdir / "unknown_core.json").write_text(
-                json.dumps({"schema_version": 1, "blocks": [{"id": "u1", "block_id": "core/product-grid", "props": {}}]}),
+                json.dumps({"schema_version": 1, "blocks": [{"id": "u1", "block_id": "core/unknown-widget", "props": {}}]}),
                 encoding="utf-8",
             )
             (root / "templates" / "plugins" / "core").mkdir(parents=True)
             (root / "templates" / "plugins" / "core" / "Bad.html").write_text('<!-- od:layout {"key":"main"} --><!-- /od:layout -->', encoding="utf-8")
+            (root / "templates" / "commerce").mkdir(parents=True)
+            (root / "templates" / "commerce" / "bogus.html").write_text("<div/>", encoding="utf-8")
 
             res = check_theme_dir(root)
             self.assertFalse(res["ok"])
@@ -1209,7 +1263,7 @@ class _SelfTests(unittest.TestCase):
             self.assertIn("invalid file in blocks/hero", joined)
             self.assertIn("hyphenated pattern filename", joined)
             self.assertIn("core/menu", joined)
-            self.assertIn("unknown core block 'core/product-grid'", joined)
+            self.assertIn("unknown core block 'core/unknown-widget'", joined)
             self.assertIn("unknown core block 'core/not-a-real-block'", joined)
             self.assertIn("--od-colors-primary", joined_warnings)
             self.assertIn("Bidirectional functions mismatch", joined)
@@ -1219,6 +1273,7 @@ class _SelfTests(unittest.TestCase):
             self.assertIn("invalid JSON asset", joined)
             self.assertIn("invalid plugin_id 'core'", joined)
             self.assertIn("safe lowercase .html path", joined)
+            self.assertIn("commerce override must be one of", joined)
 
     def test_zip_archive_valid_and_rejects_malformed_entries(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:

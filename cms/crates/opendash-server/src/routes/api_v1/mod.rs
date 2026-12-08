@@ -14,6 +14,8 @@ use crate::{
 pub mod blueprint;
 pub mod builder;
 pub mod cloud_library;
+pub mod commerce;
+pub mod commerce_reviews;
 pub mod contact_forms;
 pub mod design;
 pub mod entries;
@@ -168,7 +170,9 @@ pub async fn record_bearer_audit(
         return;
     }
     let channel = if method == "MCP" { "mcp" } else { "api_v1" };
-    let category = if target.contains("entries")
+    let category = if target.contains("commerce") {
+        "commerce"
+    } else if target.contains("entries")
         || target.contains("entry")
         || target.contains("translation")
         || target.contains("term")
@@ -237,6 +241,7 @@ pub fn router() -> Router<AppState> {
         .merge(blueprint::router())
         .merge(contact_forms::router())
         .merge(overview::router())
+        .merge(commerce::router())
         .merge(entries::router())
         .merge(builder::router())
         .merge(cloud_library::router())

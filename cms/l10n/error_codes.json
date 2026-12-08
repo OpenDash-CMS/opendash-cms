@@ -21401,6 +21401,886 @@
       "Theme v1 asset contains invalid JSON."
     ],
     [
+      "commerce.invalid_currency_code",
+      "Mã tiền tệ phải gồm đúng 3 chữ cái in hoa (ví dụ VND, USD).",
+      "Currency code must be exactly 3 uppercase letters (e.g. VND, USD)."
+    ],
+    [
+      "commerce.invalid_currency_symbol",
+      "Ký hiệu tiền tệ phải từ 1..=8 ký tự.",
+      "Currency symbol must be 1..=8 characters."
+    ],
+    [
+      "commerce.invalid_decimal_digits",
+      "Số chữ số thập phân tối đa là 4.",
+      "Decimal digits cannot exceed 4."
+    ],
+    [
+      "commerce.invalid_number_separator",
+      "Dấu phân cách số quá dài.",
+      "Number separator is too long."
+    ],
+    [
+      "commerce.invalid_payment_status",
+      "Trạng thái thanh toán không hợp lệ.",
+      "Invalid payment status."
+    ],
+    [
+      "commerce.invalid_fulfillment_status",
+      "Trạng thái giao vận không hợp lệ.",
+      "Invalid fulfillment status."
+    ],
+    [
+      "commerce.invalid_payment_transition",
+      "invalid_payment_transition: Chuyển trạng thái thanh toán không hợp lệ.",
+      "invalid_payment_transition: Invalid payment status transition."
+    ],
+    [
+      "commerce.invalid_order_transition",
+      "invalid_order_transition: Chuyển trạng thái giao vận không hợp lệ.",
+      "invalid_order_transition: Invalid order fulfillment transition."
+    ],
+    [
+      "commerce.invalid_phone",
+      "Số điện thoại phải gồm 7..=16 chữ số.",
+      "Phone number must contain 7..=16 digits."
+    ],
+    [
+      "commerce.invalid_tracking_url",
+      "URL theo dõi vận đơn chỉ chấp nhận http:// hoặc https://.",
+      "Tracking URL must use http:// or https://."
+    ],
+    [
+      "commerce.invalid_recipient_name",
+      "Tên người nhận không hợp lệ.",
+      "Recipient name is invalid."
+    ],
+    [
+      "commerce.shipping_address_required",
+      "Địa chỉ giao hàng bắt buộc (tối đa 200 ký tự).",
+      "Shipping address is required (max 200 characters)."
+    ],
+    [
+      "commerce.shipping_city_required",
+      "Tỉnh/Thành phố bắt buộc (tối đa 120 ký tự).",
+      "City/Province is required (max 120 characters)."
+    ],
+    [
+      "commerce.shipping_address_too_long",
+      "Địa chỉ giao hàng tối đa 200 ký tự.",
+      "Shipping address must be at most 200 characters."
+    ],
+    [
+      "commerce.shipping_city_too_long",
+      "Tỉnh/Thành phố tối đa 120 ký tự.",
+      "City/Province must be at most 120 characters."
+    ],
+    [
+      "commerce.invalid_country_iso2",
+      "Mã quốc gia ISO 2 ký tự không hợp lệ.",
+      "Invalid 2-letter ISO country code."
+    ],
+    [
+      "commerce.tax_rate_out_of_range",
+      "Thuế suất mặc định không được vượt quá 100% (10000 bps).",
+      "Default tax rate cannot exceed 100% (10000 bps)."
+    ],
+    [
+      "commerce.invalid_tax_label",
+      "Nhãn thuế phải từ 1..=32 ký tự.",
+      "Tax label must be 1..=32 characters."
+    ],
+    [
+      "commerce.invalid_discount_type",
+      "Loại mã giảm giá không hợp lệ.",
+      "Invalid discount code type."
+    ],
+    [
+      "commerce.invalid_shipping_rate_kind",
+      "Loại phí vận chuyển không hợp lệ.",
+      "Invalid shipping rate kind."
+    ],
+    [
+      "commerce.invalid_cart_line_item",
+      "Dữ liệu dòng sản phẩm trong giỏ hàng không hợp lệ.",
+      "Invalid cart line item data."
+    ],
+    [
+      "commerce.invalid_order_prefix",
+      "Tiền tố mã đơn hàng phải 1..=10 ký tự ASCII chữ/số/gạch ngang.",
+      "Order prefix must be 1..=10 ASCII letters, digits, or hyphens."
+    ],
+    [
+      "commerce.invalid_reservation_ttl",
+      "Thời gian giữ kho phải trong khoảng 60..=3600 giây.",
+      "Stock reservation duration must be between 60 and 3600 seconds."
+    ],
+    [
+      "commerce.invalid_vietqr_bin",
+      "Mã BIN ngân hàng VietQR phải gồm đúng 6 chữ số.",
+      "VietQR Napas bank BIN must be exactly 6 digits."
+    ],
+    [
+      "commerce.invalid_vietqr_account",
+      "Số tài khoản VietQR phải gồm 1..=19 ký tự ASCII chữ/số.",
+      "VietQR bank account number must be 1..=19 ASCII letters/digits."
+    ],
+    [
+      "commerce.invalid_vietqr_account_chars",
+      "Số tài khoản VietQR phải gồm 1..=19 ký tự chữ/số ASCII.",
+      "VietQR account number must be 1..=19 ASCII alphanumeric characters."
+    ],
+    [
+      "commerce.vietqr_field_too_long",
+      "Trường dữ liệu VietQR vượt quá 99 bytes.",
+      "VietQR payload field exceeds 99 bytes."
+    ],
+    [
+      "commerce.vietqr_vnd_only",
+      "VietQR Napas chỉ hỗ trợ đơn vị tiền tệ VND.",
+      "VietQR Napas only supports VND currency."
+    ],
+    [
+      "commerce.vietqr_positive_amount",
+      "Số tiền VietQR phải lớn hơn 0 khi chỉ định.",
+      "VietQR amount must be greater than 0 when specified."
+    ],
+    [
+      "commerce.invalid_product_kind",
+      "Loại sản phẩm không hợp lệ.",
+      "Invalid product kind."
+    ],
+    [
+      "commerce.negative_product_weight",
+      "Trọng lượng sản phẩm không được âm.",
+      "Product weight cannot be negative."
+    ],
+    [
+      "commerce.gallery_too_large",
+      "Thư viện ảnh sản phẩm tối đa 24 ảnh.",
+      "Product gallery can contain at most 24 images."
+    ],
+    [
+      "commerce.simple_no_options",
+      "Sản phẩm đơn giản không được khai báo trục biến thể.",
+      "Simple products cannot define variant option axes."
+    ],
+    [
+      "commerce.simple_single_variant",
+      "Sản phẩm đơn giản phải có đúng 1 biến thể mặc định.",
+      "Simple products must have exactly 1 default variant."
+    ],
+    [
+      "commerce.variable_options_range",
+      "Sản phẩm có biến thể phải khai báo 1..=3 thuộc tính.",
+      "Variable products must define 1..=3 option axes."
+    ],
+    [
+      "commerce.variable_variants_range",
+      "Sản phẩm có biến thể phải có từ 1..=100 biến thể.",
+      "Variable products must have 1..=100 variants."
+    ],
+    [
+      "commerce.invalid_option_name",
+      "Tên thuộc tính phải từ 1..=64 ký tự.",
+      "Option axis name must be 1..=64 characters."
+    ],
+    [
+      "commerce.duplicate_option_name",
+      "Tên các thuộc tính biến thể không được trùng lặp.",
+      "Variant option axis names must be unique."
+    ],
+    [
+      "commerce.invalid_option_value",
+      "Giá trị thuộc tính phải từ 1..=64 ký tự.",
+      "Option value must be 1..=64 characters."
+    ],
+    [
+      "commerce.option_values_limit",
+      "Mỗi thuộc tính phải có 1..=30 giá trị.",
+      "Each option axis must have 1..=30 values."
+    ],
+    [
+      "commerce.variant_options_mismatch",
+      "Tổ hợp option1/option2/option3 của biến thể không khớp số thuộc tính.",
+      "Variant option1/option2/option3 values do not match option axes count."
+    ],
+    [
+      "commerce.duplicate_variant_combo",
+      "Tổ hợp biến thể bị trùng lặp.",
+      "Duplicate variant option combination."
+    ],
+    [
+      "commerce.negative_variant_numbers",
+      "Giá và tồn kho biến thể không được âm.",
+      "Variant prices and stock quantity cannot be negative."
+    ],
+    [
+      "commerce.sku_too_long",
+      "Mã SKU tối đa 64 ký tự.",
+      "SKU cannot exceed 64 characters."
+    ],
+    [
+      "commerce.variant_title_too_long",
+      "Tên biến thể tối đa 180 ký tự.",
+      "Variant title cannot exceed 180 characters."
+    ],
+    [
+      "commerce.order_version_if_match_mismatch",
+      "Phiên bản đơn hàng không khớp giữa If-Match và body.",
+      "Order version mismatch between If-Match header and request body."
+    ],
+    [
+      "commerce.product_if_match_malformed",
+      "If-Match sản phẩm không đúng định dạng.",
+      "Malformed product If-Match header."
+    ],
+    [
+      "commerce.product_commerce_not_found",
+      "Không tìm thấy dữ liệu thương mại của sản phẩm.",
+      "Product commerce metadata not found."
+    ],
+    [
+      "commerce.purge_confirmation_mismatch",
+      "Chuỗi xác nhận phải chính xác là 'PURGE COMMERCE DATA'.",
+      "Confirmation phrase must be exactly 'PURGE COMMERCE DATA'."
+    ],
+    [
+      "commerce.disabled",
+      "commerce_disabled: Tính năng thương mại chưa được bật.",
+      "commerce_disabled: Commerce module is not enabled."
+    ],
+    [
+      "commerce.coupon_no_cart",
+      "invalid_coupon: Không tìm thấy giỏ hàng để áp mã giảm giá.",
+      "invalid_coupon: No cart found to apply the discount code."
+    ],
+    [
+      "commerce.empty_cart_route",
+      "empty_cart: Giỏ hàng trống hoặc chưa được khởi tạo.",
+      "empty_cart: Cart is empty or has not been initialized."
+    ],
+    [
+      "commerce.missing_builtin_template",
+      "Thiếu template commerce nhúng sẵn.",
+      "Built-in commerce template is missing."
+    ],
+    [
+      "commerce.invalid_origin",
+      "Invalid request origin.",
+      "Invalid request origin."
+    ],
+    [
+      "commerce.cart_qty_range",
+      "Số lượng sản phẩm phải từ 1..=999.",
+      "Cart item quantity must be 1..=999."
+    ],
+    [
+      "commerce.variant_not_available",
+      "Không tìm thấy biến thể sản phẩm đang bán.",
+      "Available product variant not found."
+    ],
+    [
+      "commerce.cart_currency_mismatch",
+      "currency_mismatch: Tiền tệ cửa hàng đã thay đổi; vui lòng xóa giỏ hàng cũ trước.",
+      "currency_mismatch: Store currency has changed; please clear your existing cart first."
+    ],
+    [
+      "commerce.cart_max_lines",
+      "Giỏ hàng chỉ chứa tối đa 50 dòng sản phẩm khác nhau.",
+      "Cart can hold at most 50 distinct line items."
+    ],
+    [
+      "commerce.cart_line_max_qty",
+      "Số lượng mỗi dòng tối đa là 999.",
+      "Maximum quantity per cart line is 999."
+    ],
+    [
+      "commerce.out_of_stock",
+      "out_of_stock: Số lượng sản phẩm trong kho không đủ.",
+      "out_of_stock: Insufficient stock quantity available."
+    ],
+    [
+      "commerce.coupon_empty_or_expired_cart",
+      "invalid_coupon: Giỏ hàng trống hoặc đã hết hạn.",
+      "invalid_coupon: Cart is empty or expired."
+    ],
+    [
+      "commerce.coupon_requires_items",
+      "invalid_coupon: Cần có sản phẩm trong giỏ trước khi áp mã.",
+      "invalid_coupon: Add at least one item to your cart before applying a coupon."
+    ],
+    [
+      "commerce.invalid_idempotency_key",
+      "idempotency_key phải gồm 8..=128 ký tự ASCII không chứa khoảng trắng.",
+      "idempotency_key must be 8..=128 non-whitespace ASCII characters."
+    ],
+    [
+      "commerce.invalid_customer_name",
+      "Tên khách hàng phải từ 1..=120 ký tự.",
+      "Customer name must be 1..=120 characters."
+    ],
+    [
+      "commerce.order_note_too_long",
+      "Ghi chú đơn hàng tối đa 1000 ký tự.",
+      "Order note cannot exceed 1000 characters."
+    ],
+    [
+      "commerce.idempotency_conflict",
+      "idempotency_conflict: Khóa giao dịch đã được sử dụng với dữ liệu hoặc thời hạn khác.",
+      "idempotency_conflict: Idempotency key was already used with a different payload or expiry."
+    ],
+    [
+      "commerce.checkout_email_required",
+      "Cửa hàng yêu cầu nhập email khi đặt hàng.",
+      "This store requires an email address at checkout."
+    ],
+    [
+      "commerce.checkout_customer_login_required",
+      "Vui lòng đăng nhập tài khoản khách hàng để đặt hàng.",
+      "Please sign in to a customer account to place an order."
+    ],
+    [
+      "commerce.invalid_payment_method",
+      "Phương thức thanh toán không hợp lệ hoặc đang bị tắt.",
+      "Payment method is invalid or currently disabled."
+    ],
+    [
+      "commerce.checkout_cart_missing",
+      "empty_cart: Không tìm thấy giỏ hàng để thanh toán.",
+      "empty_cart: No cart found for checkout."
+    ],
+    [
+      "commerce.checkout_cart_expired",
+      "empty_cart: Giỏ hàng trống hoặc đã hết hạn.",
+      "empty_cart: Cart is empty or expired."
+    ],
+    [
+      "commerce.checkout_cart_no_items",
+      "empty_cart: Giỏ hàng hiện không có sản phẩm nào.",
+      "empty_cart: Your cart has no items."
+    ],
+    [
+      "commerce.checkout_currency_mismatch",
+      "currency_mismatch: Tiền tệ cửa hàng đã thay đổi; vui lòng tải lại giỏ hàng.",
+      "currency_mismatch: Store currency has changed; please reload your cart."
+    ],
+    [
+      "commerce.coupon_exhausted_checkout",
+      "invalid_coupon: Mã giảm giá vừa hết lượt sử dụng.",
+      "invalid_coupon: Discount code usage limit has just been reached."
+    ],
+    [
+      "commerce.invalid_shipping_rate",
+      "invalid_shipping_rate: Vui lòng chọn phương thức giao hàng hợp lệ.",
+      "invalid_shipping_rate: Please select a valid shipping method."
+    ],
+    [
+      "commerce.stock_concurrent_conflict",
+      "out_of_stock: Tồn kho thay đổi đồng thời; không thể chốt đơn.",
+      "out_of_stock: Inventory changed concurrently; unable to finalize order."
+    ],
+    [
+      "commerce.invalid_discount_dates",
+      "Định dạng thời gian hiệu lực mã giảm giá không hợp lệ.",
+      "Invalid discount validity date format."
+    ],
+    [
+      "commerce.invalid_discount_code_chars",
+      "Mã giảm giá phải gồm 1..=64 ký tự ASCII chữ, số, '-' hoặc '_'.",
+      "Discount code must be 1..=64 ASCII letters, digits, '-' or '_'."
+    ],
+    [
+      "commerce.invalid_discount_percent",
+      "Mã giảm phần trăm phải nằm trong 1..=10000 bps (0.01%..=100%).",
+      "Percentage discount must be between 1 and 10000 bps (0.01%..=100%)."
+    ],
+    [
+      "commerce.invalid_discount_fixed",
+      "Giá trị giảm cố định phải lớn hơn 0.",
+      "Fixed discount amount must be greater than 0."
+    ],
+    [
+      "commerce.invalid_discount_free_ship_val",
+      "Giá trị mã miễn phí vận chuyển không được âm.",
+      "Free shipping discount value cannot be negative."
+    ],
+    [
+      "commerce.invalid_discount_min_subtotal",
+      "Giá trị đơn tối thiểu không được âm.",
+      "Minimum order subtotal cannot be negative."
+    ],
+    [
+      "commerce.invalid_discount_usage_limit",
+      "Giới hạn lượt dùng phải lớn hơn 0.",
+      "Discount usage limit must be greater than 0."
+    ],
+    [
+      "commerce.discount_date_order",
+      "Thời điểm kết thúc mã giảm giá không được trước thời điểm bắt đầu.",
+      "Discount end time cannot be earlier than start time."
+    ],
+    [
+      "commerce.duplicate_discount_code",
+      "duplicate_discount_code: Mã giảm giá đã tồn tại.",
+      "duplicate_discount_code: Discount code already exists."
+    ],
+    [
+      "commerce.discount_not_found",
+      "Không tìm thấy mã giảm giá.",
+      "Discount code not found."
+    ],
+    [
+      "commerce.coupon_blank",
+      "invalid_coupon: Mã giảm giá không được để trống.",
+      "invalid_coupon: Discount code cannot be empty."
+    ],
+    [
+      "commerce.coupon_not_found",
+      "invalid_coupon: Mã giảm giá không tồn tại.",
+      "invalid_coupon: Discount code does not exist."
+    ],
+    [
+      "commerce.coupon_inactive",
+      "invalid_coupon: Mã giảm giá đang tạm ngưng.",
+      "invalid_coupon: Discount code is currently inactive."
+    ],
+    [
+      "commerce.coupon_not_started",
+      "invalid_coupon: Mã giảm giá chưa đến thời gian áp dụng.",
+      "invalid_coupon: Discount code is not active yet."
+    ],
+    [
+      "commerce.coupon_expired",
+      "invalid_coupon: Mã giảm giá đã hết hạn.",
+      "invalid_coupon: Discount code has expired."
+    ],
+    [
+      "commerce.coupon_exhausted",
+      "invalid_coupon: Mã giảm giá đã hết lượt sử dụng.",
+      "invalid_coupon: Discount code usage limit has been reached."
+    ],
+    [
+      "commerce.coupon_min_subtotal",
+      "invalid_coupon: Giá trị đơn hàng chưa đạt mức tối thiểu để dùng mã giảm giá.",
+      "invalid_coupon: Order subtotal does not meet the minimum required for this discount code."
+    ],
+    [
+      "commerce.order_not_found_admin",
+      "Không tìm thấy đơn hàng.",
+      "Order not found."
+    ],
+    [
+      "commerce.order_not_found_public",
+      "order_not_found: Không tìm thấy đơn hàng.",
+      "order_not_found: Order not found."
+    ],
+    [
+      "commerce.tracking_number_too_long",
+      "Mã vận đơn tối đa 120 ký tự.",
+      "Tracking number cannot exceed 120 characters."
+    ],
+    [
+      "commerce.order_version_conflict",
+      "Phiên bản đơn hàng đã thay đổi. Vui lòng tải lại.",
+      "Order version has changed. Please reload."
+    ],
+    [
+      "commerce.restock_invalid_transition",
+      "invalid_order_transition: Không thể hoàn kho ở bước chuyển trạng thái này.",
+      "invalid_order_transition: Cannot restock inventory at this fulfillment transition."
+    ],
+    [
+      "commerce.duplicate_sku",
+      "duplicate_sku: Mã SKU đã được gán cho một biến thể sản phẩm khác.",
+      "duplicate_sku: SKU is already assigned to another product variant."
+    ],
+    [
+      "commerce.product_not_found",
+      "Không tìm thấy sản phẩm.",
+      "Product not found."
+    ],
+    [
+      "commerce.product_only_short",
+      "Chỉ áp dụng cấu hình thương mại cho CPT 'product'.",
+      "Commerce metadata only applies to the 'product' content type."
+    ],
+    [
+      "commerce.product_trashed",
+      "entry_trashed: Sản phẩm đang trong Thùng rác.",
+      "entry_trashed: Product is currently in Trash."
+    ],
+    [
+      "commerce.product_version_conflict",
+      "Phiên bản giá/biến thể sản phẩm đã thay đổi. Vui lòng tải lại.",
+      "Product pricing/variant version has changed. Please reload."
+    ],
+    [
+      "commerce.product_reload_failed",
+      "Không thể đọc lại dữ liệu sản phẩm sau khi lưu.",
+      "Failed to reload product commerce data after saving."
+    ],
+    [
+      "commerce.product_key_conflict",
+      "commerce_key_conflict: Khóa content type 'product' đang thuộc sở hữu khác.",
+      "commerce_key_conflict: Content type key 'product' is owned by another provider."
+    ],
+    [
+      "commerce.taxonomy_limit_reached",
+      "Website đạt giới hạn tối đa 64 taxonomy khi bật Commerce.",
+      "Maximum limit of 64 taxonomies reached while enabling Commerce."
+    ],
+    [
+      "commerce.product_taxonomy_link_conflict",
+      "commerce_key_conflict: Liên kết taxonomy của product bị chiếm quyền sở hữu.",
+      "commerce_key_conflict: Product taxonomy binding is owned by another provider."
+    ],
+    [
+      "commerce.must_be_disabled",
+      "commerce_must_be_disabled: Hãy tắt Commerce trước khi xóa toàn bộ dữ liệu.",
+      "commerce_must_be_disabled: Disable Commerce before purging data."
+    ],
+    [
+      "commerce.shipping_zones_limit",
+      "invalid_shipping_zone: Tối đa 64 khu vực giao hàng.",
+      "invalid_shipping_zone: At most 64 shipping zones are allowed."
+    ],
+    [
+      "commerce.shipping_zone_name_len",
+      "invalid_shipping_zone: Tên khu vực giao hàng phải từ 1..=120 ký tự.",
+      "invalid_shipping_zone: Shipping zone name must be 1..=120 characters."
+    ],
+    [
+      "commerce.shipping_zone_countries_empty",
+      "invalid_shipping_zone: Mỗi khu vực phải khai báo ít nhất 1 mã quốc gia hoặc '*'.",
+      "invalid_shipping_zone: Each shipping zone must specify at least 1 country code or '*'."
+    ],
+    [
+      "commerce.shipping_zone_country_invalid",
+      "invalid_shipping_zone: Mã quốc gia chỉ nhận ISO 2 ký tự hoặc '*'.",
+      "invalid_shipping_zone: Country code must be a 2-letter ISO code or '*'."
+    ],
+    [
+      "commerce.shipping_rates_limit",
+      "invalid_shipping_zone: Tối đa 64 phương thức giao hàng trên mỗi khu vực.",
+      "invalid_shipping_zone: At most 64 shipping methods per zone are allowed."
+    ],
+    [
+      "commerce.shipping_rate_label_len",
+      "invalid_shipping_zone: Tên phương thức vận chuyển phải từ 1..=120 ký tự.",
+      "invalid_shipping_zone: Shipping method label must be 1..=120 characters."
+    ],
+    [
+      "commerce.shipping_rate_negative",
+      "invalid_shipping_zone: Phí và ngưỡng vận chuyển không được âm.",
+      "invalid_shipping_zone: Shipping rates and thresholds cannot be negative."
+    ],
+    [
+      "commerce.shipping_weight_range_invalid",
+      "invalid_shipping_zone: Trọng lượng tối đa không được nhỏ hơn tối thiểu.",
+      "invalid_shipping_zone: Maximum weight cannot be less than minimum weight."
+    ],
+    [
+      "commerce.composite_product_only",
+      "Chỉ áp dụng dữ liệu thương mại cho loại nội dung 'product'.",
+      "Commerce payload is only supported for the 'product' content type."
+    ],
+    [
+      "commerce.settings_version_conflict",
+      "Phiên bản cấu hình Commerce đã thay đổi. Vui lòng tải lại.",
+      "Commerce settings version has changed. Please reload."
+    ],
+    [
+      "commerce.digital_title_len",
+      "Tiêu đề tệp số phải từ 1..=160 ký tự.",
+      "Digital file title must be 1..=160 characters."
+    ],
+    [
+      "commerce.digital_filename_invalid",
+      "Tên tệp số không hợp lệ.",
+      "Invalid digital filename."
+    ],
+    [
+      "commerce.digital_limit_range",
+      "Giới hạn lượt tải phải nằm trong khoảng 1..=1000.",
+      "Download limit must be between 1 and 1000."
+    ],
+    [
+      "commerce.digital_limit_range_short",
+      "Giới hạn lượt tải phải trong khoảng 1..=1000.",
+      "Download limit must be in 1..=1000."
+    ],
+    [
+      "commerce.digital_expires_range",
+      "Thời hạn tải phải nằm trong khoảng 1..=3650 ngày.",
+      "Download expiry must be between 1 and 3650 days."
+    ],
+    [
+      "commerce.digital_expires_range_short",
+      "Thời hạn tải phải trong khoảng 1..=3650 ngày.",
+      "Download expiry must be in 1..=3650 days."
+    ],
+    [
+      "commerce.digital_url_invalid",
+      "URL tải ngoài không hợp lệ.",
+      "Invalid external download URL."
+    ],
+    [
+      "commerce.digital_url_https",
+      "URL tải ngoài bắt buộc sử dụng https://.",
+      "External download URL must use https://."
+    ],
+    [
+      "commerce.digital_url_userinfo",
+      "URL tải ngoài không được chứa thông tin xác thực nhúng.",
+      "External download URL must not contain embedded credentials."
+    ],
+    [
+      "commerce.digital_url_local_host",
+      "URL tải ngoài không được trỏ tới host nội bộ.",
+      "External download URL must not target a local host."
+    ],
+    [
+      "commerce.digital_url_private_ip",
+      "URL tải ngoài không được trỏ tới địa chỉ IP nội bộ.",
+      "External download URL must not target a private IP address."
+    ],
+    [
+      "commerce.digital_url_domain",
+      "URL tải ngoài thiếu tên miền hợp lệ.",
+      "External download URL is missing a valid domain name."
+    ],
+    [
+      "commerce.address_max_count",
+      "Sổ địa chỉ chỉ lưu tối đa 10 địa chỉ.",
+      "Address book supports a maximum of 10 saved addresses."
+    ],
+    [
+      "commerce.address_single_default",
+      "Chỉ được chọn tối đa 1 địa chỉ mặc định.",
+      "Only one default shipping address can be selected."
+    ],
+    [
+      "commerce.address_label_len",
+      "Nhãn địa chỉ tối đa 64 ký tự.",
+      "Address label must be at most 64 characters."
+    ],
+    [
+      "commerce.address_id_chars",
+      "Mã địa chỉ chỉ chấp nhận ký tự ASCII chữ, số, '-' hoặc '_'.",
+      "Address ID may only contain ASCII letters, digits, '-' or '_'."
+    ],
+    [
+      "commerce.address_id_dup",
+      "Mã địa chỉ trong sổ địa chỉ bị trùng lặp.",
+      "Duplicate address ID in saved addresses."
+    ],
+    [
+      "commerce.address_json_limit",
+      "Tổng dung lượng sổ địa chỉ vượt quá giới hạn 12 KiB.",
+      "Saved address book payload exceeds 12 KiB limit."
+    ],
+    [
+      "commerce.query_in_stock_invalid",
+      "Giá trị in_stock không hợp lệ.",
+      "Invalid in_stock filter value."
+    ],
+    [
+      "commerce.query_sort_invalid",
+      "Tham số sắp xếp không hợp lệ.",
+      "Invalid sort query parameter."
+    ],
+    [
+      "commerce.query_price_bounds",
+      "min_price không được lớn hơn max_price.",
+      "min_price cannot exceed max_price."
+    ],
+    [
+      "commerce.api_v1_pub_status",
+      "publication_status phải là 'draft' hoặc 'published'.",
+      "publication_status must be 'draft' or 'published'."
+    ],
+    [
+      "commerce.api_v1_order_ver_mismatch",
+      "Phiên bản đơn hàng không khớp giữa If-Match và body.",
+      "Order version mismatch between If-Match and body."
+    ],
+    [
+      "commerce.api_v1_variant_ver_mismatch",
+      "Phiên bản biến thể không khớp giữa header If-Match và body.",
+      "Variant version mismatch between If-Match and body."
+    ],
+    [
+      "commerce.csv_header_invalid",
+      "Header CSV không hợp lệ.",
+      "Invalid CSV response headers."
+    ],
+    [
+      "commerce.inventory_ver_mismatch",
+      "Phiên bản tồn kho biến thể không khớp giữa If-Match và body.",
+      "Variant inventory version mismatch between If-Match and body."
+    ],
+    [
+      "commerce.variant_ver_mismatch_vi",
+      "Phiên bản biến thể không khớp giữa If-Match và body.",
+      "Variant version mismatch between If-Match and request body."
+    ],
+    [
+      "commerce.download_json_invalid",
+      "Dữ liệu JSON tải tệp không hợp lệ.",
+      "Invalid digital download JSON request payload."
+    ],
+    [
+      "commerce.download_ct_unsupported",
+      "Content-Type không được hỗ trợ cho yêu cầu tải tệp.",
+      "Unsupported Content-Type for download claim request."
+    ],
+    [
+      "commerce.download_range_unsupported",
+      "download_range_not_supported: Không hỗ trợ Range request cho tệp tải có giới hạn lượt.",
+      "download_range_not_supported: Range requests are not supported for metered downloads."
+    ],
+    [
+      "commerce.download_not_found",
+      "download_not_found: Không tìm thấy quyền tải tệp.",
+      "download_not_found: Download grant not found."
+    ],
+    [
+      "commerce.taxonomy_tpl_missing",
+      "Thiếu template commerce taxonomy nhúng sẵn.",
+      "Missing built-in commerce taxonomy template."
+    ],
+    [
+      "commerce.customer_addresses_protected",
+      "Trường commerce_addresses phải được quản lý qua API sổ địa chỉ commerce.",
+      "commerce_addresses must be managed via commerce addresses API."
+    ],
+    [
+      "commerce.digital_product_only",
+      "Chỉ áp dụng tệp số cho CPT 'product'.",
+      "Digital files are only supported for 'product' entries."
+    ],
+    [
+      "commerce.digital_variant_mismatch",
+      "Biến thể không thuộc sản phẩm này.",
+      "Variant does not belong to this product."
+    ],
+    [
+      "commerce.digital_blob_size",
+      "Tệp số trống hoặc vượt quá giới hạn 8 MiB.",
+      "Digital file is empty or exceeds the 8 MiB limit."
+    ],
+    [
+      "commerce.digital_quota_exceeded",
+      "digital_quota_exceeded: Tổng dung lượng tệp số của site đã đạt trần 256 MiB.",
+      "digital_quota_exceeded: Site digital storage has reached the 256 MiB limit."
+    ],
+    [
+      "commerce.digital_file_not_found",
+      "Không tìm thấy tệp sản phẩm số.",
+      "Digital product file not found."
+    ],
+    [
+      "commerce.download_access_denied",
+      "download_access_denied: Quyền tải tệp chưa kích hoạt, đã hết hạn hoặc bị thu hồi.",
+      "download_access_denied: Download access is inactive, expired, or revoked."
+    ],
+    [
+      "commerce.download_limit_reached",
+      "download_limit_reached: Đã hết lượt tải cho tệp này.",
+      "download_limit_reached: Maximum download limit reached for this file."
+    ],
+    [
+      "commerce.download_reader_unavailable",
+      "Bộ đọc tệp số không khả dụng.",
+      "Digital file reader is unavailable."
+    ],
+    [
+      "commerce.inventory_delta_or_set",
+      "Cần truyền đúng một trong hai trường delta_qty hoặc set_stock_qty.",
+      "Specify exactly one of delta_qty or set_stock_qty."
+    ],
+    [
+      "commerce.variant_not_found",
+      "Không tìm thấy biến thể sản phẩm.",
+      "Product variant not found."
+    ],
+    [
+      "commerce.inventory_version_conflict",
+      "Phiên bản tồn kho biến thể đã thay đổi. Vui lòng tải lại.",
+      "Variant stock version has changed. Please reload."
+    ],
+    [
+      "commerce.variant_inventory_untracked",
+      "variant_inventory_untracked: Biến thể này không bật theo dõi tồn kho.",
+      "variant_inventory_untracked: Inventory tracking is disabled for this variant."
+    ],
+    [
+      "commerce.insufficient_stock",
+      "insufficient_stock: Tồn kho sau điều chỉnh không thể âm.",
+      "insufficient_stock: Adjusted stock quantity cannot be negative."
+    ],
+    [
+      "commerce.shipping_edit_cancelled",
+      "invalid_order_transition: Không thể sửa thông tin giao hàng của đơn đã hủy.",
+      "invalid_order_transition: Cannot modify shipping info for a cancelled order."
+    ],
+    [
+      "commerce.missing_customer_email",
+      "missing_customer_email: Đơn hàng chưa có địa chỉ email khách hàng.",
+      "missing_customer_email: Order does not have a customer email address."
+    ],
+    [
+      "commerce.no_active_digital_grants",
+      "no_active_digital_grants: Đơn hàng không có quyền tải tệp số đang hoạt động.",
+      "no_active_digital_grants: Order has no active digital download grants."
+    ],
+    [
+      "commerce.restock_invalid_item",
+      "restock_invalid_item: Số lượng hoàn kho phải dương và không lặp order_item_id.",
+      "restock_invalid_item: Restock quantities must be positive without duplicate order_item_id values."
+    ],
+    [
+      "commerce.restock_item_not_found",
+      "restock_item_not_found: Dòng sản phẩm không thuộc đơn hàng.",
+      "restock_item_not_found: Order line item does not belong to this order."
+    ],
+    [
+      "commerce.restock_exceeds_qty",
+      "restock_exceeds_order_qty: Số lượng hoàn kho vượt quá số lượng còn lại của dòng đơn.",
+      "restock_exceeds_order_qty: Restock quantity exceeds remaining item quantity."
+    ],
+    [
+      "commerce.refund_exceeds_total",
+      "refund_exceeds_total: Số tiền hoàn phải lớn hơn 0 và không vượt quá tổng còn lại của đơn hàng.",
+      "refund_exceeds_total: Refund amount must be positive and not exceed the remaining order total."
+    ],
+    [
+      "commerce.bulk_ids_invalid",
+      "bulk_ids_invalid: Cần truyền từ 1..=100 sản phẩm.",
+      "bulk_ids_invalid: Provide between 1 and 100 product IDs."
+    ],
+    [
+      "commerce.bulk_not_found",
+      "Một hoặc nhiều sản phẩm không tồn tại.",
+      "One or more products could not be found."
+    ],
+    [
+      "commerce.bulk_trashed_conflict",
+      "Thao tác hàng loạt chỉ áp dụng cho sản phẩm chưa xóa.",
+      "Bulk operations only apply to non-trashed products."
+    ],
+    [
+      "commerce.variant_version_conflict",
+      "Phiên bản biến thể đã thay đổi. Vui lòng tải lại.",
+      "Product variant version has changed. Please reload."
+    ],
+    [
+      "commerce.variant_negative_values",
+      "Giá và tồn kho không được âm.",
+      "Price and stock quantity cannot be negative."
+    ],
+    [
       "cloud_library.unavailable",
       "Thư viện mẫu Cloud tạm thời không khả dụng ở Chế độ An toàn hoặc theo cấu hình.",
       "Cloud Template Library is temporarily unavailable in Safe Mode or by configuration."
@@ -21689,6 +22569,86 @@
       "restore.missing_2fa_secret_file",
       "The restore copy is missing a 2FA secret file referenced in the DB.",
       "The restore copy is missing a 2FA secret file referenced in the DB."
+    ],
+    [
+      "commerce.reviews_disabled",
+      "reviews_disabled: Đánh giá sản phẩm đang tắt.",
+      "reviews_disabled: Product reviews are currently disabled."
+    ],
+    [
+      "commerce.review_product_not_found",
+      "product_not_found: Không tìm thấy sản phẩm.",
+      "product_not_found: Product not found."
+    ],
+    [
+      "commerce.review_rating_invalid",
+      "review_rating_invalid: Số sao đánh giá phải trong khoảng 1..=5.",
+      "review_rating_invalid: Review rating must be between 1 and 5."
+    ],
+    [
+      "commerce.review_author_invalid",
+      "review_author_invalid: Tên người đánh giá phải gồm 1..=80 ký tự.",
+      "review_author_invalid: Reviewer name must be 1..=80 characters."
+    ],
+    [
+      "commerce.review_title_invalid",
+      "review_title_invalid: Tiêu đề đánh giá tối đa 120 ký tự.",
+      "review_title_invalid: Review title must be at most 120 characters."
+    ],
+    [
+      "commerce.review_body_invalid",
+      "review_body_invalid: Nội dung đánh giá phải gồm 3..=2000 ký tự.",
+      "review_body_invalid: Review body must be 3..=2000 characters."
+    ],
+    [
+      "commerce.review_email_invalid_account",
+      "review_email_invalid: Email tài khoản không hợp lệ.",
+      "review_email_invalid: Customer account email address is invalid."
+    ],
+    [
+      "commerce.review_email_invalid_guest",
+      "review_email_invalid: Vui lòng nhập địa chỉ email hợp lệ.",
+      "review_email_invalid: Please enter a valid email address."
+    ],
+    [
+      "commerce.review_rate_limited",
+      "review_rate_limited: Bạn chỉ có thể gửi tối đa 2 đánh giá trong 24 giờ.",
+      "review_rate_limited: You can submit at most 2 reviews every 24 hours."
+    ],
+    [
+      "commerce.verified_purchase_required",
+      "verified_purchase_required: Chỉ khách đã mua sản phẩm mới có thể gửi đánh giá.",
+      "verified_purchase_required: Only verified buyers of this product can submit reviews."
+    ],
+    [
+      "commerce.review_status_invalid",
+      "review_status_invalid: Trạng thái đánh giá phải là pending, approved hoặc rejected.",
+      "review_status_invalid: Review status must be pending, approved, or rejected."
+    ],
+    [
+      "commerce.review_reply_invalid",
+      "review_reply_invalid: Phản hồi quản trị viên tối đa 2000 ký tự.",
+      "review_reply_invalid: Store reply must be at most 2000 characters."
+    ],
+    [
+      "commerce.review_moderation_empty",
+      "review_moderation_empty: Cần cung cấp status hoặc admin_reply.",
+      "review_moderation_empty: Provide status or admin_reply to moderate review."
+    ],
+    [
+      "commerce.review_not_found",
+      "review_not_found: Không tìm thấy đánh giá.",
+      "review_not_found: Product review not found."
+    ],
+    [
+      "commerce.review_version_conflict",
+      "Phiên bản đánh giá đã thay đổi. Vui lòng tải lại.",
+      "Product review version has changed. Please reload."
+    ],
+    [
+      "commerce.review_if_match_mismatch",
+      "Phiên bản đánh giá không khớp giữa If-Match và body.",
+      "Product review version mismatch between If-Match and request body."
     ],
     [
       "updates.stale_feed_expired",
@@ -26457,6 +27417,78 @@
       [
         "Batch entry '",
         "' must specify exactly one of `content`, `content_base64`, or `delete: true`."
+      ]
+    ],
+    [
+      "commerce.storefront_render_error",
+      [
+        "Lỗi render trang Commerce '",
+        "': ",
+        ""
+      ],
+      [
+        "Error rendering Commerce page '",
+        "': ",
+        ""
+      ]
+    ],
+    [
+      "commerce.checkout_item_unavailable",
+      [
+        "out_of_stock: Sản phẩm '",
+        "' (",
+        ") vừa hết hàng hoặc đang được giữ cho đơn khác."
+      ],
+      [
+        "out_of_stock: Product '",
+        "' (",
+        ") just went out of stock or is reserved by another order."
+      ]
+    ],
+    [
+      "commerce.checkout_item_insufficient",
+      [
+        "out_of_stock: Sản phẩm '",
+        "' (",
+        ") không đủ tồn kho."
+      ],
+      [
+        "out_of_stock: Product '",
+        "' (",
+        ") does not have enough stock."
+      ]
+    ],
+    [
+      "commerce.route_conflict",
+      [
+        "commerce_route_conflict: ",
+        ""
+      ],
+      [
+        "commerce_route_conflict: ",
+        ""
+      ]
+    ],
+    [
+      "commerce.taxonomy_key_conflict",
+      [
+        "commerce_key_conflict: Taxonomy '",
+        "' đang thuộc sở hữu khác."
+      ],
+      [
+        "commerce_key_conflict: Taxonomy '",
+        "' is owned by another provider."
+      ]
+    ],
+    [
+      "commerce.storefront_taxonomy_render_error",
+      [
+        "Lỗi render trang danh mục Commerce: ",
+        ""
+      ],
+      [
+        "Error rendering Commerce taxonomy page: ",
+        ""
       ]
     ]
   ]

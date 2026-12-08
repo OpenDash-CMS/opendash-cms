@@ -180,6 +180,7 @@ impl SearchView {
                     },
                 ],
                 type_label: post_label.to_owned(),
+                product: None,
             },
             EntryView {
                 id: 0,
@@ -222,6 +223,7 @@ impl SearchView {
                     },
                 ],
                 type_label: page_label.to_owned(),
+                product: None,
             },
         ]
     }

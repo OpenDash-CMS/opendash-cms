@@ -111,8 +111,100 @@ pub(crate) fn extra_action_cap_allowed(manifest: &PluginManifest, cap: &str) -> 
         "media_write" => manifest.permissions.media_write,
         "taxonomy_write" => manifest.permissions.taxonomy_write,
         "jobs" => manifest.permissions.jobs_enqueue,
+        "commerce_read" => {
+            manifest.permissions.commerce_read || manifest.permissions.commerce_write
+        }
+        "commerce_write" => manifest.permissions.commerce_write,
         _ => false,
     }
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct StagedContentCommand {
+    pub type_key: String,
+    #[serde(default)]
+    pub entry_id: Option<i64>,
+    #[serde(default)]
+    pub expected_version: Option<i64>,
+    #[serde(default)]
+    pub locale: Option<String>,
+    pub slug: String,
+    pub title: String,
+    #[serde(default)]
+    pub values: BTreeMap<String, Value>,
+    #[serde(default)]
+    pub term_ids: Option<Vec<i64>>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum StagedLifecycleOperation {
+    Trash,
+    Restore,
+    Purge,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct StagedLifecycleCommand {
+    pub operation: StagedLifecycleOperation,
+    pub type_key: String,
+    pub entry_id: i64,
+    pub expected_version: i64,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct StagedPluginLog {
+    pub level: String,
+    pub message: String,
+}
+
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+pub struct CommerceGetOrderReq {
+    #[serde(default)]
+    pub id: Option<i64>,
+    #[serde(default)]
+    pub order_number: Option<String>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct CommerceMarkOrderPaidReq {
+    #[serde(default)]
+    pub id: Option<i64>,
+    #[serde(default)]
+    pub order_number: Option<String>,
+    pub expected_amount_minor: i64,
+    #[serde(default)]
+    pub currency_code: Option<String>,
+    pub gateway_id: String,
+    pub transaction_ref: String,
+    #[serde(default)]
+    pub note: Option<String>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct CommerceUpdateFulfillmentReq {
+    #[serde(default)]
+    pub id: Option<i64>,
+    #[serde(default)]
+    pub order_number: Option<String>,
+    pub status: String,
+    #[serde(default)]
+    pub tracking_number: Option<String>,
+    #[serde(default)]
+    pub tracking_url: Option<String>,
+    #[serde(default)]
+    pub restock: Option<bool>,
+    #[serde(default)]
+    pub note: Option<String>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct CommerceAddOrderNoteReq {
+    #[serde(default)]
+    pub id: Option<i64>,
+    #[serde(default)]
+    pub order_number: Option<String>,
+    pub message: String,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]

@@ -21,6 +21,72 @@ pub fn list_tools_json() -> Value {
     let mut base = super::seo_tools::add_seo_tools(json!({
         "tools": [
             {
+                "name": "commerce_overview",
+                "description": "Get store analytics overview (requires site:read).",
+                "inputSchema": {
+                    "type": "object",
+                    "properties": { "range": { "type": "string", "enum": ["7d", "30d", "90d", "all"] } }
+                }
+            },
+            {
+                "name": "commerce_upsert_product",
+                "description": "Create or update a product and its commerce metadata (requires content:write; content:publish to publish).",
+                "inputSchema": {
+                    "type": "object",
+                    "required": ["slug", "title", "commerce"],
+                    "properties": {
+                        "entry_id": { "type": "integer" },
+                        "slug": { "type": "string" },
+                        "title": { "type": "string" },
+                        "status": { "type": "string", "enum": ["draft", "published"] },
+                        "commerce": { "type": "object" }
+                    }
+                }
+            },
+            {
+                "name": "commerce_list_orders",
+                "description": "List store orders (requires content:read).",
+                "inputSchema": {
+                    "type": "object",
+                    "properties": {
+                        "q": { "type": "string" },
+                        "payment_status": { "type": "string" },
+                        "fulfillment_status": { "type": "string" },
+                        "page": { "type": "integer" },
+                        "limit": { "type": "integer" }
+                    }
+                }
+            },
+            {
+                "name": "commerce_adjust_inventory",
+                "description": "Adjust variant stock with CAS ledger audit (requires content:write).",
+                "inputSchema": {
+                    "type": "object",
+                    "required": ["variant_id", "expected_version"],
+                    "properties": {
+                        "variant_id": { "type": "integer" },
+                        "delta_qty": { "type": "integer" },
+                        "set_stock_qty": { "type": "integer" },
+                        "note": { "type": "string" },
+                        "expected_version": { "type": "integer" }
+                    }
+                }
+            },
+            {
+                "name": "moderate_commerce_review",
+                "description": "Approve, reject, or reply to a product review with CAS (requires content:publish; omits author_email).",
+                "inputSchema": {
+                    "type": "object",
+                    "required": ["review_id", "expected_version"],
+                    "properties": {
+                        "review_id": { "type": "integer" },
+                        "expected_version": { "type": "integer" },
+                        "status": { "type": "string", "enum": ["pending", "approved", "rejected"] },
+                        "admin_reply": { "type": "string" }
+                    }
+                }
+            },
+            {
                 "name": "docs_get",
                 "description": "Return concise AI-first OpenDash CMS documentation.",
                 "inputSchema": { "type": "object", "properties": {} }
@@ -184,8 +250,18 @@ pub fn call_tool(name: &str, args: &Value) -> Value {
             }
         }
         "theme_scaffold" => run_theme_scaffold(args),
-        "site_info" | "blueprint_apply" | "content_list" | "content_upsert" | "diagnostics_get"
-        | "list_blocks" | "get_block_schema" => run_live_http_tool(name, args),
+        "site_info"
+        | "blueprint_apply"
+        | "content_list"
+        | "content_upsert"
+        | "diagnostics_get"
+        | "list_blocks"
+        | "get_block_schema"
+        | "commerce_overview"
+        | "commerce_upsert_product"
+        | "commerce_list_orders"
+        | "commerce_adjust_inventory"
+        | "moderate_commerce_review" => run_live_http_tool(name, args),
         "hub_get_status" | "hub_sync_feeds" => {
             if !stdio_hub_mode_enabled() {
                 return text_err("Hub Publisher is not enabled (set OPENDASH_HUB_MODE=1).".into());

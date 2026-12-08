@@ -77,6 +77,7 @@ async fn blueprint_apply_handler(
     let opts = BlueprintApplyOptions {
         assets_root: None,
         uploads_root: Some(state.media_store.uploads_root()),
+        forbid_commerce_admin: actor.auth_method == AuthMethod::BearerToken,
     };
 
     let report = apply_blueprint_with_options(
@@ -97,6 +98,9 @@ async fn blueprint_apply_handler(
         .with_details(json!({ "field_errors": field_errors })),
         BlueprintApplyError::Conflict(msg) => {
             ApiV1Error::new(StatusCode::CONFLICT, "blueprint_conflict", msg)
+        }
+        BlueprintApplyError::Forbidden(msg) => {
+            ApiV1Error::new(StatusCode::FORBIDDEN, "forbid_bearer_token", msg)
         }
         BlueprintApplyError::Internal(msg) => ApiV1Error::new(
             StatusCode::INTERNAL_SERVER_ERROR,

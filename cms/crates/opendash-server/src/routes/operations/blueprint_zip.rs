@@ -488,10 +488,10 @@ pub async fn blueprint_zip_apply_handler(
     HostQuery(query): HostQuery<BlueprintApplyQuery>,
     body: axum::body::Body,
 ) -> Response {
-    if let Err(err) = require_admin_with_csrf(&headers, &state.db).await {
-        return err.into_response();
-    }
-
+    let actor = match require_admin_with_csrf(&headers, &state.db).await {
+        Ok(actor) => actor,
+        Err(err) => return err.into_response(),
+    };
     let content_type = headers
         .get(header::CONTENT_TYPE)
         .and_then(|v| v.to_str().ok());
@@ -573,8 +573,8 @@ pub async fn blueprint_zip_apply_handler(
     let opts = BlueprintApplyOptions {
         assets_root: staging_guard.path.clone(),
         uploads_root: Some(state.media_store.uploads_root()),
+        forbid_commerce_admin: actor.auth_method == crate::auth::AuthMethod::BearerToken,
     };
-
     let result = apply_blueprint_with_options(
         &state.db,
         &root,
@@ -584,7 +584,6 @@ pub async fn blueprint_zip_apply_handler(
         &opts,
     )
     .await;
-
     cleanup_staging_dir(&mut staging_guard).await;
 
     match result {

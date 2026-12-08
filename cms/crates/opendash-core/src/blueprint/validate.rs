@@ -75,6 +75,9 @@ impl SiteBlueprintV1 {
         validate_entries(self, &mut errors);
         validate_media_and_forms(self, &mut errors);
         validate_menus(self, &mut errors);
+        if let Some(commerce) = &self.commerce {
+            super::commerce::validate_commerce_spec(commerce, &mut errors);
+        }
         if errors.is_empty() {
             Ok(())
         } else {

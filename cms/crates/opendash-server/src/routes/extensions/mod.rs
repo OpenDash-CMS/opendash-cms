@@ -105,7 +105,7 @@ async fn execute_public_post(
                 .into_response());
         }
     }
-    let _lease = match coordinator.admit_mutation() {
+    let lease = match coordinator.admit_mutation() {
         Ok(lease) => lease,
         Err(err) => return Ok(err.into_response()),
     };
@@ -117,6 +117,7 @@ async fn execute_public_post(
             Err(resp) => return Ok(resp),
         };
     resolved.has_active_mutation_lease = true;
+    resolved.active_mutation_lease = Some(lease);
     let customer = if resolved.route.access == RouteAccess::Public {
         crate::storage::customers::resolve_customer_session_from_headers(&db, &headers)
             .await

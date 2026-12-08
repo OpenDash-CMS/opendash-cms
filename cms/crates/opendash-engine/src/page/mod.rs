@@ -3,6 +3,8 @@ mod blocks_archive;
 mod blocks_archive_filters;
 mod blocks_chrome;
 mod blocks_chrome_menu;
+pub mod blocks_commerce;
+mod blocks_commerce_reviews;
 mod blocks_embed_toc;
 mod blocks_entry;
 mod blocks_entry_field;

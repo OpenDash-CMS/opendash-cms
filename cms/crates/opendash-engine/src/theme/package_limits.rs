@@ -109,6 +109,7 @@ pub fn theme_entry_cap_and_allowlist(rel_path: &str) -> Result<usize, &'static s
     let top_dir = parent.split('/').next().unwrap_or("");
     match parent {
         "" | "template-part" | "page-layouts" if is_html => Ok(V2_MAX_THEME_TEMPLATE_TEXT_BYTES),
+        "commerce" | "templates/commerce" if is_html => Ok(V2_MAX_THEME_TEMPLATE_TEXT_BYTES),
         _ if parse_theme_plugin_template_path(rel_path).is_some() => {
             Ok(V2_MAX_THEME_TEMPLATE_TEXT_BYTES)
         }

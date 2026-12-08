@@ -82,6 +82,22 @@ PUBLIC_EXTENSION_POST = {
     'crate::routes::extensions::extension_public_delete_root',
 }
 PUBLIC_EXTENSION_POST_HELPER = 'crate::routes::extensions::execute_public_post'
+PUBLIC_COMMERCE_MUTATIONS = {
+    'crate::routes::commerce::public_cart::add_cart_item_handler',
+    'crate::routes::commerce::public_cart::update_cart_item_handler',
+    'crate::routes::commerce::public_cart::remove_cart_item_handler',
+    'crate::routes::commerce::public_cart::apply_cart_coupon_handler',
+    'crate::routes::commerce::public_cart::quote_shipping_handler',
+    'crate::routes::commerce::public_checkout::reserve_checkout_handler',
+    'crate::routes::commerce::public_checkout::submit_checkout_handler',
+    'crate::routes::commerce::public_checkout::lookup_public_order_handler',
+    'crate::routes::commerce::public_downloads::claim_download_handler',
+    'crate::routes::commerce::public_account::put_account_addresses_handler',
+    'crate::routes::commerce::public_reviews::post_product_review_handler',
+}
+PUBLIC_COMMERCE_GUARD_HELPER = (
+    'crate::routes::commerce::rate_limit::admit_public_commerce_mutation'
+)
 PUBLIC_HUB_WEBHOOK = 'crate::routes::hub::webhook::hub_github_webhook'
 PUBLIC_HUB_WEBHOOK_HELPER = 'crate::routes::hub::webhook::verify_github_webhook_signature'
 DELEGATED_CSRF = 'crate::routes::operations::upload_restore_archive'
@@ -528,6 +544,63 @@ def customer_bootstrap_guarded(functions, handler):
     return None
 
 
+def public_commerce_guarded(functions, handler):
+    """Public commerce mutations must enforce commerce gate, safe mode, strict Origin, rate limit and admission."""
+    code, _raw = handler
+    helper = unique_body(functions, PUBLIC_COMMERCE_GUARD_HELPER)
+    if helper is None:
+        return f'public commerce guard helper missing/ambiguous: {PUBLIC_COMMERCE_GUARD_HELPER}'
+    helper_code, _helper_raw = helper
+
+    helper_err = _check_public_origin_helper(functions)
+    if helper_err:
+        return helper_err
+
+    safe_mode = re.search(
+        r'\bif\s+state\.recovery\.is_safe_mode\s*\(\s*\)\s*\{',
+        helper_code,
+    )
+    if safe_mode is None:
+        return 'public commerce guard must reject Safe Mode with service_unavailable'
+    safe_end = block_end(helper_code, safe_mode.end() - 1)
+    if not re.search(r'\bservice_unavailable\b', helper_code[safe_mode.end():safe_end]):
+        return 'public commerce Safe Mode branch must return service_unavailable'
+
+    origin_chk = re.search(
+        r'\bif\s*!\s*trusted_origin_match\s*&&\s*'
+        r'!\s*crate::routes::contact::check_strict_contact_origin\s*\(',
+        helper_code,
+    )
+    if origin_chk is None or origin_chk.start() < safe_end:
+        return 'public commerce guard must enforce strict Origin after Safe Mode check'
+    origin_end = block_end(helper_code, helper_code.find('{', origin_chk.end()) )
+    if not re.search(r'\bforbidden\b', helper_code[origin_chk.end():origin_end]):
+        return 'public commerce Origin failure must return forbidden'
+
+    rate_chk = re.search(
+        r'\bif\s+let\s+Err\s*\(\s*\w+\s*\)\s*=\s*rate_limiter\.check_and_record\s*\(',
+        helper_code,
+    )
+    if rate_chk is None or rate_chk.start() < origin_end:
+        return 'public commerce guard must enforce rate_limiter.check_and_record'
+    rate_brace = helper_code.find('{', rate_chk.end())
+    rate_end = block_end(helper_code, rate_brace) if rate_brace >= 0 else len(helper_code)
+    if not re.search(r'\btoo_many_requests\b', helper_code[rate_brace:rate_end]):
+        return 'public commerce rate limit branch must return too_many_requests'
+
+    admit_mut = re.search(r'\bstate\s*\.\s*coordinator\s*\.\s*admit_mutation\s*\(\s*\)', helper_code)
+    if admit_mut is None or admit_mut.start() < rate_end:
+        return 'public commerce guard must call state.coordinator.admit_mutation() after rate limit'
+
+    if not re.match(
+        r'\{\s*(?:use\s+[^;]+;\s*)*'
+        r'let\s+_?\w*\s*=\s*admit_public_commerce_mutation\s*\([^;]*?\)\s*\.await\s*\?\s*;',
+        code,
+    ):
+        return 'public commerce mutation handler must propagate admit_public_commerce_mutation before side effects'
+    return None
+
+
 def public_hub_webhook_guarded(functions, handler):
     """GitHub webhook endpoint must verify hub mode, rate limit, and HMAC-SHA256 signature before admitting mutations."""
     code, _raw = handler
@@ -662,6 +735,12 @@ def mutation_handlers(app, imports, functions, constructors=None, source_name='a
                 public += 1
         elif canonical in PUBLIC_EXTENSION_POST:
             violation = public_extension_post_guarded(functions, bodies[0], canonical)
+            if violation:
+                errors.append(f'{location}: {canonical}: {violation}')
+            else:
+                public += 1
+        elif canonical in PUBLIC_COMMERCE_MUTATIONS:
+            violation = public_commerce_guarded(functions, bodies[0])
             if violation:
                 errors.append(f'{location}: {canonical}: {violation}')
             else:
@@ -844,6 +923,14 @@ def check(root):
     router_files = ['app.rs']
     if (server / 'routes/auth_security/mod.rs').is_file():
         router_files.append('routes/auth_security/mod.rs')
+    commerce_mod = server / 'routes/commerce/mod.rs'
+    if commerce_mod.is_file():
+        app_src = production_source((server / 'app.rs').read_text(encoding='utf-8'))
+        if 'mount_commerce_routes(' not in app_src:
+            errors.append('app.rs must call mount_commerce_routes(...) when routes/commerce/mod.rs exists')
+        router_files.append('routes/commerce/mod.rs')
+    if (server / 'routes/api_v1/commerce.rs').is_file():
+        router_files.append('routes/api_v1/commerce.rs')
     if (server / 'routes/updates/mod.rs').is_file():
         router_files.append('routes/updates/mod.rs')
     if (server / 'routes/hub/mod.rs').is_file():
@@ -1314,6 +1401,84 @@ pub async fn upload_restore_archive_with_timeout() -> ApiResult<Response> {
         )
         run(1, 'must call check_customer_bootstrap_origin')
         cust_path.unlink()
+        route_mod.write_text(
+            route_mod.read_text(encoding='utf-8').replace('\npub mod customer_auth;\n', '\n')
+            + '\npub mod commerce;\n',
+            encoding='utf-8',
+        )
+        app_path.write_text(
+            app_path.read_text(encoding='utf-8').replace(
+                '\npost(crate::routes::customer_auth::customer_register)\n', '\n'
+            )
+            + '\nlet r = mount_commerce_routes(r);\n',
+            encoding='utf-8',
+        )
+
+        # Negative regressions for PUBLIC_COMMERCE_MUTATIONS (/api/public/commerce/*)
+        commerce_dir = root / 'cms/crates/opendash-server/src/routes/commerce'
+        commerce_dir.mkdir(parents=True, exist_ok=True)
+        commerce_mod_path = commerce_dir / 'mod.rs'
+        commerce_rate_path = commerce_dir / 'rate_limit.rs'
+        commerce_cart_path = commerce_dir / 'public_cart.rs'
+        commerce_checkout_path = commerce_dir / 'public_checkout.rs'
+        commerce_rate_fixture = (
+            'pub(crate) async fn admit_public_commerce_mutation() -> Result<(), ApiError> {\n'
+            '    if state.recovery.is_safe_mode() {\n'
+            '        return Err(ApiError::service_unavailable("safe"));\n'
+            '    }\n'
+            '    let trusted_origin_match = false;\n'
+            '    if !trusted_origin_match && !crate::routes::contact::check_strict_contact_origin(&headers, &state.db, &listener_origin).await? {\n'
+            '        return Err(ApiError::forbidden("bad origin"));\n'
+            '    }\n'
+            '    if let Err(_retry) = rate_limiter.check_and_record(&k, 10, w) {\n'
+            '        return Err(ApiError::too_many_requests("rate"));\n'
+            '    }\n'
+            '    state.coordinator.admit_mutation()\n'
+            '}\n'
+        )
+        commerce_cart_fixture = (
+            'pub async fn add_cart_item_handler() -> ApiResult<Response> {\n'
+            '    let _lease = admit_public_commerce_mutation(&state, &rate_limiter, &listener_origin, None, None, &headers, "cart", 10, w).await?;\n'
+            '    Ok(done)\n'
+            '}\n'
+        )
+        commerce_checkout_fixture = (
+            'pub async fn submit_checkout_handler() -> ApiResult<Response> {\n'
+            '    let _lease = admit_public_commerce_mutation(&state, &rate_limiter, &listener_origin, None, None, &headers, "checkout", 10, w).await?;\n'
+            '    Ok(done)\n'
+            '}\n'
+        )
+        commerce_mod_path.write_text(
+            'pub mod public_cart;\npub mod public_checkout;\npub mod rate_limit;\n'
+            'pub fn mount_commerce_routes(r: Router) -> Router {\n'
+            '    r.route("/api/public/commerce/cart/items", post(crate::routes::commerce::public_cart::add_cart_item_handler))\n'
+            '     .route("/api/public/commerce/checkout", post(crate::routes::commerce::public_checkout::submit_checkout_handler))\n'
+            '}\n',
+            encoding='utf-8',
+        )
+        commerce_rate_path.write_text(commerce_rate_fixture, encoding='utf-8')
+        commerce_cart_path.write_text(commerce_cart_fixture, encoding='utf-8')
+        commerce_checkout_path.write_text(commerce_checkout_fixture, encoding='utf-8')
+        run(0, 'delegated_csrf_guarded=0 public_origin_guarded=2')
+        commerce_rate_path.write_text(
+            commerce_rate_fixture.replace('rate_limiter.check_and_record(&k, 10, w)', 'Ok::<(), u64>(())'),
+            encoding='utf-8',
+        )
+        run(1, 'must enforce rate_limiter.check_and_record')
+        commerce_rate_path.write_text(
+            commerce_rate_fixture.replace('!crate::routes::contact::check_strict_contact_origin', '!other_origin'),
+            encoding='utf-8',
+        )
+        run(1, 'must enforce strict Origin')
+        commerce_rate_path.write_text(commerce_rate_fixture, encoding='utf-8')
+        commerce_cart_path.write_text(
+            'pub async fn add_cart_item_handler() -> ApiResult<Response> {\n    Ok(done)\n}\n',
+            encoding='utf-8',
+        )
+        run(1, 'must propagate admit_public_commerce_mutation')
+        for p in (commerce_mod_path, commerce_rate_path, commerce_cart_path, commerce_checkout_path):
+            p.unlink()
+        commerce_dir.rmdir()
 
         # Coverage for routes/auth_security/mod.rs, allow_mfa_setup guard, and public auth bootstrap exemptions.
         auth_sec_dir = root / 'cms/crates/opendash-server/src/routes/auth_security'

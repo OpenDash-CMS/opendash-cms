@@ -1,0 +1,92 @@
+pub mod account;
+pub mod analytics;
+pub mod cart;
+pub mod cart_cookies;
+pub mod checkout;
+pub mod checkout_prep;
+pub mod csv_io;
+pub mod customers_admin;
+pub mod digital_files;
+pub mod discounts;
+pub mod downloads;
+pub mod inventory;
+pub mod order_ops;
+pub mod order_print;
+pub mod order_queries;
+pub mod order_types;
+pub mod orders;
+pub mod orders_gateway;
+pub mod orders_gateway_types;
+pub mod product_ops;
+pub mod products;
+pub mod provisioning;
+pub mod related;
+pub mod reviews;
+pub mod reviews_admin;
+pub mod reviews_types;
+pub mod shipping;
+pub mod storefront;
+pub mod storefront_hydration;
+
+use sqlx::SqliteConnection;
+
+use crate::error::ApiResult;
+
+pub use account::*;
+pub use analytics::*;
+pub use cart::*;
+pub use cart_cookies::*;
+pub use checkout::*;
+pub use checkout_prep::*;
+pub use csv_io::*;
+pub use customers_admin::*;
+pub use digital_files::*;
+pub use discounts::*;
+pub use downloads::*;
+pub use inventory::*;
+pub use order_ops::*;
+pub use order_print::*;
+pub use order_queries::*;
+pub use order_types::*;
+pub use orders::*;
+pub use orders_gateway::*;
+pub use orders_gateway_types::*;
+pub use product_ops::*;
+pub use products::*;
+pub use provisioning::*;
+pub use related::*;
+pub use reviews::*;
+pub use reviews_admin::*;
+pub use reviews_types::*;
+pub use shipping::*;
+pub use storefront::*;
+pub use storefront_hydration::*;
+
+/// Disposes transient shopping carts and checkout reservations when restoring a backup copy,
+/// while preserving saved products, variants, and immutable order history.
+pub async fn sanitize_restored_commerce_in_conn(conn: &mut SqliteConnection) -> ApiResult<()> {
+    let has_commerce_tables: i64 = sqlx::query_scalar(
+        "SELECT EXISTS(SELECT 1 FROM sqlite_schema WHERE type = 'table' AND name = 'commerce_carts')",
+    )
+    .fetch_one(&mut *conn)
+    .await?;
+    if has_commerce_tables != 0 {
+        sqlx::query("DELETE FROM commerce_inventory_reservations")
+            .execute(&mut *conn)
+            .await?;
+        sqlx::query("DELETE FROM commerce_carts")
+            .execute(&mut *conn)
+            .await?;
+    }
+    let has_grants_table: i64 = sqlx::query_scalar(
+        "SELECT EXISTS(SELECT 1 FROM sqlite_schema WHERE type = 'table' AND name = 'commerce_download_grants')",
+    )
+    .fetch_one(&mut *conn)
+    .await?;
+    if has_grants_table != 0 {
+        sqlx::query("UPDATE commerce_download_grants SET email_token_hash = NULL")
+            .execute(&mut *conn)
+            .await?;
+    }
+    Ok(())
+}

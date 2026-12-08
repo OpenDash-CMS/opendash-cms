@@ -11,7 +11,7 @@ use opendash_core::{
 use serde_json::Value;
 use sqlx::SqliteConnection;
 
-use super::{BlueprintApplyError, forms};
+use super::{BlueprintApplyError, commerce, forms};
 
 #[derive(Debug, Clone)]
 pub(super) struct PreflightLocalePlan {
@@ -60,6 +60,17 @@ pub fn required_blueprint_scopes(bp: &SiteBlueprintV1) -> Vec<ApiScope> {
         .any(|m| m.media_id.is_some() && m.title.is_none() && m.alt.is_none())
     {
         push(ApiScope::ContentRead);
+    }
+    if let Some(c) = &bp.commerce
+        && !c.products.is_empty()
+    {
+        push(ApiScope::ContentWrite);
+        if c.products
+            .iter()
+            .any(|p| p.status.as_deref() != Some("draft"))
+        {
+            push(ApiScope::ContentPublish);
+        }
     }
     scopes
 }
@@ -184,6 +195,7 @@ async fn validate_explicit_locales_in_conn(
     for (i, entry) in blueprint.entries.iter().enumerate() {
         check_loc(entry.locale.as_deref(), format!("entries[{i}].locale"))?;
     }
+    commerce::validate_product_locales(blueprint, &allowed)?;
     fn check_menu_locales(
         items: &[BlueprintMenuItemSpec],
         list_path: &str,
@@ -239,10 +251,14 @@ async fn check_trashed_entry_collisions_in_conn(
             )));
         }
     }
+    commerce::check_trashed_product_collisions_in_conn(conn, blueprint, plan).await?;
     Ok(())
 }
 
-fn db_lookup_locale<'a>(plan: &'a PreflightLocalePlan, target_locale: &'a str) -> &'a str {
+pub(super) fn db_lookup_locale<'a>(
+    plan: &'a PreflightLocalePlan,
+    target_locale: &'a str,
+) -> &'a str {
     if plan.switching_default && target_locale == plan.effective_default_locale {
         &plan.current_default_locale
     } else {
@@ -532,7 +548,7 @@ async fn check_create_only_conflicts_in_conn(
             )));
         }
     }
-    Ok(())
+    commerce::check_create_only_conflicts_in_conn(conn, blueprint, plan).await
 }
 
 pub(super) fn validate_dry_run_placeholders(
@@ -569,5 +585,5 @@ pub(super) fn validate_dry_run_placeholders(
             .map_err(BlueprintApplyError::Validation)?;
         }
     }
-    Ok(())
+    commerce::validate_placeholders(blueprint, media_map, form_map)
 }

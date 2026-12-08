@@ -11,19 +11,41 @@ pub fn builder_context_for_target(
     }
 }
 
+fn parse_theme_block_part_inner(
+    source: &str,
+    catalog: &RegistryCatalog<RegisteredBlockSchema>,
+    target: &BuilderContextTarget,
+    preserve_inactive: bool,
+) -> Result<BuilderDocument, opendash_core::builder_blocks::BuilderBlockError> {
+    let key = source_cache_key(source, catalog, target, false, preserve_inactive);
+    if let Some(ParsedThemeSource::Part(document)) = cached_source(&key) {
+        return Ok(document);
+    }
+    let document = if preserve_inactive {
+        opendash_core::builder_blocks::parse_blocks_strict_preserving_inactive_with_schemas(
+            source, catalog, target,
+        )?
+    } else {
+        opendash_core::builder_blocks::parse_blocks_strict_with_schemas(source, catalog, target)?
+    };
+    cache_source(key, ParsedThemeSource::Part(document.clone()));
+    Ok(document)
+}
+
 pub fn parse_theme_block_part(
     source: &str,
     catalog: &RegistryCatalog<RegisteredBlockSchema>,
     target: &BuilderContextTarget,
 ) -> Result<BuilderDocument, opendash_core::builder_blocks::BuilderBlockError> {
-    let key = source_cache_key(source, catalog, target, false);
-    if let Some(ParsedThemeSource::Part(document)) = cached_source(&key) {
-        return Ok(document);
-    }
-    let document =
-        opendash_core::builder_blocks::parse_blocks_strict_with_schemas(source, catalog, target)?;
-    cache_source(key, ParsedThemeSource::Part(document.clone()));
-    Ok(document)
+    parse_theme_block_part_inner(source, catalog, target, false)
+}
+
+pub fn parse_theme_block_part_preserving_inactive(
+    source: &str,
+    catalog: &RegistryCatalog<RegisteredBlockSchema>,
+    target: &BuilderContextTarget,
+) -> Result<BuilderDocument, opendash_core::builder_blocks::BuilderBlockError> {
+    parse_theme_block_part_inner(source, catalog, target, true)
 }
 
 pub(crate) fn is_builder_part(active: &crate::storage::theme::ActiveTheme, key: &str) -> bool {

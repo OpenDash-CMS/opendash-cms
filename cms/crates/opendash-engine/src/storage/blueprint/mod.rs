@@ -1,3 +1,4 @@
+mod commerce;
 mod entries;
 mod forms;
 mod media;
@@ -24,12 +25,14 @@ use crate::storage::theme::{RevisionActivationOutcome, activate_folder_theme};
 pub struct BlueprintApplyOptions {
     pub assets_root: Option<PathBuf>,
     pub uploads_root: Option<PathBuf>,
+    pub forbid_commerce_admin: bool,
 }
 
 #[derive(Debug)]
 pub enum BlueprintApplyError {
     Validation(Vec<BlueprintFieldError>),
     Conflict(String),
+    Forbidden(String),
     Internal(String),
 }
 
@@ -68,6 +71,11 @@ pub async fn apply_blueprint_with_options(
     blueprint
         .validate()
         .map_err(BlueprintApplyError::Validation)?;
+    if opts.forbid_commerce_admin && commerce::has_admin_commerce_fields(blueprint) {
+        return Err(BlueprintApplyError::Forbidden(
+            "Bearer tokens cannot modify commerce administrative configuration.".into(),
+        ));
+    }
 
     let folder_slug_to_activate = blueprint
         .theme
@@ -135,6 +143,7 @@ pub async fn apply_blueprint_with_options(
         menus: blueprint.menus.len(),
         media: blueprint.media.len(),
         contact_forms: blueprint.contact_forms.len(),
+        commerce_products: blueprint.commerce.as_ref().map_or(0, |c| c.products.len()),
     };
 
     if dry_run {
@@ -370,6 +379,8 @@ async fn apply_blueprint_tx(
         }
     }
 
+    commerce::apply_commerce_setup_in_tx(&mut tx, blueprint).await?;
+
     apply_schema_and_menus_in_tx(
         &mut tx,
         blueprint,
@@ -377,6 +388,16 @@ async fn apply_blueprint_tx(
         active_theme_id.as_deref(),
         &ingested.media_map,
         &form_map,
+    )
+    .await?;
+
+    commerce::apply_commerce_products_in_tx(
+        &mut tx,
+        blueprint,
+        effective_default_locale,
+        &ingested.media_map,
+        &form_map,
+        mode,
     )
     .await?;
 

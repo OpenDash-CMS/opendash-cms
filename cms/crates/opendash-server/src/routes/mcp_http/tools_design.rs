@@ -26,7 +26,8 @@ use crate::{
     },
     storage::{
         blueprint::{
-            BlueprintApplyOptions, apply_blueprint_with_options, required_blueprint_scopes,
+            BlueprintApplyError, BlueprintApplyOptions, apply_blueprint_with_options,
+            required_blueprint_scopes,
         },
         cloud_library::CloudImportMode,
         media::list_filtered as list_media_filtered,
@@ -419,6 +420,7 @@ async fn blueprint_apply(
     let opts = BlueprintApplyOptions {
         assets_root: None,
         uploads_root: Some(state.media_store.uploads_root()),
+        forbid_commerce_admin: true,
     };
     match apply_blueprint_with_options(&state.db, themes_root, &bp, mode, dry_run, &opts).await {
         Ok(report) => {
@@ -430,6 +432,7 @@ async fn blueprint_apply(
             }
             ok_json(serde_json::to_value(report).unwrap_or_default())
         }
+        Err(BlueprintApplyError::Forbidden(msg)) => err_text(msg),
         Err(e) => err_text(format!("{e:?}")),
     }
 }

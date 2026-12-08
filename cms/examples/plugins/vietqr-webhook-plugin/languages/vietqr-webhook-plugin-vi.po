@@ -1,0 +1,45 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "Automatically reconciles VietQR bank transfer webhooks and confirms OpenDash Commerce orders via HMAC-SHA256."
+msgstr "Tự động đối soát webhook chuyển khoản ngân hàng VietQR và xác nhận đơn hàng OpenDash Commerce qua chữ ký HMAC-SHA256."
+
+msgid "View recent VietQR webhook receipts"
+msgstr "Xem nhật ký đối soát VietQR gần đây"
+
+msgid "Webhook HMAC Secret"
+msgstr "Khóa bí mật HMAC Webhook"
+
+msgid "Order Number Prefix"
+msgstr "Tiền tố mã đơn hàng"
+
+msgid "VietQR Webhook"
+msgstr "Webhook VietQR"
+
+msgid "No webhook receipts recorded yet."
+msgstr "Chưa có biên lai webhook nào được ghi nhận."
+
+msgid "VietQR Auto-Reconciliation Receipts"
+msgstr "Biên lai đối soát VietQR tự động"
+
+msgid "Latest signed IPN deliveries stored in this plugin's isolated SQLite database."
+msgstr "Các lượt IPN đã xác thực gần nhất được lưu trong SQLite cô lập của plugin."
+
+msgid "Transaction Ref"
+msgstr "Mã giao dịch"
+
+msgid "Order Number"
+msgstr "Mã đơn hàng"
+
+msgid "Amount (minor)"
+msgstr "Số tiền (đơn vị nhỏ)"
+
+msgid "Status"
+msgstr "Trạng thái"
+
+msgid "Detail"
+msgstr "Chi tiết"
+
+msgid "Processed At"
+msgstr "Thời gian xử lý"

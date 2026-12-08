@@ -50,6 +50,7 @@ impl PluginManager {
                             manifest: snap.manifest,
                             upload_scope_id: None,
                             has_active_mutation_lease: false,
+                            active_mutation_lease: None,
                         }));
                     }
                 }
@@ -95,6 +96,7 @@ impl PluginManager {
                         manifest,
                         upload_scope_id: None,
                         has_active_mutation_lease: false,
+                        active_mutation_lease: None,
                     }));
                 }
             }
@@ -124,6 +126,7 @@ impl PluginManager {
                         manifest: cached.manifest,
                         upload_scope_id: None,
                         has_active_mutation_lease: false,
+                        active_mutation_lease: None,
                     }));
                 }
             }
@@ -179,6 +182,7 @@ impl PluginManager {
                             manifest: item.manifest.clone(),
                             upload_scope_id: None,
                             has_active_mutation_lease: false,
+                            active_mutation_lease: None,
                         }));
                     }
                 }
@@ -283,6 +287,7 @@ impl PluginManager {
                     dispatch_depth: 0,
                     upload_scope_id: resolved.upload_scope_id,
                     has_active_mutation_lease: resolved.has_active_mutation_lease,
+                    active_mutation_lease: resolved.active_mutation_lease,
                 },
             )
             .await;

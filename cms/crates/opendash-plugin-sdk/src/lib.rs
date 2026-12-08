@@ -18,9 +18,11 @@ pub use host::{
     write_output,
 };
 pub use host_ext::{
+    CommerceGetOrderInput, CommerceMarkOrderPaidInput, CommerceUpdateFulfillmentInput,
     CustomerCreateInput, CustomerListResult, CustomerUpdateInput, CustomerVerifyPasswordResult,
     CustomerView, DbBatchStatement, DbExecResult, DbQueryResult, DbStatementOutcome, MailSendInput,
-    TemplateRenderResult, crypto_hash_password, crypto_hmac_sha256, crypto_random_bytes,
+    TemplateRenderResult, commerce_add_order_note, commerce_get_order, commerce_mark_order_paid,
+    commerce_update_fulfillment, crypto_hash_password, crypto_hmac_sha256, crypto_random_bytes,
     crypto_sha256, crypto_timing_safe_equal, crypto_verify_password, customer_create, customer_get,
     customer_get_by_email, customer_list, customer_update, customer_update_meta,
     customer_verify_password, db_batch, db_exec, db_query, db_query_one, mail_send,

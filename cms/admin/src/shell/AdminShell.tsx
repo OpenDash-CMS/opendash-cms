@@ -50,6 +50,7 @@ interface AdminShellProps {
   dashboardContent: React.ReactNode; pluginsContent: React.ReactNode; usersContent: React.ReactNode;
   profileContent: React.ReactNode; toolsContent: React.ReactNode; settingsContent: React.ReactNode;
   themesContent: React.ReactNode; libraryContent: React.ReactNode; studioContent?: React.ReactNode;
+  commerceEnabled?: boolean; commerceContent?: React.ReactNode;
 }
 
 export const AdminShell: React.FC<AdminShellProps> = ({
@@ -63,13 +64,13 @@ export const AdminShell: React.FC<AdminShellProps> = ({
   contentContent, schemaSettingsContent, contentStructureContent, optionsPageContent, pluginPageContent,
   postsContent, pagesContent, patternsContent, mediaContent, contactContent, taxonomyContent, dashboardContent,
   pluginsContent, usersContent, profileContent, toolsContent, settingsContent, themesContent,
-  libraryContent, studioContent,
+  libraryContent, studioContent, commerceEnabled = false, commerceContent,
 }) => {
   const { __, _x, setSection } = useI18n();
   const [mobileOpen, setMobileOpen] = useState(false);
 
   const isAdmin = user?.role === 'admin';
-  const menuTree = buildMenuTree(cptTypes, isAdmin, cptTaxonomies, optionsPages, pluginPages, Boolean(user?.hub_mode_enabled));
+  const menuTree = buildMenuTree(cptTypes, isAdmin, cptTaxonomies, optionsPages, pluginPages, Boolean(user?.hub_mode_enabled), commerceEnabled);
   const visibleMenu = totpSetupRequired ? [] : menuTree.filter(item => !item.adminOnly || isAdmin);
   const activeOptionsPageMeta = route.view === 'options-page' && route.typeKey
     ? optionsPages.find(page => page.page_key === route.typeKey) ?? null
@@ -77,7 +78,7 @@ export const AdminShell: React.FC<AdminShellProps> = ({
   const activePluginPage = route.view === 'plugin-page' && route.pluginId && route.pluginPageKey
     ? pluginPages.find(page => page.plugin_id === route.pluginId && page.local_key === route.pluginPageKey) ?? null
     : null;
-  const activeParentId = resolveActiveParentId({ route, isAdmin, activeOptionsPageMeta, pluginPages });
+  const activeParentId = resolveActiveParentId({ route, isAdmin, activeOptionsPageMeta, pluginPages, commerceEnabled });
   const activeParent = visibleMenu.find(m => m.id === activeParentId);
   const activeParentHasChildren = Boolean(activeParent?.children?.some(c => !c.adminOnly || isAdmin));
   const [expandedMenus, setExpandedMenus] = useState<Record<string, boolean>>(() =>
@@ -328,6 +329,7 @@ export const AdminShell: React.FC<AdminShellProps> = ({
                 {isAdmin && route.view === 'themes' && route.sub === 'library' && <div className="min-w-0">{libraryContent}</div>}
                 {route.view === 'patterns' && <div className={isAdmin ? 'min-w-0' : 'hidden'} aria-hidden={!isAdmin}>{patternsContent}</div>}
                 <section className={user && route.view === 'cpt' ? 'od-editor-panel' : 'hidden'} aria-label={__("Custom content")} aria-hidden={!user || route.view !== 'cpt'}><div id="content-main">{contentContent}</div></section>
+                {user && route.view === 'commerce' && <div className="od-admin-card min-w-0">{commerceContent}</div>}
                 {isAdmin && route.view === 'plugins' && <div className="od-admin-card min-w-0">{pluginsContent}</div>}
                 <section className={isAdmin && route.view === 'users' ? 'od-admin-card min-w-0 max-w-full overflow-x-clip' : 'hidden'} aria-label={__("Users")} aria-hidden={!isAdmin || route.view !== 'users'}>{usersContent}</section>
                 {user && route.view === 'reset-password' && <SignedInResetGuardCard username={user.username} onSignOut={onLogout} onBackToDashboard={() => navigate('#/dashboard')} />}

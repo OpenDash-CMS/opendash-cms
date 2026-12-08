@@ -96,7 +96,16 @@ async fn openapi_spec(
         "/api/v1/plugins/{slug}/logs": { "get": { "summary": "List plugin runtime owner logs", "x-scope": "site:read" } },
         "/api/v1/plugins/{slug}/jobs": { "get": { "summary": "List plugin background jobs", "x-scope": "site:read" } },
         "/api/v1/plugins/{slug}/jobs/{job_id}/retry": { "post": { "summary": "Retry a failed or pending plugin job", "x-scope": "plugin_code:write" } },
-        "/api/v1/plugins/{slug}/actions/{action}": { "post": { "summary": "Execute a non-lifecycle plugin action", "x-scope": "plugin_code:write" } }
+        "/api/v1/plugins/{slug}/actions/{action}": { "post": { "summary": "Execute a non-lifecycle plugin action", "x-scope": "plugin_code:write" } },
+        "/api/v1/commerce/overview": { "get": { "summary": "Commerce analytics overview", "x-scope": "site:read" } },
+        "/api/v1/commerce/products": { "get": { "summary": "List commerce products", "x-scope": "content:read" }, "post": { "summary": "Create product and commerce metadata (requires content:publish when published)", "x-scope": "content:write" } },
+        "/api/v1/commerce/products/{entry_id}": { "get": { "summary": "Get product entry and commerce metadata", "x-scope": "content:read" }, "put": { "summary": "Update product entry and commerce metadata", "x-scope": "content:write" } },
+        "/api/v1/commerce/orders": { "get": { "summary": "List commerce orders", "x-scope": "content:read" } },
+        "/api/v1/commerce/orders/{id}": { "get": { "summary": "Get commerce order detail", "x-scope": "content:read" } },
+        "/api/v1/commerce/orders/{id}/fulfillment": { "post": { "summary": "Update commerce order fulfillment status", "x-scope": "content:write" } },
+        "/api/v1/commerce/inventory/adjust": { "post": { "summary": "Adjust variant stock with CAS ledger entry", "x-scope": "content:write" } },
+        "/api/v1/commerce/reviews": { "get": { "summary": "List product reviews (email omitted)", "x-scope": "content:read" } },
+        "/api/v1/commerce/reviews/{id}": { "patch": { "summary": "Moderate or reply to a product review with CAS", "x-scope": "content:publish" } }
     }) {
         paths.extend(m);
     }

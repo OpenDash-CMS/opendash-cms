@@ -198,6 +198,8 @@ pub struct EntryView {
     pub snippet_segments: Vec<opendash_core::search::SnippetSegment>,
     #[serde(default)]
     pub type_label: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub product: Option<Value>,
 }
 
 /// Only typed site strings enter the custom-template context; MiniJinja
@@ -250,6 +252,9 @@ pub(crate) fn rewrite_preview_media_urls(mut view: EntryView, type_key: &str) ->
             "/api/admin/content-types/{type_key}/entries/{}/preview",
             view.id
         ));
+    }
+    if let Some(ref mut prod) = view.product {
+        super::rewrite_media_urls_in_value(prod);
     }
     view
 }

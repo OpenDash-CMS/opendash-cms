@@ -1,0 +1,79 @@
+{
+  "schema_version": 1,
+  "blocks": [
+    {
+      "id": "sf-pat-cat-sec",
+      "block_id": "core/section",
+      "props": {
+        "tag": "section",
+        "content_width": "boxed"
+      },
+      "children": [
+        {
+          "id": "sf-pat-cat-row",
+          "block_id": "core/row",
+          "props": {
+            "columns": 2,
+            "layout_mode": "equal"
+          },
+          "children": [
+            {
+              "id": "sf-pat-cat-c1",
+              "block_id": "core/column",
+              "children": [
+                {
+                  "id": "sf-pat-cat-card1",
+                  "block_id": "core/card",
+                  "children": [
+                    {
+                      "id": "sf-pat-cat-h1",
+                      "block_id": "core/heading",
+                      "props": {
+                        "level": "h3",
+                        "text": "Apparel & Gear"
+                      }
+                    },
+                    {
+                      "id": "sf-pat-cat-t1",
+                      "block_id": "core/text",
+                      "props": {
+                        "content": "<p>Breathable fabrics and durable everyday carry with nationwide shipping.</p>"
+                      }
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "sf-pat-cat-c2",
+              "block_id": "core/column",
+              "children": [
+                {
+                  "id": "sf-pat-cat-card2",
+                  "block_id": "core/card",
+                  "children": [
+                    {
+                      "id": "sf-pat-cat-h2",
+                      "block_id": "core/heading",
+                      "props": {
+                        "level": "h3",
+                        "text": "Digital Guides"
+                      }
+                    },
+                    {
+                      "id": "sf-pat-cat-t2",
+                      "block_id": "core/text",
+                      "props": {
+                        "content": "<p>Instant metered download grants unlocked immediately after payment.</p>"
+                      }
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -60,9 +60,10 @@ pub async fn render_theme_root_with_template_data_for_locale(
         Some(list_base_path),
     )
     .await?;
+    state.current_entry_id = template_data.and_then(|td| td.entry.map(|e| e.id));
     overlay_preview_theme_blocks_on_state(&mut state, Some(active));
     let catalog = state.unified_block_schemas()?;
-    let parsed = crate::theme::parse_optional_layout_region(
+    let parsed = crate::theme::parse_optional_layout_region_preserving_inactive(
         source,
         &catalog,
         &crate::theme::builder_context_for_target(&target),

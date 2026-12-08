@@ -1,8 +1,8 @@
-# OpenDash Studio Core Blocks Catalog (59 Built-in Blocks) & Custom `BlockSchema`
+# OpenDash Studio Core Blocks Catalog (65 Built-in Blocks) & Custom `BlockSchema`
 
-## 1. All 59 Built-in `core/*` Blocks (Reuse First!)
+## 1. All 65 Built-in `core/*` Blocks (Reuse First!)
 
-Always compose layouts and dynamic CMS surfaces from these **59 native core blocks** before inventing custom `blocks/<slug>/` components. Discover them in MCP via `list_blocks` (returns cached Compact Digest by default; call `get_block_schema` for full `BlockSchema` V1 details of selected IDs).
+Always compose layouts and dynamic CMS surfaces from these **65 native core blocks** before inventing custom `blocks/<slug>/` components. Discover them in MCP via `list_blocks` (returns cached Compact Digest by default; call `get_block_schema` for full `BlockSchema` V1 details of selected IDs).
 
 <!-- contract:core-blocks:start -->
 | Group | Block IDs | Notes & Context Rules |
@@ -15,18 +15,20 @@ Always compose layouts and dynamic CMS surfaces from these **59 native core bloc
 | **Dynamic & Curated Loops (2)** | `core/list`, `core/loop-item` | `core/list` supports both `query_mode: "dynamic"` and `query_mode: "manual"` (`entry_ids` up to 24 mixed public CPT entries with locale translation & dedupe), `columns: 1..6`, and 3 presets (`cards_3col`, `minimal_list`, `featured_2col`). |
 | **Single Entry Context (10)** | `core/breadcrumbs`, `core/entry-title`, `core/entry-excerpt`, `core/entry-content`, `core/entry-featured-image`, `core/entry-meta`, `core/entry-terms`, `core/entry-field`, `core/entry-nav`, `core/entry-related` | Use in `single*.html`, `page*.html`, `page-layouts/*.html`, and (where supported) `core/loop-item` (`core/entry-field` adapts to each mixed CPT item). |
 | **Archive & Search Context (6)** | `core/archive-title`, `core/archive-description`, `core/archive-featured-image`, `core/archive-loop`, `core/archive-pagination`, `core/search-results` | Use in `archive*.html`, `taxonomy*.html`, `index.html`, and `search.html` (`core/archive-loop` supports `columns: 1..6`). |
+| **Commerce (7)** | `core/product-grid`, `core/product-gallery`, `core/product-buy-box`, `core/cart-badge`, `core/mini-cart`, `core/related-products`, `core/product-reviews` | Storefront catalog grid, product media gallery, variant buy-box, header cart badge/mini-cart, and related products; active when `commerce_enabled = true` and served with `/assets/opendash-commerce.js`. |
 <!-- contract:core-blocks:end -->
 
-### 23 Core Blocks Disallowed Inside `patterns/*.json` (`ThemePattern` Context)
+### 25 Core Blocks Disallowed Inside `patterns/*.json` (`ThemePattern` Context)
 
-`patterns/*.json` files are reusable static/marketing compositions (`BuilderContextTarget::ThemePattern`). The engine rejects any pattern containing these **23** context-bound or negated core blocks:
+`patterns/*.json` files are reusable static/marketing compositions (`BuilderContextTarget::ThemePattern`). The engine rejects any pattern containing these **25** context-bound or negated core blocks:
 - Negated (`!theme_pattern`): `core/list`, `core/contact-form`, `core/toc`
 - Context-specific (lack `*` or `theme_pattern` in `allowed_contexts`):
   - `core/archive-description`, `core/archive-featured-image`, `core/archive-loop`, `core/archive-pagination`, `core/archive-title`
   - `core/entry-content`, `core/entry-excerpt`, `core/entry-featured-image`, `core/entry-field`, `core/entry-meta`, `core/entry-nav`, `core/entry-related`, `core/entry-terms`, `core/entry-title`
+  - `core/product-reviews`, `core/related-products`
   - `core/breadcrumbs`, `core/language-switcher`, `core/menu`, `core/pattern-ref`, `core/search-results`, `core/site-brand`
 
-Place those 23 blocks inside **root templates** (`index.html`, `single*.html`, `archive*.html`), **`template-part/*.html`**, or **entry `builder_blocks` in `blueprint.json`** — never inside `patterns/*.json`. (`core/html` and `core/template-part` **are** valid inside `patterns/*.json`!)
+Place those 25 blocks inside **root templates** (`index.html`, `single*.html`, `archive*.html`), **`template-part/*.html`**, or **entry `builder_blocks` in `blueprint.json`** — never inside `patterns/*.json`. (`core/html` and `core/template-part` **are** valid inside `patterns/*.json`!)
 
 ---
 

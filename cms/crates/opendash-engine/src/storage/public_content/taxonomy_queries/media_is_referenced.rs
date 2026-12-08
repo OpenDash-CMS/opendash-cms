@@ -128,8 +128,35 @@ pub async fn media_is_referenced(db: &SqlitePool, id: &str) -> ApiResult<bool> {
              AND d.public = 1
              AND d.provider_status = 'active'
              AND d.declaration_state = 'declared'
+         ) OR (
+           (SELECT value_json FROM site_global_option_values WHERE option_key = '_commerce_enabled') = 'true'
+           AND (
+             EXISTS (
+               SELECT 1
+               FROM commerce_product_meta AS pm
+               JOIN content_entries AS e ON e.id = pm.entry_id AND e.content_type_key = 'product'
+               JOIN content_types AS t ON t.key = e.content_type_key
+               JOIN site_locales AS sl ON sl.code = e.locale AND sl.enabled = 1 AND sl.deleted_at IS NULL AND (sl.is_default = 1 OR (SELECT multilingual_enabled FROM site_locales_state WHERE id = 1) = 1)
+               WHERE EXISTS (SELECT 1 FROM json_each(pm.gallery_json) WHERE value = ?)
+                 AND e.trashed_at IS NULL
+                 AND e.publication_status = 'published'
+                 AND t.provider_status = 'active'
+             ) OR EXISTS (
+               SELECT 1
+               FROM commerce_variants AS v
+               JOIN content_entries AS e ON e.id = v.entry_id AND e.content_type_key = 'product'
+               JOIN content_types AS t ON t.key = e.content_type_key
+               JOIN site_locales AS sl ON sl.code = e.locale AND sl.enabled = 1 AND sl.deleted_at IS NULL AND (sl.is_default = 1 OR (SELECT multilingual_enabled FROM site_locales_state WHERE id = 1) = 1)
+               WHERE v.image_media_id = ?
+                 AND e.trashed_at IS NULL
+                 AND e.publication_status = 'published'
+                 AND t.provider_status = 'active'
+             )
+           )
          )"#,
     )
+    .bind(id)
+    .bind(id)
     .bind(id)
     .bind(id)
     .bind(id)

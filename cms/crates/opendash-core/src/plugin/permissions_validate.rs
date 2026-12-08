@@ -168,6 +168,8 @@ pub(crate) fn validate_actions(
         let mut has_content_read = false;
         let mut has_content_read_private = false;
         let mut has_content_write_private = false;
+        let mut has_commerce_read = false;
+        let mut has_commerce_write = false;
         for cap in &action.capabilities {
             match cap.as_str() {
                 "kv_read"
@@ -186,6 +188,8 @@ pub(crate) fn validate_actions(
                 | "custom_hooks"
                 | "jobs"
                 | "log" => {}
+                "commerce_read" => has_commerce_read = true,
+                "commerce_write" => has_commerce_write = true,
                 "db_write" | "db_migrate" => has_db_write = true,
                 "http" => has_http = true,
                 "mail_send" => has_mail_send = true,
@@ -200,9 +204,21 @@ pub(crate) fn validate_actions(
                 _ => return Err("Action capability không nằm trong allowlist."),
             }
         }
+        if has_commerce_read && !permissions.commerce_read && !permissions.commerce_write {
+            return Err(
+                "Action capability commerce_read requires permissions.commerce_read or permissions.commerce_write.",
+            );
+        }
+        if has_commerce_write && !permissions.commerce_write {
+            return Err("Action capability commerce_write requires permissions.commerce_write.");
+        }
         if (has_content_restore as u8) + (has_content_purge as u8) > 1
             || ((has_content_restore || has_content_purge)
-                && (has_kv_write || has_db_write || has_content_write || has_content_delete))
+                && (has_kv_write
+                    || has_db_write
+                    || has_content_write
+                    || has_content_delete
+                    || has_commerce_write))
         {
             return Err(
                 "An action declaring content_restore or content_purge must not combine with another restore/purge or kv/db/content writes.",
@@ -322,6 +338,8 @@ pub(crate) fn validate_routes(
         let mut has_content_read_private = false;
         let mut has_content_write = false;
         let mut has_content_write_private = false;
+        let mut has_commerce_read = false;
+        let mut has_commerce_write = false;
         for cap in &route.capabilities {
             match cap.as_str() {
                 "kv_read"
@@ -346,12 +364,22 @@ pub(crate) fn validate_routes(
                 | "content_delete"
                 | "jobs"
                 | "log" => {}
+                "commerce_read" => has_commerce_read = true,
+                "commerce_write" => has_commerce_write = true,
                 "content_read" => has_content_read = true,
                 "content_read_private" => has_content_read_private = true,
                 "content_write" => has_content_write = true,
                 "content_write_private" => has_content_write_private = true,
                 _ => return Err("The route capability is not in the allowlist."),
             }
+        }
+        if has_commerce_read && !permissions.commerce_read && !permissions.commerce_write {
+            return Err(
+                "Route capability commerce_read requires permissions.commerce_read or permissions.commerce_write.",
+            );
+        }
+        if has_commerce_write && !permissions.commerce_write {
+            return Err("Route capability commerce_write requires permissions.commerce_write.");
         }
         if has_content_read_private
             && (!has_content_read || permissions.content_read_private.is_empty())

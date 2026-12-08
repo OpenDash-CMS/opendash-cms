@@ -18,6 +18,7 @@
 - **Draft Isolation:** Unpublished `draft` posts/pages (`draft_publish` types) never appear on public archives, sitemaps, or related-entry strips.
 - **Empty-Site Resilience:** Fresh site without seeded menus, featured post refs, or static homepage still renders HTTP `200` on `/`, `/search?s=test`, and `/nonexistent-404` without template runtime errors.
 - **Honest Interactive Controls:** Search submits to real `?s=...` (or FTS5 endpoint), `core/contact-form` persists real submissions with accessible status feedback, and code-copy buttons copy actual `pre > code` text.
+- **Commerce Storefront & Reviews (when Commerce active):** Variable product selector + `[data-od-add-to-cart]`, `/cart` coupon & quantity updates, `/checkout` VietQR / COD, `[data-od-review-form]` + merchant reply display (`0px` overflow at `390×844`/`320×568`), and `<script type="application/ld+json">` `Product` with valid `AggregateRating` (`<= 12 KiB`, zero `author_email`/`customer_id`).
 
 ## 3. OpenDash Studio Compatibility Gate
 

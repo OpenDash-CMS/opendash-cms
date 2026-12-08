@@ -205,6 +205,7 @@ pub(in crate::storage) fn build_placeholder_preview_entry(type_key: &str) -> Ent
         theme_ext: BTreeMap::new(),
         snippet_segments: Vec::new(),
         type_label: String::new(),
+        product: None,
     }
 }
 

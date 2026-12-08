@@ -15,12 +15,14 @@ const source = join(adminDir, 'src/tailwind-public.css');
 const target = join(repoRoot, 'cms/crates/opendash-server/src/builtin_themes/opendash-tailwind.css');
 const scanRoots = [
   'cms/crates/opendash-server/src/builtin_blocks',
+  'cms/crates/opendash-server/src/builtin_themes/commerce',
   'cms/crates/opendash-server/src/builtin_themes/opendash-starter',
   'cms/examples/themes/opendash-starter-theme',
 ];
 const rustDirs = [
   'cms/crates/opendash-engine/src/content_render',
   'cms/crates/opendash-engine/src/page',
+  'cms/crates/opendash-server/src/routes/commerce',
   'cms/crates/opendash-server/src/routes/public_content',
 ];
 const rustSources = [
@@ -59,6 +61,7 @@ async function main() {
   for (const root of scanRoots) await scanDir(root, files);
   for (const dir of rustDirs) await scanDir(dir, files, /\.rs$/, true);
   files.push(...rustSources.map(path => join(repoRoot, path)));
+  files.push(join(repoRoot, 'cms/crates/opendash-server/src/builtin_themes/opendash-commerce.js'));
   files.push(join(adminDir, 'src/tailwind-public-safelist.txt'));
   const scanner = new Scanner({ sources: [] });
   const scanned = await Promise.all(files.map(async file => ({

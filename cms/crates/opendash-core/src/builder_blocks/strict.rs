@@ -73,6 +73,21 @@ mod tests {
     }
 }
 
+fn ensure_all_nodes_registered(
+    nodes: &[BlockNode],
+    catalog: &RegistryCatalog<RegisteredBlockSchema>,
+) -> Result<(), BuilderBlockError> {
+    for node in nodes {
+        if catalog.get(&node.block_id).is_none() {
+            return Err(BuilderBlockError::Json(
+                "Block descriptor is unavailable or inactive".to_owned(),
+            ));
+        }
+        ensure_all_nodes_registered(&node.children, catalog)?;
+    }
+    Ok(())
+}
+
 /// Strict package sources are never recovered like editor entry content. The
 /// caller supplies the complete package catalog and its actual target context.
 pub fn parse_blocks_strict_with_schemas(
@@ -89,6 +104,28 @@ pub fn parse_blocks_strict_with_schemas(
     parsed
         .document
         .validate_for_save(catalog, context, None)
+        .map_err(|e| BuilderBlockError::Json(e.to_string()))?;
+    Ok(parsed.document)
+}
+
+/// Strict parser for already-installed theme templates and Studio parts at runtime:
+/// rejects unmarked HTML, recovery, unknown block IDs, and invalid active props,
+/// while preserving registered `ProviderInactive` / `Withdrawn` blocks in-place.
+pub fn parse_blocks_strict_preserving_inactive_with_schemas(
+    source: &str,
+    catalog: &RegistryCatalog<RegisteredBlockSchema>,
+    context: &BuilderContextTarget,
+) -> Result<BuilderDocument, BuilderBlockError> {
+    let parsed = parse_blocks_internal(source, true, catalog)?;
+    if parsed.had_freeform_wrap || parsed.had_recovery || !parsed.diagnostics.is_empty() {
+        return Err(BuilderBlockError::Invalid(
+            "Strict block source contains unmarked HTML or recovery",
+        ));
+    }
+    ensure_all_nodes_registered(&parsed.document.blocks, catalog)?;
+    parsed
+        .document
+        .validate_for_save(catalog, context, Some(&parsed.document))
         .map_err(|e| BuilderBlockError::Json(e.to_string()))?;
     Ok(parsed.document)
 }

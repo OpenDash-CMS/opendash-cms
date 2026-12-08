@@ -55,18 +55,30 @@ pub(in crate::storage) async fn render_preview_document(
                     target.part_key.as_deref().unwrap_or(""),
                 ) =>
             {
-                Some(
+                let parsed_part = if source.is_some() {
                     crate::theme::parse_theme_block_part(raw, &catalog, &target_context)
-                        .map_err(|e| ApiError::bad_request(e.to_string()))?,
-                )
+                } else {
+                    crate::theme::parse_theme_block_part_preserving_inactive(
+                        raw,
+                        &catalog,
+                        &target_context,
+                    )
+                };
+                Some(parsed_part.map_err(|e| ApiError::bad_request(e.to_string()))?)
             }
             _ => None,
         }
     } else if let Some(raw) = raw {
-        if let Some(parsed) =
+        let parsed_res = if source.is_some() {
             crate::theme::parse_optional_layout_region(raw, &catalog, &target_context)
-                .map_err(|e| ApiError::bad_request(e.to_string()))?
-        {
+        } else {
+            crate::theme::parse_optional_layout_region_preserving_inactive(
+                raw,
+                &catalog,
+                &target_context,
+            )
+        };
+        if let Some(parsed) = parsed_res.map_err(|e| ApiError::bad_request(e.to_string()))? {
             shell = Some(parsed.compiled_source);
             Some(parsed.document)
         } else {

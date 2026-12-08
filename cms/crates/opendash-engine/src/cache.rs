@@ -193,6 +193,18 @@ pub fn canonicalize_public_query(raw_query: Option<&str>, scope: QueryScope) -> 
     if parsed.filters.descendants {
         parts.push("descendants=true".to_owned());
     }
+    if let Some(min_p) = parsed.filters.min_price {
+        parts.push(format!("min_price={min_p}"));
+    }
+    if let Some(max_p) = parsed.filters.max_price {
+        parts.push(format!("max_price={max_p}"));
+    }
+    if let Some(in_stock) = parsed.filters.in_stock {
+        parts.push(format!("in_stock={}", if in_stock { "1" } else { "0" }));
+    }
+    if let Some(ref sort) = parsed.filters.sort {
+        parts.push(format!("sort={sort}"));
+    }
     parts.join("&")
 }
 

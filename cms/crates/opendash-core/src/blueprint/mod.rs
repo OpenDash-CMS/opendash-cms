@@ -1,3 +1,4 @@
+mod commerce;
 mod validate;
 
 use std::collections::BTreeMap;
@@ -6,6 +7,10 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
 use crate::theme::ThemeDesignTokens;
+pub use commerce::{
+    BlueprintCommerceSpec, BlueprintDiscountSpec, BlueprintProductSpec, BlueprintShippingRateSpec,
+    BlueprintShippingZoneSpec,
+};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -33,6 +38,8 @@ pub struct BlueprintApplyCounts {
     pub media: usize,
     #[serde(default)]
     pub contact_forms: usize,
+    #[serde(default)]
+    pub commerce_products: usize,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -230,6 +237,8 @@ pub struct SiteBlueprintV1 {
     pub contact_forms: Vec<BlueprintContactFormSpec>,
     #[serde(default)]
     pub reading: Option<BlueprintReadingSpec>,
+    #[serde(default)]
+    pub commerce: Option<BlueprintCommerceSpec>,
 }
 
 pub(crate) fn valid_blueprint_ref_key(s: &str) -> bool {

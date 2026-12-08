@@ -1,0 +1,24 @@
+{
+  "schema_version": 1,
+  "id": "core/cart-badge",
+  "title": "Cart Badge",
+  "category": "interactive",
+  "icon": "bookmark",
+  "render": "native",
+  "fields": [
+    {
+      "type": "text",
+      "key": "label",
+      "label": "Label",
+      "max_chars": 64,
+      "default": "Cart"
+    },
+    {
+      "type": "text",
+      "key": "href",
+      "label": "Cart URL",
+      "max_chars": 160,
+      "default": "/cart"
+    }
+  ]
+}

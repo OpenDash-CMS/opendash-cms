@@ -3,7 +3,9 @@
 use opendash_core::{
     block_schema::RegisteredBlockSchema,
     builder::{BuilderContextTarget, BuilderDocument},
-    builder_blocks::parse_blocks_strict_with_schemas,
+    builder_blocks::{
+        parse_blocks_strict_preserving_inactive_with_schemas, parse_blocks_strict_with_schemas,
+    },
     registry::RegistryCatalog,
 };
 use std::{fmt, ops::Range};
@@ -108,20 +110,26 @@ pub(crate) fn template_has_layout_region(source: &str) -> bool {
     region_ranges(source).is_ok_and(|opt| opt.is_some())
 }
 
-pub fn parse_optional_layout_region(
+fn parse_optional_layout_region_inner(
     source: &str,
     catalog: &RegistryCatalog<RegisteredBlockSchema>,
     target: &BuilderContextTarget,
+    preserve_inactive: bool,
 ) -> Result<Option<ParsedLayoutRegion>, LayoutSourceError> {
     let Some((source_range, interior)) = region_ranges(source)? else {
         return Ok(None);
     };
-    let key = super::source_cache_key(source, catalog, target, true);
+    let key = super::source_cache_key(source, catalog, target, true, preserve_inactive);
     if let Some(super::ParsedThemeSource::Layout(parsed)) = super::cached_source(&key) {
         return Ok(Some(parsed));
     }
-    let document = parse_blocks_strict_with_schemas(&source[interior.clone()], catalog, target)
-        .map_err(|e| error(source, interior.start, e.to_string()))?;
+    let slice = &source[interior.clone()];
+    let document = if preserve_inactive {
+        parse_blocks_strict_preserving_inactive_with_schemas(slice, catalog, target)
+    } else {
+        parse_blocks_strict_with_schemas(slice, catalog, target)
+    }
+    .map_err(|e| error(source, interior.start, e.to_string()))?;
     validate_region_slots(&document, target)
         .map_err(|message| error(source, interior.start, message))?;
     let mut compiled_source = source[..source_range.start].to_owned();
@@ -134,6 +142,22 @@ pub fn parse_optional_layout_region(
     };
     super::cache_source(key, super::ParsedThemeSource::Layout(parsed.clone()));
     Ok(Some(parsed))
+}
+
+pub fn parse_optional_layout_region(
+    source: &str,
+    catalog: &RegistryCatalog<RegisteredBlockSchema>,
+    target: &BuilderContextTarget,
+) -> Result<Option<ParsedLayoutRegion>, LayoutSourceError> {
+    parse_optional_layout_region_inner(source, catalog, target, false)
+}
+
+pub fn parse_optional_layout_region_preserving_inactive(
+    source: &str,
+    catalog: &RegistryCatalog<RegisteredBlockSchema>,
+    target: &BuilderContextTarget,
+) -> Result<Option<ParsedLayoutRegion>, LayoutSourceError> {
+    parse_optional_layout_region_inner(source, catalog, target, true)
 }
 
 /// Replace optional editable `<!-- od:layout -->` region with `{{ od_content() }}`.

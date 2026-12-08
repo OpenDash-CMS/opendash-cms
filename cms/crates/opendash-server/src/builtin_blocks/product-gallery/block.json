@@ -1,0 +1,25 @@
+{
+  "schema_version": 1,
+  "id": "core/product-gallery",
+  "title": "Product Gallery",
+  "category": "media",
+  "icon": "eye",
+  "render": "native",
+  "fields": [
+    {
+      "type": "number",
+      "key": "product_id",
+      "label": "Product Entry ID (optional on product pages)",
+      "min": 0,
+      "max": 999999999,
+      "step": 1,
+      "default": 0
+    },
+    {
+      "type": "boolean",
+      "key": "show_thumbnails",
+      "label": "Show Thumbnails",
+      "default": true
+    }
+  ]
+}

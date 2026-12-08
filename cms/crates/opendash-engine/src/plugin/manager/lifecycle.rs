@@ -454,8 +454,16 @@ impl PluginManager {
             crate::secrets::SecretStore::new(self.secrets_root.join("smtp")),
             recovery.clone(),
         ));
-        self.runtime = self.runtime.with_smtp_service(smtp_svc);
+        self.runtime = self
+            .runtime
+            .with_smtp_service(smtp_svc)
+            .with_recovery_state(recovery.clone());
         self.recovery = recovery;
+        self
+    }
+
+    pub fn with_public_origin(mut self, public_origin: String) -> Self {
+        self.runtime = self.runtime.with_public_origin(public_origin);
         self
     }
 

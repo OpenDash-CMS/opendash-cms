@@ -26,6 +26,7 @@ const PROTECTED_CONTRACT_PREFIXES: &[&str] = &[
     "languages/",
     "icons/",
     "templates/",
+    "commerce/",
 ];
 
 const IGNORED_ROOT_BUILD_FILES: &[&str] = &[
@@ -155,6 +156,9 @@ pub fn is_loader_template_path(path: &str) -> bool {
             path.split('/').next().unwrap_or(""),
             "partials" | "layouts" | "macros"
         ))
+        || (path.ends_with(".html")
+            && (path.starts_with("commerce/") || path.starts_with("templates/commerce/"))
+            && opendash_core::backup::validate_safe_relative_key(path).is_ok())
         || super::block_files::is_block_helper_template_path(path)
         || parse_theme_plugin_template_path(path).is_some()
 }

@@ -191,6 +191,24 @@ pub async fn load_declared_blocks_in_conn(
             );
         }
     }
+    if !crate::storage::settings::is_commerce_enabled_in_conn(&mut *conn)
+        .await
+        .unwrap_or(false)
+    {
+        for id in [
+            "core/product-grid",
+            "core/product-gallery",
+            "core/product-buy-box",
+            "core/cart-badge",
+            "core/mini-cart",
+            "core/related-products",
+            "core/product-reviews",
+        ] {
+            if let Some(def) = out.get_mut(id) {
+                def.status = ProviderStatus::ProviderInactive;
+            }
+        }
+    }
     Ok(out)
 }
 

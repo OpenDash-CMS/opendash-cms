@@ -401,6 +401,102 @@ pub fn render_template(name: &str, data: &Value) -> Result<TemplateRenderResult,
     parse_data_struct(extract_data_obj(resp)?)
 }
 
+fn opt_str_json(req: &mut Value, key: &str, val: Option<&str>) {
+    if let Some(s) = val {
+        req[key] = Value::String(s.to_owned());
+    }
+}
+
+/// Commerce order lookup params (`permissions.commerce_read` or `commerce_write`).
+#[derive(Debug, Clone, Default)]
+pub struct CommerceGetOrderInput<'a> {
+    pub id: Option<i64>,
+    pub order_number: Option<&'a str>,
+}
+
+/// Atomic payment confirmation params for [`commerce_mark_order_paid`].
+#[derive(Debug, Clone)]
+pub struct CommerceMarkOrderPaidInput<'a> {
+    pub id: Option<i64>,
+    pub order_number: Option<&'a str>,
+    pub expected_amount_minor: i64,
+    pub currency_code: Option<&'a str>,
+    pub gateway_id: &'a str,
+    pub transaction_ref: &'a str,
+    pub note: Option<&'a str>,
+}
+
+/// Fulfillment update params for [`commerce_update_fulfillment`].
+#[derive(Debug, Clone)]
+pub struct CommerceUpdateFulfillmentInput<'a> {
+    pub id: Option<i64>,
+    pub order_number: Option<&'a str>,
+    pub status: &'a str,
+    pub tracking_number: Option<&'a str>,
+    pub tracking_url: Option<&'a str>,
+    pub restock: Option<bool>,
+    pub note: Option<&'a str>,
+}
+
+/// Looks up an order via `od.commerce.getOrder` (`permissions.commerce_read` / `commerce_write`).
+pub fn commerce_get_order(input: &CommerceGetOrderInput<'_>) -> Result<Value, SdkError> {
+    let mut req = json!({ "op": "commerce_get_order" });
+    if let Some(id) = input.id {
+        req["id"] = json!(id);
+    }
+    opt_str_json(&mut req, "order_number", input.order_number);
+    Ok(Value::Object(extract_data_obj(call_host(&req)?)?))
+}
+
+/// Marks an order paid atomically via `od.commerce.markOrderPaid` (`permissions.commerce_write`).
+pub fn commerce_mark_order_paid(input: &CommerceMarkOrderPaidInput<'_>) -> Result<Value, SdkError> {
+    let mut req = json!({
+        "op": "commerce_mark_order_paid",
+        "expected_amount_minor": input.expected_amount_minor,
+        "gateway_id": input.gateway_id,
+        "transaction_ref": input.transaction_ref,
+    });
+    if let Some(id) = input.id {
+        req["id"] = json!(id);
+    }
+    opt_str_json(&mut req, "order_number", input.order_number);
+    opt_str_json(&mut req, "currency_code", input.currency_code);
+    opt_str_json(&mut req, "note", input.note);
+    Ok(Value::Object(extract_data_obj(call_host(&req)?)?))
+}
+
+/// Updates order fulfillment via `od.commerce.updateFulfillment` (`permissions.commerce_write`).
+pub fn commerce_update_fulfillment(
+    input: &CommerceUpdateFulfillmentInput<'_>,
+) -> Result<Value, SdkError> {
+    let mut req = json!({ "op": "commerce_update_fulfillment", "status": input.status });
+    if let Some(id) = input.id {
+        req["id"] = json!(id);
+    }
+    opt_str_json(&mut req, "order_number", input.order_number);
+    opt_str_json(&mut req, "tracking_number", input.tracking_number);
+    opt_str_json(&mut req, "tracking_url", input.tracking_url);
+    if let Some(restock) = input.restock {
+        req["restock"] = Value::Bool(restock);
+    }
+    opt_str_json(&mut req, "note", input.note);
+    Ok(Value::Object(extract_data_obj(call_host(&req)?)?))
+}
+
+/// Appends a plugin order note via `od.commerce.addOrderNote` (`permissions.commerce_write`).
+pub fn commerce_add_order_note(
+    id: Option<i64>,
+    order_number: Option<&str>,
+    message: &str,
+) -> Result<Value, SdkError> {
+    let mut req = json!({ "op": "commerce_add_order_note", "message": message });
+    if let Some(oid) = id {
+        req["id"] = json!(oid);
+    }
+    opt_str_json(&mut req, "order_number", order_number);
+    Ok(Value::Object(extract_data_obj(call_host(&req)?)?))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

@@ -34,7 +34,13 @@ pub(super) fn is_reserved_auth_cookie(lower_name: &str) -> bool {
         .unwrap_or(lower_name);
     matches!(
         bare,
-        "session" | "od_session" | "opendash_session" | "od_csrf" | "od_customer_session"
+        "session"
+            | "od_session"
+            | "opendash_session"
+            | "od_csrf"
+            | "od_customer_session"
+            | "od_cart"
+            | "od_receipt"
     )
 }
 

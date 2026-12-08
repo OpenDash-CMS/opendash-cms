@@ -113,6 +113,15 @@ pub(crate) async fn hydrate_render_context_for_documents_in_conn(
             crate::storage::fields::load_media_hydration_map_in_conn(conn, &missing_media).await?,
         );
     }
+    crate::storage::commerce::hydrate_commerce_blocks_in_conn(
+        conn,
+        &state.locale,
+        docs,
+        is_preview,
+        state.current_entry_id,
+        &mut state.commerce,
+    )
+    .await?;
 
     Ok(())
 }
