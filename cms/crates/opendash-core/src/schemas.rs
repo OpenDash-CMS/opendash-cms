@@ -340,17 +340,17 @@ pub fn schema_json_for_kind(kind: &str) -> Option<Value> {
                         "properties": {
                             "home_page_slug": { "type": "string" }
                         }
-                    }
-                },
-                "commerce": {
-                    "type": "object",
-                    "description": "Core E-Commerce setup & products (enabled/settings/shipping_zones/discounts require Admin session or CLI; Bearer tokens are limited to products).",
-                    "properties": {
-                        "enabled": { "type": "boolean" },
-                        "settings": { "type": "object" },
-                        "shipping_zones": { "type": "array", "items": { "type": "object" } },
-                        "discounts": { "type": "array", "items": { "type": "object" } },
-                        "products": { "type": "array", "items": { "type": "object" } }
+                    },
+                    "commerce": {
+                        "type": "object",
+                        "description": "Core E-Commerce setup & products (enabled/settings/shipping_zones/discounts require Admin session or CLI; Bearer tokens are limited to products).",
+                        "properties": {
+                            "enabled": { "type": "boolean" },
+                            "settings": { "type": "object" },
+                            "shipping_zones": { "type": "array", "items": { "type": "object" } },
+                            "discounts": { "type": "array", "items": { "type": "object" } },
+                            "products": { "type": "array", "items": { "type": "object" } }
+                        }
                     }
                 }
             }))
