@@ -93,7 +93,7 @@ pub async fn record_hub_activity(
             actor_label: actor.user.username.clone(),
             token_id: None,
             token_prefix: None,
-            channel: "admin".to_owned(),
+            channel: "admin_ui".to_owned(),
             category: "hub".to_owned(),
             action: action.to_owned(),
             target_type: target_type.map(ToOwned::to_owned),
