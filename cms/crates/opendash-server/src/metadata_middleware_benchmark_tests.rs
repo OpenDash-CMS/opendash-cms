@@ -38,7 +38,7 @@ async fn fixture() -> (std::path::PathBuf, AppState, Vec<Value>) {
         .unwrap()
         .expect("Production startup must register the current package");
     let installed_blocks: Value = serde_json::from_str(&installed.blocks_json).unwrap();
-    assert_eq!(installed_blocks.as_object().unwrap().len(), 26);
+    assert_eq!(installed_blocks.as_object().unwrap().len(), 0);
     let recovery = crate::config::RecoveryState::new(false);
     let plugins = Arc::new(crate::plugin::PluginManager::new(db.clone(), false));
     let registry = Arc::new(CatalogRegistry::new_empty());
@@ -89,7 +89,7 @@ async fn fixture() -> (std::path::PathBuf, AppState, Vec<Value>) {
             serde_json::from_slice(bytes).unwrap_or_else(|e| panic!("{name}: {e}"));
         raw.push(json!({"owner_kind":"theme","owner_id":"opendash-starter","schema":schema}));
     }
-    assert_eq!(raw.len(), 74);
+    assert_eq!(raw.len(), 59);
     (root, state, raw)
 }
 
@@ -171,13 +171,7 @@ async fn qualify_metadata_response_with_real_catalogs_and_observed_source_querie
         .iter()
         .filter(|item| item["owner_kind"] == "theme")
         .collect();
-    assert_eq!(theme_items.len(), 26);
-    assert!(
-        theme_items.iter().all(|item| item["display_i18n"]["labels"]
-            .as_object()
-            .is_some_and(|labels| !labels.is_empty())),
-        "Every installed Starter schema must participate in the qualification"
-    );
+    assert_eq!(theme_items.len(), 0);
     assert!(cold_json["items"].as_array().unwrap().iter().any(|item| {
         item["display_i18n"]["labels"]
             .as_object()
@@ -187,7 +181,7 @@ async fn qualify_metadata_response_with_real_catalogs_and_observed_source_querie
                     .any(|text| text == "Lưu" || text == "Văn bản")
             })
     }));
-    let comparison = measure(&state, &raw[..73]).await;
+    let comparison = measure(&state, &raw).await;
     let current = measure(&state, &raw).await;
     let options: Vec<Value> = (0..100)
         .map(|i| json!({"value":format!("v{i}"),"label":"Save"}))

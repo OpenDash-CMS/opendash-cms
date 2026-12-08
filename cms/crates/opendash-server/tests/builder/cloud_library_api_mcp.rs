@@ -767,6 +767,90 @@ async fn cloud_library_rest_v1_compose_and_mcp_flows() {
     assert_eq!(bad_layout.status(), StatusCode::UNPROCESSABLE_ENTITY);
 
     // 4. REST v1 builder/compose combining cloud:<slug> + pattern:<slug_or_id> + theme pattern + overrides.
+    let pattern_fixture_zip = {
+        use std::io::Write;
+        use zip::{CompressionMethod, ZipWriter, write::SimpleFileOptions};
+        let mut bytes = Vec::new();
+        {
+            let mut writer = ZipWriter::new(std::io::Cursor::new(&mut bytes));
+            let file_opts =
+                SimpleFileOptions::default().compression_method(CompressionMethod::Deflated);
+            let manifest = br#"{
+                "manifest_version": 1,
+                "theme_id": "pattern-fixture-theme",
+                "name": "Pattern Fixture",
+                "version": "1.0.0",
+                "templates": [
+                    { "kind": "index", "file": "index.html" },
+                    { "kind": "page", "file": "page.html" }
+                ],
+                "page_layouts": [
+                    { "key": "default", "label": "Default", "file": "page-layouts/default.html" },
+                    { "key": "full_width", "label": "Full Width", "file": "page-layouts/full-width.html" },
+                    { "key": "canvas", "label": "Canvas", "file": "page-layouts/canvas.html", "chrome": "none" }
+                ],
+                "patterns": [
+                    { "key": "hero_launchpad", "title": "Hero Launchpad", "category": "hero", "file": "patterns/hero_launchpad.json" }
+                ]
+            }"#;
+            let pattern_json = br#"{"schema_version":1,"blocks":[{"id":"pat-sec","block_id":"core/section","children":[{"id":"pat-row","block_id":"core/row","children":[{"id":"pat-col","block_id":"core/column","children":[{"id":"pat-h","block_id":"core/heading","props":{"text":"Launchpad","level":"h2"}}]}]}]}]}"#;
+            for (path, content) in [
+                ("theme.json", manifest.as_slice()),
+                ("index.html", b"<main>{{ od_content() }}</main>".as_slice()),
+                ("page.html", b"<main>{{ od_content() }}</main>".as_slice()),
+                (
+                    "page-layouts/default.html",
+                    b"<main>{{ od_content() }}</main>".as_slice(),
+                ),
+                (
+                    "page-layouts/full-width.html",
+                    b"<main>{{ od_content() }}</main>".as_slice(),
+                ),
+                (
+                    "page-layouts/canvas.html",
+                    b"<main>{{ od_content() }}</main>".as_slice(),
+                ),
+                ("patterns/hero_launchpad.json", pattern_json.as_slice()),
+            ] {
+                writer.start_file(path, file_opts).unwrap();
+                writer.write_all(content).unwrap();
+            }
+            writer.finish().unwrap();
+        }
+        crate::current_packages::current_theme_fixture_zip(bytes)
+    };
+    let pf_upload = client
+        .post(format!("{}/api/admin/themes", site.base))
+        .header(header::COOKIE, &admin_cookie)
+        .header(header::ORIGIN, &site.base)
+        .header("X-CSRF-Token", &admin_csrf)
+        .header(header::CONTENT_TYPE, "application/zip")
+        .body(pattern_fixture_zip)
+        .send()
+        .await
+        .unwrap();
+    let pf_status = pf_upload.status();
+    let pf_body = pf_upload.text().await.unwrap();
+    assert_eq!(
+        pf_status,
+        StatusCode::CREATED,
+        "pattern fixture upload failed: {pf_body}"
+    );
+    let pf_act = client
+        .put(format!("{}/api/admin/themes/active", site.base))
+        .header(header::COOKIE, &admin_cookie)
+        .header(header::ORIGIN, &site.base)
+        .header("X-CSRF-Token", &admin_csrf)
+        .header(
+            header::IF_MATCH,
+            crate::current_packages::selection_etag(&client, &site.base, &admin_cookie).await,
+        )
+        .json(&json!({ "theme_id": "pattern-fixture-theme" }))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(pf_act.status(), StatusCode::OK);
+
     let blank_page_res = client
         .post(format!("{}/api/v1/content-types/page/entries", site.base))
         .bearer_auth(&full_tok)

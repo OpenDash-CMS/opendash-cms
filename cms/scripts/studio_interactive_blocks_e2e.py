@@ -105,18 +105,18 @@ def run_suite(binary: pathlib.Path, checks: list[str]) -> dict:
 
                     # 1. Starter-only marketing page -> 0 blocks JS, form-action 'none' (checked before header drawer override)
                     starter_doc = {"schema_version": 1, "blocks": [{"id": "mkt-sec", "block_id": "core/section", "children": [
-                        {"id": "mkt-ib", "block_id": "opendash-starter/icon-box", "props": {"title": "Fast Core"}},
-                        {"id": "mkt-tm", "block_id": "opendash-starter/testimonial", "props": {"quote": "Great CMS", "author": "Minh Anh", "rating": 5}},
-                        {"id": "mkt-sb", "block_id": "opendash-starter/stats-bar", "props": {"columns": {"desktop": "3", "mobile": "2"}, "items": [{"value": "100+", "label": "Sites"}, {"value": "99%", "label": "Uptime"}]}},
-                        {"id": "mkt-ls", "block_id": "opendash-starter/logo-strip", "props": {"columns": {"desktop": "4", "mobile": "3"}, "items": [{"name": "Partner One"}, {"name": "Partner Two"}]}},
-                        {"id": "mkt-fl", "block_id": "opendash-starter/feature-list", "props": {"columns": {"desktop": "2", "mobile": "1"}, "items": [{"title": "CSP Ready"}]}},
+                        {"id": "mkt-ib", "block_id": "core/card", "props": {}, "children": [{"id": "mkt-ib-h", "block_id": "core/heading", "props": {"level": "h3", "text": "Fast Core"}}]},
+                        {"id": "mkt-tm", "block_id": "core/testimonial", "props": {"quote": "Great CMS", "author_name": "Minh Anh", "rating": 5}},
+                        {"id": "mkt-sb", "block_id": "core/stats", "props": {"columns": 3, "items": [{"value": "100+", "label": "Sites"}, {"value": "99%", "label": "Uptime"}]}},
+                        {"id": "mkt-ls", "block_id": "core/logo-strip", "props": {"layout": "grid", "columns": 4, "items": [{"name": "Partner One"}, {"name": "Partner Two"}]}},
+                        {"id": "mkt-fl", "block_id": "core/feature-list", "props": {"columns": 2, "items": [{"title": "CSP Ready"}]}},
                     ]}]}
                     create_and_publish_page(ctx, base, csrf, "Starter Showcase", "starter-showcase", starter_doc)
                     st_resp = ctx.request.get(f"{base}/starter-showcase")
                     assert st_resp.status == 200 and "/assets/opendash-blocks.js" not in st_resp.text()
                     assert "form-action 'none'" in st_resp.headers.get("content-security-policy", "")
                     page.goto(f"{base}/starter-showcase", wait_until="domcontentloaded")
-                    for cls in ["od-starter-icon-box", "od-starter-testimonial", "od-starter-stats-bar", "od-starter-logo-strip", "od-starter-feature-list"]:
+                    for cls in ["od-block-card", "od-block-testimonial", "od-block-stats", "od-block-logo-strip", "od-block-feature-list"]:
                         expect(page.locator(f".{cls}")).to_be_visible()
                     assert page.locator(".od-star-filled").count() == 5
                     checks.append("starter_5_marketing_blocks_zero_js_and_csp")

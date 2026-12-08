@@ -5,37 +5,29 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 {{ od_head() }}
 </head>
-<body>
+<body class="flex min-h-svh flex-col bg-od-surface text-od-text">
+<a class="od-skip-link" href="#main-content">{{ __("Skip to main content", "opendash-starter") }}</a>
 {{ od_part("header") }}
-<main class="mx-auto max-w-7xl px-4 py-10 md:px-8 md:py-16">
+<main id="main-content" class="flex-1 w-full mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8 md:py-16">
 <!-- od:layout {"key":"main"} -->
-<!-- od:core/section {"id":"section-archive-heading","props":{"tag":"section","content_width":"full"},"meta":{"class_name":"od-route-section","name":"Archive Heading"}} -->
-<!-- od:core/row {"id":"row-archive-heading-row","props":{"columns":1,"gap":0},"meta":{"class_name":"od-template-row"}} -->
-<!-- od:core/column {"id":"column-archive-heading-column","props":{"span":12}} -->
-<!-- od:core/template-part {"id":"element-taxonomy-eyebrow","props":{"part_key":"taxonomy-eyebrow"}} /-->
-<!-- od:core/archive-title {"id":"element-archive-title","props":{"size":"4xl"},"meta":{"class_name":"od-taxonomy-title"}} /-->
-<!-- /od:core/column -->
-<!-- /od:core/row -->
+<!-- od:core/section {"id":"section-archive-heading","props":{"tag":"section","content_width":"full","padding":{"bottom":32}},"meta":{"class_name":"od-route-section","name":"Taxonomy Heading"}} -->
+<!-- od:core/stack {"id":"stack-archive-heading","props":{"direction":"column","gap":8}} -->
+<!-- od:core/archive-title {"id":"element-archive-title","props":{"tag":"h1","size":"4xl","show_prefix":true}} /-->
+<!-- od:core/archive-description {"id":"element-archive-description","props":{"font_size":"base","hide_if_empty":true}} /-->
+<!-- /od:core/stack -->
 <!-- /od:core/section -->
-<!-- od:core/section {"id":"section-archive-posts","props":{"tag":"section","content_width":"full"},"meta":{"class_name":"od-route-section","name":"Archive Posts"}} -->
-<!-- od:core/row {"id":"row-archive-posts-row","props":{"columns":1,"gap":0},"meta":{"class_name":"od-template-row"}} -->
-<!-- od:core/column {"id":"column-archive-posts-column","props":{"span":12}} -->
-<!-- od:core/archive-loop {"id":"element-archive-loop","props":{"columns":{"desktop":3,"tablet":3,"mobile":1},"gap":24},"meta":{"class_name":"od-starter-post-grid"}} -->
-<!-- od:core/loop-item {"id":"element-post-card-item","props":{"surface_style":"flat","padding":{"top":0,"right":0,"bottom":0,"left":0}},"meta":{"class_name":"od-route-loop-item"}} -->
-<!-- od:opendash-starter/post-card-layout {"id":"element-post-card","props":{"appearance":"taxonomy"}} -->
-<!-- od:core/entry-title {"id":"component-61","props":{"tag":"h2","size":"xl","link_to_entry":true}} /-->
-<!-- /od:opendash-starter/post-card-layout -->
+<!-- od:core/section {"id":"section-archive-posts","props":{"tag":"section","content_width":"full"},"meta":{"class_name":"od-route-section","name":"Taxonomy Posts"}} -->
+<!-- od:core/archive-loop {"id":"element-archive-loop","props":{"columns":{"desktop":3,"tablet":2,"mobile":1},"gap":24}} -->
+<!-- od:core/loop-item {"id":"element-post-card-item","props":{"layout":"vertical","surface_style":"bordered","radius":"lg","padding":{"top":20,"right":20,"bottom":20,"left":20},"card_link_to_entry":true},"meta":{"class_name":"od-route-loop-item"}} -->
+<!-- od:core/entry-featured-image {"id":"element-card-image","props":{"aspect_ratio":"16_9","radius":"md","link_to_entry":true,"hide_if_empty":true}} /-->
+<!-- od:core/entry-meta {"id":"element-card-meta","props":{"items":["published_date","reading_time"],"separator":"dot","show_icons":false}} /-->
+<!-- od:core/entry-title {"id":"element-card-title","props":{"tag":"h2","size":"lg","link_to_entry":true,"max_lines":"2"}} /-->
+<!-- od:core/entry-excerpt {"id":"element-card-excerpt","props":{"font_size":"sm","max_lines":"2","hide_if_empty":true}} /-->
 <!-- /od:core/loop-item -->
 <!-- /od:core/archive-loop -->
-<!-- /od:core/column -->
-<!-- /od:core/row -->
 <!-- /od:core/section -->
-<!-- od:core/section {"id":"section-archive-pagination","props":{"tag":"section","content_width":"full","margin":{"top":40}},"meta":{"class_name":"od-route-section","name":"Archive Pagination"}} -->
-<!-- od:core/row {"id":"row-archive-pagination-row","props":{"columns":1,"gap":0},"meta":{"class_name":"od-template-row"}} -->
-<!-- od:core/column {"id":"column-archive-pagination-column","props":{"span":12}} -->
-<!-- od:core/archive-pagination {"id":"element-pagination","props":{"style":"prev_next","appearance":"plain"},"meta":{"class_name":"flex gap-6 od-starter-pagination"}} /-->
-<!-- /od:core/column -->
-<!-- /od:core/row -->
+<!-- od:core/section {"id":"section-archive-pagination","props":{"tag":"section","content_width":"full","margin":{"top":40}},"meta":{"class_name":"od-route-section","name":"Taxonomy Pagination"}} -->
+<!-- od:core/archive-pagination {"id":"element-pagination","props":{"style":"numbers","appearance":"outlined","align":"center"}} /-->
 <!-- /od:core/section -->
 <!-- /od:layout -->
 </main>
