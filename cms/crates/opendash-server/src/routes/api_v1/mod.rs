@@ -248,6 +248,8 @@ pub fn router() -> Router<AppState> {
         .merge(themes_preview::router())
         .merge(plugin_ops::router())
         .merge(plugins::router())
+        .merge(hub::router())
 }
 
+mod hub;
 mod seo_openapi;

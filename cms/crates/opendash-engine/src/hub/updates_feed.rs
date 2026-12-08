@@ -2,9 +2,9 @@ use std::{fs, path::Path};
 
 use opendash_core::{
     hub::{
-        HUB_DEFAULT_EXPIRES_DAYS, HUB_MAX_EXPIRES_DAYS, HUB_PREV_POINTER_FILE, HUB_RELEASES_DIR,
+        HUB_DEFAULT_EXPIRES_DAYS, HUB_MAX_EXPIRES_DAYS, HUB_RELEASES_DIR,
         HubPreparedUpdatesResponse, HubPublishUpdatesInput, HubPublishUpdatesResult,
-        HubRollbackResponse, valid_hub_package_id, valid_sha256_lower,
+        valid_hub_package_id, valid_sha256_lower,
     },
     updates::{
         CoreReleaseChannelV1, MAX_FEED_LIFETIME_SECS, OFFICIAL_UPDATES_DEFAULT_URL,
@@ -13,13 +13,15 @@ use opendash_core::{
     },
 };
 use serde_json::json;
+use sha2::{Digest, Sha256};
 use url::Url;
 
 use super::{
-    cloud_feed_base_dir, ensure_safe_dir_tree, inspect_updates_feed_health, random_hex_id,
-    read_pointer_file, set_dir_permissions_public, set_file_permissions_public,
-    swap_feed_generation_pointers, updates_feed_base_dir, vault::vault_zip_path,
+    ensure_safe_dir_tree, inspect_updates_feed_health, random_hex_id, set_dir_permissions_public,
+    set_file_permissions_public, swap_feed_generation_pointers, updates_feed_base_dir,
+    vault::vault_zip_path,
 };
+use opendash_core::hub::HubPublisherStateV1;
 use crate::{
     auth::SessionContext,
     config::RuntimeConfigV1,
@@ -37,7 +39,9 @@ use crate::{
     updates::crypto::{UpdatesVerifyError, verify_signed_updates_index},
 };
 
-fn updates_base_url(runtime_config: &RuntimeConfigV1) -> ApiResult<Url> {
+pub(crate) const UPDATES_INPUT_SHA_FILE: &str = ".updates-input-sha256";
+
+pub(crate) fn updates_base_url(runtime_config: &RuntimeConfigV1) -> ApiResult<Url> {
     let raw = runtime_config
         .trusted_origin_normalized()
         .map(|origin| format!("{}/updates/v1/", origin.trim_end_matches('/')))
@@ -45,13 +49,13 @@ fn updates_base_url(runtime_config: &RuntimeConfigV1) -> ApiResult<Url> {
     Url::parse(&raw).map_err(|_| ApiError::internal("Invalid Updates Feed base URL."))
 }
 
-fn format_timestamp_secs(secs: i64) -> ApiResult<String> {
+pub(crate) fn format_timestamp_secs(secs: i64) -> ApiResult<String> {
     jiff::Timestamp::from_second(secs)
         .map(|ts| ts.to_string())
         .map_err(|_| ApiError::internal("Invalid UTC timestamp."))
 }
 
-fn package_download_rel_and_url(
+pub(crate) fn package_download_rel_and_url(
     base_url: &Url,
     kind: OfficialPackageKind,
     package_id: &str,
@@ -66,30 +70,32 @@ fn package_download_rel_and_url(
     (rel, url)
 }
 
-pub async fn prepare_updates_feed(
-    state: &AppState,
-    expires_days: Option<u16>,
-) -> ApiResult<HubPreparedUpdatesResponse> {
-    let days = expires_days
-        .unwrap_or(HUB_DEFAULT_EXPIRES_DAYS)
-        .clamp(1, HUB_MAX_EXPIRES_DAYS);
-    let base_url = updates_base_url(&state.runtime_config)?;
-    let inputs = load_published_updates_inputs(&state.db).await?;
-    let publisher_state = load_hub_publisher_state(&state.db).await?;
-    let site_root = state.coordinator.paths().site_root().to_path_buf();
+pub(crate) fn compute_updates_input_sha256(
+    base_url: &Url,
+    key_id: &str,
+    core: &CoreReleaseChannelV1,
+    packages: &[OfficialPackageReleaseV1],
+) -> ApiResult<String> {
+    let payload = serde_json::to_vec(&json!({
+        "base_url": base_url.as_str(),
+        "key_id": key_id,
+        "core": core,
+        "packages": packages,
+    }))?;
+    let mut hasher = Sha256::new();
+    hasher.update(payload);
+    Ok(format!("{:x}", hasher.finalize()))
+}
 
-    let (_health, live_index) = inspect_updates_feed_health(
-        &site_root,
-        publisher_state.last_updates_published_at.clone(),
-        publisher_state.max_updates_sequence,
-    );
-    let current_max_seq = live_index
-        .as_ref()
-        .map_or(0, |idx| idx.sequence)
-        .max(publisher_state.max_updates_sequence);
-    let next_sequence = current_max_seq
-        .checked_add(1)
-        .ok_or_else(|| ApiError::unprocessable("Updates feed sequence overflow."))?;
+pub(crate) async fn assemble_updates_index_candidate(
+    state: &AppState,
+    base_url: &Url,
+    next_sequence: u64,
+    days: u16,
+    live_index: Option<&UpdatesIndexV1>,
+) -> ApiResult<Option<(UpdatesIndexV1, Vec<String>)>> {
+    let inputs = load_published_updates_inputs(&state.db).await?;
+    let site_root = state.coordinator.paths().site_root().to_path_buf();
 
     let mut best_core: Option<(SemverVersion, CoreReleaseChannelV1)> = None;
     for core in &inputs.cores {
@@ -111,14 +117,12 @@ pub async fn prepare_updates_feed(
         }
     }
 
-    let core = best_core
+    let Some(core) = best_core
         .map(|(_, c)| c)
-        .or_else(|| live_index.as_ref().map(|idx| idx.core.clone()))
-        .ok_or_else(|| {
-            ApiError::unprocessable(
-                "Publish at least one core_release entry before preparing the Updates Feed.",
-            )
-        })?;
+        .or_else(|| live_index.map(|idx| idx.core.clone()))
+    else {
+        return Ok(None);
+    };
 
     let mut packages = Vec::new();
     let mut skipped_packages = Vec::new();
@@ -157,7 +161,7 @@ pub async fn prepare_updates_feed(
         }
 
         let (_rel, download_url) =
-            package_download_rel_and_url(&base_url, row.kind, &row.package_id, &row.version);
+            package_download_rel_and_url(base_url, row.kind, &row.package_id, &row.version);
         packages.push(OfficialPackageReleaseV1 {
             kind: row.kind,
             package_id: row.package_id,
@@ -186,12 +190,48 @@ pub async fn prepare_updates_feed(
         schema_version: UPDATES_SCHEMA_VERSION,
         sequence: next_sequence,
         generated_at,
-        expires_at: expires_at.clone(),
+        expires_at,
         core,
         packages,
     };
-    validate_updates_index(&index, &base_url)
+    validate_updates_index(&index, base_url)
         .map_err(|e| ApiError::unprocessable(format!("Prepared updates feed invalid: {e}")))?;
+
+    Ok(Some((index, skipped_packages)))
+}
+
+pub async fn prepare_updates_feed(
+    state: &AppState,
+    expires_days: Option<u16>,
+) -> ApiResult<HubPreparedUpdatesResponse> {
+    let days = expires_days
+        .unwrap_or(HUB_DEFAULT_EXPIRES_DAYS)
+        .clamp(1, HUB_MAX_EXPIRES_DAYS);
+    let base_url = updates_base_url(&state.runtime_config)?;
+    let publisher_state = load_hub_publisher_state(&state.db).await?;
+    let site_root = state.coordinator.paths().site_root().to_path_buf();
+
+    let (_health, live_index) = inspect_updates_feed_health(
+        &site_root,
+        publisher_state.last_updates_published_at.clone(),
+        publisher_state.max_updates_sequence,
+    );
+    let current_max_seq = live_index
+        .as_ref()
+        .map_or(0, |idx| idx.sequence)
+        .max(publisher_state.max_updates_sequence);
+    let next_sequence = current_max_seq
+        .checked_add(1)
+        .ok_or_else(|| ApiError::unprocessable("Updates feed sequence overflow."))?;
+
+    let (index, skipped_packages) =
+        assemble_updates_index_candidate(state, &base_url, next_sequence, days, live_index.as_ref())
+            .await?
+            .ok_or_else(|| {
+                ApiError::unprocessable(
+                    "Publish at least one core_release entry before preparing the Updates Feed.",
+                )
+            })?;
 
     let mut raw_index_json = serde_json::to_string_pretty(&index)?;
     raw_index_json.push('\n');
@@ -199,14 +239,14 @@ pub async fn prepare_updates_feed(
     Ok(HubPreparedUpdatesResponse {
         raw_index_json,
         sequence: index.sequence,
-        expires_at,
+        expires_at: index.expires_at,
         package_count: index.packages.len(),
         core_version: index.core.latest_version,
         skipped_packages,
     })
 }
 
-fn map_verify_err(err: UpdatesVerifyError) -> ApiError {
+pub(crate) fn map_verify_err(err: UpdatesVerifyError) -> ApiError {
     match err {
         UpdatesVerifyError::InvalidTestKeyConfig => ApiError::internal(err.to_string()),
         UpdatesVerifyError::RollbackDetected => ApiError::conflict(err.to_string()),
@@ -218,7 +258,7 @@ fn map_verify_err(err: UpdatesVerifyError) -> ApiError {
     }
 }
 
-fn link_or_copy_public_zip(src: &Path, dest: &Path, stage_root: &Path) -> ApiResult<()> {
+pub(crate) fn link_or_copy_public_zip(src: &Path, dest: &Path, stage_root: &Path) -> ApiResult<()> {
     ensure_safe_parent_dirs(stage_root, dest)?;
     match fs::hard_link(src, dest) {
         Ok(()) => {}
@@ -232,49 +272,20 @@ fn link_or_copy_public_zip(src: &Path, dest: &Path, stage_root: &Path) -> ApiRes
     Ok(())
 }
 
-pub async fn publish_signed_updates_feed(
+pub use super::updates_rollback::rollback_feed;
+
+pub(crate) async fn commit_verified_updates_feed_locked(
     state: &AppState,
-    actor: &SessionContext,
-    input: HubPublishUpdatesInput,
+    actor: Option<&SessionContext>,
+    base_url: &Url,
+    verified_index: UpdatesIndexV1,
+    key_id: String,
+    raw_index_bytes: Vec<u8>,
+    raw_sig_bytes: Vec<u8>,
+    now_ts: jiff::Timestamp,
+    mut publisher_state: HubPublisherStateV1,
 ) -> ApiResult<HubPublishUpdatesResult> {
-    let base_url = updates_base_url(&state.runtime_config)?;
-
-    let _lease = state.coordinator.admit_mutation()?;
-    let _hub_guard = state.coordinator.lock_hub().await;
-
     let site_root = state.coordinator.paths().site_root().to_path_buf();
-    let mut publisher_state = load_hub_publisher_state(&state.db).await?;
-    let (_health, live_index) = inspect_updates_feed_health(
-        &site_root,
-        publisher_state.last_updates_published_at.clone(),
-        publisher_state.max_updates_sequence,
-    );
-    let min_sequence = live_index
-        .as_ref()
-        .map_or(0, |idx| idx.sequence)
-        .max(publisher_state.max_updates_sequence)
-        .saturating_add(1);
-
-    let raw_sig_bytes = serde_json::to_vec_pretty(&input.signature)?;
-    let allow_loopback = crate::cloud_library::transport::is_loopback_host(&base_url);
-    let test_pubkey_env = if allow_loopback {
-        std::env::var("OPENDASH_UPDATES_TEST_PUBKEY_HEX").ok()
-    } else {
-        None
-    };
-
-    let now_ts = jiff::Timestamp::now();
-    let (verified_index, key_id) = verify_signed_updates_index(
-        input.raw_index_json.as_bytes(),
-        &raw_sig_bytes,
-        &base_url,
-        allow_loopback,
-        test_pubkey_env.as_deref(),
-        now_ts,
-        min_sequence,
-    )
-    .map_err(map_verify_err)?;
-
     let generated_ts = verified_index
         .generated_at
         .parse::<jiff::Timestamp>()
@@ -298,6 +309,8 @@ pub async fn publish_signed_updates_feed(
         return Err(ApiError::unprocessable("Feed validity exceeds 30 days."));
     }
 
+    let input_sha =
+        compute_updates_input_sha256(base_url, &key_id, &verified_index.core, &verified_index.packages)?;
     let gen_id = format!("seq-{}", verified_index.sequence);
     let feed_dir = updates_feed_base_dir(&site_root);
     let releases_dir = feed_dir.join(HUB_RELEASES_DIR);
@@ -309,12 +322,12 @@ pub async fn publish_signed_updates_feed(
         )));
     }
 
-    let raw_index_bytes = input.raw_index_json.into_bytes();
     let pkgs = verified_index.packages.clone();
     let stage_cleanup = stage_dir.clone();
     let feed_dir_clone = feed_dir.clone();
     let releases_dir_clone = releases_dir.clone();
     let site_root_clone = site_root.clone();
+    let base_url_clone = base_url.clone();
 
     let stage_res = tokio::task::spawn_blocking(move || -> ApiResult<()> {
         ensure_safe_dir_tree(&site_root_clone, &stage_dir)?;
@@ -335,9 +348,16 @@ pub async fn publish_signed_updates_feed(
         write_file_atomic(&sig_dest, &sig_out)?;
         set_file_permissions_public(&sig_dest)?;
 
+        let sha_dest = stage_dir.join(UPDATES_INPUT_SHA_FILE);
+        write_file_atomic(&sha_dest, format!("{input_sha}\n").as_bytes())?;
+
         for pkg in &pkgs {
-            let (_rel_expected, expected_url) =
-                package_download_rel_and_url(&base_url, pkg.kind, &pkg.package_id, &pkg.version);
+            let (_rel_expected, expected_url) = package_download_rel_and_url(
+                &base_url_clone,
+                pkg.kind,
+                &pkg.package_id,
+                &pkg.version,
+            );
             if pkg.download_url != expected_url {
                 return Err(ApiError::unprocessable(format!(
                     "Package '{}' download_url mismatch.",
@@ -369,8 +389,12 @@ pub async fn publish_signed_updates_feed(
                     pkg.package_id
                 )));
             }
-            let (rel, _) =
-                package_download_rel_and_url(&base_url, pkg.kind, &pkg.package_id, &pkg.version);
+            let (rel, _) = package_download_rel_and_url(
+                &base_url_clone,
+                pkg.kind,
+                &pkg.package_id,
+                &pkg.version,
+            );
             link_or_copy_public_zip(&src_zip, &stage_dir.join(&rel), &stage_dir)?;
         }
 
@@ -397,20 +421,52 @@ pub async fn publish_signed_updates_feed(
     publisher_state.last_updates_expires_at = Some(verified_index.expires_at.clone());
     save_hub_publisher_state(&state.db, &publisher_state).await?;
 
-    let _ = record_hub_activity(
-        &state.db,
-        actor,
-        "hub_updates_publish",
-        Some("updates_feed"),
-        Some(&gen_id),
-        Some(&verified_index.core.latest_version),
-        Some(json!({
-            "sequence": verified_index.sequence,
-            "key_id": key_id,
-            "package_count": verified_index.packages.len(),
-        })),
-    )
-    .await;
+    if let Some(a) = actor {
+        let _ = record_hub_activity(
+            &state.db,
+            a,
+            "hub_updates_publish",
+            Some("updates_feed"),
+            Some(&gen_id),
+            Some(&verified_index.core.latest_version),
+            Some(json!({
+                "sequence": verified_index.sequence,
+                "key_id": key_id,
+                "package_count": verified_index.packages.len(),
+            })),
+        )
+        .await;
+    } else {
+        let _ = crate::storage::activity_logs::insert_activity_log(
+            &state.db,
+            &crate::storage::activity_logs::NewActivityLog {
+                actor_type: "system".to_owned(),
+                actor_user_id: None,
+                actor_label: "hub-auto-sign".to_owned(),
+                token_id: None,
+                token_prefix: None,
+                channel: "system".to_owned(),
+                category: "system".to_owned(),
+                action: "hub.auto_sign_updates_feed".to_owned(),
+                target_type: Some("updates_feed".to_owned()),
+                target_id: Some(gen_id.clone()),
+                target_title: Some(verified_index.core.latest_version.clone()),
+                locale: None,
+                outcome: "ok".to_owned(),
+                http_status: 200,
+                ip_address: None,
+                meta_json: Some(
+                    json!({
+                        "sequence": verified_index.sequence,
+                        "key_id": key_id,
+                        "package_count": verified_index.packages.len(),
+                    })
+                    .to_string(),
+                ),
+            },
+        )
+        .await;
+    }
 
     Ok(HubPublishUpdatesResult {
         generation: gen_id,
@@ -421,134 +477,59 @@ pub async fn publish_signed_updates_feed(
     })
 }
 
-pub async fn rollback_feed(
+pub async fn publish_signed_updates_feed(
     state: &AppState,
     actor: &SessionContext,
-    feed: &str,
-) -> ApiResult<HubRollbackResponse> {
+    input: HubPublishUpdatesInput,
+) -> ApiResult<HubPublishUpdatesResult> {
+    let base_url = updates_base_url(&state.runtime_config)?;
+
     let _lease = state.coordinator.admit_mutation()?;
     let _hub_guard = state.coordinator.lock_hub().await;
+
     let site_root = state.coordinator.paths().site_root().to_path_buf();
+    let publisher_state = load_hub_publisher_state(&state.db).await?;
+    let (_health, live_index) = inspect_updates_feed_health(
+        &site_root,
+        publisher_state.last_updates_published_at.clone(),
+        publisher_state.max_updates_sequence,
+    );
+    let min_sequence = live_index
+        .as_ref()
+        .map_or(0, |idx| idx.sequence)
+        .max(publisher_state.max_updates_sequence)
+        .saturating_add(1);
 
-    match feed.trim() {
-        "cloud_library" | "cloud-library" => {
-            let feed_dir = cloud_feed_base_dir(&site_root);
-            let prev = read_pointer_file(&feed_dir, HUB_PREV_POINTER_FILE).ok_or_else(|| {
-                ApiError::conflict(
-                    "No previous Cloud Library generation is available for rollback.",
-                )
-            })?;
-            let prev_dir = feed_dir.join(HUB_RELEASES_DIR).join(&prev);
-            if !prev_dir.is_dir() {
-                return Err(ApiError::conflict(
-                    "Previous Cloud Library generation directory no longer exists.",
-                ));
-            }
-            swap_feed_generation_pointers(&site_root, &feed_dir, &prev)?;
-            let _ = record_hub_activity(
-                &state.db,
-                actor,
-                "hub_cloud_rollback",
-                Some("cloud_feed"),
-                Some(&prev),
-                None,
-                None,
-            )
-            .await;
-            Ok(HubRollbackResponse::Swapped {
-                feed: "cloud_library".to_owned(),
-                active_generation: prev,
-            })
-        }
-        "updates" | "updates_v1" => {
-            let feed_dir = updates_feed_base_dir(&site_root);
-            let prev = read_pointer_file(&feed_dir, HUB_PREV_POINTER_FILE).ok_or_else(|| {
-                ApiError::conflict("No previous Updates Feed generation is available for rollback.")
-            })?;
-            let prev_idx_path = feed_dir
-                .join(HUB_RELEASES_DIR)
-                .join(&prev)
-                .join("index.json");
-            let bytes = fs::read(&prev_idx_path).map_err(|_| {
-                ApiError::conflict("Previous Updates Feed index.json could not be read.")
-            })?;
-            let mut prev_idx: UpdatesIndexV1 = serde_json::from_slice(&bytes).map_err(|_| {
-                ApiError::unprocessable("Previous Updates Feed index.json is malformed.")
-            })?;
+    let raw_sig_bytes = serde_json::to_vec_pretty(&input.signature)?;
+    let allow_loopback = crate::cloud_library::transport::is_loopback_host(&base_url);
+    let test_pubkey_env = if allow_loopback {
+        std::env::var("OPENDASH_UPDATES_TEST_PUBKEY_HEX").ok()
+    } else {
+        None
+    };
 
-            let publisher_state = load_hub_publisher_state(&state.db).await?;
-            let (_h, live_idx) = inspect_updates_feed_health(
-                &site_root,
-                publisher_state.last_updates_published_at,
-                publisher_state.max_updates_sequence,
-            );
-            let max_seq = live_idx
-                .map_or(0, |i| i.sequence)
-                .max(publisher_state.max_updates_sequence);
-            let next_sequence = max_seq
-                .checked_add(1)
-                .ok_or_else(|| ApiError::unprocessable("Sequence overflow."))?;
+    let now_ts = jiff::Timestamp::now();
+    let (verified_index, key_id) = verify_signed_updates_index(
+        input.raw_index_json.as_bytes(),
+        &raw_sig_bytes,
+        &base_url,
+        allow_loopback,
+        test_pubkey_env.as_deref(),
+        now_ts,
+        min_sequence,
+    )
+    .map_err(map_verify_err)?;
 
-            let base_url = updates_base_url(&state.runtime_config)?;
-            for pkg in &mut prev_idx.packages {
-                let vault_path = vault_zip_path(&site_root, pkg.kind, &pkg.zip_sha256);
-                if !vault_path.exists() {
-                    let prev_pkg_rel = package_download_rel_and_url(
-                        &base_url,
-                        pkg.kind,
-                        &pkg.package_id,
-                        &pkg.version,
-                    )
-                    .0;
-                    let fallback_zip = feed_dir
-                        .join(HUB_RELEASES_DIR)
-                        .join(&prev)
-                        .join(prev_pkg_rel);
-                    if !fallback_zip.is_file() {
-                        return Err(ApiError::conflict(format!(
-                            "Cannot rollback Updates Feed: archive missing for '{}' ({}).",
-                            pkg.package_id, pkg.version
-                        )));
-                    }
-                    super::vault::ensure_vault_dirs(&site_root)?;
-                    fs::copy(&fallback_zip, &vault_path).map_err(io_error)?;
-                    set_file_permissions_public(&vault_path)?;
-                }
-                pkg.download_url = package_download_rel_and_url(
-                    &base_url,
-                    pkg.kind,
-                    &pkg.package_id,
-                    &pkg.version,
-                )
-                .1;
-            }
-
-            let now_secs = jiff::Timestamp::now().as_second();
-            let exp_secs = now_secs + i64::from(HUB_DEFAULT_EXPIRES_DAYS) * 86_400;
-            prev_idx.sequence = next_sequence;
-            prev_idx.generated_at = format_timestamp_secs(now_secs)?;
-            prev_idx.expires_at = format_timestamp_secs(exp_secs)?;
-            validate_updates_index(&prev_idx, &base_url).map_err(|e| {
-                ApiError::unprocessable(format!("Rollback Updates candidate invalid: {e}"))
-            })?;
-
-            let mut raw_index_json = serde_json::to_string_pretty(&prev_idx)?;
-            raw_index_json.push('\n');
-
-            Ok(HubRollbackResponse::PreparedCandidate {
-                feed: "updates".to_owned(),
-                candidate: HubPreparedUpdatesResponse {
-                    raw_index_json,
-                    sequence: prev_idx.sequence,
-                    expires_at: prev_idx.expires_at,
-                    package_count: prev_idx.packages.len(),
-                    core_version: prev_idx.core.latest_version,
-                    skipped_packages: Vec::new(),
-                },
-            })
-        }
-        _ => Err(ApiError::bad_request(
-            "Unsupported feed name; expected 'cloud_library' or 'updates'.",
-        )),
-    }
+    commit_verified_updates_feed_locked(
+        state,
+        Some(actor),
+        &base_url,
+        verified_index,
+        key_id,
+        input.raw_index_json.into_bytes(),
+        raw_sig_bytes,
+        now_ts,
+        publisher_state,
+    )
+    .await
 }

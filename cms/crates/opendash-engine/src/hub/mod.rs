@@ -1,10 +1,12 @@
 //! Official OpenDash Hub publisher coordination, private package vault,
 //! generation-pointed feeds (`cloud-library/v1` and `updates/v1`), and coalescing worker.
 
+pub mod auto_sign;
 pub mod cloud_feed;
 pub mod cloud_import;
 pub mod github_sync;
 pub mod updates_feed;
+pub mod updates_rollback;
 pub mod vault;
 pub mod worker;
 
@@ -36,7 +38,7 @@ pub use cloud_feed::sync_cloud_feed_from_db;
 pub use cloud_import::import_cloud_template_zip;
 pub use updates_feed::{prepare_updates_feed, publish_signed_updates_feed, rollback_feed};
 pub use vault::{gc_unreferenced_vault_zips, upload_package_zip};
-pub use worker::ensure_hub_worker_attached;
+pub use worker::{ensure_hub_worker_attached, run_full_hub_sync};
 
 pub(crate) fn random_hex_id(bytes_len: usize) -> ApiResult<String> {
     let mut buf = vec![0u8; bytes_len.clamp(4, 32)];
