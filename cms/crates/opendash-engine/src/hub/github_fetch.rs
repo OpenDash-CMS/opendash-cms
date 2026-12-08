@@ -33,10 +33,9 @@ const MAX_OUTER_UNCOMPRESSED_BYTES: u64 = 128 * 1024 * 1024;
 const MAX_RELEASE_ZIP_URL_LEN: usize = 512;
 
 fn allow_loopback_github_test() -> bool {
-    cfg!(debug_assertions)
-        && std::env::var("OPENDASH_UPDATES_ALLOW_LOOPBACK")
-            .ok()
-            .is_some_and(|v| matches!(v.trim(), "1" | "true"))
+    std::env::var("OPENDASH_UPDATES_ALLOW_LOOPBACK")
+        .ok()
+        .is_some_and(|v| matches!(v.trim(), "1" | "true"))
 }
 
 fn validate_git_ref(raw: &str) -> Result<String, String> {
@@ -92,7 +91,7 @@ fn is_allowed_github_host(url: &Url, allow_loopback: bool) -> bool {
     )
 }
 
-fn host_allows_github_token(host: &str, scheme: &str) -> bool {
+fn host_allows_github_token(host: &str, scheme: &str, allow_loopback: bool) -> bool {
     if scheme == "https"
         && matches!(
             host.to_ascii_lowercase().as_str(),
@@ -101,7 +100,7 @@ fn host_allows_github_token(host: &str, scheme: &str) -> bool {
     {
         return true;
     }
-    cfg!(debug_assertions)
+    allow_loopback
         && scheme == "http"
         && matches!(
             host.to_ascii_lowercase().as_str(),
@@ -216,7 +215,7 @@ pub(super) async fn download_archive_to_temp(
             format!("OpenDashCMS-Hub/{}", env!("CARGO_PKG_VERSION")),
         );
         if let Some(ref tok) = token_opt
-            && host_allows_github_token(&host, current_url.scheme())
+            && host_allows_github_token(&host, current_url.scheme(), allow_loopback)
             && let Ok(hv) = HeaderValue::from_str(&format!("Bearer {tok}"))
         {
             req = req.header(AUTHORIZATION, hv);
