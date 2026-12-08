@@ -1,1 +1,0 @@
-{% if role == "copy_link" %}<button class="ods-button ods-button-secondary" type="button" data-ods-copy-link>{{ label if source == "custom" else __("Copy link","opendash-starter") }}</button>{% elif role == "permalink" %}<a class="ods-pill" data-ods-permalink href="{{ entry.url }}">{{ label if source == "custom" else __("Permalink","opendash-starter") }}</a>{% endif %}

@@ -165,7 +165,7 @@ async fn s04_theme_l10n_csec_hardening_per_key_merge_and_starter_v120() {
         .await
         .map(current::normalize)
         .unwrap();
-    assert_eq!(themes["revisions"][0]["version"], "1.2.1");
+    assert_eq!(themes["revisions"][0]["version"], "2.0.0");
 
     let home_single = client.get(format!("{}/", srv.origin)).send().await.unwrap();
     assert_eq!(home_single.status(), StatusCode::OK);
@@ -357,8 +357,8 @@ async fn s04_theme_l10n_csec_hardening_per_key_merge_and_starter_v120() {
     let en_404_html = en_404.text().await.unwrap();
     assert!(en_404_html.contains("This page does not exist or has been moved."));
     assert!(en_404_html.contains("<details"));
-    assert!(en_404_html.contains("href=\"&#x2f;\""));
-    assert!(en_404_html.contains("href=\"&#x2f;en\""));
+    assert!(en_404_html.contains("href=\"/\"") || en_404_html.contains("href=\"&#x2f;\""));
+    assert!(en_404_html.contains("href=\"/en\"") || en_404_html.contains("href=\"&#x2f;en\""));
 
     // 4. Install valid theme with gettext `languages/good-l10n-{vi,en}.po` -> 201 Created!
     let good_manifest = r#"{"manifest_version":1,"theme_id":"good-l10n","name":"Good L10n","version":"1.0.0","default_locale":"vi","text_domain":"good-l10n","templates":[{"kind":"single","file":"single.html"},{"kind":"archive","file":"archive.html"},{"kind":"not_found","file":"404.html"}]}"#;

@@ -104,7 +104,9 @@ async fn live_theme_edits_refresh_functions_while_theme_id_mismatch_fails_closed
         .unwrap()
         .unwrap();
     assert!(fallback.revision_id.starts_with("fallback:"));
-    let (_, options) =
+    assert_eq!(fallback.manifest.theme_id, "opendash-starter");
+    assert_eq!(fallback.manifest.version, "2.0.0");
+    let (site_options, options) =
         crate::storage::settings::get_render_public_theme_options_for_locale_with_nonces(
             &db,
             Some(&fallback),
@@ -113,12 +115,8 @@ async fn live_theme_edits_refresh_functions_while_theme_id_mismatch_fails_closed
         )
         .await
         .unwrap();
-    assert!(
-        options
-            .get("header_cta_url")
-            .and_then(|v| v.as_str())
-            .is_some_and(|v| !v.is_empty())
-    );
+    assert!(fallback.manifest.options.is_empty());
+    assert_eq!(options, site_options);
     assert_eq!(
         crate::storage::theme::get_active_selection(&db)
             .await

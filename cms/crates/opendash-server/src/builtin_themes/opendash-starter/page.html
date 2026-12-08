@@ -5,30 +5,16 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 {{ od_head() }}
 </head>
-<body>
+<body class="flex min-h-svh flex-col bg-od-surface text-od-text">
+<a class="od-skip-link" href="#main-content">{{ __("Skip to main content", "opendash-starter") }}</a>
 {{ od_part("header") }}
-<main class="mx-auto max-w-5xl px-4 py-10 md:px-8 md:py-16">
+<main id="main-content" class="flex-1 w-full mx-auto max-w-4xl px-4 py-12 sm:px-6 md:py-16">
 <!-- od:layout {"key":"main"} -->
-<!-- od:core/section {"id":"section-entry-title","props":{"tag":"section","content_width":"full"},"meta":{"class_name":"od-route-section","name":"Entry Title"}} -->
-<!-- od:core/row {"id":"row-entry-title-row","props":{"columns":1,"gap":0},"meta":{"class_name":"od-template-row"}} -->
-<!-- od:core/column {"id":"column-entry-title-column","props":{"span":12}} -->
-<!-- od:core/entry-title {"id":"element-entry-title","props":{"tag":"h1","size":"4xl"},"meta":{"class_name":"od-route-title mb-8"}} /-->
-<!-- /od:core/column -->
-<!-- /od:core/row -->
+<!-- od:core/section {"id":"section-page-title","props":{"tag":"section","content_width":"full","padding":{"bottom":24}},"meta":{"class_name":"od-route-section","name":"Page Title"}} -->
+<!-- od:core/entry-title {"id":"element-entry-title","props":{"tag":"h1","size":{"desktop":"4xl","mobile":"3xl"}},"meta":{"class_name":"od-route-title"}} /-->
 <!-- /od:core/section -->
-<!-- od:core/section {"id":"section-entry-body","props":{"tag":"section","content_width":"full"},"meta":{"class_name":"od-route-section od-prose","name":"Entry Body"}} -->
-<!-- od:core/row {"id":"row-entry-body-row","props":{"columns":1,"gap":0},"meta":{"class_name":"od-template-row"}} -->
-<!-- od:core/column {"id":"column-entry-body-column","props":{"span":12}} -->
-<!-- od:core/entry-content {"id":"element-entry-content","props":{"prose_style":"none"},"meta":{"class_name":"od-route-content"}} /-->
-<!-- /od:core/column -->
-<!-- /od:core/row -->
-<!-- /od:core/section -->
-<!-- od:core/section {"id":"section-entry-fields","props":{"tag":"section","content_width":"full"},"meta":{"class_name":"od-route-section od-prose","name":"Entry Fields"}} -->
-<!-- od:core/row {"id":"row-entry-fields-row","props":{"columns":1,"gap":0},"meta":{"class_name":"od-template-row"}} -->
-<!-- od:core/column {"id":"column-entry-fields-column","props":{"span":12}} -->
-<!-- od:core/template-part {"id":"element-page-fields","props":{"part_key":"page-fields"}} /-->
-<!-- /od:core/column -->
-<!-- /od:core/row -->
+<!-- od:core/section {"id":"section-page-body","props":{"tag":"section","content_width":"full"},"meta":{"class_name":"od-route-section","name":"Page Body"}} -->
+<!-- od:core/entry-content {"id":"element-entry-content","props":{"prose_style":"wide","fallback_to_fields":true},"meta":{"class_name":"od-route-content"}} /-->
 <!-- /od:core/section -->
 <!-- /od:layout -->
 </main>

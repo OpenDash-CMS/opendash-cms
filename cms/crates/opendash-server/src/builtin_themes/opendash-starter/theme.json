@@ -2,25 +2,54 @@
   "manifest_version": 1,
   "theme_id": "opendash-starter",
   "name": "OpenDash Starter",
-  "version": "1.2.1",
+  "version": "2.0.0",
   "default_locale": "en",
+  "text_domain": "opendash-starter",
+  "description": "A minimalist, neutral canvas built exclusively with OpenDash Core blocks.",
+  "screenshot": "assets/screenshot.png",
+  "design_tokens": {
+    "colors": {
+      "surface": "#ffffff",
+      "surface-alt": "#f4f4f5",
+      "text": "#09090b",
+      "muted": "#52525b",
+      "border": "#e4e4e7",
+      "contrast": "#111113",
+      "contrast-text": "#fafafa",
+      "primary": "#1d4ed8",
+      "primary-text": "#ffffff"
+    },
+    "fonts": {
+      "heading": "ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, sans-serif",
+      "body": "ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, sans-serif",
+      "mono": "ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, \"Liberation Mono\", \"Courier New\", monospace"
+    },
+    "radii": {
+      "card": "0.75rem",
+      "button": "0.5rem"
+    }
+  },
   "parts": {
     "header": "template-part/header.html",
-    "footer": "template-part/footer.html",
-    "post-card": "template-part/post-card.html",
-    "language-switcher": "template-part/language-switcher.html",
-    "home-heading": "template-part/home-heading.html",
-    "single-navigation": "template-part/single-navigation.html",
-    "single-fields": "template-part/single-fields.html",
-    "single-post-navigation": "template-part/single-post-navigation.html",
-    "single-post-fields": "template-part/single-post-fields.html",
-    "page-fields": "template-part/page-fields.html",
-    "search-heading": "template-part/search-heading.html",
-    "not-found-0": "template-part/not-found-0.html",
-    "not-found-1": "template-part/not-found-1.html",
-    "not-found-2": "template-part/not-found-2.html",
-    "not-found-3": "template-part/not-found-3.html",
-    "taxonomy-eyebrow": "template-part/taxonomy-eyebrow.html"
+    "footer": "template-part/footer.html"
+  },
+  "part_formats": {
+    "header": "blocks",
+    "footer": "blocks"
+  },
+  "part_editor": {
+    "header": {
+      "label": "Header",
+      "group": "primary",
+      "data_context": "site",
+      "preview_target": "index"
+    },
+    "footer": {
+      "label": "Footer",
+      "group": "primary",
+      "data_context": "site",
+      "preview_target": "index"
+    }
   },
   "templates": [
     {
@@ -65,167 +94,81 @@
   "page_layouts": [
     {
       "key": "default",
-      "label": "Default (Standard Container)",
+      "label": "Default",
       "file": "page-layouts/default.html"
     },
     {
       "key": "full_width",
-      "label": "Full Width (Builder)",
+      "label": "Full Width",
       "file": "page-layouts/full-width.html"
     },
     {
       "key": "canvas",
-      "label": "Landing Page (Hide Header & Footer)",
+      "label": "Canvas (No Header & Footer)",
       "file": "page-layouts/canvas.html",
       "chrome": "none"
-    }
-  ],
-  "patterns": [
-    {
-      "key": "hero_launchpad",
-      "title": "SaaS Hero & Stats Bar",
-      "category": "hero",
-      "description": "Featured hero section with CTA and three key metrics.",
-      "file": "patterns/hero-launchpad.json"
-    },
-    {
-      "key": "features_bento_grid",
-      "title": "3-Column Core Features Grid",
-      "category": "features",
-      "description": "Three-column layout highlighting key strengths.",
-      "file": "patterns/features-bento-grid.json"
-    },
-    {
-      "key": "about_story_split",
-      "title": "2-Column Brand Story",
-      "category": "content",
-      "description": "Introduction and customer testimonial.",
-      "file": "patterns/about-story-split.json"
-    },
-    {
-      "key": "pricing_tiers",
-      "title": "3-Tier Pricing Table",
-      "category": "pricing",
-      "description": "Compare Starter, Pro, and Enterprise plans.",
-      "file": "patterns/pricing-tiers.json"
-    },
-    {
-      "key": "faq_accordion",
-      "title": "Frequently Asked Questions (FAQ)",
-      "category": "faq",
-      "description": "Collapsible questions and answers.",
-      "file": "patterns/faq-accordion.json"
-    },
-    {
-      "key": "cta_newsletter_banner",
-      "title": "Call-to-Action Banner",
-      "category": "cta",
-      "description": "Invite visitors to get in touch.",
-      "file": "patterns/cta-newsletter-banner.json"
     }
   ],
   "assets": [
     "assets/style.css",
     "assets/screenshot.png"
   ],
+  "styles": [
+    {
+      "handle": "starter",
+      "src": "assets/style.css"
+    }
+  ],
   "menus": [
     "primary",
     "footer"
-  ],
-  "options": [
-    {
-      "key": "header_badge",
-      "label": "Header Badge",
-      "type": "text",
-      "default": "OPENDASH STARTER",
-      "public": true,
-      "translatable": true
-    },
-    {
-      "key": "header_cta_label",
-      "label": "Header CTA Label",
-      "type": "text",
-      "default": "Explore Now",
-      "public": true,
-      "translatable": true
-    },
-    {
-      "key": "header_cta_url",
-      "label": "Header CTA URL",
-      "type": "url",
-      "default": "/gioi-thieu",
-      "public": true,
-      "translatable": true
-    },
-    {
-      "key": "footer_copyright",
-      "label": "Footer Copyright",
-      "type": "text",
-      "default": "Built on OpenDash CMS — Single-Binary Rust + SQLite & Tailwind CSS v4.",
-      "public": true,
-      "translatable": true
-    },
-    {
-      "key": "show_tagline",
-      "label": "Show Tagline",
-      "type": "boolean",
-      "default": true,
-      "public": true
-    },
-    {
-      "key": "show_header_search",
-      "label": "Show Header Search",
-      "type": "boolean",
-      "default": false,
-      "public": true
-    }
   ],
   "sample": {
     "sample_key": "starter_default",
     "pages": [
       {
         "object_key": "home_page",
-        "slug": "trang-chu",
+        "slug": "home",
         "title": "OpenDash Home",
         "content_type": "page",
         "values": {
-          "body": "<!-- od:core/section {\"id\":\"home-sec\"} -->\n<!-- od:core/banner {\"id\":\"home-banner\"} -->\n<!-- od:core/heading {\"id\":\"home-banner-heading\",\"props\":{\"level\":\"h1\",\"size\":\"3xl\",\"text\":\"Welcome to OpenDash\"}} /-->\n<!-- od:core/text {\"id\":\"home-banner-body\"} -->\n<p>Rust + SQLite CMS in a single binary.</p>\n<!-- /od:core/text -->\n<!-- od:core/button {\"id\":\"home-banner-cta\",\"props\":{\"cta\":{\"label\":\"Explore OpenDash\",\"new_tab\":false,\"nofollow\":false,\"url\":\"/gioi-thieu\"}}} /-->\n<!-- /od:core/banner -->\n<!-- od:opendash-starter/stats-bar {\"id\":\"home-stats\",\"props\":{\"columns\":{\"desktop\":\"3\",\"mobile\":\"2\",\"tablet\":\"3\"},\"items\":[{\"icon\":\"\",\"label\":\"Ideas\",\"prefix\":\"\",\"suffix\":\"\",\"value\":\"100+\"},{\"icon\":\"\",\"label\":\"Performance\",\"prefix\":\"\",\"suffix\":\"\",\"value\":\"99%\"},{\"icon\":\"\",\"label\":\"Support\",\"prefix\":\"\",\"suffix\":\"\",\"value\":\"24/7\"}]}} /-->\n<!-- od:core/row {\"id\":\"home-cards-row\",\"props\":{\"columns\":3,\"layout_mode\":\"equal\"}} -->\n<!-- od:core/column {\"id\":\"home-card-col-1\"} -->\n<!-- od:core/card {\"id\":\"home-card-1\"} -->\n<!-- od:core/heading {\"id\":\"home-card-1-heading\",\"props\":{\"level\":\"h3\",\"size\":\"lg\",\"text\":\"Performance\"}} /-->\n<!-- od:core/text {\"id\":\"home-card-1-body\"} -->\n<p>High-performance Rust backend.</p>\n<!-- /od:core/text -->\n<!-- /od:core/card -->\n<!-- /od:core/column -->\n<!-- od:core/column {\"id\":\"home-card-col-2\"} -->\n<!-- od:core/card {\"id\":\"home-card-2\"} -->\n<!-- od:core/heading {\"id\":\"home-card-2-heading\",\"props\":{\"level\":\"h3\",\"size\":\"lg\",\"text\":\"Easy to Use\"}} /-->\n<!-- od:core/text {\"id\":\"home-card-2-body\"} -->\n<p>Visual page builder.</p>\n<!-- /od:core/text -->\n<!-- /od:core/card -->\n<!-- /od:core/column -->\n<!-- od:core/column {\"id\":\"home-card-col-3\"} -->\n<!-- od:core/card {\"id\":\"home-card-3\"} -->\n<!-- od:core/heading {\"id\":\"home-card-3-heading\",\"props\":{\"level\":\"h3\",\"size\":\"lg\",\"text\":\"Reliable\"}} /-->\n<!-- od:core/text {\"id\":\"home-card-3-body\"} -->\n<p>SQLite storage with proactive backups.</p>\n<!-- /od:core/text -->\n<!-- /od:core/card -->\n<!-- /od:core/column -->\n<!-- /od:core/row -->\n<!-- od:opendash-starter/quote-box {\"id\":\"home-quote\",\"props\":{\"author\":\"OpenDash\",\"quote\":\"Every idea deserves a space on the web.\",\"role\":\"Product Team\"}} /-->\n<!-- od:core/accordion {\"id\":\"home-faq\",\"props\":{\"open_first\":true,\"style\":\"bordered\"}} -->\n<!-- od:core/accordion-item {\"id\":\"home-faq-item-1\",\"props\":{\"open_by_default\":true,\"title\":\"Who is OpenDash for?\"}} -->\n<!-- od:core/text {\"id\":\"home-faq-item-1-body\"} -->\n<p>Creators, businesses, and development teams.</p>\n<!-- /od:core/text -->\n<!-- /od:core/accordion-item -->\n<!-- /od:core/accordion -->\n<!-- /od:core/section -->"
+          "body": "<!-- od:core/section {\"id\":\"home-sec\",\"props\":{\"spacing_y\":\"lg\"}} -->\n<!-- od:core/banner {\"id\":\"home-banner\",\"props\":{\"tone\":\"contrast\",\"radius\":\"xl\",\"min_height\":320}} -->\n<!-- od:core/heading {\"id\":\"home-banner-heading\",\"props\":{\"level\":\"h1\",\"size\":\"4xl\",\"text\":\"Welcome to OpenDash\"}} /-->\n<!-- od:core/text {\"id\":\"home-banner-body\"} -->\n<p>A fast, single-binary Rust and SQLite CMS with neutral Swiss foundations.</p>\n<!-- /od:core/text -->\n<!-- od:core/button {\"id\":\"home-banner-cta\",\"props\":{\"variant\":\"primary\",\"cta\":{\"label\":\"Explore OpenDash\",\"new_tab\":false,\"nofollow\":false,\"url\":\"/about\"}}} /-->\n<!-- /od:core/banner -->\n<!-- od:core/stats {\"id\":\"home-stats\",\"props\":{\"variant\":\"divided\",\"columns\":{\"desktop\":3,\"mobile\":1},\"items\":[{\"caption\":\"Native binary\",\"label\":\"Runtime footprint\",\"prefix\":\"\",\"suffix\":\"\",\"value\":\"1\"},{\"caption\":\"Built-in blocks\",\"label\":\"Portable Core primitives\",\"prefix\":\"\",\"suffix\":\"\",\"value\":\"59\"},{\"caption\":\"Zero JS default\",\"label\":\"No external CDNs\",\"prefix\":\"\",\"suffix\":\"%\",\"value\":\"100\"}]}} /-->\n<!-- od:core/row {\"id\":\"home-cards-row\",\"props\":{\"columns\":3,\"layout_mode\":\"equal\",\"equal_rows\":true}} -->\n<!-- od:core/column {\"id\":\"home-card-col-1\",\"props\":{\"v_align\":\"stretch\"}} -->\n<!-- od:core/card {\"id\":\"home-card-1\",\"props\":{\"surface_style\":\"bordered\"}} -->\n<!-- od:core/heading {\"id\":\"home-card-1-heading\",\"props\":{\"level\":\"h3\",\"size\":\"lg\",\"text\":\"Fast Core\"}} /-->\n<!-- od:core/text {\"id\":\"home-card-1-body\"} -->\n<p>Compiled Rust backend with predictable SQLite performance.</p>\n<!-- /od:core/text -->\n<!-- /od:core/card -->\n<!-- /od:core/column -->\n<!-- od:core/column {\"id\":\"home-card-col-2\",\"props\":{\"v_align\":\"stretch\"}} -->\n<!-- od:core/card {\"id\":\"home-card-2\",\"props\":{\"surface_style\":\"bordered\"}} -->\n<!-- od:core/heading {\"id\":\"home-card-2-heading\",\"props\":{\"level\":\"h3\",\"size\":\"lg\",\"text\":\"Token-First\"}} /-->\n<!-- od:core/text {\"id\":\"home-card-2-body\"} -->\n<p>Minimal design tokens ready for every Cloud Library template.</p>\n<!-- /od:core/text -->\n<!-- /od:core/card -->\n<!-- /od:core/column -->\n<!-- od:core/column {\"id\":\"home-card-col-3\",\"props\":{\"v_align\":\"stretch\"}} -->\n<!-- od:core/card {\"id\":\"home-card-3\",\"props\":{\"surface_style\":\"bordered\"}} -->\n<!-- od:core/heading {\"id\":\"home-card-3-heading\",\"props\":{\"level\":\"h3\",\"size\":\"lg\",\"text\":\"Secure by Default\"}} /-->\n<!-- od:core/text {\"id\":\"home-card-3-body\"} -->\n<p>Strict CSP hygiene, clean landmarks, and self-contained assets.</p>\n<!-- /od:core/text -->\n<!-- /od:core/card -->\n<!-- /od:core/column -->\n<!-- /od:core/row -->\n<!-- od:core/testimonial {\"id\":\"home-quote\",\"props\":{\"variant\":\"editorial\",\"rating\":0,\"author_name\":\"OpenDash Team\",\"author_role\":\"Engineering\",\"company\":\"OpenDash CMS\",\"quote\":\"Every idea deserves a calm, fast space on the web.\"}} /-->\n<!-- od:core/accordion {\"id\":\"home-faq\",\"props\":{\"open_first\":true,\"style\":\"bordered\"}} -->\n<!-- od:core/accordion-item {\"id\":\"home-faq-item-1\",\"props\":{\"open_by_default\":true,\"title\":\"Who is OpenDash for?\"}} -->\n<!-- od:core/text {\"id\":\"home-faq-item-1-body\"} -->\n<p>Publishers, product teams, and builders who value speed and clarity.</p>\n<!-- /od:core/text -->\n<!-- /od:core/accordion-item -->\n<!-- /od:core/accordion -->\n<!-- /od:core/section -->"
         }
       },
       {
         "object_key": "about_page",
-        "slug": "gioi-thieu",
+        "slug": "about",
         "title": "About OpenDash",
         "content_type": "page",
         "values": {
-          "body": "<h2>About OpenDash</h2><p>We help you build websites with Rust, SQLite, and Tailwind CSS.</p>"
+          "body": "<h2>Built for Clarity</h2><p>OpenDash Starter provides a minimal neutral foundation built exclusively from portable Core blocks and design tokens.</p>"
         }
       },
       {
         "object_key": "contact_page",
-        "slug": "lien-he",
-        "title": "Contact & Support",
+        "slug": "contact",
+        "title": "Contact",
         "content_type": "page",
         "values": {
-          "body": "<h2>Contact</h2><p>Connect with the OpenDash team to start your project.</p>"
+          "body": "<h2>Get in Touch</h2><p>Customize pages visually in Studio or start writing long-form stories right away.</p>"
         }
       },
       {
         "object_key": "post_rust_sqlite",
-        "slug": "kien-truc-single-binary-rust-sqlite",
-        "title": "Single-Binary Rust + SQLite Architecture in OpenDash",
+        "slug": "single-binary-rust-sqlite",
+        "title": "Single-Binary Rust + SQLite Architecture",
         "content_type": "post",
         "values": {
-          "body": "<p>Rust and SQLite deliver a lightweight, high-performance CMS with durable data.</p>"
+          "body": "<p>Rust and SQLite combine predictable low-latency delivery with portable single-file backups.</p>"
         }
       },
       {
-        "object_key": "post_tailwind_v3",
-        "slug": "thiet-ke-giao-dien-voi-tailwind-css-va-theme-v3",
-        "title": "Rapid UI Design with Tailwind CSS v4 & Theme v3",
+        "object_key": "post_minimal_starter",
+        "slug": "minimal-starter-design",
+        "title": "Minimal Design Tokens with Tailwind CSS v4",
         "content_type": "post",
         "values": {
-          "body": "<p>Tailwind CSS v4 and Theme v3 provide a fast, responsive design experience.</p>"
+          "body": "<p>Neutral surfaces, crisp hairline borders, and balanced type scales adapt effortlessly to any template collection.</p>"
         }
       }
     ],
@@ -281,142 +224,6 @@
           }
         ]
       }
-    ],
-    "settings": [
-      {
-        "object_key": "opt_badge",
-        "option_key": "header_badge",
-        "value": "OPENDASH CMS V1"
-      },
-      {
-        "object_key": "opt_cta_label",
-        "option_key": "header_cta_label",
-        "value": "Learn more"
-      }
     ]
-  },
-  "description": "A clean, flexible starting point for stories, pages and visual layouts.",
-  "screenshot": "assets/screenshot.png",
-  "part_formats": {
-    "header": "blocks",
-    "footer": "blocks",
-    "post-card": "blocks",
-    "language-switcher": "blocks",
-    "home-heading": "blocks",
-    "single-navigation": "blocks",
-    "single-fields": "blocks",
-    "single-post-navigation": "blocks",
-    "single-post-fields": "blocks",
-    "page-fields": "blocks",
-    "search-heading": "blocks",
-    "not-found-0": "blocks",
-    "not-found-1": "blocks",
-    "not-found-2": "blocks",
-    "not-found-3": "blocks",
-    "taxonomy-eyebrow": "blocks"
-  },
-  "styles": [
-    {
-      "handle": "starter",
-      "src": "assets/style.css"
-    }
-  ],
-  "part_editor": {
-    "header": {
-      "label": "Header",
-      "group": "primary",
-      "data_context": "site",
-      "preview_target": "index"
-    },
-    "footer": {
-      "label": "Footer",
-      "group": "primary",
-      "data_context": "site",
-      "preview_target": "index"
-    },
-    "post-card": {
-      "label": "Post Card",
-      "group": "advanced",
-      "data_context": "entry",
-      "preview_target": "single"
-    },
-    "language-switcher": {
-      "label": "Language Switcher",
-      "group": "advanced",
-      "data_context": "site",
-      "preview_target": "index"
-    },
-    "home-heading": {
-      "label": "Home Heading",
-      "group": "advanced",
-      "data_context": "site",
-      "preview_target": "index"
-    },
-    "single-navigation": {
-      "label": "Single Navigation",
-      "group": "advanced",
-      "data_context": "entry",
-      "preview_target": "single"
-    },
-    "single-fields": {
-      "label": "Single Fields",
-      "group": "advanced",
-      "data_context": "entry",
-      "preview_target": "single"
-    },
-    "single-post-navigation": {
-      "label": "Single Post Navigation",
-      "group": "advanced",
-      "data_context": "entry",
-      "preview_target": "single"
-    },
-    "single-post-fields": {
-      "label": "Single Post Fields",
-      "group": "advanced",
-      "data_context": "entry",
-      "preview_target": "single"
-    },
-    "page-fields": {
-      "label": "Page Fields",
-      "group": "advanced",
-      "data_context": "entry",
-      "preview_target": "page"
-    },
-    "search-heading": {
-      "label": "Search Heading",
-      "group": "advanced",
-      "data_context": "search",
-      "preview_target": "search"
-    },
-    "not-found-0": {
-      "label": "Not Found 0",
-      "group": "advanced",
-      "data_context": "site",
-      "preview_target": "not_found"
-    },
-    "not-found-1": {
-      "label": "Not Found 1",
-      "group": "advanced",
-      "data_context": "site",
-      "preview_target": "not_found"
-    },
-    "not-found-2": {
-      "label": "Not Found 2",
-      "group": "advanced",
-      "data_context": "site",
-      "preview_target": "not_found"
-    },
-    "not-found-3": {
-      "label": "Not Found 3",
-      "group": "advanced",
-      "data_context": "site",
-      "preview_target": "not_found"
-    },
-    "taxonomy-eyebrow": {
-      "label": "Taxonomy Eyebrow",
-      "group": "advanced",
-      "data_context": "taxonomy",
-      "preview_target": "taxonomy"
-    }
   }
 }

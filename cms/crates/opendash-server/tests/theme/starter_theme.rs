@@ -141,7 +141,7 @@ async fn starter_bootstrap_import_repair_and_admin_theme_selection_are_durable()
     let initial_version = themes["selection"]["version"].as_i64().unwrap();
     assert!(initial_version >= 1);
     assert_eq!(themes["revisions"].as_array().unwrap().len(), 1);
-    assert_eq!(themes["revisions"][0]["version"], "1.2.1");
+    assert_eq!(themes["revisions"][0]["version"], "2.0.0");
     // Strict-undefined C-SEC must not turn a brand-new site's missing menu
     // assignments or unpublished content into a public HTTP 500.
     let blank_home = client.get(format!("{}/", srv.origin)).send().await.unwrap();
@@ -171,35 +171,18 @@ async fn starter_bootstrap_import_repair_and_admin_theme_selection_are_durable()
     assert!(!rev_root.join(".complete").exists());
     let manifest: Value =
         serde_json::from_slice(&fs::read(rev_root.join("theme.json")).unwrap()).unwrap();
-    assert_eq!(manifest["version"], "1.2.1");
-    assert_eq!(
-        manifest["options"]
-            .as_array()
-            .unwrap()
-            .iter()
-            .find(|opt| opt["key"] == "header_cta_url")
-            .unwrap()["type"],
-        "url"
-    );
+    assert_eq!(manifest["version"], "2.0.0");
+    assert_eq!(manifest["options"].as_array().map_or(0, Vec::len), 0);
     assert_eq!(manifest["templates"].as_array().unwrap().len(), 9);
-    assert_eq!(manifest["patterns"].as_array().unwrap().len(), 6);
+    assert_eq!(manifest["patterns"].as_array().map_or(0, Vec::len), 0);
+    assert_eq!(manifest["parts"].as_object().unwrap().len(), 2);
+    assert_eq!(manifest["design_tokens"]["colors"]["primary"], "#1d4ed8");
     assert_eq!(manifest["page_layouts"].as_array().unwrap().len(), 3);
     assert_eq!(manifest["sample"]["pages"].as_array().unwrap().len(), 5);
     assert_eq!(manifest["sample"]["menus"].as_array().unwrap().len(), 2);
-    assert_eq!(manifest["sample"]["settings"].as_array().unwrap().len(), 2);
-    for slug in [
-        "icon-box",
-        "testimonial",
-        "stats-bar",
-        "logo-strip",
-        "feature-list",
-        "quote-box",
-    ] {
-        assert!(
-            fs::read(rev_root.join(format!("blocks/{slug}/block.json"))).is_ok(),
-            "missing starter block {slug}"
-        );
-    }
+    assert_eq!(manifest["sample"]["settings"].as_array().map_or(0, Vec::len), 0);
+    assert!(!rev_root.join("blocks").exists());
+    assert!(!rev_root.join("patterns").exists());
     let stylesheet = client
         .get(format!("{}/assets/opendash-tailwind.css", srv.origin))
         .send()
@@ -237,7 +220,7 @@ async fn starter_bootstrap_import_repair_and_admin_theme_selection_are_durable()
     .await;
     assert_eq!(layouts["page_layouts"].as_array().unwrap().len(), 3);
     let patterns = get_json(&client, &srv.origin, &cookie, "/api/admin/patterns/library").await;
-    assert_eq!(patterns["items"].as_array().unwrap().len(), 6);
+    assert!(patterns["items"].as_array().unwrap().is_empty());
     let blocks = get_json(&client, &srv.origin, &cookie, "/api/admin/builder/blocks").await;
     let builtin = blocks["items"].as_array().unwrap();
     for id in [
@@ -246,12 +229,12 @@ async fn starter_bootstrap_import_repair_and_admin_theme_selection_are_durable()
         "core/accordion",
         "core/divider",
         "core/spacer",
-        "opendash-starter/icon-box",
-        "opendash-starter/testimonial",
-        "opendash-starter/stats-bar",
-        "opendash-starter/logo-strip",
-        "opendash-starter/feature-list",
-        "opendash-starter/quote-box",
+        "core/stats",
+        "core/testimonial",
+        "core/logo-strip",
+        "core/feature-list",
+        "core/site-brand",
+        "core/menu",
     ] {
         assert!(
             builtin
@@ -260,27 +243,15 @@ async fn starter_bootstrap_import_repair_and_admin_theme_selection_are_durable()
             "missing active {id}"
         );
     }
-    for key in [
-        "hero_launchpad",
-        "features_bento_grid",
-        "about_story_split",
-        "pricing_tiers",
-        "faq_accordion",
-        "cta_newsletter_banner",
-    ] {
-        let resp = client
-            .get(format!(
-                "{}/api/admin/patterns/library/theme/{key}",
-                srv.origin
-            ))
-            .header(header::COOKIE, &cookie)
-            .send()
-            .await
-            .unwrap();
-        assert_eq!(resp.status(), StatusCode::OK, "pattern {key}");
-        let body: Value = resp.json::<Value>().await.map(current::normalize).unwrap();
-        assert_eq!(body["document"]["schema_version"], 1);
-    }
+    assert!(
+        !builtin.iter().any(|block| {
+            block["block_id"]
+                .as_str()
+                .unwrap_or_default()
+                .starts_with("opendash-starter/")
+        }),
+        "starter v2 should not register custom blocks"
+    );
 
     let plan_resp = client
         .post(format!(
@@ -300,7 +271,7 @@ async fn starter_bootstrap_import_repair_and_admin_theme_selection_are_durable()
         .await
         .map(current::normalize)
         .unwrap();
-    assert_eq!(plan["items"].as_array().unwrap().len(), 9);
+    assert_eq!(plan["items"].as_array().unwrap().len(), 7);
     assert!(
         plan["unselected_dependencies"]
             .as_array()
@@ -331,7 +302,7 @@ async fn starter_bootstrap_import_repair_and_admin_theme_selection_are_durable()
         outcome.text().await.unwrap_or_default()
     );
     let draft = client
-        .get(format!("{}/gioi-thieu", srv.origin))
+        .get(format!("{}/about", srv.origin))
         .send()
         .await
         .unwrap();
@@ -369,11 +340,11 @@ async fn starter_bootstrap_import_repair_and_admin_theme_selection_are_durable()
             "id": "mkt-sec",
             "block_id": "core/section",
             "children": [
-                { "id": "mkt-ib", "block_id": "opendash-starter/icon-box", "props": { "title": "Tốc độ Rust" } },
-                { "id": "mkt-tm", "block_id": "opendash-starter/testimonial", "props": { "quote": "Rất nhanh", "author": "An", "rating": 5 } },
-                { "id": "mkt-sb", "block_id": "opendash-starter/stats-bar", "props": { "columns": { "desktop": "3" }, "items": [{ "value": "100+", "label": "Dự án" }] } },
-                { "id": "mkt-ls", "block_id": "opendash-starter/logo-strip", "props": { "columns": { "desktop": "4" }, "items": [{ "name": "Acme Corp" }] } },
-                { "id": "mkt-fl", "block_id": "opendash-starter/feature-list", "props": { "columns": { "desktop": "2" }, "items": [{ "title": "An toàn CSP" }] } },
+                { "id": "mkt-ib", "block_id": "core/card", "props": {}, "children": [{ "id": "mkt-ib-h", "block_id": "core/heading", "props": { "level": "h3", "text": "Tốc độ Rust" } }] },
+                { "id": "mkt-tm", "block_id": "core/testimonial", "props": { "quote": "Rất nhanh", "author_name": "An", "rating": 5 } },
+                { "id": "mkt-sb", "block_id": "core/stats", "props": { "columns": 3, "items": [{ "value": "100+", "label": "Dự án" }] } },
+                { "id": "mkt-ls", "block_id": "core/logo-strip", "props": { "layout": "grid", "columns": 4, "items": [{ "name": "Acme Corp" }] } },
+                { "id": "mkt-fl", "block_id": "core/feature-list", "props": { "columns": 2, "items": [{ "title": "An toàn CSP" }] } },
                 {
                     "id": "mkt-eq-row",
                     "block_id": "core/row",
@@ -392,23 +363,22 @@ async fn starter_bootstrap_import_repair_and_admin_theme_selection_are_durable()
             ]
         }]
     });
-    assert_eq!(
-        client
-            .put(format!(
-                "{}/api/admin/entries/page/{mkt_id}/builder",
-                srv.origin
-            ))
-            .header(header::COOKIE, &cookie)
-            .header("X-CSRF-Token", &csrf)
-            .header(header::ORIGIN, &srv.origin)
-            .header(header::IF_MATCH, "\"v1\"")
-            .json(&mkt_doc)
-            .send()
-            .await
-            .unwrap()
-            .status(),
-        StatusCode::OK
-    );
+    let mkt_put = client
+        .put(format!(
+            "{}/api/admin/entries/page/{mkt_id}/builder",
+            srv.origin
+        ))
+        .header(header::COOKIE, &cookie)
+        .header("X-CSRF-Token", &csrf)
+        .header(header::ORIGIN, &srv.origin)
+        .header(header::IF_MATCH, "\"v1\"")
+        .json(&mkt_doc)
+        .send()
+        .await
+        .unwrap();
+    let mkt_put_status = mkt_put.status();
+    let mkt_put_body = mkt_put.text().await.unwrap();
+    assert_eq!(mkt_put_status, StatusCode::OK, "builder put failed: {mkt_put_body}");
     assert_eq!(
         client
             .post(format!(
@@ -436,12 +406,11 @@ async fn starter_bootstrap_import_repair_and_admin_theme_selection_are_durable()
         .unwrap();
     assert!(!mkt_html.contains("/assets/opendash-blocks.js"));
     for tok in [
-        "od-starter-icon-box",
-        "od-starter-testimonial",
+        "od-block-testimonial",
         "od-star-filled",
-        "od-starter-stats-bar",
-        "od-starter-logo-strip",
-        "od-starter-feature-list",
+        "od-block-stats",
+        "od-block-logo-strip",
+        "od-block-feature-list",
         "od-row builder-row grid",
         "md:auto-rows-fr",
         "items-stretch",

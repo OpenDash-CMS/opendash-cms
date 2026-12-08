@@ -57,8 +57,8 @@ fn measure_shipped_catalog_and_maximum_nested_field_option_counts() {
     }
     assert_eq!(
         raw.len(),
-        85,
-        "current source contains 59 Core + 26 Starter resources"
+        59,
+        "current source contains 59 Core + 0 Starter resources"
     );
     let mut packages = PackageSources::new();
     packages.insert(
@@ -66,13 +66,13 @@ fn measure_shipped_catalog_and_maximum_nested_field_option_counts() {
         PackageSource {
             scope: super::L10nScope::Theme,
             domain: "opendash-starter".into(),
-            version: "1.2.1".into(),
+            version: "2.0.0".into(),
             schemas: Arc::new(schemas),
         },
     );
     let view = AdminLocaleView::new("vi".into(), Arc::new(super::CatalogSnapshot::default()));
-    let baseline = measure(&raw[..73], &packages, &view, false);
-    let projected = measure(&raw[..73], &packages, &view, true);
+    let baseline = measure(&raw, &packages, &view, false);
+    let projected = measure(&raw, &packages, &view, true);
     let current_raw = measure(&raw, &packages, &view, false);
     let current_overlay = measure(&raw, &packages, &view, true);
     assert!(projected["overlay_keys"].as_u64().unwrap() > 0);

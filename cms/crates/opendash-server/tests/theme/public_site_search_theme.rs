@@ -252,7 +252,7 @@ async fn starter_search_template_header_option_and_csec_theme_validation() {
     assert!(search_html.contains("Starter Rust FTS5 Guide"));
     assert!(search_html.contains("<mark"));
 
-    // 3. Enabling show_header_search puts a GET search form in header on /.
+    // 3. Starter v2 declares zero options; fixture theme with a GET search form in archive/index keeps form-action 'self'.
     let opts = client
         .get(format!(
             "{}/api/themes/opendash-starter/options",
@@ -263,26 +263,68 @@ async fn starter_search_template_header_option_and_csec_theme_validation() {
         .await
         .unwrap();
     assert_eq!(opts.status(), StatusCode::OK);
-    let etag = opts
-        .headers()
-        .get(header::ETAG)
-        .and_then(|v| v.to_str().ok())
-        .unwrap_or("\"v0\"")
-        .to_owned();
-    let put_opt = client
-        .put(format!(
-            "{}/api/themes/opendash-starter/options",
-            srv.origin
-        ))
+    let opts_json: Value = opts.json::<Value>().await.map(current::normalize).unwrap();
+    assert!(opts_json["fields"].as_array().unwrap().is_empty());
+
+    let header_search_zip = {
+        use std::io::Write;
+        use zip::{CompressionMethod, ZipWriter, write::SimpleFileOptions};
+        let mut bytes = Vec::new();
+        {
+            let mut writer = ZipWriter::new(std::io::Cursor::new(&mut bytes));
+            let file_opts =
+                SimpleFileOptions::default().compression_method(CompressionMethod::Deflated);
+            let manifest = br#"{
+                "manifest_version": 1,
+                "theme_id": "header-search-theme",
+                "name": "Header Search Theme",
+                "version": "1.0.0",
+                "templates": [
+                    { "kind": "index", "file": "index.html" },
+                    { "kind": "archive", "file": "archive.html" },
+                    { "kind": "search", "file": "search.html" }
+                ]
+            }"#;
+            let header_form = br#"<header><form method="get" action="{{ locale.search_url }}"><input type="search" name="s"></form></header><main>Archive</main>"#;
+            let search_html = br#"<main><search><form method="get" action="{{ search.action_url }}"><input type="search" name="s" value="{{ search.query }}"></form></search></main>"#;
+            for (path, content) in [
+                ("theme.json", manifest.as_slice()),
+                ("index.html", header_form.as_slice()),
+                ("archive.html", header_form.as_slice()),
+                ("search.html", search_html.as_slice()),
+            ] {
+                writer.start_file(path, file_opts).unwrap();
+                writer.write_all(content).unwrap();
+            }
+            writer.finish().unwrap();
+        }
+        current::current_theme_fixture_zip(bytes)
+    };
+    let hs_upload = client
+        .post(format!("{}/api/admin/themes", srv.origin))
         .header(header::COOKIE, &cookie)
         .header(header::ORIGIN, &srv.origin)
         .header("X-CSRF-Token", &csrf)
-        .header(header::IF_MATCH, etag)
-        .json(&json!({ "values": { "show_header_search": true } }))
+        .header(header::CONTENT_TYPE, "application/zip")
+        .body(header_search_zip)
         .send()
         .await
         .unwrap();
-    assert_eq!(put_opt.status(), StatusCode::OK);
+    assert_eq!(hs_upload.status(), StatusCode::CREATED);
+    let hs_act = client
+        .put(format!("{}/api/admin/themes/active", srv.origin))
+        .header(header::COOKIE, &cookie)
+        .header(header::ORIGIN, &srv.origin)
+        .header("X-CSRF-Token", &csrf)
+        .header(
+            header::IF_MATCH,
+            current::selection_etag(&client, &srv.origin, &cookie).await,
+        )
+        .json(&json!({ "theme_id": "header-search-theme" }))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(hs_act.status(), StatusCode::OK);
 
     let home_with_search = client
         .get(format!("{}/posts", srv.origin))
