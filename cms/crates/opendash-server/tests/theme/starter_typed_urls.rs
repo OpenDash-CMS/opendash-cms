@@ -290,7 +290,13 @@ async fn typed_url_fresh_public_saved_and_unsaved_preview() {
     let act_fixture = activate_theme(&http, &srv, &cookie, &csrf, "typed-url-fixture").await;
     assert_eq!(act_fixture.status(), StatusCode::OK);
 
-    let options = get_admin(&http, &srv, &cookie, "/api/themes/typed-url-fixture/options").await;
+    let options = get_admin(
+        &http,
+        &srv,
+        &cookie,
+        "/api/themes/typed-url-fixture/options",
+    )
+    .await;
     let version = options["version"].as_i64().unwrap();
     let original = options["values"]["header_cta_url"].clone();
     assert_eq!(
@@ -314,8 +320,13 @@ async fn typed_url_fresh_public_saved_and_unsaved_preview() {
     )
     .await;
     assert_eq!(invalid_save.status(), StatusCode::BAD_REQUEST);
-    let after_invalid =
-        get_admin(&http, &srv, &cookie, "/api/themes/typed-url-fixture/options").await;
+    let after_invalid = get_admin(
+        &http,
+        &srv,
+        &cookie,
+        "/api/themes/typed-url-fixture/options",
+    )
+    .await;
     assert_eq!(after_invalid["version"], version);
     assert_eq!(after_invalid["values"]["header_cta_url"], original);
 
@@ -357,8 +368,13 @@ async fn typed_url_fresh_public_saved_and_unsaved_preview() {
             .unwrap()
             .contains("href=\"#contact\"")
     );
-    let after_preview =
-        get_admin(&http, &srv, &cookie, "/api/themes/typed-url-fixture/options").await;
+    let after_preview = get_admin(
+        &http,
+        &srv,
+        &cookie,
+        "/api/themes/typed-url-fixture/options",
+    )
+    .await;
     assert_eq!(after_preview["version"], version);
     assert_eq!(after_preview["values"]["header_cta_url"], original);
 

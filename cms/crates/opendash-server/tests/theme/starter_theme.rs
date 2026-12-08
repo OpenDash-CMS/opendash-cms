@@ -180,7 +180,12 @@ async fn starter_bootstrap_import_repair_and_admin_theme_selection_are_durable()
     assert_eq!(manifest["page_layouts"].as_array().unwrap().len(), 3);
     assert_eq!(manifest["sample"]["pages"].as_array().unwrap().len(), 5);
     assert_eq!(manifest["sample"]["menus"].as_array().unwrap().len(), 2);
-    assert_eq!(manifest["sample"]["settings"].as_array().map_or(0, Vec::len), 0);
+    assert_eq!(
+        manifest["sample"]["settings"]
+            .as_array()
+            .map_or(0, Vec::len),
+        0
+    );
     assert!(!rev_root.join("blocks").exists());
     assert!(!rev_root.join("patterns").exists());
     let stylesheet = client
@@ -378,7 +383,11 @@ async fn starter_bootstrap_import_repair_and_admin_theme_selection_are_durable()
         .unwrap();
     let mkt_put_status = mkt_put.status();
     let mkt_put_body = mkt_put.text().await.unwrap();
-    assert_eq!(mkt_put_status, StatusCode::OK, "builder put failed: {mkt_put_body}");
+    assert_eq!(
+        mkt_put_status,
+        StatusCode::OK,
+        "builder put failed: {mkt_put_body}"
+    );
     assert_eq!(
         client
             .post(format!(

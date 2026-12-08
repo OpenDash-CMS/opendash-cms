@@ -798,9 +798,18 @@ async fn cloud_library_rest_v1_compose_and_mcp_flows() {
                 ("theme.json", manifest.as_slice()),
                 ("index.html", b"<main>{{ od_content() }}</main>".as_slice()),
                 ("page.html", b"<main>{{ od_content() }}</main>".as_slice()),
-                ("page-layouts/default.html", b"<main>{{ od_content() }}</main>".as_slice()),
-                ("page-layouts/full-width.html", b"<main>{{ od_content() }}</main>".as_slice()),
-                ("page-layouts/canvas.html", b"<main>{{ od_content() }}</main>".as_slice()),
+                (
+                    "page-layouts/default.html",
+                    b"<main>{{ od_content() }}</main>".as_slice(),
+                ),
+                (
+                    "page-layouts/full-width.html",
+                    b"<main>{{ od_content() }}</main>".as_slice(),
+                ),
+                (
+                    "page-layouts/canvas.html",
+                    b"<main>{{ od_content() }}</main>".as_slice(),
+                ),
                 ("patterns/hero_launchpad.json", pattern_json.as_slice()),
             ] {
                 writer.start_file(path, file_opts).unwrap();
@@ -822,7 +831,11 @@ async fn cloud_library_rest_v1_compose_and_mcp_flows() {
         .unwrap();
     let pf_status = pf_upload.status();
     let pf_body = pf_upload.text().await.unwrap();
-    assert_eq!(pf_status, StatusCode::CREATED, "pattern fixture upload failed: {pf_body}");
+    assert_eq!(
+        pf_status,
+        StatusCode::CREATED,
+        "pattern fixture upload failed: {pf_body}"
+    );
     let pf_act = client
         .put(format!("{}/api/admin/themes/active", site.base))
         .header(header::COOKIE, &admin_cookie)

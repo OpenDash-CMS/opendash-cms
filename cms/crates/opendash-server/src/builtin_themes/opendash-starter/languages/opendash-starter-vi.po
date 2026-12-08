@@ -22,3 +22,21 @@ msgstr "Đường dẫn này chưa tồn tại hoặc đã được chuyển đi
 
 msgid "Back home"
 msgstr "Về trang chủ"
+
+msgid "A minimalist, neutral canvas built exclusively with OpenDash Core blocks."
+msgstr "Giao diện tối giản, trung tính được xây dựng hoàn toàn bằng các khối OpenDash Core."
+
+msgid "Header"
+msgstr "Đầu trang"
+
+msgid "Footer"
+msgstr "Chân trang"
+
+msgid "Default"
+msgstr "Mặc định"
+
+msgid "Full Width"
+msgstr "Toàn chiều rộng"
+
+msgid "Canvas (No Header & Footer)"
+msgstr "Khung trống (Không đầu & chân trang)"

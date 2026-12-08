@@ -21,3 +21,21 @@ msgstr ""
 
 msgid "Back home"
 msgstr ""
+
+msgid "A minimalist, neutral canvas built exclusively with OpenDash Core blocks."
+msgstr ""
+
+msgid "Header"
+msgstr ""
+
+msgid "Footer"
+msgstr ""
+
+msgid "Default"
+msgstr ""
+
+msgid "Full Width"
+msgstr ""
+
+msgid "Canvas (No Header & Footer)"
+msgstr ""
