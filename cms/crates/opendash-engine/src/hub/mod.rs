@@ -3,6 +3,7 @@
 
 pub mod cloud_feed;
 pub mod cloud_import;
+pub mod github_sync;
 pub mod updates_feed;
 pub mod vault;
 pub mod worker;
@@ -310,8 +311,8 @@ pub async fn get_hub_status(state: &AppState) -> ApiResult<HubStatusResponse> {
     .await
     .map_err(|_| crate::error::ApiError::internal("Failed to inspect Hub status."))?;
 
-    let auto_sign_enabled = std::env::var_os("OPENDASH_HUB_SIGNING_KEY_FILE")
-        .is_some_and(|v| !v.to_string_lossy().trim().is_empty());
+    let auto_sign_enabled = crate::config::env_hub_signing_key_file().is_some();
+    let sync_entries = crate::storage::hub::list_hub_sync_summaries(&state.db).await?;
 
     Ok(HubStatusResponse {
         hub_mode_enabled,
@@ -324,6 +325,6 @@ pub async fn get_hub_status(state: &AppState) -> ApiResult<HubStatusResponse> {
         template_warnings: publisher_state.last_cloud_warnings,
         published_counts,
         auto_sign_enabled,
-        sync_entries: Vec::new(),
+        sync_entries,
     })
 }

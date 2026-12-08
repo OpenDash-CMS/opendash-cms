@@ -82,6 +82,8 @@ PUBLIC_EXTENSION_POST = {
     'crate::routes::extensions::extension_public_delete_root',
 }
 PUBLIC_EXTENSION_POST_HELPER = 'crate::routes::extensions::execute_public_post'
+PUBLIC_HUB_WEBHOOK = 'crate::routes::hub::webhook::hub_github_webhook'
+PUBLIC_HUB_WEBHOOK_HELPER = 'crate::routes::hub::webhook::verify_github_webhook_signature'
 DELEGATED_CSRF = 'crate::routes::operations::upload_restore_archive'
 DELEGATED_CSRF_HELPER = 'crate::routes::operations::upload_restore_archive_with_timeout'
 
@@ -526,6 +528,35 @@ def customer_bootstrap_guarded(functions, handler):
     return None
 
 
+def public_hub_webhook_guarded(functions, handler):
+    """GitHub webhook endpoint must verify hub mode, rate limit, and HMAC-SHA256 signature before admitting mutations."""
+    code, _raw = handler
+    helper = unique_body(functions, PUBLIC_HUB_WEBHOOK_HELPER)
+    if helper is None:
+        return f'public Hub webhook helper missing/ambiguous: {PUBLIC_HUB_WEBHOOK_HELPER}'
+    helper_code, _helper_raw = helper
+    if not re.search(r'\benv_hub_webhook_secret\s*\(\s*\)', helper_code):
+        return 'public Hub webhook helper must require configured webhook secret'
+    if not re.search(r'\bverify_hmac_sha256\s*\(', helper_code):
+        return 'public Hub webhook helper must verify HMAC-SHA256 signature via verify_hmac_sha256'
+    hub_mode = re.search(r'\bis_hub_mode_enabled\s*\(', code)
+    if hub_mode is None:
+        return 'public Hub webhook handler must enforce is_hub_mode_enabled'
+    rate = re.search(r'\bcheck_webhook_rate_limit\s*\(\s*peer_ip\s*\)\s*\?\s*;', code)
+    if rate is None or rate.start() <= hub_mode.end():
+        return 'public Hub webhook handler must enforce check_webhook_rate_limit after hub mode check'
+    sig = re.search(
+        r'\bverify_github_webhook_signature\s*\(\s*&headers\s*,\s*&body\s*\)\s*\?\s*;',
+        code,
+    )
+    if sig is None or sig.start() <= rate.end():
+        return 'public Hub webhook handler must call verify_github_webhook_signature(&headers, &body)? before processing payload'
+    admit = re.search(r'\bcoordinator\.admit_mutation\s*\(\s*\)', code)
+    if admit is None or admit.start() <= sig.end():
+        return 'public Hub webhook handler must call coordinator.admit_mutation() only after signature verification'
+    return None
+
+
 def delegated_csrf_guarded(functions, handler):
     """Only the exact restore wrapper/helper call chain is approved."""
     code, _raw = handler
@@ -631,6 +662,12 @@ def mutation_handlers(app, imports, functions, constructors=None, source_name='a
                 public += 1
         elif canonical in PUBLIC_EXTENSION_POST:
             violation = public_extension_post_guarded(functions, bodies[0], canonical)
+            if violation:
+                errors.append(f'{location}: {canonical}: {violation}')
+            else:
+                public += 1
+        elif canonical == PUBLIC_HUB_WEBHOOK:
+            violation = public_hub_webhook_guarded(functions, bodies[0])
             if violation:
                 errors.append(f'{location}: {canonical}: {violation}')
             else:
@@ -1326,6 +1363,64 @@ pub async fn upload_restore_archive_with_timeout() -> ApiResult<Response> {
         contact_path.unlink()
         operations_path.unlink()
         ext_path.unlink()
+
+        # Negative regressions for PUBLIC_HUB_WEBHOOK (/api/public/hub/github-webhook)
+        hub_dir = root / 'cms/crates/opendash-server/src/routes/hub'
+        hub_dir.mkdir(parents=True, exist_ok=True)
+        hub_mod_path = hub_dir / 'mod.rs'
+        hub_webhook_path = hub_dir / 'webhook.rs'
+        hub_webhook_fixture = (
+            'fn verify_github_webhook_signature(headers: &HeaderMap, body: &[u8]) -> Result<(), ApiError> {\n'
+            '    let Some(secret) = opendash_engine::config::env_hub_webhook_secret() else { return Err(e); };\n'
+            '    if !opendash_engine::secrets::verify_hmac_sha256(secret.as_bytes(), body, &sig_bytes) { return Err(e); }\n'
+            '    Ok(())\n'
+            '}\n'
+            'pub async fn hub_github_webhook() {\n'
+            '    if !opendash_engine::hub::is_hub_mode_enabled(&state).await? { return Err(nf); }\n'
+            '    check_webhook_rate_limit(peer_ip)?;\n'
+            '    verify_github_webhook_signature(&headers, &body)?;\n'
+            '    let _lease = state.coordinator.admit_mutation()?;\n'
+            '}\n'
+        )
+        route_mod.write_text(old_modules + '\npub mod hub;\n', encoding='utf-8')
+        hub_mod_path.write_text(
+            'pub mod webhook;\npub fn router() { post(crate::routes::hub::webhook::hub_github_webhook); }\n',
+            encoding='utf-8',
+        )
+        hub_webhook_path.write_text(hub_webhook_fixture, encoding='utf-8')
+        run(0, 'public_origin_guarded=1')
+        hub_failures = [
+            ('missing verify_hmac_sha256',
+             hub_webhook_fixture.replace('opendash_engine::secrets::verify_hmac_sha256(secret.as_bytes(), body, &sig_bytes)', 'true'),
+             'verify HMAC-SHA256 signature via verify_hmac_sha256'),
+            ('missing secret env check',
+             hub_webhook_fixture.replace('env_hub_webhook_secret()', 'Some("hardcoded")'),
+             'must require configured webhook secret'),
+            ('missing hub mode check',
+             hub_webhook_fixture.replace('is_hub_mode_enabled(&state)', 'true'),
+             'must enforce is_hub_mode_enabled'),
+            ('missing webhook rate limit',
+             hub_webhook_fixture.replace('check_webhook_rate_limit(peer_ip)?;', ''),
+             'must enforce check_webhook_rate_limit'),
+            ('signature verification skipped',
+             hub_webhook_fixture.replace('verify_github_webhook_signature(&headers, &body)?;', ''),
+             'verify_github_webhook_signature(&headers, &body)?'),
+            ('admit_mutation before signature verification',
+             hub_webhook_fixture.replace(
+                 '    verify_github_webhook_signature(&headers, &body)?;\n'
+                 '    let _lease = state.coordinator.admit_mutation()?;',
+                 '    let _lease = state.coordinator.admit_mutation()?;\n'
+                 '    verify_github_webhook_signature(&headers, &body)?;'),
+             'only after signature verification'),
+        ]
+        for _name, candidate, diagnostic in hub_failures:
+            hub_webhook_path.write_text(candidate, encoding='utf-8')
+            run(1, diagnostic)
+        hub_webhook_path.unlink()
+        hub_mod_path.unlink()
+        hub_dir.rmdir()
+        route_mod.write_text(old_modules, encoding='utf-8')
+        run(0)
         violations = [
             ('cms/crates/opendash-server/src/routes/page.rs', 'pub async fn save() { sqlx::raw_sql("DELETE FROM users"); }'),
             ('cms/crates/opendash-server/src/app.rs', 'sqlx::query_scalar("SELECT 1");'),

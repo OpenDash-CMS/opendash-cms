@@ -40,7 +40,7 @@ fn mime_for_image_ext(path: &str) -> &'static str {
     }
 }
 
-struct ParsedImportCloudZip {
+pub(crate) struct ParsedImportCloudZip {
     meta: CloudExportMetaInput,
     tags: Vec<String>,
     raw_doc: BuilderDocument,
@@ -66,7 +66,7 @@ fn find_preview_in_zip(
     })
 }
 
-fn parse_cloud_import_zip(raw_zip: &[u8]) -> ApiResult<ParsedImportCloudZip> {
+pub(crate) fn parse_cloud_import_zip(raw_zip: &[u8]) -> ApiResult<ParsedImportCloudZip> {
     if raw_zip.is_empty() || raw_zip.len() > MAX_CLOUD_IMPORT_ZIP_BYTES {
         return Err(ApiError::bad_request(
             "Cloud ZIP is empty or exceeds 52 MiB limit.",
@@ -254,24 +254,10 @@ async fn sideload_or_reuse_image(
     Ok((uploaded.id, false))
 }
 
-pub async fn import_cloud_template_zip(
+pub(crate) async fn resolve_parsed_cloud_import_draft(
     state: &AppState,
-    actor: &SessionContext,
-    raw_zip: Vec<u8>,
-) -> ApiResult<HubTemplateImportResult> {
-    let _permit = state
-        .coordinator
-        .hub_upload_sem()
-        .acquire()
-        .await
-        .map_err(|_| ApiError::service_unavailable("Hub import queue closed."))?;
-
-    let parsed = tokio::task::spawn_blocking(move || parse_cloud_import_zip(&raw_zip))
-        .await
-        .map_err(|_| ApiError::internal("Cloud ZIP parser panicked."))??;
-
-    let _ = require_hub_cpt_declared(&state.db, "cloud_template").await?;
-
+    parsed: ParsedImportCloudZip,
+) -> ApiResult<(HubTemplateImportDraftInput, usize, usize)> {
     let mut media_map = BTreeMap::new();
     let mut imported_assets = 0usize;
     let mut reused_assets = 0usize;
@@ -332,25 +318,44 @@ pub async fn import_cloud_template_zip(
     let rewritten_doc = rewrite_document_media_placeholders(&parsed.raw_doc, &media_map)
         .map_err(|e| ApiError::unprocessable(e.to_string()))?;
 
-    let (entry_id, slug, title, created) = upsert_imported_cloud_template_draft(
-        &state.db,
-        actor,
-        &state.hooks,
-        HubTemplateImportDraftInput {
-            slug: parsed.meta.slug,
-            title: parsed.meta.title,
-            kind: parsed.meta.kind,
-            category: parsed.meta.category,
-            collection: parsed.meta.collection,
-            tags: parsed.tags,
-            description: parsed.meta.description,
-            min_cms_version: parsed.meta.min_cms_version,
-            featured_image_id,
-            mobile_preview_id,
-            document: rewritten_doc,
-        },
-    )
-    .await?;
+    let draft_input = HubTemplateImportDraftInput {
+        slug: parsed.meta.slug,
+        title: parsed.meta.title,
+        kind: parsed.meta.kind,
+        category: parsed.meta.category,
+        collection: parsed.meta.collection,
+        tags: parsed.tags,
+        description: parsed.meta.description,
+        min_cms_version: parsed.meta.min_cms_version,
+        featured_image_id,
+        mobile_preview_id,
+        document: rewritten_doc,
+    };
+    Ok((draft_input, imported_assets, reused_assets))
+}
+
+pub async fn import_cloud_template_zip(
+    state: &AppState,
+    actor: &SessionContext,
+    raw_zip: Vec<u8>,
+) -> ApiResult<HubTemplateImportResult> {
+    let _permit = state
+        .coordinator
+        .hub_upload_sem()
+        .acquire()
+        .await
+        .map_err(|_| ApiError::service_unavailable("Hub import queue closed."))?;
+
+    let parsed = tokio::task::spawn_blocking(move || parse_cloud_import_zip(&raw_zip))
+        .await
+        .map_err(|_| ApiError::internal("Cloud ZIP parser panicked."))??;
+
+    let _ = require_hub_cpt_declared(&state.db, "cloud_template").await?;
+    let (draft_input, imported_assets, reused_assets) =
+        resolve_parsed_cloud_import_draft(state, parsed).await?;
+
+    let (entry_id, slug, title, created) =
+        upsert_imported_cloud_template_draft(&state.db, actor, &state.hooks, draft_input).await?;
 
     let _ = crate::storage::hub::record_hub_activity(
         &state.db,

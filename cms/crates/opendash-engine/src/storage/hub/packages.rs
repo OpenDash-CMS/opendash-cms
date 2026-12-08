@@ -132,6 +132,13 @@ pub async fn upsert_uploaded_package_entry(
         "content_digest".to_owned(),
         Value::String(input.content_digest),
     );
+    // Clear previous GitHub sync markers so manual ZIP upload takes precedence without getting skipped/overwritten.
+    values.remove("synced_source_key");
+    values.remove("failed_source_key");
+    values.remove("last_sync_error");
+    if values.contains_key("sync_status") {
+        values.insert("sync_status".to_owned(), Value::String("idle".to_owned()));
+    }
     if let Some(min_ver) = input.min_cms_version.filter(|v| !v.trim().is_empty()) {
         values.insert("min_cms_version".to_owned(), Value::String(min_ver));
     }
