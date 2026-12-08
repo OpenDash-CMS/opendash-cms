@@ -479,7 +479,7 @@ async fn user_email_crud_and_active_sessions_reset_credential_revocation() {
 
     let raw_reset = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
     let pool = sqlx::sqlite::SqlitePoolOptions::new()
-        .connect(&format!("sqlite://{}", srv.db_path.display()))
+        .connect_with(sqlx::sqlite::SqliteConnectOptions::new().filename(&srv.db_path))
         .await
         .unwrap();
     let now = SystemTime::now()
