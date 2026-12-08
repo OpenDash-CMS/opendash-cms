@@ -84,9 +84,9 @@ async fn poll_ops_job(site: &CommerceSite, job_id: &str) -> Value {
 }
 
 #[tokio::test]
-async fn upgrade_0080_to_0083_preserves_existing_data_and_adds_commerce_tables() {
-    let temp = IsolatedDir::new("upgrade-80-83");
-    let db_path = temp.0.join("upgrade-0080-to-0083.sqlite");
+async fn upgrade_0081_to_0084_preserves_existing_data_and_adds_commerce_tables() {
+    let temp = IsolatedDir::new("upgrade-81-84");
+    let db_path = temp.0.join("upgrade-0081-to-0084.sqlite");
     let pool = SqlitePool::connect_with(
         SqliteConnectOptions::new()
             .filename(&db_path)
@@ -97,10 +97,10 @@ async fn upgrade_0080_to_0083_preserves_existing_data_and_adds_commerce_tables()
 
     let migrations_dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../migrations");
     let mut pre_migrator = sqlx::migrate::Migrator::new(migrations_dir).await.unwrap();
-    pre_migrator.migrations.to_mut().retain(|m| m.version <= 80);
+    pre_migrator.migrations.to_mut().retain(|m| m.version <= 81);
     pre_migrator.run(&pool).await.unwrap();
 
-    sqlx::query("UPDATE site_general_settings SET site_title = 'OpenDash Pre-0081' WHERE id = 1")
+    sqlx::query("UPDATE site_general_settings SET site_title = 'OpenDash Pre-0082' WHERE id = 1")
         .execute(&pool)
         .await
         .unwrap();
@@ -125,7 +125,7 @@ async fn upgrade_0080_to_0083_preserves_existing_data_and_adds_commerce_tables()
             .fetch_one(&mut conn)
             .await
             .unwrap();
-    assert_eq!(kept, "OpenDash Pre-0081");
+    assert_eq!(kept, "OpenDash Pre-0082");
     for table in [
         "commerce_orders",
         "commerce_digital_files",
@@ -147,7 +147,7 @@ async fn upgrade_0080_to_0083_preserves_existing_data_and_adds_commerce_tables()
     .unwrap()
     .try_get("v")
     .unwrap();
-    assert!(max_ver >= 83, "expected >= 83, got {max_ver}");
+    assert!(max_ver >= 84, "expected >= 84, got {max_ver}");
 }
 
 #[tokio::test]

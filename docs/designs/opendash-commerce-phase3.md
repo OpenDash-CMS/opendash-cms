@@ -7,10 +7,10 @@
 - **Date:** 2026-12-06
 - **Author:** Orion / Elephant
 - **Parent Specs:** [opendash-commerce-core.md](opendash-commerce-core.md) (Phase 1) & [opendash-commerce-phase2.md](opendash-commerce-phase2.md) (Phase 2) on `feat/opendash-commerce-core` ([PR #698](https://github.com/thientran2359/opendash-cms/pull/698))
-- **Reserved Migrations (Post-`v0.2.0` Sequential Alignment):**
-  - `0078_commerce_core.sql` → `0081_commerce_core.sql` (`+38` `sqlite_schema` objects: 14 tables, 7 `UNIQUE` autoindexes, 17 explicit indexes) *(renumbered in `S00` immediately after `main`'s `0080_auth_email_sessions_reset_2fa.sql`, or `max(main) + 1` if `v0.2.0` adds more)*
-  - `0079_commerce_phase2.sql` → `0082_commerce_phase2.sql` (`+7` `sqlite_schema` objects: 3 tables, 2 `UNIQUE` autoindexes, 2 explicit indexes, plus 2 `ALTER TABLE` columns)
-  - **New Phase 3 Migration:** `0083_commerce_phase3.sql` (`+3` net `sqlite_schema` objects: `1` table `commerce_product_reviews` + `2` explicit indexes; `0` `UNIQUE` autoindexes) → total compiled schema count **`468 / 1,024` (`45.7%`)**, safely below the `768` (`75%`) warning budget (`main` `0001..0080` = `420` objects + `38` + `7` + `3` = `468`)
+- **Reserved Migrations (Post-`v0.3.0` Sequential Alignment):**
+  - `0078_commerce_core.sql` → `0082_commerce_core.sql` (`+38` `sqlite_schema` objects: 14 tables, 7 `UNIQUE` autoindexes, 17 explicit indexes) *(renumbered after `main`'s `0081_blueprint_menus_and_post_excerpt.sql`, matching `max(main) + 1`)*
+  - `0079_commerce_phase2.sql` → `0083_commerce_phase2.sql` (`+7` `sqlite_schema` objects: 3 tables, 2 `UNIQUE` autoindexes, 2 explicit indexes, plus 2 `ALTER TABLE` columns)
+  - **New Phase 3 Migration:** `0084_commerce_phase3.sql` (`+3` net `sqlite_schema` objects: `1` table `commerce_product_reviews` + `2` explicit indexes; `0` `UNIQUE` autoindexes) → total compiled schema count **`468 / 1,024` (`45.7%`)**, safely below the `768` (`75%`) warning budget (`main` `0001..0081` = `420` objects + `38` + `7` + `3` = `468`)
 - **New Dependencies:** `0` (zero new Cargo crates or npm packages)
 - **Feature Branch:** `feat/opendash-commerce-core`
 - **Related Contracts:** [PRODUCT_REQUIREMENTS.md](../product/PRODUCT_REQUIREMENTS.md), [CORE_FOUNDATION.md](../contracts/CORE_FOUNDATION.md), [PLUGIN_ABI.md](../contracts/PLUGIN_ABI.md), [M8_WRITER_INVENTORY.md](../contracts/M8_WRITER_INVENTORY.md), [ADMIN_UI_STYLE_A.md](../contracts/ADMIN_UI_STYLE_A.md)
@@ -28,7 +28,7 @@ Phase 1 ([opendash-commerce-core.md](opendash-commerce-core.md)) và Phase 2 ([o
 3. **Slice S02 — Plugin Mẫu Đối soát VietQR Tự động (`vietqr-webhook-plugin`):** Add-on JavaScript zero-build schema 4 nhận webhook biến động số dư có chữ ký HMAC-SHA256 (`env.payload.signature_headers` + `env.payload.raw_body`), chống xử lý trùng trên `status = 'paid'` trong `od.db` cô lập, tách mã đơn có biên ranh giới từ nội dung chuyển khoản và gọi `od.commerce.markOrderPaid(...)` để tự động xác nhận thanh toán & giao sản phẩm số tức thì.
 4. **Slice S03 — Đánh giá & Xếp hạng sao Sản phẩm (`commerce_product_reviews`, `0083`):** Cho phép gửi đánh giá 1–5 sao trên sản phẩm đã xuất bản, chỉ cấp nhãn **Đã mua hàng (`verified_purchase`)** dựa trên bằng chứng xác thực (`od_customer_session` hoặc `od_receipt` / `order_number + lookup_token`, tuyệt đối không dựa vào email khách vãng lai chưa xác thực), duyệt/trả lời/xóa theo chuẩn Style A tại `#/commerce/reviews`, xuất block Studio `core/product-reviews` (`65 -> 66` Core Blocks), helper `od_product_reviews`, và bổ sung `AggregateRating` + `Review` rút gọn an toàn dưới trần `16 KiB` vào JSON-LD `schema.org/Product`.
 5. **Slice S04 — Theme Cửa hàng Mẫu (`opendash-storefront-theme`), Demo Store Blueprint & Cập nhật Bộ Skills V3:** Đóng gói theme bán hàng mẫu chuẩn Theme Format V1 + Token-First V2 kèm trọn bộ `templates/commerce/*.html`, Demo Blueprint 1-click tuân thủ đúng schema `BlueprintCommerceSpec`, và cập nhật đồng bộ 4 skills `.agents/skills/opendash-*` + `cms/packages/opendash-theme-kit` (cập nhật `BUILTIN_CORE_BLOCKS = 66`, `PERMISSION_KEYS = 27`, `templates/commerce/*.html` và `sync_contract_check.py`).
-6. **Slice S05 — Rust Integration Tests, Chrome Playwright E2E, Hợp đồng & Kiểm chứng Tầng 1/2:** Kiểm chứng nâng cấp/restore `0080 -> 0083`, `od.commerce.*` webhook replay/conflict/Safe Mode, `checkout_redirect` HTTPS/anti-open-redirect, đánh giá + `verified_purchase` + JSON-LD + `opendash-storefront-theme`, đồng bộ [PRODUCT_REQUIREMENTS.md](../product/PRODUCT_REQUIREMENTS.md) / [M8_WRITER_INVENTORY.md](../contracts/M8_WRITER_INVENTORY.md) / [PLUGIN_ABI.md](../contracts/PLUGIN_ABI.md), chạy trọn Tầng 1 (`run-tests.py --changed --runner nextest`), Playwright `commerce_core_e2e.py` và `/egm-drift-report`.
+6. **Slice S05 — Rust Integration Tests, Chrome Playwright E2E, Hợp đồng & Kiểm chứng Tầng 1/2:** Kiểm chứng nâng cấp/restore `0081 -> 0084`, `od.commerce.*` webhook replay/conflict/Safe Mode, `checkout_redirect` HTTPS/anti-open-redirect, đánh giá + `verified_purchase` + JSON-LD + `opendash-storefront-theme`, đồng bộ [PRODUCT_REQUIREMENTS.md](../product/PRODUCT_REQUIREMENTS.md) / [M8_WRITER_INVENTORY.md](../contracts/M8_WRITER_INVENTORY.md) / [PLUGIN_ABI.md](../contracts/PLUGIN_ABI.md), chạy trọn Tầng 1 (`run-tests.py --changed --runner nextest`), Playwright `commerce_core_e2e.py` và `/egm-drift-report`.
 
 ---
 
@@ -48,10 +48,10 @@ Qua kiểm tra trực tiếp mã nguồn trên `feat/opendash-commerce-core` và
 
 ### Goals
 
-- Giữ **100% tương thích nâng cấp & Backup/Restore `.odbackup.age`** từ bản phát hành CMS `v0.2.0` (`0080`) sang bản E-Commerce (`0081`–`0083`), tuân thủ ranh giới 7 crates (`0` SQL ngoài `opendash-engine/src/storage/`, giữ `policy.rs` & `app.rs` dưới trần LOC).
+- Giữ **100% tương thích nâng cấp & Backup/Restore `.odbackup.age`** từ bản phát hành CMS `v0.3.0` (`0081`) sang bản E-Commerce (`0082`–`0084`), tuân thủ ranh giới 7 crates (`0` SQL ngoài `opendash-engine/src/storage/`, giữ `policy.rs` & `app.rs` dưới trần LOC).
 - Bổ sung cầu nối `od.commerce.*` an toàn (chỉ dành cho `ExtensionOwnerKind::Plugin`, quyền `commerce_read`/`commerce_write` yêu cầu `manifest_schema: 4` + `min_host_version` hợp lệ theo `CURRENT_HOST_VERSION`, chặn Safe Mode, đối soát `UNIQUE (gateway_id, external_tx_id)` chống replay xuyên đơn hàng, kiểm khớp `total_minor` & `fulfillment_status`, phát hành digital grant & email/hook tách biệt, giữ trần `dispatch_depth <= 4` qua `active_mutation_lease`) và filter `filter:commerce/checkout_redirect`.
 - Cung cấp plugin mẫu `vietqr-webhook-plugin` chạy zero-build trên `boa_engine`, xác thực HMAC-SHA256 thời gian hằng (`timingSafeEqual`) trên `raw_body`, hỗ trợ thử lại an toàn khi gặp lỗi tạm thời, và trang quản trị xem log đối soát `render_mode: "iframe"`.
-- Triển khai Đánh giá Sản phẩm (`commerce_product_reviews`, `0083`, `+3` objects → `468 / 1,024` = `45.7%`), block `core/product-reviews` (`59 -> 66` blocks), JSON-LD `AggregateRating` luôn vừa `<= 16 KiB`, và Admin `#/commerce/reviews` 100% Style A.
+- Triển khai Đánh giá Sản phẩm (`commerce_product_reviews`, `0084`, `+3` objects → `468 / 1,024` = `45.7%`), block `core/product-reviews` (`59 -> 66` blocks), JSON-LD `AggregateRating` luôn vừa `<= 16 KiB`, và Admin `#/commerce/reviews` 100% Style A.
 - Cung cấp `opendash-storefront-theme`, `cms/fixtures/storefront-demo/blueprint.json`, và đồng bộ trọn vẹn 4 skills `.agents/skills/opendash-*` + `cms/packages/opendash-theme-kit` với `0` drift ở `sync_contract_check.py`.
 
 ### Non-Goals
@@ -65,10 +65,10 @@ Qua kiểm tra trực tiếp mã nguồn trên `feat/opendash-commerce-core` và
 
 ## Critical User Journeys (CUJs)
 
-1. **CUJ 1 — Nâng cấp & Khôi phục Backup từ CMS `v0.2.0` (`0080`) lên E-Commerce (`0081`–`0083`):**
-   - *Given* một site chạy bản CMS `v0.2.0` (`_sqlx_migrations` đến `0080`, `420` objects) hoặc một tệp `.odbackup.age` sao lưu từ `v0.2.0`.
+1. **CUJ 1 — Nâng cấp & Khôi phục Backup từ CMS `v0.3.0` (`0081`) lên E-Commerce (`0082`–`0084`):**
+   - *Given* một site chạy bản CMS `v0.3.0` (`_sqlx_migrations` đến `0081`, `420` objects) hoặc một tệp `.odbackup.age` sao lưu từ `v0.3.0`.
    - *When* nâng cấp lên binary có E-Commerce hoặc chạy `Restore` file `.odbackup.age` đó rồi bật Commerce.
-   - *Then* `upgrade_checks.rs` và `restore.rs` xác thực fingerprint `0080` hợp lệ, chạy tuần tự `0081`–`0083` đạt `468 / 1,024` objects không xung đột chỉ số, dữ liệu Auth/2FA/Builder V2 giữ nguyên vẹn 100%, và sau khi bật Commerce vẫn giữ nguyên dữ liệu khi tắt `OFF`.
+   - *Then* `upgrade_checks.rs` và `restore.rs` xác thực fingerprint `0081` hợp lệ, chạy tuần tự `0082`–`0084` đạt `468 / 1,024` objects không xung đột chỉ số, dữ liệu Auth/2FA/Builder V2 giữ nguyên vẹn 100%, và sau khi bật Commerce vẫn giữ nguyên dữ liệu khi tắt `OFF`.
 2. **CUJ 2 — Đối soát VietQR Webhook Tự động & Redirect Cổng Thanh toán:**
    - *Given* `vietqr-webhook-plugin` được cài đặt, cấu hình `webhook_secret` qua Admin Secrets và bật Commerce `bank_vietqr`.
    - *When* khách đặt đơn `OD-2026-000001` trị giá `250.000₫` (kèm sản phẩm số); hệ thống webhook bắn `POST /api/public/p/vietqr-webhook-plugin/ipn` kèm chữ ký `X-Webhook-Signature` (HMAC-SHA256 hợp lệ trên `raw_body`) chứa mã đơn và `amount: 250000`; sau đó webhook bị bắn lặp lại lần 2 cùng `referenceCode` (hoặc thử bắn lại `referenceCode` này sang một đơn khác / đơn đã hủy).
@@ -93,7 +93,7 @@ Sau khi nhánh `main` hoàn tất `#711` (tách workspace 7 crates) và `#707` (
 | Thành phần Commerce | Crate / Vị trí Đích hậu `#711` | Quy tắc Ranh giới Bắt buộc |
 | :--- | :--- | :--- |
 | Domain models, CSV, pricing, VietQR SVG, redirect/review validators, `blueprint/commerce.rs` | `cms/crates/opendash-core/src/{commerce/*, blueprint/*}` | Thuần Rust (`serde`, `serde_json`, `url`), `0` I/O/SQL/HTTP |
-| Schema migrations | `cms/migrations/0081_commerce_core.sql`, `0082_commerce_phase2.sql` *(+ `0083` ở `S03`)* | Tuần tự nối sau `0080`; tổng tại `S00` = `465 / 1,024`, sau `S03` = `468 / 1,024` |
+| Schema migrations | `cms/migrations/0082_commerce_core.sql`, `0083_commerce_phase2.sql` *(+ `0084` ở `S03`)* | Tuần tự nối sau `0081`; tổng tại `S00` = `465 / 1,024`, sau `S03` = `468 / 1,024` |
 | Embedded blocks (`65` tại `S00` → `66` tại `S03`) & built-in Commerce HTML/JS | `cms/crates/opendash-embedded-assets/src/{builtin_blocks.rs, builtin_themes.rs}` | Đọc `../../opendash-server/src/builtin_{blocks,themes}/`; thêm `PUBLIC_COMMERCE_JS` & `builtin_commerce_template` (`9` HTML) để `opendash-engine` không phụ thuộc ngược lên `opendash-server` |
 | Builtin themes wrapper, Theme ZIP loader (`auto_discover.rs`, `package_limits.rs`), `content_render/document_compose.rs`, `hooks/types/dispatch_custom.rs`, `smtp/{mod.rs, service.rs, commerce_mail.rs}`, `page/blocks_commerce.rs`, DB Storage (`commerce/*`, `settings/commerce_settings.rs`, `blueprint/*`, `seo/home_seo.rs`, `page/{types,read}.rs`, `template_queries/{bridge,commerce_queries}.rs`, `restore/{mod,budget_tests}.rs`) | `cms/crates/opendash-engine/src/...` | **100% câu lệnh `sqlx::query*`** nằm trong `opendash-engine/src/storage/` (`check-standards.py` thực thi tự động); giữ allowlist `"commerce" \| "templates/commerce"` trong cả `package_limits.rs` lẫn `auto_discover.rs` |
 | App wiring (`app.rs`, `app_origin.rs`, `app_setup.rs`), HTTP Routes (`routes/{mod, builder, seo, public_content/*, extensions/root_fallback, commerce/*, api_v1/{mod, openapi, commerce}, mcp_http/*}`), `mcp/tools.rs`, raw `builtin_blocks/*` & `builtin_themes/{commerce/*, opendash-commerce.js}`, Integration Tests | `cms/crates/opendash-server/{src,tests}/...` | Không chứa SQL; `app.rs` gọi `.merge(crate::routes::commerce::router())` + `.merge(crate::routes::api_v1::commerce::router())` giữ dưới trần ratchet (`<= 883` LOC); `app_setup.rs` gắn `CommerceRateLimiter::new()`; `routes/api_v1/mod.rs` giữ category `"commerce"` |
@@ -214,9 +214,9 @@ Toàn bộ lỗi trả về `HostOperationResponse::err(...)` theo tiền tố c
 
 ---
 
-### 4. Đánh giá & Xếp hạng sao Sản phẩm (`0083_commerce_phase3.sql`, `S03`)
+### 4. Đánh giá & Xếp hạng sao Sản phẩm (`0084_commerce_phase3.sql`, `S03`)
 
-#### 4.1. Migration `0083_commerce_phase3.sql` (`+3` Objects → `468 / 1,024`)
+#### 4.1. Migration `0084_commerce_phase3.sql` (`+3` Objects → `468 / 1,024`)
 
 ```sql
 CREATE TABLE commerce_product_reviews (
@@ -327,7 +327,7 @@ CREATE INDEX idx_commerce_product_reviews_customer
 
 | File Path | Action | Slice | LOC Strategy (`<= 600`) & Purpose |
 | :--- | :--- | :--- | :--- |
-| `cms/migrations/{0081_commerce_core.sql, 0082_commerce_phase2.sql}` | Rename | S00 | Dời `0078`–`0079` nối sau `0080` (`465 / 1,024`). |
+| `cms/migrations/{0082_commerce_core.sql, 0083_commerce_phase2.sql}` | Rename | S00 | Dời `0081`–`0082` nối sau `0081` của `main` (`465 / 1,024`). |
 | `cms/crates/opendash-core/src/{commerce/*, blueprint/*}`, `cms/crates/opendash-embedded-assets/src/{builtin_blocks.rs, builtin_themes.rs}` | Move/Modify | S00 | Đặt domain vào `opendash-core`; nhúng `65` blocks + `PUBLIC_COMMERCE_JS` + `builtin_commerce_template` (`9` HTML) trong `opendash-embedded-assets`. |
 | `cms/crates/opendash-engine/src/{lib.rs, builtin_themes.rs, theme/{auto_discover.rs, package_limits.rs}, content_render/document_compose.rs, hooks/types/dispatch_custom.rs, smtp/{mod.rs, service.rs, commerce_mail.rs}, page/blocks_commerce.rs, storage/{mod.rs, commerce/*, settings/commerce_settings.rs, blueprint/*, seo/home_seo.rs, page/{types.rs, read.rs, tests/s02_block_registry_tests.rs}, template_queries/{bridge.rs, commerce_queries.rs}, restore/{mod.rs, budget_tests.rs}}}` | Move/Modify | S00 | Đưa toàn bộ SQLite storage, Commerce hydration/blocks (`65`), loader/package allowlist `"commerce"\|"templates/commerce"`, email & hook dispatch vào `opendash-engine`; cập nhật `budget_tests.rs` (`80..82`) & `s02_block_registry_tests.rs` (`65`). |
 | `cms/crates/opendash-server/{src/{app.rs, app_origin.rs, app_setup.rs, routes/{mod.rs, builder.rs, seo.rs, public_content/*, extensions/root_fallback.rs, commerce/*, api_v1/{mod.rs, openapi.rs, commerce.rs}, mcp_http/*}, mcp/tools.rs, builtin_blocks/*, builtin_themes/*}, tests/{commerce.rs, commerce/*}}`, `cms/scripts/{run-tests.py, check-standards.py, loc-baseline.json, check-i18n-inventory.json}` | Move/Modify | S00 | Giữ `app.rs <= 883` bằng `.merge(commerce::router())`; gắn `CommerceRateLimiter` tại `app_setup.rs`; ánh xạ `--group commerce` trong `run-tests.py` & giữ `PUBLIC_COMMERCE_MUTATIONS`. |
@@ -335,16 +335,16 @@ CREATE INDEX idx_commerce_product_reviews_customer
 | `cms/crates/opendash-engine/src/{plugin/{host_ops/{mod.rs, types.rs, types_ext.rs, policy.rs, commerce_ops.rs}, manager/{lifecycle.rs, owner_action/actions.rs}, runtime/{worker_pool.rs, store_limits/{types.rs, runtime_exec.rs, runtime_lifecycle.rs, host_read_ext.rs}}, js_runtime/bootstrap_sdk_ext.rs}, hooks/types/dispatch_custom.rs, storage/commerce/{mod.rs, orders_gateway.rs, checkout.rs, order_types.rs}}`, `cms/crates/opendash-plugin-sdk/src/host_ext.rs`, `cms/sdk/js/opendash.d.ts` | Create/Modify | S01 | Tách `commerce_ops.rs` (`<= 380` LOC) giữ `policy.rs <= 591` LOC; nối `RecoveryState`, `public_origin`, `active_mutation_lease` (`MutationLease::clone`) qua `RuntimeExecExtras`/`WorkerExecParams`/`HostReadExtras`; giữ `dispatch_depth <= 4` qua `spawn_commerce_custom_hook_with_depth`; thực thi `BEGIN IMMEDIATE` `orders_gateway.rs` theo cột `0078`/`0081`. |
 | `cms/crates/opendash-server/src/{app_setup.rs, cli_main.rs, routes/{extensions/{mod.rs, root_fallback.rs}, commerce/{admin_orders.rs, public_checkout.rs}}, builtin_themes/opendash-commerce.js}` | Modify | S01 | Truyền `active_mutation_lease` & `with_public_origin`; widen `resolve_commerce_public_origin` (`pub(crate)`); áp dụng `filter:commerce/checkout_redirect` (`6s` timeout, hỗ trợ `Replayed`) + validator `opendash-commerce.js`. |
 | `cms/examples/plugins/vietqr-webhook-plugin/{manifest.json, plugin.js, README.md, languages/*}`, `cms/scripts/check-i18n-inventory.json` | Create/Modify | S02 | Plugin mẫu JS zero-build schema 4 đối soát HMAC-SHA256 (`od.secret.get().value`), UPSERT `webhook_receipts` + `AdminPageDecl` (`iframe`, route `reconcile-status-page`), đăng ký i18n inventory. |
-| `cms/migrations/0083_commerce_phase3.sql`, `cms/crates/opendash-core/src/commerce/validation.rs`, `cms/crates/opendash-engine/src/{storage/{commerce/{mod.rs, reviews.rs, provisioning.rs, storefront_hydration.rs}, customers.rs, template_queries/{bridge.rs, commerce_queries.rs}, seo/home_seo.rs, page/{read.rs, tests/s02_block_registry_tests.rs}, restore/budget_tests.rs}, page/blocks_commerce.rs, content_render/document_compose.rs}`, `cms/crates/opendash-embedded-assets/src/builtin_blocks.rs`, `cms/crates/opendash-server/src/{builtin_blocks/product-reviews/block.json, builtin_themes/opendash-commerce.js, routes/{commerce/{mod.rs, public_reviews.rs, admin_reviews.rs, rate_limit.rs}, public_content/assets_and_sitemap/render_entry_response_with_cache.rs, api_v1/{commerce.rs, openapi.rs}, mcp_http/{dispatch.rs, tools_commerce.rs}}, mcp/tools.rs}`, `cms/admin/src/{api/commerceReviews.ts, features/commerce/{CommerceReviewsPage.tsx, CommerceSettingsPage.tsx}, shell/{router.ts, CommerceOutlet.tsx, AdminShellMenu.tsx}}`, `cms/admin/scripts/test-admin-navigation.mjs`, `cms/l10n/*`, `cms/scripts/check-standards.py` | Create/Modify | S03 | Bảng `commerce_product_reviews` (`+3` → `468/1,024`), `GET`/`POST` reviews chống email spoofing/24h `strftime` DB spam, `AggregateRating` `<= 12 KiB` cap, `core/product-reviews` (`66` blocks), `#/commerce/reviews` Style A (`commerceReviews.ts`), REST v1 + MCP HTTP/stdio, `PUBLIC_COMMERCE_MUTATIONS`. |
+| `cms/migrations/0084_commerce_phase3.sql`, `cms/crates/opendash-core/src/commerce/validation.rs`, `cms/crates/opendash-engine/src/{storage/{commerce/{mod.rs, reviews.rs, provisioning.rs, storefront_hydration.rs}, customers.rs, template_queries/{bridge.rs, commerce_queries.rs}, seo/home_seo.rs, page/{read.rs, tests/s02_block_registry_tests.rs}, restore/budget_tests.rs}, page/blocks_commerce.rs, content_render/document_compose.rs}`, `cms/crates/opendash-embedded-assets/src/builtin_blocks.rs`, `cms/crates/opendash-server/src/{builtin_blocks/product-reviews/block.json, builtin_themes/opendash-commerce.js, routes/{commerce/{mod.rs, public_reviews.rs, admin_reviews.rs, rate_limit.rs}, public_content/assets_and_sitemap/render_entry_response_with_cache.rs, api_v1/{commerce.rs, openapi.rs}, mcp_http/{dispatch.rs, tools_commerce.rs}}, mcp/tools.rs}`, `cms/admin/src/{api/commerceReviews.ts, features/commerce/{CommerceReviewsPage.tsx, CommerceSettingsPage.tsx}, shell/{router.ts, CommerceOutlet.tsx, AdminShellMenu.tsx}}`, `cms/admin/scripts/test-admin-navigation.mjs`, `cms/l10n/*`, `cms/scripts/check-standards.py` | Create/Modify | S03 | Bảng `commerce_product_reviews` (`+3` → `468/1,024`), `GET`/`POST` reviews chống email spoofing/24h `strftime` DB spam, `AggregateRating` `<= 12 KiB` cap, `core/product-reviews` (`66` blocks), `#/commerce/reviews` Style A (`commerceReviews.ts`), REST v1 + MCP HTTP/stdio, `PUBLIC_COMMERCE_MUTATIONS`. |
 | `cms/examples/themes/opendash-storefront-theme/*`, `cms/fixtures/storefront-demo/{blueprint.json, README.md}`, `.agents/skills/{opendash-theme-authoring, opendash-stitch-to-theme, opendash-theme-qa, opendash-plugin-authoring}/*`, `cms/packages/opendash-theme-kit/*`, `cms/scripts/{run-tests.py, check-i18n-inventory.json}` | Create/Modify | S04 | Storefront Starter Theme (`templates/commerce/*.html`, Token-First V2) + Demo Blueprint + cập nhật 4 skills (`66` blocks, `27` permissions, `templates/commerce/*.html`) & `check_{theme,plugin}_quality.py` + `opendash-theme-kit` + i18n/test inventory. |
 | `cms/crates/opendash-server/tests/{commerce.rs, commerce/phase3_gateway_reviews.rs}`, `cms/scripts/commerce_core_e2e.py`, `docs/product/PRODUCT_REQUIREMENTS.md`, `docs/contracts/{M8_WRITER_INVENTORY.md, PLUGIN_ABI.md}` | Create/Modify | S05 | Rust integration tests + Playwright E2E đầy đủ Phase 3 + đồng bộ contracts + Tầng 1/2 & `/egm-drift-report`. |
 
 ---
 
-### Slice S00 — Sync `origin/main` (`v0.2.0`), 7-Crate Commerce Placement & Migration Renumbering (`0081`–`0082`)
+### Slice S00 — Sync `origin/main`, 7-Crate Commerce Placement & Migration Renumbering (`0082`–`0084`)
 - **Dependencies:** `v0.2.0` hoàn tất trên `origin/main`, Owner duyệt Phase 3 spec (Bước 4).
 - **File Ownership:**
-  - `cms/migrations/{0081_commerce_core.sql, 0082_commerce_phase2.sql}` *(dời từ `0078`–`0079`)*
+  - `cms/migrations/{0082_commerce_core.sql, 0083_commerce_phase2.sql}` *(dời nối sau `0081` của `v0.3.0`)*
   - `cms/crates/opendash-core/src/{commerce/*, blueprint/*}`
   - `cms/crates/opendash-embedded-assets/src/{builtin_blocks.rs, builtin_themes.rs}`
   - `cms/crates/opendash-engine/src/{lib.rs, builtin_themes.rs, theme/{auto_discover.rs, package_limits.rs}, content_render/document_compose.rs, hooks/types/dispatch_custom.rs, smtp/{mod.rs, service.rs, commerce_mail.rs}, page/blocks_commerce.rs, storage/{mod.rs, commerce/*, settings/commerce_settings.rs, blueprint/*, seo/home_seo.rs, page/{types.rs, read.rs, tests/s02_block_registry_tests.rs}, template_queries/{bridge.rs, commerce_queries.rs}, restore/{mod.rs, budget_tests.rs}}}`
@@ -379,10 +379,10 @@ CREATE INDEX idx_commerce_product_reviews_customer
   2. `plugin.js` đọc secret bằng `od.secret.get("webhook_secret")?.value`, xác thực HMAC-SHA256 thời gian hằng trên `env.payload.raw_body` (`401` nếu sai, `503` nếu chưa cấu hình), kiểm `Number.isSafeInteger(amount) && amount > 0`, UPSERT `webhook_receipts` cho phép thử lại khi lỗi tạm thời, khớp mã đơn có ranh giới biên `/i`, và trả `idempotent: true` khi lặp `transaction_ref` đã `'paid'`.
 - **Rollback:** Revert commit `S02`.
 
-### Slice S03 — Product Reviews & Ratings (`0083`), `core/product-reviews`, `AggregateRating` JSON-LD & Style A `#/commerce/reviews`
+### Slice S03 — Product Reviews & Ratings (`0084`), `core/product-reviews`, `AggregateRating` JSON-LD & Style A `#/commerce/reviews`
 - **Dependencies:** `S00`, `S01` *(tuần tự nối sau `S01` trên `validation.rs`, `opendash-commerce.js`, `storage/commerce/mod.rs`)*.
 - **File Ownership:**
-  - `cms/migrations/0083_commerce_phase3.sql`
+  - `cms/migrations/0084_commerce_phase3.sql`
   - `cms/crates/opendash-core/src/commerce/validation.rs` *(Bổ sung `ReviewsSettings`)*
   - `cms/crates/opendash-engine/src/{storage/{commerce/{mod.rs, reviews.rs, provisioning.rs, storefront_hydration.rs}, customers.rs, template_queries/{bridge.rs, commerce_queries.rs}, seo/home_seo.rs, page/{read.rs, tests/s02_block_registry_tests.rs}, restore/budget_tests.rs}, page/blocks_commerce.rs, content_render/document_compose.rs}`
   - `cms/crates/opendash-embedded-assets/src/builtin_blocks.rs`
@@ -391,9 +391,9 @@ CREATE INDEX idx_commerce_product_reviews_customer
   - `cms/l10n/{error_codes.json, opendash.pot, vi.po}`
   - `cms/scripts/check-standards.py`
 - **Acceptance Criteria:**
-  1. `0083_commerce_phase3.sql` nâng compiled schema lên `468 / 1,024` (`budget_tests.rs` `80..83`); `purge_commerce_data` & xóa `customer` dọn/ẩn danh sạch dữ liệu; `post_product_review_handler` nằm trong `PUBLIC_COMMERCE_MUTATIONS`, kiểm sản phẩm `published` & chưa trash, chống giả mạo `verified_purchase` (chỉ từ `od_customer_session` / `od_receipt` / `order_number + lookup_token`), giới hạn `2 / 24h` trong SQLite, và **không bao giờ** lộ `author_email` ra Public/REST v1/MCP.
+  1. `0084_commerce_phase3.sql` nâng compiled schema lên `468 / 1,024` (`budget_tests.rs` `81..84`); `purge_commerce_data` & xóa `customer` dọn/ẩn danh sạch dữ liệu; `post_product_review_handler` nằm trong `PUBLIC_COMMERCE_MUTATIONS`, kiểm sản phẩm `published` & chưa trash, chống giả mạo `verified_purchase` (chỉ từ `od_customer_session` / `od_receipt` / `order_number + lookup_token`), giới hạn `2 / 24h` trong SQLite, và **không bao giờ** lộ `author_email` ra Public/REST v1/MCP.
   2. `AggregateRating` + `Review` (`reviewBody <= 300` chars) luôn giữ JSON-LD dưới `12 KiB` (`< 16 KiB`) và chỉ phát khi `approved_count >= 1`; `core/product-reviews` đưa `EMBEDDED_CORE_BLOCK_SOURCES.len()` lên **`66`**; Admin `#/commerce/reviews` (`commerceReviews.ts` tách riêng giữ dưới `<= 600` LOC) đạt Style A, i18n `--strict` `0` lỗi và MCP HTTP/stdio + `test:nav` pass.
-- **Rollback:** Revert commit `S03` và xóa `0083_commerce_phase3.sql`.
+- **Rollback:** Revert commit `S03` và xóa `0084_commerce_phase3.sql`.
 
 ### Slice S04 — Official Storefront Starter Theme, Demo Blueprint & Skills Suite V3 + `opendash-theme-kit`
 - **Dependencies:** `S01`, `S03`.
@@ -415,7 +415,7 @@ CREATE INDEX idx_commerce_product_reviews_customer
   - `cms/scripts/commerce_core_e2e.py`
   - `docs/{product/PRODUCT_REQUIREMENTS.md, contracts/M8_WRITER_INVENTORY.md, contracts/PLUGIN_ABI.md}`
 - **Acceptance Criteria:**
-  1. Rust integration tests (`phase3_gateway_reviews.rs`) kiểm chứng đủ `0080 -> 0083` upgrade + `.odbackup.age` restore, `od.commerce.*` permissions & Safe Mode gate, `markOrderPaid` idempotent webhook / cross-order conflict / cancelled order / `amount_mismatch` / depth `<= 4`, `filter:commerce/checkout_redirect` HTTPS + `Replayed` + anti-open-redirect, luồng review/`verified_purchase`/chống email spoofing/`16 KiB` JSON-LD/ẩn `author_email`, và nạp `opendash-storefront-theme` + `storefront-demo/blueprint.json`.
+  1. Rust integration tests (`phase3_gateway_reviews.rs`) kiểm chứng đủ `0081 -> 0084` upgrade + `.odbackup.age` restore, `od.commerce.*` permissions & Safe Mode gate, `markOrderPaid` idempotent webhook / cross-order conflict / cancelled order / `amount_mismatch` / depth `<= 4`, `filter:commerce/checkout_redirect` HTTPS + `Replayed` + anti-open-redirect, luồng review/`verified_purchase`/chống email spoofing/`16 KiB` JSON-LD/ẩn `author_email`, và nạp `opendash-storefront-theme` + `storefront-demo/blueprint.json`.
   2. Chrome Playwright `commerce_core_e2e.py` pass trọn vẹn Desktop (`1440×900`) & Mobile (`390×844`) gồm tạo đơn → bắn VietQR IPN giả lập → mở khóa tải số → gửi & duyệt đánh giá sao → xem giao diện `opendash-storefront-theme` (`0` console/page error, `0` tràn ngang); chạy Tầng 1 (`run-tests.py --changed --runner nextest`) và `/egm-drift-report` (`0` Blocker) trước Bước 6 báo cáo Owner, sẵn sàng chạy Tầng 2 `--group all --release` trước merge PR `#698`.
 - **Rollback:** Revert commit `S05`.
 
