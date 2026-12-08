@@ -30,6 +30,8 @@ mod current_packages;
 mod email_provider_backup_restore;
 #[path = "ops/hub_github_sync.rs"]
 mod hub_github_sync;
+#[path = "ops/hub_monorepo_sync.rs"]
+mod hub_monorepo_sync;
 #[path = "ops/hub_publisher.rs"]
 mod hub_publisher;
 #[path = "ops/hub_publisher_support.rs"]

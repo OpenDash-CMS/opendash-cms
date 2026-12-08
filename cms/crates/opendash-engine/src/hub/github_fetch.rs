@@ -286,6 +286,7 @@ pub(super) fn extract_safe_inner_zip(
     temp_path: &Path,
     subpath: Option<&str>,
     is_release_zip: bool,
+    cloud_template_slug: Option<&str>,
 ) -> Result<Vec<u8>, String> {
     let raw_bytes =
         fs::read(temp_path).map_err(|e| format!("Failed reading downloaded archive: {e}"))?;
@@ -395,6 +396,46 @@ pub(super) fn extract_safe_inner_zip(
     }
     if sliced.is_empty() {
         return Err("No matching package files found inside GitHub archive subpath.".to_owned());
+    }
+
+    if let Some(slug) = cloud_template_slug
+        && !sliced.iter().any(|(p, _)| p == "package.json")
+    {
+        let item_rel = format!("items/{slug}.json");
+        let item_bytes = sliced
+            .iter()
+            .find(|(rel, _)| rel == &item_rel)
+            .map(|(_, bytes)| bytes)
+            .ok_or_else(|| {
+                format!("Cloud template 'items/{slug}.json' not found in GitHub archive subpath.")
+            })?;
+        let val: serde_json::Value = serde_json::from_slice(item_bytes)
+            .map_err(|e| format!("Invalid template JSON in '{item_rel}': {e}"))?;
+        let mut keep = BTreeSet::new();
+        keep.insert(item_rel);
+        if let Some(assets) = val.get("assets").and_then(|a| a.as_array()) {
+            for asset in assets {
+                if let Some(url) = asset.get("url").and_then(|u| u.as_str()) {
+                    let rel = url.trim().strip_prefix("./").unwrap_or(url.trim());
+                    if !rel.is_empty() {
+                        keep.insert(rel.to_owned());
+                    }
+                }
+            }
+        }
+        for key in ["preview_url", "mobile_preview_url"] {
+            if let Some(url) = val.get(key).and_then(|u| u.as_str()) {
+                let rel = url.trim().strip_prefix("./").unwrap_or(url.trim());
+                if !rel.is_empty() {
+                    keep.insert(rel.to_owned());
+                }
+            }
+        }
+        for ext in ["webp", "png", "jpg", "jpeg"] {
+            keep.insert(format!("previews/{slug}.{ext}"));
+            keep.insert(format!("previews/{slug}-mobile.{ext}"));
+        }
+        sliced.retain(|(rel, _)| keep.contains(rel));
     }
 
     let mut out = Vec::new();

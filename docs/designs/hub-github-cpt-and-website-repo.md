@@ -2,7 +2,7 @@
 
 - **Status:** Approved
 - **Approved By:** Owner
-- **Approval Evidence:** Owner chat approval ("duyệt", 2026-12-08)
+- **Approval Evidence:** Owner chat approval ("duyệt", 2026-12-08; S06 follow-up approval "làm tiếp đi", 2026-12-08)
 - **Author:** Orion / Elephant
 - **Created:** 2026-12-08
 - **Baseline SHA:** `cb18314bb`
@@ -286,6 +286,16 @@ Bổ sung vào nhóm trường của 3 CPT đồng bộ từ GitHub (`cloud_temp
   - Cập nhật `M8_WRITER_INVENTORY.md`, chạy PASS toàn bộ Tầng 1 trên `opendash-cms`, chạy PASS kiểm thử `opendashcms-website` trên port `18890`, và ghi biên bản nghiệm thu trong `docs/verification/`.
 - **Rollback:** Giữ nguyên hệ thống `v0.2.1` đang chạy trên production cho tới khi Owner chốt merge.
 
+### Slice S06: Monorepo Cloud Library Slug Slicing, Per-Cycle Archive Dedup Cache & Scoped Webhook Matching
+- **Dependencies:** Slice S05 (merged at `c01404df2`)
+- **File Ownership:** `cms/crates/opendash-engine/src/{config.rs, hub/{github_fetch.rs, cloud_import.rs, github_sync.rs, worker.rs}, storage/hub/github_events.rs}`, `cms/crates/opendash-server/src/routes/hub/webhook.rs`, `cms/crates/opendash-server/tests/ops/hub_github_sync.rs`, `cms/scripts/check-i18n-inventory.json`, và đồng bộ catalog thật (`110` templates, `12` themes, `2` plugins, `v0.2.1`) trên `OpenDash-CMS/opendashcms-website`
+- **Acceptance Criteria:**
+  - `github_fetch::extract_safe_inner_zip` hỗ trợ `cloud_template_slug`: khi thư mục `repo_subpath` là monorepo dùng chung `library/` (`items/<slug>.json` + `assets/*` + `previews/*` với `> 256` file), tự trích đúng 1 mẫu khớp `cand.slug` kèm đúng tài nguyên `assets[]` và ảnh `previews/<slug>*.{webp,png,jpg}` thay vì gom toàn bộ kho.
+  - `cloud_import::parse_cloud_import_zip_for_slug` tìm đúng `items/<slug>.json`, đối chiếu `pkg.slug == slug`, và giữ nguyên fallback `tags`, `preview_url`, `mobile_preview_url` từ item JSON khi không có `item.json` tách rời.
+  - `github_sync.rs` dùng `CycleArchiveCache` trong một vòng sync để chỉ tải 1 lần cho mọi bài CPT dùng chung `(archive_url, is_published)` và xóa sạch file tạm qua `Drop`; `OPENDASH_HUB_AUTO_SYNC=0|false|no|off` chỉ tắt auto-sync nền ở `worker::run_worker_cycle` (vẫn cho phép gọi trực tiếp `/api/v1/hub/sync` và MCP `hub_sync_feeds`).
+  - `webhook.rs` & `github_events.rs` hỗ trợ `push refs/heads/<branch>` (chỉ xóa `synced_source_key`/`failed_source_key` của các bài có `git_ref == <branch>`) và ưu tiên khớp tag có tiền tố `<slug|package_id>-v` / `<slug|package_id>@` trên monorepo trước khi fallback về repo-wide tag.
+- **Rollback:** `git revert` commit Slice S06.
+
 ---
 
 ### Verification Plan
@@ -293,7 +303,7 @@ Bổ sung vào nhóm trường của 3 CPT đồng bộ từ GitHub (`cloud_temp
 1. **Tầng 0 (giữa các Slice `S01`–`S04`):**
    - `python3 cms/scripts/run-tests.py --check`
    - `npm --prefix cms/admin run typecheck` *(tại Slice S02)*
-2. **Tầng 1 trên `opendash-cms` (sau khi hoàn tất S01–S05 & `git merge origin/main` 1 lần):**
+2. **Tầng 1 trên `opendash-cms` (sau khi hoàn tất S01–S06 & `git merge origin/main` 1 lần):**
    - `python3 cms/scripts/check-tier1-fast.py` *(gồm `check-standards.py`, `check-plans.py`, `check-agent-artifacts.py`, `cargo fmt --all --check`, `check-i18n.mjs --strict`, `git diff --check`)*
    - `npm --prefix cms/admin run build`
    - `python3 cms/scripts/run-tests.py --changed` *(nhóm `ops`, `theme`, `builder`, `opendash-core`, `opendash-engine`)*

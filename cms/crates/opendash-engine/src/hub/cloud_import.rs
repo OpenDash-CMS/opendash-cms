@@ -67,6 +67,13 @@ fn find_preview_in_zip(
 }
 
 pub(crate) fn parse_cloud_import_zip(raw_zip: &[u8]) -> ApiResult<ParsedImportCloudZip> {
+    parse_cloud_import_zip_for_slug(raw_zip, None)
+}
+
+pub(crate) fn parse_cloud_import_zip_for_slug(
+    raw_zip: &[u8],
+    expected_slug: Option<&str>,
+) -> ApiResult<ParsedImportCloudZip> {
     if raw_zip.is_empty() || raw_zip.len() > MAX_CLOUD_IMPORT_ZIP_BYTES {
         return Err(ApiError::bad_request(
             "Cloud ZIP is empty or exceeds 52 MiB limit.",
@@ -142,20 +149,42 @@ pub(crate) fn parse_cloud_import_zip(raw_zip: &[u8]) -> ApiResult<ParsedImportCl
         .transpose()
         .map_err(|e| ApiError::bad_request(format!("Malformed item.json: {e}")))?;
 
-    let package_entry_name = if files.contains_key("package.json") {
-        Some("package.json".to_owned())
+    let package_entry_name = if let Some(slug) = expected_slug {
+        let target = format!("items/{slug}.json");
+        if files.contains_key(&target) {
+            target
+        } else if files.contains_key("package.json") {
+            "package.json".to_owned()
+        } else {
+            return Err(ApiError::bad_request(
+                "Cloud ZIP missing matching items/<slug>.json or package.json.",
+            ));
+        }
+    } else if files.contains_key("package.json") {
+        "package.json".to_owned()
     } else {
         files
             .keys()
             .find(|k| k.starts_with("items/") && k.ends_with(".json"))
             .cloned()
-    }
-    .ok_or_else(|| ApiError::bad_request("Cloud ZIP missing items/<slug>.json or package.json."))?;
+            .ok_or_else(|| {
+                ApiError::bad_request("Cloud ZIP missing items/<slug>.json or package.json.")
+            })?
+    };
 
-    let pkg_raw: CloudTemplatePackageRawV1 = serde_json::from_slice(&files[&package_entry_name])
+    let raw_val: serde_json::Value = serde_json::from_slice(&files[&package_entry_name])
+        .map_err(|e| ApiError::bad_request(format!("Invalid template JSON: {e}")))?;
+    let pkg_raw: CloudTemplatePackageRawV1 = serde_json::from_value(raw_val.clone())
         .map_err(|e| ApiError::bad_request(format!("Invalid template JSON: {e}")))?;
     let pkg = parse_template_package(pkg_raw, env!("CARGO_PKG_VERSION"))
         .map_err(|e| ApiError::unprocessable(e.to_string()))?;
+    if let Some(slug) = expected_slug
+        && pkg.slug != slug
+    {
+        return Err(ApiError::unprocessable(
+            "Cloud template slug in JSON does not match entry slug.",
+        ));
+    }
     validate_template_package_assets(&pkg, None)
         .map_err(|e| ApiError::unprocessable(e.to_string()))?;
 
@@ -186,9 +215,31 @@ pub(crate) fn parse_cloud_import_zip(raw_zip: &[u8]) -> ApiResult<ParsedImportCl
         assets.push((asset.clone(), bytes));
     }
 
+    let raw_preview = raw_val
+        .get("preview_url")
+        .and_then(|v| v.as_str())
+        .map(|s| s.trim().strip_prefix("./").unwrap_or(s.trim()));
+    let raw_mobile_preview = raw_val
+        .get("mobile_preview_url")
+        .and_then(|v| v.as_str())
+        .map(|s| s.trim().strip_prefix("./").unwrap_or(s.trim()));
+    let raw_tags: Vec<String> = raw_val
+        .get("tags")
+        .and_then(|v| v.as_array())
+        .map(|arr| {
+            arr.iter()
+                .filter_map(|v| v.as_str().map(str::trim).filter(|s| !s.is_empty()))
+                .map(ToOwned::to_owned)
+                .collect()
+        })
+        .unwrap_or_default();
+
     let featured_preview = find_preview_in_zip(
         &files,
-        item_meta.as_ref().and_then(|m| m.preview_url.as_deref()),
+        item_meta
+            .as_ref()
+            .and_then(|m| m.preview_url.as_deref())
+            .or(raw_preview),
         &pkg.slug,
         "",
     );
@@ -196,14 +247,16 @@ pub(crate) fn parse_cloud_import_zip(raw_zip: &[u8]) -> ApiResult<ParsedImportCl
         &files,
         item_meta
             .as_ref()
-            .and_then(|m| m.mobile_preview_url.as_deref()),
+            .and_then(|m| m.mobile_preview_url.as_deref())
+            .or(raw_mobile_preview),
         &pkg.slug,
         "-mobile",
     );
     let tags = item_meta
         .as_ref()
         .map(|m| m.tags.clone())
-        .unwrap_or_default();
+        .filter(|t| !t.is_empty())
+        .unwrap_or(raw_tags);
 
     Ok(ParsedImportCloudZip {
         meta: CloudExportMetaInput {

@@ -6775,6 +6775,30 @@
       "consumer": "cms/crates/opendash-server/src/routes/hub/webhook.rs:1",
       "disposition": "technical",
       "reason": "Hub GitHub sync / auto-sign / REST v1 / webhook operator or API diagnostic message gated by hub_mode."
+    },
+    {
+      "id": "9fc53c403aad81d960fd9cac",
+      "disposition": "technical",
+      "reason": "Hub Cloud Library monorepo archive validation error detail.",
+      "consumer": "cms/crates/opendash-engine/src/hub/cloud_import.rs:undefined",
+      "kind": "rust-error",
+      "source": "ApiError::bad_request(\n                \"Cloud ZIP missing matching items/<slug>.json or package.json.\""
+    },
+    {
+      "id": "293381b776d517a6c6275d4d",
+      "disposition": "technical",
+      "reason": "Hub Cloud Library monorepo archive validation error detail.",
+      "consumer": "cms/crates/opendash-engine/src/hub/cloud_import.rs:undefined",
+      "kind": "rust-error",
+      "source": "ApiError::bad_request(format!(\"Invalid template JSON: {e}\""
+    },
+    {
+      "id": "d6b2bcc9bdc6c023dd56ed43",
+      "disposition": "technical",
+      "reason": "Hub Cloud Library monorepo archive validation error detail.",
+      "consumer": "cms/crates/opendash-engine/src/hub/cloud_import.rs:undefined",
+      "kind": "rust-error",
+      "source": "ApiError::unprocessable(\n            \"Cloud template slug in JSON does not match entry slug.\""
     }
   ]
 }

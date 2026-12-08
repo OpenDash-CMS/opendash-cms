@@ -1,4 +1,5 @@
 use std::{
+    collections::HashMap,
     fs,
     path::{Path, PathBuf},
 };
@@ -9,7 +10,7 @@ use opendash_core::{
 };
 
 use super::{
-    cloud_import::{parse_cloud_import_zip, resolve_parsed_cloud_import_draft},
+    cloud_import::{parse_cloud_import_zip_for_slug, resolve_parsed_cloud_import_draft},
     github_fetch::{
         download_archive_to_temp, extract_safe_inner_zip, resolve_download_url, validate_subpath,
     },
@@ -25,10 +26,21 @@ use crate::{
     },
 };
 
+struct CycleArchiveCache(HashMap<(String, bool), PathBuf>);
+
+impl Drop for CycleArchiveCache {
+    fn drop(&mut self) {
+        for path in self.0.values() {
+            let _ = fs::remove_file(path);
+        }
+    }
+}
+
 async fn sync_single_candidate(
     state: &AppState,
     cand: &HubGitHubCandidateRow,
     site_root: &Path,
+    cache: &mut CycleArchiveCache,
 ) -> Result<(String, Option<String>, String), String> {
     let _subpath_check = validate_subpath(cand.repo_subpath.as_deref())?;
     let (url, owner) = resolve_download_url(cand)?;
@@ -39,30 +51,28 @@ async fn sync_single_candidate(
         .await
         .map_err(|_| "Hub sync queue closed.".to_owned())?;
 
-    let tmp_dir = state.coordinator.paths().runtime_dir().join("hub-sync-tmp");
-    fs::create_dir_all(&tmp_dir).map_err(|e| format!("Failed creating sync temp dir: {e}"))?;
-    let rand = random_hex_id(8).map_err(|e| e.1.to_string())?;
-    let temp_path: PathBuf = tmp_dir.join(format!("gh-{}-{rand}.zip", cand.entry_id));
-    struct Cleanup(PathBuf);
-    impl Drop for Cleanup {
-        fn drop(&mut self) {
-            let _ = fs::remove_file(&self.0);
+    let is_published = cand.publication_status == "published";
+    let cache_key = (url.as_str().to_owned(), is_published);
+    let temp_path: PathBuf = if let Some(cached) = cache.0.get(&cache_key).filter(|p| p.is_file()) {
+        cached.clone()
+    } else {
+        let tmp_dir = state.coordinator.paths().runtime_dir().join("hub-sync-tmp");
+        fs::create_dir_all(&tmp_dir).map_err(|e| format!("Failed creating sync temp dir: {e}"))?;
+        let rand = random_hex_id(8).map_err(|e| e.1.to_string())?;
+        let path = tmp_dir.join(format!("gh-{}-{rand}.zip", cand.entry_id));
+        if let Err(err) = download_archive_to_temp(url, &owner, is_published, &path).await {
+            let _ = fs::remove_file(&path);
+            return Err(err);
         }
-    }
-    let _guard = Cleanup(temp_path.clone());
-
-    download_archive_to_temp(
-        url,
-        &owner,
-        cand.publication_status == "published",
-        &temp_path,
-    )
-    .await?;
-    let tp = temp_path.clone();
+        cache.0.insert(cache_key, path.clone());
+        path
+    };
+    let tp = temp_path;
     let sub = _subpath_check.clone();
     let is_rel_zip = cand.release_zip_url.is_some();
+    let tpl_slug = (cand.type_key == "cloud_template").then(|| cand.slug.clone());
     let inner_zip = tokio::task::spawn_blocking(move || {
-        extract_safe_inner_zip(&tp, sub.as_deref(), is_rel_zip)
+        extract_safe_inner_zip(&tp, sub.as_deref(), is_rel_zip, tpl_slug.as_deref())
     })
     .await
     .map_err(|_| "Archive extraction task panicked.".to_owned())??;
@@ -131,10 +141,13 @@ async fn sync_single_candidate(
             res
         }
         "cloud_template" => {
-            let parsed = tokio::task::spawn_blocking(move || parse_cloud_import_zip(&inner_zip))
-                .await
-                .map_err(|_| "Cloud ZIP validator panicked.".to_owned())?
-                .map_err(|e| e.1.to_string())?;
+            let exp_slug = cand.slug.clone();
+            let parsed = tokio::task::spawn_blocking(move || {
+                parse_cloud_import_zip_for_slug(&inner_zip, Some(&exp_slug))
+            })
+            .await
+            .map_err(|_| "Cloud ZIP validator panicked.".to_owned())?
+            .map_err(|e| e.1.to_string())?;
             let (draft_input, _, _) = resolve_parsed_cloud_import_draft(state, parsed)
                 .await
                 .map_err(|e| e.1.to_string())?;
@@ -179,6 +192,7 @@ pub async fn sync_hub_github_entries(
     let candidates = list_hub_github_candidates(&state.db).await?;
     let site_root = state.coordinator.paths().site_root().to_path_buf();
     let mut report = HubGitHubSyncReport::default();
+    let mut archive_cache = CycleArchiveCache(HashMap::new());
 
     for cand in candidates {
         report.checked += 1;
@@ -224,7 +238,7 @@ pub async fn sync_hub_github_entries(
             continue;
         }
 
-        match sync_single_candidate(state, &cand, &site_root).await {
+        match sync_single_candidate(state, &cand, &site_root, &mut archive_cache).await {
             Ok((status, version, msg)) => {
                 if status == "synced" {
                     report.synced += 1;
