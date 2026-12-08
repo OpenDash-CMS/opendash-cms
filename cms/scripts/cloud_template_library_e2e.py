@@ -10,6 +10,7 @@ Save to My Patterns, Create draft page), and Studio `Cloud library -> Insert a c
 from __future__ import annotations
 
 import argparse
+import hashlib
 import io
 import json
 import os
@@ -37,10 +38,185 @@ from hub_test_fixture import THEME_ID, build_hub_test_theme_zip, get_hub_test_pa
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 CMS = ROOT / "cms"
-CLOUD_SRC = CMS / "cloud-library"
 BUILD_CLI = CMS / "scripts" / "build-cloud-library.py"
 DEFAULT_BINARY = CMS / "target" / "debug" / "opendash"
 RESERVED_PORTS = {18766, 18964}
+# Minimal valid 1x1 lossless WebP (RIFF/WEBP VP8L) for self-contained E2E fixtures.
+MINIMAL_WEBP_BYTES = bytes.fromhex(
+    "524946461a000000574542505650384c0e0000002f00000010071011118888fe0700"
+)
+
+
+def build_synthetic_cloud_source(source_dir: pathlib.Path) -> None:
+    """Create a minimal self-contained CloudLibraryV1 source tree for E2E without repo fixtures."""
+    (source_dir / "items").mkdir(parents=True, exist_ok=True)
+    (source_dir / "assets").mkdir(parents=True, exist_ok=True)
+    (source_dir / "previews").mkdir(parents=True, exist_ok=True)
+
+    categories = [
+        {"key": "hero", "label": "Hero"},
+        {"key": "features", "label": "Features & Bento"},
+        {"key": "landing", "label": "Landing Pages"},
+    ]
+    collections = [
+        {"key": "core", "label": "Core"},
+        {"key": "saas", "label": "SaaS"},
+    ]
+    (source_dir / "categories.json").write_text(json.dumps(categories, indent=2), encoding="utf-8")
+    (source_dir / "collections.json").write_text(json.dumps(collections, indent=2), encoding="utf-8")
+
+    asset_sha = hashlib.sha256(MINIMAL_WEBP_BYTES).hexdigest()
+    (source_dir / "assets" / "hero-showcase.webp").write_bytes(MINIMAL_WEBP_BYTES)
+
+    items = [
+        {
+            "schema_version": 1,
+            "slug": "hero-split-token",
+            "title": "Split Token Hero",
+            "description": "Hero section with headline, CTA, and sideloaded visual.",
+            "kind": "section",
+            "category": "hero",
+            "collection": "core",
+            "tags": ["hero", "saas"],
+            "preview_url": "previews/hero-split-token.webp",
+            "mobile_preview_url": "previews/hero-split-token-mobile.webp",
+            "assets": [
+                {
+                    "key": "hero_img",
+                    "url": "assets/hero-showcase.webp",
+                    "sha256": asset_sha,
+                    "mime_type": "image/webp",
+                }
+            ],
+            "document": {
+                "schema_version": 1,
+                "blocks": [
+                    {
+                        "id": "hero-sec",
+                        "block_id": "core/section",
+                        "props": {"spacing_y": "lg"},
+                        "children": [
+                            {
+                                "id": "hero-row",
+                                "block_id": "core/row",
+                                "props": {"columns": 2},
+                                "children": [
+                                    {
+                                        "id": "hero-col-text",
+                                        "block_id": "core/column",
+                                        "props": {},
+                                        "children": [
+                                            {
+                                                "id": "hero-h1",
+                                                "block_id": "core/heading",
+                                                "props": {
+                                                    "level": "h1",
+                                                    "text": "Launch polished Studio layouts in seconds.",
+                                                },
+                                            }
+                                        ],
+                                    },
+                                    {
+                                        "id": "hero-col-img",
+                                        "block_id": "core/column",
+                                        "props": {},
+                                        "children": [
+                                            {
+                                                "id": "hero-img",
+                                                "block_id": "core/image",
+                                                "props": {"image": "$media:hero_img", "alt": "Hero showcase"},
+                                            }
+                                        ],
+                                    },
+                                ],
+                            }
+                        ],
+                    }
+                ],
+            },
+        },
+        {
+            "schema_version": 1,
+            "slug": "bento-product-capabilities",
+            "title": "Product Capabilities Bento Grid",
+            "description": "Modular feature bento grid built with Core blocks.",
+            "kind": "section",
+            "category": "features",
+            "collection": "core",
+            "tags": ["bento", "features"],
+            "preview_url": "previews/bento-product-capabilities.webp",
+            "mobile_preview_url": "previews/bento-product-capabilities-mobile.webp",
+            "assets": [],
+            "document": {
+                "schema_version": 1,
+                "blocks": [
+                    {
+                        "id": "bento-sec",
+                        "block_id": "core/section",
+                        "props": {},
+                        "children": [
+                            {
+                                "id": "bento-heading",
+                                "block_id": "core/heading",
+                                "props": {"level": "h2", "text": "Bento Capabilities"},
+                            }
+                        ],
+                    }
+                ],
+            },
+        },
+        {
+            "schema_version": 1,
+            "slug": "saas-landing-starter",
+            "title": "SaaS Landing Starter",
+            "description": "Full-page SaaS landing template.",
+            "kind": "page",
+            "category": "landing",
+            "collection": "saas",
+            "tags": ["landing", "saas"],
+            "preview_url": "previews/saas-landing-starter.webp",
+            "mobile_preview_url": "previews/saas-landing-starter-mobile.webp",
+            "assets": [
+                {
+                    "key": "hero_img",
+                    "url": "assets/hero-showcase.webp",
+                    "sha256": asset_sha,
+                    "mime_type": "image/webp",
+                }
+            ],
+            "document": {
+                "schema_version": 1,
+                "blocks": [
+                    {
+                        "id": "saas-sec",
+                        "block_id": "core/section",
+                        "props": {},
+                        "children": [
+                            {
+                                "id": "saas-h1",
+                                "block_id": "core/heading",
+                                "props": {
+                                    "level": "h1",
+                                    "text": "Launch polished Studio layouts in seconds.",
+                                },
+                            },
+                            {
+                                "id": "saas-img",
+                                "block_id": "core/image",
+                                "props": {"image": "$media:hero_img", "alt": "SaaS preview"},
+                            },
+                        ],
+                    }
+                ],
+            },
+        },
+    ]
+
+    for item in items:
+        slug = item["slug"]
+        (source_dir / "previews" / f"{slug}.webp").write_bytes(MINIMAL_WEBP_BYTES)
+        (source_dir / "previews" / f"{slug}-mobile.webp").write_bytes(MINIMAL_WEBP_BYTES)
+        (source_dir / "items" / f"{slug}.json").write_text(json.dumps(item, indent=2), encoding="utf-8")
 
 
 def launch_native_server(
@@ -160,8 +336,10 @@ def run_e2e(binary: pathlib.Path) -> None:
         site_root.mkdir(parents=True, exist_ok=True)
         log_path = root_tmp / "opendash-server.log"
 
+        cloud_src = root_tmp / "cloud-src"
+        build_synthetic_cloud_source(cloud_src)
         subprocess.run(
-            [sys.executable, str(BUILD_CLI), "--source-dir", str(CLOUD_SRC), "--output-dir", str(feed_dir)],
+            [sys.executable, str(BUILD_CLI), "--source-dir", str(cloud_src), "--output-dir", str(feed_dir)],
             check=True,
         )
         for rel in ("index.json", "items/hero-split-token.json", "items/bento-product-capabilities.json", "items/saas-landing-starter.json"):
@@ -194,7 +372,7 @@ def run_e2e(binary: pathlib.Path) -> None:
                 pub_page.goto(f"{origin}/templates", wait_until="networkidle")
                 expect(pub_page.locator('[data-cloud-card="hero-split-token"]')).to_be_visible(timeout=15000)
                 total_cards = pub_page.locator("[data-cloud-card]").count()
-                assert total_cards >= 24, f"Expected >= 24 cloud cards on /templates, got {total_cards}"
+                assert total_cards >= 3, f"Expected >= 3 cloud cards on /templates, got {total_cards}"
                 expect(pub_page.locator('[data-cloud-card="bento-product-capabilities"]')).to_be_visible()
                 expect(pub_page.locator('[data-cloud-card="saas-landing-starter"]')).to_be_visible()
                 assert pub_page.evaluate(
@@ -261,7 +439,7 @@ def run_e2e(binary: pathlib.Path) -> None:
                 expect(bento_card.get_by_text("Features & Bento", exact=True)).to_be_visible()
                 expect(saas_card).to_be_visible()
                 admin_count = admin_page.locator('[data-testid^="cloud-card-"]').count()
-                assert admin_count >= 24, f"Expected >= 24 cards in Admin Cloud tab, got {admin_count}"
+                assert admin_count >= 3, f"Expected >= 3 cards in Admin Cloud tab, got {admin_count}"
                 admin_page.get_by_test_id("cloud-search-input").fill("zz-no-match-999")
                 expect(admin_page.get_by_test_id("cloud-library-empty-state")).to_be_visible(timeout=10000)
                 admin_page.get_by_test_id("cloud-reset-filters").click()

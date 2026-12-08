@@ -3,7 +3,7 @@
 - **Status:** Verified
 - **Approved By:** Owner
 - **Approval Evidence:** Owner chat approval ("merge PR #717 và duyệt cả 2 spec để /swarm triển khai", 2026-12-07)
-- **Goldfish Review:** Round 1 PASS-after-fixes (`verifier` · 2026-12-07 · baseline `3b4bf942` · `0` Blocker / `4` Major + `4` Minor resolved — [goldfish_review_report.md](reviews/field-controls-and-models-ux/goldfish_review_report.md))
+- **Goldfish Review:** Round 1 PASS-after-fixes (`verifier` · 2026-12-07 · baseline `3b4bf942` · `0` Blocker / `4` Major + `4` Minor resolved — goldfish_review_report.md *(lịch sử trong Git)*)
 - **Scope:** Decouple Shared Admin Field Controls from Studio Styles (`fields/` + `StudioFieldControls/` + `check_admin_style_a.py`), Fix `.od-label-left` CSS Grid & `labelPlacement` Forwarding, `CustomOptionsPageView` Validation/Discard/`Ctrl+S`, `FieldGroupEditorPage` & `FieldSpecEditorCard` Overhaul, and Unify All 4 `Content Models` Screens (`ContentTypeSchemaSettings`, `EditorLayoutConfigurator`, `TaxonomyDefinitionsPage`, `FieldGroupsListPage`, `OptionsPagesListPage`)
 - **Author:** Nova / Elephant
 - **Date:** 2026-12-07

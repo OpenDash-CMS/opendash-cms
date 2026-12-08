@@ -9,9 +9,7 @@ import tempfile
 import time
 from urllib.parse import quote
 import zipfile
-from starter_blog.api import running_server
-from starter_blog.seed import create_entry, published
-from e2e_helpers import make_png
+from e2e_helpers import create_entry, make_png, published, running_server
 
 ROOT = Path(__file__).resolve().parents[2]
 THEME_A = 'opendash-starter-theme'

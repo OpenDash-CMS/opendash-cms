@@ -3,7 +3,7 @@
 - **Status:** Verified
 - **Approved By:** Owner
 - **Approval Evidence:** Owner chat approval ("duyệt cả 3 spec Wave 2 P1", 2026-12-07)
-- **Goldfish Review:** 2 rounds (external `@verifier-3` Goldfish review · 0 Blocker / 0 Major remaining · 2026-12-07) ([report](reviews/shell-dashboard-media-contact/goldfish_review_report.md))
+- **Goldfish Review:** 2 rounds (external `@verifier-3` Goldfish review · 0 Blocker / 0 Major remaining · 2026-12-07) (report *(lịch sử trong Git)*)
 - **Author:** Nova / Elephant
 - **Created:** 2026-12-07
 - **Baseline SHA:** `74cf4dae`

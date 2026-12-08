@@ -8,7 +8,7 @@
 - **Baseline SHA:** `3b4bf942`
 - **Migrations:** `0` (`0` SQL migrations, `0` `sqlite_schema` changes)
 - **New Dependencies:** `0` (`0` new Rust crates or npm packages)
-- **Goldfish Review:** Round 1 Resolved (`egm-structural`, `egm-implementation-readiness` · 2026-12-07 · `3b4bf942`) — 0 remaining Blocker/Major ([report](reviews/settings-api-mcp/goldfish_review_report.md))
+- **Goldfish Review:** Round 1 Resolved (`egm-structural`, `egm-implementation-readiness` · 2026-12-07 · `3b4bf942`) — 0 remaining Blocker/Major (report *(lịch sử trong Git)*)
 - **Related:** [PRODUCT_REQUIREMENTS.md](../product/PRODUCT_REQUIREMENTS.md) · [CORE_FOUNDATION.md](../contracts/CORE_FOUNDATION.md) · [ADMIN_UI_STYLE_A.md](../contracts/ADMIN_UI_STYLE_A.md) · [ADMIN_NAVIGATION_AND_EDIT_SCREEN.md](../product/ADMIN_NAVIGATION_AND_EDIT_SCREEN.md) · [ai-agent-blueprint-mcp-and-tokens.md](ai-agent-blueprint-mcp-and-tokens.md) · [mcp-theme-authoring-and-oauth.md](mcp-theme-authoring-and-oauth.md)
 
 ---

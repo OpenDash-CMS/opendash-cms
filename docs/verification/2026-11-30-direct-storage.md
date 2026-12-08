@@ -30,7 +30,7 @@ Media files use `uploads/YYYY/MM/<stem>-<token>.<ext>` and sibling `-thumbnail`,
 | Plans / self-tests | PASS; 13 plan fixtures. |
 | Agent artifacts / Rust formatting / whitespace | PASS, repeated after final fixture/document changes. |
 
-The CLI/Chrome run used the native debug binary compiled from the code tree committed as `f2f46e3d5` and a separately exported private schema-0068 fixture. The complete changed batch ran after that commit: all targets except theme passed. Theme had three obsolete fixture assumptions (shard path, hardcoded startup selection version, duplicate install for an update). After correcting only those tests, the entire theme target passed: 96 PASS, 1 ignored, 81.06 s. Other green groups were retained because production code did not change. Earlier diagnostic failures are not counted as final passing evidence. [Machine-readable target counts and log digests](assets/direct-storage/results.json).
+The CLI/Chrome run used the native debug binary compiled from the code tree committed as `f2f46e3d5` and a separately exported private schema-0068 fixture. The complete changed batch ran after that commit: all targets except theme passed. Theme had three obsolete fixture assumptions (shard path, hardcoded startup selection version, duplicate install for an update). After correcting only those tests, the entire theme target passed: 96 PASS, 1 ignored, 81.06 s. Other green groups were retained because production code did not change. Earlier diagnostic failures are not counted as final passing evidence. Machine-readable target counts and log digests (`results.json`, *lịch sử trong Git*).
 
 ### Migration matrix
 
@@ -90,4 +90,4 @@ CodeGraph documentation indexing completed for 70 sources with the compatible na
 
 ## Browser receipts
 
-[Installed themes](assets/direct-storage/themes.png) · [Migrated and calendar media](assets/direct-storage/media.png)
+Installed themes (`themes.png`) · Migrated and calendar media (`media.png`) *(ảnh nhị phân lưu trong lịch sử Git)*.

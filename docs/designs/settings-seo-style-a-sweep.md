@@ -6,7 +6,7 @@
 - **Author:** Nova / Elephant
 - **Created:** 2026-12-07
 - **Baseline SHA:** `07e7de35` (post-`PR #726` / `#724` / `#727` / `#725`)
-- **Goldfish Review:** 2 rounds (external `p2-goldfish-auditor` · 0 Blocker / 0 Major remaining · 2026-12-07) ([report](reviews/settings-seo-style-a-sweep/goldfish_review_report.md))
+- **Goldfish Review:** 2 rounds (external `p2-goldfish-auditor` · 0 Blocker / 0 Major remaining · 2026-12-07) (report *(lịch sử trong Git)*)
 - **Migrations:** None (0 SQL changes)
 - **Dependencies:** None (0 new Cargo crates or npm packages)
 - **Feature Branch:** `feat/settings-seo-style-a-sweep`

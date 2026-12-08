@@ -33,12 +33,11 @@ if sys.platform == "win32":
 
 
 ROOT = Path(__file__).resolve().parent
-DEMO_SITE_ROOT = ROOT / "runtime" / "starter-blog" / "dev-local"
 WATCH_PATHS = (
     "cms/admin/src", "cms/admin/index.html", "cms/admin/vite.config.ts",
     "cms/admin/package.json", "cms/admin/package-lock.json",
     "cms/crates", "cms/migrations", "cms/Cargo.toml", "cms/Cargo.lock",
-    "cms/examples/themes/opendash-starter-theme", "cms/fixtures/starter-blog",
+    "cms/examples/themes/opendash-starter-theme",
 )
 
 
@@ -68,18 +67,14 @@ def resolve_site_config(
     site_override: Path | None,
     no_demo: bool,
     environment: Mapping[str, str],
-    *,
-    starter_blog: bool = False,
 ) -> tuple[Path, bool]:
-    """Default to the blank repository root; seed Starter Blog only on explicit opt-in."""
+    """Default to the blank repository root unless an explicit site root is configured."""
     if site_override is not None:
         return site_override, False
     if environment.get("OPENDASH_SITE_ROOT"):
         return Path(environment["OPENDASH_SITE_ROOT"]), False
     if no_demo or environment.get("OPENDASH_DB_PATH"):
         return ROOT, False
-    if starter_blog:
-        return DEMO_SITE_ROOT, True
     return ROOT, False
 
 
@@ -321,42 +316,6 @@ class DevRunner:
         self.execute([command("cargo"), "build", "--locked", "-p", "opendash-server"],
                      self.root / "cms")
 
-    def ensure_demo_site(self) -> None:
-        """Seed the isolated dev demo once, without replacing an existing site."""
-        if not self.seed_demo:
-            return
-        import json
-        meta = self.site_root / "seed-meta.json"
-        database = self.site_root / "database" / "opendash.sqlite"
-        if (self.site_root.is_symlink() or any(p.is_symlink() for p in self.site_root.parents)
-                or any((self.site_root / part).is_symlink() for part in ["seed-meta.json", "database", "database/opendash.sqlite", "themes", "plugins", "uploads"])):
-            raise RuntimeError("Không dùng site demo qua symlink.")
-        if self.site_root.exists():
-            try:
-                receipt = json.loads(meta.read_text(encoding="utf-8"))
-                valid = (receipt.get("fixture_id") == "opendash-starter-blog"
-                         and receipt.get("fixture_version") == 1
-                         and receipt.get("state") == "complete" and database.is_file())
-            except (OSError, ValueError):
-                valid = False
-            if not valid:
-                raise RuntimeError("Demo chưa hoàn tất hoặc không đúng fixture. Không tự xóa/ghi đè; kiểm tra dữ liệu trước.")
-            self.emit("log", f"Dùng lại dữ liệu Starter đã chỉnh sửa: {self.site_root}")
-            return
-        expected = self.root / "runtime" / "starter-blog" / "dev-local"
-        if self.site_root.absolute() != expected.absolute():
-            raise RuntimeError("Chỉ tự seed Starter tại runtime/starter-blog/dev-local.")
-        binary = self.root / "cms" / "target" / "debug" / (
-            "opendash.exe" if sys.platform == "win32" else "opendash"
-        )
-        self.emit("status", "Đang tạo OpenDash Starter Blog (lần đầu)...")
-        self.execute([sys.executable, str(self.root / "cms/scripts/starter-blog-demo.py"),
-                      "seed", "--run-name", "dev-local", "--binary", str(binary)], self.root)
-        # Failed stages are deliberately preserved with a private partial receipt.
-        if not meta.is_file() or not database.is_file():
-            raise RuntimeError("Starter seed thiếu metadata hoặc SQLite.")
-        self.emit("log", f"Đã tạo Starter demo: {self.site_root}")
-
     def launch_server(self) -> None:
         if self.stop_event.is_set():
             raise InterruptedError()
@@ -369,9 +328,6 @@ class DevRunner:
         if not exe.is_file():
             raise RuntimeError(f"Không tìm thấy binary vừa build: {exe}")
         args = [str(exe)]
-        if self.seed_demo:
-            env["OPENDASH_PUBLIC_ORIGIN"] = f"http://127.0.0.1:{self.port}"
-            args += ["--dev-theme", str(self.root / "cms/examples/themes/opendash-starter-theme")]
         process = self.spawn(args, self.root, env)
         with self.lock:
             self.server = process
@@ -415,7 +371,6 @@ class DevRunner:
             while not self.stop_event.is_set():
                 self.stop_server()
                 self.build()
-                self.ensure_demo_site()
                 self.launch_server()
                 baseline = source_snapshot(self.root)
                 pending = None
@@ -452,7 +407,6 @@ def main() -> int:
     parser = argparse.ArgumentParser(description="OpenDash desktop dev launcher (Windows/macOS)")
     parser.add_argument("--port", type=int, default=int(os.environ.get("OPENDASH_PORT", "18767")))
     parser.add_argument("--site-root", type=Path, default=None, help="Thư mục dữ liệu site riêng (mặc định dùng trực tiếp thư mục gốc repo)")
-    parser.add_argument("--starter-blog", action="store_true", help="Tạo/chạy demo OpenDash Starter Blog có dữ liệu mẫu tại runtime/starter-blog/dev-local")
     parser.add_argument("--no-demo", action="store_true", help="Tương thích ngược (mặc định đã chạy site trống tại thư mục gốc repo, không seed dữ liệu mẫu)")
     parser.add_argument("--no-watch", action="store_true", help="Không tự build lại khi file thay đổi")
     parser.add_argument("--no-browser", action="store_true", help="Không tự mở trình duyệt")
@@ -462,10 +416,8 @@ def main() -> int:
         parser.error("Port phải trong khoảng 1..65535.")
     if args.port == 18766:
         parser.error("Port 18766 dành riêng cho live-main do Owner quản lý.")
-    if args.starter_blog and (args.site_root is not None or args.no_demo):
-        parser.error("Không thể kết hợp --starter-blog với --site-root hoặc --no-demo.")
     site_root, seed_demo = resolve_site_config(
-        args.site_root, args.no_demo, os.environ, starter_blog=args.starter_blog
+        args.site_root, args.no_demo, os.environ
     )
     messages: queue.Queue = queue.Queue()
     runner = DevRunner(ROOT, site_root, args.port, not args.no_watch, messages,
