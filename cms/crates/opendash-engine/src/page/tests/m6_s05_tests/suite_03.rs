@@ -472,7 +472,7 @@ fn ergonomics_section_bleed_row_grid12_contact_grid_and_unstyled_loop() {
     assert!(res.html.contains("od-section-bleed") && res.html.contains("max-w-none"));
     assert!(res.html.contains("lg:grid-cols-12") && res.html.contains("lg:col-span-7"));
     assert!(res.html.contains(
-        "od-column builder-column flex flex-col col-span-12 lg:col-span-7 justify-start min-w-0",
+        "od-column builder-column flex flex-col col-span-full lg:col-span-7 justify-start min-w-0",
     ));
     assert!(
         res.html
