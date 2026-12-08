@@ -139,7 +139,13 @@ fn render_row(
     let layout_mode = resolve_row_layout_mode(node, active_children);
     let stack_below = resolve_row_stack_below(node);
     let reverse_mobile = bool_prop(&node.props, "reverse_mobile", false);
-    let mut grid_cls = row_grid_classes(node, layout_mode, stack_below, reverse_mobile);
+    let mut grid_cls = row_grid_classes(
+        node,
+        active_children,
+        layout_mode,
+        stack_below,
+        reverse_mobile,
+    );
     if bool_prop(&node.props, "equal_rows", false) {
         grid_cls.push(
             match stack_below {
