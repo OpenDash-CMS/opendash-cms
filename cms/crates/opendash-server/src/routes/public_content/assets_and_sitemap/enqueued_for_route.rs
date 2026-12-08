@@ -119,6 +119,7 @@ pub(crate) async fn render_not_found_response_for_locale(
             term: None,
             term_schema: None,
             term_summary: None,
+            active_filter_term_id: None,
             content_type: None,
             archive_type: None,
             entry: None,
@@ -488,6 +489,11 @@ pub(crate) async fn render_canonical_archive(
             term: None,
             term_schema: None,
             term_summary: None,
+            active_filter_term_id: query
+                .filters
+                .term_id
+                .or(query.filters.category_id)
+                .or(query.filters.tag_id),
             content_type: Some(&ct_value),
             archive_type: Some(content_render::ArchiveTypeSummary {
                 key: schema.key.clone(),

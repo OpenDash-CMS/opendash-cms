@@ -15,37 +15,11 @@ import subprocess
 import sys
 import tempfile
 
-BASELINE_FEATURE_DIRS: frozenset[str] = frozenset({
-    'contact',
-    'content',
-    'dashboard',
-    'editor',
-    'extensions',
-    'field-groups',
-    'library',
-    'media',
-    'operations',
-    'options-pages',
-    'patterns',
-    'plugins',
-    'revisions',
-    'seo',
-    'settings',
-    'shared',
-    'system',
-    'taxonomy',
-    'theme-editor',
-    'themes',
-    'users',
-})
+BASELINE_FEATURE_DIRS: frozenset[str] = frozenset()
 
 FROZEN_BTN_CLASS_CAPS: dict[str, int] = {}
 
-FROZEN_DARK_BG_CAPS: dict[str, int] = {
-    'cms/admin/src/features/media/MediaPicker.tsx': 1,
-    'cms/admin/src/features/revisions/RevisionHistoryModal.tsx': 2,
-    'cms/admin/src/features/editor/PanelRegionRenderer.tsx': 1,
-}
+FROZEN_DARK_BG_CAPS: dict[str, int] = {}
 
 ALLOWED_RAW_FILE_INPUTS: dict[str, int] = {
     'cms/admin/src/components/UploadFileButton.tsx': 1,
@@ -61,14 +35,12 @@ OFF_PALETTE_RE = re.compile(
     r'|bg-blue-(?:500|600|700)|text-blue-600)\b'
 )
 FEATURE_SKY_RE = re.compile(r'\b(?:bg|text)-sky-600\b')
+FIELDS_SKY_RE = re.compile(r'\b[a-z-]+-sky-\d+\b')
 DARK_CTA_BG_RE = re.compile(r'(?<!:)\bbg-(?:zinc-900|zinc-950|slate-900|neutral-900)\b(?!/)')
 LEGACY_BTN_RE = re.compile(r'\bbtn-(?:primary|secondary|danger)\b')
-FILE_INPUT_RE = re.compile(r'<input\b[^>]*\btype\s*=\s*["\']file["\']', re.DOTALL)
-CHECK_RADIO_INPUT_RE = re.compile(r'<input\b[^>]*\btype\s*=\s*["\'](?:checkbox|radio)["\'][^>]*>', re.DOTALL)
-RAW_BUTTON_RE = re.compile(r'<button\b([^>]*)>', re.DOTALL)
+FILE_TYPE_RE = re.compile(r'\btype\s*=\s*["\']file["\']')
+CHECKBOX_RADIO_TYPE_RE = re.compile(r'\btype\s*=\s*["\'](?:checkbox|radio)["\']')
 ROLE_WIDGET_RE = re.compile(r'\brole\s*=\s*["\'](?:tab|switch|menuitem|option|combobox|radio)["\']')
-SELECT_OR_TEXTAREA_RE = re.compile(r'<(select|textarea)\b([^>]*)>', re.DOTALL)
-FIELDSET_RE = re.compile(r'<fieldset\b([^>]*)>', re.DOTALL)
 DOUBLE_SHADOW_CARD_RE = re.compile(
     r'<(?:section|div|article)\b[^>]*className\s*=\s*["\'{`][^"\'}`]*'
     r'(?:\bbg-white\b[^"\'}`]*\bshadow-(?:2xs|xs|sm|md|lg)\b'
@@ -240,6 +212,39 @@ def _feature_dir_name(rel: str) -> str | None:
     return rest.split('/', 1)[0] if '/' in rest else None
 
 
+def iter_jsx_opening_tags(code: str, tag_names: tuple[str, ...]):
+    """Yield (tag, start_pos, attrs) for JSX opening tags without stopping at `>` inside `{...}`."""
+    pat = re.compile(r'<(' + '|'.join(tag_names) + r')\b')
+    n = len(code)
+    for m in pat.finditer(code):
+        end = m.end()
+        if end < n and code[end] not in ' \t\r\n/>':
+            continue
+        i = end
+        brace = 0
+        quote = ''
+        while i < n:
+            ch = code[i]
+            if quote:
+                if ch == '\\' and i + 1 < n:
+                    i += 2
+                    continue
+                if ch == quote:
+                    quote = ''
+                i += 1
+                continue
+            if ch in ('"', "'", '`'):
+                quote = ch
+            elif ch == '{':
+                brace += 1
+            elif ch == '}':
+                brace = max(0, brace - 1)
+            elif ch == '>' and brace == 0:
+                yield m.group(1), m.start(), code[end:i]
+                break
+            i += 1
+
+
 def check_admin_style_a(root: Path) -> list[str]:
     admin = root / 'cms' / 'admin' / 'src'
     if not admin.is_dir():
@@ -285,7 +290,7 @@ def check_admin_style_a(root: Path) -> list[str]:
                 f'{rel}:{_line_of(code, btn_matches[0].start())}: banned legacy `{btn_matches[0].group(0)}` ({len(btn_matches)} > cap {btn_cap}); use `AdminButton`'
             )
 
-        if top_dir in {'features', 'shell', 'components', 'studio'}:
+        if top_dir in {'features', 'shell', 'components', 'studio', 'fields'}:
             for m in OFF_PALETTE_RE.finditer(code):
                 errors.append(
                     f'{rel}:{_line_of(code, m.start())}: off-palette Style A color `{m.group(0)}`; use `od-accent` and `zinc-*`'
@@ -294,6 +299,15 @@ def check_admin_style_a(root: Path) -> list[str]:
             for m in FEATURE_SKY_RE.finditer(code):
                 errors.append(
                     f'{rel}:{_line_of(code, m.start())}: off-palette Style A color `{m.group(0)}`; use `od-accent` and `zinc-*`'
+                )
+        if top_dir == 'fields':
+            for m in FIELDS_SKY_RE.finditer(code):
+                errors.append(
+                    f'{rel}:{_line_of(code, m.start())}: off-palette Style A color `{m.group(0)}`; use `od-accent` and `zinc-*`'
+                )
+            for m in re.finditer(r'\bSTUDIO_INPUT_CLASS\b', code):
+                errors.append(
+                    f'{rel}:{_line_of(code, m.start())}: banned `STUDIO_INPUT_CLASS` inside `fields/`; use `fieldControlTheme` variant helpers'
                 )
 
         if top_dir == 'features':
@@ -304,11 +318,12 @@ def check_admin_style_a(root: Path) -> list[str]:
                     f'{rel}:{_line_of(code, dark_matches[0].start())}: banned dark surface `{dark_matches[0].group(0)}` in feature ({len(dark_matches)} > cap {dark_cap}); use Style A `AdminButton` / `AdminTabs`'
                 )
 
-        file_matches = list(FILE_INPUT_RE.finditer(code))
+        tags = list(iter_jsx_opening_tags(code, ('input', 'button', 'select', 'textarea', 'fieldset')))
+        file_matches = [pos for tag, pos, attrs in tags if tag == 'input' and FILE_TYPE_RE.search(attrs)]
         file_cap = ALLOWED_RAW_FILE_INPUTS.get(rel, 0)
         if len(file_matches) > file_cap:
             errors.append(
-                f'{rel}:{_line_of(code, file_matches[0].start())}: raw `<input type="file">` forbidden outside `UploadFileButton`'
+                f'{rel}:{_line_of(code, file_matches[0])}: raw `<input type="file">` forbidden outside `UploadFileButton`'
             )
 
         for mm in MODAL_LITERAL_TITLE_RE.finditer(code):
@@ -325,39 +340,39 @@ def check_admin_style_a(root: Path) -> list[str]:
         feat_dir = _feature_dir_name(rel)
         is_new_feature_dir = feat_dir is not None and feat_dir not in BASELINE_FEATURE_DIRS
         is_strict_opt_in = feat_dir is not None and any(marker in code for marker in STRICT_OPT_IN_MARKERS)
-        if (is_new_feature_dir or is_strict_opt_in) and ts_path.suffix == '.tsx':
-            for cm in CHECK_RADIO_INPUT_RE.finditer(code):
-                tag = cm.group(0)
-                if 'accent-od-accent' not in tag and 'ADMIN_CHECKBOX_CLASS' not in tag:
+        if (is_new_feature_dir or is_strict_opt_in or top_dir == 'fields') and ts_path.suffix == '.tsx':
+            for tag, pos, attrs in tags:
+                if tag != 'input' or not CHECKBOX_RADIO_TYPE_RE.search(attrs):
+                    continue
+                allowed_field_helper = top_dir == 'fields' and ('fieldCheckboxClass' in attrs or 'fieldRadioClass' in attrs)
+                if 'accent-od-accent' not in attrs and 'ADMIN_CHECKBOX_CLASS' not in attrs and not allowed_field_helper:
                     errors.append(
-                        f'{rel}:{_line_of(code, cm.start())}: checkbox/radio must include `accent-od-accent` or `ADMIN_CHECKBOX_CLASS`'
+                        f'{rel}:{_line_of(code, pos)}: checkbox/radio must include `accent-od-accent` or `ADMIN_CHECKBOX_CLASS`'
                     )
-            for bm in RAW_BUTTON_RE.finditer(code):
-                attrs = bm.group(1)
-                if not ROLE_WIDGET_RE.search(attrs):
+        if (is_new_feature_dir or is_strict_opt_in) and ts_path.suffix == '.tsx':
+            for tag, pos, attrs in tags:
+                if tag == 'button' and not ROLE_WIDGET_RE.search(attrs):
                     errors.append(
-                        f'{rel}:{_line_of(code, bm.start())}: raw `<button>` in strict Style A module; use `AdminButton` or `UploadFileButton`'
+                        f'{rel}:{_line_of(code, pos)}: raw `<button>` in strict Style A module; use `AdminButton`, `AdminLinkButton`, or `UploadFileButton`'
+                    )
+                elif tag in ('select', 'textarea') and 'className=' not in attrs:
+                    errors.append(
+                        f'{rel}:{_line_of(code, pos)}: `<{tag}>` must set Style A `className`'
+                    )
+                elif tag == 'fieldset' and 'border-0' not in attrs and 'border-zinc-' not in attrs:
+                    errors.append(
+                        f'{rel}:{_line_of(code, pos)}: `<fieldset>` must reset borders (`border-0`) or use `AdminSubPanel as="fieldset"`'
                     )
             for dm in DOUBLE_SHADOW_CARD_RE.finditer(code):
                 errors.append(
                     f'{rel}:{_line_of(code, dm.start())}: avoid nested `bg-white shadow-*` cards inside `.od-admin-card`; use `AdminSubPanel` or flat `border-t`'
                 )
-            for sm in SELECT_OR_TEXTAREA_RE.finditer(code):
-                if 'className=' not in sm.group(2):
-                    errors.append(
-                        f'{rel}:{_line_of(code, sm.start())}: `<{sm.group(1)}>` must set Style A `className`'
-                    )
-            for fm in FIELDSET_RE.finditer(code):
-                attrs = fm.group(1)
-                if 'border-0' not in attrs and 'border-zinc-' not in attrs:
-                    errors.append(
-                        f'{rel}:{_line_of(code, fm.start())}: `<fieldset>` must reset borders (`border-0`) or use `AdminSubPanel as="fieldset"`'
-                    )
 
     return errors
 
 
 def self_test() -> None:
+    assert not BASELINE_FEATURE_DIRS, 'BASELINE_FEATURE_DIRS must remain empty'
     with tempfile.TemporaryDirectory(prefix='opendash-style-a-') as folder:
         root = Path(folder)
         clean_files = {
@@ -370,9 +385,17 @@ def self_test() -> None:
                 'import { AdminButton, AdminPageHeader, ADMIN_CHECKBOX_CLASS, ADMIN_CONTROL_CLASS } from "../../components/AdminPrimitives";\n'
                 'export function Panel() {\n'
                 '  return <div><AdminPageHeader title="Items" /><AdminButton>Save</AdminButton>'
-                '<input type="checkbox" className={ADMIN_CHECKBOX_CLASS} />'
-                '<select className={ADMIN_CONTROL_CLASS} />'
+                '<input type="checkbox" onChange={e => void e} className={ADMIN_CHECKBOX_CLASS} />'
+                '<select onChange={e => void e} className={ADMIN_CONTROL_CLASS} />'
                 '<fieldset className="m-0 min-w-0 border-0 p-0" /></div>;\n'
+                '}\n'
+            ),
+            'cms/admin/src/fields/controls/Sample.tsx': (
+                'import { fieldCheckboxClass, fieldInputClass } from "../fieldControlTheme";\n'
+                'export function Sample() {\n'
+                '  return <div><input className={fieldInputClass("admin")} />'
+                '<input type="checkbox" className={fieldCheckboxClass("admin")} />'
+                '<button type="button">Micro</button></div>;\n'
                 '}\n'
             ),
         }
@@ -403,6 +426,12 @@ def self_test() -> None:
             ('cms/admin/src/features/catalog/Panel.tsx', '<section className="rounded-xl bg-white p-4 shadow-2xs" />', 'avoid nested `bg-white shadow-*` cards'),
             ('cms/admin/src/features/catalog/Panel.tsx', '<select />', 'must set Style A `className`'),
             ('cms/admin/src/features/catalog/Panel.tsx', '<fieldset><legend>X</legend></fieldset>', 'must reset borders'),
+            ('cms/admin/src/fields/controls/Sample.tsx', '<div className="outline-sky-600" />', 'off-palette Style A color'),
+            ('cms/admin/src/fields/controls/Sample.tsx', '<input className={STUDIO_INPUT_CLASS} />', 'banned `STUDIO_INPUT_CLASS` inside `fields/`'),
+            ('cms/admin/src/fields/controls/Sample.tsx', '<input type="checkbox" />', 'accent-od-accent'),
+            ('cms/admin/src/features/catalog/Panel.tsx', '<select onChange={e => void e} />', 'must set Style A `className`'),
+            ('cms/admin/src/features/catalog/Panel.tsx', '<input onChange={e => void e} type="checkbox" />', 'accent-od-accent'),
+            ('cms/admin/src/features/catalog/Panel.tsx', '<input onChange={e => void e} type="file" />', 'raw `<input type="file">`'),
         ]
         for rel, bad_src, needle in mutations:
             p = root / rel

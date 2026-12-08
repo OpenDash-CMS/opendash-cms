@@ -167,6 +167,7 @@ async fn create_entry(
             .map_err(crate::error::ApiError::bad_request)?;
     }
     let entry = entry_storage::create_entry(&state.db, &actor, &type_key, &schema, &input).await?;
+    state.hooks.notify_hub_cpt_if_applicable(&type_key);
     record_bearer_audit(
         &state.db,
         &actor,
@@ -242,6 +243,7 @@ async fn update_entry(
     let entry =
         entry_storage::update_entry(&state.db, &actor, &type_key, &schema, id, version, &input)
             .await?;
+    state.hooks.notify_hub_cpt_if_applicable(&type_key);
     record_bearer_audit(
         &state.db,
         &actor,
@@ -262,7 +264,7 @@ async fn publish_entry(
     headers: HeaderMap,
     Path((type_key, id)): Path<(String, i64)>,
 ) -> Result<([(header::HeaderName, String); 1], Json<Value>), ApiV1Error> {
-    set_pub_status(
+    let resp = set_pub_status(
         &state.db,
         &state.recovery,
         &headers,
@@ -270,7 +272,9 @@ async fn publish_entry(
         id,
         "published",
     )
-    .await
+    .await?;
+    state.hooks.notify_hub_cpt_if_applicable(&type_key);
+    Ok(resp)
 }
 
 async fn unpublish_entry(
@@ -278,7 +282,9 @@ async fn unpublish_entry(
     headers: HeaderMap,
     Path((type_key, id)): Path<(String, i64)>,
 ) -> Result<([(header::HeaderName, String); 1], Json<Value>), ApiV1Error> {
-    set_pub_status(&state.db, &state.recovery, &headers, &type_key, id, "draft").await
+    let resp = set_pub_status(&state.db, &state.recovery, &headers, &type_key, id, "draft").await?;
+    state.hooks.notify_hub_cpt_if_applicable(&type_key);
+    Ok(resp)
 }
 
 async fn set_pub_status(
@@ -313,15 +319,17 @@ async fn trash_entry(
     headers: HeaderMap,
     Path((type_key, id)): Path<(String, i64)>,
 ) -> Result<([(header::HeaderName, String); 1], Json<Value>), ApiV1Error> {
-    run_lifecycle(
+    let resp = run_lifecycle(
         &state.db,
         &state.recovery,
         &headers,
-        type_key,
+        type_key.clone(),
         id,
         LifecycleOperation::Trash,
     )
-    .await
+    .await?;
+    state.hooks.notify_hub_cpt_if_applicable(&type_key);
+    Ok(resp)
 }
 
 async fn restore_entry(
@@ -329,15 +337,17 @@ async fn restore_entry(
     headers: HeaderMap,
     Path((type_key, id)): Path<(String, i64)>,
 ) -> Result<([(header::HeaderName, String); 1], Json<Value>), ApiV1Error> {
-    run_lifecycle(
+    let resp = run_lifecycle(
         &state.db,
         &state.recovery,
         &headers,
-        type_key,
+        type_key.clone(),
         id,
         LifecycleOperation::Restore,
     )
-    .await
+    .await?;
+    state.hooks.notify_hub_cpt_if_applicable(&type_key);
+    Ok(resp)
 }
 
 async fn run_lifecycle(
@@ -429,6 +439,7 @@ async fn restore_revision(
     )
     .await
     .map_err(|e| ApiV1Error::bad_request(format!("{e:?}")))?;
+    state.hooks.notify_hub_cpt_if_applicable(&type_key);
     record_bearer_audit(
         &state.db,
         &actor,

@@ -1,11 +1,11 @@
 [package]
 name = "opendash-plugin-sdk"
-version = "0.2.0"
+version = "0.2.1"
 edition = "2024"
 description = "Guest-side Rust SDK for authoring WebAssembly plugins targeting OpenDash CMS (opendash_v1 ABI)"
 license = "MIT OR Apache-2.0"
-repository = "https://github.com/thientran2359/opendash-cms"
-homepage = "https://github.com/thientran2359/opendash-cms"
+repository = "https://github.com/OpenDash-CMS/opendash-cms"
+homepage = "https://github.com/OpenDash-CMS/opendash-cms"
 documentation = "https://docs.rs/opendash-plugin-sdk"
 readme = "README.md"
 keywords = ["opendash", "cms", "plugin", "wasm", "sdk"]

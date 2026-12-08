@@ -139,7 +139,23 @@ fn render_row(
     let layout_mode = resolve_row_layout_mode(node, active_children);
     let stack_below = resolve_row_stack_below(node);
     let reverse_mobile = bool_prop(&node.props, "reverse_mobile", false);
-    let mut grid_cls = row_grid_classes(node, layout_mode, stack_below, reverse_mobile);
+    let mut grid_cls = row_grid_classes(
+        node,
+        active_children,
+        layout_mode,
+        stack_below,
+        reverse_mobile,
+    );
+    if bool_prop(&node.props, "equal_rows", false) {
+        grid_cls.push(
+            match stack_below {
+                "none" => "auto-rows-fr",
+                "lg" => "lg:auto-rows-fr",
+                _ => "md:auto-rows-fr",
+            }
+            .to_owned(),
+        );
+    }
     grid_cls.push(
         match str_prop(&node.props, "v_align", "stretch") {
             "start" => "items-start",
@@ -223,7 +239,7 @@ fn render_column(
         match str_prop(&node.props, "v_align", "start") {
             "center" => "justify-center",
             "end" => "justify-end",
-            "stretch" => "justify-stretch",
+            "stretch" => "od-col-stretch",
             _ => "justify-start",
         }
         .to_owned(),

@@ -1,17 +1,13 @@
-import { N__ } from '../../i18n/index.tsx';
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import type {
   GeneralSettingsDraft,
   SiteDateFormat,
   SiteTimeFormat,
   TimezoneCatalog,
 } from '../../api/settings.ts';
+import { ADMIN_CONTROL_CLASS, AdminSubPanel } from '../../components/AdminPrimitives.tsx';
 import { formatSiteDateTime } from '../../i18n/format.ts';
-import { __ } from '../../i18n/index.tsx';
-
-const FIELD_CLASS =
-  'h-9 w-full max-w-xl rounded-md border border-zinc-300 bg-white px-3 text-sm text-zinc-900 ' +
-  'focus:border-od-accent focus:outline-none disabled:opacity-50';
+import { __, N__ } from '../../i18n/index.tsx';
 
 const WINTER_SAMPLE = new Date('2026-01-15T14:30:05Z');
 const SUMMER_SAMPLE = new Date('2026-07-15T14:30:05Z');
@@ -31,6 +27,21 @@ const TIME_FORMAT_OPTIONS: ReadonlyArray<{ value: SiteTimeFormat; label: string 
   { value: 'h24_seconds', label: N__('24-hour with seconds (14:30:05)') },
 ];
 
+/** Filter IANA timezones case-insensitively while always retaining the active timezone. */
+export function filterTimezoneOptions(
+  items: readonly string[],
+  query: string,
+  currentTimezone: string,
+): string[] {
+  const needle = query.trim().toLowerCase();
+  if (!needle) return [...items];
+  const matched = items.filter((tz) => tz.toLowerCase().includes(needle));
+  if (currentTimezone && items.includes(currentTimezone) && !matched.includes(currentTimezone)) {
+    return [currentTimezone, ...matched];
+  }
+  return matched;
+}
+
 interface Props {
   draft: GeneralSettingsDraft;
   catalog: TimezoneCatalog;
@@ -48,7 +59,12 @@ export function GeneralDateTimeFields({
   uiLocale,
   onChange,
 }: Props) {
+  const [tzFilter, setTzFilter] = useState('');
   const hasLegacyTimezone = !catalog.items.includes(draft.timezone);
+  const filteredTimezones = useMemo(
+    () => filterTimezoneOptions(catalog.items, tzFilter, draft.timezone),
+    [catalog.items, tzFilter, draft.timezone],
+  );
   const dateFormat = draft.date_format ?? 'dmy_slash';
   const timeFormat = draft.time_format ?? 'h24';
 
@@ -67,38 +83,54 @@ export function GeneralDateTimeFields({
 
   return (
     <>
-      <div>
-        <label htmlFor="od-timezone" className="mb-1 block text-sm font-medium text-zinc-800">
-          {__('Time zone')}
-        </label>
+      <div className="max-w-3xl space-y-2">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <label htmlFor="od-timezone" className="block text-sm font-medium text-zinc-800">
+            {__('Time zone')}
+          </label>
+          <span className="text-xs text-zinc-500">
+            {__('{{shown}} / {{total}} time zones', {
+              shown: filteredTimezones.length,
+              total: catalog.items.length,
+            })}
+          </span>
+        </div>
+        <input
+          type="search"
+          aria-label={__('Filter time zones')}
+          data-testid="timezone-search-input"
+          className={ADMIN_CONTROL_CLASS}
+          placeholder={__('Search region or city (e.g. Ho_Chi_Minh, UTC, Tokyo)…')}
+          value={tzFilter}
+          disabled={isSecondaryLocale || saving}
+          onChange={(event) => setTzFilter(event.target.value)}
+        />
         <select
           id="od-timezone"
           name="timezone"
-          className={FIELD_CLASS}
+          className={ADMIN_CONTROL_CLASS}
           value={draft.timezone}
           disabled={isSecondaryLocale || saving}
-          onChange={(event) => onChange({ timezone: event.target.value })}
           aria-describedby="od-timezone-help"
+          onChange={(event) => onChange({ timezone: event.target.value })}
         >
           {hasLegacyTimezone && (
             <option value={draft.timezone}>
               {__('{{timezone}} (saved time zone)', { timezone: draft.timezone })}
             </option>
           )}
-          {catalog.items.map((timezone) => (
-            <option key={timezone} value={timezone}>
-              {timezone}
-            </option>
+          {filteredTimezones.map((timezone) => (
+            <option key={timezone} value={timezone}>{timezone}</option>
           ))}
         </select>
-        <p id="od-timezone-help" className="mt-1 text-xs text-zinc-500">
+        <p id="od-timezone-help" className="text-xs text-zinc-500">
           {isSecondaryLocale
             ? __('The time zone applies to the entire website and can only be edited in the default language.')
             : __('IANA tzdb catalog {{version}}; timestamps are still stored in UTC.', { version: catalog.version })}
         </p>
       </div>
 
-      <div>
+      <div className="max-w-3xl">
         <label htmlFor="od-date-format" className="mb-1 block text-sm font-medium text-zinc-800">
           {__('Date format')}
         </label>
@@ -106,16 +138,14 @@ export function GeneralDateTimeFields({
           id="od-date-format"
           name="date_format"
           data-testid="date-format-select"
-          className={FIELD_CLASS}
+          className={ADMIN_CONTROL_CLASS}
           value={dateFormat}
           disabled={isSecondaryLocale || saving}
-          onChange={(event) => onChange({ date_format: event.target.value as SiteDateFormat })}
           aria-describedby="od-date-format-help"
+          onChange={(event) => onChange({ date_format: event.target.value as SiteDateFormat })}
         >
           {DATE_FORMAT_OPTIONS.map((opt) => (
-            <option key={opt.value} value={opt.value}>
-              {__(opt.label)}
-            </option>
+            <option key={opt.value} value={opt.value}>{__(opt.label)}</option>
           ))}
         </select>
         <p id="od-date-format-help" className="mt-1 text-xs text-zinc-500">
@@ -125,7 +155,7 @@ export function GeneralDateTimeFields({
         </p>
       </div>
 
-      <div>
+      <div className="max-w-3xl">
         <label htmlFor="od-time-format" className="mb-1 block text-sm font-medium text-zinc-800">
           {__('Time format')}
         </label>
@@ -133,16 +163,14 @@ export function GeneralDateTimeFields({
           id="od-time-format"
           name="time_format"
           data-testid="time-format-select"
-          className={FIELD_CLASS}
+          className={ADMIN_CONTROL_CLASS}
           value={timeFormat}
           disabled={isSecondaryLocale || saving}
-          onChange={(event) => onChange({ time_format: event.target.value as SiteTimeFormat })}
           aria-describedby="od-time-format-help"
+          onChange={(event) => onChange({ time_format: event.target.value as SiteTimeFormat })}
         >
           {TIME_FORMAT_OPTIONS.map((opt) => (
-            <option key={opt.value} value={opt.value}>
-              {__(opt.label)}
-            </option>
+            <option key={opt.value} value={opt.value}>{__(opt.label)}</option>
           ))}
         </select>
         <p id="od-time-format-help" className="mt-1 text-xs text-zinc-500">
@@ -152,16 +180,13 @@ export function GeneralDateTimeFields({
         </p>
       </div>
 
-      <div
-        className="max-w-xl rounded-xl border border-zinc-200 bg-zinc-50 p-3.5 text-sm text-zinc-700"
-        data-testid="timezone-preview"
-      >
+      <AdminSubPanel className="max-w-3xl text-sm text-zinc-700" data-testid="timezone-preview">
         <h3 className="text-xs font-semibold uppercase tracking-wider text-zinc-500">
           {__('Local time examples')}
         </h3>
         <p className="mt-1.5">{__('Winter (January 15, 2026): {{time}}', { time: preview.winter })}</p>
         <p className="mt-1">{__('Summer (July 15, 2026): {{time}}', { time: preview.summer })}</p>
-      </div>
+      </AdminSubPanel>
     </>
   );
 }

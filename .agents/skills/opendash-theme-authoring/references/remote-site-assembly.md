@@ -6,7 +6,7 @@ This playbook guides remote AI agents assembling, styling, extending, QA-testing
 
 ## 1. Token & Endpoint Provisioning (`full_stack_developer`)
 
-1. Mint an Admin token using the **`full_stack_developer`** preset (either in Admin `#/users` or via CLI):
+1. Mint an Admin token using the **`full_stack_developer`** preset (either in Admin `#/settings/api` or via CLI):
    ```bash
    opendash token create --name "remote-builder" --preset full_stack_developer --expires-days 30 --json
    ```

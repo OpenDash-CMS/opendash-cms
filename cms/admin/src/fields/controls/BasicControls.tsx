@@ -1,13 +1,15 @@
 import { metadataLabel } from '../../i18n/metadata.ts';
 import React, { useId } from 'react';
-import {
-  RangeNumberControl,
-  ResponsiveDot,
-  STUDIO_INPUT_CLASS,
-  type ResponsiveDotInfo,
-} from '../../builder/StudioFieldControls.tsx';
+import { RangeNumberControl, ResponsiveDot } from '../../builder/StudioFieldControls.tsx';
 import { useI18n } from '../../i18n/index.tsx';
-import type { FieldSpec } from '../types.ts';
+import {
+  FIELD_CONTROL_GRID_CLASS,
+  fieldInputClass,
+  fieldLabelTextClass,
+  fieldTextareaClass,
+  useFieldVariant,
+} from '../fieldControlTheme.ts';
+import type { FieldSpec, ResponsiveDotInfo } from '../types.ts';
 
 function AffixWrap({
   prepend,
@@ -20,7 +22,7 @@ function AffixWrap({
 }) {
   if (!prepend && !append) return <>{children}</>;
   return (
-    <div className="flex items-stretch overflow-hidden rounded-md border border-zinc-300 bg-white focus-within:border-sky-600 focus-within:ring-1 focus-within:ring-sky-600">
+    <div className="flex items-stretch overflow-hidden rounded-md border border-zinc-300 bg-white focus-within:border-od-accent focus-within:ring-1 focus-within:ring-od-accent">
       {prepend && (
         <span className="flex items-center border-r border-zinc-200 bg-zinc-50 px-2 text-xs text-zinc-600">
           {prepend}
@@ -50,15 +52,17 @@ export function FieldLabelHeader({
   badge?: string;
 }) {
   const { __ } = useI18n();
+  const variant = useFieldVariant();
+  const labelClass = fieldLabelTextClass(variant);
   return (
     <div className="flex items-center justify-between gap-2">
       {htmlFor ? (
-        <label htmlFor={htmlFor} className="text-xs font-semibold text-zinc-800">
+        <label htmlFor={htmlFor} className={labelClass}>
           {label}
           {required && <span className="ml-0.5 text-rose-600" aria-label={__("Required")}>*</span>}
         </label>
       ) : (
-        <span className="text-xs font-semibold text-zinc-800">
+        <span className={labelClass}>
           {label}
           {required && <span className="ml-0.5 text-rose-600" aria-label={__("Required")}>*</span>}
         </span>
@@ -80,25 +84,28 @@ export function TextControl({
   onChange: (next: string) => void;
 }) {
   const id = useId();
+  const variant = useFieldVariant();
   const str = typeof value === 'string' ? value : '';
   const inputType = field.type === 'email' ? 'email' : field.type === 'url' ? 'url' : 'text';
   const maxLen = field.max_chars ?? (field.type === 'email' ? 254 : field.type === 'url' ? 2048 : 512);
 
   return (
-    <div className="space-y-1">
+    <div className={FIELD_CONTROL_GRID_CLASS}>
       <FieldLabelHeader htmlFor={id} label={metadataLabel(field, 'label', field.label)} required={field.required} />
-      <AffixWrap prepend={field.prepend} append={field.append}>
-        <input
-          id={id}
-          type={inputType}
-          value={str}
-          maxLength={maxLen}
-          placeholder={metadataLabel(field, 'placeholder', field.placeholder)}
-          disabled={disabled}
-          onChange={e => onChange(e.target.value)}
-          className={STUDIO_INPUT_CLASS}
-        />
-      </AffixWrap>
+      <div className="col-span-full">
+        <AffixWrap prepend={field.prepend} append={field.append}>
+          <input
+            id={id}
+            type={inputType}
+            value={str}
+            maxLength={maxLen}
+            placeholder={metadataLabel(field, 'placeholder', field.placeholder)}
+            disabled={disabled}
+            onChange={e => onChange(e.target.value)}
+            className={fieldInputClass(variant)}
+          />
+        </AffixWrap>
+      </div>
     </div>
   );
 }
@@ -115,13 +122,14 @@ export function TextareaControl({
   onChange: (next: string) => void;
 }) {
   const id = useId();
+  const variant = useFieldVariant();
   const str = typeof value === 'string' ? value : '';
   const rows = field.rows ?? 4;
   const maxLen = field.max_chars ?? 4000;
   const isCode = field.key === 'html' || maxLen > 65536;
 
   return (
-    <div className="space-y-1">
+    <div className={FIELD_CONTROL_GRID_CLASS}>
       <FieldLabelHeader htmlFor={id} label={metadataLabel(field, 'label', field.label)} required={field.required} />
       <textarea
         id={id}
@@ -131,7 +139,7 @@ export function TextareaControl({
         placeholder={metadataLabel(field, 'placeholder', field.placeholder)}
         disabled={disabled}
         onChange={e => onChange(e.target.value)}
-        className={`w-full rounded-md border border-zinc-300 bg-white px-2.5 py-1.5 text-xs text-zinc-900 placeholder:text-zinc-400 focus-visible:outline-2 focus-visible:outline-sky-600 disabled:bg-zinc-100 disabled:text-zinc-500${isCode ? ' font-mono' : ''}`}
+        className={`col-span-full ${fieldTextareaClass(variant, isCode)}`}
       />
     </div>
   );
@@ -151,8 +159,45 @@ export function NumberControl({
   onChange: (next: number | null) => void;
 }) {
   const id = useId();
+  const variant = useFieldVariant();
   const numVal = typeof value === 'number' && Number.isFinite(value) ? value : '';
   const badge = field.unit ? field.unit : undefined;
+  const inputNode = (
+    <AffixWrap prepend={field.prepend} append={field.append}>
+      <input
+        id={id}
+        type="number"
+        min={field.min}
+        max={field.max}
+        step={field.step ?? 'any'}
+        placeholder={metadataLabel(field, 'placeholder', field.placeholder)}
+        disabled={disabled}
+        value={numVal}
+        onChange={e => {
+          const raw = e.target.value.trim();
+          if (!raw) {
+            onChange(null);
+            return;
+          }
+          const parsed = Number(raw);
+          if (Number.isFinite(parsed)) onChange(parsed);
+        }}
+        className={fieldInputClass(variant)}
+      />
+    </AffixWrap>
+  );
+
+  if (variant === 'admin') {
+    return (
+      <div className={FIELD_CONTROL_GRID_CLASS}>
+        <div className="flex min-w-0 items-center gap-1.5">
+          <FieldLabelHeader htmlFor={id} label={metadataLabel(field, 'label', field.label)} required={field.required} badge={badge} />
+          <ResponsiveDot info={responsiveInfo} />
+        </div>
+        <div className="col-span-full">{inputNode}</div>
+      </div>
+    );
+  }
 
   return (
     <div className="flex items-center justify-between gap-2">
@@ -160,30 +205,7 @@ export function NumberControl({
         <FieldLabelHeader htmlFor={id} label={metadataLabel(field, 'label', field.label)} required={field.required} badge={badge} />
         <ResponsiveDot info={responsiveInfo} />
       </div>
-      <div className="w-24 shrink-0">
-        <AffixWrap prepend={field.prepend} append={field.append}>
-          <input
-          id={id}
-          type="number"
-          min={field.min}
-          max={field.max}
-          step={field.step ?? 'any'}
-          placeholder={metadataLabel(field, 'placeholder', field.placeholder)}
-          disabled={disabled}
-          value={numVal}
-          onChange={e => {
-            const raw = e.target.value.trim();
-            if (!raw) {
-              onChange(null);
-              return;
-            }
-            const parsed = Number(raw);
-            if (Number.isFinite(parsed)) onChange(parsed);
-          }}
-          className={STUDIO_INPUT_CLASS}
-        />
-        </AffixWrap>
-      </div>
+      <div className="w-24 shrink-0">{inputNode}</div>
     </div>
   );
 }
@@ -201,6 +223,7 @@ export function RangeControl({
   responsiveInfo?: ResponsiveDotInfo;
   onChange: (next: number | undefined) => void;
 }) {
+  const variant = useFieldVariant();
   const numVal = typeof value === 'number' && Number.isFinite(value) ? value : undefined;
   return (
     <RangeNumberControl
@@ -213,6 +236,7 @@ export function RangeControl({
       unit={field.unit}
       placeholder={metadataLabel(field, 'placeholder', field.placeholder)}
       disabled={disabled}
+      variant={variant}
       responsiveInfo={responsiveInfo}
       onChange={onChange}
     />

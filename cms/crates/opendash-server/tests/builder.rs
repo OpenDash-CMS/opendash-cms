@@ -1,3 +1,7 @@
+#[path = "builder/cloud_library_api_mcp.rs"]
+mod cloud_library_api_mcp;
+#[path = "builder/cloud_library_exporter.rs"]
+mod cloud_library_exporter;
 #[path = "builder/cloud_library_static_feed.rs"]
 mod cloud_library_static_feed;
 #[path = "builder/cloud_template_library.rs"]
@@ -32,3 +36,5 @@ mod studio_template_blocks;
 mod studio_unified_ast;
 #[path = "builder/unified_field_engine.rs"]
 mod unified_field_engine;
+#[path = "builder/v3_blocks_integration.rs"]
+mod v3_blocks_integration;

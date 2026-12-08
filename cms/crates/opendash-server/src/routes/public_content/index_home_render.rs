@@ -224,6 +224,7 @@ pub(crate) async fn render_index_home_response_for_locale(
             term: None,
             term_schema: None,
             term_summary: None,
+            active_filter_term_id: None,
             content_type: Some(&ct_value),
             archive_type: Some(content_render::ArchiveTypeSummary {
                 key: schema.key.clone(),

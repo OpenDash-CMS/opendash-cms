@@ -20,7 +20,7 @@ description: Nạp ngữ cảnh kiến trúc, hợp đồng lõi, ranh giới co
    - `cms/crates/opendash-server/src/routes/`: Chỉ thực hiện guard xác thực/CSRF (`require_session`, `require_admin`, `require_session_with_csrf`, `require_admin_with_csrf`), admission lease (`AdmittedMutation` từ `SiteCoordinator`), kiểm tra input và ánh xạ HTTP response.
    - `cms/admin/src/`: React 18 + TypeScript + Vite + Tailwind CSS v4. Mọi lời gọi `fetch` đi qua `cms/admin/src/api/client.ts`, giữ bản nháp qua `EditorDraftStore` khi gặp `401`/`412`, và giao diện tuân thủ chuẩn Style A trong [`docs/contracts/ADMIN_UI_STYLE_A.md`](../../../docs/contracts/ADMIN_UI_STYLE_A.md).
 3. **Runtime Plugin & Giao thức ABI ([`docs/contracts/PLUGIN_ABI.md`](../../../docs/contracts/PLUGIN_ABI.md)):**
-   - Chạy WebAssembly qua **Wasmi (`=2.0.0`)** & **Boa JS (`=0.22.0`)** (`manifest_schema: 1..=4`, `77` migrations `0001`–`0080` trong `opendash-migrations/`) trong tiến trình worker cô lập (`--plugin-worker`), giới hạn fuel, bộ nhớ 16 MiB, deadline 5s, DNS-pinned HTTP egress và `StagedCommitGuard`.
+   - Chạy WebAssembly qua **Wasmi (`=2.0.0`)** & **Boa JS (`=0.22.0`)** (`manifest_schema: 1..=4`, `78` migrations `0001`–`0081` trong `opendash-migrations/`) trong tiến trình worker cô lập (`--plugin-worker`), giới hạn fuel, bộ nhớ 16 MiB, deadline 5s, DNS-pinned HTTP egress và `StagedCommitGuard`.
 
 ## 2. Danh sách `GoldfishContext` theo Phạm vi cho `/egm-review`
 

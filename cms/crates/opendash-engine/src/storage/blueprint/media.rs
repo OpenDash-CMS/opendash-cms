@@ -12,6 +12,7 @@ use sqlx::SqlitePool;
 use super::{BlueprintApplyError, BlueprintApplyOptions, preflight::MediaMetadataPatch};
 
 const MAX_BLUEPRINT_DECODED_BYTES: usize = 16 * 1024 * 1024;
+const MAX_BLUEPRINT_FILE_DECODED_BYTES: usize = 48 * 1024 * 1024;
 
 #[derive(Debug, Default)]
 pub(super) struct IngestedBlueprintMedia {
@@ -146,10 +147,38 @@ pub(super) async fn preflight_and_ingest_media(
             .map(|p| p.join("uploads"))
             .unwrap_or_else(|| PathBuf::from("uploads"))
     });
-    let store = crate::media::MediaStore::new(uploads_root);
+    let store = crate::media::MediaStore::new(uploads_root.clone());
 
     let mut out = IngestedBlueprintMedia::default();
+    let loop_res = ingest_media_items(
+        db,
+        canon_root.as_deref(),
+        &store,
+        blueprint,
+        dry_run,
+        &mut out,
+    )
+    .await;
+    if let Err(err) = loop_res {
+        if !dry_run && !out.created_ids.is_empty() {
+            cleanup_unreferenced_media(db, uploads_root, &out.created_ids).await;
+        }
+        return Err(err);
+    }
+
+    Ok(out)
+}
+
+async fn ingest_media_items(
+    db: &SqlitePool,
+    canon_root: Option<&Path>,
+    store: &crate::media::MediaStore,
+    blueprint: &SiteBlueprintV1,
+    dry_run: bool,
+    out: &mut IngestedBlueprintMedia,
+) -> Result<(), BlueprintApplyError> {
     let mut cumulative_decoded_bytes = 0usize;
+    let mut cumulative_file_bytes = 0usize;
     for (idx, item) in blueprint.media.iter().enumerate() {
         if let Some(mid) = item.media_id.as_deref() {
             let trimmed_id = mid.trim();
@@ -178,7 +207,7 @@ pub(super) async fn preflight_and_ingest_media(
         }
 
         let decoded = if let Some(rel) = item.file.as_deref() {
-            let Some(root_dir) = canon_root.as_deref() else {
+            let Some(root_dir) = canon_root else {
                 return Err(val_err(
                     format!("media[{idx}].file"),
                     "media[].file is only permitted via offline CLI seed / --assets-dir.",
@@ -194,6 +223,15 @@ pub(super) async fn preflight_and_ingest_media(
             let raw_bytes = tokio::fs::read(&canon_file)
                 .await
                 .map_err(|_| val_err(format!("media[{idx}].file"), "Failed reading media file."))?;
+            cumulative_file_bytes = cumulative_file_bytes
+                .checked_add(raw_bytes.len())
+                .filter(|total| *total <= MAX_BLUEPRINT_FILE_DECODED_BYTES)
+                .ok_or_else(|| {
+                    val_err(
+                        format!("media[{idx}].file"),
+                        "Total decoded blueprint media files exceed 48 MiB per request.",
+                    )
+                })?;
             let _slot = crate::media::acquire_decode_slot()
                 .await
                 .map_err(|e| BlueprintApplyError::Internal(e.1.to_string()))?;
@@ -284,7 +322,7 @@ pub(super) async fn preflight_and_ingest_media(
 
         let saved = crate::storage::media::allocate_or_save_with_variants(
             db,
-            &store,
+            store,
             &template,
             &stage_dir,
             Some(&decoded),
@@ -303,7 +341,7 @@ pub(super) async fn preflight_and_ingest_media(
         out.media_map.insert(item.key.clone(), asset.id);
     }
 
-    Ok(out)
+    Ok(())
 }
 
 pub(super) async fn cleanup_unreferenced_media(

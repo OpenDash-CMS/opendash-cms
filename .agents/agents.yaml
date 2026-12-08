@@ -1,7 +1,7 @@
 # Owner Directive 2026-11-27: Ngừng giao task/Slice cho Harbor & Forge.
 # Mọi tính năng mới chạy trên Feature Worktree cô lập (nhánh `feat/<slug>`) trực tiếp với Owner.
 version: 2
-repository: https://github.com/thientran2359/opendash-cms.git
+repository: https://github.com/OpenDash-CMS/opendash-cms.git
 task_ledger: docs/designs/SITEMAP.md
 agents:
   atlas:

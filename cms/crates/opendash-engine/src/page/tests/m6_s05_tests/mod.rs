@@ -39,8 +39,12 @@ pub(super) fn doc_in_section(
     }
 }
 
+mod equal_height_layout_test;
+mod row_grid12_responsive_test;
 mod suite_01;
 mod suite_02;
 mod suite_03;
 mod suite_04;
 mod v2_blocks_test;
+mod v3_blocks_test;
+mod v3_entry_field_test;

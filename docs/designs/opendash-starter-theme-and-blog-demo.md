@@ -8,11 +8,11 @@
 - **Owner request:** Analyze the four supplied Stitch screens and draft a Starter Theme with a blog demo and tests that remain useful for future CMS features.
 - **Approved By:** Owner
 - **Approval Evidence:** Owner chat confirmation on 2026-11-30: “mình thấy oke rồi”; same message directs retirement of the old demo and inspection of the main live preview before implementation. Direction is approved; the requested documentation/audit happens first. Merge retains its separate final gate under [the seven-step workflow](../../AGENTS.md).
-- **Goldfish Review:** Initial scoped fresh-context implementation-readiness/design review + bounded fix confirmation, 2026-11-30, baseline `fc4ac133`; 2 Major + 1 Nit resolved. [Initial report](../research/2026-11-30-opendash-starter-spec-review.md). Retirement/live-main addendum received scoped confirmation in the [audit report](../research/2026-11-30-demo-retirement-and-live-main-audit.md).
+- **Goldfish Review:** Initial scoped fresh-context implementation-readiness/design review + bounded fix confirmation, 2026-11-30, baseline `fc4ac133`; 2 Major + 1 Nit resolved. Initial report *(lịch sử trong Git)*. Retirement/live-main addendum received scoped confirmation in the audit report *(lịch sử trong Git)*.
 - **Verification:** [Executed feature acceptance](../verification/opendash-starter-theme-and-blog-demo.md); Owner approved merge on 2026-11-30; merged in [PR #645](https://github.com/thientran2359/opendash-cms/pull/645) at `8d076ac04e5d3c5a1ff8c5752f55eff4555ed27b`.
 - **Feature lane after approval:** `feat/opendash-starter-theme-and-blog-demo`, one feature worktree and one PR.
 - **SQL migrations:** None reserved or required. No new dependency, API endpoint, core field type, plugin ABI or schema change.
-- **Design source:** [Stitch project](https://stitch.google.com/projects/15442330291275010182?pli=1) and [four-screen analysis with export hashes](../research/2026-11-30-opendash-starter-stitch-analysis.md).
+- **Design source:** [Stitch project](https://stitch.google.com/projects/15442330291275010182?pli=1) and four-screen analysis with export hashes *(lịch sử trong Git)*.
 
 ## Overview
 
@@ -127,7 +127,7 @@ No SQLite access in runner or theme; all mutations use existing authenticated AP
 
 ### Design fidelity and responsive behavior
 
-Use the measured tokens in the [analysis](../research/2026-11-30-opendash-starter-stitch-analysis.md). Map primary/surface/ink/muted/accent to validated `design_tokens`; keep the finer surface/border/spacing scale in package CSS. Offer public color options rather than arbitrary CSS input. Package Vietnamese-capable WOFF2 fonts with provenance and redistribution terms; if those cannot be established, use a documented system-font fallback and record the visual deviation before acceptance.
+Use the measured tokens in the analysis *(lịch sử trong Git)*. Map primary/surface/ink/muted/accent to validated `design_tokens`; keep the finer surface/border/spacing scale in package CSS. Offer public color options rather than arbitrary CSS input. Package Vietnamese-capable WOFF2 fonts with provenance and redistribution terms; if those cannot be established, use a documented system-font fallback and record the visual deviation before acceptance.
 
 - Header: 64px, brand from site identity/options, primary navigation from core menus, search trigger, appearance button and an optional editorial avatar linked to the intro page. The avatar is not a login indicator.
 - Desktop (`>=1024px`): 1140px maximum container; three-column cards; two-column featured block; article layout has a readable main column (target 65–75 characters) and right TOC.

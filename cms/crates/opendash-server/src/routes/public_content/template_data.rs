@@ -19,6 +19,8 @@ pub(super) struct OwnedPublicTemplateData {
     pub(super) adjacent_entries_same_taxonomy: Option<content_render::AdjacentEntriesView>,
     pub(super) related_entries: Vec<content_render::EntryView>,
     pub(super) archive_entries: Vec<content_render::EntryView>,
+    pub(super) archive_taxonomy_filters: Vec<content_render::ArchiveTaxonomyFilterBar>,
+    pub(super) active_term_id: Option<i64>,
     pub(super) content_type: Option<content_render::ArchiveTypeSummary>,
     pub(super) term: Option<content_render::TermRenderSummary>,
     pub(super) query_bridge: Option<std::sync::Arc<dyn crate::template_sec::TemplateQueryExecutor>>,
@@ -45,6 +47,8 @@ impl OwnedPublicTemplateData {
             adjacent_entries_same_taxonomy: self.adjacent_entries_same_taxonomy.as_ref(),
             related_entries: &self.related_entries,
             archive_entries: &self.archive_entries,
+            archive_taxonomy_filters: &self.archive_taxonomy_filters,
+            active_term_id: self.active_term_id,
             content_type: self.content_type.as_ref(),
             term: self.term.as_ref(),
             is_preview: false,
@@ -115,6 +119,7 @@ pub(super) struct BuildPublicTemplateDataInput<'a> {
     pub(super) entries: &'a [content_render::EntryView],
     pub(super) content_type: Option<content_render::ArchiveTypeSummary>,
     pub(super) term: Option<content_render::TermRenderSummary>,
+    pub(super) active_filter_term_id: Option<i64>,
     pub(super) menus_by_slot: BTreeMap<String, crate::storage::menu::MenuViewModel>,
     pub(super) inspection: &'a overrides::PublicSurfaceInspection,
     pub(super) related_entries: Vec<content_render::EntryView>,
@@ -225,6 +230,38 @@ pub(super) async fn build_public_template_data(
     }
     let query_bridge: Arc<dyn crate::template_sec::TemplateQueryExecutor> = query_bridge;
 
+    let active_term_id = input
+        .term
+        .as_ref()
+        .map(|t| t.id)
+        .or(input.active_filter_term_id);
+    let archive_taxonomy_filters = if input.inspection.archive_filter_requests.is_empty() {
+        Vec::new()
+    } else {
+        let ct_for_filters = if input.route_kind == "home" && input.entry.is_some() {
+            None
+        } else {
+            input.content_type.as_ref().map(|c| c.key.as_str())
+        };
+        let term_kind = input.term.as_ref().map(|t| t.kind.as_str());
+        let fctx = public_content::ArchiveFilterQueryContext {
+            locale: input.resolved_locale,
+            is_preview: false,
+            route_kind: input.route_kind,
+            content_type_key: ct_for_filters,
+            term_kind,
+            active_term_id,
+            home_url: &locale.home_url,
+        };
+        let mut conn = db.acquire().await?;
+        public_content::resolve_archive_taxonomy_filters_in_conn(
+            &mut conn,
+            &fctx,
+            &input.inspection.archive_filter_requests,
+        )
+        .await?
+    };
+
     Ok(OwnedPublicTemplateData {
         site_logo,
         locale,
@@ -240,6 +277,8 @@ pub(super) async fn build_public_template_data(
         adjacent_entries_same_taxonomy,
         related_entries: input.related_entries,
         archive_entries: input.entries.to_vec(),
+        archive_taxonomy_filters,
+        active_term_id,
         content_type: input.content_type,
         term: input.term,
         query_bridge: Some(query_bridge),

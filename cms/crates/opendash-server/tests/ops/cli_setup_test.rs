@@ -439,3 +439,90 @@ fn serve_banner_check_migration_and_db_compat_roundtrip() {
         String::from_utf8_lossy(&ok_res.stdout)
     );
 }
+
+#[test]
+fn init_lang_and_title_flags_persist_without_db_and_dry_run_skips_disk_db() {
+    let base = TempDirGuard::new("lang-title-dry-run");
+    let site_a = base.path().join("site-a");
+    let init_a = Command::new(opendash_bin())
+        .args(["init"])
+        .arg(&site_a)
+        .args(["--port", "18921", "--lang", "en", "--title", "My Studio"])
+        .output()
+        .expect("init --lang --title");
+    assert!(
+        init_a.status.success(),
+        "{}",
+        String::from_utf8_lossy(&init_a.stderr)
+    );
+    assert!(!site_a.join("database/opendash.sqlite").exists());
+
+    let cfg_a: Value =
+        serde_json::from_slice(&fs::read(site_a.join("config/site.json")).unwrap()).unwrap();
+    assert_eq!(cfg_a["bootstrap_content_language"], json!("en"));
+    assert_eq!(cfg_a["bootstrap_site_title"], json!("My Studio"));
+
+    let site_b = base.path().join("site-b");
+    let init_b = Command::new(opendash_bin())
+        .args(["init"])
+        .arg(&site_b)
+        .args(["--lang=en-US", "--title=Equiv Studio"])
+        .output()
+        .expect("init --lang= --title=");
+    assert!(
+        init_b.status.success(),
+        "{}",
+        String::from_utf8_lossy(&init_b.stderr)
+    );
+    let cfg_b: Value =
+        serde_json::from_slice(&fs::read(site_b.join("config/site.json")).unwrap()).unwrap();
+    assert_eq!(cfg_b["bootstrap_content_language"], json!("en-US"));
+    assert_eq!(cfg_b["bootstrap_site_title"], json!("Equiv Studio"));
+
+    for bad_args in [
+        vec!["--lang", "posts"],
+        vec!["--lang", "multilingual"],
+        vec!["--title", "Bad\nTitle"],
+    ] {
+        let bad_dir = base.path().join("bad-site");
+        let _ = fs::remove_dir_all(&bad_dir);
+        let out = Command::new(opendash_bin())
+            .args(["init"])
+            .arg(&bad_dir)
+            .args(&bad_args)
+            .output()
+            .expect("invalid init flag");
+        assert!(!out.status.success(), "expected failure for {bad_args:?}");
+        assert!(!bad_dir.join("config/site.json").exists());
+    }
+
+    let dry_bp = base.path().join("dry-blueprint.json");
+    fs::write(
+        &dry_bp,
+        serde_json::to_vec(&json!({
+            "blueprint_version": 1,
+            "site": { "title": "Dry Run Clinic", "content_language": "en", "cms_locale": "en" },
+            "entries": [{ "content_type": "page", "slug": "home", "title": "Home", "status": "published" }],
+            "menus": [{ "key": "primary", "title": "Main", "items": [{ "label": "Home", "url": "/" }] }],
+            "reading": { "home_page_slug": "home" }
+        })).unwrap(),
+    ).unwrap();
+    let dry_out = Command::new(opendash_bin())
+        .args(["--site"])
+        .arg(&site_a)
+        .args(["blueprint", "apply"])
+        .arg(&dry_bp)
+        .arg("--dry-run")
+        .env_remove("OPENDASH_SITE_ROOT")
+        .output()
+        .expect("dry-run blueprint apply");
+    assert!(
+        dry_out.status.success(),
+        "{}",
+        String::from_utf8_lossy(&dry_out.stderr)
+    );
+    let report: Value = serde_json::from_slice(&dry_out.stdout).expect("dry-run json");
+    assert_eq!(report["dry_run"], json!(true));
+    assert_eq!(report["ok"], json!(true));
+    assert!(!site_a.join("database/opendash.sqlite").exists());
+}

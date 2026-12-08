@@ -208,6 +208,9 @@ GROUPS: tuple[GroupSpec, ...] = (
             "updates::",
             "storage::updates",
             "routes::updates",
+            "hub::",
+            "storage::hub",
+            "routes::hub",
         ),
     ),
     GroupSpec(
@@ -280,9 +283,6 @@ def classify_changed_file(rel: str) -> tuple[set[str], set[str], bool, bool]:
     if path.startswith("cms/examples/themes/opendash-starter-theme/"):
         return {"theme", "ops"}, set(), False, False
 
-    if path.startswith("cms/examples/themes/opendashcms-theme/"):
-        return {"theme", "ops"}, set(), False, False
-
     if path.startswith("cms/examples/themes/opendash-storefront-theme/"):
         return {"commerce", "theme", "ops"}, set(), False, False
 
@@ -300,12 +300,6 @@ def classify_changed_file(rel: str) -> tuple[set[str], set[str], bool, bool]:
 
     if path.startswith("cms/scripts/"):
         return set(), set(), False, False
-
-    if path.startswith("cms/fixtures/starter-blog/"):
-        return {"theme"}, set(), False, False
-
-    if path.startswith("cms/fixtures/opendashcms-site/"):
-        return {"theme"}, set(), False, False
 
     if path.startswith("cms/fixtures/storefront-demo/"):
         return {"commerce", "theme", "ops"}, set(), False, False
@@ -352,9 +346,6 @@ def classify_changed_file(rel: str) -> tuple[set[str], set[str], bool, bool]:
         if sub_ts == "lib.rs":
             return {"theme", "builder", "content"}, set(), False, False
         return set(ALL_GROUP_NAMES), set(), True, False
-
-    if path.startswith("cms/cloud-library/"):
-        return {"builder", "theme"}, set(), False, False
 
     if path.startswith("cms/crates/opendash-plugin-sdk/") or path.startswith("cms/sdk/"):
         return {"plugin"}, set(), False, False
@@ -453,7 +444,7 @@ def classify_changed_file(rel: str) -> tuple[set[str], set[str], bool, bool]:
             (("builder", "pattern", "section", "block"), "builder"),
             (("i18n", "multilingual", "locale"), "i18n"),
             (("permalink", "redirect", "404", "seo", "menu", "media", "responsive", "variant", "contact", "smtp", "option", "setting", "acf_content_structure"), "site-media-seo"),
-            (("backup", "operation", "maintenance", "restore", "job", "replace"), "ops"),
+            (("backup", "operation", "maintenance", "restore", "job", "replace", "hub"), "ops"),
             (("commerce", "product", "order", "cart", "shipping", "discount"), "commerce"),
         )
         matched_any = False
@@ -678,6 +669,7 @@ def classify_changed_file(rel: str) -> tuple[set[str], set[str], bool, bool]:
             ("cli_setup/", {"ops"}),
             ("mcp/", {"ops"}),
             ("package_fs/", {"ops", "theme", "plugin"}),
+            ("storage/patterns/", {"builder"}),
             ("storage_migration/", {"ops"}),
             ("theme/", {"theme"}),
             ("template_sec/", {"theme", "builder"}),
@@ -688,6 +680,9 @@ def classify_changed_file(rel: str) -> tuple[set[str], set[str], bool, bool]:
             ("storage/blueprint/", {"ops", "theme", "content", "site-media-seo"}),
             ("storage/contact_export", {"site-media-seo"}),
             ("storage/package_installations/", {"ops"}),
+            ("hub/", {"ops"}),
+            ("storage/hub/", {"ops"}),
+            ("routes/hub/", {"ops"}),
             ("storage/plugin_db/", {"plugin", "ops"}),
             ("storage/restore/", {"ops", "site-media-seo"}),
             ("storage/storage_layout", {"ops"}),
@@ -1384,13 +1379,10 @@ class RunTestsSelfTest(unittest.TestCase):
         self.assertTrue(plan.admin_only_note)
         self.assertEqual(build_cargo_commands(plan, release=False), [])
 
-    def test_standalone_starter_theme_and_fixture_are_mapped(self) -> None:
+    def test_standalone_starter_theme_is_mapped(self) -> None:
         all_tests = discover_integration_tests()
         for path, expected in [
             ("cms/examples/themes/opendash-starter-theme/index.html", ("theme", "ops")),
-            ("cms/fixtures/starter-blog/content.json", ("theme",)),
-            ("cms/examples/themes/opendashcms-theme/index.html", ("theme", "ops")),
-            ("cms/fixtures/opendashcms-site/manifest.json", ("theme",)),
             ("cms/examples/themes/opendash-storefront-theme/index.html", ("theme", "ops", "commerce")),
             ("cms/fixtures/storefront-demo/blueprint.json", ("theme", "ops", "commerce")),
         ]:
@@ -1737,7 +1729,7 @@ class RunTestsSelfTest(unittest.TestCase):
     def test_commerce_paths_route_to_commerce_group(self) -> None:
         all_tests = discover_integration_tests()
         for path in (
-            "cms/migrations/0081_commerce_core.sql",
+            "cms/migrations/0082_commerce_core.sql",
             "cms/crates/opendash-core/src/commerce/pricing.rs",
             "cms/crates/opendash-engine/src/storage/commerce/checkout.rs",
             "cms/crates/opendash-server/src/routes/commerce/public_checkout.rs",
@@ -1776,7 +1768,6 @@ class RunTestsSelfTest(unittest.TestCase):
             ("cms/crates/opendash-embedded-assets/build.rs", {"i18n", "ops"}),
             ("cms/crates/opendash-core/src/cloud_library/mod.rs", {"builder", "theme", "site-media-seo"}),
             ("cms/crates/opendash-server/src/routes/cloud_library/import.rs", {"builder", "theme", "site-media-seo"}),
-            ("cms/cloud-library/categories.json", {"builder", "theme"}),
             ("cms/l10n/opendash.pot", {"i18n", "ops"}),
         )
         for path, expected_groups in targeted_cases:

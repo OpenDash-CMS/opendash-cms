@@ -24,6 +24,13 @@
       "max_chars": 80
     },
     {
+      "type": "text",
+      "key": "select_placeholder",
+      "label": "Default Select Placeholder",
+      "max_chars": 80,
+      "default": ""
+    },
+    {
       "type": "select",
       "key": "style",
       "label": "Display Style",

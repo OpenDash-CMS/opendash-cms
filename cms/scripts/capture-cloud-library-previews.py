@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Captures real OpenDash CMS desktop & mobile .webp previews for cms/cloud-library/."""
+"""Captures real OpenDash CMS desktop & mobile .webp previews for a CloudLibraryV1 source directory."""
 
 from __future__ import annotations
 
@@ -39,17 +39,20 @@ body {
 """
 
 PNG_TO_WEBP_JS = r"""
-({ b64, width, height }) => new Promise((resolve, reject) => {
+({ b64, width, maxSrcHeight, quality }) => new Promise((resolve, reject) => {
   const img = new Image();
   img.onload = () => {
+    const sw = img.naturalWidth;
+    const sh = Math.min(img.naturalHeight, maxSrcHeight || img.naturalHeight);
+    const dh = Math.max(1, Math.round(sh * (width / sw)));
     const c = document.createElement('canvas');
     c.width = width;
-    c.height = height;
+    c.height = dh;
     const ctx = c.getContext('2d');
     ctx.imageSmoothingEnabled = true;
     ctx.imageSmoothingQuality = 'high';
-    ctx.drawImage(img, 0, 0, width, height);
-    resolve(c.toDataURL('image/webp', 0.84));
+    ctx.drawImage(img, 0, 0, sw, sh, 0, 0, width, dh);
+    resolve(c.toDataURL('image/webp', quality ?? 0.84));
   };
   img.onerror = () => reject(new Error('Failed to decode PNG screenshot'));
   img.src = 'data:image/png;base64,' + b64;
@@ -57,9 +60,12 @@ PNG_TO_WEBP_JS = r"""
 """
 
 
-def encode_webp(conv_page, png_bytes: bytes, width: int, height: int) -> bytes:
+def encode_webp(conv_page, png_bytes: bytes, width: int, max_src_height: int, quality: float) -> bytes:
     b64 = base64.b64encode(png_bytes).decode("ascii")
-    data_url = conv_page.evaluate(PNG_TO_WEBP_JS, {"b64": b64, "width": width, "height": height})
+    data_url = conv_page.evaluate(
+        PNG_TO_WEBP_JS,
+        {"b64": b64, "width": width, "maxSrcHeight": max_src_height, "quality": quality},
+    )
     prefix = "data:image/webp;base64,"
     assert data_url.startswith(prefix), "Unexpected WebP conversion output"
     raw = base64.b64decode(data_url[len(prefix):])
@@ -83,7 +89,7 @@ def launch_cms(binary: pathlib.Path, site_root: pathlib.Path, port: int, log_pat
         log_file.close()
 
 
-def prepare_render(page, target_h: int, frame_short: bool) -> None:
+def prepare_render(page, frame_short: bool) -> None:
     page.add_style_tag(content=CAPTURE_CSS)
     page.evaluate(
         """() => {
@@ -101,17 +107,17 @@ def prepare_render(page, target_h: int, frame_short: bool) -> None:
     page.evaluate("() => document.fonts.ready")
     if frame_short:
         page.evaluate(
-            f"""() => {{
+            """() => {
                 const main = document.querySelector('main') || document.body;
-                if (main.scrollHeight < {target_h - 80}) {{
-                    document.documentElement.style.minHeight = '{target_h}px';
-                    document.body.style.minHeight = '{target_h}px';
+                if (main.scrollHeight < 360) {
+                    document.documentElement.style.minHeight = '420px';
+                    document.body.style.minHeight = '420px';
                     document.body.style.display = 'flex';
                     document.body.style.flexDirection = 'column';
                     document.body.style.justifyContent = 'center';
                     document.body.style.background = '#f8fafc';
-                }}
-            }}"""
+                }
+            }"""
         )
 
 
@@ -175,7 +181,7 @@ def capture_previews(binary: pathlib.Path, source_dir: pathlib.Path, only_slugs:
                         "POST",
                         base,
                         "/api/admin/cloud-library/import",
-                        {"slug": slug, "mode": "create_draft_page"},
+                        {"slug": slug, "mode": "create_draft_page", "page_layout_key": "canvas"},
                         csrf,
                         expected=201,
                     )
@@ -192,21 +198,23 @@ def capture_previews(binary: pathlib.Path, source_dir: pathlib.Path, only_slugs:
                         {"If-Match": f'"v{entry["version"]}"'},
                     )
 
-                    # Desktop preview (1280x800 -> 800x500 WebP)
+                    # Desktop preview (full-page 1280w@1.5x -> 800w WebP)
                     resp = desk_page.goto(f"{base}/{entry_slug}", wait_until="networkidle")
                     assert resp is not None and resp.status == 200, (slug, resp.status if resp else None)
-                    prepare_render(desk_page, 800, frame_short=(kind == "section"))
-                    desk_png = desk_page.screenshot(clip={"x": 0, "y": 0, "width": 1280, "height": 800}, type="png")
-                    desk_webp = encode_webp(conv_page, desk_png, 800, 500)
+                    prepare_render(desk_page, frame_short=(kind == "section"))
+                    desk_png = desk_page.screenshot(full_page=True, type="png")
+                    desk_max_src_h = 8400 if kind == "page" else 4200
+                    desk_webp = encode_webp(conv_page, desk_png, 800, desk_max_src_h, 0.82)
                     desk_path = previews_dir / f"{slug}.webp"
                     desk_path.write_bytes(desk_webp)
 
-                    # Mobile preview (390x620 -> 390x620 WebP)
+                    # Mobile preview (full-page 390w@2x -> 390w WebP)
                     mresp = mob_page.goto(f"{base}/{entry_slug}", wait_until="networkidle")
                     assert mresp is not None and mresp.status == 200, (slug, mresp.status if mresp else None)
-                    prepare_render(mob_page, 620, frame_short=(kind == "section"))
-                    mob_png = mob_page.screenshot(clip={"x": 0, "y": 0, "width": 390, "height": 620}, type="png")
-                    mob_webp = encode_webp(conv_page, mob_png, 390, 620)
+                    prepare_render(mob_page, frame_short=(kind == "section"))
+                    mob_png = mob_page.screenshot(full_page=True, type="png")
+                    mob_max_src_h = 14000 if kind == "page" else 6400
+                    mob_webp = encode_webp(conv_page, mob_png, 390, mob_max_src_h, 0.80)
                     mob_path = previews_dir / f"{slug}-mobile.webp"
                     mob_path.write_bytes(mob_webp)
 
@@ -227,7 +235,7 @@ def capture_previews(binary: pathlib.Path, source_dir: pathlib.Path, only_slugs:
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--binary", type=pathlib.Path, default=DEFAULT_BINARY)
-    parser.add_argument("--source-dir", type=pathlib.Path, default=DEFAULT_SRC)
+    parser.add_argument("--source-dir", type=pathlib.Path, required=True, help="Path to CloudLibraryV1 source directory (e.g. ../opendash-templates).")
     parser.add_argument("--slug", type=str, default=None, help="Optional comma-separated subset of slugs.")
     args = parser.parse_args()
     only = {s.strip() for s in args.slug.split(",") if s.strip()} if args.slug else None

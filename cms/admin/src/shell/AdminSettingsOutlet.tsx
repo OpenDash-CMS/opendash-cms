@@ -7,6 +7,7 @@ import { PermalinkSettingsPage } from '../features/settings/PermalinkSettingsPag
 import { ReadingSettingsPanel } from '../features/settings/ReadingSettingsPanel.tsx';
 import { SeoPanel } from '../features/seo/SeoPanel.tsx';
 import { SmtpSettingsPanel } from '../features/contact/SmtpSettingsPanel.tsx';
+import { ApiMcpSettingsPage } from '../features/settings/ApiMcpSettingsPage.tsx';
 import { CommerceSettingsPage } from '../features/commerce/CommerceSettingsPage.tsx';
 import type { AuthUser } from '../types.ts';
 
@@ -108,6 +109,14 @@ export const AdminSettingsOutlet: React.FC<AdminSettingsOutletProps> = ({
         onDirtyChange={onSettingsDirty}
         csrfToken={csrfToken}
         onApiError={(error) => onApiError(error, __("Email settings failed."))}
+      />
+    );
+  }
+  if (sub === 'api') {
+    return (
+      <ApiMcpSettingsPage
+        csrfToken={csrfToken}
+        onApiError={onApiError}
       />
     );
   }

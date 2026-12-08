@@ -30,6 +30,8 @@ mod sitemap;
 mod sitemap_privacy_ingress;
 #[path = "site_media_seo/smtp_notifications.rs"]
 mod smtp_notifications;
+#[path = "site_media_seo/studio_route.rs"]
+mod studio_route;
 #[path = "site_media_seo/video_delivery.rs"]
 mod video_delivery;
 #[path = "site_media_seo/video_upload.rs"]

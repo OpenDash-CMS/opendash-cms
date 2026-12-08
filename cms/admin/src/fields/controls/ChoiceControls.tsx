@@ -3,14 +3,21 @@ import React, { useEffect, useId, useState } from 'react';
 import {
   ResponsiveDot,
   SegmentedButtonsControl,
-  STUDIO_INPUT_CLASS,
   ToggleSwitchControl,
-  type ResponsiveDotInfo,
 } from '../../builder/StudioFieldControls.tsx';
+import { AdminButton } from '../../components/AdminPrimitives.tsx';
 import { useI18n } from '../../i18n/index.tsx';
+import {
+  FIELD_CONTROL_GRID_CLASS,
+  fieldCheckboxClass,
+  fieldChoiceChipClass,
+  fieldInputClass,
+  fieldRadioClass,
+  useFieldVariant,
+} from '../fieldControlTheme.ts';
 import { CORE_ICON_MAP } from '../icons.ts';
 import { fetchOptionsSource } from '../optionsSource.ts';
-import type { DynamicSelectOption, FieldSpec, SelectOption } from '../types.ts';
+import type { DynamicSelectOption, FieldSpec, ResponsiveDotInfo, SelectOption } from '../types.ts';
 import { FieldLabelHeader } from './BasicControls.tsx';
 
 export const SelectControl: React.FC<{
@@ -65,6 +72,7 @@ const StaticSelectControl: React.FC<{
 }> = ({ field, value, disabled = false, responsiveInfo, onChange }) => {
   const { __ } = useI18n();
   const id = useId();
+  const variant = useFieldVariant();
   const options = field.options ?? [];
 
   if (field.multiple) {
@@ -80,9 +88,9 @@ const StaticSelectControl: React.FC<{
       }
     };
     return (
-      <div className="space-y-1.5" data-testid={`field-select-multi-${field.key}`}>
+      <div className={FIELD_CONTROL_GRID_CLASS} data-testid={`field-select-multi-${field.key}`}>
         <FieldLabelHeader label={metadataLabel(field, 'label', field.label)} required={field.required} />
-        <div className="flex flex-wrap gap-1.5">
+        <div className="col-span-full flex flex-wrap gap-1.5">
           {options.map(opt => {
             const active = selectedSet.has(opt.value);
             return (
@@ -92,12 +100,7 @@ const StaticSelectControl: React.FC<{
                 disabled={disabled}
                 aria-pressed={active}
                 onClick={() => toggle(opt.value)}
-                className={
-                  'rounded-md border px-2.5 py-1 text-xs font-medium transition-colors disabled:opacity-45 ' +
-                  (active
-                    ? 'border-sky-600 bg-sky-50 text-sky-800'
-                    : 'border-zinc-200 bg-white text-zinc-700 hover:bg-zinc-50')
-                }
+                className={`${fieldChoiceChipClass(variant, active)} focus-visible:outline-2 focus-visible:outline-od-accent disabled:opacity-45`}
               >
                 {metadataLabel(opt, 'label', opt.label)}
               </button>
@@ -119,6 +122,7 @@ const StaticSelectControl: React.FC<{
         value={strVal}
         options={options}
         disabled={disabled}
+        variant={variant}
         responsiveInfo={responsiveInfo}
         onChange={val => onChange(val)}
       />
@@ -126,8 +130,8 @@ const StaticSelectControl: React.FC<{
   }
 
   return (
-    <div className="space-y-1">
-      <div className="flex items-center justify-between gap-2">
+    <div className={FIELD_CONTROL_GRID_CLASS}>
+      <div className="flex min-w-0 items-center gap-1.5">
         <FieldLabelHeader htmlFor={id} label={metadataLabel(field, 'label', field.label)} required={field.required} />
         <ResponsiveDot info={responsiveInfo} />
       </div>
@@ -136,7 +140,7 @@ const StaticSelectControl: React.FC<{
         disabled={disabled}
         value={strVal}
         onChange={e => onChange(e.target.value)}
-        className={STUDIO_INPUT_CLASS}
+        className={`col-span-full ${fieldInputClass(variant)}`}
       >
         {(field.allow_null || !strVal) && (
           <option value="">{__("— Select —")}</option>
@@ -162,6 +166,7 @@ export const DynamicSelectControl: React.FC<{
 }> = ({ field, value, contextTypeKey, locale, disabled = false, onChange, onApiError }) => {
   const { __ } = useI18n();
   const id = useId();
+  const variant = useFieldVariant();
   const source = field.options_source;
   const [items, setItems] = useState<DynamicSelectOption[]>([]);
   const [loading, setLoading] = useState(false);
@@ -207,36 +212,37 @@ export const DynamicSelectControl: React.FC<{
       }
     };
     return (
-      <div className="space-y-1.5">
+      <div className={FIELD_CONTROL_GRID_CLASS}>
         <FieldLabelHeader label={metadataLabel(field, 'label', field.label)} required={field.required} />
-        {failed ? <button type="button" onClick={() => setAttempt(value => value + 1)}>{__("Could not load options. Retry")}</button> : loading ? (
-          <p className="text-xs text-zinc-500">{__("Loading…")}</p>
-        ) : items.length === 0 ? (
-          <p className="text-xs italic text-zinc-400">{__("No available items in this source.")}</p>
-        ) : (
-          <div className="flex flex-wrap gap-1.5">
-            {items.map(opt => {
-              const active = selectedSet.has(opt.value);
-              return (
-                <button
-                  key={opt.value}
-                  type="button"
-                  disabled={disabled}
-                  aria-pressed={active}
-                  onClick={() => toggle(opt.value)}
-                  className={
-                    'rounded-md border px-2.5 py-1 text-xs font-medium transition-colors disabled:opacity-45 ' +
-                    (active
-                      ? 'border-sky-600 bg-sky-50 text-sky-800'
-                      : 'border-zinc-200 bg-white text-zinc-700 hover:bg-zinc-50')
-                  }
-                >
-                  {metadataLabel(opt, 'label', opt.label)}
-                </button>
-              );
-            })}
-          </div>
-        )}
+        <div className="col-span-full">
+          {failed ? (
+            <AdminButton size="sm" variant="secondary" onClick={() => setAttempt(v => v + 1)}>
+              {__("Could not load options. Retry")}
+            </AdminButton>
+          ) : loading ? (
+            <p className="text-xs text-zinc-500">{__("Loading…")}</p>
+          ) : items.length === 0 ? (
+            <p className="text-xs italic text-zinc-400">{__("No available items in this source.")}</p>
+          ) : (
+            <div className="flex flex-wrap gap-1.5">
+              {items.map(opt => {
+                const active = selectedSet.has(opt.value);
+                return (
+                  <button
+                    key={opt.value}
+                    type="button"
+                    disabled={disabled}
+                    aria-pressed={active}
+                    onClick={() => toggle(opt.value)}
+                    className={`${fieldChoiceChipClass(variant, active)} focus-visible:outline-2 focus-visible:outline-od-accent disabled:opacity-45`}
+                  >
+                    {metadataLabel(opt, 'label', opt.label)}
+                  </button>
+                );
+              })}
+            </div>
+          )}
+        </div>
       </div>
     );
   }
@@ -245,30 +251,36 @@ export const DynamicSelectControl: React.FC<{
   const hasSavedMissing = Boolean(strVal) && !items.some(item => item.value === strVal);
 
   return (
-    <div className="space-y-1" data-testid={`field-dynamic-select-${field.key}`}>
+    <div className={FIELD_CONTROL_GRID_CLASS} data-testid={`field-dynamic-select-${field.key}`}>
       <FieldLabelHeader htmlFor={id} label={metadataLabel(field, 'label', field.label)} required={field.required} />
-      <select
-        id={id}
-        disabled={disabled || loading}
-        value={strVal}
-        onChange={e => onChange(e.target.value)}
-        className={STUDIO_INPUT_CLASS}
-      >
-        <option value="">
-          {loading ? __("Loading…") : failed ? __("Could not load options") : items.length === 0 ? __("No available items in this source.") : __("— Select —")}
-        </option>
-        {hasSavedMissing && (
-          <option value={strVal}>
-            {__("Saved value (unavailable): {{value}}", { value: strVal })}
+      <div className="col-span-full space-y-1.5">
+        <select
+          id={id}
+          disabled={disabled || loading}
+          value={strVal}
+          onChange={e => onChange(e.target.value)}
+          className={fieldInputClass(variant)}
+        >
+          <option value="">
+            {loading ? __("Loading…") : failed ? __("Could not load options") : items.length === 0 ? __("No available items in this source.") : __("— Select —")}
           </option>
+          {hasSavedMissing && (
+            <option value={strVal}>
+              {__("Saved value (unavailable): {{value}}", { value: strVal })}
+            </option>
+          )}
+          {items.map(item => (
+            <option key={item.value} value={item.value}>
+              {item.meta ? `${item.label} (${item.meta})` : item.label}
+            </option>
+          ))}
+        </select>
+        {failed && (
+          <AdminButton size="sm" variant="secondary" onClick={() => setAttempt(v => v + 1)}>
+            {__("Retry")}
+          </AdminButton>
         )}
-        {items.map(item => (
-          <option key={item.value} value={item.value}>
-            {item.meta ? `${item.label} (${item.meta})` : item.label}
-          </option>
-        ))}
-      </select>
-      {failed && <button type="button" onClick={() => setAttempt(value => value + 1)}>{__("Retry")}</button>}
+      </div>
     </div>
   );
 };
@@ -279,6 +291,7 @@ export const CheckboxGroupControl: React.FC<{
   disabled?: boolean;
   onChange: (next: string[]) => void;
 }> = ({ field, value, disabled = false, onChange }) => {
+  const variant = useFieldVariant();
   const options = field.options ?? [];
   const selected = Array.isArray(value)
     ? value.filter((v): v is string => typeof v === 'string')
@@ -296,22 +309,22 @@ export const CheckboxGroupControl: React.FC<{
   };
 
   return (
-    <div className="space-y-1.5" data-testid={`field-checkbox-${field.key}`}>
+    <div className={FIELD_CONTROL_GRID_CLASS} data-testid={`field-checkbox-${field.key}`}>
       <FieldLabelHeader label={metadataLabel(field, 'label', field.label)} required={field.required} />
-      <div className={isHorizontal ? 'flex flex-wrap gap-3' : 'space-y-1.5'}>
+      <div className={`col-span-full ${isHorizontal ? 'flex flex-wrap gap-3' : 'space-y-1.5'}`}>
         {options.map(opt => {
           const checked = selected.includes(opt.value);
           return (
             <label
               key={opt.value}
-              className="inline-flex cursor-pointer items-center gap-2 text-xs text-zinc-800"
+              className={`inline-flex cursor-pointer items-center gap-2 ${variant === 'admin' ? 'text-sm text-zinc-800' : 'text-xs text-zinc-800'}`}
             >
               <input
                 type="checkbox"
+                className={fieldCheckboxClass(variant)}
                 checked={checked}
                 disabled={disabled || (!checked && selected.length >= maxItems)}
                 onChange={e => toggle(opt.value, e.target.checked)}
-                className="h-3.5 w-3.5 rounded border-zinc-300 text-sky-600 focus:ring-sky-600"
               />
               <span>{metadataLabel(opt, 'label', opt.label)}</span>
             </label>
@@ -329,28 +342,29 @@ export const RadioButtonsControl: React.FC<{
   responsiveInfo?: ResponsiveDotInfo;
   onChange: (next: string) => void;
 }> = ({ field, value, disabled = false, responsiveInfo, onChange }) => {
+  const variant = useFieldVariant();
   const options: SelectOption[] = field.options ?? [];
   const strVal = typeof value === 'string' ? value : '';
   const hasIcons = options.some(o => Boolean(o.icon));
 
   if (field.layout === 'radio') {
     return (
-      <div className="space-y-1.5" data-testid={`field-radio-${field.key}`}>
+      <div className={FIELD_CONTROL_GRID_CLASS} data-testid={`field-radio-${field.key}`}>
         <FieldLabelHeader label={metadataLabel(field, 'label', field.label)} required={field.required} />
-        <div className="space-y-1.5" role="radiogroup" aria-label={metadataLabel(field, 'label', field.label)}>
+        <div className="col-span-full space-y-1.5" role="radiogroup" aria-label={metadataLabel(field, 'label', field.label)}>
           {options.map(opt => (
             <label
               key={opt.value}
-              className="flex cursor-pointer items-center gap-2 text-xs text-zinc-800"
+              className={`flex cursor-pointer items-center gap-2 ${variant === 'admin' ? 'text-sm text-zinc-800' : 'text-xs text-zinc-800'}`}
             >
               <input
                 type="radio"
+                className={fieldRadioClass(variant)}
                 name={`radio-${field.key}`}
                 value={opt.value}
                 checked={strVal === opt.value}
                 disabled={disabled}
                 onChange={() => onChange(opt.value)}
-                className="h-3.5 w-3.5 border-zinc-300 text-sky-600 focus:ring-sky-600"
               />
               <span>{metadataLabel(opt, 'label', opt.label)}</span>
             </label>
@@ -362,12 +376,12 @@ export const RadioButtonsControl: React.FC<{
 
   if (hasIcons) {
     return (
-      <div className="space-y-1.5" data-testid={`field-radio-buttons-${field.key}`}>
-        <div className="flex items-center justify-between gap-2">
+      <div className={FIELD_CONTROL_GRID_CLASS} data-testid={`field-radio-buttons-${field.key}`}>
+        <div className="flex min-w-0 items-center gap-1.5">
           <FieldLabelHeader label={metadataLabel(field, 'label', field.label)} required={field.required} />
           <ResponsiveDot info={responsiveInfo} />
         </div>
-        <div className="flex flex-wrap gap-1.5" role="radiogroup" aria-label={metadataLabel(field, 'label', field.label)}>
+        <div className="col-span-full flex flex-wrap gap-1.5" role="radiogroup" aria-label={metadataLabel(field, 'label', field.label)}>
           {options.map(opt => {
             const active = strVal === opt.value;
             const iconPaths = opt.icon ? CORE_ICON_MAP.get(opt.icon) : undefined;
@@ -380,9 +394,9 @@ export const RadioButtonsControl: React.FC<{
                 disabled={disabled}
                 onClick={() => onChange(opt.value)}
                 className={
-                  'inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1.5 text-xs font-medium transition-colors disabled:opacity-45 ' +
+                  'inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1.5 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-od-accent disabled:opacity-45 ' +
                   (active
-                    ? 'border-sky-600 bg-sky-600 text-white'
+                    ? 'border-od-accent bg-od-accent text-white'
                     : 'border-zinc-200 bg-white text-zinc-700 hover:bg-zinc-50')
                 }
               >
@@ -414,6 +428,7 @@ export const RadioButtonsControl: React.FC<{
       value={strVal}
       options={options}
       disabled={disabled}
+      variant={variant}
       responsiveInfo={responsiveInfo}
       onChange={val => onChange(val)}
     />
@@ -426,6 +441,7 @@ export const BooleanControl: React.FC<{
   disabled?: boolean;
   onChange: (next: boolean) => void;
 }> = ({ field, value, disabled = false, onChange }) => {
+  const variant = useFieldVariant();
   const checked = Boolean(value);
   const stateLabel = checked ? field.on_label : field.off_label;
 
@@ -435,6 +451,7 @@ export const BooleanControl: React.FC<{
       description={stateLabel}
       checked={checked}
       disabled={disabled}
+      variant={variant}
       testId={`field-boolean-${field.key}`}
       onChange={onChange}
     />

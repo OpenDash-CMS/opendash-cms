@@ -1,18 +1,29 @@
 //! Site-owned private Pattern CPT and read-only active-theme Pattern Library.
 //! Pattern AST uses the generic entry Builder storage and content_entries CAS.
 
-use std::{collections::BTreeSet, path::Path};
+mod theme_library;
+pub use theme_library::*;
 
 use opendash_core::{
-    builder::BuilderDocument,
-    id::{valid_kebab_segment_with_limit, valid_snake_key},
+    backup::PortableRuntimeConfigV1,
+    builder::{BuilderContextTarget, BuilderDocument},
+    id::valid_kebab_segment_with_limit,
+    revisions::RevisionSource,
 };
 use serde::{Deserialize, Serialize};
 use sqlx::{Sqlite, SqlitePool, Transaction};
 
 use crate::{
+    auth::{Role, SessionContext},
+    cache::SiteCacheEpoch,
     error::{ApiError, ApiResult},
-    storage::theme,
+    storage::{
+        builder as builder_storage, entries, fields, page,
+        revisions::{
+            RevisionActor, capture_baseline_if_missing_in_tx, capture_entry_revision_in_tx,
+        },
+        settings,
+    },
 };
 
 #[derive(Debug, Clone, Deserialize)]
@@ -20,6 +31,22 @@ use crate::{
 pub struct PatternInput {
     pub title: String,
     pub slug: String,
+    #[serde(default)]
+    pub document: Option<BuilderDocument>,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct PatternUpdateInput {
+    pub title: String,
+    pub slug: String,
+}
+
+#[derive(Debug, Clone, Serialize)]
+pub struct ReferencingEntry {
+    pub id: i64,
+    pub type_key: String,
+    pub title: String,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -31,6 +58,8 @@ pub struct PatternRecord {
     pub referencing_count: i64,
     pub created_at: String,
     pub updated_at: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub referencing_entries: Option<Vec<ReferencingEntry>>,
 }
 
 type PatternRow = (i64, String, String, i64, i64, String, String);
@@ -44,19 +73,18 @@ fn decode(row: PatternRow) -> PatternRecord {
         referencing_count: row.4,
         created_at: row.5,
         updated_at: row.6,
+        referencing_entries: None,
     }
 }
 
-fn validate(input: &PatternInput) -> ApiResult<()> {
-    if input.title.trim().is_empty()
-        || input.title.chars().count() > 200
-        || input.title.chars().any(char::is_control)
+fn validate_title_and_slug(title: &str, slug: &str) -> ApiResult<()> {
+    if title.trim().is_empty() || title.chars().count() > 200 || title.chars().any(char::is_control)
     {
         return Err(ApiError::bad_request(
             "Tiêu đề Pattern không hợp lệ (1–200 ký tự).",
         ));
     }
-    if !valid_kebab_segment_with_limit(&input.slug, 64) {
+    if !valid_kebab_segment_with_limit(slug, 64) {
         return Err(ApiError::bad_request("Slug Pattern không hợp lệ."));
     }
     Ok(())
@@ -101,9 +129,121 @@ pub async fn list(db: &SqlitePool) -> ApiResult<Vec<PatternRecord>> {
     Ok(rows.into_iter().map(decode).collect())
 }
 
+async fn query_referencing_entries_in_tx(
+    tx: &mut Transaction<'_, Sqlite>,
+    id: i64,
+) -> ApiResult<Vec<ReferencingEntry>> {
+    let rows: Vec<(i64, String, String)> = sqlx::query_as(
+        "SELECT e.id,e.content_type_key,e.title
+           FROM entry_pattern_refs r
+           JOIN content_entries e ON e.id=r.source_entry_id
+          WHERE r.target_pattern_id=?
+          ORDER BY e.id ASC LIMIT 50",
+    )
+    .bind(id)
+    .fetch_all(&mut **tx)
+    .await?;
+    Ok(rows
+        .into_iter()
+        .map(|(id, type_key, title)| ReferencingEntry {
+            id,
+            type_key,
+            title,
+        })
+        .collect())
+}
+
+async fn pattern_slug_exists_in_tx(
+    tx: &mut Transaction<'_, Sqlite>,
+    slug: &str,
+) -> ApiResult<bool> {
+    let found: Option<i64> = sqlx::query_scalar(
+        "SELECT 1 FROM content_entries WHERE content_type_key='pattern' AND slug=? LIMIT 1",
+    )
+    .bind(slug)
+    .fetch_optional(&mut **tx)
+    .await?;
+    Ok(found.is_some())
+}
+
+async fn next_available_pattern_slug_in_tx(
+    tx: &mut Transaction<'_, Sqlite>,
+    base_slug: &str,
+) -> ApiResult<String> {
+    if !pattern_slug_exists_in_tx(tx, base_slug).await? {
+        return Ok(base_slug.to_owned());
+    }
+    for suffix in 2..=99 {
+        let tag = format!("-{suffix}");
+        let trimmed: String = base_slug
+            .chars()
+            .take(64_usize.saturating_sub(tag.len()))
+            .collect();
+        let prefix = trimmed.trim_end_matches('-');
+        if prefix.is_empty() {
+            break;
+        }
+        let candidate = format!("{prefix}{tag}");
+        if !pattern_slug_exists_in_tx(tx, &candidate).await? {
+            return Ok(candidate);
+        }
+    }
+    Err(ApiError::conflict("Slug Pattern đã tồn tại."))
+}
+
+async fn insert_pattern_row_in_tx(
+    tx: &mut Transaction<'_, Sqlite>,
+    default_locale: &str,
+    slug: &str,
+    title: &str,
+    actor: Option<&SessionContext>,
+    document: Option<&BuilderDocument>,
+) -> ApiResult<PatternRecord> {
+    let group_id = settings::generate_translation_group_id("eg");
+    let result = sqlx::query(
+        "INSERT INTO content_entries
+            (content_type_key,locale,translation_group_id,slug,title,values_json,publication_status,content_mode,author_user_id,created_at,updated_at)
+         VALUES('pattern', ?, ?, ?, ?, '{}', 'draft', 'builder', ?, strftime('%Y-%m-%dT%H:%M:%fZ', 'now'), strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))",
+    )
+    .bind(default_locale)
+    .bind(&group_id)
+    .bind(slug)
+    .bind(title)
+    .bind(actor.map(|a| a.user.id))
+    .execute(&mut **tx)
+    .await;
+    let id = match result {
+        Err(sqlx::Error::Database(e)) if e.is_unique_violation() => {
+            return Err(ApiError::conflict("Slug Pattern đã tồn tại."));
+        }
+        other => other?.last_insert_rowid(),
+    };
+    let doc_json = serde_json::to_string(document.unwrap_or(&BuilderDocument::empty()))?;
+    sqlx::query(
+        "INSERT INTO entry_builder_documents(entry_id,document_json,updated_at)
+         VALUES(?,?,strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))",
+    )
+    .bind(id)
+    .bind(doc_json)
+    .execute(&mut **tx)
+    .await?;
+    if let Some(doc) = document {
+        builder_storage::replace_entry_builder_refs(tx, id, Some(doc)).await?;
+    }
+    let rev_actor = actor
+        .map(RevisionActor::User)
+        .unwrap_or(RevisionActor::System);
+    capture_entry_revision_in_tx(&mut **tx, id, RevisionSource::PatternSave, None, rev_actor)
+        .await?;
+    let mut created = get_in_tx(tx, id).await?;
+    created.referencing_entries = Some(Vec::new());
+    Ok(created)
+}
+
 pub async fn get(db: &SqlitePool, id: i64) -> ApiResult<PatternRecord> {
     let mut tx = db.begin().await?;
-    let record = get_in_tx(&mut tx, id).await?;
+    let mut record = get_in_tx(&mut tx, id).await?;
+    record.referencing_entries = Some(query_referencing_entries_in_tx(&mut tx, id).await?);
     tx.commit().await?;
     Ok(record)
 }
@@ -115,53 +255,137 @@ pub async fn create(db: &SqlitePool, input: &PatternInput) -> ApiResult<PatternR
 pub async fn create_for_actor(
     db: &SqlitePool,
     input: &PatternInput,
-    actor: Option<&crate::auth::SessionContext>,
+    actor: Option<&SessionContext>,
 ) -> ApiResult<PatternRecord> {
-    validate(input)?;
+    create_for_actor_with_html_policy(db, input, actor, &PortableRuntimeConfigV1::default(), false)
+        .await
+}
+
+pub async fn create_for_actor_with_html_policy(
+    db: &SqlitePool,
+    input: &PatternInput,
+    actor: Option<&SessionContext>,
+    cfg: &PortableRuntimeConfigV1,
+    safe_mode: bool,
+) -> ApiResult<PatternRecord> {
+    if let Some(a) = actor
+        && !matches!(a.user.role, Role::Admin)
+    {
+        return Err(ApiError::forbidden("Pattern Builder requires Admin."));
+    }
+    validate_title_and_slug(&input.title, &input.slug)?;
     let mut tx = db.begin().await?;
     reserve_writer(&mut tx).await?;
-    let default_locale = crate::storage::settings::get_default_locale_code_in_conn(&mut tx).await?;
-    let group_id = crate::storage::settings::generate_translation_group_id("eg");
-    let result = sqlx::query(
-        "INSERT INTO content_entries
-            (content_type_key,locale,translation_group_id,slug,title,values_json,publication_status,content_mode,author_user_id)
-         VALUES('pattern', ?, ?, ?, ?, '{}', 'draft', 'builder', ?)",
-    )
-    .bind(&default_locale)
-    .bind(&group_id)
-    .bind(&input.slug)
-    .bind(&input.title)
-    .bind(actor.map(|a| a.user.id))
-    .execute(&mut *tx)
-    .await;
-    let id = match result {
-        Err(sqlx::Error::Database(e)) if e.is_unique_violation() => {
-            return Err(ApiError::conflict("Slug Pattern đã tồn tại."));
+    let default_locale = settings::get_default_locale_code_in_conn(&mut tx).await?;
+    let normalized_doc = match input.document.as_ref() {
+        Some(raw_doc) => {
+            let role = actor.map(|a| a.user.role).unwrap_or(Role::Admin);
+            let allow =
+                entries::resolve_caller_unfiltered_html_in_conn(&mut tx, cfg, safe_mode, role)
+                    .await;
+            let mut clean_doc = raw_doc.clone();
+            entries::sanitize_disallowed_builder_doc(&mut clean_doc, None, allow);
+            let catalog = page::load_unified_block_catalog_in_conn(&mut tx).await?;
+            clean_doc
+                .validate_for_save_with_html_policy(
+                    &catalog,
+                    &BuilderContextTarget::Pattern,
+                    None,
+                    allow,
+                )
+                .map_err(|err| ApiError::bad_request(err.to_string()))?;
+            if builder_storage::has_nested_pattern_or_list_with_schemas(&clean_doc, &catalog) {
+                return Err(ApiError::bad_request(
+                    "Pattern cannot contain PatternRef or ContentList (depth = 1).",
+                ));
+            }
+            let normalized = builder_storage::strip_document_default_props(&clean_doc, &catalog);
+            fields::validate_document_block_refs_in_conn(
+                &mut tx,
+                &normalized,
+                None,
+                &catalog,
+                Some(&default_locale),
+                Some(&[]),
+            )
+            .await?;
+            Some(normalized)
         }
-        other => other?.last_insert_rowid(),
+        None => None,
     };
-    sqlx::query(
-        "INSERT INTO entry_builder_documents(entry_id,document_json,updated_at)
-         VALUES(?,?,datetime('now'))",
+    let created = insert_pattern_row_in_tx(
+        &mut tx,
+        &default_locale,
+        &input.slug,
+        &input.title,
+        actor,
+        normalized_doc.as_ref(),
+    )
+    .await?;
+    tx.commit().await?;
+    SiteCacheEpoch::global().bump();
+    Ok(created)
+}
+
+pub async fn duplicate_for_actor(
+    db: &SqlitePool,
+    id: i64,
+    actor: Option<&SessionContext>,
+) -> ApiResult<PatternRecord> {
+    if let Some(a) = actor
+        && !matches!(a.user.role, Role::Admin)
+    {
+        return Err(ApiError::forbidden("Pattern Builder requires Admin."));
+    }
+    if id <= 0 {
+        return Err(ApiError::bad_request("Pattern ID phải dương."));
+    }
+    let mut tx = db.begin().await?;
+    reserve_writer(&mut tx).await?;
+    let source: Option<(String, String, Option<String>)> = sqlx::query_as(
+        "SELECT e.title,e.slug,d.document_json
+           FROM content_entries e
+           LEFT JOIN entry_builder_documents d ON d.entry_id=e.id
+          WHERE e.id=? AND e.content_type_key='pattern' AND e.publication_status='draft'",
     )
     .bind(id)
-    .bind(serde_json::to_string(&BuilderDocument::empty())?)
-    .execute(&mut *tx)
+    .fetch_optional(&mut *tx)
     .await?;
-    let rev_actor = actor
-        .map(crate::storage::revisions::RevisionActor::User)
-        .unwrap_or(crate::storage::revisions::RevisionActor::System);
-    crate::storage::revisions::capture_entry_revision_in_tx(
-        &mut *tx,
-        id,
-        opendash_core::revisions::RevisionSource::PatternSave,
-        None,
-        rev_actor,
+    let (source_title, source_slug, raw_doc) =
+        source.ok_or_else(|| ApiError::not_found("Pattern không tồn tại."))?;
+    let doc = match raw_doc.filter(|raw| !raw.trim().is_empty()) {
+        Some(raw) => BuilderDocument::from_json(raw.as_bytes())
+            .map_err(|_| ApiError::internal("Dữ liệu block không hợp lệ."))?,
+        None => BuilderDocument::empty(),
+    };
+    let default_locale = settings::get_default_locale_code_in_conn(&mut tx).await?;
+    let copy_title = format!(
+        "{} (Copy)",
+        source_title
+            .chars()
+            .take(193)
+            .collect::<String>()
+            .trim_end()
+    );
+    let raw_prefix: String = source_slug.chars().take(54).collect();
+    let prefix = raw_prefix.trim_end_matches('-');
+    let base_slug = if prefix.is_empty() {
+        "pattern-copy".to_owned()
+    } else {
+        format!("{prefix}-copy")
+    };
+    let copy_slug = next_available_pattern_slug_in_tx(&mut tx, &base_slug).await?;
+    let created = insert_pattern_row_in_tx(
+        &mut tx,
+        &default_locale,
+        &copy_slug,
+        &copy_title,
+        actor,
+        Some(&doc),
     )
     .await?;
-    let created = get_in_tx(&mut tx, id).await?;
     tx.commit().await?;
-    crate::cache::SiteCacheEpoch::global().bump();
+    SiteCacheEpoch::global().bump();
     Ok(created)
 }
 
@@ -169,7 +393,7 @@ pub async fn update(
     db: &SqlitePool,
     id: i64,
     version: i64,
-    input: &PatternInput,
+    input: &PatternUpdateInput,
 ) -> ApiResult<PatternRecord> {
     update_for_actor(db, id, version, input, None).await
 }
@@ -178,10 +402,10 @@ pub async fn update_for_actor(
     db: &SqlitePool,
     id: i64,
     version: i64,
-    input: &PatternInput,
-    actor: Option<&crate::auth::SessionContext>,
+    input: &PatternUpdateInput,
+    actor: Option<&SessionContext>,
 ) -> ApiResult<PatternRecord> {
-    validate(input)?;
+    validate_title_and_slug(&input.title, &input.slug)?;
     let mut tx = db.begin().await?;
     reserve_writer(&mut tx).await?;
     let existing = get_in_tx(&mut tx, id).await?;
@@ -190,10 +414,10 @@ pub async fn update_for_actor(
             "Pattern đã thay đổi; nháp chưa lưu.",
         ));
     }
-    crate::storage::revisions::capture_baseline_if_missing_in_tx(&mut *tx, id).await?;
+    capture_baseline_if_missing_in_tx(&mut *tx, id).await?;
     let result = sqlx::query(
         "UPDATE content_entries
-            SET title=?,slug=?,version=version+1,updated_at=datetime('now')
+            SET title=?,slug=?,version=version+1,updated_at=strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
           WHERE id=? AND content_type_key='pattern'
             AND publication_status='draft' AND version=?",
     )
@@ -213,27 +437,15 @@ pub async fn update_for_actor(
         return Err(ApiError::precondition_failed("Pattern đã thay đổi."));
     }
     let rev_actor = actor
-        .map(crate::storage::revisions::RevisionActor::User)
-        .unwrap_or(crate::storage::revisions::RevisionActor::System);
-    crate::storage::revisions::capture_entry_revision_in_tx(
-        &mut *tx,
-        id,
-        opendash_core::revisions::RevisionSource::PatternSave,
-        None,
-        rev_actor,
-    )
-    .await?;
-    let record = get_in_tx(&mut tx, id).await?;
+        .map(RevisionActor::User)
+        .unwrap_or(RevisionActor::System);
+    capture_entry_revision_in_tx(&mut *tx, id, RevisionSource::PatternSave, None, rev_actor)
+        .await?;
+    let mut record = get_in_tx(&mut tx, id).await?;
+    record.referencing_entries = Some(query_referencing_entries_in_tx(&mut tx, id).await?);
     tx.commit().await?;
-    crate::cache::SiteCacheEpoch::global().bump();
+    SiteCacheEpoch::global().bump();
     Ok(record)
-}
-
-#[derive(Debug, Clone, Serialize)]
-pub struct ReferencingEntry {
-    pub id: i64,
-    pub type_key: String,
-    pub title: String,
 }
 
 #[derive(Debug)]
@@ -260,26 +472,10 @@ pub async fn delete(
         ));
     }
     if existing.referencing_count > 0 && !force {
-        let rows: Vec<(i64, String, String)> = sqlx::query_as(
-            "SELECT e.id,e.content_type_key,e.title
-               FROM entry_pattern_refs r
-               JOIN content_entries e ON e.id=r.source_entry_id
-              WHERE r.target_pattern_id=?
-              ORDER BY e.id LIMIT 50",
-        )
-        .bind(id)
-        .fetch_all(&mut *tx)
-        .await?;
+        let referencing_entries = query_referencing_entries_in_tx(&mut tx, id).await?;
         return Ok(DeleteOutcome::Referenced {
             referencing_count: existing.referencing_count,
-            referencing_entries: rows
-                .into_iter()
-                .map(|(id, type_key, title)| ReferencingEntry {
-                    id,
-                    type_key,
-                    title,
-                })
-                .collect(),
+            referencing_entries,
         });
     }
     let affected = sqlx::query(
@@ -302,140 +498,11 @@ pub async fn delete(
     Ok(DeleteOutcome::Deleted)
 }
 
-#[derive(Debug, Clone, Serialize)]
-pub struct ThemePatternItem {
-    pub source: &'static str,
-    pub id: String,
-    pub key: String,
-    pub title: String,
-    pub category: String,
-    pub description: Option<String>,
-    pub preview_url: Option<String>,
-}
-
-#[derive(Debug, Serialize)]
-pub struct ThemePatternCatalog {
-    pub categories: Vec<String>,
-    pub items: Vec<ThemePatternItem>,
-}
-
-#[derive(Debug, Serialize)]
-pub struct ThemePatternDocument {
-    pub source: &'static str,
-    pub key: String,
-    pub title: String,
-    pub document: BuilderDocument,
-}
-
-/// Read the verified active V1 manifest; uninstalled/unavailable themes yield an empty
-/// catalog. Preview URLs use the actual revision-digest asset route.
-pub async fn list_theme_patterns(
+pub async fn delete_pattern(
     db: &SqlitePool,
-    themes_root: &Path,
-    category: Option<&str>,
-    q: Option<&str>,
-) -> ApiResult<ThemePatternCatalog> {
-    let mut categories = BTreeSet::new();
-    let mut items = Vec::new();
-    if let Some(active) = theme::load_active_theme(db, themes_root).await? {
-        let query = q.unwrap_or("").trim().to_lowercase();
-        let filter = category.unwrap_or("").trim();
-        for pattern in active.manifest.patterns.clone() {
-            categories.insert(pattern.category.clone());
-            if !filter.is_empty() && filter != "all" && filter != pattern.category {
-                continue;
-            }
-            if !query.is_empty()
-                && !format!(
-                    "{} {} {}",
-                    pattern.title,
-                    pattern.category,
-                    pattern.description.as_deref().unwrap_or("")
-                )
-                .to_lowercase()
-                .contains(&query)
-            {
-                continue;
-            }
-            items.push(ThemePatternItem {
-                source: "theme",
-                id: format!("theme:{}:{}", active.manifest.theme_id, pattern.key),
-                key: pattern.key,
-                title: pattern.title,
-                category: pattern.category,
-                description: pattern.description,
-                preview_url: pattern.preview_asset.map(|file| active.asset_url(&file)),
-            });
-        }
-    }
-    let mut all_categories = vec!["all".to_string()];
-    all_categories.extend(categories);
-    Ok(ThemePatternCatalog {
-        categories: all_categories,
-        items,
-    })
-}
-
-pub async fn get_theme_pattern(
-    db: &SqlitePool,
-    themes_root: &Path,
-    key: &str,
-) -> ApiResult<ThemePatternDocument> {
-    if !valid_snake_key(key) {
-        return Err(ApiError::bad_request("Khóa Pattern không hợp lệ."));
-    }
-    let active = theme::load_active_theme(db, themes_root)
-        .await?
-        .ok_or_else(|| ApiError::not_found("Không có active theme v1."))?;
-    let pattern = active
-        .manifest
-        .patterns
-        .iter()
-        .find(|pattern| pattern.key == key)
-        .ok_or_else(|| ApiError::not_found("Theme Pattern không tồn tại."))?;
-    // The manifest was validated and its revision files passed the durable
-    // digest check (or are served from an explicit local Dev Live-Edit mount).
-    // Never read a caller-supplied filesystem path.
-    let bytes = if active.revision_digest.starts_with("dev-") {
-        crate::dev_mode::DevOverlayConfig::global()
-            .ok_or_else(|| ApiError::not_found("Theme Pattern không khả dụng."))?
-            .read_dev_theme_pattern(&pattern.file)
-            .map_err(|_| ApiError::not_found("Theme Pattern không khả dụng."))?
-    } else if let Some(slug) = active.registered_folder_slug.as_deref() {
-        opendash_core::backup::validate_safe_relative_key(&pattern.file)
-            .map_err(|_| ApiError::not_found("Theme Pattern không khả dụng."))?;
-        let target = themes_root.join(slug).join(&pattern.file);
-        crate::package_fs::read_bounded_owned_file(
-            themes_root,
-            &target,
-            crate::package::V2_MAX_THEME_TEMPLATE_TEXT_BYTES,
-        )
-        .ok_or_else(|| ApiError::not_found("Theme Pattern không khả dụng."))?
-    } else {
-        let revision = theme::find_revision_by_id(db, &active.revision_id)
-            .await?
-            .ok_or_else(|| ApiError::not_found("Theme Pattern unavailable"))?;
-        let rev_root = theme::resolve_revision_source(
-            themes_root,
-            &revision.revision_digest,
-            &revision.provenance_json,
-        );
-        opendash_core::backup::validate_safe_relative_key(&pattern.file)
-            .map_err(|_| ApiError::not_found("Theme Pattern không khả dụng."))?;
-        let file = rev_root.join(&pattern.file);
-        crate::package_fs::read_bounded_owned_file(
-            &rev_root,
-            &file,
-            crate::package::V2_MAX_THEME_TEMPLATE_TEXT_BYTES,
-        )
-        .ok_or_else(|| ApiError::not_found("Theme Pattern không khả dụng."))?
-    };
-    let (_, document) = opendash_core::theme::ThemePatternFile::from_json(&bytes)
-        .map_err(|_| ApiError::not_found("Theme Pattern không khả dụng."))?;
-    Ok(ThemePatternDocument {
-        source: "theme",
-        key: pattern.key.clone(),
-        title: pattern.title.clone(),
-        document,
-    })
+    id: i64,
+    version: i64,
+    force: bool,
+) -> ApiResult<DeleteOutcome> {
+    delete(db, id, version, force).await
 }

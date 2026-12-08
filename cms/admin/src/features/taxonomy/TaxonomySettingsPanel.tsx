@@ -2,6 +2,11 @@ import { metadataLabel } from '../../i18n/metadata.ts';
 import React from 'react';
 import type { OwnedContentTypeWithSettings } from '../../api/content.ts';
 import type { TaxonomySelectionMode, TaxonomyTerm } from '../../api/taxonomy.ts';
+import {
+  ADMIN_CHECKBOX_CLASS,
+  ADMIN_CONTROL_CLASS,
+  AdminSubPanel,
+} from '../../components/AdminPrimitives.tsx';
 import type { TermPickerStyle } from '../../fields/types.ts';
 import { __ } from '../../i18n/index.tsx';
 import type { FormValues } from './taxonomyDefinitionsHelpers.ts';
@@ -14,9 +19,7 @@ export interface TaxonomySettingsPanelProps {
   onPatch: (patch: Partial<FormValues>) => void;
 }
 
-const INPUT_CLASS =
-  'mt-1 h-9 w-full rounded-md border border-zinc-300 bg-white px-2.5 text-sm text-zinc-900 focus-visible:outline-2 focus-visible:outline-od-accent disabled:opacity-50';
-const CHECK_CLASS = 'mt-0.5 h-4 w-4 shrink-0 rounded border-zinc-300 accent-od-accent';
+const INPUT_CLASS = `mt-1 ${ADMIN_CONTROL_CLASS}`;
 
 export const TaxonomySettingsPanel: React.FC<TaxonomySettingsPanelProps> = ({
   isNew,
@@ -90,7 +93,7 @@ export const TaxonomySettingsPanel: React.FC<TaxonomySettingsPanelProps> = ({
         />
       </label>
 
-      <fieldset className="space-y-3 rounded-lg border border-zinc-200 bg-white p-3.5">
+      <AdminSubPanel as="fieldset" className="space-y-3 bg-white p-3.5">
         <legend className="sr-only">{__("Editor & picker behavior")}</legend>
         <p className="text-xs font-semibold uppercase tracking-wide text-zinc-700" aria-hidden="true">{__("Editor & picker behavior")}</p>
         <div className="grid gap-3 sm:grid-cols-2">
@@ -160,7 +163,7 @@ export const TaxonomySettingsPanel: React.FC<TaxonomySettingsPanelProps> = ({
           <label className="flex items-start gap-2 text-xs text-zinc-800">
             <input
               type="checkbox"
-              className={CHECK_CLASS}
+              className={`mt-0.5 ${ADMIN_CHECKBOX_CLASS}`}
               checked={form.required_on_publish}
               disabled={disabled}
               onChange={e => onPatch({ required_on_publish: e.target.checked })}
@@ -171,7 +174,7 @@ export const TaxonomySettingsPanel: React.FC<TaxonomySettingsPanelProps> = ({
           <label className="flex items-start gap-2 text-xs text-zinc-800">
             <input
               type="checkbox"
-              className={CHECK_CLASS}
+              className={`mt-0.5 ${ADMIN_CHECKBOX_CLASS}`}
               checked={form.editor_can_create_terms}
               disabled={disabled}
               onChange={e => onPatch({ editor_can_create_terms: e.target.checked })}
@@ -182,7 +185,7 @@ export const TaxonomySettingsPanel: React.FC<TaxonomySettingsPanelProps> = ({
           <label className="flex items-start gap-2 text-xs text-zinc-800">
             <input
               type="checkbox"
-              className={CHECK_CLASS}
+              className={`mt-0.5 ${ADMIN_CHECKBOX_CLASS}`}
               checked={form.show_in_menu}
               disabled={disabled}
               onChange={e => onPatch({ show_in_menu: e.target.checked })}
@@ -193,7 +196,7 @@ export const TaxonomySettingsPanel: React.FC<TaxonomySettingsPanelProps> = ({
           <label className="flex items-start gap-2 text-xs text-zinc-800">
             <input
               type="checkbox"
-              className={CHECK_CLASS}
+              className={`mt-0.5 ${ADMIN_CHECKBOX_CLASS}`}
               checked={form.show_admin_column}
               disabled={disabled}
               onChange={e => onPatch({ show_admin_column: e.target.checked })}
@@ -201,17 +204,22 @@ export const TaxonomySettingsPanel: React.FC<TaxonomySettingsPanelProps> = ({
             <span>{__("Show column by default in entry list table")}</span>
           </label>
         </div>
-      </fieldset>
+      </AdminSubPanel>
 
-      <fieldset className="space-y-2 rounded-lg border border-zinc-200 bg-white p-3.5">
+      <AdminSubPanel as="fieldset" className="space-y-2 bg-white p-3.5">
         <legend className="sr-only">{__("Attach to content types")}</legend>
-        <p className="text-xs font-semibold uppercase tracking-wide text-zinc-700" aria-hidden="true">{__("Attach to content types")}</p>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <p className="text-xs font-semibold uppercase tracking-wide text-zinc-700" aria-hidden="true">{__("Attach to content types")}</p>
+          <a href="#/content-structure/content-types" className="text-xs font-medium text-od-accent hover:underline">
+            {__("Manage CPT overrides")}
+          </a>
+        </div>
         <div className="grid gap-2 sm:grid-cols-2">
           {attachableCpts.map(ct => (
             <label key={ct.descriptor.key} className="flex items-start gap-2 text-xs text-zinc-800">
               <input
                 type="checkbox"
-                className={CHECK_CLASS}
+                className={`mt-0.5 ${ADMIN_CHECKBOX_CLASS}`}
                 checked={form.content_types.includes(ct.descriptor.key)}
                 disabled={disabled}
                 onChange={e => toggleCpt(ct.descriptor.key, e.target.checked)}
@@ -223,7 +231,7 @@ export const TaxonomySettingsPanel: React.FC<TaxonomySettingsPanelProps> = ({
             </label>
           ))}
         </div>
-      </fieldset>
+      </AdminSubPanel>
     </div>
   );
 };

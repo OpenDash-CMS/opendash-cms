@@ -14,6 +14,10 @@ mod backup_codec;
 mod backup_restore_e2e;
 #[path = "ops/blueprint_apply.rs"]
 mod blueprint_apply;
+#[path = "ops/blueprint_offline_seeding_v2.rs"]
+mod blueprint_offline_seeding_v2;
+#[path = "ops/blueprint_zip_import.rs"]
+mod blueprint_zip_import;
 #[path = "ops/cli_dev_test.rs"]
 mod cli_dev_test;
 #[path = "ops/cli_setup_test.rs"]
@@ -24,6 +28,14 @@ mod contact_sheets_backup_restore;
 mod current_packages;
 #[path = "ops/email_provider_backup_restore.rs"]
 mod email_provider_backup_restore;
+#[path = "ops/hub_github_sync.rs"]
+mod hub_github_sync;
+#[path = "ops/hub_monorepo_sync.rs"]
+mod hub_monorepo_sync;
+#[path = "ops/hub_publisher.rs"]
+mod hub_publisher;
+#[path = "ops/hub_publisher_support.rs"]
+mod hub_publisher_support;
 #[path = "ops/legacy_theme_assets.rs"]
 mod legacy_theme_assets;
 #[path = "ops/macos_jetsam_stress.rs"]

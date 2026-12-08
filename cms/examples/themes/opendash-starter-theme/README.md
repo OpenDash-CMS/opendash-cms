@@ -2,19 +2,15 @@
 
 Theme Format V1 (`opendash-starter-theme` 1.2.0). The built-in Starter is a different package. Installing this package never imports demo data.
 
-From the repository root, after building `cms/target/debug/opendash` (`.exe` on Windows), validate and create the supported ZIP:
+From the repository root, after building `cms/target/debug/opendash` (`.exe` on Windows), validate the source folder:
 
 ```sh
 cms/target/debug/opendash --check-theme cms/examples/themes/opendash-starter-theme
-python3 -c "import sys; sys.path.insert(0, 'cms/scripts'); from pathlib import Path; from starter_blog.seed import package_theme; Path('starter.zip').write_bytes(package_theme())"
-cms/target/debug/opendash --check-theme starter.zip
 ```
 
-The helper excludes source documentation from the archive. Folder validation permits README.md; runtime ZIPs contain only declared package files.
+Install the validated package in Appearance → Themes and activate explicitly. For a manual mount, set `OPENDASH_SITE_ROOT` and `OPENDASH_PORT` to an isolated root and a port other than 18766 before `opendash serve --dev-theme cms/examples/themes/opendash-starter-theme`.
 
-Install the validated ZIP in Appearance → Themes and activate explicitly. `python dev.py --starter-blog` mounts the source theme on the isolated Starter site at port 18767 and preserves edited content. For a manual mount, set `OPENDASH_SITE_ROOT` and `OPENDASH_PORT` to an isolated root and a port other than 18766 before `opendash serve --dev-theme cms/examples/themes/opendash-starter-theme`.
-
-Configure primary/footer menus and public theme options in Studio. Missing optional links, term references and media are omitted. The blog, topics directory, article tools and introduction page follow the approved design spec. Demo content is supplied separately in `cms/fixtures/starter-blog/`.
+Configure primary/footer menus and public theme options in Studio. Missing optional links, term references and media are omitted. The blog, topics directory, article tools and introduction page follow the approved design spec *(legacy `starter-blog` demo corpus was retired to Git history in `v0.3.0`)*.
 
 No newsletter, comments, analytics, subscriber counts, RSS, reader login, MDX or server functions are included. Bookmarks are browser-local. Keep live-main updates under Owner control. See the asset provenance below for font and image provenance.
 
@@ -30,7 +26,7 @@ Demo media are original procedural editorial illustrations drawn for this projec
 
 ## Design rules
 
-Source: Owner-provided Stitch project 15442330291275010182 (four desktop references pinned under `cms/fixtures/starter-blog/design/`).
+Source: Owner-provided Stitch project 15442330291275010182 *(historical design captures archived in Git history)*.
 
 Use neutral gray surfaces, white editorial cards, dark navy controls and blue-gray accents. Display: Space Grotesk-derived OpenDash Display; body: Inter-derived OpenDash Sans; labels: JetBrains Mono-derived OpenDash Mono. Container maximum 1140px; 64px header; spacing 4/8/16/24/40/64/96px. Three/two/one columns on desktop/tablet/mobile. Never hide scrollbars or obscure focused content.
 

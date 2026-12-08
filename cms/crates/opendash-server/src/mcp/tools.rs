@@ -18,7 +18,7 @@ fn text_err(text: String) -> Value {
 }
 
 pub fn list_tools_json() -> Value {
-    super::seo_tools::add_seo_tools(json!({
+    let mut base = super::seo_tools::add_seo_tools(json!({
         "tools": [
             {
                 "name": "commerce_overview",
@@ -199,7 +199,31 @@ pub fn list_tools_json() -> Value {
                 "inputSchema": { "type": "object", "properties": {} }
             }
         ]
-    }))
+    }));
+    if stdio_hub_mode_enabled()
+        && let Some(tools) = base.get_mut("tools").and_then(Value::as_array_mut)
+    {
+        tools.extend([
+            json!({
+                "name": "hub_get_status",
+                "description": "Get Official Hub feed health, vault stats, auto-sign status, and GitHub sync summary.",
+                "inputSchema": { "type": "object", "properties": {} }
+            }),
+            json!({
+                "name": "hub_sync_feeds",
+                "description": "Run the 3-phase Hub sync (GitHub CPT fetch -> Cloud Library -> UpdatesV1 auto-sign).",
+                "inputSchema": {
+                    "type": "object",
+                    "properties": { "force": { "type": "boolean" } }
+                }
+            }),
+        ]);
+    }
+    base
+}
+
+fn stdio_hub_mode_enabled() -> bool {
+    opendash_engine::config::env_hub_mode_override() == Some(true)
 }
 
 pub fn call_tool(name: &str, args: &Value) -> Value {
@@ -238,6 +262,12 @@ pub fn call_tool(name: &str, args: &Value) -> Value {
         | "commerce_list_orders"
         | "commerce_adjust_inventory"
         | "moderate_commerce_review" => run_live_http_tool(name, args),
+        "hub_get_status" | "hub_sync_feeds" => {
+            if !stdio_hub_mode_enabled() {
+                return text_err("Hub Publisher is not enabled (set OPENDASH_HUB_MODE=1).".into());
+            }
+            run_live_http_tool(name, args)
+        }
         _ => text_err(format!("Unknown tool: {name}")),
     }
 }
@@ -426,6 +456,22 @@ fn run_live_http_tool(name: &str, args: &Value) -> Value {
                     .post(format!("{base}/api/v1/blueprint/apply?mode=upsert"))
                     .bearer_auth(&token)
                     .json(&bp)
+                    .send()
+                    .await
+            }
+            "hub_get_status" => {
+                client
+                    .get(format!("{base}/api/v1/hub/status"))
+                    .bearer_auth(&token)
+                    .send()
+                    .await
+            }
+            "hub_sync_feeds" => {
+                let force = args.get("force").and_then(|v| v.as_bool()).unwrap_or(false);
+                client
+                    .post(format!("{base}/api/v1/hub/sync"))
+                    .bearer_auth(&token)
+                    .json(&json!({ "force": force }))
                     .send()
                     .await
             }

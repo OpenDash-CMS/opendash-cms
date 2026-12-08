@@ -5,9 +5,54 @@ import {
   AdminAlert,
   AdminBadge,
   AdminButton,
+  AdminEmptyState,
   AdminTabs,
   type AdminTabItem,
 } from '../../components/AdminPrimitives.tsx';
+
+export function resolveCloudTaxonomyLabel(
+  key: string,
+  entries: ReadonlyArray<{ key: string; label: string }>,
+  fallback = '',
+): string {
+  const match = entries.find(entry => entry.key === key);
+  const label = match?.label?.trim();
+  if (label) return label;
+  return key.trim() || fallback;
+}
+
+export function cloudPatternDisableReason(
+  opts: {
+    isCompatible: boolean;
+    requiresNewerCms?: boolean;
+    hasListBlock: boolean;
+    mode: 'studio' | 'admin';
+    allowPageSections: boolean;
+    canSavePattern: boolean;
+    hasCsrfToken: boolean;
+    busy: boolean;
+  },
+  translate: (text: string) => string = text => text,
+): string {
+  const tr = translate;
+  if (opts.busy) return '';
+  if (!opts.hasCsrfToken) return tr('Sign in again to use cloud templates.');
+  if (!opts.isCompatible) {
+    return opts.requiresNewerCms
+      ? tr('Requires a newer version of OpenDash CMS.')
+      : tr('Missing required blocks in this theme or site.');
+  }
+  if (opts.mode === 'studio' && !opts.allowPageSections && opts.hasListBlock) {
+    return tr('Contains core/list, which cannot be inserted here.');
+  }
+  if (opts.mode === 'admin' && opts.hasListBlock) {
+    return tr('Uses core/list, which cannot be saved as a reusable pattern.');
+  }
+  if (opts.mode === 'admin' && !opts.canSavePattern) {
+    return tr('You do not have permission to save patterns.');
+  }
+  return '';
+}
 import { useI18n } from '../../i18n/index.tsx';
 import {
   listCloudCatalog,
@@ -54,6 +99,7 @@ export function CloudLibraryBrowser({
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [previewSlug, setPreviewSlug] = useState<string | null>(null);
+  const [failedSlugs, setFailedSlugs] = useState<Record<string, boolean>>({});
 
   useEffect(() => {
     const timer = window.setTimeout(() => setDebouncedQuery(search), 250);
@@ -73,7 +119,10 @@ export function CloudLibraryBrowser({
       signal: controller.signal,
     })
       .then(data => {
-        if (!controller.signal.aborted) setCatalog(data);
+        if (!controller.signal.aborted) {
+          setCatalog(data);
+          setFailedSlugs({});
+        }
       })
       .catch(cause => {
         if (controller.signal.aborted) return;
@@ -91,6 +140,14 @@ export function CloudLibraryBrowser({
   const categories = catalog?.categories ?? [];
   const collections = catalog?.collections ?? [];
   const previewItem = previewSlug ? items.find(i => i.slug === previewSlug) ?? null : null;
+  const hasActiveFilters = kindFilter !== 'all' || category !== 'all' || collection !== 'all' || Boolean(search.trim()) || Boolean(debouncedQuery.trim());
+  const resetFilters = () => {
+    setKindFilter('all');
+    setCategory('all');
+    setCollection('all');
+    setSearch('');
+    setDebouncedQuery('');
+  };
 
   const kindTabs: AdminTabItem<'all' | 'section' | 'page'>[] = [
     { id: 'all', label: __("All templates") },
@@ -167,9 +224,16 @@ export function CloudLibraryBrowser({
       {loading ? (
         <p role="status" className="text-sm text-zinc-600">{__("Loading cloud templates…")}</p>
       ) : items.length === 0 ? (
-        <div className="rounded-xl border border-dashed border-zinc-300 bg-zinc-50/40 p-8 text-center text-sm text-zinc-600">
+        <AdminEmptyState
+          data-testid="cloud-library-empty-state"
+          action={hasActiveFilters ? (
+            <AdminButton variant="secondary" size="sm" data-testid="cloud-reset-filters" onClick={resetFilters}>
+              {__("Reset filters")}
+            </AdminButton>
+          ) : undefined}
+        >
           {__("No cloud templates match the active filters.")}
-        </div>
+        </AdminEmptyState>
       ) : (
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3" data-testid="cloud-library-grid">
           {items.map(item => {
@@ -189,6 +253,9 @@ export function CloudLibraryBrowser({
             const disableStudio = !csrfToken || !isCompat || (!allowPageSections && hasList) || Boolean(busySlug);
             const disableSave = !csrfToken || !canSavePattern || !isCompat || hasList || Boolean(busySlug);
             const disablePage = !csrfToken || !isCompat || Boolean(busySlug);
+            const catLabel = resolveCloudTaxonomyLabel(catKey, categories, __("Uncategorized"));
+            const studioTitle = cloudPatternDisableReason({ isCompatible: isCompat, requiresNewerCms: needsUpdate, hasListBlock: hasList, mode: 'studio', allowPageSections, canSavePattern, hasCsrfToken: Boolean(csrfToken), busy: Boolean(busySlug) }, __);
+            const saveTitle = cloudPatternDisableReason({ isCompatible: isCompat, requiresNewerCms: needsUpdate, hasListBlock: hasList, mode: 'admin', allowPageSections, canSavePattern, hasCsrfToken: Boolean(csrfToken), busy: Boolean(busySlug) }, __);
 
             return (
               <article
@@ -196,15 +263,16 @@ export function CloudLibraryBrowser({
                 data-testid={`cloud-card-${slug}`}
                 className="flex min-w-0 flex-col overflow-hidden rounded-xl border border-zinc-200 bg-white"
               >
-                {isSafePreviewUrl(previewUrl) ? (
+                {isSafePreviewUrl(previewUrl) && !failedSlugs[slug] ? (
                   <img
                     src={previewUrl}
                     alt={__("Preview: {{title}}", { title: cardTitle })}
                     loading="lazy"
-                    className="aspect-video w-full border-b border-zinc-200 bg-zinc-50 object-cover"
+                    onError={() => setFailedSlugs(prev => ({ ...prev, [slug]: true }))}
+                    className="aspect-[16/10] w-full border-b border-zinc-200 bg-zinc-50 object-cover object-top"
                   />
                 ) : (
-                  <div className="flex aspect-video w-full items-center justify-center border-b border-zinc-200 bg-zinc-50 px-4 text-center text-xs text-zinc-500">
+                  <div className="flex aspect-[16/10] w-full items-center justify-center border-b border-zinc-200 bg-zinc-50 px-4 text-center text-xs text-zinc-500">
                     {__("Portable Core template preview")}
                   </div>
                 )}
@@ -214,7 +282,7 @@ export function CloudLibraryBrowser({
                     <AdminBadge tone="neutral">
                       {kind === 'page' ? __("Full page") : __("Section")}
                     </AdminBadge>
-                    <AdminBadge tone="neutral">{catKey}</AdminBadge>
+                    <AdminBadge tone="neutral">{catLabel}</AdminBadge>
                     {savedId !== null && <AdminBadge tone="success">{__("Saved")}</AdminBadge>}
                     {!isCompat && (
                       <AdminBadge tone="warning">
@@ -243,6 +311,7 @@ export function CloudLibraryBrowser({
                         size="sm"
                         disabled={disableStudio}
                         loading={isBusy}
+                        title={studioTitle || undefined}
                         onClick={() => onInsertCopy?.(item)}
                         data-testid={`cloud-insert-${slug}`}
                       >
@@ -255,6 +324,7 @@ export function CloudLibraryBrowser({
                           size="sm"
                           disabled={disableSave}
                           loading={isBusy}
+                          title={saveTitle || undefined}
                           onClick={() => onSavePattern?.(item)}
                           data-testid={`cloud-save-pattern-${slug}`}
                         >
@@ -286,6 +356,9 @@ export function CloudLibraryBrowser({
           mode={mode}
           csrfToken={csrfToken}
           canSavePattern={canSavePattern}
+          allowPageSections={allowPageSections}
+          categoryLabel={resolveCloudTaxonomyLabel(previewItem.category, categories, __("Uncategorized"))}
+          collectionLabel={previewItem.collection ? resolveCloudTaxonomyLabel(previewItem.collection, collections) : ''}
           busy={busySlug === previewItem.slug}
           onClose={() => setPreviewSlug(null)}
           onInsertCopy={onInsertCopy}

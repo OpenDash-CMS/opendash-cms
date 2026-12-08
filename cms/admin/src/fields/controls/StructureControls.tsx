@@ -3,6 +3,7 @@ import { useRowUids } from '../../components/useRowUids.ts';
 import React, { useState } from 'react';
 import { AdminButton } from '../../components/AdminPrimitives.tsx';
 import { useI18n } from '../../i18n/index.tsx';
+import { fieldMicroButtonClass, useFieldVariant } from '../fieldControlTheme.ts';
 import { initialValuesFromFields } from '../helpers.ts';
 import type { FieldSpec } from '../types.ts';
 import { FieldLabelHeader } from './BasicControls.tsx';
@@ -52,7 +53,7 @@ export const GroupControl: React.FC<{
         scopeValues: obj,
         onScopeChange: onChange,
         disabled,
-        fieldPathPrefix: `${fieldPathPrefix}.${field.key}`,
+        fieldPathPrefix: fieldPathPrefix || field.key,
       })}
     </fieldset>
   );
@@ -95,6 +96,8 @@ export const RepeaterControl: React.FC<{
   onChange,
 }) => {
   const { __, _x, _n } = useI18n();
+  const variant = useFieldVariant();
+  const microBtnClass = fieldMicroButtonClass(variant);
   const rows: Record<string, unknown>[] = Array.isArray(value)
     ? value.map(item =>
         item && typeof item === 'object' && !Array.isArray(item)
@@ -174,7 +177,7 @@ export const RepeaterControl: React.FC<{
                     scopeValues: row,
                     onScopeChange: nextRow => updateRow(idx, nextRow),
                     disabled,
-                    fieldPathPrefix: `${fieldPathPrefix}.${field.key}[${idx}]`,
+                    fieldPathPrefix: `${fieldPathPrefix || field.key}[${idx}]`,
                   })}
                 </div>
                 <div className="flex shrink-0 items-center gap-1">
@@ -183,7 +186,7 @@ export const RepeaterControl: React.FC<{
                     disabled={disabled || idx === 0}
                     aria-label={_x("Move up", "fields.common")}
                     onClick={() => moveRow(idx, -1)}
-                    className="rounded px-1.5 py-0.5 text-xs text-zinc-600 hover:bg-zinc-100 disabled:opacity-35"
+                    className={microBtnClass}
                   >
                     ↑
                   </button>
@@ -192,7 +195,7 @@ export const RepeaterControl: React.FC<{
                     disabled={disabled || idx === rows.length - 1}
                     aria-label={_x("Move down", "fields.common")}
                     onClick={() => moveRow(idx, 1)}
-                    className="rounded px-1.5 py-0.5 text-xs text-zinc-600 hover:bg-zinc-100 disabled:opacity-35"
+                    className={microBtnClass}
                   >
                     ↓
                   </button>
@@ -201,7 +204,7 @@ export const RepeaterControl: React.FC<{
                     disabled={disabled || rows.length <= minItems}
                     aria-label={__("Remove")}
                     onClick={() => removeRow(idx)}
-                    className="rounded px-1.5 py-0.5 text-xs text-rose-600 hover:bg-rose-50 disabled:opacity-35"
+                    className={`${microBtnClass} text-rose-600 hover:bg-rose-50 hover:text-rose-700`}
                   >
                     ✕
                   </button>
@@ -243,7 +246,7 @@ export const RepeaterControl: React.FC<{
                       disabled={disabled || idx === 0}
                       aria-label={_x("Move up", "fields.common")}
                       onClick={() => moveRow(idx, -1)}
-                      className="rounded px-1 py-0.5 text-[11px] text-zinc-600 hover:bg-zinc-100 disabled:opacity-35"
+                      className={microBtnClass}
                     >
                       ↑
                     </button>
@@ -252,7 +255,7 @@ export const RepeaterControl: React.FC<{
                       disabled={disabled || idx === rows.length - 1}
                       aria-label={_x("Move down", "fields.common")}
                       onClick={() => moveRow(idx, 1)}
-                      className="rounded px-1 py-0.5 text-[11px] text-zinc-600 hover:bg-zinc-100 disabled:opacity-35"
+                      className={microBtnClass}
                     >
                       ↓
                     </button>
@@ -261,7 +264,7 @@ export const RepeaterControl: React.FC<{
                       disabled={disabled || rows.length >= maxItems}
                       aria-label={__("Duplicate row")}
                       onClick={() => duplicateRow(idx)}
-                      className="rounded px-1 py-0.5 text-[11px] text-zinc-600 hover:bg-zinc-100 disabled:opacity-35"
+                      className={microBtnClass}
                     >
                       ⧉
                     </button>
@@ -270,7 +273,7 @@ export const RepeaterControl: React.FC<{
                       disabled={disabled || rows.length <= minItems}
                       aria-label={__("Remove")}
                       onClick={() => removeRow(idx)}
-                      className="rounded px-1 py-0.5 text-[11px] text-rose-600 hover:bg-rose-50 disabled:opacity-35"
+                      className={`${microBtnClass} text-rose-600 hover:bg-rose-50 hover:text-rose-700`}
                     >
                       ✕
                     </button>
@@ -283,7 +286,7 @@ export const RepeaterControl: React.FC<{
                       scopeValues: row,
                       onScopeChange: nextRow => updateRow(idx, nextRow),
                       disabled,
-                      fieldPathPrefix: `${fieldPathPrefix}.${field.key}[${idx}]`,
+                      fieldPathPrefix: `${fieldPathPrefix || field.key}[${idx}]`,
                     })}
                   </div>
                 )}

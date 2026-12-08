@@ -13,8 +13,11 @@ import tempfile
 import traceback
 from urllib.parse import urlparse
 
-from playwright.sync_api import expect, sync_playwright
-from e2e_helpers import admin_login, api_json, launch_server, set_cms_locale, stop_server
+from playwright.sync_api import expect
+from e2e_helpers import (
+    admin_login, api_json, confirm_dialog, launch_chrome_or_chromium,
+    launch_server, managed_playwright, set_cms_locale, stop_playwright_safely, stop_server,
+)
 
 
 def digest(path: pathlib.Path) -> str:
@@ -41,8 +44,15 @@ def run(binary: pathlib.Path, artifacts: pathlib.Path, checks: list[str]) -> dic
         root.mkdir(mode=0o700)
         server, base = launch_server(binary, root)
         try:
-            with sync_playwright() as playwright:
-                browser = playwright.chromium.launch(channel="chrome", headless=True)
+            dl_dir = root / "downloads"
+            dl_dir.mkdir(exist_ok=True)
+            with managed_playwright() as playwright:
+                try:
+                    browser = playwright.chromium.launch(
+                        channel="chrome", headless=True, downloads_path=str(dl_dir)
+                    )
+                except Exception:
+                    browser = launch_chrome_or_chromium(playwright)
                 try:
                     errors: list[str] = []
                     ctx = browser.new_context(
@@ -105,9 +115,6 @@ def run(binary: pathlib.Path, artifacts: pathlib.Path, checks: list[str]) -> dic
                     # CUJ 1: Sidebar Tools navigation, CRUD, shadowed warning, filters, public precedence
                     page.goto(base + "/admin/#/dashboard", wait_until="domcontentloaded")
                     nav = page.get_by_role("navigation", name="Admin sections")
-                    tools_btn = nav.get_by_role("button", name="Tools")
-                    expect(tools_btn).to_be_visible(timeout=20000)
-                    tools_btn.click()
                     expect(nav.locator('a[href="#/tools/redirects"]')).to_be_visible(timeout=20000)
                     nav.locator('a[href="#/tools/redirects"]').click()
                     expect(page.get_by_test_id("redirects-tools-panel")).to_be_visible(timeout=20000)
@@ -233,7 +240,6 @@ def run(binary: pathlib.Path, artifacts: pathlib.Path, checks: list[str]) -> dic
 
                     page.get_by_test_id("not-found-clear-btn").click()
                     page.get_by_role("menuitem", name="Clear all 404 logs").click()
-                    from e2e_helpers import confirm_dialog
                     confirm_dialog(page)
                     expect(page.locator("tr", has_text="/missing-e2e-3")).to_have_count(0, timeout=15000)
                     checks.append("cuj3_404_telemetry_one_click_bulk_delete_and_clear")
@@ -286,6 +292,8 @@ def run(binary: pathlib.Path, artifacts: pathlib.Path, checks: list[str]) -> dic
                     expect(page.get_by_test_id("redirect-source-input")).to_have_value("/unsaved-401")
                     expect(page.get_by_test_id("redirect-target-input")).to_have_value("/target-401")
                     page.get_by_test_id("redirect-form-modal").get_by_role("button", name="Cancel").first.click()
+                    confirm_dialog(page)
+                    expect(page.get_by_test_id("redirect-form-modal")).to_have_count(0)
                     checks.append("cuj5_412_rebase_and_401_draft_recovery")
 
                     # Refresh CSRF after UI re-login and test Vietnamese + 390px mobile
@@ -320,7 +328,7 @@ def run(binary: pathlib.Path, artifacts: pathlib.Path, checks: list[str]) -> dic
                     checks.append("chrome_page_errors_none")
                     return {"chrome_version": browser.version}
                 finally:
-                    browser.close()
+                    stop_playwright_safely(playwright, browser)
         finally:
             stop_server(server)
 

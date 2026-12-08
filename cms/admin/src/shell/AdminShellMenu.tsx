@@ -43,7 +43,6 @@ export interface SubMenuItem {
   label: string;
   hash: string;
   adminOnly?: boolean;
-  disabled?: boolean;
 }
 
 export type NavigationGroup = 'content' | 'appearance' | 'site-tools' | 'system';
@@ -55,7 +54,6 @@ export interface ParentMenuItem {
   hash: string;
   group?: NavigationGroup;
   adminOnly?: boolean;
-  disabled?: boolean;
   children?: SubMenuItem[];
 }
 
@@ -65,6 +63,7 @@ export function buildMenuTree(
   cptTaxonomies: Record<string, Array<{ key: string; label: string }>> = {},
   optionsPages: OptionsPageMenuItem[] = [],
   pluginPages: PluginAdminPageItem[] = [],
+  hubMode: boolean = false,
   commerceEnabled: boolean = false,
 ): ParentMenuItem[] {
   const customTypes = cptTypes
@@ -248,6 +247,7 @@ export function buildMenuTree(
         { label: __("Installed themes"), hash: '#/appearance/themes' },
         { label: __("Install theme"), hash: '#/appearance/themes/install' },
         { label: __("Theme code editor"), hash: '#/appearance/themes/editor' },
+        { label: __("Template library"), hash: '#/appearance/library' },
       ],
     },
     {
@@ -283,8 +283,8 @@ export function buildMenuTree(
       children: [
         { label: __("All patterns"), hash: '#/patterns' },
         { label: __("Add pattern"), hash: '#/patterns/new' },
+        { label: __("Theme patterns"), hash: '#/patterns/theme' },
         { label: __("Cloud library"), hash: '#/patterns/cloud' },
-        { label: __("Template library"), hash: '#/appearance/library' },
       ],
     },
     {
@@ -317,6 +317,7 @@ export function buildMenuTree(
         { label: __("Media reconciliation"), hash: '#/tools/media-reconcile' },
         { label: __("System health"), hash: '#/tools/health' },
         { label: __("Official updates"), hash: '#/tools/updates' },
+        ...(hubMode ? [{ label: __("Hub publisher"), hash: '#/tools/hub-publisher' }] : []),
       ],
     },
     {
@@ -357,6 +358,7 @@ export function buildMenuTree(
         { label: __("Permalinks"), hash: '#/settings/permalinks' },
         { label: __("Multilingual"), hash: '#/settings/multilingual', adminOnly: true },
         { label: __("Email notifications"), hash: '#/settings/smtp' },
+        { label: __("API & MCP"), hash: '#/settings/api' },
         { label: __("Commerce"), hash: '#/settings/commerce', adminOnly: true },
         ...(isAdmin
           ? visibleOptionsPages
@@ -401,17 +403,17 @@ export function getAdminSubLabel(
   _x: (s: string, ctx: string) => string,
 ): string | undefined {
   const map: Record<string, string> = {
-    list: __("List"), new: __("Add new"), edit: _x("Edit", "shell.edit"), library: __("Library"), cloud: __("Cloud library"),
+    list: __("List"), new: __("Add new"), edit: _x("Edit", "shell.edit"), library: __("Library"), theme: __("Theme patterns"), cloud: __("Cloud library"),
     general: __("General"), multilingual: __("Multilingual"), reading: __("Homepage & posts"),
-    permalinks: __("Permalinks"), seo: __("SEO"), forms: __("Contact"), inbox: __("Contact"),
-    contact: __("Contact"), smtp: __("Email notifications"), 'content-types': __("Content types"),
+    permalinks: __("Permalinks"), seo: __("SEO"), forms: _x("Contact forms", "shell.contact"), inbox: _x("Contact inbox", "shell.contact"),
+    contact: __("Contact"), smtp: __("Email notifications"), api: __("API & MCP"), 'content-types': __("Content types"),
     taxonomies: __("Taxonomies"), 'field-groups': __("Field groups"), 'options-pages': __("Options pages"),
     view: __("Options page"), themes: __("Themes"), editor: __("Theme code editor"),
     code: __("Plugin code editor"), menus: __("Menus"), definitions: __("Custom taxonomies"),
     terms: _x("Terms", "shell.terms"), options: __("Theme options"), health: __("System health"),
     'media-reconcile': __("Media reconciliation"), backup: __("Backup & restore"),
     redirects: __("Redirects"), '404-log': __("404 Monitor"), search: __("Search index"),
-    updates: __("Official updates"), install: __("Install"), profile: __("My profile"),
+    updates: __("Official updates"), 'hub-publisher': __("Hub publisher"), install: __("Install"), profile: __("My profile"),
     overview: __("Overview"), products: __("Products"), inventory: __("Inventory"),
     customers: __("Customers"), orders: __("Orders"), 'order-detail': __("Order details"),
     discounts: __("Discounts"), reviews: __("Reviews"), settings: __("Store settings"), commerce: __("Commerce"),
@@ -419,99 +421,6 @@ export function getAdminSubLabel(
   return map[sub];
 }
 
-export function resolveActiveParentId(
-  route: ParsedRoute,
-  role: 'admin' | 'editor' | undefined,
-  optionsPages: OptionsPageMenuItem[],
-  pluginPages: PluginAdminPageItem[],
-  commerceEnabled: boolean,
-): string {
-  const activeOptionsPageMeta = route.view === 'options-page' && route.typeKey
-    ? optionsPages.find(page => page.page_key === route.typeKey) ?? null : null;
-  if (commerceEnabled && (
-    route.view === 'commerce'
-    || (route.view === 'cpt' && route.typeKey === 'product')
-    || (route.view === 'taxonomy' && route.typeKey === 'product')
-  )) {
-    return 'commerce';
-  }
-  return (
-    resolvePluginPageParentId(route, pluginPages) ??
-    getSiteToolMenuId(route) ?? (route.view === 'contact'
-      ? 'contact'
-      : route.view === 'cpt' && route.typeKey
-        ? `cpt:${route.typeKey}`
-        : route.view === 'content-structure'
-          ? 'schema'
-          : route.view === 'options-page'
-            ? (role === 'admin' && activeOptionsPageMeta?.parent_menu === 'appearance' && isActiveDeclaredOptionsPage(activeOptionsPageMeta)
-              ? 'studio'
-              : role === 'admin' && activeOptionsPageMeta?.parent_menu === 'settings'
-                ? 'settings'
-                : route.typeKey ? `options:${route.typeKey}` : 'schema')
-            : route.view === 'taxonomy'
-              ? (route.typeKey ? `cpt:${route.typeKey}` : route.taxonomyMode === 'definitions' || (route.taxonomyKind !== 'category' && route.taxonomyKind !== 'tag') ? 'schema' : 'posts')
-              : route.view === 'profile'
-                ? 'profile'
-                : route.view === 'studio' || route.view === 'studio-entry'
-                  ? 'studio'
-                  : route.view === 'themes'
-                    ? (route.sub === 'library' ? 'patterns' : 'themes')
-                    : route.view === 'settings' && route.sub === 'content-types'
-                      ? 'schema'
-                      : route.view === 'settings' && route.sub === 'contact'
-                        ? 'contact'
-                        : route.view)
-  );
-}
-
-export function resolveSelectedNavHash(
-  route: ParsedRoute,
-  role: 'admin' | 'editor' | undefined,
-  optionsPages: OptionsPageMenuItem[],
-): string {
-  const activeOptionsPageMeta = route.view === 'options-page' && route.typeKey
-    ? optionsPages.find(page => page.page_key === route.typeKey) ?? null : null;
-  if (route.view === 'commerce') {
-    if (route.sub === 'order-detail') return '#/commerce/orders';
-    return `#/commerce/${route.sub}`;
-  }
-  if (route.view === 'content-structure') return `#/content-structure/${route.sub}`;
-  if (route.view === 'options-page' && route.typeKey) {
-    return role === 'admin' && activeOptionsPageMeta?.parent_menu === 'appearance' && isActiveDeclaredOptionsPage(activeOptionsPageMeta)
-      ? `#/studio/options/custom/${encodeURIComponent(route.typeKey)}`
-      : `#/options/${encodeURIComponent(route.typeKey)}`;
-  }
-  if (route.view === 'themes') {
-    return route.sub === 'install' ? '#/appearance/themes/install'
-      : route.sub === 'editor' ? '#/appearance/themes/editor'
-      : route.sub === 'library' ? '#/appearance/library' : '#/appearance/themes';
-  }
-  if (route.view === 'taxonomy') {
-    return route.typeKey && route.taxonomyKind
-      ? `#/cpt/${encodeURIComponent(route.typeKey)}/taxonomy/${encodeURIComponent(route.taxonomyKind)}`
-      : route.taxonomyMode === 'definitions' || (route.taxonomyKind !== 'category' && route.taxonomyKind !== 'tag')
-        ? '#/content-structure/taxonomies' : `#/posts/${route.taxonomyKind === 'tag' ? 'tags' : 'categories'}`;
-  }
-  if (route.view === 'contact') return '#/contact';
-  if (route.view === 'profile') return '#/users/profile';
-  if (route.view === 'studio') {
-    return route.studioPanel === 'identity' ? '#/studio/identity'
-      : route.studioPanel === 'menus' ? '#/studio/menus'
-      : route.studioPanel === 'templates' ? '#/studio/templates'
-      : route.studioPanel === 'options'
-        ? (route.studioOptionsRoute?.kind === 'custom'
-          ? `#/studio/options/custom/${encodeURIComponent(route.studioOptionsRoute.pageKey)}`
-          : '#/studio/options')
-        : '#/studio';
-  }
-  if (route.view === 'tools') return `#/tools/${route.sub}`;
-  if (route.view === 'settings') return route.sub === 'content-types' ? '#/content-structure/content-types' : `#/settings/${route.sub}`;
-  if (route.view === 'media') return '#/media';
-  if (route.view === 'plugins') return route.sub === 'install' ? '#/plugins/install' : '#/plugins';
-  if (route.view === 'users') return route.sub === 'new' ? '#/users/new' : '#/users';
-  return route.rawHash.split('?')[0];
-}
 
 /** Resolve standalone Site Tools links before the generic settings/tools parent. */
 export function getSiteToolMenuId(route: ParsedRoute): string | null {
@@ -521,6 +430,110 @@ export function getSiteToolMenuId(route: ParsedRoute): string | null {
     return 'tools';
   }
   return null;
+}
+
+export function resolveActiveParentId({
+  route,
+  isAdmin,
+  activeOptionsPageMeta,
+  pluginPages,
+  commerceEnabled = false,
+}: {
+  route: ParsedRoute;
+  isAdmin: boolean;
+  activeOptionsPageMeta: OptionsPageMenuItem | null;
+  pluginPages: PluginAdminPageItem[];
+  commerceEnabled?: boolean;
+}): string {
+  if (commerceEnabled && (
+    route.view === 'commerce'
+    || (route.view === 'cpt' && route.typeKey === 'product')
+    || (route.view === 'taxonomy' && route.typeKey === 'product')
+  )) {
+    return 'commerce';
+  }
+  const pluginParent = resolvePluginPageParentId(route, pluginPages);
+  if (pluginParent) return pluginParent;
+  const toolParent = getSiteToolMenuId(route);
+  if (toolParent) return toolParent;
+  if (route.view === 'contact') return 'contact';
+  if (route.view === 'cpt' && route.typeKey) return `cpt:${route.typeKey}`;
+  if (route.view === 'content-structure') return 'schema';
+  if (route.view === 'options-page') {
+    if (isAdmin && activeOptionsPageMeta?.parent_menu === 'appearance' && isActiveDeclaredOptionsPage(activeOptionsPageMeta)) return 'studio';
+    if (isAdmin && activeOptionsPageMeta?.parent_menu === 'settings') return 'settings';
+    return route.typeKey ? `options:${route.typeKey}` : 'schema';
+  }
+  if (route.view === 'taxonomy') {
+    if (route.typeKey) return `cpt:${route.typeKey}`;
+    return route.taxonomyMode === 'definitions' || (route.taxonomyKind !== 'category' && route.taxonomyKind !== 'tag')
+      ? 'schema'
+      : 'posts';
+  }
+  if (route.view === 'profile') return 'profile';
+  if (route.view === 'studio' || route.view === 'studio-entry') return 'studio';
+  if (route.view === 'themes') return 'themes';
+  if (route.view === 'settings' && route.sub === 'content-types') return 'schema';
+  if (route.view === 'settings' && route.sub === 'contact') return 'contact';
+  return route.view;
+}
+
+export function resolveSelectedNavHash({
+  route,
+  isAdmin,
+  activeOptionsPageMeta,
+}: {
+  route: ParsedRoute;
+  isAdmin: boolean;
+  activeOptionsPageMeta: OptionsPageMenuItem | null;
+}): string {
+  if (route.view === 'commerce') {
+    return route.sub === 'order-detail' ? '#/commerce/orders' : `#/commerce/${route.sub}`;
+  }
+  if (route.view === 'content-structure') return `#/content-structure/${route.sub}`;
+  if (route.view === 'options-page' && route.typeKey) {
+    return isAdmin && activeOptionsPageMeta?.parent_menu === 'appearance' && isActiveDeclaredOptionsPage(activeOptionsPageMeta)
+      ? `#/studio/options/custom/${encodeURIComponent(route.typeKey)}`
+      : `#/options/${encodeURIComponent(route.typeKey)}`;
+  }
+  if (route.view === 'plugin-page' && route.pluginId && route.pluginPageKey) {
+    return `#/plugin-pages/${encodeURIComponent(route.pluginId)}/${encodeURIComponent(route.pluginPageKey)}`;
+  }
+  if (route.view === 'themes') {
+    if (route.sub === 'install') return '#/appearance/themes/install';
+    if (route.sub === 'editor') return '#/appearance/themes/editor';
+    if (route.sub === 'library') return '#/appearance/library';
+    return '#/appearance/themes';
+  }
+  if (route.view === 'taxonomy') {
+    if (route.typeKey && route.taxonomyKind) {
+      return `#/cpt/${encodeURIComponent(route.typeKey)}/taxonomy/${encodeURIComponent(route.taxonomyKind)}`;
+    }
+    return route.taxonomyMode === 'definitions' || (route.taxonomyKind !== 'category' && route.taxonomyKind !== 'tag')
+      ? '#/content-structure/taxonomies'
+      : `#/posts/${route.taxonomyKind === 'tag' ? 'tags' : 'categories'}`;
+  }
+  if (route.view === 'contact') return '#/contact';
+  if (route.view === 'profile') return '#/users/profile';
+  if (route.view === 'studio') {
+    if (route.studioPanel === 'identity') return '#/studio/identity';
+    if (route.studioPanel === 'menus') return '#/studio/menus';
+    if (route.studioPanel === 'templates') return '#/studio/templates';
+    if (route.studioPanel === 'options') {
+      return route.studioOptionsRoute?.kind === 'custom'
+        ? `#/studio/options/custom/${encodeURIComponent(route.studioOptionsRoute.pageKey)}`
+        : '#/studio/options';
+    }
+    return '#/studio';
+  }
+  if (route.view === 'tools') return `#/tools/${route.sub}`;
+  if (route.view === 'settings') {
+    return route.sub === 'content-types' ? '#/content-structure/content-types' : `#/settings/${route.sub}`;
+  }
+  if (route.view === 'media') return '#/media';
+  if (route.view === 'plugins') return route.sub === 'install' ? '#/plugins/install' : '#/plugins';
+  if (route.view === 'users') return route.sub === 'new' ? '#/users/new' : '#/users';
+  return route.rawHash.split('?')[0];
 }
 
 export function NavIcon({ name }: { name: string }) {

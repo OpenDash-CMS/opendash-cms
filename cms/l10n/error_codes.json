@@ -4811,6 +4811,21 @@
       "The menu URL is missing a host."
     ],
     [
+      "menu.menu_urls_cannot_contain_whitespace_or_control_characters",
+      "URL menu không được chứa khoảng trắng hoặc ký tự điều khiển.",
+      "Menu URLs must not contain whitespace or control characters."
+    ],
+    [
+      "menu.internal_slash_url_cannot_contain_unsafe_sequences",
+      "URL nội bộ bắt đầu bằng '/' không được chứa '//', '\\' hoặc '..'.",
+      "Internal URLs starting with '/' must not contain '//', '\\', or '..'."
+    ],
+    [
+      "menu.menu_urls_only_accept_root_relative_or_http_https",
+      "URL menu chỉ chấp nhận đường dẫn '/' hoặc http/https.",
+      "Menu URLs only accept root-relative '/' paths or http/https URLs."
+    ],
+    [
       "menu.invalid_menu_item_label",
       "Nhãn menu item không hợp lệ.",
       "Invalid menu item label."
@@ -8394,6 +8409,106 @@
       "backup.trusted_public_origin_must_not_contain_a_query_or_fragment",
       "trusted_public_origin không được chứa query hoặc fragment.",
       "trusted_public_origin must not contain a query or fragment."
+    ],
+    [
+      "backup.bootstrap_site_title_invalid",
+      "bootstrap_site_title phải có 1 đến 120 ký tự Unicode, không chứa ký tự điều khiển.",
+      "bootstrap_site_title must be 1 to 120 Unicode characters without control characters."
+    ],
+    [
+      "blueprint.media_files_exceed_48mib",
+      "Tổng dung lượng ảnh media giải mã của blueprint vượt quá giới hạn 48 MiB mỗi yêu cầu.",
+      "Total decoded blueprint media files exceed 48 MiB per request."
+    ],
+    [
+      "blueprint.zip_unsupported_media_type",
+      "Tải lên blueprint yêu cầu tệp nén ZIP (application/zip).",
+      "Blueprint upload requires a ZIP archive (application/zip)."
+    ],
+    [
+      "blueprint.zip_too_large",
+      "Gói Blueprint ZIP vượt quá giới hạn 32 MiB.",
+      "Blueprint ZIP exceeds the 32 MiB limit."
+    ],
+    [
+      "blueprint.zip_invalid",
+      "Tệp Blueprint ZIP không hợp lệ hoặc bị hỏng.",
+      "Blueprint ZIP archive is invalid or corrupted."
+    ],
+    [
+      "blueprint.zip_duplicate_entry",
+      "Tệp Blueprint ZIP chứa đường dẫn mục bị trùng lặp.",
+      "Blueprint ZIP archive contains duplicate entry paths."
+    ],
+    [
+      "blueprint.zip_too_many_entries",
+      "Tệp Blueprint ZIP vượt quá số lượng mục tối đa cho phép.",
+      "Blueprint ZIP archive exceeds the maximum entry count."
+    ],
+    [
+      "blueprint.zip_symlink_forbidden",
+      "Tệp Blueprint ZIP không được chứa symlink.",
+      "Blueprint ZIP archive must not contain symlinks."
+    ],
+    [
+      "blueprint.zip_dir_data_forbidden",
+      "Mục thư mục trong Blueprint ZIP không được chứa dữ liệu.",
+      "Blueprint ZIP directory entries must not contain data."
+    ],
+    [
+      "blueprint.zip_invalid_path",
+      "Blueprint ZIP chứa đường dẫn tương đối không hợp lệ hoặc không an toàn.",
+      "Blueprint ZIP contains an invalid or unsafe relative path."
+    ],
+    [
+      "blueprint.zip_too_many_files",
+      "Blueprint ZIP vượt quá giới hạn tối đa 256 tệp.",
+      "Blueprint ZIP exceeds the maximum of 256 files."
+    ],
+    [
+      "blueprint.zip_duplicate_path",
+      "Blueprint ZIP chứa đường dẫn trùng lặp hoặc xung đột chữ hoa/thường.",
+      "Blueprint ZIP contains duplicate or case-conflicting paths."
+    ],
+    [
+      "blueprint.zip_missing_manifest",
+      "Blueprint ZIP phải chứa đúng một tệp blueprint.json ở gốc hoặc trong một thư mục bao ngoài duy nhất.",
+      "Blueprint ZIP must contain a single blueprint.json at the archive root or inside one top-level folder."
+    ],
+    [
+      "blueprint.zip_disallowed_file",
+      "Blueprint ZIP chỉ cho phép blueprint.json và ảnh PNG, JPEG hoặc WebP.",
+      "Blueprint ZIP only permits blueprint.json and PNG, JPEG, or WebP images."
+    ],
+    [
+      "blueprint.zip_manifest_too_large",
+      "Tệp blueprint.json trong ZIP vượt quá giới hạn 4 MiB.",
+      "blueprint.json inside ZIP exceeds the 4 MiB limit."
+    ],
+    [
+      "blueprint.zip_image_too_large",
+      "Tệp ảnh trong Blueprint ZIP vượt quá giới hạn 8 MiB.",
+      "Image file in blueprint ZIP exceeds the 8 MiB limit."
+    ],
+    [
+      "blueprint.zip_decoded_too_large",
+      "Tổng dung lượng giải nén của Blueprint ZIP vượt quá giới hạn 48 MiB.",
+      "Total uncompressed size of blueprint ZIP exceeds the 48 MiB limit."
+    ],
+    [
+      "blueprint.zip_ratio_rejected",
+      "Blueprint ZIP bị từ chối do tỷ lệ giải nén bất thường.",
+      "Blueprint ZIP was rejected due to an abnormal compression ratio."
+    ],
+    [
+      "blueprint.zip_invalid_json",
+      "Tệp blueprint.json trong ZIP không phải JSON hợp lệ.",
+      "blueprint.json inside ZIP is not valid JSON."
+    ],
+    [
+      "blueprint.zip_staging_error",
+      "Không thể chuẩn bị thư mục tạm để giải nén Blueprint ZIP.",
+      "Failed to prepare blueprint ZIP staging directory."
     ],
     [
       "backup.the_entry_index_exceeds_the_limit_of_20_000_payloads",

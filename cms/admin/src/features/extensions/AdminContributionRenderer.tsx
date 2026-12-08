@@ -1,4 +1,5 @@
 import { __, _x, useI18n } from '../../i18n/index.tsx';
+import { AdminButton } from '../../components/AdminPrimitives.tsx';
 import type { EntryTableRow } from '../content/types.ts';
 
 /** Declarative server-projected configuration only: no HTML/JS/CSS injection. */
@@ -56,13 +57,13 @@ export function AdminColumnCell({
       {column.format === 'badge' ?
         <span className="rounded-full border border-zinc-300 px-2 py-0.5 text-xs text-zinc-700">{label}</span>
         : safeLink ?
-          <a className="break-all text-sky-700 underline" href={safeLink}
+          <a className="break-all text-od-accent underline hover:text-od-accent-hover" href={safeLink}
             target="_blank" rel="noopener noreferrer">{label}</a>
           : <span className="break-words text-zinc-700">{column.format === 'link' && raw ? __("Invalid path") : label}</span>}
-      {column.owner_kind === 'plugin' && column.action_id && <button type="button"
-        className="rounded border border-zinc-300 px-2 py-1 text-xs text-zinc-700 hover:bg-zinc-100"
+      {column.owner_kind === 'plugin' && column.action_id && <AdminButton variant="secondary" size="sm"
+        className="h-7 px-2 text-xs"
         disabled={busy} onClick={() => onRun(column, row)}
-        aria-label={__("Run {{value1}} for item #{{value2}}", { value1: column.label, value2: row.id })}>{__("Run")}</button>}
+        aria-label={__("Run {{value1}} for item #{{value2}}", { value1: column.label, value2: row.id })}>{__("Run")}</AdminButton>}
     </span>
   );
 }

@@ -1,3 +1,5 @@
+use std::sync::Arc;
+
 use axum::http::HeaderMap;
 use opendash_core::schemas::{ai_docs_markdown, schema_json_for_kind};
 use serde_json::{Value, json};
@@ -5,6 +7,7 @@ use serde_json::{Value, json};
 use crate::{
     app::AppState,
     auth::SessionContext,
+    cloud_library::CloudLibraryService,
     paths::SitePaths,
     storage::{
         content::list_content_types,
@@ -16,8 +19,8 @@ use crate::{
 };
 
 use super::{
-    tools_commerce, tools_contact, tools_content, tools_design, tools_plugin, tools_plugin_ops,
-    tools_site, tools_theme,
+    tools_commerce, tools_contact, tools_content, tools_design, tools_hub, tools_plugin,
+    tools_plugin_ops, tools_site, tools_theme,
 };
 
 pub(super) fn ok_text(text: String) -> Value {
@@ -154,20 +157,41 @@ pub async fn call_http_tool(
     headers: &HeaderMap,
     actor: &SessionContext,
     secrets: &crate::secrets::SecretStore,
+    cloud_service: &Arc<CloudLibraryService>,
     name: &str,
     args: &Value,
 ) -> Value {
+    if let Some(result) = tools_hub::handle(state, headers, actor, name, args).await {
+        return result;
+    }
     if let Some(result) = super::tools_seo::handle(state, headers, actor, name, args).await {
         return result;
     }
-    let themes_root = SitePaths::from_env()
-        .map(|p| p.themes_dir())
-        .unwrap_or_else(|_| std::path::PathBuf::from("themes"));
-    if let Some(res) = tools_content::handle(state, headers, actor, &themes_root, name, args).await
+    let themes_root = state.coordinator.paths().themes_dir();
+    if let Some(res) = tools_content::handle(
+        state,
+        headers,
+        actor,
+        &themes_root,
+        cloud_service,
+        name,
+        args,
+    )
+    .await
     {
         return res;
     }
-    if let Some(res) = tools_design::handle(state, headers, actor, &themes_root, name, args).await {
+    if let Some(res) = tools_design::handle(
+        state,
+        headers,
+        actor,
+        &themes_root,
+        cloud_service,
+        name,
+        args,
+    )
+    .await
+    {
         return res;
     }
     if let Some(res) = tools_commerce::handle(state, headers, actor, name, args).await {

@@ -9,7 +9,6 @@ use axum::{
 use opendash_core::blueprint::{BlueprintApplyMode, SiteBlueprintV1};
 use serde::Deserialize;
 use serde_json::json;
-use sqlx::SqlitePool;
 
 use crate::{
     app::AppState,
@@ -31,35 +30,66 @@ pub struct BlueprintApplyQuery {
 }
 
 pub fn router() -> Router<AppState> {
-    Router::new().route(
-        "/api/admin/blueprint/apply",
-        post(blueprint_apply_handler).layer(DefaultBodyLimit::max(16 * 1024 * 1024)),
-    )
+    Router::new()
+        .route(
+            "/api/admin/blueprint/apply",
+            post(crate::routes::operations::blueprint::blueprint_apply_handler)
+                .layer(DefaultBodyLimit::max(16 * 1024 * 1024)),
+        )
+        .route(
+            "/api/admin/blueprint/apply-zip",
+            post(crate::routes::operations::blueprint_zip::blueprint_zip_apply_handler).layer(
+                DefaultBodyLimit::max(
+                    crate::routes::operations::blueprint_zip::MAX_BLUEPRINT_ZIP_BYTES,
+                ),
+            ),
+        )
 }
 
-async fn blueprint_apply_handler(
+pub(crate) async fn finalize_blueprint_http_apply(state: &AppState, blueprint: &SiteBlueprintV1) {
+    SiteCacheEpoch::global().bump();
+    let should_refresh_runtime = blueprint.theme.as_ref().is_some_and(|t| {
+        t.activate.is_some() || t.options.is_some() || t.design_tokens_override.is_some()
+    }) || !blueprint.content_types.is_empty()
+        || !blueprint.field_groups.is_empty()
+        || !blueprint.taxonomies.is_empty()
+        || blueprint
+            .site
+            .as_ref()
+            .is_some_and(|s| s.content_language.is_some());
+    if should_refresh_runtime {
+        crate::routes::themes::file_editor::refresh_active_theme_runtime(state, true).await;
+    }
+    if let Ok(cms_locale) = crate::storage::settings::get_cms_locale(&state.db).await
+        && let Ok(mut guard) = state.ui_locale.write()
+    {
+        *guard = crate::i18n::encode_ui_locale_str(&cms_locale);
+    }
+}
+
+pub async fn blueprint_apply_handler(
     AdmittedMutation(_lease): AdmittedMutation,
-    State(db): State<SqlitePool>,
+    State(state): State<AppState>,
     themes_root: Option<Extension<ThemeStoreRoot>>,
     headers: HeaderMap,
     HostQuery(query): HostQuery<BlueprintApplyQuery>,
     HostJson(blueprint): HostJson<SiteBlueprintV1>,
 ) -> Response {
-    let actor = match require_admin_with_csrf(&headers, &db).await {
+    let actor = match require_admin_with_csrf(&headers, &state.db).await {
         Ok(a) => a,
         Err(err) => return err.into_response(),
     };
     let root = themes_root
         .map(|Extension(r)| r.0)
-        .unwrap_or_else(|| std::path::PathBuf::from("themes"));
+        .unwrap_or_else(|| state.coordinator.paths().themes_dir());
     let opts = BlueprintApplyOptions {
+        assets_root: None,
+        uploads_root: Some(state.media_store.uploads_root()),
         forbid_commerce_admin: actor.auth_method == AuthMethod::BearerToken,
-        ..Default::default()
     };
 
-    let mut pointers = vec!["/error".to_owned()];
     let response = match apply_blueprint_with_options(
-        &db,
+        &state.db,
         &root,
         &blueprint,
         query.mode,
@@ -70,11 +100,19 @@ async fn blueprint_apply_handler(
     {
         Ok(report) => {
             if !query.dry_run {
-                SiteCacheEpoch::global().bump();
+                finalize_blueprint_http_apply(&state, &blueprint).await;
             }
             (StatusCode::OK, Json(report)).into_response()
         }
-        Err(BlueprintApplyError::Forbidden(msg)) => (
+        Err(err) => return blueprint_apply_error_response(err),
+    };
+    crate::l10n::error_policy::core_json_error(response, vec!["/error".to_owned()])
+}
+
+pub(super) fn blueprint_apply_error_response(err: BlueprintApplyError) -> Response {
+    let mut pointers = vec!["/error".to_owned()];
+    let response = match err {
+        BlueprintApplyError::Forbidden(msg) => (
             StatusCode::FORBIDDEN,
             Json(json!({
                 "code": "blueprint_forbidden",
@@ -82,7 +120,7 @@ async fn blueprint_apply_handler(
             })),
         )
             .into_response(),
-        Err(BlueprintApplyError::Validation(field_errors)) => {
+        BlueprintApplyError::Validation(field_errors) => {
             pointers.extend((0..field_errors.len()).map(|i| format!("/field_errors/{i}/message")));
             (
                 StatusCode::UNPROCESSABLE_ENTITY,
@@ -94,7 +132,7 @@ async fn blueprint_apply_handler(
             )
                 .into_response()
         }
-        Err(BlueprintApplyError::Conflict(msg)) => (
+        BlueprintApplyError::Conflict(msg) => (
             StatusCode::CONFLICT,
             Json(json!({
                 "code": "blueprint_conflict",
@@ -102,7 +140,7 @@ async fn blueprint_apply_handler(
             })),
         )
             .into_response(),
-        Err(BlueprintApplyError::Internal(msg)) => (
+        BlueprintApplyError::Internal(msg) => (
             StatusCode::INTERNAL_SERVER_ERROR,
             Json(json!({
                 "code": "blueprint_internal_error",

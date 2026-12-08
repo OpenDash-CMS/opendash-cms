@@ -1,6 +1,6 @@
 use serde_json::{Value, json};
 
-pub fn list_http_tools_json() -> Value {
+pub fn list_http_tools_json(hub_mode: bool) -> Value {
     let tool = |name: &str, desc: &str, props: Value, required: Vec<&str>| {
         json!({
             "name": name,
@@ -36,6 +36,30 @@ pub fn list_http_tools_json() -> Value {
             "List theme and site patterns.",
             json!({}),
             vec![],
+        ),
+        tool(
+            "list_cloud_templates",
+            "List portable Cloud Template Library catalog items with compatibility status.",
+            json!({
+                "kind": { "type": "string", "enum": ["all", "section", "page"] },
+                "category": { "type": "string" },
+                "collection": { "type": "string" },
+                "q": { "type": "string" },
+                "refresh": { "type": "boolean" }
+            }),
+            vec![],
+        ),
+        tool(
+            "import_cloud_template",
+            "Import a Cloud template into a BuilderDocument, saved Pattern (Admin only), or draft Page (optional page_layout_key).",
+            json!({
+                "slug": { "type": "string" },
+                "mode": { "type": "string", "enum": ["prepare_document", "save_pattern", "create_draft_page"] },
+                "title": { "type": "string" },
+                "page_layout_key": { "type": "string" },
+                "target_context": { "type": "object" }
+            }),
+            vec!["slug"],
         ),
         tool(
             "list_entries",
@@ -99,8 +123,8 @@ pub fn list_http_tools_json() -> Value {
         ),
         tool(
             "compose_page_from_patterns",
-            "Compose an entry layout from theme pattern keys.",
-            json!({ "content_type": { "type": "string" }, "id": { "type": "integer" }, "version": { "type": "integer" }, "patterns": { "type": "array" }, "overrides": { "type": "array" } }),
+            "Compose an entry layout from theme pattern keys, saved patterns (pattern:<slug_or_id>), and Cloud templates (cloud:<slug>).",
+            json!({ "content_type": { "type": "string" }, "id": { "type": "integer" }, "version": { "type": "integer" }, "patterns": { "type": "array", "items": { "type": "string" } }, "overrides": { "type": "array" } }),
             vec!["content_type", "id", "version", "patterns"],
         ),
         tool(
@@ -503,5 +527,8 @@ pub fn list_http_tools_json() -> Value {
         ),
     ];
     super::tools_commerce::append_http_tools(&mut tools);
+    if hub_mode {
+        tools.extend(super::tools_hub::hub_tool_definitions());
+    }
     crate::mcp::seo_tools::add_seo_tools(json!({ "tools": tools }))
 }

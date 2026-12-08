@@ -30,6 +30,17 @@ import type { ContentEntryRecord, ContentFieldValue, TranslationLinkSummary } fr
 import { editorDraftStore, diffEditorPayload, type EditorDraftPayload } from './EditorDraftStore.ts';
 import { slugFromTitle } from './singleEditHelpers.ts';
 import { PanelRegionRenderer } from './PanelRegionRenderer.tsx';
+import { SingleEditTemplateSelector, SingleEditTrashedGuard } from './SingleEditHeaderBar.tsx';
+import { resolvePublishBoxActionState } from './PublishBoxPanel.tsx';
+import {
+  buildLoadedEntryBaseline,
+  buildNewEntryBaseline,
+  buildSavedEntryDraftPayload,
+  cloneEditorDraftPayload,
+  resolveEntryThemeKeys,
+  summarizeDirtySections,
+} from './singleEditDirtySummary.ts';
+import { AdminAlert, AdminButton } from '../../components/AdminPrimitives.tsx';
 import { buildCompositeEntrySavePayload } from './entrySavePayload.ts';
 import { applyMetaboxSaveOutcome, MetaboxBridgeRegistry, metaboxPendingStore, runMetaboxSaveActions } from './metaboxHelpers.ts';
 import { SingleEditBuilderPromptDialog } from './SingleEditBuilderPromptDialog.tsx';
@@ -136,6 +147,13 @@ export const SingleEditWorkspace: React.FC<SingleEditWorkspaceProps> = ({
   const [metaboxValues, setMetaboxValues] = useState<Record<string, Record<string, unknown>>>({});
   const [metaboxErrors, setMetaboxErrors] = useState<Record<string, string>>({});
   const metaboxDirtyRef = useRef(false);
+  const [metaboxDirty, setMetaboxDirty] = useState(false);
+  const mixedSourceDirtyRef = useRef(false);
+  const [mixedSourceDirty, setMixedSourceDirty] = useState(false);
+  const [discardEpoch, setDiscardEpoch] = useState(0);
+  const [hasStaleConflict, setHasStaleConflict] = useState(false);
+  const [builderPromptError, setBuilderPromptError] = useState<string | null>(null);
+  const lastSaveErrorRef = useRef<string | null>(null);
   const [pendingActionConfirmation, setPendingActionConfirmation] = useState<{
     pluginId: string;
     actionId: string;
@@ -213,6 +231,11 @@ export const SingleEditWorkspace: React.FC<SingleEditWorkspaceProps> = ({
     setPendingActionConfirmation(null);
     setTrashedBlockedReason(null);
     metaboxDirtyRef.current = false;
+    setMetaboxDirty(false);
+    mixedSourceDirtyRef.current = false;
+    setMixedSourceDirty(false);
+    setHasStaleConflict(false);
+    setBuilderPromptError(null);
   }, [mediaScopeKey]);
   const applyMediaSelection = (target: FieldMediaPickerTarget, ids: string[]) => {
     const current = draftRef.current;
@@ -279,7 +302,7 @@ export const SingleEditWorkspace: React.FC<SingleEditWorkspaceProps> = ({
     editRevisionRef.current += 1;
     setEditRevision(editRevisionRef.current);
     const changed = diffEditorPayload(baseline, updated);
-    setDirty(changed.length > 0 || themeKeyDirtyRef.current);
+    setDirty(changed.length > 0 || themeKeyDirtyRef.current || metaboxDirtyRef.current || mixedSourceDirtyRef.current);
     if (!changed.length) {
       editorDraftStore.delete(draftKey);
       return;
@@ -309,6 +332,13 @@ export const SingleEditWorkspace: React.FC<SingleEditWorkspaceProps> = ({
         "This entry was moved to Trash in another session (409). Your unsaved draft is retained; restore the entry from Trash before saving.",
       ),
     );
+  }, []);
+  const handleSourceDirtyChange = useCallback((nextSourceDirty: boolean) => {
+    mixedSourceDirtyRef.current = nextSourceDirty;
+    setMixedSourceDirty(nextSourceDirty);
+    const hasDiff = baselineRef.current && draftRef.current
+      ? diffEditorPayload(baselineRef.current, draftRef.current).length > 0 : false;
+    setDirty(hasDiff || themeKeyDirtyRef.current || metaboxDirtyRef.current || nextSourceDirty);
   }, []);
 
   const revisions = useSingleEditRevisions({
@@ -362,6 +392,7 @@ export const SingleEditWorkspace: React.FC<SingleEditWorkspaceProps> = ({
       draftRef.current = null;
       setDirty(false);
       setHasLocalRestoredDraft(false);
+      setHasStaleConflict(false);
       return;
     }
     let active = true;
@@ -396,7 +427,6 @@ export const SingleEditWorkspace: React.FC<SingleEditWorkspaceProps> = ({
           settings: effectiveContentTypeSettings(typeKey, readSettings),
         };
         if (!active || reqEpoch !== editorDraftStore.getSessionEpoch()) return;
-        const emptySeo = { title: null, description: null, og_image_id: null, canonical_url: null, noindex: false };
         let baseline: EditorDraftPayload;
         let serverPublicPath: string | null = null;
         let routeReadable = true;
@@ -443,11 +473,7 @@ export const SingleEditWorkspace: React.FC<SingleEditWorkspaceProps> = ({
           setEntryTimestamps({ createdAt: rec.created_at, updatedAt: rec.updated_at });
           setCustomCreatedAt(null);
           setCustomUpdatedAt(null);
-          const pageLayoutKey =
-            (rec as typeof rec & { page_layout_key?: string | null }).page_layout_key ?? null;
-          const customTemplateKey =
-            (rec as typeof rec & { custom_template_key?: string | null }).custom_template_key ?? null;
-          const themeKey = typeKey === 'page' ? pageLayoutKey : customTemplateKey;
+          const { themeKey } = resolveEntryThemeKeys(typeKey, rec);
           savedThemeKeyRef.current = themeKey;
           selectedThemeKeyRef.current = themeKey;
           themeKeyDirtyRef.current = false;
@@ -463,24 +489,7 @@ export const SingleEditWorkspace: React.FC<SingleEditWorkspaceProps> = ({
           );
           setEntryLocale(rec.locale ?? defaultLocaleCode);
           setTranslations(rec.translations ?? []);
-          baseline = {
-            id: rec.id, version: rec.version, title: rec.title, slug: rec.slug,
-            slug_touched: true, locale: rec.locale, publication_status: rec.publication_status,
-            content_mode: rec.content_mode,
-            values: allowedValues, cleared_fields: [], term_ids: rec.term_ids ?? [],
-            primary_category_term_id: rec.primary_category_term_id ?? null,
-            parent_id: rec.parent_id ?? null,
-            menu_order: rec.menu_order ?? 0,
-            page_layout_key: pageLayoutKey,
-            custom_template_key: customTemplateKey,
-            custom_path: routeSnap?.custom_path ?? '',
-            seo_authoring: seoSnap?.seo_authoring,
-            seo: seoSnap ? {
-              title: seoSnap.title, description: seoSnap.description,
-              og_image_id: seoSnap.og_image_id, canonical_url: seoSnap.canonical_url,
-              noindex: seoSnap.noindex,
-            } : emptySeo,
-          };
+          baseline = buildLoadedEntryBaseline(typeKey, rec, allowedValues, routeSnap, seoSnap);
         } else {
           setEntryTimestamps(null);
           setCustomCreatedAt(null);
@@ -490,17 +499,7 @@ export const SingleEditWorkspace: React.FC<SingleEditWorkspaceProps> = ({
           themeKeyDirtyRef.current = false;
           setSelectedThemeKey(null);
           setThemeKeyDirty(false);
-          baseline = {
-            id: null, version: null, title: '', slug: '', slug_touched: false,
-            publication_status: effectiveContentTypeSettings(typeKey, freshCfg.settings).publication === 'draft_publish'
-              ? 'draft' : 'published',
-            content_mode: 'editor',
-            values: {}, cleared_fields: [], term_ids: [], primary_category_term_id: null,
-            parent_id: null, menu_order: 0,
-            page_layout_key: null,
-            custom_template_key: null,
-            custom_path: '', seo: emptySeo,
-          };
+          baseline = buildNewEntryBaseline(effectiveContentTypeSettings(typeKey, freshCfg.settings).publication);
         }
         const restored = editorDraftStore.restoreAuthorizedDraft(
           draftKey, siteInstanceId, user.id, freshCfg, authGeneration, baseline,
@@ -533,6 +532,7 @@ export const SingleEditWorkspace: React.FC<SingleEditWorkspaceProps> = ({
           metaboxDirtyRef.current = false;
         }
         setDirty(Boolean(restored?.dirty_fields.length) || metaboxDirtyRef.current);
+        setHasStaleConflict(false);
         setConfig(freshCfg);
         if (layoutUnavailable) {
           setStatusNote(__("Could not load theme templates. Content and the previous selection are retained; reload before selecting a new template."));
@@ -649,8 +649,12 @@ export const SingleEditWorkspace: React.FC<SingleEditWorkspaceProps> = ({
   };
 
   const handleSave = async (intent?: 'draft' | 'published', navigateOnCreate = true): Promise<number | null> => {
+    lastSaveErrorRef.current = null;
     if (isPattern || !config || !csrfToken || saving || saveInFlightRef.current || !draftRef.current || !user) return null;
-    if (!flushRichTextEditors()) return null;
+    if (!flushRichTextEditors()) {
+      lastSaveErrorRef.current = __('Apply or cancel pending HTML edits before saving.');
+      return null;
+    }
     const isBuiltInContent = typeKey === 'post' || typeKey === 'page';
     if (isBuiltInContent && !intent) return null;
     const effectiveSettings = effectiveContentTypeSettings(typeKey, config.settings);
@@ -673,6 +677,7 @@ export const SingleEditWorkspace: React.FC<SingleEditWorkspaceProps> = ({
     if (Object.keys(nextErrors).length > 0) {
       setFieldErrors(nextErrors);
       const firstKey = Object.keys(nextErrors)[0];
+      lastSaveErrorRef.current = nextErrors[firstKey] ?? __('Please fix the highlighted fields before saving.');
       expandPanelContainingField(firstKey);
       return null;
     }
@@ -703,30 +708,8 @@ export const SingleEditWorkspace: React.FC<SingleEditWorkspaceProps> = ({
       productCommerce.markCommerceSaved(res.commerce);
       setEntryLocale(res.entry.locale ?? entryLocale);
       if (res.entry.translations) setTranslations(res.entry.translations);
-      const pageLayoutKey =
-        (res.entry as typeof res.entry & { page_layout_key?: string | null }).page_layout_key ?? null;
-      const customTemplateKey =
-        (res.entry as typeof res.entry & { custom_template_key?: string | null }).custom_template_key ?? null;
-      const savedSelection = typeKey === 'page' ? pageLayoutKey : customTemplateKey;
-      const saved: EditorDraftPayload = {
-        ...snapshot, custom_created_at: null, custom_updated_at: null,
-        id: res.entry.id, version: res.entry.version, title: res.entry.title, slug: res.entry.slug,
-        slug_touched: true, locale: res.entry.locale, publication_status: res.entry.publication_status,
-        content_mode: res.entry.content_mode,
-        values: res.entry.values, cleared_fields: [], term_ids: res.entry.term_ids ?? snapshot.term_ids,
-        primary_category_term_id: res.entry.primary_category_term_id ?? null,
-        parent_id: res.entry.parent_id ?? null,
-        menu_order: res.entry.menu_order ?? 0,
-        page_layout_key: pageLayoutKey,
-        custom_template_key: customTemplateKey,
-        custom_path: res.custom_path ?? '',
-        seo_authoring: res.seo_authoring, seo_proposal_acceptance: undefined,
-        seo: res.seo ? {
-          title: res.seo.title, description: res.seo.description,
-          og_image_id: res.seo.og_image_id, canonical_url: res.seo.canonical_url,
-          noindex: res.seo.noindex,
-        } : snapshot.seo,
-      };
+      const { themeKey: savedSelection } = resolveEntryThemeKeys(typeKey, res.entry);
+      const saved = buildSavedEntryDraftPayload(typeKey, snapshot, res);
       baselineRef.current = saved;
       setEntryTimestamps({ createdAt: res.entry.created_at, updatedAt: res.entry.updated_at });
       setCustomCreatedAt(null);
@@ -780,6 +763,9 @@ export const SingleEditWorkspace: React.FC<SingleEditWorkspaceProps> = ({
         setDirty(changed.length > 0 || themeKeyDirtyRef.current);
       }
       setHasLocalRestoredDraft(false);
+      setHasStaleConflict(false);
+      setBuilderPromptError(null);
+      lastSaveErrorRef.current = null;
       revisions.clearServerAutosaveState();
       if (hasNewerChanges) {
         editRevisionRef.current += 1;
@@ -798,16 +784,18 @@ export const SingleEditWorkspace: React.FC<SingleEditWorkspaceProps> = ({
           snapshot: __("Saved snapshot v{{value1}}; newer edits remain unsaved.", { value1: res.entry.version }),
           ok: __("Saved successfully (v{{value1}}).", { value1: res.entry.version }),
         },
-        setMetaboxValues, setMetaboxErrors, setMetaboxDirty: d => { metaboxDirtyRef.current = d; },
+        setMetaboxValues, setMetaboxErrors, setMetaboxDirty: d => { metaboxDirtyRef.current = d; setMetaboxDirty(d); },
         setDirty, onDirtyChange, setStatusNote, onNavigateHash,
       });
     } catch (err) {
       if (requestEpoch !== editorDraftStore.getSessionEpoch() || activeDraftKeyRef.current !== draftKey
           || activeMediaScopeRef.current !== mediaScopeKey) return null;
+      lastSaveErrorRef.current = err instanceof ApiClientError ? err.message : __('Could not save the entry.');
       if (err instanceof ApiClientError && err.status === 401) {
         editorDraftStore.quarantineAll();
       }
       if (err instanceof ApiClientError && err.status === 412) {
+        setHasStaleConflict(true);
         setStatusNote(__("Version or schema conflict (412). Your draft is retained for resolution."));
       } else if (
         err instanceof ApiClientError &&
@@ -849,6 +837,12 @@ export const SingleEditWorkspace: React.FC<SingleEditWorkspaceProps> = ({
     setDirty(false);
     onDirtyChange(false);
     setHasLocalRestoredDraft(false);
+    mixedSourceDirtyRef.current = false;
+    setMixedSourceDirty(false);
+    metaboxDirtyRef.current = false;
+    setMetaboxDirty(false);
+    setHasStaleConflict(false);
+    setDiscardEpoch(v => v + 1);
     revisions.clearServerAutosaveState();
     revisions.handleCloseHistory();
     void revisions.refreshRevisionCount();
@@ -865,9 +859,9 @@ export const SingleEditWorkspace: React.FC<SingleEditWorkspaceProps> = ({
   if (isPattern) {
     if (!isActive || !user) return null;
     return <div className="od-admin-card space-y-3" role="status">
-      <p className="text-sm text-slate-700">{__("Patterns are private content shared through Visual Builder.")}</p>
-      <button type="button" onClick={() => onNavigateHash(entryId === null
-        ? '#/patterns' : `#/patterns/${entryId}/edit`)}>{__("Open Pattern management")}</button>
+      <p className="text-sm text-zinc-700">{__('Patterns are private content shared through Visual Builder.')}</p>
+      <AdminButton variant="secondary" size="sm" onClick={() => onNavigateHash(entryId === null
+        ? '#/patterns' : `#/patterns/${entryId}/edit`)}>{__('Open Pattern management')}</AdminButton>
     </div>;
   }
 
@@ -880,36 +874,9 @@ export const SingleEditWorkspace: React.FC<SingleEditWorkspaceProps> = ({
 
   if (!config) {
     if (trashedBlockedReason) {
-      return (
-        <div
-          className="max-w-xl space-y-3 rounded-xl border border-amber-200 bg-amber-50 p-5 text-sm text-amber-950"
-          role="alert"
-          data-testid="single-edit-trashed-guard"
-        >
-          <p className="font-semibold">{__("This entry is not available for direct editing")}</p>
-          <p className="text-xs leading-5 text-amber-900">{trashedBlockedReason}</p>
-          <p className="text-xs text-amber-800">{__("If the entry is in Trash, restore it from the Trash view first. Any authorized unsaved draft in this session has been preserved.")}</p>
-          <div className="flex flex-wrap gap-2 pt-1">
-            <button
-              type="button"
-              data-testid="single-edit-open-trash-btn"
-              onClick={() => onNavigateHash(`${listHashPrefix}?status=trash`)}
-              className="inline-flex h-8 items-center rounded-md bg-od-accent px-3 text-xs font-medium text-white hover:bg-od-accent-hover"
-            >
-              {__("Open Trash")}
-            </button>
-            <button
-              type="button"
-              onClick={() => onNavigateHash(listHashPrefix)}
-              className="inline-flex h-8 items-center rounded-md border border-zinc-300 bg-white px-3 text-xs font-medium text-zinc-800 hover:bg-zinc-50"
-            >
-              {__("Back to list")}
-            </button>
-          </div>
-        </div>
-      );
+      return <SingleEditTrashedGuard reason={trashedBlockedReason} listHashPrefix={listHashPrefix} onNavigateHash={onNavigateHash} />;
     }
-    return <p className="text-sm text-slate-600">{__("Loading editor configuration...")}</p>;
+    return <p className="text-sm text-zinc-600">{__('Loading editor configuration...')}</p>;
   }
 
   // Public URLs must come from the server route authority. Never derive a URL
@@ -933,39 +900,21 @@ export const SingleEditWorkspace: React.FC<SingleEditWorkspaceProps> = ({
         .map(tpl => ({ key: tpl.custom_key, label: tpl.label })) ?? []);
   const showTemplateBox = typeKey === 'page' || templateChoices.length > 0 || Boolean(selectedThemeKey);
   const templatePanelNode = showTemplateBox ? (
-    <div className="space-y-1.5" data-testid="theme-template-selection">
-      <label className="flex flex-col gap-1 text-xs font-medium text-zinc-700" htmlFor="entry-theme-selector">
-        <span>{typeKey === 'page' ? __("Page Template / Layout") : __("Custom Single Template")}</span>
-        <select
-          id="entry-theme-selector"
-          className="h-9 w-full rounded-md border border-zinc-300 bg-white px-2.5 text-sm text-zinc-900 focus-visible:outline-2 focus-visible:outline-od-accent"
-          value={selectedThemeKey ?? ''}
-          disabled={saving || !csrfToken || !themeLayouts}
-          onChange={event => {
-            const choice = event.target.value || null;
-            selectedThemeKeyRef.current = choice;
-            setSelectedThemeKey(choice);
-            const differs = choice !== savedThemeKeyRef.current;
-            themeKeyDirtyRef.current = differs;
-            setThemeKeyDirty(differs);
-            persistDraftPatch(
-              typeKey === 'page'
-                ? { page_layout_key: choice }
-                : { custom_template_key: choice },
-            );
-          }}
-        >
-          <option value="">{__("Theme default")}</option>
-          {templateChoices.map(choice => (
-            <option key={choice.key} value={choice.key}>{metadataLabel(choice, 'label', choice.label)}</option>
-          ))}
-          {selectedThemeKey && !templateChoices.some(choice => choice.key === selectedThemeKey) && (
-            <option value={selectedThemeKey}>{selectedThemeKey} {__("(no longer provided by current theme — preserved)")}</option>
-          )}
-        </select>
-      </label>
-      {themeKeyDirty && <p className="text-xs font-medium text-amber-700">{__("● Unsaved")}</p>}
-    </div>
+    <SingleEditTemplateSelector
+      typeKey={typeKey}
+      selectedThemeKey={selectedThemeKey}
+      templateChoices={templateChoices}
+      disabled={saving || !csrfToken || !themeLayouts}
+      dirty={themeKeyDirty}
+      onChange={choice => {
+        selectedThemeKeyRef.current = choice;
+        setSelectedThemeKey(choice);
+        const differs = choice !== savedThemeKeyRef.current;
+        themeKeyDirtyRef.current = differs;
+        setThemeKeyDirty(differs);
+        persistDraftPatch(typeKey === 'page' ? { page_layout_key: choice } : { custom_template_key: choice });
+      }}
+    />
   ) : null;
 
   const translationPanelNode = localeState.hasMultipleLocales && !isPattern ? (
@@ -1019,25 +968,53 @@ export const SingleEditWorkspace: React.FC<SingleEditWorkspaceProps> = ({
   };
 
   const entryBuilderHash = entryId !== null ? `#/studio/entry/${encodeURIComponent(typeKey)}/${entryId}` : '';
+  const persistedStatus = confirmed?.publication_status ?? (publicationPolicy === 'draft_publish' ? 'draft' : 'published');
+  const publishActionState = resolvePublishBoxActionState({
+    entryId, isDraftPublish: publicationPolicy === 'draft_publish', persistedStatus, pendingStatus: publicationStatus,
+  });
+  const listLabel = typeKey === 'post' ? __('All posts') : typeKey === 'page'
+    ? __('All pages') : __('All {{label}}', { label: metadataLabel(config, 'label', config.label) });
+  const handleDiscardChanges = async () => {
+    if (!user || !config || !dirty || saving || !baselineRef.current) return;
+    if (!(await confirmActionMessage(__('Discard unsaved changes?')))) return;
+    if (!user || !config || !baselineRef.current) return;
+    revisions.abortAndClearInflight();
+    editorDraftStore.delete(draftKey);
+    const clean = cloneEditorDraftPayload(baselineRef.current);
+    draftRef.current = clean;
+    selectedThemeKeyRef.current = savedThemeKeyRef.current;
+    themeKeyDirtyRef.current = false;
+    setThemeKeyDirty(false);
+    metaboxDirtyRef.current = false;
+    setMetaboxDirty(false);
+    metaboxRegistryRef.current?.clear();
+    setMetaboxValues({});
+    setMetaboxErrors({});
+    mixedSourceDirtyRef.current = false;
+    setMixedSourceDirty(false);
+    setFieldErrors({});
+    setHasStaleConflict(false);
+    setStatusNote(null);
+    setBuilderPromptError(null);
+    setHasLocalRestoredDraft(false);
+    editRevisionRef.current += 1;
+    setEditRevision(editRevisionRef.current);
+    setDiscardEpoch(v => v + 1);
+    applyPayload(clean);
+    setDirty(false);
+    onDirtyChange(false);
+  };
+  void metaboxDirty; void mixedSourceDirty;
 
   return (
     <div className="space-y-3">
       {trashedBlockedReason && (
-        <div
-          className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-xs text-amber-950"
-          role="alert"
-          data-testid="single-edit-trashed-banner"
-        >
+        <AdminAlert tone="warning" role="alert" data-testid="single-edit-trashed-banner" className="flex flex-wrap items-center justify-between gap-2 text-xs">
           <span>{trashedBlockedReason}</span>
-          <button
-            type="button"
-            data-testid="single-edit-banner-open-trash"
-            onClick={() => onNavigateHash(`${listHashPrefix}?status=trash`)}
-            className="inline-flex h-7 items-center rounded border border-amber-400 bg-white px-2.5 text-xs font-medium text-amber-950 hover:bg-amber-100"
-          >
-            {__("Open Trash")}
-          </button>
-        </div>
+          <AdminButton variant="secondary" size="sm" data-testid="single-edit-banner-open-trash" onClick={() => onNavigateHash(`${listHashPrefix}?status=trash`)}>
+            {__('Open Trash')}
+          </AdminButton>
+        </AdminAlert>
       )}
       {pendingActionConfirmation && (
         <PluginLifecycleConfirmation
@@ -1065,12 +1042,12 @@ export const SingleEditWorkspace: React.FC<SingleEditWorkspaceProps> = ({
         />
       )}
       {statusNote && (
-        <div className={statusNote.includes('(412)') || statusNote.includes('(409)')
-          ? 'rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-800'
-          : 'rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-800'}
-          role={statusNote.includes('(412)') || statusNote.includes('(409)') ? 'alert' : 'status'}>
+        <AdminAlert
+          tone={hasStaleConflict || statusNote.includes('(412)') || statusNote.includes('(409)') ? 'error' : 'success'}
+          role={hasStaleConflict || statusNote.includes('(412)') || statusNote.includes('(409)') ? 'alert' : 'status'}
+        >
           {statusNote}
-        </div>
+        </AdminAlert>
       )}
       {mode === 'edit' && entryId !== null && !isPattern && (
         <SingleEditRevisionsOverlay
@@ -1095,6 +1072,20 @@ export const SingleEditWorkspace: React.FC<SingleEditWorkspaceProps> = ({
       <div>
       <PanelRegionRenderer
         config={editorConfig ?? config}
+        headerBar={{
+          listHref: listHashPrefix, listLabel, entryTitle: title, publicationPolicy, persistedStatus,
+          trashed: Boolean(trashedBlockedReason), dirty, saving,
+          canSave: Boolean(user && config && !trashedBlockedReason),
+          canDiscard: Boolean(user && config && dirty && !saving && baselineRef.current),
+          hasStaleConflict, primaryActionLabel: publishActionState.primaryLabel,
+          publicUrl: publicPath ?? draftPreviewPath,
+          previewLabel: publicPath ? __('View live') : __('Preview'),
+          onSavePrimary: () => void handleSave(publishActionState.primaryIntent),
+          onDiscardChanges: () => void handleDiscardChanges(),
+        }}
+        persistedStatus={persistedStatus}
+        discardEpoch={discardEpoch}
+        onSourceDirtyChange={handleSourceDirtyChange}
         values={values}
         clearedFields={clearedFields}
         title={title}
@@ -1171,7 +1162,7 @@ export const SingleEditWorkspace: React.FC<SingleEditWorkspaceProps> = ({
         metaboxValues={metaboxValues}
         metaboxErrors={metaboxErrors}
         onMetaboxValuesChange={(pid, next) => setMetaboxValues(prev => ({ ...prev, [pid]: next }))}
-        onMetaboxDirty={() => { metaboxDirtyRef.current = true; setDirty(true); onDirtyChange(true); }}
+        onMetaboxDirty={() => { metaboxDirtyRef.current = true; setMetaboxDirty(true); setDirty(true); onDirtyChange(true); }}
         onTitleChange={nextTitle => {
           const nextSlug = draftRef.current?.slug_touched ? slug : slugFromTitle(nextTitle);
           setTitle(nextTitle);
@@ -1278,6 +1269,7 @@ export const SingleEditWorkspace: React.FC<SingleEditWorkspaceProps> = ({
             return;
           }
           if (dirty || productCommerce.dirty) {
+            setBuilderPromptError(null);
             setBuilderPromptOpen(true);
             return;
           }
@@ -1293,25 +1285,39 @@ export const SingleEditWorkspace: React.FC<SingleEditWorkspaceProps> = ({
         open={builderPromptOpen}
         entryId={entryId}
         saving={saving}
-        onClose={() => setBuilderPromptOpen(false)}
+        dirtySections={summarizeDirtySections({
+          baseline: baselineRef.current,
+          draft: draftRef.current,
+          themeKeyDirty,
+          metaboxDirty,
+          mixedSourceDirty,
+        })}
+        errorMessage={builderPromptError}
+        onClose={() => { setBuilderPromptError(null); setBuilderPromptOpen(false); }}
         onDiscardAndOpen={() => {
           revisions.abortAndClearInflight();
+          setBuilderPromptError(null);
           setBuilderPromptOpen(false);
           editorDraftStore.delete(draftKey);
           productCommerce.clearCommerceDraft();
+          mixedSourceDirtyRef.current = false; setMixedSourceDirty(false);
+          metaboxDirtyRef.current = false; setMetaboxDirty(false);
+          setDiscardEpoch(v => v + 1);
           setDirty(false);
           onDirtyChange(false);
           onNavigateHash(entryBuilderHash);
         }}
-        onSaveAndOpen={() => {
-          void (async () => {
-            const intent = publicationPolicy === 'draft_publish' ? publicationStatus : undefined;
-            const savedId = await handleSave(intent, false);
-            setBuilderPromptOpen(false);
-            if (savedId !== null) {
-              onNavigateHash(`#/studio/entry/${encodeURIComponent(typeKey)}/${savedId}`);
-            }
-          })();
+        onSaveAndOpen={async () => {
+          setBuilderPromptError(null);
+          const intent = publicationPolicy === 'draft_publish' ? publicationStatus : undefined;
+          const savedId = await handleSave(intent, false);
+          if (savedId === null) {
+            setBuilderPromptError(lastSaveErrorRef.current ?? __('Could not save changes. Fix errors and try again.'));
+            return false;
+          }
+          setBuilderPromptOpen(false);
+          onNavigateHash(`#/studio/entry/${encodeURIComponent(typeKey)}/${savedId}`);
+          return true;
         }}
       />
       <EditorFieldMediaPickerModal

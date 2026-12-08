@@ -1,4 +1,4 @@
-use std::path::Path;
+use std::{path::Path, sync::Arc};
 
 use axum::http::{HeaderMap, StatusCode};
 use opendash_core::{
@@ -7,14 +7,15 @@ use opendash_core::{
         BlockPatchOp, BuilderDocument, PatternSlotOverride, apply_block_patches, build_outline,
         compose_from_patterns,
     },
-    content::ContentEntryInput,
+    content::{ContentEntryInput, valid_content_type_key},
 };
 use serde_json::{Value, json};
 
 use crate::{
     app::AppState,
     auth::{SessionContext, require_api_scope_for_mutation},
-    routes::api_v1::record_bearer_audit,
+    cloud_library::CloudLibraryService,
+    routes::{api_v1::record_bearer_audit, cloud_library::resolve_compose_pattern_documents},
     storage::{
         builder as builder_storage,
         content::load_content_type_definition,
@@ -23,7 +24,7 @@ use crate::{
             LifecycleAuthority, LifecycleCommand, LifecycleConfirmationEvidence,
             LifecycleOperation, LifecycleScope, execute_lifecycle_transition,
         },
-        patterns as pattern_storage, revisions as revision_storage,
+        revisions as revision_storage,
     },
 };
 
@@ -34,6 +35,7 @@ pub async fn handle(
     headers: &HeaderMap,
     actor: &SessionContext,
     themes_root: &Path,
+    cloud_service: &Arc<CloudLibraryService>,
     name: &str,
     args: &Value,
 ) -> Option<Value> {
@@ -69,7 +71,7 @@ pub async fn handle(
         "restore_revision" => restore_revision(state, headers, actor, args).await,
         "get_page_outline" => get_page_outline(state, actor, args).await,
         "compose_page_from_patterns" => {
-            compose_page(state, headers, actor, themes_root, args).await
+            compose_page(state, headers, actor, themes_root, cloud_service, args).await
         }
         "patch_page_blocks" => patch_page_blocks(state, headers, actor, args).await,
         "preview_page" => preview_page(state, actor, themes_root, args).await,
@@ -146,6 +148,7 @@ async fn create_entry(
     };
     match entry_storage::create_entry(&state.db, actor, ct, &schema, &input).await {
         Ok(entry) => {
+            state.hooks.notify_hub_cpt_if_applicable(ct);
             record_bearer_audit(&state.db, actor, "MCP", "create_entry", StatusCode::OK).await;
             ok_json(serde_json::to_value(entry).unwrap_or_default())
         }
@@ -191,6 +194,7 @@ async fn update_entry(
     };
     match entry_storage::update_entry(&state.db, actor, ct, &schema, id, version, &input).await {
         Ok(entry) => {
+            state.hooks.notify_hub_cpt_if_applicable(ct);
             record_bearer_audit(&state.db, actor, "MCP", "update_entry", StatusCode::OK).await;
             ok_json(serde_json::to_value(entry).unwrap_or_default())
         }
@@ -230,6 +234,7 @@ async fn publish_entry(
     };
     match entry_storage::set_publication_status(&state.db, ct, id, version, status).await {
         Ok(entry) => {
+            state.hooks.notify_hub_cpt_if_applicable(ct);
             record_bearer_audit(&state.db, actor, "MCP", "publish_entry", StatusCode::OK).await;
             ok_json(serde_json::to_value(entry).unwrap_or_default())
         }
@@ -261,6 +266,7 @@ async fn lifecycle_entry(
         .to_string();
     let id = args.get("id").and_then(Value::as_i64).unwrap_or(0);
     let version = args.get("version").and_then(Value::as_i64).unwrap_or(1);
+    let notify_hub_cpt = ct.clone();
     let cmd = LifecycleCommand {
         operation,
         type_key: ct,
@@ -275,6 +281,7 @@ async fn lifecycle_entry(
     };
     match execute_lifecycle_transition(&state.db, &cmd, &authority).await {
         Ok(receipt) => {
+            state.hooks.notify_hub_cpt_if_applicable(&notify_hub_cpt);
             record_bearer_audit(&state.db, actor, "MCP", tool_name, StatusCode::OK).await;
             ok_json(json!({ "id": id, "version": receipt.version_after.unwrap_or(version) }))
         }
@@ -335,6 +342,7 @@ async fn restore_revision(
     .await
     {
         Ok(outcome) => {
+            state.hooks.notify_hub_cpt_if_applicable(ct);
             record_bearer_audit(&state.db, actor, "MCP", "restore_revision", StatusCode::OK).await;
             ok_json(serde_json::to_value(outcome).unwrap_or_else(|_| json!({ "restored": true })))
         }
@@ -362,6 +370,7 @@ async fn compose_page(
     headers: &HeaderMap,
     actor: &SessionContext,
     themes_root: &Path,
+    cloud_service: &Arc<CloudLibraryService>,
     args: &Value,
 ) -> Value {
     if let Err(e) =
@@ -370,13 +379,13 @@ async fn compose_page(
     {
         return err_text(e.1.to_string());
     }
-    let Ok(_lease) = state.coordinator.admit_mutation() else {
-        return err_text("Site is currently draining for maintenance.".into());
-    };
     let ct = args
         .get("content_type")
         .and_then(Value::as_str)
         .unwrap_or("page");
+    if !valid_content_type_key(ct) {
+        return err_text("Invalid content type key.".into());
+    }
     let id = args.get("id").and_then(Value::as_i64).unwrap_or(0);
     let version = args.get("version").and_then(Value::as_i64).unwrap_or(1);
     let patterns: Vec<String> = args
@@ -389,20 +398,39 @@ async fn compose_page(
                 .collect()
         })
         .unwrap_or_default();
+    if patterns.is_empty() || patterns.len() > 16 {
+        return err_text("Provide between 1 and 16 pattern keys.".into());
+    }
     let overrides: Vec<PatternSlotOverride> = args
         .get("overrides")
         .and_then(|v| serde_json::from_value(v.clone()).ok())
         .unwrap_or_default();
-    let mut docs = Vec::new();
-    for key in &patterns {
-        match pattern_storage::get_theme_pattern(&state.db, themes_root, key).await {
-            Ok(p) => docs.push(p.document),
-            Err(e) => return err_text(e.1.to_string()),
-        }
+    let opened = match builder_storage::read_entry_builder(&state.db, actor, ct, id).await {
+        Ok(o) => o,
+        Err(e) => return err_text(e.1.to_string()),
+    };
+    if opened.version != version {
+        return err_text("Entry version changed.".into());
     }
+    let docs = match resolve_compose_pattern_documents(
+        state,
+        cloud_service,
+        actor,
+        themes_root,
+        ct,
+        &patterns,
+    )
+    .await
+    {
+        Ok(d) => d,
+        Err(e) => return err_text(e.1.to_string()),
+    };
     let doc = match compose_from_patterns(&docs, &overrides) {
         Ok(d) => d,
         Err(e) => return err_text(e.to_string()),
+    };
+    let Ok(_lease) = state.coordinator.admit_mutation() else {
+        return err_text("Site is currently draining for maintenance.".into());
     };
     match builder_storage::save_entry_builder(&state.db, actor, &state.hooks, ct, id, version, &doc)
         .await

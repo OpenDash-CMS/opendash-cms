@@ -17,8 +17,8 @@ Từ Pha 2 (`S05`), binary `opendash` tích hợp route read-only `GET /cloud-li
 - Hoạt động đồng nhất phía sau cả **Caddy (`reverse_proxy`)** lẫn **Cloudflare Tunnel** ([`live-main-demo.md`](live-main-demo.md)).
 
 ```text
-cms/cloud-library/ (Git source: 26 items + 15 assets + 52 previews)
-        │  python3 cms/scripts/build-cloud-library.py --output-dir <staging>
+OpenDash-CMS/opendash-templates (external Git source: items/ + assets/ + previews/)
+        │  python3 cms/scripts/build-cloud-library.py --source-dir <templates-repo> --output-dir <staging>
         ▼
 <site_root>/cloud-library/v1/   ──▶  opendash GET /cloud-library/v1/{*rel_path}
                                           ├── https://opendashcms.com/cloud-library/v1/index.json
@@ -29,21 +29,17 @@ cms/cloud-library/ (Git source: 26 items + 15 assets + 52 previews)
 
 ## 2. Quy trình Biên soạn & Tái tạo Preview `.webp`
 
-Khi thêm hoặc chỉnh sửa mẫu trong `cms/cloud-library/`:
+Khi thêm hoặc chỉnh sửa mẫu trong repo nguồn `OpenDash-CMS/opendash-templates` (truyền đường dẫn qua `--source-dir`):
 
-1. *(Nếu cần tạo lại media mẫu `.webp`)* Chạy:
-   ```bash
-   "/Users/thientran/Local Sites/opendash-workspace/.venv-e2e/bin/python" cms/scripts/generate-cloud-library-assets.py
-   ```
-2. Kiểm tra schema đóng gói & SHA-256 tài sản:
+1. Kiểm tra schema đóng gói & SHA-256 tài sản:
    ```bash
    python3 cms/scripts/build-cloud-library.py --self-test
-   python3 cms/scripts/build-cloud-library.py --check
+   python3 cms/scripts/build-cloud-library.py --source-dir ../opendash-templates --check
    ```
-3. Build `opendash` (nếu đã sửa server/blocks) và tái tạo toàn bộ ảnh chụp `.webp` Desktop (`800×500`) + Mobile (`390×620`) từ instance CMS thật (đồng thời xác thực `POST /api/admin/cloud-library/import` trên toàn bộ mẫu):
+2. Build `opendash` (nếu đã sửa server/blocks) và tái tạo toàn bộ ảnh chụp `.webp` Desktop (`800×500`) + Mobile (`390×620`) từ instance CMS thật (đồng thời xác thực `POST /api/admin/cloud-library/import` trên toàn bộ mẫu):
    ```bash
    cargo build --manifest-path cms/Cargo.toml -p opendash-server --bin opendash
-   "/Users/thientran/Local Sites/opendash-workspace/.venv-e2e/bin/python" cms/scripts/capture-cloud-library-previews.py
+   "/Users/thientran/Local Sites/opendash-workspace/.venv-e2e/bin/python" cms/scripts/capture-cloud-library-previews.py --source-dir ../opendash-templates
    ```
 
 ---
@@ -61,7 +57,7 @@ STAGE="$FEED_PARENT/.staging-$STAMP"
 mkdir -p "$FEED_PARENT"
 rm -rf "$STAGE"
 python3 cms/scripts/build-cloud-library.py \
-  --source-dir cms/cloud-library \
+  --source-dir ../opendash-templates \
   --output-dir "$STAGE"
 
 # Hoán đổi thư mục nhanh + giữ bản dự phòng để rollback tức thì
@@ -73,7 +69,7 @@ mv "$STAGE" "$FEED_PARENT/v1"
 curl -fsSI https://opendashcms.com/cloud-library/v1/index.json | grep -iE 'http|etag|cache-control'
 ```
 
-*(Với site test/demo dùng `cms/scripts/opendashcms-site.py seed`, seed đã tự động build `cms/cloud-library/` vào `<site>/cloud-library/v1` và gắn mục `Templates` lên menu chính + footer.)*
+*(Trên `opendashcms.com`, luồng đồng bộ chuẩn dùng GitHub-backed Hub sync trong repo `OpenDash-CMS/opendashcms-website` kết hợp `OpenDash-CMS/opendash-templates`.)*
 
 ### Fast-Path Caddy (Tuỳ chọn)
 

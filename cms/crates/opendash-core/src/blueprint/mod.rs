@@ -1,4 +1,5 @@
 mod commerce;
+mod validate;
 
 use std::collections::BTreeMap;
 
@@ -94,6 +95,10 @@ pub struct BlueprintSiteSpec {
     pub tagline: Option<String>,
     #[serde(default)]
     pub timezone: Option<String>,
+    #[serde(default)]
+    pub content_language: Option<String>,
+    #[serde(default)]
+    pub cms_locale: Option<String>,
 }
 
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -172,10 +177,23 @@ pub struct BlueprintEntrySpec {
     pub terms: Vec<BlueprintEntryTermRef>,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
 pub struct BlueprintMenuItemSpec {
     pub label: String,
-    pub url: String,
+    #[serde(default)]
+    pub url: Option<String>,
+    #[serde(default)]
+    pub entry_slug: Option<String>,
+    #[serde(default)]
+    pub content_type: Option<String>,
+    #[serde(default)]
+    pub taxonomy: Option<String>,
+    #[serde(default)]
+    pub term_slug: Option<String>,
+    #[serde(default)]
+    pub locale: Option<String>,
+    #[serde(default)]
+    pub children: Vec<BlueprintMenuItemSpec>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -223,7 +241,7 @@ pub struct SiteBlueprintV1 {
     pub commerce: Option<BlueprintCommerceSpec>,
 }
 
-fn valid_blueprint_ref_key(s: &str) -> bool {
+pub(crate) fn valid_blueprint_ref_key(s: &str) -> bool {
     let bytes = s.as_bytes();
     !bytes.is_empty()
         && bytes.len() <= 64
@@ -231,283 +249,6 @@ fn valid_blueprint_ref_key(s: &str) -> bool {
         && bytes
             .iter()
             .all(|b| matches!(b, b'a'..=b'z' | b'0'..=b'9' | b'_' | b'-'))
-}
-
-impl SiteBlueprintV1 {
-    pub fn validate(&self) -> Result<(), Vec<BlueprintFieldError>> {
-        let mut errors = Vec::new();
-        if self.blueprint_version != 1 {
-            errors.push(BlueprintFieldError {
-                path: "blueprint_version".into(),
-                message: "blueprint_version must be 1".into(),
-            });
-        }
-        if let Some(site) = &self.site {
-            if let Some(t) = &site.title
-                && (t.trim().is_empty() || t.len() > 120)
-            {
-                errors.push(BlueprintFieldError {
-                    path: "site.title".into(),
-                    message: "site.title must be 1..=120 chars".into(),
-                });
-            }
-            if let Some(tag) = &site.tagline
-                && tag.len() > 240
-            {
-                errors.push(BlueprintFieldError {
-                    path: "site.tagline".into(),
-                    message: "site.tagline must be <= 240 chars".into(),
-                });
-            }
-        }
-        if let Some(theme) = &self.theme {
-            if let Some(tokens) = &theme.design_tokens_override
-                && let Err(msg) = tokens.validate()
-            {
-                errors.push(BlueprintFieldError {
-                    path: "theme.design_tokens_override".into(),
-                    message: msg.into(),
-                });
-            }
-        }
-        for (i, ct) in self.content_types.iter().enumerate() {
-            if !crate::id::valid_snake_key(&ct.key) {
-                errors.push(BlueprintFieldError {
-                    path: format!("content_types[{i}].key"),
-                    message: "invalid snake_key".into(),
-                });
-            }
-            if ct.label.trim().is_empty() {
-                errors.push(BlueprintFieldError {
-                    path: format!("content_types[{i}].label"),
-                    message: "label must not be empty".into(),
-                });
-            }
-        }
-        for (i, fg) in self.field_groups.iter().enumerate() {
-            if !crate::id::valid_snake_key(&fg.key) {
-                errors.push(BlueprintFieldError {
-                    path: format!("field_groups[{i}].key"),
-                    message: "invalid snake_key".into(),
-                });
-            }
-        }
-        for (i, tx) in self.taxonomies.iter().enumerate() {
-            if !crate::id::valid_snake_key(&tx.key) {
-                errors.push(BlueprintFieldError {
-                    path: format!("taxonomies[{i}].key"),
-                    message: "invalid snake_key".into(),
-                });
-            }
-        }
-        for (i, entry) in self.entries.iter().enumerate() {
-            if !crate::id::valid_snake_key(&entry.content_type) {
-                errors.push(BlueprintFieldError {
-                    path: format!("entries[{i}].content_type"),
-                    message: "invalid content_type key".into(),
-                });
-            }
-            if entry.slug.trim().is_empty() || entry.title.trim().is_empty() {
-                errors.push(BlueprintFieldError {
-                    path: format!("entries[{i}]"),
-                    message: "slug and title must not be empty".into(),
-                });
-            }
-            if let Some(st) = entry.status.as_deref()
-                && !matches!(st, "draft" | "published")
-            {
-                errors.push(BlueprintFieldError {
-                    path: format!("entries[{i}].status"),
-                    message: "status must be 'draft' or 'published'".into(),
-                });
-            }
-            if let Some(ex) = entry.excerpt.as_deref()
-                && (ex.chars().count() > 2000
-                    || ex
-                        .chars()
-                        .any(|c| c.is_control() && !matches!(c, '\n' | '\r' | '\t')))
-            {
-                errors.push(BlueprintFieldError {
-                    path: format!("entries[{i}].excerpt"),
-                    message: "excerpt contains control characters or exceeds 2000 chars".into(),
-                });
-            }
-            if let Some(layout_key) = entry.page_layout_key.as_deref()
-                && (entry.content_type != "page" || !valid_blueprint_ref_key(layout_key))
-            {
-                errors.push(BlueprintFieldError {
-                    path: format!("entries[{i}].page_layout_key"),
-                    message: "page_layout_key is only allowed on 'page' with valid key".into(),
-                });
-            }
-            for (ti, tref) in entry.terms.iter().enumerate() {
-                if !crate::id::valid_snake_key(&tref.taxonomy) {
-                    errors.push(BlueprintFieldError {
-                        path: format!("entries[{i}].terms[{ti}].taxonomy"),
-                        message: "invalid taxonomy snake_key".into(),
-                    });
-                }
-                if tref.slug.trim().is_empty()
-                    || tref.slug.len() > 120
-                    || tref.slug.chars().any(char::is_control)
-                {
-                    errors.push(BlueprintFieldError {
-                        path: format!("entries[{i}].terms[{ti}].slug"),
-                        message: "term slug must be non-empty <= 120 chars".into(),
-                    });
-                }
-            }
-        }
-        if self.media.len() > 64 {
-            errors.push(BlueprintFieldError {
-                path: "media".into(),
-                message: "blueprint media cannot exceed 64 items".into(),
-            });
-        }
-        let mut seen_media = std::collections::BTreeSet::new();
-        for (i, m) in self.media.iter().enumerate() {
-            if !valid_blueprint_ref_key(&m.key) || !seen_media.insert(m.key.as_str()) {
-                errors.push(BlueprintFieldError {
-                    path: format!("media[{i}].key"),
-                    message: "media key must be unique [a-z0-9][a-z0-9_-]* (<= 64 chars)".into(),
-                });
-            }
-            let src_count = u8::from(m.file.is_some())
-                + u8::from(m.media_id.is_some())
-                + u8::from(m.data_base64.is_some());
-            if src_count != 1 {
-                errors.push(BlueprintFieldError {
-                    path: format!("media[{i}]"),
-                    message:
-                        "media entry must declare exactly one of file, media_id, or data_base64"
-                            .into(),
-                });
-            }
-            if let Some(file) = m.file.as_deref()
-                && (file.trim().is_empty() || file.chars().count() > 512)
-            {
-                errors.push(BlueprintFieldError {
-                    path: format!("media[{i}].file"),
-                    message: "media.file must be 1..=512 chars".into(),
-                });
-            }
-            if let Some(mid) = m.media_id.as_deref() {
-                let trimmed = mid.trim();
-                if trimmed.is_empty()
-                    || trimmed.len() > 128
-                    || trimmed.chars().any(char::is_control)
-                {
-                    errors.push(BlueprintFieldError {
-                        path: format!("media[{i}].media_id"),
-                        message: "media_id must be 1..=128 chars without control chars".into(),
-                    });
-                }
-            }
-            if let Some(b64) = m.data_base64.as_deref() {
-                const MAX_RAW_B64_BYTES: usize = 11_500_000;
-                const MAX_NON_WS_B64_CHARS: usize = 11_184_812;
-                let non_ws = b64.bytes().filter(|b| !b.is_ascii_whitespace()).count();
-                if non_ws == 0 || b64.len() > MAX_RAW_B64_BYTES || non_ws > MAX_NON_WS_B64_CHARS {
-                    errors.push(BlueprintFieldError {
-                        path: format!("media[{i}].data_base64"),
-                        message: "media data_base64 must be non-empty and <= 8 MiB decoded".into(),
-                    });
-                }
-            }
-            if let Some(ct) = m.content_type.as_deref() {
-                if m.data_base64.is_none() {
-                    errors.push(BlueprintFieldError {
-                        path: format!("media[{i}].content_type"),
-                        message: "content_type is only valid alongside data_base64".into(),
-                    });
-                } else {
-                    let base = ct
-                        .split(';')
-                        .next()
-                        .unwrap_or("")
-                        .trim()
-                        .to_ascii_lowercase();
-                    let norm = if base == "image/jpg" {
-                        "image/jpeg"
-                    } else {
-                        base.as_str()
-                    };
-                    if ct.trim().len() > 64
-                        || !matches!(norm, "image/png" | "image/jpeg" | "image/webp")
-                    {
-                        errors.push(BlueprintFieldError {
-                            path: format!("media[{i}].content_type"),
-                            message: "content_type must be image/png, image/jpeg, or image/webp"
-                                .into(),
-                        });
-                    }
-                }
-            }
-            for (field_name, opt) in [("alt", m.alt.as_deref()), ("title", m.title.as_deref())] {
-                if let Some(val) = opt
-                    && (val.chars().count() > 240 || val.chars().any(char::is_control))
-                {
-                    errors.push(BlueprintFieldError {
-                        path: format!("media[{i}].{field_name}"),
-                        message: "media alt/title must be <= 240 chars without control chars"
-                            .into(),
-                    });
-                }
-            }
-        }
-        let mut seen_forms = std::collections::BTreeSet::new();
-        for (i, cf) in self.contact_forms.iter().enumerate() {
-            if !crate::id::valid_kebab_segment_with_limit(&cf.slug, 64)
-                || !seen_forms.insert(cf.slug.as_str())
-            {
-                errors.push(BlueprintFieldError {
-                    path: format!("contact_forms[{i}].slug"),
-                    message: "contact form slug must be unique kebab-case <= 64 bytes".into(),
-                });
-            }
-            let title_trimmed = cf.title.trim();
-            if title_trimmed.is_empty()
-                || title_trimmed.chars().count() > 160
-                || title_trimmed.chars().any(char::is_control)
-            {
-                errors.push(BlueprintFieldError {
-                    path: format!("contact_forms[{i}].title"),
-                    message: "contact form title must be 1..=160 chars without control chars"
-                        .into(),
-                });
-            }
-            if let Some(st) = cf.status.as_deref()
-                && !matches!(st, "active" | "disabled")
-            {
-                errors.push(BlueprintFieldError {
-                    path: format!("contact_forms[{i}].status"),
-                    message: "status must be 'active' or 'disabled'".into(),
-                });
-            }
-            if let Err(msg) = crate::contact::validate_form_schema(&cf.schema) {
-                errors.push(BlueprintFieldError {
-                    path: format!("contact_forms[{i}].schema"),
-                    message: msg,
-                });
-            }
-        }
-        for (i, menu) in self.menus.iter().enumerate() {
-            if !crate::id::valid_snake_key(&menu.key) {
-                errors.push(BlueprintFieldError {
-                    path: format!("menus[{i}].key"),
-                    message: "invalid menu key".into(),
-                });
-            }
-        }
-        if let Some(commerce) = &self.commerce {
-            commerce::validate_commerce_spec(commerce, &mut errors);
-        }
-        if errors.is_empty() {
-            Ok(())
-        } else {
-            Err(errors)
-        }
-    }
 }
 
 #[cfg(test)]
@@ -571,5 +312,77 @@ mod spec_b_tests {
         }))
         .unwrap();
         assert!(oversized.validate().is_err());
+
+        let v1_1: SiteBlueprintV1 = serde_json::from_value(serde_json::json!({
+            "blueprint_version": 1,
+            "site": {
+                "title": "Kien Architects",
+                "timezone": "UTC",
+                "content_language": "en",
+                "cms_locale": "en"
+            },
+            "menus": [
+                {
+                    "key": "primary",
+                    "title": "Primary Navigation",
+                    "slot": "primary",
+                    "items": [
+                        { "label": "Projects", "url": "/projects" },
+                        {
+                            "label": "Journal",
+                            "entry_slug": "journal",
+                            "content_type": "page",
+                            "children": [
+                                { "label": "Residential", "taxonomy": "project_type", "term_slug": "residential" },
+                                { "label": "Search", "url": "/?s=lime#results" }
+                            ]
+                        }
+                    ]
+                },
+                {
+                    "key": "footer-nav",
+                    "title": "Footer Navigation",
+                    "slot": "footer_navigation",
+                    "items": [{ "label": "External", "url": "https://example.com" }]
+                }
+            ]
+        }))
+        .unwrap();
+        assert!(v1_1.validate().is_ok());
+
+        for bad_lang in ["posts", "category", "tag", "multilingual", "admin"] {
+            let mut bad = v1_1.clone();
+            bad.site.as_mut().unwrap().content_language = Some(bad_lang.into());
+            assert!(bad.validate().is_err(), "{bad_lang}");
+        }
+        let mut ctrl_title = v1_1.clone();
+        ctrl_title.site.as_mut().unwrap().title = Some("\n  ".into());
+        assert!(ctrl_title.validate().is_err());
+
+        let mut dup_slot = v1_1.clone();
+        dup_slot.menus[1].slot = Some("primary".into());
+        assert!(dup_slot.validate().is_err());
+
+        let mut bad_url = v1_1.clone();
+        bad_url.menus[0].items[0].url = Some("//evil.test/x".into());
+        assert!(bad_url.validate().is_err());
+
+        // Depth 9 exceeds MAX_BLUEPRINT_MENU_DEPTH = 8
+        let mut deep_leaf = BlueprintMenuItemSpec {
+            label: "Leaf".into(),
+            url: Some("/leaf".into()),
+            ..Default::default()
+        };
+        for depth in (1..=8).rev() {
+            deep_leaf = BlueprintMenuItemSpec {
+                label: format!("L{depth}"),
+                url: Some(format!("/l{depth}")),
+                children: vec![deep_leaf],
+                ..Default::default()
+            };
+        }
+        let mut too_deep = v1_1.clone();
+        too_deep.menus[0].items = vec![deep_leaf];
+        assert!(too_deep.validate().is_err());
     }
 }

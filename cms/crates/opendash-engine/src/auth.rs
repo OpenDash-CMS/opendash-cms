@@ -67,6 +67,8 @@ pub struct AuthUser {
     pub role: Role,
     pub email: Option<String>,
     pub totp_enabled: bool,
+    #[serde(default)]
+    pub hub_mode_enabled: bool,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -112,6 +114,8 @@ pub struct AuthResponse {
     pub unfiltered_html_policy: UnfilteredHtmlPolicy,
     pub totp_setup_required: bool,
     pub mfa_required: bool,
+    #[serde(default)]
+    pub hub_mode_enabled: bool,
 }
 
 pub fn validate_username(username: &str) -> Result<(), &'static str> {

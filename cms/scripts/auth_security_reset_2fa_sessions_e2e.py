@@ -18,6 +18,11 @@ import time
 from urllib.parse import urlparse
 import urllib.request
 
+SCRIPT_DIR = Path(__file__).resolve().parent
+if str(SCRIPT_DIR) not in sys.path:
+    sys.path.insert(0, str(SCRIPT_DIR))
+from e2e_helpers import managed_playwright, stop_playwright_safely
+
 REPO_ROOT = Path(__file__).resolve().parents[2]
 CMS_DIR = REPO_ROOT / "cms"
 
@@ -87,7 +92,7 @@ def main() -> int:
         env["OPENDASH_PORT"] = str(port)
         env["OPENDASH_PUBLIC_ORIGIN"] = base_url
 
-        bin_path = CMS_DIR / "target" / "debug" / "opendash"
+        bin_path = CMS_DIR / "target" / "debug" / ("opendash.exe" if sys.platform == "win32" else "opendash")
         if not bin_path.exists():
             subprocess.run(
                 ["cargo", "build", "--manifest-path", str(CMS_DIR / "Cargo.toml"), "--bin", "opendash"],
@@ -103,7 +108,7 @@ def main() -> int:
         )
         try:
             wait_for_health(base_url)
-            with sync_playwright() as p:
+            with managed_playwright() as p:
                 browser = p.chromium.launch(headless=True)
                 ctx1 = browser.new_context()
                 page = ctx1.new_page()
@@ -255,6 +260,8 @@ def main() -> int:
 
                 page.goto(f"{base_url}/admin/#/users", wait_until="networkidle")
                 page.locator("section[aria-label='Users'] button:has-text('Refresh')").first.click()
+                page.wait_for_selector(".od-users-table tbody tr:has-text('ed_ui') [data-testid^='user-actions-menu-']", timeout=10000)
+                page.click(".od-users-table tbody tr:has-text('ed_ui') [data-testid^='user-actions-menu-']")
                 page.wait_for_selector(".od-users-table [data-testid='user-reset-2fa-button']", timeout=10000)
                 page.click(".od-users-table [data-testid='user-reset-2fa-button']")
                 page.wait_for_selector("[data-testid='user-reset-2fa-dialog']", timeout=10000)
@@ -275,7 +282,7 @@ def main() -> int:
                     if msg != "Failed to load resource: the server responded with a status of 401 (Unauthorized)"
                 ]
                 assert not unexpected_console, f"Unexpected console errors: {unexpected_console}"
-                browser.close()
+                stop_playwright_safely(p, browser)
         finally:
             proc.terminate()
             proc.wait(timeout=10)

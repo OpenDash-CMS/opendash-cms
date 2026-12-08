@@ -197,6 +197,7 @@ pub async fn theme_activate(
                     *content_registry.write().await =
                         crate::storage::content::load_content_type_catalog(&db).await?;
                     plugins.invalidate_active_theme_cache().await;
+                    crate::cache::SiteCacheEpoch::global().bump();
                     if !recovery.is_safe_mode() {
                         if let Some((theme_id, rev_id, sel_ver, runtime_manifest)) =
                             plugins.active_theme_manifest().await

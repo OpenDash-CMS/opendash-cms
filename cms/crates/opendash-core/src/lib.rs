@@ -12,6 +12,7 @@ pub mod contact;
 pub mod content;
 pub mod field_schema;
 pub mod hooks;
+pub mod hub;
 pub mod i18n;
 pub mod icons;
 pub mod id;

@@ -2,6 +2,7 @@ pub mod app;
 pub mod app_origin;
 pub mod app_setup;
 pub mod cli;
+pub mod cli_cloud_library;
 pub mod cli_dev;
 pub mod cli_logs;
 pub mod cli_main;

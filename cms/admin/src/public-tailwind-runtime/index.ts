@@ -4,6 +4,7 @@ import { OPENDASH_BASE_CSS, VIRTUAL_STYLESHEETS } from 'virtual:od-tailwind-asse
 interface RuntimeWindow extends Window {
   __odTailwindRuntime?: {
     rebuild: () => Promise<void>;
+    compileForMarkup?: (authorCssChunks: string[], candidates: string[]) => Promise<string>;
   };
 }
 
@@ -13,13 +14,17 @@ interface CachedCompiler {
   build: (candidates: string[]) => string;
 }
 
+type BuildCssFn = (candidates: string[]) => string;
+
 const STYLE_SELECTOR = 'style[type="text/tailwindcss"]';
 const OUTPUT_ATTR = 'data-od-tailwind-runtime';
+const MAX_MARKUP_COMPILERS = 4;
 
 let cachedCompiler: CachedCompiler | null = null;
 let rafPending = 0;
 let rebuildChain: Promise<void> = Promise.resolve();
 let lastRenderedCss = '';
+const markupCompilerCache = new Map<string, Promise<BuildCssFn>>();
 
 function hashText(input: string): string {
   let hash = 2166136261;
@@ -30,18 +35,25 @@ function hashText(input: string): string {
   return `${input.length}:${(hash >>> 0).toString(16)}`;
 }
 
+function stripTailwindImport(raw: string): string {
+  return raw.replace(/@import\s+["']tailwindcss["'][^;]*;/g, '').trim();
+}
+
+function buildCombinedSource(authorChunks: string[]): string {
+  const cleaned = authorChunks.map(stripTailwindImport).filter(Boolean);
+  return `@import "tailwindcss";\n${OPENDASH_BASE_CSS}\n${cleaned.join('\n')}\n`;
+}
+
 function collectCombinedSource(): string {
   const blocks = document.querySelectorAll<HTMLStyleElement>(STYLE_SELECTOR);
   const authorChunks: string[] = [];
   blocks.forEach((node) => {
     const raw = (node.textContent ?? '').trim();
-    if (!raw) return;
-    const stripped = raw.replace(/@import\s+["']tailwindcss["']\s*;?/g, '').trim();
-    if (stripped) {
-      authorChunks.push(stripped);
+    if (raw) {
+      authorChunks.push(raw);
     }
   });
-  return `@import "tailwindcss";\n${OPENDASH_BASE_CSS}\n${authorChunks.join('\n')}\n`;
+  return buildCombinedSource(authorChunks);
 }
 
 function collectCandidates(into: Set<string>): boolean {
@@ -169,13 +181,64 @@ function startObserver(): void {
   });
 }
 
-if (typeof window !== 'undefined') {
-  (window as RuntimeWindow).__odTailwindRuntime = { rebuild };
-  void rebuild();
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', () => {
-      void rebuild();
-    });
+function getMarkupBuildFn(sourceCss: string): Promise<BuildCssFn> {
+  const sourceKey = hashText(sourceCss);
+  const existing = markupCompilerCache.get(sourceKey);
+  if (existing) {
+    markupCompilerCache.delete(sourceKey);
+    markupCompilerCache.set(sourceKey, existing);
+    return existing;
   }
-  startObserver();
+  if (markupCompilerCache.size >= MAX_MARKUP_COMPILERS) {
+    const oldestKey = markupCompilerCache.keys().next().value;
+    if (oldestKey !== undefined) {
+      markupCompilerCache.delete(oldestKey);
+    }
+  }
+  const compilePromise = compile(sourceCss, {
+    base: '/',
+    loadStylesheet: async (id: string, base: string) => {
+      const content = resolveStylesheet(id);
+      if (content === null) {
+        throw new Error(`Unsupported stylesheet import in offline Tailwind runtime: ${id}`);
+      }
+      return { path: id, base: base || '/', content };
+    },
+  })
+    .then((compiled) => compiled.build)
+    .catch((cause) => {
+      markupCompilerCache.delete(sourceKey);
+      throw cause;
+    });
+  markupCompilerCache.set(sourceKey, compilePromise);
+  return compilePromise;
+}
+
+async function compileForMarkup(authorCssChunks: string[], candidates: string[]): Promise<string> {
+  const sourceCss = buildCombinedSource(authorCssChunks);
+  const buildFn = await getMarkupBuildFn(sourceCss);
+  return buildFn(candidates);
+}
+
+function isCompilerOnlyScriptHost(): boolean {
+  if (typeof document === 'undefined') return false;
+  const current = document.currentScript;
+  return Boolean(
+    current &&
+      typeof (current as Element).getAttribute === 'function' &&
+      (current as Element).getAttribute('data-od-compiler-only') === '1',
+  );
+}
+
+if (typeof window !== 'undefined') {
+  (window as RuntimeWindow).__odTailwindRuntime = { rebuild, compileForMarkup };
+  if (!isCompilerOnlyScriptHost()) {
+    void rebuild();
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', () => {
+        void rebuild();
+      });
+    }
+    startObserver();
+  }
 }

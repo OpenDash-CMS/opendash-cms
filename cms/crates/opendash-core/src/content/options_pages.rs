@@ -14,6 +14,7 @@ pub const RESERVED_OPTIONS_PAGE_KEYS: &[&str] = &[
     "reading",
     "seo",
     "smtp",
+    "studio",
     "contact",
 ];
 
@@ -166,4 +167,16 @@ pub struct CustomOptionsPageDefinition {
     pub provider_status: ProviderStatus,
     pub declaration_state: DeclarationState,
     pub version: i64,
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn options_page_keys_still_reserve_studio() {
+        assert!(RESERVED_OPTIONS_PAGE_KEYS.contains(&"studio"));
+        assert!(valid_custom_options_page_key("studio").is_err());
+        assert!(valid_custom_options_page_key("studio_settings").is_ok());
+    }
 }

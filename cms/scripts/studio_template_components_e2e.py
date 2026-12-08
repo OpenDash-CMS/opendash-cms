@@ -9,9 +9,7 @@ import tempfile
 import time
 from urllib.parse import quote
 import zipfile
-from starter_blog.api import running_server
-from starter_blog.seed import create_entry, published
-from e2e_helpers import make_png
+from e2e_helpers import create_entry, make_png, published, running_server
 
 ROOT = Path(__file__).resolve().parents[2]
 THEME_A = 'opendash-starter-theme'
@@ -116,14 +114,27 @@ def check(api):
             report[theme][key] = {'editable': True, 'valid': True, 'sample': result['resolved_sample']['mode']}
         header = read(api, 'part:header')
         changed = copy.deepcopy(header['document'])
-        brand = next(node for node in nodes(changed) if node['block_id'].endswith('/header-brand'))
-        brand.setdefault('props', {}).update(title_source='custom', title='Theme marker [' + theme + ']')
+        brand = next(
+            node
+            for node in nodes(changed)
+            if node['block_id'].endswith('/header-brand') or node['block_id'] == 'core/site-brand'
+        )
+        if brand['block_id'] == 'core/site-brand':
+            brand.setdefault('props', {}).update(badge_text='Theme marker [' + theme + ']')
+        else:
+            brand.setdefault('props', {}).update(title_source='custom', title='Theme marker [' + theme + ']')
         saved = save(api, header, changed)
         assert 'Theme marker [' + theme + ']' in api.json('GET', '/').decode()
         report[theme]['saved_header'] = {'id': saved['id'], 'version': saved['version']}
     activate(api, THEME_A)
     header = read(api, 'part:header')
-    assert any(node.get('props', {}).get('title') == 'Theme marker [' + THEME_A + ']' for node in nodes(header['document']))
+    assert any(
+        'Theme marker [' + THEME_A + ']' in (
+            node.get('props', {}).get('title', ''),
+            node.get('props', {}).get('badge_text', ''),
+        )
+        for node in nodes(header['document'])
+    )
     assert 'Theme marker [' + THEME_B + ']' not in api.json('GET', '/').decode()
     report['theme_A_B_A'] = 'PASS'
     # An invalid raw PUT must never create a record and must return node-addressable issues.

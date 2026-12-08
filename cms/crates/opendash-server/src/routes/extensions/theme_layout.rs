@@ -239,6 +239,8 @@ pub(super) async fn render_extension_html_document(
                 adjacent_entries_same_taxonomy: None,
                 related_entries: &empty_entries,
                 archive_entries: &empty_entries,
+                archive_taxonomy_filters: &[],
+                active_term_id: None,
                 content_type: None,
                 term: None,
                 is_preview: false,

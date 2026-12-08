@@ -33550,6 +33550,10 @@ msgstr ""
 msgid "Never (Keep Columns)"
 msgstr ""
 
+#: builtin_blocks:row
+msgid "Equal Row Heights"
+msgstr ""
+
 #: builtin_blocks:section
 msgid "Full-Bleed (Edge to Edge)"
 msgstr ""
@@ -36443,12 +36447,6 @@ msgstr ""
 msgid "Error rendering Commerce taxonomy page: {0}"
 msgstr ""
 
-msgid "30 days"
-msgstr ""
-
-msgid "7 days"
-msgstr ""
-
 msgid "90 days"
 msgstr ""
 
@@ -36632,9 +36630,6 @@ msgstr ""
 msgid "Import Products CSV"
 msgstr ""
 
-msgid "Import mode"
-msgstr ""
-
 msgid "Inspect customer lifetime value, saved shipping addresses, order history, and account status."
 msgstr ""
 
@@ -36720,9 +36715,6 @@ msgid "Out of stock products"
 msgstr ""
 
 msgid "Overview date range"
-msgstr ""
-
-msgid "Overview"
 msgstr ""
 
 msgid "Packing Slip"
@@ -38779,4 +38771,1943 @@ msgid "Open Updates Center"
 msgstr ""
 
 msgid "Official update v{{ver}}"
+msgstr ""
+
+msgid "Full activity history"
+msgstr ""
+
+msgid "API & MCP"
+msgstr ""
+
+msgid "Configure MCP server access, REST API bearer tokens, connected OAuth apps, and recent agent activity."
+msgstr ""
+
+msgid "MCP and REST API Endpoints"
+msgstr ""
+
+msgid "MCP & REST API Endpoints"
+msgstr ""
+
+msgid "Use the MCP URL for OAuth 2.1 clients or combine either endpoint with a Personal Access Token."
+msgstr ""
+
+msgid "MCP Server (Streamable HTTP + OAuth 2.1)"
+msgstr ""
+
+msgid "Copy MCP endpoint URL"
+msgstr ""
+
+msgid "REST API v1 (Bearer token)"
+msgstr ""
+
+msgid "Copy REST API endpoint URL"
+msgstr ""
+
+msgid "{{count}} scope"
+msgid_plural "{{count}} scopes"
+msgstr[0] ""
+msgstr[1] ""
+
+#: server:error:menu.menu_urls_cannot_contain_whitespace_or_control_characters
+msgid "Menu URLs must not contain whitespace or control characters."
+msgstr ""
+
+#: server:error:menu.internal_slash_url_cannot_contain_unsafe_sequences
+msgid "Internal URLs starting with '/' must not contain '//', '\\', or '..'."
+msgstr ""
+
+#: server:error:menu.menu_urls_only_accept_root_relative_or_http_https
+msgid "Menu URLs only accept root-relative '/' paths or http/https URLs."
+msgstr ""
+
+#: server:error:backup.bootstrap_site_title_invalid
+msgid "bootstrap_site_title must be 1 to 120 Unicode characters without control characters."
+msgstr ""
+
+msgid "Failed to export Cloud template package."
+msgstr ""
+
+msgid "Exported Cloud package “{{slug}}”."
+msgstr ""
+
+msgid "Could not export Cloud package “{{slug}}”."
+msgstr ""
+
+msgid "Export Cloud ZIP"
+msgstr ""
+
+#: server:error:blueprint.media_files_exceed_48mib
+msgid "Total decoded blueprint media files exceed 48 MiB per request."
+msgstr ""
+
+#: server:error:blueprint.zip_unsupported_media_type
+msgid "Blueprint upload requires a ZIP archive (application/zip)."
+msgstr ""
+
+#: server:error:blueprint.zip_too_large
+msgid "Blueprint ZIP exceeds the 32 MiB limit."
+msgstr ""
+
+#: server:error:blueprint.zip_invalid
+msgid "Blueprint ZIP archive is invalid or corrupted."
+msgstr ""
+
+#: server:error:blueprint.zip_duplicate_entry
+msgid "Blueprint ZIP archive contains duplicate entry paths."
+msgstr ""
+
+#: server:error:blueprint.zip_too_many_entries
+msgid "Blueprint ZIP archive exceeds the maximum entry count."
+msgstr ""
+
+#: server:error:blueprint.zip_symlink_forbidden
+msgid "Blueprint ZIP archive must not contain symlinks."
+msgstr ""
+
+#: server:error:blueprint.zip_dir_data_forbidden
+msgid "Blueprint ZIP directory entries must not contain data."
+msgstr ""
+
+#: server:error:blueprint.zip_invalid_path
+msgid "Blueprint ZIP contains an invalid or unsafe relative path."
+msgstr ""
+
+#: server:error:blueprint.zip_too_many_files
+msgid "Blueprint ZIP exceeds the maximum of 256 files."
+msgstr ""
+
+#: server:error:blueprint.zip_duplicate_path
+msgid "Blueprint ZIP contains duplicate or case-conflicting paths."
+msgstr ""
+
+#: server:error:blueprint.zip_missing_manifest
+msgid "Blueprint ZIP must contain a single blueprint.json at the archive root or inside one top-level folder."
+msgstr ""
+
+#: server:error:blueprint.zip_disallowed_file
+msgid "Blueprint ZIP only permits blueprint.json and PNG, JPEG, or WebP images."
+msgstr ""
+
+#: server:error:blueprint.zip_manifest_too_large
+msgid "blueprint.json inside ZIP exceeds the 4 MiB limit."
+msgstr ""
+
+#: server:error:blueprint.zip_image_too_large
+msgid "Image file in blueprint ZIP exceeds the 8 MiB limit."
+msgstr ""
+
+#: server:error:blueprint.zip_decoded_too_large
+msgid "Total uncompressed size of blueprint ZIP exceeds the 48 MiB limit."
+msgstr ""
+
+#: server:error:blueprint.zip_ratio_rejected
+msgid "Blueprint ZIP was rejected due to an abnormal compression ratio."
+msgstr ""
+
+#: server:error:blueprint.zip_invalid_json
+msgid "blueprint.json inside ZIP is not valid JSON."
+msgstr ""
+
+#: server:error:blueprint.zip_staging_error
+msgid "Failed to prepare blueprint ZIP staging directory."
+msgstr ""
+
+#: admin:api.blueprint.blueprint_json_exceeds_limit
+msgid "Blueprint JSON exceeds the 16 MiB limit."
+msgstr ""
+
+#: admin:api.blueprint.could_not_apply_json
+msgid "Could not apply blueprint JSON."
+msgstr ""
+
+#: admin:api.blueprint.could_not_apply_zip
+msgid "Could not apply blueprint ZIP."
+msgstr ""
+
+#: admin:feature.themes.blueprint_import.could_not_validate
+msgid "Could not validate demo blueprint."
+msgstr ""
+
+#: admin:feature.themes.blueprint_import.could_not_apply
+msgid "Could not apply demo blueprint."
+msgstr ""
+
+#: admin:feature.themes.blueprint_import.heading
+msgid "Import Demo Blueprint"
+msgstr ""
+
+#: admin:feature.themes.blueprint_import.description
+msgid "Upload a blueprint.json file or packaged .zip demo bundle with seed media. A validation preview runs automatically before saving changes."
+msgstr ""
+
+#: admin:feature.themes.blueprint_import.package_label
+msgid "Blueprint package (.json or .zip)"
+msgstr ""
+
+#: admin:feature.themes.blueprint_import.choose_file
+msgid "Choose blueprint file"
+msgstr ""
+
+#: admin:feature.themes.blueprint_import.mode_label
+msgid "Import mode"
+msgstr ""
+
+#: admin:feature.themes.blueprint_import.mode_upsert
+msgid "Upsert (update matching slugs or create new)"
+msgstr ""
+
+#: admin:feature.themes.blueprint_import.mode_create_only
+msgid "Create only (abort if matching slugs exist)"
+msgstr ""
+
+#: admin:feature.themes.blueprint_import.validating
+msgid "Validating blueprint package (dry run)…"
+msgstr ""
+
+#: admin:feature.themes.blueprint_import.validation_issues
+msgid "Blueprint validation issues:"
+msgstr ""
+
+#: admin:feature.themes.blueprint_import.dry_run_preview
+msgid "Dry-run preview"
+msgstr ""
+
+#: admin:feature.themes.blueprint_import.ready_to_apply
+msgid "Ready to apply"
+msgstr ""
+
+#: admin:feature.themes.blueprint_import.review_required
+msgid "Review required"
+msgstr ""
+
+#: admin:feature.themes.blueprint_import.confirm_upsert
+msgid "I confirm that Upsert will update existing matching slugs, theme selection, menus, and site settings."
+msgstr ""
+
+#: admin:feature.themes.blueprint_import.apply_button
+msgid "Apply Demo Blueprint"
+msgstr ""
+
+#: admin:feature.themes.blueprint_import.applied_summary
+msgid "Applied demo blueprint ({{entries}} entries, {{media}} media, {{menus}} menus)."
+msgstr ""
+
+#: admin:feature.themes.blueprint_import.view_live_site
+msgid "View Live Site"
+msgstr ""
+
+#: admin:feature.themes.themespanel.manage_or_import_blueprint
+msgid "Manage themes or import a demo blueprint"
+msgstr ""
+
+#: admin:feature.themes.blueprint_import.terms
+msgid "Terms"
+msgstr ""
+
+msgid "Could not duplicate the pattern."
+msgstr ""
+
+msgid "Active-theme template roles and site template overrides. Manage reusable content blocks in Patterns."
+msgstr ""
+
+msgid "Open Patterns Hub"
+msgstr ""
+
+msgid "Search templates and overrides…"
+msgstr ""
+
+msgid "Reset search"
+msgstr ""
+
+msgid "No theme templates match your search."
+msgstr ""
+
+msgid "No site template overrides match your search."
+msgstr ""
+
+msgid "Content / HTML"
+msgstr ""
+
+msgid "Builder JSON"
+msgstr ""
+
+msgid "Live Preview"
+msgstr ""
+
+msgid "Pattern Content"
+msgstr ""
+
+msgid "Start from Theme pattern"
+msgstr ""
+
+msgid "Start from Theme pattern…"
+msgstr ""
+
+msgid "Pattern editor views"
+msgstr ""
+
+msgid "Unfiltered HTML is currently restricted (policy or Recovery Safe Mode). Raw <script>, <style>, or inline event handlers will be sanitized on save."
+msgstr ""
+
+msgid "Multi-block layout ({{count}} blocks)"
+msgstr ""
+
+msgid "This pattern uses nested blocks. Edit it in Visual Studio or modify its Builder JSON directly."
+msgstr ""
+
+msgid "Open in Visual Studio"
+msgstr ""
+
+msgid "Edit Builder JSON"
+msgstr ""
+
+msgid "Inline content block type"
+msgstr ""
+
+msgid "HTML code (core/html)"
+msgstr ""
+
+msgid "Rich text / safe HTML (core/text)"
+msgstr ""
+
+msgid "Editing single block:"
+msgstr ""
+
+msgid "Pattern HTML or text content"
+msgstr ""
+
+msgid "Enter HTML markup or text content for this pattern…"
+msgstr ""
+
+msgid "Invalid Builder JSON"
+msgstr ""
+
+msgid "Valid BuilderDocument v1"
+msgstr ""
+
+msgid "Format JSON"
+msgstr ""
+
+msgid "Builder document JSON"
+msgstr ""
+
+msgid "Status & Actions"
+msgstr ""
+
+msgid "Create this pattern to unlock live preview and referencing tracking."
+msgstr ""
+
+msgid "Create pattern"
+msgstr ""
+
+msgid "Create & open in Visual Studio"
+msgstr ""
+
+msgid "Shortcut: Ctrl/Cmd+S"
+msgstr ""
+
+msgid "Duplicate pattern"
+msgstr ""
+
+msgid "Referenced by"
+msgstr ""
+
+msgid "Not referenced in any content yet. Insert it via the Reusable Pattern block in Visual Studio."
+msgstr ""
+
+msgid "Showing first {{shown}} of {{total}} entries."
+msgstr ""
+
+msgid "Invalid pattern ID."
+msgstr ""
+
+msgid "Replace the current starter content with this theme pattern?"
+msgstr ""
+
+msgid "Loaded “{{title}}” as starter layout."
+msgstr ""
+
+msgid "Could not load theme pattern."
+msgstr ""
+
+msgid "A title (1–200 characters) is required."
+msgstr ""
+
+msgid "A valid slug (lowercase letters, digits and hyphens, starting with a letter) is required."
+msgstr ""
+
+msgid "A pattern with this slug already exists. Choose another Private slug below."
+msgstr ""
+
+msgid "Pattern saved. Its layout will be updated everywhere it is referenced."
+msgstr ""
+
+msgid "The pattern changed in another session (412). Your input is retained; reload the latest version before saving again."
+msgstr ""
+
+msgid "Discard unsaved changes to this pattern?"
+msgstr ""
+
+msgid "Duplicate the last saved version of this pattern and open the copy? Unsaved local edits will be discarded."
+msgstr ""
+
+msgid "Discard unsaved edits and permanently delete pattern “{{value1}}” (#{{value2}})? This cannot be undone."
+msgstr ""
+
+msgid "Edit pattern: {{title}}"
+msgstr ""
+
+msgid "Discard unsaved edits and reload the latest pattern?"
+msgstr ""
+
+msgid "Reload latest"
+msgstr ""
+
+msgid "No public URL; shared via Pattern block."
+msgstr ""
+
+msgid "Search patterns"
+msgstr ""
+
+msgid "Search title, slug, or #id…"
+msgstr ""
+
+msgid "Filter by usage"
+msgstr ""
+
+msgid "All usage"
+msgstr ""
+
+msgid "Unused"
+msgstr ""
+
+msgid "Sort patterns"
+msgstr ""
+
+msgid "Newest first"
+msgstr ""
+
+msgid "Title A–Z"
+msgstr ""
+
+msgid "Most referenced"
+msgstr ""
+
+msgid "Visual Studio"
+msgstr ""
+
+msgid "Reset filters"
+msgstr ""
+
+msgid "No patterns match your current search or filter."
+msgstr ""
+
+msgid "Could not render live preview."
+msgstr ""
+
+msgid "Refresh preview"
+msgstr ""
+
+msgid "Fix the Builder JSON syntax or schema errors before previewing."
+msgstr ""
+
+msgid "Pattern live preview"
+msgstr ""
+
+msgid "Rendering live preview…"
+msgstr ""
+
+msgid "Live preview updates automatically as you edit."
+msgstr ""
+
+msgid "Duplicated “{{title}}”."
+msgstr ""
+
+msgid "Deleted pattern “{{title}}”."
+msgstr ""
+
+msgid "Read-only patterns bundled with the active theme. Save an editable copy to My Patterns."
+msgstr ""
+
+msgid "This theme pattern contains page-only blocks and cannot be saved as a Pattern."
+msgstr ""
+
+msgid "Could not save theme pattern copy."
+msgstr ""
+
+msgid "Search theme patterns"
+msgstr ""
+
+msgid "Search theme patterns…"
+msgstr ""
+
+msgid "Filter theme pattern category"
+msgstr ""
+
+msgid "Loading theme patterns…"
+msgstr ""
+
+msgid "Save copy to My Patterns"
+msgstr ""
+
+msgid "No theme patterns match your filter."
+msgstr ""
+
+msgid "The active theme does not declare any patterns."
+msgstr ""
+
+msgid "Loading theme pattern structure…"
+msgstr ""
+
+msgid "Included blocks ({{count}})"
+msgstr ""
+
+msgid "Inspect Builder JSON"
+msgstr ""
+
+msgid "Pattern nesting exceeds the maximum depth of {{max}} levels."
+msgstr ""
+
+msgid "Each block entry in “blocks” must be an object."
+msgstr ""
+
+msgid "Every block requires a lowercase alphanumeric/hyphen “id” (1–64 chars)."
+msgstr ""
+
+msgid "Duplicate block id “{{id}}”."
+msgstr ""
+
+msgid "Block “{{id}}” has an invalid “block_id” (expected namespace/name)."
+msgstr ""
+
+msgid "Patterns cannot contain core/pattern-ref or core/list blocks."
+msgstr ""
+
+msgid "Block “{{id}}” props must be an object."
+msgstr ""
+
+msgid "Block “{{id}}” meta must be an object."
+msgstr ""
+
+msgid "Block “{{id}}” children must be an array."
+msgstr ""
+
+msgid "Unknown block “{{id}}”."
+msgstr ""
+
+msgid "Block “{{id}}” is not allowed inside a Pattern."
+msgstr ""
+
+msgid "Block “{{id}}” cannot be placed at the root of a Pattern."
+msgstr ""
+
+msgid "Block “{{id}}” cannot be nested inside its parent container."
+msgstr ""
+
+msgid "Syntax error"
+msgstr ""
+
+msgid "Invalid JSON: {{message}}"
+msgstr ""
+
+msgid "Builder JSON must be an object with schema_version: 1 and a blocks array."
+msgstr ""
+
+msgid "Pattern document exceeds the maximum allowed node or byte limit."
+msgstr ""
+
+msgid "Pattern #{{id}} · v{{version}}"
+msgstr ""
+
+msgid "Admin table columns"
+msgstr ""
+
+msgid "Visual Builder"
+msgstr ""
+
+msgid "Public entries"
+msgstr ""
+
+msgid "Enable archive"
+msgstr ""
+
+msgid "Hierarchical parent-child tree"
+msgstr ""
+
+msgid "Publish immediately"
+msgstr ""
+
+msgid "Public content"
+msgstr ""
+
+msgid "Content Models / Content types"
+msgstr ""
+
+msgid "Attach field group"
+msgstr ""
+
+msgid "Patterns and internal sections do not support taxonomies."
+msgstr ""
+
+msgid "Field group"
+msgstr ""
+
+msgid "Plugin action"
+msgstr ""
+
+msgid "Plugin metabox"
+msgstr ""
+
+msgid "Core"
+msgstr ""
+
+msgid "The editor layout changed on the server ({{value1}}). Your unsaved changes are retained; reload the latest layout before saving."
+msgstr ""
+
+msgid "Moved field {{value1}} from \"{{value2}}\" to \"{{value3}}\"."
+msgstr ""
+
+msgid "Reload latest layout"
+msgstr ""
+
+msgid "No panels assigned"
+msgstr ""
+
+msgid "Live editor layout preview"
+msgstr ""
+
+msgid "2-column editor structure reflecting panel visibility and order"
+msgstr ""
+
+msgid "New subgroup title"
+msgstr ""
+
+msgid "Rename subgroup"
+msgstr ""
+
+msgid "Rename"
+msgstr ""
+
+msgid "Move subgroup {{value1}} up"
+msgstr ""
+
+msgid "Move subgroup {{value1}} down"
+msgstr ""
+
+msgid "Saved {{value1}} configuration."
+msgstr ""
+
+msgid "Discard unsaved changes and reload from server?"
+msgstr ""
+
+msgid "Remove rule"
+msgstr ""
+
+msgid "Show this field conditionally"
+msgstr ""
+
+msgid "Matches when any group passes (all rules inside a group must match)."
+msgstr ""
+
+msgid "Discard all unsaved changes to this field group?"
+msgstr ""
+
+msgid "Unsaved changes discarded."
+msgstr ""
+
+msgid "Content Models / Field groups"
+msgstr ""
+
+msgid "Expand all"
+msgstr ""
+
+msgid "Collapse all"
+msgstr ""
+
+msgid "Field jump outline"
+msgstr ""
+
+msgid "Duplicated field {{value1}}."
+msgstr ""
+
+msgid "{{count}}/64 fields"
+msgstr ""
+
+msgid "Target content types"
+msgstr ""
+
+msgid "All content types (*)"
+msgstr ""
+
+msgid "— Select taxonomy —"
+msgstr ""
+
+msgid "unavailable"
+msgstr ""
+
+msgid "Navigation menus"
+msgstr ""
+
+msgid "Theme menu slots"
+msgstr ""
+
+msgid "Contact forms"
+msgstr ""
+
+msgid "Context fields"
+msgstr ""
+
+msgid "Duplicated sub-field {{value1}}."
+msgstr ""
+
+msgid "Field label is required."
+msgstr ""
+
+msgid "Field key must be lowercase snake_case starting with a letter."
+msgstr ""
+
+msgid "Duplicate field key \"{{value1}}\"."
+msgstr ""
+
+msgid "Add at least one choice or select a dynamic options source."
+msgstr ""
+
+msgid "Select at least one target content type."
+msgstr ""
+
+msgid "Select a target taxonomy."
+msgstr ""
+
+msgid "Add at least one nested sub-field."
+msgstr ""
+
+msgid "Minimum value cannot exceed maximum value."
+msgstr ""
+
+msgid "Minimum length cannot exceed maximum length."
+msgstr ""
+
+msgid "Minimum items cannot exceed maximum items."
+msgstr ""
+
+msgid "CSS custom variable must start with -- and use letters, digits, hyphens, or underscores."
+msgstr ""
+
+msgid "Discard all unsaved changes on this options page?"
+msgstr ""
+
+msgid "Content Models / Options pages"
+msgstr ""
+
+msgid "Search options pages"
+msgstr ""
+
+msgid "Search options pages…"
+msgstr ""
+
+msgid "Filter by parent menu"
+msgstr ""
+
+msgid "All menus"
+msgstr ""
+
+msgid "No options pages match the current filter."
+msgstr ""
+
+msgid "Content Models / Taxonomies"
+msgstr ""
+
+msgid "Create grouping types, manage terms and configure applicable content types."
+msgstr ""
+
+msgid "Search taxonomies"
+msgstr ""
+
+msgid "Search taxonomies…"
+msgstr ""
+
+msgid "Built-in & Provider"
+msgstr ""
+
+msgid "No taxonomies match the current filter."
+msgstr ""
+
+msgid "Manage terms"
+msgstr ""
+
+msgid "Manage CPT overrides"
+msgstr ""
+
+msgid "Provider inactive"
+msgstr ""
+
+msgid "Top-level"
+msgstr ""
+
+msgid "Could not load plugin scheduled cron status."
+msgstr ""
+
+msgid "Could not load plugin background jobs."
+msgstr ""
+
+msgid "No activity matches the active filters."
+msgstr ""
+
+msgid "Utilities navigation"
+msgstr ""
+
+msgid "Encryption passphrase must be between 16 and 128 characters."
+msgstr ""
+
+msgid "No backup packages created yet."
+msgstr ""
+
+msgid "No quarantine directories or orphaned secrets are eligible for purge (items require a 7-day grace period)."
+msgstr ""
+
+msgid "Select a server backup and enter its decryption passphrase to enable restore."
+msgstr ""
+
+msgid "Choose an .odbackup.age file and enter its decryption passphrase to enable restore."
+msgstr ""
+
+msgid "Enter the decryption passphrase to enable restore."
+msgstr ""
+
+msgid "Scheduled cron"
+msgstr ""
+
+msgid "Plugin page"
+msgstr ""
+
+msgid "Could not load plugin jobs and cron status."
+msgstr ""
+
+msgid "Scheduled cron & background jobs"
+msgstr ""
+
+msgid "Read-only view of declared cron schedules and queued background jobs."
+msgstr ""
+
+msgid "Filter jobs by status"
+msgstr ""
+
+msgid "Loading cron and job status…"
+msgstr ""
+
+msgid "No scheduled cron jobs declared for this plugin."
+msgstr ""
+
+msgid "Job ID"
+msgstr ""
+
+msgid "Schedule"
+msgstr ""
+
+msgid "Last run"
+msgstr ""
+
+msgid "Next run"
+msgstr ""
+
+msgid "Background jobs"
+msgstr ""
+
+msgid "No background jobs recorded for this plugin."
+msgstr ""
+
+msgid "Job"
+msgstr ""
+
+msgid "Attempts"
+msgstr ""
+
+msgid "Available"
+msgstr ""
+
+msgid "Created plugin {{id}}."
+msgstr ""
+
+msgid "Filter logs by level"
+msgstr ""
+
+msgid "All levels"
+msgstr ""
+
+msgid "No log entries match the selected level."
+msgstr ""
+
+msgid "No plugins installed"
+msgstr ""
+
+msgid "View logs"
+msgstr ""
+
+msgid "This plugin has no configurable settings."
+msgstr ""
+
+msgid "You have unsaved plugin settings changes. Discard them and switch plugin?"
+msgstr ""
+
+msgid "Uninstalled plugin {{name}}."
+msgstr ""
+
+msgid "Developer tools"
+msgstr ""
+
+msgid "Logs & Jobs"
+msgstr ""
+
+msgid "Also permanently delete this plugin's isolated SQLite database"
+msgstr ""
+
+msgid "View installed themes"
+msgstr ""
+
+msgid "Activate a theme to configure theme options and functions."
+msgstr ""
+
+msgid "Loading theme settings…"
+msgstr ""
+
+msgid "The active theme does not declare theme options or functions."
+msgstr ""
+
+msgid "Theme options changed in another tab (412). Your unsaved changes are retained. Reload to review the latest values before retrying."
+msgstr ""
+
+msgid "Configure declared theme options for the active theme."
+msgstr ""
+
+msgid "Customize in Visual Studio"
+msgstr ""
+
+msgid "Theme Code"
+msgstr ""
+
+msgid "Also permanently delete theme folder from disk"
+msgstr ""
+
+msgid "Warning: permanently removes the theme folder and all edited template/asset files on disk. This cannot be undone."
+msgstr ""
+
+msgid "Only the database revision is removed; files on disk and site content remain preserved."
+msgstr ""
+
+msgid "Preview and import sample pages, menus, media, and settings bundled with the active theme."
+msgstr ""
+
+msgid "Activate a theme to run selective sample data import."
+msgstr ""
+
+msgid "Theme options & functions"
+msgstr ""
+
+msgid "Sample & blueprint import"
+msgstr ""
+
+msgid "Themes workspace sections"
+msgstr ""
+
+msgid "Two-factor authentication cannot be disabled because your site security policy requires it for your role."
+msgstr ""
+
+msgid "Copied!"
+msgstr ""
+
+msgid "Discard unsaved changes to this account?"
+msgstr ""
+
+msgid "More actions for {{username}}"
+msgstr ""
+
+msgid "Account actions"
+msgstr ""
+
+msgid "Discard unsaved account details?"
+msgstr ""
+
+msgid "2FA status"
+msgstr ""
+
+msgid "All 2FA statuses"
+msgstr ""
+
+msgid "Default order"
+msgstr ""
+
+msgid "Username (A–Z)"
+msgstr ""
+
+msgid "No accounts match the active filters."
+msgstr ""
+
+msgid "Filter by taxonomy"
+msgstr ""
+
+msgid "Show Taxonomy Filter Bar"
+msgstr ""
+
+msgid "Leave blank to detect automatically from the current archive or taxonomy route."
+msgstr ""
+
+msgid "All Filter Label"
+msgstr ""
+
+msgid "All Filter URL"
+msgstr ""
+
+msgid "/treatments"
+msgstr ""
+
+msgid "Hide Empty Terms"
+msgstr ""
+
+msgid "Default Select Placeholder"
+msgstr ""
+
+msgid "Days Unit Label"
+msgstr ""
+
+msgid "Hours Unit Label"
+msgstr ""
+
+msgid "Minutes Unit Label"
+msgstr ""
+
+msgid "Seconds Unit Label"
+msgstr ""
+
+msgid "Badge Tone"
+msgstr ""
+
+msgid "Danger"
+msgstr ""
+
+msgid "Badge Tone Value Map"
+msgstr ""
+
+msgid "Optional comma- or newline-separated rules (`value:tone`, tones: neutral, primary, contrast, success, warning, danger)."
+msgstr ""
+
+msgid "V:success, GF:warning, Spicy:danger"
+msgstr ""
+
+msgid "Value Prefix"
+msgstr ""
+
+msgid "Value Suffix"
+msgstr ""
+
+msgid "Empty Fallback Text"
+msgstr ""
+
+msgctxt "shell.contact"
+msgid "Contact forms"
+msgstr ""
+
+msgctxt "shell.contact"
+msgid "Contact inbox"
+msgstr ""
+
+msgid "(Untitled)"
+msgstr ""
+
+msgid "+ New {{label}}"
+msgstr ""
+
+msgid "Account menu"
+msgstr ""
+
+msgid "Active unsaved changes"
+msgstr ""
+
+msgid "Activity notifications ({{count}} unread)"
+msgstr ""
+
+msgid "Administrator access"
+msgstr ""
+
+msgid "Capture an idea right away as a private draft."
+msgstr ""
+
+msgid "Configure form fields, slug, and reply-to address."
+msgstr ""
+
+msgid "Connect via the Model Context Protocol endpoint (/mcp)."
+msgstr ""
+
+msgid "Continue editing"
+msgstr ""
+
+msgid "Could not save quick draft."
+msgstr ""
+
+msgid "Create & edit content"
+msgstr ""
+
+msgid "Create and edit server-side folder plugins and plugin.js."
+msgstr ""
+
+msgid "Create and edit theme templates, assets, and server-side functions.js."
+msgstr ""
+
+msgid "Create and update draft posts, pages, custom entries, and terms."
+msgstr ""
+
+msgid "Create or update content types, field groups, and taxonomies."
+msgstr ""
+
+msgid "Custom permission scope."
+msgstr ""
+
+msgid "Discard unsaved changes in {{label}}?"
+msgstr ""
+
+msgid "Discard unsaved form or Google Sheets changes?"
+msgstr ""
+
+msgid "Draft title…"
+msgstr ""
+
+msgid "Drop JPEG, PNG, WebP, or MP4 files to upload."
+msgstr ""
+
+msgid "Edit Studio layouts"
+msgstr ""
+
+msgid "Edit content models"
+msgstr ""
+
+msgid "Edit design tokens"
+msgstr ""
+
+msgid "Edit plugin code"
+msgstr ""
+
+msgid "Edit theme code"
+msgstr ""
+
+msgid "Entry SEO"
+msgstr ""
+
+msgid "Entry content"
+msgstr ""
+
+msgid "Finalized"
+msgstr ""
+
+msgid "Form fields & settings"
+msgstr ""
+
+msgid "Full administrative control across site content and configuration."
+msgstr ""
+
+msgid "Google Sheets sync (optional)"
+msgstr ""
+
+msgid "Hide advanced options"
+msgstr ""
+
+msgid "Jump to controls"
+msgstr ""
+
+msgid "Jump to page, content type, or setting…"
+msgstr ""
+
+msgid "Jump to"
+msgstr ""
+
+msgid "Latest modified posts, pages, and custom content entries."
+msgstr ""
+
+msgid "Mark read"
+msgstr ""
+
+msgid "Mark spam"
+msgstr ""
+
+msgid "Mark unread"
+msgstr ""
+
+msgid "Marked for deletion"
+msgstr ""
+
+msgid "Message #{{id}}"
+msgstr ""
+
+msgid "Modify Studio blocks, patterns, menus, and template overrides."
+msgstr ""
+
+msgid "Moving to quarantine"
+msgstr ""
+
+msgid "Navigation"
+msgstr ""
+
+msgid "No contact messages match the current filters."
+msgstr ""
+
+msgid "No entries yet. Create a draft from Quick Draft or the actions above."
+msgstr ""
+
+msgid "No matching admin pages found."
+msgstr ""
+
+msgid "No media files match the current filters."
+msgstr ""
+
+msgid "No media files yet. Drag files here or upload your first image or video."
+msgstr ""
+
+msgid "No media found. Upload a new file."
+msgstr ""
+
+msgid "No media matches your search or filter."
+msgstr ""
+
+msgid "Notes / Content"
+msgstr ""
+
+msgid "Open full editor"
+msgstr ""
+
+msgid "Open original"
+msgstr ""
+
+msgid "Optional draft notes or opening paragraph…"
+msgstr ""
+
+msgid "Overview of site content, recent edits, and site activity."
+msgstr ""
+
+msgid "Overview"
+msgstr ""
+
+msgid "Permanently delete contact message #{{id}}?"
+msgstr ""
+
+msgid "Publish content"
+msgstr ""
+
+msgid "Publish, schedule, unpublish, or trash entries."
+msgstr ""
+
+msgid "Quarantined"
+msgstr ""
+
+msgid "Quick Draft"
+msgstr ""
+
+msgid "Quick jump results"
+msgstr ""
+
+msgid "Quick jump"
+msgstr ""
+
+msgid "Read content"
+msgstr ""
+
+msgid "Read posts, pages, custom entries, taxonomies, and media metadata."
+msgstr ""
+
+msgid "Read site info"
+msgstr ""
+
+msgid "Recent drafts & edits"
+msgstr ""
+
+msgid "Reload latest form"
+msgstr ""
+
+msgid "Saved draft “{{title}}”."
+msgstr ""
+
+msgid "Search admin pages"
+msgstr ""
+
+msgid "Search media library"
+msgstr ""
+
+msgid "Select JPEG/PNG/WebP images (≤ 8 MiB) or MP4 videos (≤ 100 MiB), or drag files into the library."
+msgstr ""
+
+msgid "Sheets: {{state}}"
+msgstr ""
+
+msgid "Showing {{start}}–{{end}} / {{total}} · Page {{page}} / {{pages}}"
+msgstr ""
+
+msgid "Site option"
+msgstr ""
+
+msgid "Taxonomy term"
+msgstr ""
+
+msgid "Theme option"
+msgstr ""
+
+msgid "Unsaved editor drafts stay safely in memory if your session expires (401)."
+msgstr ""
+
+msgid "Update site design tokens, typography, and theme options."
+msgstr ""
+
+msgid "Upload & manage media"
+msgstr ""
+
+msgid "Upload media"
+msgstr ""
+
+msgid "Upload, filter, inspect metadata, and manage images and MP4 videos."
+msgstr ""
+
+msgid "Upload, replace, and update images and MP4 videos."
+msgstr ""
+
+msgid "Uploaded {{count}} media file."
+msgid_plural "Uploaded {{count}} media files."
+msgstr[0] ""
+msgstr[1] ""
+
+msgid "Use MCP server"
+msgstr ""
+
+msgid "View site title, settings metadata, themes, and active locales."
+msgstr ""
+
+msgid "Your session expired. Your draft input is kept here."
+msgstr ""
+
+msgid "activated theme"
+msgstr ""
+
+msgid "created user"
+msgstr ""
+
+msgid "deleted media"
+msgstr ""
+
+msgid "disabled plugin"
+msgstr ""
+
+msgid "enabled plugin"
+msgstr ""
+
+msgid "moved to trash"
+msgstr ""
+
+msgid "replaced media"
+msgstr ""
+
+msgid "restored from trash"
+msgstr ""
+
+msgid "updated settings"
+msgstr ""
+
+msgid "updated user"
+msgstr ""
+
+msgid "uploaded media"
+msgstr ""
+
+msgid "{{count}}d ago"
+msgstr ""
+
+msgid "{{count}}h ago"
+msgstr ""
+
+msgid "{{count}}m ago"
+msgstr ""
+
+msgid "14 days"
+msgstr ""
+
+msgid "30 days"
+msgstr ""
+
+msgid "7 days"
+msgstr ""
+
+msgid "Auto-detect"
+msgstr ""
+
+msgid "Browser Ed25519 Key (.pk8)"
+msgstr ""
+
+msgid "Choose Cloud ZIP"
+msgstr ""
+
+msgid "Choose Release ZIP"
+msgstr ""
+
+msgid "Clean up unused ZIPs"
+msgstr ""
+
+msgid "Cloud Library V1 Feed"
+msgstr ""
+
+msgid "Cloud Template ZIP exceeds the 52 MiB upload limit."
+msgstr ""
+
+msgid "Cloud Templates"
+msgstr ""
+
+msgid "Core Releases"
+msgstr ""
+
+msgid "Core {{version}}"
+msgstr ""
+
+msgid "Could not clean up Hub Vault."
+msgstr ""
+
+msgid "Could not import Cloud Template ZIP."
+msgstr ""
+
+msgid "Could not load Hub Publisher status."
+msgstr ""
+
+msgid "Could not prepare Official Updates feed candidate."
+msgstr ""
+
+msgid "Could not publish signed Updates Feed."
+msgstr ""
+
+msgid "Could not roll back Hub feed."
+msgstr ""
+
+msgid "Could not synchronize Cloud Library feed."
+msgstr ""
+
+msgid "Could not upload release ZIP to Hub Vault."
+msgstr ""
+
+msgid "Could not verify and publish Updates feed."
+msgstr ""
+
+msgid "Direct root"
+msgstr ""
+
+msgid "Download index JSON, sign offline, then paste the index.json.sig payload below."
+msgstr ""
+
+msgid "Download index.json"
+msgstr ""
+
+msgid "Expires: {{date}}"
+msgstr ""
+
+msgid "Expiring < 72h"
+msgstr ""
+
+msgid "Failed to sign index JSON."
+msgstr ""
+
+msgid "Feed validity window"
+msgstr ""
+
+msgid "Generation: {{gen}} · Items: {{count}}"
+msgstr ""
+
+msgid "Hub Publisher is only available when Official Hub mode is enabled."
+msgstr ""
+
+msgid "Hub Publisher operation failed."
+msgstr ""
+
+msgid "Hub Publisher"
+msgstr ""
+
+msgid "Hub publisher"
+msgstr ""
+
+msgid "Import Draft"
+msgstr ""
+
+msgid "Import Studio Cloud Template ZIP (saved as Draft)"
+msgstr ""
+
+msgid "Imported draft Cloud Template \"{{title}}\" ({{imported}} new media, {{reused}} reused)."
+msgstr ""
+
+msgid "Imported slug: {{slug}}"
+msgstr ""
+
+msgid "Invalid signature JSON payload."
+msgstr ""
+
+msgid "Kind"
+msgstr ""
+
+msgid "Loaded previous Updates feed candidate at monotonic sequence #{{seq}}. Sign locally to publish."
+msgstr ""
+
+msgid "Loading Hub Publisher telemetry..."
+msgstr ""
+
+msgid "Manage"
+msgstr ""
+
+msgid "No packages in this release index."
+msgstr ""
+
+msgid "Official OpenDash Hub"
+msgstr ""
+
+msgid "Official Updates V1 Feed"
+msgstr ""
+
+msgid "Offline Signature JSON (.sig)"
+msgstr ""
+
+msgid "Open draft"
+msgstr ""
+
+msgid "PKCS#8 Private Key (.pk8)"
+msgstr ""
+
+msgid "Package ID"
+msgstr ""
+
+msgid "Package ZIP exceeds upload limit (64 MiB themes, 5 MiB plugins)."
+msgstr ""
+
+msgid "Package kind"
+msgstr ""
+
+msgid "Paste UpdatesIndexSignatureV1 JSON here"
+msgstr ""
+
+msgid "Plugin (v4 .zip)"
+msgstr ""
+
+msgid "Plugin Packages"
+msgstr ""
+
+msgid "Prepare & Sign Updates"
+msgstr ""
+
+msgid "Prepare Rollback"
+msgstr ""
+
+msgid "Publish Cloud Library templates, upload Theme/Plugin release ZIPs to private Hub Vault, and sign Updates V1 feeds locally via browser WebCrypto Ed25519."
+msgstr ""
+
+msgid "Published signed Updates Feed sequence #{{seq}} ({{gen}}, {{count}} packages)."
+msgstr ""
+
+msgid "Refresh status"
+msgstr ""
+
+msgid "Rollback"
+msgstr ""
+
+msgid "Rolled back Cloud Library feed to generation {{gen}}."
+msgstr ""
+
+msgid "Select ed25519.pk8"
+msgstr ""
+
+msgid "Select your local ed25519.pk8 private key file first."
+msgstr ""
+
+msgid "Sequence #{{seq}} · Packages: {{count}} · Expires: {{date}}"
+msgstr ""
+
+msgid "Sequence #{{seq}}"
+msgstr ""
+
+msgid "Sign & Publish Updates Feed"
+msgstr ""
+
+msgid "Sign Locally & Publish"
+msgstr ""
+
+msgid "Signing Key ID"
+msgstr ""
+
+msgid "Skipped unpublished or missing vault packages"
+msgstr ""
+
+msgid "Stored {{kind}} release {{id}} v{{ver}} in Hub Vault."
+msgstr ""
+
+msgid "Sync Cloud Feed"
+msgstr ""
+
+msgid "Synced Cloud Library feed ({{gen}}): {{count}} published templates."
+msgstr ""
+
+msgid "Template portability warnings"
+msgstr ""
+
+msgid "Theme (.zip)"
+msgstr ""
+
+msgid "Theme Packages"
+msgstr ""
+
+msgid "Unpublished"
+msgstr ""
+
+msgid "Updates signing mode"
+msgstr ""
+
+msgid "Upload & Validate"
+msgstr ""
+
+msgid "Upload Theme / Plugin Release ZIP to Hub Vault"
+msgstr ""
+
+msgid "Vault cleanup removed {{zips}} unused ZIPs and {{gens}} old generations ({{bytes}} freed)."
+msgstr ""
+
+msgid "Vault: {{count}} ZIPs ({{size}}) · Unreferenced: {{orphan}}"
+msgstr ""
+
+msgid "Verify & Publish Feed"
+msgstr ""
+
+msgid "WebCrypto Ed25519 is unsupported in this browser context. Switched to Offline Signature JSON."
+msgstr ""
+
+msgid "Your ed25519.pk8 private key never leaves your browser. WebCrypto signs the exact feed JSON locally."
+msgstr ""
+
+msgid "{{id}} v{{version}} · sha256: {{sha}}…"
+msgstr ""
+
+msgid "{{kb}} KB"
+msgstr ""
+
+msgid "{{slug}}: {{reason}}"
+msgstr ""
+
+msgid "(Formatted content)"
+msgstr ""
+
+msgid "(No parent)"
+msgstr ""
+
+msgid "(empty)"
+msgstr ""
+
+msgid "Allow indexing"
+msgstr ""
+
+msgid "Apply or cancel pending HTML edits before saving."
+msgstr ""
+
+msgid "Attributes & order"
+msgstr ""
+
+msgid "Block search indexing (noindex)"
+msgstr ""
+
+msgid "Cancel HTML edit"
+msgstr ""
+
+msgid "Clear all terms in the emptied taxonomy selections? Other taxonomies remain untouched."
+msgstr ""
+
+msgid "Conflict (412)"
+msgstr ""
+
+msgid "Content Editor"
+msgstr ""
+
+msgid "Content fields"
+msgstr ""
+
+msgid "Could not save changes. Fix errors and try again."
+msgstr ""
+
+msgid "Custom URL path"
+msgstr ""
+
+msgid "Custom template"
+msgstr ""
+
+msgid "Disable search snippet"
+msgstr ""
+
+msgid "Discard unapplied HTML edits in this slot?"
+msgstr ""
+
+msgid "Duplicate {{count}} selected item(s)? Immediate content will become publicly visible."
+msgstr ""
+
+msgid "Duplicate {{count}} selected item(s)?"
+msgstr ""
+
+msgid "Duplicated {{succeeded}} · Failed {{failed}}"
+msgstr ""
+
+msgid "Editing mode"
+msgstr ""
+
+msgid "Filter terms..."
+msgstr ""
+
+msgid "Hide from search engines (noindex)"
+msgstr ""
+
+msgid "In Trash"
+msgstr ""
+
+msgid "Language: {{value1}}"
+msgstr ""
+
+msgid "Last updated:"
+msgstr ""
+
+msgid "Live (saves immediately)"
+msgstr ""
+
+msgid "Live"
+msgstr ""
+
+msgid "No agent proposals yet."
+msgstr ""
+
+msgid "No matching terms."
+msgstr ""
+
+msgid "Nofollow links"
+msgstr ""
+
+msgid "Open Visual Studio"
+msgstr ""
+
+msgid "Order & SEO options"
+msgstr ""
+
+msgid "Page layout"
+msgstr ""
+
+msgid "Please fix the highlighted fields before saving."
+msgstr ""
+
+msgid "Plugin metaboxes"
+msgstr ""
+
+msgid "Publication date"
+msgstr ""
+
+msgid "Publish now"
+msgstr ""
+
+msgid "Published date ({{value1}})"
+msgstr ""
+
+msgid "Quick edit: {{title}}"
+msgstr ""
+
+msgid "Readable view"
+msgstr ""
+
+msgid "Restore revision #{{value1}}? This creates a new saved version from that snapshot."
+msgstr ""
+
+msgid "Saves go live immediately without a separate draft step."
+msgstr ""
+
+msgid "Search engine indexing"
+msgstr ""
+
+msgid "Search indexing rules"
+msgstr ""
+
+msgid "Search {{value1}}"
+msgstr ""
+
+msgid "Social image"
+msgstr ""
+
+msgid "Status & schedule"
+msgstr ""
+
+msgid "Technical diff"
+msgstr ""
+
+msgid "Theme template"
+msgstr ""
+
+msgid "Title & slug"
+msgstr ""
+
+msgid "Unapplied slot HTML"
+msgstr ""
+
+msgid "Unsaved sections before opening Visual Studio:"
+msgstr ""
+
+msgid "View live"
+msgstr ""
+
+msgid "Visual Studio edits the full visual layout of this entry using live page blocks."
+msgstr ""
+
+msgid "Your session expired while duplicating entries."
+msgstr ""
+
+msgid "duplicate"
+msgstr ""
+
+msgid "{{count}} builder block(s)"
+msgstr ""
+
+msgid "Advanced media ID"
+msgstr ""
+
+msgid "All content types"
+msgstr ""
+
+msgid "Contains core/list, which cannot be inserted here."
+msgstr ""
+
+msgid "Could not load published URLs."
+msgstr ""
+
+msgid "Delete {{count}} selected manual redirect(s)?"
+msgstr ""
+
+msgid "Deleted {{count}} redirect rule(s)."
+msgstr ""
+
+msgid "Disable selected"
+msgstr ""
+
+msgid "Disabled {{count}} redirect rule(s)."
+msgstr ""
+
+msgid "Discard staged language pack upload and switch tab?"
+msgstr ""
+
+msgid "Discard unsaved 2FA policy changes?"
+msgstr ""
+
+msgid "Discard unsaved email settings changes?"
+msgstr ""
+
+msgid "Discard unsaved general settings changes?"
+msgstr ""
+
+msgid "Discard unsaved homepage SEO changes?"
+msgstr ""
+
+msgid "Discard unsaved language changes and switch tab?"
+msgstr ""
+
+msgid "Discard unsaved public settings changes?"
+msgstr ""
+
+msgid "Edit sitemap inclusion defaults"
+msgstr ""
+
+msgid "Enable selected"
+msgstr ""
+
+msgid "Enabled {{count}} redirect rule(s)."
+msgstr ""
+
+msgid "Filter by rule state"
+msgstr ""
+
+msgid "Filter by status code"
+msgstr ""
+
+msgid "Filter published pages…"
+msgstr ""
+
+msgid "Filter published titles…"
+msgstr ""
+
+msgid "Filter time zones"
+msgstr ""
+
+msgid "Hide published URLs"
+msgstr ""
+
+msgid "Loading email settings…"
+msgstr ""
+
+msgid "Loading published URLs…"
+msgstr ""
+
+msgid "Missing required blocks in this theme or site."
+msgstr ""
+
+msgid "No 404 logs match your search."
+msgstr ""
+
+msgid "No manual redirects match these filters."
+msgstr ""
+
+msgid "No published URLs match your search."
+msgstr ""
+
+msgid "No sitemap URLs match the current filters."
+msgstr ""
+
+msgid "Requires a newer version of OpenDash CMS."
+msgstr ""
+
+msgid "Search 404 logs"
+msgstr ""
+
+msgid "Search manual redirects"
+msgstr ""
+
+msgid "Search published pages for homepage"
+msgstr ""
+
+msgid "Search published pages for posts page"
+msgstr ""
+
+msgid "Search published pages or posts"
+msgstr ""
+
+msgid "Search region or city (e.g. Ho_Chi_Minh, UTC, Tokyo)…"
+msgstr ""
+
+msgid "Select all manual redirects on this page"
+msgstr ""
+
+msgid "Select redirect {{path}}"
+msgstr ""
+
+msgid "Sign in again to use cloud templates."
+msgstr ""
+
+msgid "Some selected redirect rules could not be updated."
+msgstr ""
+
+msgid "Sort 404 logs"
+msgstr ""
+
+msgid "Suggest existing URL"
+msgstr ""
+
+msgid "Templates containing core/list cannot be saved as reusable Patterns, and can only be inserted where post lists are allowed."
+msgstr ""
+
+msgid "Uncategorized"
+msgstr ""
+
+msgid "Uses core/list, which cannot be saved as a reusable pattern."
+msgstr ""
+
+msgid "You do not have permission to save patterns."
+msgstr ""
+
+msgid "{{count}} selected"
+msgstr ""
+
+msgid "{{failed}} rule(s) failed ({{conflicts}} version conflict); list reloaded."
+msgstr ""
+
+msgid "{{shown}} / {{total}} time zones"
 msgstr ""

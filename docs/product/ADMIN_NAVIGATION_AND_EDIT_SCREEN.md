@@ -20,15 +20,15 @@ Thanh điều hướng Admin (desktop sidebar thu gọn được + mobile drawer
 | **Nội dung** | **CPT tùy chỉnh** | Danh sách (`#/cpt/:typeKey`) · Thêm mới (`#/cpt/:typeKey/new`) · Taxonomy gắn với CPT (nhãn số nhiều `Chuyên mục`/`Thẻ` với taxonomy tích hợp) | Admin, Editor |
 | **Nội dung** | **Thư viện media** | Media (`#/media`, có liên kết Admin tới Đối soát Media) | Admin, Editor |
 | **Nội dung** | **Liên hệ** | Cấu hình và quản lý liên hệ (`#/contact`, alias `#/settings/contact`, liên thông hai chiều với SMTP) | Admin |
-| **Giao diện** | **Theme** | Themes đã cài (`#/appearance/themes`) · Cài theme (`#/appearance/themes/install`, alias `#/themes/install`) | Admin |
+| **Giao diện** | **Theme** | Themes đã cài (`#/appearance/themes`) · Cài theme (`#/appearance/themes/install`, alias `#/themes/install`) · Thư viện mẫu (`#/appearance/library`, alias `?tab=patterns` chuyển về `#/patterns`) | Admin |
 | **Giao diện** | **Tùy chỉnh giao diện** | OpenDash Studio (`#/studio`) | Admin |
 | **Giao diện** | **Menus** | Quản lý Menu & Vị trí (`#/studio?panel=menus`, alias `#/appearance/menus`) | Admin |
-| **Giao diện** | **Patterns** | Tất cả Pattern (`#/patterns`) · Thêm Pattern (`#/patterns/new`) · Thư viện mẫu (`#/appearance/library`) | Admin |
+| **Giao diện** | **Patterns** | Tất cả Pattern (`#/patterns`) · Thêm Pattern (`#/patterns/new`) · Pattern của Theme (`#/patterns/theme`) · Thư viện Cloud (`#/patterns/cloud`) | Admin |
 | **Hệ thống** | **Cấu trúc nội dung** | Loại nội dung & Trường (`#/content-structure/content-types`, alias `#/appearance/content-types`, `#/settings/content-types`) · Taxonomy tùy chỉnh (`#/content-structure/taxonomies`, alias `#/taxonomy/definitions`) | Admin |
 | **Hệ thống** | **Plugins** | Plugins đã cài (`#/plugins`) · Cài plugin (`#/plugins/install`) | Admin |
 | **Hệ thống** | **Người dùng** | Tất cả người dùng (`#/users`) · Thêm người dùng (`#/users/new`) | Admin *(Editor không thấy nhóm Hệ thống)* |
 | **Hệ thống** | **Công cụ** | Chuyển hướng & 404 (`#/tools/redirects`, alias `#/tools/404-log`) · Sao lưu & Phục hồi (`#/tools/backup`) · Đối soát Media (`#/tools/media-reconcile`) · Chỉ mục tìm kiếm (`#/tools/search`) · Tình trạng hệ thống (`#/tools/health`) | Admin |
-| **Hệ thống** | **Cài đặt** | Tổng quát (`#/settings/general`) · Trang chủ & Bài viết (`#/settings/reading`) · Đường dẫn tĩnh (`#/settings/permalinks`) · SEO trang chủ (`#/settings/seo`, liên thông tới Chuyển hướng & 404) · Đa ngôn ngữ (`#/settings/multilingual`) · Thông báo Email (SMTP) (`#/settings/smtp`, liên thông về Liên hệ) | Admin |
+| **Hệ thống** | **Cài đặt** | Tổng quát (`#/settings/general`) · Trang chủ & Bài viết (`#/settings/reading`) · Đường dẫn tĩnh (`#/settings/permalinks`) · SEO trang chủ (`#/settings/seo`, liên thông tới Chuyển hướng & 404) · Đa ngôn ngữ (`#/settings/multilingual`) · Thông báo Email (SMTP) (`#/settings/smtp`, liên thông về Liên hệ) · API & MCP (`#/settings/api`, alias `#/settings/mcp`, `#/settings/api-mcp`) | Admin |
 
 - Mỗi màn hình có URL riêng hỗ trợ reload, back/forward; ẩn menu không thay thế kiểm quyền server.
 - Tổng quát lưu CMS Language (`cms_locale`) toàn site; màn hình Đa ngôn ngữ riêng quản lý ngôn ngữ nội dung, công tắc `multilingual_enabled`, xóa và dọn dữ liệu mồ côi. Tắt đa ngôn ngữ ẩn các công cụ ngôn ngữ phụ nhưng giữ dữ liệu và vẫn cho phép mở màn hình cấu hình này.

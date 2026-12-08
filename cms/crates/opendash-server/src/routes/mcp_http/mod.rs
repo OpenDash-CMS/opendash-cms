@@ -1,6 +1,6 @@
 use std::{
     collections::{HashMap, VecDeque},
-    sync::{LazyLock, Mutex},
+    sync::{Arc, LazyLock, Mutex},
     time::{Duration, Instant},
 };
 
@@ -17,7 +17,8 @@ use serde_json::{Value, json};
 use crate::{
     app::AppState,
     auth::{generate_random_token, require_api_scope, require_api_scope_for_mutation},
-    routes::contact::ExpectedListenerOrigin,
+    cloud_library::CloudLibraryService,
+    routes::{cloud_library::resolve_cloud_service, contact::ExpectedListenerOrigin},
 };
 
 pub mod block_digest;
@@ -191,6 +192,7 @@ async fn mcp_post(
     State(state): State<AppState>,
     Extension(expected_origin): Extension<ExpectedListenerOrigin>,
     secrets: Option<Extension<crate::secrets::SecretStore>>,
+    cloud_lib: Option<Extension<Arc<CloudLibraryService>>>,
     headers: HeaderMap,
     Json(req): Json<Value>,
 ) -> Response {
@@ -249,11 +251,16 @@ async fn mcp_post(
             })
         }
         "ping" => json!({ "jsonrpc": "2.0", "id": req_id, "result": {} }),
-        "tools/list" => json!({
-            "jsonrpc": "2.0",
-            "id": req_id,
-            "result": dispatch::list_http_tools_json()
-        }),
+        "tools/list" => {
+            let hub_mode = opendash_engine::hub::is_hub_mode_enabled(&state)
+                .await
+                .unwrap_or(false);
+            json!({
+                "jsonrpc": "2.0",
+                "id": req_id,
+                "result": dispatch::list_http_tools_json(hub_mode)
+            })
+        }
         "tools/call" => {
             let name = params.get("name").and_then(|v| v.as_str()).unwrap_or("");
             let args = params
@@ -263,9 +270,17 @@ async fn mcp_post(
             let secret_store = secrets.map(|Extension(s)| s).unwrap_or_else(|| {
                 crate::secrets::SecretStore::new(state.coordinator.paths().smtp_secrets_dir())
             });
-            let res =
-                dispatch::call_http_tool(&state, &headers, &actor, &secret_store, name, &args)
-                    .await;
+            let cloud_service = resolve_cloud_service(cloud_lib, &state);
+            let res = dispatch::call_http_tool(
+                &state,
+                &headers,
+                &actor,
+                &secret_store,
+                &cloud_service,
+                name,
+                &args,
+            )
+            .await;
             json!({
                 "jsonrpc": "2.0",
                 "id": req_id,
@@ -394,6 +409,7 @@ async fn mcp_delete(
     StatusCode::NO_CONTENT.into_response()
 }
 
+mod tools_hub;
 mod tools_seo;
 mod tools_theme;
 mod tools_theme_lifecycle;

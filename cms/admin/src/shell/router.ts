@@ -221,6 +221,7 @@ export function parseAdminRoute(hash: string, pathname: string = '/admin/'): Par
     const typeKey = decodeURIComponent(segs[1]);
     if (typeKey === 'pattern' || typeKey === 'section') {
       if (segs[2] === 'new' && segs.length === 3) return { view: 'patterns', sub: 'new', rawHash: '#/patterns/new' };
+      if (segs[2] === 'theme' && segs.length === 3) return { view: 'patterns', sub: 'theme', rawHash: '#/patterns/theme' };
       if (segs[2] === 'cloud' && segs.length === 3) return { view: 'patterns', sub: 'cloud', rawHash: '#/patterns/cloud' };
       if (segs.length === 4 && segs[3] === 'edit' && /^[1-9]\d*$/.test(segs[2]) && Number.isSafeInteger(Number(segs[2]))) {
         return { view: 'patterns', sub: 'edit', entryId: Number(segs[2]), rawHash: `#/patterns/${segs[2]}/edit` };
@@ -261,6 +262,7 @@ export function parseAdminRoute(hash: string, pathname: string = '/admin/'): Par
   // Preserve bookmarks while using only the new Pattern routes and API.
   if (first === 'patterns' || first === 'sections') {
     if (segs[1] === 'new' && segs.length === 2) return { view: 'patterns', sub: 'new', rawHash: '#/patterns/new' };
+    if (segs[1] === 'theme' && segs.length === 2) return { view: 'patterns', sub: 'theme', rawHash: '#/patterns/theme' };
     if (segs[1] === 'cloud' && segs.length === 2) return { view: 'patterns', sub: 'cloud', rawHash: '#/patterns/cloud' };
     if (segs.length === 3 && segs[2] === 'edit' && /^[1-9]\d*$/.test(segs[1]) && Number.isSafeInteger(Number(segs[1]))) {
       return { view: 'patterns', sub: 'edit', entryId: Number(segs[1]), rawHash: `#/patterns/${segs[1]}/edit` };
@@ -328,7 +330,18 @@ export function parseAdminRoute(hash: string, pathname: string = '/admin/'): Par
           : '#/appearance/themes/editor',
       };
     }
-    const sub = first === 'themes' ? 'themes' : (segs[1] ?? 'themes');
+    if (first === 'themes') {
+      const rawTab = params.get('tab')?.trim();
+      const tab = rawTab === 'installed' || rawTab === 'options' || rawTab === 'import' ? rawTab : undefined;
+      return {
+        view: 'themes',
+        sub: 'themes',
+        ...(tab ? { tab } : {}),
+        rawHash: tab ? `#/themes?tab=${tab}` : '#/themes',
+        redirectHash: tab ? `#/appearance/themes?tab=${tab}` : '#/appearance/themes',
+      };
+    }
+    const sub = segs[1] ?? 'themes';
     if (sub === 'content-types') {
       const typeKey = segs[2] ? decodeURIComponent(segs[2]) : undefined;
       return {
@@ -336,8 +349,14 @@ export function parseAdminRoute(hash: string, pathname: string = '/admin/'): Par
         rawHash: typeKey ? `#/appearance/content-types/${typeKey}` : '#/appearance/content-types',
       };
     }
-    if (sub === 'library') return { view: 'themes', sub: 'library', rawHash: '#/appearance/library' };
+    if (sub === 'library') {
+      if (params.get('tab') === 'patterns') {
+        return { view: 'themes', sub: 'library', rawHash: hash, redirectHash: '#/patterns' };
+      }
+      return { view: 'themes', sub: 'library', rawHash: '#/appearance/library' };
+    }
     if (sub === 'patterns') {
+      if (segs[2] === 'theme' && segs.length === 3) return { view: 'patterns', sub: 'theme', rawHash: '#/patterns/theme' };
       if (segs[2] === 'cloud' && segs.length === 3) return { view: 'patterns', sub: 'cloud', rawHash: '#/patterns/cloud' };
       if (segs.length === 2) return { view: 'patterns', sub: 'list', rawHash: '#/patterns' };
     }
@@ -360,7 +379,14 @@ export function parseAdminRoute(hash: string, pathname: string = '/admin/'): Par
         redirectHash: '#/studio/menus',
       };
     }
-    return { view: 'themes', sub: 'themes', rawHash: '#/appearance/themes' };
+    const rawTab = params.get('tab')?.trim();
+    const tab = rawTab === 'installed' || rawTab === 'options' || rawTab === 'import' ? rawTab : undefined;
+    return {
+      view: 'themes',
+      sub: 'themes',
+      ...(tab ? { tab } : {}),
+      rawHash: tab ? `#/appearance/themes?tab=${tab}` : '#/appearance/themes',
+    };
   }
   if (first === 'studio') {
     return parseStudioRoute(segs, params, hash);
@@ -414,6 +440,14 @@ export function parseAdminRoute(hash: string, pathname: string = '/admin/'): Par
         sub: isInbox ? 'inbox' : 'forms',
         rawHash: isInbox ? `#/settings/contact/${segs[2]}` : '#/settings/contact',
         redirectHash: isInbox ? '#/contact/inbox' : '#/contact',
+      };
+    }
+    if (sub === 'mcp' || sub === 'api-mcp') {
+      return {
+        view: 'settings',
+        sub: 'api',
+        rawHash: `#/settings/${sub}`,
+        redirectHash: '#/settings/api',
       };
     }
     const typeKey = sub === 'content-types' && segs[2] ? decodeURIComponent(segs[2]) : undefined;
@@ -482,6 +516,36 @@ export function parseAdminView(hash: string, pathname: string = '/admin/'): Admi
 export function isViewAllowed(view: AdminView, role: Role): boolean {
   if (role === 'admin') return true;
   return !['contact', 'themes', 'plugins', 'users', 'oauth-authorize', 'tools', 'settings', 'content-structure', 'patterns', 'studio'].includes(view);
+}
+
+let lastStudioReturnHash: string | null = null;
+
+export function isStudioReturnOriginRoute(route: ParsedRoute): boolean {
+  return (
+    route.view !== 'studio' &&
+    route.view !== 'studio-entry' &&
+    route.view !== 'forgot-password' &&
+    route.view !== 'reset-password' &&
+    route.view !== 'oauth-authorize' &&
+    route.sub !== 'invalid' &&
+    route.taxonomyMode !== 'invalid' &&
+    !route.redirectHash &&
+    !route.isLegacyContentRedirect
+  );
+}
+
+export function recordStudioOriginRoute(route: ParsedRoute): void {
+  if (isStudioReturnOriginRoute(route)) {
+    lastStudioReturnHash = route.rawHash;
+  }
+}
+
+export function getStudioMode1ReturnHash(fallback = '#/appearance/themes'): string {
+  return lastStudioReturnHash ?? fallback;
+}
+
+export function resetStudioMode1ReturnHashForTests(): void {
+  lastStudioReturnHash = null;
 }
 
 export function isPlainLeftClick(event: {

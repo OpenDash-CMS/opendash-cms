@@ -236,18 +236,29 @@ impl ContentTypeSettings {
         Self {
             publication: ContentPublication::DraftPublish,
             archive_per_page: 20,
+            supports: vec![
+                ContentSupport::Editor,
+                ContentSupport::FeaturedImage,
+                ContentSupport::Excerpt,
+            ],
             ..Self::default()
         }
     }
 
     pub fn builtin_page() -> Self {
-        let mut settings = Self::builtin_publication();
         // Page has no archive of its own; its Builder capability is an
         // entry-owned content surface, not a shared template or archive.
-        settings.has_archive = false;
-        settings.archive_per_page = 12;
-        settings.supports.push(ContentSupport::Builder);
-        settings
+        Self {
+            has_archive: false,
+            publication: ContentPublication::DraftPublish,
+            archive_per_page: 12,
+            supports: vec![
+                ContentSupport::Editor,
+                ContentSupport::FeaturedImage,
+                ContentSupport::Builder,
+            ],
+            ..Self::default()
+        }
     }
 
     pub fn private_pattern() -> Self {

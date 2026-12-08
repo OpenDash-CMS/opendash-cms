@@ -12,9 +12,12 @@ import {
   AdminAlert,
   AdminBadge,
   AdminButton,
+  AdminEmptyState,
+  AdminPageHeader,
   AdminTabPanel,
   AdminTabs,
 } from '../../components/AdminPrimitives.tsx';
+import { useAdminConfirm } from '../../components/AdminConfirmProvider.tsx';
 import { LanguagePacksPanel } from './LanguagePacksPanel.tsx';
 
 type MultilingualTabId = 'languages' | 'orphans' | 'packs';
@@ -63,10 +66,25 @@ export function MultilingualSettingsPage({ csrfToken, localeState, onLocalesChan
   const mutationRef = useRef(false);
   const mountedRef = useRef(false);
 
+  const confirmAction = useAdminConfirm();
   const [packsDirty, setPacksDirty] = useState(false);
-  const formDirty = Boolean((showAdd && (newCode || newLabel)) || edit || packsDirty);
+  const [packsResetSignal, setPacksResetSignal] = useState(0);
+  const languagesDirty = Boolean((showAdd && (newCode.trim() || newLabel.trim())) || edit);
+  const formDirty = Boolean(languagesDirty || packsDirty);
   useEffect(() => { onDirtyChange?.(formDirty); }, [formDirty, onDirtyChange]);
   useEffect(() => () => onDirtyChange?.(false), [onDirtyChange]);
+
+  const handleTabChange = async (nextTab: MultilingualTabId) => {
+    if (nextTab === activeTab) return;
+    if (activeTab === 'languages' && languagesDirty) {
+      if (!(await confirmAction(__("Discard unsaved language changes and switch tab?")))) return;
+      setShowAdd(false); setNewCode(''); setNewLabel(''); setNewDirection('ltr'); setEdit(null);
+    } else if (activeTab === 'packs' && packsDirty) {
+      if (!(await confirmAction(__("Discard staged language pack upload and switch tab?")))) return;
+      setPacksResetSignal((v) => v + 1);
+    }
+    setActiveTab(nextTab);
+  };
 
   const loadOrphans = useCallback(async (signal?: AbortSignal) => {
     const data = await listOrphanedLocales(signal);
@@ -256,11 +274,11 @@ export function MultilingualSettingsPage({ csrfToken, localeState, onLocalesChan
 
   return (
     <section className="min-w-0 space-y-5">
-      <div>
-        <p className="text-xs font-semibold uppercase tracking-widest text-od-accent">{__("Settings")}</p>
-        <h2 className="mt-1 text-2xl font-bold tracking-tight text-zinc-950">{__("Multilingual settings")}</h2>
-        <p className="mt-1 text-sm text-zinc-600">{__("Manage public content languages and retained translations.")}</p>
-      </div>
+      <AdminPageHeader
+        eyebrow={__("Settings")}
+        title={__("Multilingual settings")}
+        description={__("Manage public content languages and retained translations.")}
+      />
       {loading && <p role="status" className="text-sm text-zinc-500">{__("Loading languages…")}</p>}
       {!modal && error && <AdminAlert tone="error">{error}</AdminAlert>}
       {!modal && conflictPanel}
@@ -272,7 +290,7 @@ export function MultilingualSettingsPage({ csrfToken, localeState, onLocalesChan
             id: 'languages',
             label: __("Languages & support"),
             badge: snap ? snap.items.length : undefined,
-            dirty: Boolean(edit || showAdd),
+            dirty: languagesDirty,
           },
           {
             id: 'orphans',
@@ -283,10 +301,11 @@ export function MultilingualSettingsPage({ csrfToken, localeState, onLocalesChan
           {
             id: 'packs',
             label: __("Language packs"),
+            dirty: packsDirty,
           },
         ]}
         activeId={activeTab}
-        onChange={setActiveTab}
+        onChange={(nextTab) => { void handleTabChange(nextTab); }}
         ariaLabel={__("Multilingual sections")}
         testId="multilingual-tabs"
         idPrefix="multilingual"
@@ -410,9 +429,7 @@ export function MultilingualSettingsPage({ csrfToken, localeState, onLocalesChan
           <h3 className="text-base font-semibold text-zinc-950">{__("Orphaned locale data")}</h3>
           <p className="text-sm text-zinc-600">{__("Deleted languages with retained data can be restored by adding the same code when multilingual support is enabled. Purging permanently removes the retained data.")}</p>
           {orphans && !orphans.items.length && (
-            <div className="rounded-xl border border-dashed border-zinc-300 bg-zinc-50/40 p-6 text-center text-sm text-zinc-600">
-              {__("No orphaned languages.")}
-            </div>
+            <AdminEmptyState>{__("No orphaned languages.")}</AdminEmptyState>
           )}
           {!!orphans?.items.length && (
             <div className="overflow-x-auto rounded-xl border border-zinc-200">
@@ -452,7 +469,7 @@ export function MultilingualSettingsPage({ csrfToken, localeState, onLocalesChan
         labelledBy="multilingual-tab-packs"
         className="space-y-4"
       >
-        <LanguagePacksPanel onDirtyChange={setPacksDirty} csrfToken={csrfToken} onApiError={onApiError} />
+        <LanguagePacksPanel onDirtyChange={setPacksDirty} resetSignal={packsResetSignal} csrfToken={csrfToken} onApiError={onApiError} />
       </AdminTabPanel>
       {modal && (
         <ConfirmDialog open description="" confirmLabel={modal.kind === 'disable' ? __("Disable") : modal.kind === 'delete' ? __("Delete") : __("Purge permanently")} onConfirm={() => void confirmModal()} confirmDisabled={blocked || (modal.kind === 'purge' && confirmCode.trim().toLowerCase() !== modal.code)} testId={modal.kind === 'disable' ? 'disable-multilingual-modal' : modal.kind === 'delete' ? 'delete-locale-modal' : 'purge-orphan-modal'}

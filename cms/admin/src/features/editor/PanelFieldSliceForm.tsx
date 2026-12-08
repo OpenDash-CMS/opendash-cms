@@ -4,6 +4,7 @@ import { useI18n } from '../../i18n/index.tsx';
 import { isUiOnlyFieldType } from '../../fields/helpers.ts';
 import type { FieldSpec } from '../../fields/types.ts';
 import { UnifiedFieldForm } from '../../fields/UnifiedFieldForm.tsx';
+import { AdminButton } from '../../components/AdminPrimitives.tsx';
 import type {
   ContentFieldValue,
   EffectiveEditorConfigProjection,
@@ -95,10 +96,7 @@ export const PanelFieldSliceForm: React.FC<Props> = ({
   if (sliceSpecs.length === 0) return null;
 
   return (
-    <div
-      className={labelPlacement === 'left' ? 'space-y-2.5 [&_.space-y-1]:md:flex [&_.space-y-1]:md:items-start [&_.space-y-1]:md:gap-3' : 'space-y-2.5'}
-      data-label-placement={labelPlacement}
-    >
+    <div className="space-y-2.5" data-label-placement={labelPlacement}>
       {statusItems.length > 0 && (
         <div className="flex flex-wrap items-center gap-2 text-xs text-zinc-600">
           {statusItems.map(({ fk, eff }) => {
@@ -118,13 +116,14 @@ export const PanelFieldSliceForm: React.FC<Props> = ({
                   </span>
                 )}
                 {canClear && (
-                  <button
-                    type="button"
+                  <AdminButton
+                    variant="ghost"
+                    size="sm"
                     onClick={() => onFieldClear(fk)}
-                    className="inline-flex items-center rounded px-1.5 py-0.5 text-xs font-medium text-zinc-500 transition-colors hover:bg-rose-50 hover:text-rose-700 focus-visible:outline-2 focus-visible:outline-od-accent"
+                    className="h-6 px-1.5 text-xs text-zinc-500 hover:bg-rose-50 hover:text-rose-700"
                   >
                     {__("Clear value")} ({metadataLabel(eff.definition, 'label', eff.definition.label)})
-                  </button>
+                  </AdminButton>
                 )}
               </span>
             );
@@ -134,6 +133,7 @@ export const PanelFieldSliceForm: React.FC<Props> = ({
       <UnifiedFieldForm
         context="content"
         layoutMode="grid"
+        labelPlacement={labelPlacement}
         fields={sliceSpecs}
         rootSpecs={rootSpecs}
         rootValues={values}

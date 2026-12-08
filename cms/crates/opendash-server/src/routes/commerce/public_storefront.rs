@@ -302,59 +302,25 @@ pub async fn try_render_commerce_fallback(
     let wrapped = if is_full_doc {
         fragment
     } else if let Some(act) = active.as_ref()
-        && let Some(page_src) = act
-            .templates
-            .get("page")
-            .or_else(|| act.templates.get("index"))
+        && (act.templates.contains_key("page") || act.templates.contains_key("index"))
     {
-        let root_key = if act.templates.contains_key("page") {
-            "page"
-        } else {
-            "index"
-        };
-        let empty_menus = BTreeMap::new();
-        let site_logo = site_opts
-            .get("site_logo")
-            .and_then(content_render::HydratedMedia::from_value);
-        let td = content_render::TemplateRenderData {
-            site: &site_ctx,
-            site_logo: site_logo.as_ref(),
-            locale: &locale_render_ctx,
-            menus_by_slot: &menus,
-            menus_by_key: &empty_menus,
-            breadcrumbs: &[],
-            pagination: None,
-            entry: None,
-            entry_schema: None,
-            entry_body_html: Some(&fragment),
-            entry_has_builder_body: true,
-            adjacent_entries_global: None,
-            adjacent_entries_same_taxonomy: None,
-            related_entries: &[],
-            archive_entries: &[],
-            content_type: None,
-            term: None,
-            is_preview: false,
-            query_bridge: Some(qb),
-        };
-        overrides::render_theme_root_with_template_data_for_locale(
+        super::storefront_render::render_commerce_root_template(
             db,
-            root_key,
-            page_src,
-            Some(act),
+            act,
+            &site_ctx,
+            &site_opts,
+            &locale_render_ctx,
+            &menus,
+            &[],
+            None,
             &theme_context,
-            None,
-            Some(&resolved_locale),
-            Some(&fragment),
-            &BTreeMap::new(),
+            &resolved_locale,
+            &fragment,
             &canonical_path,
-            None,
-            Some(&td),
+            qb,
             &mut budget,
-            crate::page::BlockTemplateCache::global(),
         )
         .await?
-        .html
     } else {
         content_render::fallback_document("commerce", &fragment, None)?
     };
@@ -484,20 +450,8 @@ pub(crate) async fn wrap_commerce_fragment_to_response(
     let wrapped = if is_full_doc {
         fragment.to_owned()
     } else if let Some(act) = active
-        && let Some(page_src) = act
-            .templates
-            .get("page")
-            .or_else(|| act.templates.get("index"))
+        && (act.templates.contains_key("page") || act.templates.contains_key("index"))
     {
-        let root_key = if act.templates.contains_key("page") {
-            "page"
-        } else {
-            "index"
-        };
-        let empty_menus = BTreeMap::new();
-        let site_logo = site_opts
-            .get("site_logo")
-            .and_then(content_render::HydratedMedia::from_value);
         let locale_render = crate::storage::seo::build_locale_render_context(
             db,
             Some(resolved_locale),
@@ -528,45 +482,23 @@ pub(crate) async fn wrap_commerce_fragment_to_response(
             services.and_then(|s| s.cart_token_hash.clone()),
             services.map(|s| s.cart_used.clone()).unwrap_or_default(),
         );
-        let td = content_render::TemplateRenderData {
-            site: site_ctx,
-            site_logo: site_logo.as_ref(),
-            locale: &locale_render,
-            menus_by_slot: menus,
-            menus_by_key: &empty_menus,
+        super::storefront_render::render_commerce_root_template(
+            db,
+            act,
+            site_ctx,
+            site_opts,
+            &locale_render,
+            menus,
             breadcrumbs,
             pagination,
-            entry: None,
-            entry_schema: None,
-            entry_body_html: Some(fragment),
-            entry_has_builder_body: true,
-            adjacent_entries_global: None,
-            adjacent_entries_same_taxonomy: None,
-            related_entries: &[],
-            archive_entries: &[],
-            content_type: None,
-            term: None,
-            is_preview: false,
-            query_bridge: Some(qb),
-        };
-        overrides::render_theme_root_with_template_data_for_locale(
-            db,
-            root_key,
-            page_src,
-            Some(act),
             theme_context,
-            None,
-            Some(resolved_locale),
-            Some(fragment),
-            &BTreeMap::new(),
+            resolved_locale,
+            fragment,
             canonical_base,
-            None,
-            Some(&td),
+            qb,
             &mut budget,
-            crate::page::BlockTemplateCache::global(),
         )
         .await?
-        .html
     } else {
         content_render::fallback_document("commerce", fragment, None)?
     };

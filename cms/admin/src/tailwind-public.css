@@ -71,6 +71,14 @@
     line-height: 1.08;
     letter-spacing: -0.02em;
   }
+
+  .od-col-stretch > * {
+    flex: 1 1 auto;
+  }
+
+  .od-row.items-stretch > .od-column:not(.justify-center):not(.justify-end) > :is(.od-block-card, .od-block-testimonial, .od-block-pricing-card):only-child {
+    height: 100%;
+  }
 }
 
 /* Preflight deliberately resets prose elements. Restore semantic formatting

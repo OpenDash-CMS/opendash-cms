@@ -1,9 +1,9 @@
 import { metadataLabel } from '../i18n/metadata.ts';
 import { displayMetadata } from '../i18n/metadata.ts';
 import React, { useId, useMemo, useState } from 'react';
-import type { ResponsiveDotInfo } from '../builder/StudioFieldControls.tsx';
 import { useI18n } from '../i18n/index.tsx';
 import { evaluateConditions } from './conditions.ts';
+import { FieldVariantContext, LEFT_LABEL_EXEMPT_TYPES } from './fieldControlTheme.ts';
 import {
   isResponsiveMap,
   isUiOnlyFieldType,
@@ -11,7 +11,14 @@ import {
   resolveResponsiveValue,
   writeResponsiveValue,
 } from './helpers.ts';
-import type { FieldContext, FieldSpec, FieldViewport, ResponsiveValue } from './types.ts';
+import type {
+  FieldContext,
+  FieldSpec,
+  FieldSurfaceVariant,
+  FieldViewport,
+  ResponsiveDotInfo,
+  ResponsiveValue,
+} from './types.ts';
 import { NumberControl, RangeControl, TextControl, TextareaControl } from './controls/BasicControls.tsx';
 import { SecretControl } from './controls/SecretControl.tsx';
 import { RichTextControl } from './controls/RichTextControl.tsx';
@@ -41,6 +48,7 @@ export interface UnifiedFieldFormProps {
   values: Record<string, unknown>;
   onChange: (next: Record<string, unknown>) => void;
   labelPlacement?: 'top' | 'left';
+  variant?: FieldSurfaceVariant;
   richTextPresentation?: 'inline' | 'studio';
   layoutMode?: 'grid' | 'sidebar';
   viewport?: FieldViewport;
@@ -129,6 +137,7 @@ export const UnifiedFieldForm: React.FC<UnifiedFieldFormProps> = ({
   values,
   onChange,
   labelPlacement = 'top',
+  variant,
   layoutMode = 'grid',
   richTextPresentation = context === 'studio_block' ? 'studio' : 'inline',
   viewport = 'desktop',
@@ -152,6 +161,8 @@ export const UnifiedFieldForm: React.FC<UnifiedFieldFormProps> = ({
   const [openAccordions, setOpenAccordions] = useState<Record<string, boolean>>({});
   const effectiveRootSpecs = rootSpecs ?? fields;
   const effectiveRootValues = rootValues ?? values;
+  const effectiveVariant: FieldSurfaceVariant =
+    variant ?? (context === 'studio_block' || layoutMode === 'sidebar' ? 'studio' : 'admin');
 
   const scopeRenderer = (
     scopeFields: readonly FieldSpec[],
@@ -445,20 +456,24 @@ export const UnifiedFieldForm: React.FC<UnifiedFieldFormProps> = ({
 
       const spanClass =
         layoutMode === 'grid' ? `col-span-1 ${readWidthColsClass(field.width)}` : '';
+      const useLeftLabel =
+        labelPlacement === 'left' && layoutMode !== 'sidebar' && !LEFT_LABEL_EXEMPT_TYPES.has(field.type);
 
       return (
         <div
           key={field.key}
-          className={`${spanClass} space-y-1 ${labelPlacement === 'left' ? 'od-label-left' : ''}`.trim()}
+          className={`${spanClass} space-y-1 ${useLeftLabel ? 'od-label-left' : ''}`.trim()}
           data-field-key={fullKey}
           data-testid={`unified-field-${fullKey}`}
         >
           {renderControl()}
           {field.instructions && field.type !== 'group' && (
-            <p className="text-[11px] leading-snug text-zinc-500">{metadataLabel(field, 'instructions', field.instructions)}</p>
+            <p className="od-field-instructions text-[11px] leading-snug text-zinc-500">
+              {metadataLabel(field, 'instructions', field.instructions)}
+            </p>
           )}
           {errMsg && (
-            <p role="alert" className="text-[11px] font-medium text-rose-600">
+            <p role="alert" className="od-field-error text-[11px] font-medium text-rose-600">
               {errMsg}
             </p>
           )}
@@ -551,9 +566,14 @@ export const UnifiedFieldForm: React.FC<UnifiedFieldFormProps> = ({
     );
   };
 
-  return useMemo(
+  const rendered = useMemo(
     () => scopeRenderer(displayMetadata(fields), values, onChange, disabled, ''),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [metadataEpoch, __, fields, values, richTextPresentation, layoutMode, viewport, siteTimezone, csrfToken, contextTypeKey, locale, disabled, readOnlyKeys, fieldErrors, savedValues, rootSpecs, rootValues, activeTabKey, openAccordions, labelPlacement],
+    [metadataEpoch, __, fields, values, richTextPresentation, layoutMode, viewport, siteTimezone, csrfToken, contextTypeKey, locale, disabled, readOnlyKeys, fieldErrors, savedValues, rootSpecs, rootValues, activeTabKey, openAccordions, labelPlacement, effectiveVariant],
+  );
+  return (
+    <FieldVariantContext.Provider value={effectiveVariant}>
+      {rendered}
+    </FieldVariantContext.Provider>
   );
 };

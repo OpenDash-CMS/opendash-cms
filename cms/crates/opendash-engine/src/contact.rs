@@ -197,7 +197,7 @@ pub async fn submit(
     hasher.update(values_json.as_bytes());
     let payload_hash = format!("{:x}", hasher.finalize());
 
-    let mut tx = db.begin().await?;
+    let mut tx = db.begin_with("BEGIN IMMEDIATE").await?;
     let (submission_id, deduplicated, initial_attempt_id, initial_sheet_attempt_id) =
         store::record_submission_in_tx(
             &mut tx,

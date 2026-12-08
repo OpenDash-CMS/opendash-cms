@@ -21,9 +21,7 @@ from urllib.parse import urlsplit
 import zipfile
 
 from playwright.sync_api import sync_playwright
-from starter_blog.api import running_server
-from starter_blog.seed import create_entry, published
-from e2e_helpers import make_png
+from e2e_helpers import create_entry, make_png, published, running_server
 
 HERE = Path(__file__).resolve().parents[2]
 THEMES = {
@@ -178,9 +176,9 @@ def seed(api, checkout, theme_id, site=None, post_count=25):
     page_url = route(page_rows, page)
     options = ({'editorial_avatar': media['id'], 'intro_page': page['id'],
                 'featured_post': records[0]['id'], 'contact_cta': {'url': page_url, 'label': 'Get in touch'}}
-               if theme_id.endswith('-theme') else {'header_badge': 'VISUAL FIXTURE',
-                'header_cta_label': 'Get in touch', 'header_cta_url': page_url})
-    api.update('/api/themes/' + theme_id + '/options', {'values': options})
+               if theme_id.endswith('-theme') else {})
+    if options:
+        api.update('/api/themes/' + theme_id + '/options', {'values': options})
     return {'options': options, 'credentials': ('visual_admin', password), 'entry': records[0], 'menus': menus, 'routes': {
         'index': '/', 'single': route(post_rows, records[0]), 'page': route(page_rows, page),
         'archive': '/posts', 'taxonomy': taxonomy_url, 'taxonomy_page2': taxonomy_url + '?page=2', 'search': '/?s=published', 'not_found': '/visual-missing-page',
@@ -260,8 +258,6 @@ def classic_invariants(page, key, theme_id):
     text, title_count = expected[key]
     if key == 'layout_default' and theme_id == 'opendash-starter-theme':
         title_count = 0
-    if key == 'layout_full_width' and theme_id == 'opendash-starter':
-        title_count = 1
     main = page.locator('main').first
     counts = {'body': main.get_by_text(text, exact=True).count(), 'title': main.locator('h1').count()}
     assert counts == {'body': 1, 'title': title_count}, (key, counts)
@@ -396,8 +392,9 @@ def run(args):
                                     api.update('/api/admin/menu-slots/' + theme_id, {'assignments': {'primary': None, 'footer': None}})
                                 elif state == 'tools-off':
                                     fixture = fixtures[apis.index(api)]
-                                    values = {**fixture['options'], **({'enable_color_mode': False} if theme_id.endswith('-theme') else {'show_header_search': False})}
-                                    api.update('/api/themes/' + theme_id + '/options', {'values': values})
+                                    if theme_id.endswith('-theme'):
+                                        values = {**fixture['options'], 'enable_color_mode': False}
+                                        api.update('/api/themes/' + theme_id + '/options', {'values': values})
                             variant = []
                             for index, (api, page) in enumerate(zip(apis, pages)):
                                 response = page.goto(api.base + ('/?s=unmatched-fixture-keyword' if state == 'empty-search' else '/'))
@@ -421,8 +418,9 @@ def run(args):
                                 results[key] = compare(pages[1], *variant, key, failures)
                             for api, fixture in zip(apis, fixtures):
                                 api.update('/api/admin/menu-slots/' + theme_id, {'assignments': fixture['menus']})
-                                values = {**fixture['options'], **({'enable_color_mode': True} if theme_id.endswith('-theme') else {'show_header_search': True})}
-                                api.update('/api/themes/' + theme_id + '/options', {'values': values})
+                                if theme_id.endswith('-theme'):
+                                    values = {**fixture['options'], 'enable_color_mode': True}
+                                    api.update('/api/themes/' + theme_id + '/options', {'values': values})
                         # Independently verify locale routing and translated form labels.
                         localized = []
                         for index, (api, page) in enumerate(zip(apis, pages)):

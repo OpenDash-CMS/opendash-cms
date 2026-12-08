@@ -179,8 +179,46 @@ pub(super) fn equal_grid_cols_classes(
     cls
 }
 
+fn grid_12_child_subspan_flags(
+    active_children: &[(&BlockNode, &RegisteredBlockDef)],
+) -> (bool, bool) {
+    let mut has_mobile_subspan = false;
+    let mut has_tablet_subspan = false;
+    for (child, _) in active_children {
+        if child.block_id != "core/column" {
+            continue;
+        }
+        if let Some(Value::Object(obj)) = child.props.get("span") {
+            if obj
+                .get("mobile")
+                .and_then(Value::as_i64)
+                .is_some_and(|v| v.clamp(1, 12) < 12)
+            {
+                has_mobile_subspan = true;
+            }
+            if obj
+                .get("tablet")
+                .and_then(Value::as_i64)
+                .is_some_and(|v| v.clamp(1, 12) < 12)
+            {
+                has_tablet_subspan = true;
+            }
+        }
+    }
+    (has_mobile_subspan, has_tablet_subspan)
+}
+
+fn format_col_span(prefix: &str, span: i64) -> String {
+    if span >= 12 {
+        format!("{prefix}col-span-full")
+    } else {
+        format!("{prefix}col-span-{span}")
+    }
+}
+
 pub(super) fn row_grid_classes(
     node: &BlockNode,
+    active_children: &[(&BlockNode, &RegisteredBlockDef)],
     layout_mode: &str,
     stack_below: &str,
     reverse_mobile: bool,
@@ -193,15 +231,30 @@ pub(super) fn row_grid_classes(
     };
     let mut grid_cls = vec![container_cls.to_owned()];
     if layout_mode == "grid_12" {
+        let (has_mobile_subspan, has_tablet_subspan) = grid_12_child_subspan_flags(active_children);
         match (reverse_mobile, stack_below) {
             (_, "none") => grid_cls.push("grid-cols-12".to_owned()),
             (true, "lg") => grid_cls.push("lg:grid-cols-12".to_owned()),
             (false, "lg") => {
-                grid_cls.push("grid-cols-1".to_owned());
-                grid_cls.push("lg:grid-cols-12".to_owned());
+                if has_mobile_subspan {
+                    grid_cls.push("grid-cols-12".to_owned());
+                } else if has_tablet_subspan {
+                    grid_cls.push("grid-cols-1".to_owned());
+                    grid_cls.push("md:grid-cols-12".to_owned());
+                } else {
+                    grid_cls.push("grid-cols-1".to_owned());
+                    grid_cls.push("lg:grid-cols-12".to_owned());
+                }
             }
             (true, _) => grid_cls.push("md:grid-cols-12".to_owned()),
-            (false, _) => grid_cls.push("grid-cols-12".to_owned()),
+            (false, _) => {
+                if has_mobile_subspan {
+                    grid_cls.push("grid-cols-12".to_owned());
+                } else {
+                    grid_cls.push("grid-cols-1".to_owned());
+                    grid_cls.push("md:grid-cols-12".to_owned());
+                }
+            }
         }
     } else {
         grid_cls.extend(equal_grid_cols_classes(
@@ -228,7 +281,7 @@ pub(super) fn column_span_classes(node: &BlockNode, parent: NativeParentInfo<'_>
     match parent.stack_below {
         "none" => {
             if !is_resp {
-                cls.push(format!("col-span-{d}"));
+                cls.push(format_col_span("", d));
             } else {
                 let m_eff = if has_m {
                     m
@@ -237,42 +290,42 @@ pub(super) fn column_span_classes(node: &BlockNode, parent: NativeParentInfo<'_>
                 } else {
                     d
                 };
-                cls.push(format!("col-span-{m_eff}"));
+                cls.push(format_col_span("", m_eff));
                 if has_t && t != m_eff {
-                    cls.push(format!("md:col-span-{t}"));
+                    cls.push(format_col_span("md:", t));
                 }
                 if d != t {
-                    cls.push(format!("lg:col-span-{d}"));
+                    cls.push(format_col_span("lg:", d));
                 }
             }
         }
         "lg" => {
             let m_eff = if is_resp && has_m { m } else { 12 };
-            cls.push(format!("col-span-{m_eff}"));
+            cls.push(format_col_span("", m_eff));
             if is_resp && has_t && t != m_eff {
-                cls.push(format!("md:col-span-{t}"));
+                cls.push(format_col_span("md:", t));
             }
             let prev = if is_resp && has_t { t } else { m_eff };
             if d != prev {
-                cls.push(format!("lg:col-span-{d}"));
+                cls.push(format_col_span("lg:", d));
             }
         }
         _ => {
             if !is_resp {
                 if d < 12 {
-                    cls.push("col-span-12".to_owned());
-                    cls.push(format!("md:col-span-{d}"));
+                    cls.push(format_col_span("", 12));
+                    cls.push(format_col_span("md:", d));
                 } else {
-                    cls.push("col-span-12".to_owned());
+                    cls.push(format_col_span("", 12));
                 }
             } else {
-                let m_eff = if has_m || d == 12 { m } else { 12 };
-                cls.push(format!("col-span-{m_eff}"));
+                let m_eff = if has_m { m } else { 12 };
+                cls.push(format_col_span("", m_eff));
                 if t != m_eff {
-                    cls.push(format!("md:col-span-{t}"));
+                    cls.push(format_col_span("md:", t));
                 }
                 if d != t {
-                    cls.push(format!("lg:col-span-{d}"));
+                    cls.push(format_col_span("lg:", d));
                 }
             }
         }

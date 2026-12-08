@@ -202,6 +202,73 @@ impl RuntimeConfigV1 {
     }
 }
 
+pub fn env_hub_mode_override() -> Option<bool> {
+    let raw = std::env::var("OPENDASH_HUB_MODE").ok()?;
+    match raw.trim().to_ascii_lowercase().as_str() {
+        "1" | "true" | "yes" => Some(true),
+        "0" | "false" | "no" => Some(false),
+        _ => None,
+    }
+}
+
+pub fn env_hub_signing_key_file() -> Option<std::path::PathBuf> {
+    std::env::var_os("OPENDASH_HUB_SIGNING_KEY_FILE")
+        .map(|s| s.to_string_lossy().trim().to_owned())
+        .filter(|s| !s.is_empty())
+        .map(std::path::PathBuf::from)
+}
+
+pub fn env_hub_signing_key_id() -> String {
+    std::env::var("OPENDASH_HUB_SIGNING_KEY_ID")
+        .ok()
+        .map(|s| s.trim().to_owned())
+        .filter(|s| !s.is_empty())
+        .unwrap_or_else(|| "opendash-2026-primary".to_owned())
+}
+
+pub fn env_hub_github_token() -> Option<String> {
+    std::env::var("OPENDASH_HUB_GITHUB_TOKEN")
+        .ok()
+        .map(|s| s.trim().to_owned())
+        .filter(|s| !s.is_empty())
+}
+
+pub fn env_hub_github_allowed_owners() -> Vec<String> {
+    let parsed: Vec<String> = std::env::var("OPENDASH_HUB_GITHUB_ALLOWED_OWNERS")
+        .ok()
+        .into_iter()
+        .flat_map(|s| {
+            s.split(',')
+                .map(|part| part.trim().to_owned())
+                .filter(|part| !part.is_empty())
+                .collect::<Vec<_>>()
+        })
+        .collect();
+    if parsed.is_empty() {
+        vec!["OpenDash-CMS".to_owned()]
+    } else {
+        parsed
+    }
+}
+
+pub fn env_hub_webhook_secret() -> Option<String> {
+    std::env::var("OPENDASH_HUB_WEBHOOK_SECRET")
+        .ok()
+        .map(|s| s.trim().to_owned())
+        .filter(|s| !s.is_empty())
+}
+
+pub fn env_hub_github_auto_sync_enabled() -> bool {
+    !std::env::var("OPENDASH_HUB_AUTO_SYNC")
+        .ok()
+        .is_some_and(|v| {
+            matches!(
+                v.trim().to_ascii_lowercase().as_str(),
+                "0" | "false" | "no" | "off"
+            )
+        })
+}
+
 pub fn is_loopback_http_origin(canon: &str) -> bool {
     let Ok(parsed) = url::Url::parse(canon) else {
         return false;

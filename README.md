@@ -2,7 +2,7 @@
 
 CMS cho blog và website giới thiệu, dành cho người dùng quen WordPress. Rust, SQLite, một file thực thi cho mỗi bản cài và hệ theme/plugin riêng.
 
-**Hiện trạng:** Hệ thống đã triển khai xuyên suốt các cột mốc nền tảng và các đặc tả EGM (`0001`–`0080`, 77 SQLite migrations): Auth/RBAC (`Admin`/`Editor`), Posts/Pages (`draft`/`published`, TinyMCE + mixed-body adapter, Revisions & Autosave), CPT & Field Groups có cấu hình `publication` (`immediate` | `draft_publish`), Custom Taxonomy (kèm term meta & ảnh đại diện term), Media Library (ảnh WebP responsive, MP4 video, thay thế tại chỗ & lifecycle/reconcile, lưu theo lịch `uploads/YYYY/MM/`), **OpenDash Studio** (Customizer Mode 1 + Entry/Pattern UX Builder Mode 2, **Unified Recursive AST V1 (`BuilderDocument`)**, Declarative `block.json`, private Pattern CPT & Pattern Library), **Theme Format V1** (built-in `opendash-starter`, thư mục trực tiếp `themes/<slug>/` sửa sống + Admin Code Editor, Tailwind-first public frontend, C-SEC helpers, trusted inline JS/SVG & asset enqueue, CLI `--check-theme`), **Plugin Platform** (`plugins/<slug>/` hoặc ZIP, Wasm `Wasmi =2.0.0` `manifest_schema: 1..=4` + JS `Boa =0.22.0` trong `--plugin-worker`, Cron, Dashboard Widgets, `SecretStore`, CLI `--check-plugin`), WordPress-style Permalinks, Admin UI & API i18n (`en`/`vi`), Đa ngôn ngữ nội dung & Theme L10n, Menus, Tìm kiếm FTS5, SEO Authoring & Sitemap Index quy mô lớn, Contact Form + Email đa nhà cung cấp (SMTP/HTTP) & đồng bộ Google Sheets, API v1 + MCP Server v2 (`OAuth 2.1 / DCR` & scoped tokens), Cloud Template Library (`/cloud-library/v1/*`), Bảo mật tài khoản (`2FA` TOTP & thu hồi phiên `0080`), Trung tâm Cập nhật Chính thức (`Ed25519`), và Encrypted Backup/Restore.
+**Hiện trạng:** Hệ thống đã triển khai xuyên suốt các cột mốc nền tảng và các đặc tả EGM (`0001`–`0081`, 78 SQLite migrations): Auth/RBAC (`Admin`/`Editor`), Posts/Pages (`draft`/`published`, TinyMCE + mixed-body adapter, Revisions & Autosave), CPT & Field Groups có cấu hình `publication` (`immediate` | `draft_publish`), Custom Taxonomy (kèm term meta & ảnh đại diện term), Media Library (ảnh WebP responsive, MP4 video, thay thế tại chỗ & lifecycle/reconcile, lưu theo lịch `uploads/YYYY/MM/`), **OpenDash Studio** (Customizer Mode 1 + Entry/Pattern UX Builder Mode 2, **Unified Recursive AST V1 (`BuilderDocument`)**, Declarative `block.json`, private Pattern CPT & Pattern Library), **Theme Format V1** (built-in `opendash-starter`, thư mục trực tiếp `themes/<slug>/` sửa sống + Admin Code Editor, Tailwind-first public frontend, C-SEC helpers, trusted inline JS/SVG & asset enqueue, CLI `--check-theme`), **Plugin Platform** (`plugins/<slug>/` hoặc ZIP, Wasm `Wasmi =2.0.0` `manifest_schema: 1..=4` + JS `Boa =0.22.0` trong `--plugin-worker`, Cron, Dashboard Widgets, `SecretStore`, CLI `--check-plugin`), WordPress-style Permalinks, Admin UI & API i18n (`en`/`vi`), Đa ngôn ngữ nội dung & Theme L10n, Menus, Tìm kiếm FTS5, SEO Authoring & Sitemap Index quy mô lớn, Contact Form + Email đa nhà cung cấp (SMTP/HTTP) & đồng bộ Google Sheets, API v1 + MCP Server v2 (`OAuth 2.1 / DCR` & scoped tokens), Cloud Template Library (`/cloud-library/v1/*`), Bảo mật tài khoản (`2FA` TOTP & thu hồi phiên `0080`), Trung tâm Cập nhật Chính thức (`Ed25519`), và Encrypted Backup/Restore.
 
 Quá trình thiết kế và kiểm chứng tuân theo quy trình **EGM (Elephant-Goldfish Model)** trong [`AGENTS.md`](AGENTS.md) và [`docs/designs/SITEMAP.md`](docs/designs/SITEMAP.md).
 
@@ -10,7 +10,7 @@ Quá trình thiết kế và kiểm chứng tuân theo quy trình **EGM (Elephan
 
 | Thư mục | Nội dung |
 |---|---|
-| [`cms/`](cms/README.md) | Mã nguồn và công cụ phát triển: `crates/` (`opendash-core`, `opendash-embedded-assets`, `opendash-migrations`, `opendash-template-sec`, `opendash-engine`, `opendash-server`, `opendash-plugin-sdk`), `admin/`, `sdk/`, `examples/`, `migrations/` (`0001`–`0080`), `fixtures/`, `deploy/`, `scripts/`; chứa `Cargo.toml` và `Cargo.lock` |
+| [`cms/`](cms/README.md) | Mã nguồn và công cụ phát triển: `crates/` (`opendash-core`, `opendash-embedded-assets`, `opendash-migrations`, `opendash-template-sec`, `opendash-engine`, `opendash-server`, `opendash-plugin-sdk`), `admin/`, `packages/`, `sdk/`, `examples/`, `l10n/`, `migrations/` (`0001`–`0081`), `fixtures/`, `deploy/`, `scripts/`; chứa `Cargo.toml` và `Cargo.lock` |
 | [`docs/`](docs/README.md) | Tài liệu sản phẩm, kiến trúc, contracts, thiết kế EGM (`designs/`), quyết định (`decisions/`), bằng chứng (`verification/`) và lưu trữ lịch sử (`archive/`) |
 | [`themes/`](themes/README.md) | Theme đã cài của website |
 | [`plugins/`](plugins/README.md) | Plugin đã cài của website |
@@ -32,13 +32,9 @@ Mặc định `python dev.py` build và chạy bản debug (`cms/target/debug/op
 python dev.py --port 18767
 # Hoặc chạy một thư mục site riêng (dùng chung binary debug):
 python dev.py --site-root /duong/dan/site-rieng --port 18767
-# Hoặc bật bộ demo OpenDash Starter Blog có dữ liệu mẫu tại runtime/starter-blog/dev-local:
-python dev.py --starter-blog --port 18767
 ```
 
-Xem [theme](cms/examples/themes/opendash-starter-theme/README.md), [corpus và lệnh demo](cms/fixtures/starter-blog/README.md) cùng [ma trận kiểm thử](cms/fixtures/starter-blog/coverage.md) khi dùng `--starter-blog`. Seed thất bại được giữ lại để chẩn đoán; launcher không tự xóa hay ghi đè site chưa hoàn tất.
-
-Yêu cầu Python 3.10+ có Tkinter (hoặc `--headless`), Node.js 22+ và Rust/Cargo trong `PATH`. `--site-root` không tự nhập demo; `--no-demo` được giữ lại để tương thích ngược; `--no-watch` tắt auto-rebuild. Không chạy launcher phát triển chiếm cổng demo live `18766`.
+Yêu cầu Python 3.10+ có Tkinter (hoặc `--headless`), Node.js 22+ và Rust/Cargo trong `PATH`. `--site-root` không tự nhập demo; `--no-demo` được giữ lại để tương thích ngược; `--no-watch` tắt auto-rebuild. Không chạy launcher phát triển chiếm cổng demo live `18766`. Theme mặc định `opendash-starter` (`v2.0.0`) tích hợp sẵn sample pages/menus có thể nạp từ Admin UI; xem thêm theme tham chiếu độc lập tại [`cms/examples/themes/opendash-starter-theme/README.md`](cms/examples/themes/opendash-starter-theme/README.md).
 
 **Demo live theo `main`:** xem [runbook và kết quả kiểm tra](docs/operations/live-main-demo.md). Đây là service riêng trên máy Mac, tách khỏi feature worktree; **Owner tự cập nhật server demo**. Agent chỉ ghi nhận thông tin vận hành, không quản lý việc cập nhật live-main.
 
@@ -55,7 +51,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File cms/scripts/build.ps1 -Relea
 bash cms/scripts/build-release-linux.sh
 ```
 
-Binary bind loopback mặc định tại cổng `18766`, tự chạy migrations `0001`–`0080` khi khởi động. Khởi tạo site mới bằng `opendash init ./my-site && opendash serve --site ./my-site --open`. Xem hướng dẫn tự vận hành (Linux VPS 1 lệnh, Docker Compose, Windows/macOS CLI, nâng cấp & rollback) tại [`docs/operations/self-hosting.md`](docs/operations/self-hosting.md) và [`cms/deploy/QUICKSTART.md`](cms/deploy/QUICKSTART.md).
+Binary bind loopback mặc định tại cổng `18766`, tự chạy migrations `0001`–`0081` khi khởi động. Khởi tạo site mới bằng `opendash init ./my-site && opendash serve --site ./my-site --open`. Xem hướng dẫn tự vận hành (Linux VPS 1 lệnh, Docker Compose, Windows/macOS CLI, nâng cấp & rollback) tại [`docs/operations/self-hosting.md`](docs/operations/self-hosting.md) và [`cms/deploy/QUICKSTART.md`](cms/deploy/QUICKSTART.md).
 
 ## Kiểm chứng tại workspace
 

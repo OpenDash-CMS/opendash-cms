@@ -2,7 +2,7 @@ import React, { useMemo, useRef, useState } from 'react';
 import { useI18n } from '../../i18n/index.tsx';
 import type { TemplateDiagnostic } from '../../api/client.ts';
 import type { ThemeEditorFileEntry } from '../../api/themeEditor.ts';
-import { AdminAlert, AdminBadge, AdminButton } from '../../components/AdminPrimitives.tsx';
+import { AdminAlert, AdminBadge, AdminButton, AdminLinkButton } from '../../components/AdminPrimitives.tsx';
 
 interface CodeEditorPaneProps {
   selectedPath: string | null;
@@ -235,10 +235,10 @@ export const CodeEditorPane: React.FC<CodeEditorPaneProps> = ({
           <ul className="list-none space-y-2 pl-0">
             {diagnostics.map((d, idx) => (
               <li key={`${d.code}-${idx}`}>
-                <button
-                  type="button"
+                <AdminLinkButton
+                  tone="unstyled"
                   onClick={() => jumpToLineCol(d.line ?? 1, d.column ?? 1)}
-                  className="w-full rounded-md border border-rose-200 bg-white p-2 text-left text-xs hover:border-rose-400 focus-visible:outline-2 focus-visible:outline-od-accent"
+                  className="w-full rounded-md border border-rose-200 bg-white p-2 text-left text-xs hover:border-rose-400"
                   data-testid={`theme-diagnostic-${idx}`}
                 >
                   <div className="font-mono font-semibold text-rose-800">
@@ -251,7 +251,7 @@ export const CodeEditorPane: React.FC<CodeEditorPaneProps> = ({
                     </pre>
                   )}
                   {d.hint && <div className="mt-1 text-[11px] text-zinc-600">{d.hint}</div>}
-                </button>
+                </AdminLinkButton>
               </li>
             ))}
           </ul>

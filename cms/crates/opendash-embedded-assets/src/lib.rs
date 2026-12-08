@@ -1,7 +1,6 @@
 pub mod builtin_blocks;
 pub mod builtin_themes;
 pub mod error_catalog;
-mod starter_components;
 
 use rust_embed::RustEmbed;
 use std::borrow::Cow;

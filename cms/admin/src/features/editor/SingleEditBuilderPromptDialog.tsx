@@ -1,79 +1,102 @@
-import React, { useEffect, useRef } from 'react';
+import React from 'react';
 import { __, _x } from '../../i18n/index.tsx';
+import { AdminAlert, AdminButton } from '../../components/AdminPrimitives.tsx';
+import { ModalDialog, ModalDialogHeader } from '../../components/ModalDialog.tsx';
 
 export interface SingleEditBuilderPromptDialogProps {
   open: boolean;
   entryId: number | null;
   saving: boolean;
+  dirtySections?: string[];
+  errorMessage?: string | null;
   onClose: () => void;
   onDiscardAndOpen: () => void;
-  onSaveAndOpen: () => void;
+  onSaveAndOpen: () => Promise<boolean> | void;
 }
 
 export const SingleEditBuilderPromptDialog: React.FC<SingleEditBuilderPromptDialogProps> = ({
   open,
   entryId,
   saving,
+  dirtySections = [],
+  errorMessage = null,
   onClose,
   onDiscardAndOpen,
   onSaveAndOpen,
 }) => {
-  const dialogRef = useRef<HTMLDialogElement | null>(null);
-
-  useEffect(() => {
-    const dialog = dialogRef.current;
-    if (!dialog) return;
-    if (open && !dialog.open) dialog.showModal();
-    else if (!open && dialog.open) dialog.close();
-  }, [open]);
+  if (!open) return null;
 
   return (
-    <dialog
-      ref={dialogRef}
-      aria-labelledby="builder-unsaved-title"
+    <ModalDialog
+      testId="builder-prompt-dialog"
+      ariaLabelledBy="builder-unsaved-title"
       onClose={onClose}
-      className="od-modal-dialog m-auto max-w-md rounded-xl border border-zinc-200 bg-white p-5 text-zinc-900 shadow-xl"
+      busy={saving}
+      maxWidthClass="max-w-md w-full"
     >
-      <h2 id="builder-unsaved-title" className="text-base font-semibold text-zinc-950">
-        {__("Unsaved editor changes")}
-      </h2>
-      <p className="mt-2 text-sm text-zinc-600">
-        {__(
-          "Do you want to save your current edits before opening Appearance customization (Builder)?",
-        )}
-      </p>
-      <div className="mt-4 flex flex-wrap justify-end gap-2">
-        {entryId !== null && (
-          <button
-            type="button"
-            disabled={saving}
-            onClick={onDiscardAndOpen}
-            data-testid="builder-prompt-discard"
-            className="inline-flex h-9 items-center rounded-md border border-rose-200 bg-rose-50 px-3 text-xs font-medium text-rose-700 hover:bg-rose-100 disabled:opacity-50"
+      <div className="space-y-4">
+        <ModalDialogHeader
+          title={__('Open Visual Studio')}
+          titleId="builder-unsaved-title"
+          onClose={onClose}
+          busy={saving}
+        />
+        <p className="text-sm text-zinc-600">
+          {__('Visual Studio edits the full visual layout of this entry using live page blocks.')}
+        </p>
+        {dirtySections.length > 0 && (
+          <div
+            className="rounded-lg border border-zinc-200 bg-zinc-50 p-3 text-xs text-zinc-700"
+            data-testid="builder-prompt-dirty-sections"
           >
-            {__("Discard changes & open")}
-          </button>
+            <p className="font-semibold text-zinc-900">
+              {__('Unsaved sections before opening Visual Studio:')}
+            </p>
+            <ul className="mt-1.5 list-disc space-y-0.5 pl-4">
+              {dirtySections.map(section => (
+                <li key={section}>{section}</li>
+              ))}
+            </ul>
+          </div>
         )}
-        <button
-          type="button"
-          autoFocus
-          disabled={saving}
-          onClick={onClose}
-          data-testid="builder-prompt-cancel"
-          className="inline-flex h-9 items-center rounded-md border border-zinc-300 bg-white px-3 text-xs font-medium text-zinc-800 hover:bg-zinc-50 disabled:opacity-50"
-        >
-          {_x("Cancel", "multilingual.cancel")}
-        </button>
-        <button
-          type="button"
-          disabled={saving}
-          onClick={onSaveAndOpen}
-          data-testid="builder-prompt-save"
-          className="inline-flex h-9 items-center rounded-md bg-od-accent px-3.5 text-xs font-medium text-white hover:bg-od-accent-hover disabled:opacity-50"
-        >
-          {saving ? __("Saving…") : __("Save & open Builder")}
-        </button>
+        {errorMessage && (
+          <AdminAlert tone="error" data-testid="builder-prompt-error">
+            {errorMessage}
+          </AdminAlert>
+        )}
+        <div className="flex flex-wrap justify-end gap-2">
+          {entryId !== null && (
+            <AdminButton
+              variant="danger"
+              size="sm"
+              disabled={saving}
+              onClick={onDiscardAndOpen}
+              data-testid="builder-prompt-discard"
+            >
+              {__('Discard changes & open')}
+            </AdminButton>
+          )}
+          <AdminButton
+            variant="secondary"
+            size="sm"
+            autoFocus
+            disabled={saving}
+            onClick={onClose}
+            data-testid="builder-prompt-cancel"
+          >
+            {_x('Cancel', 'multilingual.cancel')}
+          </AdminButton>
+          <AdminButton
+            variant="primary"
+            size="sm"
+            loading={saving}
+            onClick={() => void onSaveAndOpen()}
+            data-testid="builder-prompt-save"
+          >
+            {saving ? __('Saving…') : __('Save & open Builder')}
+          </AdminButton>
+        </div>
       </div>
-    </dialog>
+    </ModalDialog>
   );
 };

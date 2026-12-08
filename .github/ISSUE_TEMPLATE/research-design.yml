@@ -5,8 +5,8 @@ body:
   - type: markdown
     attributes:
       value: |
-        Chỉ dùng để theo dõi nghiên cứu hoặc soạn thảo Design Spec trong `docs/designs/`.
-        Không cấp Task ID triển khai `EGM-<slug>-Sxx` và không giao coding agent triển khai khi spec chưa đạt `Status: Approved` và chưa merge vào `main`.
+        Chỉ dùng để theo dõi nghiên cứu hoặc soạn thảo Design Spec trong `docs/designs/` theo quy trình 7 bước EGM (`AGENTS.md`).
+        Không bắt đầu triển khai khi spec chưa đạt `Status: Approved` và chưa được Owner duyệt.
   - type: input
     id: target_spec
     attributes:

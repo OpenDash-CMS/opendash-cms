@@ -31,19 +31,24 @@
 - `admin/src/components`: [`./admin/src/components/README.md`](./admin/src/components/README.md) — Reusable Tailwind + React 18 UI, form, and locale-tab primitives.
 - `admin/src/i18n`: [`./admin/src/i18n/README.md`](./admin/src/i18n/README.md) — GNU Gettext (`.pot`/`.po`/`.mo`) site-wide i18n provider (`__`, `_x`, `_n`, `_nx`) backed by `cms/l10n/` (`opendash.pot`, `vi.po`, `error_codes.json`) and `Intl` formatters.
 
-### Database, SDK, Tooling & Deployment
-- `migrations/`: [`./migrations/README.md`](./migrations/README.md) — 77 embedded forward-only SQLite migrations (`0001`–`0080`, omitting `0016`, `0078`, `0079`).
-- `sdk/`: [`./sdk/README.md`](./sdk/README.md) — AssemblyScript guest SDK (`sdk/as/opendash.ts`) & JS type contract (`sdk/js/opendash.d.ts`) for `opendash_v1` ABI v1/v1.1 (19 Host Ops) and Node test harness.
+### Database, SDK, Packages, Tooling & Deployment
+- `migrations/`: [`./migrations/README.md`](./migrations/README.md) — 78 embedded forward-only SQLite migrations (`0001`–`0081`, omitting `0016`, `0078`, `0079`).
+- `l10n/`: Canonical Gettext catalog (`opendash.pot`), Vietnamese translation (`vi.po`), and `error_codes.json` compiled into `opendash-embedded-assets`.
+- `packages/`: Distributable developer packages — [`./packages/opendash-sdk/README.md`](./packages/opendash-sdk/README.md) (`@opendash/sdk` TypeScript types, offline test harness & AssemblyScript SDK) and [`./packages/opendash-theme-kit/README.md`](./packages/opendash-theme-kit/README.md) (Antigravity theme/plugin/Stitch authoring kit).
+- `sdk/`: [`./sdk/README.md`](./sdk/README.md) — Canonical AssemblyScript guest SDK (`sdk/as/opendash.ts`) & JS type contract (`sdk/js/opendash.d.ts`) for `opendash_v1` ABI v1/v1.1 (19 Host Ops) and Node test harness.
 - `scripts/`: [`./scripts/README.md`](./scripts/README.md) — Build, grouped fast test, worktree, architecture/plan/i18n gate, CodeGraph, Cloud Library, Update Feed, benchmark, and live-browser E2E scripts.
-- `deploy/`: [`./deploy/README.md`](./deploy/README.md) — Linux installer, hardened `systemd` unit, and Nginx TLS reverse-proxy template.
+- `deploy/`: [`./deploy/README.md`](./deploy/README.md) — Linux installer, hardened `systemd` unit, Caddy/Nginx reverse-proxy templates, and Docker Distroless bundle.
 
 ### Examples & Fixtures
+- `examples/plugins/plugin-js-example`: Minimal JS plugin example (`Boa =0.22.0` runtime) with Gettext `.pot`/`.po`.
 - `examples/plugins/rust-seo-plugin`: [`./examples/plugins/rust-seo-plugin/README.md`](./examples/plugins/rust-seo-plugin/README.md) — Standalone Rust WASM plugin example (`manifest_schema: 3`) with `MockHost` tests.
 - `examples/plugins/sample-plugin`: [`./examples/plugins/sample-plugin/README.md`](./examples/plugins/sample-plugin/README.md) — Legacy v1 AssemblyScript transformer plugin example (`manifest_schema: 1`).
+- `examples/themes/opendash-starter-theme`: [`./examples/themes/opendash-starter-theme/README.md`](./examples/themes/opendash-starter-theme/README.md) — Standalone editorial reference theme (`Theme Format V1`).
 - `examples/themes/sample-theme`: [`./examples/themes/sample-theme/README.md`](./examples/themes/sample-theme/README.md) — Minimal Theme Format V1 (`manifest_version: 1`) reference package.
-- `fixtures/`: [`./fixtures/README.md`](./fixtures/README.md) — Baseline SQLite upgrade fixture (`baseline_0001.sqlite`), [`./fixtures/m7/README.md`](./fixtures/m7/README.md), [`./fixtures/starter-blog/README.md`](./fixtures/starter-blog/README.md), and `opendashcms-site/`.
+- `examples/themes/theme-js-starter`: [`./examples/themes/theme-js-starter/README.md`](./examples/themes/theme-js-starter/README.md) — Theme Format V1 example with server-side `functions.js`.
+- `fixtures/`: [`./fixtures/README.md`](./fixtures/README.md) — Baseline SQLite upgrade fixture (`baseline_0001.sqlite`) and [`./fixtures/m7/README.md`](./fixtures/m7/README.md) (`video-avc-aac.mp4`) *(website corpus moved to `OpenDash-CMS/opendashcms-website`; Cloud Template catalog moved to `OpenDash-CMS/opendash-templates`; legacy `starter-blog` fixture retired to Git history)*.
 
-**Reference demo:** [OpenDash Starter Theme](examples/themes/opendash-starter-theme/README.md) and [Starter blog fixture](fixtures/starter-blog/README.md) provide the supported isolated demo. Default `python dev.py` launches a blank site at the repository root using the built-in `opendash-starter` theme, while `python dev.py --starter-blog` from the repository root creates/runs the isolated Starter Blog demo once on port 18767. Live-main is Owner-managed; see the [runbook](../docs/operations/live-main-demo.md).
+**Local development:** Default `python dev.py` launches a blank site at the repository root using the built-in `opendash-starter` (`v2.0.0`) theme on port `18767`. Live-main is Owner-managed; see the [runbook](../docs/operations/live-main-demo.md).
 
 ## Global Invariants
 

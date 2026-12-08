@@ -38,6 +38,7 @@ pub async fn theme_delete(
     .await?;
     *content_registry.write().await =
         crate::storage::content::load_content_type_catalog(&db).await?;
+    crate::cache::SiteCacheEpoch::global().bump();
     let _ = crate::l10n::CatalogRegistry::global()
         .reload_site_with_active_packages(&db, coordinator.paths())
         .await;
@@ -79,6 +80,7 @@ pub async fn theme_revision_delete(
     .await?;
     *content_registry.write().await =
         crate::storage::content::load_content_type_catalog(&db).await?;
+    crate::cache::SiteCacheEpoch::global().bump();
     let _ = crate::l10n::CatalogRegistry::global()
         .reload_site_with_active_packages(&db, coordinator.paths())
         .await;

@@ -41,6 +41,7 @@ pub fn build_contact_delivery_services(
         secret_store.clone(),
         state.recovery.clone(),
     );
+    opendash_engine::hub::ensure_hub_worker_attached(state);
     (secret_store, smtp_service, sheet_sync_service)
 }
 

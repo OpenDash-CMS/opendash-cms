@@ -1,7 +1,5 @@
-import { ApiClientError } from '../../api/client.ts';
-import { rebaseSettingsDraft } from '../shared/settingsDraft.ts';
-import { useI18n } from '../../i18n/index.tsx';
 import { useEffect, useState } from 'react';
+import { ApiClientError } from '../../api/client.ts';
 import {
   getSmtpSettings,
   testSmtpSettings,
@@ -12,7 +10,17 @@ import {
   type SmtpSettingsPublic,
   type TlsMode,
 } from '../../api/smtp.ts';
-import { AdminAlert, AdminButton } from '../../components/AdminPrimitives.tsx';
+import { useAdminConfirm } from '../../components/AdminConfirmProvider.tsx';
+import {
+  ADMIN_CHECKBOX_CLASS,
+  ADMIN_CONTROL_CLASS,
+  AdminAlert,
+  AdminButton,
+  AdminPageHeader,
+} from '../../components/AdminPrimitives.tsx';
+import { useAdminSaveShortcut } from '../../components/useAdminSaveShortcut.ts';
+import { useI18n } from '../../i18n/index.tsx';
+import { rebaseSettingsDraft } from '../shared/settingsDraft.ts';
 import { EmailProviderFields } from './EmailProviderFields.tsx';
 
 interface Props {
@@ -21,11 +29,11 @@ interface Props {
   onApiError: (error: unknown) => void;
 }
 
-const FIELD = 'h-9 w-full rounded-md border border-zinc-300 bg-white px-3 text-sm text-zinc-900 focus:border-od-accent focus:outline-none disabled:opacity-50';
-
 export function SmtpSettingsPanel({ csrfToken, onDirtyChange, onApiError }: Props) {
   const { __ } = useI18n();
+  const confirmAction = useAdminConfirm();
   const [settings, setSettings] = useState<SmtpSettingsPublic | null>(null);
+  const [loading, setLoading] = useState(true);
   const [enabled, setEnabled] = useState(false);
   const [provider, setProvider] = useState<MailProviderKind>('smtp');
   const [mailgunDomain, setMailgunDomain] = useState('');
@@ -86,14 +94,18 @@ export function SmtpSettingsPanel({ csrfToken, onDirtyChange, onApiError }: Prop
     setPasswordMode('keep');
     setPasswordValue('');
     setAutoSwitchedCredential(false);
+    setConflict(false);
   };
 
   const load = async () => {
+    setLoading(true);
     try {
       setErrorMessage('');
       applySettings(await getSmtpSettings());
     } catch (err) {
       reportError(err, __('Could not load email settings.'));
+    } finally {
+      setLoading(false);
     }
   };
   useEffect(() => { void load(); }, []);
@@ -136,29 +148,15 @@ export function SmtpSettingsPanel({ csrfToken, onDirtyChange, onApiError }: Prop
       const merged = rebaseSettingsDraft(
         editable(settings),
         {
-          enabled,
-          provider,
-          mailgunDomain,
-          mailgunRegion,
-          host,
-          portInput,
-          tlsMode,
-          username,
-          fromAddress,
-          recipientAddress,
+          enabled, provider, mailgunDomain, mailgunRegion,
+          host, portInput, tlsMode, username, fromAddress, recipientAddress,
         },
         editable(latest),
       );
-      setEnabled(merged.enabled);
-      setProvider(merged.provider);
-      setMailgunDomain(merged.mailgunDomain);
-      setMailgunRegion(merged.mailgunRegion);
-      setHost(merged.host);
-      setPortInput(merged.portInput);
-      setTlsMode(merged.tlsMode);
-      setUsername(merged.username);
-      setFromAddress(merged.fromAddress);
-      setRecipientAddress(merged.recipientAddress);
+      setEnabled(merged.enabled); setProvider(merged.provider);
+      setMailgunDomain(merged.mailgunDomain); setMailgunRegion(merged.mailgunRegion);
+      setHost(merged.host); setPortInput(merged.portInput); setTlsMode(merged.tlsMode);
+      setUsername(merged.username); setFromAddress(merged.fromAddress); setRecipientAddress(merged.recipientAddress);
       if (merged.provider !== latest.provider && latest.has_password && passwordMode === 'keep') {
         setPasswordMode('replace');
         setAutoSwitchedCredential(true);
@@ -179,12 +177,12 @@ export function SmtpSettingsPanel({ csrfToken, onDirtyChange, onApiError }: Prop
 
   const handleSave = async (e?: React.FormEvent, sendTest = false) => {
     e?.preventDefault();
-    if (!settings) return;
+    if (!settings || loading || busy) return;
     let parsedPort: number | undefined;
     if (provider === 'smtp') {
       parsedPort = Number(portInput.trim());
       if (!Number.isInteger(parsedPort) || parsedPort < 1 || parsedPort > 65535) {
-        setErrorMessage(__("Port must be a number between 1 and 65535."));
+        setErrorMessage(__('Port must be a number between 1 and 65535.'));
         return;
       }
     }
@@ -200,31 +198,57 @@ export function SmtpSettingsPanel({ csrfToken, onDirtyChange, onApiError }: Prop
           provider === 'mailgun'
             ? { mailgun_domain: mailgunDomain.trim(), mailgun_region: mailgunRegion }
             : {},
-        ...(provider === 'smtp'
-          ? { host, port: parsedPort, tls_mode: tlsMode, username }
-          : {}),
+        ...(provider === 'smtp' ? { host, port: parsedPort, tls_mode: tlsMode, username } : {}),
         from_address: fromAddress,
         recipient_address: recipientAddress,
         password_update:
-          passwordMode === 'replace'
-            ? { mode: 'replace', value: passwordValue }
-            : { mode: passwordMode },
+          passwordMode === 'replace' ? { mode: 'replace', value: passwordValue } : { mode: passwordMode },
       });
       applySettings(updated);
       if (sendTest) {
         await testSmtpSettings(csrfToken, testRecipient);
-        setNotice(__("Test email sent successfully."));
+        setNotice(__('Test email sent successfully.'));
       } else {
-        setNotice(__("Email settings saved."));
+        setNotice(__('Email settings saved.'));
       }
     } catch (err) {
       setConflict(err instanceof ApiClientError && (err.status === 409 || err.status === 412));
-      reportError(err, __("Could not save email settings."));
+      reportError(err, __('Could not save email settings.'));
     } finally {
       setBusy(false);
       setActiveAction(null);
     }
   };
+
+  const handleSendTestOnly = async () => {
+    if (!settings || !settings.enabled || !csrfToken || busy || loading || formDirty) return;
+    setBusy(true);
+    setActiveAction('test');
+    setNotice('');
+    setErrorMessage('');
+    try {
+      await testSmtpSettings(csrfToken, testRecipient);
+      setNotice(__('Test email sent successfully.'));
+    } catch (err) {
+      reportError(err, __('Could not send test email.'));
+    } finally {
+      setBusy(false);
+      setActiveAction(null);
+    }
+  };
+
+  const handleDiscard = async () => {
+    if (!settings || !formDirty || busy) return;
+    if (!(await confirmAction(__('Discard unsaved email settings changes?')))) return;
+    applySettings(settings);
+    setErrorMessage('');
+    setNotice('');
+  };
+
+  useAdminSaveShortcut(
+    Boolean(formDirty && !busy && !loading && settings && csrfToken),
+    () => { void handleSave(); },
+  );
 
   const crossProviderWarning = Boolean(
     settings &&
@@ -236,28 +260,34 @@ export function SmtpSettingsPanel({ csrfToken, onDirtyChange, onApiError }: Prop
 
   return (
     <section id="smtp-settings-panel" className="min-w-0 space-y-5">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <p className="text-xs font-semibold uppercase tracking-widest text-od-accent">{__("Settings")}</p>
-          <h2 className="mt-1 text-2xl font-bold tracking-tight text-zinc-950">{__("Email notifications")}</h2>
-          <p className="mt-1 text-sm text-zinc-600">
-            {__("Choose an email provider to notify admins on new contact form submissions. Submissions are always stored even if delivery fails.")}
-          </p>
-        </div>
-        <a
-          href="#/contact"
-          data-testid="smtp-contact-link"
-          className="inline-flex h-8 shrink-0 items-center rounded-md border border-zinc-300 bg-white px-2.5 text-xs font-medium text-zinc-800 no-underline transition-colors hover:border-zinc-400 hover:bg-zinc-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-od-accent"
-        >{__("Contact forms & inbox")}</a>
-      </div>
+      <AdminPageHeader
+        eyebrow={__('Settings')}
+        title={__('Email notifications')}
+        description={__('Choose an email provider to notify admins on new contact form submissions. Submissions are always stored even if delivery fails.')}
+        actions={
+          <a
+            href="#/contact"
+            data-testid="smtp-contact-link"
+            className="inline-flex h-8 shrink-0 items-center rounded-md border border-zinc-300 bg-white px-2.5 text-xs font-medium text-zinc-800 no-underline transition-colors hover:border-zinc-400 hover:bg-zinc-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-od-accent"
+          >
+            {__('Contact forms & inbox')}
+          </a>
+        }
+      />
+
+      {loading && <p role="status" className="text-sm text-zinc-500">{__('Loading email settings…')}</p>}
 
       {errorMessage && (
         <AdminAlert tone="error" className="max-w-3xl">
           <p>{errorMessage}</p>
           {(!settings || conflict) && (
             <div className="mt-2 flex flex-wrap gap-2">
-              {!settings && <AdminButton size="sm" onClick={() => void load()} disabled={busy}>{__("Retry")}</AdminButton>}
-              {conflict && <AdminButton size="sm" loading={activeAction === 'review'} onClick={() => void reviewLatest()} disabled={busy}>{__("Review latest settings and keep changes")}</AdminButton>}
+              {!settings && <AdminButton size="sm" onClick={() => void load()} disabled={busy || loading}>{__('Retry')}</AdminButton>}
+              {conflict && (
+                <AdminButton size="sm" loading={activeAction === 'review'} onClick={() => void reviewLatest()} disabled={busy}>
+                  {__('Review latest settings and keep changes')}
+                </AdminButton>
+              )}
             </div>
           )}
         </AdminAlert>
@@ -265,23 +295,23 @@ export function SmtpSettingsPanel({ csrfToken, onDirtyChange, onApiError }: Prop
       {notice && <AdminAlert tone="success" className="max-w-3xl">{notice}</AdminAlert>}
 
       <form onSubmit={(e) => void handleSave(e)} className="max-w-3xl space-y-5">
-        <fieldset disabled={busy || !settings} className="m-0 space-y-5 border-0 p-0">
+        <fieldset disabled={busy || loading || !settings} className="m-0 min-w-0 space-y-5 border-0 p-0">
           <label className="flex cursor-pointer items-center gap-2.5 text-sm font-medium text-zinc-900">
             <input
               type="checkbox"
-              className="h-4 w-4 shrink-0 rounded border-zinc-300 accent-od-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-od-accent"
+              className={ADMIN_CHECKBOX_CLASS}
               checked={enabled}
               onChange={(e) => setEnabled(e.target.checked)}
             />
-            {__("Enable email notifications")}
+            {__('Enable email notifications')}
           </label>
 
           <label className="flex flex-col gap-1 text-xs font-medium text-zinc-700">
-            <span>{__("Email provider")}</span>
+            <span>{__('Email provider')}</span>
             <select
+              className={ADMIN_CONTROL_CLASS}
               value={provider}
               onChange={(e) => handleProviderChange(e.target.value as MailProviderKind)}
-              className={FIELD}
             >
               <option value="smtp">SMTP</option>
               <option value="resend">Resend</option>
@@ -308,41 +338,61 @@ export function SmtpSettingsPanel({ csrfToken, onDirtyChange, onApiError }: Prop
 
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <label className="flex flex-col gap-1 text-xs font-medium text-zinc-700">
-              <span>{__("Sender address (From)")}</span>
+              <span>{__('Sender address (From)')}</span>
               <input
                 type="email"
+                className={ADMIN_CONTROL_CLASS}
                 value={fromAddress}
-                onChange={(e) => setFromAddress(e.target.value)}
                 placeholder="noreply@example.com"
-                className={FIELD}
+                onChange={(e) => setFromAddress(e.target.value)}
               />
             </label>
             <label className="flex flex-col gap-1 text-xs font-medium text-zinc-700">
-              <span>{__("Recipient address")}</span>
+              <span>{__('Recipient address')}</span>
               <input
                 type="email"
+                className={ADMIN_CONTROL_CLASS}
                 value={recipientAddress}
-                onChange={(e) => setRecipientAddress(e.target.value)}
                 placeholder="admin@example.com"
-                className={FIELD}
+                onChange={(e) => setRecipientAddress(e.target.value)}
               />
             </label>
           </div>
 
           <div className="space-y-4 border-t border-zinc-200 pt-4">
             <label className="flex max-w-md flex-col gap-1 text-xs font-medium text-zinc-700">
-              <span>{__("Test recipient (optional)")}</span>
+              <span>{__('Test recipient (optional)')}</span>
               <input
                 type="email"
+                className={ADMIN_CONTROL_CLASS}
                 value={testRecipient}
-                onChange={(e) => setTestRecipient(e.target.value)}
                 placeholder={recipientAddress || undefined}
-                className={FIELD}
+                onChange={(e) => setTestRecipient(e.target.value)}
               />
             </label>
             <div className="flex flex-wrap items-center gap-2">
-              <AdminButton type="submit" variant="primary" loading={activeAction === 'save'} disabled={busy || !settings}>{__("Save email settings")}</AdminButton>
-              <AdminButton variant="secondary" loading={activeAction === 'test'} disabled={busy || !settings || !enabled} onClick={() => void handleSave(undefined, true)}>{__("Save & send test")}</AdminButton>
+              <AdminButton type="submit" variant="primary" loading={activeAction === 'save'} disabled={busy || loading || !settings || !formDirty}>
+                {__('Save email settings')}
+              </AdminButton>
+              <AdminButton type="button" variant="secondary" disabled={busy || loading || !settings || !formDirty} data-testid="smtp-discard-btn" onClick={() => { void handleDiscard(); }}>
+                {__('Discard changes')}
+              </AdminButton>
+              {formDirty ? (
+                <AdminButton variant="secondary" loading={activeAction === 'test'} disabled={busy || loading || !settings || !enabled} onClick={() => void handleSave(undefined, true)}>
+                  {__('Save & send test')}
+                </AdminButton>
+              ) : (
+                <AdminButton
+                  type="button"
+                  variant="secondary"
+                  loading={activeAction === 'test'}
+                  disabled={busy || loading || !settings || !settings.enabled || !csrfToken}
+                  data-testid="smtp-send-test-btn"
+                  onClick={() => { void handleSendTestOnly(); }}
+                >
+                  {__('Send test email')}
+                </AdminButton>
+              )}
             </div>
           </div>
         </fieldset>

@@ -9,7 +9,7 @@
 
 Final code/drift review found two metadata draft-loss paths (editing during detail loading and Used in links bypassing close guards). Both were fixed and the same reviewer rechecked the focused changes with no remaining defects. No review build/tests were claimed; execution evidence is recorded separately.
 
-**Verification:** [Feature checks and browser acceptance](../verification/media-library-usability.md); [compact drift report](../research/2026-12-02-media-library-DRIFT_REPORT.md).
+**Verification:** [Feature checks and browser acceptance](../verification/media-library-usability.md); compact drift report *(lịch sử trong Git)*.
 **Merged:** [PR #662](https://github.com/thientran2359/opendash-cms/pull/662), `446f5e8cd47182e0bd470bd8a65657b9c8325cff`, after Owner approved merge and demo update in chat on 2026-12-02.
 **Baseline:** `3888704f0`
 

@@ -753,13 +753,18 @@ async fn s03_contact_before_submit_reject_isolation_and_allow_after_submit() {
         .send()
         .await
         .unwrap();
-    assert_eq!(rej_resp.status(), StatusCode::UNPROCESSABLE_ENTITY);
+    let rej_status = rej_resp.status();
     let rej_cc = rej_resp
         .headers()
         .get(header::CACHE_CONTROL)
         .and_then(|v| v.to_str().ok())
         .map(str::to_owned);
     let rej_html = rej_resp.text().await.unwrap();
+    assert_eq!(
+        rej_status,
+        StatusCode::UNPROCESSABLE_ENTITY,
+        "body = {rej_html}"
+    );
     assert_eq!(
         rej_cc.as_deref(),
         Some("no-store"),
@@ -833,7 +838,9 @@ async fn s03_contact_before_submit_reject_isolation_and_allow_after_submit() {
         .send()
         .await
         .unwrap();
-    assert_eq!(ok_resp.status(), StatusCode::SEE_OTHER);
+    let ok_status = ok_resp.status();
+    let ok_body = ok_resp.text().await.unwrap_or_default();
+    assert_eq!(ok_status, StatusCode::SEE_OTHER, "body = {ok_body}");
 
     let sub_count_after: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM contact_submissions")
         .fetch_one(&ro_db)

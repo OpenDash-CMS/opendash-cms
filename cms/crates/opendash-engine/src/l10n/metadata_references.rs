@@ -44,16 +44,20 @@ pub fn core_descriptor_label(raw: &Value) -> Option<(&'static str, String)> {
     let typed: ContentTypeDefinition = serde_json::from_value(descriptor).ok()?;
     let current = serde_json::to_value(&typed).ok()?;
     let key = typed.key.as_str();
-    let english = match key {
-        "post" => "Posts",
-        "page" => "Pages",
-        "pattern" => "Patterns",
+    let (english, legacy_core_label) = match key {
+        "post" => ("Posts", "Bài viết"),
+        "page" => ("Pages", "Trang"),
+        "pattern" => ("Patterns", "Mẫu"),
         _ => return None,
     };
-    if let Some(default) = crate::storage::content::builtin_definition(key)
-        && serde_json::to_value(default).ok()? == current
-    {
-        return Some((pointer, english.to_owned()));
+    if let Some(default) = crate::storage::content::builtin_definition(key) {
+        let mut normalized_current = current.clone();
+        if normalized_current.get("label").and_then(Value::as_str) == Some(legacy_core_label) {
+            normalized_current["label"] = Value::String(default.label.clone());
+        }
+        if serde_json::to_value(default).ok()? == normalized_current {
+            return Some((pointer, english.to_owned()));
+        }
     }
     static REFERENCES: OnceLock<Vec<Value>> = OnceLock::new();
     let references = REFERENCES.get_or_init(|| {

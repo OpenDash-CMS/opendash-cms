@@ -1,3 +1,5 @@
+import { AdminButton, ADMIN_CONTROL_CLASS } from '../../components/AdminPrimitives.tsx';
+import { SingleEditHeaderBar, type SingleEditHeaderBarProps } from './SingleEditHeaderBar.tsx';
 import { metadataLabel } from '../../i18n/metadata.ts';
 import type { SeoWorkspace } from "./seoDraft.ts";
 import { MixedBodyEditor } from './MixedBodyEditor.tsx';
@@ -76,6 +78,10 @@ export interface PanelRegionRendererProps {
   onDelete?: () => void;
   onOpenBuilder: () => void;
   canOpenBuilder: boolean;
+  headerBar?: SingleEditHeaderBarProps;
+  persistedStatus?: 'draft' | 'published';
+  discardEpoch?: number;
+  onSourceDirtyChange?: (dirty: boolean) => void;
   csrfToken: string | null;
   siteTimezone?: string;
   saving: boolean;
@@ -84,9 +90,6 @@ export interface PanelRegionRendererProps {
   onMetaboxValuesChange?: (panelId: string, next: Record<string, unknown>) => void; onMetaboxDirty?: () => void;
   commercePanelNode?: React.ReactNode;
 }
-
-
-
 
 export const PanelRegionRenderer: React.FC<PanelRegionRendererProps> = ({
   config,
@@ -145,6 +148,10 @@ export const PanelRegionRenderer: React.FC<PanelRegionRendererProps> = ({
   onDelete,
   onOpenBuilder,
   canOpenBuilder,
+  headerBar,
+  persistedStatus = 'draft',
+  discardEpoch = 0,
+  onSourceDirtyChange,
   csrfToken,
   siteTimezone,
   saving,
@@ -166,7 +173,7 @@ export const PanelRegionRenderer: React.FC<PanelRegionRendererProps> = ({
       fieldKeys: readonly string[], usePanelFields = false,
       extra?: { bodyRichTextHideLabel?: boolean; bodyRichTextTrailingTab?: React.ReactNode },
     ) => (
-      <PanelFieldSliceForm key={`${userId}:${config.type_key}:${entryId ?? 'new'}`}
+      <PanelFieldSliceForm key={`${userId}:${config.type_key}:${entryId ?? 'new'}:${proj.panel.panel_id}`}
         config={config} proj={proj} fieldKeys={fieldKeys} usePanelFields={usePanelFields}
         labelPlacement={labelPlacement} values={values} clearedFields={clearedFields} fieldErrors={fieldErrors}
         csrfToken={csrfToken} locale={locale} siteTimezone={siteTimezone}
@@ -213,13 +220,14 @@ export const PanelRegionRenderer: React.FC<PanelRegionRendererProps> = ({
                     {permalinkPreview}
                   </code>
                 )}
-                <button
-                  type="button"
+                <AdminButton
+                  variant="secondary"
+                  size="sm"
                   onClick={() => setEditingPermalink(prev => !prev)}
-                  className="ml-1 rounded border border-zinc-300 bg-white px-2 py-0.5 text-[11px] font-medium text-zinc-700 hover:border-zinc-400 hover:bg-zinc-50"
+                  className="ml-1 h-6 px-2 text-[11px]"
                 >
-                  {showSlugEditor ? __("Close") : _x("Edit", "shell.edit")}
-                </button>
+                  {showSlugEditor ? __('Close') : _x('Edit', 'shell.edit')}
+                </AdminButton>
               </div>
 
               {showSlugEditor && (
@@ -256,15 +264,16 @@ export const PanelRegionRenderer: React.FC<PanelRegionRendererProps> = ({
           const hasOdBlocks = typeof rawBody === 'string' && rawBody.includes('<!-- od:');
           const renderBuilderTab = (standalone: boolean) =>
             canOpenBuilder ? (
-              <button
-                type="button"
+              <AdminButton
+                variant="secondary"
+                size="sm"
                 data-testid="open-ux-builder-toolbar"
                 onClick={onOpenBuilder}
                 disabled={saving}
-                className={`${standalone ? 'rounded-t-md' : '-ml-px rounded-tr-md'} inline-flex items-center border border-b-0 border-zinc-200 bg-zinc-50 px-3 py-1.5 text-xs font-medium text-od-accent transition-colors hover:bg-od-accent/10 hover:text-od-accent-hover disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-od-accent`}
+                className={`${standalone ? 'rounded-b-none rounded-t-md' : '-ml-px rounded-b-none rounded-tl-none rounded-tr-md'} border-b-0 bg-zinc-50 text-od-accent hover:bg-od-accent/10 hover:text-od-accent-hover`}
               >
                 {__('Edit with Builder')}
-              </button>
+              </AdminButton>
             ) : null;
           if (hasOdBlocks) {
             return (
@@ -276,6 +285,10 @@ export const PanelRegionRenderer: React.FC<PanelRegionRendererProps> = ({
                   value={typeof rawBody === 'string' ? rawBody : ''}
                   disabled={saving || !config.effective_fields.body?.editable}
                   csrfToken={csrfToken}
+                  discardEpoch={discardEpoch}
+                  onSourceDirtyChange={onSourceDirtyChange}
+                  onOpenBuilder={onOpenBuilder}
+                  canOpenBuilder={canOpenBuilder}
                   onChange={body => onFieldChange('body', body)}
                 />
               </div>
@@ -297,50 +310,53 @@ export const PanelRegionRenderer: React.FC<PanelRegionRendererProps> = ({
             <div className="space-y-2.5" data-field-key="featured_image">
               {imgId ? (
                 <>
-                  <button
-                    type="button"
+                  <AdminButton
+                    variant="ghost"
+                    size="sm"
                     disabled={!canEditImg}
                     onClick={() => onPickMedia('featured_image', 'image')}
-                    className="group relative block w-full overflow-hidden rounded-lg border border-zinc-200 bg-zinc-50 text-left disabled:cursor-default"
-                    title={canEditImg ? __("Click to change featured image") : undefined}
+                    className="group relative !h-auto w-full overflow-hidden !rounded-lg border border-zinc-200 bg-zinc-50 !p-0 text-left disabled:cursor-default"
+                    title={canEditImg ? __('Click to change featured image') : undefined}
                   >
                     <img
                       src={mediaThumbnailUrl(imgId)}
-                      alt={__("Featured image")}
+                      alt={__('Featured image')}
                       className="max-h-48 w-full object-cover transition-opacity group-hover:opacity-90"
                     />
-                  </button>
+                  </AdminButton>
                   {canEditImg && (
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <button
-                        type="button"
+                      <AdminButton
+                        variant="secondary"
+                        size="sm"
                         onClick={() => onPickMedia('featured_image', 'image')}
-                        className="inline-flex h-8 items-center rounded-md border border-zinc-300 bg-white px-2.5 text-xs font-medium text-zinc-800 hover:border-zinc-400 hover:bg-zinc-50"
                       >
-                        {__("Change image")}
-                      </button>
-                      <button
-                        type="button"
+                        {__('Change image')}
+                      </AdminButton>
+                      <AdminButton
+                        variant="ghost"
+                        size="sm"
                         onClick={() => {
                           onFieldChange('featured_image', '');
                           onFieldClear('featured_image');
                         }}
-                        className="text-xs font-medium text-rose-600 hover:text-rose-700 hover:underline"
+                        className="px-1.5 text-rose-600 hover:bg-rose-50 hover:text-rose-700"
                       >
-                        {__("Remove featured image")}
-                      </button>
+                        {__('Remove featured image')}
+                      </AdminButton>
                     </div>
                   )}
                 </>
               ) : (
-                <button
-                  type="button"
+                <AdminButton
+                  variant="secondary"
+                  size="sm"
                   disabled={!canEditImg}
                   onClick={() => onPickMedia('featured_image', 'image')}
-                  className="flex w-full flex-col items-center justify-center gap-1 rounded-lg border border-dashed border-zinc-300 bg-zinc-50/70 px-3 py-5 text-xs font-medium text-zinc-600 transition-colors hover:border-od-accent hover:bg-od-accent-soft/20 hover:text-od-accent disabled:opacity-50"
+                  className="!h-auto w-full flex-col gap-1 rounded-lg border-dashed bg-zinc-50/70 px-3 py-5 text-zinc-600 hover:border-od-accent hover:bg-od-accent-soft/20 hover:text-od-accent"
                 >
-                  <span>{__("+ Choose featured image")}</span>
-                </button>
+                  <span>{__('+ Choose featured image')}</span>
+                </AdminButton>
               )}
               {imgErr && <p className="text-xs font-medium text-rose-700" role="alert">{imgErr}</p>}
             </div>
@@ -350,7 +366,7 @@ export const PanelRegionRenderer: React.FC<PanelRegionRendererProps> = ({
           return config.effective_fields.excerpt ? (
             renderSlice(['excerpt'])
           ) : (
-            <p className="text-xs text-slate-500">{__("Excerpt field is not enabled.")}</p>
+            <p className="text-xs text-zinc-500">{__("Excerpt field is not enabled.")}</p>
           );
         case 'seo':
           return <EntrySeoPanel workspace={seoWorkspace} title={seoTitle} description={seoDescription} image={seoOgImageId} canonical={seoCanonical} noindex={seoNoindex} csrfToken={csrfToken} onChange={onSeoChange} onError={onApiError} />;
@@ -359,8 +375,10 @@ export const PanelRegionRenderer: React.FC<PanelRegionRendererProps> = ({
             <PublishBoxPanel
               entryId={entryId}
               publicationStatus={publicationStatus}
+              persistedStatus={persistedStatus}
               isDraftPublish={isDraftPublish}
               isPublic={isPublic}
+              publicUrl={publicPath}
               draftPreviewPath={draftPreviewPath}
               createdAt={createdAt}
               updatedAt={updatedAt}
@@ -370,8 +388,6 @@ export const PanelRegionRenderer: React.FC<PanelRegionRendererProps> = ({
               onPublicationStatusChange={onPublicationStatusChange}
               onSave={onSave}
               onDelete={onDelete}
-              onOpenBuilder={onOpenBuilder}
-              canOpenBuilder={canOpenBuilder}
               saving={saving}
               dirty={dirty}
             />
@@ -384,7 +400,7 @@ export const PanelRegionRenderer: React.FC<PanelRegionRendererProps> = ({
                   <span>{__("Parent entry")}</span>
                   <select
                     id="entry-parent-selector"
-                    className="h-9 w-full rounded-md border border-zinc-300 bg-white px-2.5 text-sm text-zinc-900 focus-visible:outline-2 focus-visible:outline-od-accent"
+                    className={ADMIN_CONTROL_CLASS}
                     value={parentId ?? ''}
                     disabled={saving}
                     onChange={e => onParentIdChange?.(e.target.value ? Number(e.target.value) : null)}
@@ -437,7 +453,7 @@ export const PanelRegionRenderer: React.FC<PanelRegionRendererProps> = ({
             </div>
           ) : null;
         default:
-          return <p className="text-xs text-slate-500">{__("System panel:")}{' '}{kind.core_key}</p>;
+          return <p className="text-xs text-zinc-500">{__('System panel:')}{' '}{kind.core_key}</p>;
       }
     }
 
@@ -447,41 +463,12 @@ export const PanelRegionRenderer: React.FC<PanelRegionRendererProps> = ({
       return (
         <div className="space-y-4">
           {proj.subgroups.map(sg => (
-            <div key={sg.subgroup_id} className="space-y-2 rounded border border-slate-100 bg-slate-50 p-2.5">
-              <div className="text-xs font-semibold text-slate-700">{metadataLabel(sg, 'title', sg.title)}</div>
-              <PanelFieldSliceForm key={`${userId}:${config.type_key}:${entryId ?? 'new'}:${proj.panel.panel_id}`}
-                config={config}
-                proj={proj}
-                fieldKeys={sg.field_keys}
-                values={values}
-                clearedFields={clearedFields}
-                fieldErrors={fieldErrors}
-                csrfToken={csrfToken}
-                locale={locale}
-                siteTimezone={siteTimezone}
-                onFieldChange={onFieldChange}
-                onFieldClear={onFieldClear}
-                onApiError={onApiError}
-              />
+            <div key={sg.subgroup_id} className="space-y-2 rounded border border-zinc-200 bg-zinc-50 p-2.5">
+              <div className="text-xs font-semibold text-zinc-700">{metadataLabel(sg, 'title', sg.title)}</div>
+              {renderSlice(sg.field_keys)}
             </div>
           ))}
-          {ungroupedKeys.length > 0 && (
-            <PanelFieldSliceForm key={`${userId}:${config.type_key}:${entryId ?? 'new'}:${proj.panel.panel_id}`}
-              config={config}
-              proj={proj}
-              fieldKeys={ungroupedKeys}
-              usePanelFields={proj.subgroups.length === 0}
-              values={values}
-              clearedFields={clearedFields}
-              fieldErrors={fieldErrors}
-              csrfToken={csrfToken}
-              locale={locale}
-              siteTimezone={siteTimezone}
-              onFieldChange={onFieldChange}
-              onFieldClear={onFieldClear}
-              onApiError={onApiError}
-            />
-          )}
+          {ungroupedKeys.length > 0 && renderSlice(ungroupedKeys, proj.subgroups.length === 0)}
         </div>
       );
     }
@@ -492,16 +479,17 @@ export const PanelRegionRenderer: React.FC<PanelRegionRendererProps> = ({
       const output = actionOutputs[proj.panel.panel_id];
       return (
         <div className="space-y-2" data-testid={`action-panel-${proj.panel.panel_id}`}>
-          <button
-            type="button"
-            disabled={busy || !pluginId}
+          <AdminButton
+            variant="secondary"
+            size="sm"
+            loading={busy}
+            disabled={!pluginId}
             onClick={() => onRunAction(pluginId, kind.action_id, proj.panel.panel_id)}
-            className="rounded-lg border border-sky-300 bg-sky-50 px-3 py-1.5 text-xs font-semibold text-sky-900 hover:bg-sky-100 disabled:opacity-50"
           >
-            {busy ? __("Running...") : kind.button_label}
-          </button>
+            {busy ? __('Running...') : kind.button_label}
+          </AdminButton>
           {output && (
-            <pre className="max-h-32 overflow-auto rounded bg-slate-900 p-2 text-[11px] text-slate-100">
+            <pre className="max-h-32 overflow-auto rounded border border-zinc-200 bg-zinc-50 p-2 font-mono text-[11px] text-zinc-800">
               {output}
             </pre>
           )}
@@ -510,9 +498,10 @@ export const PanelRegionRenderer: React.FC<PanelRegionRendererProps> = ({
     }
 
     if (kind.kind === 'plugin_metabox') {
-      return <PluginMetaboxPanel panelId={proj.panel.panel_id} pluginId={kind.plugin_id}
+      return <PluginMetaboxPanel key={`metabox-${entryId ?? 'new'}-${discardEpoch}`}
+        panelId={proj.panel.panel_id} pluginId={kind.plugin_id}
         title={metadataLabel(proj.panel, 'title', proj.panel.title)}
-        renderRoutePath={kind.render_route_path} fields={kind.fields} height={kind.height} editable={kind.editable}
+        renderRoutePath={kind.render_route_path} fields={kind.fields ?? []} height={kind.height} editable={kind.editable}
         typeKey={config.type_key} entryId={entryId} values={metaboxValues[proj.panel.panel_id] ?? {}}
         error={metaboxErrors[proj.panel.panel_id]} registry={metaboxRegistry}
         onValuesChange={(pid, next) => onMetaboxValuesChange?.(pid, next)} onMarkDirty={() => onMetaboxDirty?.()} />;
@@ -539,7 +528,7 @@ export const PanelRegionRenderer: React.FC<PanelRegionRendererProps> = ({
           return (
             <section
               key={proj.panel.panel_id}
-              className={isChromelessPanel ? '' : 'rounded-xl border border-zinc-200 bg-white p-4 shadow-2xs'}
+              className={isChromelessPanel ? '' : 'rounded-xl border border-zinc-200 bg-white p-4'}
               data-panel-id={proj.panel.panel_id}
               data-panel-style={proj.panel.presentation?.style ?? 'card'}
             >
@@ -547,14 +536,15 @@ export const PanelRegionRenderer: React.FC<PanelRegionRendererProps> = ({
                 <div className="flex items-center justify-between gap-2">
                   <h3 className="text-sm font-semibold text-zinc-900">{metadataLabel(proj.panel, 'title', proj.panel.title)}</h3>
                   {proj.panel.collapsible && (
-                    <button
-                      type="button"
+                    <AdminButton
+                      variant="ghost"
+                      size="sm"
                       aria-expanded={!isCollapsed}
                       onClick={() => onToggleCollapse(proj.panel.panel_id)}
-                      className="rounded border-0 bg-transparent px-2 py-1 text-xs font-medium text-zinc-500 hover:bg-zinc-100 hover:text-zinc-900"
+                      className="text-zinc-500 hover:text-zinc-900"
                     >
-                      {isCollapsed ? __("Expand") : __("Collapse")}
-                    </button>
+                      {isCollapsed ? __('Expand') : __('Collapse')}
+                    </AdminButton>
                   )}
                 </div>
               )}
@@ -570,20 +560,25 @@ export const PanelRegionRenderer: React.FC<PanelRegionRendererProps> = ({
   );
 
   return (
-    <div className="space-y-3.5" data-testid="single-edit-5-regions">
-      <div className="grid grid-cols-1 gap-4 xl:grid-cols-12">
-        <div className="min-w-0 space-y-4 xl:col-span-9">
+    <div className="space-y-4" data-testid="single-edit-5-regions">
+      {headerBar && (
+        <div data-region="header_bar" data-panel-id="core:header_bar">
+          <SingleEditHeaderBar {...headerBar} />
+        </div>
+      )}
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-start">
+        <div className="min-w-0 space-y-6 lg:col-span-8">
           {renderRegion('main_top', config.regions.main_top, 'space-y-4')}
           {renderRegion('main_primary', config.regions.main_primary, 'space-y-4')}
           {commercePanelNode}
           {renderRegion('main_bottom', config.regions.main_bottom, 'space-y-4')}
         </div>
-        <div className="min-w-0 space-y-4 xl:col-span-3">
+        <div className="min-w-0 space-y-4 lg:col-span-4 lg:sticky lg:top-20 lg:self-start">
           {translationPanelNode}
           {renderRegion('sidebar', config.regions.sidebar, 'space-y-4')}
           {templatePanelNode && !hasPageAttributesPanel && (
             <section className="rounded-xl border border-zinc-200 bg-white p-4">
-              <h3 className="text-sm font-semibold text-zinc-900">{_x("Template", "feature.common")}</h3>
+              <h3 className="text-sm font-semibold text-zinc-900">{_x('Template', 'feature.common')}</h3>
               <div className="mt-3">{templatePanelNode}</div>
             </section>
           )}

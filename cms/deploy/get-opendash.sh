@@ -4,7 +4,7 @@ set -eu
 # Portable 1-command installer for OpenDash CMS (published as `install.sh` on GitHub Releases).
 # Verifies release-index.json + SHA256SUMS.txt fail-closed and dispatches either CLI or Linux VPS install.
 
-REPO="thientran2359/opendash-cms"
+REPO="OpenDash-CMS/opendash-cms"
 VERSION=""
 DRY_RUN="false"
 CLI_ONLY="false"
@@ -47,7 +47,7 @@ while [ "$#" -gt 0 ]; do
 Usage: install.sh [OPTIONS]
 
 General options:
-  --repo <owner/repo>     GitHub repository (default: thientran2359/opendash-cms)
+  --repo <owner/repo>     GitHub repository (default: OpenDash-CMS/opendash-cms)
   --version <ver>         Release tag or semver (e.g. 0.1.2 or v0.1.2; default: latest)
   --cli-only              Install opendash binary to ~/.local/bin without system setup
   --dry-run               Print resolved download URL and commands without modifying system

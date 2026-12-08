@@ -8,6 +8,7 @@ pub mod backup;
 pub mod blueprint;
 pub mod builder;
 pub mod cloud_library;
+pub mod cloud_library_export;
 pub mod commerce;
 pub mod content;
 pub mod customers;
@@ -16,6 +17,7 @@ pub mod entries;
 pub mod entry_lifecycle;
 pub mod entry_table;
 pub mod fields;
+pub mod hub;
 pub mod import;
 pub mod l10n_compile_sync;
 pub mod media;
@@ -91,6 +93,19 @@ async fn open_runtime_pool(db_path: &Path, fast: bool) -> Result<SqlitePool, sql
 
 pub async fn init_db(db_path: &Path) -> Result<SqlitePool, Box<dyn std::error::Error>> {
     init_db_with_options(db_path, crate::config::debug_fast_test_mode(), true, None).await
+}
+
+pub async fn init_db_with_template_option(
+    db_path: &Path,
+    use_template: bool,
+) -> Result<SqlitePool, Box<dyn std::error::Error>> {
+    init_db_with_options(
+        db_path,
+        crate::config::debug_fast_test_mode(),
+        use_template,
+        None,
+    )
+    .await
 }
 
 pub async fn init_preseeded_db(

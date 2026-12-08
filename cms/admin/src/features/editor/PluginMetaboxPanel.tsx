@@ -3,13 +3,14 @@ import type { MetaboxFieldDecl } from '../content/types.ts';
 import type { MetaboxBridgeRegistry } from './metaboxHelpers.ts';
 import { useI18n } from '../../i18n/index.tsx';
 import { metadataLabel } from '../../i18n/metadata.ts';
+import { ADMIN_CHECKBOX_CLASS, ADMIN_CONTROL_CLASS } from '../../components/AdminPrimitives.tsx';
 
 export interface PluginMetaboxPanelProps {
   panelId: string;
   pluginId: string;
   title: string;
   renderRoutePath?: string | null;
-  fields: MetaboxFieldDecl[];
+  fields?: MetaboxFieldDecl[];
   height?: number | null;
   editable: boolean;
   typeKey: string;
@@ -26,7 +27,7 @@ export const PluginMetaboxPanel: React.FC<PluginMetaboxPanelProps> = ({
   pluginId,
   title,
   renderRoutePath,
-  fields,
+  fields = [],
   height,
   editable,
   typeKey,
@@ -124,7 +125,7 @@ export const PluginMetaboxPanel: React.FC<PluginMetaboxPanelProps> = ({
                     checked={Boolean(val)}
                     onChange={e => updateField(field.key, e.target.checked)}
                     data-testid={`metabox-field-${panelId}-${field.key}`}
-                    className="rounded border-zinc-300"
+                    className={ADMIN_CHECKBOX_CLASS}
                   />
                   <span>{fieldLabel}</span>
                 </label>
@@ -142,7 +143,7 @@ export const PluginMetaboxPanel: React.FC<PluginMetaboxPanelProps> = ({
                     value={typeof val === 'string' ? val : (val == null ? '' : String(val))}
                     onChange={e => updateField(field.key, e.target.value)}
                     data-testid={`metabox-field-${panelId}-${field.key}`}
-                    className="w-full rounded-md border border-zinc-300 bg-white px-2.5 py-1.5 text-sm text-zinc-900 disabled:bg-zinc-50"
+                    className={`${ADMIN_CONTROL_CLASS} h-auto py-1.5`}
                   />
                   {helpText && <span className="text-[11px] font-normal text-zinc-500">{helpText}</span>}
                 </label>
@@ -159,7 +160,7 @@ export const PluginMetaboxPanel: React.FC<PluginMetaboxPanelProps> = ({
                     value={strVal}
                     onChange={e => updateField(field.key, e.target.value)}
                     data-testid={`metabox-field-${panelId}-${field.key}`}
-                    className="h-9 rounded-md border border-zinc-300 bg-white px-2.5 text-sm text-zinc-900 disabled:bg-zinc-50"
+                    className={ADMIN_CONTROL_CLASS}
                   >
                     {(field.options ?? []).map(opt => (
                       <option key={opt.value} value={opt.value}>{metadataLabel(opt, 'label', opt.label)}</option>
@@ -185,7 +186,7 @@ export const PluginMetaboxPanel: React.FC<PluginMetaboxPanelProps> = ({
                       updateField(field.key, raw === '' ? '' : Number(raw));
                     }}
                     data-testid={`metabox-field-${panelId}-${field.key}`}
-                    className="h-9 rounded-md border border-zinc-300 bg-white px-2.5 text-sm text-zinc-900 disabled:bg-zinc-50"
+                    className={ADMIN_CONTROL_CLASS}
                   />
                   {helpText && <span className="text-[11px] font-normal text-zinc-500">{helpText}</span>}
                 </label>

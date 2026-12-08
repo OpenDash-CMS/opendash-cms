@@ -327,8 +327,7 @@ def run_self_test() -> None:
 
 def main() -> int:
     parser = argparse.ArgumentParser()
-    default_src = Path(__file__).resolve().parents[1] / "cloud-library"
-    parser.add_argument("--source-dir", type=Path, default=default_src)
+    parser.add_argument("--source-dir", type=Path, default=None, help="Path to CloudLibraryV1 source directory.")
     parser.add_argument("--output-dir", type=Path, default=None)
     parser.add_argument("--check", action="store_true")
     parser.add_argument("--self-test", action="store_true")
@@ -337,6 +336,8 @@ def main() -> int:
     if args.self_test:
         run_self_test()
         return 0
+    if args.source_dir is None:
+        parser.error("--source-dir is required unless --self-test is passed.")
     out = args.output_dir
     if args.check and out is None:
         with tempfile.TemporaryDirectory(prefix="opendash-cloud-check-") as tmp:

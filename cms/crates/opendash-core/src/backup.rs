@@ -35,6 +35,12 @@ pub struct PortableRuntimeConfigV1 {
     pub public_csp_mode: Option<crate::runtime_policies::PublicCspMode>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub unfiltered_html_policy: Option<crate::runtime_policies::UnfilteredHtmlPolicy>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub bootstrap_content_language: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub bootstrap_site_title: Option<String>,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub hub_mode: bool,
 }
 
 impl Default for PortableRuntimeConfigV1 {
@@ -51,11 +57,18 @@ impl Default for PortableRuntimeConfigV1 {
             csp_extra_frame_origins: Vec::new(),
             public_csp_mode: None,
             unfiltered_html_policy: None,
+            bootstrap_content_language: None,
+            bootstrap_site_title: None,
+            hub_mode: false,
         }
     }
 }
 
 impl PortableRuntimeConfigV1 {
+    pub fn has_bootstrap_overrides(&self) -> bool {
+        self.bootstrap_content_language.is_some() || self.bootstrap_site_title.is_some()
+    }
+
     pub fn validate(&self) -> Result<(), &'static str> {
         if self.version != 1 {
             return Err("Phiên bản config/site.json không được hỗ trợ.");
@@ -78,6 +91,20 @@ impl PortableRuntimeConfigV1 {
         validate_csp_extra_origins(&self.csp_extra_script_origins)?;
         validate_csp_extra_origins(&self.csp_extra_style_origins)?;
         validate_csp_extra_origins(&self.csp_extra_frame_origins)?;
+        if let Some(lang) = &self.bootstrap_content_language {
+            crate::id::valid_content_language_code(lang)?;
+        }
+        if let Some(title) = &self.bootstrap_site_title {
+            let trimmed = title.trim();
+            if title.chars().any(char::is_control)
+                || trimmed.is_empty()
+                || trimmed.chars().count() > 120
+            {
+                return Err(
+                    "bootstrap_site_title phải có 1 đến 120 ký tự Unicode, không chứa ký tự điều khiển.",
+                );
+            }
+        }
         Ok(())
     }
 }
@@ -148,6 +175,8 @@ pub enum BackupFileKind {
     PortableConfig,
     LanguagePack,
     StorageMetadata,
+    HubVaultFile,
+    PublishedFeedFile,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -406,6 +435,8 @@ pub fn validate_logical_key(kind: BackupFileKind, key: &str) -> Result<(), &'sta
             Ok(())
         }
         BackupFileKind::StorageMetadata => Err("Storage metadata is only valid in V2"),
+        BackupFileKind::HubVaultFile => crate::hub::validate_hub_vault_key(key),
+        BackupFileKind::PublishedFeedFile => crate::hub::validate_published_feed_key(key),
     }
 }
 
@@ -466,6 +497,11 @@ pub(crate) fn validate_manifest_for_version(
             }
         } else if rec.kind == BackupFileKind::PluginDb && rec.size > MAX_PLUGIN_DB_BACKUP_BYTES {
             return Err("Plugin DB exceeds the 256 MiB limit.");
+        } else if matches!(
+            rec.kind,
+            BackupFileKind::HubVaultFile | BackupFileKind::PublishedFeedFile
+        ) {
+            crate::hub::validate_hub_record_size(rec.kind, &rec.logical_key, rec.size)?;
         } else if rec.size > MAX_BACKUP_SINGLE_FILE_BYTES {
             return Err("Kích thước một tệp vượt giới hạn 512 MiB.");
         }

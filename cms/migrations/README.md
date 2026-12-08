@@ -2,7 +2,7 @@
 
 ## Overview
 
-`cms/migrations/` holds the forward-only SQLite schema history for OpenDash CMS: `.sql` files numbered `0001` onward (with `0016` skipped — no `0016_*.sql` file exists). All migrations are embedded in leaf crate [`opendash-migrations`](../crates/opendash-migrations/src/lib.rs) via `sqlx::migrate!("../../migrations")` and applied in [`opendash_engine::storage::init_db`](../crates/opendash-engine/src/storage/mod.rs).
+`cms/migrations/` holds the forward-only SQLite schema history for OpenDash CMS: `.sql` files numbered `0001` onward (`0016` and `0078`–`0079` are unused/reserved). All migrations are embedded in leaf crate [`opendash-migrations`](../crates/opendash-migrations/src/lib.rs) via `sqlx::migrate!("../../migrations")` and applied in [`opendash_engine::storage::init_db`](../crates/opendash-engine/src/storage/mod.rs).
 
 | Group / Milestone | Migrations | Primary Tables & Schema Objects |
 | --- | --- | --- |
@@ -47,6 +47,10 @@
 | **Multi-Provider Email Delivery (`0073`)** | [`0073_email_provider_settings.sql`](0073_email_provider_settings.sql) | Extends `site_smtp_settings` with `provider` (`smtp` \| `resend` \| `brevo` \| `mailgun` \| `sendgrid` \| `postmark`) and `provider_config_json`. See [design](../../docs/designs/multi-provider-email-delivery.md). |
 | **Contact Form → Google Sheets (`0074`)** | [`0074_contact_form_google_sheets.sql`](0074_contact_form_google_sheets.sql) | Adds `contact_form_sheet_configs`, `contact_sheet_delivery_attempts`, and `contact_submissions.sheet_sync_state` (`disabled` on restore). See [design](../../docs/designs/contact-form-google-sheets.md). |
 | **OAuth 2.1 / DCR for MCP (`0075`)** | [`0075_oauth_mcp_clients.sql`](0075_oauth_mcp_clients.sql) | Adds `oauth_clients`, `oauth_auth_codes`, and `oauth_tokens` (`STRICT`) with family/client indexes for OAuth 2.1 + PKCE MCP clients. See [design](../../docs/designs/mcp-theme-authoring-and-oauth.md). |
+| **Customer Accounts (`0076`)** | [`0076_customer_accounts.sql`](0076_customer_accounts.sql) | Adds isolated storefront/plugin `customers` and `customer_sessions` tables (strictly separated from CMS Admin users). |
+| **Plugin Background Jobs (`0077`)** | [`0077_plugin_jobs.sql`](0077_plugin_jobs.sql) | Adds `plugin_jobs` durable job queue table (`0078`–`0079` remain unused/reserved). |
+| **Auth Email, Sessions & 2FA (`0080`)** | [`0080_auth_email_sessions_reset_2fa.sql`](0080_auth_email_sessions_reset_2fa.sql) | Adds `users.{email, totp_*}`, session metadata, password reset tokens, and TOTP recovery codes (`+11` net schema objects). |
+| **Blueprint Menus, SEO Cascade & Post Excerpt (`0081`)** | [`0081_blueprint_menus_and_post_excerpt.sql`](0081_blueprint_menus_and_post_excerpt.sql) | Replaces `idx_site_menus_origin_provenance` with `(origin_provenance, menu_key)`, rebuilds `seo_profiles` with `ON UPDATE CASCADE ON DELETE RESTRICT` + recreating 3 `0072` sitemap triggers, and enables `'excerpt'` on built-in `'post'` (`+0` net schema objects). See [spec](../../docs/designs/blueprint-offline-seeding-v2.md). |
 
 ## Interface
 
@@ -58,7 +62,7 @@
 ## Invariants
 
 - **Immutable applied migrations:** Never edit SQL content or change line endings (LF) of existing migration files; SQLx verifies checksums in `_sqlx_migrations` against embedded bytes.
-- **Monotonic numbering:** Every new schema change must be added as the next sequential `NNNN_<snake_case>.sql` file (`0076_*` onward; `0016` remains permanently unused).
+- **Monotonic numbering:** Every new schema change must be added as the next sequential `NNNN_<snake_case>.sql` file (`0082_*` onward; `0016` and `0078`–`0079` remain unused).
 - **Pre-existing ownership safety:** `preflight_builtin_key_collisions` must run before `0008` so user/theme/plugin-owned `post`/`page` descriptors are never overwritten during bootstrap.
 - **Database integrity enforcement:** Triggers (`content_entries_core_insert_draft`, `taxonomy_terms_parent_*`, `content_entries_pattern_private_*`, `content_entries_mark_has_been_published_*`, and `*_locale_*` triggers from `0047`) enforce domain invariants at the SQLite layer alongside `PRAGMA foreign_keys = ON`.
 - **Storage layering:** All runtime SQL queries (`sqlx::query*`) against these tables belong in `cms/crates/opendash-engine/src/storage/`, per [CORE_FOUNDATION.md](../../docs/contracts/CORE_FOUNDATION.md).

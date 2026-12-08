@@ -317,6 +317,8 @@ fn v2_menu_drawer_in_popup_guard_and_reserved_popup_prefix() {
         adjacent_entries_same_taxonomy: None,
         related_entries: &[],
         archive_entries: &[],
+        archive_taxonomy_filters: &[],
+        active_term_id: None,
         content_type: None,
         term: None,
         is_preview: false,

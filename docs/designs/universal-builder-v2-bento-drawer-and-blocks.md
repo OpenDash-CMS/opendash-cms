@@ -8,7 +8,7 @@
 - **Created:** 2026-12-06
 - **Baseline:** `dbca3dab`
 - **Goldfish Review:** Round 1 scoped parallel review (`egm-design`, `egm-codebase-details`, `egm-structural` · 2026-12-06 · baseline `dbca3dab` · `0` unresolved Blocker/Major — see goldfish_review_report.md *(lịch sử review trong Git)*)
-- **Related Specs & ADRs:** [Universal Builder Blocks & AI UX (V1)](universal-builder-blocks-and-ai-ux.md), [Spec B — Theme Builder Ergonomics & Seed](theme-builder-ergonomics-and-seed.md), [Spec A3 — Studio Interactive & Starter Blocks](studio-interactive-and-starter-blocks.md), [Package 1 — Open Theme, Content & Query Freedom](open-theme-content-and-query-freedom.md), [Unified Field Schema](../contracts/UNIFIED_FIELD_SCHEMA.md), [Core Foundation](../contracts/CORE_FOUNDATION.md), [10 Stitch Demo Themes Catalog](../research/2026-12-06-ten-stitch-demo-themes.md)
+- **Related Specs & ADRs:** [Universal Builder Blocks & AI UX (V1)](universal-builder-blocks-and-ai-ux.md), [Spec B — Theme Builder Ergonomics & Seed](theme-builder-ergonomics-and-seed.md), [Spec A3 — Studio Interactive & Starter Blocks](studio-interactive-and-starter-blocks.md), [Package 1 — Open Theme, Content & Query Freedom](open-theme-content-and-query-freedom.md), [Unified Field Schema](../contracts/UNIFIED_FIELD_SCHEMA.md), [Core Foundation](../contracts/CORE_FOUNDATION.md), 10 Stitch Demo Themes Catalog *(lịch sử trong Git)*
 - **Migrations:** `0` (zero SQL schema changes; zero new `sqlite_schema` objects)
 - **New Dependencies:** `0` (zero new Rust crates or npm packages)
 - **Feature Branch:** `feat/universal-builder-v2`
@@ -17,7 +17,7 @@
 
 ## Overview
 
-Sau khi PR #702 ([universal-builder-blocks-and-ai-ux.md](universal-builder-blocks-and-ai-ux.md)) nâng bộ `core/*` lên `54` blocks theo mô hình **Token-First**, OpenDash Builder đã đáp ứng tốt ~82–85% nhu cầu thiết kế website thông thường. Tuy nhiên, khi đối chiếu trực tiếp với hệ thống giao diện hiện đại (Linear/Vercel/Stripe SaaS, Luxury/Resort, Architecture/Real Estate, Bistro, Magazine, Agency như bộ [10 Stitch Demo Themes](../research/2026-12-06-ten-stitch-demo-themes.md)), vẫn còn 5 nhóm khoảng trống khiến tác giả giao diện phải quay lại viết custom block hoặc gặp lỗi thao tác trên Studio.
+Sau khi PR #702 ([universal-builder-blocks-and-ai-ux.md](universal-builder-blocks-and-ai-ux.md)) nâng bộ `core/*` lên `54` blocks theo mô hình **Token-First**, OpenDash Builder đã đáp ứng tốt ~82–85% nhu cầu thiết kế website thông thường. Tuy nhiên, khi đối chiếu trực tiếp với hệ thống giao diện hiện đại (Linear/Vercel/Stripe SaaS, Luxury/Resort, Architecture/Real Estate, Bistro, Magazine, Agency như bộ 10 Stitch Demo Themes *(lịch sử trong Git)*), vẫn còn 5 nhóm khoảng trống khiến tác giả giao diện phải quay lại viết custom block hoặc gặp lỗi thao tác trên Studio.
 
 Đặc tả này triển khai **Gói Hoàn thiện Builder V2 (`S01`–`S05`, `0` SQL migration, `0` dependency mới)** để nâng độ phủ thuần `core/*` blocks lên **~95% mọi phong cách website** trong khi giữ trọn triết lý tinh gọn của OpenDash:
 

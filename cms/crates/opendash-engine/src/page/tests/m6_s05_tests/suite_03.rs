@@ -472,7 +472,7 @@ fn ergonomics_section_bleed_row_grid12_contact_grid_and_unstyled_loop() {
     assert!(res.html.contains("od-section-bleed") && res.html.contains("max-w-none"));
     assert!(res.html.contains("lg:grid-cols-12") && res.html.contains("lg:col-span-7"));
     assert!(res.html.contains(
-        "od-column builder-column flex flex-col col-span-12 lg:col-span-7 justify-start min-w-0",
+        "od-column builder-column flex flex-col col-span-full lg:col-span-7 justify-start min-w-0",
     ));
     assert!(
         res.html
@@ -500,4 +500,82 @@ fn ergonomics_section_bleed_row_grid12_contact_grid_and_unstyled_loop() {
     assert!(res.html.contains("--od-list-gap,18px"));
     assert!(res.html.contains("od-loop-item builder-loop-item"));
     assert!(!res.html.contains("rounded-lg flex flex-col gap-3"));
+}
+
+#[test]
+fn section_content_width_auto_horizontal_gutter_and_overrides() {
+    let state = BuilderRenderContext {
+        declared_blocks: crate::storage::page::embedded_core_block_defs().clone(),
+        ..Default::default()
+    };
+    let render_sec = |props: Value| {
+        let doc = BuilderDocument {
+            schema_version: 1,
+            blocks: vec![node("sec-1", "core/section", props, vec![])],
+        };
+        render_builder_resolved(&state, &doc, false).unwrap().html
+    };
+
+    // (a) Default auto_px == true for omitted/"boxed", "wide", and "narrow" (incl. vertical-only padding)
+    for props in [
+        json!({}),
+        json!({ "content_width": "boxed", "padding": { "desktop": { "top": 32, "bottom": 32 } } }),
+    ] {
+        let html = render_sec(props);
+        assert!(
+            html.contains("max-w-7xl mx-auto px-4 sm:px-6 lg:px-8"),
+            "{html}"
+        );
+    }
+    let wide_default = render_sec(json!({ "content_width": "wide" }));
+    assert!(
+        wide_default.contains("max-w-screen-2xl mx-auto px-4 sm:px-6 lg:px-8"),
+        "{wide_default}"
+    );
+    let narrow_default = render_sec(json!({ "content_width": "narrow" }));
+    assert!(
+        narrow_default.contains("max-w-3xl mx-auto px-4 sm:px-6")
+            && !narrow_default.contains("lg:px-8"),
+        "{narrow_default}"
+    );
+
+    // (b) Explicit padding.left or padding.right disables auto_px
+    let boxed_pad_l = render_sec(json!({ "content_width": "boxed", "padding": { "left": 24 } }));
+    assert!(
+        boxed_pad_l.contains("max-w-7xl mx-auto pl-6"),
+        "{boxed_pad_l}"
+    );
+    for cls in ["px-4", "sm:px-6", "lg:px-8"] {
+        assert!(
+            !boxed_pad_l.contains(cls),
+            "unexpected {cls}: {boxed_pad_l}"
+        );
+    }
+    let wide_pad_r = render_sec(json!({
+        "content_width": "wide",
+        "padding": { "mobile": { "right": 0 } }
+    }));
+    assert!(
+        wide_pad_r.contains("max-w-screen-2xl mx-auto"),
+        "{wide_pad_r}"
+    );
+    for cls in ["px-4", "sm:px-6", "lg:px-8"] {
+        assert!(!wide_pad_r.contains(cls), "unexpected {cls}: {wide_pad_r}");
+    }
+
+    // (c) "full" and bleed: true keep max-w-none without px-*
+    for props in [
+        json!({ "content_width": "full" }),
+        json!({ "content_width": "boxed", "bleed": true }),
+        json!({ "content_width": "wide", "bleed": true }),
+    ] {
+        let html = render_sec(props);
+        assert!(
+            html.contains(r#"class="od-section-inner relative z-10 w-full max-w-none""#),
+            "{html}"
+        );
+        for cls in ["px-4", "sm:px-6", "lg:px-8"] {
+            assert!(!html.contains(cls), "unexpected {cls}: {html}");
+        }
+    }
 }

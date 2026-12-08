@@ -17,9 +17,9 @@ pub const OFFICIAL_UPDATE_PUBKEYS: &[(&str, Option<[u8; 32]>)] = &[
     (
         "opendash-2026-primary",
         Some([
-            0xa3, 0x19, 0x6c, 0x90, 0xaa, 0xde, 0xa8, 0xa2, 0x58, 0x25, 0xfd, 0xef, 0x29, 0xb5,
-            0xae, 0x46, 0x30, 0x9b, 0x49, 0x87, 0xa1, 0xff, 0x8e, 0xee, 0xf6, 0x08, 0x8d, 0xa3,
-            0xe6, 0x67, 0x26, 0x3f,
+            0x5e, 0x96, 0xf3, 0x60, 0x42, 0xc1, 0xfa, 0xbd, 0xe5, 0x4f, 0xc6, 0x51, 0x72, 0x3c,
+            0x69, 0xdb, 0x0e, 0x8a, 0x9a, 0xa1, 0x73, 0x2c, 0x2f, 0xcd, 0x4c, 0xf8, 0x32, 0xb8,
+            0xb9, 0x0c, 0x44, 0x4d,
         ]),
     ),
     ("opendash-2026-next", None),
@@ -153,6 +153,25 @@ pub fn sign_updates_index_bytes(
     let encoded = serde_json::to_vec_pretty(&sig_doc)
         .map_err(|err| format!("Failed to serialize signature JSON: {err}"))?;
     Ok((encoded, index))
+}
+
+pub fn verify_signed_updates_index_now(
+    raw_index_bytes: &[u8],
+    raw_sig_bytes: &[u8],
+    base_url: &Url,
+    allow_loopback: bool,
+    test_pubkey_env: Option<&str>,
+    min_sequence: u64,
+) -> Result<(UpdatesIndexV1, String), UpdatesVerifyError> {
+    verify_signed_updates_index(
+        raw_index_bytes,
+        raw_sig_bytes,
+        base_url,
+        allow_loopback,
+        test_pubkey_env,
+        jiff::Timestamp::now(),
+        min_sequence,
+    )
 }
 
 pub fn verify_signed_updates_index(
@@ -289,7 +308,7 @@ mod tests {
                 "latest_version": "0.2.0",
                 "released_at": "2026-12-06T00:00:00Z",
                 "security_advisory": false,
-                "release_url": "https://github.com/thientran2359/opendash-cms/releases/tag/v0.2.0",
+                "release_url": "https://github.com/OpenDash-CMS/opendash-cms/releases/tag/v0.2.0",
                 "changelog_highlights": ["Official Update Center"]
             },
             "packages": []
@@ -373,5 +392,19 @@ mod tests {
             ),
             Err(UpdatesVerifyError::UnknownKey(_))
         ));
+    }
+
+    #[test]
+    fn official_primary_pubkey_matches_enrolled_hex() {
+        let enrolled = OFFICIAL_UPDATE_PUBKEYS
+            .iter()
+            .find_map(|(id, pk)| (*id == "opendash-2026-primary").then_some(*pk))
+            .flatten()
+            .expect("opendash-2026-primary key must be enrolled");
+        assert_ne!(enrolled, [0u8; 32]);
+        assert_eq!(
+            encode_hex_lower(&enrolled),
+            "5e96f36042c1fabde54fc651723c69db0e8a9aa1732c2fcd4cf832b8b90c444d"
+        );
     }
 }

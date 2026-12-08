@@ -127,5 +127,6 @@ pub async fn entry_composite_update(
         dispatch_depth: 0,
         lease,
     });
+    hooks.notify_hub_cpt_if_applicable(&type_key);
     Ok(([(header::ETAG, etag(result.entry.version))], Json(result)).into_response())
 }

@@ -33593,6 +33593,10 @@ msgstr "Máy tính (< 1024px)"
 msgid "Never (Keep Columns)"
 msgstr "Không bao giờ (Giữ nguyên cột)"
 
+#: builtin_blocks:row
+msgid "Equal Row Heights"
+msgstr "Chiều cao hàng bằng nhau"
+
 #: builtin_blocks:section
 msgid "Full-Bleed (Edge to Edge)"
 msgstr "Tràn viền (Full-Bleed)"
@@ -36486,12 +36490,6 @@ msgstr "duplicate_sku: Mã SKU đã được gán cho biến thể khác."
 msgid "Error rendering Commerce taxonomy page: {0}"
 msgstr "Lỗi render trang danh mục Commerce: {0}"
 
-msgid "30 days"
-msgstr "30 ngày"
-
-msgid "7 days"
-msgstr "7 ngày"
-
 msgid "90 days"
 msgstr "90 ngày"
 
@@ -36675,9 +36673,6 @@ msgstr "Lọc theo lý do sổ cái"
 msgid "Import Products CSV"
 msgstr "Nhập sản phẩm từ CSV"
 
-msgid "Import mode"
-msgstr "Chế độ nhập"
-
 msgid "Inspect customer lifetime value, saved shipping addresses, order history, and account status."
 msgstr "Xem tổng chi tiêu, sổ địa chỉ, lịch sử mua hàng và trạng thái tài khoản khách mua."
 
@@ -36764,9 +36759,6 @@ msgstr "Sản phẩm hết hàng"
 
 msgid "Overview date range"
 msgstr "Khoảng thời gian thống kê"
-
-msgid "Overview"
-msgstr "Tổng quan"
 
 msgid "Packing Slip"
 msgstr "Phiếu giao hàng"
@@ -38823,3 +38815,1940 @@ msgstr "Mở Trung tâm Cập nhật"
 
 msgid "Official update v{{ver}}"
 msgstr "Cập nhật chính thức v{{ver}}"
+
+msgid "Full activity history"
+msgstr "Lịch sử hoạt động đầy đủ"
+
+msgid "API & MCP"
+msgstr "API & MCP"
+
+msgid "Configure MCP server access, REST API bearer tokens, connected OAuth apps, and recent agent activity."
+msgstr "Cấu hình quyền truy cập máy chủ MCP, token Bearer cho REST API, ứng dụng OAuth đã kết nối và hoạt động agent gần đây."
+
+msgid "MCP and REST API Endpoints"
+msgstr "Các điểm cuối MCP và REST API"
+
+msgid "MCP & REST API Endpoints"
+msgstr "Điểm cuối MCP & REST API"
+
+msgid "Use the MCP URL for OAuth 2.1 clients or combine either endpoint with a Personal Access Token."
+msgstr "Dùng URL MCP cho ứng dụng OAuth 2.1 hoặc kết hợp một trong hai điểm cuối với Token truy cập cá nhân."
+
+msgid "MCP Server (Streamable HTTP + OAuth 2.1)"
+msgstr "Máy chủ MCP (Streamable HTTP + OAuth 2.1)"
+
+msgid "Copy MCP endpoint URL"
+msgstr "Sao chép URL điểm cuối MCP"
+
+msgid "REST API v1 (Bearer token)"
+msgstr "REST API v1 (Token Bearer)"
+
+msgid "Copy REST API endpoint URL"
+msgstr "Sao chép URL điểm cuối REST API"
+
+msgid "{{count}} scope"
+msgid_plural "{{count}} scopes"
+msgstr[0] "{{count}} phạm vi"
+
+#: server:error:menu.menu_urls_cannot_contain_whitespace_or_control_characters
+msgid "Menu URLs must not contain whitespace or control characters."
+msgstr "URL menu không được chứa khoảng trắng hoặc ký tự điều khiển."
+
+#: server:error:menu.internal_slash_url_cannot_contain_unsafe_sequences
+msgid "Internal URLs starting with '/' must not contain '//', '\\', or '..'."
+msgstr "URL nội bộ bắt đầu bằng '/' không được chứa '//', '\\' hoặc '..'."
+
+#: server:error:menu.menu_urls_only_accept_root_relative_or_http_https
+msgid "Menu URLs only accept root-relative '/' paths or http/https URLs."
+msgstr "URL menu chỉ chấp nhận đường dẫn '/' hoặc http/https."
+
+#: server:error:backup.bootstrap_site_title_invalid
+msgid "bootstrap_site_title must be 1 to 120 Unicode characters without control characters."
+msgstr "bootstrap_site_title phải có 1 đến 120 ký tự Unicode, không chứa ký tự điều khiển."
+
+msgid "Failed to export Cloud template package."
+msgstr "Không xuất được gói mẫu Cloud."
+
+msgid "Exported Cloud package “{{slug}}”."
+msgstr "Đã xuất gói mẫu Cloud “{{slug}}”."
+
+msgid "Could not export Cloud package “{{slug}}”."
+msgstr "Không thể xuất gói mẫu Cloud “{{slug}}”."
+
+msgid "Export Cloud ZIP"
+msgstr "Xuất Cloud ZIP"
+
+#: server:error:blueprint.media_files_exceed_48mib
+msgid "Total decoded blueprint media files exceed 48 MiB per request."
+msgstr "Tổng dung lượng ảnh media giải mã của blueprint vượt quá giới hạn 48 MiB mỗi yêu cầu."
+
+#: server:error:blueprint.zip_unsupported_media_type
+msgid "Blueprint upload requires a ZIP archive (application/zip)."
+msgstr "Tải lên blueprint yêu cầu tệp nén ZIP (application/zip)."
+
+#: server:error:blueprint.zip_too_large
+msgid "Blueprint ZIP exceeds the 32 MiB limit."
+msgstr "Gói Blueprint ZIP vượt quá giới hạn 32 MiB."
+
+#: server:error:blueprint.zip_invalid
+msgid "Blueprint ZIP archive is invalid or corrupted."
+msgstr "Tệp Blueprint ZIP không hợp lệ hoặc bị hỏng."
+
+#: server:error:blueprint.zip_duplicate_entry
+msgid "Blueprint ZIP archive contains duplicate entry paths."
+msgstr "Tệp Blueprint ZIP chứa đường dẫn mục bị trùng lặp."
+
+#: server:error:blueprint.zip_too_many_entries
+msgid "Blueprint ZIP archive exceeds the maximum entry count."
+msgstr "Tệp Blueprint ZIP vượt quá số lượng mục tối đa cho phép."
+
+#: server:error:blueprint.zip_symlink_forbidden
+msgid "Blueprint ZIP archive must not contain symlinks."
+msgstr "Tệp Blueprint ZIP không được chứa symlink."
+
+#: server:error:blueprint.zip_dir_data_forbidden
+msgid "Blueprint ZIP directory entries must not contain data."
+msgstr "Mục thư mục trong Blueprint ZIP không được chứa dữ liệu."
+
+#: server:error:blueprint.zip_invalid_path
+msgid "Blueprint ZIP contains an invalid or unsafe relative path."
+msgstr "Blueprint ZIP chứa đường dẫn tương đối không hợp lệ hoặc không an toàn."
+
+#: server:error:blueprint.zip_too_many_files
+msgid "Blueprint ZIP exceeds the maximum of 256 files."
+msgstr "Blueprint ZIP vượt quá giới hạn tối đa 256 tệp."
+
+#: server:error:blueprint.zip_duplicate_path
+msgid "Blueprint ZIP contains duplicate or case-conflicting paths."
+msgstr "Blueprint ZIP chứa đường dẫn trùng lặp hoặc xung đột chữ hoa/thường."
+
+#: server:error:blueprint.zip_missing_manifest
+msgid "Blueprint ZIP must contain a single blueprint.json at the archive root or inside one top-level folder."
+msgstr "Blueprint ZIP phải chứa đúng một tệp blueprint.json ở gốc hoặc trong một thư mục bao ngoài duy nhất."
+
+#: server:error:blueprint.zip_disallowed_file
+msgid "Blueprint ZIP only permits blueprint.json and PNG, JPEG, or WebP images."
+msgstr "Blueprint ZIP chỉ cho phép blueprint.json và ảnh PNG, JPEG hoặc WebP."
+
+#: server:error:blueprint.zip_manifest_too_large
+msgid "blueprint.json inside ZIP exceeds the 4 MiB limit."
+msgstr "Tệp blueprint.json trong ZIP vượt quá giới hạn 4 MiB."
+
+#: server:error:blueprint.zip_image_too_large
+msgid "Image file in blueprint ZIP exceeds the 8 MiB limit."
+msgstr "Tệp ảnh trong Blueprint ZIP vượt quá giới hạn 8 MiB."
+
+#: server:error:blueprint.zip_decoded_too_large
+msgid "Total uncompressed size of blueprint ZIP exceeds the 48 MiB limit."
+msgstr "Tổng dung lượng giải nén của Blueprint ZIP vượt quá giới hạn 48 MiB."
+
+#: server:error:blueprint.zip_ratio_rejected
+msgid "Blueprint ZIP was rejected due to an abnormal compression ratio."
+msgstr "Blueprint ZIP bị từ chối do tỷ lệ giải nén bất thường."
+
+#: server:error:blueprint.zip_invalid_json
+msgid "blueprint.json inside ZIP is not valid JSON."
+msgstr "Tệp blueprint.json trong ZIP không phải JSON hợp lệ."
+
+#: server:error:blueprint.zip_staging_error
+msgid "Failed to prepare blueprint ZIP staging directory."
+msgstr "Không thể chuẩn bị thư mục tạm để giải nén Blueprint ZIP."
+
+#: admin:api.blueprint.blueprint_json_exceeds_limit
+msgid "Blueprint JSON exceeds the 16 MiB limit."
+msgstr "Tệp Blueprint JSON vượt quá giới hạn 16 MiB."
+
+#: admin:api.blueprint.could_not_apply_json
+msgid "Could not apply blueprint JSON."
+msgstr "Không thể áp dụng Blueprint JSON."
+
+#: admin:api.blueprint.could_not_apply_zip
+msgid "Could not apply blueprint ZIP."
+msgstr "Không thể áp dụng gói Blueprint ZIP."
+
+#: admin:feature.themes.blueprint_import.could_not_validate
+msgid "Could not validate demo blueprint."
+msgstr "Không thể kiểm tra hợp lệ gói demo blueprint."
+
+#: admin:feature.themes.blueprint_import.could_not_apply
+msgid "Could not apply demo blueprint."
+msgstr "Không thể nạp gói demo blueprint."
+
+#: admin:feature.themes.blueprint_import.heading
+msgid "Import Demo Blueprint"
+msgstr "Nhập Demo Blueprint"
+
+#: admin:feature.themes.blueprint_import.description
+msgid "Upload a blueprint.json file or packaged .zip demo bundle with seed media. A validation preview runs automatically before saving changes."
+msgstr "Tải lên tệp blueprint.json hoặc gói demo .zip kèm ảnh mẫu. Hệ thống sẽ tự động chạy kiểm tra xem trước (dry run) trước khi lưu thay đổi."
+
+#: admin:feature.themes.blueprint_import.package_label
+msgid "Blueprint package (.json or .zip)"
+msgstr "Gói Blueprint (.json hoặc .zip)"
+
+#: admin:feature.themes.blueprint_import.choose_file
+msgid "Choose blueprint file"
+msgstr "Chọn tệp blueprint"
+
+#: admin:feature.themes.blueprint_import.mode_label
+msgid "Import mode"
+msgstr "Chế độ nhập"
+
+#: admin:feature.themes.blueprint_import.mode_upsert
+msgid "Upsert (update matching slugs or create new)"
+msgstr "Upsert (cập nhật slug trùng hoặc tạo mới)"
+
+#: admin:feature.themes.blueprint_import.mode_create_only
+msgid "Create only (abort if matching slugs exist)"
+msgstr "Chỉ tạo mới (dừng nếu slug đã tồn tại)"
+
+#: admin:feature.themes.blueprint_import.validating
+msgid "Validating blueprint package (dry run)…"
+msgstr "Đang kiểm tra gói blueprint (chạy thử)…"
+
+#: admin:feature.themes.blueprint_import.validation_issues
+msgid "Blueprint validation issues:"
+msgstr "Lỗi kiểm tra hợp lệ blueprint:"
+
+#: admin:feature.themes.blueprint_import.dry_run_preview
+msgid "Dry-run preview"
+msgstr "Xem trước thay đổi (Dry-run)"
+
+#: admin:feature.themes.blueprint_import.ready_to_apply
+msgid "Ready to apply"
+msgstr "Sẵn sàng áp dụng"
+
+#: admin:feature.themes.blueprint_import.review_required
+msgid "Review required"
+msgstr "Cần xem lại"
+
+#: admin:feature.themes.blueprint_import.confirm_upsert
+msgid "I confirm that Upsert will update existing matching slugs, theme selection, menus, and site settings."
+msgstr "Tôi xác nhận chế độ Upsert sẽ cập nhật các slug trùng khớp, lựa chọn giao diện, menu và thiết lập trang web hiện có."
+
+#: admin:feature.themes.blueprint_import.apply_button
+msgid "Apply Demo Blueprint"
+msgstr "Áp dụng Demo Blueprint"
+
+#: admin:feature.themes.blueprint_import.applied_summary
+msgid "Applied demo blueprint ({{entries}} entries, {{media}} media, {{menus}} menus)."
+msgstr "Đã áp dụng demo blueprint ({{entries}} nội dung, {{media}} tệp phương tiện, {{menus}} menu)."
+
+#: admin:feature.themes.blueprint_import.view_live_site
+msgid "View Live Site"
+msgstr "Xem trang công khai"
+
+#: admin:feature.themes.themespanel.manage_or_import_blueprint
+msgid "Manage themes or import a demo blueprint"
+msgstr "Quản lý giao diện hoặc nhập demo blueprint"
+
+#: admin:feature.themes.blueprint_import.terms
+msgid "Terms"
+msgstr "Thuật ngữ"
+
+msgid "Could not duplicate the pattern."
+msgstr "Không thể nhân bản pattern."
+
+msgid "Active-theme template roles and site template overrides. Manage reusable content blocks in Patterns."
+msgstr "Các vai trò mẫu của giao diện hiện tại và mẫu ghi đè của trang. Quản lý các khối nội dung tái sử dụng tại mục Patterns."
+
+msgid "Open Patterns Hub"
+msgstr "Mở trung tâm Patterns"
+
+msgid "Search templates and overrides…"
+msgstr "Tìm mẫu và bản ghi đè…"
+
+msgid "Reset search"
+msgstr "Đặt lại tìm kiếm"
+
+msgid "No theme templates match your search."
+msgstr "Không có mẫu giao diện nào khớp với tìm kiếm của bạn."
+
+msgid "No site template overrides match your search."
+msgstr "Không có mẫu ghi đè nào khớp với tìm kiếm của bạn."
+
+msgid "Content / HTML"
+msgstr "Nội dung / HTML"
+
+msgid "Builder JSON"
+msgstr "JSON trình dựng"
+
+msgid "Live Preview"
+msgstr "Xem trước trực tiếp"
+
+msgid "Pattern Content"
+msgstr "Nội dung Pattern"
+
+msgid "Start from Theme pattern"
+msgstr "Bắt đầu từ mẫu giao diện"
+
+msgid "Start from Theme pattern…"
+msgstr "Bắt đầu từ mẫu giao diện…"
+
+msgid "Pattern editor views"
+msgstr "Chế độ trình sửa Pattern"
+
+msgid "Unfiltered HTML is currently restricted (policy or Recovery Safe Mode). Raw <script>, <style>, or inline event handlers will be sanitized on save."
+msgstr "HTML không lọc hiện đang bị hạn chế (do chính sách hoặc Chế độ an toàn phục hồi). Thẻ <script>, <style> hoặc trình xử lý sự kiện nội tuyến sẽ bị làm sạch khi lưu."
+
+msgid "Multi-block layout ({{count}} blocks)"
+msgstr "Bố cục nhiều khối ({{count}} khối)"
+
+msgid "This pattern uses nested blocks. Edit it in Visual Studio or modify its Builder JSON directly."
+msgstr "Pattern này sử dụng các khối lồng nhau. Hãy chỉnh sửa trong Visual Studio hoặc sửa trực tiếp JSON trình dựng."
+
+msgid "Open in Visual Studio"
+msgstr "Mở trong Visual Studio"
+
+msgid "Edit Builder JSON"
+msgstr "Sửa JSON trình dựng"
+
+msgid "Inline content block type"
+msgstr "Loại khối nội dung nội tuyến"
+
+msgid "HTML code (core/html)"
+msgstr "Mã HTML (core/html)"
+
+msgid "Rich text / safe HTML (core/text)"
+msgstr "Văn bản định dạng / HTML an toàn (core/text)"
+
+msgid "Editing single block:"
+msgstr "Đang sửa khối đơn:"
+
+msgid "Pattern HTML or text content"
+msgstr "Nội dung HTML hoặc văn bản của pattern"
+
+msgid "Enter HTML markup or text content for this pattern…"
+msgstr "Nhập mã HTML hoặc nội dung văn bản cho pattern này…"
+
+msgid "Invalid Builder JSON"
+msgstr "JSON trình dựng không hợp lệ"
+
+msgid "Valid BuilderDocument v1"
+msgstr "BuilderDocument v1 hợp lệ"
+
+msgid "Format JSON"
+msgstr "Định dạng JSON"
+
+msgid "Builder document JSON"
+msgstr "JSON tài liệu trình dựng"
+
+msgid "Status & Actions"
+msgstr "Trạng thái & Thao tác"
+
+msgid "Create this pattern to unlock live preview and referencing tracking."
+msgstr "Tạo pattern này để mở khóa xem trước trực tiếp và theo dõi nơi tham chiếu."
+
+msgid "Create pattern"
+msgstr "Tạo pattern"
+
+msgid "Create & open in Visual Studio"
+msgstr "Tạo & mở trong Visual Studio"
+
+msgid "Shortcut: Ctrl/Cmd+S"
+msgstr "Phím tắt: Ctrl/Cmd+S"
+
+msgid "Duplicate pattern"
+msgstr "Nhân bản pattern"
+
+msgid "Referenced by"
+msgstr "Được tham chiếu bởi"
+
+msgid "Not referenced in any content yet. Insert it via the Reusable Pattern block in Visual Studio."
+msgstr "Chưa được tham chiếu trong nội dung nào. Chèn pattern qua khối Reusable Pattern trong Visual Studio."
+
+msgid "Showing first {{shown}} of {{total}} entries."
+msgstr "Đang hiển thị {{shown}} mục đầu tiên trên tổng số {{total}} mục."
+
+msgid "Invalid pattern ID."
+msgstr "ID pattern không hợp lệ."
+
+msgid "Replace the current starter content with this theme pattern?"
+msgstr "Thay thế nội dung khởi tạo hiện tại bằng mẫu giao diện này?"
+
+msgid "Loaded “{{title}}” as starter layout."
+msgstr "Đã tải “{{title}}” làm bố cục khởi tạo."
+
+msgid "Could not load theme pattern."
+msgstr "Không thể tải mẫu giao diện."
+
+msgid "A title (1–200 characters) is required."
+msgstr "Cần nhập tiêu đề (1–200 ký tự)."
+
+msgid "A valid slug (lowercase letters, digits and hyphens, starting with a letter) is required."
+msgstr "Cần nhập slug hợp lệ (chữ thường, chữ số và dấu gạch ngang, bắt đầu bằng chữ cái)."
+
+msgid "A pattern with this slug already exists. Choose another Private slug below."
+msgstr "Đã tồn tại pattern với slug này. Hãy chọn một Slug riêng khác bên dưới."
+
+msgid "Pattern saved. Its layout will be updated everywhere it is referenced."
+msgstr "Đã lưu pattern. Bố cục của pattern sẽ được cập nhật ở mọi nơi đang tham chiếu."
+
+msgid "The pattern changed in another session (412). Your input is retained; reload the latest version before saving again."
+msgstr "Pattern đã thay đổi ở phiên khác (412). Dữ liệu bạn nhập vẫn được giữ; hãy tải lại phiên bản mới nhất trước khi lưu lại."
+
+msgid "Discard unsaved changes to this pattern?"
+msgstr "Bỏ các thay đổi chưa lưu của pattern này?"
+
+msgid "Duplicate the last saved version of this pattern and open the copy? Unsaved local edits will be discarded."
+msgstr "Nhân bản phiên bản đã lưu gần nhất của pattern này và mở bản sao? Các thay đổi cục bộ chưa lưu sẽ bị bỏ."
+
+msgid "Discard unsaved edits and permanently delete pattern “{{value1}}” (#{{value2}})? This cannot be undone."
+msgstr "Bỏ các chỉnh sửa chưa lưu và xóa vĩnh viễn pattern “{{value1}}” (#{{value2}})? Thao tác này không thể hoàn tác."
+
+msgid "Edit pattern: {{title}}"
+msgstr "Sửa pattern: {{title}}"
+
+msgid "Discard unsaved edits and reload the latest pattern?"
+msgstr "Bỏ các chỉnh sửa chưa lưu và tải lại pattern mới nhất?"
+
+msgid "Reload latest"
+msgstr "Tải lại bản mới nhất"
+
+msgid "No public URL; shared via Pattern block."
+msgstr "Không có URL công khai; được chia sẻ qua khối Pattern."
+
+msgid "Search patterns"
+msgstr "Tìm kiếm pattern"
+
+msgid "Search title, slug, or #id…"
+msgstr "Tìm tiêu đề, slug hoặc #id…"
+
+msgid "Filter by usage"
+msgstr "Lọc theo mức sử dụng"
+
+msgid "All usage"
+msgstr "Tất cả trạng thái dùng"
+
+msgid "Unused"
+msgstr "Chưa dùng"
+
+msgid "Sort patterns"
+msgstr "Sắp xếp pattern"
+
+msgid "Newest first"
+msgstr "Mới nhất trước"
+
+msgid "Title A–Z"
+msgstr "Tiêu đề A–Z"
+
+msgid "Most referenced"
+msgstr "Tham chiếu nhiều nhất"
+
+msgid "Visual Studio"
+msgstr "Visual Studio"
+
+msgid "Reset filters"
+msgstr "Đặt lại bộ lọc"
+
+msgid "No patterns match your current search or filter."
+msgstr "Không có pattern nào khớp với tìm kiếm hoặc bộ lọc hiện tại."
+
+msgid "Could not render live preview."
+msgstr "Không thể kết xuất xem trước trực tiếp."
+
+msgid "Refresh preview"
+msgstr "Làm mới xem trước"
+
+msgid "Fix the Builder JSON syntax or schema errors before previewing."
+msgstr "Sửa lỗi cú pháp hoặc lược đồ JSON trình dựng trước khi xem trước."
+
+msgid "Pattern live preview"
+msgstr "Xem trước trực tiếp pattern"
+
+msgid "Rendering live preview…"
+msgstr "Đang kết xuất xem trước trực tiếp…"
+
+msgid "Live preview updates automatically as you edit."
+msgstr "Xem trước trực tiếp tự động cập nhật khi bạn chỉnh sửa."
+
+msgid "Duplicated “{{title}}”."
+msgstr "Đã nhân bản “{{title}}”."
+
+msgid "Deleted pattern “{{title}}”."
+msgstr "Đã xóa pattern “{{title}}”."
+
+msgid "Read-only patterns bundled with the active theme. Save an editable copy to My Patterns."
+msgstr "Các mẫu chỉ đọc đi kèm giao diện đang kích hoạt. Lưu một bản sao có thể chỉnh sửa vào Pattern của tôi."
+
+msgid "This theme pattern contains page-only blocks and cannot be saved as a Pattern."
+msgstr "Mẫu giao diện này chứa khối chỉ dành cho trang nên không thể lưu thành Pattern."
+
+msgid "Could not save theme pattern copy."
+msgstr "Không thể lưu bản sao mẫu giao diện."
+
+msgid "Search theme patterns"
+msgstr "Tìm mẫu từ giao diện"
+
+msgid "Search theme patterns…"
+msgstr "Tìm mẫu từ giao diện…"
+
+msgid "Filter theme pattern category"
+msgstr "Lọc danh mục mẫu giao diện"
+
+msgid "Loading theme patterns…"
+msgstr "Đang tải mẫu từ giao diện…"
+
+msgid "Save copy to My Patterns"
+msgstr "Lưu bản sao vào Pattern của tôi"
+
+msgid "No theme patterns match your filter."
+msgstr "Không có mẫu giao diện nào khớp với bộ lọc."
+
+msgid "The active theme does not declare any patterns."
+msgstr "Giao diện đang kích hoạt chưa khai báo mẫu nào."
+
+msgid "Loading theme pattern structure…"
+msgstr "Đang tải cấu trúc mẫu giao diện…"
+
+msgid "Included blocks ({{count}})"
+msgstr "Các khối đi kèm ({{count}})"
+
+msgid "Inspect Builder JSON"
+msgstr "Xem JSON trình dựng"
+
+msgid "Pattern nesting exceeds the maximum depth of {{max}} levels."
+msgstr "Mức lồng pattern vượt quá giới hạn tối đa {{max}} cấp."
+
+msgid "Each block entry in “blocks” must be an object."
+msgstr "Mỗi phần tử khối trong “blocks” phải là một đối tượng."
+
+msgid "Every block requires a lowercase alphanumeric/hyphen “id” (1–64 chars)."
+msgstr "Mỗi khối bắt buộc có “id” gồm chữ thường, chữ số hoặc gạch ngang (1–64 ký tự)."
+
+msgid "Duplicate block id “{{id}}”."
+msgstr "Trùng mã khối “{{id}}”."
+
+msgid "Block “{{id}}” has an invalid “block_id” (expected namespace/name)."
+msgstr "Khối “{{id}}” có “block_id” không hợp lệ (cần dạng namespace/name)."
+
+msgid "Patterns cannot contain core/pattern-ref or core/list blocks."
+msgstr "Pattern không thể chứa khối core/pattern-ref hoặc core/list."
+
+msgid "Block “{{id}}” props must be an object."
+msgstr "Thuộc tính props của khối “{{id}}” phải là một đối tượng."
+
+msgid "Block “{{id}}” meta must be an object."
+msgstr "Dữ liệu meta của khối “{{id}}” phải là một đối tượng."
+
+msgid "Block “{{id}}” children must be an array."
+msgstr "Trường children của khối “{{id}}” phải là một mảng."
+
+msgid "Unknown block “{{id}}”."
+msgstr "Khối không xác định “{{id}}”."
+
+msgid "Block “{{id}}” is not allowed inside a Pattern."
+msgstr "Khối “{{id}}” không được phép dùng bên trong Pattern."
+
+msgid "Block “{{id}}” cannot be placed at the root of a Pattern."
+msgstr "Khối “{{id}}” không thể đặt ở cấp gốc của Pattern."
+
+msgid "Block “{{id}}” cannot be nested inside its parent container."
+msgstr "Khối “{{id}}” không thể lồng bên trong vùng chứa cha của nó."
+
+msgid "Syntax error"
+msgstr "Lỗi cú pháp"
+
+msgid "Invalid JSON: {{message}}"
+msgstr "JSON không hợp lệ: {{message}}"
+
+msgid "Builder JSON must be an object with schema_version: 1 and a blocks array."
+msgstr "JSON trình dựng phải là một đối tượng có schema_version: 1 và mảng blocks."
+
+msgid "Pattern document exceeds the maximum allowed node or byte limit."
+msgstr "Tài liệu pattern vượt quá giới hạn số nút hoặc dung lượng byte cho phép."
+
+msgid "Pattern #{{id}} · v{{version}}"
+msgstr "Pattern #{{id}} · v{{version}}"
+
+msgid "Admin table columns"
+msgstr "Các cột bảng quản trị"
+
+msgid "Visual Builder"
+msgstr "Trình dựng trực quan"
+
+msgid "Public entries"
+msgstr "Mục công khai"
+
+msgid "Enable archive"
+msgstr "Bật trang lưu trữ"
+
+msgid "Hierarchical parent-child tree"
+msgstr "Cây phân cấp cha-con"
+
+msgid "Publish immediately"
+msgstr "Xuất bản ngay"
+
+msgid "Public content"
+msgstr "Nội dung công khai"
+
+msgid "Content Models / Content types"
+msgstr "Mô hình nội dung / Loại nội dung"
+
+msgid "Attach field group"
+msgstr "Gắn nhóm trường"
+
+msgid "Patterns and internal sections do not support taxonomies."
+msgstr "Mẫu bố cục và phân vùng nội bộ không hỗ trợ phân loại."
+
+msgid "Field group"
+msgstr "Nhóm trường"
+
+msgid "Plugin action"
+msgstr "Hành động plugin"
+
+msgid "Plugin metabox"
+msgstr "Hộp siêu dữ liệu plugin"
+
+msgid "Core"
+msgstr "Lõi"
+
+msgid "The editor layout changed on the server ({{value1}}). Your unsaved changes are retained; reload the latest layout before saving."
+msgstr "Bố cục trình soạn thảo đã thay đổi trên máy chủ ({{value1}}). Thay đổi chưa lưu của bạn vẫn được giữ lại; hãy tải lại bố cục mới nhất trước khi lưu."
+
+msgid "Moved field {{value1}} from \"{{value2}}\" to \"{{value3}}\"."
+msgstr "Đã chuyển trường {{value1}} từ \"{{value2}}\" sang \"{{value3}}\"."
+
+msgid "Reload latest layout"
+msgstr "Tải lại bố cục mới nhất"
+
+msgid "No panels assigned"
+msgstr "Chưa gán bảng nào"
+
+msgid "Live editor layout preview"
+msgstr "Xem trước bố cục trình soạn thảo"
+
+msgid "2-column editor structure reflecting panel visibility and order"
+msgstr "Cấu trúc trình soạn thảo 2 cột phản ánh hiển thị và thứ tự bảng"
+
+msgid "New subgroup title"
+msgstr "Tiêu đề nhóm con mới"
+
+msgid "Rename subgroup"
+msgstr "Đổi tên nhóm con"
+
+msgid "Rename"
+msgstr "Đổi tên"
+
+msgid "Move subgroup {{value1}} up"
+msgstr "Di chuyển nhóm con {{value1}} lên"
+
+msgid "Move subgroup {{value1}} down"
+msgstr "Di chuyển nhóm con {{value1}} xuống"
+
+msgid "Saved {{value1}} configuration."
+msgstr "Đã lưu cấu hình {{value1}}."
+
+msgid "Discard unsaved changes and reload from server?"
+msgstr "Hủy các thay đổi chưa lưu và tải lại từ máy chủ?"
+
+msgid "Remove rule"
+msgstr "Xóa điều kiện"
+
+msgid "Show this field conditionally"
+msgstr "Hiển thị trường này có điều kiện"
+
+msgid "Matches when any group passes (all rules inside a group must match)."
+msgstr "Khớp khi bất kỳ nhóm nào đạt (tất cả điều kiện trong một nhóm phải khớp)."
+
+msgid "Discard all unsaved changes to this field group?"
+msgstr "Hủy toàn bộ thay đổi chưa lưu đối với nhóm trường này?"
+
+msgid "Unsaved changes discarded."
+msgstr "Đã hủy các thay đổi chưa lưu."
+
+msgid "Content Models / Field groups"
+msgstr "Mô hình nội dung / Nhóm trường"
+
+msgid "Expand all"
+msgstr "Mở rộng tất cả"
+
+msgid "Collapse all"
+msgstr "Thu gọn tất cả"
+
+msgid "Field jump outline"
+msgstr "Mục lục nhảy nhanh trường"
+
+msgid "Duplicated field {{value1}}."
+msgstr "Đã nhân bản trường {{value1}}."
+
+msgid "{{count}}/64 fields"
+msgstr "{{count}}/64 trường"
+
+msgid "Target content types"
+msgstr "Loại nội dung đích"
+
+msgid "All content types (*)"
+msgstr "Tất cả loại nội dung (*)"
+
+msgid "— Select taxonomy —"
+msgstr "— Chọn phân loại —"
+
+msgid "unavailable"
+msgstr "không khả dụng"
+
+msgid "Navigation menus"
+msgstr "Menu điều hướng"
+
+msgid "Theme menu slots"
+msgstr "Vị trí menu của giao diện"
+
+msgid "Contact forms"
+msgstr "Biểu mẫu liên hệ"
+
+msgid "Context fields"
+msgstr "Trường ngữ cảnh"
+
+msgid "Duplicated sub-field {{value1}}."
+msgstr "Đã nhân bản trường con {{value1}}."
+
+msgid "Field label is required."
+msgstr "Cần nhập nhãn trường."
+
+msgid "Field key must be lowercase snake_case starting with a letter."
+msgstr "Khóa trường phải viết thường dạng snake_case bắt đầu bằng chữ cái."
+
+msgid "Duplicate field key \"{{value1}}\"."
+msgstr "Khóa trường bị trùng \"{{value1}}\"."
+
+msgid "Add at least one choice or select a dynamic options source."
+msgstr "Hãy thêm ít nhất một lựa chọn hoặc chọn nguồn tùy chọn động."
+
+msgid "Select at least one target content type."
+msgstr "Hãy chọn ít nhất một loại nội dung đích."
+
+msgid "Select a target taxonomy."
+msgstr "Hãy chọn một phân loại đích."
+
+msgid "Add at least one nested sub-field."
+msgstr "Hãy thêm ít nhất một trường con lồng nhau."
+
+msgid "Minimum value cannot exceed maximum value."
+msgstr "Giá trị tối thiểu không được vượt quá giá trị tối đa."
+
+msgid "Minimum length cannot exceed maximum length."
+msgstr "Độ dài tối thiểu không được vượt quá độ dài tối đa."
+
+msgid "Minimum items cannot exceed maximum items."
+msgstr "Số mục tối thiểu không được vượt quá số mục tối đa."
+
+msgid "CSS custom variable must start with -- and use letters, digits, hyphens, or underscores."
+msgstr "Biến CSS tùy chỉnh phải bắt đầu bằng -- và chỉ dùng chữ cái, chữ số, dấu gạch ngang hoặc gạch dưới."
+
+msgid "Discard all unsaved changes on this options page?"
+msgstr "Hủy toàn bộ thay đổi chưa lưu trên trang tùy chọn này?"
+
+msgid "Content Models / Options pages"
+msgstr "Mô hình nội dung / Trang tùy chọn"
+
+msgid "Search options pages"
+msgstr "Tìm trang tùy chọn"
+
+msgid "Search options pages…"
+msgstr "Tìm trang tùy chọn…"
+
+msgid "Filter by parent menu"
+msgstr "Lọc theo menu cha"
+
+msgid "All menus"
+msgstr "Tất cả menu"
+
+msgid "No options pages match the current filter."
+msgstr "Không có trang tùy chọn nào khớp bộ lọc hiện tại."
+
+msgid "Content Models / Taxonomies"
+msgstr "Mô hình nội dung / Phân loại"
+
+msgid "Create grouping types, manage terms and configure applicable content types."
+msgstr "Tạo loại phân nhóm, quản lý mục phân loại và cấu hình loại nội dung áp dụng."
+
+msgid "Search taxonomies"
+msgstr "Tìm phân loại"
+
+msgid "Search taxonomies…"
+msgstr "Tìm phân loại…"
+
+msgid "Built-in & Provider"
+msgstr "Mặc định & Tiện ích"
+
+msgid "No taxonomies match the current filter."
+msgstr "Không có phân loại nào khớp bộ lọc hiện tại."
+
+msgid "Manage terms"
+msgstr "Quản lý mục phân loại"
+
+msgid "Manage CPT overrides"
+msgstr "Quản lý ghi đè theo loại nội dung"
+
+msgid "Provider inactive"
+msgstr "Nhà cung cấp đang tắt"
+
+msgid "Top-level"
+msgstr "Cấp cao nhất"
+
+msgid "Could not load plugin scheduled cron status."
+msgstr "Không thể tải trạng thái tác vụ định kỳ của plugin."
+
+msgid "Could not load plugin background jobs."
+msgstr "Không thể tải danh sách tác vụ nền của plugin."
+
+msgid "No activity matches the active filters."
+msgstr "Không có hoạt động nào khớp bộ lọc hiện tại."
+
+msgid "Utilities navigation"
+msgstr "Điều hướng tiện ích"
+
+msgid "Encryption passphrase must be between 16 and 128 characters."
+msgstr "Cụm mật khẩu mã hóa phải dài từ 16 đến 128 ký tự."
+
+msgid "No backup packages created yet."
+msgstr "Chưa có gói sao lưu nào được tạo."
+
+msgid "No quarantine directories or orphaned secrets are eligible for purge (items require a 7-day grace period)."
+msgstr "Chưa có thư mục cách ly hoặc bí mật mồ côi nào đủ điều kiện dọn vĩnh viễn (cần thời gian chờ 7 ngày)."
+
+msgid "Select a server backup and enter its decryption passphrase to enable restore."
+msgstr "Chọn bản sao lưu trên máy chủ và nhập cụm mật khẩu giải mã để bật khôi phục."
+
+msgid "Choose an .odbackup.age file and enter its decryption passphrase to enable restore."
+msgstr "Chọn tệp .odbackup.age và nhập cụm mật khẩu giải mã để bật khôi phục."
+
+msgid "Enter the decryption passphrase to enable restore."
+msgstr "Nhập cụm mật khẩu giải mã để bật khôi phục."
+
+msgid "Scheduled cron"
+msgstr "Tác vụ định kỳ"
+
+msgid "Plugin page"
+msgstr "Trang plugin"
+
+msgid "Could not load plugin jobs and cron status."
+msgstr "Không thể tải trạng thái tác vụ nền và lịch định kỳ của plugin."
+
+msgid "Scheduled cron & background jobs"
+msgstr "Lịch định kỳ & tác vụ nền"
+
+msgid "Read-only view of declared cron schedules and queued background jobs."
+msgstr "Chế độ chỉ đọc các lịch định kỳ đã khai báo và tác vụ nền đang chờ."
+
+msgid "Filter jobs by status"
+msgstr "Lọc tác vụ theo trạng thái"
+
+msgid "Loading cron and job status…"
+msgstr "Đang tải trạng thái lịch định kỳ và tác vụ…"
+
+msgid "No scheduled cron jobs declared for this plugin."
+msgstr "Plugin này chưa khai báo lịch định kỳ nào."
+
+msgid "Job ID"
+msgstr "Mã tác vụ"
+
+msgid "Schedule"
+msgstr "Lịch chạy"
+
+msgid "Last run"
+msgstr "Chạy gần nhất"
+
+msgid "Next run"
+msgstr "Chạy tiếp theo"
+
+msgid "Background jobs"
+msgstr "Tác vụ nền"
+
+msgid "No background jobs recorded for this plugin."
+msgstr "Chưa ghi nhận tác vụ nền nào cho plugin này."
+
+msgid "Job"
+msgstr "Tác vụ"
+
+msgid "Attempts"
+msgstr "Số lần thử"
+
+msgid "Available"
+msgstr "Khả dụng"
+
+msgid "Created plugin {{id}}."
+msgstr "Đã tạo plugin {{id}}."
+
+msgid "Filter logs by level"
+msgstr "Lọc nhật ký theo mức độ"
+
+msgid "All levels"
+msgstr "Tất cả mức độ"
+
+msgid "No log entries match the selected level."
+msgstr "Không có mục nhật ký nào khớp mức độ đã chọn."
+
+msgid "No plugins installed"
+msgstr "Chưa cài plugin nào"
+
+msgid "View logs"
+msgstr "Xem nhật ký"
+
+msgid "This plugin has no configurable settings."
+msgstr "Plugin này không có tùy chọn cấu hình."
+
+msgid "You have unsaved plugin settings changes. Discard them and switch plugin?"
+msgstr "Bạn có thay đổi cài đặt plugin chưa lưu. Hủy thay đổi và chuyển plugin?"
+
+msgid "Uninstalled plugin {{name}}."
+msgstr "Đã gỡ cài đặt plugin {{name}}."
+
+msgid "Developer tools"
+msgstr "Công cụ phát triển"
+
+msgid "Logs & Jobs"
+msgstr "Nhật ký & Tác vụ"
+
+msgid "Also permanently delete this plugin's isolated SQLite database"
+msgstr "Đồng thời xóa vĩnh viễn cơ sở dữ liệu SQLite riêng của plugin này"
+
+msgid "View installed themes"
+msgstr "Xem giao diện đã cài"
+
+msgid "Activate a theme to configure theme options and functions."
+msgstr "Kích hoạt một giao diện để cấu hình tùy chọn và hàm giao diện."
+
+msgid "Loading theme settings…"
+msgstr "Đang tải cài đặt giao diện…"
+
+msgid "The active theme does not declare theme options or functions."
+msgstr "Giao diện đang kích hoạt không khai báo tùy chọn hoặc hàm nào."
+
+msgid "Theme options changed in another tab (412). Your unsaved changes are retained. Reload to review the latest values before retrying."
+msgstr "Tùy chọn giao diện đã thay đổi ở tab khác (412). Các thay đổi chưa lưu của bạn vẫn được giữ lại. Hãy tải lại để kiểm tra giá trị mới nhất trước khi thử lại."
+
+msgid "Configure declared theme options for the active theme."
+msgstr "Cấu hình các tùy chọn đã khai báo cho giao diện đang kích hoạt."
+
+msgid "Customize in Visual Studio"
+msgstr "Tùy chỉnh trong Visual Studio"
+
+msgid "Theme Code"
+msgstr "Mã nguồn giao diện"
+
+msgid "Also permanently delete theme folder from disk"
+msgstr "Đồng thời xóa vĩnh viễn thư mục giao diện khỏi ổ đĩa"
+
+msgid "Warning: permanently removes the theme folder and all edited template/asset files on disk. This cannot be undone."
+msgstr "Cảnh báo: xóa vĩnh viễn thư mục giao diện và toàn bộ tệp mẫu/tài nguyên đã chỉnh sửa trên ổ đĩa. Thao tác này không thể hoàn tác."
+
+msgid "Only the database revision is removed; files on disk and site content remain preserved."
+msgstr "Chỉ xóa bản ghi trong cơ sở dữ liệu; tệp trên ổ đĩa và nội dung trang vẫn được giữ nguyên."
+
+msgid "Preview and import sample pages, menus, media, and settings bundled with the active theme."
+msgstr "Xem trước và nhập trang mẫu, menu, phương tiện và cài đặt đi kèm giao diện đang kích hoạt."
+
+msgid "Activate a theme to run selective sample data import."
+msgstr "Kích hoạt một giao diện để chạy nhập dữ liệu mẫu chọn lọc."
+
+msgid "Theme options & functions"
+msgstr "Tùy chọn & hàm giao diện"
+
+msgid "Sample & blueprint import"
+msgstr "Nhập dữ liệu mẫu & blueprint"
+
+msgid "Themes workspace sections"
+msgstr "Các mục quản lý giao diện"
+
+msgid "Two-factor authentication cannot be disabled because your site security policy requires it for your role."
+msgstr "Không thể tắt xác thực hai lớp vì chính sách bảo mật trang web yêu cầu cho vai trò của bạn."
+
+msgid "Copied!"
+msgstr "Đã sao chép!"
+
+msgid "Discard unsaved changes to this account?"
+msgstr "Hủy các thay đổi chưa lưu cho tài khoản này?"
+
+msgid "More actions for {{username}}"
+msgstr "Thao tác khác cho {{username}}"
+
+msgid "Account actions"
+msgstr "Thao tác tài khoản"
+
+msgid "Discard unsaved account details?"
+msgstr "Hủy thông tin tài khoản chưa lưu?"
+
+msgid "2FA status"
+msgstr "Trạng thái 2FA"
+
+msgid "All 2FA statuses"
+msgstr "Tất cả trạng thái 2FA"
+
+msgid "Default order"
+msgstr "Thứ tự mặc định"
+
+msgid "Username (A–Z)"
+msgstr "Tên đăng nhập (A–Z)"
+
+msgid "No accounts match the active filters."
+msgstr "Không có tài khoản nào khớp bộ lọc hiện tại."
+
+msgid "Filter by taxonomy"
+msgstr "Lọc theo phân loại"
+
+msgid "Show Taxonomy Filter Bar"
+msgstr "Hiện thanh lọc phân loại"
+
+msgid "Leave blank to detect automatically from the current archive or taxonomy route."
+msgstr "Để trống để tự động nhận diện theo trang lưu trữ hoặc phân loại hiện tại."
+
+msgid "All Filter Label"
+msgstr "Nhãn nút Tất cả"
+
+msgid "All Filter URL"
+msgstr "URL nút Tất cả"
+
+msgid "/treatments"
+msgstr "/treatments"
+
+msgid "Hide Empty Terms"
+msgstr "Ẩn mục trống"
+
+msgid "Default Select Placeholder"
+msgstr "Placeholder mặc định cho Select"
+
+msgid "Days Unit Label"
+msgstr "Nhãn đơn vị Ngày"
+
+msgid "Hours Unit Label"
+msgstr "Nhãn đơn vị Giờ"
+
+msgid "Minutes Unit Label"
+msgstr "Nhãn đơn vị Phút"
+
+msgid "Seconds Unit Label"
+msgstr "Nhãn đơn vị Giây"
+
+msgid "Badge Tone"
+msgstr "Màu sắc nhãn"
+
+msgid "Danger"
+msgstr "Nguy hiểm"
+
+msgid "Badge Tone Value Map"
+msgstr "Ánh xạ màu nhãn theo giá trị"
+
+msgid "Optional comma- or newline-separated rules (`value:tone`, tones: neutral, primary, contrast, success, warning, danger)."
+msgstr "Quy tắc tùy chọn cách nhau bằng dấu phẩy hoặc xuống dòng (`giá_trị:màu`, hỗ trợ: neutral, primary, contrast, success, warning, danger)."
+
+msgid "V:success, GF:warning, Spicy:danger"
+msgstr "V:success, GF:warning, Spicy:danger"
+
+msgid "Value Prefix"
+msgstr "Tiền tố giá trị"
+
+msgid "Value Suffix"
+msgstr "Hậu tố giá trị"
+
+msgid "Empty Fallback Text"
+msgstr "Văn bản thay thế khi trống"
+
+msgctxt "shell.contact"
+msgid "Contact forms"
+msgstr "Biểu mẫu liên hệ"
+
+msgctxt "shell.contact"
+msgid "Contact inbox"
+msgstr "Hộp thư liên hệ"
+
+msgid "(Untitled)"
+msgstr "(Chưa đặt tiêu đề)"
+
+msgid "+ New {{label}}"
+msgstr "+ Tạo {{label}}"
+
+msgid "Account menu"
+msgstr "Menu tài khoản"
+
+msgid "Active unsaved changes"
+msgstr "Thay đổi chưa lưu"
+
+msgid "Activity notifications ({{count}} unread)"
+msgstr "Thông báo hoạt động ({{count}} chưa đọc)"
+
+msgid "Administrator access"
+msgstr "Quyền quản trị viên"
+
+msgid "Capture an idea right away as a private draft."
+msgstr "Lưu nhanh ý tưởng thành bản nháp riêng tư."
+
+msgid "Configure form fields, slug, and reply-to address."
+msgstr "Cấu hình các trường biểu mẫu, slug và địa chỉ trả lời."
+
+msgid "Connect via the Model Context Protocol endpoint (/mcp)."
+msgstr "Kết nối qua điểm cuối Model Context Protocol (/mcp)."
+
+msgid "Continue editing"
+msgstr "Tiếp tục chỉnh sửa"
+
+msgid "Could not save quick draft."
+msgstr "Không thể lưu bản nháp nhanh."
+
+msgid "Create & edit content"
+msgstr "Tạo & sửa nội dung"
+
+msgid "Create and edit server-side folder plugins and plugin.js."
+msgstr "Tạo và chỉnh sửa plugin thư mục phía máy chủ và plugin.js."
+
+msgid "Create and edit theme templates, assets, and server-side functions.js."
+msgstr "Tạo và chỉnh sửa template giao diện, tài nguyên và functions.js phía máy chủ."
+
+msgid "Create and update draft posts, pages, custom entries, and terms."
+msgstr "Tạo và cập nhật bản nháp bài viết, trang, nội dung tùy chỉnh và mục phân loại."
+
+msgid "Create or update content types, field groups, and taxonomies."
+msgstr "Tạo hoặc cập nhật loại nội dung, nhóm trường và phân loại."
+
+msgid "Custom permission scope."
+msgstr "Phạm vi quyền tùy chỉnh."
+
+msgid "Discard unsaved changes in {{label}}?"
+msgstr "Hủy các thay đổi chưa lưu trong {{label}}?"
+
+msgid "Discard unsaved form or Google Sheets changes?"
+msgstr "Hủy các thay đổi chưa lưu của biểu mẫu hoặc Google Sheets?"
+
+msgid "Draft title…"
+msgstr "Tiêu đề bản nháp…"
+
+msgid "Drop JPEG, PNG, WebP, or MP4 files to upload."
+msgstr "Thả tệp JPEG, PNG, WebP hoặc MP4 vào đây để tải lên."
+
+msgid "Edit Studio layouts"
+msgstr "Sửa bố cục Studio"
+
+msgid "Edit content models"
+msgstr "Sửa mô hình nội dung"
+
+msgid "Edit design tokens"
+msgstr "Sửa token thiết kế"
+
+msgid "Edit plugin code"
+msgstr "Sửa mã nguồn plugin"
+
+msgid "Edit theme code"
+msgstr "Sửa mã nguồn giao diện"
+
+msgid "Entry SEO"
+msgstr "SEO nội dung"
+
+msgid "Entry content"
+msgstr "Nội dung mục"
+
+msgid "Finalized"
+msgstr "Đã hoàn tất"
+
+msgid "Form fields & settings"
+msgstr "Trường biểu mẫu & cài đặt"
+
+msgid "Full administrative control across site content and configuration."
+msgstr "Toàn quyền quản trị đối với nội dung và cấu hình trang web."
+
+msgid "Google Sheets sync (optional)"
+msgstr "Đồng bộ Google Sheets (tùy chọn)"
+
+msgid "Hide advanced options"
+msgstr "Ẩn tùy chọn nâng cao"
+
+msgid "Jump to controls"
+msgstr "Chuyển đến vùng nhập"
+
+msgid "Jump to page, content type, or setting…"
+msgstr "Chuyển nhanh đến trang, loại nội dung hoặc cài đặt…"
+
+msgid "Jump to"
+msgstr "Đi tới"
+
+msgid "Latest modified posts, pages, and custom content entries."
+msgstr "Bài viết, trang và nội dung tùy chỉnh được sửa gần đây nhất."
+
+msgid "Mark read"
+msgstr "Đánh dấu đã đọc"
+
+msgid "Mark spam"
+msgstr "Đánh dấu thư rác"
+
+msgid "Mark unread"
+msgstr "Đánh dấu chưa đọc"
+
+msgid "Marked for deletion"
+msgstr "Đã đánh dấu xóa"
+
+msgid "Message #{{id}}"
+msgstr "Tin nhắn #{{id}}"
+
+msgid "Modify Studio blocks, patterns, menus, and template overrides."
+msgstr "Chỉnh sửa khối Studio, mẫu, menu và ghi đè template."
+
+msgid "Moving to quarantine"
+msgstr "Đang chuyển vào cách ly"
+
+msgid "Navigation"
+msgstr "Điều hướng"
+
+msgid "No contact messages match the current filters."
+msgstr "Không có tin nhắn liên hệ nào khớp với bộ lọc hiện tại."
+
+msgid "No entries yet. Create a draft from Quick Draft or the actions above."
+msgstr "Chưa có mục nội dung nào. Hãy tạo bản nháp từ Nháp nhanh hoặc các nút phía trên."
+
+msgid "No matching admin pages found."
+msgstr "Không tìm thấy trang quản trị phù hợp."
+
+msgid "No media files match the current filters."
+msgstr "Không có tệp phương tiện nào khớp với bộ lọc hiện tại."
+
+msgid "No media files yet. Drag files here or upload your first image or video."
+msgstr "Chưa có tệp phương tiện nào. Kéo thả tệp vào đây hoặc tải lên hình ảnh/video đầu tiên."
+
+msgid "No media found. Upload a new file."
+msgstr "Không tìm thấy phương tiện nào. Hãy tải lên tệp mới."
+
+msgid "No media matches your search or filter."
+msgstr "Không có phương tiện nào khớp với tìm kiếm hoặc bộ lọc."
+
+msgid "Notes / Content"
+msgstr "Ghi chú / Nội dung"
+
+msgid "Open full editor"
+msgstr "Mở trình soạn thảo đầy đủ"
+
+msgid "Open original"
+msgstr "Mở tệp gốc"
+
+msgid "Optional draft notes or opening paragraph…"
+msgstr "Ghi chú nháp hoặc đoạn mở đầu tùy chọn…"
+
+msgid "Overview of site content, recent edits, and site activity."
+msgstr "Tổng quan nội dung trang web, chỉnh sửa gần đây và hoạt động hệ thống."
+
+msgid "Overview"
+msgstr "Tổng quan"
+
+msgid "Permanently delete contact message #{{id}}?"
+msgstr "Xóa vĩnh viễn tin nhắn liên hệ #{{id}}?"
+
+msgid "Publish content"
+msgstr "Xuất bản nội dung"
+
+msgid "Publish, schedule, unpublish, or trash entries."
+msgstr "Xuất bản, hẹn giờ, hủy xuất bản hoặc bỏ vào thùng rác."
+
+msgid "Quarantined"
+msgstr "Đã cách ly"
+
+msgid "Quick Draft"
+msgstr "Nháp nhanh"
+
+msgid "Quick jump results"
+msgstr "Kết quả chuyển nhanh"
+
+msgid "Quick jump"
+msgstr "Chuyển nhanh"
+
+msgid "Read content"
+msgstr "Đọc nội dung"
+
+msgid "Read posts, pages, custom entries, taxonomies, and media metadata."
+msgstr "Đọc bài viết, trang, nội dung tùy chỉnh, phân loại và siêu dữ liệu phương tiện."
+
+msgid "Read site info"
+msgstr "Xem thông tin trang"
+
+msgid "Recent drafts & edits"
+msgstr "Bản nháp & chỉnh sửa gần đây"
+
+msgid "Reload latest form"
+msgstr "Tải lại biểu mẫu mới nhất"
+
+msgid "Saved draft “{{title}}”."
+msgstr "Đã lưu bản nháp “{{title}}”."
+
+msgid "Search admin pages"
+msgstr "Tìm trang quản trị"
+
+msgid "Search media library"
+msgstr "Tìm trong thư viện phương tiện"
+
+msgid "Select JPEG/PNG/WebP images (≤ 8 MiB) or MP4 videos (≤ 100 MiB), or drag files into the library."
+msgstr "Chọn ảnh JPEG/PNG/WebP (≤ 8 MiB) hoặc video MP4 (≤ 100 MiB), hoặc kéo thả tệp vào thư viện."
+
+msgid "Sheets: {{state}}"
+msgstr "Sheets: {{state}}"
+
+msgid "Showing {{start}}–{{end}} / {{total}} · Page {{page}} / {{pages}}"
+msgstr "Đang hiển thị {{start}}–{{end}} / {{total}} · Trang {{page}} / {{pages}}"
+
+msgid "Site option"
+msgstr "Tùy chọn trang"
+
+msgid "Taxonomy term"
+msgstr "Mục phân loại"
+
+msgid "Theme option"
+msgstr "Tùy chọn giao diện"
+
+msgid "Unsaved editor drafts stay safely in memory if your session expires (401)."
+msgstr "Bản nháp trình soạn thảo chưa lưu vẫn được giữ an toàn trong bộ nhớ nếu phiên hết hạn (401)."
+
+msgid "Update site design tokens, typography, and theme options."
+msgstr "Cập nhật token thiết kế, kiểu chữ và tùy chọn giao diện."
+
+msgid "Upload & manage media"
+msgstr "Tải lên & quản lý phương tiện"
+
+msgid "Upload media"
+msgstr "Tải lên phương tiện"
+
+msgid "Upload, filter, inspect metadata, and manage images and MP4 videos."
+msgstr "Tải lên, lọc, xem siêu dữ liệu và quản lý hình ảnh cùng video MP4."
+
+msgid "Upload, replace, and update images and MP4 videos."
+msgstr "Tải lên, thay thế và cập nhật hình ảnh cùng video MP4."
+
+msgid "Uploaded {{count}} media file."
+msgid_plural "Uploaded {{count}} media files."
+msgstr[0] "Đã tải lên {{count}} tệp phương tiện."
+
+msgid "Use MCP server"
+msgstr "Dùng máy chủ MCP"
+
+msgid "View site title, settings metadata, themes, and active locales."
+msgstr "Xem tiêu đề trang, thông tin cài đặt, giao diện và ngôn ngữ đang bật."
+
+msgid "Your session expired. Your draft input is kept here."
+msgstr "Phiên đăng nhập đã hết hạn. Nội dung nháp của bạn vẫn được giữ tại đây."
+
+msgid "activated theme"
+msgstr "đã kích hoạt giao diện"
+
+msgid "created user"
+msgstr "đã tạo người dùng"
+
+msgid "deleted media"
+msgstr "đã xóa phương tiện"
+
+msgid "disabled plugin"
+msgstr "đã tắt plugin"
+
+msgid "enabled plugin"
+msgstr "đã bật plugin"
+
+msgid "moved to trash"
+msgstr "đã chuyển vào thùng rác"
+
+msgid "replaced media"
+msgstr "đã thay thế phương tiện"
+
+msgid "restored from trash"
+msgstr "đã khôi phục từ thùng rác"
+
+msgid "updated settings"
+msgstr "đã cập nhật cài đặt"
+
+msgid "updated user"
+msgstr "đã cập nhật người dùng"
+
+msgid "uploaded media"
+msgstr "đã tải lên phương tiện"
+
+msgid "{{count}}d ago"
+msgstr "{{count}} ngày trước"
+
+msgid "{{count}}h ago"
+msgstr "{{count}} giờ trước"
+
+msgid "{{count}}m ago"
+msgstr "{{count}} phút trước"
+
+msgid "14 days"
+msgstr "14 ngày"
+
+msgid "30 days"
+msgstr "30 ngày"
+
+msgid "7 days"
+msgstr "7 ngày"
+
+msgid "Auto-detect"
+msgstr "Tự nhận diện"
+
+msgid "Browser Ed25519 Key (.pk8)"
+msgstr "Khóa Ed25519 trên trình duyệt (.pk8)"
+
+msgid "Choose Cloud ZIP"
+msgstr "Chọn Cloud ZIP"
+
+msgid "Choose Release ZIP"
+msgstr "Chọn gói ZIP phát hành"
+
+msgid "Clean up unused ZIPs"
+msgstr "Dọn các file ZIP thừa"
+
+msgid "Cloud Library V1 Feed"
+msgstr "Feed Cloud Library V1"
+
+msgid "Cloud Template ZIP exceeds the 52 MiB upload limit."
+msgstr "File Cloud Template ZIP vượt quá giới hạn tải lên 52 MiB."
+
+msgid "Cloud Templates"
+msgstr "Cloud Templates"
+
+msgid "Core Releases"
+msgstr "Bản phát hành Core"
+
+msgid "Core {{version}}"
+msgstr "Core {{version}}"
+
+msgid "Could not clean up Hub Vault."
+msgstr "Không thể dọn dẹp Hub Vault."
+
+msgid "Could not import Cloud Template ZIP."
+msgstr "Không thể nhập Cloud Template ZIP."
+
+msgid "Could not load Hub Publisher status."
+msgstr "Không thể tải trạng thái Hub Publisher."
+
+msgid "Could not prepare Official Updates feed candidate."
+msgstr "Không thể chuẩn bị bản nháp Official Updates feed."
+
+msgid "Could not publish signed Updates Feed."
+msgstr "Không thể phát hành Updates Feed đã ký."
+
+msgid "Could not roll back Hub feed."
+msgstr "Không thể quay lui Hub feed."
+
+msgid "Could not synchronize Cloud Library feed."
+msgstr "Không thể đồng bộ Cloud Library feed."
+
+msgid "Could not upload release ZIP to Hub Vault."
+msgstr "Không thể tải gói ZIP phát hành lên Hub Vault."
+
+msgid "Could not verify and publish Updates feed."
+msgstr "Không thể xác thực và phát hành Updates feed."
+
+msgid "Direct root"
+msgstr "Thư mục gốc trực tiếp"
+
+msgid "Download index JSON, sign offline, then paste the index.json.sig payload below."
+msgstr "Tải xuống index JSON, ký ngoại tuyến, sau đó dán nội dung index.json.sig vào bên dưới."
+
+msgid "Download index.json"
+msgstr "Tải xuống index.json"
+
+msgid "Expires: {{date}}"
+msgstr "Hết hạn: {{date}}"
+
+msgid "Expiring < 72h"
+msgstr "Sắp hết hạn (< 72 giờ)"
+
+msgid "Failed to sign index JSON."
+msgstr "Không thể ký index JSON."
+
+msgid "Feed validity window"
+msgstr "Thời hạn hiệu lực feed"
+
+msgid "Generation: {{gen}} · Items: {{count}}"
+msgstr "Thế hệ: {{gen}} · Số mục: {{count}}"
+
+msgid "Hub Publisher is only available when Official Hub mode is enabled."
+msgstr "Hub Publisher chỉ khả dụng khi bật chế độ Official Hub."
+
+msgid "Hub Publisher operation failed."
+msgstr "Thao tác Hub Publisher thất bại."
+
+msgid "Hub Publisher"
+msgstr "Hub Publisher"
+
+msgid "Hub publisher"
+msgstr "Hub Publisher"
+
+msgid "Import Draft"
+msgstr "Nhập bản nháp"
+
+msgid "Import Studio Cloud Template ZIP (saved as Draft)"
+msgstr "Nhập gói Studio Cloud Template ZIP (lưu dạng Nháp)"
+
+msgid "Imported draft Cloud Template \"{{title}}\" ({{imported}} new media, {{reused}} reused)."
+msgstr "Đã nhập bản nháp Cloud Template \"{{title}}\" ({{imported}} tệp media mới, {{reused}} tệp dùng lại)."
+
+msgid "Imported slug: {{slug}}"
+msgstr "Slug đã nhập: {{slug}}"
+
+msgid "Invalid signature JSON payload."
+msgstr "Dữ liệu chữ ký JSON không hợp lệ."
+
+msgid "Kind"
+msgstr "Loại"
+
+msgid "Loaded previous Updates feed candidate at monotonic sequence #{{seq}}. Sign locally to publish."
+msgstr "Đã nạp bản nháp Updates feed trước đó ở sequence đơn điệu #{{seq}}. Hãy ký cục bộ để phát hành."
+
+msgid "Loading Hub Publisher telemetry..."
+msgstr "Đang tải thông số Hub Publisher..."
+
+msgid "Manage"
+msgstr "Quản lý"
+
+msgid "No packages in this release index."
+msgstr "Chưa có gói nào trong danh sách phát hành này."
+
+msgid "Official OpenDash Hub"
+msgstr "OpenDash Hub Chính thức"
+
+msgid "Official Updates V1 Feed"
+msgstr "Feed Official Updates V1"
+
+msgid "Offline Signature JSON (.sig)"
+msgstr "Chữ ký JSON ngoại tuyến (.sig)"
+
+msgid "Open draft"
+msgstr "Mở bản nháp"
+
+msgid "PKCS#8 Private Key (.pk8)"
+msgstr "Khóa bí mật PKCS#8 (.pk8)"
+
+msgid "Package ID"
+msgstr "Mã gói"
+
+msgid "Package ZIP exceeds upload limit (64 MiB themes, 5 MiB plugins)."
+msgstr "Gói ZIP vượt giới hạn tải lên (64 MiB với theme, 5 MiB với plugin)."
+
+msgid "Package kind"
+msgstr "Loại gói"
+
+msgid "Paste UpdatesIndexSignatureV1 JSON here"
+msgstr "Dán JSON UpdatesIndexSignatureV1 vào đây"
+
+msgid "Plugin (v4 .zip)"
+msgstr "Plugin (v4 .zip)"
+
+msgid "Plugin Packages"
+msgstr "Gói Plugin"
+
+msgid "Prepare & Sign Updates"
+msgstr "Chuẩn bị & Ký Updates"
+
+msgid "Prepare Rollback"
+msgstr "Chuẩn bị quay lui"
+
+msgid "Publish Cloud Library templates, upload Theme/Plugin release ZIPs to private Hub Vault, and sign Updates V1 feeds locally via browser WebCrypto Ed25519."
+msgstr "Xuất bản mẫu Cloud Library, tải gói ZIP phát hành Theme/Plugin lên Hub Vault riêng tư và ký Updates V1 trực tiếp trên trình duyệt bằng WebCrypto Ed25519."
+
+msgid "Published signed Updates Feed sequence #{{seq}} ({{gen}}, {{count}} packages)."
+msgstr "Đã phát hành Updates Feed đã ký sequence #{{seq}} ({{gen}}, {{count}} gói)."
+
+msgid "Refresh status"
+msgstr "Làm mới trạng thái"
+
+msgid "Rollback"
+msgstr "Quay lui"
+
+msgid "Rolled back Cloud Library feed to generation {{gen}}."
+msgstr "Đã quay lui Cloud Library feed về thế hệ {{gen}}."
+
+msgid "Select ed25519.pk8"
+msgstr "Chọn ed25519.pk8"
+
+msgid "Select your local ed25519.pk8 private key file first."
+msgstr "Hãy chọn tệp khóa bí mật ed25519.pk8 cục bộ trước."
+
+msgid "Sequence #{{seq}} · Packages: {{count}} · Expires: {{date}}"
+msgstr "Sequence #{{seq}} · Gói: {{count}} · Hết hạn: {{date}}"
+
+msgid "Sequence #{{seq}}"
+msgstr "Sequence #{{seq}}"
+
+msgid "Sign & Publish Updates Feed"
+msgstr "Ký & Phát hành Updates Feed"
+
+msgid "Sign Locally & Publish"
+msgstr "Ký cục bộ & Phát hành"
+
+msgid "Signing Key ID"
+msgstr "ID khóa ký"
+
+msgid "Skipped unpublished or missing vault packages"
+msgstr "Gói bị bỏ qua (chưa xuất bản hoặc thiếu ZIP trong vault)"
+
+msgid "Stored {{kind}} release {{id}} v{{ver}} in Hub Vault."
+msgstr "Đã lưu bản phát hành {{kind}} {{id}} v{{ver}} vào Hub Vault."
+
+msgid "Sync Cloud Feed"
+msgstr "Đồng bộ Cloud Feed"
+
+msgid "Synced Cloud Library feed ({{gen}}): {{count}} published templates."
+msgstr "Đã đồng bộ Cloud Library feed ({{gen}}): {{count}} mẫu đã xuất bản."
+
+msgid "Template portability warnings"
+msgstr "Cảnh báo tính khả chuyển của mẫu"
+
+msgid "Theme (.zip)"
+msgstr "Theme (.zip)"
+
+msgid "Theme Packages"
+msgstr "Gói Theme"
+
+msgid "Unpublished"
+msgstr "Chưa phát hành"
+
+msgid "Updates signing mode"
+msgstr "Chế độ ký Updates"
+
+msgid "Upload & Validate"
+msgstr "Tải lên & Kiểm tra"
+
+msgid "Upload Theme / Plugin Release ZIP to Hub Vault"
+msgstr "Tải gói ZIP phát hành Theme / Plugin lên Hub Vault"
+
+msgid "Vault cleanup removed {{zips}} unused ZIPs and {{gens}} old generations ({{bytes}} freed)."
+msgstr "Dọn dẹp Vault đã xóa {{zips}} tệp ZIP thừa và {{gens}} thế hệ cũ (giải phóng {{bytes}})."
+
+msgid "Vault: {{count}} ZIPs ({{size}}) · Unreferenced: {{orphan}}"
+msgstr "Vault: {{count}} ZIP ({{size}}) · Chưa tham chiếu: {{orphan}}"
+
+msgid "Verify & Publish Feed"
+msgstr "Xác thực & Phát hành Feed"
+
+msgid "WebCrypto Ed25519 is unsupported in this browser context. Switched to Offline Signature JSON."
+msgstr "Trình duyệt hoặc ngữ cảnh hiện tại không hỗ trợ WebCrypto Ed25519. Đã chuyển sang chế độ Chữ ký JSON ngoại tuyến."
+
+msgid "Your ed25519.pk8 private key never leaves your browser. WebCrypto signs the exact feed JSON locally."
+msgstr "Khóa bí mật ed25519.pk8 không bao giờ rời khỏi trình duyệt. WebCrypto ký trực tiếp chính xác tệp index JSON trên máy bạn."
+
+msgid "{{id}} v{{version}} · sha256: {{sha}}…"
+msgstr "{{id}} v{{version}} · sha256: {{sha}}…"
+
+msgid "{{kb}} KB"
+msgstr "{{kb}} KB"
+
+msgid "{{slug}}: {{reason}}"
+msgstr "{{slug}}: {{reason}}"
+
+msgid "(Formatted content)"
+msgstr "(Nội dung có định dạng)"
+
+msgid "(No parent)"
+msgstr "(Không có mục cha)"
+
+msgid "(empty)"
+msgstr "(trống)"
+
+msgid "Allow indexing"
+msgstr "Cho phép lập chỉ mục"
+
+msgid "Apply or cancel pending HTML edits before saving."
+msgstr "Hãy áp dụng hoặc hủy chỉnh sửa HTML đang chờ trước khi lưu."
+
+msgid "Attributes & order"
+msgstr "Thuộc tính và thứ tự"
+
+msgid "Block search indexing (noindex)"
+msgstr "Chặn lập chỉ mục tìm kiếm (noindex)"
+
+msgid "Cancel HTML edit"
+msgstr "Hủy chỉnh sửa HTML"
+
+msgid "Clear all terms in the emptied taxonomy selections? Other taxonomies remain untouched."
+msgstr "Xóa toàn bộ mục trong các phân loại đã bỏ chọn? Các phân loại khác vẫn được giữ nguyên."
+
+msgid "Conflict (412)"
+msgstr "Xung đột phiên bản (412)"
+
+msgid "Content Editor"
+msgstr "Trình soạn thảo nội dung"
+
+msgid "Content fields"
+msgstr "Trường nội dung"
+
+msgid "Could not save changes. Fix errors and try again."
+msgstr "Không thể lưu thay đổi. Hãy sửa các lỗi rồi thử lại."
+
+msgid "Custom URL path"
+msgstr "Đường dẫn URL tùy chỉnh"
+
+msgid "Custom template"
+msgstr "Mẫu giao diện tùy chỉnh"
+
+msgid "Disable search snippet"
+msgstr "Tắt đoạn trích tìm kiếm"
+
+msgid "Discard unapplied HTML edits in this slot?"
+msgstr "Hủy các chỉnh sửa HTML chưa áp dụng trong vùng này?"
+
+msgid "Duplicate {{count}} selected item(s)? Immediate content will become publicly visible."
+msgstr "Nhân bản {{count}} mục đã chọn? Nội dung xuất bản ngay sẽ hiển thị công khai."
+
+msgid "Duplicate {{count}} selected item(s)?"
+msgstr "Nhân bản {{count}} mục đã chọn?"
+
+msgid "Duplicated {{succeeded}} · Failed {{failed}}"
+msgstr "Đã nhân bản {{succeeded}} · Thất bại {{failed}}"
+
+msgid "Editing mode"
+msgstr "Chế độ chỉnh sửa"
+
+msgid "Filter terms..."
+msgstr "Lọc mục phân loại..."
+
+msgid "Hide from search engines (noindex)"
+msgstr "Ẩn khỏi công cụ tìm kiếm (noindex)"
+
+msgid "In Trash"
+msgstr "Trong thùng rác"
+
+msgid "Language: {{value1}}"
+msgstr "Ngôn ngữ: {{value1}}"
+
+msgid "Last updated:"
+msgstr "Cập nhật lần cuối:"
+
+msgid "Live (saves immediately)"
+msgstr "Công khai (lưu tức thì)"
+
+msgid "Live"
+msgstr "Công khai"
+
+msgid "No agent proposals yet."
+msgstr "Chưa có đề xuất nào từ tác nhân."
+
+msgid "No matching terms."
+msgstr "Không có mục phân loại phù hợp."
+
+msgid "Nofollow links"
+msgstr "Không theo liên kết (nofollow)"
+
+msgid "Open Visual Studio"
+msgstr "Mở Visual Studio"
+
+msgid "Order & SEO options"
+msgstr "Tùy chọn thứ tự & SEO"
+
+msgid "Page layout"
+msgstr "Bố cục trang"
+
+msgid "Please fix the highlighted fields before saving."
+msgstr "Vui lòng sửa các trường được đánh dấu trước khi lưu."
+
+msgid "Plugin metaboxes"
+msgstr "Hộp dữ liệu plugin"
+
+msgid "Publication date"
+msgstr "Ngày xuất bản"
+
+msgid "Publish now"
+msgstr "Xuất bản ngay"
+
+msgid "Published date ({{value1}})"
+msgstr "Ngày xuất bản ({{value1}})"
+
+msgid "Quick edit: {{title}}"
+msgstr "Sửa nhanh: {{title}}"
+
+msgid "Readable view"
+msgstr "Chế độ dễ đọc"
+
+msgid "Restore revision #{{value1}}? This creates a new saved version from that snapshot."
+msgstr "Khôi phục phiên bản #{{value1}}? Thao tác này sẽ tạo một phiên bản mới từ bản chụp đó."
+
+msgid "Saves go live immediately without a separate draft step."
+msgstr "Mỗi lần lưu sẽ hiển thị công khai ngay mà không qua bước nháp."
+
+msgid "Search engine indexing"
+msgstr "Lập chỉ mục tìm kiếm"
+
+msgid "Search indexing rules"
+msgstr "Quy tắc lập chỉ mục tìm kiếm"
+
+msgid "Search {{value1}}"
+msgstr "Tìm {{value1}}"
+
+msgid "Social image"
+msgstr "Ảnh chia sẻ mạng xã hội"
+
+msgid "Status & schedule"
+msgstr "Trạng thái và lịch đăng"
+
+msgid "Technical diff"
+msgstr "So sánh kỹ thuật"
+
+msgid "Theme template"
+msgstr "Mẫu giao diện"
+
+msgid "Title & slug"
+msgstr "Tiêu đề và slug"
+
+msgid "Unapplied slot HTML"
+msgstr "HTML vùng chưa áp dụng"
+
+msgid "Unsaved sections before opening Visual Studio:"
+msgstr "Các phần chưa lưu trước khi mở Visual Studio:"
+
+msgid "View live"
+msgstr "Xem trực tiếp"
+
+msgid "Visual Studio edits the full visual layout of this entry using live page blocks."
+msgstr "Visual Studio chỉnh sửa toàn bộ bố cục trực quan của mục này bằng các khối trang thực."
+
+msgid "Your session expired while duplicating entries."
+msgstr "Phiên đăng nhập đã hết hạn khi đang nhân bản mục."
+
+msgid "duplicate"
+msgstr "nhân bản"
+
+msgid "{{count}} builder block(s)"
+msgstr "{{count}} khối dựng trang"
+
+msgid "Advanced media ID"
+msgstr "ID tệp phương tiện nâng cao"
+
+msgid "All content types"
+msgstr "Tất cả loại nội dung"
+
+msgid "Contains core/list, which cannot be inserted here."
+msgstr "Chứa khối core/list, không thể chèn vào vị trí này."
+
+msgid "Could not load published URLs."
+msgstr "Không thể tải danh sách URL đã xuất bản."
+
+msgid "Delete {{count}} selected manual redirect(s)?"
+msgstr "Xóa {{count}} quy tắc chuyển hướng thủ công đã chọn?"
+
+msgid "Deleted {{count}} redirect rule(s)."
+msgstr "Đã xóa {{count}} quy tắc chuyển hướng."
+
+msgid "Disable selected"
+msgstr "Tắt mục đã chọn"
+
+msgid "Disabled {{count}} redirect rule(s)."
+msgstr "Đã tắt {{count}} quy tắc chuyển hướng."
+
+msgid "Discard staged language pack upload and switch tab?"
+msgstr "Hủy gói ngôn ngữ đã chọn để tải lên và chuyển tab?"
+
+msgid "Discard unsaved 2FA policy changes?"
+msgstr "Hủy các thay đổi chính sách xác thực hai lớp (2FA) chưa lưu?"
+
+msgid "Discard unsaved email settings changes?"
+msgstr "Hủy các thay đổi cài đặt email chưa lưu?"
+
+msgid "Discard unsaved general settings changes?"
+msgstr "Hủy các thay đổi cài đặt chung chưa lưu?"
+
+msgid "Discard unsaved homepage SEO changes?"
+msgstr "Hủy các thay đổi SEO trang chủ chưa lưu?"
+
+msgid "Discard unsaved language changes and switch tab?"
+msgstr "Hủy các thay đổi ngôn ngữ chưa lưu và chuyển tab?"
+
+msgid "Discard unsaved public settings changes?"
+msgstr "Hủy các thay đổi cài đặt công khai chưa lưu?"
+
+msgid "Edit sitemap inclusion defaults"
+msgstr "Chỉnh sửa mặc định đưa vào sitemap"
+
+msgid "Enable selected"
+msgstr "Bật mục đã chọn"
+
+msgid "Enabled {{count}} redirect rule(s)."
+msgstr "Đã bật {{count}} quy tắc chuyển hướng."
+
+msgid "Filter by rule state"
+msgstr "Lọc theo trạng thái quy tắc"
+
+msgid "Filter by status code"
+msgstr "Lọc theo mã trạng thái"
+
+msgid "Filter published pages…"
+msgstr "Lọc trang đã xuất bản…"
+
+msgid "Filter published titles…"
+msgstr "Lọc tiêu đề đã xuất bản…"
+
+msgid "Filter time zones"
+msgstr "Lọc múi giờ"
+
+msgid "Hide published URLs"
+msgstr "Ẩn URL đã xuất bản"
+
+msgid "Loading email settings…"
+msgstr "Đang tải cài đặt email…"
+
+msgid "Loading published URLs…"
+msgstr "Đang tải danh sách URL đã xuất bản…"
+
+msgid "Missing required blocks in this theme or site."
+msgstr "Thiếu các khối bắt buộc trên giao diện hoặc trang web này."
+
+msgid "No 404 logs match your search."
+msgstr "Không có nhật ký 404 nào khớp với tìm kiếm của bạn."
+
+msgid "No manual redirects match these filters."
+msgstr "Không có quy tắc chuyển hướng nào khớp bộ lọc hiện tại."
+
+msgid "No published URLs match your search."
+msgstr "Không có URL đã xuất bản nào khớp với tìm kiếm của bạn."
+
+msgid "No sitemap URLs match the current filters."
+msgstr "Không có URL sitemap nào khớp bộ lọc hiện tại."
+
+msgid "Requires a newer version of OpenDash CMS."
+msgstr "Yêu cầu phiên bản OpenDash CMS mới hơn."
+
+msgid "Search 404 logs"
+msgstr "Tìm nhật ký 404"
+
+msgid "Search manual redirects"
+msgstr "Tìm chuyển hướng thủ công"
+
+msgid "Search published pages for homepage"
+msgstr "Tìm trang đã xuất bản làm trang chủ"
+
+msgid "Search published pages for posts page"
+msgstr "Tìm trang đã xuất bản làm trang bài viết"
+
+msgid "Search published pages or posts"
+msgstr "Tìm trang hoặc bài viết đã xuất bản"
+
+msgid "Search region or city (e.g. Ho_Chi_Minh, UTC, Tokyo)…"
+msgstr "Tìm khu vực hoặc thành phố (vd: Ho_Chi_Minh, UTC, Tokyo)…"
+
+msgid "Select all manual redirects on this page"
+msgstr "Chọn tất cả chuyển hướng thủ công trên trang này"
+
+msgid "Select redirect {{path}}"
+msgstr "Chọn chuyển hướng {{path}}"
+
+msgid "Sign in again to use cloud templates."
+msgstr "Vui lòng đăng nhập lại để sử dụng mẫu đám mây."
+
+msgid "Some selected redirect rules could not be updated."
+msgstr "Không thể cập nhật một số quy tắc chuyển hướng đã chọn."
+
+msgid "Sort 404 logs"
+msgstr "Sắp xếp nhật ký 404"
+
+msgid "Suggest existing URL"
+msgstr "Gợi ý URL hiện có"
+
+msgid "Templates containing core/list cannot be saved as reusable Patterns, and can only be inserted where post lists are allowed."
+msgstr "Mẫu có chứa khối core/list không thể lưu thành Mẫu tái sử dụng và chỉ chèn được ở nơi cho phép danh sách bài viết."
+
+msgid "Uncategorized"
+msgstr "Chưa phân loại"
+
+msgid "Uses core/list, which cannot be saved as a reusable pattern."
+msgstr "Sử dụng khối core/list, không thể lưu thành Mẫu tái sử dụng."
+
+msgid "You do not have permission to save patterns."
+msgstr "Bạn không có quyền lưu mẫu."
+
+msgid "{{count}} selected"
+msgstr "Đã chọn {{count}}"
+
+msgid "{{failed}} rule(s) failed ({{conflicts}} version conflict); list reloaded."
+msgstr "{{failed}} quy tắc thất bại ({{conflicts}} xung đột phiên bản); đã tải lại danh sách."
+
+msgid "{{shown}} / {{total}} time zones"
+msgstr "{{shown}} / {{total}} múi giờ"

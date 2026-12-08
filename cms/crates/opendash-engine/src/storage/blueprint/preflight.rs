@@ -1,14 +1,24 @@
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 use opendash_core::{
     api_auth::ApiScope,
-    blueprint::{BlueprintContactFormSpec, BlueprintFieldError, SiteBlueprintV1},
+    blueprint::{
+        BlueprintApplyMode, BlueprintContactFormSpec, BlueprintFieldError, BlueprintMenuItemSpec,
+        SiteBlueprintV1,
+    },
     hooks::sanitize_plain_text,
 };
 use serde_json::Value;
 use sqlx::SqliteConnection;
 
 use super::{BlueprintApplyError, commerce, forms};
+
+#[derive(Debug, Clone)]
+pub(super) struct PreflightLocalePlan {
+    pub current_default_locale: String,
+    pub effective_default_locale: String,
+    pub switching_default: bool,
+}
 
 #[derive(Debug, Clone)]
 pub(super) struct MediaMetadataPatch {
@@ -65,10 +75,201 @@ pub fn required_blueprint_scopes(bp: &SiteBlueprintV1) -> Vec<ApiScope> {
     scopes
 }
 
-pub(super) async fn validate_reading_target_in_conn(
+pub(super) async fn prepare_blueprint_preflight_in_conn(
     conn: &mut SqliteConnection,
     blueprint: &SiteBlueprintV1,
-    default_locale: &str,
+    mode: BlueprintApplyMode,
+) -> Result<PreflightLocalePlan, BlueprintApplyError> {
+    let plan = validate_site_locale_and_timezone_in_conn(conn, blueprint).await?;
+    validate_explicit_locales_in_conn(conn, blueprint, &plan).await?;
+    if mode == BlueprintApplyMode::CreateOnly {
+        check_create_only_conflicts_in_conn(conn, blueprint, &plan).await?;
+    }
+    check_trashed_entry_collisions_in_conn(conn, blueprint, &plan).await?;
+    validate_reading_target_in_conn(conn, blueprint, &plan).await?;
+    validate_menu_targets_in_conn(conn, blueprint, &plan).await?;
+    Ok(plan)
+}
+
+async fn validate_site_locale_and_timezone_in_conn(
+    conn: &mut SqliteConnection,
+    blueprint: &SiteBlueprintV1,
+) -> Result<PreflightLocalePlan, BlueprintApplyError> {
+    let active_locales: Vec<(String, String, bool)> = sqlx::query_as(
+        "SELECT code, bcp47_tag, is_default
+           FROM site_locales
+          WHERE deleted_at IS NULL
+          ORDER BY is_default DESC, position ASC",
+    )
+    .fetch_all(&mut *conn)
+    .await?;
+    let (current_default_locale, current_default_tag) = active_locales
+        .iter()
+        .find(|(_, _, is_def)| *is_def)
+        .map(|(code, tag, _)| (code.clone(), tag.clone()))
+        .unwrap_or_else(|| ("en".to_owned(), "en".to_owned()));
+
+    let mut effective_default_locale = current_default_locale.clone();
+    let mut switching_default = false;
+    if let Some(site) = &blueprint.site {
+        if let Some(tz) = site.timezone.as_deref()
+            && !crate::storage::settings::is_current_timezone(tz)
+        {
+            return Err(BlueprintApplyError::Validation(vec![BlueprintFieldError {
+                path: "site.timezone".into(),
+                message: format!("Unsupported timezone '{tz}'."),
+            }]));
+        }
+        if let Some(raw_lang) = site.content_language.as_deref() {
+            let (new_code, new_tag) = crate::storage::settings::normalize_locale_code(raw_lang)
+                .map_err(|msg| {
+                    BlueprintApplyError::Validation(vec![BlueprintFieldError {
+                        path: "site.content_language".into(),
+                        message: msg.to_owned(),
+                    }])
+                })?;
+            if new_tag != current_default_tag {
+                let multilingual_enabled: bool = sqlx::query_scalar(
+                    "SELECT multilingual_enabled FROM site_locales_state WHERE id = 1",
+                )
+                .fetch_one(&mut *conn)
+                .await?;
+                if active_locales.len() > 1 || multilingual_enabled {
+                    return Err(BlueprintApplyError::Conflict(
+                        "Cannot change content_language via blueprint when multiple locales or multilingual mode are active.".into(),
+                    ));
+                }
+                if new_code != current_default_locale {
+                    let orphaned: bool = sqlx::query_scalar(
+                        "SELECT EXISTS(SELECT 1 FROM site_locales WHERE code = ? AND deleted_at IS NOT NULL)",
+                    )
+                    .bind(&new_code)
+                    .fetch_one(&mut *conn)
+                    .await?;
+                    if orphaned {
+                        return Err(BlueprintApplyError::Conflict(format!(
+                            "Locale '{new_code}' exists in orphaned locale state and must be purged before reuse."
+                        )));
+                    }
+                    switching_default = true;
+                }
+            }
+            effective_default_locale = new_code;
+        }
+    }
+    Ok(PreflightLocalePlan {
+        current_default_locale,
+        effective_default_locale,
+        switching_default,
+    })
+}
+
+async fn validate_explicit_locales_in_conn(
+    conn: &mut SqliteConnection,
+    blueprint: &SiteBlueprintV1,
+    plan: &PreflightLocalePlan,
+) -> Result<(), BlueprintApplyError> {
+    let db_codes: Vec<String> =
+        sqlx::query_scalar("SELECT code FROM site_locales WHERE deleted_at IS NULL")
+            .fetch_all(&mut *conn)
+            .await?;
+    let mut allowed: BTreeSet<String> = db_codes.into_iter().collect();
+    if plan.switching_default {
+        allowed.remove(&plan.current_default_locale);
+        allowed.insert(plan.effective_default_locale.clone());
+    }
+    let check_loc = |loc: Option<&str>, path: String| -> Result<(), BlueprintApplyError> {
+        if let Some(l) = loc
+            && !allowed.contains(l)
+        {
+            return Err(BlueprintApplyError::Validation(vec![BlueprintFieldError {
+                path,
+                message: format!("Locale '{l}' is not an active site locale."),
+            }]));
+        }
+        Ok(())
+    };
+    for (i, term) in blueprint.terms.iter().enumerate() {
+        check_loc(term.locale.as_deref(), format!("terms[{i}].locale"))?;
+    }
+    for (i, entry) in blueprint.entries.iter().enumerate() {
+        check_loc(entry.locale.as_deref(), format!("entries[{i}].locale"))?;
+    }
+    commerce::validate_product_locales(blueprint, &allowed)?;
+    fn check_menu_locales(
+        items: &[BlueprintMenuItemSpec],
+        list_path: &str,
+        allowed: &BTreeSet<String>,
+    ) -> Result<(), BlueprintApplyError> {
+        for (idx, item) in items.iter().enumerate() {
+            let item_path = format!("{list_path}[{idx}]");
+            if let Some(l) = item.locale.as_deref()
+                && !allowed.contains(l)
+            {
+                return Err(BlueprintApplyError::Validation(vec![BlueprintFieldError {
+                    path: format!("{item_path}.locale"),
+                    message: format!("Locale '{l}' is not an active site locale."),
+                }]));
+            }
+            if !item.children.is_empty() {
+                check_menu_locales(&item.children, &format!("{item_path}.children"), allowed)?;
+            }
+        }
+        Ok(())
+    }
+    for (i, menu) in blueprint.menus.iter().enumerate() {
+        check_menu_locales(&menu.items, &format!("menus[{i}].items"), &allowed)?;
+    }
+    Ok(())
+}
+
+async fn check_trashed_entry_collisions_in_conn(
+    conn: &mut SqliteConnection,
+    blueprint: &SiteBlueprintV1,
+    plan: &PreflightLocalePlan,
+) -> Result<(), BlueprintApplyError> {
+    for entry in &blueprint.entries {
+        let target_loc = entry
+            .locale
+            .as_deref()
+            .unwrap_or(&plan.effective_default_locale);
+        let db_loc = db_lookup_locale(plan, target_loc);
+        let trashed: Option<i64> = sqlx::query_scalar(
+            "SELECT id FROM content_entries
+              WHERE content_type_key = ? AND slug = ? AND locale = ? AND trashed_at IS NOT NULL
+              LIMIT 1",
+        )
+        .bind(&entry.content_type)
+        .bind(&entry.slug)
+        .bind(db_loc)
+        .fetch_optional(&mut *conn)
+        .await?;
+        if trashed.is_some() {
+            return Err(BlueprintApplyError::Conflict(format!(
+                "Entry '{}/{}' is currently in Trash for locale '{target_loc}'.",
+                entry.content_type, entry.slug
+            )));
+        }
+    }
+    commerce::check_trashed_product_collisions_in_conn(conn, blueprint, plan).await?;
+    Ok(())
+}
+
+pub(super) fn db_lookup_locale<'a>(
+    plan: &'a PreflightLocalePlan,
+    target_locale: &'a str,
+) -> &'a str {
+    if plan.switching_default && target_locale == plan.effective_default_locale {
+        &plan.current_default_locale
+    } else {
+        target_locale
+    }
+}
+
+async fn validate_reading_target_in_conn(
+    conn: &mut SqliteConnection,
+    blueprint: &SiteBlueprintV1,
+    plan: &PreflightLocalePlan,
 ) -> Result<(), BlueprintApplyError> {
     let Some(reading) = &blueprint.reading else {
         return Ok(());
@@ -79,16 +280,23 @@ pub(super) async fn validate_reading_target_in_conn(
     let in_blueprint = blueprint.entries.iter().any(|entry| {
         entry.content_type == "page"
             && entry.slug == home_slug
-            && entry.locale.as_deref().unwrap_or(default_locale) == default_locale
+            && entry
+                .locale
+                .as_deref()
+                .unwrap_or(&plan.effective_default_locale)
+                == plan.effective_default_locale
     });
     if in_blueprint {
         return Ok(());
     }
+    let db_loc = db_lookup_locale(plan, &plan.effective_default_locale);
     let exists: Option<i64> = sqlx::query_scalar(
-        "SELECT id FROM content_entries WHERE content_type_key = 'page' AND slug = ? AND locale = ? LIMIT 1",
+        "SELECT id FROM content_entries
+          WHERE content_type_key = 'page' AND slug = ? AND locale = ? AND trashed_at IS NULL
+          LIMIT 1",
     )
     .bind(home_slug)
-    .bind(default_locale)
+    .bind(db_loc)
     .fetch_optional(&mut *conn)
     .await?;
     if exists.is_none() {
@@ -96,6 +304,126 @@ pub(super) async fn validate_reading_target_in_conn(
             path: "reading.home_page_slug".into(),
             message: format!("Page with slug '{home_slug}' not found."),
         }]));
+    }
+    Ok(())
+}
+
+async fn validate_menu_targets_in_conn(
+    conn: &mut SqliteConnection,
+    blueprint: &SiteBlueprintV1,
+    plan: &PreflightLocalePlan,
+) -> Result<(), BlueprintApplyError> {
+    let mut flat: Vec<(String, &BlueprintMenuItemSpec)> = Vec::new();
+    fn collect<'a>(
+        items: &'a [BlueprintMenuItemSpec],
+        list_path: &str,
+        out: &mut Vec<(String, &'a BlueprintMenuItemSpec)>,
+    ) {
+        for (idx, item) in items.iter().enumerate() {
+            let item_path = format!("{list_path}[{idx}]");
+            out.push((item_path.clone(), item));
+            if !item.children.is_empty() {
+                collect(&item.children, &format!("{item_path}.children"), out);
+            }
+        }
+    }
+    for (i, menu) in blueprint.menus.iter().enumerate() {
+        collect(&menu.items, &format!("menus[{i}].items"), &mut flat);
+    }
+
+    for (item_path, item) in flat {
+        let item_locale = item
+            .locale
+            .as_deref()
+            .unwrap_or(&plan.effective_default_locale);
+        let db_loc = db_lookup_locale(plan, item_locale);
+        if let Some(entry_slug) = item.entry_slug.as_deref() {
+            let bp_matches: Vec<&str> = blueprint
+                .entries
+                .iter()
+                .filter(|e| {
+                    e.slug == entry_slug
+                        && e.locale
+                            .as_deref()
+                            .unwrap_or(&plan.effective_default_locale)
+                            == item_locale
+                        && item
+                            .content_type
+                            .as_deref()
+                            .is_none_or(|ct| e.content_type == ct)
+                })
+                .map(|e| e.content_type.as_str())
+                .collect();
+            let bp_found = if item.content_type.is_some() {
+                !bp_matches.is_empty()
+            } else {
+                bp_matches.contains(&"page") || bp_matches.len() == 1
+            };
+            if bp_found {
+                continue;
+            }
+            let valid_in_db = if let Some(ct) = item.content_type.as_deref() {
+                let id: Option<i64> = sqlx::query_scalar(
+                    "SELECT id FROM content_entries
+                      WHERE content_type_key = ? AND slug = ? AND locale = ? AND trashed_at IS NULL
+                      LIMIT 1",
+                )
+                .bind(ct)
+                .bind(entry_slug)
+                .bind(db_loc)
+                .fetch_optional(&mut *conn)
+                .await?;
+                id.is_some()
+            } else {
+                let types: Vec<String> = sqlx::query_scalar(
+                    "SELECT content_type_key FROM content_entries
+                      WHERE slug = ? AND locale = ? AND trashed_at IS NULL",
+                )
+                .bind(entry_slug)
+                .bind(db_loc)
+                .fetch_all(&mut *conn)
+                .await?;
+                types.iter().any(|t| t == "page") || (types.len() == 1 && bp_matches.is_empty())
+            };
+            if !valid_in_db {
+                return Err(BlueprintApplyError::Validation(vec![BlueprintFieldError {
+                    path: format!("{item_path}.entry_slug"),
+                    message: format!(
+                        "Entry slug '{entry_slug}' not found for locale '{item_locale}'."
+                    ),
+                }]));
+            }
+        } else if let (Some(tax), Some(term_slug)) =
+            (item.taxonomy.as_deref(), item.term_slug.as_deref())
+        {
+            let bp_found = blueprint.terms.iter().any(|t| {
+                t.taxonomy == tax
+                    && t.slug == term_slug
+                    && t.locale
+                        .as_deref()
+                        .unwrap_or(&plan.effective_default_locale)
+                        == item_locale
+            });
+            if bp_found {
+                continue;
+            }
+            let id: Option<i64> = sqlx::query_scalar(
+                "SELECT id FROM taxonomy_terms WHERE kind = ? AND slug = ? AND locale = ? LIMIT 1",
+            )
+            .bind(tax)
+            .bind(term_slug)
+            .bind(db_loc)
+            .fetch_optional(&mut *conn)
+            .await?;
+            if id.is_none() {
+                return Err(BlueprintApplyError::Validation(vec![BlueprintFieldError {
+                    path: format!("{item_path}.term_slug"),
+                    message: format!(
+                        "Taxonomy term '{tax}:{term_slug}' not found for locale '{item_locale}'."
+                    ),
+                }]));
+            }
+        }
     }
     Ok(())
 }
@@ -158,10 +486,10 @@ pub(super) async fn apply_media_metadata_patches_in_tx(
     Ok(())
 }
 
-pub(super) async fn check_create_only_conflicts_in_conn(
+async fn check_create_only_conflicts_in_conn(
     conn: &mut SqliteConnection,
     blueprint: &SiteBlueprintV1,
-    default_locale: &str,
+    plan: &PreflightLocalePlan,
 ) -> Result<(), BlueprintApplyError> {
     for ct in &blueprint.content_types {
         let exists: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM content_types WHERE key = ?")
@@ -187,14 +515,30 @@ pub(super) async fn check_create_only_conflicts_in_conn(
             )));
         }
     }
+    for menu in &blueprint.menus {
+        let exists: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM site_menus WHERE menu_key = ?")
+            .bind(&menu.key)
+            .fetch_one(&mut *conn)
+            .await?;
+        if exists > 0 {
+            return Err(BlueprintApplyError::Conflict(format!(
+                "Menu '{}' already exists.",
+                menu.key
+            )));
+        }
+    }
     for entry in &blueprint.entries {
-        let loc = entry.locale.as_deref().unwrap_or(default_locale);
+        let target_loc = entry
+            .locale
+            .as_deref()
+            .unwrap_or(&plan.effective_default_locale);
+        let db_loc = db_lookup_locale(plan, target_loc);
         let exists: i64 = sqlx::query_scalar(
             "SELECT COUNT(*) FROM content_entries WHERE content_type_key = ? AND slug = ? AND locale = ?",
         )
         .bind(&entry.content_type)
         .bind(&entry.slug)
-        .bind(loc)
+        .bind(db_loc)
         .fetch_one(&mut *conn)
         .await?;
         if exists > 0 {
@@ -204,7 +548,7 @@ pub(super) async fn check_create_only_conflicts_in_conn(
             )));
         }
     }
-    commerce::check_create_only_conflicts_in_conn(conn, blueprint, default_locale).await
+    commerce::check_create_only_conflicts_in_conn(conn, blueprint, plan).await
 }
 
 pub(super) fn validate_dry_run_placeholders(

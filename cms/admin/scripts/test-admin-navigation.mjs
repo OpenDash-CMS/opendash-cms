@@ -16,21 +16,25 @@ const reactStubPlugin = {
         const noop = () => {};
         export const Fragment = Symbol('Fragment');
         export function createContext(v) { return { Provider: noop, _defaultValue: v }; }
+        export function forwardRef(fn) { return fn; }
+        export function createElement() { return null; }
         export function useCallback(fn) { return fn; }
         export function useContext(ctx) { return ctx?._defaultValue; }
         export function useEffect() {}
+        export function useId() { return 'stub-id'; }
+        export function useMemo(fn) { return fn(); }
         export function useRef(v) { return { current: v }; }
         export function useState(v) { return [typeof v === 'function' ? v() : v, noop]; }
         export function jsx() { return null; }
         export function jsxs() { return null; }
-        export default { createContext, useCallback, useContext, useEffect, useRef, useState, Fragment };
+        export default { createContext, forwardRef, createElement, useCallback, useContext, useEffect, useId, useMemo, useRef, useState, Fragment };
       `,
       loader: 'js',
     }));
   },
 };
 
-const [{ outputFiles: [routerOut] }, { outputFiles: [menuOut] }, { outputFiles: [helpersOut] }] = await Promise.all([
+const [{ outputFiles: [routerOut] }, { outputFiles: [menuOut] }, { outputFiles: [helpersOut] }, { outputFiles: [breadcrumbsOut] }, { outputFiles: [paletteOut] }] = await Promise.all([
   build({
     entryPoints: [fileURLToPath(new URL('../src/shell/router.ts', import.meta.url))],
     bundle: true,
@@ -56,6 +60,24 @@ const [{ outputFiles: [routerOut] }, { outputFiles: [menuOut] }, { outputFiles: 
     format: 'esm',
     target: 'es2022',
   }),
+  build({
+    entryPoints: [fileURLToPath(new URL('../src/shell/AdminBreadcrumbs.tsx', import.meta.url))],
+    bundle: true,
+    write: false,
+    platform: 'node',
+    format: 'esm',
+    target: 'es2022',
+    plugins: [reactStubPlugin],
+  }),
+  build({
+    entryPoints: [fileURLToPath(new URL('../src/shell/AdminCommandPalette.tsx', import.meta.url))],
+    bundle: true,
+    write: false,
+    platform: 'node',
+    format: 'esm',
+    target: 'es2022',
+    plugins: [reactStubPlugin],
+  }),
 ]);
 
 const {
@@ -63,9 +85,13 @@ const {
   parseAdminView,
   isRouteAllowed,
   isViewAllowed,
+  isStudioReturnOriginRoute,
+  recordStudioOriginRoute,
+  getStudioMode1ReturnHash,
+  resetStudioMode1ReturnHashForTests,
 } = await import(`data:text/javascript;base64,${Buffer.from(routerOut.text).toString('base64')}`);
 
-const { buildMenuTree, getSiteToolMenuId } = await import(
+const { buildMenuTree, getAdminSubLabel, getSiteToolMenuId, resolveActiveParentId, resolveSelectedNavHash } = await import(
   `data:text/javascript;base64,${Buffer.from(menuOut.text).toString('base64')}`
 );
 
@@ -73,6 +99,14 @@ const {
   mandatoryTwoFactorTargetHash,
   isGuestAllowedHash,
 } = await import(`data:text/javascript;base64,${Buffer.from(helpersOut.text).toString('base64')}`);
+
+const { resolveShellHeaderMeta, buildBreadcrumbSegments } = await import(
+  `data:text/javascript;base64,${Buffer.from(breadcrumbsOut.text).toString('base64')}`
+);
+
+const { buildCommandPaletteItems } = await import(
+  `data:text/javascript;base64,${Buffer.from(paletteOut.text).toString('base64')}`
+);
 
 test('contact routes normalize canonical #/contact and keep legacy aliases', () => {
   assert.deepEqual(parseAdminRoute('#/contact'), {
@@ -143,6 +177,23 @@ test('themes install route separates from Template Library (#/appearance/library
     sub: 'library',
     rawHash: '#/appearance/library',
   });
+  assert.deepEqual(parseAdminRoute('#/appearance/library?tab=patterns'), {
+    view: 'themes',
+    sub: 'library',
+    rawHash: '#/appearance/library?tab=patterns',
+    redirectHash: '#/patterns',
+  });
+  assert.deepEqual(parseAdminRoute('#/patterns/theme'), {
+    view: 'patterns',
+    sub: 'theme',
+    rawHash: '#/patterns/theme',
+  });
+  assert.deepEqual(parseAdminRoute('#/appearance/patterns/theme'), {
+    view: 'patterns',
+    sub: 'theme',
+    rawHash: '#/patterns/theme',
+  });
+  assert.equal(getAdminSubLabel('theme', s => s, s => s), 'Theme patterns');
   assert.deepEqual(parseAdminRoute('#/appearance/menus'), {
     view: 'studio',
     sub: 'menus',
@@ -295,6 +346,9 @@ test('RBAC blocks editor from contact, themes install, library, content-structur
     '#/settings/seo',
     '#/plugins',
     '#/settings/general',
+    '#/settings/api',
+    '#/settings/mcp',
+    '#/settings/api-mcp',
   ];
   for (const hash of adminRoutes) {
     const parsed = parseAdminRoute(hash);
@@ -386,6 +440,7 @@ test('buildMenuTree matches reorganized IA order, icons, groups, and clean Edito
     { label: 'Installed themes', hash: '#/appearance/themes' },
     { label: 'Install theme', hash: '#/appearance/themes/install' },
     { label: 'Theme code editor', hash: '#/appearance/themes/editor' },
+    { label: 'Template library', hash: '#/appearance/library' },
   ]);
   assert.equal(appearance[1].label, 'Customize Studio');
   assert.deepEqual(appearance[1].children, [
@@ -401,8 +456,8 @@ test('buildMenuTree matches reorganized IA order, icons, groups, and clean Edito
   assert.deepEqual(appearance[2].children, [
     { label: 'All patterns', hash: '#/patterns' },
     { label: 'Add pattern', hash: '#/patterns/new' },
+    { label: 'Theme patterns', hash: '#/patterns/theme' },
     { label: 'Cloud library', hash: '#/patterns/cloud' },
-    { label: 'Template library', hash: '#/appearance/library' },
   ]);
 
   // Verify Contact, Content structure, Users, Tools, Settings
@@ -448,9 +503,29 @@ test('buildMenuTree matches reorganized IA order, icons, groups, and clean Edito
       ['Permalinks', '#/settings/permalinks'],
       ['Multilingual', '#/settings/multilingual'],
       ['Email notifications', '#/settings/smtp'],
+      ['API & MCP', '#/settings/api'],
       ['Commerce', '#/settings/commerce'],
     ],
   );
+  assert.equal(getAdminSubLabel('api', s => s, s => s), 'API & MCP');
+  assert.deepEqual(parseAdminRoute('#/settings/api'), {
+    view: 'settings',
+    sub: 'api',
+    typeKey: undefined,
+    rawHash: '#/settings/api',
+  });
+  assert.deepEqual(parseAdminRoute('#/settings/mcp'), {
+    view: 'settings',
+    sub: 'api',
+    rawHash: '#/settings/mcp',
+    redirectHash: '#/settings/api',
+  });
+  assert.deepEqual(parseAdminRoute('#/settings/api-mcp'), {
+    view: 'settings',
+    sub: 'api',
+    rawHash: '#/settings/api-mcp',
+    redirectHash: '#/settings/api',
+  });
 
   // Verify Editor sees ONLY ungrouped Dashboard + Content (excluding Contact); zero Appearance/System items;
   // appearance options page granted min_edit_role='editor' falls back cleanly into Content -> #/options/:key.
@@ -519,9 +594,9 @@ test('Commerce routes, RBAC, and Commerce menu toggle when commerceEnabled', () 
   assert.equal(isRouteAllowed(parseAdminRoute('#/commerce/invalid'), 'admin'), false);
 
   const productCpt = [{ descriptor: { key: 'product', label: 'Products', settings: { show_in_menu: true, menu_position: 25 } } }];
-  const disabledTree = buildMenuTree(productCpt, true, {}, [], [], false);
+  const disabledTree = buildMenuTree(productCpt, true, {}, [], [], false, false);
   assert.equal(disabledTree.some(i => i.id === 'commerce' || i.id === 'cpt:product'), false);
-  const enabledTree = buildMenuTree(productCpt, true, {}, [], [], true);
+  const enabledTree = buildMenuTree(productCpt, true, {}, [], [], false, true);
   const comm = enabledTree.find(i => i.id === 'commerce');
   assert.ok(comm);
   assert.equal(comm.hash, '#/commerce/overview');
@@ -569,4 +644,183 @@ test('auth security routes, profile tab parsing, and mandatory 2FA onboarding lo
   assert.equal(mandatoryTwoFactorTargetHash(accountProfile, true), '#/users/profile?tab=security');
   assert.equal(mandatoryTwoFactorTargetHash(parseAdminRoute('#/posts'), true), '#/users/profile?tab=security');
   assert.equal(mandatoryTwoFactorTargetHash(parseAdminRoute('#/posts'), false), null);
+});
+
+test('themes workspace ?tab query parsing preserves valid tabs and ignores unknown tabs', () => {
+  assert.deepEqual(parseAdminRoute('#/appearance/themes'), {
+    view: 'themes',
+    sub: 'themes',
+    rawHash: '#/appearance/themes',
+  });
+  for (const tab of ['installed', 'options', 'import']) {
+    assert.deepEqual(parseAdminRoute(`#/appearance/themes?tab=${tab}`), {
+      view: 'themes',
+      sub: 'themes',
+      tab,
+      rawHash: `#/appearance/themes?tab=${tab}`,
+    });
+    assert.deepEqual(parseAdminRoute(`#/themes?tab=${tab}`), {
+      view: 'themes',
+      sub: 'themes',
+      tab,
+      rawHash: `#/themes?tab=${tab}`,
+      redirectHash: `#/appearance/themes?tab=${tab}`,
+    });
+  }
+  assert.deepEqual(parseAdminRoute('#/appearance/themes?tab=bogus'), {
+    view: 'themes',
+    sub: 'themes',
+    rawHash: '#/appearance/themes',
+  });
+});
+
+test('Studio Mode 1 origin tracking records safe non-Studio routes and ignores redirects or Studio subroutes', () => {
+  resetStudioMode1ReturnHashForTests();
+  assert.equal(getStudioMode1ReturnHash(), '#/appearance/themes');
+  assert.equal(getStudioMode1ReturnHash('#/custom-fallback'), '#/custom-fallback');
+
+  const themesOptions = parseAdminRoute('#/appearance/themes?tab=options');
+  assert.equal(isStudioReturnOriginRoute(themesOptions), true);
+  recordStudioOriginRoute(themesOptions);
+  assert.equal(getStudioMode1ReturnHash(), '#/appearance/themes?tab=options');
+
+  const settingsReading = parseAdminRoute('#/settings/reading');
+  recordStudioOriginRoute(settingsReading);
+  assert.equal(getStudioMode1ReturnHash(), '#/settings/reading');
+
+  // Entering Studio, navigating inside Studio, aliases/redirects, guest auth, and invalid routes do not overwrite origin.
+  for (const hash of [
+    '#/studio',
+    '#/studio/options',
+    '#/studio/entry/post/42',
+    '#/themes',
+    '#/appearance/options',
+    '#/forgot-password',
+    '#/patterns/invalid/extra',
+    '#/posts',
+  ]) {
+    const parsed = parseAdminRoute(hash);
+    if (hash === '#/posts') {
+      // Simulate blocked/cancelled navigation where recordStudioOriginRoute is not called.
+      continue;
+    }
+    assert.equal(isStudioReturnOriginRoute(parsed), false, hash);
+    recordStudioOriginRoute(parsed);
+  }
+  assert.equal(getStudioMode1ReturnHash(), '#/settings/reading');
+});
+
+test('P1-B shell header meta, breadcrumbs, plugin-page selection, and command palette RBAC', () => {
+  const __ = (s, params) => (params ? s.replace(/\{\{(\w+)\}\}/g, (_, k) => String(params[k] ?? '')) : s);
+  const _x = s => s;
+  assert.equal(getAdminSubLabel('forms', __, _x), 'Contact forms');
+  assert.equal(getAdminSubLabel('inbox', __, _x), 'Contact inbox');
+
+  const pluginPage = {
+    plugin_id: 'shop', local_key: 'orders', menu_label: 'Orders',
+    parent_menu: 'system', required_role: 'admin', order: 10,
+  };
+  const pluginRoute = parseAdminRoute('#/plugin-pages/shop/orders');
+  assert.equal(
+    resolveSelectedNavHash({ route: pluginRoute, isAdmin: true, activeOptionsPageMeta: null }),
+    '#/plugin-pages/shop/orders',
+  );
+  const pluginMeta = resolveShellHeaderMeta({
+    route: pluginRoute,
+    routeForbidden: false,
+    user: { id: 1, username: 'admin', role: 'admin' },
+    activeParent: { label: 'Orders', hash: '#/plugin-pages/shop/orders' },
+    activePluginPage: pluginPage,
+    activeGroupLabel: 'System',
+    __,
+    _x,
+  });
+  assert.equal(pluginMeta.pageTitle, 'Orders');
+
+  const optMeta = resolveShellHeaderMeta({
+    route: parseAdminRoute('#/options/brand_settings'),
+    routeForbidden: false,
+    user: { id: 1, username: 'admin', role: 'admin' },
+    activeOptionsPageMeta: { page_key: 'brand_settings', menu_label: 'Brand Settings', parent_menu: 'content', menu_position: 10, min_edit_role: 'editor' },
+    activeGroupLabel: 'Content',
+    __,
+    _x,
+  });
+  assert.equal(optMeta.pageTitle, 'Brand Settings');
+  assert.equal(
+    resolveShellHeaderMeta({
+      route: parseAdminRoute('#/media/upload'),
+      routeForbidden: false,
+      user: { id: 1, username: 'admin', role: 'admin' },
+      __,
+      _x,
+    }).pageTitle,
+    'Upload media',
+  );
+  assert.equal(
+    resolveShellHeaderMeta({
+      route: parseAdminRoute('#/contact/inbox'),
+      routeForbidden: false,
+      user: { id: 1, username: 'admin', role: 'admin' },
+      activeParent: { label: 'Contact', hash: '#/contact' },
+      activeGroupLabel: 'Content',
+      __,
+      _x,
+    }).pageTitle,
+    'Contact inbox',
+  );
+
+  const segments = buildBreadcrumbSegments({
+    pageTitle: 'Template library',
+    activeGroupLabel: 'Appearance',
+    activeParent: { label: 'Themes', hash: '#/appearance/themes' },
+    __,
+  });
+  assert.deepEqual(segments, [
+    { label: 'Administration', hash: '#/dashboard' },
+    { label: 'Appearance' },
+    { label: 'Themes', hash: '#/appearance/themes' },
+    { label: 'Template library' },
+  ]);
+
+  const sampleCpts = [{ descriptor: { key: 'project', label: 'Projects', settings: { show_in_menu: true, menu_position: 10 } } }];
+  const adminItems = buildCommandPaletteItems({
+    visibleMenu: buildMenuTree(sampleCpts, true),
+    cptTypes: sampleCpts,
+    optionsPages: [{ page_key: 'brand', menu_label: 'Brand', parent_menu: 'content', menu_position: 1, min_edit_role: 'editor' }],
+    pluginPages: [pluginPage],
+    isAdmin: true,
+    __,
+    _x,
+  });
+  assert.ok(adminItems.some(i => i.hash === '#/cpt/project/new' && i.label.includes('Projects')));
+  assert.ok(adminItems.some(i => i.hash === '#/tools/backup'));
+  assert.ok(adminItems.some(i => i.hash === '#/studio'));
+  assert.equal(new Set(adminItems.map(i => i.hash)).size, adminItems.length);
+
+  const editorMenu = buildMenuTree(sampleCpts, false).filter(i => !i.adminOnly);
+  const editorItems = buildCommandPaletteItems({
+    visibleMenu: editorMenu,
+    cptTypes: sampleCpts,
+    optionsPages: [{ page_key: 'brand', menu_label: 'Brand', parent_menu: 'content', menu_position: 1, min_edit_role: 'editor' }],
+    pluginPages: [pluginPage],
+    isAdmin: false,
+    __,
+    _x,
+  });
+  assert.equal(editorItems.some(i => i.hash.startsWith('#/studio') || i.hash.startsWith('#/tools') || i.hash.startsWith('#/settings') || i.hash === '#/contact'), false);
+  assert.ok(editorItems.some(i => i.hash === '#/options/brand'));
+  assert.equal(resolveActiveParentId({ route: parseAdminRoute('#/contact'), isAdmin: true, activeOptionsPageMeta: null, pluginPages: [] }), 'contact');
+});
+
+test('Hub publisher navigation is hidden by default and exposed when hubMode is active', () => {
+  const defaultTree = buildMenuTree([], true, {}, [], [], false);
+  const toolsDefault = defaultTree.find(item => item.id === 'tools');
+  assert.equal(toolsDefault.children.some(c => c.hash === '#/tools/hub-publisher'), false);
+
+  const hubTree = buildMenuTree([], true, {}, [], [], true);
+  const toolsHub = hubTree.find(item => item.id === 'tools');
+  assert.equal(toolsHub.children.some(c => c.hash === '#/tools/hub-publisher'), true);
+  assert.equal(getSiteToolMenuId(parseAdminRoute('#/tools/hub-publisher')), 'tools');
+  assert.equal(getAdminSubLabel('hub-publisher', s => s, s => s), 'Hub publisher');
 });

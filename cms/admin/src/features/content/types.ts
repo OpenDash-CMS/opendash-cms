@@ -366,7 +366,7 @@ export type PanelKind =
       plugin_id: string;
       render_route_path?: string | null;
       save_action_id?: string | null;
-      fields: MetaboxFieldDecl[];
+      fields?: MetaboxFieldDecl[];
       height?: number | null;
       editable: boolean;
     };

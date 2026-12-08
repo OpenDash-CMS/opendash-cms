@@ -144,7 +144,7 @@ async fn official_plugin_and_theme_hotswap_guards_rollback_and_db_preservation()
             "core": {
                 "latest_version": "0.1.1",
                 "security_advisory": false,
-                "release_url": "https://github.com/thientran2359/opendash-cms/releases/tag/v0.1.1",
+                "release_url": "https://github.com/OpenDash-CMS/opendash-cms/releases/tag/v0.1.1",
                 "changelog_highlights": []
             },
             "packages": [

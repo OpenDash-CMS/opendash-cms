@@ -1,4 +1,5 @@
 import { useAdminConfirm } from '../../components/AdminConfirmProvider.tsx';
+import { getStudioMode1ReturnHash } from '../../shell/router.ts';
 import { useCallback, type MutableRefObject } from 'react';
 import { __ } from '../../i18n/index.tsx';
 import * as api from '../../api/index.ts';
@@ -18,14 +19,10 @@ import type { StudioBuilderView } from '../../builder/BuilderEditorCore.tsx';
 import type { StudioMenuRequest } from '../../studio/StudioBlockTree.tsx';
 import type { AuthUser } from '../../types.ts';
 import { editorDraftStore } from '../editor/EditorDraftStore.ts';
+import { singleEditHashForEntry } from '../editor/singleEditHelpers.ts';
 import type { RevisionModalInitialCompare } from './types.ts';
 
-export function singleEditHashForEntry(entryTypeKey: string, entryId: number): string {
-  if (entryTypeKey === 'page') return `#/pages/${entryId}/edit`;
-  if (entryTypeKey === 'post') return `#/posts/${entryId}/edit`;
-  if (entryTypeKey === 'pattern') return `#/patterns/${entryId}/edit`;
-  return `#/cpt/${encodeURIComponent(entryTypeKey)}/${entryId}/edit`;
-}
+export { singleEditHashForEntry };
 
 export interface UseStudioMode2ActionsOptions {
   active: boolean;
@@ -332,7 +329,7 @@ export function useStudioMode2Actions(options: UseStudioMode2ActionsOptions) {
 
   const handleExit = async () => {
     if (!isMode2 || entryId === null) {
-      onNavigateHash('#/dashboard');
+      onNavigateHash(getStudioMode1ReturnHash('#/appearance/themes'));
       return;
     }
     const target = singleEditHashForEntry(entryTypeKey, entryId);

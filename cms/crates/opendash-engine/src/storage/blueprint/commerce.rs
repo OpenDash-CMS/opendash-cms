@@ -107,21 +107,78 @@ pub(super) fn validate_placeholders(
     Ok(())
 }
 
-pub(super) async fn check_create_only_conflicts_in_conn(
+pub(super) fn validate_product_locales(
+    blueprint: &SiteBlueprintV1,
+    allowed: &std::collections::BTreeSet<String>,
+) -> Result<(), BlueprintApplyError> {
+    let Some(spec) = &blueprint.commerce else {
+        return Ok(());
+    };
+    for (i, prod) in spec.products.iter().enumerate() {
+        if let Some(l) = prod.locale.as_deref()
+            && !allowed.contains(l)
+        {
+            return Err(BlueprintApplyError::Validation(vec![BlueprintFieldError {
+                path: format!("commerce.products[{i}].locale"),
+                message: format!("Locale '{l}' is not an active site locale."),
+            }]));
+        }
+    }
+    Ok(())
+}
+
+pub(super) async fn check_trashed_product_collisions_in_conn(
     conn: &mut SqliteConnection,
     blueprint: &SiteBlueprintV1,
-    default_locale: &str,
+    plan: &super::preflight::PreflightLocalePlan,
 ) -> Result<(), BlueprintApplyError> {
     let Some(spec) = &blueprint.commerce else {
         return Ok(());
     };
     for prod in &spec.products {
-        let loc = prod.locale.as_deref().unwrap_or(default_locale);
+        let target_loc = prod
+            .locale
+            .as_deref()
+            .unwrap_or(&plan.effective_default_locale);
+        let db_loc = super::preflight::db_lookup_locale(plan, target_loc);
+        let trashed: Option<i64> = sqlx::query_scalar(
+            "SELECT id FROM content_entries
+              WHERE content_type_key = 'product' AND slug = ? AND locale = ? AND trashed_at IS NOT NULL
+              LIMIT 1",
+        )
+        .bind(&prod.slug)
+        .bind(db_loc)
+        .fetch_optional(&mut *conn)
+        .await?;
+        if trashed.is_some() {
+            return Err(BlueprintApplyError::Conflict(format!(
+                "Entry 'product/{}' is currently in Trash for locale '{target_loc}'.",
+                prod.slug
+            )));
+        }
+    }
+    Ok(())
+}
+
+pub(super) async fn check_create_only_conflicts_in_conn(
+    conn: &mut SqliteConnection,
+    blueprint: &SiteBlueprintV1,
+    plan: &super::preflight::PreflightLocalePlan,
+) -> Result<(), BlueprintApplyError> {
+    let Some(spec) = &blueprint.commerce else {
+        return Ok(());
+    };
+    for prod in &spec.products {
+        let target_loc = prod
+            .locale
+            .as_deref()
+            .unwrap_or(&plan.effective_default_locale);
+        let db_loc = super::preflight::db_lookup_locale(plan, target_loc);
         let exists: i64 = sqlx::query_scalar(
             "SELECT COUNT(*) FROM content_entries WHERE content_type_key = 'product' AND slug = ? AND locale = ?",
         )
         .bind(&prod.slug)
-        .bind(loc)
+        .bind(db_loc)
         .fetch_one(&mut *conn)
         .await?;
         if exists > 0 {

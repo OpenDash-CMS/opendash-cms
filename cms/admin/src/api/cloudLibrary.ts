@@ -1,4 +1,5 @@
-import { requestJson } from './client.ts';
+import { requestBlob, requestJson } from './client.ts';
+import { __ } from '../i18n/index.tsx';
 import type { BuilderContextTarget, BuilderDocument } from '../builder/document.ts';
 
 export type CloudTemplateKind = 'section' | 'page';
@@ -121,4 +122,32 @@ export function importCloudTemplate(
     body: JSON.stringify(payload),
     defaultErrorMessage: 'Failed to import cloud template.',
   });
+}
+
+export function exportCloudPackageZip(
+  sourceKind: 'pattern' | 'page',
+  id: number,
+  opts?: {
+    slug?: string;
+    title?: string;
+    category?: string;
+    collection?: string;
+    description?: string;
+  },
+  signal?: AbortSignal,
+): Promise<Blob> {
+  const qs = new URLSearchParams();
+  if (opts?.slug?.trim()) qs.set('slug', opts.slug.trim());
+  if (opts?.title?.trim()) qs.set('title', opts.title.trim());
+  if (opts?.category?.trim()) qs.set('category', opts.category.trim());
+  if (opts?.collection?.trim()) qs.set('collection', opts.collection.trim());
+  if (opts?.description?.trim()) qs.set('description', opts.description.trim());
+  const query = qs.toString();
+  return requestBlob(
+    `/api/admin/cloud-library/export/${sourceKind}/${id}${query ? `?${query}` : ''}`,
+    {
+      signal,
+      defaultErrorMessage: __('Failed to export Cloud template package.'),
+    },
+  );
 }

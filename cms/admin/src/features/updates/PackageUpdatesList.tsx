@@ -5,6 +5,7 @@ import {
   AdminBadge,
   AdminButton,
   AdminEmptyState,
+  AdminSubPanel,
   AdminTabs,
 } from '../../components/AdminPrimitives.tsx';
 import { useI18n } from '../../i18n/index.tsx';
@@ -54,8 +55,9 @@ export const PackageUpdatesList: React.FC<PackageUpdatesListProps> = ({
   }, [packages, filter]);
 
   return (
-    <section
-      className="space-y-3 rounded-xl border border-zinc-200 bg-white p-4"
+    <AdminSubPanel
+      as="section"
+      className="space-y-3"
       aria-labelledby="updates-packages-heading"
       data-testid="updates-packages-section"
     >
@@ -76,6 +78,7 @@ export const PackageUpdatesList: React.FC<PackageUpdatesListProps> = ({
         onChange={setFilter}
         ariaLabel={__('Filter official packages')}
         testId="updates-packages-filter-tabs"
+        wrap
       />
 
       {visible.length === 0 ? (
@@ -220,8 +223,8 @@ export const PackageUpdatesList: React.FC<PackageUpdatesListProps> = ({
                         className={ADMIN_CHECKBOX_CLASS}
                         checked={item.auto_update_enabled}
                         disabled={autoUpdateDisabled}
-                        onChange={(e) => onToggleAutoUpdate(item, e.target.checked)}
                         data-testid={`update-auto-checkbox-${item.kind}-${item.package_id}`}
+                        onChange={(e) => onToggleAutoUpdate(item, e.target.checked)}
                       />
                       <span>{__('Enable automatic patch/minor updates')}</span>
                     </label>
@@ -237,6 +240,6 @@ export const PackageUpdatesList: React.FC<PackageUpdatesListProps> = ({
           })}
         </ul>
       )}
-    </section>
+    </AdminSubPanel>
   );
 };
