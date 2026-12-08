@@ -46,4 +46,3 @@
 | `egm-design` | `0` Blocker · `1` Major · `2` Minor · `1` Observation | **Closed.** Propagated `active_mutation_lease: Option<MutationLease>` (`MutationLease: Clone`) across `RuntimeExecExtras`/`WorkerExecParams`/`HostReadExtras` (decoupling `SmtpService` delivery from `dispatch_depth`), aligned `resolve_commerce_public_origin` / `runtime_exec.rs` ownership, and added case-insensitive `/i` flag on the VietQR regex boundary check. |
 
 **Final Round 2 Conclusion:** `0` Blocker / `0` Major remaining across all 4 reviewers (`egm-design`, `egm-codebase-details`, `egm-implementation-readiness`, `egm-structural`). Ready for Step 3 Owner presentation & Step 4 approval.
-
