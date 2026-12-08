@@ -1,10 +1,12 @@
 # Website Repo Extraction (`opendashcms-website`), `opendash-hub` Plugin V4 & GitHub-Backed CPT Static Feed Sync
 
-- **Status:** Draft
+- **Status:** Approved
+- **Approved By:** Owner
+- **Approval Evidence:** Owner chat approval ("duyệt", 2026-12-08)
 - **Author:** Orion / Elephant
 - **Created:** 2026-12-08
 - **Baseline SHA:** `cb18314bb`
-- **Goldfish Review:** Round 1 (`egm-design`, `egm-codebase-details`, `egm-structural` · 2026-12-08 · resolved all Blockers/Majors/Minors in Draft prior to Owner approval)
+- **Goldfish Review:** Round 1 (`egm-design`, `egm-codebase-details`, `egm-structural` · 2026-12-08 · reviewed baseline `cb18314bb`, 0 Blocker / 0 Major remaining)
 - **Related Contracts & Specs:** [Product Requirements](../product/PRODUCT_REQUIREMENTS.md), [Core Foundation](../contracts/CORE_FOUNDATION.md), [Plugin ABI](../contracts/PLUGIN_ABI.md), [M8 Writer & Recovery Inventory](../contracts/M8_WRITER_INVENTORY.md), [Unified Field Schema V1](../contracts/UNIFIED_FIELD_SCHEMA.md), [Admin UI Style A](../contracts/ADMIN_UI_STYLE_A.md), [Official OpenDash Hub CPTs & Admin Feed Publisher](opendash-hub-cpt-publisher.md), [Official Update Center](official-update-center.md), [Cloud Template Library](cloud-template-library.md)
 - **Migrations:** `0` *(no `sqlite_schema` changes; Hub CPT source/sync fields extend theme declarations, plugin relational/log state uses `od.db` / `plugin_logs`, secrets use `SecretStore`, and Hub runtime pointers stay in `site_global_option_values`)*
 - **New Dependencies:** `0` *(reuses existing workspace crates `reqwest`, `zip`, `sha2`, `ring`, `jiff`, `url` and core `PinnedDnsResolver` / `parse_theme_zip_detailed` / `PluginPackage`)*
@@ -149,7 +151,7 @@ Bổ sung vào nhóm trường của 3 CPT đồng bộ từ GitHub (`cloud_temp
      1) `OPENDASH_HUB_MODE` env override (`0` ép tắt cứng cả `routes/{hub, cloud_library/public_feed, updates/public_feed}`, `1` ép bật);
      2) `state.runtime_config.portable.hub_mode == true`;
      3) Query kiểm tra tồn tại **đủ 4 khóa** trong `HUB_CPT_KEYS`: `SELECT COUNT(DISTINCT key) = 4 FROM content_types WHERE key IN ('cloud_template', 'theme_package', 'plugin_package', 'core_release') AND provider_status = 'active' AND declaration_state = 'declared' AND owner_kind != 'user'`.
-   - Ngăn chặn rò rỉ trên public feeds: `routes/cloud_library/public_feed.rs` và `routes/updates/public_feed.rs` gọi `is_hub_mode_enabled(&state)` (fail-closed `404` khi tắt).
+   - Ngăn chặn rò rỉ trên public feeds: `routes/cloud_library/public_feed.rs` và `routes/updates/public_feed.rs` tiếp tục đi qua `resolve_public_feed_root` (chỉ phục vụ thư mục đã kết xuất sẵn trên đĩa khi `OPENDASH_HUB_MODE != 0`), còn `/api/admin/hub/*`, `/api/v1/hub/*`, `POST /api/public/hub/github-webhook`, MCP `hub_*` và worker nền Hub yêu cầu chặt `is_hub_mode_enabled(&state) == true`.
    - Đồng bộ cache tại mọi điểm thay đổi theme/plugin/CPT (`routes/themes/{activate_revision, options_and_import, package_lifecycle, delete}.rs`, `routes/plugin/packages_and_lifecycle.rs`, `routes/content.rs`) thông qua helper tái sử dụng `SiteCacheEpoch::global().bump()` / `invalidate_hub_mode_cache()` giữ `operations.rs <= 600` LOC (hiện `590/600` LOC, chỉ cần đổi hàm `store_active_theme_is_hub` thành invalidate theo epoch hoặc gọi `bump()` mà không tăng dòng đáng kể).
 2. **Code-Splitting Admin UI:**
    - Trong `cms/admin/src/features/operations/AdminToolsOutlet.tsx`, dùng wrapper map named export hợp lệ với TypeScript `"strict": true`:
@@ -221,16 +223,16 @@ Bổ sung vào nhóm trường của 3 CPT đồng bộ từ GitHub (`cloud_temp
 - **S02 — Giải phóng tài sản website & Decoupling `hub_mode`:**
   - `cms/crates/opendash-core/src/hub/mod.rs` *(thêm `HUB_CPT_KEYS`, DTO `HubGitHubSyncReport` & `HubSyncEntryOutcome`, `<= 280` LOC)*
   - `cms/crates/opendash-engine/src/{hub/mod.rs, operations.rs, storage/hub/state_and_counts.rs}`
-  - `cms/crates/opendash-server/src/routes/{cloud_library/public_feed.rs, updates/public_feed.rs, themes/{activate_revision.rs, options_and_import.rs, package_lifecycle.rs, delete.rs}, plugin/packages_and_lifecycle.rs, content.rs}`
+  - `cms/crates/opendash-server/src/routes/themes/{activate_revision.rs, options_and_import.rs, package_lifecycle.rs, delete.rs}`, `cms/crates/opendash-server/src/routes/{plugin/packages_and_lifecycle.rs, content.rs}`
   - `cms/admin/src/features/operations/AdminToolsOutlet.tsx`
   - Xóa sau khi dọn liên kết: `cms/examples/themes/opendashcms-theme/`, `cms/fixtures/opendashcms-site/`, `cms/scripts/{opendashcms-site.py, opendashcms_site/, test_opendashcms_site_runner.py, test_opendashcms_theme_browser.mjs, opendashcms_site_e2e.py}`, `cms/crates/opendash-server/tests/theme/opendashcms_theme.rs`
-  - Cập nhật fixture & links: `cms/scripts/{check-i18n-inventory.json, cms_i18n_package_checks.py, run-tests.py, cloud_template_library_e2e.py, opendash_hub_publisher_e2e.py}`, `cms/crates/opendash-server/tests/{theme.rs, ops/{hub_publisher_support.rs, hub_publisher.rs}}`, `docs/designs/{cloud-template-library, opendash-hub-cpt-publisher, stitch-to-theme-skills, opendashcms-website-theme}.md`, `docs/research/2026-12-04-opendashcms-docs-content-plan.md`, `docs/verification/{2026-12-07-v0-2-1-release-verified, opendashcms-website-theme}.md`, `docs/architecture/CMS_ARCHITECTURE.md`, `cms/README.md`, `cms/fixtures/README.md`, `cms/scripts/README.md`
+  - Cập nhật fixture & links: `cms/scripts/{check-i18n-inventory.json, cms_i18n_package_checks.py, hub_test_fixture.py (new <= 280 LOC), run-tests.py, cloud_template_library_e2e.py, opendash_hub_publisher_e2e.py}`, `cms/crates/opendash-server/tests/{theme.rs, ops/{hub_publisher_support.rs, hub_publisher.rs}}`, `docs/designs/{cloud-template-library, opendash-hub-cpt-publisher, stitch-to-theme-skills, opendashcms-website-theme}.md`, `docs/research/2026-12-04-opendashcms-docs-content-plan.md`, `docs/verification/{2026-12-07-v0-2-1-release-verified, opendashcms-website-theme}.md`, `docs/architecture/CMS_ARCHITECTURE.md`, `cms/README.md`, `cms/fixtures/README.md`, `cms/scripts/README.md`
 - **S03 — GitHub Fetcher, Validator Adapter, Zero-Loop CAS Writeback & Webhook Engine:**
   - `cms/crates/opendash-engine/src/config.rs`, `cms/crates/opendash-engine/src/hooks/types/definitions.rs`, `cms/crates/opendash-engine/src/secrets/` *(tái sử dụng helper kiểm quyền `verify_file_acl` & `ensure_no_reparse_or_symlink`)*
   - `cms/crates/opendash-engine/src/hub/{mod.rs, vault.rs, cloud_import.rs, github_sync.rs (new <= 550 LOC), worker.rs}`
   - `cms/crates/opendash-engine/src/storage/hub/{mod.rs, packages.rs, templates.rs, github.rs (new <= 420 LOC)}`
   - `cms/crates/opendash-server/src/routes/{hub/{mod.rs, webhook.rs (new <= 220 LOC)}, entries/{crud.rs, composite_update.rs, lifecycle_and_translations/entry_metadata_patch.rs}, revisions/revisions_handlers.rs, api_v1/entries.rs, mcp_http/tools_content.rs}`
-  - `cms/crates/opendash-engine/src/storage/builder/read_and_preview/mutate_entry_builder.rs`
+  - `cms/crates/opendash-engine/src/storage/builder/read_and_preview/mutate_entry_builder.rs`, `cms/scripts/check-standards.py`
 - **S04 — Auto-Sign / Renewal Worker & Agent REST v1 / MCP Hub Tools:**
   - `cms/crates/opendash-engine/src/hub/{auto_sign.rs (new <= 300 LOC), updates_feed.rs, worker.rs}`
   - `cms/crates/opendash-server/src/routes/api_v1/{mod.rs, hub.rs (new <= 220 LOC), openapi.rs}`
@@ -252,15 +254,15 @@ Bổ sung vào nhóm trường của 3 CPT đồng bộ từ GitHub (`cloud_temp
 
 ### Slice S02: Decouple `opendash-cms` Core khỏi `opendashcms-theme` & Code-Split Hub Admin UI
 - **Dependencies:** Slice S01
-- **File Ownership:** `cms/crates/opendash-core/src/hub/mod.rs`, `cms/crates/opendash-engine/src/{hub/mod.rs, operations.rs, storage/hub/state_and_counts.rs}`, `cms/crates/opendash-server/src/routes/{cloud_library/public_feed.rs, updates/public_feed.rs, themes/{activate_revision.rs, options_and_import.rs, package_lifecycle.rs, delete.rs}, plugin/packages_and_lifecycle.rs, content.rs}`, `cms/admin/src/features/operations/AdminToolsOutlet.tsx`, `cms/scripts/{check-i18n-inventory.json, cms_i18n_package_checks.py, run-tests.py, cloud_template_library_e2e.py, opendash_hub_publisher_e2e.py}`, `cms/crates/opendash-server/tests/{theme.rs, ops/{hub_publisher_support.rs, hub_publisher.rs}}`, các tài liệu cần bỏ link tương đối tới file di chuyển (`docs/designs/*.md`, `docs/research/2026-12-04-opendashcms-docs-content-plan.md`, `docs/verification/*.md`, `docs/architecture/CMS_ARCHITECTURE.md`, `cms/{README.md, fixtures/README.md, scripts/README.md}`), và xóa các file website `opendashcms-theme` / `opendashcms-site` trong `opendash-cms`
+- **File Ownership:** `cms/crates/opendash-core/src/hub/mod.rs`, `cms/crates/opendash-engine/src/{hub/mod.rs, operations.rs, storage/hub/state_and_counts.rs}`, `cms/crates/opendash-server/src/routes/{themes/{activate_revision.rs, options_and_import.rs, package_lifecycle.rs, delete.rs}, plugin/packages_and_lifecycle.rs, content.rs}`, `cms/admin/src/features/operations/AdminToolsOutlet.tsx`, `cms/scripts/{check-i18n-inventory.json, cms_i18n_package_checks.py, hub_test_fixture.py, run-tests.py, cloud_template_library_e2e.py, opendash_hub_publisher_e2e.py}`, `cms/crates/opendash-server/tests/{theme.rs, ops/{hub_publisher_support.rs, hub_publisher.rs}}`, các tài liệu cần bỏ link tương đối tới file di chuyển (`docs/designs/*.md`, `docs/research/2026-12-04-opendashcms-docs-content-plan.md`, `docs/verification/*.md`, `docs/architecture/CMS_ARCHITECTURE.md`, `cms/{README.md, fixtures/README.md, scripts/README.md}`), và xóa các file website `opendashcms-theme` / `opendashcms-site` trong `opendash-cms`
 - **Acceptance Criteria:**
-  - `is_hub_mode_enabled` kiểm tra `OPENDASH_HUB_MODE` > `portable.hub_mode` > **đủ 4 CPT trong `HUB_CPT_KEYS` có `provider_status = 'active' AND declaration_state = 'declared' AND owner_kind != 'user'`**; cả `public_feed.rs` lẫn `/api/admin/hub/*` đều fail-closed `404` khi tắt, và cache `SiteCacheEpoch` làm mới tức thì khi đổi theme/plugin/CPT (`operations.rs <= 600` LOC).
+  - `is_hub_mode_enabled` kiểm tra `OPENDASH_HUB_MODE` > `portable.hub_mode` > **đủ 4 CPT trong `HUB_CPT_KEYS` có `provider_status = 'active' AND declaration_state = 'declared' AND owner_kind != 'user'`**; `/api/admin/hub/*`, `/api/v1/hub/*`, `POST /api/public/hub/github-webhook` và worker nền đều fail-closed `404`/tắt khi `!hub_mode`, `public_feed.rs` tiếp tục phục vụ theo `resolve_public_feed_root` (`OPENDASH_HUB_MODE=0` -> `404`), và cache `SiteCacheEpoch` làm mới tức thì khi đổi theme/plugin/CPT (`operations.rs <= 600` LOC).
   - Xóa sạch tài sản website cũ khỏi `opendash-cms`; `check-plans.py`, `check-standards.py`, `check-i18n.mjs --strict`, `run-tests.py --self-test`, `ops::hub_publisher` (dùng inline test fixture) và `AdminToolsOutlet.tsx` (`React.lazy` map `.default`) đều PASS.
 - **Rollback:** `git revert` commit Slice S02 để khôi phục nguyên trạng tài sản website và hành vi cũ.
 
 ### Slice S03: SSRF-Safe GitHub Package/Template Sync Engine, Zero-Loop CAS Writeback & Webhook Route
 - **Dependencies:** Slice S02
-- **File Ownership:** `cms/crates/opendash-core/src/hub/mod.rs`, `cms/crates/opendash-engine/src/{config.rs, hooks/types/definitions.rs, secrets/, hub/{mod.rs, vault.rs, cloud_import.rs, github_sync.rs, worker.rs}, storage/{hub/{mod.rs, packages.rs, templates.rs, github.rs}, builder/read_and_preview/mutate_entry_builder.rs}}`, `cms/crates/opendash-server/src/routes/{hub/{mod.rs, webhook.rs}, entries/{crud.rs, composite_update.rs, lifecycle_and_translations/entry_metadata_patch.rs}, revisions/revisions_handlers.rs, api_v1/entries.rs, mcp_http/tools_content.rs}`
+- **File Ownership:** `cms/crates/opendash-core/src/hub/mod.rs`, `cms/crates/opendash-engine/src/{config.rs, hooks/types/definitions.rs, secrets/, hub/{mod.rs, vault.rs, cloud_import.rs, github_sync.rs, worker.rs}, storage/{hub/{mod.rs, packages.rs, templates.rs, github.rs}, builder/read_and_preview/mutate_entry_builder.rs}}`, `cms/crates/opendash-server/src/routes/{hub/{mod.rs, webhook.rs}, entries/{crud.rs, composite_update.rs, lifecycle_and_translations/entry_metadata_patch.rs}, revisions/revisions_handlers.rs, api_v1/entries.rs, mcp_http/tools_content.rs}`, `cms/scripts/check-standards.py`
 - **Acceptance Criteria:**
   - `notify_hub_sync_dirty()` phát đúng từ tất cả đường lưu entry/builder/revision/taxonomy/API v1/MCP trên cả 4 CPT Hub (cả draft lẫn published).
   - `POST /api/public/hub/github-webhook` xác minh `X-Hub-Signature-256` constant-time, rate-limited, khớp CPT và đánh thức sync an toàn.
