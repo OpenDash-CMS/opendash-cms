@@ -5,6 +5,7 @@ pub mod packages;
 pub mod status;
 pub mod templates;
 pub mod updates;
+pub mod webhook;
 
 use axum::{
     Router,
@@ -19,6 +20,7 @@ use crate::{
 };
 
 pub const MAX_HUB_ACTION_JSON_BYTES: usize = 64 * 1024;
+pub const MAX_HUB_WEBHOOK_BYTES: usize = 256 * 1024;
 pub const MAX_HUB_UPDATES_PUBLISH_BYTES: usize = 3 * 1024 * 1024;
 pub const MAX_HUB_TEMPLATE_IMPORT_BYTES: usize = 52 * 1024 * 1024;
 pub const MAX_HUB_PACKAGE_UPLOAD_BYTES: usize = 68 * 1024 * 1024;
@@ -63,6 +65,11 @@ pub fn router() -> Router<AppState> {
             "/api/admin/hub/vault/gc",
             post(crate::routes::hub::packages::hub_vault_gc)
                 .layer(DefaultBodyLimit::max(MAX_HUB_ACTION_JSON_BYTES)),
+        )
+        .route(
+            "/api/public/hub/github-webhook",
+            post(crate::routes::hub::webhook::hub_github_webhook)
+                .layer(DefaultBodyLimit::max(MAX_HUB_WEBHOOK_BYTES)),
         )
 }
 

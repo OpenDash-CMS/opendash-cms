@@ -6,7 +6,7 @@
 - **Baseline:** `origin/main@6126d3f9a`
 - **Checkpoints on Branch:** Design `ae7260b8f` / `9e0e6e8ce`, S01 `ea836faf6`, S02 `ce07f0ff2`, S03 `a04ddfe1a`, S04 `a78d88c89`, followed by Chromium E2E / locale / LOC remediation and this verification commit.
 - **Environment:** macOS (Darwin x86_64), Python 3.13 (system scripts & runner), `.venv-e2e/bin/python3` (Playwright headless Chromium), `opendash 0.1.1` debug binary compiled cleanly via `cargo build --manifest-path cms/Cargo.toml --locked -p opendash-server --bin opendash`.
-- **Related Docs:** [Design Spec](../designs/opendashcms-website-theme.md) · [Stitch Analysis](../research/2026-12-04-opendashcms-stitch-analysis.md) · Goldfish Review *(lịch sử review trong Git)* · [Theme README](../../cms/examples/themes/opendashcms-theme/README.md) · [Fixture README](../../cms/fixtures/opendashcms-site/README.md)
+- **Related Docs:** [Design Spec](../designs/opendashcms-website-theme.md) · [Stitch Analysis](../research/2026-12-04-opendashcms-stitch-analysis.md) · Goldfish Review *(lịch sử review trong Git)* · `opendashcms-theme` & `site-content/` *(đã chuyển sang repo `OpenDash-CMS/opendashcms-website`)*
 
 ---
 

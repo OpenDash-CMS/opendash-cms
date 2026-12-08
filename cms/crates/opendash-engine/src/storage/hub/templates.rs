@@ -127,7 +127,7 @@ pub async fn load_published_cloud_templates_for_feed(
     })
 }
 
-async fn ensure_hub_term_id(
+pub(super) async fn ensure_hub_term_id(
     db: &SqlitePool,
     actor: &SessionContext,
     kind: &str,

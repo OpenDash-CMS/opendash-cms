@@ -12,6 +12,12 @@ use serde::{Deserialize, Serialize};
 pub use backup_rules::*;
 
 pub const OPENDASHCMS_THEME_ID: &str = "opendashcms-theme";
+pub const HUB_CPT_KEYS: [&str; 4] = [
+    "cloud_template",
+    "theme_package",
+    "plugin_package",
+    "core_release",
+];
 pub const HUB_PACKAGE_VAULT_DIR: &str = "hub-vault";
 pub const HUB_CURRENT_POINTER_FILE: &str = "CURRENT";
 pub const HUB_PREV_POINTER_FILE: &str = "PREV";
@@ -73,6 +79,64 @@ pub struct HubTemplateWarningDto {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct HubSyncEntrySummaryDto {
+    pub entry_id: i64,
+    pub type_key: String,
+    pub slug: String,
+    pub title: String,
+    pub publication_status: String,
+    #[serde(default)]
+    pub source_repo_url: Option<String>,
+    #[serde(default)]
+    pub repo_subpath: Option<String>,
+    #[serde(default)]
+    pub git_ref: Option<String>,
+    #[serde(default)]
+    pub release_zip_url: Option<String>,
+    #[serde(default)]
+    pub sync_status: Option<String>,
+    #[serde(default)]
+    pub synced_source_key: Option<String>,
+    #[serde(default)]
+    pub failed_source_key: Option<String>,
+    #[serde(default)]
+    pub last_sync_error: Option<String>,
+    #[serde(default)]
+    pub last_synced_at: Option<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct HubSyncEntryOutcome {
+    pub entry_id: i64,
+    pub type_key: String,
+    pub slug: String,
+    pub status: String,
+    #[serde(default)]
+    pub version: Option<String>,
+    pub message: String,
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct HubGitHubSyncReport {
+    pub checked: usize,
+    pub synced: usize,
+    pub skipped: usize,
+    pub failed: usize,
+    #[serde(default)]
+    pub outcomes: Vec<HubSyncEntryOutcome>,
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct HubFullSyncReport {
+    pub github: HubGitHubSyncReport,
+    pub cloud_feed_synced: bool,
+    #[serde(default)]
+    pub auto_signed_sequence: Option<u64>,
+    #[serde(default)]
+    pub auto_sign_skipped_reason: Option<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct HubStatusResponse {
     pub hub_mode_enabled: bool,
     pub active_theme_id: Option<String>,
@@ -83,6 +147,10 @@ pub struct HubStatusResponse {
     pub unreferenced_vault_zips: usize,
     pub template_warnings: Vec<HubTemplateWarningDto>,
     pub published_counts: HubPublishedCountsDto,
+    #[serde(default)]
+    pub auto_sign_enabled: bool,
+    #[serde(default)]
+    pub sync_entries: Vec<HubSyncEntrySummaryDto>,
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]

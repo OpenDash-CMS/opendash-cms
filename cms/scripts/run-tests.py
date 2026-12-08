@@ -269,9 +269,6 @@ def classify_changed_file(rel: str) -> tuple[set[str], set[str], bool, bool]:
     if path.startswith("cms/examples/themes/opendash-starter-theme/"):
         return {"theme", "ops"}, set(), False, False
 
-    if path.startswith("cms/examples/themes/opendashcms-theme/"):
-        return {"theme", "ops"}, set(), False, False
-
     if path.endswith(".md") or path.startswith("cms/deploy/") or path.startswith("cms/examples/"):
         return set(), set(), False, False
 
@@ -285,9 +282,6 @@ def classify_changed_file(rel: str) -> tuple[set[str], set[str], bool, bool]:
         return set(), set(), False, False
 
     if path.startswith("cms/fixtures/starter-blog/"):
-        return {"theme"}, set(), False, False
-
-    if path.startswith("cms/fixtures/opendashcms-site/"):
         return {"theme"}, set(), False, False
 
     if path.startswith("cms/fixtures/"):
@@ -1360,8 +1354,6 @@ class RunTestsSelfTest(unittest.TestCase):
         for path, expected in [
             ("cms/examples/themes/opendash-starter-theme/index.html", ("theme", "ops")),
             ("cms/fixtures/starter-blog/content.json", ("theme",)),
-            ("cms/examples/themes/opendashcms-theme/index.html", ("theme", "ops")),
-            ("cms/fixtures/opendashcms-site/manifest.json", ("theme",)),
         ]:
             with self.subTest(path=path):
                 plan = build_plan_from_files([path], all_tests)

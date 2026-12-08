@@ -19,8 +19,8 @@ use crate::{
 };
 
 use super::{
-    tools_contact, tools_content, tools_design, tools_plugin, tools_plugin_ops, tools_site,
-    tools_theme,
+    tools_contact, tools_content, tools_design, tools_hub, tools_plugin, tools_plugin_ops,
+    tools_site, tools_theme,
 };
 
 pub(super) fn ok_text(text: String) -> Value {
@@ -143,7 +143,7 @@ pub async fn read_http_resource(state: &AppState, uri: &str) -> Result<Value, St
     }))
 }
 
-pub fn list_http_tools_json() -> Value {
+pub fn list_http_tools_json(hub_mode: bool) -> Value {
     let tool = |name: &str, desc: &str, props: Value, required: Vec<&str>| {
         json!({
             "name": name,
@@ -155,7 +155,7 @@ pub fn list_http_tools_json() -> Value {
             }
         })
     };
-    crate::mcp::seo_tools::add_seo_tools(json!({
+    let mut base = crate::mcp::seo_tools::add_seo_tools(json!({
         "tools": [
             tool("site_overview", "Get general settings, locales, reading settings, and content types.", json!({}), vec![]),
             tool("list_blocks", "List active blocks (compact digest by default; set full: true for full schemas).", json!({ "category": { "type": "string" }, "context": { "type": "string" }, "full": { "type": "boolean" } }), vec![]),
@@ -263,7 +263,11 @@ pub fn list_http_tools_json() -> Value {
             tool("retry_plugin_job", "Retry a pending or failed plugin background job (requires Admin + plugin_code:write).", json!({ "slug": { "type": "string" }, "job_id": { "type": "string" } }), vec!["slug", "job_id"]),
             tool("run_plugin_action", "Execute a non-lifecycle plugin action (blocks content_restore/content_purge; requires Admin + plugin_code:write).", json!({ "slug": { "type": "string" }, "action": { "type": "string" }, "input": { "type": "object" } }), vec!["slug", "action"])
         ]
-    }))
+    }));
+    if hub_mode && let Some(tools) = base.get_mut("tools").and_then(Value::as_array_mut) {
+        tools.extend(tools_hub::hub_tool_definitions());
+    }
+    base
 }
 
 pub async fn call_http_tool(
@@ -275,6 +279,9 @@ pub async fn call_http_tool(
     name: &str,
     args: &Value,
 ) -> Value {
+    if let Some(result) = tools_hub::handle(state, headers, actor, name, args).await {
+        return result;
+    }
     if let Some(result) = super::tools_seo::handle(state, headers, actor, name, args).await {
         return result;
     }

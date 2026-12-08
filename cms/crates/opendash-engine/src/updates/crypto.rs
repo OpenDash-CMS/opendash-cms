@@ -155,6 +155,25 @@ pub fn sign_updates_index_bytes(
     Ok((encoded, index))
 }
 
+pub fn verify_signed_updates_index_now(
+    raw_index_bytes: &[u8],
+    raw_sig_bytes: &[u8],
+    base_url: &Url,
+    allow_loopback: bool,
+    test_pubkey_env: Option<&str>,
+    min_sequence: u64,
+) -> Result<(UpdatesIndexV1, String), UpdatesVerifyError> {
+    verify_signed_updates_index(
+        raw_index_bytes,
+        raw_sig_bytes,
+        base_url,
+        allow_loopback,
+        test_pubkey_env,
+        jiff::Timestamp::now(),
+        min_sequence,
+    )
+}
+
 pub fn verify_signed_updates_index(
     raw_index_bytes: &[u8],
     raw_sig_bytes: &[u8],

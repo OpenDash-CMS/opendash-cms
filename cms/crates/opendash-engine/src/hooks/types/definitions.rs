@@ -181,10 +181,22 @@ impl HookDispatcher {
         }
     }
 
-    /// Signals the Hub cloud-library coalescing worker if attached (no-op otherwise).
-    pub fn notify_cloud_feed_dirty(&self) {
+    /// Signals the Hub sync / feed coalescing worker if attached (no-op otherwise).
+    pub fn notify_hub_sync_dirty(&self) {
         if let Some((tx, _)) = self.cloud_feed_tx.get() {
             tx.send_modify(|n| *n = n.wrapping_add(1));
+        }
+    }
+
+    /// Alias kept for existing cloud feed callers; wakes the unified Hub sync worker.
+    pub fn notify_cloud_feed_dirty(&self) {
+        self.notify_hub_sync_dirty();
+    }
+
+    /// Wakes the Hub sync worker when `type_key` is one of the 4 official Hub CPTs.
+    pub fn notify_hub_cpt_if_applicable(&self, type_key: &str) {
+        if opendash_core::hub::HUB_CPT_KEYS.contains(&type_key) {
+            self.notify_hub_sync_dirty();
         }
     }
 
@@ -221,13 +233,7 @@ impl HookDispatcher {
         let Some(receipt) = receipt else {
             return outcome;
         };
-        if receipt.type_key == "cloud_template"
-            && (receipt.publication_before.as_deref() == Some("published")
-                || receipt.publication_after.as_deref() == Some("published")
-                || matches!(receipt.operation, EntryMutationKind::Purge))
-        {
-            self.notify_cloud_feed_dirty();
-        }
+        self.notify_hub_cpt_if_applicable(&receipt.type_key);
         let type_key = Some(receipt.type_key.clone());
         let locale = Some(receipt.locale.clone());
         match receipt.operation {

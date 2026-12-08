@@ -311,6 +311,7 @@ pub async fn update_plugin(
     )
     .await?;
     manager.invalidate_cache().await;
+    crate::cache::SiteCacheEpoch::global().bump();
     Ok((
         super::headers(None),
         Json(view(p, &coordinator.paths().plugins_dir())),
@@ -349,6 +350,7 @@ pub async fn delete_plugin(
     )
     .await?;
     manager.invalidate_cache().await;
+    crate::cache::SiteCacheEpoch::global().bump();
     let purge_data = query.purge_data.unwrap_or(false) && query.delete_files != Some(false);
     if purge_data {
         let _ = manager.plugin_db().purge_plugin_db(&id).await?;

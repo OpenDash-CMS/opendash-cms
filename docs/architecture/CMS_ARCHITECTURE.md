@@ -109,9 +109,9 @@ opendash-cms/
 │   │   └── opendash-server/src/            # Server [lib] + thin [[bin]] (cli_main.rs): routes/, app*, cli*, mcp/, tests/
 │   ├── admin/src/                          # React + TS + Vite + Tailwind CSS (api/, shell/, studio/, builder/, i18n/, features/)
 │   ├── migrations/                         # 77 migrations SQLite (0001–0080, bỏ qua 0016, 0078, 0079)
-│   ├── fixtures/                           # baseline_0001.sqlite, m7/, opendashcms-site/, starter-blog/
+│   ├── fixtures/                           # baseline_0001.sqlite, m7/, starter-blog/ (website corpus moved to opendashcms-website)
 │   ├── sdk/                                # AssemblyScript Plugin SDK (sdk/as/opendash.ts)
-│   ├── examples/                           # Plugin/Theme mẫu (opendash-starter-theme, opendashcms-theme, plugin-js-example, rust-seo-plugin, ...)
+│   ├── examples/                           # Plugin/Theme mẫu (opendash-starter-theme, plugin-js-example, rust-seo-plugin, ...)
 │   ├── deploy/                             # Installer (install.sh/install.ps1), systemd, Caddy/Nginx & Docker Distroless
 │   └── scripts/                            # build.ps1, build-release-linux.sh, check-standards.py, check-plans.py, E2E scripts
 ├── docs/                                   # Tài liệu sản phẩm, kiến trúc, contracts, designs (EGM), verification, archive

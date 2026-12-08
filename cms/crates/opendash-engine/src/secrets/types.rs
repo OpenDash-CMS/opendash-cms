@@ -105,6 +105,18 @@ pub(super) fn create_protected_empty_file(path: &Path) -> ApiResult<File> {
     Ok(file)
 }
 
+pub(crate) fn verify_secret_file_acl(path: &Path) -> ApiResult<()> {
+    #[cfg(any(unix, windows))]
+    {
+        platform::verify_file_acl(path)
+    }
+    #[cfg(not(any(unix, windows)))]
+    {
+        let _ = path;
+        Ok(())
+    }
+}
+
 #[cfg(unix)]
 pub(super) mod platform {
     use std::{fs, os::unix::fs::PermissionsExt, path::Path};

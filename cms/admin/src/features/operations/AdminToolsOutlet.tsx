@@ -9,8 +9,13 @@ import { ReconcilePanel } from './ReconcilePanel.tsx';
 import { RedirectsToolsPanel } from './RedirectsToolsPanel.tsx';
 import { SearchIndexToolsPanel } from './SearchIndexToolsPanel.tsx';
 import { UpdatesCenterPage } from '../updates/UpdatesCenterPage.tsx';
-import { HubPublisherPage } from '../hub/HubPublisherPage.tsx';
 import { AdminAlert, AdminPageHeader } from '../../components/AdminPrimitives.tsx';
+
+const HubPublisherPage = React.lazy(() =>
+  import('../hub/HubPublisherPage.tsx').then((m) => ({
+    default: m.HubPublisherPage,
+  })),
+);
 
 interface AdminToolsOutletProps {
   sub: string;
@@ -116,11 +121,13 @@ export const AdminToolsOutlet: React.FC<AdminToolsOutletProps> = ({
         );
       }
       return (
-        <HubPublisherPage
-          csrfToken={csrfToken}
-          onApiError={onApiError}
-          onNavigateHash={onNavigateHash}
-        />
+        <React.Suspense fallback={null}>
+          <HubPublisherPage
+            csrfToken={csrfToken}
+            onApiError={onApiError}
+            onNavigateHash={onNavigateHash}
+          />
+        </React.Suspense>
       );
     }
     return null;
