@@ -1,6 +1,6 @@
 # Website Repo Extraction (`opendashcms-website`), `opendash-hub` Plugin V4 & GitHub-Backed CPT Static Feed Sync
 
-- **Status:** Approved
+- **Status:** Verified
 - **Approved By:** Owner
 - **Approval Evidence:** Owner chat approval ("duyệt", 2026-12-08; S06 follow-up approval "làm tiếp đi", 2026-12-08)
 - **Author:** Orion / Elephant

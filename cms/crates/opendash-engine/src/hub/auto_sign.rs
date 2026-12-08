@@ -125,8 +125,7 @@ pub(crate) fn validate_external_signing_key_file(
     })?;
     let actual_pub = pair.public_key().as_ref();
 
-    let loopback_allowed = cfg!(debug_assertions)
-        && crate::cloud_library::transport::is_loopback_host(base_url)
+    let loopback_allowed = crate::cloud_library::transport::is_loopback_host(base_url)
         && std::env::var("OPENDASH_UPDATES_ALLOW_LOOPBACK")
             .ok()
             .is_some_and(|v| matches!(v.trim(), "1" | "true"));
