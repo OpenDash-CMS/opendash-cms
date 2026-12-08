@@ -1,6 +1,6 @@
 [package]
 name = "opendash-plugin-sdk"
-version = "0.2.1"
+version = "0.3.0"
 edition = "2024"
 description = "Guest-side Rust SDK for authoring WebAssembly plugins targeting OpenDash CMS (opendash_v1 ABI)"
 license = "MIT OR Apache-2.0"
