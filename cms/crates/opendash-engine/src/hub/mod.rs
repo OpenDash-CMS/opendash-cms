@@ -18,7 +18,7 @@ use opendash_core::{
     hub::{
         HUB_CURRENT_POINTER_FILE, HUB_EXPIRY_WARNING_SECS, HUB_PACKAGE_VAULT_DIR,
         HUB_PREV_POINTER_FILE, HUB_RELEASES_DIR, HubFeedHealthDto, HubStatusResponse,
-        OPENDASHCMS_THEME_ID, valid_hub_generation_id,
+        valid_hub_generation_id,
     },
     updates::UpdatesIndexV1,
 };
@@ -108,7 +108,8 @@ pub fn is_public_feed_disabled_by_env() -> bool {
 }
 
 /// Evaluates Hub mode dynamically:
-/// `OPENDASH_HUB_MODE` env override > `runtime_config.portable.hub_mode` > active theme is `opendashcms-theme`.
+/// `OPENDASH_HUB_MODE` env override > `runtime_config.portable.hub_mode` >
+/// active non-user declarations for all 4 `HUB_CPT_KEYS` (`cloud_template`, `theme_package`, `plugin_package`, `core_release`).
 pub async fn is_hub_mode_enabled(state: &AppState) -> ApiResult<bool> {
     if let Some(override_flag) = crate::config::env_hub_mode_override() {
         return Ok(override_flag);
@@ -120,8 +121,7 @@ pub async fn is_hub_mode_enabled(state: &AppState) -> ApiResult<bool> {
     if let Some(cached) = state.coordinator.cached_active_theme_is_hub(epoch) {
         return Ok(cached);
     }
-    let active_id = crate::storage::hub::load_active_theme_id(&state.db).await?;
-    let is_hub = active_id.as_deref() == Some(OPENDASHCMS_THEME_ID);
+    let is_hub = crate::storage::hub::has_all_active_hub_cpts(&state.db).await?;
     state.coordinator.store_active_theme_is_hub(epoch, is_hub);
     Ok(is_hub)
 }
@@ -310,6 +310,9 @@ pub async fn get_hub_status(state: &AppState) -> ApiResult<HubStatusResponse> {
     .await
     .map_err(|_| crate::error::ApiError::internal("Failed to inspect Hub status."))?;
 
+    let auto_sign_enabled = std::env::var_os("OPENDASH_HUB_SIGNING_KEY_FILE")
+        .is_some_and(|v| !v.to_string_lossy().trim().is_empty());
+
     Ok(HubStatusResponse {
         hub_mode_enabled,
         active_theme_id,
@@ -320,5 +323,7 @@ pub async fn get_hub_status(state: &AppState) -> ApiResult<HubStatusResponse> {
         unreferenced_vault_zips: vault_stats.unreferenced_zips,
         template_warnings: publisher_state.last_cloud_warnings,
         published_counts,
+        auto_sign_enabled,
+        sync_entries: Vec::new(),
     })
 }

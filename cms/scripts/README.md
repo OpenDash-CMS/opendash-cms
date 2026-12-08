@@ -30,9 +30,9 @@
 
 ### Content Feeds, Site Runners, Benchmarks & Playwright E2E Suites
 
-- **Feeds & Demo Runners:** [`build-cloud-library.py`](build-cloud-library.py), [`generate-cloud-library-assets.py`](generate-cloud-library-assets.py), [`capture-cloud-library-previews.py`](capture-cloud-library-previews.py), [`build-updates-feed.py`](build-updates-feed.py), [`starter-blog-demo.py`](starter-blog-demo.py) (`starter_blog/`), and [`opendashcms-site.py`](opendashcms-site.py) (`opendashcms_site/`).
+- **Feeds & Demo Runners:** [`build-cloud-library.py`](build-cloud-library.py), [`generate-cloud-library-assets.py`](generate-cloud-library-assets.py), [`capture-cloud-library-previews.py`](capture-cloud-library-previews.py), [`build-updates-feed.py`](build-updates-feed.py), and [`starter-blog-demo.py`](starter-blog-demo.py) (`starter_blog/`) *(the `opendashcms-website` runner lives in `OpenDash-CMS/opendashcms-website`)*.
 - **Shared Helpers & Benchmarks:** [`e2e_helpers.py`](e2e_helpers.py), [`make_baseline_fixture.py`](make_baseline_fixture.py), [`entry_lifecycle_benchmark.py`](entry_lifecycle_benchmark.py), [`sitemap_scale_benchmark.py`](sitemap_scale_benchmark.py), [`sitemap_write_benchmark.py`](sitemap_write_benchmark.py), [`sitemap_storage_benchmark.py`](sitemap_storage_benchmark.py).
-- **Live Browser E2E Suites (`*_e2e.py`):** Feature-scoped Playwright suites isolating temporary `OPENDASH_SITE_ROOT` servers (`--binary <path>`), including `cloud_template_library_e2e.py`, `official_update_center_e2e.py`, `auth_security_reset_2fa_sessions_e2e.py`, `universal_builder_v2_e2e.py`, `remote_website_builder_e2e.py`, `opendashcms_site_e2e.py`, `starter_blog_*e2e.py`, and lifecycle/SEO/plugin/theme/i18n acceptance suites.
+- **Live Browser E2E Suites (`*_e2e.py`):** Feature-scoped Playwright suites isolating temporary `OPENDASH_SITE_ROOT` servers (`--binary <path>`), including `cloud_template_library_e2e.py`, `official_update_center_e2e.py`, `auth_security_reset_2fa_sessions_e2e.py`, `universal_builder_v2_e2e.py`, `remote_website_builder_e2e.py`, `starter_blog_*e2e.py`, and lifecycle/SEO/plugin/theme/i18n acceptance suites.
 
 ## Invariants & Verification
 

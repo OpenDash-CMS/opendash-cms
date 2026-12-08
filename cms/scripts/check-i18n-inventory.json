@@ -40,11 +40,6 @@
       "domain": "theme-js-starter",
       "pot": "cms/examples/themes/theme-js-starter/languages/theme-js-starter.pot",
       "vi": "cms/examples/themes/theme-js-starter/languages/theme-js-starter-vi.po"
-    },
-    {
-      "domain": "opendashcms-theme",
-      "pot": "cms/examples/themes/opendashcms-theme/languages/opendashcms-theme.pot",
-      "vi": "cms/examples/themes/opendashcms-theme/languages/opendashcms-theme-vi.po"
     }
   ],
   "items": [

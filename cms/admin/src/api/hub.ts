@@ -28,6 +28,23 @@ export interface HubPublishedCountsDto {
   core_releases: number;
 }
 
+export interface HubSyncEntrySummaryDto {
+  entry_id: number;
+  type_key: string;
+  slug: string;
+  title: string;
+  publication_status: string;
+  source_repo_url?: string | null;
+  repo_subpath?: string | null;
+  git_ref?: string | null;
+  release_zip_url?: string | null;
+  sync_status?: string | null;
+  synced_source_key?: string | null;
+  failed_source_key?: string | null;
+  last_sync_error?: string | null;
+  last_synced_at?: string | null;
+}
+
 export interface HubStatusResponse {
   hub_mode_enabled: boolean;
   active_theme_id: string | null;
@@ -38,6 +55,8 @@ export interface HubStatusResponse {
   unreferenced_vault_zips: number;
   template_warnings: HubTemplateWarningDto[];
   published_counts: HubPublishedCountsDto;
+  auto_sign_enabled?: boolean;
+  sync_entries?: HubSyncEntrySummaryDto[];
 }
 
 export interface HubCloudSyncReport {

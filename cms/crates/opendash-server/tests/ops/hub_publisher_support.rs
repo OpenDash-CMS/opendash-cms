@@ -201,10 +201,157 @@ pub fn package_dir_zip(dir: &Path) -> Vec<u8> {
     build_zip(&files)
 }
 
+pub fn build_hub_test_theme_zip() -> Vec<u8> {
+    fn pub_field(key: &str, label: &str, ftype: &str, extra: Value) -> Value {
+        let mut obj = serde_json::Map::new();
+        obj.insert("key".into(), json!(key));
+        obj.insert("label".into(), json!(label));
+        obj.insert("type".into(), json!(ftype));
+        obj.insert(
+            "acl".into(),
+            json!({ "min_view_role": "editor", "min_edit_role": "editor", "public_exposure": "public" }),
+        );
+        if let Some(map) = extra.as_object() {
+            for (k, v) in map {
+                obj.insert(k.clone(), v.clone());
+            }
+        }
+        Value::Object(obj)
+    }
+    fn priv_field(key: &str, label: &str, ftype: &str, extra: Value) -> Value {
+        let mut obj = serde_json::Map::new();
+        obj.insert("key".into(), json!(key));
+        obj.insert("label".into(), json!(label));
+        obj.insert("type".into(), json!(ftype));
+        obj.insert(
+            "acl".into(),
+            json!({ "min_view_role": "editor", "min_edit_role": "admin", "public_exposure": "private" }),
+        );
+        if let Some(map) = extra.as_object() {
+            for (k, v) in map {
+                obj.insert(k.clone(), v.clone());
+            }
+        }
+        Value::Object(obj)
+    }
+    fn github_fields() -> Vec<Value> {
+        vec![
+            pub_field("source_repo_url", "Source Repo", "link", json!({})),
+            pub_field("repo_subpath", "Subpath", "text", json!({ "max_chars": 160 })),
+            pub_field("git_ref", "Git Ref", "text", json!({ "max_chars": 128 })),
+            pub_field("release_zip_url", "Release ZIP URL", "url", json!({})),
+            priv_field("synced_source_key", "Synced Key", "text", json!({ "max_chars": 64 })),
+            priv_field("failed_source_key", "Failed Key", "text", json!({ "max_chars": 64 })),
+            priv_field(
+                "sync_status",
+                "Sync Status",
+                "select",
+                json!({
+                    "allow_null": true,
+                    "default": "idle",
+                    "options": [
+                        { "value": "idle", "label": "Idle" },
+                        { "value": "syncing", "label": "Syncing" },
+                        { "value": "synced", "label": "Synced" },
+                        { "value": "error", "label": "Error" }
+                    ]
+                }),
+            ),
+            priv_field("last_sync_error", "Sync Error", "textarea", json!({ "max_chars": 512 })),
+            priv_field("last_synced_at", "Last Synced", "text", json!({ "max_chars": 48 })),
+        ]
+    }
+    let mut pkg_fields = vec![
+        pub_field("package_id", "Package ID", "text", json!({ "max_chars": 64 })),
+        pub_field("latest_version", "Latest Version", "text", json!({ "max_chars": 32 })),
+        pub_field("min_cms_version", "Min CMS", "text", json!({ "max_chars": 32 })),
+        pub_field("security_advisory", "Security", "boolean", json!({ "default": false })),
+        pub_field("changelog_summary", "Changelog", "textarea", json!({ "max_chars": 600 })),
+        pub_field("zip_sha256", "ZIP SHA-256", "text", json!({ "max_chars": 64 })),
+        pub_field("zip_size_bytes", "ZIP Size", "number", json!({})),
+        pub_field("content_digest", "Content Digest", "text", json!({ "max_chars": 80 })),
+        pub_field(
+            "release_history",
+            "Release History",
+            "repeater",
+            json!({
+                "max_items": 32,
+                "fields": [
+                    { "key": "version", "label": "Version", "type": "text", "max_chars": 32 },
+                    { "key": "content_digest", "label": "Content Digest", "type": "text", "max_chars": 80 },
+                    { "key": "zip_sha256", "label": "ZIP SHA-256", "type": "text", "max_chars": 64 },
+                    { "key": "released_at", "label": "Released At", "type": "text", "max_chars": 48 },
+                    { "key": "changelog", "label": "Changelog", "type": "textarea", "max_chars": 400 }
+                ]
+            }),
+        ),
+    ];
+    pkg_fields.extend(github_fields());
+
+    let mut tpl_fields = vec![
+        pub_field(
+            "template_kind",
+            "Kind",
+            "select",
+            json!({ "allow_null": false, "default": "section", "options": [{ "value": "section", "label": "Section" }, { "value": "page", "label": "Page" }] }),
+        ),
+        pub_field("min_cms_version", "Min CMS", "text", json!({ "max_chars": 32 })),
+        pub_field("mobile_preview", "Mobile Preview", "media", json!({ "media_kind": "image" })),
+        pub_field("tags_csv", "Tags", "text", json!({ "max_chars": 240 })),
+    ];
+    tpl_fields.extend(github_fields());
+
+    let manifest = serde_json::to_vec_pretty(&json!({
+        "manifest_version": 1,
+        "theme_id": "hub-test-theme",
+        "name": "Hub Test Theme",
+        "version": "1.0.0",
+        "design_tokens": { "colors": { "primary": "#111111" } },
+        "templates": [
+            { "kind": "index", "file": "index.html" },
+            { "kind": "page", "file": "page.html" },
+            { "kind": "single", "file": "single.html" },
+            { "kind": "archive", "file": "archive.html" }
+        ],
+        "declarations": {
+            "taxonomy_definitions": [
+                { "key": "template_category", "label": "Template Categories", "hierarchical": false, "public": true, "rewrite_base": "template-category" },
+                { "key": "template_collection", "label": "Template Collections", "hierarchical": false, "public": true, "rewrite_base": "template-collection" },
+                { "key": "theme_category", "label": "Theme Categories", "hierarchical": false, "public": true, "rewrite_base": "theme-category" },
+                { "key": "plugin_category", "label": "Plugin Categories", "hierarchical": false, "public": true, "rewrite_base": "plugin-category" }
+            ],
+            "content_types": [
+                { "key": "cloud_template", "label": "Templates", "singular_label": "Template", "taxonomies": ["template_category", "template_collection"], "rewrite_base": "templates", "settings": { "public": true, "has_archive": true, "publication": "draft_publish", "hierarchical": false, "supports": ["builder", "featured_image", "excerpt", "menu_order"] } },
+                { "key": "theme_package", "label": "Themes", "singular_label": "Theme", "taxonomies": ["theme_category"], "rewrite_base": "theme-catalog", "settings": { "public": true, "has_archive": true, "publication": "draft_publish", "hierarchical": false, "supports": ["editor", "builder", "featured_image", "excerpt", "menu_order"] } },
+                { "key": "plugin_package", "label": "Plugins", "singular_label": "Plugin", "taxonomies": ["plugin_category"], "rewrite_base": "plugins", "settings": { "public": true, "has_archive": true, "publication": "draft_publish", "hierarchical": false, "supports": ["editor", "builder", "featured_image", "excerpt", "menu_order"] } },
+                { "key": "core_release", "label": "Core Releases", "singular_label": "Core Release", "taxonomies": [], "rewrite_base": "releases", "settings": { "public": true, "has_archive": true, "publication": "draft_publish", "hierarchical": false, "supports": ["editor", "excerpt", "menu_order"] } }
+            ],
+            "field_groups": [
+                { "local_key": "template_meta", "title": "Template Meta", "default_region": "sidebar", "location": [[{ "param": "content_type", "op": "eq", "value": "cloud_template" }]], "fields": tpl_fields },
+                { "local_key": "theme_package_meta", "title": "Theme Meta", "default_region": "sidebar", "location": [[{ "param": "content_type", "op": "eq", "value": "theme_package" }]], "fields": pkg_fields.clone() },
+                { "local_key": "plugin_package_meta", "title": "Plugin Meta", "default_region": "sidebar", "location": [[{ "param": "content_type", "op": "eq", "value": "plugin_package" }]], "fields": pkg_fields },
+                { "local_key": "core_release_meta", "title": "Core Release Meta", "default_region": "sidebar", "location": [[{ "param": "content_type", "op": "eq", "value": "core_release" }]], "fields": [
+                    pub_field("release_version", "Release Version", "text", json!({ "max_chars": 32 })),
+                    pub_field("security_advisory", "Security Advisory", "boolean", json!({ "default": false })),
+                    pub_field("release_url", "Release Notes URL", "url", json!({}))
+                ] }
+            ]
+        }
+    }))
+    .unwrap();
+    let idx = current::full_template_fixture("<main><h1>{{ site.title }}</h1></main>", true, false);
+    let pg = current::full_template_fixture("<main>{{ od_content() }}</main>", true, false);
+    let mut files = BTreeMap::new();
+    files.insert("theme.json".into(), manifest);
+    files.insert("index.html".into(), idx.into_bytes());
+    files.insert("page.html".into(), pg.clone().into_bytes());
+    files.insert("single.html".into(), pg.clone().into_bytes());
+    files.insert("archive.html".into(), pg.into_bytes());
+    build_zip(&files)
+}
+
 pub async fn activate_opendashcms_theme(srv: &ServerGuard) {
-    let theme_dir =
-        PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../examples/themes/opendashcms-theme");
-    let zip_bytes = package_dir_zip(&theme_dir);
+    let zip_bytes = build_hub_test_theme_zip();
     let inst = srv
         .client
         .post(format!("{}/api/admin/themes", srv.origin))
@@ -226,7 +373,7 @@ pub async fn activate_opendashcms_theme(srv: &ServerGuard) {
         .header(header::ORIGIN, &srv.origin)
         .header("X-CSRF-Token", &srv.csrf)
         .header(header::IF_MATCH, &etag)
-        .json(&json!({ "theme_id": "opendashcms-theme" }))
+        .json(&json!({ "theme_id": "hub-test-theme" }))
         .send()
         .await
         .unwrap();

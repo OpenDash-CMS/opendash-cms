@@ -7,6 +7,7 @@ import pathlib
 import subprocess
 import zipfile
 from e2e_helpers import api_json, set_cms_locale
+from hub_test_fixture import THEME_ID as HUB_TEST_THEME_ID, build_hub_test_theme_files
 
 
 def package_checks(ctx, base, csrf, root: pathlib.Path, checks):
@@ -55,9 +56,9 @@ def package_checks(ctx, base, csrf, root: pathlib.Path, checks):
     assert saved["values"][field["key"]] == "Authored Save"
     original_values = saved["values"]
 
-    # Install another real first-party package; no seed/sample content is imported.
-    b = "opendashcms-theme"
-    bfiles = source_files(root / "cms/examples/themes/opendashcms-theme")
+    # Install another real package with overlapping msgid; no seed/sample content is imported.
+    b = HUB_TEST_THEME_ID
+    bfiles = build_hub_test_theme_files()
     installed = ctx.request.post(base + "/api/admin/themes", data=archive(bfiles),
         headers={"Origin":base,"X-CSRF-Token":csrf,"Content-Type":"application/zip"})
     assert installed.status == 201, installed.text()

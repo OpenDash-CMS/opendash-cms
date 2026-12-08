@@ -30,6 +30,20 @@ pub async fn load_active_theme_id(db: &SqlitePool) -> ApiResult<Option<String>> 
     Ok(id.flatten())
 }
 
+pub async fn has_all_active_hub_cpts(db: &SqlitePool) -> ApiResult<bool> {
+    let count: i64 = sqlx::query_scalar(
+        "SELECT COUNT(DISTINCT key)
+         FROM content_types
+         WHERE key IN ('cloud_template', 'theme_package', 'plugin_package', 'core_release')
+           AND provider_status = 'active'
+           AND declaration_state = 'declared'
+           AND owner_kind != 'user'",
+    )
+    .fetch_one(db)
+    .await?;
+    Ok(count == 4)
+}
+
 pub async fn load_hub_publisher_state(db: &SqlitePool) -> ApiResult<HubPublisherStateV1> {
     let raw: Option<String> =
         sqlx::query_scalar("SELECT value_json FROM site_global_option_values WHERE option_key = ?")

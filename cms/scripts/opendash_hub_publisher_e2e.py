@@ -24,21 +24,11 @@ import zipfile
 from playwright.sync_api import expect, sync_playwright
 
 from e2e_helpers import admin_login, api_json, free_port, stop_server, wait_for_health
+from hub_test_fixture import THEME_ID, build_hub_test_theme_zip, get_hub_test_pattern
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
-THEME_DIR = ROOT / "cms" / "examples" / "themes" / "opendashcms-theme"
 DEFAULT_BINARY = ROOT / "cms" / "target" / "debug" / "opendash"
 RESERVED_PORTS = {18766, 10002, 18964}
-
-
-def package_dir_zip(theme_dir: pathlib.Path) -> bytes:
-    out = io.BytesIO()
-    with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as zf:
-        for path in sorted(theme_dir.rglob("*")):
-            if not path.is_file() or path.name in {"README.md", ".DS_Store"}:
-                continue
-            zf.write(path, path.relative_to(theme_dir).as_posix())
-    return out.getvalue()
 
 
 def build_theme_release_zip(pkg_id: str, version: str) -> bytes:
@@ -227,11 +217,11 @@ def run_e2e(binary: pathlib.Path) -> None:
                 inst = ctx.request.post(
                     f"{origin}/api/admin/themes",
                     headers={"Origin": origin, "X-CSRF-Token": csrf, "Content-Type": "application/zip"},
-                    data=package_dir_zip(THEME_DIR),
+                    data=build_hub_test_theme_zip(),
                 )
                 assert inst.status in (200, 201), inst.text()[:200]
                 ver = api_json(ctx, "GET", origin, "/api/admin/themes")["active"]["selection_version"]
-                api_json(ctx, "PUT", origin, "/api/admin/themes/active", {"theme_id": "opendashcms-theme"}, csrf, {"If-Match": f'"theme-selection-{ver}"'})
+                api_json(ctx, "PUT", origin, "/api/admin/themes/active", {"theme_id": THEME_ID}, csrf, {"If-Match": f'"theme-selection-{ver}"'})
 
                 # Seed download page + template_category + template_collection
                 page_tok = api_json(ctx, "GET", origin, "/api/admin/content-types/page/entry-table")["schema_token"]
@@ -240,7 +230,7 @@ def run_e2e(binary: pathlib.Path) -> None:
                     {"expected_schema_token": page_tok, "locale": "en", "title": "Download", "slug": "download", "publication_status": "draft", "page_layout_key": "full_width", "values": {"body": ""}},
                     csrf, expected=201,
                 )["entry"]
-                dl_pat = json.loads((THEME_DIR / "patterns/download-self-host.json").read_text(encoding="utf-8"))
+                dl_pat = get_hub_test_pattern("patterns/download-self-host.json")
                 api_json(ctx, "PUT", origin, f'/api/admin/entries/page/{dl_page["id"]}/builder', {"schema_version": dl_pat["schema_version"], "blocks": dl_pat["blocks"]}, csrf, {"If-Match": f'"v{dl_page["version"]}"'})
                 publish_cpt_entry(ctx, origin, csrf, "page", dl_page["id"])
                 api_json(ctx, "POST", origin, "/api/admin/taxonomy/terms", {"kind": "template_category", "name": "Hero", "slug": "hero", "locale": "en"}, csrf, expected=201)
