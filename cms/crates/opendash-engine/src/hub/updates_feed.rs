@@ -21,7 +21,6 @@ use super::{
     set_file_permissions_public, swap_feed_generation_pointers, updates_feed_base_dir,
     vault::vault_zip_path,
 };
-use opendash_core::hub::HubPublisherStateV1;
 use crate::{
     auth::SessionContext,
     config::RuntimeConfigV1,
@@ -38,6 +37,7 @@ use crate::{
     },
     updates::crypto::{UpdatesVerifyError, verify_signed_updates_index},
 };
+use opendash_core::hub::HubPublisherStateV1;
 
 pub(crate) const UPDATES_INPUT_SHA_FILE: &str = ".updates-input-sha256";
 
@@ -224,14 +224,19 @@ pub async fn prepare_updates_feed(
         .checked_add(1)
         .ok_or_else(|| ApiError::unprocessable("Updates feed sequence overflow."))?;
 
-    let (index, skipped_packages) =
-        assemble_updates_index_candidate(state, &base_url, next_sequence, days, live_index.as_ref())
-            .await?
-            .ok_or_else(|| {
-                ApiError::unprocessable(
-                    "Publish at least one core_release entry before preparing the Updates Feed.",
-                )
-            })?;
+    let (index, skipped_packages) = assemble_updates_index_candidate(
+        state,
+        &base_url,
+        next_sequence,
+        days,
+        live_index.as_ref(),
+    )
+    .await?
+    .ok_or_else(|| {
+        ApiError::unprocessable(
+            "Publish at least one core_release entry before preparing the Updates Feed.",
+        )
+    })?;
 
     let mut raw_index_json = serde_json::to_string_pretty(&index)?;
     raw_index_json.push('\n');
@@ -309,8 +314,12 @@ pub(crate) async fn commit_verified_updates_feed_locked(
         return Err(ApiError::unprocessable("Feed validity exceeds 30 days."));
     }
 
-    let input_sha =
-        compute_updates_input_sha256(base_url, &key_id, &verified_index.core, &verified_index.packages)?;
+    let input_sha = compute_updates_input_sha256(
+        base_url,
+        &key_id,
+        &verified_index.core,
+        &verified_index.packages,
+    )?;
     let gen_id = format!("seq-{}", verified_index.sequence);
     let feed_dir = updates_feed_base_dir(&site_root);
     let releases_dir = feed_dir.join(HUB_RELEASES_DIR);

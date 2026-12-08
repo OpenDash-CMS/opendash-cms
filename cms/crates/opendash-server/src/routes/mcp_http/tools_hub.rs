@@ -49,7 +49,9 @@ pub(super) async fn handle(
         .await
         .unwrap_or(false)
     {
-        return Some(err_text("Hub Publisher is not enabled on this site.".into()));
+        return Some(err_text(
+            "Hub Publisher is not enabled on this site.".into(),
+        ));
     }
 
     Some(match name {

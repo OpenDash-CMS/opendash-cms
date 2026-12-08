@@ -10,8 +10,9 @@ use opendash_core::{
 
 use super::{
     cloud_feed_base_dir, inspect_updates_feed_health, read_pointer_file,
-    set_file_permissions_public, swap_feed_generation_pointers, updates_feed_base_dir,
+    set_file_permissions_public, swap_feed_generation_pointers,
     updates_feed::{format_timestamp_secs, package_download_rel_and_url, updates_base_url},
+    updates_feed_base_dir,
     vault::vault_zip_path,
 };
 use crate::{

@@ -31,7 +31,10 @@ fn check_webhook_rate_limit(peer_ip: IpAddr) -> Result<(), ApiError> {
     };
     let now = Instant::now();
     let q = map.entry(key).or_default();
-    while q.front().is_some_and(|t| now.duration_since(*t) > WEBHOOK_RATE_WINDOW) {
+    while q
+        .front()
+        .is_some_and(|t| now.duration_since(*t) > WEBHOOK_RATE_WINDOW)
+    {
         q.pop_front();
     }
     if q.len() >= WEBHOOK_RATE_LIMIT {
@@ -67,12 +70,21 @@ fn verify_github_webhook_signature(headers: &HeaderMap, body: &[u8]) -> Result<(
     let raw_sig = headers
         .get("x-hub-signature-256")
         .and_then(|v| v.to_str().ok())
-        .ok_or_else(|| ApiError(StatusCode::UNAUTHORIZED, "Missing X-Hub-Signature-256 header.".into()))?;
+        .ok_or_else(|| {
+            ApiError(
+                StatusCode::UNAUTHORIZED,
+                "Missing X-Hub-Signature-256 header.".into(),
+            )
+        })?;
     let hex_part = raw_sig
         .strip_prefix("sha256=")
         .ok_or_else(|| ApiError(StatusCode::UNAUTHORIZED, "Invalid signature format.".into()))?;
-    let sig_bytes = decode_hex_bytes(hex_part)
-        .ok_or_else(|| ApiError(StatusCode::UNAUTHORIZED, "Malformed SHA-256 signature.".into()))?;
+    let sig_bytes = decode_hex_bytes(hex_part).ok_or_else(|| {
+        ApiError(
+            StatusCode::UNAUTHORIZED,
+            "Malformed SHA-256 signature.".into(),
+        )
+    })?;
     if !opendash_engine::secrets::verify_hmac_sha256(secret.as_bytes(), body, &sig_bytes) {
         return Err(ApiError(
             StatusCode::UNAUTHORIZED,
@@ -124,7 +136,10 @@ pub async fn hub_github_webhook(
         "release" => {
             let action = payload.get("action").and_then(Value::as_str).unwrap_or("");
             if action != "published" {
-                return Ok(Json(json!({ "ok": true, "ignored": true, "reason": "non_published_release" })).into_response());
+                return Ok(Json(
+                    json!({ "ok": true, "ignored": true, "reason": "non_published_release" }),
+                )
+                .into_response());
             }
             let release = payload
                 .get("release")
@@ -140,7 +155,10 @@ pub async fn hub_github_webhook(
                 .and_then(Value::as_array)
                 .and_then(|arr| {
                     arr.iter().find_map(|a| {
-                        let url = a.get("browser_download_url").and_then(Value::as_str)?.trim();
+                        let url = a
+                            .get("browser_download_url")
+                            .and_then(Value::as_str)?
+                            .trim();
                         url.ends_with(".zip").then(|| url.to_owned())
                     })
                 });
@@ -149,7 +167,10 @@ pub async fn hub_github_webhook(
         "push" => {
             let ref_raw = payload.get("ref").and_then(Value::as_str).unwrap_or("");
             let Some(tag) = ref_raw.strip_prefix("refs/tags/") else {
-                return Ok(Json(json!({ "ok": true, "ignored": true, "reason": "non_tag_push" })).into_response());
+                return Ok(
+                    Json(json!({ "ok": true, "ignored": true, "reason": "non_tag_push" }))
+                        .into_response(),
+                );
             };
             (tag.trim().to_owned(), None)
         }

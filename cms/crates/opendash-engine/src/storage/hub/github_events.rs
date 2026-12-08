@@ -4,8 +4,8 @@ use serde_json::{Value, json};
 use sqlx::{Row as _, SqlitePool};
 
 use super::github::{
-    HubGitHubCandidateRow, MAX_SYNC_ERROR_CHARS, current_source_key_matches,
-    extract_source_url, normalize_github_repo_id,
+    HubGitHubCandidateRow, MAX_SYNC_ERROR_CHARS, current_source_key_matches, extract_source_url,
+    normalize_github_repo_id,
 };
 use crate::error::{ApiError, ApiResult};
 
@@ -127,10 +127,7 @@ pub async fn apply_github_webhook_event(
                 Value::String(zip_url.to_owned()),
             );
         }
-        values.insert(
-            "failed_source_key".to_owned(),
-            Value::String(String::new()),
-        );
+        values.insert("failed_source_key".to_owned(), Value::String(String::new()));
         values.insert("sync_status".to_owned(), Value::String("idle".to_owned()));
         let encoded = serde_json::to_string(&values)?;
         let affected = sqlx::query(

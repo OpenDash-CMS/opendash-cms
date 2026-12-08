@@ -237,11 +237,26 @@ pub fn build_hub_test_theme_zip() -> Vec<u8> {
     fn github_fields() -> Vec<Value> {
         vec![
             pub_field("source_repo_url", "Source Repo", "link", json!({})),
-            pub_field("repo_subpath", "Subpath", "text", json!({ "max_chars": 160 })),
+            pub_field(
+                "repo_subpath",
+                "Subpath",
+                "text",
+                json!({ "max_chars": 160 }),
+            ),
             pub_field("git_ref", "Git Ref", "text", json!({ "max_chars": 128 })),
             pub_field("release_zip_url", "Release ZIP URL", "url", json!({})),
-            priv_field("synced_source_key", "Synced Key", "text", json!({ "max_chars": 64 })),
-            priv_field("failed_source_key", "Failed Key", "text", json!({ "max_chars": 64 })),
+            priv_field(
+                "synced_source_key",
+                "Synced Key",
+                "text",
+                json!({ "max_chars": 64 }),
+            ),
+            priv_field(
+                "failed_source_key",
+                "Failed Key",
+                "text",
+                json!({ "max_chars": 64 }),
+            ),
             priv_field(
                 "sync_status",
                 "Sync Status",
@@ -257,19 +272,64 @@ pub fn build_hub_test_theme_zip() -> Vec<u8> {
                     ]
                 }),
             ),
-            priv_field("last_sync_error", "Sync Error", "textarea", json!({ "max_chars": 512 })),
-            priv_field("last_synced_at", "Last Synced", "text", json!({ "max_chars": 48 })),
+            priv_field(
+                "last_sync_error",
+                "Sync Error",
+                "textarea",
+                json!({ "max_chars": 512 }),
+            ),
+            priv_field(
+                "last_synced_at",
+                "Last Synced",
+                "text",
+                json!({ "max_chars": 48 }),
+            ),
         ]
     }
     let mut pkg_fields = vec![
-        pub_field("package_id", "Package ID", "text", json!({ "max_chars": 64 })),
-        pub_field("latest_version", "Latest Version", "text", json!({ "max_chars": 32 })),
-        pub_field("min_cms_version", "Min CMS", "text", json!({ "max_chars": 32 })),
-        pub_field("security_advisory", "Security", "boolean", json!({ "default": false })),
-        pub_field("changelog_summary", "Changelog", "textarea", json!({ "max_chars": 600 })),
-        pub_field("zip_sha256", "ZIP SHA-256", "text", json!({ "max_chars": 64 })),
+        pub_field(
+            "package_id",
+            "Package ID",
+            "text",
+            json!({ "max_chars": 64 }),
+        ),
+        pub_field(
+            "latest_version",
+            "Latest Version",
+            "text",
+            json!({ "max_chars": 32 }),
+        ),
+        pub_field(
+            "min_cms_version",
+            "Min CMS",
+            "text",
+            json!({ "max_chars": 32 }),
+        ),
+        pub_field(
+            "security_advisory",
+            "Security",
+            "boolean",
+            json!({ "default": false }),
+        ),
+        pub_field(
+            "changelog_summary",
+            "Changelog",
+            "textarea",
+            json!({ "max_chars": 600 }),
+        ),
+        pub_field(
+            "zip_sha256",
+            "ZIP SHA-256",
+            "text",
+            json!({ "max_chars": 64 }),
+        ),
         pub_field("zip_size_bytes", "ZIP Size", "number", json!({})),
-        pub_field("content_digest", "Content Digest", "text", json!({ "max_chars": 80 })),
+        pub_field(
+            "content_digest",
+            "Content Digest",
+            "text",
+            json!({ "max_chars": 80 }),
+        ),
         pub_field(
             "release_history",
             "Release History",
@@ -295,8 +355,18 @@ pub fn build_hub_test_theme_zip() -> Vec<u8> {
             "select",
             json!({ "allow_null": false, "default": "section", "options": [{ "value": "section", "label": "Section" }, { "value": "page", "label": "Page" }] }),
         ),
-        pub_field("min_cms_version", "Min CMS", "text", json!({ "max_chars": 32 })),
-        pub_field("mobile_preview", "Mobile Preview", "media", json!({ "media_kind": "image" })),
+        pub_field(
+            "min_cms_version",
+            "Min CMS",
+            "text",
+            json!({ "max_chars": 32 }),
+        ),
+        pub_field(
+            "mobile_preview",
+            "Mobile Preview",
+            "media",
+            json!({ "media_kind": "image" }),
+        ),
         pub_field("tags_csv", "Tags", "text", json!({ "max_chars": 240 })),
     ];
     tpl_fields.extend(github_fields());
@@ -339,14 +409,15 @@ pub fn build_hub_test_theme_zip() -> Vec<u8> {
         }
     }))
     .unwrap();
-    let idx = current::full_template_fixture("<main><h1>{{ site.title }}</h1></main>", true, false);
+    let idx =
+        current::full_template_fixture("<main><h1>{{ site.title }}</h1></main>", false, false);
     let pg = current::full_template_fixture("<main>{{ od_content() }}</main>", true, false);
     let mut files = BTreeMap::new();
     files.insert("theme.json".into(), manifest);
-    files.insert("index.html".into(), idx.into_bytes());
+    files.insert("index.html".into(), idx.clone().into_bytes());
     files.insert("page.html".into(), pg.clone().into_bytes());
-    files.insert("single.html".into(), pg.clone().into_bytes());
-    files.insert("archive.html".into(), pg.into_bytes());
+    files.insert("single.html".into(), pg.into_bytes());
+    files.insert("archive.html".into(), idx.into_bytes());
     build_zip(&files)
 }
 
@@ -363,7 +434,13 @@ pub async fn activate_opendashcms_theme(srv: &ServerGuard) {
         .send()
         .await
         .unwrap();
-    assert_eq!(inst.status(), StatusCode::CREATED);
+    let st = inst.status();
+    let err_body = inst.text().await.unwrap_or_default();
+    assert_eq!(
+        st,
+        StatusCode::CREATED,
+        "install hub-test-theme failed: {err_body}"
+    );
 
     let etag = current::selection_etag(&srv.client, &srv.origin, &srv.cookie).await;
     let act = srv

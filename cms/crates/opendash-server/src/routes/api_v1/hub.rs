@@ -45,7 +45,14 @@ async fn get_hub_status(
         )));
     }
     let resp = opendash_engine::hub::get_hub_status(&state).await?;
-    record_bearer_audit(&state.db, &actor, "GET", "/api/v1/hub/status", StatusCode::OK).await;
+    record_bearer_audit(
+        &state.db,
+        &actor,
+        "GET",
+        "/api/v1/hub/status",
+        StatusCode::OK,
+    )
+    .await;
     Ok((no_store_headers(), Json(resp)))
 }
 
@@ -73,6 +80,13 @@ async fn trigger_hub_sync(
             .map_err(|e| ApiV1Error::bad_request(format!("Invalid hub sync JSON body: {e}")))?
     };
     let report = opendash_engine::hub::run_full_hub_sync(&state, input.force).await?;
-    record_bearer_audit(&state.db, &actor, "POST", "/api/v1/hub/sync", StatusCode::OK).await;
+    record_bearer_audit(
+        &state.db,
+        &actor,
+        "POST",
+        "/api/v1/hub/sync",
+        StatusCode::OK,
+    )
+    .await;
     Ok((no_store_headers(), Json(report)))
 }

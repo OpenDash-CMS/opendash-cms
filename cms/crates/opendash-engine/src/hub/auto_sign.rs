@@ -12,12 +12,13 @@ use ring::signature::{Ed25519KeyPair, KeyPair as _};
 use url::Url;
 
 use super::{
-    inspect_updates_feed_health, resolve_public_feed_root, updates_feed_base_dir,
+    inspect_updates_feed_health, resolve_public_feed_root,
     updates_feed::{
         UPDATES_INPUT_SHA_FILE, assemble_updates_index_candidate,
         commit_verified_updates_feed_locked, compute_updates_input_sha256, map_verify_err,
         updates_base_url,
     },
+    updates_feed_base_dir,
 };
 use crate::{
     error::{ApiError, ApiResult},
@@ -88,7 +89,10 @@ pub(crate) fn validate_external_signing_key_file(
         ));
     }
     verify_secret_file_acl(key_path).map_err(|e| {
-        ApiError::unprocessable(format!("Insecure permissions on Hub signing key file: {}", e.1))
+        ApiError::unprocessable(format!(
+            "Insecure permissions on Hub signing key file: {}",
+            e.1
+        ))
     })?;
 
     let canon_key = fs::canonicalize(key_path).map_err(|e| {
@@ -107,9 +111,13 @@ pub(crate) fn validate_external_signing_key_file(
     (&mut file)
         .take(MAX_SIGNING_KEY_FILE_BYTES + 1)
         .read_to_end(&mut bytes)
-        .map_err(|e| ApiError::unprocessable(format!("Failed reading Hub signing key file: {e}")))?;
+        .map_err(|e| {
+            ApiError::unprocessable(format!("Failed reading Hub signing key file: {e}"))
+        })?;
     if bytes.is_empty() || bytes.len() as u64 > MAX_SIGNING_KEY_FILE_BYTES {
-        return Err(ApiError::unprocessable("Hub signing key file exceeds size bound."));
+        return Err(ApiError::unprocessable(
+            "Hub signing key file exceeds size bound.",
+        ));
     }
 
     let pair = Ed25519KeyPair::from_pkcs8(&bytes).map_err(|_| {
@@ -274,13 +282,9 @@ pub async fn maybe_auto_sign_updates_feed(
     raw_index_bytes.push('\n');
     let raw_index_vec = raw_index_bytes.into_bytes();
 
-    let (raw_sig_bytes, _) = sign_updates_index_bytes(
-        &raw_index_vec,
-        &pkcs8_bytes,
-        &key_id,
-        Some(&base_url),
-    )
-    .map_err(ApiError::unprocessable)?;
+    let (raw_sig_bytes, _) =
+        sign_updates_index_bytes(&raw_index_vec, &pkcs8_bytes, &key_id, Some(&base_url))
+            .map_err(ApiError::unprocessable)?;
 
     let (verified_index, verified_key_id) = verify_signed_updates_index(
         &raw_index_vec,

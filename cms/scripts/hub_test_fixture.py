@@ -238,7 +238,7 @@ def build_hub_test_manifest() -> dict:
                 "src": "assets/cloud-gallery.mjs",
                 "location": "footer",
                 "strategy": "defer",
-                "module": true,
+                "module": True,
                 "conditions": ["all"]
             }
         ],
@@ -384,32 +384,32 @@ def build_hub_test_theme_files() -> dict[str, bytes]:
 """
     wrap_layout = lambda inner: f'<!-- od:layout {{"key":"main"}} -->{inner}<!-- /od:layout -->'
     single_layout = wrap_layout(
-        '<!-- od:core/section {"id":"s1","props":{}} --><!-- od:core/row {"id":"r1","props":{}} -->'
-        '<!-- od:core/column {"id":"c1","props":{}} --><!-- od:core/entry-title {"id":"t1","props":{"tag":"h1"}} /-->'
-        '<!-- od:core/entry-content {"id":"ec1","props":{"prose_style":"none"}} /--><!-- /od:core/column --><!-- /od:core/row --><!-- /od:core/section -->'
+        '<!-- od:core/section {"id":"sec-single","props":{}} --><!-- od:core/row {"id":"row-single","props":{}} -->'
+        '<!-- od:core/column {"id":"col-single","props":{}} --><!-- od:core/entry-title {"id":"ent-title","props":{"tag":"h1"}} /-->'
+        '<!-- od:core/entry-content {"id":"ent-content","props":{"prose_style":"none"}} /--><!-- /od:core/column --><!-- /od:core/row --><!-- /od:core/section -->'
     )
     archive_tpl = wrap_layout(
-        f'<!-- od:core/section {{"id":"sg","props":{{}}}} --><!-- od:core/row {{"id":"rg","props":{{}}}} -->'
-        f'<!-- od:core/column {{"id":"cg","props":{{}}}} --><!-- od:{THEME_ID}/cloud-library-gallery {{"id":"gal","props":{{"title":"Cloud Template Library","catalog_url":"/cloud-library/v1/index.json"}}}} /-->'
+        f'<!-- od:core/section {{"id":"sec-gallery","props":{{}}}} --><!-- od:core/row {{"id":"row-gallery","props":{{}}}} -->'
+        f'<!-- od:core/column {{"id":"col-gallery","props":{{}}}} --><!-- od:{THEME_ID}/cloud-library-gallery {{"id":"blk-gallery","props":{{"title":"Cloud Template Library","catalog_url":"/cloud-library/v1/index.json"}}}} /-->'
         f'<!-- /od:core/column --><!-- /od:core/row --><!-- /od:core/section -->'
     )
-    layout_html = _html_shell('<!-- od:layout {"key":"main"} --><!-- od:core/entry-content {"id":"lc","props":{}} /--><!-- /od:layout -->')
-    header_html = '<!-- od:core/section {"id":"hdr","props":{}} --><!-- od:core/row {"id":"hrow","props":{}} --><!-- od:core/column {"id":"hcol","props":{}} --><!-- od:core/paragraph {"id":"hlogo","props":{"text":"OpenDash Hub"}} /--><!-- /od:core/column --><!-- /od:core/row --><!-- /od:core/section -->'
-    footer_html = '<!-- od:core/section {"id":"ftr","props":{}} --><!-- od:core/row {"id":"frow","props":{}} --><!-- od:core/column {"id":"fcol","props":{}} --><!-- od:core/paragraph {"id":"fcopy","props":{"text":"OpenDash Hub"}} /--><!-- /od:core/column --><!-- /od:core/row --><!-- /od:core/section -->'
-    pat_home = {"schema_version": 1, "blocks": [{"id": "ph1", "block_id": "core/section", "props": {"tag": "section"}, "children": [{"id": "ph2", "block_id": "core/heading", "props": {"level": "h1", "text": "OpenDash Hub Test Home"}}]}]}
-    pat_cloud = {"schema_version": 1, "blocks": [{"id": "pc1", "block_id": "core/section", "props": {"tag": "section"}, "children": [{"id": "pc2", "block_id": f"{THEME_ID}/cloud-library-gallery", "props": {"title": "Cloud Template Library", "catalog_url": "/cloud-library/v1/index.json"}}]}]}
-    pat_dl = {"schema_version": 1, "blocks": [{"id": "pd1", "block_id": "core/section", "props": {"tag": "section"}, "children": [{"id": "pd2", "block_id": f"{THEME_ID}/os-download-grid", "props": {"title": "Download OpenDash CMS"}}]}]}
+    layout_html = _html_shell('<!-- od:layout {"key":"main"} --><!-- od:core/entry-content {"id":"lay-content","props":{}} /--><!-- /od:layout -->')
+    header_html = '<!-- od:core/section {"id":"sec-header","props":{}} --><!-- od:core/row {"id":"row-header","props":{}} --><!-- od:core/column {"id":"col-header","props":{}} --><!-- od:core/text {"id":"blk-header-text","props":{"content":"<p>OpenDash Hub</p>"}} /--><!-- /od:core/column --><!-- /od:core/row --><!-- /od:core/section -->'
+    footer_html = '<!-- od:core/section {"id":"sec-footer","props":{}} --><!-- od:core/row {"id":"row-footer","props":{}} --><!-- od:core/column {"id":"col-footer","props":{}} --><!-- od:core/text {"id":"blk-footer-text","props":{"content":"<p>OpenDash Hub</p>"}} /--><!-- /od:core/column --><!-- /od:core/row --><!-- /od:core/section -->'
+    pat_home = {"schema_version": 1, "blocks": [{"id": "pat-home-sec", "block_id": "core/section", "props": {"tag": "section"}, "children": [{"id": "pat-home-row", "block_id": "core/row", "props": {"columns": 1}, "children": [{"id": "pat-home-col", "block_id": "core/column", "props": {"span": 12}, "children": [{"id": "pat-home-h1", "block_id": "core/heading", "props": {"level": "h1", "text": "OpenDash Hub Test Home"}}]}]}]}]}
+    pat_cloud = {"schema_version": 1, "blocks": [{"id": "pat-cloud-sec", "block_id": "core/section", "props": {"tag": "section"}, "children": [{"id": "pat-cloud-row", "block_id": "core/row", "props": {"columns": 1}, "children": [{"id": "pat-cloud-col", "block_id": "core/column", "props": {"span": 12}, "children": [{"id": "pat-cloud-blk", "block_id": f"{THEME_ID}/cloud-library-gallery", "props": {"title": "Cloud Template Library", "catalog_url": "/cloud-library/v1/index.json"}}]}]}]}]}
+    pat_dl = {"schema_version": 1, "blocks": [{"id": "pat-dl-sec", "block_id": "core/section", "props": {"tag": "section"}, "children": [{"id": "pat-dl-row", "block_id": "core/row", "props": {"columns": 1}, "children": [{"id": "pat-dl-col", "block_id": "core/column", "props": {"span": 12}, "children": [{"id": "pat-dl-blk", "block_id": f"{THEME_ID}/os-download-grid", "props": {"title": "Download OpenDash CMS"}}]}]}]}]}
     vi_translations = {"Title": "Tiêu đề Hub", "Description": "Mô tả Hub", "Security Advisory": "Cảnh báo bảo mật"}
     po_text = 'msgid ""\nmsgstr ""\n"Content-Type: text/plain; charset=UTF-8\\n"\n"Language: vi\\n"\n\n' + "\n".join(
         f'msgid {json.dumps(k)}\nmsgstr {json.dumps(v)}\n' for k, v in vi_translations.items()
     )
     return {
         "theme.json": json.dumps(build_hub_test_manifest(), indent=2).encode("utf-8"),
-        "index.html": _html_shell(wrap_layout('<!-- od:core/section {"id":"idx","props":{}} --><!-- od:core/row {"id":"idxr","props":{}} --><!-- od:core/column {"id":"idxc","props":{}} --><!-- od:core/heading {"id":"idxh","props":{"level":"h1","text":"Home"}} /--><!-- /od:core/column --><!-- /od:core/row --><!-- /od:core/section -->')).encode("utf-8"),
+        "index.html": _html_shell(wrap_layout('<!-- od:core/section {"id":"sec-index","props":{}} --><!-- od:core/row {"id":"row-index","props":{}} --><!-- od:core/column {"id":"col-index","props":{}} --><!-- od:core/heading {"id":"hd-index","props":{"level":"h1","text":"Home"}} /--><!-- /od:core/column --><!-- /od:core/row --><!-- /od:core/section -->')).encode("utf-8"),
         "page.html": _html_shell(single_layout).encode("utf-8"),
         "single.html": _html_shell(single_layout).encode("utf-8"),
-        "archive.html": _html_shell(single_layout).encode("utf-8"),
-        "404.html": _html_shell(wrap_layout('<!-- od:core/heading {"id":"nf","props":{"level":"h1","text":"Not Found"}} /-->')).encode("utf-8"),
+        "archive.html": _html_shell(wrap_layout('<!-- od:core/section {"id":"sec-archive","props":{}} --><!-- od:core/row {"id":"row-archive","props":{}} --><!-- od:core/column {"id":"col-archive","props":{}} --><!-- od:core/heading {"id":"hd-archive","props":{"level":"h1","text":"Archive"}} /--><!-- /od:core/column --><!-- /od:core/row --><!-- /od:core/section -->')).encode("utf-8"),
+        "404.html": _html_shell(wrap_layout('<!-- od:core/section {"id":"sec-notfound","props":{}} --><!-- od:core/row {"id":"row-notfound","props":{}} --><!-- od:core/column {"id":"col-notfound","props":{}} --><!-- od:core/heading {"id":"hd-notfound","props":{"level":"h1","text":"Not Found"}} /--><!-- /od:core/column --><!-- /od:core/row --><!-- /od:core/section -->')).encode("utf-8"),
         "archive-template.html": _html_shell(archive_tpl).encode("utf-8"),
         "template-part/header.html": header_html.encode("utf-8"),
         "template-part/footer.html": footer_html.encode("utf-8"),

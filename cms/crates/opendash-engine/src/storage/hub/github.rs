@@ -1,19 +1,14 @@
 use std::collections::BTreeMap;
 
-use opendash_core::{
-    content::FieldRole,
-    hub::HubSyncEntrySummaryDto,
-    updates::OfficialPackageKind,
-};
+use opendash_core::{hub::HubSyncEntrySummaryDto, updates::OfficialPackageKind};
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
 use sqlx::{Row as _, SqlitePool};
 
-use super::templates::ensure_hub_term_id;
 use crate::{
-    auth::{AuthMethod, AuthUser, Role, SessionContext},
     error::{ApiError, ApiResult},
     hooks::HookDispatcher,
+    operations::SiteCoordinator,
     storage::hub::HubTemplateImportDraftInput,
 };
 
@@ -118,38 +113,83 @@ pub fn normalize_github_repo_id(raw: &str) -> Option<(String, String, String)> {
     if !valid_seg(owner) || !valid_seg(repo) {
         return None;
     }
-    let full_lower = format!("{}/{}", owner.to_ascii_lowercase(), repo.to_ascii_lowercase());
+    let full_lower = format!(
+        "{}/{}",
+        owner.to_ascii_lowercase(),
+        repo.to_ascii_lowercase()
+    );
     Some((full_lower, owner.to_owned(), repo.to_owned()))
 }
 
-pub async fn load_system_admin_context(db: &SqlitePool) -> ApiResult<Option<SessionContext>> {
-    let row: Option<(i64, String, Option<String>)> = sqlx::query_as(
-        "SELECT id, username, email
-           FROM users
-          WHERE role = 'admin'
-          ORDER BY id ASC
+async fn ensure_hub_term_id_system(
+    db: &SqlitePool,
+    coordinator: &SiteCoordinator,
+    kind: &str,
+    locale: &str,
+    slug: &str,
+) -> ApiResult<Option<i64>> {
+    let clean_slug = slug.trim().to_ascii_lowercase();
+    if clean_slug.is_empty() {
+        return Ok(None);
+    }
+    if let Some(id) = sqlx::query_scalar::<_, i64>(
+        "SELECT id FROM taxonomy_terms WHERE kind = ? AND locale = ? AND slug = ? LIMIT 1",
+    )
+    .bind(kind)
+    .bind(locale)
+    .bind(&clean_slug)
+    .fetch_optional(db)
+    .await?
+    {
+        return Ok(Some(id));
+    }
+
+    let tax_exists: Option<i64> = sqlx::query_scalar(
+        "SELECT 1 FROM taxonomy_definitions
+          WHERE key = ? AND provider_status = 'active' AND declaration_state = 'declared'
           LIMIT 1",
     )
+    .bind(kind)
     .fetch_optional(db)
     .await?;
-    Ok(row.map(|(id, username, email)| SessionContext {
-        user: AuthUser {
-            id,
-            username,
-            role: Role::Admin,
-            email,
-            totp_enabled: false,
-            hub_mode_enabled: true,
-        },
-        session_id: "hub-system".to_owned(),
-        mfa_setup_only: false,
-        csrf_token: String::new(),
-        token_hash: String::new(),
-        auth_method: AuthMethod::BearerToken,
-        token_id: None,
-        token_prefix: None,
-        bearer_scopes: None,
-    }))
+    if tax_exists.is_none() {
+        return Ok(None);
+    }
+
+    let display_name = clean_slug
+        .split(['-', '_'])
+        .filter(|s| !s.is_empty())
+        .map(|word| {
+            let mut chars = word.chars();
+            match chars.next() {
+                Some(first) => format!("{}{}", first.to_ascii_uppercase(), chars.as_str()),
+                None => String::new(),
+            }
+        })
+        .collect::<Vec<_>>()
+        .join(" ");
+    let name = if display_name.is_empty() {
+        clean_slug.clone()
+    } else {
+        display_name
+    };
+    let term = crate::storage::taxonomy::create_term_for_host(
+        db,
+        coordinator,
+        true,
+        crate::storage::taxonomy::TaxonomyWriteActor::System,
+        kind,
+        &name,
+        Some(&clean_slug),
+        None,
+        Some(locale),
+        None,
+        None,
+        None,
+        None,
+    )
+    .await?;
+    Ok(Some(term.id))
 }
 
 pub async fn list_hub_github_candidates(db: &SqlitePool) -> ApiResult<Vec<HubGitHubCandidateRow>> {
@@ -312,7 +352,11 @@ pub async fn commit_synced_package_entry(
         })];
         if let Some(prev_arr) = values.get("release_history").and_then(Value::as_array) {
             for item in prev_arr {
-                let ver = item.get("version").and_then(Value::as_str).map(str::trim).unwrap_or("");
+                let ver = item
+                    .get("version")
+                    .and_then(Value::as_str)
+                    .map(str::trim)
+                    .unwrap_or("");
                 if !ver.is_empty() && ver != old_ver && ver != commit.version {
                     next_history.push(item.clone());
                     if next_history.len() >= MAX_RELEASE_HISTORY_ITEMS {
@@ -324,22 +368,47 @@ pub async fn commit_synced_package_entry(
         values.insert("release_history".to_owned(), Value::Array(next_history));
     }
 
-    values.insert("package_id".to_owned(), Value::String(commit.package_id.clone()));
-    values.insert("latest_version".to_owned(), Value::String(commit.version.clone()));
-    values.insert("zip_sha256".to_owned(), Value::String(commit.zip_sha256.clone()));
+    values.insert(
+        "package_id".to_owned(),
+        Value::String(commit.package_id.clone()),
+    );
+    values.insert(
+        "latest_version".to_owned(),
+        Value::String(commit.version.clone()),
+    );
+    values.insert(
+        "zip_sha256".to_owned(),
+        Value::String(commit.zip_sha256.clone()),
+    );
     values.insert("zip_size_bytes".to_owned(), json!(commit.zip_size_bytes));
-    values.insert("content_digest".to_owned(), Value::String(commit.content_digest.clone()));
-    if let Some(min_ver) = commit.min_cms_version.as_deref().filter(|s| !s.trim().is_empty()) {
-        values.insert("min_cms_version".to_owned(), Value::String(min_ver.to_owned()));
+    values.insert(
+        "content_digest".to_owned(),
+        Value::String(commit.content_digest.clone()),
+    );
+    if let Some(min_ver) = commit
+        .min_cms_version
+        .as_deref()
+        .filter(|s| !s.trim().is_empty())
+    {
+        values.insert(
+            "min_cms_version".to_owned(),
+            Value::String(min_ver.to_owned()),
+        );
     }
     if let Some(rt) = commit.runtime_kind.as_deref() {
         values.insert("runtime_kind".to_owned(), Value::String(rt.to_owned()));
     }
-    values.insert("synced_source_key".to_owned(), Value::String(expected_source_key.to_owned()));
+    values.insert(
+        "synced_source_key".to_owned(),
+        Value::String(expected_source_key.to_owned()),
+    );
     values.insert("failed_source_key".to_owned(), Value::String(String::new()));
     values.insert("sync_status".to_owned(), Value::String("synced".to_owned()));
     values.insert("last_sync_error".to_owned(), Value::String(String::new()));
-    values.insert("last_synced_at".to_owned(), Value::String(commit.now_rfc3339.clone()));
+    values.insert(
+        "last_synced_at".to_owned(),
+        Value::String(commit.now_rfc3339.clone()),
+    );
 
     let encoded = serde_json::to_string(&values)?;
     let affected = sqlx::query(
@@ -365,39 +434,43 @@ pub async fn commit_synced_package_entry(
 
 pub async fn commit_synced_cloud_template_entry(
     db: &SqlitePool,
+    coordinator: &SiteCoordinator,
     hooks: &HookDispatcher,
     candidate: &HubGitHubCandidateRow,
     expected_source_key: &str,
     draft_input: HubTemplateImportDraftInput,
     now_rfc3339: &str,
 ) -> ApiResult<bool> {
-    let admin = load_system_admin_context(db).await?;
     let mut term_ids = Vec::new();
-    if let Some(ref actor) = admin {
-        if let Some(cid) = ensure_hub_term_id(
+    if let Some(cid) = ensure_hub_term_id_system(
+        db,
+        coordinator,
+        "template_category",
+        &candidate.locale,
+        &draft_input.category,
+    )
+    .await?
+    {
+        term_ids.push(cid);
+    }
+    if let Some(col_slug) = draft_input.collection.as_deref()
+        && let Some(col_id) = ensure_hub_term_id_system(
             db,
-            actor,
-            "template_category",
+            coordinator,
+            "template_collection",
             &candidate.locale,
-            &draft_input.category,
+            col_slug,
         )
         .await?
-        {
-            term_ids.push(cid);
-        }
-        if let Some(col_slug) = draft_input.collection.as_deref()
-            && let Some(col_id) = ensure_hub_term_id(
-                db,
-                actor,
-                "template_collection",
-                &candidate.locale,
-                col_slug,
-            )
-            .await?
-        {
-            term_ids.push(col_id);
-        }
+    {
+        term_ids.push(col_id);
     }
+
+    let body_blocks =
+        opendash_core::builder_blocks::serialize_builder_document_to_blocks(&draft_input.document)
+            .map_err(|e| {
+                ApiError::unprocessable(format!("Invalid cloud_template builder document: {e}"))
+            })?;
 
     let mut tx = db.begin_with("BEGIN IMMEDIATE").await?;
     let row: Option<(i64, String)> = sqlx::query_as(
@@ -424,12 +497,19 @@ pub async fn commit_synced_cloud_template_entry(
         opendash_core::cloud_library::CloudTemplateKind::Section => "section",
         opendash_core::cloud_library::CloudTemplateKind::Page => "page",
     };
-    values.insert("template_kind".to_owned(), Value::String(kind_str.to_owned()));
+    values.insert(
+        "template_kind".to_owned(),
+        Value::String(kind_str.to_owned()),
+    );
+    values.insert("body".to_owned(), Value::String(body_blocks));
     if let Some(min_ver) = draft_input.min_cms_version.filter(|s| !s.trim().is_empty()) {
         values.insert("min_cms_version".to_owned(), Value::String(min_ver));
     }
     if !draft_input.tags.is_empty() {
-        values.insert("tags_csv".to_owned(), Value::String(draft_input.tags.join(", ")));
+        values.insert(
+            "tags_csv".to_owned(),
+            Value::String(draft_input.tags.join(", ")),
+        );
     }
     if let Some(desc) = draft_input.description.filter(|s| !s.trim().is_empty()) {
         values.insert("excerpt".to_owned(), Value::String(desc));
@@ -440,16 +520,22 @@ pub async fn commit_synced_cloud_template_entry(
     if let Some(mob_id) = draft_input.mobile_preview_id {
         values.insert("mobile_preview".to_owned(), Value::String(mob_id));
     }
-    values.insert("synced_source_key".to_owned(), Value::String(expected_source_key.to_owned()));
+    values.insert(
+        "synced_source_key".to_owned(),
+        Value::String(expected_source_key.to_owned()),
+    );
     values.insert("failed_source_key".to_owned(), Value::String(String::new()));
     values.insert("sync_status".to_owned(), Value::String("synced".to_owned()));
     values.insert("last_sync_error".to_owned(), Value::String(String::new()));
-    values.insert("last_synced_at".to_owned(), Value::String(now_rfc3339.to_owned()));
+    values.insert(
+        "last_synced_at".to_owned(),
+        Value::String(now_rfc3339.to_owned()),
+    );
 
     let encoded = serde_json::to_string(&values)?;
     let affected = sqlx::query(
         "UPDATE content_entries
-            SET title = ?, values_json = ?, version = version + 1,
+            SET title = ?, values_json = ?, content_mode = 'builder', version = version + 1,
                 updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
           WHERE id = ? AND content_type_key = 'cloud_template' AND version = ? AND trashed_at IS NULL",
     )
@@ -463,6 +549,21 @@ pub async fn commit_synced_cloud_template_entry(
     if affected != 1 {
         return Ok(false);
     }
+
+    sqlx::query("DELETE FROM entry_builder_documents WHERE entry_id = ?")
+        .bind(candidate.entry_id)
+        .execute(&mut *tx)
+        .await?;
+    let effective =
+        crate::storage::content::load_effective_content_schema_in_tx(&mut *tx, "cloud_template")
+            .await?;
+    let ref_doc = effective
+        .as_ref()
+        .filter(|e| crate::storage::builder::body_allows_public_refs(e))
+        .map(|_| &draft_input.document);
+    crate::storage::builder::replace_entry_builder_refs(&mut tx, candidate.entry_id, ref_doc)
+        .await?;
+
     if !term_ids.is_empty() {
         sqlx::query("DELETE FROM entry_terms WHERE entry_id = ?")
             .bind(candidate.entry_id)
@@ -476,26 +577,15 @@ pub async fn commit_synced_cloud_template_entry(
                 .await?;
         }
     }
+    crate::storage::search::sync_entry_search_index_in_conn(&mut *tx, candidate.entry_id).await?;
     tx.commit().await?;
 
-    if let Some(actor) = admin {
-        let _ = crate::storage::builder::save_entry_builder(
-            db,
-            &actor,
-            hooks,
-            "cloud_template",
-            candidate.entry_id,
-            cur_version + 1,
-            &draft_input.document,
-        )
-        .await
-        .map_err(|err| match err {
-            crate::storage::builder::EntryBuilderMutationError::Api(a) => a,
-            crate::storage::builder::EntryBuilderMutationError::Veto(v) => {
-                ApiError::unprocessable(v.message)
-            }
-        })?;
-    }
-    let _ = FieldRole::Admin;
+    crate::cache::SiteCacheEpoch::global().bump();
+    let _ = crate::storage::plugin_projections::recompute_entry_projections(
+        db,
+        hooks,
+        candidate.entry_id,
+    )
+    .await;
     Ok(true)
 }
