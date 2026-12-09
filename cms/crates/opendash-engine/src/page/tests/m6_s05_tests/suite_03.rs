@@ -449,6 +449,7 @@ fn ergonomics_section_bleed_row_grid12_contact_grid_and_unstyled_loop() {
                 ..Default::default()
             }]),
             entry_schema: None,
+            filter_bar: None,
         },
     );
     let mut budget = RenderBudget::new();

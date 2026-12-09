@@ -61,6 +61,7 @@ pub(crate) async fn build_taxonomy_commerce_data(
         sort: query.filters.sort.clone(),
         page: Some(query.page.max(1)),
         limit: Some(12),
+        ..commerce_storage::ProductCatalogQuery::default()
     };
     let page = commerce_storage::query_public_products(db, &catalog_q).await?;
     let mut labels_val = labels_json_for_locale(resolved_locale);

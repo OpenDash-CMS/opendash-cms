@@ -26,7 +26,9 @@ pub mod reviews_admin;
 pub mod reviews_types;
 pub mod shipping;
 pub mod storefront;
+pub mod storefront_block_collectors;
 pub mod storefront_enrich;
+pub mod storefront_filters;
 pub mod storefront_hydration;
 
 use sqlx::SqliteConnection;
@@ -61,7 +63,9 @@ pub use reviews_admin::*;
 pub use reviews_types::*;
 pub use shipping::*;
 pub use storefront::*;
+pub use storefront_block_collectors::*;
 pub use storefront_enrich::*;
+pub use storefront_filters::*;
 pub use storefront_hydration::*;
 
 /// Disposes transient shopping carts and checkout reservations when restoring a backup copy,

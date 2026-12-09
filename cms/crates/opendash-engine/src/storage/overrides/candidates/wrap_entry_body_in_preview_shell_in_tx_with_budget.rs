@@ -237,6 +237,7 @@ pub(in crate::storage) async fn wrap_entry_body_in_preview_shell_with_budget(
                 &site_options,
                 html_policy.unwrap_or_default(),
             )
+            .with_current_entry_id(Some(record.id))
         });
     owned_td.query_bridge = Some(effective_qb.clone());
     owned_td.sync_html_collections(&mut theme_context)?;

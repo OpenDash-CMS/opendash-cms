@@ -139,6 +139,7 @@ pub async fn render_theme_root_with_template_data_for_locale(
                 &state.site_options,
                 policy.unwrap_or_default(),
             )
+            .with_current_entry_id(template_data.and_then(|td| td.entry.map(|e| e.id)))
         };
     tx.commit().await?;
     let mut effective_context = theme_context.clone();

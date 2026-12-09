@@ -15,7 +15,6 @@ use super::args::mj_err;
 
 pub(super) const MAX_WHERE_CLAUSES: usize = 8;
 pub(super) const MAX_IN_ITEMS: usize = 64;
-pub(super) const MAX_ID_LIST_ITEMS: usize = 200;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(super) enum SortSpec {
@@ -152,36 +151,6 @@ pub(super) fn parse_sort_spec(raw: &str) -> Result<SortSpec, minijinja::Error> {
             })
         }
     }
-}
-
-pub(super) fn parse_id_list(
-    val: Option<&Value>,
-    arg_name: &str,
-) -> Result<Option<Vec<i64>>, minijinja::Error> {
-    let Some(val) = val.filter(|v| !v.is_undefined() && !v.is_none()) else {
-        return Ok(None);
-    };
-    if val.kind() != ValueKind::Seq {
-        return Err(mj_err(format!(
-            "od_query: '{arg_name}' must be an array of integer IDs."
-        )));
-    }
-    let iter = val
-        .try_iter()
-        .map_err(|_| mj_err(format!("od_query: '{arg_name}' must be iterable.")))?;
-    let mut ids = Vec::new();
-    for item in iter {
-        if ids.len() >= MAX_ID_LIST_ITEMS {
-            return Err(mj_err(format!(
-                "od_query: '{arg_name}' exceeds maximum of {MAX_ID_LIST_ITEMS} IDs."
-            )));
-        }
-        let id = item
-            .as_i64()
-            .ok_or_else(|| mj_err(format!("od_query: '{arg_name}' items must be integers.")))?;
-        ids.push(id);
-    }
-    Ok(Some(ids))
 }
 
 fn parse_scalar_val(val: &Value, context: &str) -> Result<ScalarFilterVal, minijinja::Error> {

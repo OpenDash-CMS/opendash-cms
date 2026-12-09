@@ -7,7 +7,11 @@ fn collect_manual_list_entry_ids_rec(
     for node in nodes {
         if node.block_id == "core/list"
             && node.props.get("query_mode").and_then(Value::as_str) == Some("manual")
-            && let Some(items) = node.props.get("entry_ids").and_then(Value::as_array)
+            && let Some(items) = node
+                .props
+                .get("include_ids")
+                .or_else(|| node.props.get("entry_ids"))
+                .and_then(Value::as_array)
         {
             for item in items.iter().take(24) {
                 if let Some(id) = parse_positive_i64_prop(Some(item)) {
@@ -126,17 +130,20 @@ pub(crate) async fn hydrate_render_context_for_documents_in_conn(
     Ok(())
 }
 
-pub(super) async fn resolve_manual_list_in_tx(
+#[allow(clippy::too_many_arguments)]
+pub(super) async fn resolve_manual_list_with_props_in_tx(
     tx: &mut Transaction<'_, Sqlite>,
     node: &opendash_core::builder::BlockNode,
+    props: &BTreeMap<String, Value>,
     active_locale: &str,
     is_preview: bool,
     hydration_opts: super::ListHydrationOptions,
     has_loop_item: bool,
+    filter_bar: Option<crate::content_render::ArchiveTaxonomyFilterBar>,
 ) -> ApiResult<ResolvedList> {
-    let raw_ids: Vec<i64> = node
-        .props
-        .get("entry_ids")
+    let raw_ids: Vec<i64> = props
+        .get("include_ids")
+        .or_else(|| props.get("entry_ids"))
         .and_then(Value::as_array)
         .map(|arr| {
             arr.iter()
@@ -171,5 +178,6 @@ pub(super) async fn resolve_manual_list_in_tx(
         has_next: false,
         hydrated_entries,
         entry_schema: None,
+        filter_bar,
     })
 }

@@ -301,6 +301,53 @@ async fn query_filter_terms_in_conn(
         .collect())
 }
 
+pub(crate) async fn resolve_single_archive_filter_bar_in_conn(
+    conn: &mut SqliteConnection,
+    ctx: &ArchiveFilterQueryContext<'_>,
+    req: &ArchiveTaxonomyFilterRequest,
+    all_url_override: Option<&str>,
+    allow_empty_when_active: bool,
+) -> ApiResult<Option<ArchiveTaxonomyFilterBar>> {
+    let resolved_tax = if let Some(ref explicit) = req.taxonomy_override {
+        explicit.clone()
+    } else if let Some(kind) = ctx.term_kind {
+        kind.to_owned()
+    } else {
+        let ct = ctx.content_type_key.unwrap_or("post");
+        match resolve_default_taxonomy_for_cpt_in_conn(conn, ct, ctx.is_preview).await? {
+            Some(k) => k,
+            None => return Ok(None),
+        }
+    };
+    let Some(tax_label) =
+        active_taxonomy_label_in_conn(conn, &resolved_tax, ctx.is_preview).await?
+    else {
+        return Ok(None);
+    };
+    let custom_url = all_url_override
+        .map(str::trim)
+        .filter(|u| !u.is_empty() && opendash_core::field_schema::valid_safe_url(u))
+        .map(str::to_owned);
+    let all_url = match custom_url {
+        Some(url) => url,
+        None => default_all_url_for_context_in_conn(conn, ctx, &resolved_tax).await?,
+    };
+    let terms = query_filter_terms_in_conn(conn, ctx, &resolved_tax, req.hide_empty).await?;
+    if terms.is_empty()
+        && !(allow_empty_when_active && (ctx.route_kind == "taxonomy" || ctx.active_term_id.is_some()))
+    {
+        return Ok(None);
+    }
+    Ok(Some(ArchiveTaxonomyFilterBar {
+        requested_taxonomy: req.taxonomy_override.clone(),
+        hide_empty: req.hide_empty,
+        taxonomy_key: resolved_tax,
+        taxonomy_label: tax_label,
+        all_url,
+        terms,
+    }))
+}
+
 pub async fn resolve_archive_taxonomy_filters_in_conn(
     conn: &mut SqliteConnection,
     ctx: &ArchiveFilterQueryContext<'_>,
@@ -308,35 +355,11 @@ pub async fn resolve_archive_taxonomy_filters_in_conn(
 ) -> ApiResult<Vec<ArchiveTaxonomyFilterBar>> {
     let mut bars = Vec::with_capacity(requests.len());
     for req in requests {
-        let resolved_tax = if let Some(ref explicit) = req.taxonomy_override {
-            explicit.clone()
-        } else if let Some(kind) = ctx.term_kind {
-            kind.to_owned()
-        } else {
-            let ct = ctx.content_type_key.unwrap_or("post");
-            match resolve_default_taxonomy_for_cpt_in_conn(conn, ct, ctx.is_preview).await? {
-                Some(k) => k,
-                None => continue,
-            }
-        };
-        let Some(tax_label) =
-            active_taxonomy_label_in_conn(conn, &resolved_tax, ctx.is_preview).await?
-        else {
-            continue;
-        };
-        let all_url = default_all_url_for_context_in_conn(conn, ctx, &resolved_tax).await?;
-        let terms = query_filter_terms_in_conn(conn, ctx, &resolved_tax, req.hide_empty).await?;
-        if terms.is_empty() && ctx.route_kind != "taxonomy" && ctx.active_term_id.is_none() {
-            continue;
+        if let Some(bar) =
+            resolve_single_archive_filter_bar_in_conn(conn, ctx, req, None, true).await?
+        {
+            bars.push(bar);
         }
-        bars.push(ArchiveTaxonomyFilterBar {
-            requested_taxonomy: req.taxonomy_override.clone(),
-            hide_empty: req.hide_empty,
-            taxonomy_key: resolved_tax,
-            taxonomy_label: tax_label,
-            all_url,
-            terms,
-        });
     }
     Ok(bars)
 }

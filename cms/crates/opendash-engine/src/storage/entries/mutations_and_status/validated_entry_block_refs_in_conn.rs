@@ -111,7 +111,9 @@ pub enum PublishedListSort {
     CreatedAtDesc,
     UpdatedAtDesc,
     TitleAsc,
+    TitleDesc,
     MenuOrderAsc,
+    Random,
 }
 
 impl PublishedListSort {

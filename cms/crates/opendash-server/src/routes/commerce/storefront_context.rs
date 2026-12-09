@@ -262,6 +262,7 @@ pub async fn build_commerce_route_data(
                 sort: query_param(raw_query, "sort"),
                 page: Some(query_i64_param(raw_query, "page").unwrap_or(1).max(1)),
                 limit: Some(12),
+                ..ProductCatalogQuery::default()
             };
             let page = commerce_storage::query_public_products(db, &q).await?;
             let (cats, tags) =

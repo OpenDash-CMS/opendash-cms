@@ -118,14 +118,19 @@ fn node_list_or_pattern_in_slice(
         if matches!(node.block_id.as_str(), "core/pattern-ref" | "core/list") {
             return true;
         }
-        if schemas.get(&node.block_id).is_some_and(|entry| {
-            entry.status == ProviderStatus::Active
-                && entry.declaration_state == DeclarationState::Declared
-                && entry
-                    .descriptor
-                    .schema
-                    .has_non_empty_pattern_source_value(&node.props)
-        }) {
+        if schemas
+            .get(opendash_core::builder::canonical_legacy_block_id(
+                &node.block_id,
+            ))
+            .is_some_and(|entry| {
+                entry.status == ProviderStatus::Active
+                    && entry.declaration_state == DeclarationState::Declared
+                    && entry
+                        .descriptor
+                        .schema
+                        .has_non_empty_pattern_source_value(&node.props)
+            })
+        {
             return true;
         }
         node_list_or_pattern_in_slice(&node.children, schemas)
@@ -143,12 +148,19 @@ fn strip_node_defaults(
     node: &mut opendash_core::builder::BlockNode,
     schemas: &RegistryCatalog<RegisteredBlockSchema>,
 ) {
-    if let Some(entry) = schemas.get(opendash_core::builder::canonical_legacy_block_id(
-        &node.block_id,
-    )) && entry.status == ProviderStatus::Active
+    let canonical = opendash_core::builder::canonical_legacy_block_id(&node.block_id);
+    if let Some(entry) = schemas.get(canonical)
+        && entry.status == ProviderStatus::Active
         && entry.declaration_state == DeclarationState::Declared
     {
+        opendash_core::block_schema::normalize_legacy_block_props_for_schema(
+            canonical,
+            &entry.descriptor.schema,
+            &mut node.props,
+        );
         entry.descriptor.schema.strip_default_props(&mut node.props);
+    } else if canonical.starts_with("core/") {
+        opendash_core::block_schema::normalize_legacy_block_props(canonical, &mut node.props);
     }
     for child in &mut node.children {
         strip_node_defaults(child, schemas);

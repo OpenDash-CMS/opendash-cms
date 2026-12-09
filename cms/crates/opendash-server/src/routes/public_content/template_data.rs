@@ -224,6 +224,7 @@ pub(super) async fn build_public_template_data(
         input.site_opts,
         html_policy,
     )
+    .with_current_entry_id(input.entry.map(|e| e.id))
     .with_customer(input.current_customer.cloned());
     if let Some(cart_used) = input.cart_used {
         query_bridge = query_bridge.with_commerce_cart(input.cart_token_hash, cart_used);

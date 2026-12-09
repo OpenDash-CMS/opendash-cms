@@ -6,22 +6,49 @@ fn remap_nodes(
 ) -> bool {
     let mut changed = false;
     for node in nodes {
-        if node.block_id == "core/list" {
+        if opendash_core::builder::canonical_legacy_block_id(&node.block_id) == "core/list" {
+            let mut migrated_ids: Option<Vec<i64>> = None;
+            if let Some(arr) = node
+                .props
+                .get("term_ids")
+                .and_then(serde_json::Value::as_array)
+            {
+                let orig: Vec<i64> = arr
+                    .iter()
+                    .filter_map(|v| opendash_core::builder::parse_positive_i64_prop(Some(v)))
+                    .collect();
+                let mut next_ids = Vec::new();
+                for old in &orig {
+                    if let Some(next) = remap.get(old).copied()
+                        && !next_ids.contains(&next)
+                    {
+                        next_ids.push(next);
+                    }
+                }
+                if next_ids != orig {
+                    changed = true;
+                }
+                migrated_ids = Some(next_ids);
+            }
             if let Some(old) =
                 opendash_core::builder::parse_positive_i64_prop(node.props.get("term_id"))
             {
-                match remap.get(&old).copied() {
-                    Some(next) if next != old => {
-                        node.props
-                            .insert("term_id".to_owned(), serde_json::Value::from(next));
-                        changed = true;
+                if let Some(next) = remap.get(&old).copied() {
+                    let list = migrated_ids.get_or_insert_with(Vec::new);
+                    if !list.contains(&next) {
+                        list.push(next);
                     }
-                    None => {
-                        node.props.remove("term_id");
-                        node.props.remove("taxonomy_key");
-                        changed = true;
-                    }
-                    _ => {}
+                }
+                node.props.remove("term_id");
+                changed = true;
+            }
+            if let Some(next_ids) = migrated_ids {
+                if next_ids.is_empty() {
+                    node.props.remove("term_ids");
+                    node.props.remove("taxonomy_key");
+                } else {
+                    node.props
+                        .insert("term_ids".to_owned(), serde_json::json!(next_ids));
                 }
             }
             if node

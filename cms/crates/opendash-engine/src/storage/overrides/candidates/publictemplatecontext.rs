@@ -290,7 +290,8 @@ fn collect_parts_and_slots_rec(
     entry_blocks: &mut usize,
 ) {
     for node in nodes {
-        let Some(entry) = schemas.get(&node.block_id) else {
+        let canonical = opendash_core::builder::canonical_legacy_block_id(&node.block_id);
+        let Some(entry) = schemas.get(canonical) else {
             continue;
         };
         if entry.status != ProviderStatus::Active
@@ -393,7 +394,9 @@ fn has_active_pattern_source_rec(
     >,
 ) -> bool {
     nodes.iter().any(|node| {
-        let Some(entry) = schemas.get(&node.block_id) else {
+        let Some(entry) = schemas.get(opendash_core::builder::canonical_legacy_block_id(
+            &node.block_id,
+        )) else {
             return false;
         };
         if entry.status != ProviderStatus::Active
