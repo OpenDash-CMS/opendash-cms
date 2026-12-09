@@ -154,11 +154,11 @@ def run_suite(binary: pathlib.Path) -> dict:
             guest.goto(f"{base}/cart", wait_until="domcontentloaded")
             expect(guest.locator("[data-od-cart-page]")).to_contain_text("219.000")
             guest.evaluate("window.__odNoReloadSentinel = 1")
-            with guest.expect_response(lambda r: r.url.endswith("/api/public/commerce/cart/items") and r.request.method == "PATCH") as inc_res:
+            with guest.expect_response(lambda r: "/api/public/commerce/cart/items/" in r.url and r.request.method == "PATCH") as inc_res:
                 guest.locator('[data-od-cart-page] [data-od-cart-action="inc"]').first.click()
             assert inc_res.value.status == 200, inc_res.value.text()
             expect(guest.locator("[data-od-cart-page]")).to_contain_text("438.000")
-            with guest.expect_response(lambda r: r.url.endswith("/api/public/commerce/cart/items") and r.request.method == "PATCH") as dec_res:
+            with guest.expect_response(lambda r: "/api/public/commerce/cart/items/" in r.url and r.request.method == "PATCH") as dec_res:
                 guest.locator('[data-od-cart-page] [data-od-cart-action="dec"]').first.click()
             assert dec_res.value.status == 200, dec_res.value.text()
             expect(guest.locator("[data-od-cart-page]")).to_contain_text("219.000")
