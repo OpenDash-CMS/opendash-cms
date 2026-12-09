@@ -244,6 +244,9 @@ pub(in crate::storage) async fn wrap_entry_body_in_preview_shell_with_budget(
     populate_template_entry_schemas_in_conn(&mut *tx, &mut state, Some(&td)).await?;
     let (_, bcp47_tag, dir) =
         settings::get_locale_bcp47_and_dir_in_conn(&mut *tx, Some(&record.locale)).await?;
+    let commerce_enabled = crate::storage::settings::is_commerce_enabled_in_conn(&mut *tx)
+        .await
+        .unwrap_or(false);
     tx.rollback().await?;
 
     let (source, draft) = match &resolution {
@@ -288,8 +291,13 @@ pub(in crate::storage) async fn wrap_entry_body_in_preview_shell_with_budget(
         EnqueueCondition::Single
     };
     let enqueued = preview_enqueued_styles(active.as_ref(), condition, &site_options);
-    let full_html =
-        finalize_preview_html_document(&template_html, &seo, &enqueued, &preview_budget)?;
+    let full_html = finalize_preview_html_document(
+        &template_html,
+        &seo,
+        &enqueued,
+        &preview_budget,
+        commerce_enabled,
+    )?;
     Ok(RenderedLayout {
         has_active_contact_form,
         needs_blocks_js: entry_rendered.needs_blocks_js || preview_budget.needs_blocks_js,

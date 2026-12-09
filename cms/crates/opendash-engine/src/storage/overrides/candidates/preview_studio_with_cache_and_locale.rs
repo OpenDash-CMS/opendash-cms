@@ -488,33 +488,29 @@ pub async fn preview_studio_with_cache_and_locale(
     } else {
         None
     };
+    let commerce_on = settings::is_commerce_enabled_in_conn(&mut *tx)
+        .await
+        .unwrap_or(false);
     tx.rollback().await?;
 
     let (source, draft) = match &main_plan {
         PreviewMainPlan::DraftDoc(doc) => (None, Some(*doc)),
-        PreviewMainPlan::Resolved(TemplateResolution::DbOverride(record)) => {
-            (None, Some(&record.document))
-        }
+        PreviewMainPlan::Resolved(TemplateResolution::DbOverride(r)) => (None, Some(&r.document)),
         PreviewMainPlan::Resolved(TemplateResolution::ActiveTheme { target_key, html }) => {
             (Some((target_key.as_str(), html.as_str())), None)
         }
-        PreviewMainPlan::Resolved(
-            TemplateResolution::PluginFallback { .. } | TemplateResolution::CoreFallback,
-        ) => (None, None),
+        _ => (None, None),
+    };
+    let (p_src, p_draft, p_scope) = if contextual_parent.is_some() {
+        (None, None, RenderAnnotationScope::None)
+    } else {
+        (source, draft, scope)
     };
     let rendered = render_preview_document(
         db,
         contextual_parent.as_ref().unwrap_or(target),
-        if contextual_parent.is_some() {
-            None
-        } else {
-            source
-        },
-        if contextual_parent.is_some() {
-            None
-        } else {
-            draft
-        },
+        p_src,
+        p_draft,
         Some(&slot_fragment),
         PreviewDocumentInputs {
             active: active.as_ref(),
@@ -530,23 +526,19 @@ pub async fn preview_studio_with_cache_and_locale(
             query_bridge: Some(query_bridge),
         },
         &mut preview_budget,
-        if contextual_parent.is_some() {
-            RenderAnnotationScope::None
-        } else {
-            scope
-        },
+        p_scope,
     )
     .await?;
     diagnostics.extend(rendered.diagnostics);
     has_active_contact_form |= rendered.has_active_contact_form;
-    let main_html = rendered.html;
     let seo = crate::seo::SeoView::for_noindex_page_with_dir(&bcp47_tag, &dir, &general.site_title);
-    let enqueued = preview_enqueued_styles(
+    let enq = preview_enqueued_styles(
         active.as_ref(),
         preview_condition(target.kind),
         &site_options,
     );
-    let full_html = finalize_preview_html_document(&main_html, &seo, &enqueued, &preview_budget)?;
+    let full_html =
+        finalize_preview_html_document(&rendered.html, &seo, &enq, &preview_budget, commerce_on)?;
     Ok(StudioPreviewResult {
         resolved_sample,
         resolution_details,

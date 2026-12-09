@@ -426,7 +426,7 @@ async fn storefront_ui_blocks_public_catalog_and_global_shell() {
             Method::PUT,
             &format!("/api/admin/entries/page/{ui_id}/builder"),
             Some("\"v1\""),
-            Some(ui_doc)
+            Some(ui_doc.clone())
         )
         .await
         .status(),
@@ -461,6 +461,28 @@ async fn storefront_ui_blocks_public_catalog_and_global_shell() {
     );
     assert!(ui_html.contains("-25%") && ui_html.contains("data-od-quick-add"));
     assert!(ui_html.contains("Legacy Alias Grid"));
+
+    let on_prev = site
+        .admin_req(
+            Method::POST,
+            &format!("/api/admin/entries/page/{ui_id}/builder/preview"),
+            None,
+            Some(ui_doc.clone()),
+        )
+        .await;
+    assert_eq!(on_prev.status(), StatusCode::OK);
+    let on_prev_html = on_prev.json::<Value>().await.unwrap()["html"]
+        .as_str()
+        .unwrap()
+        .to_owned();
+    assert!(
+        on_prev_html.contains("/assets/opendash-commerce.css?v="),
+        "studio preview missing commerce CSS"
+    );
+    assert!(
+        !on_prev_html.contains("/assets/opendash-commerce.js"),
+        "studio preview must stay zero-commerce-JS"
+    );
 
     // 4. Public search JSON endpoint & /shop cart Vary: Cookie discipline.
     let api_ok = site
@@ -561,4 +583,18 @@ async fn storefront_ui_blocks_public_catalog_and_global_shell() {
     assert!(!off_ui.contains("data-od-product-search"));
     assert!(!off_ui.contains("/assets/opendash-commerce.css"));
     assert!(!off_ui.contains("/assets/opendash-commerce.js"));
+
+    let off_prev = site
+        .admin_req(
+            Method::POST,
+            &format!("/api/admin/entries/page/{reg_id}/builder/preview"),
+            None,
+            Some(json!({ "schema_version": 1, "blocks": [{ "id": "sec-reg", "block_id": "core/section", "children": [] }] })),
+        )
+        .await;
+    assert_eq!(off_prev.status(), StatusCode::OK);
+    let off_prev_val = off_prev.json::<Value>().await.unwrap();
+    let off_prev_html = off_prev_val["html"].as_str().unwrap();
+    assert!(!off_prev_html.contains("/assets/opendash-commerce.css"));
+    assert!(!off_prev_html.contains("/assets/opendash-commerce.js"));
 }

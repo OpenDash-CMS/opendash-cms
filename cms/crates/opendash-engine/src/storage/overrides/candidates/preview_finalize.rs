@@ -6,6 +6,7 @@ pub(super) fn finalize_preview_html_document(
     seo: &crate::seo::SeoView,
     enqueued: &ResolvedEnqueuedAssets,
     preview_budget: &PreviewCompositionBudget,
+    commerce_enabled: bool,
 ) -> ApiResult<String> {
     let composed = content_render::compose_document_with_seo_with_policy(
         None,
@@ -34,7 +35,9 @@ pub(super) fn finalize_preview_html_document(
         content_render::finalize_document_images(with_icons, &preview_budget.image_nonces)?;
     let with_richtext =
         content_render::finalize_document_richtext(with_images, &preview_budget.richtext_nonces)?;
+    let with_commerce =
+        content_render::inject_commerce_css_if_enabled(with_richtext, commerce_enabled);
     Ok(content_render::inject_tailwind_runtime_if_needed(
-        with_richtext,
+        with_commerce,
     ))
 }

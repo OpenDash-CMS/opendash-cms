@@ -73,6 +73,28 @@ pub fn inject_tailwind_runtime_if_needed(html: String) -> String {
     }
 }
 
+/// Injects `/assets/opendash-commerce.css?v=<hash>` (CSS-only, zero JS) for Studio iframe previews
+/// when Commerce is active, placing it right before `</head>` or prepending for fragments.
+pub fn inject_commerce_css_if_enabled(html: String, commerce_enabled: bool) -> String {
+    if !commerce_enabled || html.contains("/assets/opendash-commerce.css") {
+        return html;
+    }
+    let link = format!(
+        "<link rel=\"stylesheet\" href=\"/assets/opendash-commerce.css?v={}\">",
+        crate::builtin_themes::public_commerce_css_version_hash()
+    );
+    let lower = html.to_ascii_lowercase();
+    if let Some(head_close) = lower.rfind("</head>") {
+        let mut out = String::with_capacity(html.len() + link.len());
+        out.push_str(&html[..head_close]);
+        out.push_str(&link);
+        out.push_str(&html[head_close..]);
+        out
+    } else {
+        format!("{link}{html}")
+    }
+}
+
 pub struct CommerceShellConfig {
     pub locale: String,
     pub prefix: String,

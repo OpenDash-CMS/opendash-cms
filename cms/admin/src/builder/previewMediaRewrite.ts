@@ -26,7 +26,13 @@ export interface PreviewDocumentLike {
 
 export function rewriteRootRelativeUrl(raw: string | null, origin: string): string | null {
   if (!raw || !origin) return null;
-  if (raw.startsWith('/media/') || raw === '/assets/opendash-tailwind.css' || isThemeAssetPath(raw)) {
+  if (
+    raw.startsWith('/media/') ||
+    raw === '/assets/opendash-tailwind.css' ||
+    raw === '/assets/opendash-commerce.css' ||
+    raw.startsWith('/assets/opendash-commerce.css?') ||
+    isThemeAssetPath(raw)
+  ) {
     return `${origin}${raw}`;
   }
   return null;

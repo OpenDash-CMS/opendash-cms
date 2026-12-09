@@ -86,19 +86,30 @@
   }
 }
 
-@media (min-width: 1024px) {
+@media (min-width: 768px) {
   .od-product-slider[data-cols="2"] { --od-slider-cols: 2; }
   .od-product-slider[data-cols="3"] { --od-slider-cols: 3; }
-  .od-product-slider[data-cols="4"] { --od-slider-cols: 4; }
+  .od-product-slider[data-cols="4"] { --od-slider-cols: 3; }
   .od-product-row {
     display: grid;
     overflow-x: visible;
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
   .od-product-row[data-cols="2"] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .od-product-row[data-cols="4"] { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .od-product-row[data-cols="4"] { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .od-product-row[data-cols="2"] > :nth-child(n + 3) { display: none; }
   .od-product-row[data-cols="3"] > :nth-child(n + 4) { display: none; }
+}
+
+@media (min-width: 768px) and (max-width: 1023.98px) {
+  .od-product-row[data-cols="4"] > :nth-child(n + 4) { display: none; }
+}
+
+@media (min-width: 1024px) {
+  .od-product-slider[data-cols="2"] { --od-slider-cols: 2; }
+  .od-product-slider[data-cols="3"] { --od-slider-cols: 3; }
+  .od-product-slider[data-cols="4"] { --od-slider-cols: 4; }
+  .od-product-row[data-cols="4"] { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .od-product-row[data-cols="4"] > :nth-child(n + 5) { display: none; }
 }
 
