@@ -22,13 +22,19 @@
               "block_id": "core/column",
               "children": [
                 {
-                  "id": "sf-pat-prod-grid",
-                  "block_id": "core/product-grid",
+                  "id": "sf-pat-prod-list",
+                  "block_id": "core/product-list",
                   "props": {
                     "title": "Featured Products",
+                    "layout": "slider",
                     "sort": "newest",
-                    "limit": 4,
-                    "columns": "4"
+                    "limit": 6,
+                    "columns": "3",
+                    "aspect_ratio": "square",
+                    "show_quick_add": true,
+                    "show_badges": true,
+                    "show_rating": true,
+                    "show_category": true
                   }
                 }
               ]
