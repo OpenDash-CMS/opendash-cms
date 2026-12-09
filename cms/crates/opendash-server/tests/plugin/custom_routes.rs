@@ -3,7 +3,7 @@
 //! - Reserved system root `"p"` protection
 //! - SSRF internal path blocking (`/p/`, `/api/p/`, `/api/public/p/`) even when loopback is enabled
 //! - `GET /p/{pkg}/{*subpath}` (`RouteGet`, Public, read-only, 0 writes, 0 secrets, no Cookie/Authorization leak,
-//!   HTML trusted vs untrusted C-SEC rejection, Theme & Plugin routes, Session route rejected with 403)
+//!   HTML trusted vs untrusted template rejection, Theme & Plugin routes, Session route rejected with 403)
 //! - `GET` & `POST /api/p/{pkg}/{*subpath}` (`Session | Admin`, 401/403 CSRF & RBAC, KV + `content_save` with `ActionActorFence`)
 //! - `POST /api/public/p/{pkg}/{*subpath}`:
 //!   - `Public` AJAX route: strict Origin check (403 on missing/foreign), RateLimit (429 + Retry-After),
@@ -628,7 +628,7 @@ async fn s03_scoped_custom_routes_public_session_admin_webhook_ssrf_and_ratelimi
         "HEAD_END_MARKER leaked into /p/ HTML response: {item_html}"
     );
 
-    // Theme route works, and explicit render_trusted_html: false opt-out enforces strict C-SEC (including Jinja attribute smuggling)
+    // Theme route works, and explicit render_trusted_html: false opt-out enforces strict untrusted policy (including Jinja attribute smuggling)
     let theme_route = client
         .get(format!("{base_url}/p/route-theme/banner"))
         .send()

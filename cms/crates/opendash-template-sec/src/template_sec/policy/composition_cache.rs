@@ -2,7 +2,7 @@ use super::*;
 /// The permitted number of content slots depends on the resolved template target.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 
-pub enum CsecContentKind {
+pub enum TemplateContentKind {
     /// Page, PageLayout, Single* and Singular require exactly one slot.
     Entry,
     /// Index may omit the slot or include it once.
@@ -34,9 +34,9 @@ impl ThemeCompositionCache {
         target_key: &str,
         source: &str,
         parts: &BTreeMap<String, String>,
-        content_kind: CsecContentKind,
+        content_kind: TemplateContentKind,
         policy: &ThemeUrlPolicy,
-    ) -> Result<Arc<CompiledCsecComposition>, &'static str> {
+    ) -> Result<Arc<CompiledTemplateComposition>, &'static str> {
         self.get_or_compile_with_loader(
             revision_digest,
             target_key,
@@ -56,11 +56,11 @@ impl ThemeCompositionCache {
         source: &str,
         parts: &BTreeMap<String, String>,
         loader_templates: &BTreeMap<String, String>,
-        content_kind: CsecContentKind,
+        content_kind: TemplateContentKind,
         policy: &ThemeUrlPolicy,
-    ) -> Result<Arc<CompiledCsecComposition>, &'static str> {
+    ) -> Result<Arc<CompiledTemplateComposition>, &'static str> {
         let compile = || {
-            validate_and_compile_csec_composition_with_loader(
+            validate_and_compile_template_composition_with_loader(
                 target_key,
                 source,
                 parts,
@@ -86,9 +86,9 @@ impl ThemeCompositionCache {
             revision_digest: revision_digest.to_owned(),
             target_key: target_key.to_owned(),
             content_kind: match content_kind {
-                CsecContentKind::Entry => 0,
-                CsecContentKind::Index => 1,
-                CsecContentKind::NonEntry => 2,
+                TemplateContentKind::Entry => 0,
+                TemplateContentKind::Index => 1,
+                TemplateContentKind::NonEntry => 2,
             },
             entry_fields_key: format!(
                 "{}{}",
@@ -118,11 +118,11 @@ impl ThemeCompositionCache {
     }
 }
 
-impl CompiledCsecComposition {
+impl CompiledTemplateComposition {
     pub fn part_expansions(&self) -> usize {
         self.part_expansions
     }
-    /// Renders the C-SEC shell before substituting sanitized entry HTML.
+    /// Renders the template shell before substituting sanitized entry HTML.
     ///
     /// The injected HTML was sanitized by the content renderer and can contain
     /// a contact form. The theme shell itself is checked with the strict
@@ -246,7 +246,7 @@ impl CompiledCsecComposition {
             let content_kind = self.content_kind;
             let content_calls_clone = content_calls.clone();
             env.add_function("od_content", move || -> Result<String, minijinja::Error> {
-                if content_kind == CsecContentKind::NonEntry {
+                if content_kind == TemplateContentKind::NonEntry {
                     return Err(minijinja::Error::new(
                         minijinja::ErrorKind::InvalidOperation,
                         "od_content() is not allowed in this template",
@@ -348,7 +348,7 @@ impl CompiledCsecComposition {
             } else {
                 1
             };
-            if self.content_kind == CsecContentKind::Entry
+            if self.content_kind == TemplateContentKind::Entry
                 && (calls != 1 || shell.matches(&nonce).count() != 1)
             {
                 return Err("Nonce nội dung của theme không xuất hiện đúng một lần.");

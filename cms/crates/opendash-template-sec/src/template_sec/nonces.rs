@@ -204,7 +204,7 @@ pub struct RenderBudget {
 
 /// One budget per private preview. Storage owns graph discovery and records
 /// edge occurrences and the active canonical-key stack before rendering.
-/// Every contiguous C-SEC segment debits the same remaining fuel.
+/// Every contiguous template segment debits the same remaining fuel.
 #[derive(Debug)]
 pub struct PreviewCompositionBudget {
     pub transient_part_documents:

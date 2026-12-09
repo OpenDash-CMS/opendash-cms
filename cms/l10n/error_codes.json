@@ -7511,9 +7511,9 @@
       "The composition expression contains a token outside the allowlist."
     ],
     [
-      "template_sec.c_sec_prohibits_modifier_filters_in_set_blocks",
-      "C-SEC cấm modifier filter trong khối set.",
-      "C-SEC prohibits modifier filters in set blocks."
+      "template_sec.strict_policy_prohibits_modifier_filters_in_set_blocks",
+      "Chính sách template chặt cấm modifier filter trong khối set.",
+      "Strict template policy prohibits modifier filters in set blocks."
     ],
     [
       "template_sec.od_content_accepts_no_arguments",
@@ -7531,9 +7531,9 @@
       "Invalid od_part key."
     ],
     [
-      "template_sec.c_sec_prohibits_function_calls_other_than_od_part_od_content",
-      "C-SEC cấm lời gọi hàm Call ngoài od_part/od_content.",
-      "C-SEC prohibits function calls other than od_part/od_content."
+      "template_sec.strict_policy_prohibits_function_calls_other_than_od_part_od_content",
+      "Chính sách template chặt cấm lời gọi hàm Call ngoài od_part/od_content.",
+      "Strict template policy prohibits function calls other than od_part/od_content."
     ],
     [
       "template_sec.too_many_html_states_at_the_composition_point",
@@ -7541,9 +7541,9 @@
       "Too many HTML states at the composition point."
     ],
     [
-      "template_sec.css_violates_c_sec_policy_contains_import_expression_binding_breakout",
-      "CSS vi phạm chính sách C-SEC (chứa @import/expression/binding/breakout).",
-      "CSS violates C-SEC policy (contains @import/expression/binding/breakout)."
+      "template_sec.css_violates_strict_policy_contains_import_expression_binding_breakout",
+      "CSS vi phạm chính sách template chặt (chứa @import/expression/binding/breakout).",
+      "CSS violates strict template policy (contains @import/expression/binding/breakout)."
     ],
     [
       "template_sec.invalid_css_url",
@@ -7561,9 +7561,9 @@
       "Scoped block CSS contains prohibited characters or comments."
     ],
     [
-      "template_sec.scoped_block_css_violates_c_sec_policy",
-      "Scoped block CSS vi phạm chính sách C-SEC.",
-      "Scoped block CSS violates C-SEC policy."
+      "template_sec.scoped_block_css_violates_strict_policy",
+      "Scoped block CSS vi phạm chính sách template chặt.",
+      "Scoped block CSS violates strict template policy."
     ],
     [
       "template_sec.scoped_block_css_url_is_invalid_or_prohibited",
@@ -7616,39 +7616,39 @@
       "The theme URL contains unsafe characters."
     ],
     [
-      "template_sec.the_template_uses_a_minijinja_statement_prohibited_by_c_sec",
-      "Template sử dụng câu lệnh MiniJinja bị C-SEC cấm.",
-      "The template uses a MiniJinja statement prohibited by C-SEC."
+      "template_sec.the_template_uses_a_minijinja_statement_prohibited_by_strict_policy",
+      "Template sử dụng câu lệnh MiniJinja bị chính sách template chặt cấm.",
+      "The template uses a MiniJinja statement prohibited by strict template policy."
     ],
     [
-      "template_sec.c_sec_prohibits_reassignment_of_system_context_variables_in_themes",
-      "C-SEC cấm gán lại biến ngữ cảnh hệ thống trong theme.",
-      "C-SEC prohibits reassignment of system context variables in themes."
+      "template_sec.strict_policy_prohibits_reassignment_of_system_context_variables_in_themes",
+      "Chính sách template chặt cấm gán lại biến ngữ cảnh hệ thống trong theme.",
+      "Strict template policy prohibits reassignment of system context variables in themes."
     ],
     [
-      "template_sec.c_sec_prohibits_access_to_dunder_attributes",
-      "C-SEC cấm truy cập thuộc tính dunder (__).",
-      "C-SEC prohibits access to dunder (__) attributes."
+      "template_sec.strict_policy_prohibits_access_to_dunder_attributes",
+      "Chính sách template chặt cấm truy cập thuộc tính dunder (__).",
+      "Strict template policy prohibits access to dunder (__) attributes."
     ],
     [
-      "template_sec.c_sec_prohibits_dynamic_t_access_use_t_key",
-      "C-SEC cấm truy cập t[...] động; hãy dùng t.<key>.",
-      "C-SEC prohibits dynamic t[...] access; use t.<key>."
+      "template_sec.strict_policy_prohibits_dynamic_t_access_use_t_key",
+      "Chính sách template chặt cấm truy cập t[...] động; hãy dùng t.<key>.",
+      "Strict template policy prohibits dynamic t[...] access; use t.<key>."
     ],
     [
-      "template_sec.the_template_uses_a_minijinja_filter_outside_the_c_sec_allowlist",
-      "Template sử dụng filter MiniJinja không nằm trong whitelist C-SEC.",
-      "The template uses a MiniJinja filter outside the C-SEC allowlist."
+      "template_sec.the_template_uses_a_minijinja_filter_outside_the_strict_policy_allowlist",
+      "Template sử dụng filter MiniJinja không nằm trong whitelist chính sách template chặt.",
+      "The template uses a MiniJinja filter outside the strict template policy allowlist."
     ],
     [
-      "template_sec.the_template_uses_a_minijinja_test_outside_the_c_sec_allowlist",
-      "Template sử dụng test MiniJinja không nằm trong whitelist C-SEC.",
-      "The template uses a MiniJinja test outside the C-SEC allowlist."
+      "template_sec.the_template_uses_a_minijinja_test_outside_the_strict_policy_allowlist",
+      "Template sử dụng test MiniJinja không nằm trong whitelist chính sách template chặt.",
+      "The template uses a MiniJinja test outside the strict template policy allowlist."
     ],
     [
-      "template_sec.c_sec_prohibits_function_calls_in_templates",
-      "C-SEC cấm lời gọi hàm Call trong template.",
-      "C-SEC prohibits function calls in templates."
+      "template_sec.strict_policy_prohibits_function_calls_in_templates",
+      "Chính sách template chặt cấm lời gọi hàm Call trong template.",
+      "Strict template policy prohibits function calls in templates."
     ],
     [
       "template_sec.the_html_tag_lacks_a_valid_name",
@@ -7661,9 +7661,9 @@
       "An HTML closing tag is invalid at this position."
     ],
     [
-      "template_sec.the_template_contains_an_html_tag_prohibited_by_c_sec",
-      "Template chứa thẻ HTML bị C-SEC cấm.",
-      "The template contains an HTML tag prohibited by C-SEC."
+      "template_sec.the_template_contains_an_html_tag_prohibited_by_strict_policy",
+      "Template chứa thẻ HTML bị chính sách template chặt cấm.",
+      "The template contains an HTML tag prohibited by strict template policy."
     ],
     [
       "template_sec.the_html_tag_contains_duplicate_attributes",
@@ -7671,14 +7671,14 @@
       "The HTML tag contains duplicate attributes."
     ],
     [
-      "template_sec.the_template_contains_an_html_attribute_prohibited_by_c_sec",
-      "Template chứa thuộc tính HTML bị C-SEC cấm.",
-      "The template contains an HTML attribute prohibited by C-SEC."
+      "template_sec.the_template_contains_an_html_attribute_prohibited_by_strict_policy",
+      "Template chứa thuộc tính HTML bị chính sách template chặt cấm.",
+      "The template contains an HTML attribute prohibited by strict template policy."
     ],
     [
-      "template_sec.c_sec_allows_only_meta_charset_or_meta_name_viewport",
-      "C-SEC chỉ cho phép <meta charset> hoặc <meta name=\"viewport\">.",
-      "C-SEC allows only <meta charset> or <meta name=\"viewport\">."
+      "template_sec.strict_policy_allows_only_meta_charset_or_meta_name_viewport",
+      "Chính sách template chặt chỉ cho phép <meta charset> hoặc <meta name=\"viewport\">.",
+      "Strict template policy allows only <meta charset> or <meta name=\"viewport\">."
     ],
     [
       "template_sec.invalid_url_list_attribute",
@@ -7691,9 +7691,9 @@
       "A dynamic URL in an attribute must be a single {{ ... }} expression."
     ],
     [
-      "template_sec.c_sec_allows_only_link_rel_stylesheet_href_theme",
-      "C-SEC chỉ cho phép <link rel=\"stylesheet\" href=\"/theme/...\">.",
-      "C-SEC allows only <link rel=\"stylesheet\" href=\"/theme/...\">."
+      "template_sec.strict_policy_allows_only_link_rel_stylesheet_href_theme",
+      "Chính sách template chặt chỉ cho phép <link rel=\"stylesheet\" href=\"/theme/...\">.",
+      "Strict template policy allows only <link rel=\"stylesheet\" href=\"/theme/...\">."
     ],
     [
       "template_sec.templates_must_not_contain_processing_instructions_or_bogus_comments",
@@ -7811,9 +7811,9 @@
       "A slash at the end of an opening tag must be followed by >."
     ],
     [
-      "template_sec.c_sec_prohibits_assigning_attributes_elements_with_getattr_or_getitem",
-      "C-SEC cấm gán thuộc tính/phần tử bằng GetAttr hoặc GetItem.",
-      "C-SEC prohibits assigning attributes/elements with GetAttr or GetItem."
+      "template_sec.strict_policy_prohibits_assigning_attributes_elements_with_getattr_or_getitem",
+      "Chính sách template chặt cấm gán thuộc tính/phần tử bằng GetAttr hoặc GetItem.",
+      "Strict template policy prohibits assigning attributes/elements with GetAttr or GetItem."
     ],
     [
       "template_sec.the_template_must_end_in_the_html_body_state_all_tags_comments_style_title_closed",
@@ -7831,29 +7831,29 @@
       "od_part/od_content may appear only in the HTML body."
     ],
     [
-      "template_sec.c_sec_prohibits_jinja_interpolation_in_comments_style_doctype_or_html_tag_boundaries",
-      "C-SEC cấm nội suy Jinja ở comment, <style>, DOCTYPE hoặc biên thẻ HTML.",
-      "C-SEC prohibits Jinja interpolation in comments, <style>, DOCTYPE or HTML tag boundaries."
+      "template_sec.strict_policy_prohibits_jinja_interpolation_in_comments_style_doctype_or_html_tag_boundaries",
+      "Chính sách template chặt cấm nội suy Jinja ở comment, <style>, DOCTYPE hoặc biên thẻ HTML.",
+      "Strict template policy prohibits Jinja interpolation in comments, <style>, DOCTYPE or HTML tag boundaries."
     ],
     [
-      "template_sec.c_sec_prohibits_mixing_html_tag_and_body_contexts_at_an_interpolation_point",
-      "C-SEC cấm trộn lẫn ngữ cảnh thẻ HTML và thân HTML tại điểm nội suy.",
-      "C-SEC prohibits mixing HTML tag and body contexts at an interpolation point."
+      "template_sec.strict_policy_prohibits_mixing_html_tag_and_body_contexts_at_an_interpolation_point",
+      "Chính sách template chặt cấm trộn lẫn ngữ cảnh thẻ HTML và thân HTML tại điểm nội suy.",
+      "Strict template policy prohibits mixing HTML tag and body contexts at an interpolation point."
     ],
     [
-      "template_sec.c_sec_only_allows_interpolation_inside_double_quoted_attribute_values",
-      "C-SEC chỉ cho phép nội suy bên trong giá trị thuộc tính có dấu ngoặc kép.",
-      "C-SEC only allows interpolation inside double-quoted attribute values."
+      "template_sec.strict_policy_only_allows_interpolation_inside_double_quoted_attribute_values",
+      "Chính sách template chặt chỉ cho phép nội suy bên trong giá trị thuộc tính có dấu ngoặc kép.",
+      "Strict template policy only allows interpolation inside double-quoted attribute values."
     ],
     [
-      "template_sec.c_sec_prohibits_interpolation_inside_security_or_event_attributes",
-      "C-SEC cấm nội suy bên trong thuộc tính bảo mật hoặc sự kiện HTML.",
-      "C-SEC prohibits interpolation inside security or event attributes."
+      "template_sec.strict_policy_prohibits_interpolation_inside_security_or_event_attributes",
+      "Chính sách template chặt cấm nội suy bên trong thuộc tính bảo mật hoặc sự kiện HTML.",
+      "Strict template policy prohibits interpolation inside security or event attributes."
     ],
     [
-      "template_sec.c_sec_prohibits_dynamic_url_interpolation_on_this_attribute_or_tag",
-      "C-SEC cấm nội suy URL động trên thuộc tính hoặc thẻ này.",
-      "C-SEC prohibits dynamic URL interpolation on this attribute or tag."
+      "template_sec.strict_policy_prohibits_dynamic_url_interpolation_on_this_attribute_or_tag",
+      "Chính sách template chặt cấm nội suy URL động trên thuộc tính hoặc thẻ này.",
+      "Strict template policy prohibits dynamic URL interpolation on this attribute or tag."
     ],
     [
       "template_sec.url_attribute_groups_must_be_consistent_across_branches",
@@ -7876,19 +7876,19 @@
       "Too many HTML states at a conditional branch."
     ],
     [
-      "template_sec.c_sec_prohibits_reassigning_the_entry_context_variable_in_with",
-      "C-SEC cấm gán lại biến ngữ cảnh `entry` trong with.",
-      "C-SEC prohibits reassigning the entry context variable in with."
+      "template_sec.strict_policy_prohibits_reassigning_the_entry_context_variable_in_with",
+      "Chính sách template chặt cấm gán lại biến ngữ cảnh `entry` trong with.",
+      "Strict template policy prohibits reassigning the entry context variable in with."
     ],
     [
-      "template_sec.c_sec_prohibits_reassigning_the_entry_context_variable_through_set",
-      "C-SEC cấm gán lại biến ngữ cảnh `entry` qua set.",
-      "C-SEC prohibits reassigning the entry context variable through set."
+      "template_sec.strict_policy_prohibits_reassigning_the_entry_context_variable_through_set",
+      "Chính sách template chặt cấm gán lại biến ngữ cảnh `entry` qua set.",
+      "Strict template policy prohibits reassigning the entry context variable through set."
     ],
     [
-      "template_sec.c_sec_prohibits_reassigning_the_entry_context_variable_through_a_set_block",
-      "C-SEC cấm gán lại biến ngữ cảnh `entry` qua set block.",
-      "C-SEC prohibits reassigning the entry context variable through a set block."
+      "template_sec.strict_policy_prohibits_reassigning_the_entry_context_variable_through_a_set_block",
+      "Chính sách template chặt cấm gán lại biến ngữ cảnh `entry` qua set block.",
+      "Strict template policy prohibits reassigning the entry context variable through a set block."
     ],
     [
       "template_sec.a_set_block_must_close_all_its_html_tags_comments",
@@ -7896,9 +7896,9 @@
       "A set block must close all its HTML tags/comments."
     ],
     [
-      "template_sec.c_sec_prohibits_reassigning_the_entry_context_variable_from_an_untrusted_source",
-      "C-SEC cấm gán lại biến ngữ cảnh `entry` từ nguồn không tin cậy.",
-      "C-SEC prohibits reassigning the entry context variable from an untrusted source."
+      "template_sec.strict_policy_prohibits_reassigning_the_entry_context_variable_from_an_untrusted_source",
+      "Chính sách template chặt cấm gán lại biến ngữ cảnh `entry` từ nguồn không tin cậy.",
+      "Strict template policy prohibits reassigning the entry context variable from an untrusted source."
     ],
     [
       "template_sec.too_many_html_states_inside_a_loop",
@@ -7956,19 +7956,19 @@
       "Template blocks must not contain direct <style> tags (use css_var)."
     ],
     [
-      "template_sec.c_sec_prohibits_interpolation_inside_style",
-      "C-SEC cấm nội suy {{ ... }} bên trong <style>.",
-      "C-SEC prohibits {{ ... }} interpolation inside <style>."
+      "template_sec.strict_policy_prohibits_interpolation_inside_style",
+      "Chính sách template chặt cấm nội suy {{ ... }} bên trong <style>.",
+      "Strict template policy prohibits {{ ... }} interpolation inside <style>."
     ],
     [
-      "template_sec.c_sec_prohibits_interpolation_inside_style_attributes",
-      "C-SEC cấm nội suy {{ ... }} bên trong thuộc tính style.",
-      "C-SEC prohibits {{ ... }} interpolation inside style attributes."
+      "template_sec.strict_policy_prohibits_interpolation_inside_style_attributes",
+      "Chính sách template chặt cấm nội suy {{ ... }} bên trong thuộc tính style.",
+      "Strict template policy prohibits {{ ... }} interpolation inside style attributes."
     ],
     [
-      "template_sec.c_sec_prohibits_interpolation_in_srcset_ping_attributes",
-      "C-SEC cấm nội suy {{ ... }} trong thuộc tính srcset/ping.",
-      "C-SEC prohibits {{ ... }} interpolation in srcset/ping attributes."
+      "template_sec.strict_policy_prohibits_interpolation_in_srcset_ping_attributes",
+      "Chính sách template chặt cấm nội suy {{ ... }} trong thuộc tính srcset/ping.",
+      "Strict template policy prohibits {{ ... }} interpolation in srcset/ping attributes."
     ],
     [
       "template_sec.a_dynamic_url_in_a_template_block_must_match_a_url_variable_href_or_media_key_url_src_poster",
@@ -7996,24 +7996,24 @@
       "The HTML attribute value is missing a closing quote."
     ],
     [
-      "template_sec.c_sec_prohibits_getitem_access_in_template_blocks",
-      "C-SEC cấm truy cập GetItem ([...]) trong template block.",
-      "C-SEC prohibits GetItem ([...]) access in template blocks."
+      "template_sec.strict_policy_prohibits_getitem_access_in_template_blocks",
+      "Chính sách template chặt cấm truy cập GetItem ([...]) trong template block.",
+      "Strict template policy prohibits GetItem ([...]) access in template blocks."
     ],
     [
-      "template_sec.c_sec_prohibits_applying_filters_to_richtext_url_media_repeater_variables",
-      "C-SEC cấm áp dụng filter lên biến richtext/url/media/repeater.",
-      "C-SEC prohibits applying filters to richtext/url/media/repeater variables."
+      "template_sec.strict_policy_prohibits_applying_filters_to_richtext_url_media_repeater_variables",
+      "Chính sách template chặt cấm áp dụng filter lên biến richtext/url/media/repeater.",
+      "Strict template policy prohibits applying filters to richtext/url/media/repeater variables."
     ],
     [
-      "template_sec.c_sec_prohibits_slicing_sensitive_variables",
-      "C-SEC cấm cắt lát (slice) trên biến nhạy cảm.",
-      "C-SEC prohibits slicing sensitive variables."
+      "template_sec.strict_policy_prohibits_slicing_sensitive_variables",
+      "Chính sách template chặt cấm cắt lát (slice) trên biến nhạy cảm.",
+      "Strict template policy prohibits slicing sensitive variables."
     ],
     [
-      "template_sec.c_sec_prohibits_function_calls_in_template_blocks",
-      "C-SEC cấm lời gọi hàm Call trong template block.",
-      "C-SEC prohibits function calls in template blocks."
+      "template_sec.strict_policy_prohibits_function_calls_in_template_blocks",
+      "Chính sách template chặt cấm lời gọi hàm Call trong template block.",
+      "Strict template policy prohibits function calls in template blocks."
     ],
     [
       "template_sec.a_richtext_variable_may_only_be_placed_in_the_html_body_htmlscanstate_body",
@@ -8056,29 +8056,29 @@
       "Could not determine the HTML position after a loop in the template block."
     ],
     [
-      "template_sec.c_sec_prohibits_assigning_set_or_aliasing_richtext_url_media_repeater_variables",
-      "C-SEC cấm gán (set) hoặc tạo bí danh cho biến richtext/url/media/repeater.",
-      "C-SEC prohibits assigning (set) or aliasing richtext/url/media/repeater variables."
+      "template_sec.strict_policy_prohibits_assigning_set_or_aliasing_richtext_url_media_repeater_variables",
+      "Chính sách template chặt cấm gán (set) hoặc tạo bí danh cho biến richtext/url/media/repeater.",
+      "Strict template policy prohibits assigning (set) or aliasing richtext/url/media/repeater variables."
     ],
     [
-      "template_sec.c_sec_prohibits_overwriting_sensitive_variables_through_a_set_block",
-      "C-SEC cấm ghi đè biến nhạy cảm qua khối set.",
-      "C-SEC prohibits overwriting sensitive variables through a set block."
+      "template_sec.strict_policy_prohibits_overwriting_sensitive_variables_through_a_set_block",
+      "Chính sách template chặt cấm ghi đè biến nhạy cảm qua khối set.",
+      "Strict template policy prohibits overwriting sensitive variables through a set block."
     ],
     [
-      "template_sec.c_sec_prohibits_wrapping_richtext_url_media_variables_in_a_set_block",
-      "C-SEC cấm bọc biến richtext/url/media trong khối set.",
-      "C-SEC prohibits wrapping richtext/url/media variables in a set block."
+      "template_sec.strict_policy_prohibits_wrapping_richtext_url_media_variables_in_a_set_block",
+      "Chính sách template chặt cấm bọc biến richtext/url/media trong khối set.",
+      "Strict template policy prohibits wrapping richtext/url/media variables in a set block."
     ],
     [
-      "template_sec.c_sec_prohibits_aliasing_richtext_url_media_repeater_variables_through_a_with_block",
-      "C-SEC cấm tạo bí danh cho biến richtext/url/media/repeater qua khối with.",
-      "C-SEC prohibits aliasing richtext/url/media/repeater variables through a with block."
+      "template_sec.strict_policy_prohibits_aliasing_richtext_url_media_repeater_variables_through_a_with_block",
+      "Chính sách template chặt cấm tạo bí danh cho biến richtext/url/media/repeater qua khối with.",
+      "Strict template policy prohibits aliasing richtext/url/media/repeater variables through a with block."
     ],
     [
-      "template_sec.the_template_block_uses_a_minijinja_statement_prohibited_by_c_sec",
-      "Template block sử dụng câu lệnh MiniJinja bị C-SEC cấm.",
-      "The template block uses a MiniJinja statement prohibited by C-SEC."
+      "template_sec.the_template_block_uses_a_minijinja_statement_prohibited_by_strict_policy",
+      "Template block sử dụng câu lệnh MiniJinja bị chính sách template chặt cấm.",
+      "The template block uses a MiniJinja statement prohibited by strict template policy."
     ],
     [
       "template_sec.the_template_block_must_not_be_empty",
@@ -10286,9 +10286,9 @@
       "Invalid template block MiniJinja syntax."
     ],
     [
-      "template_sec.could_not_compile_the_template_block_in_the_c_sec_environment",
-      "Không thể biên dịch template block trong môi trường C-SEC.",
-      "Could not compile the template block in the C-SEC environment."
+      "template_sec.could_not_compile_the_template_block_in_the_strict_template_environment",
+      "Không thể biên dịch template block trong môi trường template chặt.",
+      "Could not compile the template block in the strict template environment."
     ],
     [
       "template_sec.could_not_create_the_richtext_nonce",
@@ -14787,8 +14787,8 @@
     ],
     [
       "cms.message.80940e8c2466d5fa",
-      "Khóa trường trùng với biến hệ thống C-SEC bị cấm.",
-      "Field keys that match C-SEC system variables are forbidden."
+      "Khóa trường trùng với biến hệ thống template được bảo lưu bị cấm.",
+      "Field keys that match reserved template system variables are forbidden."
     ],
     [
       "cms.message.8bedc166c7b52fbc",
@@ -16662,153 +16662,153 @@
     ],
     [
       "cms.message.751ddd109a8e4d09",
-      "C-SEC chỉ cho phép <form action> là đường dẫn nội bộ an toàn.",
-      "C-SEC only allows safe internal paths for <form action>."
+      "Chính sách template chặt chỉ cho phép <form action> là đường dẫn nội bộ an toàn.",
+      "Strict template policy only allows safe internal paths for <form action>."
     ],
     [
       "cms.message.a99094263b6196af",
-      "C-SEC chỉ cho phép button type submit/reset/button.",
-      "C-SEC only allows button types submit/reset/button."
+      "Chính sách template chặt chỉ cho phép button type submit/reset/button.",
+      "Strict template policy only allows button types submit/reset/button."
     ],
     [
       "cms.message.9fb305447da6953f",
-      "C-SEC chỉ cho phép input type search/text/hidden/submit/reset/radio.",
-      "C-SEC only allows input types search/text/hidden/submit/reset/radio."
+      "Chính sách template chặt chỉ cho phép input type search/text/hidden/submit/reset/radio.",
+      "Strict template policy only allows input types search/text/hidden/submit/reset/radio."
     ],
     [
       "cms.message.3addae2c12374af8",
-      "C-SEC cấm <form action> trỏ vào tiền tố hệ thống được bảo vệ.",
-      "C-SEC forbids <form action> from targeting protected system prefixes."
+      "Chính sách template chặt cấm <form action> trỏ vào tiền tố hệ thống được bảo vệ.",
+      "Strict template policy forbids <form action> from targeting protected system prefixes."
     ],
     [
       "cms.message.2efb57d3bfe6caaa",
-      "C-SEC cấm Jinja trong <style>/<script> và thuộc tính sự kiện/namespace HTML.",
-      "C-SEC forbids Jinja in <style>/<script> and HTML event/namespace attributes."
+      "Chính sách template chặt cấm Jinja trong <style>/<script> và thuộc tính sự kiện/namespace HTML.",
+      "Strict template policy forbids Jinja in <style>/<script> and HTML event/namespace attributes."
     ],
     [
       "cms.message.faf106ce3a932d80",
-      "C-SEC cấm ghi đè biến nhạy cảm qua khối with.",
-      "C-SEC forbids overriding sensitive variables through a with block."
+      "Chính sách template chặt cấm ghi đè biến nhạy cảm qua khối with.",
+      "Strict template policy forbids overriding sensitive variables through a with block."
     ],
     [
       "cms.message.66a3338774a827b3",
-      "C-SEC cấm gán (set) hoặc ghi đè biến nhạy cảm của block.",
-      "C-SEC forbids assigning (set) or overriding sensitive block variables."
+      "Chính sách template chặt cấm gán (set) hoặc ghi đè biến nhạy cảm của block.",
+      "Strict template policy forbids assigning (set) or overriding sensitive block variables."
     ],
     [
       "cms.message.6e378ee0a0e79133",
-      "C-SEC cấm gán lại biến ngữ cảnh `field` từ nguồn không tin cậy.",
-      "C-SEC forbids reassigning the context variable `field` from an untrusted source."
+      "Chính sách template chặt cấm gán lại biến ngữ cảnh `field` từ nguồn không tin cậy.",
+      "Strict template policy forbids reassigning the context variable `field` from an untrusted source."
     ],
     [
       "cms.message.0ad69a58c63fd520",
-      "C-SEC cấm gán lại biến ngữ cảnh `term` trong template taxonomy.",
-      "C-SEC forbids reassigning the context variable `term` in taxonomy templates."
+      "Chính sách template chặt cấm gán lại biến ngữ cảnh `term` trong template taxonomy.",
+      "Strict template policy forbids reassigning the context variable `term` in taxonomy templates."
     ],
     [
       "cms.message.01792f9b14946466",
-      "C-SEC cấm gán lại biến ngữ cảnh `term` từ nguồn không tin cậy.",
-      "C-SEC forbids reassigning the context variable `term` from an untrusted source."
+      "Chính sách template chặt cấm gán lại biến ngữ cảnh `term` từ nguồn không tin cậy.",
+      "Strict template policy forbids reassigning the context variable `term` from an untrusted source."
     ],
     [
       "cms.message.ccde0f1506939615",
-      "C-SEC cấm gán lại biến ngữ cảnh qua set block.",
-      "C-SEC forbids reassigning context variables through set block."
+      "Chính sách template chặt cấm gán lại biến ngữ cảnh qua set block.",
+      "Strict template policy forbids reassigning context variables through set block."
     ],
     [
       "cms.message.c6bae6863e7db5ff",
-      "C-SEC cấm gán lại biến ngữ cảnh qua set.",
-      "C-SEC forbids reassigning context variables through set."
+      "Chính sách template chặt cấm gán lại biến ngữ cảnh qua set.",
+      "Strict template policy forbids reassigning context variables through set."
     ],
     [
       "cms.message.a4e8f9b4c314d690",
-      "C-SEC cấm gán lại biến ngữ cảnh trong with.",
-      "C-SEC forbids reassigning context variables in with."
+      "Chính sách template chặt cấm gán lại biến ngữ cảnh trong with.",
+      "Strict template policy forbids reassigning context variables in with."
     ],
     [
       "cms.message.ad40bac0a0cec25c",
-      "C-SEC cấm gọi __/_x/_n bên trong thuộc tính URL.",
-      "C-SEC forbids calling __/_x/_n inside URL attributes."
+      "Chính sách template chặt cấm gọi __/_x/_n bên trong thuộc tính URL.",
+      "Strict template policy forbids calling __/_x/_n inside URL attributes."
     ],
     [
       "cms.message.daffdbf35c2a5659",
-      "C-SEC cấm gọi od_part/od_content bên trong <form>.",
-      "C-SEC forbids calling od_part/od_content inside <form>."
+      "Chính sách template chặt cấm gọi od_part/od_content bên trong <form>.",
+      "Strict template policy forbids calling od_part/od_content inside <form>."
     ],
     [
       "cms.message.22ab4904de785c53",
-      "C-SEC cấm ký tự điều khiển trong action của <form>.",
-      "C-SEC forbids control characters in <form> action."
+      "Chính sách template chặt cấm ký tự điều khiển trong action của <form>.",
+      "Strict template policy forbids control characters in <form> action."
     ],
     [
       "cms.message.588e97f679bdcb66",
-      "C-SEC cấm lồng thẻ <form> bên trong <form>.",
-      "C-SEC forbids nesting <form> inside <form>."
+      "Chính sách template chặt cấm lồng thẻ <form> bên trong <form>.",
+      "Strict template policy forbids nesting <form> inside <form>."
     ],
     [
       "cms.message.4067f60cbcbd5476",
-      "C-SEC cấm nội suy Jinja bên trong <script>.",
-      "C-SEC forbids Jinja interpolation inside <script>."
+      "Chính sách template chặt cấm nội suy Jinja bên trong <script>.",
+      "Strict template policy forbids Jinja interpolation inside <script>."
     ],
     [
       "cms.message.d1b598e541f52402",
-      "C-SEC cấm nội suy Jinja ở comment, <style>/<script> hoặc biên thẻ HTML.",
-      "C-SEC forbids Jinja interpolation in comments, <style>/<script>, or HTML tag boundaries."
+      "Chính sách template chặt cấm nội suy Jinja ở comment, <style>/<script> hoặc biên thẻ HTML.",
+      "Strict template policy forbids Jinja interpolation in comments, <style>/<script>, or HTML tag boundaries."
     ],
     [
       "cms.message.f17c81f97ba2bc57",
-      "C-SEC cấm nội suy Jinja ở comment, DOCTYPE hoặc biên thẻ HTML.",
-      "C-SEC forbids Jinja interpolation in comments, DOCTYPE, or HTML tag boundaries."
+      "Chính sách template chặt cấm nội suy Jinja ở comment, DOCTYPE hoặc biên thẻ HTML.",
+      "Strict template policy forbids Jinja interpolation in comments, DOCTYPE, or HTML tag boundaries."
     ],
     [
       "cms.message.bb6f0c6446f39a6e",
-      "C-SEC cấm nội suy bên trong thuộc tính sự kiện/namespace HTML.",
-      "C-SEC forbids interpolation inside HTML event/namespace attributes."
+      "Chính sách template chặt cấm nội suy bên trong thuộc tính sự kiện/namespace HTML.",
+      "Strict template policy forbids interpolation inside HTML event/namespace attributes."
     ],
     [
       "cms.message.dd2d2387533862f8",
-      "C-SEC cấm nội suy trong thuộc tính sự kiện/namespace HTML.",
-      "C-SEC forbids interpolation in HTML event/namespace attributes."
+      "Chính sách template chặt cấm nội suy trong thuộc tính sự kiện/namespace HTML.",
+      "Strict template policy forbids interpolation in HTML event/namespace attributes."
     ],
     [
       "cms.message.56129d860ee0a98e",
-      "C-SEC cấm nội suy động trong thuộc tính method của <form>.",
-      "C-SEC forbids dynamic interpolation in the method attribute of <form>."
+      "Chính sách template chặt cấm nội suy động trong thuộc tính method của <form>.",
+      "Strict template policy forbids dynamic interpolation in the method attribute of <form>."
     ],
     [
       "cms.message.d90ad736914ca84f",
-      "C-SEC cấm nội suy động trong type của <button>.",
-      "C-SEC forbids dynamic interpolation in the type of <button>."
+      "Chính sách template chặt cấm nội suy động trong type của <button>.",
+      "Strict template policy forbids dynamic interpolation in the type of <button>."
     ],
     [
       "cms.message.fb036557c3d328e4",
-      "C-SEC cấm nội suy động trong type của <input>.",
-      "C-SEC forbids dynamic interpolation in the type of <input>."
+      "Chính sách template chặt cấm nội suy động trong type của <input>.",
+      "Strict template policy forbids dynamic interpolation in the type of <input>."
     ],
     [
       "cms.message.e4e3205abaa30524",
-      "C-SEC cấm od_icon() trong set block.",
-      "C-SEC forbids od_icon() in set block."
+      "Chính sách template chặt cấm od_icon() trong set block.",
+      "Strict template policy forbids od_icon() in set block."
     ],
     [
       "cms.message.490abe38a9dd78d7",
-      "C-SEC cấm phân đoạn rỗng hoặc chấm trong action của <form>.",
-      "C-SEC forbids empty or dot segments in <form> action."
+      "Chính sách template chặt cấm phân đoạn rỗng hoặc chấm trong action của <form>.",
+      "Strict template policy forbids empty or dot segments in <form> action."
     ],
     [
       "cms.message.ff3670183cb6cb31",
-      "C-SEC cấm xuất biến richtext hoặc đối tượng không phải chuỗi bên trong thuộc tính thẻ HTML.",
-      "C-SEC forbids outputting richtext variables or non-string objects inside HTML tag attributes."
+      "Chính sách template chặt cấm xuất biến richtext hoặc đối tượng không phải chuỗi bên trong thuộc tính thẻ HTML.",
+      "Strict template policy forbids outputting richtext variables or non-string objects inside HTML tag attributes."
     ],
     [
       "cms.message.f6fe52093622a825",
-      "C-SEC yêu cầu <form> có thuộc tính action hợp lệ.",
-      "C-SEC requires <form> to have a valid action attribute."
+      "Chính sách template chặt yêu cầu <form> có thuộc tính action hợp lệ.",
+      "Strict template policy requires <form> to have a valid action attribute."
     ],
     [
       "cms.message.0e82868513349dac",
-      "C-SEC yêu cầu đóng đủ thẻ <form>.",
-      "C-SEC requires all <form> tags to be closed."
+      "Chính sách template chặt yêu cầu đóng đủ thẻ <form>.",
+      "Strict template policy requires all <form> tags to be closed."
     ],
     [
       "cms.message.67384535c73435b2",
@@ -17042,8 +17042,8 @@
     ],
     [
       "cms.message.315326a56f88a5c0",
-      "Fragment untrusted chứa thẻ HTML bị C-SEC cấm.",
-      "Untrusted fragment contains an HTML tag forbidden by C-SEC."
+      "Fragment untrusted chứa thẻ HTML bị chính sách template chặt cấm.",
+      "Untrusted fragment contains an HTML tag forbidden by strict template policy."
     ],
     [
       "cms.message.05fb508fbe5aa502",
@@ -18812,8 +18812,8 @@
     ],
     [
       "cms.message.c0ffc38763d1b42d",
-      "od_image() giá trị thuộc tính không hợp lệ theo C-SEC.",
-      "od_image() attribute value is invalid under C-SEC."
+      "od_image() giá trị thuộc tính không hợp lệ theo chính sách template chặt.",
+      "od_image() attribute value is invalid under strict template policy."
     ],
     [
       "cms.message.2d9a69db1cd2a8b9",
@@ -19617,8 +19617,8 @@
     ],
     [
       "cms.message.bec4945bdf0c7f15",
-      "C-SEC cấm HTML escaped state và SVG CDATA trong <script>.",
-      "C-SEC forbids HTML escaped state and SVG CDATA inside <script>."
+      "Chính sách template chặt cấm HTML escaped state và SVG CDATA trong <script>.",
+      "Strict template policy forbids HTML escaped state and SVG CDATA inside <script>."
     ],
     [
       "cms.message.62867173205782f2",
@@ -19627,8 +19627,8 @@
     ],
     [
       "cms.message.342597257b779d2e",
-      "C-SEC chỉ cho phép <form method=\"get\">.",
-      "C-SEC only permits <form method=\"get\">."
+      "Chính sách template chặt chỉ cho phép <form method=\"get\">.",
+      "Strict template policy only permits <form method=\"get\">."
     ],
     [
       "cms.message.3684803961adcfc5",
@@ -19669,11 +19669,6 @@
       "cms.message.c304e6f7c28cb9d2",
       "Dữ liệu base64 không hợp lệ.",
       "Invalid base64 payload."
-    ],
-    [
-      "cms.message.bec4945bdf0c7f15",
-      "C-SEC cam HTML escaped state va SVG CDATA trong <script>.",
-      "C-SEC forbids HTML escaped state and SVG CDATA inside <script>."
     ],
     [
       "cms.message.1a9b44509aa8e041",
@@ -19932,8 +19927,8 @@
     ],
     [
       "cms.message.23500fbf0c1022fa",
-      "C-SEC cấm truy cập GetItem ([...]) trên biến nhạy cảm trong template block.",
-      "C-SEC forbids GetItem ([...]) access on sensitive variables in block templates."
+      "Chính sách template chặt cấm truy cập GetItem ([...]) trên biến nhạy cảm trong template block.",
+      "Strict template policy forbids GetItem ([...]) access on sensitive variables in block templates."
     ],
     [
       "cms.message.73467b17ab5a0748",
@@ -19942,8 +19937,8 @@
     ],
     [
       "cms.message.d9b177645e137fca",
-      "C-SEC cấm dùng filter `safe` trong template block.",
-      "C-SEC forbids the `safe` filter in block templates."
+      "Chính sách template chặt cấm dùng filter `safe` trong template block.",
+      "Strict template policy forbids the `safe` filter in block templates."
     ],
     [
       "cms.message.f04c2510eca06447",

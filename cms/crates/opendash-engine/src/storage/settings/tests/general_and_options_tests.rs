@@ -13,10 +13,12 @@ fn typed_url_policy_requires_public_url_schema_and_valid_defaults() {
     let raw = schema.to_string();
     let policy = theme_url_policy(&raw).unwrap();
     let src = r#"<a href="{{ options.cta_url }}">Link</a>"#;
-    assert!(crate::template_sec::validate_template_csec_with_theme_urls("x", src, &policy).is_ok());
+    assert!(
+        crate::template_sec::validate_template_untrusted_with_theme_urls("x", src, &policy).is_ok()
+    );
     for key in ["private_url", "non_url_text", "unknown_url"] {
         assert!(
-            crate::template_sec::validate_template_csec_with_theme_urls(
+            crate::template_sec::validate_template_untrusted_with_theme_urls(
                 "x",
                 &format!(r#"<a href="{{{{ options.{key} }}}}">Link</a>"#),
                 &policy,

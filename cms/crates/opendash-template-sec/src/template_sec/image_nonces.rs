@@ -285,7 +285,7 @@ fn validate_od_image_param_expr<'a>(
         _ => false,
     };
     if !ok {
-        return Err("od_image() attribute value is invalid under C-SEC.");
+        return Err("od_image() attribute value is invalid under strict template policy.");
     }
     Ok((None, None))
 }

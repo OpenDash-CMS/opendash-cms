@@ -1,6 +1,6 @@
 use super::*;
 
-/// Shared MiniJinja C-SEC HTML auto-escaping and fuel budget for theme CPT
+/// Shared MiniJinja HTML auto-escaping and fuel budget for theme CPT
 /// templates and the built-in fallback, matching the Builder's rendering rules.
 pub fn render_content_with_config(
     template: &str,
@@ -8,8 +8,10 @@ pub fn render_content_with_config(
     fmt_cfg: &crate::template_sec::RenderFormattingConfig,
 ) -> Result<String, &'static str> {
     let context = crate::template_sec::json_to_safe_value(data);
-    crate::template_sec::render_csec_with_config("content", template, context, fmt_cfg)
-        .map_err(|_| "Không thể render template nội dung.")
+    crate::template_sec::render_untrusted_template_with_config(
+        "content", template, context, fmt_cfg,
+    )
+    .map_err(|_| "Không thể render template nội dung.")
 }
 
 pub fn render_default_content_with_config(
@@ -18,8 +20,10 @@ pub fn render_default_content_with_config(
     fmt_cfg: &crate::template_sec::RenderFormattingConfig,
 ) -> Result<String, &'static str> {
     let context = crate::template_sec::json_to_safe_value(data);
-    crate::template_sec::render_csec_with_images_and_config("content", template, context, fmt_cfg)
-        .map_err(|_| "Không thể render template nội dung.")
+    crate::template_sec::render_untrusted_template_with_images_and_config(
+        "content", template, context, fmt_cfg,
+    )
+    .map_err(|_| "Không thể render template nội dung.")
 }
 
 pub(super) fn required_theme_utf8<'a>(

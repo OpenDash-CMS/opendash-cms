@@ -88,7 +88,7 @@ fn build_zip(entries: &[(&str, &[u8], CompressionMethod)]) -> Vec<u8> {
 }
 
 #[test]
-fn csec_accepts_safe_subset_and_rejects_dangerous_constructs() {
+fn untrusted_template_accepts_safe_subset_and_rejects_dangerous_constructs() {
     let safe_tpl = r#"
 <article class="post-card">
   <h1>{{ entry.title | default("Untitled") | trim }}</h1>
@@ -99,7 +99,7 @@ fn csec_accepts_safe_subset_and_rejects_dangerous_constructs() {
   {% endfor %}
 </article>
 "#;
-    template_sec::validate_template_csec("single", safe_tpl).expect("safe template must pass");
+    template_sec::validate_template_untrusted("single", safe_tpl).expect("safe template must pass");
 
     let dangerous_templates = [
         ("<a href=\"javascript:alert(1)\">x</a>", "javascript url"),
@@ -108,8 +108,8 @@ fn csec_accepts_safe_subset_and_rejects_dangerous_constructs() {
     ];
     for (tpl, label) in dangerous_templates {
         assert!(
-            template_sec::validate_template_csec("test", tpl).is_err(),
-            "C-SEC must reject {label}: {tpl}"
+            template_sec::validate_template_untrusted("test", tpl).is_err(),
+            "Untrusted validator must reject {label}: {tpl}"
         );
     }
 
@@ -120,7 +120,7 @@ fn csec_accepts_safe_subset_and_rejects_dangerous_constructs() {
     let ctx = template_sec::json_to_safe_value(&serde_json::json!({
         "entry": { "title": "<script>xss</script>", "url": "/hi", "cover_url": null, "fields": [] }
     }));
-    let rendered = template_sec::render_csec("single", safe_tpl, ctx).unwrap();
+    let rendered = template_sec::render_untrusted_template("single", safe_tpl, ctx).unwrap();
     assert!(
         rendered.contains("&lt;script&gt;xss&lt;&#x2f;script&gt;")
             || rendered.contains("&lt;script&gt;xss&lt;/script&gt;")
@@ -193,7 +193,7 @@ async fn seed_builder_homepage(client: &Client, base_url: &str, cookie: &str, cs
 }
 
 #[tokio::test]
-async fn m5_s03_t01_roles_csec_install_compose_and_fallback() {
+async fn m5_s03_t01_roles_template_install_compose_and_fallback() {
     let srv = spawn_server().await;
     let client = Client::new();
 
@@ -231,11 +231,11 @@ async fn m5_s03_t01_roles_csec_install_compose_and_fallback() {
     let login_json: Value = login_resp.json().await.map(current::normalize).unwrap();
     let csrf = login_json["csrf_token"].as_str().unwrap().to_string();
 
-    // 2. Reject v2 theme violating C-SEC at install time
+    // 2. Reject v2 theme violating template validation at install time
     let bad_manifest = br#"{
         "manifest_version": 1,
-        "theme_id": "bad-csec",
-        "name": "Bad CSEC",
+        "theme_id": "bad-tpl",
+        "name": "Bad Template",
         "version": "1.0.0",
         "templates": [{ "kind": "single", "file": "single.html" }]
     }"#;

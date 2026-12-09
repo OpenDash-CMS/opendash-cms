@@ -168,7 +168,9 @@ pub(crate) fn filter_sequence_by_attr(
                 .as_str()
                 .ok_or_else(|| filter_invalid_op("test name must be a string"))?;
             if !UNARY_ALLOWED_TESTS.contains(&name) {
-                return Err(filter_invalid_op("test is not an allowed unary C-SEC test"));
+                return Err(filter_invalid_op(
+                    "test is not an allowed unary strict template test",
+                ));
             }
             (Some(name), None)
         }
@@ -178,7 +180,7 @@ pub(crate) fn filter_sequence_by_attr(
                 .ok_or_else(|| filter_invalid_op("test name must be a string"))?;
             if !BINARY_ALLOWED_TESTS.contains(&name) {
                 return Err(filter_invalid_op(
-                    "test is not an allowed binary C-SEC test",
+                    "test is not an allowed binary strict template test",
                 ));
             }
             if matches!(name, "startingwith" | "endingwith") && extra[1].as_str().is_none() {

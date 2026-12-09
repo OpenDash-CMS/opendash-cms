@@ -241,7 +241,7 @@ pub(in crate::storage) async fn preview_part_graph_from_edges(
                 PreviewPartSource::Theme(source) => {
                     let empty_loader = BTreeMap::new();
                     let loader = active.map_or(&empty_loader, |a| &a.loader_templates);
-                    template_sec::preview_csec_part_keys_with_loader(
+                    template_sec::preview_template_part_keys_with_loader(
                         &part_key,
                         source,
                         loader,

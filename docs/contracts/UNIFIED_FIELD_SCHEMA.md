@@ -8,7 +8,7 @@
 
 ## 1. Mục đích & Nguyên tắc Clean-Slate V1
 
-Tài liệu này là **Nguồn chân lý duy nhất (Single Source of Truth)** cho toàn bộ hệ thống kiểu trường dữ liệu (`FieldSpec` / `FieldType`), điều kiện ẩn/hiện (`conditions`), quy ước lưu trữ JSON, quy ước hydrate dữ liệu ra template MiniJinja (`C-SEC`) và mô hình cấu trúc nội dung 3 trụ cột kiểu ACF trên **OpenDash CMS V1**.
+Tài liệu này là **Nguồn chân lý duy nhất (Single Source of Truth)** cho toàn bộ hệ thống kiểu trường dữ liệu (`FieldSpec` / `FieldType`), điều kiện ẩn/hiện (`conditions`), quy ước lưu trữ JSON, quy ước hydrate dữ liệu ra template MiniJinja và mô hình cấu trúc nội dung 3 trụ cột kiểu ACF trên **OpenDash CMS V1**.
 
 **Nguyên tắc bắt buộc (Clean-Slate V1 — Zero Legacy Shim):**
 
@@ -117,7 +117,7 @@ Mọi `FieldSpec` (dù viết tay trong `block.json` / `theme.json` / `plugin.js
 | Context | Thuộc tính được phép thêm trên `FieldSpec` | Ghi chú kiểm biên |
 |---|---|---|
 | **`Content` & `Term`** | `acl?: { min_view_role?: "editor" \| "admin", min_edit_role?: "editor" \| "admin", public_exposure?: "public" \| "private" }`, `translatable?: bool`, `show_in_list?: bool`, `declaration_state?: "declared" \| "withdrawn"` | Mặc định `min_view_role = editor`, `min_edit_role = editor`, `public_exposure = public` cho User Field Group (và `private` mặc định cho Theme/Plugin extension trừ khi khai báo tường minh); cấm `min_edit_role < min_view_role`; cấm `public_exposure == public` khi `min_view_role == admin`. |
-| **`Options`** | `public?: bool` (mặc định `false`), `translatable?: bool` (mặc định `false`) | `translatable: true` được phép trên mọi kiểu nội dung (`text`, `textarea`, `richtext`, `url`, `link`, `media`, `gallery`, `group`, `repeater`…). `public: true` cho phép C-SEC đọc giá trị ra public template & `ThemeUrlPolicy`. |
+| **`Options`** | `public?: bool` (mặc định `false`), `translatable?: bool` (mặc định `false`) | `translatable: true` được phép trên mọi kiểu nội dung (`text`, `textarea`, `richtext`, `url`, `link`, `media`, `gallery`, `group`, `repeater`…). `public: true` cho phép template engine đọc giá trị ra public template & `ThemeUrlPolicy`. |
 | **`OwnerSettings`** | `secret` field type (không cho `public`, `responsive`, `css_var`, `acl`) | Giá trị `secret` đi qua `SecretStore` write-only, chỉ đọc được khi manifest khai báo `permissions.plugin_secrets_read`. |
 | **`StudioBlock`** | `responsive?: bool`, `css_var?: string` (`^--od-[a-z0-9-]{1,48}$`), `unit?: "px" \| "rem" \| "em" \| "%" \| "vw" \| "vh"`, `options_source?: "menus" \| "menu_slots" \| "contact_forms" \| "content_types" \| "taxonomies" \| "context_fields" \| "template_parts" \| "patterns"` *(chỉ trên `select`)*, `taxonomy_from_field?: string` *(chỉ trên `term_ref`)*, `target_types: ["*"]` *(wildcard duy nhất trên `entry_ref`)* | `responsive` chỉ bật ở top-level cho `number`, `range`, `select` (single tĩnh), `radio_buttons`, `spacing`; lưu `{ desktop?, tablet?, mobile? }`, kế thừa `desktop → tablet → mobile`. `css_var` cấm đặt trong `repeater` và không trùng tên trong cùng 1 block. Với `select` dùng `options_source`: **loại trừ lẫn nhau** với `options` tĩnh, **cấm** kết hợp `responsive: true` / `css_var` / đặt trong `repeater`, cho phép `null`/rỗng khi chưa có tài nguyên, và server kiểm tra hợp lệ khi lưu. Với `term_ref` dùng `taxonomy_from_field`: **loại trừ lẫn nhau** với `taxonomy` tĩnh, cấm đặt trong `repeater`, phải tham chiếu một field `select` đơn không-responsive cùng scope/top-level (ví dụ `select` có `options_source: "taxonomies"`). Với `entry_ref` dùng `target_types: ["*"]`: chỉ hợp lệ ở `StudioBlock` với mảng đúng 1 phần tử `"*"` (cấm trộn cùng CPT cụ thể), cho phép chọn mọi CPT `active` khác `pattern`. |
 
@@ -162,11 +162,11 @@ OpenDash áp dụng cấu trúc 3 thực thể ngang hàng dưới `Hệ thống
 
 ---
 
-## 6. Hợp đồng Template Hydration (MiniJinja `C-SEC`)
+## 6. Hợp đồng Template Hydration (MiniJinja)
 
 Mọi bề mặt dùng chung **1 quy tắc hydrate chuẩn (Zero-N+1 batching)**:
 
-| `FieldType` | Dạng biến xuất vào MiniJinja (`C-SEC`) | Ví dụ sử dụng trong `render.html` / Theme |
+| `FieldType` | Dạng biến xuất vào MiniJinja | Ví dụ sử dụng trong `render.html` / Theme |
 |---|---|---|
 | `text`, `textarea`, `email`, `url`, `color`, `date`, `datetime`, `time`, `select` *(single)*, `radio_buttons` | `string` (hoặc `null`) | `{{ title }}`, `{{ published_date \| date_format("%d/%m/%Y") }}` |
 | `number`, `range` | `number` | `{{ price \| format_number }}` |
@@ -189,7 +189,7 @@ Mọi bề mặt dùng chung **1 quy tắc hydrate chuẩn (Zero-N+1 batching)**
 - **Entry Template (`single*.html`, `archive*.html`, `page.html`):** `entry.fields.<key>` chứa toàn bộ custom field đã hydrate (chỉ `public_exposure == public`); `entry.field_list` là mảng có thứ tự phục vụ fallback template chung.
 - **Taxonomy Template (`taxonomy*.html`):** `term.description`, `term.featured_image` (`{ id, url, thumbnail_url, alt, width, height, kind }`), và `term.fields.<key>`.
 - **Theme & Global/Custom Options:** `options.<key>` (Theme Options `public: true`), `site_options.<key>` (Global Site Options), và `custom_options.<page_key>.<key>` (Custom Options Pages).
-- **C-SEC URL Provenance:** `template_sec.rs` kiểm tra tĩnh nguồn gốc thuộc tính URL/Media theo đường dẫn đầy đủ trên schema (ví dụ `image.url`, `cta.url`, `options.site_logo.url`, `entry.fields.cover.url`), tiếp tục chặn nội suy URL từ trường `text` tùy ý.
+- **URL Provenance & Trusted Templates:** Theo [ADR-0020](../decisions/ADR-0020-open-by-default-trusted-extensions.md), Theme và Declarative Block của Theme/Plugin chạy ở chế độ `TemplateTrustMode::Trusted` (`AutoEscape::Html`, không chặn tĩnh URL/CSS/JS); `opendash-template-sec` vẫn áp dụng kiểm tra provenance đường dẫn đầy đủ trên schema (ví dụ `image.url`, `cta.url`, `options.site_logo.url`, `entry.fields.cover.url`) cho đường `Untrusted` (opt-out hoặc user-untrusted).
 - **Template Blocks theo ngữ cảnh (không còn `ElementBinding`):** Theo quyết định D1=1B của Luồng A, cơ chế `ElementBinding` & `storage/builder_binding.rs` cũ được loại bỏ ở Spec A1 và thay bằng các Template Block độc lập theo `allowed_contexts` dùng chung bộ `FieldSpec` và hydration chuẩn ở mục này.
 
 ---

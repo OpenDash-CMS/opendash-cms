@@ -1,11 +1,11 @@
 use super::*;
 
-fn theme(source: &str) -> Result<CompiledCsecComposition, &'static str> {
-    validate_and_compile_csec_composition(
+fn theme(source: &str) -> Result<CompiledTemplateComposition, &'static str> {
+    validate_and_compile_template_composition(
         "trusted_markup",
         source,
         &BTreeMap::new(),
-        CsecContentKind::NonEntry,
+        TemplateContentKind::NonEntry,
     )
 }
 
@@ -48,11 +48,11 @@ fn legacy_render_and_validation_stay_strict() {
         "<svg xmlns=\"http://www.w3.org/2000/svg\"></svg>",
     ] {
         assert!(
-            validate_template_csec("legacy", source).is_err(),
+            validate_template_untrusted("legacy", source).is_err(),
             "{source}"
         );
         assert!(
-            render_csec("legacy", source, Value::UNDEFINED).is_err(),
+            render_untrusted_template("legacy", source, Value::UNDEFINED).is_err(),
             "{source}"
         );
     }
@@ -83,11 +83,11 @@ fn trusted_theme_allows_author_js_and_rejects_breakouts_or_syntax_errors() {
 fn block_template_allows_static_js_svg_but_rejects_dynamic_handlers_and_scripts() {
     let schema = block_schema();
     let source = r#"<button onclick="this.dataset.ok='1'">{{ label }}</button><svg xmlns="http://www.w3.org/2000/svg"><title>OK</title></svg><script>if (1 < 2 && 3 > 2) { document.body.dataset.ok = '1'; }</script>"#;
-    validate_block_template_csec("trusted/markup", source, &schema).unwrap();
+    validate_block_template_untrusted("trusted/markup", source, &schema).unwrap();
     let mut budget = RenderBudget::new();
     let props = BTreeMap::from([("label".to_owned(), serde_json::json!("<safe>"))]);
     let fmt_cfg = RenderFormattingConfig::default();
-    let rendered = render_block_csec_with_inputs(
+    let rendered = render_block_template_with_inputs(
         "trusted/markup",
         source,
         BlockRenderInputs {
@@ -121,7 +121,7 @@ fn block_template_allows_static_js_svg_but_rejects_dynamic_handlers_and_scripts(
         r#"</script>"#,
     ] {
         assert!(
-            validate_block_template_csec("trusted/markup", source, &schema).is_err(),
+            validate_block_template_untrusted("trusted/markup", source, &schema).is_err(),
             "accepted unsafe block: {source}"
         );
     }
@@ -142,12 +142,12 @@ fn loader_inheritance_supports_od_head_and_footer_and_trusted_block_and_css_vali
         "<!doctype html><html><head>{{ od_head() }}</head><body>{% block main %}{% endblock %}{{ od_footer() }}<script>after();</script></body></html>".to_owned(),
     )]);
     let child = r#"{% extends "layouts/base.html" %}{% block main %}<main>{{ od_content() }}</main>{% endblock %}"#;
-    let compiled = validate_and_compile_csec_composition_with_loader(
+    let compiled = validate_and_compile_template_composition_with_loader(
         "single.html",
         child,
         &BTreeMap::new(),
         &loader,
-        CsecContentKind::Entry,
+        TemplateContentKind::Entry,
         &ThemeUrlPolicy::default(),
         false,
     )
@@ -234,7 +234,7 @@ fn trusted_theme_block_include_helpers_and_transitive_guards() {
     ]);
     let fmt_cfg = RenderFormattingConfig::default();
     let mut budget = RenderBudget::new();
-    let html = render_block_csec_compiled(
+    let html = render_block_template_compiled(
         "theme/card",
         &base_env,
         BlockRenderInputs {

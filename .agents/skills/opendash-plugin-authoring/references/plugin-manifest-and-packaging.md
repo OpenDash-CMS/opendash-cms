@@ -10,10 +10,10 @@
 ├── README.md                          # Optional documentation (<= 10 MiB)
 ├── templates/
 │   └── <view>.html                    # Optional Tier-2 plugin HTML templates (<= 256 KiB/file)
-├── blocks/                            # Max 32 C-SEC blocks (no helper partials; manifest.id <= 32)
+├── blocks/                            # Max 32 declarative blocks (no helper partials; manifest.id <= 32)
 │   └── <kebab-slug>/
 │       ├── block.json                 # BlockSchema V1 (schema_version: 1, id: "<plugin_id>/<slug>", render: "render.html")
-│       └── render.html                # Strict C-SEC MiniJinja template (<= 256 KiB)
+│       └── render.html                # Trusted MiniJinja template (<= 256 KiB)
 ├── assets/                            # Schema 4 ONLY (declared in "public_assets", <= 5 segments; remote content_base64 allowed except plugin.wasm/.svg/.html)
 │   ├── store.css                      # <= 2 MiB for css/js/mjs
 │   └── badge.png                      # <= 8 MiB REST / 2.5 MiB MCP for magic-byte verified raster/font binaries (NO .svg/.html/.sql/.txt!)
@@ -31,7 +31,7 @@
   1. **Both `manifest.id` and every `<kebab-slug>` must be `<= 32` `[a-z0-9-]` chars** (`valid_kebab_segment_with_limit(..., 32)`).
   2. Max **`32`** custom blocks per plugin.
   3. Valid `category` values (`BlockCategory`): `"layout"`, `"media"`, `"interactive"`, `"content"`, `"marketing"`, `"template"`, `"plugin"`.
-  4. Plugin blocks run under strict **`csec`**, not trusted theme Jinja2 — inline `<style>`/`<script>` and `blocks/<slug>/<helper>.html` helper partials are **forbidden**.
+  4. Plugin blocks use trusted MiniJinja validation (`AutoEscape::Html`, inline `<style>`/`<script>` allowed; only unclosed `<style>`/`</style`, NUL bytes, and `OD_*` internal nonce markers are blocked), while `blocks/<slug>/<helper>.html` helper partials remain **forbidden** in plugin packages.
 - **`plugin.wasm` Contract:** Must export `opendash_run () -> i32` and `memory`, and import only `opendash_v1:{host_get_input_len,host_read_input,host_write_output,host_call,host_last_resp_len,host_read_last_resp}` plus optional `env:abort` (zero WASI).
 
 ---

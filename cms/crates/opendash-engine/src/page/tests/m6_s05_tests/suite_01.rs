@@ -1,10 +1,10 @@
 use super::*;
 
 #[test]
-fn plugin_block_csec_escapes_values_blocks_xss_and_falls_back_safely() {
-    // 1. C-SEC rejects dangerous template constructs
+fn untrusted_block_escapes_values_blocks_xss_and_falls_back_safely() {
+    // 1. Strict untrusted template validation rejects dangerous template constructs
     assert!(
-        render_plugin_block_csec(
+        render_untrusted_block(
             "acme-plugin/hero",
             "<script>alert(1)</script>",
             &BTreeMap::new()
@@ -12,18 +12,18 @@ fn plugin_block_csec_escapes_values_blocks_xss_and_falls_back_safely() {
         .is_err()
     );
 
-    // 2. C-SEC auto-escapes prop values
+    // 2. Untrusted template renderer auto-escapes prop values
     let mut vals = BTreeMap::new();
     vals.insert(
         "title".into(),
         serde_json::Value::String("<script>xss()</script>Hello".into()),
     );
-    let ok_html = render_plugin_block_csec(
+    let ok_html = render_untrusted_block(
         "acme-plugin/hero",
         "<div class=\"card\">{{ title }}</div>",
         &vals,
     )
-    .expect("safe C-SEC template renders");
+    .expect("safe untrusted template renders");
     assert!(!ok_html.contains("<script>"));
     assert!(ok_html.contains("&lt;script&gt;xss()"));
     assert!(ok_html.contains("Hello"));

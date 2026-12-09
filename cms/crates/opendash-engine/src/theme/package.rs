@@ -109,7 +109,7 @@ pub(crate) fn collect_package_blocks_detailed_with_options(
                 "Gói chứa đường dẫn block ngoài hợp đồng.",
             ));
         };
-        if matches!(leaf, BlockLeafKind::HelperHtml(_)) && !opts.trusted_theme {
+        if matches!(leaf, BlockLeafKind::HelperHtml(_)) && !opts.is_theme {
             return Err(bad_request_err(
                 path,
                 "disallowed_block_path",
@@ -119,7 +119,7 @@ pub(crate) fn collect_package_blocks_detailed_with_options(
         slugs.insert(slug.to_owned());
     }
     if slugs.len() > opts.max_blocks {
-        let msg = if opts.trusted_theme {
+        let msg = if opts.is_theme {
             "Theme vượt quá giới hạn tối đa 256 blocks."
         } else {
             "Plugin vượt quá giới hạn tối đa 32 blocks."
@@ -183,23 +183,13 @@ pub(crate) fn collect_package_blocks_detailed_with_options(
                 "ID block không khớp thư mục blocks/<slug>.",
             ));
         }
-        let validation = if opts.trusted_theme {
-            crate::template_sec::validate_block_template_trusted_with_policy(
-                &schema.id,
-                template,
-                &schema,
-                schema.supports_children,
-                theme_policy,
-            )
-        } else {
-            crate::template_sec::validate_block_template_csec_with_policy(
-                &schema.id,
-                template,
-                &schema,
-                schema.supports_children,
-                theme_policy,
-            )
-        };
+        let validation = crate::template_sec::validate_block_template_trusted_with_policy(
+            &schema.id,
+            template,
+            &schema,
+            schema.supports_children,
+            theme_policy,
+        );
         if let Err(msg) = validation {
             return Err(ThemeValidationError::from_diag(
                 format!("{template_path}: {msg}"),
@@ -213,7 +203,7 @@ pub(crate) fn collect_package_blocks_detailed_with_options(
 }
 
 /// Read a theme V1 ZIP through the shared bounded, symlink-safe package reader,
-/// ignoring developer artifacts and then validating manifest paths, AST, and C-SEC.
+/// ignoring developer artifacts and then validating manifest paths, AST, and template syntax.
 pub fn parse_theme_zip(bytes: &[u8]) -> Result<ThemePackage, V2ZipError> {
     parse_theme_zip_detailed(bytes).map_err(ThemeValidationError::into_v2_zip_error)
 }

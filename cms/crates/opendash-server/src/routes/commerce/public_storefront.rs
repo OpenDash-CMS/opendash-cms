@@ -272,7 +272,7 @@ pub async fn try_render_commerce_fallback(
         _ => sha256_hex(tpl_src),
     };
 
-    let mut fragment = crate::template_sec::render_plugin_csec_template_with_cache(
+    let mut fragment = crate::template_sec::render_plugin_template_with_cache(
         "commerce",
         &tpl_key,
         tpl_src,

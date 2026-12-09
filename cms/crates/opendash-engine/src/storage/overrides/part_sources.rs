@@ -118,7 +118,7 @@ pub(in crate::storage) async fn render_public_theme_segment(
     let mut boundaries = Vec::new();
     let empty_loader = BTreeMap::new();
     let loader_templates = ctx.active.map_or(&empty_loader, |a| &a.loader_templates);
-    let initial = template_sec::preview_csec_part_keys_with_loader(
+    let initial = template_sec::preview_template_part_keys_with_loader(
         name,
         source,
         loader_templates,
@@ -149,7 +149,7 @@ pub(in crate::storage) async fn render_public_theme_segment(
                     continue;
                 }
                 if let Some(child) = ctx.active.and_then(|a| a.parts.get(&key)) {
-                    let edges = template_sec::preview_csec_part_keys_with_loader(
+                    let edges = template_sec::preview_template_part_keys_with_loader(
                         &key,
                         child,
                         loader_templates,
@@ -198,7 +198,7 @@ pub(in crate::storage) async fn render_public_theme_segment(
         .query_bridge
         .as_ref()
         .or_else(|| ctx.template_data.and_then(|td| td.query_bridge.as_ref()));
-    let result = template_sec::render_preview_csec_fragment_with_loader_config_and_queries(
+    let result = template_sec::render_preview_template_fragment_with_loader_config_and_queries(
         name,
         source,
         template_sec::json_to_safe_value(ctx.theme_context),
@@ -255,7 +255,7 @@ pub(in crate::storage) async fn validate_effective_part_graph_in_tx(
             } else if let Some(source) = active.and_then(|a| a.parts.get(&part_key)) {
                 let empty_loader = BTreeMap::new();
                 let loader = active.map_or(&empty_loader, |a| &a.loader_templates);
-                template_sec::preview_csec_part_keys_with_loader(&key, source, loader, &policy)
+                template_sec::preview_template_part_keys_with_loader(&key, source, loader, &policy)
                     .map_err(ApiError::bad_request)?
             } else {
                 Vec::new()

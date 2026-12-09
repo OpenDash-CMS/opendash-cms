@@ -56,7 +56,7 @@ pub(super) fn parse_and_sanitize_render_output(
     let mut fragment = crate::cache::CachedRenderFragment::default();
     if !allow_trusted_html {
         // Opt-out untrusted plugin: strip styles & head_scripts and enforce
-        // strict C-SEC HTML/URL/CSS validation + non-trusted document normalizer.
+        // strict untrusted HTML/URL/CSS validation + non-trusted document normalizer.
         if !raw_html.is_empty() {
             crate::template_sec::validate_untrusted_extension_html_fragment(&raw_html).ok()?;
             let parts = if event == HookEvent::FilterRenderHead {

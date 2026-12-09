@@ -21,7 +21,7 @@ pub const MAX_ICONS_PER_REQUEST: usize = MAX_ICON_USAGES_PER_REQUEST;
 
 pub const TEMPLATE_FUEL_LIMIT: u64 = 1_000_000;
 
-/// Host formatting configuration supplied per request or preview to C-SEC helpers.
+/// Host formatting configuration supplied per request or preview to template helpers.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct RenderFormattingConfig {
     pub timezone: String,

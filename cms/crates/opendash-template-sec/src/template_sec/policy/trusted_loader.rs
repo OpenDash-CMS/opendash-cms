@@ -195,14 +195,14 @@ fn collect_od_parts_in_stmts<'a>(stmts: &[Stmt<'a>], out: &mut Vec<String>) {
     }
 }
 
-pub fn preview_csec_part_keys_with_loader(
+pub fn preview_template_part_keys_with_loader(
     name: &str,
     source: &str,
     loader_templates: &BTreeMap<String, String>,
     policy: &ThemeUrlPolicy,
 ) -> Result<Vec<String>, &'static str> {
     if !source_uses_loader_syntax(source) {
-        return super::preview::preview_csec_part_keys_with_theme_urls(name, source, policy);
+        return super::preview::preview_template_part_keys_with_theme_urls(name, source, policy);
     }
     let mut keys = Vec::new();
     let mut visited = BTreeSet::new();
@@ -266,10 +266,10 @@ pub(crate) fn validate_and_build_loader_composition(
     root_source: &str,
     parts: &BTreeMap<String, String>,
     loader_templates: &BTreeMap<String, String>,
-    kind: CsecContentKind,
+    kind: TemplateContentKind,
     _policy: &ThemeUrlPolicy,
     _is_taxonomy_template: bool,
-) -> Result<CompiledCsecComposition, &'static str> {
+) -> Result<CompiledTemplateComposition, &'static str> {
     check_no_forbidden_markers(root_source)?;
     let mut theme_files = loader_templates.clone();
     for (k, v) in loader_templates {
@@ -316,10 +316,10 @@ pub(crate) fn validate_and_build_loader_composition(
             .map_err(|_| "Could not compile the template with the MiniJinja loader.")?;
     }
 
-    Ok(CompiledCsecComposition {
+    Ok(CompiledTemplateComposition {
         source: root_source.to_owned(),
         name: root_name.to_owned(),
-        content_count: usize::from(kind != CsecContentKind::NonEntry),
+        content_count: usize::from(kind != TemplateContentKind::NonEntry),
         content_kind: kind,
         uses_loader_mode: true,
         theme_files,
@@ -333,7 +333,7 @@ pub(crate) fn validate_and_build_loader_composition(
 }
 
 #[allow(clippy::too_many_arguments)]
-pub fn render_plugin_csec_template_with_cache(
+pub fn render_plugin_template_with_cache(
     plugin_id: &str,
     rel_path: &str,
     source: &str,
@@ -347,7 +347,7 @@ pub fn render_plugin_csec_template_with_cache(
     query_bridge: Option<&Arc<dyn super::super::TemplateQueryExecutor>>,
 ) -> Result<String, &'static str> {
     let target_key = format!("plugin:{plugin_id}:{rel_path}");
-    let kind = CsecContentKind::Index;
+    let kind = TemplateContentKind::Index;
     let compiled = ThemeCompositionCache::global().get_or_compile_with_loader(
         combined_digest,
         &target_key,

@@ -34,7 +34,7 @@ pub(in crate::storage) async fn render_preview_part(
             let mut boundaries = BTreeSet::new();
             let empty_loader = BTreeMap::new();
             let loader_templates = ctx.loader_templates.unwrap_or(&empty_loader);
-            let mut todo = template_sec::preview_csec_part_keys_with_loader(
+            let mut todo = template_sec::preview_template_part_keys_with_loader(
                 key,
                 source,
                 loader_templates,
@@ -46,7 +46,7 @@ pub(in crate::storage) async fn render_preview_part(
                     Some(PreviewPartSource::Theme(child_source)) => {
                         if !theme_sources.contains_key(&child) {
                             todo.extend(
-                                template_sec::preview_csec_part_keys_with_loader(
+                                template_sec::preview_template_part_keys_with_loader(
                                     &child,
                                     child_source,
                                     loader_templates,
@@ -85,19 +85,20 @@ pub(in crate::storage) async fn render_preview_part(
                 .query_bridge
                 .as_ref()
                 .or_else(|| ctx.template_data.and_then(|td| td.query_bridge.as_ref()));
-            let html = template_sec::render_preview_csec_fragment_with_loader_config_and_queries(
-                key,
-                source,
-                template_sec::json_to_safe_value(ctx.theme_context),
-                &theme_sources,
-                &trusted,
-                loader_templates,
-                budget,
-                ctx.url_policy,
-                ctx.fmt_cfg,
-                qb,
-            )
-            .map_err(ApiError::bad_request)?;
+            let html =
+                template_sec::render_preview_template_fragment_with_loader_config_and_queries(
+                    key,
+                    source,
+                    template_sec::json_to_safe_value(ctx.theme_context),
+                    &theme_sources,
+                    &trusted,
+                    loader_templates,
+                    budget,
+                    ctx.url_policy,
+                    ctx.fmt_cfg,
+                    qb,
+                )
+                .map_err(ApiError::bad_request)?;
             Ok(Some(RenderedLayout {
                 html,
                 diagnostics,
@@ -167,7 +168,7 @@ pub(in crate::storage) async fn render_preview_named_part(
         {
             let empty_loader = BTreeMap::new();
             let loader_templates = active.map_or(&empty_loader, |a| &a.loader_templates);
-            let edges = template_sec::preview_csec_part_keys_with_loader(
+            let edges = template_sec::preview_template_part_keys_with_loader(
                 key,
                 source,
                 loader_templates,

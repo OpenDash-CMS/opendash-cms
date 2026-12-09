@@ -1,8 +1,8 @@
 //! Validate live-edit defaults after all package block descriptors are loaded.
 use super::*;
 use crate::template_sec::{
-    CsecContentKind, ThemeUrlPolicy, preview_csec_part_keys_with_loader,
-    validate_and_compile_csec_composition_with_loader,
+    TemplateContentKind, ThemeUrlPolicy, preview_template_part_keys_with_loader,
+    validate_and_compile_template_composition_with_loader,
 };
 use opendash_core::theme::{TemplateCandidate, TemplateDiagnostic, ThemePartFormat};
 
@@ -166,16 +166,15 @@ pub fn validate_theme_source_maps_detailed_with_loader(
             let part_file = manifest.parts[key].as_str();
             part_edges.insert(
                 key.clone(),
-                preview_csec_part_keys_with_loader(key, source, loader_templates, policy).map_err(
-                    |e| {
+                preview_template_part_keys_with_loader(key, source, loader_templates, policy)
+                    .map_err(|e| {
                         let msg = format!("{part_file}: {e}");
                         ThemeValidationError::from_diag(
                             msg.clone(),
                             diag_from_template_message(part_file, source, e),
                             V2ZipError::SourceDiagnostic(msg),
                         )
-                    },
-                )?,
+                    })?,
             );
         }
     }
@@ -213,7 +212,7 @@ pub fn validate_theme_source_maps_detailed_with_loader(
         let root_src = parsed
             .as_ref()
             .map_or(source.as_str(), |p| p.compiled_source.as_str());
-        let prepared_source = prepare_template_root_for_csec(root_src).map_err(|e| {
+        let prepared_source = prepare_template_root_for_compile(root_src).map_err(|e| {
             let msg = format!("{}: {e}", declaration.file);
             ThemeValidationError::from_diag(
                 msg.clone(),
@@ -238,7 +237,7 @@ pub fn validate_theme_source_maps_detailed_with_loader(
                 ));
         }
         edges.extend(
-            preview_csec_part_keys_with_loader(
+            preview_template_part_keys_with_loader(
                 &declaration.file,
                 &prepared_source.replace("{{ od_content() }}", ""),
                 loader_templates,
@@ -259,12 +258,12 @@ pub fn validate_theme_source_maps_detailed_with_loader(
             edges.clone(),
         ));
         root_edges.push(edges);
-        validate_and_compile_csec_composition_with_loader(
+        validate_and_compile_template_composition_with_loader(
             &declaration.file,
             &prepared_source,
             &html_parts,
             loader_templates,
-            CsecContentKind::Entry,
+            TemplateContentKind::Entry,
             &effective_policy,
             taxonomy,
         )
@@ -309,7 +308,7 @@ pub fn validate_theme_source_maps_detailed_with_loader(
         let root_src = parsed
             .as_ref()
             .map_or(source.as_str(), |p| p.compiled_source.as_str());
-        let prepared_source = prepare_template_root_for_csec(root_src).map_err(|e| {
+        let prepared_source = prepare_template_root_for_compile(root_src).map_err(|e| {
             let msg = format!("{}: {e}", layout.file);
             ThemeValidationError::from_diag(
                 msg.clone(),
@@ -318,7 +317,7 @@ pub fn validate_theme_source_maps_detailed_with_loader(
             )
         })?;
         edges.extend(
-            preview_csec_part_keys_with_loader(
+            preview_template_part_keys_with_loader(
                 &layout.file,
                 &prepared_source.replace("{{ od_content() }}", ""),
                 loader_templates,
@@ -335,12 +334,12 @@ pub fn validate_theme_source_maps_detailed_with_loader(
         );
         root_contexts.push((builder_context_for_target(&target), "entry", edges.clone()));
         root_edges.push(edges);
-        validate_and_compile_csec_composition_with_loader(
+        validate_and_compile_template_composition_with_loader(
             &layout.file,
             &prepared_source,
             &html_parts,
             loader_templates,
-            CsecContentKind::Entry,
+            TemplateContentKind::Entry,
             policy,
             false,
         )
@@ -355,12 +354,12 @@ pub fn validate_theme_source_maps_detailed_with_loader(
     }
     for (key, source) in &html_parts {
         let part_file = manifest.parts[key].as_str();
-        validate_and_compile_csec_composition_with_loader(
+        validate_and_compile_template_composition_with_loader(
             key,
             source,
             &html_parts,
             loader_templates,
-            CsecContentKind::NonEntry,
+            TemplateContentKind::NonEntry,
             policy,
             false,
         )

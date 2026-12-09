@@ -284,7 +284,7 @@ pub async fn render_resolved_plugin_template(
     budget: &mut RenderBudget,
     query_bridge: Option<&Arc<dyn TemplateQueryExecutor>>,
 ) -> ApiResult<String> {
-    crate::template_sec::render_plugin_csec_template_with_cache(
+    crate::template_sec::render_plugin_template_with_cache(
         plugin_id,
         rel_path,
         source,

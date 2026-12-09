@@ -105,7 +105,7 @@ pub(in crate::storage) async fn validate_effective_roles_in_tx(
         let children = if let Some(doc) = &doc {
             document_parts_and_slot_count_with_schemas(doc, &schemas)?.0
         } else {
-            template_sec::preview_csec_part_keys_with_loader(
+            template_sec::preview_template_part_keys_with_loader(
                 key,
                 source,
                 &active.loader_templates,
@@ -155,9 +155,9 @@ pub(in crate::storage) async fn validate_effective_roles_in_tx(
             .map_or_else(Vec::new, |(edges, _)| edges);
         // Shell calls remain real graph edges although they are outside main.
         children.extend(
-            template_sec::preview_csec_part_keys_with_loader(
+            template_sec::preview_template_part_keys_with_loader(
                 &key,
-                &crate::theme::prepare_template_root_for_csec(source)
+                &crate::theme::prepare_template_root_for_compile(source)
                     .map_err(ApiError::bad_request)?
                     .replace("{{ od_content() }}", ""),
                 &active.loader_templates,
@@ -240,14 +240,14 @@ pub(in crate::storage) async fn dependency_fingerprint(
             }
         } else {
             Some(
-                crate::theme::prepare_template_root_for_csec(source)
+                crate::theme::prepare_template_root_for_compile(source)
                     .map_err(ApiError::bad_request)?
                     .replace("{{ od_content() }}", ""),
             )
         };
         if let Some(source) = source {
             initial.extend(
-                template_sec::preview_csec_part_keys_with_loader(
+                template_sec::preview_template_part_keys_with_loader(
                     &target.canonical_key().map_err(ApiError::bad_request)?,
                     &source,
                     &active.map_or_else(BTreeMap::new, |a| a.loader_templates.clone()),
@@ -287,9 +287,10 @@ pub(in crate::storage) async fn dependency_fingerprint(
                 let policy = active_theme_url_policy(active)?;
                 let empty_loader = BTreeMap::new();
                 let loader = active.map_or(&empty_loader, |a| &a.loader_templates);
-                let children =
-                    template_sec::preview_csec_part_keys_with_loader(&key, source, loader, &policy)
-                        .map_err(ApiError::bad_request)?;
+                let children = template_sec::preview_template_part_keys_with_loader(
+                    &key, source, loader, &policy,
+                )
+                .map_err(ApiError::bad_request)?;
                 pending.push((children, depth + 1));
             }
         }

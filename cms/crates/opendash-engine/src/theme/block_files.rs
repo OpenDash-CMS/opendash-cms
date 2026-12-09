@@ -103,7 +103,7 @@ pub fn retain_complete_block_entries<V>(files: &mut BTreeMap<String, V>) {
 pub(crate) struct PackageBlockOptions {
     pub max_blocks: usize,
     pub max_owner_len: usize,
-    pub trusted_theme: bool,
+    pub is_theme: bool,
 }
 
 impl PackageBlockOptions {
@@ -111,7 +111,7 @@ impl PackageBlockOptions {
         Self {
             max_blocks: super::package_limits::MAX_THEME_BLOCKS,
             max_owner_len: 64,
-            trusted_theme: true,
+            is_theme: true,
         }
     }
 
@@ -119,7 +119,7 @@ impl PackageBlockOptions {
         Self {
             max_blocks: super::package_limits::MAX_PLUGIN_BLOCKS,
             max_owner_len: 32,
-            trusted_theme: false,
+            is_theme: false,
         }
     }
 }

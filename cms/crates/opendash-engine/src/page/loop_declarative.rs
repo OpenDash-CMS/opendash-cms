@@ -10,7 +10,7 @@ use opendash_core::builder::BlockNode;
 use serde_json::Value;
 
 #[allow(clippy::too_many_arguments)]
-pub(super) fn render_loop_csec_node(
+pub(super) fn render_loop_declarative_node(
     node: &BlockNode,
     def: &RegisteredBlockDef,
     state: &BuilderRenderContext,
@@ -93,7 +93,7 @@ pub(super) fn render_loop_csec_node(
                     ..Default::default()
                 });
             let menus_opt = (!state.menus.is_empty()).then_some(&state.menus);
-            crate::template_sec::render_block_csec_compiled(
+            crate::template_sec::render_block_template_compiled(
                 &compiled.block_id,
                 &compiled.base_env,
                 BlockRenderInputs {
@@ -128,7 +128,7 @@ pub(super) fn render_loop_csec_node(
         });
     match res {
         Ok(html) => {
-            super::blocks_layout_surface::mark_csec_reveal_js(
+            super::blocks_layout_surface::mark_declarative_reveal_js(
                 &node.block_id,
                 &defaulted,
                 is_preview,

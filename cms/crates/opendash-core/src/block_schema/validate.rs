@@ -231,7 +231,7 @@ pub(super) fn validate_block_schema(
 
     for field in &schema.fields {
         if RESERVED_BLOCK_FIELD_KEYS.contains(&field.key.as_str()) {
-            return Err("Field keys that match C-SEC system variables are forbidden.");
+            return Err("Field keys that match reserved template system variables are forbidden.");
         }
     }
     validate_field_specs(&schema.fields, FieldContext::StudioBlock)?;

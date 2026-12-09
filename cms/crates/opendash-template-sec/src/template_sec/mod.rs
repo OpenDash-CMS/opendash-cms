@@ -13,7 +13,10 @@ pub use block_validator::*;
 pub use cache::*;
 pub use composition::*;
 pub use css::*;
-pub use css_trust::validate_trusted_css_breakout_only;
+pub use css_trust::{
+    validate_safe_css, validate_safe_css_for_path, validate_safe_css_for_path_and_trust,
+    validate_trusted_css_breakout_only,
+};
 pub use filters::*;
 pub use image_nonces::*;
 pub use nonces::*;
@@ -27,8 +30,8 @@ mod composition_tests;
 #[path = "tests/s02_trusted_engine_tests.rs"]
 mod s02_trusted_engine_tests;
 #[cfg(test)]
-#[path = "tests/search_form_csec_tests.rs"]
-mod search_form_csec_tests;
+#[path = "tests/search_form_template_tests.rs"]
+mod search_form_template_tests;
 #[cfg(test)]
 #[path = "tests/spec1_s01_tests.rs"]
 mod spec1_s01_tests;

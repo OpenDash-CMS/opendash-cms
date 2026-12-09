@@ -1,7 +1,7 @@
 use super::*;
 
 #[test]
-fn od_image_enforces_csec_provenance_nonce_boundaries_and_attributes() {
+fn od_image_enforces_provenance_nonce_boundaries_and_attributes() {
     let media_id = "a".repeat(64);
     let schema: opendash_core::block_schema::BlockSchema =
         serde_json::from_value(serde_json::json!({
@@ -17,7 +17,7 @@ fn od_image_enforces_csec_provenance_nonce_boundaries_and_attributes() {
         .unwrap();
 
     let valid_tpl = r#"<figure>{{ od_image(hero, "(max-width: 768px) 100vw, 50vw", "w-full rounded", "Banner Alt", "lazy", "async", "high") }}</figure>"#;
-    validate_block_template_csec("demo/img", valid_tpl, &schema).unwrap();
+    validate_block_template_untrusted("demo/img", valid_tpl, &schema).unwrap();
 
     let tagged_media = serde_json::json!({
         "id": media_id,
@@ -36,7 +36,7 @@ fn od_image_enforces_csec_provenance_nonce_boundaries_and_attributes() {
     let mut props = BTreeMap::from([("hero".to_owned(), tagged_media)]);
     let fmt_cfg = RenderFormattingConfig::default();
     let mut budget = RenderBudget::new();
-    let shell = render_block_csec_with_inputs(
+    let shell = render_block_template_with_inputs(
         "demo/img",
         valid_tpl,
         BlockRenderInputs {
@@ -88,7 +88,7 @@ fn od_image_enforces_csec_provenance_nonce_boundaries_and_attributes() {
     props.insert("hero".to_owned(), untagged_media);
     let mut forged_budget = RenderBudget::new();
     assert!(
-        render_block_csec_with_inputs(
+        render_block_template_with_inputs(
             "demo/img",
             valid_tpl,
             BlockRenderInputs {
@@ -140,12 +140,12 @@ fn od_image_enforces_csec_provenance_nonce_boundaries_and_attributes() {
         r#"<div>{{ od_image(hero, "100vw", "ok", "alt", "lazy", "async", "urgent") }}</div>"#,
     ] {
         assert!(
-            validate_block_template_csec("demo/img", invalid_block, &schema).is_err(),
+            validate_block_template_untrusted("demo/img", invalid_block, &schema).is_err(),
             "{invalid_block}"
         );
     }
 
-    // Theme C-SEC scope checks for starter entry.cover_media & field.media / gallery
+    // Theme untrusted scope checks for starter entry.cover_media & field.media / gallery
     let mut theme_policy = ThemeUrlPolicy::default();
     theme_policy
         .options_tree
@@ -153,15 +153,15 @@ fn od_image_enforces_csec_provenance_nonce_boundaries_and_attributes() {
     let theme_valid = r#"<main>{% for entry in entries %}{{ od_image(entry.cover_media, "100vw", "card-img", t.img_alt ~ entry.title) }}{% endfor %}{% for field in entry.field_list %}{% if field.media %}{{ od_image(field.media, "100vw", "hero", field.label) }}{% endif %}{% for img in field.gallery %}{{ od_image(img, "50vw", "gal", field.label) }}{% endfor %}{% endfor %}{{ od_image(options.site_logo, "200px", "logo") }}</main>"#;
     let empty_parts = BTreeMap::new();
     assert!(
-        validate_template_csec_with_theme_urls("archive", theme_valid, &theme_policy).is_err(),
+        validate_template_untrusted_with_theme_urls("archive", theme_valid, &theme_policy).is_err(),
         "legacy non-composition validator must keep od_image() disabled"
     );
     assert!(
-        validate_and_compile_csec_composition_with_theme_urls(
+        validate_and_compile_template_composition_with_theme_urls(
             "archive",
             theme_valid,
             &empty_parts,
-            CsecContentKind::NonEntry,
+            TemplateContentKind::NonEntry,
             &theme_policy,
         )
         .is_ok()
@@ -170,11 +170,11 @@ fn od_image_enforces_csec_provenance_nonce_boundaries_and_attributes() {
     let forged_theme = format!(
         r#"{{% set fake = {{'id':'{media_id}','kind':'image','url':'/media/{media_id}/file?v=1'}} %}}{{{{ od_image(fake) }}}}"#
     );
-    let forged_compiled = validate_and_compile_csec_composition_with_theme_urls(
+    let forged_compiled = validate_and_compile_template_composition_with_theme_urls(
         "archive",
         &forged_theme,
         &empty_parts,
-        CsecContentKind::NonEntry,
+        TemplateContentKind::NonEntry,
         &theme_policy,
     )
     .unwrap();

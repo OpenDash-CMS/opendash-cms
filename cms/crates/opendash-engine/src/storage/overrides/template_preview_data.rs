@@ -1,5 +1,5 @@
 //! Studio Mode 1 & Mode 2 preview `TemplateRenderData` assembly and schema hydration.
-//! Avoids duplicate preview queries and keeps Builder CSS / C-SEC isolation intact.
+//! Avoids duplicate preview queries and keeps Builder CSS / template isolation intact.
 
 use super::*;
 use crate::content_render::{

@@ -94,7 +94,7 @@ pub(in crate::storage) fn template_references(
             }
         } else {
             Some(
-                crate::theme::prepare_template_root_for_csec(raw)
+                crate::theme::prepare_template_root_for_compile(raw)
                     .map_err(ApiError::bad_request)?
                     .replace("{{ od_content() }}", ""),
             )
@@ -104,7 +104,7 @@ pub(in crate::storage) fn template_references(
             let empty_loader = BTreeMap::new();
             let loader = active.map_or(&empty_loader, |a| &a.loader_templates);
             for (ordinal, key) in
-                template_sec::preview_csec_part_keys_with_loader(&parent, &raw, loader, &policy)
+                template_sec::preview_template_part_keys_with_loader(&parent, &raw, loader, &policy)
                     .map_err(ApiError::bad_request)?
                     .into_iter()
                     .enumerate()

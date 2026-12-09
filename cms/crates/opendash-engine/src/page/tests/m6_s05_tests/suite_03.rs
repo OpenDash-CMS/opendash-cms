@@ -36,8 +36,8 @@ fn renders_section_style_box_spacing_rich_text_button_flags_and_new_schema_field
     }))
     .unwrap();
     let template = "<div class=\"ux-card\">{% if cta %}<a href=\"{{ cta.url }}\" target=\"{{ cta.target }}\" rel=\"{{ cta.rel }}\">{{ cta.label }}</a>{% endif %}</div>".to_string();
-    crate::template_sec::validate_block_template_csec("demo/ux-card", &template, &schema)
-        .expect("C-SEC template using Link synthetic attrs must pass validation");
+    crate::template_sec::validate_block_template_untrusted("demo/ux-card", &template, &schema)
+        .expect("untrusted template using Link synthetic attrs must pass validation");
 
     let mut declared = crate::storage::page::embedded_core_block_defs().clone();
     declared.insert(

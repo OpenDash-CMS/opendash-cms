@@ -80,7 +80,8 @@ pub(crate) fn reject_reserved_context_rebinding_for(
     stmt: &Stmt<'_>,
     is_taxonomy_template: bool,
 ) -> Result<(), &'static str> {
-    let forbidden = || Err("C-SEC cấm gán lại biến ngữ cảnh hệ thống trong theme.");
+    let forbidden =
+        || Err("Chính sách template chặt cấm gán lại biến ngữ cảnh hệ thống trong theme.");
     match stmt {
         Stmt::Template(t) => t
             .children
@@ -168,17 +169,17 @@ pub(crate) fn validate_expr(expr: &Expr<'_>) -> Result<(), &'static str> {
         }
         Expr::GetAttr(g) => {
             if g.name.starts_with("__") {
-                return Err("C-SEC cấm truy cập thuộc tính dunder (__).");
+                return Err("Chính sách template chặt cấm truy cập thuộc tính dunder (__).");
             }
             validate_expr(&g.expr)
         }
         Expr::GetItem(g) => {
             if matches!(&g.expr, Expr::Var(v) if v.id == "t") {
-                return Err("C-SEC cấm truy cập t[...] động; hãy dùng t.<key>.");
+                return Err("Chính sách template chặt cấm truy cập t[...] động; hãy dùng t.<key>.");
             }
             if matches!(&g.subscript_expr, Expr::Const(c) if c.value.as_str().is_some_and(|s| s.starts_with("__")))
             {
-                return Err("C-SEC cấm truy cập thuộc tính dunder (__).");
+                return Err("Chính sách template chặt cấm truy cập thuộc tính dunder (__).");
             }
             validate_expr(&g.expr)?;
             validate_expr(&g.subscript_expr)
@@ -204,7 +205,9 @@ pub(crate) fn validate_expr(expr: &Expr<'_>) -> Result<(), &'static str> {
         }
         Expr::Filter(f) => {
             if !ALLOWED_FILTERS.contains(&f.name) && !TRUSTED_EXTRA_FILTERS.contains(&f.name) {
-                return Err("Template sử dụng filter MiniJinja không nằm trong whitelist C-SEC.");
+                return Err(
+                    "Template sử dụng filter MiniJinja không nằm trong whitelist chính sách template chặt.",
+                );
             }
             if let Some(e) = &f.expr {
                 validate_expr(e)?;
@@ -216,7 +219,9 @@ pub(crate) fn validate_expr(expr: &Expr<'_>) -> Result<(), &'static str> {
         }
         Expr::Test(t) => {
             if !ALLOWED_TESTS.contains(&t.name) {
-                return Err("Template sử dụng test MiniJinja không nằm trong whitelist C-SEC.");
+                return Err(
+                    "Template sử dụng test MiniJinja không nằm trong whitelist chính sách template chặt.",
+                );
             }
             validate_expr(&t.expr)?;
             for arg in &t.args {
@@ -250,7 +255,7 @@ pub(crate) fn validate_l10n_call(
     call: &minijinja::machinery::ast::Call<'_>,
 ) -> Result<(), &'static str> {
     let Expr::Var(v) = &call.expr else {
-        return Err("C-SEC cấm lời gọi hàm Call trong template.");
+        return Err("Chính sách template chặt cấm lời gọi hàm Call trong template.");
     };
     let is_const_str = |arg: &minijinja::machinery::ast::CallArg<'_>| -> bool {
         matches!(
@@ -304,7 +309,7 @@ pub(crate) fn validate_l10n_call(
             }
             Ok(())
         }
-        _ => Err("C-SEC cấm lời gọi hàm Call trong template."),
+        _ => Err("Chính sách template chặt cấm lời gọi hàm Call trong template."),
     }
 }
 

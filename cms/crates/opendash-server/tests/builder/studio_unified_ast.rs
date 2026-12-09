@@ -311,7 +311,7 @@ fn node(id: &str, block_id: &str, props: Value, children: Vec<BlockNode>) -> Blo
 fn core_catalog_tailwind_budget_and_ast_v1_invariants() {
     let crate_dir = Path::new(env!("CARGO_MANIFEST_DIR"));
     let mut catalog = RegistryCatalog::new();
-    let (mut native_count, mut csec_count) = (0usize, 0usize);
+    let (mut native_count, mut declarative_count) = (0usize, 0usize);
     for dir in CORE_DIRS {
         let raw = fs::read_to_string(
             crate_dir
@@ -329,7 +329,7 @@ fn core_catalog_tailwind_budget_and_ast_v1_invariants() {
             native_count += 1;
         } else {
             assert_eq!(schema.render, "render.html");
-            csec_count += 1;
+            declarative_count += 1;
         }
         catalog
             .register(
@@ -340,7 +340,7 @@ fn core_catalog_tailwind_budget_and_ast_v1_invariants() {
             .unwrap();
     }
     assert_eq!(
-        (native_count, csec_count, catalog.iter().count()),
+        (native_count, declarative_count, catalog.iter().count()),
         (48, 11, 59)
     );
     validate_block_catalog_templates(&catalog).unwrap();

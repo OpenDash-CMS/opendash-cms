@@ -1,124 +1,6 @@
 use super::css_trust as ct;
 use super::*;
 
-/// Validates a CSS stylesheet in strict/untrusted context (blocks remote `https://` exfiltration).
-pub fn validate_safe_css(css: &str) -> Result<(), &'static str> {
-    validate_safe_css_for_path_and_trust(css, None, false)
-}
-
-pub fn validate_safe_css_for_path(
-    css: &str,
-    css_rel_path: Option<&str>,
-) -> Result<(), &'static str> {
-    validate_safe_css_for_path_and_trust(css, css_rel_path, true)
-}
-
-fn find_css_url_close(bytes: &[u8], start: usize) -> Option<usize> {
-    let mut i = start;
-    let mut quote: Option<u8> = None;
-    while i < bytes.len() {
-        let b = bytes[i];
-        if let Some(q) = quote {
-            if b == b'\\' && i + 1 < bytes.len() {
-                i += 2;
-                continue;
-            }
-            if b == q {
-                quote = None;
-            }
-        } else if b == b'"' || b == b'\'' {
-            quote = Some(b);
-        } else if b == b')' {
-            return Some(i);
-        }
-        i += 1;
-    }
-    None
-}
-
-fn safe_relative_css_url(css_rel_path: &str, url_ref: &str) -> bool {
-    let path_only = url_ref.split(['?', '#']).next().unwrap_or("").trim();
-    if path_only.is_empty() || path_only.starts_with('/') {
-        return false;
-    }
-    let mut stack: Vec<&str> = css_rel_path
-        .rsplit_once('/')
-        .map(|(dir, _)| dir.split('/').filter(|s| !s.is_empty()).collect())
-        .unwrap_or_default();
-    for seg in path_only.split('/') {
-        match seg {
-            "" | "." => {}
-            ".." => {
-                if stack.pop().is_none() {
-                    return false;
-                }
-            }
-            other => {
-                if other.contains('\\') || other.contains('\0') {
-                    return false;
-                }
-                stack.push(other);
-            }
-        }
-    }
-    !stack.is_empty()
-}
-
-pub fn validate_safe_css_for_path_and_trust(
-    css: &str,
-    css_rel_path: Option<&str>,
-    allow_remote_https: bool,
-) -> Result<(), &'static str> {
-    let lower = css.to_ascii_lowercase();
-    ct::validate_css_banned_directives(css, &lower, css_rel_path, allow_remote_https)?;
-
-    let bytes = css.as_bytes();
-    let mut idx = 0;
-    while let Some(pos) = lower[idx..].find("url(") {
-        let start = idx + pos + 4;
-        let Some(end_abs) = find_css_url_close(bytes, start) else {
-            return Err("CSS url(...) không hợp lệ.");
-        };
-        let raw_inner = css[start..end_abs].trim();
-        let inner = raw_inner
-            .strip_prefix('"')
-            .and_then(|s| s.strip_suffix('"'))
-            .or_else(|| {
-                raw_inner
-                    .strip_prefix('\'')
-                    .and_then(|s| s.strip_suffix('\''))
-            })
-            .unwrap_or(raw_inner)
-            .trim();
-        let inner_lower = inner.to_ascii_lowercase();
-        if inner_lower.starts_with("javascript:")
-            || inner_lower.starts_with("vbscript:")
-            || inner_lower.starts_with("data:text/")
-            || inner_lower.starts_with("data:application/javascript")
-        {
-            return Err("CSS url(...) chứa giao thức nguy hiểm.");
-        }
-        let is_safe_root_or_remote = ((inner.starts_with("/theme/")
-            || inner.starts_with("/media/"))
-            && !inner.contains(".."))
-            || opendash_core::package_storage::parse_readable_theme_asset_path(inner).is_some()
-            || opendash_core::media::valid_media_render_url(inner, false)
-            || (allow_remote_https
-                && (inner_lower.starts_with("https://")
-                    || inner_lower.starts_with("data:image/")
-                    || inner_lower.starts_with("data:font/")));
-        let is_safe_rel = css_rel_path.is_some_and(|rel| {
-            (inner.starts_with("./") || inner.starts_with("../"))
-                && safe_relative_css_url(rel, inner)
-        });
-        if !is_safe_root_or_remote && !is_safe_rel {
-            return Err("CSS url(...) is invalid or escapes the theme root.");
-        }
-        idx = end_abs + 1;
-    }
-    Ok(())
-}
-
 #[allow(clippy::too_many_arguments)]
 pub(super) fn finalize_theme_attr(
     tag_name: &str,
@@ -154,24 +36,30 @@ pub(super) fn finalize_theme_attr(
         opts.allow_trusted_theme_markup,
         opts.allow_search_form,
     ) {
-        return Err("Template chứa thuộc tính HTML bị C-SEC cấm.");
+        return Err("Template chứa thuộc tính HTML bị chính sách template chặt cấm.");
     }
     if forbids_dynamic_interpolation(tag_name, attr_name)
         && (*attr_expr_count != 0
             || attr_static_buf.contains("{{")
             || attr_static_buf.contains("{%"))
     {
-        return Err("C-SEC forbids interpolation in HTML event/namespace attributes.");
+        return Err(
+            "Strict template policy forbids interpolation in HTML event/namespace attributes.",
+        );
     }
     if tag_name == "meta" {
         if !matches!(attr_name.as_str(), "charset" | "name" | "content") {
-            return Err("C-SEC chỉ cho phép <meta charset> hoặc <meta name=\"viewport\">.");
+            return Err(
+                "Chính sách template chặt chỉ cho phép <meta charset> hoặc <meta name=\"viewport\">.",
+            );
         }
         if attr_name == "charset" {
             *meta_ok = true;
         } else if attr_name == "name" {
             if *attr_expr_count != 0 || !attr_static_buf.trim().eq_ignore_ascii_case("viewport") {
-                return Err("C-SEC chỉ cho phép <meta charset> hoặc <meta name=\"viewport\">.");
+                return Err(
+                    "Chính sách template chặt chỉ cho phép <meta charset> hoặc <meta name=\"viewport\">.",
+                );
             }
             *meta_ok = true;
         }
@@ -229,7 +117,7 @@ pub(super) fn finalize_theme_attr(
                 }
                 *form_has_action = true;
             } else {
-                return Err("Template chứa thuộc tính HTML bị C-SEC cấm.");
+                return Err("Template chứa thuộc tính HTML bị chính sách template chặt cấm.");
             }
         } else if *attr_expr_count == 0 && !(tag_name == "link" && attr_name == "href") {
             let decoded = decode_html_entities_for_url(attr_static_buf);
@@ -339,7 +227,7 @@ pub(super) fn validate_html_and_css_context(
         }
         if tag_name == "form" {
             if !is_close && depths.form > 0 {
-                return Err("C-SEC cấm lồng thẻ <form> bên trong <form>.");
+                return Err("Chính sách template chặt cấm lồng thẻ <form> bên trong <form>.");
             }
             if is_close && depths.form == 0 {
                 return Err("Thẻ </form> không có thẻ mở.");
@@ -377,7 +265,7 @@ pub(super) fn validate_html_and_css_context(
                 && !is_close
                 && (is_full_doctype_doc || (allow_trusted_theme_markup && depths.svg > 0)))
         {
-            return Err("Template chứa thẻ HTML bị C-SEC cấm.");
+            return Err("Template chứa thẻ HTML bị chính sách template chặt cấm.");
         }
 
         let k = if post_render {
@@ -435,7 +323,7 @@ pub(super) fn validate_html_and_css_context(
             let css_body = &src[k + 1..close_start];
             let has_jinja = css_body.contains("{{") || css_body.contains("{%");
             if !post_render && !allow_trusted_theme_markup && has_jinja {
-                return Err("C-SEC cấm nội suy {{ ... }} bên trong <style>.");
+                return Err("Chính sách template chặt cấm nội suy {{ ... }} bên trong <style>.");
             }
             if post_render || !has_jinja {
                 validate_safe_css_for_path_and_trust(css_body, None, allow_trusted_theme_markup)?;
@@ -455,13 +343,15 @@ pub(super) fn validate_html_and_css_context(
             // literal closing tag inside JavaScript instead of closing it.
             // Reject that opener so template data cannot become executable JS.
             if js_body.contains("<!--") || js_body.contains("<![CDATA[") {
-                return Err("C-SEC forbids HTML escaped state and SVG CDATA inside <script>.");
+                return Err(
+                    "Strict template policy forbids HTML escaped state and SVG CDATA inside <script>.",
+                );
             }
             if !post_render
                 && !allow_trusted_theme_markup
                 && (js_body.contains("{{") || js_body.contains("{%"))
             {
-                return Err("C-SEC forbids Jinja interpolation inside <script>.");
+                return Err("Strict template policy forbids Jinja interpolation inside <script>.");
             }
             i = next_i;
             continue;
@@ -475,7 +365,7 @@ pub(super) fn validate_html_and_css_context(
         return Err("MathML is missing a closing tag.");
     }
     if depths.form != 0 {
-        return Err("C-SEC requires all <form> tags to be closed.");
+        return Err("Strict template policy requires all <form> tags to be closed.");
     }
     Ok(())
 }
@@ -494,14 +384,18 @@ pub(super) fn validate_tag_attributes(
             .keys()
             .all(|k| matches!(k.as_str(), "charset" | "name" | "content"))
         {
-            return Err("C-SEC chỉ cho phép <meta charset> hoặc <meta name=\"viewport\">.");
+            return Err(
+                "Chính sách template chặt chỉ cho phép <meta charset> hoặc <meta name=\"viewport\">.",
+            );
         }
         let allowed_meta = attrs.contains_key("charset")
             || attrs
                 .get("name")
                 .is_some_and(|v| v.trim().eq_ignore_ascii_case("viewport"));
         if !allowed_meta {
-            return Err("C-SEC chỉ cho phép <meta charset> hoặc <meta name=\"viewport\">.");
+            return Err(
+                "Chính sách template chặt chỉ cho phép <meta charset> hoặc <meta name=\"viewport\">.",
+            );
         }
     }
     if tag_name == "link" {
@@ -512,7 +406,9 @@ pub(super) fn validate_tag_attributes(
             .get("href")
             .is_some_and(|v| is_valid_theme_stylesheet_href(v));
         if !(rel_ok && href_ok) {
-            return Err("C-SEC chỉ cho phép <link rel=\"stylesheet\" href=\"/theme/...\">.");
+            return Err(
+                "Chính sách template chặt chỉ cho phép <link rel=\"stylesheet\" href=\"/theme/...\">.",
+            );
         }
     }
 
@@ -533,18 +429,22 @@ pub(super) fn validate_tag_attributes(
             allow_trusted_theme_markup,
             allow_search_form,
         ) {
-            return Err("Template chứa thuộc tính HTML bị C-SEC cấm.");
+            return Err("Template chứa thuộc tính HTML bị chính sách template chặt cấm.");
         }
         if !post_render
             && forbids_dynamic_interpolation(tag_name, &name)
             && (val.contains("{{") || val.contains("{%"))
         {
-            return Err("C-SEC forbids interpolation inside HTML event/namespace attributes.");
+            return Err(
+                "Strict template policy forbids interpolation inside HTML event/namespace attributes.",
+            );
         }
 
         if name == "style" {
             if !post_render && (val.contains("{{") || val.contains("{%")) {
-                return Err("C-SEC cấm nội suy {{ ... }} bên trong thuộc tính style.");
+                return Err(
+                    "Chính sách template chặt cấm nội suy {{ ... }} bên trong thuộc tính style.",
+                );
             }
             ct::validate_inline_style_attr_post_render(&val, allow_trusted_theme_markup)?;
         }

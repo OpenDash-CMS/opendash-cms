@@ -30,7 +30,7 @@ Before authoring a plugin, probe the target OpenDash host's live contract:
 ### A. Local Filesystem, CLI & `@opendash/sdk` Workflow (Supports Binaries & WASM)
 1. Scaffold or author `plugins/<slug>/` (`opendash new plugin <slug>` when binary is built). Keep `<slug>` `validate_package_id`-clean (`3..=64` `[a-z0-9-]`, no `_`); tighten to **`<= 32` chars** whenever shipping custom `blocks/`.
 2. Choose **zero-build JS (`entrypoint: "plugin.js"`, Boa script mode — `manifest_schema >= 3`)** unless native Wasm (`plugin.wasm`) is specifically required. Set `manifest_schema` (`1..=4`) and `min_host_version` cleanly.
-3. Author `plugin.js` (top-level handler registration only; **no** ES `export`/`import`, **no** top-level `od.kv`/`od.db` calls), `templates/*.html`, optional `assets/*` (`public_assets` requires `manifest_schema: 4`), `blocks/` (`max 32` `csec` blocks, no `<helper>.html` partials), and `languages/*.{pot,po,mo}`.
+3. Author `plugin.js` (top-level handler registration only; **no** ES `export`/`import`, **no** top-level `od.kv`/`od.db` calls), `templates/*.html`, optional `assets/*` (`public_assets` requires `manifest_schema: 4`), `blocks/` (`max 32` trusted declarative blocks, no `<helper>.html` partials), and `languages/*.{pot,po,mo}`.
 4. Optionally test JS handlers offline with the `@opendash/sdk` test harness (`cms/packages/opendash-sdk/`).
 5. Validate statically (supports both runtime folders and `.zip` archives) and against OpenDash CLI before packing:
    ```bash

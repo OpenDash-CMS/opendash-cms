@@ -286,7 +286,6 @@ mod tests {
             "3",
             "",
             empty_opts,
-            "",
         );
         assert!(en_empty.contains("No products found."));
         let vi_opts = product_card::ProductCardOptions {
@@ -299,7 +298,6 @@ mod tests {
             "3",
             "",
             vi_opts,
-            "",
         );
         assert!(vi_empty.contains("Chưa có sản phẩm nào."));
     }

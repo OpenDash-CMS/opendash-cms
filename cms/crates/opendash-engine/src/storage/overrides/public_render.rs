@@ -1,6 +1,6 @@
 use super::*;
 
-/// The public S02 graph has one budget across Builder and C-SEC segments.
+/// The public S02 graph has one budget across Builder and template segments.
 pub struct PublicCompositionBudget {
     pub render_budget: page::RenderBudget,
     pub(in crate::storage) expansions: usize,
@@ -107,7 +107,7 @@ impl PublicCompositionBudget {
 
     pub fn render_theme_with_config(
         &mut self,
-        compiled: &template_sec::CompiledCsecComposition,
+        compiled: &template_sec::CompiledTemplateComposition,
         context: &serde_json::Value,
         slot: Option<&str>,
         fmt_cfg: &template_sec::RenderFormattingConfig,
@@ -117,7 +117,7 @@ impl PublicCompositionBudget {
 
     pub fn render_theme_with_config_and_queries(
         &mut self,
-        compiled: &template_sec::CompiledCsecComposition,
+        compiled: &template_sec::CompiledTemplateComposition,
         context: &serde_json::Value,
         slot: Option<&str>,
         fmt_cfg: &template_sec::RenderFormattingConfig,

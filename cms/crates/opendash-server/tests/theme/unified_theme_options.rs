@@ -224,11 +224,11 @@ async fn m5_s04_t02_unified_options_richtext_icon_recursive_urls_studio_and_l10n
     assert_eq!(setup.status(), StatusCode::CREATED);
     let (cookie, csrf) = login(&client, &srv.base_url, "admin", "AdminPassword123!").await;
 
-    // 1. Negative C-SEC checks on install (site_options shadowing, non-URL subfield href/src, unknown literal icon)
+    // 1. Negative template checks on install (site_options shadowing, non-URL subfield href/src, unknown literal icon)
     let hero_group_manifest = json!({
         "manifest_version": 1,
-        "theme_id": "bad-s02-csec",
-        "name": "Bad CSEC",
+        "theme_id": "bad-s02-tpl",
+        "name": "Bad Template",
         "version": "1.0.0",
         "templates": [{ "kind": "index", "file": "index.html" }],
         "options": [
@@ -277,7 +277,7 @@ async fn m5_s04_t02_unified_options_richtext_icon_recursive_urls_studio_and_l10n
         assert_eq!(
             resp.status(),
             StatusCode::BAD_REQUEST,
-            "expected C-SEC 400 rejection for {label}"
+            "expected strict template 400 rejection for {label}"
         );
     }
 
