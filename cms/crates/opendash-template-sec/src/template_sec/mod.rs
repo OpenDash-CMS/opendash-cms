@@ -13,7 +13,10 @@ pub use block_validator::*;
 pub use cache::*;
 pub use composition::*;
 pub use css::*;
-pub use css_trust::validate_trusted_css_breakout_only;
+pub use css_trust::{
+    validate_safe_css, validate_safe_css_for_path, validate_safe_css_for_path_and_trust,
+    validate_trusted_css_breakout_only,
+};
 pub use filters::*;
 pub use image_nonces::*;
 pub use nonces::*;

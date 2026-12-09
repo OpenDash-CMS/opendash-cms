@@ -149,7 +149,7 @@ pub(crate) fn validate_style_tag_css(
     css: &str,
     allow_trusted_theme_markup: bool,
 ) -> Result<(), &'static str> {
-    super::validate_safe_css_for_path_and_trust(css, None, allow_trusted_theme_markup)
+    validate_safe_css_for_path_and_trust(css, None, allow_trusted_theme_markup)
 }
 
 /// Validates a post-render inline `style="..."` attribute value.
@@ -316,6 +316,124 @@ pub(crate) fn validate_trusted_rendered_style_tags(html: &str) -> Result<(), &'s
         } else {
             return Err("Thẻ <style> thiếu thẻ đóng </style>.");
         }
+    }
+    Ok(())
+}
+
+/// Validates a CSS stylesheet in strict/untrusted context (blocks remote `https://` exfiltration).
+pub fn validate_safe_css(css: &str) -> Result<(), &'static str> {
+    validate_safe_css_for_path_and_trust(css, None, false)
+}
+
+pub fn validate_safe_css_for_path(
+    css: &str,
+    css_rel_path: Option<&str>,
+) -> Result<(), &'static str> {
+    validate_safe_css_for_path_and_trust(css, css_rel_path, true)
+}
+
+fn find_css_url_close(bytes: &[u8], start: usize) -> Option<usize> {
+    let mut i = start;
+    let mut quote: Option<u8> = None;
+    while i < bytes.len() {
+        let b = bytes[i];
+        if let Some(q) = quote {
+            if b == b'\\' && i + 1 < bytes.len() {
+                i += 2;
+                continue;
+            }
+            if b == q {
+                quote = None;
+            }
+        } else if b == b'"' || b == b'\'' {
+            quote = Some(b);
+        } else if b == b')' {
+            return Some(i);
+        }
+        i += 1;
+    }
+    None
+}
+
+fn safe_relative_css_url(css_rel_path: &str, url_ref: &str) -> bool {
+    let path_only = url_ref.split(['?', '#']).next().unwrap_or("").trim();
+    if path_only.is_empty() || path_only.starts_with('/') {
+        return false;
+    }
+    let mut stack: Vec<&str> = css_rel_path
+        .rsplit_once('/')
+        .map(|(dir, _)| dir.split('/').filter(|s| !s.is_empty()).collect())
+        .unwrap_or_default();
+    for seg in path_only.split('/') {
+        match seg {
+            "" | "." => {}
+            ".." => {
+                if stack.pop().is_none() {
+                    return false;
+                }
+            }
+            other => {
+                if other.contains('\\') || other.contains('\0') {
+                    return false;
+                }
+                stack.push(other);
+            }
+        }
+    }
+    !stack.is_empty()
+}
+
+pub fn validate_safe_css_for_path_and_trust(
+    css: &str,
+    css_rel_path: Option<&str>,
+    allow_remote_https: bool,
+) -> Result<(), &'static str> {
+    let lower = css.to_ascii_lowercase();
+    validate_css_banned_directives(css, &lower, css_rel_path, allow_remote_https)?;
+
+    let bytes = css.as_bytes();
+    let mut idx = 0;
+    while let Some(pos) = lower[idx..].find("url(") {
+        let start = idx + pos + 4;
+        let Some(end_abs) = find_css_url_close(bytes, start) else {
+            return Err("CSS url(...) không hợp lệ.");
+        };
+        let raw_inner = css[start..end_abs].trim();
+        let inner = raw_inner
+            .strip_prefix('"')
+            .and_then(|s| s.strip_suffix('"'))
+            .or_else(|| {
+                raw_inner
+                    .strip_prefix('\'')
+                    .and_then(|s| s.strip_suffix('\''))
+            })
+            .unwrap_or(raw_inner)
+            .trim();
+        let inner_lower = inner.to_ascii_lowercase();
+        if inner_lower.starts_with("javascript:")
+            || inner_lower.starts_with("vbscript:")
+            || inner_lower.starts_with("data:text/")
+            || inner_lower.starts_with("data:application/javascript")
+        {
+            return Err("CSS url(...) chứa giao thức nguy hiểm.");
+        }
+        let is_safe_root_or_remote = ((inner.starts_with("/theme/")
+            || inner.starts_with("/media/"))
+            && !inner.contains(".."))
+            || opendash_core::package_storage::parse_readable_theme_asset_path(inner).is_some()
+            || opendash_core::media::valid_media_render_url(inner, false)
+            || (allow_remote_https
+                && (inner_lower.starts_with("https://")
+                    || inner_lower.starts_with("data:image/")
+                    || inner_lower.starts_with("data:font/")));
+        let is_safe_rel = css_rel_path.is_some_and(|rel| {
+            (inner.starts_with("./") || inner.starts_with("../"))
+                && safe_relative_css_url(rel, inner)
+        });
+        if !is_safe_root_or_remote && !is_safe_rel {
+            return Err("CSS url(...) is invalid or escapes the theme root.");
+        }
+        idx = end_abs + 1;
     }
     Ok(())
 }
