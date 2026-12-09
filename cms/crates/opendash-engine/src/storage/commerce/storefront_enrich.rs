@@ -31,19 +31,30 @@ pub fn format_decimal_price(minor: i64, decimal_digits: u8) -> String {
     }
     let scale = 10_i64.pow(digits);
     let clamped = minor.max(0);
-    format!("{}.{:0width$}", clamped / scale, clamped % scale, width = digits as usize)
+    format!(
+        "{}.{:0width$}",
+        clamped / scale,
+        clamped % scale,
+        width = digits as usize
+    )
 }
 
 pub fn format_price_range(min_minor: i64, max_minor: i64, currency: &CurrencyConfig) -> String {
     if min_minor == max_minor {
         format_money(min_minor, currency)
     } else {
-        format!("{} - {}", format_money(min_minor, currency), format_money(max_minor, currency))
+        format!(
+            "{} - {}",
+            format_money(min_minor, currency),
+            format_money(max_minor, currency)
+        )
     }
 }
 
 pub(super) fn plain_excerpt_from_values(values_json: &str) -> String {
-    let Ok(val) = serde_json::from_str::<Value>(values_json) else { return String::new(); };
+    let Ok(val) = serde_json::from_str::<Value>(values_json) else {
+        return String::new();
+    };
     val.get("excerpt")
         .or_else(|| val.get("summary"))
         .and_then(Value::as_str)
@@ -52,13 +63,23 @@ pub(super) fn plain_excerpt_from_values(values_json: &str) -> String {
         .to_owned()
 }
 
-pub(super) fn first_media_from_gallery_or_values(gallery_json: &str, values_json: &str) -> Option<String> {
-    if let Some(id) = serde_json::from_str::<Vec<String>>(gallery_json).ok().and_then(|v| v.into_iter().next()) {
+pub(super) fn first_media_from_gallery_or_values(
+    gallery_json: &str,
+    values_json: &str,
+) -> Option<String> {
+    if let Some(id) = serde_json::from_str::<Vec<String>>(gallery_json)
+        .ok()
+        .and_then(|v| v.into_iter().next())
+    {
         return media_url_for_id(Some(&id));
     }
     serde_json::from_str::<Value>(values_json)
         .ok()
-        .and_then(|v| v.get("featured_image").and_then(Value::as_str).map(str::to_owned))
+        .and_then(|v| {
+            v.get("featured_image")
+                .and_then(Value::as_str)
+                .map(str::to_owned)
+        })
         .and_then(|id| media_url_for_id(Some(&id)))
 }
 
@@ -133,23 +154,40 @@ pub(super) async fn load_product_terms_in_conn(
             slug: tr.try_get("slug")?,
             url: crate::storage::permalinks::canonical_term_path_in_tx(conn, tid).await?,
         };
-        if kind == "product_cat" { categories.push(chip); } else { tags.push(chip); }
+        if kind == "product_cat" {
+            categories.push(chip);
+        } else {
+            tags.push(chip);
+        }
     }
     Ok((categories, tags))
 }
 
-pub(super) async fn resolve_product_urls_in_conn(conn: &mut SqliteConnection, entry_ids: &[i64]) -> HashMap<i64, String> {
+pub(super) async fn resolve_product_urls_in_conn(
+    conn: &mut SqliteConnection,
+    entry_ids: &[i64],
+) -> HashMap<i64, String> {
     let mut url_map = HashMap::with_capacity(entry_ids.len());
     for &eid in entry_ids {
-        if let Ok(Some(path)) = crate::storage::seo::resolve_public_entry_path_in_tx(conn, eid).await {
+        if let Ok(Some(path)) =
+            crate::storage::seo::resolve_public_entry_path_in_tx(conn, eid).await
+        {
             url_map.insert(eid, path);
         }
     }
     url_map
 }
 
-pub(super) fn fallback_product_category_url(slug: &str, locale: &str, default_locale: &str) -> String {
-    if locale == default_locale { format!("/product-category/{slug}") } else { format!("/{locale}/product-category/{slug}") }
+pub(super) fn fallback_product_category_url(
+    slug: &str,
+    locale: &str,
+    default_locale: &str,
+) -> String {
+    if locale == default_locale {
+        format!("/product-category/{slug}")
+    } else {
+        format!("/{locale}/product-category/{slug}")
+    }
 }
 
 /// Enriches product card summaries in two grouped queries plus one batched permalink lookup (0 N+1).
@@ -188,7 +226,10 @@ pub async fn enrich_product_summaries_in_conn(
     for r in review_rows {
         let count: i64 = r.try_get("review_count")?;
         let avg: Option<f64> = r.try_get("rating_avg")?;
-        reviews_by_entry.insert(r.try_get("entry_id")?, (count, avg.map(|v| (v * 10.0).round() / 10.0)));
+        reviews_by_entry.insert(
+            r.try_get("entry_id")?,
+            (count, avg.map(|v| (v * 10.0).round() / 10.0)),
+        );
     }
 
     let term_rows = sqlx::query(
@@ -224,15 +265,25 @@ pub async fn enrich_product_summaries_in_conn(
     let default_locale = crate::storage::settings::get_default_locale_code_in_conn(conn).await?;
 
     for item in items.iter_mut() {
-        let (cnt, avg) = reviews_by_entry.get(&item.entry_id).copied().unwrap_or((0, None));
+        let (cnt, avg) = reviews_by_entry
+            .get(&item.entry_id)
+            .copied()
+            .unwrap_or((0, None));
         item.review_count = cnt;
         item.rating_avg = avg;
-        item.primary_category = primary_by_entry.get(&item.entry_id).map(|(tid, name, slug)| {
-            let url = term_urls.get(tid).cloned().unwrap_or_else(|| {
-                fallback_product_category_url(slug, locale, &default_locale)
+        item.primary_category = primary_by_entry
+            .get(&item.entry_id)
+            .map(|(tid, name, slug)| {
+                let url = term_urls.get(tid).cloned().unwrap_or_else(|| {
+                    fallback_product_category_url(slug, locale, &default_locale)
+                });
+                ProductTermChip {
+                    id: *tid,
+                    name: name.clone(),
+                    slug: slug.clone(),
+                    url: Some(url),
+                }
             });
-            ProductTermChip { id: *tid, name: name.clone(), slug: slug.clone(), url: Some(url) }
-        });
     }
     Ok(())
 }
@@ -252,6 +303,10 @@ pub(super) async fn enrich_product_view_reviews_in_conn(
     .await?;
     pv.review_count = row.try_get("review_count")?;
     let avg: Option<f64> = row.try_get("rating_avg")?;
-    pv.rating_avg = if pv.review_count > 0 { avg.map(|v| (v * 10.0).round() / 10.0) } else { None };
+    pv.rating_avg = if pv.review_count > 0 {
+        avg.map(|v| (v * 10.0).round() / 10.0)
+    } else {
+        None
+    };
     Ok(())
 }

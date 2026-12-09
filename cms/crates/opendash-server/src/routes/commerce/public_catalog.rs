@@ -51,7 +51,11 @@ pub async fn list_public_catalog_products_handler(
     let ip = rate_limit::peer_ip_key(connect_info.as_ref());
     if rate_limiter
         .0
-        .check_and_record(&format!("commerce:public_catalog:{ip}"), 120, Duration::from_secs(60))
+        .check_and_record(
+            &format!("commerce:public_catalog:{ip}"),
+            120,
+            Duration::from_secs(60),
+        )
         .is_err()
     {
         return Err(ApiError::too_many_requests(

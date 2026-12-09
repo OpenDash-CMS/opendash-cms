@@ -4,10 +4,10 @@ use sqlx::{QueryBuilder, Row, Sqlite, SqliteConnection, SqlitePool};
 
 use crate::{auth::current_time_secs, error::ApiResult};
 
+use super::media_url_for_id;
 pub use super::storefront_enrich::{
     ProductOptionView, ProductTermChip, format_decimal_price, format_price_range,
 };
-use super::media_url_for_id;
 use super::storefront_enrich::{
     compute_discount_percent, enrich_product_summaries_in_conn,
     enrich_product_view_reviews_in_conn, first_media_from_gallery_or_values,

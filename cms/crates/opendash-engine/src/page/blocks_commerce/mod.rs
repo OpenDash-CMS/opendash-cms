@@ -8,7 +8,9 @@ mod product_list;
 use opendash_core::builder::{BlockNode, canonical_legacy_block_id};
 use serde_json::Value;
 
-use super::{BuilderTemplateContext, RenderBudget, blocks_commerce_reviews::render_product_reviews_node};
+use super::{
+    BuilderTemplateContext, RenderBudget, blocks_commerce_reviews::render_product_reviews_node,
+};
 use crate::{
     content_render::EntryView,
     storage::{
@@ -62,7 +64,9 @@ pub(super) fn prefix_url(state: &BuilderRenderContext, path: &str) -> String {
     let clean = if path.starts_with('/') { path } else { "/cart" };
     if state.locale_prefix.is_empty() {
         clean.to_owned()
-    } else if clean == state.locale_prefix || clean.starts_with(&format!("{}/", state.locale_prefix)) {
+    } else if clean == state.locale_prefix
+        || clean.starts_with(&format!("{}/", state.locale_prefix))
+    {
         clean.to_owned()
     } else {
         format!("{}{clean}", state.locale_prefix)
@@ -101,7 +105,9 @@ pub fn render_default_single_product_section(
     reviews: Option<&PublicProductReviewsPage>,
     locale: &str,
 ) -> String {
-    let Some(ref pval) = view.product else { return String::new(); };
+    let Some(ref pval) = view.product else {
+        return String::new();
+    };
     let Ok(pv) = serde_json::from_value::<ProductView>(pval.clone()) else {
         return String::new();
     };
@@ -121,13 +127,22 @@ pub fn render_default_single_product_section(
     let gal = gallery::render_product_gallery_with_opts(&pv, true, true, "square", vi);
     let buy = buy_box::render_product_buy_box_html(
         &pv,
-        if vi { "Thêm vào giỏ" } else { "Add to cart" },
+        if vi {
+            "Thêm vào giỏ"
+        } else {
+            "Add to cart"
+        },
         true,
         true,
         vi,
     );
     let (shop_lbl, cart_lbl, related_lbl, rev_lbl) = if vi {
-        ("Cửa hàng", "Giỏ hàng", "Sản phẩm liên quan", "Đánh giá sản phẩm")
+        (
+            "Cửa hàng",
+            "Giỏ hàng",
+            "Sản phẩm liên quan",
+            "Đánh giá sản phẩm",
+        )
     } else {
         ("Shop", "Cart", "Related products", "Customer reviews")
     };
@@ -159,9 +174,16 @@ pub fn render_default_single_product_section(
         "{nav}<section class=\"grid grid-cols-1 md:grid-cols-2 gap-8 mb-10 items-start\">{gal}{buy}</section>"
     );
     if let Some(rp) = reviews {
-        out.push_str(&super::blocks_commerce_reviews::render_product_reviews_block_html(
-            pv.entry_id, rp, rev_lbl, 10, true, vi,
-        ));
+        out.push_str(
+            &super::blocks_commerce_reviews::render_product_reviews_block_html(
+                pv.entry_id,
+                rp,
+                rev_lbl,
+                10,
+                true,
+                vi,
+            ),
+        );
     }
     if !related_products.is_empty() {
         out.push_str(&product_list::render_product_collection(
@@ -194,9 +216,9 @@ pub(super) fn render_commerce_block(
     let vi = opendash_core::commerce::is_vi_locale(&state.locale);
     match canonical_legacy_block_id(&node.block_id) {
         "core/product-list" => Some(product_list::render_product_list_node(state, node, vi)),
-        "core/related-products" => {
-            Some(product_list::render_related_products_node(state, node, is_preview, vi))
-        }
+        "core/related-products" => Some(product_list::render_related_products_node(
+            state, node, is_preview, vi,
+        )),
         "core/product-gallery" => Some(gallery::render_product_gallery_node(
             state, node, context, is_preview, vi,
         )),
@@ -208,14 +230,22 @@ pub(super) fn render_commerce_block(
                 .and_then(|c| c.template_data)
                 .and_then(|td| td.entry)
                 .map(|e| (e.id, e.type_key == "product" || e.product.is_some()));
-            Some(render_product_reviews_node(state, node, entry_ctx, is_preview, vi))
+            Some(render_product_reviews_node(
+                state, node, entry_ctx, is_preview, vi,
+            ))
         }
-        "core/cart-badge" => Some(cart_widgets::render_cart_badge_node(state, node, context, vi)),
-        "core/mini-cart" => Some(cart_widgets::render_mini_cart_node(state, node, context, vi)),
-        "core/product-categories" => {
-            Some(categories_search::render_product_categories_node(state, node, is_preview, vi))
-        }
-        "core/product-search" => Some(categories_search::render_product_search_node(state, node, vi)),
+        "core/cart-badge" => Some(cart_widgets::render_cart_badge_node(
+            state, node, context, vi,
+        )),
+        "core/mini-cart" => Some(cart_widgets::render_mini_cart_node(
+            state, node, context, vi,
+        )),
+        "core/product-categories" => Some(categories_search::render_product_categories_node(
+            state, node, is_preview, vi,
+        )),
+        "core/product-search" => Some(categories_search::render_product_search_node(
+            state, node, vi,
+        )),
         _ => None,
     }
 }
@@ -252,12 +282,25 @@ mod tests {
             slide_item: false,
         };
         let en_empty = product_list::render_product_collection(
-            &[], product_list::ListLayout::Grid, "3", "", empty_opts, "",
+            &[],
+            product_list::ListLayout::Grid,
+            "3",
+            "",
+            empty_opts,
+            "",
         );
         assert!(en_empty.contains("No products found."));
-        let vi_opts = product_card::ProductCardOptions { vi: true, ..empty_opts };
+        let vi_opts = product_card::ProductCardOptions {
+            vi: true,
+            ..empty_opts
+        };
         let vi_empty = product_list::render_product_collection(
-            &[], product_list::ListLayout::Grid, "3", "", vi_opts, "",
+            &[],
+            product_list::ListLayout::Grid,
+            "3",
+            "",
+            vi_opts,
+            "",
         );
         assert!(vi_empty.contains("Chưa có sản phẩm nào."));
     }

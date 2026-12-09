@@ -166,8 +166,13 @@ pub(crate) async fn render_not_found_response_for_locale(
     let html =
         content_render::finalize_document_richtext(html, &budget.render_budget.richtext_nonces)?;
     let html = content_render::finalize_document_commerce_shell(
-        content_render::finalize_document_blocks_js(html, body.needs_blocks_js || budget.render_budget.needs_blocks_js)?,
-        services.and_then(|s| s.commerce_shell_config(&resolved_locale)).as_ref(),
+        content_render::finalize_document_blocks_js(
+            html,
+            body.needs_blocks_js || budget.render_budget.needs_blocks_js,
+        )?,
+        services
+            .and_then(|s| s.commerce_shell_config(&resolved_locale))
+            .as_ref(),
     )?;
     let csp_policy = crate::routes::public::resolve_services_csp_policy(db, services).await;
     let mut response = crate::routes::public::rendered_layout_with_csp_policy(
@@ -568,7 +573,10 @@ pub(crate) async fn render_canonical_archive(
                     )?,
                     body.needs_blocks_js || budget.render_budget.needs_blocks_js,
                 )?,
-                services.as_ref().and_then(|s| s.commerce_shell_config(&locale)).as_ref(),
+                services
+                    .as_ref()
+                    .and_then(|s| s.commerce_shell_config(&locale))
+                    .as_ref(),
             )?,
             body.has_active_contact_form || shell_has_form,
             &csp_policy,

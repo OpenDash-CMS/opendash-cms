@@ -2,9 +2,9 @@ use opendash_core::builder::BlockNode;
 
 use super::super::escape_html;
 use super::{
-    bool_prop,
+    bool_prop, prefix_url,
     product_card::{ProductCardOptions, render_product_card},
-    prefix_url, str_prop,
+    str_prop,
 };
 use crate::storage::{builder::BuilderRenderContext, commerce::ProductSummaryView};
 
@@ -67,9 +67,14 @@ pub(super) fn render_product_collection(
         let title_el = if heading.is_empty() {
             String::new()
         } else {
-            format!("<h2 class=\"text-2xl font-bold\">{}</h2>", escape_html(heading))
+            format!(
+                "<h2 class=\"text-2xl font-bold\">{}</h2>",
+                escape_html(heading)
+            )
         };
-        format!("<div class=\"flex flex-wrap items-center justify-between gap-4 mb-6\">{title_el}{controls_html}</div>")
+        format!(
+            "<div class=\"flex flex-wrap items-center justify-between gap-4 mb-6\">{title_el}{controls_html}</div>"
+        )
     };
 
     if items.is_empty() {
@@ -80,7 +85,10 @@ pub(super) fn render_product_collection(
 
     let mut cards = String::new();
     let slide_item = layout == ListLayout::Slider;
-    let opts = ProductCardOptions { slide_item, ..card_opts };
+    let opts = ProductCardOptions {
+        slide_item,
+        ..card_opts
+    };
     for item in items {
         cards.push_str(&render_product_card(item, opts));
     }
@@ -94,10 +102,15 @@ pub(super) fn render_product_collection(
             "<div class=\"od-product-row\" data-cols=\"{}\">{cards}</div>",
             escape_html(cols)
         ),
-        ListLayout::Grid => format!("<div class=\"grid {} gap-6\">{cards}</div>", grid_cols_class(cols)),
+        ListLayout::Grid => format!(
+            "<div class=\"grid {} gap-6\">{cards}</div>",
+            grid_cols_class(cols)
+        ),
     };
 
-    format!("<section class=\"od-product-list od-product-grid min-w-0\">{header_html}{track_html}</section>")
+    format!(
+        "<section class=\"od-product-list od-product-grid min-w-0\">{header_html}{track_html}</section>"
+    )
 }
 
 pub(super) fn render_product_list_node(
@@ -126,7 +139,12 @@ pub(super) fn render_product_list_node(
             .finish();
         format!("{}?{qs}", prefix_url(state, "/shop"))
     };
-    let items = state.commerce.grids.get(&node.id).map(Vec::as_slice).unwrap_or(&[]);
+    let items = state
+        .commerce
+        .grids
+        .get(&node.id)
+        .map(Vec::as_slice)
+        .unwrap_or(&[]);
     render_product_collection(
         items,
         layout,
@@ -153,7 +171,11 @@ pub(super) fn render_related_products_node(
 ) -> String {
     let raw_title = str_prop(node, "title");
     let heading = if raw_title.is_empty() {
-        if vi { "Sản phẩm liên quan" } else { "Related products" }
+        if vi {
+            "Sản phẩm liên quan"
+        } else {
+            "Related products"
+        }
     } else {
         raw_title
     };
@@ -167,7 +189,12 @@ pub(super) fn render_related_products_node(
         "landscape" => "landscape",
         _ => "square",
     };
-    let items = state.commerce.related_products.get(&node.id).map(Vec::as_slice).unwrap_or(&[]);
+    let items = state
+        .commerce
+        .related_products
+        .get(&node.id)
+        .map(Vec::as_slice)
+        .unwrap_or(&[]);
     if items.is_empty() && !is_preview {
         return String::new();
     }

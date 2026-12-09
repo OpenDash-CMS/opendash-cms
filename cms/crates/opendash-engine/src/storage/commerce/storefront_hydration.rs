@@ -222,7 +222,9 @@ pub async fn query_public_product_categories_in_conn(
     }
     let term_ids: Vec<i64> = filtered.iter().map(|(id, ..)| *id).collect();
     let url_map = crate::storage::permalinks::batch_canonical_term_paths_for_locale_in_tx(
-        conn, &term_ids, Some(locale),
+        conn,
+        &term_ids,
+        Some(locale),
     )
     .await?;
     let default_locale = crate::storage::settings::get_default_locale_code_in_conn(conn).await?;
@@ -230,9 +232,20 @@ pub async fn query_public_product_categories_in_conn(
         .into_iter()
         .map(|(id, name, slug, description, product_count)| {
             let url = url_map.get(&id).cloned().unwrap_or_else(|| {
-                super::storefront_enrich::fallback_product_category_url(&slug, locale, &default_locale)
+                super::storefront_enrich::fallback_product_category_url(
+                    &slug,
+                    locale,
+                    &default_locale,
+                )
             });
-            ProductCategoryCardView { id, name, slug, description, product_count, url }
+            ProductCategoryCardView {
+                id,
+                name,
+                slug,
+                description,
+                product_count,
+                url,
+            }
         })
         .collect())
 }

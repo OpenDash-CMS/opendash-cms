@@ -23,12 +23,23 @@ pub(super) fn render_product_categories_node(
     let pills = str_prop(node, "layout") == "pills";
     let cols = str_prop(node, "columns");
     let show_count = bool_prop(node, "show_count", true);
-    let cats = state.commerce.category_blocks.get(&node.id).map(Vec::as_slice).unwrap_or(&[]);
+    let cats = state
+        .commerce
+        .category_blocks
+        .get(&node.id)
+        .map(Vec::as_slice)
+        .unwrap_or(&[]);
 
     if cats.is_empty() {
         if is_preview {
-            let msg = if vi { "Xem trước danh mục sản phẩm" } else { "Product Categories Preview" };
-            return format!("<div class=\"od-product-categories border border-dashed p-6 text-center opacity-70\">{msg}</div>");
+            let msg = if vi {
+                "Xem trước danh mục sản phẩm"
+            } else {
+                "Product Categories Preview"
+            };
+            return format!(
+                "<div class=\"od-product-categories border border-dashed p-6 text-center opacity-70\">{msg}</div>"
+            );
         }
         return String::new();
     }
@@ -37,13 +48,23 @@ pub(super) fn render_product_categories_node(
     let header_html = if heading.is_empty() {
         String::new()
     } else {
-        format!("<h2 class=\"text-2xl font-bold mb-5\">{}</h2>", escape_html(heading))
+        format!(
+            "<h2 class=\"text-2xl font-bold mb-5\">{}</h2>",
+            escape_html(heading)
+        )
     };
 
     let body = if pills {
         let mut links = String::new();
         for c in cats {
-            let cnt = if show_count { format!(" <span class=\"text-xs opacity-70\">({})</span>", c.product_count) } else { String::new() };
+            let cnt = if show_count {
+                format!(
+                    " <span class=\"text-xs opacity-70\">({})</span>",
+                    c.product_count
+                )
+            } else {
+                String::new()
+            };
             links.push_str(&format!(
                 "<a href=\"{}\" class=\"od-cat-pill inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full border border-od-border bg-od-surface hover:bg-od-surface-alt text-sm font-medium no-underline whitespace-nowrap\"><span>{}</span>{cnt}</a>",
                 escape_html(&c.url),
@@ -55,14 +76,20 @@ pub(super) fn render_product_categories_node(
         let mut cards = String::new();
         for c in cats {
             let cnt = if show_count {
-                format!("<span class=\"text-xs text-od-muted mt-1\">{} {items_word}</span>", c.product_count)
+                format!(
+                    "<span class=\"text-xs text-od-muted mt-1\">{} {items_word}</span>",
+                    c.product_count
+                )
             } else {
                 String::new()
             };
             let desc = if c.description.trim().is_empty() {
                 String::new()
             } else {
-                format!("<p class=\"text-xs text-od-muted line-clamp-2 mt-1\">{}</p>", escape_html(c.description.trim()))
+                format!(
+                    "<p class=\"text-xs text-od-muted line-clamp-2 mt-1\">{}</p>",
+                    escape_html(c.description.trim())
+                )
             };
             cards.push_str(&format!(
                 "<a href=\"{}\" class=\"od-cat-card border border-od-border rounded-lg p-4 bg-od-surface hover:bg-od-surface-alt transition-colors flex flex-col justify-between no-underline\">\
@@ -72,7 +99,10 @@ pub(super) fn render_product_categories_node(
                 escape_html(&c.name),
             ));
         }
-        format!("<div class=\"grid {} gap-4\">{cards}</div>", cat_cols_class(cols))
+        format!(
+            "<div class=\"grid {} gap-4\">{cards}</div>",
+            cat_cols_class(cols)
+        )
     };
 
     format!("<section class=\"od-product-categories min-w-0\">{header_html}{body}</section>")
@@ -85,7 +115,11 @@ pub(super) fn render_product_search_node(
 ) -> String {
     let raw_ph = str_prop(node, "placeholder");
     let placeholder = if raw_ph.is_empty() {
-        if vi { "Tìm sản phẩm..." } else { "Search products..." }
+        if vi {
+            "Tìm sản phẩm..."
+        } else {
+            "Search products..."
+        }
     } else {
         raw_ph
     };

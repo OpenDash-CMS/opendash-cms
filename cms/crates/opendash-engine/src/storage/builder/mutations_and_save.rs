@@ -143,9 +143,9 @@ fn strip_node_defaults(
     node: &mut opendash_core::builder::BlockNode,
     schemas: &RegistryCatalog<RegisteredBlockSchema>,
 ) {
-    if let Some(entry) =
-        schemas.get(opendash_core::builder::canonical_legacy_block_id(&node.block_id))
-        && entry.status == ProviderStatus::Active
+    if let Some(entry) = schemas.get(opendash_core::builder::canonical_legacy_block_id(
+        &node.block_id,
+    )) && entry.status == ProviderStatus::Active
         && entry.declaration_state == DeclarationState::Declared
     {
         entry.descriptor.schema.strip_default_props(&mut node.props);

@@ -359,10 +359,9 @@ pub(crate) async fn read_render_context_for_locale_tx(
     let locale =
         crate::storage::settings::resolve_requested_locale_in_conn(&mut **tx, requested_locale)
             .await?;
-    let default_locale =
-        crate::storage::settings::get_default_locale_code_in_conn(&mut **tx)
-            .await
-            .unwrap_or_else(|_| "vi".to_owned());
+    let default_locale = crate::storage::settings::get_default_locale_code_in_conn(&mut **tx)
+        .await
+        .unwrap_or_else(|_| "vi".to_owned());
     let locale_prefix = if locale == default_locale {
         String::new()
     } else {

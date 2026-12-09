@@ -50,13 +50,25 @@ pub(super) fn render_product_buy_box_with_opts(
         .unwrap_or(product.price_formatted.as_str());
     let cmp_html = def_var
         .and_then(|v| v.compare_at_formatted.as_deref())
-        .map(|c| format!("<del class=\"text-sm opacity-60\" data-od-compare-at>{}</del>", escape_html(c)))
-        .unwrap_or_else(|| "<del class=\"text-sm opacity-60\" data-od-compare-at hidden></del>".to_owned());
+        .map(|c| {
+            format!(
+                "<del class=\"text-sm opacity-60\" data-od-compare-at>{}</del>",
+                escape_html(c)
+            )
+        })
+        .unwrap_or_else(|| {
+            "<del class=\"text-sm opacity-60\" data-od-compare-at hidden></del>".to_owned()
+        });
 
-    let pct_val = def_var.and_then(|v| v.discount_percent).or(product.discount_percent);
+    let pct_val = def_var
+        .and_then(|v| v.discount_percent)
+        .or(product.discount_percent);
     let discount_badge = match pct_val {
-        Some(pct) => format!("<span class=\"od-status-badge od-badge-sale\" data-od-discount>-{pct}%</span>"),
-        None => "<span class=\"od-status-badge od-badge-sale\" data-od-discount hidden></span>".to_owned(),
+        Some(pct) => {
+            format!("<span class=\"od-status-badge od-badge-sale\" data-od-discount>-{pct}%</span>")
+        }
+        None => "<span class=\"od-status-badge od-badge-sale\" data-od-discount hidden></span>"
+            .to_owned(),
     };
 
     let rating_html = if product.review_count > 0
@@ -77,15 +89,34 @@ pub(super) fn render_product_buy_box_with_opts(
 
     let sku_html = if opts.show_sku {
         let sku = def_var.and_then(|v| v.sku.as_deref()).unwrap_or("-");
-        format!("<div class=\"text-xs opacity-75\">SKU: <span data-od-sku>{}</span></div>", escape_html(sku))
+        format!(
+            "<div class=\"text-xs opacity-75\">SKU: <span data-od-sku>{}</span></div>",
+            escape_html(sku)
+        )
     } else {
         String::new()
     };
 
     let (in_lbl, out_lbl, added_lbl, dec_lbl, inc_lbl, proc_lbl, unavail_lbl) = if opts.vi {
-        ("Còn hàng", "Hết hàng", "Đã thêm vào giỏ", "Giảm số lượng", "Tăng số lượng", "Đang chuyển...", "Phân loại này tạm hết hàng")
+        (
+            "Còn hàng",
+            "Hết hàng",
+            "Đã thêm vào giỏ",
+            "Giảm số lượng",
+            "Tăng số lượng",
+            "Đang chuyển...",
+            "Phân loại này tạm hết hàng",
+        )
     } else {
-        ("In stock", "Out of stock", "Added to cart", "Decrease quantity", "Increase quantity", "Redirecting...", "This combination is unavailable")
+        (
+            "In stock",
+            "Out of stock",
+            "Added to cart",
+            "Decrease quantity",
+            "Increase quantity",
+            "Redirecting...",
+            "This combination is unavailable",
+        )
     };
     let stock_html = if opts.show_stock {
         let in_st = def_var.map_or(product.in_stock, |v| v.in_stock);
@@ -148,7 +179,8 @@ pub(super) fn render_product_buy_box_with_opts(
         String::new()
     };
 
-    let payload_json = safe_script_json(&json!({ "currency": &product.currency, "variants": &product.variants }));
+    let payload_json =
+        safe_script_json(&json!({ "currency": &product.currency, "variants": &product.variants }));
     format!(
         "<div class=\"od-buy-box space-y-4\" data-od-buy-box data-entry-id=\"{}\">\
             {rating_html}\
@@ -182,7 +214,11 @@ pub(super) fn render_product_buy_box_node(
 ) -> String {
     let raw_btn = str_prop(node, "button_label");
     let button_label = if raw_btn.is_empty() {
-        if vi { "Thêm vào giỏ" } else { "Add to cart" }
+        if vi {
+            "Thêm vào giỏ"
+        } else {
+            "Add to cart"
+        }
     } else {
         raw_btn
     };
@@ -207,7 +243,11 @@ pub(super) fn render_product_buy_box_node(
         ),
         None if is_preview => format!(
             "<div class=\"od-buy-box border border-dashed p-6 opacity-70\">{}</div>",
-            if vi { "Xem trước hộp mua hàng" } else { "Product Buy Box Preview" }
+            if vi {
+                "Xem trước hộp mua hàng"
+            } else {
+                "Product Buy Box Preview"
+            }
         ),
         None => String::new(),
     }

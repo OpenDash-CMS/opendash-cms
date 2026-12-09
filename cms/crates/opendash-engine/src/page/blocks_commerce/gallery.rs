@@ -27,7 +27,9 @@ pub(super) fn render_product_gallery_with_opts(
         .unwrap_or_default();
     let aspect_cls = aspect_ratio_class(aspect_ratio);
     let main_img = if first.is_empty() {
-        format!("<div class=\"{aspect_cls} rounded-lg border border-od-border overflow-hidden\">{PRODUCT_PLACEHOLDER_SVG}</div>")
+        format!(
+            "<div class=\"{aspect_cls} rounded-lg border border-od-border overflow-hidden\">{PRODUCT_PLACEHOLDER_SVG}</div>"
+        )
     } else {
         let zoom_btn = if enable_lightbox {
             let zoom_lbl = if vi { "Phóng to ảnh" } else { "Zoom image" };
@@ -39,7 +41,11 @@ pub(super) fn render_product_gallery_with_opts(
         } else {
             String::new()
         };
-        let zoom_cursor = if enable_lightbox { " cursor-zoom-in" } else { "" };
+        let zoom_cursor = if enable_lightbox {
+            " cursor-zoom-in"
+        } else {
+            ""
+        };
         format!(
             "<div class=\"relative {aspect_cls} rounded-lg border border-od-border overflow-hidden bg-od-surface-alt\">\
                 <img class=\"w-full h-full object-cover{zoom_cursor}\" src=\"{}\" alt=\"{}\" data-od-gallery-main>{zoom_btn}\
@@ -52,7 +58,11 @@ pub(super) fn render_product_gallery_with_opts(
     let thumbs = if show_thumbs && product.gallery_urls.len() > 1 {
         let mut btns = String::from("<div class=\"flex gap-2 mt-3 overflow-x-auto pb-1\">");
         for (idx, url) in product.gallery_urls.iter().enumerate() {
-            let current_attr = if idx == 0 { " aria-current=\"true\"" } else { "" };
+            let current_attr = if idx == 0 {
+                " aria-current=\"true\""
+            } else {
+                ""
+            };
             let active_cls = if idx == 0 { " od-thumb-active" } else { "" };
             btns.push_str(&format!(
                 "<button type=\"button\" class=\"w-16 h-16 shrink-0 rounded border border-od-border overflow-hidden{active_cls}\" data-od-gallery-thumb data-src=\"{}\" data-idx=\"{idx}\"{current_attr}><img class=\"w-full h-full object-cover\" src=\"{}\" alt=\"\"></button>",
@@ -74,7 +84,11 @@ pub(super) fn render_product_gallery_with_opts(
     } else {
         String::new()
     };
-    let lb_attr = if enable_lightbox { " data-lightbox=\"1\"" } else { "" };
+    let lb_attr = if enable_lightbox {
+        " data-lightbox=\"1\""
+    } else {
+        ""
+    };
     format!(
         "<div class=\"od-product-gallery\" data-od-product-gallery data-entry-id=\"{}\"{lb_attr}>{main_img}{thumbs}{urls_json}</div>",
         product.entry_id
@@ -96,10 +110,16 @@ pub(super) fn render_product_gallery_node(
         _ => "square",
     };
     match resolve_target_product(state, node, context) {
-        Some(pv) => render_product_gallery_with_opts(&pv, show_thumbs, enable_lightbox, aspect_ratio, vi),
+        Some(pv) => {
+            render_product_gallery_with_opts(&pv, show_thumbs, enable_lightbox, aspect_ratio, vi)
+        }
         None if is_preview => format!(
             "<div class=\"od-product-gallery border border-dashed p-6 text-center opacity-70\">{}</div>",
-            if vi { "Xem trước thư viện ảnh sản phẩm" } else { "Product Gallery Preview" }
+            if vi {
+                "Xem trước thư viện ảnh sản phẩm"
+            } else {
+                "Product Gallery Preview"
+            }
         ),
         None => String::new(),
     }

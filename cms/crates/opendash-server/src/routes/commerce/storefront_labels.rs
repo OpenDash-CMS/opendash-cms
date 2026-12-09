@@ -281,8 +281,16 @@ pub(crate) fn labels_json_for_locale(locale: &str) -> Value {
         ("step_cart", "Giỏ hàng", "Cart"),
         ("step_checkout", "Thanh toán", "Checkout"),
         ("step_done", "Hoàn tất", "Complete"),
-        ("order_lookup_placeholder", "VD: OD-2026-000001", "e.g. OD-2026-000001"),
-        ("empty_cart_hint", "Khám phá các sản phẩm nổi bật và thêm vào giỏ ngay.", "Browse featured products and add items to your cart."),
+        (
+            "order_lookup_placeholder",
+            "VD: OD-2026-000001",
+            "e.g. OD-2026-000001",
+        ),
+        (
+            "empty_cart_hint",
+            "Khám phá các sản phẩm nổi bật và thêm vào giỏ ngay.",
+            "Browse featured products and add items to your cart.",
+        ),
     ];
     let mut m = Map::with_capacity(pairs.len());
     for &(k, vi_s, en_s) in pairs {

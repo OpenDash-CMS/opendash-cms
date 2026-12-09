@@ -20,24 +20,23 @@ pub(super) async fn render_extension_html_document(
     let (locale_code, bcp47, dir) = settings::get_locale_bcp47_and_dir(db, None)
         .await
         .unwrap_or_else(|_| ("vi".into(), "vi".into(), "ltr".into()));
-    let commerce_shell_cfg = if allow_commerce_shell
-        && settings::is_commerce_enabled(db).await.unwrap_or(false)
-    {
-        let def_loc = settings::get_default_locale_code(db)
-            .await
-            .unwrap_or_else(|_| "vi".into());
-        let prefix = if locale_code == def_loc {
-            String::new()
+    let commerce_shell_cfg =
+        if allow_commerce_shell && settings::is_commerce_enabled(db).await.unwrap_or(false) {
+            let def_loc = settings::get_default_locale_code(db)
+                .await
+                .unwrap_or_else(|_| "vi".into());
+            let prefix = if locale_code == def_loc {
+                String::new()
+            } else {
+                format!("/{locale_code}")
+            };
+            Some(content_render::CommerceShellConfig {
+                locale: locale_code.clone(),
+                prefix,
+            })
         } else {
-            format!("/{locale_code}")
+            None
         };
-        Some(content_render::CommerceShellConfig {
-            locale: locale_code.clone(),
-            prefix,
-        })
-    } else {
-        None
-    };
     let seo_view = SeoView::for_noindex_page_with_dir(&bcp47, &dir, safe_title);
     let embedded = |body: &str| {
         content_render::fallback_document("extension", body, None).map_err(|_| {

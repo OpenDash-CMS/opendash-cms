@@ -352,7 +352,9 @@ impl<'a> ValidationWalk<'a> {
             let prev_props = self
                 .prev_index
                 .get(node.id.as_str())
-                .filter(|prev| super::canonical_legacy_block_id(&prev.node.block_id) == canonical_id)
+                .filter(|prev| {
+                    super::canonical_legacy_block_id(&prev.node.block_id) == canonical_id
+                })
                 .map(|prev| &prev.node.props);
             schema
                 .validate_values_with_html_policy(

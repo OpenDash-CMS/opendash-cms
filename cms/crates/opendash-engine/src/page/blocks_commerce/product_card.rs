@@ -17,7 +17,10 @@ pub(super) struct ProductCardOptions<'a> {
     pub slide_item: bool,
 }
 
-pub(super) fn render_product_card(item: &ProductSummaryView, opts: ProductCardOptions<'_>) -> String {
+pub(super) fn render_product_card(
+    item: &ProductSummaryView,
+    opts: ProductCardOptions<'_>,
+) -> String {
     let href = item.url.as_deref().unwrap_or("#");
     let aspect_cls = aspect_ratio_class(opts.aspect_ratio);
     let img = item
@@ -86,7 +89,12 @@ pub(super) fn render_product_card(item: &ProductSummaryView, opts: ProductCardOp
     let cmp = item
         .compare_at_formatted
         .as_deref()
-        .map(|c| format!(" <del class=\"text-xs opacity-60\">{}</del>", escape_html(c)))
+        .map(|c| {
+            format!(
+                " <del class=\"text-xs opacity-60\">{}</del>",
+                escape_html(c)
+            )
+        })
         .unwrap_or_default();
 
     let action_html = if !opts.show_quick_add {
@@ -108,7 +116,11 @@ pub(super) fn render_product_card(item: &ProductSummaryView, opts: ProductCardOp
         )
     };
 
-    let slide_cls = if opts.slide_item { " od-product-slide shrink-0" } else { "" };
+    let slide_cls = if opts.slide_item {
+        " od-product-slide shrink-0"
+    } else {
+        ""
+    };
     format!(
         "<article class=\"od-product-card group border border-od-border rounded-lg overflow-hidden flex flex-col bg-od-surface{slide_cls}\">\
             <div class=\"relative {aspect_cls} overflow-hidden bg-od-surface-alt\">\

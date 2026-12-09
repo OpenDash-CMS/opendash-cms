@@ -20,7 +20,14 @@ pub(super) fn render_cart_badge_node(
         raw_label
     };
     let raw_href = str_prop(node, "href");
-    let href = prefix_url(state, if raw_href.starts_with('/') { raw_href } else { "/cart" });
+    let href = prefix_url(
+        state,
+        if raw_href.starts_with('/') {
+            raw_href
+        } else {
+            "/cart"
+        },
+    );
     let show_icon = bool_prop(node, "show_icon", true);
     let open_drawer = bool_prop(node, "open_drawer", true);
     let show_subtotal = bool_prop(node, "show_subtotal", false);
@@ -78,7 +85,11 @@ pub(super) fn render_mini_cart_node(
 ) -> String {
     let raw_heading = str_prop(node, "heading");
     let heading = if raw_heading.is_empty() {
-        if vi { "Giỏ hàng của bạn" } else { "Your Cart" }
+        if vi {
+            "Giỏ hàng của bạn"
+        } else {
+            "Your Cart"
+        }
     } else {
         raw_heading
     };
@@ -98,8 +109,14 @@ pub(super) fn render_mini_cart_node(
     let cart = context
         .and_then(|c| c.query_bridge.as_ref())
         .and_then(|qb| qb.load_commerce_cart_json());
-    let count = cart.as_ref().and_then(|c| c.get("item_count").and_then(Value::as_i64)).unwrap_or(0);
-    let total_minor = cart.as_ref().and_then(|c| c.get("total_minor").and_then(Value::as_i64)).unwrap_or(0);
+    let count = cart
+        .as_ref()
+        .and_then(|c| c.get("item_count").and_then(Value::as_i64))
+        .unwrap_or(0);
+    let total_minor = cart
+        .as_ref()
+        .and_then(|c| c.get("total_minor").and_then(Value::as_i64))
+        .unwrap_or(0);
     let cur = cart
         .as_ref()
         .and_then(|c| c.get("currency"))
@@ -108,13 +125,25 @@ pub(super) fn render_mini_cart_node(
     let total_fmt = format_money(total_minor, &cur);
 
     let mut items_html = String::new();
-    if let Some(arr) = cart.as_ref().and_then(|c| c.get("items").and_then(Value::as_array)) {
+    if let Some(arr) = cart
+        .as_ref()
+        .and_then(|c| c.get("items").and_then(Value::as_array))
+    {
         for item in arr {
             let vid = item.get("variant_id").and_then(Value::as_i64).unwrap_or(0);
-            let pt = item.get("product_title").and_then(Value::as_str).unwrap_or("");
-            let vt = item.get("variant_title").and_then(Value::as_str).unwrap_or("");
+            let pt = item
+                .get("product_title")
+                .and_then(Value::as_str)
+                .unwrap_or("");
+            let vt = item
+                .get("variant_title")
+                .and_then(Value::as_str)
+                .unwrap_or("");
             let qty = item.get("qty").and_then(Value::as_i64).unwrap_or(1);
-            let lm = item.get("line_total_minor").and_then(Value::as_i64).unwrap_or(0);
+            let lm = item
+                .get("line_total_minor")
+                .and_then(Value::as_i64)
+                .unwrap_or(0);
             let variant_suffix = if !vt.is_empty() && vt != "Default" {
                 format!(" ({})", escape_html(vt))
             } else {
@@ -139,7 +168,9 @@ pub(super) fn render_mini_cart_node(
         }
     }
     if items_html.is_empty() {
-        items_html.push_str(&format!("<li class=\"text-sm opacity-70 py-2\">{empty_lbl}</li>"));
+        items_html.push_str(&format!(
+            "<li class=\"text-sm opacity-70 py-2\">{empty_lbl}</li>"
+        ));
     }
 
     let cart_href = prefix_url(state, "/cart");
@@ -167,6 +198,8 @@ pub(super) fn render_mini_cart_node(
             escape_html(heading),
         )
     } else {
-        format!("<div class=\"od-mini-cart border border-od-border rounded-lg p-4 space-y-3\" data-od-mini-cart>{panel_body}</div>")
+        format!(
+            "<div class=\"od-mini-cart border border-od-border rounded-lg p-4 space-y-3\" data-od-mini-cart>{panel_body}</div>"
+        )
     }
 }

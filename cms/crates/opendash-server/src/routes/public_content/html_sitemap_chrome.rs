@@ -142,7 +142,8 @@ pub(super) async fn sitemap_document(
     } else {
         None
     };
-    let html = content_render::finalize_document_blocks_js(html, budget.render_budget.needs_blocks_js)?;
+    let html =
+        content_render::finalize_document_blocks_js(html, budget.render_budget.needs_blocks_js)?;
     Ok((
         content_render::finalize_document_commerce_shell(html, commerce_cfg.as_ref())?,
         has_form,
