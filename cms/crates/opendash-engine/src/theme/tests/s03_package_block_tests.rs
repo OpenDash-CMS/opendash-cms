@@ -52,7 +52,7 @@ fn v3_pattern_can_reference_a_block_from_same_theme() {
 }
 
 #[test]
-fn v3_rejects_unpaired_blocks_wrong_slug_and_isolates_plugin_csec_from_trusted_themes() {
+fn v3_rejects_unpaired_blocks_wrong_slug_and_validates_plugin_blocks_trusted() {
     let mut files = file_map();
     files.remove("blocks/banner/render.html");
     assert!(validate_theme_files(files).is_err());
@@ -84,20 +84,80 @@ fn v3_rejects_unpaired_blocks_wrong_slug_and_isolates_plugin_csec_from_trusted_t
     );
     assert!(validate_theme_files(bad_marker).is_err());
 
-    // Plugins MUST remain strictly isolated on csec and reject helper partials.
-    let plugin_unsafe = BTreeMap::from([
+    // Plugins use trusted template validation (allowing inline <style>/<script>/HTML)
+    // while still rejecting forbidden OD_* internal markers, unclosed </style> breakouts,
+    // invalid MiniJinja syntax, and helper partials.
+    let plugin_trusted = BTreeMap::from([
         (
             "blocks/banner/block.json".into(),
             block_schema("sample-plugin", "banner"),
         ),
         (
             "blocks/banner/render.html".into(),
-            b"<object>unsafe</object>".to_vec(),
+            b"<style>.banner{color:red}</style><div onclick=\"this.dataset.ok=1\">Hi</div>"
+                .to_vec(),
         ),
     ]);
     assert!(
         crate::theme::collect_package_blocks_with_options(
-            &plugin_unsafe,
+            &plugin_trusted,
+            "sample-plugin",
+            None,
+            crate::theme::PackageBlockOptions::for_plugin(),
+        )
+        .is_ok()
+    );
+    let plugin_bad_marker = BTreeMap::from([
+        (
+            "blocks/banner/block.json".into(),
+            block_schema("sample-plugin", "banner"),
+        ),
+        (
+            "blocks/banner/render.html".into(),
+            b"<div>OD_RICHTEXT_0123456789abcdef0123456789abcdef</div>".to_vec(),
+        ),
+    ]);
+    assert!(
+        crate::theme::collect_package_blocks_with_options(
+            &plugin_bad_marker,
+            "sample-plugin",
+            None,
+            crate::theme::PackageBlockOptions::for_plugin(),
+        )
+        .is_err()
+    );
+    let plugin_bad_style = BTreeMap::from([
+        (
+            "blocks/banner/block.json".into(),
+            block_schema("sample-plugin", "banner"),
+        ),
+        (
+            "blocks/banner/render.html".into(),
+            b"<style>.a{color:red}</style foo>".to_vec(),
+        ),
+    ]);
+    assert!(
+        crate::theme::collect_package_blocks_with_options(
+            &plugin_bad_style,
+            "sample-plugin",
+            None,
+            crate::theme::PackageBlockOptions::for_plugin(),
+        )
+        .is_err()
+    );
+    let plugin_bad_syntax = BTreeMap::from([
+        (
+            "blocks/banner/block.json".into(),
+            block_schema("sample-plugin", "banner"),
+        ),
+        (
+            "blocks/banner/render.html".into(),
+            b"{% if broken %}".to_vec(),
+        ),
+    ]);
+    assert!(
+        crate::theme::collect_package_blocks_with_options(
+            &plugin_bad_syntax,
             "sample-plugin",
             None,
             crate::theme::PackageBlockOptions::for_plugin(),

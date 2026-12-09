@@ -639,7 +639,7 @@ def _walk_fields_for_block_rules(
         key = item.get("key")
         ftype = item.get("type")
         if isinstance(key, str) and key in RESERVED_BLOCK_FIELD_KEYS:
-            errors.append(f"{rel}: field key '{key}' is reserved by OpenDash C-SEC")
+            errors.append(f"{rel}: field key '{key}' is reserved by OpenDash template engine")
         if is_loop_target:
             if ftype in DISALLOWED_LOOP_FIELD_TYPES or item.get("options_source") is not None:
                 errors.append(

@@ -288,7 +288,7 @@ fn block_template_cache_isolates_plugin_and_user_from_theme_trusted_loader() {
     let cache = BlockTemplateCache::new();
     let script_source = "<section onclick=\"{{ label }}\">demo</section>";
 
-    // Theme owner trusts dynamic handlers/JS, whereas Plugin & User stay fail-closed on csec.
+    // Theme and Plugin owners trust dynamic handlers/JS, whereas User stays fail-closed on untrusted validation.
     assert!(
         cache
             .get_or_validate_for_owner(
@@ -311,7 +311,7 @@ fn block_template_cache_isolates_plugin_and_user_from_theme_trusted_loader() {
                 false,
                 Some(&policy),
             )
-            .is_err()
+            .is_ok()
     );
     assert!(
         cache
