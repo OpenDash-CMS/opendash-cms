@@ -108,8 +108,7 @@ pub(super) fn render_mini_cart_node(
     };
     let dropdown = str_map_prop(&props, "display_mode") != "inline";
     let (surf_cls, has_bg) = box_surface_classes(&props, "none", "lg", false);
-    let (pad_cls, pad_fb, mar_cls, mar_fb) =
-        block_spacing_wrappers(state, &node.block_id, &props);
+    let (pad_cls, pad_fb, mar_cls, mar_fb) = block_spacing_wrappers(state, &node.block_id, &props);
     let (empty_lbl, total_lbl, cart_lbl, remove_lbl) = if vi {
         ("Giỏ hàng trống", "Tổng", "Giỏ hàng", "Xóa")
     } else {

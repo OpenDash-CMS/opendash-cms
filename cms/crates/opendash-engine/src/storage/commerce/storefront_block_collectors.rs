@@ -137,9 +137,7 @@ fn collect_recursive<'a>(blocks: &'a [BlockNode], out: &mut CollectedCommerceTar
                 };
                 out.grid_nodes.push((node.id.as_str(), q));
 
-                let tax_group = props
-                    .get("taxonomy_filter")
-                    .and_then(Value::as_object);
+                let tax_group = props.get("taxonomy_filter").and_then(Value::as_object);
                 let show_filter = tax_group
                     .and_then(|g| g.get("show_taxonomy_filter"))
                     .or_else(|| props.get("show_taxonomy_filter"))
@@ -194,7 +192,8 @@ fn collect_recursive<'a>(blocks: &'a [BlockNode], out: &mut CollectedCommerceTar
                     .and_then(Value::as_i64)
                     .unwrap_or(4)
                     .clamp(1, 12);
-                out.related_nodes.push((node.id.as_str(), explicit_pid, limit));
+                out.related_nodes
+                    .push((node.id.as_str(), explicit_pid, limit));
             }
             "core/product-reviews" => {
                 let source_mode = opt_trim_str(&props, "source_mode");

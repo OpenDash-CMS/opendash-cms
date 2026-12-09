@@ -1,6 +1,7 @@
 use serde_json::json;
 
 use super::*;
+use crate::block_schema::{normalize_legacy_block_props, normalize_legacy_block_props_for_schema};
 use crate::theme::ThemeManifest;
 
 #[test]
@@ -74,12 +75,18 @@ fn expands_scoped_and_flatten_directives_with_pick_omit_defaults_and_static_prun
     // Scoped group with custom label does NOT mark group key itself, but marks inner core fields
     assert!(!expanded.field_set_origins.contains_key("query"));
     assert_eq!(
-        expanded.field_set_origins.get("query.limit").map(String::as_str),
+        expanded
+            .field_set_origins
+            .get("query.limit")
+            .map(String::as_str),
         Some("core/product_query")
     );
     // Scoped group without custom label marks both group key and inner core fields
     assert_eq!(
-        expanded.field_set_origins.get("backup_query").map(String::as_str),
+        expanded
+            .field_set_origins
+            .get("backup_query")
+            .map(String::as_str),
         Some("core/product_query")
     );
 
@@ -191,7 +198,11 @@ fn enforces_safety_rejections_cycles_responsive_in_scoped_and_dead_pruned_fields
             .map(String::as_str),
         Some("core/section_header")
     );
-    assert!(!expanded.field_set_origins.contains_key("header.badge_color"));
+    assert!(
+        !expanded
+            .field_set_origins
+            .contains_key("header.badge_color")
+    );
 }
 
 #[test]

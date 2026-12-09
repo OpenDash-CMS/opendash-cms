@@ -149,10 +149,7 @@ impl TemplateQueryBridge {
         })
     }
 
-    pub fn with_current_entry_id(
-        mut self: Arc<Self>,
-        current_entry_id: Option<i64>,
-    ) -> Arc<Self> {
+    pub fn with_current_entry_id(mut self: Arc<Self>, current_entry_id: Option<i64>) -> Arc<Self> {
         if let Some(inner) = Arc::get_mut(&mut self) {
             inner.current_entry_id = current_entry_id;
             return self;

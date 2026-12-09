@@ -58,7 +58,12 @@ impl TemplateQueryBridge {
             }
         };
 
-        let include_ids_val = kw_include_ids.or_else(|| map_val(pos_map, "include_ids"));
+        let allow_map_include_ids = manual_mode || query_mode.is_none();
+        let include_ids_val = kw_include_ids.or_else(|| {
+            allow_map_include_ids
+                .then(|| map_val(pos_map, "include_ids"))
+                .flatten()
+        });
         let mut include_ids =
             extract_hydrated_id_list(include_ids_val.as_ref(), "include_ids", "od_products")?;
         if manual_mode && include_ids.is_none() {
@@ -102,7 +107,11 @@ impl TemplateQueryBridge {
         }
 
         let in_stock = kw_in_stock
-            .or_else(|| (!manual_mode).then(|| map_bool(pos_map, "in_stock")).flatten())
+            .or_else(|| {
+                (!manual_mode)
+                    .then(|| map_bool(pos_map, "in_stock"))
+                    .flatten()
+            })
             .or_else(|| {
                 kw_in_stock_only
                     .or_else(|| {
@@ -114,7 +123,11 @@ impl TemplateQueryBridge {
             });
 
         let on_sale = kw_on_sale
-            .or_else(|| (!manual_mode).then(|| map_bool(pos_map, "on_sale")).flatten())
+            .or_else(|| {
+                (!manual_mode)
+                    .then(|| map_bool(pos_map, "on_sale"))
+                    .flatten()
+            })
             .or_else(|| {
                 kw_on_sale_only
                     .or_else(|| {
@@ -127,17 +140,32 @@ impl TemplateQueryBridge {
 
         let query = ProductCatalogQuery {
             locale: Some(self.locale.clone()),
-            category: kw_category
-                .or_else(|| (!manual_mode).then(|| map_opt_str(pos_map, "category")).flatten()),
-            tag: kw_tag
-                .or_else(|| (!manual_mode).then(|| map_opt_str(pos_map, "tag")).flatten()),
+            category: kw_category.or_else(|| {
+                (!manual_mode)
+                    .then(|| map_opt_str(pos_map, "category"))
+                    .flatten()
+            }),
+            tag: kw_tag.or_else(|| {
+                (!manual_mode)
+                    .then(|| map_opt_str(pos_map, "tag"))
+                    .flatten()
+            }),
             q: kw_q.or_else(|| (!manual_mode).then(|| map_opt_str(pos_map, "q")).flatten()),
-            min_price: kw_min_price
-                .or_else(|| (!manual_mode).then(|| map_i64(pos_map, "min_price")).flatten()),
-            max_price: kw_max_price
-                .or_else(|| (!manual_mode).then(|| map_i64(pos_map, "max_price")).flatten()),
-            sort: kw_sort
-                .or_else(|| (!manual_mode).then(|| map_opt_str(pos_map, "sort")).flatten()),
+            min_price: kw_min_price.or_else(|| {
+                (!manual_mode)
+                    .then(|| map_i64(pos_map, "min_price"))
+                    .flatten()
+            }),
+            max_price: kw_max_price.or_else(|| {
+                (!manual_mode)
+                    .then(|| map_i64(pos_map, "max_price"))
+                    .flatten()
+            }),
+            sort: kw_sort.or_else(|| {
+                (!manual_mode)
+                    .then(|| map_opt_str(pos_map, "sort"))
+                    .flatten()
+            }),
             in_stock,
             page: kw_page.or_else(|| map_i64(pos_map, "page")),
             limit: if manual_mode {
@@ -151,7 +179,8 @@ impl TemplateQueryBridge {
             tag_ids,
             exclude_ids,
             on_sale,
-            offset: kw_offset.or_else(|| (!manual_mode).then(|| map_i64(pos_map, "offset")).flatten()),
+            offset: kw_offset
+                .or_else(|| (!manual_mode).then(|| map_i64(pos_map, "offset")).flatten()),
         };
         let current_tag = exclude_current.then_some(self.current_entry_id).flatten();
         let cache_key = format!(

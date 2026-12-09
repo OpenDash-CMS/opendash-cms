@@ -5,6 +5,7 @@ use crate::{
     id::valid_snake_key,
 };
 
+use super::super::RESERVED_BLOCK_FIELD_KEYS;
 use super::{
     BlockFieldSetDecl, MAX_EXPANDED_SPECS_PER_SET, MAX_FIELD_SET_DEPTH, MAX_THEME_FIELD_SETS,
     RESERVED_FIELD_SET_PREFIX, RawBlockFieldEntry, ResolvedFieldSet, ResolvedFieldSetMap,
@@ -13,7 +14,6 @@ use super::{
         parse_field_set_ref, record_nested_origins, resolve_set_lookup, validate_author_field_key,
     },
 };
-use super::super::RESERVED_BLOCK_FIELD_KEYS;
 
 fn join_origin_path(prefix: &str, seg: &str) -> String {
     if prefix.is_empty() {
@@ -69,7 +69,10 @@ fn dfs_resolve_theme_set<'a>(
             if !deps_map.contains_key(dep.as_str()) {
                 return Err("Referenced theme field set does not exist in block_field_sets.");
             }
-            let next_key = deps_map.get_key_value(dep.as_str()).map(|(k, _)| k.as_str()).unwrap_or(dep);
+            let next_key = deps_map
+                .get_key_value(dep.as_str())
+                .map(|(k, _)| k.as_str())
+                .unwrap_or(dep);
             dfs_resolve_theme_set(
                 next_key,
                 theme_id,

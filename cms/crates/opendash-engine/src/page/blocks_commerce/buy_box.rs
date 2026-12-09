@@ -5,7 +5,9 @@ use super::super::blocks_layout_surface::{
     block_spacing_wrappers, box_surface_classes, wrap_margin_if_needed,
 };
 use super::super::{BuilderTemplateContext, escape_html};
-use super::{bool_map_prop, commerce_props, resolve_target_product, safe_script_json, str_map_prop};
+use super::{
+    bool_map_prop, commerce_props, resolve_target_product, safe_script_json, str_map_prop,
+};
 use crate::storage::{builder::BuilderRenderContext, commerce::ProductView};
 
 pub(super) struct BuyBoxOptions<'a> {
@@ -252,8 +254,7 @@ pub(super) fn render_product_buy_box_node(
         raw_buy_now
     };
     let (mut extra_cls, has_bg) = box_surface_classes(&props, "none", "lg", false);
-    let (pad_cls, pad_fb, mar_cls, mar_fb) =
-        block_spacing_wrappers(state, &node.block_id, &props);
+    let (pad_cls, pad_fb, mar_cls, mar_fb) = block_spacing_wrappers(state, &node.block_id, &props);
     extra_cls.extend(pad_cls);
     match resolve_target_product(state, node, context) {
         Some(pv) => wrap_margin_if_needed(

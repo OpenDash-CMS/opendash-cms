@@ -191,8 +191,11 @@ fn media_frame_fields() -> Vec<FieldSpec> {
     ];
     aspect_ratio.default = Some(json!("auto"));
 
-    let mut object_fit =
-        FieldSpec::new(FieldType::RadioButtons, "object_fit", mark_msgid("Image Fit"));
+    let mut object_fit = FieldSpec::new(
+        FieldType::RadioButtons,
+        "object_fit",
+        mark_msgid("Image Fit"),
+    );
     object_fit.options = vec![
         opt("cover", mark_msgid("Cover")),
         opt("contain", mark_msgid("Contain")),
@@ -249,8 +252,11 @@ fn product_card_display_fields() -> Vec<FieldSpec> {
     );
     show_quick_add.default = Some(json!(true));
 
-    let mut card_surface =
-        FieldSpec::new(FieldType::Select, "card_surface", mark_msgid("Card Surface"));
+    let mut card_surface = FieldSpec::new(
+        FieldType::Select,
+        "card_surface",
+        mark_msgid("Card Surface"),
+    );
     card_surface.options = vec![
         opt("flat", mark_msgid("Flat")),
         opt("bordered", mark_msgid("Bordered")),
@@ -292,8 +298,11 @@ fn entry_card_display_fields() -> Vec<FieldSpec> {
     aspect_ratio.default = Some(json!("16_9"));
     aspect_ratio.conditions = Some(cond("show_image", ConditionOp::Eq, json!(true)));
 
-    let mut show_taxonomy =
-        FieldSpec::new(FieldType::Boolean, "show_taxonomy", mark_msgid("Show Terms"));
+    let mut show_taxonomy = FieldSpec::new(
+        FieldType::Boolean,
+        "show_taxonomy",
+        mark_msgid("Show Terms"),
+    );
     show_taxonomy.default = Some(json!(true));
 
     let mut show_date = FieldSpec::new(
@@ -424,11 +433,8 @@ fn pagination_controls_fields() -> Vec<FieldSpec> {
     ];
     pagination_mode.default = Some(json!("numbers"));
 
-    let mut prev_label = FieldSpec::new(
-        FieldType::Text,
-        "prev_label",
-        mark_msgid("Previous Label"),
-    );
+    let mut prev_label =
+        FieldSpec::new(FieldType::Text, "prev_label", mark_msgid("Previous Label"));
     prev_label.max_chars = Some(48);
     prev_label.conditions = Some(not_none.clone());
 
@@ -446,8 +452,7 @@ fn pagination_controls_fields() -> Vec<FieldSpec> {
     align.responsive = true;
     align.conditions = Some(not_none.clone());
 
-    let mut appearance =
-        FieldSpec::new(FieldType::Select, "appearance", mark_msgid("Appearance"));
+    let mut appearance = FieldSpec::new(FieldType::Select, "appearance", mark_msgid("Appearance"));
     appearance.options = vec![
         opt("outlined", mark_msgid("Outlined")),
         opt("plain", mark_msgid("Plain")),

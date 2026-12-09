@@ -238,6 +238,11 @@ def run_suite(binary: pathlib.Path) -> dict:
 
                 # 1. Studio Inspector in Vietnamese: Field Set accordions, core/list loop-item prune, slider, custom block fallback.
                 page.goto(f"{base}/admin/#/studio/entry/page/{seeded['page_id']}", wait_until="networkidle")
+                sec_btn = page.locator('button[role="treeitem"][data-node-id="w1-sec"]')
+                expect(sec_btn).to_be_visible()
+                expand_sec = sec_btn.locator("..").locator('button[aria-expanded="false"]').first
+                if expand_sec.count() > 0:
+                    expand_sec.click()
                 expect(page.locator('button[role="treeitem"][data-node-id="w1-list"]')).to_be_visible()
 
                 page.locator('button[role="treeitem"][data-node-id="w1-list"]').dblclick()
@@ -248,6 +253,9 @@ def run_suite(binary: pathlib.Path) -> dict:
                 expect(page.get_by_text("Khoảng cách", exact=True)).to_be_visible()
 
                 page.get_by_test_id("studio-list-loop-toggle").click()
+                expect(page.get_by_role("button", name="Danh sách /", exact=True)).to_be_visible()
+                page.get_by_role("button", name="Danh sách /", exact=True).click()
+                page.get_by_role("tab").nth(1).click()
                 expect(page.get_by_text("Hiển thị thẻ bài viết", exact=True)).to_have_count(0)
                 expect(page.get_by_text("Khoảng cách", exact=True)).to_be_visible()
                 checks["studio_list_entry_card_display_pruned_vi"] = "PASS"
@@ -261,7 +269,7 @@ def run_suite(binary: pathlib.Path) -> dict:
                 page.locator('select:has(option[value="slider"])').select_option("slider")
                 expect(page.get_by_text("Điều khiển trình trượt", exact=True)).to_be_visible()
                 with page.expect_response(lambda r: r.request.method == "PUT" and "/builder" in r.url and r.status == 200):
-                    page.keyboard.press("Control+s")
+                    page.get_by_role("button", name="Lưu bản nháp", exact=True).click()
                 checks["studio_product_list_slider_vi"] = "PASS"
 
                 page.get_by_test_id("studio-inline-back-btn").click()
@@ -314,7 +322,7 @@ def run_suite(binary: pathlib.Path) -> dict:
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--binary", type=pathlib.Path, default=resolve_default_binary())
-    print(json.dumps(run_suite(parser.parse_args()), indent=2))
+    print(json.dumps(run_suite(parser.parse_args().binary), indent=2))
     return 0
 
 

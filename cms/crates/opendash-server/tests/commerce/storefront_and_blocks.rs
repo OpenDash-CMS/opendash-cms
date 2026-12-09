@@ -130,7 +130,7 @@ async fn storefront_routes_jsonld_vietqr_cache_discipline_and_studio_blocks() {
                 { "id": "pg-1", "block_id": "core/product-grid", "props": { "title": "Featured Goods", "columns": "3", "limit": 6 } },
                 { "id": "gal-1", "block_id": "core/product-gallery", "props": { "product_id": eid, "show_thumbnails": true } },
                 { "id": "buy-1", "block_id": "core/product-buy-box", "props": { "product_id": eid, "button_label": "Buy Mug", "show_sku": true, "show_stock": true } },
-                { "id": "buy-spec", "block_id": "core/product-buy-box", "props": { "product_target": { "source_mode": "specific", "product_id": { "id": eid } }, "button_label": "Specific Buy", "show_sku": false, "show_stock": false } }
+                { "id": "buy-spec", "block_id": "core/product-buy-box", "props": { "source_mode": "specific", "product_id": eid, "surface": "bordered", "button_label": "Specific Buy", "show_sku": false, "show_stock": false } }
             ]
         }]
     });

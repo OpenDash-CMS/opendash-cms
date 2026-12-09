@@ -48,8 +48,7 @@ fn complete_blocks_from_map(
             }
         }
     }
-    let extra_sets =
-        crate::theme::parse_theme_manifest_field_sets_from_sim(files, Some(owner_id))?;
+    let extra_sets = crate::theme::parse_theme_manifest_field_sets_from_sim(files, Some(owner_id))?;
     crate::theme::collect_package_blocks_detailed_with_sets(
         &subset,
         owner_id,

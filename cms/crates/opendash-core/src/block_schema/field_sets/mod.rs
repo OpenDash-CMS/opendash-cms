@@ -68,10 +68,8 @@ impl<'de> Deserialize<'de> for RawBlockFieldEntry {
             return Ok(Self::Directive(dir));
         }
         let children = match obj.remove("fields") {
-            Some(raw_children) => {
-                serde_json::from_value::<Vec<RawBlockFieldEntry>>(raw_children)
-                    .map_err(serde::de::Error::custom)?
-            }
+            Some(raw_children) => serde_json::from_value::<Vec<RawBlockFieldEntry>>(raw_children)
+                .map_err(serde::de::Error::custom)?,
             None => Vec::new(),
         };
         let spec: FieldSpec =

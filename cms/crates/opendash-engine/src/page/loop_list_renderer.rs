@@ -61,7 +61,10 @@ fn empty_state_options(props: &BTreeMap<String, Value>, l10n: &CoreL10n) -> (boo
         .and_then(Value::as_str)
         .map(str::trim)
         .filter(|s| !s.is_empty());
-    (hide, custom_msg.unwrap_or(l10n.empty_content.as_ref()).to_owned())
+    (
+        hide,
+        custom_msg.unwrap_or(l10n.empty_content.as_ref()).to_owned(),
+    )
 }
 
 fn clamp_lines_class(raw: &str) -> Option<&'static str> {
@@ -195,9 +198,16 @@ fn render_default_card(
     is_preview: bool,
     l10n: &CoreL10n,
 ) -> String {
-    let mut card = String::from("<li class=\"rounded-xl border border-od-border bg-od-surface p-4\">");
-    if cfg.show_image && let Some(url) = item.cover_url {
-        let cover = if is_preview { url.replacen("/media/", "/api/admin/media/", 1) } else { url.to_owned() };
+    let mut card =
+        String::from("<li class=\"rounded-xl border border-od-border bg-od-surface p-4\">");
+    if cfg.show_image
+        && let Some(url) = item.cover_url
+    {
+        let cover = if is_preview {
+            url.replacen("/media/", "/api/admin/media/", 1)
+        } else {
+            url.to_owned()
+        };
         card.push_str(&format!(
             "<img src=\"{}\" alt=\"{}\" loading=\"lazy\" class=\"w-full {} object-cover rounded-lg mb-3\">",
             escape_html(&cover), escape_html(item.title), cfg.aspect_cls,
@@ -207,7 +217,11 @@ fn render_default_card(
         card.push_str("<div class=\"flex flex-wrap gap-1.5 mb-2 text-xs text-od-muted\">");
         for (name, turl) in &item.terms {
             if let Some(u) = turl {
-                card.push_str(&format!("<a class=\"hover:underline\" href=\"{}\">{}</a>", escape_html(u), escape_html(name)));
+                card.push_str(&format!(
+                    "<a class=\"hover:underline\" href=\"{}\">{}</a>",
+                    escape_html(u),
+                    escape_html(name)
+                ));
             } else {
                 card.push_str(&format!("<span>{}</span>", escape_html(name)));
             }
@@ -217,29 +231,54 @@ fn render_default_card(
     if let Some(path) = item.url {
         card.push_str(&format!(
             "<a class=\"font-semibold text-od-text hover:text-od-primary\" href=\"{}\">{}</a>",
-            escape_html(path), escape_html(item.title),
+            escape_html(path),
+            escape_html(item.title),
         ));
     } else {
-        card.push_str(&format!("<span class=\"font-semibold text-od-text\">{}</span>", escape_html(item.title)));
+        card.push_str(&format!(
+            "<span class=\"font-semibold text-od-text\">{}</span>",
+            escape_html(item.title)
+        ));
     }
     let mut meta_parts = Vec::new();
-    if cfg.show_date && let Some(dt) = item.published_at {
+    if cfg.show_date
+        && let Some(dt) = item.published_at
+    {
         meta_parts.push(format!("<time>{}</time>", escape_html(dt)));
     }
-    if cfg.show_author && let Some(author) = item.author_name {
+    if cfg.show_author
+        && let Some(author) = item.author_name
+    {
         meta_parts.push(format!("<span>{}</span>", escape_html(author)));
     }
     if cfg.show_reading_time && item.reading_time_minutes > 0 {
-        meta_parts.push(format!("<span>{} {}</span>", item.reading_time_minutes, escape_html(l10n.reading_time_suffix.as_ref())));
+        meta_parts.push(format!(
+            "<span>{} {}</span>",
+            item.reading_time_minutes,
+            escape_html(l10n.reading_time_suffix.as_ref())
+        ));
     }
     if !meta_parts.is_empty() {
-        card.push_str(&format!("<div class=\"flex flex-wrap gap-2 text-xs text-od-muted mt-1\">{}</div>", meta_parts.join(" · ")));
+        card.push_str(&format!(
+            "<div class=\"flex flex-wrap gap-2 text-xs text-od-muted mt-1\">{}</div>",
+            meta_parts.join(" · ")
+        ));
     }
-    if cfg.show_excerpt && let Some(ex) = item.excerpt.map(str::trim).filter(|s| !s.is_empty()) {
-        let clamp = cfg.excerpt_lines.map(|c| format!(" {c}")).unwrap_or_default();
-        card.push_str(&format!("<p class=\"text-sm text-od-muted mt-2{clamp}\">{}</p>", escape_html(ex)));
+    if cfg.show_excerpt
+        && let Some(ex) = item.excerpt.map(str::trim).filter(|s| !s.is_empty())
+    {
+        let clamp = cfg
+            .excerpt_lines
+            .map(|c| format!(" {c}"))
+            .unwrap_or_default();
+        card.push_str(&format!(
+            "<p class=\"text-sm text-od-muted mt-2{clamp}\">{}</p>",
+            escape_html(ex)
+        ));
     }
-    if !cfg.readmore.is_empty() && let Some(path) = item.url {
+    if !cfg.readmore.is_empty()
+        && let Some(path) = item.url
+    {
         card.push_str(&format!(
             "<a class=\"inline-block text-sm font-medium text-od-primary mt-2 hover:underline\" href=\"{}\">{}</a>",
             escape_html(path), escape_html(cfg.readmore),
@@ -266,35 +305,67 @@ struct ListShellEnv<'a> {
     l10n: &'a CoreL10n,
 }
 
-fn wrap_list_body(state: &BuilderRenderContext, env: &ListShellEnv<'_>, body_html: String) -> Option<String> {
+fn wrap_list_body(
+    state: &BuilderRenderContext,
+    env: &ListShellEnv<'_>,
+    body_html: String,
+) -> Option<String> {
     let (hide_if_empty, empty_msg) = empty_state_options(env.props, env.l10n);
     if !env.out_of_range && env.is_empty && hide_if_empty {
         return env.is_preview.then(|| {
             "<div class=\"od-tpl-placeholder rounded border border-dashed border-od-border px-3 py-2 text-xs text-od-muted\">List (Empty)</div>".to_owned()
         });
     }
-    let (pad_tw, pad_fb, mar_tw, mar_fb) = block_spacing_wrappers(state, &env.node.block_id, env.props);
+    let (pad_tw, pad_fb, mar_tw, mar_fb) =
+        block_spacing_wrappers(state, &env.node.block_id, env.props);
     let mut root_cls = vec!["builder-list".to_owned()];
-    if let Some(c) = env.extra_cls { root_cls.push(c.to_owned()); }
+    if let Some(c) = env.extra_cls {
+        root_cls.push(c.to_owned());
+    }
     root_cls.push("space-y-4".to_owned());
     root_cls.extend(pad_tw);
-    let pad_attr = if pad_fb { " data-od-spacing=\"padding\"" } else { "" };
-    let data_type = env.type_attr.map(|tk| format!(" data-list-type=\"{}\"", escape_html(tk))).unwrap_or_default();
+    let pad_attr = if pad_fb {
+        " data-od-spacing=\"padding\""
+    } else {
+        ""
+    };
+    let data_type = env
+        .type_attr
+        .map(|tk| format!(" data-list-type=\"{}\"", escape_html(tk)))
+        .unwrap_or_default();
     let filter_html = render_list_filter_bar(env.props, env.filter_bar, env.context, env.l10n);
-    let mut out = format!("<div class=\"{}\"{data_type}{pad_attr}>{filter_html}", root_cls.join(" "));
+    let mut out = format!(
+        "<div class=\"{}\"{data_type}{pad_attr}>{filter_html}",
+        root_cls.join(" ")
+    );
     if env.out_of_range {
         out.push_str(&format!(
             "<p>{}</p><a class=\"builder-list-first\" href=\"{}\">{}</a>",
             escape_html(env.l10n.page_empty.as_ref()),
-            escape_html(&list_page_href(env.list_base_path, env.lists, &env.node.id, 1)),
+            escape_html(&list_page_href(
+                env.list_base_path,
+                env.lists,
+                &env.node.id,
+                1
+            )),
             escape_html(env.l10n.back_to_first_page.as_ref()),
         ));
     } else if env.is_empty {
-        out.push_str(&format!("<p class=\"builder-list-empty\">{}</p>", escape_html(&empty_msg)));
+        out.push_str(&format!(
+            "<p class=\"builder-list-empty\">{}</p>",
+            escape_html(&empty_msg)
+        ));
     } else {
         out.push_str(&body_html);
         out.push_str(&render_list_pagination(
-            env.props, env.lists, &env.node.id, env.list_base_path, env.page, env.has_next, env.is_preview, env.l10n,
+            env.props,
+            env.lists,
+            &env.node.id,
+            env.list_base_path,
+            env.page,
+            env.has_next,
+            env.is_preview,
+            env.l10n,
         ));
     }
     out.push_str("</div>");
@@ -305,12 +376,20 @@ fn entry_to_card_item(e: &EntryView) -> DefaultCardItem<'_> {
     DefaultCardItem {
         title: &e.title,
         url: e.url.as_deref(),
-        cover_url: e.cover.as_ref().map(|m| m.url.as_str()).or(e.cover_url.as_deref()),
+        cover_url: e
+            .cover
+            .as_ref()
+            .map(|m| m.url.as_str())
+            .or(e.cover_url.as_deref()),
         published_at: e.published_at.as_deref(),
         author_name: e.author.as_ref().map(|a| a.username.as_str()),
         reading_time_minutes: e.reading_time_minutes,
         excerpt: Some(&e.excerpt),
-        terms: e.all_terms.iter().map(|t| (t.name.as_str(), t.url.as_deref())).collect(),
+        terms: e
+            .all_terms
+            .iter()
+            .map(|t| (t.name.as_str(), t.url.as_deref()))
+            .collect(),
     }
 }
 
@@ -323,7 +402,11 @@ fn summary_to_card_item(s: &ListItem) -> DefaultCardItem<'_> {
         author_name: None,
         reading_time_minutes: 0,
         excerpt: s.excerpt.as_deref(),
-        terms: s.terms.iter().map(|t| (t.name.as_str(), t.url.as_deref())).collect(),
+        terms: s
+            .terms
+            .iter()
+            .map(|t| (t.name.as_str(), t.url.as_deref()))
+            .collect(),
     }
 }
 
@@ -343,14 +426,31 @@ pub(super) fn render_list_default(
     let type_key = str_prop(&props, "type_key", "post");
     match lists.get(&node.id) {
         Some(ResolvedList::MissingConfig) => {
-            diagnostics.push(BuilderDiagnostic::basic(node.id.clone(), "list_config_unavailable"));
-            Some(format!("<p class=\"builder-list-empty\">{}</p>", l10n.list_unavailable))
+            diagnostics.push(BuilderDiagnostic::basic(
+                node.id.clone(),
+                "list_config_unavailable",
+            ));
+            Some(format!(
+                "<p class=\"builder-list-empty\">{}</p>",
+                l10n.list_unavailable
+            ))
         }
-        Some(ResolvedList::Page { items, page, has_next, out_of_range, hydrated_entries, filter_bar, .. }) => {
-            let is_empty = hydrated_entries.as_deref().map_or(items.is_empty(), |e| e.is_empty());
+        Some(ResolvedList::Page {
+            items,
+            page,
+            has_next,
+            out_of_range,
+            hydrated_entries,
+            filter_bar,
+            ..
+        }) => {
+            let is_empty = hydrated_entries
+                .as_deref()
+                .map_or(items.is_empty(), |e| e.is_empty());
             let body_html = if !*out_of_range && !is_empty {
                 let (_, d_layout, _, _) = responsive_str_cascade(&props, "layout", "grid");
-                let (gap_cls, gap_style) = gap_classes_and_fallback_with_var(&props, "gap", 16, "--od-grid-gap");
+                let (gap_cls, gap_style) =
+                    gap_classes_and_fallback_with_var(&props, "gap", 16, "--od-grid-gap");
                 let mut list_cls = if d_layout == "list" {
                     vec!["flex".to_owned(), "flex-col".to_owned()]
                 } else {
@@ -362,11 +462,21 @@ pub(super) fn render_list_default(
                 let mut cards = format!("<ul class=\"{}\"{gap_style}>", list_cls.join(" "));
                 if let Some(entries) = hydrated_entries.as_deref() {
                     for e in entries {
-                        cards.push_str(&render_default_card(entry_to_card_item(e), &cfg, is_preview, &l10n));
+                        cards.push_str(&render_default_card(
+                            entry_to_card_item(e),
+                            &cfg,
+                            is_preview,
+                            &l10n,
+                        ));
                     }
                 } else {
                     for s in items {
-                        cards.push_str(&render_default_card(summary_to_card_item(s), &cfg, is_preview, &l10n));
+                        cards.push_str(&render_default_card(
+                            summary_to_card_item(s),
+                            &cfg,
+                            is_preview,
+                            &l10n,
+                        ));
                     }
                 }
                 cards.push_str("</ul>");
@@ -375,14 +485,28 @@ pub(super) fn render_list_default(
                 String::new()
             };
             let env = ListShellEnv {
-                node, props: &props, extra_cls: None, type_attr: Some(type_key),
-                filter_bar: filter_bar.as_ref(), out_of_range: *out_of_range, is_empty,
-                lists, list_base_path, page: *page, has_next: *has_next, is_preview, context, l10n: &l10n,
+                node,
+                props: &props,
+                extra_cls: None,
+                type_attr: Some(type_key),
+                filter_bar: filter_bar.as_ref(),
+                out_of_range: *out_of_range,
+                is_empty,
+                lists,
+                list_base_path,
+                page: *page,
+                has_next: *has_next,
+                is_preview,
+                context,
+                l10n: &l10n,
             };
             wrap_list_body(state, &env, body_html)
         }
         None => {
-            diagnostics.push(BuilderDiagnostic::basic(node.id.clone(), "list_unavailable"));
+            diagnostics.push(BuilderDiagnostic::basic(
+                node.id.clone(),
+                "list_unavailable",
+            ));
             None
         }
     }
@@ -405,30 +529,70 @@ pub(super) fn render_list_loop(
 ) -> ApiResult<Option<String>> {
     let l10n = core_l10n(&budget.locale);
     let props = normalized_block_props(state, node);
-    let Some(ResolvedList::Page { page, has_next, out_of_range, hydrated_entries, entry_schema, filter_bar, .. }) = lists.get(&node.id) else {
-        diagnostics.push(BuilderDiagnostic::basic(node.id.clone(), "list_unavailable"));
-        return Ok(Some(format!("<p class=\"builder-list-empty\">{}</p>", escape_html(l10n.list_unavailable.as_ref()))));
+    let Some(ResolvedList::Page {
+        page,
+        has_next,
+        out_of_range,
+        hydrated_entries,
+        entry_schema,
+        filter_bar,
+        ..
+    }) = lists.get(&node.id)
+    else {
+        diagnostics.push(BuilderDiagnostic::basic(
+            node.id.clone(),
+            "list_unavailable",
+        ));
+        return Ok(Some(format!(
+            "<p class=\"builder-list-empty\">{}</p>",
+            escape_html(l10n.list_unavailable.as_ref())
+        )));
     };
     let entries = hydrated_entries.as_deref().unwrap_or(&[]);
     let body_html = if !*out_of_range && !entries.is_empty() {
         let cards = super::loop_engine::render_loop_item_iterations(
-            loop_item, entries, entry_schema.as_ref(), state, scope, is_preview, allow_editable, cache, budget, context, diagnostics,
+            loop_item,
+            entries,
+            entry_schema.as_ref(),
+            state,
+            scope,
+            is_preview,
+            allow_editable,
+            cache,
+            budget,
+            context,
+            diagnostics,
         )?;
         let mut grid_cls = if str_prop(&props, "layout", "grid") == "list" {
             vec!["flex".to_owned(), "flex-col".to_owned()]
         } else {
             grid_cols_classes(&props, 3, 6)
         };
-        let (gap_cls, gap_style) = gap_classes_and_fallback_with_var(&props, "gap", 16, "--od-grid-gap");
+        let (gap_cls, gap_style) =
+            gap_classes_and_fallback_with_var(&props, "gap", 16, "--od-grid-gap");
         grid_cls.extend(gap_cls);
-        format!("<div class=\"{}\"{gap_style}>{cards}</div>", grid_cls.join(" "))
+        format!(
+            "<div class=\"{}\"{gap_style}>{cards}</div>",
+            grid_cls.join(" ")
+        )
     } else {
         String::new()
     };
     let env = ListShellEnv {
-        node, props: &props, extra_cls: Some("builder-list-loop"), type_attr: None,
-        filter_bar: filter_bar.as_ref(), out_of_range: *out_of_range, is_empty: entries.is_empty(),
-        lists, list_base_path, page: *page, has_next: *has_next, is_preview, context, l10n: &l10n,
+        node,
+        props: &props,
+        extra_cls: Some("builder-list-loop"),
+        type_attr: None,
+        filter_bar: filter_bar.as_ref(),
+        out_of_range: *out_of_range,
+        is_empty: entries.is_empty(),
+        lists,
+        list_base_path,
+        page: *page,
+        has_next: *has_next,
+        is_preview,
+        context,
+        l10n: &l10n,
     };
     Ok(wrap_list_body(state, &env, body_html))
 }

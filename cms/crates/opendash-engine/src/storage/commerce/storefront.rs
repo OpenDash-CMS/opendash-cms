@@ -10,13 +10,13 @@ use super::media_url_for_id;
 pub use super::storefront_enrich::{
     ProductOptionView, ProductTermChip, format_decimal_price, format_price_range,
 };
-pub use super::storefront_filters::ProductCatalogQuery;
 use super::storefront_enrich::{
     compute_discount_percent, enrich_product_summaries_in_conn,
     enrich_product_view_reviews_in_conn, first_media_from_gallery_or_values,
     load_product_terms_in_conn, map_product_summary_row, plain_excerpt_from_values,
     resolve_product_urls_in_conn,
 };
+pub use super::storefront_filters::ProductCatalogQuery;
 use super::storefront_filters::{
     prepare_product_filters, product_order_clause, push_product_where,
 };

@@ -63,7 +63,13 @@ pub(super) fn serialize_theme_stored_blocks(
     let stored: std::collections::BTreeMap<_, _> = blocks
         .into_iter()
         .map(|b| {
-            let key = b.schema.id.rsplit('/').next().unwrap_or(&b.schema.id).to_owned();
+            let key = b
+                .schema
+                .id
+                .rsplit('/')
+                .next()
+                .unwrap_or(&b.schema.id)
+                .to_owned();
             let sb = crate::storage::plugin::StoredBlock {
                 schema: b.schema,
                 template: b.template,
@@ -87,13 +93,23 @@ pub(super) fn serialize_plugin_stored_blocks(
             None,
             crate::theme::PackageBlockOptions::for_plugin(),
         )
-        .map(|items| items.into_iter().map(|b| (b.schema.id, b.field_set_origins)).collect())
+        .map(|items| {
+            items
+                .into_iter()
+                .map(|b| (b.schema.id, b.field_set_origins))
+                .collect()
+        })
         .unwrap_or_default();
     let stored: std::collections::BTreeMap<_, _> = pkg
         .blocks
         .iter()
         .map(|(schema, template)| {
-            let key = schema.id.rsplit('/').next().unwrap_or(&schema.id).to_owned();
+            let key = schema
+                .id
+                .rsplit('/')
+                .next()
+                .unwrap_or(&schema.id)
+                .to_owned();
             let sb = crate::storage::plugin::StoredBlock {
                 schema: schema.clone(),
                 template: template.clone(),

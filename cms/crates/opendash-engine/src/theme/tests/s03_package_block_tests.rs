@@ -326,7 +326,8 @@ fn v3_expands_theme_block_field_sets_detects_cycles_and_records_origins() {
         ),
         ("blocks/banner/render.html".into(), b"<section><p>{{ query.limit }}</p></section>".to_vec()),
     ]);
-    let pkg = validate_theme_files(files.clone()).expect("theme with block_field_sets must validate");
+    let pkg =
+        validate_theme_files(files.clone()).expect("theme with block_field_sets must validate");
     let sets = crate::theme::resolve_theme_field_sets_for_manifest(&pkg.manifest).unwrap();
     let origins = crate::theme::collect_package_blocks_with_origins(
         &pkg.files,
@@ -337,9 +338,25 @@ fn v3_expands_theme_block_field_sets_detects_cycles_and_records_origins() {
     )
     .unwrap();
     assert_eq!(origins.len(), 1);
-    assert_eq!(origins[0].field_set_origins.get("query.limit").map(String::as_str), Some("core/product_query"));
-    assert_eq!(origins[0].field_set_origins.get("padding").map(String::as_str), Some("core/box_spacing"));
-    assert!(!origins[0].field_set_origins.contains_key("query.show_badge"));
+    assert_eq!(
+        origins[0]
+            .field_set_origins
+            .get("query.limit")
+            .map(String::as_str),
+        Some("core/product_query")
+    );
+    assert_eq!(
+        origins[0]
+            .field_set_origins
+            .get("padding")
+            .map(String::as_str),
+        Some("core/box_spacing")
+    );
+    assert!(
+        !origins[0]
+            .field_set_origins
+            .contains_key("query.show_badge")
+    );
 
     files.insert(
         "theme.json".into(),

@@ -28,7 +28,11 @@ pub(super) fn rule(field: &'static str, op: ConditionOp, val: serde_json::Value)
     }
 }
 
-pub(super) fn cond(field: &'static str, op: ConditionOp, val: serde_json::Value) -> ConditionGroups {
+pub(super) fn cond(
+    field: &'static str,
+    op: ConditionOp,
+    val: serde_json::Value,
+) -> ConditionGroups {
     vec![vec![rule(field, op, val)]]
 }
 
@@ -209,8 +213,11 @@ fn product_query_fields() -> Vec<FieldSpec> {
     exclude_ids.max_items = Some(24);
     exclude_ids.conditions = Some(not_manual.clone());
 
-    let mut on_sale_only =
-        FieldSpec::new(FieldType::Boolean, "on_sale_only", mark_msgid("On Sale Only"));
+    let mut on_sale_only = FieldSpec::new(
+        FieldType::Boolean,
+        "on_sale_only",
+        mark_msgid("On Sale Only"),
+    );
     on_sale_only.default = Some(json!(false));
     on_sale_only.conditions = Some(not_manual.clone());
 
@@ -276,7 +283,8 @@ fn term_query_fields() -> Vec<FieldSpec> {
     ];
     query_mode.default = Some(json!("dynamic"));
 
-    let mut taxonomy_key = FieldSpec::new(FieldType::Select, "taxonomy_key", mark_msgid("Taxonomy"));
+    let mut taxonomy_key =
+        FieldSpec::new(FieldType::Select, "taxonomy_key", mark_msgid("Taxonomy"));
     taxonomy_key.options_source = Some(SelectOptionsSource::Taxonomies);
     taxonomy_key.required = true;
     taxonomy_key.default = Some(json!("category"));

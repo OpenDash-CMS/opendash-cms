@@ -230,7 +230,9 @@ pub(crate) fn resolve_block_collection_source(
     {
         return Some(UrlSourceKind::TrustedLink);
     }
-    if let Some(qkind) = super::block_query_helpers::parse_verified_block_query_call(expr, scopes, policy) {
+    if let Some(qkind) =
+        super::block_query_helpers::parse_verified_block_query_call(expr, scopes, policy)
+    {
         return match qkind {
             QueryResultKind::Products => Some(UrlSourceKind::TrustedProduct),
             QueryResultKind::Entries => Some(UrlSourceKind::TrustedEntry),
@@ -255,7 +257,10 @@ pub(crate) fn resolve_block_collection_source(
     if let Expr::GetAttr(g) = expr
         && g.name == "items"
         && let Expr::Var(v) = &g.expr
-        && scopes.lookup(v.id) == Some(&UrlSourceKind::TrustedQueryResult(QueryResultKind::EntryPage))
+        && scopes.lookup(v.id)
+            == Some(&UrlSourceKind::TrustedQueryResult(
+                QueryResultKind::EntryPage,
+            ))
     {
         return Some(UrlSourceKind::TrustedEntry);
     }

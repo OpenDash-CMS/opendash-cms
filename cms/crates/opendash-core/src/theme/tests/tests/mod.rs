@@ -58,6 +58,7 @@ fn theme_manifest() -> ThemeManifest {
         sample: None,
         declarations: None,
         field_groups: None,
+        block_field_sets: BTreeMap::new(),
         admin_extensions: None,
         description: None,
         author: None,

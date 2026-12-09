@@ -236,7 +236,11 @@ pub(crate) fn collect_package_blocks_detailed_with_origins(
         let schema_path = format!("blocks/{slug}/block.json");
         let template_path = format!("blocks/{slug}/render.html");
         let schema_bytes = files.get(&schema_path).ok_or_else(|| {
-            bad_request_err(&schema_path, "missing_block_json", "Block thiếu block.json.")
+            bad_request_err(
+                &schema_path,
+                "missing_block_json",
+                "Block thiếu block.json.",
+            )
         })?;
         let raw_schema = std::str::from_utf8(schema_bytes).map_err(|_| {
             bad_request_err(
@@ -260,9 +264,7 @@ pub(crate) fn collect_package_blocks_detailed_with_origins(
             )
         })?;
         let expanded = opendash_core::block_schema::parse_block_schema_with_field_sets(
-            raw_schema,
-            owner_id,
-            extra_sets,
+            raw_schema, owner_id, extra_sets,
         )
         .map_err(|err| match err {
             opendash_core::block_schema::FieldSetParseError::JsonSyntax(jerr) => {

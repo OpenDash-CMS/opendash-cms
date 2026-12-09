@@ -192,7 +192,8 @@ pub(crate) fn classify_block_sensitive_expr(
             return classify_node_and_tail(node, tail);
         }
         if let Some(kind) = scopes.lookup(root)
-            && let Some(sensitive) = super::block_query_helpers::classify_trusted_query_root(kind, &attrs, policy)
+            && let Some(sensitive) =
+                super::block_query_helpers::classify_trusted_query_root(kind, &attrs, policy)
         {
             return sensitive;
         }
@@ -249,7 +250,8 @@ pub(crate) fn block_expr_touches_sensitive(
             return classify_node_and_tail(node, tail).is_some();
         }
         if let Some(kind) = scopes.lookup(root)
-            && let Some(sensitive) = super::block_query_helpers::classify_trusted_query_root(kind, &attrs, policy)
+            && let Some(sensitive) =
+                super::block_query_helpers::classify_trusted_query_root(kind, &attrs, policy)
         {
             return sensitive.is_some();
         }

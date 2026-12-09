@@ -11,8 +11,7 @@ use opendash_core::builder::{BlockNode, canonical_legacy_block_id};
 use serde_json::Value;
 
 use super::{
-    BuilderTemplateContext, RenderBudget,
-    blocks_commerce_reviews::render_product_reviews_node,
+    BuilderTemplateContext, RenderBudget, blocks_commerce_reviews::render_product_reviews_node,
     blocks_layout_grid::responsive_i64_cascade_flags,
     blocks_layout_surface::normalized_block_props,
 };

@@ -191,7 +191,8 @@ pub(super) async fn resolve_lists_in_tx_for_locale_inner(
             .iter()
             .any(|child| child.block_id == "core/loop-item");
         let filter_bar =
-            resolve_list_filter_bar_in_tx(tx, &props, &type_key, &active_locale, is_preview).await?;
+            resolve_list_filter_bar_in_tx(tx, &props, &type_key, &active_locale, is_preview)
+                .await?;
 
         if props.get("query_mode").and_then(Value::as_str) == Some("manual") {
             let rendered = super::manual_list::resolve_manual_list_with_props_in_tx(

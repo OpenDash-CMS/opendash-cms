@@ -205,19 +205,18 @@ fn product_filter_bar_html(
     let Some(bar) = state.commerce.filter_bars.get(node_id) else {
         return String::new();
     };
-    let filter_props: BTreeMap<String, Value> = match props
-        .get("taxonomy_filter")
-        .and_then(Value::as_object)
-    {
-        Some(obj) => obj.iter().map(|(k, v)| (k.clone(), v.clone())).collect(),
-        None => props.clone(),
-    };
+    let filter_props: BTreeMap<String, Value> =
+        match props.get("taxonomy_filter").and_then(Value::as_object) {
+            Some(obj) => obj.iter().map(|(k, v)| (k.clone(), v.clone())).collect(),
+            None => props.clone(),
+        };
     if !bool_map_prop(&filter_props, "show_taxonomy_filter", false) {
         return String::new();
     }
     let l10n = core_l10n(&budget.locale);
     let td = context.and_then(|c| c.template_data);
-    render_taxonomy_filter_nav_from_props(&filter_props, bar, td, context, &l10n).unwrap_or_default()
+    render_taxonomy_filter_nav_from_props(&filter_props, bar, td, context, &l10n)
+        .unwrap_or_default()
 }
 
 pub(super) fn render_product_list_node(
@@ -299,7 +298,11 @@ pub(super) fn render_related_products_node(
     let props = commerce_props(state, node);
     let raw_title = str_map_prop(&props, "title");
     let heading = if raw_title.is_empty() {
-        if vi { "Sản phẩm liên quan" } else { "Related products" }
+        if vi {
+            "Sản phẩm liên quan"
+        } else {
+            "Related products"
+        }
     } else {
         raw_title
     };

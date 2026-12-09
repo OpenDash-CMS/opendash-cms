@@ -158,7 +158,8 @@ fn validate_theme_files_detailed_inner(
     .with_block_loader_templates(super::block_files::filter_block_loader_templates(
         &loader_templates,
     ));
-    let blocks = collect_package_blocks_detailed_for_manifest(&files, &manifest, Some(&block_policy))?;
+    let blocks =
+        collect_package_blocks_detailed_for_manifest(&files, &manifest, Some(&block_policy))?;
     let base_url_policy =
         crate::storage::settings::theme_url_policy_with_assets(&manifest_json, &manifest.assets)
             .map_err(|msg| bad_request_err("theme.json", "invalid_url_policy", msg))?;

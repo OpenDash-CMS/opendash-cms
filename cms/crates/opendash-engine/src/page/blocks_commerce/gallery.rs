@@ -143,8 +143,7 @@ pub(super) fn render_product_gallery_node(
         other => other,
     })
     .unwrap_or("");
-    let (pad_cls, pad_fb, mar_cls, mar_fb) =
-        block_spacing_wrappers(state, &node.block_id, &props);
+    let (pad_cls, pad_fb, mar_cls, mar_fb) = block_spacing_wrappers(state, &node.block_id, &props);
     match resolve_target_product(state, node, context) {
         Some(pv) => wrap_margin_if_needed(
             &mar_cls,

@@ -106,8 +106,15 @@ pub(super) fn render_product_categories_node(
     let (pad_cls, pad_fb, mar_cls, mar_fb) = block_spacing_wrappers(state, &node.block_id, &props);
     let mut sec_cls = vec!["od-product-categories".to_owned(), "min-w-0".to_owned()];
     sec_cls.extend(pad_cls);
-    let pad_attr = if pad_fb { " data-od-spacing=\"padding\"" } else { "" };
-    let html = format!("<section class=\"{}\"{pad_attr}>{header_html}{body}</section>", sec_cls.join(" "));
+    let pad_attr = if pad_fb {
+        " data-od-spacing=\"padding\""
+    } else {
+        ""
+    };
+    let html = format!(
+        "<section class=\"{}\"{pad_attr}>{header_html}{body}</section>",
+        sec_cls.join(" ")
+    );
     wrap_margin_if_needed(&mar_cls, mar_fb, html)
 }
 

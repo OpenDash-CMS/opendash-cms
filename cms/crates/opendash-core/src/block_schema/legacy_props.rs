@@ -100,11 +100,16 @@ fn normalize_inner(
                 props.insert("include_ids".to_owned(), ids);
             }
             if has_target_field(schema, "term_ids")
-                && let Some(term_val) = props.remove("term_id")
-                && let Some(id) = parse_integer_value(&term_val).filter(|n| *n > 0)
-                && !props.contains_key("term_ids")
+                && let Some(term_val) = props.get("term_id").cloned()
             {
-                props.insert("term_ids".to_owned(), json!([id]));
+                if term_val.is_null() {
+                    props.remove("term_id");
+                } else if let Some(id) = parse_integer_value(&term_val).filter(|n| *n > 0) {
+                    props.remove("term_id");
+                    if !props.contains_key("term_ids") {
+                        props.insert("term_ids".to_owned(), json!([id]));
+                    }
+                }
             }
             if has_target_field(schema, "pagination_mode")
                 && let Some(show_pag) = props.remove("show_pagination")

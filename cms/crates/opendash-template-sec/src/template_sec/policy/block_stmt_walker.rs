@@ -428,7 +428,9 @@ pub(crate) fn walk_block_ast_stmt(
             check_block_expr_restrictions(&s.expr, &scopes, policy)?;
             if let (Expr::Var(target), Some(qkind)) = (
                 &s.target,
-                super::block_query_helpers::parse_verified_block_query_call(&s.expr, &scopes, policy),
+                super::block_query_helpers::parse_verified_block_query_call(
+                    &s.expr, &scopes, policy,
+                ),
             ) {
                 if is_protected_block_binding(target.id, &scopes) {
                     return Err(

@@ -73,10 +73,7 @@ pub fn render_product_reviews_node(
             } else {
                 ""
             };
-            html = format!(
-                "<div class=\"{}\"{pad_attr}>{html}</div>",
-                extra.trim()
-            );
+            html = format!("<div class=\"{}\"{pad_attr}>{html}</div>", extra.trim());
         }
         wrap_margin_if_needed(&mar_cls, mar_fb, html)
     } else if is_preview {

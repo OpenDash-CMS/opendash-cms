@@ -334,7 +334,8 @@ pub(crate) async fn resolve_single_archive_filter_bar_in_conn(
     };
     let terms = query_filter_terms_in_conn(conn, ctx, &resolved_tax, req.hide_empty).await?;
     if terms.is_empty()
-        && !(allow_empty_when_active && (ctx.route_kind == "taxonomy" || ctx.active_term_id.is_some()))
+        && !(allow_empty_when_active
+            && (ctx.route_kind == "taxonomy" || ctx.active_term_id.is_some()))
     {
         return Ok(None);
     }

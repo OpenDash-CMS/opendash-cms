@@ -106,8 +106,11 @@ fn carousel_controls_fields() -> Vec<FieldSpec> {
 }
 
 fn flex_alignment_fields() -> Vec<FieldSpec> {
-    let mut direction =
-        FieldSpec::new(FieldType::RadioButtons, "direction", mark_msgid("Direction"));
+    let mut direction = FieldSpec::new(
+        FieldType::RadioButtons,
+        "direction",
+        mark_msgid("Direction"),
+    );
     direction.options = vec![
         opt("column", mark_msgid("Vertical")),
         opt("row", mark_msgid("Horizontal")),
@@ -191,11 +194,7 @@ fn box_surface_fields() -> Vec<FieldSpec> {
     ];
     tone.default = Some(json!("default"));
 
-    let mut bg_color = FieldSpec::new(
-        FieldType::Color,
-        "bg_color",
-        mark_msgid("Background Color"),
-    );
+    let mut bg_color = FieldSpec::new(FieldType::Color, "bg_color", mark_msgid("Background Color"));
     bg_color.allow_alpha = true;
     bg_color.css_var = Some("--od-box-bg".to_owned());
 
@@ -203,8 +202,11 @@ fn box_surface_fields() -> Vec<FieldSpec> {
     radius.options = radius_options();
     radius.default = Some(json!("theme"));
 
-    let mut hover_effect =
-        FieldSpec::new(FieldType::Select, "hover_effect", mark_msgid("Hover Effect"));
+    let mut hover_effect = FieldSpec::new(
+        FieldType::Select,
+        "hover_effect",
+        mark_msgid("Hover Effect"),
+    );
     hover_effect.options = vec![
         opt("none", mark_msgid("None")),
         opt("lift", mark_msgid("Lift")),
@@ -217,11 +219,7 @@ fn box_surface_fields() -> Vec<FieldSpec> {
 }
 
 fn background_media_fields() -> Vec<FieldSpec> {
-    let mut bg_color = FieldSpec::new(
-        FieldType::Color,
-        "bg_color",
-        mark_msgid("Background Color"),
-    );
+    let mut bg_color = FieldSpec::new(FieldType::Color, "bg_color", mark_msgid("Background Color"));
     bg_color.allow_alpha = true;
 
     let mut bg_gradient = FieldSpec::new(FieldType::Select, "bg_gradient", mark_msgid("Gradient"));
@@ -234,18 +232,10 @@ fn background_media_fields() -> Vec<FieldSpec> {
     ];
     bg_gradient.default = Some(json!("none"));
 
-    let mut bg_image = FieldSpec::new(
-        FieldType::Media,
-        "bg_image",
-        mark_msgid("Background Image"),
-    );
+    let mut bg_image = FieldSpec::new(FieldType::Media, "bg_image", mark_msgid("Background Image"));
     bg_image.media_kind = Some(MediaFieldKind::Image);
 
-    let mut bg_video = FieldSpec::new(
-        FieldType::Media,
-        "bg_video",
-        mark_msgid("Background Video"),
-    );
+    let mut bg_video = FieldSpec::new(FieldType::Media, "bg_video", mark_msgid("Background Video"));
     bg_video.media_kind = Some(MediaFieldKind::Video);
 
     let mut bg_overlay =
@@ -314,11 +304,8 @@ fn motion_reveal_fields() -> Vec<FieldSpec> {
     ];
     reveal.default = Some(json!("none"));
 
-    let mut reveal_delay = FieldSpec::new(
-        FieldType::Select,
-        "reveal_delay",
-        mark_msgid("Delay (ms)"),
-    );
+    let mut reveal_delay =
+        FieldSpec::new(FieldType::Select, "reveal_delay", mark_msgid("Delay (ms)"));
     reveal_delay.options = vec![
         opt("0", mark_msgid("0 ms")),
         opt("100", mark_msgid("100 ms")),

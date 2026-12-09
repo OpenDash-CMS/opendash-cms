@@ -137,11 +137,12 @@ fn walk(
             if identity.as_ref().is_some_and(|(kind, _)| kind == "user") {
                 return;
             }
-            let current_block_id = if object.contains_key("schema_version") && object.contains_key("fields") {
-                object.get("id").and_then(Value::as_str).or(block_id)
-            } else {
-                block_id
-            };
+            let current_block_id =
+                if object.contains_key("schema_version") && object.contains_key("fields") {
+                    object.get("id").and_then(Value::as_str).or(block_id)
+                } else {
+                    block_id
+                };
             let next_field_path = if current_block_id.is_some()
                 && object.get("type").and_then(Value::as_str).is_some()
             {
@@ -296,7 +297,10 @@ pub async fn load_package_sources(
             let mut schemas = BTreeMap::new();
             let mut field_set_origins = BTreeMap::new();
             for block in stored.into_values() {
-                let raw_schema = block.get("schema").cloned().unwrap_or_else(|| block.clone());
+                let raw_schema = block
+                    .get("schema")
+                    .cloned()
+                    .unwrap_or_else(|| block.clone());
                 let Ok(schema) =
                     serde_json::from_value::<opendash_core::block_schema::BlockSchema>(raw_schema)
                 else {

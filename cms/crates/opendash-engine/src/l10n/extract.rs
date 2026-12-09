@@ -426,7 +426,13 @@ fn scan_metadata_json(
             for (key, child) in object {
                 if matches!(
                     key.as_str(),
-                    "default" | "defaults" | "default_children" | "presets" | "props" | "values" | "sample"
+                    "default"
+                        | "defaults"
+                        | "default_children"
+                        | "presets"
+                        | "props"
+                        | "values"
+                        | "sample"
                 ) {
                     continue;
                 }

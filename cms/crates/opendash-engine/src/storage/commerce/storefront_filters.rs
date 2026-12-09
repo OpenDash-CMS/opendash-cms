@@ -233,18 +233,17 @@ pub(super) async fn prepare_product_filters(
         .map(str::trim)
         .filter(|s| !s.is_empty())
         .map(str::to_owned);
-    let search_pat = q
-        .q
-        .as_deref()
-        .map(str::trim)
-        .filter(|s| !s.is_empty())
-        .map(|s| {
-            let escaped = s
-                .replace('\\', "\\\\")
-                .replace('%', "\\%")
-                .replace('_', "\\_");
-            format!("%{escaped}%")
-        });
+    let search_pat =
+        q.q.as_deref()
+            .map(str::trim)
+            .filter(|s| !s.is_empty())
+            .map(|s| {
+                let escaped = s
+                    .replace('\\', "\\\\")
+                    .replace('%', "\\%")
+                    .replace('_', "\\_");
+                format!("%{escaped}%")
+            });
 
     Ok(PreparedProductFilters {
         manual_mode,

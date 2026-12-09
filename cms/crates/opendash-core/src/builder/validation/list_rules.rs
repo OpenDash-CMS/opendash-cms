@@ -11,7 +11,11 @@ fn valid_legacy_term_slug(val: &Value) -> bool {
         })
 }
 
-fn validate_positive_id_list(arr: &[Value], err_item: &'static str, err_dup: &'static str) -> Result<(), BuilderError> {
+fn validate_positive_id_list(
+    arr: &[Value],
+    err_item: &'static str,
+    err_dup: &'static str,
+) -> Result<(), BuilderError> {
     let mut seen = BTreeSet::new();
     for item in arr {
         let Some(id) = item.as_i64().filter(|id| *id > 0) else {
@@ -24,7 +28,9 @@ fn validate_positive_id_list(arr: &[Value], err_item: &'static str, err_dup: &'s
     Ok(())
 }
 
-pub(super) fn validate_list_cross_fields(props: &BTreeMap<String, Value>) -> Result<(), BuilderError> {
+pub(super) fn validate_list_cross_fields(
+    props: &BTreeMap<String, Value>,
+) -> Result<(), BuilderError> {
     let query_mode = props
         .get("query_mode")
         .and_then(Value::as_str)
@@ -35,7 +41,9 @@ pub(super) fn validate_list_cross_fields(props: &BTreeMap<String, Value>) -> Res
             .or_else(|| props.get("entry_ids"))
             .and_then(Value::as_array)
         else {
-            return Err(BuilderError::Invalid("Manual core/list requires include_ids array"));
+            return Err(BuilderError::Invalid(
+                "Manual core/list requires include_ids array",
+            ));
         };
         if arr.is_empty() || arr.len() > 24 {
             return Err(BuilderError::Invalid(
@@ -74,10 +82,14 @@ pub(super) fn validate_list_cross_fields(props: &BTreeMap<String, Value>) -> Res
     let mut has_selected_terms = false;
     if let Some(term_ids_val) = props.get("term_ids").filter(|v| !v.is_null()) {
         let Some(arr) = term_ids_val.as_array() else {
-            return Err(BuilderError::Invalid("Invalid Builder list term_ids filter"));
+            return Err(BuilderError::Invalid(
+                "Invalid Builder list term_ids filter",
+            ));
         };
         if arr.len() > 24 {
-            return Err(BuilderError::Invalid("Builder list term_ids exceeds 24 items"));
+            return Err(BuilderError::Invalid(
+                "Builder list term_ids exceeds 24 items",
+            ));
         }
         validate_positive_id_list(
             arr,
@@ -133,7 +145,9 @@ pub(super) fn validate_values_with_legacy_fallbacks(
             .as_str()
             .is_some_and(|s| !s.chars().any(char::is_control) && s.chars().count() <= 120)
         {
-            return Err(BuilderError::Invalid("Invalid legacy commerce block title prop"));
+            return Err(BuilderError::Invalid(
+                "Invalid legacy commerce block title prop",
+            ));
         }
         if let Some(ref mut prev_map) = clean_prev {
             prev_map.remove("title");

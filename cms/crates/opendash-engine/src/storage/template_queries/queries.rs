@@ -533,5 +533,3 @@ pub(super) async fn fetch_single_entry_view(
     .await?;
     Ok(views.pop())
 }
-
-

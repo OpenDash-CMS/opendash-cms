@@ -222,9 +222,8 @@ pub async fn activate_revision(
                 &declarations,
             )?
             .with_block_loader_templates(crate::theme::filter_block_loader_templates(&loader));
-            let theme_field_sets =
-                crate::theme::resolve_theme_field_sets_for_manifest(&manifest)
-                    .map_err(|e| ApiError::bad_request(e.summary))?;
+            let theme_field_sets = crate::theme::resolve_theme_field_sets_for_manifest(&manifest)
+                .map_err(|e| ApiError::bad_request(e.summary))?;
             let blocks = crate::theme::collect_package_blocks_with_sets(
                 &block_files,
                 &revision.theme_id,

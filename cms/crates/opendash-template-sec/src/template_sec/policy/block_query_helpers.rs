@@ -11,7 +11,9 @@ pub(crate) fn is_query_safe_field_node(node: &FieldTemplateNode) -> bool {
     )
 }
 
-pub(crate) fn query_call_result_kind(call: &minijinja::machinery::ast::Call<'_>) -> Option<QueryResultKind> {
+pub(crate) fn query_call_result_kind(
+    call: &minijinja::machinery::ast::Call<'_>,
+) -> Option<QueryResultKind> {
     let Expr::Var(v) = &call.expr else {
         return None;
     };
@@ -46,7 +48,9 @@ fn check_query_arg_expr(
         };
     }
     if block_expr_touches_sensitive(expr, scopes, policy) {
-        return Err("Strict template policy rejects passing sensitive variables into query helpers.");
+        return Err(
+            "Strict template policy rejects passing sensitive variables into query helpers.",
+        );
     }
     Ok(())
 }
@@ -79,7 +83,9 @@ pub(crate) fn parse_verified_block_query_call(
     let Expr::Call(call) = expr else {
         return None;
     };
-    validate_block_query_call(call, scopes, policy).ok().flatten()
+    validate_block_query_call(call, scopes, policy)
+        .ok()
+        .flatten()
 }
 
 pub(crate) fn classify_trusted_query_root(

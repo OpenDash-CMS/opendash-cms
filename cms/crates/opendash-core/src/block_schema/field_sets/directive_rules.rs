@@ -164,9 +164,7 @@ fn prune_omitted_field_conditions(
         surviving_groups.push(surviving_rules);
     }
     if surviving_groups.is_empty() {
-        return Err(
-            "Omitting a condition field leaves a dependent field permanently unreachable.",
-        );
+        return Err("Omitting a condition field leaves a dependent field permanently unreachable.");
     }
     Ok(Some(surviving_groups))
 }

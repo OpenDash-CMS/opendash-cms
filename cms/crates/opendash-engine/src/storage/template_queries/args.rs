@@ -92,7 +92,9 @@ fn parse_query_entries_inner(
         None | Some("dynamic") => false,
         Some("manual") => true,
         Some(other) => {
-            return Err(mj_err(format!("od_query: unsupported query_mode '{other}'.")));
+            return Err(mj_err(format!(
+                "od_query: unsupported query_mode '{other}'."
+            )));
         }
     };
 
@@ -160,10 +162,19 @@ fn parse_query_entries_inner(
         })
         .unwrap_or(false);
     let search = kw_search.or_else(|| (!manual_mode).then(|| map_str(pos_map, "search")).flatten());
-    let exclude_id =
-        kw_exclude_id.or_else(|| (!manual_mode).then(|| map_i64(pos_map, "exclude_id")).flatten());
-    let include_ids_val = kw_include_ids.or_else(|| map_val(pos_map, "include_ids"));
-    let include_ids = extract_hydrated_id_list(include_ids_val.as_ref(), "include_ids", "od_query")?;
+    let exclude_id = kw_exclude_id.or_else(|| {
+        (!manual_mode)
+            .then(|| map_i64(pos_map, "exclude_id"))
+            .flatten()
+    });
+    let allow_map_include_ids = manual_mode || query_mode.is_none();
+    let include_ids_val = kw_include_ids.or_else(|| {
+        allow_map_include_ids
+            .then(|| map_val(pos_map, "include_ids"))
+            .flatten()
+    });
+    let include_ids =
+        extract_hydrated_id_list(include_ids_val.as_ref(), "include_ids", "od_query")?;
     let exclude_ids_val = kw_exclude_ids.or_else(|| {
         (!manual_mode)
             .then(|| map_val(pos_map, "exclude_ids"))
@@ -211,7 +222,11 @@ fn parse_query_entries_inner(
     let explicit_type = kw_type
         .or(pos_type)
         .or_else(|| map_opt_str(pos_map, "type"))
-        .or_else(|| (!manual_mode).then(|| map_opt_str(pos_map, "type_key")).flatten());
+        .or_else(|| {
+            (!manual_mode)
+                .then(|| map_opt_str(pos_map, "type_key"))
+                .flatten()
+        });
     let has_explicit_type = explicit_type.is_some();
     let type_key = explicit_type.unwrap_or_else(|| "post".to_owned());
     let (term_id, term_slug) = extract_term_filter(term.as_ref())?;
@@ -349,10 +364,17 @@ pub(super) fn parse_terms_query_spec(
         None | Some("dynamic") => false,
         Some("manual") => true,
         Some(other) => {
-            return Err(mj_err(format!("od_terms: unsupported query_mode '{other}'.")));
+            return Err(mj_err(format!(
+                "od_terms: unsupported query_mode '{other}'."
+            )));
         }
     };
-    let include_ids_val = kw_include_ids.or_else(|| map_val(pos_map, "include_ids"));
+    let allow_map_include_ids = manual_mode || query_mode.is_none();
+    let include_ids_val = kw_include_ids.or_else(|| {
+        allow_map_include_ids
+            .then(|| map_val(pos_map, "include_ids"))
+            .flatten()
+    });
     let mut include_ids =
         extract_hydrated_term_ids(include_ids_val.as_ref(), "include_ids", "od_terms")?;
     if manual_mode && include_ids.is_none() {
@@ -372,8 +394,11 @@ pub(super) fn parse_terms_query_spec(
                 .flatten()
         })
         .unwrap_or(false);
-    let parent_id =
-        kw_parent_id.or_else(|| (!manual_mode).then(|| map_i64(pos_map, "parent_id")).flatten());
+    let parent_id = kw_parent_id.or_else(|| {
+        (!manual_mode)
+            .then(|| map_i64(pos_map, "parent_id"))
+            .flatten()
+    });
     let limit = if manual_mode {
         kw_limit.unwrap_or(200).clamp(1, 200)
     } else {

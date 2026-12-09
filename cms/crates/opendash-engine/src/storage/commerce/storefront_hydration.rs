@@ -301,8 +301,7 @@ pub async fn query_public_product_categories_filtered_in_conn(
         })
         .collect();
     if let Some(pinned) = pinned_order {
-        let rank: HashMap<i64, usize> =
-            pinned.iter().enumerate().map(|(i, &id)| (id, i)).collect();
+        let rank: HashMap<i64, usize> = pinned.iter().enumerate().map(|(i, &id)| (id, i)).collect();
         cards.sort_by_key(|c| rank.get(&c.id).copied().unwrap_or(usize::MAX));
     }
     Ok(cards)
@@ -390,7 +389,8 @@ pub async fn hydrate_commerce_blocks_in_conn(
         out.grids.insert(node_id.to_owned(), page.items);
     }
     if !targets.filter_bar_nodes.is_empty() {
-        let default_locale = crate::storage::settings::get_default_locale_code_in_conn(conn).await?;
+        let default_locale =
+            crate::storage::settings::get_default_locale_code_in_conn(conn).await?;
         let shop_url = if locale == default_locale {
             "/shop".to_owned()
         } else {
