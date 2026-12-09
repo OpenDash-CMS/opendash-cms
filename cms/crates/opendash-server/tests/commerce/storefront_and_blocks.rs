@@ -255,6 +255,13 @@ async fn storefront_ui_blocks_public_catalog_and_global_shell() {
         .await
         .unwrap();
     assert_eq!(off_reg.status(), StatusCode::OK);
+    let off_cc = off_reg
+        .headers()
+        .get(header::CACHE_CONTROL)
+        .and_then(|v| v.to_str().ok())
+        .unwrap_or("")
+        .to_ascii_lowercase();
+    assert!(!off_cc.contains("private"), "off_cc={off_cc}");
     let off_reg_html = off_reg.text().await.unwrap();
     assert!(!off_reg_html.contains("/assets/opendash-commerce.css"));
     assert!(!off_reg_html.contains("/assets/opendash-commerce.js"));
@@ -343,14 +350,34 @@ async fn storefront_ui_blocks_public_catalog_and_global_shell() {
         .and_then(|v| v.to_str().ok())
         .unwrap_or("")
         .to_ascii_lowercase();
-    assert!(
-        on_cc.contains("public") && on_cc.contains("no-cache"),
-        "cache={on_cc}"
+    assert_eq!(
+        on_cc, off_cc,
+        "global commerce shell must not downgrade regular page cache: {on_cc}"
     );
     let on_reg_html = on_reg.text().await.unwrap();
     assert!(on_reg_html.contains("/assets/opendash-commerce.css"));
     assert!(on_reg_html.contains("/assets/opendash-commerce.js"));
     assert!(on_reg_html.contains("id=\"od-commerce-config\""));
+
+    for anon_store_path in ["/shop", "/product-category/apparel"] {
+        let sr = site
+            .http
+            .get(format!("{}{anon_store_path}", site.base))
+            .send()
+            .await
+            .unwrap();
+        assert_eq!(sr.status(), StatusCode::OK, "anon {anon_store_path}");
+        let scc = sr
+            .headers()
+            .get(header::CACHE_CONTROL)
+            .and_then(|v| v.to_str().ok())
+            .unwrap_or("")
+            .to_ascii_lowercase();
+        assert!(
+            scc.contains("public") && scc.contains("no-cache"),
+            "{anon_store_path} cc={scc}"
+        );
+    }
 
     for asset_path in [
         "/assets/opendash-commerce.css",
@@ -427,7 +454,11 @@ async fn storefront_ui_blocks_public_catalog_and_global_shell() {
         .unwrap();
     assert!(ui_html.contains("od-product-categories") && ui_html.contains("Apparel"));
     assert!(ui_html.contains("data-od-product-search"));
-    assert!(ui_html.contains("od-product-list-row") && ui_html.contains("od-product-list-slider"));
+    assert!(
+        ui_html.contains("od-product-row")
+            && ui_html.contains("od-product-slider")
+            && ui_html.contains("data-od-product-slider")
+    );
     assert!(ui_html.contains("-25%") && ui_html.contains("data-od-quick-add"));
     assert!(ui_html.contains("Legacy Alias Grid"));
 
