@@ -305,7 +305,13 @@ fn check_catalog_child_tree(
         if !child.children.is_empty() && !child_schema.supports_children {
             return Err("A child block in default_children does not enable supports_children.");
         }
-        child_schema.validate_values(&child.props, None)?;
+        let mut normalized_props = child.props.clone();
+        super::normalize_legacy_block_props_for_schema(
+            &child.block_id,
+            child_schema,
+            &mut normalized_props,
+        );
+        child_schema.validate_values(&normalized_props, None)?;
         edges
             .entry(root_block_id.to_owned())
             .or_default()

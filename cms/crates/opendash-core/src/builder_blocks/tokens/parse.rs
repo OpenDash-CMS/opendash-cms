@@ -30,7 +30,7 @@ pub(crate) fn parse_blocks_internal(
     if !text.contains(OPEN_PREFIX) && !text.contains(CLOSE_PREFIX) {
         let mut state = ParserState::new(strict, catalog);
         state.push_freeform(text, false);
-        return state.finish();
+        return state.finalize_document();
     }
 
     let mut state = ParserState::new(strict, catalog);
@@ -202,5 +202,5 @@ pub(crate) fn parse_blocks_internal(
         cursor = comment_end;
     }
 
-    state.finish()
+    state.finalize_document()
 }

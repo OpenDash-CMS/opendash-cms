@@ -261,6 +261,19 @@ fn dedup_ids_rec(nodes: &mut [BlockNode], seen: &mut HashSet<String>, seq: &mut 
     }
 }
 
+impl<'a> ParserState<'a> {
+    pub(super) fn finalize_document(self) -> Result<ParsedBlockDocument, BuilderBlockError> {
+        let catalog = self.catalog;
+        let mut parsed = self.finish()?;
+        if !catalog.is_empty() {
+            parsed
+                .document
+                .normalize_legacy_block_props_with_catalog(catalog);
+        }
+        Ok(parsed)
+    }
+}
+
 pub(super) fn split_tag_and_json(inner: &str) -> Result<(&str, &str), &'static str> {
     let trimmed = inner.trim();
     match trimmed.find(char::is_whitespace) {

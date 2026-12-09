@@ -70,7 +70,7 @@ fn build_outline_summarizes_universal_core_blocks() {
             mk(
                 "b2",
                 "core/list",
-                json!({ "query_mode": "manual", "entry_ids": [1, 2, 3] }),
+                json!({ "query_mode": "manual", "include_ids": [1, 2, 3] }),
             ),
             mk("b3", "core/menu", json!({ "slot_key": "primary" })),
             mk("b4", "core/contact-form", json!({ "form_id": 7 })),

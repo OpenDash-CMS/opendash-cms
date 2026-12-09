@@ -185,15 +185,16 @@ pub(crate) fn extract_block_refs_impl(
             continue;
         };
 
+        let canonical_tag = crate::builder::canonical_legacy_block_id(tag);
         let active_schema = catalog
-            .get(tag)
+            .get(canonical_tag)
             .filter(|entry| {
                 entry.status == ProviderStatus::Active
                     && entry.declaration_state == DeclarationState::Declared
             })
             .map(|entry| &entry.descriptor.schema);
 
-        if tag == "core/text" && !self_closing {
+        if canonical_tag == "core/text" && !self_closing {
             if let Some(close_rel) = raw_body[comment_end..].find(TEXT_CLOSE_TAG) {
                 if inactive_depth == 0
                     && let (Some(schema), Some(mut p)) = (active_schema, payload)
@@ -221,7 +222,7 @@ pub(crate) fn extract_block_refs_impl(
             continue;
         };
 
-        let Some(p) = payload else {
+        let Some(mut p) = payload else {
             if !self_closing {
                 open_stack.push((tag.to_owned(), true));
                 inactive_depth += 1;
@@ -234,6 +235,11 @@ pub(crate) fn extract_block_refs_impl(
             open_stack.push((tag.to_owned(), false));
         }
         if inactive_depth == 0 {
+            crate::block_schema::normalize_legacy_block_props_for_schema(
+                canonical_tag,
+                schema,
+                &mut p.props,
+            );
             let mut collected = schema.collect_media_ids(&p.props);
             if matches!(tag, "core/video" | "core/embed")
                 && let Some(poster) = p

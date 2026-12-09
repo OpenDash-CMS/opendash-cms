@@ -30,74 +30,6 @@ fn index_previous_nodes_rec<'a>(
     level_subtree
 }
 
-fn validate_list_cross_fields(props: &BTreeMap<String, Value>) -> Result<(), BuilderError> {
-    let query_mode = props
-        .get("query_mode")
-        .and_then(Value::as_str)
-        .unwrap_or("dynamic");
-    if query_mode == "manual" {
-        let Some(arr) = props.get("entry_ids").and_then(Value::as_array) else {
-            return Err(BuilderError::Invalid(
-                "Manual core/list requires entry_ids array",
-            ));
-        };
-        if arr.is_empty() || arr.len() > 24 {
-            return Err(BuilderError::Invalid(
-                "Manual core/list entry_ids must contain 1..=24 entries",
-            ));
-        }
-        let mut seen = std::collections::BTreeSet::new();
-        for item in arr {
-            let Some(id) = item.as_i64().filter(|id| *id > 0) else {
-                return Err(BuilderError::Invalid(
-                    "Manual core/list entry_ids must contain positive integer IDs",
-                ));
-            };
-            if !seen.insert(id) {
-                return Err(BuilderError::Invalid(
-                    "Manual core/list entry_ids must not contain duplicates",
-                ));
-            }
-        }
-        return Ok(());
-    }
-    if query_mode != "dynamic" {
-        return Err(BuilderError::Invalid("Invalid Builder list query_mode"));
-    }
-    let type_ok = match props.get("type_key") {
-        None => true,
-        Some(v) => v.as_str().is_some_and(valid_content_type_key),
-    };
-    if !type_ok {
-        return Err(BuilderError::Invalid("Invalid Builder list type_key"));
-    }
-    if let Some(tax) = props.get("taxonomy_key").filter(|v| !v.is_null()) {
-        let Some(tax_key) = tax.as_str() else {
-            return Err(BuilderError::Invalid("Invalid Builder list taxonomy_key"));
-        };
-        if !tax_key.is_empty() && !valid_content_type_key(tax_key) {
-            return Err(BuilderError::Invalid("Invalid Builder list taxonomy_key"));
-        }
-    }
-    let has_tax = props
-        .get("taxonomy_key")
-        .and_then(Value::as_str)
-        .is_some_and(|s| !s.trim().is_empty());
-    let has_term = props.get("term_id").is_some_and(|v| !v.is_null());
-    if has_tax != has_term || (has_term && parse_positive_i64_prop(props.get("term_id")).is_none())
-    {
-        return Err(BuilderError::Invalid("Invalid Builder list term_id filter"));
-    }
-    if props.get("include_descendants").and_then(Value::as_bool) == Some(true)
-        && (!has_tax || parse_positive_i64_prop(props.get("term_id")).is_none())
-    {
-        return Err(BuilderError::Invalid(
-            "include_descendants requires taxonomy_key and term_id",
-        ));
-    }
-    Ok(())
-}
-
 struct ValidationWalk<'a> {
     catalog: &'a RegistryCatalog<RegisteredBlockSchema>,
     ctx: &'a BuilderContextTarget,
@@ -356,41 +288,16 @@ impl<'a> ValidationWalk<'a> {
                     super::canonical_legacy_block_id(&prev.node.block_id) == canonical_id
                 })
                 .map(|prev| &prev.node.props);
-            if canonical_id == "core/product-list" && node.props.contains_key("title") {
-                if !node
-                    .props
-                    .get("title")
-                    .is_some_and(|v| v.as_str().is_some_and(|s| s.chars().count() <= 120))
-                {
-                    return Err(BuilderError::Invalid(
-                        "Invalid legacy product-list title prop",
-                    ));
-                }
-                let mut stripped = node.props.clone();
-                stripped.remove("title");
-                let mut prev_stripped = prev_props.cloned();
-                if let Some(ref mut prev_map) = prev_stripped {
-                    prev_map.remove("title");
-                }
-                schema
-                    .validate_values_with_html_policy(
-                        &stripped,
-                        prev_stripped.as_ref(),
-                        self.allow_unfiltered_html,
-                    )
-                    .map_err(BuilderError::Invalid)?;
-            } else {
-                schema
-                    .validate_values_with_html_policy(
-                        &node.props,
-                        prev_props,
-                        self.allow_unfiltered_html,
-                    )
-                    .map_err(BuilderError::Invalid)?;
-            }
+            let normalized_props = super::list_rules::validate_values_with_legacy_fallbacks(
+                canonical_id,
+                schema,
+                &node.props,
+                prev_props,
+                self.allow_unfiltered_html,
+            )?;
 
-            if node.block_id == "core/list" {
-                validate_list_cross_fields(&node.props)?;
+            if canonical_id == "core/list" {
+                super::list_rules::validate_list_cross_fields(&normalized_props)?;
             } else if node.block_id == "core/embed"
                 && let Some(raw_url) = node.props.get("url").and_then(Value::as_str).map(str::trim)
                 && !raw_url.is_empty()

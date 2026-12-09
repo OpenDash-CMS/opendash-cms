@@ -221,17 +221,24 @@ fn collect_visible_text_nodes(
     parts: &mut Vec<String>,
 ) {
     for node in nodes {
-        if let Some(entry) = schemas.get(&node.block_id) {
+        let canonical = crate::builder::canonical_legacy_block_id(&node.block_id);
+        if let Some(entry) = schemas.get(canonical) {
             if entry.status != ProviderStatus::Active
                 || entry.declaration_state != DeclarationState::Declared
             {
                 continue;
             }
+            let mut props = node.props.clone();
+            crate::block_schema::normalize_legacy_block_props_for_schema(
+                canonical,
+                &entry.descriptor.schema,
+                &mut props,
+            );
             let mut raw_parts = Vec::new();
             entry
                 .descriptor
                 .schema
-                .extract_visible_text(&node.props, &mut raw_parts);
+                .extract_visible_text(&props, &mut raw_parts);
             for raw_part in raw_parts {
                 let clean = crate::richtext::strip_richtext_to_plain(&raw_part);
                 if !clean.is_empty() {

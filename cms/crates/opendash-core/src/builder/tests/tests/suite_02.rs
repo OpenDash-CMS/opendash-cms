@@ -183,16 +183,42 @@ fn list_cross_fields_and_positive_i64_parser_enforce_validity() {
             .is_err()
     );
 
+    let tax_only_list = BuilderDocument {
+        schema_version: 1,
+        blocks: vec![node(
+            "tax-only",
+            "core/list",
+            json!({ "type_key": "post", "taxonomy_key": "category" }),
+            vec![],
+        )],
+    };
+    tax_only_list
+        .validate_for_save(&catalog, &entry_ctx(), None)
+        .unwrap();
+
     let good_list = BuilderDocument {
         schema_version: 1,
         blocks: vec![node(
             "ok-list",
             "core/list",
-            json!({ "type_key": "post", "taxonomy_key": "category", "term_id": 7, "include_descendants": true }),
+            json!({ "type_key": "post", "taxonomy_key": "category", "term_ids": [7], "include_descendants": true }),
             vec![],
         )],
     };
     good_list
+        .validate_for_save(&catalog, &entry_ctx(), None)
+        .unwrap();
+
+    let legacy_list = BuilderDocument {
+        schema_version: 1,
+        blocks: vec![node(
+            "legacy-list",
+            "core/list",
+            json!({ "type_key": "post", "taxonomy_key": "category", "term_id": 7, "include_descendants": true }),
+            vec![],
+        )],
+    };
+    legacy_list
         .validate_for_save(&catalog, &entry_ctx(), None)
         .unwrap();
 }
@@ -518,11 +544,24 @@ fn manual_list_and_six_column_validation_rules() {
         blocks: vec![node(
             "manual-1",
             "core/list",
-            json!({ "query_mode": "manual", "entry_ids": [12, 5], "columns": 6 }),
+            json!({ "query_mode": "manual", "include_ids": [12, 5], "columns": 6 }),
             vec![],
         )],
     };
     manual_ok.validate_for_save(&catalog, &entry, None).unwrap();
+
+    let manual_legacy_ok = BuilderDocument {
+        schema_version: 1,
+        blocks: vec![node(
+            "manual-legacy",
+            "core/list",
+            json!({ "query_mode": "manual", "entry_ids": [12, 5], "columns": "6" }),
+            vec![],
+        )],
+    };
+    manual_legacy_ok
+        .validate_for_save(&catalog, &entry, None)
+        .unwrap();
 
     let stripped_dyn = BuilderDocument {
         schema_version: 1,
@@ -534,11 +573,11 @@ fn manual_list_and_six_column_validation_rules() {
 
     for bad_props in [
         json!({ "query_mode": "manual" }),
-        json!({ "query_mode": "manual", "entry_ids": [] }),
-        json!({ "query_mode": "manual", "entry_ids": [5, 5] }),
-        json!({ "query_mode": "manual", "entry_ids": [0] }),
-        json!({ "query_mode": "manual", "entry_ids": (1..=25).collect::<Vec<_>>() }),
-        json!({ "query_mode": "manual", "entry_ids": [1], "columns": 7 }),
+        json!({ "query_mode": "manual", "include_ids": [] }),
+        json!({ "query_mode": "manual", "include_ids": [5, 5] }),
+        json!({ "query_mode": "manual", "include_ids": [0] }),
+        json!({ "query_mode": "manual", "include_ids": (1..=25).collect::<Vec<_>>() }),
+        json!({ "query_mode": "manual", "include_ids": [1], "columns": 7 }),
     ] {
         let bad_doc = BuilderDocument {
             schema_version: 1,

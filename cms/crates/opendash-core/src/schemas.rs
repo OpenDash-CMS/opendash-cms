@@ -13,6 +13,11 @@ pub fn schema_json_for_kind(kind: &str) -> Option<Value> {
         },
         "additionalProperties": false
     });
+    let theme_block_field_sets = json!({
+        "type": "object",
+        "maxProperties": 64,
+        "additionalProperties": { "type": "object" }
+    });
     match kind {
         "theme" => Some(json!({
             "$schema": "https://json-schema.org/draft/2020-12/schema",
@@ -52,7 +57,8 @@ pub fn schema_json_for_kind(kind: &str) -> Option<Value> {
                 "tailwind": { "type": "string" },
                 "recent_posts_limit": { "type": "integer" },
                 "functions": { "type": "object" },
-                "design_tokens": theme_design_tokens
+                "design_tokens": theme_design_tokens,
+                "block_field_sets": theme_block_field_sets
             }
         })),
         "block" => Some(json!({
@@ -74,7 +80,11 @@ pub fn schema_json_for_kind(kind: &str) -> Option<Value> {
                 "allowed_contexts": { "type": "array", "maxItems": 128, "items": { "type": "string" } },
                 "default_children": { "type": "array", "description": "Up to depth 6 and 64 total nodes.", "items": { "type": "object" } },
                 "presets": { "type": "array", "maxItems": 64, "items": { "type": "object" } },
-                "fields": { "type": "array", "items": { "type": "object" } }
+                "fields": {
+                    "type": "array",
+                    "description": "Ordered list of unified FieldSpec objects or reusable BlockFieldSetDirective ({ \"use_field_set\": \"<owner>/<set_key>\", ... }) entries.",
+                    "items": { "oneOf": [{ "type": "object" }] }
+                }
             }
         })),
         "plugin" => {
@@ -447,8 +457,9 @@ mod tests {
             .keys()
             .cloned()
             .collect();
-        assert_eq!(theme_props.len(), 32);
+        assert_eq!(theme_props.len(), 33);
         for key in [
+            "block_field_sets",
             "design_tokens",
             "functions",
             "recent_posts_limit",
