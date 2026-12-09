@@ -44,11 +44,15 @@ pub(crate) fn validate_css_banned_directives(
         || lower.contains("-moz-binding")
         || has_css_ie_behavior_property(lower)
     {
-        return Err("CSS vi phạm chính sách C-SEC (chứa @import/expression/binding/breakout).");
+        return Err(
+            "CSS vi phạm chính sách template chặt (chứa @import/expression/binding/breakout).",
+        );
     }
     if lower.contains("@import") {
         if !allow_trusted_theme_markup {
-            return Err("CSS vi phạm chính sách C-SEC (chứa @import/expression/binding/breakout).");
+            return Err(
+                "CSS vi phạm chính sách template chặt (chứa @import/expression/binding/breakout).",
+            );
         }
         validate_trusted_css_imports(raw, lower, css_rel_path)?;
     }

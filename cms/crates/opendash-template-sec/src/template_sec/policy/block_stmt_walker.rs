@@ -122,7 +122,7 @@ pub(crate) fn walk_block_ast_stmt(
                 )
             }) {
                 return Err(
-                    "C-SEC forbids Jinja interpolation in comments, <style>/<script>, or HTML tag boundaries.",
+                    "Strict template policy forbids Jinja interpolation in comments, <style>/<script>, or HTML tag boundaries.",
                 );
             }
 
@@ -133,7 +133,9 @@ pub(crate) fn walk_block_ast_stmt(
                 .iter()
                 .any(|s| matches!(s.inner(), ThemeHtmlState::Tag { .. }));
             if has_non_tag && has_tag {
-                return Err("C-SEC cấm trộn lẫn ngữ cảnh thẻ HTML và thân HTML tại điểm nội suy.");
+                return Err(
+                    "Chính sách template chặt cấm trộn lẫn ngữ cảnh thẻ HTML và thân HTML tại điểm nội suy.",
+                );
             }
 
             if !has_tag {
@@ -182,7 +184,7 @@ pub(crate) fn walk_block_ast_stmt(
                 )
             ) {
                 return Err(
-                    "C-SEC forbids outputting richtext variables or non-string objects inside HTML tag attributes.",
+                    "Strict template policy forbids outputting richtext variables or non-string objects inside HTML tag attributes.",
                 );
             }
 
@@ -210,7 +212,7 @@ pub(crate) fn walk_block_ast_stmt(
                 };
                 if is_close || phase != TagPhase::AttrValue || quote.is_none() {
                     return Err(
-                        "C-SEC chỉ cho phép nội suy bên trong giá trị thuộc tính có dấu ngoặc kép.",
+                        "Chính sách template chặt chỉ cho phép nội suy bên trong giá trị thuộc tính có dấu ngoặc kép.",
                     );
                 }
                 if forbids_dynamic_interpolation(&tag_name, &attr_name)
@@ -220,7 +222,7 @@ pub(crate) fn walk_block_ast_stmt(
                     || tag_name == "meta"
                 {
                     return Err(
-                        "C-SEC cấm nội suy bên trong thuộc tính bảo mật hoặc sự kiện HTML.",
+                        "Chính sách template chặt cấm nội suy bên trong thuộc tính bảo mật hoặc sự kiện HTML.",
                     );
                 }
                 if matches!(
@@ -233,7 +235,9 @@ pub(crate) fn walk_block_ast_stmt(
                         );
                     }
                     let Some(slot) = classify_theme_url_slot(&tag_name, &attr_name, true) else {
-                        return Err("C-SEC cấm nội suy URL động trên thuộc tính hoặc thẻ này.");
+                        return Err(
+                            "Chính sách template chặt cấm nội suy URL động trên thuộc tính hoặc thẻ này.",
+                        );
                     };
                     if let Some(prev_slot) = expected_url_slot {
                         if prev_slot != Some(slot) {
@@ -424,13 +428,13 @@ pub(crate) fn walk_block_ast_stmt(
             check_block_expr_restrictions(&s.expr, &scopes, policy)?;
             if block_expr_touches_sensitive(&s.expr, &scopes, policy) {
                 return Err(
-                    "C-SEC cấm gán (set) hoặc tạo bí danh cho biến richtext/url/media/repeater.",
+                    "Chính sách template chặt cấm gán (set) hoặc tạo bí danh cho biến richtext/url/media/repeater.",
                 );
             }
             for ident in extract_bound_idents(&s.target)? {
                 if is_protected_block_binding(&ident, &scopes) {
                     return Err(
-                        "C-SEC forbids assigning (set) or overriding sensitive block variables.",
+                        "Strict template policy forbids assigning (set) or overriding sensitive block variables.",
                     );
                 }
                 scopes.insert_top(ident, None);
@@ -441,7 +445,7 @@ pub(crate) fn walk_block_ast_stmt(
             reject_style_control_flow_ext(&states, !walk_ctx.forbid_trusted_markup)?;
             reject_icons_in_set_block(&sb.body)?;
             if sb.filter.is_some() {
-                return Err("C-SEC cấm modifier filter trong khối set.");
+                return Err("Chính sách template chặt cấm modifier filter trong khối set.");
             }
             validate_expr(&sb.target)?;
             let target_idents = extract_bound_idents(&sb.target)?;
@@ -449,11 +453,13 @@ pub(crate) fn walk_block_ast_stmt(
                 .iter()
                 .any(|id| is_protected_block_binding(id, &scopes))
             {
-                return Err("C-SEC cấm ghi đè biến nhạy cảm qua khối set.");
+                return Err("Chính sách template chặt cấm ghi đè biến nhạy cảm qua khối set.");
             }
             for child in &sb.body {
                 if block_stmt_touches_sensitive(child, &scopes, policy) {
-                    return Err("C-SEC cấm bọc biến richtext/url/media trong khối set.");
+                    return Err(
+                        "Chính sách template chặt cấm bọc biến richtext/url/media trong khối set.",
+                    );
                 }
             }
             let prev_forbid = walk_ctx.forbid_children_html;
@@ -490,13 +496,13 @@ pub(crate) fn walk_block_ast_stmt(
                 check_block_expr_restrictions(v, &scopes, policy)?;
                 if block_expr_touches_sensitive(v, &scopes, policy) {
                     return Err(
-                        "C-SEC cấm tạo bí danh cho biến richtext/url/media/repeater qua khối with.",
+                        "Chính sách template chặt cấm tạo bí danh cho biến richtext/url/media/repeater qua khối with.",
                     );
                 }
                 for ident in extract_bound_idents(k)? {
                     if is_protected_block_binding(&ident, &scopes) {
                         return Err(
-                            "C-SEC forbids overriding sensitive variables through a with block.",
+                            "Strict template policy forbids overriding sensitive variables through a with block.",
                         );
                     }
                     frame.insert(ident, None);
@@ -523,6 +529,6 @@ pub(crate) fn walk_block_ast_stmt(
                 walk_ctx,
             )
         }
-        _ => Err("Template block sử dụng câu lệnh MiniJinja bị C-SEC cấm."),
+        _ => Err("Template block sử dụng câu lệnh MiniJinja bị chính sách template chặt cấm."),
     }
 }

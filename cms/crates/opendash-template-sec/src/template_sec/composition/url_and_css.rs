@@ -19,7 +19,7 @@ pub fn validate_safe_scoped_block_css(css: &str, is_preview: bool) -> Result<(),
         || lower.contains("-moz-binding")
         || super::super::css_trust::has_css_ie_behavior_property(&lower)
     {
-        return Err("Scoped block CSS vi phạm chính sách C-SEC.");
+        return Err("Scoped block CSS vi phạm chính sách template chặt.");
     }
 
     let mut idx = 0;

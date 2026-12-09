@@ -256,6 +256,6 @@ pub fn validate_block_template_untrusted_with_policy(
 
     let mut env = trusted_block_environment_core();
     env.add_template(block_id, source)
-        .map_err(|_| "Không thể biên dịch template block trong môi trường C-SEC.")?;
+        .map_err(|_| "Không thể biên dịch template block trong môi trường template chặt.")?;
     Ok(())
 }

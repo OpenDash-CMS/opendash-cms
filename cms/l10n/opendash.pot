@@ -1730,124 +1730,120 @@ msgstr ""
 msgid "Buttons must have an action_id."
 msgstr ""
 
-#: server:error:template_sec.c_sec_allows_only_link_rel_stylesheet_href_theme
-msgid "C-SEC allows only <link rel=\"stylesheet\" href=\"/theme/...\">."
+#: server:error:template_sec.strict_policy_allows_only_link_rel_stylesheet_href_theme
+msgid "Strict template policy allows only <link rel=\"stylesheet\" href=\"/theme/...\">."
 msgstr ""
 
-#: server:error:template_sec.c_sec_allows_only_meta_charset_or_meta_name_viewport
-msgid "C-SEC allows only <meta charset> or <meta name=\"viewport\">."
+#: server:error:template_sec.strict_policy_allows_only_meta_charset_or_meta_name_viewport
+msgid "Strict template policy allows only <meta charset> or <meta name=\"viewport\">."
 msgstr ""
 
-#: server:error:template_sec.c_sec_only_allows_interpolation_inside_double_quoted_attribute_values
-msgid "C-SEC only allows interpolation inside double-quoted attribute values."
+#: server:error:template_sec.strict_policy_only_allows_interpolation_inside_double_quoted_attribute_values
+msgid "Strict template policy only allows interpolation inside double-quoted attribute values."
 msgstr ""
 
-#: server:error:template_sec.c_sec_prohibits_interpolation_in_srcset_ping_attributes
-msgid "C-SEC prohibits {{ ... }} interpolation in srcset/ping attributes."
+#: server:error:template_sec.strict_policy_prohibits_interpolation_in_srcset_ping_attributes
+msgid "Strict template policy prohibits {{ ... }} interpolation in srcset/ping attributes."
 msgstr ""
 
-#: server:error:template_sec.c_sec_prohibits_interpolation_inside_style
-msgid "C-SEC prohibits {{ ... }} interpolation inside <style>."
+#: server:error:template_sec.strict_policy_prohibits_interpolation_inside_style
+msgid "Strict template policy prohibits {{ ... }} interpolation inside <style>."
 msgstr ""
 
-#: server:error:template_sec.c_sec_prohibits_interpolation_inside_style_attributes
-msgid "C-SEC prohibits {{ ... }} interpolation inside style attributes."
+#: server:error:template_sec.strict_policy_prohibits_interpolation_inside_style_attributes
+msgid "Strict template policy prohibits {{ ... }} interpolation inside style attributes."
 msgstr ""
 
-#: server:error:template_sec.c_sec_prohibits_access_to_dunder_attributes
-msgid "C-SEC prohibits access to dunder (__) attributes."
+#: server:error:template_sec.strict_policy_prohibits_access_to_dunder_attributes
+msgid "Strict template policy prohibits access to dunder (__) attributes."
 msgstr ""
 
-#: server:error:template_sec.c_sec_prohibits_aliasing_richtext_url_media_repeater_variables_through_a_with_block
-msgid "C-SEC prohibits aliasing richtext/url/media/repeater variables through a with block."
+#: server:error:template_sec.strict_policy_prohibits_aliasing_richtext_url_media_repeater_variables_through_a_with_block
+msgid "Strict template policy prohibits aliasing richtext/url/media/repeater variables through a with block."
 msgstr ""
 
-#: server:error:template_sec.c_sec_prohibits_applying_filters_to_richtext_url_media_repeater_variables
-msgid "C-SEC prohibits applying filters to richtext/url/media/repeater variables."
+#: server:error:template_sec.strict_policy_prohibits_applying_filters_to_richtext_url_media_repeater_variables
+msgid "Strict template policy prohibits applying filters to richtext/url/media/repeater variables."
 msgstr ""
 
-#: server:error:template_sec.c_sec_prohibits_assigning_set_or_aliasing_richtext_url_media_repeater_variables
-msgid "C-SEC prohibits assigning (set) or aliasing richtext/url/media/repeater variables."
+#: server:error:template_sec.strict_policy_prohibits_assigning_set_or_aliasing_richtext_url_media_repeater_variables
+msgid "Strict template policy prohibits assigning (set) or aliasing richtext/url/media/repeater variables."
 msgstr ""
 
-#: server:error:template_sec.c_sec_prohibits_assigning_attributes_elements_with_getattr_or_getitem
-msgid "C-SEC prohibits assigning attributes/elements with GetAttr or GetItem."
+#: server:error:template_sec.strict_policy_prohibits_assigning_attributes_elements_with_getattr_or_getitem
+msgid "Strict template policy prohibits assigning attributes/elements with GetAttr or GetItem."
 msgstr ""
 
-#: server:error:template_sec.c_sec_prohibits_dynamic_t_access_use_t_key
-msgid "C-SEC prohibits dynamic t[...] access; use t.<key>."
+#: server:error:template_sec.strict_policy_prohibits_dynamic_t_access_use_t_key
+msgid "Strict template policy prohibits dynamic t[...] access; use t.<key>."
 msgstr ""
 
-#: server:error:template_sec.c_sec_prohibits_dynamic_url_interpolation_on_this_attribute_or_tag
-msgid "C-SEC prohibits dynamic URL interpolation on this attribute or tag."
+#: server:error:template_sec.strict_policy_prohibits_dynamic_url_interpolation_on_this_attribute_or_tag
+msgid "Strict template policy prohibits dynamic URL interpolation on this attribute or tag."
 msgstr ""
 
-#: server:error:template_sec.c_sec_prohibits_function_calls_in_template_blocks
-msgid "C-SEC prohibits function calls in template blocks."
+#: server:error:template_sec.strict_policy_prohibits_function_calls_in_template_blocks
+msgid "Strict template policy prohibits function calls in template blocks."
 msgstr ""
 
-#: server:error:template_sec.c_sec_prohibits_function_calls_in_templates
-msgid "C-SEC prohibits function calls in templates."
+#: server:error:template_sec.strict_policy_prohibits_function_calls_in_templates
+msgid "Strict template policy prohibits function calls in templates."
 msgstr ""
 
-#: server:error:template_sec.c_sec_prohibits_function_calls_other_than_od_part_od_content
-msgid "C-SEC prohibits function calls other than od_part/od_content."
+#: server:error:template_sec.strict_policy_prohibits_function_calls_other_than_od_part_od_content
+msgid "Strict template policy prohibits function calls other than od_part/od_content."
 msgstr ""
 
-#: server:error:template_sec.c_sec_prohibits_getitem_access_in_template_blocks
-msgid "C-SEC prohibits GetItem ([...]) access in template blocks."
+#: server:error:template_sec.strict_policy_prohibits_getitem_access_in_template_blocks
+msgid "Strict template policy prohibits GetItem ([...]) access in template blocks."
 msgstr ""
 
-#: server:error:template_sec.c_sec_prohibits_interpolation_inside_security_or_event_attributes
-msgid "C-SEC prohibits interpolation inside security or event attributes."
+#: server:error:template_sec.strict_policy_prohibits_interpolation_inside_security_or_event_attributes
+msgid "Strict template policy prohibits interpolation inside security or event attributes."
 msgstr ""
 
-#: server:error:template_sec.c_sec_prohibits_jinja_interpolation_in_comments_style_doctype_or_html_tag_boundaries
-msgid "C-SEC prohibits Jinja interpolation in comments, <style>, DOCTYPE or HTML tag boundaries."
+#: server:error:template_sec.strict_policy_prohibits_jinja_interpolation_in_comments_style_doctype_or_html_tag_boundaries
+msgid "Strict template policy prohibits Jinja interpolation in comments, <style>, DOCTYPE or HTML tag boundaries."
 msgstr ""
 
-#: server:error:template_sec.c_sec_prohibits_mixing_html_tag_and_body_contexts_at_an_interpolation_point
-msgid "C-SEC prohibits mixing HTML tag and body contexts at an interpolation point."
+#: server:error:template_sec.strict_policy_prohibits_mixing_html_tag_and_body_contexts_at_an_interpolation_point
+msgid "Strict template policy prohibits mixing HTML tag and body contexts at an interpolation point."
 msgstr ""
 
-#: server:error:template_sec.c_sec_prohibits_modifier_filters_in_set_blocks
-msgid "C-SEC prohibits modifier filters in set blocks."
+#: server:error:template_sec.strict_policy_prohibits_modifier_filters_in_set_blocks
+msgid "Strict template policy prohibits modifier filters in set blocks."
 msgstr ""
 
-#: server:error:template_sec.c_sec_prohibits_overwriting_sensitive_variables_through_a_set_block
-msgid "C-SEC prohibits overwriting sensitive variables through a set block."
+#: server:error:template_sec.strict_policy_prohibits_overwriting_sensitive_variables_through_a_set_block
+msgid "Strict template policy prohibits overwriting sensitive variables through a set block."
 msgstr ""
 
-#: server:error:template_sec.c_sec_prohibits_reassigning_the_entry_context_variable_from_an_untrusted_source
-msgid "C-SEC prohibits reassigning the entry context variable from an untrusted source."
+#: server:error:template_sec.strict_policy_prohibits_reassigning_the_entry_context_variable_from_an_untrusted_source
+msgid "Strict template policy prohibits reassigning the entry context variable from an untrusted source."
 msgstr ""
 
-#: server:error:template_sec.c_sec_prohibits_reassigning_the_entry_context_variable_in_with
-msgid "C-SEC prohibits reassigning the entry context variable in with."
+#: server:error:template_sec.strict_policy_prohibits_reassigning_the_entry_context_variable_in_with
+msgid "Strict template policy prohibits reassigning the entry context variable in with."
 msgstr ""
 
-#: server:error:template_sec.c_sec_prohibits_reassigning_the_entry_context_variable_through_a_set_block
-msgid "C-SEC prohibits reassigning the entry context variable through a set block."
+#: server:error:template_sec.strict_policy_prohibits_reassigning_the_entry_context_variable_through_a_set_block
+msgid "Strict template policy prohibits reassigning the entry context variable through a set block."
 msgstr ""
 
-#: server:error:template_sec.c_sec_prohibits_reassigning_the_entry_context_variable_through_set
-msgid "C-SEC prohibits reassigning the entry context variable through set."
+#: server:error:template_sec.strict_policy_prohibits_reassigning_the_entry_context_variable_through_set
+msgid "Strict template policy prohibits reassigning the entry context variable through set."
 msgstr ""
 
-#: server:error:template_sec.c_sec_prohibits_reassignment_of_system_context_variables_in_themes
-msgid "C-SEC prohibits reassignment of system context variables in themes."
+#: server:error:template_sec.strict_policy_prohibits_reassignment_of_system_context_variables_in_themes
+msgid "Strict template policy prohibits reassignment of system context variables in themes."
 msgstr ""
 
-#: server:error:template_sec.c_sec_prohibits_slicing_sensitive_variables
-msgid "C-SEC prohibits slicing sensitive variables."
+#: server:error:template_sec.strict_policy_prohibits_slicing_sensitive_variables
+msgid "Strict template policy prohibits slicing sensitive variables."
 msgstr ""
 
-#: server:error:template_sec.c_sec_prohibits_wrapping_richtext_url_media_variables_in_a_set_block
-msgid "C-SEC prohibits wrapping richtext/url/media variables in a set block."
-msgstr ""
-
-#: admin:studio.c_sec_theme
-msgid "C-SEC theme"
+#: server:error:template_sec.strict_policy_prohibits_wrapping_richtext_url_media_variables_in_a_set_block
+msgid "Strict template policy prohibits wrapping richtext/url/media variables in a set block."
 msgstr ""
 
 #: admin:feature.taxonomy.termeditpage.cancel_return_to_list
@@ -2899,8 +2895,8 @@ msgstr ""
 msgid "Could not close the source SQLite connection."
 msgstr ""
 
-#: server:error:template_sec.could_not_compile_the_template_block_in_the_c_sec_environment
-msgid "Could not compile the template block in the C-SEC environment."
+#: server:error:template_sec.could_not_compile_the_template_block_in_the_strict_template_environment
+msgid "Could not compile the template block in the strict template environment."
 msgstr ""
 
 #: server:error:template_sec.could_not_compile_the_template_block
@@ -4823,8 +4819,8 @@ msgstr ""
 msgid "CSS variables must not be duplicated within a block."
 msgstr ""
 
-#: server:error:template_sec.css_violates_c_sec_policy_contains_import_expression_binding_breakout
-msgid "CSS violates C-SEC policy (contains @import/expression/binding/breakout)."
+#: server:error:template_sec.css_violates_strict_policy_contains_import_expression_binding_breakout
+msgid "CSS violates strict template policy (contains @import/expression/binding/breakout)."
 msgstr ""
 
 #: admin:studio.current
@@ -13227,8 +13223,8 @@ msgstr ""
 msgid "Scoped block CSS url(...) is invalid or prohibited."
 msgstr ""
 
-#: server:error:template_sec.scoped_block_css_violates_c_sec_policy
-msgid "Scoped block CSS violates C-SEC policy."
+#: server:error:template_sec.scoped_block_css_violates_strict_policy
+msgid "Scoped block CSS violates strict template policy."
 msgstr ""
 
 #: server:error:plugin.scopedfieldgrant_field_keys_does_not_allow_the_wildcard_keys_must_be_valid_snake_case_and_unique
@@ -16676,16 +16672,16 @@ msgstr ""
 msgid "The template block must not be empty."
 msgstr ""
 
-#: server:error:template_sec.the_template_block_uses_a_minijinja_statement_prohibited_by_c_sec
-msgid "The template block uses a MiniJinja statement prohibited by C-SEC."
+#: server:error:template_sec.the_template_block_uses_a_minijinja_statement_prohibited_by_strict_policy
+msgid "The template block uses a MiniJinja statement prohibited by strict template policy."
 msgstr ""
 
-#: server:error:template_sec.the_template_contains_an_html_attribute_prohibited_by_c_sec
-msgid "The template contains an HTML attribute prohibited by C-SEC."
+#: server:error:template_sec.the_template_contains_an_html_attribute_prohibited_by_strict_policy
+msgid "The template contains an HTML attribute prohibited by strict template policy."
 msgstr ""
 
-#: server:error:template_sec.the_template_contains_an_html_tag_prohibited_by_c_sec
-msgid "The template contains an HTML tag prohibited by C-SEC."
+#: server:error:template_sec.the_template_contains_an_html_tag_prohibited_by_strict_policy
+msgid "The template contains an HTML tag prohibited by strict template policy."
 msgstr ""
 
 #: server:error:template_sec.the_template_must_end_in_the_html_body_state_all_tags_comments_style_title_closed
@@ -16700,16 +16696,16 @@ msgstr ""
 msgid "The template or part exceeds 512 KiB."
 msgstr ""
 
-#: server:error:template_sec.the_template_uses_a_minijinja_filter_outside_the_c_sec_allowlist
-msgid "The template uses a MiniJinja filter outside the C-SEC allowlist."
+#: server:error:template_sec.the_template_uses_a_minijinja_filter_outside_the_strict_policy_allowlist
+msgid "The template uses a MiniJinja filter outside the strict template policy allowlist."
 msgstr ""
 
-#: server:error:template_sec.the_template_uses_a_minijinja_statement_prohibited_by_c_sec
-msgid "The template uses a MiniJinja statement prohibited by C-SEC."
+#: server:error:template_sec.the_template_uses_a_minijinja_statement_prohibited_by_strict_policy
+msgid "The template uses a MiniJinja statement prohibited by strict template policy."
 msgstr ""
 
-#: server:error:template_sec.the_template_uses_a_minijinja_test_outside_the_c_sec_allowlist
-msgid "The template uses a MiniJinja test outside the C-SEC allowlist."
+#: server:error:template_sec.the_template_uses_a_minijinja_test_outside_the_strict_policy_allowlist
+msgid "The template uses a MiniJinja test outside the strict template policy allowlist."
 msgstr ""
 
 #: server:error:entries.the_term_belongs_to_a_different_locale_than_the_content
@@ -17394,10 +17390,6 @@ msgstr ""
 
 #: admin:builder.builder_workspace.slot_target
 msgid "This target type does not allow core/content_slot."
-msgstr ""
-
-#: admin:studio.this_target_uses_the_original_c_sec_html_template_from_the_active_theme
-msgid "This target uses the original C-SEC HTML template from the active theme."
 msgstr ""
 
 #: admin:feature.taxonomy.termeditpage.this_taxonomy_is_inactive_or_its_declaration_was_withdrawn
@@ -27674,7 +27666,7 @@ msgstr ""
 msgid "Field keys must not be duplicated within the same scope."
 msgstr ""
 
-msgid "Field keys that match C-SEC system variables are forbidden."
+msgid "Field keys that match reserved template system variables are forbidden."
 msgstr ""
 
 msgid "Field submitted more than once."
@@ -28943,94 +28935,94 @@ msgstr ""
 msgid "Bullet list"
 msgstr ""
 
-msgid "C-SEC forbids <form action> from targeting protected system prefixes."
+msgid "Strict template policy forbids <form action> from targeting protected system prefixes."
 msgstr ""
 
-msgid "C-SEC forbids Jinja in <style>/<script> and HTML event/namespace attributes."
+msgid "Strict template policy forbids Jinja in <style>/<script> and HTML event/namespace attributes."
 msgstr ""
 
-msgid "C-SEC forbids Jinja interpolation in comments, <style>/<script>, or HTML tag boundaries."
+msgid "Strict template policy forbids Jinja interpolation in comments, <style>/<script>, or HTML tag boundaries."
 msgstr ""
 
-msgid "C-SEC forbids Jinja interpolation in comments, DOCTYPE, or HTML tag boundaries."
+msgid "Strict template policy forbids Jinja interpolation in comments, DOCTYPE, or HTML tag boundaries."
 msgstr ""
 
-msgid "C-SEC forbids Jinja interpolation inside <script>."
+msgid "Strict template policy forbids Jinja interpolation inside <script>."
 msgstr ""
 
-msgid "C-SEC forbids assigning (set) or overriding sensitive block variables."
+msgid "Strict template policy forbids assigning (set) or overriding sensitive block variables."
 msgstr ""
 
-msgid "C-SEC forbids calling __/_x/_n inside URL attributes."
+msgid "Strict template policy forbids calling __/_x/_n inside URL attributes."
 msgstr ""
 
-msgid "C-SEC forbids calling od_part/od_content inside <form>."
+msgid "Strict template policy forbids calling od_part/od_content inside <form>."
 msgstr ""
 
-msgid "C-SEC forbids control characters in <form> action."
+msgid "Strict template policy forbids control characters in <form> action."
 msgstr ""
 
-msgid "C-SEC forbids dynamic interpolation in the method attribute of <form>."
+msgid "Strict template policy forbids dynamic interpolation in the method attribute of <form>."
 msgstr ""
 
-msgid "C-SEC forbids dynamic interpolation in the type of <button>."
+msgid "Strict template policy forbids dynamic interpolation in the type of <button>."
 msgstr ""
 
-msgid "C-SEC forbids dynamic interpolation in the type of <input>."
+msgid "Strict template policy forbids dynamic interpolation in the type of <input>."
 msgstr ""
 
-msgid "C-SEC forbids empty or dot segments in <form> action."
+msgid "Strict template policy forbids empty or dot segments in <form> action."
 msgstr ""
 
-msgid "C-SEC forbids interpolation in HTML event/namespace attributes."
+msgid "Strict template policy forbids interpolation in HTML event/namespace attributes."
 msgstr ""
 
-msgid "C-SEC forbids interpolation inside HTML event/namespace attributes."
+msgid "Strict template policy forbids interpolation inside HTML event/namespace attributes."
 msgstr ""
 
-msgid "C-SEC forbids nesting <form> inside <form>."
+msgid "Strict template policy forbids nesting <form> inside <form>."
 msgstr ""
 
-msgid "C-SEC forbids od_icon() in set block."
+msgid "Strict template policy forbids od_icon() in set block."
 msgstr ""
 
-msgid "C-SEC forbids outputting richtext variables or non-string objects inside HTML tag attributes."
+msgid "Strict template policy forbids outputting richtext variables or non-string objects inside HTML tag attributes."
 msgstr ""
 
-msgid "C-SEC forbids overriding sensitive variables through a with block."
+msgid "Strict template policy forbids overriding sensitive variables through a with block."
 msgstr ""
 
-msgid "C-SEC forbids reassigning context variables in with."
+msgid "Strict template policy forbids reassigning context variables in with."
 msgstr ""
 
-msgid "C-SEC forbids reassigning context variables through set block."
+msgid "Strict template policy forbids reassigning context variables through set block."
 msgstr ""
 
-msgid "C-SEC forbids reassigning context variables through set."
+msgid "Strict template policy forbids reassigning context variables through set."
 msgstr ""
 
-msgid "C-SEC forbids reassigning the context variable `field` from an untrusted source."
+msgid "Strict template policy forbids reassigning the context variable `field` from an untrusted source."
 msgstr ""
 
-msgid "C-SEC forbids reassigning the context variable `term` from an untrusted source."
+msgid "Strict template policy forbids reassigning the context variable `term` from an untrusted source."
 msgstr ""
 
-msgid "C-SEC forbids reassigning the context variable `term` in taxonomy templates."
+msgid "Strict template policy forbids reassigning the context variable `term` in taxonomy templates."
 msgstr ""
 
-msgid "C-SEC only allows button types submit/reset/button."
+msgid "Strict template policy only allows button types submit/reset/button."
 msgstr ""
 
-msgid "C-SEC only allows input types search/text/hidden/submit/reset/radio."
+msgid "Strict template policy only allows input types search/text/hidden/submit/reset/radio."
 msgstr ""
 
-msgid "C-SEC only allows safe internal paths for <form action>."
+msgid "Strict template policy only allows safe internal paths for <form action>."
 msgstr ""
 
-msgid "C-SEC requires <form> to have a valid action attribute."
+msgid "Strict template policy requires <form> to have a valid action attribute."
 msgstr ""
 
-msgid "C-SEC requires all <form> tags to be closed."
+msgid "Strict template policy requires all <form> tags to be closed."
 msgstr ""
 
 msgid "CAS version mismatch (current {0}, requested {1})."
@@ -31265,7 +31257,7 @@ msgstr ""
 msgid "Unsupported plugin revision entrypoint."
 msgstr ""
 
-msgid "Untrusted fragment contains an HTML tag forbidden by C-SEC."
+msgid "Untrusted fragment contains an HTML tag forbidden by strict template policy."
 msgstr ""
 
 msgid "Updating content requires expected_version."
@@ -31604,7 +31596,7 @@ msgstr ""
 msgid "od_image() attribute parameter must be a string."
 msgstr ""
 
-msgid "od_image() attribute value is invalid under C-SEC."
+msgid "od_image() attribute value is invalid under strict template policy."
 msgstr ""
 
 msgid "od_image() contains an unsupported keyword parameter."
@@ -32279,13 +32271,13 @@ msgstr ""
 msgid "CSS url(...) contains an unsafe protocol."
 msgstr ""
 
-msgid "C-SEC forbids HTML escaped state and SVG CDATA inside <script>."
+msgid "Strict template policy forbids HTML escaped state and SVG CDATA inside <script>."
 msgstr ""
 
 msgid "HTML composition exceeds 512 KiB."
 msgstr ""
 
-msgid "C-SEC only permits <form method=\"get\">."
+msgid "Strict template policy only permits <form method=\"get\">."
 msgstr ""
 
 msgid "Templates must not close an HTML comment with `--!>`."
@@ -32787,7 +32779,7 @@ msgid "CSS @import only allows url(...) or a valid quoted URL."
 msgstr ""
 
 #: server:theme-integration
-msgid "C-SEC forbids GetItem ([...]) access on sensitive variables in block templates."
+msgid "Strict template policy forbids GetItem ([...]) access on sensitive variables in block templates."
 msgstr ""
 
 #: server:theme-integration
@@ -32795,7 +32787,7 @@ msgid "The [...] lookup key must be a safe scalar expression."
 msgstr ""
 
 #: server:theme-integration
-msgid "C-SEC forbids the `safe` filter in block templates."
+msgid "Strict template policy forbids the `safe` filter in block templates."
 msgstr ""
 
 #: server:theme-integration

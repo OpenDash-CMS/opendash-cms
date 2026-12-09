@@ -15,7 +15,9 @@ pub fn validate_untrusted_extension_html_fragment(src: &str) -> Result<(), &'sta
                 .get(end)
                 .is_none_or(|b| b.is_ascii_whitespace() || matches!(*b, b'>' | b'/'));
             if boundary {
-                return Err("Untrusted fragment contains an HTML tag forbidden by C-SEC.");
+                return Err(
+                    "Untrusted fragment contains an HTML tag forbidden by strict template policy.",
+                );
             }
             cursor = end;
         }

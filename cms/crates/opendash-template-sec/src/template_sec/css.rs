@@ -154,24 +154,30 @@ pub(super) fn finalize_theme_attr(
         opts.allow_trusted_theme_markup,
         opts.allow_search_form,
     ) {
-        return Err("Template chứa thuộc tính HTML bị C-SEC cấm.");
+        return Err("Template chứa thuộc tính HTML bị chính sách template chặt cấm.");
     }
     if forbids_dynamic_interpolation(tag_name, attr_name)
         && (*attr_expr_count != 0
             || attr_static_buf.contains("{{")
             || attr_static_buf.contains("{%"))
     {
-        return Err("C-SEC forbids interpolation in HTML event/namespace attributes.");
+        return Err(
+            "Strict template policy forbids interpolation in HTML event/namespace attributes.",
+        );
     }
     if tag_name == "meta" {
         if !matches!(attr_name.as_str(), "charset" | "name" | "content") {
-            return Err("C-SEC chỉ cho phép <meta charset> hoặc <meta name=\"viewport\">.");
+            return Err(
+                "Chính sách template chặt chỉ cho phép <meta charset> hoặc <meta name=\"viewport\">.",
+            );
         }
         if attr_name == "charset" {
             *meta_ok = true;
         } else if attr_name == "name" {
             if *attr_expr_count != 0 || !attr_static_buf.trim().eq_ignore_ascii_case("viewport") {
-                return Err("C-SEC chỉ cho phép <meta charset> hoặc <meta name=\"viewport\">.");
+                return Err(
+                    "Chính sách template chặt chỉ cho phép <meta charset> hoặc <meta name=\"viewport\">.",
+                );
             }
             *meta_ok = true;
         }
@@ -229,7 +235,7 @@ pub(super) fn finalize_theme_attr(
                 }
                 *form_has_action = true;
             } else {
-                return Err("Template chứa thuộc tính HTML bị C-SEC cấm.");
+                return Err("Template chứa thuộc tính HTML bị chính sách template chặt cấm.");
             }
         } else if *attr_expr_count == 0 && !(tag_name == "link" && attr_name == "href") {
             let decoded = decode_html_entities_for_url(attr_static_buf);
@@ -339,7 +345,7 @@ pub(super) fn validate_html_and_css_context(
         }
         if tag_name == "form" {
             if !is_close && depths.form > 0 {
-                return Err("C-SEC cấm lồng thẻ <form> bên trong <form>.");
+                return Err("Chính sách template chặt cấm lồng thẻ <form> bên trong <form>.");
             }
             if is_close && depths.form == 0 {
                 return Err("Thẻ </form> không có thẻ mở.");
@@ -377,7 +383,7 @@ pub(super) fn validate_html_and_css_context(
                 && !is_close
                 && (is_full_doctype_doc || (allow_trusted_theme_markup && depths.svg > 0)))
         {
-            return Err("Template chứa thẻ HTML bị C-SEC cấm.");
+            return Err("Template chứa thẻ HTML bị chính sách template chặt cấm.");
         }
 
         let k = if post_render {
@@ -435,7 +441,7 @@ pub(super) fn validate_html_and_css_context(
             let css_body = &src[k + 1..close_start];
             let has_jinja = css_body.contains("{{") || css_body.contains("{%");
             if !post_render && !allow_trusted_theme_markup && has_jinja {
-                return Err("C-SEC cấm nội suy {{ ... }} bên trong <style>.");
+                return Err("Chính sách template chặt cấm nội suy {{ ... }} bên trong <style>.");
             }
             if post_render || !has_jinja {
                 validate_safe_css_for_path_and_trust(css_body, None, allow_trusted_theme_markup)?;
@@ -455,13 +461,15 @@ pub(super) fn validate_html_and_css_context(
             // literal closing tag inside JavaScript instead of closing it.
             // Reject that opener so template data cannot become executable JS.
             if js_body.contains("<!--") || js_body.contains("<![CDATA[") {
-                return Err("C-SEC forbids HTML escaped state and SVG CDATA inside <script>.");
+                return Err(
+                    "Strict template policy forbids HTML escaped state and SVG CDATA inside <script>.",
+                );
             }
             if !post_render
                 && !allow_trusted_theme_markup
                 && (js_body.contains("{{") || js_body.contains("{%"))
             {
-                return Err("C-SEC forbids Jinja interpolation inside <script>.");
+                return Err("Strict template policy forbids Jinja interpolation inside <script>.");
             }
             i = next_i;
             continue;
@@ -475,7 +483,7 @@ pub(super) fn validate_html_and_css_context(
         return Err("MathML is missing a closing tag.");
     }
     if depths.form != 0 {
-        return Err("C-SEC requires all <form> tags to be closed.");
+        return Err("Strict template policy requires all <form> tags to be closed.");
     }
     Ok(())
 }
@@ -494,14 +502,18 @@ pub(super) fn validate_tag_attributes(
             .keys()
             .all(|k| matches!(k.as_str(), "charset" | "name" | "content"))
         {
-            return Err("C-SEC chỉ cho phép <meta charset> hoặc <meta name=\"viewport\">.");
+            return Err(
+                "Chính sách template chặt chỉ cho phép <meta charset> hoặc <meta name=\"viewport\">.",
+            );
         }
         let allowed_meta = attrs.contains_key("charset")
             || attrs
                 .get("name")
                 .is_some_and(|v| v.trim().eq_ignore_ascii_case("viewport"));
         if !allowed_meta {
-            return Err("C-SEC chỉ cho phép <meta charset> hoặc <meta name=\"viewport\">.");
+            return Err(
+                "Chính sách template chặt chỉ cho phép <meta charset> hoặc <meta name=\"viewport\">.",
+            );
         }
     }
     if tag_name == "link" {
@@ -512,7 +524,9 @@ pub(super) fn validate_tag_attributes(
             .get("href")
             .is_some_and(|v| is_valid_theme_stylesheet_href(v));
         if !(rel_ok && href_ok) {
-            return Err("C-SEC chỉ cho phép <link rel=\"stylesheet\" href=\"/theme/...\">.");
+            return Err(
+                "Chính sách template chặt chỉ cho phép <link rel=\"stylesheet\" href=\"/theme/...\">.",
+            );
         }
     }
 
@@ -533,18 +547,22 @@ pub(super) fn validate_tag_attributes(
             allow_trusted_theme_markup,
             allow_search_form,
         ) {
-            return Err("Template chứa thuộc tính HTML bị C-SEC cấm.");
+            return Err("Template chứa thuộc tính HTML bị chính sách template chặt cấm.");
         }
         if !post_render
             && forbids_dynamic_interpolation(tag_name, &name)
             && (val.contains("{{") || val.contains("{%"))
         {
-            return Err("C-SEC forbids interpolation inside HTML event/namespace attributes.");
+            return Err(
+                "Strict template policy forbids interpolation inside HTML event/namespace attributes.",
+            );
         }
 
         if name == "style" {
             if !post_render && (val.contains("{{") || val.contains("{%")) {
-                return Err("C-SEC cấm nội suy {{ ... }} bên trong thuộc tính style.");
+                return Err(
+                    "Chính sách template chặt cấm nội suy {{ ... }} bên trong thuộc tính style.",
+                );
             }
             ct::validate_inline_style_attr_post_render(&val, allow_trusted_theme_markup)?;
         }

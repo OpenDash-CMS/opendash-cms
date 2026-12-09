@@ -417,7 +417,7 @@ pub(crate) fn check_block_expr_restrictions(
             let is_menus_lookup = matches!(&g.expr, Expr::Var(v) if v.id == "menus");
             if !is_menus_lookup && block_expr_touches_sensitive(&g.expr, scopes, policy) {
                 return Err(
-                    "C-SEC forbids GetItem ([...]) access on sensitive variables in block templates.",
+                    "Strict template policy forbids GetItem ([...]) access on sensitive variables in block templates.",
                 );
             }
             check_block_expr_restrictions(&g.subscript_expr, scopes, policy)?;
@@ -428,7 +428,7 @@ pub(crate) fn check_block_expr_restrictions(
         }
         Expr::Filter(f) => {
             if f.name == "safe" {
-                return Err("C-SEC forbids the `safe` filter in block templates.");
+                return Err("Strict template policy forbids the `safe` filter in block templates.");
             }
             let safe_length = is_safe_length_filter(expr, scopes, policy);
             let safe_first_last = matches!(f.name, "first" | "last")
@@ -450,7 +450,9 @@ pub(crate) fn check_block_expr_restrictions(
                     .iter()
                     .any(|arg| block_call_arg_touches_sensitive(arg, scopes, policy))
             {
-                return Err("C-SEC cấm áp dụng filter lên biến richtext/url/media/repeater.");
+                return Err(
+                    "Chính sách template chặt cấm áp dụng filter lên biến richtext/url/media/repeater.",
+                );
             }
             if let Some(e) = &f.expr {
                 check_block_expr_restrictions(e, scopes, policy)?;
@@ -462,7 +464,7 @@ pub(crate) fn check_block_expr_restrictions(
         }
         Expr::Slice(s) => {
             if block_expr_touches_sensitive(&s.expr, scopes, policy) {
-                return Err("C-SEC cấm cắt lát (slice) trên biến nhạy cảm.");
+                return Err("Chính sách template chặt cấm cắt lát (slice) trên biến nhạy cảm.");
             }
             check_block_expr_restrictions(&s.expr, scopes, policy)?;
             if let Some(start) = &s.start {
