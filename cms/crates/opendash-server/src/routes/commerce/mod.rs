@@ -8,6 +8,7 @@ pub mod admin_reviews;
 pub mod admin_settings;
 pub mod public_account;
 pub mod public_cart;
+pub mod public_catalog;
 pub mod public_checkout;
 pub mod public_downloads;
 pub mod public_reviews;
@@ -19,6 +20,15 @@ pub(crate) mod storefront_render;
 pub(crate) mod storefront_taxonomy;
 
 pub use rate_limit::CommerceRateLimiter;
+
+#[derive(Clone, Default)]
+pub struct PublicCatalogRateLimiter(pub CommerceRateLimiter);
+
+impl PublicCatalogRateLimiter {
+    pub fn new() -> Self {
+        Self(CommerceRateLimiter::new())
+    }
+}
 
 use axum::{
     Router,
@@ -168,6 +178,10 @@ pub fn mount_commerce_routes(router: Router<AppState>) -> Router<AppState> {
             "/api/admin/commerce/import/products.csv",
             post(crate::routes::commerce::admin_csv::import_products_csv_handler)
                 .layer(DefaultBodyLimit::max(5 * 1024 * 1024)),
+        )
+        .route(
+            "/api/public/commerce/products",
+            get(crate::routes::commerce::public_catalog::list_public_catalog_products_handler),
         )
         .route(
             "/api/public/commerce/cart",

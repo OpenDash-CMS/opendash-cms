@@ -100,6 +100,9 @@ pub(crate) fn attach_pre_origin_extensions(
         .layer(axum::Extension(
             crate::routes::commerce::CommerceRateLimiter::new(),
         ))
+        .layer(axum::Extension(
+            crate::routes::commerce::PublicCatalogRateLimiter::new(),
+        ))
 }
 
 #[allow(clippy::too_many_arguments)]

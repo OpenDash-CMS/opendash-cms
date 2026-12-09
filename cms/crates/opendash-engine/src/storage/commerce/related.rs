@@ -1,13 +1,12 @@
-use std::collections::HashMap;
-
-use opendash_core::commerce::{ProductKind, format_money};
 use sqlx::{Row, SqliteConnection};
 
 use crate::error::ApiResult;
 
 use super::{
-    ProductSummaryView, format_price_range, media_url_for_id,
-    storefront::{first_media_from_gallery_or_values, plain_excerpt_from_values},
+    ProductSummaryView,
+    storefront_enrich::{
+        enrich_product_summaries_in_conn, map_product_summary_row, resolve_product_urls_in_conn,
+    },
 };
 
 pub async fn query_related_products_in_conn(
@@ -56,49 +55,16 @@ pub async fn query_related_products_in_conn(
     .fetch_all(&mut *conn)
     .await?;
 
-    let mut url_map = HashMap::new();
-    for r in &rows {
-        if let Ok(eid) = r.try_get::<i64, _>("id")
-            && let Ok(Some(path)) =
-                crate::storage::seo::resolve_public_entry_path_in_tx(conn, eid).await
-        {
-            url_map.insert(eid, path);
-        }
-    }
+    let ids: Vec<i64> = rows
+        .iter()
+        .filter_map(|r| r.try_get::<i64, _>("id").ok())
+        .collect();
+    let url_map = resolve_product_urls_in_conn(conn, &ids).await;
 
     let mut items = Vec::with_capacity(rows.len());
-    for r in rows {
-        let eid: i64 = r.try_get("id")?;
-        let vals_json: String = r.try_get("values_json")?;
-        let gallery_json: String = r.try_get("gallery_json")?;
-        let var_thumb: Option<String> = r.try_get("variant_thumb")?;
-        let thumb = first_media_from_gallery_or_values(&gallery_json, &vals_json)
-            .or_else(|| media_url_for_id(var_thumb.as_deref()));
-        let pmin: i64 = r.try_get("price_min_minor")?;
-        let pmax: i64 = r.try_get("price_max_minor")?;
-        let cmp: Option<i64> = r.try_get("compare_at_min_minor")?;
-        let kind_raw: String = r.try_get("product_kind")?;
-        items.push(ProductSummaryView {
-            entry_id: eid,
-            locale: r.try_get("locale")?,
-            title: r.try_get("title")?,
-            slug: r.try_get("slug")?,
-            url: url_map.get(&eid).cloned(),
-            excerpt: plain_excerpt_from_values(&vals_json),
-            product_kind: ProductKind::from_db(&kind_raw).unwrap_or(ProductKind::Simple),
-            currency: settings.currency.clone(),
-            price_min_minor: pmin,
-            price_max_minor: pmax,
-            price_formatted: format_price_range(pmin, pmax, &settings.currency),
-            compare_at_min_minor: cmp,
-            compare_at_formatted: cmp.map(|v| format_money(v, &settings.currency)),
-            in_stock: r.try_get::<i64, _>("in_stock")? != 0,
-            total_stock: r.try_get("total_stock")?,
-            sales_count: r.try_get("sales_count")?,
-            thumbnail_url: thumb,
-            default_variant_id: r.try_get("default_variant_id")?,
-            variant_count: r.try_get("variant_count")?,
-        });
+    for r in &rows {
+        items.push(map_product_summary_row(r, &url_map, &settings.currency)?);
     }
+    enrich_product_summaries_in_conn(conn, locale, &mut items).await?;
     Ok(items)
 }
