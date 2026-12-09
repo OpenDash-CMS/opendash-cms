@@ -249,9 +249,10 @@ impl<'a> ValidationWalk<'a> {
                 continue;
             }
 
+            let canonical_id = super::canonical_legacy_block_id(&node.block_id);
             let active_schema = self
                 .catalog
-                .get(&node.block_id)
+                .get(canonical_id)
                 .filter(|entry| {
                     entry.status == ProviderStatus::Active
                         && entry.declaration_state == DeclarationState::Declared
@@ -265,7 +266,9 @@ impl<'a> ValidationWalk<'a> {
                     .ok_or(BuilderError::Invalid(
                         "Block descriptor is unavailable or inactive",
                     ))?;
-                if prev.node.block_id != node.block_id || prev.node.props != node.props {
+                if super::canonical_legacy_block_id(&prev.node.block_id) != canonical_id
+                    || prev.node.props != node.props
+                {
                     return Err(BuilderError::Invalid(
                         "Cannot mutate props of inactive block",
                     ));
@@ -274,7 +277,7 @@ impl<'a> ValidationWalk<'a> {
                 if !same_parent
                     && let Some(ps) = parent_schema
                     && !(matches_pattern_list(ps.allowed_children.as_deref(), "*")
-                        && matches_pattern_list(ps.allowed_children.as_deref(), &node.block_id))
+                        && matches_pattern_list(ps.allowed_children.as_deref(), canonical_id))
                 {
                     return Err(BuilderError::Invalid(
                         "Target parent does not allow moving inactive block",
@@ -334,7 +337,7 @@ impl<'a> ValidationWalk<'a> {
                 ));
             }
             if let Some(ps) = parent_schema
-                && !matches_pattern_list(ps.allowed_children.as_deref(), &node.block_id)
+                && !matches_pattern_list(ps.allowed_children.as_deref(), canonical_id)
             {
                 return Err(BuilderError::Invalid(
                     "Parent container forbids this child block",
@@ -349,7 +352,7 @@ impl<'a> ValidationWalk<'a> {
             let prev_props = self
                 .prev_index
                 .get(node.id.as_str())
-                .filter(|prev| prev.node.block_id == node.block_id)
+                .filter(|prev| super::canonical_legacy_block_id(&prev.node.block_id) == canonical_id)
                 .map(|prev| &prev.node.props);
             schema
                 .validate_values_with_html_policy(

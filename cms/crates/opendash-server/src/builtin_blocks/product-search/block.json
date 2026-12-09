@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "id": "core/product-search",
+  "title": "Product Search",
+  "category": "interactive",
+  "icon": "search",
+  "render": "native",
+  "fields": [
+    { "type": "text", "key": "placeholder", "label": "Placeholder", "max_chars": 120, "default": "" },
+    { "type": "boolean", "key": "show_live_suggestions", "label": "Show Live Suggestions", "default": true },
+    { "type": "boolean", "key": "show_button", "label": "Show Submit Button", "default": true },
+    { "type": "text", "key": "button_label", "label": "Button Label", "max_chars": 64, "default": "" }
+  ]
+}

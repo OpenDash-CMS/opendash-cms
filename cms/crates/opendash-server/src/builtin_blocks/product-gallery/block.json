@@ -20,6 +20,23 @@
       "key": "show_thumbnails",
       "label": "Show Thumbnails",
       "default": true
+    },
+    {
+      "type": "boolean",
+      "key": "enable_lightbox",
+      "label": "Enable Zoom Lightbox",
+      "default": true
+    },
+    {
+      "type": "select",
+      "key": "aspect_ratio",
+      "label": "Image Aspect Ratio",
+      "default": "square",
+      "options": [
+        { "value": "square", "label": "Square (1:1)" },
+        { "value": "portrait", "label": "Portrait (3:4)" },
+        { "value": "landscape", "label": "Landscape (4:3)" }
+      ]
     }
   ]
 }

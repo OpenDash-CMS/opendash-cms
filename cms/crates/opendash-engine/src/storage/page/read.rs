@@ -196,7 +196,9 @@ pub async fn load_declared_blocks_in_conn(
         .unwrap_or(false)
     {
         for id in [
-            "core/product-grid",
+            "core/product-list",
+            "core/product-categories",
+            "core/product-search",
             "core/product-gallery",
             "core/product-buy-box",
             "core/cart-badge",

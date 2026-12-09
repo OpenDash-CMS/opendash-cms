@@ -78,7 +78,8 @@ fn ensure_all_nodes_registered(
     catalog: &RegistryCatalog<RegisteredBlockSchema>,
 ) -> Result<(), BuilderBlockError> {
     for node in nodes {
-        if catalog.get(&node.block_id).is_none() {
+        let canonical_id = crate::builder::canonical_legacy_block_id(&node.block_id);
+        if catalog.get(canonical_id).is_none() {
             return Err(BuilderBlockError::Json(
                 "Block descriptor is unavailable or inactive".to_owned(),
             ));

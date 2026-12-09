@@ -19,6 +19,16 @@
       "label": "Checkout Button Label",
       "max_chars": 64,
       "default": "Checkout"
+    },
+    {
+      "type": "select",
+      "key": "display_mode",
+      "label": "Display Mode",
+      "default": "dropdown",
+      "options": [
+        { "value": "dropdown", "label": "Header Dropdown" },
+        { "value": "inline", "label": "Inline Card" }
+      ]
     }
   ]
 }

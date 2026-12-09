@@ -27,7 +27,9 @@ pub(super) fn active_child_nodes<'a>(
     children
         .iter()
         .filter_map(|child| {
-            let def = declared.get(&child.block_id)?;
+            let def = declared.get(opendash_core::builder::canonical_legacy_block_id(
+                &child.block_id,
+            ))?;
             (def.status == ProviderStatus::Active
                 && def.declaration_state == DeclarationState::Declared)
                 .then_some((child, def))

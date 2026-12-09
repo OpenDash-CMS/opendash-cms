@@ -102,10 +102,21 @@ pub fn render_review_card_html(rv: &PublicProductReviewView, vi: bool) -> String
         }
         _ => String::new(),
     };
+    let initial = rv
+        .author_name
+        .trim()
+        .chars()
+        .next()
+        .unwrap_or('?')
+        .to_uppercase();
     format!(
         "<article class=\"border border-od-border rounded-lg p-4 space-y-2\">\
             <div class=\"flex flex-wrap items-center justify-between gap-2 text-sm\">\
-                <div class=\"flex items-center gap-2\"><span class=\"font-semibold\" aria-label=\"{}/5\">{stars}</span><span class=\"font-medium\">{}</span>{verified_badge}</div>\
+                <div class=\"flex items-center gap-2.5\">\
+                    <span class=\"w-7 h-7 rounded-full bg-od-surface-alt border border-od-border inline-flex items-center justify-center text-xs font-semibold shrink-0\" aria-hidden=\"true\">{initial}</span>\
+                    <span class=\"font-semibold text-amber-500\" aria-label=\"{}/5\">{stars}</span>\
+                    <span class=\"font-medium\">{}</span>{verified_badge}\
+                </div>\
                 <time class=\"text-xs opacity-70\">{}</time>\
             </div>\
             {title_html}\
@@ -182,11 +193,17 @@ pub fn render_product_reviews_block_html(
     };
 
     let mut bars_html = String::new();
+    let total_reviews = page.summary.approved_count.max(1);
     for star in (1..=5).rev() {
         let cnt = page.summary.counts_by_star[(star - 1) as usize];
+        let pct = ((cnt * 100) / total_reviews).clamp(0, 100);
         let _ = write!(
             bars_html,
-            "<span class=\"inline-flex items-center gap-1 text-xs border border-od-border rounded px-2 py-0.5\">{star} {star_word}: {cnt}</span>"
+            "<div class=\"flex items-center gap-2 text-xs\">\
+                <span class=\"w-12 tabular-nums shrink-0\">{star} {star_word}</span>\
+                <span class=\"w-24 h-2 rounded-full bg-od-surface-alt overflow-hidden border border-od-border\"><span class=\"block h-full bg-od-primary\" style=\"width:{pct}%\"></span></span>\
+                <span class=\"w-6 text-right tabular-nums text-od-muted\">{cnt}</span>\
+            </div>"
         );
     }
 
@@ -213,20 +230,32 @@ pub fn render_product_reviews_block_html(
     };
 
     let form_html = if show_form {
+        let mut star_btns = String::new();
+        for s in 1..=5 {
+            let pressed = if s == 5 { "true" } else { "false" };
+            let _ = write!(
+                star_btns,
+                "<button type=\"button\" class=\"od-star-btn\" data-rating-val=\"{s}\" aria-label=\"{s} {star_word}\" aria-pressed=\"{pressed}\">★</button>"
+            );
+        }
         format!(
             "<form class=\"border border-od-border rounded-lg p-4 space-y-3\" data-od-review-form data-entry-id=\"{entry_id}\" data-pending-msg=\"{pending_msg}\" data-approved-msg=\"{approved_msg}\">\
                 <h3 class=\"font-semibold text-base\">{write_heading}</h3>\
                 <div class=\"grid grid-cols-1 md:grid-cols-2 gap-3\">\
-                    <label class=\"block text-sm space-y-1\"><span>{rating_lbl}</span><select name=\"rating\" class=\"w-full px-3 py-2 border border-od-border rounded\">\
-                        <option value=\"5\">5 ★★★★★</option><option value=\"4\">4 ★★★★☆</option><option value=\"3\">3 ★★★☆☆</option><option value=\"2\">2 ★★☆☆☆</option><option value=\"1\">1 ★☆☆☆☆</option>\
-                    </select></label>\
+                    <div class=\"block text-sm space-y-1\">\
+                        <span>{rating_lbl}</span>\
+                        <div class=\"od-star-picker flex items-center gap-1\" data-od-star-picker>{star_btns}</div>\
+                        <select name=\"rating\" class=\"sr-only\" tabindex=\"-1\" aria-label=\"{rating_lbl}\">\
+                            <option value=\"5\" selected>5 ★★★★★</option><option value=\"4\">4 ★★★★☆</option><option value=\"3\">3 ★★★☆☆</option><option value=\"2\">2 ★★☆☆☆</option><option value=\"1\">1 ★☆☆☆☆</option>\
+                        </select>\
+                    </div>\
                     <label class=\"block text-sm space-y-1\"><span>{name_lbl}</span><input type=\"text\" name=\"author_name\" required maxlength=\"80\" class=\"w-full px-3 py-2 border border-od-border rounded\"></label>\
                     <label class=\"block text-sm space-y-1\"><span>{email_lbl}</span><input type=\"email\" name=\"author_email\" class=\"w-full px-3 py-2 border border-od-border rounded\"></label>\
                     <label class=\"block text-sm space-y-1\"><span>{title_lbl}</span><input type=\"text\" name=\"title\" maxlength=\"120\" class=\"w-full px-3 py-2 border border-od-border rounded\"></label>\
                 </div>\
                 <label class=\"block text-sm space-y-1\"><span>{body_lbl}</span><textarea name=\"body\" rows=\"3\" required minlength=\"3\" maxlength=\"2000\" class=\"w-full px-3 py-2 border border-od-border rounded\"></textarea></label>\
                 <div class=\"flex flex-wrap items-center gap-3\">\
-                    <button type=\"submit\" class=\"px-4 py-2 rounded bg-od-primary text-white text-sm font-medium\">{submit_lbl}</button>\
+                    <button type=\"submit\" class=\"px-4 py-2 rounded bg-od-primary text-od-primary-text text-sm font-medium\">{submit_lbl}</button>\
                     <div class=\"text-sm\" data-od-review-msg></div>\
                 </div>\
             </form>"
@@ -236,13 +265,13 @@ pub fn render_product_reviews_block_html(
     };
 
     format!(
-        "<section class=\"od-product-reviews mt-10 border-t border-od-border pt-8 space-y-6\" data-od-reviews data-entry-id=\"{entry_id}\" data-limit=\"{limit}\" data-verified-label=\"{verified_lbl}\" data-reply-label=\"{reply_lbl}\">\
-            <div class=\"flex flex-wrap items-baseline justify-between gap-4\">\
+        "<section id=\"od-reviews-section\" class=\"od-product-reviews mt-10 border-t border-od-border pt-8 space-y-6\" data-od-reviews data-entry-id=\"{entry_id}\" data-limit=\"{limit}\" data-verified-label=\"{verified_lbl}\" data-reply-label=\"{reply_lbl}\">\
+            <div class=\"flex flex-wrap items-start justify-between gap-4\">\
                 <div>\
                     <h2 class=\"text-2xl font-bold\">{}</h2>\
                     <div class=\"text-sm opacity-80 mt-1\"><span class=\"font-semibold\" data-od-reviews-avg>{:.1}</span> / 5 (<span data-od-reviews-count>{}</span> {reviews_word})</div>\
                 </div>\
-                <div class=\"flex flex-wrap gap-2\">{bars_html}</div>\
+                <div class=\"space-y-1\">{bars_html}</div>\
             </div>\
             <div class=\"space-y-4\" data-od-reviews-list>{list_html}</div>\
             {more_btn}\

@@ -1,0 +1,129 @@
+use opendash_core::builder::BlockNode;
+
+use super::super::escape_html;
+use super::{bool_prop, prefix_url, str_prop};
+use crate::storage::builder::BuilderRenderContext;
+
+fn cat_cols_class(cols: &str) -> &'static str {
+    match cols {
+        "2" => "grid-cols-2",
+        "4" => "grid-cols-2 lg:grid-cols-4",
+        "6" => "grid-cols-2 sm:grid-cols-3 lg:grid-cols-6",
+        _ => "grid-cols-2 sm:grid-cols-3",
+    }
+}
+
+pub(super) fn render_product_categories_node(
+    state: &BuilderRenderContext,
+    node: &BlockNode,
+    is_preview: bool,
+    vi: bool,
+) -> String {
+    let heading = str_prop(node, "title");
+    let pills = str_prop(node, "layout") == "pills";
+    let cols = str_prop(node, "columns");
+    let show_count = bool_prop(node, "show_count", true);
+    let cats = state.commerce.category_blocks.get(&node.id).map(Vec::as_slice).unwrap_or(&[]);
+
+    if cats.is_empty() {
+        if is_preview {
+            let msg = if vi { "Xem trước danh mục sản phẩm" } else { "Product Categories Preview" };
+            return format!("<div class=\"od-product-categories border border-dashed p-6 text-center opacity-70\">{msg}</div>");
+        }
+        return String::new();
+    }
+
+    let items_word = if vi { "sản phẩm" } else { "products" };
+    let header_html = if heading.is_empty() {
+        String::new()
+    } else {
+        format!("<h2 class=\"text-2xl font-bold mb-5\">{}</h2>", escape_html(heading))
+    };
+
+    let body = if pills {
+        let mut links = String::new();
+        for c in cats {
+            let cnt = if show_count { format!(" <span class=\"text-xs opacity-70\">({})</span>", c.product_count) } else { String::new() };
+            links.push_str(&format!(
+                "<a href=\"{}\" class=\"od-cat-pill inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full border border-od-border bg-od-surface hover:bg-od-surface-alt text-sm font-medium no-underline whitespace-nowrap\"><span>{}</span>{cnt}</a>",
+                escape_html(&c.url),
+                escape_html(&c.name),
+            ));
+        }
+        format!("<div class=\"od-cat-pills flex flex-wrap gap-2.5\">{links}</div>")
+    } else {
+        let mut cards = String::new();
+        for c in cats {
+            let cnt = if show_count {
+                format!("<span class=\"text-xs text-od-muted mt-1\">{} {items_word}</span>", c.product_count)
+            } else {
+                String::new()
+            };
+            let desc = if c.description.trim().is_empty() {
+                String::new()
+            } else {
+                format!("<p class=\"text-xs text-od-muted line-clamp-2 mt-1\">{}</p>", escape_html(c.description.trim()))
+            };
+            cards.push_str(&format!(
+                "<a href=\"{}\" class=\"od-cat-card border border-od-border rounded-lg p-4 bg-od-surface hover:bg-od-surface-alt transition-colors flex flex-col justify-between no-underline\">\
+                    <div><div class=\"font-semibold text-base\">{}</div>{desc}</div>{cnt}\
+                </a>",
+                escape_html(&c.url),
+                escape_html(&c.name),
+            ));
+        }
+        format!("<div class=\"grid {} gap-4\">{cards}</div>", cat_cols_class(cols))
+    };
+
+    format!("<section class=\"od-product-categories min-w-0\">{header_html}{body}</section>")
+}
+
+pub(super) fn render_product_search_node(
+    state: &BuilderRenderContext,
+    node: &BlockNode,
+    vi: bool,
+) -> String {
+    let raw_ph = str_prop(node, "placeholder");
+    let placeholder = if raw_ph.is_empty() {
+        if vi { "Tìm sản phẩm..." } else { "Search products..." }
+    } else {
+        raw_ph
+    };
+    let show_live = bool_prop(node, "show_live_suggestions", true);
+    let show_btn = bool_prop(node, "show_button", true);
+    let raw_btn = str_prop(node, "button_label");
+    let btn_label = if raw_btn.is_empty() {
+        if vi { "Tìm" } else { "Search" }
+    } else {
+        raw_btn
+    };
+    let clear_lbl = if vi { "Xóa" } else { "Clear" };
+    let shop_href = prefix_url(state, "/shop");
+
+    let btn_html = if show_btn {
+        format!(
+            "<button type=\"submit\" class=\"px-3.5 py-2 rounded-lg bg-od-primary text-od-primary-text text-sm font-medium shrink-0 hover:opacity-90\">{}</button>",
+            escape_html(btn_label)
+        )
+    } else {
+        String::new()
+    };
+
+    format!(
+        "<div class=\"od-product-search relative min-w-0 w-full\" data-od-product-search data-live=\"{}\" data-locale=\"{}\">\
+            <form action=\"{}\" method=\"get\" role=\"search\" class=\"flex items-center gap-2 min-w-0\">\
+                <div class=\"relative flex-1 min-w-0\">\
+                    <input type=\"search\" name=\"q\" placeholder=\"{}\" autocomplete=\"off\" class=\"w-full min-w-0 px-3 py-2 border border-od-border rounded-lg text-sm bg-od-surface\" data-od-product-search-input aria-label=\"{}\">\
+                    <button type=\"button\" class=\"absolute right-2 top-1/2 -translate-y-1/2 text-xs text-od-muted px-1\" data-od-product-search-clear aria-label=\"{clear_lbl}\" hidden>&times;</button>\
+                </div>\
+                {btn_html}\
+            </form>\
+            <div class=\"od-search-results\" data-od-product-search-results hidden role=\"listbox\"></div>\
+        </div>",
+        if show_live { "1" } else { "0" },
+        escape_html(&state.locale),
+        escape_html(&shop_href),
+        escape_html(placeholder),
+        escape_html(placeholder),
+    )
+}
