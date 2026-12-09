@@ -488,10 +488,8 @@ async fn s03_copy_on_create_entry_translations_seo_terms_builder_and_lifecycle()
         el.block_id, "core/list",
         "expected core/list block, got: {el:#?}, en_body={en_body}, block_body={block_body}"
     );
-    assert_eq!(
-        el.props.get("term_id").and_then(Value::as_i64),
-        Some(cat_en_id)
-    );
+    assert_eq!(el.props.get("term_ids"), Some(&json!([cat_en_id])));
+    assert!(!el.props.contains_key("term_id"));
 
     // Verify entry_seo copied EXCEPT canonical_url, and no routes/redirects copied
     let seo_row: (String, String, Option<String>, Option<String>, i64) = sqlx::query_as(

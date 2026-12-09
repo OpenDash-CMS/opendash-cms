@@ -1103,7 +1103,7 @@ async fn spec_b_s05_core_list_cpt_custom_loop_block_and_privacy() {
         .unwrap();
     assert!(html.contains("od-section-bleed"), "missing bleed: {html}");
     assert!(
-        html.contains("--od-list-gap:18px") && html.contains("--od-list-gap,18px"),
+        html.contains("--od-grid-gap:18px") && html.contains("--od-grid-gap,18px"),
         "missing list gap: {html}"
     );
     assert!(

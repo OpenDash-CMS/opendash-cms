@@ -363,6 +363,7 @@ def classify_changed_file(rel: str) -> tuple[set[str], set[str], bool, bool]:
             ("builder/", {"builder", "content"}),
             ("builder_blocks/", {"builder", "theme"}),
             ("block_schema/", {"builder", "theme"}),
+            ("field_sets/", {"builder", "theme"}),
             ("blueprint/", {"ops", "theme", "content", "site-media-seo"}),
             ("cloud_library/", {"builder", "theme", "site-media-seo"}),
             ("icons/", {"builder", "theme"}),

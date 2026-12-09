@@ -10,6 +10,8 @@ mod cloud_template_library;
 mod cpt_builder_capabilities;
 #[path = "support/current_packages.rs"]
 mod current_packages;
+#[path = "builder/field_sets_integration.rs"]
+mod field_sets_integration;
 #[path = "builder/interactive_blocks_test.rs"]
 mod interactive_blocks_test;
 #[path = "builder/page_scope_acl.rs"]
