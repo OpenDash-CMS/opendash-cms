@@ -27,6 +27,7 @@ mod cache_types;
 mod html_helpers;
 mod loop_declarative;
 mod loop_engine;
+mod loop_list_renderer;
 mod media_render;
 mod node_renderer;
 mod render;

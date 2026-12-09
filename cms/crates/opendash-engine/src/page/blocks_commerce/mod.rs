@@ -5,11 +5,16 @@ mod gallery;
 mod product_card;
 mod product_list;
 
+use std::collections::BTreeMap;
+
 use opendash_core::builder::{BlockNode, canonical_legacy_block_id};
 use serde_json::Value;
 
 use super::{
-    BuilderTemplateContext, RenderBudget, blocks_commerce_reviews::render_product_reviews_node,
+    BuilderTemplateContext, RenderBudget,
+    blocks_commerce_reviews::render_product_reviews_node,
+    blocks_layout_grid::responsive_i64_cascade_flags,
+    blocks_layout_surface::normalized_block_props,
 };
 use crate::{
     content_render::EntryView,
@@ -45,19 +50,51 @@ pub(super) fn safe_script_json(val: &Value) -> String {
         .replace('<', "\\u003c")
 }
 
-pub(super) fn str_prop<'a>(node: &'a BlockNode, key: &str) -> &'a str {
-    node.props
+pub(super) fn str_map_prop<'a>(props: &'a BTreeMap<String, Value>, key: &str) -> &'a str {
+    props
         .get(key)
         .and_then(Value::as_str)
         .map(str::trim)
         .unwrap_or("")
 }
 
+pub(super) fn bool_map_prop(props: &BTreeMap<String, Value>, key: &str, default: bool) -> bool {
+    props.get(key).and_then(Value::as_bool).unwrap_or(default)
+}
+
+pub(super) fn str_prop<'a>(node: &'a BlockNode, key: &str) -> &'a str {
+    str_map_prop(&node.props, key)
+}
+
 pub(super) fn bool_prop(node: &BlockNode, key: &str, default: bool) -> bool {
-    node.props
-        .get(key)
-        .and_then(Value::as_bool)
-        .unwrap_or(default)
+    bool_map_prop(&node.props, key, default)
+}
+
+pub(super) fn commerce_props(
+    state: &BuilderRenderContext,
+    node: &BlockNode,
+) -> BTreeMap<String, Value> {
+    normalized_block_props(state, node)
+}
+
+/// Resolves `(desktop, tablet, mobile, gap_px)` for commerce grid/row/slider blocks.
+pub(super) fn resolve_grid_vars(
+    props: &BTreeMap<String, Value>,
+    default_cols: i64,
+    default_gap: i64,
+) -> (i64, i64, i64, i64) {
+    let (is_resp, d_r, t_r, m_r, has_t, has_m) =
+        responsive_i64_cascade_flags(props, "columns", default_cols);
+    let d = d_r.clamp(1, 6);
+    let (t, m) = if !is_resp {
+        (if d >= 2 { d.min(2) } else { 1 }, 1)
+    } else {
+        let m_eff = if has_m { m_r.clamp(1, 6) } else { 1 };
+        let t_eff = if has_t { t_r.clamp(1, 6) } else { d };
+        (t_eff, m_eff)
+    };
+    let (_, gap_d, _, _, _, _) = responsive_i64_cascade_flags(props, "gap", default_gap);
+    (d, t, m, gap_d.clamp(0, 64))
 }
 
 pub(super) fn prefix_url(state: &BuilderRenderContext, path: &str) -> String {
@@ -75,8 +112,13 @@ pub(super) fn prefix_url(state: &BuilderRenderContext, path: &str) -> String {
 
 pub(super) fn aspect_ratio_class(aspect: &str) -> &'static str {
     match aspect {
-        "portrait" => "aspect-[3/4]",
-        "landscape" => "aspect-[4/3]",
+        "3_4" | "portrait" => "aspect-[3/4]",
+        "4_3" | "landscape" => "aspect-[4/3]",
+        "4_5" => "aspect-[4/5]",
+        "16_9" => "aspect-video",
+        "3_2" => "aspect-[3/2]",
+        "21_9" => "aspect-[21/9]",
+        "auto" => "aspect-auto",
         _ => "aspect-square",
     }
 }
@@ -86,7 +128,10 @@ pub(super) fn resolve_target_product(
     node: &BlockNode,
     context: Option<&BuilderTemplateContext<'_>>,
 ) -> Option<ProductView> {
-    if let Some(pid) = node.props.get("product_id").and_then(Value::as_i64)
+    let props = commerce_props(state, node);
+    let mode = str_map_prop(&props, "source_mode");
+    if mode == "specific"
+        && let Some(pid) = props.get("product_id").and_then(Value::as_i64)
         && pid > 0
         && let Some(p) = state.commerce.products_by_id.get(&pid)
     {
@@ -124,7 +169,16 @@ pub fn render_default_single_product_section(
             }
         })
         .unwrap_or_default();
-    let gal = gallery::render_product_gallery_with_opts(&pv, true, true, "square", vi);
+    let gal = gallery::render_product_gallery_with_opts(
+        &pv,
+        true,
+        true,
+        "1_1",
+        "rounded-lg",
+        &[],
+        false,
+        vi,
+    );
     let buy = buy_box::render_product_buy_box_html(
         &pv,
         if vi {
@@ -188,11 +242,17 @@ pub fn render_default_single_product_section(
     if !related_products.is_empty() {
         out.push_str(&product_list::render_product_collection(
             related_products,
-            product_list::ListLayout::Grid,
-            "4",
-            related_lbl,
+            product_list::CollectionRenderOpts {
+                heading: related_lbl,
+                cols_d: 4,
+                cols_t: 2,
+                cols_m: 1,
+                gap_px: 24,
+                ..Default::default()
+            },
             product_card::ProductCardOptions {
-                aspect_ratio: "square",
+                aspect_ratio: "1_1",
+                card_surface: "bordered",
                 show_quick_add: true,
                 show_badges: true,
                 show_rating: true,
@@ -210,11 +270,13 @@ pub(super) fn render_commerce_block(
     node: &BlockNode,
     context: Option<&BuilderTemplateContext<'_>>,
     is_preview: bool,
-    _budget: &mut RenderBudget,
+    budget: &mut RenderBudget,
 ) -> Option<String> {
     let vi = opendash_core::commerce::is_vi_locale(&state.locale);
     match canonical_legacy_block_id(&node.block_id) {
-        "core/product-list" => Some(product_list::render_product_list_node(state, node, vi)),
+        "core/product-list" => Some(product_list::render_product_list_node(
+            state, node, context, is_preview, budget, vi,
+        )),
         "core/related-products" => Some(product_list::render_related_products_node(
             state, node, is_preview, vi,
         )),
@@ -272,7 +334,8 @@ mod tests {
         assert!(vi_box.contains("Còn hàng") && vi_box.contains("Đã thêm vào giỏ"));
 
         let empty_opts = product_card::ProductCardOptions {
-            aspect_ratio: "square",
+            aspect_ratio: "1_1",
+            card_surface: "bordered",
             show_quick_add: true,
             show_badges: true,
             show_rating: true,
@@ -282,11 +345,8 @@ mod tests {
         };
         let en_empty = product_list::render_product_collection(
             &[],
-            product_list::ListLayout::Grid,
-            "3",
-            "",
+            product_list::CollectionRenderOpts::default(),
             empty_opts,
-            "",
         );
         assert!(en_empty.contains("No products found."));
         let vi_opts = product_card::ProductCardOptions {
@@ -295,11 +355,8 @@ mod tests {
         };
         let vi_empty = product_list::render_product_collection(
             &[],
-            product_list::ListLayout::Grid,
-            "3",
-            "",
+            product_list::CollectionRenderOpts::default(),
             vi_opts,
-            "",
         );
         assert!(vi_empty.contains("Chưa có sản phẩm nào."));
     }

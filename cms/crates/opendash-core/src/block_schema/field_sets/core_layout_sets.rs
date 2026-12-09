@@ -43,6 +43,7 @@ fn grid_layout_fields() -> Vec<FieldSpec> {
     gap.unit = Some(CssUnit::Px);
     gap.default = Some(json!(24));
     gap.responsive = true;
+    gap.css_var = Some("--od-grid-gap".to_owned());
 
     vec![columns, gap]
 }
@@ -196,6 +197,7 @@ fn box_surface_fields() -> Vec<FieldSpec> {
         mark_msgid("Background Color"),
     );
     bg_color.allow_alpha = true;
+    bg_color.css_var = Some("--od-box-bg".to_owned());
 
     let mut radius = FieldSpec::new(FieldType::Select, "radius", mark_msgid("Border Radius"));
     radius.options = radius_options();

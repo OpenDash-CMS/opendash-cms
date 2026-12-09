@@ -15,8 +15,12 @@
   ],
   "fields": [
     {
+      "use_field_set": "core/product_target",
+      "flatten": true
+    },
+    {
       "type": "text",
-      "key": "title",
+      "key": "heading",
       "label": "Heading",
       "max_chars": 120,
       "default": "Customer reviews"
@@ -37,13 +41,8 @@
       "default": true
     },
     {
-      "type": "number",
-      "key": "product_id",
-      "label": "Product Entry ID (optional on product pages)",
-      "min": 0,
-      "max": 999999999,
-      "step": 1,
-      "default": 0
+      "use_field_set": "core/box_spacing",
+      "flatten": true
     }
   ]
 }

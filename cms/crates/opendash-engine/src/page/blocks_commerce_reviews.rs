@@ -2,6 +2,9 @@ use std::fmt::Write as _;
 
 use crate::storage::commerce::{PublicProductReviewView, PublicProductReviewsPage};
 
+use super::blocks_layout_surface::{
+    block_spacing_wrappers, normalized_block_props, wrap_margin_if_needed,
+};
 use super::escape_html;
 
 fn render_star_text(rating: i64) -> String {
@@ -20,9 +23,10 @@ pub fn render_product_reviews_node(
     is_preview: bool,
     vi: bool,
 ) -> String {
-    let heading = node
-        .props
-        .get("title")
+    let props = normalized_block_props(state, node);
+    let heading = props
+        .get("heading")
+        .or_else(|| props.get("title"))
         .and_then(serde_json::Value::as_str)
         .filter(|s| !s.trim().is_empty())
         .unwrap_or(if vi {
@@ -30,27 +34,51 @@ pub fn render_product_reviews_node(
         } else {
             "Customer reviews"
         });
-    let limit = node
-        .props
+    let limit = props
         .get("limit")
         .and_then(serde_json::Value::as_i64)
         .unwrap_or(10)
         .clamp(1, 20);
-    let show_form = node
-        .props
+    let show_form = props
         .get("show_form")
         .and_then(serde_json::Value::as_bool)
         .unwrap_or(true);
-    let target_pid = node
-        .props
-        .get("product_id")
-        .and_then(serde_json::Value::as_i64)
-        .filter(|&id| id > 0)
-        .or_else(|| current_entry_id.and_then(|(id, is_prod)| is_prod.then_some(id)));
+    let mode = props
+        .get("source_mode")
+        .and_then(serde_json::Value::as_str)
+        .unwrap_or("current");
+    let target_pid = if mode == "specific" {
+        props
+            .get("product_id")
+            .and_then(serde_json::Value::as_i64)
+            .filter(|&id| id > 0)
+            .or_else(|| current_entry_id.and_then(|(id, is_prod)| is_prod.then_some(id)))
+    } else {
+        current_entry_id.and_then(|(id, is_prod)| is_prod.then_some(id))
+    };
     if let Some(pid) = target_pid
         && let Some(rp) = state.commerce.product_reviews.get(&pid)
     {
-        render_product_reviews_block_html(pid, rp, heading, limit, show_form, vi)
+        let (pad_cls, pad_fb, mar_cls, mar_fb) =
+            block_spacing_wrappers(state, &node.block_id, &props);
+        let mut html = render_product_reviews_block_html(pid, rp, heading, limit, show_form, vi);
+        if !pad_cls.is_empty() || pad_fb {
+            let extra = if pad_cls.is_empty() {
+                String::new()
+            } else {
+                format!(" {}", pad_cls.join(" "))
+            };
+            let pad_attr = if pad_fb {
+                " data-od-spacing=\"padding\""
+            } else {
+                ""
+            };
+            html = format!(
+                "<div class=\"{}\"{pad_attr}>{html}</div>",
+                extra.trim()
+            );
+        }
+        wrap_margin_if_needed(&mar_cls, mar_fb, html)
     } else if is_preview {
         format!(
             "<div class=\"od-product-reviews border border-dashed p-6 opacity-70\">{}</div>",

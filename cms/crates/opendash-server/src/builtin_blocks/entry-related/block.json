@@ -20,7 +20,7 @@
       "block_id": "core/loop-item",
       "props": {
         "layout": "vertical",
-        "surface_style": "bordered",
+        "surface": "bordered",
         "card_link_to_entry": true
       },
       "children": [

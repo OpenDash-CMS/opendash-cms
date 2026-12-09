@@ -1,8 +1,11 @@
 use opendash_core::{builder::BlockNode, commerce::format_money};
 use serde_json::Value;
 
+use super::super::blocks_layout_surface::{
+    block_spacing_wrappers, box_surface_classes, wrap_margin_if_needed,
+};
 use super::super::{BuilderTemplateContext, escape_html};
-use super::{bool_prop, prefix_url, str_prop};
+use super::{bool_map_prop, commerce_props, prefix_url, str_map_prop};
 use crate::storage::builder::BuilderRenderContext;
 
 const BAG_SVG: &str = "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" class=\"w-4 h-4 shrink-0\" aria-hidden=\"true\"><path stroke-linecap=\"round\" stroke-linejoin=\"round\" d=\"M15.75 10.5V6a3.75 3.75 0 1 0-7.5 0v4.5m11.356-1.993 1.263 12c.07.665-.45 1.243-1.119 1.243H4.25a1.125 1.125 0 0 1-1.12-1.243l1.264-12A1.125 1.125 0 0 1 5.513 7.5h12.974c.576 0 1.059.435 1.119 1.007Z\"/></svg>";
@@ -13,13 +16,14 @@ pub(super) fn render_cart_badge_node(
     context: Option<&BuilderTemplateContext<'_>>,
     vi: bool,
 ) -> String {
-    let raw_label = str_prop(node, "label");
+    let props = commerce_props(state, node);
+    let raw_label = str_map_prop(&props, "label");
     let label = if raw_label.is_empty() {
         if vi { "Giỏ hàng" } else { "Cart" }
     } else {
         raw_label
     };
-    let raw_href = str_prop(node, "href");
+    let raw_href = str_map_prop(&props, "href");
     let href = prefix_url(
         state,
         if raw_href.starts_with('/') {
@@ -28,9 +32,10 @@ pub(super) fn render_cart_badge_node(
             "/cart"
         },
     );
-    let show_icon = bool_prop(node, "show_icon", true);
-    let open_drawer = bool_prop(node, "open_drawer", true);
-    let show_subtotal = bool_prop(node, "show_subtotal", false);
+    let show_icon = bool_map_prop(&props, "show_icon", true);
+    let open_drawer = bool_map_prop(&props, "open_drawer", true);
+    let show_subtotal = bool_map_prop(&props, "show_subtotal", false);
+    let (_, _, mar_cls, mar_fb) = block_spacing_wrappers(state, &node.block_id, &props);
 
     let cart = context
         .and_then(|c| c.query_bridge.as_ref())
@@ -64,7 +69,7 @@ pub(super) fn render_cart_badge_node(
         escape_html(label)
     );
 
-    if open_drawer {
+    let badge_html = if open_drawer {
         format!(
             "<button type=\"button\" class=\"od-cart-badge inline-flex items-center gap-2 border border-od-border rounded-full px-3 py-1.5 text-sm font-medium hover:bg-od-surface-alt whitespace-nowrap\" data-od-cart-badge data-od-cart-trigger=\"drawer\" data-href=\"{}\">{inner}</button>",
             escape_html(&href),
@@ -74,7 +79,8 @@ pub(super) fn render_cart_badge_node(
             "<a class=\"od-cart-badge inline-flex items-center gap-2 no-underline border border-od-border rounded-full px-3 py-1.5 text-sm font-medium hover:bg-od-surface-alt whitespace-nowrap\" href=\"{}\" data-od-cart-badge>{inner}</a>",
             escape_html(&href),
         )
-    }
+    };
+    wrap_margin_if_needed(&mar_cls, mar_fb, badge_html)
 }
 
 pub(super) fn render_mini_cart_node(
@@ -83,7 +89,8 @@ pub(super) fn render_mini_cart_node(
     context: Option<&BuilderTemplateContext<'_>>,
     vi: bool,
 ) -> String {
-    let raw_heading = str_prop(node, "heading");
+    let props = commerce_props(state, node);
+    let raw_heading = str_map_prop(&props, "heading");
     let heading = if raw_heading.is_empty() {
         if vi {
             "Giỏ hàng của bạn"
@@ -93,13 +100,16 @@ pub(super) fn render_mini_cart_node(
     } else {
         raw_heading
     };
-    let raw_checkout = str_prop(node, "checkout_label");
+    let raw_checkout = str_map_prop(&props, "checkout_label");
     let checkout_lbl = if raw_checkout.is_empty() {
         if vi { "Thanh toán" } else { "Checkout" }
     } else {
         raw_checkout
     };
-    let dropdown = str_prop(node, "display_mode") != "inline";
+    let dropdown = str_map_prop(&props, "display_mode") != "inline";
+    let (surf_cls, has_bg) = box_surface_classes(&props, "none", "lg", false);
+    let (pad_cls, pad_fb, mar_cls, mar_fb) =
+        block_spacing_wrappers(state, &node.block_id, &props);
     let (empty_lbl, total_lbl, cart_lbl, remove_lbl) = if vi {
         ("Giỏ hàng trống", "Tổng", "Giỏ hàng", "Xóa")
     } else {
@@ -187,19 +197,45 @@ pub(super) fn render_mini_cart_node(
         escape_html(checkout_lbl),
     );
 
-    if dropdown {
+    let pad_attr = if pad_fb {
+        " data-od-spacing=\"padding\""
+    } else {
+        ""
+    };
+    let bg_attr = if has_bg {
+        " style=\"background-color:var(--od-box-bg);\""
+    } else {
+        ""
+    };
+    let inline_surface = if surf_cls.is_empty() {
+        "border border-od-border rounded-lg".to_owned()
+    } else {
+        surf_cls.join(" ")
+    };
+    let panel_surface = if surf_cls.is_empty() {
+        "border border-od-border rounded-lg bg-od-surface shadow-lg".to_owned()
+    } else {
+        surf_cls.join(" ")
+    };
+    let pad_cls_str = if pad_cls.is_empty() && !pad_fb {
+        "p-4".to_owned()
+    } else {
+        pad_cls.join(" ")
+    };
+    let html = if dropdown {
         format!(
             "<div class=\"od-mini-cart od-mini-cart-dropdown relative\" data-od-mini-cart>\
                 <button type=\"button\" class=\"inline-flex items-center gap-2 px-3 py-1.5 border border-od-border rounded-full text-sm font-medium hover:bg-od-surface-alt\" data-od-mini-cart-toggle aria-expanded=\"false\">\
                     {BAG_SVG}<span>{}</span><span class=\"rounded-full px-2 py-0.5 text-xs font-semibold bg-od-primary text-od-primary-text tabular-nums\" data-od-mini-count>{count}</span>\
                 </button>\
-                <div class=\"od-mini-cart-panel border border-od-border rounded-lg p-4 space-y-3 bg-od-surface shadow-lg\" data-od-mini-cart-panel hidden>{panel_body}</div>\
+                <div class=\"od-mini-cart-panel {panel_surface} {pad_cls_str} space-y-3\" data-od-mini-cart-panel{pad_attr}{bg_attr} hidden>{panel_body}</div>\
             </div>",
             escape_html(heading),
         )
     } else {
         format!(
-            "<div class=\"od-mini-cart border border-od-border rounded-lg p-4 space-y-3\" data-od-mini-cart>{panel_body}</div>"
+            "<div class=\"od-mini-cart {inline_surface} {pad_cls_str} space-y-3\" data-od-mini-cart{pad_attr}{bg_attr}>{panel_body}</div>"
         )
-    }
+    };
+    wrap_margin_if_needed(&mar_cls, mar_fb, html)
 }

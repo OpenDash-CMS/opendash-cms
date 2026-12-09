@@ -7,6 +7,31 @@
   "render": "native",
   "fields": [
     {
+      "type": "tab",
+      "key": "tab_content",
+      "label": "Content"
+    },
+    {
+      "use_field_set": "core/product_query",
+      "flatten": true
+    },
+    {
+      "use_field_set": "core/taxonomy_filter_bar",
+      "key": "taxonomy_filter",
+      "defaults": {
+        "filter_taxonomy": "product_cat"
+      }
+    },
+    {
+      "use_field_set": "core/empty_fallback",
+      "flatten": true
+    },
+    {
+      "type": "tab",
+      "key": "tab_style",
+      "label": "Style"
+    },
+    {
       "type": "select",
       "key": "layout",
       "label": "Layout Style",
@@ -18,45 +43,25 @@
       ]
     },
     {
-      "type": "select",
-      "key": "columns",
-      "label": "Columns",
-      "default": "3",
-      "options": [
-        { "value": "2", "label": "2 Columns" },
-        { "value": "3", "label": "3 Columns" },
-        { "value": "4", "label": "4 Columns" }
-      ]
+      "use_field_set": "core/grid_layout",
+      "flatten": true
     },
-    { "type": "text", "key": "category", "label": "Category Slug", "max_chars": 64, "default": "" },
-    { "type": "text", "key": "tag", "label": "Tag Slug", "max_chars": 64, "default": "" },
     {
-      "type": "select",
-      "key": "sort",
-      "label": "Sort Order",
-      "default": "newest",
-      "options": [
-        { "value": "newest", "label": "Newest" },
-        { "value": "price_asc", "label": "Price: Low to High" },
-        { "value": "price_desc", "label": "Price: High to Low" },
-        { "value": "best_selling", "label": "Best Selling" }
-      ]
+      "use_field_set": "core/carousel_controls",
+      "flatten": true,
+      "omit": ["slides_per_view", "gap"],
+      "label": "Carousel Controls",
+      "conditions": [[{"field": "layout", "op": "eq", "value": "slider"}]]
     },
-    { "type": "number", "key": "limit", "label": "Max Products", "min": 1, "max": 24, "step": 1, "default": 8 },
     {
-      "type": "select",
-      "key": "aspect_ratio",
-      "label": "Image Aspect Ratio",
-      "default": "square",
-      "options": [
-        { "value": "square", "label": "Square (1:1)" },
-        { "value": "portrait", "label": "Portrait (3:4)" },
-        { "value": "landscape", "label": "Landscape (4:3)" }
-      ]
+      "use_field_set": "core/product_card_display",
+      "flatten": true,
+      "label": "Product Card"
     },
-    { "type": "boolean", "key": "show_quick_add", "label": "Show Quick Add Button", "default": true },
-    { "type": "boolean", "key": "show_badges", "label": "Show Discount & Stock Badges", "default": true },
-    { "type": "boolean", "key": "show_rating", "label": "Show Star Rating", "default": true },
-    { "type": "boolean", "key": "show_category", "label": "Show Category Label", "default": false }
+    {
+      "use_field_set": "core/box_spacing",
+      "flatten": true,
+      "label": "Spacing"
+    }
   ]
 }

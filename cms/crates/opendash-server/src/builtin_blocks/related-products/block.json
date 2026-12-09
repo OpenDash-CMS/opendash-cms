@@ -15,11 +15,13 @@
   ],
   "fields": [
     {
-      "type": "text",
-      "key": "title",
-      "label": "Heading",
-      "max_chars": 120,
-      "default": "Related products"
+      "type": "tab",
+      "key": "tab_content",
+      "label": "Content"
+    },
+    {
+      "use_field_set": "core/product_target",
+      "flatten": true
     },
     {
       "type": "number",
@@ -31,38 +33,25 @@
       "default": 4
     },
     {
-      "type": "select",
-      "key": "columns",
-      "label": "Columns",
-      "default": "4",
-      "options": [
-        { "value": "2", "label": "2 Columns" },
-        { "value": "3", "label": "3 Columns" },
-        { "value": "4", "label": "4 Columns" }
-      ]
+      "type": "tab",
+      "key": "tab_style",
+      "label": "Style"
     },
     {
-      "type": "number",
-      "key": "product_id",
-      "label": "Product Entry ID (optional on product pages)",
-      "min": 0,
-      "max": 999999999,
-      "step": 1,
-      "default": 0
+      "use_field_set": "core/grid_layout",
+      "flatten": true,
+      "defaults": {
+        "columns": 4
+      }
     },
     {
-      "type": "select",
-      "key": "aspect_ratio",
-      "label": "Image Aspect Ratio",
-      "default": "square",
-      "options": [
-        { "value": "square", "label": "Square (1:1)" },
-        { "value": "portrait", "label": "Portrait (3:4)" },
-        { "value": "landscape", "label": "Landscape (4:3)" }
-      ]
+      "use_field_set": "core/product_card_display",
+      "flatten": true,
+      "omit": ["show_category"]
     },
-    { "type": "boolean", "key": "show_quick_add", "label": "Show Quick Add Button", "default": true },
-    { "type": "boolean", "key": "show_badges", "label": "Show Discount & Stock Badges", "default": true },
-    { "type": "boolean", "key": "show_rating", "label": "Show Star Rating", "default": true }
+    {
+      "use_field_set": "core/box_spacing",
+      "flatten": true
+    }
   ]
 }
