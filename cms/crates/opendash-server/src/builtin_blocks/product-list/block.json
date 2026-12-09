@@ -6,7 +6,6 @@
   "icon": "list",
   "render": "native",
   "fields": [
-    { "type": "text", "key": "title", "label": "Heading", "max_chars": 120, "default": "" },
     {
       "type": "select",
       "key": "layout",

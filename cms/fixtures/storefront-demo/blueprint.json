@@ -202,10 +202,18 @@
                   },
                   "children": [
                     {
+                      "id": "demo-home-slider-h",
+                      "block_id": "core/heading",
+                      "props": {
+                        "level": "h2",
+                        "text": "Trending Highlights",
+                        "size": "2xl"
+                      }
+                    },
+                    {
                       "id": "demo-home-slider",
                       "block_id": "core/product-list",
                       "props": {
-                        "title": "Trending Highlights",
                         "layout": "slider",
                         "sort": "best_selling",
                         "limit": 6,
@@ -249,10 +257,18 @@
                   },
                   "children": [
                     {
+                      "id": "demo-home-grid-h",
+                      "block_id": "core/heading",
+                      "props": {
+                        "level": "h2",
+                        "text": "Featured Collection",
+                        "size": "2xl"
+                      }
+                    },
+                    {
                       "id": "demo-home-grid",
                       "block_id": "core/product-list",
                       "props": {
-                        "title": "Featured Collection",
                         "layout": "grid",
                         "sort": "newest",
                         "limit": 6,

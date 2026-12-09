@@ -124,7 +124,7 @@ Use `get_block_schema` (up to `20` IDs/call) for full `FieldSpec` defaults and n
 - `core/pattern-ref`: `pattern_id`
 
 ### Commerce Blocks (9, Active When `commerce_enabled = true`)
-- `core/product-list` *(legacy alias `core/product-grid`)*: `title`, `layout` (`grid|row|slider`), `columns` (`2|3|4`), `category`, `tag`, `sort` (`newest|price_asc|price_desc|best_selling`), `limit` (`1..24`), `aspect_ratio` (`square|portrait|landscape`), `show_quick_add`, `show_badges`, `show_rating`, `show_category`
+- `core/product-list` *(legacy alias `core/product-grid`)*: `layout` (`grid|row|slider`), `columns` (`2|3|4`), `category`, `tag`, `sort` (`newest|price_asc|price_desc|best_selling`), `limit` (`1..24`), `aspect_ratio` (`square|portrait|landscape`), `show_quick_add`, `show_badges`, `show_rating`, `show_category`
 - `core/product-categories`: `title`, `layout` (`cards|pills`), `columns` (`2|3|4|6`), `limit` (`1..24`), `hide_empty`, `show_count`
 - `core/product-search`: `placeholder`, `show_live_suggestions`, `show_button`, `button_label`
 - `core/product-gallery`: `product_id`, `show_thumbnails`, `enable_lightbox`, `aspect_ratio` (`square|portrait|landscape`)

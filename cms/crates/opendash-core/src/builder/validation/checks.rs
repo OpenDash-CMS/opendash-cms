@@ -356,13 +356,38 @@ impl<'a> ValidationWalk<'a> {
                     super::canonical_legacy_block_id(&prev.node.block_id) == canonical_id
                 })
                 .map(|prev| &prev.node.props);
-            schema
-                .validate_values_with_html_policy(
-                    &node.props,
-                    prev_props,
-                    self.allow_unfiltered_html,
-                )
-                .map_err(BuilderError::Invalid)?;
+            if canonical_id == "core/product-list" && node.props.contains_key("title") {
+                if !node
+                    .props
+                    .get("title")
+                    .is_some_and(|v| v.as_str().is_some_and(|s| s.chars().count() <= 120))
+                {
+                    return Err(BuilderError::Invalid(
+                        "Invalid legacy product-list title prop",
+                    ));
+                }
+                let mut stripped = node.props.clone();
+                stripped.remove("title");
+                let mut prev_stripped = prev_props.cloned();
+                if let Some(ref mut prev_map) = prev_stripped {
+                    prev_map.remove("title");
+                }
+                schema
+                    .validate_values_with_html_policy(
+                        &stripped,
+                        prev_stripped.as_ref(),
+                        self.allow_unfiltered_html,
+                    )
+                    .map_err(BuilderError::Invalid)?;
+            } else {
+                schema
+                    .validate_values_with_html_policy(
+                        &node.props,
+                        prev_props,
+                        self.allow_unfiltered_html,
+                    )
+                    .map_err(BuilderError::Invalid)?;
+            }
 
             if node.block_id == "core/list" {
                 validate_list_cross_fields(&node.props)?;

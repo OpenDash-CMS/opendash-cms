@@ -414,9 +414,9 @@ async fn storefront_ui_blocks_public_catalog_and_global_shell() {
             "children": [
                 { "id": "cats-1", "block_id": "core/product-categories", "props": { "title": "Shop Cats", "layout": "cards", "columns": "3", "limit": 6 } },
                 { "id": "srch-1", "block_id": "core/product-search", "props": { "placeholder": "Find gear", "show_live_suggestions": true, "show_button": true } },
-                { "id": "pl-grid", "block_id": "core/product-list", "props": { "title": "Grid Shelf", "layout": "grid", "columns": "3", "show_quick_add": true, "show_badges": true, "show_category": true } },
-                { "id": "pl-row", "block_id": "core/product-list", "props": { "title": "Row Shelf", "layout": "row", "columns": "4" } },
-                { "id": "pl-sld", "block_id": "core/product-list", "props": { "title": "Slider Shelf", "layout": "slider", "columns": "3" } },
+                { "id": "pl-grid", "block_id": "core/product-list", "props": { "layout": "grid", "columns": "3", "show_quick_add": true, "show_badges": true, "show_category": true } },
+                { "id": "pl-row", "block_id": "core/product-list", "props": { "layout": "row", "columns": "4" } },
+                { "id": "pl-sld", "block_id": "core/product-list", "props": { "layout": "slider", "columns": "3" } },
                 { "id": "pg-leg", "block_id": "core/product-grid", "props": { "title": "Legacy Alias Grid", "columns": "2", "limit": 4 } }
             ]
         }]

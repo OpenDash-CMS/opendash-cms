@@ -2,7 +2,7 @@ use opendash_core::builder::BlockNode;
 
 use super::super::escape_html;
 use super::{
-    bool_prop, prefix_url,
+    bool_prop,
     product_card::{ProductCardOptions, render_product_card},
     str_prop,
 };
@@ -39,12 +39,11 @@ pub(super) fn render_product_collection(
     cols: &str,
     heading: &str,
     card_opts: ProductCardOptions<'_>,
-    view_all_url: &str,
 ) -> String {
-    let (prev_lbl, next_lbl, view_all_lbl, empty_msg) = if card_opts.vi {
-        ("Trước", "Sau", "Xem tất cả", "Chưa có sản phẩm nào.")
+    let (prev_lbl, next_lbl, empty_msg) = if card_opts.vi {
+        ("Trước", "Sau", "Chưa có sản phẩm nào.")
     } else {
-        ("Previous", "Next", "View all", "No products found.")
+        ("Previous", "Next", "No products found.")
     };
 
     let controls_html = match layout {
@@ -54,24 +53,18 @@ pub(super) fn render_product_collection(
                 <button type=\"button\" class=\"od-slider-btn\" data-od-slider-next aria-label=\"{next_lbl}\">&rsaquo;</button>\
             </div>"
         ),
-        ListLayout::Row if !view_all_url.is_empty() && !items.is_empty() => format!(
-            "<a href=\"{}\" class=\"text-sm font-medium underline whitespace-nowrap\">{view_all_lbl}</a>",
-            escape_html(view_all_url)
-        ),
         _ => String::new(),
     };
 
     let header_html = if heading.is_empty() && controls_html.is_empty() {
         String::new()
+    } else if heading.is_empty() {
+        format!("<div class=\"flex items-center justify-end gap-2 mb-3\">{controls_html}</div>")
     } else {
-        let title_el = if heading.is_empty() {
-            String::new()
-        } else {
-            format!(
-                "<h2 class=\"text-2xl font-bold\">{}</h2>",
-                escape_html(heading)
-            )
-        };
+        let title_el = format!(
+            "<h2 class=\"text-2xl font-bold\">{}</h2>",
+            escape_html(heading)
+        );
         format!(
             "<div class=\"flex flex-wrap items-center justify-between gap-4 mb-6\">{title_el}{controls_html}</div>"
         )
@@ -118,7 +111,11 @@ pub(super) fn render_product_list_node(
     node: &BlockNode,
     vi: bool,
 ) -> String {
-    let heading = str_prop(node, "title");
+    let heading = if node.block_id == "core/product-grid" {
+        str_prop(node, "title")
+    } else {
+        ""
+    };
     let layout = ListLayout::parse(str_prop(node, "layout"));
     let cols = match str_prop(node, "columns") {
         "2" => "2",
@@ -129,15 +126,6 @@ pub(super) fn render_product_list_node(
         "portrait" => "portrait",
         "landscape" => "landscape",
         _ => "square",
-    };
-    let cat = str_prop(node, "category");
-    let view_all_url = if cat.is_empty() {
-        prefix_url(state, "/shop")
-    } else {
-        let qs: String = url::form_urlencoded::Serializer::new(String::new())
-            .append_pair("category", cat)
-            .finish();
-        format!("{}?{qs}", prefix_url(state, "/shop"))
     };
     let items = state
         .commerce
@@ -159,7 +147,6 @@ pub(super) fn render_product_list_node(
             vi,
             slide_item: layout == ListLayout::Slider,
         },
-        &view_all_url,
     )
 }
 
@@ -212,6 +199,5 @@ pub(super) fn render_related_products_node(
             vi,
             slide_item: false,
         },
-        "",
     )
 }

@@ -200,7 +200,6 @@ pub fn render_default_single_product_section(
                 vi,
                 slide_item: false,
             },
-            "",
         ));
     }
     out
