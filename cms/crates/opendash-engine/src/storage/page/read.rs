@@ -15,13 +15,13 @@ pub fn embedded_core_block_defs() -> &'static BTreeMap<String, RegisteredBlockDe
                 Some(raw_tpl) => {
                     assert_eq!(
                         schema.render, "render.html",
-                        "C-SEC core block {} must declare render == \"render.html\"",
+                        "Declarative core block {} must declare render == \"render.html\"",
                         schema.id
                     );
                     crate::template_sec::validate_block_template_trusted(
                         &schema.id, raw_tpl, &schema,
                     )
-                    .expect("embedded core render.html must pass C-SEC");
+                    .expect("embedded core render.html must pass trusted block validation");
                     (*raw_tpl).to_owned()
                 }
                 None => {
@@ -268,25 +268,14 @@ pub async fn sync_owner_blocks_with_policy_in_tx(
     for (schema, template) in blocks {
         schema.validate(owner_id).map_err(ApiError::bad_request)?;
         if !(owner_kind == "core" && schema.render == "native") {
-            if owner_kind == "plugin" {
-                crate::template_sec::validate_block_template_csec_with_policy(
-                    &schema.id,
-                    template,
-                    schema,
-                    schema.supports_children,
-                    None,
-                )
-                .map_err(ApiError::bad_request)?;
-            } else {
-                crate::template_sec::validate_block_template_trusted_with_policy(
-                    &schema.id,
-                    template,
-                    schema,
-                    schema.supports_children,
-                    (owner_kind == "theme").then_some(theme_policy).flatten(),
-                )
-                .map_err(ApiError::bad_request)?;
-            }
+            crate::template_sec::validate_block_template_trusted_with_policy(
+                &schema.id,
+                template,
+                schema,
+                schema.supports_children,
+                (owner_kind == "theme").then_some(theme_policy).flatten(),
+            )
+            .map_err(ApiError::bad_request)?;
         }
 
         let existing: Option<(String, String)> = sqlx::query_as(

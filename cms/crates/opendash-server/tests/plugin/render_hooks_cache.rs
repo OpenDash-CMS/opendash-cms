@@ -1,5 +1,5 @@
 //! Slice S02 E2E & regression tests for Spec B:
-//! - `{{ od_hook("slot", args?) }}` C-SEC validation (body allowed; script/style/URL/set/invalid rejected)
+//! - `{{ od_hook("slot", args?) }}` template validation (body allowed; script/style/URL/set/invalid rejected)
 //! - Active Theme (`functions.js`) & default Plugin (`render_trusted_html: true`) trusted render hooks
 //!   (`filter:render/head`, `filter:render/slot`, `filter:render/footer`)
 //! - Opt-out untrusted Plugin (`render_trusted_html: false`) strict HTML sanitization & stripping of
@@ -179,8 +179,8 @@ fn extract_attr_value(html: &str, attr_prefix: &str) -> Option<String> {
 }
 
 #[test]
-fn s02_csec_od_hook_validation_in_cli_check_theme() {
-    let temp = TempDir::new("s02_csec_od_hook");
+fn s02_od_hook_validation_in_cli_check_theme() {
+    let temp = TempDir::new("s02_od_hook");
     let theme_dir = temp.path.join("theme-hook-check");
     fs::create_dir_all(&theme_dir).unwrap();
     let manifest = json!({

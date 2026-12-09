@@ -1,4 +1,4 @@
-macro_rules! csec_tpl {
+macro_rules! declarative_tpl {
     ($id:literal) => {
         Some(include_str!(concat!(
             "../../opendash-server/src/builtin_blocks/",
@@ -10,7 +10,7 @@ macro_rules! csec_tpl {
 
 macro_rules! define_core_blocks {
     ($( $id:literal => $tpl:expr ),* $(,)?) => {
-        /// 68 Core Blocks: 57 `NativeRust` (`None` template) + 11 `CompiledCsec` (`Some(render.html)`).
+        /// 68 Core Blocks: 57 `NativeRust` (`None` template) + 11 `CompiledTemplate` (`Some(render.html)`).
         pub const EMBEDDED_CORE_BLOCK_SOURCES: &[(&str, Option<&str>)] = &[
             $(
                 (
@@ -88,16 +88,16 @@ define_core_blocks! {
     "archive-loop" => None,
     "loop-item" => None,
     "archive-pagination" => None,
-    // CompiledCsec (9 blocks)
-    "banner" => csec_tpl!("banner"),
-    "card" => csec_tpl!("card"),
-    "accordion" => csec_tpl!("accordion"),
-    "accordion-item" => csec_tpl!("accordion-item"),
-    "social-follow" => csec_tpl!("social-follow"),
-    "stats" => csec_tpl!("stats"),
-    "testimonial" => csec_tpl!("testimonial"),
-    "logo-strip" => csec_tpl!("logo-strip"),
-    "feature-list" => csec_tpl!("feature-list"),
+    // CompiledTemplate (9 blocks)
+    "banner" => declarative_tpl!("banner"),
+    "card" => declarative_tpl!("card"),
+    "accordion" => declarative_tpl!("accordion"),
+    "accordion-item" => declarative_tpl!("accordion-item"),
+    "social-follow" => declarative_tpl!("social-follow"),
+    "stats" => declarative_tpl!("stats"),
+    "testimonial" => declarative_tpl!("testimonial"),
+    "logo-strip" => declarative_tpl!("logo-strip"),
+    "feature-list" => declarative_tpl!("feature-list"),
     // Interactive & Embedded (10 NativeRust)
     "tabs" => None,
     "tab-panel" => None,
@@ -119,7 +119,7 @@ define_core_blocks! {
     "mini-cart" => None,
     "related-products" => None,
     "product-reviews" => None,
-    // CompiledCsec (2 more blocks -> 11 total)
-    "pricing-card" => csec_tpl!("pricing-card"),
-    "spec-list" => csec_tpl!("spec-list"),
+    // CompiledTemplate (2 more blocks -> 11 total)
+    "pricing-card" => declarative_tpl!("pricing-card"),
+    "spec-list" => declarative_tpl!("spec-list"),
 }

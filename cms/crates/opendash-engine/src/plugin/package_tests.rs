@@ -241,7 +241,7 @@ fn check_plugin_path_validates_dir_zip_and_security_boundaries() {
     std::fs::write(&big_zip, vec![0u8; MAX_PLUGIN_ZIP_BYTES + 1]).unwrap();
     assert!(check_plugin_path(&big_zip).is_err());
 
-    // 7. Unsafe block C-SEC template rejection.
+    // 7. Unsafe block template template rejection.
     let unsafe_block_dir = tmp_root.join("unsafe-block-plugin");
     std::fs::create_dir_all(unsafe_block_dir.join("blocks/notice")).unwrap();
     std::fs::write(

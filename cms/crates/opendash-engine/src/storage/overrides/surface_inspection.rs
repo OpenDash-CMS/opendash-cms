@@ -1,7 +1,7 @@
 use super::*;
 
 pub struct PublicSurfaceInspection {
-    pub precompiled_body: Option<Arc<template_sec::CompiledCsecComposition>>,
+    pub precompiled_body: Option<Arc<template_sec::CompiledTemplateComposition>>,
     pub precompiled_shell: PrecompiledPublicShell,
     pub uses_related_entries: bool,
     pub uses_recent_posts: bool,
@@ -28,7 +28,7 @@ pub(in crate::storage) struct SurfaceScanAcc {
     pub requested_menu_keys: BTreeSet<String>,
     pub archive_filter_requests: BTreeSet<crate::content_render::ArchiveTaxonomyFilterRequest>,
     pub loop_projection: opendash_core::builder::LoopProjection,
-    pub inspected_parts: BTreeMap<String, Option<Arc<template_sec::CompiledCsecComposition>>>,
+    pub inspected_parts: BTreeMap<String, Option<Arc<template_sec::CompiledTemplateComposition>>>,
     pub part_expansions: usize,
 }
 
@@ -75,7 +75,7 @@ impl SurfaceScanAcc {
 
     pub(in crate::storage) fn merge_theme_compiled(
         &mut self,
-        compiled: &template_sec::CompiledCsecComposition,
+        compiled: &template_sec::CompiledTemplateComposition,
     ) {
         self.uses_related_entries |= compiled.uses_related_entries;
         self.uses_recent_posts |= compiled.uses_recent_posts;
@@ -88,7 +88,7 @@ impl SurfaceScanAcc {
 
     pub(in crate::storage) fn into_inspection(
         self,
-        precompiled_body: Option<Arc<template_sec::CompiledCsecComposition>>,
+        precompiled_body: Option<Arc<template_sec::CompiledTemplateComposition>>,
         precompiled_shell: PrecompiledPublicShell,
         has_shell_or_theme: bool,
     ) -> PublicSurfaceInspection {
@@ -261,7 +261,7 @@ pub(in crate::storage) async fn inspect_theme_root_in_tx(
         .replace("{{ od_content() }}", "");
     let empty_loader = BTreeMap::new();
     let loader_templates = active.map_or(&empty_loader, |a| &a.loader_templates);
-    for key in template_sec::preview_csec_part_keys_with_loader(
+    for key in template_sec::preview_template_part_keys_with_loader(
         target_key,
         &shell,
         loader_templates,

@@ -7,7 +7,7 @@ Thư mục này là nơi lưu trữ các đặc tả thiết kế kỹ thuật (
 1. **Bước 1–2 — Đề bài & Nghiên cứu EGM (`/egm-brainstorm` + `/egm-draft` + Goldfish theo cỡ):**
    - Chủ dự án nêu ý tưởng/tính năng. **Elephant** nạp ngữ cảnh qua [`.agents/skills/opendash-elephant/SKILL.md`](../../.agents/skills/opendash-elephant/SKILL.md), kiểm tra mã nguồn thật trong `cms/`, soạn `docs/designs/<feature>.md` (kèm `## Detailed Implementation Plan`, các `### Slice S01..Sn` nội bộ, `### Verification Plan`, và **đặt trước số migration** nếu làm song song nhiều tính năng) và đăng ký vào [`SITEMAP.md`](SITEMAP.md).
    - **Chọn cỡ Goldfish đối chiếu `cms/` và các hợp đồng nền tảng ([`CORE_FOUNDATION.md`](../contracts/CORE_FOUNDATION.md), [`PLUGIN_ABI.md`](../contracts/PLUGIN_ABI.md), [`M8_WRITER_INVENTORY.md`](../contracts/M8_WRITER_INVENTORY.md)):**
-     - **Kiến trúc lớn / đụng lõi, DB, bảo mật, C-SEC, Plugin ABI:** chạy 1–2 vòng `/egm-review-loop` (hoặc `/egm-review`) + `/egm-resolve`.
+     - **Kiến trúc lớn / đụng lõi, DB, bảo mật, Template Engine, Plugin ABI:** chạy 1–2 vòng `/egm-review-loop` (hoặc `/egm-review`) + `/egm-resolve`.
      - **Tính năng nhỏ / vừa / UI cô lập:** chạy 1 vòng Goldfish gọn (hoặc bỏ qua nếu chủ dự án yêu cầu làm nhanh).
 2. **Bước 3–4 — Giải thích Tự nhiên & Duyệt hướng (`Status: Approved`):**
    - **Elephant** tóm tắt phương án thực hiện bằng **ngôn ngữ tự nhiên** trong chat: làm gì cho người dùng, thay đổi gì, phần không làm, và rủi ro/đánh đổi.

@@ -4,7 +4,7 @@ use serde_json::json;
 #[test]
 fn none_formatter_and_default_wrapper_keep_strict_undefined() {
     let tpl = "<p>{{ entry.fields.note }}|{{ entry.fields.note | default('N/A') }}|{{ entry.fields.note | d('') }}</p>";
-    let out = render_csec(
+    let out = render_untrusted_template(
         "none_test",
         tpl,
         json_to_safe_value(&json!({ "entry": { "fields": { "note": null } } })),
@@ -13,7 +13,7 @@ fn none_formatter_and_default_wrapper_keep_strict_undefined() {
     assert_eq!(decode_html_entities_for_url(&out), "<p>|N/A|</p>");
 
     assert_eq!(
-        render_csec(
+        render_untrusted_template(
             "none_check",
             "{% if x is none and x is defined %}ok{% endif %}",
             json_to_safe_value(&json!({ "x": null })),
@@ -21,7 +21,10 @@ fn none_formatter_and_default_wrapper_keep_strict_undefined() {
         .unwrap(),
         "ok"
     );
-    assert!(render_csec("strict_missing", "<p>{{ missing }}</p>", Value::UNDEFINED).is_err());
+    assert!(
+        render_untrusted_template("strict_missing", "<p>{{ missing }}</p>", Value::UNDEFINED)
+            .is_err()
+    );
 }
 
 #[test]
@@ -37,7 +40,7 @@ fn date_format_supports_civil_rfc3339_naive_and_rejects_bad_inputs() {
     // Civil YYYY-MM-DD must NOT shift to previous day on negative timezone
     assert_eq!(
         decode_html_entities_for_url(
-            &render_csec_with_config(
+            &render_untrusted_template_with_config(
                 "civil",
                 "{{ d | date_format }}",
                 json_to_safe_value(&json!({ "d": "2026-06-15" })),
@@ -49,7 +52,7 @@ fn date_format_supports_civil_rfc3339_naive_and_rejects_bad_inputs() {
     );
     // RFC 3339 shifts from UTC midnight-ish to Asia/Ho_Chi_Minh (+7h -> 16/06)
     assert_eq!(
-        render_csec_with_config(
+        render_untrusted_template_with_config(
             "rfc",
             "{{ d | date_format('%Y-%m-%d %H:%M') }}",
             json_to_safe_value(&json!({ "d": "2026-06-15T23:30:00Z" })),
@@ -61,7 +64,7 @@ fn date_format_supports_civil_rfc3339_naive_and_rejects_bad_inputs() {
     // Naive SQLite treated as UTC then shifted to explicit tz arg
     assert_eq!(
         decode_html_entities_for_url(
-            &render_csec_with_config(
+            &render_untrusted_template_with_config(
                 "sqlite",
                 "{{ d | date_format('%d/%m %H:%M', 'Asia/Ho_Chi_Minh') }}",
                 json_to_safe_value(&json!({ "d": "2026-06-15 23:30:00" })),
@@ -73,7 +76,7 @@ fn date_format_supports_civil_rfc3339_naive_and_rejects_bad_inputs() {
     );
     // Malformed / blank / missing -> ""
     assert_eq!(
-        render_csec_with_config(
+        render_untrusted_template_with_config(
             "bad_date",
             "{{ a | date_format }}|{{ b | date_format }}|{{ n | date_format }}",
             json_to_safe_value(&json!({ "a": "2026-1-5", "b": "not-a-date", "n": null })),
@@ -98,8 +101,13 @@ fn date_format_supports_civil_rfc3339_naive_and_rejects_bad_inputs() {
         ),
     ] {
         assert!(
-            render_csec_with_config("err", tpl, json_to_safe_value(&json!({ "v": val })), &cfg,)
-                .is_err(),
+            render_untrusted_template_with_config(
+                "err",
+                tpl,
+                json_to_safe_value(&json!({ "v": val })),
+                &cfg,
+            )
+            .is_err(),
             "{tpl}"
         );
     }
@@ -107,7 +115,7 @@ fn date_format_supports_civil_rfc3339_naive_and_rejects_bad_inputs() {
 
 #[test]
 fn truncate_and_format_number_filters_are_exact_and_bounded() {
-    let out = render_csec(
+    let out = render_untrusted_template(
         "trunc_num",
         "{{ s | truncate(12) }}|{{ small | truncate(12) }}|{{ n | format_number }}|{{ f | format_number(2) }}|{{ neg0 | format_number(2) }}|{{ big | format_number(0, ',', '.') }}",
         json_to_safe_value(&json!({
@@ -139,7 +147,8 @@ fn truncate_and_format_number_filters_are_exact_and_bounded() {
         ("{{ v | format_number }}", json!("NaN")),
     ] {
         assert!(
-            render_csec("err", tpl, json_to_safe_value(&json!({ "v": val }))).is_err(),
+            render_untrusted_template("err", tpl, json_to_safe_value(&json!({ "v": val })))
+                .is_err(),
             "{tpl}"
         );
     }
@@ -154,7 +163,7 @@ fn batch_selectattr_rejectattr_map_and_21_tests_work_with_limits() {
             { "id": 3, "name": "Alpine", "active": true, "cat": { "slug": "tech" } }
         ]
     }));
-    let rendered = render_csec(
+    let rendered = render_untrusted_template(
         "seq_filters",
         "{% for row in [1,2,3,4] | batch(3, 0) %}[{{ row | join(',') }}]{% endfor %}|\
          {{ items | selectattr('active') | map('name') | join(',') }}|\
@@ -187,8 +196,8 @@ fn batch_selectattr_rejectattr_map_and_21_tests_work_with_limits() {
         "{% if 'x' is unknown_test %}bad{% endif %}",
     ] {
         assert!(
-            validate_template_csec("bad", bad).is_err()
-                || render_csec(
+            validate_template_untrusted("bad", bad).is_err()
+                || render_untrusted_template(
                     "bad",
                     bad,
                     json_to_safe_value(
@@ -207,7 +216,10 @@ fn batch_selectattr_rejectattr_map_and_21_tests_work_with_limits() {
         "{{ items | rejectattr('id') }}",
         "{{ items | map('id') }}",
     ] {
-        assert!(render_csec("oom", tpl, too_many.clone()).is_err(), "{tpl}");
+        assert!(
+            render_untrusted_template("oom", tpl, too_many.clone()).is_err(),
+            "{tpl}"
+        );
     }
 }
 
@@ -238,12 +250,12 @@ fn walk_theme_ast_enforces_theme_assets_url_scopes_and_antibypass() {
 {% if entry.primary_category %}<a href="{{ entry.primary_category.url }}">Cat</a>{% endif %}
 </body></html>"#;
 
-    validate_template_csec_with_theme_urls("doc", full_doc, &policy).unwrap();
-    let compiled = validate_and_compile_csec_composition_with_theme_urls(
+    validate_template_untrusted_with_theme_urls("doc", full_doc, &policy).unwrap();
+    let compiled = validate_and_compile_template_composition_with_theme_urls(
         "doc",
         full_doc,
         &BTreeMap::new(),
-        CsecContentKind::NonEntry,
+        TemplateContentKind::NonEntry,
         &policy,
     )
     .unwrap();
@@ -305,8 +317,8 @@ fn walk_theme_ast_enforces_theme_assets_url_scopes_and_antibypass() {
     ];
     for tpl in rejected {
         assert!(
-            validate_template_csec_with_theme_urls("reject", tpl, &policy).is_err(),
-            "expected C-SEC reject for: {tpl}"
+            validate_template_untrusted_with_theme_urls("reject", tpl, &policy).is_err(),
+            "expected untrusted validator reject for: {tpl}"
         );
     }
 }
@@ -323,21 +335,21 @@ fn compiled_composition_reports_lazy_related_and_recent_usage_flags() {
             "<div>{{ related_entries | length }}</div>".to_owned(),
         ),
     ]);
-    let comp = validate_and_compile_csec_composition(
+    let comp = validate_and_compile_template_composition(
         "single",
         "<main>{{ od_content() }}{{ od_part('sidebar') }}</main>",
         &parts,
-        CsecContentKind::Entry,
+        TemplateContentKind::Entry,
     )
     .unwrap();
     assert!(!comp.uses_related_entries);
     assert!(comp.uses_recent_posts);
 
-    let comp_related = validate_and_compile_csec_composition(
+    let comp_related = validate_and_compile_template_composition(
         "single",
         "<main>{{ od_content() }}{% if related_entries %}<p>{{ related_entries | length }}</p>{% endif %}</main>",
         &parts,
-        CsecContentKind::Entry,
+        TemplateContentKind::Entry,
     )
     .unwrap();
     assert!(comp_related.uses_related_entries);
@@ -360,7 +372,7 @@ fn untrusted_extension_html_rejects_jinja_smuggled_attributes() {
     ] {
         assert!(
             validate_untrusted_extension_html_fragment(bad).is_err(),
-            "expected untrusted C-SEC validator to reject: {bad}"
+            "expected untrusted template validator to reject: {bad}"
         );
     }
     assert!(
@@ -384,11 +396,12 @@ fn f03_cpt_scoped_entry_fields_pass_in_cpt_template_and_fail_in_parts() {
     let cpt_policy = ThemeUrlPolicy::default().with_cpt_entry_fields(&[hero, cta]);
     let tpl = r#"<img src="{{ entry.fields.hero_img.url }}"><a href="{{ entry.fields.cta.url }}">{{ entry.fields.cta.label }}</a>"#;
     assert!(
-        validate_template_csec_with_theme_urls("single:type:product", tpl, &cpt_policy).is_ok()
+        validate_template_untrusted_with_theme_urls("single:type:product", tpl, &cpt_policy)
+            .is_ok()
     );
 
     let part_policy = cpt_policy.without_cpt_entry_fields();
-    assert!(validate_template_csec_with_theme_urls("part:header", tpl, &part_policy).is_err());
+    assert!(validate_template_untrusted_with_theme_urls("part:header", tpl, &part_policy).is_err());
 }
 
 #[test]
@@ -409,7 +422,7 @@ fn f09_block_template_allows_term_ref_kind() {
     .unwrap();
     schema.fields = vec![tax_ref];
     assert!(
-        validate_block_template_csec(
+        validate_block_template_untrusted(
             "demo/topic-badge",
             r#"<a href="{{ topic.url }}">{{ topic.kind }}: {{ topic.name }}</a>"#,
             &schema,
@@ -419,7 +432,7 @@ fn f09_block_template_allows_term_ref_kind() {
 }
 
 #[test]
-fn r2_01_cpt_csec_excludes_private_children_inside_public_group_and_repeater() {
+fn r2_01_cpt_template_excludes_private_children_inside_public_group_and_repeater() {
     use opendash_core::field_schema::{
         FieldAcl, FieldRole, FieldSpec, FieldType, MediaFieldKind, PublicExposure,
     };
@@ -456,7 +469,7 @@ fn r2_01_cpt_csec_excludes_private_children_inside_public_group_and_repeater() {
 
     let policy = ThemeUrlPolicy::default().with_cpt_entry_fields(&[grp, rep]);
     assert!(
-        validate_template_csec_with_theme_urls(
+        validate_template_untrusted_with_theme_urls(
             "single:type:case",
             r#"<img src="{{ entry.fields.pub_group.pub_img.url }}">"#,
             &policy,
@@ -464,7 +477,7 @@ fn r2_01_cpt_csec_excludes_private_children_inside_public_group_and_repeater() {
         .is_ok()
     );
     assert!(
-        validate_template_csec_with_theme_urls(
+        validate_template_untrusted_with_theme_urls(
             "single:type:case",
             r#"<img src="{{ entry.fields.pub_group.priv_img.url }}">"#,
             &policy,
@@ -472,7 +485,7 @@ fn r2_01_cpt_csec_excludes_private_children_inside_public_group_and_repeater() {
         .is_err()
     );
     assert!(
-        validate_template_csec_with_theme_urls(
+        validate_template_untrusted_with_theme_urls(
             "single:type:case",
             r#"{% for row in entry.fields.pub_rep %}<a href="{{ row.priv_link.url }}">x</a>{% endfor %}"#,
             &policy,
@@ -482,7 +495,7 @@ fn r2_01_cpt_csec_excludes_private_children_inside_public_group_and_repeater() {
 
     let url_policy = ThemeUrlPolicy::from_option_keys(["cta_url".to_owned()]);
     assert!(
-        validate_template_csec_with_theme_urls(
+        validate_template_untrusted_with_theme_urls(
             "p",
             r#"<a href="{{ options.cta_url | default('/contact', true) }}">CTA</a>"#,
             &url_policy,
@@ -490,7 +503,7 @@ fn r2_01_cpt_csec_excludes_private_children_inside_public_group_and_repeater() {
         .is_ok()
     );
     assert!(
-        validate_template_csec_with_theme_urls(
+        validate_template_untrusted_with_theme_urls(
             "p",
             r#"<a href="{{ options.cta_url | default('javascript:alert(1)', true) }}">XSS</a>"#,
             &url_policy,
@@ -498,7 +511,7 @@ fn r2_01_cpt_csec_excludes_private_children_inside_public_group_and_repeater() {
         .is_err()
     );
     assert!(
-        validate_template_csec_with_theme_urls(
+        validate_template_untrusted_with_theme_urls(
             "p",
             r#"<a href="{{ options.cta_url | default('', true) }}">Empty</a>"#,
             &url_policy,

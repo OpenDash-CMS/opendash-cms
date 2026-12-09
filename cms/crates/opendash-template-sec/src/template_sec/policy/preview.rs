@@ -73,14 +73,14 @@ impl Default for PreviewCompositionBudget {
 
 /// Validated literal edges in source order, including repeated occurrences.
 /// No execution is needed to discover the mixed preview graph.
-pub(crate) fn preview_csec_part_keys(
+pub(crate) fn preview_template_part_keys(
     name: &str,
     source: &str,
 ) -> Result<Vec<String>, &'static str> {
-    preview_csec_part_keys_with_theme_urls(name, source, &ThemeUrlPolicy::default())
+    preview_template_part_keys_with_theme_urls(name, source, &ThemeUrlPolicy::default())
 }
 
-pub(crate) fn preview_csec_part_keys_with_theme_urls(
+pub(crate) fn preview_template_part_keys_with_theme_urls(
     name: &str,
     source: &str,
     policy: &ThemeUrlPolicy,
@@ -115,7 +115,7 @@ pub(crate) fn preview_composition_sites(
 /// Private preview bridge. Theme descendants share their parent's lexical
 /// MiniJinja context. Only DB Builder children (or a server-owned missing-part
 /// fallback) are supplied as already rendered, trusted HTML.
-pub(crate) fn render_preview_csec_fragment(
+pub(crate) fn render_preview_template_fragment(
     name: &str,
     source: &str,
     context: Value,
@@ -123,7 +123,7 @@ pub(crate) fn render_preview_csec_fragment(
     trusted_builder_parts: &BTreeMap<String, String>,
     budget: &mut PreviewCompositionBudget,
 ) -> Result<String, &'static str> {
-    render_preview_csec_fragment_with_theme_urls(
+    render_preview_template_fragment_with_theme_urls(
         name,
         source,
         context,
@@ -134,7 +134,7 @@ pub(crate) fn render_preview_csec_fragment(
     )
 }
 
-pub(crate) fn render_preview_csec_fragment_with_theme_urls(
+pub(crate) fn render_preview_template_fragment_with_theme_urls(
     name: &str,
     source: &str,
     context: Value,
@@ -143,7 +143,7 @@ pub(crate) fn render_preview_csec_fragment_with_theme_urls(
     budget: &mut PreviewCompositionBudget,
     policy: &ThemeUrlPolicy,
 ) -> Result<String, &'static str> {
-    render_preview_csec_fragment_with_theme_urls_and_config(
+    render_preview_template_fragment_with_theme_urls_and_config(
         name,
         source,
         context,
@@ -156,7 +156,7 @@ pub(crate) fn render_preview_csec_fragment_with_theme_urls(
 }
 
 #[allow(clippy::too_many_arguments)]
-pub(crate) fn render_preview_csec_fragment_with_theme_urls_and_config(
+pub(crate) fn render_preview_template_fragment_with_theme_urls_and_config(
     name: &str,
     source: &str,
     context: Value,
@@ -166,7 +166,7 @@ pub(crate) fn render_preview_csec_fragment_with_theme_urls_and_config(
     policy: &ThemeUrlPolicy,
     fmt_cfg: &RenderFormattingConfig,
 ) -> Result<String, &'static str> {
-    render_preview_csec_fragment_with_loader_and_config(
+    render_preview_template_fragment_with_loader_and_config(
         name,
         source,
         context,
@@ -180,7 +180,7 @@ pub(crate) fn render_preview_csec_fragment_with_theme_urls_and_config(
 }
 
 #[allow(clippy::too_many_arguments)]
-pub(crate) fn render_preview_csec_fragment_with_loader_and_config(
+pub(crate) fn render_preview_template_fragment_with_loader_and_config(
     name: &str,
     source: &str,
     context: Value,
@@ -191,7 +191,7 @@ pub(crate) fn render_preview_csec_fragment_with_loader_and_config(
     policy: &ThemeUrlPolicy,
     fmt_cfg: &RenderFormattingConfig,
 ) -> Result<String, &'static str> {
-    render_preview_csec_fragment_with_loader_config_and_queries(
+    render_preview_template_fragment_with_loader_config_and_queries(
         name,
         source,
         context,
@@ -206,7 +206,7 @@ pub(crate) fn render_preview_csec_fragment_with_loader_and_config(
 }
 
 #[allow(clippy::too_many_arguments)]
-pub fn render_preview_csec_fragment_with_loader_config_and_queries(
+pub fn render_preview_template_fragment_with_loader_config_and_queries(
     name: &str,
     source: &str,
     context: Value,

@@ -48,8 +48,12 @@ fn scoped_css_emits_negative_margin_fallback_and_nested_group_paths_and_contact_
     .unwrap();
 
     let template = r#"<section class="demo" data-od-spacing="layout.outer_margin">{% if menu_key and menus[menu_key] is defined %}<nav>{% for item in menus[menu_key].items %}<a href="{{ item.url }}">{{ item.label }}</a>{% endfor %}</nav>{% endif %}</section>"#;
-    crate::template_sec::validate_block_template_csec("demo/group-margin-form", template, &schema)
-        .unwrap();
+    crate::template_sec::validate_block_template_untrusted(
+        "demo/group-margin-form",
+        template,
+        &schema,
+    )
+    .unwrap();
 
     let mut declared = crate::storage::page::embedded_core_block_defs().clone();
     declared.insert(
@@ -288,7 +292,7 @@ fn block_template_cache_isolates_plugin_and_user_from_theme_trusted_loader() {
     let cache = BlockTemplateCache::new();
     let script_source = "<section onclick=\"{{ label }}\">demo</section>";
 
-    // Theme owner trusts dynamic handlers/JS, whereas Plugin & User stay fail-closed on csec.
+    // Theme and Plugin owners trust dynamic handlers/JS, whereas User stays fail-closed on untrusted validation.
     assert!(
         cache
             .get_or_validate_for_owner(
@@ -311,7 +315,7 @@ fn block_template_cache_isolates_plugin_and_user_from_theme_trusted_loader() {
                 false,
                 Some(&policy),
             )
-            .is_err()
+            .is_ok()
     );
     assert!(
         cache

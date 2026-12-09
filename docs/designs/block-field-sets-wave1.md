@@ -406,32 +406,32 @@ Mọi module mới hoặc tách ra đều giữ **`<= 480` LOC**, và mọi file
 ### Target Files to Create/Modify
 
 - **Core Schema, Field Sets, Legacy Normalizer & Validation (`opendash-core`):**
-  - `cms/crates/opendash-core/src/block_schema/field_sets/{mod.rs, core_query_sets.rs, core_layout_sets.rs, core_content_sets.rs, tests.rs}` *(new)* — `BlockFieldSetDirective` (kèm `field_conditions`), `RawBlockFieldEntry`, `BlockFieldSetDecl`, `ExpandedBlockSchema`, 20 `core/*` Field Sets với `mark_msgid`, bộ bung Scoped/Flatten + Static Condition Pruning (`effective_value_for_spec`) + DFS cycle check (`<= 4`) + `field_set_origins` + `is_core_field_set_msgid`.
+  - `cms/crates/opendash-core/src/block_schema/field_sets/{mod.rs, core_query_sets.rs, core_layout_sets.rs, core_content_sets.rs, directive_rules.rs, expand.rs, tests.rs}` *(new)* — `BlockFieldSetDirective` (kèm `field_conditions`), `RawBlockFieldEntry`, `BlockFieldSetDecl`, `ExpandedBlockSchema`, 20 `core/*` Field Sets với `mark_msgid`, bộ bung Scoped/Flatten + Static Condition Pruning (`effective_value_for_spec`) + DFS cycle check (`<= 4`) + `field_set_origins` + `is_core_field_set_msgid`.
   - `cms/crates/opendash-core/src/block_schema/legacy_props.rs` *(new)* — `normalize_legacy_block_props`, `normalize_legacy_block_props_for_schema` + unit tests.
   - `cms/crates/opendash-core/src/block_schema/{mod.rs, validate.rs, tests.rs}` — Giữ nguyên 13 `pub` fields của `BlockSchema`, custom `Deserialize` qua `RawBlockSchema` (`#[serde(deny_unknown_fields)]`), `parse_block_schema_with_field_sets` trả `ExpandedBlockSchema`, chuẩn hóa `validate_block_catalog_templates` & dự phòng prefix `od_fs_`.
   - `cms/crates/opendash-core/src/theme/declarations.rs` — Thêm `block_field_sets: BTreeMap<String, BlockFieldSetDecl>` (`MAX_THEME_FIELD_SETS = 64`) vào `ThemeManifest` và `validate_structural()`.
   - `cms/crates/opendash-core/src/builder/{document.rs, agent_ops.rs, agent_ops_tests.rs, validation/{mod.rs, checks.rs, list_rules.rs}, tests/tests/{mod.rs, suite_02.rs}}`, `cms/crates/opendash-core/src/builder_blocks/{parser_state.rs, strict.rs, tokens/refs.rs}`, `cms/crates/opendash-core/src/revisions/block_diff.rs`, `cms/crates/opendash-core/src/schemas.rs` — `parse_blocks_internal` tự động chuẩn hóa khi `!catalog.is_empty()`, `BuilderDocument::normalize_legacy_block_props*`, routing 100% qua `canonical_legacy_block_id`, tách `list_rules.rs`, đồng bộ `schemas.rs` (`theme_props.len()` = `33`) & test fixtures.
 - **Package Ingestion, L10n, C-SEC, Query Engine & Storage (`opendash-engine`, `opendash-template-sec`, `opendash-server`, `cms/l10n`, `cms/scripts`):**
-  - `cms/crates/opendash-engine/src/theme/{package.rs, types.rs, tests/s03_package_block_tests.rs}`, `cms/crates/opendash-engine/src/dev_mode/{service.rs, types.rs}`, `cms/crates/opendash-engine/src/plugin/{package.rs, package_stored.rs}`, `cms/crates/opendash-engine/src/storage/{plugin/{types.rs, write.rs}, overrides/preview_theme.rs, package_installations/lifecycle.rs, theme/{editor_sync.rs, live_bundle_builder.rs, read/activate_revision.rs}}`, `cms/crates/opendash-server/src/routes/themes/file_editor_validation.rs` — Hợp nhất `collect_package_blocks*` / `ParsedPackageBlock` truyền `block_field_sets` qua toàn bộ 12 call sites (10 files) + Code Editor `block`/`manifest` endpoints, lưu sidecar `field_set_origins` qua `StoredBlock` trong `installed_packages.blocks_json`.
-  - `cms/crates/opendash-engine/src/l10n/{extract.rs, metadata_sources.rs, metadata_projection.rs, completeness_tests.rs, metadata_benchmark_tests.rs}`, `cms/crates/opendash-server/src/routes/{fields.rs, plugin/settings_and_actions.rs}`, `cms/l10n/{error_codes.json, opendash.pot, opendash-vi.po}`, `cms/scripts/{check-i18n-inventory.json, i18n-inventory.mjs}` — Bỏ qua `"defaults"`, thêm `"on_label"`/`"off_label"`, fallback provenance cấu trúc qua `PackageSource.field_set_origins` + `MetadataBinding.allow_core_fallback`, đồng bộ i18n strict.
-  - `cms/crates/opendash-template-sec/src/template_sec/policy/{mod.rs, theme_html_walker.rs, block_query_helpers.rs, block_url_scopes.rs, block_stmt_walker.rs, block_filter_checks.rs}` & `tests/` — Allowlist query-safe `Group` calls vào `od_products`/`od_query`/`od_query_page`/`od_terms` và `TrustedQueryResult` / `TrustedProduct` / `TrustedEntry` / `TrustedTerm` dưới C-SEC.
-  - `cms/crates/opendash-engine/src/storage/template_queries/{hydration_args.rs, args.rs, field_filters.rs, queries.rs, commerce_queries.rs, bridge.rs, tests_rich.rs}` & single-entry callers (`storage/overrides/{public_render.rs, preview_context.rs, candidates/{preview_studio_with_cache_and_locale.rs, wrap_entry_body_in_preview_shell_in_tx_with_budget.rs}}, storage/builder/read_and_preview/entry_builder_snapshot.rs, storage/public_content/entry_builder_body.rs, routes/public_content/template_data.rs, routes/commerce/public_storefront.rs, routes/extensions/theme_layout.rs`) — Giải mã hydrated refs, `od_terms(query)`, `od_products(query)`, `od_query(query)`, `exclude_current` + cache keys.
+  - `cms/crates/opendash-engine/src/theme/{mod.rs, package.rs, package_blocks.rs, types.rs, tests/s03_package_block_tests.rs}`, `cms/crates/opendash-engine/src/dev_mode/{service.rs, types.rs}`, `cms/crates/opendash-engine/src/plugin/{package.rs, package_stored.rs}`, `cms/crates/opendash-engine/src/storage/{plugin/{types.rs, write.rs}, overrides/preview_theme.rs, package_installations/lifecycle.rs, theme/{editor_sync.rs, live_bundle_builder.rs, read/activate_revision.rs}}`, `cms/crates/opendash-server/src/routes/themes/file_editor_validation.rs` — Hợp nhất `collect_package_blocks*` (`package_blocks.rs`) / `ParsedPackageBlock` truyền `block_field_sets` qua toàn bộ 12 call sites (10 files) + Code Editor `block`/`manifest` endpoints, lưu sidecar `field_set_origins` qua `StoredBlock` trong `installed_packages.blocks_json`.
+  - `cms/crates/opendash-engine/src/l10n/{extract.rs, metadata_sources.rs, metadata_projection.rs, completeness_tests.rs, metadata_benchmark_tests.rs}`, `cms/crates/opendash-server/src/routes/{fields.rs, plugin/settings_and_actions.rs}`, `cms/l10n/{error_codes.json, opendash.pot, vi.po}`, `cms/scripts/{check-i18n-inventory.json, i18n-inventory.mjs}` — Bỏ qua `"defaults"`, thêm `"on_label"`/`"off_label"`, fallback provenance cấu trúc qua `PackageSource.field_set_origins` + `MetadataBinding.allow_core_fallback`, đồng bộ i18n strict.
+  - `cms/crates/opendash-template-sec/src/template_sec/policy/{mod.rs, theme_html_walker.rs, block_query_helpers.rs, block_url_scopes.rs, block_stmt_walker.rs, block_filter_checks.rs}` & `tests/` — Allowlist query-safe `Group` calls vào `od_products`/`od_query`/`od_query_page`/`od_terms` và `TrustedQueryResult` / `TrustedProduct` / `TrustedEntry` / `TrustedTerm` dưới chính sách template.
+  - `cms/crates/opendash-engine/src/storage/template_queries/{hydration_args.rs, args.rs, field_filters.rs, queries.rs, taxonomy_menu_queries.rs, commerce_queries.rs, bridge.rs, tests_rich.rs}` & single-entry callers (`storage/overrides/{public_render.rs, preview_context.rs, candidates/{publictemplatecontext.rs, preview_studio_with_cache_and_locale.rs, wrap_entry_body_in_preview_shell_in_tx_with_budget.rs}}, storage/builder/read_and_preview/entry_builder_snapshot.rs, storage/public_content/entry_builder_body.rs, routes/public_content/template_data.rs, routes/commerce/public_storefront.rs, routes/extensions/theme_layout.rs`) — Giải mã hydrated refs, `od_terms(query)`, `od_products(query)`, `od_query(query)`, `exclude_current` + cache keys; tách `taxonomy_menu_queries.rs` giữ `queries.rs < 600` LOC.
   - `cms/crates/opendash-engine/src/storage/commerce/{storefront.rs, storefront_filters.rs, storefront_hydration.rs, storefront_block_collectors.rs}` & `cms/crates/opendash-server/src/routes/commerce/{public_storefront.rs, storefront_context.rs, storefront_taxonomy.rs}` — `ProductCatalogQuery` nâng cao, `on_sale` `EXISTS`, `cat_tree` `depth < 32`, `taxonomy_filter` canonical bar.
   - `cms/crates/opendash-engine/src/storage/{media_refs.rs, patterns.rs, cloud_library/commit.rs, entries/{list_query.rs, body_and_refs/html_policy.rs, mutations_and_status/{validated_entry_block_refs_in_conn.rs, apply_builder_list_term_remap.rs, validate_filter_in_tx.rs}}, overrides/{override_write.rs, resolve_2axis/render_public_builder.rs, candidates/publictemplatecontext.rs}, public_content/entry_builder_body.rs, builder/{mutations_and_save.rs, patterns_and_refs.rs, read_and_preview/{entry_builder_snapshot.rs, mutate_entry_builder.rs}, context_and_lists/{builderrendercontext.rs, list_query_resolver.rs, list_hydration.rs, manual_list.rs, media_hydration.rs, render_entry_builder_preview.rs}}, fields/{write.rs, read/load_term_ref_hydration_map_in_conn.rs}, revisions/builder_refs.rs}` — Chuẩn hóa mọi ranh giới DB/builder (kể cả `patterns`, `cloud_library`, `html_policy`, `resolve_lists_in_tx_for_locale`), cập nhật `include_ids`/`term_ids`, bảo toàn `upgrade_exempt` & `media_refs`.
 - **Builtin Blocks, Renderers, Assets, Admin, Showcase & Tests:**
   - `cms/crates/opendash-server/src/builtin_blocks/{list, loop-item, product-list, product-categories, product-search, product-gallery, product-buy-box, cart-badge, mini-cart, related-products, product-reviews, archive-loop, entry-related}/block.json`
-  - `cms/crates/opendash-engine/src/page/{loop_engine.rs, loop_list_renderer.rs, blocks_runtime.rs, scoped_css.rs, blocks_layout_surface.rs, blocks_commerce/{mod.rs, product_list.rs, product_card.rs, categories_search.rs, gallery.rs, buy_box.rs, cart_widgets.rs}, blocks_commerce_reviews.rs}` & `tests/m6_s05_tests/{suite_03.rs, v2_blocks_test.rs}`.
+  - `cms/crates/opendash-engine/src/page/{mod.rs, blocks_archive_filters.rs, loop_engine.rs, loop_list_renderer.rs, blocks_runtime.rs, scoped_css.rs, blocks_layout_surface.rs, blocks_commerce/{mod.rs, product_list.rs, product_card.rs, categories_search.rs, gallery.rs, buy_box.rs, cart_widgets.rs}, blocks_commerce_reviews.rs}` & `tests/m6_s05_tests/{suite_01.rs, suite_02.rs, suite_03.rs}`.
   - `cms/crates/opendash-server/src/builtin_themes/{opendash-commerce.css, opendash-commerce.js, opendash-tailwind.css}` & `cms/admin/src/tailwind-public-safelist.txt`.
   - `cms/admin/src/builder/{BuilderInspector.tsx, BuilderEditorCore.tsx, document/{legacy_props.ts, index.ts}}`, `cms/admin/src/i18n/metadata.ts`, `cms/admin/scripts/test-builder-legacy-props.mjs`.
-  - `cms/examples/themes/opendash-storefront-theme/{blocks/featured-drop/{block.json, render.html}, patterns/product_showcase.json, single-product.html}` & `cms/fixtures/storefront-demo/blueprint.json`.
+  - `cms/examples/themes/opendash-storefront-theme/{blocks/featured-drop/{block.json, render.html}, patterns/{product_showcase.json, featured_categories.json}, index.html, single-product.html, archive.html, taxonomy.html, languages/*}` & `cms/fixtures/storefront-demo/blueprint.json`.
   - `.agents/skills/opendash-theme-authoring/{references/{theme-contract.md, studio-blocks-catalog.md}, scripts/check_theme_quality.py}`.
-  - `cms/crates/opendash-server/tests/{builder/{mod.rs, field_sets_integration.rs}, commerce/storefront_and_blocks.rs, content/taxonomy_builder_ast.rs, i18n/translation_copy_on_create.rs}` & `cms/scripts/{run-tests.py, block_field_sets_wave1_e2e.py}`.
+  - `cms/crates/opendash-server/tests/{builder.rs, builder/{field_sets_integration.rs, studio_template_blocks.rs}, commerce/storefront_and_blocks.rs, content/taxonomy_builder_ast.rs, i18n/translation_copy_on_create.rs}` & `cms/scripts/{run-tests.py, block_field_sets_wave1_e2e.py}`.
 
 ### Slice S01: Core `Block Field Set` Engine, 20 Core Field Sets & Legacy Normalizer (`opendash-core`)
 
 - **Dependencies:** None
 - **File Ownership:**
-  - `cms/crates/opendash-core/src/block_schema/field_sets/{mod.rs, core_query_sets.rs, core_layout_sets.rs, core_content_sets.rs, tests.rs}`
+  - `cms/crates/opendash-core/src/block_schema/field_sets/{mod.rs, core_query_sets.rs, core_layout_sets.rs, core_content_sets.rs, directive_rules.rs, expand.rs, tests.rs}`
   - `cms/crates/opendash-core/src/block_schema/{legacy_props.rs, mod.rs, validate.rs, tests.rs}`
   - `cms/crates/opendash-core/src/theme/declarations.rs`
   - `cms/crates/opendash-core/src/builder/{document.rs, agent_ops.rs, agent_ops_tests.rs, validation/{mod.rs, checks.rs, list_rules.rs}, tests/tests/{mod.rs, suite_02.rs}}`
@@ -445,11 +445,11 @@ Mọi module mới hoặc tách ra đều giữ **`<= 480` LOC**, và mọi file
   - [ ] `list_rules.rs` tách khỏi `checks.rs` (`checks.rs < 450` LOC); `schemas.rs` cập nhật `"theme"` (`assert_eq!(theme_props.len(), 33)`) & `"block"`.
 - **Rollback:** Revert commit Slice S01 trên `feat/block-field-sets-wave1`.
 
-### Slice S02: Package Loaders, C-SEC Query Helpers & Cross-Domain L10n Pipeline (`opendash-engine`, `opendash-template-sec`, `opendash-server`, `cms/l10n`)
+### Slice S02: Package Loaders, Strict Template Query Helpers & Cross-Domain L10n Pipeline (`opendash-engine`, `opendash-template-sec`, `opendash-server`, `cms/l10n`)
 
 - **Dependencies:** `Slice S01`
 - **File Ownership:**
-  - `cms/crates/opendash-engine/src/theme/{package.rs, types.rs, tests/s03_package_block_tests.rs}`
+  - `cms/crates/opendash-engine/src/theme/{mod.rs, package.rs, package_blocks.rs, types.rs, tests/s03_package_block_tests.rs}`
   - `cms/crates/opendash-engine/src/dev_mode/{service.rs, types.rs}`
   - `cms/crates/opendash-engine/src/plugin/{package.rs, package_stored.rs}`
   - `cms/crates/opendash-engine/src/storage/{plugin/{types.rs, write.rs}, overrides/preview_theme.rs, package_installations/lifecycle.rs, theme/{editor_sync.rs, live_bundle_builder.rs, read/activate_revision.rs}}`
@@ -457,7 +457,7 @@ Mọi module mới hoặc tách ra đều giữ **`<= 480` LOC**, và mọi file
   - `cms/crates/opendash-engine/src/l10n/{extract.rs, metadata_sources.rs, metadata_projection.rs, completeness_tests.rs, metadata_benchmark_tests.rs}`
   - `cms/crates/opendash-server/src/routes/{fields.rs, plugin/settings_and_actions.rs}`
   - `cms/crates/opendash-template-sec/src/template_sec/policy/{mod.rs, theme_html_walker.rs, block_query_helpers.rs, block_url_scopes.rs, block_stmt_walker.rs, block_filter_checks.rs}`
-  - `cms/l10n/{error_codes.json, opendash.pot, opendash-vi.po}`
+  - `cms/l10n/{error_codes.json, opendash.pot, vi.po}`
   - `cms/scripts/{check-i18n-inventory.json, i18n-inventory.mjs}`
 - **Acceptance Criteria:**
   - [ ] Toàn bộ 12 call sites `collect_package_blocks*` (10 files, gồm cả `plugin/package.rs` với `extra_sets = None`) và Code Editor `file_editor_validation.rs` (`manifest` `L282`, `block` `L350/L389`, `complete_blocks_from_map` `L51`, giữ `< 600` LOC nhờ helper trong `theme/package.rs`) đều nạp & kiểm định đúng `block_field_sets` với chẩn đoán `file:line:col`, và lưu `field_set_origins` vào sidecar `StoredBlock` trong `installed_packages.blocks_json`.
@@ -469,7 +469,7 @@ Mọi module mới hoặc tách ra đều giữ **`<= 480` LOC**, và mọi file
 
 - **Dependencies:** `Slice S01`, `Slice S02`
 - **File Ownership:**
-  - `cms/crates/opendash-engine/src/storage/template_queries/{hydration_args.rs, args.rs, field_filters.rs, queries.rs, commerce_queries.rs, bridge.rs, tests_rich.rs}`
+  - `cms/crates/opendash-engine/src/storage/template_queries/{hydration_args.rs, args.rs, field_filters.rs, queries.rs, taxonomy_menu_queries.rs, commerce_queries.rs, bridge.rs, tests_rich.rs}`
   - `cms/crates/opendash-engine/src/storage/commerce/{storefront.rs, storefront_filters.rs, storefront_hydration.rs, storefront_block_collectors.rs}`
   - `cms/crates/opendash-server/src/routes/commerce/{public_storefront.rs, storefront_context.rs, storefront_taxonomy.rs}`
   - `cms/crates/opendash-engine/src/storage/overrides/{public_render.rs, preview_context.rs, override_write.rs, resolve_2axis/render_public_builder.rs, candidates/{publictemplatecontext.rs, preview_studio_with_cache_and_locale.rs, wrap_entry_body_in_preview_shell_in_tx_with_budget.rs}}`
@@ -507,9 +507,10 @@ Mọi module mới hoặc tách ra đều giữ **`<= 480` LOC**, và mọi file
   - `cms/admin/src/builder/{BuilderInspector.tsx, BuilderEditorCore.tsx}`
   - `cms/admin/src/i18n/metadata.ts`
   - `cms/admin/scripts/test-builder-legacy-props.mjs`
-  - `cms/examples/themes/opendash-storefront-theme/{blocks/featured-drop/{block.json, render.html}, patterns/product_showcase.json, single-product.html}`
+  - `cms/examples/themes/opendash-storefront-theme/{blocks/featured-drop/{block.json, render.html}, patterns/{product_showcase.json, featured_categories.json}, index.html, single-product.html, archive.html, taxonomy.html, languages/*}`
   - `cms/fixtures/storefront-demo/blueprint.json`
   - `.agents/skills/opendash-theme-authoring/{references/{theme-contract.md, studio-blocks-catalog.md}, scripts/check_theme_quality.py}`
+  - `.agents/skills/opendash-plugin-authoring/scripts/check_plugin_quality.py`
 - **Acceptance Criteria:**
   - [ ] Studio Inspector chuẩn hóa node legacy qua `normalizeLegacyBlockProps`, lọc bỏ 9 field của `core/entry_card_display` và dùng **kiểm tra cấu trúc** ẩn mọi nhóm accordion `od_fs_acc_*`..`od_fs_end_*` có phần thân rỗng sau lọc khi `core/list` chứa `core/loop-item` (không hardcode index/label); `BuilderEditorCore.tsx:200` chèn `surface: 'bordered'`; `metadata.ts` bỏ qua `'defaults'`; unit test Node đạt 100%.
   - [ ] `opendash-storefront-theme` có custom block `featured-drop` sử dụng `{"use_field_set": "core/product_query", "key": "query", ...}` + `{% set items = od_products(query) %}` và cập nhật `single-product.html` / `product_showcase.json` chuẩn mới.
@@ -520,8 +521,8 @@ Mọi module mới hoặc tách ra đều giữ **`<= 480` LOC**, và mọi file
 
 - **Dependencies:** `Slice S01`–`Slice S05`
 - **File Ownership:**
-  - `cms/crates/opendash-engine/src/page/tests/m6_s05_tests/{suite_03.rs, v2_blocks_test.rs}`
-  - `cms/crates/opendash-server/tests/{builder/{mod.rs, field_sets_integration.rs}, commerce/storefront_and_blocks.rs, content/taxonomy_builder_ast.rs, i18n/translation_copy_on_create.rs}`
+  - `cms/crates/opendash-engine/src/page/tests/m6_s05_tests/{suite_01.rs, suite_02.rs, suite_03.rs}`
+  - `cms/crates/opendash-server/tests/{builder.rs, builder/{field_sets_integration.rs, studio_template_blocks.rs}, commerce/storefront_and_blocks.rs, content/taxonomy_builder_ast.rs, i18n/translation_copy_on_create.rs}`
   - `cms/scripts/{run-tests.py, block_field_sets_wave1_e2e.py}`
 - **Acceptance Criteria:**
   - [ ] Test Rust kiểm chứng: bung `core/*` + `theme.json -> block_field_sets` (`Scoped` 2 lần, `Flatten`, `pick`/`omit`/`defaults`/`field_conditions`/static pruning, cycle reject), provenance L10n fallback, C-SEC allowlist trên `od_products(query)` / `od_query(query)` / `od_terms(query)`, `on_sale` multi-variant, `upgrade_exempt` cho doc cũ, và tương thích ngược `core/product-grid` / `core/list` / `core/loop-item`.

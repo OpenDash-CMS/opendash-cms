@@ -27,7 +27,7 @@ pub(in crate::storage) fn canonical_blocks_json_with_origins(
         schema
             .validate(owner_id)
             .map_err(|e| PluginStorageError::BadRequest(e.into()))?;
-        crate::template_sec::validate_block_template_csec_with_policy(
+        crate::template_sec::validate_block_template_trusted_with_policy(
             &schema.id,
             template,
             schema,

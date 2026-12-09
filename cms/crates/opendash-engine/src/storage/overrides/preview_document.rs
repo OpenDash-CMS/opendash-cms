@@ -216,7 +216,7 @@ pub(in crate::storage) async fn render_preview_document(
     );
     let empty_loader = BTreeMap::new();
     let loader_templates = inputs.active.map_or(&empty_loader, |a| &a.loader_templates);
-    let keys = template_sec::preview_csec_part_keys_with_loader(
+    let keys = template_sec::preview_template_part_keys_with_loader(
         &key,
         &prepared,
         loader_templates,
@@ -251,7 +251,7 @@ pub(in crate::storage) async fn render_preview_document(
             trusted.insert(part_key, String::new());
         }
     }
-    rendered.html = template_sec::render_preview_csec_fragment_with_loader_config_and_queries(
+    rendered.html = template_sec::render_preview_template_fragment_with_loader_config_and_queries(
         &key,
         &prepared,
         template_sec::json_to_safe_value(inputs.theme_context),

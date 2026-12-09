@@ -385,23 +385,23 @@ pub(in crate::storage) struct BuiltEntryPreviewContext {
 
 #[derive(Debug, Default)]
 pub struct PrecompiledPublicShell {
-    pub header: Option<Arc<template_sec::CompiledCsecComposition>>,
-    pub footer: Option<Arc<template_sec::CompiledCsecComposition>>,
+    pub header: Option<Arc<template_sec::CompiledTemplateComposition>>,
+    pub footer: Option<Arc<template_sec::CompiledTemplateComposition>>,
 }
 
-pub(in crate::storage) fn csec_content_kind_for_target_key(
+pub(in crate::storage) fn template_content_kind_for_target_key(
     target_key: &str,
-) -> template_sec::CsecContentKind {
+) -> template_sec::TemplateContentKind {
     if target_key == "index" {
-        template_sec::CsecContentKind::Index
+        template_sec::TemplateContentKind::Index
     } else if matches!(target_key, "home" | "page" | "singular" | "single")
         || target_key.starts_with("single:")
         || target_key.starts_with("single_custom:")
         || target_key.starts_with("page_layout:")
     {
-        template_sec::CsecContentKind::Entry
+        template_sec::TemplateContentKind::Entry
     } else {
-        template_sec::CsecContentKind::NonEntry
+        template_sec::TemplateContentKind::NonEntry
     }
 }
 

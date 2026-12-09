@@ -206,7 +206,7 @@ pub(crate) fn collect_package_blocks_detailed_with_origins(
                 "Gói chứa đường dẫn block ngoài hợp đồng.",
             ));
         };
-        if matches!(leaf, BlockLeafKind::HelperHtml(_)) && !opts.trusted_theme {
+        if matches!(leaf, BlockLeafKind::HelperHtml(_)) && !opts.is_theme {
             return Err(bad_request_err(
                 path,
                 "disallowed_block_path",
@@ -216,7 +216,7 @@ pub(crate) fn collect_package_blocks_detailed_with_origins(
         slugs.insert(slug.to_owned());
     }
     if slugs.len() > opts.max_blocks {
-        let msg = if opts.trusted_theme {
+        let msg = if opts.is_theme {
             "Theme vượt quá giới hạn tối đa 256 blocks."
         } else {
             "Plugin vượt quá giới hạn tối đa 32 blocks."
@@ -287,23 +287,13 @@ pub(crate) fn collect_package_blocks_detailed_with_origins(
                 "ID block không khớp thư mục blocks/<slug>.",
             ));
         }
-        let validation = if opts.trusted_theme {
-            crate::template_sec::validate_block_template_trusted_with_policy(
-                &schema.id,
-                template,
-                &schema,
-                schema.supports_children,
-                theme_policy,
-            )
-        } else {
-            crate::template_sec::validate_block_template_csec_with_policy(
-                &schema.id,
-                template,
-                &schema,
-                schema.supports_children,
-                theme_policy,
-            )
-        };
+        let validation = crate::template_sec::validate_block_template_trusted_with_policy(
+            &schema.id,
+            template,
+            &schema,
+            schema.supports_children,
+            theme_policy,
+        );
         if let Err(msg) = validation {
             return Err(ThemeValidationError::from_diag(
                 format!("{template_path}: {msg}"),

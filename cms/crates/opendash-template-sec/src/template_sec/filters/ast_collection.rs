@@ -81,7 +81,7 @@ pub(crate) fn collect_composition_sites(
         }
         Stmt::SetBlock(sb) => {
             if sb.filter.is_some() {
-                return Err("C-SEC cấm modifier filter trong khối set.");
+                return Err("Chính sách template chặt cấm modifier filter trong khối set.");
             }
             validate_expr(&sb.target)?;
             for child in &sb.body {
@@ -189,7 +189,7 @@ pub(crate) fn validate_stmt_with_icons_ext(
         }
         Stmt::SetBlock(sb) => {
             if sb.filter.is_some() {
-                return Err("C-SEC cấm modifier filter trong khối set.");
+                return Err("Chính sách template chặt cấm modifier filter trong khối set.");
             }
             validate_expr(&sb.target)?;
             for child in &sb.body {
@@ -239,7 +239,7 @@ pub(crate) fn validate_stmt_with_icons_ext(
         Stmt::Import(imp) => validate_expr(&imp.expr),
         Stmt::FromImport(fi) => validate_expr(&fi.expr),
         Stmt::AutoEscape(_) | Stmt::FilterBlock(_) | Stmt::Do(_) => {
-            Err("Template sử dụng câu lệnh MiniJinja bị C-SEC cấm.")
+            Err("Template sử dụng câu lệnh MiniJinja bị chính sách template chặt cấm.")
         }
     }
 }

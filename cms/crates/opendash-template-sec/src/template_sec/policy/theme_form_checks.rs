@@ -15,7 +15,7 @@ pub(crate) fn is_non_void_search_form_tag(tag_name: &str) -> bool {
 pub(crate) fn validate_safe_form_action(raw: &str) -> Result<(), &'static str> {
     let decoded = decode_html_entities_for_url(raw);
     if decoded.bytes().any(|b| b <= 0x1f || b == 0x7f) {
-        return Err("C-SEC forbids control characters in <form> action.");
+        return Err("Strict template policy forbids control characters in <form> action.");
     }
     let trimmed = decoded.trim();
     if trimmed.is_empty()
@@ -28,17 +28,21 @@ pub(crate) fn validate_safe_form_action(raw: &str) -> Result<(), &'static str> {
         || trimmed.contains("//")
         || trimmed.contains("..")
     {
-        return Err("C-SEC only allows safe internal paths for <form action>.");
+        return Err("Strict template policy only allows safe internal paths for <form action>.");
     }
     if trimmed != "/" {
         for seg in trimmed[1..].split('/') {
             if seg.is_empty() || seg == "." || seg == ".." {
-                return Err("C-SEC forbids empty or dot segments in <form> action.");
+                return Err(
+                    "Strict template policy forbids empty or dot segments in <form> action.",
+                );
             }
         }
         let first_seg = trimmed[1..].split('/').next().unwrap_or("");
         if opendash_core::id::is_reserved_system_root(&first_seg.to_ascii_lowercase()) {
-            return Err("C-SEC forbids <form action> from targeting protected system prefixes.");
+            return Err(
+                "Strict template policy forbids <form action> from targeting protected system prefixes.",
+            );
         }
     }
     Ok(())
@@ -105,7 +109,7 @@ pub(crate) fn advance_depths_with_strict(
             } else if self_closing {
                 return Err("The <form> tag must not be self-closing.");
             } else if next.form > 0 {
-                return Err("C-SEC forbids nesting <form> inside <form>.");
+                return Err("Strict template policy forbids nesting <form> inside <form>.");
             } else {
                 1
             };
@@ -154,12 +158,12 @@ pub(crate) fn validate_search_form_attr_value(
         ("form", "method") => {
             if attr_expr_count != 0 {
                 return Err(
-                    "C-SEC forbids dynamic interpolation in the method attribute of <form>.",
+                    "Strict template policy forbids dynamic interpolation in the method attribute of <form>.",
                 );
             }
             let decoded = decode_html_entities_for_url(attr_static_buf);
             if !decoded.trim().eq_ignore_ascii_case("get") {
-                return Err("C-SEC chỉ cho phép <form method=\"get\">.");
+                return Err("Chính sách template chặt chỉ cho phép <form method=\"get\">.");
             }
         }
         ("form", "action") => {
@@ -170,7 +174,9 @@ pub(crate) fn validate_search_form_attr_value(
         }
         ("input", "type") => {
             if attr_expr_count != 0 {
-                return Err("C-SEC forbids dynamic interpolation in the type of <input>.");
+                return Err(
+                    "Strict template policy forbids dynamic interpolation in the type of <input>.",
+                );
             }
             let decoded = decode_html_entities_for_url(attr_static_buf);
             let ty = decoded.trim().to_ascii_lowercase();
@@ -178,17 +184,21 @@ pub(crate) fn validate_search_form_attr_value(
                 ty.as_str(),
                 "search" | "text" | "hidden" | "submit" | "reset" | "radio"
             ) {
-                return Err("C-SEC only allows input types search/text/hidden/submit/reset/radio.");
+                return Err(
+                    "Strict template policy only allows input types search/text/hidden/submit/reset/radio.",
+                );
             }
         }
         ("button", "type") => {
             if attr_expr_count != 0 {
-                return Err("C-SEC forbids dynamic interpolation in the type of <button>.");
+                return Err(
+                    "Strict template policy forbids dynamic interpolation in the type of <button>.",
+                );
             }
             let decoded = decode_html_entities_for_url(attr_static_buf);
             let ty = decoded.trim().to_ascii_lowercase();
             if !matches!(ty.as_str(), "submit" | "reset" | "button") {
-                return Err("C-SEC only allows button types submit/reset/button.");
+                return Err("Strict template policy only allows button types submit/reset/button.");
             }
         }
         _ => {}
@@ -206,7 +216,7 @@ pub(crate) fn validate_post_render_form_attrs(
             validate_search_form_attr_value("form", "action", action, 0, &mut form_has_action)?;
         }
         if !form_has_action {
-            return Err("C-SEC requires <form> to have a valid action attribute.");
+            return Err("Strict template policy requires <form> to have a valid action attribute.");
         }
         if let Some(method) = attrs.get("method") {
             let mut unused = false;

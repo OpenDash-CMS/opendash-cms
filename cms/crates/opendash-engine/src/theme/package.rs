@@ -52,7 +52,7 @@ pub fn build_theme_block_url_policy(
 }
 
 /// Read a theme V1 ZIP through the shared bounded, symlink-safe package reader,
-/// ignoring developer artifacts and then validating manifest paths, AST, and C-SEC.
+/// ignoring developer artifacts and then validating manifest paths, AST, and template syntax.
 pub fn parse_theme_zip(bytes: &[u8]) -> Result<ThemePackage, V2ZipError> {
     parse_theme_zip_detailed(bytes).map_err(ThemeValidationError::into_v2_zip_error)
 }

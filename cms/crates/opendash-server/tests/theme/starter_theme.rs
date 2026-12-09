@@ -142,7 +142,7 @@ async fn starter_bootstrap_import_repair_and_admin_theme_selection_are_durable()
     assert!(initial_version >= 1);
     assert_eq!(themes["revisions"].as_array().unwrap().len(), 1);
     assert_eq!(themes["revisions"][0]["version"], "2.0.0");
-    // Strict-undefined C-SEC must not turn a brand-new site's missing menu
+    // Strict-undefined untrusted template mode must not turn a brand-new site's missing menu
     // assignments or unpublished content into a public HTTP 500.
     let blank_home = client.get(format!("{}/", srv.origin)).send().await.unwrap();
     assert_eq!(blank_home.status(), StatusCode::OK);

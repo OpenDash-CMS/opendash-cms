@@ -40,11 +40,13 @@ fn check_query_arg_expr(
                 Ok(())
             }
             other if is_query_safe_field_node(other) => Ok(()),
-            _ => Err("C-SEC rejects passing non-query-safe field objects into query helpers."),
+            _ => Err(
+                "Strict template policy rejects passing non-query-safe field objects into query helpers.",
+            ),
         };
     }
     if block_expr_touches_sensitive(expr, scopes, policy) {
-        return Err("C-SEC rejects passing sensitive variables into query helpers.");
+        return Err("Strict template policy rejects passing sensitive variables into query helpers.");
     }
     Ok(())
 }

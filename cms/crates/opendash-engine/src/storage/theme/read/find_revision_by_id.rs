@@ -72,7 +72,7 @@ pub async fn stage_and_commit_revision(
     }
     let _files_guard = super::revision_files_guard().await;
     // A direct storage caller cannot bypass the ZIP manifest allowlist,
-    // C-SEC composition or declared asset checks before writing to disk.
+    // template composition or declared asset checks before writing to disk.
     let validated = crate::theme::validate_theme_files(files.clone())
         .map_err(|_| ApiError::bad_request("Theme v1 files hoặc manifest không hợp lệ."))?;
     if validated.manifest_json != manifest_json {

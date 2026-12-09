@@ -10,7 +10,7 @@ Catches common AI plugin-authoring mistakes before `opendash check plugin`:
 - Cross-validation for `admin_extensions` (`columns`, `dashboard_widgets`, `admin_pages`) & `editor_panels` (`action`, `metabox`)
 - Package limits (`5 MiB` ZIP, `104` files, `10 MiB` decoded, depth `4`, zero hidden `.` files, `\x00asm` on WASM, `100x` ratio)
 - Unpackaged WASM build-workspace detection (`target/`, `node_modules/`, `Cargo.toml`, etc.) & strict ABI file allowlist
-- Plugin custom blocks (`<= 32` blocks, `manifest.id <= 32` & slug `<= 32`, no `<helper>.html` partials, C-SEC HTML guard)
+- Plugin custom blocks (`<= 32` blocks, `manifest.id <= 32` & slug `<= 32`, no `<helper>.html` partials, trusted template safety guard)
 - `plugin.js` Boa script checks (no ES `export`/`import`, top-level Host Op detection, `await od.*` warning)
 
 Usage:
@@ -1274,7 +1274,7 @@ def _check_plugin_dir_contents(plugin_dir: Path) -> dict[str, object]:
             elif tf.stat().st_size > MAX_TEXT_BYTES:
                 errors.append(f"{rel}: template exceeds {MAX_TEXT_BYTES} byte (256 KiB) limit")
 
-    # Plugin blocks/ checks (max 32, manifest.id & slug <= 32, C-SEC only, no helper partials)
+    # Plugin blocks/ checks (max 32, manifest.id & slug <= 32, trusted template checks, no helper partials)
     blocks_dir = plugin_dir / "blocks"
     if blocks_dir.is_dir():
         for entry in sorted(blocks_dir.iterdir()):
@@ -1315,12 +1315,21 @@ def _check_plugin_dir_contents(plugin_dir: Path) -> dict[str, object]:
             if bs.get("render") != "render.html" or not (bdir / "render.html").is_file():
                 errors.append(f"{rel_bj}: missing render.html")
             else:
-                rhtml = (bdir / "render.html").read_text(encoding="utf-8", errors="replace").lower()
-                if "<style" in rhtml or "<script" in rhtml:
-                    errors.append(f"blocks/{bdir.name}/render.html: plugin C-SEC blocks forbid inline <style>/<script>")
+                rhtml = (bdir / "render.html").read_text(encoding="utf-8", errors="replace")
+                for marker in (
+                    "OD_CONTENT_",
+                    "OD_RICHTEXT_",
+                    "__OD_CHILDREN_NONCE_",
+                    "OD_ICON_",
+                    "OD_IMAGE_",
+                    "OD_HOOK_",
+                    "OD_PREVIEW_PART_",
+                ):
+                    if marker in rhtml:
+                        errors.append(f"blocks/{bdir.name}/render.html: contains forbidden internal marker {marker!r}")
             for f in bs.get("fields") or []:
                 if isinstance(f, dict) and f.get("key") in RESERVED_BLOCK_FIELD_KEYS:
-                    errors.append(f"{rel_bj}: reserved C-SEC field key {f.get('key')!r}")
+                    errors.append(f"{rel_bj}: reserved template system field key {f.get('key')!r}")
 
     return {
         "ok": len(errors) == 0,

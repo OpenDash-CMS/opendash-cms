@@ -195,7 +195,9 @@ pub(crate) fn step_theme_raw_char(
             comment_prefix = next_script_escaped_prefix(b"<!--", comment_prefix, ascii);
             cdata_prefix = next_script_escaped_prefix(b"<![CDATA[", cdata_prefix, ascii);
             if comment_prefix == 4 || cdata_prefix == 9 {
-                return Err("C-SEC cam HTML escaped state va SVG CDATA trong <script>.");
+                return Err(
+                    "Chính sách template chặt cấm HTML escaped state và SVG CDATA trong <script>.",
+                );
             }
             const EXPECTED: &[u8; 8] = b"</script";
             if closing_prefix == EXPECTED.len() {

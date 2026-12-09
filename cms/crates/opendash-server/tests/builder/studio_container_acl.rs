@@ -7,7 +7,7 @@ use zip::{CompressionMethod, ZipWriter, write::SimpleFileOptions};
 
 use super::studio_unified_ast::AdminSession;
 
-fn build_csec_wrap_theme_zip() -> Vec<u8> {
+fn build_custom_wrap_theme_zip() -> Vec<u8> {
     let mut buf = Vec::new();
     {
         let mut zip = ZipWriter::new(std::io::Cursor::new(&mut buf));
@@ -15,17 +15,17 @@ fn build_csec_wrap_theme_zip() -> Vec<u8> {
         let files = [
             (
                 "theme.json",
-                r#"{"manifest_version":1,"theme_id":"csec-wrap","name":"CSEC Wrap Theme","version":"1.0.0","templates":[{"kind":"index","file":"index.html"},{"kind":"page","file":"page.html"}]}"#,
+                r#"{"manifest_version":1,"theme_id":"custom-wrap","name":"Custom Wrap Theme","version":"1.0.0","templates":[{"kind":"index","file":"index.html"},{"kind":"page","file":"page.html"}]}"#,
             ),
             ("index.html", "<main>{{ od_content() }}</main>"),
             ("page.html", "<main>{{ od_content() }}</main>"),
             (
                 "blocks/box/block.json",
-                r#"{"schema_version":1,"id":"csec-wrap/box","title":"CSEC Box","category":"layout","supports_children":true,"render":"render.html","fields":[]}"#,
+                r#"{"schema_version":1,"id":"custom-wrap/box","title":"Custom Box","category":"layout","supports_children":true,"render":"render.html","fields":[]}"#,
             ),
             (
                 "blocks/box/render.html",
-                r#"<div class="csec-wrap">{{ children_html }}</div>"#,
+                r#"<div class="custom-wrap">{{ children_html }}</div>"#,
             ),
         ];
         for (path, content) in files {
@@ -60,7 +60,7 @@ async fn theme_container_provider_toggle_revokes_nested_media_and_pattern_acl_pr
     let inst = app
         .auth(Method::POST, "/api/admin/themes")
         .header(header::CONTENT_TYPE, "application/zip")
-        .body(build_csec_wrap_theme_zip())
+        .body(build_custom_wrap_theme_zip())
         .send()
         .await
         .unwrap();
@@ -99,7 +99,7 @@ async fn theme_container_provider_toggle_revokes_nested_media_and_pattern_acl_pr
     );
 
     let page_id = app.create_entry("page", "Wrap ACL", "wrap-acl-page").await;
-    let page_doc: Value = serde_json::from_str(&r#"{"schema_version":1,"blocks":[{"id":"wrap-sec","block_id":"core/section","children":[{"id":"wrap-box","block_id":"csec-wrap/box","children":[{"id":"wrap-img","block_id":"core/image","props":{"image":"__I__","alt":"Direct Img"}},{"id":"wrap-pat","block_id":"core/pattern-ref","props":{"pattern_id":"__PID__"}}]}]}]}"#.replace("__I__", &direct_img).replace("__PID__", &pat_id.to_string())).unwrap();
+    let page_doc: Value = serde_json::from_str(&r#"{"schema_version":1,"blocks":[{"id":"wrap-sec","block_id":"core/section","children":[{"id":"wrap-box","block_id":"custom-wrap/box","children":[{"id":"wrap-img","block_id":"core/image","props":{"image":"__I__","alt":"Direct Img"}},{"id":"wrap-pat","block_id":"core/pattern-ref","props":{"pattern_id":"__PID__"}}]}]}]}"#.replace("__I__", &direct_img).replace("__PID__", &pat_id.to_string())).unwrap();
     assert_eq!(
         app.send_json(
             Method::PUT,
@@ -140,7 +140,7 @@ async fn theme_container_provider_toggle_revokes_nested_media_and_pattern_acl_pr
             .text()
             .await
             .unwrap()
-            .contains("csec-wrap")
+            .contains("custom-wrap")
     );
 
     app.activate_theme(&starter_rev, 2).await;
@@ -175,7 +175,7 @@ async fn theme_container_provider_toggle_revokes_nested_media_and_pattern_acl_pr
         .text()
         .await
         .unwrap()
-        .contains("csec-wrap/box")
+        .contains("custom-wrap/box")
     );
 
     app.activate_theme(&wrap_rev, 3).await;

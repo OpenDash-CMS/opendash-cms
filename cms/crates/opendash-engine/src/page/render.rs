@@ -106,9 +106,8 @@ impl BlockTemplateCache {
             return Ok(found);
         }
         match owner {
-            opendash_core::registry::ResourceOwner::Plugin(_)
-            | opendash_core::registry::ResourceOwner::User => {
-                crate::template_sec::validate_block_template_csec_with_policy(
+            opendash_core::registry::ResourceOwner::User => {
+                crate::template_sec::validate_block_template_untrusted_with_policy(
                     block_id,
                     template_source,
                     schema,
@@ -117,7 +116,8 @@ impl BlockTemplateCache {
                 )?;
             }
             opendash_core::registry::ResourceOwner::Core
-            | opendash_core::registry::ResourceOwner::Theme(_) => {
+            | opendash_core::registry::ResourceOwner::Theme(_)
+            | opendash_core::registry::ResourceOwner::Plugin(_) => {
                 crate::template_sec::validate_block_template_trusted_with_policy(
                     block_id,
                     template_source,
@@ -252,22 +252,22 @@ pub fn render_builder_with_patterns(
     )
 }
 
-pub fn render_plugin_block_csec(
+pub fn render_untrusted_block(
     block_id: &str,
     template_source: &str,
     values: &std::collections::BTreeMap<String, serde_json::Value>,
 ) -> ApiResult<String> {
     let mut budget = RenderBudget::new();
-    render_plugin_block_csec_with_budget(block_id, template_source, values, &mut budget)
+    render_untrusted_block_with_budget(block_id, template_source, values, &mut budget)
 }
 
-pub fn render_plugin_block_csec_with_budget(
+pub fn render_untrusted_block_with_budget(
     block_id: &str,
     template_source: &str,
     values: &std::collections::BTreeMap<String, serde_json::Value>,
     budget: &mut RenderBudget,
 ) -> ApiResult<String> {
-    render_plugin_block_csec_with_budget_and_config(
+    render_untrusted_block_with_budget_and_config(
         block_id,
         template_source,
         values,
@@ -276,7 +276,7 @@ pub fn render_plugin_block_csec_with_budget(
     )
 }
 
-pub fn render_plugin_block_csec_with_budget_and_config(
+pub fn render_untrusted_block_with_budget_and_config(
     block_id: &str,
     template_source: &str,
     values: &std::collections::BTreeMap<String, serde_json::Value>,
@@ -289,7 +289,7 @@ pub fn render_plugin_block_csec_with_budget_and_config(
     let node_fuel = budget
         .fuel_remaining
         .min(crate::template_sec::MAX_BLOCK_FUEL_PER_NODE);
-    crate::template_sec::validate_template_csec(block_id, template_source)
+    crate::template_sec::validate_template_untrusted(block_id, template_source)
         .map_err(ApiError::bad_request)?;
     let mut ctx_map = std::collections::BTreeMap::new();
     for (k, v) in values {
@@ -316,7 +316,7 @@ pub fn render_plugin_block_csec_with_budget_and_config(
             "HTML render vượt quá giới hạn 8 MiB.",
         ));
     }
-    crate::template_sec::validate_template_csec(block_id, &rendered)
+    crate::template_sec::validate_template_untrusted(block_id, &rendered)
         .map_err(ApiError::bad_request)?;
     budget
         .charge_html_bytes(rendered.len())

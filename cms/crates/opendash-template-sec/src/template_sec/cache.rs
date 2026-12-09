@@ -10,17 +10,17 @@ pub struct ThemeCompositionCacheKey {
 
 #[derive(Debug, Default)]
 pub struct ThemeCompositionCache {
-    pub(super) inner: RwLock<BTreeMap<ThemeCompositionCacheKey, Arc<CompiledCsecComposition>>>,
+    pub(super) inner: RwLock<BTreeMap<ThemeCompositionCacheKey, Arc<CompiledTemplateComposition>>>,
 }
 
 /// Validated Theme V1 template, flattened into a single MiniJinja program.
 /// This ensures every part shares the same context, fuel and output budget.
 #[derive(Debug, Clone)]
-pub struct CompiledCsecComposition {
+pub struct CompiledTemplateComposition {
     pub(super) source: String,
     pub(super) name: String,
     pub(super) content_count: usize,
-    pub(super) content_kind: CsecContentKind,
+    pub(super) content_kind: TemplateContentKind,
     pub(super) uses_loader_mode: bool,
     pub(super) theme_files: BTreeMap<String, String>,
     pub(super) part_files: BTreeMap<String, String>,
@@ -31,7 +31,7 @@ pub struct CompiledCsecComposition {
     pub uses_taxonomies: bool,
 }
 
-impl CompiledCsecComposition {
+impl CompiledTemplateComposition {
     pub fn has_entry_content(&self) -> bool {
         self.content_count > 0
     }

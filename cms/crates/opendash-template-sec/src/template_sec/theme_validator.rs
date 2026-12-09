@@ -277,7 +277,7 @@ pub(super) fn check_theme_tag_name(
     }
     if tag_name == "form" {
         if !is_close && depths.form > 0 {
-            return Err("C-SEC forbids nesting <form> inside <form>.");
+            return Err("Strict template policy forbids nesting <form> inside <form>.");
         }
         if is_close && depths.form == 0 {
             return Err("The </form> tag has no opening tag.");
@@ -304,7 +304,7 @@ pub(super) fn check_theme_tag_name(
             && ((!opts.is_part && opts.is_full_doctype_doc)
                 || (opts.allow_trusted_theme_markup && depths.svg > 0)))
     {
-        return Err("Template chứa thẻ HTML bị C-SEC cấm.");
+        return Err("Template chứa thẻ HTML bị chính sách template chặt cấm.");
     }
     Ok(())
 }
@@ -325,13 +325,17 @@ pub(super) fn finalize_theme_tag(
         return Ok(ThemeHtmlState::Body);
     }
     if tag_name == "form" && !form_has_action && !opts.allow_trusted_theme_markup {
-        return Err("C-SEC requires <form> to have a valid action attribute.");
+        return Err("Strict template policy requires <form> to have a valid action attribute.");
     }
     if tag_name == "link" && !(link_rel_stylesheet && link_has_valid_href) {
-        return Err("C-SEC chỉ cho phép <link rel=\"stylesheet\" href=\"/theme/...\">.");
+        return Err(
+            "Chính sách template chặt chỉ cho phép <link rel=\"stylesheet\" href=\"/theme/...\">.",
+        );
     }
     if tag_name == "meta" && !meta_ok {
-        return Err("C-SEC chỉ cho phép <meta charset> hoặc <meta name=\"viewport\">.");
+        return Err(
+            "Chính sách template chặt chỉ cho phép <meta charset> hoặc <meta name=\"viewport\">.",
+        );
     }
     match tag_name {
         "style" => Ok(ThemeHtmlState::Style {
@@ -365,7 +369,7 @@ pub(super) fn extract_bound_idents(expr: &Expr<'_>) -> Result<Vec<String>, &'sta
             }
             Ok(out)
         }
-        _ => Err("C-SEC cấm gán thuộc tính/phần tử bằng GetAttr hoặc GetItem."),
+        _ => Err("Chính sách template chặt cấm gán thuộc tính/phần tử bằng GetAttr hoặc GetItem."),
     }
 }
 
@@ -405,7 +409,9 @@ pub(super) fn reject_style_control_flow_ext(
                     if forbids_dynamic_interpolation(tag_name, attr_name)
             )
     }) {
-        return Err("C-SEC forbids Jinja in <style>/<script> and HTML event/namespace attributes.");
+        return Err(
+            "Strict template policy forbids Jinja in <style>/<script> and HTML event/namespace attributes.",
+        );
     }
     Ok(())
 }

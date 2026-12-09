@@ -1,5 +1,5 @@
 use super::*;
-/// Strict C-SEC HTML/URL/CSS validator for opt-out untrusted plugin fragments
+/// Strict untrusted HTML/URL/CSS validator for opt-out untrusted plugin fragments
 /// (`render_trusted_html == false`). Forbids `<script>`, `<svg>`, `<style>`, `<meta>`,
 /// `<link>`, `<!doctype>`, `<form>`, `on*`, `javascript:`/`data:` URLs, `formaction`/`action`,
 /// and unsafe `style="..."` CSS (`url()`, `expression()`, `@import`, etc.).
@@ -15,7 +15,9 @@ pub fn validate_untrusted_extension_html_fragment(src: &str) -> Result<(), &'sta
                 .get(end)
                 .is_none_or(|b| b.is_ascii_whitespace() || matches!(*b, b'>' | b'/'));
             if boundary {
-                return Err("Untrusted fragment contains an HTML tag forbidden by C-SEC.");
+                return Err(
+                    "Untrusted fragment contains an HTML tag forbidden by strict template policy.",
+                );
             }
             cursor = end;
         }
@@ -160,7 +162,7 @@ pub(crate) fn parse_attributes(
         }
         // Skip Jinja control/expr tokens inside tag ONLY during pre-render template
         // validation. Post-render HTML must parse every token as raw HTML attributes
-        // so `{{ href="javascript:..." }}` cannot smuggle attributes past C-SEC.
+        // so `{{ href="javascript:..." }}` cannot smuggle attributes past the untrusted validator.
         if !post_render
             && bytes[i] == b'{'
             && i + 1 < bytes.len()

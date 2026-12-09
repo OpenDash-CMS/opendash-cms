@@ -177,7 +177,7 @@ pub fn compile_block_template_base_env_with_loader(
 
 /// Renders a pre-compiled `block.json` v1 template by cloning `base_env` per node
 /// and binding request-scoped `fuel`, `od_icon`, `od_hook`, `date_format` tz, and l10n.
-pub fn render_block_csec_compiled(
+pub fn render_block_template_compiled(
     block_id: &str,
     base_env: &std::sync::Arc<Environment<'static>>,
     inputs: BlockRenderInputs<'_>,
@@ -403,12 +403,12 @@ pub fn render_block_csec_compiled(
 /// Renders a validated `block.json` v1 template from pre-hydrated field values under the
 /// shared request `RenderBudget` (`<= 2_000` fuel per node, `<= 10_000` total fuel,
 /// `<= 512 KiB` total HTML, `<= 128` RichText blocks per request).
-pub fn render_block_csec_with_inputs(
+pub fn render_block_template_with_inputs(
     block_id: &str,
     template_source: &str,
     inputs: BlockRenderInputs<'_>,
     budget: &mut RenderBudget,
 ) -> Result<String, &'static str> {
     let base_env = compile_block_template_base_env(block_id, template_source)?;
-    render_block_csec_compiled(block_id, &base_env, inputs, budget)
+    render_block_template_compiled(block_id, &base_env, inputs, budget)
 }

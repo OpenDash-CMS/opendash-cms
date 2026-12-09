@@ -343,7 +343,7 @@ pub(super) fn reveal_attr_and_mark_js(
     }
 }
 
-pub(super) fn mark_csec_reveal_js(
+pub(super) fn mark_declarative_reveal_js(
     block_id: &str,
     defaulted_props: &BTreeMap<String, Value>,
     is_preview: bool,

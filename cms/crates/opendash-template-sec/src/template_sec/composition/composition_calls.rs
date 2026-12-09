@@ -71,7 +71,7 @@ pub(crate) fn parse_composition_call(
             validate_expr(expr)?;
             Ok(None)
         }
-        _ => Err("C-SEC cấm lời gọi hàm Call ngoài od_part/od_content."),
+        _ => Err("Chính sách template chặt cấm lời gọi hàm Call ngoài od_part/od_content."),
     }
 }
 
@@ -153,7 +153,7 @@ pub(crate) fn reject_icons_in_set_block(children: &[Stmt<'_>]) -> Result<(), &'s
         }
     }
     if children.iter().any(contains_icon) {
-        Err("C-SEC forbids od_icon() in set block.")
+        Err("Strict template policy forbids od_icon() in set block.")
     } else {
         Ok(())
     }

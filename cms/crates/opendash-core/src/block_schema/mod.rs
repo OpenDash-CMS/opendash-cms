@@ -40,7 +40,7 @@ pub const MAX_BLOCK_PRESETS: usize = 64;
 pub const MAX_DEFAULT_CHILDREN_DEPTH: usize = 6;
 pub const MAX_DEFAULT_CHILDREN_NODES: usize = 64;
 
-/// Khóa trường bị cấm trong `BlockSchema.fields` để tránh shadow biến hệ thống C-SEC.
+/// Khóa trường bị cấm trong `BlockSchema.fields` để tránh shadow biến hệ thống của template engine.
 pub const RESERVED_BLOCK_FIELD_KEYS: &[&str] = &[
     "children_html",
     "children_meta",

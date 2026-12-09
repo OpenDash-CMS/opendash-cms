@@ -1063,7 +1063,7 @@ async fn theme_ergonomics_cuj_all_helpers_rich_context_zero_n_plus_1_and_withdra
 }
 
 #[tokio::test]
-async fn theme_ergonomics_csec_anti_bypass_matrix_rejects_all_vectors() {
+async fn theme_ergonomics_anti_bypass_matrix_rejects_all_vectors() {
     let site = Site::start().await;
     let http = Client::new();
     let admin = setup_and_login_admin(&http, &site).await;
@@ -1178,7 +1178,7 @@ async fn theme_ergonomics_csec_anti_bypass_matrix_rejects_all_vectors() {
         );
     }
 
-    // Also verify runtime C-SEC bounds (`batch(0)` & `Bool | format_number`) fail cleanly on render
+    // Also verify runtime template bounds (`batch(0)` & `Bool | format_number`) fail cleanly on render
     for (name, version, tpl) in [
         (
             "batch_zero_oom",

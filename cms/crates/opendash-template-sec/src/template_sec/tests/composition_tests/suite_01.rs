@@ -20,7 +20,7 @@ fn theme_cache_reuses_immutable_compilation_and_regenerates_content_nonce() {
             "page",
             body_source,
             &parts,
-            CsecContentKind::Entry,
+            TemplateContentKind::Entry,
             &policy,
         )
         .unwrap();
@@ -31,7 +31,7 @@ fn theme_cache_reuses_immutable_compilation_and_regenerates_content_nonce() {
             "page",
             body_source,
             &parts,
-            CsecContentKind::Entry,
+            TemplateContentKind::Entry,
             &policy,
         )
         .unwrap();
@@ -42,7 +42,7 @@ fn theme_cache_reuses_immutable_compilation_and_regenerates_content_nonce() {
             "page",
             body_source,
             &parts,
-            CsecContentKind::Entry,
+            TemplateContentKind::Entry,
             &policy,
         )
         .unwrap();
@@ -55,7 +55,7 @@ fn theme_cache_reuses_immutable_compilation_and_regenerates_content_nonce() {
             "part:header",
             header_source,
             &parts,
-            CsecContentKind::NonEntry,
+            TemplateContentKind::NonEntry,
             &policy,
         )
         .unwrap();
@@ -66,7 +66,7 @@ fn theme_cache_reuses_immutable_compilation_and_regenerates_content_nonce() {
             "part:header",
             header_source,
             &parts,
-            CsecContentKind::NonEntry,
+            TemplateContentKind::NonEntry,
             &policy,
         )
         .unwrap();
@@ -87,7 +87,7 @@ fn theme_cache_reuses_immutable_compilation_and_regenerates_content_nonce() {
             "page",
             body_source,
             &parts,
-            CsecContentKind::Entry,
+            TemplateContentKind::Entry,
             &policy,
         )
         .unwrap();
@@ -97,7 +97,7 @@ fn theme_cache_reuses_immutable_compilation_and_regenerates_content_nonce() {
             "page",
             body_source,
             &parts,
-            CsecContentKind::Entry,
+            TemplateContentKind::Entry,
             &policy,
         )
         .unwrap();
@@ -106,11 +106,11 @@ fn theme_cache_reuses_immutable_compilation_and_regenerates_content_nonce() {
 
 #[test]
 fn curated_icon_is_replaced_only_after_document_normalization() {
-    let compiled = validate_and_compile_csec_composition(
+    let compiled = validate_and_compile_template_composition(
         "page",
         "<main>{{ od_icon('calendar', 'w-3.5 h-3.5') }}{{ od_content() }}</main>",
         &BTreeMap::new(),
-        CsecContentKind::Entry,
+        TemplateContentKind::Entry,
     )
     .unwrap();
     let mut budget = RenderBudget::new();
@@ -149,30 +149,30 @@ fn icon_security_validation_rejects_unsafe_contexts() {
         "<style>.a{color:red}</style >",
     ] {
         assert!(
-            validate_and_compile_csec_composition(
+            validate_and_compile_template_composition(
                 "t",
                 bad,
                 &BTreeMap::new(),
-                CsecContentKind::NonEntry
+                TemplateContentKind::NonEntry
             )
             .is_err(),
             "should reject: {bad}"
         );
     }
-    let compiled_icon = validate_and_compile_csec_composition(
+    let compiled_icon = validate_and_compile_template_composition(
         "t",
         "<main>{{ od_icon('Bad_Icon!') }}</main>",
         &BTreeMap::new(),
-        CsecContentKind::NonEntry,
+        TemplateContentKind::NonEntry,
     )
     .unwrap();
     assert!(compiled_icon.render(Value::UNDEFINED, None).is_err());
     for untrusted_bad in &invalid[..invalid.len()] {
         let _ = untrusted_bad;
     }
-    assert!(validate_template_csec("t", "<main><base href='/x'></main>").is_err());
+    assert!(validate_template_untrusted("t", "<main><base href='/x'></main>").is_err());
     assert!(
-        render_csec(
+        render_untrusted_template(
             "legacy",
             "<main>{{ od_icon('calendar') }}</main>",
             Value::from(())
@@ -241,11 +241,11 @@ fn richtext_nonce_html_scan_handles_lt_text_and_nested_lt_tag() {
 
 #[test]
 fn icon_budget_caps_128_total_across_segments_and_charges_growth() {
-    let compiled = validate_and_compile_csec_composition(
+    let compiled = validate_and_compile_template_composition(
         "p",
         "<p>{{ od_icon('check') }}</p>",
         &BTreeMap::new(),
-        CsecContentKind::NonEntry,
+        TemplateContentKind::NonEntry,
     )
     .unwrap();
     let mut budget = RenderBudget::new();
@@ -301,11 +301,11 @@ fn declarative_block_icon_renders_once_and_rejects_attribute_spoofing() {
             "fields": []
         }))
         .unwrap();
-    validate_block_template_csec("test-icon", source, &schema).unwrap();
+    validate_block_template_untrusted("test-icon", source, &schema).unwrap();
     let mut budget = RenderBudget::new();
     let props = BTreeMap::new();
     let fmt_cfg = RenderFormattingConfig::default();
-    let shell = render_block_csec_with_inputs(
+    let shell = render_block_template_with_inputs(
         "test-icon",
         source,
         BlockRenderInputs {
@@ -339,7 +339,7 @@ fn declarative_block_icon_renders_once_and_rejects_attribute_spoofing() {
         "<div><object data='/x'></object></div>",
     ] {
         assert!(
-            validate_block_template_csec("test-icon", invalid, &schema).is_err(),
+            validate_block_template_untrusted("test-icon", invalid, &schema).is_err(),
             "{invalid}"
         );
     }
@@ -388,13 +388,13 @@ fn theme_url_option_validation_covers_scalar_boundaries_and_entity_bypasses() {
 fn theme_url_capability_is_exact_anchor_only_and_never_inherited_by_blocks() {
     let policy = ThemeUrlPolicy::from_option_keys(["cta_url".to_owned()]);
     let src = r#"<a href="{{ options.cta_url }}">Visit</a>"#;
-    assert!(validate_template_csec_with_theme_urls("a", src, &policy).is_ok());
-    assert!(validate_template_csec("a", src).is_err());
-    let compiled = validate_and_compile_csec_composition_with_theme_urls(
+    assert!(validate_template_untrusted_with_theme_urls("a", src, &policy).is_ok());
+    assert!(validate_template_untrusted("a", src).is_err());
+    let compiled = validate_and_compile_template_composition_with_theme_urls(
         "root",
         src,
         &BTreeMap::new(),
-        CsecContentKind::NonEntry,
+        TemplateContentKind::NonEntry,
         &policy,
     )
     .unwrap();
@@ -417,7 +417,7 @@ fn theme_url_capability_is_exact_anchor_only_and_never_inherited_by_blocks() {
         decode_html_entities_for_url(rendered_href),
         "/lien-he?from=header&x=2"
     );
-    // Trusted themes allow dynamic href values while untrusted C-SEC blocks unsafe href.
+    // Trusted themes allow dynamic href values while untrusted template policy blocks unsafe href.
     let trusted_js = compiled
         .render(
             json_to_safe_value(&serde_json::json!({
@@ -445,24 +445,24 @@ fn theme_url_capability_is_exact_anchor_only_and_never_inherited_by_blocks() {
         r#"{% set options %}bad{% endset %}<a href="{{ options.cta_url }}">bad</a>"#,
     ] {
         assert!(
-            validate_template_csec_with_theme_urls("root", forbidden, &policy).is_err(),
+            validate_template_untrusted_with_theme_urls("root", forbidden, &policy).is_err(),
             "{forbidden}"
         );
     }
     // A nested, dormant part with a cycle or forged marker is still rejected at compile time.
     let parts = BTreeMap::from([("dormant".into(), "{{ od_part('dormant') }}".into())]);
     assert!(
-        validate_and_compile_csec_composition_with_theme_urls(
+        validate_and_compile_template_composition_with_theme_urls(
             "root",
             "<main>Good</main>",
             &parts,
-            CsecContentKind::NonEntry,
+            TemplateContentKind::NonEntry,
             &policy,
         )
         .is_err()
     );
     assert!(
-        validate_template_csec_with_theme_urls(
+        validate_template_untrusted_with_theme_urls(
             "dormant",
             r#"<a href="{{ options.not_declared }}">bad</a>"#,
             &policy,
@@ -472,7 +472,7 @@ fn theme_url_capability_is_exact_anchor_only_and_never_inherited_by_blocks() {
 }
 
 #[test]
-fn block_csec_global_options_bridge_enforces_typed_urls_and_forbids_shadowing() {
+fn block_template_global_options_bridge_enforces_typed_urls_and_forbids_shadowing() {
     let schema: opendash_core::block_schema::BlockSchema =
         serde_json::from_value(serde_json::json!({
             "schema_version": 1,
@@ -487,7 +487,7 @@ fn block_csec_global_options_bridge_enforces_typed_urls_and_forbids_shadowing() 
         .unwrap();
 
     let valid_tpl = r#"{% if show_fb and options.social_facebook %}<a href="{{ options.social_facebook }}">FB</a>{% endif %}{% if options.site_logo and options.site_logo.url %}<img src="{{ options.site_logo.url }}" alt="Logo">{% endif %}<p>{{ options.contact_phone }}</p>"#;
-    assert!(validate_block_template_csec("demo/bridge", valid_tpl, &schema).is_ok());
+    assert!(validate_block_template_untrusted("demo/bridge", valid_tpl, &schema).is_ok());
 
     for forbidden in [
         r#"<a href="{{ options.contact_phone }}">bad</a>"#,
@@ -502,7 +502,7 @@ fn block_csec_global_options_bridge_enforces_typed_urls_and_forbids_shadowing() 
         r#"{% for options, x in [] %}<a href="{{ options.social_facebook }}">bad</a>{% endfor %}"#,
     ] {
         assert!(
-            validate_block_template_csec("demo/bridge", forbidden, &schema).is_err(),
+            validate_block_template_untrusted("demo/bridge", forbidden, &schema).is_err(),
             "{forbidden}"
         );
     }
@@ -510,11 +510,11 @@ fn block_csec_global_options_bridge_enforces_typed_urls_and_forbids_shadowing() 
 
 #[test]
 fn icon_symbol_dedupe_and_unique_usage_caps() {
-    let compiled = validate_and_compile_csec_composition(
+    let compiled = validate_and_compile_template_composition(
         "p",
         "<main>{{ od_icon('check') }}{{ od_icon('arrow-right') }}{{ od_icon('arrow-right') }}</main>",
         &BTreeMap::new(),
-        CsecContentKind::NonEntry,
+        TemplateContentKind::NonEntry,
     )
     .unwrap();
     let mut budget = RenderBudget::new();

@@ -37,7 +37,7 @@ flowchart LR
 
     subgraph Leaves["Leaf Crates"]
         Core["opendash-core (Pure Rust)"]
-        TemplateSec["opendash-template-sec (MiniJinja C-SEC & HTML5 Document)"]
+        TemplateSec["opendash-template-sec (MiniJinja Template Engine & HTML5 Document)"]
         Migrations["opendash-migrations (0001+)"]
         Assets["opendash-embedded-assets (rust-embed Admin/Blocks/Starter/i18n)"]
     end
@@ -62,8 +62,8 @@ flowchart LR
    - Tách riêng `rust-embed` cho `cms/admin/dist/` (`debug-embed`), `build.rs` biên dịch `cms/l10n/vi.po` → `vi.mo` và `opendash-starter-vi.mo`, `builtin_blocks/`, Starter theme + CSS/JS, `error_codes.json` và `opendash.pot`.
 3. **`cms/crates/opendash-migrations` (Leaf crate migrations SQLite):**
    - Chỉ phụ thuộc `sqlx`; đóng gói `sqlx::migrate!("../../migrations")` phía sau `pub fn migrator()` để tách khỏi compile graph của HTTP/domain crates.
-4. **`cms/crates/opendash-template-sec` (Crate bảo mật template & chuẩn hóa HTML5):**
-   - Chứa `template_sec/` (`C-SEC` MiniJinja engine) và `document/` (`normalize_public_document`), không phụ thuộc `sqlx`, `axum`, `tokio`, `wasmi`, `reqwest` hay `std::{fs, net, process}`.
+4. **`cms/crates/opendash-template-sec` (Crate biên dịch template & chuẩn hóa HTML5):**
+   - Chứa `template_sec/` (MiniJinja Template Engine với chế độ mặc định `Trusted` cho Theme/Plugin + `AutoEscape::Html` + giới hạn fuel/bộ nhớ, và chế độ `Untrusted` chặt cho opt-out) và `document/` (`normalize_public_document`), không phụ thuộc `sqlx`, `axum`, `tokio`, `wasmi`, `reqwest` hay `std::{fs, net, process}`.
 5. **`cms/crates/opendash-engine` (Engine nghiệp vụ, SQLite & Plugin Runtime):**
    - **`storage/`:** Sở hữu **100% truy vấn sản xuất `sqlx::query*` / `sqlx::raw_sql`**, transactions `BEGIN IMMEDIATE` và migrations qua `opendash-migrations`.
    - **`plugin/`:** Vòng đời plugin, worker cô lập `--plugin-worker` (Wasmi `=2.0.0` + Boa JS `=0.22.0`), `host_ops` và egress chống SSRF.
@@ -80,7 +80,7 @@ flowchart LR
 
 ### 1.2. Luồng Xem trước (Preview), Lưu (Save), Xuất bản (Publish) và Quyền sở hữu Dữ liệu
 
-- **Xem trước (Preview):** Gửi dữ liệu chưa lưu lên route preview có xác thực và `sequence ID` cục bộ; server dùng cùng bộ render MiniJinja (`C-SEC`) trả HTML vào `iframe sandbox=""`. Thay đổi chưa lưu **không ghi đè trang công khai**.
+- **Xem trước (Preview):** Gửi dữ liệu chưa lưu lên route preview có xác thực và `sequence ID` cục bộ; server dùng cùng bộ render MiniJinja (`opendash-template-sec`) trả HTML vào `iframe sandbox=""`. Thay đổi chưa lưu **không ghi đè trang công khai**.
 - **Lưu vs Xuất bản:**
   - Với `post`, `page` và các CPT cấu hình `publication: "draft_publish"` (`0038_content_type_settings.sql`), thao tác **Lưu** trên bản `draft` chỉ ghi DB (không công khai URL, archive, sitemap hoặc media ACL); chỉ thao tác **Xuất bản** mới công khai.
   - Với **OpenDash Studio** (template overrides, Global Options, Menus, Reading Settings, Pattern riêng tư và entry CPT cấu hình `immediate`) cùng các CPT `immediate`, thao tác **Lưu** cập nhật trực tiếp ngay; riêng `post`, `page` và CPT `draft_publish` chỉnh sửa trong Studio Mode 2 vẫn giữ ranh giới `draft` / `published`.
@@ -103,7 +103,7 @@ opendash-cms/
 │   │   ├── opendash-core/src/              # Domain models & validators thuần Rust
 │   │   ├── opendash-embedded-assets/src/   # Leaf crate: AdminAssets, .mo l10n, blocks, Starter assets
 │   │   ├── opendash-migrations/src/        # Leaf crate: sqlx::migrate!("../../migrations")
-│   │   ├── opendash-template-sec/src/      # MiniJinja C-SEC & HTML5 document normalizer
+│   │   ├── opendash-template-sec/src/      # MiniJinja Template Engine & HTML5 document normalizer
 │   │   ├── opendash-engine/src/            # Core runtime engine: storage/ (100% SQL), plugin/, theme/, media/, backup/
 │   │   ├── opendash-plugin-sdk/src/        # Rust Guest SDK cho Plugin WASM (opendash_v1 ABI v1/v1.1)
 │   │   └── opendash-server/src/            # Server [lib] + thin [[bin]] (cli_main.rs): routes/, app*, cli*, mcp/, tests/

@@ -100,7 +100,9 @@ pub(crate) fn walk_theme_stmt_with_url_scopes(
                     return Err("od_part/od_content chỉ được xuất hiện trong thân HTML.");
                 }
                 if states.iter().any(|s| s.form_depth() > 0) {
-                    return Err("C-SEC forbids calling od_part/od_content inside <form>.");
+                    return Err(
+                        "Strict template policy forbids calling od_part/od_content inside <form>.",
+                    );
                 }
                 return Ok((states, scopes));
             }
@@ -129,7 +131,7 @@ pub(crate) fn walk_theme_stmt_with_url_scopes(
                     )
             }) {
                 return Err(
-                    "C-SEC forbids Jinja interpolation in comments, DOCTYPE, or HTML tag boundaries.",
+                    "Strict template policy forbids Jinja interpolation in comments, DOCTYPE, or HTML tag boundaries.",
                 );
             }
             let has_non_tag = states
@@ -139,7 +141,9 @@ pub(crate) fn walk_theme_stmt_with_url_scopes(
                 .iter()
                 .any(|s| matches!(s.inner(), ThemeHtmlState::Tag { .. }));
             if has_non_tag && has_tag {
-                return Err("C-SEC cấm trộn lẫn ngữ cảnh thẻ HTML và thân HTML tại điểm nội suy.");
+                return Err(
+                    "Chính sách template chặt cấm trộn lẫn ngữ cảnh thẻ HTML và thân HTML tại điểm nội suy.",
+                );
             }
             if !has_tag {
                 return Ok((states, scopes));
@@ -170,7 +174,7 @@ pub(crate) fn walk_theme_stmt_with_url_scopes(
                 };
                 if is_close || phase != TagPhase::AttrValue || quote.is_none() {
                     return Err(
-                        "C-SEC chỉ cho phép nội suy bên trong giá trị thuộc tính có dấu ngoặc kép.",
+                        "Chính sách template chặt chỉ cho phép nội suy bên trong giá trị thuộc tính có dấu ngoặc kép.",
                     );
                 }
                 if forbids_dynamic_interpolation(&tag_name, &attr_name)
@@ -180,7 +184,7 @@ pub(crate) fn walk_theme_stmt_with_url_scopes(
                     || tag_name == "meta"
                 {
                     return Err(
-                        "C-SEC cấm nội suy bên trong thuộc tính bảo mật hoặc sự kiện HTML.",
+                        "Chính sách template chặt cấm nội suy bên trong thuộc tính bảo mật hoặc sự kiện HTML.",
                     );
                 }
                 if matches!(
@@ -188,7 +192,9 @@ pub(crate) fn walk_theme_stmt_with_url_scopes(
                     "href" | "src" | "poster" | "cite" | "action" | "formaction"
                 ) {
                     if is_l10n_call_expr(&expr.expr) {
-                        return Err("C-SEC forbids calling __/_x/_n inside URL attributes.");
+                        return Err(
+                            "Strict template policy forbids calling __/_x/_n inside URL attributes.",
+                        );
                     }
                     if attr_has_static_bytes || attr_expr_count != 0 {
                         return Err(
@@ -198,7 +204,9 @@ pub(crate) fn walk_theme_stmt_with_url_scopes(
                     let Some(slot) =
                         classify_theme_url_slot(&tag_name, &attr_name, allow_search_form)
                     else {
-                        return Err("C-SEC cấm nội suy URL động trên thuộc tính hoặc thẻ này.");
+                        return Err(
+                            "Chính sách template chặt cấm nội suy URL động trên thuộc tính hoặc thẻ này.",
+                        );
                     };
                     if let Some(prev_slot) = expected_url_slot {
                         if prev_slot != Some(slot) {
@@ -298,7 +306,9 @@ pub(crate) fn walk_theme_stmt_with_url_scopes(
                 record_usage_flags_in_expr(v, usage);
                 for ident in extract_bound_idents(k)? {
                     if matches!(ident.as_str(), "entry" | "term" | "field") {
-                        return Err("C-SEC forbids reassigning context variables in with.");
+                        return Err(
+                            "Strict template policy forbids reassigning context variables in with.",
+                        );
                     }
                     frame.insert(ident, None);
                 }
@@ -326,7 +336,9 @@ pub(crate) fn walk_theme_stmt_with_url_scopes(
             record_usage_flags_in_expr(&s.expr, usage);
             for ident in extract_bound_idents(&s.target)? {
                 if matches!(ident.as_str(), "entry" | "term" | "field") {
-                    return Err("C-SEC forbids reassigning context variables through set.");
+                    return Err(
+                        "Strict template policy forbids reassigning context variables through set.",
+                    );
                 }
                 scopes.insert_top(ident, None);
             }
@@ -336,7 +348,7 @@ pub(crate) fn walk_theme_stmt_with_url_scopes(
             reject_style_control_flow_ext(&states, allow_trusted_theme_markup)?;
             reject_icons_in_set_block(&sb.body)?;
             if sb.filter.is_some() {
-                return Err("C-SEC cấm modifier filter trong khối set.");
+                return Err("Chính sách template chặt cấm modifier filter trong khối set.");
             }
             validate_expr(&sb.target)?;
             let target_idents = extract_bound_idents(&sb.target)?;
@@ -344,7 +356,9 @@ pub(crate) fn walk_theme_stmt_with_url_scopes(
                 .iter()
                 .any(|id| matches!(id.as_str(), "entry" | "term" | "field"))
             {
-                return Err("C-SEC forbids reassigning context variables through set block.");
+                return Err(
+                    "Strict template policy forbids reassigning context variables through set block.",
+                );
             }
             let (sb_states, sb_scopes) = walk_theme_stmts_with_url_scopes(
                 &sb.body,
@@ -409,7 +423,9 @@ pub(crate) fn walk_theme_stmt_with_url_scopes(
                         )
                     );
                 if !valid_entry_loop {
-                    return Err("C-SEC cấm gán lại biến ngữ cảnh `entry` từ nguồn không tin cậy.");
+                    return Err(
+                        "Chính sách template chặt cấm gán lại biến ngữ cảnh `entry` từ nguồn không tin cậy.",
+                    );
                 }
             }
             if target_idents.iter().any(|id| id == "field") {
@@ -417,14 +433,14 @@ pub(crate) fn walk_theme_stmt_with_url_scopes(
                     && iter_kind == Some(UrlSourceKind::TrustedField);
                 if !valid_field_loop {
                     return Err(
-                        "C-SEC forbids reassigning the context variable `field` from an untrusted source.",
+                        "Strict template policy forbids reassigning the context variable `field` from an untrusted source.",
                     );
                 }
             }
             if target_idents.iter().any(|id| id == "term") {
                 if is_taxonomy_template {
                     return Err(
-                        "C-SEC forbids reassigning the context variable `term` in taxonomy templates.",
+                        "Strict template policy forbids reassigning the context variable `term` in taxonomy templates.",
                     );
                 }
                 let valid_term_loop = matches!(&f.target, Expr::Var(v) if v.id == "term")
@@ -437,7 +453,7 @@ pub(crate) fn walk_theme_stmt_with_url_scopes(
                     );
                 if !valid_term_loop {
                     return Err(
-                        "C-SEC forbids reassigning the context variable `term` from an untrusted source.",
+                        "Strict template policy forbids reassigning the context variable `term` from an untrusted source.",
                     );
                 }
             }
@@ -550,6 +566,6 @@ pub(crate) fn walk_theme_stmt_with_url_scopes(
         {
             Ok((states, scopes))
         }
-        _ => Err("Template sử dụng câu lệnh MiniJinja bị C-SEC cấm."),
+        _ => Err("Template sử dụng câu lệnh MiniJinja bị chính sách template chặt cấm."),
     }
 }

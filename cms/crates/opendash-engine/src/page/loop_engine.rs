@@ -15,7 +15,7 @@ use super::{
     blocks_layout_surface::{box_surface_classes, normalized_block_props},
     blocks_leaf::render_native_leaf,
     cache_types::{BuilderDiagnostic, BuilderTemplateContext},
-    loop_declarative::render_loop_csec_node,
+    loop_declarative::render_loop_declarative_node,
     render::escape_html,
     root_wrapper::{RootAttrs, apply_single_root_wrapper},
     scoped_css::loop_node_scope,
@@ -97,7 +97,7 @@ fn render_loop_subtree_node(
             shell
         } else {
             let meta = build_children_meta(&active);
-            render_loop_csec_node(
+            render_loop_declarative_node(
                 node,
                 def,
                 state,
@@ -186,7 +186,7 @@ fn render_loop_subtree_node(
             budget,
         )?
     } else {
-        Some(render_loop_csec_node(
+        Some(render_loop_declarative_node(
             node,
             def,
             state,

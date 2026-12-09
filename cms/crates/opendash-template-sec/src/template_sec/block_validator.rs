@@ -170,24 +170,29 @@ pub fn validate_block_template_trusted_with_policy(
 
 /// Validates a declarative `block.json` v1 `render.html` template using the unified
 /// `ThemeHtmlState` + MiniJinja AST + `UrlScopeStack` checker (strict/untrusted).
-pub fn validate_block_template_csec(
+pub fn validate_block_template_untrusted(
     block_id: &str,
     source: &str,
     schema: &opendash_core::block_schema::BlockSchema,
 ) -> Result<(), &'static str> {
-    validate_block_template_csec_with_children(block_id, source, schema, schema.supports_children)
+    validate_block_template_untrusted_with_children(
+        block_id,
+        source,
+        schema,
+        schema.supports_children,
+    )
 }
 
-pub fn validate_block_template_csec_with_children(
+pub fn validate_block_template_untrusted_with_children(
     block_id: &str,
     source: &str,
     schema: &opendash_core::block_schema::BlockSchema,
     supports_children: bool,
 ) -> Result<(), &'static str> {
-    validate_block_template_csec_with_policy(block_id, source, schema, supports_children, None)
+    validate_block_template_untrusted_with_policy(block_id, source, schema, supports_children, None)
 }
 
-pub fn validate_block_template_csec_with_policy(
+pub fn validate_block_template_untrusted_with_policy(
     block_id: &str,
     source: &str,
     schema: &opendash_core::block_schema::BlockSchema,
@@ -251,6 +256,6 @@ pub fn validate_block_template_csec_with_policy(
 
     let mut env = trusted_block_environment_core();
     env.add_template(block_id, source)
-        .map_err(|_| "Không thể biên dịch template block trong môi trường C-SEC.")?;
+        .map_err(|_| "Không thể biên dịch template block trong môi trường template chặt.")?;
     Ok(())
 }

@@ -2,11 +2,11 @@
 
 ## Overview
 
-Minimal Theme Format V1 reference package (`theme_id: "sample-theme"`, `manifest_version: 1`, `version: "1.1.0"`) illustrating [full HTML roots with editable Studio regions](../../../../docs/designs/studio-editable-theme-parts-and-full-documents.md), C-SEC helpers from [Theme Ergonomics](../../../../docs/designs/theme-ergonomics-and-csec-helpers.md), and guarded write-time plugin projections (`entry.ext["rust-seo-plugin"]`) produced by [rust-seo-plugin](../../plugins/rust-seo-plugin/README.md).
+Minimal Theme Format V1 reference package (`theme_id: "sample-theme"`, `manifest_version: 1`, `version: "1.1.0"`) illustrating [full HTML roots with editable Studio regions](../../../../docs/designs/studio-editable-theme-parts-and-full-documents.md), template helpers from [Theme Ergonomics](../../../../docs/designs/theme-ergonomics-and-csec-helpers.md), and guarded write-time plugin projections (`entry.ext["rust-seo-plugin"]`) produced by [rust-seo-plugin](../../plugins/rust-seo-plugin/README.md).
 
 Package layout:
 - [theme.json](theme.json): Theme Format V1 manifest declaring templates and explicit static assets.
-- [single.html](single.html): Single-entry MiniJinja template compliant with `UndefinedBehavior::Strict` and C-SEC rules.
+- [single.html](single.html): Single-entry MiniJinja template compliant with OpenDash Template Engine rules.
 - [template-part/entry-meta.html](template-part/entry-meta.html): Read-only HTML metadata and optional plugin badge, referenced by a selectable Template Part block.
 - `assets/`: Static stylesheet in [assets/app.css](assets/app.css).
 
@@ -29,7 +29,7 @@ Package layout:
 
 - **Explicit Asset Declaration (D01):** Only files declared in [theme.json](theme.json) (`theme.json`, `single.html`, `template-part/entry-meta.html`, `assets/app.css`) may appear in an uploadable theme ZIP; exclude `README.md`.
 - **`UndefinedBehavior::Strict` Safety:** Optional context keys (`locale`, `entry.ext["rust-seo-plugin"]`, `seo_ext.badge`) are guarded with `| default(...)` prior to nested field access.
-- **C-SEC Compliance:** [single.html](single.html) has exactly one native Entry Content slot inside its editable main region; no legacy root fragment or second content consumer is used.
+- **Template Compliance:** [single.html](single.html) has exactly one native Entry Content slot inside its editable main region; no legacy root fragment or second content consumer is used.
 
 ## Side Effects
 

@@ -8,7 +8,7 @@ OpenDash áp dụng **quy trình 7 bước EGM Tinh gọn (Feature Worktree + Te
 2. **Nghiên cứu EGM (Agent — Elephant + Goldfish):**
    - Nạp ngữ cảnh qua [`.agents/skills/opendash-elephant/SKILL.md`](.agents/skills/opendash-elephant/SKILL.md), [`docs/README.md`](docs/README.md) và [`docs/designs/SITEMAP.md`](docs/designs/SITEMAP.md). Luôn kiểm tra mã nguồn thực tế trong `cms/` (ưu tiên CodeGraph) trước khi kết luận.
    - Soạn [`docs/designs/<feature>.md`](docs/designs/README.md) (kèm `## Detailed Implementation Plan` chia Slice nội bộ `S01..Sn` & `### Verification Plan`, đăng ký vào `SITEMAP.md`; nếu chạy song song nhiều tính năng có SQL migration, **đặt trước số migration cố định** ngay bước này).
-   - **Chọn cỡ Goldfish:** tính năng lớn hoặc đụng lõi / DB / bảo mật / C-SEC / Plugin ABI chạy 1–2 vòng `/egm-review-loop` + `/egm-resolve`; tính năng nhỏ/vừa/UI cô lập chạy 1 vòng Goldfish gọn (hoặc bỏ qua nếu Owner yêu cầu làm nhanh).
+   - **Chọn cỡ Goldfish:** tính năng lớn hoặc đụng lõi / DB / bảo mật / Template Engine / Plugin ABI chạy 1–2 vòng `/egm-review-loop` + `/egm-resolve`; tính năng nhỏ/vừa/UI cô lập chạy 1 vòng Goldfish gọn (hoặc bỏ qua nếu Owner yêu cầu làm nhanh).
 3. **Giải thích bằng ngôn ngữ tự nhiên (Agent):** Tóm tắt ngắn gọn, dễ hiểu trong chat cho Owner: **làm gì cho người dùng, thay đổi gì trong hệ thống, phần không làm, và rủi ro/đánh đổi** (nếu có).
 4. **Duyệt hướng (Owner):** Owner đồng ý hoặc chỉnh sửa → chốt `Status: Approved` trên spec với đủ 3 trường provenance (`**Approved By:**`, `**Approval Evidence:**`, `**Goldfish Review:**`) và không còn `TODO`/`TBD` ([ADR-0010](docs/decisions/ADR-0010-agent-project-and-merge-authority.md)).
 5. **Triển khai trọn gói trên Feature Worktree (`feat/<slug>`):**

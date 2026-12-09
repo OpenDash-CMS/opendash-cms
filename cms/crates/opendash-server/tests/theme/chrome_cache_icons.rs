@@ -1,4 +1,4 @@
-//! S02: exact source tests for curated icons, C-SEC validation and CLI.
+//! S02: exact source tests for curated icons, template validation and CLI.
 //! All CLI fixtures live in temporary directories; no live site is touched.
 
 use crate::current_packages as current;
