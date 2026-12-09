@@ -73,6 +73,77 @@ pub fn inject_tailwind_runtime_if_needed(html: String) -> String {
     }
 }
 
+pub struct CommerceShellConfig {
+    pub locale: String,
+    pub prefix: String,
+}
+
+/// Injects `/assets/opendash-commerce.css`, `#od-commerce-config`, and `/assets/opendash-commerce.js`
+/// onto public HTML documents strictly when Commerce is active (`cfg` is `Some`).
+pub fn finalize_document_commerce_shell(
+    mut html: String,
+    cfg: Option<&CommerceShellConfig>,
+) -> ApiResult<String> {
+    if html.contains(HEAD_END_MARKER) {
+        html = html.replace(HEAD_END_MARKER, "");
+    }
+    let Some(cfg) = cfg else {
+        return Ok(html);
+    };
+    if !html.contains("/assets/opendash-commerce.css") {
+        let lower = html.to_ascii_lowercase();
+        if let Some(head_close) = lower.rfind("</head>") {
+            let link = format!(
+                "<link rel=\"stylesheet\" href=\"/assets/opendash-commerce.css?v={}\">",
+                crate::builtin_themes::public_commerce_css_version_hash()
+            );
+            let mut next = String::with_capacity(html.len() + link.len());
+            next.push_str(&html[..head_close]);
+            next.push_str(&link);
+            next.push_str(&html[head_close..]);
+            html = next;
+        }
+    }
+    let mut body_inject = String::new();
+    if !html.contains("id=\"od-commerce-config\"") {
+        let p = cfg.prefix.as_str();
+        let cfg_val = serde_json::json!({
+            "locale": cfg.locale,
+            "prefix": cfg.prefix,
+            "shop_url": format!("{p}/shop"),
+            "cart_url": format!("{p}/cart"),
+            "checkout_url": format!("{p}/checkout"),
+            "orders_lookup_url": format!("{p}/orders/lookup"),
+            "account_url": format!("{p}/account"),
+            "labels": opendash_core::commerce::commerce_shell_labels_json(&cfg.locale),
+        });
+        let escaped = serde_json::to_string(&cfg_val)
+            .unwrap_or_else(|_| "{}".to_owned())
+            .replace('<', "\\u003c");
+        body_inject.push_str(&format!(
+            "<script type=\"application/json\" id=\"od-commerce-config\">{escaped}</script>"
+        ));
+    }
+    if !html.contains("/assets/opendash-commerce.js") {
+        body_inject.push_str(&format!(
+            "<script src=\"/assets/opendash-commerce.js?v={}\" defer></script>",
+            crate::builtin_themes::public_commerce_js_version_hash()
+        ));
+    }
+    if body_inject.is_empty() {
+        return Ok(html);
+    }
+    if let Some(pos) = crate::template_sec::find_top_level_body_close(&html) {
+        let mut out = String::with_capacity(html.len() + body_inject.len());
+        out.push_str(&html[..pos]);
+        out.push_str(&body_inject);
+        out.push_str(&html[pos..]);
+        Ok(out)
+    } else {
+        Ok(html)
+    }
+}
+
 /// Server-owned SVG substitution happens only after document normalization.
 /// Conditionally inject `/assets/opendash-blocks.js?v=<hash>` right before the
 /// top-level `</body>` closing tag when at least one interactive Core block needs it.
@@ -86,28 +157,6 @@ pub fn finalize_document_blocks_js(mut html: String, needs_blocks_js: bool) -> A
         injected.push_str(&format!(
             "<script src=\"/assets/opendash-blocks.js?v={}\" defer></script>",
             crate::builtin_themes::public_blocks_js_version_hash()
-        ));
-    }
-    let needs_commerce_js = [
-        "data-od-buy-box",
-        "data-od-product-gallery",
-        "data-od-cart-badge",
-        "data-od-mini-cart",
-        "data-od-cart-page",
-        "data-od-checkout-form",
-        "data-od-lookup-form",
-        "data-od-account-page",
-        "data-od-download-grant",
-        "data-od-review-form",
-        "data-od-reviews-more",
-    ]
-    .iter()
-    .any(|marker| html.contains(marker))
-        && !html.contains("/assets/opendash-commerce.js");
-    if needs_commerce_js {
-        injected.push_str(&format!(
-            "<script src=\"/assets/opendash-commerce.js?v={}\" defer></script>",
-            crate::builtin_themes::public_commerce_js_version_hash()
         ));
     }
     if crate::dev_mode::DevOverlayConfig::global().is_some_and(|d| d.is_dev_enabled()) {

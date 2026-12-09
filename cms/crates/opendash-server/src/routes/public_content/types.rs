@@ -48,6 +48,28 @@ pub(crate) struct PublicRenderServices {
     pub current_customer: Option<crate::storage::customers::CustomerView>,
     pub cart_token_hash: Option<String>,
     pub cart_used: Arc<std::sync::atomic::AtomicBool>,
+    pub commerce_enabled: bool,
+    pub default_locale: String,
+}
+
+impl PublicRenderServices {
+    pub(crate) fn commerce_shell_config(
+        &self,
+        resolved_locale: &str,
+    ) -> Option<crate::content_render::CommerceShellConfig> {
+        if !self.commerce_enabled {
+            return None;
+        }
+        let prefix = if resolved_locale == self.default_locale {
+            String::new()
+        } else {
+            format!("/{resolved_locale}")
+        };
+        Some(crate::content_render::CommerceShellConfig {
+            locale: resolved_locale.to_owned(),
+            prefix,
+        })
+    }
 }
 
 pub(super) struct PublicRouteContext<'a> {

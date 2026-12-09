@@ -11,8 +11,8 @@
   --od-token-color-border: var(--od-color-border, #e2e8f0);
   --od-token-color-contrast: var(--od-color-contrast, #0f172a);
   --od-token-color-contrast-text: var(--od-color-contrast-text, var(--od-color-contrast_text, #f8fafc));
-  --od-token-font-heading: var(--od-font-heading, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif);
-  --od-token-font-body: var(--od-font-body, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif);
+  --od-token-font-heading: var(--od-font-heading, var(--od-font-display, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif));
+  --od-token-font-body: var(--od-font-body, var(--od-font-sans, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif));
   --od-token-font-mono: var(--od-font-mono, ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace);
   --od-token-radius-card: var(--od-radius-card, var(--od-radius-lg, 0.75rem));
   --od-token-radius-button: var(--od-radius-button, var(--od-radius-md, 0.5rem));

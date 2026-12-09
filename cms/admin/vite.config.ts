@@ -24,7 +24,7 @@ function localServer(port: number) {
     port,
     strictPort: true,
     proxy: {
-      '^/(api/|auth/|assets/opendash-tailwind\\.css$|assets/opendash-tailwind-runtime\\.js(?:\\?[^#]*)?$|assets/opendash-blocks\\.js(?:\\?[^#]*)?$|registry$|page$|theme$|preview$|save$|$)': backend,
+      '^/(api/|auth/|assets/opendash-tailwind\\.css$|assets/opendash-tailwind-runtime\\.js(?:\\?[^#]*)?$|assets/opendash-blocks\\.js(?:\\?[^#]*)?$|assets/opendash-commerce\\.(?:js|css)(?:\\?[^#]*)?$|registry$|page$|theme$|preview$|save$|$)': backend,
     },
   };
 }

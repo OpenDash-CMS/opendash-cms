@@ -70,6 +70,12 @@ pub(crate) async fn build_taxonomy_commerce_data(
             Value::String(format_tax_heading(vi, &comm_settings.tax.label)),
         );
     }
+    if let Some(svc) = services
+        && svc.cart_token_hash.is_some()
+    {
+        svc.cart_used
+            .store(true, std::sync::atomic::Ordering::Relaxed);
+    }
     let cart_view = commerce_storage::load_cart_view_by_token_hash(
         db,
         services.and_then(|s| s.cart_token_hash.as_deref()),

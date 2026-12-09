@@ -66,6 +66,16 @@ async fn preview_theme_route(
             PreviewLoadError::Validation(val) => validation_err_v1(val),
         })?;
 
+    let commerce_enabled = crate::storage::settings::is_commerce_enabled(&state.db)
+        .await
+        .unwrap_or(false);
+    let default_locale = if commerce_enabled {
+        crate::storage::settings::get_default_locale_code(&state.db)
+            .await
+            .unwrap_or_else(|_| "vi".to_owned())
+    } else {
+        String::new()
+    };
     let services = crate::routes::public_content::PublicRenderServices {
         hooks: state.hooks.clone(),
         render_cache: state.render_cache.clone(),
@@ -78,6 +88,8 @@ async fn preview_theme_route(
         current_customer: None,
         cart_token_hash: None,
         cart_used: std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false)),
+        commerce_enabled,
+        default_locale,
     };
     let uri: axum::http::Uri = route
         .parse()

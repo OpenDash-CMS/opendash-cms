@@ -40,6 +40,16 @@ pub(crate) async fn build_public_render_services(
         crate::storage::commerce::CART_COOKIE_NAME,
     )
     .map(|raw| crate::auth::hash_token(&raw));
+    let commerce_enabled = crate::storage::settings::is_commerce_enabled(db)
+        .await
+        .unwrap_or(false);
+    let default_locale = if commerce_enabled {
+        crate::storage::settings::get_default_locale_code(db)
+            .await
+            .unwrap_or_else(|_| "vi".to_owned())
+    } else {
+        String::new()
+    };
     Ok(PublicRenderServices {
         hooks,
         render_cache,
@@ -49,6 +59,8 @@ pub(crate) async fn build_public_render_services(
         current_customer,
         cart_token_hash,
         cart_used: Arc::new(std::sync::atomic::AtomicBool::new(false)),
+        commerce_enabled,
+        default_locale,
     })
 }
 

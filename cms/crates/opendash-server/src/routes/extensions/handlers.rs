@@ -207,6 +207,7 @@ pub(super) async fn render_trusted_layout_doc(
         &safe_title,
         effective_trusted,
         use_theme_layout,
+        opts.admin_frame.is_none(),
         opts.customer,
     )
     .await

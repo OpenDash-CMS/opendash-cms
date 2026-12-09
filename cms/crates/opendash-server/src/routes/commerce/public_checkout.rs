@@ -47,6 +47,8 @@ pub struct OrderLookupInput {
     pub lookup_token: Option<String>,
     #[serde(default)]
     pub customer_phone: Option<String>,
+    #[serde(default)]
+    pub locale: Option<String>,
 }
 
 fn is_https(runtime_cfg: Option<&Extension<crate::config::RuntimeConfigV1>>) -> bool {
@@ -381,5 +383,22 @@ pub async fn lookup_public_order_handler(
         input.customer_phone.as_deref(),
     )
     .await?;
-    Ok((StatusCode::OK, no_store_headers(None), Json(receipt)).into_response())
+    let default_locale = crate::storage::settings::get_default_locale_code(&state.db)
+        .await
+        .unwrap_or_else(|_| "vi".to_owned());
+    let resolved_locale = match input
+        .locale
+        .as_deref()
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+    {
+        Some(l) => crate::storage::settings::resolve_requested_locale(&state.db, Some(l))
+            .await
+            .unwrap_or(default_locale),
+        None => default_locale,
+    };
+    let vi = opendash_core::commerce::is_vi_locale(&resolved_locale);
+    let mut receipt_val = serde_json::to_value(&receipt)?;
+    super::storefront_labels::enrich_order_json_labels(&mut receipt_val, vi);
+    Ok((StatusCode::OK, no_store_headers(None), Json(receipt_val)).into_response())
 }
