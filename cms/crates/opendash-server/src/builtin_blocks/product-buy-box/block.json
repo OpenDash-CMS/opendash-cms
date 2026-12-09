@@ -33,6 +33,25 @@
       "key": "show_stock",
       "label": "Show Stock Status",
       "default": true
+    },
+    {
+      "type": "boolean",
+      "key": "show_buy_now",
+      "label": "Show Buy Now Button",
+      "default": true
+    },
+    {
+      "type": "text",
+      "key": "buy_now_label",
+      "label": "Buy Now Label",
+      "max_chars": 64,
+      "default": ""
+    },
+    {
+      "type": "boolean",
+      "key": "sticky_mobile",
+      "label": "Sticky Mobile Buy Bar",
+      "default": true
     }
   ]
 }

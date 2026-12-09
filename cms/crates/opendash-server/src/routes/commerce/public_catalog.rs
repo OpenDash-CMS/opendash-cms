@@ -1,0 +1,112 @@
+use std::time::Duration;
+
+use axum::{
+    Extension, Json,
+    extract::{ConnectInfo, Query, State},
+    http::{HeaderValue, StatusCode, header},
+    response::{IntoResponse, Response},
+};
+use serde::Deserialize;
+use serde_json::json;
+
+use crate::{
+    app::AppState,
+    error::{ApiError, ApiResult},
+    storage::commerce::ProductCatalogQuery,
+};
+
+use super::rate_limit;
+
+#[derive(Debug, Default, Deserialize)]
+#[serde(default)]
+pub struct PublicCatalogQueryParams {
+    pub q: Option<String>,
+    pub category: Option<String>,
+    pub tag: Option<String>,
+    pub sort: Option<String>,
+    pub in_stock: Option<String>,
+    pub locale: Option<String>,
+    pub limit: Option<i64>,
+}
+
+fn clean_opt(v: &Option<String>) -> Option<String> {
+    v.as_deref()
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+        .map(str::to_owned)
+}
+
+/// Serves public read-only catalog search/filter JSON for `core/product-search`.
+pub async fn list_public_catalog_products_handler(
+    State(state): State<AppState>,
+    Extension(rate_limiter): Extension<super::PublicCatalogRateLimiter>,
+    connect_info: Option<Extension<ConnectInfo<std::net::SocketAddr>>>,
+    Query(params): Query<PublicCatalogQueryParams>,
+) -> ApiResult<Response> {
+    if !crate::storage::settings::is_commerce_enabled(&state.db).await? {
+        return Err(ApiError::not_found(
+            "commerce_disabled: Tính năng thương mại chưa được bật.",
+        ));
+    }
+    let ip = rate_limit::peer_ip_key(connect_info.as_ref());
+    if rate_limiter
+        .0
+        .check_and_record(
+            &format!("commerce:public_catalog:{ip}"),
+            120,
+            Duration::from_secs(60),
+        )
+        .is_err()
+    {
+        return Err(ApiError::too_many_requests(
+            "rate_limited: Thao tác quá nhanh, vui lòng thử lại sau.",
+        ));
+    }
+
+    let clean_q = clean_opt(&params.q);
+    if clean_q.as_ref().is_some_and(|s| s.chars().count() > 120) {
+        return Err(ApiError::bad_request("Giá trị query không hợp lệ."));
+    }
+    let clean_sort = clean_opt(&params.sort);
+    if clean_sort
+        .as_deref()
+        .is_some_and(|s| !matches!(s, "newest" | "price_asc" | "price_desc" | "best_selling"))
+    {
+        return Err(ApiError::bad_request("Giá trị query không hợp lệ."));
+    }
+    let in_stock = match clean_opt(&params.in_stock).as_deref() {
+        Some("1") | Some("true") => Some(true),
+        Some("0") | Some("false") => Some(false),
+        Some(_) => return Err(ApiError::bad_request("Giá trị query không hợp lệ.")),
+        None => None,
+    };
+
+    let default_locale = crate::storage::settings::get_default_locale_code(&state.db).await?;
+    let resolved_locale = match clean_opt(&params.locale).as_deref() {
+        Some(l) => crate::storage::settings::resolve_requested_locale(&state.db, Some(l)).await?,
+        None => default_locale.clone(),
+    };
+    let catalog_q = ProductCatalogQuery {
+        locale: Some(resolved_locale.clone()),
+        category: clean_opt(&params.category),
+        tag: clean_opt(&params.tag),
+        q: clean_q,
+        in_stock,
+        sort: clean_sort,
+        page: Some(1),
+        limit: Some(params.limit.unwrap_or(8).clamp(1, 12)),
+        ..ProductCatalogQuery::default()
+    };
+    let page = crate::storage::commerce::query_public_products(&state.db, &catalog_q).await?;
+    let shop_url = if resolved_locale == default_locale {
+        "/shop".to_owned()
+    } else {
+        format!("/{resolved_locale}/shop")
+    };
+    Ok((
+        StatusCode::OK,
+        [(header::CACHE_CONTROL, HeaderValue::from_static("no-store"))],
+        Json(json!({ "items": page.items, "total": page.total, "shop_url": shop_url })),
+    )
+        .into_response())
+}

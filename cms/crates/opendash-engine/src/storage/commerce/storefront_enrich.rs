@@ -1,0 +1,312 @@
+use std::collections::{BTreeSet, HashMap};
+
+use opendash_core::commerce::{CurrencyConfig, ProductKind, format_money};
+use serde::{Deserialize, Serialize};
+use serde_json::Value;
+use sqlx::{Row, SqliteConnection};
+
+use crate::error::ApiResult;
+
+use super::{ProductSummaryView, ProductView, media_url_for_id};
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct ProductOptionView {
+    pub name: String,
+    pub position: i64,
+    pub values: Vec<String>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct ProductTermChip {
+    pub id: i64,
+    pub name: String,
+    pub slug: String,
+    pub url: Option<String>,
+}
+
+pub fn format_decimal_price(minor: i64, decimal_digits: u8) -> String {
+    let digits = decimal_digits.min(4) as u32;
+    if digits == 0 {
+        return minor.max(0).to_string();
+    }
+    let scale = 10_i64.pow(digits);
+    let clamped = minor.max(0);
+    format!(
+        "{}.{:0width$}",
+        clamped / scale,
+        clamped % scale,
+        width = digits as usize
+    )
+}
+
+pub fn format_price_range(min_minor: i64, max_minor: i64, currency: &CurrencyConfig) -> String {
+    if min_minor == max_minor {
+        format_money(min_minor, currency)
+    } else {
+        format!(
+            "{} - {}",
+            format_money(min_minor, currency),
+            format_money(max_minor, currency)
+        )
+    }
+}
+
+pub(super) fn plain_excerpt_from_values(values_json: &str) -> String {
+    let Ok(val) = serde_json::from_str::<Value>(values_json) else {
+        return String::new();
+    };
+    val.get("excerpt")
+        .or_else(|| val.get("summary"))
+        .and_then(Value::as_str)
+        .unwrap_or("")
+        .trim()
+        .to_owned()
+}
+
+pub(super) fn first_media_from_gallery_or_values(
+    gallery_json: &str,
+    values_json: &str,
+) -> Option<String> {
+    if let Some(id) = serde_json::from_str::<Vec<String>>(gallery_json)
+        .ok()
+        .and_then(|v| v.into_iter().next())
+    {
+        return media_url_for_id(Some(&id));
+    }
+    serde_json::from_str::<Value>(values_json)
+        .ok()
+        .and_then(|v| {
+            v.get("featured_image")
+                .and_then(Value::as_str)
+                .map(str::to_owned)
+        })
+        .and_then(|id| media_url_for_id(Some(&id)))
+}
+
+/// Computes an integer `[1, 99]` discount percentage safely in `i128`.
+pub fn compute_discount_percent(price_minor: i64, compare_at_minor: Option<i64>) -> Option<i64> {
+    let cmp = compare_at_minor.filter(|&c| c > price_minor && price_minor > 0)?;
+    Some((((cmp as i128 - price_minor as i128) * 100) / cmp as i128).clamp(1, 99) as i64)
+}
+
+/// Maps a catalog SQL row (`storefront.rs` & `related.rs`) into `ProductSummaryView`.
+pub(super) fn map_product_summary_row(
+    r: &sqlx::sqlite::SqliteRow,
+    url_map: &HashMap<i64, String>,
+    currency: &CurrencyConfig,
+) -> ApiResult<ProductSummaryView> {
+    let entry_id: i64 = r.try_get("id")?;
+    let vals_json: String = r.try_get("values_json")?;
+    let gallery_json: String = r.try_get("gallery_json")?;
+    let var_thumb: Option<String> = r.try_get("variant_thumb")?;
+    let thumb = first_media_from_gallery_or_values(&gallery_json, &vals_json)
+        .or_else(|| media_url_for_id(var_thumb.as_deref()));
+    let (pmin, pmax, cmp): (i64, i64, Option<i64>) = (
+        r.try_get("price_min_minor")?,
+        r.try_get("price_max_minor")?,
+        r.try_get("compare_at_min_minor")?,
+    );
+    let kind_raw: String = r.try_get("product_kind")?;
+    Ok(ProductSummaryView {
+        entry_id,
+        locale: r.try_get("locale")?,
+        title: r.try_get("title")?,
+        slug: r.try_get("slug")?,
+        url: url_map.get(&entry_id).cloned(),
+        excerpt: plain_excerpt_from_values(&vals_json),
+        product_kind: ProductKind::from_db(&kind_raw).unwrap_or(ProductKind::Simple),
+        currency: currency.clone(),
+        price_min_minor: pmin,
+        price_max_minor: pmax,
+        price_formatted: format_price_range(pmin, pmax, currency),
+        compare_at_min_minor: cmp,
+        compare_at_formatted: cmp.map(|v| format_money(v, currency)),
+        discount_percent: compute_discount_percent(pmin, cmp),
+        rating_avg: None,
+        review_count: 0,
+        primary_category: None,
+        in_stock: r.try_get::<i64, _>("in_stock")? != 0,
+        total_stock: r.try_get("total_stock")?,
+        sales_count: r.try_get("sales_count")?,
+        thumbnail_url: thumb,
+        default_variant_id: r.try_get("default_variant_id")?,
+        variant_count: r.try_get("variant_count")?,
+    })
+}
+
+pub(super) async fn load_product_terms_in_conn(
+    conn: &mut SqliteConnection,
+    entry_id: i64,
+) -> ApiResult<(Vec<ProductTermChip>, Vec<ProductTermChip>)> {
+    let term_rows = sqlx::query(
+        "SELECT tt.id, tt.kind, tt.name, tt.slug FROM entry_terms ett JOIN taxonomy_terms tt ON tt.id = ett.term_id WHERE ett.entry_id = ? AND tt.kind IN ('product_cat', 'product_tag') ORDER BY tt.name ASC",
+    )
+    .bind(entry_id)
+    .fetch_all(&mut *conn)
+    .await?;
+    let (mut categories, mut tags) = (Vec::new(), Vec::new());
+    for tr in term_rows {
+        let tid: i64 = tr.try_get("id")?;
+        let kind: String = tr.try_get("kind")?;
+        let chip = ProductTermChip {
+            id: tid,
+            name: tr.try_get("name")?,
+            slug: tr.try_get("slug")?,
+            url: crate::storage::permalinks::canonical_term_path_in_tx(conn, tid).await?,
+        };
+        if kind == "product_cat" {
+            categories.push(chip);
+        } else {
+            tags.push(chip);
+        }
+    }
+    Ok((categories, tags))
+}
+
+pub(super) async fn resolve_product_urls_in_conn(
+    conn: &mut SqliteConnection,
+    entry_ids: &[i64],
+) -> HashMap<i64, String> {
+    let mut url_map = HashMap::with_capacity(entry_ids.len());
+    for &eid in entry_ids {
+        if let Ok(Some(path)) =
+            crate::storage::seo::resolve_public_entry_path_in_tx(conn, eid).await
+        {
+            url_map.insert(eid, path);
+        }
+    }
+    url_map
+}
+
+pub(super) fn fallback_product_category_url(
+    slug: &str,
+    locale: &str,
+    default_locale: &str,
+) -> String {
+    if locale == default_locale {
+        format!("/product-category/{slug}")
+    } else {
+        format!("/{locale}/product-category/{slug}")
+    }
+}
+
+/// Enriches product card summaries in two grouped queries plus one batched permalink lookup (0 N+1).
+pub async fn enrich_product_summaries_in_conn(
+    conn: &mut SqliteConnection,
+    locale: &str,
+    items: &mut [ProductSummaryView],
+) -> ApiResult<()> {
+    for item in items.iter_mut() {
+        item.discount_percent =
+            compute_discount_percent(item.price_min_minor, item.compare_at_min_minor);
+    }
+    if items.is_empty() {
+        return Ok(());
+    }
+    let ids: Vec<i64> = items
+        .iter()
+        .map(|i| i.entry_id)
+        .collect::<BTreeSet<_>>()
+        .into_iter()
+        .collect();
+    let ids_json = serde_json::to_string(&ids)?;
+
+    let review_rows = sqlx::query(
+        "SELECT entry_id, COUNT(*) AS review_count, AVG(CAST(rating AS REAL)) AS rating_avg
+           FROM commerce_product_reviews
+          WHERE status = 'approved'
+            AND entry_id IN (SELECT value FROM json_each(?))
+          GROUP BY entry_id",
+    )
+    .bind(&ids_json)
+    .fetch_all(&mut *conn)
+    .await?;
+
+    let mut reviews_by_entry: HashMap<i64, (i64, Option<f64>)> = HashMap::new();
+    for r in review_rows {
+        let count: i64 = r.try_get("review_count")?;
+        let avg: Option<f64> = r.try_get("rating_avg")?;
+        reviews_by_entry.insert(
+            r.try_get("entry_id")?,
+            (count, avg.map(|v| (v * 10.0).round() / 10.0)),
+        );
+    }
+
+    let term_rows = sqlx::query(
+        "SELECT ett.entry_id, tt.id, tt.name, tt.slug
+           FROM entry_terms ett JOIN taxonomy_terms tt ON tt.id = ett.term_id
+          WHERE ett.entry_id IN (SELECT value FROM json_each(?))
+            AND tt.kind = 'product_cat' AND tt.locale = ?
+          ORDER BY ett.entry_id ASC, tt.name ASC, tt.id ASC",
+    )
+    .bind(&ids_json)
+    .bind(locale)
+    .fetch_all(&mut *conn)
+    .await?;
+
+    let mut primary_by_entry: HashMap<i64, (i64, String, String)> = HashMap::new();
+    let mut term_ids_set = BTreeSet::new();
+    for tr in term_rows {
+        let eid: i64 = tr.try_get("entry_id")?;
+        if primary_by_entry.contains_key(&eid) {
+            continue;
+        }
+        let tid: i64 = tr.try_get("id")?;
+        term_ids_set.insert(tid);
+        primary_by_entry.insert(eid, (tid, tr.try_get("name")?, tr.try_get("slug")?));
+    }
+    let term_ids: Vec<i64> = term_ids_set.into_iter().collect();
+    let term_urls = crate::storage::permalinks::batch_canonical_term_paths_for_locale_in_tx(
+        conn,
+        &term_ids,
+        Some(locale),
+    )
+    .await?;
+    let default_locale = crate::storage::settings::get_default_locale_code_in_conn(conn).await?;
+
+    for item in items.iter_mut() {
+        let (cnt, avg) = reviews_by_entry
+            .get(&item.entry_id)
+            .copied()
+            .unwrap_or((0, None));
+        item.review_count = cnt;
+        item.rating_avg = avg;
+        item.primary_category = primary_by_entry
+            .get(&item.entry_id)
+            .map(|(tid, name, slug)| {
+                let url = term_urls.get(tid).cloned().unwrap_or_else(|| {
+                    fallback_product_category_url(slug, locale, &default_locale)
+                });
+                ProductTermChip {
+                    id: *tid,
+                    name: name.clone(),
+                    slug: slug.clone(),
+                    url: Some(url),
+                }
+            });
+    }
+    Ok(())
+}
+
+pub(super) async fn enrich_product_view_reviews_in_conn(
+    conn: &mut SqliteConnection,
+    pv: &mut ProductView,
+) -> ApiResult<()> {
+    pv.discount_percent = compute_discount_percent(pv.price_min_minor, pv.compare_at_min_minor);
+    let row = sqlx::query(
+        "SELECT COUNT(*) AS review_count, AVG(CAST(rating AS REAL)) AS rating_avg
+           FROM commerce_product_reviews
+          WHERE status = 'approved' AND entry_id = ?",
+    )
+    .bind(pv.entry_id)
+    .fetch_one(&mut *conn)
+    .await?;
+    pv.review_count = row.try_get("review_count")?;
+    let avg: Option<f64> = row.try_get("rating_avg")?;
+    pv.rating_avg = if pv.review_count > 0 {
+        avg.map(|v| (v * 10.0).round() / 10.0)
+    } else {
+        None
+    };
+    Ok(())
+}

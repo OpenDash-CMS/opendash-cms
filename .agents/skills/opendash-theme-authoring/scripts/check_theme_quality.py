@@ -202,9 +202,11 @@ BUILTIN_CORE_BLOCKS = {
     "core/popup",
     "core/pricing-card",
     "core/product-buy-box",
+    "core/product-categories",
     "core/product-gallery",
-    "core/product-grid",
+    "core/product-list",
     "core/product-reviews",
+    "core/product-search",
     "core/related-products",
     "core/row",
     "core/search-form",
@@ -226,6 +228,10 @@ BUILTIN_CORE_BLOCKS = {
     "core/text",
     "core/toc",
     "core/video",
+}
+
+LEGACY_CORE_BLOCK_ALIASES = {
+    "core/product-grid": "core/product-list",
 }
 
 MAX_THEME_ZIP_BYTES = 64 * 1024 * 1024
@@ -565,8 +571,17 @@ def _check_html_layout_and_cdns(
         errors.append(f"{rel}: external runtime resource load detected ({ext}); self-host under assets/ instead")
 
     seen_bad_core: set[str] = set()
+    seen_legacy_core: set[str] = set()
     for m in CORE_BLOCK_COMMENT_RE.finditer(text):
         bid = m.group(1)
+        canonical = LEGACY_CORE_BLOCK_ALIASES.get(bid)
+        if canonical:
+            if warnings is not None and bid not in seen_legacy_core:
+                seen_legacy_core.add(bid)
+                warnings.append(
+                    f"{rel}: legacy core block '{bid}' is deprecated; migrate to '{canonical}'"
+                )
+            continue
         if bid not in BUILTIN_CORE_BLOCKS and bid not in seen_bad_core:
             seen_bad_core.add(bid)
             errors.append(f"{rel}: unknown core block '{bid}' in serialized <!-- od:... --> markup")
@@ -635,7 +650,9 @@ def _walk_fields_for_block_rules(
             _walk_fields_for_block_rules(rel, sub, is_loop_target, errors)
 
 
-def _walk_pattern_blocks(rel: str, nodes: object, errors: list[str]) -> None:
+def _walk_pattern_blocks(
+    rel: str, nodes: object, errors: list[str], warnings: list[str] | None = None
+) -> None:
     if not isinstance(nodes, list):
         errors.append(f"{rel}: 'blocks' must be an array")
         return
@@ -645,7 +662,13 @@ def _walk_pattern_blocks(rel: str, nodes: object, errors: list[str]) -> None:
             continue
         bid = node.get("block_id")
         if isinstance(bid, str):
-            if bid.startswith("core/") and bid not in BUILTIN_CORE_BLOCKS:
+            canonical = LEGACY_CORE_BLOCK_ALIASES.get(bid)
+            if canonical:
+                if warnings is not None:
+                    warnings.append(
+                        f"{rel}: legacy core block '{bid}' is deprecated; migrate to '{canonical}'"
+                    )
+            elif bid.startswith("core/") and bid not in BUILTIN_CORE_BLOCKS:
                 errors.append(f"{rel}: unknown core block '{bid}'")
             elif bid in PATTERN_DISALLOWED_CORE_BLOCKS:
                 errors.append(
@@ -653,7 +676,7 @@ def _walk_pattern_blocks(rel: str, nodes: object, errors: list[str]) -> None:
                 )
         children = node.get("children")
         if isinstance(children, list):
-            _walk_pattern_blocks(rel, children, errors)
+            _walk_pattern_blocks(rel, children, errors, warnings)
 
 
 def _extract_bounded_theme_zip(zip_path: Path, dest_dir: Path) -> list[str]:
@@ -1044,7 +1067,7 @@ def _check_theme_dir_contents(theme_dir: Path) -> dict[str, object]:
                 errors.append(f"{rel}: unknown pattern keys rejected by ThemePatternFile: {unknown_p}")
             if pdata.get("schema_version") != 1:
                 errors.append(f"{rel}: 'schema_version' must equal 1")
-            _walk_pattern_blocks(rel, pdata.get("blocks"), errors)
+            _walk_pattern_blocks(rel, pdata.get("blocks"), errors, warnings)
 
     # Custom icons/*.svg checks (max 1024, 128 KiB, safe stem, SVG XSS)
     icons_dir = theme_dir / "icons"
@@ -1178,7 +1201,7 @@ class _SelfTests(unittest.TestCase):
             p_comm = root / "patterns" / "featured_store.json"
             p_comm.parent.mkdir(parents=True, exist_ok=True)
             p_comm.write_text(
-                json.dumps({"schema_version": 1, "blocks": [{"id": "pg1", "block_id": "core/product-grid", "props": {}}]}),
+                json.dumps({"schema_version": 1, "blocks": [{"id": "pg1", "block_id": "core/product-list", "props": {}}]}),
                 encoding="utf-8",
             )
             (root / "icons").mkdir()
@@ -1190,6 +1213,16 @@ class _SelfTests(unittest.TestCase):
             (root / "assets" / "logo.svg").write_text('<svg xmlns="http://www.w3.org/2000/svg"><style>.a{fill:red}</style><rect class="a" width="4" height="4"/></svg>', encoding="utf-8")
             res = check_theme_dir(root)
             self.assertTrue(res["ok"], res)
+            p_comm.write_text(
+                json.dumps({"schema_version": 1, "blocks": [{"id": "pg-old", "block_id": "core/product-grid", "props": {}}]}),
+                encoding="utf-8",
+            )
+            res_legacy = check_theme_dir(root)
+            self.assertTrue(res_legacy["ok"], res_legacy)
+            self.assertTrue(
+                any("core/product-grid" in w and "core/product-list" in w for w in res_legacy["warnings"]),
+                res_legacy["warnings"],
+            )
             self.assertEqual(check_case_folding_collisions(["README.md", "readme.md"]), [])
             self.assertEqual(len(check_case_folding_collisions(["assets/Logo.png", "assets/logo.png"])), 1)
 

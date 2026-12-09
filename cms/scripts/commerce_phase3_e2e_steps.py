@@ -13,9 +13,9 @@ from playwright.sync_api import BrowserContext, Page, expect
 REPO_ROOT = pathlib.Path(__file__).resolve().parents[2]
 
 
-def _assert_no_horizontal_overflow(target: Page, label: str) -> None:
+def _assert_no_horizontal_overflow(target: Page, label: str, width: int = 390) -> None:
     overflow = target.evaluate("document.documentElement.scrollWidth - window.innerWidth")
-    assert overflow <= 0, f"Horizontal overflow {overflow}px detected on {label} at 390x844"
+    assert overflow <= 0, f"Horizontal overflow {overflow}px detected on {label} at width={width}"
 
 
 def _admin_post(admin_ctx: BrowserContext, base: str, csrf: str, path: str, body: dict | None = None) -> dict:
@@ -128,14 +128,32 @@ def run_phase3_checks(
         "theme": {"activate": "folder:opendash-storefront"},
     })
 
-    # D. Signed-in buyer submits product review on storefront -> Admin approves & replies -> Verified JSON-LD without PII.
+    # D. Signed-in buyer tests Header Live Search, Quick Add Drawer, Star Picker, Review & Buy Now.
     guest.goto(f"{base}/shop", wait_until="domcontentloaded")
+    search_input = guest.locator("[data-od-product-search-input]").first
+    expect(search_input).to_be_visible()
+    with guest.expect_response(lambda r: "/api/public/commerce/products" in r.url and r.request.method == "GET") as sr_res:
+        search_input.fill("Ebook")
+    assert sr_res.value.status == 200, sr_res.value.text()
+    expect(guest.locator("[data-od-product-search-results]").first).to_contain_text("Ebook OpenDash")
+
+    with guest.expect_response(lambda r: r.url.endswith("/api/public/commerce/cart/items") and r.request.method == "POST") as qa_res:
+        guest.locator("[data-od-quick-add]").first.click()
+    assert qa_res.value.status == 200, qa_res.value.text()
+    qa_drawer = guest.locator("dialog.od-cart-drawer")
+    expect(qa_drawer).to_be_visible()
+    qa_drawer.locator("[data-od-drawer-close]").click()
+    expect(qa_drawer).to_be_hidden()
+
     guest.get_by_role("link", name="Ebook OpenDash").first.click()
     guest.wait_for_url(re.compile(r"/products/.*"))
     product_url = guest.url
     rform = guest.locator("[data-od-review-form]")
     expect(rform).to_be_visible()
-    rform.locator('select[name="rating"]').select_option("5")
+    rform.locator('[data-od-star-picker] [data-rating-val="4"]').click()
+    expect(rform.locator('select[name="rating"]')).to_have_value("4")
+    rform.locator('[data-od-star-picker] [data-rating-val="5"]').click()
+    expect(rform.locator('select[name="rating"]')).to_have_value("5")
     rform.locator('input[name="author_name"]').fill("Buyer E2E")
     rform.locator('input[name="title"]').fill("Great guide")
     rform.locator('textarea[name="body"]').fill("Instant VietQR unlock worked smoothly.")
@@ -168,18 +186,31 @@ def run_phase3_checks(
     ld_text = "\n".join(guest.locator('script[type="application/ld+json"]').all_inner_texts())
     assert "AggregateRating" in ld_text, ld_text
     assert "buyer.e2e@example.com" not in guest.content(), "PII email leaked on product page"
+    with guest.expect_response(lambda r: r.url.endswith("/api/public/commerce/cart/items") and r.request.method == "POST") as bn_res:
+        guest.locator("[data-od-buy-now]").click()
+    assert bn_res.value.status == 200, bn_res.value.text()
+    guest.wait_for_url(re.compile(r"/checkout"))
     checks["phase3_reviews_jsonld_and_storefront_theme"] = "PASS"
 
-    # E. Mobile 390x844 zero horizontal overflow audit on Reviews & Storefront Theme.
+    # E. Multi-viewport zero horizontal overflow audit (1440x900, 390x844, 320x568) across Core Commerce & Storefront Theme.
     page.set_viewport_size({"width": 390, "height": 844})
     page.goto(f"{base}/admin#/commerce/reviews", wait_until="domcontentloaded")
     page.wait_for_timeout(200)
-    _assert_no_horizontal_overflow(page, "admin#/commerce/reviews")
+    _assert_no_horizontal_overflow(page, "admin#/commerce/reviews", 390)
     page.set_viewport_size({"width": 1440, "height": 960})
 
-    guest.set_viewport_size({"width": 390, "height": 844})
-    for pub_url, lbl in [(f"{base}/shop", "storefront /shop"), (product_url, "storefront product")]:
-        guest.goto(pub_url, wait_until="domcontentloaded")
-        _assert_no_horizontal_overflow(guest, lbl)
+    for vw, vh in [(1440, 900), (390, 844), (320, 568)]:
+        guest.set_viewport_size({"width": vw, "height": vh})
+        for pub_url, lbl in [
+            (f"{base}/", "storefront /"),
+            (f"{base}/shop", "storefront /shop"),
+            (product_url, "storefront product"),
+            (f"{base}/cart", "storefront /cart"),
+            (f"{base}/checkout", "storefront /checkout"),
+            (f"{base}/orders/lookup", "storefront /orders/lookup"),
+            (f"{base}/account", "storefront /account"),
+        ]:
+            guest.goto(pub_url, wait_until="domcontentloaded")
+            _assert_no_horizontal_overflow(guest, f"{lbl}@{vw}x{vh}", vw)
     guest.set_viewport_size({"width": 1280, "height": 900})
     checks["phase3_mobile_zero_overflow"] = "PASS"

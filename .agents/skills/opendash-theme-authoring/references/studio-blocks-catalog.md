@@ -1,8 +1,8 @@
-# OpenDash Studio Core Blocks Catalog (65 Built-in Blocks) & Custom `BlockSchema`
+# OpenDash Studio Core Blocks Catalog (68 Built-in Blocks) & Custom `BlockSchema`
 
-## 1. All 65 Built-in `core/*` Blocks (Reuse First!)
+## 1. All 68 Built-in `core/*` Blocks (Reuse First!)
 
-Always compose layouts and dynamic CMS surfaces from these **65 native core blocks** before inventing custom `blocks/<slug>/` components. Discover them in MCP via `list_blocks` (returns cached Compact Digest by default; call `get_block_schema` for full `BlockSchema` V1 details of selected IDs).
+Always compose layouts and dynamic CMS surfaces from these **68 native core blocks** before inventing custom `blocks/<slug>/` components. Discover them in MCP via `list_blocks` (returns cached Compact Digest by default; call `get_block_schema` for full `BlockSchema` V1 details of selected IDs).
 
 <!-- contract:core-blocks:start -->
 | Group | Block IDs | Notes & Context Rules |
@@ -15,8 +15,10 @@ Always compose layouts and dynamic CMS surfaces from these **65 native core bloc
 | **Dynamic & Curated Loops (2)** | `core/list`, `core/loop-item` | `core/list` supports both `query_mode: "dynamic"` and `query_mode: "manual"` (`entry_ids` up to 24 mixed public CPT entries with locale translation & dedupe), `columns: 1..6`, and 3 presets (`cards_3col`, `minimal_list`, `featured_2col`). |
 | **Single Entry Context (10)** | `core/breadcrumbs`, `core/entry-title`, `core/entry-excerpt`, `core/entry-content`, `core/entry-featured-image`, `core/entry-meta`, `core/entry-terms`, `core/entry-field`, `core/entry-nav`, `core/entry-related` | Use in `single*.html`, `page*.html`, `page-layouts/*.html`, and (where supported) `core/loop-item` (`core/entry-field` adapts to each mixed CPT item). |
 | **Archive & Search Context (6)** | `core/archive-title`, `core/archive-description`, `core/archive-featured-image`, `core/archive-loop`, `core/archive-pagination`, `core/search-results` | Use in `archive*.html`, `taxonomy*.html`, `index.html`, and `search.html` (`core/archive-loop` supports `columns: 1..6`). |
-| **Commerce (7)** | `core/product-grid`, `core/product-gallery`, `core/product-buy-box`, `core/cart-badge`, `core/mini-cart`, `core/related-products`, `core/product-reviews` | Storefront catalog grid, product media gallery, variant buy-box, header cart badge/mini-cart, and related products; active when `commerce_enabled = true` and served with `/assets/opendash-commerce.js`. |
+| **Commerce (9)** | `core/product-list`, `core/product-categories`, `core/product-search`, `core/product-gallery`, `core/product-buy-box`, `core/cart-badge`, `core/mini-cart`, `core/related-products`, `core/product-reviews` | Storefront catalog list (`grid` / `row` / `slider`), category directory (`cards` / `pills`), live search input, zoom gallery lightbox, variant matrix buy-box (`Buy Now`, sticky mobile bar), slide-over cart drawer badge/mini-cart, related products, and customer reviews; active when `commerce_enabled = true` with global `/assets/opendash-commerce.{css,js}` shell. |
 <!-- contract:core-blocks:end -->
+
+> **Legacy Alias Note:** Existing templates/blueprints using `core/product-grid` automatically render, validate, and edit identically via canonical alias to `core/product-list`. Prefer `core/product-list` for all new themes and patterns.
 
 ### 25 Core Blocks Disallowed Inside `patterns/*.json` (`ThemePattern` Context)
 
@@ -53,7 +55,7 @@ Custom theme blocks live at `blocks/<kebab-slug>/block.json` + `blocks/<kebab-sl
 | `allowed_contexts` | No | Optional context tokens (`["*"]`, `["loop_item"]`, `["!loop_item"]`, `["theme_pattern"]`) |
 | `default_children` | No | Up to depth `6` / `64` nodes inserted automatically (`{ block_id, props?, children? }`) |
 | `presets` | No | Up to `64` Studio presets (`{ key, title, icon?, props?, children? }`) |
-| `fields` | No | Array of Unified `FieldSpec` items (`text`, `textarea`, `richtext`, `number`, `toggle`, `select`, `color`, `media`, `gallery`, `url`, `link`, `repeater`, `entry_ref`, `term_ref`) |
+| `fields` | No | Array of Unified `FieldSpec` items (`text`, `textarea`, `richtext`, `number`, `boolean`, `select`, `color`, `media`, `gallery`, `url`, `link`, `repeater`, `entry_ref`, `term_ref`) |
 <!-- contract:block-schema-fields:end -->
 
 ### Hard Validation Rules for `block.json`
@@ -69,7 +71,7 @@ Custom theme blocks live at `blocks/<kebab-slug>/block.json` + `blocks/<kebab-sl
 
 ---
 
-## 3. Core Block Props Quick-Reference (`59` Built-in `core/*` Blocks)
+## 3. Core Block Props Quick-Reference (`68` Built-in `core/*` Blocks)
 
 > **Public Route Note:** `/studio` is unlocked for public pages/entries (`RESERVED_SYSTEM_ROOTS` excludes `"studio"`, while `/admin/#/studio/...` handles Studio UI under `/admin` and language code `"studio"` + options page key `"studio"` remain reserved).
 
@@ -120,3 +122,14 @@ Use `get_block_schema` (up to `20` IDs/call) for full `FieldSpec` defaults and n
 - `core/entry-title` (`tag`, `size`, `align`, `color`, `link_to_entry`, `max_lines`), `core/entry-content` (`prose_style`, `fallback_to_fields`), `core/entry-excerpt` (`font_size`, `align`, `color`, `max_chars`, `max_lines`, `hide_if_empty`), `core/entry-featured-image` (`aspect_ratio`, `object_fit`, `radius`, `link_to_entry`, `hide_if_empty`), `core/entry-field` (`field_key`, `label_mode`, `custom_label`, `display_format`, `badge_tone` (`neutral|primary|contrast|success|warning|danger`), `badge_tone_map`, `prefix`, `suffix`, `fallback`, `hide_if_empty`), `core/entry-meta` (`items`, `date_format`, `separator`, `show_icons`, `align`), `core/entry-terms` (`taxonomy_key`, `style`, `prefix_label`, `max_items`, `link_to_term`, `align`, `hide_if_empty`, `primary_only`), `core/entry-nav` (`same_taxonomy`, `show_thumbnail`, `prev_label`, `next_label`, `style`), `core/entry-related` (`heading`, `limit`, `columns`, `gap`, `hide_if_empty`, `supports_children: true`)
 - `core/archive-title` (`tag`, `show_prefix`, `show_total_count`, `size`, `align`, `color`), `core/archive-description` (`font_size`, `align`, `color`, `hide_if_empty`), `core/archive-featured-image` (`aspect_ratio`, `object_fit`, `radius`, `hide_if_empty`), `core/archive-loop` (`columns`, `gap`, `empty_message`, `show_taxonomy_filter`, `filter_taxonomy`, `filter_all_label`, `filter_all_url`, `filter_hide_empty`, `supports_children: true`), `core/archive-pagination` (`style`, `prev_label`, `next_label`, `align`, `appearance`)
 - `core/pattern-ref`: `pattern_id`
+
+### Commerce Blocks (9, Active When `commerce_enabled = true`)
+- `core/product-list` *(legacy alias `core/product-grid`)*: `layout` (`grid|row|slider`), `columns` (`2|3|4`), `category`, `tag`, `sort` (`newest|price_asc|price_desc|best_selling`), `limit` (`1..24`), `aspect_ratio` (`square|portrait|landscape`), `show_quick_add`, `show_badges`, `show_rating`, `show_category`
+- `core/product-categories`: `title`, `layout` (`cards|pills`), `columns` (`2|3|4|6`), `limit` (`1..24`), `hide_empty`, `show_count`
+- `core/product-search`: `placeholder`, `show_live_suggestions`, `show_button`, `button_label`
+- `core/product-gallery`: `product_id`, `show_thumbnails`, `enable_lightbox`, `aspect_ratio` (`square|portrait|landscape`)
+- `core/product-buy-box`: `product_id`, `button_label`, `show_sku`, `show_stock`, `show_buy_now`, `buy_now_label`, `sticky_mobile`
+- `core/cart-badge`: `label`, `href`, `show_icon`, `open_drawer`, `show_subtotal`
+- `core/mini-cart`: `heading`, `checkout_label`, `display_mode` (`dropdown|inline`)
+- `core/related-products`: `title`, `limit` (`1..12`), `columns` (`2|3|4`), `product_id`, `aspect_ratio` (`square|portrait|landscape`), `show_quick_add`, `show_badges`, `show_rating`
+- `core/product-reviews`: `title`, `limit` (`1..20`), `show_form`, `product_id`

@@ -354,6 +354,12 @@ pub async fn try_render_commerce_fallback(
     })
     .and_then(|h| {
         content_render::finalize_document_blocks_js(h, budget.render_budget.needs_blocks_js)
+    })
+    .and_then(|h| {
+        content_render::finalize_document_commerce_shell(
+            h,
+            services.commerce_shell_config(&resolved_locale).as_ref(),
+        )
     })?;
 
     let mut resp = crate::routes::public::rendered_layout_with_effective_csp(
@@ -521,6 +527,14 @@ pub(crate) async fn wrap_commerce_fragment_to_response(
     })
     .and_then(|h| {
         content_render::finalize_document_blocks_js(h, budget.render_budget.needs_blocks_js)
+    })
+    .and_then(|h| {
+        content_render::finalize_document_commerce_shell(
+            h,
+            services
+                .and_then(|s| s.commerce_shell_config(resolved_locale))
+                .as_ref(),
+        )
     })?;
     let csp_policy = crate::routes::public::resolve_services_csp_policy(db, services).await;
     Ok(crate::routes::public::rendered_layout_with_csp_policy(

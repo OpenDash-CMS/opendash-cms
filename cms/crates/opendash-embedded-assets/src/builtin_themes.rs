@@ -12,6 +12,9 @@ pub const PUBLIC_TAILWIND_RUNTIME_JS: &[u8] =
 /// Public Core E-Commerce interactive storefront helper (`opendash-commerce.js`).
 pub const PUBLIC_COMMERCE_JS: &[u8] =
     include_bytes!("../../opendash-server/src/builtin_themes/opendash-commerce.js");
+/// Public Core E-Commerce storefront stylesheet (`opendash-commerce.css`).
+pub const PUBLIC_COMMERCE_CSS: &[u8] =
+    include_bytes!("../../opendash-server/src/builtin_themes/opendash-commerce.css");
 
 const STARTER_THEME_JSON: &str =
     include_str!("../../opendash-server/src/builtin_themes/opendash-starter/theme.json");
@@ -35,6 +38,10 @@ pub const fn public_tailwind_runtime_js() -> &'static [u8] {
 
 pub const fn public_commerce_js() -> &'static [u8] {
     PUBLIC_COMMERCE_JS
+}
+
+pub const fn public_commerce_css() -> &'static [u8] {
+    PUBLIC_COMMERCE_CSS
 }
 
 pub mod commerce {

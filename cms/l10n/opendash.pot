@@ -40711,3 +40711,93 @@ msgstr ""
 
 msgid "{{shown}} / {{total}} time zones"
 msgstr ""
+
+msgid "6 Columns"
+msgstr ""
+
+msgid "Buy Now Label"
+msgstr ""
+
+msgid "Category Cards"
+msgstr ""
+
+msgid "Compact Pills"
+msgstr ""
+
+msgid "Enable Zoom Lightbox"
+msgstr ""
+
+msgid "Header Dropdown"
+msgstr ""
+
+msgid "Hide Empty Categories"
+msgstr ""
+
+msgid "Inline Card"
+msgstr ""
+
+msgid "Landscape (4:3)"
+msgstr ""
+
+msgid "Max Categories"
+msgstr ""
+
+msgid "Open Slide-over Cart Drawer"
+msgstr ""
+
+msgid "Portrait (3:4)"
+msgstr ""
+
+msgid "Product Categories"
+msgstr ""
+
+msgid "Product List"
+msgstr ""
+
+msgid "Product Search"
+msgstr ""
+
+msgid "Show Bag Icon"
+msgstr ""
+
+msgid "Show Buy Now Button"
+msgstr ""
+
+msgid "Show Category Label"
+msgstr ""
+
+msgid "Show Discount & Stock Badges"
+msgstr ""
+
+msgid "Show Product Count"
+msgstr ""
+
+msgid "Show Quick Add Button"
+msgstr ""
+
+msgid "Show Star Rating"
+msgstr ""
+
+msgid "Show Subtotal"
+msgstr ""
+
+msgid "Single Row"
+msgstr ""
+
+msgid "Slider Carousel"
+msgstr ""
+
+msgid "Square (1:1)"
+msgstr ""
+
+msgid "Sticky Mobile Buy Bar"
+msgstr ""
+
+msgid "Button Label"
+msgstr ""
+
+msgid "Show Live Suggestions"
+msgstr ""
+
+msgid "Show Submit Button"
+msgstr ""

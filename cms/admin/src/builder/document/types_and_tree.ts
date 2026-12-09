@@ -181,19 +181,25 @@ export function newNodeId(
   return id.slice(0, 64);
 }
 
+export function canonicalLegacyBlockId(blockId: string): string {
+  return blockId === 'core/product-grid' ? 'core/product-list' : blockId;
+}
+
 export function findCatalogItem(
   blockCatalog: readonly BlockCatalogItemDto[],
   blockId: string,
 ): BlockCatalogItemDto | undefined {
-  return blockCatalog.find(item => item.block_id === blockId);
+  const canonicalId = canonicalLegacyBlockId(blockId);
+  return blockCatalog.find(item => item.block_id === canonicalId);
 }
 
 export function findActiveCatalogItem(
   blockCatalog: readonly BlockCatalogItemDto[],
   blockId: string,
 ): BlockCatalogItemDto | undefined {
+  const canonicalId = canonicalLegacyBlockId(blockId);
   return blockCatalog.find(
-    item => item.block_id === blockId && item.status === 'active' && item.declaration_state === 'declared',
+    item => item.block_id === canonicalId && item.status === 'active' && item.declaration_state === 'declared',
   );
 }
 

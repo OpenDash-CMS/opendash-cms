@@ -134,17 +134,40 @@ def run_suite(binary: pathlib.Path) -> dict:
             expect(guest.locator("body")).to_contain_text("Áo Thun OpenDash")
             guest.get_by_role("link", name="Áo Thun OpenDash").first.click()
             guest.wait_for_url(re.compile(r"/products/.*"))
+            guest.locator("[data-od-gallery-zoom]").click()
+            lb = guest.locator("dialog[data-od-gallery-lightbox]")
+            expect(lb).to_be_visible()
+            lb.locator("[data-od-lb-close]").click()
+            expect(lb).to_be_hidden()
             guest.locator('[data-od-opt-idx="0"][data-od-opt-val="M"]').click()
             with guest.expect_response(lambda r: r.url.endswith("/api/public/commerce/cart/items") and r.request.method == "POST") as c_res:
                 guest.locator("[data-od-add-to-cart]").click()
             assert c_res.value.status == 200, c_res.value.text()
+            expect(guest.locator("[data-od-floating-cart]")).to_be_visible()
+            guest.locator("[data-od-floating-cart]").click()
+            drawer = guest.locator("dialog.od-cart-drawer")
+            expect(drawer).to_be_visible()
+            expect(drawer).to_contain_text("Áo Thun OpenDash")
+            drawer.locator("[data-od-drawer-close]").click()
+            expect(drawer).to_be_hidden()
 
             guest.goto(f"{base}/cart", wait_until="domcontentloaded")
             expect(guest.locator("[data-od-cart-page]")).to_contain_text("219.000")
+            guest.evaluate("window.__odNoReloadSentinel = 1")
+            with guest.expect_response(lambda r: "/api/public/commerce/cart/items/" in r.url and r.request.method == "PATCH") as inc_res:
+                guest.locator('[data-od-cart-page] [data-od-cart-action="inc"]').first.click()
+            assert inc_res.value.status == 200, inc_res.value.text()
+            expect(guest.locator("[data-od-cart-page]")).to_contain_text("438.000")
+            with guest.expect_response(lambda r: "/api/public/commerce/cart/items/" in r.url and r.request.method == "PATCH") as dec_res:
+                guest.locator('[data-od-cart-page] [data-od-cart-action="dec"]').first.click()
+            assert dec_res.value.status == 200, dec_res.value.text()
+            expect(guest.locator("[data-od-cart-page]")).to_contain_text("219.000")
             guest.locator('[data-od-coupon-form] input[name="code"]').fill("WELCOME10")
-            guest.locator('[data-od-coupon-form] button[type="submit"]').click()
-            guest.wait_for_load_state("domcontentloaded")
+            with guest.expect_response(lambda r: r.url.endswith("/api/public/commerce/cart/coupon") and r.request.method == "POST") as cp_res:
+                guest.locator('[data-od-coupon-form] button[type="submit"]').click()
+            assert cp_res.value.status == 200, cp_res.value.text()
             expect(guest.locator("[data-od-cart-page]")).to_contain_text("WELCOME10")
+            assert guest.evaluate("window.__odNoReloadSentinel === 1"), "Cart AJAX action caused unexpected reload"
 
             guest.goto(f"{base}/checkout", wait_until="domcontentloaded")
             form = guest.locator("[data-od-checkout-form]")

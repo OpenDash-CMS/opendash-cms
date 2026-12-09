@@ -218,3 +218,383 @@ async fn storefront_routes_jsonld_vietqr_cache_discipline_and_studio_blocks() {
     assert!(!off_html.contains("Buy Mug"));
     assert!(!off_html.contains("data-od-cart-badge"));
 }
+
+#[tokio::test]
+async fn storefront_ui_blocks_public_catalog_and_global_shell() {
+    let site = CommerceSite::start().await;
+
+    // 1. Commerce OFF baseline: regular page gets 0 bytes of commerce shell; catalog endpoint is 404.
+    let reg_resp = site
+        .admin_req(
+            Method::POST,
+            "/api/admin/content-types/page/entries",
+            None,
+            Some(json!({ "title": "Regular Info Page", "slug": "regular-page", "values": {} })),
+        )
+        .await;
+    assert_eq!(reg_resp.status(), StatusCode::CREATED);
+    let reg_json: Value = reg_resp.json().await.unwrap();
+    let reg_id = reg_json["entry"]["id"]
+        .as_i64()
+        .or_else(|| reg_json["id"].as_i64())
+        .unwrap();
+    let reg_pub = site
+        .admin_req(
+            Method::POST,
+            &format!("/api/admin/content-types/page/entries/{reg_id}/publication"),
+            Some("\"v1\""),
+            Some(json!({ "status": "published" })),
+        )
+        .await;
+    assert_eq!(reg_pub.status(), StatusCode::OK);
+
+    let off_reg = site
+        .http
+        .get(format!("{}/regular-page", site.base))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(off_reg.status(), StatusCode::OK);
+    let off_cc = off_reg
+        .headers()
+        .get(header::CACHE_CONTROL)
+        .and_then(|v| v.to_str().ok())
+        .unwrap_or("")
+        .to_ascii_lowercase();
+    assert!(!off_cc.contains("private"), "off_cc={off_cc}");
+    let off_reg_html = off_reg.text().await.unwrap();
+    assert!(!off_reg_html.contains("/assets/opendash-commerce.css"));
+    assert!(!off_reg_html.contains("/assets/opendash-commerce.js"));
+    assert!(!off_reg_html.contains("id=\"od-commerce-config\""));
+
+    let off_cat_api = site
+        .http
+        .get(format!("{}/api/public/commerce/products", site.base))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(off_cat_api.status(), StatusCode::NOT_FOUND);
+    assert!(
+        off_cat_api
+            .text()
+            .await
+            .unwrap()
+            .contains("commerce_disabled:")
+    );
+
+    // 2. Commerce ON: regular page receives global shell while preserving public, no-cache.
+    site.toggle_commerce(true).await;
+    site.configure_vietqr_and_shipping().await;
+    let term_resp = site
+        .admin_req(
+            Method::POST,
+            "/api/admin/taxonomy/terms",
+            None,
+            Some(json!({ "kind": "product_cat", "name": "Apparel", "slug": "apparel", "parent_id": null })),
+        )
+        .await;
+    assert_eq!(term_resp.status(), StatusCode::CREATED);
+    let cat_id = term_resp.json::<Value>().await.unwrap()["id"]
+        .as_i64()
+        .unwrap();
+
+    let tok = site.product_schema_token().await;
+    let prod_resp = site
+        .admin_req(
+            Method::POST,
+            "/api/admin/content-types/product/entries/composite",
+            None,
+            Some(json!({
+                "expected_schema_token": tok,
+                "title": "Trail Hoodie",
+                "slug": "trail-hoodie",
+                "publication_status": "published",
+                "term_ids": [cat_id],
+                "values": {},
+                "commerce": {
+                    "product_kind": "simple",
+                    "gallery_media_ids": [],
+                    "taxable": true,
+                    "requires_shipping": true,
+                    "weight_grams": 400,
+                    "options": [],
+                    "variants": [{
+                        "sku": "TH-001",
+                        "title": "Default",
+                        "price_minor": 300000,
+                        "compare_at_minor": 400000,
+                        "track_inventory": true,
+                        "stock_qty": 8,
+                        "weight_grams": 400,
+                        "is_default": true
+                    }]
+                }
+            })),
+        )
+        .await;
+    assert_eq!(prod_resp.status(), StatusCode::CREATED);
+    let vid = prod_resp.json::<Value>().await.unwrap()["commerce"]["variants"][0]["id"]
+        .as_i64()
+        .unwrap();
+
+    let on_reg = site
+        .http
+        .get(format!("{}/regular-page", site.base))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(on_reg.status(), StatusCode::OK);
+    let on_cc = on_reg
+        .headers()
+        .get(header::CACHE_CONTROL)
+        .and_then(|v| v.to_str().ok())
+        .unwrap_or("")
+        .to_ascii_lowercase();
+    assert_eq!(
+        on_cc, off_cc,
+        "global commerce shell must not downgrade regular page cache: {on_cc}"
+    );
+    let on_reg_html = on_reg.text().await.unwrap();
+    assert!(on_reg_html.contains("/assets/opendash-commerce.css"));
+    assert!(on_reg_html.contains("/assets/opendash-commerce.js"));
+    assert!(on_reg_html.contains("id=\"od-commerce-config\""));
+
+    for anon_store_path in ["/shop", "/product-category/apparel"] {
+        let sr = site
+            .http
+            .get(format!("{}{anon_store_path}", site.base))
+            .send()
+            .await
+            .unwrap();
+        assert_eq!(sr.status(), StatusCode::OK, "anon {anon_store_path}");
+        let scc = sr
+            .headers()
+            .get(header::CACHE_CONTROL)
+            .and_then(|v| v.to_str().ok())
+            .unwrap_or("")
+            .to_ascii_lowercase();
+        assert!(
+            scc.contains("public") && scc.contains("no-cache"),
+            "{anon_store_path} cc={scc}"
+        );
+    }
+
+    for asset_path in [
+        "/assets/opendash-commerce.css",
+        "/assets/opendash-commerce.js",
+    ] {
+        let ar = site
+            .http
+            .get(format!("{}{asset_path}", site.base))
+            .send()
+            .await
+            .unwrap();
+        assert_eq!(ar.status(), StatusCode::OK, "asset {asset_path}");
+    }
+
+    // 3. Builder page with new product-list (grid/row/slider), product-categories, product-search & legacy product-grid.
+    let ui_resp = site
+        .admin_req(
+            Method::POST,
+            "/api/admin/content-types/page/entries",
+            None,
+            Some(json!({ "title": "Storefront UI Page", "slug": "storefront-blocks-ui", "values": {} })),
+        )
+        .await;
+    let ui_json: Value = ui_resp.json().await.unwrap();
+    let ui_id = ui_json["entry"]["id"]
+        .as_i64()
+        .or_else(|| ui_json["id"].as_i64())
+        .unwrap();
+    let ui_doc = json!({
+        "schema_version": 1,
+        "blocks": [{
+            "id": "sec-ui",
+            "block_id": "core/section",
+            "children": [
+                { "id": "cats-1", "block_id": "core/product-categories", "props": { "title": "Shop Cats", "layout": "cards", "columns": "3", "limit": 6 } },
+                { "id": "srch-1", "block_id": "core/product-search", "props": { "placeholder": "Find gear", "show_live_suggestions": true, "show_button": true } },
+                { "id": "pl-grid", "block_id": "core/product-list", "props": { "layout": "grid", "columns": "3", "show_quick_add": true, "show_badges": true, "show_category": true } },
+                { "id": "pl-row", "block_id": "core/product-list", "props": { "layout": "row", "columns": "4" } },
+                { "id": "pl-sld", "block_id": "core/product-list", "props": { "layout": "slider", "columns": "3" } },
+                { "id": "pg-leg", "block_id": "core/product-grid", "props": { "title": "Legacy Alias Grid", "columns": "2", "limit": 4 } }
+            ]
+        }]
+    });
+    assert_eq!(
+        site.admin_req(
+            Method::PUT,
+            &format!("/api/admin/entries/page/{ui_id}/builder"),
+            Some("\"v1\""),
+            Some(ui_doc.clone())
+        )
+        .await
+        .status(),
+        StatusCode::OK
+    );
+    assert_eq!(
+        site.admin_req(
+            Method::POST,
+            &format!("/api/admin/content-types/page/entries/{ui_id}/publication"),
+            Some("\"v2\""),
+            Some(json!({ "status": "published" }))
+        )
+        .await
+        .status(),
+        StatusCode::OK
+    );
+    let ui_html = site
+        .http
+        .get(format!("{}/storefront-blocks-ui", site.base))
+        .send()
+        .await
+        .unwrap()
+        .text()
+        .await
+        .unwrap();
+    assert!(ui_html.contains("od-product-categories") && ui_html.contains("Apparel"));
+    assert!(ui_html.contains("data-od-product-search"));
+    assert!(
+        ui_html.contains("od-product-row")
+            && ui_html.contains("od-product-slider")
+            && ui_html.contains("data-od-product-slider")
+    );
+    assert!(ui_html.contains("-25%") && ui_html.contains("data-od-quick-add"));
+    assert!(ui_html.contains("Legacy Alias Grid"));
+
+    let on_prev = site
+        .admin_req(
+            Method::POST,
+            &format!("/api/admin/entries/page/{ui_id}/builder/preview"),
+            None,
+            Some(ui_doc.clone()),
+        )
+        .await;
+    assert_eq!(on_prev.status(), StatusCode::OK);
+    let on_prev_html = on_prev.json::<Value>().await.unwrap()["html"]
+        .as_str()
+        .unwrap()
+        .to_owned();
+    assert!(
+        on_prev_html.contains("/assets/opendash-commerce.css?v="),
+        "studio preview missing commerce CSS"
+    );
+    assert!(
+        !on_prev_html.contains("/assets/opendash-commerce.js"),
+        "studio preview must stay zero-commerce-JS"
+    );
+
+    // 4. Public search JSON endpoint & /shop cart Vary: Cookie discipline.
+    let api_ok = site
+        .http
+        .get(format!(
+            "{}/api/public/commerce/products?q=Hoodie&sort=price_asc&utm_source=e2e",
+            site.base
+        ))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(api_ok.status(), StatusCode::OK);
+    let api_cc = api_ok
+        .headers()
+        .get(header::CACHE_CONTROL)
+        .and_then(|v| v.to_str().ok())
+        .unwrap_or("")
+        .to_ascii_lowercase();
+    assert!(api_cc.contains("no-store"), "api cache={api_cc}");
+    let api_json: Value = api_ok.json().await.unwrap();
+    assert_eq!(api_json["shop_url"], "/shop");
+    assert_eq!(api_json["items"][0]["slug"], "trail-hoodie");
+    assert_eq!(api_json["items"][0]["discount_percent"], 25);
+
+    assert_eq!(
+        site.http
+            .get(format!(
+                "{}/api/public/commerce/products?sort=bogus",
+                site.base
+            ))
+            .send()
+            .await
+            .unwrap()
+            .status(),
+        StatusCode::BAD_REQUEST
+    );
+    let long_q = "a".repeat(121);
+    assert_eq!(
+        site.http
+            .get(format!(
+                "{}/api/public/commerce/products?q={long_q}",
+                site.base
+            ))
+            .send()
+            .await
+            .unwrap()
+            .status(),
+        StatusCode::BAD_REQUEST
+    );
+
+    let add_res = site
+        .public_post(
+            "/api/public/commerce/cart/items",
+            None,
+            json!({ "variant_id": vid, "qty": 1 }),
+        )
+        .await;
+    assert_eq!(add_res.status(), StatusCode::OK);
+    let cart_cookie = extract_cookies(add_res.headers());
+    let shop_cart = site
+        .http
+        .get(format!("{}/shop", site.base))
+        .header(header::COOKIE, &cart_cookie)
+        .send()
+        .await
+        .unwrap();
+    let shop_vary = shop_cart
+        .headers()
+        .get(header::VARY)
+        .and_then(|v| v.to_str().ok())
+        .unwrap_or("")
+        .to_ascii_lowercase();
+    let shop_cc = shop_cart
+        .headers()
+        .get(header::CACHE_CONTROL)
+        .and_then(|v| v.to_str().ok())
+        .unwrap_or("")
+        .to_ascii_lowercase();
+    assert!(shop_vary.contains("cookie"), "shop vary={shop_vary}");
+    assert!(
+        shop_cc.contains("private") && shop_cc.contains("no-store"),
+        "shop cc={shop_cc}"
+    );
+
+    // 5. Toggling Commerce OFF suppresses all new commerce blocks and strips global shell.
+    site.toggle_commerce(false).await;
+    let off_ui = site
+        .http
+        .get(format!("{}/storefront-blocks-ui", site.base))
+        .send()
+        .await
+        .unwrap()
+        .text()
+        .await
+        .unwrap();
+    assert!(!off_ui.contains("Legacy Alias Grid"));
+    assert!(!off_ui.contains("od-product-categories"));
+    assert!(!off_ui.contains("data-od-product-search"));
+    assert!(!off_ui.contains("/assets/opendash-commerce.css"));
+    assert!(!off_ui.contains("/assets/opendash-commerce.js"));
+
+    let off_prev = site
+        .admin_req(
+            Method::POST,
+            &format!("/api/admin/entries/page/{reg_id}/builder/preview"),
+            None,
+            Some(json!({ "schema_version": 1, "blocks": [{ "id": "sec-reg", "block_id": "core/section", "children": [] }] })),
+        )
+        .await;
+    assert_eq!(off_prev.status(), StatusCode::OK);
+    let off_prev_val = off_prev.json::<Value>().await.unwrap();
+    let off_prev_html = off_prev_val["html"].as_str().unwrap();
+    assert!(!off_prev_html.contains("/assets/opendash-commerce.css"));
+    assert!(!off_prev_html.contains("/assets/opendash-commerce.js"));
+}

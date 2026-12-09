@@ -1,5 +1,6 @@
 use std::collections::{BTreeMap, BTreeSet};
 
+use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use sqlx::{Row, SqliteConnection, SqlitePool};
 
@@ -168,12 +169,94 @@ pub fn build_product_json_ld(
     obj
 }
 
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct ProductCategoryCardView {
+    pub id: i64,
+    pub name: String,
+    pub slug: String,
+    pub description: String,
+    pub product_count: i64,
+    pub url: String,
+}
+
+pub async fn query_public_product_categories_in_conn(
+    conn: &mut SqliteConnection,
+    locale: &str,
+    limit: i64,
+    hide_empty: bool,
+) -> ApiResult<Vec<ProductCategoryCardView>> {
+    let lim = limit.clamp(1, 24) as usize;
+    let rows = sqlx::query(
+        "SELECT tt.id, tt.name, tt.slug, COALESCE(tt.description, '') AS description,
+                (SELECT COUNT(*) FROM entry_terms ett JOIN content_entries e ON e.id = ett.entry_id
+                  WHERE ett.term_id = tt.id AND e.content_type_key = 'product'
+                    AND e.publication_status = 'published' AND e.trashed_at IS NULL
+                    AND e.locale = tt.locale) AS product_count
+           FROM taxonomy_terms tt
+          WHERE tt.kind = 'product_cat' AND tt.locale = ?
+          ORDER BY product_count DESC, tt.name ASC, tt.id ASC",
+    )
+    .bind(locale)
+    .fetch_all(&mut *conn)
+    .await?;
+
+    let mut filtered = Vec::with_capacity(lim.min(rows.len()));
+    for r in rows {
+        let count: i64 = r.try_get("product_count")?;
+        if hide_empty && count <= 0 {
+            continue;
+        }
+        filtered.push((
+            r.try_get::<i64, _>("id")?,
+            r.try_get::<String, _>("name")?,
+            r.try_get::<String, _>("slug")?,
+            r.try_get::<String, _>("description")?,
+            count,
+        ));
+        if filtered.len() >= lim {
+            break;
+        }
+    }
+    if filtered.is_empty() {
+        return Ok(Vec::new());
+    }
+    let term_ids: Vec<i64> = filtered.iter().map(|(id, ..)| *id).collect();
+    let url_map = crate::storage::permalinks::batch_canonical_term_paths_for_locale_in_tx(
+        conn,
+        &term_ids,
+        Some(locale),
+    )
+    .await?;
+    let default_locale = crate::storage::settings::get_default_locale_code_in_conn(conn).await?;
+    Ok(filtered
+        .into_iter()
+        .map(|(id, name, slug, description, product_count)| {
+            let url = url_map.get(&id).cloned().unwrap_or_else(|| {
+                super::storefront_enrich::fallback_product_category_url(
+                    &slug,
+                    locale,
+                    &default_locale,
+                )
+            });
+            ProductCategoryCardView {
+                id,
+                name,
+                slug,
+                description,
+                product_count,
+                url,
+            }
+        })
+        .collect())
+}
+
 #[derive(Debug, Clone, Default)]
 pub struct BuilderCommerceHydration {
     pub grids: BTreeMap<String, Vec<ProductSummaryView>>,
     pub products_by_id: BTreeMap<i64, ProductView>,
     pub related_products: BTreeMap<String, Vec<ProductSummaryView>>,
     pub product_reviews: BTreeMap<i64, PublicProductReviewsPage>,
+    pub category_blocks: BTreeMap<String, Vec<ProductCategoryCardView>>,
 }
 
 fn collect_commerce_block_targets<'a>(
@@ -182,10 +265,11 @@ fn collect_commerce_block_targets<'a>(
     product_ids: &mut BTreeSet<i64>,
     related_nodes: &mut Vec<(&'a str, Option<i64>, i64)>,
     review_nodes: &mut Vec<(Option<i64>, i64)>,
+    category_nodes: &mut Vec<(&'a str, i64, bool)>,
 ) {
     for node in blocks {
         match node.block_id.as_str() {
-            "core/product-grid" => {
+            "core/product-list" | "core/product-grid" => {
                 let category = node
                     .props
                     .get("category")
@@ -260,6 +344,20 @@ fn collect_commerce_block_targets<'a>(
                     .clamp(1, 20);
                 review_nodes.push((explicit_pid, limit));
             }
+            "core/product-categories" => {
+                let limit = node
+                    .props
+                    .get("limit")
+                    .and_then(Value::as_i64)
+                    .unwrap_or(6)
+                    .clamp(1, 24);
+                let hide_empty = node
+                    .props
+                    .get("hide_empty")
+                    .and_then(Value::as_bool)
+                    .unwrap_or(true);
+                category_nodes.push((node.id.as_str(), limit, hide_empty));
+            }
             _ => {}
         }
         collect_commerce_block_targets(
@@ -268,6 +366,7 @@ fn collect_commerce_block_targets<'a>(
             product_ids,
             related_nodes,
             review_nodes,
+            category_nodes,
         );
     }
 }
@@ -284,6 +383,7 @@ pub async fn hydrate_commerce_blocks_in_conn(
     let mut product_ids = BTreeSet::new();
     let mut related_nodes = Vec::new();
     let mut review_nodes = Vec::new();
+    let mut category_nodes = Vec::new();
     for doc in docs {
         collect_commerce_block_targets(
             &doc.blocks,
@@ -291,17 +391,34 @@ pub async fn hydrate_commerce_blocks_in_conn(
             &mut product_ids,
             &mut related_nodes,
             &mut review_nodes,
+            &mut category_nodes,
         );
     }
     if grid_nodes.is_empty()
         && product_ids.is_empty()
         && related_nodes.is_empty()
         && review_nodes.is_empty()
+        && category_nodes.is_empty()
     {
         return Ok(());
     }
     if !crate::storage::settings::is_commerce_enabled_in_conn(conn).await? {
         return Ok(());
+    }
+    let mut cat_cache: BTreeMap<(i64, bool), Vec<ProductCategoryCardView>> = BTreeMap::new();
+    for (node_id, limit, hide_empty) in category_nodes {
+        if out.category_blocks.contains_key(node_id) {
+            continue;
+        }
+        let cats = if let Some(cached) = cat_cache.get(&(limit, hide_empty)) {
+            cached.clone()
+        } else {
+            let loaded =
+                query_public_product_categories_in_conn(conn, locale, limit, hide_empty).await?;
+            cat_cache.insert((limit, hide_empty), loaded.clone());
+            loaded
+        };
+        out.category_blocks.insert(node_id.to_owned(), cats);
     }
     for (node_id, mut q) in grid_nodes {
         if out.grids.contains_key(node_id) {

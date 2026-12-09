@@ -51,6 +51,65 @@ pub fn format_tax_heading(vi: bool, tax_label: &str) -> String {
     }
 }
 
+/// Returns compact localized storefront runtime UI labels for `#od-commerce-config`.
+pub fn commerce_shell_labels_json(locale: &str) -> serde_json::Value {
+    let vi = is_vi_locale(locale);
+    let pairs: &[(&str, &str, &str)] = &[
+        ("drawer_title", "Giỏ hàng", "Your cart"),
+        (
+            "drawer_empty",
+            "Giỏ hàng của bạn đang trống.",
+            "Your cart is empty.",
+        ),
+        ("drawer_view_cart", "Xem giỏ hàng", "View cart"),
+        ("drawer_checkout", "Thanh toán", "Checkout"),
+        ("floating_cart", "Giỏ hàng", "Cart"),
+        ("quick_add", "Thêm nhanh", "Quick add"),
+        ("select_options", "Chọn phân loại", "Select options"),
+        ("sold_out", "Hết hàng", "Sold out"),
+        (
+            "unavailable",
+            "Phân loại này tạm hết hàng",
+            "This combination is unavailable",
+        ),
+        ("added_to_cart", "Đã thêm vào giỏ", "Added to cart"),
+        ("buy_now", "Mua ngay", "Buy now"),
+        ("processing", "Đang chuyển...", "Redirecting..."),
+        ("remove", "Xóa", "Remove"),
+        ("subtotal", "Tạm tính", "Subtotal"),
+        ("discount", "Giảm giá", "Discount"),
+        ("tax", "Thuế", "Tax"),
+        ("total", "Tổng cộng", "Total"),
+        ("coupon_active", "Đang áp dụng mã:", "Coupon applied:"),
+        (
+            "empty_cart",
+            "Giỏ hàng của bạn đang trống.",
+            "Your cart is empty.",
+        ),
+        ("continue_shopping", "Tiếp tục mua sắm", "Continue shopping"),
+        (
+            "search_empty",
+            "Không tìm thấy sản phẩm phù hợp.",
+            "No matching products found.",
+        ),
+        ("search_view_all", "Xem tất cả kết quả", "View all results"),
+        ("copied", "Đã chép!", "Copied!"),
+        ("copy", "Sao chép", "Copy"),
+        ("close", "Đóng", "Close"),
+        ("prev", "Trước", "Previous"),
+        ("next", "Sau", "Next"),
+        ("reviews_rate_label", "Chọn số sao", "Select star rating"),
+    ];
+    let mut map = serde_json::Map::with_capacity(pairs.len());
+    for &(key, vi_text, en_text) in pairs {
+        map.insert(
+            key.to_owned(),
+            serde_json::Value::String(if vi { vi_text } else { en_text }.to_owned()),
+        );
+    }
+    serde_json::Value::Object(map)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -67,5 +126,9 @@ mod tests {
         assert_eq!(format_tax_heading(true, "VAT"), "Thuế (VAT)");
         assert_eq!(format_tax_heading(false, "GST"), "Tax (GST)");
         assert_eq!(format_tax_heading(true, "Thuế"), "Thuế");
+        let vi_labels = commerce_shell_labels_json("vi");
+        assert_eq!(vi_labels["drawer_checkout"], "Thanh toán");
+        let en_labels = commerce_shell_labels_json("en");
+        assert_eq!(en_labels["drawer_checkout"], "Checkout");
     }
 }

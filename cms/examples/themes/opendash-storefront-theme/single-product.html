@@ -9,14 +9,21 @@
 {{ od_part("header") }}
 <main id="main-content" class="od-sf-container py-8">
 <!-- od:layout {"key":"main"} -->
+<!-- od:core/section {"id":"sf-prod-crumbs-sec","props":{"tag":"section","content_width":"boxed","padding":{"top":0,"right":0,"bottom":12,"left":0}},"meta":{"name":"Breadcrumbs"}} -->
+<!-- od:core/row {"id":"sf-prod-crumbs-row","props":{"columns":1,"layout_mode":"equal","gap":0}} -->
+<!-- od:core/column {"id":"sf-prod-crumbs-col","props":{"span":12}} -->
+<!-- od:core/breadcrumbs {"id":"sf-prod-crumbs","props":{"separator":"chevron","show_home_icon":true,"hide_on_home":true,"align":"left"}} /-->
+<!-- /od:core/column -->
+<!-- /od:core/row -->
+<!-- /od:core/section -->
 <!-- od:core/section {"id":"sf-prod-main-sec","props":{"tag":"section","content_width":"boxed"},"meta":{"name":"Product Detail"}} -->
 <!-- od:core/row {"id":"sf-prod-main-row","props":{"layout_mode":"grid_12","gap":{"desktop":32,"tablet":24,"mobile":16}}} -->
 <!-- od:core/column {"id":"sf-prod-gallery-col","props":{"span":{"desktop":6,"mobile":12}}} -->
-<!-- od:core/product-gallery {"id":"sf-prod-gallery","props":{"show_thumbnails":true}} /-->
+<!-- od:core/product-gallery {"id":"sf-prod-gallery","props":{"show_thumbnails":true,"enable_lightbox":true,"aspect_ratio":"square"}} /-->
 <!-- /od:core/column -->
 <!-- od:core/column {"id":"sf-prod-buy-col","props":{"span":{"desktop":6,"mobile":12}}} -->
 <!-- od:core/entry-title {"id":"sf-prod-title","props":{"tag":"h1","size":"4xl"}} /-->
-<!-- od:core/product-buy-box {"id":"sf-prod-buy-box","props":{"show_sku":true,"show_stock":true}} /-->
+<!-- od:core/product-buy-box {"id":"sf-prod-buy-box","props":{"show_sku":true,"show_stock":true,"show_buy_now":true,"sticky_mobile":true}} /-->
 <!-- od:core/entry-content {"id":"sf-prod-content","props":{"prose_style":"none"}} /-->
 <!-- /od:core/column -->
 <!-- /od:core/row -->
@@ -25,7 +32,7 @@
 <!-- od:core/row {"id":"sf-prod-social-row","props":{"columns":1,"layout_mode":"equal","gap":24}} -->
 <!-- od:core/column {"id":"sf-prod-social-col","props":{"span":12}} -->
 <!-- od:core/product-reviews {"id":"sf-prod-reviews","props":{"limit":10,"show_form":true}} /-->
-<!-- od:core/related-products {"id":"sf-prod-related","props":{"title":"Related Products","limit":4,"columns":"4"}} /-->
+<!-- od:core/related-products {"id":"sf-prod-related","props":{"title":"Related Products","limit":4,"columns":"4","aspect_ratio":"square","show_quick_add":true,"show_badges":true,"show_rating":true}} /-->
 <!-- /od:core/column -->
 <!-- /od:core/row -->
 <!-- /od:core/section -->

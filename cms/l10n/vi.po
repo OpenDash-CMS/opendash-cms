@@ -40752,3 +40752,93 @@ msgstr "{{failed}} quy tắc thất bại ({{conflicts}} xung đột phiên bả
 
 msgid "{{shown}} / {{total}} time zones"
 msgstr "{{shown}} / {{total}} múi giờ"
+
+msgid "6 Columns"
+msgstr "6 cột"
+
+msgid "Buy Now Label"
+msgstr "Nhãn nút Mua ngay"
+
+msgid "Category Cards"
+msgstr "Thẻ danh mục"
+
+msgid "Compact Pills"
+msgstr "Thẻ ngang gọn"
+
+msgid "Enable Zoom Lightbox"
+msgstr "Bật phóng to ảnh (Lightbox)"
+
+msgid "Header Dropdown"
+msgstr "Menu thả xuống ở đầu trang"
+
+msgid "Hide Empty Categories"
+msgstr "Ẩn danh mục trống"
+
+msgid "Inline Card"
+msgstr "Thẻ nhúng trực tiếp"
+
+msgid "Landscape (4:3)"
+msgstr "Ngang (4:3)"
+
+msgid "Max Categories"
+msgstr "Số danh mục tối đa"
+
+msgid "Open Slide-over Cart Drawer"
+msgstr "Mở ngăn kéo giỏ hàng"
+
+msgid "Portrait (3:4)"
+msgstr "Dọc (3:4)"
+
+msgid "Product Categories"
+msgstr "Danh mục sản phẩm"
+
+msgid "Product List"
+msgstr "Danh sách sản phẩm"
+
+msgid "Product Search"
+msgstr "Tìm kiếm sản phẩm"
+
+msgid "Show Bag Icon"
+msgstr "Hiện biểu tượng túi hàng"
+
+msgid "Show Buy Now Button"
+msgstr "Hiện nút Mua ngay"
+
+msgid "Show Category Label"
+msgstr "Hiện nhãn danh mục"
+
+msgid "Show Discount & Stock Badges"
+msgstr "Hiện nhãn giảm giá và tồn kho"
+
+msgid "Show Product Count"
+msgstr "Hiện số lượng sản phẩm"
+
+msgid "Show Quick Add Button"
+msgstr "Hiện nút Thêm nhanh"
+
+msgid "Show Star Rating"
+msgstr "Hiện đánh giá sao"
+
+msgid "Show Subtotal"
+msgstr "Hiện tạm tính"
+
+msgid "Single Row"
+msgstr "Một hàng ngang"
+
+msgid "Slider Carousel"
+msgstr "Trình trượt (Slider)"
+
+msgid "Square (1:1)"
+msgstr "Vuông (1:1)"
+
+msgid "Sticky Mobile Buy Bar"
+msgstr "Thanh mua nhanh cố định trên di động"
+
+msgid "Button Label"
+msgstr "Nhãn nút"
+
+msgid "Show Live Suggestions"
+msgstr "Hiện gợi ý trực tiếp"
+
+msgid "Show Submit Button"
+msgstr "Hiện nút tìm kiếm"

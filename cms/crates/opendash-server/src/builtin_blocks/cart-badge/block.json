@@ -19,6 +19,24 @@
       "label": "Cart URL",
       "max_chars": 160,
       "default": "/cart"
+    },
+    {
+      "type": "boolean",
+      "key": "show_icon",
+      "label": "Show Bag Icon",
+      "default": true
+    },
+    {
+      "type": "boolean",
+      "key": "open_drawer",
+      "label": "Open Slide-over Cart Drawer",
+      "default": true
+    },
+    {
+      "type": "boolean",
+      "key": "show_subtotal",
+      "label": "Show Subtotal",
+      "default": false
     }
   ]
 }

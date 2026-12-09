@@ -395,18 +395,23 @@ pub(crate) async fn render_canonical_taxonomy(
     let csp_policy = crate::routes::public::resolve_services_csp_policy(db, services).await;
     let mut resp = crate::routes::public::apply_preview_theme_response_headers(
         crate::routes::public::rendered_layout_with_csp_policy(
-            content_render::finalize_document_blocks_js(
-                content_render::finalize_document_richtext(
-                    content_render::finalize_document_images(
-                        content_render::finalize_document_icons(
-                            composed,
-                            &budget.render_budget.icon_nonces,
+            content_render::finalize_document_commerce_shell(
+                content_render::finalize_document_blocks_js(
+                    content_render::finalize_document_richtext(
+                        content_render::finalize_document_images(
+                            content_render::finalize_document_icons(
+                                composed,
+                                &budget.render_budget.icon_nonces,
+                            )?,
+                            &budget.render_budget.image_nonces,
                         )?,
-                        &budget.render_budget.image_nonces,
+                        &budget.render_budget.richtext_nonces,
                     )?,
-                    &budget.render_budget.richtext_nonces,
+                    body.needs_blocks_js || budget.render_budget.needs_blocks_js,
                 )?,
-                body.needs_blocks_js || budget.render_budget.needs_blocks_js,
+                services
+                    .and_then(|s| s.commerce_shell_config(&locale))
+                    .as_ref(),
             )?,
             body.has_active_contact_form || shell_has_form,
             &csp_policy,

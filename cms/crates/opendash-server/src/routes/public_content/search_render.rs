@@ -289,6 +289,12 @@ pub(crate) async fn render_search_response_for_locale(
         html,
         body.needs_blocks_js || budget.render_budget.needs_blocks_js,
     )?;
+    let html = content_render::finalize_document_commerce_shell(
+        html,
+        services
+            .and_then(|s| s.commerce_shell_config(&resolved_locale))
+            .as_ref(),
+    )?;
     let csp_policy = crate::routes::public::resolve_services_csp_policy(db, services).await;
     let mut response = crate::routes::public::rendered_layout_with_csp_policy(
         html,

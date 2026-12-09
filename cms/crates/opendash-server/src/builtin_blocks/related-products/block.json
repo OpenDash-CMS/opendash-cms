@@ -49,6 +49,20 @@
       "max": 999999999,
       "step": 1,
       "default": 0
-    }
+    },
+    {
+      "type": "select",
+      "key": "aspect_ratio",
+      "label": "Image Aspect Ratio",
+      "default": "square",
+      "options": [
+        { "value": "square", "label": "Square (1:1)" },
+        { "value": "portrait", "label": "Portrait (3:4)" },
+        { "value": "landscape", "label": "Landscape (4:3)" }
+      ]
+    },
+    { "type": "boolean", "key": "show_quick_add", "label": "Show Quick Add Button", "default": true },
+    { "type": "boolean", "key": "show_badges", "label": "Show Discount & Stock Badges", "default": true },
+    { "type": "boolean", "key": "show_rating", "label": "Show Star Rating", "default": true }
   ]
 }

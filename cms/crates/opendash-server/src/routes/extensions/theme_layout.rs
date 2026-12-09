@@ -14,11 +14,29 @@ pub(super) async fn render_extension_html_document(
     safe_title: &str,
     render_trusted_html: bool,
     use_theme_layout: bool,
+    allow_commerce_shell: bool,
     customer: Option<&crate::storage::customers::CustomerView>,
 ) -> Result<String, Response> {
-    let (_locale_code, bcp47, dir) = settings::get_locale_bcp47_and_dir(db, None)
+    let (locale_code, bcp47, dir) = settings::get_locale_bcp47_and_dir(db, None)
         .await
         .unwrap_or_else(|_| ("vi".into(), "vi".into(), "ltr".into()));
+    let commerce_shell_cfg =
+        if allow_commerce_shell && settings::is_commerce_enabled(db).await.unwrap_or(false) {
+            let def_loc = settings::get_default_locale_code(db)
+                .await
+                .unwrap_or_else(|_| "vi".into());
+            let prefix = if locale_code == def_loc {
+                String::new()
+            } else {
+                format!("/{locale_code}")
+            };
+            Some(content_render::CommerceShellConfig {
+                locale: locale_code.clone(),
+                prefix,
+            })
+        } else {
+            None
+        };
     let seo_view = SeoView::for_noindex_page_with_dir(&bcp47, &dir, safe_title);
     let embedded = |body: &str| {
         content_render::fallback_document("extension", body, None).map_err(|_| {
@@ -47,7 +65,18 @@ pub(super) async fn render_extension_html_document(
                 "Could not build the HTML document for the extension route.",
             )
         })?;
-        return Ok(doc.replace(content_render::HEAD_END_MARKER, ""));
+        let doc = content_render::finalize_document_commerce_shell(
+            doc.replace(content_render::HEAD_END_MARKER, ""),
+            commerce_shell_cfg.as_ref(),
+        )
+        .map_err(|_| {
+            json_error_response(
+                StatusCode::BAD_GATEWAY,
+                "invalid_html_output",
+                "Could not finalize Commerce shell for the extension route.",
+            )
+        })?;
+        return Ok(doc);
     }
 
     let active = match themes_root {
@@ -302,7 +331,11 @@ pub(super) async fn render_extension_html_document(
             html,
             &budget.render_budget.richtext_nonces,
         )?;
-        content_render::finalize_document_blocks_js(html, budget.render_budget.needs_blocks_js)
+        let html = content_render::finalize_document_blocks_js(
+            html,
+            budget.render_budget.needs_blocks_js,
+        )?;
+        content_render::finalize_document_commerce_shell(html, commerce_shell_cfg.as_ref())
     })
     .map_err(|_| {
         json_error_response(

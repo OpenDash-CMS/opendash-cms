@@ -83,6 +83,27 @@ pub async fn serve_asset(
             "public, max-age=31536000, immutable",
         );
     }
+    if clean_path == "opendash-commerce.css" {
+        let hash = crate::builtin_themes::public_commerce_css_version_hash();
+        let has_matching_version = raw_query.as_deref().is_some_and(|q| {
+            q.split('&')
+                .any(|pair| pair.strip_prefix("v=").is_some_and(|v| v == hash))
+        });
+        let cache_control = if has_matching_version {
+            "public, max-age=31536000, immutable"
+        } else {
+            "public, max-age=3600, must-revalidate"
+        };
+        return (
+            [
+                (header::CONTENT_TYPE, "text/css; charset=utf-8"),
+                (header::X_CONTENT_TYPE_OPTIONS, "nosniff"),
+                (header::CACHE_CONTROL, cache_control),
+            ],
+            crate::builtin_themes::PUBLIC_COMMERCE_CSS,
+        )
+            .into_response();
+    }
     if clean_path == "opendash-tailwind.css" {
         return (
             [

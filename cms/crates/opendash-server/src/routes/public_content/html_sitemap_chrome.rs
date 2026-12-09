@@ -126,8 +126,26 @@ pub(super) async fn sitemap_document(
         )?,
         &budget.render_budget.richtext_nonces,
     )?;
+    let commerce_cfg = if settings::is_commerce_enabled(db).await.unwrap_or(false) {
+        let def_loc = settings::get_default_locale_code(db)
+            .await
+            .unwrap_or_else(|_| "vi".to_owned());
+        let prefix = if locale == def_loc {
+            String::new()
+        } else {
+            format!("/{locale}")
+        };
+        Some(content_render::CommerceShellConfig {
+            locale: locale.to_owned(),
+            prefix,
+        })
+    } else {
+        None
+    };
+    let html =
+        content_render::finalize_document_blocks_js(html, budget.render_budget.needs_blocks_js)?;
     Ok((
-        content_render::finalize_document_blocks_js(html, budget.render_budget.needs_blocks_js)?,
+        content_render::finalize_document_commerce_shell(html, commerce_cfg.as_ref())?,
         has_form,
     ))
 }

@@ -1,16 +1,18 @@
 <!-- od:core/section {"id":"sf-header-sec","props":{"tag":"header","content_width":"boxed","padding":{"top":14,"right":0,"bottom":14,"left":0}},"meta":{"class_name":"od-sf-header","name":"Store Header"}} -->
-<!-- od:core/row {"id":"sf-header-row","props":{"layout_mode":"grid_12","gap":{"desktop":16,"tablet":12,"mobile":12},"v_align":"center","h_align":"start"},"meta":{"class_name":"od-template-row"}} -->
-<!-- od:core/column {"id":"sf-header-brand-col","props":{"span":{"desktop":4,"mobile":6}}} -->
+<!-- od:core/row {"id":"sf-header-row","props":{"layout_mode":"grid_12","gap":{"desktop":16,"tablet":12,"mobile":10},"v_align":"center","h_align":"start"},"meta":{"class_name":"od-template-row"}} -->
+<!-- od:core/column {"id":"sf-header-brand-col","props":{"span":{"desktop":2,"mobile":6}}} -->
 <!-- od:core/site-brand {"id":"sf-site-brand","props":{"display_mode":"title_only","title_tag":"span","link_home":true,"align":"left"}} /-->
 <!-- /od:core/column -->
-<!-- od:core/column {"id":"sf-header-menu-col","props":{"span":{"desktop":5,"mobile":6}}} -->
+<!-- od:core/column {"id":"sf-header-menu-col","props":{"span":{"desktop":4,"mobile":6}}} -->
 <!-- od:core/menu {"id":"sf-header-menu","props":{"source_mode":"slot","slot_key":"primary","layout":"horizontal","mobile_drawer":true,"mobile_style":"drawer_right","mobile_trigger":"icon_only"}} /-->
 <!-- /od:core/column -->
+<!-- od:core/column {"id":"sf-header-search-col","props":{"span":{"desktop":3,"mobile":12}}} -->
+<!-- od:core/product-search {"id":"sf-header-search","props":{"placeholder":"Search products...","show_live_suggestions":true,"show_button":true,"button_label":"Search"}} /-->
+<!-- /od:core/column -->
 <!-- od:core/column {"id":"sf-header-tools-col","props":{"span":{"desktop":3,"mobile":12}}} -->
-<!-- od:core/stack {"id":"sf-header-tools","props":{"direction":"row","justify":"end","align":"center","gap":12,"wrap":true}} -->
-<!-- od:core/button {"id":"sf-account-btn","props":{"link_source":"custom","cta":{"url":"/account","label":"Account","new_tab":false,"nofollow":false}}} /-->
-<!-- od:core/cart-badge {"id":"sf-cart-badge","props":{"label":"Cart","href":"/cart"}} /-->
-<!-- od:core/mini-cart {"id":"sf-mini-cart","props":{"heading":"Your Cart","checkout_label":"Checkout"}} /-->
+<!-- od:core/stack {"id":"sf-header-tools","props":{"direction":"row","justify":"end","align":"center","gap":10,"wrap":true}} -->
+<!-- od:core/button {"id":"sf-account-btn","props":{"link_source":"custom","variant":"outline","size":"sm","cta":{"url":"/account","label":"Account","new_tab":false,"nofollow":false}}} /-->
+<!-- od:core/cart-badge {"id":"sf-cart-badge","props":{"label":"Cart","href":"/cart","show_icon":true,"open_drawer":true,"show_subtotal":false}} /-->
 <!-- /od:core/stack -->
 <!-- /od:core/column -->
 <!-- /od:core/row -->

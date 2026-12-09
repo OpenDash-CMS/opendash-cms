@@ -198,6 +198,11 @@ pub async fn build_commerce_route_data(
     urls: &StorefrontUrlSet<'_>,
 ) -> ApiResult<(Value, Option<(String, String)>)> {
     let db = &state.db;
+    if services.cart_token_hash.is_some() {
+        services
+            .cart_used
+            .store(true, std::sync::atomic::Ordering::Relaxed);
+    }
     let cart_view = commerce_storage::load_cart_view_by_token_hash(
         db,
         services.cart_token_hash.as_deref(),

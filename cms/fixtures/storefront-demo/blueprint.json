@@ -11,21 +11,21 @@
   "media": [
     {
       "key": "tee_cover",
-      "data_base64": "iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAIAAACQkWg2AAAAFklEQVR42mPgF9ciCTGMahjVMHw1AABvNlABbtifoAAAAABJRU5ErkJggg==",
+      "data_base64": "iVBORw0KGgoAAAANSUhEUgAAAQAAAAEACAIAAADTED8xAAAEG0lEQVR42u3TO27bUBRFUc4gZUaQxtPKcFNnAPnbkmVRpD525yJAACsuDErJI+9ZwB4AL99Z3e7wJMXW+QUCQAJAAkACQAJAAkACQKoLoD88SbF1/f5Jig0AASABIAEgxQF4lGIDQABIAEgASABIAEgASABIAEgASOUAbPePUmwACAAJACkSwPgoxQaAAJAAkACQAJAAkACQAJAAkACQAJAAkIoAeBhPUmwACAAJAAkACQAJACkDwHCSYgNAAEgASABIAEgASABIAEgASDUBbIaTFBsAAkACQAJAAkCv9e79zZ98JACJu18WABIAuPKSFgqABACuM6ClAyDhNQC7k964mxcbckWJOruflnPKADimdclQXo7GUYuvs3sAkiV0dl9gJQk3AjCvWcxnHyFnAjCvQcxkHFHHAjCvKTSfReDJ1wdwvzsuurYjOMvVi6uz+8WtIfn2dACzffv/M4Xw83MBLOXh/9EUws/PBbDch7/KFMLPzwVQ6eHfsoy0ewGwe90AYPdqL6EzfSUz6KxfyQYAEAAAKBdAf2yS99Y5gBY7BEAAACAAABAAACgMwLo/Nsl766wmOwRAAAAgAAAQAAAIAACUBODQJO+tvwA02CEAAgAAAQCAAABgXn34uL5uAAAAAAAAAAAAAAAA0K23hyYZNwDnAFrsEAAAAAAAgFgAq+2hScYNwFlNdggAAAAAAAAAAAAAAAAAAAAAAABUCoDJAMpvAwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAgHIA7h725QNgMoDy2wAAAAAAAAAAAAQAAAIAAAEAgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABggQBuH/bls+PJld8GAAIAAOUC2OzLZ8fTAVTfBgACAAABAIAAAEAAACAAABAAAABQH8BYPju+AEDxbQAgAAAQAAAIAAAEAADKAfBrM5bPjidXfhsACAAABAAAAgAApQG4H8tnx9MBVN8GAAIAAAEAgAAAQAAAIAAAEAAAAAAAAAAAAAAAAAAAAAAAAFAJwM/7sXx2PLny2wBAAAAgAAAQAAAIAACUBGAonx1fAKD4NgBQOID1UD47ng6g+jYAEAAACAAABAAAAgAAAQCAAAAAAAAAAKAwgB/roXx2PLny2wBAAAAgAAAQAAAIAAAEAAACAAAAAAAAAAAAAKAogNVQPjueDqD6NiIASABIAEgASABIAAiA76udFFs0gE+fv/zOHwDA8/sDAHh+fwAACQAJAAkACQAJAAkACQAJAKkCgLudFBsAAkACQEoE8O1uJ8UGgACQAJAAkACQAJAAkACQAJAAkAoC6KXYABAAEgASAFIagNteiq37ettLsQEgACQAJAAkACQAJAAkAKS6PQNJv8Z0FdRhDwAAAABJRU5ErkJggg==",
       "content_type": "image/png",
       "title": "OpenDash Tee Photo",
       "alt": "OpenDash Cotton Tee"
     },
     {
       "key": "cap_cover",
-      "data_base64": "iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAIAAACQkWg2AAAAFklEQVR42mNQTX5NEmIY1TCqYfhqAAB2SXMQ7LkbdQAAAABJRU5ErkJggg==",
+      "data_base64": "iVBORw0KGgoAAAANSUhEUgAAAQAAAAEACAIAAADTED8xAAAD1klEQVR42u3aWW4TQQBF0V4Jf2yC7bAbtshMGILnjEIIVRHEDxIIp8Gxq+od6ayg+l132+1pe1sh1uQIEAAIAAQAAgABQEIAm9sKsQSAAEAAEBnATYVYAkAAIAAQAAgABAACAAHAwAGsbyrEEgACAAGAAEAAIAAQAAgABAACAAHASAGsrivEEgACAAGAAEAAIAAQAAgABAACAAGAAGCQAJbXFWIJAAGAAEAAIAAQAAgABAAjB3BVIZYAEAAIABIDWFxViCUABAACAAGAAEAAIAAQAIfw+OnSIQggcfe/cywCyF2/BgSQvn4NCEAAAmgjgM9XlYewNwBH1AIBnGb9GhCAO4BTEoAAOHEAl5X/d89nnj1JOMmjE8CJRy8GARi9GARg90oQgOnLQAB2rwQBmL4MBGD6MnjwAM4vK+edr/8nF/EfCGCE6ctAAKYvAwFYvwYEYP0aEED69GUgAOvXgACsXwMCsH4NRAdg+hoIDcDiZZAbgKFrQAAI4K8BfLqoQzLxvUa99LNM1q8BAVi/BgRg/RoQgPVrQADWrwEBCEAAArB+DQjA+jUgAAEIQADWrwEBWL8GBCCAX3z5+u1QBHDsAD5e1E6183k5XgB3+h3GLAIQgACsXwCpDQhAAAKwfgGkNiAAAQjA+gWQ2oAABBAewK52pM33pmMH8KOBrkYyiwAEIADrF0BqAwIQgAAEIIDYAD7sahda/vNwQgB3epnKLAIQgAAEIAABWL8AAhsQgAAEIAABBAdQ2ieAZgIog5msXwDJDQhAAAIQgAAEIAABCEAAhAXwfldaZnANanwzswgAAQgAAQgAAQiAtAC2pWXW1mIAbW9mFgEgAAEgAAEgAAEgAAEcxaMnz3okAAGkbP3+BGD9caMfI4bpbFtaZvdda3xdZwIQQHgJAhBAdAYCEEB0BgIQQHQGAhBAdANT+9/T+2LWAhAA3TQgAAG4AyAAASAAvwIhAO8BEEDOm+B3m8IBWfkfNXu9BCCAxN0LQAm5oxeAGKJHLwBVJG5dACAAEAAIAASAAEAAIABIC+DtpkAsASAAEAAIAAQAAgABwPABrAvEEgACAAFAYgBv1gViCQABgABAACAAEAAIAAQAAgABgABAADBIAK/XBWIJAAGAACAygFWBWAJAACAAEAAIAAQAAgABwMABvFoViCUABAACAAGAAEAAIAAQAAgABAACAAHAIAG8XBaIJQAEAAIAAYAAQAAgABAACAAEAAKAkQJ4sSwQSwAIAAQAAgABgABAACAAGDmARYFYAkAAIABIDOD5okAsASAAEAAIAAQAAoAE3wGcu+u4XteR7wAAAABJRU5ErkJggg==",
       "content_type": "image/png",
       "title": "OpenDash Cap Photo",
       "alt": "OpenDash Baseball Cap"
     },
     {
       "key": "kit_cover",
-      "data_base64": "iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAIAAACQkWg2AAAAFklEQVR42mMQ2NlIEmIY1TCqYfhqAAD/mEoQGflfYAAAAABJRU5ErkJggg==",
+      "data_base64": "iVBORw0KGgoAAAANSUhEUgAAAQAAAAEACAIAAADTED8xAAAEGElEQVR42u3TyXFTYRCFUa9Ykw85kBPREANZYOZ5li1Z8mxv9J6qcAiiXGX6/n2qvgi67znY7G6lth04gQCQAJAAkHoBWO9upbYBIACkxgBupLYBIAAkACQAJAAkAKQWAE52N1LbABAAEgASABIAEgASABIA0sAAVrtrqW0ACAAJAAkACQAJAAkACQAJAGlMAMvdtdQ2AASABIAEgASA1AnAldQ2AARAWo+ePlHN8gAcz1dx2VnZ4rYEgAAAQAAAIAAAEAAACAAABAAAAgAADQzgaL6Ky87KFrclAAQAAAIAAPUEcBmXnRUGELYlAATAuAAev3im+wcAAAAAAAAAAAAAwFAAFvNlXACUBRC3JQAEAAACAAABAIAAAEAAACAAABAAAAAwMIA/82VcAJQFELelOwAXcQFQGEDYlgAQAAAIAAAEAAACAAABAIAAAEAAAADAwAB+zxdxAVAWQNyWABAAAAgAAAQAAAIAAAEAgJoAOI8LgMIAwrY0OAA9cHkAfs3ncdlZ2eK2BIAAAEAAACAAABAAAAgAAAQAAAIAAAEAgMYE8HM+j8vOyha3JQAEAAACAAD1BHAW1/7/ONwudP/+BUDYlgAQAAAIAAAEAABqBuDHfBYXAGUBxG0JAAEAgAAAQAAAIAAAEAAACAAABEAyAD1wAAAAQBSA7/NZXHZWtrgt3QE4jcvOCgMI2xIAAgAAAQCAAABAAAAgAAAQAABodADfptO49v/H8+uX3fq/AOK2BAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADA+gE1cABQGELalg6/TJi4AygKI2xIAAAAwLgABAIAAAEAAACAAABAAAAgAAAQAAOoN4Mu0icvOyha3JQAEAAACAAABAIDaAVjHZWeFAYRtCQABAIAAAEAdAXye1nHt/4/N7lb3b/+Dx20JAAEAgAAAQAAAIAAAEAAACAAABAAAAAAAAABjAvg0reMCoCyAuC0BoO4ATuICoDCAsC0BIAAAEAAACAAABAAAAgAAtQDwcTqJC4CyAOK2BIAAAEAAACAAABAAAAgAAAQAAAIAAACGBrCKC4DCAMK2dPBhWsUFQFkAcVsCQAAAIAAAEAAACAAABAAAAgAAAQAAAAMDeD+t4gKgLIC4LQ0OQA8cAAAAAAAAAAAAAAAAAABAdQDLuOysMICwLQEgAAAQAACoI4B30zIuOytb3JYAEAAACAAABAAAAgAAAQCAAABAAACggQG83S7jsrOyxW0JAAEgde0OwLHUNgAEgASABIAEgNQHwJvtsdQ2AASABIAEgASABIAEgASABIA0JoDX2yOpbQAIAAkACQAJAAkACQAJAGlgAK+2R1LbABAAEgASABIAEgBSEwALqW0ACACpLYDD7UJqGwACQAJAAkDq1V+YV/dmgz9QtQAAAABJRU5ErkJggg==",
       "content_type": "image/png",
       "title": "OpenDash Starter Kit Cover",
       "alt": "OpenDash Storefront Starter Guide"
@@ -70,7 +70,15 @@
           "block_id": "core/section",
           "props": {
             "tag": "section",
-            "content_width": "boxed"
+            "content_width": "boxed",
+            "surface": "alt",
+            "spacing_y": "md",
+            "padding": {
+              "top": 32,
+              "right": 24,
+              "bottom": 32,
+              "left": 24
+            }
           },
           "children": [
             {
@@ -78,7 +86,8 @@
               "block_id": "core/row",
               "props": {
                 "columns": 1,
-                "layout_mode": "equal"
+                "layout_mode": "equal",
+                "gap": 16
               },
               "children": [
                 {
@@ -93,17 +102,182 @@
                       "block_id": "core/heading",
                       "props": {
                         "level": "h1",
-                        "text": "Welcome to OpenDash Store"
+                        "text": "Welcome to OpenDash Store",
+                        "size": "4xl"
+                      }
+                    },
+                    {
+                      "id": "demo-home-lead",
+                      "block_id": "core/text",
+                      "props": {
+                        "content": "<p>Apparel, everyday accessories, and instant digital toolkits built on OpenDash Core Commerce.</p>",
+                        "font_size": "lg"
+                      }
+                    },
+                    {
+                      "id": "demo-home-cta",
+                      "block_id": "core/button",
+                      "props": {
+                        "link_source": "custom",
+                        "cta": {
+                          "url": "/shop",
+                          "label": "Explore Shop",
+                          "new_tab": false,
+                          "nofollow": false
+                        }
+                      }
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "demo-cats-sec",
+          "block_id": "core/section",
+          "props": {
+            "tag": "section",
+            "content_width": "boxed",
+            "spacing_y": "md"
+          },
+          "children": [
+            {
+              "id": "demo-cats-row",
+              "block_id": "core/row",
+              "props": {
+                "columns": 1,
+                "layout_mode": "equal",
+                "gap": 0
+              },
+              "children": [
+                {
+                  "id": "demo-cats-col",
+                  "block_id": "core/column",
+                  "props": {
+                    "span": 12
+                  },
+                  "children": [
+                    {
+                      "id": "demo-home-categories",
+                      "block_id": "core/product-categories",
+                      "props": {
+                        "title": "Browse Categories",
+                        "layout": "cards",
+                        "columns": "3",
+                        "limit": 6,
+                        "hide_empty": true,
+                        "show_count": true
+                      }
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "demo-slider-sec",
+          "block_id": "core/section",
+          "props": {
+            "tag": "section",
+            "content_width": "boxed",
+            "spacing_y": "md"
+          },
+          "children": [
+            {
+              "id": "demo-slider-row",
+              "block_id": "core/row",
+              "props": {
+                "columns": 1,
+                "layout_mode": "equal",
+                "gap": 0
+              },
+              "children": [
+                {
+                  "id": "demo-slider-col",
+                  "block_id": "core/column",
+                  "props": {
+                    "span": 12
+                  },
+                  "children": [
+                    {
+                      "id": "demo-home-slider-h",
+                      "block_id": "core/heading",
+                      "props": {
+                        "level": "h2",
+                        "text": "Trending Highlights",
+                        "size": "2xl"
+                      }
+                    },
+                    {
+                      "id": "demo-home-slider",
+                      "block_id": "core/product-list",
+                      "props": {
+                        "layout": "slider",
+                        "sort": "best_selling",
+                        "limit": 6,
+                        "columns": "3",
+                        "aspect_ratio": "square",
+                        "show_quick_add": true,
+                        "show_badges": true,
+                        "show_rating": true,
+                        "show_category": true
+                      }
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "demo-grid-sec",
+          "block_id": "core/section",
+          "props": {
+            "tag": "section",
+            "content_width": "boxed",
+            "spacing_y": "md"
+          },
+          "children": [
+            {
+              "id": "demo-grid-row",
+              "block_id": "core/row",
+              "props": {
+                "columns": 1,
+                "layout_mode": "equal",
+                "gap": 0
+              },
+              "children": [
+                {
+                  "id": "demo-grid-col",
+                  "block_id": "core/column",
+                  "props": {
+                    "span": 12
+                  },
+                  "children": [
+                    {
+                      "id": "demo-home-grid-h",
+                      "block_id": "core/heading",
+                      "props": {
+                        "level": "h2",
+                        "text": "Featured Collection",
+                        "size": "2xl"
                       }
                     },
                     {
                       "id": "demo-home-grid",
-                      "block_id": "core/product-grid",
+                      "block_id": "core/product-list",
                       "props": {
-                        "title": "Featured Collection",
+                        "layout": "grid",
                         "sort": "newest",
                         "limit": 6,
-                        "columns": "3"
+                        "columns": "3",
+                        "aspect_ratio": "square",
+                        "show_quick_add": true,
+                        "show_badges": true,
+                        "show_rating": true,
+                        "show_category": false
                       }
                     }
                   ]
@@ -259,7 +433,8 @@
               "price_minor": 199000,
               "track_inventory": true,
               "stock_qty": 15,
-              "is_default": true
+              "is_default": true,
+              "compare_at_minor": 249000
             },
             {
               "sku": "OD-TEE-S-WHT",
@@ -268,7 +443,8 @@
               "price_minor": 199000,
               "track_inventory": true,
               "stock_qty": 12,
-              "is_default": false
+              "is_default": false,
+              "compare_at_minor": 249000
             },
             {
               "sku": "OD-TEE-M-BLK",
@@ -277,7 +453,8 @@
               "price_minor": 219000,
               "track_inventory": true,
               "stock_qty": 20,
-              "is_default": false
+              "is_default": false,
+              "compare_at_minor": 269000
             },
             {
               "sku": "OD-TEE-M-WHT",
@@ -286,7 +463,8 @@
               "price_minor": 219000,
               "track_inventory": true,
               "stock_qty": 18,
-              "is_default": false
+              "is_default": false,
+              "compare_at_minor": 269000
             }
           ]
         }
@@ -317,7 +495,8 @@
               "price_minor": 149000,
               "track_inventory": true,
               "stock_qty": 25,
-              "is_default": true
+              "is_default": true,
+              "compare_at_minor": 179000
             }
           ]
         }

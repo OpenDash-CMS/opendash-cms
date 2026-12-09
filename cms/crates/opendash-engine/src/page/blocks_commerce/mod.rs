@@ -1,0 +1,306 @@
+mod buy_box;
+mod cart_widgets;
+mod categories_search;
+mod gallery;
+mod product_card;
+mod product_list;
+
+use opendash_core::builder::{BlockNode, canonical_legacy_block_id};
+use serde_json::Value;
+
+use super::{
+    BuilderTemplateContext, RenderBudget, blocks_commerce_reviews::render_product_reviews_node,
+};
+use crate::{
+    content_render::EntryView,
+    storage::{
+        builder::BuilderRenderContext,
+        commerce::{ProductSummaryView, ProductView, PublicProductReviewsPage},
+    },
+};
+
+pub use buy_box::render_product_buy_box_html;
+pub use gallery::render_product_gallery_html;
+
+pub(super) const PRODUCT_PLACEHOLDER_SVG: &str = "<div class=\"w-full h-full bg-od-surface-alt flex items-center justify-center text-od-muted/40\" aria-hidden=\"true\"><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" class=\"h-12 w-12\"><path stroke-linecap=\"round\" stroke-linejoin=\"round\" d=\"M15.75 10.5V6a3.75 3.75 0 1 0-7.5 0v4.5m11.356-1.993 1.263 12c.07.665-.45 1.243-1.119 1.243H4.25a1.125 1.125 0 0 1-1.12-1.243l1.264-12A1.125 1.125 0 0 1 5.513 7.5h12.974c.576 0 1.059.435 1.119 1.007Z\" /></svg></div>";
+
+pub fn is_commerce_block_id(block_id: &str) -> bool {
+    matches!(
+        canonical_legacy_block_id(block_id),
+        "core/product-list"
+            | "core/product-categories"
+            | "core/product-search"
+            | "core/product-gallery"
+            | "core/product-buy-box"
+            | "core/cart-badge"
+            | "core/mini-cart"
+            | "core/related-products"
+            | "core/product-reviews"
+    )
+}
+
+pub(super) fn safe_script_json(val: &Value) -> String {
+    serde_json::to_string(val)
+        .unwrap_or_else(|_| "{}".to_owned())
+        .replace('<', "\\u003c")
+}
+
+pub(super) fn str_prop<'a>(node: &'a BlockNode, key: &str) -> &'a str {
+    node.props
+        .get(key)
+        .and_then(Value::as_str)
+        .map(str::trim)
+        .unwrap_or("")
+}
+
+pub(super) fn bool_prop(node: &BlockNode, key: &str, default: bool) -> bool {
+    node.props
+        .get(key)
+        .and_then(Value::as_bool)
+        .unwrap_or(default)
+}
+
+pub(super) fn prefix_url(state: &BuilderRenderContext, path: &str) -> String {
+    let clean = if path.starts_with('/') { path } else { "/cart" };
+    if state.locale_prefix.is_empty() {
+        clean.to_owned()
+    } else if clean == state.locale_prefix
+        || clean.starts_with(&format!("{}/", state.locale_prefix))
+    {
+        clean.to_owned()
+    } else {
+        format!("{}{clean}", state.locale_prefix)
+    }
+}
+
+pub(super) fn aspect_ratio_class(aspect: &str) -> &'static str {
+    match aspect {
+        "portrait" => "aspect-[3/4]",
+        "landscape" => "aspect-[4/3]",
+        _ => "aspect-square",
+    }
+}
+
+pub(super) fn resolve_target_product(
+    state: &BuilderRenderContext,
+    node: &BlockNode,
+    context: Option<&BuilderTemplateContext<'_>>,
+) -> Option<ProductView> {
+    if let Some(pid) = node.props.get("product_id").and_then(Value::as_i64)
+        && pid > 0
+        && let Some(p) = state.commerce.products_by_id.get(&pid)
+    {
+        return Some(p.clone());
+    }
+    context
+        .and_then(|c| c.template_data)
+        .and_then(|td| td.entry)
+        .and_then(|e| e.product.as_ref())
+        .and_then(|v| serde_json::from_value::<ProductView>(v.clone()).ok())
+}
+
+pub fn render_default_single_product_section(
+    view: &EntryView,
+    related_products: &[ProductSummaryView],
+    reviews: Option<&PublicProductReviewsPage>,
+    locale: &str,
+) -> String {
+    let Some(ref pval) = view.product else {
+        return String::new();
+    };
+    let Ok(pv) = serde_json::from_value::<ProductView>(pval.clone()) else {
+        return String::new();
+    };
+    let vi = opendash_core::commerce::is_vi_locale(locale);
+    let prefix = view
+        .url
+        .as_deref()
+        .and_then(|u| {
+            let clean = locale.trim();
+            if !clean.is_empty() && u.starts_with(&format!("/{clean}/")) {
+                Some(format!("/{clean}"))
+            } else {
+                None
+            }
+        })
+        .unwrap_or_default();
+    let gal = gallery::render_product_gallery_with_opts(&pv, true, true, "square", vi);
+    let buy = buy_box::render_product_buy_box_html(
+        &pv,
+        if vi {
+            "Thêm vào giỏ"
+        } else {
+            "Add to cart"
+        },
+        true,
+        true,
+        vi,
+    );
+    let (shop_lbl, cart_lbl, related_lbl, rev_lbl) = if vi {
+        (
+            "Cửa hàng",
+            "Giỏ hàng",
+            "Sản phẩm liên quan",
+            "Đánh giá sản phẩm",
+        )
+    } else {
+        ("Shop", "Cart", "Related products", "Customer reviews")
+    };
+    let cat_crumb = pv
+        .categories
+        .first()
+        .map(|cat| {
+            let href = cat.url.as_deref().unwrap_or("#");
+            format!(
+                "<span aria-hidden=\"true\">/</span><a href=\"{}\" class=\"hover:underline\">{}</a>",
+                super::escape_html(href),
+                super::escape_html(&cat.name)
+            )
+        })
+        .unwrap_or_default();
+    let nav = format!(
+        "<nav class=\"flex flex-wrap items-center justify-between gap-2 border-b border-od-border pb-3 mb-6 text-sm text-od-muted\">\
+            <div class=\"flex flex-wrap items-center gap-2 min-w-0\">\
+                <a href=\"{prefix}/shop\" class=\"hover:underline\">{shop_lbl}</a>\
+                {cat_crumb}\
+                <span aria-hidden=\"true\">/</span>\
+                <span class=\"font-medium text-od-text truncate\">{}</span>\
+            </div>\
+            <button type=\"button\" class=\"inline-flex items-center gap-1.5 rounded-full border border-od-border px-3 py-1 text-xs font-medium text-od-text hover:bg-od-surface-alt\" data-od-cart-trigger=\"drawer\">{cart_lbl}</button>\
+        </nav>",
+        super::escape_html(&view.title)
+    );
+    let mut out = format!(
+        "{nav}<section class=\"grid grid-cols-1 md:grid-cols-2 gap-8 mb-10 items-start\">{gal}{buy}</section>"
+    );
+    if let Some(rp) = reviews {
+        out.push_str(
+            &super::blocks_commerce_reviews::render_product_reviews_block_html(
+                pv.entry_id,
+                rp,
+                rev_lbl,
+                10,
+                true,
+                vi,
+            ),
+        );
+    }
+    if !related_products.is_empty() {
+        out.push_str(&product_list::render_product_collection(
+            related_products,
+            product_list::ListLayout::Grid,
+            "4",
+            related_lbl,
+            product_card::ProductCardOptions {
+                aspect_ratio: "square",
+                show_quick_add: true,
+                show_badges: true,
+                show_rating: true,
+                show_category: false,
+                vi,
+                slide_item: false,
+            },
+        ));
+    }
+    out
+}
+
+pub(super) fn render_commerce_block(
+    state: &BuilderRenderContext,
+    node: &BlockNode,
+    context: Option<&BuilderTemplateContext<'_>>,
+    is_preview: bool,
+    _budget: &mut RenderBudget,
+) -> Option<String> {
+    let vi = opendash_core::commerce::is_vi_locale(&state.locale);
+    match canonical_legacy_block_id(&node.block_id) {
+        "core/product-list" => Some(product_list::render_product_list_node(state, node, vi)),
+        "core/related-products" => Some(product_list::render_related_products_node(
+            state, node, is_preview, vi,
+        )),
+        "core/product-gallery" => Some(gallery::render_product_gallery_node(
+            state, node, context, is_preview, vi,
+        )),
+        "core/product-buy-box" => Some(buy_box::render_product_buy_box_node(
+            state, node, context, is_preview, vi,
+        )),
+        "core/product-reviews" => {
+            let entry_ctx = context
+                .and_then(|c| c.template_data)
+                .and_then(|td| td.entry)
+                .map(|e| (e.id, e.type_key == "product" || e.product.is_some()));
+            Some(render_product_reviews_node(
+                state, node, entry_ctx, is_preview, vi,
+            ))
+        }
+        "core/cart-badge" => Some(cart_widgets::render_cart_badge_node(
+            state, node, context, vi,
+        )),
+        "core/mini-cart" => Some(cart_widgets::render_mini_cart_node(
+            state, node, context, vi,
+        )),
+        "core/product-categories" => Some(categories_search::render_product_categories_node(
+            state, node, is_preview, vi,
+        )),
+        "core/product-search" => Some(categories_search::render_product_search_node(
+            state, node, vi,
+        )),
+        _ => None,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn sample_product(in_stock: bool) -> ProductView {
+        let qty = if in_stock { 5 } else { 0 };
+        let raw = format!(
+            r#"{{"entry_id":1,"locale":"en","title":"Starter Guide","slug":"starter-guide","url":"/products/starter-guide","excerpt":"","product_kind":"simple","currency":{{"code":"USD","symbol":"$","symbol_position":"before","decimal_digits":2,"thousand_sep":",","decimal_sep":"."}},"price_min_minor":1999,"price_max_minor":1999,"price_formatted":"$19.99","compare_at_min_minor":null,"compare_at_formatted":null,"in_stock":{in_stock},"total_stock":{qty},"gallery_urls":[],"thumbnail_url":null,"options":[],"variants":[{{"id":10,"sku":"SG-1","title":"Default","option1":null,"option2":null,"option3":null,"price_minor":1999,"price_formatted":"$19.99","compare_at_minor":null,"compare_at_formatted":null,"track_inventory":true,"in_stock":{in_stock},"available_qty":{qty},"image_media_id":null,"image_url":null,"is_default":true}}],"categories":[],"tags":[]}}"#
+        );
+        serde_json::from_str(&raw).unwrap()
+    }
+
+    #[test]
+    fn bilingual_studio_blocks_have_no_mixed_locale_copy() {
+        let pv = sample_product(true);
+        let en_box = render_product_buy_box_html(&pv, "Add to cart", true, true, false);
+        assert!(en_box.contains("In stock") && en_box.contains("Added to cart"));
+        assert!(!en_box.contains("Còn hàng") && !en_box.contains("Đã thêm vào giỏ"));
+
+        let vi_box = render_product_buy_box_html(&pv, "Thêm vào giỏ", true, true, true);
+        assert!(vi_box.contains("Còn hàng") && vi_box.contains("Đã thêm vào giỏ"));
+
+        let empty_opts = product_card::ProductCardOptions {
+            aspect_ratio: "square",
+            show_quick_add: true,
+            show_badges: true,
+            show_rating: true,
+            show_category: false,
+            vi: false,
+            slide_item: false,
+        };
+        let en_empty = product_list::render_product_collection(
+            &[],
+            product_list::ListLayout::Grid,
+            "3",
+            "",
+            empty_opts,
+            "",
+        );
+        assert!(en_empty.contains("No products found."));
+        let vi_opts = product_card::ProductCardOptions {
+            vi: true,
+            ..empty_opts
+        };
+        let vi_empty = product_list::render_product_collection(
+            &[],
+            product_list::ListLayout::Grid,
+            "3",
+            "",
+            vi_opts,
+            "",
+        );
+        assert!(vi_empty.contains("Chưa có sản phẩm nào."));
+    }
+}

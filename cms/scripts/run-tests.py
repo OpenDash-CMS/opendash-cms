@@ -513,7 +513,7 @@ def classify_changed_file(rel: str) -> tuple[set[str], set[str], bool, bool]:
             "routes/public_content.rs": {"theme", "content"},
             # Builder & Studio
             "page.rs": {"builder", "theme"},
-            "page/blocks_commerce.rs": {"commerce", "builder", "theme"},
+            "page/blocks_commerce_reviews.rs": {"commerce", "builder", "theme"},
             "storage/builder.rs": {"builder"},
             "storage/page.rs": {"builder"},
             "storage/patterns.rs": {"builder"},
@@ -694,6 +694,7 @@ def classify_changed_file(rel: str) -> tuple[set[str], set[str], bool, bool]:
             ("storage/public_content/", {"theme", "content"}),
             ("routes/themes/", {"theme", "builder"}),
             ("routes/public_content/", {"theme", "content"}),
+            ("page/blocks_commerce/", {"commerce", "builder", "theme"}),
             ("page/", {"builder", "theme"}),
             ("cloud_library/", {"builder", "theme", "site-media-seo"}),
             ("routes/cloud_library/", {"builder", "theme", "site-media-seo"}),

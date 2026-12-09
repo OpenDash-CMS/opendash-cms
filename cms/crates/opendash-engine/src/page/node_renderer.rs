@@ -247,7 +247,8 @@ fn render_node(
 ) -> ApiResult<()> {
     let node_scope = loop_node_scope(env.scope, None, &node.id);
     let extra_classes = extra_classes_for(node);
-    let Some(def) = env.state.declared_blocks.get(&node.block_id).cloned() else {
+    let canonical_id = opendash_core::builder::canonical_legacy_block_id(&node.block_id);
+    let Some(def) = env.state.declared_blocks.get(canonical_id).cloned() else {
         return push_unavailable_placeholder(
             env,
             node,
@@ -258,7 +259,7 @@ fn render_node(
         );
     };
     if def.status != ProviderStatus::Active || def.declaration_state != DeclarationState::Declared {
-        if !env.is_preview && super::blocks_commerce::is_commerce_block_id(&node.block_id) {
+        if !env.is_preview && super::blocks_commerce::is_commerce_block_id(canonical_id) {
             return Ok(());
         }
         return push_unavailable_placeholder(

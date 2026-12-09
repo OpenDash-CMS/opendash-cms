@@ -17,6 +17,7 @@ pub struct BuilderRenderContext {
     pub theme_url_policy: crate::template_sec::ThemeUrlPolicy,
     pub allow_unfiltered_html: bool,
     pub locale: String,
+    pub locale_prefix: String,
     pub current_entry_id: Option<i64>,
     pub commerce: crate::storage::commerce::BuilderCommerceHydration,
 }
@@ -39,6 +40,7 @@ impl Default for BuilderRenderContext {
             theme_url_policy: crate::template_sec::ThemeUrlPolicy::default(),
             allow_unfiltered_html: false,
             locale: "en".to_owned(),
+            locale_prefix: String::new(),
             current_entry_id: None,
             commerce: crate::storage::commerce::BuilderCommerceHydration::default(),
         }
@@ -357,6 +359,14 @@ pub(crate) async fn read_render_context_for_locale_tx(
     let locale =
         crate::storage::settings::resolve_requested_locale_in_conn(&mut **tx, requested_locale)
             .await?;
+    let default_locale = crate::storage::settings::get_default_locale_code_in_conn(&mut **tx)
+        .await
+        .unwrap_or_else(|_| "vi".to_owned());
+    let locale_prefix = if locale == default_locale {
+        String::new()
+    } else {
+        format!("/{locale}")
+    };
     crate::storage::overrides::filter_featured_option_in_conn(&mut **tx, &mut options, &locale)
         .await?;
     let menus = crate::storage::menu::resolve_all_menus_for_locale_and_path_in_conn(
@@ -387,6 +397,7 @@ pub(crate) async fn read_render_context_for_locale_tx(
         theme_url_policy,
         allow_unfiltered_html,
         locale,
+        locale_prefix,
         ..Default::default()
     })
 }

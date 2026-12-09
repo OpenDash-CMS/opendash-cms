@@ -1,20 +1,19 @@
-use std::collections::HashMap;
-
 use opendash_core::commerce::{CurrencyConfig, ProductKind, format_money};
 use serde::{Deserialize, Serialize};
-use serde_json::Value;
 use sqlx::{QueryBuilder, Row, Sqlite, SqliteConnection, SqlitePool};
 
 use crate::{auth::current_time_secs, error::ApiResult};
 
 use super::media_url_for_id;
-
-#[derive(Debug, Clone, Serialize, Deserialize)]
-pub struct ProductOptionView {
-    pub name: String,
-    pub position: i64,
-    pub values: Vec<String>,
-}
+pub use super::storefront_enrich::{
+    ProductOptionView, ProductTermChip, format_decimal_price, format_price_range,
+};
+use super::storefront_enrich::{
+    compute_discount_percent, enrich_product_summaries_in_conn,
+    enrich_product_view_reviews_in_conn, first_media_from_gallery_or_values,
+    load_product_terms_in_conn, map_product_summary_row, plain_excerpt_from_values,
+    resolve_product_urls_in_conn,
+};
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct ProductVariantView {
@@ -28,20 +27,14 @@ pub struct ProductVariantView {
     pub price_formatted: String,
     pub compare_at_minor: Option<i64>,
     pub compare_at_formatted: Option<String>,
+    #[serde(default)]
+    pub discount_percent: Option<i64>,
     pub track_inventory: bool,
     pub in_stock: bool,
     pub available_qty: i64,
     pub image_media_id: Option<String>,
     pub image_url: Option<String>,
     pub is_default: bool,
-}
-
-#[derive(Debug, Clone, Serialize, Deserialize)]
-pub struct ProductTermChip {
-    pub id: i64,
-    pub name: String,
-    pub slug: String,
-    pub url: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -59,6 +52,12 @@ pub struct ProductView {
     pub price_formatted: String,
     pub compare_at_min_minor: Option<i64>,
     pub compare_at_formatted: Option<String>,
+    #[serde(default)]
+    pub discount_percent: Option<i64>,
+    #[serde(default)]
+    pub rating_avg: Option<f64>,
+    #[serde(default)]
+    pub review_count: i64,
     pub in_stock: bool,
     pub total_stock: i64,
     pub gallery_urls: Vec<String>,
@@ -84,6 +83,14 @@ pub struct ProductSummaryView {
     pub price_formatted: String,
     pub compare_at_min_minor: Option<i64>,
     pub compare_at_formatted: Option<String>,
+    #[serde(default)]
+    pub discount_percent: Option<i64>,
+    #[serde(default)]
+    pub rating_avg: Option<f64>,
+    #[serde(default)]
+    pub review_count: i64,
+    #[serde(default)]
+    pub primary_category: Option<ProductTermChip>,
     pub in_stock: bool,
     pub total_stock: i64,
     pub sales_count: i64,
@@ -113,61 +120,6 @@ pub struct ProductCatalogPage {
     pub page: i64,
     pub limit: i64,
     pub total_pages: i64,
-}
-
-pub fn format_decimal_price(minor: i64, decimal_digits: u8) -> String {
-    let digits = decimal_digits.min(4) as u32;
-    if digits == 0 {
-        return minor.max(0).to_string();
-    }
-    let scale = 10_i64.pow(digits);
-    let whole = minor.max(0) / scale;
-    let frac = minor.max(0) % scale;
-    format!("{whole}.{frac:0width$}", width = digits as usize)
-}
-
-pub fn format_price_range(min_minor: i64, max_minor: i64, currency: &CurrencyConfig) -> String {
-    if min_minor == max_minor {
-        format_money(min_minor, currency)
-    } else {
-        format!(
-            "{} - {}",
-            format_money(min_minor, currency),
-            format_money(max_minor, currency)
-        )
-    }
-}
-
-pub(super) fn plain_excerpt_from_values(values_json: &str) -> String {
-    let Ok(val) = serde_json::from_str::<Value>(values_json) else {
-        return String::new();
-    };
-    val.get("excerpt")
-        .or_else(|| val.get("summary"))
-        .and_then(Value::as_str)
-        .unwrap_or("")
-        .trim()
-        .to_owned()
-}
-
-pub(super) fn first_media_from_gallery_or_values(
-    gallery_json: &str,
-    values_json: &str,
-) -> Option<String> {
-    if let Some(id) = serde_json::from_str::<Vec<String>>(gallery_json)
-        .ok()
-        .and_then(|v| v.into_iter().next())
-    {
-        return media_url_for_id(Some(&id));
-    }
-    serde_json::from_str::<Value>(values_json)
-        .ok()
-        .and_then(|v| {
-            v.get("featured_image")
-                .and_then(Value::as_str)
-                .map(str::to_owned)
-        })
-        .and_then(|id| media_url_for_id(Some(&id)))
 }
 
 pub async fn query_public_products_in_conn(
@@ -296,49 +248,13 @@ pub async fn query_public_products_in_conn(
         .iter()
         .filter_map(|r| r.try_get::<i64, _>("id").ok())
         .collect();
-    let mut url_map: HashMap<i64, String> = HashMap::new();
-    for &eid in &ids {
-        if let Ok(Some(path)) =
-            crate::storage::seo::resolve_public_entry_path_in_tx(conn, eid).await
-        {
-            url_map.insert(eid, path);
-        }
-    }
+    let url_map = resolve_product_urls_in_conn(conn, &ids).await;
 
     let mut items = Vec::with_capacity(rows.len());
-    for r in rows {
-        let entry_id: i64 = r.try_get("id")?;
-        let vals_json: String = r.try_get("values_json")?;
-        let gallery_json: String = r.try_get("gallery_json")?;
-        let var_thumb: Option<String> = r.try_get("variant_thumb")?;
-        let thumb = first_media_from_gallery_or_values(&gallery_json, &vals_json)
-            .or_else(|| media_url_for_id(var_thumb.as_deref()));
-        let pmin: i64 = r.try_get("price_min_minor")?;
-        let pmax: i64 = r.try_get("price_max_minor")?;
-        let cmp: Option<i64> = r.try_get("compare_at_min_minor")?;
-        let kind_raw: String = r.try_get("product_kind")?;
-        items.push(ProductSummaryView {
-            entry_id,
-            locale: r.try_get("locale")?,
-            title: r.try_get("title")?,
-            slug: r.try_get("slug")?,
-            url: url_map.get(&entry_id).cloned(),
-            excerpt: plain_excerpt_from_values(&vals_json),
-            product_kind: ProductKind::from_db(&kind_raw).unwrap_or(ProductKind::Simple),
-            currency: settings.currency.clone(),
-            price_min_minor: pmin,
-            price_max_minor: pmax,
-            price_formatted: format_price_range(pmin, pmax, &settings.currency),
-            compare_at_min_minor: cmp,
-            compare_at_formatted: cmp.map(|v| format_money(v, &settings.currency)),
-            in_stock: r.try_get::<i64, _>("in_stock")? != 0,
-            total_stock: r.try_get("total_stock")?,
-            sales_count: r.try_get("sales_count")?,
-            thumbnail_url: thumb,
-            default_variant_id: r.try_get("default_variant_id")?,
-            variant_count: r.try_get("variant_count")?,
-        });
+    for r in &rows {
+        items.push(map_product_summary_row(r, &url_map, &settings.currency)?);
     }
+    enrich_product_summaries_in_conn(conn, &locale, &mut items).await?;
     let total_pages = ((total + limit - 1) / limit).max(1);
     Ok(ProductCatalogPage {
         items,
@@ -463,6 +379,7 @@ pub async fn get_product_view_for_entry_in_conn(
             price_formatted: format_money(p, &currency),
             compare_at_minor: cmp,
             compare_at_formatted: cmp.map(|v| format_money(v, &currency)),
+            discount_percent: compute_discount_percent(p, cmp),
             track_inventory: track,
             in_stock: !track || avail > 0,
             available_qty: if track { avail } else { 999 },
@@ -472,33 +389,7 @@ pub async fn get_product_view_for_entry_in_conn(
         });
     }
 
-    let term_rows = sqlx::query(
-        "SELECT tt.id, tt.kind, tt.name, tt.slug
-           FROM entry_terms ett
-           JOIN taxonomy_terms tt ON tt.id = ett.term_id
-          WHERE ett.entry_id = ? AND tt.kind IN ('product_cat', 'product_tag')
-          ORDER BY tt.name ASC",
-    )
-    .bind(entry_id)
-    .fetch_all(&mut *conn)
-    .await?;
-    let mut categories = Vec::new();
-    let mut tags = Vec::new();
-    for tr in term_rows {
-        let tid: i64 = tr.try_get("id")?;
-        let kind: String = tr.try_get("kind")?;
-        let chip = ProductTermChip {
-            id: tid,
-            name: tr.try_get("name")?,
-            slug: tr.try_get("slug")?,
-            url: crate::storage::permalinks::canonical_term_path_in_tx(conn, tid).await?,
-        };
-        if kind == "product_cat" {
-            categories.push(chip);
-        } else {
-            tags.push(chip);
-        }
-    }
+    let (categories, tags) = load_product_terms_in_conn(conn, entry_id).await?;
 
     let pmin: i64 = r.try_get("price_min_minor")?;
     let pmax: i64 = r.try_get("price_max_minor")?;
@@ -509,7 +400,7 @@ pub async fn get_product_view_for_entry_in_conn(
         .cloned()
         .or_else(|| variants.iter().find_map(|v| v.image_url.clone()));
 
-    Ok(Some(ProductView {
+    let mut pv = ProductView {
         entry_id,
         locale: r.try_get("locale")?,
         title: r.try_get("title")?,
@@ -519,6 +410,9 @@ pub async fn get_product_view_for_entry_in_conn(
         product_kind: ProductKind::from_db(&kind_raw).unwrap_or(ProductKind::Simple),
         price_formatted: format_price_range(pmin, pmax, &currency),
         compare_at_formatted: cmp.map(|v| format_money(v, &currency)),
+        discount_percent: compute_discount_percent(pmin, cmp),
+        rating_avg: None,
+        review_count: 0,
         currency,
         price_min_minor: pmin,
         price_max_minor: pmax,
@@ -531,7 +425,9 @@ pub async fn get_product_view_for_entry_in_conn(
         variants,
         categories,
         tags,
-    }))
+    };
+    enrich_product_view_reviews_in_conn(conn, &mut pv).await?;
+    Ok(Some(pv))
 }
 
 pub async fn get_public_product_view_in_conn(

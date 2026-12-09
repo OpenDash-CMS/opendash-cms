@@ -336,7 +336,7 @@ pub async fn preview_entry_builder_with_cache(
     cache: &page::BlockTemplateCache,
 ) -> ApiResult<RenderedLayout> {
     let actor_role = actor_field_role(actor);
-    let (current, active, mut state, html_policy) = {
+    let (current, active, mut state, html_policy, commerce_enabled) = {
         let mut tx = db.begin().await?;
         let current = entry_builder_snapshot(&mut tx, type_key, id).await?;
         if type_key != "pattern" {
@@ -352,8 +352,17 @@ pub async fn preview_entry_builder_with_cache(
             validate_entry_builder_document(&mut tx, &current, actor_role, document).await?;
         let (_, html_policy) =
             crate::storage::settings::load_runtime_policies_in_conn(&mut *tx).await?;
+        let commerce_enabled = crate::storage::settings::is_commerce_enabled_in_conn(&mut *tx)
+            .await
+            .unwrap_or(false);
         tx.rollback().await?;
-        (current, active, state, html_policy.unwrap_or_default())
+        (
+            current,
+            active,
+            state,
+            html_policy.unwrap_or_default(),
+            commerce_enabled,
+        )
     };
     let query_bridge: std::sync::Arc<dyn crate::template_sec::TemplateQueryExecutor> =
         crate::storage::template_queries::TemplateQueryBridge::new(
@@ -417,6 +426,8 @@ pub async fn preview_entry_builder_with_cache(
             rendered.html,
             &render_budget.richtext_nonces,
         )?;
+        rendered.html =
+            crate::content_render::inject_commerce_css_if_enabled(rendered.html, commerce_enabled);
         rendered.html = crate::content_render::inject_tailwind_runtime_if_needed(rendered.html);
         rendered
     } else {
