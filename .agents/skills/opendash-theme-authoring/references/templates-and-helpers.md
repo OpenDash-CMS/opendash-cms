@@ -60,7 +60,7 @@ Every root template (`index.html`, `page.html`, `single*.html`, `archive*.html`,
 | `od_part(key)` | `{{ od_part("header") }}` | Renders a declared or auto-discovered `template-part/<key>.html` (respecting active Studio Mode 1 overrides). |
 | `od_content()` | `{{ od_content() }}` | Renders sanitized entry body HTML + embedded Builder blocks on single/page routes. |
 | `theme_assets[path]` | `{{ theme_assets["assets/logo.svg"] }}` | Resolves cache-busted public URL for a packaged file under `assets/` (if `theme.json` declares a non-empty `"assets"` array, the path must be listed in `"assets"`). |
-| `od_image(media, ...)` | `{{ od_image(entry.cover_url, alt=entry.title, class="...", picture_class="...", sizes="...", loading="lazy") }}` | Emits responsive `<picture>` / `<img>` with `-thumbnail`/`-medium`/`-large` `srcset` and C-SEC image nonces (`picture_class: "contents"` supported for flex/grid children). |
+| `od_image(media, ...)` | `{{ od_image(entry.cover_url, alt=entry.title, class="...", picture_class="...", sizes="...", loading="lazy") }}` | Emits responsive `<picture>` / `<img>` with `-thumbnail`/`-medium`/`-large` `srcset` and verified image nonces (`picture_class: "contents"` supported for flex/grid children). |
 | `od_icon(name, ...)` | `{{ od_icon("search", class="w-4 h-4") }}` | Renders safe inline SVG icon from built-in icon set or theme `icons/*.svg`. |
 | `__(msgid, domain?, params?)` | `{{ __("Read more", "my-theme") }}` | Translates string via `languages/<domain>-<locale>.mo` with optional `{"count": n}` interpolation. |
 | `_x(msgid, ctx, domain?, params?)` | `{{ _x("Post", "noun", "my-theme") }}` | Context-disambiguated translation. |
