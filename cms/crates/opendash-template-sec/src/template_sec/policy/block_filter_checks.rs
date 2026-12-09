@@ -230,6 +230,35 @@ pub(crate) fn resolve_block_collection_source(
     {
         return Some(UrlSourceKind::TrustedLink);
     }
+    if let Some(qkind) = super::block_query_helpers::parse_verified_block_query_call(expr, scopes, policy) {
+        return match qkind {
+            QueryResultKind::Products => Some(UrlSourceKind::TrustedProduct),
+            QueryResultKind::Entries => Some(UrlSourceKind::TrustedEntry),
+            QueryResultKind::Terms => Some(UrlSourceKind::TrustedTerm),
+            QueryResultKind::EntryPage => None,
+        };
+    }
+    if let Expr::Var(v) = expr {
+        return match scopes.lookup(v.id) {
+            Some(UrlSourceKind::TrustedQueryResult(QueryResultKind::Products)) => {
+                Some(UrlSourceKind::TrustedProduct)
+            }
+            Some(UrlSourceKind::TrustedQueryResult(QueryResultKind::Entries)) => {
+                Some(UrlSourceKind::TrustedEntry)
+            }
+            Some(UrlSourceKind::TrustedQueryResult(QueryResultKind::Terms)) => {
+                Some(UrlSourceKind::TrustedTerm)
+            }
+            _ => None,
+        };
+    }
+    if let Expr::GetAttr(g) = expr
+        && g.name == "items"
+        && let Expr::Var(v) = &g.expr
+        && scopes.lookup(v.id) == Some(&UrlSourceKind::TrustedQueryResult(QueryResultKind::EntryPage))
+    {
+        return Some(UrlSourceKind::TrustedEntry);
+    }
     if let Expr::GetAttr(g) = expr
         && g.name == "children"
         && let Expr::Var(v) = &g.expr

@@ -261,26 +261,7 @@ pub fn theme_draft(
     )
     .map_err(ApiError::bad_request)?;
     let (digest, files) = crate::storage::theme::compute_canonical_file_map_digest(&pkg.files);
-    let blocks = crate::theme::collect_package_blocks(
-        &pkg.files,
-        &pkg.manifest.theme_id,
-        Some(&block_policy),
-    )
-    .map_err(ApiError::bad_request)?;
-    let stored: BTreeMap<_, _> = blocks
-        .into_iter()
-        .map(|(schema, template)| {
-            (
-                schema
-                    .id
-                    .rsplit('/')
-                    .next()
-                    .unwrap_or(&schema.id)
-                    .to_owned(),
-                crate::storage::plugin::StoredBlock { schema, template },
-            )
-        })
-        .collect();
+    let blocks_json = super::serialize_theme_stored_blocks(&pkg, &block_policy)?;
     Ok(PackageDraft {
         kind: "theme".into(),
         package_id: pkg.manifest.theme_id.clone(),
@@ -289,7 +270,7 @@ pub fn theme_draft(
         source_origin: origin.into(),
         manifest_json: pkg.manifest_json.clone(),
         file_digests_json: serde_json::to_string(&files)?,
-        blocks_json: serde_json::to_string(&stored)?,
+        blocks_json,
         content_digest: digest,
     })
 }
@@ -321,6 +302,7 @@ pub fn plugin_files(pkg: &crate::plugin::PluginPackage) -> ApiResult<BTreeMap<St
                 crate::storage::plugin::StoredBlock {
                     schema: schema.clone(),
                     template: template.clone(),
+                    field_set_origins: Default::default(),
                 },
             )
         })
@@ -353,6 +335,7 @@ pub fn plugin_draft(
             .clone(),
     )
     .map_err(|_| ApiError::bad_request("Invalid manifest UTF-8"))?;
+    let blocks_json = super::serialize_plugin_stored_blocks(pkg, files)?;
     Ok(PackageDraft {
         kind: "plugin".into(),
         package_id: pkg.manifest.id.clone(),
@@ -361,25 +344,7 @@ pub fn plugin_draft(
         source_origin: origin.into(),
         manifest_json,
         file_digests_json: serde_json::to_string(&hashes)?,
-        blocks_json: serde_json::to_string(
-            &pkg.blocks
-                .iter()
-                .map(|(schema, template)| {
-                    (
-                        schema
-                            .id
-                            .rsplit('/')
-                            .next()
-                            .unwrap_or(&schema.id)
-                            .to_owned(),
-                        crate::storage::plugin::StoredBlock {
-                            schema: schema.clone(),
-                            template: template.clone(),
-                        },
-                    )
-                })
-                .collect::<BTreeMap<_, _>>(),
-        )?,
+        blocks_json,
         content_digest: digest,
     })
 }

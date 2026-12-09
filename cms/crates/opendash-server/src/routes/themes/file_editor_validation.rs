@@ -48,7 +48,14 @@ fn complete_blocks_from_map(
             }
         }
     }
-    crate::theme::collect_package_blocks_detailed(&subset, owner_id, theme_policy)
+    let extra_sets =
+        crate::theme::parse_theme_manifest_field_sets_from_sim(files, Some(owner_id))?;
+    crate::theme::collect_package_blocks_detailed_with_sets(
+        &subset,
+        owner_id,
+        theme_policy,
+        Some(&extra_sets),
+    )
 }
 
 fn collect_sim_loader_templates(
@@ -347,13 +354,13 @@ pub(crate) fn validate_put_candidate_with_extra_loader(
             let html_path = format!("blocks/{bslug}/render.html");
             match (sim_files.get(&json_path), sim_files.get(&html_path)) {
                 (Some(jb), Some(hb)) => {
-                    let schema: BlockSchema = serde_json::from_slice(jb).map_err(|err| {
-                        ThemeValidationError::from_diag(
-                            "block.json không đúng schema v1.",
-                            diag_from_json_error(&json_path, jb, &err),
-                            V2ZipError::BadRequest("block.json không đúng schema v1."),
-                        )
-                    })?;
+                    let expanded = crate::theme::parse_block_schema_with_sim_field_sets(
+                        &sim_files,
+                        &json_path,
+                        jb,
+                        expected_theme_id,
+                    )?;
+                    let schema = expanded.schema;
                     schema
                         .validate(expected_theme_id)
                         .map_err(|m| diag_err(&json_path, "invalid_block_schema", m))?;
@@ -386,13 +393,13 @@ pub(crate) fn validate_put_candidate_with_extra_loader(
                 }
                 (Some(jb), None) => {
                     synced_block = false;
-                    let schema: BlockSchema = serde_json::from_slice(jb).map_err(|err| {
-                        ThemeValidationError::from_diag(
-                            "block.json không đúng schema v1.",
-                            diag_from_json_error(&json_path, jb, &err),
-                            V2ZipError::BadRequest("block.json không đúng schema v1."),
-                        )
-                    })?;
+                    let expanded = crate::theme::parse_block_schema_with_sim_field_sets(
+                        &sim_files,
+                        &json_path,
+                        jb,
+                        expected_theme_id,
+                    )?;
+                    let schema = expanded.schema;
                     schema
                         .validate(expected_theme_id)
                         .map_err(|m| diag_err(&json_path, "invalid_block_schema", m))?;

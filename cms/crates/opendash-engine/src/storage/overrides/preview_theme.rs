@@ -263,9 +263,17 @@ fn load_preview_blocks_from_dir(
     .with_block_loader_templates(crate::theme::filter_block_loader_templates(
         loader_templates,
     ));
-    let parsed_blocks =
-        crate::theme::collect_package_blocks(&block_files, &manifest.theme_id, Some(&block_policy))
-            .map_err(|_| ())?;
+    let Ok(theme_field_sets) = crate::theme::resolve_theme_field_sets_for_manifest(&manifest)
+    else {
+        return Err(());
+    };
+    let parsed_blocks = crate::theme::collect_package_blocks_with_sets(
+        &block_files,
+        &manifest.theme_id,
+        Some(&block_policy),
+        Some(&theme_field_sets),
+    )
+    .map_err(|_| ())?;
     let mut preview_blocks = BTreeMap::new();
     for (schema, template) in parsed_blocks {
         let schema_json = serde_json::to_string(&schema).map_err(|_| ())?;

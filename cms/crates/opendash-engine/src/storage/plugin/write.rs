@@ -3,6 +3,17 @@ pub(in crate::storage) fn canonical_blocks_json(
     owner_id: &str,
     blocks: &[(BlockSchema, String)],
 ) -> Result<Option<String>, PluginStorageError> {
+    let with_empty_origins: Vec<(BlockSchema, String, BTreeMap<String, String>)> = blocks
+        .iter()
+        .map(|(schema, template)| (schema.clone(), template.clone(), BTreeMap::new()))
+        .collect();
+    canonical_blocks_json_with_origins(owner_id, &with_empty_origins)
+}
+
+pub(in crate::storage) fn canonical_blocks_json_with_origins(
+    owner_id: &str,
+    blocks: &[(BlockSchema, String, BTreeMap<String, String>)],
+) -> Result<Option<String>, PluginStorageError> {
     if blocks.is_empty() {
         return Ok(None);
     }
@@ -12,7 +23,7 @@ pub(in crate::storage) fn canonical_blocks_json(
         ));
     }
     let mut map = BTreeMap::new();
-    for (schema, template) in blocks {
+    for (schema, template, field_set_origins) in blocks {
         schema
             .validate(owner_id)
             .map_err(|e| PluginStorageError::BadRequest(e.into()))?;
@@ -34,6 +45,7 @@ pub(in crate::storage) fn canonical_blocks_json(
                 StoredBlock {
                     schema: schema.clone(),
                     template: template.clone(),
+                    field_set_origins: field_set_origins.clone(),
                 },
             )
             .is_some()
@@ -190,9 +202,9 @@ pub fn verify_plugin_revision_durability(
             if block.schema.id != format!("{}/{slug}", manifest.id) {
                 return Err("Revision plugin blocks.json có slug không khớp.".into());
             }
-            blocks.push((block.schema, block.template));
+            blocks.push((block.schema, block.template, block.field_set_origins));
         }
-        let canonical = canonical_blocks_json(&manifest.id, &blocks)
+        let canonical = canonical_blocks_json_with_origins(&manifest.id, &blocks)
             .map_err(|e| e.to_string())?
             .ok_or("Revision plugin blocks.json trống.")?;
         if raw != canonical {

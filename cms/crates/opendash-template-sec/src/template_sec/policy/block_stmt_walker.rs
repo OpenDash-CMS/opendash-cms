@@ -422,6 +422,21 @@ pub(crate) fn walk_block_ast_stmt(
             reject_style_control_flow_ext(&states, !walk_ctx.forbid_trusted_markup)?;
             validate_expr(&s.target)?;
             check_block_expr_restrictions(&s.expr, &scopes, policy)?;
+            if let (Expr::Var(target), Some(qkind)) = (
+                &s.target,
+                super::block_query_helpers::parse_verified_block_query_call(&s.expr, &scopes, policy),
+            ) {
+                if is_protected_block_binding(target.id, &scopes) {
+                    return Err(
+                        "C-SEC forbids assigning (set) or overriding sensitive block variables.",
+                    );
+                }
+                scopes.insert_top(
+                    target.id.to_owned(),
+                    Some(UrlSourceKind::TrustedQueryResult(qkind)),
+                );
+                return Ok((states, scopes));
+            }
             if block_expr_touches_sensitive(&s.expr, &scopes, policy) {
                 return Err(
                     "C-SEC cấm gán (set) hoặc tạo bí danh cho biến richtext/url/media/repeater.",

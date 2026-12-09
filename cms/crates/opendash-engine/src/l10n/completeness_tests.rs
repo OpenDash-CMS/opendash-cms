@@ -35,6 +35,7 @@ fn projection_preserves_raw_values_tokens_domains_and_pointer_escaping() {
         scope: L10nScope::Theme,
         domain: "example".into(),
         msgid: "Save".into(),
+        allow_core_fallback: false,
     }];
     let vi = project_admin_metadata(&raw, &bindings, &view("vi-vn"));
     assert_eq!(vi.labels["/a~1b/~0label"], "Lưu của theme");
@@ -81,6 +82,7 @@ fn complete_legacy_references_match_but_every_customization_is_literal() {
             domain: "opendash-starter".into(),
             version: "1.2.0".into(),
             schemas: Arc::new(BTreeMap::new()),
+            field_set_origins: Arc::new(BTreeMap::new()),
         },
     );
     for source in fixture["schemas"].as_array().unwrap() {

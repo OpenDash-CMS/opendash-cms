@@ -41,7 +41,7 @@ export function files(dir, accept) {
   }).sort();
 }
 const attrs = new Set(['label', 'title', 'placeholder', 'aria-label', 'alt', 'description', 'help', 'emptyText', 'loadingText', 'confirmText']);
-const meta = new Set([...attrs, 'singular_label', 'help_text', 'instructions', 'button_label', 'confirm_message']);
+const meta = new Set([...attrs, 'singular_label', 'help_text', 'instructions', 'on_label', 'off_label', 'button_label', 'confirm_message']);
 const authored = new Set(['default', 'defaults', 'default_children', 'presets', 'props', 'values', 'data', 'rows', 'entries', 'sample']);
 export function collectCandidates(root) {
   const ts = createRequire(path.join(root, 'cms/admin/package.json'))('typescript');

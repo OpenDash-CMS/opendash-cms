@@ -426,7 +426,7 @@ fn scan_metadata_json(
             for (key, child) in object {
                 if matches!(
                     key.as_str(),
-                    "default" | "default_children" | "presets" | "props" | "values" | "sample"
+                    "default" | "defaults" | "default_children" | "presets" | "props" | "values" | "sample"
                 ) {
                     continue;
                 }
@@ -439,6 +439,8 @@ fn scan_metadata_json(
                         | "help_text"
                         | "instructions"
                         | "placeholder"
+                        | "on_label"
+                        | "off_label"
                         | "button_label"
                         | "confirm_message"
                 ) {

@@ -228,3 +228,71 @@ fn v3_allows_up_to_256_theme_blocks_and_64_char_slugs_while_capping_plugins_at_3
     );
     assert!(validate_theme_files(theme_256).is_err());
 }
+
+#[test]
+fn v3_expands_theme_block_field_sets_detects_cycles_and_records_origins() {
+    let mut files = BTreeMap::from([
+        (
+            "theme.json".into(),
+            br#"{
+                "manifest_version": 1,
+                "theme_id": "sample-theme",
+                "name": "Sample",
+                "version": "1.0.0",
+                "block_field_sets": {
+                    "drop_query": {
+                        "title": "Drop Query",
+                        "fields": [
+                            { "use_field_set": "core/product_query", "flatten": true, "omit": ["offset"] },
+                            { "type": "boolean", "key": "show_badge", "label": "Show Badge", "default": true }
+                        ]
+                    }
+                }
+            }"#.to_vec(),
+        ),
+        (
+            "blocks/banner/block.json".into(),
+            br#"{
+                "schema_version": 1,
+                "id": "sample-theme/banner",
+                "title": "Drop Banner",
+                "category": "marketing",
+                "render": "render.html",
+                "fields": [
+                    { "use_field_set": "sample-theme/drop_query", "key": "query" },
+                    { "use_field_set": "core/box_spacing", "flatten": true, "label": "Spacing" }
+                ]
+            }"#.to_vec(),
+        ),
+        ("blocks/banner/render.html".into(), b"<section><p>{{ query.limit }}</p></section>".to_vec()),
+    ]);
+    let pkg = validate_theme_files(files.clone()).expect("theme with block_field_sets must validate");
+    let sets = crate::theme::resolve_theme_field_sets_for_manifest(&pkg.manifest).unwrap();
+    let origins = crate::theme::collect_package_blocks_with_origins(
+        &pkg.files,
+        &pkg.manifest.theme_id,
+        None,
+        Some(&sets),
+        crate::theme::PackageBlockOptions::for_theme(),
+    )
+    .unwrap();
+    assert_eq!(origins.len(), 1);
+    assert_eq!(origins[0].field_set_origins.get("query.limit").map(String::as_str), Some("core/product_query"));
+    assert_eq!(origins[0].field_set_origins.get("padding").map(String::as_str), Some("core/box_spacing"));
+    assert!(!origins[0].field_set_origins.contains_key("query.show_badge"));
+
+    files.insert(
+        "theme.json".into(),
+        br#"{
+            "manifest_version": 1,
+            "theme_id": "sample-theme",
+            "name": "Sample",
+            "version": "1.0.0",
+            "block_field_sets": {
+                "a": { "title": "A", "fields": [{ "use_field_set": "sample-theme/b", "flatten": true }] },
+                "b": { "title": "B", "fields": [{ "use_field_set": "sample-theme/a", "flatten": true }] }
+            }
+        }"#.to_vec(),
+    );
+    assert!(validate_theme_files(files).is_err());
+}

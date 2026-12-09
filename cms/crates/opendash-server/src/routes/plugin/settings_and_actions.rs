@@ -537,6 +537,7 @@ pub async fn plugin_ui_schema(
                 scope: crate::l10n::L10nScope::Core,
                 domain: "opendash".into(),
                 msgid: msgid.into(),
+                allow_core_fallback: false,
             });
         }
     }

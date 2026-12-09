@@ -12,6 +12,7 @@ pub struct PackageSource {
     pub domain: String,
     pub version: String,
     pub schemas: std::sync::Arc<BTreeMap<String, Value>>,
+    pub field_set_origins: std::sync::Arc<BTreeMap<String, BTreeMap<String, String>>>,
 }
 pub type PackageSources = BTreeMap<(String, String), PackageSource>;
 
@@ -75,7 +76,7 @@ pub fn metadata_sources(
         }
     }
     let mut out = Vec::new();
-    walk(raw, "", inherited, packages, &mut out, 0);
+    walk(raw, "", inherited, None, "", packages, &mut out, 0);
     for binding in &mut out {
         if let Some(msgid) = legacy_labels.get(&binding.pointer) {
             binding.msgid = msgid.clone();
@@ -87,6 +88,7 @@ pub fn metadata_sources(
             scope: L10nScope::Core,
             domain: "opendash".to_owned(),
             msgid,
+            allow_core_fallback: false,
         });
     }
     if let Some(msgid) = super::metadata_references::core_taxonomy_label(raw) {
@@ -95,15 +97,19 @@ pub fn metadata_sources(
             scope: L10nScope::Core,
             domain: "opendash".to_owned(),
             msgid,
+            allow_core_fallback: false,
         });
     }
     out
 }
 
+#[allow(clippy::too_many_arguments)]
 fn walk(
     value: &Value,
     path: &str,
     inherited: Option<(String, String)>,
+    block_id: Option<&str>,
+    field_path: &str,
     packages: &PackageSources,
     out: &mut Vec<MetadataBinding>,
     depth: usize,
@@ -118,6 +124,8 @@ fn walk(
                     item,
                     &format!("{path}/{i}"),
                     inherited.clone(),
+                    block_id,
+                    field_path,
                     packages,
                     out,
                     depth + 1,
@@ -129,6 +137,25 @@ fn walk(
             if identity.as_ref().is_some_and(|(kind, _)| kind == "user") {
                 return;
             }
+            let current_block_id = if object.contains_key("schema_version") && object.contains_key("fields") {
+                object.get("id").and_then(Value::as_str).or(block_id)
+            } else {
+                block_id
+            };
+            let next_field_path = if current_block_id.is_some()
+                && object.get("type").and_then(Value::as_str).is_some()
+            {
+                object.get("key").and_then(Value::as_str).map(|k| {
+                    if field_path.is_empty() {
+                        k.to_owned()
+                    } else {
+                        format!("{field_path}.{k}")
+                    }
+                })
+            } else {
+                None
+            };
+            let cur_field_path = next_field_path.as_deref().unwrap_or(field_path);
             let source = identity.as_ref().and_then(|(kind, id)| {
                 if kind == "core" {
                     Some((L10nScope::Core, "opendash".to_owned()))
@@ -143,6 +170,7 @@ fn walk(
                     key.as_str(),
                     "display_i18n"
                         | "default"
+                        | "defaults"
                         | "default_children"
                         | "presets"
                         | "values"
@@ -166,6 +194,8 @@ fn walk(
                         | "help_text"
                         | "instructions"
                         | "placeholder"
+                        | "on_label"
+                        | "off_label"
                         | "button_label"
                         | "confirm_message"
                 ) {
@@ -177,16 +207,38 @@ fn walk(
                         }) || path.contains("/definition")
                             || path.contains("/schema");
                         if *scope != L10nScope::Core || generated {
+                            let allow_core_fallback = *scope != L10nScope::Core
+                                && !cur_field_path.is_empty()
+                                && opendash_core::block_schema::is_core_field_set_msgid(text)
+                                && identity.as_ref().is_some_and(|(kind, id)| {
+                                    current_block_id.is_some_and(|bid| {
+                                        packages
+                                            .get(&(kind.clone(), id.clone()))
+                                            .and_then(|p| p.field_set_origins.get(bid))
+                                            .and_then(|origins| origins.get(cur_field_path))
+                                            .is_some_and(|origin| origin.starts_with("core/"))
+                                    })
+                                });
                             out.push(MetadataBinding {
                                 pointer,
                                 scope: *scope,
                                 domain: domain.clone(),
                                 msgid: text.to_owned(),
+                                allow_core_fallback,
                             });
                         }
                     }
                 } else if child.is_array() || child.is_object() {
-                    walk(child, &pointer, identity.clone(), packages, out, depth + 1);
+                    walk(
+                        child,
+                        &pointer,
+                        identity.clone(),
+                        current_block_id,
+                        cur_field_path,
+                        packages,
+                        out,
+                        depth + 1,
+                    );
                 }
             }
         }
@@ -241,15 +293,28 @@ pub async fn load_package_sources(
             }
             let stored = serde_json::from_str::<BTreeMap<String, Value>>(&package.blocks_json)
                 .unwrap_or_default();
-            let schemas = stored
-                .into_values()
-                .filter_map(|block| {
-                    let schema: opendash_core::block_schema::BlockSchema =
-                        serde_json::from_value(block.get("schema")?.clone()).ok()?;
-                    let id = schema.id.clone();
-                    serde_json::to_value(schema).ok().map(|schema| (id, schema))
-                })
-                .collect();
+            let mut schemas = BTreeMap::new();
+            let mut field_set_origins = BTreeMap::new();
+            for block in stored.into_values() {
+                let raw_schema = block.get("schema").cloned().unwrap_or_else(|| block.clone());
+                let Ok(schema) =
+                    serde_json::from_value::<opendash_core::block_schema::BlockSchema>(raw_schema)
+                else {
+                    continue;
+                };
+                let id = schema.id.clone();
+                let Ok(schema_val) = serde_json::to_value(schema) else {
+                    continue;
+                };
+                schemas.insert(id.clone(), schema_val);
+                if let Some(origins_val) = block.get("field_set_origins")
+                    && let Ok(origins) =
+                        serde_json::from_value::<BTreeMap<String, String>>(origins_val.clone())
+                    && !origins.is_empty()
+                {
+                    field_set_origins.insert(id, origins);
+                }
+            }
             packages.insert(
                 (kind.to_owned(), package.package_id),
                 PackageSource {
@@ -257,6 +322,7 @@ pub async fn load_package_sources(
                     domain,
                     version: package.display_version,
                     schemas: Arc::new(schemas),
+                    field_set_origins: Arc::new(field_set_origins),
                 },
             );
         }

@@ -10,6 +10,9 @@ use std::{
 struct StoredBlock {
     schema: opendash_core::block_schema::BlockSchema,
     template: String,
+    #[serde(default)]
+    #[allow(dead_code)]
+    field_set_origins: std::collections::BTreeMap<String, String>,
 }
 
 pub(crate) fn expand_local_metadata(

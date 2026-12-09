@@ -68,16 +68,29 @@ fn prepare_sync_from_pkg(
     .with_block_loader_templates(crate::theme::filter_block_loader_templates(
         &pkg.loader_templates,
     ));
-    let blocks = crate::theme::collect_package_blocks(
+    let theme_field_sets = crate::theme::resolve_theme_field_sets_for_manifest(&pkg.manifest)
+        .map_err(|e| ApiError::unprocessable(e.summary))?;
+    let parsed_blocks = crate::theme::collect_package_blocks_with_origins(
         &block_files,
         &pkg.manifest.theme_id,
         Some(&block_policy),
+        Some(&theme_field_sets),
+        crate::theme::PackageBlockOptions::for_theme(),
     )
     .map_err(ApiError::unprocessable)?;
-    let block_schemas: BTreeMap<String, _> = blocks
-        .iter()
-        .map(|(schema, _)| (schema.id.clone(), schema.clone()))
-        .collect();
+    let mut block_schemas: BTreeMap<String, crate::storage::plugin::StoredBlock> = BTreeMap::new();
+    let mut blocks = Vec::with_capacity(parsed_blocks.len());
+    for b in parsed_blocks {
+        blocks.push((b.schema.clone(), b.template.clone()));
+        block_schemas.insert(
+            b.schema.id.clone(),
+            crate::storage::plugin::StoredBlock {
+                schema: b.schema,
+                template: b.template,
+                field_set_origins: b.field_set_origins,
+            },
+        );
+    }
     let extension_manifest: serde_json::Value =
         serde_json::from_str(&pkg.manifest_json).unwrap_or_default();
     let extension_decls: Option<opendash_core::admin_extensions::AdminExtensions> =

@@ -13,6 +13,8 @@ pub(in crate::storage) const COMPLETE_MARKER: &str = ".complete";
 pub(in crate::storage) struct StoredBlock {
     pub(in crate::storage) schema: BlockSchema,
     pub(in crate::storage) template: String,
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub(in crate::storage) field_set_origins: std::collections::BTreeMap<String, String>,
 }
 
 #[derive(Debug, Clone)]

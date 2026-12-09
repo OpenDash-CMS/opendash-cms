@@ -75,6 +75,9 @@ pub(super) fn check_block_call_restrictions(
     ) {
         return validate_l10n_call(call);
     }
+    if super::block_query_helpers::validate_block_query_call(call, scopes, policy)?.is_some() {
+        return Ok(());
+    }
     check_block_expr_restrictions(&call.expr, scopes, policy)?;
     for arg in &call.args {
         check_block_call_arg_restrictions(arg, scopes, policy)?;
