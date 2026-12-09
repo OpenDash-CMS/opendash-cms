@@ -8,7 +8,7 @@ fn scroll_behavior_allowed_everywhere_while_ie_behavior_still_blocked() {
     validate_safe_css_for_path(css_ok, Some("assets/main.css")).unwrap();
     validate_safe_scoped_block_css(&format!("[data-od-node-scope=\"a\"]{{{css_ok}}}"), false)
         .unwrap();
-    validate_template_csec(
+    validate_template_untrusted(
         "scroll_ok",
         &format!("<style>{css_ok}</style><div>ok</div>"),
     )
@@ -39,12 +39,12 @@ fn scroll_behavior_allowed_everywhere_while_ie_behavior_still_blocked() {
 
 #[test]
 fn empty_css_url_allowed_in_inline_style_for_null_cover_url() {
-    let compiled = validate_and_compile_csec_composition_with_loader(
+    let compiled = validate_and_compile_template_composition_with_loader(
         "single.html",
         r#"<div style="background-image: url('{{ entry.cover_url | default('') }}'); scroll-behavior: smooth;">{{ entry.title }}{{ od_content() }}</div>"#,
         &BTreeMap::new(),
         &BTreeMap::new(),
-        CsecContentKind::Entry,
+        TemplateContentKind::Entry,
         &ThemeUrlPolicy::default(),
         false,
     )
@@ -73,11 +73,11 @@ fn empty_css_url_allowed_in_inline_style_for_null_cover_url() {
         }))
         .unwrap();
     let blk_tpl = r#"<section style="background-image: url('{{ hero.url | default('') }}')"><h2>{{ title }}</h2></section>"#;
-    validate_block_template_csec("demo/cover-style", blk_tpl, &schema).unwrap();
+    validate_block_template_untrusted("demo/cover-style", blk_tpl, &schema).unwrap();
     let fmt_cfg = RenderFormattingConfig::default();
     let props = BTreeMap::from([("title".to_owned(), serde_json::json!("Hi"))]);
     let mut budget = RenderBudget::new();
-    let out = render_block_csec_with_inputs(
+    let out = render_block_template_with_inputs(
         "demo/cover-style",
         blk_tpl,
         BlockRenderInputs {
@@ -123,12 +123,12 @@ fn minijinja_loader_templates_partials_layouts_macros_and_od_part_work_end_to_en
     )]);
     let root = r#"{% extends "layouts/base.html" %}{% from "macros/ui.html" import badge %}{% block content %}{% set card_title = "Road" %}{% include "partials/card.html" %}{{ od_content() }}{% endblock %}"#;
 
-    let comp = validate_and_compile_csec_composition_with_loader(
+    let comp = validate_and_compile_template_composition_with_loader(
         "page.html",
         root,
         &parts,
         &loader,
-        CsecContentKind::Entry,
+        TemplateContentKind::Entry,
         &ThemeUrlPolicy::default(),
         false,
     )
@@ -141,25 +141,29 @@ fn minijinja_loader_templates_partials_layouts_macros_and_od_part_work_end_to_en
     assert!(out.contains("<p>MainBody</p>"), "{out}");
 
     assert!(
-        validate_and_compile_csec_composition_with_loader(
+        validate_and_compile_template_composition_with_loader(
             "page.html",
             r#"{% extends "layouts/missing.html" %}{% block content %}{% endblock %}"#,
             &parts,
             &loader,
-            CsecContentKind::Entry,
+            TemplateContentKind::Entry,
             &ThemeUrlPolicy::default(),
             false,
         )
         .is_err()
     );
 
-    let keys =
-        preview_csec_part_keys_with_loader("page.html", root, &loader, &ThemeUrlPolicy::default())
-            .unwrap();
+    let keys = preview_template_part_keys_with_loader(
+        "page.html",
+        root,
+        &loader,
+        &ThemeUrlPolicy::default(),
+    )
+    .unwrap();
     assert_eq!(keys, vec!["header".to_owned()]);
 
     let mut budget = PreviewCompositionBudget::new();
-    let preview = render_preview_csec_fragment_with_loader_and_config(
+    let preview = render_preview_template_fragment_with_loader_and_config(
         "page.html",
         root,
         Value::UNDEFINED,
@@ -218,13 +222,13 @@ fn block_anti_editor_xss_and_safe_utilities_enforced() {
         "<div onclick=\"{{ title }}\">x</div>",
     ] {
         assert!(
-            validate_block_template_csec("demo/xss", bad, &schema).is_err(),
+            validate_block_template_untrusted("demo/xss", bad, &schema).is_err(),
             "expected block XSS rejection for: {bad}"
         );
     }
 
     let no_policy_tpl = r#"{% macro pill(txt) %}<span>{{ txt }}</span>{% endmacro %}{{ pill(title | split(',') | first) }}<div data-json="{{ title | tojson_attr }}">{{ theme_options.brand_name }}</div>"#;
-    assert!(validate_block_template_csec("demo/xss", no_policy_tpl, &schema).is_err());
+    assert!(validate_block_template_untrusted("demo/xss", no_policy_tpl, &schema).is_err());
 
     let mut brand_spec = opendash_core::field_schema::FieldSpec::new(
         opendash_core::field_schema::FieldType::Text,
@@ -234,7 +238,7 @@ fn block_anti_editor_xss_and_safe_utilities_enforced() {
     brand_spec.public = true;
     let brand_policy =
         ThemeUrlPolicy::from_option_specs(&[brand_spec], std::collections::BTreeSet::new());
-    validate_block_template_csec_with_policy(
+    validate_block_template_untrusted_with_policy(
         "demo/xss",
         no_policy_tpl,
         &schema,
@@ -250,7 +254,7 @@ fn block_anti_editor_xss_and_safe_utilities_enforced() {
     )]);
     let merged_opts = BTreeMap::from([("brand_name".to_owned(), serde_json::json!("HondaClub"))]);
     let mut budget = RenderBudget::new();
-    let out = render_block_csec_with_inputs(
+    let out = render_block_template_with_inputs(
         "demo/xss",
         ok_tpl,
         BlockRenderInputs {
@@ -325,7 +329,7 @@ fn spec_b_s04_block_policy_digest_filters_default_and_opaque_scalar_boundaries()
         r#"<div style="background-image:url('{{ entry.cover_url | default('', true) }}')">{{ entry.fields.unregistered_spec }}</div>"#,
         r#"{{ od_image(entry.fields.gallery | first, "100vw", "w-full") }}"#,
     ] {
-        validate_block_template_csec_with_policy(
+        validate_block_template_untrusted_with_policy(
             "demo/bike-card",
             ok,
             &loop_schema,
@@ -351,7 +355,7 @@ fn spec_b_s04_block_policy_digest_filters_default_and_opaque_scalar_boundaries()
         r#"{{ od_image(entry.fields.unregistered_spec, "100vw", "w-full") }}"#,
     ] {
         assert!(
-            validate_block_template_csec_with_policy(
+            validate_block_template_untrusted_with_policy(
                 "demo/bike-card",
                 bad,
                 &loop_schema,

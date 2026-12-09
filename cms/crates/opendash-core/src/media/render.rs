@@ -1,4 +1,4 @@
-//! Pure validation and responsive `<picture>` rendering helpers for C-SEC and builders.
+//! Pure validation and responsive `<picture>` rendering helpers for templates and builders.
 
 use super::parse_variant_spec_ext;
 

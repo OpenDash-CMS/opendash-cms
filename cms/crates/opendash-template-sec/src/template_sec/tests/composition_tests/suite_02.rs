@@ -3,12 +3,12 @@ use super::*;
 #[test]
 fn content_slot_rules_for_entry_index_and_non_entry() {
     let empty = parts(&[]);
-    assert!(compile("<main></main>", &empty, CsecContentKind::Entry).is_err());
+    assert!(compile("<main></main>", &empty, TemplateContentKind::Entry).is_err());
     assert!(
         compile(
             "<main>{{ od_content() }}</main>",
             &empty,
-            CsecContentKind::Entry
+            TemplateContentKind::Entry
         )
         .is_ok()
     );
@@ -16,16 +16,16 @@ fn content_slot_rules_for_entry_index_and_non_entry() {
         compile(
             "<main>{{ od_content() }}{{ od_content() }}</main>",
             &empty,
-            CsecContentKind::Entry
+            TemplateContentKind::Entry
         )
         .is_err()
     );
-    assert!(compile("<main></main>", &empty, CsecContentKind::Index).is_ok());
+    assert!(compile("<main></main>", &empty, TemplateContentKind::Index).is_ok());
     assert!(
         compile(
             "<main>{{ od_content() }}</main>",
             &empty,
-            CsecContentKind::Index
+            TemplateContentKind::Index
         )
         .is_ok()
     );
@@ -33,16 +33,16 @@ fn content_slot_rules_for_entry_index_and_non_entry() {
         compile(
             "<main>{{ od_content() }}{{ od_content() }}</main>",
             &empty,
-            CsecContentKind::Index
+            TemplateContentKind::Index
         )
         .is_err()
     );
-    assert!(compile("<main></main>", &empty, CsecContentKind::NonEntry).is_ok());
+    assert!(compile("<main></main>", &empty, TemplateContentKind::NonEntry).is_ok());
     assert!(
         compile(
             "<main>{{ od_content() }}</main>",
             &empty,
-            CsecContentKind::NonEntry
+            TemplateContentKind::NonEntry
         )
         .is_err()
     );
@@ -50,7 +50,7 @@ fn content_slot_rules_for_entry_index_and_non_entry() {
         compile(
             "<div>{{ od_part('header') }}</div>",
             &parts(&[("header", "<b>{{ od_content() }}</b>")]),
-            CsecContentKind::Entry
+            TemplateContentKind::Entry
         )
         .is_err()
     );
@@ -63,12 +63,12 @@ fn rejects_cycles_and_unreferenced_cycles() {
         compile(
             "<main>{{ od_part('a') }}</main>",
             &self_ref,
-            CsecContentKind::NonEntry
+            TemplateContentKind::NonEntry
         )
         .is_err()
     );
     let indirect = parts(&[("a", "{{ od_part('b') }}"), ("b", "{{ od_part('a') }}")]);
-    assert!(compile("<main></main>", &indirect, CsecContentKind::NonEntry).is_err());
+    assert!(compile("<main></main>", &indirect, TemplateContentKind::NonEntry).is_err());
 }
 
 #[test]
@@ -77,7 +77,7 @@ fn rejects_missing_part_and_excess_depth() {
         compile(
             "<main>{{ od_part('missing') }}</main>",
             &parts(&[]),
-            CsecContentKind::NonEntry
+            TemplateContentKind::NonEntry
         )
         .is_err()
     );
@@ -95,7 +95,7 @@ fn rejects_missing_part_and_excess_depth() {
         compile(
             "<main>{{ od_part('a') }}</main>",
             &valid,
-            CsecContentKind::NonEntry
+            TemplateContentKind::NonEntry
         )
         .is_ok()
     );
@@ -114,7 +114,7 @@ fn rejects_missing_part_and_excess_depth() {
         compile(
             "<main>{{ od_part('a') }}</main>",
             &too_deep,
-            CsecContentKind::NonEntry
+            TemplateContentKind::NonEntry
         )
         .is_err()
     );
@@ -128,7 +128,7 @@ fn rejects_more_than_32_expansions_even_with_shared_subgraphs() {
         compile(
             &format!("<main>{repeat}</main>"),
             &nodes,
-            CsecContentKind::NonEntry
+            TemplateContentKind::NonEntry
         )
         .is_err()
     );
@@ -136,7 +136,7 @@ fn rejects_more_than_32_expansions_even_with_shared_subgraphs() {
         compile(
             &format!("<main>{}</main>", "{{ od_part('leaf') }}".repeat(128)),
             &nodes,
-            CsecContentKind::NonEntry
+            TemplateContentKind::NonEntry
         )
         .is_ok()
     );
@@ -148,7 +148,7 @@ fn rejects_more_than_32_expansions_even_with_shared_subgraphs() {
         compile(
             &format!("<main>{}</main>", "{{ od_part('a') }}".repeat(43)),
             &repeated,
-            CsecContentKind::NonEntry
+            TemplateContentKind::NonEntry
         )
         .is_err()
     );
@@ -164,7 +164,7 @@ fn rejects_composition_in_loop_and_set_block() {
     ];
     for source in bad {
         assert!(
-            compile(source, &nodes, CsecContentKind::Index).is_err(),
+            compile(source, &nodes, TemplateContentKind::Index).is_err(),
             "accepted unsafe {source:?}"
         );
     }
@@ -174,7 +174,7 @@ fn rejects_composition_in_loop_and_set_block() {
         "<style>.x{color:{{ od_content() }}}</style>",
     ] {
         assert!(
-            validate_template_csec("u", untrusted_bad).is_err(),
+            validate_template_untrusted("u", untrusted_bad).is_err(),
             "untrusted must reject {untrusted_bad:?}"
         );
     }
@@ -186,10 +186,10 @@ fn trusted_theme_allows_flexible_conditionals_while_untrusted_blocks_split_conte
     for source in [
         "{% if cond %}<div data-state=\"open\">{% else %}<div data-state=\"closed\">{% endif %}{{ od_part('header') }}{{ od_content() }}</div>",
     ] {
-        assert!(compile(source, &nodes, CsecContentKind::Entry).is_ok());
+        assert!(compile(source, &nodes, TemplateContentKind::Entry).is_ok());
     }
     assert!(
-        validate_template_csec(
+        validate_template_untrusted(
             "u",
             "{% if cond %}<div id=\"{% else %}\">{% endif %}{{ content }}\">"
         )
@@ -206,7 +206,7 @@ fn trusted_part_preserves_conditional_markup() {
     let tpl = compile(
         "<main>{{ od_part('header') }}{{ od_content() }}</main>",
         &nodes,
-        CsecContentKind::Entry,
+        TemplateContentKind::Entry,
     )
     .unwrap();
     let out = tpl
@@ -219,7 +219,7 @@ fn trusted_part_preserves_conditional_markup() {
 fn allows_safe_conditional_body_markup_and_repeated_closed_tags() {
     let nodes = parts(&[("header", "<h1>{{ title }}</h1>")]);
     let source = "<main>{% if cond %}<section>Yes</section>{% else %}<aside>No</aside>{% endif %}{% for n in [1,2] %}<span>{{ n }}</span>{% endfor %}{{ od_part('header') }}{{ od_content() }}</main>";
-    let template = compile(source, &nodes, CsecContentKind::Entry).unwrap();
+    let template = compile(source, &nodes, TemplateContentKind::Entry).unwrap();
     let form = "<form method=\"post\" action=\"/contact\"><input name=\"email\"></form>";
     let yes = template
         .render(
@@ -253,14 +253,14 @@ fn rejects_nonliteral_nested_or_unsafe_jinja_calls() {
         "{% set x = od_part('header') %}{{ x }}",
     ] {
         assert!(
-            compile(source, &nodes, CsecContentKind::Index).is_err(),
+            compile(source, &nodes, TemplateContentKind::Index).is_err(),
             "accepted unsafe {source:?}"
         );
     }
     let bad_filter = compile(
         "{{ '<script>alert(1)</script>' | upper | bad_filter_name }}",
         &nodes,
-        CsecContentKind::Index,
+        TemplateContentKind::Index,
     );
     assert!(bad_filter.is_err() || bad_filter.unwrap().render(Value::UNDEFINED, None).is_err());
 }
@@ -271,14 +271,16 @@ fn expanded_parts_share_parent_context_and_fuel() {
     let tpl = compile(
         "<main>{% set title = 'ok' %}{{ od_part('header') }}</main>",
         &nodes,
-        CsecContentKind::NonEntry,
+        TemplateContentKind::NonEntry,
     )
     .unwrap();
     assert_eq!(
         tpl.render(Value::UNDEFINED, None).unwrap(),
         "<main><h1>OK</h1></main>"
     );
-    assert!(validate_template_csec("malicious_part", "<base href=\"https://evil.test\">").is_err());
+    assert!(
+        validate_template_untrusted("malicious_part", "<base href=\"https://evil.test\">").is_err()
+    );
 }
 
 #[test]
@@ -287,7 +289,7 @@ fn nonce_injection_allows_sanitized_contact_form_but_not_theme_form() {
     let tpl = compile(
         "<main><article>{{ od_content() }}</article></main>",
         &empty,
-        CsecContentKind::Entry,
+        TemplateContentKind::Entry,
     )
     .unwrap();
     let form = "<form method=\"post\" action=\"/contact\"><input name=\"email\"></form>";
@@ -299,11 +301,11 @@ fn nonce_injection_allows_sanitized_contact_form_but_not_theme_form() {
         compile(
             "<main><form>{{ od_content() }}</form></main>",
             &empty,
-            CsecContentKind::Entry
+            TemplateContentKind::Entry
         )
         .is_ok()
     );
-    assert!(validate_template_csec("untrusted_form", "<main><form>x</form></main>").is_err());
+    assert!(validate_template_untrusted("untrusted_form", "<main><form>x</form></main>").is_err());
 }
 
 #[test]
@@ -312,7 +314,7 @@ fn output_and_input_limits_include_injected_content_and_parts() {
     let tpl = compile(
         "<main>{{ od_content() }}</main>",
         &empty,
-        CsecContentKind::Entry,
+        TemplateContentKind::Entry,
     )
     .unwrap();
     assert!(
@@ -320,14 +322,14 @@ fn output_and_input_limits_include_injected_content_and_parts() {
             .is_err()
     );
     let huge = parts(&[("header", &"x".repeat(MAX_RENDERED_HTML_BYTES + 1))]);
-    assert!(compile("<main></main>", &huge, CsecContentKind::NonEntry).is_err());
+    assert!(compile("<main></main>", &huge, TemplateContentKind::NonEntry).is_err());
     let long = "x".repeat(MAX_RENDERED_HTML_BYTES / 2 + 1024);
     let nodes = parts(&[("large", &long)]);
     assert!(
         compile(
             "<main>{{ od_part('large') }}{{ od_part('large') }}</main>",
             &nodes,
-            CsecContentKind::NonEntry
+            TemplateContentKind::NonEntry
         )
         .is_err()
     );
@@ -338,7 +340,7 @@ fn independent_unused_parts_do_not_consume_render_output_budget() {
     let sources = (0..5)
         .map(|n| (format!("unused-{n}"), "x".repeat(115_000)))
         .collect();
-    let template = compile("<main>safe</main>", &sources, CsecContentKind::NonEntry).unwrap();
+    let template = compile("<main>safe</main>", &sources, TemplateContentKind::NonEntry).unwrap();
     assert_eq!(
         template.render(Value::UNDEFINED, None).unwrap(),
         "<main>safe</main>"
@@ -361,12 +363,12 @@ fn preview_theme_children_share_lexical_parent_and_conditional_execution() {
                 {% if false %}{{ od_part('unused') }}{% endif %}\
                 {{ od_part('heading') }}";
     assert_eq!(
-        preview_csec_part_keys("root", root).unwrap(),
+        preview_template_part_keys("root", root).unwrap(),
         ["heading", "heading", "unused", "heading"]
     );
     let mut budget = PreviewCompositionBudget::new();
     budget.expansions = 7;
-    let html = render_preview_csec_fragment(
+    let html = render_preview_template_fragment(
         "root",
         root,
         Value::UNDEFINED,
@@ -395,17 +397,30 @@ fn preview_fuel_is_debited_across_independent_theme_segments() {
     // while remaining valid in a fresh budget.
     let context = minijinja::context!(items => vec![1_u32; 140_000]);
     let mut budget = PreviewCompositionBudget::new();
-    let first =
-        render_preview_csec_fragment("first", root, context.clone(), &empty, &empty, &mut budget)
-            .unwrap();
+    let first = render_preview_template_fragment(
+        "first",
+        root,
+        context.clone(),
+        &empty,
+        &empty,
+        &mut budget,
+    )
+    .unwrap();
     assert_eq!(first.len(), 140_000);
     assert!(budget.fuel_remaining < TEMPLATE_FUEL_LIMIT / 2);
     assert!(
-        render_preview_csec_fragment("second", root, context.clone(), &empty, &empty, &mut budget,)
-            .is_err()
+        render_preview_template_fragment(
+            "second",
+            root,
+            context.clone(),
+            &empty,
+            &empty,
+            &mut budget,
+        )
+        .is_err()
     );
     assert!(
-        render_preview_csec_fragment(
+        render_preview_template_fragment(
             "second",
             root,
             context,
@@ -417,7 +432,7 @@ fn preview_fuel_is_debited_across_independent_theme_segments() {
     );
     budget.fuel_remaining = 0;
     assert!(
-        render_preview_csec_fragment(
+        render_preview_template_fragment(
             "exhausted",
             "safe",
             Value::UNDEFINED,

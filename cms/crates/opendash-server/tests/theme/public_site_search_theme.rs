@@ -146,7 +146,7 @@ fn csp_header(headers: &header::HeaderMap) -> &str {
 }
 
 #[tokio::test]
-async fn starter_search_template_header_option_and_csec_theme_validation() {
+async fn starter_search_template_header_option_and_theme_validation() {
     let srv = spawn_server().await;
     let client = Client::new();
     let (cookie, csrf) = setup_and_login(&client, &srv.origin).await;

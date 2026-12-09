@@ -1,4 +1,4 @@
-//! Trust-aware CSS, IE `behavior:`, `@import`, and empty `url('')` helpers for C-SEC.
+//! Trust-aware CSS, IE `behavior:`, `@import`, and empty `url('')` helpers for strict untrusted templates.
 
 /// Returns true only when `lower` contains an actual IE CSS `behavior:` property,
 /// NOT legitimate standard properties like `scroll-behavior:`, `overscroll-behavior:`,

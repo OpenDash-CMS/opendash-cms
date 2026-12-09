@@ -99,7 +99,7 @@ fn extra_classes_for(node: &BlockNode) -> Vec<String> {
     classes
 }
 
-fn render_csec_node(
+fn render_declarative_node(
     env: &mut RenderEnv<'_>,
     node: &BlockNode,
     def: &RegisteredBlockDef,
@@ -148,7 +148,7 @@ fn render_csec_node(
                     ..Default::default()
                 });
             let menus_opt = (!env.state.menus.is_empty()).then_some(&env.state.menus);
-            crate::template_sec::render_block_csec_compiled(
+            crate::template_sec::render_block_template_compiled(
                 &compiled.block_id,
                 &compiled.base_env,
                 crate::template_sec::BlockRenderInputs {
@@ -180,7 +180,7 @@ fn render_csec_node(
             if !env.is_preview && def.schema.schema.has_active_contact_form(&defaulted) {
                 env.has_active_contact_form = true;
             }
-            super::blocks_layout_surface::mark_csec_reveal_js(
+            super::blocks_layout_surface::mark_declarative_reveal_js(
                 &node.block_id,
                 &defaulted,
                 env.is_preview,
@@ -340,7 +340,7 @@ fn render_node(
                 }
             }
         } else {
-            match render_csec_node(
+            match render_declarative_node(
                 env,
                 node,
                 &def,
@@ -484,7 +484,7 @@ fn render_node(
         return Ok(());
     }
 
-    match render_csec_node(env, node, &def, None, None, parent_ctx)? {
+    match render_declarative_node(env, node, &def, None, None, parent_ctx)? {
         Ok(raw_html) => {
             let wrapped = apply_single_root_wrapper(&raw_html, &attrs, env.is_preview);
             let wrapper_delta = wrapped.len().saturating_sub(raw_html.len());

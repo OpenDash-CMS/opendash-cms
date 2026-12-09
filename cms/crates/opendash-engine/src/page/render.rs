@@ -107,7 +107,7 @@ impl BlockTemplateCache {
         }
         match owner {
             opendash_core::registry::ResourceOwner::User => {
-                crate::template_sec::validate_block_template_csec_with_policy(
+                crate::template_sec::validate_block_template_untrusted_with_policy(
                     block_id,
                     template_source,
                     schema,
@@ -289,7 +289,7 @@ pub fn render_untrusted_block_with_budget_and_config(
     let node_fuel = budget
         .fuel_remaining
         .min(crate::template_sec::MAX_BLOCK_FUEL_PER_NODE);
-    crate::template_sec::validate_template_csec(block_id, template_source)
+    crate::template_sec::validate_template_untrusted(block_id, template_source)
         .map_err(ApiError::bad_request)?;
     let mut ctx_map = std::collections::BTreeMap::new();
     for (k, v) in values {
@@ -316,7 +316,7 @@ pub fn render_untrusted_block_with_budget_and_config(
             "HTML render vượt quá giới hạn 8 MiB.",
         ));
     }
-    crate::template_sec::validate_template_csec(block_id, &rendered)
+    crate::template_sec::validate_template_untrusted(block_id, &rendered)
         .map_err(ApiError::bad_request)?;
     budget
         .charge_html_bytes(rendered.len())

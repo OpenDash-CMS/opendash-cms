@@ -237,7 +237,7 @@ fn renders_all_five_core_blocks_with_scoped_css_responsive_breakpoints_and_budge
     let decoded_preview = opendash_core::richtext::decode_html5_entities(&finalized_preview);
     assert!(decoded_preview.contains(&format!("src=\"/api/admin/media/{media_id}/file?v=1\"")));
 
-    // Exhausted fuel isolates C-SEC blocks (banner, card, accordion) while NativeRust spacer/divider still render
+    // Exhausted fuel isolates declarative blocks (banner, card, accordion) while NativeRust spacer/divider still render
     let mut zero_fuel_budget = RenderBudget {
         fuel_remaining: 0,
         html_bytes_used: 0,
@@ -257,7 +257,7 @@ fn renders_all_five_core_blocks_with_scoped_css_responsive_breakpoints_and_budge
         &mut zero_fuel_budget,
         &cache,
     )
-    .expect("exhausted fuel must isolate C-SEC blocks without HTTP 500");
+    .expect("exhausted fuel must isolate declarative blocks without HTTP 500");
     assert_eq!(isolated.diagnostics.len(), 3);
     assert!(
         isolated

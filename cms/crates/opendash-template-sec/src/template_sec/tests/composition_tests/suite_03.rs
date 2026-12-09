@@ -9,7 +9,7 @@ fn preview_only_inserts_trusted_parts_in_executed_body_sites() {
         client_text => "<form>OD_PREVIEW_PART_fake</form>",
         show => true
     );
-    let html = render_preview_csec_fragment(
+    let html = render_preview_template_fragment(
         "root",
         source,
         context,
@@ -23,7 +23,7 @@ fn preview_only_inserts_trusted_parts_in_executed_body_sites() {
             || html.contains("&lt;form&gt;OD_PREVIEW_PART_fake&lt;/form&gt;")
     );
     assert!(html.contains("<form><input disabled></form>"));
-    let hidden = render_preview_csec_fragment(
+    let hidden = render_preview_template_fragment(
         "root",
         source,
         minijinja::context!(client_text => "", show => false),
@@ -34,9 +34,9 @@ fn preview_only_inserts_trusted_parts_in_executed_body_sites() {
     .unwrap();
     assert_eq!(hidden, "<main></main>");
     for bad in ["OD_PREVIEW_PART_abcdef", "{{ od_content() }}"] {
-        assert!(preview_csec_part_keys("root", bad).is_err(), "{bad}");
+        assert!(preview_template_part_keys("root", bad).is_err(), "{bad}");
         assert!(
-            render_preview_csec_fragment(
+            render_preview_template_fragment(
                 "root",
                 bad,
                 Value::UNDEFINED,
@@ -49,7 +49,7 @@ fn preview_only_inserts_trusted_parts_in_executed_body_sites() {
         );
     }
     assert!(
-        render_preview_csec_fragment(
+        render_preview_template_fragment(
             "root",
             "<style>.a{color:red}</style >",
             Value::UNDEFINED,
@@ -77,7 +77,7 @@ fn preview_nonce_replacement_is_single_pass_and_checks_multiplicity_context_and_
     let large = "x".repeat(MAX_RENDERED_HTML_BYTES / 2 + 1);
     let trusted = parts(&[("card", &large)]);
     assert!(
-        render_preview_csec_fragment(
+        render_preview_template_fragment(
             "root",
             "{{ od_part('card') }}{{ od_part('card') }}",
             Value::UNDEFINED,
@@ -90,7 +90,8 @@ fn preview_nonce_replacement_is_single_pass_and_checks_multiplicity_context_and_
 }
 
 #[test]
-fn block_csec_blocks_html5_comment_smuggling_duplicate_attrs_entity_urls_and_richtext_aliasing() {
+fn block_template_blocks_html5_comment_smuggling_duplicate_attrs_entity_urls_and_richtext_aliasing()
+{
     use opendash_core::block_schema::BlockSchema;
     use serde_json::json;
 
@@ -152,8 +153,8 @@ fn block_csec_blocks_html5_comment_smuggling_duplicate_attrs_entity_urls_and_ric
 
     for bad in bad_templates {
         assert!(
-            validate_block_template_csec("core/test-card", bad, &schema).is_err(),
-            "expected C-SEC reject for: {bad}"
+            validate_block_template_untrusted("core/test-card", bad, &schema).is_err(),
+            "expected untrusted validator reject for: {bad}"
         );
     }
 
@@ -172,7 +173,7 @@ fn block_csec_blocks_html5_comment_smuggling_duplicate_attrs_entity_urls_and_ric
             </div>
         {% endfor %}
     </section>"#;
-    validate_block_template_csec("core/test-card", good_tpl, &schema).unwrap();
+    validate_block_template_untrusted("core/test-card", good_tpl, &schema).unwrap();
 
     let media_id = "a".repeat(64);
     let mut local_rt = RichTextNonceTable::default();
@@ -222,7 +223,7 @@ fn block_csec_blocks_html5_comment_smuggling_duplicate_attrs_entity_urls_and_ric
 
     let fmt_cfg = RenderFormattingConfig::default();
     let mut budget = RenderBudget::new();
-    let rendered = render_block_csec_with_inputs(
+    let rendered = render_block_template_with_inputs(
         "core/test-card",
         good_tpl,
         BlockRenderInputs {
@@ -262,7 +263,7 @@ fn block_csec_blocks_html5_comment_smuggling_duplicate_attrs_entity_urls_and_ric
 }
 
 #[test]
-fn block_csec_supports_nested_group_icon_link_spacing_and_dynamic_menus() {
+fn block_template_supports_nested_group_icon_link_spacing_and_dynamic_menus() {
     use opendash_core::block_schema::BlockSchema;
     use serde_json::json;
 
@@ -310,7 +311,7 @@ fn block_csec_supports_nested_group_icon_link_spacing_and_dynamic_menus() {
           <nav>{% for item in menus[linked_menu].items %}<a href="{{ item.url }}">{{ item.label }}</a>{% endfor %}</nav>
         {% endif %}
     </section>"#;
-    validate_block_template_csec("core/showcase-test", tpl, &schema).unwrap();
+    validate_block_template_untrusted("core/showcase-test", tpl, &schema).unwrap();
 
     for bad in [
         r#"{{ hero_card }}"#,
@@ -319,7 +320,7 @@ fn block_csec_supports_nested_group_icon_link_spacing_and_dynamic_menus() {
         r#"<div>{{ menus[linked_menu] }}</div>"#,
     ] {
         assert!(
-            validate_block_template_csec("core/showcase-test", bad, &schema).is_err(),
+            validate_block_template_untrusted("core/showcase-test", bad, &schema).is_err(),
             "{bad}"
         );
     }
@@ -351,7 +352,7 @@ fn block_csec_supports_nested_group_icon_link_spacing_and_dynamic_menus() {
     )]);
     let fmt_cfg = RenderFormattingConfig::default();
     let mut budget = RenderBudget::new();
-    let shell = render_block_csec_with_inputs(
+    let shell = render_block_template_with_inputs(
         "core/showcase-test",
         tpl,
         BlockRenderInputs {
@@ -380,7 +381,7 @@ fn block_csec_supports_nested_group_icon_link_spacing_and_dynamic_menus() {
 }
 
 #[test]
-fn container_block_csec_enforces_safe_body_nesting_balanced_if_and_budget() {
+fn container_block_template_enforces_safe_body_nesting_balanced_if_and_budget() {
     use opendash_core::block_schema::BlockSchema;
 
     let schema: BlockSchema = serde_json::from_value(serde_json::json!({
@@ -396,12 +397,13 @@ fn container_block_csec_enforces_safe_body_nesting_balanced_if_and_budget() {
     .unwrap();
 
     let valid_container = "<section>{% if label %}<h2>{{ label }}</h2>{% endif %}<div class=\"inner\">{{ children_html }}</div></section>";
-    validate_block_template_csec_with_children("demo/box", valid_container, &schema, true).unwrap();
+    validate_block_template_untrusted_with_children("demo/box", valid_container, &schema, true)
+        .unwrap();
 
     // Non-container blocks may still use balanced inline <a> around conditional <span>,
     // while container slots cannot appear inside interactive/foreign tags or attrs.
     let valid_leaf_link = "<a href=\"/go\">{% if label %}<span>{{ label }}</span>{% endif %}</a>";
-    validate_block_template_csec_with_children("demo/box", valid_leaf_link, &schema, false)
+    validate_block_template_untrusted_with_children("demo/box", valid_leaf_link, &schema, false)
         .unwrap();
 
     for bad_container in [
@@ -420,13 +422,18 @@ fn container_block_csec_enforces_safe_body_nesting_balanced_if_and_budget() {
         "<div data-od-kind=\"text\">{{ children_html }}</div>",
     ] {
         assert!(
-            validate_block_template_csec_with_children("demo/box", bad_container, &schema, true)
-                .is_err(),
+            validate_block_template_untrusted_with_children(
+                "demo/box",
+                bad_container,
+                &schema,
+                true
+            )
+            .is_err(),
             "{bad_container}"
         );
     }
     assert!(
-        validate_block_template_csec_with_children(
+        validate_block_template_untrusted_with_children(
             "demo/box",
             "<div>{{ children_html }}</div>",
             &schema,
@@ -447,14 +454,15 @@ fn container_block_csec_enforces_safe_body_nesting_balanced_if_and_budget() {
 
     let nonce = generate_children_nonce().unwrap();
     let rich_container = "<section data-parent=\"{{ parent_ctx.parent_id }}\" data-multi=\"{% if parent_ctx.parent_props.allow_multiple %}true{% else %}false{% endif %}\">{% for item in children_meta %}<span>{{ od_icon(item.icon.name) }}{{ item.title }}</span>{% endfor %}<div class=\"inner\">{{ children_html }}</div></section>";
-    validate_block_template_csec_with_children("demo/box", rich_container, &schema, true).unwrap();
+    validate_block_template_untrusted_with_children("demo/box", rich_container, &schema, true)
+        .unwrap();
     for bad_shadow in [
         "{% set children_meta = 1 %}<div>{{ children_html }}</div>",
         "{% set parent_ctx = 1 %}<div>{{ children_html }}</div>",
         "{% set children_html = 1 %}<div>{{ children_html }}</div>",
     ] {
         assert!(
-            validate_block_template_csec_with_children("demo/box", bad_shadow, &schema, true)
+            validate_block_template_untrusted_with_children("demo/box", bad_shadow, &schema, true)
                 .is_err(),
             "{bad_shadow}"
         );
@@ -479,7 +487,7 @@ fn container_block_csec_enforces_safe_body_nesting_balanced_if_and_budget() {
     });
     let fmt_cfg = RenderFormattingConfig::default();
     let mut budget = RenderBudget::new();
-    let shell = render_block_csec_compiled(
+    let shell = render_block_template_compiled(
         "demo/box",
         &base_env,
         BlockRenderInputs {
@@ -514,7 +522,7 @@ fn container_block_csec_enforces_safe_body_nesting_balanced_if_and_budget() {
 }
 
 #[test]
-fn loop_item_block_csec_forbids_od_hook_script_and_event_handlers() {
+fn loop_item_block_template_forbids_od_hook_script_and_event_handlers() {
     use opendash_core::block_schema::BlockSchema;
     use serde_json::json;
 
@@ -531,14 +539,14 @@ fn loop_item_block_csec_forbids_od_hook_script_and_event_handlers() {
     }))
     .unwrap();
 
-    validate_block_template_csec("demo/loop-card", "<div>{{ props.label }}</div>", &schema)
+    validate_block_template_untrusted("demo/loop-card", "<div>{{ props.label }}</div>", &schema)
         .unwrap();
     for good in [
         "<div>{{ od_hook('card_extra') }}</div>",
         "<svg viewBox=\"0 0 24 24\"><path d=\"M0 0\"/></svg><div>{{ props.label }}</div>",
     ] {
         assert!(
-            validate_block_template_csec("demo/loop-card", good, &schema).is_ok(),
+            validate_block_template_untrusted("demo/loop-card", good, &schema).is_ok(),
             "{good}"
         );
     }
@@ -547,7 +555,7 @@ fn loop_item_block_csec_forbids_od_hook_script_and_event_handlers() {
         "<div onclick=\"{{ props.label }}\">{{ props.label }}</div>",
     ] {
         assert!(
-            validate_block_template_csec("demo/loop-card", bad, &schema).is_err(),
+            validate_block_template_untrusted("demo/loop-card", bad, &schema).is_err(),
             "{bad}"
         );
     }

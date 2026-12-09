@@ -1,4 +1,4 @@
-//! C-SEC MiniJinja 3.0.5 safe subset, AST allowlist, and contextual HTML/URL/CSS validator.
+//! Template Engine MiniJinja 3.0.5 (Trusted & strict Untrusted), AST allowlist, and contextual HTML/URL/CSS validator.
 
 use super::*;
 

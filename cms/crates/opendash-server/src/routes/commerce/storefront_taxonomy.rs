@@ -195,7 +195,7 @@ pub(crate) async fn render_commerce_taxonomy_shell_response(
         l10n_catalogs: budget.shared_l10n.clone(),
         ..Default::default()
     };
-    let fragment = crate::template_sec::render_plugin_csec_template_with_cache(
+    let fragment = crate::template_sec::render_plugin_template_with_cache(
         "commerce",
         tpl_key,
         tpl_src,

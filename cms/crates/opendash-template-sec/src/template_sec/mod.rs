@@ -27,8 +27,8 @@ mod composition_tests;
 #[path = "tests/s02_trusted_engine_tests.rs"]
 mod s02_trusted_engine_tests;
 #[cfg(test)]
-#[path = "tests/search_form_csec_tests.rs"]
-mod search_form_csec_tests;
+#[path = "tests/search_form_template_tests.rs"]
+mod search_form_template_tests;
 #[cfg(test)]
 #[path = "tests/spec1_s01_tests.rs"]
 mod spec1_s01_tests;

@@ -189,17 +189,18 @@ fn interpolate_l10n_params(template: &str, params: Option<&Value>, count: Option
     out
 }
 
-/// Validates a template against the C-SEC MiniJinja AST allowlist and contextual HTML/URL/CSS rules.
-pub fn validate_template_csec(name: &str, source: &str) -> Result<(), &'static str> {
-    validate_template_csec_with_theme_urls(name, source, &ThemeUrlPolicy::default())
+/// Validates a template against the strict untrusted MiniJinja AST allowlist and contextual HTML/URL/CSS rules.
+pub fn validate_template_untrusted(name: &str, source: &str) -> Result<(), &'static str> {
+    validate_template_untrusted_with_theme_urls(name, source, &ThemeUrlPolicy::default())
 }
 
-pub fn validate_template_csec_with_theme_urls(
+pub fn validate_template_untrusted_with_theme_urls(
     name: &str,
     source: &str,
     policy: &ThemeUrlPolicy,
 ) -> Result<(), &'static str> {
-    validate_template_csec_with_usage_flags(name, source, policy, false, false, false).map(|_| ())
+    validate_template_untrusted_with_usage_flags(name, source, policy, false, false, false)
+        .map(|_| ())
 }
 
 pub fn is_taxonomy_target_name(name: &str) -> bool {
@@ -210,7 +211,7 @@ pub fn is_taxonomy_target_name(name: &str) -> bool {
         || clean.starts_with("taxonomy-")
 }
 
-pub(crate) fn validate_template_csec_with_usage_flags(
+pub(crate) fn validate_template_untrusted_with_usage_flags(
     name: &str,
     source: &str,
     policy: &ThemeUrlPolicy,
@@ -218,7 +219,7 @@ pub(crate) fn validate_template_csec_with_usage_flags(
     allow_trusted_theme_markup: bool,
     allow_search_form: bool,
 ) -> Result<ThemeTemplateUsageFlags, &'static str> {
-    validate_template_csec_for_taxonomy_and_usage(
+    validate_template_untrusted_for_taxonomy_and_usage(
         name,
         source,
         policy,
@@ -229,7 +230,7 @@ pub(crate) fn validate_template_csec_with_usage_flags(
     )
 }
 
-pub(crate) fn validate_template_csec_for_taxonomy_and_usage(
+pub(crate) fn validate_template_untrusted_for_taxonomy_and_usage(
     name: &str,
     source: &str,
     policy: &ThemeUrlPolicy,
@@ -278,19 +279,23 @@ pub(crate) fn validate_template_csec_for_taxonomy_and_usage(
     Ok(usage)
 }
 
-/// Validates and renders a template under C-SEC limits (fuel, recursion, 512 KiB output cap,
+/// Validates and renders a template under strict template limits (fuel, recursion, 512 KiB output cap,
 /// and post-render URL/HTML boundary verification).
-pub fn render_csec(name: &str, source: &str, context: Value) -> Result<String, &'static str> {
-    render_csec_with_config(name, source, context, &RenderFormattingConfig::default())
+pub fn render_untrusted_template(
+    name: &str,
+    source: &str,
+    context: Value,
+) -> Result<String, &'static str> {
+    render_untrusted_template_with_config(name, source, context, &RenderFormattingConfig::default())
 }
 
-pub fn render_csec_with_config(
+pub fn render_untrusted_template_with_config(
     name: &str,
     source: &str,
     context: Value,
     fmt_cfg: &RenderFormattingConfig,
 ) -> Result<String, &'static str> {
-    validate_template_csec(name, source)?;
+    validate_template_untrusted(name, source)?;
     let mut env = restricted_environment_with_config(fmt_cfg);
     env.add_template(name, source)
         .map_err(|_| "Không thể biên dịch template.")?;
@@ -308,13 +313,13 @@ pub fn render_csec_with_config(
 }
 
 /// Validates and renders a built-in default content template allowing `od_image()`.
-pub fn render_csec_with_images_and_config(
+pub fn render_untrusted_template_with_images_and_config(
     name: &str,
     source: &str,
     context: Value,
     fmt_cfg: &RenderFormattingConfig,
 ) -> Result<String, &'static str> {
-    validate_template_csec_with_usage_flags(
+    validate_template_untrusted_with_usage_flags(
         name,
         source,
         &ThemeUrlPolicy::default(),
@@ -352,18 +357,18 @@ pub fn render_csec_with_images_and_config(
 }
 
 /// Checks Theme V1 HTML and every declared part, then resolves the literal
-/// `od_part("key")` DAG into one ordinary, C-SEC-approved MiniJinja source.
+/// `od_part("key")` DAG into one ordinary, template-approved MiniJinja source.
 ///
 /// `parts` maps the literal part key to its HTML fragment, not a filesystem
 /// path. No template loader, dynamic include, raw filter or function is enabled.
 /// Depth counts part expansions from the root, so root -> a -> b -> c is 3.
-pub fn validate_and_compile_csec_composition(
+pub fn validate_and_compile_template_composition(
     root_name: &str,
     root_source: &str,
     parts: &BTreeMap<String, String>,
-    kind: CsecContentKind,
-) -> Result<CompiledCsecComposition, &'static str> {
-    validate_and_compile_csec_composition_with_theme_urls(
+    kind: TemplateContentKind,
+) -> Result<CompiledTemplateComposition, &'static str> {
+    validate_and_compile_template_composition_with_theme_urls(
         root_name,
         root_source,
         parts,
@@ -372,14 +377,14 @@ pub fn validate_and_compile_csec_composition(
     )
 }
 
-pub fn validate_and_compile_csec_composition_with_theme_urls(
+pub fn validate_and_compile_template_composition_with_theme_urls(
     root_name: &str,
     root_source: &str,
     parts: &BTreeMap<String, String>,
-    kind: CsecContentKind,
+    kind: TemplateContentKind,
     policy: &ThemeUrlPolicy,
-) -> Result<CompiledCsecComposition, &'static str> {
-    validate_and_compile_csec_composition_with_context(
+) -> Result<CompiledTemplateComposition, &'static str> {
+    validate_and_compile_template_composition_with_context(
         root_name,
         root_source,
         parts,
@@ -389,15 +394,15 @@ pub fn validate_and_compile_csec_composition_with_theme_urls(
     )
 }
 
-pub fn validate_and_compile_csec_composition_with_context(
+pub fn validate_and_compile_template_composition_with_context(
     root_name: &str,
     root_source: &str,
     parts: &BTreeMap<String, String>,
-    kind: CsecContentKind,
+    kind: TemplateContentKind,
     policy: &ThemeUrlPolicy,
     is_taxonomy_template: bool,
-) -> Result<CompiledCsecComposition, &'static str> {
-    validate_and_compile_csec_composition_with_loader(
+) -> Result<CompiledTemplateComposition, &'static str> {
+    validate_and_compile_template_composition_with_loader(
         root_name,
         root_source,
         parts,
@@ -408,17 +413,17 @@ pub fn validate_and_compile_csec_composition_with_context(
     )
 }
 
-pub fn validate_and_compile_csec_composition_with_loader(
+pub fn validate_and_compile_template_composition_with_loader(
     root_name: &str,
     root_source: &str,
     parts: &BTreeMap<String, String>,
     loader_templates: &BTreeMap<String, String>,
-    kind: CsecContentKind,
+    kind: TemplateContentKind,
     policy: &ThemeUrlPolicy,
     is_taxonomy_template: bool,
-) -> Result<CompiledCsecComposition, &'static str> {
+) -> Result<CompiledTemplateComposition, &'static str> {
     // Source owners resolve hybrid regions and document integrations before
-    // calling this compiler. C-SEC only compiles its supplied source/slots.
+    // calling this compiler. The compiler only compiles its supplied source/slots.
     let uses_loader_syntax = source_uses_loader_syntax(root_source)
         || parts.values().any(|p| source_uses_loader_syntax(p));
     if uses_loader_syntax {
@@ -482,13 +487,13 @@ pub fn validate_and_compile_csec_composition_with_loader(
     )?;
 
     match kind {
-        CsecContentKind::Entry if content_count != 1 => {
+        TemplateContentKind::Entry if content_count != 1 => {
             return Err("Template bản ghi phải có đúng một od_content().");
         }
-        CsecContentKind::Index if content_count > 1 => {
+        TemplateContentKind::Index if content_count > 1 => {
             return Err("Index chỉ được có tối đa một od_content().");
         }
-        CsecContentKind::NonEntry if content_count != 0 => {
+        TemplateContentKind::NonEntry if content_count != 0 => {
             return Err("Template không phải bản ghi cấm od_content().");
         }
         _ => {}
@@ -503,7 +508,7 @@ pub fn validate_and_compile_csec_composition_with_loader(
     let mut env = trusted_environment_core();
     env.add_template(root_name, &compiled_source)
         .map_err(|_| "Không thể biên dịch template trong môi trường tin cậy.")?;
-    Ok(CompiledCsecComposition {
+    Ok(CompiledTemplateComposition {
         source: compiled_source,
         name: root_name.to_owned(),
         content_count,

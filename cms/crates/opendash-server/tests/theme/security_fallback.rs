@@ -180,7 +180,7 @@ async fn seed_builder_homepage(client: &Client, base_url: &str, cookie: &str, cs
 }
 
 #[tokio::test]
-async fn damaged_package_fallback_adversarial_csec_acl_csrf_cas_and_accessibility() {
+async fn damaged_package_fallback_adversarial_template_acl_csrf_cas_and_accessibility() {
     let site_root = std::env::temp_dir().join(format!(
         "opendash_m5_s07_t01_{}",
         std::time::SystemTime::now()
@@ -402,7 +402,7 @@ async fn damaged_package_fallback_adversarial_csec_acl_csrf_cas_and_accessibilit
         );
     }
 
-    // 3. Adversarial C-SEC corpus: all dangerous templates must be rejected at install
+    // 3. Adversarial template corpus: all dangerous templates must be rejected at install
     let bad_templates: &[(&str, &[u8])] = &[
         // S02 allows static trusted JS/SVG/on*; these negative fixtures must
         // exercise untrusted interpolation and still-forbidden markup.

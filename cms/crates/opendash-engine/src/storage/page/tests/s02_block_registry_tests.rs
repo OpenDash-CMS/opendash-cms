@@ -525,14 +525,14 @@ async fn s01_core_sync_cleanup_list_offset_and_fail_closed_locale_filters() {
 }
 
 #[test]
-fn embedded_core_blocks_count_and_csec_templates_are_valid() {
+fn embedded_core_blocks_count_and_declarative_templates_are_valid() {
     assert_eq!(
         EMBEDDED_CORE_BLOCK_SOURCES.len(),
         68,
         "expected 68 embedded core blocks"
     );
     let mut seen_ids = std::collections::BTreeSet::new();
-    let mut csec_count = 0usize;
+    let mut declarative_count = 0usize;
     for (block_json, render_html) in EMBEDDED_CORE_BLOCK_SOURCES {
         let schema: BlockSchema =
             serde_json::from_str(block_json).expect("embedded core block.json must deserialize");
@@ -545,18 +545,18 @@ fn embedded_core_blocks_count_and_csec_templates_are_valid() {
             schema.id
         );
         if let Some(tpl) = render_html {
-            csec_count += 1;
-            crate::template_sec::validate_block_template_csec(&schema.id, tpl, &schema)
+            declarative_count += 1;
+            crate::template_sec::validate_block_template_untrusted(&schema.id, tpl, &schema)
                 .unwrap_or_else(|e| {
                     panic!(
-                        "core block '{}' render.html failed C-SEC validation: {e}",
+                        "core block '{}' render.html failed template validation: {e}",
                         schema.id
                     )
                 });
         }
     }
     assert_eq!(
-        csec_count, 11,
-        "expected 11 CompiledCsec embedded core blocks"
+        declarative_count, 11,
+        "expected 11 CompiledTemplate embedded core blocks"
     );
 }

@@ -226,7 +226,7 @@ impl CatalogRegistry {
         self.reload_from_site_paths(paths, embedded, bundled_packages, dev_overlays)
     }
 
-    /// Builds a `{domain}` catalog map for Theme V1 C-SEC rendering at `locale`,
+    /// Builds a `{domain}` catalog map for Theme V1 template rendering at `locale`,
     /// combining Theme catalogs (with site overrides) and Core `"opendash"` fallbacks.
     pub fn theme_render_catalogs(
         &self,

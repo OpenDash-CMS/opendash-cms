@@ -1,4 +1,4 @@
-//! S04: Theme v3 L10n dictionaries, C-SEC hardening, CoreL10n fallbacks, and opendash-starter-1.2.0.
+//! S04: Theme v3 L10n dictionaries, template hardening, CoreL10n fallbacks, and opendash-starter-1.2.0.
 use crate::current_packages as current;
 use std::{
     fs,
@@ -148,7 +148,7 @@ async fn upload_theme(
 }
 
 #[tokio::test]
-async fn s04_theme_l10n_csec_hardening_per_key_merge_and_starter_v120() {
+async fn s04_theme_l10n_template_hardening_per_key_merge_and_starter_v120() {
     let root = SiteRoot::new("l10n");
     let srv = spawn(&root.0).await;
     let client = Client::new();
@@ -173,7 +173,7 @@ async fn s04_theme_l10n_csec_hardening_per_key_merge_and_starter_v120() {
     assert!(!home_single_html.contains("<details"));
     assert!(!home_single_html.contains("/gioi-thieu\">Giới thiệu</a>"));
 
-    // 2. C-SEC Hardening rejections (400 Bad Request).
+    // 2. Strict template hardening rejections (400 Bad Request).
     let base_manifest = r#"{"manifest_version":1,"theme_id":"bad-l10n","name":"Bad","version":"1.0.0","default_locale":"vi","templates":[{"kind":"single","file":"single.html"},{"kind":"archive","file":"archive.html"}]}"#;
     let vi_dict = r#"{"hello":"Xin chào"}"#.as_bytes();
 

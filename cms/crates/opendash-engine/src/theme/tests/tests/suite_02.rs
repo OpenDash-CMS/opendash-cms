@@ -182,20 +182,20 @@ fn check_theme_path_validates_dir_zip_and_security_boundaries() {
         assert!(check_theme_path(&sym_dir).is_err());
     }
 
-    // Unsafe C-SEC template rejection returns structured file:line:col diagnostics.
-    let bad_csec = tmp_root.join("bad-csec");
-    std::fs::create_dir_all(&bad_csec).unwrap();
+    // Unsafe template template rejection returns structured file:line:col diagnostics.
+    let bad_tpl = tmp_root.join("bad-tpl");
+    std::fs::create_dir_all(&bad_tpl).unwrap();
     std::fs::write(
-        bad_csec.join("theme.json"),
-        br#"{"manifest_version":1,"theme_id":"bad-csec","name":"Bad","version":"1.0.0","templates":[{"kind":"index","file":"index.html"}]}"#,
+        bad_tpl.join("theme.json"),
+        br#"{"manifest_version":1,"theme_id":"bad-tpl","name":"Bad","version":"1.0.0","templates":[{"kind":"index","file":"index.html"}]}"#,
     )
     .unwrap();
     std::fs::write(
-        bad_csec.join("index.html"),
+        bad_tpl.join("index.html"),
         b"<div>1</div>\n<main>\n{% if broken %}\n</main>",
     )
     .unwrap();
-    let err = check_theme_path_detailed(&bad_csec).expect_err("broken template must fail");
+    let err = check_theme_path_detailed(&bad_tpl).expect_err("broken template must fail");
     assert!(!err.diagnostics.is_empty());
     assert_eq!(err.diagnostics[0].file, "index.html");
     assert!(err.diagnostics[0].line.is_some());
@@ -204,16 +204,16 @@ fn check_theme_path_validates_dir_zip_and_security_boundaries() {
 }
 
 #[test]
-fn full_document_integration_preparation_precedes_neutral_csec_compilation() {
+fn full_document_integration_preparation_precedes_neutral_template_compilation() {
     let source = r#"<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">{{ od_head() }}</head><body><main><!-- od:layout {"key":"main"} --><!-- /od:layout --></main>{{ od_footer() }}</body></html>"#;
-    let prepared = prepare_template_root_for_csec(source).unwrap();
+    let prepared = prepare_template_root_for_compile(source).unwrap();
     assert!(!prepared.contains("od_head()"));
     assert!(!prepared.contains("od:layout"));
-    let compiled = crate::template_sec::validate_and_compile_csec_composition_with_theme_urls(
+    let compiled = crate::template_sec::validate_and_compile_template_composition_with_theme_urls(
         "index.html",
         &prepared,
         &BTreeMap::new(),
-        crate::template_sec::CsecContentKind::Entry,
+        crate::template_sec::TemplateContentKind::Entry,
         &crate::template_sec::ThemeUrlPolicy::default(),
     )
     .unwrap();

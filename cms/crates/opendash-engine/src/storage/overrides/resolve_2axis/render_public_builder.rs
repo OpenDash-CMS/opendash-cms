@@ -94,7 +94,7 @@ pub(in crate::storage) async fn inspect_part_slot_in_tx(
         opendash_core::block_schema::RegisteredBlockSchema,
     >,
     acc: &mut SurfaceScanAcc,
-) -> ApiResult<(bool, Option<Arc<template_sec::CompiledCsecComposition>>)> {
+) -> ApiResult<(bool, Option<Arc<template_sec::CompiledTemplateComposition>>)> {
     let target = TemplateCandidate {
         part_key: Some(key.to_owned()),
         ..candidate(TemplateCandidateKind::Part)
@@ -154,7 +154,7 @@ pub(in crate::storage) async fn inspect_part_slot_in_tx(
         acc.inspected_parts.insert(canonical, None);
         return Ok((true, None));
     }
-    let edges = template_sec::preview_csec_part_keys_with_loader(
+    let edges = template_sec::preview_template_part_keys_with_loader(
         key,
         source,
         &active.loader_templates,
@@ -343,7 +343,7 @@ pub async fn resolve_and_render_header_footer_with_template_data_for_locale(
     async fn render_shell_slot(
         db: &SqlitePool,
         slot_key: &str,
-        precompiled: Option<&template_sec::CompiledCsecComposition>,
+        precompiled: Option<&template_sec::CompiledTemplateComposition>,
         context: &PublicBuilderContext<'_>,
         budget: &mut PublicCompositionBudget,
     ) -> ApiResult<Option<RenderedLayout>> {

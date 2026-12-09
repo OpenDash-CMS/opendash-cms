@@ -1,11 +1,11 @@
 use super::*;
 
-fn compile_theme(source: &str) -> Result<CompiledCsecComposition, &'static str> {
-    validate_and_compile_csec_composition_with_theme_urls(
+fn compile_theme(source: &str) -> Result<CompiledTemplateComposition, &'static str> {
+    validate_and_compile_template_composition_with_theme_urls(
         "search_theme_test",
         source,
         &BTreeMap::new(),
-        CsecContentKind::NonEntry,
+        TemplateContentKind::NonEntry,
         &ThemeUrlPolicy::default(),
     )
 }
@@ -52,7 +52,7 @@ fn theme_search_form_rejects_unsafe_methods_actions_inputs_and_nesting() {
         r#"<button formaction="/evil">Go</button>"#,
     ] {
         assert!(
-            validate_template_csec_with_usage_flags(
+            validate_template_untrusted_with_usage_flags(
                 "strict_search_form",
                 strict_bad,
                 &ThemeUrlPolicy::default(),
@@ -85,10 +85,10 @@ fn theme_search_form_rejects_unsafe_methods_actions_inputs_and_nesting() {
 #[test]
 fn non_theme_render_and_blocks_still_forbid_search_forms() {
     let form_src = r#"<form method="get" action="/"><input type="search" name="s"></form>"#;
-    assert!(validate_template_csec("legacy_form", form_src).is_err());
-    assert!(render_csec("legacy_form", form_src, Value::UNDEFINED).is_err());
+    assert!(validate_template_untrusted("legacy_form", form_src).is_err());
+    assert!(render_untrusted_template("legacy_form", form_src, Value::UNDEFINED).is_err());
     assert!(
-        render_csec_with_config(
+        render_untrusted_template_with_config(
             "part_like",
             form_src,
             Value::UNDEFINED,
@@ -107,9 +107,9 @@ fn non_theme_render_and_blocks_still_forbid_search_forms() {
             "fields": [{ "type": "text", "key": "q", "label": "Q" }]
         }))
         .unwrap();
-    assert!(validate_block_template_csec("search/test", form_src, &schema).is_ok());
+    assert!(validate_block_template_untrusted("search/test", form_src, &schema).is_ok());
     assert!(
-        validate_block_template_csec(
+        validate_block_template_untrusted(
             "search/test",
             r#"<form method="post" action="/contact"><input type="email" name="email"><input type="date" name="day"></form>"#,
             &schema
