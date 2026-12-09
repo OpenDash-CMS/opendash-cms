@@ -106,7 +106,19 @@ pub fn render_default_single_product_section(
         return String::new();
     };
     let vi = opendash_core::commerce::is_vi_locale(locale);
-    let gal = gallery::render_product_gallery_html(&pv, true);
+    let prefix = view
+        .url
+        .as_deref()
+        .and_then(|u| {
+            let clean = locale.trim();
+            if !clean.is_empty() && u.starts_with(&format!("/{clean}/")) {
+                Some(format!("/{clean}"))
+            } else {
+                None
+            }
+        })
+        .unwrap_or_default();
+    let gal = gallery::render_product_gallery_with_opts(&pv, true, true, "square", vi);
     let buy = buy_box::render_product_buy_box_html(
         &pv,
         if vi { "Thêm vào giỏ" } else { "Add to cart" },
@@ -119,15 +131,32 @@ pub fn render_default_single_product_section(
     } else {
         ("Shop", "Cart", "Related products", "Customer reviews")
     };
+    let cat_crumb = pv
+        .categories
+        .first()
+        .map(|cat| {
+            let href = cat.url.as_deref().unwrap_or("#");
+            format!(
+                "<span aria-hidden=\"true\">/</span><a href=\"{}\" class=\"hover:underline\">{}</a>",
+                super::escape_html(href),
+                super::escape_html(&cat.name)
+            )
+        })
+        .unwrap_or_default();
     let nav = format!(
-        "<nav class=\"flex flex-wrap items-center justify-between gap-2 border-b border-od-border pb-3 mb-6 text-sm\">\
-            <div class=\"flex items-center gap-2\"><a href=\"/shop\" class=\"underline\">{shop_lbl}</a><span aria-hidden=\"true\">/</span><span>{}</span></div>\
-            <a href=\"/cart\" class=\"underline\">{cart_lbl}</a>\
+        "<nav class=\"flex flex-wrap items-center justify-between gap-2 border-b border-od-border pb-3 mb-6 text-sm text-od-muted\">\
+            <div class=\"flex flex-wrap items-center gap-2 min-w-0\">\
+                <a href=\"{prefix}/shop\" class=\"hover:underline\">{shop_lbl}</a>\
+                {cat_crumb}\
+                <span aria-hidden=\"true\">/</span>\
+                <span class=\"font-medium text-od-text truncate\">{}</span>\
+            </div>\
+            <button type=\"button\" class=\"inline-flex items-center gap-1.5 rounded-full border border-od-border px-3 py-1 text-xs font-medium text-od-text hover:bg-od-surface-alt\" data-od-cart-trigger=\"drawer\">{cart_lbl}</button>\
         </nav>",
         super::escape_html(&view.title)
     );
     let mut out = format!(
-        "{nav}<section class=\"grid grid-cols-1 md:grid-cols-2 gap-8 mb-8\">{gal}{buy}</section>"
+        "{nav}<section class=\"grid grid-cols-1 md:grid-cols-2 gap-8 mb-10 items-start\">{gal}{buy}</section>"
     );
     if let Some(rp) = reviews {
         out.push_str(&super::blocks_commerce_reviews::render_product_reviews_block_html(
