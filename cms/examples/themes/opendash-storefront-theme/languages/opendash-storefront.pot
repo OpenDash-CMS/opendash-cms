@@ -49,3 +49,21 @@ msgstr ""
 
 msgid "Back to Shop"
 msgstr ""
+
+msgid "CTA Label"
+msgstr ""
+
+msgid "CTA URL"
+msgstr ""
+
+msgid "Drop Products"
+msgstr ""
+
+msgid "Eyebrow"
+msgstr ""
+
+msgid "Featured Drop"
+msgstr ""
+
+msgid "Heading"
+msgstr ""

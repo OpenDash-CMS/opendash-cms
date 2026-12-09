@@ -8,7 +8,7 @@ const metadataAliases = new WeakMap<object, object>();
 const provenanceRoot = Symbol('metadata-provenance-root');
 const displayLeaves = new WeakMap<object, Map<string, string>>();
 const views = new WeakMap<object, { own?: Map<string, string>; children: unknown[]; view: object }>();
-const authored = new Set(['display_i18n', 'values', 'props', 'data', 'rows', 'default', 'presets', 'default_children']);
+const authored = new Set(['display_i18n', 'values', 'props', 'data', 'rows', 'default', 'defaults', 'presets', 'default_children']);
 
 export function metadataLabel<T extends string | null | undefined>(object: object, key: string, raw: T): T {
   const source = metadataAliases.get(object) ?? object;

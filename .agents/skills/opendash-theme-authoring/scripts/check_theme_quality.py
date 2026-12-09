@@ -66,6 +66,7 @@ MANIFEST_KEYS = {
     "recent_posts_limit",
     "functions",
     "design_tokens",
+    "block_field_sets",
 }
 
 BLOCK_SCHEMA_KEYS = {
@@ -107,6 +108,16 @@ DISALLOWED_LOOP_FIELD_TYPES = {
     "gallery",
     "entry_ref",
     "term_ref",
+}
+
+DISALLOWED_LOOP_FIELD_SETS = {
+    "core/entry_query",
+    "core/product_query",
+    "core/term_query",
+    "core/product_target",
+    "core/rich_prose",
+    "core/background_media",
+    "core/cta_button",
 }
 
 PATTERN_KEYS = {
@@ -631,14 +642,43 @@ def _check_html_layout_and_cdns(
 
 
 def _walk_fields_for_block_rules(
-    rel: str, fields: list[object], is_loop_target: bool, errors: list[str]
+    rel: str,
+    fields: list[object],
+    is_loop_target: bool,
+    errors: list[str],
+    theme_id: str = "",
+    theme_sets: dict[str, object] | None = None,
 ) -> None:
     for item in fields:
         if not isinstance(item, dict):
             continue
+        use_set = item.get("use_field_set")
+        if use_set is not None:
+            if not isinstance(use_set, str) or "/" not in use_set:
+                errors.append(f"{rel}: 'use_field_set' must use '<owner>/<set_key>' format")
+                continue
+            owner, set_key = use_set.split("/", 1)
+            if not (owner == "core" or (theme_id and owner == theme_id)) or not SNAKE_KEY_RE.fullmatch(set_key):
+                errors.append(f"{rel}: invalid 'use_field_set' reference '{use_set}'")
+                continue
+            flatten = bool(item.get("flatten", False))
+            skey = item.get("key")
+            if not flatten:
+                if not isinstance(skey, str) or not SNAKE_KEY_RE.fullmatch(skey):
+                    errors.append(f"{rel}: scoped use_field_set '{use_set}' requires a valid snake_case 'key'")
+                elif skey in RESERVED_BLOCK_FIELD_KEYS or skey.startswith("od_fs_"):
+                    errors.append(f"{rel}: scoped use_field_set key '{skey}' is reserved")
+            if is_loop_target:
+                if use_set in DISALLOWED_LOOP_FIELD_SETS:
+                    errors.append(f"{rel}: loop_item-compatible block cannot use field set '{use_set}'")
+                elif owner != "core" and isinstance(theme_sets, dict):
+                    t_decl = theme_sets.get(set_key)
+                    if isinstance(t_decl, dict) and isinstance(t_decl.get("fields"), list):
+                        _walk_fields_for_block_rules(rel, t_decl["fields"], True, errors, theme_id, theme_sets)
+            continue
         key = item.get("key")
         ftype = item.get("type")
-        if isinstance(key, str) and key in RESERVED_BLOCK_FIELD_KEYS:
+        if isinstance(key, str) and (key in RESERVED_BLOCK_FIELD_KEYS or key.startswith("od_fs_")):
             errors.append(f"{rel}: field key '{key}' is reserved by OpenDash C-SEC")
         if is_loop_target:
             if ftype in DISALLOWED_LOOP_FIELD_TYPES or item.get("options_source") is not None:
@@ -647,7 +687,7 @@ def _walk_fields_for_block_rules(
                 )
         sub = item.get("fields")
         if isinstance(sub, list):
-            _walk_fields_for_block_rules(rel, sub, is_loop_target, errors)
+            _walk_fields_for_block_rules(rel, sub, is_loop_target, errors, theme_id, theme_sets)
 
 
 def _walk_pattern_blocks(
@@ -884,6 +924,24 @@ def _check_theme_dir_contents(theme_dir: Path) -> dict[str, object]:
         if JS_MODULE_SYNTAX_RE.search(masked):
             errors.append("functions.js: Boa script mode forbids ES module 'export'/'import' syntax; use global `od.*`")
 
+    theme_field_sets = manifest.get("block_field_sets")
+    if theme_field_sets is not None:
+        if not isinstance(theme_field_sets, dict):
+            errors.append("theme.json: 'block_field_sets' must be an object map")
+            theme_field_sets = None
+        else:
+            if len(theme_field_sets) > 64:
+                errors.append(f"theme.json: 'block_field_sets' declares {len(theme_field_sets)} sets, exceeding max 64")
+            for fkey, fdecl in theme_field_sets.items():
+                if not isinstance(fkey, str) or not SNAKE_KEY_RE.fullmatch(fkey):
+                    errors.append(f"theme.json: block_field_sets key '{fkey}' must be valid snake_case")
+                if not isinstance(fdecl, dict) or not isinstance(fdecl.get("title"), str) or not fdecl["title"].strip() or not isinstance(fdecl.get("fields"), list):
+                    errors.append(f"theme.json: block_field_sets['{fkey}'] must define string 'title' and list 'fields'")
+                else:
+                    _walk_fields_for_block_rules(
+                        f"theme.json:block_field_sets.{fkey}", fdecl["fields"], False, errors, str(theme_id), theme_field_sets
+                    )
+
     # Blocks check
     blocks_dir = theme_dir / "blocks"
     block_subdirs = (
@@ -955,7 +1013,14 @@ def _check_theme_dir_contents(theme_dir: Path) -> dict[str, object]:
         is_loop = isinstance(ctxs, list) and "loop_item" in ctxs and "!loop_item" not in ctxs
         fields = bschema.get("fields")
         if isinstance(fields, list):
-            _walk_fields_for_block_rules(rel_bjson, fields, is_loop, errors)
+            _walk_fields_for_block_rules(
+                rel_bjson,
+                fields,
+                is_loop,
+                errors,
+                str(theme_id),
+                theme_field_sets if isinstance(theme_field_sets, dict) else None,
+            )
 
     # Root HTML & page-layouts/*.html checks
     html_templates = sorted(theme_dir.glob("*.html"))
@@ -1145,6 +1210,12 @@ class _SelfTests(unittest.TestCase):
                     "name": "Acme Theme",
                     "version": "1.0.0",
                     "part_formats": {"header": "blocks"},
+                    "block_field_sets": {
+                        "card_header": {
+                            "title": "Card Header",
+                            "fields": [{"type": "text", "key": "eyebrow", "label": "Eyebrow"}],
+                        }
+                    },
                 }
             ),
             encoding="utf-8",
@@ -1185,6 +1256,10 @@ class _SelfTests(unittest.TestCase):
                         "title": "Long Slug Hero",
                         "category": "marketing",
                         "render": "render.html",
+                        "fields": [
+                            {"use_field_set": "acme-theme/card_header", "flatten": True},
+                            {"use_field_set": "core/box_spacing", "flatten": True},
+                        ],
                     }
                 ),
                 encoding="utf-8",
@@ -1284,10 +1359,28 @@ class _SelfTests(unittest.TestCase):
             (root / "templates" / "plugins" / "core" / "Bad.html").write_text('<!-- od:layout {"key":"main"} --><!-- /od:layout -->', encoding="utf-8")
             (root / "templates" / "commerce").mkdir(parents=True)
             (root / "templates" / "commerce" / "bogus.html").write_text("<div/>", encoding="utf-8")
+            bad_loop = root / "blocks" / "loop-bad"
+            bad_loop.mkdir(parents=True)
+            (bad_loop / "block.json").write_text(
+                json.dumps(
+                    {
+                        "schema_version": 1,
+                        "id": "acme-theme/loop-bad",
+                        "title": "Loop Bad",
+                        "category": "template",
+                        "render": "render.html",
+                        "allowed_contexts": ["loop_item"],
+                        "fields": [{"use_field_set": "core/product_query", "key": "query"}],
+                    }
+                ),
+                encoding="utf-8",
+            )
+            (bad_loop / "render.html").write_text("<div/>", encoding="utf-8")
 
             res = check_theme_dir(root)
             self.assertFalse(res["ok"])
             joined = "\n".join(res["errors"])  # type: ignore[arg-type]
+            self.assertIn("loop_item-compatible block cannot use field set 'core/product_query'", joined)
             joined_warnings = "\n".join(res["warnings"])  # type: ignore[arg-type]
             self.assertIn("external runtime resource load", joined)
             self.assertIn("unbalanced HTML tags", joined)
