@@ -217,7 +217,9 @@ pub(super) fn render_gallery(
             String::new()
         };
         let fig_cls = if masonry {
-            format!(" class=\"break-inside-avoid\" style=\"margin-bottom:var(--od-grid-gap,{desktop_gap}px);\"")
+            format!(
+                " class=\"break-inside-avoid\" style=\"margin-bottom:var(--od-grid-gap,{desktop_gap}px);\""
+            )
         } else {
             String::new()
         };

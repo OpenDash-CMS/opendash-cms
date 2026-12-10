@@ -271,8 +271,14 @@ fn enforces_field_css_vars_and_updated_layout_set_bounds() {
             "field_css_vars": { "bg_color": "--od-tile-bg" }
         }]
     }"#;
-    let parsed = super::super::parse_block_schema_with_field_sets(override_block, "acme", None).unwrap();
-    let bg_spec = parsed.schema.fields.iter().find(|f| f.key == "bg_color").unwrap();
+    let parsed =
+        super::super::parse_block_schema_with_field_sets(override_block, "acme", None).unwrap();
+    let bg_spec = parsed
+        .schema
+        .fields
+        .iter()
+        .find(|f| f.key == "bg_color")
+        .unwrap();
     assert_eq!(bg_spec.css_var.as_deref(), Some("--od-tile-bg"));
 
     let clear_theme: crate::theme::ThemeManifest = serde_json::from_value(json!({
@@ -292,12 +298,16 @@ fn enforces_field_css_vars_and_updated_layout_set_bounds() {
         }
     }))
     .unwrap();
-    let sets = resolve_theme_field_sets(&clear_theme.theme_id, &clear_theme.block_field_sets).unwrap();
+    let sets =
+        resolve_theme_field_sets(&clear_theme.theme_id, &clear_theme.block_field_sets).unwrap();
     let cleared = serde_json::json!({
         "schema_version": 1, "id": "acme/box", "title": "Box", "category": "layout", "render": "native",
         "fields": [{ "use_field_set": "acme/scoped_surface", "key": "surface_group" }]
     });
-    assert!(super::super::parse_block_schema_with_field_sets(&cleared.to_string(), "acme", Some(&sets)).is_ok());
+    assert!(
+        super::super::parse_block_schema_with_field_sets(&cleared.to_string(), "acme", Some(&sets))
+            .is_ok()
+    );
 
     for bad in [
         r#"{"schema_version":1,"id":"acme/b1","title":"B1","category":"layout","render":"native","fields":[{"use_field_set":"core/box_surface","key":"s","field_css_vars":{"bg_color":"--od-b"}}]}"#,
@@ -305,7 +315,10 @@ fn enforces_field_css_vars_and_updated_layout_set_bounds() {
         r#"{"schema_version":1,"id":"acme/b3","title":"B3","category":"layout","render":"native","fields":[{"use_field_set":"core/section_header","flatten":true,"field_css_vars":{"heading":"--od-hdr"}}]}"#,
         r#"{"schema_version":1,"id":"acme/b4","title":"B4","category":"layout","render":"native","fields":[{"type":"repeater","key":"items","label":"Items","fields":[{"use_field_set":"core/box_surface","flatten":true,"field_css_vars":{"bg_color":"--od-it"}}]}]}"#,
     ] {
-        assert!(super::super::parse_block_schema_with_field_sets(bad, "acme", None).is_err(), "expected err: {bad}");
+        assert!(
+            super::super::parse_block_schema_with_field_sets(bad, "acme", None).is_err(),
+            "expected err: {bad}"
+        );
     }
 }
 
@@ -318,7 +331,10 @@ fn wave2_legacy_normalizer_handles_responsive_slider_gallery_card_and_media_land
     }))
     .unwrap();
     normalize_legacy_block_props("core/slider", &mut slider);
-    assert_eq!(slider.get("slides_per_view"), Some(&json!({ "desktop": 5, "mobile": 2 })));
+    assert_eq!(
+        slider.get("slides_per_view"),
+        Some(&json!({ "desktop": 5, "mobile": 2 }))
+    );
     assert_eq!(slider.get("gap"), Some(&json!(16)));
     assert_eq!(slider.get("autoplay_seconds"), Some(&json!(5)));
 
@@ -329,7 +345,10 @@ fn wave2_legacy_normalizer_handles_responsive_slider_gallery_card_and_media_land
     }))
     .unwrap();
     normalize_legacy_block_props("core/gallery", &mut gallery);
-    assert_eq!(gallery.get("columns"), Some(&json!({ "desktop": 4, "tablet": 2 })));
+    assert_eq!(
+        gallery.get("columns"),
+        Some(&json!({ "desktop": 4, "tablet": 2 }))
+    );
     assert_eq!(gallery.get("gap"), Some(&json!(24)));
     assert_eq!(gallery.get("aspect_ratio"), Some(&json!("16_9")));
 

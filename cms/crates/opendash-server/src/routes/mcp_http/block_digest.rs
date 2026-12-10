@@ -293,7 +293,7 @@ mod tests {
     #[test]
     fn core_digest_reduces_payload_by_at_least_seventy_percent() {
         let defs = embedded_core_block_defs();
-        assert_eq!(defs.len(), 68);
+        assert_eq!(defs.len(), 69);
         let full_items: Vec<Value> = defs
             .values()
             .map(|d| json!({ "block_id": d.block_id, "schema": d.schema.schema }))

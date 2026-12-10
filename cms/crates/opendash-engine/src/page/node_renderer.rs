@@ -16,7 +16,8 @@ use super::{
         RenderedLayout,
     },
     declarative_renderer::{
-        push_unavailable_placeholder, push_unavailable_placeholder_with_msg, render_declarative_node,
+        push_unavailable_placeholder, push_unavailable_placeholder_with_msg,
+        render_declarative_node,
     },
     loop_engine::render_loop_node_wrapper,
     render::{ContactFormResults, PatternResults},

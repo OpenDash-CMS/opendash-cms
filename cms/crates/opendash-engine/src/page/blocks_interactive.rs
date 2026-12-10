@@ -266,9 +266,14 @@ pub(super) fn render_tabs(
             .map(str::trim)
             .filter(|n| !n.is_empty())
         {
-            render_icon_nonce_or_placeholder(budget, icon_name, Some("w-4 h-4 shrink-0"), is_preview)
-                .map_err(ApiError::bad_request)?
-                .unwrap_or_default()
+            render_icon_nonce_or_placeholder(
+                budget,
+                icon_name,
+                Some("w-4 h-4 shrink-0"),
+                is_preview,
+            )
+            .map_err(ApiError::bad_request)?
+            .unwrap_or_default()
         } else {
             String::new()
         };

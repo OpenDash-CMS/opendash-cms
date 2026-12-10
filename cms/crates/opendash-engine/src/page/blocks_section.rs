@@ -100,7 +100,9 @@ pub(super) fn build_background_media_layers(
     };
     let mut style_consumers = String::new();
     if has_bg_color {
-        style_consumers.push_str(&format!("background-color:var({css_prefix}-bg,transparent);"));
+        style_consumers.push_str(&format!(
+            "background-color:var({css_prefix}-bg,transparent);"
+        ));
     }
     if has_bg_img {
         style_consumers.push_str(&format!(

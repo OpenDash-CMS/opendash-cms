@@ -336,9 +336,15 @@ pub(super) fn render_icon(
 
     let style_variant = str_prop(&node.props, "style", "plain");
     let box_cls = match style_variant {
-        "soft" => "od-icon-box inline-flex items-center justify-center rounded-lg p-2.5 bg-od-primary/10 text-od-primary",
-        "solid" => "od-icon-box inline-flex items-center justify-center rounded-lg p-2.5 bg-od-primary text-od-primary-text",
-        "bordered" => "od-icon-box inline-flex items-center justify-center rounded-lg p-2.5 border border-od-border text-od-primary",
+        "soft" => {
+            "od-icon-box inline-flex items-center justify-center rounded-lg p-2.5 bg-od-primary/10 text-od-primary"
+        }
+        "solid" => {
+            "od-icon-box inline-flex items-center justify-center rounded-lg p-2.5 bg-od-primary text-od-primary-text"
+        }
+        "bordered" => {
+            "od-icon-box inline-flex items-center justify-center rounded-lg p-2.5 border border-od-border text-od-primary"
+        }
         _ => "od-icon-box inline-flex items-center justify-center text-od-primary",
     };
     let mut style_parts = String::new();
@@ -373,7 +379,9 @@ pub(super) fn render_icon(
         .and_then(Value::as_str)
         .map(str::trim)
         .filter(|s| !s.is_empty());
-    let inner_html = if let Some((url, link_lbl, new_tab, nofollow)) = link_props(&node.props, "link") {
+    let inner_html = if let Some((url, link_lbl, new_tab, nofollow)) =
+        link_props(&node.props, "link")
+    {
         let target_attr = if new_tab { " target=\"_blank\"" } else { "" };
         let rel_attr = link_rel(new_tab, nofollow);
         let aria = if !link_lbl.trim().is_empty() {
@@ -402,7 +410,12 @@ pub(super) fn render_icon(
         _ => "justify-start",
     };
     let (mc, tc, dc) = (map_justify(m), map_justify(t), map_justify(d));
-    let mut wrap_cls = vec!["od-block-icon".to_owned(), "flex".to_owned(), "w-full".to_owned(), mc.to_owned()];
+    let mut wrap_cls = vec![
+        "od-block-icon".to_owned(),
+        "flex".to_owned(),
+        "w-full".to_owned(),
+        mc.to_owned(),
+    ];
     if al_resp && tc != mc {
         wrap_cls.push(format!("md:{tc}"));
     }

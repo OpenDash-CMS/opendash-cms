@@ -202,6 +202,7 @@ BUILTIN_CORE_BLOCKS = {
     "core/gallery",
     "core/heading",
     "core/html",
+    "core/icon",
     "core/image",
     "core/language-switcher",
     "core/list",
