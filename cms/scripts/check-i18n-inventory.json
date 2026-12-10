@@ -22,11 +22,6 @@
       "vi": "cms/examples/themes/opendash-starter-theme/languages/opendash-starter-theme-vi.po"
     },
     {
-      "domain": "sample-theme",
-      "pot": "cms/examples/themes/sample-theme/languages/sample-theme.pot",
-      "vi": "cms/examples/themes/sample-theme/languages/sample-theme-vi.po"
-    },
-    {
       "domain": "plugin-js-example",
       "pot": "cms/examples/plugins/plugin-js-example/languages/plugin-js-example.pot",
       "vi": "cms/examples/plugins/plugin-js-example/languages/plugin-js-example-vi.po"

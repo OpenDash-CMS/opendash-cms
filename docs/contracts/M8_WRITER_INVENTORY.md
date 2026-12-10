@@ -1,6 +1,6 @@
 # M8 Writer & Recovery Inventory
 
-> Storage format 2: [Direct folders and calendar media](../designs/direct-package-and-calendar-media-storage.md) replaces live theme/plugin revision directories and hash-sharded media with one current package descriptor and explicit media paths. Legacy schema/struct names may remain as read adapters; they do not provide a format-2 package history. Guest ABI, content entry revisions and media access rules are unchanged. Follow the [offline migration runbook](../operations/storage-layout-migration.md) for existing sites.
+> Storage format 2 ([Direct folders and calendar media](../designs/direct-package-and-calendar-media-storage.md)) is standard across live themes/plugins and calendar uploads. Historical offline Format-1 conversion notes live in [archived storage layout migration](../archive/operations/storage-layout-migration.md).
 
 Tài liệu này liệt kê toàn bộ top-level mutators, async/background writers và startup recovery paths trong `opendash-engine` và `opendash-server`, gắn với cơ chế khóa bảo trì của [`SiteCoordinator`](../../cms/crates/opendash-engine/src/operations.rs) (đồng bộ với các route registrations trong [`app.rs`](../../cms/crates/opendash-server/src/app.rs) và migrations `0001`+).
 

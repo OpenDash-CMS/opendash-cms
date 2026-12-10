@@ -44,7 +44,6 @@
 - `examples/plugins/rust-seo-plugin`: [`./examples/plugins/rust-seo-plugin/README.md`](./examples/plugins/rust-seo-plugin/README.md) — Standalone Rust WASM plugin example (`manifest_schema: 3`) with `MockHost` tests.
 - `examples/plugins/sample-plugin`: [`./examples/plugins/sample-plugin/README.md`](./examples/plugins/sample-plugin/README.md) — Legacy v1 AssemblyScript transformer plugin example (`manifest_schema: 1`).
 - `examples/themes/opendash-starter-theme`: [`./examples/themes/opendash-starter-theme/README.md`](./examples/themes/opendash-starter-theme/README.md) — Standalone editorial reference theme (`Theme Format V1`).
-- `examples/themes/sample-theme`: [`./examples/themes/sample-theme/README.md`](./examples/themes/sample-theme/README.md) — Minimal Theme Format V1 (`manifest_version: 1`) reference package.
 - `examples/themes/theme-js-starter`: [`./examples/themes/theme-js-starter/README.md`](./examples/themes/theme-js-starter/README.md) — Theme Format V1 example with server-side `functions.js`.
 - `fixtures/`: [`./fixtures/README.md`](./fixtures/README.md) — Baseline SQLite upgrade fixture (`baseline_0001.sqlite`) and [`./fixtures/m7/README.md`](./fixtures/m7/README.md) (`video-avc-aac.mp4`) *(website corpus moved to `OpenDash-CMS/opendashcms-website`; Cloud Template catalog moved to `OpenDash-CMS/opendash-templates`; legacy `starter-blog` fixture retired to Git history)*.
 

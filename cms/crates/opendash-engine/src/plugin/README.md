@@ -4,7 +4,7 @@
 
 Host-side unified extension runtime supporting both **WebAssembly (`plugin.wasm` on Wasmi `=2.0.0`)** and **zero-build JavaScript (`plugin.js` / Theme `functions.js` on Boa `=0.22.0`, [`js_runtime/mod.rs`](js_runtime/mod.rs))** with Wasmi fuel metering (`INVOCATION_FUEL = 20_000_000`, `16 MiB` linear memory), Boa `RuntimeLimits` (`5_000_000` loops, `128` recursion, `512` stack), `128 MiB` OS worker memory cap, `5s` invocation deadline, isolated `--plugin-worker` subprocess execution over length-prefixed stdin/stdout IPC, `StagedCommitGuard` atomic commit fencing (`OwnerFence` for Plugins & Active Themes), Scoped Custom Routes resolution, and DNS-pinned SSRF-hardened HTTP egress. Exported via [`mod.rs`](mod.rs) alongside `opendash_core::plugin` as `manifest`.
 
-See [Plugin ABI](../../../../../docs/contracts/PLUGIN_ABI.md) and [M6 Plugin Extensions](../../../../../docs/contracts/M6_PLUGIN_EXTENSIONS.md) for the full ABI specification.
+See [Plugin ABI](../../../../../docs/contracts/PLUGIN_ABI.md) and [M6 Plugin Extensions (Archived)](../../../../../docs/archive/contracts/M6_PLUGIN_EXTENSIONS.md) for the full ABI specification.
 
 ## Interface
 

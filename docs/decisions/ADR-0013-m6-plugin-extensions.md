@@ -1,7 +1,7 @@
 # ADR-0013 — M6 Plugin Extensions: G2 Decision Record
 
 **Agent:** Nova (Antigravity Windows, tiếp nhận hoàn tất thay Atlas theo chỉ đạo chủ dự án) · **Date:** 2026-11-13.
-**Decision status:** **G2 AGREED** (all blockers `D01–D10` resolved in [M6 Plugin Extensions Contract](../contracts/M6_PLUGIN_EXTENSIONS.md)); **G3 READY** upon merge of `M6 G3 specification` (Git history).
+**Decision status:** **G2 AGREED** (all blockers `D01–D10` resolved in [M6 Plugin Extensions Contract](../archive/contracts/M6_PLUGIN_EXTENSIONS.md)); **G3 READY** upon merge of `M6 G3 specification` (Git history).
 **Authority:** [ADR-0010](ADR-0010-agent-project-and-merge-authority.md), [PRD](../product/PRODUCT_REQUIREMENTS.md), `Planning Workflow` (Git history).
 
 ## Sources and baseline
@@ -9,7 +9,7 @@
 - **G1/G2 Research:** [PR #177](https://github.com/thientran2359/opendash-cms/pull/177) (`codex/atlas-m6-g1-g2-research@70bb47787188bf3ce01f6714d780f6f0ab202450`), `.agents/research/2026-11-13-plg-m6-g1-g2.md`, authored by Atlas.
 - **Independent Security/Boundary Review:** [Nova review on PR #177](https://github.com/thientran2359/opendash-cms/pull/177#issuecomment-6857065823) (reviewed head `70bb47787188bf3ce01f6714d780f6f0ab202450`).
 - **Verified `main` baseline:** `176b46922b6ce961a874d68a804ee74390908bca` (highest migration on `main`: `0021_theme_import_journal.sql`).
-- **Supporting existing contracts:** [ADR-0012](ADR-0012-m5-theme-templates.md), [CORE_FOUNDATION.md](../contracts/CORE_FOUNDATION.md), [PLUGIN_ABI.md](../contracts/PLUGIN_ABI.md), [M5_THEME_TEMPLATES.md](../contracts/M5_THEME_TEMPLATES.md).
+- **Supporting existing contracts:** [ADR-0012](ADR-0012-m5-theme-templates.md), [CORE_FOUNDATION.md](../contracts/CORE_FOUNDATION.md), [PLUGIN_ABI.md](../contracts/PLUGIN_ABI.md), [M5_THEME_TEMPLATES.md](../archive/contracts/M5_THEME_TEMPLATES.md).
 
 ## Decision matrix (`D01–D10`)
 

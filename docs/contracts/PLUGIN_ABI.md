@@ -1,10 +1,10 @@
 # Hợp đồng Plugin ABI v1 / v1.1 — OpenDash
 
-> Storage format 2: [Direct folders and calendar media](../designs/direct-package-and-calendar-media-storage.md) replaces live theme/plugin revision directories and hash-sharded media with one current package descriptor and explicit media paths. Legacy schema/struct names may remain as read adapters; they do not provide a format-2 package history. Guest ABI, content entry revisions and media access rules are unchanged. Follow the [offline migration runbook](../operations/storage-layout-migration.md) for existing sites.
+> Storage format 2 ([Direct folders and calendar media](../designs/direct-package-and-calendar-media-storage.md)) is standard across live themes/plugins and calendar uploads. Historical offline Format-1 conversion notes live in [archived storage layout migration](../archive/operations/storage-layout-migration.md).
 
-**Phiên bản ABI:** `1` & `1.1` (hỗ trợ `manifest_schema` `1`–`4`; bổ sung Unified JS Runtime `plugin.js` / `functions.js` qua `boa_engine = "=0.22.0"`, Render Hooks, Scoped Custom Routes & Dev Live-Edit)\
+**Phiên bản ABI:** `1` & `1.1` (hỗ trợ `manifest_schema` `3`–`4`; bổ sung Unified JS Runtime `plugin.js` / `functions.js` qua `boa_engine = "=0.22.0"`, Render Hooks, Scoped Custom Routes & Dev Live-Edit)\
 **Trạng thái:** `AGREED` · `Implemented` (M6 baseline + [Spec 2](../designs/plugin-hooks-host-ops-and-projections.md) + [Spec B: Unified JS Runtime, Render Hooks & Dev Mode](../designs/unified-js-runtime-render-hooks-and-dev-mode.md))\
-**Tài liệu tham chiếu:** [docs/product/PRODUCT_REQUIREMENTS.md](../product/PRODUCT_REQUIREMENTS.md), [CORE_FOUNDATION.md](CORE_FOUNDATION.md), [M6 Plugin Extensions](M6_PLUGIN_EXTENSIONS.md), [M8 Writer Inventory](M8_WRITER_INVENTORY.md), [Wasmi 2.0.0 Documentation](https://docs.rs/wasmi/2.0.0/wasmi/)
+**Tài liệu tham chiếu:** [docs/product/PRODUCT_REQUIREMENTS.md](../product/PRODUCT_REQUIREMENTS.md), [CORE_FOUNDATION.md](CORE_FOUNDATION.md), [M6 Plugin Extensions (Archived)](../archive/contracts/M6_PLUGIN_EXTENSIONS.md), [M8 Writer Inventory](M8_WRITER_INVENTORY.md), [Wasmi 2.0.0 Documentation](https://docs.rs/wasmi/2.0.0/wasmi/)
 
 ---
 

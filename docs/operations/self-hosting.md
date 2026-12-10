@@ -1,6 +1,6 @@
 # OpenDash Self-Hosting, Upgrade & Recovery Runbook
 
-This runbook documents production and local self-hosting workflows across all three official OpenDash distribution channels. See [`../designs/easy-packaging-and-release.md`](../designs/easy-packaging-and-release.md) for architectural rationale and [`../contracts/M8_OPERATIONS_RELEASE.md`](../contracts/M8_OPERATIONS_RELEASE.md) for security invariants.
+This runbook documents production and local self-hosting workflows across all three official OpenDash distribution channels. See [`../designs/easy-packaging-and-release.md`](../designs/easy-packaging-and-release.md) for architectural rationale and [`../archive/contracts/M8_OPERATIONS_RELEASE.md`](../archive/contracts/M8_OPERATIONS_RELEASE.md) for security invariants.
 
 ---
 

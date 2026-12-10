@@ -13,7 +13,6 @@ export const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..', '
 export const FIXED_CORE_DOCS = [
   'docs/README.md',
   'docs/operations/live-main-demo.md',
-  'docs/operations/storage-layout-migration.md',
   'docs/designs/README.md',
   'docs/designs/SITEMAP.md',
   'docs/product/PRODUCT_REQUIREMENTS.md',

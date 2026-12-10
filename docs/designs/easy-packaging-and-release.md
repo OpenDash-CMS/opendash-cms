@@ -7,7 +7,7 @@
 - **Author:** Nova / Elephant
 - **Created:** 2026-12-06
 - **Baseline SHA:** `c8083be7`
-- **Related Contracts & ADRs:** [M8_OPERATIONS_RELEASE.md](../contracts/M8_OPERATIONS_RELEASE.md), [ADR-0015](../decisions/ADR-0015-m8-operations-release.md), [CORE_FOUNDATION.md](../contracts/CORE_FOUNDATION.md), [PRODUCT_REQUIREMENTS.md](../product/PRODUCT_REQUIREMENTS.md), [phase4-dev-cli-and-sdk-distribution.md](phase4-dev-cli-and-sdk-distribution.md)
+- **Related Contracts & ADRs:** [M8_OPERATIONS_RELEASE.md](../archive/contracts/M8_OPERATIONS_RELEASE.md), [ADR-0015](../decisions/ADR-0015-m8-operations-release.md), [CORE_FOUNDATION.md](../contracts/CORE_FOUNDATION.md), [PRODUCT_REQUIREMENTS.md](../product/PRODUCT_REQUIREMENTS.md), [phase4-dev-cli-and-sdk-distribution.md](phase4-dev-cli-and-sdk-distribution.md)
 - **Migrations:** `0` (`sqlite_schema` object budget unchanged)
 - **New Dependencies:** `0` (zero new Rust crates, zero new npm packages; uses existing Rust stdlib/workspace deps, Python 3.11+ stdlib, POSIX `sh`/`bash`, and Windows PowerShell 5.1+/7+)
 
@@ -58,7 +58,7 @@ This specification upgrades OpenDash packaging, runtime binding safety, CLI onbo
 
 ## Non-Goals
 
-- **No automatic background self-updater or scheduled upgrade cron** inside `opendash` or `systemd` (explicit operator `--upgrade` only, per [M8_OPERATIONS_RELEASE.md](../contracts/M8_OPERATIONS_RELEASE.md#L88)).
+- **No automatic background self-updater or scheduled upgrade cron** inside `opendash` or `systemd` (explicit operator `--upgrade` only, per [M8_OPERATIONS_RELEASE.md](../archive/contracts/M8_OPERATIONS_RELEASE.md#L88)).
 - **No relaxation of `PortableRuntimeConfigV1` (`config/site.json`) `listen_ip`** (`0.0.0.0` is never serialized into `config/site.json` or encrypted backups).
 - **No trusting `Forwarded`, `X-Forwarded-Host`, or `X-Forwarded-Proto`** headers.
 - **No built-in ACME/TLS termination inside the `opendash` Rust server** (TLS remains the reverse proxy's job via Caddy/Nginx/Cloudflare).
@@ -403,7 +403,7 @@ Before `--check-theme`, `--check-plugin`, `--l10n-*`, `try_run_subcommand`, or `
 | Bundle Caddy + OpenDash inside a single Docker container via `s6`/supervisor | Breaks single-process container conventions, complicates upgrades, and creates conflicts for users behind Traefik, Coolify, Dokploy, or external Nginx. | 2-container `compose.yml` (`opendash` private internal bridge + `caddy:2-alpine`) + `compose.local.yml`. |
 | Build Docker image from source inside `Dockerfile` (`cargo build` under QEMU for `arm64`) | Multi-arch Rust QEMU builds take 45–90 minutes and drift from the native `build-linux` artifacts. | Reuse the exact verified musl binaries extracted from `build-linux` tarballs via `FROM --platform=$BUILDPLATFORM`. |
 | Replace [install-linux.sh](../../cms/deploy/install-linux.sh) entirely with online `get-opendash.sh` | Breaks offline, air-gapped, and local bundle installations that already rely on `install-linux.sh --bundle-dir ...`. | Keep `install-linux.sh` self-contained inside bundles and layer `get-opendash.sh` cleanly on top as the online downloader/verifier. |
-| Add a background auto-update daemon or `opendash upgrade` self-downloader | Directly violates [M8_OPERATIONS_RELEASE.md](../contracts/M8_OPERATIONS_RELEASE.md#L88) prohibition against unattended auto-updaters. | Explicit operator-driven `install.sh --upgrade` / `install-linux.sh --upgrade` with `--confirm-backup`, copy-first DB preflight, and schema-checked `--rollback`. |
+| Add a background auto-update daemon or `opendash upgrade` self-downloader | Directly violates [M8_OPERATIONS_RELEASE.md](../archive/contracts/M8_OPERATIONS_RELEASE.md#L88) prohibition against unattended auto-updaters. | Explicit operator-driven `install.sh --upgrade` / `install-linux.sh --upgrade` with `--confirm-backup`, copy-first DB preflight, and schema-checked `--rollback`. |
 
 ---
 

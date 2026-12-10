@@ -15,7 +15,7 @@
   * [Yêu cầu Sản phẩm V1](../product/PRODUCT_REQUIREMENTS.md)
   * [Admin Navigation & Edit Screen](../product/ADMIN_NAVIGATION_AND_EDIT_SCREEN.md)
   * [Core Foundation & Quy chuẩn Code](../contracts/CORE_FOUNDATION.md)
-  * [M7 Site Features & SEO](../contracts/M7_SITE_FEATURES.md)
+  * [M7 Site Features & SEO](../archive/contracts/M7_SITE_FEATURES.md)
   * [M8 Writer & Recovery Inventory](../contracts/M8_WRITER_INVENTORY.md)
   * [WordPress-Style Permalinks (Phase 1)](wordpress-style-permalinks.md)
   * [Design Sitemap](SITEMAP.md)

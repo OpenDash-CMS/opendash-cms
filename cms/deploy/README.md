@@ -2,7 +2,7 @@
 
 ## Overview
 
-`cms/deploy/` ships the end-user installers, multi-site systemd units, reverse-proxy templates, Docker image/Compose manifests, and release bundle [`QUICKSTART.md`](QUICKSTART.md) built in [packaging & release architecture](../../docs/designs/easy-packaging-and-release.md) and [`M8_OPERATIONS_RELEASE.md`](../../docs/contracts/M8_OPERATIONS_RELEASE.md).
+`cms/deploy/` ships the end-user installers, multi-site systemd units, reverse-proxy templates, Docker image/Compose manifests, and release bundle [`QUICKSTART.md`](QUICKSTART.md) built in [packaging & release architecture](../../docs/designs/easy-packaging-and-release.md) and [`M8_OPERATIONS_RELEASE.md` (Archived)](../../docs/archive/contracts/M8_OPERATIONS_RELEASE.md).
 
 ## Artifacts
 
