@@ -57,7 +57,9 @@ pub(super) fn render_native_runtime(
     }
     let fields = state
         .declared_blocks
-        .get(opendash_core::builder::canonical_legacy_block_id(&node.block_id))
+        .get(opendash_core::builder::canonical_legacy_block_id(
+            &node.block_id,
+        ))
         .map(|d| d.schema.schema.fields.as_slice())
         .unwrap_or(&[]);
     if let Some((html, already_charged)) = render_entry_block_with_context(

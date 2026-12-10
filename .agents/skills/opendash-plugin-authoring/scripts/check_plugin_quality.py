@@ -257,6 +257,165 @@ BLOCK_CATEGORIES = {"layout", "media", "interactive", "content", "marketing", "t
 RESERVED_BLOCK_FIELD_KEYS = {"children_html", "children_meta", "parent_ctx", "site_options"}
 DISALLOWED_LOOP_FIELD_TYPES = {"repeater", "richtext", "gallery", "entry_ref", "term_ref"}
 
+FIELD_SET_DIRECTIVE_KEYS = {
+    "use_field_set",
+    "flatten",
+    "key",
+    "label",
+    "open_by_default",
+    "pick",
+    "omit",
+    "defaults",
+    "conditions",
+    "field_conditions",
+    "field_css_vars",
+}
+
+CORE_FIELD_SETS_META: dict[str, tuple[set[str], set[str], set[str]]] = {
+    "core/entry_query": (
+        {"query_mode", "include_ids", "type_key", "taxonomy_key", "term_ids", "include_descendants", "exclude_ids", "exclude_current", "sort", "limit", "offset"},
+        {"include_ids", "type_key", "taxonomy_key", "term_ids", "exclude_ids"},
+        set(),
+    ),
+    "core/product_query": (
+        {"query_mode", "include_ids", "category_ids", "tag_ids", "exclude_ids", "on_sale_only", "in_stock_only", "sort", "limit", "offset"},
+        {"include_ids", "category_ids", "tag_ids", "exclude_ids"},
+        set(),
+    ),
+    "core/term_query": (
+        {"query_mode", "taxonomy_key", "include_ids", "parent_only", "hide_empty", "limit"},
+        {"taxonomy_key", "include_ids"},
+        set(),
+    ),
+    "core/product_target": ({"source_mode", "product_id"}, {"product_id"}, set()),
+    "core/grid_layout": ({"columns", "gap"}, set(), {"columns", "gap"}),
+    "core/carousel_controls": (
+        {"slides_per_view", "gap", "show_arrows", "show_dots", "loop", "autoplay_seconds"},
+        set(),
+        {"slides_per_view", "gap"},
+    ),
+    "core/flex_alignment": ({"direction", "wrap", "justify", "align", "gap"}, set(), {"direction", "gap"}),
+    "core/box_spacing": ({"padding", "margin"}, set(), {"padding", "margin"}),
+    "core/box_surface": ({"surface", "tone", "bg_color", "radius", "hover_effect"}, set(), {"bg_color"}),
+    "core/background_media": (
+        {"bg_color", "bg_gradient", "bg_image", "bg_video", "bg_overlay", "bg_focal_x", "bg_focal_y", "text_scheme"},
+        set(),
+        set(),
+    ),
+    "core/motion_reveal": ({"reveal", "reveal_delay"}, set(), set()),
+    "core/section_header": ({"eyebrow", "heading", "heading_tag", "description", "align", "cta"}, set(), set()),
+    "core/typography_style": ({"size", "weight", "font_family", "align", "color", "max_lines"}, set(), {"size", "align"}),
+    "core/cta_button": ({"link", "variant", "size", "radius", "icon", "icon_pos"}, set(), set()),
+    "core/media_frame": ({"aspect_ratio", "object_fit", "radius"}, set(), set()),
+    "core/product_card_display": (
+        {"aspect_ratio", "show_category", "show_rating", "show_badges", "show_quick_add", "card_surface"},
+        set(),
+        set(),
+    ),
+    "core/entry_card_display": (
+        {"show_image", "aspect_ratio", "show_taxonomy", "show_date", "show_author", "show_reading_time", "show_excerpt", "excerpt_lines", "readmore_label"},
+        set(),
+        set(),
+    ),
+    "core/taxonomy_filter_bar": (
+        {"show_taxonomy_filter", "filter_taxonomy", "filter_all_label", "filter_all_url", "filter_hide_empty"},
+        {"filter_taxonomy"},
+        set(),
+    ),
+    "core/pagination_controls": ({"pagination_mode", "prev_label", "next_label", "align", "appearance"}, set(), {"align"}),
+    "core/empty_fallback": ({"hide_if_empty", "empty_message"}, set(), set()),
+}
+
+
+def _walk_plugin_block_fields(
+    rel_bj: str,
+    fields: list[object],
+    is_loop_target: bool,
+    errors: list[str],
+    in_repeater: bool = False,
+) -> None:
+    for item in fields:
+        if not isinstance(item, dict):
+            continue
+        use_set = item.get("use_field_set")
+        if use_set is not None:
+            if not isinstance(use_set, str) or "/" not in use_set:
+                errors.append(f"{rel_bj}: 'use_field_set' must use 'core/<set_key>' format")
+                continue
+            unknown_dir = sorted(set(item.keys()) - FIELD_SET_DIRECTIVE_KEYS)
+            if unknown_dir:
+                errors.append(f"{rel_bj}: unknown use_field_set directive keys {unknown_dir} on '{use_set}'")
+            owner, set_key = use_set.split("/", 1)
+            if owner != "core" or not SNAKE_KEY_RE.fullmatch(set_key):
+                errors.append(f"{rel_bj}: plugin blocks may only reference 'core/*' field sets, got '{use_set}'")
+                continue
+            meta = CORE_FIELD_SETS_META.get(use_set)
+            if meta is None:
+                errors.append(f"{rel_bj}: unknown core field set '{use_set}'")
+                continue
+            all_keys, loop_disallowed, scoped_disallowed = meta
+            flatten = bool(item.get("flatten", False))
+            skey = item.get("key")
+            if flatten:
+                if skey is not None:
+                    errors.append(f"{rel_bj}: flattened use_field_set '{use_set}' forbids 'key'")
+                if in_repeater and item.get("label") is not None:
+                    errors.append(f"{rel_bj}: flattened use_field_set '{use_set}' with 'label' is forbidden inside repeater")
+            else:
+                if not isinstance(skey, str) or not SNAKE_KEY_RE.fullmatch(skey):
+                    errors.append(f"{rel_bj}: scoped use_field_set '{use_set}' requires a valid snake_case 'key'")
+                elif skey in RESERVED_BLOCK_FIELD_KEYS or skey.startswith("od_fs_"):
+                    errors.append(f"{rel_bj}: scoped use_field_set key '{skey}' is reserved")
+                for forbidden in ("field_css_vars", "field_conditions", "open_by_default"):
+                    if item.get(forbidden) is not None:
+                        errors.append(f"{rel_bj}: scoped use_field_set '{use_set}' forbids '{forbidden}' when flatten=false")
+            pick = item.get("pick")
+            omit = item.get("omit")
+            if pick is not None and omit is not None:
+                errors.append(f"{rel_bj}: 'pick' and 'omit' on '{use_set}' are mutually exclusive")
+                retained = set(all_keys)
+            elif pick is not None:
+                if not isinstance(pick, list) or not pick or not all(isinstance(k, str) for k in pick):
+                    errors.append(f"{rel_bj}: 'pick' on '{use_set}' must be a non-empty list of keys")
+                    retained = set(all_keys)
+                else:
+                    bad_k = sorted(set(pick) - all_keys)
+                    if bad_k:
+                        errors.append(f"{rel_bj}: unknown pick keys {bad_k} on '{use_set}'")
+                    retained = all_keys & set(pick)
+            elif omit is not None:
+                if not isinstance(omit, list) or not all(isinstance(k, str) for k in omit):
+                    errors.append(f"{rel_bj}: 'omit' on '{use_set}' must be a list of keys")
+                    retained = set(all_keys)
+                else:
+                    bad_k = sorted(set(omit) - all_keys)
+                    if bad_k:
+                        errors.append(f"{rel_bj}: unknown omit keys {bad_k} on '{use_set}'")
+                    retained = all_keys - set(omit)
+            else:
+                retained = set(all_keys)
+            if not flatten and (retained & scoped_disallowed):
+                bad_scoped = sorted(retained & scoped_disallowed)
+                errors.append(
+                    f"{rel_bj}: scoped use_field_set '{use_set}' retains responsive/css_var fields {bad_scoped} which require flatten=true"
+                )
+            if is_loop_target and (retained & loop_disallowed):
+                errors.append(f"{rel_bj}: loop_item-compatible block cannot use field set '{use_set}'")
+            continue
+
+        key = item.get("key")
+        ftype = item.get("type")
+        if isinstance(key, str) and (key in RESERVED_BLOCK_FIELD_KEYS or key.startswith("od_fs_")):
+            errors.append(f"{rel_bj}: reserved template system field key {key!r}")
+        if is_loop_target:
+            if ftype in DISALLOWED_LOOP_FIELD_TYPES or item.get("options_source") is not None:
+                errors.append(
+                    f"{rel_bj}: loop_item-compatible block cannot use field '{key}' of type '{ftype}' or options_source"
+                )
+        sub = item.get("fields")
+        if isinstance(sub, list):
+            _walk_plugin_block_fields(rel_bj, sub, is_loop_target, errors, in_repeater or ftype == "repeater")
+
 PACKAGE_ID_RE = re.compile(r"^[a-z0-9][a-z0-9-]{1,62}[a-z0-9]$")
 KEBAB_32_RE = re.compile(r"^[a-z0-9][a-z0-9-]{0,31}$")
 KEBAB_64_RE = re.compile(r"^[a-z0-9][a-z0-9-]{0,63}$")
@@ -1327,9 +1486,13 @@ def _check_plugin_dir_contents(plugin_dir: Path) -> dict[str, object]:
                 ):
                     if marker in rhtml:
                         errors.append(f"blocks/{bdir.name}/render.html: contains forbidden internal marker {marker!r}")
-            for f in bs.get("fields") or []:
-                if isinstance(f, dict) and f.get("key") in RESERVED_BLOCK_FIELD_KEYS:
-                    errors.append(f"{rel_bj}: reserved template system field key {f.get('key')!r}")
+            ctxs = bs.get("allowed_contexts")
+            is_loop = isinstance(ctxs, list) and "loop_item" in ctxs and "!loop_item" not in ctxs
+            if is_loop and bs.get("supports_children") is True and bs.get("render") == "native":
+                errors.append(f"{rel_bj}: loop_item-compatible native block cannot enable supports_children")
+            raw_fields = bs.get("fields")
+            if isinstance(raw_fields, list):
+                _walk_plugin_block_fields(rel_bj, raw_fields, is_loop, errors)
 
     return {
         "ok": len(errors) == 0,
@@ -1633,6 +1796,69 @@ class _SelfTests(unittest.TestCase):
             bad_magic = check_plugin_dir(root)
             self.assertFalse(bad_magic["ok"])
             self.assertIn("magic bytes do not match .png", "\n".join(bad_magic["errors"]))  # type: ignore[arg-type]
+
+    def test_plugin_block_field_sets_and_loop_rules(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            manifest = {
+                "id": "plugin-blocks-demo",
+                "version": "1.0.0",
+                "api_version": 1,
+                "manifest_schema": 3,
+                "min_host_version": "0.1.0",
+                "name": "Plugin Blocks Demo",
+                "entrypoint": "plugin.js",
+            }
+            (root / "manifest.json").write_text(json.dumps(manifest), encoding="utf-8")
+            (root / "plugin.js").write_text('od.on("page/after_save", () => {});\n', encoding="utf-8")
+
+            ok_blk = root / "blocks" / "cta-tile"
+            ok_blk.mkdir(parents=True)
+            (ok_blk / "block.json").write_text(
+                json.dumps(
+                    {
+                        "schema_version": 1,
+                        "id": "plugin-blocks-demo/cta-tile",
+                        "title": "CTA Tile",
+                        "category": "plugin",
+                        "render": "render.html",
+                        "allowed_contexts": ["loop_item"],
+                        "fields": [{"use_field_set": "core/cta_button", "flatten": True}],
+                    }
+                ),
+                encoding="utf-8",
+            )
+            (ok_blk / "render.html").write_text("<div/>", encoding="utf-8")
+            ok_res = check_plugin_dir(root)
+            self.assertTrue(ok_res["ok"], ok_res)
+
+            bad_blk = root / "blocks" / "bad-tile"
+            bad_blk.mkdir(parents=True)
+            (bad_blk / "block.json").write_text(
+                json.dumps(
+                    {
+                        "schema_version": 1,
+                        "id": "plugin-blocks-demo/bad-tile",
+                        "title": "Bad Tile",
+                        "category": "plugin",
+                        "render": "render.html",
+                        "allowed_contexts": ["loop_item"],
+                        "fields": [
+                            {"use_field_set": "plugin-blocks-demo/custom_set", "flatten": True},
+                            {"use_field_set": "core/box_spacing", "key": "spacing"},
+                            {"use_field_set": "core/product_query", "flatten": True},
+                        ],
+                    }
+                ),
+                encoding="utf-8",
+            )
+            (bad_blk / "render.html").write_text("<div/>", encoding="utf-8")
+            bad_res = check_plugin_dir(root)
+            self.assertFalse(bad_res["ok"])
+            joined = "\n".join(bad_res["errors"])  # type: ignore[arg-type]
+            self.assertIn("may only reference 'core/*' field sets", joined)
+            self.assertIn("require flatten=true", joined)
+            self.assertIn("loop_item-compatible block cannot use field set 'core/product_query'", joined)
 
 
 def main(argv: list[str] | None = None) -> int:

@@ -166,10 +166,8 @@ pub(super) fn render_archive_loop_block(
                 format!("<div class=\"od-archive-loop-wrap\">{nav_html}</div>"),
             )));
         }
-        return Ok(
-            preview_empty_placeholder("Archive Loop", is_preview)
-                .map(|p| wrap_margin_if_needed(&mar_tw, mar_fb, p)),
-        );
+        return Ok(preview_empty_placeholder("Archive Loop", is_preview)
+            .map(|p| wrap_margin_if_needed(&mar_tw, mar_fb, p)));
     }
 
     let body_html = if capped.is_empty() {
@@ -211,7 +209,9 @@ pub(super) fn render_archive_loop_block(
     };
 
     let out = match nav_opt {
-        Some(nav_html) => format!("<div class=\"od-archive-loop-wrap\">{nav_html}{body_html}</div>"),
+        Some(nav_html) => {
+            format!("<div class=\"od-archive-loop-wrap\">{nav_html}{body_html}</div>")
+        }
         None => body_html,
     };
     Ok(Some(wrap_margin_if_needed(&mar_tw, mar_fb, out)))

@@ -185,9 +185,10 @@ pub(super) fn render_button(
     } else {
         ""
     };
-    let align_cascade = node.props.contains_key("align").then(|| {
-        responsive_str_cascade(&node.props, "align", "inline")
-    });
+    let align_cascade = node
+        .props
+        .contains_key("align")
+        .then(|| responsive_str_cascade(&node.props, "align", "inline"));
     let is_inline = match align_cascade {
         None => true,
         Some((_, d, t, m)) => d == "inline" && t == "inline" && m == "inline",

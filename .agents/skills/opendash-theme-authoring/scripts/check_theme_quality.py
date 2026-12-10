@@ -110,14 +110,102 @@ DISALLOWED_LOOP_FIELD_TYPES = {
     "term_ref",
 }
 
-DISALLOWED_LOOP_FIELD_SETS = {
-    "core/entry_query",
-    "core/product_query",
-    "core/term_query",
-    "core/product_target",
-    "core/rich_prose",
-    "core/background_media",
-    "core/cta_button",
+FIELD_SET_DIRECTIVE_KEYS = {
+    "use_field_set",
+    "flatten",
+    "key",
+    "label",
+    "open_by_default",
+    "pick",
+    "omit",
+    "defaults",
+    "conditions",
+    "field_conditions",
+    "field_css_vars",
+}
+
+# Exact 20 core/* field sets: (all_keys, loop_disallowed_keys, scoped_disallowed_keys)
+CORE_FIELD_SETS_META: dict[str, tuple[set[str], set[str], set[str]]] = {
+    "core/entry_query": (
+        {"query_mode", "include_ids", "type_key", "taxonomy_key", "term_ids", "include_descendants", "exclude_ids", "exclude_current", "sort", "limit", "offset"},
+        {"include_ids", "type_key", "taxonomy_key", "term_ids", "exclude_ids"},
+        set(),
+    ),
+    "core/product_query": (
+        {"query_mode", "include_ids", "category_ids", "tag_ids", "exclude_ids", "on_sale_only", "in_stock_only", "sort", "limit", "offset"},
+        {"include_ids", "category_ids", "tag_ids", "exclude_ids"},
+        set(),
+    ),
+    "core/term_query": (
+        {"query_mode", "taxonomy_key", "include_ids", "parent_only", "hide_empty", "limit"},
+        {"taxonomy_key", "include_ids"},
+        set(),
+    ),
+    "core/product_target": (
+        {"source_mode", "product_id"},
+        {"product_id"},
+        set(),
+    ),
+    "core/grid_layout": ({"columns", "gap"}, set(), {"columns", "gap"}),
+    "core/carousel_controls": (
+        {"slides_per_view", "gap", "show_arrows", "show_dots", "loop", "autoplay_seconds"},
+        set(),
+        {"slides_per_view", "gap"},
+    ),
+    "core/flex_alignment": (
+        {"direction", "wrap", "justify", "align", "gap"},
+        set(),
+        {"direction", "gap"},
+    ),
+    "core/box_spacing": ({"padding", "margin"}, set(), {"padding", "margin"}),
+    "core/box_surface": (
+        {"surface", "tone", "bg_color", "radius", "hover_effect"},
+        set(),
+        {"bg_color"},
+    ),
+    "core/background_media": (
+        {"bg_color", "bg_gradient", "bg_image", "bg_video", "bg_overlay", "bg_focal_x", "bg_focal_y", "text_scheme"},
+        set(),
+        set(),
+    ),
+    "core/motion_reveal": ({"reveal", "reveal_delay"}, set(), set()),
+    "core/section_header": (
+        {"eyebrow", "heading", "heading_tag", "description", "align", "cta"},
+        set(),
+        set(),
+    ),
+    "core/typography_style": (
+        {"size", "weight", "font_family", "align", "color", "max_lines"},
+        set(),
+        {"size", "align"},
+    ),
+    "core/cta_button": (
+        {"link", "variant", "size", "radius", "icon", "icon_pos"},
+        set(),
+        set(),
+    ),
+    "core/media_frame": ({"aspect_ratio", "object_fit", "radius"}, set(), set()),
+    "core/product_card_display": (
+        {"aspect_ratio", "show_category", "show_rating", "show_badges", "show_quick_add", "card_surface"},
+        set(),
+        set(),
+    ),
+    "core/entry_card_display": (
+        {"show_image", "aspect_ratio", "show_taxonomy", "show_date", "show_author", "show_reading_time", "show_excerpt", "excerpt_lines", "readmore_label"},
+        set(),
+        set(),
+    ),
+    "core/taxonomy_filter_bar": (
+        {"show_taxonomy_filter", "filter_taxonomy", "filter_all_label", "filter_all_url", "filter_hide_empty"},
+        {"filter_taxonomy"},
+        set(),
+    ),
+    "core/pagination_controls": (
+        {"pagination_mode", "prev_label", "next_label", "align", "appearance"},
+        set(),
+        {"align"},
+    ),
+    "core/empty_fallback": ({"hide_if_empty", "empty_message"}, set(), set()),
 }
 
 PATTERN_KEYS = {
@@ -642,6 +730,42 @@ def _check_html_layout_and_cdns(
             )
 
 
+def _retained_theme_set_fields(
+    rel: str,
+    raw_fields: list[object],
+    pick: object,
+    omit: object,
+    errors: list[str],
+) -> list[object]:
+    if pick is not None and omit is not None:
+        errors.append(f"{rel}: 'pick' and 'omit' on use_field_set are mutually exclusive")
+        return raw_fields
+    if pick is not None:
+        if not isinstance(pick, list) or len(pick) == 0 or not all(isinstance(k, str) for k in pick):
+            errors.append(f"{rel}: 'pick' must be a non-empty list of field keys")
+            return raw_fields
+        pick_set = set(pick)
+        return [
+            f
+            for f in raw_fields
+            if not isinstance(f, dict)
+            or f.get("use_field_set") is not None
+            or f.get("type") in {"tab", "accordion", "message"}
+            or f.get("key") in pick_set
+        ]
+    if omit is not None:
+        if not isinstance(omit, list) or not all(isinstance(k, str) for k in omit):
+            errors.append(f"{rel}: 'omit' must be a list of field keys")
+            return raw_fields
+        omit_set = set(omit)
+        return [
+            f
+            for f in raw_fields
+            if not isinstance(f, dict) or f.get("key") not in omit_set
+        ]
+    return raw_fields
+
+
 def _walk_fields_for_block_rules(
     rel: str,
     fields: list[object],
@@ -649,6 +773,8 @@ def _walk_fields_for_block_rules(
     errors: list[str],
     theme_id: str = "",
     theme_sets: dict[str, object] | None = None,
+    in_repeater: bool = False,
+    visited_sets: frozenset[str] = frozenset(),
 ) -> None:
     for item in fields:
         if not isinstance(item, dict):
@@ -658,24 +784,89 @@ def _walk_fields_for_block_rules(
             if not isinstance(use_set, str) or "/" not in use_set:
                 errors.append(f"{rel}: 'use_field_set' must use '<owner>/<set_key>' format")
                 continue
+            unknown_dir = sorted(set(item.keys()) - FIELD_SET_DIRECTIVE_KEYS)
+            if unknown_dir:
+                errors.append(f"{rel}: unknown use_field_set directive keys {unknown_dir} on '{use_set}'")
             owner, set_key = use_set.split("/", 1)
             if not (owner == "core" or (theme_id and owner == theme_id)) or not SNAKE_KEY_RE.fullmatch(set_key):
                 errors.append(f"{rel}: invalid 'use_field_set' reference '{use_set}'")
                 continue
             flatten = bool(item.get("flatten", False))
             skey = item.get("key")
-            if not flatten:
+            if flatten:
+                if skey is not None:
+                    errors.append(f"{rel}: flattened use_field_set '{use_set}' forbids 'key'")
+                if in_repeater and item.get("label") is not None:
+                    errors.append(f"{rel}: flattened use_field_set '{use_set}' with 'label' is forbidden inside repeater")
+            else:
                 if not isinstance(skey, str) or not SNAKE_KEY_RE.fullmatch(skey):
                     errors.append(f"{rel}: scoped use_field_set '{use_set}' requires a valid snake_case 'key'")
                 elif skey in RESERVED_BLOCK_FIELD_KEYS or skey.startswith("od_fs_"):
                     errors.append(f"{rel}: scoped use_field_set key '{skey}' is reserved")
-            if is_loop_target:
-                if use_set in DISALLOWED_LOOP_FIELD_SETS:
+                for forbidden in ("field_css_vars", "field_conditions", "open_by_default"):
+                    if item.get(forbidden) is not None:
+                        errors.append(f"{rel}: scoped use_field_set '{use_set}' forbids '{forbidden}' when flatten=false")
+            pick = item.get("pick")
+            omit = item.get("omit")
+            if owner == "core":
+                meta = CORE_FIELD_SETS_META.get(use_set)
+                if meta is None:
+                    errors.append(f"{rel}: unknown core field set '{use_set}'")
+                    continue
+                all_keys, loop_disallowed, scoped_disallowed = meta
+                if pick is not None and omit is not None:
+                    errors.append(f"{rel}: 'pick' and 'omit' on '{use_set}' are mutually exclusive")
+                    retained = set(all_keys)
+                elif pick is not None:
+                    if not isinstance(pick, list) or not pick or not all(isinstance(k, str) for k in pick):
+                        errors.append(f"{rel}: 'pick' on '{use_set}' must be a non-empty list of keys")
+                        retained = set(all_keys)
+                    else:
+                        bad_k = sorted(set(pick) - all_keys)
+                        if bad_k:
+                            errors.append(f"{rel}: unknown pick keys {bad_k} on '{use_set}'")
+                        retained = all_keys & set(pick)
+                elif omit is not None:
+                    if not isinstance(omit, list) or not all(isinstance(k, str) for k in omit):
+                        errors.append(f"{rel}: 'omit' on '{use_set}' must be a list of keys")
+                        retained = set(all_keys)
+                    else:
+                        bad_k = sorted(set(omit) - all_keys)
+                        if bad_k:
+                            errors.append(f"{rel}: unknown omit keys {bad_k} on '{use_set}'")
+                        retained = all_keys - set(omit)
+                else:
+                    retained = set(all_keys)
+                if not flatten and (retained & scoped_disallowed):
+                    bad_scoped = sorted(retained & scoped_disallowed)
+                    errors.append(
+                        f"{rel}: scoped use_field_set '{use_set}' retains responsive/css_var fields {bad_scoped} which require flatten=true"
+                    )
+                if is_loop_target and (retained & loop_disallowed):
                     errors.append(f"{rel}: loop_item-compatible block cannot use field set '{use_set}'")
-                elif owner != "core" and isinstance(theme_sets, dict):
-                    t_decl = theme_sets.get(set_key)
-                    if isinstance(t_decl, dict) and isinstance(t_decl.get("fields"), list):
-                        _walk_fields_for_block_rules(rel, t_decl["fields"], True, errors, theme_id, theme_sets)
+            elif owner != "core" and isinstance(theme_sets, dict):
+                if use_set in visited_sets:
+                    errors.append(f"{rel}: cyclic use_field_set reference '{use_set}'")
+                    continue
+                t_decl = theme_sets.get(set_key)
+                if isinstance(t_decl, dict) and isinstance(t_decl.get("fields"), list):
+                    sub_fields = _retained_theme_set_fields(rel, t_decl["fields"], pick, omit, errors)
+                    if not flatten:
+                        for rf in sub_fields:
+                            if isinstance(rf, dict) and (rf.get("responsive") or rf.get("css_var") is not None):
+                                errors.append(
+                                    f"{rel}: scoped use_field_set '{use_set}' retains responsive/css_var field '{rf.get('key')}' requiring flatten=true"
+                                )
+                    _walk_fields_for_block_rules(
+                        rel,
+                        sub_fields,
+                        is_loop_target,
+                        errors,
+                        theme_id,
+                        theme_sets,
+                        in_repeater,
+                        visited_sets | {use_set},
+                    )
             continue
         key = item.get("key")
         ftype = item.get("type")
@@ -688,7 +879,16 @@ def _walk_fields_for_block_rules(
                 )
         sub = item.get("fields")
         if isinstance(sub, list):
-            _walk_fields_for_block_rules(rel, sub, is_loop_target, errors, theme_id, theme_sets)
+            _walk_fields_for_block_rules(
+                rel,
+                sub,
+                is_loop_target,
+                errors,
+                theme_id,
+                theme_sets,
+                in_repeater or ftype == "repeater",
+                visited_sets,
+            )
 
 
 def _walk_pattern_blocks(
@@ -1012,6 +1212,8 @@ def _check_theme_dir_contents(theme_dir: Path) -> dict[str, object]:
             errors.append(f"{rel_bjson}: 'render' file {render_rel!r} does not exist in {bdir.name}/")
         ctxs = bschema.get("allowed_contexts")
         is_loop = isinstance(ctxs, list) and "loop_item" in ctxs and "!loop_item" not in ctxs
+        if is_loop and bschema.get("supports_children") is True and render_rel == "native":
+            errors.append(f"{rel_bjson}: loop_item-compatible native block cannot enable supports_children")
         fields = bschema.get("fields")
         if isinstance(fields, list):
             _walk_fields_for_block_rules(
@@ -1433,6 +1635,75 @@ class _SelfTests(unittest.TestCase):
             trav_res = check_theme_dir(trav_zip)
             self.assertFalse(trav_res["ok"])
             self.assertIn("unsafe path segment", "\n".join(trav_res["errors"]))  # type: ignore[arg-type]
+
+    def test_wave3_field_set_loop_compatibility_scoped_rules_and_cycle_guard(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            self._write_minimal_valid_theme(root)
+            manifest = json.loads((root / "theme.json").read_text(encoding="utf-8"))
+            manifest["block_field_sets"] = {
+                "safe_cta": {"title": "CTA", "fields": [{"use_field_set": "core/cta_button", "flatten": True}]},
+            }
+            (root / "theme.json").write_text(json.dumps(manifest), encoding="utf-8")
+
+            good_loop = root / "blocks" / "loop-ok"
+            good_loop.mkdir(parents=True)
+            (good_loop / "block.json").write_text(
+                json.dumps(
+                    {
+                        "schema_version": 1,
+                        "id": "acme-theme/loop-ok",
+                        "title": "Loop OK",
+                        "category": "template",
+                        "render": "render.html",
+                        "allowed_contexts": ["loop_item"],
+                        "fields": [
+                            {"use_field_set": "core/cta_button", "flatten": True},
+                            {"use_field_set": "core/background_media", "flatten": True},
+                            {"use_field_set": "core/taxonomy_filter_bar", "flatten": True, "omit": ["filter_taxonomy"]},
+                        ],
+                    }
+                ),
+                encoding="utf-8",
+            )
+            (good_loop / "render.html").write_text("<div/>", encoding="utf-8")
+            ok_res = check_theme_dir(root)
+            self.assertTrue(ok_res["ok"], ok_res)
+
+            # Un-omitted filter_taxonomy in loop_item + scoped box_spacing + cyclic theme set must fail cleanly without recursion
+            manifest["block_field_sets"].update(
+                {
+                    "loop_a": {"title": "A", "fields": [{"use_field_set": "acme-theme/loop_b", "flatten": True}]},
+                    "loop_b": {"title": "B", "fields": [{"use_field_set": "acme-theme/loop_a", "flatten": True}]},
+                }
+            )
+            (root / "theme.json").write_text(json.dumps(manifest), encoding="utf-8")
+            bad_scoped = root / "blocks" / "bad-scoped"
+            bad_scoped.mkdir(parents=True)
+            (bad_scoped / "block.json").write_text(
+                json.dumps(
+                    {
+                        "schema_version": 1,
+                        "id": "acme-theme/bad-scoped",
+                        "title": "Bad Scoped",
+                        "category": "content",
+                        "render": "render.html",
+                        "allowed_contexts": ["loop_item"],
+                        "fields": [
+                            {"use_field_set": "core/box_spacing", "key": "spacing"},
+                            {"use_field_set": "core/taxonomy_filter_bar", "flatten": True},
+                        ],
+                    }
+                ),
+                encoding="utf-8",
+            )
+            (bad_scoped / "render.html").write_text("<div/>", encoding="utf-8")
+            bad_res = check_theme_dir(root)
+            self.assertFalse(bad_res["ok"])
+            joined = "\n".join(bad_res["errors"])  # type: ignore[arg-type]
+            self.assertIn("require flatten=true", joined)
+            self.assertIn("core/taxonomy_filter_bar", joined)
+            self.assertIn("cyclic use_field_set reference", joined)
 
 
 def main(argv: list[str] | None = None) -> int:

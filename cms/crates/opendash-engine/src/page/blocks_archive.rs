@@ -402,9 +402,9 @@ pub(super) fn render_archive_block(
             is_preview,
         )),
         "core/archive-description" => Some(render_archive_description(node, td, is_preview)),
-        "core/archive-featured-image" => Some(render_archive_featured_image(
-            node, fields, td, is_preview,
-        )),
+        "core/archive-featured-image" => {
+            Some(render_archive_featured_image(node, fields, td, is_preview))
+        }
         "core/archive-pagination" => Some(render_archive_pagination(
             node,
             fields,

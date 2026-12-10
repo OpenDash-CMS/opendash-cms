@@ -1,9 +1,10 @@
+use super::v3_blocks_test::{v3_locale, v3_site, v3_td, v3_tpl_ctx};
 use super::*;
 use crate::content_render::{
-    ArchiveTaxonomyFilterBar, EntrySummary, EntryView, PaginationPageLink, PaginationView,
-    TaxonomyTermCount, TemplateRenderData,
+    ArchiveTaxonomyFilterBar, ArchiveTypeSummary, EntryView, PaginationPageLink, PaginationView,
+    PublicTermView, TemplateRenderData,
 };
-use opendash_core::{builder::BuilderDocument, content::ContentTypeDef};
+use opendash_core::builder::BuilderDocument;
 
 fn render_doc(
     state: &BuilderRenderContext,
@@ -12,13 +13,15 @@ fn render_doc(
     is_preview: bool,
 ) -> (String, bool) {
     let mut budget = RenderBudget::new();
+    let empty_parts = BTreeMap::new();
+    let tpl_ctx = td.map(|data| v3_tpl_ctx(&empty_parts, data));
     let rendered = render_builder_with_budget(
         state,
         doc,
         is_preview,
         &BTreeMap::new(),
         &BTreeMap::new(),
-        td,
+        tpl_ctx.as_ref(),
         &BTreeMap::new(),
         false,
         if is_preview {
@@ -36,25 +39,27 @@ fn render_doc(
 
 #[test]
 fn wave3_heading_button_text_countdown_banner_and_reveal_render() {
-    let mut state = BuilderRenderContext::new(crate::storage::page::embedded_core_block_defs());
+    let media_id = "c".repeat(64);
+    let mut state = BuilderRenderContext {
+        declared_blocks: crate::storage::page::embedded_core_block_defs().clone(),
+        hydration_media: BTreeMap::from([(
+            media_id.clone(),
+            crate::storage::fields::HydratedMediaRow {
+                location: None,
+                id: media_id.clone(),
+                kind: "image".into(),
+                mime_type: "image/png".into(),
+                version: 1,
+                width: Some(1200),
+                height: Some(600),
+                variants: Vec::new(),
+            },
+        )]),
+        ..Default::default()
+    };
     state.options.insert(
         "primary_cta".into(),
         json!({ "url": "/pricing", "label": "Plans" }),
-    );
-    let media_id = "c".repeat(64);
-    state.hydration_media.insert(
-        media_id.clone(),
-        crate::storage::fields::HydratedMediaRow {
-            id: media_id.clone(),
-            filename: "hero.png".into(),
-            mime_type: "image/png".into(),
-            size_bytes: 2048,
-            width: Some(1200),
-            height: Some(600),
-            version: 1,
-            alt_text: "Hero".into(),
-            variants: vec![],
-        },
     );
 
     let doc = BuilderDocument {
@@ -66,7 +71,7 @@ fn wave3_heading_button_text_countdown_banner_and_reveal_render() {
                 json!({
                     "level": "h1",
                     "text": "Hero Display",
-                    "size": { "desktop": "display", "mobile": "base" },
+                    "size": { "desktop": "3xl", "mobile": "md" },
                     "font_family": "mono",
                     "align": "justify",
                     "max_lines": "2",
@@ -80,8 +85,8 @@ fn wave3_heading_button_text_countdown_banner_and_reveal_render() {
                 "core/heading",
                 json!({
                     "level": "h2",
-                    "text": "Standard Heading",
-                    "size": "xl"
+                    "text": "Display Heading",
+                    "size": "display"
                 }),
                 vec![],
             ),
@@ -131,7 +136,12 @@ fn wave3_heading_button_text_countdown_banner_and_reveal_render() {
                     "padding": { "top": 48, "right": 24, "bottom": 48, "left": 24 },
                     "margin": { "top": 32 }
                 }),
-                vec![node("bnr-txt", "core/heading", json!({ "text": "Inside" }), vec![])],
+                vec![node(
+                    "bnr-txt",
+                    "core/heading",
+                    json!({ "text": "Inside" }),
+                    vec![],
+                )],
             ),
             node(
                 "pc",
@@ -143,19 +153,25 @@ fn wave3_heading_button_text_countdown_banner_and_reveal_render() {
     };
 
     let (pub_html, pub_js) = render_doc(&state, &doc, None, false);
-    assert!(pub_js, "marketing blocks with reveal must set needs_blocks_js");
+    assert!(
+        pub_js,
+        "marketing blocks with reveal must set needs_blocks_js"
+    );
     assert!(pub_html.contains("od-text-display"));
     assert!(pub_html.contains("font-od-mono"));
     assert!(pub_html.contains("text-justify"));
     assert!(pub_html.contains("line-clamp-2"));
     assert!(pub_html.contains("text-base"));
+    assert!(pub_html.contains("md:text-3xl"));
     assert!(pub_html.contains("mt-4"));
     assert!(pub_html.contains("mb-3"));
     assert!(!pub_html.contains("od-text-display\" data-block-id=\"core/heading\""));
-    let xl_idx = pub_html.find("Standard Heading").unwrap();
-    let xl_start = xl_idx.saturating_sub(180);
-    assert!(pub_html[xl_start..xl_idx].contains("text-xl"), "{pub_html}");
-    assert!(!pub_html[xl_start..xl_idx].contains("od-text-display"));
+    let disp_idx = pub_html.find("Display Heading").unwrap();
+    let disp_start = disp_idx.saturating_sub(180);
+    assert!(
+        pub_html[disp_start..disp_idx].contains("od-text-display"),
+        "{pub_html}"
+    );
     assert!(
         pub_html.contains("inline-flex items-center justify-center gap-2 font-medium transition rounded-od-btn bg-od-primary text-od-primary-text hover:opacity-90 px-4 py-2 text-sm mr-2"),
         "inline button should keep margin directly on <a>: {pub_html}"
@@ -182,52 +198,35 @@ fn wave3_heading_button_text_countdown_banner_and_reveal_render() {
 
 #[test]
 fn wave3_entry_and_archive_blocks_render_fields_empty_states_and_canvas_placeholders() {
-    let state = BuilderRenderContext::new(crate::storage::page::embedded_core_block_defs());
+    let state = BuilderRenderContext {
+        declared_blocks: crate::storage::page::embedded_core_block_defs().clone(),
+        ..Default::default()
+    };
     let entry = EntryView {
         id: 1,
         type_key: "post".into(),
         slug: "hello".into(),
         title: "Hello Wave 3".into(),
-        excerpt: Some("Summary".into()),
+        excerpt: "Summary".into(),
         url: Some("/posts/hello".into()),
-        cover_url: Some("/media/1111/file?v=1".into()),
-        cover_media: None,
-        cover: None,
+        cover_url: Some(format!("/media/{}/file?v=1", "a".repeat(64))),
         published_at: Some("2026-12-10T00:00:00Z".into()),
-        updated_at: None,
         reading_time_minutes: 3,
-        author: None,
-        terms: vec![],
-        fields: Default::default(),
+        ..Default::default()
     };
-    let rel_summary = EntrySummary {
+    let rel_summary = EntryView {
         id: 2,
         type_key: "post".into(),
         slug: "next".into(),
         title: "Next Post".into(),
-        excerpt: None,
         url: Some("/posts/next".into()),
-        cover_url: None,
-        cover: None,
-        published_at: None,
-        updated_at: None,
         reading_time_minutes: 1,
-        author: None,
-        terms: vec![],
+        ..Default::default()
     };
-    let ct = ContentTypeDef {
+    let ct = ArchiveTypeSummary {
         key: "post".into(),
         label: "Posts".into(),
-        singular_label: "Post".into(),
-        rewrite_base: "posts".into(),
-        workflow_mode: Default::default(),
-        supports: vec![],
-        icon: None,
-        taxonomies: vec![],
-        menu_order: 0,
-        revision_limit: None,
-        show_in_search: true,
-        show_in_sitemap: true,
+        description: None,
     };
     let empty_pag = PaginationView {
         page: 1,
@@ -261,43 +260,44 @@ fn wave3_entry_and_archive_blocks_render_fields_empty_states_and_canvas_placehol
         hide_empty: true,
         taxonomy_key: "category".into(),
         taxonomy_label: "Category".into(),
-        default_all_url: "/posts".into(),
-        terms: vec![TaxonomyTermCount {
+        all_url: "/posts".into(),
+        terms: vec![PublicTermView {
             id: 10,
-            slug: "news".into(),
+            kind: "category".into(),
             name: "News".into(),
-            url: "/category/news".into(),
-            count: 2,
+            slug: "news".into(),
+            url: Some("/category/news".into()),
         }],
     };
     let related_empty = Vec::new();
     let related_one = vec![rel_summary];
+    let (site, loc, empty_menus) = (v3_site(), v3_locale(), BTreeMap::new());
 
-    let empty_td = TemplateRenderData {
-        locale: Default::default(),
-        site_name: "OpenDash",
-        entry: Some(&entry),
-        entry_schema: None,
-        content_type: Some(&ct),
-        term: None,
-        taxonomy: None,
-        active_term_id: None,
-        archive_entries: &[],
-        related_entries: &related_empty,
-        pagination: Some(&empty_pag),
-        site_options: &Default::default(),
-        archive_taxonomy_filters: &[filter_bar.clone()],
-        menu_slots: &Default::default(),
-        navigation_menus: &Default::default(),
-        breadcrumbs: &[],
-        prev_entry: None,
-        next_entry: None,
-    };
-    let filled_td = TemplateRenderData {
-        related_entries: &related_one,
-        pagination: Some(&multi_pag),
-        ..empty_td.clone()
-    };
+    let mut empty_td = v3_td(
+        &site,
+        &loc,
+        &empty_menus,
+        &[],
+        std::slice::from_ref(&filter_bar),
+        None,
+    );
+    empty_td.entry = Some(&entry);
+    empty_td.content_type = Some(&ct);
+    empty_td.related_entries = &related_empty;
+    empty_td.pagination = Some(&empty_pag);
+
+    let mut filled_td = v3_td(
+        &site,
+        &loc,
+        &empty_menus,
+        &[],
+        std::slice::from_ref(&filter_bar),
+        None,
+    );
+    filled_td.entry = Some(&entry);
+    filled_td.content_type = Some(&ct);
+    filled_td.related_entries = &related_one;
+    filled_td.pagination = Some(&multi_pag);
 
     let doc = BuilderDocument {
         schema_version: 1,
@@ -377,7 +377,7 @@ fn wave3_entry_and_archive_blocks_render_fields_empty_states_and_canvas_placehol
     assert!(pub_empty.contains("object-contain"));
     assert!(pub_empty.contains("mt-2"));
     assert!(pub_empty.contains("Nothing related yet"));
-    assert!(pub_empty.contains("od-archive-filter-bar"));
+    assert!(pub_empty.contains("od-archive-filters"));
     assert!(!pub_empty.contains("Archive Pagination (Hidden)"));
     assert!(!pub_empty.contains("data-block-id=\"er-hide\""));
 

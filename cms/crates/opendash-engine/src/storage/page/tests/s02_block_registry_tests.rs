@@ -531,6 +531,12 @@ fn embedded_core_blocks_count_and_declarative_templates_are_valid() {
         69,
         "expected 69 embedded core blocks"
     );
+    let expanded_defs = embedded_core_block_defs();
+    assert_eq!(
+        expanded_defs.len(),
+        69,
+        "expected 69 expanded embedded core blocks"
+    );
     let mut seen_ids = std::collections::BTreeSet::new();
     let mut declarative_count = 0usize;
     let mut field_set_block_count = 0usize;
@@ -545,19 +551,16 @@ fn embedded_core_blocks_count_and_declarative_templates_are_valid() {
         }
         if matches!(
             schema.id.as_str(),
-            "core/heading"
-                | "core/button"
-                | "core/badge"
-                | "core/icon"
-                | "core/entry-title"
+            "core/entry-title"
                 | "core/entry-featured-image"
                 | "core/entry-meta"
                 | "core/entry-excerpt"
-                | "core/entry-terms"
-                | "core/entry-field"
         ) {
             assert!(
-                schema.is_loop_schema_compatible().is_ok(),
+                expanded_defs[&schema.id]
+                    .schema
+                    .schema
+                    .is_loop_schema_compatible(),
                 "loop-allowed core block '{}' must stay loop_item schema compatible",
                 schema.id
             );

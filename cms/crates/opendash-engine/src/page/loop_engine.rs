@@ -453,14 +453,13 @@ pub(super) fn render_loop_container_block(
             let capped = &related[..related.len().min(limit)];
             if capped.is_empty() {
                 if hide_if_empty {
-                    return Ok(
-                        super::blocks_chrome::preview_empty_placeholder("Related Entries", is_preview)
-                            .map(|p| {
-                                super::blocks_layout_surface::wrap_margin_if_needed(
-                                    &mar_tw, mar_fb, p,
-                                )
-                            }),
-                    );
+                    return Ok(super::blocks_chrome::preview_empty_placeholder(
+                        "Related Entries",
+                        is_preview,
+                    )
+                    .map(|p| {
+                        super::blocks_layout_surface::wrap_margin_if_needed(&mar_tw, mar_fb, p)
+                    }));
                 }
                 let heading = str_prop(&node.props, "heading", l10n.related_entries.as_ref());
                 let msg = node
@@ -476,9 +475,7 @@ pub(super) fn render_loop_container_block(
                     escape_html(msg),
                 );
                 return Ok(Some(super::blocks_layout_surface::wrap_margin_if_needed(
-                    &mar_tw,
-                    mar_fb,
-                    empty_html,
+                    &mar_tw, mar_fb, empty_html,
                 )));
             }
             let heading = str_prop(&node.props, "heading", l10n.related_entries.as_ref());

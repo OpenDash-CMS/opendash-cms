@@ -24,6 +24,8 @@ import unittest
 STRUCT_PUB_FIELD_RE = re.compile(r"(?m)^\s*pub\s+([a-z_][a-z0-9_]*)\s*:")
 TABLE_FIRST_COL_CODE_RE = re.compile(r"(?m)^\|\s*`([a-z_][a-z0-9_]*)`\s*\|")
 CORE_BLOCK_TOKEN_RE = re.compile(r"`(core/[a-z0-9-]+)`")
+CORE_FIELD_SET_TOKEN_RE = re.compile(r"`(core/[a-z0-9_]+)`")
+CORE_FIELD_SET_RUST_RE = re.compile(r'"(core/[a-z0-9_]+)"')
 
 
 def _scan_balanced(text: str, open_pos: int, open_ch: str = "{", close_ch: str = "}") -> int:
@@ -175,6 +177,7 @@ def run_sync_check(repo_root: Path, report_core_drift: bool = False) -> dict[str
     block_schema_rs = (
         repo_root / "cms" / "crates" / "opendash-core" / "src" / "block_schema" / "mod.rs"
     ).read_text(encoding="utf-8")
+    field_sets_dir = repo_root / "cms" / "crates" / "opendash-core" / "src" / "block_schema" / "field_sets"
     builtin_dir = repo_root / "cms" / "crates" / "opendash-server" / "src" / "builtin_blocks"
 
     plugin_dir = repo_root / "cms" / "crates" / "opendash-core" / "src" / "plugin"
@@ -188,6 +191,10 @@ def run_sync_check(repo_root: Path, report_core_drift: bool = False) -> dict[str
     for bjson in sorted(builtin_dir.glob("*/block.json")):
         data = json.loads(bjson.read_text(encoding="utf-8"))
         rust_core_blocks.add(data["id"])
+    rust_core_field_sets: set[str] = set()
+    if field_sets_dir.is_dir():
+        for core_rs in sorted(field_sets_dir.glob("core_*.rs")):
+            rust_core_field_sets.update(CORE_FIELD_SET_RUST_RE.findall(core_rs.read_text(encoding="utf-8")))
 
     rust_plugin_manifest_fields = extract_rust_struct_fields(
         plugin_perms_rs, "PluginManifest"
@@ -219,6 +226,9 @@ def run_sync_check(repo_root: Path, report_core_drift: bool = False) -> dict[str
     doc_core_blocks = set(
         CORE_BLOCK_TOKEN_RE.findall(extract_marked_section(blocks_catalog_md, "core-blocks"))
     )
+    doc_core_field_sets = set(
+        CORE_FIELD_SET_TOKEN_RE.findall(extract_marked_section(blocks_catalog_md, "core-field-sets"))
+    )
     doc_plugin_manifest_fields = set(
         TABLE_FIRST_COL_CODE_RE.findall(
             extract_marked_section(plugin_refs_md, "plugin-manifest-fields")
@@ -237,6 +247,8 @@ def run_sync_check(repo_root: Path, report_core_drift: bool = False) -> dict[str
         "block_schema_extra_in_skill": sorted(doc_block_fields - rust_block_fields),
         "core_blocks_missing_in_skill": sorted(rust_core_blocks - doc_core_blocks),
         "core_blocks_extra_in_skill": sorted(doc_core_blocks - rust_core_blocks),
+        "core_field_sets_missing_in_skill": sorted(rust_core_field_sets - doc_core_field_sets),
+        "core_field_sets_extra_in_skill": sorted(doc_core_field_sets - rust_core_field_sets),
         "plugin_manifest_missing_in_skill": sorted(
             rust_plugin_manifest_fields - doc_plugin_manifest_fields
         ),
@@ -258,6 +270,7 @@ def run_sync_check(repo_root: Path, report_core_drift: bool = False) -> dict[str
             "theme_manifest_fields": len(rust_manifest_fields),
             "block_schema_fields": len(rust_block_fields),
             "builtin_core_blocks": len(rust_core_blocks),
+            "core_field_sets": len(rust_core_field_sets),
             "plugin_manifest_fields": len(rust_plugin_manifest_fields),
             "plugin_permissions_fields": len(rust_plugin_perm_fields),
         },
@@ -304,6 +317,12 @@ class _SelfTests(unittest.TestCase):
                 "pub struct BlockSchema {\n    pub schema_version: u8,\n    pub id: String,\n}\n",
                 encoding="utf-8",
             )
+            fs_dir = bs_dir / "field_sets"
+            fs_dir.mkdir(parents=True, exist_ok=True)
+            (fs_dir / "core_layout_sets.rs").write_text(
+                'fn reg() { insert_core_set(&mut m, "core/box_spacing", "Box", vec![]); }\n',
+                encoding="utf-8",
+            )
             (pl_dir / "permissions.rs").write_text(
                 "pub struct PluginPermissions {\n    pub sqlite: Vec<String>,\n}\n"
                 "pub struct PluginManifest {\n    pub id: String,\n    pub api_version: u32,\n}\n",
@@ -339,6 +358,7 @@ class _SelfTests(unittest.TestCase):
             )
             (refs_dir / "studio-blocks-catalog.md").write_text(
                 "<!-- contract:core-blocks:start -->\n| Content | `core/heading` | ok |\n<!-- contract:core-blocks:end -->\n"
+                "<!-- contract:core-field-sets:start -->\n- `core/box_spacing`\n<!-- contract:core-field-sets:end -->\n"
                 "<!-- contract:block-schema-fields:start -->\n| `schema_version` | Yes |\n| `id` | Yes |\n<!-- contract:block-schema-fields:end -->\n",
                 encoding="utf-8",
             )
@@ -351,6 +371,7 @@ class _SelfTests(unittest.TestCase):
             ok_res = run_sync_check(root, report_core_drift=True)
             self.assertTrue(ok_res["ok"], ok_res)
             self.assertEqual(ok_res["counts"]["plugin_manifest_fields"], 5)  # type: ignore[index]
+            self.assertEqual(ok_res["counts"]["core_field_sets"], 1)  # type: ignore[index]
             self.assertEqual(
                 ok_res["core_schemas_rs_advisory"]["plugin_missing_in_schemas_rs"],  # type: ignore[index]
                 ["admin_extensions", "field_groups", "public_assets"],
@@ -366,8 +387,16 @@ class _SelfTests(unittest.TestCase):
                 "pub struct PluginManifest {\n    pub id: String,\n    pub api_version: u32,\n}\n",
                 encoding="utf-8",
             )
+            (fs_dir / "core_layout_sets.rs").write_text(
+                'fn reg() { insert_core_set(&mut m, "core/box_spacing", "Box", vec![]); insert_core_set(&mut m, "core/motion_reveal", "Motion", vec![]); }\n',
+                encoding="utf-8",
+            )
             drift_res = run_sync_check(root)
             self.assertFalse(drift_res["ok"])
+            self.assertEqual(
+                drift_res["skill_reference_diffs"]["core_field_sets_missing_in_skill"],  # type: ignore[index]
+                ["core/motion_reveal"],
+            )
             self.assertEqual(
                 drift_res["skill_reference_diffs"]["theme_manifest_missing_in_skill"],  # type: ignore[index]
                 ["open_runtime"],
