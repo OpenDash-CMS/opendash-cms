@@ -65,6 +65,7 @@ impl PluginRuntime {
         &self.public_render_semaphore
     }
 
+    #[cfg(test)]
     pub async fn run_plugin(
         &self,
         wasm_bytes: Vec<u8>,
@@ -86,6 +87,7 @@ impl PluginRuntime {
         .await
     }
 
+    #[cfg(test)]
     #[allow(clippy::too_many_arguments)]
     pub async fn run_plugin_with_generation(
         &self,
@@ -111,6 +113,7 @@ impl PluginRuntime {
         .await
     }
 
+    #[cfg(test)]
     #[allow(clippy::too_many_arguments)]
     pub async fn run_plugin_with_mode(
         &self,

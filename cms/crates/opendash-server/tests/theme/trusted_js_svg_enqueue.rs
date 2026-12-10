@@ -109,7 +109,7 @@ fn zip_fixture_theme() -> Vec<u8> {
 
 fn check_theme(root: &Path) -> (bool, String) {
     let out = Command::new(env!("CARGO_BIN_EXE_opendash"))
-        .arg("--check-theme")
+        .args(["check", "theme"])
         .arg(root)
         .output()
         .unwrap();
@@ -485,8 +485,17 @@ async fn http_renders_trusted_theme_with_conditional_enqueues_and_untrusted_body
         .unwrap()["revision_digest"]
         .as_str()
         .unwrap();
-    let js = http
+    let retired_js = http
         .get(format!("{}/theme/{digest}/assets/app.js", site.base))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(retired_js.status(), StatusCode::NOT_FOUND);
+    let js = http
+        .get(format!(
+            "{}/themes/trusted-html-e2e/assets/app.js",
+            site.base
+        ))
         .send()
         .await
         .unwrap();
@@ -496,7 +505,10 @@ async fn http_renders_trusted_theme_with_conditional_enqueues_and_untrusted_body
         "text/javascript; charset=utf-8"
     );
     let module = http
-        .get(format!("{}/theme/{digest}/assets/init.mjs", site.base))
+        .get(format!(
+            "{}/themes/trusted-html-e2e/assets/init.mjs",
+            site.base
+        ))
         .send()
         .await
         .unwrap();
@@ -506,7 +518,10 @@ async fn http_renders_trusted_theme_with_conditional_enqueues_and_untrusted_body
         "text/javascript; charset=utf-8"
     );
     let svg = http
-        .get(format!("{}/theme/{digest}/assets/logo.svg", site.base))
+        .get(format!(
+            "{}/themes/trusted-html-e2e/assets/logo.svg",
+            site.base
+        ))
         .send()
         .await
         .unwrap();

@@ -1,6 +1,6 @@
 # OpenDash — Bản đồ Kiến trúc CMS và Cấu trúc Thư mục
 
-> Storage format 2: [Direct folders and calendar media](../designs/direct-package-and-calendar-media-storage.md) replaces live theme/plugin revision directories and hash-sharded media with one current package descriptor and explicit media paths. Legacy schema/struct names may remain as read adapters; they do not provide a format-2 package history. Guest ABI, content entry revisions and media access rules are unchanged. Follow the [offline migration runbook](../operations/storage-layout-migration.md) for existing sites.
+> Storage format 2 ([Direct folders and calendar media](../designs/direct-package-and-calendar-media-storage.md)) is standard across live themes/plugins and calendar uploads. Historical offline Format-1 conversion notes live in [archived storage layout migration](../archive/operations/storage-layout-migration.md).
 
 **Nguồn định hướng:**
 - [Yêu cầu sản phẩm](../product/PRODUCT_REQUIREMENTS.md): Phạm vi tính năng và ràng buộc nghiệp vụ V1.
@@ -111,7 +111,7 @@ opendash-cms/
 │   ├── migrations/                         # 78 migrations SQLite (0001–0081, bỏ qua 0016, 0078, 0079)
 │   ├── fixtures/                           # baseline_0001.sqlite, m7/ (website corpus moved to opendashcms-website)
 │   ├── packages/                           # @opendash/sdk & opendash-theme-kit
-│   ├── sdk/                                # Canonical AssemblyScript/JS Plugin SDK (sdk/as/opendash.ts, sdk/js/opendash.d.ts)
+│   ├── sdk/                                # Canonical JS Plugin SDK type contract (sdk/js/opendash.d.ts)
 │   ├── examples/                           # Plugin/Theme mẫu (opendash-starter-theme, plugin-js-example, rust-seo-plugin, ...)
 │   ├── deploy/                             # Installer (install.sh/install.ps1), systemd, Caddy/Nginx & Docker Distroless
 │   └── scripts/                            # build.ps1, build-release-linux.sh, check-standards.py, check-plans.py, E2E scripts

@@ -19,7 +19,7 @@ Before authoring a plugin, probe the target OpenDash host's live contract:
 
 ## Modular Reference Map (Load Only What You Need)
 
-- Package layout, ceilings, `manifest.json` (`23` keys), `permissions` (`27` keys), `manifest_schema` `1..=4` gates & `public_assets`: [plugin-manifest-and-packaging.md](./references/plugin-manifest-and-packaging.md)
+- Package layout, ceilings, `manifest.json` (`23` keys), `permissions` (`27` keys), `manifest_schema` `3..=4` gates & `public_assets`: [plugin-manifest-and-packaging.md](./references/plugin-manifest-and-packaging.md)
 - Warm Worker Pool, Boa JS runtime signatures, `od.db.*` SQLite, `od.jobs.*`, `od.emit`/`applyFilters`, `od.customer.*`, `od.commerce.*` + `filter:commerce/checkout_redirect`, `od.media.*`, `od.taxonomy.*`, `od.crypto.*`, `od.mail.send`, `od.http.request`: [js-runtime-db-and-jobs.md](./references/js-runtime-db-and-jobs.md)
 - HTTP `routes` (`mount: root|scoped`, `accepts_multipart`, cookies/redirects), `31` action vs `28` route capabilities, 3-tier `templates/*.html`, `admin_extensions.admin_pages` & `editor_panels` metaboxes: [routes-templates-and-admin-ui.md](./references/routes-templates-and-admin-ui.md)
 
@@ -29,14 +29,14 @@ Before authoring a plugin, probe the target OpenDash host's live contract:
 
 ### A. Local Filesystem, CLI & `@opendash/sdk` Workflow (Supports Binaries & WASM)
 1. Scaffold or author `plugins/<slug>/` (`opendash new plugin <slug>` when binary is built). Keep `<slug>` `validate_package_id`-clean (`3..=64` `[a-z0-9-]`, no `_`); tighten to **`<= 32` chars** whenever shipping custom `blocks/`.
-2. Choose **zero-build JS (`entrypoint: "plugin.js"`, Boa script mode — `manifest_schema >= 3`)** unless native Wasm (`plugin.wasm`) is specifically required. Set `manifest_schema` (`1..=4`) and `min_host_version` cleanly.
+2. Choose **zero-build JS (`entrypoint: "plugin.js"`, Boa script mode — `manifest_schema: 3` or `4`)** unless native Wasm (`plugin.wasm`) is specifically required. Always set `manifest_schema` (`3` or `4`) and `min_host_version` cleanly.
 3. Author `plugin.js` (top-level handler registration only; **no** ES `export`/`import`, **no** top-level `od.kv`/`od.db` calls), `templates/*.html`, optional `assets/*` (`public_assets` requires `manifest_schema: 4`), `blocks/` (`max 32` trusted declarative blocks, no `<helper>.html` partials), and `languages/*.{pot,po,mo}`.
 4. Optionally test JS handlers offline with the `@opendash/sdk` test harness (`cms/packages/opendash-sdk/`).
 5. Validate statically (supports both runtime folders and `.zip` archives) and against OpenDash CLI before packing:
    ```bash
    python3 .agents/skills/opendash-plugin-authoring/scripts/check_plugin_quality.py <plugin_dir_or_zip>
    ```
-   Pass `--opendash-bin <path_to_opendash>` when available. If authoring a compiled WASM plugin workspace (`Cargo.toml`, `asconfig.json`, `target/`, `node_modules/`), compile `plugin.wasm` and stage runtime ABI files or run `opendash pack plugin <src_dir>` into a `.zip` before validating/installing (keep ZIP `<= 5 MiB`, total decoded `<= 10 MiB`, files `<= 104`).
+   Pass `--opendash-bin <path_to_opendash>` when available. If authoring a compiled Rust WASM plugin workspace (`Cargo.toml`, `target/`), compile `plugin.wasm` and stage runtime ABI files or run `opendash pack plugin <src_dir>` into a `.zip` before validating/installing (keep ZIP `<= 5 MiB`, total decoded `<= 10 MiB`, files `<= 104`).
 
 ### B. Remote Live CMS Workflow (`/mcp` `plugin_code:write` or REST `/api/v1/plugins/*`)
 Requires `Role::Admin` + matching scope (`full_stack_developer` preset recommended; `Editor` receives `403`).

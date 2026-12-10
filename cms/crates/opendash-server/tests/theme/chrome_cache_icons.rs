@@ -48,7 +48,7 @@ fn write_theme(path: &Path, icon: &str) {
 
 fn check_theme(path: &Path) -> (bool, String) {
     let output = Command::new(env!("CARGO_BIN_EXE_opendash"))
-        .arg("--check-theme")
+        .args(["check", "theme"])
         .arg(path)
         .output()
         .unwrap();

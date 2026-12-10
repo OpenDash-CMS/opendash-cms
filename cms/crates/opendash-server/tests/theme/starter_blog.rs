@@ -8,7 +8,7 @@ fn package() -> PathBuf {
 #[test]
 fn starter_blog_is_a_valid_offline_theme_without_a_plugin_or_seed_side_effect() {
     let result = Command::new(env!("CARGO_BIN_EXE_opendash"))
-        .arg("--check-theme")
+        .args(["check", "theme"])
         .arg(package())
         .output()
         .unwrap();
@@ -59,7 +59,7 @@ fn starter_blog_folder_and_packed_zip_validate_to_the_same_contract() {
     archive.finish().unwrap();
     let validate = |path: PathBuf| {
         let output = Command::new(env!("CARGO_BIN_EXE_opendash"))
-            .arg("--check-theme")
+            .args(["check", "theme"])
             .arg(path)
             .output()
             .unwrap();
@@ -76,7 +76,7 @@ fn starter_blog_cli_rejects_an_unsafe_asset_before_packaging() {
     fs::create_dir_all(&dir).unwrap();
     fs::write(dir.join("theme.json"), br#"{"manifest_version":1,"theme_id":"invalid-starter","name":"Invalid","version":"1.0.0","assets":["assets/../secrets.txt"],"templates":[]}"#).unwrap();
     let result = Command::new(env!("CARGO_BIN_EXE_opendash"))
-        .arg("--check-theme")
+        .args(["check", "theme"])
         .arg(&dir)
         .output()
         .unwrap();

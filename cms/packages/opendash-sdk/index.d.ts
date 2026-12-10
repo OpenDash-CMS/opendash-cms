@@ -8,7 +8,7 @@
  */
 
 export type ExecutionPrincipal = "admin" | "editor" | "public" | "system";
-export type EnvelopeKind = "hook" | "filter" | "action" | "manual" | "route" | "cron" | "job";
+export type EnvelopeKind = "hook" | "filter" | "action" | "route" | "cron" | "job";
 
 export interface OdEnvelope<TPayload = Record<string, unknown>> {
   envelope_version: 2;
@@ -30,7 +30,6 @@ export type HookEventName =
   | "content/after_publish"
   | "content/after_unpublish"
   | "contact/after_submit"
-  | "plugin/manual_run"
   | "plugin/after_enable"
   | "plugin/after_disable"
   | "settings/after_save"

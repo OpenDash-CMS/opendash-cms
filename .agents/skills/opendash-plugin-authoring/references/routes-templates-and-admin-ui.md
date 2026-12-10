@@ -55,7 +55,7 @@ Installed plugins expose day-2 operational endpoints (`Role::Admin`, Safe Mode r
 
 ## 4. Admin Extensions (`admin_extensions`) & Editor Metaboxes (`editor_panels`)
 
-### `admin_extensions` (`schema_version: 1`, `manifest_schema >= 2`; `admin_pages >= 3`)
+### `admin_extensions` (`schema_version: 1`, `manifest_schema >= 3`)
 - **`columns` (`<= 16`):** Add custom entry-list columns (`local_key`, `label`, `type_keys`, `field_key`, `format`: `"text"|"badge"|"link"`, `order`, optional `action_id`). `local_key` must be unique `snake_case` and never occupy `core*`, `layout*`, `title`, `slug`, `status`, `version`, `id`, `author`, `comments`, `trash`, `quick_edit`, `post`, `page`, `category`, or `tag`.
 - **`dashboard_widgets` (`<= 8`):** `{ local_key, title, description?, kind: "stat"|"list"|"status"|"action", route_id?, action_id?, order, required_role: "admin"|"editor" }`. Any `action_id` must exist in `manifest.actions`.
 - **`admin_pages` (`<= 16`, plugin-only):**
@@ -63,7 +63,7 @@ Installed plugins expose day-2 operational endpoints (`Role::Admin`, Safe Mode r
   - `render_mode: "iframe"` **requires** `route_id`; whenever `route_id` is set, the route **must** be `mount: "scoped"`, `method: "GET"`, `access: "admin" | "session"`, with **no** `:param` segments.
   - **Role Consistency:** `required_role: "editor"` cannot point to a route with `access: "admin"`.
 
-### `editor_panels` (`<= 16`, `manifest_schema >= 2`; `mode: "metabox"` requires `>= 3` + `min_host_version`)
+### `editor_panels` (`<= 16`, `manifest_schema >= 3`; `mode: "metabox"` requires `min_host_version`)
 - **`local_key`:** Must be unique across both `editor_panels` and `declarations.field_groups` (cannot start with `core:`/`layout:`).
 - **`mode: "action"`:** Requires non-empty `action_id` (existing in `manifest.actions`) and `button_label`; `min_edit_role` cannot be lower than the action's `required_role`.
 - **`mode: "metabox"`:**

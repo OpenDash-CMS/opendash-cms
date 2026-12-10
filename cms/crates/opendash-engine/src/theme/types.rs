@@ -131,20 +131,6 @@ fn validate_theme_files_detailed_inner(
     let manifest = resolve_effective_manifest(&raw_manifest, &file_paths, &pattern_meta)
         .map_err(|msg| bad_request_err("theme.json", "manifest_resolution_error", msg))?;
 
-    let option_schema = crate::storage::settings::parse_theme_options_schema(&manifest_json)
-        .map_err(|msg| bad_request_err("theme.json", "invalid_options_schema", msg))?;
-    if let Some(raw_sample) = manifest.sample.as_ref() {
-        let sample: crate::storage::import::ThemeSampleManifest =
-            serde_json::from_value(raw_sample.clone()).map_err(|_| {
-                bad_request_err(
-                    "theme.json",
-                    "invalid_sample",
-                    "Invalid theme sample structure.",
-                )
-            })?;
-        crate::storage::import::validate_sample_option_values(&sample, &option_schema)
-            .map_err(|msg| bad_request_err("theme.json", "invalid_sample", msg))?;
-    }
     let loader_templates = collect_loader_templates(&files)?;
     let declarations = parse_theme_declarations(&manifest_json)
         .map_err(|msg| bad_request_err("theme.json", "invalid_declarations", msg))?;

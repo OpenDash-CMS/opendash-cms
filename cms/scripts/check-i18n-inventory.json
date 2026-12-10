@@ -22,19 +22,9 @@
       "vi": "cms/examples/themes/opendash-starter-theme/languages/opendash-starter-theme-vi.po"
     },
     {
-      "domain": "sample-theme",
-      "pot": "cms/examples/themes/sample-theme/languages/sample-theme.pot",
-      "vi": "cms/examples/themes/sample-theme/languages/sample-theme-vi.po"
-    },
-    {
       "domain": "plugin-js-example",
       "pot": "cms/examples/plugins/plugin-js-example/languages/plugin-js-example.pot",
       "vi": "cms/examples/plugins/plugin-js-example/languages/plugin-js-example-vi.po"
-    },
-    {
-      "domain": "sample-plugin",
-      "pot": "cms/examples/plugins/sample-plugin/languages/sample-plugin.pot",
-      "vi": "cms/examples/plugins/sample-plugin/languages/sample-plugin-vi.po"
     },
     {
       "domain": "theme-js-starter",
@@ -373,15 +363,6 @@
       "consumer": "cms/admin/src/features/plugins/InstalledPluginCard.tsx:20",
       "kind": "jsx-text",
       "source": "· v"
-    },
-    {
-      "id": "7663e7914063f5a048f4c706",
-      "disposition": "technical",
-      "reason": "This exact package name identifies the installed plugin product in a selector/card/settings heading. It comes from plugin identity, not an arbitrary settings label.",
-      "consumer": "cms/admin/src/features/plugins/PluginDeveloperConsole.tsx:18",
-      "kind": "metadata-sink",
-      "source": "plugin.name",
-      "recommendation": "Preserve product/package name; translate settings schema labels through trusted package domain separately."
     },
     {
       "id": "0af4270b6d94fc5ec7adac6a",
@@ -934,22 +915,6 @@
       "placeholder_policy": "No format placeholders."
     },
     {
-      "id": "8db9e47d04e1b7d619389a3b",
-      "file": "cms/crates/opendash-engine/src/storage_migration/mod.rs",
-      "kind": "rust-error",
-      "source": "ApiError::internal(format!(\"storage_failpoint:{name}\"",
-      "message": "storage_failpoint:{name}",
-      "consumer": "Offline storage plan/migrate/verify/finalize -> cli_storage::run stderr; convert_restored_root propagates through restore conversion. Register human text without changing CLI locale behavior.",
-      "disposition": "technical",
-      "reason": "Explicit OPENDASH_STORAGE_FAILPOINT diagnostic marker; consumed by fault-injection tooling, not ordinary human UI text.",
-      "scanner_false_negative": false,
-      "existing_code": null,
-      "en": "storage_failpoint:{name}",
-      "vi": "storage_failpoint:{name}",
-      "line": 118,
-      "placeholder_policy": "Rust format source syntax preserved; captured values are opaque. Literal doubled braces remain doubled for format! source."
-    },
-    {
       "id": "01b142dbd6e12decf2b1431f",
       "disposition": "finite-table",
       "reason": "findingMessages is the exact Core analyze_seo rule_id to N__ msgid map. Translation requires raw === mapped identity; unknown/provider text stays literal.",
@@ -991,14 +956,14 @@
       "consumer": "projectMixedBody -> bodySlotLabel -> MixedBodyEditor HTML source chooser"
     },
     {
-      "id": "7bcd07e06880b83dbb9931be",
+      "id": "8fec711fbeef249c3349f9d0",
       "disposition": "internal-only",
       "reason": "This exact source is CLI/MCP-only or raw text is discarded by the stated caller before display. No file/directory-wide exemption.",
       "consumer": "CLI dev/init/pack terminal command; no Admin render context",
-      "source": "cms/crates/opendash-server/src/cli_dev.rs:344",
+      "source": "cms/crates/opendash-server/src/cli_dev.rs:304",
       "symbol": "run",
-      "en": "Unsupported --lang '{lang}'. Expected one of: js, rust, as.",
-      "vi": "--lang '{lang}' không được hỗ trợ. Các giá trị hợp lệ: js, rust, as.",
+      "en": "Unsupported --lang '{lang}'. Expected one of: js, rust.",
+      "vi": "--lang '{lang}' không được hỗ trợ. Các giá trị hợp lệ: js, rust.",
       "scanner_false_negative": false,
       "format_note": "Preserve Rust interpolation fields and literal MiniJinja/HTML/CSS syntax. Keep interpolated key/path/source-line/snippet opaque; translate reviewed fixed template fragments only."
     },
@@ -3934,12 +3899,12 @@
       "reason": "CLI subcommand, container startup config, or offline migration/compat check diagnostic emitted before Admin HTTP server runs; never displayed in Admin UI."
     },
     {
-      "id": "dce47aae7b483dd5e7a3bfab",
-      "file": "cms/crates/opendash-engine/src/storage/storage_layout_migration.rs",
+      "id": "2d4f4be225655254c47de033",
+      "file": "cms/crates/opendash-engine/src/storage/storage_layout.rs",
       "kind": "rust-error",
       "source": "ApiError::conflict(\n                    \"Cannot apply bootstrap content_language on non-single-locale database.\"",
       "message": "Cannot apply bootstrap content_language on non-single-locale database.",
-      "consumer": "cms/crates/opendash-engine/src/storage/storage_layout_migration.rs:1 -> CLI/startup pre-bind error",
+      "consumer": "cms/crates/opendash-engine/src/storage/storage_layout.rs:1 -> CLI/startup pre-bind error",
       "disposition": "internal-only",
       "reason": "CLI subcommand, container startup config, or offline migration/compat check diagnostic emitted before Admin HTTP server runs; never displayed in Admin UI."
     },

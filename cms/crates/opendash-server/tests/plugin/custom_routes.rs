@@ -160,9 +160,9 @@ fn build_zip(files: &[(&str, &[u8])]) -> Vec<u8> {
     current::current_theme_fixture_zip(buf)
 }
 
-fn run_cli_check(flag: &str, path: &Path) -> (bool, String) {
+fn run_cli_check(kind: &str, path: &Path) -> (bool, String) {
     let out = Command::new(env!("CARGO_BIN_EXE_opendash"))
-        .arg(flag)
+        .args(["check", kind])
         .arg(path)
         .output()
         .unwrap();
@@ -202,7 +202,7 @@ fn s03_cli_route_manifest_validation() {
         ]
     });
     fs::write(plugin_dir.join("manifest.json"), valid.to_string()).unwrap();
-    let (ok, out) = run_cli_check("--check-plugin", &plugin_dir);
+    let (ok, out) = run_cli_check("plugin", &plugin_dir);
     assert!(ok, "valid routes manifest rejected: {out}");
 
     // GET + webhook MUST fail
@@ -223,7 +223,7 @@ fn s03_cli_route_manifest_validation() {
         invalid_get_webhook.to_string(),
     )
     .unwrap();
-    let (ok, out) = run_cli_check("--check-plugin", &plugin_dir);
+    let (ok, out) = run_cli_check("plugin", &plugin_dir);
     assert!(!ok, "GET + webhook was accepted: {out}");
 
     // Duplicate (method, path) MUST fail
@@ -241,7 +241,7 @@ fn s03_cli_route_manifest_validation() {
         ]
     });
     fs::write(plugin_dir.join("manifest.json"), dup_path.to_string()).unwrap();
-    let (ok, out) = run_cli_check("--check-plugin", &plugin_dir);
+    let (ok, out) = run_cli_check("plugin", &plugin_dir);
     assert!(!ok, "duplicate route path accepted: {out}");
 
     // Traversal `..` MUST fail
@@ -258,7 +258,7 @@ fn s03_cli_route_manifest_validation() {
         ]
     });
     fs::write(plugin_dir.join("manifest.json"), bad_path.to_string()).unwrap();
-    let (ok, out) = run_cli_check("--check-plugin", &plugin_dir);
+    let (ok, out) = run_cli_check("plugin", &plugin_dir);
     assert!(!ok, "traversal route path accepted: {out}");
 }
 
@@ -300,7 +300,7 @@ async fn s03_scoped_custom_routes_public_session_admin_webhook_ssrf_and_ratelimi
         "entrypoint": "plugin.js",
         "permissions": {
             "sqlite": ["kv_read", "kv_write"],
-            "http": [format!("http://127.0.0.1:{port}/")],
+            "network": [{ "scheme": "http", "host": "127.0.0.1", "port": port }],
             "content_read_all_public": true,
             "content_write": ["post"],
             "content_delete": ["post"]

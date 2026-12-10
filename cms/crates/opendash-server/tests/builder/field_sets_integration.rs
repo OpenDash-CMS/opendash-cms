@@ -337,34 +337,12 @@ async fn theme_field_sets_validation_csec_and_l10n_fallback() {
         ]
     })).unwrap();
     let strict_ok_html = "{% for e in od_query(eq) %}{{ e.title }}{% endfor %}{% for p in od_products(pq) %}{{ p.title }}{% endfor %}{% for t in od_terms(tq) %}{{ t.name }}{% endfor %}";
-    opendash_template_sec::template_sec::validate_block_template_untrusted(
+    opendash_template_sec::template_sec::validate_block_template_trusted(
         "fs-showcase/strict-check",
         strict_ok_html,
         &strict_ok_schema,
     )
     .unwrap();
-    let bad_csec_schema: opendash_core::block_schema::BlockSchema = serde_json::from_value(json!({
-        "schema_version": 1, "id": "bad-csec/leak", "title": "Leak", "category": "marketing", "render": "render.html",
-        "fields": [{ "type": "group", "key": "q", "label": "Q", "fields": [{ "type": "richtext", "key": "html", "label": "HTML" }] }]
-    })).unwrap();
-    let err_group = opendash_template_sec::template_sec::validate_block_template_untrusted(
-        "bad-csec/leak",
-        "{% set xs = od_products(q) %}{% for x in xs %}{{ x.title }}{% endfor %}",
-        &bad_csec_schema,
-    )
-    .unwrap_err();
-    assert_eq!(
-        err_group,
-        "Strict template policy rejects passing non-query-safe field objects into query helpers."
-    );
-    assert!(
-        opendash_template_sec::template_sec::validate_block_template_untrusted(
-            "fs-showcase/strict-check",
-            "{% set ps = od_products(pq) %}{% for p in ps %}{{ p.raw_secret }}{% endfor %}",
-            &strict_ok_schema,
-        )
-        .is_err()
-    );
 
     // 4. Valid theme with core/* + theme.json Field Sets, static condition pruning, and VI fallback provenance.
     setup_showcase_theme(&app).await;

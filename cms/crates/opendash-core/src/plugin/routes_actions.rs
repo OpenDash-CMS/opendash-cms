@@ -211,12 +211,9 @@ impl PluginManifest {
                 let schema = obj
                     .get("manifest_schema")
                     .and_then(serde_json::Value::as_u64)
-                    .unwrap_or(1);
-                if schema < 2 {
-                    return Err("admin_extensions yêu cầu manifest_schema >= 2.");
-                }
-                if !value.admin_pages.is_empty() && schema < 3 {
-                    return Err("admin_extensions.admin_pages yêu cầu manifest_schema >= 3.");
+                    .unwrap_or(0);
+                if schema < 3 {
+                    return Err("admin_extensions requires manifest_schema >= 3.");
                 }
                 let actions = obj
                     .get("actions")
@@ -471,14 +468,6 @@ impl PluginManifest {
                     return true;
                 }
                 continue;
-            }
-            if let Ok(allowed_parsed) = url::Url::parse(trimmed) {
-                if target.scheme() == allowed_parsed.scheme()
-                    && target.host_str() == allowed_parsed.host_str()
-                    && target.port_or_known_default() == allowed_parsed.port_or_known_default()
-                {
-                    return true;
-                }
             }
         }
         false

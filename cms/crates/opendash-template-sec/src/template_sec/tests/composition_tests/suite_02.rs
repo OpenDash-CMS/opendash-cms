@@ -168,33 +168,16 @@ fn rejects_composition_in_loop_and_set_block() {
             "accepted unsafe {source:?}"
         );
     }
-    for untrusted_bad in [
-        "<a href=\"{{ od_content() }}\">x</a>",
-        "<!-- {{ od_content() }} -->",
-        "<style>.x{color:{{ od_content() }}}</style>",
-    ] {
-        assert!(
-            validate_template_untrusted("u", untrusted_bad).is_err(),
-            "untrusted must reject {untrusted_bad:?}"
-        );
-    }
 }
 
 #[test]
-fn trusted_theme_allows_flexible_conditionals_while_untrusted_blocks_split_contexts() {
+fn trusted_theme_allows_flexible_conditionals() {
     let nodes = parts(&[("header", "<b>Header</b>")]);
     for source in [
         "{% if cond %}<div data-state=\"open\">{% else %}<div data-state=\"closed\">{% endif %}{{ od_part('header') }}{{ od_content() }}</div>",
     ] {
         assert!(compile(source, &nodes, TemplateContentKind::Entry).is_ok());
     }
-    assert!(
-        validate_template_untrusted(
-            "u",
-            "{% if cond %}<div id=\"{% else %}\">{% endif %}{{ content }}\">"
-        )
-        .is_err()
-    );
 }
 
 #[test]
@@ -278,9 +261,6 @@ fn expanded_parts_share_parent_context_and_fuel() {
         tpl.render(Value::UNDEFINED, None).unwrap(),
         "<main><h1>OK</h1></main>"
     );
-    assert!(
-        validate_template_untrusted("malicious_part", "<base href=\"https://evil.test\">").is_err()
-    );
 }
 
 #[test]
@@ -305,7 +285,6 @@ fn nonce_injection_allows_sanitized_contact_form_but_not_theme_form() {
         )
         .is_ok()
     );
-    assert!(validate_template_untrusted("untrusted_form", "<main><form>x</form></main>").is_err());
 }
 
 #[test]

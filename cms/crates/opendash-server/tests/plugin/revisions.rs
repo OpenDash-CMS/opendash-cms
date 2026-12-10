@@ -210,7 +210,7 @@ async fn current_plugin_package_durability_cas_and_integrity_survive_restart() {
             "id": "rev-plugin",
             "version": "1.0.0",
             "api_version": 1,
-            "manifest_schema": 2,
+            "manifest_schema": 3,
             "min_host_version": "9.0.0",
             "name": "High Host"
         })
@@ -229,14 +229,15 @@ async fn current_plugin_package_durability_cas_and_integrity_survive_restart() {
         .unwrap();
     assert_eq!(resp.status(), 400);
 
-    // 2. Valid manifest_schema: 2 + min_host_version: 0.1.0 -> auto-enabled with revision & CAS
+    // 2. Valid manifest_schema: 3 + min_host_version: 0.1.0 -> auto-enabled with revision & CAS
     let valid_manifest = json!({
         "id": "rev-plugin",
         "version": "1.0.0",
         "api_version": 1,
-        "manifest_schema": 2,
+        "manifest_schema": 3,
         "min_host_version": "0.1.0",
-        "name": "Revision Plugin"
+        "name": "Revision Plugin",
+        "actions": [{ "id": "act", "title": "Act", "required_role": "admin" }]
     })
     .to_string();
     let valid_zip = build_plugin_zip(&valid_manifest, &wasm_a);
@@ -328,9 +329,23 @@ async fn current_plugin_package_durability_cas_and_integrity_survive_restart() {
         assert_eq!(response.status(), status, "{action}/{version}");
     }
     fs::remove_file(package_dir.join("plugin.wasm")).unwrap();
-    let response = client
+    let retired = client
         .post(format!(
             "{}/api/admin/plugins/rev-plugin/run",
+            server.base_url
+        ))
+        .header("Cookie", &cookie)
+        .header("Origin", &server.base_url)
+        .header("X-CSRF-Token", &csrf)
+        .json(&json!({}))
+        .send()
+        .await
+        .unwrap();
+    assert!(matches!(retired.status().as_u16(), 404 | 405));
+
+    let response = client
+        .post(format!(
+            "{}/api/admin/plugins/rev-plugin/actions/act",
             server.base_url
         ))
         .header("Cookie", &cookie)

@@ -411,7 +411,7 @@ mod tests {
 
     #[test]
     fn validates_package_id_and_semver() {
-        assert!(valid_package_id("sample-plugin"));
+        assert!(valid_package_id("demo-plugin"));
         assert!(!valid_package_id("ab"));
         assert!(!valid_package_id("-sample"));
         assert!(validate_semver("1.0.0"));

@@ -527,7 +527,7 @@ async fn s02_plugin_trash_read_restore_purge_confirmation_and_security_fences() 
         .unwrap();
     assert_eq!(no_cap_res["data"]["ok"], json!(false));
 
-    let run_res: Value = client
+    let run_retired = client
         .post(format!("{}/api/admin/plugins/p-tread/run", site.base))
         .header(header::COOKIE, &admin_cookie)
         .header("Origin", &site.base)
@@ -535,11 +535,11 @@ async fn s02_plugin_trash_read_restore_purge_confirmation_and_security_fences() 
         .json(&json!({}))
         .send()
         .await
-        .unwrap()
-        .json()
-        .await
         .unwrap();
-    assert_eq!(run_res["data"]["ok"], json!(false));
+    assert!(matches!(
+        run_retired.status(),
+        StatusCode::NOT_FOUND | StatusCode::METHOD_NOT_ALLOWED
+    ));
 
     // 4. Draft-publish restore via plugin commits directly (200) to draft;
     // immediate CPT restore requires Host Confirmation (409 -> cancel -> re-start -> confirm -> 200 + after_publish)!
@@ -993,7 +993,7 @@ async fn s02_plugin_http_exclusion_v011_manifest_gate_and_old_host_rejection() {
                 "name": "Bad HTTP Mix",
                 "permissions": {
                     cap: ["post"],
-                    "http": ["https://example.com/*"]
+                    "network": [{ "scheme": "https", "host": "example.com" }]
                 },
                 "actions": [{
                     "id": "mix",
@@ -1125,7 +1125,7 @@ async fn s02_plugin_http_exclusion_v011_manifest_gate_and_old_host_rejection() {
                 "name": name,
                 "permissions": {
                     "content_purge": ["post"],
-                    "http": [format!("http://127.0.0.1:{trap_port}/*")]
+                    "network": [{ "scheme": "http", "host": "127.0.0.1", "port": trap_port }]
                 },
                 "actions": [{
                     "id": "go",

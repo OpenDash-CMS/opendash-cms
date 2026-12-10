@@ -22,7 +22,7 @@ fn build_scoped_manifest(port: u16) -> PluginManifest {
         id: "egress-test".into(),
         version: "1.0.0".into(),
         api_version: 1,
-        manifest_schema: 2,
+        manifest_schema: 3,
         min_host_version: None,
         name: "Egress Test".into(),
         description: "Egress SSRF test plugin".into(),

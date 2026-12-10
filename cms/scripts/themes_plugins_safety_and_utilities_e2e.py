@@ -269,7 +269,6 @@ def run_suite(binary: pathlib.Path, artifacts: pathlib.Path) -> dict[str, Any]:
                     # ?tab=import deep link
                     page.goto(f"{base}/admin/#/appearance/themes?tab=import", wait_until="networkidle")
                     expect(page.get_by_test_id("blueprint-import-section")).to_be_visible(timeout=15000)
-                    expect(page.get_by_test_id("sample-import-box")).to_be_visible()
 
                     # Storage Format 2 delete contract on live server (re-activate starter first)
                     page.goto(f"{base}/admin/#/appearance/themes", wait_until="networkidle")
@@ -277,11 +276,9 @@ def run_suite(binary: pathlib.Path, artifacts: pathlib.Path) -> dict[str, Any]:
                     page.get_by_test_id(f"activate-theme-{starter_rev}").click()
                     expect(page.get_by_test_id("active-theme")).to_contain_text("opendash-starter", timeout=15000)
 
-                    # Dry run preview parity (against active opendash-starter)
+                    # Blueprint import tab visibility parity
                     page.get_by_test_id("themes-workspace-tabs-import").click()
-                    page.get_by_role("button", name="Preview (dry run)", exact=True).click()
-                    expect(page.get_by_test_id("theme-import-plan-items")).to_be_visible(timeout=15000)
-                    assert page.get_by_test_id("theme-import-plan-items").locator("tbody tr").count() > 0
+                    expect(page.get_by_test_id("blueprint-import-section")).to_be_visible(timeout=15000)
                     page.get_by_test_id("themes-workspace-tabs-installed").click()
 
                     page.get_by_test_id(f"delete-theme-rev-{purge_rev}").click()
@@ -347,18 +344,16 @@ def run_suite(binary: pathlib.Path, artifacts: pathlib.Path) -> dict[str, Any]:
                     assert (keep_dir / "theme.json").exists(), "Non-deleted folder theme untouched"
                     checks["themes_delete_safety"] = "PASS"
 
-                    # 2. Plugins IA, developer tools disclosure, notice vs error alerts, read-only cron & jobs
+                    # 2. Plugins IA, retired developer runner checks, notice vs error alerts, read-only cron & jobs
                     page.goto(f"{base}/admin/#/plugins", wait_until="networkidle")
                     expect(page.get_by_test_id("plugins-tabs")).to_be_visible(timeout=15000)
                     assert page.get_by_test_id("plugins-tabs-run").count() == 0, "Legacy Run tab must not exist"
-                    expect(page.get_by_test_id("plugins-dev-tools-panel")).to_be_hidden()
+                    assert page.get_by_test_id("plugins-dev-tools-toggle").count() == 0, "Legacy Developer tools toggle must not exist"
+                    assert page.get_by_test_id("plugins-dev-tools-panel").count() == 0, "Legacy Developer tools panel must not exist"
                     assert_zero_overflow(page, "plugins-desktop-1440")
                     page.set_viewport_size({"width": 390, "height": 844})
                     assert_zero_overflow(page, "plugins-mobile-390")
                     page.set_viewport_size({"width": 1440, "height": 900})
-
-                    page.get_by_test_id("plugins-dev-tools-toggle").click()
-                    expect(page.get_by_test_id("plugins-dev-tools-panel")).to_be_visible()
 
                     page.get_by_test_id("new-plugin-btn").click()
                     page.get_by_test_id("new-plugin-slug").fill("smoke-ext")

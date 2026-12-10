@@ -539,7 +539,7 @@ async fn studio_s04_plugin_writer_ref_sync_and_one_hop_pattern_acl() {
         "id": "studio-s04-writer",
         "version": "1.0.0",
         "api_version": 1,
-        "manifest_schema": 2,
+        "manifest_schema": 3,
         "min_host_version": "0.1.0",
         "name": "Studio S04 Writer",
         "permissions": {

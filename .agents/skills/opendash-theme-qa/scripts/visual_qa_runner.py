@@ -186,7 +186,6 @@ def match_preview_theme_asset_rel(url_path: str, theme_slug: str) -> str | None:
     if not slug:
         return None
     patterns = (
-        re.compile(rf"^/theme/folder-{re.escape(slug)}-[^/]+/assets/(.+)$"),
         re.compile(rf"^/themes/{re.escape(slug)}/assets/(.+)$"),
     )
     for pat in patterns:
@@ -560,15 +559,16 @@ class _SelfTests(unittest.TestCase):
 
     def test_preview_helpers_and_404_normalization(self) -> None:
         self.assertEqual(
-            match_preview_theme_asset_rel("/theme/folder-demo-abc123def456/assets/fonts/inter.woff2", "demo"),
+            match_preview_theme_asset_rel("/themes/demo/assets/fonts/inter.woff2", "demo"),
             "fonts/inter.woff2",
         )
         self.assertEqual(
             match_preview_theme_asset_rel("/themes/demo/assets/style.css", "demo"),
             "style.css",
         )
-        self.assertIsNone(match_preview_theme_asset_rel("/theme/folder-other-abc/assets/style.css", "demo"))
-        self.assertIsNone(match_preview_theme_asset_rel("/theme/folder-demo-abc/assets/../secret.txt", "demo"))
+        self.assertIsNone(match_preview_theme_asset_rel("/themes/other/assets/style.css", "demo"))
+        self.assertIsNone(match_preview_theme_asset_rel("/theme/folder-demo-abc123def456/assets/style.css", "demo"))
+        self.assertIsNone(match_preview_theme_asset_rel("/themes/demo/assets/../secret.txt", "demo"))
 
         self.assertTrue(
             is_expected_document_error_response(

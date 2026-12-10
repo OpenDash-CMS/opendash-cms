@@ -158,9 +158,9 @@ fn build_zip(files: &[(&str, &[u8])]) -> Vec<u8> {
     current::current_theme_fixture_zip(buf)
 }
 
-fn run_cli_check(flag: &str, path: &Path) -> (bool, String) {
+fn run_cli_check(kind: &str, path: &Path) -> (bool, String) {
     let out = Command::new(env!("CARGO_BIN_EXE_opendash"))
-        .arg(flag)
+        .args(["check", kind])
         .arg(path)
         .output()
         .unwrap();
@@ -250,22 +250,22 @@ fn s01_cli_check_theme_and_plugin_static_js_validation() {
     )
     .unwrap();
 
-    let (ok, out) = run_cli_check("--check-theme", &theme_dir);
-    assert!(ok, "--check-theme valid JS theme failed: {out}");
+    let (ok, out) = run_cli_check("theme", &theme_dir);
+    assert!(ok, "check theme valid JS theme failed: {out}");
     let parsed: Value = serde_json::from_str(out.lines().next().unwrap()).unwrap();
     assert_eq!(parsed["has_functions"], json!(true));
 
     // 2. Broken JS syntax in functions.js -> reject
     fs::write(theme_dir.join("functions.js"), "function broken( {").unwrap();
-    let (ok, out) = run_cli_check("--check-theme", &theme_dir);
-    assert!(!ok, "--check-theme accepted broken functions.js: {out}");
+    let (ok, out) = run_cli_check("theme", &theme_dir);
+    assert!(!ok, "check theme accepted broken functions.js: {out}");
 
     // 3. Asymmetric: functions declared in theme.json without functions.js -> reject
     fs::remove_file(theme_dir.join("functions.js")).unwrap();
-    let (ok, out) = run_cli_check("--check-theme", &theme_dir);
+    let (ok, out) = run_cli_check("theme", &theme_dir);
     assert!(
         !ok,
-        "--check-theme accepted missing functions.js when declared: {out}"
+        "check theme accepted missing functions.js when declared: {out}"
     );
 
     // 4. Valid plugin.js (top-level throw MUST NOT execute during static check)
@@ -288,29 +288,29 @@ fn s01_cli_check_theme_and_plugin_static_js_validation() {
     .unwrap();
     fs::write(
         plugin_dir.join("plugin.js"),
-        "throw new Error('must_not_run');\nod.on('plugin/manual_run', (env) => ({ ok: true }));",
+        "throw new Error('must_not_run');\nod.on('content/after_publish', (env) => ({ ok: true }));",
     )
     .unwrap();
-    let (ok, out) = run_cli_check("--check-plugin", &plugin_dir);
-    assert!(ok, "--check-plugin valid plugin.js failed: {out}");
+    let (ok, out) = run_cli_check("plugin", &plugin_dir);
+    assert!(ok, "check plugin valid plugin.js failed: {out}");
 
     // 5. Broken JS syntax in plugin.js -> reject
     fs::write(plugin_dir.join("plugin.js"), "const x = ([").unwrap();
-    let (ok, out) = run_cli_check("--check-plugin", &plugin_dir);
-    assert!(!ok, "--check-plugin accepted broken plugin.js: {out}");
+    let (ok, out) = run_cli_check("plugin", &plugin_dir);
+    assert!(!ok, "check plugin accepted broken plugin.js: {out}");
 
     // 6. Both plugin.js and plugin.wasm simultaneously -> reject
     fs::write(
         plugin_dir.join("plugin.js"),
-        "od.on('plugin/manual_run', () => ({}));",
+        "od.on('content/after_publish', () => ({}));",
     )
     .unwrap();
     let minimal_wasm = wat::parse_str(r#"(module (memory (export "memory") 1))"#).unwrap();
     fs::write(plugin_dir.join("plugin.wasm"), &minimal_wasm).unwrap();
-    let (ok, out) = run_cli_check("--check-plugin", &plugin_dir);
+    let (ok, out) = run_cli_check("plugin", &plugin_dir);
     assert!(
         !ok,
-        "--check-plugin accepted simultaneous plugin.js and plugin.wasm: {out}"
+        "check plugin accepted simultaneous plugin.js and plugin.wasm: {out}"
     );
 }
 
@@ -334,11 +334,18 @@ async fn s01_unified_js_runtime_theme_and_plugin_e2e_isolation_seo_limits_and_sa
         "entrypoint": "plugin.js",
         "hooks": ["content/after_publish"],
         "filters": ["filter:content/prepare_save", "filter:seo/head", "filter:entry/view"],
-        "actions": [{
-            "id": "run-js",
-            "title": "Run JS",
-            "capabilities": ["kv_read", "kv_list", "kv_write", "kv_delete", "content_read", "site_options_read"]
-        }],
+        "actions": [
+            {
+                "id": "echo",
+                "title": "Echo",
+                "capabilities": []
+            },
+            {
+                "id": "run-js",
+                "title": "Run JS",
+                "capabilities": ["kv_read", "kv_list", "kv_write", "kv_delete", "content_read", "site_options_read"]
+            }
+        ],
         "permissions": {
             "sqlite": ["kv_read", "kv_write"],
             "content_read_all_public": true,
@@ -381,7 +388,7 @@ async fn s01_unified_js_runtime_theme_and_plugin_e2e_isolation_seo_limits_and_sa
             return { ok: true };
         });
 
-        od.on("plugin/manual_run", (env) => {
+        od.addAction("echo", (env) => {
             return {
                 echo: env.payload,
                 escaped: od.escapeHtml("<tag>"),
@@ -681,9 +688,25 @@ async fn s01_unified_js_runtime_theme_and_plugin_e2e_isolation_seo_limits_and_sa
         "public GET must perform 0 JS/Wasm worker spawns in S01"
     );
 
-    // 5. Execute JS Plugin manual_run & Action (od.kv.*, od.content.list, od.site.options, escape*)
-    let manual = client
+    // 5. Execute JS Plugin Actions (od.kv.*, od.content.list, od.site.options, escape*; /run is retired)
+    let run_retired = client
         .post(format!("{base_url}/api/admin/plugins/shared-id/run"))
+        .header("Cookie", &cookie)
+        .header("Origin", &base_url)
+        .header("X-CSRF-Token", &csrf)
+        .json(&json!({ "ping": 42 }))
+        .send()
+        .await
+        .unwrap();
+    assert!(matches!(
+        run_retired.status(),
+        StatusCode::NOT_FOUND | StatusCode::METHOD_NOT_ALLOWED
+    ));
+
+    let manual = client
+        .post(format!(
+            "{base_url}/api/admin/plugins/shared-id/actions/echo"
+        ))
         .header("Cookie", &cookie)
         .header("Origin", &base_url)
         .header("X-CSRF-Token", &csrf)
@@ -723,17 +746,17 @@ async fn s01_unified_js_runtime_theme_and_plugin_e2e_isolation_seo_limits_and_sa
     for (pid, js_code, expected_code_or_msg) in [
         (
             "js-top-level-io",
-            r#"od.kv.set("evil", 1); od.on("plugin/manual_run", () => ({ ok: true }));"#,
+            r#"od.kv.set("evil", 1); od.addAction("go", () => ({ ok: true }));"#,
             "top_level_host_call_forbidden",
         ),
         (
             "js-inf-loop",
-            r#"od.on("plugin/manual_run", () => { while (true) {} });"#,
+            r#"od.addAction("go", () => { while (true) {} });"#,
             "out_of_fuel",
         ),
         (
             "js-inf-recur",
-            r#"od.on("plugin/manual_run", () => { function f(n) { return f(n + 1); } return f(0); });"#,
+            r#"od.addAction("go", () => { function f(n) { return f(n + 1); } return f(0); });"#,
             "out_of_fuel",
         ),
     ] {
@@ -745,6 +768,7 @@ async fn s01_unified_js_runtime_theme_and_plugin_e2e_isolation_seo_limits_and_sa
             "min_host_version": "0.1.0",
             "name": pid,
             "entrypoint": "plugin.js",
+            "actions": [{ "id": "go", "title": "Go", "required_role": "admin" }],
             "permissions": { "sqlite": ["kv_write"] }
         });
         let z = build_zip(&[
@@ -766,7 +790,7 @@ async fn s01_unified_js_runtime_theme_and_plugin_e2e_isolation_seo_limits_and_sa
 
         let started = Instant::now();
         let run_resp = client
-            .post(format!("{base_url}/api/admin/plugins/{pid}/run"))
+            .post(format!("{base_url}/api/admin/plugins/{pid}/actions/go"))
             .header("Cookie", &cookie)
             .header("Origin", &base_url)
             .header("X-CSRF-Token", &csrf)

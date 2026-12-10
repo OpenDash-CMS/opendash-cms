@@ -103,13 +103,13 @@ fn check_config_cli_validates_without_side_effects_and_rejects_nonloopback() {
     .expect("write site.json");
 
     let out = Command::new(server_bin())
-        .arg("--check-config")
+        .args(["check", "config"])
         .env("OPENDASH_SITE_ROOT", &site_root)
         .env("OPENDASH_DB_PATH", &db_path)
         .output()
-        .expect("run --check-config");
-    assert!(out.status.success(), "check-config failed: {:?}", out);
-    assert!(!db_path.exists(), "--check-config must not create DB");
+        .expect("run check config");
+    assert!(out.status.success(), "check config failed: {:?}", out);
+    assert!(!db_path.exists(), "check config must not create DB");
     let stdout = String::from_utf8_lossy(&out.stdout);
     let summary: Value = serde_json::from_str(stdout.trim()).expect("summary json");
     assert_eq!(summary["listen_ip"], "127.0.0.1");
@@ -131,11 +131,11 @@ fn check_config_cli_validates_without_side_effects_and_rejects_nonloopback() {
     .expect("write bad site.json");
 
     let bad = Command::new(server_bin())
-        .arg("--check-config")
+        .args(["check", "config"])
         .env("OPENDASH_SITE_ROOT", &site_root)
         .env("OPENDASH_DB_PATH", &db_path)
         .output()
-        .expect("run --check-config bad");
+        .expect("run check config bad");
     assert!(!bad.status.success(), "non-loopback listen_ip must fail");
 }
 

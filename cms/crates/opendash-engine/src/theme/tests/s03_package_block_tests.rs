@@ -90,7 +90,7 @@ fn v3_rejects_unpaired_blocks_wrong_slug_and_validates_plugin_blocks_trusted() {
     let plugin_trusted = BTreeMap::from([
         (
             "blocks/banner/block.json".into(),
-            block_schema("sample-plugin", "banner"),
+            block_schema("demo-plugin", "banner"),
         ),
         (
             "blocks/banner/render.html".into(),
@@ -101,7 +101,7 @@ fn v3_rejects_unpaired_blocks_wrong_slug_and_validates_plugin_blocks_trusted() {
     assert!(
         crate::theme::collect_package_blocks_with_options(
             &plugin_trusted,
-            "sample-plugin",
+            "demo-plugin",
             None,
             crate::theme::PackageBlockOptions::for_plugin(),
         )
@@ -110,7 +110,7 @@ fn v3_rejects_unpaired_blocks_wrong_slug_and_validates_plugin_blocks_trusted() {
     let plugin_bad_marker = BTreeMap::from([
         (
             "blocks/banner/block.json".into(),
-            block_schema("sample-plugin", "banner"),
+            block_schema("demo-plugin", "banner"),
         ),
         (
             "blocks/banner/render.html".into(),
@@ -120,7 +120,7 @@ fn v3_rejects_unpaired_blocks_wrong_slug_and_validates_plugin_blocks_trusted() {
     assert!(
         crate::theme::collect_package_blocks_with_options(
             &plugin_bad_marker,
-            "sample-plugin",
+            "demo-plugin",
             None,
             crate::theme::PackageBlockOptions::for_plugin(),
         )
@@ -129,7 +129,7 @@ fn v3_rejects_unpaired_blocks_wrong_slug_and_validates_plugin_blocks_trusted() {
     let plugin_bad_style = BTreeMap::from([
         (
             "blocks/banner/block.json".into(),
-            block_schema("sample-plugin", "banner"),
+            block_schema("demo-plugin", "banner"),
         ),
         (
             "blocks/banner/render.html".into(),
@@ -139,7 +139,7 @@ fn v3_rejects_unpaired_blocks_wrong_slug_and_validates_plugin_blocks_trusted() {
     assert!(
         crate::theme::collect_package_blocks_with_options(
             &plugin_bad_style,
-            "sample-plugin",
+            "demo-plugin",
             None,
             crate::theme::PackageBlockOptions::for_plugin(),
         )
@@ -148,7 +148,7 @@ fn v3_rejects_unpaired_blocks_wrong_slug_and_validates_plugin_blocks_trusted() {
     let plugin_bad_syntax = BTreeMap::from([
         (
             "blocks/banner/block.json".into(),
-            block_schema("sample-plugin", "banner"),
+            block_schema("demo-plugin", "banner"),
         ),
         (
             "blocks/banner/render.html".into(),
@@ -158,7 +158,7 @@ fn v3_rejects_unpaired_blocks_wrong_slug_and_validates_plugin_blocks_trusted() {
     assert!(
         crate::theme::collect_package_blocks_with_options(
             &plugin_bad_syntax,
-            "sample-plugin",
+            "demo-plugin",
             None,
             crate::theme::PackageBlockOptions::for_plugin(),
         )
@@ -167,7 +167,7 @@ fn v3_rejects_unpaired_blocks_wrong_slug_and_validates_plugin_blocks_trusted() {
     let plugin_helper = BTreeMap::from([
         (
             "blocks/banner/block.json".into(),
-            block_schema("sample-plugin", "banner"),
+            block_schema("demo-plugin", "banner"),
         ),
         ("blocks/banner/render.html".into(), b"<p>Hello</p>".to_vec()),
         (
@@ -178,7 +178,7 @@ fn v3_rejects_unpaired_blocks_wrong_slug_and_validates_plugin_blocks_trusted() {
     assert!(
         crate::theme::collect_package_blocks_with_options(
             &plugin_helper,
-            "sample-plugin",
+            "demo-plugin",
             None,
             crate::theme::PackageBlockOptions::for_plugin(),
         )
@@ -232,14 +232,14 @@ fn v3_allows_up_to_256_theme_blocks_and_64_char_slugs_while_capping_plugins_at_3
         let slug = format!("notice-{i}");
         plugin_33.insert(
             format!("blocks/{slug}/block.json"),
-            block_schema("sample-plugin", &slug),
+            block_schema("demo-plugin", &slug),
         );
         plugin_33.insert(format!("blocks/{slug}/render.html"), b"<p>Hi</p>".to_vec());
     }
     assert!(
         crate::theme::collect_package_blocks_with_options(
             &plugin_33,
-            "sample-plugin",
+            "demo-plugin",
             None,
             crate::theme::PackageBlockOptions::for_plugin(),
         )

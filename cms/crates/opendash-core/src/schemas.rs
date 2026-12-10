@@ -43,7 +43,6 @@ pub fn schema_json_for_kind(kind: &str) -> Option<Value> {
                 "scripts": { "type": "array" },
                 "options": { "type": "array" },
                 "menus": { "type": "object" },
-                "sample": { "type": "object" },
                 "declarations": { "type": "object" },
                 "field_groups": { "type": "array" },
                 "admin_extensions": { "type": "object" },
@@ -161,12 +160,12 @@ pub fn schema_json_for_kind(kind: &str) -> Option<Value> {
             });
             Some(json!({
                 "$schema": "https://json-schema.org/draft/2020-12/schema",
-                "title": "OpenDash Plugin Manifest V1/V4 (manifest.json)",
+                "title": "OpenDash Plugin Manifest V3/V4 (manifest.json)",
                 "type": "object",
-                "required": ["api_version", "id", "name", "version", "entrypoint"],
+                "required": ["api_version", "manifest_schema", "id", "name", "version", "entrypoint"],
                 "properties": {
                     "api_version": { "const": 1 },
-                    "manifest_schema": { "type": "integer", "minimum": 1, "maximum": 4 },
+                    "manifest_schema": { "type": "integer", "minimum": 3, "maximum": 4 },
                     "min_host_version": { "type": "string" },
                     "id": { "type": "string", "pattern": "^[a-z0-9][a-z0-9_-]{1,62}$" },
                     "name": { "type": "string" },
@@ -181,7 +180,7 @@ pub fn schema_json_for_kind(kind: &str) -> Option<Value> {
                                 "type": "array",
                                 "items": { "enum": ["kv_read", "kv_write", "db_read", "db_write", "db_migrate", "db"] }
                             },
-                            "http": { "type": "array", "items": { "type": "string" } },
+                            "http": { "type": "array", "items": { "enum": ["*", "https://*"] } },
                             "media_write": { "type": "boolean" },
                             "taxonomy_write": { "type": "boolean" },
                             "jobs_enqueue": { "type": "boolean" },
@@ -386,7 +385,7 @@ pub fn ai_docs_markdown() -> &'static str {
 - REST `/api/v1/themes/{slug}/files/*` supports up to `24 MiB` payloads (`content` or `content_base64`, `200` files / `16 MiB` batch) and `POST /api/v1/themes/{slug}/overrides/reset` (`design:write`); `GET /api/v1/themes/{slug}/assets/{*path}` (`site:read`) serves non-active preview assets; `/mcp` keeps a `4 MiB` envelope (`2.5 MiB` binary cap; upload >2.5 MiB binaries via REST).
 - Declare `design_tokens` (`colors`, `fonts`, `radii`, `spacing`, `shadows`) in `theme.json`; OpenDash compiles them with **singular** CSS custom-property prefixes (`<style id="od-theme-tokens">:root { --od-color-<key>: ...; --od-font-<key>: ...; --od-radius-<key>: ...; --od-spacing-<key>: ...; --od-shadow-<key>: ...; }</style>`).
 - Localization: writing, deleting, or reloading `languages/<stem>.po` on themes or plugins automatically compiles and syncs the sibling `languages/<stem>.mo` catalog before validation.
-- Validate locally: `opendash --check-theme themes/<slug>`.
+- Validate locally: `opendash check theme themes/<slug>`.
 
 ## 3. Declarative Site Blueprint (`blueprint.json`, `blueprint_version: 1`)
 - Apply remotely with Scoped Token (`full_stack_developer`) via `POST /api/v1/blueprint/apply?dry_run=true&mode=upsert`, CLI `opendash blueprint apply blueprint.json --url <url> --token <pat>`, or MCP `blueprint_apply`. Offline seeding uses `opendash seed` or `--assets-dir`. (Note `/api/admin/blueprint/apply` rejects Scoped Tokens.)
@@ -457,7 +456,7 @@ mod tests {
             .keys()
             .cloned()
             .collect();
-        assert_eq!(theme_props.len(), 33);
+        assert_eq!(theme_props.len(), 32);
         for key in [
             "block_field_sets",
             "design_tokens",

@@ -39,10 +39,8 @@ pub fn validate_safe_scoped_block_css(css: &str, is_preview: bool) -> Result<(),
             })
             .unwrap_or(raw_inner)
             .trim();
-        let allowed_theme =
-            (inner.starts_with("/theme/") && !inner.contains("..") && !inner.contains('?'))
-                || opendash_core::package_storage::valid_current_theme_asset_url(inner)
-                || opendash_core::package_storage::parse_readable_theme_asset_path(inner).is_some();
+        let allowed_theme = opendash_core::package_storage::valid_current_theme_asset_url(inner)
+            || opendash_core::package_storage::parse_readable_theme_asset_path(inner).is_some();
         let allowed_media = opendash_core::media::valid_media_render_url(inner, is_preview);
         if !(allowed_theme || allowed_media)
             || inner.contains("..")

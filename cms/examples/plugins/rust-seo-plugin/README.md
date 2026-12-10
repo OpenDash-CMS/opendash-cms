@@ -2,7 +2,7 @@
 
 ## Overview
 
-Standalone Rust WebAssembly plugin example (`id: "rust-seo-plugin"`, `version: "0.1.0"`, `api_version: 1`, `manifest_schema: 3`) built with [`opendash-plugin-sdk`](../../../crates/opendash-plugin-sdk/src/lib.rs) (ABI v1.1, `Envelope` v2, 15 host ops, and `MockHost`). It conforms to [Plugin ABI](../../../../docs/contracts/PLUGIN_ABI.md) and demonstrates write-time `entry.ext["rust-seo-plugin"]` view projection consumed by [sample-theme](../../themes/sample-theme/README.md).
+Standalone Rust WebAssembly plugin example (`id: "rust-seo-plugin"`, `version: "0.1.0"`, `api_version: 1`, `manifest_schema: 3`) built with [`opendash-plugin-sdk`](../../../crates/opendash-plugin-sdk/src/lib.rs) (ABI v1.1, `Envelope` v2, 15 host ops, and `MockHost`). It conforms to [Plugin ABI](../../../../docs/contracts/PLUGIN_ABI.md) and demonstrates write-time `entry.ext["rust-seo-plugin"]` view projection (such as theme parts inspecting `entry.ext["rust-seo-plugin"]`, as in [opendash-starter-theme](../../themes/opendash-starter-theme/README.md)).
 
 Directory layout:
 - [Cargo.toml](Cargo.toml): Standalone `[workspace]` crate (`crate-type = ["cdylib", "rlib"]`, `edition = "2024"`) targeting `wasm32-unknown-unknown` without modifying the root `cms/Cargo.toml` workspace.
@@ -48,5 +48,5 @@ rustup target add wasm32-unknown-unknown
 cargo build --manifest-path cms/examples/plugins/rust-seo-plugin/Cargo.toml --target wasm32-unknown-unknown --release
 cp cms/examples/plugins/rust-seo-plugin/target/wasm32-unknown-unknown/release/rust_seo_plugin.wasm /tmp/plugin.wasm
 zip -j /tmp/rust-seo-plugin.zip cms/examples/plugins/rust-seo-plugin/manifest.json /tmp/plugin.wasm
-./cms/target/release/opendash --check-plugin /tmp/rust-seo-plugin.zip
+./cms/target/release/opendash check plugin /tmp/rust-seo-plugin.zip
 ```

@@ -1,14 +1,14 @@
 # Hợp đồng Plugin ABI v1 / v1.1 — OpenDash
 
-> Storage format 2: [Direct folders and calendar media](../designs/direct-package-and-calendar-media-storage.md) replaces live theme/plugin revision directories and hash-sharded media with one current package descriptor and explicit media paths. Legacy schema/struct names may remain as read adapters; they do not provide a format-2 package history. Guest ABI, content entry revisions and media access rules are unchanged. Follow the [offline migration runbook](../operations/storage-layout-migration.md) for existing sites.
+> Storage format 2 ([Direct folders and calendar media](../designs/direct-package-and-calendar-media-storage.md)) is standard across live themes/plugins and calendar uploads. Historical offline Format-1 conversion notes live in [archived storage layout migration](../archive/operations/storage-layout-migration.md).
 
-**Phiên bản ABI:** `1` & `1.1` (hỗ trợ `manifest_schema` `1`–`4`; bổ sung Unified JS Runtime `plugin.js` / `functions.js` qua `boa_engine = "=0.22.0"`, Render Hooks, Scoped Custom Routes & Dev Live-Edit)\
+**Phiên bản ABI:** `1` & `1.1` (hỗ trợ `manifest_schema` `3`–`4`; bổ sung Unified JS Runtime `plugin.js` / `functions.js` qua `boa_engine = "=0.22.0"`, Render Hooks, Scoped Custom Routes & Dev Live-Edit)\
 **Trạng thái:** `AGREED` · `Implemented` (M6 baseline + [Spec 2](../designs/plugin-hooks-host-ops-and-projections.md) + [Spec B: Unified JS Runtime, Render Hooks & Dev Mode](../designs/unified-js-runtime-render-hooks-and-dev-mode.md))\
-**Tài liệu tham chiếu:** [docs/product/PRODUCT_REQUIREMENTS.md](../product/PRODUCT_REQUIREMENTS.md), [CORE_FOUNDATION.md](CORE_FOUNDATION.md), [M6 Plugin Extensions](M6_PLUGIN_EXTENSIONS.md), [M8 Writer Inventory](M8_WRITER_INVENTORY.md), [Wasmi 2.0.0 Documentation](https://docs.rs/wasmi/2.0.0/wasmi/)
+**Tài liệu tham chiếu:** [docs/product/PRODUCT_REQUIREMENTS.md](../product/PRODUCT_REQUIREMENTS.md), [CORE_FOUNDATION.md](CORE_FOUNDATION.md), [M6 Plugin Extensions (Archived)](../archive/contracts/M6_PLUGIN_EXTENSIONS.md), [M8 Writer Inventory](M8_WRITER_INVENTORY.md), [Wasmi 2.0.0 Documentation](https://docs.rs/wasmi/2.0.0/wasmi/)
 
 ---
 
-## 1. Cấu trúc Gói Plugin (ZIP / Directory) & Kiểm tra Offline (`--check-plugin`)
+## 1. Cấu trúc Gói Plugin (ZIP / Directory) & Kiểm tra Offline (`check plugin`)
 
 Gói plugin cài đặt vào OpenDash (dạng `.zip` qua Admin API hoặc thư mục/ZIP qua CLI) phải tuân thủ nghiêm ngặt các giới hạn an toàn:
 
@@ -22,11 +22,11 @@ Gói plugin cài đặt vào OpenDash (dạng `.zip` qua Admin API hoặc thư m
    - Tối đa **104 file thường** (`MAX_PLUGIN_FILES`), tối đa **256 ZIP entries**; kích thước ZIP tối đa **5 MiB** (`MAX_PLUGIN_ZIP_BYTES`), tổng kích thước giải nén tối đa **10 MiB** (`MAX_UNCOMPRESSED_TOTAL_BYTES`), tỷ lệ giải nén mỗi file ZIP tối đa **100:1** (`V2_MAX_EXPANSION_RATIO`).
    - Từ chối đường dẫn tuyệt đối, traversal (`..`), backslash, entry ẩn (bắt đầu bằng `.`), tên non-UTF-8, FIFO/socket/device, symlink/reparse point nội bộ, độ sâu thư mục vượt quá **`MAX_PLUGIN_DIR_DEPTH = 4`**, file ngoài hợp đồng, hoặc xung đột tên không phân biệt chữ hoa/thường (`to_ascii_lowercase()`).
    - Đọc mọi file (ZIP và directory) qua `.take((cap + 1) as u64)` có giới hạn trước khi parse. Không thực thi Wasm hoặc JS lúc cài đặt hoặc kiểm tra; chỉ biên dịch tĩnh bằng `wasmi::Module::new` (cho `plugin.wasm`) hoặc kiểm tra cú pháp tĩnh bằng `boa_engine` (`validate_js_module_syntax`, không thực thi top-level, cho `plugin.js` / `functions.js`).
-3. **Validator CLI offline `opendash --check-plugin <path>` (`--check-plugin=<path>`):**
+3. **Validator CLI offline `opendash check plugin <path>`:**
    - Chạy hoàn toàn offline **trước** `SiteCoordinator::acquire` và SQLite init (hỗ trợ cả file ZIP kể cả không có đuôi `.zip` và thư mục giải nén).
    - Thành công (`exit(0)`): In 1 dòng JSON lên `stdout` với tất cả mảng sort ASCII tăng dần:
      ```json
-     { "ok": true, "plugin_id": "...", "version": "...", "manifest_schema": 3, "hooks": [], "filters": [], "actions": [], "blocks": [], "settings_count": 0 }
+     { "ok": true, "summary": { "plugin_id": "...", "version": "...", "manifest_schema": 3, "hooks": [], "filters": [], "actions": [], "blocks": [], "settings_count": 0 } }
      ```
    - Thất bại (`exit(1)`): In `{ "ok": false, "error": "..." }` lên `stdout`.
 4. **Immutable Revisions (`plugins/revisions/<revision_digest>/`):**
@@ -52,7 +52,6 @@ Gói plugin cài đặt vào OpenDash (dạng `.zip` qua Admin API hoặc thư m
   "hook_priority": 100,
   "permissions": {
     "sqlite": ["kv_read", "kv_write"],
-    "http": ["https://api.example.com"],
     "network": [{ "scheme": "https", "host": "api.example.com", "port": 443, "methods": ["GET", "POST"], "path_prefix": "/v1/" }],
     "content_read": ["post"],
     "content_write": ["post"],
@@ -80,7 +79,7 @@ Gói plugin cài đặt vào OpenDash (dạng `.zip` qua Admin API hoặc thư m
 ```
 
 ### Quy tắc `PluginManifest` (`cms/crates/opendash-core/src/plugin/`) & Theme `functions.js` (`opendash-core/src/theme/`):
-- **`manifest_schema` & `entrypoint`:** Hỗ trợ `1`–`4` (mặc định `1`). `entrypoint` chấp nhận `"plugin.wasm"` (Wasmi `=2.0.0`) hoặc `"plugin.js"` (Boa `=0.22.0`, bắt buộc `manifest_schema >= 3`). Theme V1 có thể khai báo mục `functions` trong `theme.json` trỏ tới `"functions.js"` ở root (mặc định mở `content_read_all_public`, `taxonomy_read`, `media_read`, `site_options_read`, `plugin_settings_read`, `sqlite: ["kv_read", "kv_write"]`, `render_trusted_html: true` trừ khi chủ theme đặt tường minh `false`; cấm khai báo `content_trash_read`/`content_restore`/`content_purge`). Khai báo bất kỳ tính năng v3 (`filters`, `routes`, `render_cache`, `settings_schema`, quyền v3 `taxonomy_read`/`media_read`/`site_options_read`/`plugin_settings_read`/`plugin_secrets_read`/`content_delete`/`content_read_all_public`, hoặc lifecycle `hooks` v3 ngoài `page/after_save`, `content/before_save`, `content/after_save`) bắt buộc đặt `manifest_schema >= 3` và khai báo `min_host_version`; khai báo bất kỳ quyền vòng đời Trash mới nào (`content_trash_read`, `content_restore`, `content_purge`) bắt buộc `manifest_schema >= 3` và **`min_host_version >= "0.1.1"`** (`render_trusted_html` mặc định `true` ở mọi schema và không tự ép nâng `manifest_schema >= 3`).
+- **`manifest_schema` & `entrypoint`:** Chỉ hỗ trợ `manifest_schema` `3`–`4` (bắt buộc khai báo tường minh; schema `1`–`2` đã ngưng hỗ trợ). `entrypoint` chấp nhận `"plugin.wasm"` (Wasmi `=2.0.0`) hoặc `"plugin.js"` (Boa `=0.22.0`). Theme V1 có thể khai báo mục `functions` trong `theme.json` trỏ tới `"functions.js"` ở root (mặc định mở `content_read_all_public`, `taxonomy_read`, `media_read`, `site_options_read`, `plugin_settings_read`, `sqlite: ["kv_read", "kv_write"]`, `render_trusted_html: true` trừ khi chủ theme đặt tường minh `false`; cấm khai báo `content_trash_read`/`content_restore`/`content_purge`). Khai báo bất kỳ tính năng v3 (`filters`, `routes`, `render_cache`, `settings_schema`, quyền v3 `taxonomy_read`/`media_read`/`site_options_read`/`plugin_settings_read`/`plugin_secrets_read`/`content_delete`/`content_read_all_public`, hoặc lifecycle `hooks` v3 ngoài `page/after_save`, `content/before_save`, `content/after_save`), hoặc quyền `content_read_private`/`content_write_private`, bắt buộc khai báo `min_host_version`; khai báo bất kỳ quyền vòng đời Trash mới nào (`content_trash_read`, `content_restore`, `content_purge`) bắt buộc **`min_host_version >= "0.1.1"`** (`render_trusted_html` mặc định `true`). Khai báo `permissions.http` trên plugin chỉ chấp nhận wildcard `"*"` hoặc `"https://*"` ở `manifest_schema == 4` (endpoint cụ thể dùng `permissions.network`); Theme `functions.js` không được khai báo `permissions.http`.
 - **Public assets (schema 4).** Khai báo `min_host_version` và danh sách tùy chọn `public_assets` gồm đường dẫn chính xác dưới `assets/` trong gói. Ví dụ `assets/widget.mjs` được phục vụ ở `/plugins/<folder-slug>/assets/widget.mjs` khi plugin đã bật và file khớp bản đã đăng ký. Khai báo cả file được import tương đối. CMS không tự chèn script. Gói cũ không có quyền công khai file mới. Xem [hợp đồng URL công khai](../designs/readable-public-asset-urls.md).
 - **Lifecycle `hooks`:** `page/after_save`, `content/before_save`, `content/after_save`, và các post-commit async events (`content/after_delete`, `content/after_publish`, `content/after_unpublish`, `contact/after_submit`, `plugin/after_enable`, `plugin/after_disable`, `settings/after_save`, `theme/after_activate`). Không chứa `plugin/manual_run` hay `filter:*`.
 - **Synchronous `filters`:**
@@ -107,18 +106,17 @@ Gói plugin cài đặt vào OpenDash (dạng `.zip` qua Admin API hoặc thư m
   - `host_read_input(dest_ptr: i32, max_len: i32) -> i32`
   - `host_write_output(src_ptr: i32, len: i32) -> i32`
   - `host_call(op_ptr: i32, op_len: i32, resp_ptr: i32, max_resp_len: i32) -> i32`: trả về số byte đã ghi khi vừa buffer, hoặc **`-2`** (`BUFFER_TOO_SMALL`) khi `resp.len() > max_resp_len` (và `<= MAX_IPC_FRAME_BYTES` `2 MiB`).
-  - `env:abort(i32, i32, i32, i32)` cho AssemblyScript runtime.
+  - `env:abort(i32, i32, i32, i32)` (tùy chọn cho guest WASM runtime).
 - **ABI v1.1 (Readback không chạy lại `host_call`):**
   - `host_last_resp_len() -> i32`: trả về độ dài byte phản hồi `host_call` gần nhất chưa đọc hết (hoặc `0`).
   - `host_read_last_resp(dest_ptr: i32, max_len: i32) -> i32`: sao chép tối đa `max_len` byte phản hồi gần nhất vào guest memory (kiểm bounds/overflow, trả `-1` nếu lỗi con trỏ hoặc rỗng; tự xóa buffer nội bộ sau khi đọc đủ độ dài hoặc khi `host_call` mới được gọi).
 
-### 3.3. Envelope Compatibility (`HookEnvelope` vs `PluginEnvelopeV2`)
-- Plugin `manifest_schema <= 2` tiếp tục nhận `HookEnvelope` (`event`, `occurred_at_ms`, `correlation_id`, `locale?`, `translation_group_id?`, `payload`) cho các sự kiện cũ.
-- Plugin `manifest_schema >= 3` nhận **`PluginEnvelopeV2`** (`cms/crates/opendash-core/src/hooks.rs`):
+### 3.3. Envelope Format (`PluginEnvelopeV2`)
+- Mọi plugin (`manifest_schema` `3`–`4`) nhận **`PluginEnvelopeV2`** (`cms/crates/opendash-core/src/hooks.rs`):
   ```json
   {
     "envelope_version": 2,
-    "kind": "hook | filter | action | manual | route | cron | job",
+    "kind": "hook | filter | action | route | cron | job",
     "event": "content/after_publish",
     "occurred_at_ms": 1732450000000,
     "correlation_id": "...",
@@ -150,8 +148,8 @@ Gói plugin cài đặt vào OpenDash (dạng `.zip` qua Admin API hoặc thư m
 | `http_request` | `http` / `network` | `Standard`, `AsyncPostCommit`, `FilterContactBeforeSubmit` *(max 1)*, `RoutePost`, `RouteGet` *(max 2)*, `FilterRender` *(max 2 khi `render_cache != "none"`)* | SSRF DNS-pinning qua `egress.rs`, `timeout <= 5s`, max **`4 MiB`** body/response (`MAX_HTTP_BODY_BYTES`), wildcard `"*"` / `"https://*"` (`manifest_schema >= 4`) chỉ mở cổng `80`/`443`, chặn IPv6 transition (`::/96`, `2002::/16`, `2001::/32`) và control-plane paths (`//api/admin`, `/api/v1`, `/mcp`, `/oauth`, `/auth`, `/api/customer`, `/api/public`, `/save`, `/preview`, `/theme`, `/p/`, `/api/p/`, `/api/public/p/`). |
 | `content_save` | `content_write` (+ private) | `Standard` (Action), `RoutePost` *(Admin/Session; cấm `Public`)* | Tối đa `1` command/invocation; kiểm `plugin_can_write_field_for_owner` theo `actor_role`, fence + CAS. Cấm trộn KV/lifecycle. |
 | `content_delete` | `content_delete` | `Standard` (Action), `RoutePost` *(Admin/Session; cấm `Public`)* | `{ type_key, entry_id, expected_version }`; chuyển vào **Thùng rác có thể khôi phục** (`StagedLifecycleOperation::Trash`) với fence + CAS; giữ alias tương thích `deleted_entry_id`/`deleted_type_key` và trả thêm `data.lifecycle`. Không phát `content/after_delete`. Cấm trộn KV/`content_save`. |
-| `content_trash_get` | `content_trash_read` *(schema 3, `min_host_version >= 0.1.1`)* | `Standard` (Action) | `{ type_key, entry_id, locale? }`; trả `{ entry: TrashEntryMetadata \| null }` chỉ gồm siêu dữ liệu (không trả body/values/private SEO/public URL). Cấm trên `/run`, route và hook. |
-| `content_trash_list` | `content_trash_read` *(schema 3, `min_host_version >= 0.1.1`)* | `Standard` (Action) | `{ type_key, locale?, limit?, offset? }`; `limit` clamp `1..=50` (mặc định 20), `offset <= 10_000`, sắp xếp `trashed_at DESC, id DESC`, trả `{ items, total, limit, offset }`. Cấm trên `/run`, route và hook. |
+| `content_trash_get` | `content_trash_read` *(schema 3, `min_host_version >= 0.1.1`)* | `Standard` (Action) | `{ type_key, entry_id, locale? }`; trả `{ entry: TrashEntryMetadata \| null }` chỉ gồm siêu dữ liệu (không trả body/values/private SEO/public URL). Cấm trên route và hook. |
+| `content_trash_list` | `content_trash_read` *(schema 3, `min_host_version >= 0.1.1`)* | `Standard` (Action) | `{ type_key, locale?, limit?, offset? }`; `limit` clamp `1..=50` (mặc định 20), `offset <= 10_000`, sắp xếp `trashed_at DESC, id DESC`, trả `{ items, total, limit, offset }`. Cấm trên route và hook. |
 | `content_restore` | `content_restore` *(schema 3, `min_host_version >= 0.1.1`)* | `Standard` (Action, cấm trộn `http`) | `{ type_key, entry_id, expected_version }`; khôi phục `draft_publish` về `draft` trực tiếp; CPT `immediate` công khai yêu cầu **Host Confirmation** (`409 confirmation_required` → `POST .../confirm-lifecycle`). |
 | `content_purge` | `content_purge` *(schema 3, `min_host_version >= 0.1.1`, Admin-only)* | `Standard` (Action, cấm trộn `http`) | `{ type_key, entry_id, expected_version }`; luôn yêu cầu **Host Confirmation** một lần (`409 confirmation_required`, TTL 120s, ràng buộc actor/session/plugin generation/maintenance epoch); chỉ khi xác nhận mới xóa vật lý và phát duy nhất 1 `content/after_delete`. |
 | `content_get` | `content_read` (+ private / `content_read_all_public`) | Tất cả *(trừ `FilterContactBeforeSubmit`)* | `{ type_key, entry_id, locale? }`; chỉ trả bài active (`trashed_at IS NULL`); ở public scope (`principal == Public` như `FilterRender` / `/p/` `RouteGet`, hoặc `FilterProjection`) chỉ trả bài `published` thuộc CPT active & public, lọc field qua `plugin_can_read_field_for_owner` (còn `/api/p/` `RouteGet` dùng principal phiên `Admin`/`Editor`). |

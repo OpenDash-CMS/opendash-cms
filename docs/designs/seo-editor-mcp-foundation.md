@@ -59,7 +59,7 @@ Paths and ranges below refer to the baseline, not the proposed implementation.
 | `cms/admin/src/features/editor/EntrySeoPanel.tsx:5–20` | Current form and preview |
 | `cms/crates/opendash-server/src/routes/mcp_http/dispatch.rs:131–190`, `tools_design.rs:309–357` | HTTP MCP catalog and current SEO replacement behavior |
 
-GoldfishContext also includes [PRD](../product/PRODUCT_REQUIREMENTS.md), [Core Foundation](../contracts/CORE_FOUNDATION.md), [Writer Inventory](../contracts/M8_WRITER_INVENTORY.md), [Unified Field Schema](../contracts/UNIFIED_FIELD_SCHEMA.md), the projection sections of [Plugin ABI](../contracts/PLUGIN_ABI.md), [M7](../contracts/M7_SITE_FEATURES.md) and [design index](SITEMAP.md). No guest ABI or dependency change is planned.
+GoldfishContext also includes [PRD](../product/PRODUCT_REQUIREMENTS.md), [Core Foundation](../contracts/CORE_FOUNDATION.md), [Writer Inventory](../contracts/M8_WRITER_INVENTORY.md), [Unified Field Schema](../contracts/UNIFIED_FIELD_SCHEMA.md), the projection sections of [Plugin ABI](../contracts/PLUGIN_ABI.md), [M7](../archive/contracts/M7_SITE_FEATURES.md) and [design index](SITEMAP.md). No guest ABI or dependency change is planned.
 
 ## Critical User Journeys (CUJs)
 

@@ -1,15 +1,5 @@
 use super::*;
 
-pub fn restricted_environment() -> Environment<'static> {
-    restricted_environment_with_config(&RenderFormattingConfig::default())
-}
-
-pub fn restricted_environment_with_config(cfg: &RenderFormattingConfig) -> Environment<'static> {
-    let mut env = restricted_environment_core();
-    install_dynamic_formatting_handlers(&mut env, cfg);
-    env
-}
-
 pub(crate) fn restricted_environment_core() -> Environment<'static> {
     let mut env = Environment::empty();
     env.set_auto_escape_callback(|_| AutoEscape::Html);
@@ -189,171 +179,12 @@ fn interpolate_l10n_params(template: &str, params: Option<&Value>, count: Option
     out
 }
 
-/// Validates a template against the strict untrusted MiniJinja AST allowlist and contextual HTML/URL/CSS rules.
-pub fn validate_template_untrusted(name: &str, source: &str) -> Result<(), &'static str> {
-    validate_template_untrusted_with_theme_urls(name, source, &ThemeUrlPolicy::default())
-}
-
-pub fn validate_template_untrusted_with_theme_urls(
-    name: &str,
-    source: &str,
-    policy: &ThemeUrlPolicy,
-) -> Result<(), &'static str> {
-    validate_template_untrusted_with_usage_flags(name, source, policy, false, false, false)
-        .map(|_| ())
-}
-
 pub fn is_taxonomy_target_name(name: &str) -> bool {
     let clean = name.strip_prefix("templates/").unwrap_or(name);
     name == "taxonomy"
         || name.starts_with("taxonomy:")
         || clean == "taxonomy.html"
         || clean.starts_with("taxonomy-")
-}
-
-pub(crate) fn validate_template_untrusted_with_usage_flags(
-    name: &str,
-    source: &str,
-    policy: &ThemeUrlPolicy,
-    allow_od_icon: bool,
-    allow_trusted_theme_markup: bool,
-    allow_search_form: bool,
-) -> Result<ThemeTemplateUsageFlags, &'static str> {
-    validate_template_untrusted_for_taxonomy_and_usage(
-        name,
-        source,
-        policy,
-        allow_od_icon,
-        allow_trusted_theme_markup,
-        is_taxonomy_target_name(name),
-        allow_search_form,
-    )
-}
-
-pub(crate) fn validate_template_untrusted_for_taxonomy_and_usage(
-    name: &str,
-    source: &str,
-    policy: &ThemeUrlPolicy,
-    allow_od_icon: bool,
-    allow_trusted_theme_markup: bool,
-    is_taxonomy_template: bool,
-    allow_search_form: bool,
-) -> Result<ThemeTemplateUsageFlags, &'static str> {
-    if source.trim().is_empty() {
-        return Err("Template không được để trống.");
-    }
-    if source.contains(BLOCK_RICHTEXT_NONCE_PREFIX)
-        || source.contains(BLOCK_CHILDREN_NONCE_PREFIX)
-        || source.contains(ICON_NONCE_PREFIX)
-        || source.contains(IMAGE_NONCE_PREFIX)
-        || source.contains(HOOK_NONCE_PREFIX)
-    {
-        return Err("Theme HTML contains a forbidden internal icon marker.");
-    }
-    let ast = parse(source, name, SyntaxConfig::default())
-        .map_err(|_| "Cú pháp template MiniJinja không hợp lệ.")?;
-
-    validate_stmt_with_icons_ext(&ast, allow_od_icon, allow_od_icon, false)?;
-    reject_reserved_context_rebinding_for(&ast, is_taxonomy_template)?;
-    let is_full_doctype_doc = source
-        .trim_start()
-        .to_ascii_lowercase()
-        .starts_with("<!doctype");
-    let usage = walk_theme_ast_with_url_scopes_for(
-        &ast,
-        false,
-        is_full_doctype_doc,
-        is_taxonomy_template,
-        policy,
-        allow_trusted_theme_markup,
-        allow_search_form,
-    )?;
-
-    let mut env = if allow_trusted_theme_markup {
-        trusted_environment_core()
-    } else {
-        restricted_environment()
-    };
-    env.add_template(name, source)
-        .map_err(|_| "Không thể biên dịch template trong môi trường an toàn.")?;
-    Ok(usage)
-}
-
-/// Validates and renders a template under strict template limits (fuel, recursion, 512 KiB output cap,
-/// and post-render URL/HTML boundary verification).
-pub fn render_untrusted_template(
-    name: &str,
-    source: &str,
-    context: Value,
-) -> Result<String, &'static str> {
-    render_untrusted_template_with_config(name, source, context, &RenderFormattingConfig::default())
-}
-
-pub fn render_untrusted_template_with_config(
-    name: &str,
-    source: &str,
-    context: Value,
-    fmt_cfg: &RenderFormattingConfig,
-) -> Result<String, &'static str> {
-    validate_template_untrusted(name, source)?;
-    let mut env = restricted_environment_with_config(fmt_cfg);
-    env.add_template(name, source)
-        .map_err(|_| "Không thể biên dịch template.")?;
-    let tpl = env
-        .get_template(name)
-        .map_err(|_| "Không tìm thấy template đã biên dịch.")?;
-    let rendered = tpl
-        .render(context)
-        .map_err(|_| "Lỗi thực thi template (fuel/recursion/strict undefined).")?;
-    if rendered.len() > MAX_RENDERED_HTML_BYTES {
-        return Err("HTML render vượt quá giới hạn 8 MiB.");
-    }
-    validate_html_and_css_context(&rendered, true, false, false)?;
-    Ok(rendered)
-}
-
-/// Validates and renders a built-in default content template allowing `od_image()`.
-pub fn render_untrusted_template_with_images_and_config(
-    name: &str,
-    source: &str,
-    context: Value,
-    fmt_cfg: &RenderFormattingConfig,
-) -> Result<String, &'static str> {
-    validate_template_untrusted_with_usage_flags(
-        name,
-        source,
-        &ThemeUrlPolicy::default(),
-        true,
-        false,
-        false,
-    )?;
-    let mut env = restricted_environment_with_config(fmt_cfg);
-    let existing = ImageNonceTable::default();
-    let local_images = std::sync::Arc::new(std::sync::Mutex::new(Vec::new()));
-    let overflowed = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
-    install_image_function(&mut env, &existing, &local_images, 0, &overflowed);
-    env.add_template(name, source)
-        .map_err(|_| "Không thể biên dịch template.")?;
-    let tpl = env
-        .get_template(name)
-        .map_err(|_| "Không tìm thấy template đã biên dịch.")?;
-    let rendered = tpl.render(context).map_err(|_| {
-        if overflowed.load(std::sync::atomic::Ordering::Relaxed) {
-            return "HTML render vượt quá giới hạn 8 MiB.";
-        }
-        "Lỗi thực thi template (fuel/recursion/strict undefined)."
-    })?;
-    if rendered.len() > MAX_RENDERED_HTML_BYTES {
-        return Err("HTML render vượt quá giới hạn 8 MiB.");
-    }
-    validate_html_and_css_context(&rendered, true, false, false)?;
-    let image_nonces = ImageNonceTable {
-        entries: local_images
-            .lock()
-            .unwrap_or_else(|e| e.into_inner())
-            .clone(),
-    };
-    image_nonces.substitute_into_document(rendered)
 }
 
 /// Checks Theme V1 HTML and every declared part, then resolves the literal

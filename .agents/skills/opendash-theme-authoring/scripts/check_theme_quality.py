@@ -51,7 +51,6 @@ MANIFEST_KEYS = {
     "scripts",
     "options",
     "menus",
-    "sample",
     "declarations",
     "field_groups",
     "admin_extensions",

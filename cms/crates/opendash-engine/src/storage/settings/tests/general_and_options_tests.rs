@@ -12,20 +12,10 @@ fn typed_url_policy_requires_public_url_schema_and_valid_defaults() {
     ]});
     let raw = schema.to_string();
     let policy = theme_url_policy(&raw).unwrap();
-    let src = r#"<a href="{{ options.cta_url }}">Link</a>"#;
-    assert!(
-        crate::template_sec::validate_template_untrusted_with_theme_urls("x", src, &policy).is_ok()
+    assert_ne!(
+        policy.canonical_digest(),
+        crate::template_sec::ThemeUrlPolicy::default().canonical_digest()
     );
-    for key in ["private_url", "non_url_text", "unknown_url"] {
-        assert!(
-            crate::template_sec::validate_template_untrusted_with_theme_urls(
-                "x",
-                &format!(r#"<a href="{{{{ options.{key} }}}}">Link</a>"#),
-                &policy,
-            )
-            .is_err()
-        );
-    }
     let invalid = serde_json::json!({"options": [{
         "key":"cta_url", "label":"CTA", "type":"url", "default":"javascript:alert(1)", "public":true
     }]});

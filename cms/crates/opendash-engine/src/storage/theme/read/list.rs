@@ -83,7 +83,7 @@ pub async fn list_with_folders(
             .map(|f| f.revision_digest.as_str())
             .unwrap_or(&revision_digest);
         let (name, description, screenshot_url) =
-            theme_presentation(manifest, &theme_id, asset_digest);
+            theme_presentation(manifest, &theme_id, asset_digest, folder_slug.as_deref());
         seen_rev_ids.insert(revision_id.clone());
         revisions.push(ThemeRevisionSummary {
             name,
@@ -107,6 +107,7 @@ pub async fn list_with_folders(
                 folder.manifest.as_ref(),
                 &folder.theme_id,
                 &folder.revision_digest,
+                Some(&folder.slug),
             );
             revisions.push(ThemeRevisionSummary {
                 name,
@@ -136,14 +137,22 @@ fn theme_presentation(
     manifest: Option<&ThemeManifest>,
     id: &str,
     digest: &str,
+    folder_slug: Option<&str>,
 ) -> (String, Option<String>, Option<String>) {
     let Some(manifest) = manifest.filter(|m| m.validate().is_ok()) else {
         return (id.into(), None, None);
     };
-    let screenshot = manifest
-        .screenshot
-        .as_ref()
-        .map(|path| format!("/theme/{digest}/{path}"));
+    let screenshot = manifest.screenshot.as_ref().map(|path| {
+        folder_slug
+            .and_then(|slug| opendash_core::package_storage::readable_theme_asset_url(slug, path))
+            .unwrap_or_else(|| {
+                format!(
+                    "/theme/package/{}/{}?v={digest}",
+                    opendash_core::package_storage::id_key(&manifest.theme_id),
+                    path
+                )
+            })
+    });
     (
         manifest.name.clone(),
         manifest.description.clone(),

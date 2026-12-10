@@ -56,8 +56,8 @@ jobs:
           cp cms/target/release-bundle/opendash /tmp/od-docker-ctx/dist/linux-amd64/opendash
           cp cms/deploy/docker/Dockerfile cms/deploy/docker/.dockerignore /tmp/od-docker-ctx/
           docker buildx build --platform linux/amd64 --load -t opendash-pr-smoke /tmp/od-docker-ctx
-          if docker run --rm opendash-pr-smoke --check-config; then exit 1; fi
-          if docker run --rm -e OPENDASH_PUBLIC_ORIGIN=http://cms.example.com opendash-pr-smoke --check-config; then exit 1; fi
+          if docker run --rm opendash-pr-smoke check config; then exit 1; fi
+          if docker run --rm -e OPENDASH_PUBLIC_ORIGIN=http://cms.example.com opendash-pr-smoke check config; then exit 1; fi
           CID=$(docker run -d -e OPENDASH_PUBLIC_ORIGIN=http://localhost:18766 opendash-pr-smoke)
           trap 'docker rm -f "$CID" >/dev/null 2>&1 || true; rm -rf /tmp/od-docker-ctx' EXIT
           for i in $(seq 1 40); do

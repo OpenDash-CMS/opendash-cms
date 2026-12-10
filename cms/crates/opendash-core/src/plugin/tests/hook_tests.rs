@@ -1,8 +1,13 @@
 use super::*;
 #[test]
 fn subscriptions_are_optional_unique_and_limited_to_implemented_events() {
-    let mut value =
-        serde_json::json!({"id":"hook-plugin", "name":"Hook", "version":"1.0.0", "api_version":1});
+    let mut value = serde_json::json!({
+        "id": "hook-plugin",
+        "name": "Hook",
+        "version": "1.0.0",
+        "api_version": 1,
+        "manifest_schema": 3
+    });
     assert!(
         PluginManifest::from_json_str(&value.to_string())
             .unwrap()
@@ -124,7 +129,7 @@ fn validates_s02_lifecycle_v011_manifest_gates_and_http_exclusion() {
             "content_trash_read": ["post"],
             "content_restore": ["post"],
             "content_purge": ["post"],
-            "http": ["https://example.com"]
+            "network": [{ "scheme": "https", "host": "example.com" }]
         },
         "actions": [
             { "id": "list_trash", "required_role": "editor", "capabilities": ["content_trash_read", "http"] },

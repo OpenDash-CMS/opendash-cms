@@ -29,7 +29,6 @@ import subprocess
 import sys
 import tempfile
 import unittest
-from urllib.parse import urlsplit
 import zipfile
 
 MAX_PLUGIN_ZIP_BYTES = 5 * 1024 * 1024
@@ -115,7 +114,6 @@ CORE_HOOKS = {
     "content/after_publish",
     "content/after_unpublish",
     "contact/after_submit",
-    "plugin/manual_run",
     "plugin/after_enable",
     "plugin/after_disable",
     "settings/after_save",
@@ -653,8 +651,8 @@ def _validate_admin_extensions(
     if not isinstance(ext, dict):
         errors.append("manifest.json: 'admin_extensions' must be an object")
         return
-    if manifest_schema < 2:
-        errors.append("manifest.json: 'admin_extensions' requires manifest_schema >= 2")
+    if manifest_schema < 3:
+        errors.append("manifest.json: 'admin_extensions' requires manifest_schema >= 3")
     if ext.get("schema_version") != 1:
         errors.append("admin_extensions: 'schema_version' must equal 1")
 
@@ -759,8 +757,8 @@ def _validate_editor_panels(
     if not isinstance(panels, list):
         errors.append("manifest.json: 'editor_panels' must be an array")
         return
-    if panels and manifest_schema < 2:
-        errors.append("manifest.json: 'editor_panels' requires manifest_schema >= 2")
+    if panels and manifest_schema < 3:
+        errors.append("manifest.json: 'editor_panels' requires manifest_schema >= 3")
     if len(panels) > 16:
         errors.append(f"editor_panels: {len(panels)} exceeds limit of 16")
     seen_keys = set(field_group_keys)
@@ -1078,10 +1076,10 @@ def _check_plugin_dir_contents(plugin_dir: Path) -> dict[str, object]:
     if manifest.get("api_version") != 1:
         errors.append("manifest.json: 'api_version' must equal 1")
 
-    manifest_schema = manifest.get("manifest_schema", 1)
-    if not isinstance(manifest_schema, int) or isinstance(manifest_schema, bool) or not (1 <= manifest_schema <= 4):
-        errors.append(f"manifest.json: 'manifest_schema' must be 1..=4, got {manifest_schema!r}")
-        manifest_schema = 1
+    manifest_schema = manifest.get("manifest_schema", 0)
+    if not isinstance(manifest_schema, int) or isinstance(manifest_schema, bool) or manifest_schema not in (3, 4):
+        errors.append(f"manifest.json: 'manifest_schema' must be 3 or 4, got {manifest_schema!r}")
+        manifest_schema = 0
 
     min_host_ver = manifest.get("min_host_version")
     min_host_tuple = _parse_semver_tuple(min_host_ver) if isinstance(min_host_ver, str) else None
@@ -1123,8 +1121,8 @@ def _check_plugin_dir_contents(plugin_dir: Path) -> dict[str, object]:
     top_fg = manifest.get("field_groups")
     if top_fg is not None and isinstance(decl, dict) and "field_groups" in decl:
         errors.append("manifest.json: cannot declare both top-level 'field_groups' and 'declarations.field_groups'")
-    if top_fg is not None and manifest_schema < 2:
-        errors.append("manifest.json: top-level 'field_groups' requires manifest_schema >= 2")
+    if top_fg is not None and manifest_schema < 3:
+        errors.append("manifest.json: top-level 'field_groups' requires manifest_schema >= 3")
     fg_list = top_fg if top_fg is not None else (decl.get("field_groups") or [])
     fg_keys = {fg.get("local_key") for fg in fg_list if isinstance(fg, dict) and isinstance(fg.get("local_key"), str)} if isinstance(fg_list, list) else set()
     if isinstance(decl, dict) and (decl.get("options_pages") or []) and manifest_schema < 3:
@@ -1142,7 +1140,7 @@ def _check_plugin_dir_contents(plugin_dir: Path) -> dict[str, object]:
         if sp not in SQLITE_PERMS:
             errors.append(f"permissions.sqlite: invalid token {sp!r}")
     for u in perms.get("http") or []:
-        if not isinstance(u, str) or (u.strip() not in {"*", "https://*"} and urlsplit(u.strip()).scheme not in {"http", "https"}):
+        if not isinstance(u, str) or u.strip().lower() not in {"*", "https://*"}:
             errors.append(f"permissions.http: invalid entry {u!r}")
     for ng in perms.get("network") or []:
         if isinstance(ng, dict) and ng.get("scheme", "https") not in {"http", "https"}:
@@ -1321,8 +1319,8 @@ def _check_plugin_dir_contents(plugin_dir: Path) -> dict[str, object]:
     if any(perms.get(k) for k in ("content_trash_read", "content_restore", "content_purge")):
         uses_lifecycle_v011 = True
     if any(perms.get(k) for k in ("content_read_private", "content_write_private")):
-        if manifest_schema < 2 or min_host_ver is None:
-            errors.append("content_read_private/content_write_private require manifest_schema >= 2 and min_host_version")
+        if manifest_schema < 3 or min_host_ver is None:
+            errors.append("content_read_private/content_write_private require manifest_schema >= 3 and min_host_version")
 
     render_cache = manifest.get("render_cache", "by_route")
     uses_v3 = (
@@ -1734,18 +1732,11 @@ class _SelfTests(unittest.TestCase):
             self.assertEqual(proc.returncode, 0, proc.stderr.decode("utf-8", errors="replace"))
             self.assertIn("vi-zip-plugin", proc.stdout.decode("utf-8", errors="replace"))
 
-            # Repo sample-plugin.zip (when running inside the OpenDash repo)
-            repo_sample_zip = Path(__file__).resolve().parents[4] / "cms" / "examples" / "plugins" / "sample-plugin" / "sample-plugin.zip"
-            if repo_sample_zip.is_file():
-                sample_res = check_plugin_dir(repo_sample_zip)
-                self.assertTrue(sample_res["ok"], sample_res)
-                self.assertEqual(sample_res["errors"], [])
-
             # Unpackaged WASM workspace stays concise without flooding node_modules/target entries
             ws = Path(tmp) / "wasm-ws"
             ws.mkdir()
             (ws / "manifest.json").write_text(
-                json.dumps({"id": "wasm-demo", "version": "1.0.0", "api_version": 1, "name": "Wasm", "entrypoint": "plugin.wasm"}),
+                json.dumps({"id": "wasm-demo", "version": "1.0.0", "api_version": 1, "manifest_schema": 3, "min_host_version": "0.1.0", "name": "Wasm", "entrypoint": "plugin.wasm"}),
                 encoding="utf-8",
             )
             (ws / "Cargo.toml").write_text('[package]\nname="wasm-demo"\n', encoding="utf-8")

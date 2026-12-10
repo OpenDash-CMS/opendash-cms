@@ -407,78 +407,75 @@ pub async fn verify_restored_db_references(db_path: &Path, site_root: &Path) -> 
         .await?;
 
     let inventory = crate::storage::backup::collect_backup_inventory(&pool).await?;
-    let calendar = crate::storage::storage_layout::is_calendar(&pool).await?;
+    if !crate::storage::storage_layout::is_calendar(&pool).await? {
+        return Err(ApiError::bad_request(
+            "Storage layout format 2 is required.",
+        ));
+    }
     let mut locations = std::collections::BTreeMap::new();
-    if calendar {
-        for m in &inventory.media {
-            let mut c = pool.acquire().await?;
-            let loc = crate::storage::storage_layout::location(&mut c, &m.id)
-                .await?
-                .ok_or_else(|| ApiError::bad_request("Missing restored media location"))?;
-            locations.insert(m.id.clone(), loc);
-        }
-        for kind in ["theme", "plugin"] {
-            for pkg in crate::storage::package_installations::list(&pool, kind).await? {
-                let root = site_root.join(format!("{kind}s")).join(
-                    pkg.folder_slug
-                        .ok_or_else(|| ApiError::bad_request("Missing restored package slug"))?,
-                );
-                if kind == "theme" {
-                    if !root.is_dir()
-                        || crate::secrets::ensure_no_reparse_or_symlink(&root).is_err()
-                    {
-                        return Err(ApiError::bad_request(
-                            "Restored theme folder is missing or unsafe",
-                        ));
-                    }
-                    let files = crate::theme::load_theme_files_from_dir(&root)
-                        .map_err(ApiError::bad_request)?;
-                    let validated =
-                        crate::theme::validate_theme_files(files).map_err(|e| match e {
-                            crate::package::V2ZipError::BadRequest(msg)
-                            | crate::package::V2ZipError::PayloadTooLarge(msg) => {
-                                ApiError::bad_request(msg)
-                            }
-                            crate::package::V2ZipError::SourceDiagnostic(msg) => {
-                                ApiError::bad_request(msg)
-                            }
-                        })?;
-                    if validated.manifest.theme_id != pkg.package_id {
-                        return Err(ApiError::bad_request("Restored theme identity mismatch"));
-                    }
-                    continue;
+    for m in &inventory.media {
+        let mut c = pool.acquire().await?;
+        let loc = crate::storage::storage_layout::location(&mut c, &m.id)
+            .await?
+            .ok_or_else(|| ApiError::bad_request("Missing restored media location"))?;
+        locations.insert(m.id.clone(), loc);
+    }
+    for kind in ["theme", "plugin"] {
+        for pkg in crate::storage::package_installations::list(&pool, kind).await? {
+            let root = site_root.join(format!("{kind}s")).join(
+                pkg.folder_slug
+                    .ok_or_else(|| ApiError::bad_request("Missing restored package slug"))?,
+            );
+            if kind == "theme" {
+                if !root.is_dir() || crate::secrets::ensure_no_reparse_or_symlink(&root).is_err() {
+                    return Err(ApiError::bad_request(
+                        "Restored theme folder is missing or unsafe",
+                    ));
                 }
-                let hashes: std::collections::BTreeMap<String, String> =
-                    serde_json::from_str(&pkg.file_digests_json)?;
-                if kind == "plugin"
-                    && crate::plugin::package::is_schema_four_manifest(&pkg.manifest_json)
+                let files = crate::theme::load_theme_files_from_dir(&root)
+                    .map_err(ApiError::bad_request)?;
+                let validated = crate::theme::validate_theme_files(files).map_err(|e| match e {
+                    crate::package::V2ZipError::BadRequest(msg)
+                    | crate::package::V2ZipError::PayloadTooLarge(msg) => {
+                        ApiError::bad_request(msg)
+                    }
+                    crate::package::V2ZipError::SourceDiagnostic(msg) => ApiError::bad_request(msg),
+                })?;
+                if validated.manifest.theme_id != pkg.package_id {
+                    return Err(ApiError::bad_request("Restored theme identity mismatch"));
+                }
+                continue;
+            }
+            let hashes: std::collections::BTreeMap<String, String> =
+                serde_json::from_str(&pkg.file_digests_json)?;
+            if kind == "plugin"
+                && crate::plugin::package::is_schema_four_manifest(&pkg.manifest_json)
+            {
+                let package =
+                    crate::plugin::PluginPackage::from_dir(&root, &wasmi::Engine::default())
+                        .map_err(ApiError::bad_request)?;
+                let files = package.accepted_files.ok_or_else(|| {
+                    ApiError::bad_request("Restored plugin manifest schema changed")
+                })?;
+                let (digest, verified) =
+                    crate::storage::theme::compute_canonical_file_map_digest(&files);
+                if package.manifest.id != pkg.package_id
+                    || files.get("manifest.json").map(Vec::as_slice)
+                        != Some(pkg.manifest_json.as_bytes())
+                    || verified != hashes
+                    || pkg.content_digest.as_deref() != Some(digest.as_str())
                 {
-                    let package =
-                        crate::plugin::PluginPackage::from_dir(&root, &wasmi::Engine::default())
-                            .map_err(ApiError::bad_request)?;
-                    let files = package.accepted_files.ok_or_else(|| {
-                        ApiError::bad_request("Restored plugin manifest schema changed")
-                    })?;
-                    let (digest, verified) =
-                        crate::storage::theme::compute_canonical_file_map_digest(&files);
-                    if package.manifest.id != pkg.package_id
-                        || files.get("manifest.json").map(Vec::as_slice)
-                            != Some(pkg.manifest_json.as_bytes())
-                        || verified != hashes
-                        || pkg.content_digest.as_deref() != Some(digest.as_str())
-                    {
-                        return Err(ApiError::bad_request(
-                            "Restored plugin inventory integrity mismatch",
-                        ));
-                    }
-                    continue;
+                    return Err(ApiError::bad_request(
+                        "Restored plugin inventory integrity mismatch",
+                    ));
                 }
-                for (rel, hash) in hashes {
-                    opendash_core::backup::validate_safe_relative_key(&rel)
-                        .map_err(ApiError::bad_request)?;
-                    if crate::package_fs::hash_file(&root.join(rel))? != hash {
-                        return Err(ApiError::bad_request("Restored package integrity mismatch"));
-                    }
+                continue;
+            }
+            for (rel, hash) in hashes {
+                opendash_core::backup::validate_safe_relative_key(&rel)
+                    .map_err(ApiError::bad_request)?;
+                if crate::package_fs::hash_file(&root.join(rel))? != hash {
+                    return Err(ApiError::bad_request("Restored package integrity mismatch"));
                 }
             }
         }
@@ -486,13 +483,10 @@ pub async fn verify_restored_db_references(db_path: &Path, site_root: &Path) -> 
     pool.close().await;
 
     for m in &inventory.media {
-        let orig = match locations.get(&m.id) {
-            Some(loc) => site_root.join("uploads").join(&loc.original_relative_path),
-            None => site_root
-                .join("uploads/media")
-                .join(&m.id[..2])
-                .join(format!("{}.{}", m.id, m.extension)),
-        };
+        let loc = locations
+            .get(&m.id)
+            .ok_or_else(|| ApiError::bad_request("Missing restored media location"))?;
+        let orig = site_root.join("uploads").join(&loc.original_relative_path);
         if !orig.is_file() {
             return Err(ApiError::bad_request(
                 "Bản sao khôi phục thiếu tệp media gốc được tham chiếu trong DB.",
@@ -529,48 +523,6 @@ pub async fn verify_restored_db_references(db_path: &Path, site_root: &Path) -> 
         &inventory.auth_secret_refs,
         site_root,
     )?;
-
-    for tr in &inventory.theme_revisions {
-        if tr.source_format != "v1" {
-            return Err(ApiError::bad_request(
-                "Bản sao khôi phục chứa theme revision tiền-V1 không được hỗ trợ.",
-            ));
-        }
-        if let Some(slug) = crate::storage::theme::parse_folder_provenance(&tr.provenance_json) {
-            if !site_root
-                .join("themes")
-                .join(slug)
-                .join("theme.json")
-                .is_file()
-            {
-                return Err(ApiError::bad_request(
-                    "The restore copy is missing a theme folder referenced in the DB.",
-                ));
-            }
-        } else {
-            let rev_dir = site_root
-                .join("themes")
-                .join("revisions")
-                .join(&tr.revision_digest);
-            if !rev_dir.join(".complete").is_file() {
-                return Err(ApiError::bad_request(
-                    "Bản sao khôi phục thiếu .complete của theme revision.",
-                ));
-            }
-        }
-    }
-
-    for pr in inventory.plugin_revisions.iter().filter(|_| !calendar) {
-        let rev_dir = site_root
-            .join("plugins")
-            .join("revisions")
-            .join(&pr.revision_digest);
-        if !rev_dir.join(".complete").is_file() {
-            return Err(ApiError::bad_request(
-                "The restore copy is missing the plugin revision's .complete file.",
-            ));
-        }
-    }
 
     Ok(())
 }

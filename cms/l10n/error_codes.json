@@ -2686,21 +2686,6 @@
       "Only Post/Page support draft/published."
     ],
     [
-      "import.invalid_theme_id",
-      "theme_id không hợp lệ.",
-      "Invalid theme_id."
-    ],
-    [
-      "import.invalid_dry_run_data",
-      "Dữ liệu dry-run không hợp lệ.",
-      "Invalid dry-run data."
-    ],
-    [
-      "import.invalid_execute_data",
-      "Dữ liệu execute không hợp lệ.",
-      "Invalid execute data."
-    ],
-    [
       "media.invalid_media_library_pagination",
       "Phân trang thư viện media không hợp lệ.",
       "Invalid Media Library pagination."
@@ -4576,34 +4561,9 @@
       "Section uses a private management table."
     ],
     [
-      "import.select_at_least_one_data_group_pages_menus_media_settings",
-      "Cần chọn ít nhất một nhóm dữ liệu (pages/menus/media/settings).",
-      "Select at least one data group (pages/menus/media/settings)."
-    ],
-    [
-      "import.no_active_v1_theme_revision",
-      "Chưa có revision theme v1 đang hoạt động.",
-      "No active v1 theme revision."
-    ],
-    [
-      "import.the_revision_does_not_belong_to_the_requested_theme_or_is_not_v1",
-      "Revision không thuộc theme yêu cầu hoặc không phải v1.",
-      "The revision does not belong to the requested theme or is not v1."
-    ],
-    [
       "server.error",
       "Manifest theme v1 không hợp lệ.",
       "Invalid v1 theme manifest."
-    ],
-    [
-      "import.the_theme_does_not_declare_sample_data",
-      "Theme không khai báo dữ liệu mẫu (sample).",
-      "The theme does not declare sample data."
-    ],
-    [
-      "import.unsupported_media_format",
-      "Định dạng media không được hỗ trợ.",
-      "Unsupported media format."
     ],
     [
       "server.error",
@@ -4641,24 +4601,9 @@
       "Could not move the thumbnail from staging."
     ],
     [
-      "import.the_import_run_id_already_exists_in_an_incomplete_state_or_with_a_different_plan",
-      "Import run_id đã tồn tại ở trạng thái chưa hoàn tất hoặc khác kế hoạch.",
-      "The import run_id already exists in an incomplete state or with a different plan."
-    ],
-    [
       "request.precondition_failed",
       "Trạng thái site đã thay đổi sau dry-run (412). Vui lòng chạy lại dry-run.",
       "Site state changed after dry-run (412). Run dry-run again."
-    ],
-    [
-      "import.the_v1_theme_revision_does_not_exist",
-      "Revision theme v1 không tồn tại.",
-      "The v1 theme revision does not exist."
-    ],
-    [
-      "import.the_theme_has_no_sample_data",
-      "Theme không có dữ liệu mẫu.",
-      "The theme has no sample data."
     ],
     [
       "server.error",
@@ -4704,11 +4649,6 @@
       "server.error",
       "Thiếu media_id cho sample setting.",
       "Missing media_id for the sample setting."
-    ],
-    [
-      "import.the_sample_option_key_does_not_exist",
-      "Sample option key không tồn tại.",
-      "The sample option key does not exist."
     ],
     [
       "media.media_deletion_is_in_progress_it_cannot_be_uploaded_again_until_completion",
@@ -7021,101 +6961,6 @@
       "missing_expected_version: expected_version is required when updating."
     ],
     [
-      "import.sample_media_ref_is_only_valid_with_image_ref_null_and_declared_media",
-      "Sample media_ref chỉ dùng với image_ref, null và media có khai báo.",
-      "Sample media_ref is only valid with image_ref, null and declared media."
-    ],
-    [
-      "import.invalid_sample_key",
-      "sample_key không hợp lệ.",
-      "Invalid sample_key."
-    ],
-    [
-      "import.the_sample_data_item_count_exceeds_the_allowed_limit",
-      "Số lượng phần tử dữ liệu mẫu vượt quá giới hạn cho phép.",
-      "The sample data item count exceeds the allowed limit."
-    ],
-    [
-      "import.the_sample_media_object_key_is_invalid_or_duplicated",
-      "object_key của sample media không hợp lệ hoặc trùng lặp.",
-      "The sample media object_key is invalid or duplicated."
-    ],
-    [
-      "import.invalid_sample_media_path",
-      "Đường dẫn media trong sample không hợp lệ.",
-      "Invalid sample media path."
-    ],
-    [
-      "import.the_media_file_declared_in_the_sample_does_not_exist_in_the_theme_revision",
-      "File media được khai báo trong sample không tồn tại trong revision theme.",
-      "The media file declared in the sample does not exist in the theme revision."
-    ],
-    [
-      "import.the_sample_page_object_key_is_invalid_or_duplicated",
-      "object_key của sample page không hợp lệ hoặc trùng lặp.",
-      "The sample page object_key is invalid or duplicated."
-    ],
-    [
-      "import.invalid_sample_page_slug_title_content_type",
-      "Thông tin slug/title/content_type của sample page không hợp lệ.",
-      "Invalid sample page slug/title/content_type."
-    ],
-    [
-      "import.the_sample_page_references_a_media_ref_that_does_not_exist_in_the_sample",
-      "Sample page tham chiếu tới media_ref không tồn tại trong sample.",
-      "The sample page references a media_ref that does not exist in the sample."
-    ],
-    [
-      "import.invalid_or_duplicate_sample_menu_declaration",
-      "Khai báo sample menu không hợp lệ hoặc trùng lặp.",
-      "Invalid or duplicate sample menu declaration."
-    ],
-    [
-      "import.the_entry_menu_item_is_missing_target_object_key",
-      "Menu entry kiểu 'entry' thiếu target_object_key.",
-      "The 'entry' menu item is missing target_object_key."
-    ],
-    [
-      "import.the_sample_menu_references_a_page_that_does_not_exist_in_the_sample",
-      "Sample menu tham chiếu tới page không tồn tại trong sample.",
-      "The sample menu references a page that does not exist in the sample."
-    ],
-    [
-      "import.the_external_menu_item_is_missing_url",
-      "Menu entry kiểu 'external' thiếu url.",
-      "The 'external' menu item is missing url."
-    ],
-    [
-      "import.unsupported_sample_menu_target_type",
-      "Loại target menu sample không được hỗ trợ.",
-      "Unsupported sample menu target type."
-    ],
-    [
-      "import.invalid_or_duplicate_sample_setting_declaration",
-      "Khai báo sample setting không hợp lệ hoặc trùng lặp.",
-      "Invalid or duplicate sample setting declaration."
-    ],
-    [
-      "import.the_sample_setting_references_a_media_ref_that_does_not_exist_in_the_sample",
-      "Sample setting tham chiếu tới media_ref không tồn tại trong sample.",
-      "The sample setting references a media_ref that does not exist in the sample."
-    ],
-    [
-      "import.invalid_sample_declaration_format_in_theme_json",
-      "Khai báo sample trong theme.json không đúng định dạng.",
-      "Invalid sample declaration format in theme.json."
-    ],
-    [
-      "import.the_plan_still_has_unselected_dependencies",
-      "Kế hoạch vẫn còn dependency chưa được chọn.",
-      "The plan still has unselected dependencies."
-    ],
-    [
-      "import.confirm_public_display_changes_menus_options_before_executing",
-      "Cần xác nhận thay đổi hiển thị công khai (menu/options) trước khi thực thi.",
-      "Confirm public display changes (menus/options) before executing."
-    ],
-    [
       "plugin.the_plugin_revision_directory_does_not_exist_on_disk",
       "Thư mục revision plugin trên đĩa không tồn tại.",
       "The plugin revision directory does not exist on disk."
@@ -9261,9 +9106,9 @@
       "ScopedFieldGrant.field_keys does not allow the '*' wildcard; keys must be valid snake_case and unique."
     ],
     [
-      "plugin.admin_extensions_requires_manifest_schema_2",
-      "admin_extensions yêu cầu manifest_schema >= 2.",
-      "admin_extensions requires manifest_schema >= 2."
+      "plugin.admin_extensions_requires_manifest_schema_3",
+      "admin_extensions yêu cầu manifest_schema >= 3.",
+      "admin_extensions requires manifest_schema >= 3."
     ],
     [
       "plugin.invalid_declarations_field_in_plugin_json",
@@ -9281,29 +9126,14 @@
       "Only api_version 1 is supported."
     ],
     [
-      "plugin.unsupported_manifest_schema_only_1_2_or_3_are_supported",
-      "manifest_schema không được hỗ trợ (chỉ hỗ trợ 1, 2 hoặc 3).",
-      "Unsupported manifest_schema (only 1, 2 or 3 are supported)."
+      "plugin.unsupported_manifest_schema_only_3_and_4_are_supported",
+      "manifest_schema không được hỗ trợ (chỉ hỗ trợ 3 và 4).",
+      "Unsupported manifest_schema (only 3 and 4 are supported)."
     ],
     [
-      "plugin.field_groups_in_plugin_json_is_only_valid_when_manifest_schema_2",
-      "field_groups trong plugin.json chỉ hợp lệ khi manifest_schema >= 2.",
-      "field_groups in plugin.json is only valid when manifest_schema >= 2."
-    ],
-    [
-      "plugin.editor_panels_in_plugin_json_is_only_valid_when_manifest_schema_2",
-      "editor_panels trong plugin.json chỉ hợp lệ khi manifest_schema >= 2.",
-      "editor_panels in plugin.json is only valid when manifest_schema >= 2."
-    ],
-    [
-      "plugin.plugin_json_must_not_declare_more_than_16_editor_panels",
-      "plugin.json không được khai báo quá 16 editor_panels.",
-      "plugin.json must not declare more than 16 editor_panels."
-    ],
-    [
-      "plugin.content_read_private_and_content_write_private_are_only_valid_when_manifest_schema_2_and_min_host_version_is_declared",
-      "content_read_private và content_write_private chỉ hợp lệ khi manifest_schema >= 2 và có khai báo min_host_version.",
-      "content_read_private and content_write_private are only valid when manifest_schema >= 2 and min_host_version is declared."
+      "plugin.content_read_private_and_content_write_private_require_min_host_version",
+      "content_read_private và content_write_private yêu cầu khai báo min_host_version.",
+      "content_read_private and content_write_private require a min_host_version declaration."
     ],
     [
       "plugin.extended_v3_features_filters_settings_schema_v3_permissions_v3_lifecycle_hooks_require_manifest_schema_3_and_min_host_version",
@@ -10074,11 +9904,6 @@
       "seo.could_not_serialize_the_json_ld_block",
       "Không thể serialize block json_ld.",
       "Could not serialize the json_ld block."
-    ],
-    [
-      "import.the_sample_setting_option_key_is_outside_the_revision_schema",
-      "Sample setting có option_key ngoài schema revision.",
-      "The sample setting option_key is outside the revision schema."
     ],
     [
       "plugin.the_plugin_revision_is_missing_the_complete_marker",
@@ -17776,11 +17601,6 @@
       "JS route handler '{routeId}' not found."
     ],
     [
-      "cms.message.ee7ad29d998b101b",
-      "Không tìm thấy JS handler cho 'plugin/manual_run'.",
-      "JS handler for 'plugin/manual_run' not found."
-    ],
-    [
       "cms.message.98f55ba26319483d",
       "Quyết định xác nhận chỉ chấp nhận 'confirm' hoặc 'cancel'.",
       "Confirmation decision only accepts 'confirm' or 'cancel'."
@@ -19981,24 +19801,19 @@
       "Check the JavaScript ES module syntax in functions.js."
     ],
     [
-      "cms.message.066233ff0f841b2c",
-      "Thiếu đường dẫn sau '--check-theme='.",
-      "Missing path after '--check-theme='."
-    ],
-    [
-      "cms.message.a1e21296f36178e5",
-      "Thiếu đối số đường dẫn cho '--check-theme'.",
-      "Missing path argument for '--check-theme'."
-    ],
-    [
-      "cms.message.a4d61bd7efa68abc",
-      "Cú pháp đúng: opendash --check-theme <path> hoặc --check-theme=<path>",
-      "Usage: opendash --check-theme <path> or --check-theme=<path>"
-    ],
-    [
       "cms.message.73c12f53baf7748f",
       "Thread phân tích cú pháp kết thúc bất thường.",
       "The parser thread terminated unexpectedly."
+    ],
+    [
+      "cms.message.eb6f9cf1245dca10",
+      "Cần bản sao lưu ở định dạng lưu trữ 2 (format 2).",
+      "Storage format 2 backup is required."
+    ],
+    [
+      "cms.message.008fba3dd8e4560d",
+      "Yêu cầu bố cục lưu trữ định dạng 2 (format 2).",
+      "Storage layout format 2 is required."
     ],
     [
       "cms.message.f57e4d273c53b539",
@@ -23186,6 +23001,31 @@
       "The list page must be 1–100 and page_size must be 1–48."
     ],
     [
+      "plugin.plugin_json_must_not_declare_more_than_16_editor_panels",
+      "plugin.json không được khai báo quá 16 editor_panels.",
+      "plugin.json must not declare more than 16 editor_panels."
+    ],
+    [
+      "plugin.permissions_http_wildcards_only",
+      "permissions.http chỉ chấp nhận '*' hoặc 'https://*'; hãy dùng permissions.network cho URL cụ thể.",
+      "permissions.http only accepts '*' or 'https://*'; use permissions.network for explicit URL scopes."
+    ],
+    [
+      "theme.functions_js_network_instead_of_http",
+      "Theme functions.js phải khai báo phạm vi mạng trong permissions.network thay vì permissions.http.",
+      "Theme functions.js must declare network scopes in permissions.network instead of permissions.http."
+    ],
+    [
+      "page.user_authored_custom_template_blocks_disabled",
+      "Block template tùy chỉnh do người dùng tạo đã bị vô hiệu hóa.",
+      "User-authored custom template blocks are disabled."
+    ],
+    [
+      "template_sec.template_exceeds_8_mib",
+      "Template vượt quá giới hạn 8 MiB.",
+      "Template exceeds the 8 MiB limit."
+    ],
+    [
       "template_sec.query_non_query_safe_group",
       "Chính sách template chặt từ chối truyền nhóm trường không an toàn vào hàm truy vấn.",
       "Strict template policy rejects passing non-query-safe field objects into query helpers."
@@ -23734,19 +23574,6 @@
         " redirect_owner=",
         ":",
         ""
-      ]
-    ],
-    [
-      "server.correct_syntax_opendash_path_or_path",
-      [
-        "Cú pháp đúng: opendash ",
-        " <path> hoặc ",
-        "<path>"
-      ],
-      [
-        "Correct syntax: opendash ",
-        " <path> or ",
-        "<path>"
       ]
     ],
     [
@@ -24358,17 +24185,6 @@
       [
         "Media asset '",
         "' does not exist."
-      ]
-    ],
-    [
-      "server.missing_path_argument_for",
-      [
-        "Thiếu đối số đường dẫn cho '",
-        "'."
-      ],
-      [
-        "Missing path argument for '",
-        "'."
       ]
     ],
     [

@@ -126,10 +126,9 @@ pub(crate) fn validate_permissions(
         if trimmed == "*" || trimmed.eq_ignore_ascii_case("https://*") {
             continue;
         }
-        let parsed = url::Url::parse(trimmed).map_err(|_| "URL trong quyền HTTP không hợp lệ.")?;
-        if parsed.scheme() != "http" && parsed.scheme() != "https" {
-            return Err("Chỉ hỗ trợ scheme http hoặc https.");
-        }
+        return Err(
+            "permissions.http only accepts '*' or 'https://*'; use permissions.network for explicit URL scopes.",
+        );
     }
     if permissions.custom_hooks_emit.len() > 64 {
         return Err("custom_hooks_emit exceeds limit of 64 entries.");
@@ -405,8 +404,8 @@ pub(crate) fn validate_plugin_manifest_rules(
     if manifest.api_version != PLUGIN_ABI_VERSION {
         return Err("Chỉ hỗ trợ api_version 1.");
     }
-    if !matches!(manifest.manifest_schema, 1..=4) {
-        return Err("Unsupported manifest_schema (only 1 to 4 are supported).");
+    if !matches!(manifest.manifest_schema, 3..=4) {
+        return Err("Unsupported manifest_schema (only 3 and 4 are supported).");
     }
     if manifest.manifest_schema == 4 && manifest.min_host_version.is_none() {
         return Err("manifest_schema 4 requires a min_host_version declaration.");
@@ -415,21 +414,15 @@ pub(crate) fn validate_plugin_manifest_rules(
         crate::l10n::validate_extension_text_domain(domain)
             .map_err(|_| "Invalid text_domain in manifest.json.")?;
     }
-    if !manifest.declarations.field_groups.is_empty() && manifest.manifest_schema < 2 {
-        return Err("field_groups trong plugin.json chỉ hợp lệ khi manifest_schema >= 2.");
-    }
-    if !manifest.editor_panels.is_empty() && manifest.manifest_schema < 2 {
-        return Err("editor_panels trong plugin.json chỉ hợp lệ khi manifest_schema >= 2.");
-    }
     if manifest.editor_panels.len() > 16 {
         return Err("plugin.json không được khai báo quá 16 editor_panels.");
     }
     if (!manifest.permissions.content_read_private.is_empty()
         || !manifest.permissions.content_write_private.is_empty())
-        && (manifest.manifest_schema < 2 || manifest.min_host_version.is_none())
+        && manifest.min_host_version.is_none()
     {
         return Err(
-            "content_read_private và content_write_private chỉ hợp lệ khi manifest_schema >= 2 và có khai báo min_host_version.",
+            "content_read_private và content_write_private yêu cầu khai báo min_host_version.",
         );
     }
     let uses_lifecycle_v011 = !manifest.permissions.content_trash_read.is_empty()

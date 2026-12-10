@@ -86,7 +86,6 @@
 | `scripts` | No | Enqueued scripts (max `256`, `{ handle, src, location?: "head"\|"footer", strategy?: "defer"\|"async"\|"blocking", module?: bool }`) |
 | `options` | No | Array of Unified `FieldSpec` items exposed in **Customize Studio → Options** |
 | `menus` | No | Array of menu slot keys (`["primary", "footer_links"]`) or slot descriptor objects |
-| `sample` | No | Optional Studio preview sample hints |
 | `declarations` | No | `{ content_types, taxonomy_definitions, field_groups }` registered while theme is active (data preserved on switch!) |
 | `field_groups` | No | Optional top-level field group declarations |
 | `admin_extensions` | No | Optional declarative Admin UI customizations |

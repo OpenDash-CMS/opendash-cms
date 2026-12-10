@@ -161,14 +161,13 @@ impl PluginManager {
                             "Plugin is only available in dev mode; start with --dev-plugin or install an official ZIP package.".into(),
                         ));
                     }
-                    let manifest =
-                        serde_json::from_str::<PluginManifest>(&manifest_json).map_err(|e| {
-                            mk_err(
-                                StatusCode::INTERNAL_SERVER_ERROR,
-                                "corrupt_manifest",
-                                format!("Manifest không hợp lệ: {e}"),
-                            )
-                        })?;
+                    let manifest = PluginManifest::from_json_str(&manifest_json).map_err(|e| {
+                        mk_err(
+                            StatusCode::INTERNAL_SERVER_ERROR,
+                            "corrupt_manifest",
+                            format!("Manifest không hợp lệ: {e}"),
+                        )
+                    })?;
                     let wasm_blob = crate::plugin::manager::folder_exec::resolve_plugin_executable(
                         &self.db_pool,
                         &self.plugins_root,
@@ -402,6 +401,7 @@ impl PluginManager {
                 let (status, code_str) = match &err {
                     PluginError::Disabled => (StatusCode::CONFLICT, "generation_changed"),
                     PluginError::Timeout => (StatusCode::GATEWAY_TIMEOUT, "timeout"),
+                    PluginError::OutOfFuel => (StatusCode::BAD_REQUEST, "out_of_fuel"),
                     PluginError::Internal(m) if m.starts_with("rbac_revoked:") => {
                         (StatusCode::FORBIDDEN, "rbac_revoked")
                     }

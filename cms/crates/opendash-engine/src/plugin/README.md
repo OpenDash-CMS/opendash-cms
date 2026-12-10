@@ -4,7 +4,7 @@
 
 Host-side unified extension runtime supporting both **WebAssembly (`plugin.wasm` on Wasmi `=2.0.0`)** and **zero-build JavaScript (`plugin.js` / Theme `functions.js` on Boa `=0.22.0`, [`js_runtime/mod.rs`](js_runtime/mod.rs))** with Wasmi fuel metering (`INVOCATION_FUEL = 20_000_000`, `16 MiB` linear memory), Boa `RuntimeLimits` (`5_000_000` loops, `128` recursion, `512` stack), `128 MiB` OS worker memory cap, `5s` invocation deadline, isolated `--plugin-worker` subprocess execution over length-prefixed stdin/stdout IPC, `StagedCommitGuard` atomic commit fencing (`OwnerFence` for Plugins & Active Themes), Scoped Custom Routes resolution, and DNS-pinned SSRF-hardened HTTP egress. Exported via [`mod.rs`](mod.rs) alongside `opendash_core::plugin` as `manifest`.
 
-See [Plugin ABI](../../../../../docs/contracts/PLUGIN_ABI.md) and [M6 Plugin Extensions](../../../../../docs/contracts/M6_PLUGIN_EXTENSIONS.md) for the full ABI specification.
+See [Plugin ABI](../../../../../docs/contracts/PLUGIN_ABI.md) and [M6 Plugin Extensions (Archived)](../../../../../docs/archive/contracts/M6_PLUGIN_EXTENSIONS.md) for the full ABI specification.
 
 ## Interface
 
@@ -12,7 +12,7 @@ See [Plugin ABI](../../../../../docs/contracts/PLUGIN_ABI.md) and [M6 Plugin Ext
   - Re-exports `[manager.rs:PluginManager]`, `[manager.rs:PluginSummary]`, `[manifest:PluginManifest]`, `[manifest:PluginPermissions]`, `[package.rs:PluginPackage]`, `[package.rs:PluginCheckSummary]`, `[package.rs:check_plugin_path]`, `[runtime.rs:PluginRuntime]`, and `[runtime.rs:PluginError]`.
 - **Lifecycle, Actions, Routes & Hook Routing** ([`manager.rs`](manager/mod.rs), [`lifecycle_confirmation.rs`](lifecycle_confirmation.rs)):
   - `[manager.rs:PluginManager::install_plugin]`, `[manager.rs:PluginManager::install_plugin_checked]`, `[manager.rs:PluginManager::enable_plugin_cas]`, `[manager.rs:PluginManager::disable_plugin_cas]`, `[manager.rs:PluginManager::list_plugins]`, `[manager.rs:PluginManager::get_plugin]`.
-  - `[manager.rs:PluginManager::execute_plugin_action]`, `[manager.rs:PluginManager::execute_owner_action]`, `[manager.rs:PluginManager::resolve_plugin_lifecycle_confirmation]`, `[manager.rs:ActionCommitOutcome]`, `[manager.rs:PluginManager::run_plugin]`, `[manager.rs:PluginManager::run_plugin_correlated]`, `[manager.rs:PluginManager::run_plugin_with_mode]`, `[manager.rs:PluginManager::run_plugin_dispatch]`, `[manager.rs:PluginManager::resolve_extension_route]`, `[manager.rs:PluginManager::execute_resolved_route]`.
+  - `[manager.rs:PluginManager::execute_plugin_action]`, `[manager.rs:PluginManager::execute_owner_action]`, `[manager.rs:PluginManager::resolve_plugin_lifecycle_confirmation]`, `[manager.rs:ActionCommitOutcome]`, `[manager.rs:PluginManager::resolve_extension_route]`, `[manager.rs:PluginManager::execute_resolved_route]`.
   - `[lifecycle_confirmation.rs:LifecycleConfirmationStore]` (bounded in-memory one-use confirmation store: 1 per actor/session/plugin/action, 32 global, 120s TTL, maintenance epoch + session/generation bound).
   - `[manager.rs:PluginManager::hook_subscriptions]`, `[manager.rs:PluginManager::content_hook_subscriptions]`, `[manager.rs:PluginManager::filter_subscriptions]`, `[manager.rs:PluginManager::owner_render_filter_subscriptions]`, `[manager.rs:PluginManager::filter_content_payload_for_owner]`, `[manager.rs:PluginManager::filter_public_content_payload_for_owner]`, and `[manager.rs:PluginManager::invalidate_cache]`.
 - **Package & Entrypoint Validation** ([`package.rs`](package.rs)):

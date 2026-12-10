@@ -201,7 +201,7 @@ jobs:
           "$BIN" --version
           TMP_SITE="$(python3 -c 'import os, tempfile; print(os.path.realpath(tempfile.mkdtemp()))')"
           PORT=18799
-          OPENDASH_SITE_ROOT="$TMP_SITE" "$BIN" --check-config
+          OPENDASH_SITE_ROOT="$TMP_SITE" "$BIN" check config
           OPENDASH_SITE_ROOT="$TMP_SITE" OPENDASH_PORT="$PORT" "$BIN" &
           PID=$!
           trap 'kill -TERM "$PID" 2>/dev/null || true; wait "$PID" 2>/dev/null || true; rm -rf "$TMP_SITE"' EXIT
@@ -285,7 +285,7 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           $env:OPENDASH_SITE_ROOT = $tmpSite
           $env:OPENDASH_PORT = "18799"
-          & $bin --check-config
+          & $bin check config
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           $proc = Start-Process -FilePath $bin -PassThru -NoNewWindow
           try {
@@ -374,13 +374,13 @@ jobs:
           docker buildx build --platform linux/amd64 --load -t "opendash-smoke:${TAG}" docker-ctx
 
           # 1. Missing OPENDASH_PUBLIC_ORIGIN under 0.0.0.0 must fail closed
-          if docker run --rm "opendash-smoke:${TAG}" --check-config; then
+          if docker run --rm "opendash-smoke:${TAG}" check config; then
             echo "Expected container to reject 0.0.0.0 without OPENDASH_PUBLIC_ORIGIN" >&2
             exit 1
           fi
 
           # 2. Remote http:// OPENDASH_PUBLIC_ORIGIN under 0.0.0.0 must fail closed
-          if docker run --rm -e OPENDASH_PUBLIC_ORIGIN=http://cms.example.com "opendash-smoke:${TAG}" --check-config; then
+          if docker run --rm -e OPENDASH_PUBLIC_ORIGIN=http://cms.example.com "opendash-smoke:${TAG}" check config; then
             echo "Expected container to reject plaintext remote HTTP origin" >&2
             exit 1
           fi

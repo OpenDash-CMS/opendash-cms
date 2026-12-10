@@ -74,50 +74,6 @@ pub async fn plugin_list(
     Ok(Json(list).into_response())
 }
 
-pub async fn plugin_run(
-    crate::operations::AdmittedMutation(_lease): crate::operations::AdmittedMutation,
-    State(db): State<SqlitePool>,
-    State(hooks): State<Arc<HookDispatcher>>,
-    headers: HeaderMap,
-    HostPath(id): HostPath<String>,
-    HostBytes(bytes): HostBytes,
-) -> ApiResult<Response> {
-    require_admin_with_csrf(&headers, &db).await?;
-
-    let input_val: Value = if bytes.is_empty() {
-        serde_json::json!({})
-    } else {
-        match serde_json::from_slice(&bytes) {
-            Ok(v) => v,
-            Err(e) => {
-                return Ok(crate::l10n::error_policy::core_json_error(
-                    (
-                        StatusCode::BAD_REQUEST,
-                        Json(serde_json::json!({
-                            "success": false,
-                            "data": null,
-                            "error": format!("Dữ liệu đầu vào không phải JSON hợp lệ: {e}"),
-                            "code": "invalid_input",
-                            "correlation_id": ""
-                        })),
-                    )
-                        .into_response(),
-                    vec!["/error".to_owned()],
-                ));
-            }
-        }
-    };
-
-    match hooks.dispatch_plugin_run(&id, input_val).await {
-        Ok(resp) => Ok((StatusCode::OK, Json(resp)).into_response()),
-        Err((status, resp)) => Ok(crate::l10n::error_policy::plugin_error_response(
-            (status, Json(&resp)).into_response(),
-            resp.code.as_deref(),
-            resp.core_origin,
-        )),
-    }
-}
-
 pub async fn plugin_disable(
     crate::operations::AdmittedMutation(lease): crate::operations::AdmittedMutation,
     State(db): State<SqlitePool>,

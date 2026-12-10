@@ -167,18 +167,6 @@ fn icon_security_validation_rejects_unsafe_contexts() {
     )
     .unwrap();
     assert!(compiled_icon.render(Value::UNDEFINED, None).is_err());
-    for untrusted_bad in &invalid[..invalid.len()] {
-        let _ = untrusted_bad;
-    }
-    assert!(validate_template_untrusted("t", "<main><base href='/x'></main>").is_err());
-    assert!(
-        render_untrusted_template(
-            "legacy",
-            "<main>{{ od_icon('calendar') }}</main>",
-            Value::from(())
-        )
-        .is_err()
-    );
 }
 
 #[test]
@@ -301,7 +289,7 @@ fn declarative_block_icon_renders_once_and_rejects_attribute_spoofing() {
             "fields": []
         }))
         .unwrap();
-    validate_block_template_untrusted("test-icon", source, &schema).unwrap();
+    validate_block_template_trusted("test-icon", source, &schema).unwrap();
     let mut budget = RenderBudget::new();
     let props = BTreeMap::new();
     let fmt_cfg = RenderFormattingConfig::default();
@@ -331,18 +319,14 @@ fn declarative_block_icon_renders_once_and_rejects_attribute_spoofing() {
     let final_html = budget.icon_nonces.substitute_into_document(shell).unwrap();
     assert!(final_html.contains("<svg "));
     assert!(final_html.contains("class=\"w-3.5\""));
-    for invalid in [
-        "<div title=\"{{ od_icon('check') }}\">hi</div>",
-        "<div>{{ od_icon('missing') }}</div>",
-        "{% set captured %}{{ od_icon('check') }}{% endset %}<div>ok</div>",
-        "<div>OD_ICON_0123456789abcdef0123456789abcdef</div>",
-        "<div><object data='/x'></object></div>",
-    ] {
-        assert!(
-            validate_block_template_untrusted("test-icon", invalid, &schema).is_err(),
-            "{invalid}"
-        );
-    }
+    assert!(
+        validate_block_template_trusted(
+            "test-icon",
+            "<div>OD_ICON_0123456789abcdef0123456789abcdef</div>",
+            &schema,
+        )
+        .is_err()
+    );
 }
 
 #[test]
@@ -385,11 +369,9 @@ fn theme_url_option_validation_covers_scalar_boundaries_and_entity_bypasses() {
 }
 
 #[test]
-fn theme_url_capability_is_exact_anchor_only_and_never_inherited_by_blocks() {
+fn theme_url_capability_renders_anchor_and_rejects_dormant_part_cycles() {
     let policy = ThemeUrlPolicy::from_option_keys(["cta_url".to_owned()]);
     let src = r#"<a href="{{ options.cta_url }}">Visit</a>"#;
-    assert!(validate_template_untrusted_with_theme_urls("a", src, &policy).is_ok());
-    assert!(validate_template_untrusted("a", src).is_err());
     let compiled = validate_and_compile_template_composition_with_theme_urls(
         "root",
         src,
@@ -427,28 +409,6 @@ fn theme_url_capability_is_exact_anchor_only_and_never_inherited_by_blocks() {
         )
         .unwrap();
     assert!(trusted_js.contains("javascript:alert(1)"));
-    for forbidden in [
-        r#"<a href="{{ options.other_url }}">bad</a>"#,
-        r#"<a href="{{ theme_options.cta_url }}">bad</a>"#,
-        r#"<a href="{{ options.cta_url | upper }}">bad</a>"#,
-        r#"<a href="{{ options['cta_url'] }}">bad</a>"#,
-        r#"<a href="/prefix{{ options.cta_url }}">bad</a>"#,
-        r#"<img src="{{ options.cta_url }}">"#,
-        r#"<video poster="{{ options.cta_url }}"></video>"#,
-        r#"<cite cite="{{ options.cta_url }}">bad</cite>"#,
-        r#"<a ping="{{ options.cta_url }}">bad</a>"#,
-        r#"<img srcset="{{ options.cta_url }} 1x">"#,
-        r#"<div style="background:{{ options.cta_url }}">bad</div>"#,
-        r#"{% set options = {'cta_url':'/evil'} %}<a href="{{ options.cta_url }}">bad</a>"#,
-        r#"{% with options = {'cta_url':'/evil'} %}<a href="{{ options.cta_url }}">bad</a>{% endwith %}"#,
-        r#"{% for options, n in items %}<a href="{{ options.cta_url }}">bad</a>{% endfor %}"#,
-        r#"{% set options %}bad{% endset %}<a href="{{ options.cta_url }}">bad</a>"#,
-    ] {
-        assert!(
-            validate_template_untrusted_with_theme_urls("root", forbidden, &policy).is_err(),
-            "{forbidden}"
-        );
-    }
     // A nested, dormant part with a cycle or forged marker is still rejected at compile time.
     let parts = BTreeMap::from([("dormant".into(), "{{ od_part('dormant') }}".into())]);
     assert!(
@@ -457,14 +417,6 @@ fn theme_url_capability_is_exact_anchor_only_and_never_inherited_by_blocks() {
             "<main>Good</main>",
             &parts,
             TemplateContentKind::NonEntry,
-            &policy,
-        )
-        .is_err()
-    );
-    assert!(
-        validate_template_untrusted_with_theme_urls(
-            "dormant",
-            r#"<a href="{{ options.not_declared }}">bad</a>"#,
             &policy,
         )
         .is_err()
@@ -487,25 +439,7 @@ fn block_template_global_options_bridge_enforces_typed_urls_and_forbids_shadowin
         .unwrap();
 
     let valid_tpl = r#"{% if show_fb and options.social_facebook %}<a href="{{ options.social_facebook }}">FB</a>{% endif %}{% if options.site_logo and options.site_logo.url %}<img src="{{ options.site_logo.url }}" alt="Logo">{% endif %}<p>{{ options.contact_phone }}</p>"#;
-    assert!(validate_block_template_untrusted("demo/bridge", valid_tpl, &schema).is_ok());
-
-    for forbidden in [
-        r#"<a href="{{ options.contact_phone }}">bad</a>"#,
-        r#"<a href="{{ options.unknown_key }}">bad</a>"#,
-        r#"<img src="{{ options.site_logo }}" alt="Logo">"#,
-        r#"<a href="{{ theme_options.social_facebook }}">bad</a>"#,
-        r#"<p>{{ options.social_facebook }}</p>"#,
-        r#"<p>{{ options }}</p>"#,
-        r#"<a href="{{ options.social_facebook | upper }}">bad</a>"#,
-        r#"{% set options = {'social_facebook': '/evil'} %}<a href="{{ options.social_facebook }}">bad</a>"#,
-        r#"{% with options = {'social_facebook': '/evil'} %}<a href="{{ options.social_facebook }}">bad</a>{% endwith %}"#,
-        r#"{% for options, x in [] %}<a href="{{ options.social_facebook }}">bad</a>{% endfor %}"#,
-    ] {
-        assert!(
-            validate_block_template_untrusted("demo/bridge", forbidden, &schema).is_err(),
-            "{forbidden}"
-        );
-    }
+    assert!(validate_block_template_trusted("demo/bridge", valid_tpl, &schema).is_ok());
 }
 
 #[test]

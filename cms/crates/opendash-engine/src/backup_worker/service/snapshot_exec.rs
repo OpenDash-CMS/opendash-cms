@@ -260,15 +260,6 @@ pub(crate) async fn execute_snapshot_worker(req: &SnapshotWorkerRequest) -> ApiR
             }
         }
         collect_discovered_direct_packages(&paths, &mut planned, &mut plugin_file_hashes)?;
-        let aliases = paths.site_root().join("runtime/storage-aliases.json");
-        if aliases.exists() {
-            planned.push(PlannedCopy {
-                kind: BackupFileKind::StorageMetadata,
-                logical_key: "storage/aliases.json".into(),
-                source_path: Some(aliases),
-                inline_bytes: None,
-            });
-        }
     } else {
         for rev in &inventory.plugin_revisions {
             let rev_dir = paths

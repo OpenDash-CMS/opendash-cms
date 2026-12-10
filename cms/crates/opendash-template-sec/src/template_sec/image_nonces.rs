@@ -20,10 +20,8 @@ use opendash_core::{
 };
 
 use super::{
-    FieldTemplateNode, MAX_ICON_DOCUMENT_BYTES, MAX_RENDERED_HTML_BYTES, ThemeUrlPolicy,
-    UrlScopeStack, UrlSourceKind, extract_attr_chain, filter_invalid_op, json_to_safe_value,
-    resolve_expr_field_node, resolve_field_node_and_tail, substitute_nonces_into_body,
-    validate_expr,
+    MAX_ICON_DOCUMENT_BYTES, MAX_RENDERED_HTML_BYTES, extract_attr_chain, filter_invalid_op,
+    json_to_safe_value, substitute_nonces_into_body, validate_expr,
 };
 
 pub const IMAGE_NONCE_PREFIX: &str = "OD_IMAGE_";
@@ -364,46 +362,6 @@ pub(crate) fn parse_od_image_call<'a>(
         alt_expr,
         param_exprs,
     }))
-}
-
-pub(crate) fn is_valid_od_image_media_expr(
-    expr: &Expr<'_>,
-    scopes: &UrlScopeStack,
-    policy: &ThemeUrlPolicy,
-) -> bool {
-    if let Some((root, attrs)) = extract_attr_chain(expr) {
-        return is_valid_od_image_media_target(root, &attrs, scopes, policy);
-    }
-    matches!(
-        resolve_expr_field_node(expr, scopes, policy),
-        Some((FieldTemplateNode::Media, tail)) if tail.is_empty()
-    ) || matches!(
-        resolve_expr_field_node(expr, scopes, policy),
-        Some((FieldTemplateNode::TermRef { multiple: false }, tail)) if tail.as_slice() == ["featured_image"]
-    )
-}
-
-pub(crate) fn is_valid_od_image_media_target(
-    root: &str,
-    attrs: &[&str],
-    scopes: &UrlScopeStack,
-    policy: &ThemeUrlPolicy,
-) -> bool {
-    if let Some((node, tail)) = resolve_field_node_and_tail(root, attrs, scopes, policy) {
-        if matches!(
-            (node, tail),
-            (FieldTemplateNode::Media, &[])
-                | (
-                    FieldTemplateNode::TermRef { multiple: false },
-                    &["featured_image"]
-                )
-        ) {
-            return true;
-        }
-    }
-    (attrs == ["cover_media"] && scopes.lookup(root) == Some(&UrlSourceKind::TrustedEntry))
-        || (attrs == ["featured_image"] && scopes.lookup(root) == Some(&UrlSourceKind::TrustedTerm))
-        || (attrs == ["media"] && scopes.lookup(root) == Some(&UrlSourceKind::TrustedField))
 }
 
 fn extract_str_arg(

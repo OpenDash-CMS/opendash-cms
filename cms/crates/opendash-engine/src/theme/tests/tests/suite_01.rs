@@ -404,7 +404,7 @@ fn rejects_v3_untrusted_template_and_pattern_content() {
         );
     }
     assert!(
-        crate::template_sec::validate_template_untrusted("untrusted", "<object>x</object>")
+        crate::template_sec::validate_untrusted_extension_html_fragment("<object>x</object>")
             .is_err()
     );
 

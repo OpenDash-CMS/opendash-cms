@@ -977,9 +977,9 @@ msgstr "admin_extensions local_key trùng hoặc chiếm namespace core/layout."
 msgid "admin_extensions only supports schema_version 1 and theme/plugin owners."
 msgstr "admin_extensions chỉ hỗ trợ schema_version 1 và owner theme/plugin."
 
-#: server:error:plugin.admin_extensions_requires_manifest_schema_2
-msgid "admin_extensions requires manifest_schema >= 2."
-msgstr "admin_extensions yêu cầu manifest_schema >= 2."
+#: server:error:plugin.admin_extensions_requires_manifest_schema_3
+msgid "admin_extensions requires manifest_schema >= 3."
+msgstr "admin_extensions yêu cầu manifest_schema >= 3."
 
 #: server:error:content.admin_required_field_missing_default_a_required_field_with_min_edit_role_admin_must_declare_a_valid_default_value
 msgid "admin_required_field_missing_default: A required field with min_edit_role = admin must declare a valid default_value."
@@ -1206,11 +1206,6 @@ msgctxt "api.plugins"
 msgid "Could not load plugins."
 msgstr "Không thể tải danh sách plugin."
 
-#: admin:api.plugins.run_the_plugin
-msgctxt "api.plugins"
-msgid "Could not run the plugin."
-msgstr "Lỗi khi chạy plugin."
-
 #: admin:api.themes.load_themes
 msgctxt "api.themes"
 msgid "Could not load themes."
@@ -1230,11 +1225,6 @@ msgstr "Không thể cài đặt plugin."
 msgctxt "app.plugin_list_error"
 msgid "Could not load plugins."
 msgstr "Lỗi khi tải danh sách plugin."
-
-#: admin:app.run_error
-msgctxt "app.run_error"
-msgid "Could not run the plugin."
-msgstr "Lỗi khi thực thi plugin."
 
 #: admin:shell.group_appearance
 msgid "Appearance"
@@ -2442,10 +2432,6 @@ msgstr "Xác nhận xóa vĩnh viễn do plugin yêu cầu"
 msgid "Confirm permanently deleting quarantine directories and orphaned secrets older than 7 days?"
 msgstr "Xác nhận xóa vĩnh viễn các thư mục cách ly và secret mồ côi đã quá 7 ngày?"
 
-#: server:error:import.confirm_public_display_changes_menus_options_before_executing
-msgid "Confirm public display changes (menus/options) before executing."
-msgstr "Cần xác nhận thay đổi hiển thị công khai (menu/options) trước khi thực thi."
-
 #: admin:plugin_lifecycle.confirm_restore_button
 msgid "Confirm public restore"
 msgstr "Xác nhận khôi phục công khai"
@@ -2714,9 +2700,9 @@ msgstr "Độ rộng nội dung (Content Width)"
 msgid "content_mode cannot be null."
 msgstr "content_mode không được null."
 
-#: server:error:plugin.content_read_private_and_content_write_private_are_only_valid_when_manifest_schema_2_and_min_host_version_is_declared
-msgid "content_read_private and content_write_private are only valid when manifest_schema >= 2 and min_host_version is declared."
-msgstr "content_read_private và content_write_private chỉ hợp lệ khi manifest_schema >= 2 và có khai báo min_host_version."
+#: server:error:plugin.content_read_private_and_content_write_private_require_min_host_version
+msgid "content_read_private and content_write_private require a min_host_version declaration."
+msgstr "content_read_private và content_write_private yêu cầu khai báo min_host_version."
 
 #: admin:content_types.tab_taxonomies
 msgctxt "content_types.tab_taxonomies"
@@ -2782,10 +2768,6 @@ msgstr "Template Cốt lõi"
 #: server:error:taxonomy.core_provider_taxonomies_cannot_be_deleted
 msgid "Core/provider taxonomies cannot be deleted."
 msgstr "Không thể xóa taxonomy Core/provider."
-
-#: server:template:server.correct_syntax_opendash_path_or_path
-msgid "Correct syntax: opendash {0} <path> or {1}<path>"
-msgstr "Cú pháp đúng: opendash {0} <path> hoặc {1}<path>"
 
 #: server:error:server.error
 msgid "Could not access the data."
@@ -5639,10 +5621,6 @@ msgstr "local_key của editor_panel phải là snake_case hợp lệ (1..=64 k�
 msgid "editor_panels has a min_edit_role below the action's required_role."
 msgstr "editor_panels có min_edit_role thấp hơn required_role của action."
 
-#: server:error:plugin.editor_panels_in_plugin_json_is_only_valid_when_manifest_schema_2
-msgid "editor_panels in plugin.json is only valid when manifest_schema >= 2."
-msgstr "editor_panels trong plugin.json chỉ hợp lệ khi manifest_schema >= 2."
-
 #: server:error:plugin.editor_panels_references_an_action_id_that_does_not_exist_in_actions
 msgid "editor_panels references an action_id that does not exist in actions."
 msgstr "editor_panels tham chiếu action_id không tồn tại trong actions."
@@ -6241,10 +6219,6 @@ msgstr "Thực thi"
 msgid "Executing..."
 msgstr "Đang thực thi..."
 
-#: admin:app.plugin_run_ok
-msgid "Execution succeeded [correlation: {{id}}]"
-msgstr "Thực thi thành công [correlation: {{id}}]"
-
 #: server:error:plugin.error
 msgid "Execution timed out (5-second deadline)."
 msgstr "Quá thời gian thực thi (deadline 5 giây)."
@@ -6716,10 +6690,6 @@ msgstr "local_key của field_group phải là snake_case hợp lệ (1..=64 ký
 #: server:error:content.field_group_target_types_must_contain_1_to_16_content_types
 msgid "field_group target_types must contain 1 to 16 content types."
 msgstr "target_types của field_group phải có từ 1 đến 16 loại nội dung."
-
-#: server:error:plugin.field_groups_in_plugin_json_is_only_valid_when_manifest_schema_2
-msgid "field_groups in plugin.json is only valid when manifest_schema >= 2."
-msgstr "field_groups trong plugin.json chỉ hợp lệ khi manifest_schema >= 2."
 
 #: server:error:content.field_key_collision_duplicate_custom_field_key_in_the_content_type
 msgid "field_key_collision: Duplicate custom field key in the content type."
@@ -7839,10 +7809,6 @@ msgstr "URL mặc định trong field Link không hợp lệ."
 msgid "Invalid dref count."
 msgstr "Số lượng dref không hợp lệ."
 
-#: server:error:import.invalid_dry_run_data
-msgid "Invalid dry-run data."
-msgstr "Dữ liệu dry-run không hợp lệ."
-
 #: server:error:content.invalid_editor_panel_confirm_message
 msgid "Invalid editor_panel confirm_message."
 msgstr "confirm_message của editor_panel không hợp lệ."
@@ -7866,10 +7832,6 @@ msgstr "Độ dài descriptor esds không hợp lệ."
 #: server:error:media.invalid_esds_es_descrtag_length
 msgid "Invalid esds ES_DescrTag length."
 msgstr "esds ES_DescrTag sai độ dài."
-
-#: server:error:import.invalid_execute_data
-msgid "Invalid execute data."
-msgstr "Dữ liệu execute không hợp lệ."
 
 #: server:error:entry.expected_version_invalid server:error:plugin.invalid_expected_version
 msgid "Invalid expected_version."
@@ -8223,14 +8185,6 @@ msgstr "applies_to của editor_panel không hợp lệ hoặc bị trùng lặp
 msgid "Invalid or duplicate page layout"
 msgstr "Page layout không hợp lệ hoặc bị trùng."
 
-#: server:error:import.invalid_or_duplicate_sample_menu_declaration
-msgid "Invalid or duplicate sample menu declaration."
-msgstr "Khai báo sample menu không hợp lệ hoặc trùng lặp."
-
-#: server:error:import.invalid_or_duplicate_sample_setting_declaration
-msgid "Invalid or duplicate sample setting declaration."
-msgstr "Khai báo sample setting không hợp lệ hoặc trùng lặp."
-
 #: server:error:content.invalid_or_duplicate_target_types_in_field_group
 msgid "Invalid or duplicate target_types in field_group."
 msgstr "target_types trong field_group không hợp lệ hoặc bị trùng lặp."
@@ -8442,22 +8396,6 @@ msgstr "Đường dẫn đích khôi phục không hợp lệ."
 #: server:error:builder.invalid_richtext_html_in_core_text
 msgid "Invalid RichText HTML in core/text"
 msgstr "HTML RichText trong core/text không hợp lệ."
-
-#: server:error:import.invalid_sample_declaration_format_in_theme_json
-msgid "Invalid sample declaration format in theme.json."
-msgstr "Khai báo sample trong theme.json không đúng định dạng."
-
-#: server:error:import.invalid_sample_media_path
-msgid "Invalid sample media path."
-msgstr "Đường dẫn media trong sample không hợp lệ."
-
-#: server:error:import.invalid_sample_page_slug_title_content_type
-msgid "Invalid sample page slug/title/content_type."
-msgstr "Thông tin slug/title/content_type của sample page không hợp lệ."
-
-#: server:error:import.invalid_sample_key
-msgid "Invalid sample_key."
-msgstr "sample_key không hợp lệ."
 
 #: admin:feature.plugins.declarativeschema.invalid_schema
 msgid "Invalid schema."
@@ -8819,10 +8757,6 @@ msgstr "Gói theme ZIP không hợp lệ."
 msgid "Invalid theme ZIP path."
 msgstr "Đường dẫn trong gói theme ZIP không hợp lệ."
 
-#: server:error:import.invalid_theme_id
-msgid "Invalid theme_id."
-msgstr "theme_id không hợp lệ."
-
 #: server:error:settings.invalid_theme_json
 msgid "Invalid theme.json."
 msgstr "theme.json không hợp lệ."
@@ -9102,10 +9036,6 @@ msgstr "Ảnh JPEG/PNG/WebP (tối đa 8 MiB) và video MP4 (tối đa 100 MiB).
 #: admin:feature.media.mediapicker.jpeg_png_webp_images_up_to_8_mib
 msgid "JPEG/PNG/WebP images, up to 8 MiB."
 msgstr "Ảnh JPEG/PNG/WebP, tối đa 8 MiB."
-
-#: admin:feature.plugins.pluginspanel.json_payload
-msgid "JSON payload"
-msgstr "Payload JSON"
 
 #: server:error:seo.json_ld_exceeds_the_maximum_of_4_blocks_per_page
 msgid "json_ld exceeds the maximum of 4 blocks per page."
@@ -9979,10 +9909,6 @@ msgstr "Thiếu nonce."
 msgid "Missing path after '{0}'."
 msgstr "Thiếu đường dẫn sau '{0}'."
 
-#: server:template:server.missing_path_argument_for
-msgid "Missing path argument for '{0}'."
-msgstr "Thiếu đối số đường dẫn cho '{0}'."
-
 #: server:template:backup.missing_referenced_file
 msgid "Missing referenced file: {0}"
 msgstr "Thiếu tệp tham chiếu: {0}"
@@ -10455,10 +10381,6 @@ msgstr "Không có theme v1 đang kích hoạt để xem trước theme_options.
 #: server:error:entries.no_active_v1_theme_is_available_for_selecting_a_layout_template
 msgid "No active v1 theme is available for selecting a layout/template."
 msgstr "Chưa có theme v1 hoạt động để chọn layout/template."
-
-#: server:error:import.no_active_v1_theme_revision
-msgid "No active v1 theme revision."
-msgstr "Chưa có revision theme v1 đang hoạt động."
 
 #: admin:studio.no_active_v1_theme_with_configurable_options
 msgid "No active v1 theme with configurable options."
@@ -11641,10 +11563,6 @@ msgstr "Provider block plugin không hoạt động."
 #: server:error:plugin.error
 msgid "Plugin does not exist."
 msgstr "Plugin không tồn tại."
-
-#: admin:app.plugin_run_error
-msgid "Plugin error: {{error}} [correlation: {{id}}]"
-msgstr "Plugin lỗi: {{error}} [correlation: {{id}}]"
 
 #: server:template:plugin.error
 msgid "Plugin exited with error code {0}."
@@ -12939,18 +12857,6 @@ msgstr "Chạy hành động"
 msgid "Run action {{value1}} for {{value2}} (#{{value3}})? This action may change data."
 msgstr "Chạy action {{value1}} cho {{value2}} (#{{value3}})? Action có thể thay đổi dữ liệu."
 
-#: admin:feature.plugins.pluginspanel.run_plugin
-msgid "Run plugin"
-msgstr "Chạy Plugin"
-
-#: admin:app.plugin_running
-msgid "Running plugin {{id}}…"
-msgstr "Đang thực thi plugin {{id}}..."
-
-#: admin:feature.plugins.pluginspanel.running_plugin
-msgid "Running plugin..."
-msgstr "Đang thực thi plugin..."
-
 #: admin:feature.editor.panelregionrenderer.running
 msgid "Running..."
 msgstr "Đang chạy..."
@@ -12966,10 +12872,6 @@ msgstr "CHẾ ĐỘ AN TOÀN"
 #: server:error:dev.sync_safe_mode
 msgid "Safe mode is enabled; Dev Manifest sync is unavailable."
 msgstr "Hệ thống đang ở safe mode; không thể đồng bộ Dev Manifest."
-
-#: server:error:import.sample_media_ref_is_only_valid_with_image_ref_null_and_declared_media
-msgid "Sample media_ref is only valid with image_ref, null and declared media."
-msgstr "Sample media_ref chỉ dùng với image_ref, null và media có khai báo."
 
 #: server:error:server.error
 msgid "Sample menu not found."
@@ -13386,10 +13288,6 @@ msgstr "Chọn tất cả trên trang"
 #: admin:feature.operations.restorepanel.select_an_odbackup_age_file_to_restore
 msgid "Select an .odbackup.age file to restore."
 msgstr "Vui lòng chọn tệp .odbackup.age để khôi phục."
-
-#: server:error:import.select_at_least_one_data_group_pages_menus_media_settings
-msgid "Select at least one data group (pages/menus/media/settings)."
-msgstr "Cần chọn ít nhất một nhóm dữ liệu (pages/menus/media/settings)."
 
 #: admin:bulk.no_rows_selected
 msgid "Select at least one item on the current page first."
@@ -14596,14 +14494,6 @@ msgstr "Cảm ơn bạn đã liên hệ"
 msgid "The 'body' field must be rich_text to use Page Builder."
 msgstr "Trường 'body' phải có kiểu rich_text để dùng Trình dựng trang."
 
-#: server:error:import.the_entry_menu_item_is_missing_target_object_key
-msgid "The 'entry' menu item is missing target_object_key."
-msgstr "Menu entry kiểu 'entry' thiếu target_object_key."
-
-#: server:error:import.the_external_menu_item_is_missing_url
-msgid "The 'external' menu item is missing url."
-msgstr "Menu entry kiểu 'external' thiếu url."
-
 #: server:error:package.the_memory_export_must_be_linear_memory
 msgid "The 'memory' export must be linear memory."
 msgstr "Export 'memory' phải là linear memory."
@@ -15460,10 +15350,6 @@ msgstr "Ảnh trống hoặc vượt quá 8 MiB."
 msgid "The image processor is unavailable."
 msgstr "Bộ xử lý ảnh không khả dụng."
 
-#: server:error:import.the_import_run_id_already_exists_in_an_incomplete_state_or_with_a_different_plan
-msgid "The import run_id already exists in an incomplete state or with a different plan."
-msgstr "Import run_id đã tồn tại ở trạng thái chưa hoàn tất hoặc khác kế hoạch."
-
 #: server:error:plugin.the_ipc_frame_is_too_large_for_a_u32_length_prefix
 msgid "The IPC frame is too large for a u32 length prefix."
 msgstr "IPC frame quá lớn cho u32 length prefix."
@@ -15607,10 +15493,6 @@ msgstr "Đã đạt giới hạn tối đa 10 gói backup; vui lòng xóa bớt 
 #: server:error:smtp.the_maximum_of_3_notification_attempts_for_this_contact_message_has_been_reached
 msgid "The maximum of 3 notification attempts for this contact message has been reached."
 msgstr "Đã đạt giới hạn tối đa 3 lần thử thông báo cho thư liên hệ này."
-
-#: server:error:import.the_media_file_declared_in_the_sample_does_not_exist_in_the_theme_revision
-msgid "The media file declared in the sample does not exist in the theme revision."
-msgstr "File media được khai báo trong sample không tồn tại trong revision theme."
 
 #: server:error:media.the_media_record_count_exceeds_the_reconciliation_limit_10_000_records
 msgid "The media record count exceeds the reconciliation limit (10,000 records)."
@@ -15911,10 +15793,6 @@ msgstr "Payload quá lớn (vượt quá giới hạn 1 MiB cho JSON input)."
 #: server:error:block_schema.the_placeholder_exceeds_120_characters
 msgid "The placeholder exceeds 120 characters."
 msgstr "Placeholder vượt quá 120 ký tự."
-
-#: server:error:import.the_plan_still_has_unselected_dependencies
-msgid "The plan still has unselected dependencies."
-msgstr "Kế hoạch vẫn còn dependency chưa được chọn."
 
 #: server:error:plugin.error
 msgid "The plugin cannot delete this content type."
@@ -16236,10 +16114,6 @@ msgstr "Digest revision đã tồn tại cho một theme/version khác."
 msgid "The revision directory on disk does not match .complete or is corrupted."
 msgstr "Thư mục revision trên đĩa không khớp .complete hoặc bị hỏng."
 
-#: server:error:import.the_revision_does_not_belong_to_the_requested_theme_or_is_not_v1
-msgid "The revision does not belong to the requested theme or is not v1."
-msgstr "Revision không thuộc theme yêu cầu hoặc không phải v1."
-
 #: server:error:themes.the_revision_on_disk_is_missing_or_does_not_match_complete_digest
 msgid "The revision on disk is missing or does not match .complete/digest."
 msgstr "Revision trên đĩa bị thiếu hoặc không khớp .complete/digest."
@@ -16267,38 +16141,6 @@ msgstr "Row action tự đọc dữ liệu mới nhất; không chấp nhận JS
 #: server:error:theme.the_same_theme_id_and_version_have_a_different_canonical_digest
 msgid "The same theme_id and version have a different canonical digest."
 msgstr "Cùng theme_id và version nhưng khác canonical digest."
-
-#: server:error:import.the_sample_data_item_count_exceeds_the_allowed_limit
-msgid "The sample data item count exceeds the allowed limit."
-msgstr "Số lượng phần tử dữ liệu mẫu vượt quá giới hạn cho phép."
-
-#: server:error:import.the_sample_media_object_key_is_invalid_or_duplicated
-msgid "The sample media object_key is invalid or duplicated."
-msgstr "object_key của sample media không hợp lệ hoặc trùng lặp."
-
-#: server:error:import.the_sample_menu_references_a_page_that_does_not_exist_in_the_sample
-msgid "The sample menu references a page that does not exist in the sample."
-msgstr "Sample menu tham chiếu tới page không tồn tại trong sample."
-
-#: server:error:import.the_sample_option_key_does_not_exist
-msgid "The sample option key does not exist."
-msgstr "Sample option key không tồn tại."
-
-#: server:error:import.the_sample_page_object_key_is_invalid_or_duplicated
-msgid "The sample page object_key is invalid or duplicated."
-msgstr "object_key của sample page không hợp lệ hoặc trùng lặp."
-
-#: server:error:import.the_sample_page_references_a_media_ref_that_does_not_exist_in_the_sample
-msgid "The sample page references a media_ref that does not exist in the sample."
-msgstr "Sample page tham chiếu tới media_ref không tồn tại trong sample."
-
-#: server:error:import.the_sample_setting_option_key_is_outside_the_revision_schema
-msgid "The sample setting option_key is outside the revision schema."
-msgstr "Sample setting có option_key ngoài schema revision."
-
-#: server:error:import.the_sample_setting_references_a_media_ref_that_does_not_exist_in_the_sample
-msgid "The sample setting references a media_ref that does not exist in the sample."
-msgstr "Sample setting tham chiếu tới media_ref không tồn tại trong sample."
 
 #: server:error:plugin.the_screen_count_exceeds_the_limit_of_20
 msgid "The screen count exceeds the limit of 20."
@@ -16792,10 +16634,6 @@ msgstr "Theme khai báo taxonomy trùng key."
 msgid "The theme directory exceeds the maximum depth ({0}): {1}"
 msgstr "Thư mục theme vượt quá giới hạn độ sâu tối đa ({0}): {1}"
 
-#: server:error:import.the_theme_does_not_declare_sample_data
-msgid "The theme does not declare sample data."
-msgstr "Theme không khai báo dữ liệu mẫu (sample)."
-
 #: admin:feature.library.templatelibrarypage.the_theme_does_not_provide_valid_local_role_templates
 msgid "The theme does not provide valid local role templates. The Pattern CPT is stored separately and preserved."
 msgstr "Theme không cung cấp mẫu role cục bộ hợp lệ. Pattern CPT được lưu riêng và vẫn được bảo toàn."
@@ -16807,10 +16645,6 @@ msgstr "Theme vượt quá giới hạn 64 options."
 #: server:error:theme.the_theme_file_path_is_empty
 msgid "The theme file path is empty."
 msgstr "Đường dẫn file theme rỗng."
-
-#: server:error:import.the_theme_has_no_sample_data
-msgid "The theme has no sample data."
-msgstr "Theme không có dữ liệu mẫu."
 
 #: server:error:theme.the_theme_id_belongs_to_an_older_package_format
 msgid "The theme ID belongs to an older package format."
@@ -16979,10 +16813,6 @@ msgstr "Theme v1 manifest_json không khớp file theme.json."
 #: server:error:theme.the_v1_theme_package_contains_a_file_outside_the_root_or_four_allowed_directories
 msgid "The v1 theme package contains a file outside the root or four allowed directories."
 msgstr "Gói theme v1 chứa file ngoài root hoặc bốn thư mục được phép."
-
-#: server:error:import.the_v1_theme_revision_does_not_exist
-msgid "The v1 theme revision does not exist."
-msgstr "Revision theme v1 không tồn tại."
 
 #: server:error:content.the_values_contain_an_undeclared_custom_field
 msgid "The values contain an undeclared custom field."
@@ -17853,13 +17683,9 @@ msgstr "format_version không được hỗ trợ."
 msgid "Unsupported HTTP method."
 msgstr "Method HTTP không được hỗ trợ."
 
-#: server:error:plugin.unsupported_manifest_schema_only_1_2_or_3_are_supported
-msgid "Unsupported manifest_schema (only 1, 2 or 3 are supported)."
-msgstr "manifest_schema không được hỗ trợ (chỉ hỗ trợ 1, 2 hoặc 3)."
-
-#: server:error:import.unsupported_media_format
-msgid "Unsupported media format."
-msgstr "Định dạng media không được hỗ trợ."
+#: server:error:plugin.unsupported_manifest_schema_only_3_and_4_are_supported
+msgid "Unsupported manifest_schema (only 3 and 4 are supported)."
+msgstr "manifest_schema không được hỗ trợ (chỉ hỗ trợ 3 và 4)."
 
 #: server:error:request.unsupported_media_type
 msgid "Unsupported Media Type"
@@ -17876,10 +17702,6 @@ msgstr "Không hỗ trợ điều phối lifecycle hoặc gọi lồng nhau"
 #: server:error:backup.unsupported_restore_policy_version
 msgid "Unsupported restore_policy_version."
 msgstr "restore_policy_version không được hỗ trợ."
-
-#: server:error:import.unsupported_sample_menu_target_type
-msgid "Unsupported sample menu target type."
-msgstr "Loại target menu sample không được hỗ trợ."
 
 #: admin:studio.up
 msgid "Up"
@@ -23100,10 +22922,6 @@ msgstr "Plugin mới được bật sau khi kiểm tra hợp lệ. Nếu đã c�
 #: cms/admin/src/features/plugins/PluginsPanel.tsx
 msgid "Workspace"
 msgstr "Không gian làm việc"
-
-#: cms/admin/src/features/plugins/PluginsPanel.tsx
-msgid "Developer Console (JSON)"
-msgstr "Bảng điều khiển lập trình viên (JSON)"
 
 #: cms/admin/src/features/plugins/PluginsPanel.tsx
 msgid "Plugin workspace"
@@ -30250,9 +30068,6 @@ msgstr "Không tìm thấy JS cron handler '{jobId}'."
 msgid "JS handler execution error."
 msgstr "Lỗi thực thi JS handler."
 
-msgid "JS handler for 'plugin/manual_run' not found."
-msgstr "Không tìm thấy JS handler cho 'plugin/manual_run'."
-
 msgid "JS route handler '{routeId}' not found."
 msgstr "Không tìm thấy JS route handler '{routeId}'."
 
@@ -32868,18 +32683,6 @@ msgstr "Kiểm tra cặp marker <!-- od:layout {\"key\":\"main\"} --> ... <!-- /
 #: server:theme-integration
 msgid "Check the JavaScript ES module syntax in functions.js."
 msgstr "Kiểm tra cú pháp JavaScript ES module trong functions.js."
-
-#: server:theme-integration
-msgid "Missing path after '--check-theme='."
-msgstr "Thiếu đường dẫn sau '--check-theme='."
-
-#: server:theme-integration
-msgid "Missing path argument for '--check-theme'."
-msgstr "Thiếu đối số đường dẫn cho '--check-theme'."
-
-#: server:theme-integration
-msgid "Usage: opendash --check-theme <path> or --check-theme=<path>"
-msgstr "Cú pháp đúng: opendash --check-theme <path> hoặc --check-theme=<path>"
 
 #: server:theme-integration
 msgid "Could not start the parser thread: {0}"
@@ -39686,9 +39489,6 @@ msgstr "Bạn có thay đổi cài đặt plugin chưa lưu. Hủy thay đổi v
 msgid "Uninstalled plugin {{name}}."
 msgstr "Đã gỡ cài đặt plugin {{name}}."
 
-msgid "Developer tools"
-msgstr "Công cụ phát triển"
-
 msgid "Logs & Jobs"
 msgstr "Nhật ký & Tác vụ"
 
@@ -39728,17 +39528,11 @@ msgstr "Cảnh báo: xóa vĩnh viễn thư mục giao diện và toàn bộ t�
 msgid "Only the database revision is removed; files on disk and site content remain preserved."
 msgstr "Chỉ xóa bản ghi trong cơ sở dữ liệu; tệp trên ổ đĩa và nội dung trang vẫn được giữ nguyên."
 
-msgid "Preview and import sample pages, menus, media, and settings bundled with the active theme."
-msgstr "Xem trước và nhập trang mẫu, menu, phương tiện và cài đặt đi kèm giao diện đang kích hoạt."
-
-msgid "Activate a theme to run selective sample data import."
-msgstr "Kích hoạt một giao diện để chạy nhập dữ liệu mẫu chọn lọc."
-
 msgid "Theme options & functions"
 msgstr "Tùy chọn & hàm giao diện"
 
-msgid "Sample & blueprint import"
-msgstr "Nhập dữ liệu mẫu & blueprint"
+msgid "Blueprint import"
+msgstr "Nhập blueprint"
 
 msgid "Themes workspace sections"
 msgstr "Các mục quản lý giao diện"
@@ -41251,6 +41045,30 @@ msgstr "Chính sách template chặt từ chối truyền nhóm trường không
 
 msgid "Strict template policy rejects passing sensitive variables into query helpers."
 msgstr "Chính sách template chặt từ chối truyền biến nhạy cảm vào hàm truy vấn."
+
+#: server:error:plugin.permissions_http_wildcards_only
+msgid "permissions.http only accepts '*' or 'https://*'; use permissions.network for explicit URL scopes."
+msgstr "permissions.http chỉ chấp nhận '*' hoặc 'https://*'; hãy dùng permissions.network cho URL cụ thể."
+
+#: server:error:theme.functions_js_network_instead_of_http
+msgid "Theme functions.js must declare network scopes in permissions.network instead of permissions.http."
+msgstr "Theme functions.js phải khai báo phạm vi mạng trong permissions.network thay vì permissions.http."
+
+#: server:error:page.user_authored_custom_template_blocks_disabled
+msgid "User-authored custom template blocks are disabled."
+msgstr "Block template tùy chỉnh do người dùng tạo đã bị vô hiệu hóa."
+
+#: server:error:template_sec.template_exceeds_8_mib
+msgid "Template exceeds the 8 MiB limit."
+msgstr "Template vượt quá giới hạn 8 MiB."
+
+#: server:error:cms.message.eb6f9cf1245dca10
+msgid "Storage format 2 backup is required."
+msgstr "Cần bản sao lưu ở định dạng lưu trữ 2 (format 2)."
+
+#: server:error:cms.message.008fba3dd8e4560d
+msgid "Storage layout format 2 is required."
+msgstr "Yêu cầu bố cục lưu trữ định dạng 2 (format 2)."
 
 msgid "field_css_vars key must name a retained data field in the target field set."
 msgstr "Khóa trong field_css_vars phải là trường dữ liệu được giữ lại trong bộ trường đích."

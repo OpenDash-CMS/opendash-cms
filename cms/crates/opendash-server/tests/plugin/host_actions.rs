@@ -285,7 +285,7 @@ async fn m6_s03_t02_host_actions_rbac_fencing_and_leases() {
         "id": "unknown-op-plugin",
         "version": "1.0.0",
         "api_version": 1,
-        "manifest_schema": 2,
+        "manifest_schema": 3,
         "name": "Unknown Op",
         "actions": [{ "id": "probe", "required_role": "admin", "capabilities": [] }]
     })
@@ -331,9 +331,9 @@ async fn m6_s03_t02_host_actions_rbac_fencing_and_leases() {
         "id": "loopback-admin",
         "version": "1.0.0",
         "api_version": 1,
-        "manifest_schema": 2,
+        "manifest_schema": 3,
         "name": "Loopback Admin",
-        "permissions": { "http": [base_url.clone()] },
+        "permissions": { "network": [{ "scheme": "http", "host": "127.0.0.1", "port": port }] },
         "actions": [{ "id": "call-admin", "required_role": "admin", "capabilities": ["http"] }]
     })
     .to_string();
@@ -380,7 +380,7 @@ async fn m6_s03_t02_host_actions_rbac_fencing_and_leases() {
         "id": "mixed-manifest",
         "version": "1.0.0",
         "api_version": 1,
-        "manifest_schema": 2,
+        "manifest_schema": 3,
         "name": "Mixed",
         "permissions": { "sqlite": ["kv_write"], "content_write": ["post"] },
         "actions": [{ "id": "mix", "required_role": "admin", "capabilities": ["kv_write", "content_write"] }]
@@ -403,7 +403,7 @@ async fn m6_s03_t02_host_actions_rbac_fencing_and_leases() {
         "id": "mixed-rt",
         "version": "1.0.0",
         "api_version": 1,
-        "manifest_schema": 2,
+        "manifest_schema": 3,
         "name": "Mixed RT",
         "permissions": { "sqlite": ["kv_write"], "content_write": ["post"] },
         "actions": [{ "id": "save-post", "required_role": "editor", "capabilities": ["content_write"] }]
@@ -445,7 +445,7 @@ async fn m6_s03_t02_host_actions_rbac_fencing_and_leases() {
         "id": "content-action-plugin",
         "version": "1.0.0",
         "api_version": 1,
-        "manifest_schema": 2,
+        "manifest_schema": 3,
         "name": "Content Action",
         "permissions": { "content_write": ["post"] },
         "actions": [
@@ -547,9 +547,12 @@ async fn m6_s03_t02_host_actions_rbac_fencing_and_leases() {
         "id": "slow-fenced-plugin",
         "version": "1.0.0",
         "api_version": 1,
-        "manifest_schema": 2,
+        "manifest_schema": 3,
         "name": "Slow Fenced",
-        "permissions": { "sqlite": ["kv_write"], "http": [mock_origin.clone()] },
+        "permissions": {
+            "sqlite": ["kv_write"],
+            "network": [{ "scheme": "http", "host": "127.0.0.1", "port": mock_port }]
+        },
         "actions": [{ "id": "sync-kv", "required_role": "admin", "capabilities": ["http", "kv_write"] }]
     })
     .to_string();

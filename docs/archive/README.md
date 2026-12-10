@@ -1,6 +1,6 @@
 # Tài liệu Lưu trữ (`docs/archive/`)
 
-Các tài liệu kế hoạch G0–G5 cũ (`archive/plans/`), luồng thảo luận liên-agent cũ (`archive/discussions/`) và nhật ký tách cấu trúc M1/M2 (`archive/migrations/`) đã được dọn khỏi cây thư mục làm việc để giảm ngữ cảnh thừa cho agent.
+Các tài liệu kế hoạch G0–G5 cũ (`archive/plans/`), luồng thảo luận liên-agent cũ (`archive/discussions/`) và nhật ký tách cấu trúc M1/M2 (`archive/migrations/`) đã được dọn khỏi cây thư mục làm việc để giảm ngữ cảnh thừa cho agent. Các snapshot hợp đồng G2 giai đoạn M5–M8 (`archive/contracts/M{5,6,7,8}_*.md`) và tài liệu chuyển đổi Format 1 (`archive/operations/storage-layout-migration.md`) cũng được lưu trữ tại đây sau khi được thay thế bởi hợp đồng hiện hành.
 
 Lịch sử đầy đủ vẫn được lưu giữ trong Git history (các commit trước khi chuẩn hóa quy trình EGM). Các đặc tả thiết kế và quy chuẩn hiện hành nằm tại:
 

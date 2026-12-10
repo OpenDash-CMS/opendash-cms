@@ -43,7 +43,7 @@ def run(binary, artifacts):
                 starter_id = themes["selection"]["revision_id"]
                 starter = next(item for item in themes["revisions"] if item["revision_id"] == starter_id)
                 assert starter["name"] and starter["description"] and starter["created_at"]
-                assert starter["screenshot_url"].startswith("/theme/")
+                assert starter["screenshot_url"].startswith(("/themes/", "/theme/package/"))
                 assert ctx.request.get(base + starter["screenshot_url"]).status == 200
                 assert not any(key in starter for key in ["manifest_json", "file_digests", "provenance_json", "path"])
                 checks["bounded_theme_presentation"] = "PASS"
@@ -84,10 +84,8 @@ def run(binary, artifacts):
                 page.screenshot(path=str(artifacts / "theme-cards.png"))
                 checks["theme_cards_metadata"] = "PASS"
                 page.get_by_test_id("themes-workspace-tabs-import").click()
-                page.get_by_role("button", name="Preview (dry run)", exact=True).click()
-                expect(page.get_by_test_id("theme-import-plan-items")).to_be_visible()
-                assert page.get_by_test_id("theme-import-plan-items").locator("tbody tr").count() > 0
-                checks["dry_run_item_details"] = "PASS"
+                expect(page.get_by_test_id("blueprint-import-section")).to_be_visible()
+                checks["blueprint_import_tab_visible"] = "PASS"
                 page.goto(base + '/admin/#/appearance/themes/install')
                 page.route('**/api/admin/themes/active', lambda route: route.fulfill(status=412, content_type='application/json', body=json.dumps({'error': 'Concurrent theme selection'})) if route.request.method == 'PUT' else route.continue_())
                 page.get_by_test_id('themes-upload').set_input_files({'name': 'studio-test.zip', 'mimeType': 'application/zip', 'buffer': theme_zip('1.0.2')})

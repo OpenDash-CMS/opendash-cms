@@ -341,7 +341,7 @@ Migration is additive and old database rows remain active. Release only after S0
 
 ## References
 
-- [Product requirements](../product/PRODUCT_REQUIREMENTS.md), [Admin navigation](../product/ADMIN_NAVIGATION_AND_EDIT_SCREEN.md), [Core Foundation](../contracts/CORE_FOUNDATION.md), [Single Edit contract](../contracts/ADMIN_NAVIGATION_AND_SINGLE_EDIT.md), [Plugin ABI](../contracts/PLUGIN_ABI.md), [M6 extensions](../contracts/M6_PLUGIN_EXTENSIONS.md), [Writer Inventory](../contracts/M8_WRITER_INVENTORY.md).
+- [Product requirements](../product/PRODUCT_REQUIREMENTS.md), [Admin navigation](../product/ADMIN_NAVIGATION_AND_EDIT_SCREEN.md), [Core Foundation](../contracts/CORE_FOUNDATION.md), [Single Edit contract](../contracts/ADMIN_NAVIGATION_AND_SINGLE_EDIT.md), [Plugin ABI](../contracts/PLUGIN_ABI.md), [M6 extensions](../archive/contracts/M6_PLUGIN_EXTENSIONS.md), [Writer Inventory](../contracts/M8_WRITER_INVENTORY.md).
 - [Multilingual content](multilingual-content-and-theme-l10n.md), [Permalinks](wordpress-style-permalinks.md), [Hooks and projections](plugin-hooks-host-ops-and-projections.md), [Dual SDK](plugin-dual-sdk-and-examples.md), [Admin i18n](admin-i18n-and-multilingual-settings.md), [Phase 2 Legacy Retirement](phase2-legacy-builder-theme-v3-cleanup.md).
 - Review baseline `fbf50ee`; current main `66ebd73` (PR #576). Phase 2 already verified separately; this document does not re-open its retired routes or media pin/ACL paths.
 

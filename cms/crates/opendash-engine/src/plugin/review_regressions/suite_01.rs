@@ -4,7 +4,8 @@ use super::*;
 async fn invocation_timeout_must_not_commit_later() {
     let _serial_plugin_test = crate::plugin::PLUGIN_TEST_SERIAL.acquire().await.unwrap();
     let listener = TcpListener::bind("127.0.0.1:0").unwrap();
-    let origin = format!("http://{}", listener.local_addr().unwrap());
+    let port = listener.local_addr().unwrap().port();
+    let origin = format!("http://127.0.0.1:{port}");
     std::thread::spawn(move || {
         for _ in 0..3 {
             let (mut socket, _) = listener.accept().unwrap();
@@ -57,7 +58,7 @@ async fn invocation_timeout_must_not_commit_later() {
         id: "late-probe".into(),
         version: "1.0.0".into(),
         api_version: 1,
-        manifest_schema: 1,
+        manifest_schema: 3,
         min_host_version: None,
         declarations: Default::default(),
         hook_priority: 0,
@@ -67,9 +68,15 @@ async fn invocation_timeout_must_not_commit_later() {
         entrypoint: "plugin.wasm".into(),
         permissions: PluginPermissions {
             sqlite: vec!["kv_write".into()],
-            http: vec![origin],
+            http: vec![],
             content_read: vec![],
-            network: vec![],
+            network: vec![opendash_core::plugin::NetworkScopeGrant {
+                scheme: "http".into(),
+                host: "127.0.0.1".into(),
+                port: Some(port),
+                methods: vec!["GET".into()],
+                path_prefix: Some("/".into()),
+            }],
             content_write: vec![],
             ..Default::default()
         },
@@ -124,7 +131,8 @@ async fn timeout_must_not_be_reported_if_commit_succeeded() {
     let _serial_plugin_test = crate::plugin::PLUGIN_TEST_SERIAL.acquire().await.unwrap();
     use std::io::Write;
     let listener = TcpListener::bind("127.0.0.1:0").unwrap();
-    let origin = format!("http://{}", listener.local_addr().unwrap());
+    let port = listener.local_addr().unwrap().port();
+    let origin = format!("http://127.0.0.1:{port}");
     std::thread::spawn(move || {
         for _ in 0..3 {
             let (mut socket, _) = listener.accept().unwrap();
@@ -216,7 +224,7 @@ async fn timeout_must_not_be_reported_if_commit_succeeded() {
         id: "commit-success-probe".into(),
         version: "1.0.0".into(),
         api_version: 1,
-        manifest_schema: 1,
+        manifest_schema: 3,
         min_host_version: None,
         declarations: Default::default(),
         hook_priority: 0,
@@ -226,9 +234,15 @@ async fn timeout_must_not_be_reported_if_commit_succeeded() {
         entrypoint: "plugin.wasm".into(),
         permissions: PluginPermissions {
             sqlite: vec!["kv_write".into()],
-            http: vec![origin],
+            http: vec![],
             content_read: vec![],
-            network: vec![],
+            network: vec![opendash_core::plugin::NetworkScopeGrant {
+                scheme: "http".into(),
+                host: "127.0.0.1".into(),
+                port: Some(port),
+                methods: vec![],
+                path_prefix: Some("/".into()),
+            }],
             content_write: vec![],
             ..Default::default()
         },
@@ -317,7 +331,7 @@ async fn ipc_kv_get_stuck_parent_must_cancel_and_clean_up() {
         id: "ipc-hang-probe".into(),
         version: "1.0.0".into(),
         api_version: 1,
-        manifest_schema: 1,
+        manifest_schema: 3,
         min_host_version: None,
         declarations: Default::default(),
         hook_priority: 0,

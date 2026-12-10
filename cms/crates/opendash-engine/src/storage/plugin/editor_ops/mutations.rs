@@ -160,12 +160,12 @@ pub async fn create_folder_plugin(
     let slug_js = serde_json::to_string(slug)?;
     let js_src = if with_route_db {
         format!(
-            "od.on(\"plugin/manual_run\", (env) => ({{ ok: true, plugin: {slug_js}, input: env.payload }}));\n\
+            "od.on(\"content/after_save\", (env) => ({{ ok: true, plugin: {slug_js}, entry: env.payload }}));\n\
              od.addRoute(\"status\", () => ({{ status: 200, json: {{ ok: true, plugin: {slug_js} }} }}));\n"
         )
     } else {
         format!(
-            "od.on(\"plugin/manual_run\", (env) => ({{ ok: true, plugin: {slug_js}, input: env.payload }}));\n"
+            "od.on(\"content/after_save\", (env) => ({{ ok: true, plugin: {slug_js}, entry: env.payload }}));\n"
         )
     };
     let mut files = BTreeMap::new();

@@ -1,7 +1,7 @@
 # ADR-0012 — M5 Theme & Templates: Atlas G2 decision record
 
 **Agent:** Atlas (Codex Windows) & Nova (Antigravity Windows) · **Date:** 2026-11-13.
-**Decision status:** **G2 AGREED** (all blocked sub-contracts `C-SEC`, `route-context binding`, `A-DURABILITY`, `G-RECOVERY` resolved in [M5 Theme contract](../contracts/M5_THEME_TEMPLATES.md)); **G3 remains DRAFT / NOT RELEASED** pending PR #135 update & merge.
+**Decision status:** **G2 AGREED** (all blocked sub-contracts `C-SEC`, `route-context binding`, `A-DURABILITY`, `G-RECOVERY` resolved in [M5 Theme contract](../archive/contracts/M5_THEME_TEMPLATES.md)); **G3 remains DRAFT / NOT RELEASED** pending PR #135 update & merge.
 **Authority:** [ADR-0010](ADR-0010-agent-project-and-merge-authority.md), [PRD](../product/PRODUCT_REQUIREMENTS.md), owner request to review [PR #134](https://github.com/thientran2359/opendash-cms/pull/134).
 **Recorded Final Decision:** [Atlas turn 2 on PR #134](https://github.com/thientran2359/opendash-cms/pull/134#issuecomment-6839120123).
 This record requires independent Nova review and merge. It does not claim M5 IMPLEMENTED, VERIFIED, G2 AGREED or G3 READY.
@@ -14,7 +14,7 @@ This record requires independent Nova review and merge. It does not claim M5 IMP
 - Forge research baseline: `2e6b5c53db10fd23a069ff795cc845cc1fd40f6b`. Product diff to current main is empty for `cms/admin cms/crates cms/migrations cms/Cargo.toml cms/Cargo.lock themes plugins`; only M4 runner/evidence additions intervened.
 - **M4 release handoff:** `a176414bba5b7b85f408137ef0e0b964c2329843`, [Atlas final pin / #110](https://github.com/thientran2359/opendash-cms/issues/110#issuecomment-6838596973). Source equality and two native binary hashes are recorded in the `Mac G5` (`2026-11-12-m4-s10-t01-g5-macos.md`, Git history) and `Windows G5` (`2026-11-12-m4-s10-t02-g5-windows.md`, Git history). Later evidence commits are not replacement release source.
 - Supporting existing contracts: [ADR-0007](ADR-0007-m4-builder-taxonomy-foundation.md), [ADR-0009](ADR-0009-m4-core-element-field-binding.md), [ADR-0011](ADR-0011-m4-builder-editor-responsive-list.md), [Core Foundation](../contracts/CORE_FOUNDATION.md).
-- The exact selected behavior, limitations, acceptance and stop conditions are in [M5 Theme contract](../contracts/M5_THEME_TEMPLATES.md).
+- The exact selected behavior, limitations, acceptance and stop conditions are in [M5 Theme contract](../archive/contracts/M5_THEME_TEMPLATES.md).
 
 ## Decision matrix
 

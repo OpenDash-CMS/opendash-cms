@@ -1,7 +1,7 @@
 {
   "name": "@opendash/sdk",
   "version": "0.1.0",
-  "description": "TypeScript definitions, offline JS test harness, and AssemblyScript SDK for OpenDash CMS plugins and themes",
+  "description": "TypeScript definitions and offline JS test harness for OpenDash CMS plugins and themes",
   "type": "module",
   "license": "MIT",
   "repository": {
@@ -17,22 +17,19 @@
     "./test-harness": {
       "types": "./test-harness.d.ts",
       "default": "./test-harness.mjs"
-    },
-    "./as/opendash": "./as/opendash.ts"
+    }
   },
   "files": [
     "index.mjs",
     "index.d.ts",
     "test-harness.mjs",
     "test-harness.d.ts",
-    "as/opendash.ts",
     "README.md"
   ],
   "keywords": [
     "opendash",
     "cms",
     "plugin",
-    "sdk",
-    "assemblyscript"
+    "sdk"
   ]
 }

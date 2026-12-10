@@ -76,8 +76,6 @@ pub enum HookEvent {
     ContentBeforeSave,
     #[serde(rename = "content/after_save")]
     ContentAfterSave,
-    #[serde(rename = "plugin/manual_run")]
-    PluginManualRun,
     // Spec 2 — Lifecycle post-commit events (async)
     #[serde(rename = "content/after_delete")]
     ContentAfterDelete,
@@ -119,7 +117,6 @@ impl HookEvent {
             HookEvent::PageAfterSave => "page/after_save",
             HookEvent::ContentBeforeSave => "content/before_save",
             HookEvent::ContentAfterSave => "content/after_save",
-            HookEvent::PluginManualRun => "plugin/manual_run",
             HookEvent::ContentAfterDelete => "content/after_delete",
             HookEvent::ContentAfterPublish => "content/after_publish",
             HookEvent::ContentAfterUnpublish => "content/after_unpublish",
@@ -156,7 +153,6 @@ impl HookEvent {
             "page/after_save" => Self::PageAfterSave,
             "content/before_save" => Self::ContentBeforeSave,
             "content/after_save" => Self::ContentAfterSave,
-            "plugin/manual_run" => Self::PluginManualRun,
             "content/after_delete" => Self::ContentAfterDelete,
             "content/after_publish" => Self::ContentAfterPublish,
             "content/after_unpublish" => Self::ContentAfterUnpublish,
@@ -262,7 +258,6 @@ pub enum EnvelopeKind {
     Hook,
     Filter,
     Action,
-    Manual,
     Route,
     Cron,
     Job,

@@ -104,9 +104,9 @@ def verify_bundle(bundle_dir: pathlib.Path, check_native_linux: bool = True) -> 
 
         with tempfile.TemporaryDirectory() as tmp:
             env = {"OPENDASH_SITE_ROOT": tmp, "PATH": "/usr/bin:/bin"}
-            chk = subprocess.run([str(binary_path), "--check-config"], env=env, capture_output=True, text=True)
+            chk = subprocess.run([str(binary_path), "check", "config"], env=env, capture_output=True, text=True)
             if chk.returncode != 0:
-                raise AssertionError(f"--check-config failed: {chk.stderr}")
+                raise AssertionError(f"check config failed: {chk.stderr}")
 
 
 def _write_test_bundle(b: pathlib.Path, target: str) -> tuple[str, dict]:

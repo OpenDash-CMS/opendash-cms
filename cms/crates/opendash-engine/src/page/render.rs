@@ -107,13 +107,7 @@ impl BlockTemplateCache {
         }
         match owner {
             opendash_core::registry::ResourceOwner::User => {
-                crate::template_sec::validate_block_template_untrusted_with_policy(
-                    block_id,
-                    template_source,
-                    schema,
-                    supports_children,
-                    None,
-                )?;
+                return Err("User-authored custom template blocks are disabled.");
             }
             opendash_core::registry::ResourceOwner::Core
             | opendash_core::registry::ResourceOwner::Theme(_)
@@ -250,78 +244,6 @@ pub fn render_builder_with_patterns(
         pattern_document,
         RenderAnnotationScope::None,
     )
-}
-
-pub fn render_untrusted_block(
-    block_id: &str,
-    template_source: &str,
-    values: &std::collections::BTreeMap<String, serde_json::Value>,
-) -> ApiResult<String> {
-    let mut budget = RenderBudget::new();
-    render_untrusted_block_with_budget(block_id, template_source, values, &mut budget)
-}
-
-pub fn render_untrusted_block_with_budget(
-    block_id: &str,
-    template_source: &str,
-    values: &std::collections::BTreeMap<String, serde_json::Value>,
-    budget: &mut RenderBudget,
-) -> ApiResult<String> {
-    render_untrusted_block_with_budget_and_config(
-        block_id,
-        template_source,
-        values,
-        budget,
-        &crate::template_sec::RenderFormattingConfig::default(),
-    )
-}
-
-pub fn render_untrusted_block_with_budget_and_config(
-    block_id: &str,
-    template_source: &str,
-    values: &std::collections::BTreeMap<String, serde_json::Value>,
-    budget: &mut RenderBudget,
-    fmt_cfg: &crate::template_sec::RenderFormattingConfig,
-) -> ApiResult<String> {
-    if budget.fuel_remaining == 0 {
-        return Err(ApiError::bad_request("Đã hết ngân sách fuel render trang."));
-    }
-    let node_fuel = budget
-        .fuel_remaining
-        .min(crate::template_sec::MAX_BLOCK_FUEL_PER_NODE);
-    crate::template_sec::validate_template_untrusted(block_id, template_source)
-        .map_err(ApiError::bad_request)?;
-    let mut ctx_map = std::collections::BTreeMap::new();
-    for (k, v) in values {
-        ctx_map.insert(k.clone(), crate::template_sec::json_to_safe_value(v));
-    }
-    let ctx = minijinja::Value::from(ctx_map);
-    let mut env = crate::template_sec::restricted_environment_with_config(fmt_cfg);
-    env.set_fuel(Some(node_fuel));
-    env.add_template(block_id, template_source)
-        .map_err(|_| ApiError::bad_request("Không thể biên dịch template."))?;
-    let captured = env
-        .get_template(block_id)
-        .map_err(|_| ApiError::bad_request("Không tìm thấy template."))?
-        .render_captured(ctx)
-        .map_err(|_| ApiError::bad_request("Lỗi thực thi template (fuel/recursion/undefined)."))?;
-    let (consumed, _) = captured
-        .state()
-        .fuel_levels()
-        .ok_or_else(|| ApiError::bad_request("Thiếu bộ theo dõi fuel."))?;
-    budget.fuel_remaining = budget.fuel_remaining.saturating_sub(consumed);
-    let rendered = captured.output().to_owned();
-    if rendered.len() > crate::template_sec::MAX_RENDERED_HTML_BYTES {
-        return Err(ApiError::bad_request(
-            "HTML render vượt quá giới hạn 8 MiB.",
-        ));
-    }
-    crate::template_sec::validate_template_untrusted(block_id, &rendered)
-        .map_err(ApiError::bad_request)?;
-    budget
-        .charge_html_bytes(rendered.len())
-        .map_err(ApiError::bad_request)?;
-    Ok(rendered)
 }
 
 pub fn render_plugin_block_trusted_with_budget_and_config(
