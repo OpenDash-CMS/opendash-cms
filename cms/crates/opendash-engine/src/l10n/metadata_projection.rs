@@ -11,6 +11,7 @@ pub struct MetadataBinding {
     pub scope: L10nScope,
     pub domain: String,
     pub msgid: String,
+    pub allow_core_fallback: bool,
 }
 
 #[derive(Debug, Clone)]
@@ -51,22 +52,33 @@ impl AdminLocaleView {
     }
 
     pub fn translate(&self, binding: &MetadataBinding) -> String {
-        let mut locale = self.locale.as_str();
-        loop {
-            let key = CatalogKey {
-                scope: binding.scope,
-                domain: binding.domain.clone(),
-                locale: locale.to_owned(),
-            };
-            if let Some(catalog) = self.snapshot.catalogs.get(&key)
-                && let Some(text) = catalog.catalog.get_with_context(None, &binding.msgid)
-            {
-                return text.to_owned();
+        let lookup = |scope: L10nScope, domain: &str| -> Option<String> {
+            let mut locale = self.locale.as_str();
+            loop {
+                let key = CatalogKey {
+                    scope,
+                    domain: domain.to_owned(),
+                    locale: locale.to_owned(),
+                };
+                if let Some(catalog) = self.snapshot.catalogs.get(&key)
+                    && let Some(text) = catalog.catalog.get_with_context(None, &binding.msgid)
+                {
+                    return Some(text.to_owned());
+                }
+                let Some((parent, _)) = locale.rsplit_once('-') else {
+                    return None;
+                };
+                locale = parent;
             }
-            let Some((parent, _)) = locale.rsplit_once('-') else {
-                break;
-            };
-            locale = parent;
+        };
+        if let Some(text) = lookup(binding.scope, &binding.domain) {
+            return text;
+        }
+        if binding.allow_core_fallback
+            && (binding.scope != L10nScope::Core || binding.domain != "opendash")
+            && let Some(text) = lookup(L10nScope::Core, "opendash")
+        {
+            return text;
         }
         binding.msgid.clone()
     }

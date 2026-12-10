@@ -1,12 +1,21 @@
 use super::*;
-#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+pub(crate) enum QueryResultKind {
+    Products,
+    Entries,
+    EntryPage,
+    Terms,
+}
 
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
 pub(crate) enum UrlSourceKind {
     TrustedEntry,
     TrustedEntryBatch,
+    TrustedProduct,
     TrustedTerm,
     TrustedLink,
     TrustedField,
+    TrustedQueryResult(QueryResultKind),
     FieldNode(FieldTemplateNode),
 }
 

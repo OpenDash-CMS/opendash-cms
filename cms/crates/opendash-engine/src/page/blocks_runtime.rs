@@ -5,9 +5,7 @@ use super::{
     blocks_archive::render_archive_block,
     blocks_chrome::render_chrome_block,
     blocks_entry::render_entry_block_with_context,
-    blocks_layout_grid::{gap_classes_and_fallback_with_var, responsive_i64_cascade_flags},
-    cache_types::{BuilderDiagnostic, BuilderTemplateContext, ResolvedList},
-    html_helpers::list_page_href,
+    cache_types::{BuilderDiagnostic, BuilderTemplateContext},
     render::{ContactFormResults, PatternResults, escape_html},
     render_contact_form_html, render_search_form_block, render_search_results_block,
 };
@@ -22,233 +20,6 @@ pub(super) struct RuntimeBlockOutput {
     pub already_charged: usize,
     pub used_entry_content: bool,
     pub has_popup: bool,
-}
-
-fn render_list(
-    node: &BlockNode,
-    is_preview: bool,
-    lists: &ListResults,
-    list_base_path: &str,
-    budget: &RenderBudget,
-    diagnostics: &mut Vec<BuilderDiagnostic>,
-) -> Option<String> {
-    let l10n = crate::content_render::core_l10n(&budget.locale);
-    let type_key = node
-        .props
-        .get("type_key")
-        .and_then(Value::as_str)
-        .unwrap_or("post");
-    match lists.get(&node.id) {
-        Some(ResolvedList::MissingConfig) => {
-            diagnostics.push(BuilderDiagnostic::basic(
-                node.id.clone(),
-                "list_config_unavailable",
-            ));
-            Some(format!(
-                "<p class=\"builder-list-empty\">{}</p>",
-                l10n.list_unavailable
-            ))
-        }
-        Some(ResolvedList::Page {
-            items,
-            page,
-            has_next,
-            out_of_range,
-            ..
-        }) => {
-            let mut out = format!(
-                "<div class=\"builder-list\" data-list-type=\"{}\">",
-                escape_html(type_key),
-            );
-            if *out_of_range {
-                out.push_str(&format!("<p>{}</p>", l10n.page_empty));
-                out.push_str(&format!(
-                    "<a class=\"builder-list-first\" href=\"{}\">{}</a>",
-                    escape_html(&list_page_href(list_base_path, lists, &node.id, 1)),
-                    l10n.back_to_first_page,
-                ));
-            } else if items.is_empty() {
-                out.push_str(&format!(
-                    "<p class=\"builder-list-empty\">{}</p>",
-                    l10n.empty_content,
-                ));
-            } else {
-                let layout = node
-                    .props
-                    .get("layout")
-                    .and_then(Value::as_str)
-                    .unwrap_or("grid");
-                let (gap_cls, gap_style) =
-                    gap_classes_and_fallback_with_var(&node.props, "gap", 16, "--od-list-gap");
-                let list_cls = if layout == "list" {
-                    let mut cls = vec![
-                        "flex".to_owned(),
-                        "flex-col".to_owned(),
-                        "list-none".to_owned(),
-                        "p-0".to_owned(),
-                    ];
-                    cls.extend(gap_cls);
-                    cls.join(" ")
-                } else {
-                    let (is_resp, d_r, t_r, m_r, _has_t, has_m) =
-                        responsive_i64_cascade_flags(&node.props, "columns", 3);
-                    let (d, t, m) = (d_r.clamp(1, 6), t_r.clamp(1, 6), m_r.clamp(1, 6));
-                    let mut cls = vec!["grid".to_owned(), "list-none".to_owned(), "p-0".to_owned()];
-                    cls.extend(gap_cls);
-                    if !is_resp {
-                        if d >= 5 {
-                            cls.push("grid-cols-1".to_owned());
-                            cls.push("md:grid-cols-2".to_owned());
-                            cls.push(format!("lg:grid-cols-{d}"));
-                        } else if d > 1 {
-                            cls.push("grid-cols-1".to_owned());
-                            cls.push(format!("md:grid-cols-{d}"));
-                        } else {
-                            cls.push("grid-cols-1".to_owned());
-                        }
-                    } else {
-                        let m_eff = if has_m { m } else { 1 };
-                        cls.push(format!("grid-cols-{m_eff}"));
-                        if t != m_eff {
-                            cls.push(format!("md:grid-cols-{t}"));
-                        }
-                        if d != t {
-                            cls.push(format!("lg:grid-cols-{d}"));
-                        }
-                    }
-                    cls.join(" ")
-                };
-                let show_img = node
-                    .props
-                    .get("show_image")
-                    .and_then(Value::as_bool)
-                    .unwrap_or(true);
-                let show_date = node
-                    .props
-                    .get("show_date")
-                    .and_then(Value::as_bool)
-                    .unwrap_or(true);
-                let show_excerpt = node
-                    .props
-                    .get("show_excerpt")
-                    .and_then(Value::as_bool)
-                    .unwrap_or(true);
-                let show_taxonomy = node
-                    .props
-                    .get("show_taxonomy")
-                    .and_then(Value::as_bool)
-                    .unwrap_or(true);
-                let readmore = node
-                    .props
-                    .get("readmore_label")
-                    .and_then(Value::as_str)
-                    .map(str::trim)
-                    .unwrap_or("Read more");
-
-                out.push_str(&format!("<ul class=\"{list_cls}\"{gap_style}>"));
-                for item in items {
-                    out.push_str(
-                        "<li class=\"rounded-xl border border-od-border bg-od-surface p-4\">",
-                    );
-                    if show_img && let Some(url) = &item.cover_url {
-                        let cover = if is_preview {
-                            url.replacen("/media/", "/api/admin/media/", 1)
-                        } else {
-                            url.clone()
-                        };
-                        out.push_str(&format!(
-                            "<img src=\"{}\" alt=\"{}\" loading=\"lazy\" class=\"w-full aspect-video object-cover rounded-lg mb-3\">",
-                            escape_html(&cover),
-                            escape_html(&item.title),
-                        ));
-                    }
-                    if show_taxonomy && !item.terms.is_empty() {
-                        out.push_str(
-                            "<div class=\"flex flex-wrap gap-1.5 mb-2 text-xs text-od-muted\">",
-                        );
-                        for term in &item.terms {
-                            if let Some(turl) = &term.url {
-                                out.push_str(&format!(
-                                    "<a class=\"hover:underline\" href=\"{}\">{}</a>",
-                                    escape_html(turl),
-                                    escape_html(&term.name),
-                                ));
-                            } else {
-                                out.push_str(&format!("<span>{}</span>", escape_html(&term.name)));
-                            }
-                        }
-                        out.push_str("</div>");
-                    }
-                    if let Some(path) = &item.href {
-                        out.push_str(&format!(
-                            "<a class=\"font-semibold text-od-text hover:text-od-primary\" href=\"{}\">{}</a>",
-                            escape_html(path),
-                            escape_html(&item.title),
-                        ));
-                    } else {
-                        out.push_str(&format!(
-                            "<span class=\"font-semibold text-od-text\">{}</span>",
-                            escape_html(&item.title),
-                        ));
-                    }
-                    if show_date && let Some(dt) = &item.published_at {
-                        out.push_str(&format!(
-                            "<time class=\"block text-xs text-od-muted mt-1\">{}</time>",
-                            escape_html(dt),
-                        ));
-                    }
-                    if show_excerpt && let Some(excerpt) = &item.excerpt {
-                        out.push_str(&format!(
-                            "<p class=\"text-sm text-od-muted mt-2\">{}</p>",
-                            escape_html(excerpt),
-                        ));
-                    }
-                    if !readmore.is_empty()
-                        && let Some(path) = &item.href
-                    {
-                        out.push_str(&format!(
-                            "<a class=\"inline-block text-sm font-medium text-od-primary mt-2 hover:underline\" href=\"{}\">{}</a>",
-                            escape_html(path),
-                            escape_html(readmore),
-                        ));
-                    }
-                    out.push_str("</li>");
-                }
-                out.push_str("</ul>");
-                let is_manual =
-                    node.props.get("query_mode").and_then(Value::as_str) == Some("manual");
-                let show_pagination = !is_manual
-                    && node
-                        .props
-                        .get("show_pagination")
-                        .and_then(Value::as_bool)
-                        .unwrap_or(true);
-                if show_pagination && !is_preview && *page > 1 {
-                    out.push_str(&format!(
-                        "<a class=\"builder-list-prev\" href=\"{}\">{}</a>",
-                        escape_html(&list_page_href(list_base_path, lists, &node.id, page - 1)),
-                        l10n.list_prev,
-                    ));
-                }
-                if show_pagination && !is_preview && *has_next && *page < 100 {
-                    out.push_str(&format!(
-                        "<a class=\"builder-list-next\" href=\"{}\">{}</a>",
-                        escape_html(&list_page_href(list_base_path, lists, &node.id, page + 1)),
-                        l10n.list_next,
-                    ));
-                }
-            }
-            out.push_str("</div>");
-            Some(out)
-        }
-        None => {
-            diagnostics.push(BuilderDiagnostic::basic(
-                node.id.clone(),
-                "list_unavailable",
-            ));
-            None
-        }
-    }
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -322,7 +93,16 @@ pub(super) fn render_native_runtime(
 
     match node.block_id.as_str() {
         "core/list" => Ok(Some(RuntimeBlockOutput {
-            html: render_list(node, is_preview, lists, list_base_path, budget, diagnostics),
+            html: super::loop_list_renderer::render_list_default(
+                state,
+                node,
+                is_preview,
+                lists,
+                list_base_path,
+                context,
+                budget,
+                diagnostics,
+            ),
             already_charged: 0,
             used_entry_content: false,
             has_popup: false,

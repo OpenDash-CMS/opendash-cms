@@ -6,7 +6,9 @@ fn collect_active_media_refs_rec(
     refs: &mut DocumentMediaRefs,
 ) {
     for node in nodes {
-        let Some(entry) = schemas.get(&node.block_id) else {
+        let Some(entry) = schemas.get(opendash_core::builder::canonical_legacy_block_id(
+            &node.block_id,
+        )) else {
             continue;
         };
         if entry.status != ProviderStatus::Active
@@ -125,7 +127,9 @@ fn collect_active_pattern_refs_rec(
     instances: &mut Vec<(String, i64)>,
 ) {
     for node in nodes {
-        let Some(entry) = schemas.get(&node.block_id) else {
+        let Some(entry) = schemas.get(opendash_core::builder::canonical_legacy_block_id(
+            &node.block_id,
+        )) else {
             continue;
         };
         if entry.status != ProviderStatus::Active

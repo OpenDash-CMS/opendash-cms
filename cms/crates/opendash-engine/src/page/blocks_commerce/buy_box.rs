@@ -1,8 +1,13 @@
 use opendash_core::builder::BlockNode;
 use serde_json::json;
 
+use super::super::blocks_layout_surface::{
+    block_spacing_wrappers, box_surface_classes, wrap_margin_if_needed,
+};
 use super::super::{BuilderTemplateContext, escape_html};
-use super::{bool_prop, resolve_target_product, safe_script_json, str_prop};
+use super::{
+    bool_map_prop, commerce_props, resolve_target_product, safe_script_json, str_map_prop,
+};
 use crate::storage::{builder::BuilderRenderContext, commerce::ProductView};
 
 pub(super) struct BuyBoxOptions<'a> {
@@ -12,6 +17,9 @@ pub(super) struct BuyBoxOptions<'a> {
     pub show_buy_now: bool,
     pub buy_now_label: &'a str,
     pub sticky_mobile: bool,
+    pub extra_cls: &'a [String],
+    pub has_bg: bool,
+    pub pad_fb: bool,
     pub vi: bool,
 }
 
@@ -31,6 +39,9 @@ pub fn render_product_buy_box_html(
             show_buy_now: true,
             buy_now_label: if vi { "Mua ngay" } else { "Buy now" },
             sticky_mobile: true,
+            extra_cls: &[],
+            has_bg: false,
+            pad_fb: false,
             vi,
         },
     )
@@ -181,8 +192,20 @@ pub(super) fn render_product_buy_box_with_opts(
 
     let payload_json =
         safe_script_json(&json!({ "currency": &product.currency, "variants": &product.variants }));
+    let mut wrap_cls = vec!["od-buy-box".to_owned(), "space-y-4".to_owned()];
+    wrap_cls.extend(opts.extra_cls.iter().cloned());
+    let pad_attr = if opts.pad_fb {
+        " data-od-spacing=\"padding\""
+    } else {
+        ""
+    };
+    let bg_attr = if opts.has_bg {
+        " style=\"background-color:var(--od-box-bg);\""
+    } else {
+        ""
+    };
     format!(
-        "<div class=\"od-buy-box space-y-4\" data-od-buy-box data-entry-id=\"{}\">\
+        "<div class=\"{}\" data-od-buy-box data-entry-id=\"{}\"{pad_attr}{bg_attr}>\
             {rating_html}\
             <div class=\"flex flex-wrap items-baseline gap-3\"><span class=\"text-2xl font-bold tabular-nums\" data-od-price>{}</span>{cmp_html}{discount_badge}</div>\
             {sku_html}{stock_html}{opts_html}\
@@ -199,6 +222,7 @@ pub(super) fn render_product_buy_box_with_opts(
             <script type=\"application/json\" class=\"od-product-variants-json\">{payload_json}</script>\
             {sticky_bar}\
         </div>",
+        wrap_cls.join(" "),
         product.entry_id,
         escape_html(price_str),
         escape_html(opts.button_label),
@@ -212,7 +236,8 @@ pub(super) fn render_product_buy_box_node(
     is_preview: bool,
     vi: bool,
 ) -> String {
-    let raw_btn = str_prop(node, "button_label");
+    let props = commerce_props(state, node);
+    let raw_btn = str_map_prop(&props, "button_label");
     let button_label = if raw_btn.is_empty() {
         if vi {
             "Thêm vào giỏ"
@@ -222,24 +247,34 @@ pub(super) fn render_product_buy_box_node(
     } else {
         raw_btn
     };
-    let raw_buy_now = str_prop(node, "buy_now_label");
+    let raw_buy_now = str_map_prop(&props, "buy_now_label");
     let buy_now_label = if raw_buy_now.is_empty() {
         if vi { "Mua ngay" } else { "Buy now" }
     } else {
         raw_buy_now
     };
+    let (mut extra_cls, has_bg) = box_surface_classes(&props, "none", "lg", false);
+    let (pad_cls, pad_fb, mar_cls, mar_fb) = block_spacing_wrappers(state, &node.block_id, &props);
+    extra_cls.extend(pad_cls);
     match resolve_target_product(state, node, context) {
-        Some(pv) => render_product_buy_box_with_opts(
-            &pv,
-            BuyBoxOptions {
-                button_label,
-                show_sku: bool_prop(node, "show_sku", true),
-                show_stock: bool_prop(node, "show_stock", true),
-                show_buy_now: bool_prop(node, "show_buy_now", true),
-                buy_now_label,
-                sticky_mobile: bool_prop(node, "sticky_mobile", true),
-                vi,
-            },
+        Some(pv) => wrap_margin_if_needed(
+            &mar_cls,
+            mar_fb,
+            render_product_buy_box_with_opts(
+                &pv,
+                BuyBoxOptions {
+                    button_label,
+                    show_sku: bool_map_prop(&props, "show_sku", true),
+                    show_stock: bool_map_prop(&props, "show_stock", true),
+                    show_buy_now: bool_map_prop(&props, "show_buy_now", true),
+                    buy_now_label,
+                    sticky_mobile: bool_map_prop(&props, "sticky_mobile", true),
+                    extra_cls: &extra_cls,
+                    has_bg,
+                    pad_fb,
+                    vi,
+                },
+            ),
         ),
         None if is_preview => format!(
             "<div class=\"od-buy-box border border-dashed p-6 opacity-70\">{}</div>",

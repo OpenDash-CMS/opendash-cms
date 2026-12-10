@@ -132,32 +132,40 @@ pub(crate) fn eval_single_condition(
         root_specs,
         root_values,
     );
+    eval_rule_against_value(rule, target_spec, &cur_val)
+}
+
+pub(crate) fn eval_rule_against_value(
+    rule: &ConditionRule,
+    target_spec: Option<&FieldSpec>,
+    cur_val: &Value,
+) -> bool {
     match rule.op {
-        ConditionOp::Empty => is_json_value_empty(&cur_val),
-        ConditionOp::NotEmpty => !is_json_value_empty(&cur_val),
+        ConditionOp::Empty => is_json_value_empty(cur_val),
+        ConditionOp::NotEmpty => !is_json_value_empty(cur_val),
         ConditionOp::Eq => rule
             .value
             .as_ref()
-            .is_some_and(|expected| scalar_equal(&cur_val, expected)),
+            .is_some_and(|expected| scalar_equal(cur_val, expected)),
         ConditionOp::Neq => rule
             .value
             .as_ref()
-            .is_some_and(|expected| !scalar_equal(&cur_val, expected)),
+            .is_some_and(|expected| !scalar_equal(cur_val, expected)),
         ConditionOp::In => rule
             .value
             .as_ref()
             .and_then(Value::as_array)
-            .is_some_and(|list| match &cur_val {
+            .is_some_and(|list| match cur_val {
                 Value::Array(arr) => arr
                     .iter()
                     .any(|item| list.iter().any(|cand| scalar_equal(item, cand))),
-                _ => list.iter().any(|cand| scalar_equal(&cur_val, cand)),
+                _ => list.iter().any(|cand| scalar_equal(cur_val, cand)),
             }),
         ConditionOp::Contains => {
             let Some(needle) = rule.value.as_ref() else {
                 return false;
             };
-            match (&cur_val, needle) {
+            match (cur_val, needle) {
                 (Value::String(hay), Value::String(n)) => hay.contains(n.as_str()),
                 (Value::Array(items), _) => items.iter().any(|item| scalar_equal(item, needle)),
                 _ => false,

@@ -129,7 +129,8 @@ async fn storefront_routes_jsonld_vietqr_cache_discipline_and_studio_blocks() {
                 { "id": "mc-1", "block_id": "core/mini-cart", "props": { "heading": "Quick Bag", "checkout_label": "Pay Now" } },
                 { "id": "pg-1", "block_id": "core/product-grid", "props": { "title": "Featured Goods", "columns": "3", "limit": 6 } },
                 { "id": "gal-1", "block_id": "core/product-gallery", "props": { "product_id": eid, "show_thumbnails": true } },
-                { "id": "buy-1", "block_id": "core/product-buy-box", "props": { "product_id": eid, "button_label": "Buy Mug", "show_sku": true, "show_stock": true } }
+                { "id": "buy-1", "block_id": "core/product-buy-box", "props": { "product_id": eid, "button_label": "Buy Mug", "show_sku": true, "show_stock": true } },
+                { "id": "buy-spec", "block_id": "core/product-buy-box", "props": { "source_mode": "specific", "product_id": eid, "surface": "bordered", "button_label": "Specific Buy", "show_sku": false, "show_stock": false } }
             ]
         }]
     });
@@ -174,6 +175,7 @@ async fn storefront_routes_jsonld_vietqr_cache_discipline_and_studio_blocks() {
     assert!(anon_html.contains("Featured Goods"));
     assert!(anon_html.contains("Ceramic Mug"));
     assert!(anon_html.contains("Buy Mug"));
+    assert!(anon_html.contains("Specific Buy"));
     assert!(anon_html.contains("Quick Bag"));
     assert!(anon_html.contains("data-od-cart-badge"));
 
@@ -417,6 +419,7 @@ async fn storefront_ui_blocks_public_catalog_and_global_shell() {
                 { "id": "pl-grid", "block_id": "core/product-list", "props": { "layout": "grid", "columns": "3", "show_quick_add": true, "show_badges": true, "show_category": true } },
                 { "id": "pl-row", "block_id": "core/product-list", "props": { "layout": "row", "columns": "4" } },
                 { "id": "pl-sld", "block_id": "core/product-list", "props": { "layout": "slider", "columns": "3" } },
+                { "id": "pl-wave1", "block_id": "core/product-list", "props": { "layout": "slider", "on_sale_only": true, "autoplay_seconds": 5, "show_dots": true, "taxonomy_filter": { "show_taxonomy_filter": true, "filter_taxonomy": "product_cat" } } },
                 { "id": "pg-leg", "block_id": "core/product-grid", "props": { "title": "Legacy Alias Grid", "columns": "2", "limit": 4 } }
             ]
         }]
@@ -460,6 +463,7 @@ async fn storefront_ui_blocks_public_catalog_and_global_shell() {
             && ui_html.contains("data-od-product-slider")
     );
     assert!(ui_html.contains("-25%") && ui_html.contains("data-od-quick-add"));
+    assert!(ui_html.contains("data-autoplay=\"5\"") && ui_html.contains("od-archive-filters"));
     assert!(ui_html.contains("Legacy Alias Grid"));
 
     let on_prev = site

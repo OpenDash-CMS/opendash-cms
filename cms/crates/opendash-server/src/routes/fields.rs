@@ -127,6 +127,7 @@ pub async fn options_source_get(
                     scope: crate::l10n::L10nScope::Core,
                     domain: "opendash".to_owned(),
                     msgid: item.label.clone(),
+                    allow_core_fallback: false,
                 },
             )
             .collect()

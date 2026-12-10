@@ -6,9 +6,37 @@
   "icon": "search",
   "render": "native",
   "fields": [
-    { "type": "text", "key": "placeholder", "label": "Placeholder", "max_chars": 120, "default": "" },
-    { "type": "boolean", "key": "show_live_suggestions", "label": "Show Live Suggestions", "default": true },
-    { "type": "boolean", "key": "show_button", "label": "Show Submit Button", "default": true },
-    { "type": "text", "key": "button_label", "label": "Button Label", "max_chars": 64, "default": "" }
+    {
+      "type": "text",
+      "key": "placeholder",
+      "label": "Placeholder",
+      "max_chars": 120,
+      "default": ""
+    },
+    {
+      "type": "boolean",
+      "key": "show_live_suggestions",
+      "label": "Show Live Suggestions",
+      "default": true
+    },
+    {
+      "type": "boolean",
+      "key": "show_button",
+      "label": "Show Submit Button",
+      "default": true
+    },
+    {
+      "type": "text",
+      "key": "button_label",
+      "label": "Button Label",
+      "max_chars": 64,
+      "default": "",
+      "conditions": [[{"field": "show_button", "op": "eq", "value": true}]]
+    },
+    {
+      "use_field_set": "core/box_spacing",
+      "flatten": true,
+      "omit": ["padding"]
+    }
   ]
 }

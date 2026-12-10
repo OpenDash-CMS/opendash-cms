@@ -37,6 +37,11 @@
       "key": "show_subtotal",
       "label": "Show Subtotal",
       "default": false
+    },
+    {
+      "use_field_set": "core/box_spacing",
+      "flatten": true,
+      "omit": ["padding"]
     }
   ]
 }

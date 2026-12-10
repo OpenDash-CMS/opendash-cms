@@ -140,6 +140,7 @@ fn builder_list_uses_snapshot_canonical_href_not_legacy_slug() {
             out_of_range: false,
             hydrated_entries: None,
             entry_schema: None,
+            filter_bar: None,
         },
     );
     let rendered = render_builder_with_lists(&state, &doc, false, &lists).unwrap();

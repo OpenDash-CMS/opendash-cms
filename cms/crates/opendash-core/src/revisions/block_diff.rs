@@ -61,13 +61,19 @@ fn default_label_for_node(node: &BlockNode) -> String {
         "core/image" => "Image".to_owned(),
         "core/video" => "Video".to_owned(),
         "core/button" => "Button".to_owned(),
-        "core/list" => format!(
-            "List ({})",
-            node.props
-                .get("type_key")
-                .and_then(Value::as_str)
-                .unwrap_or("post")
-        ),
+        "core/list" => {
+            if node.props.get("query_mode").and_then(Value::as_str) == Some("manual") {
+                "List (manual)".to_owned()
+            } else {
+                format!(
+                    "List ({})",
+                    node.props
+                        .get("type_key")
+                        .and_then(Value::as_str)
+                        .unwrap_or("post")
+                )
+            }
+        }
         "core/contact-form" => "Contact Form".to_owned(),
         "core/search-form" => "Search Form".to_owned(),
         "core/search-results" => "Search Results".to_owned(),

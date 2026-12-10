@@ -1,3 +1,5 @@
+use std::collections::HashMap;
+
 use opendash_core::commerce::{CurrencyConfig, ProductKind, format_money};
 use serde::{Deserialize, Serialize};
 use sqlx::{QueryBuilder, Row, Sqlite, SqliteConnection, SqlitePool};
@@ -13,6 +15,10 @@ use super::storefront_enrich::{
     enrich_product_view_reviews_in_conn, first_media_from_gallery_or_values,
     load_product_terms_in_conn, map_product_summary_row, plain_excerpt_from_values,
     resolve_product_urls_in_conn,
+};
+pub use super::storefront_filters::ProductCatalogQuery;
+use super::storefront_filters::{
+    prepare_product_filters, product_order_clause, push_product_where,
 };
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -99,20 +105,6 @@ pub struct ProductSummaryView {
     pub variant_count: i64,
 }
 
-#[derive(Debug, Clone, Default, Deserialize)]
-pub struct ProductCatalogQuery {
-    pub locale: Option<String>,
-    pub category: Option<String>,
-    pub tag: Option<String>,
-    pub q: Option<String>,
-    pub min_price: Option<i64>,
-    pub max_price: Option<i64>,
-    pub in_stock: Option<bool>,
-    pub sort: Option<String>,
-    pub page: Option<i64>,
-    pub limit: Option<i64>,
-}
-
 #[derive(Debug, Clone, Serialize)]
 pub struct ProductCatalogPage {
     pub items: Vec<ProductSummaryView>,
@@ -144,106 +136,81 @@ pub async fn query_public_products_in_conn(
         crate::storage::settings::get_default_locale_code_in_conn(conn).await?
     };
 
-    let push_where = |qb: &mut QueryBuilder<Sqlite>| {
-        qb.push(
-            " WHERE e.content_type_key = 'product'
-                AND e.publication_status = 'published'
-                AND e.trashed_at IS NULL
-                AND e.locale = ",
-        )
-        .push_bind(locale.clone());
-        if let Some(cat) = q
-            .category
-            .as_deref()
-            .map(str::trim)
-            .filter(|s| !s.is_empty())
-        {
-            qb.push(
-                " AND EXISTS (
-                    WITH RECURSIVE cat_tree(id) AS (
-                        SELECT id FROM taxonomy_terms WHERE kind = 'product_cat' AND slug = ",
-            )
-            .push_bind(cat.to_owned())
-            .push(
-                " AND locale = ",
-            )
-            .push_bind(locale.clone())
-            .push(
-                "
-                        UNION ALL
-                        SELECT tt.id FROM taxonomy_terms tt JOIN cat_tree ct ON tt.parent_id = ct.id WHERE tt.kind = 'product_cat'
-                    )
-                    SELECT 1 FROM entry_terms ett WHERE ett.entry_id = e.id AND ett.term_id IN (SELECT id FROM cat_tree)
-                )",
-            );
+    let filters = prepare_product_filters(conn, q, &locale).await?;
+    if filters.short_circuit_empty {
+        return Ok(ProductCatalogPage {
+            items: Vec::new(),
+            total: 0,
+            page,
+            limit,
+            total_pages: 1,
+        });
+    }
+
+    let extra_offset = q.offset.unwrap_or(0).clamp(0, 200);
+    let pinned_manual = filters.manual_mode
+        && q.sort.is_none()
+        && filters.include_ids.as_ref().is_some_and(|v| !v.is_empty());
+
+    let (total, rows) = if pinned_manual {
+        let mut list_qb = QueryBuilder::<Sqlite>::new(
+            "SELECT e.id, e.locale, e.title, e.slug, e.values_json,
+                    pm.product_kind, pm.price_min_minor, pm.price_max_minor, pm.compare_at_min_minor,
+                    pm.in_stock, pm.total_stock, pm.sales_count, pm.gallery_json,
+                    (SELECT v.id FROM commerce_variants v WHERE v.entry_id = e.id ORDER BY v.is_default DESC, v.position ASC, v.id ASC LIMIT 1) AS default_variant_id,
+                    (SELECT v.image_media_id FROM commerce_variants v WHERE v.entry_id = e.id AND v.image_media_id IS NOT NULL ORDER BY v.is_default DESC, v.position ASC LIMIT 1) AS variant_thumb,
+                    (SELECT COUNT(*) FROM commerce_variants v WHERE v.entry_id = e.id) AS variant_count
+               FROM content_entries e
+               JOIN commerce_product_meta pm ON pm.entry_id = e.id",
+        );
+        push_product_where(&mut list_qb, &filters);
+        let mut all_rows = list_qb.build().fetch_all(&mut *conn).await?;
+        let total = all_rows.len() as i64;
+        if let Some(pinned) = filters.include_ids.as_deref() {
+            let rank: HashMap<i64, usize> =
+                pinned.iter().enumerate().map(|(i, &id)| (id, i)).collect();
+            all_rows.sort_by_key(|r| {
+                let id = r.try_get::<i64, _>("id").unwrap_or(0);
+                rank.get(&id).copied().unwrap_or(usize::MAX)
+            });
         }
-        if q.in_stock == Some(true) {
-            qb.push(" AND pm.in_stock = 1");
-        } else if q.in_stock == Some(false) {
-            qb.push(" AND pm.in_stock = 0");
-        }
-        if let Some(tag) = q.tag.as_deref().map(str::trim).filter(|s| !s.is_empty()) {
-            qb.push(
-                " AND EXISTS (
-                    SELECT 1 FROM entry_terms ett
-                    JOIN taxonomy_terms tt ON tt.id = ett.term_id
-                   WHERE ett.entry_id = e.id AND tt.kind = 'product_tag' AND tt.slug = ",
-            )
-            .push_bind(tag.to_owned())
-            .push(")");
-        }
-        if let Some(min_p) = q.min_price.filter(|&v| v >= 0) {
-            qb.push(" AND pm.price_max_minor >= ").push_bind(min_p);
-        }
-        if let Some(max_p) = q.max_price.filter(|&v| v >= 0) {
-            qb.push(" AND pm.price_min_minor <= ").push_bind(max_p);
-        }
-        if let Some(search) = q.q.as_deref().map(str::trim).filter(|s| !s.is_empty()) {
-            let escaped = search
-                .replace('\\', "\\\\")
-                .replace('%', "\\%")
-                .replace('_', "\\_");
-            let pat = format!("%{escaped}%");
-            qb.push(" AND (e.title LIKE ")
-                .push_bind(pat.clone())
-                .push(" ESCAPE '\\' OR e.slug LIKE ")
-                .push_bind(pat)
-                .push(" ESCAPE '\\')");
-        }
+        let start = ((page - 1) * limit + extra_offset).max(0) as usize;
+        let sliced: Vec<_> = all_rows
+            .into_iter()
+            .skip(start)
+            .take(limit as usize)
+            .collect();
+        (total, sliced)
+    } else {
+        let mut count_qb = QueryBuilder::<Sqlite>::new(
+            "SELECT COUNT(*) FROM content_entries e JOIN commerce_product_meta pm ON pm.entry_id = e.id",
+        );
+        push_product_where(&mut count_qb, &filters);
+        let total: i64 = count_qb.build_query_scalar().fetch_one(&mut *conn).await?;
+
+        let order_clause = product_order_clause(q.sort.as_deref());
+        let mut list_qb = QueryBuilder::<Sqlite>::new(
+            "SELECT e.id, e.locale, e.title, e.slug, e.values_json,
+                    pm.product_kind, pm.price_min_minor, pm.price_max_minor, pm.compare_at_min_minor,
+                    pm.in_stock, pm.total_stock, pm.sales_count, pm.gallery_json,
+                    (SELECT v.id FROM commerce_variants v WHERE v.entry_id = e.id ORDER BY v.is_default DESC, v.position ASC, v.id ASC LIMIT 1) AS default_variant_id,
+                    (SELECT v.image_media_id FROM commerce_variants v WHERE v.entry_id = e.id AND v.image_media_id IS NOT NULL ORDER BY v.is_default DESC, v.position ASC LIMIT 1) AS variant_thumb,
+                    (SELECT COUNT(*) FROM commerce_variants v WHERE v.entry_id = e.id) AS variant_count
+               FROM content_entries e
+               JOIN commerce_product_meta pm ON pm.entry_id = e.id",
+        );
+        push_product_where(&mut list_qb, &filters);
+        list_qb
+            .push(order_clause)
+            .push(" LIMIT ")
+            .push_bind(limit)
+            .push(" OFFSET ")
+            .push_bind((page - 1) * limit + extra_offset);
+
+        let rows = list_qb.build().fetch_all(&mut *conn).await?;
+        (total, rows)
     };
 
-    let mut count_qb = QueryBuilder::<Sqlite>::new(
-        "SELECT COUNT(*) FROM content_entries e JOIN commerce_product_meta pm ON pm.entry_id = e.id",
-    );
-    push_where(&mut count_qb);
-    let total: i64 = count_qb.build_query_scalar().fetch_one(&mut *conn).await?;
-
-    let order_clause = match q.sort.as_deref() {
-        Some("price_asc") => " ORDER BY pm.price_min_minor ASC, e.id DESC",
-        Some("price_desc") => " ORDER BY pm.price_min_minor DESC, e.id DESC",
-        Some("best_selling") => " ORDER BY pm.sales_count DESC, e.id DESC",
-        _ => " ORDER BY COALESCE(e.published_at, e.created_at) DESC, e.id DESC",
-    };
-
-    let mut list_qb = QueryBuilder::<Sqlite>::new(
-        "SELECT e.id, e.locale, e.title, e.slug, e.values_json,
-                pm.product_kind, pm.price_min_minor, pm.price_max_minor, pm.compare_at_min_minor,
-                pm.in_stock, pm.total_stock, pm.sales_count, pm.gallery_json,
-                (SELECT v.id FROM commerce_variants v WHERE v.entry_id = e.id ORDER BY v.is_default DESC, v.position ASC, v.id ASC LIMIT 1) AS default_variant_id,
-                (SELECT v.image_media_id FROM commerce_variants v WHERE v.entry_id = e.id AND v.image_media_id IS NOT NULL ORDER BY v.is_default DESC, v.position ASC LIMIT 1) AS variant_thumb,
-                (SELECT COUNT(*) FROM commerce_variants v WHERE v.entry_id = e.id) AS variant_count
-           FROM content_entries e
-           JOIN commerce_product_meta pm ON pm.entry_id = e.id",
-    );
-    push_where(&mut list_qb);
-    list_qb
-        .push(order_clause)
-        .push(" LIMIT ")
-        .push_bind(limit)
-        .push(" OFFSET ")
-        .push_bind((page - 1) * limit);
-
-    let rows = list_qb.build().fetch_all(&mut *conn).await?;
     let ids: Vec<i64> = rows
         .iter()
         .filter_map(|r| r.try_get::<i64, _>("id").ok())

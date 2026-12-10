@@ -191,11 +191,21 @@ pub(crate) fn classify_block_sensitive_expr(
         if let Some((node, tail)) = resolve_field_node_and_tail(root, &attrs, scopes, policy) {
             return classify_node_and_tail(node, tail);
         }
+        if let Some(kind) = scopes.lookup(root)
+            && let Some(sensitive) =
+                super::block_query_helpers::classify_trusted_query_root(kind, &attrs, policy)
+        {
+            return sensitive;
+        }
         if scopes.lookup(root).is_some() {
             return Some(BlockSensitiveKind::ObjectOrNonScalar);
         }
     } else if let Some((node, tail)) = resolve_expr_field_node(expr, scopes, policy) {
         return classify_node_and_tail(&node, &tail);
+    } else if let Expr::Call(call) = expr
+        && super::block_query_helpers::query_call_result_kind(call).is_some()
+    {
+        return Some(BlockSensitiveKind::ObjectOrNonScalar);
     }
     None
 }
@@ -238,6 +248,12 @@ pub(crate) fn block_expr_touches_sensitive(
         }
         if let Some((node, tail)) = resolve_field_node_and_tail(root, &attrs, scopes, policy) {
             return classify_node_and_tail(node, tail).is_some();
+        }
+        if let Some(kind) = scopes.lookup(root)
+            && let Some(sensitive) =
+                super::block_query_helpers::classify_trusted_query_root(kind, &attrs, policy)
+        {
+            return sensitive.is_some();
         }
         if scopes.lookup(root).is_some() {
             return true;

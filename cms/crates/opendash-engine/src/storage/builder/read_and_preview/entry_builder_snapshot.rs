@@ -144,10 +144,15 @@ pub(in crate::storage) async fn entry_builder_snapshot(
         .as_deref()
         .is_some_and(opendash_core::builder_blocks::contains_blocks);
     let (document, diagnostics, had_freeform_wrap, had_recovery) = if type_key == "pattern" {
-        let doc = raw_doc
+        let mut doc = raw_doc
             .map(|raw| BuilderDocument::from_json(raw.as_bytes()))
             .transpose()
             .map_err(|_| ApiError::internal("Stored entry Builder document is not readable."))?;
+        if let Some(ref mut d) = doc {
+            let catalog =
+                crate::storage::page::load_unified_block_catalog_in_conn(&mut **tx).await?;
+            opendash_core::block_schema::normalize_document_with_catalog(d, &catalog);
+        }
         (doc, Vec::new(), false, false)
     } else {
         match raw_body.as_deref() {
@@ -375,7 +380,8 @@ pub async fn preview_entry_builder_with_cache(
             &state.options,
             &state.site_options,
             html_policy,
-        );
+        )
+        .with_current_entry_id((type_key != "pattern").then_some(id));
     let scope = if type_key == "pattern" {
         RenderAnnotationScope::None
     } else {

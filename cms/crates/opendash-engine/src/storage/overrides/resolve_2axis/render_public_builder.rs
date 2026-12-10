@@ -35,11 +35,13 @@ pub(in crate::storage) async fn render_public_builder(
     }
     let (lists, forms) = {
         let mut tx = db.begin().await?;
-        let lists = builder::resolve_lists_in_tx_for_locale_with_budget(
+        let lists = builder::resolve_lists_in_tx_for_locale_with_context(
             &mut tx,
             document,
             ctx.list_pages,
             Some(ctx.render_locale),
+            false,
+            ctx.template_data.and_then(|td| td.entry.map(|e| e.id)),
             &mut budget.render_budget,
         )
         .await?;
@@ -322,6 +324,7 @@ pub async fn resolve_and_render_header_footer_with_template_data_for_locale(
                 &state.site_options,
                 policy.unwrap_or_default(),
             )
+            .with_current_entry_id(template_data.and_then(|td| td.entry.map(|e| e.id)))
         };
     tx.commit().await?;
     let context = PublicBuilderContext {

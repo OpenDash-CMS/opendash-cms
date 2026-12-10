@@ -77,11 +77,13 @@ pub(super) async fn render_public_entry_builder_body(
         state.current_entry_id = Some(entry.id);
         builder::hydrate_render_context_for_documents_in_conn(&mut tx, &mut state, &[&doc], false)
             .await?;
-        let lists = builder::resolve_lists_in_tx_for_locale_with_budget(
+        let lists = builder::resolve_lists_in_tx_for_locale_with_context(
             &mut tx,
             &doc,
             list_pages,
             Some(entry_locale),
+            false,
+            Some(entry.id),
             render_budget,
         )
         .await?;
@@ -104,6 +106,7 @@ pub(super) async fn render_public_entry_builder_body(
             &state.site_options,
             html_policy.unwrap_or_default(),
         )
+        .with_current_entry_id(Some(entry.id))
         .with_customer(current_customer.cloned());
         if let Some(used) = cart_used {
             bridge = bridge.with_commerce_cart(cart_token_hash.map(str::to_owned), used);

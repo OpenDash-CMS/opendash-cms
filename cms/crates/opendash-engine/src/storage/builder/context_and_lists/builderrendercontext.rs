@@ -70,15 +70,12 @@ pub enum ResolvedList {
         out_of_range: bool,
         hydrated_entries: Option<Vec<crate::content_render::EntryView>>,
         entry_schema: Option<opendash_core::content::EffectiveContentSchema>,
+        filter_bar: Option<crate::content_render::ArchiveTaxonomyFilterBar>,
     },
     MissingConfig,
 }
 
 pub type ListResults = BTreeMap<String, ResolvedList>;
-
-fn bool_prop(props: &BTreeMap<String, Value>, key: &str, default: bool) -> bool {
-    props.get(key).and_then(Value::as_bool).unwrap_or(default)
-}
 
 /// Use the same SQLite snapshot as the saved document.
 pub async fn resolve_contact_forms_in_tx(
@@ -111,7 +108,8 @@ pub async fn resolve_lists_in_tx_for_locale(
     pages: &BTreeMap<String, i64>,
     render_locale: Option<&str>,
 ) -> ApiResult<ListResults> {
-    resolve_lists_in_tx_for_locale_inner(tx, document, pages, render_locale, false, None).await
+    resolve_lists_in_tx_for_locale_inner(tx, document, pages, render_locale, false, None, None)
+        .await
 }
 
 pub async fn resolve_lists_in_tx_for_locale_with_budget_and_preview(
@@ -128,6 +126,7 @@ pub async fn resolve_lists_in_tx_for_locale_with_budget_and_preview(
         pages,
         render_locale,
         is_preview,
+        None,
         Some(budget),
     )
     .await
@@ -141,205 +140,37 @@ pub async fn resolve_lists_in_tx_for_locale_with_budget(
     render_locale: Option<&str>,
     budget: &mut crate::template_sec::RenderBudget,
 ) -> ApiResult<ListResults> {
-    resolve_lists_in_tx_for_locale_inner(tx, document, pages, render_locale, false, Some(budget))
-        .await
+    resolve_lists_in_tx_for_locale_inner(
+        tx,
+        document,
+        pages,
+        render_locale,
+        false,
+        None,
+        Some(budget),
+    )
+    .await
 }
 
-fn collect_list_nodes_rec<'a>(
-    nodes: &'a [opendash_core::builder::BlockNode],
-    out: &mut Vec<&'a opendash_core::builder::BlockNode>,
-) {
-    for node in nodes {
-        if node.block_id == "core/list" {
-            out.push(node);
-        }
-        collect_list_nodes_rec(&node.children, out);
-    }
-}
-
-async fn resolve_lists_in_tx_for_locale_inner(
+pub async fn resolve_lists_in_tx_for_locale_with_context(
     tx: &mut Transaction<'_, Sqlite>,
     document: &BuilderDocument,
     pages: &BTreeMap<String, i64>,
     render_locale: Option<&str>,
     is_preview: bool,
-    mut budget: Option<&mut crate::template_sec::RenderBudget>,
+    current_entry_id: Option<i64>,
+    budget: &mut crate::template_sec::RenderBudget,
 ) -> ApiResult<ListResults> {
-    let active_locale = match render_locale {
-        Some(raw) => {
-            crate::storage::settings::resolve_requested_locale_in_conn(&mut **tx, Some(raw)).await?
-        }
-        None => crate::storage::settings::get_default_locale_code_in_conn(&mut **tx).await?,
-    };
-    let mut list_nodes = Vec::new();
-    collect_list_nodes_rec(&document.blocks, &mut list_nodes);
-    let mut results = ListResults::new();
-    for node in list_nodes {
-        if let Some(b) = budget.as_deref_mut() {
-            b.charge_builder_list().map_err(ApiError::bad_request)?;
-        }
-        // Defensive cap even for corrupt historical stored data.
-        if results.len() >= 8 {
-            return Err(ApiError::bad_request("Builder vượt giới hạn 8 list."));
-        }
-        let type_key = node
-            .props
-            .get("type_key")
-            .and_then(Value::as_str)
-            .unwrap_or("post");
-        let taxonomy_key = node
-            .props
-            .get("taxonomy_key")
-            .and_then(Value::as_str)
-            .map(str::trim)
-            .filter(|s| !s.is_empty())
-            .map(str::to_owned);
-        let term_id = parse_positive_i64_prop(node.props.get("term_id"));
-        let include_descendants = bool_prop(&node.props, "include_descendants", false);
-        let sort = match node.props.get("sort").and_then(Value::as_str) {
-            Some("id_asc") => PublishedListSort::IdAsc,
-            Some("published_at_desc") => PublishedListSort::PublishedAtDesc,
-            Some("menu_order_asc") => PublishedListSort::MenuOrderAsc,
-            Some("title_asc") => PublishedListSort::TitleAsc,
-            _ => PublishedListSort::IdDesc,
-        };
-        let page_size = node
-            .props
-            .get("page_size")
-            .and_then(Value::as_i64)
-            .unwrap_or(6)
-            .clamp(1, 24);
-        let extra_offset = node
-            .props
-            .get("offset")
-            .and_then(Value::as_i64)
-            .unwrap_or(0)
-            .clamp(0, 200);
-        let hydration_opts = super::ListHydrationOptions {
-            show_image: bool_prop(&node.props, "show_image", true),
-            show_date: bool_prop(&node.props, "show_date", true),
-            show_excerpt: bool_prop(&node.props, "show_excerpt", true),
-            show_taxonomy: bool_prop(&node.props, "show_taxonomy", true),
-        };
-        let has_loop_item = node
-            .children
-            .iter()
-            .any(|child| child.block_id == "core/loop-item");
-        if node.props.get("query_mode").and_then(Value::as_str) == Some("manual") {
-            let rendered = super::manual_list::resolve_manual_list_in_tx(
-                tx,
-                node,
-                &active_locale,
-                is_preview,
-                hydration_opts,
-                has_loop_item,
-            )
-            .await?;
-            results.insert(node.id.clone(), rendered);
-            continue;
-        }
-        let show_pagination = bool_prop(&node.props, "show_pagination", true);
-        let page = if show_pagination {
-            pages
-                .get(&node.id)
-                .copied()
-                .filter(|p| (1..=100).contains(p))
-                .unwrap_or(1)
-        } else {
-            1
-        };
-        let raw_filters = EntryFilters {
-            category_id: None,
-            tag_id: None,
-            taxonomy_key,
-            term_id,
-            include_descendants,
-            locale: Some(active_locale.clone()),
-        };
-        let filters = match super::resolve_list_filters_for_locale_in_tx(
-            tx,
-            type_key,
-            raw_filters,
-            &active_locale,
-        )
-        .await?
-        {
-            super::LocalizedListFilterOutcome::Ready(resolved) => resolved,
-            super::LocalizedListFilterOutcome::MissingConfig => {
-                results.insert(node.id.clone(), ResolvedList::MissingConfig);
-                continue;
-            }
-            super::LocalizedListFilterOutcome::EmptyDueToMissingTranslation => {
-                results.insert(
-                    node.id.clone(),
-                    ResolvedList::Page {
-                        page,
-                        out_of_range: page > 1,
-                        items: Vec::new(),
-                        has_next: false,
-                        hydrated_entries: has_loop_item.then(Vec::new),
-                        entry_schema: None,
-                    },
-                );
-                continue;
-            }
-        };
-        let result = entries::list_published_page_with_offset_in_tx(
-            tx,
-            type_key,
-            page,
-            page_size,
-            extra_offset,
-            sort,
-            filters,
-        )
-        .await?;
-        let rendered = match result {
-            PublishedListResult::Page(result) => {
-                let items = super::hydrate_list_items_in_tx(
-                    tx,
-                    type_key,
-                    &result.entries,
-                    hydration_opts,
-                    is_preview,
-                )
-                .await?;
-                let (hydrated_entries, entry_schema) = if has_loop_item {
-                    let projection =
-                        opendash_core::builder::inspect_loop_projection_nodes(&node.children);
-                    let hydrated =
-                        crate::storage::public_content::hydrate_entry_views_projected_in_conn(
-                            &mut **tx,
-                            result.entries,
-                            Some(&active_locale),
-                            is_preview,
-                            opendash_core::content::FieldRole::Editor,
-                            None,
-                            &projection,
-                        )
-                        .await?;
-                    let schema = crate::storage::content::load_effective_content_schema_in_tx(
-                        &mut **tx, type_key,
-                    )
-                    .await?;
-                    (Some(hydrated), schema)
-                } else {
-                    (None, None)
-                };
-                ResolvedList::Page {
-                    page,
-                    out_of_range: page > 1 && items.is_empty(),
-                    items,
-                    has_next: result.has_next,
-                    hydrated_entries,
-                    entry_schema,
-                }
-            }
-            PublishedListResult::MissingConfig(_) => ResolvedList::MissingConfig,
-        };
-        results.insert(node.id.clone(), rendered);
-    }
-    Ok(results)
+    resolve_lists_in_tx_for_locale_inner(
+        tx,
+        document,
+        pages,
+        render_locale,
+        is_preview,
+        current_entry_id,
+        Some(budget),
+    )
+    .await
 }
 
 pub(crate) async fn read_render_context_for_locale_tx(

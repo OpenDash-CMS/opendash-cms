@@ -14,12 +14,13 @@ pub(in crate::storage) async fn render_entry_builder_preview(
     state.current_entry_id = Some(current.opened.entry_id);
     hydrate_render_context_for_documents_in_conn(&mut **tx, state, &[document], shared_preview)
         .await?;
-    let lists = resolve_lists_in_tx_for_locale_with_budget_and_preview(
+    let lists = resolve_lists_in_tx_for_locale_with_context(
         tx,
         document,
         &BTreeMap::new(),
         Some(current.locale.as_str()),
         shared_preview,
+        Some(current.opened.entry_id),
         &mut budget,
     )
     .await?;
@@ -280,12 +281,13 @@ pub(in crate::storage) async fn render_entry_builder_preview_with_theme_and_budg
     let (lists, forms) = {
         let mut tx = db.begin().await?;
         hydrate_render_context_for_documents_in_conn(&mut *tx, state, &[document], true).await?;
-        let lists = resolve_lists_in_tx_for_locale_with_budget_and_preview(
+        let lists = resolve_lists_in_tx_for_locale_with_context(
             &mut tx,
             document,
             &BTreeMap::new(),
             Some(current.locale.as_str()),
             true,
+            Some(current.opened.entry_id),
             budget,
         )
         .await?;

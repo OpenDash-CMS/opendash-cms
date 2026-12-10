@@ -40834,3 +40834,420 @@ msgstr "Hiện gợi ý trực tiếp"
 
 msgid "Show Submit Button"
 msgstr "Hiện nút tìm kiếm"
+
+msgid "\"All\" Button Label"
+msgstr "Nhãn nút \"Tất cả\""
+
+msgid "\"All\" Destination URL"
+msgstr "URL đích cho nút \"Tất cả\""
+
+msgid "0 ms"
+msgstr "0 ms"
+
+msgid "100 ms"
+msgstr "100 ms"
+
+msgid "16:9 Wide"
+msgstr "16:9 Rộng"
+
+msgid "200 ms"
+msgstr "200 ms"
+
+msgid "300 ms"
+msgstr "300 ms"
+
+msgid "3:2 Photo"
+msgstr "3:2 Ảnh chuẩn"
+
+msgid "3:4 Portrait"
+msgstr "3:4 Dọc"
+
+msgid "4:5 Editorial"
+msgstr "4:5 Tạp chí"
+
+msgid "Align Items"
+msgstr "Căn chỉnh phần tử"
+
+msgid "Animation"
+msgstr "Hiệu ứng xuất hiện"
+
+msgid "Autoplay Interval (s)"
+msgstr "Chu kỳ tự chạy (giây)"
+
+msgid "Background Video"
+msgstr "Video nền"
+
+msgid "Button Size"
+msgstr "Kích thước nút"
+
+msgid "Call to Action"
+msgstr "Nút kêu gọi hành động"
+
+msgid "Card Surface"
+msgstr "Nền & viền thẻ"
+
+msgid "Carousel Controls"
+msgstr "Điều khiển trình trượt"
+
+msgid "Current Product Context"
+msgstr "Sản phẩm hiện tại"
+
+msgid "Delay (ms)"
+msgstr "Độ trễ (ms)"
+
+msgid "Display"
+msgstr "Hiển thị"
+
+msgid "Dynamic"
+msgstr "Truy vấn động"
+
+msgid "Empty State"
+msgstr "Trạng thái trống"
+
+msgid "Empty State Message"
+msgstr "Thông báo khi trống"
+
+msgid "Entry Card Display"
+msgstr "Hiển thị thẻ bài viết"
+
+msgid "Entry Query"
+msgstr "Truy vấn bài viết"
+
+msgid "Excerpt Max Lines"
+msgstr "Số dòng tóm tắt tối đa"
+
+msgid "Exclude Current Entry"
+msgstr "Loại trừ bài hiện tại"
+
+msgid "Exclude Entries"
+msgstr "Loại trừ bài viết"
+
+msgid "Exclude Products"
+msgstr "Loại trừ sản phẩm"
+
+msgid "Eyebrow"
+msgstr "Nhãn phụ trên"
+
+msgid "Filter Bar Taxonomy"
+msgstr "Phân loại thanh lọc"
+
+msgid "Filter Terms"
+msgstr "Lọc theo thẻ/danh mục"
+
+msgid "Flex Alignment"
+msgstr "Căn chỉnh Flex"
+
+msgid "Glass"
+msgstr "Kính mờ"
+
+msgid "Glow"
+msgstr "Phát sáng viền"
+
+msgid "Gradient"
+msgstr "Chuyển sắc nền"
+
+msgid "Grid Layout"
+msgstr "Bố cục lưới"
+
+msgid "Hide Block When Empty"
+msgstr "Ẩn khối khi không có dữ liệu"
+
+msgid "Hide Empty Filter Terms"
+msgstr "Ẩn mục lọc trống"
+
+msgid "Highest Rated"
+msgstr "Đánh giá cao nhất"
+
+msgid "Image Focal Point X"
+msgstr "Điểm lấy nét X"
+
+msgid "Image Focal Point Y"
+msgstr "Điểm lấy nét Y"
+
+msgid "In Stock Only"
+msgstr "Chỉ hàng còn kho"
+
+msgid "Include Child Terms"
+msgstr "Bao gồm mục con"
+
+msgid "Infinite Loop"
+msgstr "Lặp vô hạn"
+
+msgid "Items Limit"
+msgstr "Giới hạn số lượng"
+
+msgid "Lift"
+msgstr "Nâng nhẹ khi di chuột"
+
+msgid "Max Lines (Clamp)"
+msgstr "Giới hạn dòng hiển thị"
+
+msgid "Media Frame"
+msgstr "Khung hình ảnh"
+
+msgid "Newest Created"
+msgstr "Mới tạo nhất"
+
+msgid "Newest Published"
+msgstr "Xuất bản mới nhất"
+
+msgid "Next Label"
+msgstr "Nhãn trang sau"
+
+msgid "Offset"
+msgstr "Bỏ qua đầu danh sách"
+
+msgid "Oldest First"
+msgstr "Cũ nhất trước"
+
+msgid "On Sale Only"
+msgstr "Chỉ hàng đang giảm giá"
+
+msgid "Original"
+msgstr "Tỉ lệ gốc"
+
+msgid "Outlined"
+msgstr "Có viền"
+
+msgid "Overlay Color"
+msgstr "Màu lớp phủ"
+
+msgid "Pagination"
+msgstr "Phân trang"
+
+msgid "Previous Label"
+msgstr "Nhãn trang trước"
+
+msgid "Product Card"
+msgstr "Thẻ sản phẩm"
+
+msgid "Product Card Display"
+msgstr "Hiển thị thẻ sản phẩm"
+
+msgid "Product Query"
+msgstr "Truy vấn sản phẩm"
+
+msgid "Product Source"
+msgstr "Nguồn sản phẩm"
+
+msgid "Product Tags"
+msgstr "Thẻ sản phẩm"
+
+msgid "Random"
+msgstr "Ngẫu nhiên"
+
+msgid "Reveal Animation"
+msgstr "Hiệu ứng lộ diện"
+
+msgid "Section Header"
+msgstr "Tiêu đề khu vực"
+
+msgid "Selected Categories"
+msgstr "Danh mục đã chọn"
+
+msgid "Selected Entries"
+msgstr "Bài viết đã chọn"
+
+msgid "Selected Products"
+msgstr "Sản phẩm đã chọn"
+
+msgid "Selected Terms"
+msgstr "Mục đã chọn"
+
+msgid "Show Add to Cart Button"
+msgstr "Hiện nút thêm vào giỏ"
+
+msgid "Show Author"
+msgstr "Hiện tác giả"
+
+msgid "Show Category"
+msgstr "Hiện danh mục"
+
+msgid "Show Navigation Arrows"
+msgstr "Hiện mũi tên điều hướng"
+
+msgid "Show Rating Stars"
+msgstr "Hiện sao đánh giá"
+
+msgid "Show Reading Time"
+msgstr "Hiện thời gian đọc"
+
+msgid "Show Sale & Stock Badges"
+msgstr "Hiện nhãn giảm giá & tồn kho"
+
+msgid "Show Terms"
+msgstr "Hiện danh mục/thẻ"
+
+msgid "Soft Brand"
+msgstr "Màu thương hiệu dịu"
+
+msgid "Sort By"
+msgstr "Sắp xếp theo"
+
+msgid "Spacing"
+msgstr "Khoảng cách"
+
+msgid "Specific Product"
+msgstr "Sản phẩm chỉ định"
+
+msgid "Target Product"
+msgstr "Sản phẩm đích"
+
+msgid "Taxonomy Filter Bar"
+msgstr "Thanh lọc phân loại"
+
+msgid "Term Query"
+msgstr "Truy vấn danh mục/thẻ"
+
+msgid "Text Color Scheme"
+msgstr "Bảng màu chữ"
+
+msgid "Text Size"
+msgstr "Cỡ chữ"
+
+msgid "Title Z–A"
+msgstr "Tiêu đề Z–A"
+
+msgid "Top-Level Terms Only"
+msgstr "Chỉ lấy cấp cao nhất"
+
+msgid "Typography"
+msgstr "Kiểu chữ"
+
+msgid "Wrap Items"
+msgstr "Xuống dòng tự động"
+
+msgid "Zoom In"
+msgstr "Phóng to"
+
+msgid "Field keys starting with 'od_fs_' are reserved for expanded field sets."
+msgstr "Khóa trường bắt đầu bằng 'od_fs_' được dành riêng cho nhóm trường mở rộng."
+
+msgid "use_field_set must have the form '<owner>/<set_key>'."
+msgstr "use_field_set phải có dạng '<owner>/<set_key>'."
+
+msgid "Invalid owner or set key in use_field_set."
+msgstr "Owner hoặc set_key trong use_field_set không hợp lệ."
+
+msgid "Cross-package use_field_set references are forbidden."
+msgstr "Không được tham chiếu chéo use_field_set sang gói khác."
+
+msgid "Merged conditions must contain at least 1 OR group."
+msgstr "Điều kiện sau khi gộp phải có ít nhất 1 nhóm OR."
+
+msgid "Merged conditions exceed 8 rules per AND group."
+msgstr "Điều kiện sau khi gộp vượt quá 8 quy tắc trong một nhóm AND."
+
+msgid "Merged conditions exceed the limit of 8 OR groups."
+msgstr "Điều kiện sau khi gộp vượt quá giới hạn 8 nhóm OR."
+
+msgid "Omitting a condition field leaves a dependent field permanently unreachable."
+msgstr "Việc bỏ trường điều kiện làm trường phụ thuộc không bao giờ hiển thị được."
+
+msgid "Scoped field set nesting exceeds repeater group depth."
+msgstr "Nhóm trường lồng vượt quá độ sâu cho phép của repeater."
+
+msgid "Scoped field set exceeds maximum group depth of 2."
+msgstr "Nhóm trường lồng vượt quá độ sâu group tối đa là 2."
+
+msgid "A field set containing responsive or css_var fields requires flatten: true."
+msgstr "Nhóm trường có chứa trường responsive hoặc css_var bắt buộc đặt flatten: true."
+
+msgid "Nested repeaters inside field sets are forbidden."
+msgstr "Không cho phép repeater lồng nhau bên trong nhóm trường."
+
+msgid "pick and omit on use_field_set are mutually exclusive."
+msgstr "Không thể dùng đồng thời pick và omit trên use_field_set."
+
+msgid "pick on use_field_set must not be empty."
+msgstr "pick trên use_field_set không được rỗng."
+
+msgid "pick references a key that is not a data field in the target set."
+msgstr "pick tham chiếu khóa không phải trường dữ liệu trong nhóm trường."
+
+msgid "omit on use_field_set must not be empty."
+msgstr "omit trên use_field_set không được rỗng."
+
+msgid "omit references a key that is not a data field in the target set."
+msgstr "omit tham chiếu khóa không phải trường dữ liệu trong nhóm trường."
+
+msgid "defaults key must name a retained data field in the target field set."
+msgstr "Khóa defaults phải trỏ tới một trường dữ liệu được giữ lại trong nhóm trường."
+
+msgid "field_conditions key must name a retained data field in the target field set."
+msgstr "Khóa field_conditions phải trỏ tới một trường dữ liệu được giữ lại trong nhóm trường."
+
+msgid "pick/omit filters must leave at least 1 data field."
+msgstr "Bộ lọc pick/omit phải giữ lại ít nhất 1 trường dữ liệu."
+
+msgid "Cannot omit a taxonomy selector while retaining a term_ref using taxonomy_from_field."
+msgstr "Không thể bỏ bộ chọn taxonomy khi vẫn giữ term_ref dùng taxonomy_from_field."
+
+msgid "Cyclic dependency detected in theme.json block_field_sets."
+msgstr "Phát hiện vòng lặp phụ thuộc trong theme.json block_field_sets."
+
+msgid "block_field_sets nesting exceeds maximum depth of 4."
+msgstr "Lồng nhau trong block_field_sets vượt quá độ sâu tối đa 4 cấp."
+
+msgid "Theme block_field_sets may only reference core/* or the current theme."
+msgstr "Theme block_field_sets chỉ được tham chiếu core/* hoặc chính theme hiện tại."
+
+msgid "Referenced theme field set does not exist in block_field_sets."
+msgstr "Nhóm trường theme được tham chiếu không tồn tại trong block_field_sets."
+
+msgid "Expanded block_field_sets entry exceeds 48 top-level specs."
+msgstr "Mục block_field_sets sau khi bung vượt quá 48 trường cấp cao nhất."
+
+msgid "Each block_field_sets entry must produce at least 1 data field."
+msgstr "Mỗi mục block_field_sets phải tạo ra ít nhất 1 trường dữ liệu."
+
+msgid "Theme ID 'core' must not override core block field sets."
+msgstr "Theme ID 'core' không được ghi đè nhóm trường lõi."
+
+msgid "A theme may declare at most 64 block_field_sets."
+msgstr "Mỗi theme chỉ được khai báo tối đa 64 block_field_sets."
+
+msgid "Each key in theme.json block_field_sets must be valid snake_case."
+msgstr "Mỗi khóa trong theme.json block_field_sets phải ở dạng snake_case hợp lệ."
+
+msgid "block_field_sets keys must not start with 'od_fs_'."
+msgstr "Khóa block_field_sets không được bắt đầu bằng 'od_fs_'."
+
+msgid "block_field_sets title must be nonempty, <= 80 characters, and contain no control characters."
+msgstr "Tiêu đề block_field_sets không được rỗng, tối đa 80 ký tự và không chứa ký tự điều khiển."
+
+msgid "block_field_sets description must be <= 240 characters."
+msgstr "Mô tả block_field_sets tối đa 240 ký tự."
+
+msgid "Each block_field_sets entry must define at least 1 field or directive."
+msgstr "Mỗi mục block_field_sets phải định nghĩa ít nhất 1 trường hoặc directive."
+
+msgid "Scoped use_field_set requires a 'key'."
+msgstr "use_field_set dạng scoped bắt buộc phải có 'key'."
+
+msgid "Invalid or reserved key for scoped use_field_set."
+msgstr "Khóa 'key' cho use_field_set dạng scoped không hợp lệ hoặc bị dành riêng."
+
+msgid "open_by_default is only valid when flatten == true."
+msgstr "open_by_default chỉ hợp lệ khi flatten == true."
+
+msgid "field_conditions is only supported when flatten == true."
+msgstr "field_conditions chỉ được hỗ trợ khi flatten == true."
+
+msgid "key must not be set when flatten == true."
+msgstr "Không được đặt key khi flatten == true."
+
+msgid "open_by_default requires a non-empty label when flatten == true."
+msgstr "open_by_default yêu cầu label khác rỗng khi flatten == true."
+
+msgid "A flattened field set with an accordion label cannot be placed inside a repeater or a level-2 group."
+msgstr "Không thể đặt nhóm trường flatten có nhãn accordion bên trong repeater hoặc group cấp 2."
+
+msgid "The list page must be 1–100 and page_size must be 1–48."
+msgstr "Trang danh sách phải từ 1–100 và page_size từ 1–48."
+
+msgid "Strict template policy rejects passing non-query-safe field objects into query helpers."
+msgstr "Chính sách template chặt từ chối truyền nhóm trường không an toàn vào hàm truy vấn."
+
+msgid "Strict template policy rejects passing sensitive variables into query helpers."
+msgstr "Chính sách template chặt từ chối truyền biến nhạy cảm vào hàm truy vấn."

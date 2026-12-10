@@ -19,8 +19,9 @@ use super::{
         mj_err, parse_entry_lookup_spec, parse_query_entries_spec, parse_query_page_spec,
         parse_terms_query_spec,
     },
-    queries::{fetch_single_entry_view, fetch_terms_view, query_entry_views, resolve_menu_by_key},
+    queries::{fetch_single_entry_view, query_entry_views},
     query_page::query_entry_views_page,
+    taxonomy_menu_queries::{fetch_terms_view, resolve_menu_by_key},
 };
 use crate::{
     storage::menu::MenuViewModel,
@@ -51,6 +52,7 @@ pub struct TemplateQueryBridge {
     pub current_customer: Option<crate::storage::customers::CustomerView>,
     pub cart_token_hash: Option<String>,
     pub cart_used: Option<Arc<std::sync::atomic::AtomicBool>>,
+    pub current_entry_id: Option<i64>,
     query_count: AtomicUsize,
     cache: Mutex<BTreeMap<String, Value>>,
     local_richtext_nonces: Mutex<RichTextNonceTable>,
@@ -82,6 +84,7 @@ impl TemplateQueryBridge {
             current_customer: None,
             cart_token_hash: None,
             cart_used: None,
+            current_entry_id: None,
             query_count: AtomicUsize::new(0),
             cache: Mutex::new(BTreeMap::new()),
             local_richtext_nonces: Mutex::new(RichTextNonceTable::default()),
@@ -111,6 +114,7 @@ impl TemplateQueryBridge {
             current_customer: self.current_customer.clone(),
             cart_token_hash,
             cart_used: Some(cart_used),
+            current_entry_id: self.current_entry_id,
             query_count: AtomicUsize::new(self.query_count.load(Ordering::Relaxed)),
             cache: Mutex::new(BTreeMap::new()),
             local_richtext_nonces: Mutex::new(RichTextNonceTable::default()),
@@ -138,6 +142,32 @@ impl TemplateQueryBridge {
             current_customer: customer,
             cart_token_hash: self.cart_token_hash.clone(),
             cart_used: self.cart_used.clone(),
+            current_entry_id: self.current_entry_id,
+            query_count: AtomicUsize::new(self.query_count.load(Ordering::Relaxed)),
+            cache: Mutex::new(BTreeMap::new()),
+            local_richtext_nonces: Mutex::new(RichTextNonceTable::default()),
+        })
+    }
+
+    pub fn with_current_entry_id(mut self: Arc<Self>, current_entry_id: Option<i64>) -> Arc<Self> {
+        if let Some(inner) = Arc::get_mut(&mut self) {
+            inner.current_entry_id = current_entry_id;
+            return self;
+        }
+        Arc::new(Self {
+            db: self.db.clone(),
+            locale: self.locale.clone(),
+            is_preview: self.is_preview,
+            active_theme_id: self.active_theme_id.clone(),
+            current_path: self.current_path.clone(),
+            menus: Arc::clone(&self.menus),
+            theme_options: Arc::clone(&self.theme_options),
+            site_options: Arc::clone(&self.site_options),
+            unfiltered_html_policy: self.unfiltered_html_policy,
+            current_customer: self.current_customer.clone(),
+            cart_token_hash: self.cart_token_hash.clone(),
+            cart_used: self.cart_used.clone(),
+            current_entry_id,
             query_count: AtomicUsize::new(self.query_count.load(Ordering::Relaxed)),
             cache: Mutex::new(BTreeMap::new()),
             local_richtext_nonces: Mutex::new(RichTextNonceTable::default()),
@@ -225,7 +255,10 @@ impl TemplateQueryBridge {
     }
 
     fn handle_od_query(&self, raw: &[Value]) -> Result<Value, minijinja::Error> {
-        let spec = parse_query_entries_spec(raw, &self.locale)?;
+        let mut spec = parse_query_entries_spec(raw, &self.locale)?;
+        if spec.exclude_current {
+            spec.current_entry_id = self.current_entry_id;
+        }
         let is_random = spec.sort.is_random();
         let cache_key = format!("q:{}", spec.cache_key(self.is_preview));
         let run = || {
@@ -246,7 +279,10 @@ impl TemplateQueryBridge {
     }
 
     fn handle_od_query_page(&self, raw: &[Value]) -> Result<Value, minijinja::Error> {
-        let spec = parse_query_page_spec(raw, &self.locale)?;
+        let mut spec = parse_query_page_spec(raw, &self.locale)?;
+        if spec.query.exclude_current {
+            spec.query.current_entry_id = self.current_entry_id;
+        }
         let is_random = spec.query.sort.is_random();
         let cache_key = spec.cache_key(self.is_preview);
         let run = || {

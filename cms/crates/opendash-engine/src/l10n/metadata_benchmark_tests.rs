@@ -68,6 +68,7 @@ fn measure_shipped_catalog_and_maximum_nested_field_option_counts() {
             domain: "opendash-starter".into(),
             version: "2.0.0".into(),
             schemas: Arc::new(schemas),
+            field_set_origins: Arc::new(BTreeMap::new()),
         },
     );
     let view = AdminLocaleView::new("vi".into(), Arc::new(super::CatalogSnapshot::default()));

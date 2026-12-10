@@ -22974,6 +22974,226 @@
       "updates.package_ceiling_overflow",
       "Tràn giới hạn kích thước gói.",
       "Package ceiling overflow."
+    ],
+    [
+      "block_schema.field_sets.reserved_prefix",
+      "Khóa trường bắt đầu bằng 'od_fs_' được dành riêng cho nhóm trường mở rộng.",
+      "Field keys starting with 'od_fs_' are reserved for expanded field sets."
+    ],
+    [
+      "block_schema.field_sets.ref_format",
+      "use_field_set phải có dạng '<owner>/<set_key>'.",
+      "use_field_set must have the form '<owner>/<set_key>'."
+    ],
+    [
+      "block_schema.field_sets.invalid_ref",
+      "Owner hoặc set_key trong use_field_set không hợp lệ.",
+      "Invalid owner or set key in use_field_set."
+    ],
+    [
+      "block_schema.field_sets.cross_package_forbidden",
+      "Không được tham chiếu chéo use_field_set sang gói khác.",
+      "Cross-package use_field_set references are forbidden."
+    ],
+    [
+      "block_schema.field_sets.merged_conditions_empty",
+      "Điều kiện sau khi gộp phải có ít nhất 1 nhóm OR.",
+      "Merged conditions must contain at least 1 OR group."
+    ],
+    [
+      "block_schema.field_sets.merged_conditions_and_limit",
+      "Điều kiện sau khi gộp vượt quá 8 quy tắc trong một nhóm AND.",
+      "Merged conditions exceed 8 rules per AND group."
+    ],
+    [
+      "block_schema.field_sets.merged_conditions_or_limit",
+      "Điều kiện sau khi gộp vượt quá giới hạn 8 nhóm OR.",
+      "Merged conditions exceed the limit of 8 OR groups."
+    ],
+    [
+      "block_schema.field_sets.omit_condition_field",
+      "Việc bỏ trường điều kiện làm trường phụ thuộc không bao giờ hiển thị được.",
+      "Omitting a condition field leaves a dependent field permanently unreachable."
+    ],
+    [
+      "block_schema.field_sets.scoped_repeater_depth",
+      "Nhóm trường lồng vượt quá độ sâu cho phép của repeater.",
+      "Scoped field set nesting exceeds repeater group depth."
+    ],
+    [
+      "block_schema.field_sets.scoped_group_depth",
+      "Nhóm trường lồng vượt quá độ sâu group tối đa là 2.",
+      "Scoped field set exceeds maximum group depth of 2."
+    ],
+    [
+      "block_schema.field_sets.requires_flatten",
+      "Nhóm trường có chứa trường responsive hoặc css_var bắt buộc đặt flatten: true.",
+      "A field set containing responsive or css_var fields requires flatten: true."
+    ],
+    [
+      "block_schema.field_sets.nested_repeater_forbidden",
+      "Không cho phép repeater lồng nhau bên trong nhóm trường.",
+      "Nested repeaters inside field sets are forbidden."
+    ],
+    [
+      "block_schema.field_sets.pick_omit_conflict",
+      "Không thể dùng đồng thời pick và omit trên use_field_set.",
+      "pick and omit on use_field_set are mutually exclusive."
+    ],
+    [
+      "block_schema.field_sets.pick_empty",
+      "pick trên use_field_set không được rỗng.",
+      "pick on use_field_set must not be empty."
+    ],
+    [
+      "block_schema.field_sets.pick_unknown",
+      "pick tham chiếu khóa không phải trường dữ liệu trong nhóm trường.",
+      "pick references a key that is not a data field in the target set."
+    ],
+    [
+      "block_schema.field_sets.omit_empty",
+      "omit trên use_field_set không được rỗng.",
+      "omit on use_field_set must not be empty."
+    ],
+    [
+      "block_schema.field_sets.omit_unknown",
+      "omit tham chiếu khóa không phải trường dữ liệu trong nhóm trường.",
+      "omit references a key that is not a data field in the target set."
+    ],
+    [
+      "block_schema.field_sets.defaults_unknown",
+      "Khóa defaults phải trỏ tới một trường dữ liệu được giữ lại trong nhóm trường.",
+      "defaults key must name a retained data field in the target field set."
+    ],
+    [
+      "block_schema.field_sets.field_conditions_unknown",
+      "Khóa field_conditions phải trỏ tới một trường dữ liệu được giữ lại trong nhóm trường.",
+      "field_conditions key must name a retained data field in the target field set."
+    ],
+    [
+      "block_schema.field_sets.empty_after_filter",
+      "Bộ lọc pick/omit phải giữ lại ít nhất 1 trường dữ liệu.",
+      "pick/omit filters must leave at least 1 data field."
+    ],
+    [
+      "block_schema.field_sets.omit_taxonomy_dep",
+      "Không thể bỏ bộ chọn taxonomy khi vẫn giữ term_ref dùng taxonomy_from_field.",
+      "Cannot omit a taxonomy selector while retaining a term_ref using taxonomy_from_field."
+    ],
+    [
+      "block_schema.field_sets.cycle_detected",
+      "Phát hiện vòng lặp phụ thuộc trong theme.json block_field_sets.",
+      "Cyclic dependency detected in theme.json block_field_sets."
+    ],
+    [
+      "block_schema.field_sets.depth_limit",
+      "Lồng nhau trong block_field_sets vượt quá độ sâu tối đa 4 cấp.",
+      "block_field_sets nesting exceeds maximum depth of 4."
+    ],
+    [
+      "block_schema.field_sets.theme_scope_only",
+      "Theme block_field_sets chỉ được tham chiếu core/* hoặc chính theme hiện tại.",
+      "Theme block_field_sets may only reference core/* or the current theme."
+    ],
+    [
+      "block_schema.field_sets.missing_theme_set",
+      "Nhóm trường theme được tham chiếu không tồn tại trong block_field_sets.",
+      "Referenced theme field set does not exist in block_field_sets."
+    ],
+    [
+      "block_schema.field_sets.expanded_spec_limit",
+      "Mục block_field_sets sau khi bung vượt quá 48 trường cấp cao nhất.",
+      "Expanded block_field_sets entry exceeds 48 top-level specs."
+    ],
+    [
+      "block_schema.field_sets.empty_data_fields",
+      "Mỗi mục block_field_sets phải tạo ra ít nhất 1 trường dữ liệu.",
+      "Each block_field_sets entry must produce at least 1 data field."
+    ],
+    [
+      "block_schema.field_sets.core_override_forbidden",
+      "Theme ID 'core' không được ghi đè nhóm trường lõi.",
+      "Theme ID 'core' must not override core block field sets."
+    ],
+    [
+      "block_schema.field_sets.max_sets",
+      "Mỗi theme chỉ được khai báo tối đa 64 block_field_sets.",
+      "A theme may declare at most 64 block_field_sets."
+    ],
+    [
+      "block_schema.field_sets.invalid_key",
+      "Mỗi khóa trong theme.json block_field_sets phải ở dạng snake_case hợp lệ.",
+      "Each key in theme.json block_field_sets must be valid snake_case."
+    ],
+    [
+      "block_schema.field_sets.od_fs_key_forbidden",
+      "Khóa block_field_sets không được bắt đầu bằng 'od_fs_'.",
+      "block_field_sets keys must not start with 'od_fs_'."
+    ],
+    [
+      "block_schema.field_sets.invalid_title",
+      "Tiêu đề block_field_sets không được rỗng, tối đa 80 ký tự và không chứa ký tự điều khiển.",
+      "block_field_sets title must be nonempty, <= 80 characters, and contain no control characters."
+    ],
+    [
+      "block_schema.field_sets.invalid_description",
+      "Mô tả block_field_sets tối đa 240 ký tự.",
+      "block_field_sets description must be <= 240 characters."
+    ],
+    [
+      "block_schema.field_sets.missing_fields",
+      "Mỗi mục block_field_sets phải định nghĩa ít nhất 1 trường hoặc directive.",
+      "Each block_field_sets entry must define at least 1 field or directive."
+    ],
+    [
+      "block_schema.field_sets.scoped_key_required",
+      "use_field_set dạng scoped bắt buộc phải có 'key'.",
+      "Scoped use_field_set requires a 'key'."
+    ],
+    [
+      "block_schema.field_sets.scoped_key_invalid",
+      "Khóa 'key' cho use_field_set dạng scoped không hợp lệ hoặc bị dành riêng.",
+      "Invalid or reserved key for scoped use_field_set."
+    ],
+    [
+      "block_schema.field_sets.open_by_default_requires_flatten",
+      "open_by_default chỉ hợp lệ khi flatten == true.",
+      "open_by_default is only valid when flatten == true."
+    ],
+    [
+      "block_schema.field_sets.field_conditions_requires_flatten",
+      "field_conditions chỉ được hỗ trợ khi flatten == true.",
+      "field_conditions is only supported when flatten == true."
+    ],
+    [
+      "block_schema.field_sets.key_forbidden_when_flatten",
+      "Không được đặt key khi flatten == true.",
+      "key must not be set when flatten == true."
+    ],
+    [
+      "block_schema.field_sets.open_by_default_requires_label",
+      "open_by_default yêu cầu label khác rỗng khi flatten == true.",
+      "open_by_default requires a non-empty label when flatten == true."
+    ],
+    [
+      "block_schema.field_sets.accordion_depth_forbidden",
+      "Không thể đặt nhóm trường flatten có nhãn accordion bên trong repeater hoặc group cấp 2.",
+      "A flattened field set with an accordion label cannot be placed inside a repeater or a level-2 group."
+    ],
+    [
+      "entries.list_page_range_1_48",
+      "Trang danh sách phải từ 1–100 và page_size từ 1–48.",
+      "The list page must be 1–100 and page_size must be 1–48."
+    ],
+    [
+      "template_sec.query_non_query_safe_group",
+      "Chính sách template chặt từ chối truyền nhóm trường không an toàn vào hàm truy vấn.",
+      "Strict template policy rejects passing non-query-safe field objects into query helpers."
+    ],
+    [
+      "template_sec.query_sensitive_variable",
+      "Chính sách template chặt từ chối truyền biến nhạy cảm vào hàm truy vấn.",
+      "Strict template policy rejects passing sensitive variables into query helpers."
     ]
   ],
   "templates": [

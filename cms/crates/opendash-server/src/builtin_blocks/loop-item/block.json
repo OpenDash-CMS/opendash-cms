@@ -35,75 +35,24 @@
       "default": "vertical"
     },
     {
-      "type": "radio_buttons",
-      "key": "surface_style",
-      "label": "Surface Style",
-      "options": [
-        {
-          "value": "flat",
-          "label": "Flat"
-        },
-        {
-          "value": "bordered",
-          "label": "Bordered"
-        },
-        {
-          "value": "elevated",
-          "label": "Shadow"
-        },
-        {
-          "value": "unstyled",
-          "label": "Unstyled"
+      "use_field_set": "core/box_surface",
+      "flatten": true,
+      "defaults": {
+        "surface": "bordered",
+        "radius": "lg"
+      }
+    },
+    {
+      "use_field_set": "core/box_spacing",
+      "flatten": true,
+      "omit": ["margin"],
+      "defaults": {
+        "padding": {
+          "top": 16,
+          "right": 16,
+          "bottom": 16,
+          "left": 16
         }
-      ],
-      "default": "bordered"
-    },
-    {
-      "type": "color",
-      "key": "bg_color",
-      "label": "Background Color",
-      "css_var": "--od-li-bg"
-    },
-    {
-      "type": "select",
-      "key": "radius",
-      "label": "Border Radius",
-      "options": [
-        {
-          "value": "none",
-          "label": "None"
-        },
-        {
-          "value": "sm",
-          "label": "Small"
-        },
-        {
-          "value": "md",
-          "label": "Medium"
-        },
-        {
-          "value": "lg",
-          "label": "Large"
-        },
-        {
-          "value": "xl",
-          "label": "Extra Large"
-        }
-      ],
-      "default": "lg"
-    },
-    {
-      "type": "spacing",
-      "key": "padding",
-      "label": "Padding",
-      "property": "padding",
-      "unit": "px",
-      "responsive": true,
-      "default": {
-        "top": 16,
-        "right": 16,
-        "bottom": 16,
-        "left": 16
       }
     },
     {

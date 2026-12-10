@@ -210,12 +210,21 @@ impl BuilderDocument {
     /// Strips top-level props that strictly equal (`==`) `field.default` for Active+Declared blocks.
     pub fn strip_default_props(&mut self, catalog: &RegistryCatalog<RegisteredBlockSchema>) {
         self.walk_blocks_mut(|node, _| {
-            if let Some(entry) = catalog.get(&node.block_id)
+            let canonical = super::canonical_legacy_block_id(&node.block_id);
+            if let Some(entry) = catalog.get(canonical)
                 && entry.status == ProviderStatus::Active
                 && entry.declaration_state == DeclarationState::Declared
             {
                 entry.descriptor.schema.strip_default_props(&mut node.props);
             }
         });
+    }
+
+    /// Normalizes Wave 1 legacy props in-place against `catalog`.
+    pub fn normalize_legacy_block_props_with_catalog(
+        &mut self,
+        catalog: &RegistryCatalog<RegisteredBlockSchema>,
+    ) {
+        crate::block_schema::normalize_document_with_catalog(self, catalog);
     }
 }

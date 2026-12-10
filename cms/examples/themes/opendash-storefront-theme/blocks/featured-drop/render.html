@@ -1,0 +1,43 @@
+{% set items = od_products(query) %}
+<section class="od-featured-drop py-6 space-y-6">
+  <div class="flex flex-wrap items-end justify-between gap-4">
+    <div class="space-y-1">
+      {% if eyebrow %}<p class="text-xs font-semibold uppercase tracking-widest text-od-muted">{{ eyebrow }}</p>{% endif %}
+      {% if heading %}<h2 class="text-2xl font-bold tracking-tight text-od-text">{{ heading }}</h2>{% endif %}
+    </div>
+    {% if cta_label and cta_url %}
+    <a href="{{ cta_url }}" class="inline-flex items-center rounded-lg border border-od-border px-4 py-2 text-sm font-medium text-od-text hover:bg-od-surface-alt no-underline">{{ cta_label }}</a>
+    {% endif %}
+  </div>
+  {% if items | length > 0 %}
+  <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+    {% for p in items %}
+    <article class="group rounded-lg border border-od-border bg-od-surface overflow-hidden flex flex-col">
+      <div class="relative aspect-square overflow-hidden bg-od-surface-alt">
+        {% if p.url %}
+        <a href="{{ p.url }}" class="block w-full h-full">
+          {% if p.thumbnail_url %}<img src="{{ p.thumbnail_url }}" alt="{{ p.title }}" class="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105">{% endif %}
+        </a>
+        {% elif p.thumbnail_url %}
+        <img src="{{ p.thumbnail_url }}" alt="{{ p.title }}" class="w-full h-full object-cover">
+        {% endif %}
+        {% if p.on_sale and p.discount_percent %}
+        <span class="od-status-badge od-badge-sale">-{{ p.discount_percent }}%</span>
+        {% endif %}
+      </div>
+      <div class="p-4 space-y-2 flex-1 flex flex-col justify-between">
+        <h3 class="font-semibold text-base leading-snug text-od-text">
+          {% if p.url %}<a href="{{ p.url }}" class="hover:underline no-underline">{{ p.title }}</a>{% else %}{{ p.title }}{% endif %}
+        </h3>
+        <div class="text-sm font-semibold tabular-nums text-od-text">
+          <span>{{ p.price_formatted }}</span>
+          {% if p.compare_at_formatted %}<del class="text-xs opacity-60 ml-1.5">{{ p.compare_at_formatted }}</del>{% endif %}
+        </div>
+      </div>
+    </article>
+    {% endfor %}
+  </div>
+  {% else %}
+  <p class="text-sm text-od-muted">No products matched this drop query.</p>
+  {% endif %}
+</section>

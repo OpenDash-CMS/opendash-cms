@@ -358,9 +358,15 @@ fn read_dev_theme_package_on_parser_stack(
     let block_policy = block_policy.with_block_loader_templates(
         crate::theme::filter_block_loader_templates(&loader_templates),
     );
-    let blocks =
-        crate::theme::collect_package_blocks(&block_files, &manifest.theme_id, Some(&block_policy))
-            .map_err(str::to_owned)?;
+    let theme_field_sets =
+        crate::theme::resolve_theme_field_sets_for_manifest(&manifest).map_err(|e| e.summary)?;
+    let blocks = crate::theme::collect_package_blocks_with_sets(
+        &block_files,
+        &manifest.theme_id,
+        Some(&block_policy),
+        Some(&theme_field_sets),
+    )
+    .map_err(str::to_owned)?;
     crate::theme::validate_theme_source_maps_with_loader(
         &manifest,
         &templates,

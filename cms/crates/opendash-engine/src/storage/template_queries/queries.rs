@@ -8,14 +8,13 @@ use sqlx::{QueryBuilder, Sqlite, SqlitePool};
 use super::{
     field_filters::{FieldFilterClause, SortSpec, authorize_query_fields},
     field_sql::{push_field_filter_clause, push_order_by_clause},
+    hydration_args::reorder_by_pinned_ids,
 };
 
 use crate::{
-    content_render::{EntryView, PublicTermView, strip_richtext_to_plain},
+    content_render::{EntryView, strip_richtext_to_plain},
     storage::{
         entries::ContentEntryRecord,
-        menu::{MenuViewModel, resolve_menu_view_for_locale_and_path_in_tx},
-        permalinks::batch_canonical_term_paths_in_tx,
         public_content::{
             HydratedEntrySqlRow, decode_hydrated_entry_rows,
             hydrate_entry_views_with_options_in_conn,
@@ -42,15 +41,21 @@ const ENTRY_SELECT_FROM: &str = "SELECT e.id, e.content_type_key, e.slug, e.titl
 pub(super) struct QueryEntriesSpec {
     pub type_key: String,
     pub has_explicit_type: bool,
+    pub manual_mode: bool,
+    pub has_explicit_sort: bool,
     pub limit: i64,
     pub offset: i64,
     pub sort: SortSpec,
     pub taxonomy: Option<String>,
     pub term_slug: Option<String>,
     pub term_id: Option<i64>,
+    pub term_ids: Option<Vec<i64>>,
+    pub include_descendants: bool,
     pub search: Option<String>,
     pub include_ids: Option<Vec<i64>>,
     pub exclude_ids: Vec<i64>,
+    pub exclude_current: bool,
+    pub current_entry_id: Option<i64>,
     pub field_filters: Vec<FieldFilterClause>,
     pub locale: String,
     pub status: String,
@@ -65,19 +70,30 @@ impl QueryEntriesSpec {
             .map(FieldFilterClause::cache_tag)
             .collect::<Vec<_>>()
             .join(";");
+        let current_tag = if self.exclude_current {
+            self.current_entry_id
+        } else {
+            None
+        };
         format!(
-            "{is_preview}|{}:{}|{}|{}|{}|{:?}|{:?}|{:?}|{:?}|{:?}|{:?}|{}|{}|{}|{}",
+            "{is_preview}|{}:{}:{}:{}|{}|{}|{}|{:?}|{:?}|{:?}|{:?}:{}|{:?}|{:?}|{:?}|{}:{:?}|{}|{}|{}|{}",
             self.type_key,
             self.has_explicit_type,
+            self.manual_mode,
+            self.has_explicit_sort,
             self.limit,
             self.offset,
             self.sort.cache_tag(),
             self.taxonomy,
             self.term_slug,
             self.term_id,
+            self.term_ids,
+            self.include_descendants,
             self.search,
             self.include_ids,
             self.exclude_ids,
+            self.exclude_current,
+            current_tag,
             filters_tag,
             self.locale,
             self.status,
@@ -128,23 +144,6 @@ impl EntryLookupSpec {
         format!(
             "{is_preview}|{:?}|{:?}|{:?}|{}|{}|{}",
             self.type_key, self.slug, self.id, self.locale, self.status, self.include_body
-        )
-    }
-}
-
-pub(super) struct TermsQuerySpec {
-    pub taxonomy: String,
-    pub hide_empty: bool,
-    pub parent_id: Option<i64>,
-    pub limit: i64,
-    pub locale: String,
-}
-
-impl TermsQuerySpec {
-    pub fn cache_key(&self, is_preview: bool) -> String {
-        format!(
-            "{is_preview}|{}|{}|{:?}|{}|{}",
-            self.taxonomy, self.hide_empty, self.parent_id, self.limit, self.locale
         )
     }
 }
@@ -288,11 +287,11 @@ pub(super) fn push_entry_query_from_and_where(
     qb.push_bind(status.to_owned());
     qb.push(" = 'draft' AND e.publication_status = 'draft') OR (");
     qb.push_bind(status.to_owned());
-    qb.push(
-        " = 'published' AND e.publication_status = 'published'))))
-           AND e.content_type_key = ",
-    );
-    qb.push_bind(spec.type_key.clone());
+    qb.push(" = 'published' AND e.publication_status = 'published'))))");
+    if !(spec.manual_mode && !spec.has_explicit_type) {
+        qb.push(" AND e.content_type_key = ");
+        qb.push_bind(spec.type_key.clone());
+    }
     qb.push(" AND e.locale = ");
     qb.push_bind(spec.locale.clone());
 
@@ -316,6 +315,12 @@ pub(super) fn push_entry_query_from_and_where(
         }
         sep.push_unseparated(")");
     }
+    if spec.exclude_current
+        && let Some(cur_id) = spec.current_entry_id
+    {
+        qb.push(" AND e.id != ");
+        qb.push_bind(cur_id);
+    }
     if let Some(pat) = like_arg {
         qb.push(" AND (e.title LIKE ");
         qb.push_bind(pat.clone());
@@ -325,9 +330,11 @@ pub(super) fn push_entry_query_from_and_where(
         qb.push_bind(pat.clone());
         qb.push(" ESCAPE '\\')");
     }
-    let tax_filter_kind = (spec.term_slug.is_none() && spec.term_id.is_none())
-        .then_some(spec.taxonomy.as_deref())
-        .flatten();
+    let tax_filter_kind = (spec.term_slug.is_none()
+        && spec.term_id.is_none()
+        && spec.term_ids.as_ref().is_none_or(Vec::is_empty))
+    .then_some(spec.taxonomy.as_deref())
+    .flatten();
     if let Some(kind) = tax_filter_kind {
         qb.push(" AND EXISTS (SELECT 1 FROM entry_terms et JOIN taxonomy_terms tt ON tt.id = et.term_id JOIN taxonomy_definitions td ON td.key = tt.kind WHERE et.entry_id = e.id AND tt.kind = ");
         qb.push_bind(kind.to_owned());
@@ -350,6 +357,52 @@ pub(super) fn push_entry_query_from_and_where(
     if let Some(term_id) = spec.term_id {
         qb.push(" AND EXISTS (SELECT 1 FROM entry_terms et JOIN taxonomy_terms tt ON tt.id = et.term_id JOIN taxonomy_definitions td ON td.key = tt.kind WHERE et.entry_id = e.id AND tt.id = ");
         qb.push_bind(term_id);
+        if let Some(kind) = &spec.taxonomy {
+            qb.push(" AND tt.kind = ");
+            qb.push_bind(kind.clone());
+        }
+        qb.push(" AND (");
+        qb.push_bind(p);
+        qb.push(" = 1 OR (td.public = 1 AND td.provider_status = 'active' AND td.declaration_state = 'declared')))");
+    }
+    if let Some(term_ids) = spec.term_ids.as_ref().filter(|ids| !ids.is_empty()) {
+        let ids_json = serde_json::to_string(term_ids).unwrap_or_else(|_| "[]".to_owned());
+        if spec.include_descendants {
+            qb.push(
+                " AND EXISTS (WITH RECURSIVE term_tree(id, depth) AS (
+                    SELECT tt0.id, 0 FROM taxonomy_terms tt0
+                     WHERE tt0.id IN (SELECT value FROM json_each(",
+            );
+            qb.push_bind(ids_json);
+            qb.push(")) AND tt0.locale = ");
+            qb.push_bind(spec.locale.clone());
+            qb.push(
+                " UNION ALL
+                  SELECT child.id, term_tree.depth + 1
+                    FROM taxonomy_terms child
+                    JOIN term_tree ON child.parent_id = term_tree.id
+                   WHERE child.locale = ",
+            );
+            qb.push_bind(spec.locale.clone());
+            qb.push(
+                " AND term_tree.depth < 32
+                )
+                SELECT 1 FROM entry_terms et
+                JOIN term_tree tree ON tree.id = et.term_id
+                JOIN taxonomy_terms tt ON tt.id = et.term_id
+                JOIN taxonomy_definitions td ON td.key = tt.kind
+                WHERE et.entry_id = e.id AND tt.locale = e.locale",
+            );
+        } else {
+            qb.push(
+                " AND EXISTS (SELECT 1 FROM entry_terms et
+                  JOIN taxonomy_terms tt ON tt.id = et.term_id
+                  JOIN taxonomy_definitions td ON td.key = tt.kind
+                 WHERE et.entry_id = e.id AND tt.id IN (SELECT value FROM json_each(",
+            );
+            qb.push_bind(ids_json);
+            qb.push(")) AND tt.locale = e.locale");
+        }
         if let Some(kind) = &spec.taxonomy {
             qb.push(" AND tt.kind = ");
             qb.push_bind(kind.clone());
@@ -389,7 +442,9 @@ pub(super) async fn query_entry_views(
         &spec.sort,
     )
     .await?;
-    if spec.include_ids.as_ref().is_some_and(Vec::is_empty) {
+    if (spec.manual_mode && spec.include_ids.as_ref().is_none_or(Vec::is_empty))
+        || spec.include_ids.as_ref().is_some_and(Vec::is_empty)
+    {
         return Ok(Vec::new());
     }
     let mut qb = QueryBuilder::<Sqlite>::new(
@@ -399,7 +454,9 @@ pub(super) async fn query_entry_views(
                 e.author_user_id, u.username",
     );
     push_entry_query_from_and_where(&mut qb, &spec, status, p, &like_arg, &allowed_fields);
-    push_order_by_clause(&mut qb, &spec.sort, &allowed_fields);
+    if !(spec.manual_mode && !spec.has_explicit_sort) {
+        push_order_by_clause(&mut qb, &spec.sort, &allowed_fields);
+    }
     qb.push(" LIMIT ");
     qb.push_bind(spec.limit);
     qb.push(" OFFSET ");
@@ -410,7 +467,7 @@ pub(super) async fn query_entry_views(
         .fetch_all(&mut *conn)
         .await
         .map_err(|e| e.to_string())?;
-    hydrate_rows(
+    let mut views = hydrate_rows(
         &mut conn,
         rows,
         Some(&spec.locale),
@@ -418,7 +475,14 @@ pub(super) async fn query_entry_views(
         spec.include_body,
         record_rt,
     )
-    .await
+    .await?;
+    if spec.manual_mode
+        && !spec.has_explicit_sort
+        && let Some(pinned) = spec.include_ids.as_deref()
+    {
+        reorder_by_pinned_ids(&mut views, pinned, |v| v.id);
+    }
+    Ok(views)
 }
 
 pub(super) async fn fetch_single_entry_view(
@@ -468,83 +532,4 @@ pub(super) async fn fetch_single_entry_view(
     )
     .await?;
     Ok(views.pop())
-}
-
-pub(super) async fn fetch_terms_view(
-    db: SqlitePool,
-    spec: TermsQuerySpec,
-    is_preview: bool,
-) -> Result<Vec<PublicTermView>, String> {
-    let p = i64::from(is_preview);
-    let hide_empty = i64::from(spec.hide_empty);
-    let mut conn = db.acquire().await.map_err(|e| e.to_string())?;
-    let rows: Vec<(i64, String, String, String)> = sqlx::query_as(
-        "SELECT tt.id, tt.kind, tt.name, tt.slug
-           FROM taxonomy_terms tt
-           JOIN taxonomy_definitions td ON td.key = tt.kind
-           JOIN site_locales sl ON sl.code = tt.locale AND sl.deleted_at IS NULL
-            AND (? = 1 OR (sl.enabled = 1 AND (sl.is_default = 1 OR (SELECT multilingual_enabled FROM site_locales_state WHERE id = 1) = 1)))
-          WHERE tt.kind = ? AND tt.locale = ?
-            AND (? = 1 OR (td.public = 1 AND td.provider_status = 'active' AND td.declaration_state = 'declared'))
-            AND (? IS NULL OR tt.parent_id = ?)
-            AND (? = 0 OR EXISTS (
-                  SELECT 1 FROM entry_terms et
-                  JOIN content_entries e ON e.id = et.entry_id
-                  JOIN content_types ct ON ct.key = e.content_type_key
-                 WHERE et.term_id = tt.id AND e.trashed_at IS NULL
-                   AND e.content_type_key NOT IN ('pattern', 'section')
-                   AND (? = 1 OR (e.publication_status = 'published' AND ct.provider_status = 'active' AND ct.declaration_state = 'declared' AND COALESCE(json_extract(ct.definition_json, '$.settings.public'), 1) = 1))
-            ))
-          ORDER BY tt.name ASC, tt.id ASC LIMIT ?",
-    )
-    .bind(p).bind(&spec.taxonomy).bind(&spec.locale).bind(p)
-    .bind(spec.parent_id).bind(spec.parent_id)
-    .bind(hide_empty).bind(p).bind(spec.limit)
-    .fetch_all(&mut *conn)
-    .await
-    .map_err(|e| e.to_string())?;
-
-    let term_ids: Vec<i64> = rows.iter().map(|(id, ..)| *id).collect();
-    let urls = if term_ids.is_empty() {
-        Default::default()
-    } else {
-        batch_canonical_term_paths_in_tx(&mut conn, &term_ids)
-            .await
-            .map_err(|e| e.1)?
-    };
-    Ok(rows
-        .into_iter()
-        .map(|(id, kind, name, slug)| PublicTermView {
-            id,
-            kind,
-            name,
-            slug,
-            url: urls.get(&id).cloned(),
-        })
-        .collect())
-}
-
-pub(super) async fn resolve_menu_by_key(
-    db: SqlitePool,
-    key: String,
-    locale: String,
-    current_path: Option<String>,
-) -> Result<Option<MenuViewModel>, String> {
-    let mut conn = db.acquire().await.map_err(|e| e.to_string())?;
-    let menu_id: Option<i64> = sqlx::query_scalar("SELECT id FROM site_menus WHERE menu_key = ?")
-        .bind(&key)
-        .fetch_optional(&mut *conn)
-        .await
-        .map_err(|e| e.to_string())?;
-    let Some(menu_id) = menu_id else {
-        return Ok(None);
-    };
-    resolve_menu_view_for_locale_and_path_in_tx(
-        &mut conn,
-        menu_id,
-        current_path.as_deref(),
-        Some(&locale),
-    )
-    .await
-    .map_err(|e| e.1.into_owned())
 }

@@ -29,6 +29,18 @@
         { "value": "dropdown", "label": "Header Dropdown" },
         { "value": "inline", "label": "Inline Card" }
       ]
+    },
+    {
+      "use_field_set": "core/box_surface",
+      "flatten": true,
+      "omit": ["hover_effect", "tone"],
+      "defaults": {
+        "surface": "none"
+      }
+    },
+    {
+      "use_field_set": "core/box_spacing",
+      "flatten": true
     }
   ]
 }

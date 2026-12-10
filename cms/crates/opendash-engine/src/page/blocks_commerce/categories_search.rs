@@ -1,17 +1,10 @@
 use opendash_core::builder::BlockNode;
 
+use super::super::blocks_archive::grid_cols_classes;
+use super::super::blocks_layout_surface::{block_spacing_wrappers, wrap_margin_if_needed};
 use super::super::escape_html;
-use super::{bool_prop, prefix_url, str_prop};
+use super::{bool_map_prop, commerce_props, prefix_url, resolve_grid_vars, str_map_prop};
 use crate::storage::builder::BuilderRenderContext;
-
-fn cat_cols_class(cols: &str) -> &'static str {
-    match cols {
-        "2" => "grid-cols-2",
-        "4" => "grid-cols-2 lg:grid-cols-4",
-        "6" => "grid-cols-2 sm:grid-cols-3 lg:grid-cols-6",
-        _ => "grid-cols-2 sm:grid-cols-3",
-    }
-}
 
 pub(super) fn render_product_categories_node(
     state: &BuilderRenderContext,
@@ -19,10 +12,11 @@ pub(super) fn render_product_categories_node(
     is_preview: bool,
     vi: bool,
 ) -> String {
-    let heading = str_prop(node, "title");
-    let pills = str_prop(node, "layout") == "pills";
-    let cols = str_prop(node, "columns");
-    let show_count = bool_prop(node, "show_count", true);
+    let props = commerce_props(state, node);
+    let heading = str_map_prop(&props, "title");
+    let pills = str_map_prop(&props, "layout") == "pills";
+    let (cols_d, cols_t, cols_m, gap_px) = resolve_grid_vars(&props, 3, 16);
+    let show_count = bool_map_prop(&props, "show_count", true);
     let cats = state
         .commerce
         .category_blocks
@@ -99,13 +93,29 @@ pub(super) fn render_product_categories_node(
                 escape_html(&c.name),
             ));
         }
+        let cols_cls = grid_cols_classes(&props, 3, 6);
+        let style_vars = format!(
+            "--od-cols-d:{cols_d};--od-cols-t:{cols_t};--od-cols-m:{cols_m};--od-grid-gap:{gap_px}px;"
+        );
         format!(
-            "<div class=\"grid {} gap-4\">{cards}</div>",
-            cat_cols_class(cols)
+            "<div class=\"od-cols-grid {}\" style=\"{style_vars}\">{cards}</div>",
+            cols_cls.join(" "),
         )
     };
 
-    format!("<section class=\"od-product-categories min-w-0\">{header_html}{body}</section>")
+    let (pad_cls, pad_fb, mar_cls, mar_fb) = block_spacing_wrappers(state, &node.block_id, &props);
+    let mut sec_cls = vec!["od-product-categories".to_owned(), "min-w-0".to_owned()];
+    sec_cls.extend(pad_cls);
+    let pad_attr = if pad_fb {
+        " data-od-spacing=\"padding\""
+    } else {
+        ""
+    };
+    let html = format!(
+        "<section class=\"{}\"{pad_attr}>{header_html}{body}</section>",
+        sec_cls.join(" ")
+    );
+    wrap_margin_if_needed(&mar_cls, mar_fb, html)
 }
 
 pub(super) fn render_product_search_node(
@@ -113,7 +123,8 @@ pub(super) fn render_product_search_node(
     node: &BlockNode,
     vi: bool,
 ) -> String {
-    let raw_ph = str_prop(node, "placeholder");
+    let props = commerce_props(state, node);
+    let raw_ph = str_map_prop(&props, "placeholder");
     let placeholder = if raw_ph.is_empty() {
         if vi {
             "Tìm sản phẩm..."
@@ -123,9 +134,9 @@ pub(super) fn render_product_search_node(
     } else {
         raw_ph
     };
-    let show_live = bool_prop(node, "show_live_suggestions", true);
-    let show_btn = bool_prop(node, "show_button", true);
-    let raw_btn = str_prop(node, "button_label");
+    let show_live = bool_map_prop(&props, "show_live_suggestions", true);
+    let show_btn = bool_map_prop(&props, "show_button", true);
+    let raw_btn = str_map_prop(&props, "button_label");
     let btn_label = if raw_btn.is_empty() {
         if vi { "Tìm" } else { "Search" }
     } else {
@@ -133,6 +144,7 @@ pub(super) fn render_product_search_node(
     };
     let clear_lbl = if vi { "Xóa" } else { "Clear" };
     let shop_href = prefix_url(state, "/shop");
+    let (_, _, mar_cls, mar_fb) = block_spacing_wrappers(state, &node.block_id, &props);
 
     let btn_html = if show_btn {
         format!(
@@ -143,7 +155,7 @@ pub(super) fn render_product_search_node(
         String::new()
     };
 
-    format!(
+    let html = format!(
         "<div class=\"od-product-search relative min-w-0 w-full\" data-od-product-search data-live=\"{}\" data-locale=\"{}\">\
             <form action=\"{}\" method=\"get\" role=\"search\" class=\"flex items-center gap-2 min-w-0\">\
                 <div class=\"relative flex-1 min-w-0\">\
@@ -159,5 +171,6 @@ pub(super) fn render_product_search_node(
         escape_html(&shop_href),
         escape_html(placeholder),
         escape_html(placeholder),
-    )
+    );
+    wrap_margin_if_needed(&mar_cls, mar_fb, html)
 }

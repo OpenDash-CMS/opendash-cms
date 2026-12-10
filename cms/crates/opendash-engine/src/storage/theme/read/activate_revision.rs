@@ -92,10 +92,14 @@ pub async fn activate_revision(
                     &declarations,
                 )?
                 .with_block_loader_templates(crate::theme::filter_block_loader_templates(&loader));
-                let blocks = crate::theme::collect_package_blocks(
+                let theme_field_sets =
+                    crate::theme::resolve_theme_field_sets_for_manifest(&raw_manifest)
+                        .map_err(|e| ApiError::bad_request(e.summary))?;
+                let blocks = crate::theme::collect_package_blocks_with_sets(
                     &files,
                     &revision.theme_id,
                     Some(&block_policy),
+                    Some(&theme_field_sets),
                 )
                 .map_err(ApiError::bad_request)?;
                 (
@@ -125,17 +129,32 @@ pub async fn activate_revision(
                 .with_block_loader_templates(
                     crate::theme::filter_block_loader_templates(&pkg.loader_templates),
                 );
-                let blocks = crate::theme::collect_package_blocks(
+                let theme_field_sets =
+                    crate::theme::resolve_theme_field_sets_for_manifest(&pkg.manifest)
+                        .map_err(|e| ApiError::bad_request(e.summary))?;
+                let parsed_blocks = crate::theme::collect_package_blocks_with_origins(
                     &pkg.files,
                     &revision.theme_id,
                     Some(&block_policy),
+                    Some(&theme_field_sets),
+                    crate::theme::PackageBlockOptions::for_theme(),
                 )
                 .map_err(ApiError::bad_request)?;
-                let block_schemas: BTreeMap<String, _> = blocks
-                    .iter()
-                    .map(|(schema, _)| (schema.id.clone(), schema.clone()))
-                    .collect();
-                let blocks_json = serde_json::to_string(&block_schemas)?;
+                let mut stored_blocks: BTreeMap<String, crate::storage::plugin::StoredBlock> =
+                    BTreeMap::new();
+                let mut blocks = Vec::with_capacity(parsed_blocks.len());
+                for b in parsed_blocks {
+                    blocks.push((b.schema.clone(), b.template.clone()));
+                    stored_blocks.insert(
+                        b.schema.id.clone(),
+                        crate::storage::plugin::StoredBlock {
+                            schema: b.schema,
+                            template: b.template,
+                            field_set_origins: b.field_set_origins,
+                        },
+                    );
+                }
+                let blocks_json = serde_json::to_string(&stored_blocks)?;
                 let file_digests_json = serde_json::to_string(&file_digests)?;
                 synced_pkg_fields = Some((
                     pkg.manifest.version.clone(),
@@ -203,10 +222,13 @@ pub async fn activate_revision(
                 &declarations,
             )?
             .with_block_loader_templates(crate::theme::filter_block_loader_templates(&loader));
-            let blocks = crate::theme::collect_package_blocks(
+            let theme_field_sets = crate::theme::resolve_theme_field_sets_for_manifest(&manifest)
+                .map_err(|e| ApiError::bad_request(e.summary))?;
+            let blocks = crate::theme::collect_package_blocks_with_sets(
                 &block_files,
                 &revision.theme_id,
                 Some(&block_policy),
+                Some(&theme_field_sets),
             )
             .map_err(ApiError::bad_request)?;
             (

@@ -1,22 +1,38 @@
 use opendash_core::builder::BlockNode;
 use serde_json::json;
 
+use super::super::blocks_layout_surface::{
+    block_spacing_wrappers, surface_radius_class, wrap_margin_if_needed,
+};
 use super::super::{BuilderTemplateContext, escape_html};
 use super::{
-    PRODUCT_PLACEHOLDER_SVG, aspect_ratio_class, bool_prop, resolve_target_product,
-    safe_script_json, str_prop,
+    PRODUCT_PLACEHOLDER_SVG, aspect_ratio_class, bool_map_prop, commerce_props,
+    resolve_target_product, safe_script_json, str_map_prop,
 };
 use crate::storage::{builder::BuilderRenderContext, commerce::ProductView};
 
 pub fn render_product_gallery_html(product: &ProductView, show_thumbs: bool) -> String {
-    render_product_gallery_with_opts(product, show_thumbs, true, "square", false)
+    render_product_gallery_with_opts(
+        product,
+        show_thumbs,
+        true,
+        "1_1",
+        "rounded-lg",
+        &[],
+        false,
+        false,
+    )
 }
 
+#[allow(clippy::too_many_arguments)]
 pub(super) fn render_product_gallery_with_opts(
     product: &ProductView,
     show_thumbs: bool,
     enable_lightbox: bool,
     aspect_ratio: &str,
+    radius_cls: &str,
+    pad_cls: &[String],
+    pad_fb: bool,
     vi: bool,
 ) -> String {
     let first = product
@@ -26,9 +42,14 @@ pub(super) fn render_product_gallery_with_opts(
         .cloned()
         .unwrap_or_default();
     let aspect_cls = aspect_ratio_class(aspect_ratio);
+    let r_cls = if radius_cls.is_empty() {
+        "rounded-none"
+    } else {
+        radius_cls
+    };
     let main_img = if first.is_empty() {
         format!(
-            "<div class=\"{aspect_cls} rounded-lg border border-od-border overflow-hidden\">{PRODUCT_PLACEHOLDER_SVG}</div>"
+            "<div class=\"{aspect_cls} {r_cls} border border-od-border overflow-hidden\">{PRODUCT_PLACEHOLDER_SVG}</div>"
         )
     } else {
         let zoom_btn = if enable_lightbox {
@@ -47,7 +68,7 @@ pub(super) fn render_product_gallery_with_opts(
             ""
         };
         format!(
-            "<div class=\"relative {aspect_cls} rounded-lg border border-od-border overflow-hidden bg-od-surface-alt\">\
+            "<div class=\"relative {aspect_cls} {r_cls} border border-od-border overflow-hidden bg-od-surface-alt\">\
                 <img class=\"w-full h-full object-cover{zoom_cursor}\" src=\"{}\" alt=\"{}\" data-od-gallery-main>{zoom_btn}\
             </div>",
             escape_html(&first),
@@ -89,8 +110,16 @@ pub(super) fn render_product_gallery_with_opts(
     } else {
         ""
     };
+    let mut wrap_cls = vec!["od-product-gallery".to_owned()];
+    wrap_cls.extend(pad_cls.iter().cloned());
+    let pad_attr = if pad_fb {
+        " data-od-spacing=\"padding\""
+    } else {
+        ""
+    };
     format!(
-        "<div class=\"od-product-gallery\" data-od-product-gallery data-entry-id=\"{}\"{lb_attr}>{main_img}{thumbs}{urls_json}</div>",
+        "<div class=\"{}\" data-od-product-gallery data-entry-id=\"{}\"{lb_attr}{pad_attr}>{main_img}{thumbs}{urls_json}</div>",
+        wrap_cls.join(" "),
         product.entry_id
     )
 }
@@ -102,17 +131,34 @@ pub(super) fn render_product_gallery_node(
     is_preview: bool,
     vi: bool,
 ) -> String {
-    let show_thumbs = bool_prop(node, "show_thumbnails", true);
-    let enable_lightbox = bool_prop(node, "enable_lightbox", true);
-    let aspect_ratio = match str_prop(node, "aspect_ratio") {
-        "portrait" => "portrait",
-        "landscape" => "landscape",
-        _ => "square",
+    let props = commerce_props(state, node);
+    let show_thumbs = bool_map_prop(&props, "show_thumbnails", true);
+    let enable_lightbox = bool_map_prop(&props, "enable_lightbox", true);
+    let aspect_ratio = match str_map_prop(&props, "aspect_ratio") {
+        "" => "1_1",
+        other => other,
     };
+    let radius_cls = surface_radius_class(match str_map_prop(&props, "radius") {
+        "" => "lg",
+        other => other,
+    })
+    .unwrap_or("");
+    let (pad_cls, pad_fb, mar_cls, mar_fb) = block_spacing_wrappers(state, &node.block_id, &props);
     match resolve_target_product(state, node, context) {
-        Some(pv) => {
-            render_product_gallery_with_opts(&pv, show_thumbs, enable_lightbox, aspect_ratio, vi)
-        }
+        Some(pv) => wrap_margin_if_needed(
+            &mar_cls,
+            mar_fb,
+            render_product_gallery_with_opts(
+                &pv,
+                show_thumbs,
+                enable_lightbox,
+                aspect_ratio,
+                radius_cls,
+                &pad_cls,
+                pad_fb,
+                vi,
+            ),
+        ),
         None if is_preview => format!(
             "<div class=\"od-product-gallery border border-dashed p-6 text-center opacity-70\">{}</div>",
             if vi {

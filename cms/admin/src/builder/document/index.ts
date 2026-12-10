@@ -5,3 +5,4 @@ export * from './mutations.ts';
 export * from './clipboard_and_insert.ts';
 
 export * from './component_expansion.ts';
+export * from './legacy_props.ts';

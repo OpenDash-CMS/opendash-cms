@@ -225,7 +225,9 @@ pub(in crate::storage) async fn query_entries_filtered(
         PublishedListSort::CreatedAtDesc => "e.created_at DESC, e.id DESC",
         PublishedListSort::UpdatedAtDesc => "e.updated_at DESC, e.id DESC",
         PublishedListSort::TitleAsc => "e.title COLLATE NOCASE ASC, e.id ASC",
+        PublishedListSort::TitleDesc => "e.title COLLATE NOCASE DESC, e.id DESC",
         PublishedListSort::MenuOrderAsc => "e.menu_order ASC, e.id ASC",
+        PublishedListSort::Random => "RANDOM()",
     };
     // Audited dynamic SQL: order_by is a closed Rust enum mapped to static literals;
     // all user-controlled values remain bound params.
@@ -262,6 +264,203 @@ pub(in crate::storage) async fn query_entries_filtered(
         return Ok(Vec::new());
     }
     hydrate_full_entry_rows_in_tx(tx, rows).await
+}
+
+#[allow(clippy::too_many_arguments)]
+pub async fn list_published_builder_page_in_tx(
+    tx: &mut Transaction<'_, Sqlite>,
+    type_key: &str,
+    page: i64,
+    page_size: i64,
+    extra_offset: i64,
+    sort: PublishedListSort,
+    filters: &EntryFilters,
+    term_ids: &[i64],
+    exclude_ids: &[i64],
+) -> ApiResult<PublishedListResult> {
+    if !(1..=100).contains(&page) || !(1..=48).contains(&page_size) {
+        return Err(ApiError::bad_request(
+            "The list page must be 1–100 and page_size must be 1–48.",
+        ));
+    }
+    if !(0..=200).contains(&extra_offset) {
+        return Err(ApiError::bad_request(
+            "The list extra_offset must be 0–200.",
+        ));
+    }
+    if term_ids.is_empty() && exclude_ids.is_empty() && page_size <= 24 {
+        return super::list_published_page_with_offset_in_tx(
+            tx,
+            type_key,
+            page,
+            page_size,
+            extra_offset,
+            sort,
+            filters.clone(),
+        )
+        .await;
+    }
+    if type_key == "pattern" {
+        return Ok(PublishedListResult::MissingConfig(
+            PublishedListMissing::ContentType,
+        ));
+    }
+    let type_exists: Option<i64> = sqlx::query_scalar(
+        "SELECT 1 FROM content_types WHERE key = ? AND provider_status = 'active'
+         AND key != 'pattern' AND COALESCE(json_extract(definition_json, '$.settings.public'), 1) = 1",
+    )
+    .bind(type_key)
+    .fetch_optional(&mut **tx)
+    .await?;
+    if type_exists.is_none() {
+        return Ok(PublishedListResult::MissingConfig(
+            PublishedListMissing::ContentType,
+        ));
+    }
+
+    let mut clean_terms: Vec<i64> = term_ids
+        .iter()
+        .copied()
+        .filter(|&id| id > 0)
+        .take(24)
+        .collect();
+    if clean_terms.is_empty()
+        && let Some(single_tid) = filters.term_id.filter(|&id| id > 0)
+    {
+        clean_terms.push(single_tid);
+    }
+    if !clean_terms.is_empty() {
+        let Some(ref tax_kind) = filters.taxonomy_key else {
+            return Err(ApiError::bad_request("Bộ lọc taxonomy không hợp lệ."));
+        };
+        let eff_tax =
+            crate::storage::content::load_effective_taxonomies_in_tx(&mut **tx, type_key).await?;
+        if !eff_tax.iter().any(|k| k == tax_kind) {
+            return Ok(PublishedListResult::MissingConfig(
+                PublishedListMissing::Taxonomy,
+            ));
+        }
+        let terms_json = serde_json::to_string(&clean_terms)?;
+        let (matched, min_hier): (i64, Option<i64>) = sqlx::query_as(
+            "SELECT COUNT(DISTINCT term.id), MIN(d.hierarchical)
+               FROM taxonomy_terms term
+               JOIN taxonomy_definitions d ON d.key = term.kind
+               JOIN site_locales sl ON sl.code = term.locale AND sl.deleted_at IS NULL
+              WHERE term.id IN (SELECT value FROM json_each(?1))
+                AND term.kind = ?2
+                AND d.public = 1 AND d.provider_status = 'active'
+                AND d.declaration_state = 'declared' AND sl.enabled = 1
+                AND (sl.is_default = 1 OR (SELECT multilingual_enabled FROM site_locales_state WHERE id = 1) = 1)",
+        )
+        .bind(&terms_json)
+        .bind(tax_kind)
+        .fetch_one(&mut **tx)
+        .await?;
+        if matched < clean_terms.len() as i64
+            || (filters.include_descendants && min_hier.unwrap_or(0) == 0)
+        {
+            return Ok(PublishedListResult::MissingConfig(
+                PublishedListMissing::Taxonomy,
+            ));
+        }
+    }
+
+    let clean_exclude: Vec<i64> = exclude_ids
+        .iter()
+        .copied()
+        .filter(|&id| id > 0)
+        .take(25)
+        .collect();
+
+    let order_by = match sort {
+        PublishedListSort::IdDesc => "e.id DESC",
+        PublishedListSort::IdAsc => "e.id ASC",
+        PublishedListSort::PublishedAtDesc => {
+            "COALESCE(e.published_at, e.created_at) DESC, e.id DESC"
+        }
+        PublishedListSort::CreatedAtDesc => "e.created_at DESC, e.id DESC",
+        PublishedListSort::UpdatedAtDesc => "e.updated_at DESC, e.id DESC",
+        PublishedListSort::TitleAsc => "e.title COLLATE NOCASE ASC, e.id ASC",
+        PublishedListSort::TitleDesc => "e.title COLLATE NOCASE DESC, e.id DESC",
+        PublishedListSort::MenuOrderAsc => "e.menu_order ASC, e.id ASC",
+        PublishedListSort::Random => "RANDOM()",
+    };
+    let mut qb = sqlx::QueryBuilder::<sqlx::Sqlite>::new("");
+    if !clean_terms.is_empty() {
+        let terms_json = serde_json::to_string(&clean_terms)?;
+        qb.push(
+            "WITH RECURSIVE builder_term_scope(id, depth) AS (
+                SELECT tt.id, 1 FROM taxonomy_terms tt
+                 WHERE tt.id IN (SELECT value FROM json_each(",
+        )
+        .push_bind(terms_json)
+        .push(")) AND tt.kind = ")
+        .push_bind(filters.taxonomy_key.clone().unwrap_or_default())
+        .push(
+            " UNION ALL
+              SELECT child.id, builder_term_scope.depth + 1
+                FROM taxonomy_terms child
+                JOIN builder_term_scope ON child.parent_id = builder_term_scope.id
+               WHERE builder_term_scope.depth < 32 AND ",
+        )
+        .push_bind(i64::from(filters.include_descendants))
+        .push(" = 1) ");
+    }
+    qb.push(
+        "SELECT e.id, e.content_type_key, e.slug, e.title, e.values_json, e.publication_status,
+                e.version, e.created_at, e.updated_at, e.published_at,
+                e.page_layout_key, e.custom_template_key, e.content_mode,
+                e.primary_category_term_id, e.parent_id, e.menu_order,
+                e.locale, e.translation_group_id, e.author_user_id, u.username AS author_username
+           FROM content_entries e
+           LEFT JOIN users u ON u.id = e.author_user_id
+           JOIN content_types t ON t.key = e.content_type_key
+          WHERE e.content_type_key = ",
+    )
+    .push_bind(type_key)
+    .push(
+        " AND e.trashed_at IS NULL
+          AND e.publication_status = 'published'
+          AND e.content_type_key != 'pattern'
+          AND t.provider_status = 'active'
+          AND COALESCE(json_extract(t.definition_json, '$.settings.public'), 1) = 1",
+    );
+    if !clean_terms.is_empty() {
+        qb.push(
+            " AND EXISTS (SELECT 1 FROM entry_terms et
+                WHERE et.entry_id = e.id AND et.term_id IN (SELECT id FROM builder_term_scope))",
+        );
+    }
+    if !clean_exclude.is_empty() {
+        let excl_json = serde_json::to_string(&clean_exclude)?;
+        qb.push(" AND e.id NOT IN (SELECT value FROM json_each(")
+            .push_bind(excl_json)
+            .push("))");
+    }
+    if let Some(ref locale) = filters.locale {
+        qb.push(" AND e.locale = ").push_bind(locale.clone());
+    }
+    qb.push(
+        " AND EXISTS (SELECT 1 FROM site_locales sl WHERE sl.code = e.locale
+            AND sl.deleted_at IS NULL
+            AND sl.enabled = 1
+            AND (sl.is_default = 1 OR (SELECT multilingual_enabled FROM site_locales_state WHERE id = 1) = 1))
+         ORDER BY ",
+    )
+    .push(order_by)
+    .push(" LIMIT ")
+    .push_bind(page_size + 1)
+    .push(" OFFSET ")
+    .push_bind((page - 1) * page_size + extra_offset);
+
+    let rows: Vec<FullEntryDbRow> = qb.build_query_as().fetch_all(&mut **tx).await?;
+    let mut entries = hydrate_full_entry_rows_in_tx(tx, rows).await?;
+    let has_next = page < 100 && entries.len() > page_size as usize;
+    entries.truncate(page_size as usize);
+    Ok(PublishedListResult::Page(PublishedListPage {
+        entries,
+        has_next,
+    }))
 }
 
 pub(in crate::storage::entries) async fn hydrate_full_entry_rows_in_tx(

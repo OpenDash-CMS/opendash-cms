@@ -40,11 +40,21 @@ pub(in crate::storage) fn encode_layout_payload(
         document: document.clone(),
     })?)
 }
+fn normalize_core_nodes(nodes: &mut [opendash_core::builder::BlockNode]) {
+    for node in nodes {
+        let canonical = opendash_core::builder::canonical_legacy_block_id(&node.block_id);
+        if canonical.starts_with("core/") {
+            opendash_core::block_schema::normalize_legacy_block_props(canonical, &mut node.props);
+        }
+        normalize_core_nodes(&mut node.children);
+    }
+}
+
 pub(in crate::storage) fn decode_layout_payload(
     raw: &str,
     expected_region: Option<&str>,
 ) -> ApiResult<BuilderDocument> {
-    let value: TemplateLayoutPayload = serde_json::from_str(raw).map_err(|_| {
+    let mut value: TemplateLayoutPayload = serde_json::from_str(raw).map_err(|_| {
         ApiError::bad_request("Incompatible template layout payload; version 2 required.")
     })?;
     if value.template_layout_version != 2 || value.region_key.as_deref() != expected_region {
@@ -52,6 +62,7 @@ pub(in crate::storage) fn decode_layout_payload(
             "Incompatible template layout version or region.",
         ));
     }
+    normalize_core_nodes(&mut value.document.blocks);
     value
         .document
         .to_json()
@@ -62,7 +73,7 @@ pub(in crate::storage) fn decode_layout_payload(
 /// render it. Never call this from a template resolution path.
 pub(crate) fn decode_layout_for_retention(raw: &str) -> ApiResult<BuilderDocument> {
     let value: serde_json::Value = serde_json::from_str(raw)?;
-    let doc = if value.get("template_layout_version").is_some() {
+    let mut doc = if value.get("template_layout_version").is_some() {
         let envelope: TemplateLayoutPayload = serde_json::from_value(value)?;
         if envelope.template_layout_version != 2
             || !matches!(envelope.region_key.as_deref(), None | Some("main"))
@@ -76,6 +87,7 @@ pub(crate) fn decode_layout_for_retention(raw: &str) -> ApiResult<BuilderDocumen
         BuilderDocument::from_json(raw.as_bytes())
             .map_err(|e| ApiError::bad_request(e.to_string()))?
     };
+    normalize_core_nodes(&mut doc.blocks);
     doc.to_json()
         .map_err(|e| ApiError::bad_request(e.to_string()))?;
     Ok(doc)

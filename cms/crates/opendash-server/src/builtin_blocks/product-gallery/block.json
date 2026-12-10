@@ -7,13 +7,17 @@
   "render": "native",
   "fields": [
     {
-      "type": "number",
-      "key": "product_id",
-      "label": "Product Entry ID (optional on product pages)",
-      "min": 0,
-      "max": 999999999,
-      "step": 1,
-      "default": 0
+      "use_field_set": "core/product_target",
+      "flatten": true
+    },
+    {
+      "use_field_set": "core/media_frame",
+      "flatten": true,
+      "omit": ["object_fit"],
+      "defaults": {
+        "aspect_ratio": "1_1",
+        "radius": "lg"
+      }
     },
     {
       "type": "boolean",
@@ -28,15 +32,8 @@
       "default": true
     },
     {
-      "type": "select",
-      "key": "aspect_ratio",
-      "label": "Image Aspect Ratio",
-      "default": "square",
-      "options": [
-        { "value": "square", "label": "Square (1:1)" },
-        { "value": "portrait", "label": "Portrait (3:4)" },
-        { "value": "landscape", "label": "Landscape (4:3)" }
-      ]
+      "use_field_set": "core/box_spacing",
+      "flatten": true
     }
   ]
 }

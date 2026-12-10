@@ -9,13 +9,12 @@ use serde_json::Value;
 use super::{
     blocks_archive::{grid_cols_classes, node_extra_classes},
     blocks_chrome::bool_prop,
-    blocks_entry::{radius_class, render_entry_block_with_context},
+    blocks_entry::render_entry_block_with_context,
     blocks_interactive::{active_child_nodes, build_children_meta, scalar_parent_props},
     blocks_layout::{NativeParentInfo, render_native_container, spacing_classes_or_attr, str_prop},
-    blocks_layout_grid::gap_classes_and_fallback_with_var,
+    blocks_layout_surface::{box_surface_classes, normalized_block_props},
     blocks_leaf::render_native_leaf,
-    cache_types::{BuilderDiagnostic, BuilderTemplateContext, ResolvedList},
-    html_helpers::list_page_href,
+    cache_types::{BuilderDiagnostic, BuilderTemplateContext},
     loop_declarative::render_loop_declarative_node,
     render::escape_html,
     root_wrapper::{RootAttrs, apply_single_root_wrapper},
@@ -231,26 +230,20 @@ pub(super) fn render_loop_item_iterations(
     context: Option<&BuilderTemplateContext<'_>>,
     diagnostics: &mut Vec<BuilderDiagnostic>,
 ) -> ApiResult<String> {
-    let layout = str_prop(&loop_item.props, "layout", "vertical");
-    let surface = str_prop(&loop_item.props, "surface_style", "bordered");
-    let is_unstyled = surface == "unstyled";
-    let has_explicit_radius = loop_item.props.contains_key("radius");
-    let has_explicit_padding = loop_item.props.contains_key("padding");
-    let radius = radius_class(str_prop(&loop_item.props, "radius", "lg"));
-    let card_link = bool_prop(&loop_item.props, "card_link_to_entry", false);
-    let has_bg = loop_item
-        .props
-        .get("bg_color")
-        .and_then(Value::as_str)
-        .map(str::trim)
-        .is_some_and(|s| !s.is_empty());
+    let props = normalized_block_props(state, loop_item);
+    let layout = str_prop(&props, "layout", "vertical");
+    let surface = str_prop(&props, "surface", "bordered");
+    let is_unstyled = surface == "none";
+    let has_explicit_padding = props.contains_key("padding");
+    let card_link = bool_prop(&props, "card_link_to_entry", false);
+    let (surface_cls, has_bg) = box_surface_classes(&props, "bordered", "lg", true);
     let (unstyled_pad_tw, unstyled_pad_fb) = if is_unstyled && has_explicit_padding {
         let fields = state
             .declared_blocks
             .get("core/loop-item")
             .map(|d| d.schema.schema.fields.as_slice())
             .unwrap_or(&[]);
-        spacing_classes_or_attr(fields, &loop_item.props, "padding")
+        spacing_classes_or_attr(fields, &props, "padding")
     } else {
         (Vec::new(), !is_unstyled)
     };
@@ -258,12 +251,6 @@ pub(super) fn render_loop_item_iterations(
         ""
     } else {
         " data-od-spacing=\"padding\""
-    };
-    let surface_cls = match surface {
-        "flat" => "bg-transparent",
-        "elevated" => "bg-od-surface shadow-sm border border-od-border",
-        "unstyled" => "",
-        _ => "bg-od-surface border border-od-border",
     };
 
     let mut out = String::new();
@@ -308,20 +295,14 @@ pub(super) fn render_loop_item_iterations(
 
         let mut cls = if is_unstyled {
             let mut base = vec!["od-loop-item".to_owned(), "builder-loop-item".to_owned()];
-            if has_explicit_radius {
-                base.push(radius.to_owned());
-            }
+            base.extend(surface_cls.iter().cloned());
             base.extend(unstyled_pad_tw.iter().cloned());
             base
         } else {
-            vec![
-                "od-loop-item".to_owned(),
-                surface_cls.to_owned(),
-                radius.to_owned(),
-                "flex".to_owned(),
-                "flex-col".to_owned(),
-                "gap-3".to_owned(),
-            ]
+            let mut base = vec!["od-loop-item".to_owned()];
+            base.extend(surface_cls.iter().cloned());
+            base.extend(["flex".to_owned(), "flex-col".to_owned(), "gap-3".to_owned()]);
+            base
         };
         if layout == "horizontal" {
             cls.push("od-loop-item-horizontal".to_owned());
@@ -343,7 +324,7 @@ pub(super) fn render_loop_item_iterations(
             );
         }
         let style_attr = if has_bg {
-            " style=\"background-color:var(--od-li-bg);\""
+            " style=\"background-color:var(--od-box-bg);\""
         } else {
             ""
         };
@@ -488,90 +469,20 @@ pub(super) fn render_loop_container_block(
                 grid_cls.join(" "),
             )))
         }
-        "core/list" => {
-            let Some(ResolvedList::Page {
-                page,
-                has_next,
-                out_of_range,
-                hydrated_entries,
-                entry_schema,
-                ..
-            }) = lists.get(&node.id)
-            else {
-                diagnostics.push(BuilderDiagnostic::basic(
-                    node.id.clone(),
-                    "list_unavailable",
-                ));
-                return Ok(Some(format!(
-                    "<p class=\"builder-list-empty\">{}</p>",
-                    escape_html(l10n.list_unavailable.as_ref())
-                )));
-            };
-            let entries = hydrated_entries.as_deref().unwrap_or(&[]);
-            let mut out = String::from("<div class=\"builder-list builder-list-loop space-y-4\">");
-            if *out_of_range {
-                out.push_str(&format!("<p>{}</p>", escape_html(l10n.page_empty.as_ref())));
-                out.push_str(&format!(
-                    "<a class=\"builder-list-first\" href=\"{}\">{}</a>",
-                    escape_html(&list_page_href(list_base_path, lists, &node.id, 1)),
-                    escape_html(l10n.back_to_first_page.as_ref()),
-                ));
-            } else if entries.is_empty() {
-                out.push_str(&format!(
-                    "<p class=\"builder-list-empty\">{}</p>",
-                    escape_html(l10n.empty_content.as_ref()),
-                ));
-            } else {
-                let cards = render_loop_item_iterations(
-                    loop_item,
-                    entries,
-                    entry_schema.as_ref(),
-                    state,
-                    scope,
-                    is_preview,
-                    allow_editable,
-                    cache,
-                    budget,
-                    context,
-                    diagnostics,
-                )?;
-                let mut grid_cls = if str_prop(&node.props, "layout", "grid") == "list" {
-                    vec!["flex".to_owned(), "flex-col".to_owned()]
-                } else {
-                    grid_cols_classes(&node.props, 3, 6)
-                };
-                let (gap_cls, gap_style) =
-                    gap_classes_and_fallback_with_var(&node.props, "gap", 16, "--od-list-gap");
-                grid_cls.extend(gap_cls);
-                out.push_str(&format!(
-                    "<div class=\"{}\"{gap_style}>{cards}</div>",
-                    grid_cls.join(" ")
-                ));
-                let is_manual =
-                    node.props.get("query_mode").and_then(Value::as_str) == Some("manual");
-                let show_pagination = !is_manual && bool_prop(&node.props, "show_pagination", true);
-                if show_pagination && (*page > 1 || *has_next) {
-                    out.push_str("<div class=\"builder-list-nav flex gap-4 text-sm\">");
-                    if *page > 1 {
-                        out.push_str(&format!(
-                            "<a href=\"{}\">{}</a>",
-                            escape_html(&list_page_href(list_base_path, lists, &node.id, page - 1)),
-                            escape_html(l10n.list_prev.as_ref()),
-                        ));
-                    }
-                    if *has_next {
-                        out.push_str(&format!(
-                            "<a href=\"{}\">{}</a>",
-                            escape_html(&list_page_href(list_base_path, lists, &node.id, page + 1)),
-                            escape_html(l10n.list_next.as_ref()),
-                        ));
-                    }
-                    out.push_str("</div>");
-                }
-            }
-            out.push_str("</div>");
-            Ok(Some(out))
-        }
+        "core/list" => super::loop_list_renderer::render_list_loop(
+            state,
+            node,
+            loop_item,
+            scope,
+            lists,
+            list_base_path,
+            context,
+            is_preview,
+            allow_editable,
+            cache,
+            budget,
+            diagnostics,
+        ),
         _ => Ok(None),
     }
 }

@@ -171,7 +171,8 @@ fn collect_active_block_nodes_rec<'a>(
     )>,
 ) {
     for node in nodes {
-        let Some(entry) = catalog.get(&node.block_id) else {
+        let canonical = opendash_core::builder::canonical_legacy_block_id(&node.block_id);
+        let Some(entry) = catalog.get(canonical) else {
             continue;
         };
         if entry.status != ProviderStatus::Active
@@ -180,11 +181,12 @@ fn collect_active_block_nodes_rec<'a>(
             continue;
         }
         out.push((node, &entry.descriptor, scope.clone()));
-        let child_scope = if node.block_id == "core/list" {
+        let child_scope = if canonical == "core/list" {
             if node.props.get("query_mode").and_then(Value::as_str) == Some("manual") {
                 let ids: Vec<i64> = node
                     .props
-                    .get("entry_ids")
+                    .get("include_ids")
+                    .or_else(|| node.props.get("entry_ids"))
                     .and_then(Value::as_array)
                     .map(|arr| {
                         arr.iter()
@@ -267,7 +269,13 @@ fn index_prev_nodes_rec<'a>(
     out: &mut BTreeMap<String, (&'a str, &'a BTreeMap<String, Value>)>,
 ) {
     for node in nodes {
-        out.insert(node.id.clone(), (node.block_id.as_str(), &node.props));
+        out.insert(
+            node.id.clone(),
+            (
+                opendash_core::builder::canonical_legacy_block_id(&node.block_id),
+                &node.props,
+            ),
+        );
         index_prev_nodes_rec(&node.children, out);
     }
 }
@@ -280,24 +288,33 @@ pub async fn validate_document_block_refs_in_conn(
     required_locale: Option<&str>,
     allowed_context_fields: Option<&[String]>,
 ) -> ApiResult<()> {
+    let mut norm_doc = document.clone();
+    opendash_core::block_schema::normalize_document_with_catalog(&mut norm_doc, catalog);
+    let norm_prev = previous.map(|prev_doc| {
+        let mut p = prev_doc.clone();
+        opendash_core::block_schema::normalize_document_with_catalog(&mut p, catalog);
+        p
+    });
+
     let mut prev_nodes: BTreeMap<String, (&str, &BTreeMap<String, Value>)> = BTreeMap::new();
-    if let Some(prev_doc) = previous {
+    if let Some(ref prev_doc) = norm_prev {
         index_prev_nodes_rec(&prev_doc.blocks, &mut prev_nodes);
     }
 
     let mut active_nodes = Vec::new();
     collect_active_block_nodes_rec(
-        &document.blocks,
+        &norm_doc.blocks,
         catalog,
         &EnclosingListScope::None,
         &mut active_nodes,
     );
 
     for (node, descriptor, list_scope) in active_nodes {
+        let canonical = opendash_core::builder::canonical_legacy_block_id(&node.block_id);
         let prev_vals = prev_nodes
             .get(&node.id)
-            .and_then(|(prev_block_id, vals)| (*prev_block_id == node.block_id).then_some(*vals));
-        let is_manual_list = node.block_id == "core/list"
+            .and_then(|(prev_block_id, vals)| (*prev_block_id == canonical).then_some(*vals));
+        let is_manual_list = canonical == "core/list"
             && node.props.get("query_mode").and_then(Value::as_str) == Some("manual");
         let filtered_fields: Vec<_>;
         let rel_fields = if is_manual_list {
@@ -305,7 +322,7 @@ pub async fn validate_document_block_refs_in_conn(
                 .schema
                 .fields
                 .iter()
-                .filter(|f| f.key != "term_id")
+                .filter(|f| f.key != "term_ids" && f.key != "term_id")
                 .cloned()
                 .collect();
             &filtered_fields
@@ -321,7 +338,7 @@ pub async fn validate_document_block_refs_in_conn(
             .await?;
         // Built-in core/template-part validates part_key syntax in opendash-core
         // and degrades missing targets to non-fatal `template_part_unavailable` diagnostics.
-        if node.block_id != "core/template-part" {
+        if canonical != "core/template-part" {
             let needs_list_ctx = !matches!(list_scope, EnclosingListScope::None)
                 && descriptor.schema.fields.iter().any(|f| {
                     f.options_source

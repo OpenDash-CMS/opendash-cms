@@ -7,13 +7,13 @@
   "render": "native",
   "fields": [
     {
-      "type": "number",
-      "key": "product_id",
-      "label": "Product Entry ID (optional on product pages)",
-      "min": 0,
-      "max": 999999999,
-      "step": 1,
-      "default": 0
+      "type": "tab",
+      "key": "tab_content",
+      "label": "Content"
+    },
+    {
+      "use_field_set": "core/product_target",
+      "flatten": true
     },
     {
       "type": "text",
@@ -45,13 +45,31 @@
       "key": "buy_now_label",
       "label": "Buy Now Label",
       "max_chars": 64,
-      "default": ""
+      "default": "",
+      "conditions": [[{"field": "show_buy_now", "op": "eq", "value": true}]]
+    },
+    {
+      "type": "tab",
+      "key": "tab_style",
+      "label": "Style"
     },
     {
       "type": "boolean",
       "key": "sticky_mobile",
       "label": "Sticky Mobile Buy Bar",
       "default": true
+    },
+    {
+      "use_field_set": "core/box_surface",
+      "flatten": true,
+      "omit": ["hover_effect"],
+      "defaults": {
+        "surface": "none"
+      }
+    },
+    {
+      "use_field_set": "core/box_spacing",
+      "flatten": true
     }
   ]
 }

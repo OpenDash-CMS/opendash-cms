@@ -6,7 +6,40 @@
   "icon": "tag",
   "render": "native",
   "fields": [
-    { "type": "text", "key": "title", "label": "Heading", "max_chars": 120, "default": "" },
+    {
+      "type": "tab",
+      "key": "tab_content",
+      "label": "Content"
+    },
+    {
+      "use_field_set": "core/term_query",
+      "flatten": true,
+      "omit": ["taxonomy_key", "include_ids"],
+      "defaults": {
+        "hide_empty": true,
+        "limit": 6
+      }
+    },
+    {
+      "type": "term_ref",
+      "key": "include_ids",
+      "label": "Selected Categories",
+      "taxonomy": "product_cat",
+      "multiple": true,
+      "max_items": 24,
+      "conditions": [[{"field": "query_mode", "op": "eq", "value": "manual"}]]
+    },
+    {
+      "type": "boolean",
+      "key": "show_count",
+      "label": "Show Product Count",
+      "default": true
+    },
+    {
+      "type": "tab",
+      "key": "tab_style",
+      "label": "Style"
+    },
     {
       "type": "select",
       "key": "layout",
@@ -18,19 +51,19 @@
       ]
     },
     {
-      "type": "select",
-      "key": "columns",
-      "label": "Columns",
-      "default": "3",
-      "options": [
-        { "value": "2", "label": "2 Columns" },
-        { "value": "3", "label": "3 Columns" },
-        { "value": "4", "label": "4 Columns" },
-        { "value": "6", "label": "6 Columns" }
-      ]
+      "use_field_set": "core/grid_layout",
+      "flatten": true,
+      "defaults": {
+        "columns": 3,
+        "gap": 16
+      },
+      "field_conditions": {
+        "columns": [[{"field": "layout", "op": "eq", "value": "cards"}]]
+      }
     },
-    { "type": "number", "key": "limit", "label": "Max Categories", "min": 1, "max": 24, "step": 1, "default": 6 },
-    { "type": "boolean", "key": "hide_empty", "label": "Hide Empty Categories", "default": true },
-    { "type": "boolean", "key": "show_count", "label": "Show Product Count", "default": true }
+    {
+      "use_field_set": "core/box_spacing",
+      "flatten": true
+    }
   ]
 }

@@ -62,7 +62,8 @@ fn extract_node_summary(block_id: &str, props: &BTreeMap<String, Value>) -> Opti
         "core/list" => {
             if str_prop(props, "query_mode") == Some("manual") {
                 let count = props
-                    .get("entry_ids")
+                    .get("include_ids")
+                    .or_else(|| props.get("entry_ids"))
                     .and_then(Value::as_array)
                     .map_or(0, Vec::len);
                 Some(format!("manual ({count} entries)"))

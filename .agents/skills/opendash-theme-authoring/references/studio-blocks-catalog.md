@@ -59,12 +59,16 @@ Custom theme blocks live at `blocks/<kebab-slug>/block.json` + `blocks/<kebab-sl
 <!-- contract:block-schema-fields:end -->
 
 ### Hard Validation Rules for `block.json`
-1. **4 Reserved Field Keys (Forbidden in `fields[].key`):**
-   - `children_html`, `children_meta`, `parent_ctx`, `site_options`
-2. **Using a Custom Block Inside `core/loop-item` (`is_loop_schema_compatible`):**
+1. **4 Reserved Field Keys (Forbidden in `fields[].key` or `od_fs_*`):**
+   - `children_html`, `children_meta`, `parent_ctx`, `site_options`, plus internal accordion markers `od_fs_*`
+2. **Reusable `use_field_set` Directives (20 `core/*` Sets + Theme `block_field_sets`):**
+   - Author reusable groups/presets via `{"use_field_set": "<owner>/<set_key>", "key"?, "label"?, "flatten"?, "open_by_default"?, "pick"?, "omit"?, "defaults"?, "conditions"?, "field_conditions"?}` where `<owner>` is `"core"` or the current `theme_id` (`<= 4` nesting depth, cycle-checked, static condition pruning when `defaults` satisfy constant predicates).
+   - Available `core/*` sets: **Query & Target (4):** `core/entry_query`, `core/product_query`, `core/term_query`, `core/product_target`; **Layout & Style (7):** `core/grid_layout`, `core/carousel_controls`, `core/flex_alignment`, `core/box_spacing`, `core/box_surface`, `core/background_media`, `core/motion_reveal`; **Content, Cards, Filtering & Navigation (9):** `core/product_card_display`, `core/entry_card_display`, `core/taxonomy_filter_bar`, `core/pagination_controls`, `core/empty_fallback`, `core/media_frame`, `core/heading_lockup`, `core/rich_prose`, `core/cta_button`.
+   - Inside `core/list` / theme custom blocks, pass Scoped query groups (e.g. `query` using `core/product_query` or `core/entry_query`) directly into `od_products(query)`, `od_query(query)`, `od_query_page(query)`, or `od_terms(query)` (`query_mode: "manual"` pins `include_ids`, `in_stock_only: false` leaves out-of-stock included).
+3. **Using a Custom Block Inside `core/loop-item` (`is_loop_schema_compatible`):**
    - Must explicitly include `"loop_item"` (and not `"!loop_item"`) in `allowed_contexts`.
-   - Cannot use `repeater`, `richtext`, `gallery`, `entry_ref`, `term_ref`, or `options_source` fields (to guarantee Zero-N+1 query execution).
-3. **HTML Comment Serialization in Templates & `template-part/*.html`:**
+   - Cannot use `repeater`, `richtext`, `gallery`, `entry_ref`, `term_ref`, or `options_source` fields (nor field sets containing them, such as `core/*_query`, `core/product_target`, `core/rich_prose`, `core/background_media`, `core/cta_button`) to guarantee Zero-N+1 query execution.
+4. **HTML Comment Serialization in Templates & `template-part/*.html`:**
    - Self-closing leaf block: `<!-- od:my-theme/hero-card {"id":"hero-1","props":{"title":"Hello"}} /-->`
    - Container block: `<!-- od:core/section {"id":"sec-1","props":{"tag":"section"}} -->...<!-- /od:core/section -->`
    - Every `id` inside a serialized block tree must be unique within that file.
@@ -118,18 +122,18 @@ Use `get_block_schema` (up to `20` IDs/call) for full `FieldSpec` defaults and n
 - `core/contact-form`: `form_id`, `submit_label`, `select_placeholder`, `style` (`default|compact`)
 - `core/search-form`: `placeholder`, `submit_label`, `show_type_filter`, `preserve_type_filter`, `label`, `label_source` (`custom|theme`)
 - `core/search-results`: `show_facets`, `show_excerpt`, `empty_message`, `empty_message_source` (`custom|theme`), `pagination_style` (`prev_next|numbers`)
-- `core/list` + `core/loop-item`: `list` (`query_mode`: `dynamic|manual`, `entry_ids`, `type_key`, `taxonomy_key`, `term_id`, `include_descendants`, `sort`: `id_desc|id_asc|published_at_desc|menu_order_asc|title_asc`, `page_size`, `offset`, `layout`: `grid|list`, `columns`, `show_image`, `show_date`, `show_excerpt`, `show_taxonomy`, `readmore_label`, `show_pagination`, `gap`); `loop-item` (`layout`: `vertical|horizontal`, `surface_style`: `flat|bordered|elevated|unstyled`, `bg_color`, `radius`, `padding`, `card_link_to_entry`)
+- `core/list` + `core/loop-item`: `list` (`core/entry_query`: `query_mode`: `dynamic|manual`, `include_ids`, `type_key`, `taxonomy_key`, `term_ids`, `include_descendants`, `exclude_ids`, `exclude_current`, `sort`: `published_at_desc|id_desc|id_asc|menu_order_asc|title_asc|title_desc|random`, `limit`, `offset`; scoped `taxonomy_filter`: `show_taxonomy_filter`, `filter_taxonomy`, `filter_all_label`, `filter_all_url`, `filter_hide_empty`; `core/pagination_controls` minus `align`: `pagination_mode`: `numbers|prev_next|compact|none`, `prev_label`, `next_label`, `appearance`: `outlined|plain`; scoped `empty_state`: `hide_if_empty`, `empty_message`; `layout`: `grid|list`, `core/grid_layout`: `columns`, `gap`; `core/entry_card_display`, `core/box_spacing`: `padding`, `margin`); `loop-item` (`layout`: `vertical|horizontal`, `core/box_surface`: `surface`: `none|flat|subtle|bordered|elevated|glass`, `tone`, `bg_color`, `radius`, `hover_effect`; `padding`, `card_link_to_entry`)
 - `core/entry-title` (`tag`, `size`, `align`, `color`, `link_to_entry`, `max_lines`), `core/entry-content` (`prose_style`, `fallback_to_fields`), `core/entry-excerpt` (`font_size`, `align`, `color`, `max_chars`, `max_lines`, `hide_if_empty`), `core/entry-featured-image` (`aspect_ratio`, `object_fit`, `radius`, `link_to_entry`, `hide_if_empty`), `core/entry-field` (`field_key`, `label_mode`, `custom_label`, `display_format`, `badge_tone` (`neutral|primary|contrast|success|warning|danger`), `badge_tone_map`, `prefix`, `suffix`, `fallback`, `hide_if_empty`), `core/entry-meta` (`items`, `date_format`, `separator`, `show_icons`, `align`), `core/entry-terms` (`taxonomy_key`, `style`, `prefix_label`, `max_items`, `link_to_term`, `align`, `hide_if_empty`, `primary_only`), `core/entry-nav` (`same_taxonomy`, `show_thumbnail`, `prev_label`, `next_label`, `style`), `core/entry-related` (`heading`, `limit`, `columns`, `gap`, `hide_if_empty`, `supports_children: true`)
 - `core/archive-title` (`tag`, `show_prefix`, `show_total_count`, `size`, `align`, `color`), `core/archive-description` (`font_size`, `align`, `color`, `hide_if_empty`), `core/archive-featured-image` (`aspect_ratio`, `object_fit`, `radius`, `hide_if_empty`), `core/archive-loop` (`columns`, `gap`, `empty_message`, `show_taxonomy_filter`, `filter_taxonomy`, `filter_all_label`, `filter_all_url`, `filter_hide_empty`, `supports_children: true`), `core/archive-pagination` (`style`, `prev_label`, `next_label`, `align`, `appearance`)
 - `core/pattern-ref`: `pattern_id`
 
 ### Commerce Blocks (9, Active When `commerce_enabled = true`)
-- `core/product-list` *(legacy alias `core/product-grid`)*: `layout` (`grid|row|slider`), `columns` (`2|3|4`), `category`, `tag`, `sort` (`newest|price_asc|price_desc|best_selling`), `limit` (`1..24`), `aspect_ratio` (`square|portrait|landscape`), `show_quick_add`, `show_badges`, `show_rating`, `show_category`
-- `core/product-categories`: `title`, `layout` (`cards|pills`), `columns` (`2|3|4|6`), `limit` (`1..24`), `hide_empty`, `show_count`
-- `core/product-search`: `placeholder`, `show_live_suggestions`, `show_button`, `button_label`
-- `core/product-gallery`: `product_id`, `show_thumbnails`, `enable_lightbox`, `aspect_ratio` (`square|portrait|landscape`)
-- `core/product-buy-box`: `product_id`, `button_label`, `show_sku`, `show_stock`, `show_buy_now`, `buy_now_label`, `sticky_mobile`
-- `core/cart-badge`: `label`, `href`, `show_icon`, `open_drawer`, `show_subtotal`
-- `core/mini-cart`: `heading`, `checkout_label`, `display_mode` (`dropdown|inline`)
-- `core/related-products`: `title`, `limit` (`1..12`), `columns` (`2|3|4`), `product_id`, `aspect_ratio` (`square|portrait|landscape`), `show_quick_add`, `show_badges`, `show_rating`
-- `core/product-reviews`: `title`, `limit` (`1..20`), `show_form`, `product_id`
+- `core/product-list` *(legacy alias `core/product-grid`)*: `core/product_query` (`query_mode`: `dynamic|manual`, `include_ids`, `category_ids`, `tag_ids`, `exclude_ids`, `on_sale_only`, `in_stock_only`, `sort`: `newest|best_selling|price_asc|price_desc|rating_desc|title_asc`, `limit`: `1..24`, `offset`), scoped `taxonomy_filter` (`core/taxonomy_filter_bar`), `core/empty_fallback` (`hide_if_empty`, `empty_message`), `layout` (`grid|row|slider`), `core/grid_layout` (`columns` `1..6`, `gap`), `core/carousel_controls` (`show_arrows`, `show_dots`, `loop`, `autoplay_seconds`), `core/product_card_display` (`aspect_ratio`: `1_1|3_4|4_5|4_3|16_9`, `show_category`, `show_rating`, `show_badges`, `show_quick_add`, `card_surface`: `flat|bordered|elevated`), `core/box_spacing`
+- `core/product-categories`: `core/term_query` (`query_mode`, `parent_only`, `hide_empty`, `limit`), `include_ids` (`product_cat`), `show_count`, `layout` (`cards|pills`), `core/grid_layout` (`columns`, `gap`), `core/box_spacing`
+- `core/product-search`: `placeholder`, `show_live_suggestions`, `show_button`, `button_label`, `margin`
+- `core/product-gallery`: `core/product_target` (`source_mode`: `current|specific`, `product_id`), `core/media_frame` (`aspect_ratio`, `radius`), `show_thumbnails`, `enable_lightbox`, `core/box_spacing`
+- `core/product-buy-box`: `core/product_target`, `button_label`, `show_sku`, `show_stock`, `show_buy_now`, `buy_now_label`, `sticky_mobile`, `core/box_surface` (sans `hover_effect`), `core/box_spacing`
+- `core/cart-badge`: `label`, `href`, `show_icon`, `open_drawer`, `show_subtotal`, `margin`
+- `core/mini-cart`: `heading`, `checkout_label`, `display_mode` (`dropdown|inline`), `core/box_surface` (`surface`, `bg_color`, `radius`), `core/box_spacing`
+- `core/related-products`: `core/product_target`, `limit` (`1..12`), `core/grid_layout`, `core/product_card_display` (sans `show_category`), `core/box_spacing`
+- `core/product-reviews`: `core/product_target`, `heading`, `limit` (`1..20`), `show_form`, `core/box_spacing`

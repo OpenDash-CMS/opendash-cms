@@ -8,6 +8,7 @@ import type { BlockCatalogItemDto } from '../types.ts';
 import {
   type BuilderDocument,
   type BuilderViewport,
+  ENTRY_CARD_DISPLAY_KEYS,
   type NodeMeta,
   canDeleteNode,
   findActiveCatalogItem,
@@ -18,6 +19,8 @@ import {
   locate,
   nodeTitle,
   nodeTypeTitle,
+  normalizeLegacyBlockProps,
+  pruneEmptyFieldSetAccordions,
 } from './document.ts';
 
 export interface BuilderInspectorProps {
@@ -87,6 +90,7 @@ export const BuilderInspector: React.FC<BuilderInspectorProps> = ({
   const normalizedContact = normalizeFooterContactProps(node.block_id, node.props ?? {});
   const locked = isLockedNode(node, blockSchemas) || hasLockedAncestor(document, node.id, blockSchemas);
   const schema = findActiveCatalogItem(blockSchemas, node.block_id)?.schema;
+  const effectiveProps = normalizeLegacyBlockProps(node.block_id, node.props ?? {}, schema);
   const deletable = canDeleteNode(document, node.id, { requiresContentSlot, blockCatalog: blockSchemas });
   const inLoopItem = isInsideLoopItem(document, node.id);
   const enclosingList = findEnclosingList(document, node.id);
@@ -96,14 +100,14 @@ export const BuilderInspector: React.FC<BuilderInspectorProps> = ({
   const effectiveContextTypeKey = enclosingListType || contextTypeKey || undefined;
   const isCustomListLoop = node.block_id === 'core/list'
     && Boolean(node.children?.some(c => c.block_id === 'core/loop-item'));
-  const visibleFields = schema
+  const filteredFields = schema
     ? (isCustomListLoop
-        ? schema.fields.filter(
-            f => !['show_image', 'show_date', 'show_excerpt', 'show_taxonomy', 'readmore_label'].includes(f.key),
-          )
-        : schema.fields).map(field => node.block_id === 'core/section' && field.key === 'tag' && editPolicy
-          ? { ...field, options: field.options?.filter(option => (item.parentId === null ? editPolicy.allowed_root_tags : ['section']).includes(option.value)) } : field)
+        ? pruneEmptyFieldSetAccordions(schema.fields.filter(f => !ENTRY_CARD_DISPLAY_KEYS.has(f.key)))
+        : schema.fields)
     : [];
+  const visibleFields = filteredFields.map(field => node.block_id === 'core/section' && field.key === 'tag' && editPolicy
+    ? { ...field, options: field.options?.filter(option => (item.parentId === null ? editPolicy.allowed_root_tags : ['section']).includes(option.value)) }
+    : field);
 
   const commitTextMeta = (
     field: 'name' | 'html_id' | 'class_name',
@@ -180,9 +184,9 @@ export const BuilderInspector: React.FC<BuilderInspectorProps> = ({
             <button type="button" className="mt-2 rounded border px-2 py-1" onClick={() => onChangeProps(node.id, normalizedContact)}>{__('Use the link label and keep appearance')}</button>
           </div>}
           {visibleFields.length > 0 ? (
-            <>{schema?.fields.filter(field => field.key === 'source' || field.key.endsWith('_source')).map(field => {
-        if ((node.props?.[field.key] ?? field.default) !== 'theme') return null;
-        const key = field.key === 'source' ? String(node.props?.role ?? '') : field.key.slice(0, -7);
+            <>{filteredFields.filter(field => field.key === 'source' || field.key.endsWith('_source')).map(field => {
+        if ((effectiveProps[field.key] ?? field.default) !== 'theme') return null;
+        const key = field.key === 'source' ? String(effectiveProps.role ?? '') : field.key.slice(0, -7);
         const value = effectiveSources[key];
         const text = typeof value === 'string' ? value : typeof value === 'boolean' ? String(value) : value && typeof value === 'object' ? String((value as Record<string, unknown>).label ?? (value as Record<string, unknown>).title ?? (value as Record<string, unknown>).url ?? '') : '';
         return text ? <p key={field.key} className="rounded bg-zinc-50 p-2 text-xs text-zinc-600">{__('Theme default')}: {text}</p> : null;
@@ -192,7 +196,7 @@ export const BuilderInspector: React.FC<BuilderInspectorProps> = ({
               context="studio_block"
               layoutMode="sidebar"
               viewport={viewport}
-              values={node.props ?? {}}
+              values={effectiveProps}
               onChange={nextProps => onChangeProps(node.id, nextProps)}
               csrfToken={csrfToken}
               siteTimezone={siteTimezone}

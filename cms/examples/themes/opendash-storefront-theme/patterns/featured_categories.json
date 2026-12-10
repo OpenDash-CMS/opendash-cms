@@ -27,7 +27,7 @@
                   "props": {
                     "title": "Shop by Category",
                     "layout": "cards",
-                    "columns": "3",
+                    "columns": 3,
                     "limit": 6,
                     "hide_empty": true,
                     "show_count": true

@@ -9,6 +9,7 @@ use crate::storage::commerce::ProductSummaryView;
 #[derive(Clone, Copy)]
 pub(super) struct ProductCardOptions<'a> {
     pub aspect_ratio: &'a str,
+    pub card_surface: &'a str,
     pub show_quick_add: bool,
     pub show_badges: bool,
     pub show_rating: bool,
@@ -121,8 +122,13 @@ pub(super) fn render_product_card(
     } else {
         ""
     };
+    let surface_cls = match opts.card_surface {
+        "flat" => "bg-od-surface",
+        "elevated" => "border border-od-border bg-od-surface shadow-sm",
+        _ => "border border-od-border bg-od-surface",
+    };
     format!(
-        "<article class=\"od-product-card group border border-od-border rounded-lg overflow-hidden flex flex-col bg-od-surface{slide_cls}\">\
+        "<article class=\"od-product-card group {surface_cls} rounded-lg overflow-hidden flex flex-col{slide_cls}\">\
             <div class=\"relative {aspect_cls} overflow-hidden bg-od-surface-alt\">\
                 <a href=\"{}\" class=\"block w-full h-full\">{img}</a>{badge_layer}\
             </div>\

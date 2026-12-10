@@ -45,7 +45,15 @@ pub(super) async fn inspect_builder_doc_refs(
     allowed_context_fields: &[String],
     report: &mut MissingRefsReport,
 ) -> ApiResult<()> {
-    let pattern_ids = pattern_ids_with_schemas(doc, &cache.schemas);
+    let mut norm_doc = doc.clone();
+    opendash_core::block_schema::normalize_document_with_catalog(&mut norm_doc, &cache.schemas);
+    let norm_live = live_doc.map(|l| {
+        let mut copy = l.clone();
+        opendash_core::block_schema::normalize_document_with_catalog(&mut copy, &cache.schemas);
+        copy
+    });
+
+    let pattern_ids = pattern_ids_with_schemas(&norm_doc, &cache.schemas);
     for pid in pattern_ids {
         if !cache.pattern_ok(&mut *conn, pid).await? {
             report.missing_pattern_ids.push(pid);
@@ -53,17 +61,20 @@ pub(super) async fn inspect_builder_doc_refs(
     }
 
     let mut live_nodes: HashMap<&str, &BlockNode> = HashMap::new();
-    if let Some(live) = live_doc {
+    if let Some(ref live) = norm_live {
         collect_live_nodes(&live.blocks, &mut live_nodes);
     }
 
     let mut stack: Vec<(&BlockNode, Option<Vec<String>>)> =
-        doc.blocks.iter().rev().map(|n| (n, None)).collect();
+        norm_doc.blocks.iter().rev().map(|n| (n, None)).collect();
     while let Some((node, enclosing_list_types)) = stack.pop() {
+        let canonical = opendash_core::builder::canonical_legacy_block_id(&node.block_id);
         let prev_node = live_nodes.get(node.id.as_str()).copied();
-        let preserved = prev_node
-            .is_some_and(|prev| prev.block_id == node.block_id && prev.props == node.props);
-        let Some(entry) = cache.schemas.get(&node.block_id).cloned() else {
+        let preserved = prev_node.is_some_and(|prev| {
+            opendash_core::builder::canonical_legacy_block_id(&prev.block_id) == canonical
+                && prev.props == node.props
+        });
+        let Some(entry) = cache.schemas.get(canonical).cloned() else {
             if !preserved {
                 report.missing_block_types.push(MissingBlockTypeRef {
                     node_id: node.id.clone(),
@@ -85,12 +96,17 @@ pub(super) async fn inspect_builder_doc_refs(
             }
             continue;
         }
-        let is_manual_list = node.block_id == "core/list"
+        let is_manual_list = canonical == "core/list"
             && node.props.get("query_mode").and_then(Value::as_str) == Some("manual");
-        let child_list_types = if node.block_id == "core/list" {
+        let child_list_types = if canonical == "core/list" {
             if is_manual_list {
                 let mut cpts = std::collections::BTreeSet::new();
-                if let Some(items) = node.props.get("entry_ids").and_then(Value::as_array) {
+                if let Some(items) = node
+                    .props
+                    .get("include_ids")
+                    .or_else(|| node.props.get("entry_ids"))
+                    .and_then(Value::as_array)
+                {
                     for item in items.iter().take(24) {
                         if let Some(id) = parse_positive_i64(Some(item))
                             && let Some((tk, _)) = cache.entry_info(&mut *conn, id).await?
@@ -124,7 +140,7 @@ pub(super) async fn inspect_builder_doc_refs(
             report.missing_contact_form_ids.push(fid);
         }
 
-        if node.block_id == "core/list" && !is_manual_list {
+        if canonical == "core/list" && !is_manual_list {
             if let Some(type_key) = node
                 .props
                 .get("type_key")
@@ -137,26 +153,38 @@ pub(super) async fn inspect_builder_doc_refs(
                     reason: format!("inactive_cpt:{type_key}"),
                 });
             }
+            let mut list_term_ids = Vec::new();
             for key in ["category_id", "tag_id", "term_id"] {
                 if let Some(tid) = parse_positive_i64(node.props.get(key)) {
-                    let exists: i64 = sqlx::query_scalar(
-                        "SELECT EXISTS(SELECT 1 FROM taxonomy_terms WHERE id = ?)",
-                    )
-                    .bind(tid)
-                    .fetch_one(&mut *conn)
-                    .await?;
-                    if exists == 0 {
-                        report.missing_list_refs.push(MissingListRef {
-                            node_id: node.id.clone(),
-                            reason: format!("missing_term:{tid}"),
-                        });
+                    list_term_ids.push(tid);
+                }
+            }
+            if let Some(arr) = node.props.get("term_ids").and_then(Value::as_array) {
+                for item in arr {
+                    if let Some(tid) = parse_positive_i64(Some(item)) {
+                        list_term_ids.push(tid);
                     }
+                }
+            }
+            for tid in list_term_ids {
+                let exists: i64 =
+                    sqlx::query_scalar("SELECT EXISTS(SELECT 1 FROM taxonomy_terms WHERE id = ?)")
+                        .bind(tid)
+                        .fetch_one(&mut *conn)
+                        .await?;
+                if exists == 0 {
+                    report.missing_list_refs.push(MissingListRef {
+                        node_id: node.id.clone(),
+                        reason: format!("missing_term:{tid}"),
+                    });
                 }
             }
         }
 
         let prev_block_vals = prev_node
-            .filter(|prev| prev.block_id == node.block_id)
+            .filter(|prev| {
+                opendash_core::builder::canonical_legacy_block_id(&prev.block_id) == canonical
+            })
             .map(|prev| &prev.props);
         let effective_specs: Vec<_>;
         let inspect_specs = if is_manual_list {
@@ -165,7 +193,7 @@ pub(super) async fn inspect_builder_doc_refs(
                 .schema
                 .fields
                 .iter()
-                .filter(|f| f.key != "term_id")
+                .filter(|f| f.key != "term_ids" && f.key != "term_id")
                 .cloned()
                 .collect();
             &effective_specs

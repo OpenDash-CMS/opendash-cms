@@ -520,8 +520,9 @@ fn sanitize_block_node(
         return false;
     }
 
-    if let Some(entry) = schemas.get(&node.block_id)
-        && entry.status == ProviderStatus::Active
+    if let Some(entry) = schemas.get(opendash_core::builder::canonical_legacy_block_id(
+        &node.block_id,
+    )) && entry.status == ProviderStatus::Active
         && entry.declaration_state == DeclarationState::Declared
     {
         let keep = clean_field_map(

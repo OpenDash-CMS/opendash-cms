@@ -134,10 +134,13 @@ pub(super) fn assemble_live_bundle_from_pkg(
     .with_block_loader_templates(crate::theme::filter_block_loader_templates(
         &pkg.loader_templates,
     ));
-    let blocks = crate::theme::collect_package_blocks(
+    let theme_field_sets = crate::theme::resolve_theme_field_sets_for_manifest(&pkg.manifest)
+        .map_err(|e| LiveBundleBuildError::Validation(e.summary))?;
+    let blocks = crate::theme::collect_package_blocks_with_sets(
         &pkg.files,
         &pkg.manifest.theme_id,
         Some(&block_policy),
+        Some(&theme_field_sets),
     )
     .map_err(|msg| LiveBundleBuildError::Validation(msg.to_owned()))?;
     let functions_js = pkg.files.get("functions.js").cloned();

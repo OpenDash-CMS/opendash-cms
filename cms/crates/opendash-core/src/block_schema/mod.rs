@@ -1,6 +1,20 @@
+pub mod field_sets;
+pub mod legacy_props;
 mod tests;
 mod validate;
 
+pub(super) use field_sets::expand_raw_block_schema;
+pub use field_sets::{
+    BlockFieldSetDecl, BlockFieldSetDirective, CoreSetDef, ExpandedBlockSchema, FieldSetParseError,
+    MAX_EXPANDED_SPECS_PER_SET, MAX_FIELD_SET_DEPTH, MAX_THEME_FIELD_SETS,
+    RESERVED_FIELD_SET_PREFIX, RawBlockFieldEntry, ResolvedFieldSet, ResolvedFieldSetMap,
+    core_field_set_registry, is_core_field_set_msgid, parse_block_schema_with_field_sets,
+    resolve_theme_field_sets,
+};
+pub use legacy_props::{
+    normalize_document_with_catalog, normalize_legacy_block_props,
+    normalize_legacy_block_props_for_schema, normalize_nodes_with_catalog,
+};
 pub use validate::{
     matches_pattern_list, valid_allowed_child_token, valid_allowed_context_token,
     valid_allowed_parent_token, validate_block_catalog_templates,
@@ -8,7 +22,7 @@ pub use validate::{
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use serde::{Deserialize, Serialize};
+use serde::{Deserialize, Deserializer, Serialize};
 use serde_json::Value;
 
 use crate::field_schema::{
@@ -16,6 +30,8 @@ use crate::field_schema::{
     collect_media_ids as collect_unified_media_ids, collect_options_source_values,
     extract_visible_text as extract_unified_visible_text, validate_field_values_with_html_policy,
 };
+
+use self::field_sets::RawBlockSchema;
 
 pub const BLOCK_SCHEMA_VERSION: u8 = 1;
 pub const MAX_NODE_VALUES_KEYS: usize = 64;
@@ -67,7 +83,7 @@ pub struct BlockPresetSpec {
     pub children: Vec<DefaultChildSpec>,
 }
 
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct BlockSchema {
     pub schema_version: u8,
@@ -91,6 +107,15 @@ pub struct BlockSchema {
     pub presets: Vec<BlockPresetSpec>,
     #[serde(default)]
     pub fields: Vec<FieldSpec>,
+}
+
+impl<'de> Deserialize<'de> for BlockSchema {
+    fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        let raw = RawBlockSchema::deserialize(deserializer)?;
+        expand_raw_block_schema(raw, None, None, false)
+            .map(|expanded| expanded.schema)
+            .map_err(serde::de::Error::custom)
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]

@@ -176,6 +176,9 @@ impl ThemeManifest {
         if let Some(functions) = &self.functions {
             functions.validate()?;
         }
+        if !self.block_field_sets.is_empty() {
+            crate::block_schema::resolve_theme_field_sets(&self.theme_id, &self.block_field_sets)?;
+        }
         Ok(())
     }
 

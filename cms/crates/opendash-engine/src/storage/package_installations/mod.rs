@@ -46,6 +46,81 @@ pub struct PublishPackageOptions {
     pub official_digest_update: Option<(String, Option<String>)>,
 }
 
+pub(super) fn serialize_theme_stored_blocks(
+    pkg: &crate::theme::ThemePackage,
+    block_policy: &crate::template_sec::ThemeUrlPolicy,
+) -> ApiResult<String> {
+    let sets = crate::theme::resolve_theme_field_sets_for_manifest(&pkg.manifest)
+        .map_err(|e| ApiError::bad_request(e.summary))?;
+    let blocks = crate::theme::collect_package_blocks_with_origins(
+        &pkg.files,
+        &pkg.manifest.theme_id,
+        Some(block_policy),
+        Some(&sets),
+        crate::theme::PackageBlockOptions::for_theme(),
+    )
+    .map_err(ApiError::bad_request)?;
+    let stored: std::collections::BTreeMap<_, _> = blocks
+        .into_iter()
+        .map(|b| {
+            let key = b
+                .schema
+                .id
+                .rsplit('/')
+                .next()
+                .unwrap_or(&b.schema.id)
+                .to_owned();
+            let sb = crate::storage::plugin::StoredBlock {
+                schema: b.schema,
+                template: b.template,
+                field_set_origins: b.field_set_origins,
+            };
+            (key, sb)
+        })
+        .collect();
+    Ok(serde_json::to_string(&stored)?)
+}
+
+pub(super) fn serialize_plugin_stored_blocks(
+    pkg: &crate::plugin::PluginPackage,
+    files: &std::collections::BTreeMap<String, Vec<u8>>,
+) -> ApiResult<String> {
+    let origins: std::collections::BTreeMap<String, std::collections::BTreeMap<String, String>> =
+        crate::theme::collect_package_blocks_with_origins(
+            files,
+            &pkg.manifest.id,
+            None,
+            None,
+            crate::theme::PackageBlockOptions::for_plugin(),
+        )
+        .map(|items| {
+            items
+                .into_iter()
+                .map(|b| (b.schema.id, b.field_set_origins))
+                .collect()
+        })
+        .unwrap_or_default();
+    let stored: std::collections::BTreeMap<_, _> = pkg
+        .blocks
+        .iter()
+        .map(|(schema, template)| {
+            let key = schema
+                .id
+                .rsplit('/')
+                .next()
+                .unwrap_or(&schema.id)
+                .to_owned();
+            let sb = crate::storage::plugin::StoredBlock {
+                schema: schema.clone(),
+                template: template.clone(),
+                field_set_origins: origins.get(&schema.id).cloned().unwrap_or_default(),
+            };
+            (key, sb)
+        })
+        .collect();
+    Ok(serde_json::to_string(&stored)?)
+}
+
 pub async fn find(db: &SqlitePool, kind: &str, id: &str) -> ApiResult<Option<InstalledPackage>> {
     Ok(
         sqlx::query_as("SELECT * FROM installed_packages WHERE kind=? AND package_id=?")

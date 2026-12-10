@@ -45,8 +45,8 @@ fn render_pill_link(href: &str, label: &str, active: bool) -> String {
     )
 }
 
-fn render_taxonomy_filter_nav(
-    node: &BlockNode,
+pub(super) fn render_taxonomy_filter_nav_from_props(
+    filter_props: &std::collections::BTreeMap<String, Value>,
     bar: &ArchiveTaxonomyFilterBar,
     td: Option<&TemplateRenderData<'_>>,
     context: Option<&BuilderTemplateContext<'_>>,
@@ -56,15 +56,14 @@ fn render_taxonomy_filter_nav(
     let is_search = context
         .and_then(|c| c.search.as_ref())
         .is_some_and(|s| s.view.is_search_route);
-    let all_url = node
-        .props
+    let all_url = filter_props
         .get("filter_all_url")
         .and_then(Value::as_str)
         .map(str::trim)
         .filter(|u| !u.is_empty() && valid_safe_url(u))
         .unwrap_or(bar.all_url.as_str());
     let all_label = str_prop(
-        &node.props,
+        filter_props,
         "filter_all_label",
         l10n.archive_filter_all.as_ref(),
     );
@@ -108,6 +107,16 @@ fn render_taxonomy_filter_nav(
         "<nav class=\"od-archive-filters mb-6 flex flex-wrap gap-2\" aria-label=\"{}\">{links}</nav>",
         escape_html(&nav_aria),
     ))
+}
+
+fn render_taxonomy_filter_nav(
+    node: &BlockNode,
+    bar: &ArchiveTaxonomyFilterBar,
+    td: Option<&TemplateRenderData<'_>>,
+    context: Option<&BuilderTemplateContext<'_>>,
+    l10n: &CoreL10n,
+) -> Option<String> {
+    render_taxonomy_filter_nav_from_props(&node.props, bar, td, context, l10n)
 }
 
 #[allow(clippy::too_many_arguments)]

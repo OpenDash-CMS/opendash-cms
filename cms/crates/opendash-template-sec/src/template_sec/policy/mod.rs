@@ -43,6 +43,8 @@ mod theme_stmt_walker;
 pub use theme_stmt_walker::*;
 mod part_block_scopes;
 use part_block_scopes::extend_part_block_scopes;
+mod block_query_helpers;
+pub(crate) use block_query_helpers::*;
 mod block_filter_checks;
 pub(crate) use block_filter_checks::*;
 mod block_url_scopes;

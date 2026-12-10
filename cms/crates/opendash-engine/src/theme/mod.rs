@@ -17,12 +17,14 @@ mod part_sources;
 pub use layout_regions::*;
 pub use part_sources::*;
 mod package;
+mod package_blocks;
 mod package_limits;
 mod resolver;
 mod runtime_refresh;
 mod types;
 
 pub use package::*;
+pub use package_blocks::*;
 pub use package_limits::*;
 pub use resolver::*;
 pub use runtime_refresh::{refresh_active_theme_runtime, scaffold_root_document};

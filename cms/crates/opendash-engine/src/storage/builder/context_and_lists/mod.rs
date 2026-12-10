@@ -38,6 +38,8 @@ mod builderrendercontext;
 pub use builderrendercontext::*;
 mod list_hydration;
 pub use list_hydration::*;
+mod list_query_resolver;
+pub use list_query_resolver::*;
 mod manual_list;
 pub use manual_list::*;
 mod media_hydration;

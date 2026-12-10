@@ -91,6 +91,7 @@
 | `field_groups` | No | Optional top-level field group declarations |
 | `admin_extensions` | No | Optional declarative Admin UI customizations |
 | `functions` | No | `ThemeFunctionsSpec` object (`{}` minimum). **Bidirectional rule:** `"functions"` must be present in `theme.json` **iff** `functions.js` exists at the theme root! |
+| `block_field_sets` | No | Optional map of reusable field sets (`snake_key -> { title, description?, fields }`, max `64` sets) referenced via `{"use_field_set": "<owner>/<set_key>"}` inside `blocks/*/block.json` |
 <!-- contract:theme-manifest-fields:end -->
 
 ## 3. Auto-Discovery & Naming Pitfalls

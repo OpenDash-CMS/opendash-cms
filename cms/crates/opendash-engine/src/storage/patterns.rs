@@ -353,11 +353,13 @@ pub async fn duplicate_for_actor(
     .await?;
     let (source_title, source_slug, raw_doc) =
         source.ok_or_else(|| ApiError::not_found("Pattern không tồn tại."))?;
-    let doc = match raw_doc.filter(|raw| !raw.trim().is_empty()) {
+    let mut doc = match raw_doc.filter(|raw| !raw.trim().is_empty()) {
         Some(raw) => BuilderDocument::from_json(raw.as_bytes())
             .map_err(|_| ApiError::internal("Dữ liệu block không hợp lệ."))?,
         None => BuilderDocument::empty(),
     };
+    let schemas = crate::storage::page::load_unified_block_catalog_in_conn(&mut *tx).await?;
+    opendash_core::block_schema::normalize_document_with_catalog(&mut doc, &schemas);
     let default_locale = settings::get_default_locale_code_in_conn(&mut tx).await?;
     let copy_title = format!(
         "{} (Copy)",

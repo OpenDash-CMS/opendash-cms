@@ -382,6 +382,8 @@ pub struct ThemeManifest {
     pub functions: Option<ThemeFunctionsSpec>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub design_tokens: Option<ThemeDesignTokens>,
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub block_field_sets: BTreeMap<String, crate::block_schema::BlockFieldSetDecl>,
 }
 
 impl ThemeManifest {

@@ -1,9 +1,10 @@
 use std::collections::BTreeMap;
 
+use opendash_core::builder::{BlockNode, canonical_legacy_block_id};
 use serde_json::Value;
 
-use super::blocks_layout::str_prop;
-use crate::template_sec::RenderBudget;
+use super::blocks_layout::{spacing_classes_or_attr, str_prop};
+use crate::{storage::builder::BuilderRenderContext, template_sec::RenderBudget};
 
 /// Returns `true` when any specified axis key holds an explicit numeric value,
 /// checking both flat spacing maps and responsive `{ desktop, tablet, mobile }` maps.
@@ -122,6 +123,173 @@ pub(super) fn container_surface_classes(
         cls.push("p-6".to_owned());
     }
     cls
+}
+
+/// Normalizes Wave 1 legacy props for `node` against its active declared schema if available.
+pub(super) fn normalized_block_props(
+    state: &BuilderRenderContext,
+    node: &BlockNode,
+) -> BTreeMap<String, Value> {
+    let mut props = node.props.clone();
+    let canonical = canonical_legacy_block_id(&node.block_id);
+    if let Some(def) = state.declared_blocks.get(canonical) {
+        opendash_core::block_schema::normalize_legacy_block_props_for_schema(
+            canonical,
+            &def.schema.schema,
+            &mut props,
+        );
+    } else {
+        opendash_core::block_schema::normalize_legacy_block_props(canonical, &mut props);
+    }
+    props
+}
+
+/// Resolves classes for `core/box_surface` (`surface`, `tone`, `radius`, `hover_effect`) and
+/// reports whether `bg_color` is set for inline `--od-box-bg` binding.
+pub(super) fn box_surface_classes(
+    props: &BTreeMap<String, Value>,
+    default_surface: &str,
+    default_radius: &str,
+    apply_default_radius: bool,
+) -> (Vec<String>, bool) {
+    let surface = str_prop(props, "surface", default_surface);
+    let tone = str_prop(props, "tone", "default");
+    let hover = str_prop(props, "hover_effect", "none");
+    let has_bg = props
+        .get("bg_color")
+        .and_then(Value::as_str)
+        .map(str::trim)
+        .is_some_and(|s| !s.is_empty());
+
+    let mut cls = match surface {
+        "flat" => vec!["bg-od-surface".to_owned(), "text-od-text".to_owned()],
+        "subtle" => vec![
+            "bg-od-surface-alt".to_owned(),
+            "text-od-text".to_owned(),
+            "border".to_owned(),
+            "border-od-border".to_owned(),
+        ],
+        "bordered" => vec![
+            "bg-od-surface".to_owned(),
+            "text-od-text".to_owned(),
+            "border".to_owned(),
+            "border-od-border".to_owned(),
+        ],
+        "elevated" => vec![
+            "bg-od-surface".to_owned(),
+            "text-od-text".to_owned(),
+            "border".to_owned(),
+            "border-od-border".to_owned(),
+            "shadow-sm".to_owned(),
+        ],
+        "glass" => vec![
+            "backdrop-blur-md".to_owned(),
+            "bg-od-surface/75".to_owned(),
+            "text-od-text".to_owned(),
+            "border".to_owned(),
+            "border-od-border/60".to_owned(),
+            "shadow-sm".to_owned(),
+        ],
+        _ => Vec::new(),
+    };
+
+    if surface != "none" && tone != "default" {
+        match tone {
+            "muted" | "neutral" => cls.extend([
+                "bg-od-surface-alt".to_owned(),
+                "border-od-border".to_owned(),
+                "text-od-text".to_owned(),
+            ]),
+            "accent" | "brand" | "info" => cls.extend([
+                "bg-od-primary/10".to_owned(),
+                "border-od-primary/30".to_owned(),
+                "text-od-text".to_owned(),
+            ]),
+            "contrast" => cls.extend([
+                "bg-od-contrast".to_owned(),
+                "border-od-contrast".to_owned(),
+                "text-od-contrast-text".to_owned(),
+            ]),
+            "success" => cls.extend([
+                "bg-emerald-500/10".to_owned(),
+                "border-emerald-500/30".to_owned(),
+                "text-od-text".to_owned(),
+            ]),
+            "warning" => cls.extend([
+                "bg-amber-500/10".to_owned(),
+                "border-amber-500/30".to_owned(),
+                "text-od-text".to_owned(),
+            ]),
+            _ => {}
+        }
+    }
+
+    if surface != "none" || props.contains_key("radius") {
+        let radius = str_prop(props, "radius", default_radius);
+        if radius == "none" {
+            if props.contains_key("radius") {
+                cls.push("rounded-none".to_owned());
+            }
+        } else if (apply_default_radius || props.contains_key("radius"))
+            && let Some(r_cls) = surface_radius_class(radius)
+        {
+            cls.push(r_cls.to_owned());
+        }
+    }
+
+    match hover {
+        "lift" => cls.extend([
+            "transition".to_owned(),
+            "duration-200".to_owned(),
+            "hover:-translate-y-1".to_owned(),
+            "hover:shadow-md".to_owned(),
+        ]),
+        "border" => cls.extend([
+            "transition-colors".to_owned(),
+            "duration-200".to_owned(),
+            "hover:border-od-primary".to_owned(),
+        ]),
+        "glow" => cls.extend([
+            "transition".to_owned(),
+            "duration-200".to_owned(),
+            "hover:border-od-primary".to_owned(),
+            "hover:shadow-md".to_owned(),
+        ]),
+        _ => {}
+    }
+
+    (cls, has_bg)
+}
+
+/// Computes `padding` and `margin` Tailwind classes/fallback markers for `core/box_spacing`.
+pub(super) fn block_spacing_wrappers(
+    state: &BuilderRenderContext,
+    block_id: &str,
+    props: &BTreeMap<String, Value>,
+) -> (Vec<String>, bool, Vec<String>, bool) {
+    let canonical = canonical_legacy_block_id(block_id);
+    let fields = state
+        .declared_blocks
+        .get(canonical)
+        .map(|d| d.schema.schema.fields.as_slice())
+        .unwrap_or(&[]);
+    let (pad_tw, pad_fb) = spacing_classes_or_attr(fields, props, "padding");
+    let (mar_tw, mar_fb) = spacing_classes_or_attr(fields, props, "margin");
+    (pad_tw, pad_fb, mar_tw, mar_fb)
+}
+
+/// Wraps an already single-root block HTML element in an outer margin element when `margin` is set.
+pub(super) fn wrap_margin_if_needed(mar_tw: &[String], mar_fb: bool, inner: String) -> String {
+    if inner.is_empty() {
+        return inner;
+    }
+    if mar_fb {
+        format!("<div data-od-spacing=\"margin\">{inner}</div>")
+    } else if !mar_tw.is_empty() {
+        format!("<div class=\"{}\">{inner}</div>", mar_tw.join(" "))
+    } else {
+        inner
+    }
 }
 
 pub(super) fn stack_max_width_class(max_width: &str) -> Option<&'static str> {

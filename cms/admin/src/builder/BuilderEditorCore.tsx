@@ -197,7 +197,7 @@ export function BuilderEditorCore({
     if (enable) {
       const result = insertBlock(draft, 'core/loop-item', listId, 0, blockSchemas, {
         contextTarget,
-        propsOverride: { layout: 'vertical', surface_style: 'bordered', card_link_to_entry: true },
+        propsOverride: { layout: 'vertical', surface: 'bordered', card_link_to_entry: true },
         childrenSpecs: [
           { block_id: 'core/entry-featured-image', props: { aspect_ratio: '16_9' } },
           { block_id: 'core/entry-title', props: { tag: 'h3', size: { desktop: 'lg' }, link_to_entry: true } },

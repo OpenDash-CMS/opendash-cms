@@ -457,7 +457,8 @@ pub async fn preview_studio_with_cache_and_locale(
             &options,
             &site_options,
             html_policy.unwrap_or_default(),
-        );
+        )
+        .with_current_entry_id(entry.as_ref().map(|(e, _)| e.id));
     owned_td.query_bridge = Some(query_bridge.clone());
     owned_td.sync_html_collections(&mut theme_context)?;
     let td = owned_td.as_render_data(&site);

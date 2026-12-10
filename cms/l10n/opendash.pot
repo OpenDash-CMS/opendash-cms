@@ -40793,3 +40793,420 @@ msgstr ""
 
 msgid "Show Submit Button"
 msgstr ""
+
+msgid "\"All\" Button Label"
+msgstr ""
+
+msgid "\"All\" Destination URL"
+msgstr ""
+
+msgid "0 ms"
+msgstr ""
+
+msgid "100 ms"
+msgstr ""
+
+msgid "16:9 Wide"
+msgstr ""
+
+msgid "200 ms"
+msgstr ""
+
+msgid "300 ms"
+msgstr ""
+
+msgid "3:2 Photo"
+msgstr ""
+
+msgid "3:4 Portrait"
+msgstr ""
+
+msgid "4:5 Editorial"
+msgstr ""
+
+msgid "Align Items"
+msgstr ""
+
+msgid "Animation"
+msgstr ""
+
+msgid "Autoplay Interval (s)"
+msgstr ""
+
+msgid "Background Video"
+msgstr ""
+
+msgid "Button Size"
+msgstr ""
+
+msgid "Call to Action"
+msgstr ""
+
+msgid "Card Surface"
+msgstr ""
+
+msgid "Carousel Controls"
+msgstr ""
+
+msgid "Current Product Context"
+msgstr ""
+
+msgid "Delay (ms)"
+msgstr ""
+
+msgid "Display"
+msgstr ""
+
+msgid "Dynamic"
+msgstr ""
+
+msgid "Empty State"
+msgstr ""
+
+msgid "Empty State Message"
+msgstr ""
+
+msgid "Entry Card Display"
+msgstr ""
+
+msgid "Entry Query"
+msgstr ""
+
+msgid "Excerpt Max Lines"
+msgstr ""
+
+msgid "Exclude Current Entry"
+msgstr ""
+
+msgid "Exclude Entries"
+msgstr ""
+
+msgid "Exclude Products"
+msgstr ""
+
+msgid "Eyebrow"
+msgstr ""
+
+msgid "Filter Bar Taxonomy"
+msgstr ""
+
+msgid "Filter Terms"
+msgstr ""
+
+msgid "Flex Alignment"
+msgstr ""
+
+msgid "Glass"
+msgstr ""
+
+msgid "Glow"
+msgstr ""
+
+msgid "Gradient"
+msgstr ""
+
+msgid "Grid Layout"
+msgstr ""
+
+msgid "Hide Block When Empty"
+msgstr ""
+
+msgid "Hide Empty Filter Terms"
+msgstr ""
+
+msgid "Highest Rated"
+msgstr ""
+
+msgid "Image Focal Point X"
+msgstr ""
+
+msgid "Image Focal Point Y"
+msgstr ""
+
+msgid "In Stock Only"
+msgstr ""
+
+msgid "Include Child Terms"
+msgstr ""
+
+msgid "Infinite Loop"
+msgstr ""
+
+msgid "Items Limit"
+msgstr ""
+
+msgid "Lift"
+msgstr ""
+
+msgid "Max Lines (Clamp)"
+msgstr ""
+
+msgid "Media Frame"
+msgstr ""
+
+msgid "Newest Created"
+msgstr ""
+
+msgid "Newest Published"
+msgstr ""
+
+msgid "Next Label"
+msgstr ""
+
+msgid "Offset"
+msgstr ""
+
+msgid "Oldest First"
+msgstr ""
+
+msgid "On Sale Only"
+msgstr ""
+
+msgid "Original"
+msgstr ""
+
+msgid "Outlined"
+msgstr ""
+
+msgid "Overlay Color"
+msgstr ""
+
+msgid "Pagination"
+msgstr ""
+
+msgid "Previous Label"
+msgstr ""
+
+msgid "Product Card"
+msgstr ""
+
+msgid "Product Card Display"
+msgstr ""
+
+msgid "Product Query"
+msgstr ""
+
+msgid "Product Source"
+msgstr ""
+
+msgid "Product Tags"
+msgstr ""
+
+msgid "Random"
+msgstr ""
+
+msgid "Reveal Animation"
+msgstr ""
+
+msgid "Section Header"
+msgstr ""
+
+msgid "Selected Categories"
+msgstr ""
+
+msgid "Selected Entries"
+msgstr ""
+
+msgid "Selected Products"
+msgstr ""
+
+msgid "Selected Terms"
+msgstr ""
+
+msgid "Show Add to Cart Button"
+msgstr ""
+
+msgid "Show Author"
+msgstr ""
+
+msgid "Show Category"
+msgstr ""
+
+msgid "Show Navigation Arrows"
+msgstr ""
+
+msgid "Show Rating Stars"
+msgstr ""
+
+msgid "Show Reading Time"
+msgstr ""
+
+msgid "Show Sale & Stock Badges"
+msgstr ""
+
+msgid "Show Terms"
+msgstr ""
+
+msgid "Soft Brand"
+msgstr ""
+
+msgid "Sort By"
+msgstr ""
+
+msgid "Spacing"
+msgstr ""
+
+msgid "Specific Product"
+msgstr ""
+
+msgid "Target Product"
+msgstr ""
+
+msgid "Taxonomy Filter Bar"
+msgstr ""
+
+msgid "Term Query"
+msgstr ""
+
+msgid "Text Color Scheme"
+msgstr ""
+
+msgid "Text Size"
+msgstr ""
+
+msgid "Title Z–A"
+msgstr ""
+
+msgid "Top-Level Terms Only"
+msgstr ""
+
+msgid "Typography"
+msgstr ""
+
+msgid "Wrap Items"
+msgstr ""
+
+msgid "Zoom In"
+msgstr ""
+
+msgid "Field keys starting with 'od_fs_' are reserved for expanded field sets."
+msgstr ""
+
+msgid "use_field_set must have the form '<owner>/<set_key>'."
+msgstr ""
+
+msgid "Invalid owner or set key in use_field_set."
+msgstr ""
+
+msgid "Cross-package use_field_set references are forbidden."
+msgstr ""
+
+msgid "Merged conditions must contain at least 1 OR group."
+msgstr ""
+
+msgid "Merged conditions exceed 8 rules per AND group."
+msgstr ""
+
+msgid "Merged conditions exceed the limit of 8 OR groups."
+msgstr ""
+
+msgid "Omitting a condition field leaves a dependent field permanently unreachable."
+msgstr ""
+
+msgid "Scoped field set nesting exceeds repeater group depth."
+msgstr ""
+
+msgid "Scoped field set exceeds maximum group depth of 2."
+msgstr ""
+
+msgid "A field set containing responsive or css_var fields requires flatten: true."
+msgstr ""
+
+msgid "Nested repeaters inside field sets are forbidden."
+msgstr ""
+
+msgid "pick and omit on use_field_set are mutually exclusive."
+msgstr ""
+
+msgid "pick on use_field_set must not be empty."
+msgstr ""
+
+msgid "pick references a key that is not a data field in the target set."
+msgstr ""
+
+msgid "omit on use_field_set must not be empty."
+msgstr ""
+
+msgid "omit references a key that is not a data field in the target set."
+msgstr ""
+
+msgid "defaults key must name a retained data field in the target field set."
+msgstr ""
+
+msgid "field_conditions key must name a retained data field in the target field set."
+msgstr ""
+
+msgid "pick/omit filters must leave at least 1 data field."
+msgstr ""
+
+msgid "Cannot omit a taxonomy selector while retaining a term_ref using taxonomy_from_field."
+msgstr ""
+
+msgid "Cyclic dependency detected in theme.json block_field_sets."
+msgstr ""
+
+msgid "block_field_sets nesting exceeds maximum depth of 4."
+msgstr ""
+
+msgid "Theme block_field_sets may only reference core/* or the current theme."
+msgstr ""
+
+msgid "Referenced theme field set does not exist in block_field_sets."
+msgstr ""
+
+msgid "Expanded block_field_sets entry exceeds 48 top-level specs."
+msgstr ""
+
+msgid "Each block_field_sets entry must produce at least 1 data field."
+msgstr ""
+
+msgid "Theme ID 'core' must not override core block field sets."
+msgstr ""
+
+msgid "A theme may declare at most 64 block_field_sets."
+msgstr ""
+
+msgid "Each key in theme.json block_field_sets must be valid snake_case."
+msgstr ""
+
+msgid "block_field_sets keys must not start with 'od_fs_'."
+msgstr ""
+
+msgid "block_field_sets title must be nonempty, <= 80 characters, and contain no control characters."
+msgstr ""
+
+msgid "block_field_sets description must be <= 240 characters."
+msgstr ""
+
+msgid "Each block_field_sets entry must define at least 1 field or directive."
+msgstr ""
+
+msgid "Scoped use_field_set requires a 'key'."
+msgstr ""
+
+msgid "Invalid or reserved key for scoped use_field_set."
+msgstr ""
+
+msgid "open_by_default is only valid when flatten == true."
+msgstr ""
+
+msgid "field_conditions is only supported when flatten == true."
+msgstr ""
+
+msgid "key must not be set when flatten == true."
+msgstr ""
+
+msgid "open_by_default requires a non-empty label when flatten == true."
+msgstr ""
+
+msgid "A flattened field set with an accordion label cannot be placed inside a repeater or a level-2 group."
+msgstr ""
+
+msgid "The list page must be 1–100 and page_size must be 1–48."
+msgstr ""
+
+msgid "Strict template policy rejects passing non-query-safe field objects into query helpers."
+msgstr ""
+
+msgid "Strict template policy rejects passing sensitive variables into query helpers."
+msgstr ""

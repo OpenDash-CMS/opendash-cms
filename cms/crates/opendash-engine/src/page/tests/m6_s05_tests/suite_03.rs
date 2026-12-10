@@ -449,6 +449,7 @@ fn ergonomics_section_bleed_row_grid12_contact_grid_and_unstyled_loop() {
                 ..Default::default()
             }]),
             entry_schema: None,
+            filter_bar: None,
         },
     );
     let mut budget = RenderBudget::new();
@@ -497,7 +498,7 @@ fn ergonomics_section_bleed_row_grid12_contact_grid_and_unstyled_loop() {
     );
     assert!(res.html.contains("Gửi tin nhắn"));
     assert!(!res.html.contains("builder-list-nav"));
-    assert!(res.html.contains("--od-list-gap,18px"));
+    assert!(res.html.contains("--od-grid-gap,18px"));
     assert!(res.html.contains("od-loop-item builder-loop-item"));
     assert!(!res.html.contains("rounded-lg flex flex-col gap-3"));
 }

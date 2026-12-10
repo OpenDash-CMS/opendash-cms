@@ -51,3 +51,21 @@ msgstr "The requested page or product could not be found."
 
 msgid "Back to Shop"
 msgstr "Back to Shop"
+
+msgid "CTA Label"
+msgstr "CTA Label"
+
+msgid "CTA URL"
+msgstr "CTA URL"
+
+msgid "Drop Products"
+msgstr "Drop Products"
+
+msgid "Eyebrow"
+msgstr "Eyebrow"
+
+msgid "Featured Drop"
+msgstr "Featured Drop"
+
+msgid "Heading"
+msgstr "Heading"

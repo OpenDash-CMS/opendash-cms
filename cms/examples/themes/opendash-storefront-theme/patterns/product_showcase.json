@@ -37,12 +37,27 @@
                     "layout": "slider",
                     "sort": "newest",
                     "limit": 6,
-                    "columns": "3",
-                    "aspect_ratio": "square",
+                    "columns": 3,
+                    "aspect_ratio": "1_1",
                     "show_quick_add": true,
                     "show_badges": true,
                     "show_rating": true,
                     "show_category": true
+                  }
+                },
+                {
+                  "id": "sf-pat-featured-drop",
+                  "block_id": "opendash-storefront/featured-drop",
+                  "props": {
+                    "eyebrow": "Limited Drop",
+                    "heading": "This Week's Drop",
+                    "query": {
+                      "query_mode": "dynamic",
+                      "limit": 4,
+                      "sort": "newest"
+                    },
+                    "cta_label": "Shop All",
+                    "cta_url": "/shop"
                   }
                 }
               ]

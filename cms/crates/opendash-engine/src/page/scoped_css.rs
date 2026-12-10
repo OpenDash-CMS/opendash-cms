@@ -374,17 +374,19 @@ fn collect_block_css_rec(
         };
         if valid_package_id(&node.id) {
             let node_scope = loop_node_scope(scope, active_loop_id, &node.id);
+            let mut props = node.props.clone();
+            opendash_core::block_schema::normalize_legacy_block_props_for_schema(
+                &node.block_id,
+                &def.schema.schema,
+                &mut props,
+            );
             let mut desktop_props = String::new();
             let mut tablet_props = String::new();
             let mut mobile_props = String::new();
 
             let skip_default_padding = node.block_id == "core/loop-item"
-                && node
-                    .props
-                    .get("surface_style")
-                    .and_then(serde_json::Value::as_str)
-                    == Some("unstyled")
-                && !node.props.contains_key("padding");
+                && props.get("surface").and_then(serde_json::Value::as_str) == Some("none")
+                && !props.contains_key("padding");
             let filtered_fields;
             let fields_slice = if skip_default_padding {
                 filtered_fields = def
@@ -402,7 +404,7 @@ fn collect_block_css_rec(
 
             collect_scoped_css_for_fields(
                 fields_slice,
-                &node.props,
+                &props,
                 None,
                 &node_scope,
                 is_preview,
