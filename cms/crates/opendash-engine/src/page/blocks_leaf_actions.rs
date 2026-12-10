@@ -2,12 +2,12 @@ use std::collections::BTreeMap;
 
 use opendash_core::{
     builder::{BlockNode, valid_button_option_key},
-    field_schema::valid_safe_url,
+    field_schema::{FieldSpec, valid_safe_url},
 };
 use serde_json::Value;
 
 use super::{
-    blocks_layout::responsive_str_cascade,
+    blocks_layout::{responsive_str_cascade, spacing_classes_or_attr},
     blocks_leaf::{link_props, link_rel, str_prop},
     blocks_leaf_content::LeafOptionEnv,
     html_helpers::render_icon_nonce_or_placeholder,
@@ -69,6 +69,7 @@ fn resolve_option_cta<'a>(
 
 pub(super) fn render_button(
     node: &BlockNode,
+    fields: &[FieldSpec],
     leaf_opts: LeafOptionEnv<'_>,
     is_preview: bool,
     budget: &mut RenderBudget,
@@ -178,18 +179,34 @@ pub(super) fn render_button(
     };
     let target_attr = if new_tab { " target=\"_blank\"" } else { "" };
     let rel_attr = link_rel(new_tab, nofollow);
+    let (mar_tw, mar_fb) = spacing_classes_or_attr(fields, &node.props, "margin");
+    let mar_attr = if mar_fb {
+        " data-od-spacing=\"margin\""
+    } else {
+        ""
+    };
+    let align_cascade = node.props.contains_key("align").then(|| {
+        responsive_str_cascade(&node.props, "align", "inline")
+    });
+    let is_inline = match align_cascade {
+        None => true,
+        Some((_, d, t, m)) => d == "inline" && t == "inline" && m == "inline",
+    };
+    let mut link_cls: Vec<String> = cls.into_iter().map(str::to_owned).collect();
+    if is_inline {
+        link_cls.extend(mar_tw);
+        return Ok(format!(
+            "<a href=\"{}\"{target_attr} rel=\"{rel_attr}\" class=\"{}\"{mar_attr}>{inner}</a>",
+            escape_html(url),
+            link_cls.join(" "),
+        ));
+    }
     let link_html = format!(
         "<a href=\"{}\"{target_attr} rel=\"{rel_attr}\" class=\"{}\">{inner}</a>",
         escape_html(url),
-        cls.join(" "),
+        link_cls.join(" "),
     );
-    if !node.props.contains_key("align") {
-        return Ok(link_html);
-    }
-    let (al_resp, d, t, m) = responsive_str_cascade(&node.props, "align", "inline");
-    if d == "inline" && t == "inline" && m == "inline" {
-        return Ok(link_html);
-    }
+    let (al_resp, d, t, m) = align_cascade.expect("checked above");
     let map_justify = |s: &str| match s {
         "center" => "justify-center",
         "right" => "justify-end",
@@ -208,8 +225,9 @@ pub(super) fn render_button(
     if al_resp && dc != tc {
         wrap_cls.push(format!("lg:{dc}"));
     }
+    wrap_cls.extend(mar_tw);
     Ok(format!(
-        "<div class=\"{}\">{link_html}</div>",
+        "<div class=\"{}\"{mar_attr}>{link_html}</div>",
         wrap_cls.join(" ")
     ))
 }

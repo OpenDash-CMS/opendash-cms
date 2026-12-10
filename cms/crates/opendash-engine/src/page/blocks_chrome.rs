@@ -29,6 +29,7 @@ pub(super) fn align_text_classes(props: &BTreeMap<String, Value>, default: &str)
     let map_cls = |v: &str| match v {
         "center" => "text-center",
         "right" => "text-right",
+        "justify" => "text-justify",
         _ => "text-left",
     };
     let (mc, tc, dc) = (map_cls(m), map_cls(t), map_cls(d));

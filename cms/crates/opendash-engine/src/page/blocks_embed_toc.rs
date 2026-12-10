@@ -228,10 +228,34 @@ pub(super) fn render_countdown(
         .and_then(Value::as_str)
         .map(str::trim)
         .unwrap_or("");
+    let (mar_tw, mar_fb) = spacing_classes_or_attr(fields, &node.props, "margin");
+    let mar_attr = if mar_fb {
+        " data-od-spacing=\"margin\""
+    } else {
+        ""
+    };
     if raw_target.is_empty() {
         if is_preview {
+            let mut stub_cls = vec![
+                "od-countdown",
+                "od-countdown-empty",
+                "rounded-od-card",
+                "border",
+                "border-dashed",
+                "border-od-border",
+                "px-4",
+                "py-4",
+                "text-center",
+                "text-xs",
+                "text-od-muted",
+            ]
+            .into_iter()
+            .map(str::to_owned)
+            .collect::<Vec<_>>();
+            stub_cls.extend(mar_tw);
             return format!(
-                "<div class=\"od-countdown od-countdown-empty rounded-od-card border border-dashed border-od-border px-4 py-4 text-center text-xs text-od-muted\">{}</div>",
+                "<div class=\"{}\"{mar_attr}>{}</div>",
+                stub_cls.join(" "),
                 escape_html(&l10n.countdown_empty_preview),
             );
         }
@@ -260,7 +284,6 @@ pub(super) fn render_countdown(
             "rounded-od-card border border-od-border bg-od-surface px-4 py-3 min-w-16 text-center shadow-xs"
         }
     };
-    let (mar_tw, mar_fb) = spacing_classes_or_attr(fields, &node.props, "margin");
     let mut cls = vec![
         "od-countdown".to_owned(),
         "flex".to_owned(),
@@ -271,11 +294,6 @@ pub(super) fn render_countdown(
         cls.push(c.to_owned());
     }
     cls.extend(mar_tw);
-    let mar_attr = if mar_fb {
-        " data-od-spacing=\"margin\""
-    } else {
-        ""
-    };
     let label_html = if label.is_empty() {
         String::new()
     } else {

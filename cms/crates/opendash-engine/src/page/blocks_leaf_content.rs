@@ -9,7 +9,7 @@ use serde_json::Value;
 use super::{
     blocks_layout::{responsive_str_cascade, spacing_classes_or_attr},
     blocks_leaf::{link_props, link_rel, str_prop},
-    html_helpers::render_icon_nonce_or_placeholder,
+    html_helpers::{heading_typography_classes, render_icon_nonce_or_placeholder},
     render::escape_html,
 };
 use crate::{error::ApiError, error::ApiResult, template_sec::RenderBudget};
@@ -30,70 +30,15 @@ pub(super) fn render_heading(node: &BlockNode, fields: &[FieldSpec]) -> String {
         .get("text")
         .and_then(Value::as_str)
         .unwrap_or("Heading");
-    let weight_cls = match str_prop(&node.props, "weight", "bold") {
-        "normal" => "font-normal",
-        "medium" => "font-medium",
-        "semibold" => "font-semibold",
-        "extrabold" => "font-extrabold",
-        _ => "font-bold",
-    };
-    let font_cls = match str_prop(&node.props, "font_family", "heading") {
-        "body" => "font-od-body",
-        "mono" => "font-od-mono",
-        _ => "font-od-heading",
-    };
     let tracking_cls = match str_prop(&node.props, "tracking", "tight") {
         "normal" => "tracking-normal",
         "wide" => "tracking-wide",
         "widest" => "tracking-widest",
         _ => "tracking-tight",
     };
-    let mut cls = vec![
-        "od-heading".to_owned(),
-        font_cls.to_owned(),
-        weight_cls.to_owned(),
-        tracking_cls.to_owned(),
-    ];
-    let (size_resp, ds, ts, ms) = responsive_str_cascade(&node.props, "size", "2xl");
-    let map_size = |s: &str| match s {
-        "xs" => "text-xs",
-        "sm" => "text-sm",
-        "md" => "text-base",
-        "lg" => "text-lg",
-        "xl" => "text-xl",
-        "3xl" => "text-3xl",
-        "4xl" => "text-4xl",
-        "5xl" => "text-5xl",
-        "6xl" => "text-6xl",
-        "display" => "od-text-display",
-        _ => "text-2xl",
-    };
-    let (sm_c, md_c, lg_c) = (map_size(ms), map_size(ts), map_size(ds));
-    cls.push(sm_c.to_owned());
-    if size_resp && md_c != sm_c && md_c != "od-text-display" {
-        cls.push(format!("md:{md_c}"));
-    }
-    if size_resp && lg_c != md_c && lg_c != "od-text-display" {
-        cls.push(format!("lg:{lg_c}"));
-    }
-    let mut is_center_align = false;
-    if node.props.contains_key("align") {
-        let (al_resp, da, ta, ma) = responsive_str_cascade(&node.props, "align", "left");
-        is_center_align = da == "center";
-        let map_align = |s: &str| match s {
-            "center" => "text-center",
-            "right" => "text-right",
-            _ => "text-left",
-        };
-        let (ac_m, ac_t, ac_d) = (map_align(ma), map_align(ta), map_align(da));
-        cls.push(ac_m.to_owned());
-        if al_resp && ac_t != ac_m {
-            cls.push(format!("md:{ac_t}"));
-        }
-        if al_resp && ac_d != ac_t {
-            cls.push(format!("lg:{ac_d}"));
-        }
-    }
+    let (typo_cls, is_center_align) = heading_typography_classes(&node.props, "2xl", false);
+    let mut cls = vec!["od-heading".to_owned(), tracking_cls.to_owned()];
+    cls.extend(typo_cls);
     let max_width = match str_prop(&node.props, "max_width", "none") {
         "narrow" => Some("max-w-xl"),
         "medium" => Some("max-w-2xl"),
@@ -177,6 +122,7 @@ pub(super) fn render_heading(node: &BlockNode, fields: &[FieldSpec]) -> String {
 
 pub(super) fn render_text(
     node: &BlockNode,
+    fields: &[FieldSpec],
     hydration_media: &BTreeMap<String, crate::storage::fields::HydratedMediaRow>,
     is_preview: bool,
     allow_unfiltered_html: bool,
@@ -264,6 +210,13 @@ pub(super) fn render_text(
         "4xl" => cls.push("max-w-4xl".to_owned()),
         _ => {}
     }
+    let (mar_tw, mar_fb) = spacing_classes_or_attr(fields, &node.props, "margin");
+    cls.extend(mar_tw);
+    let mar_attr = if mar_fb {
+        " data-od-spacing=\"margin\""
+    } else {
+        ""
+    };
     let style_attr = node
         .props
         .get("color")
@@ -273,7 +226,7 @@ pub(super) fn render_text(
         .map(|_| " style=\"color:var(--od-text-color);\"")
         .unwrap_or("");
     Ok(format!(
-        "<div class=\"{}\"{style_attr}>{clean}</div>",
+        "<div class=\"{}\"{mar_attr}{style_attr}>{clean}</div>",
         cls.join(" ")
     ))
 }

@@ -95,3 +95,90 @@ pub(super) fn responsive_positive_int_or_str_cascade(
         }
     }
 }
+
+pub(super) fn clamp_max_lines_class(raw: &str) -> Option<&'static str> {
+    match raw {
+        "1" => Some("line-clamp-1"),
+        "2" => Some("line-clamp-2"),
+        "3" => Some("line-clamp-3"),
+        "4" => Some("line-clamp-4"),
+        _ => None,
+    }
+}
+
+/// Computes shared Tailwind typography, responsive size/align, and line-clamp classes for heading blocks.
+pub(super) fn heading_typography_classes(
+    props: &std::collections::BTreeMap<String, serde_json::Value>,
+    default_size: &str,
+    always_emit_align: bool,
+) -> (Vec<String>, bool) {
+    let weight_cls = match super::blocks_leaf::str_prop(props, "weight", "bold") {
+        "normal" => "font-normal",
+        "medium" => "font-medium",
+        "semibold" => "font-semibold",
+        "extrabold" => "font-extrabold",
+        _ => "font-bold",
+    };
+    let font_cls = match super::blocks_leaf::str_prop(props, "font_family", "heading") {
+        "body" => "font-od-body",
+        "mono" => "font-od-mono",
+        _ => "font-od-heading",
+    };
+    let mut cls = vec![font_cls.to_owned(), weight_cls.to_owned()];
+
+    let fallback_cls = match default_size {
+        "3xl" => "text-3xl",
+        _ => "text-2xl",
+    };
+    let map_size = |s: &str| match s {
+        "xs" => "text-xs",
+        "sm" => "text-sm",
+        "base" | "md" => "text-base",
+        "lg" => "text-lg",
+        "xl" => "text-xl",
+        "2xl" => "text-2xl",
+        "3xl" => "text-3xl",
+        "4xl" => "text-4xl",
+        "5xl" => "text-5xl",
+        "6xl" => "text-6xl",
+        "display" => "od-text-display",
+        _ => fallback_cls,
+    };
+    let (size_resp, ds, ts, ms) =
+        super::blocks_layout::responsive_str_cascade(props, "size", default_size);
+    let (sm_c, md_c, lg_c) = (map_size(ms), map_size(ts), map_size(ds));
+    cls.push(sm_c.to_owned());
+    if size_resp && md_c != sm_c && md_c != "od-text-display" {
+        cls.push(format!("md:{md_c}"));
+    }
+    if size_resp && lg_c != md_c && lg_c != "od-text-display" {
+        cls.push(format!("lg:{lg_c}"));
+    }
+
+    let mut is_center_align = false;
+    if always_emit_align || props.contains_key("align") {
+        let (al_resp, da, ta, ma) =
+            super::blocks_layout::responsive_str_cascade(props, "align", "left");
+        is_center_align = da == "center";
+        let map_align = |s: &str| match s {
+            "center" => "text-center",
+            "right" => "text-right",
+            "justify" => "text-justify",
+            _ => "text-left",
+        };
+        let (ac_m, ac_t, ac_d) = (map_align(ma), map_align(ta), map_align(da));
+        cls.push(ac_m.to_owned());
+        if al_resp && ac_t != ac_m {
+            cls.push(format!("md:{ac_t}"));
+        }
+        if al_resp && ac_d != ac_t {
+            cls.push(format!("lg:{ac_d}"));
+        }
+    }
+    if let Some(lc) =
+        clamp_max_lines_class(super::blocks_leaf::str_prop(props, "max_lines", "none"))
+    {
+        cls.push(lc.to_owned());
+    }
+    (cls, is_center_align)
+}

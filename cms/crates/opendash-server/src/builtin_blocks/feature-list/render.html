@@ -1,6 +1,6 @@
 {% set item_cls = 'rounded-od-card border border-od-border bg-od-surface p-5' if variant == 'cards' else ('items-center gap-2.5' if variant == 'compact' else 'pb-4 border-b border-od-border') %}
 {% set icon_wrap_cls = 'inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-od-primary/10 text-od-primary' if variant == 'compact' else 'mt-0.5 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-od-primary/10 text-od-primary' %}
-<ul role="list" class="od-block-feature-list od-responsive-grid grid gap-5 {{ padding.classes }}" data-od-spacing="padding">
+<ul role="list" class="od-block-feature-list od-responsive-grid grid gap-5 {{ padding.classes }}" data-od-spacing="padding"{% if reveal == 'fade_up' or reveal == 'fade_in' or reveal == 'zoom_in' %} data-od-reveal="{{ reveal }}"{% if reveal_delay == '100' or reveal_delay == '200' or reveal_delay == '300' %} data-od-reveal-delay="{{ reveal_delay }}"{% endif %}{% endif %}>
   {% for item in items %}
   <li class="flex items-start gap-3 {{ item_cls }}">
     {% if item.icon and item.icon.name %}<span class="{{ icon_wrap_cls }}">{{ od_icon(item.icon.name, "h-4 w-4") }}</span>{% elif icon_default and icon_default.name %}<span class="{{ icon_wrap_cls }}">{{ od_icon(icon_default.name, "h-4 w-4") }}</span>{% endif %}
