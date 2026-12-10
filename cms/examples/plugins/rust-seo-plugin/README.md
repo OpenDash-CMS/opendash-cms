@@ -48,5 +48,5 @@ rustup target add wasm32-unknown-unknown
 cargo build --manifest-path cms/examples/plugins/rust-seo-plugin/Cargo.toml --target wasm32-unknown-unknown --release
 cp cms/examples/plugins/rust-seo-plugin/target/wasm32-unknown-unknown/release/rust_seo_plugin.wasm /tmp/plugin.wasm
 zip -j /tmp/rust-seo-plugin.zip cms/examples/plugins/rust-seo-plugin/manifest.json /tmp/plugin.wasm
-./cms/target/release/opendash --check-plugin /tmp/rust-seo-plugin.zip
+./cms/target/release/opendash check plugin /tmp/rust-seo-plugin.zip
 ```

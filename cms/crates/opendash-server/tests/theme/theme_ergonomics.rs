@@ -1272,9 +1272,9 @@ fn cli_check_theme_validates_starter_zips_and_error_cases() {
     let bin = env!("CARGO_BIN_EXE_opendash");
     let starter_dir =
         Path::new(env!("CARGO_MANIFEST_DIR")).join("src/builtin_themes/opendash-starter");
-    // 1. `--check-theme <dir>`
+    // 1. `check theme <dir>`
     let out_space = Command::new(bin)
-        .arg("--check-theme")
+        .args(["check", "theme"])
         .arg(&starter_dir)
         .output()
         .unwrap();
@@ -1290,14 +1290,7 @@ fn cli_check_theme_validates_starter_zips_and_error_cases() {
     assert!(parsed_space["patterns"].is_array());
     assert!(parsed_space["blocks"].is_array());
     assert!(parsed_space["assets"].is_array());
-    // 2. `--check-theme=<dir>`
-    let mut eq_arg = std::ffi::OsString::from("--check-theme=");
-    eq_arg.push(starter_dir.as_os_str());
-    let out_eq = Command::new(bin).arg(eq_arg).output().unwrap();
-    assert_eq!(out_eq.status.code(), Some(0));
-    let parsed_eq: Value = serde_json::from_slice(&out_eq.stdout).unwrap();
-    assert_eq!(parsed_eq, parsed_space);
-    // 3. Valid ZIP archive (both .zip and non-.zip extension)
+    // 2. Valid ZIP archive (both .zip and non-.zip extension)
     let nanos = SystemTime::now()
         .duration_since(UNIX_EPOCH)
         .unwrap()
@@ -1312,7 +1305,7 @@ fn cli_check_theme_validates_starter_zips_and_error_cases() {
     fs::write(&noext_path, &zip_bytes).unwrap();
     for p in [&zip_path, &noext_path] {
         let out = Command::new(bin)
-            .arg("--check-theme")
+            .args(["check", "theme"])
             .arg(p)
             .output()
             .unwrap();
@@ -1331,7 +1324,7 @@ fn cli_check_theme_validates_starter_zips_and_error_cases() {
         assert_eq!(j["theme_id"], "theme-ergo-v3");
     }
 
-    // 4. Error invocations -> exit 1 + JSON { ok: false, error: ... }
+    // 3. Error invocations -> exit 1 + JSON { ok: false, error: ... }
     let missing_dir = tmp.join("does-not-exist");
     let bad_dir = tmp.join("bad-hidden");
     fs::create_dir_all(&bad_dir).unwrap();
@@ -1343,19 +1336,22 @@ fn cli_check_theme_validates_starter_zips_and_error_cases() {
     fs::create_dir_all(bad_dir.join("assets")).unwrap();
     fs::write(bad_dir.join("assets/README.md"), b"nope").unwrap();
     for args in [
-        vec!["--check-theme".to_owned()],
-        vec!["--check-theme=".to_owned()],
+        vec!["check".to_owned(), "theme".to_owned()],
+        vec!["check".to_owned(), "theme".to_owned(), String::new()],
         vec![
-            "--check-theme".to_owned(),
+            "check".to_owned(),
+            "theme".to_owned(),
             starter_dir.to_string_lossy().into_owned(),
             "--extra".to_owned(),
         ],
         vec![
-            "--check-theme".to_owned(),
+            "check".to_owned(),
+            "theme".to_owned(),
             missing_dir.to_string_lossy().into_owned(),
         ],
         vec![
-            "--check-theme".to_owned(),
+            "check".to_owned(),
+            "theme".to_owned(),
             bad_dir.to_string_lossy().into_owned(),
         ],
     ] {

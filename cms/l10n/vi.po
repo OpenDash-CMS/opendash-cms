@@ -2769,10 +2769,6 @@ msgstr "Template Cốt lõi"
 msgid "Core/provider taxonomies cannot be deleted."
 msgstr "Không thể xóa taxonomy Core/provider."
 
-#: server:template:server.correct_syntax_opendash_path_or_path
-msgid "Correct syntax: opendash {0} <path> or {1}<path>"
-msgstr "Cú pháp đúng: opendash {0} <path> hoặc {1}<path>"
-
 #: server:error:server.error
 msgid "Could not access the data."
 msgstr "Không truy cập được dữ liệu."
@@ -9912,10 +9908,6 @@ msgstr "Thiếu nonce."
 #: server:template:server.missing_path_after
 msgid "Missing path after '{0}'."
 msgstr "Thiếu đường dẫn sau '{0}'."
-
-#: server:template:server.missing_path_argument_for
-msgid "Missing path argument for '{0}'."
-msgstr "Thiếu đối số đường dẫn cho '{0}'."
 
 #: server:template:backup.missing_referenced_file
 msgid "Missing referenced file: {0}"
@@ -32691,18 +32683,6 @@ msgstr "Kiểm tra cặp marker <!-- od:layout {\"key\":\"main\"} --> ... <!-- /
 #: server:theme-integration
 msgid "Check the JavaScript ES module syntax in functions.js."
 msgstr "Kiểm tra cú pháp JavaScript ES module trong functions.js."
-
-#: server:theme-integration
-msgid "Missing path after '--check-theme='."
-msgstr "Thiếu đường dẫn sau '--check-theme='."
-
-#: server:theme-integration
-msgid "Missing path argument for '--check-theme'."
-msgstr "Thiếu đối số đường dẫn cho '--check-theme'."
-
-#: server:theme-integration
-msgid "Usage: opendash --check-theme <path> or --check-theme=<path>"
-msgstr "Cú pháp đúng: opendash --check-theme <path> hoặc --check-theme=<path>"
 
 #: server:theme-integration
 msgid "Could not start the parser thread: {0}"

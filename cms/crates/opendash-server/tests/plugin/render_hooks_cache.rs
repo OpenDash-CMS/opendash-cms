@@ -155,9 +155,9 @@ fn build_zip(files: &[(&str, &[u8])]) -> Vec<u8> {
     current::current_theme_fixture_zip(buf)
 }
 
-fn run_cli_check(flag: &str, path: &Path) -> (bool, String) {
+fn run_cli_check(kind: &str, path: &Path) -> (bool, String) {
     let out = Command::new(env!("CARGO_BIN_EXE_opendash"))
-        .arg(flag)
+        .args(["check", kind])
         .arg(path)
         .output()
         .unwrap();
@@ -203,7 +203,7 @@ fn s02_od_hook_validation_in_cli_check_theme() {
             current::full_template_fixture(tpl, false, false),
         )
         .unwrap();
-        let (ok, out) = run_cli_check("--check-theme", &theme_dir);
+        let (ok, out) = run_cli_check("theme", &theme_dir);
         assert!(ok, "valid od_hook template rejected: {out}");
     }
 
@@ -229,7 +229,7 @@ fn s02_od_hook_validation_in_cli_check_theme() {
     ];
     for (label, raw_html) in invalid_templates {
         fs::write(theme_dir.join("index.html"), raw_html).unwrap();
-        let (ok, out) = run_cli_check("--check-theme", &theme_dir);
+        let (ok, out) = run_cli_check("theme", &theme_dir);
         assert!(
             !ok,
             "invalid od_hook case `{label}` was unexpectedly accepted: {out}"

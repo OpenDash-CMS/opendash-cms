@@ -134,12 +134,12 @@ def run_suite(binary: pathlib.Path) -> dict:
         theme_dir = tmpdir / "theme-src"
         theme_zip = write_trusted_theme(theme_dir)
         cli = subprocess.run(
-            [str(binary), "--check-theme", str(theme_dir)],
+            [str(binary), "check", "theme", str(theme_dir)],
             capture_output=True,
             text=True,
             check=False,
         )
-        assert cli.returncode == 0, f"--check-theme failed: {cli.stdout}\n{cli.stderr}"
+        assert cli.returncode == 0, f"check theme failed: {cli.stdout}\n{cli.stderr}"
         cli_json = json.loads(cli.stdout)
         assert cli_json.get("ok") is True, cli_json
         checks["cli_check_theme"] = "PASS"

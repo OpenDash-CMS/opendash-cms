@@ -694,12 +694,12 @@ async fn s04_dev_mode_live_edit_guards_sync_backup_and_examples_cli() {
     // 1. CLI offline checks on reference JS examples
     let theme_example_dir = workspace_cms_dir.join("examples/themes/theme-js-starter");
     let theme_check = Command::new(exe)
-        .args(["--check-theme", theme_example_dir.to_str().unwrap()])
+        .args(["check", "theme", theme_example_dir.to_str().unwrap()])
         .output()
-        .expect("run --check-theme on theme-js-starter");
+        .expect("run check theme on theme-js-starter");
     assert!(
         theme_check.status.success(),
-        "--check-theme failed: {}",
+        "check theme failed: {}",
         String::from_utf8_lossy(&theme_check.stdout)
     );
     let theme_summary: Value = serde_json::from_slice(&theme_check.stdout).unwrap();
@@ -709,17 +709,17 @@ async fn s04_dev_mode_live_edit_guards_sync_backup_and_examples_cli() {
 
     let plugin_example_dir = workspace_cms_dir.join("examples/plugins/plugin-js-example");
     let plugin_check = Command::new(exe)
-        .args(["--check-plugin", plugin_example_dir.to_str().unwrap()])
+        .args(["check", "plugin", plugin_example_dir.to_str().unwrap()])
         .output()
-        .expect("run --check-plugin on plugin-js-example");
+        .expect("run check plugin on plugin-js-example");
     assert!(
         plugin_check.status.success(),
-        "--check-plugin failed: {}",
+        "check plugin failed: {}",
         String::from_utf8_lossy(&plugin_check.stdout)
     );
     let plugin_summary: Value = serde_json::from_slice(&plugin_check.stdout).unwrap();
     assert_eq!(plugin_summary["ok"], json!(true));
-    assert_eq!(plugin_summary["plugin_id"], json!("plugin-js-example"));
+    assert_eq!(plugin_summary["summary"]["plugin_id"], json!("plugin-js-example"));
 
     // 2. Prepare local Dev Theme & Dev Plugin directories (including .git/.DS_Store/.env in root)
     let tmp = TempDir::new("s04_dev_mode_e2e");

@@ -357,7 +357,7 @@ if [[ -n "$ROLLBACK_VERSION" ]]; then
         exit 1
       fi
     fi
-    run_as_opendash_with_env "$envf" "$RB_DIR/opendash" --check-config >/dev/null
+    run_as_opendash_with_env "$envf" "$RB_DIR/opendash" check config >/dev/null
   done
 
   ACTIVE_UNITS=()
@@ -493,7 +493,7 @@ if [[ "$ALLOW_UPGRADE" == "true" ]]; then
   mapfile -t SITE_ENVS < <(discover_site_envs)
   for envf in "${SITE_ENVS[@]}"; do
     [[ -n "$envf" ]] || continue
-    run_as_opendash_with_env "$envf" "$TARGET_DIR/opendash" --check-config >/dev/null
+    run_as_opendash_with_env "$envf" "$TARGET_DIR/opendash" check config >/dev/null
   done
 
   ACTIVE_UNITS=()
@@ -559,7 +559,7 @@ if [[ "$ALLOW_UPGRADE" == "true" ]]; then
     done
   fi
 else
-  run_as_opendash_with_env "$ENV_FILE" "$TARGET_DIR/opendash" --check-config >/dev/null
+  run_as_opendash_with_env "$ENV_FILE" "$TARGET_DIR/opendash" check config >/dev/null
   ln -sfn "$TARGET_DIR" /usr/local/lib/opendash/current
   install -d -m 0755 /usr/local/bin
   ln -sfn /usr/local/lib/opendash/current/opendash /usr/local/bin/opendash

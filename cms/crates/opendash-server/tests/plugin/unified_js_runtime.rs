@@ -158,9 +158,9 @@ fn build_zip(files: &[(&str, &[u8])]) -> Vec<u8> {
     current::current_theme_fixture_zip(buf)
 }
 
-fn run_cli_check(flag: &str, path: &Path) -> (bool, String) {
+fn run_cli_check(kind: &str, path: &Path) -> (bool, String) {
     let out = Command::new(env!("CARGO_BIN_EXE_opendash"))
-        .arg(flag)
+        .args(["check", kind])
         .arg(path)
         .output()
         .unwrap();
@@ -250,22 +250,22 @@ fn s01_cli_check_theme_and_plugin_static_js_validation() {
     )
     .unwrap();
 
-    let (ok, out) = run_cli_check("--check-theme", &theme_dir);
-    assert!(ok, "--check-theme valid JS theme failed: {out}");
+    let (ok, out) = run_cli_check("theme", &theme_dir);
+    assert!(ok, "check theme valid JS theme failed: {out}");
     let parsed: Value = serde_json::from_str(out.lines().next().unwrap()).unwrap();
     assert_eq!(parsed["has_functions"], json!(true));
 
     // 2. Broken JS syntax in functions.js -> reject
     fs::write(theme_dir.join("functions.js"), "function broken( {").unwrap();
-    let (ok, out) = run_cli_check("--check-theme", &theme_dir);
-    assert!(!ok, "--check-theme accepted broken functions.js: {out}");
+    let (ok, out) = run_cli_check("theme", &theme_dir);
+    assert!(!ok, "check theme accepted broken functions.js: {out}");
 
     // 3. Asymmetric: functions declared in theme.json without functions.js -> reject
     fs::remove_file(theme_dir.join("functions.js")).unwrap();
-    let (ok, out) = run_cli_check("--check-theme", &theme_dir);
+    let (ok, out) = run_cli_check("theme", &theme_dir);
     assert!(
         !ok,
-        "--check-theme accepted missing functions.js when declared: {out}"
+        "check theme accepted missing functions.js when declared: {out}"
     );
 
     // 4. Valid plugin.js (top-level throw MUST NOT execute during static check)
@@ -291,13 +291,13 @@ fn s01_cli_check_theme_and_plugin_static_js_validation() {
         "throw new Error('must_not_run');\nod.on('content/after_publish', (env) => ({ ok: true }));",
     )
     .unwrap();
-    let (ok, out) = run_cli_check("--check-plugin", &plugin_dir);
-    assert!(ok, "--check-plugin valid plugin.js failed: {out}");
+    let (ok, out) = run_cli_check("plugin", &plugin_dir);
+    assert!(ok, "check plugin valid plugin.js failed: {out}");
 
     // 5. Broken JS syntax in plugin.js -> reject
     fs::write(plugin_dir.join("plugin.js"), "const x = ([").unwrap();
-    let (ok, out) = run_cli_check("--check-plugin", &plugin_dir);
-    assert!(!ok, "--check-plugin accepted broken plugin.js: {out}");
+    let (ok, out) = run_cli_check("plugin", &plugin_dir);
+    assert!(!ok, "check plugin accepted broken plugin.js: {out}");
 
     // 6. Both plugin.js and plugin.wasm simultaneously -> reject
     fs::write(
@@ -307,10 +307,10 @@ fn s01_cli_check_theme_and_plugin_static_js_validation() {
     .unwrap();
     let minimal_wasm = wat::parse_str(r#"(module (memory (export "memory") 1))"#).unwrap();
     fs::write(plugin_dir.join("plugin.wasm"), &minimal_wasm).unwrap();
-    let (ok, out) = run_cli_check("--check-plugin", &plugin_dir);
+    let (ok, out) = run_cli_check("plugin", &plugin_dir);
     assert!(
         !ok,
-        "--check-plugin accepted simultaneous plugin.js and plugin.wasm: {out}"
+        "check plugin accepted simultaneous plugin.js and plugin.wasm: {out}"
     );
 }
 

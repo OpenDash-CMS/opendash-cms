@@ -8,7 +8,7 @@ use std::{
 use crate::{
     app::{AppState, build_router_with_telemetry},
     cli,
-    cli_setup::{self, strip_os_prefix},
+    cli_setup,
     config, dev_mode,
     hooks::HookDispatcher,
     i18n, l10n,
@@ -18,61 +18,6 @@ use crate::{
     redirects::RedirectTelemetryBuffer,
     storage, storage_migration, theme,
 };
-
-fn run_check_cli_flag<T: serde::Serialize + Send + 'static>(
-    args: &[OsString],
-    flag: &str,
-    check_fn: impl FnOnce(&Path) -> Result<T, String> + Send + 'static,
-) {
-    let eq_flag = format!("{flag}=");
-    if !args
-        .iter()
-        .any(|a| a == flag || strip_os_prefix(a, &eq_flag).is_some())
-    {
-        return;
-    }
-
-    let path_arg: Result<OsString, String> = if args.len() == 1 {
-        match strip_os_prefix(&args[0], &eq_flag) {
-            Some(p) if !p.is_empty() => Ok(p),
-            Some(_) => Err(format!("Thiếu đường dẫn sau '{eq_flag}'.")),
-            None => Err(format!("Thiếu đối số đường dẫn cho '{flag}'.")),
-        }
-    } else if args.len() == 2 && args[0] == flag && !args[1].is_empty() {
-        Ok(args[1].clone())
-    } else {
-        Err(format!(
-            "Cú pháp đúng: opendash {flag} <path> hoặc {eq_flag}<path>"
-        ))
-    };
-
-    let result = path_arg.and_then(|p| {
-        std::thread::Builder::new()
-            .name("opendash-cli-check".into())
-            .stack_size(8 * 1024 * 1024)
-            .spawn(move || check_fn(Path::new(&p)))
-            .map_err(|e| format!("Không thể khởi tạo thread kiểm tra: {e}"))?
-            .join()
-            .map_err(|_| "Thread kiểm tra kết thúc bất thường.".to_owned())?
-    });
-    match result {
-        Ok(summary) => {
-            if let Ok(json) = serde_json::to_string(&summary) {
-                println!("{json}");
-                std::process::exit(0);
-            }
-            println!(
-                "{}",
-                serde_json::json!({ "ok": false, "error": "Không thể serialize kết quả JSON." })
-            );
-            std::process::exit(1);
-        }
-        Err(err) => {
-            println!("{}", serde_json::json!({ "ok": false, "error": err }));
-            std::process::exit(1);
-        }
-    }
-}
 
 fn cli_flag_value<'a>(args: &'a [OsString], flag: &str) -> Option<&'a OsStr> {
     args.windows(2)
@@ -127,8 +72,6 @@ pub fn run_main() -> Result<(), Box<dyn std::error::Error>> {
         }
     };
 
-    theme::try_run_check_theme_flag(&args);
-    run_check_cli_flag(&args, "--check-plugin", plugin::check_plugin_path);
     run_l10n_cli_flags(&args);
     if let Some(code) = cli::try_run_subcommand(&args) {
         std::process::exit(code);
@@ -138,10 +81,6 @@ pub fn run_main() -> Result<(), Box<dyn std::error::Error>> {
     } else {
         args
     };
-
-    if args.iter().any(|a| a == "--check-config") {
-        std::process::exit(cli_setup::run_legacy_check_config(&args));
-    }
 
     if args.iter().any(|a| a == "--operations-worker") {
         let code = crate::backup_worker::run_operations_worker_from_stdio();

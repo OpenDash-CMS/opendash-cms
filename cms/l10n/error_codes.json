@@ -19801,21 +19801,6 @@
       "Check the JavaScript ES module syntax in functions.js."
     ],
     [
-      "cms.message.066233ff0f841b2c",
-      "Thiếu đường dẫn sau '--check-theme='.",
-      "Missing path after '--check-theme='."
-    ],
-    [
-      "cms.message.a1e21296f36178e5",
-      "Thiếu đối số đường dẫn cho '--check-theme'.",
-      "Missing path argument for '--check-theme'."
-    ],
-    [
-      "cms.message.a4d61bd7efa68abc",
-      "Cú pháp đúng: opendash --check-theme <path> hoặc --check-theme=<path>",
-      "Usage: opendash --check-theme <path> or --check-theme=<path>"
-    ],
-    [
       "cms.message.73c12f53baf7748f",
       "Thread phân tích cú pháp kết thúc bất thường.",
       "The parser thread terminated unexpectedly."
@@ -23557,19 +23542,6 @@
       ]
     ],
     [
-      "server.correct_syntax_opendash_path_or_path",
-      [
-        "Cú pháp đúng: opendash ",
-        " <path> hoặc ",
-        "<path>"
-      ],
-      [
-        "Correct syntax: opendash ",
-        " <path> or ",
-        "<path>"
-      ]
-    ],
-    [
       "package.duplicate_plugin_path_case_insensitive",
       [
         "Đường dẫn plugin bị trùng lặp không phân biệt hoa thường: ",
@@ -24178,17 +24150,6 @@
       [
         "Media asset '",
         "' does not exist."
-      ]
-    ],
-    [
-      "server.missing_path_argument_for",
-      [
-        "Thiếu đối số đường dẫn cho '",
-        "'."
-      ],
-      [
-        "Missing path argument for '",
-        "'."
       ]
     ],
     [

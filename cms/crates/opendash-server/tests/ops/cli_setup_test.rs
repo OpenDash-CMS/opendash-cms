@@ -115,10 +115,10 @@ fn init_doctor_and_check_config_respect_read_only_and_global_site() {
     let missing_check = Command::new(opendash_bin())
         .args(["--site"])
         .arg(&nonexistent)
-        .args(["--check-config"])
+        .args(["check", "config"])
         .env_remove("OPENDASH_SITE_ROOT")
         .output()
-        .expect("run --check-config");
+        .expect("run check config");
     assert!(missing_check.status.success());
     assert!(!nonexistent.join("database").exists());
     assert!(!nonexistent.join("runtime").exists());
@@ -172,7 +172,7 @@ fn init_doctor_and_check_config_respect_read_only_and_global_site() {
         .output()
         .expect("check config --site before");
     let cfg_b = Command::new(opendash_bin())
-        .args(["--check-config", "--site"])
+        .args(["check", "config", "--site"])
         .arg(&site_dir)
         .args(["--port=19123"])
         .env_remove("OPENDASH_SITE_ROOT")

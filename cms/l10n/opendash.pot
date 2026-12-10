@@ -2773,10 +2773,6 @@ msgstr ""
 msgid "Core/provider taxonomies cannot be deleted."
 msgstr ""
 
-#: server:template:server.correct_syntax_opendash_path_or_path
-msgid "Correct syntax: opendash {0} <path> or {1}<path>"
-msgstr ""
-
 #: server:error:server.error
 msgid "Could not access the data."
 msgstr ""
@@ -9915,10 +9911,6 @@ msgstr ""
 
 #: server:template:server.missing_path_after
 msgid "Missing path after '{0}'."
-msgstr ""
-
-#: server:template:server.missing_path_argument_for
-msgid "Missing path argument for '{0}'."
 msgstr ""
 
 #: server:template:backup.missing_referenced_file
@@ -32647,18 +32639,6 @@ msgstr ""
 
 #: server:theme-integration
 msgid "Check the JavaScript ES module syntax in functions.js."
-msgstr ""
-
-#: server:theme-integration
-msgid "Missing path after '--check-theme='."
-msgstr ""
-
-#: server:theme-integration
-msgid "Missing path argument for '--check-theme'."
-msgstr ""
-
-#: server:theme-integration
-msgid "Usage: opendash --check-theme <path> or --check-theme=<path>"
 msgstr ""
 
 #: server:theme-integration

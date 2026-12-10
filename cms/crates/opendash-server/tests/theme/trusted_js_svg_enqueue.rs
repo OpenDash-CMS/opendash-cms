@@ -109,7 +109,7 @@ fn zip_fixture_theme() -> Vec<u8> {
 
 fn check_theme(root: &Path) -> (bool, String) {
     let out = Command::new(env!("CARGO_BIN_EXE_opendash"))
-        .arg("--check-theme")
+        .args(["check", "theme"])
         .arg(root)
         .output()
         .unwrap();

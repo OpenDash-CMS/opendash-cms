@@ -34,7 +34,7 @@ pub(super) fn configure_runtime_limits(ctx: &mut Context) {
     limits.set_stack_size_limit(JS_STACK_SIZE_LIMIT);
 }
 
-/// Pure static JS syntax check without executing user code (`--check-theme` / `--check-plugin` / install).
+/// Pure static JS syntax check without executing user code (`check theme` / `check plugin` / install).
 pub fn validate_js_module_syntax(source: &str) -> Result<(), String> {
     crate::theme::run_on_parser_stack(|| {
         let mut ctx = Context::default();

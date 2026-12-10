@@ -8,7 +8,7 @@
 
 ---
 
-## 1. Cấu trúc Gói Plugin (ZIP / Directory) & Kiểm tra Offline (`--check-plugin`)
+## 1. Cấu trúc Gói Plugin (ZIP / Directory) & Kiểm tra Offline (`check plugin`)
 
 Gói plugin cài đặt vào OpenDash (dạng `.zip` qua Admin API hoặc thư mục/ZIP qua CLI) phải tuân thủ nghiêm ngặt các giới hạn an toàn:
 
@@ -22,11 +22,11 @@ Gói plugin cài đặt vào OpenDash (dạng `.zip` qua Admin API hoặc thư m
    - Tối đa **104 file thường** (`MAX_PLUGIN_FILES`), tối đa **256 ZIP entries**; kích thước ZIP tối đa **5 MiB** (`MAX_PLUGIN_ZIP_BYTES`), tổng kích thước giải nén tối đa **10 MiB** (`MAX_UNCOMPRESSED_TOTAL_BYTES`), tỷ lệ giải nén mỗi file ZIP tối đa **100:1** (`V2_MAX_EXPANSION_RATIO`).
    - Từ chối đường dẫn tuyệt đối, traversal (`..`), backslash, entry ẩn (bắt đầu bằng `.`), tên non-UTF-8, FIFO/socket/device, symlink/reparse point nội bộ, độ sâu thư mục vượt quá **`MAX_PLUGIN_DIR_DEPTH = 4`**, file ngoài hợp đồng, hoặc xung đột tên không phân biệt chữ hoa/thường (`to_ascii_lowercase()`).
    - Đọc mọi file (ZIP và directory) qua `.take((cap + 1) as u64)` có giới hạn trước khi parse. Không thực thi Wasm hoặc JS lúc cài đặt hoặc kiểm tra; chỉ biên dịch tĩnh bằng `wasmi::Module::new` (cho `plugin.wasm`) hoặc kiểm tra cú pháp tĩnh bằng `boa_engine` (`validate_js_module_syntax`, không thực thi top-level, cho `plugin.js` / `functions.js`).
-3. **Validator CLI offline `opendash --check-plugin <path>` (`--check-plugin=<path>`):**
+3. **Validator CLI offline `opendash check plugin <path>`:**
    - Chạy hoàn toàn offline **trước** `SiteCoordinator::acquire` và SQLite init (hỗ trợ cả file ZIP kể cả không có đuôi `.zip` và thư mục giải nén).
    - Thành công (`exit(0)`): In 1 dòng JSON lên `stdout` với tất cả mảng sort ASCII tăng dần:
      ```json
-     { "ok": true, "plugin_id": "...", "version": "...", "manifest_schema": 3, "hooks": [], "filters": [], "actions": [], "blocks": [], "settings_count": 0 }
+     { "ok": true, "summary": { "plugin_id": "...", "version": "...", "manifest_schema": 3, "hooks": [], "filters": [], "actions": [], "blocks": [], "settings_count": 0 } }
      ```
    - Thất bại (`exit(1)`): In `{ "ok": false, "error": "..." }` lên `stdout`.
 4. **Immutable Revisions (`plugins/revisions/<revision_digest>/`):**

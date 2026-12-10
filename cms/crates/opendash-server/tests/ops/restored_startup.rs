@@ -577,7 +577,7 @@ fn config_and_ready_corruption_fail_closed_on_native_binary_start() {
     fs::write(root.join("READY.json"), &marker).unwrap();
     let check = || {
         Command::new(bin())
-            .arg("--check-config")
+            .args(["check", "config"])
             .env("OPENDASH_SITE_ROOT", &root)
             .env("OPENDASH_DB_PATH", root.join("database/opendash.sqlite"))
             .env_remove("OPENDASH_PUBLIC_ORIGIN")

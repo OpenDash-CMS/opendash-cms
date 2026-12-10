@@ -385,7 +385,7 @@ pub fn ai_docs_markdown() -> &'static str {
 - REST `/api/v1/themes/{slug}/files/*` supports up to `24 MiB` payloads (`content` or `content_base64`, `200` files / `16 MiB` batch) and `POST /api/v1/themes/{slug}/overrides/reset` (`design:write`); `GET /api/v1/themes/{slug}/assets/{*path}` (`site:read`) serves non-active preview assets; `/mcp` keeps a `4 MiB` envelope (`2.5 MiB` binary cap; upload >2.5 MiB binaries via REST).
 - Declare `design_tokens` (`colors`, `fonts`, `radii`, `spacing`, `shadows`) in `theme.json`; OpenDash compiles them with **singular** CSS custom-property prefixes (`<style id="od-theme-tokens">:root { --od-color-<key>: ...; --od-font-<key>: ...; --od-radius-<key>: ...; --od-spacing-<key>: ...; --od-shadow-<key>: ...; }</style>`).
 - Localization: writing, deleting, or reloading `languages/<stem>.po` on themes or plugins automatically compiles and syncs the sibling `languages/<stem>.mo` catalog before validation.
-- Validate locally: `opendash --check-theme themes/<slug>`.
+- Validate locally: `opendash check theme themes/<slug>`.
 
 ## 3. Declarative Site Blueprint (`blueprint.json`, `blueprint_version: 1`)
 - Apply remotely with Scoped Token (`full_stack_developer`) via `POST /api/v1/blueprint/apply?dry_run=true&mode=upsert`, CLI `opendash blueprint apply blueprint.json --url <url> --token <pat>`, or MCP `blueprint_apply`. Offline seeding uses `opendash seed` or `--assets-dir`. (Note `/api/admin/blueprint/apply` rejects Scoped Tokens.)
