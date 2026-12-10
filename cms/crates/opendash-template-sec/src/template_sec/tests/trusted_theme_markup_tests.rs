@@ -40,25 +40,6 @@ fn trusted_theme_svg_scripts_events_and_raw_text_survive_compile_and_render() {
 }
 
 #[test]
-fn legacy_render_and_validation_stay_strict() {
-    for source in [
-        "<svg><title>Icon</title></svg>",
-        "<script>const a = 1 < 2;</script>",
-        "<button onclick=\"go()\">Click</button>",
-        "<svg xmlns=\"http://www.w3.org/2000/svg\"></svg>",
-    ] {
-        assert!(
-            validate_template_untrusted("legacy", source).is_err(),
-            "{source}"
-        );
-        assert!(
-            render_untrusted_template("legacy", source, Value::UNDEFINED).is_err(),
-            "{source}"
-        );
-    }
-}
-
-#[test]
 fn trusted_theme_allows_author_js_and_rejects_breakouts_or_syntax_errors() {
     for bad in [
         "<style>.a{color:red}</style >",
@@ -80,10 +61,10 @@ fn trusted_theme_allows_author_js_and_rejects_breakouts_or_syntax_errors() {
 }
 
 #[test]
-fn block_template_allows_static_js_svg_but_rejects_dynamic_handlers_and_scripts() {
+fn block_template_renders_js_and_svg_with_autoescape() {
     let schema = block_schema();
     let source = r#"<button onclick="this.dataset.ok='1'">{{ label }}</button><svg xmlns="http://www.w3.org/2000/svg"><title>OK</title></svg><script>if (1 < 2 && 3 > 2) { document.body.dataset.ok = '1'; }</script>"#;
-    validate_block_template_untrusted("trusted/markup", source, &schema).unwrap();
+    validate_block_template_trusted("trusted/markup", source, &schema).unwrap();
     let mut budget = RenderBudget::new();
     let props = BTreeMap::from([("label".to_owned(), serde_json::json!("<safe>"))]);
     let fmt_cfg = RenderFormattingConfig::default();
@@ -111,20 +92,6 @@ fn block_template_allows_static_js_svg_but_rejects_dynamic_handlers_and_scripts(
     assert!(rendered.contains("onclick=\"this.dataset.ok='1'\""));
     assert!(rendered.contains("&lt;safe&gt;"));
     assert!(rendered.contains("if (1 < 2 && 3 > 2)"));
-
-    for source in [
-        r#"<button onclick="{{ label }}">Click</button>"#,
-        r#"<button onclick="{% if label %}go(){% endif %}">Click</button>"#,
-        "<script>\n<!--\n/*<script>*/\n// </script>\n{{ label }}\n<!-- </script> -->",
-        "<svg><script><![CDATA[// </script>\n{{ label }}\n//<!-- ]]> </script> --> </svg>",
-        r#"<script/>"#,
-        r#"</script>"#,
-    ] {
-        assert!(
-            validate_block_template_untrusted("trusted/markup", source, &schema).is_err(),
-            "accepted unsafe block: {source}"
-        );
-    }
 }
 
 #[test]

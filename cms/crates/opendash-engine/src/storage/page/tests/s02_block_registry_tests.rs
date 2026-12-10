@@ -546,7 +546,7 @@ fn embedded_core_blocks_count_and_declarative_templates_are_valid() {
         );
         if let Some(tpl) = render_html {
             declarative_count += 1;
-            crate::template_sec::validate_block_template_untrusted(&schema.id, tpl, &schema)
+            crate::template_sec::validate_block_template_trusted(&schema.id, tpl, &schema)
                 .unwrap_or_else(|e| {
                     panic!(
                         "core block '{}' render.html failed template validation: {e}",

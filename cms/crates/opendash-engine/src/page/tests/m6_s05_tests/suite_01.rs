@@ -1,32 +1,35 @@
 use super::*;
 
 #[test]
-fn untrusted_block_escapes_values_blocks_xss_and_falls_back_safely() {
-    // 1. Strict untrusted template validation rejects dangerous template constructs
+fn user_owned_custom_blocks_are_rejected_and_plugin_blocks_fallback_safely() {
+    let cache = crate::page::BlockTemplateCache::default();
+    let dummy_schema: opendash_core::block_schema::BlockSchema = serde_json::from_value(json!({
+        "schema_version": 1,
+        "id": "user/custom-hero",
+        "title": "User Hero",
+        "category": "content",
+        "render": "render.html",
+        "fields": []
+    }))
+    .unwrap();
     assert!(
-        render_untrusted_block(
-            "acme-plugin/hero",
-            "<script>alert(1)</script>",
-            &BTreeMap::new()
-        )
-        .is_err()
+        cache
+            .get_or_validate_for_owner(
+                &opendash_core::registry::ResourceOwner::User,
+                "user/custom-hero",
+                &dummy_schema,
+                "<div>{{ title }}</div>",
+                false,
+                None,
+            )
+            .is_err()
     );
 
-    // 2. Untrusted template renderer auto-escapes prop values
     let mut vals = BTreeMap::new();
     vals.insert(
         "title".into(),
         serde_json::Value::String("<script>xss()</script>Hello".into()),
     );
-    let ok_html = render_untrusted_block(
-        "acme-plugin/hero",
-        "<div class=\"card\">{{ title }}</div>",
-        &vals,
-    )
-    .expect("safe untrusted template renders");
-    assert!(!ok_html.contains("<script>"));
-    assert!(ok_html.contains("&lt;script&gt;xss()"));
-    assert!(ok_html.contains("Hello"));
 
     // 3. Builder render with active plugin block vs disabled plugin block fallback
     let doc = doc_in_section(

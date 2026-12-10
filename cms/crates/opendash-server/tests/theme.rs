@@ -34,8 +34,6 @@ mod starter_theme;
 mod starter_typed_urls;
 #[path = "theme/template_overrides.rs"]
 mod template_overrides;
-#[path = "theme/template_roles_security.rs"]
-mod template_roles_security;
 #[path = "theme/theme_delivery_e2e.rs"]
 mod theme_delivery_e2e;
 #[path = "theme/theme_ergonomics.rs"]

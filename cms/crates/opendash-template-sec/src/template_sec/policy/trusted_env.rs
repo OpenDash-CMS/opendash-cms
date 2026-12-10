@@ -251,6 +251,67 @@ pub fn install_trusted_loader(env: &mut Environment<'_>, files: BTreeMap<String,
     env.set_loader(move |name| Ok(files.get(name).cloned()));
 }
 
+pub fn render_trusted_template_with_config(
+    name: &str,
+    source: &str,
+    context: Value,
+    fmt_cfg: &RenderFormattingConfig,
+) -> Result<String, &'static str> {
+    if source.len() > MAX_RENDERED_HTML_BYTES {
+        return Err("Template vượt quá giới hạn 8 MiB.");
+    }
+    let mut env = trusted_environment_with_config(fmt_cfg);
+    env.add_template(name, source)
+        .map_err(|_| "Không thể biên dịch template.")?;
+    let tpl = env
+        .get_template(name)
+        .map_err(|_| "Không tìm thấy template đã biên dịch.")?;
+    let rendered = tpl
+        .render(context)
+        .map_err(|_| "Lỗi thực thi template (fuel/recursion/strict undefined).")?;
+    if rendered.len() > MAX_RENDERED_HTML_BYTES {
+        return Err("HTML render vượt quá giới hạn 8 MiB.");
+    }
+    Ok(rendered)
+}
+
+pub fn render_trusted_template_with_images_and_config(
+    name: &str,
+    source: &str,
+    context: Value,
+    fmt_cfg: &RenderFormattingConfig,
+) -> Result<String, &'static str> {
+    if source.len() > MAX_RENDERED_HTML_BYTES {
+        return Err("Template vượt quá giới hạn 8 MiB.");
+    }
+    let mut env = trusted_environment_with_config(fmt_cfg);
+    let existing = ImageNonceTable::default();
+    let local_images = std::sync::Arc::new(std::sync::Mutex::new(Vec::new()));
+    let overflowed = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
+    install_image_function(&mut env, &existing, &local_images, 0, &overflowed);
+    env.add_template(name, source)
+        .map_err(|_| "Không thể biên dịch template.")?;
+    let tpl = env
+        .get_template(name)
+        .map_err(|_| "Không tìm thấy template đã biên dịch.")?;
+    let rendered = tpl.render(context).map_err(|_| {
+        if overflowed.load(std::sync::atomic::Ordering::Relaxed) {
+            return "HTML render vượt quá giới hạn 8 MiB.";
+        }
+        "Lỗi thực thi template (fuel/recursion/strict undefined)."
+    })?;
+    if rendered.len() > MAX_RENDERED_HTML_BYTES {
+        return Err("HTML render vượt quá giới hạn 8 MiB.");
+    }
+    let image_nonces = ImageNonceTable {
+        entries: local_images
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .clone(),
+    };
+    image_nonces.substitute_into_document(rendered)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

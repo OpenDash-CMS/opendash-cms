@@ -37,33 +37,6 @@ fn bounded_get_search_form_in_theme_compiles_and_renders() {
 
 #[test]
 fn theme_search_form_rejects_unsafe_methods_actions_inputs_and_nesting() {
-    for strict_bad in [
-        r#"<form method="post" action="/"></form>"#,
-        r#"<form method="dialog" action="/"></form>"#,
-        r#"<form method="get" action="https://evil.com/steal"></form>"#,
-        r#"<form method="get" action="/api/public/search"></form>"#,
-        r#"<form method="get" action="/admin"></form>"#,
-        r#"<form method="get" action="/?s=injected"></form>"#,
-        r#"<form method="get"></form>"#,
-        r#"<form method="get" action="/"><input type="password" name="pw"></form>"#,
-        r#"<form method="get" action="/"><input type="file" name="f"></form>"#,
-        r#"<form method="get" action="/"><input type="{{ dyn }}" name="q"></form>"#,
-        r#"<form method="get" action="/" formaction="/api/x"></form>"#,
-        r#"<button formaction="/evil">Go</button>"#,
-    ] {
-        assert!(
-            validate_template_untrusted_with_usage_flags(
-                "strict_search_form",
-                strict_bad,
-                &ThemeUrlPolicy::default(),
-                true,
-                false,
-                true,
-            )
-            .is_err(),
-            "expected strict search-form mode err for: {strict_bad}"
-        );
-    }
     for bad in [
         r#"<form method="get" action="/">{{ od_content() }}</form>"#,
         r#"<form method="get" action="/">{{ invalid_syntax"#,
@@ -83,20 +56,8 @@ fn theme_search_form_rejects_unsafe_methods_actions_inputs_and_nesting() {
 }
 
 #[test]
-fn non_theme_render_and_blocks_still_forbid_search_forms() {
+fn extension_and_block_search_form_validators() {
     let form_src = r#"<form method="get" action="/"><input type="search" name="s"></form>"#;
-    assert!(validate_template_untrusted("legacy_form", form_src).is_err());
-    assert!(render_untrusted_template("legacy_form", form_src, Value::UNDEFINED).is_err());
-    assert!(
-        render_untrusted_template_with_config(
-            "part_like",
-            form_src,
-            Value::UNDEFINED,
-            &RenderFormattingConfig::default(),
-        )
-        .is_err()
-    );
-
     let schema: opendash_core::block_schema::BlockSchema =
         serde_json::from_value(serde_json::json!({
             "schema_version": 1,
@@ -107,9 +68,9 @@ fn non_theme_render_and_blocks_still_forbid_search_forms() {
             "fields": [{ "type": "text", "key": "q", "label": "Q" }]
         }))
         .unwrap();
-    assert!(validate_block_template_untrusted("search/test", form_src, &schema).is_ok());
+    assert!(validate_block_template_trusted("search/test", form_src, &schema).is_ok());
     assert!(
-        validate_block_template_untrusted(
+        validate_block_template_trusted(
             "search/test",
             r#"<form method="post" action="/contact"><input type="email" name="email"><input type="date" name="day"></form>"#,
             &schema

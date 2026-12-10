@@ -230,36 +230,3 @@ pub(crate) fn parse_attributes(
     }
     Ok(map)
 }
-
-pub(crate) fn is_forbidden_block_shadow_name(id: &str) -> bool {
-    matches!(
-        id,
-        "site"
-            | "locale"
-            | "search"
-            | "entry"
-            | "route"
-            | "featured_story"
-            | "display"
-            | "options"
-            | "site_options"
-            | "theme_options"
-            | "custom_options"
-            | "menus"
-            | "od_is_preview"
-            | "od_icon"
-            | "od_image"
-            | "od_hook"
-            | "children_html"
-            | "children_meta"
-            | "parent_ctx"
-    )
-}
-
-pub(crate) const BLOCK_HTML_STEP_OPTIONS: HtmlStepOptions = HtmlStepOptions {
-    is_part: false,
-    is_full_doctype_doc: false,
-    allow_trusted_theme_markup: true,
-    allow_search_form: true,
-    forbid_style_tag: true,
-};

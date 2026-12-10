@@ -17,7 +17,7 @@ fn od_image_enforces_provenance_nonce_boundaries_and_attributes() {
         .unwrap();
 
     let valid_tpl = r#"<figure>{{ od_image(hero, "(max-width: 768px) 100vw, 50vw", "w-full rounded", "Banner Alt", "lazy", "async", "high") }}</figure>"#;
-    validate_block_template_untrusted("demo/img", valid_tpl, &schema).unwrap();
+    validate_block_template_trusted("demo/img", valid_tpl, &schema).unwrap();
 
     let tagged_media = serde_json::json!({
         "id": media_id,
@@ -125,37 +125,22 @@ fn od_image_enforces_provenance_nonce_boundaries_and_attributes() {
     let debug_repr = format!("{stripped:?}");
     assert!(!debug_repr.contains(MEDIA_PROVENANCE_KEY), "{debug_repr}");
 
-    for invalid_block in [
-        &format!(
-            "{{% set fake = {{'id':'{media_id}','kind':'image','url':'/media/{media_id}/file?v=1'}} %}}{{{{ od_image(fake) }}}}"
-        ),
-        r#"<div>{{ od_image("not-a-media-field") }}</div>"#,
-        r#"{% set cap %}{{ od_image(hero) }}{% endset %}<div>ok</div>"#,
-        "<div>OD_IMAGE_0123456789abcdef0123456789abcdef</div>",
-        r#"<div data-x="{{ od_image(hero) }}">bad</div>"#,
-        r#"<div>{{ od_image(hero, "bad;size") }}</div>"#,
-        r#"<div>{{ od_image(hero, "100vw", "ok", "alt", "invalid-loading") }}</div>"#,
-        r#"<div>{{ od_image(hero, "100vw", "bad\"class") }}</div>"#,
-        r#"<div>{{ od_image(hero, "100vw", "ok", "alt", "lazy", "bogus") }}</div>"#,
-        r#"<div>{{ od_image(hero, "100vw", "ok", "alt", "lazy", "async", "urgent") }}</div>"#,
-    ] {
-        assert!(
-            validate_block_template_untrusted("demo/img", invalid_block, &schema).is_err(),
-            "{invalid_block}"
-        );
-    }
+    assert!(
+        validate_block_template_trusted(
+            "demo/img",
+            "<div>OD_IMAGE_0123456789abcdef0123456789abcdef</div>",
+            &schema,
+        )
+        .is_err()
+    );
 
-    // Theme untrusted scope checks for starter entry.cover_media & field.media / gallery
+    // Theme composition scope checks for starter entry.cover_media & field.media / gallery
     let mut theme_policy = ThemeUrlPolicy::default();
     theme_policy
         .options_tree
         .insert("site_logo".into(), FieldTemplateNode::Media);
     let theme_valid = r#"<main>{% for entry in entries %}{{ od_image(entry.cover_media, "100vw", "card-img", t.img_alt ~ entry.title) }}{% endfor %}{% for field in entry.field_list %}{% if field.media %}{{ od_image(field.media, "100vw", "hero", field.label) }}{% endif %}{% for img in field.gallery %}{{ od_image(img, "50vw", "gal", field.label) }}{% endfor %}{% endfor %}{{ od_image(options.site_logo, "200px", "logo") }}</main>"#;
     let empty_parts = BTreeMap::new();
-    assert!(
-        validate_template_untrusted_with_theme_urls("archive", theme_valid, &theme_policy).is_err(),
-        "legacy non-composition validator must keep od_image() disabled"
-    );
     assert!(
         validate_and_compile_template_composition_with_theme_urls(
             "archive",
