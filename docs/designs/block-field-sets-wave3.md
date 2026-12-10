@@ -1,6 +1,8 @@
 # Design Spec: Block Field Sets & Core Blocks V4 Restructuring (Wave 3 — Content, Actions, Marketing, Entry, Archive & Ecosystem Sync)
 
-* **Status:** Draft
+* **Status:** Approved
+* **Approved By:** Owner
+* **Approval Evidence:** Owner chat approval ("duyệt") on 2026-12-10
 * **Date:** 2026-12-10
 * **Author:** Orion / Elephant
 * **Feature Branch:** `feat/block-field-sets-wave3`
@@ -46,7 +48,7 @@
 | --- | ---: | ---: | ---: | --- |
 | [Wave 1](block-field-sets-wave1.md) (List/Loop & Commerce) | 11 | 11 | 0 | Implemented |
 | [Wave 2](block-field-sets-wave2.md) (Layout/Surface, Media, Interactive, Social, Chrome, `core/icon`) | 29 | 19 | 10 | Implemented |
-| **Wave 3 (Content, Actions, Marketing, Entry, Archive)** | **29** | **18** | **11** | **Target (Draft)** |
+| **Wave 3 (Content, Actions, Marketing, Entry, Archive)** | **29** | **18** | **11** | **Approved** |
 | **Tổng cộng toàn hệ thống** | **69** | **48** | **21** | **100% V4 Coverage** |
 
 > Ký hiệu **T/L/S**: `TopData / LeafData / TotalSpecs` theo `cms/crates/opendash-core/src/field_schema/spec/validate_specs.rs` (`TopData <= 32`, `LeafData <= 48`, `TotalSpecs <= 64`).
