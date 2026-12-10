@@ -125,7 +125,7 @@ pub(super) fn container_surface_classes(
     cls
 }
 
-/// Normalizes Wave 1 legacy props for `node` against its active declared schema if available.
+/// Normalizes legacy props for `node` against its active declared schema if available.
 pub(super) fn normalized_block_props(
     state: &BuilderRenderContext,
     node: &BlockNode,
@@ -142,6 +142,24 @@ pub(super) fn normalized_block_props(
         opendash_core::block_schema::normalize_legacy_block_props(canonical, &mut props);
     }
     props
+}
+
+/// Returns a cloned node tree with all props normalized once before rendering/child inspection.
+pub(super) fn normalize_nodes_for_render(
+    state: &BuilderRenderContext,
+    nodes: &[BlockNode],
+) -> Vec<BlockNode> {
+    nodes
+        .iter()
+        .map(|node| {
+            let mut next = node.clone();
+            next.props = normalized_block_props(state, node);
+            if !node.children.is_empty() {
+                next.children = normalize_nodes_for_render(state, &node.children);
+            }
+            next
+        })
+        .collect()
 }
 
 /// Resolves classes for `core/box_surface` (`surface`, `tone`, `radius`, `hover_effect`) and

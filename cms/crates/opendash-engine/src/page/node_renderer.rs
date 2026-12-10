@@ -420,7 +420,9 @@ pub(super) fn render_document(
         used_entry_content: false,
         has_popup: false,
     };
-    for node in &document.blocks {
+    let normalized_blocks =
+        super::blocks_layout_surface::normalize_nodes_for_render(state, &document.blocks);
+    for node in &normalized_blocks {
         render_node(
             &mut env,
             node,

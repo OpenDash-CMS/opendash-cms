@@ -308,3 +308,60 @@ fn enforces_field_css_vars_and_updated_layout_set_bounds() {
         assert!(super::super::parse_block_schema_with_field_sets(bad, "acme", None).is_err(), "expected err: {bad}");
     }
 }
+
+#[test]
+fn wave2_legacy_normalizer_handles_responsive_slider_gallery_card_and_media_landscape() {
+    let mut slider = serde_json::from_value(json!({
+        "slides_per_view": { "desktop": "5", "mobile": "2" },
+        "gap": "16",
+        "autoplay_seconds": "5"
+    }))
+    .unwrap();
+    normalize_legacy_block_props("core/slider", &mut slider);
+    assert_eq!(slider.get("slides_per_view"), Some(&json!({ "desktop": 5, "mobile": 2 })));
+    assert_eq!(slider.get("gap"), Some(&json!(16)));
+    assert_eq!(slider.get("autoplay_seconds"), Some(&json!(5)));
+
+    let mut gallery = serde_json::from_value(json!({
+        "columns": { "desktop": "4", "tablet": "2" },
+        "gap": "24",
+        "aspect_ratio": "landscape"
+    }))
+    .unwrap();
+    normalize_legacy_block_props("core/gallery", &mut gallery);
+    assert_eq!(gallery.get("columns"), Some(&json!({ "desktop": 4, "tablet": 2 })));
+    assert_eq!(gallery.get("gap"), Some(&json!(24)));
+    assert_eq!(gallery.get("aspect_ratio"), Some(&json!("16_9")));
+
+    let mut prod = serde_json::from_value(json!({ "aspect_ratio": "landscape" })).unwrap();
+    normalize_legacy_block_props("core/product-list", &mut prod);
+    assert_eq!(prod.get("aspect_ratio"), Some(&json!("4_3")));
+
+    let mut card = serde_json::from_value(json!({
+        "surface_style": "flat",
+        "tone": "outline",
+        "media_ratio": "landscape",
+        "icon": { "name": "sparkles" }
+    }))
+    .unwrap();
+    normalize_legacy_block_props("core/card", &mut card);
+    assert_eq!(card.get("tone"), Some(&json!("default")));
+    assert_eq!(card.get("surface"), Some(&json!("bordered")));
+    assert_eq!(card.get("bg_color"), Some(&json!("transparent")));
+    assert_eq!(card.get("aspect_ratio"), Some(&json!("16_9")));
+    assert_eq!(card.get("icon"), Some(&json!("sparkles")));
+    assert!(!card.contains_key("surface_style"));
+    assert!(!card.contains_key("media_ratio"));
+    let card_once = card.clone();
+    normalize_legacy_block_props("core/card", &mut card);
+    assert_eq!(card, card_once);
+
+    let mut ghost_card = serde_json::from_value(json!({
+        "surface_style": "elevated",
+        "tone": "ghost"
+    }))
+    .unwrap();
+    normalize_legacy_block_props("core/card", &mut ghost_card);
+    assert_eq!(ghost_card.get("surface"), Some(&json!("none")));
+    assert_eq!(ghost_card.get("tone"), Some(&json!("default")));
+}
