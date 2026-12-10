@@ -88,7 +88,7 @@ async fn format2_theme_package_and_readable_routes_retire_legacy_digest_route() 
         direct,
         ThemeAssetResolution::Asset {
             etag: Some(_),
-            cache_control: "public, max-age=31536000, immutable",
+            cache_control: "public, no-cache",
             ..
         }
     ));
@@ -161,27 +161,31 @@ async fn format2_theme_package_and_readable_routes_retire_legacy_digest_route() 
         assert_eq!(resp.status(), reqwest::StatusCode::NOT_FOUND, "{retired}");
     }
 
-    // Current package route works while starter folder exists
+    // Current package route works while starter folder exists (live-editable: public, no-cache regardless of ?v=)
     let pkg_url = format!("http://{address}/theme/package/{key}/assets/style.css?v={digest}");
     let pkg_resp = client.get(&pkg_url).send().await.unwrap();
     assert_eq!(pkg_resp.status(), reqwest::StatusCode::OK);
     assert!(pkg_resp.headers().contains_key(reqwest::header::ETAG));
     assert_eq!(
         pkg_resp.headers()[reqwest::header::CACHE_CONTROL],
-        "public, max-age=31536000, immutable"
+        "public, no-cache"
     );
     assert!(!pkg_resp.bytes().await.unwrap().is_empty());
 
-    // Mismatched ?v= returns 410 Gone
+    // Live-editable folder theme does not 410 on mismatched ?v= while disk folder exists
     let wrong_digest = "0".repeat(64);
-    let gone = client
+    let live_wrong_v = client
         .get(format!(
             "http://{address}/theme/package/{key}/assets/style.css?v={wrong_digest}"
         ))
         .send()
         .await
         .unwrap();
-    assert_eq!(gone.status(), reqwest::StatusCode::GONE);
+    assert_eq!(live_wrong_v.status(), reqwest::StatusCode::OK);
+    assert_eq!(
+        live_wrong_v.headers()[reqwest::header::CACHE_CONTROL],
+        "public, no-cache"
+    );
 
     // Readable /themes/{slug}/assets/* works with SVG CSP and blocks symlinks
     std::fs::write(
@@ -227,6 +231,16 @@ async fn format2_theme_package_and_readable_routes_retire_legacy_digest_route() 
         "public, max-age=31536000, immutable"
     );
     assert!(!fallback_resp.bytes().await.unwrap().is_empty());
+
+    // Built-in fallback still returns 410 Gone on mismatched ?v=
+    let fallback_gone = client
+        .get(format!(
+            "http://{address}/theme/package/{key}/assets/style.css?v={wrong_digest}"
+        ))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(fallback_gone.status(), reqwest::StatusCode::GONE);
 
     let missing_http = client
         .get(format!(
