@@ -239,15 +239,6 @@ pub fn run_check_config_subcommand(args: &[OsString]) -> i32 {
     }
 }
 
-pub fn run_legacy_check_config(args: &[OsString]) -> i32 {
-    let rest: Vec<OsString> = args
-        .iter()
-        .filter(|a| *a != "--check-config")
-        .cloned()
-        .collect();
-    run_check_config_subcommand(&rest)
-}
-
 pub fn run_init_subcommand(args: &[OsString]) -> i32 {
     match run_init_inner(args) {
         Ok(()) => 0,

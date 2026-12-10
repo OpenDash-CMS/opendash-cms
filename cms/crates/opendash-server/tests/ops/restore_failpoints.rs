@@ -7,8 +7,7 @@ use std::{
 
 use age::secrecy::SecretString;
 use opendash_core::backup::{
-    BACKUP_FORMAT_VERSION, BackupFileKind, BackupFileRecord, BackupManifestV1,
-    PortableRuntimeConfigV1, RESTORE_POLICY_VERSION,
+    BackupFileKind, BackupFileRecord, BackupManifestV1, PortableRuntimeConfigV1,
 };
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
@@ -155,17 +154,18 @@ fn sha256_hex(bytes: &[u8]) -> String {
     d.iter().map(|b| format!("{b:02x}")).collect()
 }
 
-fn build_encrypted_backup_from_db_bytes(
+fn build_encrypted_backup_from_db_bytes_for_version(
     db_bytes: &[u8],
     schema_version: i64,
     migration_checksums: Vec<(i64, String)>,
+    format_version: u32,
     passphrase: &str,
     out_age: &Path,
 ) {
     let cfg = PortableRuntimeConfigV1::default();
     let cfg_bytes = serde_json::to_vec(&cfg).unwrap();
     let mut manifest = BackupManifestV1 {
-        format_version: BACKUP_FORMAT_VERSION,
+        format_version,
         app_version: "0.1.0".to_string(),
         source_sha: "dev".to_string(),
         schema_version,
@@ -187,12 +187,13 @@ fn build_encrypted_backup_from_db_bytes(
                 sha256: sha256_hex(&cfg_bytes),
             },
         ],
-        restore_policy_version: RESTORE_POLICY_VERSION,
+        restore_policy_version: format_version,
     };
     manifest
         .files
         .sort_by(|a, b| a.logical_key.cmp(&b.logical_key));
-    let manifest_bytes = serde_json::to_vec(&manifest).unwrap();
+    let manifest_bytes =
+        opendash_core::backup_manifest_v2::serialize_backup_manifest(&manifest).unwrap();
     let mut zip_buf = std::io::Cursor::new(Vec::new());
     {
         let mut zw = ZipWriter::new(&mut zip_buf);
@@ -218,6 +219,23 @@ fn build_encrypted_backup_from_db_bytes(
     w.finish().unwrap();
 }
 
+fn build_encrypted_backup_from_db_bytes(
+    db_bytes: &[u8],
+    schema_version: i64,
+    migration_checksums: Vec<(i64, String)>,
+    passphrase: &str,
+    out_age: &Path,
+) {
+    build_encrypted_backup_from_db_bytes_for_version(
+        db_bytes,
+        schema_version,
+        migration_checksums,
+        2,
+        passphrase,
+        out_age,
+    );
+}
+
 #[tokio::test]
 async fn m8_s05_t01_restore_rebase_fingerprint_and_failpoints() {
     let tmp = TempDirGuard::new("restore");
@@ -233,6 +251,10 @@ async fn m8_s05_t01_restore_rebase_fingerprint_and_failpoints() {
     let mut conn = SqliteConnection::connect_with(&opts).await.unwrap();
     let migrator = sqlx::migrate!("../../migrations");
     migrator.run(&mut conn).await.unwrap();
+    sqlx::query("UPDATE site_storage_layout SET format = 2 WHERE id = 1")
+        .execute(&mut conn)
+        .await
+        .unwrap();
 
     sqlx::query("INSERT INTO users (username, password_hash, role, version) VALUES ('admin', '$argon2id$v=19$m=19456,t=2,p=1$dummy$hash', 'admin', 1)")
         .execute(&mut conn)
@@ -563,4 +585,32 @@ async fn m8_s05_t01_restore_rebase_fingerprint_and_failpoints() {
             usage.0, usage.1
         );
     }
+
+    // Format-1 archive must fail closed before extracting files.
+    let v1_age = tmp.path().join("legacy-v1.odbackup.age");
+    build_encrypted_backup_from_db_bytes_for_version(
+        &fs::read(&external_db_path).unwrap(),
+        max_schema_ver,
+        mig_checksums,
+        1,
+        passphrase,
+        &v1_age,
+    );
+    let v1_job = "dd".repeat(32);
+    let v1_target = site_root.join("backups").join("restored").join(&v1_job);
+    let (v1_code, v1_resp) = run_worker(
+        "restore",
+        &json!({
+            "input_path": v1_age,
+            "private_dir": tmp.path().join("priv-v1"),
+            "generated_target": v1_target,
+            "source_site_root": site_root,
+            "source_db_path": external_db_path,
+            "job_id": v1_job,
+            "passphrase": passphrase,
+            "failpoint": null
+        }),
+    );
+    assert_ne!(v1_code, 0, "Format-1 restore must fail closed: {v1_resp}");
+    assert!(!v1_target.exists());
 }

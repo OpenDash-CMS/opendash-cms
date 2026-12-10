@@ -469,29 +469,6 @@ impl HookDispatcher {
             })
             .await
     }
-    pub async fn dispatch_plugin_run(
-        &self,
-        plugin_id: &str,
-        input: Value,
-    ) -> Result<PluginRunResponse, (StatusCode, PluginRunResponse)> {
-        let envelope = Self::envelope(HookEvent::PluginManualRun, Value::Null);
-        self.plugin_manager
-            .run_plugin_dispatch(
-                plugin_id,
-                EnvelopeKind::Manual,
-                input.clone(),
-                HookEvent::PluginManualRun.as_str(),
-                envelope.occurred_at_ms,
-                envelope.correlation_id,
-                None,
-                ExecutionPrincipal::Admin,
-                0,
-                input,
-                HookExecutionMode::Standard,
-                None,
-            )
-            .await
-    }
     pub async fn dispatch_content_prepare_save(
         &self,
         type_key: &str,

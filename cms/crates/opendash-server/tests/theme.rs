@@ -22,10 +22,6 @@ mod reading_page_templates;
 mod responsive_media_render;
 #[path = "theme/revision_discovery.rs"]
 mod revision_discovery;
-#[path = "theme/sample_import_dry_run.rs"]
-mod sample_import_dry_run;
-#[path = "theme/sample_import_execute.rs"]
-mod sample_import_execute;
 #[path = "theme/security_fallback.rs"]
 mod security_fallback;
 #[path = "theme/site_menus_ssr.rs"]
@@ -38,8 +34,6 @@ mod starter_theme;
 mod starter_typed_urls;
 #[path = "theme/template_overrides.rs"]
 mod template_overrides;
-#[path = "theme/template_roles_security.rs"]
-mod template_roles_security;
 #[path = "theme/theme_delivery_e2e.rs"]
 mod theme_delivery_e2e;
 #[path = "theme/theme_ergonomics.rs"]

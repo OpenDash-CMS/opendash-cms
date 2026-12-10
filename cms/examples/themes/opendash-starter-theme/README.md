@@ -5,7 +5,7 @@ Theme Format V1 (`opendash-starter-theme` 1.2.0). The built-in Starter is a diff
 From the repository root, after building `cms/target/debug/opendash` (`.exe` on Windows), validate the source folder:
 
 ```sh
-cms/target/debug/opendash --check-theme cms/examples/themes/opendash-starter-theme
+cms/target/debug/opendash check theme cms/examples/themes/opendash-starter-theme
 ```
 
 Install the validated package in Appearance → Themes and activate explicitly. For a manual mount, set `OPENDASH_SITE_ROOT` and `OPENDASH_PORT` to an isolated root and a port other than 18766 before `opendash serve --dev-theme cms/examples/themes/opendash-starter-theme`.

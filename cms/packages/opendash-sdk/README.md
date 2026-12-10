@@ -1,6 +1,6 @@
 # `@opendash/sdk`
 
-TypeScript definitions, offline Node.js test harness (`createTestHost`), and AssemblyScript guest SDK (`@opendash/sdk/as/opendash`) for OpenDash CMS plugins and themes.
+TypeScript definitions and offline Node.js test harness (`createTestHost`) for OpenDash CMS plugins and themes.
 
 ## Usage
 

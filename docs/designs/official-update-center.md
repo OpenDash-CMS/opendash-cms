@@ -8,7 +8,7 @@
 - **Author:** Nova / Elephant
 - **Created:** 2026-12-06
 - **Baseline SHA:** `f93ce0e3`
-- **Related Contracts & Specs:** [Product Requirements](../product/PRODUCT_REQUIREMENTS.md), [Core Foundation](../contracts/CORE_FOUNDATION.md), [M8 Operations & Release](../contracts/M8_OPERATIONS_RELEASE.md), [M8 Writer & Recovery Inventory](../contracts/M8_WRITER_INVENTORY.md), [Admin UI Style A](../contracts/ADMIN_UI_STYLE_A.md), [Easy Packaging & Release](easy-packaging-and-release.md), [Cloud Template Library](cloud-template-library.md)
+- **Related Contracts & Specs:** [Product Requirements](../product/PRODUCT_REQUIREMENTS.md), [Core Foundation](../contracts/CORE_FOUNDATION.md), [M8 Operations & Release](../archive/contracts/M8_OPERATIONS_RELEASE.md), [M8 Writer & Recovery Inventory](../contracts/M8_WRITER_INVENTORY.md), [Admin UI Style A](../contracts/ADMIN_UI_STYLE_A.md), [Easy Packaging & Release](easy-packaging-and-release.md), [Cloud Template Library](cloud-template-library.md)
 - **Migrations:** `0` *(không thay đổi `sqlite_schema`; cấu hình và trạng thái lưu trong `site_global_option_values` của `0048_global_site_options.sql` và nhật ký kiểm toán ghi vào `activity_logs` của `activity.db`)*
 - **New Dependencies:** `0` *(không thêm crate hay npm package ngoài mới vào `Cargo.lock`/`package-lock.json`; đưa `ring = "=0.17.14"` vốn đã khóa sẵn trong `cms/Cargo.lock` lên `[workspace.dependencies]` trong `cms/Cargo.toml` cho `opendash-engine`; giữ nguyên `opendash-core` chỉ dùng `{serde, serde_json, url}`)*
 - **Feature Branch:** `feat/official-update-center`
@@ -23,7 +23,7 @@ OpenDash CMS hiện đã hỗ trợ đóng gói phát hành đa nền tảng ([E
 
 1. **Core CMS Update — Chỉ thông báo & hướng dẫn nâng cấp (`Notify-Only`):**
    - Admin UI (`#/tools/updates` và banner nhẹ chỉ dành cho Admin trên Dashboard) kiểm tra phiên bản Core chính thức mới nhất từ feed đã ký Ed25519, hiển thị changelog/cảnh báo bảo mật và lệnh nâng cấp chuẩn xác theo môi trường đang chạy (`docker`, `linux_systemd`, `macos`, `windows`).
-   - Tiến trình Web Server **tuyệt đối không** tải xuống hoặc tự ghi đè binary thực thi `opendash` / `opendash.exe`, giữ nguyên chuẩn bảo mật tách quyền của [M8 Operations & Release](../contracts/M8_OPERATIONS_RELEASE.md#L86-L88) (`ProtectSystem=strict`, non-root `distroless`).
+   - Tiến trình Web Server **tuyệt đối không** tải xuống hoặc tự ghi đè binary thực thi `opendash` / `opendash.exe`, giữ nguyên chuẩn bảo mật tách quyền của [M8 Operations & Release](../archive/contracts/M8_OPERATIONS_RELEASE.md#L86-L88) (`ProtectSystem=strict`, non-root `distroless`).
 2. **Phạm vi Giai đoạn 1 — Chỉ sử dụng Kho Chính thức của OpenDash (`https://opendashcms.com/updates/v1/`):**
    - Chỉ nhận metadata cập nhật và gói `.zip` từ feed chính thức (cho phép ghi đè URL qua biến môi trường `OPENDASH_UPDATES_URL` cho staging/test, bắt buộc HTTPS trừ loopback khi `OPENDASH_UPDATES_ALLOW_LOOPBACK=1`). Chưa mở `"update_url"` từ manifest bên thứ 3 trong giai đoạn 1.
    - Tích hợp route tĩnh streaming zero-proxy `GET /updates/v1/{*rel_path}` trên binary `opendash` để host `opendashcms.com` phục vụ trực tiếp catalog, chữ ký `.sig` và các gói `.zip` mà không cần sidecar server riêng hay nạp 64 MiB vào RAM.
@@ -84,7 +84,7 @@ Qua kiểm chứng mã nguồn tại `f93ce0e3`, có **8 bài toán kỹ thuật
 | Phương án đã cân nhắc | Lý do chọn / từ chối |
 | :--- | :--- |
 | **Gọi GitHub Releases API (`api.github.com`) trực tiếp từ từng site OpenDash** | **Từ chối.** Bị giới hạn `60 req/giờ/IP` không token (dễ nghẽn sau NAT), không hỗ trợ danh mục tập trung Theme/Plugin chính thức kèm chữ ký Ed25519 offline và `sequence` chống rollback. |
-| **Cho Web Admin tự tải và ghi đè binary Core ngay trên Linux VPS** | **Từ chối (Owner chốt 2026-12-06).** Vi phạm `ProtectSystem=strict` / non-root `distroless` trong [M8_OPERATIONS_RELEASE.md](../contracts/M8_OPERATIONS_RELEASE.md#L86-L88) và rủi ro multi-site dùng chung binary; Core chỉ thông báo + đưa lệnh CLI/Docker chuẩn. |
+| **Cho Web Admin tự tải và ghi đè binary Core ngay trên Linux VPS** | **Từ chối (Owner chốt 2026-12-06).** Vi phạm `ProtectSystem=strict` / non-root `distroless` trong [M8_OPERATIONS_RELEASE.md](../archive/contracts/M8_OPERATIONS_RELEASE.md#L86-L88) và rủi ro multi-site dùng chung binary; Core chỉ thông báo + đưa lệnh CLI/Docker chuẩn. |
 | **Tạo bảng SQLite mới `official_update_state` / `package_rollbacks`** | **Từ chối.** Tốn thêm 1 SQL migration và `compiled_schema_budget` trong khi cấu hình/high-water mark đặt gọn vào `site_global_option_values` (`0048`), kiểm toán dùng `activity_logs`, và payload rollback nằm trong `runtime/update-rollbacks/` cùng ổ đĩa. |
 | **Đưa `"update_url"` bên thứ 3 ngay trong Đợt 1** | **Từ chối (Owner chốt 2026-12-06).** Tập trung khóa chặt chuỗi cung ứng kho chính thức Ed25519 và UX hoàn chỉnh ở Giai đoạn 1; `"update_url"` + TOFU key pinning sẽ tách sang đặc tả pha sau. |
 
@@ -94,7 +94,7 @@ Qua kiểm chứng mã nguồn tại `f93ce0e3`, có **8 bài toán kỹ thuật
 
 - **Hiệu năng & Bộ nhớ:**
   - `GET /api/admin/updates/summary` và `GET /api/admin/updates` (khi không truyền `?refresh=true`) không chặn I/O mạng; phục vụ từ RAM cache `< 5 ms`.
-  - `GET /updates/v1/{*rel_path}` truyền phát file `.zip` theo từng khối `64 KiB` qua `http_body::Body` + `tokio::io::AsyncReadExt` + `axum::body::Body::new` (cùng mẫu `FileStreamBody` trong [operations/types.rs](../../cms/crates/opendash-server/src/routes/operations/types.rs#L158-L207), `0` crate mới, không nạp cả `64 MiB` vào RAM), tương thích mục tiêu RSS `<= 256 MiB` của M8 ([M8_OPERATIONS_RELEASE.md](../contracts/M8_OPERATIONS_RELEASE.md#L94)).
+  - `GET /updates/v1/{*rel_path}` truyền phát file `.zip` theo từng khối `64 KiB` qua `http_body::Body` + `tokio::io::AsyncReadExt` + `axum::body::Body::new` (cùng mẫu `FileStreamBody` trong [operations/types.rs](../../cms/crates/opendash-server/src/routes/operations/types.rs#L158-L207), `0` crate mới, không nạp cả `64 MiB` vào RAM), tương thích mục tiêu RSS `<= 256 MiB` của M8 ([M8_OPERATIONS_RELEASE.md](../archive/contracts/M8_OPERATIONS_RELEASE.md#L94)).
   - Giới hạn tải outbound: `index.json <= 2 MiB`, `index.json.sig <= 4 KiB`, Theme `.zip <= 64 MiB`, Plugin `.zip <= 5 MiB`; timeout `connect = 5s`, `index = 15s`, `package = 60s`; ngắt stream ngay khi vượt `min(cap, release.zip_size_bytes)`.
   - **0s** giữ `MutationLease` hoặc `package_fs::gate().write()` khi gọi HTTP tải feed/.zip hoặc compile thử `wasmi`/`boa`/`minijinja`.
 - **Bảo mật & Cách ly:**
@@ -211,7 +211,7 @@ Tách hoàn toàn kiểu dữ liệu, kiểm tra URL và luật SemVer/Auto-Upda
   - Lưu trong `site_global_option_values` (`0048`):
     - `_updates_policy`: `{ schema_version: 1, check_enabled: bool, auto_update_packages: Vec<String> }` (mỗi mục dạng `"theme:<id>"` hoặc `"plugin:<id>"`, sort + dedup, tối đa `256`).
     - `_updates_state`: `{ schema_version: 1, last_verified_sequence: u64, last_checked_at: Option<String>, last_auto_run_at: Option<String>, last_error: Option<String>, last_verified_key_id: Option<String>, installed_official_digests: BTreeMap<String, String> }`.
-  - Mọi cập nhật DB từ `GET ?refresh=true` hay background scheduler đều đi qua `coordinator.admit_mutation()` ngắn sau khi HTTP verify hoàn tất ([M8_OPERATIONS_RELEASE.md#L28](../contracts/M8_OPERATIONS_RELEASE.md#L28)).
+  - Mọi cập nhật DB từ `GET ?refresh=true` hay background scheduler đều đi qua `coordinator.admit_mutation()` ngắn sau khi HTTP verify hoàn tất ([M8_OPERATIONS_RELEASE.md#L28](../archive/contracts/M8_OPERATIONS_RELEASE.md#L28)).
 - **Công thức Digest Canonical & Chuẩn Gói Chính thức:**
   - `compute_canonical_file_map_digest` ([storage/theme/types.rs#L127-L149](../../cms/crates/opendash-engine/src/storage/theme/types.rs#L127-L149)): với từng `(rel_path, content)` theo thứ tự từ điển, băm `rel_path || "\0" || sha256_hex(content) || "\0" || u64_le(content.len()) || "\n"`.
   - Để đảm bảo 100% khớp byte digest giữa Python `build-updates-feed.py` và Rust, **tất cả Plugin chính thức trên feed bắt buộc dùng `manifest_schema == 4`** (`accepted_files` giữ nguyên map file gốc từ ZIP không re-serialize JSON hay bỏ `README.md`).

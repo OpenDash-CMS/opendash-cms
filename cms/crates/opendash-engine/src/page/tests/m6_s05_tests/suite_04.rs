@@ -48,7 +48,7 @@ fn scoped_css_emits_negative_margin_fallback_and_nested_group_paths_and_contact_
     .unwrap();
 
     let template = r#"<section class="demo" data-od-spacing="layout.outer_margin">{% if menu_key and menus[menu_key] is defined %}<nav>{% for item in menus[menu_key].items %}<a href="{{ item.url }}">{{ item.label }}</a>{% endfor %}</nav>{% endif %}</section>"#;
-    crate::template_sec::validate_block_template_untrusted(
+    crate::template_sec::validate_block_template_trusted(
         "demo/group-margin-form",
         template,
         &schema,

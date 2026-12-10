@@ -65,7 +65,7 @@ impl PluginManager {
             plugin_storage::load_plugin_executable_with_generation(&self.db_pool, pkg).await
             && enabled
             && !(wasm_blob.is_empty() && revision_digest.is_none())
-            && let Ok(manifest) = serde_json::from_str::<PluginManifest>(&manifest_json)
+            && let Ok(manifest) = PluginManifest::from_json_str(&manifest_json)
         {
             for route in &manifest.routes {
                 if route.mount == opendash_core::plugin::RouteMount::Scoped

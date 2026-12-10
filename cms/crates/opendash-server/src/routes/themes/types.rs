@@ -1,8 +1,7 @@
-//! Admin-only Theme Format V1 revision install/activation/rollback,
-//! and revision-scoped `/theme/{revision_digest}/{*path}` asset serving.
+//! Admin-only Theme Format V1 install/activation/package management,
+//! and `/themes/{slug}/assets/{*path}` / `/theme/package/{key}/{*path}` asset serving.
 
 pub(super) use std::{
-    fs,
     path::PathBuf,
     sync::{
         Arc,
@@ -13,7 +12,7 @@ pub(super) use std::{
 
 pub(super) use axum::{
     Extension, Json,
-    extract::{Path, State, rejection::JsonRejection},
+    extract::{State, rejection::JsonRejection},
     http::{HeaderMap, HeaderValue, StatusCode, header},
     response::{IntoResponse, Response},
 };
@@ -22,8 +21,6 @@ pub(super) use opendash_core::theme::TemplateCandidate;
 
 pub(super) use serde::{Deserialize, Serialize};
 
-pub(super) use sha2::{Digest, Sha256};
-
 pub(super) use sqlx::SqlitePool;
 
 pub(super) use crate::{
@@ -31,14 +28,14 @@ pub(super) use crate::{
         Role, require_admin, require_admin_with_csrf, require_session, require_session_with_csrf,
     },
     error::{ApiError, ApiResult},
-    package::{V2ZipError, is_valid_zip_content_type, validate_theme_relative_path},
+    package::{V2ZipError, is_valid_zip_content_type},
     storage::{
         overrides, patterns,
         theme::{
             self, RevisionActivationOutcome, RevisionInstallOutcome, ThemeList, ThemeRevisionRecord,
         },
     },
-    theme::{parse_theme_zip, theme_asset_mime},
+    theme::parse_theme_zip,
 };
 
 #[derive(Deserialize)]

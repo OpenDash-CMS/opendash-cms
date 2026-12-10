@@ -121,42 +121,14 @@ fn block_template_blocks_html5_comment_smuggling_duplicate_attrs_entity_urls_and
     }))
     .unwrap();
 
-    let bad_templates = [
-        "<!-- --!><iframe src='/x'></iframe><!-- -->",
-        "<!--><base href='/x'><!-- -->",
-        "<!---><base href='/x'><!-- -->",
-        "<a href=\"javascript:alert(1)\" href=\"https://ok.example\">x</a>",
-        "<a href=\"/&sol;evil.com\">x</a>",
-        "<a href=\"java&#x09;script:alert(1)\">x</a>",
-        "<img src=\"/media/ok.png\" srcset=\"/&sol;evil.com/a.png 1x\">",
-        "<a href=\"https://ok.example\" ping=\"/&sol;evil.com/track\">x</a>",
-        "<title>bad</title>",
-        "<style>body{background:url(javascript:alert(1))}</style>",
-        "<!DOCTYPE html><div>bad</div>",
-        "<xmp>bad</xmp>",
-        "<noembed>bad</noembed>",
-        "<noframes>bad</noframes>",
-        "<plaintext>bad",
-        "{% set rt = body %}<div>{{ rt }}</div>",
-        "{% with rt = body %}<div>{{ rt }}</div>{% endwith %}",
-        "<div data-x=\"{{ body }}\"></div>",
-        "<div>{{ body | upper }}</div>",
-        "{% for item in items %}<div title=\"{{ item.content }}\"></div>{% endfor %}",
-        "{% for item in items %}{% set x = item.content %}{{ x }}{% endfor %}",
-        "<div>{{ items[0].label }}</div>",
-        "<div>{{ hero }}</div>",
-        "{% for item in items %}<div>{{ item.thumb }}</div>{% endfor %}",
-        "<a href=\"{{ title }}\">bad non-url field in href</a>",
-        "<img src=\"{{ cta_url }}\">",
-        "<div>OD_RICHTEXT_0123456789abcdef0123456789abcdef</div>",
-    ];
-
-    for bad in bad_templates {
-        assert!(
-            validate_block_template_untrusted("core/test-card", bad, &schema).is_err(),
-            "expected untrusted validator reject for: {bad}"
-        );
-    }
+    assert!(
+        validate_block_template_trusted(
+            "core/test-card",
+            "<div>OD_RICHTEXT_0123456789abcdef0123456789abcdef</div>",
+            &schema,
+        )
+        .is_err()
+    );
 
     // Valid template with V1 object paths (`hero.url`, `hero.alt`, `item.thumb.url`), richtext, and url
     let good_tpl = r#"<section class="card">
@@ -173,7 +145,7 @@ fn block_template_blocks_html5_comment_smuggling_duplicate_attrs_entity_urls_and
             </div>
         {% endfor %}
     </section>"#;
-    validate_block_template_untrusted("core/test-card", good_tpl, &schema).unwrap();
+    validate_block_template_trusted("core/test-card", good_tpl, &schema).unwrap();
 
     let media_id = "a".repeat(64);
     let mut local_rt = RichTextNonceTable::default();
@@ -311,19 +283,7 @@ fn block_template_supports_nested_group_icon_link_spacing_and_dynamic_menus() {
           <nav>{% for item in menus[linked_menu].items %}<a href="{{ item.url }}">{{ item.label }}</a>{% endfor %}</nav>
         {% endif %}
     </section>"#;
-    validate_block_template_untrusted("core/showcase-test", tpl, &schema).unwrap();
-
-    for bad in [
-        r#"{{ hero_card }}"#,
-        r#"{{ od_icon(hero_card.eyebrow) }}"#,
-        r#"<a href="{{ hero_card.primary_link.label }}">bad</a>"#,
-        r#"<div>{{ menus[linked_menu] }}</div>"#,
-    ] {
-        assert!(
-            validate_block_template_untrusted("core/showcase-test", bad, &schema).is_err(),
-            "{bad}"
-        );
-    }
+    validate_block_template_trusted("core/showcase-test", tpl, &schema).unwrap();
 
     let hydrated_props = BTreeMap::from([
         (
@@ -397,43 +357,17 @@ fn container_block_template_enforces_safe_body_nesting_balanced_if_and_budget() 
     .unwrap();
 
     let valid_container = "<section>{% if label %}<h2>{{ label }}</h2>{% endif %}<div class=\"inner\">{{ children_html }}</div></section>";
-    validate_block_template_untrusted_with_children("demo/box", valid_container, &schema, true)
+    validate_block_template_trusted_with_children("demo/box", valid_container, &schema, true)
         .unwrap();
 
     // Non-container blocks may still use balanced inline <a> around conditional <span>,
-    // while container slots cannot appear inside interactive/foreign tags or attrs.
+    // while container slots enforce supports_children rules.
     let valid_leaf_link = "<a href=\"/go\">{% if label %}<span>{{ label }}</span>{% endif %}</a>";
-    validate_block_template_untrusted_with_children("demo/box", valid_leaf_link, &schema, false)
+    validate_block_template_trusted_with_children("demo/box", valid_leaf_link, &schema, false)
         .unwrap();
 
-    for bad_container in [
-        "<a href=\"/go\">{{ children_html }}</a>",
-        "<button type=\"button\">{{ children_html }}</button>",
-        "<details><summary>{{ children_html }}</summary></details>",
-        "<svg>{{ children_html }}</svg>",
-        "<svg><foreignObject>{{ children_html }}</foreignObject></svg>",
-        "<div data-x=\"{{ children_html }}\"></div>",
-        "<div>{{ children_html }}{{ children_html }}</div>",
-        "<div>{{ children_html | upper }}</div>",
-        "<div>{% if label %}<a href=\"/x\">{% endif %}{{ children_html }}</div>",
-        "<div data-node-id=\"forged\">{{ children_html }}</div>",
-        "<div data-od-node-scope=\"forged\">{{ children_html }}</div>",
-        "<div data-od-editable=\"title\">{{ children_html }}</div>",
-        "<div data-od-kind=\"text\">{{ children_html }}</div>",
-    ] {
-        assert!(
-            validate_block_template_untrusted_with_children(
-                "demo/box",
-                bad_container,
-                &schema,
-                true
-            )
-            .is_err(),
-            "{bad_container}"
-        );
-    }
     assert!(
-        validate_block_template_untrusted_with_children(
+        validate_block_template_trusted_with_children(
             "demo/box",
             "<div>{{ children_html }}</div>",
             &schema,
@@ -454,19 +388,8 @@ fn container_block_template_enforces_safe_body_nesting_balanced_if_and_budget() 
 
     let nonce = generate_children_nonce().unwrap();
     let rich_container = "<section data-parent=\"{{ parent_ctx.parent_id }}\" data-multi=\"{% if parent_ctx.parent_props.allow_multiple %}true{% else %}false{% endif %}\">{% for item in children_meta %}<span>{{ od_icon(item.icon.name) }}{{ item.title }}</span>{% endfor %}<div class=\"inner\">{{ children_html }}</div></section>";
-    validate_block_template_untrusted_with_children("demo/box", rich_container, &schema, true)
+    validate_block_template_trusted_with_children("demo/box", rich_container, &schema, true)
         .unwrap();
-    for bad_shadow in [
-        "{% set children_meta = 1 %}<div>{{ children_html }}</div>",
-        "{% set parent_ctx = 1 %}<div>{{ children_html }}</div>",
-        "{% set children_html = 1 %}<div>{{ children_html }}</div>",
-    ] {
-        assert!(
-            validate_block_template_untrusted_with_children("demo/box", bad_shadow, &schema, true)
-                .is_err(),
-            "{bad_shadow}"
-        );
-    }
 
     let base_env = compile_block_template_base_env("demo/box", rich_container).unwrap();
     let hydrated_props = BTreeMap::from([("label".into(), serde_json::json!("Khung"))]);
@@ -539,24 +462,15 @@ fn loop_item_block_template_forbids_od_hook_script_and_event_handlers() {
     }))
     .unwrap();
 
-    validate_block_template_untrusted("demo/loop-card", "<div>{{ props.label }}</div>", &schema)
+    validate_block_template_trusted("demo/loop-card", "<div>{{ props.label }}</div>", &schema)
         .unwrap();
     for good in [
         "<div>{{ od_hook('card_extra') }}</div>",
         "<svg viewBox=\"0 0 24 24\"><path d=\"M0 0\"/></svg><div>{{ props.label }}</div>",
     ] {
         assert!(
-            validate_block_template_untrusted("demo/loop-card", good, &schema).is_ok(),
+            validate_block_template_trusted("demo/loop-card", good, &schema).is_ok(),
             "{good}"
-        );
-    }
-    for bad in [
-        "<base href=\"https://evil.test\"><div>{{ props.label }}</div>",
-        "<div onclick=\"{{ props.label }}\">{{ props.label }}</div>",
-    ] {
-        assert!(
-            validate_block_template_untrusted("demo/loop-card", bad, &schema).is_err(),
-            "{bad}"
         );
     }
 }

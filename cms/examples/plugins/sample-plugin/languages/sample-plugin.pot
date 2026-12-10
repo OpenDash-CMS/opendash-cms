@@ -1,7 +1,0 @@
-msgid ""
-msgstr ""
-"Content-Type: text/plain; charset=UTF-8\n"
-
-
-msgid "Biến đổi chuỗi văn bản, đếm số lần chạy qua SQLite KV và gọi HTTP echo"
-msgstr ""

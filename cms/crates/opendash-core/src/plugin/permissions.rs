@@ -211,7 +211,7 @@ pub struct PluginManifest {
 }
 
 pub(super) fn default_manifest_schema() -> u32 {
-    1
+    0
 }
 
 pub(super) fn default_entrypoint() -> String {

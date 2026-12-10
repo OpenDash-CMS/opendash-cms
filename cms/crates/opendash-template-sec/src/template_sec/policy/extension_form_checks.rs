@@ -49,20 +49,10 @@ pub(crate) fn validate_safe_form_action(raw: &str) -> Result<(), &'static str> {
 }
 
 pub(crate) fn advance_depths(
-    depths: HtmlDepths,
-    tag_name: &str,
-    is_close: bool,
-    self_closing: bool,
-) -> Result<HtmlDepths, &'static str> {
-    advance_depths_with_strict(depths, tag_name, is_close, self_closing, false)
-}
-
-pub(crate) fn advance_depths_with_strict(
     mut next: HtmlDepths,
     tag_name: &str,
     is_close: bool,
     self_closing: bool,
-    strict_block: bool,
 ) -> Result<HtmlDepths, &'static str> {
     let step_foreign = |cur: usize,
                         close_err: &'static str,
@@ -72,16 +62,6 @@ pub(crate) fn advance_depths_with_strict(
             cur.checked_sub(1).ok_or(close_err)
         } else if self_closing {
             Ok(cur)
-        } else {
-            cur.checked_add(1).filter(|d| *d <= 64).ok_or(deep_err)
-        }
-    };
-    let step_interactive = |cur: usize,
-                            close_err: &'static str,
-                            deep_err: &'static str|
-     -> Result<usize, &'static str> {
-        if is_close {
-            cur.checked_sub(1).ok_or(close_err)
         } else {
             cur.checked_add(1).filter(|d| *d <= 64).ok_or(deep_err)
         }
@@ -113,34 +93,6 @@ pub(crate) fn advance_depths_with_strict(
             } else {
                 1
             };
-        }
-        "foreignobject" if strict_block => {
-            next.foreign_object = step_foreign(
-                next.foreign_object,
-                "The </foreignObject> tag has no opening tag.",
-                "foreignObject nesting is too deep.",
-            )?;
-        }
-        "a" if strict_block => {
-            next.a = step_interactive(
-                next.a,
-                "The </a> tag has no opening tag.",
-                "The <a> tag nesting is too deep.",
-            )?;
-        }
-        "button" if strict_block => {
-            next.button = step_interactive(
-                next.button,
-                "The </button> tag has no opening tag.",
-                "The <button> tag nesting is too deep.",
-            )?;
-        }
-        "summary" if strict_block => {
-            next.summary = step_interactive(
-                next.summary,
-                "The </summary> tag has no opening tag.",
-                "The <summary> tag nesting is too deep.",
-            )?;
         }
         _ => {}
     }

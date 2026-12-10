@@ -19,8 +19,8 @@
 * **Related Contracts & Specs:**
   * [Yêu cầu Sản phẩm V1](../product/PRODUCT_REQUIREMENTS.md)
   * [Core Foundation & Quy chuẩn Code](../contracts/CORE_FOUNDATION.md)
-  * [M5 Theme Packages, Templates & C-SEC](../contracts/M5_THEME_TEMPLATES.md)
-  * [M7 Site Features, SEO, Contact/SMTP & Video](../contracts/M7_SITE_FEATURES.md)
+  * [M5 Theme Packages, Templates & C-SEC](../archive/contracts/M5_THEME_TEMPLATES.md)
+  * [M7 Site Features, SEO, Contact/SMTP & Video](../archive/contracts/M7_SITE_FEATURES.md)
   * [M8 Writer & Recovery Inventory](../contracts/M8_WRITER_INVENTORY.md)
   * [Content Foundation (C1–C4)](../contracts/CONTENT_FOUNDATION_2026_11.md)
   * [Theme Format v3 & Template Resolver](theme-format-and-template-resolver.md)

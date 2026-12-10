@@ -279,13 +279,12 @@ async fn m6_s08_t01_plugin_zip_e2e_content_builder_egress_disable_restart_and_sn
         "id": "e2e-suite",
         "version": "1.0.0",
         "api_version": 1,
-        "manifest_schema": 2,
+        "manifest_schema": 3,
         "name": "E2E Suite Plugin",
         "description": "Full M6 E2E plugin",
         "entrypoint": "plugin.wasm",
         "permissions": {
             "sqlite": [],
-            "http": [format!("http://127.0.0.1:{egress_port}")],
             "network": [
                 {
                     "scheme": "http",
@@ -406,7 +405,7 @@ async fn m6_s08_t01_plugin_zip_e2e_content_builder_egress_disable_restart_and_sn
         "id": "veto-guard",
         "version": "1.0.0",
         "api_version": 1,
-        "manifest_schema": 2,
+        "manifest_schema": 3,
         "name": "Veto Guard",
         "entrypoint": "plugin.wasm",
         "hooks": ["content/before_save"],

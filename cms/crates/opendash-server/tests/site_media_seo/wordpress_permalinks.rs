@@ -723,7 +723,7 @@ async fn auto_unique_slug_reserved_roots_noncomposite_conflict_and_post_id() {
         "name":"Strict Permalink",
         "version":"1.0.0",
         "api_version":1,
-        "manifest_schema":2,
+        "manifest_schema":3,
         "permissions":{"content_write":["post"]},
         "actions":[{"id":"repeat-save","required_role":"admin",
                     "capabilities":["content_write"]}]

@@ -9,9 +9,8 @@ use crate::{
         auth_security::totp_challenges::{
             cli_reset_user_2fa_by_username, cli_reset_user_password_by_username,
         },
-        init_db,
+        init_db, storage_layout,
     },
-    storage_migration,
 };
 
 fn print_auth_usage() {
@@ -116,7 +115,7 @@ pub fn run(args: &[OsString]) -> i32 {
     };
 
     rt.block_on(async move {
-        if let Err(err) = storage_migration::check_startup(&paths).await {
+        if let Err(err) = storage_layout::check_format2_startup(&paths).await {
             eprintln!("Storage layout check failed: {}", err.1);
             return 1;
         }

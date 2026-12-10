@@ -34,7 +34,7 @@ pub(super) fn configure_runtime_limits(ctx: &mut Context) {
     limits.set_stack_size_limit(JS_STACK_SIZE_LIMIT);
 }
 
-/// Pure static JS syntax check without executing user code (`--check-theme` / `--check-plugin` / install).
+/// Pure static JS syntax check without executing user code (`check theme` / `check plugin` / install).
 pub fn validate_js_module_syntax(source: &str) -> Result<(), String> {
     crate::theme::run_on_parser_stack(|| {
         let mut ctx = Context::default();
@@ -505,22 +505,6 @@ pub(super) const OD_BOOTSTRAP_JS: &str = r#"
         return { ok: true, value: null };
       }
       let out = null;
-      for (let i = 0; i < list.length; i++) {
-        const h = list[i].fn ? list[i].fn : list[i];
-        const res = await h(env);
-        if (res !== undefined) {
-          out = res;
-        }
-      }
-      return { ok: true, value: out };
-    }
-
-    if (kind === "manual") {
-      const list = _hooks["plugin/manual_run"];
-      if (!list || list.length === 0) {
-        return { ok: false, error_type: "invalid_output", error: "JS handler for 'plugin/manual_run' not found." };
-      }
-      let out = {};
       for (let i = 0; i < list.length; i++) {
         const h = list[i].fn ? list[i].fn : list[i];
         const res = await h(env);

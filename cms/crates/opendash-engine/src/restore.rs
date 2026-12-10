@@ -232,6 +232,11 @@ pub async fn restore_to_new_root(
     policy: &RestorePolicy,
     generated_target: &Path,
 ) -> ApiResult<RestoreReceipt> {
+    if validated.manifest.format_version != 2 {
+        return Err(ApiError::bad_request(
+            "Storage format 2 backup is required.",
+        ));
+    }
     if generated_target.exists() {
         return Err(ApiError::conflict("Thư mục đích khôi phục đã tồn tại."));
     }
@@ -261,6 +266,9 @@ pub async fn restore_to_new_root(
     let mut buf = vec![0u8; STREAM_BUF_BYTES];
 
     for record in &validated.manifest.files {
+        if record.kind == BackupFileKind::StorageMetadata {
+            continue;
+        }
         let src_path = validated.payload_dir.join(&record.entry_name);
         let dest_path =
             resolve_logical_dest(&stage_root, record, validated.manifest.format_version)?;
@@ -414,7 +422,7 @@ pub async fn restore_to_new_root(
     let final_schema_version =
         crate::storage::restore::validate_and_rebase_copy(&stage_db_path).await?;
     crate::api_audit::clear_audit_logs(&staged_paths.runtime_dir());
-    crate::storage_migration::convert_restored_root(&staged_paths).await?;
+    crate::storage::storage_layout::prepare_restored_format2_db(&stage_db_path).await?;
     crate::storage::restore::verify_restored_db_references(&stage_db_path, &stage_root).await?;
     for record in validated
         .manifest

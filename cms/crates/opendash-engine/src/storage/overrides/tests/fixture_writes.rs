@@ -96,9 +96,18 @@ pub(in crate::storage) async fn ensure_fixture_namespace(db: &SqlitePool) {
     {
         return;
     }
+    let digest = "a".repeat(64);
     sqlx::query("INSERT OR IGNORE INTO theme_packages(theme_id,display_name,source_format) VALUES ('layout-fixture','Layout Fixture','v1')").execute(&mut *conn).await.unwrap();
-    sqlx::query("INSERT OR IGNORE INTO theme_revisions(revision_id,theme_id,version,revision_digest,source_format,manifest_json,file_digests_json,provenance_json) VALUES ('layout-fixture-r1','layout-fixture','1.0.0',?,'v1','{\"manifest_version\":1,\"theme_id\":\"layout-fixture\",\"name\":\"Layout Fixture\",\"version\":\"1.0.0\"}','{}','{}')").bind("a".repeat(64)).execute(&mut *conn).await.unwrap();
-    sqlx::query("UPDATE theme_active_selection SET revision_id='layout-fixture-r1' WHERE id=1")
+    sqlx::query("INSERT OR IGNORE INTO theme_revisions(revision_id,theme_id,version,revision_digest,source_format,manifest_json,file_digests_json,provenance_json) VALUES ('layout-fixture-r1','layout-fixture','1.0.0',?,'v1','{\"manifest_version\":1,\"theme_id\":\"layout-fixture\",\"name\":\"Layout Fixture\",\"version\":\"1.0.0\"}','{}','{}')").bind(&digest).execute(&mut *conn).await.unwrap();
+    sqlx::query(
+        "INSERT OR IGNORE INTO installed_packages(kind,package_id,folder_slug,display_version,source_origin,manifest_json,file_digests_json,blocks_json,content_digest,install_generation,availability,last_transaction_id)
+         VALUES ('theme','layout-fixture','layout-fixture','1.0.0','folder','{\"manifest_version\":1,\"theme_id\":\"layout-fixture\",\"name\":\"Layout Fixture\",\"version\":\"1.0.0\"}','{}','{}',?,1,'ready','fixture-tx')",
+    )
+    .bind(&digest)
+    .execute(&mut *conn)
+    .await
+    .unwrap();
+    sqlx::query("UPDATE theme_active_selection SET revision_id='layout-fixture-r1', theme_id='layout-fixture' WHERE id=1")
         .execute(&mut *conn)
         .await
         .unwrap();

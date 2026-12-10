@@ -47,6 +47,41 @@ async fn install(db: &SqlitePool, root: &Path, id: &str, version: &str) -> Strin
     };
     revision.revision_id
 }
+async fn upgrade(db: &SqlitePool, root: &Path, id: &str, version: &str) -> String {
+    let manifest = json!({"manifest_version":1,"theme_id":id,"name":id,"version":version,
+        "templates":[{"kind":"single","file":"single.html"}],"parts":{"header":"template-part/header.html"},"part_formats":{"header":"blocks"}});
+    let header =
+        opendash_core::builder_blocks::serialize_builder_document_to_blocks(&document(id, false))
+            .unwrap();
+    let main =
+        opendash_core::builder_blocks::serialize_builder_document_to_blocks(&document(id, true))
+            .unwrap();
+    let source = format!(
+        "<!doctype html><html><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">{{{{ od_head() }}}}</head><body>{{{{ od_part(\"header\") }}}}<main><!-- od:layout {{\"key\":\"main\"}} -->{main}<!-- /od:layout --></main>{{{{ od_footer() }}}}</body></html>"
+    );
+    let files = BTreeMap::from([
+        ("theme.json".into(), serde_json::to_vec(&manifest).unwrap()),
+        ("single.html".into(), source.into_bytes()),
+        ("template-part/header.html".into(), header.into_bytes()),
+    ]);
+    let pkg = crate::theme::validate_theme_files(files.clone()).unwrap();
+    let existing = crate::storage::package_installations::find(db, "theme", id)
+        .await
+        .unwrap()
+        .expect("existing package for upgrade");
+    let slug = existing.folder_slug.as_deref().unwrap_or(id);
+    let draft = crate::storage::package_installations::theme_draft(&pkg, slug, "zip").unwrap();
+    let updated = crate::storage::package_installations::publish(
+        db,
+        root,
+        &draft,
+        &files,
+        Some(existing.install_generation),
+    )
+    .await
+    .unwrap();
+    format!("current:{}:{}", id, updated.install_generation)
+}
 async fn select(db: &SqlitePool, root: &Path, id: &str) {
     let cas = get_active_selection(db).await.unwrap().version;
     assert!(matches!(
@@ -278,7 +313,7 @@ async fn editable_documents_are_zero_write_theme_scoped_and_token_fenced() {
         .await
         .unwrap()
         .source_token;
-    let b2 = install(&db, &themes, "layout-beta", "1.0.1").await;
+    let b2 = upgrade(&db, &themes, "layout-beta", "1.0.1").await;
     select(&db, &themes, &b2).await;
     let updated = document_when_package_ready(&db, &themes, &header, None)
         .await

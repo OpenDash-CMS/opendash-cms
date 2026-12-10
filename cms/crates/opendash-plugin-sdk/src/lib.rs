@@ -155,7 +155,7 @@ mod tests {
             })
         }));
 
-        let env = sample_envelope_v2("plugin/manual_run", json!({ "trigger": "manual" }));
+        let env = sample_envelope_v2("content/after_save", json!({ "trigger": "manual" }));
         let outcome = run_in_mock_host(host, &env, || -> Result<(), SdkError> {
             let loaded = read_envelope()?;
             assert_eq!(loaded.envelope_version, 2);
@@ -277,7 +277,7 @@ mod tests {
             );
         }
 
-        let env = sample_envelope_v2("plugin/manual_run", json!({}));
+        let env = sample_envelope_v2("content/after_save", json!({}));
         let outcome = run_in_mock_host(host, &env, || {
             content_list("post", None, Some(20), Some(0), Some(true))
         });
@@ -371,7 +371,7 @@ mod tests {
                 term_ids: vec![],
             },
         );
-        let env = sample_envelope_v2("plugin/manual_run", json!({}));
+        let env = sample_envelope_v2("content/after_save", json!({}));
         let out = run_in_mock_host(host, &env, || {
             let err = content_save(&ContentSaveInput {
                 type_key: "post".to_owned(),
@@ -391,7 +391,7 @@ mod tests {
 
         // Panic inside run_in_mock_host must still clear ACTIVE_MOCK via RAII Drop
         let panic_res = std::panic::catch_unwind(|| {
-            let env2 = sample_envelope_v2("plugin/manual_run", json!({}));
+            let env2 = sample_envelope_v2("content/after_save", json!({}));
             let _ = run_in_mock_host(MockHost::default(), &env2, || -> () {
                 panic!("simulated guest panic");
             });

@@ -21,7 +21,7 @@ import { UploadFileButton } from '../../components/UploadFileButton.tsx';
 import { useI18n } from '../../i18n/index.tsx';
 import { InstalledThemesTab } from './InstalledThemesTab.tsx';
 import { ThemeOptionsAndFunctionsTab } from './ThemeOptionsAndFunctionsTab.tsx';
-import { ThemeSampleImportTab } from './ThemeSampleImportTab.tsx';
+import { ThemeBlueprintImportSection } from './ThemeBlueprintImportSection.tsx';
 
 export type ThemesWorkspaceTab = 'installed' | 'options' | 'import';
 
@@ -304,7 +304,7 @@ export const ThemesPanel: React.FC<Props> = ({
             tabs={[
               { id: 'installed', label: __('Installed themes') },
               { id: 'options', label: __('Theme options & functions') },
-              { id: 'import', label: __('Sample & blueprint import') },
+              { id: 'import', label: __('Blueprint import') },
             ]}
             activeId={activeTab}
             onChange={setActiveTab}
@@ -360,12 +360,9 @@ export const ThemesPanel: React.FC<Props> = ({
             id="themes-workspace-panel-import"
             labelledBy="themes-workspace-tab-import"
           >
-            <ThemeSampleImportTab
-              activeThemeKey={activeThemeKey}
+            <ThemeBlueprintImportSection
               csrfToken={csrfToken}
-              busy={busy}
-              setBusy={setBusy}
-              onError={setError}
+              activeThemeId={activeThemeKey}
               onBlueprintApplied={() => {
                 if (onBlueprintApplied) onBlueprintApplied();
                 else void refresh();

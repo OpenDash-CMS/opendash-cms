@@ -44,7 +44,6 @@ pub fn try_run_subcommand(args: &[OsString]) -> Option<i32> {
         "theme" => Some(crate::cli_theme::run(&args[1..])),
         "cloud-library" => Some(crate::cli_cloud_library::run(&args[1..])),
         "updates" => Some(crate::cli_updates::run(&args[1..])),
-        "storage" => Some(crate::cli_storage::run(&args[1..])),
         "logs" => Some(crate::cli_logs::run_logs_subcommand(&args[1..])),
         "token" => Some(run_token_subcommand(&args[1..])),
         "schema" => Some(run_schema_subcommand(&args[1..])),
@@ -254,7 +253,7 @@ fn execute_blueprint_cli(
             }
         };
         let paths = coordinator.paths().clone();
-        let fresh_site = match crate::storage_migration::check_startup(&paths).await {
+        let fresh_site = match crate::storage::storage_layout::check_format2_startup(&paths).await {
             Ok(f) => f,
             Err(err) => {
                 eprintln!("Storage layout check failed: {}", err.1);

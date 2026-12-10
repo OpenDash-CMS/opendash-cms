@@ -329,28 +329,7 @@ pub async fn collect_pins_in_tx(
         push_pin(&mut summary, "home_seo", entity_id);
     }
 
-    // 7. Import runs (recovery journals / sample manifests)
-    let import_rows = sqlx::query(
-        "SELECT run_id, media_manifest_json, outcome_json FROM import_runs ORDER BY created_at ASC",
-    )
-    .fetch_all(&mut *conn)
-    .await?;
-    for row in import_rows {
-        let run_id: String = row.try_get("run_id")?;
-        let manifest_json: String = row.try_get("media_manifest_json")?;
-        let outcome_json: Option<String> = row.try_get("outcome_json")?;
-        let mut pinned = parse_json_and_check_pin(&manifest_json, media_id, "import_runs")?;
-        if !pinned {
-            if let Some(outcome) = outcome_json {
-                pinned = parse_json_and_check_pin(&outcome, media_id, "import_runs")?;
-            }
-        }
-        if pinned {
-            push_pin(&mut summary, "import_run", run_id);
-        }
-    }
-
-    // 8. Opaque plugin/theme KV (even disabled/inactive extensions)
+    // 7. Opaque plugin/theme KV (even disabled/inactive extensions)
     let kv_rows = sqlx::query("SELECT owner_kind, plugin_id, key, value_json FROM plugin_kv")
         .fetch_all(&mut *conn)
         .await?;

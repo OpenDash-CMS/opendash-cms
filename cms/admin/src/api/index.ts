@@ -31,7 +31,7 @@ export type {
   BlueprintFieldError,
   BlueprintApplyRequestOptions,
 } from './blueprint.ts';
-export { getPlugins, installPlugin, runPlugin, disablePlugin, enablePlugin } from './plugins.ts';
+export { getPlugins, installPlugin, disablePlugin, enablePlugin } from './plugins.ts';
 export {
   listTaxonomyTerms,
   getEffectiveTermConfig,

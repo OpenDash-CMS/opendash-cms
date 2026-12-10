@@ -1,6 +1,6 @@
 # OpenDash Self-Hosting, Upgrade & Recovery Runbook
 
-This runbook documents production and local self-hosting workflows across all three official OpenDash distribution channels. See [`../designs/easy-packaging-and-release.md`](../designs/easy-packaging-and-release.md) for architectural rationale and [`../contracts/M8_OPERATIONS_RELEASE.md`](../contracts/M8_OPERATIONS_RELEASE.md) for security invariants.
+This runbook documents production and local self-hosting workflows across all three official OpenDash distribution channels. See [`../designs/easy-packaging-and-release.md`](../designs/easy-packaging-and-release.md) for architectural rationale and [`../archive/contracts/M8_OPERATIONS_RELEASE.md`](../archive/contracts/M8_OPERATIONS_RELEASE.md) for security invariants.
 
 ---
 
@@ -30,7 +30,7 @@ What this configures cleanly:
 - Installs static musl `opendash` into `/usr/local/lib/opendash/<version>/`, symlinks `/usr/local/lib/opendash/current`, and adds `/usr/local/bin/opendash`.
 - Creates dedicated unprivileged system user `opendash` and `0700` state folders under `/var/lib/opendash/`.
 - Writes `/etc/opendash/opendash.env` (`0640`, non-secret settings including `OPENDASH_PUBLIC_ORIGIN=https://cms.example.com`).
-- Installs hardened `opendash.service` (`UMask=0077`, `ProtectSystem=strict`), validates `--check-config`, enables & starts the unit, probes `opendash healthcheck`, and reloads Caddy with `4100MiB` upload limit (required for `.odbackup.age` restores up to 4 GiB).
+- Installs hardened `opendash.service` (`UMask=0077`, `ProtectSystem=strict`), validates `opendash check config`, enables & starts the unit, probes `opendash healthcheck`, and reloads Caddy with `4100MiB` upload limit (required for `.odbackup.age` restores up to 4 GiB).
 
 ### Multi-Site Hosting (`--site <slug>`) & Custom DB Volume
 
@@ -99,7 +99,7 @@ opendash serve --site ./my-site --open
      --upgrade \
      --confirm-backup
    ```
-   `install-linux.sh` checks `--check-config` with the new binary, stops active systemd units cleanly, copies each site SQLite DB to an isolated temp path outside `/var/lib/opendash/`, runs `opendash check migration --db <copy>`, switches `/usr/local/lib/opendash/current` atomically, restarts units, and verifies `opendash healthcheck`.
+   `install-linux.sh` checks `opendash check config` with the new binary, stops active systemd units cleanly, copies each site SQLite DB to an isolated temp path outside `/var/lib/opendash/`, runs `opendash check migration --db <copy>`, switches `/usr/local/lib/opendash/current` atomically, restarts units, and verifies `opendash healthcheck`.
 3. **Rollback (`--rollback <version>`):**
    ```sh
    sudo /usr/local/lib/opendash/current/deploy/install-linux.sh --rollback vPREVIOUS

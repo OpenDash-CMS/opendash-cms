@@ -18,7 +18,6 @@ pub mod entry_lifecycle;
 pub mod entry_table;
 pub mod fields;
 pub mod hub;
-pub mod import;
 pub mod l10n_compile_sync;
 pub mod media;
 pub mod media_lifecycle;
@@ -49,7 +48,6 @@ pub mod settings;
 pub mod sitemap;
 pub mod smtp;
 pub mod storage_layout;
-pub mod storage_layout_migration;
 pub mod taxonomy;
 pub mod theme;
 pub mod updates;
@@ -132,6 +130,7 @@ pub(crate) async fn init_db_with_options(
     template_override: Option<&str>,
 ) -> Result<SqlitePool, Box<dyn std::error::Error>> {
     let db_path = crate::paths::sqlite_open_path(db_path);
+    let db_existed = db_path.exists();
     if let Some(parent) = db_path
         .parent()
         .filter(|parent| !parent.as_os_str().is_empty())
@@ -167,6 +166,11 @@ pub(crate) async fn init_db_with_options(
         page::ensure_embedded_core_blocks(&db)
             .await
             .map_err(|e| format!("{}: {}", e.0, e.1))?;
+        if !db_existed {
+            storage_layout::initialize_new_layout(&db)
+                .await
+                .map_err(|e| format!("{}: {}", e.0, e.1))?;
+        }
     }
     Ok(db)
 }
@@ -188,11 +192,6 @@ pub mod contact_triage;
 pub mod contact_export;
 pub mod secret_refs;
 pub mod template_queries;
-
-#[cfg(test)]
-pub mod storage_layout_test_support;
-
-pub mod storage_layout_audit;
 
 #[cfg(test)]
 mod tests {

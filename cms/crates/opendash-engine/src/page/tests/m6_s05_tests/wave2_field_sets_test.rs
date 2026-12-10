@@ -196,10 +196,36 @@ fn wave2_core_icon_custom_svg_pipeline_and_theme_switch_fallback() {
     }))
     .unwrap();
     assert!(
-        crate::template_sec::validate_block_template_untrusted(
+        crate::template_sec::validate_block_template_trusted(
             "wave2-theme/bad-icon",
             "<main>{{ od_icon('Bad_Icon!') }}</main>",
             &bad_schema,
+        )
+        .is_ok()
+    );
+    let empty_props = BTreeMap::new();
+    let fmt_cfg = crate::template_sec::RenderFormattingConfig::default();
+    let mut bad_budget = RenderBudget::new();
+    assert!(
+        crate::template_sec::render_block_template_with_inputs(
+            "wave2-theme/bad-icon",
+            "<main>{{ od_icon('Bad_Icon!') }}</main>",
+            crate::template_sec::BlockRenderInputs {
+                hydrated_props: &empty_props,
+                local_richtext_nonces: None,
+                merged_options: None,
+                site_options: None,
+                menus: None,
+                children_html: None,
+                children_meta: None,
+                parent_ctx: None,
+                is_preview: false,
+                fmt_cfg: &fmt_cfg,
+                loop_context: None,
+                part_context: None,
+                query_bridge: None,
+            },
+            &mut bad_budget,
         )
         .is_err()
     );

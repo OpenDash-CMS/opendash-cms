@@ -605,7 +605,7 @@ async fn public_exposure_media_branches_and_plugin_scoped_field_grants() {
                 "id": "basic-hook",
                 "version": "1.0.0",
                 "api_version": 1,
-                "manifest_schema": 1,
+                "manifest_schema": 3,
                 "name": "Basic Hook",
                 "permissions": { "content_read": ["portfolio"] },
                 "hooks": ["content/before_save"]
@@ -670,7 +670,7 @@ async fn public_exposure_media_branches_and_plugin_scoped_field_grants() {
                 "id": "grant-hook",
                 "version": "1.0.0",
                 "api_version": 1,
-                "manifest_schema": 2,
+                "manifest_schema": 3,
                 "min_host_version": "0.1.0",
                 "name": "Grant Hook",
                 "permissions": {
@@ -789,7 +789,7 @@ async fn public_exposure_media_branches_and_plugin_scoped_field_grants() {
                 "id": "deal-sync",
                 "version": "1.0.0",
                 "api_version": 1,
-                "manifest_schema": 2,
+                "manifest_schema": 3,
                 "min_host_version": "0.1.0",
                 "name": "Deal Sync",
                 "permissions": {

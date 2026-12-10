@@ -137,8 +137,6 @@ const AppContent: React.FC = () => {
   // Plugin management state (Admin only)
   const [plugins, setPlugins] = useState<PluginSummary[]>([]);
   const [selectedPluginId, setSelectedPluginId] = useState<string>('');
-  const [pluginInputJson, setPluginInputJson] = useState<string>('{\n  "text": "OpenDash Plugin"\n}');
-  const [pluginRunOutput, setPluginRunOutput] = useState<string>('');
 
   const [builderReset, setBuilderReset] = useState(0);
   const [studioResetEpoch, setStudioResetEpoch] = useState(0);
@@ -547,7 +545,7 @@ const AppContent: React.FC = () => {
       setLocaleState(EMPTY_ADMIN_LOCALE_STATE);
       setAuthUsername(''); setAuthPassword(''); setSetupEmail('');
       setAccountContextId(null); setAccountContextRole(null);
-      setPlugins([]); clearPluginPages(); setSelectedPluginId(''); setPluginRunOutput('');
+      setPlugins([]); clearPluginPages(); setSelectedPluginId('');
       setBuilderReset(value => value + 1); setContentRevision(previous => previous + 1);
       setContentDirty(false); markPermalinkDirty(false); markReadingDirty(false);
       markToolsDirty(false); markStudioDirty(false); lastStudioRouteRef.current = null;
@@ -571,13 +569,10 @@ const AppContent: React.FC = () => {
     clearSignedInIdentity(); setAuthPassword('');
     setStatus(() => __("Your account session has been revoked. Please sign in again."), false);
   };
-  const { handlePluginUpload, handleDisablePlugin, handleEnablePlugin, handleRunPlugin } =
+  const { handlePluginUpload, handleDisablePlugin, handleEnablePlugin } =
     useAdminPlugins({
       csrfToken,
-      selectedPluginId,
-      pluginInputJson,
       setSelectedPluginId,
-      setPluginRunOutput,
       setPlugins,
       setIsProcessing,
       setStatus,
@@ -807,15 +802,11 @@ const AppContent: React.FC = () => {
         plugins={plugins}
         devPlugins={devPlugins}
         selectedPluginId={selectedPluginId}
-        pluginInputJson={pluginInputJson}
-        pluginRunOutput={pluginRunOutput}
         isProcessing={isProcessing}
         onPluginUpload={handlePluginUpload}
         onSelectPlugin={setSelectedPluginId}
         onDisablePlugin={handleDisablePlugin}
         onEnablePlugin={handleEnablePlugin}
-        onPluginInputChange={setPluginInputJson}
-        onRunPlugin={handleRunPlugin}
         csrfToken={csrfToken}
         onUnauthorized={() => {
           authSessionEpochRef.current += 1;

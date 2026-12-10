@@ -4,7 +4,7 @@
 
 Guest-side Rust SDK (`Cargo.toml` dependencies: `serde`, `serde_json` only) for authoring WebAssembly plugins targeting OpenDash's `opendash_v1` host ABI (ABI v1 / v1.1). Provides the `export_plugin!` entrypoint macro, typed host operation wrappers (`kv_*`, `content_*`, `taxonomy_list`, `media_get`, `site_options_get`, `plugin_settings_get`, `plugin_secret_get`, `http_request`, `log`), wire envelope/decision DTOs, and a thread-local `MockHost` harness (`#[cfg(not(target_arch = "wasm32"))]`) for native unit testing without a Wasm runtime.
 
-See [Plugin ABI](../../../docs/contracts/PLUGIN_ABI.md) and [M6 Plugin Extensions](../../../docs/contracts/M6_PLUGIN_EXTENSIONS.md) for host-side enforcement details.
+See [Plugin ABI](../../../docs/contracts/PLUGIN_ABI.md) and [M6 Plugin Extensions (Archived)](../../../docs/archive/contracts/M6_PLUGIN_EXTENSIONS.md) for host-side enforcement details.
 
 ## Interface
 

@@ -89,7 +89,7 @@ pub struct FieldAccessPolicy {
 
 ### 1.3. Vòng đời Provider (`active` / `provider_inactive` / `withdrawn`) & Bảo toàn quản lý dữ liệu (`R1`, `270-R1`)
 
-Tuân thủ yêu cầu cốt lõi của [Product Requirements](../product/PRODUCT_REQUIREMENTS.md) (*"Đổi theme hoặc tắt plugin giữ các CPT, fields và nội dung đã nhập để tiếp tục quản lý"*) và [M6 Contract](M6_PLUGIN_EXTENSIONS.md), hệ thống tách bạch 3 trục độc lập khi Theme bị đổi hoặc Plugin bị tắt/gỡ/rút khai báo:
+Tuân thủ yêu cầu cốt lõi của [Product Requirements](../product/PRODUCT_REQUIREMENTS.md) (*"Đổi theme hoặc tắt plugin giữ các CPT, fields và nội dung đã nhập để tiếp tục quản lý"*) và [M6 Contract (lưu trữ)](../archive/contracts/M6_PLUGIN_EXTENSIONS.md), hệ thống tách bạch 3 trục độc lập khi Theme bị đổi hoặc Plugin bị tắt/gỡ/rút khai báo:
 
 | Trục hành vi | Khi Provider `active` & `declared` | Khi Provider `provider_inactive` (đổi Theme / tắt Plugin) | Khi Group / Target / Field `withdrawn` (rút group, bỏ target khỏi group, hoặc rút field) |
 | --- | --- | --- | --- |

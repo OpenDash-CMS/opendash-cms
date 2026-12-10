@@ -14,7 +14,7 @@
 | [`worktree.py`](worktree.py) | Shared-`main` Git worktree helper (`create`, `list`, `remove`, `clean-cache`, `--self-test`) managing `../worktrees/<agent>-<slug>` (or `../../worktrees/<agent>-<slug>` inside `repos/`), shared `.cargo-target-<agent>`, and `node_modules` links. |
 | [`build.ps1`](build.ps1) | Windows build pipeline (`[-Release]`): runs `npm ci && npm run build` in `cms/admin`, then `cargo build --locked -p opendash-server`. |
 | [`build-release-linux.sh`](build-release-linux.sh) | Builds static `x86_64-unknown-linux-musl` / `aarch64-unknown-linux-musl` release bundles (`[--out-dir <dir>] [--skip-npm-ci]`). |
-| [`package-release.py`](package-release.py) & [`verify-release-artifact.py`](verify-release-artifact.py) | Packages release archives/manifests and validates `SHA256SUMS.txt`, ELF linking, and `--check-config` (`--self-test`). |
+| [`package-release.py`](package-release.py) & [`verify-release-artifact.py`](verify-release-artifact.py) | Packages release archives/manifests and validates `SHA256SUMS.txt`, ELF linking, and `check config` (`--self-test`). |
 | [`bump-version.py`](bump-version.py) & [`test-deploy-scripts.py`](test-deploy-scripts.py) | Synchronizes crate versions (`--check`, `--self-test`) and tests `cms/deploy/` installer scripts offline. |
 | [`test_dev_launcher.py`](test_dev_launcher.py) | `unittest` suite covering site-root isolation and launcher behavior in `dev.py`. |
 

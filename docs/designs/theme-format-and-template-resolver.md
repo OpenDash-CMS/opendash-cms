@@ -17,7 +17,7 @@
 
 Theo chỉ đạo ngày 20/11/2026 của chủ dự án, OpenDash đang trong giai đoạn phát triển trước phát hành nên **không duy trì tương thích ngược** với các định dạng theme/API/schema thử nghiệm cũ (v1 `block.json`, v2 `ThemeV2Manifest` cũ hay homepage thử nghiệm độc lập). Hệ thống chốt **một định dạng, một schema và một API đích duy nhất**; đồng thời vẫn giữ nguyên yêu cầu bảo toàn nội dung, bố cục người dùng đã chỉnh khi cập nhật/đổi theme, phân quyền, publication và backup/restore trên mô hình mới.
 
-> **Phạm vi thay thế hợp đồng cũ:** Sau khi triển khai và kiểm chứng hoàn tất, đặc tả này thay thế mục 3 (thứ tự ưu tiên override trước theme) và định dạng gói v2 trong [`M5_THEME_TEMPLATES.md`](../contracts/M5_THEME_TEMPLATES.md).
+> **Phạm vi thay thế hợp đồng cũ:** Sau khi triển khai và kiểm chứng hoàn tất, đặc tả này thay thế mục 3 (thứ tự ưu tiên override trước theme) và định dạng gói v2 trong [`M5_THEME_TEMPLATES.md`](../archive/contracts/M5_THEME_TEMPLATES.md).
 
 ---
 

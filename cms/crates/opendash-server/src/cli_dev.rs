@@ -56,7 +56,7 @@ SETUP & OPS SUBCOMMANDS:
   serve [SERVER_FLAGS]         Start the OpenDash HTTP server
 
 DEV & EXTENSION SUBCOMMANDS:
-  new <theme|plugin> <slug>    Scaffold a new Theme V1 or Plugin (`--lang js|rust|as`, `--dir`, `--force`)
+  new <theme|plugin> <slug>    Scaffold a new Theme V1 or Plugin (`--lang js|rust`, `--dir`, `--force`)
   pack <theme|plugin> <dir>    Validate and package a theme or plugin directory into `.zip` (`--out`)
   check <kind> [opts]          Validate `theme|plugin|config|migration|db-compat`
   theme reload <theme_id>      Validate and reload a live-editable folder theme (`--url --token` or offline DB)
@@ -75,10 +75,7 @@ AUTH RECOVERY SUBCOMMANDS:
   auth reset-2fa --username <user>                    Disable 2FA and revoke sessions/tokens offline
   auth reset-password --username <user> --password-stdin  Reset password from stdin and revoke credentials
 
-LEGACY VALIDATION & L10N FLAGS:
-  --check-theme <path>         Validate a theme directory or `.zip`
-  --check-plugin <path>        Validate a plugin directory or `.zip`
-  --check-config               Validate runtime configuration
+L10N CLI FLAGS:
   --l10n-extract <src> --out <file.pot> [--domain <d>]
   --l10n-compile <file.po> --out <file.mo> [--pot <file.pot>]
   --help, -h                   Show this help message
@@ -89,16 +86,30 @@ LEGACY VALIDATION & L10N FLAGS:
     0
 }
 
+fn spawn_cli_check<T: Send + 'static>(f: impl FnOnce() -> T + Send + 'static) -> Option<T> {
+    std::thread::Builder::new()
+        .name("opendash-cli-check".into())
+        .stack_size(8 * 1024 * 1024)
+        .spawn(f)
+        .ok()?
+        .join()
+        .ok()
+}
+
 pub fn run_check_subcommand(args: &[OsString]) -> i32 {
     let kind = args.first().and_then(|s| s.to_str()).unwrap_or("");
     match kind {
         "theme" => {
-            let Some(path) = args.get(1).and_then(|s| s.to_str()) else {
-                eprintln!("Usage: opendash check theme <path>");
+            if args.len() != 2 || args[1].is_empty() {
+                println!(
+                    "{}",
+                    serde_json::json!({ "ok": false, "error": "Usage: opendash check theme <path>" })
+                );
                 return 1;
-            };
-            match theme::check_theme_path_detailed(Path::new(path)) {
-                Ok(summary) => {
+            }
+            let path = args[1].clone();
+            match spawn_cli_check(move || theme::check_theme_path_detailed(Path::new(&path))) {
+                Some(Ok(summary)) => {
                     println!(
                         "{}",
                         serde_json::to_string(&summary)
@@ -106,7 +117,7 @@ pub fn run_check_subcommand(args: &[OsString]) -> i32 {
                     );
                     0
                 }
-                Err(err) => {
+                Some(Err(err)) => {
                     println!(
                         "{}",
                         serde_json::json!({
@@ -117,20 +128,38 @@ pub fn run_check_subcommand(args: &[OsString]) -> i32 {
                     );
                     1
                 }
+                None => {
+                    println!(
+                        "{}",
+                        serde_json::json!({ "ok": false, "error": "Check thread failed." })
+                    );
+                    1
+                }
             }
         }
         "plugin" => {
-            let Some(path) = args.get(1).and_then(|s| s.to_str()) else {
-                eprintln!("Usage: opendash check plugin <path>");
+            if args.len() != 2 || args[1].is_empty() {
+                println!(
+                    "{}",
+                    serde_json::json!({ "ok": false, "error": "Usage: opendash check plugin <path>" })
+                );
                 return 1;
-            };
-            match plugin::check_plugin_path(Path::new(path)) {
-                Ok(summary) => {
+            }
+            let path = args[1].clone();
+            match spawn_cli_check(move || plugin::check_plugin_path(Path::new(&path))) {
+                Some(Ok(summary)) => {
                     println!("{}", serde_json::json!({ "ok": true, "summary": summary }));
                     0
                 }
-                Err(err) => {
+                Some(Err(err)) => {
                     println!("{}", serde_json::json!({ "ok": false, "error": err }));
+                    1
+                }
+                None => {
+                    println!(
+                        "{}",
+                        serde_json::json!({ "ok": false, "error": "Check thread failed." })
+                    );
                     1
                 }
             }
@@ -154,7 +183,7 @@ pub fn run_new_subcommand(args: &[OsString]) -> i32 {
         .unwrap_or("");
     if (kind != "theme" && kind != "plugin") || slug.is_empty() {
         eprintln!(
-            "Usage: opendash new <theme|plugin> <slug> [--lang js|rust|as] [--dir <path>] [--force]"
+            "Usage: opendash new <theme|plugin> <slug> [--lang js|rust] [--dir <path>] [--force]"
         );
         return 1;
     }
@@ -274,6 +303,8 @@ fn scaffold_plugin(dir: &Path, slug: &str, lang: &str) -> Result<(), String> {
                 "name": slug,
                 "version": "0.1.0",
                 "api_version": 1,
+                "manifest_schema": 3,
+                "min_host_version": "0.1.0",
                 "entrypoint": "plugin.wasm"
             });
             write_scaffold_file(
@@ -297,35 +328,8 @@ fn scaffold_plugin(dir: &Path, slug: &str, lang: &str) -> Result<(), String> {
             )?;
             Ok(())
         }
-        "as" => {
-            let manifest = serde_json::json!({
-                "id": slug,
-                "name": slug,
-                "version": "0.1.0",
-                "api_version": 1,
-                "entrypoint": "plugin.wasm"
-            });
-            write_scaffold_file(
-                &dir.join("manifest.json"),
-                &format!(
-                    "{}\n",
-                    serde_json::to_string_pretty(&manifest).map_err(|e| e.to_string())?
-                ),
-            )?;
-            write_scaffold_file(
-                &dir.join("package.json"),
-                &format!(
-                    "{{\n  \"name\": \"{slug}\",\n  \"version\": \"0.1.0\",\n  \"scripts\": {{\n    \"asbuild\": \"asc assembly/index.ts --outFile plugin.wasm --bindings raw --optimize\"\n  }},\n  \"devDependencies\": {{\n    \"assemblyscript\": \"0.27.34\"\n  }}\n}}\n"
-                ),
-            )?;
-            write_scaffold_file(
-                &dir.join("assembly/index.ts"),
-                "import { readEnvelope, log, outputAllow } from \"@opendash/sdk/as/opendash\";\n\nexport function opendash_run(): i32 {\n  const env = readEnvelope();\n  if (env != null) {\n    log(\"info\", \"Handled event: \" + env.event);\n  }\n  outputAllow();\n  return 0;\n}\n",
-            )?;
-            Ok(())
-        }
         _ => Err(format!(
-            "Unsupported --lang '{lang}'. Expected one of: js, rust, as."
+            "Unsupported --lang '{lang}'. Expected one of: js, rust."
         )),
     }
 }

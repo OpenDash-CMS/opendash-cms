@@ -11,8 +11,7 @@ use std::{
 
 use age::secrecy::SecretString;
 use opendash_core::backup::{
-    BACKUP_FORMAT_VERSION, BackupFileKind, BackupFileRecord, BackupManifestV1,
-    PortableRuntimeConfigV1, RESTORE_POLICY_VERSION,
+    BackupFileKind, BackupFileRecord, BackupManifestV1, PortableRuntimeConfigV1,
 };
 use reqwest::{Client, StatusCode, header, redirect::Policy};
 use serde_json::{Value, json};
@@ -1233,7 +1232,7 @@ async fn negative_corpus_preserves_source_and_never_publishes_target() {
     let cfg_bytes = serde_json::to_vec(&cfg).unwrap();
     let dummy_db = b"SQLite format 3\0";
     let newer_manifest = BackupManifestV1 {
-        format_version: BACKUP_FORMAT_VERSION,
+        format_version: 2,
         app_version: "99.0.0".into(),
         source_sha: "future".into(),
         schema_version: 9999,
@@ -1241,21 +1240,21 @@ async fn negative_corpus_preserves_source_and_never_publishes_target() {
         created_at: "1731600000".into(),
         files: vec![
             BackupFileRecord {
-                entry_name: "00000001.bin".into(),
-                kind: BackupFileKind::Db,
-                logical_key: "db/main.sqlite".into(),
-                size: dummy_db.len() as u64,
-                sha256: sha256_hex(dummy_db),
-            },
-            BackupFileRecord {
                 entry_name: "00000002.bin".into(),
                 kind: BackupFileKind::PortableConfig,
                 logical_key: "config/site.json".into(),
                 size: cfg_bytes.len() as u64,
                 sha256: sha256_hex(&cfg_bytes),
             },
+            BackupFileRecord {
+                entry_name: "00000001.bin".into(),
+                kind: BackupFileKind::Db,
+                logical_key: "db/main.sqlite".into(),
+                size: dummy_db.len() as u64,
+                sha256: sha256_hex(dummy_db),
+            },
         ],
-        restore_policy_version: RESTORE_POLICY_VERSION,
+        restore_policy_version: 2,
     };
     let mut newer_zip = Vec::new();
     {
@@ -1266,8 +1265,12 @@ async fn negative_corpus_preserves_source_and_never_publishes_target() {
         zip.start_file("00000002.bin", opts).unwrap();
         zip.write_all(&cfg_bytes).unwrap();
         zip.start_file("manifest.json", opts).unwrap();
-        zip.write_all(serde_json::to_vec(&newer_manifest).unwrap().as_slice())
-            .unwrap();
+        zip.write_all(
+            opendash_core::backup_manifest_v2::serialize_backup_manifest(&newer_manifest)
+                .unwrap()
+                .as_slice(),
+        )
+        .unwrap();
         zip.finish().unwrap();
     }
     let newer_age = encrypt_age_bytes(&newer_zip, passphrase);

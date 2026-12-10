@@ -93,6 +93,11 @@ impl ThemeFunctionsSpec {
         crate::plugin::validate_hooks_and_filters(&self.hooks, &self.filters, true)?;
         let secret_keys = crate::plugin::validate_settings_schema(&self.settings_schema)?;
         if let Some(raw) = &self.permissions {
+            if !raw.http.is_empty() {
+                return Err(
+                    "Theme functions.js must declare network scopes in permissions.network instead of permissions.http.",
+                );
+            }
             if !raw.content_trash_read.is_empty()
                 || !raw.content_restore.is_empty()
                 || !raw.content_purge.is_empty()

@@ -440,16 +440,12 @@ impl ActiveTheme {
         {
             return url;
         }
-        if self.revision_id.starts_with("current:") {
-            format!(
-                "/theme/package/{}/{}?v={}",
-                opendash_core::package_storage::id_key(&self.manifest.theme_id),
-                asset,
-                self.revision_digest
-            )
-        } else {
-            format!("/theme/{}/{}", self.revision_digest, asset)
-        }
+        format!(
+            "/theme/package/{}/{}?v={}",
+            opendash_core::package_storage::id_key(&self.manifest.theme_id),
+            asset,
+            self.revision_digest
+        )
     }
     pub fn enqueued_assets(
         &self,

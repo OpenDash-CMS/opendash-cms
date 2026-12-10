@@ -1,6 +1,6 @@
 # Direct package and calendar media migration
 
-This runbook applies to storage format 2. See the [design](../designs/direct-package-and-calendar-media-storage.md) for compatibility and data-preservation rules. An application upgrade does not silently migrate website files. The new binary refuses normal format-1 startup and explains the required offline commands.
+This runbook applies to storage format 2. See the [design](../../designs/direct-package-and-calendar-media-storage.md) for compatibility and data-preservation rules. An application upgrade does not silently migrate website files. The new binary refuses normal format-1 startup and explains the required offline commands.
 
 ## Before starting
 

@@ -3,7 +3,7 @@ use crate::{
     error::{ApiError, ApiResult},
     storage::{
         package_installations as packages,
-        theme::{ThemeAssetResolution, resolve_legacy_theme_asset, resolve_theme_package_asset},
+        theme::{ThemeAssetResolution, resolve_theme_package_asset},
     },
 };
 use axum::{
@@ -25,16 +25,7 @@ pub async fn current_asset(
     headers: HeaderMap,
 ) -> ApiResult<Response> {
     let id = opendash_core::package_storage::decode_id_key(&key).map_err(ApiError::bad_request)?;
-    serve(
-        &db,
-        &root.0,
-        &id,
-        &path,
-        q.v.as_deref(),
-        None,
-        Some(&headers),
-    )
-    .await
+    serve(&db, &root.0, &id, &path, q.v.as_deref(), Some(&headers)).await
 }
 
 fn dev_asset_error(status: StatusCode, code: &'static str) -> Response {
@@ -144,12 +135,26 @@ pub async fn readable_asset(
         }
     }
     let _guard = crate::package_fs::gate().read().await;
-    let Some(_package) = packages::find_by_folder_slug(&db, "theme", slug)
+    let registered = packages::find_by_folder_slug(&db, "theme", slug)
         .await?
-        .filter(|p| p.availability != "removed")
-    else {
-        return Ok(dev_asset_error(StatusCode::NOT_FOUND, "not_found"));
-    };
+        .filter(|p| p.availability != "removed");
+    if registered.is_none() {
+        let Some(scanned) = crate::storage::theme::scan_folder_themes(&root.0)
+            .into_iter()
+            .find(|f| f.slug == slug)
+        else {
+            return Ok(dev_asset_error(StatusCode::NOT_FOUND, "not_found"));
+        };
+        let Some(manifest) = scanned.manifest else {
+            return Ok(dev_asset_error(StatusCode::NOT_FOUND, "not_found"));
+        };
+        let allowed = path.starts_with("assets/")
+            || manifest.assets.iter().any(|a| a == path)
+            || manifest.screenshot.as_deref() == Some(path);
+        if !allowed {
+            return Ok(dev_asset_error(StatusCode::NOT_FOUND, "disallowed_type"));
+        }
+    }
     let bytes = match crate::package_fs::read_unhashed_theme_asset(&root.0, slug, path, max_bytes) {
         Ok(b) => b,
         Err(crate::package_fs::AssetReadError::Forbidden) => {
@@ -191,26 +196,15 @@ fn theme_asset_resolution_response(
     }
 }
 
-pub async fn legacy_asset(
-    db: &sqlx::SqlitePool,
-    root: &std::path::Path,
-    digest: &str,
-    path: &str,
-) -> ApiResult<Response> {
-    let resolution = resolve_legacy_theme_asset(db, root, digest, path).await?;
-    theme_asset_resolution_response(resolution, None)
-}
-
 async fn serve(
     db: &sqlx::SqlitePool,
     root: &std::path::Path,
     id: &str,
     path: &str,
     digest: Option<&str>,
-    alias: Option<&std::collections::BTreeMap<String, String>>,
     headers: Option<&HeaderMap>,
 ) -> ApiResult<Response> {
-    let resolution = resolve_theme_package_asset(db, root, id, path, digest, alias).await?;
+    let resolution = resolve_theme_package_asset(db, root, id, path, digest).await?;
     theme_asset_resolution_response(resolution, headers)
 }
 

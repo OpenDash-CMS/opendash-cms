@@ -1793,20 +1793,46 @@ fn cuj4_cli_check_plugin_validates_dir_zip_and_security_boundaries() {
     let empty_cwd = temp.path.join("empty_cwd");
     fs::create_dir_all(&empty_cwd).unwrap();
 
-    // 1. Sample plugin ZIP in repo
-    let sample_zip = Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("../../examples/plugins/sample-plugin/sample-plugin.zip");
+    // 1. Sample JS plugin ZIP (manifest_schema: 3)
+    let sample_zip = temp.path.join("sample-js-plugin.zip");
+    {
+        use std::io::Write;
+        let sample_manifest = json!({
+            "id": "demo-plugin",
+            "version": "1.0.0",
+            "api_version": 1,
+            "manifest_schema": 3,
+            "min_host_version": "0.1.0",
+            "name": "Demo JS Plugin",
+            "entrypoint": "plugin.js",
+            "actions": [{ "id": "run", "title": "Run" }]
+        })
+        .to_string();
+        let mut cur = std::io::Cursor::new(Vec::new());
+        {
+            let mut zip = ZipWriter::new(&mut cur);
+            let opts = SimpleFileOptions::default();
+            zip.start_file("manifest.json", opts).unwrap();
+            zip.write_all(sample_manifest.as_bytes()).unwrap();
+            zip.start_file("plugin.js", opts).unwrap();
+            zip.write_all(b"od.addAction('run', () => ({ ok: true }));")
+                .unwrap();
+            zip.finish().unwrap();
+        }
+        fs::write(&sample_zip, cur.into_inner()).unwrap();
+    }
     let sample_out = Command::new(bin)
         .current_dir(&empty_cwd)
-        .arg("--check-plugin")
+        .args(["check", "plugin"])
         .arg(&sample_zip)
         .output()
         .unwrap();
     assert_eq!(sample_out.status.code(), Some(0));
     let sample_json: Value = serde_json::from_slice(&sample_out.stdout).unwrap();
     assert_eq!(sample_json["ok"], true);
-    assert_eq!(sample_json["plugin_id"], "sample-plugin");
-    assert_eq!(sample_json["settings_count"], 0);
+    assert_eq!(sample_json["summary"]["plugin_id"], "demo-plugin");
+    assert_eq!(sample_json["summary"]["manifest_schema"], 3);
+    assert_eq!(sample_json["summary"]["settings_count"], 0);
 
     // 2. Custom v3 plugin directory & non-.zip archive
     let plugin_dir = temp.path.join("valid-v3-plugin");
@@ -1864,45 +1890,36 @@ fn cuj4_cli_check_plugin_validates_dir_zip_and_security_boundaries() {
 
     let dir_out = Command::new(bin)
         .current_dir(&empty_cwd)
-        .arg("--check-plugin")
+        .args(["check", "plugin"])
         .arg(&plugin_dir)
         .output()
         .unwrap();
     assert_eq!(dir_out.status.code(), Some(0));
     let dir_json: Value = serde_json::from_slice(&dir_out.stdout).unwrap();
     assert_eq!(dir_json["ok"], true);
-    assert_eq!(dir_json["plugin_id"], "cli-e2e-plugin");
-    assert_eq!(dir_json["manifest_schema"], 3);
+    assert_eq!(dir_json["summary"]["plugin_id"], "cli-e2e-plugin");
+    assert_eq!(dir_json["summary"]["manifest_schema"], 3);
     assert_eq!(
-        dir_json["hooks"],
+        dir_json["summary"]["hooks"],
         json!(["content/after_delete", "content/after_publish"])
     );
     assert_eq!(
-        dir_json["filters"],
+        dir_json["summary"]["filters"],
         json!(["filter:entry/view", "filter:seo/head"])
     );
-    assert_eq!(dir_json["actions"], json!(["a-act", "z-act"]));
-    assert_eq!(dir_json["blocks"], json!(["cli-e2e-plugin/notice"]));
-    assert_eq!(dir_json["settings_count"], 2);
-
-    // `--check-plugin=<dir>` equals form
-    let mut eq_arg = std::ffi::OsString::from("--check-plugin=");
-    eq_arg.push(plugin_dir.as_os_str());
-    let eq_out = Command::new(bin)
-        .current_dir(&empty_cwd)
-        .arg(eq_arg)
-        .output()
-        .unwrap();
-    assert_eq!(eq_out.status.code(), Some(0));
-    let eq_json: Value = serde_json::from_slice(&eq_out.stdout).unwrap();
-    assert_eq!(eq_json, dir_json);
+    assert_eq!(dir_json["summary"]["actions"], json!(["a-act", "z-act"]));
+    assert_eq!(
+        dir_json["summary"]["blocks"],
+        json!(["cli-e2e-plugin/notice"])
+    );
+    assert_eq!(dir_json["summary"]["settings_count"], 2);
 
     // Non-.zip archive path
     let bundle_path = temp.path.join("plugin.bundle");
     fs::write(&bundle_path, build_plugin_zip(&manifest_v3, &wasm)).unwrap();
     let bundle_out = Command::new(bin)
         .current_dir(&empty_cwd)
-        .arg("--check-plugin")
+        .args(["check", "plugin"])
         .arg(&bundle_path)
         .output()
         .unwrap();
@@ -1917,19 +1934,22 @@ fn cuj4_cli_check_plugin_validates_dir_zip_and_security_boundaries() {
     fs::write(hidden_dir.join(".hidden"), b"1").unwrap();
 
     for args in [
-        vec!["--check-plugin".to_owned()],
-        vec!["--check-plugin=".to_owned()],
+        vec!["check".to_owned(), "plugin".to_owned()],
+        vec!["check".to_owned(), "plugin".to_owned(), String::new()],
         vec![
-            "--check-plugin".to_owned(),
+            "check".to_owned(),
+            "plugin".to_owned(),
             plugin_dir.to_string_lossy().into_owned(),
             "--extra".to_owned(),
         ],
         vec![
-            "--check-plugin".to_owned(),
+            "check".to_owned(),
+            "plugin".to_owned(),
             missing_dir.to_string_lossy().into_owned(),
         ],
         vec![
-            "--check-plugin".to_owned(),
+            "check".to_owned(),
+            "plugin".to_owned(),
             hidden_dir.to_string_lossy().into_owned(),
         ],
     ] {
@@ -1948,6 +1968,6 @@ fn cuj4_cli_check_plugin_validates_dir_zip_and_security_boundaries() {
     assert_eq!(
         fs::read_dir(&empty_cwd).unwrap().count(),
         0,
-        "--check-plugin must remain completely offline with zero filesystem side effects"
+        "check plugin must remain completely offline with zero filesystem side effects"
     );
 }

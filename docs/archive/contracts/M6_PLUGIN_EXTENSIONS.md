@@ -1,15 +1,15 @@
 # M6 Plugin Extensions — Selected Contracts (G2 AGREED)
 
-> Storage format 2: [Direct folders and calendar media](../designs/direct-package-and-calendar-media-storage.md) replaces live theme/plugin revision directories and hash-sharded media with one current package descriptor and explicit media paths. Legacy schema/struct names may remain as read adapters; they do not provide a format-2 package history. Guest ABI, content entry revisions and media access rules are unchanged. Follow the [offline migration runbook](../operations/storage-layout-migration.md) for existing sites.
+> Storage format 2: [Direct folders and calendar media](../../designs/direct-package-and-calendar-media-storage.md) replaces live theme/plugin revision directories and hash-sharded media with one current package descriptor and explicit media paths. Legacy schema/struct names may remain as read adapters; they do not provide a format-2 package history. Guest ABI, content entry revisions and media access rules are unchanged. Follow the [offline migration runbook](../operations/storage-layout-migration.md) for existing sites.
 
 > [!NOTE]
-> **Trạng thái hiện hành (2026-11-20):** **Implemented** (migrations `0022`–`0024`, `0036`, `0041`; xem [`docs/designs/SITEMAP.md`](../designs/SITEMAP.md) và [`PLUGIN_ABI.md`](PLUGIN_ABI.md)). Header `NOT_STARTED / NOT_RUN` bên dưới là snapshot lịch sử lúc chốt G2.
-> **Điểm cập nhật đối chiếu codebase:** Bảng `plugins` (`0022`) dùng tên cột `active_revision_id` và `cas_version`; giới hạn `category`/`tag` (`D08`) đã được mở rộng sang custom taxonomy & provider `rewrite_base` trong [`CONTENT_FOUNDATION_2026_11.md`](CONTENT_FOUNDATION_2026_11.md); quyền private field trong hooks dùng `ScopedFieldGrant` từ [`ADMIN_NAVIGATION_AND_SINGLE_EDIT.md`](ADMIN_NAVIGATION_AND_SINGLE_EDIT.md).
-> **Extended / Superseded by [`docs/designs/plugin-hooks-host-ops-and-projections.md`](../designs/plugin-hooks-host-ops-and-projections.md), [`docs/designs/plugin-dual-sdk-and-examples.md`](../designs/plugin-dual-sdk-and-examples.md) (Verified 2026-11-24) & [`docs/designs/entry-lifecycle-bulk-quick-edit.md`](../designs/entry-lifecycle-bulk-quick-edit.md) (`0054`):** `manifest_schema: 3`, `min_host_version >= 0.1.1`, ABI v1.1 (`-2` readback), binary `u32 LE` Worker IPC, 19 Host Ops (`HostPolicy`, gồm `content_trash_get`/`list`/`content_restore`/`content_purge` và host confirmation một lần), `filter:content/prepare_save`, `filter:contact/before_submit`, `filter:seo/head`, `filter:entry/view`, `AsyncHookQueue`, `SecretStore`, write-time `plugin_entry_projections` và Dual Guest SDK (Rust + AssemblyScript) — xem đặc tả chuẩn tại [`PLUGIN_ABI.md`](PLUGIN_ABI.md).
-> **Extended by [`docs/designs/unified-js-runtime-render-hooks-and-dev-mode.md`](../designs/unified-js-runtime-render-hooks-and-dev-mode.md) (`0053`, Verified 2026-11-26):** Bổ sung `plugin.js` (Boa `=0.22.0`, OS RAM limit `128 MiB`, `cms/sdk/js/opendash.d.ts`), `render_trusted_html` (mặc định `true`), `filter:render/{head,footer,slot}` + `ExtensionRenderCache` + `SiteCacheEpoch`, Scoped Custom Routes (`EnvelopeKind::Route` tại `/p/{pkg}/*`, `/api/p/{pkg}/*`, `/api/public/p/{pkg}/*` với `Public`/`Webhook`), `BackupFileKind::ExtensionSecret`, và `--dev-plugin` Dev Live-Edit overlay.
+> **Trạng thái hiện hành (2026-11-20):** **Implemented** (migrations `0022`–`0024`, `0036`, `0041`; xem [`docs/designs/SITEMAP.md`](../../designs/SITEMAP.md) và [`PLUGIN_ABI.md`](../../contracts/PLUGIN_ABI.md)). Header `NOT_STARTED / NOT_RUN` bên dưới là snapshot lịch sử lúc chốt G2.
+> **Điểm cập nhật đối chiếu codebase:** Bảng `plugins` (`0022`) dùng tên cột `active_revision_id` và `cas_version`; giới hạn `category`/`tag` (`D08`) đã được mở rộng sang custom taxonomy & provider `rewrite_base` trong [`CONTENT_FOUNDATION_2026_11.md`](../../contracts/CONTENT_FOUNDATION_2026_11.md); quyền private field trong hooks dùng `ScopedFieldGrant` từ [`ADMIN_NAVIGATION_AND_SINGLE_EDIT.md`](../../contracts/ADMIN_NAVIGATION_AND_SINGLE_EDIT.md).
+> **Extended / Superseded by [`docs/designs/plugin-hooks-host-ops-and-projections.md`](../../designs/plugin-hooks-host-ops-and-projections.md), [`docs/designs/plugin-dual-sdk-and-examples.md`](../../designs/plugin-dual-sdk-and-examples.md) (Verified 2026-11-24) & [`docs/designs/entry-lifecycle-bulk-quick-edit.md`](../../designs/entry-lifecycle-bulk-quick-edit.md) (`0054`):** `manifest_schema: 3`, `min_host_version >= 0.1.1`, ABI v1.1 (`-2` readback), binary `u32 LE` Worker IPC, 19 Host Ops (`HostPolicy`, gồm `content_trash_get`/`list`/`content_restore`/`content_purge` và host confirmation một lần), `filter:content/prepare_save`, `filter:contact/before_submit`, `filter:seo/head`, `filter:entry/view`, `AsyncHookQueue`, `SecretStore`, write-time `plugin_entry_projections` và Dual Guest SDK (Rust + AssemblyScript) — xem đặc tả chuẩn tại [`PLUGIN_ABI.md`](../../contracts/PLUGIN_ABI.md).
+> **Extended by [`docs/designs/unified-js-runtime-render-hooks-and-dev-mode.md`](../../designs/unified-js-runtime-render-hooks-and-dev-mode.md) (`0053`, Verified 2026-11-26):** Bổ sung `plugin.js` (Boa `=0.22.0`, OS RAM limit `128 MiB`, `cms/sdk/js/opendash.d.ts`), `render_trusted_html` (mặc định `true`), `filter:render/{head,footer,slot}` + `ExtensionRenderCache` + `SiteCacheEpoch`, Scoped Custom Routes (`EnvelopeKind::Route` tại `/p/{pkg}/*`, `/api/p/{pkg}/*`, `/api/public/p/{pkg}/*` với `Public`/`Webhook`), `BackupFileKind::ExtensionSecret`, và `--dev-plugin` Dev Live-Edit overlay.
 
 **Owner:** Nova (tiếp nhận hoàn tất thay Atlas) · **Date:** 2026-11-13 · **Design status:** **G2 AGREED** (`D01–D10` resolved).
-**Decision authority:** [ADR-0013](../decisions/ADR-0013-m6-plugin-extensions.md) · **Baseline:** `main@176b469` (migration `0021_theme_import_journal.sql`).
+**Decision authority:** [ADR-0013](../../decisions/ADR-0013-m6-plugin-extensions.md) · **Baseline:** `main@176b469` (migration `0021_theme_import_journal.sql`).
 **Implementation/verification:** `NOT_STARTED / NOT_RUN` until G3 slices are implemented and verified.
 
 ## 1. Package Revisions, Capabilities & Isolation (`D01`, `D02`, `P06`)
@@ -30,7 +30,7 @@
 - **Built-in & Cross-Owner Protection:** Built-in `post`/`page` and other owners' CPT keys cannot be claimed or overwritten (`409 Conflict`). Admin and Editor retain full CRUD on entries of `provider_inactive`/`withdrawn` CPTs.
 - **Taxonomy Eligibility (`D08`):** Only core `category` and `tag` taxonomy kinds are supported in M6 (no custom taxonomy kinds). A plugin may declare `category`/`tag` eligibility only for its own canonical CPTs inside its declaration transaction. Terms and `entry_terms` links remain site-owned and editable by Editor/Admin even when the provider is inactive or withdrawn; re-enabling reuses canonical IDs without duplicating terms or reviving explicitly withdrawn eligibility.
 - **Content Foundation clarification, Aster Final Decision 19/11/2026:** current
-  [C2](CONTENT_FOUNDATION_2026_11.md#3-taxonomy-definitions-and-membership-c2)
+  [C2](../../contracts/CONTENT_FOUNDATION_2026_11.md#3-taxonomy-definitions-and-membership-c2)
   extends the historical kinds above with canonical custom definitions and
   effective eligibility. Site ownership of retained links does not bypass the
   current selection rule. An update omitting `term_ids` preserves memberships
@@ -65,8 +65,8 @@
 ## 5. Domain Owner-Neutral Blocks, Templates & Settings (`P03`, `D07`)
 
 - Extend Builder blocks, template selection, and `SITE-01` settings storage with `ResourceOwner` (`Theme` vs `Plugin(id)`), keeping canonical domain registries as the sole authority.
-- D02/0042 stores provider template selections in `owner_template_selections`, uniquely keyed by owner kind, owner ID, role and scope. The opaque AST and selection key survive provider disable/reinstall independently of site-owned `template_overrides`; private references pin media but grant no public access or provider execution API. See [D02](../designs/s02-target-only-page-builder.md).
-- Plugin blocks use canonical Builder AST + validated MiniJinja `render.html` (default `Trusted` validation per [ADR-0020](../decisions/ADR-0020-open-by-default-trusted-extensions.md) with `AutoEscape::Html`, resource caps, and `OD_*`/`</style>` breakout guards; untrusted user/opt-out surfaces stay strictly sandboxed). Disabling/removing a plugin preserves user AST nodes and retained settings values, omitting execution with safe fallback.
+- D02/0042 stores provider template selections in `owner_template_selections`, uniquely keyed by owner kind, owner ID, role and scope. The opaque AST and selection key survive provider disable/reinstall independently of site-owned `template_overrides`; private references pin media but grant no public access or provider execution API. See [D02](../../designs/s02-target-only-page-builder.md).
+- Plugin blocks use canonical Builder AST + validated MiniJinja `render.html` (default `Trusted` validation per [ADR-0020](../../decisions/ADR-0020-open-by-default-trusted-extensions.md) with `AutoEscape::Html`, resource caps, and `OD_*`/`</style>` breakout guards; untrusted user/opt-out surfaces stay strictly sandboxed). Disabling/removing a plugin preserves user AST nodes and retained settings values, omitting execution with safe fallback.
 
 ## 6. Declarative Admin UI & Guarded Actions (`P05`, `D09`)
 
@@ -81,8 +81,8 @@
 
 ## November content foundation delta
 
-[ADR-0019](../decisions/ADR-0019-content-foundation.md) and
-[content foundation C4](CONTENT_FOUNDATION_2026_11.md) extend the D08 category/tag-only
+[ADR-0019](../../decisions/ADR-0019-content-foundation.md) and
+[content foundation C4](../../contracts/CONTENT_FOUNDATION_2026_11.md) extend the D08 category/tag-only
 declaration boundary with custom taxonomy definitions and bounded rewrite defaults.
 This is the forward design contract; implementation/G5 are tracked separately in
 `M6 G3` (`2026-11-18-content-foundation-g3.md`, Git history).
