@@ -60,10 +60,16 @@ def build_wave3_theme_zip() -> bytes:
         '"props":{"pagination_mode":"numbers","appearance":"plain"}',
         '"props":{"pagination_mode":"compact","appearance":"outlined","margin":{"top":20}}',
     )
+    index_html = (STARTER_THEME_DIR / "index.html").read_text(encoding="utf-8")
+    overrides["index.html"] = index_html.replace(
+        '"props":{"pagination_mode":"numbers","appearance":"plain"}',
+        '"props":{"pagination_mode":"compact","appearance":"outlined","margin":{"top":20}}',
+    )
     tax_html = (STARTER_THEME_DIR / "taxonomy.html").read_text(encoding="utf-8")
     overrides["taxonomy.html"] = tax_html.replace(
-        '<!-- /od:core/stack -->',
-        '<!-- /od:core/stack -->\n<!-- od:core/archive-featured-image {"id":"element-tax-cover","props":{"aspect_ratio":"21_9","radius":"2xl","hide_if_empty":true,"margin":{"bottom":24}}} /-->',
+        '<!-- od:core/archive-title {"id":"element-archive-title","props":{"size":"4xl"}} /-->',
+        '<!-- od:core/archive-title {"id":"element-archive-title","props":{"size":"4xl"}} /-->\n'
+        '<!-- od:core/archive-featured-image {"id":"element-tax-cover","props":{"aspect_ratio":"21_9","radius":"2xl","hide_if_empty":true,"margin":{"bottom":24}}} /-->',
         1,
     )
 
@@ -108,7 +114,7 @@ def seed_content(ctx, base: str, csrf: str) -> dict[str, int | str]:
         csrf, expected=201,
     )
     tok = api_json(ctx, "GET", base, "/api/admin/content-types/post/effective-editor-config")["schema_token"]
-    for idx in range(1, 14):
+    for idx in range(1, 22):
         values = {"body": f"<p>Wave 3 dispatch body {idx}</p>"}
         if idx <= 3:
             values["featured_image"] = media_id
@@ -288,7 +294,7 @@ def run_suite(binary: pathlib.Path) -> dict:
                     assert page.locator('script[src*="opendash-blocks.js"]').count() >= 1
                     assert page.evaluate("() => document.documentElement.scrollWidth - window.innerWidth") <= 1
 
-                    page.goto(f"{base}/posts", wait_until="networkidle")
+                    page.goto(f"{base}/", wait_until="networkidle")
                     nav_pag = page.locator("nav.od-archive-pagination")
                     expect(nav_pag).to_be_visible()
                     expect(nav_pag).to_contain_text("1 / 2")
@@ -302,7 +308,7 @@ def run_suite(binary: pathlib.Path) -> dict:
                     assert "mb-6" in (tax_cover.get_attribute("class") or "")
                     assert page.evaluate("() => document.documentElement.scrollWidth - window.innerWidth") <= 1
 
-                    page.goto(f"{base}/posts/wave3-post-01", wait_until="networkidle")
+                    page.goto(f"{base}/wave3-post-01", wait_until="networkidle")
                     single_h1 = page.locator("h1.od-entry-title")
                     expect(single_h1).to_be_visible()
                     assert "font-od-mono" in (single_h1.get_attribute("class") or "")
