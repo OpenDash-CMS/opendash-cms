@@ -270,7 +270,14 @@ fn writer_manifest(version: &str, http_origin: Option<&str>) -> Value {
         "actions":[{"id":"write-c4","required_role":"admin","capabilities":["content_write"]}]
     });
     if let Some(origin) = http_origin {
-        manifest["permissions"]["http"] = json!([origin]);
+        let parsed = reqwest::Url::parse(origin).expect("valid test origin URL");
+        manifest["permissions"]["network"] = json!([{
+            "scheme": parsed.scheme(),
+            "host": parsed.host_str().expect("origin host"),
+            "port": parsed.port_or_known_default(),
+            "methods": ["GET", "POST"],
+            "path_prefix": "/"
+        }]);
         manifest["actions"][0]["capabilities"] = json!(["content_write", "http"]);
     }
     manifest

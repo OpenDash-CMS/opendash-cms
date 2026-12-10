@@ -35,7 +35,7 @@ pub(super) fn build_inline_demo_js_zip(id: &str) -> Vec<u8> {
     let js = r#"
 od.addAction("run", (env) => {
   const input = (env && env.payload) || {};
-  const count = (Number(od.kv.get("run_count")) || 0) + 1;
+  const count = (Number(od.kv.get("run_count")) | 0) + 1;
   od.kv.set("run_count", count);
   const text = typeof input.text === "string" ? input.text : "";
   return {

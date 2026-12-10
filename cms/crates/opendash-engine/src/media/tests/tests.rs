@@ -283,6 +283,11 @@ async fn tx2_failure_and_startup_recovery_roll_back_extension_change_cleanly() {
     )
     .await
     .unwrap();
+    let located = store.for_asset(&saved).unwrap();
+    let old_variants = media_storage::list_variants(&db, &saved.id, 1)
+        .await
+        .unwrap();
+    assert!(!old_variants.is_empty());
 
     // 1) Simulated Tx 2 failure replacing PNG -> WebP rolls back cleanly
     let job_id_1 = crate::auth::generate_random_token();
@@ -312,22 +317,12 @@ async fn tx2_failure_and_startup_recovery_roll_back_extension_change_cleanly() {
     .unwrap_err();
     assert_eq!(err.0, axum::http::StatusCode::INTERNAL_SERVER_ERROR);
 
-    let shard = &saved.id[..2];
-    assert!(store.canonical_path(&saved.id, "png").unwrap().is_file());
-    assert!(store.thumbnail_path(&saved.id, "png").unwrap().is_file());
-    assert!(!store.canonical_path(&saved.id, "webp").unwrap().exists());
-    assert!(
-        !store
-            .uploads_root()
-            .join(format!("variants/{shard}/{}/v2", saved.id))
-            .exists()
-    );
-    assert!(
-        store
-            .uploads_root()
-            .join(format!("variants/{shard}/{}/v1", saved.id))
-            .is_dir()
-    );
+    assert!(located.canonical_path(&saved.id, "png").unwrap().is_file());
+    assert!(located.thumbnail_path(&saved.id, "png").unwrap().is_file());
+    assert!(!located.canonical_path(&saved.id, "webp").unwrap().exists());
+    for v in &old_variants {
+        assert!(store.uploads_root().join(&v.relative_path).is_file());
+    }
     assert_eq!(
         media_storage::get_replace_job(&db, &job_id_1)
             .await
@@ -338,15 +333,20 @@ async fn tx2_failure_and_startup_recovery_roll_back_extension_change_cleanly() {
     );
     assert!(store.try_begin_replace_swap(&saved.id).is_some());
 
-    // 2) Simulate power loss in 'promoting_new' (old PNG in quarantine, partial live .webp & v2/)
+    // 2) Simulate power loss in 'promoting_new' (old PNG in quarantine, partial live .webp & variants)
     let job_id_2 = crate::auth::generate_random_token();
     let crash_decoded = decode_image(make_webp(900, 500), "image/webp").unwrap();
     let crash_stage = store.create_replace_staging_dir(&job_id_2).await.unwrap();
-    let crash_variants = store
+    let mut crash_variants = store
         .stage_replace_image_bundle(&crash_stage, &saved.id, 2, &crash_decoded)
         .await
         .unwrap();
-    let _job_2 = media_storage::begin_replace_job_tx1(
+    for v in &mut crash_variants {
+        v.relative_path = located
+            .stored_variant_relative_path(&saved.id, 2, v.spec, v.format)
+            .unwrap();
+    }
+    let job_2 = media_storage::begin_replace_job_tx1(
         &db,
         &NewReplaceJobInput {
             job_id: job_id_2.clone(),
@@ -373,47 +373,46 @@ async fn tx2_failure_and_startup_recovery_roll_back_extension_change_cleanly() {
     )
     .await
     .unwrap();
+    crate::media::calendar::hold_calendar_variants(&db, &located, &job_2)
+        .await
+        .unwrap();
     let q2 = store.quarantine_job_dir(&job_id_2);
     std::fs::create_dir_all(&q2).unwrap();
     std::fs::rename(
-        store.canonical_path(&saved.id, "png").unwrap(),
+        located.canonical_path(&saved.id, "png").unwrap(),
         q2.join(format!("{}.png", saved.id)),
     )
     .unwrap();
     std::fs::rename(
-        store.thumbnail_path(&saved.id, "png").unwrap(),
+        located.thumbnail_path(&saved.id, "png").unwrap(),
         q2.join(format!("{}.thumb.png", saved.id)),
     )
     .unwrap();
     std::fs::rename(
         crash_stage.join("canonical"),
-        store.canonical_path(&saved.id, "webp").unwrap(),
+        located.canonical_path(&saved.id, "webp").unwrap(),
     )
     .unwrap();
-    if crash_stage.join("v2").is_dir() {
-        std::fs::rename(
-            crash_stage.join("v2"),
-            store
-                .uploads_root()
-                .join(format!("variants/{shard}/{}/v2", saved.id)),
-        )
-        .unwrap();
-    }
+    crate::media::calendar::promote_calendar_variants(
+        &located,
+        &job_2,
+        &crash_stage,
+        &crash_variants,
+    )
+    .await
+    .unwrap();
 
     let recovered = recover_pending_replace_jobs_on_startup(&db, &store)
         .await
         .unwrap();
     assert_eq!(recovered, 1);
     store.cleanup_staging().await;
-    assert!(store.canonical_path(&saved.id, "png").unwrap().is_file());
-    assert!(store.thumbnail_path(&saved.id, "png").unwrap().is_file());
-    assert!(!store.canonical_path(&saved.id, "webp").unwrap().exists());
-    assert!(
-        !store
-            .uploads_root()
-            .join(format!("variants/{shard}/{}/v2", saved.id))
-            .exists()
-    );
+    assert!(located.canonical_path(&saved.id, "png").unwrap().is_file());
+    assert!(located.thumbnail_path(&saved.id, "png").unwrap().is_file());
+    assert!(!located.canonical_path(&saved.id, "webp").unwrap().exists());
+    for v in &old_variants {
+        assert!(store.uploads_root().join(&v.relative_path).is_file());
+    }
     assert_eq!(
         media_storage::get_replace_job(&db, &job_id_2)
             .await

@@ -74,7 +74,7 @@ async fn invocation_timeout_must_not_commit_later() {
                 scheme: "http".into(),
                 host: "127.0.0.1".into(),
                 port: Some(port),
-                methods: vec![],
+                methods: vec!["GET".into()],
                 path_prefix: Some("/".into()),
             }],
             content_write: vec![],

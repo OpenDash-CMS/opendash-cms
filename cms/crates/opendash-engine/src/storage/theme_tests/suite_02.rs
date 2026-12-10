@@ -231,24 +231,24 @@ async fn starter_v1_cleanly_replaces_pre_v1_starter_without_conflict_or_fk_error
     );
     let (pre_digest, _) = compute_canonical_file_map_digest(&pre_v1_files);
     let pre_pkg = crate::theme::validate_theme_files(pre_v1_files.clone()).unwrap();
-    let pre_rev = match stage_and_commit_revision(
+    let pre_draft =
+        crate::storage::package_installations::theme_draft(&pre_pkg, STARTER_THEME_ID, "builtin")
+            .unwrap();
+    let pre_pkg_installed = crate::storage::package_installations::publish(
         &db,
         &themes_root,
-        "seed-pre-v1",
-        STARTER_THEME_ID,
-        "OpenDash Starter Pre-V1",
-        STARTER_THEME_VERSION,
-        &pre_pkg.manifest_json,
-        r#"{"source":"builtin_starter"}"#,
+        &pre_draft,
         &pre_v1_files,
+        None,
     )
     .await
-    .unwrap()
-    {
-        RevisionInstallOutcome::Installed(rec) | RevisionInstallOutcome::AlreadyExists(rec) => rec,
-    };
+    .unwrap();
+    let pre_rev_id = format!(
+        "current:{}:{}",
+        STARTER_THEME_ID, pre_pkg_installed.install_generation
+    );
     let RevisionActivationOutcome::Activated(_) =
-        activate_revision(&db, &themes_root, &pre_rev.revision_id, Some(1))
+        activate_revision(&db, &themes_root, &pre_rev_id, Some(1))
             .await
             .unwrap()
     else {
@@ -258,7 +258,8 @@ async fn starter_v1_cleanly_replaces_pre_v1_starter_without_conflict_or_fk_error
     let installed = ensure_default_starter_theme(&db, &themes_root)
         .await
         .expect("replacing pre-V1 active starter must not return 409 Conflict or FK error");
-    assert_eq!(installed.version, STARTER_THEME_VERSION);
+    let expected_version = format!("{STARTER_THEME_VERSION}@folder:{STARTER_THEME_ID}");
+    assert_eq!(installed.version, expected_version);
     assert_ne!(installed.revision_digest, pre_digest);
     let after_selection = get_active_selection(&db).await.unwrap();
     assert_eq!(
@@ -271,7 +272,7 @@ async fn starter_v1_cleanly_replaces_pre_v1_starter_without_conflict_or_fk_error
         .into_iter()
         .map(|r| r.version)
         .collect();
-    assert_eq!(versions, vec![STARTER_THEME_VERSION]);
+    assert_eq!(versions, vec![expected_version.clone()]);
     db.close().await;
 
     // Part B: pre-V1 inactive starter "1.1.1" when another custom theme is active -> preserves custom active selection
@@ -287,16 +288,18 @@ async fn starter_v1_cleanly_replaces_pre_v1_starter_without_conflict_or_fk_error
         serde_json::to_vec_pretty(&manifest_val).unwrap(),
     );
     let pre_111_pkg = crate::theme::validate_theme_files(pre_v1_files.clone()).unwrap();
-    stage_and_commit_revision(
+    let pre_111_draft = crate::storage::package_installations::theme_draft(
+        &pre_111_pkg,
+        STARTER_THEME_ID,
+        "builtin",
+    )
+    .unwrap();
+    crate::storage::package_installations::publish(
         &db_c,
         &themes_root_c,
-        "seed-pre-111",
-        STARTER_THEME_ID,
-        "OpenDash Starter Pre-V1",
-        "1.1.1",
-        &pre_111_pkg.manifest_json,
-        r#"{"source":"builtin_starter"}"#,
+        &pre_111_draft,
         &pre_v1_files,
+        None,
     )
     .await
     .unwrap();
@@ -331,7 +334,7 @@ async fn starter_v1_cleanly_replaces_pre_v1_starter_without_conflict_or_fk_error
     let installed_c = ensure_default_starter_theme(&db_c, &themes_root_c)
         .await
         .unwrap();
-    assert_eq!(installed_c.version, STARTER_THEME_VERSION);
+    assert_eq!(installed_c.version, expected_version);
     let sel_c = get_active_selection(&db_c).await.unwrap();
     assert_eq!(
         sel_c.revision_id.as_deref(),
@@ -343,7 +346,7 @@ async fn starter_v1_cleanly_replaces_pre_v1_starter_without_conflict_or_fk_error
         .into_iter()
         .map(|r| r.version)
         .collect();
-    assert_eq!(versions_c, vec![STARTER_THEME_VERSION]);
+    assert_eq!(versions_c, vec![expected_version]);
     db_c.close().await;
 }
 
