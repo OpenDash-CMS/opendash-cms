@@ -1240,18 +1240,18 @@ async fn negative_corpus_preserves_source_and_never_publishes_target() {
         created_at: "1731600000".into(),
         files: vec![
             BackupFileRecord {
-                entry_name: "00000001.bin".into(),
-                kind: BackupFileKind::Db,
-                logical_key: "db/main.sqlite".into(),
-                size: dummy_db.len() as u64,
-                sha256: sha256_hex(dummy_db),
-            },
-            BackupFileRecord {
                 entry_name: "00000002.bin".into(),
                 kind: BackupFileKind::PortableConfig,
                 logical_key: "config/site.json".into(),
                 size: cfg_bytes.len() as u64,
                 sha256: sha256_hex(&cfg_bytes),
+            },
+            BackupFileRecord {
+                entry_name: "00000001.bin".into(),
+                kind: BackupFileKind::Db,
+                logical_key: "db/main.sqlite".into(),
+                size: dummy_db.len() as u64,
+                sha256: sha256_hex(dummy_db),
             },
         ],
         restore_policy_version: 2,
