@@ -326,6 +326,7 @@ pub fn render_block_template_compiled(
         &local_icons,
         budget.html_bytes_used,
         &overflowed,
+        true,
     );
     install_image_function(
         &mut env,

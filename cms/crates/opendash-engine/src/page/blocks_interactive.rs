@@ -3,7 +3,7 @@ use std::collections::BTreeMap;
 use opendash_core::{
     builder::BlockNode,
     field_schema::{FieldSpec, FieldType},
-    icons::lookup_core_icon_paths,
+    icons::{lookup_core_icon_paths, valid_custom_icon_name},
     registry::{DeclarationState, ProviderStatus},
 };
 use serde_json::{Value, json};
@@ -11,6 +11,7 @@ use serde_json::{Value, json};
 use super::{
     blocks_chrome::bool_prop,
     blocks_layout::{NativeParentInfo, responsive_str_cascade, spacing_classes_or_attr, str_prop},
+    html_helpers::render_icon_nonce_or_placeholder,
     render::escape_html,
 };
 use crate::{
@@ -52,7 +53,9 @@ pub(super) fn build_children_meta(active: &[(&BlockNode, &RegisteredBlockDef)]) 
                 .get("icon")
                 .and_then(Value::as_str)
                 .map(str::trim)
-                .filter(|name| lookup_core_icon_paths(name).is_some())
+                .filter(|name| {
+                    lookup_core_icon_paths(name).is_some() || valid_custom_icon_name(name)
+                })
                 .map(|name| json!({ "name": name }))
                 .unwrap_or(Value::Null);
             json!({
@@ -260,9 +263,9 @@ pub(super) fn render_tabs(
             .get("icon")
             .and_then(Value::as_str)
             .map(str::trim)
-            .filter(|n| !n.is_empty() && lookup_core_icon_paths(n).is_some())
+            .filter(|n| !n.is_empty())
         {
-            register_core_icon_in_budget(budget, icon_name, Some("w-4 h-4 shrink-0"))
+            render_icon_nonce_or_placeholder(budget, icon_name, Some("w-4 h-4 shrink-0"), is_preview)
                 .map_err(ApiError::bad_request)?
                 .unwrap_or_default()
         } else {

@@ -41266,3 +41266,18 @@ msgstr "Không thể dùng field_css_vars bên trong trường repeater."
 
 msgid "field_css_vars target field type does not support css_var."
 msgstr "Loại trường đích của field_css_vars không hỗ trợ css_var."
+
+msgid "Standalone vector or theme SVG icon with badge surface, color, accessible label, and optional link."
+msgstr "Biểu tượng vector chuẩn hoặc SVG tùy biến của theme kèm nền badge, màu sắc, nhãn trợ năng và liên kết."
+
+msgid "Soft"
+msgstr "Nhẹ"
+
+msgid "Icon Color"
+msgstr "Màu biểu tượng"
+
+msgid "Accessible Label"
+msgstr "Nhãn trợ năng (Aria)"
+
+msgid "Search core & theme icons…"
+msgstr "Tìm icon hệ thống & theme…"

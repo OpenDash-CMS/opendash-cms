@@ -9,7 +9,9 @@ use serde_json::Value;
 use super::{
     blocks_layout::NativeParentInfo,
     blocks_leaf_actions::{render_badge, render_button},
-    blocks_leaf_content::{LeafOptionEnv, render_divider, render_heading, render_text},
+    blocks_leaf_content::{
+        LeafOptionEnv, render_divider, render_heading, render_icon, render_text,
+    },
     render::escape_html,
     root_wrapper::{RootAttrs, apply_single_root_wrapper},
 };
@@ -264,8 +266,9 @@ pub(super) fn render_native_leaf(
             native_parent,
         ))),
         "core/video" => Ok(Some(render_video(node, hydration_media, is_preview))),
-        "core/button" => Ok(Some(render_button(node, leaf_opts, budget)?)),
-        "core/badge" => Ok(Some(render_badge(node, budget)?)),
+        "core/button" => Ok(Some(render_button(node, leaf_opts, is_preview, budget)?)),
+        "core/badge" => Ok(Some(render_badge(node, is_preview, budget)?)),
+        "core/icon" => Ok(Some(render_icon(node, fields, is_preview, budget)?)),
         "core/divider" => Ok(Some(render_divider(node, fields))),
         "core/spacer" => Ok(Some(
             "<div class=\"od-spacer w-full\" aria-hidden=\"true\" style=\"height:var(--od-spacer-h,32px);\"></div>"

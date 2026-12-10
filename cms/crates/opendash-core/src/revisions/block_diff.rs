@@ -61,6 +61,13 @@ fn default_label_for_node(node: &BlockNode) -> String {
         "core/image" => "Image".to_owned(),
         "core/video" => "Video".to_owned(),
         "core/button" => "Button".to_owned(),
+        "core/icon" => node
+            .props
+            .get("icon")
+            .and_then(Value::as_str)
+            .map(str::trim)
+            .filter(|s| !s.is_empty())
+            .map_or_else(|| "Icon".to_owned(), |s| format!("Icon ({s})")),
         "core/list" => {
             if node.props.get("query_mode").and_then(Value::as_str) == Some("manual") {
                 "List (manual)".to_owned()

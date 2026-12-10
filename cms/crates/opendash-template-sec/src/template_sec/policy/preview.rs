@@ -261,6 +261,7 @@ pub fn render_preview_template_fragment_with_loader_config_and_queries(
         &local_icons,
         budget.html_bytes_used,
         &overflowed,
+        false,
     );
     install_image_function(
         &mut env,

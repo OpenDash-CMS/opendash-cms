@@ -1,11 +1,15 @@
 use std::collections::BTreeMap;
 
-use opendash_core::{builder::BlockNode, field_schema::FieldSpec};
+use opendash_core::{
+    builder::BlockNode,
+    field_schema::{FieldSpec, valid_color_value},
+};
 use serde_json::Value;
 
 use super::{
     blocks_layout::{responsive_str_cascade, spacing_classes_or_attr},
     blocks_leaf::{link_props, link_rel, str_prop},
+    html_helpers::render_icon_nonce_or_placeholder,
     render::escape_html,
 };
 use crate::{error::ApiError, error::ApiResult, template_sec::RenderBudget};
@@ -297,4 +301,123 @@ pub(super) fn render_divider(node: &BlockNode, fields: &[FieldSpec]) -> String {
         "<div role=\"separator\" class=\"{}\"{mar_attr}><hr class=\"od-divider-line border-0\" style=\"width:var(--od-divider-w,100%);border-top-width:var(--od-divider-t,1px);border-top-style:var(--od-divider-style,solid);border-top-color:var(--od-divider-c,var(--od-token-color-border,#e2e8f0));\"></div>",
         cls.join(" "),
     )
+}
+
+pub(super) fn render_icon(
+    node: &BlockNode,
+    fields: &[FieldSpec],
+    is_preview: bool,
+    budget: &mut RenderBudget,
+) -> ApiResult<String> {
+    let icon_name = match node.props.get("icon") {
+        Some(v) => v.as_str().unwrap_or("").trim(),
+        None => "star",
+    };
+    if icon_name.is_empty() {
+        return Ok(if is_preview {
+            "<span class=\"inline-flex items-center rounded border border-dashed border-od-border px-2 py-0.5 text-xs text-od-muted\">[empty icon]</span>".to_owned()
+        } else {
+            String::new()
+        });
+    }
+    let size_cls = match str_prop(&node.props, "size", "md") {
+        "xs" => "w-4 h-4",
+        "sm" => "w-5 h-5",
+        "lg" => "w-8 h-8",
+        "xl" => "w-10 h-10",
+        _ => "w-6 h-6",
+    };
+    let Some(icon_markup) =
+        render_icon_nonce_or_placeholder(budget, icon_name, Some(size_cls), is_preview)
+            .map_err(ApiError::bad_request)?
+    else {
+        return Ok(String::new());
+    };
+
+    let style_variant = str_prop(&node.props, "style", "plain");
+    let box_cls = match style_variant {
+        "soft" => "od-icon-box inline-flex items-center justify-center rounded-lg p-2.5 bg-od-primary/10 text-od-primary",
+        "solid" => "od-icon-box inline-flex items-center justify-center rounded-lg p-2.5 bg-od-primary text-od-primary-text",
+        "bordered" => "od-icon-box inline-flex items-center justify-center rounded-lg p-2.5 border border-od-border text-od-primary",
+        _ => "od-icon-box inline-flex items-center justify-center text-od-primary",
+    };
+    let mut style_parts = String::new();
+    if node
+        .props
+        .get("color")
+        .and_then(Value::as_str)
+        .map(str::trim)
+        .is_some_and(|c| !c.is_empty() && valid_color_value(c))
+    {
+        style_parts.push_str("color:var(--od-icon-color);");
+    }
+    if style_variant != "plain"
+        && node
+            .props
+            .get("bg_color")
+            .and_then(Value::as_str)
+            .map(str::trim)
+            .is_some_and(|c| !c.is_empty() && valid_color_value(c))
+    {
+        style_parts.push_str("background-color:var(--od-icon-bg);");
+    }
+    let style_attr = if style_parts.is_empty() {
+        String::new()
+    } else {
+        format!(" style=\"{style_parts}\"")
+    };
+
+    let label = node
+        .props
+        .get("label")
+        .and_then(Value::as_str)
+        .map(str::trim)
+        .filter(|s| !s.is_empty());
+    let inner_html = if let Some((url, link_lbl, new_tab, nofollow)) = link_props(&node.props, "link") {
+        let target_attr = if new_tab { " target=\"_blank\"" } else { "" };
+        let rel_attr = link_rel(new_tab, nofollow);
+        let aria = if !link_lbl.trim().is_empty() {
+            Some(link_lbl.trim())
+        } else {
+            label
+        };
+        let aria_attr = aria
+            .map(|l| format!(" aria-label=\"{}\"", escape_html(l)))
+            .unwrap_or_default();
+        format!(
+            "<a href=\"{}\"{target_attr} rel=\"{rel_attr}\" class=\"{box_cls} transition hover:opacity-85\"{style_attr}{aria_attr}>{icon_markup}</a>",
+            escape_html(url),
+        )
+    } else {
+        let role_attr = label
+            .map(|l| format!(" role=\"img\" aria-label=\"{}\"", escape_html(l)))
+            .unwrap_or_default();
+        format!("<span class=\"{box_cls}\"{style_attr}{role_attr}>{icon_markup}</span>")
+    };
+
+    let (al_resp, d, t, m) = responsive_str_cascade(&node.props, "align", "left");
+    let map_justify = |s: &str| match s {
+        "center" => "justify-center",
+        "right" => "justify-end",
+        _ => "justify-start",
+    };
+    let (mc, tc, dc) = (map_justify(m), map_justify(t), map_justify(d));
+    let mut wrap_cls = vec!["od-block-icon".to_owned(), "flex".to_owned(), "w-full".to_owned(), mc.to_owned()];
+    if al_resp && tc != mc {
+        wrap_cls.push(format!("md:{tc}"));
+    }
+    if al_resp && dc != tc {
+        wrap_cls.push(format!("lg:{dc}"));
+    }
+    let (mar_tw, mar_fb) = spacing_classes_or_attr(fields, &node.props, "margin");
+    wrap_cls.extend(mar_tw);
+    let mar_attr = if mar_fb {
+        " data-od-spacing=\"margin\""
+    } else {
+        ""
+    };
+    Ok(format!(
+        "<div class=\"{}\"{mar_attr}>{inner_html}</div>",
+        wrap_cls.join(" "),
+    ))
 }

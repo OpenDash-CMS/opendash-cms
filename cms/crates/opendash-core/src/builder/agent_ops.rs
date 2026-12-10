@@ -131,6 +131,9 @@ fn extract_node_summary(block_id: &str, props: &BTreeMap<String, Value>) -> Opti
         "core/countdown" => str_prop(props, "label")
             .or_else(|| str_prop(props, "target_datetime"))
             .and_then(clamp_outline_text),
+        "core/icon" => str_prop(props, "label")
+            .or_else(|| str_prop(props, "icon"))
+            .and_then(clamp_outline_text),
         _ => {
             for key in [
                 "heading", "title", "text", "label", "subtitle", "content", "quote", "eyebrow",

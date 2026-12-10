@@ -400,6 +400,7 @@ pub(crate) fn render_preview_loader_fragment(
         &local_icons,
         budget.html_bytes_used,
         &overflowed,
+        false,
     );
     install_image_function(
         &mut env,

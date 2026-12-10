@@ -273,10 +273,17 @@ pub fn hydrate_field_value_with_richtext(
         FieldType::Link => Ok(hydrate_link_value(spec, raw_val)),
         FieldType::Icon => {
             let name = raw_val
-                .and_then(Value::as_str)
+                .and_then(|v| {
+                    v.as_str()
+                        .or_else(|| v.get("name").and_then(Value::as_str))
+                })
                 .or_else(|| spec.default.as_ref().and_then(Value::as_str))
                 .map(str::trim)
-                .filter(|n| !n.is_empty() && lookup_core_icon_paths(n).is_some());
+                .filter(|n| {
+                    !n.is_empty()
+                        && (lookup_core_icon_paths(n).is_some()
+                            || opendash_core::icons::valid_custom_icon_name(n))
+                });
             Ok(match name {
                 Some(n) => json!({ "name": n }),
                 None => Value::Null,

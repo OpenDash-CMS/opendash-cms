@@ -1,5 +1,6 @@
 import { metadataLabel } from '../../i18n/metadata.ts';
-import React, { useId, useMemo, useState } from 'react';
+import React, { useEffect, useId, useMemo, useState } from 'react';
+import { type BuilderIconItem, getBuilderIcons } from '../../api/builder.ts';
 import { ColorSwatchControl } from '../../builder/StudioFieldControls.tsx';
 import { AdminButton } from '../../components/AdminPrimitives.tsx';
 import { useI18n } from '../../i18n/index.tsx';
@@ -86,14 +87,39 @@ export const IconPickerControl: React.FC<{
   const variant = useFieldVariant();
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
+  const [themeIcons, setThemeIcons] = useState<BuilderIconItem[]>([]);
+  const [loadedThemeIcons, setLoadedThemeIcons] = useState(false);
   const current = typeof value === 'string' ? value : '';
   const currentPaths = current ? CORE_ICON_MAP.get(current) : undefined;
 
+  useEffect(() => {
+    if (loadedThemeIcons || (!open && (!current || Boolean(currentPaths)))) return;
+    const controller = new AbortController();
+    void getBuilderIcons(controller.signal)
+      .then(res => {
+        const custom = (res.icons ?? []).filter(item => item.source === 'theme');
+        setThemeIcons(custom);
+        setLoadedThemeIcons(true);
+      })
+      .catch(() => {});
+    return () => controller.abort();
+  }, [open, current, currentPaths, loadedThemeIcons]);
+
+  const themeIconMap = useMemo(
+    () => new Map(themeIcons.map(icon => [icon.name, icon.svg])),
+    [themeIcons],
+  );
+  const currentThemeSvg = current && !currentPaths ? themeIconMap.get(current) : undefined;
+
   const filtered = useMemo(() => {
+    const allItems: Array<{ name: string; paths?: string; svg?: string }> = [
+      ...CORE_ICONS.map(icon => ({ name: icon.name, paths: icon.paths })),
+      ...themeIcons.map(icon => ({ name: icon.name, svg: icon.svg })),
+    ];
     const q = query.trim().toLowerCase();
-    if (!q) return CORE_ICONS;
-    return CORE_ICONS.filter(icon => icon.name.includes(q));
-  }, [query]);
+    if (!q) return allItems;
+    return allItems.filter(icon => icon.name.toLowerCase().includes(q));
+  }, [query, themeIcons]);
 
   return (
     <div className={FIELD_CONTROL_GRID_CLASS} data-testid={`field-icon-${field.key}`}>
@@ -112,6 +138,12 @@ export const IconPickerControl: React.FC<{
                 className="h-4 w-4"
                 aria-hidden="true"
                 dangerouslySetInnerHTML={{ __html: currentPaths }}
+              />
+            ) : currentThemeSvg ? (
+              <span
+                className="inline-flex h-4 w-4 items-center justify-center [&>svg]:h-4 [&>svg]:w-4"
+                aria-hidden="true"
+                dangerouslySetInnerHTML={{ __html: currentThemeSvg }}
               />
             ) : (
               <span className="text-[10px] text-zinc-400">—</span>
@@ -146,7 +178,7 @@ export const IconPickerControl: React.FC<{
               type="search"
               value={query}
               disabled={disabled}
-              placeholder={__("Search 48 core icons…")}
+              placeholder={__("Search core & theme icons…")}
               onChange={e => setQuery(e.target.value)}
               className={fieldInputClass(variant)}
             />
@@ -175,17 +207,25 @@ export const IconPickerControl: React.FC<{
                           : 'border-zinc-200 bg-white text-zinc-700 hover:border-zinc-300 hover:bg-zinc-100')
                       }
                     >
-                      <svg
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth={2}
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        className="h-4 w-4"
-                        aria-hidden="true"
-                        dangerouslySetInnerHTML={{ __html: icon.paths }}
-                      />
+                      {icon.paths ? (
+                        <svg
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          strokeWidth={2}
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          className="h-4 w-4"
+                          aria-hidden="true"
+                          dangerouslySetInnerHTML={{ __html: icon.paths }}
+                        />
+                      ) : (
+                        <span
+                          className="inline-flex h-4 w-4 items-center justify-center [&>svg]:h-4 [&>svg]:w-4"
+                          aria-hidden="true"
+                          dangerouslySetInnerHTML={{ __html: icon.svg ?? '' }}
+                        />
+                      )}
                     </button>
                   );
                 })}
