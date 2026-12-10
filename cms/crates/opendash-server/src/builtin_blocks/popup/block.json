@@ -201,52 +201,34 @@
       "default": "blur"
     },
     {
-      "type": "color",
-      "key": "bg_color",
-      "label": "Dialog Background Color",
-      "default": "",
-      "css_var": "--od-popup-bg"
-    },
-    {
-      "type": "select",
-      "key": "radius",
-      "label": "Border Radius",
-      "options": [
-        {
-          "value": "none",
-          "label": "None"
-        },
-        {
-          "value": "md",
-          "label": "Medium"
-        },
-        {
-          "value": "lg",
-          "label": "Large"
-        },
-        {
-          "value": "xl",
-          "label": "Extra Large"
-        },
-        {
-          "value": "2xl",
-          "label": "Extra Large"
-        }
+      "use_field_set": "core/box_surface",
+      "flatten": true,
+      "omit": [
+        "surface",
+        "tone",
+        "hover_effect"
       ],
-      "default": "xl"
+      "defaults": {
+        "bg_color": "",
+        "radius": "xl"
+      },
+      "field_css_vars": {
+        "bg_color": "--od-popup-bg"
+      }
     },
     {
-      "type": "spacing",
-      "key": "padding",
-      "label": "Padding",
-      "property": "padding",
-      "unit": "px",
-      "responsive": true,
-      "default": {
-        "top": 24,
-        "right": 24,
-        "bottom": 24,
-        "left": 24
+      "use_field_set": "core/box_spacing",
+      "flatten": true,
+      "omit": [
+        "margin"
+      ],
+      "defaults": {
+        "padding": {
+          "top": 24,
+          "right": 24,
+          "bottom": 24,
+          "left": 24
+        }
       }
     }
   ]

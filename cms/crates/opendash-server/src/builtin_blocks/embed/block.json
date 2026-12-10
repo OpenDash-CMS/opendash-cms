@@ -6,7 +6,10 @@
   "icon": "globe",
   "render": "native",
   "supports_children": false,
-  "allowed_contexts": ["*", "!loop_item"],
+  "allowed_contexts": [
+    "*",
+    "!loop_item"
+  ],
   "fields": [
     {
       "type": "url",
@@ -15,17 +18,38 @@
       "instructions": "Enter a public HTTPS URL (YouTube, Vimeo, Maps, Docs). Strict Public CSP mode requires adding the host origin to csp_extra_frame_origins in site.json.",
       "default": ""
     },
-    { "type": "text", "key": "title", "label": "Accessible Title", "max_chars": 140, "default": "Embedded media" },
+    {
+      "type": "text",
+      "key": "title",
+      "label": "Accessible Title",
+      "max_chars": 140,
+      "default": "Embedded media"
+    },
     {
       "type": "select",
       "key": "aspect_ratio",
       "label": "Aspect Ratio",
       "options": [
-        { "value": "16_9", "label": "16:9 Widescreen" },
-        { "value": "4_3", "label": "4:3 Classic" },
-        { "value": "1_1", "label": "1:1 Square" },
-        { "value": "21_9", "label": "21:9 Cinema" },
-        { "value": "fixed", "label": "Fixed Height (px)" }
+        {
+          "value": "16_9",
+          "label": "16:9 Widescreen"
+        },
+        {
+          "value": "4_3",
+          "label": "4:3 Classic"
+        },
+        {
+          "value": "1_1",
+          "label": "1:1 Square"
+        },
+        {
+          "value": "21_9",
+          "label": "21:9 Cinema"
+        },
+        {
+          "value": "fixed",
+          "label": "Fixed Height (px)"
+        }
       ],
       "default": "16_9"
     },
@@ -38,23 +62,63 @@
       "step": 20,
       "default": 420,
       "unit": "px",
-      "conditions": [[{ "field": "aspect_ratio", "op": "eq", "value": "fixed" }]]
+      "conditions": [
+        [
+          {
+            "field": "aspect_ratio",
+            "op": "eq",
+            "value": "fixed"
+          }
+        ]
+      ]
     },
-    { "type": "media", "key": "poster", "label": "Privacy Poster Image (Click-to-Load)", "media_kind": "image" },
-    { "type": "text", "key": "caption", "label": "Caption", "max_chars": 200, "default": "" },
+    {
+      "type": "media",
+      "key": "poster",
+      "label": "Privacy Poster Image (Click-to-Load)",
+      "media_kind": "image"
+    },
+    {
+      "type": "text",
+      "key": "caption",
+      "label": "Caption",
+      "max_chars": 200,
+      "default": ""
+    },
     {
       "type": "select",
       "key": "radius",
       "label": "Border Radius",
       "options": [
-        { "value": "none", "label": "None" },
-        { "value": "md", "label": "Medium" },
-        { "value": "lg", "label": "Large" },
-        { "value": "xl", "label": "Extra Large" },
-        { "value": "2xl", "label": "2XL" }
+        {
+          "value": "none",
+          "label": "None"
+        },
+        {
+          "value": "md",
+          "label": "Medium"
+        },
+        {
+          "value": "lg",
+          "label": "Large"
+        },
+        {
+          "value": "xl",
+          "label": "Extra Large"
+        },
+        {
+          "value": "2xl",
+          "label": "2XL"
+        }
       ],
       "default": "xl"
     },
-    { "type": "spacing", "key": "margin", "label": "Margin", "property": "margin", "min": -64, "max": 128, "unit": "px", "responsive": true }
+    {
+      "use_field_set": "core/box_spacing",
+      "flatten": true,
+      "omit": [
+        "padding"
+      ]
+    }
   ]
 }

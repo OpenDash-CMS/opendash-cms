@@ -3,8 +3,8 @@ use std::collections::{BTreeMap, BTreeSet};
 use crate::{
     field_schema::{
         ConditionGroups, ConditionRule, FieldSpec, FieldType, MAX_CONDITION_GROUPS,
-        MAX_CONDITION_RULES_PER_GROUP, MAX_GROUP_DEPTH, effective_value_for_spec,
-        eval_rule_against_value,
+        MAX_CONDITION_RULES_PER_GROUP, MAX_GROUP_DEPTH, MediaFieldKind, effective_value_for_spec,
+        eval_rule_against_value, valid_css_var_name,
     },
     id::{valid_kebab_segment_with_limit, valid_snake_key},
 };
@@ -169,6 +169,19 @@ fn prune_omitted_field_conditions(
     Ok(Some(surviving_groups))
 }
 
+pub(super) fn field_supports_css_var(spec: &FieldSpec) -> bool {
+    match spec.field_type {
+        FieldType::Number
+        | FieldType::Range
+        | FieldType::RadioButtons
+        | FieldType::Color
+        | FieldType::Spacing => true,
+        FieldType::Select => !spec.multiple && spec.options_source.is_none(),
+        FieldType::Media => spec.effective_media_kind() == MediaFieldKind::Image,
+        _ => false,
+    }
+}
+
 pub(super) fn check_scoped_compat_rec(
     fields: &[FieldSpec],
     extra_depth: usize,
@@ -260,6 +273,16 @@ pub(super) fn collect_retained_fields(
             return Err(
                 "field_conditions key must name a retained data field in the target field set.",
             );
+        }
+    }
+    for (k, raw_var) in &d.field_css_vars {
+        if !data_keys.contains(k.as_str()) || !is_retained(k.as_str()) {
+            return Err(
+                "field_css_vars key must name a retained data field in the target field set.",
+            );
+        }
+        if !raw_var.is_empty() && !valid_css_var_name(raw_var) {
+            return Err("field_css_vars value must be a valid --od-* CSS variable name.");
         }
     }
 

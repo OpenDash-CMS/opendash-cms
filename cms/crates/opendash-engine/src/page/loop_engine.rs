@@ -253,6 +253,8 @@ pub(super) fn render_loop_item_iterations(
         " data-od-spacing=\"padding\""
     };
 
+    let normalized_children =
+        super::blocks_layout_surface::normalize_nodes_for_render(state, &loop_item.children);
     let mut out = String::new();
     let loop_count = entries.len();
     let item_scope = loop_node_scope(scope, Some(&loop_item.id), &loop_item.id);
@@ -271,7 +273,7 @@ pub(super) fn render_loop_item_iterations(
         let is_clone = idx > 0;
         let entry_json = super::theme_block_context::loop_entry_value(entry);
         let mut children_html = String::new();
-        for child in &loop_item.children {
+        for child in &normalized_children {
             children_html.push_str(&render_loop_subtree_node(
                 child,
                 &loop_item.id,

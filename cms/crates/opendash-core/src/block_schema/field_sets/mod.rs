@@ -48,6 +48,8 @@ pub struct BlockFieldSetDirective {
     pub conditions: Option<ConditionGroups>,
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub field_conditions: BTreeMap<String, ConditionGroups>,
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub field_css_vars: BTreeMap<String, String>,
 }
 
 #[derive(Debug, Clone, PartialEq)]

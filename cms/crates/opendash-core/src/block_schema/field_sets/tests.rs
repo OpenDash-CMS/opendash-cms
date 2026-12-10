@@ -249,3 +249,138 @@ fn legacy_normalizer_maps_all_wave1_props_idempotently() {
     assert!(!rev_props.contains_key("product_id"));
     assert!(!rev_props.contains_key("title"));
 }
+
+#[test]
+fn enforces_field_css_vars_and_updated_layout_set_bounds() {
+    let reg = super::core_field_set_registry();
+    let spacing = reg.get("core/box_spacing").expect("box_spacing");
+    assert_eq!(spacing.fields[0].max, Some(256.0));
+    assert_eq!(spacing.fields[1].min, Some(-128.0));
+    assert_eq!(spacing.fields[1].max, Some(256.0));
+
+    let bg = reg.get("core/background_media").expect("background_media");
+    let fx = bg.fields.iter().find(|f| f.key == "bg_focal_x").unwrap();
+    assert_eq!(fx.step, Some(1.0));
+    assert_eq!(fx.unit, Some(crate::field_schema::CssUnit::Percent));
+
+    let override_block = r#"{
+        "schema_version": 1, "id": "acme/tile", "title": "Tile", "category": "layout", "render": "native",
+        "fields": [{
+            "use_field_set": "core/box_surface",
+            "flatten": true,
+            "field_css_vars": { "bg_color": "--od-tile-bg" }
+        }]
+    }"#;
+    let parsed =
+        super::super::parse_block_schema_with_field_sets(override_block, "acme", None).unwrap();
+    let bg_spec = parsed
+        .schema
+        .fields
+        .iter()
+        .find(|f| f.key == "bg_color")
+        .unwrap();
+    assert_eq!(bg_spec.css_var.as_deref(), Some("--od-tile-bg"));
+
+    let clear_theme: crate::theme::ThemeManifest = serde_json::from_value(json!({
+        "manifest_version": 1,
+        "theme_id": "acme",
+        "name": "Acme",
+        "version": "1.0.0",
+        "block_field_sets": {
+            "scoped_surface": {
+                "title": "Surface",
+                "fields": [{
+                    "use_field_set": "core/box_surface",
+                    "flatten": true,
+                    "field_css_vars": { "bg_color": "" }
+                }]
+            }
+        }
+    }))
+    .unwrap();
+    let sets =
+        resolve_theme_field_sets(&clear_theme.theme_id, &clear_theme.block_field_sets).unwrap();
+    let cleared = serde_json::json!({
+        "schema_version": 1, "id": "acme/box", "title": "Box", "category": "layout", "render": "native",
+        "fields": [{ "use_field_set": "acme/scoped_surface", "key": "surface_group" }]
+    });
+    assert!(
+        super::super::parse_block_schema_with_field_sets(&cleared.to_string(), "acme", Some(&sets))
+            .is_ok()
+    );
+
+    for bad in [
+        r#"{"schema_version":1,"id":"acme/b1","title":"B1","category":"layout","render":"native","fields":[{"use_field_set":"core/box_surface","key":"s","field_css_vars":{"bg_color":"--od-b"}}]}"#,
+        r#"{"schema_version":1,"id":"acme/b2","title":"B2","category":"layout","render":"native","fields":[{"use_field_set":"core/box_surface","flatten":true,"field_css_vars":{"bg_color":"--theme-tile-bg"}}]}"#,
+        r#"{"schema_version":1,"id":"acme/b3","title":"B3","category":"layout","render":"native","fields":[{"use_field_set":"core/section_header","flatten":true,"field_css_vars":{"heading":"--od-hdr"}}]}"#,
+        r#"{"schema_version":1,"id":"acme/b4","title":"B4","category":"layout","render":"native","fields":[{"type":"repeater","key":"items","label":"Items","fields":[{"use_field_set":"core/box_surface","flatten":true,"field_css_vars":{"bg_color":"--od-it"}}]}]}"#,
+    ] {
+        assert!(
+            super::super::parse_block_schema_with_field_sets(bad, "acme", None).is_err(),
+            "expected err: {bad}"
+        );
+    }
+}
+
+#[test]
+fn wave2_legacy_normalizer_handles_responsive_slider_gallery_card_and_media_landscape() {
+    let mut slider = serde_json::from_value(json!({
+        "slides_per_view": { "desktop": "5", "mobile": "2" },
+        "gap": "16",
+        "autoplay_seconds": "5"
+    }))
+    .unwrap();
+    normalize_legacy_block_props("core/slider", &mut slider);
+    assert_eq!(
+        slider.get("slides_per_view"),
+        Some(&json!({ "desktop": 5, "mobile": 2 }))
+    );
+    assert_eq!(slider.get("gap"), Some(&json!(16)));
+    assert_eq!(slider.get("autoplay_seconds"), Some(&json!(5)));
+
+    let mut gallery = serde_json::from_value(json!({
+        "columns": { "desktop": "4", "tablet": "2" },
+        "gap": "24",
+        "aspect_ratio": "landscape"
+    }))
+    .unwrap();
+    normalize_legacy_block_props("core/gallery", &mut gallery);
+    assert_eq!(
+        gallery.get("columns"),
+        Some(&json!({ "desktop": 4, "tablet": 2 }))
+    );
+    assert_eq!(gallery.get("gap"), Some(&json!(24)));
+    assert_eq!(gallery.get("aspect_ratio"), Some(&json!("16_9")));
+
+    let mut prod = serde_json::from_value(json!({ "aspect_ratio": "landscape" })).unwrap();
+    normalize_legacy_block_props("core/product-list", &mut prod);
+    assert_eq!(prod.get("aspect_ratio"), Some(&json!("4_3")));
+
+    let mut card = serde_json::from_value(json!({
+        "surface_style": "flat",
+        "tone": "outline",
+        "media_ratio": "landscape",
+        "icon": { "name": "sparkles" }
+    }))
+    .unwrap();
+    normalize_legacy_block_props("core/card", &mut card);
+    assert_eq!(card.get("tone"), Some(&json!("default")));
+    assert_eq!(card.get("surface"), Some(&json!("bordered")));
+    assert_eq!(card.get("bg_color"), Some(&json!("transparent")));
+    assert_eq!(card.get("aspect_ratio"), Some(&json!("16_9")));
+    assert_eq!(card.get("icon"), Some(&json!("sparkles")));
+    assert!(!card.contains_key("surface_style"));
+    assert!(!card.contains_key("media_ratio"));
+    let card_once = card.clone();
+    normalize_legacy_block_props("core/card", &mut card);
+    assert_eq!(card, card_once);
+
+    let mut ghost_card = serde_json::from_value(json!({
+        "surface_style": "elevated",
+        "tone": "ghost"
+    }))
+    .unwrap();
+    normalize_legacy_block_props("core/card", &mut ghost_card);
+    assert_eq!(ghost_card.get("surface"), Some(&json!("none")));
+    assert_eq!(ghost_card.get("tone"), Some(&json!("default")));
+}

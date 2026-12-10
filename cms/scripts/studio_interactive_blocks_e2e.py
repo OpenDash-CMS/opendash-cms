@@ -88,6 +88,17 @@ def run_suite(binary: pathlib.Path, checks: list[str]) -> dict:
                     admin_pw = "A3-Interactive-Pass-12345!"
                     api_json(ctx, "POST", base, "/auth/setup", {"username": "a3_admin", "password": admin_pw}, expected=201)
                     csrf = admin_login(ctx, base, "a3_admin", admin_pw, cms_locale="en")
+                    gen_cur = api_json(ctx, "GET", base, "/api/admin/settings/general")
+                    api_json(
+                        ctx, "PUT", base, "/api/admin/settings/general",
+                        {
+                            "site_title": gen_cur["site_title"],
+                            "tagline": gen_cur["tagline"],
+                            "timezone": gen_cur["timezone"],
+                            "public_csp_mode": "strict",
+                        },
+                        csrf, {"If-Match": f'"v{gen_cur["version"]}"'},
+                    )
 
                     img1 = upload_png(ctx, base, csrf, "s1.png", 17)
                     img2 = upload_png(ctx, base, csrf, "s2.png", 93)
@@ -122,25 +133,33 @@ def run_suite(binary: pathlib.Path, checks: list[str]) -> dict:
                     checks.append("starter_5_marketing_blocks_zero_js_and_csp")
 
                     # Header override with left drawer popup (tests display: contents & part:header)
-                    api_json(
-                        ctx, "PUT", base, "/api/admin/template-overrides",
-                        {"target": {"kind": "part", "part_key": "header"}, "document": {"schema_version": 1, "blocks": [{
-                            "id": "hdr-sec", "block_id": "core/section",
-                            "children": [{
-                                "id": "hdr-stk", "block_id": "core/stack", "props": {"direction": "row"},
-                                "children": [
-                                    {"id": "hdr-brand", "block_id": "core/site-brand"},
-                                    {"id": "hdr-btn", "block_id": "core/button", "props": {"cta": {"label": "Open Drawer", "url": "#mobile-drawer", "new_tab": False, "nofollow": False}}},
-                                    {"id": "hdr-drw", "block_id": "core/popup", "props": {"popup_id": "mobile-drawer", "position": "left", "full_height": True, "backdrop_style": "dark"}, "children": [
-                                        {"id": "drw-stk", "block_id": "core/stack", "children": [
-                                            {"id": "drw-lnk", "block_id": "core/button", "props": {"cta": {"label": "Jump Target", "url": "#section-target", "new_tab": False, "nofollow": False}}}
-                                        ]}
-                                    ]},
-                                ],
-                            }],
-                        }]}},
-                        csrf, expected=201,
-                    )
+                    hdr_target = {"kind": "part", "part_key": "header"}
+                    hdr_doc = {"schema_version": 1, "blocks": [{
+                        "id": "hdr-sec", "block_id": "core/section",
+                        "children": [{
+                            "id": "hdr-stk", "block_id": "core/stack", "props": {"direction": "row"},
+                            "children": [
+                                {"id": "hdr-brand", "block_id": "core/site-brand"},
+                                {"id": "hdr-btn", "block_id": "core/button", "props": {"cta": {"label": "Open Drawer", "url": "#mobile-drawer", "new_tab": False, "nofollow": False}}},
+                                {"id": "hdr-drw", "block_id": "core/popup", "props": {"popup_id": "mobile-drawer", "position": "left", "full_height": True, "backdrop_style": "dark"}, "children": [
+                                    {"id": "drw-stk", "block_id": "core/stack", "children": [
+                                        {"id": "drw-lnk", "block_id": "core/button", "props": {"cta": {"label": "Jump Target", "url": "#section-target", "new_tab": False, "nofollow": False}}}
+                                    ]}
+                                ]},
+                            ],
+                        }],
+                    }]}
+                    hdr_snap = api_json(ctx, "GET", base, "/api/admin/studio/template-document?target=part:header")
+                    hdr_prev = api_json(ctx, "POST", base, "/api/admin/studio/preview", {"target": hdr_target, "document": hdr_doc}, csrf)
+                    hdr_payload = {
+                        "target": hdr_target,
+                        "document": hdr_doc,
+                        "source_token": hdr_snap["source_token"],
+                        "region_key": hdr_snap["region_key"],
+                    }
+                    if hdr_prev.get("candidate_token") is not None:
+                        hdr_payload["candidate_token"] = hdr_prev["candidate_token"]
+                    api_json(ctx, "PUT", base, "/api/admin/template-overrides", hdr_payload, csrf, expected=201)
 
                     # Secondary target page for cross-page hash link non-hijack test
                     create_and_publish_page(ctx, base, csrf, "Other Page", "other-page", {"schema_version": 1, "blocks": [
@@ -306,12 +325,12 @@ def run_suite(binary: pathlib.Path, checks: list[str]) -> dict:
                     assert not bad_responses, bad_responses
                     bad_responses.clear()
 
-                    # 4. Studio Preview reveal for nested tab, slider, & popup without focus theft or blocks JS
+                    # 4. Studio Preview reveal for nested tab, slider, & popup without focus theft (allowlisted opendash-blocks.js only)
                     page.goto(f"{base}/admin/#/studio/entry/page/{inter_id}", wait_until="domcontentloaded")
                     expect(page.get_by_test_id("studio-builder-core")).to_be_visible(timeout=20000)
                     frame = page.frame_locator("#canvas")
                     expect(frame.locator('[data-od-popup-host][data-od-popup-id="video-modal"]')).to_be_attached(timeout=15000)
-                    assert frame.locator('script[src*="opendash-blocks.js"]').count() == 0
+                    assert frame.locator('script[src*="opendash-blocks.js"]').count() == 1
 
                     select_tree_path(page, ["sec-inter", "tbs-main", "tp-two", "tbs-nest", "tp-n2", "tx-n2"])
                     expect(frame.locator('[data-node-id="tp-two"]')).not_to_have_attribute("hidden", "until-found")

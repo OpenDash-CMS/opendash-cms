@@ -74,7 +74,7 @@ pub(super) fn render_popup(
         _ => "blur",
     };
     let radius = match str_prop(&node.props, "radius", "xl") {
-        r @ ("none" | "md" | "lg" | "2xl") => r,
+        r @ ("theme" | "none" | "sm" | "md" | "lg" | "2xl" | "full") => r,
         _ => "xl",
     };
     let close_on_backdrop = bool_prop(&node.props, "close_on_backdrop", true);

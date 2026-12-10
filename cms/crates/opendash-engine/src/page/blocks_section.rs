@@ -14,7 +14,7 @@ use super::blocks_layout_surface::{
 use super::render::escape_html;
 use crate::{storage::fields::HydratedMediaRow, template_sec::RenderBudget};
 
-fn has_positive_min_height(val: Option<&Value>) -> bool {
+pub(super) fn has_positive_min_height(val: Option<&Value>) -> bool {
     match val {
         Some(Value::Object(obj)) => ["desktop", "tablet", "mobile"]
             .into_iter()
@@ -22,6 +22,103 @@ fn has_positive_min_height(val: Option<&Value>) -> bool {
             .any(|n| n.is_finite() && n > 0.0),
         Some(v) => v.as_f64().is_some_and(|n| n.is_finite() && n > 0.0),
         None => false,
+    }
+}
+
+pub(super) struct BackgroundMediaLayers {
+    pub(super) scheme_cls: Option<&'static str>,
+    pub(super) grad_cls: Option<&'static str>,
+    pub(super) has_bg_color: bool,
+    pub(super) has_bg_img: bool,
+    pub(super) has_video: bool,
+    pub(super) has_overlay: bool,
+    pub(super) video_html: String,
+    pub(super) overlay_html: String,
+    pub(super) style_consumers: String,
+}
+
+/// Shared background-media layer builder for `core/section` (`--od-sec`) and `core/slide` (`--od-slide`).
+pub(super) fn build_background_media_layers(
+    props: &BTreeMap<String, Value>,
+    css_prefix: &str,
+    video_class: &str,
+    overlay_class: &str,
+    hydration_media: &BTreeMap<String, HydratedMediaRow>,
+    is_preview: bool,
+    budget: &mut RenderBudget,
+) -> BackgroundMediaLayers {
+    let scheme_cls = match str_prop(props, "text_scheme", "auto") {
+        "light" => Some("text-white"),
+        "dark" => Some("text-od-text"),
+        _ => None,
+    };
+    let grad_cls = bg_gradient_class(str_prop(props, "bg_gradient", "none"));
+    let has_overlay = props
+        .get("bg_overlay")
+        .and_then(Value::as_str)
+        .map(str::trim)
+        .is_some_and(|s| !s.is_empty() && s != "transparent" && valid_color_value(s));
+    let has_bg_color = props
+        .get("bg_color")
+        .and_then(Value::as_str)
+        .map(str::trim)
+        .is_some_and(|s| !s.is_empty() && s != "transparent" && valid_color_value(s));
+    let has_bg_img = props
+        .get("bg_image")
+        .and_then(Value::as_str)
+        .map(str::trim)
+        .is_some_and(|s| !s.is_empty() && valid_sha256_media_id(s));
+    let bg_video_id = props
+        .get("bg_video")
+        .and_then(Value::as_str)
+        .map(str::trim)
+        .filter(|s| !s.is_empty() && valid_sha256_media_id(s));
+
+    let video_html = if let Some(vid) = bg_video_id {
+        let url = super::media_render::versioned_media_file_url(vid, hydration_media, is_preview);
+        if is_preview {
+            format!(
+                "<video class=\"{video_class} pointer-events-none absolute inset-0 z-0 h-full w-full object-cover\" src=\"{}\" muted loop playsinline preload=\"metadata\" aria-hidden=\"true\"></video>",
+                escape_html(&url),
+            )
+        } else {
+            budget.needs_blocks_js = true;
+            format!(
+                "<video class=\"{video_class} pointer-events-none absolute inset-0 z-0 h-full w-full object-cover\" src=\"{}\" muted loop playsinline preload=\"none\" aria-hidden=\"true\" data-od-bg-video=\"1\"></video>",
+                escape_html(&url),
+            )
+        }
+    } else {
+        String::new()
+    };
+    let overlay_html = if has_overlay {
+        format!(
+            "<div class=\"{overlay_class} pointer-events-none absolute inset-0\" style=\"background-color:var({css_prefix}-overlay,transparent);\"></div>",
+        )
+    } else {
+        String::new()
+    };
+    let mut style_consumers = String::new();
+    if has_bg_color {
+        style_consumers.push_str(&format!(
+            "background-color:var({css_prefix}-bg,transparent);"
+        ));
+    }
+    if has_bg_img {
+        style_consumers.push_str(&format!(
+            "background-image:var({css_prefix}-bg-img,none);background-size:cover;background-position:var({css_prefix}-fx,50%) var({css_prefix}-fy,50%);",
+        ));
+    }
+    BackgroundMediaLayers {
+        scheme_cls,
+        grad_cls,
+        has_bg_color,
+        has_bg_img,
+        has_video: bg_video_id.is_some(),
+        has_overlay,
+        video_html,
+        overlay_html,
+        style_consumers,
     }
 }
 
@@ -53,39 +150,19 @@ pub(super) fn render_section(
             _ => "max-w-7xl mx-auto",
         }
     };
-    let scheme_cls = match str_prop(&node.props, "text_scheme", "auto") {
-        "light" => Some("text-white"),
-        "dark" => Some("text-od-text"),
-        _ => None,
-    };
     let surface = str_prop(&node.props, "surface", "default");
     let sticky_hdr = tag == "header" && bool_prop(&node.props, "sticky", false);
     let full_screen = bool_prop(&node.props, "full_screen", false);
-    let has_overlay = node
-        .props
-        .get("bg_overlay")
-        .and_then(Value::as_str)
-        .map(str::trim)
-        .is_some_and(|s| !s.is_empty() && s != "transparent" && valid_color_value(s));
     let has_min_h = has_positive_min_height(node.props.get("min_height"));
-    let has_bg_color = node
-        .props
-        .get("bg_color")
-        .and_then(Value::as_str)
-        .map(str::trim)
-        .is_some_and(|s| !s.is_empty() && s != "transparent" && valid_color_value(s));
-    let has_bg_img = node
-        .props
-        .get("bg_image")
-        .and_then(Value::as_str)
-        .map(str::trim)
-        .is_some_and(|s| !s.is_empty() && valid_sha256_media_id(s));
-    let bg_video_id = node
-        .props
-        .get("bg_video")
-        .and_then(Value::as_str)
-        .map(str::trim)
-        .filter(|s| !s.is_empty() && valid_sha256_media_id(s));
+    let bg = build_background_media_layers(
+        &node.props,
+        "--od-sec",
+        "od-section-bg-video",
+        "od-section-overlay",
+        hydration_media,
+        is_preview,
+        budget,
+    );
 
     let (pad_tw, pad_fb) = spacing_classes_or_attr(fields, &node.props, "padding");
     let (mar_tw, mar_fb) = spacing_classes_or_attr(fields, &node.props, "margin");
@@ -101,24 +178,24 @@ pub(super) fn render_section(
     if full_screen {
         outer_cls.extend(["min-h-svh", "flex", "flex-col", "justify-center"].map(str::to_owned));
     }
-    if let Some(s) = scheme_cls {
+    if let Some(s) = bg.scheme_cls {
         outer_cls.push(s.to_owned());
     }
-    for s in section_surface_classes(surface, scheme_cls.is_none()) {
+    for s in section_surface_classes(surface, bg.scheme_cls.is_none()) {
         outer_cls.push(s.to_owned());
     }
-    if let Some(grad_cls) = bg_gradient_class(str_prop(&node.props, "bg_gradient", "none")) {
+    if let Some(grad_cls) = bg.grad_cls {
         outer_cls.push(grad_cls.to_owned());
     }
     for b in section_border_classes(str_prop(&node.props, "border", "none")) {
         outer_cls.push((*b).to_owned());
     }
-    if bg_video_id.is_some() {
+    if bg.has_video {
         outer_cls.push("overflow-hidden".to_owned());
     }
     if sticky_hdr {
         outer_cls.extend(["sticky", "top-0", "z-40", "backdrop-blur-md"].map(str::to_owned));
-        if surface == "default" && !has_bg_color && !has_bg_img {
+        if surface == "default" && !bg.has_bg_color && !bg.has_bg_img {
             outer_cls.push("bg-od-surface/90".to_owned());
         }
     }
@@ -149,46 +226,21 @@ pub(super) fn render_section(
         ""
     };
     let reveal_attr = reveal_attr_and_mark_js(&node.props, is_preview, budget);
-    let video_html = if let Some(vid) = bg_video_id {
-        let url = super::media_render::versioned_media_file_url(vid, hydration_media, is_preview);
-        if is_preview {
-            format!(
-                "<video class=\"od-section-bg-video pointer-events-none absolute inset-0 z-0 h-full w-full object-cover\" src=\"{}\" muted loop playsinline preload=\"metadata\" aria-hidden=\"true\"></video>",
-                escape_html(&url),
-            )
-        } else {
-            budget.needs_blocks_js = true;
-            format!(
-                "<video class=\"od-section-bg-video pointer-events-none absolute inset-0 z-0 h-full w-full object-cover\" src=\"{}\" muted loop playsinline preload=\"none\" aria-hidden=\"true\" data-od-bg-video=\"1\"></video>",
-                escape_html(&url),
-            )
-        }
-    } else {
-        String::new()
-    };
-    let overlay_html = if has_overlay {
-        "<div class=\"od-section-overlay pointer-events-none absolute inset-0\" style=\"background-color:var(--od-sec-overlay,transparent);\"></div>"
-    } else {
-        ""
-    };
     let mut style_parts = String::new();
     if has_min_h {
         style_parts.push_str("min-height:var(--od-sec-min-h,0px);");
     }
-    if has_bg_color {
-        style_parts.push_str("background-color:var(--od-sec-bg,transparent);");
-    }
-    if has_bg_img {
-        style_parts.push_str("background-image:var(--od-sec-bg-img,none);background-size:cover;background-position:var(--od-sec-fx,50%) var(--od-sec-fy,50%);");
-    }
+    style_parts.push_str(&bg.style_consumers);
     let style_attr = if style_parts.is_empty() {
         String::new()
     } else {
         format!(" style=\"{style_parts}\"")
     };
     format!(
-        "<{tag} class=\"{}\"{mar_attr}{reveal_attr}{style_attr}>{video_html}{overlay_html}<div class=\"{}\"{pad_attr}>{child_nonce}</div></{tag}>",
+        "<{tag} class=\"{}\"{mar_attr}{reveal_attr}{style_attr}>{}{}<div class=\"{}\"{pad_attr}>{child_nonce}</div></{tag}>",
         outer_cls.join(" "),
+        bg.video_html,
+        bg.overlay_html,
         inner_cls.join(" "),
     )
 }

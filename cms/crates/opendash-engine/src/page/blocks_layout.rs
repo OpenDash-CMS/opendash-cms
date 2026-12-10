@@ -245,11 +245,13 @@ fn render_column(
         .to_owned(),
     );
     match str_prop(&node.props, "radius", "none") {
+        "theme" => cls.push("rounded-od-card".to_owned()),
         "sm" => cls.push("rounded-sm".to_owned()),
         "md" => cls.push("rounded-md".to_owned()),
         "lg" => cls.push("rounded-lg".to_owned()),
         "xl" => cls.push("rounded-xl".to_owned()),
         "2xl" => cls.push("rounded-2xl".to_owned()),
+        "full" => cls.push("rounded-full".to_owned()),
         _ => {}
     }
     if bool_prop(&node.props, "sticky", false) {
@@ -433,6 +435,8 @@ pub(super) fn render_native_container(
             fields,
             child_nonce,
             parent,
+            hydration_media,
+            is_preview,
             budget,
         ))),
         "core/popup" => super::blocks_popup::render_popup(
@@ -455,10 +459,10 @@ mod responsive_gap_tests {
 
     #[test]
     fn off_scale_row_gap_preserves_all_responsive_values() {
-        let schema: Value =
+        let schema: opendash_core::block_schema::BlockSchema =
             serde_json::from_str(opendash_embedded_assets::core_block_json("row").unwrap())
                 .unwrap();
-        let fields: Vec<FieldSpec> = serde_json::from_value(schema["fields"].clone()).unwrap();
+        let fields = schema.fields;
         let node: BlockNode = serde_json::from_value(serde_json::json!({
             "id": "row", "block_id": "core/row", "props": {
                 "gap": {"desktop": 32, "tablet": 20, "mobile": 14}

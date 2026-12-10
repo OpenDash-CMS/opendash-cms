@@ -105,6 +105,11 @@ impl IconNonceTable {
         self.custom_icons = icons;
     }
 
+    pub fn has_icon(&self, name: &str) -> bool {
+        self.custom_icons.contains_key(name)
+            || opendash_core::icons::lookup_core_icon_paths(name).is_some()
+    }
+
     pub fn is_empty(&self) -> bool {
         self.entries.is_empty()
     }
@@ -294,9 +299,17 @@ pub(crate) fn install_icon_function(
     local: &std::sync::Arc<std::sync::Mutex<LocalIconBatch>>,
     html_bytes_used: usize,
     overflowed: &std::sync::Arc<std::sync::atomic::AtomicBool>,
+    allow_missing_custom_icons: bool,
 ) {
     let base_unique = existing.unique_names.clone();
     let base_usages = existing.entries.len();
+    if !existing.custom_icons.is_empty() {
+        local
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .table
+            .set_custom_icons(existing.custom_icons.clone());
+    }
     let local = local.clone();
     let overflowed = overflowed.clone();
     env.add_function(
@@ -312,6 +325,13 @@ pub(crate) fn install_icon_function(
                 return Ok(String::new());
             }
             let mut batch = local.lock().unwrap_or_else(|e| e.into_inner());
+            if allow_missing_custom_icons
+                && !batch.table.has_icon(name_str)
+                && opendash_core::icons::valid_custom_icon_name(name_str)
+                && class.is_none_or(opendash_core::icons::valid_icon_class_attr)
+            {
+                return Ok(String::new());
+            }
             let mut total_bytes = html_bytes_used.saturating_add(batch.bytes_delta);
             match batch.table.register_icon_against(
                 &base_unique,

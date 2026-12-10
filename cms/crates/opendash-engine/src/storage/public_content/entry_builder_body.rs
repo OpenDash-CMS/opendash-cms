@@ -59,6 +59,9 @@ pub(super) async fn render_public_entry_builder_body(
             state.theme_url_policy = state.theme_url_policy.clone().with_block_loader_templates(
                 crate::theme::filter_block_loader_templates(&act.loader_templates),
             );
+            render_budget
+                .icon_nonces
+                .set_custom_icons(act.custom_icons.clone());
         }
         overrides::overlay_preview_theme_blocks_on_state(&mut state, active);
         state.allow_unfiltered_html = settings::resolve_entry_author_unfiltered_in_conn(

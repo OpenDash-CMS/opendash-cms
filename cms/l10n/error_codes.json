@@ -23034,6 +23034,31 @@
       "template_sec.query_sensitive_variable",
       "Chính sách template chặt từ chối truyền biến nhạy cảm vào hàm truy vấn.",
       "Strict template policy rejects passing sensitive variables into query helpers."
+    ],
+    [
+      "block_schema.field_sets.field_css_vars_key_not_retained",
+      "Khóa trong field_css_vars phải là trường dữ liệu được giữ lại trong bộ trường đích.",
+      "field_css_vars key must name a retained data field in the target field set."
+    ],
+    [
+      "block_schema.field_sets.field_css_vars_invalid_name",
+      "Giá trị trong field_css_vars phải là tên biến CSS --od-* hợp lệ.",
+      "field_css_vars value must be a valid --od-* CSS variable name."
+    ],
+    [
+      "block_schema.field_sets.field_css_vars_requires_flatten",
+      "field_css_vars chỉ được hỗ trợ khi flatten == true.",
+      "field_css_vars is only supported when flatten == true."
+    ],
+    [
+      "block_schema.field_sets.field_css_vars_forbidden_in_repeater",
+      "Không thể dùng field_css_vars bên trong trường repeater.",
+      "field_css_vars cannot be used inside a repeater."
+    ],
+    [
+      "block_schema.field_sets.field_css_vars_unsupported_field_type",
+      "Loại trường đích của field_css_vars không hỗ trợ css_var.",
+      "field_css_vars target field type does not support css_var."
     ]
   ],
   "templates": [

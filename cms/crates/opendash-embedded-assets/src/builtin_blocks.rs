@@ -10,7 +10,7 @@ macro_rules! declarative_tpl {
 
 macro_rules! define_core_blocks {
     ($( $id:literal => $tpl:expr ),* $(,)?) => {
-        /// 68 Core Blocks: 57 `NativeRust` (`None` template) + 11 `CompiledTemplate` (`Some(render.html)`).
+        /// 69 Core Blocks: 58 `NativeRust` (`None` template) + 11 `CompiledTemplate` (`Some(render.html)`).
         pub const EMBEDDED_CORE_BLOCK_SOURCES: &[(&str, Option<&str>)] = &[
             $(
                 (
@@ -52,7 +52,7 @@ define_core_blocks! {
     "row" => None,
     "column" => None,
     "stack" => None,
-    // Core Leaf (9 NativeRust)
+    // Core Leaf (10 NativeRust)
     "heading" => None,
     "text" => None,
     "html" => None,
@@ -60,6 +60,7 @@ define_core_blocks! {
     "video" => None,
     "button" => None,
     "badge" => None,
+    "icon" => None,
     "divider" => None,
     "spacer" => None,
     // Runtime & Template (25 NativeRust)

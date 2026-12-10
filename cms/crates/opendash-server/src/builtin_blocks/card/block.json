@@ -57,104 +57,26 @@
       "default": "top"
     },
     {
-      "type": "select",
-      "key": "media_ratio",
-      "label": "Image Ratio",
-      "options": [
-        {
-          "value": "16_9",
-          "label": "16:9"
-        },
-        {
-          "value": "4_3",
-          "label": "4:3"
-        },
-        {
-          "value": "1_1",
-          "label": "1:1"
-        },
-        {
-          "value": "auto",
-          "label": "Auto"
-        }
+      "use_field_set": "core/media_frame",
+      "flatten": true,
+      "omit": [
+        "object_fit",
+        "radius"
       ],
-      "default": "16_9"
+      "defaults": {
+        "aspect_ratio": "16_9"
+      }
     },
     {
-      "type": "select",
-      "key": "surface_style",
-      "label": "Surface Style",
-      "options": [
-        {
-          "value": "flat",
-          "label": "Flat"
-        },
-        {
-          "value": "bordered",
-          "label": "Bordered"
-        },
-        {
-          "value": "elevated",
-          "label": "Shadow"
-        },
-        {
-          "value": "glass",
-          "label": "Frosted Glass"
-        }
-      ],
-      "default": "bordered"
-    },
-    {
-      "type": "select",
-      "key": "tone",
-      "label": "Tone",
-      "options": [
-        {
-          "value": "default",
-          "label": "Default"
-        },
-        {
-          "value": "muted",
-          "label": "Muted"
-        },
-        {
-          "value": "accent",
-          "label": "Accent"
-        },
-        {
-          "value": "contrast",
-          "label": "Contrast"
-        },
-        {
-          "value": "outline",
-          "label": "Outline"
-        },
-        {
-          "value": "ghost",
-          "label": "Ghost"
-        },
-        {
-          "value": "neutral",
-          "label": "Neutral"
-        },
-        {
-          "value": "brand",
-          "label": "Brand"
-        },
-        {
-          "value": "info",
-          "label": "Info"
-        },
-        {
-          "value": "success",
-          "label": "Success"
-        },
-        {
-          "value": "warning",
-          "label": "Warning"
-        }
-      ],
-      "default": "default"
+      "use_field_set": "core/box_surface",
+      "flatten": true,
+      "defaults": {
+        "surface": "bordered",
+        "radius": "theme"
+      },
+      "field_css_vars": {
+        "bg_color": "--od-card-bg"
+      }
     },
     {
       "type": "icon",
@@ -198,101 +120,28 @@
       "default": "start"
     },
     {
-      "type": "select",
-      "key": "hover_effect",
-      "label": "Hover Effect",
-      "options": [
-        {
-          "value": "none",
-          "label": "None"
-        },
-        {
-          "value": "lift",
-          "label": "Subtle Lift"
-        },
-        {
-          "value": "border",
-          "label": "Highlight Border"
-        }
-      ],
-      "default": "none"
-    },
-    {
       "type": "boolean",
       "key": "featured",
       "label": "Featured Highlight",
       "default": false
     },
     {
-      "type": "select",
-      "key": "reveal",
-      "label": "Scroll Reveal",
-      "options": [
-        {
-          "value": "none",
-          "label": "None"
-        },
-        {
-          "value": "fade_up",
-          "label": "Fade Up"
-        },
-        {
-          "value": "fade_in",
-          "label": "Fade In"
-        }
+      "use_field_set": "core/motion_reveal",
+      "flatten": true
+    },
+    {
+      "use_field_set": "core/box_spacing",
+      "flatten": true,
+      "omit": [
+        "margin"
       ],
-      "default": "none"
-    },
-    {
-      "type": "color",
-      "key": "bg_color",
-      "label": "Custom Background Color",
-      "css_var": "--od-card-bg"
-    },
-    {
-      "type": "select",
-      "key": "radius",
-      "label": "Border Radius",
-      "options": [
-        {
-          "value": "theme",
-          "label": "Theme Default"
-        },
-        {
-          "value": "none",
-          "label": "None"
-        },
-        {
-          "value": "md",
-          "label": "Medium"
-        },
-        {
-          "value": "lg",
-          "label": "Large"
-        },
-        {
-          "value": "xl",
-          "label": "Extra Large"
-        },
-        {
-          "value": "2xl",
-          "label": "Extra Large"
+      "defaults": {
+        "padding": {
+          "top": 20,
+          "right": 20,
+          "bottom": 20,
+          "left": 20
         }
-      ],
-      "default": "theme"
-    },
-    {
-      "type": "spacing",
-      "key": "padding",
-      "label": "Content Padding",
-      "property": "padding",
-      "unit": "px",
-      "responsive": true,
-      "default": {
-        "top": 20,
-        "right": 20,
-        "bottom": 20,
-        "left": 20
       }
     },
     {

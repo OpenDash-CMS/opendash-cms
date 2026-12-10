@@ -179,26 +179,6 @@
       ]
     },
     {
-      "type": "radio_buttons",
-      "key": "text_scheme",
-      "label": "Text Tone",
-      "options": [
-        {
-          "value": "auto",
-          "label": "Auto"
-        },
-        {
-          "value": "dark",
-          "label": "Dark Text"
-        },
-        {
-          "value": "light",
-          "label": "Light Text"
-        }
-      ],
-      "default": "auto"
-    },
-    {
       "type": "range",
       "key": "min_height",
       "label": "Minimum Height",
@@ -211,132 +191,29 @@
       "css_var": "--od-sec-min-h"
     },
     {
-      "type": "accordion",
-      "key": "bg_section",
+      "use_field_set": "core/background_media",
+      "flatten": true,
       "label": "Background & Overlay",
-      "open_by_default": false,
-      "multi_expand": true
+      "defaults": {
+        "bg_overlay": "transparent"
+      },
+      "field_css_vars": {
+        "bg_color": "--od-sec-bg",
+        "bg_image": "--od-sec-bg-img",
+        "bg_overlay": "--od-sec-overlay",
+        "bg_focal_x": "--od-sec-fx",
+        "bg_focal_y": "--od-sec-fy"
+      }
     },
     {
-      "type": "color",
-      "key": "bg_color",
-      "label": "Background Color",
-      "css_var": "--od-sec-bg"
+      "use_field_set": "core/motion_reveal",
+      "flatten": true
     },
     {
-      "type": "media",
-      "key": "bg_image",
-      "label": "Background Image",
-      "media_kind": "image",
-      "css_var": "--od-sec-bg-img"
-    },
-    {
-      "type": "media",
-      "key": "bg_video",
-      "label": "Background Video (MP4)",
-      "media_kind": "video"
-    },
-    {
-      "type": "select",
-      "key": "bg_gradient",
-      "label": "Background Gradient",
-      "options": [
-        {
-          "value": "none",
-          "label": "None"
-        },
-        {
-          "value": "brand_soft",
-          "label": "Brand Soft"
-        },
-        {
-          "value": "contrast_glow",
-          "label": "Contrast Glow"
-        },
-        {
-          "value": "surface_fade",
-          "label": "Surface Fade"
-        },
-        {
-          "value": "radial_spotlight",
-          "label": "Radial Spotlight"
-        }
-      ],
-      "default": "none"
-    },
-    {
-      "type": "select",
-      "key": "reveal",
-      "label": "Scroll Reveal",
-      "options": [
-        {
-          "value": "none",
-          "label": "None"
-        },
-        {
-          "value": "fade_up",
-          "label": "Fade Up"
-        },
-        {
-          "value": "fade_in",
-          "label": "Fade In"
-        }
-      ],
-      "default": "none"
-    },
-    {
-      "type": "color",
-      "key": "bg_overlay",
-      "label": "Overlay",
-      "default": "transparent",
-      "css_var": "--od-sec-overlay"
-    },
-    {
-      "type": "range",
-      "key": "bg_focal_x",
-      "label": "Image Focal X (%)",
-      "min": 0,
-      "max": 100,
-      "step": 1,
-      "default": 50,
-      "unit": "%",
-      "css_var": "--od-sec-fx"
-    },
-    {
-      "type": "range",
-      "key": "bg_focal_y",
-      "label": "Image Focal Y (%)",
-      "min": 0,
-      "max": 100,
-      "step": 1,
-      "default": 50,
-      "unit": "%",
-      "css_var": "--od-sec-fy"
-    },
-    {
-      "type": "accordion",
-      "key": "spacing_section",
+      "use_field_set": "core/box_spacing",
+      "flatten": true,
       "label": "Gap",
-      "open_by_default": true,
-      "multi_expand": true
-    },
-    {
-      "type": "spacing",
-      "key": "padding",
-      "label": "Padding",
-      "property": "padding",
-      "unit": "px",
-      "responsive": true
-    },
-    {
-      "type": "spacing",
-      "key": "margin",
-      "label": "Margin",
-      "property": "margin",
-      "min": -128,
-      "max": 256,
-      "unit": "px",
-      "responsive": true
+      "open_by_default": true
     }
   ]
 }

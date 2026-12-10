@@ -6,17 +6,37 @@
   "icon": "list",
   "render": "native",
   "supports_children": false,
-  "allowed_contexts": ["*", "!loop_item", "!theme_pattern", "!pattern"],
+  "allowed_contexts": [
+    "*",
+    "!loop_item",
+    "!theme_pattern",
+    "!pattern"
+  ],
   "fields": [
-    { "type": "text", "key": "title", "label": "Heading", "max_chars": 80, "default": "On this page" },
+    {
+      "type": "text",
+      "key": "title",
+      "label": "Heading",
+      "max_chars": 80,
+      "default": "On this page"
+    },
     {
       "type": "radio_buttons",
       "key": "max_level",
       "label": "Heading Depth",
       "options": [
-        { "value": "h2", "label": "H2 Only" },
-        { "value": "h3", "label": "Up to H3" },
-        { "value": "h4", "label": "Up to H4" }
+        {
+          "value": "h2",
+          "label": "H2 Only"
+        },
+        {
+          "value": "h3",
+          "label": "Up to H3"
+        },
+        {
+          "value": "h4",
+          "label": "Up to H4"
+        }
       ],
       "default": "h3"
     },
@@ -25,13 +45,33 @@
       "key": "style",
       "label": "Visual Style",
       "options": [
-        { "value": "minimal", "label": "Minimal" },
-        { "value": "bordered", "label": "Bordered Card" },
-        { "value": "rail", "label": "Left Rail" }
+        {
+          "value": "minimal",
+          "label": "Minimal"
+        },
+        {
+          "value": "bordered",
+          "label": "Bordered Card"
+        },
+        {
+          "value": "rail",
+          "label": "Left Rail"
+        }
       ],
       "default": "bordered"
     },
-    { "type": "boolean", "key": "collapsible_mobile", "label": "Collapsible Toggle", "default": true },
-    { "type": "spacing", "key": "margin", "label": "Margin", "property": "margin", "min": -64, "max": 128, "unit": "px", "responsive": true }
+    {
+      "type": "boolean",
+      "key": "collapsible_mobile",
+      "label": "Collapsible Toggle",
+      "default": true
+    },
+    {
+      "use_field_set": "core/box_spacing",
+      "flatten": true,
+      "omit": [
+        "padding"
+      ]
+    }
   ]
 }

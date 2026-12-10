@@ -41,9 +41,32 @@ pub async fn builder_icons(
             .unwrap_or_default(),
         None => Vec::new(),
     };
+    let mut icons: Vec<serde_json::Value> = core_icons
+        .iter()
+        .filter_map(|name| {
+            opendash_core::icons::render_core_icon_svg(name, Some("h-4 w-4")).map(|svg| {
+                serde_json::json!({
+                    "name": name,
+                    "svg": svg,
+                    "source": "core",
+                })
+            })
+        })
+        .collect();
+    for icon in &theme_icons {
+        icons.push(serde_json::json!({
+            "name": icon.name,
+            "svg": format!(
+                "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"{}\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\" class=\"h-4 w-4\">{}</svg>",
+                icon.view_box, icon.inner_svg
+            ),
+            "source": "theme",
+        }));
+    }
     let mut resp = Json(serde_json::json!({
         "core_icons": core_icons,
         "theme_icons": theme_icons,
+        "icons": icons,
     }))
     .into_response();
     resp.headers_mut()

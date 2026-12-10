@@ -48,3 +48,4 @@ mod suite_04;
 mod v2_blocks_test;
 mod v3_blocks_test;
 mod v3_entry_field_test;
+mod wave2_field_sets_test;

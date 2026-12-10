@@ -41069,3 +41069,33 @@ msgstr "Cần bản sao lưu ở định dạng lưu trữ 2 (format 2)."
 #: server:error:cms.message.008fba3dd8e4560d
 msgid "Storage layout format 2 is required."
 msgstr "Yêu cầu bố cục lưu trữ định dạng 2 (format 2)."
+
+msgid "field_css_vars key must name a retained data field in the target field set."
+msgstr "Khóa trong field_css_vars phải là trường dữ liệu được giữ lại trong bộ trường đích."
+
+msgid "field_css_vars value must be a valid --od-* CSS variable name."
+msgstr "Giá trị trong field_css_vars phải là tên biến CSS --od-* hợp lệ."
+
+msgid "field_css_vars is only supported when flatten == true."
+msgstr "field_css_vars chỉ được hỗ trợ khi flatten == true."
+
+msgid "field_css_vars cannot be used inside a repeater."
+msgstr "Không thể dùng field_css_vars bên trong trường repeater."
+
+msgid "field_css_vars target field type does not support css_var."
+msgstr "Loại trường đích của field_css_vars không hỗ trợ css_var."
+
+msgid "Standalone vector or theme SVG icon with badge surface, color, accessible label, and optional link."
+msgstr "Biểu tượng vector chuẩn hoặc SVG tùy biến của theme kèm nền badge, màu sắc, nhãn trợ năng và liên kết."
+
+msgid "Soft"
+msgstr "Nhẹ"
+
+msgid "Icon Color"
+msgstr "Màu biểu tượng"
+
+msgid "Accessible Label"
+msgstr "Nhãn trợ năng (Aria)"
+
+msgid "Search core & theme icons…"
+msgstr "Tìm icon hệ thống & theme…"

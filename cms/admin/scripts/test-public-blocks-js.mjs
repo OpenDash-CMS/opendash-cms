@@ -340,9 +340,12 @@ async function runTests() {
   {
     const env = createEnv();
     const validSrc = '/media/' + 'a'.repeat(64) + '/file?v=2';
+    const uploadsSrc = '/uploads/2026/12/s1-bb3a0804.png';
     const gallery = env.el('div', { class: 'od-gallery' }, env.body);
     const trigValid = env.el('button', { 'data-od-lb-trigger': '', 'data-od-lb-src': validSrc, 'data-od-lb-alt': 'Hero' }, gallery);
+    const trigUploads = env.el('button', { 'data-od-lb-trigger': '', 'data-od-lb-src': uploadsSrc, 'data-od-lb-alt': 'Upload' }, gallery);
     const trigBad = env.el('button', { 'data-od-lb-trigger': '', 'data-od-lb-src': '/api/admin/media/abc' }, gallery);
+    const trigTraversal = env.el('button', { 'data-od-lb-trigger': '', 'data-od-lb-src': '/uploads/2026/12/bad..path.png' }, gallery);
     const lbDlg = env.el('dialog', { class: 'od-lightbox-dialog' }, gallery);
     lbDlg.showModal = function () { this.open = true; this.setAttribute('open', ''); };
     lbDlg.close = function () { this.open = false; this.removeAttribute('open'); this.dispatchEvent({ type: 'close' }); };
@@ -362,11 +365,18 @@ async function runTests() {
 
     vm.runInNewContext(code, { ...env.win, window: env.win, document: env.doc, navigator: env.win.navigator, CSS: env.win.CSS, URL });
 
-    // Rejects invalid /api/admin/media src
+    // Rejects invalid /api/admin/media and malformed /uploads traversal src
     trigBad.dispatchEvent(env.makeEvent('click', trigBad));
     assert.equal(lbDlg.open, false);
+    trigTraversal.dispatchEvent(env.makeEvent('click', trigTraversal));
+    assert.equal(lbDlg.open, false);
 
-    // Accepts valid /media/<64hex>/file?v=2
+    // Accepts valid /media/<64hex>/file?v=2 and canonical /uploads/YYYY/MM/... URLs
+    trigUploads.dispatchEvent(env.makeEvent('click', trigUploads));
+    assert.equal(lbDlg.open, true);
+    assert.equal(lbImg.src, uploadsSrc);
+    lbDlg.close();
+
     trigValid.dispatchEvent(env.makeEvent('click', trigValid));
     assert.equal(lbDlg.open, true);
     assert.equal(lbImg.src, validSrc);

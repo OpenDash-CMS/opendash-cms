@@ -42,12 +42,26 @@
       "css_var": "--od-slide-min-h"
     },
     {
-      "type": "spacing",
-      "key": "padding",
-      "label": "Padding",
-      "property": "padding",
-      "unit": "px",
-      "responsive": true
+      "use_field_set": "core/background_media",
+      "flatten": true,
+      "label": "Background",
+      "defaults": {
+        "bg_overlay": "transparent"
+      },
+      "field_css_vars": {
+        "bg_color": "--od-slide-bg",
+        "bg_image": "--od-slide-bg-img",
+        "bg_overlay": "--od-slide-overlay",
+        "bg_focal_x": "--od-slide-fx",
+        "bg_focal_y": "--od-slide-fy"
+      }
+    },
+    {
+      "use_field_set": "core/box_spacing",
+      "flatten": true,
+      "omit": [
+        "margin"
+      ]
     }
   ]
 }

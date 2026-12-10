@@ -105,42 +105,19 @@
       "default": "start"
     },
     {
-      "type": "color",
-      "key": "bg_color",
-      "label": "Background Color",
-      "css_var": "--od-col-bg"
-    },
-    {
-      "type": "select",
-      "key": "surface",
-      "label": "Surface Style",
-      "options": [
-        {
-          "value": "none",
-          "label": "None"
-        },
-        {
-          "value": "flat",
-          "label": "Flat"
-        },
-        {
-          "value": "subtle",
-          "label": "Subtle"
-        },
-        {
-          "value": "bordered",
-          "label": "Bordered"
-        },
-        {
-          "value": "elevated",
-          "label": "Elevated"
-        },
-        {
-          "value": "glass",
-          "label": "Frosted Glass"
-        }
+      "use_field_set": "core/box_surface",
+      "flatten": true,
+      "omit": [
+        "tone",
+        "hover_effect"
       ],
-      "default": "none"
+      "defaults": {
+        "surface": "none",
+        "radius": "none"
+      },
+      "field_css_vars": {
+        "bg_color": "--od-col-bg"
+      }
     },
     {
       "type": "select",
@@ -165,38 +142,6 @@
         }
       ],
       "default": "auto"
-    },
-    {
-      "type": "select",
-      "key": "radius",
-      "label": "Border Radius",
-      "options": [
-        {
-          "value": "none",
-          "label": "None"
-        },
-        {
-          "value": "sm",
-          "label": "Small"
-        },
-        {
-          "value": "md",
-          "label": "Medium"
-        },
-        {
-          "value": "lg",
-          "label": "Large"
-        },
-        {
-          "value": "xl",
-          "label": "Extra Large"
-        },
-        {
-          "value": "2xl",
-          "label": "Extra Large"
-        }
-      ],
-      "default": "none"
     },
     {
       "type": "boolean",
@@ -234,22 +179,8 @@
       ]
     },
     {
-      "type": "spacing",
-      "key": "padding",
-      "label": "Padding",
-      "property": "padding",
-      "unit": "px",
-      "responsive": true
-    },
-    {
-      "type": "spacing",
-      "key": "margin",
-      "label": "Margin",
-      "property": "margin",
-      "min": -128,
-      "max": 256,
-      "unit": "px",
-      "responsive": true
+      "use_field_set": "core/box_spacing",
+      "flatten": true
     }
   ]
 }

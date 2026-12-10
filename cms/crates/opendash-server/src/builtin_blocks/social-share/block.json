@@ -102,22 +102,8 @@
       "default": "left"
     },
     {
-      "type": "spacing",
-      "key": "padding",
-      "label": "Padding",
-      "property": "padding",
-      "unit": "px",
-      "responsive": true
-    },
-    {
-      "type": "spacing",
-      "key": "margin",
-      "label": "Margin",
-      "property": "margin",
-      "unit": "px",
-      "min": -128,
-      "max": 128,
-      "responsive": true
+      "use_field_set": "core/box_spacing",
+      "flatten": true
     }
   ]
 }

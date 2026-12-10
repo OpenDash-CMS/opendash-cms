@@ -229,6 +229,7 @@ impl CompiledTemplateComposition {
             &local,
             budget.html_bytes_used,
             &overflowed,
+            false,
         );
         install_image_function(
             &mut env,
