@@ -21,88 +21,12 @@
       "key": "tag",
       "label": "Heading Tag",
       "options": [
-        {
-          "value": "h1",
-          "label": "H1"
-        },
-        {
-          "value": "h2",
-          "label": "H2"
-        },
-        {
-          "value": "h3",
-          "label": "H3"
-        },
-        {
-          "value": "h4",
-          "label": "H4"
-        }
+        { "value": "h1", "label": "H1" },
+        { "value": "h2", "label": "H2" },
+        { "value": "h3", "label": "H3" },
+        { "value": "h4", "label": "H4" }
       ],
       "default": "h1"
-    },
-    {
-      "type": "select",
-      "key": "size",
-      "label": "Font Size",
-      "options": [
-        {
-          "value": "sm",
-          "label": "SM"
-        },
-        {
-          "value": "base",
-          "label": "Base"
-        },
-        {
-          "value": "lg",
-          "label": "LG"
-        },
-        {
-          "value": "xl",
-          "label": "XL"
-        },
-        {
-          "value": "2xl",
-          "label": "2XL"
-        },
-        {
-          "value": "3xl",
-          "label": "3XL"
-        },
-        {
-          "value": "4xl",
-          "label": "4XL"
-        }
-      ],
-      "default": "3xl",
-      "responsive": true
-    },
-    {
-      "type": "radio_buttons",
-      "key": "align",
-      "label": "Align",
-      "options": [
-        {
-          "value": "left",
-          "label": "Left"
-        },
-        {
-          "value": "center",
-          "label": "Center"
-        },
-        {
-          "value": "right",
-          "label": "Right"
-        }
-      ],
-      "default": "left",
-      "responsive": true
-    },
-    {
-      "type": "color",
-      "key": "color",
-      "label": "Text Color",
-      "css_var": "--od-et-color"
     },
     {
       "type": "boolean",
@@ -111,28 +35,21 @@
       "default": false
     },
     {
-      "type": "select",
-      "key": "max_lines",
-      "label": "Line Clamp",
-      "options": [
-        {
-          "value": "none",
-          "label": "Unlimited"
-        },
-        {
-          "value": "1",
-          "label": "1 line"
-        },
-        {
-          "value": "2",
-          "label": "2 lines"
-        },
-        {
-          "value": "3",
-          "label": "3 lines"
-        }
-      ],
-      "default": "none"
+      "use_field_set": "core/typography_style",
+      "flatten": true,
+      "defaults": {
+        "size": "3xl",
+        "weight": "bold",
+        "font_family": "heading"
+      },
+      "field_css_vars": {
+        "color": "--od-et-color"
+      }
+    },
+    {
+      "use_field_set": "core/box_spacing",
+      "flatten": true,
+      "omit": ["padding"]
     }
   ]
 }

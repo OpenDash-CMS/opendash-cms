@@ -12,90 +12,24 @@
   ],
   "fields": [
     {
-      "type": "select",
-      "key": "aspect_ratio",
-      "label": "Image Aspect Ratio",
-      "options": [
-        {
-          "value": "auto",
-          "label": "Natural"
-        },
-        {
-          "value": "16_9",
-          "label": "16:9"
-        },
-        {
-          "value": "4_3",
-          "label": "4:3"
-        },
-        {
-          "value": "3_2",
-          "label": "3:2"
-        },
-        {
-          "value": "1_1",
-          "label": "1:1"
-        },
-        {
-          "value": "4_5",
-          "label": "4:5"
-        }
-      ],
-      "default": "16_9"
-    },
-    {
-      "type": "radio_buttons",
-      "key": "object_fit",
-      "label": "Image Fit",
-      "options": [
-        {
-          "value": "cover",
-          "label": "Cover"
-        },
-        {
-          "value": "contain",
-          "label": "Contain"
-        }
-      ],
-      "default": "cover"
-    },
-    {
-      "type": "select",
-      "key": "radius",
-      "label": "Border Radius",
-      "options": [
-        {
-          "value": "none",
-          "label": "None"
-        },
-        {
-          "value": "sm",
-          "label": "Small"
-        },
-        {
-          "value": "md",
-          "label": "Medium"
-        },
-        {
-          "value": "lg",
-          "label": "Large"
-        },
-        {
-          "value": "xl",
-          "label": "Extra Large"
-        },
-        {
-          "value": "full",
-          "label": "Full Rounded"
-        }
-      ],
-      "default": "lg"
+      "use_field_set": "core/media_frame",
+      "flatten": true,
+      "defaults": {
+        "aspect_ratio": "16_9",
+        "object_fit": "cover",
+        "radius": "lg"
+      }
     },
     {
       "type": "boolean",
       "key": "hide_if_empty",
       "label": "Hide When Empty",
       "default": true
+    },
+    {
+      "use_field_set": "core/box_spacing",
+      "flatten": true,
+      "omit": ["padding"]
     }
   ]
 }
