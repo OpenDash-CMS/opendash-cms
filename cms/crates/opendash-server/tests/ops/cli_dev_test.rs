@@ -123,19 +123,23 @@ fn cli_new_check_and_pack_theme_and_plugin_roundtrip() {
     );
     assert!(plugin_zip.is_file());
 
-    // 3. Plugin Rust & AS scaffolds
-    for (slug, lang, expected_file) in [
-        ("rust-plug", "rust", "Cargo.toml"),
-        ("as-plug", "as", "assembly/index.ts"),
-    ] {
-        let dir = tmp_dir.join(slug);
-        let out = Command::new(opendash_bin())
-            .args(["new", "plugin", slug, "--lang", lang, "--dir"])
-            .arg(&dir)
-            .output()
-            .expect("new plugin");
-        assert!(out.status.success());
-        assert!(dir.join(expected_file).is_file());
-    }
+    // 3. Plugin Rust scaffold & retired `--lang as` rejection
+    let rust_dir = tmp_dir.join("rust-plug");
+    let rust_out = Command::new(opendash_bin())
+        .args(["new", "plugin", "rust-plug", "--lang", "rust", "--dir"])
+        .arg(&rust_dir)
+        .output()
+        .expect("new plugin rust");
+    assert!(rust_out.status.success());
+    assert!(rust_dir.join("Cargo.toml").is_file());
+
+    let as_dir = tmp_dir.join("as-plug");
+    let as_out = Command::new(opendash_bin())
+        .args(["new", "plugin", "as-plug", "--lang", "as", "--dir"])
+        .arg(&as_dir)
+        .output()
+        .expect("new plugin as");
+    assert!(!as_out.status.success(), "--lang as should be rejected");
+    assert!(!as_dir.join("assembly/index.ts").exists());
     let _ = std::fs::remove_dir_all(&tmp_dir);
 }

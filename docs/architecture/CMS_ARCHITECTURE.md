@@ -111,7 +111,7 @@ opendash-cms/
 │   ├── migrations/                         # 78 migrations SQLite (0001–0081, bỏ qua 0016, 0078, 0079)
 │   ├── fixtures/                           # baseline_0001.sqlite, m7/ (website corpus moved to opendashcms-website)
 │   ├── packages/                           # @opendash/sdk & opendash-theme-kit
-│   ├── sdk/                                # Canonical AssemblyScript/JS Plugin SDK (sdk/as/opendash.ts, sdk/js/opendash.d.ts)
+│   ├── sdk/                                # Canonical JS Plugin SDK type contract (sdk/js/opendash.d.ts)
 │   ├── examples/                           # Plugin/Theme mẫu (opendash-starter-theme, plugin-js-example, rust-seo-plugin, ...)
 │   ├── deploy/                             # Installer (install.sh/install.ps1), systemd, Caddy/Nginx & Docker Distroless
 │   └── scripts/                            # build.ps1, build-release-linux.sh, check-standards.py, check-plans.py, E2E scripts

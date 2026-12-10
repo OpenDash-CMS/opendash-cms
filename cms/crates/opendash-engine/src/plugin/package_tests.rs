@@ -9,7 +9,7 @@ fn make_zip(entries: &[(String, Vec<u8>)], with_directories: bool) -> Vec<u8> {
     {
         let mut zip = ZipWriter::new(std::io::Cursor::new(&mut buffer));
         let opts = SimpleFileOptions::default().compression_method(CompressionMethod::Stored);
-        let manifest = br#"{"id":"sample-plugin","version":"1.0.0","api_version":1,"manifest_schema":3,"name":"Sample","entrypoint":"plugin.wasm","permissions":{}}"#;
+        let manifest = br#"{"id":"demo-plugin","version":"1.0.0","api_version":1,"manifest_schema":3,"name":"Sample","entrypoint":"plugin.wasm","permissions":{}}"#;
         let wasm = wat::parse_str("(module (memory (export \"memory\") 1) (func (export \"opendash_run\") (result i32) (i32.const 0)))").unwrap();
         zip.start_file("manifest.json", opts).unwrap();
         zip.write_all(manifest).unwrap();
@@ -41,7 +41,7 @@ fn pair(slug: &str) -> Vec<(String, Vec<u8>)> {
     vec![
         (
             format!("blocks/{slug}/block.json"),
-            schema(slug, "sample-plugin"),
+            schema(slug, "demo-plugin"),
         ),
         (
             format!("blocks/{slug}/render.html"),
@@ -58,7 +58,7 @@ fn zip_accepts_paired_blocks_and_empty_directory_entries() {
     )
     .expect("paired plugin block");
     assert_eq!(package.blocks.len(), 1);
-    assert_eq!(package.blocks[0].0.id, "sample-plugin/notice");
+    assert_eq!(package.blocks[0].0.id, "demo-plugin/notice");
 }
 
 #[test]
@@ -71,7 +71,7 @@ fn zip_rejects_missing_pair_case_collisions_reserved_and_unsafe_templates() {
     let mut case_collision = pair("notice");
     case_collision.push((
         "blocks/Notice/block.json".into(),
-        schema("notice", "sample-plugin"),
+        schema("notice", "demo-plugin"),
     ));
     assert!(PluginPackage::from_zip(&make_zip(&case_collision, false), engine.engine()).is_err());
 
@@ -129,7 +129,7 @@ fn check_plugin_path_validates_dir_zip_and_security_boundaries() {
     .unwrap();
 
     let manifest_v3 = serde_json::json!({
-        "id": "cli-sample-plugin",
+        "id": "cli-demo-plugin",
         "version": "1.2.0",
         "api_version": 1,
         "manifest_schema": 3,
@@ -159,20 +159,20 @@ fn check_plugin_path_validates_dir_zip_and_security_boundaries() {
     std::fs::write(valid_dir.join("README.md"), b"# Sample").unwrap();
     std::fs::write(
         valid_dir.join("blocks/zebra/block.json"),
-        schema("zebra", "cli-sample-plugin"),
+        schema("zebra", "cli-demo-plugin"),
     )
     .unwrap();
     std::fs::write(valid_dir.join("blocks/zebra/render.html"), b"<p>Z</p>").unwrap();
     std::fs::write(
         valid_dir.join("blocks/alpha/block.json"),
-        schema("alpha", "cli-sample-plugin"),
+        schema("alpha", "cli-demo-plugin"),
     )
     .unwrap();
     std::fs::write(valid_dir.join("blocks/alpha/render.html"), b"<p>A</p>").unwrap();
 
     let dir_summary = check_plugin_path(&valid_dir).expect("valid v3 dir passes");
     assert!(dir_summary.ok);
-    assert_eq!(dir_summary.plugin_id, "cli-sample-plugin");
+    assert_eq!(dir_summary.plugin_id, "cli-demo-plugin");
     assert_eq!(dir_summary.version, "1.2.0");
     assert_eq!(dir_summary.manifest_schema, 3);
     assert_eq!(
@@ -186,7 +186,7 @@ fn check_plugin_path_validates_dir_zip_and_security_boundaries() {
     assert_eq!(dir_summary.actions, vec!["audit-check", "sync-now"]);
     assert_eq!(
         dir_summary.blocks,
-        vec!["cli-sample-plugin/alpha", "cli-sample-plugin/zebra"]
+        vec!["cli-demo-plugin/alpha", "cli-demo-plugin/zebra"]
     );
     assert_eq!(dir_summary.settings_count, 2);
 
@@ -203,7 +203,7 @@ fn check_plugin_path_validates_dir_zip_and_security_boundaries() {
         zw.finish().unwrap();
     }
     let bundle_summary = check_plugin_path(&bundle_path).expect("non-.zip bundle passes");
-    assert_eq!(bundle_summary.plugin_id, "cli-sample-plugin");
+    assert_eq!(bundle_summary.plugin_id, "cli-demo-plugin");
     assert!(bundle_summary.blocks.is_empty());
 
     // 3. Hidden entry rejection.
@@ -252,7 +252,7 @@ fn check_plugin_path_validates_dir_zip_and_security_boundaries() {
     std::fs::write(unsafe_block_dir.join("plugin.wasm"), &wasm_abi_v1_1).unwrap();
     std::fs::write(
         unsafe_block_dir.join("blocks/notice/block.json"),
-        schema("notice", "cli-sample-plugin"),
+        schema("notice", "cli-demo-plugin"),
     )
     .unwrap();
     std::fs::write(

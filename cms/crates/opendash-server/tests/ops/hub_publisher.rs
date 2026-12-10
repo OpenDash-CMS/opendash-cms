@@ -225,7 +225,7 @@ async fn hub_vault_rollover_gc_cloud_rollback_updates_signing_and_backup_restore
     let theme_entry_id = up2["entry_id"].as_i64().unwrap();
     publish_entry(&srv, "theme_package", theme_entry_id).await;
 
-    let (plug_zip, plug_digest) = build_plugin_pkg_zip("hub-sample-plugin", "1.0.0");
+    let (plug_zip, plug_digest) = build_plugin_pkg_zip("hub-demo-plugin", "1.0.0");
     let plug_sha = sha256_hex(&plug_zip);
     let (stp, upp) = upload_zip(&srv, "/api/admin/hub/packages/upload?kind=plugin", plug_zip).await;
     assert_eq!(stp, StatusCode::OK, "plugin upload: {upp}");

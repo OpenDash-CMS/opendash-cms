@@ -106,7 +106,7 @@ Gói plugin cài đặt vào OpenDash (dạng `.zip` qua Admin API hoặc thư m
   - `host_read_input(dest_ptr: i32, max_len: i32) -> i32`
   - `host_write_output(src_ptr: i32, len: i32) -> i32`
   - `host_call(op_ptr: i32, op_len: i32, resp_ptr: i32, max_resp_len: i32) -> i32`: trả về số byte đã ghi khi vừa buffer, hoặc **`-2`** (`BUFFER_TOO_SMALL`) khi `resp.len() > max_resp_len` (và `<= MAX_IPC_FRAME_BYTES` `2 MiB`).
-  - `env:abort(i32, i32, i32, i32)` cho AssemblyScript runtime.
+  - `env:abort(i32, i32, i32, i32)` (tùy chọn cho guest WASM runtime).
 - **ABI v1.1 (Readback không chạy lại `host_call`):**
   - `host_last_resp_len() -> i32`: trả về độ dài byte phản hồi `host_call` gần nhất chưa đọc hết (hoặc `0`).
   - `host_read_last_resp(dest_ptr: i32, max_len: i32) -> i32`: sao chép tối đa `max_len` byte phản hồi gần nhất vào guest memory (kiểm bounds/overflow, trả `-1` nếu lỗi con trỏ hoặc rỗng; tự xóa buffer nội bộ sau khi đọc đủ độ dài hoặc khi `host_call` mới được gọi).

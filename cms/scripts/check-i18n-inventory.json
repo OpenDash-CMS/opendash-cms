@@ -27,11 +27,6 @@
       "vi": "cms/examples/plugins/plugin-js-example/languages/plugin-js-example-vi.po"
     },
     {
-      "domain": "sample-plugin",
-      "pot": "cms/examples/plugins/sample-plugin/languages/sample-plugin.pot",
-      "vi": "cms/examples/plugins/sample-plugin/languages/sample-plugin-vi.po"
-    },
-    {
       "domain": "theme-js-starter",
       "pot": "cms/examples/themes/theme-js-starter/languages/theme-js-starter.pot",
       "vi": "cms/examples/themes/theme-js-starter/languages/theme-js-starter-vi.po"
@@ -977,14 +972,14 @@
       "consumer": "projectMixedBody -> bodySlotLabel -> MixedBodyEditor HTML source chooser"
     },
     {
-      "id": "7bcd07e06880b83dbb9931be",
+      "id": "8fec711fbeef249c3349f9d0",
       "disposition": "internal-only",
       "reason": "This exact source is CLI/MCP-only or raw text is discarded by the stated caller before display. No file/directory-wide exemption.",
       "consumer": "CLI dev/init/pack terminal command; no Admin render context",
-      "source": "cms/crates/opendash-server/src/cli_dev.rs:344",
+      "source": "cms/crates/opendash-server/src/cli_dev.rs:304",
       "symbol": "run",
-      "en": "Unsupported --lang '{lang}'. Expected one of: js, rust, as.",
-      "vi": "--lang '{lang}' không được hỗ trợ. Các giá trị hợp lệ: js, rust, as.",
+      "en": "Unsupported --lang '{lang}'. Expected one of: js, rust.",
+      "vi": "--lang '{lang}' không được hỗ trợ. Các giá trị hợp lệ: js, rust.",
       "scanner_false_negative": false,
       "format_note": "Preserve Rust interpolation fields and literal MiniJinja/HTML/CSS syntax. Keep interpolated key/path/source-line/snippet opaque; translate reviewed fixed template fragments only."
     },

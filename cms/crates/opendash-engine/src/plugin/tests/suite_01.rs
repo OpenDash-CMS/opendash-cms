@@ -196,37 +196,100 @@ mod tests {
         assert!(PluginManifest::from_json_str(&invalid_perm).is_err());
     }
 
+    fn build_inline_demo_js_zip(id: &str) -> Vec<u8> {
+        use std::io::Write;
+        let manifest = serde_json::json!({
+            "id": id,
+            "version": "1.0.0",
+            "api_version": 1,
+            "manifest_schema": 3,
+            "min_host_version": "0.1.0",
+            "name": "Demo JS Plugin",
+            "entrypoint": "plugin.js",
+            "permissions": {
+                "sqlite": ["kv_read", "kv_write"]
+            },
+            "actions": [{
+                "id": "run",
+                "title": "Run",
+                "required_role": "admin",
+                "capabilities": ["kv_read", "kv_write"]
+            }]
+        })
+        .to_string();
+        let js = r#"
+od.addAction("run", (env) => {
+  const input = (env && env.payload) || {};
+  const count = (Number(od.kv.get("run_count")) || 0) + 1;
+  od.kv.set("run_count", count);
+  const text = typeof input.text === "string" ? input.text : "";
+  return {
+    status: "ok",
+    transformed: text.toUpperCase(),
+    run_count: count,
+    echo: input
+  };
+});
+"#;
+        let mut cur = std::io::Cursor::new(Vec::new());
+        {
+            let mut zip = zip::ZipWriter::new(&mut cur);
+            let opts = zip::write::SimpleFileOptions::default()
+                .compression_method(zip::CompressionMethod::Deflated);
+            zip.start_file("manifest.json", opts).unwrap();
+            zip.write_all(manifest.as_bytes()).unwrap();
+            zip.start_file("plugin.js", opts).unwrap();
+            zip.write_all(js.as_bytes()).unwrap();
+            zip.finish().unwrap();
+        }
+        cur.into_inner()
+    }
+
     #[test]
     fn test_package_validation_sample_zip() {
+        const MINIMAL_VALID_WASM: &[u8] = b"\x00asm\x01\x00\x00\x00\x01\x05\x01\x60\x00\x01\x7f\x03\x02\x01\x00\x05\x03\x01\x00\x01\x07\x19\x02\x06memory\x02\x00\x0copendash_run\x00\x00\x0a\x06\x01\x04\x00\x41\x00\x0b";
         let runtime = PluginRuntime::new();
-        let zip_bytes =
-            include_bytes!("../../../../../examples/plugins/sample-plugin/sample-plugin.zip");
+        let zip_bytes = build_test_zip(MINIMAL_VALID_WASM, "wasm-sample-plugin");
         let pkg =
-            PluginPackage::from_zip(zip_bytes, runtime.engine()).expect("Sample ZIP phải hợp lệ");
-        assert_eq!(pkg.manifest.id, "sample-plugin");
+            PluginPackage::from_zip(&zip_bytes, runtime.engine()).expect("Sample ZIP phải hợp lệ");
+        assert_eq!(pkg.manifest.id, "wasm-sample-plugin");
         assert!(!pkg.wasm_bytes.is_empty());
     }
 
     #[tokio::test]
     async fn test_sample_plugin_full_execution() {
+        use crate::plugin::host_ops::RuntimeOwner;
+        use opendash_core::hooks::{EnvelopeKind, ExecutionPrincipal, HookExecutionMode};
         let _serial_plugin_test = crate::plugin::PLUGIN_TEST_SERIAL.acquire().await.unwrap();
         let db = create_test_db().await;
         let manager = PluginManager::new(db.clone(), true);
-        let zip_bytes =
-            include_bytes!("../../../../../examples/plugins/sample-plugin/sample-plugin.zip");
+        let zip_bytes = build_inline_demo_js_zip("demo-plugin");
 
         // 1. Install
         let summary = manager
-            .install_plugin(zip_bytes)
+            .install_plugin(&zip_bytes)
             .await
             .expect("Cài đặt plugin thành công");
-        assert_eq!(summary.id, "sample-plugin");
+        assert_eq!(summary.id, "demo-plugin");
         assert!(summary.enabled);
 
         // 2. Run first time
         let input1 = json!({ "text": "hello opendash" });
         let res1 = manager
-            .run_plugin("sample-plugin", input1)
+            .run_owner_dispatch(
+                &RuntimeOwner::plugin("demo-plugin"),
+                EnvelopeKind::Action,
+                json!({}),
+                "action:run",
+                1,
+                "corr-s05-1".into(),
+                None,
+                ExecutionPrincipal::Admin,
+                0,
+                input1,
+                HookExecutionMode::Standard,
+                None,
+            )
             .await
             .expect("Run 1 thành công");
         assert!(res1.success);
@@ -236,7 +299,7 @@ mod tests {
         assert_eq!(data1["run_count"], 1);
 
         // Verify KV in DB
-        let val1: String = sqlx::query_scalar("SELECT value_json FROM plugin_kv WHERE plugin_id = 'sample-plugin' AND key = 'run_count'")
+        let val1: String = sqlx::query_scalar("SELECT value_json FROM plugin_kv WHERE plugin_id = 'demo-plugin' AND key = 'run_count'")
             .fetch_one(&db)
             .await
             .unwrap();
@@ -245,7 +308,20 @@ mod tests {
         // 3. Run second time
         let input2 = json!({ "text": "second invocation" });
         let res2 = manager
-            .run_plugin("sample-plugin", input2)
+            .run_owner_dispatch(
+                &RuntimeOwner::plugin("demo-plugin"),
+                EnvelopeKind::Action,
+                json!({}),
+                "action:run",
+                2,
+                "corr-s05-2".into(),
+                None,
+                ExecutionPrincipal::Admin,
+                0,
+                input2,
+                HookExecutionMode::Standard,
+                None,
+            )
             .await
             .expect("Run 2 thành công");
         assert!(res2.success);
@@ -254,7 +330,7 @@ mod tests {
         assert_eq!(data2["run_count"], 2);
 
         // Verify KV in DB updated
-        let val2: String = sqlx::query_scalar("SELECT value_json FROM plugin_kv WHERE plugin_id = 'sample-plugin' AND key = 'run_count'")
+        let val2: String = sqlx::query_scalar("SELECT value_json FROM plugin_kv WHERE plugin_id = 'demo-plugin' AND key = 'run_count'")
             .fetch_one(&db)
             .await
             .unwrap();
@@ -755,9 +831,8 @@ mod tests {
         .unwrap();
 
         let manager = PluginManager::new(pool.clone(), true);
-        let zip_bytes =
-            include_bytes!("../../../../../examples/plugins/sample-plugin/sample-plugin.zip");
-        manager.install_plugin(zip_bytes).await.unwrap();
+        let zip_bytes = build_inline_demo_js_zip("demo-plugin");
+        manager.install_plugin(&zip_bytes).await.unwrap();
 
         let initial_count: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM plugin_kv")
             .fetch_one(&pool)
@@ -771,7 +846,7 @@ mod tests {
         // Connection 1 acquires exclusive write lock
         let mut lock_tx = pool.begin().await.unwrap();
         sqlx::query(
-            "INSERT INTO plugin_kv (plugin_id, key, value_json) VALUES ('sample-plugin', 'held', '1')",
+            "INSERT INTO plugin_kv (plugin_id, key, value_json) VALUES ('demo-plugin', 'held', '1')",
         )
         .execute(&mut *lock_tx)
         .await
@@ -779,7 +854,20 @@ mod tests {
 
         // Attempt invocation while lock is held
         let res = manager
-            .run_plugin("sample-plugin", json!({ "text": "lock test" }))
+            .run_owner_dispatch(
+                &crate::plugin::host_ops::RuntimeOwner::plugin("demo-plugin"),
+                opendash_core::hooks::EnvelopeKind::Action,
+                json!({}),
+                "action:run",
+                1,
+                "corr-lock-1".into(),
+                None,
+                opendash_core::hooks::ExecutionPrincipal::Admin,
+                0,
+                json!({ "text": "lock test" }),
+                opendash_core::hooks::HookExecutionMode::Standard,
+                None,
+            )
             .await;
 
         // Invocation commit must fail
@@ -806,7 +894,20 @@ mod tests {
 
         // Verify that subsequent invocation succeeds normally now that lock is released
         let retry_res = manager
-            .run_plugin("sample-plugin", json!({ "text": "after lock" }))
+            .run_owner_dispatch(
+                &crate::plugin::host_ops::RuntimeOwner::plugin("demo-plugin"),
+                opendash_core::hooks::EnvelopeKind::Action,
+                json!({}),
+                "action:run",
+                2,
+                "corr-lock-2".into(),
+                None,
+                opendash_core::hooks::ExecutionPrincipal::Admin,
+                0,
+                json!({ "text": "after lock" }),
+                opendash_core::hooks::HookExecutionMode::Standard,
+                None,
+            )
             .await;
         assert!(
             retry_res.is_ok(),
@@ -852,9 +953,8 @@ mod tests {
         let _serial_plugin_test = crate::plugin::PLUGIN_TEST_SERIAL.acquire().await.unwrap();
         let db = create_test_db().await;
         let manager = PluginManager::new(db.clone(), true);
-        let zip_bytes =
-            include_bytes!("../../../../../examples/plugins/sample-plugin/sample-plugin.zip");
-        manager.install_plugin(zip_bytes).await.unwrap();
+        let zip_bytes = build_inline_demo_js_zip("demo-plugin");
+        manager.install_plugin(&zip_bytes).await.unwrap();
 
         // Complex JSON input containing escaped quotes, newlines, backslashes and unicode
         let complex_text = "Hello \"World\"\nLine 2\\Backslash \u{0041}";
@@ -865,9 +965,22 @@ mod tests {
         });
 
         let res = manager
-            .run_plugin("sample-plugin", input)
+            .run_owner_dispatch(
+                &crate::plugin::host_ops::RuntimeOwner::plugin("demo-plugin"),
+                opendash_core::hooks::EnvelopeKind::Action,
+                json!({}),
+                "action:run",
+                1,
+                "corr-json-1".into(),
+                None,
+                opendash_core::hooks::ExecutionPrincipal::Admin,
+                0,
+                input,
+                opendash_core::hooks::HookExecutionMode::Standard,
+                None,
+            )
             .await
-            .expect("Sample plugin should parse complex JSON without 400 invalid_output");
+            .expect("Demo JS plugin should parse complex JSON without 400 invalid_output");
 
         assert!(res.success);
         let data = res.data.unwrap();

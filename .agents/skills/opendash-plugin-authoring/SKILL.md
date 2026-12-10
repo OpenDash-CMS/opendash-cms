@@ -36,7 +36,7 @@ Before authoring a plugin, probe the target OpenDash host's live contract:
    ```bash
    python3 .agents/skills/opendash-plugin-authoring/scripts/check_plugin_quality.py <plugin_dir_or_zip>
    ```
-   Pass `--opendash-bin <path_to_opendash>` when available. If authoring a compiled WASM plugin workspace (`Cargo.toml`, `asconfig.json`, `target/`, `node_modules/`), compile `plugin.wasm` and stage runtime ABI files or run `opendash pack plugin <src_dir>` into a `.zip` before validating/installing (keep ZIP `<= 5 MiB`, total decoded `<= 10 MiB`, files `<= 104`).
+   Pass `--opendash-bin <path_to_opendash>` when available. If authoring a compiled Rust WASM plugin workspace (`Cargo.toml`, `target/`), compile `plugin.wasm` and stage runtime ABI files or run `opendash pack plugin <src_dir>` into a `.zip` before validating/installing (keep ZIP `<= 5 MiB`, total decoded `<= 10 MiB`, files `<= 104`).
 
 ### B. Remote Live CMS Workflow (`/mcp` `plugin_code:write` or REST `/api/v1/plugins/*`)
 Requires `Role::Admin` + matching scope (`full_stack_developer` preset recommended; `Editor` receives `403`).

@@ -56,7 +56,7 @@ SETUP & OPS SUBCOMMANDS:
   serve [SERVER_FLAGS]         Start the OpenDash HTTP server
 
 DEV & EXTENSION SUBCOMMANDS:
-  new <theme|plugin> <slug>    Scaffold a new Theme V1 or Plugin (`--lang js|rust|as`, `--dir`, `--force`)
+  new <theme|plugin> <slug>    Scaffold a new Theme V1 or Plugin (`--lang js|rust`, `--dir`, `--force`)
   pack <theme|plugin> <dir>    Validate and package a theme or plugin directory into `.zip` (`--out`)
   check <kind> [opts]          Validate `theme|plugin|config|migration|db-compat`
   theme reload <theme_id>      Validate and reload a live-editable folder theme (`--url --token` or offline DB)
@@ -154,7 +154,7 @@ pub fn run_new_subcommand(args: &[OsString]) -> i32 {
         .unwrap_or("");
     if (kind != "theme" && kind != "plugin") || slug.is_empty() {
         eprintln!(
-            "Usage: opendash new <theme|plugin> <slug> [--lang js|rust|as] [--dir <path>] [--force]"
+            "Usage: opendash new <theme|plugin> <slug> [--lang js|rust] [--dir <path>] [--force]"
         );
         return 1;
     }
@@ -299,35 +299,8 @@ fn scaffold_plugin(dir: &Path, slug: &str, lang: &str) -> Result<(), String> {
             )?;
             Ok(())
         }
-        "as" => {
-            let manifest = serde_json::json!({
-                "id": slug,
-                "name": slug,
-                "version": "0.1.0",
-                "api_version": 1,
-                "entrypoint": "plugin.wasm"
-            });
-            write_scaffold_file(
-                &dir.join("manifest.json"),
-                &format!(
-                    "{}\n",
-                    serde_json::to_string_pretty(&manifest).map_err(|e| e.to_string())?
-                ),
-            )?;
-            write_scaffold_file(
-                &dir.join("package.json"),
-                &format!(
-                    "{{\n  \"name\": \"{slug}\",\n  \"version\": \"0.1.0\",\n  \"scripts\": {{\n    \"asbuild\": \"asc assembly/index.ts --outFile plugin.wasm --bindings raw --optimize\"\n  }},\n  \"devDependencies\": {{\n    \"assemblyscript\": \"0.27.34\"\n  }}\n}}\n"
-                ),
-            )?;
-            write_scaffold_file(
-                &dir.join("assembly/index.ts"),
-                "import { readEnvelope, log, outputAllow } from \"@opendash/sdk/as/opendash\";\n\nexport function opendash_run(): i32 {\n  const env = readEnvelope();\n  if (env != null) {\n    log(\"info\", \"Handled event: \" + env.event);\n  }\n  outputAllow();\n  return 0;\n}\n",
-            )?;
-            Ok(())
-        }
         _ => Err(format!(
-            "Unsupported --lang '{lang}'. Expected one of: js, rust, as."
+            "Unsupported --lang '{lang}'. Expected one of: js, rust."
         )),
     }
 }

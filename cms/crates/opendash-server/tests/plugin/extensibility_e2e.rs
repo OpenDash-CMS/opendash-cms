@@ -1793,9 +1793,33 @@ fn cuj4_cli_check_plugin_validates_dir_zip_and_security_boundaries() {
     let empty_cwd = temp.path.join("empty_cwd");
     fs::create_dir_all(&empty_cwd).unwrap();
 
-    // 1. Sample plugin ZIP in repo
-    let sample_zip = Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("../../examples/plugins/sample-plugin/sample-plugin.zip");
+    // 1. Sample JS plugin ZIP (manifest_schema: 3)
+    let sample_zip = temp.path.join("sample-js-plugin.zip");
+    {
+        use std::io::Write;
+        let sample_manifest = json!({
+            "id": "demo-plugin",
+            "version": "1.0.0",
+            "api_version": 1,
+            "manifest_schema": 3,
+            "min_host_version": "0.1.0",
+            "name": "Demo JS Plugin",
+            "entrypoint": "plugin.js",
+            "actions": [{ "id": "run", "title": "Run" }]
+        })
+        .to_string();
+        let mut cur = std::io::Cursor::new(Vec::new());
+        {
+            let mut zip = ZipWriter::new(&mut cur);
+            let opts = SimpleFileOptions::default();
+            zip.start_file("manifest.json", opts).unwrap();
+            zip.write_all(sample_manifest.as_bytes()).unwrap();
+            zip.start_file("plugin.js", opts).unwrap();
+            zip.write_all(b"od.addAction('run', () => ({ ok: true }));").unwrap();
+            zip.finish().unwrap();
+        }
+        fs::write(&sample_zip, cur.into_inner()).unwrap();
+    }
     let sample_out = Command::new(bin)
         .current_dir(&empty_cwd)
         .arg("--check-plugin")
@@ -1805,7 +1829,8 @@ fn cuj4_cli_check_plugin_validates_dir_zip_and_security_boundaries() {
     assert_eq!(sample_out.status.code(), Some(0));
     let sample_json: Value = serde_json::from_slice(&sample_out.stdout).unwrap();
     assert_eq!(sample_json["ok"], true);
-    assert_eq!(sample_json["plugin_id"], "sample-plugin");
+    assert_eq!(sample_json["plugin_id"], "demo-plugin");
+    assert_eq!(sample_json["manifest_schema"], 3);
     assert_eq!(sample_json["settings_count"], 0);
 
     // 2. Custom v3 plugin directory & non-.zip archive
