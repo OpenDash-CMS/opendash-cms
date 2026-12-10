@@ -399,7 +399,7 @@ pub fn ai_docs_markdown() -> &'static str {
   2. Author full HTML5 templates (`<!doctype html>`, `{{ od_head() }}`, `{{ od_part("header") }}`, `<main><!-- od:layout {"key":"main"} -->...<!-- /od:layout --></main>`, `{{ od_part("footer") }}`, `{{ od_footer() }}`), `blocks/<slug>/{block.json,render.html}`, `patterns/*.json`, `assets/*`, `languages/*.po`, and optional `functions.js` (Boa script mode using `od.on(...)` / `od.addFilter(...)`, NO `export` syntax; declare `"functions": {}` in `theme.json`) atomically via `write_theme_files`.
   3. Run `validate_theme` for `file:line:col` diagnostics and `preview_theme_route` (`POST /api/v1/themes/{slug}/preview` + `GET /api/v1/themes/{slug}/assets/{*path}`) against live site data before asking the owner to call `activate_theme`.
 - **69 Core Blocks, Block Field Sets, Contact Forms & Low-Token Page Composition Workflow:**
-  1. Reuse the **69 built-in `core/*` blocks** (including Token-First/glass/gradient/video surfaces & Bento 2D grid on `core/{section,row,column,stack,card,banner}`, editorial/mono typography, standalone `core/icon` & option links on `core/{heading,text,button,icon,site-brand}`, off-canvas drawer `mobile_style` on `core/menu`, marquee `core/logo-strip`, `1..6` slides on `core/slider`, `core/{badge,stats,testimonial,feature-list,pricing-card,spec-list,toc,embed,countdown}`, `core/post-comments`, `core/list` `query_mode: "manual"` + `columns: 1..6`, and `core/{product-list,product-categories,product-search,product-gallery,product-buy-box,cart-badge,mini-cart,related-products,product-reviews}`).
+  1. Reuse the **69 built-in `core/*` blocks** (including Token-First/glass/gradient/video surfaces & Bento 2D grid on `core/{section,row,column,stack,card,banner}`, editorial/mono typography, standalone `core/icon` & option links on `core/{heading,text,button,icon,site-brand}`, off-canvas drawer `mobile_style` on `core/menu`, marquee `core/logo-strip`, `1..6` slides on `core/slider`, `core/{badge,stats,testimonial,feature-list,pricing-card,spec-list,toc,embed,countdown}`, `core/list` `query_mode: "manual"` + `columns: 1..6`, and `core/{product-list,product-categories,product-search,product-gallery,product-buy-box,cart-badge,mini-cart,related-products,product-reviews}`).
   2. Discover blocks cheaply via `list_blocks` (returns cached Compact Digest by default; filter with `category`/`context`; pass `full: true` only when needed) or read `opendash://blocks/digest`.
   3. Inspect detailed schemas for selected blocks via `get_block_schema` (`block_ids`, up to 20 per call), inspect page trees via `get_page_outline`, read `opendash://schemas/builder` for `BuilderDocument` V1, and apply targeted edits via `patch_page_blocks`.
   4. Manage Contact Forms (`Admin` + `site:read`/`design:write`) via `/api/v1/contact/forms*` (`ETag: "vN"` / `If-Match`) or MCP (`list_contact_forms`, `create_contact_form`, `update_contact_form`, `delete_contact_form` requiring explicit `id > 0` & `version >= 1`; Bearer deletion of Google Sheets-backed forms is blocked with `403`).
@@ -487,7 +487,8 @@ mod tests {
         assert!(bp_schema["properties"].get("commerce").is_some());
         assert!(docs.contains("get_block_schema"));
         for needle in [
-            "core/post-comments",
+            "core/icon",
+            "core/entry_query",
             "use_field_set",
             "block_field_sets",
             "core/product_query",
