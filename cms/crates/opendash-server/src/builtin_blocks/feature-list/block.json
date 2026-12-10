@@ -12,41 +12,9 @@
   ],
   "fields": [
     {
-      "type": "range",
-      "key": "columns",
-      "label": "Columns",
-      "min": 1,
-      "max": 4,
-      "step": 1,
-      "default": 2,
-      "responsive": true,
-      "css_var": "--od-cols"
-    },
-    {
-      "type": "icon",
-      "key": "icon_default",
-      "label": "Default Icon",
-      "default": "check"
-    },
-    {
-      "type": "select",
-      "key": "variant",
-      "label": "Style Variant",
-      "options": [
-        {
-          "value": "simple",
-          "label": "Simple"
-        },
-        {
-          "value": "cards",
-          "label": "Cards"
-        },
-        {
-          "value": "compact",
-          "label": "Compact"
-        }
-      ],
-      "default": "simple"
+      "type": "tab",
+      "key": "tab_content",
+      "label": "Content"
     },
     {
       "type": "repeater",
@@ -69,36 +37,52 @@
         }
       ],
       "fields": [
-        {
-          "type": "icon",
-          "key": "icon",
-          "label": "Icon (Optional)"
-        },
-        {
-          "type": "text",
-          "key": "title",
-          "label": "Feature Title",
-          "required": true,
-          "max_chars": 120,
-          "default": "Feature Title"
-        },
-        {
-          "type": "textarea",
-          "key": "description",
-          "label": "Description (Optional)",
-          "rows": 2,
-          "max_chars": 400,
-          "default": ""
-        }
+        { "type": "icon", "key": "icon", "label": "Icon (Optional)" },
+        { "type": "text", "key": "title", "label": "Feature Title", "required": true, "max_chars": 120, "default": "Feature Title" },
+        { "type": "textarea", "key": "description", "label": "Description (Optional)", "rows": 2, "max_chars": 400, "default": "" }
       ]
     },
     {
-      "type": "spacing",
-      "key": "padding",
-      "label": "Padding",
-      "property": "padding",
-      "unit": "px",
-      "responsive": true
+      "type": "icon",
+      "key": "icon_default",
+      "label": "Default Icon",
+      "default": "check"
+    },
+    {
+      "type": "tab",
+      "key": "tab_style",
+      "label": "Style"
+    },
+    {
+      "type": "range",
+      "key": "columns",
+      "label": "Columns",
+      "min": 1,
+      "max": 4,
+      "step": 1,
+      "default": 2,
+      "responsive": true,
+      "css_var": "--od-cols"
+    },
+    {
+      "type": "select",
+      "key": "variant",
+      "label": "Style Variant",
+      "options": [
+        { "value": "simple", "label": "Simple" },
+        { "value": "cards", "label": "Cards" },
+        { "value": "compact", "label": "Compact" }
+      ],
+      "default": "simple"
+    },
+    {
+      "use_field_set": "core/motion_reveal",
+      "flatten": true
+    },
+    {
+      "use_field_set": "core/box_spacing",
+      "flatten": true,
+      "omit": ["margin"]
     }
   ]
 }

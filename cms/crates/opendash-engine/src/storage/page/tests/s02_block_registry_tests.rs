@@ -531,14 +531,40 @@ fn embedded_core_blocks_count_and_declarative_templates_are_valid() {
         69,
         "expected 69 embedded core blocks"
     );
+    let expanded_defs = embedded_core_block_defs();
+    assert_eq!(
+        expanded_defs.len(),
+        69,
+        "expected 69 expanded embedded core blocks"
+    );
     let mut seen_ids = std::collections::BTreeSet::new();
     let mut declarative_count = 0usize;
+    let mut field_set_block_count = 0usize;
     for (block_json, render_html) in EMBEDDED_CORE_BLOCK_SOURCES {
         let schema: BlockSchema =
             serde_json::from_str(block_json).expect("embedded core block.json must deserialize");
         schema
             .validate("core")
             .unwrap_or_else(|e| panic!("core block '{}' schema invalid: {e}", schema.id));
+        if block_json.contains("\"use_field_set\"") {
+            field_set_block_count += 1;
+        }
+        if matches!(
+            schema.id.as_str(),
+            "core/entry-title"
+                | "core/entry-featured-image"
+                | "core/entry-meta"
+                | "core/entry-excerpt"
+        ) {
+            assert!(
+                expanded_defs[&schema.id]
+                    .schema
+                    .schema
+                    .is_loop_schema_compatible(),
+                "loop-allowed core block '{}' must stay loop_item schema compatible",
+                schema.id
+            );
+        }
         assert!(
             seen_ids.insert(schema.id.clone()),
             "duplicate embedded core block id '{}'",
@@ -555,6 +581,10 @@ fn embedded_core_blocks_count_and_declarative_templates_are_valid() {
                 });
         }
     }
+    assert_eq!(
+        field_set_block_count, 48,
+        "expected 48 embedded core blocks using use_field_set (leaving 21 minimal/domain blocks)"
+    );
     assert_eq!(
         declarative_count, 11,
         "expected 11 CompiledTemplate embedded core blocks"

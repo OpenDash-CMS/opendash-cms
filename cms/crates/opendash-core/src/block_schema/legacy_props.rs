@@ -88,6 +88,20 @@ fn normalize_media_aspect_ratio_value(props: &mut BTreeMap<String, Value>) {
     normalize_aspect_ratio_with_landscape(props, "16_9");
 }
 
+fn normalize_typography_base_size(props: &mut BTreeMap<String, Value>) {
+    if props.get("size").and_then(Value::as_str) == Some("base") {
+        props.insert("size".to_owned(), json!("md"));
+        return;
+    }
+    if let Some(Value::Object(obj)) = props.get_mut("size") {
+        for bp in ["desktop", "tablet", "mobile"] {
+            if obj.get(bp).and_then(Value::as_str) == Some("base") {
+                obj.insert(bp.to_owned(), json!("md"));
+            }
+        }
+    }
+}
+
 fn normalize_inner(
     block_id: &str,
     schema: Option<&BlockSchema>,
@@ -254,6 +268,19 @@ fn normalize_inner(
                     .map(str::to_owned)
             {
                 props.insert("icon".to_owned(), json!(icon_name));
+            }
+        }
+        "core/heading" | "core/entry-title" | "core/archive-title" => {
+            if has_target_field(schema, "size") {
+                normalize_typography_base_size(props);
+            }
+        }
+        "core/archive-pagination" => {
+            if has_target_field(schema, "pagination_mode")
+                && let Some(style) = props.remove("style")
+                && !props.contains_key("pagination_mode")
+            {
+                props.insert("pagination_mode".to_owned(), style);
             }
         }
         _ => {}

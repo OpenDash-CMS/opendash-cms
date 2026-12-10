@@ -7,18 +7,17 @@
   "render": "native",
   "fields": [
     {
+      "type": "tab",
+      "key": "tab_content",
+      "label": "Content"
+    },
+    {
       "type": "radio_buttons",
       "key": "link_source",
       "label": "Link Source",
       "options": [
-        {
-          "value": "custom",
-          "label": "Custom URL"
-        },
-        {
-          "value": "option",
-          "label": "Theme / Site Option"
-        }
+        { "value": "custom", "label": "Custom URL" },
+        { "value": "option", "label": "Theme / Site Option" }
       ],
       "default": "custom"
     },
@@ -34,13 +33,7 @@
         "nofollow": false
       },
       "conditions": [
-        [
-          {
-            "field": "link_source",
-            "op": "eq",
-            "value": "custom"
-          }
-        ]
+        [{ "field": "link_source", "op": "eq", "value": "custom" }]
       ]
     },
     {
@@ -51,13 +44,7 @@
       "required": true,
       "max_chars": 64,
       "conditions": [
-        [
-          {
-            "field": "link_source",
-            "op": "eq",
-            "value": "option"
-          }
-        ]
+        [{ "field": "link_source", "op": "eq", "value": "option" }]
       ]
     },
     {
@@ -66,13 +53,7 @@
       "label": "Button Label Override",
       "max_chars": 120,
       "conditions": [
-        [
-          {
-            "field": "link_source",
-            "op": "eq",
-            "value": "option"
-          }
-        ]
+        [{ "field": "link_source", "op": "eq", "value": "option" }]
       ]
     },
     {
@@ -81,123 +62,18 @@
       "label": "Open in New Tab",
       "default": false,
       "conditions": [
-        [
-          {
-            "field": "link_source",
-            "op": "eq",
-            "value": "option"
-          }
-        ]
+        [{ "field": "link_source", "op": "eq", "value": "option" }]
       ]
     },
     {
-      "type": "select",
-      "key": "variant",
-      "label": "Button Style",
-      "options": [
-        {
-          "value": "primary",
-          "label": "Primary"
-        },
-        {
-          "value": "secondary",
-          "label": "Secondary"
-        },
-        {
-          "value": "outline",
-          "label": "Outline"
-        },
-        {
-          "value": "ghost",
-          "label": "Ghost"
-        },
-        {
-          "value": "contrast",
-          "label": "Contrast"
-        },
-        {
-          "value": "link",
-          "label": "Text Link"
-        }
-      ],
-      "default": "primary"
+      "type": "tab",
+      "key": "tab_style",
+      "label": "Style"
     },
     {
-      "type": "radio_buttons",
-      "key": "size",
-      "label": "Size",
-      "options": [
-        {
-          "value": "xs",
-          "label": "XS"
-        },
-        {
-          "value": "sm",
-          "label": "Small"
-        },
-        {
-          "value": "md",
-          "label": "Medium"
-        },
-        {
-          "value": "lg",
-          "label": "Large"
-        },
-        {
-          "value": "xl",
-          "label": "XL"
-        }
-      ],
-      "default": "md"
-    },
-    {
-      "type": "select",
-      "key": "radius",
-      "label": "Border Radius",
-      "options": [
-        {
-          "value": "theme",
-          "label": "Theme Default"
-        },
-        {
-          "value": "none",
-          "label": "None"
-        },
-        {
-          "value": "md",
-          "label": "Medium"
-        },
-        {
-          "value": "lg",
-          "label": "Large"
-        },
-        {
-          "value": "full",
-          "label": "Full Pill"
-        }
-      ],
-      "default": "theme"
-    },
-    {
-      "type": "icon",
-      "key": "icon",
-      "label": "Icon (Optional)"
-    },
-    {
-      "type": "radio_buttons",
-      "key": "icon_pos",
-      "label": "Icon Position",
-      "options": [
-        {
-          "value": "left",
-          "label": "Left"
-        },
-        {
-          "value": "right",
-          "label": "Right"
-        }
-      ],
-      "default": "left"
+      "use_field_set": "core/cta_button",
+      "flatten": true,
+      "omit": ["link"]
     },
     {
       "type": "boolean",
@@ -210,25 +86,18 @@
       "key": "align",
       "label": "Button Align",
       "options": [
-        {
-          "value": "inline",
-          "label": "Inline"
-        },
-        {
-          "value": "left",
-          "label": "Left"
-        },
-        {
-          "value": "center",
-          "label": "Center"
-        },
-        {
-          "value": "right",
-          "label": "Right"
-        }
+        { "value": "inline", "label": "Inline" },
+        { "value": "left", "label": "Left" },
+        { "value": "center", "label": "Center" },
+        { "value": "right", "label": "Right" }
       ],
       "default": "inline",
       "responsive": true
+    },
+    {
+      "use_field_set": "core/box_spacing",
+      "flatten": true,
+      "omit": ["padding"]
     }
   ]
 }

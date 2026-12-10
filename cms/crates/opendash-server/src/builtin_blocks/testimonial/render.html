@@ -1,7 +1,7 @@
 {% set wrap_cls = 'border-l-4 border-od-primary pl-6 py-2 bg-transparent text-od-text' if variant == 'editorial' else ('rounded-od-card bg-od-contrast border border-od-contrast text-od-contrast-text shadow-sm' if variant == 'contrast' else 'rounded-od-card border border-od-border bg-od-surface text-od-text shadow-xs') %}
 {% set quote_cls = 'text-lg md:text-xl leading-relaxed font-medium' if variant == 'editorial' else 'text-base leading-relaxed' %}
 {% set muted_cls = 'opacity-80' if variant == 'contrast' else 'text-od-muted' %}
-<figure class="od-block-testimonial flex flex-col justify-between {{ wrap_cls }} {{ padding.classes }}" data-od-spacing="padding">
+<figure class="od-block-testimonial flex flex-col justify-between {{ wrap_cls }} {{ padding.classes }}" data-od-spacing="padding"{% if reveal == 'fade_up' or reveal == 'fade_in' or reveal == 'zoom_in' %} data-od-reveal="{{ reveal }}"{% if reveal_delay == '100' or reveal_delay == '200' or reveal_delay == '300' %} data-od-reveal-delay="{{ reveal_delay }}"{% endif %}{% endif %}>
   <div>
     {% if rating > 0 %}<div class="mb-3 flex items-center gap-0.5 text-amber-500" role="img" aria-label="{{ rating }}/5">{% for i in [1, 2, 3, 4, 5] %}{% if i <= rating %}{{ od_icon("star", "od-star-filled h-4 w-4") }}{% endif %}{% endfor %}</div>{% endif %}
     <blockquote class="{{ quote_cls }}">“{{ quote }}”</blockquote>

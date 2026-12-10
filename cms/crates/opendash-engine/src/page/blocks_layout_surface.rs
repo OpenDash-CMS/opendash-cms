@@ -365,7 +365,15 @@ pub(super) fn mark_declarative_reveal_js(
     budget: &mut RenderBudget,
 ) {
     if !is_preview
-        && block_id == "core/card"
+        && matches!(
+            block_id,
+            "core/card"
+                | "core/banner"
+                | "core/stats"
+                | "core/testimonial"
+                | "core/feature-list"
+                | "core/pricing-card"
+        )
         && matches!(
             defaulted_props.get("reveal").and_then(Value::as_str),
             Some("fade_up" | "fade_in" | "zoom_in")

@@ -138,3 +138,29 @@ test('pruneEmptyFieldSetAccordions structurally removes empty entry card accordi
   const pruned = pruneEmptyFieldSetAccordions(fields.filter(f => !ENTRY_CARD_DISPLAY_KEYS.has(f.key)));
   assert.deepEqual(pruned.map(f => f.key), ['tab_style', 'layout', 'od_fs_acc_1', 'padding', 'od_fs_end_1']);
 });
+
+test('normalizeLegacyBlockProps migrates Wave 3 heading base->md and archive-pagination style->pagination_mode', () => {
+  assert.deepEqual(normalizeLegacyBlockProps('core/heading', { size: 'base', level: 'h2' }), {
+    size: 'md',
+    level: 'h2',
+  });
+  const entryTitle = normalizeLegacyBlockProps('core/entry-title', {
+    size: { desktop: 'base', tablet: 'lg', mobile: 'base' },
+  });
+  assert.deepEqual(entryTitle, { size: { desktop: 'md', tablet: 'lg', mobile: 'md' } });
+  assert.deepEqual(normalizeLegacyBlockProps('core/entry-title', entryTitle), entryTitle);
+
+  assert.deepEqual(normalizeLegacyBlockProps('core/text', { font_size: 'base', size: 'base' }), {
+    font_size: 'base',
+    size: 'base',
+  });
+
+  const pag = normalizeLegacyBlockProps('core/archive-pagination', { style: 'compact', appearance: 'plain' });
+  assert.deepEqual(pag, { pagination_mode: 'compact', appearance: 'plain' });
+  assert.deepEqual(normalizeLegacyBlockProps('core/archive-pagination', pag), pag);
+
+  assert.deepEqual(
+    normalizeLegacyBlockProps('core/archive-pagination', { style: 'prev_next', pagination_mode: 'numbers' }),
+    { pagination_mode: 'numbers' },
+  );
+});

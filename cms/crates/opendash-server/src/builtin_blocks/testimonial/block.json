@@ -12,6 +12,11 @@
   ],
   "fields": [
     {
+      "type": "tab",
+      "key": "tab_content",
+      "label": "Content"
+    },
+    {
       "type": "textarea",
       "key": "quote",
       "label": "Quote",
@@ -58,37 +63,36 @@
       "default": 5
     },
     {
+      "type": "tab",
+      "key": "tab_style",
+      "label": "Style"
+    },
+    {
       "type": "select",
       "key": "variant",
       "label": "Style Variant",
       "options": [
-        {
-          "value": "card",
-          "label": "Card"
-        },
-        {
-          "value": "editorial",
-          "label": "Editorial Quote"
-        },
-        {
-          "value": "contrast",
-          "label": "Contrast Surface"
-        }
+        { "value": "card", "label": "Card" },
+        { "value": "editorial", "label": "Editorial Quote" },
+        { "value": "contrast", "label": "Contrast Surface" }
       ],
       "default": "card"
     },
     {
-      "type": "spacing",
-      "key": "padding",
-      "label": "Padding",
-      "property": "padding",
-      "unit": "px",
-      "responsive": true,
-      "default": {
-        "top": 24,
-        "right": 24,
-        "bottom": 24,
-        "left": 24
+      "use_field_set": "core/motion_reveal",
+      "flatten": true
+    },
+    {
+      "use_field_set": "core/box_spacing",
+      "flatten": true,
+      "omit": ["margin"],
+      "defaults": {
+        "padding": {
+          "top": 24,
+          "right": 24,
+          "bottom": 24,
+          "left": 24
+        }
       }
     }
   ]

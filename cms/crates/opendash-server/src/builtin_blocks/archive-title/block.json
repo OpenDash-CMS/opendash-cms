@@ -18,14 +18,8 @@
       "key": "tag",
       "label": "Heading Tag",
       "options": [
-        {
-          "value": "h1",
-          "label": "H1"
-        },
-        {
-          "value": "h2",
-          "label": "H2"
-        }
+        { "value": "h1", "label": "H1" },
+        { "value": "h2", "label": "H2" }
       ],
       "default": "h1"
     },
@@ -42,56 +36,21 @@
       "default": false
     },
     {
-      "type": "select",
-      "key": "size",
-      "label": "Font Size",
-      "options": [
-        {
-          "value": "xl",
-          "label": "XL"
-        },
-        {
-          "value": "2xl",
-          "label": "2XL"
-        },
-        {
-          "value": "3xl",
-          "label": "3XL"
-        },
-        {
-          "value": "4xl",
-          "label": "4XL"
-        }
-      ],
-      "default": "3xl",
-      "responsive": true
+      "use_field_set": "core/typography_style",
+      "flatten": true,
+      "defaults": {
+        "size": "3xl",
+        "weight": "bold",
+        "font_family": "heading"
+      },
+      "field_css_vars": {
+        "color": "--od-at-color"
+      }
     },
     {
-      "type": "radio_buttons",
-      "key": "align",
-      "label": "Align",
-      "options": [
-        {
-          "value": "left",
-          "label": "Left"
-        },
-        {
-          "value": "center",
-          "label": "Center"
-        },
-        {
-          "value": "right",
-          "label": "Right"
-        }
-      ],
-      "default": "left",
-      "responsive": true
-    },
-    {
-      "type": "color",
-      "key": "color",
-      "label": "Text Color",
-      "css_var": "--od-at-color"
+      "use_field_set": "core/box_spacing",
+      "flatten": true,
+      "omit": ["padding"]
     }
   ]
 }

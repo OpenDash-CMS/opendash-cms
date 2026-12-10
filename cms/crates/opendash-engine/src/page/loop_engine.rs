@@ -158,6 +158,7 @@ fn render_loop_subtree_node(
     let td = context.and_then(|c| c.template_data);
     let raw = if let Some((maybe_entry_html, _)) = render_entry_block_with_context(
         node,
+        &def.schema.schema.fields,
         Some(entry),
         entry_schema,
         &state.content_schemas,
@@ -434,6 +435,12 @@ pub(super) fn render_loop_container_block(
             diagnostics,
         ),
         "core/entry-related" => {
+            let (_, _, mar_tw, mar_fb) = super::blocks_layout_surface::block_spacing_wrappers(
+                state,
+                &node.block_id,
+                &node.props,
+            );
+            let hide_if_empty = super::blocks_chrome::bool_prop(&node.props, "hide_if_empty", true);
             let limit = usize::try_from(
                 node.props
                     .get("limit")
@@ -445,9 +452,31 @@ pub(super) fn render_loop_container_block(
             let related = td.map(|d| d.related_entries).unwrap_or(&[]);
             let capped = &related[..related.len().min(limit)];
             if capped.is_empty() {
-                return Ok(is_preview.then(|| {
-                    "<div class=\"od-tpl-placeholder rounded border border-dashed border-od-border px-3 py-2 text-xs text-od-muted\">Related Entries</div>".to_owned()
-                }));
+                if hide_if_empty {
+                    return Ok(super::blocks_chrome::preview_empty_placeholder(
+                        "Related Entries",
+                        is_preview,
+                    )
+                    .map(|p| {
+                        super::blocks_layout_surface::wrap_margin_if_needed(&mar_tw, mar_fb, p)
+                    }));
+                }
+                let heading = str_prop(&node.props, "heading", l10n.related_entries.as_ref());
+                let msg = node
+                    .props
+                    .get("empty_message")
+                    .and_then(Value::as_str)
+                    .map(str::trim)
+                    .filter(|s| !s.is_empty())
+                    .unwrap_or(l10n.empty_content.as_ref());
+                let empty_html = format!(
+                    "<section class=\"od-entry-related space-y-4\"><h2 class=\"text-xl font-bold tracking-tight\">{}</h2><p class=\"od-related-empty text-sm text-od-muted\">{}</p></section>",
+                    escape_html(heading),
+                    escape_html(msg),
+                );
+                return Ok(Some(super::blocks_layout_surface::wrap_margin_if_needed(
+                    &mar_tw, mar_fb, empty_html,
+                )));
             }
             let heading = str_prop(&node.props, "heading", l10n.related_entries.as_ref());
             let cards = render_loop_item_iterations(
@@ -463,12 +492,17 @@ pub(super) fn render_loop_container_block(
                 context,
                 diagnostics,
             )?;
-            let mut grid_cls = grid_cols_classes(&node.props, 4, 4);
+            let mut grid_cls = grid_cols_classes(&node.props, 4, 6);
             grid_cls.insert(0, "od-related-grid".to_owned());
-            Ok(Some(format!(
+            let section_html = format!(
                 "<section class=\"od-entry-related space-y-4\"><h2 class=\"text-xl font-bold tracking-tight\">{}</h2><div class=\"{}\" style=\"gap:var(--od-rel-gap,24px);\">{cards}</div></section>",
                 escape_html(heading),
                 grid_cls.join(" "),
+            );
+            Ok(Some(super::blocks_layout_surface::wrap_margin_if_needed(
+                &mar_tw,
+                mar_fb,
+                section_html,
             )))
         }
         "core/list" => super::loop_list_renderer::render_list_loop(

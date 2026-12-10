@@ -389,7 +389,7 @@ fn taxonomy_filter_bar_fields() -> Vec<FieldSpec> {
         "filter_all_label",
         mark_msgid("\"All\" Button Label"),
     );
-    filter_all_label.max_chars = Some(48);
+    filter_all_label.max_chars = Some(60);
     filter_all_label.conditions = Some(enabled.clone());
 
     let mut filter_all_url = FieldSpec::new(
@@ -397,7 +397,7 @@ fn taxonomy_filter_bar_fields() -> Vec<FieldSpec> {
         "filter_all_url",
         mark_msgid("\"All\" Destination URL"),
     );
-    filter_all_url.max_chars = Some(160);
+    filter_all_url.max_chars = Some(200);
     filter_all_url.conditions = Some(enabled.clone());
 
     let mut filter_hide_empty = FieldSpec::new(
@@ -435,11 +435,11 @@ fn pagination_controls_fields() -> Vec<FieldSpec> {
 
     let mut prev_label =
         FieldSpec::new(FieldType::Text, "prev_label", mark_msgid("Previous Label"));
-    prev_label.max_chars = Some(48);
+    prev_label.max_chars = Some(512);
     prev_label.conditions = Some(not_none.clone());
 
     let mut next_label = FieldSpec::new(FieldType::Text, "next_label", mark_msgid("Next Label"));
-    next_label.max_chars = Some(48);
+    next_label.max_chars = Some(512);
     next_label.conditions = Some(not_none.clone());
 
     let mut align = FieldSpec::new(FieldType::RadioButtons, "align", mark_msgid("Alignment"));
@@ -476,7 +476,7 @@ fn empty_fallback_fields() -> Vec<FieldSpec> {
         "empty_message",
         mark_msgid("Empty State Message"),
     );
-    empty_message.max_chars = Some(200);
+    empty_message.max_chars = Some(512);
     empty_message.conditions = Some(cond("hide_if_empty", ConditionOp::Eq, json!(false)));
 
     vec![hide_if_empty, empty_message]

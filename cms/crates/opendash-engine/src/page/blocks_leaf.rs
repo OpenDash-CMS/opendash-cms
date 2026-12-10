@@ -239,6 +239,7 @@ pub(super) fn render_native_leaf(
         "core/heading" => Ok(Some(render_heading(node, fields))),
         "core/text" => render_text(
             node,
+            fields,
             hydration_media,
             is_preview,
             allow_unfiltered_html,
@@ -260,7 +261,9 @@ pub(super) fn render_native_leaf(
             native_parent,
         ))),
         "core/video" => Ok(Some(render_video(node, hydration_media, is_preview))),
-        "core/button" => Ok(Some(render_button(node, leaf_opts, is_preview, budget)?)),
+        "core/button" => Ok(Some(render_button(
+            node, fields, leaf_opts, is_preview, budget,
+        )?)),
         "core/badge" => Ok(Some(render_badge(node, is_preview, budget)?)),
         "core/icon" => Ok(Some(render_icon(node, fields, is_preview, budget)?)),
         "core/divider" => Ok(Some(render_divider(node, fields))),

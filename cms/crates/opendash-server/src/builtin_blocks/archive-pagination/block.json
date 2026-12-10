@@ -15,73 +15,13 @@
   ],
   "fields": [
     {
-      "type": "radio_buttons",
-      "key": "style",
-      "label": "Pagination Style",
-      "options": [
-        {
-          "value": "numbers",
-          "label": "Page Numbers"
-        },
-        {
-          "value": "prev_next",
-          "label": "Previous / Next"
-        },
-        {
-          "value": "compact",
-          "label": "Compact"
-        }
-      ],
-      "default": "numbers"
+      "use_field_set": "core/pagination_controls",
+      "flatten": true
     },
     {
-      "type": "text",
-      "key": "prev_label",
-      "label": "Previous Page Label",
-      "default": ""
-    },
-    {
-      "type": "text",
-      "key": "next_label",
-      "label": "Next Page Label",
-      "default": ""
-    },
-    {
-      "type": "radio_buttons",
-      "key": "align",
-      "label": "Align",
-      "options": [
-        {
-          "value": "left",
-          "label": "Left"
-        },
-        {
-          "value": "center",
-          "label": "Center"
-        },
-        {
-          "value": "right",
-          "label": "Right"
-        }
-      ],
-      "default": "center",
-      "responsive": true
-    },
-    {
-      "type": "select",
-      "key": "appearance",
-      "label": "Link appearance",
-      "default": "outlined",
-      "options": [
-        {
-          "value": "outlined",
-          "label": "Outlined buttons"
-        },
-        {
-          "value": "plain",
-          "label": "Plain links"
-        }
-      ]
+      "use_field_set": "core/box_spacing",
+      "flatten": true,
+      "omit": ["padding"]
     }
   ]
 }

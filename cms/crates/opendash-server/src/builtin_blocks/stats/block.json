@@ -12,6 +12,11 @@
   ],
   "fields": [
     {
+      "type": "tab",
+      "key": "tab_content",
+      "label": "Content"
+    },
+    {
       "type": "repeater",
       "key": "items",
       "label": "Metrics",
@@ -83,6 +88,11 @@
       ]
     },
     {
+      "type": "tab",
+      "key": "tab_style",
+      "label": "Style"
+    },
+    {
       "type": "range",
       "key": "columns",
       "label": "Columns",
@@ -98,18 +108,9 @@
       "key": "variant",
       "label": "Layout Variant",
       "options": [
-        {
-          "value": "cards",
-          "label": "Cards"
-        },
-        {
-          "value": "minimal",
-          "label": "Minimal"
-        },
-        {
-          "value": "divided",
-          "label": "Divided Bar"
-        }
+        { "value": "cards", "label": "Cards" },
+        { "value": "minimal", "label": "Minimal" },
+        { "value": "divided", "label": "Divided Bar" }
       ],
       "default": "cards"
     },
@@ -118,24 +119,19 @@
       "key": "align",
       "label": "Alignment",
       "options": [
-        {
-          "value": "center",
-          "label": "Center"
-        },
-        {
-          "value": "start",
-          "label": "Start"
-        }
+        { "value": "center", "label": "Center" },
+        { "value": "start", "label": "Start" }
       ],
       "default": "center"
     },
     {
-      "type": "spacing",
-      "key": "padding",
-      "label": "Padding",
-      "property": "padding",
-      "unit": "px",
-      "responsive": true
+      "use_field_set": "core/motion_reveal",
+      "flatten": true
+    },
+    {
+      "use_field_set": "core/box_spacing",
+      "flatten": true,
+      "omit": ["margin"]
     }
   ]
 }

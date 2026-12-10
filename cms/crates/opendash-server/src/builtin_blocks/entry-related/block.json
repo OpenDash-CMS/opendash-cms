@@ -70,32 +70,27 @@
       "default": 4
     },
     {
-      "type": "range",
-      "key": "columns",
-      "label": "Columns",
-      "min": 1,
-      "max": 4,
-      "step": 1,
-      "default": 4,
-      "responsive": true
+      "use_field_set": "core/grid_layout",
+      "flatten": true,
+      "defaults": {
+        "columns": 4,
+        "gap": 24
+      },
+      "field_css_vars": {
+        "gap": "--od-rel-gap"
+      }
     },
     {
-      "type": "range",
-      "key": "gap",
-      "label": "Column Gap",
-      "min": 0,
-      "max": 48,
-      "step": 4,
-      "default": 24,
-      "unit": "px",
-      "responsive": true,
-      "css_var": "--od-rel-gap"
+      "use_field_set": "core/empty_fallback",
+      "flatten": true,
+      "defaults": {
+        "hide_if_empty": true
+      }
     },
     {
-      "type": "boolean",
-      "key": "hide_if_empty",
-      "label": "Hide When Empty",
-      "default": true
+      "use_field_set": "core/box_spacing",
+      "flatten": true,
+      "omit": ["padding"]
     }
   ]
 }
