@@ -36,8 +36,9 @@ pub(super) fn render_heading(node: &BlockNode, fields: &[FieldSpec]) -> String {
         "widest" => "tracking-widest",
         _ => "tracking-tight",
     };
-    let (typo_cls, is_center_align) = heading_typography_classes(&node.props, "2xl", false);
-    let mut cls = vec!["od-heading".to_owned(), tracking_cls.to_owned()];
+    let (mut typo_cls, is_center_align) = heading_typography_classes(&node.props, "2xl", false);
+    typo_cls.insert(2.min(typo_cls.len()), tracking_cls.to_owned());
+    let mut cls = vec!["od-heading".to_owned()];
     cls.extend(typo_cls);
     let max_width = match str_prop(&node.props, "max_width", "none") {
         "narrow" => Some("max-w-xl"),
