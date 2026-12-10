@@ -66,4 +66,32 @@ impl Drop for ProcessGuard {
     }
 }
 
+pub(crate) fn install_active_child_checked(
+    active_child_ref: &std::sync::Mutex<Option<GuardedChild>>,
+    cancellation_token: &AtomicBool,
+    child: Option<GuardedChild>,
+) -> Result<(), PluginError> {
+    let mut lock = match active_child_ref.lock() {
+        Ok(guard) => guard,
+        Err(_) => {
+            if let Some(mut c) = child {
+                let _ = c.kill();
+                let _ = c.wait();
+            }
+            return Err(PluginError::Internal(
+                "Worker child mutex poisoned before IPC handshake".into(),
+            ));
+        }
+    };
+    if cancellation_token.load(Ordering::SeqCst) {
+        if let Some(mut c) = child {
+            let _ = c.kill();
+            let _ = c.wait();
+        }
+        return Err(PluginError::Timeout);
+    }
+    *lock = child;
+    Ok(())
+}
+
 pub const PUBLIC_RENDER_SEMAPHORE_WAIT: Duration = Duration::from_millis(200);
