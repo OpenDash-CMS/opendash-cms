@@ -107,8 +107,9 @@ async fn s01_serves_revision_scoped_js_and_sandboxed_svg() {
         );
         assert_eq!(
             response.headers()[header::CACHE_CONTROL],
-            "public, max-age=31536000, immutable"
+            "public, no-cache"
         );
+        assert!(response.headers().contains_key(header::ETAG));
         if mime == "image/svg+xml" {
             assert_eq!(
                 response.headers()[header::CONTENT_SECURITY_POLICY],
@@ -128,11 +129,24 @@ async fn s01_serves_revision_scoped_js_and_sandboxed_svg() {
             bytes
         );
     }
-    // Tampering with a declared file invalidates the digest-pinned immutable cache with 410 Gone.
+    let initial_main_etag = crate::routes::themes::package_assets::current_asset(
+        State(db.clone()),
+        Extension(ThemeStoreRoot(themes_root.clone())),
+        Path((key.clone(), "assets/main.js".into())),
+        axum::extract::Query(crate::routes::themes::package_assets::AssetQuery {
+            v: Some(revision.revision_digest.clone()),
+        }),
+        HeaderMap::new(),
+    )
+    .await
+    .unwrap()
+    .headers()[header::ETAG]
+        .clone();
+    // Live-editable folder themes serve updated disk bytes with a refreshed ETag (no 410).
     fs::write(themes_root.join("asset-test/assets/main.js"), b"modified").unwrap();
     let response = crate::routes::themes::package_assets::current_asset(
         State(db.clone()),
-        Extension(ThemeStoreRoot(themes_root)),
+        Extension(ThemeStoreRoot(themes_root.clone())),
         Path((key, "assets/main.js".into())),
         axum::extract::Query(crate::routes::themes::package_assets::AssetQuery {
             v: Some(revision.revision_digest),
@@ -141,7 +155,57 @@ async fn s01_serves_revision_scoped_js_and_sandboxed_svg() {
     )
     .await
     .unwrap();
-    assert_eq!(response.status(), StatusCode::GONE);
+    assert_eq!(response.status(), StatusCode::OK);
+    assert_eq!(
+        response.headers()[header::CACHE_CONTROL],
+        "public, no-cache"
+    );
+    assert_ne!(response.headers()[header::ETAG], initial_main_etag);
+    assert_eq!(
+        axum::body::to_bytes(response.into_body(), 1024)
+            .await
+            .unwrap(),
+        b"modified".as_slice()
+    );
+
+    // Built-in opendash-starter fallback enforces digest immutability (200 immutable vs 410 Gone).
+    let starter_files = crate::builtin_themes::builtin_starter_theme_files();
+    let (starter_digest, _) =
+        crate::storage::theme::compute_canonical_file_map_digest(&starter_files);
+    let starter_key = opendash_core::package_storage::id_key("opendash-starter");
+    let starter_asset = starter_files
+        .keys()
+        .find(|path| path.starts_with("assets/"))
+        .expect("built-in starter asset")
+        .clone();
+    let starter_ok = crate::routes::themes::package_assets::current_asset(
+        State(db.clone()),
+        Extension(ThemeStoreRoot(themes_root.clone())),
+        Path((starter_key.clone(), starter_asset.clone())),
+        axum::extract::Query(crate::routes::themes::package_assets::AssetQuery {
+            v: Some(starter_digest),
+        }),
+        HeaderMap::new(),
+    )
+    .await
+    .unwrap();
+    assert_eq!(starter_ok.status(), StatusCode::OK);
+    assert_eq!(
+        starter_ok.headers()[header::CACHE_CONTROL],
+        "public, max-age=31536000, immutable"
+    );
+    let starter_gone = crate::routes::themes::package_assets::current_asset(
+        State(db.clone()),
+        Extension(ThemeStoreRoot(themes_root)),
+        Path((starter_key, starter_asset)),
+        axum::extract::Query(crate::routes::themes::package_assets::AssetQuery {
+            v: Some("0".repeat(64)),
+        }),
+        HeaderMap::new(),
+    )
+    .await
+    .unwrap();
+    assert_eq!(starter_gone.status(), StatusCode::GONE);
     db.close().await;
 }
 

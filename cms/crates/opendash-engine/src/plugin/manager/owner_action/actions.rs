@@ -401,6 +401,7 @@ impl PluginManager {
                 let (status, code_str) = match &err {
                     PluginError::Disabled => (StatusCode::CONFLICT, "generation_changed"),
                     PluginError::Timeout => (StatusCode::GATEWAY_TIMEOUT, "timeout"),
+                    PluginError::OutOfFuel => (StatusCode::BAD_REQUEST, "out_of_fuel"),
                     PluginError::Internal(m) if m.starts_with("rbac_revoked:") => {
                         (StatusCode::FORBIDDEN, "rbac_revoked")
                     }
