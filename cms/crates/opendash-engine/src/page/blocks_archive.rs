@@ -1,7 +1,9 @@
 use std::collections::BTreeMap;
 
 use opendash_core::{
-    builder::BlockNode, field_schema::valid_safe_url, media::valid_media_render_url,
+    builder::BlockNode,
+    field_schema::{FieldSpec, valid_safe_url},
+    media::valid_media_render_url,
 };
 use serde_json::Value;
 
@@ -10,7 +12,8 @@ use super::{
         align_justify_classes, align_text_classes, bool_prop, preview_empty_placeholder,
     },
     blocks_entry::{aspect_ratio_class, radius_class},
-    blocks_layout::{responsive_str_cascade, str_prop},
+    blocks_layout::{responsive_str_cascade, spacing_classes_or_attr, str_prop},
+    html_helpers::heading_typography_classes,
     render::escape_html,
 };
 use crate::{
@@ -64,6 +67,7 @@ pub(super) fn node_extra_classes(node: &BlockNode) -> Vec<String> {
 
 fn render_archive_title(
     node: &BlockNode,
+    fields: &[FieldSpec],
     td: Option<&TemplateRenderData<'_>>,
     locale: &str,
     is_preview: bool,
@@ -85,28 +89,16 @@ fn render_archive_title(
         "h2" => "h2",
         _ => "h1",
     };
-    let mut cls = vec![
-        "od-archive-title".to_owned(),
-        "font-od-heading".to_owned(),
-        "font-bold".to_owned(),
-        "tracking-tight".to_owned(),
-    ];
-    let (sz_resp, ds, ts, ms) = responsive_str_cascade(&node.props, "size", "3xl");
-    let map_sz = |s: &str| match s {
-        "xl" => "text-xl",
-        "2xl" => "text-2xl",
-        "4xl" => "text-4xl",
-        _ => "text-3xl",
+    let mut cls = vec!["od-archive-title".to_owned(), "tracking-tight".to_owned()];
+    let (typo_cls, _) = heading_typography_classes(&node.props, "3xl", true);
+    cls.extend(typo_cls);
+    let (mar_tw, mar_fb) = spacing_classes_or_attr(fields, &node.props, "margin");
+    cls.extend(mar_tw);
+    let mar_attr = if mar_fb {
+        " data-od-spacing=\"margin\""
+    } else {
+        ""
     };
-    let (mc, tc, dc) = (map_sz(ms), map_sz(ts), map_sz(ds));
-    cls.push(mc.to_owned());
-    if sz_resp && tc != mc {
-        cls.push(format!("md:{tc}"));
-    }
-    if sz_resp && dc != tc {
-        cls.push(format!("lg:{dc}"));
-    }
-    cls.extend(align_text_classes(&node.props, "left"));
 
     let style_attr = node
         .props
@@ -129,7 +121,7 @@ fn render_archive_title(
     };
 
     Some(format!(
-        "<{tag} class=\"{}\"{style_attr}>{}{count_html}</{tag}>",
+        "<{tag} class=\"{}\"{mar_attr}{style_attr}>{}{count_html}</{tag}>",
         cls.join(" "),
         escape_html(&title),
     ))
@@ -192,6 +184,7 @@ fn render_archive_description(
 
 fn render_archive_featured_image(
     node: &BlockNode,
+    fields: &[FieldSpec],
     td: Option<&TemplateRenderData<'_>>,
     is_preview: bool,
 ) -> Option<String> {
@@ -224,19 +217,42 @@ fn render_archive_featured_image(
                 )
             })
         })?;
+    let (mar_tw, mar_fb) = spacing_classes_or_attr(fields, &node.props, "margin");
+    let mar_attr = if mar_fb {
+        " data-od-spacing=\"margin\""
+    } else {
+        ""
+    };
+    let mut fig_cls = vec![
+        "od-archive-featured-image".to_owned(),
+        "overflow-hidden".to_owned(),
+        aspect_ratio_class(ratio).to_owned(),
+        radius.to_owned(),
+    ];
+    fig_cls.extend(mar_tw);
     Some(format!(
-        "<figure class=\"od-archive-featured-image overflow-hidden {} {radius}\">{media_html}</figure>",
-        aspect_ratio_class(ratio),
+        "<figure class=\"{}\"{mar_attr}>{media_html}</figure>",
+        fig_cls.join(" "),
     ))
 }
 
 fn render_archive_pagination(
     node: &BlockNode,
+    fields: &[FieldSpec],
     formatting: Option<&crate::template_sec::RenderFormattingConfig>,
     td: Option<&TemplateRenderData<'_>>,
     locale: &str,
     is_preview: bool,
 ) -> Option<String> {
+    let mode = node
+        .props
+        .get("pagination_mode")
+        .and_then(Value::as_str)
+        .or_else(|| node.props.get("style").and_then(Value::as_str))
+        .unwrap_or("numbers");
+    if mode == "none" {
+        return preview_empty_placeholder("Archive Pagination (Hidden)", is_preview);
+    }
     let l10n = core_l10n(locale);
     let real_pag = td.and_then(|d| d.pagination);
     let preview_stub;
@@ -266,7 +282,12 @@ fn render_archive_pagination(
         _ => return None,
     };
 
-    let style = str_prop(&node.props, "style", "numbers");
+    let (mar_tw, mar_fb) = spacing_classes_or_attr(fields, &node.props, "margin");
+    let mar_attr = if mar_fb {
+        " data-od-spacing=\"margin\""
+    } else {
+        ""
+    };
     let prev_label = str_prop(&node.props, "prev_label", l10n.previous_page.as_ref());
     let next_label = str_prop(&node.props, "next_label", l10n.next_page.as_ref());
     if str_prop(&node.props, "appearance", "outlined") == "plain" {
@@ -274,17 +295,18 @@ fn render_archive_pagination(
         if node.props.contains_key("align") {
             classes.extend(align_justify_classes(&node.props, "center"));
         }
+        classes.extend(mar_tw);
         let (theme_previous, theme_next) =
             super::archive_pagination_plain::theme_labels(formatting, prev_label, next_label);
         let links = super::archive_pagination_plain::render_plain_pagination(
             pag,
-            style == "numbers",
+            mode == "numbers",
             str_prop(&node.props, "prev_label", &theme_previous),
             str_prop(&node.props, "next_label", &theme_next),
         );
         return Some(format!(
-            "<nav class=\"{}\" aria-label=\"Pagination\">{links}</nav>",
-            classes.join(" ")
+            "<nav class=\"{}\" aria-label=\"Pagination\"{mar_attr}>{links}</nav>",
+            classes.join(" "),
         ));
     }
     let mut cls = vec![
@@ -296,6 +318,7 @@ fn render_archive_pagination(
         "text-sm".to_owned(),
     ];
     cls.extend(align_justify_classes(&node.props, "center"));
+    cls.extend(mar_tw);
 
     let mut inner = String::new();
     if let Some(u) = pag
@@ -311,7 +334,7 @@ fn render_archive_pagination(
         ));
     }
 
-    if style == "numbers" {
+    if mode == "numbers" {
         for link in &pag.pages {
             if link.is_ellipsis {
                 inner.push_str("<span class=\"px-2 text-od-muted\" aria-hidden=\"true\">…</span>");
@@ -333,7 +356,7 @@ fn render_archive_pagination(
                 }
             }
         }
-    } else if style == "compact" {
+    } else if mode == "compact" {
         inner.push_str(&format!(
             "<span class=\"px-2 text-od-muted\">{} / {}</span>",
             pag.page, pag.total_pages
@@ -357,24 +380,34 @@ fn render_archive_pagination(
         return None;
     }
     Some(format!(
-        "<nav class=\"{}\" aria-label=\"Pagination\">{inner}</nav>",
+        "<nav class=\"{}\" aria-label=\"Pagination\"{mar_attr}>{inner}</nav>",
         cls.join(" "),
     ))
 }
 
 pub(super) fn render_archive_block(
     node: &BlockNode,
+    fields: &[FieldSpec],
     formatting: Option<&crate::template_sec::RenderFormattingConfig>,
     td: Option<&TemplateRenderData<'_>>,
     is_preview: bool,
     budget: &RenderBudget,
 ) -> Option<Option<String>> {
     match node.block_id.as_str() {
-        "core/archive-title" => Some(render_archive_title(node, td, &budget.locale, is_preview)),
+        "core/archive-title" => Some(render_archive_title(
+            node,
+            fields,
+            td,
+            &budget.locale,
+            is_preview,
+        )),
         "core/archive-description" => Some(render_archive_description(node, td, is_preview)),
-        "core/archive-featured-image" => Some(render_archive_featured_image(node, td, is_preview)),
+        "core/archive-featured-image" => Some(render_archive_featured_image(
+            node, fields, td, is_preview,
+        )),
         "core/archive-pagination" => Some(render_archive_pagination(
             node,
+            fields,
             formatting,
             td,
             &budget.locale,

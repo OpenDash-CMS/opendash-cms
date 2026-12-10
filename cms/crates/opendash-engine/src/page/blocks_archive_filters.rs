@@ -3,7 +3,10 @@ use serde_json::Value;
 
 use super::{
     BuilderDiagnostic, BuilderRenderContext, BuilderTemplateContext,
-    blocks_archive::grid_cols_classes, blocks_chrome::bool_prop, blocks_layout::str_prop,
+    blocks_archive::grid_cols_classes,
+    blocks_chrome::{bool_prop, preview_empty_placeholder},
+    blocks_layout::str_prop,
+    blocks_layout_surface::{block_spacing_wrappers, wrap_margin_if_needed},
     render::escape_html,
 };
 use crate::{
@@ -140,10 +143,48 @@ pub(super) fn render_archive_loop_block(
     let l10n = core_l10n(locale);
     let entries = td.map(|d| d.archive_entries).unwrap_or(&[]);
     let capped = &entries[..entries.len().min(24)];
+    let (pad_tw, pad_fb, mar_tw, mar_fb) =
+        block_spacing_wrappers(state, &node.block_id, &node.props);
+    let pad_attr = if pad_fb {
+        " data-od-spacing=\"padding\""
+    } else {
+        ""
+    };
+    let nav_opt = if bool_prop(&node.props, "show_taxonomy_filter", false)
+        && let Some(bar) = find_matching_filter_bar(td, node)
+    {
+        render_taxonomy_filter_nav(node, bar, td, context, &l10n)
+    } else {
+        None
+    };
+    let hide_if_empty = bool_prop(&node.props, "hide_if_empty", false);
+    if capped.is_empty() && hide_if_empty {
+        if let Some(nav_html) = nav_opt {
+            return Ok(Some(wrap_margin_if_needed(
+                &mar_tw,
+                mar_fb,
+                format!("<div class=\"od-archive-loop-wrap\">{nav_html}</div>"),
+            )));
+        }
+        return Ok(
+            preview_empty_placeholder("Archive Loop", is_preview)
+                .map(|p| wrap_margin_if_needed(&mar_tw, mar_fb, p)),
+        );
+    }
+
     let body_html = if capped.is_empty() {
-        let empty_msg = str_prop(&node.props, "empty_message", l10n.empty_content.as_ref());
+        let empty_msg = node
+            .props
+            .get("empty_message")
+            .and_then(Value::as_str)
+            .map(str::trim)
+            .filter(|s| !s.is_empty())
+            .unwrap_or(l10n.empty_content.as_ref());
+        let mut empty_cls = vec!["od-archive-loop".to_owned()];
+        empty_cls.extend(pad_tw);
         format!(
-            "<div class=\"od-archive-loop\"><p class=\"od-archive-empty text-sm text-od-muted\">{}</p></div>",
+            "<div class=\"{}\"{pad_attr}><p class=\"od-archive-empty text-sm text-od-muted\">{}</p></div>",
+            empty_cls.join(" "),
             escape_html(empty_msg),
         )
     } else {
@@ -162,20 +203,16 @@ pub(super) fn render_archive_loop_block(
         )?;
         let mut grid_cls = vec!["od-archive-loop".to_owned()];
         grid_cls.extend(grid_cols_classes(&node.props, 3, 6));
+        grid_cls.extend(pad_tw);
         format!(
-            "<div class=\"{}\" style=\"gap:var(--od-loop-gap,24px);grid-template-columns:repeat(var(--od-loop-cols,3),minmax(0,1fr));\">{cards}</div>",
+            "<div class=\"{}\"{pad_attr} style=\"gap:var(--od-loop-gap,24px);grid-template-columns:repeat(var(--od-loop-cols,3),minmax(0,1fr));\">{cards}</div>",
             grid_cls.join(" "),
         )
     };
 
-    if bool_prop(&node.props, "show_taxonomy_filter", false)
-        && let Some(bar) = find_matching_filter_bar(td, node)
-        && let Some(nav_html) = render_taxonomy_filter_nav(node, bar, td, context, &l10n)
-    {
-        return Ok(Some(format!(
-            "<div class=\"od-archive-loop-wrap\">{nav_html}{body_html}</div>"
-        )));
-    }
-
-    Ok(Some(body_html))
+    let out = match nav_opt {
+        Some(nav_html) => format!("<div class=\"od-archive-loop-wrap\">{nav_html}{body_html}</div>"),
+        None => body_html,
+    };
+    Ok(Some(wrap_margin_if_needed(&mar_tw, mar_fb, out)))
 }
