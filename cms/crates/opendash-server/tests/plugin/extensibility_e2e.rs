@@ -1815,7 +1815,8 @@ fn cuj4_cli_check_plugin_validates_dir_zip_and_security_boundaries() {
             zip.start_file("manifest.json", opts).unwrap();
             zip.write_all(sample_manifest.as_bytes()).unwrap();
             zip.start_file("plugin.js", opts).unwrap();
-            zip.write_all(b"od.addAction('run', () => ({ ok: true }));").unwrap();
+            zip.write_all(b"od.addAction('run', () => ({ ok: true }));")
+                .unwrap();
             zip.finish().unwrap();
         }
         fs::write(&sample_zip, cur.into_inner()).unwrap();

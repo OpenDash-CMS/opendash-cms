@@ -162,12 +162,12 @@ impl PluginManager {
                         ));
                     }
                     let manifest = PluginManifest::from_json_str(&manifest_json).map_err(|e| {
-                            mk_err(
-                                StatusCode::INTERNAL_SERVER_ERROR,
-                                "corrupt_manifest",
-                                format!("Manifest không hợp lệ: {e}"),
-                            )
-                        })?;
+                        mk_err(
+                            StatusCode::INTERNAL_SERVER_ERROR,
+                            "corrupt_manifest",
+                            format!("Manifest không hợp lệ: {e}"),
+                        )
+                    })?;
                     let wasm_blob = crate::plugin::manager::folder_exec::resolve_plugin_executable(
                         &self.db_pool,
                         &self.plugins_root,

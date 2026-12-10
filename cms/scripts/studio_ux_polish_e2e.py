@@ -43,7 +43,7 @@ def run(binary, artifacts):
                 starter_id = themes["selection"]["revision_id"]
                 starter = next(item for item in themes["revisions"] if item["revision_id"] == starter_id)
                 assert starter["name"] and starter["description"] and starter["created_at"]
-                assert starter["screenshot_url"].startswith("/theme/")
+                assert starter["screenshot_url"].startswith(("/themes/", "/theme/package/"))
                 assert ctx.request.get(base + starter["screenshot_url"]).status == 200
                 assert not any(key in starter for key in ["manifest_json", "file_digests", "provenance_json", "path"])
                 checks["bounded_theme_presentation"] = "PASS"

@@ -190,24 +190,7 @@ pub(crate) fn is_valid_theme_stylesheet_href(raw_val: &str) -> bool {
             .next()
             .is_some_and(|p| p.ends_with(".css"));
     }
-    if decoded.chars().any(|c| c.is_whitespace() || c.is_control())
-        || decoded.contains(['?', '#', '\\'])
-    {
-        return false;
-    }
-    let Some(rest) = decoded.strip_prefix("/theme/") else {
-        return false;
-    };
-    let Some((digest, rel_path)) = rest.split_once('/') else {
-        return false;
-    };
-    let digest = digest.strip_prefix("fallback-").unwrap_or(digest);
-    digest.len() == 64
-        && digest
-            .bytes()
-            .all(|b| matches!(b, b'0'..=b'9' | b'a'..=b'f'))
-        && is_safe_theme_relative_path(rel_path)
-        && rel_path.ends_with(".css")
+    false
 }
 
 pub(crate) fn is_dangerous_attr_name(

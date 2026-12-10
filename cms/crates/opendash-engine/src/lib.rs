@@ -42,7 +42,6 @@ pub mod seo_sitemap_worker;
 pub mod smtp;
 pub mod state;
 pub mod storage;
-pub mod storage_migration;
 pub mod theme;
 pub mod updates;
 

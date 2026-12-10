@@ -53,61 +53,6 @@ pub async fn set_location(
     Ok(())
 }
 
-#[derive(Debug, Clone, serde::Serialize, serde::Deserialize, sqlx::FromRow)]
-pub struct InventoryMedia {
-    pub id: String,
-    pub filename: String,
-    pub kind: String,
-    pub extension: String,
-    pub created_at: String,
-    pub lifecycle_state: String,
-    pub version: i64,
-    pub original_relative_path: Option<String>,
-    pub thumbnail_relative_path: Option<String>,
-}
-#[derive(Debug, Clone, serde::Serialize, serde::Deserialize, sqlx::FromRow)]
-pub struct InventoryTheme {
-    pub revision_id: String,
-    pub theme_id: String,
-    pub version: String,
-    pub revision_digest: String,
-    pub manifest_json: String,
-    pub file_digests_json: String,
-    pub provenance_json: String,
-    pub created_at: String,
-}
-#[derive(Debug, Clone, serde::Serialize, serde::Deserialize, sqlx::FromRow)]
-pub struct InventoryPlugin {
-    pub id: String,
-    pub version: String,
-    pub manifest_json: String,
-    pub enabled: i64,
-    pub revision_generation: i64,
-    pub revision_digest: Option<String>,
-    pub provenance_json: String,
-    pub blocks_json: Option<String>,
-}
-#[derive(Debug, Clone, serde::Serialize, serde::Deserialize, sqlx::FromRow)]
-pub struct InventoryVariant {
-    pub media_id: String,
-    pub version: i64,
-    pub spec: String,
-    pub format: String,
-    pub relative_path: String,
-    pub sha256: String,
-}
-#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
-pub struct LayoutInventory {
-    pub schema: i64,
-    pub format: i64,
-    pub pending_jobs: i64,
-    pub selected_revision: Option<String>,
-    pub selected_theme: Option<String>,
-    pub themes: Vec<InventoryTheme>,
-    pub plugins: Vec<InventoryPlugin>,
-    pub media: Vec<InventoryMedia>,
-    pub variants: Vec<InventoryVariant>,
-}
 pub async fn open_read_only(path: &std::path::Path) -> ApiResult<SqlitePool> {
     use sqlx::sqlite::{SqliteConnectOptions, SqlitePoolOptions};
     Ok(SqlitePoolOptions::new()
@@ -119,60 +64,6 @@ pub async fn open_read_only(path: &std::path::Path) -> ApiResult<SqlitePool> {
                 .read_only(true),
         )
         .await?)
-}
-pub async fn inventory(db: &SqlitePool) -> ApiResult<LayoutInventory> {
-    let count: i64 = sqlx::query_scalar("SELECT count(*) FROM media_assets")
-        .fetch_one(db)
-        .await?;
-    if count > 10000 {
-        return Err(ApiError::conflict(
-            "Offline inventory exceeds 10000 media assets",
-        ));
-    }
-    let schema: i64 =
-        sqlx::query_scalar("SELECT MAX(version) FROM _sqlx_migrations WHERE success=1")
-            .fetch_one(db)
-            .await?;
-    let format = if schema >= 69 {
-        sqlx::query_scalar("SELECT format FROM site_storage_layout WHERE id=1")
-            .fetch_one(db)
-            .await?
-    } else {
-        1
-    };
-    let pending_jobs:i64=sqlx::query_scalar("SELECT (SELECT count(*) FROM media_replace_jobs WHERE phase IN ('staged','moving_old','promoting_new'))+(SELECT count(*) FROM media_delete_jobs WHERE phase IN ('tombstoned','moving'))").fetch_one(db).await?;
-    let selected_revision: Option<String> =
-        sqlx::query_scalar("SELECT revision_id FROM theme_active_selection WHERE id=1")
-            .fetch_optional(db)
-            .await?
-            .flatten();
-    let themes=sqlx::query_as("SELECT revision_id,theme_id,version,revision_digest,manifest_json,file_digests_json,provenance_json,created_at FROM theme_revisions ORDER BY theme_id,created_at,revision_id").fetch_all(db).await?;
-    let plugins=sqlx::query_as("SELECT p.id,p.version,p.manifest_json,p.enabled,p.revision_generation,r.revision_digest,p.provenance_json,r.blocks_json FROM plugins p LEFT JOIN plugin_revisions r ON r.id=p.active_revision_id ORDER BY p.id").fetch_all(db).await?;
-    let media = if schema >= 69 {
-        sqlx::query_as("SELECT id,filename,kind,extension,created_at,lifecycle_state,version,original_relative_path,thumbnail_relative_path FROM media_assets ORDER BY id").fetch_all(db).await?
-    } else {
-        sqlx::query_as("SELECT id,filename,kind,extension,created_at,lifecycle_state,version,NULL AS original_relative_path,NULL AS thumbnail_relative_path FROM media_assets ORDER BY id").fetch_all(db).await?
-    };
-    let variants=sqlx::query_as("SELECT media_id,version,spec,format,relative_path,sha256 FROM media_variants ORDER BY media_id,version,spec,format").fetch_all(db).await?;
-    let selected_theme = if schema >= 69 {
-        sqlx::query_scalar("SELECT theme_id FROM theme_active_selection WHERE id=1")
-            .fetch_optional(db)
-            .await?
-            .flatten()
-    } else {
-        None
-    };
-    Ok(LayoutInventory {
-        schema,
-        format,
-        pending_jobs,
-        selected_revision,
-        selected_theme,
-        themes,
-        plugins,
-        media,
-        variants,
-    })
 }
 
 pub async fn allocate_media_location(
@@ -251,25 +142,167 @@ pub async fn media_path_inventory(
     Ok(rows.into_iter().map(|(id, path)| (path, id)).collect())
 }
 
-pub async fn open_legacy_recovery(path: &std::path::Path) -> ApiResult<SqlitePool> {
-    use sqlx::sqlite::{SqliteConnectOptions, SqlitePoolOptions};
-    let pool = SqlitePoolOptions::new()
-        .max_connections(1)
-        .connect_with(
-            SqliteConnectOptions::new()
-                .filename(crate::paths::sqlite_open_path(path))
-                .create_if_missing(false)
-                .foreign_keys(true),
-        )
-        .await?;
-    let schema: i64 =
-        sqlx::query_scalar("SELECT max(version) FROM _sqlx_migrations WHERE success=1")
-            .fetch_one(&pool)
-            .await?;
-    if schema < 69 {
-        sqlx::raw_sql("CREATE TEMP VIEW runtime_theme_revisions AS SELECT * FROM theme_revisions; CREATE TEMP VIEW runtime_plugin_revisions AS SELECT * FROM plugin_revisions; CREATE TEMP VIEW runtime_theme_selection AS SELECT *,NULL AS theme_id FROM theme_active_selection;").execute(&pool).await?;
-    }
-    Ok(pool)
+pub async fn initialize_new_layout(db: &SqlitePool) -> ApiResult<()> {
+    initialize_new_layout_with_bootstrap(db, None, None).await
 }
 
-pub use super::storage_layout_migration::*;
+pub async fn initialize_new_layout_with_bootstrap(
+    db: &SqlitePool,
+    bootstrap_lang: Option<&str>,
+    bootstrap_title: Option<&str>,
+) -> ApiResult<()> {
+    let mut tx = db.begin_with("BEGIN IMMEDIATE").await?;
+    sqlx::query("UPDATE site_storage_layout SET format=2 WHERE id=1")
+        .execute(&mut *tx)
+        .await?;
+    let effective_locale = if let Some(raw_lang) = bootstrap_lang {
+        match crate::storage::settings::apply_single_locale_content_language_in_conn(
+            &mut tx, raw_lang, true,
+        )
+        .await?
+        {
+            crate::storage::settings::SingleLocaleSwitchOutcome::Unchanged(code)
+            | crate::storage::settings::SingleLocaleSwitchOutcome::Switched(code) => {
+                let base_code = code.split('-').next().unwrap_or(&code);
+                if let Some(opt) = opendash_core::i18n::CMS_LANGUAGE_CATALOG
+                    .iter()
+                    .find(|opt| (opt.code == code || opt.code == base_code) && opt.installed)
+                {
+                    sqlx::query(
+                        "UPDATE site_general_settings
+                         SET cms_locale = ?, version = version + 1
+                         WHERE id = 1",
+                    )
+                    .bind(opt.code)
+                    .execute(&mut *tx)
+                    .await?;
+                }
+                Some(code)
+            }
+            crate::storage::settings::SingleLocaleSwitchOutcome::ReservedLanguage(msg) => {
+                return Err(ApiError::unprocessable(msg));
+            }
+            crate::storage::settings::SingleLocaleSwitchOutcome::MultiLocaleConflict
+            | crate::storage::settings::SingleLocaleSwitchOutcome::OrphanedLocaleConflict => {
+                return Err(ApiError::conflict(
+                    "Cannot apply bootstrap content_language on non-single-locale database.",
+                ));
+            }
+        }
+    } else {
+        None
+    };
+    if let Some(raw_title) = bootstrap_title {
+        let clean_title = raw_title.trim();
+        let target_locale = match effective_locale {
+            Some(code) => code,
+            None => sqlx::query_scalar::<_, String>(
+                "SELECT code FROM site_locales WHERE is_default = 1 AND deleted_at IS NULL LIMIT 1",
+            )
+            .fetch_one(&mut *tx)
+            .await?,
+        };
+        sqlx::query(
+            "UPDATE site_general_settings
+             SET site_title = ?, version = version + 1
+             WHERE id = 1",
+        )
+        .bind(clean_title)
+        .execute(&mut *tx)
+        .await?;
+        let cur_tagline: String = sqlx::query_scalar::<_, String>(
+            "SELECT tagline FROM site_general_settings_locales WHERE locale = ?",
+        )
+        .bind(&target_locale)
+        .fetch_optional(&mut *tx)
+        .await?
+        .unwrap_or_default();
+        sqlx::query(
+            "INSERT INTO site_general_settings_locales (locale, site_title, tagline, version)
+             VALUES (?, ?, ?, 2)
+             ON CONFLICT(locale) DO UPDATE SET
+                 site_title = excluded.site_title,
+                 version = site_general_settings_locales.version + 1",
+        )
+        .bind(&target_locale)
+        .bind(clean_title)
+        .bind(&cur_tagline)
+        .execute(&mut *tx)
+        .await?;
+    }
+    tx.commit().await?;
+    Ok(())
+}
+
+pub async fn layout_status(db: &SqlitePool) -> ApiResult<(i64, Option<String>, String)> {
+    Ok(
+        sqlx::query_as("SELECT format,run_id,phase FROM site_storage_layout WHERE id=1")
+            .fetch_one(db)
+            .await?,
+    )
+}
+
+pub async fn verify_integrity(db: &SqlitePool) -> ApiResult<()> {
+    let integrity: String = sqlx::query_scalar("PRAGMA integrity_check")
+        .fetch_one(db)
+        .await?;
+    if integrity != "ok"
+        || !sqlx::query("PRAGMA foreign_key_check")
+            .fetch_all(db)
+            .await?
+            .is_empty()
+    {
+        return Err(ApiError::conflict("Database integrity check failed"));
+    }
+    Ok(())
+}
+
+pub async fn detach_restored_run(db: &SqlitePool) -> ApiResult<()> {
+    sqlx::query("UPDATE site_storage_layout SET run_id=NULL,phase='idle',manifest_relative_path=NULL,manifest_sha256=NULL WHERE id=1 AND format=2").execute(db).await?;
+    Ok(())
+}
+
+pub async fn check_format2_startup(paths: &crate::paths::SitePaths) -> ApiResult<bool> {
+    let fresh_site = !paths.db_path().exists();
+    if !fresh_site {
+        let read = open_read_only(paths.db_path()).await?;
+        let calendar = is_calendar(&read).await?;
+        let status = if calendar {
+            Some(layout_status(&read).await?)
+        } else {
+            None
+        };
+        read.close().await;
+        let Some((format, _, phase)) = status else {
+            return Err(ApiError::service_unavailable(
+                "Storage layout format 2 is required.",
+            ));
+        };
+        if format != 2 || !matches!(phase.as_str(), "idle" | "complete" | "cleanup_pending") {
+            return Err(ApiError::service_unavailable(
+                "Storage layout format 2 is incomplete.",
+            ));
+        }
+    }
+    Ok(fresh_site)
+}
+
+pub async fn prepare_restored_format2_db(db_path: &std::path::Path) -> ApiResult<()> {
+    let opts = sqlx::sqlite::SqliteConnectOptions::new()
+        .filename(crate::paths::sqlite_open_path(db_path))
+        .create_if_missing(false);
+    let pool = sqlx::sqlite::SqlitePoolOptions::new()
+        .max_connections(1)
+        .connect_with(opts)
+        .await?;
+    let calendar = is_calendar(&pool).await?;
+    if !calendar {
+        pool.close().await;
+        return Err(ApiError::bad_request(
+            "Storage layout format 2 is required.",
+        ));
+    }
+    detach_restored_run(&pool).await?;
+    pool.close().await;
+    Ok(())
+}

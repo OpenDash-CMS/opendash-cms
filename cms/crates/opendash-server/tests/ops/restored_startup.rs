@@ -402,7 +402,10 @@ async fn native_false_config_restore_requires_activation_and_survives_restarts()
     // The Safe Mode guard must run before plugin lookup/dispatch. No plugin
     // execution or plugin-provided action/egress can begin even for an unknown id.
     let run_retired = client
-        .post(format!("{}/api/admin/plugins/safe-mode-probe/run", restore_server.url))
+        .post(format!(
+            "{}/api/admin/plugins/safe-mode-probe/run",
+            restore_server.url
+        ))
         .header(header::COOKIE, &fresh_cookie)
         .header("X-CSRF-Token", &fresh_csrf)
         .json(&json!({}))

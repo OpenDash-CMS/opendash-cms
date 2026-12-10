@@ -82,6 +82,10 @@ pub(in crate::storage) async fn load_active_theme_in_conn(
             .file_name()
             .and_then(|s| s.to_str())
             .filter(|s| valid_folder_slug(s))
+            .or_else(|| {
+                valid_folder_slug(&snap.manifest.theme_id)
+                    .then_some(snap.manifest.theme_id.as_str())
+            })
             .map(ToOwned::to_owned);
         return Ok(Some(ActiveTheme {
             revision_id: revision.revision_id,

@@ -7,16 +7,14 @@ use std::{
 
 use crate::{
     app::{AppState, build_router_with_telemetry},
-    cli,
-    cli_setup,
-    config, dev_mode,
+    cli, cli_setup, config, dev_mode,
     hooks::HookDispatcher,
     i18n, l10n,
     media::{self, MediaStore},
     media_lifecycle, operations, package_fs, paths, paths_resolve,
-    plugin::{self, PluginManager},
+    plugin::PluginManager,
     redirects::RedirectTelemetryBuffer,
-    storage, storage_migration, theme,
+    storage,
 };
 
 fn cli_flag_value<'a>(args: &'a [OsString], flag: &str) -> Option<&'a OsStr> {
@@ -120,7 +118,7 @@ async fn async_main(args: Vec<OsString>) -> Result<(), Box<dyn std::error::Error
     }
     let coordinator = Arc::new(operations::SiteCoordinator::acquire(paths)?);
     let paths = coordinator.paths().clone();
-    let fresh_site = storage_migration::check_startup(&paths)
+    let fresh_site = storage::storage_layout::check_format2_startup(&paths)
         .await
         .map_err(|e| e.1.to_string())?;
     let has_dev_flags = serve_opts.dev_enabled

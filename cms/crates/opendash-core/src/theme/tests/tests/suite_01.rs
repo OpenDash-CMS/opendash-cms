@@ -191,7 +191,8 @@ fn enqueue_resolves_route_transitive_dependencies_and_promotes_head_scripts() {
     let manifest = enqueue_manifest();
     manifest.validate().unwrap();
     let digest = "a".repeat(64);
-    let url = |src: &str| format!("/theme/{digest}/assets/{src}");
+    let key = crate::package_storage::id_key(&manifest.theme_id);
+    let url = |src: &str| format!("/theme/package/{key}/assets/{src}?v={digest}");
     let css =
         |src: &str, attrs: &str| format!("<link rel=\"stylesheet\" href=\"{}\"{attrs}>", url(src));
     let js = |src: &str, attrs: &str| format!("<script src=\"{}\"{attrs}></script>", url(src));
@@ -272,6 +273,7 @@ fn enqueue_resolves_route_transitive_dependencies_and_promotes_head_scripts() {
 #[test]
 fn enqueue_preserves_execution_order_across_async_defer_and_blocking_dependencies() {
     let digest = "a".repeat(64);
+    let key = crate::package_storage::id_key("ocean-theme");
     let mut manifest = enqueue_manifest();
     manifest.scripts[1].strategy = ScriptStrategy::Blocking;
     manifest.scripts[5].deps = vec!["async".into()];
@@ -283,10 +285,18 @@ fn enqueue_preserves_execution_order_across_async_defer_and_blocking_dependencie
     assert_eq!(
         archive.footer_scripts,
         vec![
-            format!("<script src=\"/theme/{digest}/assets/base.js\" defer></script>"),
-            format!("<script src=\"/theme/{digest}/assets/footer.js\" defer></script>"),
-            format!("<script src=\"/theme/{digest}/assets/async.mjs\" type=\"module\"></script>"),
-            format!("<script src=\"/theme/{digest}/assets/other.js\" defer></script>"),
+            format!(
+                "<script src=\"/theme/package/{key}/assets/base.js?v={digest}\" defer></script>"
+            ),
+            format!(
+                "<script src=\"/theme/package/{key}/assets/footer.js?v={digest}\" defer></script>"
+            ),
+            format!(
+                "<script src=\"/theme/package/{key}/assets/async.mjs?v={digest}\" type=\"module\"></script>"
+            ),
+            format!(
+                "<script src=\"/theme/package/{key}/assets/other.js?v={digest}\" defer></script>"
+            ),
         ]
     );
 

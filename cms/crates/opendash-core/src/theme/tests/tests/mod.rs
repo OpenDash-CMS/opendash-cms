@@ -128,6 +128,8 @@ fn theme_functions_reject_non_empty_permissions_http() {
             ..Default::default()
         }),
     });
-    let err = manifest.validate().expect_err("theme permissions.http must fail");
+    let err = manifest
+        .validate()
+        .expect_err("theme permissions.http must fail");
     assert!(err.contains("permissions.network"));
 }

@@ -3,7 +3,7 @@ use crate::{
     error::{ApiError, ApiResult},
     storage::{
         package_installations as packages,
-        theme::{ThemeAssetResolution, resolve_legacy_theme_asset, resolve_theme_package_asset},
+        theme::{ThemeAssetResolution, resolve_theme_package_asset},
     },
 };
 use axum::{
@@ -25,16 +25,7 @@ pub async fn current_asset(
     headers: HeaderMap,
 ) -> ApiResult<Response> {
     let id = opendash_core::package_storage::decode_id_key(&key).map_err(ApiError::bad_request)?;
-    serve(
-        &db,
-        &root.0,
-        &id,
-        &path,
-        q.v.as_deref(),
-        None,
-        Some(&headers),
-    )
-    .await
+    serve(&db, &root.0, &id, &path, q.v.as_deref(), Some(&headers)).await
 }
 
 fn dev_asset_error(status: StatusCode, code: &'static str) -> Response {
@@ -191,26 +182,15 @@ fn theme_asset_resolution_response(
     }
 }
 
-pub async fn legacy_asset(
-    db: &sqlx::SqlitePool,
-    root: &std::path::Path,
-    digest: &str,
-    path: &str,
-) -> ApiResult<Response> {
-    let resolution = resolve_legacy_theme_asset(db, root, digest, path).await?;
-    theme_asset_resolution_response(resolution, None)
-}
-
 async fn serve(
     db: &sqlx::SqlitePool,
     root: &std::path::Path,
     id: &str,
     path: &str,
     digest: Option<&str>,
-    alias: Option<&std::collections::BTreeMap<String, String>>,
     headers: Option<&HeaderMap>,
 ) -> ApiResult<Response> {
-    let resolution = resolve_theme_package_asset(db, root, id, path, digest, alias).await?;
+    let resolution = resolve_theme_package_asset(db, root, id, path, digest).await?;
     theme_asset_resolution_response(resolution, headers)
 }
 

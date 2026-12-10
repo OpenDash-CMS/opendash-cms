@@ -59,7 +59,7 @@ use crate::{
             taxonomy_eligibility_list, taxonomy_eligibility_put, taxonomy_get, taxonomy_list,
             taxonomy_patch, taxonomy_terms_resolve,
         },
-        themes::{theme_activate, theme_asset, theme_install, theme_list},
+        themes::{theme_activate, theme_install, theme_list},
         users::{
             max_users_json_bytes, profile_get, profile_put, user_create, user_delete, user_list,
             user_patch, user_reset_password,
@@ -120,7 +120,6 @@ pub fn build_router_with_telemetry(
         .route("/media/{id}/thumbnail", get(media_thumb))
         .route("/media/{id}/variant/{spec_ext}", get(media_variant))
         .route("/theme/package/{key}/{*path}", get(crate::routes::themes::package_assets::current_asset))
-        .route("/theme/{revision_digest}/{*path}", get(theme_asset))
         .route("/themes/{slug}/assets/{*path}", get(crate::routes::themes::package_assets::readable_asset))
         .route("/api/health", get(crate::routes::health::status))
         .route("/api/i18n/admin", get(crate::routes::settings::admin_i18n_bootstrap))

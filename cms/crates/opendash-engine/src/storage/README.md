@@ -57,7 +57,7 @@ See [Core Foundation](../../../../../docs/contracts/CORE_FOUNDATION.md) and [M8 
 ## Side Effects
 
 - Creates/opens the site SQLite database in WAL mode, executes migrations `0001`–`0075` (skipping `0016`), and reads/writes all CMS tables (`[mod.rs:init_db]`).
-- Manages direct package folders under `themes/<slug>/` and `plugins/<slug>/` (`installed_packages` + `runtime/staging/`), plus legacy compatibility where needed (`[package_installations]`, `[theme.rs:ensure_default_starter_theme]`, `[storage_layout.rs]`).
+- Manages direct package folders under `themes/<slug>/` and `plugins/<slug>/` (`installed_packages` + `runtime/staging/`) with `[package_installations]`, `[theme.rs:ensure_default_starter_theme]`, and Format-2 guards in `[storage_layout.rs]`.
 - Creates consistent SQLite snapshot files via `VACUUM INTO` during backup jobs (`[backup.rs:vacuum_into_snapshot]`).
 
 ## Verification

@@ -12,6 +12,8 @@ mod folder;
 pub use folder::*;
 mod list;
 pub use list::*;
+mod package_assets;
+pub use package_assets::*;
 mod delete;
 pub use delete::*;
 

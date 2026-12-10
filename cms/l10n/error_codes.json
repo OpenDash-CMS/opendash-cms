@@ -19806,6 +19806,16 @@
       "The parser thread terminated unexpectedly."
     ],
     [
+      "cms.message.eb6f9cf1245dca10",
+      "Cần bản sao lưu ở định dạng lưu trữ 2 (format 2).",
+      "Storage format 2 backup is required."
+    ],
+    [
+      "cms.message.008fba3dd8e4560d",
+      "Yêu cầu bố cục lưu trữ định dạng 2 (format 2).",
+      "Storage layout format 2 is required."
+    ],
+    [
       "cms.message.f57e4d273c53b539",
       "Theme v1 vượt quá giới hạn tổng kích thước giải mã 64 MiB.",
       "Theme v1 exceeds the total decoded size limit of 64 MiB."

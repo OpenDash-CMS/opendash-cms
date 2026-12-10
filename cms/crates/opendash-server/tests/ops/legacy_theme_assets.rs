@@ -5,6 +5,7 @@ use std::{
     time::{SystemTime, UNIX_EPOCH},
 };
 
+use opendash_core::package_storage::id_key;
 use opendash_engine::{
     backup::BackupRuntimeRegistry,
     builtin_themes::builtin_starter_theme_files,
@@ -18,11 +19,14 @@ use opendash_engine::{
     paths::SitePaths,
     plugin::PluginManager,
     state::AppState,
-    storage::{self, theme::compute_canonical_file_map_digest},
+    storage::{
+        self,
+        theme::{
+            ThemeAssetResolution, compute_canonical_file_map_digest, resolve_theme_package_asset,
+        },
+    },
 };
-use opendash_server::{
-    app::build_router_with_themes_root, routes::themes::package_assets::legacy_asset,
-};
+use opendash_server::app::build_router_with_themes_root;
 
 struct TempSite {
     root: PathBuf,
@@ -33,7 +37,7 @@ impl TempSite {
         let root = std::fs::canonicalize(std::env::temp_dir())
             .unwrap()
             .join(format!(
-                "od-legacy-theme-assets-{}-{}",
+                "od-theme-package-assets-{}-{}",
                 std::process::id(),
                 SystemTime::now()
                     .duration_since(UNIX_EPOCH)
@@ -52,7 +56,7 @@ impl Drop for TempSite {
 }
 
 #[tokio::test]
-async fn legacy_theme_asset_http_wrapper_and_route_serve_calendar_fallback_assets() {
+async fn format2_theme_package_and_readable_routes_retire_legacy_digest_route() {
     let site = TempSite::new();
     let paths = SitePaths::from_parts(
         site.root.clone(),
@@ -60,9 +64,7 @@ async fn legacy_theme_asset_http_wrapper_and_route_serve_calendar_fallback_asset
     );
     let coordinator = Arc::new(SiteCoordinator::acquire(paths.clone()).unwrap());
     let db = storage::init_db(paths.db_path()).await.unwrap();
-    storage::storage_layout::initialize_new_layout(&db)
-        .await
-        .unwrap();
+    assert!(storage::storage_layout::is_calendar(&db).await.unwrap());
     storage::theme::ensure_default_starter_theme(&db, &paths.themes_dir())
         .await
         .unwrap();
@@ -71,26 +73,39 @@ async fn legacy_theme_asset_http_wrapper_and_route_serve_calendar_fallback_asset
     std::fs::create_dir_all(paths.runtime_dir()).unwrap();
 
     let (digest, _) = compute_canonical_file_map_digest(&builtin_starter_theme_files());
-    let fallback_digest = format!("fallback-{digest}");
+    let key = id_key("opendash-starter");
 
-    let direct = legacy_asset(
+    let direct = resolve_theme_package_asset(
         &db,
         &paths.themes_dir(),
-        &fallback_digest,
+        "opendash-starter",
         "assets/style.css",
+        Some(&digest),
     )
     .await
     .unwrap();
-    assert_eq!(direct.status(), axum::http::StatusCode::OK);
+    assert!(matches!(
+        direct,
+        ThemeAssetResolution::Asset {
+            etag: Some(_),
+            cache_control: "public, max-age=31536000, immutable",
+            ..
+        }
+    ));
 
-    let missing = legacy_asset(
+    let missing = resolve_theme_package_asset(
         &db,
         &paths.themes_dir(),
-        &fallback_digest,
+        "opendash-starter",
         "assets/missing.css",
+        Some(&digest),
     )
-    .await;
-    assert!(missing.is_err());
+    .await
+    .unwrap();
+    assert!(matches!(
+        missing,
+        ThemeAssetResolution::NotFoundCode("not_found")
+    ));
 
     let recovery = RecoveryState::new(false);
     let plugins =
@@ -136,13 +151,89 @@ async fn legacy_theme_asset_http_wrapper_and_route_serve_calendar_fallback_asset
     let _stop = Stop(server);
 
     let client = reqwest::Client::new();
-    let resp = client
+
+    // Legacy /theme/{digest}/* and /theme/fallback-{digest}/* must return 404
+    for retired in [
+        format!("http://{address}/theme/{digest}/assets/style.css"),
+        format!("http://{address}/theme/fallback-{digest}/assets/style.css"),
+    ] {
+        let resp = client.get(&retired).send().await.unwrap();
+        assert_eq!(resp.status(), reqwest::StatusCode::NOT_FOUND, "{retired}");
+    }
+
+    // Current package route works while starter folder exists
+    let pkg_url = format!("http://{address}/theme/package/{key}/assets/style.css?v={digest}");
+    let pkg_resp = client.get(&pkg_url).send().await.unwrap();
+    assert_eq!(pkg_resp.status(), reqwest::StatusCode::OK);
+    assert!(pkg_resp.headers().contains_key(reqwest::header::ETAG));
+    assert_eq!(
+        pkg_resp.headers()[reqwest::header::CACHE_CONTROL],
+        "public, max-age=31536000, immutable"
+    );
+    assert!(!pkg_resp.bytes().await.unwrap().is_empty());
+
+    // Mismatched ?v= returns 410 Gone
+    let wrong_digest = "0".repeat(64);
+    let gone = client
         .get(format!(
-            "http://{address}/theme/{fallback_digest}/assets/style.css"
+            "http://{address}/theme/package/{key}/assets/style.css?v={wrong_digest}"
         ))
         .send()
         .await
         .unwrap();
-    assert_eq!(resp.status(), reqwest::StatusCode::OK);
-    assert!(resp.text().await.unwrap().len() > 0);
+    assert_eq!(gone.status(), reqwest::StatusCode::GONE);
+
+    // Readable /themes/{slug}/assets/* works with SVG CSP and blocks symlinks
+    std::fs::write(
+        paths.themes_dir().join("opendash-starter/assets/logo.svg"),
+        b"<svg xmlns=\"http://www.w3.org/2000/svg\"/>",
+    )
+    .unwrap();
+    let svg = client
+        .get(format!(
+            "http://{address}/themes/opendash-starter/assets/logo.svg"
+        ))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(svg.status(), reqwest::StatusCode::OK);
+    assert_eq!(
+        svg.headers()[reqwest::header::CONTENT_SECURITY_POLICY],
+        "default-src 'none'; style-src 'unsafe-inline'; sandbox"
+    );
+    #[cfg(unix)]
+    {
+        std::os::unix::fs::symlink(
+            paths.themes_dir().join("opendash-starter/theme.json"),
+            paths.themes_dir().join("opendash-starter/assets/link.css"),
+        )
+        .unwrap();
+        let sym = client
+            .get(format!(
+                "http://{address}/themes/opendash-starter/assets/link.css"
+            ))
+            .send()
+            .await
+            .unwrap();
+        assert_eq!(sym.status(), reqwest::StatusCode::NOT_FOUND);
+    }
+
+    // Remove installed folder on disk: built-in starter fallback still serves via /theme/package/...
+    std::fs::remove_dir_all(paths.themes_dir().join("opendash-starter")).unwrap();
+    let fallback_resp = client.get(&pkg_url).send().await.unwrap();
+    assert_eq!(fallback_resp.status(), reqwest::StatusCode::OK);
+    assert_eq!(
+        fallback_resp.headers()[reqwest::header::CACHE_CONTROL],
+        "public, max-age=31536000, immutable"
+    );
+    assert!(!fallback_resp.bytes().await.unwrap().is_empty());
+
+    let missing_http = client
+        .get(format!(
+            "http://{address}/theme/package/{key}/assets/missing.css?v={digest}"
+        ))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(missing_http.status(), reqwest::StatusCode::NOT_FOUND);
 }

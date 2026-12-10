@@ -158,12 +158,12 @@ impl PluginManager {
                         ));
                     }
                     let manifest = PluginManifest::from_json_str(&manifest_json).map_err(|e| {
-                            mk_err(
-                                StatusCode::INTERNAL_SERVER_ERROR,
-                                "corrupt_manifest",
-                                e.to_string(),
-                            )
-                        })?;
+                        mk_err(
+                            StatusCode::INTERNAL_SERVER_ERROR,
+                            "corrupt_manifest",
+                            e.to_string(),
+                        )
+                    })?;
                     let code_bytes =
                         crate::plugin::manager::folder_exec::resolve_plugin_executable(
                             &self.db_pool,

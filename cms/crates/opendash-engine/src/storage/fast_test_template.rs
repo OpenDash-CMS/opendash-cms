@@ -56,6 +56,7 @@ pub(crate) fn compute_template_schema_digest() -> String {
         hasher.update(&(def.revision_digest.len() as u64).to_le_bytes());
         hasher.update(def.revision_digest.as_bytes());
     }
+    hasher.update(b"storage_layout_format=2");
     let hex = format!("{:x}", hasher.finalize());
     hex[..16].to_owned()
 }
@@ -168,15 +169,23 @@ async fn verify_template_db(tpl_path: &Path) -> bool {
     )
     .fetch_one(&pool)
     .await;
+    let layout_format: Result<i64, _> =
+        sqlx::query_scalar("SELECT format FROM site_storage_layout WHERE id = 1")
+            .fetch_one(&pool)
+            .await;
     pool.close().await;
     matches!(mig_count, Ok(n) if n >= expected_migrations)
         && matches!(block_count, Ok(n) if n == expected_blocks)
+        && matches!(layout_format, Ok(2))
 }
 
 async fn build_template_schema(tpl_pool: &SqlitePool) -> Result<(), Box<dyn std::error::Error>> {
     crate::storage::content::preflight_builtin_key_collisions(tpl_pool).await?;
     crate::storage::migrator().run(tpl_pool).await?;
     crate::storage::page::ensure_embedded_core_blocks(tpl_pool)
+        .await
+        .map_err(|e| io::Error::other(format!("{}: {}", e.0, e.1)))?;
+    crate::storage::storage_layout::initialize_new_layout(tpl_pool)
         .await
         .map_err(|e| io::Error::other(format!("{}: {}", e.0, e.1)))?;
     Ok(())

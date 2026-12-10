@@ -458,8 +458,9 @@ pub fn resolve_enqueued_assets(
     revision_digest: &str,
     route_condition: EnqueueCondition,
 ) -> ResolvedEnqueuedAssets {
+    let key = crate::package_storage::id_key(&manifest.theme_id);
     resolve_enqueued_assets_with_url(manifest, revision_digest, route_condition, |asset| {
-        format!("/theme/{revision_digest}/{asset}")
+        format!("/theme/package/{key}/{asset}?v={revision_digest}")
     })
 }
 

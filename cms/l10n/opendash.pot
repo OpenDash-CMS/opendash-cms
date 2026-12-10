@@ -41020,3 +41020,11 @@ msgstr ""
 #: server:error:template_sec.template_exceeds_8_mib
 msgid "Template exceeds the 8 MiB limit."
 msgstr ""
+
+#: server:error:cms.message.eb6f9cf1245dca10
+msgid "Storage format 2 backup is required."
+msgstr ""
+
+#: server:error:cms.message.008fba3dd8e4560d
+msgid "Storage layout format 2 is required."
+msgstr ""

@@ -88,7 +88,7 @@ Every root template (`index.html`, `page.html`, `single*.html`, `archive*.html`,
 
 - **Global (all routes):**
   - `site`: `{ title, tagline, url, home_url }`
-  - `theme_assets`: `{ "<rel_path>": "/theme/<digest>/assets/..." }` map for declared/auto-discovered theme `assets/*` files
+  - `theme_assets`: `{ "<rel_path>": "/themes/<slug>/assets/..." }` map for declared/auto-discovered theme `assets/*` files (or `/theme/package/<key>/...` for fallback/package assets)
   - `locale`: `{ code, language_tag, direction, is_default, available_locales }`
   - `options`: Active Theme Options keyed by `options[].key` (plus `options_pages.<page_key>` if registered)
   - `menus`: `{ "<slot_key>": [{ label, url, target, is_current, children }] }`

@@ -719,7 +719,10 @@ async fn s04_dev_mode_live_edit_guards_sync_backup_and_examples_cli() {
     );
     let plugin_summary: Value = serde_json::from_slice(&plugin_check.stdout).unwrap();
     assert_eq!(plugin_summary["ok"], json!(true));
-    assert_eq!(plugin_summary["summary"]["plugin_id"], json!("plugin-js-example"));
+    assert_eq!(
+        plugin_summary["summary"]["plugin_id"],
+        json!("plugin-js-example")
+    );
 
     // 2. Prepare local Dev Theme & Dev Plugin directories (including .git/.DS_Store/.env in root)
     let tmp = TempDir::new("s04_dev_mode_e2e");

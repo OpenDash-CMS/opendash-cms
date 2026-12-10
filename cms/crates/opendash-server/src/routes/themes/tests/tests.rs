@@ -84,14 +84,19 @@ async fn s01_serves_revision_scoped_js_and_sandboxed_svg() {
         RevisionInstallOutcome::Installed(revision) => revision,
         other => panic!("unexpected install result: {other:?}"),
     };
+    let key = opendash_core::package_storage::id_key("asset-test");
     for (path, bytes, mime) in assets {
-        let response = theme_asset(
+        let response = crate::routes::themes::package_assets::current_asset(
             State(db.clone()),
             Extension(ThemeStoreRoot(themes_root.clone())),
-            Path((revision.revision_digest.clone(), path.to_owned())),
+            Path((key.clone(), path.to_owned())),
+            axum::extract::Query(crate::routes::themes::package_assets::AssetQuery {
+                v: Some(revision.revision_digest.clone()),
+            }),
             HeaderMap::new(),
         )
-        .await;
+        .await
+        .unwrap();
         assert_eq!(response.status(), StatusCode::OK);
         assert_eq!(response.headers()[header::CONTENT_TYPE], mime);
         assert_eq!(
@@ -121,23 +126,20 @@ async fn s01_serves_revision_scoped_js_and_sandboxed_svg() {
             bytes
         );
     }
-    // The new MIME allowlist must still enforce immutable revision digests.
-    fs::write(
-        themes_root
-            .join("revisions")
-            .join(&revision.revision_digest)
-            .join("assets/main.js"),
-        b"modified",
-    )
-    .unwrap();
-    let response = theme_asset(
+    // Tampering with a declared file invalidates the digest-pinned immutable cache with 410 Gone.
+    fs::write(themes_root.join("asset-test/assets/main.js"), b"modified").unwrap();
+    let response = crate::routes::themes::package_assets::current_asset(
         State(db.clone()),
         Extension(ThemeStoreRoot(themes_root)),
-        Path((revision.revision_digest, "assets/main.js".into())),
+        Path((key, "assets/main.js".into())),
+        axum::extract::Query(crate::routes::themes::package_assets::AssetQuery {
+            v: Some(revision.revision_digest),
+        }),
         HeaderMap::new(),
     )
-    .await;
-    assert_eq!(response.status(), StatusCode::NOT_FOUND);
+    .await
+    .unwrap();
+    assert_eq!(response.status(), StatusCode::GONE);
     db.close().await;
 }
 

@@ -37,7 +37,7 @@ pub(super) fn fallback_theme() -> ApiResult<ActiveTheme> {
     let assets = pkg.manifest.assets.clone();
     Ok(ActiveTheme {
         revision_id: "fallback:opendash-starter".into(),
-        revision_digest: format!("fallback-{digest}"),
+        revision_digest: digest.clone(),
         registered_folder_slug: None,
         manifest: pkg.manifest,
         templates,
@@ -48,7 +48,7 @@ pub(super) fn fallback_theme() -> ApiResult<ActiveTheme> {
         custom_icons: BTreeMap::new(),
         loader_templates: pkg.loader_templates,
         preview_blocks: BTreeMap::new(),
-        compiled_digest: format!("fallback-{digest}"),
+        compiled_digest: digest,
         is_preview_theme: false,
     })
 }
