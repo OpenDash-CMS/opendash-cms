@@ -2067,8 +2067,8 @@ mod tests {
             .unwrap();
 
         let disp = manager
-            .run_plugin_dispatch(
-                "s01-policy",
+            .run_owner_dispatch(
+                &crate::plugin::host_ops::RuntimeOwner::plugin("s01-policy"),
                 opendash_core::hooks::EnvelopeKind::Filter,
                 json!({}),
                 opendash_core::hooks::HookEvent::FilterEntryView.as_str(),

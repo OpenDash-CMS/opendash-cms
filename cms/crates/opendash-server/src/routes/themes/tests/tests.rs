@@ -1,4 +1,6 @@
 use super::*;
+use axum::extract::Path;
+use std::fs;
 
 #[tokio::test]
 async fn s01_serves_revision_scoped_js_and_sandboxed_svg() {

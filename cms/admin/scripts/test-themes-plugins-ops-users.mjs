@@ -118,8 +118,6 @@ const {
   sameOwnerOptionValues,
   normalizeOwnerValuesForFields,
   buildOwnerOptionsSubmitPayload,
-  sampleGroupLabel,
-  sampleGroupLabel,
   ThemeRevisionActions,
   PluginCronJobsSection,
   pluginJobStatusTone,
