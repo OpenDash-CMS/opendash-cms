@@ -8,6 +8,7 @@
   "supports_children": false,
   "allowed_contexts": ["*", "!loop_item"],
   "fields": [
+    { "type": "tab", "key": "tab_content", "label": "Content" },
     { "type": "datetime", "key": "target_datetime", "label": "Target Date & Time", "default": "" },
     { "type": "text", "key": "label", "label": "Heading Label", "max_chars": 80, "default": "Launch countdown" },
     { "type": "text", "key": "expired_text", "label": "Completed Message", "max_chars": 120, "default": "Event started" },
@@ -15,6 +16,7 @@
     { "type": "text", "key": "hours_label", "label": "Hours Unit Label", "max_chars": 24, "default": "" },
     { "type": "text", "key": "minutes_label", "label": "Minutes Unit Label", "max_chars": 24, "default": "" },
     { "type": "text", "key": "seconds_label", "label": "Seconds Unit Label", "max_chars": 24, "default": "" },
+    { "type": "tab", "key": "tab_style", "label": "Style" },
     {
       "type": "select",
       "key": "variant",
@@ -37,6 +39,6 @@
       ],
       "default": "center"
     },
-    { "type": "spacing", "key": "margin", "label": "Margin", "property": "margin", "min": -64, "max": 128, "unit": "px", "responsive": true }
+    { "use_field_set": "core/box_spacing", "flatten": true, "omit": ["padding"] }
   ]
 }

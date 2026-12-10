@@ -95,6 +95,25 @@ function normalizeMediaAspectRatio(props: Record<string, unknown>): void {
   normalizeAspectRatioWithLandscape(props, '16_9');
 }
 
+function normalizeTypographyBaseSize(props: Record<string, unknown>): void {
+  const raw = props.size;
+  if (raw === 'base') {
+    props.size = 'md';
+    return;
+  }
+  if (raw && typeof raw === 'object' && !Array.isArray(raw)) {
+    const map = { ...(raw as Record<string, unknown>) };
+    let changed = false;
+    for (const bp of ['desktop', 'tablet', 'mobile'] as const) {
+      if (map[bp] === 'base') {
+        map[bp] = 'md';
+        changed = true;
+      }
+    }
+    if (changed) props.size = map;
+  }
+}
+
 /** Idempotent Wave-1 legacy prop normalizer mirroring `opendash-core::legacy_props`. */
 export function normalizeLegacyBlockProps(
   blockId: string,
@@ -248,6 +267,24 @@ export function normalizeLegacyBlockProps(
         typeof (props.icon as Record<string, unknown>).name === 'string'
       ) {
         props.icon = ((props.icon as Record<string, unknown>).name as string).trim();
+      }
+      break;
+    }
+    case 'core/heading':
+    case 'core/entry-title':
+    case 'core/archive-title': {
+      if (hasTargetField(schema, 'size')) {
+        normalizeTypographyBaseSize(props);
+      }
+      break;
+    }
+    case 'core/archive-pagination': {
+      if (hasTargetField(schema, 'pagination_mode') && Object.hasOwn(props, 'style')) {
+        const style = props.style;
+        delete props.style;
+        if (!Object.hasOwn(props, 'pagination_mode')) {
+          props.pagination_mode = style;
+        }
       }
       break;
     }

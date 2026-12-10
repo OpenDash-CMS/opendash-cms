@@ -43,73 +43,16 @@
       "label": "Background"
     },
     {
-      "type": "media",
-      "key": "bg_image",
-      "label": "Background Image",
-      "media_kind": "image",
-      "css_var": "--od-banner-bg"
-    },
-    {
-      "type": "color",
-      "key": "bg_color",
-      "label": "Background Color",
-      "css_var": "--od-banner-bg-color"
-    },
-    {
-      "type": "color",
-      "key": "bg_overlay",
-      "label": "Overlay",
-      "css_var": "--od-banner-overlay"
-    },
-    {
-      "type": "select",
-      "key": "bg_gradient",
-      "label": "Background Gradient",
-      "options": [
-        {
-          "value": "none",
-          "label": "None"
-        },
-        {
-          "value": "brand_soft",
-          "label": "Brand Soft"
-        },
-        {
-          "value": "contrast_glow",
-          "label": "Contrast Glow"
-        },
-        {
-          "value": "surface_fade",
-          "label": "Surface Fade"
-        },
-        {
-          "value": "radial_spotlight",
-          "label": "Radial Spotlight"
-        }
-      ],
-      "default": "none"
-    },
-    {
-      "type": "range",
-      "key": "bg_focal_x",
-      "label": "Focal X (%)",
-      "min": 0,
-      "max": 100,
-      "step": 1,
-      "default": 50,
-      "unit": "%",
-      "css_var": "--od-banner-fx"
-    },
-    {
-      "type": "range",
-      "key": "bg_focal_y",
-      "label": "Focal Y (%)",
-      "min": 0,
-      "max": 100,
-      "step": 1,
-      "default": 50,
-      "unit": "%",
-      "css_var": "--od-banner-fy"
+      "use_field_set": "core/background_media",
+      "flatten": true,
+      "omit": ["bg_video"],
+      "field_css_vars": {
+        "bg_color": "--od-banner-bg-color",
+        "bg_image": "--od-banner-bg",
+        "bg_overlay": "--od-banner-overlay",
+        "bg_focal_x": "--od-banner-fx",
+        "bg_focal_y": "--od-banner-fy"
+      }
     },
     {
       "type": "tab",
@@ -133,22 +76,10 @@
       "key": "tone",
       "label": "Surface Tone",
       "options": [
-        {
-          "value": "contrast",
-          "label": "Contrast Dark"
-        },
-        {
-          "value": "brand",
-          "label": "Brand Primary"
-        },
-        {
-          "value": "surface_alt",
-          "label": "Surface Alt"
-        },
-        {
-          "value": "surface",
-          "label": "Surface"
-        }
+        { "value": "contrast", "label": "Contrast Dark" },
+        { "value": "brand", "label": "Brand Primary" },
+        { "value": "surface_alt", "label": "Surface Alt" },
+        { "value": "surface", "label": "Surface" }
       ],
       "default": "contrast"
     },
@@ -157,14 +88,8 @@
       "key": "content_layout",
       "label": "Content Layout",
       "options": [
-        {
-          "value": "stacked",
-          "label": "Stacked"
-        },
-        {
-          "value": "split",
-          "label": "Split Row"
-        }
+        { "value": "stacked", "label": "Stacked" },
+        { "value": "split", "label": "Split Row" }
       ],
       "default": "stacked"
     },
@@ -173,18 +98,9 @@
       "key": "v_align",
       "label": "Vertical Align",
       "options": [
-        {
-          "value": "start",
-          "label": "Top"
-        },
-        {
-          "value": "center",
-          "label": "Center"
-        },
-        {
-          "value": "end",
-          "label": "Bottom"
-        }
+        { "value": "start", "label": "Top" },
+        { "value": "center", "label": "Center" },
+        { "value": "end", "label": "Bottom" }
       ],
       "default": "center"
     },
@@ -193,81 +109,42 @@
       "key": "h_align",
       "label": "Horizontal Align",
       "options": [
-        {
-          "value": "start",
-          "label": "Left"
-        },
-        {
-          "value": "center",
-          "label": "Center"
-        },
-        {
-          "value": "end",
-          "label": "Right"
-        }
+        { "value": "start", "label": "Left" },
+        { "value": "center", "label": "Center" },
+        { "value": "end", "label": "Right" }
       ],
       "default": "center"
-    },
-    {
-      "type": "radio_buttons",
-      "key": "text_scheme",
-      "label": "Text Tone",
-      "options": [
-        {
-          "value": "auto",
-          "label": "Auto"
-        },
-        {
-          "value": "light",
-          "label": "Light Text"
-        },
-        {
-          "value": "dark",
-          "label": "Dark Text"
-        }
-      ],
-      "default": "auto"
     },
     {
       "type": "select",
       "key": "radius",
       "label": "Border Radius",
       "options": [
-        {
-          "value": "none",
-          "label": "None"
-        },
-        {
-          "value": "md",
-          "label": "Medium"
-        },
-        {
-          "value": "lg",
-          "label": "Large"
-        },
-        {
-          "value": "xl",
-          "label": "Extra Large"
-        },
-        {
-          "value": "2xl",
-          "label": "Extra Large"
-        }
+        { "value": "theme", "label": "Theme Default" },
+        { "value": "none", "label": "None" },
+        { "value": "sm", "label": "Small" },
+        { "value": "md", "label": "Medium" },
+        { "value": "lg", "label": "Large" },
+        { "value": "xl", "label": "Extra Large" },
+        { "value": "2xl", "label": "2XL" },
+        { "value": "full", "label": "Full Pill" }
       ],
       "default": "2xl"
     },
     {
-      "type": "spacing",
-      "key": "padding",
-      "label": "Padding",
-      "property": "padding",
-      "unit": "px",
-      "responsive": true,
-      "default": {
-        "top": 48,
-        "right": 24,
-        "bottom": 48,
-        "left": 24
+      "use_field_set": "core/motion_reveal",
+      "flatten": true
+    },
+    {
+      "use_field_set": "core/box_spacing",
+      "flatten": true,
+      "defaults": {
+        "padding": {
+          "top": 48,
+          "right": 24,
+          "bottom": 48,
+          "left": 24
+        }
       }
     }
   ]

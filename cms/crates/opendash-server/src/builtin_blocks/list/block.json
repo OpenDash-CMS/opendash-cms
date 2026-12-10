@@ -111,7 +111,7 @@
               "props": {
                 "tag": "h3",
                 "size": {
-                  "desktop": "base"
+                  "desktop": "md"
                 },
                 "link_to_entry": true,
                 "max_lines": "2"

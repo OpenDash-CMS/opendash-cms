@@ -384,3 +384,79 @@ fn wave2_legacy_normalizer_handles_responsive_slider_gallery_card_and_media_land
     assert_eq!(ghost_card.get("surface"), Some(&json!("none")));
     assert_eq!(ghost_card.get("tone"), Some(&json!("default")));
 }
+
+#[test]
+fn wave3_set_caps_legacy_normalizer_and_button_draft_compatibility() {
+    let reg = super::core_field_set_registry();
+    let filter_bar = reg.get("core/taxonomy_filter_bar").expect("taxonomy_filter_bar");
+    assert_eq!(
+        filter_bar.fields.iter().find(|f| f.key == "filter_all_label").unwrap().max_chars,
+        Some(60)
+    );
+    assert_eq!(
+        filter_bar.fields.iter().find(|f| f.key == "filter_all_url").unwrap().max_chars,
+        Some(200)
+    );
+    let pagination = reg.get("core/pagination_controls").expect("pagination_controls");
+    assert_eq!(
+        pagination.fields.iter().find(|f| f.key == "prev_label").unwrap().max_chars,
+        Some(512)
+    );
+    assert_eq!(
+        pagination.fields.iter().find(|f| f.key == "next_label").unwrap().max_chars,
+        Some(512)
+    );
+    let empty_fb = reg.get("core/empty_fallback").expect("empty_fallback");
+    assert_eq!(
+        empty_fb.fields.iter().find(|f| f.key == "empty_message").unwrap().max_chars,
+        Some(512)
+    );
+
+    let mut heading = serde_json::from_value(json!({ "size": "base" })).unwrap();
+    normalize_legacy_block_props("core/heading", &mut heading);
+    assert_eq!(heading.get("size"), Some(&json!("md")));
+
+    let mut entry_title = serde_json::from_value(json!({
+        "size": { "desktop": "base", "tablet": "lg", "mobile": "base" }
+    }))
+    .unwrap();
+    normalize_legacy_block_props("core/entry-title", &mut entry_title);
+    assert_eq!(
+        entry_title.get("size"),
+        Some(&json!({ "desktop": "md", "tablet": "lg", "mobile": "md" }))
+    );
+
+    let mut text_props = serde_json::from_value(json!({ "font_size": "base", "size": "base" })).unwrap();
+    normalize_legacy_block_props("core/text", &mut text_props);
+    assert_eq!(text_props.get("font_size"), Some(&json!("base")));
+    assert_eq!(text_props.get("size"), Some(&json!("base")));
+
+    let mut pag = serde_json::from_value(json!({ "style": "compact" })).unwrap();
+    normalize_legacy_block_props("core/archive-pagination", &mut pag);
+    assert_eq!(pag.get("pagination_mode"), Some(&json!("compact")));
+    assert!(!pag.contains_key("style"));
+
+    let mut pag_both =
+        serde_json::from_value(json!({ "style": "prev_next", "pagination_mode": "numbers" })).unwrap();
+    normalize_legacy_block_props("core/archive-pagination", &mut pag_both);
+    assert_eq!(pag_both.get("pagination_mode"), Some(&json!("numbers")));
+    assert!(!pag_both.contains_key("style"));
+
+    let btn_schema: BlockSchema = serde_json::from_value(json!({
+        "schema_version": 1, "id": "core/button", "title": "Button", "category": "content", "render": "native",
+        "fields": [
+            { "type": "radio_buttons", "key": "link_source", "label": "Link Source", "options": [{"value":"custom","label":"Custom"}], "default": "custom" },
+            { "type": "link", "key": "cta", "label": "CTA", "required": true },
+            { "use_field_set": "core/cta_button", "flatten": true, "omit": ["link"] }
+        ]
+    }))
+    .unwrap();
+    let draft_btn = serde_json::from_value(json!({
+        "link_source": "custom",
+        "cta": { "url": "/contact", "label": "Go" },
+        "icon": "",
+        "icon_pos": "left"
+    }))
+    .unwrap();
+    btn_schema.validate_values(&draft_btn, None).expect("draft button with hidden icon_pos must validate");
+}

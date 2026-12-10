@@ -8,6 +8,7 @@
   "supports_children": false,
   "allowed_contexts": ["*", "!loop_item"],
   "fields": [
+    { "type": "tab", "key": "tab_content", "label": "Content" },
     { "type": "text", "key": "name", "label": "Plan Name", "required": true, "max_chars": 80, "default": "Pro" },
     { "type": "text", "key": "badge", "label": "Highlight Badge", "max_chars": 40, "default": "" },
     { "type": "text", "key": "price", "label": "Price", "required": true, "max_chars": 32, "default": "$29" },
@@ -37,6 +38,7 @@
       "label": "Call To Action",
       "default": { "url": "/contact", "label": "Get Started", "new_tab": false, "nofollow": false }
     },
+    { "type": "tab", "key": "tab_style", "label": "Style" },
     {
       "type": "select",
       "key": "cta_variant",
@@ -61,14 +63,14 @@
       ],
       "default": "default"
     },
+    { "use_field_set": "core/motion_reveal", "flatten": true },
     {
-      "type": "spacing",
-      "key": "padding",
-      "label": "Padding",
-      "property": "padding",
-      "unit": "px",
-      "responsive": true,
-      "default": { "top": 28, "right": 24, "bottom": 28, "left": 24 }
+      "use_field_set": "core/box_spacing",
+      "flatten": true,
+      "omit": ["margin"],
+      "defaults": {
+        "padding": { "top": 28, "right": 24, "bottom": 28, "left": 24 }
+      }
     }
   ]
 }

@@ -7,32 +7,30 @@
   "render": "native",
   "fields": [
     {
+      "type": "tab",
+      "key": "tab_content",
+      "label": "Content"
+    },
+    {
       "type": "richtext",
       "key": "content",
       "label": "Content",
       "default": "<p>Enter text content...</p>"
     },
     {
+      "type": "tab",
+      "key": "tab_style",
+      "label": "Style"
+    },
+    {
       "type": "select",
       "key": "font_size",
       "label": "Font Size",
       "options": [
-        {
-          "value": "sm",
-          "label": "Small"
-        },
-        {
-          "value": "base",
-          "label": "Standard"
-        },
-        {
-          "value": "lg",
-          "label": "Large"
-        },
-        {
-          "value": "xl",
-          "label": "Extra Large"
-        }
+        { "value": "sm", "label": "Small" },
+        { "value": "base", "label": "Standard" },
+        { "value": "lg", "label": "Large" },
+        { "value": "xl", "label": "Extra Large" }
       ],
       "default": "base",
       "responsive": true
@@ -42,22 +40,10 @@
       "key": "align",
       "label": "Text Align",
       "options": [
-        {
-          "value": "left",
-          "label": "Left"
-        },
-        {
-          "value": "center",
-          "label": "Center"
-        },
-        {
-          "value": "right",
-          "label": "Right"
-        },
-        {
-          "value": "justify",
-          "label": "Even"
-        }
+        { "value": "left", "label": "Left" },
+        { "value": "center", "label": "Center" },
+        { "value": "right", "label": "Right" },
+        { "value": "justify", "label": "Even" }
       ],
       "default": "left",
       "responsive": true
@@ -67,18 +53,9 @@
       "key": "tone",
       "label": "Text Tone",
       "options": [
-        {
-          "value": "default",
-          "label": "Default"
-        },
-        {
-          "value": "muted",
-          "label": "Muted"
-        },
-        {
-          "value": "lead",
-          "label": "Lead Paragraph"
-        }
+        { "value": "default", "label": "Default" },
+        { "value": "muted", "label": "Muted" },
+        { "value": "lead", "label": "Lead Paragraph" }
       ],
       "default": "default"
     },
@@ -93,24 +70,17 @@
       "key": "max_width",
       "label": "Max Width",
       "options": [
-        {
-          "value": "none",
-          "label": "Unlimited"
-        },
-        {
-          "value": "prose",
-          "label": "Readable Width (65ch)"
-        },
-        {
-          "value": "2xl",
-          "label": "Medium (2XL)"
-        },
-        {
-          "value": "4xl",
-          "label": "Wide (4XL)"
-        }
+        { "value": "none", "label": "Unlimited" },
+        { "value": "prose", "label": "Readable Width (65ch)" },
+        { "value": "2xl", "label": "Medium (2XL)" },
+        { "value": "4xl", "label": "Wide (4XL)" }
       ],
       "default": "none"
+    },
+    {
+      "use_field_set": "core/box_spacing",
+      "flatten": true,
+      "omit": ["padding"]
     }
   ]
 }

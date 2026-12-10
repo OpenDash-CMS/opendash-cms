@@ -7,34 +7,21 @@
   "render": "native",
   "fields": [
     {
+      "type": "tab",
+      "key": "tab_content",
+      "label": "Content"
+    },
+    {
       "type": "select",
       "key": "level",
       "label": "HTML Tag",
       "options": [
-        {
-          "value": "h1",
-          "label": "H1"
-        },
-        {
-          "value": "h2",
-          "label": "H2"
-        },
-        {
-          "value": "h3",
-          "label": "H3"
-        },
-        {
-          "value": "h4",
-          "label": "H4"
-        },
-        {
-          "value": "h5",
-          "label": "H5"
-        },
-        {
-          "value": "h6",
-          "label": "H6"
-        }
+        { "value": "h1", "label": "H1" },
+        { "value": "h2", "label": "H2" },
+        { "value": "h3", "label": "H3" },
+        { "value": "h4", "label": "H4" },
+        { "value": "h5", "label": "H5" },
+        { "value": "h6", "label": "H6" }
       ],
       "default": "h2"
     },
@@ -47,127 +34,36 @@
       "default": "Title"
     },
     {
-      "type": "select",
-      "key": "size",
-      "label": "Font Size",
-      "options": [
-        {
-          "value": "xs",
-          "label": "XS"
-        },
-        {
-          "value": "sm",
-          "label": "SM"
-        },
-        {
-          "value": "md",
-          "label": "MD"
-        },
-        {
-          "value": "lg",
-          "label": "LG"
-        },
-        {
-          "value": "xl",
-          "label": "XL"
-        },
-        {
-          "value": "2xl",
-          "label": "2XL"
-        },
-        {
-          "value": "3xl",
-          "label": "3XL"
-        },
-        {
-          "value": "4xl",
-          "label": "4XL"
-        },
-        {
-          "value": "5xl",
-          "label": "5XL"
-        },
-        {
-          "value": "6xl",
-          "label": "6XL"
-        },
-        {
-          "value": "display",
-          "label": "Display Fluid"
-        }
-      ],
-      "default": "2xl",
-      "responsive": true
+      "type": "link",
+      "key": "link",
+      "label": "Link (Optional)"
     },
     {
-      "type": "select",
-      "key": "weight",
-      "label": "Font Weight",
-      "options": [
-        {
-          "value": "normal",
-          "label": "Regular"
-        },
-        {
-          "value": "medium",
-          "label": "Medium"
-        },
-        {
-          "value": "semibold",
-          "label": "Semibold"
-        },
-        {
-          "value": "bold",
-          "label": "Bold"
-        },
-        {
-          "value": "extrabold",
-          "label": "Extra Bold"
-        }
-      ],
-      "default": "bold"
+      "type": "tab",
+      "key": "tab_style",
+      "label": "Style"
     },
     {
-      "type": "select",
-      "key": "font_family",
-      "label": "Font Family",
-      "options": [
-        {
-          "value": "heading",
-          "label": "Heading Font"
-        },
-        {
-          "value": "body",
-          "label": "Body Font"
-        },
-        {
-          "value": "mono",
-          "label": "Monospace"
-        }
-      ],
-      "default": "heading"
+      "use_field_set": "core/typography_style",
+      "flatten": true,
+      "defaults": {
+        "size": "2xl",
+        "weight": "bold",
+        "font_family": "heading"
+      },
+      "field_css_vars": {
+        "color": "--od-heading-color"
+      }
     },
     {
       "type": "select",
       "key": "tracking",
       "label": "Letter Spacing",
       "options": [
-        {
-          "value": "tight",
-          "label": "Tight"
-        },
-        {
-          "value": "normal",
-          "label": "Normal"
-        },
-        {
-          "value": "wide",
-          "label": "Wide"
-        },
-        {
-          "value": "widest",
-          "label": "Widest"
-        }
+        { "value": "tight", "label": "Tight" },
+        { "value": "normal", "label": "Normal" },
+        { "value": "wide", "label": "Wide" },
+        { "value": "widest", "label": "Widest" }
       ],
       "default": "tight"
     },
@@ -176,26 +72,11 @@
       "key": "line_height",
       "label": "Line Height",
       "options": [
-        {
-          "value": "default",
-          "label": "Default"
-        },
-        {
-          "value": "none",
-          "label": "None (1.0)"
-        },
-        {
-          "value": "tight",
-          "label": "Tight (1.25)"
-        },
-        {
-          "value": "snug",
-          "label": "Snug (1.375)"
-        },
-        {
-          "value": "relaxed",
-          "label": "Relaxed (1.625)"
-        }
+        { "value": "default", "label": "Default" },
+        { "value": "none", "label": "None (1.0)" },
+        { "value": "tight", "label": "Tight (1.25)" },
+        { "value": "snug", "label": "Snug (1.375)" },
+        { "value": "relaxed", "label": "Relaxed (1.625)" }
       ],
       "default": "default"
     },
@@ -216,86 +97,28 @@
       "key": "max_width",
       "label": "Max Width",
       "options": [
-        {
-          "value": "none",
-          "label": "Unlimited"
-        },
-        {
-          "value": "narrow",
-          "label": "Narrow (36rem)"
-        },
-        {
-          "value": "medium",
-          "label": "Medium (42rem)"
-        },
-        {
-          "value": "wide",
-          "label": "Wide (56rem)"
-        }
+        { "value": "none", "label": "Unlimited" },
+        { "value": "narrow", "label": "Narrow (36rem)" },
+        { "value": "medium", "label": "Medium (42rem)" },
+        { "value": "wide", "label": "Wide (56rem)" }
       ],
       "default": "none"
-    },
-    {
-      "type": "radio_buttons",
-      "key": "align",
-      "label": "Text Align",
-      "options": [
-        {
-          "value": "left",
-          "label": "Left"
-        },
-        {
-          "value": "center",
-          "label": "Center"
-        },
-        {
-          "value": "right",
-          "label": "Right"
-        }
-      ],
-      "default": "left",
-      "responsive": true
-    },
-    {
-      "type": "color",
-      "key": "color",
-      "label": "Text Color",
-      "css_var": "--od-heading-color"
     },
     {
       "type": "select",
       "key": "decoration",
       "label": "Decorative",
       "options": [
-        {
-          "value": "none",
-          "label": "None"
-        },
-        {
-          "value": "underline",
-          "label": "Underline"
-        },
-        {
-          "value": "line_side",
-          "label": "Side Border"
-        }
+        { "value": "none", "label": "None" },
+        { "value": "underline", "label": "Underline" },
+        { "value": "line_side", "label": "Side Border" }
       ],
       "default": "none"
     },
     {
-      "type": "link",
-      "key": "link",
-      "label": "Link (Optional)"
-    },
-    {
-      "type": "spacing",
-      "key": "margin",
-      "label": "Margin",
-      "property": "margin",
-      "min": -64,
-      "max": 128,
-      "unit": "px",
-      "responsive": true
+      "use_field_set": "core/box_spacing",
+      "flatten": true,
+      "omit": ["padding"]
     }
   ]
 }
