@@ -1,5 +1,5 @@
 export const MEDIA_RE =
-  /^\/media\/[0-9a-f]{64}\/(file|thumbnail|variant\/[a-z0-9_.-]+)(\?v=[1-9]\d*)?$/;
+  /^\/(?:media\/[0-9a-f]{64}\/(?:file|thumbnail|variant\/[a-z0-9_.-]+)(?:\?v=[1-9]\d*)?|uploads\/(?!0000)\d{4}\/(?:0[1-9]|1[0-2])\/[a-z0-9-]+(?:\.[a-z0-9-]+)*\.(?:jpg|png|webp|mp4)(?:\?v=[1-9]\d*)?)$/;
 
 export const qsa = (root, sel) =>
   root ? Array.from(root.querySelectorAll(sel)) : [];

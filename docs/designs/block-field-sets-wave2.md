@@ -278,10 +278,10 @@ Checked on branch `feat/block-field-sets-wave2`:
   - `cms/admin/src/tailwind-public.css`
   - `cms/crates/opendash-server/src/builtin_themes/{opendash-tailwind.css, opendash-tailwind-runtime.js}`
 - **Acceptance Criteria:**
-  - [ ] `BlockFieldSetDirective` parses `field_css_vars: BTreeMap<String, String>`, rejects non-empty `field_css_vars` in `Scoped` mode or inside `Repeater` fields, validates keys against retained leaf fields, clears `css_var` on `""`, validates non-empty values via `valid_css_var_name` (`^--od-[a-z0-9-]{1,48}$`) + `field_supports_css_var`, and registers all new `Err(...)` literals in `cms/l10n/{error_codes.json, opendash.pot, vi.po}`.
-  - [ ] `core/box_spacing` bounds widened (`padding: 0..=256`, `margin: -128..=256`); `core/background_media` focal points use `step: 1, unit: Some(CssUnit::Percent)`.
-  - [ ] Both `reveal_attr_and_mark_js` and `mark_declarative_reveal_js` (`blocks_layout_surface.rs`), `blocks_section.rs`, `card/render.html`, `tailwind-public.css`, rebuilt `opendash-tailwind.css`, and rebuilt `opendash-tailwind-runtime.js` support `data-od-reveal="zoom_in"` and `data-od-reveal-delay="100|200|300"`.
-  - [ ] Directive metadata keys (`use_field_set`, `pick`, `omit`, `flatten`, `field_conditions`, `field_css_vars`) are skipped cleanly across `i18n-inventory.mjs`, `extract.rs`, `metadata_sources.rs`, and `cms/admin/src/i18n/metadata.ts` while `label` stays translatable.
+  - [x] `BlockFieldSetDirective` parses `field_css_vars: BTreeMap<String, String>`, rejects non-empty `field_css_vars` in `Scoped` mode or inside `Repeater` fields, validates keys against retained leaf fields, clears `css_var` on `""`, validates non-empty values via `valid_css_var_name` (`^--od-[a-z0-9-]{1,48}$`) + `field_supports_css_var`, and registers all new `Err(...)` literals in `cms/l10n/{error_codes.json, opendash.pot, vi.po}`.
+  - [x] `core/box_spacing` bounds widened (`padding: 0..=256`, `margin: -128..=256`); `core/background_media` focal points use `step: 1, unit: Some(CssUnit::Percent)`.
+  - [x] Both `reveal_attr_and_mark_js` and `mark_declarative_reveal_js` (`blocks_layout_surface.rs`), `blocks_section.rs`, `card/render.html`, `tailwind-public.css`, rebuilt `opendash-tailwind.css`, and rebuilt `opendash-tailwind-runtime.js` support `data-od-reveal="zoom_in"` and `data-od-reveal-delay="100|200|300"`.
+  - [x] Directive metadata keys (`use_field_set`, `pick`, `omit`, `flatten`, `field_conditions`, `field_css_vars`) are skipped cleanly across `i18n-inventory.mjs`, `extract.rs`, `metadata_sources.rs`, and `cms/admin/src/i18n/metadata.ts` while `label` stays translatable.
 - **Rollback:** Revert S01 commit; zero schema or stored-data format changes.
 
 ### Slice S02: New Block `#69` (`core/icon`), End-to-End Custom Icon Pipeline, `declarative_renderer.rs` Split, Registry & L10n Parity
@@ -292,7 +292,7 @@ Checked on branch `feat/block-field-sets-wave2`:
   - `cms/crates/opendash-embedded-assets/src/builtin_blocks.rs`
   - `cms/crates/opendash-template-sec/src/template_sec/{nonces.rs, policy/{nonces.rs, block_render.rs, composition_cache.rs, preview.rs, trusted_loader.rs}}`
   - `cms/crates/opendash-engine/src/field_hydrate/mod.rs`
-  - `cms/crates/opendash-engine/src/storage/public_content/{entry_lookup.rs, entry_builder_body.rs}`
+  - `cms/crates/opendash-engine/src/storage/public_content/entry_builder_body.rs` *(kept `entry_lookup.rs` untouched `< 600` LOC)*
   - `cms/crates/opendash-engine/src/storage/builder/context_and_lists/render_entry_builder_preview.rs`
   - `cms/crates/opendash-core/src/builder/{types.rs, agent_ops.rs}`
   - `cms/crates/opendash-core/src/revisions/block_diff.rs`
@@ -304,10 +304,10 @@ Checked on branch `feat/block-field-sets-wave2`:
   - `cms/admin/src/{api/builder.ts, fields/controls/VisualControls.tsx, builder/document/loop_validation.ts}`
   - `cms/l10n/{error_codes.json, opendash.pot, vi.po}`
 - **Acceptance Criteria:**
-  - [ ] `core/icon` embeds cleanly (`58 NativeRust + 11 CompiledTemplate = 69 Core Blocks`), enters `LOOP_ITEM_CORE_ALLOWLIST` in Rust (`types.rs`) + TS (`loop_validation.ts`, alongside `'core/badge'`), updates `agent_ops.rs` & `block_diff.rs` summary/label helpers, and renders built-in (`50`) & custom theme SVGs with accessible wrapper/link semantics and empty-link suppression when missing on public routes.
-  - [ ] `IconNonceTable::has_icon` + `LocalIconBatch` `custom_icons` propagation + `set_custom_icons` in entry (`entry_lookup.rs`/`entry_builder_body.rs`, keeping `entry_lookup.rs < 600` LOC) & preview (`render_entry_builder_preview_with_theme_and_budget`) budgets + `field_hydrate` custom icon allowance + scoped `allow_missing_custom_icons` fallback work end-to-end while keeping invalid-syntax `od_icon('Bad_Icon!')` returning `Err` (`suite_01.rs:169`) and keeping static `od_icon('literal')` checks core-only.
-  - [ ] `routes/builder.rs`, `api/builder.ts`, and `IconPickerControl` (`VisualControls.tsx`) align cleanly on `{ core_icons, theme_icons, icons }` (keeping untouched caller `StudioBlockCatalog.tsx` compatible with `icons: BuilderIconItem[]`, rendering full `item.svg` for custom `viewBox` support, and fixing stale `"Search 48 core icons…"` copy).
-  - [ ] `render_declarative_node` + `push_unavailable_placeholder*` extracted into `declarative_renderer.rs` (`node_renderer.rs < 500` LOC); `node cms/scripts/check-i18n.mjs --strict` passes.
+  - [x] `core/icon` embeds cleanly (`58 NativeRust + 11 CompiledTemplate = 69 Core Blocks`), enters `LOOP_ITEM_CORE_ALLOWLIST` in Rust (`types.rs`) + TS (`loop_validation.ts`, alongside `'core/badge'`), updates `agent_ops.rs` & `block_diff.rs` summary/label helpers, and renders built-in (`50`) & custom theme SVGs with accessible wrapper/link semantics and empty-link suppression when missing on public routes.
+  - [x] `IconNonceTable::has_icon` + `LocalIconBatch` `custom_icons` propagation + `set_custom_icons` in entry (`entry_builder_body.rs`, keeping `entry_lookup.rs < 600` LOC) & preview (`render_entry_builder_preview_with_theme_and_budget`) budgets + `field_hydrate` custom icon allowance + scoped `allow_missing_custom_icons` fallback work end-to-end while keeping invalid-syntax `od_icon('Bad_Icon!')` returning `Err` (`suite_01.rs:169`) and keeping static `od_icon('literal')` checks core-only.
+  - [x] `routes/builder.rs`, `api/builder.ts`, and `IconPickerControl` (`VisualControls.tsx`) align cleanly on `{ core_icons, theme_icons, icons }` (keeping untouched caller `StudioBlockCatalog.tsx` compatible with `icons: BuilderIconItem[]`, rendering full `item.svg` for custom `viewBox` support, and fixing stale `"Search 48 core icons…"` copy).
+  - [x] `render_declarative_node` + `push_unavailable_placeholder*` extracted into `declarative_renderer.rs` (`node_renderer.rs < 500` LOC); `node cms/scripts/check-i18n.mjs --strict` passes.
 - **Rollback:** Remove `builtin_blocks/icon/` and `declarative_renderer.rs`; revert registry/icon/l10n edits.
 
 ### Slice S03: Wave 2 `legacy_props.{rs,ts}` Dual-Shape Normalizers & Direct Render Normalization
@@ -321,9 +321,9 @@ Checked on branch `feat/block-field-sets-wave2`:
   - `cms/crates/opendash-engine/src/page/node_renderer.rs`
   - `cms/crates/opendash-engine/src/page/loop_engine.rs`
 - **Acceptance Criteria:**
-  - [ ] `normalize_numeric_prop` in Rust and TS normalizes both scalar numeric strings and `{ desktop, tablet, mobile }` responsive string maps idempotently.
-  - [ ] Legacy Wave 2 migrations cover `core/slider`, `core/gallery`, `core/image`/`core/video` (using separate `"landscape" -> "16_9"` Wave-2 media mapping, leaving Wave 1 `"4_3"` untouched), and `core/card` (`tone: outline|ghost` taking precedence over `surface_style`, `media_ratio -> aspect_ratio`, `icon: {name} -> name`) with schema target-field guards.
-  - [ ] `render_node` (`node_renderer.rs`) and `render_loop_subtree_node` (`loop_engine.rs`) bind cloned normalized `BlockNode` props before `apply_field_defaults`, `compute_child_native_parent`, `resolve_row_layout_mode`, and sub-dispatchers (`node_renderer.rs < 600` LOC).
+  - [x] `normalize_numeric_prop` in Rust and TS normalizes both scalar numeric strings and `{ desktop, tablet, mobile }` responsive string maps idempotently.
+  - [x] Legacy Wave 2 migrations cover `core/slider`, `core/gallery`, `core/image`/`core/video` (using separate `"landscape" -> "16_9"` Wave-2 media mapping, leaving Wave 1 `"4_3"` untouched), and `core/card` (`tone: outline|ghost` taking precedence over `surface_style`, `media_ratio -> aspect_ratio`, `icon: {name} -> name`) with schema target-field guards.
+  - [x] `render_node` (`node_renderer.rs`) and `render_loop_subtree_node` (`loop_engine.rs`) bind cloned normalized `BlockNode` props before `apply_field_defaults`, `compute_child_native_parent`, `resolve_row_layout_mode`, and sub-dispatchers (`node_renderer.rs < 600` LOC).
 - **Rollback:** Revert S03 normalizer additions.
 
 ### Slice S04: Convert Restructured Wave 2 `block.json` Schemas, Presets & Upgrade Renderers (`slide`, `card`, `video`, `gallery`, `slider`, `column`, `popup`)
@@ -333,13 +333,13 @@ Checked on branch `feat/block-field-sets-wave2`:
   - `cms/crates/opendash-server/src/builtin_blocks/{section,row,column,stack,card,divider,image,video,gallery,embed,tabs,tab-panel,slider,slide,popup,social-follow,social-share,toc}/block.json`
   - `cms/crates/opendash-server/src/builtin_blocks/card/render.html`
   - `cms/crates/opendash-engine/src/page/{html_helpers.rs, blocks_section.rs, blocks_layout.rs, blocks_layout_surface.rs, blocks_interactive.rs, blocks_media_share.rs, blocks_leaf.rs, blocks_popup.rs}`
-  - `cms/admin/src/tailwind-public.css`
-  - `cms/crates/opendash-server/src/builtin_themes/{opendash-tailwind.css, opendash-tailwind-runtime.js}`
+  - `cms/admin/src/{tailwind-public.css, public-blocks/dom.js}`
+  - `cms/crates/opendash-server/src/builtin_themes/{opendash-tailwind.css, opendash-tailwind-runtime.js, opendash-blocks.js}`
 - **Acceptance Criteria:**
-  - [ ] All 18 Wave 2 blocks assigned Field Sets in §4.4 declare `"use_field_set"` (`"flatten": true`, exact `label`, `omit`, `defaults`, `field_css_vars`, `field_conditions`), `slider/block.json` `presets` use integers `[1, 2, 3, 5]`, and the 10 minimal/domain-specific blocks retain `0` sets cleanly.
-  - [ ] `blocks_section::build_background_media_layers` is shared by `blocks_interactive::render_slide` (`blocks_layout.rs:431-437` updated cleanly; `.od-slide` outer `relative overflow-hidden` + `.od-slide-inner.relative.z-10` + `--od-slide-*` CSS vars + `bg_video` `needs_blocks_js`).
-  - [ ] `blocks_media_share::media_frame_classes` serves `image`, `video` (`blocks_leaf.rs`, keeping `radius: "lg"` default and omitting `object-*` on `<video>`), and `gallery` (resolved desktop `gap` in `--od-grid-gap`); `blocks_interactive::render_slider` clamps `autoplay_seconds` to `15`, preserves desktop->tablet cascade in `html_helpers::responsive_positive_int_or_str_cascade`, and keeps `blocks_interactive.rs` well under `540` LOC.
-  - [ ] `card/render.html`, `render_column`, and `render_popup` + compacted `tailwind-public.css` (plus rebuilt `opendash-tailwind.css` & `opendash-tailwind-runtime.js`) support all `core/box_surface` surfaces (`none`/`subtle`), radii (`theme`/`sm`/`full`), `glow` hover, media ratios, and reveal attributes.
+  - [x] All 18 Wave 2 blocks assigned Field Sets in §4.4 declare `"use_field_set"` (`"flatten": true`, exact `label`, `omit`, `defaults`, `field_css_vars`, `field_conditions`), `slider/block.json` `presets` use integers `[1, 2, 3, 5]`, and the 10 minimal/domain-specific blocks retain `0` sets cleanly.
+  - [x] `blocks_section::build_background_media_layers` is shared by `blocks_interactive::render_slide` (`blocks_layout.rs:431-437` updated cleanly; `.od-slide` outer `relative overflow-hidden` + `.od-slide` CSS `isolation: isolate` + `.od-slider-controls`/`.od-slider-autoplay-toggle` `z-index: 20` + `.od-slide-inner.relative.z-10` + `--od-slide-*` CSS vars + `bg_video` `needs_blocks_js`).
+  - [x] `blocks_media_share::media_frame_classes` serves `image`, `video` (`blocks_leaf.rs`, keeping `radius: "lg"` default and omitting `object-*` on `<video>`), and `gallery` (resolved desktop `gap` in `--od-grid-gap`); `blocks_interactive::render_slider` clamps `autoplay_seconds` to `15`, preserves desktop->tablet cascade in `html_helpers::responsive_positive_int_or_str_cascade`, `dom.js` `MEDIA_RE` accepts canonical readable `/uploads/YYYY/MM/...` lightbox paths, and `blocks_interactive.rs` stays under `540` LOC.
+  - [x] `card/render.html`, `render_column`, and `render_popup` + compacted `tailwind-public.css` (plus rebuilt `opendash-tailwind.css` & `opendash-tailwind-runtime.js`) support all `core/box_surface` surfaces (`none`/`subtle`), radii (`theme`/`sm`/`full`), `glow` hover, media ratios, and reveal attributes.
 - **Rollback:** Revert S04 `block.json`, template, and renderer edits (no SQL changes).
 
 ### Slice S05: Parity Tests, Skills/Docs Sync & Wave 2 E2E Verification
@@ -348,18 +348,20 @@ Checked on branch `feat/block-field-sets-wave2`:
 - **File Ownership:**
   - `cms/crates/opendash-engine/src/storage/page/tests/s02_block_registry_tests.rs`
   - `cms/crates/opendash-engine/src/l10n/metadata_benchmark_tests.rs`
-  - `cms/crates/opendash-engine/src/page/tests/m6_s05_tests/{suite_02.rs, suite_03.rs, v2_blocks_test.rs}`
+  - `cms/crates/opendash-engine/src/page/blocks_layout.rs` *(deserialize `BlockSchema` in `responsive_gap_tests`)*
+  - `cms/crates/opendash-engine/src/page/tests/m6_s05_tests/{mod.rs, wave2_field_sets_test.rs}` *(new submodule keeping `v2_blocks_test.rs < 600` LOC)*
   - `cms/crates/opendash-server/src/routes/mcp_http/block_digest.rs`
-  - `cms/crates/opendash-server/tests/builder/{interactive_blocks_test.rs, studio_template_blocks.rs}`
-  - `cms/scripts/block_field_sets_wave2_e2e.py` *(new)*
+  - `cms/crates/opendash-server/tests/builder/{interactive_blocks_test.rs, studio_template_blocks.rs, studio_unified_ast.rs}`
+  - `cms/admin/scripts/test-public-blocks-js.mjs`
+  - `cms/scripts/{block_field_sets_wave2_e2e.py, studio_interactive_blocks_e2e.py}`
   - `.agents/skills/opendash-theme-authoring/scripts/check_theme_quality.py`
   - `.agents/skills/opendash-theme-authoring/{SKILL.md, references/remote-site-assembly.md, references/studio-blocks-catalog.md}`
   - `.agents/skills/opendash-stitch-to-theme/SKILL.md`
   - `cms/packages/opendash-theme-kit/{README.md, rules/AGENTS.md}`
 - **Acceptance Criteria:**
-  - [ ] All hardcoded `68` assertions across engine, server, MCP (`block_digest.rs`), l10n (`metadata_benchmark_tests.rs`), skills (`studio-blocks-catalog.md` synced including `video`, `gallery`, `slider`, `slide`, `card`, `icon`), `check_theme_quality.py`, and `opendash-theme-kit` updated cleanly to `69`.
-  - [ ] New Rust/Node unit tests verify `field_css_vars` (Flatten valid/empty/invalid, Scoped/Repeater rejection, duplicate conflict), custom SVG icon propagation across entries/declarative templates & theme-switch missing-icon safety (`suite_01.rs` `'Bad_Icon!'` still `Err`), `core/icon` render & accessibility, `core/slide` background media, `zoom_in` + `reveal_delay`, responsive `slider`/`gallery`, and Wave 2 `legacy_props` (`slider`, `gallery`, `card`, `video`).
-  - [ ] Chrome Playwright smoke suite (`block_field_sets_wave2_e2e.py` + regression run of `studio_interactive_blocks_e2e.py`) passes against a disposable site root verifying `core/icon`, `core/slide` background media, `zoom_in` + `reveal_delay`, and responsive `slider`/`gallery`.
+  - [x] All hardcoded `68` assertions across engine, server, MCP (`block_digest.rs`), l10n (`metadata_benchmark_tests.rs`), active core catalog count (`studio_unified_ast.rs` `59 -> 60` without commerce), skills (`studio-blocks-catalog.md` synced including `video`, `gallery`, `slider`, `slide`, `card`, `icon`), `check_theme_quality.py`, and `opendash-theme-kit` updated cleanly to `69`.
+  - [x] New Rust/Node unit tests (`wave2_field_sets_test.rs`, `field_sets/tests.rs`, `test-builder-legacy-props.mjs`, `test-public-blocks-js.mjs`) verify `field_css_vars`, custom SVG icon propagation across entries/declarative templates & theme-switch missing-icon safety (`suite_01.rs` `'Bad_Icon!'` still `Err`), `core/icon` render & accessibility, `core/slide` background media, `zoom_in` + `reveal_delay`, responsive `slider`/`gallery` (`/uploads/` lightbox), and Wave 2 `legacy_props` (`slider`, `gallery`, `card`, `video`).
+  - [x] Chrome Playwright smoke suites (`block_field_sets_wave2_e2e.py` `5/5`, `studio_interactive_blocks_e2e.py` `12/12`, `block_field_sets_wave1_e2e.py` `5/5`) pass against isolated disposable site roots verifying `core/icon`, `core/slide` background media, `zoom_in` + `reveal_delay`, responsive `slider`/`gallery`, and lightbox/popup/tabs regressions.
 - **Rollback:** Revert S05 test, skill, and E2E script changes.
 
 ### Verification Plan

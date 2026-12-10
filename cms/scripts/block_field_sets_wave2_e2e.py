@@ -48,7 +48,7 @@ def full_template(main_inner: str, with_entry_region: bool) -> str:
         '<!-- /od:core/column --><!-- /od:core/row --><!-- /od:core/section -->'
         '<!-- /od:layout -->'
         if with_entry_region
-        else ""
+        else '<!-- od:layout {"key":"main"} --><!-- /od:layout -->'
     )
     return (
         '<!doctype html><html><head><meta charset="utf-8">'
@@ -215,7 +215,7 @@ def run_suite(binary: pathlib.Path) -> dict:
                                             "min_height": 320,
                                             "bg_color": "#0f172a",
                                             "bg_image": img1,
-                                            "bg_overlay": "rgba(15,23,42,0.5)",
+                                            "bg_overlay": "#0f172a80",
                                             "bg_focal_x": 25,
                                             "bg_focal_y": 75,
                                         },
@@ -312,7 +312,9 @@ def run_suite(binary: pathlib.Path) -> dict:
                 assert "/brand-target" not in switched_text, "empty wrapper link leaked after theme switch"
                 checks["theme_switch_public_missing_icon_suppressed"] = "PASS"
 
+                page.set_viewport_size({"width": 1440, "height": 960})
                 page.goto(f"{base}/admin/#/studio/entry/page/{page_id}", wait_until="networkidle")
+                expect(page.get_by_test_id("studio-builder-core")).to_be_visible(timeout=20000)
                 frame = page.frame_locator("#canvas")
                 expect(frame.get_by_text("[? brand-spark]").first).to_be_visible(timeout=15000)
                 checks["theme_switch_studio_preview_placeholder"] = "PASS"

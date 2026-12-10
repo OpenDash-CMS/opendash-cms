@@ -292,6 +292,17 @@ fn wave2_slide_background_slider_gallery_video_and_legacy_direct_render() {
                     vec![],
                 ),
                 node(
+                    "gal-grid-w2",
+                    "core/gallery",
+                    json!({
+                        "images": [img_id],
+                        "layout": "grid",
+                        "aspect_ratio": "3_2",
+                        "radius": "xl"
+                    }),
+                    vec![],
+                ),
+                node(
                     "vid-w2",
                     "core/video",
                     json!({ "video": vid_id, "aspect_ratio": "16_9", "radius": "xl" }),
@@ -346,10 +357,15 @@ fn wave2_slide_background_slider_gallery_video_and_legacy_direct_render() {
     let html = &rendered.html;
     assert!(html.contains("data-od-reveal=\"zoom_in\""), "{html}");
     assert!(html.contains("data-od-reveal-delay=\"200\""), "{html}");
-    assert!(html.contains("data-od-autoplay-ms=\"15000\""), "{html}");
-    assert!(html.contains("data-od-spv-desktop=\"4\""), "{html}");
-    assert!(html.contains("data-od-spv-tablet=\"4\""), "{html}");
-    assert!(html.contains("data-od-spv-mobile=\"1\""), "{html}");
+    assert!(html.contains("data-od-slider-autoplay=\"15\""), "{html}");
+    assert!(
+        html.contains("od-slider-cols-1 md:od-slider-cols-4"),
+        "{html}"
+    );
+    assert!(
+        html.contains("style=\"gap:var(--od-slider-gap,24px);\""),
+        "{html}"
+    );
     assert!(html.contains("--od-slider-gap:24px"), "{html}");
     assert!(html.contains("--od-slide-min-h:420px"), "{html}");
     assert!(html.contains("--od-slide-bg:#0f172a"), "{html}");
@@ -357,12 +373,17 @@ fn wave2_slide_background_slider_gallery_video_and_legacy_direct_render() {
     assert!(html.contains("--od-slide-fy:70%"), "{html}");
     assert!(html.contains("od-slide-inner"), "{html}");
     assert!(html.contains("<video"), "{html}");
+    assert!(
+        html.contains("columns-1 md:columns-2 lg:columns-4"),
+        "{html}"
+    );
     assert!(html.contains("--od-grid-gap,20px"), "{html}");
+    assert!(html.contains("--od-grid-gap:8px"), "{html}");
     assert!(html.contains("aspect-[3/2]"), "{html}");
     assert!(html.contains("rounded-2xl"), "{html}");
     assert!(html.contains("aspect-video rounded-xl"), "{html}");
     assert!(html.contains("data-od-reveal-delay=\"100\""), "{html}");
-    assert!(html.contains("data-od-spv-desktop=\"3\""), "{html}");
+    assert!(html.contains("od-slider-cols-3"), "{html}");
     assert!(
         html.contains("shadow-xs border border-od-border"),
         "legacy tone=outline must outrank surface_style=elevated -> surface=bordered: {html}"

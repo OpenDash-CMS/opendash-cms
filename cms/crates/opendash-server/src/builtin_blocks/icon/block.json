@@ -4,7 +4,6 @@
   "title": "Icon",
   "category": "content",
   "icon": "star",
-  "description": "Standalone vector or theme SVG icon with badge surface, color, accessible label, and optional link.",
   "render": "native",
   "supports_children": false,
   "allowed_contexts": [
