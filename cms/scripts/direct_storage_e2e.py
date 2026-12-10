@@ -102,7 +102,7 @@ def package_lifecycle_checks(ctx, base: str, csrf: str, root: Path) -> None:
     request("POST", "/api/admin/plugins", expected=201, data=package_zip("plugin"), binary=True)
     request("POST", "/api/admin/plugins/plugin-js-example/enable")
     assert request("GET", "/p/plugin-js-example/status").status == 200
-    echo = request("POST", "/p/plugin-js-example/echo", data=json.dumps({"ping": True})).json()
+    echo = request("POST", "/api/public/p/plugin-js-example/echo", data=json.dumps({"ping": True})).json()
     assert echo["hits"] == 1
 
     plugin = next(p for p in request("GET", "/api/admin/plugins").json() if p["id"] == "plugin-js-example")
