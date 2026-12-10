@@ -241,7 +241,11 @@ pub(crate) fn spawn_persistent_worker(
     plugin_id: &str,
     generation: u64,
     active_child_ref: &Arc<Mutex<Option<GuardedChild>>>,
+    cancellation_token: &AtomicBool,
 ) -> Result<WarmWorker, PluginError> {
+    if cancellation_token.load(Ordering::SeqCst) {
+        return Err(PluginError::Timeout);
+    }
     let current_exe = std::env::current_exe().map_err(|e| {
         PluginError::Internal(format!("Could not obtain current executable path: {e}"))
     })?;
@@ -276,15 +280,7 @@ pub(crate) fn spawn_persistent_worker(
         .take_stdout()
         .ok_or_else(|| PluginError::Internal("Could not open worker process stdout".into()))?;
 
-    if let Ok(mut lock) = active_child_ref.lock() {
-        *lock = Some(child);
-    } else {
-        let _ = child.kill();
-        let _ = child.wait();
-        return Err(PluginError::Internal(
-            "Worker child mutex poisoned before IPC handshake".into(),
-        ));
-    }
+    super::install_active_child_checked(active_child_ref, cancellation_token, Some(child))?;
 
     let mut stdout = BufReader::new(child_stdout);
     scan_ipc_magic_bytes(&mut stdout, IPC_PERSISTENT_STREAM_MAGIC)?;
@@ -369,9 +365,11 @@ impl WarmWorkerPool {
         };
 
         if let Some(mut pooled) = pooled_worker {
-            if let Ok(mut lock) = params.active_child_ref.lock() {
-                *lock = pooled.child.take();
-            }
+            super::install_active_child_checked(
+                &params.active_child_ref,
+                &params.cancellation_token,
+                pooled.child.take(),
+            )?;
             match self.run_single(pooled, true, &code_hash, &req, &params) {
                 Ok(res) => return Ok(res),
                 Err((_err, true)) => {
@@ -386,8 +384,12 @@ impl WarmWorkerPool {
             }
         }
 
-        let fresh =
-            spawn_persistent_worker(&params.manifest.id, pool_gen, &params.active_child_ref)?;
+        let fresh = spawn_persistent_worker(
+            &params.manifest.id,
+            pool_gen,
+            &params.active_child_ref,
+            &params.cancellation_token,
+        )?;
         self.run_single(fresh, false, &code_hash, &req, &params)
             .map_err(|(err, _)| err)
     }
@@ -504,7 +506,7 @@ impl WarmWorkerPool {
                         let resp = match params.tokio_handle.block_on(async {
                             tokio::select! {
                                 biased;
-                                _ = watch_rx.changed() => Err(PluginError::Timeout),
+                                _ = crate::hooks::wait_watch_bool(&mut watch_rx, true) => Err(PluginError::Timeout),
                                 res = read_fut => Ok(res),
                                 _ = tokio::time::sleep(rem) => Err(PluginError::Timeout),
                             }

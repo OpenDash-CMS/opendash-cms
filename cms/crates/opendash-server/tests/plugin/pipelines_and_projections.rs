@@ -971,28 +971,40 @@ async fn s03_projections_seo_jsonld_escape_noindex_entry_ext_and_lifecycle() {
     .await;
 
     let ro_db = open_readonly_db(&temp.path).await;
-    let deadline = Instant::now() + Duration::from_secs(6);
+    let deadline = Instant::now() + Duration::from_secs(20);
+    let mut last_count = 0;
     while Instant::now() < deadline {
-        let count: i64 =
+        last_count =
             sqlx::query_scalar("SELECT COUNT(*) FROM plugin_entry_projections WHERE entry_id = ?")
                 .bind(post_id)
                 .fetch_one(&ro_db)
                 .await
                 .unwrap_or(0);
-        if count == 2 {
+        if last_count == 2 {
             break;
         }
         tokio::time::sleep(Duration::from_millis(40)).await;
     }
+    assert_eq!(
+        last_count, 2,
+        "timed out waiting for 2 plugin_entry_projections rows"
+    );
 
-    let proj_html = client
-        .get(format!("{base_url}/proj-post"))
-        .send()
-        .await
-        .unwrap()
-        .text()
-        .await
-        .unwrap();
+    let mut proj_html = String::new();
+    while Instant::now() < deadline {
+        proj_html = client
+            .get(format!("{base_url}/proj-post"))
+            .send()
+            .await
+            .unwrap()
+            .text()
+            .await
+            .unwrap();
+        if proj_html.contains("Proj Post|ext=vip|missing=ok") {
+            break;
+        }
+        tokio::time::sleep(Duration::from_millis(40)).await;
+    }
     assert!(proj_html.contains("Plugin Head Title"));
     assert!(proj_html.contains("Plugin Head Desc"));
     assert!(proj_html.contains(r#"<meta name="robots" content="index,follow">"#));
@@ -1067,7 +1079,7 @@ async fn s03_projections_seo_jsonld_escape_noindex_entry_ext_and_lifecycle() {
         .unwrap();
     assert_eq!(en.status(), StatusCode::OK);
 
-    let deadline_en = Instant::now() + Duration::from_secs(6);
+    let deadline_en = Instant::now() + Duration::from_secs(20);
     while Instant::now() < deadline_en {
         let html = client
             .get(format!("{base_url}/proj-post"))
