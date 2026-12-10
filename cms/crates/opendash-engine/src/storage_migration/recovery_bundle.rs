@@ -122,7 +122,6 @@ pub async fn prepare(paths: &SitePaths, receipt: &BackupReceipt) -> ApiResult<se
     let replaced = crate::media::recover_pending_replace_jobs_on_startup(&pool, &store).await?;
     let deleted =
         crate::media_lifecycle::recover_pending_delete_jobs_on_startup(&pool, &store).await?;
-    crate::storage::import::recover_orphaned_import_runs(&pool, &paths.uploads_dir()).await?;
     pool.close().await;
     Ok(
         serde_json::json!({"prepared":true,"replaced_jobs":replaced,"deleted_jobs":deleted,"next":"create a new plan and prepared backup"}),

@@ -269,7 +269,6 @@ def run_suite(binary: pathlib.Path, artifacts: pathlib.Path) -> dict[str, Any]:
                     # ?tab=import deep link
                     page.goto(f"{base}/admin/#/appearance/themes?tab=import", wait_until="networkidle")
                     expect(page.get_by_test_id("blueprint-import-section")).to_be_visible(timeout=15000)
-                    expect(page.get_by_test_id("sample-import-box")).to_be_visible()
 
                     # Storage Format 2 delete contract on live server (re-activate starter first)
                     page.goto(f"{base}/admin/#/appearance/themes", wait_until="networkidle")
@@ -277,11 +276,9 @@ def run_suite(binary: pathlib.Path, artifacts: pathlib.Path) -> dict[str, Any]:
                     page.get_by_test_id(f"activate-theme-{starter_rev}").click()
                     expect(page.get_by_test_id("active-theme")).to_contain_text("opendash-starter", timeout=15000)
 
-                    # Dry run preview parity (against active opendash-starter)
+                    # Blueprint import tab visibility parity
                     page.get_by_test_id("themes-workspace-tabs-import").click()
-                    page.get_by_role("button", name="Preview (dry run)", exact=True).click()
-                    expect(page.get_by_test_id("theme-import-plan-items")).to_be_visible(timeout=15000)
-                    assert page.get_by_test_id("theme-import-plan-items").locator("tbody tr").count() > 0
+                    expect(page.get_by_test_id("blueprint-import-section")).to_be_visible(timeout=15000)
                     page.get_by_test_id("themes-workspace-tabs-installed").click()
 
                     page.get_by_test_id(f"delete-theme-rev-{purge_rev}").click()

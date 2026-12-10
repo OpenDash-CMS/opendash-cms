@@ -246,9 +246,6 @@ async fn async_main(args: Vec<OsString>) -> Result<(), Box<dyn std::error::Error
             .await
             .map_err(|e| format!("{}: {}", e.0, e.1))?;
     }
-    storage::import::recover_orphaned_import_runs(&db, &paths.uploads_dir())
-        .await
-        .map_err(|e| format!("{}: {}", e.0, e.1))?;
     if !bootstrapped_site {
         storage::search::ensure_search_index_bootstrapped(&db)
             .await

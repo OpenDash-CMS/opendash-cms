@@ -84,10 +84,8 @@ def run(binary, artifacts):
                 page.screenshot(path=str(artifacts / "theme-cards.png"))
                 checks["theme_cards_metadata"] = "PASS"
                 page.get_by_test_id("themes-workspace-tabs-import").click()
-                page.get_by_role("button", name="Preview (dry run)", exact=True).click()
-                expect(page.get_by_test_id("theme-import-plan-items")).to_be_visible()
-                assert page.get_by_test_id("theme-import-plan-items").locator("tbody tr").count() > 0
-                checks["dry_run_item_details"] = "PASS"
+                expect(page.get_by_test_id("blueprint-import-section")).to_be_visible()
+                checks["blueprint_import_tab_visible"] = "PASS"
                 page.goto(base + '/admin/#/appearance/themes/install')
                 page.route('**/api/admin/themes/active', lambda route: route.fulfill(status=412, content_type='application/json', body=json.dumps({'error': 'Concurrent theme selection'})) if route.request.method == 'PUT' else route.continue_())
                 page.get_by_test_id('themes-upload').set_input_files({'name': 'studio-test.zip', 'mimeType': 'application/zip', 'buffer': theme_zip('1.0.2')})

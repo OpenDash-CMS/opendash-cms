@@ -178,14 +178,7 @@ async fn starter_bootstrap_import_repair_and_admin_theme_selection_are_durable()
     assert_eq!(manifest["parts"].as_object().unwrap().len(), 2);
     assert_eq!(manifest["design_tokens"]["colors"]["primary"], "#1d4ed8");
     assert_eq!(manifest["page_layouts"].as_array().unwrap().len(), 3);
-    assert_eq!(manifest["sample"]["pages"].as_array().unwrap().len(), 5);
-    assert_eq!(manifest["sample"]["menus"].as_array().unwrap().len(), 2);
-    assert_eq!(
-        manifest["sample"]["settings"]
-            .as_array()
-            .map_or(0, Vec::len),
-        0
-    );
+    assert!(manifest.get("sample").is_none());
     assert!(!rev_root.join("blocks").exists());
     assert!(!rev_root.join("patterns").exists());
     let stylesheet = client
@@ -258,63 +251,21 @@ async fn starter_bootstrap_import_repair_and_admin_theme_selection_are_durable()
         "starter v2 should not register custom blocks"
     );
 
-    let plan_resp = client
-        .post(format!(
-            "{}/api/themes/opendash-starter/import/dry-run",
-            srv.origin
-        ))
-        .header(header::COOKIE, &cookie)
-        .header("X-CSRF-Token", &csrf)
-        .header(header::ORIGIN, &srv.origin)
-        .json(&json!({"groups":["pages","menus","settings"]}))
-        .send()
-        .await
-        .unwrap();
-    assert_eq!(plan_resp.status(), StatusCode::OK);
-    let plan: Value = plan_resp
-        .json::<Value>()
-        .await
-        .map(current::normalize)
-        .unwrap();
-    assert_eq!(plan["items"].as_array().unwrap().len(), 7);
-    assert!(
-        plan["unselected_dependencies"]
-            .as_array()
+    assert_eq!(
+        client
+            .post(format!(
+                "{}/api/themes/opendash-starter/import/dry-run",
+                srv.origin
+            ))
+            .header(header::COOKIE, &cookie)
+            .header("X-CSRF-Token", &csrf)
+            .header(header::ORIGIN, &srv.origin)
+            .json(&json!({"groups":["pages","menus","settings"]}))
+            .send()
+            .await
             .unwrap()
-            .is_empty()
-    );
-    assert_eq!(plan["revision_id"], starter_revision);
-    let outcome = client
-        .post(format!(
-            "{}/api/themes/opendash-starter/import/execute",
-            srv.origin
-        ))
-        .header(header::COOKIE, &cookie)
-        .header("X-CSRF-Token", &csrf)
-        .header(header::ORIGIN, &srv.origin)
-        .json(
-            &json!({"groups": plan["selected_groups"],"revision_id":plan["revision_id"],
-            "plan_digest":plan["plan_digest"],"expected_versions":plan["expected_versions"],
-            "acknowledge_public_changes":true,"run_id":"starter-seed-1"}),
-        )
-        .send()
-        .await
-        .unwrap();
-    assert_eq!(
-        outcome.status(),
-        StatusCode::OK,
-        "sample import: {}",
-        outcome.text().await.unwrap_or_default()
-    );
-    let draft = client
-        .get(format!("{}/about", srv.origin))
-        .send()
-        .await
-        .unwrap();
-    assert_eq!(
-        draft.status(),
-        StatusCode::NOT_FOUND,
-        "imported sample remains draft"
+            .status(),
+        StatusCode::NOT_FOUND
     );
     let home = client.get(format!("{}/", srv.origin)).send().await.unwrap();
     assert_eq!(home.status(), StatusCode::OK);

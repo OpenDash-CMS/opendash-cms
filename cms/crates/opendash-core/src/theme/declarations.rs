@@ -353,8 +353,6 @@ pub struct ThemeManifest {
     #[serde(default)]
     pub menus: Option<serde_json::Value>,
     #[serde(default)]
-    pub sample: Option<serde_json::Value>,
-    #[serde(default)]
     pub declarations: Option<serde_json::Value>,
     #[serde(default)]
     pub field_groups: Option<serde_json::Value>,

@@ -222,23 +222,7 @@ async fn m5_s08_t01_cross_module_e2e_delivery_import_preservation_and_security()
         },
         "options": [
             { "key": "brand", "label": "Brand", "type": "text", "default": "OpenDash", "public": true }
-        ],
-        "sample": {
-            "sample_key": "release_pack",
-            "media": [
-                { "object_key": "hero", "path": "assets/hero.png", "alt": "Hero" }
-            ],
-            "pages": [
-                {
-                    "object_key": "about",
-                    "slug": "about-release",
-                    "title": "About Release",
-                    "content_type": "page",
-                    "values": {},
-                    "media_refs": ["hero"]
-                }
-            ]
-        }
+        ]
     }))
     .unwrap();
     let zip_a = build_zip(&[
@@ -298,65 +282,23 @@ async fn m5_s08_t01_cross_module_e2e_delivery_import_preservation_and_security()
 
     seed_builder_homepage(&client, &srv.base_url, &cookie, &csrf).await;
 
-    // 2. Selective sample import dry-run + execute + idempotent retry
-    let plan: Value = client
-        .post(format!(
-            "{}/api/themes/release-theme-a/import/dry-run",
-            srv.base_url
-        ))
-        .header("Cookie", &cookie)
-        .header("Origin", &srv.base_url)
-        .header("X-CSRF-Token", &csrf)
-        .json(&json!({ "groups": ["media", "pages"] }))
-        .send()
-        .await
-        .unwrap()
-        .json()
-        .await
-        .map(current::normalize)
-        .unwrap();
-    let exec_body = json!({
-        "groups": ["media", "pages"],
-        "plan_digest": plan["plan_digest"],
-        "expected_versions": plan["expected_versions"],
-        "acknowledge_public_changes": true,
-        "run_id": "e2e-run-1"
-    });
-    let out1: Value = client
-        .post(format!(
-            "{}/api/themes/release-theme-a/import/execute",
-            srv.base_url
-        ))
-        .header("Cookie", &cookie)
-        .header("Origin", &srv.base_url)
-        .header("X-CSRF-Token", &csrf)
-        .json(&exec_body)
-        .send()
-        .await
-        .unwrap()
-        .json()
-        .await
-        .map(current::normalize)
-        .unwrap();
-    assert_eq!(out1["run_id"], "e2e-run-1");
-    assert_eq!(out1["created"].as_array().unwrap().len(), 2);
-    let out2: Value = client
-        .post(format!(
-            "{}/api/themes/release-theme-a/import/execute",
-            srv.base_url
-        ))
-        .header("Cookie", &cookie)
-        .header("Origin", &srv.base_url)
-        .header("X-CSRF-Token", &csrf)
-        .json(&exec_body)
-        .send()
-        .await
-        .unwrap()
-        .json()
-        .await
-        .map(current::normalize)
-        .unwrap();
-    assert_eq!(out1, out2);
+    // 2. Verify retired M5 sample import route is closed (404)
+    assert_eq!(
+        client
+            .post(format!(
+                "{}/api/themes/release-theme-a/import/dry-run",
+                srv.base_url
+            ))
+            .header("Cookie", &cookie)
+            .header("Origin", &srv.base_url)
+            .header("X-CSRF-Token", &csrf)
+            .json(&json!({ "groups": ["media", "pages"] }))
+            .send()
+            .await
+            .unwrap()
+            .status(),
+        404
+    );
 
     // 3. Theme Options SSR + Override Save + Public delivery
     assert_eq!(

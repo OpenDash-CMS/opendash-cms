@@ -140,7 +140,7 @@ pub async fn inventory(db: &SqlitePool) -> ApiResult<LayoutInventory> {
     } else {
         1
     };
-    let pending_jobs:i64=sqlx::query_scalar("SELECT (SELECT count(*) FROM media_replace_jobs WHERE phase IN ('staged','moving_old','promoting_new'))+(SELECT count(*) FROM media_delete_jobs WHERE phase IN ('tombstoned','moving'))+(SELECT count(*) FROM import_runs WHERE state IN ('staged','files_verified'))").fetch_one(db).await?;
+    let pending_jobs:i64=sqlx::query_scalar("SELECT (SELECT count(*) FROM media_replace_jobs WHERE phase IN ('staged','moving_old','promoting_new'))+(SELECT count(*) FROM media_delete_jobs WHERE phase IN ('tombstoned','moving'))").fetch_one(db).await?;
     let selected_revision: Option<String> =
         sqlx::query_scalar("SELECT revision_id FROM theme_active_selection WHERE id=1")
             .fetch_optional(db)

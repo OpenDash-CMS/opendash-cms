@@ -22,7 +22,6 @@ use crate::{
             entry_translation_create, entry_update,
         },
         extensions,
-        import::{import_dry_run, import_execute},
         media::{
             media_bulk_delete, media_delete, media_get, media_list, media_metadata_patch,
             media_original, media_replace, media_thumbnail, media_upload,
@@ -530,14 +529,6 @@ pub fn build_router_with_telemetry(
             get(options_page_values_get)
                 .put(options_page_values_put)
                 .layer(DefaultBodyLimit::max(MAX_OPTIONS_PAGE_VALUES_JSON_BYTES)),
-        )
-        .route(
-            "/api/themes/{theme_id}/import/dry-run",
-            post(import_dry_run).layer(DefaultBodyLimit::max(64 * 1024)),
-        )
-        .route(
-            "/api/themes/{theme_id}/import/execute",
-            post(import_execute).layer(DefaultBodyLimit::max(64 * 1024)),
         )
         .route(
             "/api/admin/users",

@@ -37,7 +37,6 @@ const result = await build({
         normalizeOwnerValuesForFields,
         buildOwnerOptionsSubmitPayload,
       } from './features/shared/OwnerOptionsForm.tsx';
-      export { sampleGroupLabel } from './features/themes/ThemeImportDryRunPreview.tsx';
       export { ThemeRevisionActions } from './features/themes/ThemeRevisionActions.tsx';
       export { PluginCronJobsSection, pluginJobStatusTone } from './features/plugins/PluginCronJobsSection.tsx';
       export { hasPurgeableQuarantine } from './features/operations/ReconcilePanel.tsx';
@@ -120,6 +119,7 @@ const {
   normalizeOwnerValuesForFields,
   buildOwnerOptionsSubmitPayload,
   sampleGroupLabel,
+  sampleGroupLabel,
   ThemeRevisionActions,
   PluginCronJobsSection,
   pluginJobStatusTone,
@@ -172,15 +172,6 @@ test('OwnerOptionsForm dirty tracking and submit payload normalization handle se
     buildOwnerOptionsSubmitPayload(fields, { ...edited, api_key: 'new-secret' }, new Set(['api_key', 'intro'])),
     { api_key: 'new-secret' },
   );
-});
-
-test('sampleGroupLabel translates known import sample groups and preserves custom keys', () => {
-  const tx = (s) => `VI:${s}`;
-  assert.equal(sampleGroupLabel('pages', tx), 'VI:Pages');
-  assert.equal(sampleGroupLabel('menus', tx), 'VI:Menus');
-  assert.equal(sampleGroupLabel('media', tx), 'VI:Media');
-  assert.equal(sampleGroupLabel('settings', tx), 'VI:Settings');
-  assert.equal(sampleGroupLabel('blocks', tx), 'blocks');
 });
 
 test('ThemeRevisionActions renders Theme Code button and safe default delete button without folder purge warning on closed state', () => {

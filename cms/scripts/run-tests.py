@@ -691,7 +691,6 @@ def classify_changed_file(rel: str) -> tuple[set[str], set[str], bool, bool]:
             ("storage/theme/", {"theme"}),
             ("storage/theme_tests/", {"theme"}),
             ("storage/overrides/", {"theme", "builder"}),
-            ("storage/import/", {"theme"}),
             ("storage/public_content/", {"theme", "content"}),
             ("routes/themes/", {"theme", "builder"}),
             ("routes/public_content/", {"theme", "content"}),

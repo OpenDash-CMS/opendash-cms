@@ -177,7 +177,6 @@ fn audited_writer_inventory_covers_every_mutating_route_handler() {
                 "entry_table_provider_action",
             ],
         ),
-        ("import.rs", &["import_dry_run", "import_execute"]),
         ("media.rs", &["media_delete"]),
         (
             "menu.rs",

@@ -22,10 +22,6 @@ mod reading_page_templates;
 mod responsive_media_render;
 #[path = "theme/revision_discovery.rs"]
 mod revision_discovery;
-#[path = "theme/sample_import_dry_run.rs"]
-mod sample_import_dry_run;
-#[path = "theme/sample_import_execute.rs"]
-mod sample_import_execute;
 #[path = "theme/security_fallback.rs"]
 mod security_fallback;
 #[path = "theme/site_menus_ssr.rs"]

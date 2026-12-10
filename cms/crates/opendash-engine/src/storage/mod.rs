@@ -18,7 +18,6 @@ pub mod entry_lifecycle;
 pub mod entry_table;
 pub mod fields;
 pub mod hub;
-pub mod import;
 pub mod l10n_compile_sync;
 pub mod media;
 pub mod media_lifecycle;

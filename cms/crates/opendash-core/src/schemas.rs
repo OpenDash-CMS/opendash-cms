@@ -43,7 +43,6 @@ pub fn schema_json_for_kind(kind: &str) -> Option<Value> {
                 "scripts": { "type": "array" },
                 "options": { "type": "array" },
                 "menus": { "type": "object" },
-                "sample": { "type": "object" },
                 "declarations": { "type": "object" },
                 "field_groups": { "type": "array" },
                 "admin_extensions": { "type": "object" },
@@ -457,7 +456,7 @@ mod tests {
             .keys()
             .cloned()
             .collect();
-        assert_eq!(theme_props.len(), 33);
+        assert_eq!(theme_props.len(), 32);
         for key in [
             "block_field_sets",
             "design_tokens",

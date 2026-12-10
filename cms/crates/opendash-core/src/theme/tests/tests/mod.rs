@@ -55,7 +55,6 @@ fn theme_manifest() -> ThemeManifest {
         scripts: Vec::new(),
         options: Vec::new(),
         menus: None,
-        sample: None,
         declarations: None,
         field_groups: None,
         block_field_sets: BTreeMap::new(),

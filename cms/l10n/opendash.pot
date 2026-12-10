@@ -2446,10 +2446,6 @@ msgstr ""
 msgid "Confirm permanently deleting quarantine directories and orphaned secrets older than 7 days?"
 msgstr ""
 
-#: server:error:import.confirm_public_display_changes_menus_options_before_executing
-msgid "Confirm public display changes (menus/options) before executing."
-msgstr ""
-
 #: admin:plugin_lifecycle.confirm_restore_button
 msgid "Confirm public restore"
 msgstr ""
@@ -7843,10 +7839,6 @@ msgstr ""
 msgid "Invalid dref count."
 msgstr ""
 
-#: server:error:import.invalid_dry_run_data
-msgid "Invalid dry-run data."
-msgstr ""
-
 #: server:error:content.invalid_editor_panel_confirm_message
 msgid "Invalid editor_panel confirm_message."
 msgstr ""
@@ -7869,10 +7861,6 @@ msgstr ""
 
 #: server:error:media.invalid_esds_es_descrtag_length
 msgid "Invalid esds ES_DescrTag length."
-msgstr ""
-
-#: server:error:import.invalid_execute_data
-msgid "Invalid execute data."
 msgstr ""
 
 #: server:error:entry.expected_version_invalid server:error:plugin.invalid_expected_version
@@ -8227,14 +8215,6 @@ msgstr ""
 msgid "Invalid or duplicate page layout"
 msgstr ""
 
-#: server:error:import.invalid_or_duplicate_sample_menu_declaration
-msgid "Invalid or duplicate sample menu declaration."
-msgstr ""
-
-#: server:error:import.invalid_or_duplicate_sample_setting_declaration
-msgid "Invalid or duplicate sample setting declaration."
-msgstr ""
-
 #: server:error:content.invalid_or_duplicate_target_types_in_field_group
 msgid "Invalid or duplicate target_types in field_group."
 msgstr ""
@@ -8445,22 +8425,6 @@ msgstr ""
 
 #: server:error:builder.invalid_richtext_html_in_core_text
 msgid "Invalid RichText HTML in core/text"
-msgstr ""
-
-#: server:error:import.invalid_sample_declaration_format_in_theme_json
-msgid "Invalid sample declaration format in theme.json."
-msgstr ""
-
-#: server:error:import.invalid_sample_media_path
-msgid "Invalid sample media path."
-msgstr ""
-
-#: server:error:import.invalid_sample_page_slug_title_content_type
-msgid "Invalid sample page slug/title/content_type."
-msgstr ""
-
-#: server:error:import.invalid_sample_key
-msgid "Invalid sample_key."
 msgstr ""
 
 #: admin:feature.plugins.declarativeschema.invalid_schema
@@ -8821,10 +8785,6 @@ msgstr ""
 
 #: server:error:package.invalid_theme_zip_path
 msgid "Invalid theme ZIP path."
-msgstr ""
-
-#: server:error:import.invalid_theme_id
-msgid "Invalid theme_id."
 msgstr ""
 
 #: server:error:settings.invalid_theme_json
@@ -10458,10 +10418,6 @@ msgstr ""
 
 #: server:error:entries.no_active_v1_theme_is_available_for_selecting_a_layout_template
 msgid "No active v1 theme is available for selecting a layout/template."
-msgstr ""
-
-#: server:error:import.no_active_v1_theme_revision
-msgid "No active v1 theme revision."
 msgstr ""
 
 #: admin:studio.no_active_v1_theme_with_configurable_options
@@ -12971,10 +12927,6 @@ msgstr ""
 msgid "Safe mode is enabled; Dev Manifest sync is unavailable."
 msgstr ""
 
-#: server:error:import.sample_media_ref_is_only_valid_with_image_ref_null_and_declared_media
-msgid "Sample media_ref is only valid with image_ref, null and declared media."
-msgstr ""
-
 #: server:error:server.error
 msgid "Sample menu not found."
 msgstr ""
@@ -13389,10 +13341,6 @@ msgstr ""
 
 #: admin:feature.operations.restorepanel.select_an_odbackup_age_file_to_restore
 msgid "Select an .odbackup.age file to restore."
-msgstr ""
-
-#: server:error:import.select_at_least_one_data_group_pages_menus_media_settings
-msgid "Select at least one data group (pages/menus/media/settings)."
 msgstr ""
 
 #: admin:bulk.no_rows_selected
@@ -14600,14 +14548,6 @@ msgstr ""
 msgid "The 'body' field must be rich_text to use Page Builder."
 msgstr ""
 
-#: server:error:import.the_entry_menu_item_is_missing_target_object_key
-msgid "The 'entry' menu item is missing target_object_key."
-msgstr ""
-
-#: server:error:import.the_external_menu_item_is_missing_url
-msgid "The 'external' menu item is missing url."
-msgstr ""
-
 #: server:error:package.the_memory_export_must_be_linear_memory
 msgid "The 'memory' export must be linear memory."
 msgstr ""
@@ -15464,10 +15404,6 @@ msgstr ""
 msgid "The image processor is unavailable."
 msgstr ""
 
-#: server:error:import.the_import_run_id_already_exists_in_an_incomplete_state_or_with_a_different_plan
-msgid "The import run_id already exists in an incomplete state or with a different plan."
-msgstr ""
-
 #: server:error:plugin.the_ipc_frame_is_too_large_for_a_u32_length_prefix
 msgid "The IPC frame is too large for a u32 length prefix."
 msgstr ""
@@ -15610,10 +15546,6 @@ msgstr ""
 
 #: server:error:smtp.the_maximum_of_3_notification_attempts_for_this_contact_message_has_been_reached
 msgid "The maximum of 3 notification attempts for this contact message has been reached."
-msgstr ""
-
-#: server:error:import.the_media_file_declared_in_the_sample_does_not_exist_in_the_theme_revision
-msgid "The media file declared in the sample does not exist in the theme revision."
 msgstr ""
 
 #: server:error:media.the_media_record_count_exceeds_the_reconciliation_limit_10_000_records
@@ -15914,10 +15846,6 @@ msgstr ""
 
 #: server:error:block_schema.the_placeholder_exceeds_120_characters
 msgid "The placeholder exceeds 120 characters."
-msgstr ""
-
-#: server:error:import.the_plan_still_has_unselected_dependencies
-msgid "The plan still has unselected dependencies."
 msgstr ""
 
 #: server:error:plugin.error
@@ -16240,10 +16168,6 @@ msgstr ""
 msgid "The revision directory on disk does not match .complete or is corrupted."
 msgstr ""
 
-#: server:error:import.the_revision_does_not_belong_to_the_requested_theme_or_is_not_v1
-msgid "The revision does not belong to the requested theme or is not v1."
-msgstr ""
-
 #: server:error:themes.the_revision_on_disk_is_missing_or_does_not_match_complete_digest
 msgid "The revision on disk is missing or does not match .complete/digest."
 msgstr ""
@@ -16270,38 +16194,6 @@ msgstr ""
 
 #: server:error:theme.the_same_theme_id_and_version_have_a_different_canonical_digest
 msgid "The same theme_id and version have a different canonical digest."
-msgstr ""
-
-#: server:error:import.the_sample_data_item_count_exceeds_the_allowed_limit
-msgid "The sample data item count exceeds the allowed limit."
-msgstr ""
-
-#: server:error:import.the_sample_media_object_key_is_invalid_or_duplicated
-msgid "The sample media object_key is invalid or duplicated."
-msgstr ""
-
-#: server:error:import.the_sample_menu_references_a_page_that_does_not_exist_in_the_sample
-msgid "The sample menu references a page that does not exist in the sample."
-msgstr ""
-
-#: server:error:import.the_sample_option_key_does_not_exist
-msgid "The sample option key does not exist."
-msgstr ""
-
-#: server:error:import.the_sample_page_object_key_is_invalid_or_duplicated
-msgid "The sample page object_key is invalid or duplicated."
-msgstr ""
-
-#: server:error:import.the_sample_page_references_a_media_ref_that_does_not_exist_in_the_sample
-msgid "The sample page references a media_ref that does not exist in the sample."
-msgstr ""
-
-#: server:error:import.the_sample_setting_option_key_is_outside_the_revision_schema
-msgid "The sample setting option_key is outside the revision schema."
-msgstr ""
-
-#: server:error:import.the_sample_setting_references_a_media_ref_that_does_not_exist_in_the_sample
-msgid "The sample setting references a media_ref that does not exist in the sample."
 msgstr ""
 
 #: server:error:plugin.the_screen_count_exceeds_the_limit_of_20
@@ -16796,10 +16688,6 @@ msgstr ""
 msgid "The theme directory exceeds the maximum depth ({0}): {1}"
 msgstr ""
 
-#: server:error:import.the_theme_does_not_declare_sample_data
-msgid "The theme does not declare sample data."
-msgstr ""
-
 #: admin:feature.library.templatelibrarypage.the_theme_does_not_provide_valid_local_role_templates
 msgid "The theme does not provide valid local role templates. The Pattern CPT is stored separately and preserved."
 msgstr ""
@@ -16810,10 +16698,6 @@ msgstr ""
 
 #: server:error:theme.the_theme_file_path_is_empty
 msgid "The theme file path is empty."
-msgstr ""
-
-#: server:error:import.the_theme_has_no_sample_data
-msgid "The theme has no sample data."
 msgstr ""
 
 #: server:error:theme.the_theme_id_belongs_to_an_older_package_format
@@ -16982,10 +16866,6 @@ msgstr ""
 
 #: server:error:theme.the_v1_theme_package_contains_a_file_outside_the_root_or_four_allowed_directories
 msgid "The v1 theme package contains a file outside the root or four allowed directories."
-msgstr ""
-
-#: server:error:import.the_v1_theme_revision_does_not_exist
-msgid "The v1 theme revision does not exist."
 msgstr ""
 
 #: server:error:content.the_values_contain_an_undeclared_custom_field
@@ -17862,10 +17742,6 @@ msgstr ""
 msgid "Unsupported manifest_schema (only 1, 2 or 3 are supported)."
 msgstr ""
 
-#: server:error:import.unsupported_media_format
-msgid "Unsupported media format."
-msgstr ""
-
 #: server:error:request.unsupported_media_type
 msgid "Unsupported Media Type"
 msgstr ""
@@ -17880,10 +17756,6 @@ msgstr ""
 
 #: server:error:backup.unsupported_restore_policy_version
 msgid "Unsupported restore_policy_version."
-msgstr ""
-
-#: server:error:import.unsupported_sample_menu_target_type
-msgid "Unsupported sample menu target type."
 msgstr ""
 
 #: admin:studio.up
@@ -39686,16 +39558,10 @@ msgstr ""
 msgid "Only the database revision is removed; files on disk and site content remain preserved."
 msgstr ""
 
-msgid "Preview and import sample pages, menus, media, and settings bundled with the active theme."
-msgstr ""
-
-msgid "Activate a theme to run selective sample data import."
-msgstr ""
-
 msgid "Theme options & functions"
 msgstr ""
 
-msgid "Sample & blueprint import"
+msgid "Blueprint import"
 msgstr ""
 
 msgid "Themes workspace sections"

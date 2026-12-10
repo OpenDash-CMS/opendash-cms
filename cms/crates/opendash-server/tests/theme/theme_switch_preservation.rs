@@ -605,7 +605,7 @@ async fn theme_switch_missing_provider_editor_crud_restart_and_a2_preservation()
             .await
             .unwrap()
             .status(),
-        403
+        404
     );
 
     // 6. Install & activate Theme A2 (v2.0.0 with `portfolio` + extra optional field `year`)
