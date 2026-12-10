@@ -245,11 +245,13 @@ fn render_column(
         .to_owned(),
     );
     match str_prop(&node.props, "radius", "none") {
+        "theme" => cls.push("rounded-od-card".to_owned()),
         "sm" => cls.push("rounded-sm".to_owned()),
         "md" => cls.push("rounded-md".to_owned()),
         "lg" => cls.push("rounded-lg".to_owned()),
         "xl" => cls.push("rounded-xl".to_owned()),
         "2xl" => cls.push("rounded-2xl".to_owned()),
+        "full" => cls.push("rounded-full".to_owned()),
         _ => {}
     }
     if bool_prop(&node.props, "sticky", false) {
@@ -433,6 +435,8 @@ pub(super) fn render_native_container(
             fields,
             child_nonce,
             parent,
+            hydration_media,
+            is_preview,
             budget,
         ))),
         "core/popup" => super::blocks_popup::render_popup(

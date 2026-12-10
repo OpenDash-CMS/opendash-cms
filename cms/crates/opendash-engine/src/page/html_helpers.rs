@@ -53,3 +53,45 @@ pub(super) fn render_icon_nonce_or_placeholder(
     }
     crate::template_sec::register_core_icon_in_budget(budget, trimmed, class)
 }
+
+fn parse_pos_int_or_str(val: Option<&serde_json::Value>) -> Option<i64> {
+    let v = val?;
+    v.as_i64()
+        .or_else(|| {
+            v.as_f64()
+                .filter(|f| f.is_finite() && f.fract() == 0.0)
+                .map(|f| f as i64)
+        })
+        .or_else(|| v.as_str().and_then(|s| s.trim().parse::<i64>().ok()))
+}
+
+/// Resolves scalar or responsive `{desktop, tablet, mobile}` integer/string props with
+/// desktop->tablet->mobile cascade clamped to `min..=max`.
+pub(super) fn responsive_positive_int_or_str_cascade(
+    props: &std::collections::BTreeMap<String, serde_json::Value>,
+    key: &str,
+    default_val: i64,
+    min: i64,
+    max: i64,
+) -> (bool, i64, i64, i64) {
+    match props.get(key) {
+        Some(serde_json::Value::Object(obj)) => {
+            let d = parse_pos_int_or_str(obj.get("desktop"))
+                .unwrap_or(default_val)
+                .clamp(min, max);
+            let t = parse_pos_int_or_str(obj.get("tablet"))
+                .unwrap_or(d)
+                .clamp(min, max);
+            let m = parse_pos_int_or_str(obj.get("mobile"))
+                .unwrap_or(t)
+                .clamp(min, max);
+            (true, d, t, m)
+        }
+        scalar => {
+            let v = parse_pos_int_or_str(scalar)
+                .unwrap_or(default_val)
+                .clamp(min, max);
+            (false, v, v, v)
+        }
+    }
+}

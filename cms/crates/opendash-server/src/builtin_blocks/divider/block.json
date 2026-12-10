@@ -77,14 +77,11 @@
       "css_var": "--od-divider-c"
     },
     {
-      "type": "spacing",
-      "key": "margin",
-      "label": "Margin",
-      "property": "margin",
-      "min": -64,
-      "max": 128,
-      "unit": "px",
-      "responsive": true
+      "use_field_set": "core/box_spacing",
+      "flatten": true,
+      "omit": [
+        "padding"
+      ]
     }
   ]
 }

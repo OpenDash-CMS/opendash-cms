@@ -35,6 +35,17 @@
       "key": "loop",
       "label": "Loop",
       "default": false
+    },
+    {
+      "use_field_set": "core/media_frame",
+      "flatten": true,
+      "omit": [
+        "object_fit"
+      ],
+      "defaults": {
+        "aspect_ratio": "auto",
+        "radius": "lg"
+      }
     }
   ]
 }

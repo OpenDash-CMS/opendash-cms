@@ -116,26 +116,12 @@ fn render_image(
         .map(str::trim)
         .filter(|s| !s.is_empty());
     let mut img_cls = vec!["w-full".to_owned()];
-    match str_prop(&node.props, "aspect_ratio", "auto") {
-        "16_9" => img_cls.push("aspect-video".to_owned()),
-        "4_3" => img_cls.push("aspect-[4/3]".to_owned()),
-        "1_1" => img_cls.push("aspect-square".to_owned()),
-        "3_4" => img_cls.push("aspect-[3/4]".to_owned()),
-        _ => {}
-    }
-    img_cls.push(
-        if str_prop(&node.props, "object_fit", "cover") == "contain" {
-            "object-contain"
-        } else {
-            "object-cover"
-        }
-        .to_owned(),
-    );
-    match str_prop(&node.props, "radius", "lg") {
-        "none" => {}
-        r @ ("sm" | "md" | "lg" | "xl" | "2xl" | "full") => img_cls.push(format!("rounded-{r}")),
-        _ => {}
-    }
+    img_cls.extend(super::blocks_media_share::media_frame_classes(
+        str_prop(&node.props, "aspect_ratio", "auto"),
+        Some(str_prop(&node.props, "object_fit", "cover")),
+        str_prop(&node.props, "radius", "lg"),
+        false,
+    ));
     let fetchpriority = if native_parent.in_deferred_media {
         "low"
     } else {
@@ -188,9 +174,17 @@ fn render_video(
         return String::new();
     };
     let video_url = super::media_render::versioned_media_file_url(id, hydration_media, is_preview);
+    let mut vid_cls = vec!["w-full".to_owned()];
+    vid_cls.extend(super::blocks_media_share::media_frame_classes(
+        str_prop(&node.props, "aspect_ratio", "auto"),
+        None,
+        str_prop(&node.props, "radius", "lg"),
+        false,
+    ));
     let mut attrs = format!(
-        "src=\"{}\" preload=\"metadata\" playsinline class=\"w-full rounded-lg\"",
+        "src=\"{}\" preload=\"metadata\" playsinline class=\"{}\"",
         escape_html(&video_url),
+        vid_cls.join(" "),
     );
     if let Some(poster) = node
         .props

@@ -138,17 +138,18 @@
       "default": true
     },
     {
-      "type": "spacing",
-      "key": "padding",
-      "label": "Padding",
-      "property": "padding",
-      "unit": "px",
-      "responsive": true,
-      "default": {
-        "top": 8,
-        "right": 0,
-        "bottom": 8,
-        "left": 0
+      "use_field_set": "core/box_spacing",
+      "flatten": true,
+      "omit": [
+        "margin"
+      ],
+      "defaults": {
+        "padding": {
+          "top": 8,
+          "right": 0,
+          "bottom": 8,
+          "left": 0
+        }
       }
     }
   ]

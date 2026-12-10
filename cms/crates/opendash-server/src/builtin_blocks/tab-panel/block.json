@@ -41,17 +41,18 @@
       "label": "Icon (Optional)"
     },
     {
-      "type": "spacing",
-      "key": "padding",
-      "label": "Padding",
-      "property": "padding",
-      "unit": "px",
-      "responsive": true,
-      "default": {
-        "top": 16,
-        "right": 0,
-        "bottom": 0,
-        "left": 0
+      "use_field_set": "core/box_spacing",
+      "flatten": true,
+      "omit": [
+        "margin"
+      ],
+      "defaults": {
+        "padding": {
+          "top": 16,
+          "right": 0,
+          "bottom": 0,
+          "left": 0
+        }
       }
     }
   ]

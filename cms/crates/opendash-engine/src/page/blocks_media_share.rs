@@ -10,6 +10,7 @@ use super::{
     blocks_chrome::{align_justify_classes, bool_prop, preview_empty_placeholder},
     blocks_interactive::{pad_attr, wrap_margin_padding},
     blocks_layout::{NativeParentInfo, responsive_str_cascade, spacing_classes_or_attr, str_prop},
+    html_helpers::responsive_positive_int_or_str_cascade,
     media_render::{render_responsive_image_html_with_priority, versioned_media_file_url},
     render::escape_html,
 };
@@ -33,15 +34,50 @@ fn percent_encode_component(raw: &str) -> String {
     out
 }
 
-fn clamp_cols_1_6(s: &str) -> &'static str {
-    match s {
-        "1" => "1",
-        "2" => "2",
-        "4" => "4",
-        "5" => "5",
-        "6" => "6",
-        _ => "3",
+pub(super) fn media_frame_radius_class(radius: &str) -> &'static str {
+    match radius {
+        "none" => "",
+        "theme" => "rounded-od-card",
+        "sm" => "rounded-sm",
+        "md" => "rounded-md",
+        "lg" => "rounded-lg",
+        "xl" => "rounded-xl",
+        "2xl" => "rounded-2xl",
+        "full" => "rounded-full",
+        _ => "",
     }
+}
+
+pub(super) fn media_frame_classes(
+    aspect_ratio: &str,
+    object_fit: Option<&str>,
+    radius: &str,
+    include_aspect_auto: bool,
+) -> Vec<String> {
+    let mut cls = Vec::new();
+    match aspect_ratio {
+        "1_1" => cls.push("aspect-square".to_owned()),
+        "4_3" => cls.push("aspect-[4/3]".to_owned()),
+        "3_2" => cls.push("aspect-[3/2]".to_owned()),
+        "16_9" => cls.push("aspect-video".to_owned()),
+        "21_9" => cls.push("aspect-[21/9]".to_owned()),
+        "3_4" => cls.push("aspect-[3/4]".to_owned()),
+        "4_5" => cls.push("aspect-[4/5]".to_owned()),
+        _ if include_aspect_auto => cls.push("aspect-auto".to_owned()),
+        _ => {}
+    }
+    if let Some(fit) = object_fit {
+        cls.push(if fit == "contain" {
+            "object-contain".to_owned()
+        } else {
+            "object-cover".to_owned()
+        });
+    }
+    let r_cls = media_frame_radius_class(radius);
+    if !r_cls.is_empty() {
+        cls.push(r_cls.to_owned());
+    }
+    cls
 }
 
 pub(super) fn render_gallery(
@@ -87,40 +123,18 @@ pub(super) fn render_gallery(
     let show_captions = bool_prop(&node.props, "show_captions", false);
     let lightbox = bool_prop(&node.props, "lightbox", true);
     let masonry = str_prop(&node.props, "layout", "grid") == "masonry";
-    let (gap_cls, mb_cls) = match str_prop(&node.props, "gap", "16") {
-        "8" => ("gap-2", "mb-2"),
-        "24" => ("gap-6", "mb-6"),
-        _ => ("gap-4", "mb-4"),
-    };
-    let aspect_cls = match str_prop(&node.props, "aspect_ratio", "4_3") {
-        "auto" => "aspect-auto",
-        "16_9" => "aspect-video",
-        "1_1" => "aspect-square",
-        "3_4" => "aspect-[3/4]",
-        _ => "aspect-[4/3]",
-    };
-    let radius_cls = match str_prop(&node.props, "radius", "lg") {
-        "none" => "",
-        "sm" => "rounded-sm",
-        "md" => "rounded-md",
-        "xl" => "rounded-xl",
-        _ => "rounded-lg",
-    };
+    let (_, desktop_gap, _, _) =
+        responsive_positive_int_or_str_cascade(&node.props, "gap", 16, 0, 64);
+    let aspect = str_prop(&node.props, "aspect_ratio", "4_3");
+    let radius = str_prop(&node.props, "radius", "lg");
+    let radius_cls = media_frame_radius_class(radius);
 
-    let (is_resp, d_raw, t_raw, m_raw) = responsive_str_cascade(&node.props, "columns", "3");
-    let (d, t, m) = (
-        clamp_cols_1_6(d_raw),
-        clamp_cols_1_6(t_raw),
-        clamp_cols_1_6(m_raw),
-    );
+    let (is_resp, d, t, m) =
+        responsive_positive_int_or_str_cascade(&node.props, "columns", 3, 1, 6);
     let mut grid_cls = if masonry {
-        vec![format!("columns-{m}"), gap_cls.to_owned()]
+        vec![format!("columns-{m}")]
     } else {
-        vec![
-            "grid".to_owned(),
-            format!("grid-cols-{m}"),
-            gap_cls.to_owned(),
-        ]
+        vec!["grid".to_owned(), format!("grid-cols-{m}")]
     };
     let prefix = if masonry { "columns" } else { "grid-cols" };
     if is_resp && t != m {
@@ -130,13 +144,13 @@ pub(super) fn render_gallery(
         grid_cls.push(format!("lg:{prefix}-{d}"));
     }
 
-    let mut img_cls_parts = vec!["w-full".to_owned(), "object-cover".to_owned()];
-    if !masonry {
-        img_cls_parts.push(aspect_cls.to_owned());
-    }
-    if !radius_cls.is_empty() {
-        img_cls_parts.push(radius_cls.to_owned());
-    }
+    let mut img_cls_parts = vec!["w-full".to_owned()];
+    img_cls_parts.extend(media_frame_classes(
+        if masonry { "auto" } else { aspect },
+        Some("cover"),
+        radius,
+        !masonry,
+    ));
     let img_cls = img_cls_parts.join(" ");
     let fetchpriority = if native_parent.in_deferred_media {
         "low"
@@ -203,7 +217,7 @@ pub(super) fn render_gallery(
             String::new()
         };
         let fig_cls = if masonry {
-            format!(" class=\"break-inside-avoid {mb_cls}\"")
+            format!(" class=\"break-inside-avoid\" style=\"margin-bottom:var(--od-grid-gap,{desktop_gap}px);\"")
         } else {
             String::new()
         };
@@ -246,8 +260,13 @@ pub(super) fn render_gallery(
     let (mar_tw, mar_fb) = spacing_classes_or_attr(fields, &node.props, "margin");
     let mut root_cls = vec!["od-gallery".to_owned()];
     root_cls.extend(pad_tw);
+    let grid_style = if masonry {
+        format!(" style=\"column-gap:var(--od-grid-gap,{desktop_gap}px);\"")
+    } else {
+        format!(" style=\"gap:var(--od-grid-gap,{desktop_gap}px);\"")
+    };
     let inner = format!(
-        "<div class=\"{}\"{}><div class=\"{}\">{items_html}</div>{lightbox_html}</div>",
+        "<div class=\"{}\"{}><div class=\"{}\"{grid_style}>{items_html}</div>{lightbox_html}</div>",
         root_cls.join(" "),
         pad_attr(pad_fb),
         grid_cls.join(" "),
