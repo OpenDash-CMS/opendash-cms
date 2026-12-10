@@ -140,6 +140,21 @@ Mọi bề mặt đều tuân thủ các giới hạn an toàn bắt buộc củ
 4. **An toàn chuyển đổi Schema (`COMPAT-1..4`):**
    - Không cho đổi `type` phá dữ liệu hoặc xóa cứng field khi đã có bản ghi dùng dữ liệu đó — chuyển sang `declaration_state = withdrawn` để bảo toàn 100% giá trị và tham chiếu media.
 
+### 4.1. Block Field Sets (`use_field_set` & `theme.json -> block_field_sets`)
+
+Thay vì khai báo lặp lại từng `FieldSpec` trong nhiều `block.json`, cả Core blocks lẫn Custom Theme blocks hỗ trợ **Load-Time Expansion** thông qua directive `use_field_set`:
+
+- **Cơ chế mở rộng (`expand.rs`):**
+  - `flatten: true`: trải phẳng toàn bộ field được giữ (`pick`/`omit`) ra top-level `props` của block (dùng chung trực tiếp trong MiniJinja như `{{ surface }}`, `{{ limit }}`).
+  - `flatten: false` *(mặc định)*: đóng gói thành một `FieldType::Group` dưới khóa `key` (mặc định là suffix của `use_field_set`), kèm tùy chọn `label` và `open_by_default`.
+- **Thuộc tính directive hợp lệ (`BlockFieldSetDirective`):** `use_field_set`, `key?`, `label?`, `flatten?`, `open_by_default?`, `pick?`, `omit?`, `defaults?`, `conditions?`, `field_conditions?`, `field_css_vars?`. Mọi xung đột `key` trùng khi flatten đều bị từ chối lúc load/validate theme.
+- **Giới hạn & Tương thích Loop:** Tối đa `64` khai báo trong `theme.json -> block_field_sets` (`MAX_THEME_FIELD_SETS = 64`), độ sâu kế thừa tối đa `4` (`MAX_FIELD_SET_DEPTH = 4`), tối đa `48` leaf/top-level specs sau khi mở rộng mỗi set (`MAX_EXPANDED_SPECS_PER_SET = 48`), tiền tố khóa `od_fs_` dành riêng cho hệ thống (`RESERVED_FIELD_SET_PREFIX`). Các block đặt trong `core/loop-item` vẫn phải thỏa `BlockSchema::is_loop_schema_compatible()` (cấm `repeater`, `richtext`, `gallery`, `entry_ref`, `term_ref`, `options_source`).
+- **20 bộ `core/*` Field Sets có sẵn:**
+  - *Query (4):* `core/entry_query`, `core/product_query`, `core/term_query`, `core/product_target`.
+  - *Layout & Surface (7):* `core/grid_layout`, `core/carousel_controls`, `core/flex_alignment`, `core/box_spacing`, `core/box_surface`, `core/background_media`, `core/motion_reveal`.
+  - *Content & Display (9):* `core/section_header`, `core/typography_style`, `core/cta_button`, `core/media_frame`, `core/product_card_display`, `core/entry_card_display`, `core/taxonomy_filter_bar`, `core/pagination_controls`, `core/empty_fallback`.
+  - Xem chi tiết hợp đồng & đại cấu trúc 69 core blocks tại [Wave 1](../designs/block-field-sets-wave1.md), [Wave 2](../designs/block-field-sets-wave2.md) và [Wave 3](../designs/block-field-sets-wave3.md).
+
 ---
 
 ## 5. Hợp đồng Content Structure (Mô hình ACF 3 Trụ cột)
