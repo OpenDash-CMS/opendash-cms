@@ -135,12 +135,26 @@ pub async fn readable_asset(
         }
     }
     let _guard = crate::package_fs::gate().read().await;
-    let Some(_package) = packages::find_by_folder_slug(&db, "theme", slug)
+    let registered = packages::find_by_folder_slug(&db, "theme", slug)
         .await?
-        .filter(|p| p.availability != "removed")
-    else {
-        return Ok(dev_asset_error(StatusCode::NOT_FOUND, "not_found"));
-    };
+        .filter(|p| p.availability != "removed");
+    if registered.is_none() {
+        let Some(scanned) = crate::storage::theme::scan_folder_themes(&root.0)
+            .into_iter()
+            .find(|f| f.slug == slug)
+        else {
+            return Ok(dev_asset_error(StatusCode::NOT_FOUND, "not_found"));
+        };
+        let Some(manifest) = scanned.manifest else {
+            return Ok(dev_asset_error(StatusCode::NOT_FOUND, "not_found"));
+        };
+        let allowed = path.starts_with("assets/")
+            || manifest.assets.iter().any(|a| a == path)
+            || manifest.screenshot.as_deref() == Some(path);
+        if !allowed {
+            return Ok(dev_asset_error(StatusCode::NOT_FOUND, "disallowed_type"));
+        }
+    }
     let bytes = match crate::package_fs::read_unhashed_theme_asset(&root.0, slug, path, max_bytes) {
         Ok(b) => b,
         Err(crate::package_fs::AssetReadError::Forbidden) => {

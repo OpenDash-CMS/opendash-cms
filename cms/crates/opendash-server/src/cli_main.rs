@@ -200,12 +200,6 @@ async fn async_main(args: Vec<OsString>) -> Result<(), Box<dyn std::error::Error
         .map_err(|e| format!("{}: {}", e.0, e.1))?;
     media_store.cleanup_staging().await;
     crate::updates::cleanup_stale_rollback_temp_dirs(&paths);
-    if !storage::storage_layout::is_calendar(&db)
-        .await
-        .map_err(|e| e.1.to_string())?
-    {
-        let _ = storage::plugin::ensure_plugins_layout_and_quarantine_stale(&paths.plugins_dir());
-    }
 
     let allow_loopback = env::var("OPENDASH_PLUGIN_ALLOW_LOOPBACK")
         .map(|v| v == "1" || v == "true")

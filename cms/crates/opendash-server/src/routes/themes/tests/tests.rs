@@ -196,7 +196,7 @@ async fn s01_serves_revision_scoped_js_and_sandboxed_svg() {
     );
     let starter_gone = crate::routes::themes::package_assets::current_asset(
         State(db.clone()),
-        Extension(ThemeStoreRoot(themes_root)),
+        Extension(ThemeStoreRoot(themes_root.clone())),
         Path((starter_key, starter_asset)),
         axum::extract::Query(crate::routes::themes::package_assets::AssetQuery {
             v: Some("0".repeat(64)),
@@ -206,6 +206,48 @@ async fn s01_serves_revision_scoped_js_and_sandboxed_svg() {
     .await
     .unwrap();
     assert_eq!(starter_gone.status(), StatusCode::GONE);
+
+    // Scanned unregistered folder theme serves its screenshot/assets via /themes/{slug}/assets/*; nonexistent folder returns 404.
+    let unscanned_dir = themes_root.join("unregistered-scanned");
+    fs::create_dir_all(unscanned_dir.join("assets")).unwrap();
+    fs::write(
+        unscanned_dir.join("theme.json"),
+        br#"{"manifest_version":1,"theme_id":"unregistered-scanned","name":"Unregistered Scanned","version":"1.0.0","screenshot":"assets/shot.png"}"#,
+    )
+    .unwrap();
+    fs::write(unscanned_dir.join("assets/shot.png"), b"fake-png-bytes").unwrap();
+    let scanned_ok = crate::routes::themes::package_assets::readable_asset(
+        State(db.clone()),
+        Extension(ThemeStoreRoot(themes_root.clone())),
+        axum::extract::OriginalUri(
+            "/themes/unregistered-scanned/assets/shot.png"
+                .parse()
+                .unwrap(),
+        ),
+        HeaderMap::new(),
+    )
+    .await
+    .unwrap();
+    assert_eq!(scanned_ok.status(), StatusCode::OK);
+    assert_eq!(
+        axum::body::to_bytes(scanned_ok.into_body(), 1024)
+            .await
+            .unwrap(),
+        b"fake-png-bytes".as_slice()
+    );
+    let missing_folder = crate::routes::themes::package_assets::readable_asset(
+        State(db.clone()),
+        Extension(ThemeStoreRoot(themes_root)),
+        axum::extract::OriginalUri(
+            "/themes/nonexistent-folder/assets/style.css"
+                .parse()
+                .unwrap(),
+        ),
+        HeaderMap::new(),
+    )
+    .await
+    .unwrap();
+    assert_eq!(missing_folder.status(), StatusCode::NOT_FOUND);
     db.close().await;
 }
 

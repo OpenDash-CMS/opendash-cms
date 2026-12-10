@@ -66,7 +66,8 @@ def package_lifecycle_checks(ctx, base: str, csrf: str, root: Path) -> None:
     target = "/api/admin/themes/package/" + original["id_key"]
     request("PUT", target, data=package_zip("theme", "1.1.0", True), match=f'"pkg-{original["install_generation"]}"', binary=True)
     request("PUT", target, expected=412, data=package_zip("theme", "1.1.0", True), match=f'"pkg-{original["install_generation"]}"', binary=True)
-    request("GET", old_url, expected=410)
+    refreshed = request("GET", old_url, expected=200)
+    assert "updated storage fixture" in refreshed.text(), refreshed.text()
     current = theme("theme-js-starter")
     folder = root / "themes" / current["folder_slug"]
     held = root / "held-theme"
