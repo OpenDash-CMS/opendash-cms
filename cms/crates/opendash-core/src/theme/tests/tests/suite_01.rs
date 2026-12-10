@@ -306,12 +306,12 @@ fn enqueue_preserves_execution_order_across_async_defer_and_blocking_dependencie
     assert!(
         home.footer_scripts
             .iter()
-            .any(|tag| tag.contains("async.mjs\" type=\"module\" async"))
+            .any(|tag| tag.contains(&format!("async.mjs?v={digest}\" type=\"module\" async")))
     );
     assert!(
         home.head_scripts
             .last()
-            .is_some_and(|tag| tag.contains("head.js\" defer"))
+            .is_some_and(|tag| tag.contains(&format!("head.js?v={digest}\" defer")))
     );
 }
 
