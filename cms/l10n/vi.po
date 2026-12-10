@@ -41251,3 +41251,18 @@ msgstr "Chính sách template chặt từ chối truyền nhóm trường không
 
 msgid "Strict template policy rejects passing sensitive variables into query helpers."
 msgstr "Chính sách template chặt từ chối truyền biến nhạy cảm vào hàm truy vấn."
+
+msgid "field_css_vars key must name a retained data field in the target field set."
+msgstr "Khóa trong field_css_vars phải là trường dữ liệu được giữ lại trong bộ trường đích."
+
+msgid "field_css_vars value must be a valid --od-* CSS variable name."
+msgstr "Giá trị trong field_css_vars phải là tên biến CSS --od-* hợp lệ."
+
+msgid "field_css_vars is only supported when flatten == true."
+msgstr "field_css_vars chỉ được hỗ trợ khi flatten == true."
+
+msgid "field_css_vars cannot be used inside a repeater."
+msgstr "Không thể dùng field_css_vars bên trong trường repeater."
+
+msgid "field_css_vars target field type does not support css_var."
+msgstr "Loại trường đích của field_css_vars không hỗ trợ css_var."

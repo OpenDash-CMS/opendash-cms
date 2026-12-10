@@ -4886,10 +4886,13 @@ dialog.od-popup-dialog[data-od-popup-full-h="true"] .od-popup-surface {
   max-height: 100dvh;
 }
 dialog.od-popup-dialog[data-od-popup-radius="none"] .od-popup-surface { border-radius: 0; }
+dialog.od-popup-dialog[data-od-popup-radius="sm"] .od-popup-surface { border-radius: 0.125rem; }
 dialog.od-popup-dialog[data-od-popup-radius="md"] .od-popup-surface { border-radius: 0.375rem; }
 dialog.od-popup-dialog[data-od-popup-radius="lg"] .od-popup-surface { border-radius: 0.5rem; }
 dialog.od-popup-dialog[data-od-popup-radius="xl"] .od-popup-surface { border-radius: 0.75rem; }
 dialog.od-popup-dialog[data-od-popup-radius="2xl"] .od-popup-surface { border-radius: 1rem; }
+dialog.od-popup-dialog[data-od-popup-radius="full"] .od-popup-surface { border-radius: 9999px; }
+dialog.od-popup-dialog[data-od-popup-radius="theme"] .od-popup-surface { border-radius: var(--od-token-radius-card, 0.75rem); }
 
 dialog.od-popup-dialog::backdrop {
   opacity: 0;
@@ -5026,6 +5029,10 @@ dialog.od-popup-dialog:is([open]):where(:not([data-closing]))::backdrop {
 [data-od-reveal="fade_up"][data-od-reveal-pending="1"] {
   transform: translateY(1.25rem);
 }
+[data-od-reveal="zoom_in"][data-od-reveal-pending="1"] { transform: scale(0.95); }
+[data-od-reveal-delay="100"] { transition-delay: 100ms; }
+[data-od-reveal-delay="200"] { transition-delay: 200ms; }
+[data-od-reveal-delay="300"] { transition-delay: 300ms; }
 @media (prefers-reduced-motion: reduce) {
   [data-od-reveal] {
     opacity: 1 !important;

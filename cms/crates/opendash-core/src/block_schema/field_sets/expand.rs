@@ -11,7 +11,8 @@ use super::{
     RESERVED_FIELD_SET_PREFIX, RawBlockFieldEntry, ResolvedFieldSet, ResolvedFieldSetMap,
     directive_rules::{
         and_merge_conditions, check_scoped_compat_rec, collect_retained_fields,
-        parse_field_set_ref, record_nested_origins, resolve_set_lookup, validate_author_field_key,
+        field_supports_css_var, parse_field_set_ref, record_nested_origins, resolve_set_lookup,
+        validate_author_field_key,
     },
 };
 
@@ -251,6 +252,9 @@ pub(super) fn expand_entries_in_scope(
                     if !d.field_conditions.is_empty() {
                         return Err("field_conditions is only supported when flatten == true.");
                     }
+                    if !d.field_css_vars.is_empty() {
+                        return Err("field_css_vars is only supported when flatten == true.");
+                    }
                     check_scoped_compat_rec(&retained, group_depth + 1, in_repeater)?;
                     let custom_lbl = d.label.as_deref().map(str::trim).filter(|s| !s.is_empty());
                     let group_label = custom_lbl.unwrap_or_else(|| view.title()).to_owned();
@@ -299,7 +303,22 @@ pub(super) fn expand_entries_in_scope(
                             "A flattened field set with an accordion label cannot be placed inside a repeater or a level-2 group.",
                         );
                     }
+                    if !d.field_css_vars.is_empty() && in_repeater {
+                        return Err("field_css_vars cannot be used inside a repeater.");
+                    }
                     for spec in &mut retained {
+                        if let Some(raw_var) = d.field_css_vars.get(&spec.key) {
+                            if raw_var.is_empty() {
+                                spec.css_var = None;
+                            } else {
+                                if !field_supports_css_var(spec) {
+                                    return Err(
+                                        "field_css_vars target field type does not support css_var.",
+                                    );
+                                }
+                                spec.css_var = Some(raw_var.clone());
+                            }
+                        }
                         let extra_cond = d.field_conditions.get(&spec.key).cloned();
                         let merged = and_merge_conditions(d.conditions.clone(), extra_cond)?;
                         spec.conditions = and_merge_conditions(merged, spec.conditions.take())?;

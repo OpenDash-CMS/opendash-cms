@@ -154,14 +154,14 @@ fn box_spacing_fields() -> Vec<FieldSpec> {
     let mut padding = FieldSpec::new(FieldType::Spacing, "padding", mark_msgid("Padding"));
     padding.property = Some(SpacingProperty::Padding);
     padding.min = Some(0.0);
-    padding.max = Some(128.0);
+    padding.max = Some(256.0);
     padding.unit = Some(CssUnit::Px);
     padding.responsive = true;
 
     let mut margin = FieldSpec::new(FieldType::Spacing, "margin", mark_msgid("Margin"));
     margin.property = Some(SpacingProperty::Margin);
-    margin.min = Some(-64.0);
-    margin.max = Some(128.0);
+    margin.min = Some(-128.0);
+    margin.max = Some(256.0);
     margin.unit = Some(CssUnit::Px);
     margin.responsive = true;
 
@@ -255,7 +255,8 @@ fn background_media_fields() -> Vec<FieldSpec> {
     );
     bg_focal_x.min = Some(0.0);
     bg_focal_x.max = Some(100.0);
-    bg_focal_x.step = Some(5.0);
+    bg_focal_x.step = Some(1.0);
+    bg_focal_x.unit = Some(CssUnit::Percent);
     bg_focal_x.default = Some(json!(50));
     bg_focal_x.conditions = Some(img_not_empty.clone());
 
@@ -266,7 +267,8 @@ fn background_media_fields() -> Vec<FieldSpec> {
     );
     bg_focal_y.min = Some(0.0);
     bg_focal_y.max = Some(100.0);
-    bg_focal_y.step = Some(5.0);
+    bg_focal_y.step = Some(1.0);
+    bg_focal_y.unit = Some(CssUnit::Percent);
     bg_focal_y.default = Some(json!(50));
     bg_focal_y.conditions = Some(img_not_empty);
 

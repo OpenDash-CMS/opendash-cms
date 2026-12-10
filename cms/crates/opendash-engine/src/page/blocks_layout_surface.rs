@@ -325,22 +325,19 @@ pub(super) fn reveal_attr_and_mark_js(
     props: &BTreeMap<String, Value>,
     is_preview: bool,
     budget: &mut RenderBudget,
-) -> &'static str {
-    match str_prop(props, "reveal", "none") {
-        "fade_up" => {
-            if !is_preview {
-                budget.needs_blocks_js = true;
-            }
-            " data-od-reveal=\"fade_up\""
-        }
-        "fade_in" => {
-            if !is_preview {
-                budget.needs_blocks_js = true;
-            }
-            " data-od-reveal=\"fade_in\""
-        }
-        _ => "",
+) -> String {
+    let anim = match str_prop(props, "reveal", "none") {
+        a @ ("fade_up" | "fade_in" | "zoom_in") => a,
+        _ => return String::new(),
+    };
+    if !is_preview {
+        budget.needs_blocks_js = true;
     }
+    let delay = match str_prop(props, "reveal_delay", "0") {
+        d @ ("100" | "200" | "300") => format!(" data-od-reveal-delay=\"{d}\""),
+        _ => String::new(),
+    };
+    format!(" data-od-reveal=\"{anim}\"{delay}")
 }
 
 pub(super) fn mark_declarative_reveal_js(
@@ -353,7 +350,7 @@ pub(super) fn mark_declarative_reveal_js(
         && block_id == "core/card"
         && matches!(
             defaulted_props.get("reveal").and_then(Value::as_str),
-            Some("fade_up" | "fade_in")
+            Some("fade_up" | "fade_in" | "zoom_in")
         )
     {
         budget.needs_blocks_js = true;

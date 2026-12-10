@@ -42,7 +42,7 @@ export function files(dir, accept) {
 }
 const attrs = new Set(['label', 'title', 'placeholder', 'aria-label', 'alt', 'description', 'help', 'emptyText', 'loadingText', 'confirmText']);
 const meta = new Set([...attrs, 'singular_label', 'help_text', 'instructions', 'on_label', 'off_label', 'button_label', 'confirm_message']);
-const authored = new Set(['default', 'defaults', 'default_children', 'presets', 'props', 'values', 'data', 'rows', 'entries', 'sample']);
+const authored = new Set(['default', 'defaults', 'default_children', 'presets', 'props', 'values', 'data', 'rows', 'entries', 'sample', 'use_field_set', 'pick', 'omit', 'flatten', 'field_conditions', 'field_css_vars']);
 export function collectCandidates(root) {
   const ts = createRequire(path.join(root, 'cms/admin/package.json'))('typescript');
   const out = [], serial = new Map();
