@@ -265,7 +265,7 @@ fn wasm_host_calls(requests: &[String]) -> Vec<u8> {
 fn writer_manifest(version: &str, http_origin: Option<&str>) -> Value {
     let mut manifest = json!({
         "id":"c4-writer","name":"C4 Writer","version":version,
-        "api_version":1,"manifest_schema":2,
+        "api_version":1,"manifest_schema":3,
         "permissions":{"content_write":[CPT]},
         "actions":[{"id":"write-c4","required_role":"admin","capabilities":["content_write"]}]
     });
@@ -386,7 +386,7 @@ async fn toggle(
 fn provider_manifest() -> Value {
     json!({
         "id":"c4-provider", "name":"C4 Provider", "version":"1.0.0",
-        "api_version":1, "manifest_schema":2,
+        "api_version":1, "manifest_schema":3,
         "hooks":["content/before_save"],
         "permissions":{"content_read":[CPT]},
         "declarations":{
@@ -457,7 +457,7 @@ async fn legacy_manifest_without_c4_declarations_still_saves_post() {
         &csrf,
         json!({
             "id":"c4-legacy","name":"Legacy C4","version":"1.0.0",
-            "api_version":1,"manifest_schema":2,
+            "api_version":1,"manifest_schema":3,
             "hooks":["content/before_save"],"permissions":{"content_read":["post"]}
         }),
         wasm_output(r#"{"decision":"allow"}"#),
@@ -498,7 +498,7 @@ async fn legacy_wasmi_host_call_fixture_still_saves_post() {
         &csrf,
         json!({
             "id":"c4-legacy-action","name":"Legacy C4 Action","version":"1.0.0",
-            "api_version":1,"manifest_schema":2,
+            "api_version":1,"manifest_schema":3,
             "permissions":{"content_write":["post"]},
             "actions":[{"id":"create-post","required_role":"admin",
                 "capabilities":["content_write"]}]
@@ -545,7 +545,7 @@ async fn c4_custom_taxonomy_veto_allow_after_save_draft_and_cas() {
         &csrf,
         json!({
             "id":"c4-veto","name":"C4 Veto","version":"1.0.0","api_version":1,
-            "manifest_schema":2,"hook_priority":1,"hooks":["content/before_save"],
+            "manifest_schema":3,"hook_priority":1,"hooks":["content/before_save"],
             "permissions":{"content_read":[CPT]}
         }),
         wasm_output(r#"{"decision":"veto","code":"c4_veto","message":"C4 blocked"}"#),
@@ -587,7 +587,7 @@ async fn c4_custom_taxonomy_veto_allow_after_save_draft_and_cas() {
         &csrf,
         json!({
             "id":"c4-after","name":"C4 After Trap","version":"1.0.0",
-            "api_version":1,"manifest_schema":2,"hooks":["content/after_save"],
+            "api_version":1,"manifest_schema":3,"hooks":["content/after_save"],
             "permissions":{"content_read":[CPT]}
         }),
         wasm_trap(),

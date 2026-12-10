@@ -9106,9 +9106,9 @@
       "ScopedFieldGrant.field_keys does not allow the '*' wildcard; keys must be valid snake_case and unique."
     ],
     [
-      "plugin.admin_extensions_requires_manifest_schema_2",
-      "admin_extensions yêu cầu manifest_schema >= 2.",
-      "admin_extensions requires manifest_schema >= 2."
+      "plugin.admin_extensions_requires_manifest_schema_3",
+      "admin_extensions yêu cầu manifest_schema >= 3.",
+      "admin_extensions requires manifest_schema >= 3."
     ],
     [
       "plugin.invalid_declarations_field_in_plugin_json",
@@ -9126,29 +9126,14 @@
       "Only api_version 1 is supported."
     ],
     [
-      "plugin.unsupported_manifest_schema_only_1_2_or_3_are_supported",
-      "manifest_schema không được hỗ trợ (chỉ hỗ trợ 1, 2 hoặc 3).",
-      "Unsupported manifest_schema (only 1, 2 or 3 are supported)."
+      "plugin.unsupported_manifest_schema_only_3_and_4_are_supported",
+      "manifest_schema không được hỗ trợ (chỉ hỗ trợ 3 và 4).",
+      "Unsupported manifest_schema (only 3 and 4 are supported)."
     ],
     [
-      "plugin.field_groups_in_plugin_json_is_only_valid_when_manifest_schema_2",
-      "field_groups trong plugin.json chỉ hợp lệ khi manifest_schema >= 2.",
-      "field_groups in plugin.json is only valid when manifest_schema >= 2."
-    ],
-    [
-      "plugin.editor_panels_in_plugin_json_is_only_valid_when_manifest_schema_2",
-      "editor_panels trong plugin.json chỉ hợp lệ khi manifest_schema >= 2.",
-      "editor_panels in plugin.json is only valid when manifest_schema >= 2."
-    ],
-    [
-      "plugin.plugin_json_must_not_declare_more_than_16_editor_panels",
-      "plugin.json không được khai báo quá 16 editor_panels.",
-      "plugin.json must not declare more than 16 editor_panels."
-    ],
-    [
-      "plugin.content_read_private_and_content_write_private_are_only_valid_when_manifest_schema_2_and_min_host_version_is_declared",
-      "content_read_private và content_write_private chỉ hợp lệ khi manifest_schema >= 2 và có khai báo min_host_version.",
-      "content_read_private and content_write_private are only valid when manifest_schema >= 2 and min_host_version is declared."
+      "plugin.content_read_private_and_content_write_private_require_min_host_version",
+      "content_read_private và content_write_private yêu cầu khai báo min_host_version.",
+      "content_read_private and content_write_private require a min_host_version declaration."
     ],
     [
       "plugin.extended_v3_features_filters_settings_schema_v3_permissions_v3_lifecycle_hooks_require_manifest_schema_3_and_min_host_version",
@@ -17616,11 +17601,6 @@
       "JS route handler '{routeId}' not found."
     ],
     [
-      "cms.message.ee7ad29d998b101b",
-      "Không tìm thấy JS handler cho 'plugin/manual_run'.",
-      "JS handler for 'plugin/manual_run' not found."
-    ],
-    [
       "cms.message.98f55ba26319483d",
       "Quyết định xác nhận chỉ chấp nhận 'confirm' hoặc 'cancel'.",
       "Confirmation decision only accepts 'confirm' or 'cancel'."
@@ -23024,6 +23004,31 @@
       "entries.list_page_range_1_48",
       "Trang danh sách phải từ 1–100 và page_size từ 1–48.",
       "The list page must be 1–100 and page_size must be 1–48."
+    ],
+    [
+      "plugin.plugin_json_must_not_declare_more_than_16_editor_panels",
+      "plugin.json không được khai báo quá 16 editor_panels.",
+      "plugin.json must not declare more than 16 editor_panels."
+    ],
+    [
+      "plugin.permissions_http_wildcards_only",
+      "permissions.http chỉ chấp nhận '*' hoặc 'https://*'; hãy dùng permissions.network cho URL cụ thể.",
+      "permissions.http only accepts '*' or 'https://*'; use permissions.network for explicit URL scopes."
+    ],
+    [
+      "theme.functions_js_network_instead_of_http",
+      "Theme functions.js phải khai báo phạm vi mạng trong permissions.network thay vì permissions.http.",
+      "Theme functions.js must declare network scopes in permissions.network instead of permissions.http."
+    ],
+    [
+      "page.user_authored_custom_template_blocks_disabled",
+      "Block template tùy chỉnh do người dùng tạo đã bị vô hiệu hóa.",
+      "User-authored custom template blocks are disabled."
+    ],
+    [
+      "template_sec.template_exceeds_8_mib",
+      "Template vượt quá giới hạn 8 MiB.",
+      "Template exceeds the 8 MiB limit."
     ],
     [
       "template_sec.query_non_query_safe_group",

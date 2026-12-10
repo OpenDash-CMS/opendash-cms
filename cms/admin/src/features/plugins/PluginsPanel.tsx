@@ -6,7 +6,6 @@ import {
   ADMIN_CHECKBOX_CLASS,
   ADMIN_CONTROL_CLASS,
   AdminAlert,
-  AdminBadge,
   AdminButton,
   AdminPageHeader,
   AdminSubPanel,
@@ -20,7 +19,6 @@ import type { PluginSettingsSnapshot, PluginSummary } from '../../types.ts';
 import { rebaseSettingsDraft } from '../shared/settingsDraft.ts';
 import { buildOwnerOptionsSubmitPayload } from '../shared/OwnerOptionsForm.tsx';
 import { DeclarativePluginUi } from './DeclarativePluginUi.tsx';
-import { PluginDeveloperConsole } from './PluginDeveloperConsole.tsx';
 import { PluginInstalledTab } from './PluginInstalledTab.tsx';
 import { PluginLogsTab } from './PluginLogsTab.tsx';
 import { permissionDetails } from './pluginPermissions.ts';
@@ -34,15 +32,11 @@ interface PluginsPanelProps {
   plugins: PluginSummary[];
   devPlugins?: string[];
   selectedPluginId: string;
-  pluginInputJson: string;
-  pluginRunOutput: string;
   isProcessing: boolean;
   onPluginUpload: (event: React.ChangeEvent<HTMLInputElement>) => void;
   onSelectPlugin: (id: string) => void;
   onDisablePlugin: (id: string) => void;
   onEnablePlugin: (id: string) => void;
-  onPluginInputChange: (json: string) => void;
-  onRunPlugin: () => void;
   onDirtyChange?: (dirty: boolean) => void;
   csrfToken?: string | null;
   onUnauthorized?: () => void;
@@ -59,15 +53,11 @@ export const PluginsPanel: React.FC<PluginsPanelProps> = ({
   plugins,
   devPlugins = [],
   selectedPluginId,
-  pluginInputJson,
-  pluginRunOutput,
   isProcessing,
   onPluginUpload,
   onSelectPlugin,
   onDisablePlugin,
   onEnablePlugin,
-  onPluginInputChange,
-  onRunPlugin,
   csrfToken,
   onUnauthorized,
   onDirtyChange,
@@ -90,7 +80,6 @@ export const PluginsPanel: React.FC<PluginsPanelProps> = ({
   const [purgeData, setPurgeData] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [createOpen, setCreateOpen] = useState(false);
-  const [devToolsOpen, setDevToolsOpen] = useState(false);
   const [settingsNotice, setSettingsNotice] = useState('');
   const [settingsError, setSettingsError] = useState('');
   const [settingsReloadTick, setSettingsReloadTick] = useState(0);
@@ -395,16 +384,6 @@ export const PluginsPanel: React.FC<PluginsPanelProps> = ({
             </a>
           ) : (
             <>
-              <AdminButton
-                variant="ghost"
-                size="sm"
-                aria-expanded={devToolsOpen}
-                data-testid="plugins-dev-tools-toggle"
-                onClick={() => setDevToolsOpen(v => !v)}
-              >
-                <span>{__('Developer tools')}</span>
-                {devPlugins.length > 0 && <AdminBadge tone="warning">{__('DEV MODE')}</AdminBadge>}
-              </AdminButton>
               {csrfToken && (
                 <AdminButton variant="primary" size="sm" onClick={() => setCreateOpen(v => !v)} disabled={busy || loading} data-testid="new-plugin-btn">
                   {__('New Plugin')}
@@ -435,21 +414,6 @@ export const PluginsPanel: React.FC<PluginsPanelProps> = ({
       {pendingAction && <AdminAlert tone="info" aria-live="polite">{pendingAction}</AdminAlert>}
       {notice && <AdminAlert tone="success" data-testid="plugins-notice">{notice}</AdminAlert>}
       {actionError && <AdminAlert tone="error" data-testid="plugins-error">{actionError}</AdminAlert>}
-
-      {mode === 'list' && devToolsOpen && (
-        <AdminSubPanel data-testid="plugins-dev-tools-panel">
-          <PluginDeveloperConsole
-            plugins={visiblePlugins}
-            selected={selected}
-            onSelect={id => void switchPlugin(id)}
-            input={pluginInputJson}
-            output={pluginRunOutput}
-            busy={busy}
-            onInputChange={onPluginInputChange}
-            onRun={() => void invoke(__('Running plugin...'), onRunPlugin)}
-          />
-        </AdminSubPanel>
-      )}
 
       {mode === 'list' && (
         <>

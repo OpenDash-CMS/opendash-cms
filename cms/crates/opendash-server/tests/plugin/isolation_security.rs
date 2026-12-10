@@ -196,7 +196,7 @@ async fn m6_s07_t01_adversarial_isolation_ssrf_trap_disable_and_zero_late_writes
             "id": "trap-kv-plugin",
             "version": "1.0.0",
             "api_version": 1,
-            "manifest_schema": 2,
+            "manifest_schema": 3,
             "name": "Trap KV Plugin",
             "description": "Adversarial trap after kv_set",
             "entrypoint": "plugin.wasm",
@@ -218,9 +218,22 @@ async fn m6_s07_t01_adversarial_isolation_ssrf_trap_disable_and_zero_late_writes
     assert_eq!(r.status().as_u16(), 201);
     current::enable(&client, &base_url, &cookie, &csrf, "trap-kv-plugin").await;
 
-    // Run trapping plugin -> fails cleanly, server stays up
-    let run_trap = client
+    // Run trapping plugin action -> fails cleanly, server stays up (and /run is retired)
+    let run_retired = client
         .post(format!("{base_url}/api/admin/plugins/trap-kv-plugin/run"))
+        .header("Cookie", &cookie)
+        .header("Origin", &base_url)
+        .header("X-CSRF-Token", &csrf)
+        .json(&json!({}))
+        .send()
+        .await
+        .unwrap();
+    assert!(matches!(run_retired.status().as_u16(), 404 | 405));
+
+    let run_trap = client
+        .post(format!(
+            "{base_url}/api/admin/plugins/trap-kv-plugin/actions/act"
+        ))
         .header("Cookie", &cookie)
         .header("Origin", &base_url)
         .header("X-CSRF-Token", &csrf)
@@ -243,11 +256,12 @@ async fn m6_s07_t01_adversarial_isolation_ssrf_trap_disable_and_zero_late_writes
             "id": "fuel-loop-plugin",
             "version": "1.0.0",
             "api_version": 1,
-            "manifest_schema": 2,
+            "manifest_schema": 3,
             "name": "Fuel Loop",
             "description": "Infinite loop",
             "entrypoint": "plugin.wasm",
-            "permissions": { "sqlite": [], "http": [] }
+            "permissions": { "sqlite": [], "http": [] },
+            "actions": [{ "id": "loop", "title": "Loop", "required_role": "admin" }]
         }),
         &wat::parse_str(loop_wat).unwrap(),
     );
@@ -265,7 +279,9 @@ async fn m6_s07_t01_adversarial_isolation_ssrf_trap_disable_and_zero_late_writes
     current::enable(&client, &base_url, &cookie, &csrf, "fuel-loop-plugin").await;
 
     let run_loop = client
-        .post(format!("{base_url}/api/admin/plugins/fuel-loop-plugin/run"))
+        .post(format!(
+            "{base_url}/api/admin/plugins/fuel-loop-plugin/actions/loop"
+        ))
         .header("Cookie", &cookie)
         .header("Origin", &base_url)
         .header("X-CSRF-Token", &csrf)
@@ -275,7 +291,7 @@ async fn m6_s07_t01_adversarial_isolation_ssrf_trap_disable_and_zero_late_writes
         .unwrap();
     assert!(!run_loop.status().is_success());
 
-    // Disable trap-kv-plugin -> subsequent run & action must NOT execute
+    // Disable trap-kv-plugin -> subsequent action must NOT execute
     let dis = client
         .post(format!(
             "{base_url}/api/admin/plugins/trap-kv-plugin/disable"
@@ -287,17 +303,6 @@ async fn m6_s07_t01_adversarial_isolation_ssrf_trap_disable_and_zero_late_writes
         .await
         .unwrap();
     assert!(dis.status().is_success());
-
-    let run_disabled = client
-        .post(format!("{base_url}/api/admin/plugins/trap-kv-plugin/run"))
-        .header("Cookie", &cookie)
-        .header("Origin", &base_url)
-        .header("X-CSRF-Token", &csrf)
-        .json(&json!({}))
-        .send()
-        .await
-        .unwrap();
-    assert!(!run_disabled.status().is_success());
 
     let act_disabled = client
         .post(format!(

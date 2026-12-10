@@ -109,3 +109,25 @@ mod suite_01;
 mod suite_02;
 
 mod studio_metadata;
+
+#[test]
+fn theme_functions_reject_non_empty_permissions_http() {
+    let mut manifest = theme_manifest();
+    manifest.functions = Some(ThemeFunctionsSpec {
+        api_version: 1,
+        min_host_version: Some("0.1.0".into()),
+        hooks: vec![],
+        filters: vec![],
+        hook_priority: 0,
+        render_cache: Default::default(),
+        actions: vec![],
+        routes: vec![],
+        settings_schema: vec![],
+        permissions: Some(crate::plugin::PluginPermissions {
+            http: vec!["https://*".into()],
+            ..Default::default()
+        }),
+    });
+    let err = manifest.validate().expect_err("theme permissions.http must fail");
+    assert!(err.contains("permissions.network"));
+}

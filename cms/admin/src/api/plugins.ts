@@ -24,21 +24,6 @@ export async function installPlugin(
   });
 }
 
-export async function runPlugin(
-  id: string,
-  inputJson: string,
-  csrfToken: string,
-): Promise<PluginRunResult> {
-  return requestJson<PluginRunResult>(`/api/admin/plugins/${encodeURIComponent(id)}/run`, {
-    method: 'POST',
-    csrfToken,
-    contentType: 'application/json',
-    body: inputJson || '{}',
-    defaultErrorMessage: _x("Could not run the plugin.", "api.plugins"),
-    oversizeErrorMessage: __("The payload exceeds the 1 MiB JSON input limit."),
-  });
-}
-
 export interface PluginEditorFileEntry {
   path: string;
   kind: string;

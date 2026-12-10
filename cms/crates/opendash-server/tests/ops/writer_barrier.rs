@@ -200,7 +200,6 @@ fn audited_writer_inventory_covers_every_mutating_route_handler() {
             "plugin.rs",
             &[
                 "plugin_install",
-                "plugin_run",
                 "plugin_action",
                 "plugin_action_confirm_lifecycle",
                 "plugin_disable",

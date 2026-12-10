@@ -977,9 +977,9 @@ msgstr "admin_extensions local_key trùng hoặc chiếm namespace core/layout."
 msgid "admin_extensions only supports schema_version 1 and theme/plugin owners."
 msgstr "admin_extensions chỉ hỗ trợ schema_version 1 và owner theme/plugin."
 
-#: server:error:plugin.admin_extensions_requires_manifest_schema_2
-msgid "admin_extensions requires manifest_schema >= 2."
-msgstr "admin_extensions yêu cầu manifest_schema >= 2."
+#: server:error:plugin.admin_extensions_requires_manifest_schema_3
+msgid "admin_extensions requires manifest_schema >= 3."
+msgstr "admin_extensions yêu cầu manifest_schema >= 3."
 
 #: server:error:content.admin_required_field_missing_default_a_required_field_with_min_edit_role_admin_must_declare_a_valid_default_value
 msgid "admin_required_field_missing_default: A required field with min_edit_role = admin must declare a valid default_value."
@@ -1206,11 +1206,6 @@ msgctxt "api.plugins"
 msgid "Could not load plugins."
 msgstr "Không thể tải danh sách plugin."
 
-#: admin:api.plugins.run_the_plugin
-msgctxt "api.plugins"
-msgid "Could not run the plugin."
-msgstr "Lỗi khi chạy plugin."
-
 #: admin:api.themes.load_themes
 msgctxt "api.themes"
 msgid "Could not load themes."
@@ -1230,11 +1225,6 @@ msgstr "Không thể cài đặt plugin."
 msgctxt "app.plugin_list_error"
 msgid "Could not load plugins."
 msgstr "Lỗi khi tải danh sách plugin."
-
-#: admin:app.run_error
-msgctxt "app.run_error"
-msgid "Could not run the plugin."
-msgstr "Lỗi khi thực thi plugin."
 
 #: admin:shell.group_appearance
 msgid "Appearance"
@@ -2710,9 +2700,9 @@ msgstr "Độ rộng nội dung (Content Width)"
 msgid "content_mode cannot be null."
 msgstr "content_mode không được null."
 
-#: server:error:plugin.content_read_private_and_content_write_private_are_only_valid_when_manifest_schema_2_and_min_host_version_is_declared
-msgid "content_read_private and content_write_private are only valid when manifest_schema >= 2 and min_host_version is declared."
-msgstr "content_read_private và content_write_private chỉ hợp lệ khi manifest_schema >= 2 và có khai báo min_host_version."
+#: server:error:plugin.content_read_private_and_content_write_private_require_min_host_version
+msgid "content_read_private and content_write_private require a min_host_version declaration."
+msgstr "content_read_private và content_write_private yêu cầu khai báo min_host_version."
 
 #: admin:content_types.tab_taxonomies
 msgctxt "content_types.tab_taxonomies"
@@ -5635,10 +5625,6 @@ msgstr "local_key của editor_panel phải là snake_case hợp lệ (1..=64 k�
 msgid "editor_panels has a min_edit_role below the action's required_role."
 msgstr "editor_panels có min_edit_role thấp hơn required_role của action."
 
-#: server:error:plugin.editor_panels_in_plugin_json_is_only_valid_when_manifest_schema_2
-msgid "editor_panels in plugin.json is only valid when manifest_schema >= 2."
-msgstr "editor_panels trong plugin.json chỉ hợp lệ khi manifest_schema >= 2."
-
 #: server:error:plugin.editor_panels_references_an_action_id_that_does_not_exist_in_actions
 msgid "editor_panels references an action_id that does not exist in actions."
 msgstr "editor_panels tham chiếu action_id không tồn tại trong actions."
@@ -6237,10 +6223,6 @@ msgstr "Thực thi"
 msgid "Executing..."
 msgstr "Đang thực thi..."
 
-#: admin:app.plugin_run_ok
-msgid "Execution succeeded [correlation: {{id}}]"
-msgstr "Thực thi thành công [correlation: {{id}}]"
-
 #: server:error:plugin.error
 msgid "Execution timed out (5-second deadline)."
 msgstr "Quá thời gian thực thi (deadline 5 giây)."
@@ -6712,10 +6694,6 @@ msgstr "local_key của field_group phải là snake_case hợp lệ (1..=64 ký
 #: server:error:content.field_group_target_types_must_contain_1_to_16_content_types
 msgid "field_group target_types must contain 1 to 16 content types."
 msgstr "target_types của field_group phải có từ 1 đến 16 loại nội dung."
-
-#: server:error:plugin.field_groups_in_plugin_json_is_only_valid_when_manifest_schema_2
-msgid "field_groups in plugin.json is only valid when manifest_schema >= 2."
-msgstr "field_groups trong plugin.json chỉ hợp lệ khi manifest_schema >= 2."
 
 #: server:error:content.field_key_collision_duplicate_custom_field_key_in_the_content_type
 msgid "field_key_collision: Duplicate custom field key in the content type."
@@ -9062,10 +9040,6 @@ msgstr "Ảnh JPEG/PNG/WebP (tối đa 8 MiB) và video MP4 (tối đa 100 MiB).
 #: admin:feature.media.mediapicker.jpeg_png_webp_images_up_to_8_mib
 msgid "JPEG/PNG/WebP images, up to 8 MiB."
 msgstr "Ảnh JPEG/PNG/WebP, tối đa 8 MiB."
-
-#: admin:feature.plugins.pluginspanel.json_payload
-msgid "JSON payload"
-msgstr "Payload JSON"
 
 #: server:error:seo.json_ld_exceeds_the_maximum_of_4_blocks_per_page
 msgid "json_ld exceeds the maximum of 4 blocks per page."
@@ -11598,10 +11572,6 @@ msgstr "Provider block plugin không hoạt động."
 msgid "Plugin does not exist."
 msgstr "Plugin không tồn tại."
 
-#: admin:app.plugin_run_error
-msgid "Plugin error: {{error}} [correlation: {{id}}]"
-msgstr "Plugin lỗi: {{error}} [correlation: {{id}}]"
-
 #: server:template:plugin.error
 msgid "Plugin exited with error code {0}."
 msgstr "Plugin kết thúc với mã lỗi {0}."
@@ -12894,18 +12864,6 @@ msgstr "Chạy hành động"
 #: admin:feature.content.entrylistpage.run_action_value_for_value_value_this_action_may
 msgid "Run action {{value1}} for {{value2}} (#{{value3}})? This action may change data."
 msgstr "Chạy action {{value1}} cho {{value2}} (#{{value3}})? Action có thể thay đổi dữ liệu."
-
-#: admin:feature.plugins.pluginspanel.run_plugin
-msgid "Run plugin"
-msgstr "Chạy Plugin"
-
-#: admin:app.plugin_running
-msgid "Running plugin {{id}}…"
-msgstr "Đang thực thi plugin {{id}}..."
-
-#: admin:feature.plugins.pluginspanel.running_plugin
-msgid "Running plugin..."
-msgstr "Đang thực thi plugin..."
 
 #: admin:feature.editor.panelregionrenderer.running
 msgid "Running..."
@@ -17733,9 +17691,9 @@ msgstr "format_version không được hỗ trợ."
 msgid "Unsupported HTTP method."
 msgstr "Method HTTP không được hỗ trợ."
 
-#: server:error:plugin.unsupported_manifest_schema_only_1_2_or_3_are_supported
-msgid "Unsupported manifest_schema (only 1, 2 or 3 are supported)."
-msgstr "manifest_schema không được hỗ trợ (chỉ hỗ trợ 1, 2 hoặc 3)."
+#: server:error:plugin.unsupported_manifest_schema_only_3_and_4_are_supported
+msgid "Unsupported manifest_schema (only 3 and 4 are supported)."
+msgstr "manifest_schema không được hỗ trợ (chỉ hỗ trợ 3 và 4)."
 
 #: server:error:request.unsupported_media_type
 msgid "Unsupported Media Type"
@@ -22972,10 +22930,6 @@ msgstr "Plugin mới được bật sau khi kiểm tra hợp lệ. Nếu đã c�
 #: cms/admin/src/features/plugins/PluginsPanel.tsx
 msgid "Workspace"
 msgstr "Không gian làm việc"
-
-#: cms/admin/src/features/plugins/PluginsPanel.tsx
-msgid "Developer Console (JSON)"
-msgstr "Bảng điều khiển lập trình viên (JSON)"
 
 #: cms/admin/src/features/plugins/PluginsPanel.tsx
 msgid "Plugin workspace"
@@ -30121,9 +30075,6 @@ msgstr "Không tìm thấy JS cron handler '{jobId}'."
 
 msgid "JS handler execution error."
 msgstr "Lỗi thực thi JS handler."
-
-msgid "JS handler for 'plugin/manual_run' not found."
-msgstr "Không tìm thấy JS handler cho 'plugin/manual_run'."
 
 msgid "JS route handler '{routeId}' not found."
 msgstr "Không tìm thấy JS route handler '{routeId}'."
@@ -39558,9 +39509,6 @@ msgstr "Bạn có thay đổi cài đặt plugin chưa lưu. Hủy thay đổi v
 msgid "Uninstalled plugin {{name}}."
 msgstr "Đã gỡ cài đặt plugin {{name}}."
 
-msgid "Developer tools"
-msgstr "Công cụ phát triển"
-
 msgid "Logs & Jobs"
 msgstr "Nhật ký & Tác vụ"
 
@@ -41117,3 +41065,19 @@ msgstr "Chính sách template chặt từ chối truyền nhóm trường không
 
 msgid "Strict template policy rejects passing sensitive variables into query helpers."
 msgstr "Chính sách template chặt từ chối truyền biến nhạy cảm vào hàm truy vấn."
+
+#: server:error:plugin.permissions_http_wildcards_only
+msgid "permissions.http only accepts '*' or 'https://*'; use permissions.network for explicit URL scopes."
+msgstr "permissions.http chỉ chấp nhận '*' hoặc 'https://*'; hãy dùng permissions.network cho URL cụ thể."
+
+#: server:error:theme.functions_js_network_instead_of_http
+msgid "Theme functions.js must declare network scopes in permissions.network instead of permissions.http."
+msgstr "Theme functions.js phải khai báo phạm vi mạng trong permissions.network thay vì permissions.http."
+
+#: server:error:page.user_authored_custom_template_blocks_disabled
+msgid "User-authored custom template blocks are disabled."
+msgstr "Block template tùy chỉnh do người dùng tạo đã bị vô hiệu hóa."
+
+#: server:error:template_sec.template_exceeds_8_mib
+msgid "Template exceeds the 8 MiB limit."
+msgstr "Template vượt quá giới hạn 8 MiB."

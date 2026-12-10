@@ -9,7 +9,8 @@ use std::{io::Read, net::TcpListener, sync::atomic::Ordering, time::Duration};
 async fn assert_no_late_write_with_sqlite_lock(reader_blocks_commit: bool) {
     use std::io::Write;
     let listener = TcpListener::bind("127.0.0.1:0").unwrap();
-    let origin = format!("http://{}", listener.local_addr().unwrap());
+    let port = listener.local_addr().unwrap().port();
+    let origin = format!("http://127.0.0.1:{port}");
     std::thread::spawn(move || {
         for _ in 0..3 {
             let (mut socket, _) = listener.accept().unwrap();
@@ -90,7 +91,7 @@ async fn assert_no_late_write_with_sqlite_lock(reader_blocks_commit: bool) {
         id: "commit-probe".into(),
         version: "1.0.0".into(),
         api_version: 1,
-        manifest_schema: 1,
+        manifest_schema: 3,
         min_host_version: None,
         declarations: Default::default(),
         hook_priority: 0,
@@ -100,9 +101,15 @@ async fn assert_no_late_write_with_sqlite_lock(reader_blocks_commit: bool) {
         entrypoint: "plugin.wasm".into(),
         permissions: PluginPermissions {
             sqlite: vec!["kv_write".into()],
-            http: vec![origin],
+            http: vec![],
             content_read: vec![],
-            network: vec![],
+            network: vec![opendash_core::plugin::NetworkScopeGrant {
+                scheme: "http".into(),
+                host: "127.0.0.1".into(),
+                port: Some(port),
+                methods: vec![],
+                path_prefix: Some("/".into()),
+            }],
             content_write: vec![],
             ..Default::default()
         },

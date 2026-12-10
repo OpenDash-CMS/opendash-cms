@@ -401,21 +401,36 @@ async fn native_false_config_restore_requires_activation_and_survives_restarts()
 
     // The Safe Mode guard must run before plugin lookup/dispatch. No plugin
     // execution or plugin-provided action/egress can begin even for an unknown id.
-    for path in [
-        "/api/admin/plugins/safe-mode-probe/run",
-        "/api/admin/plugins/safe-mode-probe/actions/egress-probe",
-    ] {
-        let denied = client
-            .post(format!("{}{path}", restore_server.url))
-            .header(header::COOKIE, &fresh_cookie)
-            .header("X-CSRF-Token", &fresh_csrf)
-            .json(&json!({}))
-            .send()
-            .await
-            .unwrap();
-        assert_eq!(denied.status(), StatusCode::SERVICE_UNAVAILABLE, "{path}");
-        assert_eq!(denied.json::<Value>().await.unwrap()["code"], "safe_mode");
-    }
+    let run_retired = client
+        .post(format!("{}/api/admin/plugins/safe-mode-probe/run", restore_server.url))
+        .header(header::COOKIE, &fresh_cookie)
+        .header("X-CSRF-Token", &fresh_csrf)
+        .json(&json!({}))
+        .send()
+        .await
+        .unwrap();
+    assert!(
+        matches!(
+            run_retired.status(),
+            StatusCode::NOT_FOUND | StatusCode::METHOD_NOT_ALLOWED
+        ),
+        "retired /run endpoint should return 404/405, got {}",
+        run_retired.status()
+    );
+
+    let denied = client
+        .post(format!(
+            "{}/api/admin/plugins/safe-mode-probe/actions/egress-probe",
+            restore_server.url
+        ))
+        .header(header::COOKIE, &fresh_cookie)
+        .header("X-CSRF-Token", &fresh_csrf)
+        .json(&json!({}))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(denied.status(), StatusCode::SERVICE_UNAVAILABLE);
+    assert_eq!(denied.json::<Value>().await.unwrap()["code"], "safe_mode");
 
     let activate_url = format!(
         "{}/api/admin/operations/recovery/activate",

@@ -9,7 +9,7 @@ fn make_zip(entries: &[(String, Vec<u8>)], with_directories: bool) -> Vec<u8> {
     {
         let mut zip = ZipWriter::new(std::io::Cursor::new(&mut buffer));
         let opts = SimpleFileOptions::default().compression_method(CompressionMethod::Stored);
-        let manifest = br#"{"id":"sample-plugin","version":"1.0.0","api_version":1,"name":"Sample","entrypoint":"plugin.wasm","permissions":{}}"#;
+        let manifest = br#"{"id":"sample-plugin","version":"1.0.0","api_version":1,"manifest_schema":3,"name":"Sample","entrypoint":"plugin.wasm","permissions":{}}"#;
         let wasm = wat::parse_str("(module (memory (export \"memory\") 1) (func (export \"opendash_run\") (result i32) (i32.const 0)))").unwrap();
         zip.start_file("manifest.json", opts).unwrap();
         zip.write_all(manifest).unwrap();

@@ -300,7 +300,7 @@ async fn s03_scoped_custom_routes_public_session_admin_webhook_ssrf_and_ratelimi
         "entrypoint": "plugin.js",
         "permissions": {
             "sqlite": ["kv_read", "kv_write"],
-            "http": [format!("http://127.0.0.1:{port}/")],
+            "network": [{ "scheme": "http", "host": "127.0.0.1", "port": port }],
             "content_read_all_public": true,
             "content_write": ["post"],
             "content_delete": ["post"]

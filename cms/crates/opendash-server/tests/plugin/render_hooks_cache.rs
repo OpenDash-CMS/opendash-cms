@@ -305,7 +305,7 @@ async fn s02_render_hooks_trust_seo_protection_cache_invalidation_and_safe_mode(
         "filters": ["filter:render/head", "filter:render/slot"],
         "permissions": {
             "sqlite": ["kv_read"],
-            "http": ["https://example.com/"],
+            "network": [{ "scheme": "https", "host": "example.com" }],
             "render_trusted_html": false
         }
     });

@@ -370,15 +370,6 @@
       "source": "· v"
     },
     {
-      "id": "7663e7914063f5a048f4c706",
-      "disposition": "technical",
-      "reason": "This exact package name identifies the installed plugin product in a selector/card/settings heading. It comes from plugin identity, not an arbitrary settings label.",
-      "consumer": "cms/admin/src/features/plugins/PluginDeveloperConsole.tsx:18",
-      "kind": "metadata-sink",
-      "source": "plugin.name",
-      "recommendation": "Preserve product/package name; translate settings schema labels through trusted package domain separately."
-    },
-    {
       "id": "0af4270b6d94fc5ec7adac6a",
       "disposition": "technical",
       "reason": "v is the conventional version prefix directly attached to a machine revision/version number in this badge/identity row.",

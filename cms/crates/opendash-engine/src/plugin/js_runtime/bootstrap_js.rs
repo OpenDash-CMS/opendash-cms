@@ -515,22 +515,6 @@ pub(super) const OD_BOOTSTRAP_JS: &str = r#"
       return { ok: true, value: out };
     }
 
-    if (kind === "manual") {
-      const list = _hooks["plugin/manual_run"];
-      if (!list || list.length === 0) {
-        return { ok: false, error_type: "invalid_output", error: "JS handler for 'plugin/manual_run' not found." };
-      }
-      let out = {};
-      for (let i = 0; i < list.length; i++) {
-        const h = list[i].fn ? list[i].fn : list[i];
-        const res = await h(env);
-        if (res !== undefined) {
-          out = res;
-        }
-      }
-      return { ok: true, value: out };
-    }
-
     const hookList = typeof event === "string" ? _hooks[event] : null;
     if (!hookList || hookList.length === 0) {
       if (event === "content/before_save") {

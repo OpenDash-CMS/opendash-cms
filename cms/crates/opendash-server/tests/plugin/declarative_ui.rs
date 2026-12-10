@@ -187,7 +187,7 @@ async fn m6_s06_t01_declarative_ui_schema_rbac_csrf_and_forged_action() {
         "id": "ui-plugin",
         "version": "1.0.0",
         "api_version": 1,
-        "manifest_schema": 2,
+        "manifest_schema": 3,
         "name": "UI Plugin",
         "description": "Declarative UI test plugin",
         "entrypoint": "plugin.wasm",

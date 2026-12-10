@@ -6,12 +6,13 @@ fn test_manifest_and_semver_validation() {
         "id": "my-plugin",
         "version": "1.0.0",
         "api_version": 1,
+        "manifest_schema": 3,
         "name": "My Plugin",
         "description": "Test plugin",
         "entrypoint": "plugin.wasm",
         "permissions": {
             "sqlite": ["kv_read", "kv_write"],
-            "http": ["http://localhost:8080/test"]
+            "network": [{ "scheme": "http", "host": "localhost", "port": 8080, "path_prefix": "/test" }]
         }
     }"#;
     let manifest = PluginManifest::from_json_str(valid_json).expect("Manifest hợp lệ");
@@ -42,7 +43,7 @@ fn validates_scoped_field_grants_v2_and_rejects_v1_or_wildcards() {
         "id": "priv-plugin",
         "version": "1.0.0",
         "api_version": 1,
-        "manifest_schema": 2,
+        "manifest_schema": 3,
         "min_host_version": "0.1.0",
         "name": "Priv",
         "permissions": {
@@ -52,11 +53,21 @@ fn validates_scoped_field_grants_v2_and_rejects_v1_or_wildcards() {
     });
     assert!(PluginManifest::from_json_str(&v2_wildcard.to_string()).is_err());
 
-    let v2_valid = serde_json::json!({
+    let v2_rejected = serde_json::json!({
         "id": "priv-plugin",
         "version": "1.0.0",
         "api_version": 1,
         "manifest_schema": 2,
+        "min_host_version": "0.1.0",
+        "name": "Priv"
+    });
+    assert!(PluginManifest::from_json_str(&v2_rejected.to_string()).is_err());
+
+    let v3_valid = serde_json::json!({
+        "id": "priv-plugin",
+        "version": "1.0.0",
+        "api_version": 1,
+        "manifest_schema": 3,
         "min_host_version": "0.1.0",
         "name": "Priv",
         "permissions": {
@@ -70,7 +81,7 @@ fn validates_scoped_field_grants_v2_and_rejects_v1_or_wildcards() {
             "capabilities": ["content_read", "content_read_private"]
         }]
     });
-    assert!(PluginManifest::from_json_str(&v2_valid.to_string()).is_ok());
+    assert!(PluginManifest::from_json_str(&v3_valid.to_string()).is_ok());
 }
 
 #[test]
@@ -79,7 +90,7 @@ fn validates_editor_panels_in_v2_manifest() {
         "id": "seo-plugin",
         "version": "1.0.0",
         "api_version": 1,
-        "manifest_schema": 2,
+        "manifest_schema": 3,
         "name": "SEO Plugin",
         "actions": [{
             "id": "analyze_seo",
@@ -103,7 +114,7 @@ fn validates_editor_panels_in_v2_manifest() {
         "id": "seo-plugin",
         "version": "1.0.0",
         "api_version": 1,
-        "manifest_schema": 2,
+        "manifest_schema": 3,
         "name": "SEO Plugin",
         "actions": [{
             "id": "analyze_seo",
@@ -127,7 +138,7 @@ fn validates_editor_panels_in_v2_manifest() {
         "id": "seo-plugin",
         "version": "1.0.0",
         "api_version": 1,
-        "manifest_schema": 2,
+        "manifest_schema": 3,
         "name": "SEO Plugin",
         "editor_panels": [{
             "local_key": "seo_action",
@@ -161,4 +172,45 @@ fn validates_editor_panels_in_v2_manifest() {
         }]
     });
     assert!(PluginManifest::from_json_str(&v1_panels.to_string()).is_err());
+}
+
+#[test]
+fn rejects_legacy_manifest_schemas_and_flat_http_urls() {
+    for schema in [None, Some(0), Some(1), Some(2)] {
+        let mut raw = serde_json::json!({
+            "id": "legacy-plugin",
+            "version": "1.0.0",
+            "api_version": 1,
+            "name": "Legacy"
+        });
+        if let Some(s) = schema {
+            raw["manifest_schema"] = serde_json::json!(s);
+        }
+        assert!(PluginManifest::from_json_str(&raw.to_string()).is_err());
+    }
+
+    let flat_http = serde_json::json!({
+        "id": "flat-http",
+        "version": "1.0.0",
+        "api_version": 1,
+        "manifest_schema": 4,
+        "min_host_version": "0.1.0",
+        "name": "Flat HTTP",
+        "permissions": { "http": ["https://api.example.com/v1"] }
+    });
+    assert!(PluginManifest::from_json_str(&flat_http.to_string()).is_err());
+
+    let wildcard_http = serde_json::json!({
+        "id": "wild-http",
+        "version": "1.0.0",
+        "api_version": 1,
+        "manifest_schema": 4,
+        "min_host_version": "0.1.0",
+        "name": "Wild HTTP",
+        "permissions": { "http": ["https://*"] }
+    });
+    let parsed = PluginManifest::from_json_str(&wildcard_http.to_string()).expect("wildcard v4");
+    assert!(parsed.is_http_allowed("https://api.example.com/v1"));
+    assert!(!parsed.is_http_allowed("http://api.example.com/v1"));
+    assert!(!parsed.is_http_allowed("https://api.example.com:8443/v1"));
 }

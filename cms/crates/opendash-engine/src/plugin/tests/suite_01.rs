@@ -167,12 +167,13 @@ mod tests {
             "id": "my-plugin",
             "version": "1.0.0",
             "api_version": 1,
+            "manifest_schema": 3,
             "name": "My Plugin",
             "description": "Test plugin",
             "entrypoint": "plugin.wasm",
             "permissions": {
                 "sqlite": ["kv_read", "kv_write"],
-                "http": ["http://localhost:8080/test"]
+                "network": [{ "scheme": "http", "host": "localhost", "port": 8080, "path_prefix": "/test" }]
             }
         }"#;
         let manifest = PluginManifest::from_json_str(valid_json).expect("Manifest hợp lệ");
@@ -293,7 +294,7 @@ mod tests {
             id: "loop-plugin".into(),
             version: "1.0.0".into(),
             api_version: 1,
-            manifest_schema: 1,
+            manifest_schema: 3,
             min_host_version: None,
             declarations: Default::default(),
             hook_priority: 0,
@@ -359,7 +360,7 @@ mod tests {
             id: "trap-plugin".into(),
             version: "1.0.0".into(),
             api_version: 1,
-            manifest_schema: 1,
+            manifest_schema: 3,
             min_host_version: None,
             declarations: Default::default(),
             hook_priority: 0,
@@ -438,7 +439,7 @@ mod tests {
             id: "no-perm-plugin".into(),
             version: "1.0.0".into(),
             api_version: 1,
-            manifest_schema: 1,
+            manifest_schema: 3,
             min_host_version: None,
             declarations: Default::default(),
             hook_priority: 0,
@@ -511,7 +512,7 @@ mod tests {
             id: "mem-plugin".into(),
             version: "1.0.0".into(),
             api_version: 1,
-            manifest_schema: 1,
+            manifest_schema: 3,
             min_host_version: None,
             declarations: Default::default(),
             hook_priority: 0,
@@ -601,7 +602,7 @@ mod tests {
             id: "http-plugin".into(),
             version: "1.0.0".into(),
             api_version: 1,
-            manifest_schema: 1,
+            manifest_schema: 3,
             min_host_version: None,
             declarations: Default::default(),
             hook_priority: 0,
@@ -611,9 +612,15 @@ mod tests {
             entrypoint: "plugin.wasm".into(),
             permissions: PluginPermissions {
                 sqlite: vec![],
-                http: vec![target_url.clone()],
+                http: vec![],
                 content_read: vec![],
-                network: vec![],
+                network: vec![opendash_core::plugin::NetworkScopeGrant {
+                    scheme: "http".into(),
+                    host: "127.0.0.1".into(),
+                    port: Some(addr.port()),
+                    methods: vec![],
+                    path_prefix: Some("/delay".into()),
+                }],
                 content_write: vec![],
                 ..Default::default()
             },
@@ -825,6 +832,7 @@ mod tests {
                     "id": "{}",
                     "version": "1.0.0",
                     "api_version": 1,
+                    "manifest_schema": 3,
                     "name": "Test Plugin",
                     "entrypoint": "plugin.wasm"
                 }}"#,
@@ -959,7 +967,7 @@ mod tests {
             id: "abort-plugin".into(),
             version: "1.0.0".into(),
             api_version: 1,
-            manifest_schema: 1,
+            manifest_schema: 3,
             min_host_version: None,
             declarations: Default::default(),
             hook_priority: 0,
@@ -1016,7 +1024,7 @@ mod tests {
             id: "utf8-plugin".into(),
             version: "1.0.0".into(),
             api_version: 1,
-            manifest_schema: 1,
+            manifest_schema: 3,
             min_host_version: None,
             declarations: Default::default(),
             hook_priority: 0,
@@ -1109,7 +1117,7 @@ mod tests {
             id: "worker-teardown".into(),
             version: "1.0.0".into(),
             api_version: 1,
-            manifest_schema: 1,
+            manifest_schema: 3,
             min_host_version: None,
             declarations: Default::default(),
             hook_priority: 0,
@@ -1156,7 +1164,8 @@ mod tests {
         let _serial_plugin_test = crate::plugin::PLUGIN_TEST_SERIAL.acquire().await.unwrap();
         use std::net::TcpListener;
         let listener = TcpListener::bind("127.0.0.1:0").unwrap();
-        let origin = format!("http://{}", listener.local_addr().unwrap());
+        let port = listener.local_addr().unwrap().port();
+        let origin = format!("http://127.0.0.1:{port}");
         std::thread::spawn(move || {
             for _ in 0..3 {
                 let (mut socket, _) = listener.accept().unwrap();
@@ -1203,7 +1212,7 @@ mod tests {
             id: "slow-worker-plugin".into(),
             version: "1.0.0".into(),
             api_version: 1,
-            manifest_schema: 1,
+            manifest_schema: 3,
             min_host_version: None,
             declarations: Default::default(),
             hook_priority: 0,
@@ -1213,9 +1222,15 @@ mod tests {
             entrypoint: "plugin.wasm".into(),
             permissions: PluginPermissions {
                 sqlite: vec![],
-                http: vec![origin.clone()],
+                http: vec![],
                 content_read: vec![],
-                network: vec![],
+                network: vec![opendash_core::plugin::NetworkScopeGrant {
+                    scheme: "http".into(),
+                    host: "127.0.0.1".into(),
+                    port: Some(port),
+                    methods: vec![],
+                    path_prefix: Some("/".into()),
+                }],
                 content_write: vec![],
                 ..Default::default()
             },
@@ -1291,7 +1306,7 @@ mod tests {
             id: "echo-recovery".into(),
             version: "1.0.0".into(),
             api_version: 1,
-            manifest_schema: 1,
+            manifest_schema: 3,
             min_host_version: None,
             declarations: Default::default(),
             hook_priority: 0,
@@ -1326,7 +1341,8 @@ mod tests {
         let _serial_plugin_test = crate::plugin::PLUGIN_TEST_SERIAL.acquire().await.unwrap();
         use std::net::TcpListener;
         let listener = TcpListener::bind("127.0.0.1:0").unwrap();
-        let origin = format!("http://{}", listener.local_addr().unwrap());
+        let port = listener.local_addr().unwrap().port();
+        let origin = format!("http://127.0.0.1:{port}");
         let (request_started_tx, request_started_rx) = tokio::sync::oneshot::channel();
         let (abort_handle_tx, abort_handle_rx) =
             std::sync::mpsc::sync_channel::<tokio::task::AbortHandle>(1);
@@ -1382,7 +1398,7 @@ mod tests {
             id: "hang-plugin".into(),
             version: "1.0.0".into(),
             api_version: 1,
-            manifest_schema: 1,
+            manifest_schema: 3,
             min_host_version: None,
             declarations: Default::default(),
             hook_priority: 0,
@@ -1392,9 +1408,15 @@ mod tests {
             entrypoint: "plugin.wasm".into(),
             permissions: PluginPermissions {
                 sqlite: vec![],
-                http: vec![origin.clone()],
+                http: vec![],
                 content_read: vec![],
-                network: vec![],
+                network: vec![opendash_core::plugin::NetworkScopeGrant {
+                    scheme: "http".into(),
+                    host: "127.0.0.1".into(),
+                    port: Some(port),
+                    methods: vec![],
+                    path_prefix: Some("/".into()),
+                }],
                 content_write: vec![],
                 ..Default::default()
             },

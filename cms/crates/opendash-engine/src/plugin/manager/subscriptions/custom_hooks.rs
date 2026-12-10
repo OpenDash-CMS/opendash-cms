@@ -157,8 +157,7 @@ impl PluginManager {
                             "Plugin is disabled.".into(),
                         ));
                     }
-                    let manifest =
-                        serde_json::from_str::<PluginManifest>(&manifest_json).map_err(|e| {
+                    let manifest = PluginManifest::from_json_str(&manifest_json).map_err(|e| {
                             mk_err(
                                 StatusCode::INTERNAL_SERVER_ERROR,
                                 "corrupt_manifest",

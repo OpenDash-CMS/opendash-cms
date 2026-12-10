@@ -40,7 +40,7 @@ use crate::{
         plugin::{
             MAX_PLUGIN_JSON_BYTES, MAX_PLUGIN_SETTINGS_JSON_BYTES, MAX_PLUGIN_ZIP_BYTES,
             plugin_action, plugin_disable, plugin_enable, plugin_get_settings, plugin_install,
-            plugin_list, plugin_put_settings, plugin_run, plugin_ui_schema,
+            plugin_list, plugin_put_settings, plugin_ui_schema,
         },
         public::public_page,
         public_content::{media_file, media_readable, media_thumb, media_variant},
@@ -738,10 +738,6 @@ pub fn build_router_with_telemetry(
             get(plugin_list)
                 .post(plugin_install)
                 .layer(DefaultBodyLimit::max(MAX_PLUGIN_ZIP_BYTES)),
-        )
-        .route(
-            "/api/admin/plugins/{id}/run",
-            post(plugin_run).layer(DefaultBodyLimit::max(MAX_PLUGIN_JSON_BYTES)),
         )
         .route(
             "/api/admin/plugins/{id}/actions/{action}",

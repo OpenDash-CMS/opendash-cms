@@ -274,6 +274,8 @@ fn scaffold_plugin(dir: &Path, slug: &str, lang: &str) -> Result<(), String> {
                 "name": slug,
                 "version": "0.1.0",
                 "api_version": 1,
+                "manifest_schema": 3,
+                "min_host_version": "0.1.0",
                 "entrypoint": "plugin.wasm"
             });
             write_scaffold_file(

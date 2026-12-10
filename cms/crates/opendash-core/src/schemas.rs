@@ -160,12 +160,12 @@ pub fn schema_json_for_kind(kind: &str) -> Option<Value> {
             });
             Some(json!({
                 "$schema": "https://json-schema.org/draft/2020-12/schema",
-                "title": "OpenDash Plugin Manifest V1/V4 (manifest.json)",
+                "title": "OpenDash Plugin Manifest V3/V4 (manifest.json)",
                 "type": "object",
-                "required": ["api_version", "id", "name", "version", "entrypoint"],
+                "required": ["api_version", "manifest_schema", "id", "name", "version", "entrypoint"],
                 "properties": {
                     "api_version": { "const": 1 },
-                    "manifest_schema": { "type": "integer", "minimum": 1, "maximum": 4 },
+                    "manifest_schema": { "type": "integer", "minimum": 3, "maximum": 4 },
                     "min_host_version": { "type": "string" },
                     "id": { "type": "string", "pattern": "^[a-z0-9][a-z0-9_-]{1,62}$" },
                     "name": { "type": "string" },
@@ -180,7 +180,7 @@ pub fn schema_json_for_kind(kind: &str) -> Option<Value> {
                                 "type": "array",
                                 "items": { "enum": ["kv_read", "kv_write", "db_read", "db_write", "db_migrate", "db"] }
                             },
-                            "http": { "type": "array", "items": { "type": "string" } },
+                            "http": { "type": "array", "items": { "enum": ["*", "https://*"] } },
                             "media_write": { "type": "boolean" },
                             "taxonomy_write": { "type": "boolean" },
                             "jobs_enqueue": { "type": "boolean" },

@@ -981,8 +981,8 @@ msgstr ""
 msgid "admin_extensions only supports schema_version 1 and theme/plugin owners."
 msgstr ""
 
-#: server:error:plugin.admin_extensions_requires_manifest_schema_2
-msgid "admin_extensions requires manifest_schema >= 2."
+#: server:error:plugin.admin_extensions_requires_manifest_schema_3
+msgid "admin_extensions requires manifest_schema >= 3."
 msgstr ""
 
 #: server:error:content.admin_required_field_missing_default_a_required_field_with_min_edit_role_admin_must_declare_a_valid_default_value
@@ -1210,11 +1210,6 @@ msgctxt "api.plugins"
 msgid "Could not load plugins."
 msgstr ""
 
-#: admin:api.plugins.run_the_plugin
-msgctxt "api.plugins"
-msgid "Could not run the plugin."
-msgstr ""
-
 #: admin:api.themes.load_themes
 msgctxt "api.themes"
 msgid "Could not load themes."
@@ -1233,11 +1228,6 @@ msgstr ""
 #: admin:app.plugin_list_error
 msgctxt "app.plugin_list_error"
 msgid "Could not load plugins."
-msgstr ""
-
-#: admin:app.run_error
-msgctxt "app.run_error"
-msgid "Could not run the plugin."
 msgstr ""
 
 #: admin:shell.group_appearance
@@ -2714,8 +2704,8 @@ msgstr ""
 msgid "content_mode cannot be null."
 msgstr ""
 
-#: server:error:plugin.content_read_private_and_content_write_private_are_only_valid_when_manifest_schema_2_and_min_host_version_is_declared
-msgid "content_read_private and content_write_private are only valid when manifest_schema >= 2 and min_host_version is declared."
+#: server:error:plugin.content_read_private_and_content_write_private_require_min_host_version
+msgid "content_read_private and content_write_private require a min_host_version declaration."
 msgstr ""
 
 #: admin:content_types.tab_taxonomies
@@ -5639,10 +5629,6 @@ msgstr ""
 msgid "editor_panels has a min_edit_role below the action's required_role."
 msgstr ""
 
-#: server:error:plugin.editor_panels_in_plugin_json_is_only_valid_when_manifest_schema_2
-msgid "editor_panels in plugin.json is only valid when manifest_schema >= 2."
-msgstr ""
-
 #: server:error:plugin.editor_panels_references_an_action_id_that_does_not_exist_in_actions
 msgid "editor_panels references an action_id that does not exist in actions."
 msgstr ""
@@ -6241,10 +6227,6 @@ msgstr ""
 msgid "Executing..."
 msgstr ""
 
-#: admin:app.plugin_run_ok
-msgid "Execution succeeded [correlation: {{id}}]"
-msgstr ""
-
 #: server:error:plugin.error
 msgid "Execution timed out (5-second deadline)."
 msgstr ""
@@ -6715,10 +6697,6 @@ msgstr ""
 
 #: server:error:content.field_group_target_types_must_contain_1_to_16_content_types
 msgid "field_group target_types must contain 1 to 16 content types."
-msgstr ""
-
-#: server:error:plugin.field_groups_in_plugin_json_is_only_valid_when_manifest_schema_2
-msgid "field_groups in plugin.json is only valid when manifest_schema >= 2."
 msgstr ""
 
 #: server:error:content.field_key_collision_duplicate_custom_field_key_in_the_content_type
@@ -9065,10 +9043,6 @@ msgstr ""
 
 #: admin:feature.media.mediapicker.jpeg_png_webp_images_up_to_8_mib
 msgid "JPEG/PNG/WebP images, up to 8 MiB."
-msgstr ""
-
-#: admin:feature.plugins.pluginspanel.json_payload
-msgid "JSON payload"
 msgstr ""
 
 #: server:error:seo.json_ld_exceeds_the_maximum_of_4_blocks_per_page
@@ -11602,10 +11576,6 @@ msgstr ""
 msgid "Plugin does not exist."
 msgstr ""
 
-#: admin:app.plugin_run_error
-msgid "Plugin error: {{error}} [correlation: {{id}}]"
-msgstr ""
-
 #: server:template:plugin.error
 msgid "Plugin exited with error code {0}."
 msgstr ""
@@ -12897,18 +12867,6 @@ msgstr ""
 
 #: admin:feature.content.entrylistpage.run_action_value_for_value_value_this_action_may
 msgid "Run action {{value1}} for {{value2}} (#{{value3}})? This action may change data."
-msgstr ""
-
-#: admin:feature.plugins.pluginspanel.run_plugin
-msgid "Run plugin"
-msgstr ""
-
-#: admin:app.plugin_running
-msgid "Running plugin {{id}}…"
-msgstr ""
-
-#: admin:feature.plugins.pluginspanel.running_plugin
-msgid "Running plugin..."
 msgstr ""
 
 #: admin:feature.editor.panelregionrenderer.running
@@ -17738,8 +17696,8 @@ msgstr ""
 msgid "Unsupported HTTP method."
 msgstr ""
 
-#: server:error:plugin.unsupported_manifest_schema_only_1_2_or_3_are_supported
-msgid "Unsupported manifest_schema (only 1, 2 or 3 are supported)."
+#: server:error:plugin.unsupported_manifest_schema_only_3_and_4_are_supported
+msgid "Unsupported manifest_schema (only 3 and 4 are supported)."
 msgstr ""
 
 #: server:error:request.unsupported_media_type
@@ -22954,10 +22912,6 @@ msgstr ""
 
 #: cms/admin/src/features/plugins/PluginsPanel.tsx
 msgid "Workspace"
-msgstr ""
-
-#: cms/admin/src/features/plugins/PluginsPanel.tsx
-msgid "Developer Console (JSON)"
 msgstr ""
 
 #: cms/admin/src/features/plugins/PluginsPanel.tsx
@@ -30077,9 +30031,6 @@ msgid "JS cron handler '{jobId}' not found."
 msgstr ""
 
 msgid "JS handler execution error."
-msgstr ""
-
-msgid "JS handler for 'plugin/manual_run' not found."
 msgstr ""
 
 msgid "JS route handler '{routeId}' not found."
@@ -39516,9 +39467,6 @@ msgstr ""
 msgid "Uninstalled plugin {{name}}."
 msgstr ""
 
-msgid "Developer tools"
-msgstr ""
-
 msgid "Logs & Jobs"
 msgstr ""
 
@@ -41075,4 +41023,20 @@ msgid "Strict template policy rejects passing non-query-safe field objects into 
 msgstr ""
 
 msgid "Strict template policy rejects passing sensitive variables into query helpers."
+msgstr ""
+
+#: server:error:plugin.permissions_http_wildcards_only
+msgid "permissions.http only accepts '*' or 'https://*'; use permissions.network for explicit URL scopes."
+msgstr ""
+
+#: server:error:theme.functions_js_network_instead_of_http
+msgid "Theme functions.js must declare network scopes in permissions.network instead of permissions.http."
+msgstr ""
+
+#: server:error:page.user_authored_custom_template_blocks_disabled
+msgid "User-authored custom template blocks are disabled."
+msgstr ""
+
+#: server:error:template_sec.template_exceeds_8_mib
+msgid "Template exceeds the 8 MiB limit."
 msgstr ""

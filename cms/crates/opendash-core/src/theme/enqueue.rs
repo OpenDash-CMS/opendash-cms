@@ -258,10 +258,12 @@ impl ThemeManifest {
             id: self.theme_id.clone(),
             version: self.version.clone(),
             api_version: func.api_version,
-            manifest_schema: if !func
-                .permissions
-                .as_ref()
-                .is_some_and(|p| p.custom_hooks_emit.is_empty())
+            manifest_schema: if func.permissions.as_ref().is_some_and(|p| {
+                !p.custom_hooks_emit.is_empty()
+                    || p.media_write
+                    || p.taxonomy_write
+                    || p.jobs_enqueue
+            }) || func.routes.iter().any(|r| r.accepts_multipart)
                 || func.hooks.iter().chain(func.filters.iter()).any(|s| {
                     matches!(s, crate::hooks::HookSubscriptionDecl::Detailed { .. })
                         || s.is_custom()

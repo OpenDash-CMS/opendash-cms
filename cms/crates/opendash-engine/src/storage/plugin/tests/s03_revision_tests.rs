@@ -37,7 +37,7 @@ fn blockless_plugin_digest_is_backward_compatible() {
 
 #[test]
 fn canonical_block_revision_digest_detects_disk_tampering() {
-    let manifest = r#"{"id":"sample-plugin","version":"1.0.0","api_version":1,"name":"Sample","entrypoint":"plugin.wasm","permissions":{}}"#;
+    let manifest = r#"{"id":"sample-plugin","version":"1.0.0","api_version":1,"manifest_schema":3,"name":"Sample","entrypoint":"plugin.wasm","permissions":{}}"#;
     let wasm = b"test wasm";
     let blocks = vec![(sample_schema(), "<p>Safe</p>".to_string())];
     let json = canonical_blocks_json("sample-plugin", &blocks)
@@ -85,7 +85,7 @@ async fn install_rejects_cross_provider_claim_before_disk_staging() {
     .bind(&schema_json)
     .execute(&db).await.unwrap();
 
-    let manifest_json = r#"{"id":"sample-plugin","version":"1.0.0","api_version":1,"name":"Sample","entrypoint":"plugin.wasm","permissions":{}}"#;
+    let manifest_json = r#"{"id":"sample-plugin","version":"1.0.0","api_version":1,"manifest_schema":3,"name":"Sample","entrypoint":"plugin.wasm","permissions":{}}"#;
     let manifest = opendash_core::plugin::PluginManifest::from_json_str(manifest_json).unwrap();
     let root = std::env::temp_dir().join(format!(
         "od-s03-plugin-conflict-{}",

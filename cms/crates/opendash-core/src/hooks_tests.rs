@@ -34,12 +34,6 @@ fn spec2_events_helpers_and_envelope_v2_roundtrip() {
             false,
         ),
         (
-            HookEvent::PluginManualRun,
-            "plugin/manual_run",
-            false,
-            false,
-        ),
-        (
             HookEvent::ContentAfterDelete,
             "content/after_delete",
             false,
