@@ -46,7 +46,7 @@ test('comment JSON cannot inject a closing boundary', () => {
   assert.deepEqual(JSON.parse(encoded), payload);
 });
 test('bounded codec rejects oversized input', () => {
-  assert.throws(() => codec.parseMixedBody('a'.repeat(384 * 1024 + 1)));
+  assert.throws(() => codec.parseMixedBody('a'.repeat(codec.BLOCK_BODY_BYTES + 1)), /Body exceeds 8 MiB/);
 });
 
 test('pending rich text recovery is RAM-only and cleared on discard/quarantine', async () => {
