@@ -1,6 +1,8 @@
 # Block Field Sets & Core Blocks V4 Restructuring — Wave 2 (Layout, Media, Interactive, Social & Site Chrome + `core/icon`)
 
-* **Status:** In Review
+* **Status:** Approved
+* **Approved By:** Owner
+* **Approval Evidence:** Owner chat approval ("duyệt") on 2026-12-10
 * **Date:** 2026-12-10
 * **Author:** Orion / Elephant
 * **Feature Branch:** `feat/block-field-sets-wave2` (`0` migrations; base `origin/main` `2791cb56`)
