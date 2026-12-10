@@ -43,113 +43,23 @@
       "default": "grid"
     },
     {
-      "type": "select",
-      "key": "columns",
-      "label": "Columns",
-      "responsive": true,
-      "options": [
-        {
-          "value": "1",
-          "label": "1 column"
-        },
-        {
-          "value": "2",
-          "label": "2 columns"
-        },
-        {
-          "value": "3",
-          "label": "3 columns"
-        },
-        {
-          "value": "4",
-          "label": "4 columns"
-        },
-        {
-          "value": "5",
-          "label": "5 columns"
-        },
-        {
-          "value": "6",
-          "label": "6 columns"
-        }
-      ],
-      "default": "3"
+      "use_field_set": "core/grid_layout",
+      "flatten": true,
+      "defaults": {
+        "columns": 3,
+        "gap": 16
+      }
     },
     {
-      "type": "select",
-      "key": "gap",
-      "label": "Gap",
-      "options": [
-        {
-          "value": "8",
-          "label": "Small (8px)"
-        },
-        {
-          "value": "16",
-          "label": "Medium (16px)"
-        },
-        {
-          "value": "24",
-          "label": "Large (24px)"
-        }
+      "use_field_set": "core/media_frame",
+      "flatten": true,
+      "omit": [
+        "object_fit"
       ],
-      "default": "16"
-    },
-    {
-      "type": "select",
-      "key": "aspect_ratio",
-      "label": "Aspect Ratio",
-      "options": [
-        {
-          "value": "auto",
-          "label": "Auto"
-        },
-        {
-          "value": "16_9",
-          "label": "16:9"
-        },
-        {
-          "value": "4_3",
-          "label": "4:3"
-        },
-        {
-          "value": "1_1",
-          "label": "1:1"
-        },
-        {
-          "value": "3_4",
-          "label": "3:4"
-        }
-      ],
-      "default": "4_3"
-    },
-    {
-      "type": "select",
-      "key": "radius",
-      "label": "Border Radius",
-      "options": [
-        {
-          "value": "none",
-          "label": "None"
-        },
-        {
-          "value": "sm",
-          "label": "Small"
-        },
-        {
-          "value": "md",
-          "label": "Medium"
-        },
-        {
-          "value": "lg",
-          "label": "Large"
-        },
-        {
-          "value": "xl",
-          "label": "Extra Large"
-        }
-      ],
-      "default": "lg"
+      "defaults": {
+        "aspect_ratio": "4_3",
+        "radius": "lg"
+      }
     },
     {
       "type": "boolean",
@@ -164,22 +74,8 @@
       "default": false
     },
     {
-      "type": "spacing",
-      "key": "padding",
-      "label": "Padding",
-      "property": "padding",
-      "unit": "px",
-      "responsive": true
-    },
-    {
-      "type": "spacing",
-      "key": "margin",
-      "label": "Margin",
-      "property": "margin",
-      "unit": "px",
-      "min": -128,
-      "max": 128,
-      "responsive": true
+      "use_field_set": "core/box_spacing",
+      "flatten": true
     }
   ]
 }

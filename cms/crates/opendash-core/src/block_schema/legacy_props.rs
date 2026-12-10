@@ -48,22 +48,44 @@ fn normalize_numeric_prop(
         && let Ok(parsed) = raw_str.parse::<i64>()
     {
         props.insert(key.to_owned(), json!(parsed));
+        return;
+    }
+    if let Some(Value::Object(obj)) = props.get_mut(key) {
+        for bp in ["desktop", "tablet", "mobile"] {
+            if let Some(raw_str) = obj.get(bp).and_then(Value::as_str).map(str::trim)
+                && let Ok(parsed) = raw_str.parse::<i64>()
+            {
+                obj.insert(bp.to_owned(), json!(parsed));
+            }
+        }
     }
 }
 
-fn normalize_aspect_ratio_value(props: &mut BTreeMap<String, Value>) {
+fn normalize_aspect_ratio_with_landscape(
+    props: &mut BTreeMap<String, Value>,
+    landscape_target: &'static str,
+) {
     let Some(raw) = props.get("aspect_ratio").and_then(Value::as_str) else {
         return;
     };
     let mapped = match raw {
         "square" => Some("1_1"),
         "portrait" => Some("3_4"),
-        "landscape" => Some("4_3"),
+        "classic" => Some("4_3"),
+        "landscape" => Some(landscape_target),
         _ => None,
     };
     if let Some(next) = mapped {
         props.insert("aspect_ratio".to_owned(), json!(next));
     }
+}
+
+fn normalize_aspect_ratio_value(props: &mut BTreeMap<String, Value>) {
+    normalize_aspect_ratio_with_landscape(props, "4_3");
+}
+
+fn normalize_media_aspect_ratio_value(props: &mut BTreeMap<String, Value>) {
+    normalize_aspect_ratio_with_landscape(props, "16_9");
 }
 
 fn normalize_inner(
@@ -162,6 +184,76 @@ fn normalize_inner(
                 && !props.contains_key("heading")
             {
                 props.insert("heading".to_owned(), title);
+            }
+        }
+        "core/gallery" => {
+            normalize_numeric_prop(schema, props, "columns");
+            normalize_numeric_prop(schema, props, "gap");
+            if has_target_field(schema, "aspect_ratio") {
+                normalize_media_aspect_ratio_value(props);
+            }
+        }
+        "core/slider" => {
+            normalize_numeric_prop(schema, props, "slides_per_view");
+            normalize_numeric_prop(schema, props, "gap");
+            normalize_numeric_prop(schema, props, "autoplay_seconds");
+        }
+        "core/image" | "core/video" => {
+            if has_target_field(schema, "aspect_ratio") {
+                normalize_media_aspect_ratio_value(props);
+            }
+        }
+        "core/card" => {
+            if has_target_field(schema, "tone") {
+                match props.get("tone").and_then(Value::as_str) {
+                    Some("outline") => {
+                        props.insert("tone".to_owned(), json!("default"));
+                        if has_target_field(schema, "surface") {
+                            props.insert("surface".to_owned(), json!("bordered"));
+                            props.remove("surface_style");
+                        }
+                        if has_target_field(schema, "bg_color") && !props.contains_key("bg_color") {
+                            props.insert("bg_color".to_owned(), json!("transparent"));
+                        }
+                    }
+                    Some("ghost") => {
+                        props.insert("tone".to_owned(), json!("default"));
+                        if has_target_field(schema, "surface") {
+                            props.insert("surface".to_owned(), json!("none"));
+                            props.remove("surface_style");
+                        }
+                    }
+                    _ => {}
+                }
+            }
+            if has_target_field(schema, "surface")
+                && let Some(style) = props.remove("surface_style")
+                && !props.contains_key("surface")
+            {
+                let next = match style.as_str() {
+                    Some("unstyled") => json!("none"),
+                    _ => style,
+                };
+                props.insert("surface".to_owned(), next);
+            }
+            if has_target_field(schema, "aspect_ratio")
+                && let Some(mr) = props.remove("media_ratio")
+                && !props.contains_key("aspect_ratio")
+            {
+                props.insert("aspect_ratio".to_owned(), mr);
+            }
+            if has_target_field(schema, "aspect_ratio") {
+                normalize_media_aspect_ratio_value(props);
+            }
+            if has_target_field(schema, "icon")
+                && let Some(icon_name) = props
+                    .get("icon")
+                    .and_then(|v| v.get("name"))
+                    .and_then(Value::as_str)
+                    .map(str::trim)
+                    .map(str::to_owned)
+            {
+                props.insert("icon".to_owned(), json!(icon_name));
             }
         }
         _ => {}

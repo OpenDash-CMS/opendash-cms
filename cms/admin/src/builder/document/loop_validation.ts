@@ -35,6 +35,8 @@ export const LOOP_ITEM_CORE_ALLOWLIST: ReadonlySet<string> = new Set([
   'core/text',
   'core/image',
   'core/button',
+  'core/badge',
+  'core/icon',
   'core/divider',
   'core/spacer',
 ]);

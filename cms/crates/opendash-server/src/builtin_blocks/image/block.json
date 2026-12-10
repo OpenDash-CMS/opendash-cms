@@ -27,84 +27,13 @@
       "default": ""
     },
     {
-      "type": "select",
-      "key": "aspect_ratio",
-      "label": "Aspect Ratio",
-      "options": [
-        {
-          "value": "auto",
-          "label": "Auto"
-        },
-        {
-          "value": "16_9",
-          "label": "16:9"
-        },
-        {
-          "value": "4_3",
-          "label": "4:3"
-        },
-        {
-          "value": "1_1",
-          "label": "1:1"
-        },
-        {
-          "value": "3_4",
-          "label": "3:4"
-        }
-      ],
-      "default": "auto"
-    },
-    {
-      "type": "select",
-      "key": "object_fit",
-      "label": "Image Fit",
-      "options": [
-        {
-          "value": "cover",
-          "label": "Cover"
-        },
-        {
-          "value": "contain",
-          "label": "Contain"
-        }
-      ],
-      "default": "cover"
-    },
-    {
-      "type": "select",
-      "key": "radius",
-      "label": "Border Radius",
-      "options": [
-        {
-          "value": "none",
-          "label": "None"
-        },
-        {
-          "value": "sm",
-          "label": "Small"
-        },
-        {
-          "value": "md",
-          "label": "Medium"
-        },
-        {
-          "value": "lg",
-          "label": "Large"
-        },
-        {
-          "value": "xl",
-          "label": "Extra Large"
-        },
-        {
-          "value": "2xl",
-          "label": "Extra Large"
-        },
-        {
-          "value": "full",
-          "label": "Pill"
-        }
-      ],
-      "default": "lg"
+      "use_field_set": "core/media_frame",
+      "flatten": true,
+      "defaults": {
+        "aspect_ratio": "auto",
+        "object_fit": "cover",
+        "radius": "lg"
+      }
     },
     {
       "type": "link",

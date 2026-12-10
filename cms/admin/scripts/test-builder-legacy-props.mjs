@@ -62,6 +62,54 @@ test('normalizeLegacyBlockProps migrates Wave 1 props idempotently', () => {
   });
 });
 
+test('normalizeLegacyBlockProps handles Wave 2 responsive maps, landscape split, and card precedence', () => {
+  const sliderProps = normalizeLegacyBlockProps('core/slider', {
+    slides_per_view: { desktop: '5', mobile: '2' },
+    gap: '16',
+    autoplay_seconds: '5',
+  });
+  assert.deepEqual(sliderProps, {
+    slides_per_view: { desktop: 5, mobile: 2 },
+    gap: 16,
+    autoplay_seconds: 5,
+  });
+  assert.deepEqual(normalizeLegacyBlockProps('core/slider', sliderProps), sliderProps);
+
+  const galleryProps = normalizeLegacyBlockProps('core/gallery', {
+    columns: { desktop: '4', tablet: '2' },
+    gap: '24',
+    aspect_ratio: 'landscape',
+  });
+  assert.deepEqual(galleryProps, {
+    columns: { desktop: 4, tablet: 2 },
+    gap: 24,
+    aspect_ratio: '16_9',
+  });
+  assert.deepEqual(normalizeLegacyBlockProps('core/product-list', { aspect_ratio: 'landscape' }), {
+    aspect_ratio: '4_3',
+  });
+
+  const outlineCard = normalizeLegacyBlockProps('core/card', {
+    surface_style: 'flat',
+    tone: 'outline',
+    media_ratio: 'landscape',
+    icon: { name: 'sparkles' },
+  });
+  assert.deepEqual(outlineCard, {
+    tone: 'default',
+    surface: 'bordered',
+    bg_color: 'transparent',
+    aspect_ratio: '16_9',
+    icon: 'sparkles',
+  });
+  assert.deepEqual(normalizeLegacyBlockProps('core/card', outlineCard), outlineCard);
+
+  assert.deepEqual(
+    normalizeLegacyBlockProps('core/card', { surface_style: 'elevated', tone: 'ghost' }),
+    { tone: 'default', surface: 'none' },
+  );
+});
+
 test('normalizeLegacyBlockProps respects synthetic schemas missing target fields', () => {
   const minimalSchema = {
     schema_version: 1,

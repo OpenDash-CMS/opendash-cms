@@ -52,20 +52,47 @@ function normalizeNumericProp(
   if (typeof raw === 'string') {
     const parsed = parseIntValue(raw);
     if (parsed !== null) props[key] = parsed;
+    return;
+  }
+  if (raw && typeof raw === 'object' && !Array.isArray(raw)) {
+    const map = { ...(raw as Record<string, unknown>) };
+    let changed = false;
+    for (const bp of ['desktop', 'tablet', 'mobile'] as const) {
+      if (typeof map[bp] === 'string') {
+        const parsed = parseIntValue(map[bp]);
+        if (parsed !== null) {
+          map[bp] = parsed;
+          changed = true;
+        }
+      }
+    }
+    if (changed) props[key] = map;
   }
 }
 
-function normalizeAspectRatio(props: Record<string, unknown>): void {
+function normalizeAspectRatioWithLandscape(
+  props: Record<string, unknown>,
+  landscapeTarget: string,
+): void {
   const raw = props.aspect_ratio;
   if (typeof raw !== 'string') return;
   const map: Record<string, string> = {
     square: '1_1',
     portrait: '3_4',
-    landscape: '4_3',
+    classic: '4_3',
+    landscape: landscapeTarget,
   };
   if (Object.hasOwn(map, raw)) {
     props.aspect_ratio = map[raw];
   }
+}
+
+function normalizeAspectRatio(props: Record<string, unknown>): void {
+  normalizeAspectRatioWithLandscape(props, '4_3');
+}
+
+function normalizeMediaAspectRatio(props: Record<string, unknown>): void {
+  normalizeAspectRatioWithLandscape(props, '16_9');
 }
 
 /** Idempotent Wave-1 legacy prop normalizer mirroring `opendash-core::legacy_props`. */
@@ -159,6 +186,68 @@ export function normalizeLegacyBlockProps(
         const title = props.title;
         delete props.title;
         if (!Object.hasOwn(props, 'heading')) props.heading = title;
+      }
+      break;
+    }
+    case 'core/gallery': {
+      normalizeNumericProp(schema, props, 'columns');
+      normalizeNumericProp(schema, props, 'gap');
+      if (hasTargetField(schema, 'aspect_ratio')) normalizeMediaAspectRatio(props);
+      break;
+    }
+    case 'core/slider': {
+      normalizeNumericProp(schema, props, 'slides_per_view');
+      normalizeNumericProp(schema, props, 'gap');
+      normalizeNumericProp(schema, props, 'autoplay_seconds');
+      break;
+    }
+    case 'core/image':
+    case 'core/video': {
+      if (hasTargetField(schema, 'aspect_ratio')) normalizeMediaAspectRatio(props);
+      break;
+    }
+    case 'core/card': {
+      if (hasTargetField(schema, 'tone')) {
+        if (props.tone === 'outline') {
+          props.tone = 'default';
+          if (hasTargetField(schema, 'surface')) {
+            props.surface = 'bordered';
+            delete props.surface_style;
+          }
+          if (hasTargetField(schema, 'bg_color') && !Object.hasOwn(props, 'bg_color')) {
+            props.bg_color = 'transparent';
+          }
+        } else if (props.tone === 'ghost') {
+          props.tone = 'default';
+          if (hasTargetField(schema, 'surface')) {
+            props.surface = 'none';
+            delete props.surface_style;
+          }
+        }
+      }
+      if (hasTargetField(schema, 'surface') && Object.hasOwn(props, 'surface_style')) {
+        const style = props.surface_style;
+        delete props.surface_style;
+        if (!Object.hasOwn(props, 'surface')) {
+          props.surface = style === 'unstyled' ? 'none' : style;
+        }
+      }
+      if (hasTargetField(schema, 'aspect_ratio') && Object.hasOwn(props, 'media_ratio')) {
+        const mr = props.media_ratio;
+        delete props.media_ratio;
+        if (!Object.hasOwn(props, 'aspect_ratio')) props.aspect_ratio = mr;
+      }
+      if (hasTargetField(schema, 'aspect_ratio')) {
+        normalizeMediaAspectRatio(props);
+      }
+      if (
+        hasTargetField(schema, 'icon') &&
+        props.icon &&
+        typeof props.icon === 'object' &&
+        !Array.isArray(props.icon) &&
+        typeof (props.icon as Record<string, unknown>).name === 'string'
+      ) {
+        props.icon = ((props.icon as Record<string, unknown>).name as string).trim();
       }
       break;
     }

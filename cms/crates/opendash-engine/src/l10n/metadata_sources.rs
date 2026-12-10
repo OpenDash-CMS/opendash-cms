@@ -181,6 +181,12 @@ fn walk(
                         | "entries"
                         | "value"
                         | "summary_json"
+                        | "use_field_set"
+                        | "pick"
+                        | "omit"
+                        | "flatten"
+                        | "field_conditions"
+                        | "field_css_vars"
                 ) {
                     continue;
                 }

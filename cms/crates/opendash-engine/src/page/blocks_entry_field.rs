@@ -15,6 +15,7 @@ use super::{
         wrap_scalar_with_affixes,
     },
     blocks_layout::str_prop,
+    html_helpers::render_icon_nonce_or_placeholder,
     render::escape_html,
 };
 use crate::{
@@ -22,7 +23,7 @@ use crate::{
         CoreL10n, DateFormatPreset, EntryView, TimeFormatPreset, core_l10n, format_number_locale,
         format_temporal_field_with_time,
     },
-    template_sec::{RenderBudget, register_core_icon_in_budget},
+    template_sec::RenderBudget,
 };
 
 pub(super) const LOOP_TEXT_CLAMP_CHARS: usize = 300;
@@ -361,11 +362,7 @@ pub(super) fn render_spec_value(
             else {
                 return Ok(None);
             };
-            Ok(register_core_icon_in_budget(
-                budget,
-                name,
-                Some("w-4 h-4 inline-block"),
-            )?)
+            render_icon_nonce_or_placeholder(budget, name, Some("w-4 h-4 inline-block"), is_preview)
         }
         FieldType::Richtext => {
             let clean_html = richtext_override

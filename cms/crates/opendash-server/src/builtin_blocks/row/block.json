@@ -220,35 +220,25 @@
       "default": "equal"
     },
     {
-      "type": "range",
-      "key": "columns",
-      "label": "Columns",
-      "min": 1,
-      "max": 6,
-      "step": 1,
-      "default": 2,
-      "responsive": true,
-      "conditions": [
-        [
-          {
-            "field": "layout_mode",
-            "op": "eq",
-            "value": "equal"
-          }
+      "use_field_set": "core/grid_layout",
+      "flatten": true,
+      "defaults": {
+        "columns": 2
+      },
+      "field_css_vars": {
+        "gap": "--od-row-gap"
+      },
+      "field_conditions": {
+        "columns": [
+          [
+            {
+              "field": "layout_mode",
+              "op": "eq",
+              "value": "equal"
+            }
+          ]
         ]
-      ]
-    },
-    {
-      "type": "range",
-      "key": "gap",
-      "css_var": "--od-row-gap",
-      "label": "Column Gap",
-      "min": 0,
-      "max": 64,
-      "step": 4,
-      "default": 24,
-      "unit": "px",
-      "responsive": true
+      }
     },
     {
       "type": "select",
@@ -331,22 +321,8 @@
       "default": false
     },
     {
-      "type": "spacing",
-      "key": "padding",
-      "label": "Padding",
-      "property": "padding",
-      "unit": "px",
-      "responsive": true
-    },
-    {
-      "type": "spacing",
-      "key": "margin",
-      "label": "Margin",
-      "property": "margin",
-      "min": -128,
-      "max": 256,
-      "unit": "px",
-      "responsive": true
+      "use_field_set": "core/box_spacing",
+      "flatten": true
     }
   ]
 }

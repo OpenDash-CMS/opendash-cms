@@ -433,6 +433,12 @@ fn scan_metadata_json(
                         | "props"
                         | "values"
                         | "sample"
+                        | "use_field_set"
+                        | "pick"
+                        | "omit"
+                        | "flatten"
+                        | "field_conditions"
+                        | "field_css_vars"
                 ) {
                     continue;
                 }

@@ -10,6 +10,7 @@ use super::{
     blocks_layout::responsive_str_cascade,
     blocks_leaf::{link_props, link_rel, str_prop},
     blocks_leaf_content::LeafOptionEnv,
+    html_helpers::render_icon_nonce_or_placeholder,
     render::escape_html,
 };
 use crate::{error::ApiError, error::ApiResult, template_sec::RenderBudget};
@@ -69,6 +70,7 @@ fn resolve_option_cta<'a>(
 pub(super) fn render_button(
     node: &BlockNode,
     leaf_opts: LeafOptionEnv<'_>,
+    is_preview: bool,
     budget: &mut RenderBudget,
 ) -> ApiResult<String> {
     let resolved = if str_prop(&node.props, "link_source", "custom") == "option" {
@@ -157,10 +159,11 @@ pub(super) fn render_button(
         .map(str::trim)
         .filter(|s| !s.is_empty())
     {
-        crate::template_sec::register_core_icon_in_budget(
+        render_icon_nonce_or_placeholder(
             budget,
             icon_name,
             Some("od-btn-icon w-4 h-4 shrink-0"),
+            is_preview,
         )
         .map_err(ApiError::bad_request)?
     } else {
@@ -211,7 +214,11 @@ pub(super) fn render_button(
     ))
 }
 
-pub(super) fn render_badge(node: &BlockNode, budget: &mut RenderBudget) -> ApiResult<String> {
+pub(super) fn render_badge(
+    node: &BlockNode,
+    is_preview: bool,
+    budget: &mut RenderBudget,
+) -> ApiResult<String> {
     let text = node
         .props
         .get("text")
@@ -299,10 +306,11 @@ pub(super) fn render_badge(node: &BlockNode, budget: &mut RenderBudget) -> ApiRe
         .map(str::trim)
         .filter(|s| !s.is_empty())
     {
-        crate::template_sec::register_core_icon_in_budget(
+        render_icon_nonce_or_placeholder(
             budget,
             icon_name,
             Some("od-badge-icon w-3.5 h-3.5 shrink-0"),
+            is_preview,
         )
         .map_err(ApiError::bad_request)?
     } else {

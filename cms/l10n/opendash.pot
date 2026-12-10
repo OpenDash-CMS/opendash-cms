@@ -41210,3 +41210,33 @@ msgstr ""
 
 msgid "Strict template policy rejects passing sensitive variables into query helpers."
 msgstr ""
+
+msgid "field_css_vars key must name a retained data field in the target field set."
+msgstr ""
+
+msgid "field_css_vars value must be a valid --od-* CSS variable name."
+msgstr ""
+
+msgid "field_css_vars is only supported when flatten == true."
+msgstr ""
+
+msgid "field_css_vars cannot be used inside a repeater."
+msgstr ""
+
+msgid "field_css_vars target field type does not support css_var."
+msgstr ""
+
+msgid "Standalone vector or theme SVG icon with badge surface, color, accessible label, and optional link."
+msgstr ""
+
+msgid "Soft"
+msgstr ""
+
+msgid "Icon Color"
+msgstr ""
+
+msgid "Accessible Label"
+msgstr ""
+
+msgid "Search core & theme icons…"
+msgstr ""

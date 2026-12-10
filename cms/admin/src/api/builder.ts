@@ -36,7 +36,11 @@ export interface BuilderIconItem {
   source: 'core' | 'theme';
 }
 
-export function getBuilderIcons(signal?: AbortSignal): Promise<{ icons: BuilderIconItem[] }> {
+export function getBuilderIcons(signal?: AbortSignal): Promise<{
+  icons: BuilderIconItem[];
+  core_icons?: string[];
+  theme_icons?: Array<{ name: string; view_box: string; inner_svg: string }>;
+}> {
   return requestJson('/api/admin/builder/icons', {
     method: 'GET',
     signal,

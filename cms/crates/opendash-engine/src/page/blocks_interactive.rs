@@ -3,20 +3,22 @@ use std::collections::BTreeMap;
 use opendash_core::{
     builder::BlockNode,
     field_schema::{FieldSpec, FieldType},
-    icons::lookup_core_icon_paths,
+    icons::{lookup_core_icon_paths, valid_custom_icon_name},
     registry::{DeclarationState, ProviderStatus},
 };
 use serde_json::{Value, json};
 
 use super::{
     blocks_chrome::bool_prop,
-    blocks_layout::{NativeParentInfo, responsive_str_cascade, spacing_classes_or_attr, str_prop},
+    blocks_layout::{NativeParentInfo, spacing_classes_or_attr, str_prop},
+    blocks_section::{build_background_media_layers, has_positive_min_height},
+    html_helpers::{render_icon_nonce_or_placeholder, responsive_positive_int_or_str_cascade},
     render::escape_html,
 };
 use crate::{
     content_render::core_l10n,
     error::{ApiError, ApiResult},
-    storage::page::RegisteredBlockDef,
+    storage::{fields::HydratedMediaRow, page::RegisteredBlockDef},
     template_sec::{RenderBudget, register_core_icon_in_budget},
 };
 
@@ -52,7 +54,9 @@ pub(super) fn build_children_meta(active: &[(&BlockNode, &RegisteredBlockDef)]) 
                 .get("icon")
                 .and_then(Value::as_str)
                 .map(str::trim)
-                .filter(|name| lookup_core_icon_paths(name).is_some())
+                .filter(|name| {
+                    lookup_core_icon_paths(name).is_some() || valid_custom_icon_name(name)
+                })
                 .map(|name| json!({ "name": name }))
                 .unwrap_or(Value::Null);
             json!({
@@ -260,11 +264,16 @@ pub(super) fn render_tabs(
             .get("icon")
             .and_then(Value::as_str)
             .map(str::trim)
-            .filter(|n| !n.is_empty() && lookup_core_icon_paths(n).is_some())
+            .filter(|n| !n.is_empty())
         {
-            register_core_icon_in_budget(budget, icon_name, Some("w-4 h-4 shrink-0"))
-                .map_err(ApiError::bad_request)?
-                .unwrap_or_default()
+            render_icon_nonce_or_placeholder(
+                budget,
+                icon_name,
+                Some("w-4 h-4 shrink-0"),
+                is_preview,
+            )
+            .map_err(ApiError::bad_request)?
+            .unwrap_or_default()
         } else {
             String::new()
         };
@@ -337,18 +346,9 @@ pub(super) fn render_slider(
         budget.needs_blocks_js = true;
     }
 
-    let clamp_spv = |s: &str| match s {
-        "2" => "2",
-        "3" => "3",
-        "4" => "4",
-        "5" => "5",
-        "6" => "6",
-        _ => "1",
-    };
-    let (is_resp, d_raw, t_raw, m_raw) =
-        responsive_str_cascade(&node.props, "slides_per_view", "1");
-    let (d, t, m) = (clamp_spv(d_raw), clamp_spv(t_raw), clamp_spv(m_raw));
-    let single_spv = d == "1" && t == "1" && m == "1";
+    let (is_resp, d, t, m) =
+        responsive_positive_int_or_str_cascade(&node.props, "slides_per_view", 1, 1, 6);
+    let single_spv = d == 1 && t == 1 && m == 1;
 
     let mut cls = vec![
         "od-slider".to_owned(),
@@ -370,9 +370,19 @@ pub(super) fn render_slider(
     let autoplay = node
         .props
         .get("autoplay_seconds")
-        .and_then(Value::as_i64)
+        .and_then(|v| {
+            v.as_i64()
+                .or_else(|| v.as_str().and_then(|s| s.trim().parse::<i64>().ok()))
+        })
         .unwrap_or(0)
-        .clamp(0, 12);
+        .clamp(0, 15);
+    let (_, desktop_gap, _, _) =
+        responsive_positive_int_or_str_cascade(&node.props, "gap", 16, 0, 64);
+    let track_style = node
+        .props
+        .contains_key("gap")
+        .then(|| format!(" style=\"gap:var(--od-slider-gap,{desktop_gap}px);\""))
+        .unwrap_or_default();
     let aria_label = node
         .props
         .get("aria_label")
@@ -434,7 +444,7 @@ pub(super) fn render_slider(
         ""
     };
     Ok(format!(
-        "<section class=\"{}\" data-od-slider-root data-od-slider-spv=\"{}\" data-od-slider-loop=\"{}\" data-od-slider-autoplay=\"{autoplay}\" data-od-slider-count=\"{active_count}\" data-od-label-slide=\"{}\" data-od-label-pause=\"{}\" data-od-label-play=\"{}\"{mar_attr} aria-roledescription=\"carousel\" aria-label=\"{}\">{controls_html}<div class=\"od-slider-track flex overflow-x-auto\" tabindex=\"0\" role=\"group\" aria-label=\"{}\">{child_nonce}</div><p class=\"sr-only\" role=\"status\" aria-live=\"polite\" data-od-slider-status></p>{dots_html}{toggle_html}</section>",
+        "<section class=\"{}\" data-od-slider-root data-od-slider-spv=\"{}\" data-od-slider-loop=\"{}\" data-od-slider-autoplay=\"{autoplay}\" data-od-slider-count=\"{active_count}\" data-od-label-slide=\"{}\" data-od-label-pause=\"{}\" data-od-label-play=\"{}\"{mar_attr} aria-roledescription=\"carousel\" aria-label=\"{}\">{controls_html}<div class=\"od-slider-track flex overflow-x-auto\"{track_style} tabindex=\"0\" role=\"group\" aria-label=\"{}\">{child_nonce}</div><p class=\"sr-only\" role=\"status\" aria-live=\"polite\" data-od-slider-status></p>{dots_html}{toggle_html}</section>",
         cls.join(" "),
         if single_spv { "1" } else { "multi" },
         loop_on,
@@ -451,7 +461,9 @@ pub(super) fn render_slide(
     fields: &[FieldSpec],
     child_nonce: &str,
     parent: NativeParentInfo<'_>,
-    budget: &RenderBudget,
+    hydration_media: &BTreeMap<String, HydratedMediaRow>,
+    is_preview: bool,
+    budget: &mut RenderBudget,
 ) -> String {
     let l10n = core_l10n(&budget.locale);
     let idx = parent.child_index;
@@ -460,17 +472,54 @@ pub(super) fn render_slide(
         .slider_slide_position_template
         .replace("{n}", &(idx + 1).to_string())
         .replace("{total}", &total.to_string());
+    let bg = build_background_media_layers(
+        &node.props,
+        "--od-slide",
+        "od-slide-bg-video",
+        "od-slide-overlay",
+        hydration_media,
+        is_preview,
+        budget,
+    );
     let (pad_tw, pad_fb) = spacing_classes_or_attr(fields, &node.props, "padding");
-    let mut cls = vec![
+    let mut outer_cls = vec![
         "od-slide".to_owned(),
+        "relative".to_owned(),
+        "overflow-hidden".to_owned(),
         "min-w-0".to_owned(),
         "shrink-0".to_owned(),
     ];
-    cls.extend(pad_tw);
+    if let Some(s) = bg.scheme_cls {
+        outer_cls.push(s.to_owned());
+    }
+    if let Some(g) = bg.grad_cls {
+        outer_cls.push(g.to_owned());
+    }
+    let mut inner_cls = vec![
+        "od-slide-inner".to_owned(),
+        "relative".to_owned(),
+        "z-10".to_owned(),
+        "w-full".to_owned(),
+        "h-full".to_owned(),
+    ];
+    inner_cls.extend(pad_tw);
+    let mut style_parts = String::new();
+    if has_positive_min_height(node.props.get("min_height")) {
+        style_parts.push_str("min-height:var(--od-slide-min-h,0px);");
+    }
+    style_parts.push_str(&bg.style_consumers);
+    let style_attr = if style_parts.is_empty() {
+        String::new()
+    } else {
+        format!(" style=\"{style_parts}\"")
+    };
     format!(
-        "<div class=\"{}\" data-od-slide-index=\"{idx}\"{} role=\"group\" aria-roledescription=\"slide\" aria-label=\"{}\">{child_nonce}</div>",
-        cls.join(" "),
-        pad_attr(pad_fb),
+        "<div class=\"{}\" data-od-slide-index=\"{idx}\"{style_attr} role=\"group\" aria-roledescription=\"slide\" aria-label=\"{}\">{}{}<div class=\"{}\"{}>{child_nonce}</div></div>",
+        outer_cls.join(" "),
         escape_html(&pos_label),
+        bg.video_html,
+        bg.overlay_html,
+        inner_cls.join(" "),
+        pad_attr(pad_fb),
     )
 }

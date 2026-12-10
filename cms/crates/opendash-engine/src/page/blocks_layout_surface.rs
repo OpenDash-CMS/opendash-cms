@@ -125,7 +125,7 @@ pub(super) fn container_surface_classes(
     cls
 }
 
-/// Normalizes Wave 1 legacy props for `node` against its active declared schema if available.
+/// Normalizes legacy props for `node` against its active declared schema if available.
 pub(super) fn normalized_block_props(
     state: &BuilderRenderContext,
     node: &BlockNode,
@@ -142,6 +142,24 @@ pub(super) fn normalized_block_props(
         opendash_core::block_schema::normalize_legacy_block_props(canonical, &mut props);
     }
     props
+}
+
+/// Returns a cloned node tree with all props normalized once before rendering/child inspection.
+pub(super) fn normalize_nodes_for_render(
+    state: &BuilderRenderContext,
+    nodes: &[BlockNode],
+) -> Vec<BlockNode> {
+    nodes
+        .iter()
+        .map(|node| {
+            let mut next = node.clone();
+            next.props = normalized_block_props(state, node);
+            if !node.children.is_empty() {
+                next.children = normalize_nodes_for_render(state, &node.children);
+            }
+            next
+        })
+        .collect()
 }
 
 /// Resolves classes for `core/box_surface` (`surface`, `tone`, `radius`, `hover_effect`) and
@@ -325,22 +343,19 @@ pub(super) fn reveal_attr_and_mark_js(
     props: &BTreeMap<String, Value>,
     is_preview: bool,
     budget: &mut RenderBudget,
-) -> &'static str {
-    match str_prop(props, "reveal", "none") {
-        "fade_up" => {
-            if !is_preview {
-                budget.needs_blocks_js = true;
-            }
-            " data-od-reveal=\"fade_up\""
-        }
-        "fade_in" => {
-            if !is_preview {
-                budget.needs_blocks_js = true;
-            }
-            " data-od-reveal=\"fade_in\""
-        }
-        _ => "",
+) -> String {
+    let anim = match str_prop(props, "reveal", "none") {
+        a @ ("fade_up" | "fade_in" | "zoom_in") => a,
+        _ => return String::new(),
+    };
+    if !is_preview {
+        budget.needs_blocks_js = true;
     }
+    let delay = match str_prop(props, "reveal_delay", "0") {
+        d @ ("100" | "200" | "300") => format!(" data-od-reveal-delay=\"{d}\""),
+        _ => String::new(),
+    };
+    format!(" data-od-reveal=\"{anim}\"{delay}")
 }
 
 pub(super) fn mark_declarative_reveal_js(
@@ -353,7 +368,7 @@ pub(super) fn mark_declarative_reveal_js(
         && block_id == "core/card"
         && matches!(
             defaulted_props.get("reveal").and_then(Value::as_str),
-            Some("fade_up" | "fade_in")
+            Some("fade_up" | "fade_in" | "zoom_in")
         )
     {
         budget.needs_blocks_js = true;

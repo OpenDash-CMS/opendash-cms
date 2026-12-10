@@ -61,9 +61,9 @@
       "icon": "eye",
       "props": {
         "slides_per_view": {
-          "desktop": "1",
-          "tablet": "1",
-          "mobile": "1"
+          "desktop": 1,
+          "tablet": 1,
+          "mobile": 1
         },
         "show_arrows": true,
         "show_dots": true,
@@ -76,9 +76,9 @@
       "icon": "arrow-right",
       "props": {
         "slides_per_view": {
-          "desktop": "3",
-          "tablet": "2",
-          "mobile": "1"
+          "desktop": 3,
+          "tablet": 2,
+          "mobile": 1
         },
         "show_arrows": true,
         "show_dots": true,
@@ -91,9 +91,9 @@
       "icon": "sparkles",
       "props": {
         "slides_per_view": {
-          "desktop": "5",
-          "tablet": "3",
-          "mobile": "1"
+          "desktop": 5,
+          "tablet": 3,
+          "mobile": 1
         },
         "show_arrows": true,
         "show_dots": false,
@@ -103,76 +103,15 @@
   ],
   "fields": [
     {
-      "type": "select",
-      "key": "slides_per_view",
-      "label": "Slides Per View",
-      "responsive": true,
-      "options": [
-        {
-          "value": "1",
-          "label": "1 slide"
-        },
-        {
-          "value": "2",
-          "label": "2 slide"
-        },
-        {
-          "value": "3",
-          "label": "3 slide"
-        },
-        {
-          "value": "4",
-          "label": "4 slides"
-        },
-        {
-          "value": "5",
-          "label": "5 slides"
-        },
-        {
-          "value": "6",
-          "label": "6 slides"
-        }
-      ],
-      "default": "1"
-    },
-    {
-      "type": "range",
-      "key": "gap",
-      "label": "Slide Gap",
-      "min": 0,
-      "max": 48,
-      "step": 4,
-      "default": 16,
-      "unit": "px",
-      "css_var": "--od-slider-gap"
-    },
-    {
-      "type": "boolean",
-      "key": "show_arrows",
-      "label": "Show Arrow Controls",
-      "default": true
-    },
-    {
-      "type": "boolean",
-      "key": "show_dots",
-      "label": "Show Pagination Dots",
-      "default": true
-    },
-    {
-      "type": "boolean",
-      "key": "loop",
-      "label": "Infinite Loop (1 slide/view, >= 3 slides)",
-      "default": true
-    },
-    {
-      "type": "range",
-      "key": "autoplay_seconds",
-      "label": "Autoplay Interval (seconds, 0 = off)",
-      "instructions": "Set > 0 to enable autoplay; pauses automatically for reduced motion.",
-      "min": 0,
-      "max": 12,
-      "step": 1,
-      "default": 0
+      "use_field_set": "core/carousel_controls",
+      "flatten": true,
+      "defaults": {
+        "slides_per_view": 1,
+        "loop": true
+      },
+      "field_css_vars": {
+        "gap": "--od-slider-gap"
+      }
     },
     {
       "type": "text",
@@ -182,14 +121,11 @@
       "default": ""
     },
     {
-      "type": "spacing",
-      "key": "margin",
-      "label": "Margin",
-      "property": "margin",
-      "unit": "px",
-      "min": -128,
-      "max": 128,
-      "responsive": true
+      "use_field_set": "core/box_spacing",
+      "flatten": true,
+      "omit": [
+        "padding"
+      ]
     }
   ]
 }
