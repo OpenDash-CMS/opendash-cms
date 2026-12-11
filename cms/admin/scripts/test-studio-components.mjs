@@ -10,14 +10,46 @@ const { outputFiles: [{ text }] } = await build({
 });
 const { expandCardLayout, normalizeFooterContactProps } = await import('data:text/javascript;base64,' + Buffer.from(text).toString('base64'));
 const catalog = [];
-for (const base of ['crates/opendash-server/src/builtin_blocks/', 'examples/themes/opendash-starter-theme/blocks/']) {
-  for (const slug of await readdir(new URL(base, root))) {
-    try {
-      const schema = JSON.parse(await readFile(new URL(base + slug + '/block.json', root), 'utf8'));
-      catalog.push({ block_id: schema.id, schema, status: 'active', declaration_state: 'declared' });
-    } catch (e) { if (e.code !== 'ENOENT' && e.code !== 'ENOTDIR') throw e; }
-  }
+for (const slug of await readdir(new URL('crates/opendash-server/src/builtin_blocks/', root))) {
+  try {
+    const schema = JSON.parse(await readFile(new URL('crates/opendash-server/src/builtin_blocks/' + slug + '/block.json', root), 'utf8'));
+    catalog.push({ block_id: schema.id, schema, status: 'active', declaration_state: 'declared' });
+  } catch (e) { if (e.code !== 'ENOENT' && e.code !== 'ENOTDIR') throw e; }
 }
+// Legacy opendash-starter-theme card fixture retained for backward-compat upgrade coverage.
+catalog.push({
+  block_id: 'opendash-starter-theme/post-card-layout',
+  status: 'active',
+  declaration_state: 'declared',
+  schema: {
+    schema_version: 1,
+    id: 'opendash-starter-theme/post-card-layout',
+    title: 'Editable Post Card',
+    category: 'layout',
+    render: 'render.html',
+    supports_children: true,
+    allowed_contexts: ['loop_item'],
+    allowed_parents: ['core/loop-item'],
+    allowed_children: ['*'],
+    fields: [
+      { key: 'skip_featured', label: 'Skip featured', type: 'boolean', default: false },
+    ],
+    default_children: [
+      { block_id: 'core/entry-featured-image', props: { aspect_ratio: '16_9' } },
+      { block_id: 'core/entry-meta', props: { items: ['published_date', 'reading_time'] } },
+      { block_id: 'core/entry-title', props: { tag: 'h2', size: 'xl', link_to_entry: true } },
+      { block_id: 'core/entry-excerpt', props: { max_chars: 180 } },
+      {
+        block_id: 'core/stack',
+        props: { direction: 'row', justify: 'between', align: 'center', gap: 8 },
+        children: [
+          { block_id: 'core/entry-terms', props: { taxonomy_key: 'category' } },
+          { block_id: 'core/badge', props: { text: 'Story' } },
+        ],
+      },
+    ],
+  },
+});
 const wrap = (block_id, child) => ({ id: block_id.split('/')[1], block_id, children: [child] });
 const old = { id: 'old-card', block_id: 'opendash-starter-theme/post-card', props: { skip_featured: true } };
 const path = ['core/section', 'core/row', 'core/column', 'core/archive-loop', 'core/loop-item'];
@@ -52,14 +84,10 @@ for (const base of ['examples/themes/opendash-starter-theme/', 'crates/opendash-
       assert.doesNotMatch(source, /od_content\(/, key);
     }
     const index = await readFile(new URL(base + 'index.html', root), 'utf8');
-    if (base.includes('opendash-starter-theme')) {
-      assert.match(index, /\/post-card-layout /);
-      assert.doesNotMatch(index, /\/post-card /);
-    } else {
-      assert.match(index, /<!-- od:core\/archive-loop /);
-      assert.match(index, /<!-- od:core\/loop-item /);
-      assert.doesNotMatch(index, /opendash-starter\//);
-    }
+    assert.match(index, /<!-- od:core\/archive-loop /);
+    assert.match(index, /<!-- od:core\/loop-item /);
+    assert.doesNotMatch(index, /opendash-starter-theme\//);
+    assert.doesNotMatch(index, /opendash-starter\//);
   });
 }
 

@@ -392,7 +392,7 @@ def run(args):
                                     api.update('/api/admin/menu-slots/' + theme_id, {'assignments': {'primary': None, 'footer': None}})
                                 elif state == 'tools-off':
                                     fixture = fixtures[apis.index(api)]
-                                    if theme_id.endswith('-theme'):
+                                    if theme_id.endswith('-theme') and 'enable_color_mode' in (fixture.get('options') or {}):
                                         values = {**fixture['options'], 'enable_color_mode': False}
                                         api.update('/api/themes/' + theme_id + '/options', {'values': values})
                             variant = []
@@ -418,7 +418,7 @@ def run(args):
                                 results[key] = compare(pages[1], *variant, key, failures)
                             for api, fixture in zip(apis, fixtures):
                                 api.update('/api/admin/menu-slots/' + theme_id, {'assignments': fixture['menus']})
-                                if theme_id.endswith('-theme'):
+                                if theme_id.endswith('-theme') and 'enable_color_mode' in (fixture.get('options') or {}):
                                     values = {**fixture['options'], 'enable_color_mode': True}
                                     api.update('/api/themes/' + theme_id + '/options', {'values': values})
                         # Independently verify locale routing and translated form labels.

@@ -316,11 +316,52 @@ pub async fn build_commerce_route_data(
         }
         StorefrontRoute::Cart => {}
         StorefrontRoute::Checkout => {
+            let saved_addresses = if let Some(ref cust) = services.current_customer {
+                commerce_storage::load_saved_customer_addresses(db, cust.id)
+                    .await
+                    .unwrap_or_default()
+            } else {
+                Vec::new()
+            };
+            let default_address = saved_addresses
+                .iter()
+                .find(|a| a.is_default)
+                .or_else(|| saved_addresses.first())
+                .cloned();
+            let cust_name = services
+                .current_customer
+                .as_ref()
+                .map(|c| c.display_name.as_str())
+                .filter(|s| !s.trim().is_empty())
+                .or_else(|| {
+                    default_address
+                        .as_ref()
+                        .map(|a| a.address.recipient_name.as_str())
+                })
+                .unwrap_or("");
+            let cust_phone = default_address
+                .as_ref()
+                .map(|a| a.address.phone.as_str())
+                .unwrap_or("");
+            let zones = commerce_storage::list_shipping_zones(db)
+                .await
+                .unwrap_or_default();
+            let country_options = build_storefront_country_options(
+                &zones,
+                default_address
+                    .as_ref()
+                    .map(|a| a.address.country_code.as_str()),
+            );
+            let selected_country = default_address
+                .as_ref()
+                .map(|a| a.address.country_code.as_str())
+                .filter(|s| !s.is_empty())
+                .unwrap_or(country_options.first().map(String::as_str).unwrap_or("VN"));
             let (rates, mut methods) = if let Some(ctx) =
                 commerce_storage::preview_checkout_filter_context(
                     db,
                     services.cart_token_hash.as_deref(),
-                    Some("VN"),
+                    Some(selected_country),
                 )
                 .await?
             {
@@ -389,47 +430,6 @@ pub async fn build_commerce_route_data(
                 "payment_methods".into(),
                 Value::Array(payment_methods_json(comm_settings, &methods, vi)),
             );
-            let saved_addresses = if let Some(ref cust) = services.current_customer {
-                commerce_storage::load_saved_customer_addresses(db, cust.id)
-                    .await
-                    .unwrap_or_default()
-            } else {
-                Vec::new()
-            };
-            let default_address = saved_addresses
-                .iter()
-                .find(|a| a.is_default)
-                .or_else(|| saved_addresses.first())
-                .cloned();
-            let cust_name = services
-                .current_customer
-                .as_ref()
-                .map(|c| c.display_name.as_str())
-                .filter(|s| !s.trim().is_empty())
-                .or_else(|| {
-                    default_address
-                        .as_ref()
-                        .map(|a| a.address.recipient_name.as_str())
-                })
-                .unwrap_or("");
-            let cust_phone = default_address
-                .as_ref()
-                .map(|a| a.address.phone.as_str())
-                .unwrap_or("");
-            let zones = commerce_storage::list_shipping_zones(db)
-                .await
-                .unwrap_or_default();
-            let country_options = build_storefront_country_options(
-                &zones,
-                default_address
-                    .as_ref()
-                    .map(|a| a.address.country_code.as_str()),
-            );
-            let selected_country = default_address
-                .as_ref()
-                .map(|a| a.address.country_code.as_str())
-                .filter(|s| !s.is_empty())
-                .unwrap_or(country_options.first().map(String::as_str).unwrap_or("VN"));
             map.insert("country_options".into(), json!(country_options));
             map.insert("selected_country".into(), json!(selected_country));
             map.insert("saved_addresses".into(), json!(saved_addresses));

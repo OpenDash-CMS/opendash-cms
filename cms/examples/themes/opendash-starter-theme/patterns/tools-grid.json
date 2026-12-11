@@ -21,7 +21,7 @@
                   "id": "reference-50",
                   "block_id": "core/heading",
                   "props": {
-                    "text": "Công cụ để tiếp tục xây dựng",
+                    "text": "Tools for builders",
                     "level": "h2"
                   }
                 },
@@ -29,7 +29,7 @@
                   "id": "reference-51",
                   "block_id": "core/text",
                   "props": {
-                    "content": "<p>Dùng Starter làm nền cho lần thử nghiệm tiếp theo.</p>"
+                    "content": "<p>Use Starter as a dependable foundation for your next publication or experiment.</p>"
                   }
                 }
               ]
@@ -56,7 +56,7 @@
                       "id": "reference-54",
                       "block_id": "core/heading",
                       "props": {
-                        "text": "Agent + Stitch",
+                        "text": "Core Blocks V4",
                         "level": "h2"
                       }
                     },
@@ -64,7 +64,7 @@
                       "id": "reference-55",
                       "block_id": "core/text",
                       "props": {
-                        "content": "<p>Thiết kế được chuyển thành một gói theme có hợp đồng rõ ràng.</p>"
+                        "content": "<p>Compose layouts, archives, navigation, and callouts using native CMS blocks.</p>"
                       }
                     }
                   ]
@@ -91,7 +91,7 @@
                       "id": "reference-58",
                       "block_id": "core/text",
                       "props": {
-                        "content": "<p>Chọn bài nổi bật, chủ đề, menu và thông tin biên tập.</p>"
+                        "content": "<p>Configure hero actions, featured entries, palettes, and navigation slots cleanly.</p>"
                       }
                     }
                   ]
@@ -110,7 +110,7 @@
                       "id": "reference-60",
                       "block_id": "core/heading",
                       "props": {
-                        "text": "Kiểm thử lâu dài",
+                        "text": "Reliable verification",
                         "level": "h2"
                       }
                     },
@@ -118,7 +118,7 @@
                       "id": "reference-61",
                       "block_id": "core/text",
                       "props": {
-                        "content": "<p>Bộ dữ liệu cố định cho hồi quy nội dung, giao diện và vận hành.</p>"
+                        "content": "<p>A clean reference package built for automated layout, theme, and accessibility checks.</p>"
                       }
                     }
                   ]

@@ -20,9 +20,6 @@ msgstr ""
 msgid "Breadcrumb"
 msgstr ""
 
-msgid "Change color mode"
-msgstr ""
-
 msgid "Content types"
 msgstr ""
 
@@ -597,12 +594,6 @@ msgstr ""
 msgid "Footer text"
 msgstr ""
 
-msgid "Enable Color Mode Source"
-msgstr ""
-
-msgid "Enable color mode"
-msgstr ""
-
 msgid "Intro Page Source"
 msgstr ""
 
@@ -760,4 +751,13 @@ msgid "Page Context"
 msgstr ""
 
 msgid "Not Found 4"
+msgstr ""
+
+msgid "An editorial blog theme built 100% with OpenDash Core blocks."
+msgstr ""
+
+msgid "Contact CTA"
+msgstr ""
+
+msgid "Article TOC"
 msgstr ""
