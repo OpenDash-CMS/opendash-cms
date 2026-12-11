@@ -377,6 +377,19 @@ pub struct SpacingValue {
     pub left: Option<f64>,
 }
 
+fn format_css_scalar(raw: f64, unit: CssUnit) -> Option<String> {
+    let n = canonicalize_f64(raw);
+    if !n.is_finite() {
+        return None;
+    }
+    let suffix = unit.as_css_suffix();
+    if n.fract() == 0.0 && n.abs() < 1e15 {
+        Some(format!("{}{suffix}", n as i64))
+    } else {
+        Some(format!("{n}{suffix}"))
+    }
+}
+
 impl SpacingValue {
     pub fn sides(&self) -> [Option<f64>; 4] {
         [self.top, self.right, self.bottom, self.left]
@@ -394,20 +407,38 @@ impl SpacingValue {
         if sides.iter().all(Option::is_none) {
             return None;
         }
-        let suffix = unit.as_css_suffix();
         let mut parts = Vec::with_capacity(4);
         for side in sides {
-            let n = canonicalize_f64(side.unwrap_or(0.0));
-            if !n.is_finite() {
-                return None;
-            }
-            if n.fract() == 0.0 && n.abs() < 1e15 {
-                parts.push(format!("{}{suffix}", n as i64));
-            } else {
-                parts.push(format!("{n}{suffix}"));
-            }
+            parts.push(format_css_scalar(side.unwrap_or(0.0), unit)?);
         }
         Some(parts.join(" "))
+    }
+
+    /// Formats only specified (`Some`) spacing sides as CSS longhand declarations
+    /// so omitted edges preserve container or stylesheet defaults.
+    pub fn format_css_longhands(&self, property: SpacingProperty, unit: CssUnit) -> Option<String> {
+        let prop = match property {
+            SpacingProperty::Padding => "padding",
+            SpacingProperty::Margin => "margin",
+        };
+        let edges = [
+            ("top", self.top),
+            ("right", self.right),
+            ("bottom", self.bottom),
+            ("left", self.left),
+        ];
+        let mut decls = String::new();
+        for (edge, raw_opt) in edges {
+            let Some(raw) = raw_opt else {
+                continue;
+            };
+            if property == SpacingProperty::Padding && canonicalize_f64(raw) < 0.0 {
+                return None;
+            }
+            let formatted = format_css_scalar(raw, unit)?;
+            decls.push_str(&format!("{prop}-{edge}:{formatted};"));
+        }
+        if decls.is_empty() { None } else { Some(decls) }
     }
 
     /// Generates minimal mobile-first Tailwind utility classes (`p-*`, `px-*`, `py-*`, `pt-*`,

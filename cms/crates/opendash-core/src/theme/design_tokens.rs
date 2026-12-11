@@ -52,6 +52,67 @@ pub fn valid_token_css_value(value: &str) -> bool {
     true
 }
 
+fn normalize_spacing_alias(key: &str) -> String {
+    key.replace('_', "-")
+}
+
+fn is_container_spacing_key(key: &str) -> bool {
+    matches!(
+        normalize_spacing_alias(key).as_str(),
+        "container" | "container-narrow" | "container-boxed" | "container-wide" | "container-gutter"
+    )
+}
+
+fn valid_container_token_css_value(value: &str) -> bool {
+    if !valid_token_css_value(value) {
+        return false;
+    }
+    let trimmed = value.trim();
+    let lower = trimmed.to_ascii_lowercase();
+    if matches!(
+        lower.as_str(),
+        "none" | "auto" | "inherit" | "initial" | "unset" | "revert" | "revert-layer" | "normal"
+    ) {
+        return false;
+    }
+    if lower.contains("--od-token-container-") || lower.contains("--od-spacing-container") {
+        return false;
+    }
+    let mut paren_depth = 0_i32;
+    for ch in trimmed.chars() {
+        match ch {
+            '(' => paren_depth += 1,
+            ')' => {
+                paren_depth -= 1;
+                if paren_depth < 0 {
+                    return false;
+                }
+            }
+            _ => {}
+        }
+    }
+    if paren_depth != 0 {
+        return false;
+    }
+    let is_zero = matches!(trimmed, "0" | "+0" | "-0");
+    if is_zero {
+        return true;
+    }
+    if trimmed.starts_with('-') || trimmed.parse::<f64>().is_ok() {
+        return false;
+    }
+    true
+}
+
+fn normalize_container_css_value(key: &str, value: &str) -> String {
+    let trimmed = value.trim();
+    if is_container_spacing_key(key) && matches!(trimmed, "0" | "+0" | "-0") {
+        "0px".to_owned()
+    } else {
+        trimmed.to_owned()
+    }
+}
+
 impl ThemeDesignTokens {
     pub fn is_empty(&self) -> bool {
         self.colors.is_empty()
@@ -63,14 +124,14 @@ impl ThemeDesignTokens {
 
     pub fn validate(&self) -> Result<(), &'static str> {
         let groups = [
-            &self.colors,
-            &self.fonts,
-            &self.radii,
-            &self.spacing,
-            &self.shadows,
+            ("colors", &self.colors),
+            ("fonts", &self.fonts),
+            ("radii", &self.radii),
+            ("spacing", &self.spacing),
+            ("shadows", &self.shadows),
         ];
         let mut total = 0usize;
-        for group in groups {
+        for (group_name, group) in groups {
             total += group.len();
             if total > 1000 {
                 return Err("Theme design_tokens exceeds maximum of 1000 entries");
@@ -81,6 +142,12 @@ impl ThemeDesignTokens {
                 }
                 if !valid_token_css_value(v) {
                     return Err("Invalid or unsafe CSS value in design_tokens");
+                }
+                if group_name == "spacing"
+                    && is_container_spacing_key(k)
+                    && !valid_container_token_css_value(v)
+                {
+                    return Err("Invalid container CSS length in design_tokens.spacing");
                 }
             }
         }
@@ -99,6 +166,22 @@ impl ThemeDesignTokens {
             out.radii.insert(k.clone(), v.clone());
         }
         for (k, v) in &override_tokens.spacing {
+            let norm = normalize_spacing_alias(k);
+            if is_container_spacing_key(&norm) {
+                out.spacing.retain(|old_k, _| {
+                    let old_norm = normalize_spacing_alias(old_k);
+                    if old_norm == norm && old_k != k {
+                        return false;
+                    }
+                    if norm == "container-boxed" && old_norm == "container" {
+                        return false;
+                    }
+                    if norm == "container" && old_norm == "container-boxed" {
+                        return false;
+                    }
+                    true
+                });
+            }
             out.spacing.insert(k.clone(), v.clone());
         }
         for (k, v) in &override_tokens.shadows {
@@ -121,7 +204,12 @@ impl ThemeDesignTokens {
         ];
         for (prefix, map) in groups {
             for (k, v) in map {
-                decls.push_str(&format!("--od-{prefix}-{k}:{};", v.trim()));
+                let normalized = if prefix == "spacing" {
+                    normalize_container_css_value(k, v)
+                } else {
+                    v.trim().to_owned()
+                };
+                decls.push_str(&format!("--od-{prefix}-{k}:{normalized};"));
             }
         }
         if decls.is_empty() {

@@ -182,7 +182,7 @@ fn renders_section_style_box_spacing_rich_text_button_flags_and_new_schema_field
     );
     assert!(!preview.html.contains("padding-top:40px;"));
     assert!(!preview.html.contains("text-align:justify;"));
-    assert!(preview.html.contains("padding:37px 0px 0px 0px;"));
+    assert!(preview.html.contains("padding-top:37px;"));
     assert!(preview.html.contains("gap:var(--od-row-gap,19px);"));
     assert!(preview.html.contains("--od-row-gap:19px;"));
     assert!(preview.html.contains("od-row builder-row grid grid-cols-2"));

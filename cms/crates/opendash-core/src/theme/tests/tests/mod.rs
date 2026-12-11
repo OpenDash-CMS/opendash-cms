@@ -133,3 +133,59 @@ fn theme_functions_reject_non_empty_permissions_http() {
         .expect_err("theme permissions.http must fail");
     assert!(err.contains("permissions.network"));
 }
+
+#[test]
+fn design_tokens_container_merge_and_css_guards() {
+    let base = ThemeDesignTokens {
+        spacing: BTreeMap::from([
+            ("container-boxed".into(), "1200px".into()),
+            ("container-gutter".into(), "24px".into()),
+        ]),
+        ..Default::default()
+    };
+    let override_snake = ThemeDesignTokens {
+        spacing: BTreeMap::from([
+            ("container_boxed".into(), "1000px".into()),
+            ("container_gutter".into(), "0".into()),
+        ]),
+        ..Default::default()
+    };
+    let merged = base.merge(&override_snake);
+    assert!(!merged.spacing.contains_key("container-boxed"));
+    assert!(!merged.spacing.contains_key("container-gutter"));
+    let css = merged.to_css_variables();
+    assert!(css.contains("--od-spacing-container_boxed:1000px;"), "{css}");
+    assert!(css.contains("--od-spacing-container_gutter:0px;"), "{css}");
+
+    let legacy_override = ThemeDesignTokens {
+        spacing: BTreeMap::from([("container".into(), "1080px".into())]),
+        ..Default::default()
+    };
+    let merged_legacy = merged.merge(&legacy_override);
+    assert!(!merged_legacy.spacing.contains_key("container_boxed"));
+    assert_eq!(
+        merged_legacy.spacing.get("container").map(String::as_str),
+        Some("1080px")
+    );
+
+    for bad in [
+        "none",
+        "auto",
+        "1200",
+        "-16px",
+        "calc(100% - 2rem",
+        "var(--od-token-container-boxed)",
+    ] {
+        let invalid = ThemeDesignTokens {
+            spacing: BTreeMap::from([("container_boxed".into(), bad.into())]),
+            ..Default::default()
+        };
+        assert!(invalid.validate().is_err(), "expected {bad} to fail");
+    }
+
+    let fluid = ThemeDesignTokens {
+        spacing: BTreeMap::from([("container-gutter".into(), "clamp(1rem, 3vw, 2rem)".into())]),
+        ..Default::default()
+    };
+    assert!(fluid.validate().is_ok());
+}

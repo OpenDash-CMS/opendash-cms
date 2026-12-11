@@ -499,3 +499,55 @@ fn validates_text_and_textarea_character_bounds() {
     ta.rows = Some(17);
     assert!(validate_field_specs(&[ta], FieldContext::Content).is_err());
 }
+
+#[test]
+fn spacing_format_css_longhands_preserves_omitted_sides_and_validates() {
+    let vertical_only = SpacingValue {
+        top: Some(14.0),
+        right: None,
+        bottom: Some(-0.0),
+        left: None,
+    };
+    assert_eq!(
+        vertical_only
+            .format_css_longhands(SpacingProperty::Padding, CssUnit::Px)
+            .as_deref(),
+        Some("padding-top:14px;padding-bottom:0px;")
+    );
+
+    let mixed_margin = SpacingValue {
+        top: Some(-1.5),
+        right: None,
+        bottom: Some(2.0),
+        left: None,
+    };
+    assert_eq!(
+        mixed_margin
+            .format_css_longhands(SpacingProperty::Margin, CssUnit::Rem)
+            .as_deref(),
+        Some("margin-top:-1.5rem;margin-bottom:2rem;")
+    );
+
+    let neg_padding = SpacingValue {
+        top: Some(-4.0),
+        ..Default::default()
+    };
+    assert_eq!(
+        neg_padding.format_css_longhands(SpacingProperty::Padding, CssUnit::Px),
+        None
+    );
+
+    let bad_float = SpacingValue {
+        top: Some(10.0),
+        left: Some(f64::NAN),
+        ..Default::default()
+    };
+    assert_eq!(
+        bad_float.format_css_longhands(SpacingProperty::Margin, CssUnit::Px),
+        None
+    );
+    assert_eq!(
+        SpacingValue::default().format_css_longhands(SpacingProperty::Padding, CssUnit::Px),
+        None
+    );
+}
