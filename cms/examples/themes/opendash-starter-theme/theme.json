@@ -93,7 +93,9 @@
   ],
   "menus": [
     "primary",
-    "footer"
+    "footer",
+    "footer_topics",
+    "footer_resources"
   ],
   "options": [
     {
@@ -115,7 +117,7 @@
       "translatable": true,
       "default": {
         "url": "/about",
-        "label": "About Starter"
+        "label": "About Opendash Starter"
       }
     },
     {
