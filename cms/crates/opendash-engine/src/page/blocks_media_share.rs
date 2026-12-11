@@ -359,7 +359,7 @@ pub(super) fn render_social_share(
                 escape_html(&target_url),
             )
         };
-        let label_html = if icon_only {
+        let label_html = if icon_only || badge == label {
             String::new()
         } else {
             format!("<span>{}</span>", escape_html(label))

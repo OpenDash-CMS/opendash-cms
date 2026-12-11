@@ -7,8 +7,8 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
-msgid "Clean multi-category E-Commerce storefront starter theme for OpenDash CMS."
-msgstr "Clean multi-category E-Commerce storefront starter theme for OpenDash CMS."
+msgid "Clean multi-category E-Commerce storefront theme built with core Studio blocks for OpenDash CMS."
+msgstr "Clean multi-category E-Commerce storefront theme built with core Studio blocks for OpenDash CMS."
 
 msgid "Primary Navigation"
 msgstr "Primary Navigation"

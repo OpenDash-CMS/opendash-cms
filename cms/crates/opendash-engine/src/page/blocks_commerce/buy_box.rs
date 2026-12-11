@@ -85,7 +85,13 @@ pub(super) fn render_product_buy_box_with_opts(
     let rating_html = if product.review_count > 0
         && let Some(avg) = product.rating_avg
     {
-        let rev_word = if opts.vi { "đánh giá" } else { "reviews" };
+        let rev_word = if opts.vi {
+            "đánh giá"
+        } else if product.review_count == 1 {
+            "review"
+        } else {
+            "reviews"
+        };
         format!(
             "<a href=\"#od-reviews-section\" class=\"inline-flex items-center gap-1.5 text-sm text-od-muted hover:underline no-underline\">\
                 <span class=\"text-amber-500\" aria-hidden=\"true\">★</span>\

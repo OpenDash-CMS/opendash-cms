@@ -21,7 +21,7 @@
                   "id": "reference-9",
                   "block_id": "core/heading",
                   "props": {
-                    "text": "Một nền tảng, nhiều khả năng",
+                    "text": "One platform, many ways to publish",
                     "level": "h2"
                   }
                 },
@@ -29,7 +29,7 @@
                   "id": "reference-10",
                   "block_id": "core/text",
                   "props": {
-                    "content": "<p>Những phần cơ bản cho một website nội dung.</p>"
+                    "content": "<p>Essential building blocks for a calm, content-first website.</p>"
                   }
                 }
               ]
@@ -56,7 +56,7 @@
                       "id": "reference-13",
                       "block_id": "core/heading",
                       "props": {
-                        "text": "Nội dung có cấu trúc",
+                        "text": "Structured content",
                         "level": "h2"
                       }
                     },
@@ -64,7 +64,7 @@
                       "id": "reference-14",
                       "block_id": "core/text",
                       "props": {
-                        "content": "<p>Bài viết, trang, CPT và trường dữ liệu dùng chung một hệ thống.</p>"
+                        "content": "<p>Posts, pages, custom post types, and unified field schemas work together seamlessly.</p>"
                       }
                     }
                   ]
@@ -83,7 +83,7 @@
                       "id": "reference-16",
                       "block_id": "core/heading",
                       "props": {
-                        "text": "Bố cục trực quan",
+                        "text": "Visual layout control",
                         "level": "h2"
                       }
                     },
@@ -91,7 +91,7 @@
                       "id": "reference-17",
                       "block_id": "core/text",
                       "props": {
-                        "content": "<p>Sắp xếp Section, Row, Column và Element trong Studio.</p>"
+                        "content": "<p>Arrange sections, rows, columns, and native core blocks directly inside Studio.</p>"
                       }
                     }
                   ]
@@ -110,7 +110,7 @@
                       "id": "reference-19",
                       "block_id": "core/heading",
                       "props": {
-                        "text": "Giao diện độc lập",
+                        "text": "Portable themes",
                         "level": "h2"
                       }
                     },
@@ -118,7 +118,7 @@
                       "id": "reference-20",
                       "block_id": "core/text",
                       "props": {
-                        "content": "<p>Đổi theme mà vẫn giữ nội dung và dữ liệu của website.</p>"
+                        "content": "<p>Switch or upgrade themes at any time while keeping every entry, term, and media asset intact.</p>"
                       }
                     }
                   ]

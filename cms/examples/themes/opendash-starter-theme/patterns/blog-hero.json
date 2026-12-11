@@ -21,7 +21,7 @@
                   "id": "reference-1",
                   "block_id": "core/heading",
                   "props": {
-                    "text": "Không gian cho những ý tưởng.",
+                    "text": "A space for lasting ideas.",
                     "level": "h2"
                   }
                 },
@@ -29,7 +29,7 @@
                   "id": "reference-2",
                   "block_id": "core/text",
                   "props": {
-                    "content": "<p>Tạo blog và website của riêng bạn với OpenDash Starter Theme. Nội dung thuộc về bạn, giao diện luôn có thể thay đổi.</p>"
+                    "content": "<p>Build your own blog and publication with OpenDash Starter Theme. Your content stays yours while your layout remains completely flexible.</p>"
                   }
                 }
               ]
@@ -42,7 +42,7 @@
                   "id": "reference-3",
                   "block_id": "core/heading",
                   "props": {
-                    "text": "Từ ý tưởng đến trang web",
+                    "text": "From rough notes to published pages",
                     "level": "h2"
                   }
                 },
@@ -50,7 +50,7 @@
                   "id": "reference-4",
                   "block_id": "core/text",
                   "props": {
-                    "content": "<p>Theme Format V1 · Visual Builder · SQLite. Một ví dụ có thể chỉnh sửa, kiểm thử và phát triển tiếp.</p>"
+                    "content": "<p>Theme Format V1 · Visual Studio · SQLite. An open editorial baseline built to customize, test, and grow with your writing.</p>"
                   }
                 }
               ]

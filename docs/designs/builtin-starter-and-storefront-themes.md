@@ -1,6 +1,8 @@
 # Design Spec: Built-in Pre-Installed `opendash-starter` (Default Active) & `opendash-storefront` (`builtin-starter-and-storefront-themes`)
 
-* **Status:** Draft
+* **Status:** Approved
+* **Approved By:** Owner
+* **Approval Evidence:** Owner chat approval ("duyệt") on 2026-12-11 (Option 1: merge PR #751 first, then implement S01–S05)
 * **Date:** 2026-12-11
 * **Author:** Orion / Elephant
 * **Feature Branch:** `feat/builtin-starter-and-storefront-themes`

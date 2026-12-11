@@ -371,8 +371,8 @@ async fn official_storefront_theme_and_demo_blueprint_render_cleanly() {
 
     for (path, marker) in [
         ("/", "Welcome to OpenDash Store"),
-        ("/shop", "Áo Thun OpenDash"),
-        ("/products/ao-thun-opendash", "data-od-review-form"),
+        ("/shop", "OpenDash Heavyweight Tee"),
+        ("/products/opendash-heavyweight-tee", "data-od-review-form"),
         ("/cart", "data-od-cart-page"),
         ("/checkout", "od-commerce-checkout"),
         ("/orders/lookup", "data-od-lookup-form"),

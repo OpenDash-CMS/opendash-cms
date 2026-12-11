@@ -21,9 +21,6 @@ msgstr "Về trang chủ"
 msgid "Breadcrumb"
 msgstr "Đường dẫn"
 
-msgid "Change color mode"
-msgstr "Đổi giao diện"
-
 msgid "Content types"
 msgstr "Loại nội dung"
 
@@ -598,12 +595,6 @@ msgstr "Nguồn văn bản chân trang"
 msgid "Footer text"
 msgstr "Văn bản chân trang"
 
-msgid "Enable Color Mode Source"
-msgstr "Nguồn bật chế độ màu"
-
-msgid "Enable color mode"
-msgstr "Bật chế độ màu"
-
 msgid "Intro Page Source"
 msgstr "Nguồn trang giới thiệu"
 
@@ -762,3 +753,12 @@ msgstr "Ngữ cảnh trang"
 
 msgid "Not Found 4"
 msgstr "Không tìm thấy 4"
+
+msgid "An editorial blog theme built 100% with OpenDash Core blocks."
+msgstr "Giao diện blog biên tập được xây dựng 100% bằng các block lõi OpenDash."
+
+msgid "Contact CTA"
+msgstr "Nút liên hệ"
+
+msgid "Article TOC"
+msgstr "Mục lục bài viết"

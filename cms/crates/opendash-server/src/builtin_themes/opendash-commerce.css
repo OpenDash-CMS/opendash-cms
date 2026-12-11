@@ -303,7 +303,7 @@ dialog.od-cart-drawer[open] {
   z-index: 45;
 }
 
-.od-search-results {
+.od-product-search .od-search-results {
   position: absolute;
   left: 0;
   right: 0;

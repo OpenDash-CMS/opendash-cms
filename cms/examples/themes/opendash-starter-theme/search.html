@@ -7,6 +7,7 @@
 <style>:root{--ods-primary:{{ options.color_primary }};--ods-base-surface:{{ options.color_surface }};--ods-accent:{{ options.color_accent }}}</style>
 </head>
 <body>
+<a class="ods-skip" href="#main-content">{{ __("Skip to content", "opendash-starter-theme") }}</a>
 {{ od_part("header") }}
 <main id="main-content" class="ods-main ods-container ods-search-page" data-ods-root>
 <!-- od:layout {"key":"main"} -->
@@ -20,14 +21,14 @@
 <!-- od:core/section {"id":"section-search-form","props":{"tag":"section","content_width":"full"},"meta":{"class_name":"od-route-section","name":"Search Form"}} -->
 <!-- od:core/row {"id":"row-search-form-row","props":{"columns":1,"gap":0},"meta":{"class_name":"od-template-row"}} -->
 <!-- od:core/column {"id":"column-search-form-column","props":{"span":12}} -->
-<!-- od:core/search-form {"id":"element-search-form","props":{"preserve_type_filter":true,"label":"Search published content","label_source":"theme"}} /-->
+<!-- od:core/search-form {"id":"element-search-form","props":{"placeholder":"Search stories and topics...","submit_label":"Search","preserve_type_filter":true,"label":"Search published content","label_source":"theme"}} /-->
 <!-- /od:core/column -->
 <!-- /od:core/row -->
 <!-- /od:core/section -->
 <!-- od:core/section {"id":"section-search-results","props":{"tag":"section","content_width":"full"},"meta":{"class_name":"od-route-section","name":"Search Results"}} -->
 <!-- od:core/row {"id":"row-search-results-row","props":{"columns":1,"gap":0},"meta":{"class_name":"od-template-row"}} -->
 <!-- od:core/column {"id":"column-search-results-column","props":{"span":12}} -->
-<!-- od:core/search-results {"id":"element-search-results","props":{"pagination_style":"numbers","empty_message_source":"theme","empty_message":"No matching results."}} /-->
+<!-- od:core/search-results {"id":"element-search-results","props":{"show_facets":true,"show_excerpt":true,"pagination_style":"numbers","empty_message_source":"theme","empty_message":"No matching results."}} /-->
 <!-- /od:core/column -->
 <!-- /od:core/row -->
 <!-- /od:core/section -->
