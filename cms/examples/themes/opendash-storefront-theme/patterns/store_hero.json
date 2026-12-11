@@ -6,7 +6,17 @@
       "block_id": "core/section",
       "props": {
         "tag": "section",
-        "content_width": "boxed"
+        "content_width": "boxed",
+        "surface": "alt",
+        "padding": {
+          "top": 40,
+          "right": 28,
+          "bottom": 40,
+          "left": 28
+        }
+      },
+      "meta": {
+        "class_name": "od-sf-hero"
       },
       "children": [
         {
@@ -14,7 +24,8 @@
           "block_id": "core/row",
           "props": {
             "columns": 1,
-            "layout_mode": "equal"
+            "layout_mode": "equal",
+            "gap": 16
           },
           "children": [
             {
@@ -26,14 +37,16 @@
                   "block_id": "core/heading",
                   "props": {
                     "level": "h1",
-                    "text": "Everyday Essentials, Built to Last"
+                    "text": "Everyday Essentials, Built to Last",
+                    "size": "4xl"
                   }
                 },
                 {
                   "id": "sf-pat-hero-t",
                   "block_id": "core/text",
                   "props": {
-                    "content": "<p>Explore thoughtfully engineered physical apparel and instant digital kits.</p>"
+                    "content": "<p>Explore thoughtfully engineered physical apparel, workspace gear, and instant digital kits.</p>",
+                    "font_size": "lg"
                   }
                 },
                 {
@@ -41,6 +54,8 @@
                   "block_id": "core/button",
                   "props": {
                     "link_source": "custom",
+                    "variant": "primary",
+                    "size": "md",
                     "cta": {
                       "url": "/shop",
                       "label": "Shop Collection",
