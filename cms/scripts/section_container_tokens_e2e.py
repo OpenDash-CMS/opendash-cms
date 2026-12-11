@@ -220,20 +220,41 @@ def verify_storefront_and_override(binary: pathlib.Path, pw, browser) -> dict[st
             pub_ctx = browser.new_context(viewport={"width": 1440, "height": 900})
             pub_page = pub_ctx.new_page()
             errs: list[str] = []
+            bad_http: list[tuple[int, str]] = []
+            expect_doc_404 = {"active": False}
+
+            def on_console(m) -> None:
+                if m.type != "error":
+                    return
+                if expect_doc_404["active"] and "status of 404" in m.text:
+                    return
+                errs.append(f"console.{m.type}: {m.text}")
+
             for p in (admin_page, pub_page):
                 p.on("pageerror", lambda e: errs.append(str(e)))
-                p.on("console", lambda m: errs.append(f"console.{m.type}: {m.text}") if m.type == "error" else None)
+                p.on("console", on_console)
+                p.on(
+                    "response",
+                    lambda r: bad_http.append((r.status, r.url))
+                    if r.status >= 400 and not (r.status == 404 and r.url.rstrip("/") == f"{base}/nonexistent-404")
+                    else None,
+                )
 
             api_json(admin_ctx, "POST", base, "/auth/setup", {"username": "admin", "password": "Tokens-Pass-123!"}, expected=201)
             csrf = admin_login(admin_ctx, base, "admin", "Tokens-Pass-123!", cms_locale="en")
-            api_json(admin_ctx, "POST", base, "/api/admin/commerce/toggle", {}, csrf)
+            api_json(admin_ctx, "POST", base, "/api/admin/commerce/toggle", {"enabled": True}, csrf)
             bp = json.loads(BLUEPRINT_FILE.read_text(encoding="utf-8"))
             api_json(admin_ctx, "POST", base, "/api/admin/blueprint/apply?mode=upsert", bp, csrf)
 
             for vw, vh in VIEWPORTS:
                 pub_page.set_viewport_size({"width": vw, "height": vh})
                 for route in ("/", "/shop", "/product-category/apparel", "/nonexistent-404"):
-                    pub_page.goto(f"{base}{route}", wait_until="networkidle")
+                    expect_doc_404["active"] = route == "/nonexistent-404"
+                    resp = pub_page.goto(f"{base}{route}", wait_until="networkidle")
+                    assert resp is not None
+                    expected_status = 404 if route == "/nonexistent-404" else 200
+                    assert resp.status == expected_status, (route, resp.status)
+                    expect_doc_404["active"] = False
                     m = measure_surface(pub_page)
                     assert m["overflow"] <= 1, (route, vw, m["overflow"])
                     hi, fi = m["headerInner"], m["footerInner"]
@@ -290,7 +311,7 @@ def verify_storefront_and_override(binary: pathlib.Path, pw, browser) -> dict[st
                 assert_close(item["width"], 1000.0, f"studio preview #{item['id']} width")
                 assert_close(item["left"], ms["headerInner"]["left"], f"studio preview #{item['id']} aligned")
 
-            assert not errs, errs
+            assert not errs and not bad_http, (errs, bad_http)
             return {"storefront_public_commerce_and_studio_override": "PASS"}
         finally:
             stop_server(proc)
