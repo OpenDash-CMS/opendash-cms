@@ -100,6 +100,7 @@ def seed(api):
 
 def check(api):
     report = {}
+    marker = lambda name: f"Tag [{'ext' if name == THEME_A else 'core'}]"
     for theme in [THEME_A, THEME_B]:
         activate(api, theme)
         targets = api.json('GET', '/api/admin/studio/targets')['items']
@@ -120,22 +121,22 @@ def check(api):
             if node['block_id'].endswith('/header-brand') or node['block_id'] == 'core/site-brand'
         )
         if brand['block_id'] == 'core/site-brand':
-            brand.setdefault('props', {}).update(badge_text='Theme marker [' + theme + ']')
+            brand.setdefault('props', {}).update(badge_text=marker(theme))
         else:
-            brand.setdefault('props', {}).update(title_source='custom', title='Theme marker [' + theme + ']')
+            brand.setdefault('props', {}).update(title_source='custom', title=marker(theme))
         saved = save(api, header, changed)
-        assert 'Theme marker [' + theme + ']' in api.json('GET', '/').decode()
+        assert marker(theme) in api.json('GET', '/').decode()
         report[theme]['saved_header'] = {'id': saved['id'], 'version': saved['version']}
     activate(api, THEME_A)
     header = read(api, 'part:header')
     assert any(
-        'Theme marker [' + THEME_A + ']' in (
+        marker(THEME_A) in (
             node.get('props', {}).get('title', ''),
             node.get('props', {}).get('badge_text', ''),
         )
         for node in nodes(header['document'])
     )
-    assert 'Theme marker [' + THEME_B + ']' not in api.json('GET', '/').decode()
+    assert marker(THEME_B) not in api.json('GET', '/').decode()
     report['theme_A_B_A'] = 'PASS'
     # An invalid raw PUT must never create a record and must return node-addressable issues.
     snapshot = read(api, 'single')
