@@ -573,8 +573,22 @@ async fn studio_unified_ast_http_e2e_containers_accordion_card_and_pre_v1_reject
     ] {
         assert!(html.contains(req), "public missing {req}: {html}");
     }
-    for ban in ["data-od-editable", "data-od-kind", "<script"] {
+    for ban in [
+        "data-od-editable",
+        "data-od-kind",
+        "/assets/opendash-blocks.js",
+    ] {
         assert!(!html.contains(ban), "public leaked {ban}");
+    }
+    for (idx, _) in html.match_indices("<script") {
+        let tag_end = html[idx..]
+            .find('>')
+            .map_or(html.len() - 1, |off| idx + off);
+        let tag = &html[idx..=tag_end];
+        assert!(
+            tag.contains("/themes/opendash-starter/assets/starter.mjs"),
+            "public leaked unexpected <script: {tag}"
+        );
     }
     assert_eq!(
         app.pub_status(&format!("/media/{banner_bg}/file")).await,
