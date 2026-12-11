@@ -1,5 +1,4 @@
 export const BOOKMARK_KEY = 'opendash-starter-theme:bookmarks:v1';
-export const COLOR_KEY = 'opendash-starter-theme:color:v1';
 export function bookmarkTarget(button) {
   return button.dataset.odsBookmark || button.closest('article')?.querySelector('h2 a[href]')?.href || (typeof document !== 'undefined' ? document.querySelector('[data-ods-permalink]')?.href || document.querySelector('link[rel=canonical]')?.href : '') || '';
 }
@@ -27,26 +26,9 @@ export function toggleBookmark(storage, value, origin) {
   storage.setItem(BOOKMARK_KEY, JSON.stringify(next));
   return { saved, items: next };
 }
-export function colorPreference(storage) {
-  try { const value = storage.getItem(COLOR_KEY); return ['light','dark','system'].includes(value) ? value : 'system'; }
-  catch { return 'system'; }
-}
 export function initPreferences(root, signal, announce) {
   let storage;
   try { storage = window.localStorage; } catch { storage = {getItem(){return null;},setItem(){throw Error('Storage unavailable');}}; }
-  let mode = colorPreference(storage);
-  const apply = () => { if (mode === 'system') delete document.documentElement.dataset.odsMode; else document.documentElement.dataset.odsMode = mode; };
-  apply();
-  root.querySelectorAll('[data-ods-color]').forEach(button => {
-    button.hidden = false;
-    button.removeAttribute('aria-disabled');
-    button.addEventListener('click', () => {
-      const dark = mode === 'dark' || (mode === 'system' && matchMedia('(prefers-color-scheme: dark)').matches);
-      mode = dark ? 'light' : 'dark'; apply();
-      try { storage.setItem(COLOR_KEY, mode); } catch { announce('Could not save preference in this browser.'); }
-      button.setAttribute('aria-label', mode === 'dark' ? 'Switch to light mode' : 'Switch to dark mode');
-    }, {signal});
-  });
   const sync = () => {
     const saved = readBookmarks(storage, location.origin);
     root.querySelectorAll('[data-ods-bookmark]').forEach(button => button.setAttribute('aria-pressed', String(saved.includes(bookmarkPath(bookmarkTarget(button), location.origin)))));

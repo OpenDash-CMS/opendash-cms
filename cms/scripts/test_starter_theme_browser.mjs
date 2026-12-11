@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { buildHeadingIds, codeText } from '../examples/themes/opendash-starter-theme/assets/reader-tools.mjs';
-import { bookmarkTarget, bookmarkPath, readBookmarks, toggleBookmark, colorPreference } from '../examples/themes/opendash-starter-theme/assets/preferences.mjs';
+import { bookmarkTarget, bookmarkPath, readBookmarks, toggleBookmark } from '../examples/themes/opendash-starter-theme/assets/preferences.mjs';
 
 const memory = (initial = null) => ({value:initial,getItem(){return this.value;},setItem(_key,value){this.value=value;}});
 test('TOC anchors avoid existing IDs and duplicate Vietnamese headings',()=>{
@@ -17,7 +17,6 @@ test('bookmark paths reject external, credentials, preview and administrative UR
 test('corrupt browser state and blocked storage never break reading',()=>{
  assert.deepEqual(readBookmarks(memory('{bad'),'https://site.test'),[]);
  assert.deepEqual(readBookmarks({getItem(){throw Error('denied');}},'https://site.test'),[]);
- assert.equal(colorPreference(memory('invalid')),'system');
  assert.throws(()=>toggleBookmark({getItem(){return null;},setItem(){throw Error('quota');}},'/post','https://site.test'),/quota/);
 });
 test('bookmarks persist, toggle off, deduplicate and remain bounded',()=>{

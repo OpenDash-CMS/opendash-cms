@@ -20,9 +20,6 @@ msgstr ""
 msgid "Breadcrumb"
 msgstr ""
 
-msgid "Change color mode"
-msgstr ""
-
 msgid "Content types"
 msgstr ""
 
@@ -595,12 +592,6 @@ msgid "Footer Text Source"
 msgstr ""
 
 msgid "Footer text"
-msgstr ""
-
-msgid "Enable Color Mode Source"
-msgstr ""
-
-msgid "Enable color mode"
 msgstr ""
 
 msgid "Intro Page Source"

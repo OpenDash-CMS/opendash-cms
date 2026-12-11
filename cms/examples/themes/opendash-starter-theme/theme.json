@@ -189,13 +189,6 @@
       "type": "color",
       "public": true,
       "default": "#d5e3fc"
-    },
-    {
-      "key": "enable_color_mode",
-      "label": "Enable color mode",
-      "type": "boolean",
-      "public": true,
-      "default": true
     }
   ],
   "design_tokens": {
