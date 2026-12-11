@@ -307,11 +307,15 @@ pub(super) async fn render_extension_html_document(
         embedded(body_fragment)?
     };
 
-    let enqueued = active
-        .as_ref()
-        .map_or_else(ResolvedEnqueuedAssets::default, |a| {
-            a.enqueued_assets(EnqueueCondition::All)
-        });
+    let mut enqueued = crate::routes::public_content::enqueued_for_route(
+        active.as_ref(),
+        EnqueueCondition::All,
+    );
+    crate::routes::public_content::apply_design_tokens_override(
+        &mut enqueued,
+        active.as_ref(),
+        &site_opts,
+    );
     let doc = content_render::compose_document_with_seo_with_assets(
         None,
         &wrapped_body,

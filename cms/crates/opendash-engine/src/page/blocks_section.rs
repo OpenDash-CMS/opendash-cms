@@ -136,20 +136,18 @@ pub(super) fn render_section(
         _ => "section",
     };
     let bleed = bool_prop(&node.props, "bleed", false);
-    let auto_px = !has_spacing_axis(&node.props, "padding", &["left", "right"]);
+    let content_width = str_prop(&node.props, "content_width", "boxed");
     let width_cls = if bleed {
-        "max-w-none"
+        "od-section-bleed"
     } else {
-        match str_prop(&node.props, "content_width", "boxed") {
-            "narrow" if auto_px => "max-w-3xl mx-auto px-4 sm:px-6",
-            "narrow" => "max-w-3xl mx-auto",
-            "full" => "max-w-none",
-            "wide" if auto_px => "max-w-screen-2xl mx-auto px-4 sm:px-6 lg:px-8",
-            "wide" => "max-w-screen-2xl mx-auto",
-            _ if auto_px => "max-w-7xl mx-auto px-4 sm:px-6 lg:px-8",
-            _ => "max-w-7xl mx-auto",
+        match content_width {
+            "narrow" => "od-section-narrow",
+            "wide" => "od-section-wide",
+            "full" => "od-section-full",
+            _ => "od-section-boxed",
         }
     };
+    let is_unbounded = bleed || content_width == "full";
     let surface = str_prop(&node.props, "surface", "default");
     let sticky_hdr = tag == "header" && bool_prop(&node.props, "sticky", false);
     let full_screen = bool_prop(&node.props, "full_screen", false);
@@ -167,13 +165,14 @@ pub(super) fn render_section(
     let (pad_tw, pad_fb) = spacing_classes_or_attr(fields, &node.props, "padding");
     let (mar_tw, mar_fb) = spacing_classes_or_attr(fields, &node.props, "margin");
 
+    let has_h_margin = has_spacing_axis(&node.props, "margin", &["left", "right"]);
     let mut outer_cls = vec![
         "od-section".to_owned(),
+        width_cls.to_owned(),
         "relative".to_owned(),
-        "w-full".to_owned(),
     ];
-    if bleed {
-        outer_cls.push("od-section-bleed".to_owned());
+    if !has_h_margin {
+        outer_cls.push("w-full".to_owned());
     }
     if full_screen {
         outer_cls.extend(["min-h-svh", "flex", "flex-col", "justify-center"].map(str::to_owned));
@@ -206,8 +205,10 @@ pub(super) fn render_section(
         "relative".to_owned(),
         "z-10".to_owned(),
         "w-full".to_owned(),
-        width_cls.to_owned(),
     ];
+    if is_unbounded {
+        inner_cls.push("max-w-none".to_owned());
+    }
     if !has_spacing_axis(&node.props, "padding", &["top", "bottom"]) {
         for sy in section_spacing_y_classes(str_prop(&node.props, "spacing_y", "none")) {
             inner_cls.push((*sy).to_owned());

@@ -333,11 +333,15 @@ pub async fn try_render_commerce_fallback(
     if matches!(route, StorefrontRoute::Shop) {
         seo_view.robots = "index,follow".to_owned();
     }
-    let enqueued = active
-        .as_ref()
-        .map_or_else(opendash_core::theme::ResolvedEnqueuedAssets::default, |a| {
-            a.enqueued_assets(opendash_core::theme::EnqueueCondition::All)
-        });
+    let mut enqueued = crate::routes::public_content::enqueued_for_route(
+        active.as_ref(),
+        opendash_core::theme::EnqueueCondition::All,
+    );
+    crate::routes::public_content::apply_design_tokens_override(
+        &mut enqueued,
+        active.as_ref(),
+        &site_opts,
+    );
     let doc = content_render::compose_document_with_seo_with_assets(
         None,
         &wrapped,
@@ -508,9 +512,11 @@ pub(crate) async fn wrap_commerce_fragment_to_response(
     } else {
         content_render::fallback_document("commerce", fragment, None)?
     };
-    let enqueued = active.map_or_else(opendash_core::theme::ResolvedEnqueuedAssets::default, |a| {
-        a.enqueued_assets(opendash_core::theme::EnqueueCondition::Taxonomy)
-    });
+    let mut enqueued = crate::routes::public_content::enqueued_for_route(
+        active,
+        opendash_core::theme::EnqueueCondition::Taxonomy,
+    );
+    crate::routes::public_content::apply_design_tokens_override(&mut enqueued, active, site_opts);
     let doc = content_render::compose_document_with_seo_with_assets(
         None,
         &wrapped,
