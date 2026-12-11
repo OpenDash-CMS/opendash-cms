@@ -1,13 +1,15 @@
 # Design Spec: English Core-Block Demo Sites & Theme Modernization (`english-core-block-demos`)
 
-* **Status:** Draft
+* **Status:** Approved
+* **Approved By:** Owner
+* **Approval Evidence:** Owner chat approval ("duyệt. mình k cần sao lưu backup gì đâu nhé, bỏ bản cũ đi thôi") on 2026-12-11
 * **Date:** 2026-12-11
 * **Author:** Orion / Elephant
 * **Feature Branch:** `feat/english-core-block-demos`
 * **Reserved Migrations:** None (`0` SQL migrations; schema remains at `0084`, `468/1,024` `sqlite_schema` objects = `45.7%`)
 * **New Dependencies:** None (`0` new Cargo crates or npm packages)
 * **Related Contracts:** [PRODUCT_REQUIREMENTS.md](../product/PRODUCT_REQUIREMENTS.md), [CORE_FOUNDATION.md](../contracts/CORE_FOUNDATION.md), [UNIFIED_FIELD_SCHEMA.md](../contracts/UNIFIED_FIELD_SCHEMA.md)
-* **Goldfish Review:** [Goldfish Round 1](reviews/english-core-block-demos/goldfish_review_report.md) (`egm-codebase-details` + `egm-implementation-readiness`; all Blocker/Major findings resolved)
+* **Goldfish Review:** [Goldfish Round 1](reviews/english-core-block-demos/goldfish_review_report.md) (`egm-codebase-details` + `egm-implementation-readiness`; 2026-12-11; baseline `5f08711d`; all Blocker/Major findings resolved)
 
 ---
 
@@ -144,9 +146,9 @@ Replace the 19 custom theme blocks in `cms/examples/themes/opendash-starter-them
 
 ### Part C — Safe Local Demo Site Migration (Outer-Workspace `sites/*`)
 
-Migrate outer-workspace `<workspace>/sites/opendash-starter` (`18767`) and `<workspace>/sites/opendash-storefront` (`18768`) cleanly using backup + engine-native locale switching + Admin APIs:
+Migrate outer-workspace `<workspace>/sites/opendash-starter` (`18767`) and `<workspace>/sites/opendash-storefront` (`18768`) cleanly using engine-native locale switching + Admin APIs (skipping disk backups per Owner directive `"bỏ bản cũ đi thôi"`):
 
-1. **Backup & Clean Shutdown:** Stop running demo servers on `18767` / `18768` so `runtime/site.lock` is released and SQLite WAL checkpoints (`PRAGMA wal_checkpoint(TRUNCATE)`), then back up both folders to `<workspace>/backups/pre-english-demos-20261211/`.
+1. **Clean Shutdown:** Stop running demo servers on `18767` / `18768` so `runtime/site.lock` is released and SQLite WAL checkpoints (`PRAGMA wal_checkpoint(TRUNCATE)`).
 2. **Pre-API SQLite Hygiene & Theme Sync:**
    - Clear un-cascaded sitemap cache tables (`DELETE FROM sitemap_index_dependencies; DELETE FROM sitemap_index_rows; DELETE FROM sitemap_index_parts; DELETE FROM sitemap_dirty; DELETE FROM sitemap_source_versions; UPDATE sitemap_index_state SET phase = 'unbuilt' WHERE id = 1;`) and update any residual `'vi'` rows in `term_field_media_refs` / `commerce_orders` (so `0072` `ON DELETE CASCADE` / `0082` have zero stale `vi` references when switching locale).
    - Sync updated `opendash-starter-theme` (deleting retired `blocks/` and unused parts) into `sites/opendash-starter/themes/opendash-starter-theme/`, and updated `opendash-storefront` into `sites/opendash-storefront/themes/opendash-storefront/`.
@@ -178,7 +180,7 @@ Migrate outer-workspace `<workspace>/sites/opendash-starter` (`18767`) and `<wor
 - **Zero SQL Migrations & Zero New Dependencies:** Schema remains at `0084`; no new Cargo or npm packages.
 - **Zero External Runtime Assets:** All fonts (`.woff2`), CSS, JS, and product WebP images are self-hosted; `opendash check theme` and CSP checks pass with zero external network requests.
 - **Responsive & Accessibility Parity:** Zero horizontal overflow (`scrollWidth <= innerWidth`) on `1440×900`, `768×1024`, `390×844`, and `320×568` across both demo sites, verified in a real browser.
-- **Backup & Reversibility:** Both live local site folders are backed up under `<workspace>/backups/` before modification; repo changes live on an isolated feature branch (`feat/english-core-block-demos`).
+- **Reversibility:** Repository changes live on an isolated feature branch (`feat/english-core-block-demos`); local demo site migration skips disk backups per Owner directive (`"bỏ bản cũ đi thôi"`).
 
 ---
 
@@ -200,7 +202,7 @@ Migrate outer-workspace `<workspace>/sites/opendash-starter` (`18767`) and `<wor
 | `cms/examples/themes/opendash-storefront-theme/{theme.json,*.html,template-part/*.html,patterns/*.json,assets/style.css,languages/*}` | Modify | Remove custom block usage from `product_showcase.json` (`100%` `core/*` across templates/parts/patterns), retain `blocks/featured-drop/` msgids in `languages/*`, polish layout/CSS |
 | `cms/fixtures/storefront-demo/{blueprint.json,README.md}` | Modify | Upgrade to English USD storefront (`$`, US + International shipping, `WELCOME10` = `1000` bps, `FREESHIP75`, 4 categories, 8 products with generated WebP photos, `about` & `contact` pages) |
 | `cms/crates/opendash-server/tests/commerce/phase3_storefront_and_upgrade.rs` | Modify | Update `/shop` & `/products/*` assertions (`OpenDash Heavyweight Tee`, `/products/opendash-heavyweight-tee`) |
-| `<workspace>/sites/opendash-starter/` & `<workspace>/sites/opendash-storefront/` (outside Git) | Migrate (with backup) | Backup, atomic `vi -> en` migration, theme sync, Starter English content + overrides reset, Storefront 8 USD products + reviews, servers restarted on `18767` & `18768` |
+| `<workspace>/sites/opendash-starter/` & `<workspace>/sites/opendash-storefront/` (outside Git) | Migrate (no backup per Owner) | Atomic `vi -> en` migration, theme sync, Starter English content + overrides reset, Storefront 8 USD products + reviews, servers restarted on `18767` & `18768` |
 
 ### Slice S01: Migrate `opendash-starter-theme` to 100% Core Blocks & English Assets
 
@@ -239,12 +241,12 @@ Migrate outer-workspace `<workspace>/sites/opendash-starter` (`18767`) and `<wor
 ### Slice S04: Migrate Live Local Demo Sites (`sites/opendash-starter` & `sites/opendash-storefront`) & Restart Servers
 
 * **Dependencies:** S03.
-* **File Ownership:** Outer-workspace `<workspace>/sites/opendash-starter/` (`18767`), `<workspace>/sites/opendash-storefront/` (`18768`), and `<workspace>/backups/pre-english-demos-20261211/`.
+* **File Ownership:** Outer-workspace `<workspace>/sites/opendash-starter/` (`18767`) and `<workspace>/sites/opendash-storefront/` (`18768`).
 * **Acceptance Criteria:**
-  1. Both site directories are backed up; sitemap cache tables (`sitemap_index_*`, `sitemap_dirty`, `sitemap_source_versions`) and `term_field_media_refs` / `commerce_orders` are pre-cleaned, theme folders synced, and servers restarted on `18767` and `18768`.
+  1. Running servers on `18767`/`18768` stop cleanly (skipping backup per Owner directive); sitemap cache tables (`sitemap_index_*`, `sitemap_dirty`, `sitemap_source_versions`) and `term_field_media_refs` / `commerce_orders` are pre-cleaned, theme folders synced, and servers restarted on `18767` and `18768`.
   2. `opendash-starter` (`18767`): `PUT /api/admin/settings/public` switches `vi -> en`; `mdy_slash` & English title/tagline applied; stale overrides (`part:header`, `page_layout:full_width`) reset & verified empty; all 24 published posts, 2 drafts, 3 pages (`topics`, `about`, `contact`), 6 categories, 10 tags, 12 media records, menus, contact form, and theme options translated to English; stale Vietnamese redirects cleaned; `search/status` `in_sync: true`; `seed-meta.json` login verified.
   3. `opendash-storefront` (`18768`): 3 old Vietnamese products trashed & purged; updated `blueprint.json` applied (`vi -> en`, `USD`, 8 products + WebP images, `about`, `contact`); `mdy_slash` applied; `6–8` approved English reviews inserted cleanly and store replies added via Admin `PATCH`; `search/status` `in_sync: true`.
-* **Rollback:** Stop server and restore `<workspace>/sites/opendash-starter` or `<workspace>/sites/opendash-storefront` from `<workspace>/backups/pre-english-demos-20261211/`.
+* **Rollback:** Reset via `opendash init` / `blueprint apply` or revert site database/theme manually if needed.
 
 ### Slice S05: Browser Visual QA on Both Live Demos & EGM Drift Check
 
