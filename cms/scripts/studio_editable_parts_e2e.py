@@ -26,7 +26,6 @@ from e2e_helpers import create_entry, make_png, published, running_server
 HERE = Path(__file__).resolve().parents[2]
 THEMES = {
     'opendash-starter': 'cms/crates/opendash-server/src/builtin_themes/opendash-starter',
-    'opendash-starter-theme': 'cms/examples/themes/opendash-starter-theme',
 }
 VIEWPORTS = [('desktop', 1440, 1000), ('tablet', 768, 1024), ('mobile', 390, 844)]
 PIXEL_DIFF = '''async ([first,second])=>{
@@ -174,9 +173,8 @@ def seed(api, checkout, theme_id, site=None, post_count=25):
     page_rows = api.json('GET', '/api/admin/content-types/page/entry-table?limit=100')['items']
     route = lambda rows, record: urlsplit(next(row['public_url'] for row in rows if row['id'] == record['id'])).path
     page_url = route(page_rows, page)
-    options = ({'editorial_avatar': media['id'], 'intro_page': page['id'],
-                'featured_post': records[0]['id'], 'contact_cta': {'url': page_url, 'label': 'Get in touch'}}
-               if theme_id.endswith('-theme') else {})
+    options = {'editorial_avatar': media['id'], 'intro_page': page['id'],
+               'featured_post': records[0]['id'], 'contact_cta': {'url': page_url, 'label': 'Get in touch'}}
     if options:
         api.update('/api/themes/' + theme_id + '/options', {'values': options})
     return {'options': options, 'credentials': ('visual_admin', password), 'entry': records[0], 'menus': menus, 'routes': {
@@ -200,8 +198,7 @@ def ready(page):
 
 
 def capture(page, path, theme_id, align_classic_footer=False):
-    selectors = {'header': 'header.ods-header' if theme_id.endswith('-theme') else 'header.border-b',
-                 'footer': 'footer.ods-footer' if theme_id.endswith('-theme') else 'footer.border-t', 'main': 'main'}
+    selectors = {'header': 'header.ods-header', 'footer': 'footer.ods-footer', 'main': 'main'}
     results = {}
     page.evaluate("window.scrollTo(0, 0)")
     full_image = path.with_suffix(".png")
@@ -256,7 +253,7 @@ def classic_invariants(page, key, theme_id):
                 'layout_full_width': ('Editable page layout fixture.', 0),
                 'layout_canvas': ('Editable page layout fixture.', 0)}
     text, title_count = expected[key]
-    if key == 'layout_default' and theme_id == 'opendash-starter-theme':
+    if key == 'layout_default':
         title_count = 0
     main = page.locator('main').first
     counts = {'body': main.get_by_text(text, exact=True).count(), 'title': main.locator('h1').count()}
@@ -391,10 +388,7 @@ def run(args):
                                 if state == 'empty-menus':
                                     api.update('/api/admin/menu-slots/' + theme_id, {'assignments': {'primary': None, 'footer': None}})
                                 elif state == 'tools-off':
-                                    fixture = fixtures[apis.index(api)]
-                                    if theme_id.endswith('-theme') and 'enable_color_mode' in (fixture.get('options') or {}):
-                                        values = {**fixture['options'], 'enable_color_mode': False}
-                                        api.update('/api/themes/' + theme_id + '/options', {'values': values})
+                                    pass
                             variant = []
                             for index, (api, page) in enumerate(zip(apis, pages)):
                                 response = page.goto(api.base + ('/?s=unmatched-fixture-keyword' if state == 'empty-search' else '/'))
@@ -418,9 +412,6 @@ def run(args):
                                 results[key] = compare(pages[1], *variant, key, failures)
                             for api, fixture in zip(apis, fixtures):
                                 api.update('/api/admin/menu-slots/' + theme_id, {'assignments': fixture['menus']})
-                                if theme_id.endswith('-theme') and 'enable_color_mode' in (fixture.get('options') or {}):
-                                    values = {**fixture['options'], 'enable_color_mode': True}
-                                    api.update('/api/themes/' + theme_id + '/options', {'values': values})
                         # Independently verify locale routing and translated form labels.
                         localized = []
                         for index, (api, page) in enumerate(zip(apis, pages)):
@@ -482,7 +473,7 @@ def run(args):
                         preview = capture(preview_page, artifacts / f'{theme_id}-preview-{label}', theme_id)
                         preview_key = f'{theme_id}/public-preview/{label}'
                         results[preview_key] = compare(preview_page, public, preview, preview_key, failures)
-                        if theme_id == 'opendash-starter-theme':
+                        if theme_id == 'opendash-starter':
                             expected_related = min(6, max(0, args.post_count - 1))
                             related_counts = {
                                 'expected': expected_related,

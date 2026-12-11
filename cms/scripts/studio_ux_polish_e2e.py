@@ -79,7 +79,7 @@ def run(binary, artifacts):
                 page.goto(base + "/admin/#/appearance/themes")
                 expect(page.get_by_test_id("themes-panel")).to_be_visible()
                 expect(page.get_by_alt_text("Preview of OpenDash Starter").first).to_be_visible()
-                expect(page.get_by_text("A clean, flexible starting point for stories, pages and visual layouts.")).to_be_visible()
+                expect(page.get_by_text("An editorial blog theme built 100% with OpenDash Core blocks.")).to_be_visible()
                 assert page.get_by_test_id("themes-panel").get_by_text("SHA", exact=False).count() == 0
                 page.screenshot(path=str(artifacts / "theme-cards.png"))
                 checks["theme_cards_metadata"] = "PASS"

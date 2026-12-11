@@ -7,7 +7,7 @@ Deterministic, synthetic, and baseline fixtures supporting SQLite migration upgr
 Directory index:
 - `baseline_0001.sqlite` (`24576` bytes): Pre-M1.1 baseline SQLite database (`git` origin `1fba9ac`) containing legacy `theme_blocks` and `home_page` tables; managed by [make_baseline_fixture.py](../scripts/make_baseline_fixture.py) and consumed by Rust upgrade integration tests ([field_groups.rs](../crates/opendash-server/tests/content/field_groups.rs) and [unified_field_content_cutover.rs](../crates/opendash-server/tests/content/unified_field_content_cutover.rs)).
 - [m7](./m7/README.md): Synthetic MP4 (`video-avc-aac.mp4`) for M7 media upload and `Range 206` delivery tests.
-- `opendashcms-site` *(moved to `OpenDash-CMS/opendashcms-website` `site-content/`)* and `starter-blog` *(retired to Git history in `v0.3.0`; built-in `opendash-starter` `v2.0.0` provides native sample seeding)*.
+- `opendashcms-site` *(moved to `OpenDash-CMS/opendashcms-website` `site-content/`)* and `starter-blog` *(retired to Git history in `v0.3.0`; built-in `opendash-starter` (`v3.0.0`) is pre-installed and active on cold boot without demo content seeding)*.
 
 ## Invariants
 

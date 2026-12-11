@@ -120,9 +120,7 @@ def run_phase3_checks(
     expect(guest.locator("[data-od-download-grant]").first).to_be_enabled()
     checks["phase3_vietqr_webhook_ipn_and_unlock"] = "PASS"
 
-    # C. Activate official opendash-storefront-theme via blueprint.
-    theme_src = REPO_ROOT / "cms" / "examples" / "themes" / "opendash-storefront-theme"
-    shutil.copytree(theme_src, site_root / "themes" / "opendash-storefront", dirs_exist_ok=True)
+    # C. Activate pre-installed built-in opendash-storefront via blueprint.
     _admin_post(admin_ctx, base, csrf, "/api/admin/blueprint/apply", {
         "blueprint_version": 1,
         "theme": {"activate": "folder:opendash-storefront"},

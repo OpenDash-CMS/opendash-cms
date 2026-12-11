@@ -73,7 +73,7 @@ test('refuses expansion beyond remaining depth without changing the original doc
   const deeper = { schema_version: 1, blocks: [wrap('core/stack', doc.blocks[0])] };
   assert.ok(expandCardLayout(deeper, 'old-card', catalog).reason);
 });
-for (const base of ['examples/themes/opendash-starter-theme/', 'crates/opendash-server/src/builtin_themes/opendash-starter/']) {
+for (const base of ['crates/opendash-server/src/builtin_themes/opendash-starter/']) {
   test(base + 'declares a zero-write editable tree and role for every part', async () => {
     const manifest = JSON.parse(await readFile(new URL(base + 'theme.json', root), 'utf8'));
     for (const [key, file] of Object.entries(manifest.parts)) {

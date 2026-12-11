@@ -279,12 +279,6 @@ def classify_changed_file(rel: str) -> tuple[set[str], set[str], bool, bool]:
     if not path.startswith("cms/"):
         return set(), set(), False, False
 
-    if path.startswith("cms/examples/themes/opendash-starter-theme/"):
-        return {"theme", "ops"}, set(), False, False
-
-    if path.startswith("cms/examples/themes/opendash-storefront-theme/"):
-        return {"commerce", "theme", "ops"}, set(), False, False
-
     if path.startswith("cms/examples/plugins/vietqr-webhook-plugin/"):
         return {"commerce", "plugin"}, set(), False, False
 
@@ -465,6 +459,10 @@ def classify_changed_file(rel: str) -> tuple[set[str], set[str], bool, bool]:
         sub = path[len(crate_src_prefix) :]
         if sub.startswith("builtin_themes/commerce/") or sub == "builtin_themes/opendash-commerce.js":
             return {"commerce", "theme"}, set(), False, False
+        if sub.startswith("builtin_themes/opendash-storefront/"):
+            return {"commerce", "theme", "ops"}, set(), False, False
+        if sub.startswith("builtin_themes/opendash-starter/"):
+            return {"theme", "ops"}, set(), False, False
         if sub.startswith("builtin_themes/"):
             return {"theme"}, set(), False, False
         if sub.startswith("builtin_blocks/"):
@@ -1377,8 +1375,8 @@ class RunTestsSelfTest(unittest.TestCase):
     def test_standalone_starter_theme_is_mapped(self) -> None:
         all_tests = discover_integration_tests()
         for path, expected in [
-            ("cms/examples/themes/opendash-starter-theme/index.html", ("theme", "ops")),
-            ("cms/examples/themes/opendash-storefront-theme/index.html", ("theme", "ops", "commerce")),
+            ("cms/crates/opendash-server/src/builtin_themes/opendash-starter/index.html", ("theme", "ops")),
+            ("cms/crates/opendash-server/src/builtin_themes/opendash-storefront/index.html", ("theme", "ops", "commerce")),
             ("cms/fixtures/storefront-demo/blueprint.json", ("theme", "ops", "commerce")),
         ]:
             with self.subTest(path=path):

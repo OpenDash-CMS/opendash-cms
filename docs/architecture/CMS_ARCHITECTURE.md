@@ -59,7 +59,7 @@ flowchart LR
    - Chỉ phụ thuộc `serde`, `serde_json`, `url`. Tuyệt đối không dùng `axum`, `sqlx`, `wasmi`, `tokio`, `reqwest` hoặc `std::{fs, io, net, process, thread}`.
    - Chứa domain models & validators ([`src/lib.rs`](../../cms/crates/opendash-core/src/lib.rs)): `admin_extensions`, `backup`, `block_schema`, `builder`, `builder_blocks`, `contact`, `content`, `field_schema`, `hooks`, `i18n`, `icons`, `id`, `l10n`, `media`, `package_storage`, `plugin`, `redirects`, `registry`, `revisions`, `richtext`, `search`, `theme`, `totp`, `totp_qr`...
 2. **`cms/crates/opendash-embedded-assets` (Leaf crate tài nguyên nhúng):**
-   - Tách riêng `rust-embed` cho `cms/admin/dist/` (`debug-embed`), `build.rs` biên dịch `cms/l10n/vi.po` → `vi.mo` và `opendash-starter-vi.mo`, `builtin_blocks/`, Starter theme + CSS/JS, `error_codes.json` và `opendash.pot`.
+   - Tách riêng `rust-embed` cho `cms/admin/dist/` (`debug-embed`), `build.rs` biên dịch `cms/l10n/vi.po` → `vi.mo`, `opendash-starter-vi.mo` và `opendash-storefront-{vi,en}.mo`, `builtin_blocks/`, pre-installed `opendash-starter` + `opendash-storefront` theme + CSS/JS, `error_codes.json` và `opendash.pot`.
 3. **`cms/crates/opendash-migrations` (Leaf crate migrations SQLite):**
    - Chỉ phụ thuộc `sqlx`; đóng gói `sqlx::migrate!("../../migrations")` phía sau `pub fn migrator()` để tách khỏi compile graph của HTTP/domain crates.
 4. **`cms/crates/opendash-template-sec` (Crate biên dịch template & chuẩn hóa HTML5):**
@@ -112,7 +112,7 @@ opendash-cms/
 │   ├── fixtures/                           # baseline_0001.sqlite, m7/ (website corpus moved to opendashcms-website)
 │   ├── packages/                           # @opendash/sdk & opendash-theme-kit
 │   ├── sdk/                                # Canonical JS Plugin SDK type contract (sdk/js/opendash.d.ts)
-│   ├── examples/                           # Plugin/Theme mẫu (opendash-starter-theme, plugin-js-example, rust-seo-plugin, ...)
+│   ├── examples/                           # Plugin/Theme mẫu (theme-js-starter, plugin-js-example, rust-seo-plugin, ...)
 │   ├── deploy/                             # Installer (install.sh/install.ps1), systemd, Caddy/Nginx & Docker Distroless
 │   └── scripts/                            # build.ps1, build-release-linux.sh, check-standards.py, check-plans.py, E2E scripts
 ├── docs/                                   # Tài liệu sản phẩm, kiến trúc, contracts, designs (EGM), verification, archive

@@ -21,7 +21,7 @@ See [Core Foundation](../../../../../docs/contracts/CORE_FOUNDATION.md) and [M8 
   - `[page.rs:ensure_embedded_core_blocks]`, `[page.rs:load_unified_block_catalog_in_conn]`, `[page.rs:sync_owner_blocks_in_tx]`, `[page.rs:set_owner_block_status_in_tx]`, `[page.rs:resync_plugin_block_acls_in_tx]`.
   - `[builder.rs:BuilderRenderContext]`, `[builder.rs:read_render_context_tx]`, `[builder.rs:resolve_patterns_in_tx_with_budget]`, `[builder.rs:validate_media_refs_in_tx]` (plus entry-builder storage helpers).
   - `[overrides.rs:resolve_template_2axis]`, `[overrides.rs:save_typed_override]`, `[overrides.rs:reset_typed_override]`, `[overrides.rs:preview_typed_override_with_cache_and_locale]`, `[overrides.rs:render_resolved_public_builder_with_cache_for_locale]`, `[overrides.rs:list_studio_targets]`, `[overrides.rs:preview_studio_with_cache_and_locale]`.
-  - `[theme.rs:stage_and_commit_revision]`, `[theme.rs:ensure_default_starter_theme]`, `[theme.rs:activate_revision]`, `[theme.rs:load_active_theme]`, `[theme.rs:sync_dev_theme_in_db]`, `[theme.rs:list]`, `[theme.rs:verify_revision_durability]`.
+  - `[theme.rs:stage_and_commit_revision]`, `[theme.rs:ensure_builtin_themes]`, `[theme.rs:activate_revision]`, `[theme.rs:load_active_theme]`, `[theme.rs:sync_dev_theme_in_db]`, `[theme.rs:list]`, `[theme.rs:verify_revision_durability]`.
   - `[menu.rs:create_menu_in_tx]`, `[menu.rs:replace_menu_items_in_tx]`, `[menu.rs:get_slot_version_for_locale_in_tx]`, `[menu.rs:MAX_MENU_ITEMS]`, `[menu.rs:MAX_MENU_DEPTH]`.
 - **Plugins, Theme Functions, KV, Projections & Admin Extensions** ([`plugin.rs`](plugin/mod.rs), [`plugin_kv.rs`](plugin_kv.rs), [`plugin_projections.rs`](plugin_projections/mod.rs), [`admin_extensions.rs`](admin_extensions.rs)):
   - `[plugin.rs:install_plugin_revision]`, `[plugin.rs:set_plugin_enabled_cas]`, `[plugin.rs:load_plugin_executable_with_generation]`, `[plugin.rs:is_plugin_generation_active]`, `[plugin.rs:verify_active_theme_fence_in_tx]`, `[plugin.rs:is_actor_role_active]`, `[plugin.rs:delete_entry_with_plugin_fence]`, `[plugin.rs:record_owner_execution_result]`, `[plugin.rs:list_owner_logs]`, `[plugin.rs:sync_dev_plugin_in_db]` (`owner_kind` isolation per `0053`).
@@ -57,7 +57,7 @@ See [Core Foundation](../../../../../docs/contracts/CORE_FOUNDATION.md) and [M8 
 ## Side Effects
 
 - Creates/opens the site SQLite database in WAL mode, executes migrations `0001`–`0075` (skipping `0016`), and reads/writes all CMS tables (`[mod.rs:init_db]`).
-- Manages direct package folders under `themes/<slug>/` and `plugins/<slug>/` (`installed_packages` + `runtime/staging/`) with `[package_installations]`, `[theme.rs:ensure_default_starter_theme]`, and Format-2 guards in `[storage_layout.rs]`.
+- Manages direct package folders under `themes/<slug>/` and `plugins/<slug>/` (`installed_packages` + `runtime/staging/`) with `[package_installations]`, `[builtin_sync.rs:ensure_builtin_themes]`, and Format-2 guards in `[storage_layout.rs]`.
 - Creates consistent SQLite snapshot files via `VACUUM INTO` during backup jobs (`[backup.rs:vacuum_into_snapshot]`).
 
 ## Verification

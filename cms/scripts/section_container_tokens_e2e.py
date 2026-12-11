@@ -22,7 +22,7 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 from e2e_helpers import admin_login, api_json, launch_server, stop_server  # noqa: E402
 
 REPO_ROOT = pathlib.Path(__file__).resolve().parents[2]
-THEME_DIR = REPO_ROOT / "cms" / "examples" / "themes" / "opendash-storefront-theme"
+THEME_DIR = REPO_ROOT / "cms" / "crates" / "opendash-server" / "src" / "builtin_themes" / "opendash-storefront"
 BLUEPRINT_FILE = REPO_ROOT / "cms" / "fixtures" / "storefront-demo" / "blueprint.json"
 EXE_NAME = "opendash.exe" if platform.system() == "Windows" else "opendash"
 VIEWPORTS = [(1440, 900), (768, 1024), (390, 844)]
@@ -212,7 +212,6 @@ def verify_storefront_and_override(binary: pathlib.Path, pw, browser) -> dict[st
     with tempfile.TemporaryDirectory(prefix="od-sec-tok-b-") as tmp:
         site_b = pathlib.Path(tmp).resolve() / "site-b"
         site_b.mkdir(mode=0o700)
-        shutil.copytree(THEME_DIR, site_b / "themes" / "opendash-storefront")
         proc, base = launch_server(binary, site_b)
         try:
             admin_ctx = browser.new_context(viewport={"width": 1440, "height": 900})

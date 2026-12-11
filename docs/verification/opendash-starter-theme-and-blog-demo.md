@@ -7,7 +7,7 @@
 - Execution identity: acceptance JSON records `24f4a999` plus `source_dirty: true` because S05 was tested before its commit. This is feature-worktree evidence, not an exact-main or release certification.
 - Native binary: `opendash 0.1.1`, SHA-256 `54de0f54daa63d23d12f1e99f049001add6887de0c6d0c3a160888a20c3c040f`.
 - Environment: macOS 15.8.2, x86_64, Chrome `158.0.8127.37`; Python 3.13 for repository checks/runner, existing Python 3.9 Playwright environment for native browser acceptance.
-- Scope: [design](../designs/opendash-starter-theme-and-blog-demo.md), coverage/commands *(lịch sử trong Git)*, [theme/package instructions](../../cms/examples/themes/opendash-starter-theme/README.md).
+- Scope: [design](../designs/opendash-starter-theme-and-blog-demo.md), coverage/commands *(lịch sử trong Git)*, `cms/examples/themes/opendash-starter-theme/README.md` *(lịch sử trong Git; đã hợp nhất vào built-in `cms/crates/opendash-server/src/builtin_themes/opendash-starter/`)*.
 
 ## Delivered behavior
 

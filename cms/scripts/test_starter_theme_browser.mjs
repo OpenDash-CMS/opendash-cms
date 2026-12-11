@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { buildHeadingIds, codeText } from '../examples/themes/opendash-starter-theme/assets/reader-tools.mjs';
-import { bookmarkTarget, bookmarkPath, readBookmarks, toggleBookmark } from '../examples/themes/opendash-starter-theme/assets/preferences.mjs';
+import { buildHeadingIds, codeText } from '../crates/opendash-server/src/builtin_themes/opendash-starter/assets/reader-tools.mjs';
+import { bookmarkTarget, bookmarkPath, readBookmarks, toggleBookmark } from '../crates/opendash-server/src/builtin_themes/opendash-starter/assets/preferences.mjs';
 
 const memory = (initial = null) => ({value:initial,getItem(){return this.value;},setItem(_key,value){this.value=value;}});
 test('TOC anchors avoid existing IDs and duplicate Vietnamese headings',()=>{
