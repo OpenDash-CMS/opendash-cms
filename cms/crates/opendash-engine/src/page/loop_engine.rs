@@ -238,20 +238,20 @@ pub(super) fn render_loop_item_iterations(
     let has_explicit_padding = props.contains_key("padding");
     let card_link = bool_prop(&props, "card_link_to_entry", false);
     let (surface_cls, has_bg) = box_surface_classes(&props, "bordered", "lg", true);
-    let (unstyled_pad_tw, unstyled_pad_fb) = if is_unstyled && has_explicit_padding {
+    let (pad_tw, pad_fb) = if is_unstyled && !has_explicit_padding {
+        (Vec::new(), false)
+    } else {
         let fields = state
             .declared_blocks
             .get("core/loop-item")
             .map(|d| d.schema.schema.fields.as_slice())
             .unwrap_or(&[]);
         spacing_classes_or_attr(fields, &props, "padding")
-    } else {
-        (Vec::new(), !is_unstyled)
     };
-    let padding_attr = if is_unstyled && !unstyled_pad_fb {
-        ""
-    } else {
+    let padding_attr = if pad_fb {
         " data-od-spacing=\"padding\""
+    } else {
+        ""
     };
 
     let normalized_children =
@@ -299,11 +299,12 @@ pub(super) fn render_loop_item_iterations(
         let mut cls = if is_unstyled {
             let mut base = vec!["od-loop-item".to_owned(), "builder-loop-item".to_owned()];
             base.extend(surface_cls.iter().cloned());
-            base.extend(unstyled_pad_tw.iter().cloned());
+            base.extend(pad_tw.iter().cloned());
             base
         } else {
             let mut base = vec!["od-loop-item".to_owned()];
             base.extend(surface_cls.iter().cloned());
+            base.extend(pad_tw.iter().cloned());
             base.extend(["flex".to_owned(), "flex-col".to_owned(), "gap-3".to_owned()]);
             base
         };
