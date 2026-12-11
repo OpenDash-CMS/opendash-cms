@@ -8,9 +8,13 @@ export function buildHeadingIds(texts, occupied = []) {
   });
 }
 export function codeText(code) { return code.textContent || ''; }
-function copy(text, fallback, announce) {
-  if (navigator.clipboard?.writeText) navigator.clipboard.writeText(text).then(() => announce('Copied.')).catch(() => fallback());
-  else fallback();
+function copy(text, fallback, announce, onCopied) {
+  if (navigator.clipboard?.writeText) {
+    navigator.clipboard.writeText(text).then(() => {
+      announce('Copied.');
+      if (onCopied) onCopied();
+    }).catch(() => fallback());
+  } else fallback();
 }
 export function initReader(root, signal, announce) {
   const article = root.querySelector('[data-ods-article-content]');
@@ -22,8 +26,17 @@ export function initReader(root, signal, announce) {
       const pre = code.parentElement;
       if (pre.querySelector('[data-ods-copy-code]')) return;
       const button = document.createElement('button'); button.type = 'button'; button.className = 'ods-code-copy'; button.dataset.odsCopyCode = ''; button.textContent = 'Copy code';
-      button.addEventListener('click', () => copy(codeText(code), () => { const range = document.createRange(); range.selectNodeContents(code); const sel = window.getSelection(); sel.removeAllRanges(); sel.addRange(range); announce('Select the code and press copy.'); }, announce), {signal});
-      pre.prepend(button); signal.addEventListener('abort', () => button.remove(), {once:true});
+      let resetTimer = 0;
+      button.addEventListener('click', () => copy(codeText(code), () => { const range = document.createRange(); range.selectNodeContents(code); const sel = window.getSelection(); sel.removeAllRanges(); sel.addRange(range); announce('Select the code and press copy.'); }, announce, () => {
+        window.clearTimeout(resetTimer);
+        button.textContent = 'Copied!';
+        button.dataset.odsCopied = 'true';
+        resetTimer = window.setTimeout(() => {
+          button.textContent = 'Copy code';
+          delete button.dataset.odsCopied;
+        }, 2000);
+      }), {signal});
+      pre.prepend(button); signal.addEventListener('abort', () => { window.clearTimeout(resetTimer); button.remove(); }, {once:true});
     });
   }
 }
