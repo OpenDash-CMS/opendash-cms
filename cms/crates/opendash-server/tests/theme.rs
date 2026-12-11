@@ -1,6 +1,6 @@
 #[path = "theme/api_v1_themes.rs"]
 mod api_v1_themes;
-#[path = "theme/builtin_themes_lifecycle.rs"]
+#[path = "theme/builtin_themes_lifecycle/mod.rs"]
 mod builtin_themes_lifecycle;
 #[path = "theme/chrome_cache_icons.rs"]
 mod chrome_cache_icons;

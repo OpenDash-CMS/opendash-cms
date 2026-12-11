@@ -496,7 +496,17 @@ async fn studio_s04_unified_body_roundtrip_and_cpt_builder() {
         assert!(pub_html.contains(&format!("{title} Body Classic Edited")));
         assert!(!pub_html.contains("data-od-editable"));
         assert!(!pub_html.contains("data-od-kind"));
-        assert!(!pub_html.contains("<script"));
+        assert!(!pub_html.contains("/assets/opendash-blocks.js"));
+        for (idx, _) in pub_html.match_indices("<script") {
+            let tag_end = pub_html[idx..]
+                .find('>')
+                .map_or(pub_html.len() - 1, |off| idx + off);
+            let tag = &pub_html[idx..=tag_end];
+            assert!(
+                tag.contains("/themes/opendash-starter/assets/starter.mjs"),
+                "unexpected script tag in public builder HTML: {tag}"
+            );
+        }
     }
 }
 
