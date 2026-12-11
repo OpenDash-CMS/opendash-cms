@@ -81,4 +81,12 @@ fn main() {
         &manifest_dir.join("../opendash-server/src/builtin_themes/opendash-starter/languages/opendash-starter-vi.po"),
         &out_dir.join("opendash-starter-vi.mo"),
     );
+    compile_po_file(
+        &manifest_dir.join("../opendash-server/src/builtin_themes/opendash-storefront/languages/opendash-storefront-vi.po"),
+        &out_dir.join("opendash-storefront-vi.mo"),
+    );
+    compile_po_file(
+        &manifest_dir.join("../opendash-server/src/builtin_themes/opendash-storefront/languages/opendash-storefront-en.po"),
+        &out_dir.join("opendash-storefront-en.mo"),
+    );
 }

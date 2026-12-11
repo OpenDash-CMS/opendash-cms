@@ -1,0 +1,53 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: opendash-storefront 1.0.0\n"
+"Language: en\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+msgid "Clean multi-category E-Commerce storefront theme built with core Studio blocks for OpenDash CMS."
+msgstr "Clean multi-category E-Commerce storefront theme built with core Studio blocks for OpenDash CMS."
+
+msgid "Primary Navigation"
+msgstr "Primary Navigation"
+
+msgid "Footer Navigation"
+msgstr "Footer Navigation"
+
+msgid "Store Header"
+msgstr "Store Header"
+
+msgid "Store Footer"
+msgstr "Store Footer"
+
+msgid "Standard Storefront"
+msgstr "Standard Storefront"
+
+msgid "Wide Showcase"
+msgstr "Wide Showcase"
+
+msgid "Blank Canvas"
+msgstr "Blank Canvas"
+
+msgid "Storefront Hero"
+msgstr "Storefront Hero"
+
+msgid "Featured Categories"
+msgstr "Featured Categories"
+
+msgid "Featured Products Showcase"
+msgstr "Featured Products Showcase"
+
+msgid "Storefront Catalog"
+msgstr "Storefront Catalog"
+
+msgid "Page Not Found"
+msgstr "Page Not Found"
+
+msgid "The requested page or product could not be found."
+msgstr "The requested page or product could not be found."
+
+msgid "Back to Shop"
+msgstr "Back to Shop"

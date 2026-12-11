@@ -1,0 +1,42 @@
+{
+  "schema_version": 1,
+  "blocks": [
+    {
+      "id": "reference-72",
+      "block_id": "core/section",
+      "children": [
+        {
+          "id": "reference-71",
+          "block_id": "core/row",
+          "props": {
+            "columns": 1,
+            "layout_mode": "equal"
+          },
+          "children": [
+            {
+              "id": "reference-70",
+              "block_id": "core/column",
+              "children": [
+                {
+                  "id": "reference-68",
+                  "block_id": "core/heading",
+                  "props": {
+                    "text": "Have an idea in mind?",
+                    "level": "h2"
+                  }
+                },
+                {
+                  "id": "reference-69",
+                  "block_id": "core/text",
+                  "props": {
+                    "content": "<p>Start from a simple draft, test with real readers, and refine at your own pace.</p>"
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

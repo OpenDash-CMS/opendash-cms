@@ -17,7 +17,6 @@ const scanRoots = [
   'cms/crates/opendash-server/src/builtin_blocks',
   'cms/crates/opendash-server/src/builtin_themes/commerce',
   'cms/crates/opendash-server/src/builtin_themes/opendash-starter',
-  'cms/examples/themes/opendash-starter-theme',
 ];
 const rustDirs = [
   'cms/crates/opendash-engine/src/content_render',

@@ -1,30 +1,551 @@
-# Vietnamese translation for OpenDash Starter Theme.
 msgid ""
 msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Language: vi\n"
-"Plural-Forms: nplurals=1; plural=0;\n"
 
-msgid "Skip to main content"
-msgstr "Chuyển đến nội dung chính"
+msgid "A question, an idea or a useful story — let us know."
+msgstr "Một câu hỏi, ý tưởng hay câu chuyện hữu ích — hãy chia sẻ cùng chúng tôi."
 
-msgid "Search"
-msgstr "Tìm kiếm"
+msgid "A space to think, build and share."
+msgstr "Một không gian để nghĩ, làm và chia sẻ."
 
-msgid "No matching results found."
-msgstr "Không tìm thấy kết quả phù hợp."
+msgid "About this site"
+msgstr "Giới thiệu"
 
-msgid "Page not found"
-msgstr "Không tìm thấy trang"
-
-msgid "This page does not exist or has been moved."
-msgstr "Đường dẫn này chưa tồn tại hoặc đã được chuyển đi."
+msgid "All"
+msgstr "Tất cả"
 
 msgid "Back home"
 msgstr "Về trang chủ"
 
-msgid "A minimalist, neutral canvas built exclusively with OpenDash Core blocks."
-msgstr "Giao diện tối giản, trung tính được xây dựng hoàn toàn bằng các khối OpenDash Core."
+msgid "Breadcrumb"
+msgstr "Đường dẫn"
+
+msgid "Content types"
+msgstr "Loại nội dung"
+
+msgid "Copy link"
+msgstr "Sao chép liên kết"
+
+msgid "Discover"
+msgstr "Khám phá"
+
+msgid "Editorial team"
+msgstr "Nhóm biên tập"
+
+msgid "Enter keywords to search published content."
+msgstr "Nhập từ khóa để tìm nội dung đã xuất bản."
+
+msgid "Explore the collection"
+msgstr "KHÔNG GIAN TRI THỨC"
+
+msgid "Explore topic"
+msgstr "Khám phá chủ đề"
+
+msgid "Featured story"
+msgstr "Bài viết nổi bật"
+
+msgid "Find a topic"
+msgstr "Tìm chủ đề"
+
+msgid "Follow your curiosity, one topic at a time."
+msgstr "Theo đuổi sự tò mò của bạn, bắt đầu từ một chủ đề."
+
+msgid "Footer navigation"
+msgstr "Điều hướng chân trang"
+
+msgid "Have something to share?"
+msgstr "Bạn có điều muốn chia sẻ?"
+
+msgid "Home"
+msgstr "Trang chủ"
+
+msgid "Latest stories"
+msgstr "Bài viết mới nhất"
+
+msgid "Menu"
+msgstr "Menu"
+
+msgid "Mobile navigation"
+msgstr "Điều hướng di động"
+
+msgid "Next"
+msgstr "Tiếp theo"
+
+msgid "No content yet."
+msgstr "Chưa có nội dung."
+
+msgid "No matching results."
+msgstr "Không có kết quả phù hợp."
+
+msgid "No matching topics."
+msgstr "Không có chủ đề phù hợp."
+
+msgid "On this page"
+msgstr "Trong bài viết này"
+
+msgid "Page not found"
+msgstr "Không tìm thấy trang"
+
+msgid "Pagination"
+msgstr "Phân trang"
+
+msgid "Permalink"
+msgstr "Liên kết bài viết"
+
+msgid "Popular tags"
+msgstr "Các thẻ phổ biến"
+
+msgid "Previous"
+msgstr "Trang trước"
+
+msgid "Primary navigation"
+msgstr "Điều hướng chính"
+
+msgid "Read story"
+msgstr "Đọc bài viết"
+
+msgid "Related stories"
+msgstr "Có thể bạn cũng thích"
+
+msgid "Results"
+msgstr "Kết quả"
+
+msgid "Save in this browser"
+msgstr "Lưu trên trình duyệt này"
+
+msgid "Search"
+msgstr "Tìm kiếm"
+
+msgid "Search published content"
+msgstr "Tìm nội dung đã xuất bản"
+
+msgid "Skip to content"
+msgstr "Đến nội dung"
+
+msgid "Stories"
+msgstr "Bài viết"
+
+msgid "This page is unavailable. Try searching or return home."
+msgstr "Trang này không khả dụng. Hãy tìm kiếm hoặc trở về trang chủ."
+
+msgid "Type a topic name"
+msgstr "Nhập tên chủ đề"
+
+msgid "min read"
+msgstr "phút đọc"
+
+
+msgid "Bookmark action"
+msgstr "Thao tác đánh dấu"
+
+msgid "Content source"
+msgstr "Nguồn nội dung"
+
+msgid "Theme default"
+msgstr "Theo theme mặc định"
+
+msgid "Custom"
+msgstr "Tùy chỉnh"
+
+msgid "Label"
+msgstr "Nhãn hiển thị"
+
+msgid "Text color"
+msgstr "Màu văn bản"
+
+msgid "Entry archive navigation"
+msgstr "Điều hướng danh sách bài viết"
+
+msgid "Custom label"
+msgstr "Nhãn tùy chỉnh"
+
+msgid "Entry Tools"
+msgstr "Công cụ bài viết"
+
+msgid "Role"
+msgstr "Vai trò"
+
+msgid "Copy Link"
+msgstr "Sao chép liên kết"
+
+msgid "Source"
+msgstr "Nguồn"
+
+msgid "Theme"
+msgstr "Giao diện"
+
+msgid "Featured Story"
+msgstr "Bài viết nổi bật"
+
+msgid "First page only"
+msgstr "Chỉ trang đầu tiên"
+
+msgid "Footer Brand"
+msgstr "Thương hiệu chân trang"
+
+msgid "Title Source"
+msgstr "Nguồn tiêu đề"
+
+msgid "Title"
+msgstr "Tiêu đề"
+
+msgid "Tagline Source"
+msgstr "Nguồn khẩu hiệu"
+
+msgid "Tagline"
+msgstr "Tagline"
+
+msgid "Footer Navigation"
+msgstr "Điều hướng chân trang"
+
+msgid "Menu Source"
+msgstr "Nguồn menu"
+
+msgid "Menu Slot"
+msgstr "Vị trí menu"
+
+msgid "Links"
+msgstr "Liên kết"
+
+msgid "Link"
+msgstr "Liên kết"
+
+msgid "Icon"
+msgstr "Biểu tượng"
+
+msgid "Header Brand"
+msgstr "Thương hiệu đầu trang"
+
+msgid "Header Cta"
+msgstr "Nút kêu gọi hành động đầu trang"
+
+msgid "Header Language"
+msgstr "Ngôn ngữ đầu trang"
+
+msgid "Summary Source"
+msgstr "Nguồn tóm tắt"
+
+msgid "Custom summary"
+msgstr "Tóm tắt tùy chỉnh"
+
+msgid "Enabled"
+msgstr "Đang bật"
+
+msgid "Language"
+msgstr "Ngôn ngữ"
+
+msgid "Header Navigation"
+msgstr "Điều hướng đầu trang"
+
+msgid "Header Search"
+msgstr "Tìm kiếm đầu trang"
+
+msgid "Hero Layout"
+msgstr "Bố cục phần giới thiệu"
+
+msgid "Visibility"
+msgstr "Điều kiện hiển thị"
+
+msgid "Always"
+msgstr "Luôn hiển thị"
+
+msgid "First Page"
+msgstr "Trang đầu tiên"
+
+msgid "Contact"
+msgstr "Liên hệ"
+
+msgid "Editorial"
+msgstr "Ban biên tập"
+
+msgid "Toc"
+msgstr "Mục lục"
+
+msgid "Page Topics"
+msgstr "Trang chủ đề"
+
+msgid "Page Other"
+msgstr "Trang khác"
+
+msgid "Gap"
+msgstr "Khoảng cách"
+
+msgid "Columns"
+msgstr "Số cột"
+
+msgid "Auto"
+msgstr "Tự động"
+
+msgid "1"
+msgstr "1"
+
+msgid "2"
+msgstr "2"
+
+msgid "Background"
+msgstr "Nền"
+
+msgid "Padding"
+msgstr "Đệm trong (Padding)"
+
+msgid "Option Image"
+msgstr "Ảnh từ tùy chọn"
+
+msgid "Editorial Avatar"
+msgstr "Ảnh đại diện ban biên tập"
+
+msgid "Featured Cover"
+msgstr "Ảnh bìa bài viết nổi bật"
+
+msgid "Custom image"
+msgstr "Ảnh tùy chỉnh"
+
+msgid "Alternative text"
+msgstr "Văn bản thay thế"
+
+msgid "Fit"
+msgstr "Cách khớp ảnh"
+
+msgid "Cover"
+msgstr "Phủ kín"
+
+msgid "Contain"
+msgstr "Hiển thị trọn ảnh"
+
+msgid "Corner radius"
+msgstr "Bán kính bo góc"
+
+msgid "Option Link"
+msgstr "Liên kết từ tùy chọn"
+
+msgid "Hero Primary"
+msgstr "Thao tác chính phần giới thiệu"
+
+msgid "Hero Secondary"
+msgstr "Thao tác phụ phần giới thiệu"
+
+msgid "Contact Action"
+msgstr "Thao tác liên hệ"
+
+msgid "Editorial Action"
+msgstr "Thao tác của ban biên tập"
+
+msgid "Featured Action"
+msgstr "Thao tác bài viết nổi bật"
+
+msgid "Posts Action"
+msgstr "Thao tác bài viết"
+
+msgid "Home Action"
+msgstr "Thao tác về trang chủ"
+
+msgid "Search Action"
+msgstr "Thao tác tìm kiếm"
+
+msgid "Custom link"
+msgstr "Liên kết tùy chỉnh"
+
+msgid "Appearance"
+msgstr "Giao diện"
+
+msgid "Ods-Button"
+msgstr "Ods-Button"
+
+msgid "Ods-Button Ods-Button-Secondary"
+msgstr "Ods-Button Ods-Button-Secondary"
+
+msgid "Ods-Pill"
+msgstr "Ods-Pill"
+
+msgid "Text link"
+msgstr "Liên kết văn bản"
+
+msgid "Option Text"
+msgstr "Văn bản từ tùy chọn"
+
+msgid "Hero Eyebrow"
+msgstr "Nhãn trên tiêu đề phần giới thiệu"
+
+msgid "Hero Title"
+msgstr "Tiêu đề phần giới thiệu"
+
+msgid "Hero Description"
+msgstr "Mô tả phần giới thiệu"
+
+msgid "Hero Callout Title"
+msgstr "Tiêu đề thông điệp phần giới thiệu"
+
+msgid "Site Title"
+msgstr "Tiêu đề trang web"
+
+msgid "Site Tagline"
+msgstr "Khẩu hiệu trang web"
+
+msgid "Contact Title"
+msgstr "Tiêu đề phần liên hệ"
+
+msgid "Contact Description"
+msgstr "Mô tả phần liên hệ"
+
+msgid "Editorial Title"
+msgstr "Tiêu đề ban biên tập"
+
+msgid "Editorial Description"
+msgstr "Mô tả ban biên tập"
+
+msgid "Editorial Eyebrow"
+msgstr "Nhãn trên tiêu đề ban biên tập"
+
+msgid "Featured Badge"
+msgstr "Nhãn bài viết nổi bật"
+
+msgid "Featured Title"
+msgstr "Tiêu đề bài viết nổi bật"
+
+msgid "Featured Excerpt"
+msgstr "Trích đoạn bài viết nổi bật"
+
+msgid "Latest Title"
+msgstr "Tiêu đề bài viết mới nhất"
+
+msgid "Directory Eyebrow"
+msgstr "Nhãn trên tiêu đề phần danh mục"
+
+msgid "Directory Description"
+msgstr "Mô tả phần danh mục"
+
+msgid "Popular Tags"
+msgstr "Thẻ phổ biến"
+
+msgid "Not Found Code"
+msgstr "Mã không tìm thấy"
+
+msgid "Not Found Title"
+msgstr "Tiêu đề không tìm thấy"
+
+msgid "Not Found Description"
+msgstr "Mô tả không tìm thấy"
+
+msgid "Search Title"
+msgstr "Tiêu đề tìm kiếm"
+
+msgid "Search Eyebrow"
+msgstr "Nhãn trên tiêu đề tìm kiếm"
+
+msgid "Taxonomy Eyebrow"
+msgstr "Nhãn trên tiêu đề phân loại"
+
+msgid "Related Title"
+msgstr "Tiêu đề bài viết liên quan"
+
+msgid "Toc Title"
+msgstr "Tiêu đề mục lục"
+
+msgid "Custom text"
+msgstr "Văn bản tùy chỉnh"
+
+msgid "Tag"
+msgstr "Thẻ"
+
+msgid "P"
+msgstr "P"
+
+msgid "H1"
+msgstr "H1"
+
+msgid "H2"
+msgstr "H2"
+
+msgid "H3"
+msgstr "H3"
+
+msgid "Strong"
+msgstr "Strong"
+
+msgid "Span"
+msgstr "Span"
+
+msgid "Align"
+msgstr "Căn chỉnh"
+
+msgid "Start"
+msgstr "Đầu"
+
+msgid "Center"
+msgstr "Giữa"
+
+msgid "End"
+msgstr "Cuối"
+
+msgid "Font size source"
+msgstr "Nguồn cỡ chữ"
+
+msgid "Font size"
+msgstr "Cỡ chữ"
+
+msgid "Topic"
+msgstr "Chủ đề"
+
+msgid "Editable Post Card"
+msgstr "Thẻ bài viết có thể chỉnh sửa"
+
+msgid "Skip featured entry"
+msgstr "Bỏ qua bài viết nổi bật"
+
+msgid "Card appearance"
+msgstr "Kiểu hiển thị thẻ"
+
+msgid "Index"
+msgstr "Trang danh sách"
+
+msgid "Taxonomy"
+msgstr "Phân loại"
+
+msgid "Archive"
+msgstr "Lưu trữ"
+
+msgid "Post"
+msgstr "Bài viết"
+
+msgid "Image position"
+msgstr "Vị trí ảnh"
+
+msgid "Top"
+msgstr "Trên"
+
+msgid "Left"
+msgstr "Trái"
+
+msgid "Right"
+msgstr "Phải"
+
+msgid "Content gap"
+msgstr "Khoảng cách nội dung"
+
+msgid "Post Card"
+msgstr "Thẻ bài viết"
+
+msgid "Toc List"
+msgstr "Danh sách mục lục"
+
+msgid "Sidebar"
+msgstr "Thanh bên"
+
+msgid "Inline"
+msgstr "Cùng dòng"
+
+msgid "Tags"
+msgstr "Thẻ"
+
+msgid "Default"
+msgstr "Mặc định"
+
+msgid "Category"
+msgstr "Danh mục"
+
+msgid "Description"
+msgstr "Mô tả"
 
 msgid "Header"
 msgstr "Đầu trang"
@@ -32,11 +553,212 @@ msgstr "Đầu trang"
 msgid "Footer"
 msgstr "Chân trang"
 
-msgid "Default"
-msgstr "Mặc định"
+msgid "Search Heading"
+msgstr "Tiêu đề phần tìm kiếm"
 
-msgid "Full Width"
+msgid "Not Found 0"
+msgstr "Không tìm thấy 0"
+
+msgid "Not Found 1"
+msgstr "Không tìm thấy 1"
+
+msgid "Not Found 2"
+msgstr "Không tìm thấy 2"
+
+msgid "Not Found 3"
+msgstr "Không tìm thấy 3"
+
+msgid "Contact Cta Source"
+msgstr "Nguồn nút liên hệ"
+
+msgid "Contact link"
+msgstr "Liên kết liên hệ"
+
+msgid "Contact label source"
+msgstr "Nguồn nhãn liên hệ"
+
+msgid "Custom contact label"
+msgstr "Nhãn liên hệ tùy chỉnh"
+
+msgid "Social Links Source"
+msgstr "Nguồn liên kết mạng xã hội"
+
+msgid "Social links"
+msgstr "Liên kết mạng xã hội"
+
+msgid "Destination"
+msgstr "Đích đến"
+
+msgid "Footer Text Source"
+msgstr "Nguồn văn bản chân trang"
+
+msgid "Footer text"
+msgstr "Văn bản chân trang"
+
+msgid "Intro Page Source"
+msgstr "Nguồn trang giới thiệu"
+
+msgid "Introduction page"
+msgstr "Trang giới thiệu"
+
+msgid "Editorial Avatar Source"
+msgstr "Nguồn ảnh đại diện ban biên tập"
+
+msgid "Editorial avatar"
+msgstr "Ảnh đại diện ban biên tập"
+
+msgid "Editorial Name Source"
+msgstr "Nguồn tên ban biên tập"
+
+msgid "Editorial name"
+msgstr "Tên ban biên tập"
+
+msgid "Label Source"
+msgstr "Nguồn nhãn"
+
+msgid "Skip Featured"
+msgstr "Bỏ qua bài viết nổi bật"
+
+msgid "Topic Directory"
+msgstr "Danh mục chủ đề"
+
+msgid "Topics"
+msgstr "Chủ đề"
+
+msgid "Chips"
+msgstr "Nhãn dạng viên"
+
+msgid "An editorial blog theme, editable demo and reference package for OpenDash CMS."
+msgstr "Theme blog biên tập, bản demo có thể chỉnh sửa và gói tham khảo cho OpenDash CMS."
+
+msgid "Full width"
 msgstr "Toàn chiều rộng"
 
-msgid "Canvas (No Header & Footer)"
-msgstr "Khung trống (Không đầu & chân trang)"
+msgid "Canvas"
+msgstr "Khung trống"
+
+msgid "Hero eyebrow"
+msgstr "Nhãn trên tiêu đề phần giới thiệu"
+
+msgid "Hero title"
+msgstr "Tiêu đề phần giới thiệu"
+
+msgid "Hero description"
+msgstr "Mô tả phần giới thiệu"
+
+msgid "Primary hero link"
+msgstr "Liên kết chính phần giới thiệu"
+
+msgid "Secondary hero link"
+msgstr "Liên kết phụ phần giới thiệu"
+
+msgid "All posts link"
+msgstr "Liên kết tất cả bài viết"
+
+msgid "Repository link"
+msgstr "Liên kết kho mã nguồn"
+
+msgid "Featured post"
+msgstr "Bài viết nổi bật"
+
+msgid "Topics page"
+msgstr "Trang chủ đề"
+
+msgid "Curated topics"
+msgstr "Chủ đề tuyển chọn"
+
+msgid "Tag links"
+msgstr "Liên kết thẻ"
+
+msgid "Editorial biography"
+msgstr "Tiểu sử ban biên tập"
+
+msgid "Primary color"
+msgstr "Màu chính"
+
+msgid "Surface color"
+msgstr "Màu bề mặt"
+
+msgid "Accent color"
+msgstr "Màu nhấn"
+
+msgid "Enable local bookmarks"
+msgstr "Bật đánh dấu trong trình duyệt"
+
+msgid "Enable table of contents"
+msgstr "Bật mục lục"
+
+msgid "A space for ideas"
+msgstr "Không gian cho ý tưởng"
+
+msgid "One platform, many ways to create"
+msgstr "Một nền tảng, nhiều cách sáng tạo"
+
+msgid "Perspectives from Starter"
+msgstr "Góc nhìn từ Starter"
+
+msgid "Tools for builders"
+msgstr "Công cụ cho người xây dựng"
+
+msgid "Let us talk"
+msgstr "Cùng trò chuyện"
+
+msgid "Featured Post"
+msgstr "Bài viết nổi bật"
+
+msgid "Article Tools"
+msgstr "Công cụ bài viết"
+
+msgid "Editorial Profile"
+msgstr "Hồ sơ ban biên tập"
+
+msgid "Contact Cta"
+msgstr "Nút liên hệ"
+
+msgid "Home Hero"
+msgstr "Phần giới thiệu trang chủ"
+
+msgid "Home Featured"
+msgstr "Phần nổi bật trang chủ"
+
+msgid "Home Latest Heading"
+msgstr "Tiêu đề bài viết mới nhất trang chủ"
+
+msgid "Archive Heading"
+msgstr "Tiêu đề trang lưu trữ"
+
+msgid "Article Breadcrumb"
+msgstr "Điều hướng phân cấp bài viết"
+
+msgid "Article Meta"
+msgstr "Thông tin bài viết"
+
+msgid "Article Cover"
+msgstr "Ảnh bìa bài viết"
+
+msgid "Article Toc"
+msgstr "Mục lục bài viết"
+
+msgid "Article Tags Profile"
+msgstr "Thẻ và hồ sơ bài viết"
+
+msgid "Article Sidebar"
+msgstr "Thanh bên bài viết"
+
+msgid "Article Related"
+msgstr "Bài viết liên quan"
+
+msgid "Page Context"
+msgstr "Ngữ cảnh trang"
+
+msgid "Not Found 4"
+msgstr "Không tìm thấy 4"
+
+msgid "An editorial blog theme built 100% with OpenDash Core blocks."
+msgstr "Giao diện blog biên tập được xây dựng 100% bằng các block lõi OpenDash."
+
+msgid "Contact CTA"
+msgstr "Nút liên hệ"
+
+msgid "Article TOC"
+msgstr "Mục lục bài viết"

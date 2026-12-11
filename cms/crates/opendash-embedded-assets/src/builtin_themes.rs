@@ -19,10 +19,49 @@ pub const PUBLIC_COMMERCE_CSS: &[u8] =
 const STARTER_THEME_JSON: &str =
     include_str!("../../opendash-server/src/builtin_themes/opendash-starter/theme.json");
 const STARTER_VI_MO: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/opendash-starter-vi.mo"));
+const STOREFRONT_THEME_JSON: &str =
+    include_str!("../../opendash-server/src/builtin_themes/opendash-storefront/theme.json");
+const STOREFRONT_VI_MO: &[u8] =
+    include_bytes!(concat!(env!("OUT_DIR"), "/opendash-storefront-vi.mo"));
+const STOREFRONT_EN_MO: &[u8] =
+    include_bytes!(concat!(env!("OUT_DIR"), "/opendash-storefront-en.mo"));
 
 pub const STARTER_THEME_ID: &str = "opendash-starter";
 pub const STARTER_THEME_NAME: &str = "OpenDash Starter";
-pub const STARTER_THEME_VERSION: &str = "2.0.0";
+pub const STARTER_THEME_VERSION: &str = "3.0.0";
+
+pub const STOREFRONT_THEME_ID: &str = "opendash-storefront";
+pub const STOREFRONT_THEME_NAME: &str = "OpenDash Storefront";
+pub const STOREFRONT_THEME_VERSION: &str = "1.1.0";
+
+#[derive(Debug, Clone, Copy)]
+pub struct BuiltinThemeSpec {
+    pub theme_id: &'static str,
+    pub name: &'static str,
+    pub version: &'static str,
+    pub default_active: bool,
+    pub required_fallback: bool,
+    pub files: fn() -> BTreeMap<String, Vec<u8>>,
+}
+
+pub const BUILTIN_THEMES: &[BuiltinThemeSpec] = &[
+    BuiltinThemeSpec {
+        theme_id: STARTER_THEME_ID,
+        name: STARTER_THEME_NAME,
+        version: STARTER_THEME_VERSION,
+        default_active: true,
+        required_fallback: true,
+        files: builtin_starter_theme_files,
+    },
+    BuiltinThemeSpec {
+        theme_id: STOREFRONT_THEME_ID,
+        name: STOREFRONT_THEME_NAME,
+        version: STOREFRONT_THEME_VERSION,
+        default_active: false,
+        required_fallback: false,
+        files: builtin_storefront_theme_files,
+    },
+];
 
 pub const fn public_tailwind_css() -> &'static [u8] {
     PUBLIC_TAILWIND_CSS
@@ -84,6 +123,23 @@ pub const fn starter_theme_json() -> &'static str {
     STARTER_THEME_JSON
 }
 
+pub const fn storefront_theme_json() -> &'static str {
+    STOREFRONT_THEME_JSON
+}
+
+pub fn builtin_theme_files(theme_id: &str) -> Option<BTreeMap<String, Vec<u8>>> {
+    BUILTIN_THEMES
+        .iter()
+        .find(|spec| spec.theme_id == theme_id)
+        .map(|spec| (spec.files)())
+}
+
+pub fn is_builtin_theme_id(theme_id: &str) -> bool {
+    BUILTIN_THEMES
+        .iter()
+        .any(|spec| spec.theme_id == theme_id)
+}
+
 /// Returns a full map of built-in OpenDash Starter V1 theme files, with `opendash-starter-vi.mo` compiled in `build.rs`.
 pub fn builtin_starter_theme_files() -> BTreeMap<String, Vec<u8>> {
     macro_rules! starter_files {
@@ -109,7 +165,14 @@ pub fn builtin_starter_theme_files() -> BTreeMap<String, Vec<u8>> {
         "404.html",
         "archive-post.html",
         "archive.html",
-        "assets/screenshot.png",
+        "assets/fonts/FONT-LICENSES.txt",
+        "assets/fonts/inter-latin-vietnamese.woff2",
+        "assets/fonts/jetbrains-mono-latin-vietnamese.woff2",
+        "assets/fonts/space-grotesk-latin-vietnamese.woff2",
+        "assets/preferences.mjs",
+        "assets/reader-tools.mjs",
+        "assets/screenshot.webp",
+        "assets/starter.mjs",
         "assets/style.css",
         "index.html",
         "languages/opendash-starter-vi.po",
@@ -118,8 +181,81 @@ pub fn builtin_starter_theme_files() -> BTreeMap<String, Vec<u8>> {
         "page-layouts/default.html",
         "page-layouts/full-width.html",
         "page.html",
+        "patterns/blog-hero.json",
+        "patterns/contact-intro.json",
+        "patterns/feature-grid.json",
+        "patterns/showcase-grid.json",
+        "patterns/tools-grid.json",
         "search.html",
         "single-post.html",
+        "single.html",
+        "taxonomy.html",
+        "template-part/archive-heading.html",
+        "template-part/article-breadcrumb.html",
+        "template-part/article-cover.html",
+        "template-part/article-meta.html",
+        "template-part/article-related.html",
+        "template-part/article-sidebar.html",
+        "template-part/article-tags-profile.html",
+        "template-part/article-toc.html",
+        "template-part/article-tools.html",
+        "template-part/contact-cta.html",
+        "template-part/editorial-profile.html",
+        "template-part/footer.html",
+        "template-part/header.html",
+        "template-part/home-featured.html",
+        "template-part/home-hero.html",
+        "template-part/home-latest-heading.html",
+        "template-part/not-found-0.html",
+        "template-part/not-found-1.html",
+        "template-part/not-found-2.html",
+        "template-part/not-found-3.html",
+        "template-part/not-found-4.html",
+        "template-part/page-context.html",
+        "template-part/search-heading.html",
+    ]
+}
+
+/// Returns a full map of built-in OpenDash Storefront V1 theme files, with compiled `.mo` catalogs built in `build.rs`.
+pub fn builtin_storefront_theme_files() -> BTreeMap<String, Vec<u8>> {
+    macro_rules! storefront_files {
+        ($( $rel:literal ),* $(,)?) => {
+            BTreeMap::from([
+                $(
+                    (
+                        $rel.to_owned(),
+                        include_bytes!(concat!(
+                            "../../opendash-server/src/builtin_themes/opendash-storefront/",
+                            $rel
+                        ))
+                        .to_vec(),
+                    ),
+                )*
+                ("theme.json".to_owned(), STOREFRONT_THEME_JSON.as_bytes().to_vec()),
+                ("languages/opendash-storefront-vi.mo".to_owned(), STOREFRONT_VI_MO.to_vec()),
+                ("languages/opendash-storefront-en.mo".to_owned(), STOREFRONT_EN_MO.to_vec()),
+            ])
+        };
+    }
+
+    storefront_files![
+        "404.html",
+        "archive.html",
+        "assets/screenshot.png",
+        "assets/style.css",
+        "index.html",
+        "languages/opendash-storefront-en.po",
+        "languages/opendash-storefront-vi.po",
+        "languages/opendash-storefront.pot",
+        "page-layouts/canvas.html",
+        "page-layouts/default.html",
+        "page-layouts/full-width.html",
+        "page.html",
+        "patterns/featured_categories.json",
+        "patterns/product_showcase.json",
+        "patterns/store_hero.json",
+        "search.html",
+        "single-product.html",
         "single.html",
         "taxonomy.html",
         "template-part/footer.html",

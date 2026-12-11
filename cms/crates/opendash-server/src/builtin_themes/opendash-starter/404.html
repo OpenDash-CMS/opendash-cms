@@ -4,23 +4,43 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 {{ od_head() }}
+<style>:root{--ods-primary:{{ options.color_primary }};--ods-base-surface:{{ options.color_surface }};--ods-accent:{{ options.color_accent }}}</style>
 </head>
-<body class="flex min-h-svh flex-col bg-od-surface text-od-text">
-<a class="od-skip-link" href="#main-content">{{ __("Skip to main content", "opendash-starter") }}</a>
+<body>
+<a class="ods-skip" href="#main-content">{{ __("Skip to content", "opendash-starter") }}</a>
 {{ od_part("header") }}
-<main id="main-content" class="od-not-found flex-1 w-full mx-auto flex min-h-96 max-w-2xl flex-col items-center justify-center px-4 py-20 text-center">
+<main id="main-content" class="ods-main ods-container od-container ods-empty" data-ods-root>
 <!-- od:layout {"key":"main"} -->
-<!-- od:core/section {"id":"section-not-found","props":{"tag":"section","content_width":"full"},"meta":{"class_name":"od-route-section","name":"Not Found"}} -->
-<!-- od:core/stack {"id":"stack-not-found","props":{"direction":"column","align":"center","gap":16}} -->
-<!-- od:core/text {"id":"element-not-found-code","props":{"font_size":"sm","tone":"muted","align":"center"},"meta":{"class_name":"font-od-mono tracking-widest"}} -->
-<p>404</p>
-<!-- /od:core/text -->
-<!-- od:core/heading {"id":"element-not-found-title","props":{"level":"h1","size":"3xl","align":"center","text":"Page not found"}} /-->
-<!-- od:core/text {"id":"element-not-found-description","props":{"font_size":"base","tone":"muted","align":"center"}} -->
-<p>This page does not exist or has been moved.</p>
-<!-- /od:core/text -->
-<!-- od:core/button {"id":"element-not-found-home","props":{"variant":"contrast","size":"md","align":"center","cta":{"url":"/","label":"Back home","new_tab":false,"nofollow":false}}} /-->
-<!-- /od:core/stack -->
+<!-- od:core/section {"id":"section-not-found-0","props":{"tag":"section","content_width":"full"},"meta":{"class_name":"od-route-section","name":"Not Found 0"}} -->
+<!-- od:core/row {"id":"row-not-found-0-row","props":{"columns":1,"gap":0},"meta":{"class_name":"od-template-row"}} -->
+<!-- od:core/column {"id":"column-not-found-0-column","props":{"span":12}} -->
+<!-- od:core/template-part {"id":"element-not-found-0","props":{"part_key":"not-found-0"}} /-->
+<!-- /od:core/column -->
+<!-- /od:core/row -->
+<!-- /od:core/section -->
+<!-- od:core/section {"id":"section-not-found-1","props":{"tag":"section","content_width":"full"},"meta":{"class_name":"od-route-section","name":"Not Found 1"}} -->
+<!-- od:core/row {"id":"row-not-found-1-row","props":{"columns":1,"gap":0},"meta":{"class_name":"od-template-row"}} -->
+<!-- od:core/column {"id":"column-not-found-1-column","props":{"span":12}} -->
+<!-- od:core/template-part {"id":"element-not-found-1","props":{"part_key":"not-found-1"}} /-->
+<!-- /od:core/column -->
+<!-- /od:core/row -->
+<!-- /od:core/section -->
+<!-- od:core/section {"id":"section-not-found-2","props":{"tag":"section","content_width":"full"},"meta":{"class_name":"od-route-section","name":"Not Found 2"}} -->
+<!-- od:core/row {"id":"row-not-found-2-row","props":{"columns":1,"gap":0},"meta":{"class_name":"od-template-row"}} -->
+<!-- od:core/column {"id":"column-not-found-2-column","props":{"span":12}} -->
+<!-- od:core/template-part {"id":"element-not-found-2","props":{"part_key":"not-found-2"}} /-->
+<!-- /od:core/column -->
+<!-- /od:core/row -->
+<!-- /od:core/section -->
+<!-- od:core/section {"id":"section-not-found-actions","props":{"content_width":"full"},"meta":{"class_name":"od-route-section","name":"Not Found Actions"}} -->
+<!-- od:core/row {"id":"row-not-found-actions","props":{"columns":2,"gap":16,"v_align":"center"},"meta":{"class_name":"od-not-found-actions"}} -->
+<!-- od:core/column {"id":"column-not-found-home","props":{"span":12}} -->
+<!-- od:core/template-part {"id":"element-not-found-3","props":{"part_key":"not-found-3"}} /-->
+<!-- /od:core/column -->
+<!-- od:core/column {"id":"column-not-found-search","props":{"span":12}} -->
+<!-- od:core/template-part {"id":"element-not-found-4","props":{"part_key":"not-found-4"}} /-->
+<!-- /od:core/column -->
+<!-- /od:core/row -->
 <!-- /od:core/section -->
 <!-- /od:layout -->
 </main>

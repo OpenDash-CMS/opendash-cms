@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="{{ locale.language_tag }}" dir="{{ locale.direction }}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+{{ od_head() }}
+</head>
+<body class="bg-od-surface text-od-text">
+{{ od_part("header") }}
+<main id="main-content" class="py-8">
+<!-- od:layout {"key":"main"} -->
+<!-- od:core/section {"id":"sf-search-form-sec","props":{"tag":"section","content_width":"boxed"}} -->
+<!-- od:core/row {"id":"sf-search-form-row","props":{"columns":1,"layout_mode":"equal","gap":0}} -->
+<!-- od:core/column {"id":"sf-search-form-col","props":{"span":12}} -->
+<!-- od:core/heading {"id":"sf-search-h1","props":{"level":"h1","text":"Search Store","size":"3xl"}} /-->
+<!-- od:core/search-form {"id":"sf-search-form","props":{"preserve_type_filter":true,"label":"Search products & articles"}} /-->
+<!-- /od:core/column -->
+<!-- /od:core/row -->
+<!-- /od:core/section -->
+<!-- od:core/section {"id":"sf-search-res-sec","props":{"tag":"section","content_width":"boxed"}} -->
+<!-- od:core/row {"id":"sf-search-res-row","props":{"columns":1,"layout_mode":"equal","gap":0}} -->
+<!-- od:core/column {"id":"sf-search-res-col","props":{"span":12}} -->
+<!-- od:core/search-results {"id":"sf-search-results","props":{"pagination_style":"numbers"}} /-->
+<!-- /od:core/column -->
+<!-- /od:core/row -->
+<!-- /od:core/section -->
+<!-- /od:layout -->
+</main>
+{{ od_part("footer") }}
+{{ od_footer() }}
+</body>
+</html>

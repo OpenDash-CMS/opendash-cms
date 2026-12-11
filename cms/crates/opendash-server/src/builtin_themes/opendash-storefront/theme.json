@@ -1,0 +1,151 @@
+{
+  "manifest_version": 1,
+  "theme_id": "opendash-storefront",
+  "name": "OpenDash Storefront",
+  "version": "1.1.0",
+  "default_locale": "en",
+  "text_domain": "opendash-storefront",
+  "description": "Clean multi-category E-Commerce storefront theme built with core Studio blocks for OpenDash CMS.",
+  "author": "OpenDash Team",
+  "license": "MIT",
+  "tags": ["commerce", "storefront", "tailwind"],
+  "screenshot": "assets/screenshot.png",
+  "tailwind": "runtime",
+  "design_tokens": {
+    "colors": {
+      "primary": "#0f172a",
+      "accent": "#2563eb",
+      "surface": "#ffffff",
+      "surface_alt": "#f8fafc",
+      "border": "#e2e8f0",
+      "text": "#0f172a",
+      "muted": "#475569"
+    },
+    "fonts": {
+      "sans": "system-ui, -apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, sans-serif",
+      "display": "system-ui, -apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, sans-serif"
+    },
+    "radii": {
+      "sm": "0.375rem",
+      "md": "0.5rem",
+      "lg": "0.75rem"
+    },
+    "spacing": {
+      "section_y": "3rem",
+      "container_boxed": "76rem",
+      "container_gutter": "1.25rem"
+    }
+  },
+  "assets": [
+    "assets/style.css",
+    "assets/screenshot.png"
+  ],
+  "styles": [
+    {
+      "handle": "storefront-style",
+      "src": "assets/style.css",
+      "conditions": ["all"]
+    }
+  ],
+  "menus": [
+    "primary",
+    "footer"
+  ],
+  "parts": {
+    "header": "template-part/header.html",
+    "footer": "template-part/footer.html"
+  },
+  "part_formats": {
+    "header": "blocks",
+    "footer": "blocks"
+  },
+  "part_editor": {
+    "header": {
+      "label": "Store Header",
+      "group": "primary",
+      "data_context": "site",
+      "preview_target": "index"
+    },
+    "footer": {
+      "label": "Store Footer",
+      "group": "primary",
+      "data_context": "site",
+      "preview_target": "index"
+    }
+  },
+  "page_layouts": [
+    {
+      "key": "default",
+      "label": "Standard Storefront",
+      "file": "page-layouts/default.html",
+      "chrome": "default"
+    },
+    {
+      "key": "full_width",
+      "label": "Wide Showcase",
+      "file": "page-layouts/full-width.html",
+      "chrome": "default"
+    },
+    {
+      "key": "canvas",
+      "label": "Blank Canvas",
+      "file": "page-layouts/canvas.html",
+      "chrome": "none"
+    }
+  ],
+  "templates": [
+    {
+      "kind": "index",
+      "file": "index.html"
+    },
+    {
+      "kind": "page",
+      "file": "page.html"
+    },
+    {
+      "kind": "single",
+      "file": "single.html"
+    },
+    {
+      "kind": "single",
+      "content_type": "product",
+      "file": "single-product.html"
+    },
+    {
+      "kind": "archive",
+      "file": "archive.html"
+    },
+    {
+      "kind": "taxonomy",
+      "file": "taxonomy.html"
+    },
+    {
+      "kind": "search",
+      "file": "search.html"
+    },
+    {
+      "kind": "not_found",
+      "file": "404.html"
+    }
+  ],
+  "patterns": [
+    {
+      "key": "store_hero",
+      "title": "Storefront Hero",
+      "category": "hero",
+      "file": "patterns/store_hero.json"
+    },
+    {
+      "key": "featured_categories",
+      "title": "Featured Categories",
+      "category": "commerce",
+      "file": "patterns/featured_categories.json"
+    },
+    {
+      "key": "product_showcase",
+      "title": "Featured Products Showcase",
+      "category": "commerce",
+      "file": "patterns/product_showcase.json"
+    }
+  ]
+}

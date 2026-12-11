@@ -1,0 +1,133 @@
+{
+  "schema_version": 1,
+  "blocks": [
+    {
+      "id": "reference-26",
+      "block_id": "core/section",
+      "children": [
+        {
+          "id": "reference-12",
+          "block_id": "core/row",
+          "props": {
+            "columns": 1,
+            "layout_mode": "equal"
+          },
+          "children": [
+            {
+              "id": "reference-11",
+              "block_id": "core/column",
+              "children": [
+                {
+                  "id": "reference-9",
+                  "block_id": "core/heading",
+                  "props": {
+                    "text": "One platform, many ways to publish",
+                    "level": "h2"
+                  }
+                },
+                {
+                  "id": "reference-10",
+                  "block_id": "core/text",
+                  "props": {
+                    "content": "<p>Essential building blocks for a calm, content-first website.</p>"
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "reference-25",
+          "block_id": "core/row",
+          "props": {
+            "columns": 3,
+            "layout_mode": "equal"
+          },
+          "children": [
+            {
+              "id": "reference-22",
+              "block_id": "core/column",
+              "children": [
+                {
+                  "id": "reference-15",
+                  "block_id": "core/card",
+                  "children": [
+                    {
+                      "id": "reference-13",
+                      "block_id": "core/heading",
+                      "props": {
+                        "text": "Structured content",
+                        "level": "h2"
+                      }
+                    },
+                    {
+                      "id": "reference-14",
+                      "block_id": "core/text",
+                      "props": {
+                        "content": "<p>Posts, pages, custom post types, and unified field schemas work together seamlessly.</p>"
+                      }
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "reference-23",
+              "block_id": "core/column",
+              "children": [
+                {
+                  "id": "reference-18",
+                  "block_id": "core/card",
+                  "children": [
+                    {
+                      "id": "reference-16",
+                      "block_id": "core/heading",
+                      "props": {
+                        "text": "Visual layout control",
+                        "level": "h2"
+                      }
+                    },
+                    {
+                      "id": "reference-17",
+                      "block_id": "core/text",
+                      "props": {
+                        "content": "<p>Arrange sections, rows, columns, and native core blocks directly inside Studio.</p>"
+                      }
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "reference-24",
+              "block_id": "core/column",
+              "children": [
+                {
+                  "id": "reference-21",
+                  "block_id": "core/card",
+                  "children": [
+                    {
+                      "id": "reference-19",
+                      "block_id": "core/heading",
+                      "props": {
+                        "text": "Portable themes",
+                        "level": "h2"
+                      }
+                    },
+                    {
+                      "id": "reference-20",
+                      "block_id": "core/text",
+                      "props": {
+                        "content": "<p>Switch or upgrade themes at any time while keeping every entry, term, and media asset intact.</p>"
+                      }
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
