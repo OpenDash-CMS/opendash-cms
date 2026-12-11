@@ -32,7 +32,8 @@
     },
     "spacing": {
       "section_y": "3rem",
-      "container_x": "1.25rem"
+      "container_boxed": "76rem",
+      "container_gutter": "1.25rem"
     }
   },
   "assets": [
