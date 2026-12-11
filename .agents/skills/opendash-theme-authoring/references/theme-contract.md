@@ -74,7 +74,7 @@
 | `core_tailwind` | No | Boolean (default `true`; injects static `opendash-tailwind.css` when `tailwind` is omitted). |
 | `tailwind` | No | `"core" \| "runtime" \| "none"`. Set `"runtime"` to enable OpenDash's **offline zero-Node Tailwind CSS v4 browser runtime** (`/assets/opendash-tailwind-runtime.js`) supporting arbitrary utilities and `<style type="text/tailwindcss">@theme { ... }</style>` (ideal for Stitch themes!). |
 | `recent_posts_limit` | No | Optional integer cap (`1..=200`) for global `recent_posts` template context |
-| `design_tokens` | No | `{ colors, fonts, radii, spacing, shadows }` (max `1000` tokens) compiled to `:root { --od-<group>-<key>: ... }` |
+| `design_tokens` | No | `{ colors, fonts, radii, spacing, shadows }` (max `1000` tokens) compiled to `:root { --od-<group>-<key>: ... }`. Four canonical `spacing` keys (`container-narrow`, `container-boxed`, `container-wide`, `container-gutter`, supporting `-` or `_`) control `core/section` and `.od-container` globally without CSS overrides against `.max-w-7xl`. Do not wrap `narrow`/`boxed`/`wide` `core/section` nodes inside `.od-container`; use `"bleed": true` or `"content_width": "full"` for edge-to-edge rows. |
 | `templates` | No* | Explicit `ThemeTemplateDecl[]` (merged with root `.html` auto-discovery) |
 | `parts` | No* | Map `part_key -> "template-part/<kebab>.html"` (merged with `template-part/*.html` auto-discovery) |
 | `part_formats` | No | Map `part_key -> "blocks" \| "html"` (`"blocks"` enables visual editing in Studio Mode 1) |

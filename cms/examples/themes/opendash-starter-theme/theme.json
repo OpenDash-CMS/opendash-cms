@@ -211,6 +211,10 @@
     },
     "radii": {
       "card": "0.75rem"
+    },
+    "spacing": {
+      "container_boxed": "1140px",
+      "container_gutter": "2rem"
     }
   },
   "styles": [

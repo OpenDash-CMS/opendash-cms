@@ -49,6 +49,7 @@ h1, h2, h3, h4 { text-wrap: balance; }
 }
 
 @media (max-width: 767px) {
+  .od-starter-header > .od-section-inner { position: static; }
   .od-starter-header .od-menu { position: static; }
   .od-starter-header .od-menu > label {
     min-inline-size: 2.75rem;

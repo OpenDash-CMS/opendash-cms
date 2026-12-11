@@ -124,10 +124,10 @@ fn scoped_css_emits_negative_margin_fallback_and_nested_group_paths_and_contact_
     assert!(pub_rendered.has_active_contact_form);
     assert!(pub_rendered.html.contains("Liên hệ"));
     assert!(pub_rendered.html.contains(
-        "[data-od-node-scope=\"entry-el-gmf\"][data-od-spacing=\"layout.outer_margin\"],[data-od-node-scope=\"entry-el-gmf\"] [data-od-spacing=\"layout.outer_margin\"]{margin:-1.5rem 0rem 2rem 0rem;}"
+        "[data-od-node-scope=\"entry-el-gmf\"][data-od-spacing=\"layout.outer_margin\"],[data-od-node-scope=\"entry-el-gmf\"] [data-od-spacing=\"layout.outer_margin\"]{margin-top:-1.5rem;margin-right:0rem;margin-bottom:2rem;margin-left:0rem;}"
     ));
     assert!(pub_rendered.html.contains(
-        "@media (width < 768px){[data-od-node-scope=\"entry-el-gmf\"][data-od-spacing=\"layout.outer_margin\"],[data-od-node-scope=\"entry-el-gmf\"] [data-od-spacing=\"layout.outer_margin\"]{margin:-1rem 0rem 1rem 0rem;}}"
+        "@media (width < 768px){[data-od-node-scope=\"entry-el-gmf\"][data-od-spacing=\"layout.outer_margin\"],[data-od-node-scope=\"entry-el-gmf\"] [data-od-spacing=\"layout.outer_margin\"]{margin-top:-1rem;margin-right:0rem;margin-bottom:1rem;margin-left:0rem;}}"
     ));
 
     let mut prev_budget = RenderBudget::new();

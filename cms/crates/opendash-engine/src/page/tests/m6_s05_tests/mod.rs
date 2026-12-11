@@ -45,6 +45,7 @@ mod suite_01;
 mod suite_02;
 mod suite_03;
 mod suite_04;
+mod suite_05;
 mod v2_blocks_test;
 mod v3_blocks_test;
 mod v3_entry_field_test;

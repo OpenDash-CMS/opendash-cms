@@ -39,9 +39,10 @@ img, svg, video {
 }
 
 .od-sf-container {
-  max-width: 78rem;
+  width: 100%;
   margin-inline: auto;
-  padding-inline: 1.25rem;
+  padding-inline: var(--od-token-container-gutter);
+  max-width: calc(var(--od-token-container-boxed) + 2 * var(--od-token-container-gutter));
 }
 
 @media (max-width: 480px) {

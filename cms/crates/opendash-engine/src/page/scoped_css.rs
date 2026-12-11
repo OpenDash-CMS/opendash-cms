@@ -273,24 +273,18 @@ pub(crate) fn collect_scoped_css_for_fields(
                 )
                 .is_none()
                 {
-                    let css_prop = match spacing_prop {
-                        SpacingProperty::Padding => "padding",
-                        SpacingProperty::Margin => "margin",
-                    };
-                    if let Some(d_css) = d_sv.and_then(|sv| sv.format_css(css_unit)) {
-                        desktop_rules.push_str(&format!(
-                            "[data-od-node-scope=\"{node_scope}\"][data-od-spacing=\"{field_path}\"],[data-od-node-scope=\"{node_scope}\"] [data-od-spacing=\"{field_path}\"]{{{css_prop}:{d_css};}}"
-                        ));
-                    }
-                    if let Some(t_css) = t_sv.and_then(|sv| sv.format_css(css_unit)) {
-                        tablet_rules.push_str(&format!(
-                            "[data-od-node-scope=\"{node_scope}\"][data-od-spacing=\"{field_path}\"],[data-od-node-scope=\"{node_scope}\"] [data-od-spacing=\"{field_path}\"]{{{css_prop}:{t_css};}}"
-                        ));
-                    }
-                    if let Some(m_css) = m_sv.and_then(|sv| sv.format_css(css_unit)) {
-                        mobile_rules.push_str(&format!(
-                            "[data-od-node-scope=\"{node_scope}\"][data-od-spacing=\"{field_path}\"],[data-od-node-scope=\"{node_scope}\"] [data-od-spacing=\"{field_path}\"]{{{css_prop}:{m_css};}}"
-                        ));
+                    for (sv_opt, target) in [
+                        (d_sv, &mut *desktop_rules),
+                        (t_sv, &mut *tablet_rules),
+                        (m_sv, &mut *mobile_rules),
+                    ] {
+                        if let Some(decls) =
+                            sv_opt.and_then(|sv| sv.format_css_longhands(spacing_prop, css_unit))
+                        {
+                            target.push_str(&format!(
+                                "[data-od-node-scope=\"{node_scope}\"][data-od-spacing=\"{field_path}\"],[data-od-node-scope=\"{node_scope}\"] [data-od-spacing=\"{field_path}\"]{{{decls}}}"
+                            ));
+                        }
                     }
                 }
             }
