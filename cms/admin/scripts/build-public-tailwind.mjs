@@ -78,7 +78,16 @@ async function main() {
   const css = optimize(stylesheet.build(candidates), { minify: true }).code.trim() + '\n';
   const bytes = Buffer.byteLength(css);
   if (bytes >= 120 * 1024) throw new Error(`Public Tailwind bundle too large: ${bytes} bytes`);
-  for (const required of ['.bg-od-primary', '.text-od-text', '.border-od-border', '.od-prose']) {
+  for (const required of [
+    '.bg-od-primary',
+    '.text-od-text',
+    '.border-od-border',
+    '.od-prose',
+    '.od-section-narrow',
+    '.od-section-boxed',
+    '.od-section-wide',
+    '.od-container',
+  ]) {
     if (!css.includes(required)) throw new Error(`Public Tailwind bundle missing ${required}`);
   }
   await mkdir(dirname(target), { recursive: true });

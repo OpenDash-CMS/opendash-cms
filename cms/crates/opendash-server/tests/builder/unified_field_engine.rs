@@ -638,10 +638,13 @@ async fn s03_showcase_e2e_and_scoped_margin_css_public_render() {
 
     assert!(html.contains("Showcase V1 Title"), "{html}");
     assert!(html.contains("od-block-showcase border p-4"), "{html}");
-    assert!(html.contains("margin:-16px 0px -16px 0px;"), "{html}");
+    assert!(
+        html.contains("margin-top:-16px;margin-bottom:-16px;"),
+        "{html}"
+    );
     assert!(html.contains("data-od-spacing=\"outer_margin\""), "{html}");
     assert!(html.contains("data-od-spacing=\"box_padding\""), "{html}");
-    assert!(html.contains("margin:-10px 0px 0px 0px;"), "{html}");
+    assert!(html.contains("margin-top:-10px;"), "{html}");
     assert!(html.contains("Nut CTA V1"), "{html}");
     assert!(decoded_html.contains("https://example.com/cta"), "{html}");
     assert!(

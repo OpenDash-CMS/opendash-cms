@@ -35,6 +35,14 @@ Reference `var(--od-color-primary)` or Tailwind's bridged `var(--od-token-color-
 | `colors.accent` | `--od-color-accent` | `--od-token-accent` |
 | `fonts.heading` / `fonts.body` | `--od-font-heading` / `--od-font-body` | `--od-token-font-heading` / `--od-token-font-body` |
 | `radii.card` *(or `lg`)* / `radii.button` *(or `md`)* | `--od-radius-card` / `--od-radius-button` | `--od-token-radius-card` / `--od-token-radius-button` |
+| `spacing.container-narrow` *(or `container_narrow`)* | `--od-spacing-container-narrow` | `--od-token-container-narrow` *(default `45rem`)* |
+| `spacing.container-boxed` *(or `container_boxed` / `container`)* | `--od-spacing-container-boxed` | `--od-token-container-boxed` *(default `76rem`)* |
+| `spacing.container-wide` *(or `container_wide`)* | `--od-spacing-container-wide` | `--od-token-container-wide` *(default `92rem`)* |
+| `spacing.container-gutter` *(or `container_gutter`)* | `--od-spacing-container-gutter` | `--od-token-container-gutter` *(default `1rem` / `1.5rem` / `2rem`)* |
+
+> **Container Contract Rules:**
+> - `core/section` applies `--od-token-container-gutter` as `padding-inline` on the outer `<{tag}>` (keeping surfaces/backgrounds full-bleed) and `--od-token-container-{narrow,boxed,wide}` + `margin-inline: auto` on `> .od-section-inner`, while user `padding` on `.od-section-inner` never disables the viewport gutter.
+> - Use single-element `.od-container` only for `<main>` containers whose child `core/section`s use `content_width: "full"` (avoid nesting `boxed` sections inside `.od-container`). Use `"bleed": true` or `"content_width": "full"` for true edge-to-edge sections, and declare length units (e.g. `"1200px"`, `"76rem"`, `"0px"`) for `container-*` tokens.
 
 ---
 

@@ -25,6 +25,22 @@
   --od-token-border: var(--od-token-color-border);
   --od-token-contrast: var(--od-token-color-contrast);
   --od-token-contrast-text: var(--od-token-color-contrast-text);
+  --od-token-container-narrow: var(--od-spacing-container-narrow, var(--od-spacing-container_narrow, 45rem));
+  --od-token-container-boxed: var(--od-spacing-container-boxed, var(--od-spacing-container_boxed, var(--od-spacing-container, 76rem)));
+  --od-token-container-wide: var(--od-spacing-container-wide, var(--od-spacing-container_wide, 92rem));
+  --od-token-container-gutter: var(--od-spacing-container-gutter, var(--od-spacing-container_gutter, 1rem));
+}
+
+@media (min-width: 640px) {
+  :root {
+    --od-token-container-gutter: var(--od-spacing-container-gutter, var(--od-spacing-container_gutter, 1.5rem));
+  }
+}
+
+@media (min-width: 1024px) {
+  :root {
+    --od-token-container-gutter: var(--od-spacing-container-gutter, var(--od-spacing-container_gutter, 2rem));
+  }
 }
 
 @theme inline {
@@ -78,6 +94,42 @@
 
   .od-row.items-stretch > .od-column:not(.justify-center):not(.justify-end) > :is(.od-block-card, .od-block-testimonial, .od-block-pricing-card):only-child {
     height: 100%;
+  }
+
+  .od-section-narrow,
+  .od-section-boxed,
+  .od-section-wide {
+    padding-inline: var(--od-token-container-gutter);
+  }
+
+  :is(.od-container, .od-section-narrow, .od-section-boxed, .od-section-wide)
+    :is(.od-section-narrow, .od-section-boxed, .od-section-wide) {
+    padding-inline: 0;
+  }
+
+  .od-section-narrow > .od-section-inner,
+  .od-section-boxed > .od-section-inner,
+  .od-section-wide > .od-section-inner {
+    margin-inline: auto;
+  }
+
+  .od-section-narrow > .od-section-inner {
+    max-width: var(--od-token-container-narrow);
+  }
+
+  .od-section-boxed > .od-section-inner {
+    max-width: var(--od-token-container-boxed);
+  }
+
+  .od-section-wide > .od-section-inner {
+    max-width: var(--od-token-container-wide);
+  }
+
+  .od-container {
+    width: 100%;
+    margin-inline: auto;
+    padding-inline: var(--od-token-container-gutter);
+    max-width: calc(var(--od-token-container-boxed) + 2 * var(--od-token-container-gutter));
   }
 }
 
