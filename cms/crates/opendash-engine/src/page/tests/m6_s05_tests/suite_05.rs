@@ -44,8 +44,9 @@ fn section_omits_w_full_when_horizontal_margin_set_and_keeps_vertical_only_paddi
 
     // Horizontal margin drops outer w-full to avoid 100% + margin overflow
     assert!(
-        res.html
-            .contains(r#"<section class="od-section od-section-boxed relative ml-4">"#),
+        res.html.contains(
+            r#"<section class="od-section od-section-boxed relative ml-4" data-node-id="sec-h-margin""#,
+        ),
         "{}",
         res.html
     );
@@ -64,8 +65,9 @@ fn section_omits_w_full_when_horizontal_margin_set_and_keeps_vertical_only_paddi
 
     // Header with padding.left/right = 0 still keeps od-section-boxed viewport gutter on <header>
     assert!(
-        res.html
-            .contains(r#"<header class="od-section od-section-boxed relative w-full">"#),
+        res.html.contains(
+            r#"<header class="od-section od-section-boxed relative w-full" data-node-id="sec-hdr-zero-lr""#,
+        ),
         "{}",
         res.html
     );
