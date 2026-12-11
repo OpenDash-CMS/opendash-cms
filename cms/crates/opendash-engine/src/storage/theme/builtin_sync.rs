@@ -53,7 +53,7 @@ async fn sync_single_builtin_theme(
             "Built-in theme '{}' validation failed: {error:?}",
             spec.theme_id
         );
-        ApiError::internal(format!("Invalid built-in theme {}", spec.theme_id))
+        ApiError::internal("Fallback theme metadata unavailable")
     })?;
     let (embedded_digest, _) = compute_canonical_file_map_digest(&files);
     let existing = packages::find(db, "theme", spec.theme_id).await?;
