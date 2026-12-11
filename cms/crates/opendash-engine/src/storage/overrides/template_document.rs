@@ -80,6 +80,53 @@ mod tests {
     }
 }
 
+pub(in crate::storage) async fn base_theme_document_in_conn(
+    conn: &mut SqliteConnection,
+    target: &TemplateCandidate,
+    active: Option<&ActiveTheme>,
+) -> ApiResult<Option<BuilderDocument>> {
+    let key = target.canonical_key().map_err(ApiError::bad_request)?;
+    let Some(source) = theme_source_for_candidate(
+        target,
+        &key,
+        active.map(|a| &a.templates),
+        active.map(|a| &a.parts),
+        active.map(|a| &a.page_layouts),
+    ) else {
+        return Ok(None);
+    };
+    let schemas = crate::storage::page::load_unified_block_catalog_in_conn(conn).await?;
+    let ctx = crate::theme::builder_context_for_manifest(target, active.map(|a| &a.manifest));
+    if target.kind == TemplateCandidateKind::Part {
+        if active.is_some_and(|a| {
+            crate::theme::is_builder_part(a, target.part_key.as_deref().unwrap_or(""))
+        }) {
+            Ok(crate::theme::parse_theme_block_part_preserving_inactive(source, &schemas, &ctx).ok())
+        } else {
+            Ok(None)
+        }
+    } else {
+        Ok(
+            crate::theme::parse_optional_layout_region_preserving_inactive(source, &schemas, &ctx)
+                .ok()
+                .flatten()
+                .map(|parsed| parsed.document),
+        )
+    }
+}
+
+pub(in crate::storage) async fn effective_prior_document_in_tx(
+    tx: &mut Transaction<'_, Sqlite>,
+    target: &TemplateCandidate,
+    active: Option<&ActiveTheme>,
+) -> ApiResult<Option<BuilderDocument>> {
+    let key = target.canonical_key().map_err(ApiError::bad_request)?;
+    if let Some(existing) = get_typed_override_on_connection(tx, &key).await? {
+        return Ok(Some(existing.document));
+    }
+    base_theme_document_in_conn(&mut **tx, target, active).await
+}
+
 pub(in crate::storage) async fn template_document_in_tx(
     tx: &mut Transaction<'_, Sqlite>,
     themes_root: &Path,
@@ -385,7 +432,14 @@ pub async fn save_typed_override_outcome_fenced(
             candidate_fence_in_tx(&mut tx, active.as_ref(), target, document, &snapshot).await?;
         validate_token(receipt, &expected)?;
     }
-    let mut saved = save_typed_override_in_tx(&mut tx, target, document, expected_version).await?;
+    let mut saved = save_typed_override_with_prior_in_tx(
+        &mut tx,
+        target,
+        document,
+        expected_version,
+        snapshot.document.as_ref(),
+    )
+    .await?;
     let saved_snapshot = template_document_in_tx(&mut tx, themes_root, target).await?;
     saved.source_token = Some(saved_snapshot.source_token);
     saved.own_source_token = Some(saved_snapshot.own_source_token);

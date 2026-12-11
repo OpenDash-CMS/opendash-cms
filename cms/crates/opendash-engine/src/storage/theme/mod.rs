@@ -11,6 +11,7 @@ pub use write::*;
 mod theme_tests;
 
 mod batch_ops;
+mod builtin_sync;
 mod editor_ops;
 mod editor_sync;
 mod fallback;
@@ -21,6 +22,7 @@ mod override_awareness;
 mod preview_loader;
 mod render_source;
 pub use batch_ops::*;
+pub use builtin_sync::*;
 pub use editor_ops::*;
 pub use editor_sync::*;
 pub(crate) use live_cache::*;

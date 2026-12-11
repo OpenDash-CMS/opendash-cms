@@ -150,16 +150,20 @@ pub async fn preview_typed_override_with_cache_and_locale(
     if expected_version.is_some_and(|v| existing.as_ref().is_none_or(|r| r.version != v)) {
         return Err(ApiError::precondition_failed("Template override changed."));
     }
+    let active = theme::load_render_theme_in_conn(&mut tx, themes_root).await?;
+    let prior = match existing {
+        Some(row) => Some(row.document),
+        None => base_theme_document_in_conn(&mut *tx, target, active.as_ref()).await?,
+    };
     let mut state = validate_typed_document_with_context_in_tx(
         &mut tx,
         target,
         document,
-        existing.as_ref().map(|r| &r.document),
+        prior.as_ref(),
         true,
         Some(&effective_locale),
     )
     .await?;
-    let active = theme::load_render_theme_in_conn(&mut tx, themes_root).await?;
     let mut budget = PreviewCompositionBudget::new();
     budget.locale = effective_locale.clone();
     let url_policy =

@@ -40,10 +40,6 @@ pub fn sanitize_rel_path_str(raw_path: &str) -> ApiResult<String> {
     Ok(trimmed.to_owned())
 }
 
-fn is_builtin_theme_slug(slug: &str) -> bool {
-    matches!(slug, "opendash-starter")
-}
-
 fn write_tree_to_dir(dir: &Path, files: &BTreeMap<String, Vec<u8>>) -> ApiResult<()> {
     fs::create_dir_all(dir).map_err(crate::package_fs::io_error)?;
     for (rel, bytes) in files {
@@ -122,7 +118,7 @@ pub async fn create_folder_theme(
     actor: &EditorAuditActor,
 ) -> ApiResult<CreatedOrForkedTheme> {
     validate_package_id(slug).map_err(ApiError::bad_request)?;
-    if !valid_folder_slug(slug) || is_builtin_theme_slug(slug) {
+    if !valid_folder_slug(slug) || crate::builtin_themes::is_builtin_theme_id(slug) {
         return Err(ApiError::bad_request(
             "Invalid theme slug or collides with a built-in theme.",
         ));
@@ -250,7 +246,7 @@ pub async fn fork_theme_to_folder(
 ) -> Result<CreatedOrForkedTheme, Result<ThemeValidationError, ApiError>> {
     validate_package_id(source_slug).map_err(|e| Err(ApiError::bad_request(e)))?;
     validate_package_id(new_slug).map_err(|e| Err(ApiError::bad_request(e)))?;
-    if !valid_folder_slug(new_slug) || is_builtin_theme_slug(new_slug) {
+    if !valid_folder_slug(new_slug) || crate::builtin_themes::is_builtin_theme_id(new_slug) {
         return Err(Err(ApiError::bad_request(
             "Invalid target theme slug or collides with a built-in theme.",
         )));
@@ -266,8 +262,8 @@ pub async fn fork_theme_to_folder(
         let _guard = crate::package_fs::gate().read().await;
         if themes_root.join(source_slug).is_dir() {
             read_folder_theme_files(themes_root, source_slug).map_err(Err)?
-        } else if source_slug == "opendash-starter" {
-            crate::builtin_themes::builtin_starter_theme_files()
+        } else if let Some(files) = crate::builtin_themes::builtin_theme_files(source_slug) {
+            files
         } else {
             return Err(Err(ApiError::not_found(
                 "Source theme for fork was not found.",
@@ -381,12 +377,34 @@ pub async fn delete_non_active_folder_theme(
     slug: &str,
 ) -> ApiResult<()> {
     validate_package_id(slug).map_err(ApiError::bad_request)?;
-    if is_builtin_theme_slug(slug) {
+    if slug == crate::builtin_themes::STARTER_THEME_ID {
         return Err(ApiError::forbidden("Built-in themes cannot be deleted."));
     }
     let active = get_active_selection(db).await?;
     if active.theme_id.as_deref() == Some(slug) {
         return Err(ApiError::conflict("The active theme cannot be deleted."));
+    }
+    if crate::storage::storage_layout::is_calendar(db).await?
+        && let Some(pkg) =
+            crate::storage::package_installations::find_by_folder_slug(db, "theme", slug).await?
+        && pkg.availability != "removed"
+    {
+        if pkg.package_id == crate::builtin_themes::STARTER_THEME_ID {
+            return Err(ApiError::forbidden("Built-in themes cannot be deleted."));
+        }
+        if active.theme_id.as_deref() == Some(pkg.package_id.as_str()) {
+            return Err(ApiError::conflict("The active theme cannot be deleted."));
+        }
+        crate::storage::package_installations::delete(
+            db,
+            themes_root,
+            "theme",
+            &pkg.package_id,
+            pkg.install_generation,
+            true,
+        )
+        .await?;
+        return Ok(());
     }
     let dir = themes_root.join(slug);
     {
@@ -397,13 +415,6 @@ pub async fn delete_non_active_folder_theme(
         crate::secrets::ensure_no_reparse_or_symlink(&dir)
             .map_err(|_| ApiError::bad_request("Thư mục theme chứa symlink không hợp lệ."))?;
         remove_dir_all(&dir).map_err(crate::package_fs::io_error)?;
-        let _ = sqlx::query(
-            "DELETE FROM package_installations WHERE package_kind = 'theme' AND (package_id = ? OR folder_slug = ?)",
-        )
-        .bind(slug)
-        .bind(slug)
-        .execute(db)
-        .await;
     }
     Ok(())
 }

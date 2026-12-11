@@ -4,7 +4,7 @@ use sqlx::SqlitePool;
 
 use super::{compute_canonical_file_map_digest, valid_folder_slug};
 use crate::{
-    builtin_themes::builtin_starter_theme_files,
+    builtin_themes::{STARTER_THEME_ID, builtin_theme_files},
     error::{ApiError, ApiResult},
     package_fs::{AssetReadError, gate, read_unhashed_theme_asset, sha256_hex},
     storage::package_installations as packages,
@@ -86,10 +86,10 @@ pub async fn resolve_theme_package_asset(
     }
 
     if (active_pkg.is_none() || disk_missing)
-        && id == "opendash-starter"
         && path.starts_with("assets/")
+        && (id == STARTER_THEME_ID || pkg.as_ref().is_some_and(|p| p.availability != "removed"))
+        && let Some(files) = builtin_theme_files(id)
     {
-        let files = builtin_starter_theme_files();
         let (builtin_digest, _) = compute_canonical_file_map_digest(&files);
         if let Some(req_digest) = digest
             && req_digest != builtin_digest

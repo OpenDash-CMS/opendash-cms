@@ -37,6 +37,16 @@ pub(in crate::storage) async fn save_typed_override_in_tx(
     document: &BuilderDocument,
     expected_version: Option<i64>,
 ) -> ApiResult<TemplateOverrideRecord> {
+    save_typed_override_with_prior_in_tx(tx, target, document, expected_version, None).await
+}
+
+pub(in crate::storage) async fn save_typed_override_with_prior_in_tx(
+    tx: &mut Transaction<'_, Sqlite>,
+    target: &TemplateCandidate,
+    document: &BuilderDocument,
+    expected_version: Option<i64>,
+    prior: Option<&BuilderDocument>,
+) -> ApiResult<TemplateOverrideRecord> {
     let key = target.canonical_key().map_err(ApiError::bad_request)?;
     let raw = get_raw_override_on_connection(tx, &key).await?;
     let incompatible = raw
@@ -59,16 +69,12 @@ pub(in crate::storage) async fn save_typed_override_in_tx(
         }
         _ => {}
     }
-    let state = validate_typed_document_in_tx(
-        tx,
-        target,
-        document,
-        existing
-            .as_ref()
-            .filter(|_| !incompatible)
-            .map(|row| &row.document),
-    )
-    .await?;
+    let effective_prior = existing
+        .as_ref()
+        .filter(|_| !incompatible)
+        .map(|row| &row.document)
+        .or_else(|| prior.filter(|_| !incompatible));
+    let state = validate_typed_document_in_tx(tx, target, document, effective_prior).await?;
     validate_part_graph_in_tx(tx, target, document).await?;
 
     let normalized = normalize_template_ast_json(&state, document)?;

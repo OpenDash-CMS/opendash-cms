@@ -125,10 +125,18 @@ async fn apply_theme_sync_in_tx(
     item: &PreparedThemeSync,
     active_sel: &ActiveThemeSelection,
 ) -> ApiResult<bool> {
+    let matches_builtin = crate::builtin_themes::builtin_theme_files(&item.package_id)
+        .is_some_and(|f| compute_canonical_file_map_digest(&f).0 == item.content_digest);
     sqlx::query(
         "UPDATE installed_packages
             SET display_version = ?, manifest_json = ?, file_digests_json = ?,
-                blocks_json = ?, content_digest = ?, availability = 'ready',
+                blocks_json = ?, content_digest = ?,
+                source_origin = CASE
+                    WHEN ? THEN source_origin
+                    WHEN source_origin = 'builtin' THEN 'folder'
+                    ELSE source_origin
+                END,
+                availability = 'ready',
                 error_code = NULL, updated_at = datetime('now')
           WHERE kind = 'theme' AND package_id = ? AND availability != 'removed'",
     )
@@ -137,6 +145,7 @@ async fn apply_theme_sync_in_tx(
     .bind(&item.file_digests_json)
     .bind(&item.blocks_json)
     .bind(&item.content_digest)
+    .bind(matches_builtin)
     .bind(&item.package_id)
     .execute(&mut *conn)
     .await?;

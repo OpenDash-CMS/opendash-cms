@@ -366,10 +366,19 @@ pub async fn activate_revision(
                 return Err(err);
             }
             if let Some((disp_ver, m_json, digests_json, blocks_json, digest)) = synced_pkg_fields {
+                let matches_builtin =
+                    crate::builtin_themes::builtin_theme_files(&revision.theme_id)
+                        .is_some_and(|f| compute_canonical_file_map_digest(&f).0 == digest);
                 if let Err(err) = sqlx::query(
                     "UPDATE installed_packages
                         SET display_version = ?, manifest_json = ?, file_digests_json = ?,
-                            blocks_json = ?, content_digest = ?, availability = 'ready',
+                            blocks_json = ?, content_digest = ?,
+                            source_origin = CASE
+                                WHEN ? THEN source_origin
+                                WHEN source_origin = 'builtin' THEN 'folder'
+                                ELSE source_origin
+                            END,
+                            availability = 'ready',
                             error_code = NULL, updated_at = datetime('now')
                       WHERE kind = 'theme' AND package_id = ? AND availability != 'removed'",
                 )
@@ -378,6 +387,7 @@ pub async fn activate_revision(
                 .bind(&digests_json)
                 .bind(&blocks_json)
                 .bind(&digest)
+                .bind(matches_builtin)
                 .bind(&revision.theme_id)
                 .execute(&mut *conn)
                 .await

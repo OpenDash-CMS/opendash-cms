@@ -26,7 +26,7 @@ use super::{
     },
 };
 use crate::{
-    builtin_themes::STARTER_THEME_ID,
+    builtin_themes::is_builtin_theme_id,
     state::AppState,
     storage::{
         package_installations::InstalledPackage,
@@ -140,7 +140,8 @@ pub async fn build_updates_status(
         if reg.is_none() && fold.is_none() && rel.is_none() {
             continue;
         }
-        let managed_by_core = kind == OfficialPackageKind::Theme && package_id == STARTER_THEME_ID;
+        let managed_by_core =
+            kind == OfficialPackageKind::Theme && is_builtin_theme_id(&package_id);
         let folder_slug = reg
             .and_then(|r| r.folder_slug.clone())
             .or_else(|| fold.map(|f| f.0.clone()))

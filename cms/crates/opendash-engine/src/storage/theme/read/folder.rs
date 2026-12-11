@@ -141,7 +141,7 @@ pub async fn activate_folder_theme(
         let _read_guard = crate::package_fs::gate().read().await;
         read_folder_theme_files(themes_root, slug)?
     };
-    let (pkg, file_digests, _content_digest) = validate_folder_theme_files(files)?;
+    let (pkg, file_digests, content_digest) = validate_folder_theme_files(files)?;
     if crate::storage::storage_layout::is_calendar(db).await? {
         let package_guard = crate::package_fs::gate().write().await;
         crate::package_fs::require_no_pending_transaction(
@@ -149,10 +149,20 @@ pub async fn activate_folder_theme(
             "theme",
             &pkg.manifest.theme_id,
         )?;
-        let draft = crate::storage::package_installations::theme_draft(&pkg, slug, "folder")?;
         let previous =
             crate::storage::package_installations::find(db, "theme", &pkg.manifest.theme_id)
                 .await?;
+        let matches_builtin =
+            crate::builtin_themes::builtin_theme_files(&pkg.manifest.theme_id)
+                .is_some_and(|f| compute_canonical_file_map_digest(&f).0 == content_digest);
+        let origin = if previous.as_ref().is_some_and(|p| p.source_origin == "builtin")
+            && matches_builtin
+        {
+            "builtin"
+        } else {
+            "folder"
+        };
+        let draft = crate::storage::package_installations::theme_draft(&pkg, slug, origin)?;
         let current = crate::storage::package_installations::register(
             db,
             &draft,

@@ -30,10 +30,13 @@ mod debug_impl {
         let mut hasher = Sha256::new();
         hasher
             .update(super::super::fast_test_template::compute_template_schema_digest().as_bytes());
-        for (rel_path, bytes) in crate::builtin_themes::builtin_starter_theme_files() {
-            hasher.update(rel_path.as_bytes());
-            hasher.update(&(bytes.len() as u64).to_le_bytes());
-            hasher.update(&bytes);
+        for spec in crate::builtin_themes::BUILTIN_THEMES {
+            hasher.update(spec.theme_id.as_bytes());
+            for (rel_path, bytes) in (spec.files)() {
+                hasher.update(rel_path.as_bytes());
+                hasher.update(&(bytes.len() as u64).to_le_bytes());
+                hasher.update(&bytes);
+            }
         }
         let hex = format!("{:x}", hasher.finalize());
         hex[..16].to_owned()
@@ -135,10 +138,10 @@ mod debug_impl {
         {
             return false;
         }
-        let starter_dir = tpl
-            .final_themes
-            .join(crate::builtin_themes::STARTER_THEME_ID);
-        if !starter_dir.join("theme.json").is_file() {
+        if !crate::builtin_themes::BUILTIN_THEMES
+            .iter()
+            .all(|spec| tpl.final_themes.join(spec.theme_id).join("theme.json").is_file())
+        {
             return false;
         }
         let opts = SqliteConnectOptions::new()
@@ -161,14 +164,20 @@ mod debug_impl {
                 .ok()
                 .flatten()
                 == Some(2);
-        let pkg_ok = sqlx::query_scalar::<_, i64>(
-            "SELECT count(*) FROM installed_packages WHERE kind = 'theme' AND package_id = ? AND availability = 'ready'",
-        )
-        .bind(crate::builtin_themes::STARTER_THEME_ID)
-        .fetch_one(&pool)
-        .await
-        .ok()
-            == Some(1);
+        let mut pkg_ok = true;
+        for spec in crate::builtin_themes::BUILTIN_THEMES {
+            let ready_count = sqlx::query_scalar::<_, i64>(
+                "SELECT count(*) FROM installed_packages WHERE kind = 'theme' AND package_id = ? AND availability = 'ready'",
+            )
+            .bind(spec.theme_id)
+            .fetch_one(&pool)
+            .await
+            .ok();
+            if ready_count != Some(1) {
+                pkg_ok = false;
+                break;
+            }
+        }
         let active_ok = sqlx::query_scalar::<_, Option<String>>(
             "SELECT theme_id FROM theme_active_selection WHERE id = 1",
         )
@@ -195,7 +204,7 @@ mod debug_impl {
         crate::storage::storage_layout::initialize_new_layout(pool)
             .await
             .map_err(|e| io::Error::other(e.1.to_string()))?;
-        crate::storage::theme::ensure_default_starter_theme(pool, themes_root)
+        crate::storage::theme::ensure_builtin_themes(pool, themes_root)
             .await
             .map_err(|e| io::Error::other(format!("{}: {}", e.0, e.1)))?;
         crate::storage::builder::migrate_demo_entry_builder_docs_on_startup(pool)
@@ -380,35 +389,48 @@ mod debug_impl {
         ensure_private_directory_tree(&themes_dir)
             .map_err(|e| io::Error::other(e.1.to_string()))?;
 
-        let starter_id = crate::builtin_themes::STARTER_THEME_ID;
         let seq = STAGING_SEQ.fetch_add(1, Ordering::Relaxed);
         let staging_dir = themes_dir.join(format!(".bootstrap.tmp.{}.{}", std::process::id(), seq));
-        let staged_starter = staging_dir.join(starter_id);
-        let dst_starter = themes_dir.join(starter_id);
-        if let Err(err) = copy_tree_filtered(
-            &tpl.final_themes.join(starter_id),
-            &staged_starter,
-            Some(".complete"),
-        ) {
-            let _ = fs::remove_dir_all(&staging_dir);
-            return Err(err.into());
-        }
-        if let Err(err) = crate::package_fs::rename(&staged_starter, &dst_starter) {
-            let _ = fs::remove_dir_all(&staging_dir);
-            let _ = fs::remove_dir_all(&dst_starter);
-            return Err(err.into());
+        let mut moved_dirs: Vec<PathBuf> = Vec::new();
+        for spec in crate::builtin_themes::BUILTIN_THEMES {
+            let staged_dir = staging_dir.join(spec.theme_id);
+            let dst_dir = themes_dir.join(spec.theme_id);
+            if let Err(err) = copy_tree_filtered(
+                &tpl.final_themes.join(spec.theme_id),
+                &staged_dir,
+                Some(".complete"),
+            ) {
+                let _ = fs::remove_dir_all(&staging_dir);
+                for moved in &moved_dirs {
+                    let _ = fs::remove_dir_all(moved);
+                }
+                return Err(err.into());
+            }
+            if let Err(err) = crate::package_fs::rename(&staged_dir, &dst_dir) {
+                let _ = fs::remove_dir_all(&staging_dir);
+                let _ = fs::remove_dir_all(&dst_dir);
+                for moved in &moved_dirs {
+                    let _ = fs::remove_dir_all(moved);
+                }
+                return Err(err.into());
+            }
+            moved_dirs.push(dst_dir);
         }
         let _ = fs::remove_dir_all(&staging_dir);
 
         let tmp_db = temp_sibling_path(&db_path);
         if let Err(err) = fs::copy(&tpl.final_db, &tmp_db) {
             let _ = fs::remove_file(&tmp_db);
-            let _ = fs::remove_dir_all(&dst_starter);
+            for moved in &moved_dirs {
+                let _ = fs::remove_dir_all(moved);
+            }
             return Err(err.into());
         }
         if let Err(err) = crate::package_fs::rename(&tmp_db, &db_path) {
             let _ = fs::remove_file(&tmp_db);
-            let _ = fs::remove_dir_all(&dst_starter);
+            for moved in &moved_dirs {
+                let _ = fs::remove_dir_all(moved);
+            }
             return Err(err.into());
         }
         Ok(true)
@@ -443,120 +465,5 @@ pub(crate) async fn try_bootstrap_fresh_calendar_site_at(
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-    use crate::paths::SitePaths;
-
-    #[cfg(debug_assertions)]
-    #[tokio::test]
-    async fn bootstraps_fresh_calendar_site_and_reuses_cache() {
-        let root = std::env::temp_dir().join(format!(
-            "od-site-tpl-cache-{}-{}",
-            std::process::id(),
-            crate::auth::generate_random_token()
-        ));
-        let tpl_dir = root.join("tpl");
-        let tpl_env = tpl_dir
-            .join("template.sqlite")
-            .to_string_lossy()
-            .into_owned();
-        unsafe { std::env::set_var("OPENDASH_DEBUG_FAST_TEST", "1") };
-
-        let site_a_root = root.join("site-a");
-        let site_a_paths = SitePaths::from_parts(
-            site_a_root.clone(),
-            site_a_root.join("database/opendash.sqlite"),
-        );
-        assert!(
-            try_bootstrap_fresh_calendar_site_at(&site_a_paths, false, Some(&tpl_env))
-                .await
-                .unwrap()
-        );
-        assert!(
-            site_a_paths
-                .themes_dir()
-                .join(crate::builtin_themes::STARTER_THEME_ID)
-                .join("theme.json")
-                .is_file()
-        );
-        assert!(
-            !site_a_paths
-                .themes_dir()
-                .join(crate::builtin_themes::STARTER_THEME_ID)
-                .join(".complete")
-                .exists()
-        );
-        let db_a =
-            crate::storage::init_preseeded_db(site_a_paths.db_path(), &site_a_paths.themes_dir())
-                .await
-                .unwrap();
-        assert!(
-            crate::storage::storage_layout::is_calendar(&db_a)
-                .await
-                .unwrap()
-        );
-        let active = crate::storage::theme::get_active_selection(&db_a)
-            .await
-            .unwrap();
-        assert_eq!(
-            active.theme_id.as_deref(),
-            Some(crate::builtin_themes::STARTER_THEME_ID)
-        );
-        let blocks: i64 = sqlx::query_scalar(
-            "SELECT count(*) FROM builder_block_definitions WHERE owner_kind = 'core'",
-        )
-        .fetch_one(&db_a)
-        .await
-        .unwrap();
-        assert_eq!(
-            blocks,
-            crate::storage::page::embedded_core_block_defs().len() as i64
-        );
-        db_a.close().await;
-
-        // Second fresh site hits existing cache and skips when dev flags or populated themes exist.
-        assert!(
-            !try_bootstrap_fresh_calendar_site_at(&site_a_paths, false, Some(&tpl_env))
-                .await
-                .unwrap()
-        );
-        let site_b_root = root.join("site-b");
-        let site_b_paths = SitePaths::from_parts(
-            site_b_root.clone(),
-            site_b_root.join("database/opendash.sqlite"),
-        );
-        assert!(
-            !try_bootstrap_fresh_calendar_site_at(&site_b_paths, true, Some(&tpl_env))
-                .await
-                .unwrap()
-        );
-        assert!(
-            try_bootstrap_fresh_calendar_site_at(&site_b_paths, false, Some(&tpl_env))
-                .await
-                .unwrap()
-        );
-        let _ = std::fs::remove_dir_all(&root);
-    }
-
-    #[cfg(not(debug_assertions))]
-    #[tokio::test]
-    async fn release_builds_ignore_fast_test_template_env() {
-        let root = std::env::temp_dir().join(format!(
-            "od-site-tpl-rel-{}-{}",
-            std::process::id(),
-            crate::auth::generate_random_token()
-        ));
-        let paths = SitePaths::from_parts(root.clone(), root.join("database/opendash.sqlite"));
-        let tpl_env = root
-            .join("tpl/template.sqlite")
-            .to_string_lossy()
-            .into_owned();
-        let bootstrapped = try_bootstrap_fresh_calendar_site_at(&paths, false, Some(&tpl_env))
-            .await
-            .unwrap();
-        assert!(!bootstrapped);
-        assert!(!paths.db_path().exists());
-        assert!(!paths.themes_dir().exists());
-        let _ = std::fs::remove_dir_all(&root);
-    }
-}
+#[path = "fast_test_site_template_tests.rs"]
+mod tests;
