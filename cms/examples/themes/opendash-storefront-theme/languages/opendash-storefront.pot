@@ -5,7 +5,7 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 
-msgid "Clean multi-category E-Commerce storefront starter theme for OpenDash CMS."
+msgid "Clean multi-category E-Commerce storefront theme built with core Studio blocks for OpenDash CMS."
 msgstr ""
 
 msgid "Primary Navigation"

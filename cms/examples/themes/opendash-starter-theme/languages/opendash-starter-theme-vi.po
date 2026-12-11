@@ -762,3 +762,12 @@ msgstr "Ngữ cảnh trang"
 
 msgid "Not Found 4"
 msgstr "Không tìm thấy 4"
+
+msgid "An editorial blog theme built 100% with OpenDash Core blocks."
+msgstr "Giao diện blog biên tập được xây dựng 100% bằng các block lõi OpenDash."
+
+msgid "Contact CTA"
+msgstr "Nút liên hệ"
+
+msgid "Article TOC"
+msgstr "Mục lục bài viết"

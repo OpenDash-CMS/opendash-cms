@@ -761,3 +761,12 @@ msgstr ""
 
 msgid "Not Found 4"
 msgstr ""
+
+msgid "An editorial blog theme built 100% with OpenDash Core blocks."
+msgstr ""
+
+msgid "Contact CTA"
+msgstr ""
+
+msgid "Article TOC"
+msgstr ""
