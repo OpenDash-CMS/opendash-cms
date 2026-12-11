@@ -307,10 +307,8 @@ pub(super) async fn render_extension_html_document(
         embedded(body_fragment)?
     };
 
-    let mut enqueued = crate::routes::public_content::enqueued_for_route(
-        active.as_ref(),
-        EnqueueCondition::All,
-    );
+    let mut enqueued =
+        crate::routes::public_content::enqueued_for_route(active.as_ref(), EnqueueCondition::All);
     crate::routes::public_content::apply_design_tokens_override(
         &mut enqueued,
         active.as_ref(),

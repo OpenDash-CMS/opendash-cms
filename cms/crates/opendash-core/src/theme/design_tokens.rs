@@ -59,7 +59,11 @@ fn normalize_spacing_alias(key: &str) -> String {
 fn is_container_spacing_key(key: &str) -> bool {
     matches!(
         normalize_spacing_alias(key).as_str(),
-        "container" | "container-narrow" | "container-boxed" | "container-wide" | "container-gutter"
+        "container"
+            | "container-narrow"
+            | "container-boxed"
+            | "container-wide"
+            | "container-gutter"
     )
 }
 
@@ -140,14 +144,12 @@ impl ThemeDesignTokens {
                 if !valid_token_key(k) {
                     return Err("Invalid design_tokens key (must match [a-z0-9_-]{1,40})");
                 }
-                if !valid_token_css_value(v) {
-                    return Err("Invalid or unsafe CSS value in design_tokens");
-                }
-                if group_name == "spacing"
-                    && is_container_spacing_key(k)
-                    && !valid_container_token_css_value(v)
+                if !valid_token_css_value(v)
+                    || (group_name == "spacing"
+                        && is_container_spacing_key(k)
+                        && !valid_container_token_css_value(v))
                 {
-                    return Err("Invalid container CSS length in design_tokens.spacing");
+                    return Err("Invalid or unsafe CSS value in design_tokens");
                 }
             }
         }

@@ -154,7 +154,10 @@ fn design_tokens_container_merge_and_css_guards() {
     assert!(!merged.spacing.contains_key("container-boxed"));
     assert!(!merged.spacing.contains_key("container-gutter"));
     let css = merged.to_css_variables();
-    assert!(css.contains("--od-spacing-container_boxed:1000px;"), "{css}");
+    assert!(
+        css.contains("--od-spacing-container_boxed:1000px;"),
+        "{css}"
+    );
     assert!(css.contains("--od-spacing-container_gutter:0px;"), "{css}");
 
     let legacy_override = ThemeDesignTokens {
