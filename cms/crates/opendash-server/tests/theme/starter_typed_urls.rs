@@ -267,14 +267,19 @@ async fn typed_url_fresh_public_saved_and_unsaved_preview() {
     setup(&http, &srv).await;
     let (cookie, csrf) = login(&http, &srv).await;
     let themes = get_admin(&http, &srv, &cookie, "/api/admin/themes").await;
-    assert_eq!(themes["revisions"].as_array().unwrap().len(), 1);
-    assert_eq!(themes["revisions"][0]["version"], "2.0.0");
+    let revs = themes["revisions"].as_array().unwrap();
+    assert_eq!(revs.len(), 2);
+    let starter_rev = revs
+        .iter()
+        .find(|rev| rev["theme_id"] == "opendash-starter")
+        .unwrap();
+    assert_eq!(starter_rev["version"], "3.0.0");
     assert_eq!(themes["selection"]["theme_id"], "opendash-starter");
     assert!(themes["selection"]["version"].as_i64().unwrap() >= 1);
 
     let starter_options =
         get_admin(&http, &srv, &cookie, "/api/themes/opendash-starter/options").await;
-    assert!(starter_options["fields"].as_array().unwrap().is_empty());
+    assert_eq!(starter_options["fields"].as_array().unwrap().len(), 10);
 
     let uploaded = http
         .post(format!("{}/api/admin/themes", srv.origin))
@@ -642,7 +647,7 @@ async fn actual_old_new_old_binary_roundtrip_preserves_data_and_cas() {
         original_themes["selection"]["version"]
     );
     assert!(v100_marker.is_file(), "frozen legacy revision must repair");
-    assert_eq!(upgrades["revisions"].as_array().unwrap().len(), 2);
+    assert_eq!(upgrades["revisions"].as_array().unwrap().len(), 3);
     let v111 = upgrades["revisions"]
         .as_array()
         .unwrap()

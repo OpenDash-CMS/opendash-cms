@@ -1282,8 +1282,8 @@ fn cli_check_theme_validates_starter_zips_and_error_cases() {
     let parsed_space: Value = serde_json::from_slice(&out_space.stdout).unwrap();
     assert_eq!(parsed_space["ok"], true);
     assert_eq!(parsed_space["theme_id"], "opendash-starter");
-    assert_eq!(parsed_space["version"], "2.0.0");
-    assert_eq!(parsed_space["options_count"].as_u64().unwrap(), 0);
+    assert_eq!(parsed_space["version"], "3.0.0");
+    assert_eq!(parsed_space["options_count"].as_u64().unwrap(), 10);
     assert!(parsed_space["templates"].is_array());
     assert!(parsed_space["parts"].is_array());
     assert!(parsed_space["page_layouts"].is_array());

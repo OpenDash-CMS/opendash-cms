@@ -152,10 +152,11 @@ pub async fn activate_folder_theme(
         let previous =
             crate::storage::package_installations::find(db, "theme", &pkg.manifest.theme_id)
                 .await?;
-        let matches_builtin =
-            crate::builtin_themes::builtin_theme_files(&pkg.manifest.theme_id)
-                .is_some_and(|f| compute_canonical_file_map_digest(&f).0 == content_digest);
-        let origin = if previous.as_ref().is_some_and(|p| p.source_origin == "builtin")
+        let matches_builtin = crate::builtin_themes::builtin_theme_files(&pkg.manifest.theme_id)
+            .is_some_and(|f| compute_canonical_file_map_digest(&f).0 == content_digest);
+        let origin = if previous
+            .as_ref()
+            .is_some_and(|p| p.source_origin == "builtin")
             && matches_builtin
         {
             "builtin"

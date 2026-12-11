@@ -101,7 +101,10 @@ pub(in crate::storage) async fn base_theme_document_in_conn(
         if active.is_some_and(|a| {
             crate::theme::is_builder_part(a, target.part_key.as_deref().unwrap_or(""))
         }) {
-            Ok(crate::theme::parse_theme_block_part_preserving_inactive(source, &schemas, &ctx).ok())
+            Ok(
+                crate::theme::parse_theme_block_part_preserving_inactive(source, &schemas, &ctx)
+                    .ok(),
+            )
         } else {
             Ok(None)
         }

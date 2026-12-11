@@ -2,7 +2,7 @@
 use std::{fs, path::PathBuf, process::Command};
 
 fn package() -> PathBuf {
-    PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../examples/themes/opendash-starter-theme")
+    PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("src/builtin_themes/opendash-starter")
 }
 
 #[test]
@@ -21,7 +21,7 @@ fn starter_blog_is_a_valid_offline_theme_without_a_plugin_or_seed_side_effect() 
     assert_eq!(report["ok"], true);
     let manifest: serde_json::Value =
         serde_json::from_slice(&fs::read(package().join("theme.json")).unwrap()).unwrap();
-    assert_eq!(manifest["theme_id"], "opendash-starter-theme");
+    assert_eq!(manifest["theme_id"], "opendash-starter");
     assert!(manifest.get("functions").is_none());
     assert!(manifest.get("sample").is_none());
 }
@@ -39,7 +39,10 @@ fn starter_blog_folder_and_packed_zip_validate_to_the_same_contract() {
             let path = item.unwrap().path();
             if path.is_dir() {
                 add_files(root, &path, archive);
-            } else if path.file_name().unwrap() != "README.md" {
+            } else if matches!(
+                path.file_name().and_then(|name| name.to_str()),
+                Some(name) if name != "README.md" && name != ".DS_Store" && !name.ends_with(".mo")
+            ) {
                 archive
                     .start_file(
                         path.strip_prefix(root)

@@ -28,7 +28,11 @@ async fn bootstraps_fresh_calendar_site_and_reuses_cache() {
     );
     for spec in crate::builtin_themes::BUILTIN_THEMES {
         let dir = site_a_paths.themes_dir().join(spec.theme_id);
-        assert!(dir.join("theme.json").is_file(), "missing {}", spec.theme_id);
+        assert!(
+            dir.join("theme.json").is_file(),
+            "missing {}",
+            spec.theme_id
+        );
         assert!(!dir.join(".complete").exists());
     }
     let db_a =
@@ -46,13 +50,12 @@ async fn bootstraps_fresh_calendar_site_and_reuses_cache() {
     assert!(
         installed
             .iter()
-            .any(|p| p.package_id == crate::builtin_themes::STARTER_THEME_ID && p.availability == "ready")
+            .any(|p| p.package_id == crate::builtin_themes::STARTER_THEME_ID
+                && p.availability == "ready")
     );
-    assert!(
-        installed
-            .iter()
-            .any(|p| p.package_id == crate::builtin_themes::STOREFRONT_THEME_ID && p.availability == "ready")
-    );
+    assert!(installed.iter().any(
+        |p| p.package_id == crate::builtin_themes::STOREFRONT_THEME_ID && p.availability == "ready"
+    ));
     let active = crate::storage::theme::get_active_selection(&db_a)
         .await
         .unwrap();

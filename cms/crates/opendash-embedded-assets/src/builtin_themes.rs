@@ -135,9 +135,7 @@ pub fn builtin_theme_files(theme_id: &str) -> Option<BTreeMap<String, Vec<u8>>> 
 }
 
 pub fn is_builtin_theme_id(theme_id: &str) -> bool {
-    BUILTIN_THEMES
-        .iter()
-        .any(|spec| spec.theme_id == theme_id)
+    BUILTIN_THEMES.iter().any(|spec| spec.theme_id == theme_id)
 }
 
 /// Returns a full map of built-in OpenDash Starter V1 theme files, with `opendash-starter-vi.mo` compiled in `build.rs`.

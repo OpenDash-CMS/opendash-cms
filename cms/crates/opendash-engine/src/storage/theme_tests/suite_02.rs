@@ -177,12 +177,17 @@ async fn unpublished_id_specific_override_is_pinned_but_not_publicly_readable() 
 
 #[test]
 fn builtin_starter_v1_validates_with_canvas_chrome_and_v1_options() {
-    use crate::builtin_themes::{STARTER_THEME_VERSION, builtin_starter_theme_files};
+    use crate::builtin_themes::{
+        BUILTIN_THEMES, STARTER_THEME_VERSION, STOREFRONT_THEME_ID, STOREFRONT_THEME_VERSION,
+        builtin_starter_theme_files,
+    };
     use crate::storage::theme::compute_canonical_file_map_digest;
 
     let files = builtin_starter_theme_files();
     let (digest, _) = compute_canonical_file_map_digest(&files);
-    assert_eq!(STARTER_THEME_VERSION, "2.0.0");
+    assert_eq!(STARTER_THEME_VERSION, "3.0.0");
+    assert_eq!(STOREFRONT_THEME_ID, "opendash-storefront");
+    assert_eq!(STOREFRONT_THEME_VERSION, "1.1.0");
     assert_eq!(digest.len(), 64);
 
     let validated = crate::theme::validate_theme_files(files)
@@ -200,7 +205,19 @@ fn builtin_starter_v1_validates_with_canvas_chrome_and_v1_options() {
     );
     let specs = crate::storage::settings::parse_theme_options_schema(&validated.manifest_json)
         .expect("Starter V1 options must validate under Unified Field Engine");
-    assert!(specs.is_empty());
+    assert_eq!(specs.len(), 10);
+
+    for spec in BUILTIN_THEMES {
+        let pkg = crate::theme::validate_theme_files((spec.files)())
+            .expect("Every embedded built-in theme must validate cleanly");
+        assert_eq!(pkg.manifest.theme_id, spec.theme_id);
+        assert_eq!(pkg.manifest.version, spec.version);
+        assert!(
+            !pkg.files.keys().any(|k| k.starts_with("blocks/")),
+            "{} must not contain blocks/ files",
+            spec.theme_id
+        );
+    }
 }
 
 #[tokio::test]

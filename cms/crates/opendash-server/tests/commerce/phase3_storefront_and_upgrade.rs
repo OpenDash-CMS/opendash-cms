@@ -46,19 +46,6 @@ impl Drop for ChildGuard {
     }
 }
 
-fn copy_dir_recursive(src: &Path, dst: &Path) {
-    fs::create_dir_all(dst).unwrap();
-    for entry in fs::read_dir(src).unwrap() {
-        let entry = entry.unwrap();
-        let (sp, dp) = (entry.path(), dst.join(entry.file_name()));
-        if sp.is_dir() {
-            copy_dir_recursive(&sp, &dp);
-        } else {
-            fs::copy(&sp, &dp).unwrap();
-        }
-    }
-}
-
 async fn poll_ops_job(site: &CommerceSite, job_id: &str) -> Value {
     for _ in 0..300 {
         let job: Value = site
@@ -348,9 +335,6 @@ od.addRoute("pay", (env) => {
 #[tokio::test]
 async fn official_storefront_theme_and_demo_blueprint_render_cleanly() {
     let site = CommerceSite::start().await;
-    let theme_src = Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("../../examples/themes/opendash-storefront-theme");
-    copy_dir_recursive(&theme_src, &site.root.join("themes/opendash-storefront"));
     let bp_raw = fs::read_to_string(
         Path::new(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/storefront-demo/blueprint.json"),
     )

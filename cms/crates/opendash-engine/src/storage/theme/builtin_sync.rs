@@ -49,7 +49,10 @@ async fn sync_single_builtin_theme(
 ) -> ApiResult<Option<(packages::InstalledPackage, crate::theme::ThemePackage)>> {
     let files = (spec.files)();
     let embedded_pkg = crate::theme::validate_theme_files(files.clone()).map_err(|error| {
-        eprintln!("Built-in theme '{}' validation failed: {error:?}", spec.theme_id);
+        eprintln!(
+            "Built-in theme '{}' validation failed: {error:?}",
+            spec.theme_id
+        );
         ApiError::internal(format!("Invalid built-in theme {}", spec.theme_id))
     })?;
     let (embedded_digest, _) = compute_canonical_file_map_digest(&files);
@@ -183,7 +186,8 @@ pub async fn ensure_builtin_themes(
 
     let mut starter_rev: Option<ThemeRevisionRecord> = None;
     for spec in BUILTIN_THEMES {
-        let Some((current, cache_pkg)) = sync_single_builtin_theme(db, themes_root, spec).await? else {
+        let Some((current, cache_pkg)) = sync_single_builtin_theme(db, themes_root, spec).await?
+        else {
             continue;
         };
         let slug = current.folder_slug.as_deref().unwrap_or(spec.theme_id);

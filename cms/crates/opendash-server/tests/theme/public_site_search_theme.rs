@@ -252,7 +252,7 @@ async fn starter_search_template_header_option_and_theme_validation() {
     assert!(search_html.contains("Starter Rust FTS5 Guide"));
     assert!(search_html.contains("<mark"));
 
-    // 3. Starter v2 declares zero options; fixture theme with a GET search form in archive/index keeps form-action 'self'.
+    // 3. Starter v3 declares 10 public options; fixture theme with a GET search form in archive/index keeps form-action 'self'.
     let opts = client
         .get(format!(
             "{}/api/themes/opendash-starter/options",
@@ -264,7 +264,7 @@ async fn starter_search_template_header_option_and_theme_validation() {
         .unwrap();
     assert_eq!(opts.status(), StatusCode::OK);
     let opts_json: Value = opts.json::<Value>().await.map(current::normalize).unwrap();
-    assert!(opts_json["fields"].as_array().unwrap().is_empty());
+    assert_eq!(opts_json["fields"].as_array().unwrap().len(), 10);
 
     let header_search_zip = {
         use std::io::Write;

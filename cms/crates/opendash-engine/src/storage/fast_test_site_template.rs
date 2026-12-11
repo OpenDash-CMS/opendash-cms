@@ -138,10 +138,12 @@ mod debug_impl {
         {
             return false;
         }
-        if !crate::builtin_themes::BUILTIN_THEMES
-            .iter()
-            .all(|spec| tpl.final_themes.join(spec.theme_id).join("theme.json").is_file())
-        {
+        if !crate::builtin_themes::BUILTIN_THEMES.iter().all(|spec| {
+            tpl.final_themes
+                .join(spec.theme_id)
+                .join("theme.json")
+                .is_file()
+        }) {
             return false;
         }
         let opts = SqliteConnectOptions::new()
