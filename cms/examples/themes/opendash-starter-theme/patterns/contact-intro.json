@@ -21,7 +21,7 @@
                   "id": "reference-68",
                   "block_id": "core/heading",
                   "props": {
-                    "text": "Bạn đang có một ý tưởng?",
+                    "text": "Have an idea in mind?",
                     "level": "h2"
                   }
                 },
@@ -29,7 +29,7 @@
                   "id": "reference-69",
                   "block_id": "core/text",
                   "props": {
-                    "content": "<p>Bắt đầu từ một bản nháp nhỏ, kiểm tra với người đọc và tiếp tục hoàn thiện.</p>"
+                    "content": "<p>Start from a simple draft, test with real readers, and refine at your own pace.</p>"
                   }
                 }
               ]

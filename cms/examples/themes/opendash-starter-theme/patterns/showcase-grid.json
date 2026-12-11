@@ -21,7 +21,7 @@
                   "id": "reference-27",
                   "block_id": "core/heading",
                   "props": {
-                    "text": "Một theme, nhiều góc nhìn",
+                    "text": "One theme, four editorial views",
                     "level": "h2"
                   }
                 },
@@ -29,7 +29,7 @@
                   "id": "reference-28",
                   "block_id": "core/text",
                   "props": {
-                    "content": "<p>Bốn bề mặt dùng chung nội dung và hệ thống thiết kế.</p>"
+                    "content": "<p>Four interconnected templates sharing one content model and design system.</p>"
                   }
                 }
               ]
@@ -56,7 +56,7 @@
                       "id": "reference-31",
                       "block_id": "core/heading",
                       "props": {
-                        "text": "Blog biên tập",
+                        "text": "Editorial index",
                         "level": "h2"
                       }
                     },
@@ -64,7 +64,7 @@
                       "id": "reference-32",
                       "block_id": "core/text",
                       "props": {
-                        "content": "<p>Bài nổi bật, danh sách bài viết và phân trang của CMS.</p>"
+                        "content": "<p>Featured highlights, filterable story grids, and native CMS pagination.</p>"
                       }
                     }
                   ]
@@ -83,7 +83,7 @@
                       "id": "reference-34",
                       "block_id": "core/heading",
                       "props": {
-                        "text": "Khám phá chủ đề",
+                        "text": "Topic discovery",
                         "level": "h2"
                       }
                     },
@@ -91,7 +91,7 @@
                       "id": "reference-35",
                       "block_id": "core/text",
                       "props": {
-                        "content": "<p>Phân loại và thẻ dẫn tới trang lưu trữ chuẩn.</p>"
+                        "content": "<p>Categories and tags linked cleanly to canonical taxonomy archives.</p>"
                       }
                     }
                   ]
@@ -120,7 +120,7 @@
                       "id": "reference-40",
                       "block_id": "core/heading",
                       "props": {
-                        "text": "Trải nghiệm đọc",
+                        "text": "Focused reading",
                         "level": "h2"
                       }
                     },
@@ -128,7 +128,7 @@
                       "id": "reference-41",
                       "block_id": "core/text",
                       "props": {
-                        "content": "<p>Mục lục, mã nguồn, hình ảnh và công cụ lưu trên trình duyệt.</p>"
+                        "content": "<p>Sticky table of contents, clean typography, code-block copy buttons, and share tools.</p>"
                       }
                     }
                   ]
@@ -147,7 +147,7 @@
                       "id": "reference-43",
                       "block_id": "core/heading",
                       "props": {
-                        "text": "Giới thiệu có thể sửa",
+                        "text": "Editable pages",
                         "level": "h2"
                       }
                     },
@@ -155,7 +155,7 @@
                       "id": "reference-44",
                       "block_id": "core/text",
                       "props": {
-                        "content": "<p>Bố cục native có thể chỉnh trực tiếp trong Visual Builder.</p>"
+                        "content": "<p>Native block trees editable directly inside OpenDash Studio Mode 2.</p>"
                       }
                     }
                   ]
@@ -166,7 +166,7 @@
         }
       ],
       "meta": {
-        "html_id": "du-an"
+        "html_id": "showcase"
       }
     }
   ]

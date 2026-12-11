@@ -2,10 +2,10 @@
   "manifest_version": 1,
   "theme_id": "opendash-starter-theme",
   "name": "OpenDash Starter Theme",
-  "version": "1.2.0",
+  "version": "1.3.0",
   "default_locale": "en",
   "text_domain": "opendash-starter-theme",
-  "description": "An editorial blog theme, editable demo and reference package for OpenDash CMS.",
+  "description": "An editorial blog theme built 100% with OpenDash Core blocks.",
   "core_tailwind": true,
   "recent_posts_limit": 6,
   "templates": [
@@ -51,24 +51,20 @@
   "parts": {
     "header": "template-part/header.html",
     "footer": "template-part/footer.html",
-    "post-card": "template-part/post-card.html",
-    "featured-post": "template-part/featured-post.html",
-    "pagination": "template-part/pagination.html",
-    "topic-directory": "template-part/topic-directory.html",
-    "article-tools": "template-part/article-tools.html",
-    "editorial-profile": "template-part/editorial-profile.html",
-    "contact-cta": "template-part/contact-cta.html",
     "home-hero": "template-part/home-hero.html",
     "home-featured": "template-part/home-featured.html",
     "home-latest-heading": "template-part/home-latest-heading.html",
     "archive-heading": "template-part/archive-heading.html",
     "article-breadcrumb": "template-part/article-breadcrumb.html",
     "article-meta": "template-part/article-meta.html",
+    "article-tools": "template-part/article-tools.html",
     "article-cover": "template-part/article-cover.html",
     "article-toc": "template-part/article-toc.html",
     "article-tags-profile": "template-part/article-tags-profile.html",
     "article-sidebar": "template-part/article-sidebar.html",
     "article-related": "template-part/article-related.html",
+    "editorial-profile": "template-part/editorial-profile.html",
+    "contact-cta": "template-part/contact-cta.html",
     "page-context": "template-part/page-context.html",
     "search-heading": "template-part/search-heading.html",
     "not-found-0": "template-part/not-found-0.html",
@@ -101,63 +97,48 @@
   ],
   "options": [
     {
-      "key": "hero_eyebrow",
-      "label": "Hero eyebrow",
-      "type": "text",
-      "public": true,
-      "translatable": true,
-      "default": "NOTES / IDEAS / EXPERIENCES"
-    },
-    {
-      "key": "hero_title",
-      "label": "Hero title",
-      "type": "textarea",
-      "public": true,
-      "translatable": true,
-      "default": "Minimal & Modern\nBlog Platform."
-    },
-    {
-      "key": "hero_description",
-      "label": "Hero description",
-      "type": "textarea",
-      "public": true,
-      "translatable": true,
-      "default": "A space for engineering, design, and reflections. Read slowly, experiment, and share what matters."
-    },
-    {
       "key": "hero_primary",
       "label": "Primary hero link",
       "type": "link",
       "public": true,
-      "translatable": true
+      "translatable": true,
+      "default": {
+        "url": "/topics",
+        "label": "Explore Topics"
+      }
     },
     {
       "key": "hero_secondary",
       "label": "Secondary hero link",
       "type": "link",
       "public": true,
-      "translatable": true
+      "translatable": true,
+      "default": {
+        "url": "/about",
+        "label": "About Starter"
+      }
     },
     {
       "key": "posts_link",
       "label": "All posts link",
       "type": "link",
       "public": true,
-      "translatable": true
+      "translatable": true,
+      "default": {
+        "url": "/",
+        "label": "All Stories"
+      }
     },
     {
       "key": "contact_cta",
       "label": "Contact link",
       "type": "link",
       "public": true,
-      "translatable": true
-    },
-    {
-      "key": "repository_link",
-      "label": "Repository link",
-      "type": "link",
-      "public": true,
-      "translatable": true
+      "translatable": true,
+      "default": {
+        "url": "/contact",
+        "label": "Get in touch"
+      }
     },
     {
       "key": "featured_post",
@@ -166,16 +147,6 @@
       "public": true,
       "target_types": [
         "post"
-      ],
-      "multiple": false
-    },
-    {
-      "key": "topics_page",
-      "label": "Topics page",
-      "type": "entry_ref",
-      "public": true,
-      "target_types": [
-        "page"
       ],
       "multiple": false
     },
@@ -190,91 +161,11 @@
       "multiple": false
     },
     {
-      "key": "topic_cards",
-      "label": "Curated topics",
-      "type": "repeater",
-      "public": true,
-      "max_items": 12,
-      "fields": [
-        {
-          "key": "term",
-          "label": "Category",
-          "type": "term_ref",
-          "taxonomy": "category",
-          "multiple": false
-        },
-        {
-          "key": "description",
-          "label": "Description",
-          "type": "textarea"
-        },
-        {
-          "key": "icon",
-          "label": "Icon",
-          "type": "icon",
-          "default": "book-open"
-        }
-      ],
-      "default": []
-    },
-    {
-      "key": "tag_links",
-      "label": "Tag links",
-      "type": "term_ref",
-      "public": true,
-      "taxonomy": "tag",
-      "multiple": true,
-      "max_items": 20,
-      "default": []
-    },
-    {
-      "key": "editorial_name",
-      "label": "Editorial name",
-      "type": "text",
-      "public": true,
-      "translatable": true,
-      "default": "OpenDash Team"
-    },
-    {
-      "key": "editorial_bio",
-      "label": "Editorial biography",
-      "type": "textarea",
-      "public": true,
-      "translatable": true,
-      "default": "Notes from the team building OpenDash."
-    },
-    {
       "key": "editorial_avatar",
       "label": "Editorial avatar",
       "type": "media",
       "public": true,
       "media_kind": "image"
-    },
-    {
-      "key": "social_links",
-      "label": "Social links",
-      "type": "repeater",
-      "public": true,
-      "max_items": 6,
-      "fields": [
-        {
-          "key": "label",
-          "label": "Label",
-          "type": "text"
-        },
-        {
-          "key": "icon",
-          "label": "Icon",
-          "type": "icon",
-          "default": "link"
-        },
-        {
-          "key": "link",
-          "label": "Destination",
-          "type": "link"
-        }
-      ],
-      "default": []
     },
     {
       "key": "color_primary",
@@ -298,33 +189,11 @@
       "default": "#d5e3fc"
     },
     {
-      "key": "enable_bookmarks",
-      "label": "Enable local bookmarks",
-      "type": "boolean",
-      "public": true,
-      "default": true
-    },
-    {
-      "key": "enable_toc",
-      "label": "Enable table of contents",
-      "type": "boolean",
-      "public": true,
-      "default": true
-    },
-    {
       "key": "enable_color_mode",
       "label": "Enable color mode",
       "type": "boolean",
       "public": true,
       "default": true
-    },
-    {
-      "key": "footer_text",
-      "label": "Footer text",
-      "type": "text",
-      "public": true,
-      "translatable": true,
-      "default": "OpenDash. Minimal & calm."
     }
   ],
   "design_tokens": {
@@ -406,10 +275,6 @@
   "part_formats": {
     "header": "blocks",
     "footer": "blocks",
-    "post-card": "blocks",
-    "featured-post": "blocks",
-    "pagination": "blocks",
-    "topic-directory": "blocks",
     "article-tools": "blocks",
     "editorial-profile": "blocks",
     "contact-cta": "blocks",
@@ -445,30 +310,6 @@
       "data_context": "site",
       "preview_target": "index"
     },
-    "post-card": {
-      "label": "Post Card",
-      "group": "advanced",
-      "data_context": "entry",
-      "preview_target": "single"
-    },
-    "featured-post": {
-      "label": "Featured Post",
-      "group": "advanced",
-      "data_context": "entry",
-      "preview_target": "single"
-    },
-    "pagination": {
-      "label": "Pagination",
-      "group": "advanced",
-      "data_context": "listing",
-      "preview_target": "index"
-    },
-    "topic-directory": {
-      "label": "Topic Directory",
-      "group": "advanced",
-      "data_context": "site",
-      "preview_target": "index"
-    },
     "article-tools": {
       "label": "Article Tools",
       "group": "advanced",
@@ -482,7 +323,7 @@
       "preview_target": "index"
     },
     "contact-cta": {
-      "label": "Contact Cta",
+      "label": "Contact CTA",
       "group": "advanced",
       "data_context": "site",
       "preview_target": "index"
@@ -530,7 +371,7 @@
       "preview_target": "single"
     },
     "article-toc": {
-      "label": "Article Toc",
+      "label": "Article TOC",
       "group": "advanced",
       "data_context": "entry",
       "preview_target": "single"

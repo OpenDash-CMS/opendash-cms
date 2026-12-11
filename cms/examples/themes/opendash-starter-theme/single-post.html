@@ -7,6 +7,7 @@
 <style>:root{--ods-primary:{{ options.color_primary }};--ods-base-surface:{{ options.color_surface }};--ods-accent:{{ options.color_accent }}}</style>
 </head>
 <body>
+<a class="ods-skip" href="#main-content">{{ __("Skip to content", "opendash-starter-theme") }}</a>
 {{ od_part("header") }}
 <main id="main-content" class="ods-main ods-container" data-ods-root>
 <!-- od:layout {"key":"main"} -->
@@ -32,6 +33,8 @@
 <!-- od:core/template-part {"id":"element-article-toc","props":{"part_key":"article-toc"}} /-->
 <!-- od:core/entry-content {"id":"element-entry-content","props":{"prose_style":"none"},"meta":{"class_name":"ods-prose od-article-content"}} /-->
 <!-- od:core/template-part {"id":"element-article-tags-profile","props":{"part_key":"article-tags-profile"}} /-->
+<!-- od:core/divider {"id":"element-article-nav-divider","props":{"thickness":1,"margin":{"top":32,"bottom":24}}} /-->
+<!-- od:core/entry-nav {"id":"element-entry-nav","props":{"style":"minimal","show_thumbnail":false}} /-->
 <!-- /od:core/column -->
 <!-- od:core/column {"id":"column-article-aside","meta":{"class_name":"ods-article-sidebar"}} -->
 <!-- od:core/template-part {"id":"element-article-sidebar","props":{"part_key":"article-sidebar"}} /-->
