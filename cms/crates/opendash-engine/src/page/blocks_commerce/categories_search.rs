@@ -38,7 +38,6 @@ pub(super) fn render_product_categories_node(
         return String::new();
     }
 
-    let items_word = if vi { "sản phẩm" } else { "products" };
     let header_html = if heading.is_empty() {
         String::new()
     } else {
@@ -69,6 +68,13 @@ pub(super) fn render_product_categories_node(
     } else {
         let mut cards = String::new();
         for c in cats {
+            let items_word = if vi {
+                "sản phẩm"
+            } else if c.product_count == 1 {
+                "product"
+            } else {
+                "products"
+            };
             let cnt = if show_count {
                 format!(
                     "<span class=\"text-xs text-od-muted mt-1\">{} {items_word}</span>",
