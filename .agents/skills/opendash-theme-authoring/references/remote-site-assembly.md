@@ -30,7 +30,7 @@ Always inspect live host contracts before writing templates, blocks, or blueprin
 
 ## 3. Remote Theme Authoring, Binary Assets & Auto `.po` → `.mo`
 
-1. Never mutate built-in themes (`opendash-starter`, etc.). Start with:
+1. Never mutate built-in themes (`opendash-starter`, `opendash-storefront`, etc.). Start with:
    - `fork_theme` (`source_slug: "opendash-starter"`, `new_slug: "<slug>"`) to customize a starter structure, OR
    - `create_theme` (`slug: "<slug>"`) to scaffold cleanly from scratch.
 2. **Design Tokens (Singular Prefix Rule):**

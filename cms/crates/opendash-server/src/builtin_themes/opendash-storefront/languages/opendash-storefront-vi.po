@@ -51,21 +51,3 @@ msgstr "Trang hoặc sản phẩm bạn yêu cầu không tồn tại."
 
 msgid "Back to Shop"
 msgstr "Quay lại cửa hàng"
-
-msgid "CTA Label"
-msgstr "Nhãn nút hành động"
-
-msgid "CTA URL"
-msgstr "Đường dẫn nút hành động"
-
-msgid "Drop Products"
-msgstr "Sản phẩm trong đợt"
-
-msgid "Eyebrow"
-msgstr "Nhãn phụ trên"
-
-msgid "Featured Drop"
-msgstr "Bộ sưu tập nổi bật"
-
-msgid "Heading"
-msgstr "Tiêu đề"

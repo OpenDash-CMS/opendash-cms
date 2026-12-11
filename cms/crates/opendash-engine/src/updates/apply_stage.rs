@@ -13,7 +13,7 @@ use super::helpers::{
     is_dev_overlay_active,
 };
 use crate::{
-    builtin_themes::STARTER_THEME_ID,
+    builtin_themes::is_builtin_theme_id,
     state::AppState,
     storage::{
         package_installations::{PackageDraft, plugin_draft, plugin_files, theme_draft},
@@ -58,11 +58,11 @@ pub(crate) async fn check_shared_preconditions(
             "Official update operations are disabled or paused in Safe Mode.",
         ));
     }
-    if kind == OfficialPackageKind::Theme && package_id == STARTER_THEME_ID {
+    if kind == OfficialPackageKind::Theme && is_builtin_theme_id(package_id) {
         return Err(UpdatesActionError::simple(
             StatusCode::CONFLICT,
             "updates.builtin_managed_by_core",
-            "The starter theme is managed by OpenDash Core releases.",
+            "Built-in themes are managed by OpenDash Core releases.",
         ));
     }
     if is_dev_overlay_active(kind, package_id) {

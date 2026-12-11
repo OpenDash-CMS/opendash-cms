@@ -3,9 +3,11 @@ use std::{collections::BTreeMap, sync::OnceLock};
 use sha2::{Digest, Sha256};
 
 pub use opendash_embedded_assets::{
-    PUBLIC_BLOCKS_JS, PUBLIC_COMMERCE_CSS, PUBLIC_COMMERCE_JS, PUBLIC_TAILWIND_CSS,
-    PUBLIC_TAILWIND_RUNTIME_JS, STARTER_THEME_ID, STARTER_THEME_NAME, STARTER_THEME_VERSION,
-    commerce,
+    BUILTIN_THEMES, BuiltinThemeSpec, PUBLIC_BLOCKS_JS, PUBLIC_COMMERCE_CSS, PUBLIC_COMMERCE_JS,
+    PUBLIC_TAILWIND_CSS, PUBLIC_TAILWIND_RUNTIME_JS, STARTER_THEME_ID, STARTER_THEME_NAME,
+    STARTER_THEME_VERSION, STOREFRONT_THEME_ID, STOREFRONT_THEME_NAME, STOREFRONT_THEME_VERSION,
+    builtin_storefront_theme_files, builtin_theme_files, commerce, is_builtin_theme_id,
+    starter_theme_json, storefront_theme_json,
 };
 
 fn prefix12_sha256(bytes: &[u8]) -> String {

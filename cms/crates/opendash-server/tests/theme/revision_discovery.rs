@@ -150,7 +150,7 @@ async fn current_package_discovery_and_activation_guards_survive_restart() {
     let initial = list(&client, &srv.base, &admin).await;
     assert_eq!(initial["storage_format"], 2);
     assert!(initial.get("revisions").is_none());
-    assert_eq!(initial["items"].as_array().unwrap().len(), 1);
+    assert_eq!(initial["items"].as_array().unwrap().len(), 2);
     assert_eq!(initial["active"]["theme_id"], "opendash-starter");
     let initial_version = initial["active"]["selection_version"].as_i64().unwrap();
 
@@ -271,7 +271,7 @@ async fn current_package_discovery_and_activation_guards_survive_restart() {
         .unwrap();
     assert_eq!(updated.status(), 200);
     let rows = list(&client, &srv.base, &admin).await;
-    assert_eq!(rows["items"].as_array().unwrap().len(), 2);
+    assert_eq!(rows["items"].as_array().unwrap().len(), 3);
     assert!(rows.get("revisions").is_none());
     assert_eq!(
         rows["active"], initial["active"],
@@ -375,7 +375,7 @@ async fn current_package_discovery_and_activation_guards_survive_restart() {
     let after = list(&client, &srv2.base, &admin2).await;
     assert_eq!(after["active"]["theme_id"], "f02-editorial");
     assert_eq!(after["active"]["selection_version"], initial_version + 1);
-    assert_eq!(after["items"].as_array().unwrap().len(), 2);
+    assert_eq!(after["items"].as_array().unwrap().len(), 3);
     assert!(!root.join("themes/revisions").exists());
     drop(srv2);
     fs::remove_dir_all(&root).unwrap();

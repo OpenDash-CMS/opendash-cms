@@ -20,7 +20,8 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 from e2e_helpers import admin_login, api_json, launch_server, make_png, stop_server  # noqa: E402
 
 REPO_ROOT = pathlib.Path(__file__).resolve().parents[2]
-STARTER_THEME_DIR = REPO_ROOT / "cms" / "examples" / "themes" / "opendash-starter-theme"
+STARTER_THEME_DIR = REPO_ROOT / "cms" / "crates" / "opendash-server" / "src" / "builtin_themes" / "opendash-starter"
+E2E_THEME_ID = "wave3-starter-e2e"
 EXE_NAME = "opendash.exe" if platform.system() == "Windows" else "opendash"
 
 
@@ -36,9 +37,14 @@ def resolve_default_binary() -> pathlib.Path:
 
 
 def build_wave3_theme_zip() -> bytes:
-    """Package opendash-starter-theme with Wave 3 props wired across single/archive/taxonomy templates."""
+    """Package built-in opendash-starter as an isolated test theme with Wave 3 props wired."""
     overrides: dict[str, str] = {}
+    manifest = json.loads((STARTER_THEME_DIR / "theme.json").read_text(encoding="utf-8"))
+    manifest["theme_id"] = E2E_THEME_ID
+    manifest["name"] = "Wave 3 Starter E2E"
+    overrides["theme.json"] = json.dumps(manifest, indent=2)
     single_html = (STARTER_THEME_DIR / "single-post.html").read_text(encoding="utf-8")
+    assert '"props":{"tag":"h1","size":"4xl"}' in single_html
     overrides["single-post.html"] = single_html.replace(
         '"props":{"tag":"h1","size":"4xl"}',
         '"props":{"tag":"h1","size":"4xl","font_family":"mono","margin":{"bottom":16}}',
@@ -51,21 +57,25 @@ def build_wave3_theme_zip() -> bytes:
         "<!-- /od:core/column -->\n<!-- /od:core/row -->\n<!-- /od:core/section -->\n"
     )
     related_html = (STARTER_THEME_DIR / "template-part" / "article-related.html").read_text(encoding="utf-8")
+    assert '"props":{"heading":"Related Stories","columns":3}' in related_html
     overrides["template-part/article-related.html"] = related_html.replace(
-        '"props":{"heading":"","columns":3}',
-        '"props":{"heading":"","columns":3,"margin":{"top":24}}',
+        '"props":{"heading":"Related Stories","columns":3}',
+        '"props":{"heading":"Related Stories","columns":3,"margin":{"top":24}}',
     )
     archive_post = (STARTER_THEME_DIR / "archive-post.html").read_text(encoding="utf-8")
+    assert '"props":{"pagination_mode":"numbers","appearance":"plain"}' in archive_post
     overrides["archive-post.html"] = archive_post.replace(
         '"props":{"pagination_mode":"numbers","appearance":"plain"}',
         '"props":{"pagination_mode":"compact","appearance":"outlined","margin":{"top":20}}',
     )
     index_html = (STARTER_THEME_DIR / "index.html").read_text(encoding="utf-8")
+    assert '"props":{"pagination_mode":"numbers","appearance":"plain"}' in index_html
     overrides["index.html"] = index_html.replace(
         '"props":{"pagination_mode":"numbers","appearance":"plain"}',
         '"props":{"pagination_mode":"compact","appearance":"outlined","margin":{"top":20}}',
     )
     tax_html = (STARTER_THEME_DIR / "taxonomy.html").read_text(encoding="utf-8")
+    assert '<!-- od:core/archive-title {"id":"element-archive-title","props":{"size":"4xl"}} /-->' in tax_html
     overrides["taxonomy.html"] = tax_html.replace(
         '<!-- od:core/archive-title {"id":"element-archive-title","props":{"size":"4xl"}} /-->',
         '<!-- od:core/archive-title {"id":"element-archive-title","props":{"size":"4xl"}} /-->\n'
@@ -76,7 +86,7 @@ def build_wave3_theme_zip() -> bytes:
     buf = io.BytesIO()
     with zipfile.ZipFile(buf, "w", compression=zipfile.ZIP_DEFLATED) as zf:
         for path in sorted(STARTER_THEME_DIR.rglob("*")):
-            if path.is_file() and ".DS_Store" not in path.parts:
+            if path.is_file() and ".DS_Store" not in path.parts and path.name != "README.md" and path.suffix != ".mo":
                 rel = path.relative_to(STARTER_THEME_DIR).as_posix()
                 if rel in overrides:
                     zf.writestr(rel, overrides[rel])
@@ -95,7 +105,7 @@ def upload_and_activate_theme(ctx, base: str, csrf: str, zip_bytes: bytes) -> No
     ver = api_json(ctx, "GET", base, "/api/admin/themes")["active"]["selection_version"]
     api_json(
         ctx, "PUT", base, "/api/admin/themes/active",
-        {"theme_id": "opendash-starter-theme"}, csrf, {"If-Match": f'"theme-selection-{ver}"'},
+        {"theme_id": E2E_THEME_ID}, csrf, {"If-Match": f'"theme-selection-{ver}"'},
     )
 
 

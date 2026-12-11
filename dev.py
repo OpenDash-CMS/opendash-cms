@@ -37,7 +37,6 @@ WATCH_PATHS = (
     "cms/admin/src", "cms/admin/index.html", "cms/admin/vite.config.ts",
     "cms/admin/package.json", "cms/admin/package-lock.json",
     "cms/crates", "cms/migrations", "cms/Cargo.toml", "cms/Cargo.lock",
-    "cms/examples/themes/opendash-starter-theme",
 )
 
 

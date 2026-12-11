@@ -66,7 +66,7 @@ fn measure_shipped_catalog_and_maximum_nested_field_option_counts() {
         PackageSource {
             scope: super::L10nScope::Theme,
             domain: "opendash-starter".into(),
-            version: "2.0.0".into(),
+            version: "3.0.0".into(),
             schemas: Arc::new(schemas),
             field_set_origins: Arc::new(BTreeMap::new()),
         },

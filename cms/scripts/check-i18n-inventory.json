@@ -17,11 +17,6 @@
       "vi": "cms/examples/plugins/rust-seo-plugin/languages/rust-seo-plugin-vi.po"
     },
     {
-      "domain": "opendash-starter-theme",
-      "pot": "cms/examples/themes/opendash-starter-theme/languages/opendash-starter-theme.pot",
-      "vi": "cms/examples/themes/opendash-starter-theme/languages/opendash-starter-theme-vi.po"
-    },
-    {
       "domain": "plugin-js-example",
       "pot": "cms/examples/plugins/plugin-js-example/languages/plugin-js-example.pot",
       "vi": "cms/examples/plugins/plugin-js-example/languages/plugin-js-example-vi.po"
@@ -38,8 +33,8 @@
     },
     {
       "domain": "opendash-storefront",
-      "pot": "cms/examples/themes/opendash-storefront-theme/languages/opendash-storefront.pot",
-      "vi": "cms/examples/themes/opendash-storefront-theme/languages/opendash-storefront-vi.po"
+      "pot": "cms/crates/opendash-server/src/builtin_themes/opendash-storefront/languages/opendash-storefront.pot",
+      "vi": "cms/crates/opendash-server/src/builtin_themes/opendash-storefront/languages/opendash-storefront-vi.po"
     }
   ],
   "items": [

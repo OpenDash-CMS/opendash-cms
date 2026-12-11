@@ -140,8 +140,18 @@ async fn starter_bootstrap_import_repair_and_admin_theme_selection_are_durable()
     assert_eq!(themes["selection"]["theme_id"], "opendash-starter");
     let initial_version = themes["selection"]["version"].as_i64().unwrap();
     assert!(initial_version >= 1);
-    assert_eq!(themes["revisions"].as_array().unwrap().len(), 1);
-    assert_eq!(themes["revisions"][0]["version"], "2.0.0");
+    let revs = themes["revisions"].as_array().unwrap();
+    assert_eq!(revs.len(), 2);
+    let starter_rev = revs
+        .iter()
+        .find(|rev| rev["theme_id"] == "opendash-starter")
+        .unwrap();
+    let storefront_rev = revs
+        .iter()
+        .find(|rev| rev["theme_id"] == "opendash-storefront")
+        .unwrap();
+    assert_eq!(starter_rev["version"], "3.0.0");
+    assert_eq!(storefront_rev["version"], "1.1.0");
     // Strict-undefined untrusted template mode must not turn a brand-new site's missing menu
     // assignments or unpublished content into a public HTTP 500.
     let blank_home = client.get(format!("{}/", srv.origin)).send().await.unwrap();
@@ -163,24 +173,21 @@ async fn starter_bootstrap_import_repair_and_admin_theme_selection_are_durable()
         .as_str()
         .unwrap()
         .to_owned();
-    let _starter_digest = themes["revisions"][0]["revision_digest"]
-        .as_str()
-        .unwrap()
-        .to_owned();
+    let _starter_digest = starter_rev["revision_digest"].as_str().unwrap().to_owned();
     let rev_root = root.join("themes/opendash-starter");
     assert!(!rev_root.join(".complete").exists());
     let manifest: Value =
         serde_json::from_slice(&fs::read(rev_root.join("theme.json")).unwrap()).unwrap();
-    assert_eq!(manifest["version"], "2.0.0");
-    assert_eq!(manifest["options"].as_array().map_or(0, Vec::len), 0);
+    assert_eq!(manifest["version"], "3.0.0");
+    assert_eq!(manifest["options"].as_array().map_or(0, Vec::len), 10);
     assert_eq!(manifest["templates"].as_array().unwrap().len(), 9);
-    assert_eq!(manifest["patterns"].as_array().map_or(0, Vec::len), 0);
-    assert_eq!(manifest["parts"].as_object().unwrap().len(), 2);
-    assert_eq!(manifest["design_tokens"]["colors"]["primary"], "#1d4ed8");
+    assert_eq!(manifest["patterns"].as_array().map_or(0, Vec::len), 5);
+    assert_eq!(manifest["parts"].as_object().unwrap().len(), 23);
+    assert_eq!(manifest["design_tokens"]["colors"]["primary"], "#091426");
     assert_eq!(manifest["page_layouts"].as_array().unwrap().len(), 3);
     assert!(manifest.get("sample").is_none());
     assert!(!rev_root.join("blocks").exists());
-    assert!(!rev_root.join("patterns").exists());
+    assert!(rev_root.join("patterns").is_dir());
     let stylesheet = client
         .get(format!("{}/assets/opendash-tailwind.css", srv.origin))
         .send()
@@ -218,7 +225,7 @@ async fn starter_bootstrap_import_repair_and_admin_theme_selection_are_durable()
     .await;
     assert_eq!(layouts["page_layouts"].as_array().unwrap().len(), 3);
     let patterns = get_json(&client, &srv.origin, &cookie, "/api/admin/patterns/library").await;
-    assert!(patterns["items"].as_array().unwrap().is_empty());
+    assert_eq!(patterns["items"].as_array().unwrap().len(), 5);
     let blocks = get_json(&client, &srv.origin, &cookie, "/api/admin/builder/blocks").await;
     let builtin = blocks["items"].as_array().unwrap();
     for id in [

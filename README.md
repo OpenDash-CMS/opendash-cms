@@ -26,7 +26,7 @@ Quá trình thiết kế và kiểm chứng tuân theo quy trình **EGM (Elephan
 
 ## Chạy OpenDash Dev (Windows và macOS)
 
-Mặc định `python dev.py` build và chạy bản debug (`cms/target/debug/opendash`, `.exe` trên Windows) trực tiếp trên **thư mục gốc repository** (`database/`, `themes/`, `plugins/`, `uploads/` — đều đã được `.gitignore`), tự khởi tạo một site trống dùng theme built-in `opendash-starter` (không có dữ liệu mẫu) tại cổng `18767`:
+Mặc định `python dev.py` build và chạy bản debug (`cms/target/debug/opendash`, `.exe` trên Windows) trực tiếp trên **thư mục gốc repository** (`database/`, `themes/`, `plugins/`, `uploads/` — đều đã được `.gitignore`), tự khởi tạo một site trống cài sẵn cả 2 theme chính thức (`opendash-starter` `v3.0.0` active mặc định và `opendash-storefront` `v1.1.0` sẵn sàng kích hoạt, không có dữ liệu mẫu) tại cổng `18767`:
 
 ```sh
 python dev.py --port 18767
@@ -34,7 +34,7 @@ python dev.py --port 18767
 python dev.py --site-root /duong/dan/site-rieng --port 18767
 ```
 
-Yêu cầu Python 3.10+ có Tkinter (hoặc `--headless`), Node.js 22+ và Rust/Cargo trong `PATH`. `--site-root` không tự nhập demo; `--no-demo` được giữ lại để tương thích ngược; `--no-watch` tắt auto-rebuild. Không chạy launcher phát triển chiếm cổng demo live `18766`. Theme mặc định `opendash-starter` (`v2.0.0`) tích hợp sẵn sample pages/menus có thể nạp từ Admin UI; xem thêm theme tham chiếu độc lập tại [`cms/examples/themes/opendash-starter-theme/README.md`](cms/examples/themes/opendash-starter-theme/README.md).
+Yêu cầu Python 3.10+ có Tkinter (hoặc `--headless`), Node.js 22+ và Rust/Cargo trong `PATH`. `--site-root` không tự nhập demo; `--no-demo` được giữ lại để tương thích ngược; `--no-watch` tắt auto-rebuild. Không chạy launcher phát triển chiếm cổng demo live `18766`. Hai theme mặc định `opendash-starter` (`v3.0.0`, active) và `opendash-storefront` (`v1.1.0`, inactive) được nhúng trực tiếp trong binary (xem nguồn tại [`cms/crates/opendash-server/src/builtin_themes/`](cms/crates/opendash-server/src/builtin_themes/)).
 
 **Demo live theo `main`:** xem [runbook và kết quả kiểm tra](docs/operations/live-main-demo.md). Đây là service riêng trên máy Mac, tách khỏi feature worktree; **Owner tự cập nhật server demo**. Agent chỉ ghi nhận thông tin vận hành, không quản lý việc cập nhật live-main.
 

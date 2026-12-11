@@ -150,77 +150,17 @@ pub async fn ensure_default_starter_theme(
     db: &SqlitePool,
     themes_root: &Path,
 ) -> ApiResult<ThemeRevisionRecord> {
+    super::builtin_sync::ensure_builtin_themes(db, themes_root).await
+}
+
+pub(super) async fn ensure_legacy_format1_starter_theme(
+    db: &SqlitePool,
+    themes_root: &Path,
+) -> ApiResult<ThemeRevisionRecord> {
     use crate::builtin_themes::{
         STARTER_THEME_ID, STARTER_THEME_NAME, STARTER_THEME_VERSION, builtin_starter_theme_files,
     };
 
-    if crate::storage::storage_layout::is_calendar(db).await? {
-        let files = builtin_starter_theme_files();
-        let pkg = crate::theme::validate_theme_files(files.clone())
-            .map_err(|_| ApiError::internal("Invalid built-in Starter"))?;
-        let (digest, _) = compute_canonical_file_map_digest(&files);
-        let existing =
-            crate::storage::package_installations::find(db, "theme", STARTER_THEME_ID).await?;
-        let current = match existing {
-            Some(ref cur)
-                if cur.availability == "ready"
-                    && (cur.source_origin != "builtin"
-                        || cur.content_digest.as_deref() == Some(digest.as_str())) =>
-            {
-                let mut conn = db.acquire().await?;
-                super::live_cache::note_themes_root_in_conn(&mut conn, themes_root).await;
-                drop(conn);
-                let id = format!("current:{}:{}", STARTER_THEME_ID, cur.install_generation);
-                return find_revision_by_id(db, &id)
-                    .await?
-                    .ok_or_else(|| ApiError::internal("Fallback theme metadata unavailable"));
-            }
-            Some(cur) => {
-                let slug = cur
-                    .folder_slug
-                    .as_deref()
-                    .filter(|_| cur.availability != "removed")
-                    .unwrap_or(STARTER_THEME_ID);
-                let draft =
-                    crate::storage::package_installations::theme_draft(&pkg, slug, "builtin")?;
-                crate::storage::package_installations::publish(
-                    db,
-                    themes_root,
-                    &draft,
-                    &files,
-                    Some(cur.install_generation),
-                )
-                .await?
-            }
-            None => {
-                let draft = crate::storage::package_installations::theme_draft(
-                    &pkg,
-                    STARTER_THEME_ID,
-                    "builtin",
-                )?;
-                crate::storage::package_installations::publish(
-                    db,
-                    themes_root,
-                    &draft,
-                    &files,
-                    None,
-                )
-                .await?
-            }
-        };
-        let id = format!(
-            "current:{}:{}",
-            STARTER_THEME_ID, current.install_generation
-        );
-        let selection = get_active_selection(db).await?;
-        if selection.revision_id.is_none() {
-            activate_revision(db, themes_root, &id, Some(selection.version)).await?;
-        }
-        super::live_cache::seed_live_folder_theme_cache(themes_root, STARTER_THEME_ID, pkg);
-        return find_revision_by_id(db, &id)
-            .await?
-            .ok_or_else(|| ApiError::internal("Fallback theme unavailable"));
-    }
     let files = builtin_starter_theme_files();
     let pkg = crate::theme::validate_theme_files(files.clone()).map_err(|error| {
         eprintln!("Built-in Starter Theme validation: {error:?}");

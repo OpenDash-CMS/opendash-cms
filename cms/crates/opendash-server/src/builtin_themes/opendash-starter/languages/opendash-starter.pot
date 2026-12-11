@@ -1,28 +1,549 @@
-# OpenDash Starter Theme Translation Template.
 msgid ""
 msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
-"Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
-msgid "Skip to main content"
+msgid "A question, an idea or a useful story — let us know."
 msgstr ""
 
-msgid "Search"
+msgid "A space to think, build and share."
 msgstr ""
 
-msgid "No matching results found."
+msgid "About this site"
 msgstr ""
 
-msgid "Page not found"
-msgstr ""
-
-msgid "This page does not exist or has been moved."
+msgid "All"
 msgstr ""
 
 msgid "Back home"
 msgstr ""
 
-msgid "A minimalist, neutral canvas built exclusively with OpenDash Core blocks."
+msgid "Breadcrumb"
+msgstr ""
+
+msgid "Content types"
+msgstr ""
+
+msgid "Copy link"
+msgstr ""
+
+msgid "Discover"
+msgstr ""
+
+msgid "Editorial team"
+msgstr ""
+
+msgid "Enter keywords to search published content."
+msgstr ""
+
+msgid "Explore the collection"
+msgstr ""
+
+msgid "Explore topic"
+msgstr ""
+
+msgid "Featured story"
+msgstr ""
+
+msgid "Find a topic"
+msgstr ""
+
+msgid "Follow your curiosity, one topic at a time."
+msgstr ""
+
+msgid "Footer navigation"
+msgstr ""
+
+msgid "Have something to share?"
+msgstr ""
+
+msgid "Home"
+msgstr ""
+
+msgid "Latest stories"
+msgstr ""
+
+msgid "Menu"
+msgstr ""
+
+msgid "Mobile navigation"
+msgstr ""
+
+msgid "Next"
+msgstr ""
+
+msgid "No content yet."
+msgstr ""
+
+msgid "No matching results."
+msgstr ""
+
+msgid "No matching topics."
+msgstr ""
+
+msgid "On this page"
+msgstr ""
+
+msgid "Page not found"
+msgstr ""
+
+msgid "Pagination"
+msgstr ""
+
+msgid "Permalink"
+msgstr ""
+
+msgid "Popular tags"
+msgstr ""
+
+msgid "Previous"
+msgstr ""
+
+msgid "Primary navigation"
+msgstr ""
+
+msgid "Read story"
+msgstr ""
+
+msgid "Related stories"
+msgstr ""
+
+msgid "Results"
+msgstr ""
+
+msgid "Save in this browser"
+msgstr ""
+
+msgid "Search"
+msgstr ""
+
+msgid "Search published content"
+msgstr ""
+
+msgid "Skip to content"
+msgstr ""
+
+msgid "Stories"
+msgstr ""
+
+msgid "This page is unavailable. Try searching or return home."
+msgstr ""
+
+msgid "Type a topic name"
+msgstr ""
+
+msgid "min read"
+msgstr ""
+
+
+msgid "Bookmark action"
+msgstr ""
+
+msgid "Content source"
+msgstr ""
+
+msgid "Theme default"
+msgstr ""
+
+msgid "Custom"
+msgstr ""
+
+msgid "Label"
+msgstr ""
+
+msgid "Text color"
+msgstr ""
+
+msgid "Entry archive navigation"
+msgstr ""
+
+msgid "Custom label"
+msgstr ""
+
+msgid "Entry Tools"
+msgstr ""
+
+msgid "Role"
+msgstr ""
+
+msgid "Copy Link"
+msgstr ""
+
+msgid "Source"
+msgstr ""
+
+msgid "Theme"
+msgstr ""
+
+msgid "Featured Story"
+msgstr ""
+
+msgid "First page only"
+msgstr ""
+
+msgid "Footer Brand"
+msgstr ""
+
+msgid "Title Source"
+msgstr ""
+
+msgid "Title"
+msgstr ""
+
+msgid "Tagline Source"
+msgstr ""
+
+msgid "Tagline"
+msgstr ""
+
+msgid "Footer Navigation"
+msgstr ""
+
+msgid "Menu Source"
+msgstr ""
+
+msgid "Menu Slot"
+msgstr ""
+
+msgid "Links"
+msgstr ""
+
+msgid "Link"
+msgstr ""
+
+msgid "Icon"
+msgstr ""
+
+msgid "Header Brand"
+msgstr ""
+
+msgid "Header Cta"
+msgstr ""
+
+msgid "Header Language"
+msgstr ""
+
+msgid "Summary Source"
+msgstr ""
+
+msgid "Custom summary"
+msgstr ""
+
+msgid "Enabled"
+msgstr ""
+
+msgid "Language"
+msgstr ""
+
+msgid "Header Navigation"
+msgstr ""
+
+msgid "Header Search"
+msgstr ""
+
+msgid "Hero Layout"
+msgstr ""
+
+msgid "Visibility"
+msgstr ""
+
+msgid "Always"
+msgstr ""
+
+msgid "First Page"
+msgstr ""
+
+msgid "Contact"
+msgstr ""
+
+msgid "Editorial"
+msgstr ""
+
+msgid "Toc"
+msgstr ""
+
+msgid "Page Topics"
+msgstr ""
+
+msgid "Page Other"
+msgstr ""
+
+msgid "Gap"
+msgstr ""
+
+msgid "Columns"
+msgstr ""
+
+msgid "Auto"
+msgstr ""
+
+msgid "1"
+msgstr ""
+
+msgid "2"
+msgstr ""
+
+msgid "Background"
+msgstr ""
+
+msgid "Padding"
+msgstr ""
+
+msgid "Option Image"
+msgstr ""
+
+msgid "Editorial Avatar"
+msgstr ""
+
+msgid "Featured Cover"
+msgstr ""
+
+msgid "Custom image"
+msgstr ""
+
+msgid "Alternative text"
+msgstr ""
+
+msgid "Fit"
+msgstr ""
+
+msgid "Cover"
+msgstr ""
+
+msgid "Contain"
+msgstr ""
+
+msgid "Corner radius"
+msgstr ""
+
+msgid "Option Link"
+msgstr ""
+
+msgid "Hero Primary"
+msgstr ""
+
+msgid "Hero Secondary"
+msgstr ""
+
+msgid "Contact Action"
+msgstr ""
+
+msgid "Editorial Action"
+msgstr ""
+
+msgid "Featured Action"
+msgstr ""
+
+msgid "Posts Action"
+msgstr ""
+
+msgid "Home Action"
+msgstr ""
+
+msgid "Search Action"
+msgstr ""
+
+msgid "Custom link"
+msgstr ""
+
+msgid "Appearance"
+msgstr ""
+
+msgid "Ods-Button"
+msgstr ""
+
+msgid "Ods-Button Ods-Button-Secondary"
+msgstr ""
+
+msgid "Ods-Pill"
+msgstr ""
+
+msgid "Text link"
+msgstr ""
+
+msgid "Option Text"
+msgstr ""
+
+msgid "Hero Eyebrow"
+msgstr ""
+
+msgid "Hero Title"
+msgstr ""
+
+msgid "Hero Description"
+msgstr ""
+
+msgid "Hero Callout Title"
+msgstr ""
+
+msgid "Site Title"
+msgstr ""
+
+msgid "Site Tagline"
+msgstr ""
+
+msgid "Contact Title"
+msgstr ""
+
+msgid "Contact Description"
+msgstr ""
+
+msgid "Editorial Title"
+msgstr ""
+
+msgid "Editorial Description"
+msgstr ""
+
+msgid "Editorial Eyebrow"
+msgstr ""
+
+msgid "Featured Badge"
+msgstr ""
+
+msgid "Featured Title"
+msgstr ""
+
+msgid "Featured Excerpt"
+msgstr ""
+
+msgid "Latest Title"
+msgstr ""
+
+msgid "Directory Eyebrow"
+msgstr ""
+
+msgid "Directory Description"
+msgstr ""
+
+msgid "Popular Tags"
+msgstr ""
+
+msgid "Not Found Code"
+msgstr ""
+
+msgid "Not Found Title"
+msgstr ""
+
+msgid "Not Found Description"
+msgstr ""
+
+msgid "Search Title"
+msgstr ""
+
+msgid "Search Eyebrow"
+msgstr ""
+
+msgid "Taxonomy Eyebrow"
+msgstr ""
+
+msgid "Related Title"
+msgstr ""
+
+msgid "Toc Title"
+msgstr ""
+
+msgid "Custom text"
+msgstr ""
+
+msgid "Tag"
+msgstr ""
+
+msgid "P"
+msgstr ""
+
+msgid "H1"
+msgstr ""
+
+msgid "H2"
+msgstr ""
+
+msgid "H3"
+msgstr ""
+
+msgid "Strong"
+msgstr ""
+
+msgid "Span"
+msgstr ""
+
+msgid "Align"
+msgstr ""
+
+msgid "Start"
+msgstr ""
+
+msgid "Center"
+msgstr ""
+
+msgid "End"
+msgstr ""
+
+msgid "Font size source"
+msgstr ""
+
+msgid "Font size"
+msgstr ""
+
+msgid "Topic"
+msgstr ""
+
+msgid "Editable Post Card"
+msgstr ""
+
+msgid "Skip featured entry"
+msgstr ""
+
+msgid "Card appearance"
+msgstr ""
+
+msgid "Index"
+msgstr ""
+
+msgid "Taxonomy"
+msgstr ""
+
+msgid "Archive"
+msgstr ""
+
+msgid "Post"
+msgstr ""
+
+msgid "Image position"
+msgstr ""
+
+msgid "Top"
+msgstr ""
+
+msgid "Left"
+msgstr ""
+
+msgid "Right"
+msgstr ""
+
+msgid "Content gap"
+msgstr ""
+
+msgid "Post Card"
+msgstr ""
+
+msgid "Toc List"
+msgstr ""
+
+msgid "Sidebar"
+msgstr ""
+
+msgid "Inline"
+msgstr ""
+
+msgid "Tags"
+msgstr ""
+
+msgid "Default"
+msgstr ""
+
+msgid "Category"
+msgstr ""
+
+msgid "Description"
 msgstr ""
 
 msgid "Header"
@@ -31,11 +552,212 @@ msgstr ""
 msgid "Footer"
 msgstr ""
 
-msgid "Default"
+msgid "Search Heading"
 msgstr ""
 
-msgid "Full Width"
+msgid "Not Found 0"
 msgstr ""
 
-msgid "Canvas (No Header & Footer)"
+msgid "Not Found 1"
+msgstr ""
+
+msgid "Not Found 2"
+msgstr ""
+
+msgid "Not Found 3"
+msgstr ""
+
+msgid "Contact Cta Source"
+msgstr ""
+
+msgid "Contact link"
+msgstr ""
+
+msgid "Contact label source"
+msgstr ""
+
+msgid "Custom contact label"
+msgstr ""
+
+msgid "Social Links Source"
+msgstr ""
+
+msgid "Social links"
+msgstr ""
+
+msgid "Destination"
+msgstr ""
+
+msgid "Footer Text Source"
+msgstr ""
+
+msgid "Footer text"
+msgstr ""
+
+msgid "Intro Page Source"
+msgstr ""
+
+msgid "Introduction page"
+msgstr ""
+
+msgid "Editorial Avatar Source"
+msgstr ""
+
+msgid "Editorial avatar"
+msgstr ""
+
+msgid "Editorial Name Source"
+msgstr ""
+
+msgid "Editorial name"
+msgstr ""
+
+msgid "Label Source"
+msgstr ""
+
+msgid "Skip Featured"
+msgstr ""
+
+msgid "Topic Directory"
+msgstr ""
+
+msgid "Topics"
+msgstr ""
+
+msgid "Chips"
+msgstr ""
+
+msgid "An editorial blog theme, editable demo and reference package for OpenDash CMS."
+msgstr ""
+
+msgid "Full width"
+msgstr ""
+
+msgid "Canvas"
+msgstr ""
+
+msgid "Hero eyebrow"
+msgstr ""
+
+msgid "Hero title"
+msgstr ""
+
+msgid "Hero description"
+msgstr ""
+
+msgid "Primary hero link"
+msgstr ""
+
+msgid "Secondary hero link"
+msgstr ""
+
+msgid "All posts link"
+msgstr ""
+
+msgid "Repository link"
+msgstr ""
+
+msgid "Featured post"
+msgstr ""
+
+msgid "Topics page"
+msgstr ""
+
+msgid "Curated topics"
+msgstr ""
+
+msgid "Tag links"
+msgstr ""
+
+msgid "Editorial biography"
+msgstr ""
+
+msgid "Primary color"
+msgstr ""
+
+msgid "Surface color"
+msgstr ""
+
+msgid "Accent color"
+msgstr ""
+
+msgid "Enable local bookmarks"
+msgstr ""
+
+msgid "Enable table of contents"
+msgstr ""
+
+msgid "A space for ideas"
+msgstr ""
+
+msgid "One platform, many ways to create"
+msgstr ""
+
+msgid "Perspectives from Starter"
+msgstr ""
+
+msgid "Tools for builders"
+msgstr ""
+
+msgid "Let us talk"
+msgstr ""
+
+msgid "Featured Post"
+msgstr ""
+
+msgid "Article Tools"
+msgstr ""
+
+msgid "Editorial Profile"
+msgstr ""
+
+msgid "Contact Cta"
+msgstr ""
+
+msgid "Home Hero"
+msgstr ""
+
+msgid "Home Featured"
+msgstr ""
+
+msgid "Home Latest Heading"
+msgstr ""
+
+msgid "Archive Heading"
+msgstr ""
+
+msgid "Article Breadcrumb"
+msgstr ""
+
+msgid "Article Meta"
+msgstr ""
+
+msgid "Article Cover"
+msgstr ""
+
+msgid "Article Toc"
+msgstr ""
+
+msgid "Article Tags Profile"
+msgstr ""
+
+msgid "Article Sidebar"
+msgstr ""
+
+msgid "Article Related"
+msgstr ""
+
+msgid "Page Context"
+msgstr ""
+
+msgid "Not Found 4"
+msgstr ""
+
+msgid "An editorial blog theme built 100% with OpenDash Core blocks."
+msgstr ""
+
+msgid "Contact CTA"
+msgstr ""
+
+msgid "Article TOC"
 msgstr ""

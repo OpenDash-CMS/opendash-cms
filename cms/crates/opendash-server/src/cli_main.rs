@@ -176,7 +176,7 @@ async fn async_main(args: Vec<OsString>) -> Result<(), Box<dyn std::error::Error
         .await
         .map_err(|e| format!("{}: {}", e.0, e.1))?;
     if !bootstrapped_site {
-        storage::theme::ensure_default_starter_theme(&db, &paths.themes_dir())
+        storage::theme::ensure_builtin_themes(&db, &paths.themes_dir())
             .await
             .map_err(|e| format!("{}: {}", e.0, e.1))?;
         storage::builder::migrate_demo_entry_builder_docs_on_startup(&db)

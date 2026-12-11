@@ -10,7 +10,7 @@ Use this skill whenever the user provides a Google Stitch project URL, project I
 ## Companion Skills & Progressive Disclosure
 
 This skill coordinates a 6-phase conversion pipeline and pairs with two sibling skills:
-- **`opendash-theme-authoring`**: Load at **Phase 3** for the exact directory layout, `theme.json` (including `"tailwind": "runtime"` offline Tailwind CSS v4), 69 `core/*` blocks (plus 20 `core/*` `use_field_set` presets, including 9 Commerce blocks + 9 built-in Core Commerce views with optional `templates/commerce/*.html` overrides; reference `cms/examples/themes/opendash-storefront-theme/`), custom `blocks/*`, MiniJinja query helpers, `functions.js`, l10n, and `blueprint.json` contract.
+- **`opendash-theme-authoring`**: Load at **Phase 3** for the exact directory layout, `theme.json` (including `"tailwind": "runtime"` offline Tailwind CSS v4), 69 `core/*` blocks (plus 20 `core/*` `use_field_set` presets, including 9 Commerce blocks + 9 built-in Core Commerce views with optional `templates/commerce/*.html` overrides; reference built-in `cms/crates/opendash-server/src/builtin_themes/opendash-storefront/`), custom `blocks/*`, MiniJinja query helpers, `functions.js`, l10n, and `blueprint.json` contract.
 - **`opendash-theme-qa`**: Load at **Phase 6** for isolated browser verification across 4 viewports (`1440×900`, `1024×768`, `390×844`, `320px`) and OpenDash Studio Mode 1 & Mode 2 checks.
 
 Read local references only when entering their phase:

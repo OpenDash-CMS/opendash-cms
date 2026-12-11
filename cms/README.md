@@ -14,7 +14,7 @@
 
 ### Rust Crates
 - `crates/opendash-core`: [`./crates/opendash-core/README.md`](./crates/opendash-core/README.md) — Pure-Rust domain types, validators, redirects/CSV helpers, Builder AST/codec, declarative block schema, RichText sanitizer, icons, and backup contracts.
-- `crates/opendash-embedded-assets`: [`./crates/opendash-embedded-assets/README.md`](./crates/opendash-embedded-assets/README.md) — Leaf crate bundling `cms/admin/dist/` (`rust-embed` + `debug-embed`), compiled `.mo` translations (`vi.mo`, `opendash-starter-vi.mo`), built-in blocks, Starter theme assets, `error_codes.json`, and `opendash.pot`.
+- `crates/opendash-embedded-assets`: [`./crates/opendash-embedded-assets/README.md`](./crates/opendash-embedded-assets/README.md) — Leaf crate bundling `cms/admin/dist/` (`rust-embed` + `debug-embed`), compiled `.mo` translations (`vi.mo`, `opendash-starter-vi.mo`, `opendash-storefront-{vi,en}.mo`), built-in 69 core blocks, pre-installed `opendash-starter` (`v3.0.0`) & `opendash-storefront` (`v1.1.0`) theme assets, `error_codes.json`, and `opendash.pot`.
 - `crates/opendash-migrations`: [`./crates/opendash-migrations/README.md`](./crates/opendash-migrations/README.md) — Leaf crate isolating `sqlx::migrate!("../../migrations")` behind `migrator()`.
 - `crates/opendash-template-sec`: [`./crates/opendash-template-sec/README.md`](./crates/opendash-template-sec/README.md) — Pure MiniJinja template validation/rendering (`template_sec/`, Trusted default + strict Untrusted opt-out policy) and HTML5 document normalization (`document/`), free of SQLite, Axum, Tokio, Wasmi, Reqwest, and OS I/O.
 - `crates/opendash-engine`: [`./crates/opendash-engine/README.md`](./crates/opendash-engine/README.md) — Core CMS engine orchestrating `SiteCoordinator`, `SitePaths`, `AppState`, media/SMTP/backup/restore, [`src/storage/README.md`](./crates/opendash-engine/src/storage/README.md) (100% of `sqlx::query*`/`sqlx::raw_sql`), and [`src/plugin/README.md`](./crates/opendash-engine/src/plugin/README.md) (`--plugin-worker` Wasmi + Boa JS sandbox and DNS-pinned SSRF egress).
@@ -42,11 +42,10 @@
 ### Examples & Fixtures
 - `examples/plugins/plugin-js-example`: Minimal JS plugin example (`Boa =0.22.0` runtime) with Gettext `.pot`/`.po`.
 - `examples/plugins/rust-seo-plugin`: [`./examples/plugins/rust-seo-plugin/README.md`](./examples/plugins/rust-seo-plugin/README.md) — Standalone Rust WASM plugin example (`manifest_schema: 3`) with `MockHost` tests.
-- `examples/themes/opendash-starter-theme`: [`./examples/themes/opendash-starter-theme/README.md`](./examples/themes/opendash-starter-theme/README.md) — Standalone editorial reference theme (`Theme Format V1`).
 - `examples/themes/theme-js-starter`: [`./examples/themes/theme-js-starter/README.md`](./examples/themes/theme-js-starter/README.md) — Theme Format V1 example with server-side `functions.js`.
 - `fixtures/`: [`./fixtures/README.md`](./fixtures/README.md) — Baseline SQLite upgrade fixture (`baseline_0001.sqlite`) and [`./fixtures/m7/README.md`](./fixtures/m7/README.md) (`video-avc-aac.mp4`) *(website corpus moved to `OpenDash-CMS/opendashcms-website`; Cloud Template catalog moved to `OpenDash-CMS/opendash-templates`; legacy `starter-blog` fixture retired to Git history)*.
 
-**Local development:** Default `python dev.py` launches a blank site at the repository root using the built-in `opendash-starter` (`v2.0.0`) theme on port `18767`. Live-main is Owner-managed; see the [runbook](../docs/operations/live-main-demo.md).
+**Local development:** Default `python dev.py` launches a blank site at the repository root pre-installed with built-in `opendash-starter` (`v3.0.0`, active) and `opendash-storefront` (`v1.1.0`, inactive) on port `18767`. Live-main is Owner-managed; see the [runbook](../docs/operations/live-main-demo.md).
 
 ## Global Invariants
 

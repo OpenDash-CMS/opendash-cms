@@ -1,11 +1,22 @@
-<!-- od:core/section {"id":"section-footer","props":{"tag":"footer","content_width":"boxed","surface":"alt","border":"top","padding":{"top":32,"bottom":32}},"meta":{"class_name":"od-starter-footer","name":"Footer"}} -->
-<!-- od:core/stack {"id":"stack-footer-bar","props":{"direction":{"desktop":"row","mobile":"column"},"justify":"between","align":"center","wrap":true,"gap":16},"meta":{"class_name":"od-starter-footer-bar"}} -->
-<!-- od:core/stack {"id":"stack-footer-brand","props":{"direction":"row","justify":"start","align":"center","wrap":true,"gap":12}} -->
-<!-- od:core/site-brand {"id":"element-footer-brand","props":{"display_mode":"title_only","title_tag":"span","link_home":true}} /-->
+<!-- od:core/section {"id":"section-footer","props":{"tag":"footer","content_width":"boxed","padding":{"top":0,"right":0,"bottom":0,"left":0}},"meta":{"class_name":"ods-footer od-editable-footer","name":"Footer"}} -->
+<!-- od:core/row {"id":"row-footer-row","props":{"layout_mode":"grid_12","gap":{"desktop":32,"tablet":24,"mobile":24},"v_align":"start","h_align":"start"},"meta":{"class_name":"od-template-row"}} -->
+<!-- od:core/column {"id":"column-footer-brand-column","props":{"span":{"desktop":5,"mobile":12}}} -->
+<!-- od:core/site-brand {"id":"element-footer-brand","props":{"display_mode":"title_and_tagline","title_tag":"p","link_home":true,"align":"left"}} /-->
 <!-- od:core/text {"id":"element-footer-note","props":{"font_size":"sm","tone":"muted"}} -->
-<p>Powered by OpenDash CMS</p>
+<p>OpenDash Starter — a calm editorial publication built with native OpenDash Studio blocks &amp; SQLite.</p>
 <!-- /od:core/text -->
-<!-- /od:core/stack -->
-<!-- od:core/menu {"id":"element-footer-menu","props":{"source_mode":"slot","slot_key":"footer","layout":"horizontal","max_depth":1,"mobile_drawer":false,"item_style":"plain","align":{"desktop":"right","mobile":"left"},"gap":20}} /-->
-<!-- /od:core/stack -->
+<!-- /od:core/column -->
+<!-- od:core/column {"id":"column-footer-navigation-column","props":{"span":{"desktop":2,"mobile":6}}} -->
+<!-- od:core/heading {"id":"element-footer-explore-heading","props":{"level":"h3","text":"Explore","size":"sm"},"meta":{"class_name":"ods-footer-col-title"}} /-->
+<!-- od:core/menu {"id":"element-footer-navigation","props":{"source_mode":"slot","slot_key":"footer","layout":"vertical","max_depth":1,"mobile_drawer":false,"align":"left"}} /-->
+<!-- /od:core/column -->
+<!-- od:core/column {"id":"column-footer-topics-column","props":{"span":{"desktop":2,"mobile":6}}} -->
+<!-- od:core/heading {"id":"element-footer-topics-heading","props":{"level":"h3","text":"Topics","size":"sm"},"meta":{"class_name":"ods-footer-col-title"}} /-->
+<!-- od:core/menu {"id":"element-footer-topics","props":{"source_mode":"slot","slot_key":"footer_topics","layout":"vertical","max_depth":1,"mobile_drawer":false,"align":"left"}} /-->
+<!-- /od:core/column -->
+<!-- od:core/column {"id":"column-footer-resources-column","props":{"span":{"desktop":3,"mobile":12}}} -->
+<!-- od:core/heading {"id":"element-footer-resources-heading","props":{"level":"h3","text":"Resources","size":"sm"},"meta":{"class_name":"ods-footer-col-title"}} /-->
+<!-- od:core/menu {"id":"element-footer-resources","props":{"source_mode":"slot","slot_key":"footer_resources","layout":"vertical","max_depth":1,"mobile_drawer":false,"align":"left"}} /-->
+<!-- /od:core/column -->
+<!-- /od:core/row -->
 <!-- /od:core/section -->

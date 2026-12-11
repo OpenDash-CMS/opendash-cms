@@ -4,18 +4,33 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 {{ od_head() }}
+<style>:root{--ods-primary:{{ options.color_primary }};--ods-base-surface:{{ options.color_surface }};--ods-accent:{{ options.color_accent }}}</style>
 </head>
-<body class="flex min-h-svh flex-col bg-od-surface text-od-text">
-<a class="od-skip-link" href="#main-content">{{ __("Skip to main content", "opendash-starter") }}</a>
+<body>
+<a class="ods-skip" href="#main-content">{{ __("Skip to content", "opendash-starter") }}</a>
 {{ od_part("header") }}
-<main id="main-content" class="od-starter-search flex-1 w-full mx-auto max-w-3xl px-4 py-12 sm:px-6 md:py-16">
-<div class="mb-6"><h1 class="font-od-heading text-3xl font-bold tracking-tight md:text-4xl">{{ __("Search", "opendash-starter") }}</h1></div>
+<main id="main-content" class="ods-main ods-container od-container ods-search-page" data-ods-root>
 <!-- od:layout {"key":"main"} -->
-<!-- od:core/section {"id":"section-search-form","props":{"tag":"section","content_width":"full"},"meta":{"class_name":"od-route-section","name":"Search Form"}} -->
-<!-- od:core/search-form {"id":"element-search-form","props":{"preserve_type_filter":true}} /-->
+<!-- od:core/section {"id":"section-search-heading","props":{"tag":"section","content_width":"full"},"meta":{"class_name":"od-route-section","name":"Search Heading"}} -->
+<!-- od:core/row {"id":"row-search-heading-row","props":{"columns":1,"gap":0},"meta":{"class_name":"od-template-row"}} -->
+<!-- od:core/column {"id":"column-search-heading-column","props":{"span":12}} -->
+<!-- od:core/template-part {"id":"element-search-heading","props":{"part_key":"search-heading"}} /-->
+<!-- /od:core/column -->
+<!-- /od:core/row -->
 <!-- /od:core/section -->
-<!-- od:core/section {"id":"section-search-results","props":{"tag":"section","content_width":"full","margin":{"top":24}},"meta":{"class_name":"od-route-section","name":"Search Results"}} -->
-<!-- od:core/search-results {"id":"element-search-results","props":{"show_facets":true,"show_excerpt":true,"empty_message_source":"theme","empty_message":"No matching results found.","pagination_style":"prev_next"}} /-->
+<!-- od:core/section {"id":"section-search-form","props":{"tag":"section","content_width":"full"},"meta":{"class_name":"od-route-section","name":"Search Form"}} -->
+<!-- od:core/row {"id":"row-search-form-row","props":{"columns":1,"gap":0},"meta":{"class_name":"od-template-row"}} -->
+<!-- od:core/column {"id":"column-search-form-column","props":{"span":12}} -->
+<!-- od:core/search-form {"id":"element-search-form","props":{"placeholder":"Search stories and topics...","submit_label":"Search","preserve_type_filter":true,"label":"Search published content","label_source":"theme"}} /-->
+<!-- /od:core/column -->
+<!-- /od:core/row -->
+<!-- /od:core/section -->
+<!-- od:core/section {"id":"section-search-results","props":{"tag":"section","content_width":"full"},"meta":{"class_name":"od-route-section","name":"Search Results"}} -->
+<!-- od:core/row {"id":"row-search-results-row","props":{"columns":1,"gap":0},"meta":{"class_name":"od-template-row"}} -->
+<!-- od:core/column {"id":"column-search-results-column","props":{"span":12}} -->
+<!-- od:core/search-results {"id":"element-search-results","props":{"show_facets":true,"show_excerpt":true,"pagination_style":"numbers","empty_message_source":"theme","empty_message":"No matching results."}} /-->
+<!-- /od:core/column -->
+<!-- /od:core/row -->
 <!-- /od:core/section -->
 <!-- /od:layout -->
 </main>

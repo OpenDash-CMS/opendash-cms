@@ -258,6 +258,7 @@ pub async fn preview_studio_with_cache_and_locale(
     let mut preview_budget = PreviewCompositionBudget::with_render_budget(shared_rb.clone());
     if contextual_parent.is_some() {
         if let Some(doc) = document {
+            let prior = effective_prior_document_in_tx(&mut tx, target, active.as_ref()).await?;
             let key = target
                 .part_key
                 .clone()
@@ -266,7 +267,7 @@ pub async fn preview_studio_with_cache_and_locale(
                 &mut tx,
                 target,
                 doc,
-                None,
+                prior.as_ref(),
                 true,
                 Some(&effective_locale),
             )
@@ -318,12 +319,12 @@ pub async fn preview_studio_with_cache_and_locale(
         Resolved(TemplateResolution),
     }
     let main_plan = if let Some(doc) = document {
-        let existing = get_typed_override_on_connection(&mut tx, &key).await?;
+        let prior = effective_prior_document_in_tx(&mut tx, target, active.as_ref()).await?;
         validate_typed_document_with_context_in_tx(
             &mut tx,
             target,
             doc,
-            existing.as_ref().map(|r| &r.document),
+            prior.as_ref(),
             true,
             Some(&effective_locale),
         )

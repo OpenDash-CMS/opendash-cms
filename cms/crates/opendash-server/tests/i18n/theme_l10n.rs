@@ -165,7 +165,13 @@ async fn s04_theme_l10n_template_hardening_per_key_merge_and_starter_v120() {
         .await
         .map(current::normalize)
         .unwrap();
-    assert_eq!(themes["revisions"][0]["version"], "2.0.0");
+    let starter_rev = themes["revisions"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|rev| rev["theme_id"] == "opendash-starter")
+        .unwrap();
+    assert_eq!(starter_rev["version"], "3.0.0");
 
     let home_single = client.get(format!("{}/", srv.origin)).send().await.unwrap();
     assert_eq!(home_single.status(), StatusCode::OK);
@@ -355,7 +361,7 @@ async fn s04_theme_l10n_template_hardening_per_key_merge_and_starter_v120() {
         .to_owned();
     assert!(csp.contains("script-src 'self' 'unsafe-inline'"));
     let en_404_html = en_404.text().await.unwrap();
-    assert!(en_404_html.contains("This page does not exist or has been moved."));
+    assert!(en_404_html.contains("This page is unavailable. Try searching or return home."));
     assert!(en_404_html.contains("<details"));
     assert!(en_404_html.contains("href=\"/\"") || en_404_html.contains("href=\"&#x2f;\""));
     assert!(en_404_html.contains("href=\"/en\"") || en_404_html.contains("href=\"&#x2f;en\""));

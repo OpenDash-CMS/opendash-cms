@@ -12,8 +12,9 @@ import zipfile
 from e2e_helpers import create_entry, make_png, published, running_server
 
 ROOT = Path(__file__).resolve().parents[2]
-THEME_A = 'opendash-starter-theme'
+THEME_A = 'studio-fixture-a'
 THEME_B = 'opendash-starter'
+STARTER_SRC = ROOT / 'cms/crates/opendash-server/src/builtin_themes/opendash-starter'
 USER = 'studio_fixture'
 PASSWORD = 'Disposable-Studio-Fixture-123!'
 
@@ -22,9 +23,11 @@ def package(root):
     output = io.BytesIO()
     with zipfile.ZipFile(output, 'w', zipfile.ZIP_DEFLATED) as archive:
         for path in sorted(root.rglob('*')):
-            if path.is_file() and path.name != 'README.md':
-                if root.name == THEME_A and path.name == 'theme.json':
+            if path.is_file() and path.name != 'README.md' and path.suffix != '.mo' and '.DS_Store' not in path.parts:
+                if path.name == 'theme.json':
                     manifest = json.loads(path.read_text())
+                    manifest['theme_id'] = THEME_A
+                    manifest['name'] = 'Studio Fixture A'
                     # Fixture specialization proves generic editor disclosure follows the real route.
                     manifest['templates'].append({'kind': 'taxonomy', 'taxonomy': 'category', 'file': 'taxonomy.html'})
                     archive.writestr('theme.json', json.dumps(manifest))
@@ -73,7 +76,7 @@ def save(api, snapshot, document):
 def seed(api):
     api.json('POST', '/auth/setup', {'username': USER, 'password': PASSWORD})
     api.login(USER, PASSWORD)
-    api.json('POST', '/api/admin/themes', package(ROOT/'cms/examples/themes'/THEME_A), content_type='application/zip')
+    api.json('POST', '/api/admin/themes', package(STARTER_SRC), content_type='application/zip')
     activate(api, THEME_A)
     descriptor = next(item for item in api.json('GET', '/api/admin/content-types') if item['descriptor']['key'] == 'post')
     supports = descriptor['descriptor']['settings']['supports']

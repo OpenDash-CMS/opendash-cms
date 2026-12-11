@@ -1,4 +1,4 @@
-export const BOOKMARK_KEY = 'opendash-starter-theme:bookmarks:v1';
+export const BOOKMARK_KEY = 'opendash-starter:bookmarks:v1';
 export function bookmarkTarget(button) {
   return button.dataset.odsBookmark || button.closest('article')?.querySelector('h2 a[href]')?.href || (typeof document !== 'undefined' ? document.querySelector('[data-ods-permalink]')?.href || document.querySelector('link[rel=canonical]')?.href : '') || '';
 }

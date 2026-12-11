@@ -686,6 +686,16 @@ async fn studio_s02_rbac_transient_preview_and_annotation_scoping() {
         assert!(html.contains("Editable Entry Heading"));
         assert!(!html.contains("data-od-editable"));
         assert!(!html.contains("data-od-kind"));
-        assert!(!html.contains("<script"));
+        assert!(!html.contains("/assets/opendash-blocks.js"));
+        for (idx, _) in html.match_indices("<script") {
+            let tag_end = html[idx..]
+                .find('>')
+                .map_or(html.len() - 1, |off| idx + off);
+            let tag = &html[idx..=tag_end];
+            assert!(
+                tag.contains("/themes/opendash-starter/assets/starter.mjs"),
+                "unexpected script tag in public HTML: {tag}"
+            );
+        }
     }
 }

@@ -49,7 +49,7 @@ def package_checks(ctx, base, csrf, root: pathlib.Path, checks):
 
     a = "opendash-starter"
     a_endpoint = f"/api/themes/{a}/options?locale=vi"
-    assert api("GET", a_endpoint)["fields"] == []
+    assert len(api("GET", a_endpoint)["fields"]) == 10
 
     # Install another real package with overlapping msgid; inject a text option to verify option preservation.
     b = HUB_TEST_THEME_ID
@@ -117,11 +117,11 @@ def package_checks(ctx, base, csrf, root: pathlib.Path, checks):
     update(archive(custom))
     feature = next(block for block in items() if block["block_id"] == a + "/feature-list")
     assert feature["schema"]["title"] == "Save" and "display_i18n" not in feature
-    # Explicit normal update to 2.0.0 (100% Core Blocks, zero options); startup never performs this replacement.
+    # Explicit normal update to 3.0.0 (100% Core Blocks, 10 options); startup never performs this replacement.
     update(archive(source_files(root / prefix)))
     set_cms_locale(ctx, base, csrf, "vi")
     assert not any(block["block_id"].startswith(a + "/") for block in items())
     core_feature = next(block for block in items() if block["block_id"] == "core/feature-list")
     assert core_feature["display_i18n"]["labels"]
-    assert api("GET", a_endpoint)["fields"] == []
-    checks.append("native-legacy-exact-near-match-and-explicit-2-0-0-upgrade-zero-options")
+    assert len(api("GET", a_endpoint)["fields"]) == 10
+    checks.append("native-legacy-exact-near-match-and-explicit-3-0-0-upgrade-options")

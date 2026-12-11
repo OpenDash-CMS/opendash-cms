@@ -341,12 +341,17 @@ fn execute_blueprint_cli(
             eprintln!("Storage layout init failed: {}", err.1);
             return 1;
         }
-        if !dry_run
-            && let Err(err) =
-                crate::storage::theme::ensure_default_starter_theme(&db, &paths.themes_dir()).await
-        {
-            eprintln!("Starter theme init failed: {}", err.1);
-            return 1;
+        if !dry_run {
+            if let Err(err) = crate::package_fs::recover(&db, &paths.themes_dir()).await {
+                eprintln!("Theme transaction recovery failed: {}", err.1);
+                return 1;
+            }
+            if let Err(err) =
+                crate::storage::theme::ensure_builtin_themes(&db, &paths.themes_dir()).await
+            {
+                eprintln!("Built-in theme init failed: {}", err.1);
+                return 1;
+            }
         }
         let _lease = if !dry_run {
             match coordinator.admit_mutation() {

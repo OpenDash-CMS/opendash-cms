@@ -20,8 +20,70 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 from e2e_helpers import admin_login, api_json, launch_server, make_png, set_cms_locale, stop_server  # noqa: E402
 
 REPO_ROOT = pathlib.Path(__file__).resolve().parents[2]
-THEME_DIR = REPO_ROOT / "cms" / "examples" / "themes" / "opendash-storefront-theme"
+THEME_DIR = REPO_ROOT / "cms" / "crates" / "opendash-server" / "src" / "builtin_themes" / "opendash-storefront"
+E2E_THEME_ID = "wave1-storefront-e2e"
 EXE_NAME = "opendash.exe" if platform.system() == "Windows" else "opendash"
+
+FEATURED_DROP_BLOCK_JSON = json.dumps({
+    "schema_version": 1,
+    "id": f"{E2E_THEME_ID}/featured-drop",
+    "title": "Featured Drop",
+    "category": "marketing",
+    "icon": "sparkles",
+    "render": "render.html",
+    "fields": [
+        {"type": "text", "key": "eyebrow", "label": "Eyebrow", "max_chars": 60, "default": "Limited Drop"},
+        {"type": "text", "key": "heading", "label": "Heading", "max_chars": 120, "default": "Featured Drop"},
+        {"use_field_set": "core/product_query", "key": "query", "label": "Drop Products", "defaults": {"limit": 4, "sort": "newest"}},
+        {"type": "text", "key": "cta_label", "label": "CTA Label", "max_chars": 48, "default": "Shop All"},
+        {"type": "url", "key": "cta_url", "label": "CTA URL", "default": "/shop"},
+    ],
+}, indent=2)
+
+FEATURED_DROP_RENDER_HTML = """{% set items = od_products(query) %}
+<section class="od-featured-drop py-6 space-y-6">
+  <div class="flex flex-wrap items-end justify-between gap-4">
+    <div class="space-y-1">
+      {% if eyebrow %}<p class="text-xs font-semibold uppercase tracking-widest text-od-muted">{{ eyebrow }}</p>{% endif %}
+      {% if heading %}<h2 class="text-2xl font-bold tracking-tight text-od-text">{{ heading }}</h2>{% endif %}
+    </div>
+    {% if cta_label and cta_url %}
+    <a href="{{ cta_url }}" class="inline-flex items-center rounded-lg border border-od-border px-4 py-2 text-sm font-medium text-od-text hover:bg-od-surface-alt no-underline">{{ cta_label }}</a>
+    {% endif %}
+  </div>
+  {% if items | length > 0 %}
+  <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+    {% for p in items %}
+    <article class="group rounded-lg border border-od-border bg-od-surface overflow-hidden flex flex-col">
+      <div class="relative aspect-square overflow-hidden bg-od-surface-alt">
+        {% if p.url %}
+        <a href="{{ p.url }}" class="block w-full h-full">
+          {% if p.thumbnail_url %}<img src="{{ p.thumbnail_url }}" alt="{{ p.title }}" class="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105">{% endif %}
+        </a>
+        {% elif p.thumbnail_url %}
+        <img src="{{ p.thumbnail_url }}" alt="{{ p.title }}" class="w-full h-full object-cover">
+        {% endif %}
+        {% if p.on_sale and p.discount_percent %}
+        <span class="od-status-badge od-badge-sale">-{{ p.discount_percent }}%</span>
+        {% endif %}
+      </div>
+      <div class="p-4 space-y-2 flex-1 flex flex-col justify-between">
+        <h3 class="font-semibold text-base leading-snug text-od-text">
+          {% if p.url %}<a href="{{ p.url }}" class="hover:underline no-underline">{{ p.title }}</a>{% else %}{{ p.title }}{% endif %}
+        </h3>
+        <div class="text-sm font-semibold tabular-nums text-od-text">
+          <span>{{ p.price_formatted }}</span>
+          {% if p.compare_at_formatted %}<del class="text-xs opacity-60 ml-1.5">{{ p.compare_at_formatted }}</del>{% endif %}
+        </div>
+      </div>
+    </article>
+    {% endfor %}
+  </div>
+  {% else %}
+  <p class="text-sm text-od-muted">No products matched this drop query.</p>
+  {% endif %}
+</section>
+"""
 
 
 def resolve_default_binary() -> pathlib.Path:
@@ -39,8 +101,17 @@ def zip_dir_bytes(src_dir: pathlib.Path) -> bytes:
     buf = io.BytesIO()
     with zipfile.ZipFile(buf, "w", compression=zipfile.ZIP_DEFLATED) as zf:
         for path in sorted(src_dir.rglob("*")):
-            if path.is_file() and ".DS_Store" not in path.parts:
-                zf.write(path, path.relative_to(src_dir).as_posix())
+            if path.is_file() and ".DS_Store" not in path.parts and path.name != "README.md" and path.suffix != ".mo":
+                rel = path.relative_to(src_dir).as_posix()
+                if rel == "theme.json":
+                    manifest = json.loads(path.read_text(encoding="utf-8"))
+                    manifest["theme_id"] = E2E_THEME_ID
+                    manifest["name"] = "Wave 1 Storefront E2E"
+                    zf.writestr(rel, json.dumps(manifest, indent=2))
+                else:
+                    zf.write(path, rel)
+        zf.writestr("blocks/featured-drop/block.json", FEATURED_DROP_BLOCK_JSON)
+        zf.writestr("blocks/featured-drop/render.html", FEATURED_DROP_RENDER_HTML)
     return buf.getvalue()
 
 
@@ -59,7 +130,7 @@ def upload_and_activate_theme(ctx, base: str, csrf: str, zip_bytes: bytes) -> No
         "PUT",
         base,
         "/api/admin/themes/active",
-        {"theme_id": "opendash-storefront"},
+        {"theme_id": E2E_THEME_ID},
         csrf,
         {"If-Match": f'"theme-selection-{ver}"'},
     )
@@ -171,7 +242,7 @@ def seed_catalog_and_posts(ctx, base: str, csrf: str) -> dict[str, int]:
                 },
                 {
                     "id": "w1-drop",
-                    "block_id": "opendash-storefront/featured-drop",
+                    "block_id": f"{E2E_THEME_ID}/featured-drop",
                     "props": {
                         "eyebrow": "Wave 1 Drop",
                         "heading": "Featured Drop E2E",
