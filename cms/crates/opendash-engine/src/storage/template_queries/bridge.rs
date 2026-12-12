@@ -407,6 +407,12 @@ impl TemplateQueryBridge {
 }
 
 impl TemplateQueryExecutor for TemplateQueryBridge {
+    fn commerce_session(&self) -> Option<bool> {
+        self.cart_used
+            .as_ref()?
+            .store(true, std::sync::atomic::Ordering::Relaxed);
+        Some(self.current_customer.is_some())
+    }
     fn install_into(self: Arc<Self>, env: &mut Environment<'_>) {
         let b = Arc::clone(&self);
         env.add_function("od_query", move |rest: Rest<ValueOrKwargs>| {

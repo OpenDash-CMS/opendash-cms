@@ -113,6 +113,7 @@ define_core_blocks! {
     // Commerce (9 NativeRust)
     "product-card" => None,
     "product-price" => None,
+            "commerce-condition" => None,
             "product-field" => None,
     "product-rating" => None,
     "product-stock" => None,

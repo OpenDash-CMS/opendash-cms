@@ -21,6 +21,33 @@ fn walk(
                 node.id
             )))
         };
+        if node.block_id == "core/commerce-condition" {
+            fn forbidden(nodes: &[BlockNode]) -> bool {
+                nodes.iter().any(|n| {
+                    matches!(
+                        n.block_id.as_str(),
+                        "core/product-variants"
+                            | "core/product-quantity"
+                            | "core/product-add-to-cart"
+                    ) || n.block_id.starts_with("core/checkout-")
+                        || forbidden(&n.children)
+                })
+            }
+            let pred = node
+                .props
+                .get("predicate")
+                .map_or(Some("in_stock"), |v| v.as_str());
+            if !(matches!(
+                (inside, pred),
+                (true, Some("in_stock" | "on_sale")) | (false, Some("logged_in"))
+            )) || node.props.get("negate").is_some_and(|v| !v.is_boolean())
+                || forbidden(&node.children)
+            {
+                return Err(invalid("Invalid condition context or conditional control"));
+            }
+            walk(&node.children, inside, counts, &format!("{at}.children"))?;
+            continue;
+        }
         if node.block_id == "core/product-field" {
             let source = node
                 .props
