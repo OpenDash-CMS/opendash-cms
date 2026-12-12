@@ -41130,6 +41130,24 @@ msgstr "Biến thể sản phẩm"
 msgid "Invalid product context declaration"
 msgstr "Khai báo ngữ cảnh sản phẩm không hợp lệ."
 
+msgid "Add"
+msgstr "Thêm"
+
+msgid "Color"
+msgstr "Màu sắc"
+
+msgid "Product Active Filters"
+msgstr "Bộ lọc đang áp dụng"
+
+msgid "Product Filters"
+msgstr "Bộ lọc sản phẩm"
+
+msgid "Product Sort"
+msgstr "Sắp xếp sản phẩm"
+
+msgid "Product attribute assignment conflicts with the current variants."
+msgstr "Ánh xạ thuộc tính không khớp với biến thể hiện tại."
+
 msgid "Category"
 msgstr "Danh mục"
 

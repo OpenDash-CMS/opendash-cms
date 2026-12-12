@@ -41,6 +41,7 @@ pub async fn list_public_catalog_products_handler(
     State(state): State<AppState>,
     Extension(rate_limiter): Extension<super::PublicCatalogRateLimiter>,
     connect_info: Option<Extension<ConnectInfo<std::net::SocketAddr>>>,
+    axum::extract::RawQuery(raw): axum::extract::RawQuery,
     Query(params): Query<PublicCatalogQueryParams>,
 ) -> ApiResult<Response> {
     if !crate::storage::settings::is_commerce_enabled(&state.db).await? {
@@ -87,6 +88,9 @@ pub async fn list_public_catalog_products_handler(
         None => default_locale.clone(),
     };
     let catalog_q = ProductCatalogQuery {
+        selection: crate::storage::commerce::attribute_filters::Selection::parse(
+            raw.as_deref().unwrap_or_default(),
+        )?,
         locale: Some(resolved_locale.clone()),
         category: clean_opt(&params.category),
         tag: clean_opt(&params.tag),

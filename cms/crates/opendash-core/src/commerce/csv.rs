@@ -10,7 +10,7 @@ use crate::redirects::escape_csv_formula_cell;
 
 pub const MAX_CSV_IMPORT_TEXT_BYTES: usize = 4 * 1024 * 1024;
 pub const MAX_CSV_ROWS: usize = 2_000;
-pub const MAX_CSV_COLS: usize = 32;
+pub const MAX_CSV_COLS: usize = 128;
 pub const MAX_CSV_CELL_BYTES: usize = 64 * 1024;
 
 pub const PRODUCT_CSV_HEADERS: [&str; 25] = [
@@ -252,7 +252,14 @@ pub fn parse_products_csv(
     if rows.is_empty() {
         return Err(vec![csv_err(1, None, "Tệp CSV sản phẩm đang trống.")]);
     }
-    if rows[0].1.iter().map(|s| s.trim()).collect::<Vec<_>>() != PRODUCT_CSV_HEADERS {
+    let columns = &rows[0].1;
+    if columns
+        .iter()
+        .take(25)
+        .map(|s| s.trim())
+        .collect::<Vec<_>>()
+        != PRODUCT_CSV_HEADERS
+    {
         return Err(vec![csv_err(
             rows[0].0,
             None,
@@ -267,7 +274,24 @@ pub fn parse_products_csv(
         )]);
     }
 
+    let mut headers = std::collections::BTreeSet::new();
+    for key in &columns[25..] {
+        if !headers.insert(key)
+            || !(matches!(
+                key.as_str(),
+                "expected_commerce_version" | "axis.1" | "axis.2" | "axis.3"
+            ) || key.starts_with("attr.")
+                || key.starts_with("variant."))
+        {
+            return Err(vec![csv_err(1, Some(key), "Invalid attribute column")]);
+        }
+    }
+    let mut skus = std::collections::BTreeSet::new();
     struct RawGroup {
+        attributes: BTreeMap<String, Vec<String>>,
+        axes: BTreeMap<String, String>,
+        variant_attributes: BTreeMap<String, BTreeMap<String, String>>,
+        expected: Option<i64>,
         first_row: usize,
         slug: String,
         locale: String,
@@ -296,7 +320,7 @@ pub fn parse_products_csv(
         ),
         CommerceCsvRowError,
     > {
-        if cols.len() != PRODUCT_CSV_HEADERS.len() {
+        if cols.len() != columns.len() {
             return Err(csv_err(
                 row_num,
                 None,
@@ -370,6 +394,10 @@ pub fn parse_products_csv(
             }
         };
         let template = RawGroup {
+            attributes: BTreeMap::new(),
+            axes: BTreeMap::new(),
+            variant_attributes: BTreeMap::new(),
+            expected: None,
             first_row: row_num,
             slug: slug.clone(),
             locale: locale.clone(),
@@ -409,6 +437,54 @@ pub fn parse_products_csv(
                         }
                     }
                 }
+                if columns.len() > 25 {
+                    let sku = cols[17].trim();
+                    if (sku.is_empty()
+                        && columns.iter().zip(cols).any(|(k, v)| {
+                            (k.starts_with("variant.") || k.starts_with("axis."))
+                                && !v.trim().is_empty()
+                        }))
+                        || (!sku.is_empty() && !skus.insert(sku))
+                    {
+                        errors.push(csv_err(*row_num, Some("sku"), "Duplicate or missing SKU"));
+                    }
+                    for (key, value) in columns[25..].iter().zip(&cols[25..]) {
+                        let value = value.trim();
+                        if value.is_empty() {
+                            continue;
+                        }
+                        let mismatch = if let Some(attr) = key.strip_prefix("attr.") {
+                            let list = split_pipe_list(value);
+                            entry
+                                .attributes
+                                .insert(attr.into(), list.clone())
+                                .is_some_and(|old| old != list)
+                        } else if let Some(axis) = key.strip_prefix("axis.") {
+                            entry
+                                .axes
+                                .insert(axis.into(), value.into())
+                                .is_some_and(|old| old != value)
+                        } else if let Some(code) = key.strip_prefix("variant.") {
+                            entry
+                                .variant_attributes
+                                .entry(sku.into())
+                                .or_default()
+                                .insert(code.into(), value.into());
+                            false
+                        } else if let Ok(n) = value.parse::<i64>() {
+                            n < 0 || entry.expected.replace(n).is_some_and(|old| old != n)
+                        } else {
+                            true
+                        };
+                        if mismatch {
+                            errors.push(csv_err(
+                                *row_num,
+                                Some(key),
+                                "Invalid or inconsistent assignment",
+                            ));
+                        }
+                    }
+                }
                 entry.variants.push(variant);
             }
             Err(e) => errors.push(e),
@@ -432,8 +508,12 @@ pub fn parse_products_csv(
                 ));
             }
         }
+        let linked = !g.axes.is_empty() || !g.variant_attributes.is_empty();
         let raw_commerce = ProductCommerceInput {
-            expected_commerce_version: None,
+            attributes: (!g.attributes.is_empty()).then_some(g.attributes),
+            axes: linked.then_some(g.axes),
+            variant_attributes: linked.then_some(g.variant_attributes),
+            expected_commerce_version: g.expected,
             product_kind: g.product_kind,
             gallery_media_ids: Vec::new(),
             taxable: g.taxable,

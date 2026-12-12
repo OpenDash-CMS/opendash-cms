@@ -1,0 +1,16 @@
+{
+  "schema_version": 1,
+  "id": "core/product-active-filters",
+  "title": "Product Active Filters",
+  "category": "interactive",
+  "icon": "list",
+  "render": "native",
+  "fields": [
+    {
+      "type": "text",
+      "key": "label",
+      "label": "Label",
+      "max_chars": 64
+    }
+  ]
+}

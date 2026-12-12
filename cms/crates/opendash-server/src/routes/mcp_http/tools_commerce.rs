@@ -37,6 +37,9 @@ pub(super) fn append_http_tools(tools: &mut Vec<Value>) {
         })
     };
     tools.extend([
+json!({"name": "commerce_list_attributes", "description": "List product attribute definitions (content:read).", "inputSchema": {"type": "object", "properties": {}}}),
+json!({"name": "commerce_upsert_attribute", "description": "Save a product attribute and its values (content:write). Use expected_version 0 on creation.", "inputSchema": {"type": "object", "properties": {"code": {"type": "string"}, "kind": {"enum": ["product", "variant"]}, "expected_version": {"type": "integer"}, "labels": {"type": "object"}, "unit": {"type": "string"}, "position": {"type": "integer"}, "filterable": {"type": "boolean"}, "values": {"type": "array", "items": {"type": "object", "required": ["code", "labels"]}}}, "required": ["code", "kind", "expected_version", "labels", "values"]}}),
+
         tool(
             "commerce_overview",
             "Get core e-commerce revenue, orders, and stock metrics (requires site:read).",
@@ -78,6 +81,9 @@ pub(super) async fn handle(
     args: &Value,
 ) -> Option<Value> {
     match name {
+        "commerce_list_attributes" | "commerce_upsert_attribute" => {
+            Some(attribute_tool(state, headers, actor, name, args).await)
+        }
         "commerce_overview" => Some(commerce_overview(state, headers, actor, args).await),
         "commerce_list_orders" => Some(commerce_list_orders(state, headers, actor, args).await),
         "commerce_upsert_product" => {
@@ -409,6 +415,46 @@ async fn moderate_commerce_review(
             )
             .await;
             ok_json(serde_json::to_value(safe).unwrap_or_default())
+        }
+        Err(e) => err_text(e.1.into_owned()),
+    }
+}
+
+async fn attribute_tool(
+    state: &AppState,
+    headers: &HeaderMap,
+    actor: &SessionContext,
+    name: &str,
+    args: &Value,
+) -> Value {
+    let result = if name == "commerce_list_attributes" {
+        if let Err(e) = require_api_scope(headers, &state.db, ApiScope::ContentRead).await {
+            return err_text(e.1.to_string());
+        }
+        commerce_storage::attributes::list(&state.db).await
+    } else {
+        if let Err(e) = crate::auth::require_admin_api_scope_for_mutation(
+            headers,
+            &state.db,
+            &state.recovery,
+            ApiScope::ContentWrite,
+        )
+        .await
+        {
+            return err_text(e.1.to_string());
+        }
+        let Ok(_lease) = state.coordinator.admit_mutation() else {
+            return err_text("Site is currently draining for maintenance.".into());
+        };
+        let Ok(input) = serde_json::from_value(args.clone()) else {
+            return err_text("Invalid attribute input".into());
+        };
+        commerce_storage::attributes::save(&state.db, actor, input).await
+    };
+    match result {
+        Ok(data) => {
+            record_bearer_audit(&state.db, actor, "MCP", name, StatusCode::OK).await;
+            ok_json(data)
         }
         Err(e) => err_text(e.1.into_owned()),
     }

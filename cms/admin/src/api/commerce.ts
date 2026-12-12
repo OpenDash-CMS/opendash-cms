@@ -1,3 +1,4 @@
+import type { ProductAssignments } from './commerceAttributes.ts';
 import { __ } from '../i18n/index.tsx';
 import { requestJson } from './client.ts';
 
@@ -104,7 +105,7 @@ export interface VariantInput {
   is_default: boolean;
 }
 
-export interface ProductCommerceInput {
+export interface ProductCommerceInput extends ProductAssignments {
   expected_commerce_version?: number | null;
   product_kind: ProductKind;
   gallery_media_ids: string[];
@@ -158,6 +159,7 @@ export interface ProductVariantDto {
 }
 
 export interface ProductCommerceDetail {
+  assignments?: ProductAssignments;
   meta: ProductCommerceMetaDto;
   options: ProductOptionDto[];
   variants: ProductVariantDto[];

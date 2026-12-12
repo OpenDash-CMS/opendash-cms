@@ -31,6 +31,7 @@ const defaultProductInput = (): ProductCommerceInput => ({
 });
 
 const toInputFromDetail = (detail: ProductCommerceDetail): ProductCommerceInput => ({
+  ...detail.assignments,
   expected_commerce_version: detail.meta.version,
   product_kind: detail.meta.product_kind,
   gallery_media_ids: detail.meta.gallery_media_ids,

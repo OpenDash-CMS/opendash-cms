@@ -7,6 +7,8 @@ use crate::error::ApiResult;
 
 #[derive(Debug, Clone, Default, Deserialize)]
 pub struct ProductCatalogQuery {
+    #[serde(skip)]
+    pub selection: super::attribute_filters::Selection,
     pub locale: Option<String>,
     pub category: Option<String>,
     pub tag: Option<String>,
@@ -33,7 +35,11 @@ pub struct ProductCatalogQuery {
     pub offset: Option<i64>,
 }
 
+#[derive(Clone)]
 pub(super) struct PreparedProductFilters {
+    pub facet_variant: bool,
+    pub resolved: super::attribute_filters::Resolved,
+    pub selection: super::attribute_filters::Selection,
     pub manual_mode: bool,
     pub short_circuit_empty: bool,
     pub include_ids: Option<Vec<i64>>,
@@ -246,6 +252,9 @@ pub(super) async fn prepare_product_filters(
             });
 
     Ok(PreparedProductFilters {
+        facet_variant: false,
+        resolved: super::attribute_filters::resolve(conn, &q.selection).await?,
+        selection: q.selection.clone(),
         manual_mode,
         short_circuit_empty,
         include_ids,
@@ -358,27 +367,30 @@ pub(super) fn push_product_where(qb: &mut QueryBuilder<Sqlite>, f: &PreparedProd
         .push_bind(ids_json)
         .push(")))");
     }
-    if f.in_stock == Some(true) {
-        qb.push(" AND pm.in_stock = 1");
-    } else if f.in_stock == Some(false) {
-        qb.push(" AND pm.in_stock = 0");
-    }
-    if f.on_sale == Some(true) {
-        qb.push(
-            " AND EXISTS (
+    super::attribute_filters::apply(qb, f);
+    if !f.facet_variant && f.selection.attrs.is_empty() {
+        if f.in_stock == Some(true) {
+            qb.push(" AND pm.in_stock = 1");
+        } else if f.in_stock == Some(false) {
+            qb.push(" AND pm.in_stock = 0");
+        }
+        if f.on_sale == Some(true) {
+            qb.push(
+                " AND EXISTS (
                 SELECT 1 FROM commerce_variants v
                  WHERE v.entry_id = e.id
                    AND v.compare_at_minor IS NOT NULL
                    AND v.price_minor > 0
                    AND v.compare_at_minor > v.price_minor
             )",
-        );
-    }
-    if let Some(min_p) = f.min_price {
-        qb.push(" AND pm.price_max_minor >= ").push_bind(min_p);
-    }
-    if let Some(max_p) = f.max_price {
-        qb.push(" AND pm.price_min_minor <= ").push_bind(max_p);
+            );
+        }
+        if let Some(min_p) = f.min_price {
+            qb.push(" AND pm.price_max_minor >= ").push_bind(min_p);
+        }
+        if let Some(max_p) = f.max_price {
+            qb.push(" AND pm.price_min_minor <= ").push_bind(max_p);
+        }
     }
     if let Some(ref pat) = f.search_pat {
         qb.push(" AND (e.title LIKE ")

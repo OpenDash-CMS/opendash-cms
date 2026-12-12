@@ -2027,7 +2027,7 @@ async fn c4_upgrade_0040_to_0041_keeps_published_routes_site_choices_and_history
     // the 0040→0041 permalink preservation assertions above must still hold.
     // Admin UX Package 2 adds 0067 media metadata without changing these route invariants.
     // OAuth 2.1 / DCR adds 0075 (`oauth_mcp_clients`), Customer Accounts adds 0076 (`customers`, `customer_sessions`), Package 4 Plugin Jobs adds 0077 (`plugin_jobs`), Auth Security adds 0080, blueprint menus + post excerpt add 0081, and Commerce Core adds 0082..0084 (`commerce_*`) without changing these route invariants.
-    assert_eq!(migration_version, 84);
+    assert_eq!(migration_version, 85);
     let defaults: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM provider_rewrite_defaults")
         .fetch_one(&db)
         .await

@@ -135,3 +135,13 @@ The recipes fork Starter or Storefront with their header and footer parts. Read 
 ### Commerce product context
 
 Use get_block_schema to check core/product-card provides_context includes product before adding it. Keep the existing list or buy box when this is unavailable. A product-list or related-products accepts zero or one product-card child. On a product page use source_mode current. Within a card use product-gallery, product-price, product-rating, product-stock, product-attributes, product-variants, product-quantity and product-add-to-cart (all core/). Use only one variants selector and quantity input per card. A variable product needs the selector to buy. Never write prices, stock, authentication data or event handlers into block props. Keep the built-in buy box for Buy Now. Preview, reopen the AST, then test two cards independently, keyboard and native form fallback on a disposable shop.
+
+### Catalog filters and attribute mapping
+
+Check the site for core/product-filters, core/product-sort and core/product-active-filters before using them. These controls target /shop. Do not pretend a product tag is an attribute. Use commerce_list_attributes with content:read to resolve stable codes. The admin-only commerce_upsert_attribute call requires content:write and expected_version. Omit it when the job only grants design access. Declare assignments within the commerce object of commerce_upsert_product. Bind axes by option number and each variant by its own SKU. Example fragment for a one-axis shop:
+
+```json
+{"attributes":{"material":["cotton"]},"axes":{"1":"color"},"variant_attributes":{"TEE-S":{"color":"blue"},"TEE-M":{"color":"red"}}}
+```
+
+Repeat an attr.color query parameter for alternatives. Combine distinct attributes to require the same matching variant. Keep the locale prefix and remove page when changing selection. Inspect live schema and values before generating a theme. Never embed merchant identifiers or API credentials in the package.

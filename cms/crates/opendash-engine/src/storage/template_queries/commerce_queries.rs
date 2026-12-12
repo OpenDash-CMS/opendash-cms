@@ -139,6 +139,7 @@ impl TemplateQueryBridge {
             });
 
         let query = ProductCatalogQuery {
+            selection: Default::default(),
             locale: Some(self.locale.clone()),
             category: kw_category.or_else(|| {
                 (!manual_mode)

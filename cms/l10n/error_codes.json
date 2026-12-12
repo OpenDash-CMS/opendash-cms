@@ -1,5 +1,6 @@
 {
   "exact": [
+    ["commerce.attribute_conflict","Ánh xạ thuộc tính không khớp với biến thể hiện tại.","Product attribute assignment conflicts with the current variants."],
     [
       "commerce.invalid_card_gap",
       "spacing.card-gap phải là độ dài CSS không âm hoặc bằng 0.",

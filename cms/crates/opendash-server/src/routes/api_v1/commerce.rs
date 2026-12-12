@@ -17,7 +17,10 @@ use serde_json::{Value, json};
 
 use crate::{
     app::AppState,
-    auth::{SessionContext, require_api_scope, require_api_scope_for_mutation},
+    auth::{
+        SessionContext, require_admin_api_scope_for_mutation, require_api_scope,
+        require_api_scope_for_mutation,
+    },
     error::ApiError,
     operations::AdmittedMutation,
     smtp::SmtpService,
@@ -55,6 +58,11 @@ pub struct ApiV1ProductUpsertInput {
 pub fn router() -> Router<AppState> {
     let entry_limit = DefaultBodyLimit::max(crate::routes::entries::MAX_CONTENT_ENTRY_JSON_BYTES);
     Router::new()
+        .route("/api/v1/commerce/attributes", get(list_attributes))
+        .route(
+            "/api/v1/commerce/attributes/{code}",
+            axum::routing::put(crate::routes::api_v1::commerce::save_attribute),
+        )
         .route("/api/v1/commerce/overview", get(get_overview))
         .route(
             "/api/v1/commerce/products",
@@ -508,4 +516,49 @@ async fn adjust_inventory(
         [(header::ETAG, format!("\"v{}\"", res.version))],
         Json(serde_json::to_value(res).unwrap_or_else(|_| json!({}))),
     ))
+}
+
+async fn list_attributes(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+) -> Result<Json<Value>, ApiV1Error> {
+    let actor = require_api_scope(&headers, &state.db, ApiScope::ContentRead).await?;
+    let result = commerce_storage::attributes::list(&state.db).await?;
+    record_bearer_audit(
+        &state.db,
+        &actor,
+        "GET",
+        "/api/v1/commerce/attributes",
+        StatusCode::OK,
+    )
+    .await;
+    Ok(Json(result))
+}
+async fn save_attribute(
+    AdmittedMutation(_lease): AdmittedMutation,
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(code): Path<String>,
+    Json(input): Json<commerce_storage::attributes::Attribute>,
+) -> Result<Json<Value>, ApiV1Error> {
+    let actor = require_admin_api_scope_for_mutation(
+        &headers,
+        &state.db,
+        &state.recovery,
+        ApiScope::ContentWrite,
+    )
+    .await?;
+    if input.code != code {
+        return Err(ApiError::bad_request("Giá trị query không hợp lệ.").into());
+    }
+    let result = commerce_storage::attributes::save(&state.db, &actor, input).await?;
+    record_bearer_audit(
+        &state.db,
+        &actor,
+        "PUT",
+        "/api/v1/commerce/attributes/{code}",
+        StatusCode::OK,
+    )
+    .await;
+    Ok(Json(result))
 }

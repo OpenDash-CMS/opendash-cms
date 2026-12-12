@@ -19,188 +19,190 @@ fn text_err(text: String) -> Value {
 
 pub fn list_tools_json() -> Value {
     let mut base = super::seo_tools::add_seo_tools(json!({
-        "tools": [
-            {
-                "name": "commerce_overview",
-                "description": "Get store analytics overview (requires site:read).",
-                "inputSchema": {
-                    "type": "object",
-                    "properties": { "range": { "type": "string", "enum": ["7d", "30d", "90d", "all"] } }
-                }
-            },
-            {
-                "name": "commerce_upsert_product",
-                "description": "Create or update a product and its commerce metadata (requires content:write; content:publish to publish).",
-                "inputSchema": {
-                    "type": "object",
-                    "required": ["slug", "title", "commerce"],
-                    "properties": {
-                        "entry_id": { "type": "integer" },
-                        "slug": { "type": "string" },
-                        "title": { "type": "string" },
-                        "status": { "type": "string", "enum": ["draft", "published"] },
-                        "commerce": { "type": "object" }
+            "tools": [
+                {
+                    "name": "commerce_overview",
+                    "description": "Get store analytics overview (requires site:read).",
+                    "inputSchema": {
+                        "type": "object",
+                        "properties": { "range": { "type": "string", "enum": ["7d", "30d", "90d", "all"] } }
                     }
-                }
-            },
-            {
-                "name": "commerce_list_orders",
-                "description": "List store orders (requires content:read).",
-                "inputSchema": {
-                    "type": "object",
-                    "properties": {
-                        "q": { "type": "string" },
-                        "payment_status": { "type": "string" },
-                        "fulfillment_status": { "type": "string" },
-                        "page": { "type": "integer" },
-                        "limit": { "type": "integer" }
+                },
+                {
+                    "name": "commerce_upsert_product",
+                    "description": "Create or update a product and its commerce metadata (requires content:write; content:publish to publish).",
+                    "inputSchema": {
+                        "type": "object",
+                        "required": ["slug", "title", "commerce"],
+                        "properties": {
+                            "entry_id": { "type": "integer" },
+                            "slug": { "type": "string" },
+                            "title": { "type": "string" },
+                            "status": { "type": "string", "enum": ["draft", "published"] },
+                            "commerce": { "type": "object" }
+                        }
                     }
-                }
-            },
-            {
-                "name": "commerce_adjust_inventory",
-                "description": "Adjust variant stock with CAS ledger audit (requires content:write).",
-                "inputSchema": {
-                    "type": "object",
-                    "required": ["variant_id", "expected_version"],
-                    "properties": {
-                        "variant_id": { "type": "integer" },
-                        "delta_qty": { "type": "integer" },
-                        "set_stock_qty": { "type": "integer" },
-                        "note": { "type": "string" },
-                        "expected_version": { "type": "integer" }
+                },
+                {
+                    "name": "commerce_list_orders",
+                    "description": "List store orders (requires content:read).",
+                    "inputSchema": {
+                        "type": "object",
+                        "properties": {
+                            "q": { "type": "string" },
+                            "payment_status": { "type": "string" },
+                            "fulfillment_status": { "type": "string" },
+                            "page": { "type": "integer" },
+                            "limit": { "type": "integer" }
+                        }
                     }
-                }
-            },
-            {
-                "name": "moderate_commerce_review",
-                "description": "Approve, reject, or reply to a product review with CAS (requires content:publish; omits author_email).",
-                "inputSchema": {
-                    "type": "object",
-                    "required": ["review_id", "expected_version"],
-                    "properties": {
-                        "review_id": { "type": "integer" },
-                        "expected_version": { "type": "integer" },
-                        "status": { "type": "string", "enum": ["pending", "approved", "rejected"] },
-                        "admin_reply": { "type": "string" }
+                },
+    {"name": "commerce_list_attributes", "description": "List product attribute definitions (content:read).", "inputSchema": {"type": "object", "properties": {}}},
+    {"name": "commerce_upsert_attribute", "description": "Save a product attribute and its values (content:write). Use expected_version 0 on creation.", "inputSchema": {"type": "object", "properties": {"code": {"type": "string"}, "kind": {"enum": ["product", "variant"]}, "expected_version": {"type": "integer"}, "labels": {"type": "object"}, "unit": {"type": "string"}, "position": {"type": "integer"}, "filterable": {"type": "boolean"}, "values": {"type": "array", "items": {"type": "object", "required": ["code", "labels"]}}}, "required": ["code", "kind", "expected_version", "labels", "values"]}},
+                {
+                    "name": "commerce_adjust_inventory",
+                    "description": "Adjust variant stock with CAS ledger audit (requires content:write).",
+                    "inputSchema": {
+                        "type": "object",
+                        "required": ["variant_id", "expected_version"],
+                        "properties": {
+                            "variant_id": { "type": "integer" },
+                            "delta_qty": { "type": "integer" },
+                            "set_stock_qty": { "type": "integer" },
+                            "note": { "type": "string" },
+                            "expected_version": { "type": "integer" }
+                        }
                     }
-                }
-            },
-            {
-                "name": "docs_get",
-                "description": "Return concise AI-first OpenDash CMS documentation.",
-                "inputSchema": { "type": "object", "properties": {} }
-            },
-            {
-                "name": "schema_get",
-                "description": "Return JSON Schema for theme, block, field, field-set, builder, plugin, or blueprint.",
-                "inputSchema": {
-                    "type": "object",
-                    "required": ["kind"],
-                    "properties": { "kind": { "type": "string", "enum": ["theme", "block", "field", "field-set", "builder", "plugin", "blueprint"] } }
-                }
-            },
-            {"name":"list_theme_icons","description":"List resolved theme icons. Pass revision and cursor for subsequent pages, or name for a single sanitized SVG.","inputSchema":{"type":"object","required":["slug"],"properties":{"slug":{"type":"string"},"revision":{"type":"string"},"cursor":{"type":"integer","minimum":0},"limit":{"type":"integer","minimum":1,"maximum":50},"name":{"type":"string"}}}},
-            {
-                "name": "list_blocks",
-                "description": "List active blocks from live server (compact digest by default; set full: true for complete schemas).",
-                "inputSchema": {
-                    "type": "object",
-                    "properties": {
-                        "category": { "type": "string" },
-                        "context": { "type": "string" },
-                        "full": { "type": "boolean" }
+                },
+                {
+                    "name": "moderate_commerce_review",
+                    "description": "Approve, reject, or reply to a product review with CAS (requires content:publish; omits author_email).",
+                    "inputSchema": {
+                        "type": "object",
+                        "required": ["review_id", "expected_version"],
+                        "properties": {
+                            "review_id": { "type": "integer" },
+                            "expected_version": { "type": "integer" },
+                            "status": { "type": "string", "enum": ["pending", "approved", "rejected"] },
+                            "admin_reply": { "type": "string" }
+                        }
                     }
-                }
-            },
-            {
-                "name": "get_block_schema",
-                "description": "Fetch full BlockSchemaV1 definitions for up to 20 block IDs from live server.",
-                "inputSchema": {
-                    "type": "object",
-                    "required": ["block_ids"],
-                    "properties": {
-                        "block_ids": { "type": "array", "items": { "type": "string" }, "minItems": 1, "maxItems": 20 }
+                },
+                {
+                    "name": "docs_get",
+                    "description": "Return concise AI-first OpenDash CMS documentation.",
+                    "inputSchema": { "type": "object", "properties": {} }
+                },
+                {
+                    "name": "schema_get",
+                    "description": "Return JSON Schema for theme, block, field, field-set, builder, plugin, or blueprint.",
+                    "inputSchema": {
+                        "type": "object",
+                        "required": ["kind"],
+                        "properties": { "kind": { "type": "string", "enum": ["theme", "block", "field", "field-set", "builder", "plugin", "blueprint"] } }
                     }
-                }
-            },
-            {
-                "name": "theme_check",
-                "description": "Validate a local folder theme using OpenDash theme validator.",
-                "inputSchema": {
-                    "type": "object",
-                    "required": ["path"],
-                    "properties": { "path": { "type": "string" } }
-                }
-            },
-            {
-                "name": "theme_scaffold",
-                "description": "Create a minimal V1 folder theme under themes/<slug>/.",
-                "inputSchema": {
-                    "type": "object",
-                    "required": ["slug"],
-                    "properties": {
-                        "slug": { "type": "string" },
-                        "name": { "type": "string" },
-                        "overwrite": { "type": "boolean" }
+                },
+                {"name":"list_theme_icons","description":"List resolved theme icons. Pass revision and cursor for subsequent pages, or name for a single sanitized SVG.","inputSchema":{"type":"object","required":["slug"],"properties":{"slug":{"type":"string"},"revision":{"type":"string"},"cursor":{"type":"integer","minimum":0},"limit":{"type":"integer","minimum":1,"maximum":50},"name":{"type":"string"}}}},
+                {
+                    "name": "list_blocks",
+                    "description": "List active blocks from live server (compact digest by default; set full: true for complete schemas).",
+                    "inputSchema": {
+                        "type": "object",
+                        "properties": {
+                            "category": { "type": "string" },
+                            "context": { "type": "string" },
+                            "full": { "type": "boolean" }
+                        }
                     }
-                }
-            },
-            {
-                "name": "site_info",
-                "description": "Fetch live site dashboard summary via OPENDASH_URL + OPENDASH_TOKEN.",
-                "inputSchema": { "type": "object", "properties": {} }
-            },
-            {
-                "name": "blueprint_apply",
-                "description": "Apply a SiteBlueprintV1 JSON payload to the running OpenDash server.",
-                "inputSchema": {
-                    "type": "object",
-                    "required": ["blueprint"],
-                    "properties": {
-                        "blueprint": { "type": "object" },
-                        "dry_run": { "type": "boolean" },
-                        "mode": { "type": "string", "enum": ["upsert", "create_only"] }
+                },
+                {
+                    "name": "get_block_schema",
+                    "description": "Fetch full BlockSchemaV1 definitions for up to 20 block IDs from live server.",
+                    "inputSchema": {
+                        "type": "object",
+                        "required": ["block_ids"],
+                        "properties": {
+                            "block_ids": { "type": "array", "items": { "type": "string" }, "minItems": 1, "maxItems": 20 }
+                        }
                     }
-                }
-            },
-            {
-                "name": "content_list",
-                "description": "List entries for a content type from the running OpenDash server.",
-                "inputSchema": {
-                    "type": "object",
-                    "required": ["content_type"],
-                    "properties": {
-                        "content_type": { "type": "string" },
-                        "status": { "type": "string" },
-                        "limit": { "type": "integer" },
-                        "offset": { "type": "integer" }
+                },
+                {
+                    "name": "theme_check",
+                    "description": "Validate a local folder theme using OpenDash theme validator.",
+                    "inputSchema": {
+                        "type": "object",
+                        "required": ["path"],
+                        "properties": { "path": { "type": "string" } }
                     }
-                }
-            },
-            {
-                "name": "content_upsert",
-                "description": "Create or update an entry (with optional fields & builder_blocks) via blueprint_apply.",
-                "inputSchema": {
-                    "type": "object",
-                    "required": ["content_type", "slug", "title"],
-                    "properties": {
-                        "content_type": { "type": "string" },
-                        "slug": { "type": "string" },
-                        "title": { "type": "string" },
-                        "status": { "type": "string", "enum": ["draft", "published"] },
-                        "fields": { "type": "object" },
-                        "builder_blocks": { "type": "array" }
+                },
+                {
+                    "name": "theme_scaffold",
+                    "description": "Create a minimal V1 folder theme under themes/<slug>/.",
+                    "inputSchema": {
+                        "type": "object",
+                        "required": ["slug"],
+                        "properties": {
+                            "slug": { "type": "string" },
+                            "name": { "type": "string" },
+                            "overwrite": { "type": "boolean" }
+                        }
                     }
+                },
+                {
+                    "name": "site_info",
+                    "description": "Fetch live site dashboard summary via OPENDASH_URL + OPENDASH_TOKEN.",
+                    "inputSchema": { "type": "object", "properties": {} }
+                },
+                {
+                    "name": "blueprint_apply",
+                    "description": "Apply a SiteBlueprintV1 JSON payload to the running OpenDash server.",
+                    "inputSchema": {
+                        "type": "object",
+                        "required": ["blueprint"],
+                        "properties": {
+                            "blueprint": { "type": "object" },
+                            "dry_run": { "type": "boolean" },
+                            "mode": { "type": "string", "enum": ["upsert", "create_only"] }
+                        }
+                    }
+                },
+                {
+                    "name": "content_list",
+                    "description": "List entries for a content type from the running OpenDash server.",
+                    "inputSchema": {
+                        "type": "object",
+                        "required": ["content_type"],
+                        "properties": {
+                            "content_type": { "type": "string" },
+                            "status": { "type": "string" },
+                            "limit": { "type": "integer" },
+                            "offset": { "type": "integer" }
+                        }
+                    }
+                },
+                {
+                    "name": "content_upsert",
+                    "description": "Create or update an entry (with optional fields & builder_blocks) via blueprint_apply.",
+                    "inputSchema": {
+                        "type": "object",
+                        "required": ["content_type", "slug", "title"],
+                        "properties": {
+                            "content_type": { "type": "string" },
+                            "slug": { "type": "string" },
+                            "title": { "type": "string" },
+                            "status": { "type": "string", "enum": ["draft", "published"] },
+                            "fields": { "type": "object" },
+                            "builder_blocks": { "type": "array" }
+                        }
+                    }
+                },
+                {
+                    "name": "diagnostics_get",
+                    "description": "Fetch system diagnostics from the running OpenDash server.",
+                    "inputSchema": { "type": "object", "properties": {} }
                 }
-            },
-            {
-                "name": "diagnostics_get",
-                "description": "Fetch system diagnostics from the running OpenDash server.",
-                "inputSchema": { "type": "object", "properties": {} }
-            }
-        ]
-    }));
+            ]
+        }));
     if stdio_hub_mode_enabled()
         && let Some(tools) = base.get_mut("tools").and_then(Value::as_array_mut)
     {
@@ -262,6 +264,8 @@ pub fn call_tool(name: &str, args: &Value) -> Value {
         | "commerce_overview"
         | "commerce_upsert_product"
         | "commerce_list_orders"
+        | "commerce_list_attributes"
+        | "commerce_upsert_attribute"
         | "commerce_adjust_inventory"
         | "moderate_commerce_review" => run_live_http_tool(name, args),
         "hub_get_status" | "hub_sync_feeds" => {
