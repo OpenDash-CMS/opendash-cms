@@ -1,5 +1,7 @@
 # OpenDash Studio Core Blocks Catalog (Built-in Blocks) & Custom `BlockSchema`
 
+See [Commerce layout, fields and responsive examples](theme-layout.md) before composing product templates.
+
 ## 1. All Built-in `core/*` Blocks (Reuse First!)
 
 Always compose layouts and dynamic CMS surfaces from these **native core blocks** before inventing custom `blocks/<slug>/` components. Discover them in MCP via `list_blocks` (returns cached Compact Digest by default; call `get_block_schema` for full `BlockSchema` V1 details of selected IDs).

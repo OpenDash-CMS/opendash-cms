@@ -130,7 +130,7 @@ pub(super) fn spacing_classes_or_attr(
     (classes, false)
 }
 
-fn render_row(
+pub(super) fn render_row(
     node: &BlockNode,
     fields: &[FieldSpec],
     active_children: &[(&BlockNode, &RegisteredBlockDef)],
@@ -201,7 +201,7 @@ fn render_row(
     }
 }
 
-fn render_column(
+pub(super) fn render_column(
     node: &BlockNode,
     fields: &[FieldSpec],
     child_nonce: &str,
@@ -306,7 +306,7 @@ fn render_column(
     }
 }
 
-fn render_stack(node: &BlockNode, fields: &[FieldSpec], child_nonce: &str) -> String {
+pub(super) fn render_stack(node: &BlockNode, fields: &[FieldSpec], child_nonce: &str) -> String {
     let mut cls = vec!["od-stack".to_owned(), "flex".to_owned()];
     let (is_resp, d, t, m) = responsive_str_cascade(&node.props, "direction", "column");
     let map_dir = |s: &str| if s == "row" { "flex-row" } else { "flex-col" };

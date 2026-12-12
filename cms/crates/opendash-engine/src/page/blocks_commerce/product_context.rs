@@ -1,8 +1,151 @@
+use super::super::{
+    blocks_interactive::active_child_nodes,
+    blocks_layout::{NativeParentInfo, render_column, render_row, render_stack},
+    blocks_layout_grid::resolve_loop_child_parent,
+    scoped_css::loop_node_scope,
+};
+use super::BuilderRenderContext;
+use opendash_core::builder::{MAX_BUILDER_DEPTH, MAX_BUILDER_NODES};
+
+fn inspect(
+    nodes: &[BlockNode],
+    state: &BuilderRenderContext,
+    depth: usize,
+    remaining: &mut usize,
+) -> Option<bool> {
+    if !nodes.is_empty() && depth > MAX_BUILDER_DEPTH {
+        return None;
+    }
+    *remaining = remaining.checked_sub(nodes.len())?;
+    let mut picker = false;
+    for (node, _) in active_child_nodes(nodes, &state.declared_blocks) {
+        match node.block_id.as_str() {
+            "core/product-variants" => picker = true,
+            "core/row" | "core/column" | "core/stack" => {
+                picker |= inspect(&node.children, state, depth + 1, remaining)?
+            }
+            _ => {}
+        }
+    }
+    Some(picker)
+}
+
+fn configured(n: &BlockNode, parent: NativeParentInfo) -> bool {
+    let keys: &[&str] = match n.block_id.as_str() {
+        "core/row" => &[
+            "layout_mode",
+            "columns",
+            "stack_below",
+            "equal_rows",
+            "reverse_mobile",
+            "h_align",
+            "v_align",
+        ],
+        "core/column" => &[
+            "span",
+            "row_span",
+            "order",
+            "text_align",
+            "v_align",
+            "sticky",
+            "sticky_offset",
+            "surface",
+            "radius",
+            "z_index",
+        ],
+        _ => &[
+            "direction",
+            "wrap",
+            "align",
+            "justify",
+            "max_width",
+            "center_box",
+            "surface",
+            "radius",
+            "z_index",
+        ],
+    };
+    n.props
+        .keys()
+        .any(|k| matches!(k.as_str(), "gap" | "padding" | "margin") || keys.contains(&k.as_str()))
+        || (n.block_id == "core/column" && parent.layout_mode.is_some())
+        || (n.block_id == "core/row"
+            && n.children
+                .iter()
+                .any(|c| c.block_id == "core/column" && c.props.contains_key("span")))
+}
+
+fn render_children(
+    nodes: &[BlockNode],
+    state: &BuilderRenderContext,
+    scope: &str,
+    parent: NativeParentInfo,
+    html: &mut String,
+    leaf: &mut impl FnMut(&BlockNode, &mut String),
+) {
+    for (index, (n, def)) in active_child_nodes(nodes, &state.declared_blocks)
+        .into_iter()
+        .enumerate()
+    {
+        if let Some(label) = n
+            .props
+            .get("label")
+            .and_then(|v| v.as_str())
+            .filter(|s| !s.is_empty())
+        {
+            html.push_str(&format!("<span>{}</span>", esc(label)));
+        }
+        if !matches!(
+            n.block_id.as_str(),
+            "core/row" | "core/column" | "core/stack"
+        ) {
+            leaf(n, html);
+            continue;
+        }
+        let native = configured(n, parent);
+        let active = active_child_nodes(&n.children, &state.declared_blocks);
+        let child_parent = if native {
+            resolve_loop_child_parent(n, &active)
+        } else {
+            NativeParentInfo::default()
+        };
+        let mut inner = String::new();
+        render_children(&n.children, state, scope, child_parent, &mut inner, leaf);
+        let fields = &def.schema.schema.fields;
+        let shell = match n.block_id.as_str() {
+            "core/row" if !native => {
+                format!(r#"<div class="grid grid-cols-1 md:grid-cols-2 gap-4">{inner}</div>"#)
+            }
+            _ if !native => format!(r#"<div class="flex flex-col gap-3 min-w-0">{inner}</div>"#),
+            "core/row" => render_row(n, fields, &active, &inner),
+            "core/column" => render_column(
+                n,
+                fields,
+                &inner,
+                NativeParentInfo {
+                    child_index: index,
+                    ..parent
+                },
+            ),
+            _ => render_stack(n, fields, &inner),
+        };
+        let id = esc(&loop_node_scope(scope, None, &n.id));
+        html.push_str(&shell.replacen("<div ", &format!(r#"<div data-od-node-scope="{id}" "#), 1));
+    }
+}
+
 use super::super::escape_html as esc;
 use super::{ProductView, render_product_gallery_html};
 use opendash_core::builder::BlockNode;
 
-pub(super) fn render(card: &BlockNode, p: &ProductView, vi: bool, preview: bool) -> String {
+pub(super) fn render(
+    state: &BuilderRenderContext,
+    scope: &str,
+    card: &BlockNode,
+    p: &ProductView,
+    vi: bool,
+    preview: bool,
+) -> String {
     let Some(variant) = p
         .variants
         .iter()
@@ -21,147 +164,129 @@ pub(super) fn render(card: &BlockNode, p: &ProductView, vi: bool, preview: bool)
     } else {
         ["Out of stock", "In stock"]
     };
-    fn flatten<'a>(nodes: &'a [BlockNode], out: &mut Vec<(&'a BlockNode, bool)>) {
-        for n in nodes {
-            out.push((n, false));
-            flatten(&n.children, out);
-            if matches!(
-                n.block_id.as_str(),
-                "core/row" | "core/stack" | "core/column"
-            ) {
-                out.push((n, true));
-            }
-        }
-    }
-    let mut nodes = vec![];
-    flatten(&card.children, &mut nodes);
-    let can_choose = nodes
-        .iter()
-        .any(|(n, _)| n.block_id == "core/product-variants");
-    for (n, closing) in nodes {
-        if closing {
-            html.push_str("</div>");
-            continue;
-        }
-        let text = |key: &str| esc(n.props.get(key).and_then(|x| x.as_str()).unwrap_or(""));
-        let label = text("label");
-        if !label.is_empty() {
-            html.push_str(&format!("<span>{label}</span>"));
-        }
-        match n.block_id.as_str() {
-            "core/row" => html.push_str("<div class=\"grid grid-cols-1 md:grid-cols-2 gap-4\">"),
-            "core/stack" | "core/column" => {
-                html.push_str("<div class=\"flex flex-col gap-3 min-w-0\">")
-            }
-            "core/entry-title" => html.push_str(&format!(
-                "<h3><a href=\"{}\">{}</a></h3>",
-                esc(p.url.as_deref().unwrap_or("#")),
-                esc(&p.title)
-            )),
-            "core/entry-featured-image" => {
-                if let Some(url) = &p.thumbnail_url {
-                    html.push_str(&format!(
-                        "<img data-od-card-image src=\"{}\" alt=\"{}\">",
-                        esc(url),
-                        esc(&p.title)
-                    ));
+    let mut remaining = MAX_BUILDER_NODES;
+    let Some(can_choose) = inspect(&card.children, state, 1, &mut remaining) else {
+        return String::new();
+    };
+    render_children(
+        &card.children,
+        state,
+        scope,
+        NativeParentInfo::default(),
+        &mut html,
+        &mut |n, html| {
+            let text = |key: &str| esc(n.props.get(key).and_then(|x| x.as_str()).unwrap_or(""));
+            match n.block_id.as_str() {
+                "core/entry-title" => html.push_str(&format!(
+                    "<h3><a href=\"{}\">{}</a></h3>",
+                    esc(p.url.as_deref().unwrap_or("#")),
+                    esc(&p.title)
+                )),
+                "core/entry-featured-image" => {
+                    if let Some(url) = &p.thumbnail_url {
+                        html.push_str(&format!(
+                            "<img data-od-card-image src=\"{}\" alt=\"{}\">",
+                            esc(url),
+                            esc(&p.title)
+                        ));
+                    }
                 }
-            }
-            "core/product-gallery" => html.push_str(&render_product_gallery_html(p, true)),
-            "core/product-price" => html.push_str(&format!(
-                "<span data-od-card-price>{}</span> <del data-od-card-compare>{}</del>",
-                esc(&variant.price_formatted),
-                esc(variant.compare_at_formatted.as_deref().unwrap_or(""))
-            )),
-            "core/product-stock" => {
-                html.push_str(&format!("<span aria-live=\"polite\" data-od-card-stock data-off=\"{}\" data-on=\"{}\">{}</span>",stock[0],stock[1],stock[variant.in_stock as usize]));
-                if n.props
-                    .get("show_sku")
-                    .and_then(|v| v.as_bool())
-                    .unwrap_or(true)
-                {
-                    html.push_str(&format!(
-                        " <span data-od-card-sku>{}</span>",
-                        esc(variant.sku.as_deref().unwrap_or(""))
-                    ));
+                "core/product-gallery" => html.push_str(&render_product_gallery_html(p, true)),
+                "core/product-price" => html.push_str(&format!(
+                    "<span data-od-card-price>{}</span> <del data-od-card-compare>{}</del>",
+                    esc(&variant.price_formatted),
+                    esc(variant.compare_at_formatted.as_deref().unwrap_or(""))
+                )),
+                "core/product-stock" => {
+                    html.push_str(&format!("<span aria-live=\"polite\" data-od-card-stock data-off=\"{}\" data-on=\"{}\">{}</span>",stock[0],stock[1],stock[variant.in_stock as usize]));
+                    if n.props
+                        .get("show_sku")
+                        .and_then(|v| v.as_bool())
+                        .unwrap_or(true)
+                    {
+                        html.push_str(&format!(
+                            " <span data-od-card-sku>{}</span>",
+                            esc(variant.sku.as_deref().unwrap_or(""))
+                        ));
+                    }
                 }
-            }
-            "core/product-rating" => html.push_str(&format!(
-                "<span>★ {:.1} ({})</span>",
-                p.rating_avg.unwrap_or_default(),
-                p.review_count
-            )),
-            "core/product-attributes" => {
-                for o in &p.options {
-                    html.push_str(&format!(
-                        "<p>{}: {}</p>",
-                        esc(&o.name),
-                        esc(&o.values.join(", "))
-                    ));
+                "core/product-rating" => html.push_str(&format!(
+                    "<span>★ {:.1} ({})</span>",
+                    p.rating_avg.unwrap_or_default(),
+                    p.review_count
+                )),
+                "core/product-attributes" => {
+                    for o in &p.options {
+                        html.push_str(&format!(
+                            "<p>{}: {}</p>",
+                            esc(&o.name),
+                            esc(&o.values.join(", "))
+                        ));
+                    }
                 }
-            }
-            "core/product-variants" => {
-                has_picker = true;
-                html.push_str(if vi {
-                    "<label>Phân loại "
-                } else {
-                    "<label>Variant "
-                });
-                html.push_str("<select required name=\"variant_id\">");
-                for v in &p.variants {
-                    let name = [&v.option1, &v.option2, &v.option3]
-                        .into_iter()
-                        .flatten()
-                        .cloned()
-                        .collect::<Vec<_>>()
-                        .join(" / ");
-                    html.push_str(&format!("<option value=\"{}\" data-price=\"{}\" data-compare=\"{}\" data-sku=\"{}\" data-image=\"{}\" {} {}>{} — {} {}</option>",v.id,esc(&v.price_formatted),esc(v.compare_at_formatted.as_deref().unwrap_or("")),esc(v.sku.as_deref().unwrap_or("")),esc(v.image_url.as_deref().unwrap_or("")),if v.id==variant.id{"selected"}else{""},if v.in_stock{""}else{"disabled"},esc(if name.is_empty(){&v.title}else{&name}),esc(&v.price_formatted),if v.in_stock{""}else{stock[0]}));
+                "core/product-variants" => {
+                    has_picker = true;
+                    html.push_str(if vi {
+                        "<label>Phân loại "
+                    } else {
+                        "<label>Variant "
+                    });
+                    html.push_str("<select required name=\"variant_id\">");
+                    for v in &p.variants {
+                        let name = [&v.option1, &v.option2, &v.option3]
+                            .into_iter()
+                            .flatten()
+                            .cloned()
+                            .collect::<Vec<_>>()
+                            .join(" / ");
+                        html.push_str(&format!("<option value=\"{}\" data-price=\"{}\" data-compare=\"{}\" data-sku=\"{}\" data-image=\"{}\" {} {}>{} — {} {}</option>",v.id,esc(&v.price_formatted),esc(v.compare_at_formatted.as_deref().unwrap_or("")),esc(v.sku.as_deref().unwrap_or("")),esc(v.image_url.as_deref().unwrap_or("")),if v.id==variant.id{"selected"}else{""},if v.in_stock{""}else{"disabled"},esc(if name.is_empty(){&v.title}else{&name}),esc(&v.price_formatted),if v.in_stock{""}else{stock[0]}));
+                    }
+                    html.push_str("</select></label>");
                 }
-                html.push_str("</select></label>");
-            }
-            "core/product-quantity" => {
-                has_qty = true;
-                html.push_str(if vi {
-                    "<label>Số lượng "
-                } else {
-                    "<label>Quantity "
-                });
-                html.push_str(
+                "core/product-quantity" => {
+                    has_qty = true;
+                    html.push_str(if vi {
+                        "<label>Số lượng "
+                    } else {
+                        "<label>Quantity "
+                    });
+                    html.push_str(
                     "<input name=\"qty\" type=\"number\" min=\"1\" required value=\"1\"></label>",
                 );
-            }
-            "core/product-add-to-cart" => {
-                let mut label = text("button_label");
-                if label.is_empty() {
-                    label = if vi {
-                        "Thêm vào giỏ"
-                    } else {
-                        "Add to cart"
-                    }
-                    .to_owned();
                 }
-                let sticky = if n.props.get("sticky_mobile").and_then(|v| v.as_bool()) == Some(true)
-                {
-                    "sticky bottom-0 md:static"
-                } else {
-                    ""
-                };
-                html.push_str(&format!(
-                    "<button class=\"{sticky}\" type=\"submit\" {}>{label}</button>",
-                    if preview
-                        || (!can_choose && p.variants.len() != 1)
-                        || !p.variants.iter().any(|v| v.in_stock)
-                    {
-                        "disabled"
-                    } else {
-                        ""
+                "core/product-add-to-cart" => {
+                    let mut label = text("button_label");
+                    if label.is_empty() {
+                        label = if vi {
+                            "Thêm vào giỏ"
+                        } else {
+                            "Add to cart"
+                        }
+                        .to_owned();
                     }
-                ));
+                    let sticky =
+                        if n.props.get("sticky_mobile").and_then(|v| v.as_bool()) == Some(true) {
+                            "sticky bottom-0 md:static"
+                        } else {
+                            ""
+                        };
+                    html.push_str(&format!(
+                        "<button class=\"{sticky}\" type=\"submit\" {}>{label}</button>",
+                        if preview
+                            || (!can_choose && p.variants.len() != 1)
+                            || !p.variants.iter().any(|v| v.in_stock)
+                        {
+                            "disabled"
+                        } else {
+                            ""
+                        }
+                    ));
+                }
+                "core/badge" => html.push_str(&text("text")),
+                _ => {}
             }
-            "core/badge" => html.push_str(&text("text")),
-            _ => {}
-        }
-    }
+        },
+    );
     if !has_picker {
         if p.variants.len() == 1 && variant.in_stock {
             html.push_str(&format!(
@@ -181,4 +306,26 @@ pub(super) fn render(card: &BlockNode, p: &ProductView, vi: bool, preview: bool)
     }
     html.push_str("<output aria-live=\"polite\"></output></form></article>");
     html
+}
+
+#[test]
+fn legacy_layout_requires_explicit_props() {
+    let mut n: BlockNode = serde_json::from_value(
+        serde_json::json!({"id":"example","block_id":"core/row","props":{"label":"sample"}}),
+    )
+    .unwrap();
+    for block in ["core/stack", "core/column", "core/row"] {
+        n.block_id = block.into();
+        assert!(!configured(&n, Default::default()));
+        for k in ["padding", "gap"] {
+            n.props.insert(k.into(), 0.into());
+            assert!(configured(&n, Default::default()));
+            n.props.remove(k);
+        }
+    }
+    let mut child = n.clone();
+    child.block_id = "core/column".into();
+    child.props.insert("span".into(), 6.into());
+    n.children.push(child);
+    assert!(configured(&n, Default::default()));
 }

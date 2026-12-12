@@ -35,7 +35,7 @@ impl ListLayout {
 }
 
 pub(super) struct CollectionRenderOpts<'a> {
-    pub custom: Option<(&'a BuilderRenderContext, &'a BlockNode)>,
+    pub custom: Option<(&'a BuilderRenderContext, &'a BlockNode, &'a str)>,
     pub layout: ListLayout,
     pub cols_d: i64,
     pub cols_t: i64,
@@ -161,9 +161,11 @@ pub(super) fn render_product_collection(
         ..card_opts
     };
     for item in items {
-        if let Some((state, card)) = opts.custom {
+        if let Some((state, card, scope)) = opts.custom {
             if let Some(p) = state.commerce.products_by_id.get(&item.entry_id) {
                 cards.push_str(&super::product_context::render(
+                    state,
+                    scope,
                     card,
                     p,
                     card_opts.vi,
@@ -233,6 +235,7 @@ fn product_filter_bar_html(
 }
 
 pub(super) fn render_product_list_node(
+    scope: &str,
     state: &BuilderRenderContext,
     node: &BlockNode,
     context: Option<&super::super::BuilderTemplateContext<'_>>,
@@ -274,7 +277,7 @@ pub(super) fn render_product_list_node(
                 .children
                 .first()
                 .filter(|c| c.block_id == "core/product-card")
-                .map(|c| (state, c)),
+                .map(|c| (state, c, scope)),
             layout,
             cols_d,
             cols_t,
@@ -308,6 +311,7 @@ pub(super) fn render_product_list_node(
 }
 
 pub(super) fn render_related_products_node(
+    scope: &str,
     state: &BuilderRenderContext,
     node: &BlockNode,
     is_preview: bool,
@@ -352,7 +356,7 @@ pub(super) fn render_related_products_node(
                 .children
                 .first()
                 .filter(|c| c.block_id == "core/product-card")
-                .map(|c| (state, c)),
+                .map(|c| (state, c, scope)),
             layout: ListLayout::Grid,
             cols_d,
             cols_t,

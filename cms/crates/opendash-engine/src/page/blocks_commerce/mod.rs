@@ -279,13 +279,14 @@ pub(super) fn render_commerce_block(
     context: Option<&BuilderTemplateContext<'_>>,
     is_preview: bool,
     budget: &mut RenderBudget,
+    scope: &str,
 ) -> Option<String> {
     let vi = opendash_core::commerce::is_vi_locale(&state.locale);
     match canonical_legacy_block_id(&node.block_id) {
         "core/product-card" => Some(
             resolve_target_product(state, node, context)
                 .filter(|p| p.locale == state.locale)
-                .map(|p| product_context::render(node, &p, vi, is_preview))
+                .map(|p| product_context::render(state, scope, node, &p, vi, is_preview))
                 .unwrap_or_else(|| {
                     if is_preview {
                         "Product context required".into()
@@ -295,10 +296,10 @@ pub(super) fn render_commerce_block(
                 }),
         ),
         "core/product-list" => Some(product_list::render_product_list_node(
-            state, node, context, is_preview, budget, vi,
+            scope, state, node, context, is_preview, budget, vi,
         )),
         "core/related-products" => Some(product_list::render_related_products_node(
-            state, node, is_preview, vi,
+            scope, state, node, is_preview, vi,
         )),
         "core/product-gallery" => Some(gallery::render_product_gallery_node(
             state, node, context, is_preview, vi,
