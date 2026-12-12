@@ -284,10 +284,17 @@ pub async fn purge_commerce_data(db: &SqlitePool, actor: &SessionContext) -> Api
         ));
     }
 
-    if sqlx::query_scalar::<_,bool>("SELECT EXISTS(SELECT 1 FROM taxonomy_definitions WHERE key IN ('product_cat','product_tag','product_brand','product_collection') AND owner_kind != 'core')")
-        .fetch_one(&mut *tx).await? {
-        return Err(ApiError::conflict("commerce_key_conflict: Taxonomy thuộc nguồn khác."));
+    let colliding_tax: Option<String> = sqlx::query_scalar(
+            "SELECT key FROM taxonomy_definitions WHERE key IN ('product_cat', 'product_tag', 'product_brand', 'product_collection') AND owner_kind != 'core' LIMIT 1",
+        )
+        .fetch_optional(&mut *tx)
+        .await?;
+    if let Some(k) = colliding_tax {
+        return Err(ApiError::conflict(format!(
+            "commerce_key_conflict: Taxonomy '{k}' đang thuộc sở hữu khác."
+        )));
     }
+
     for stmt in [
         "DELETE FROM commerce_product_reviews",
         "DELETE FROM commerce_inventory_ledger",

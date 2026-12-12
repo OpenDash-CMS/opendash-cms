@@ -82,7 +82,9 @@ pub async fn save(db: &SqlitePool, actor: &SessionContext, input: Attribute) -> 
     }
     let mut tx = crate::storage::entries::begin_entry_write(db, actor).await?;
     if !crate::storage::settings::is_commerce_enabled_in_conn(&mut *tx).await? {
-        return Err(ApiError::conflict("Commerce chưa bật."));
+        return Err(ApiError::not_found(
+            "commerce_disabled: Tính năng thương mại chưa được bật.",
+        ));
     }
     let current: Option<(i64, String, i64)> =
         sqlx::query_as("SELECT id,kind,version FROM commerce_attributes WHERE code=?")
