@@ -41141,3 +41141,6 @@ msgstr "Giao hàng"
 
 msgid "Payments"
 msgstr "Thanh toán"
+
+msgid "spacing.card-gap requires a non-negative CSS length or zero"
+msgstr "spacing.card-gap phải là độ dài CSS không âm hoặc bằng 0."
