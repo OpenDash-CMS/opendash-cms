@@ -1,5 +1,6 @@
 //! Curated, static SVG paths for theme and declarative block UI icons,
 //! plus strict geometry-only sanitization for theme-provided `icons/*.svg`.
+pub mod metadata;
 use serde::{Deserialize, Serialize};
 #[rustfmt::skip]
 pub const CORE_ICONS: &[(&str, &str)] = &[
@@ -244,6 +245,8 @@ pub const MAX_CUSTOM_THEME_ICONS: usize = 1024;
 pub const MAX_CUSTOM_ICON_SVG_BYTES: usize = 128 * 1024;
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct CustomThemeIcon {
+    #[serde(default)]
+    pub metadata: metadata::Metadata,
     pub name: String,
     pub view_box: String,
     pub inner_svg: String,
@@ -477,6 +480,7 @@ pub fn sanitize_custom_svg_icon(
             return Err("Custom SVG icon has trailing content after </svg>");
         }
         return Ok(CustomThemeIcon {
+            metadata: Default::default(),
             name: name.to_string(),
             view_box,
             inner_svg: String::new(),
@@ -550,6 +554,7 @@ pub fn sanitize_custom_svg_icon(
         return Err("Custom SVG icon has unclosed SVG element");
     }
     Ok(CustomThemeIcon {
+        metadata: Default::default(),
         name: name.to_string(),
         view_box,
         inner_svg,

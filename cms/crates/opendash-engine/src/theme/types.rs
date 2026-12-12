@@ -470,6 +470,11 @@ fn validate_theme_files_detailed_inner(
             {
                 return Err(bad_request_err(path, "unsafe_binary_asset", msg));
             }
+        } else if path == "icons.json" {
+            opendash_core::icons::metadata::parse(raw, |key| {
+                files.contains_key(&format!("icons/{key}.svg"))
+            })
+            .map_err(|msg| bad_request_err(path, "invalid_icon_metadata", msg))?;
         } else if let Some(icon_file) = path.strip_prefix("icons/") {
             icon_count += 1;
             if icon_count > opendash_core::icons::MAX_CUSTOM_THEME_ICONS {

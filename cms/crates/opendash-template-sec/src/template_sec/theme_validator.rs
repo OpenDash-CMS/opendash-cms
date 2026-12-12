@@ -44,7 +44,8 @@ pub(super) fn parse_od_icon_call_ext<'a>(
     };
     let class = match rest {
         [] => None,
-        [minijinja::machinery::ast::CallArg::Pos(Expr::Const(class))] => {
+        [minijinja::machinery::ast::CallArg::Pos(Expr::Const(class))]
+        | [minijinja::machinery::ast::CallArg::Kwarg("class", Expr::Const(class))] => {
             let class = class
                 .value
                 .as_str()
