@@ -90,10 +90,10 @@ export const IconPickerControl: React.FC<{
   const [themeIcons, setThemeIcons] = useState<BuilderIconItem[]>([]);
   const [loadedThemeIcons, setLoadedThemeIcons] = useState(false);
   const current = typeof value === 'string' ? value : '';
-  const currentPaths = current ? CORE_ICON_MAP.get(current) : undefined;
+
 
   useEffect(() => {
-    if (loadedThemeIcons || (!open && (!current || Boolean(currentPaths)))) return;
+    if (loadedThemeIcons || (!open && !current)) return;
     const controller = new AbortController();
     void getBuilderIcons(controller.signal)
       .then(res => {
@@ -103,23 +103,24 @@ export const IconPickerControl: React.FC<{
       })
       .catch(() => {});
     return () => controller.abort();
-  }, [open, current, currentPaths, loadedThemeIcons]);
+  }, [open, current, loadedThemeIcons]);
 
   const themeIconMap = useMemo(
     () => new Map(themeIcons.map(icon => [icon.name, icon.svg])),
     [themeIcons],
   );
-  const currentThemeSvg = current && !currentPaths ? themeIconMap.get(current) : undefined;
+  const currentThemeSvg = themeIconMap.get(current);
+  const currentPaths = currentThemeSvg ? undefined : CORE_ICON_MAP.get(current);
 
   const filtered = useMemo(() => {
     const allItems: Array<{ name: string; paths?: string; svg?: string }> = [
-      ...CORE_ICONS.map(icon => ({ name: icon.name, paths: icon.paths })),
+      ...CORE_ICONS.filter(icon => !themeIconMap.has(icon.name)).map(icon => ({ name: icon.name, paths: icon.paths })),
       ...themeIcons.map(icon => ({ name: icon.name, svg: icon.svg })),
     ];
     const q = query.trim().toLowerCase();
     if (!q) return allItems;
     return allItems.filter(icon => icon.name.toLowerCase().includes(q));
-  }, [query, themeIcons]);
+  }, [query, themeIcons, themeIconMap]);
 
   return (
     <div className={FIELD_CONTROL_GRID_CLASS} data-testid={`field-icon-${field.key}`}>

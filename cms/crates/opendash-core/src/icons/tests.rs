@@ -1,8 +1,8 @@
 use super::*;
 
 #[test]
-fn registry_contains_exactly_50_distinct_static_safe_icons() {
-    assert_eq!(CORE_ICONS.len(), 50);
+fn registry_contains_exactly_200_distinct_static_safe_icons() {
+    assert_eq!(CORE_ICONS.len(), 200);
     let mut names = std::collections::BTreeSet::new();
     for (name, paths) in CORE_ICONS {
         assert!(names.insert(*name));

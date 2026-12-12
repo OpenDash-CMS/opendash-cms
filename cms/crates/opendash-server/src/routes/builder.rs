@@ -43,6 +43,7 @@ pub async fn builder_icons(
     };
     let mut icons: Vec<serde_json::Value> = core_icons
         .iter()
+        .filter(|name| !theme_icons.iter().any(|icon| icon.name == **name))
         .filter_map(|name| {
             opendash_core::icons::render_core_icon_svg(name, Some("h-4 w-4")).map(|svg| {
                 serde_json::json!({
