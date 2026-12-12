@@ -97,6 +97,10 @@ pub struct BlockSchema {
     pub supports_children: bool,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub allowed_parents: Option<Vec<String>>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub provides_context: Vec<String>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub requires_context: Vec<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub allowed_children: Option<Vec<String>>,
     #[serde(default, skip_serializing_if = "Option::is_none")]

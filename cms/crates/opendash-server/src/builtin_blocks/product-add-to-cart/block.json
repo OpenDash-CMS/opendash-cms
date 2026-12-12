@@ -1,0 +1,25 @@
+{
+  "schema_version": 1,
+  "id": "core/product-add-to-cart",
+  "title": "Product Add To Cart",
+  "category": "interactive",
+  "icon": "plus",
+  "render": "native",
+  "fields": [
+    {
+      "type": "text",
+      "key": "button_label",
+      "label": "Button label",
+      "max_chars": 64
+    },
+    {
+      "type": "boolean",
+      "key": "sticky_mobile",
+      "label": "Sticky on mobile",
+      "default": false
+    }
+  ],
+  "requires_context": [
+    "product"
+  ]
+}

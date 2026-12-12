@@ -196,6 +196,14 @@ pub async fn load_declared_blocks_in_conn(
         .unwrap_or(false)
     {
         for id in [
+            "core/product-card",
+            "core/product-price",
+            "core/product-rating",
+            "core/product-stock",
+            "core/product-variants",
+            "core/product-quantity",
+            "core/product-add-to-cart",
+            "core/product-attributes",
             "core/product-list",
             "core/product-categories",
             "core/product-search",

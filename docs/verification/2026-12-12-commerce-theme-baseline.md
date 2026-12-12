@@ -2,7 +2,7 @@
 
 Nguồn kiểm kê CMS a7b19b2a (v0.4.0). Binary debug dùng chung của main tự báo opendash 0.3.0, chưa xác nhận SHA binary. Kết quả chạy chỉ áp dụng cho binary này. Chromium cục bộ, site tạm tự dọn, Storefront cài sẵn, dữ liệu giả. Không dựa vào site đang hoạt động.
 
-Xem [cách chạy](../designs/commerce-theme-foundation.md) và [fixture S01](../../cms/scripts/commerce_theme_baseline.py). Tạo 26 sản phẩm gồm đỏ/S và xanh/XL, hàng đơn, hàng không giao vật lý, hết hàng, sale, thiếu ảnh và danh mục trống. [Commerce E2E](../../cms/scripts/commerce_core_e2e.py) đạt 15/15 riêng, có upload và tải hàng số. Đơn COD của fixture khớp mã, phương thức và tổng 50.000 VND trong Admin. Kiểm tra trang 2 có 10 dòng, lọc còn hàng trả 25 và danh mục trống trả 0.
+Xem [cách chạy](../designs/commerce-theme-foundation.md) và [fixture S01](../../cms/scripts/commerce_theme_baseline.py). Tạo 26 sản phẩm gồm đỏ/S và xanh/XL, hàng đơn, hàng không giao vật lý, hết hàng, sale, thiếu ảnh và danh mục trống. [Commerce E2E](../../cms/scripts/commerce_core_e2e.py) đạt 15/15 riêng, có upload và tải hàng số. Đơn COD của fixture khớp mã, phương thức và tổng 50.000 VND trong Admin. Kiểm tra giới hạn JSON 10 dòng (endpoint gợi ý chỉ lấy trang đầu, cần kiểm tra phân trang qua /shop), lọc còn hàng trả 25 và danh mục trống trả 0.
 
 | ID core | Nguồn hoặc trường chính | REST = MCP | Preview và SSR | Skill authoring |
 |---|---|---|---|---|

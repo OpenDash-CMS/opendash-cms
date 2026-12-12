@@ -3,6 +3,7 @@ mod cart_widgets;
 mod categories_search;
 mod gallery;
 mod product_card;
+mod product_context;
 mod product_list;
 
 use std::collections::BTreeMap;
@@ -32,6 +33,14 @@ pub fn is_commerce_block_id(block_id: &str) -> bool {
     matches!(
         canonical_legacy_block_id(block_id),
         "core/product-list"
+            | "core/product-card"
+            | "core/product-price"
+            | "core/product-rating"
+            | "core/product-stock"
+            | "core/product-variants"
+            | "core/product-quantity"
+            | "core/product-add-to-cart"
+            | "core/product-attributes"
             | "core/product-categories"
             | "core/product-search"
             | "core/product-gallery"
@@ -273,6 +282,18 @@ pub(super) fn render_commerce_block(
 ) -> Option<String> {
     let vi = opendash_core::commerce::is_vi_locale(&state.locale);
     match canonical_legacy_block_id(&node.block_id) {
+        "core/product-card" => Some(
+            resolve_target_product(state, node, context)
+                .filter(|p| p.locale == state.locale)
+                .map(|p| product_context::render(node, &p, vi, is_preview))
+                .unwrap_or_else(|| {
+                    if is_preview {
+                        "Product context required".into()
+                    } else {
+                        String::new()
+                    }
+                }),
+        ),
         "core/product-list" => Some(product_list::render_product_list_node(
             state, node, context, is_preview, budget, vi,
         )),

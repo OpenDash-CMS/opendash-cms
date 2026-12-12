@@ -1,0 +1,19 @@
+{
+  "schema_version": 1,
+  "id": "core/product-stock",
+  "title": "Product Stock",
+  "category": "interactive",
+  "icon": "plus",
+  "render": "native",
+  "fields": [
+    {
+      "type": "boolean",
+      "key": "show_sku",
+      "label": "Show SKU",
+      "default": true
+    }
+  ],
+  "requires_context": [
+    "product"
+  ]
+}

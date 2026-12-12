@@ -1,0 +1,78 @@
+{
+  "schema_version": 1,
+  "blocks": [
+    {
+      "block_id": "core/product-list",
+      "id": "cards-product-list",
+      "props": {
+        "columns": 2,
+        "limit": 4
+      },
+      "children": [
+        {
+          "block_id": "core/product-card",
+          "id": "cards-product-card",
+          "props": {},
+          "children": [
+            {
+              "block_id": "core/row",
+              "id": "cards-row",
+              "props": {},
+              "children": [
+                {
+                  "block_id": "core/column",
+                  "id": "cards-column",
+                  "props": {},
+                  "children": [
+                    {
+                      "block_id": "core/product-gallery",
+                      "id": "cards-product-gallery",
+                      "props": {}
+                    }
+                  ]
+                },
+                {
+                  "block_id": "core/column",
+                  "id": "cards-second",
+                  "props": {},
+                  "children": [
+                    {
+                      "block_id": "core/product-price",
+                      "id": "cards-product-price",
+                      "props": {}
+                    },
+                    {
+                      "block_id": "core/product-rating",
+                      "id": "cards-product-rating",
+                      "props": {}
+                    },
+                    {
+                      "block_id": "core/product-stock",
+                      "id": "cards-product-stock",
+                      "props": {}
+                    },
+                    {
+                      "block_id": "core/product-variants",
+                      "id": "cards-product-variants",
+                      "props": {}
+                    },
+                    {
+                      "block_id": "core/product-quantity",
+                      "id": "cards-product-quantity",
+                      "props": {}
+                    },
+                    {
+                      "block_id": "core/product-add-to-cart",
+                      "id": "cards-product-add-to-cart",
+                      "props": {}
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

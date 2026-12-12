@@ -41058,3 +41058,30 @@ msgstr ""
 
 msgid "Search core & theme icons…"
 msgstr ""
+
+msgid "Product Add To Cart"
+msgstr ""
+
+msgid "Sticky on mobile"
+msgstr ""
+
+msgid "Product Attributes"
+msgstr ""
+
+msgid "Product Price"
+msgstr ""
+
+msgid "Product Quantity"
+msgstr ""
+
+msgid "Product Rating"
+msgstr ""
+
+msgid "Product Stock"
+msgstr ""
+
+msgid "Product Variants"
+msgstr ""
+
+msgid "Invalid product context declaration"
+msgstr ""

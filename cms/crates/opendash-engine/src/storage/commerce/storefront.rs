@@ -328,32 +328,7 @@ pub async fn get_product_view_for_entry_in_conn(
 
     let mut variants = Vec::with_capacity(var_rows.len());
     for vr in var_rows {
-        let track = vr.try_get::<i64, _>("track_inventory")? != 0;
-        let avail =
-            (vr.try_get::<i64, _>("stock_qty")? - vr.try_get::<i64, _>("active_holds")?).max(0);
-        let p = vr.try_get("price_minor")?;
-        let cmp: Option<i64> = vr.try_get("compare_at_minor")?;
-        let img_id: Option<String> = vr.try_get("image_media_id")?;
-        let img_url = media_url_for_id(img_id.as_deref());
-        variants.push(ProductVariantView {
-            id: vr.try_get("id")?,
-            sku: vr.try_get("sku")?,
-            title: vr.try_get("title")?,
-            option1: vr.try_get("option1")?,
-            option2: vr.try_get("option2")?,
-            option3: vr.try_get("option3")?,
-            price_minor: p,
-            price_formatted: format_money(p, &currency),
-            compare_at_minor: cmp,
-            compare_at_formatted: cmp.map(|v| format_money(v, &currency)),
-            discount_percent: compute_discount_percent(p, cmp),
-            track_inventory: track,
-            in_stock: !track || avail > 0,
-            available_qty: if track { avail } else { 999 },
-            image_media_id: img_id,
-            image_url: img_url,
-            is_default: vr.try_get::<i64, _>("is_default")? != 0,
-        });
+        variants.push(variant_view(&vr, &currency)?);
     }
 
     let (categories, tags) = load_product_terms_in_conn(conn, entry_id).await?;
@@ -432,4 +407,124 @@ pub async fn get_public_product_by_slug_or_id(
         return Ok(None);
     };
     get_public_product_view_in_conn(conn, eid, locale, None).await
+}
+
+// One batch for the already authorized public summaries. Never accept arbitrary IDs here.
+pub(super) async fn load_card_products(
+    conn: &mut SqliteConnection,
+    summaries: &std::collections::BTreeMap<i64, &ProductSummaryView>,
+    out: &mut std::collections::BTreeMap<i64, ProductView>,
+) -> ApiResult<()> {
+    if summaries.is_empty() {
+        return Ok(());
+    }
+    let mut sql = QueryBuilder::<Sqlite>::new(
+        "SELECT v.*,pm.gallery_json, COALESCE((SELECT SUM(r.qty) FROM commerce_inventory_reservations r WHERE r.variant_id=v.id AND r.order_id IS NULL AND r.expires_at > ",
+    );
+    sql.push_bind(current_time_secs()).push("),0) AS active_holds FROM commerce_variants v JOIN commerce_product_meta pm ON pm.entry_id=v.entry_id WHERE v.entry_id IN (");
+    let mut list = sql.separated(",");
+    for id in summaries.keys() {
+        list.push_bind(*id);
+    }
+    sql.push(") ORDER BY v.entry_id,v.position,v.id");
+    let rows = sql.build().fetch_all(&mut *conn).await?;
+    let mut products = std::collections::BTreeMap::new();
+    for row in rows {
+        let id: i64 = row.try_get("entry_id")?;
+        let Some(item) = summaries.get(&id) else {
+            continue;
+        };
+        let v = variant_view(&row, &item.currency)?;
+        let product = products.entry(id).or_insert_with(|| {
+            let gallery: Vec<String> =
+                serde_json::from_str(row.get("gallery_json")).unwrap_or_default();
+            let mut gallery_urls: Vec<_> = gallery
+                .iter()
+                .filter_map(|x| media_url_for_id(Some(x)))
+                .collect();
+            if gallery_urls.is_empty() {
+                gallery_urls.extend(item.thumbnail_url.clone());
+            }
+            ProductView {
+                entry_id: id,
+                locale: item.locale.clone(),
+                title: item.title.clone(),
+                slug: item.slug.clone(),
+                url: item.url.clone(),
+                excerpt: item.excerpt.clone(),
+                product_kind: item.product_kind.clone(),
+                currency: item.currency.clone(),
+                price_min_minor: item.price_min_minor,
+                price_max_minor: item.price_max_minor,
+                price_formatted: item.price_formatted.clone(),
+                compare_at_min_minor: item.compare_at_min_minor,
+                compare_at_formatted: item.compare_at_formatted.clone(),
+                discount_percent: item.discount_percent,
+                rating_avg: item.rating_avg,
+                review_count: item.review_count,
+                in_stock: item.in_stock,
+                total_stock: item.total_stock,
+                gallery_urls,
+                thumbnail_url: item.thumbnail_url.clone(),
+                options: vec![],
+                variants: vec![],
+                categories: vec![],
+                tags: vec![],
+            }
+        });
+        product.variants.push(v);
+    }
+    let mut sql = QueryBuilder::<Sqlite>::new(
+        "SELECT entry_id,name,position,values_json FROM commerce_product_options WHERE entry_id IN (",
+    );
+    let mut list = sql.separated(",");
+    for id in summaries.keys() {
+        list.push_bind(*id);
+    }
+    sql.push(") ORDER BY entry_id,position");
+    for row in sql.build().fetch_all(&mut *conn).await? {
+        let id: i64 = row.try_get("entry_id")?;
+        if let Some(p) = products.get_mut(&id) {
+            p.options.push(ProductOptionView {
+                name: row.try_get("name")?,
+                position: row.try_get("position")?,
+                values: serde_json::from_str(row.try_get("values_json")?).unwrap_or_default(),
+            });
+        }
+    }
+    for (id, p) in products {
+        out.entry(id).or_insert(p);
+    }
+    Ok(())
+}
+
+fn variant_view(
+    vr: &sqlx::sqlite::SqliteRow,
+    currency: &CurrencyConfig,
+) -> ApiResult<ProductVariantView> {
+    let track = vr.try_get::<i64, _>("track_inventory")? != 0;
+    let avail = (vr.try_get::<i64, _>("stock_qty")? - vr.try_get::<i64, _>("active_holds")?).max(0);
+    let p = vr.try_get("price_minor")?;
+    let cmp: Option<i64> = vr.try_get("compare_at_minor")?;
+    let img_id: Option<String> = vr.try_get("image_media_id")?;
+    let img_url = media_url_for_id(img_id.as_deref());
+    Ok(ProductVariantView {
+        id: vr.try_get("id")?,
+        sku: vr.try_get("sku")?,
+        title: vr.try_get("title")?,
+        option1: vr.try_get("option1")?,
+        option2: vr.try_get("option2")?,
+        option3: vr.try_get("option3")?,
+        price_minor: p,
+        price_formatted: format_money(p, currency),
+        compare_at_minor: cmp,
+        compare_at_formatted: cmp.map(|v| format_money(v, currency)),
+        discount_percent: compute_discount_percent(p, cmp),
+        track_inventory: track,
+        in_stock: !track || avail > 0,
+        available_qty: if track { avail } else { 999 },
+        image_media_id: img_id,
+        image_url: img_url,
+        is_default: vr.try_get::<i64, _>("is_default")? != 0,
+    })
 }

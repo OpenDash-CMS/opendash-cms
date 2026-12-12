@@ -54,7 +54,7 @@ def product(i):
     )
 
 
-def run(pw, site, binary, base):
+def run(pw, site, binary, base, context=False):
     browser = pw.chromium.launch()
     a = browser.new_context()
     password = secrets.token_hex(16) + "Aa3!"
@@ -141,7 +141,17 @@ def run(pw, site, binary, base):
         return ctx.request.get(base + "/api/public/commerce/products?" + query).json()
 
     assert products("category=empty")["total"] == 0
-    assert len(products("limit=10&page=2")["items"]) == 10
+    assert len(products("limit=10")["items"]) == 10
+    first = ctx.request.get(base + "/shop?page=1").text()
+    second = ctx.request.get(base + "/shop?page=2").text()
+
+    def links(markup):
+        from html import unescape
+
+        html = unescape(markup)
+        return set(re.findall(r"/products/sample-\d+", html))
+
+    assert links(first) and links(second) and links(first).isdisjoint(links(second))
     assert products("in_stock=true")["total"] == 25
     item = products("q=Sample%200")["items"][0]
 
@@ -173,6 +183,10 @@ def run(pw, site, binary, base):
         if k == "core/related-products":
             props["title"] = "Related probe"
         blocks.append(dict(id="probe-" + str(len(blocks)), block_id=k, props=props))
+    if context:
+        from commerce_context_e2e import component_tree
+
+        blocks.extend(component_tree(pid))
     doc = dict(schema_version=1, blocks=blocks)
     path = f"/api/admin/entries/page/{eid}/builder"
     html = api_json(a, "POST", base, path + "/preview", doc, csrf)["html"]
@@ -232,19 +246,25 @@ def run(pw, site, binary, base):
         and order["total_minor"] == 50000
         and order["order_number"] in page.locator("body").inner_text()
     )
+    if context:
+        from commerce_context_e2e import verify_context
+
+        verify_context(browser, base)
     browser.close()
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--binary", type=pathlib.Path, required=True)
-    binary = parser.parse_args().binary.resolve(strict=True)
+    parser.add_argument("--context", action="store_true")
+    args = parser.parse_args()
+    binary = args.binary.resolve(strict=True)
     print(subprocess.check_output([binary, "--version"], text=True).strip())
     with tempfile.TemporaryDirectory() as tmp, sync_playwright() as pw:
         site = pathlib.Path(tmp) / "site"
         site.mkdir()
         proc, base = launch_server(binary, site)
         try:
-            run(pw, site, binary, base)
+            run(pw, site, binary, base, args.context)
         finally:
             stop_server(proc)

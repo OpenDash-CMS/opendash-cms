@@ -1608,6 +1608,55 @@
 
   document.addEventListener("DOMContentLoaded", function () {
     initGlobalCartControls();
+    document.querySelectorAll("[data-od-product-context]").forEach(function (root) {
+      var form = root.querySelector("form");
+      if (!form) return;
+      var selector = form.querySelector("select[name=variant_id]");
+      var buttons = form.querySelectorAll("button[type=submit]");
+      var preview = Array.from(buttons).every(function (b) { return b.disabled; });
+      var output = form.querySelector("output");
+      var pending = false;
+      function update() {
+        var option = selector && selector.selectedOptions[0];
+        var disabled = preview || pending || (selector && (!option || option.disabled));
+        buttons.forEach(function (b) { b.disabled = Boolean(disabled); });
+        if (!option) return;
+        ["price", "compare", "sku"].forEach(function (key) {
+          root.querySelectorAll("[data-od-card-" + key + "]").forEach(function (el) {
+            el.textContent = option.dataset[key] || "";
+          });
+        });
+        root.querySelectorAll("[data-od-card-stock]").forEach(function (el) {
+          el.textContent = option.disabled ? el.dataset.off : el.dataset.on;
+        });
+        root.querySelectorAll("[data-od-card-image],[data-od-gallery-main]").forEach(function (img) {
+          if (!img.dataset.initialImage) img.dataset.initialImage = img.src;
+          img.src = option.dataset.image || img.dataset.initialImage;
+        });
+      }
+      if (selector) selector.addEventListener("change", update);
+      update();
+      form.addEventListener("submit", async function (event) {
+        event.preventDefault();
+        if (pending || preview || !form.elements.variant_id) return;
+        pending = true;
+        update();
+        try {
+          var cart = await apiJson("/api/public/commerce/cart/items", {
+            method: "POST", body: JSON.stringify({
+              variant_id: Number(form.elements.variant_id.value), qty: Number(form.elements.qty.value)
+            })
+          });
+          window.dispatchEvent(new CustomEvent("od:cart-updated", {detail: cart}));
+          output.textContent = lbl("added_to_cart", "Added to cart");
+        } catch (err) {
+          output.textContent = err.message;
+        } finally {
+          pending = false;
+          update();
+        }
+      });
+    });
     document.querySelectorAll("[data-od-buy-box]").forEach(initBuyBox);
     initGalleries();
     initProductSliders();

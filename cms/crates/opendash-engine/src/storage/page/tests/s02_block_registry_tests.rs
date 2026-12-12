@@ -528,14 +528,14 @@ async fn s01_core_sync_cleanup_list_offset_and_fail_closed_locale_filters() {
 fn embedded_core_blocks_count_and_declarative_templates_are_valid() {
     assert_eq!(
         EMBEDDED_CORE_BLOCK_SOURCES.len(),
-        69,
-        "expected 69 embedded core blocks"
+        77,
+        "expected 77 embedded core blocks"
     );
     let expanded_defs = embedded_core_block_defs();
     assert_eq!(
         expanded_defs.len(),
-        69,
-        "expected 69 expanded embedded core blocks"
+        77,
+        "expected 77 expanded embedded core blocks"
     );
     let mut seen_ids = std::collections::BTreeSet::new();
     let mut declarative_count = 0usize;
@@ -582,8 +582,8 @@ fn embedded_core_blocks_count_and_declarative_templates_are_valid() {
         }
     }
     assert_eq!(
-        field_set_block_count, 48,
-        "expected 48 embedded core blocks using use_field_set (leaving 21 minimal/domain blocks)"
+        field_set_block_count, 49,
+        "expected 49 embedded core blocks using use_field_set (leaving 28 minimal/domain blocks)"
     );
     assert_eq!(
         declarative_count, 11,

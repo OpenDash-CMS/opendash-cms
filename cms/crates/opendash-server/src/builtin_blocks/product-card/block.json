@@ -1,0 +1,54 @@
+{
+  "schema_version": 1,
+  "id": "core/product-card",
+  "title": "Product Card",
+  "category": "interactive",
+  "icon": "plus",
+  "render": "native",
+  "fields": [
+    {
+      "use_field_set": "core/product_target",
+      "flatten": true
+    }
+  ],
+  "supports_children": true,
+  "provides_context": [
+    "product"
+  ],
+  "allowed_children": [
+    "core/product-price",
+    "core/product-rating",
+    "core/product-stock",
+    "core/product-variants",
+    "core/product-quantity",
+    "core/product-add-to-cart",
+    "core/product-attributes",
+    "core/entry-title",
+    "core/entry-featured-image",
+    "core/product-gallery",
+    "core/stack",
+    "core/row",
+    "core/column",
+    "core/badge"
+  ],
+  "default_children": [
+    {
+      "block_id": "core/entry-title"
+    },
+    {
+      "block_id": "core/product-price"
+    },
+    {
+      "block_id": "core/product-stock"
+    },
+    {
+      "block_id": "core/product-variants"
+    },
+    {
+      "block_id": "core/product-quantity"
+    },
+    {
+      "block_id": "core/product-add-to-cart"
+    }
+  ]
+}

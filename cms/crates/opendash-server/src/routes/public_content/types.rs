@@ -323,7 +323,7 @@ pub(super) async fn render_resolved_public_template_html_with_surface(
             Err(_) => return Err(ApiError::internal("Invalid entry content document.")),
         }
     };
-    match resolution {
+    let rendered: ApiResult<ResolvedPublicHtml> = match resolution {
         TemplateResolution::CoreFallback => Ok(ResolvedPublicHtml {
             html: content_render::fallback_document(route_ctx.route_kind, fallback_html, None)?,
             has_active_contact_form: false,
@@ -459,5 +459,12 @@ pub(super) async fn render_resolved_public_template_html_with_surface(
                 precompiled_shell: inspection.precompiled_shell,
             })
         }
+    };
+    let rendered = rendered?;
+    if rendered.html.contains("data-od-product-context")
+        && let Some(used) = route_ctx.cart_used
+    {
+        used.store(true, std::sync::atomic::Ordering::Relaxed);
     }
+    Ok(rendered)
 }

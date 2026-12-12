@@ -203,6 +203,14 @@ pub(super) fn validate_block_schema(
         return Err("ID block không khớp tiền tố owner của gói sở hữu.");
     }
 
+    if schema
+        .provides_context
+        .iter()
+        .chain(schema.requires_context.iter())
+        .any(|c| c != "product" || expected_owner_prefix != "core")
+    {
+        return Err("Invalid product context declaration");
+    }
     validate_constraint_tokens(
         schema.allowed_parents.as_ref(),
         valid_allowed_parent_token,

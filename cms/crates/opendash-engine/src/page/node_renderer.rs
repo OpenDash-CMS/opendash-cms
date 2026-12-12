@@ -166,7 +166,12 @@ fn render_node(
         );
     }
 
-    if def.schema.schema.supports_children && node.block_id != "core/list" {
+    if def.schema.schema.supports_children
+        && !matches!(
+            canonical_id,
+            "core/list" | "core/product-list" | "core/related-products" | "core/product-card"
+        )
+    {
         if node.block_id == "core/popup" {
             env.has_popup = true;
         }

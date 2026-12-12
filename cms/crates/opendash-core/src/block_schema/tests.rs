@@ -24,6 +24,8 @@ fn minimal_block(id: &str, render: &str) -> BlockSchema {
         render: render.into(),
         supports_children: false,
         allowed_parents: None,
+        provides_context: vec![],
+        requires_context: vec![],
         allowed_children: None,
         allowed_contexts: None,
         default_children: Vec::new(),

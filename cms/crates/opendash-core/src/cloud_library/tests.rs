@@ -22,6 +22,8 @@ fn sample_catalog(
             render: "native".to_owned(),
             supports_children: matches!(id, "core/section" | "core/row" | "core/column"),
             allowed_parents: None,
+            provides_context: vec![],
+            requires_context: vec![],
             allowed_children: None,
             allowed_contexts: None,
             default_children: Vec::new(),

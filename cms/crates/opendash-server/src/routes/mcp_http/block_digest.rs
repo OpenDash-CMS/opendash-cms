@@ -82,6 +82,14 @@ pub(crate) fn compact_digest_value(owner: &ResourceOwner, schema: &BlockSchema) 
         Value::String(owner_kind_str(owner).to_owned()),
     );
     obj.insert("category".to_owned(), Value::String(category_str(schema)));
+    for (key, values) in [
+        ("provides_context", &schema.provides_context),
+        ("requires_context", &schema.requires_context),
+    ] {
+        if !values.is_empty() {
+            obj.insert(key.to_owned(), json!(values));
+        }
+    }
     if schema.supports_children {
         obj.insert("supports_children".to_owned(), Value::Bool(true));
     }
@@ -293,7 +301,7 @@ mod tests {
     #[test]
     fn core_digest_reduces_payload_by_at_least_seventy_percent() {
         let defs = embedded_core_block_defs();
-        assert_eq!(defs.len(), 69);
+        assert_eq!(defs.len(), 77);
         let full_items: Vec<Value> = defs
             .values()
             .map(|d| json!({ "block_id": d.block_id, "schema": d.schema.schema }))

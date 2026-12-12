@@ -125,6 +125,10 @@ pub(crate) struct RawBlockSchema {
     pub supports_children: bool,
     #[serde(default)]
     pub allowed_parents: Option<Vec<String>>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub provides_context: Vec<String>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub requires_context: Vec<String>,
     #[serde(default)]
     pub allowed_children: Option<Vec<String>>,
     #[serde(default)]
@@ -280,6 +284,8 @@ pub(crate) fn expand_raw_block_schema(
             render: raw.render,
             supports_children: raw.supports_children,
             allowed_parents: raw.allowed_parents,
+            provides_context: raw.provides_context,
+            requires_context: raw.requires_context,
             allowed_children: raw.allowed_children,
             allowed_contexts: raw.allowed_contexts,
             default_children: raw.default_children,

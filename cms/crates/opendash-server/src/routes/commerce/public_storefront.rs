@@ -366,6 +366,11 @@ pub async fn try_render_commerce_fallback(
         )
     })?;
 
+    if doc.contains("data-od-product-context") {
+        services
+            .cart_used
+            .store(true, std::sync::atomic::Ordering::Relaxed);
+    }
     let mut resp = crate::routes::public::rendered_layout_with_effective_csp(
         db,
         doc,

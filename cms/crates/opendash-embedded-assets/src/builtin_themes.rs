@@ -251,6 +251,7 @@ pub fn builtin_storefront_theme_files() -> BTreeMap<String, Vec<u8>> {
         "page.html",
         "patterns/featured_categories.json",
         "patterns/product_showcase.json",
+        "patterns/product_cards.json",
         "patterns/store_hero.json",
         "search.html",
         "single-product.html",

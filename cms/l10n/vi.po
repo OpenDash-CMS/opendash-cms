@@ -41099,3 +41099,30 @@ msgstr "Nhãn trợ năng (Aria)"
 
 msgid "Search core & theme icons…"
 msgstr "Tìm icon hệ thống & theme…"
+
+msgid "Product Add To Cart"
+msgstr "Thêm sản phẩm vào giỏ"
+
+msgid "Sticky on mobile"
+msgstr "Cố định trên di động"
+
+msgid "Product Attributes"
+msgstr "Thuộc tính sản phẩm"
+
+msgid "Product Price"
+msgstr "Giá sản phẩm"
+
+msgid "Product Quantity"
+msgstr "Số lượng sản phẩm"
+
+msgid "Product Rating"
+msgstr "Điểm đánh giá sản phẩm"
+
+msgid "Product Stock"
+msgstr "Tồn kho sản phẩm"
+
+msgid "Product Variants"
+msgstr "Biến thể sản phẩm"
+
+msgid "Invalid product context declaration"
+msgstr "Khai báo ngữ cảnh sản phẩm không hợp lệ."

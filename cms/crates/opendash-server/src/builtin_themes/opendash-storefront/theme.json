@@ -8,7 +8,11 @@
   "description": "Clean multi-category E-Commerce storefront theme built with core Studio blocks for OpenDash CMS.",
   "author": "OpenDash Team",
   "license": "MIT",
-  "tags": ["commerce", "storefront", "tailwind"],
+  "tags": [
+    "commerce",
+    "storefront",
+    "tailwind"
+  ],
   "screenshot": "assets/screenshot.png",
   "tailwind": "runtime",
   "design_tokens": {
@@ -44,7 +48,9 @@
     {
       "handle": "storefront-style",
       "src": "assets/style.css",
-      "conditions": ["all"]
+      "conditions": [
+        "all"
+      ]
     }
   ],
   "menus": [
@@ -146,6 +152,12 @@
       "title": "Featured Products Showcase",
       "category": "commerce",
       "file": "patterns/product_showcase.json"
+    },
+    {
+      "key": "product_cards",
+      "title": "Product cards",
+      "category": "commerce",
+      "file": "patterns/product_cards.json"
     }
   ]
 }

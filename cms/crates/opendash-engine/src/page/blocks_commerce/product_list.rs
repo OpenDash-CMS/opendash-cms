@@ -35,6 +35,7 @@ impl ListLayout {
 }
 
 pub(super) struct CollectionRenderOpts<'a> {
+    pub custom: Option<(&'a BuilderRenderContext, &'a BlockNode)>,
     pub layout: ListLayout,
     pub cols_d: i64,
     pub cols_t: i64,
@@ -57,6 +58,7 @@ pub(super) struct CollectionRenderOpts<'a> {
 impl<'a> Default for CollectionRenderOpts<'a> {
     fn default() -> Self {
         Self {
+            custom: None,
             layout: ListLayout::Grid,
             cols_d: 3,
             cols_t: 2,
@@ -159,7 +161,18 @@ pub(super) fn render_product_collection(
         ..card_opts
     };
     for item in items {
-        cards.push_str(&render_product_card(item, c_opts));
+        if let Some((state, card)) = opts.custom {
+            if let Some(p) = state.commerce.products_by_id.get(&item.entry_id) {
+                cards.push_str(&super::product_context::render(
+                    card,
+                    p,
+                    card_opts.vi,
+                    opts.is_preview,
+                ));
+            }
+        } else {
+            cards.push_str(&render_product_card(item, c_opts));
+        }
     }
 
     let css_vars = format!(
@@ -257,6 +270,11 @@ pub(super) fn render_product_list_node(
     let html = render_product_collection(
         items,
         CollectionRenderOpts {
+            custom: node
+                .children
+                .first()
+                .filter(|c| c.block_id == "core/product-card")
+                .map(|c| (state, c)),
             layout,
             cols_d,
             cols_t,
@@ -330,6 +348,11 @@ pub(super) fn render_related_products_node(
     let html = render_product_collection(
         items,
         CollectionRenderOpts {
+            custom: node
+                .children
+                .first()
+                .filter(|c| c.block_id == "core/product-card")
+                .map(|c| (state, c)),
             layout: ListLayout::Grid,
             cols_d,
             cols_t,
