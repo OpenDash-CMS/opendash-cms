@@ -1,6 +1,12 @@
 # Commerce context và block giao dịch — T04, T09, S04, S05
 
-**Status:** Draft
+**Status:** Approved
+
+**Approved By:** Owner
+
+**Approval Evidence:** 2026-12-13, “Duyệt, áp dụng cả 7 đề xuất vào đặc tả rồi triển khai T04, T09, Commerce S04, S05 đi.”
+
+**Goldfish Review:** design_critic và implementation_readiness, một vòng trên 7e21426b. Chấp nhận đủ 7 đề xuất sau gộp.
 
 **Date:** 2026-12-13
 
@@ -16,7 +22,7 @@ Hiện public_storefront.rs L257–325 chọn HTML theme hoặc HTML nhúng rồ
 
 - **Dependencies:** opendash-core/src/builder/document.rs L108–134, opendash-engine/src/page/blocks_commerce/product_context.rs và schema registry. Giữ BlockNode hiện tại.
 - **File Ownership:** Core registry và validator, Engine page/blocks_commerce, Admin Studio inspector, schema và tài liệu authoring.
-- **Acceptance Criteria:** core/product-field dùng props source dạng enum title, image, url, price, stock, attribute và key cho thuộc tính công khai. Đích tương ứng văn bản, ảnh đã kiểm media, liên kết qua URL policy, giá theo tiền tệ, nhãn tồn và văn bản. Chỉ nhận fallback văn bản được escape hoặc ẩn khi thiếu. Không truy cập path tự do, SQL, HTML, dữ liệu riêng hay biểu thức. Lấy sản phẩm gần nhất trong card/list hoặc chi tiết theo context S02 đã nạp, không query từng thẻ. Báo lỗi theo path và node ID khi sai context, key hoặc kiểu. Giá và tồn theo biến thể dùng cùng nguồn cập nhật với buy box. REST và MCP công bố cùng schema, Studio lưu và mở lại không mất props.
+- **Acceptance Criteria:** core/product-field dùng props source dạng enum title, image, url, price, stock, attribute và key cho thuộc tính công khai. Đích tương ứng văn bản, ảnh đã kiểm media, liên kết qua URL policy, giá theo tiền tệ, nhãn tồn và văn bản. Chỉ nhận fallback văn bản được escape hoặc ẩn khi thiếu. Không truy cập path tự do, SQL, HTML, dữ liệu riêng hay biểu thức. Lấy sản phẩm gần nhất trong card/list hoặc chi tiết theo context S01 kế thừa Commerce Foundation đã nạp, không query từng thẻ. Báo lỗi theo path và node ID khi sai context, key hoặc kiểu. Giá và tồn theo biến thể dùng cùng nguồn cập nhật với buy box. REST và MCP công bố cùng schema, Studio lưu và mở lại không mất props.
 - **Rollback:** Gỡ node mới khỏi bản sao layout trước khi hạ phiên bản. Giữ bản gốc và dữ liệu Commerce.
 
 ### Slice S02 — T09 điều kiện
@@ -40,6 +46,15 @@ Hiện public_storefront.rs L257–325 chọn HTML theme hoặc HTML nhúng rồ
 - **File Ownership:** cùng lớp S03, tests, cms/scripts, skill theme-authoring và theme-qa, docs/verification.
 - **Acceptance Criteria:** account có customer-account và customer-addresses, account-orders có customer-orders và customer-downloads, download-claim dùng customer-downloads theo ngữ cảnh claim. Dùng danh tính server và quyền cấp riêng cho từng tài nguyên. Khách chưa đăng nhập thấy luồng xác thực hoặc claim hợp lệ theo chính sách đang có. Không cho chọn customer ID bằng props. Kiểm tra hết hạn, thu hồi, đổi theme, không đọc chéo tài khoản hoặc lộ link tải trong preview, log, cache hay gói.
 - **Rollback:** Phục hồi theme cũ và override đã sao lưu. Giữ dữ liệu khách và giao dịch nguyên vẹn.
+
+### Ràng buộc sau Goldfish
+
+- S01 sở hữu context. SKU mặc định hoặc SKU đầu, giữ lựa chọn kể cả hết hàng. Chỉ dùng thuộc tính công khai S03. Fallback chuỗi rỗng mặc định. S02 cấm picker trong condition. Cập nhật từng card độc lập khi đổi SKU, chỉ cho phép nhánh sản phẩm công khai thay đổi ở client. logged_in chỉ server quyết định.
+- Mỗi phần được liệt kê trong S03 và S04 xuất hiện đúng một lần trên route tương ứng, theo thứ tự cấu hình. Chỉ checkout-form chứa các con checkout. Container tĩnh không được ẩn các phần. Loại shop khỏi AST giao dịch. Dependency phiên phải xét cả layout lồng trước cache lookup, bỏ cache khi không rõ. Kiểm thử thay override lúc cache nóng.
+- Khóa override theo theme, locale và slug. Dùng Studio và API/MCP file theme để đọc, ghi và xuất BuilderDocument đã hợp nhất cho locale đích. Thiếu thì theo thứ tự S03. Sai hoặc render lỗi trả tài liệu Core an toàn. Giữ riêng HTML cũ, không bọc lại nguyên trang. Kiểm tra QR và không lặp giao dịch.
+- Shell AST chỉ nhận context công khai và placeholder một lần. Dữ liệu riêng ở fragment Core đúng quyền. Kiểm tra HTML cuối đủ phần, đúng một checkout và không lồng form, nếu bị bỏ, nhân đôi hoặc lồng thì trả tài liệu Core độc lập. Preview dùng fixture cố định bỏ cookie, token URL. Thử shell đọc dữ liệu riêng và quét HTML/JSON.
+- Ownership tương đối từ cms/crates. S01–02 sửa opendash-core/src/builder/validation/product_context.rs, opendash-engine/src/page/blocks_commerce/product_context.rs, opendash-engine/src/storage/commerce/storefront_hydration.rs, opendash-server/src/builtin_themes/opendash-commerce.js và builtin_blocks/{product-field,commerce-condition}/block.json. S03–04 thêm opendash-core/src/builder/commerce_layout.rs, sửa opendash-engine/src/theme/auto_discover.rs, opendash-server/src/routes/commerce/{public_storefront,storefront_context}.rs, builtin_themes/commerce/*.html và builtin_blocks/<slug>/block.json. Tất cả slice dùng opendash-embedded-assets/src/builtin_blocks.rs, test trong module và cms/scripts/commerce_context_e2e.py.
+- Đo trên cùng máy và dữ liệu theo [S01](../verification/2026-12-12-commerce-theme-baseline.md), giải trình mọi vượt ngân sách.
 
 ### Verification Plan
 
