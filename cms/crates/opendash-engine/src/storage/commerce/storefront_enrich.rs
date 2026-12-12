@@ -167,6 +167,14 @@ pub(super) async fn resolve_product_urls_in_conn(
     conn: &mut SqliteConnection,
     entry_ids: &[i64],
 ) -> HashMap<i64, String> {
+    if let Ok(paths) =
+        crate::storage::seo::resolve_public_entry_paths_by_entry_ids_in_conn(conn, entry_ids).await
+    {
+        return paths.into_iter().collect();
+    }
+
+    // A failed chunk discards the entire batch. Retry every ID separately so
+    // a damaged record cannot suppress links for the rest of the catalog.
     let mut url_map = HashMap::with_capacity(entry_ids.len());
     for &eid in entry_ids {
         if let Ok(Some(path)) =
@@ -310,3 +318,6 @@ pub(super) async fn enrich_product_view_reviews_in_conn(
     };
     Ok(())
 }
+
+#[cfg(test)]
+mod url_tests;
