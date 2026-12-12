@@ -11,13 +11,13 @@ async fn fixture() -> SqliteConnection {
         CREATE TABLE content_types(key TEXT PRIMARY KEY, provider_status TEXT, definition_json TEXT);
         CREATE TABLE content_entries(id INTEGER PRIMARY KEY, content_type_key TEXT, locale TEXT, trashed_at INTEGER, publication_status TEXT);
         CREATE TABLE site_locales(code TEXT PRIMARY KEY, enabled INTEGER, deleted_at INTEGER, is_default INTEGER);
-        CREATE TABLE site_locales_state(multilingual_enabled INTEGER);
+        CREATE TABLE site_locales_state(id INTEGER PRIMARY KEY, multilingual_enabled INTEGER);
         CREATE TABLE permalink_route_claims(target_kind TEXT, target_id TEXT, locale TEXT, path TEXT);
         INSERT INTO content_types VALUES
             ('product','active','{}'), ('hidden','active','{"settings":{"public":false}}'),
             ('off','inactive','{}'), ('broken','active','{');
         INSERT INTO site_locales VALUES ('vi',1,NULL,1),('en',1,NULL,0),('fr',0,NULL,0),('de',1,1,0);
-        INSERT INTO site_locales_state VALUES (0);
+        INSERT INTO site_locales_state VALUES (1,0);
         INSERT INTO content_entries VALUES
             (1,'product','vi',NULL,'published'), (2,'product','vi',NULL,'draft'),
             (3,'product','vi',1,'published'), (4,'product','hidden-locale',NULL,'published'),
