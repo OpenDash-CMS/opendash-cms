@@ -3,6 +3,7 @@
 import json
 import subprocess
 
+from e2e_helpers import api_json
 from remote_website_builder_e2e import mcp_call
 
 
@@ -30,7 +31,7 @@ def add_layout_cases(blocks):
                                gap=dict(desktop=24, tablet=16, mobile=12)))
 
 
-def verify_layout(ctx, base, binary, site, readonly, preview, public):
+def verify_layout(ctx, base, binary, site, readonly, preview, public, admin, csrf):
     for markup in (public, preview):
         for marker in ("od-stack", "od-column", "od-row", "--od-grid-gap-m:12px",
                        'data-cols-tablet="3"', "gap-3 min-w-0"):
@@ -98,8 +99,23 @@ def verify_layout(ctx, base, binary, site, readonly, preview, public):
     }""")
     assert styles[:6] == ["12px", "9px", "rgb(18, 52, 86)", "0px", "7px", "monospace"], styles
     assert styles[6] != "none", styles
+    for theme in ("opendash-starter", "opendash-storefront"):
+        active = api_json(admin, "GET", base, "/api/admin/themes")["active"]
+        match = '"theme-selection-{}"'.format(active["selection_version"])
+        api_json(admin, "PUT", base, "/api/admin/themes/active", {"theme_id": theme},
+                 csrf, {"If-Match": match})
+        page.reload(wait_until="networkidle")
+        button = card.locator("button[type=submit]")
+        page.keyboard.press("Tab")
+        button.focus()
+        assert button.evaluate("""el => {
+            const s = getComputedStyle(el)
+            return [s.backgroundColor, s.outlineColor, s.borderRadius]
+        }""") == ["rgb(18, 52, 86)", "rgb(18, 52, 86)", "8px"], theme
+        assert card.evaluate("el => getComputedStyle(el.firstElementChild).gap") == "12px"
+    version_after_switch = ctx.request.get(endpoint, headers=headers).json()["version"]
     err, data = mcp_call(ctx, base, token, "update_design_tokens",
-                         dict(version=saved.json()["version"], tokens=before["tokens"]))
+                         dict(version=version_after_switch, tokens=before["tokens"]))
     assert not err, data
     assert ctx.request.get(endpoint, headers=headers).json()["tokens"] == before["tokens"]
     page.reload(wait_until="networkidle")

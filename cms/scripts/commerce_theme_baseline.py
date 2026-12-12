@@ -251,10 +251,9 @@ def run(pw, site, binary, base, context=False):
     )
     if context:
         from commerce_context_e2e import verify_context
-
         from theme_layout_e2e import verify_layout
         verify_context(browser, base)
-        verify_layout(ctx, base, binary, site, token, html, res.text())
+        verify_layout(ctx, base, binary, site, token, html, res.text(), a, csrf)
     browser.close()
 
 
