@@ -76,9 +76,11 @@ fn mcp_stdio_initialize_resources_and_local_tools() {
 
     assert_eq!(responses[0]["result"]["protocolVersion"], "2024-11-05");
     let tools = responses[1]["result"]["tools"].as_array().unwrap();
-    assert_eq!(tools.len(), 22);
+    assert_eq!(tools.len(), 24);
     for expected in [
         "commerce_overview",
+        "commerce_list_attributes",
+        "commerce_upsert_attribute",
         "commerce_upsert_product",
         "commerce_list_orders",
         "commerce_adjust_inventory",
