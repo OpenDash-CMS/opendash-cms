@@ -100,6 +100,8 @@ async fn openapi_spec(
         "/api/v1/commerce/overview": { "get": { "summary": "Commerce analytics overview", "x-scope": "site:read" } },
         "/api/v1/commerce/products": { "get": { "summary": "List commerce products", "x-scope": "content:read" }, "post": { "summary": "Create product and commerce metadata (requires content:publish when published)", "x-scope": "content:write" } },
         "/api/v1/commerce/products/{entry_id}": { "get": { "summary": "Get product entry and commerce metadata", "x-scope": "content:read" }, "put": { "summary": "Update product entry and commerce metadata", "x-scope": "content:write" } },
+        "/api/v1/commerce/attributes":{"get":{"summary":"Read attribute definitions","x-scope":"content:read"}},
+        "/api/v1/commerce/attributes/{code}":{"put":{"summary":"Upsert attribute using expected_version","x-scope":"content:write"}},
         "/api/v1/commerce/orders": { "get": { "summary": "List commerce orders", "x-scope": "content:read" } },
         "/api/v1/commerce/orders/{id}": { "get": { "summary": "Get commerce order detail", "x-scope": "content:read" } },
         "/api/v1/commerce/orders/{id}/fulfillment": { "post": { "summary": "Update commerce order fulfillment status", "x-scope": "content:write" } },

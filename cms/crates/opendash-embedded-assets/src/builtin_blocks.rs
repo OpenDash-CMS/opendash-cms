@@ -10,7 +10,7 @@ macro_rules! declarative_tpl {
 
 macro_rules! define_core_blocks {
     ($( $id:literal => $tpl:expr ),* $(,)?) => {
-        /// 77 Core Blocks: 66 `NativeRust` (`None` template) + 11 `CompiledTemplate` (`Some(render.html)`).
+        /// 80 Core Blocks: 69 `NativeRust` (`None` template) + 11 `CompiledTemplate` (`Some(render.html)`).
         pub const EMBEDDED_CORE_BLOCK_SOURCES: &[(&str, Option<&str>)] = &[
             $(
                 (
@@ -119,6 +119,9 @@ define_core_blocks! {
     "product-quantity" => None,
     "product-add-to-cart" => None,
     "product-attributes" => None,
+    "product-filters" => None,
+    "product-sort" => None,
+    "product-active-filters" => None,
     "product-list" => None,
     "product-categories" => None,
     "product-search" => None,

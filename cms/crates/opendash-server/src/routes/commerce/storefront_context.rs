@@ -120,6 +120,9 @@ fn shop_page_url(
     page: i64,
 ) -> String {
     let mut ser = url::form_urlencoded::Serializer::new(String::new());
+    for (k, v) in q.selection.pairs() {
+        ser.append_pair(&k, &v);
+    }
     if let Some(ref v) = q.category {
         ser.append_pair("category", v);
     }
@@ -247,6 +250,9 @@ pub async fn build_commerce_route_data(
             let raw_min = query_param(raw_query, "min_price");
             let raw_max = query_param(raw_query, "max_price");
             let q = ProductCatalogQuery {
+                selection: commerce_storage::attribute_filters::Selection::parse(
+                    raw_query.unwrap_or_default(),
+                )?,
                 locale: Some(resolved_locale.to_owned()),
                 category: query_param(raw_query, "category"),
                 tag: query_param(raw_query, "tag"),
@@ -267,6 +273,14 @@ pub async fn build_commerce_route_data(
             let page = commerce_storage::query_public_products(db, &q).await?;
             let (cats, tags) =
                 commerce_storage::list_public_product_filter_terms(db, resolved_locale).await?;
+            let facets = commerce_storage::attribute_filters::facets(
+                &mut *db.acquire().await?,
+                &q,
+                resolved_locale,
+            )
+            .await?;
+            map.insert("facets".into(), json!(facets));
+            map.insert("stars".into(), json!(q.selection.stars));
             map.insert("products".into(), json!(page.items));
             map.insert("total".into(), json!(page.total));
             map.insert("page".into(), json!(page.page));

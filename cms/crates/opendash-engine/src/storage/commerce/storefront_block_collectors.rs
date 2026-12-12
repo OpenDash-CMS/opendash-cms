@@ -31,6 +31,7 @@ pub(super) struct FilterBarTarget<'a> {
 
 #[derive(Default)]
 pub(super) struct CollectedCommerceTargets<'a> {
+    pub needs_facets: bool,
     pub card_lists: BTreeSet<&'a str>,
     pub grid_nodes: Vec<(&'a str, ProductCatalogQuery)>,
     pub filter_bar_nodes: Vec<FilterBarTarget<'a>>,
@@ -92,6 +93,7 @@ fn collect_recursive<'a>(blocks: &'a [BlockNode], out: &mut CollectedCommerceTar
             out.card_lists.insert(&node.id);
         }
         match canonical {
+            "core/product-filters" => out.needs_facets = true,
             "core/product-list" => {
                 let query_mode = opt_trim_str(&props, "query_mode");
                 let manual_mode = query_mode.as_deref() == Some("manual");

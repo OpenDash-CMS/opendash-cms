@@ -124,3 +124,33 @@ pub async fn purge_commerce_handler(
     )
         .into_response())
 }
+
+pub async fn list_attributes(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+) -> ApiResult<Response> {
+    require_session(&headers, &state.db).await?;
+    Ok((
+        no_store_headers(None),
+        Json(commerce_storage::attributes::list(&state.db).await?),
+    )
+        .into_response())
+}
+pub async fn save_attribute(
+    crate::operations::AdmittedMutation(_lease): crate::operations::AdmittedMutation,
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    HostJson(data): HostJson<commerce_storage::attributes::Attribute>,
+) -> ApiResult<Response> {
+    let actor = require_admin_with_csrf(&headers, &state.db).await?;
+    if state.recovery.is_safe_mode() {
+        return Err(ApiError::service_unavailable(
+            "safe_mode_active: Hệ thống đang ở trong chế độ an toàn.",
+        ));
+    }
+    Ok((
+        no_store_headers(None),
+        Json(commerce_storage::attributes::save(&state.db, &actor, data).await?),
+    )
+        .into_response())
+}

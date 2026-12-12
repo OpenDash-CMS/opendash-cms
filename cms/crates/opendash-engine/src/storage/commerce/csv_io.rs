@@ -44,7 +44,13 @@ async fn load_product_term_slugs(
 }
 
 pub async fn export_products_csv(db: &SqlitePool) -> ApiResult<String> {
-    let mut out = format!("\u{FEFF}{}\r\n", PRODUCT_CSV_HEADERS.join(","));
+    let mut headers: Vec<String> = PRODUCT_CSV_HEADERS.iter().map(|s| s.to_string()).collect();
+    let keys:Vec<String>=sqlx::query_scalar("SELECT 'attr.'||code FROM commerce_attributes WHERE id IN (SELECT attr_id FROM commerce_product_attributes) UNION SELECT 'axis.'||axis FROM commerce_attribute_axes UNION SELECT 'variant.'||code FROM commerce_attributes WHERE id IN (SELECT attr_id FROM commerce_variant_attributes) ORDER BY 1").fetch_all(db).await?;
+    if !keys.is_empty() {
+        headers.extend(keys.iter().cloned());
+        headers.push("expected_commerce_version".into());
+    }
+    let mut out = format!("\u{FEFF}{}\r\n", headers.join(","));
     let mut last_id = 0_i64;
     let mut exported = 0_i64;
     loop {
@@ -58,7 +64,7 @@ pub async fn export_products_csv(db: &SqlitePool) -> ApiResult<String> {
                     COALESCE(pm.product_kind, 'simple') AS product_kind,
                     COALESCE(pm.requires_shipping, 1) AS requires_shipping,
                     COALESCE(pm.taxable, 1) AS taxable,
-                    COALESCE(pm.weight_grams, 0) AS weight_grams
+                    COALESCE(pm.weight_grams, 0) AS weight_grams, COALESCE(pm.version,0) AS record_version
                FROM content_entries e
                LEFT JOIN commerce_product_meta pm ON pm.entry_id = e.id
               WHERE e.content_type_key = 'product' AND e.trashed_at IS NULL AND e.id > ?
@@ -106,8 +112,40 @@ pub async fn export_products_csv(db: &SqlitePool) -> ApiResult<String> {
             let taxable = er.try_get::<i64, _>("taxable")? != 0;
             let meta_w: i64 = er.try_get("weight_grams")?;
 
+            let links = if keys.is_empty() {
+                Value::Null
+            } else {
+                super::attributes::assignments(&mut conn, eid).await?
+            };
+            let row = |cells: &[String]| {
+                let mut fields = cells.to_vec();
+                for key in &keys {
+                    let value = if let Some(code) = key.strip_prefix("attr.") {
+                        links["attributes"][code]
+                            .as_array()
+                            .into_iter()
+                            .flatten()
+                            .filter_map(Value::as_str)
+                            .collect::<Vec<_>>()
+                            .join("|")
+                    } else if let Some(axis) = key.strip_prefix("axis.") {
+                        links["axes"][axis].as_str().unwrap_or_default().to_string()
+                    } else {
+                        links["variant_attributes"][cells[17].as_str()]
+                            [key.trim_start_matches("variant.")]
+                        .as_str()
+                        .unwrap_or_default()
+                        .to_string()
+                    };
+                    fields.push(value);
+                }
+                if !keys.is_empty() {
+                    fields.push(er.get::<i64, _>("record_version").to_string());
+                }
+                format_csv_row(&fields)
+            };
             if variants.is_empty() {
-                out.push_str(&format_csv_row(&[
+                out.push_str(&row(&[
                     slug,
                     locale,
                     title,
@@ -138,7 +176,7 @@ pub async fn export_products_csv(db: &SqlitePool) -> ApiResult<String> {
             } else {
                 for (vi, vr) in variants.iter().enumerate() {
                     let vw: i64 = vr.try_get("weight_grams")?;
-                    out.push_str(&format_csv_row(&[
+                    out.push_str(&row(&[
                         slug.clone(),
                         locale.clone(),
                         if vi == 0 {
@@ -320,6 +358,17 @@ pub async fn import_products_csv(
         .fetch_optional(&mut *tx)
         .await?;
 
+        if existing_id.is_some()
+            && (g.commerce.axes.is_some() || g.commerce.attributes.is_some())
+            && g.commerce.expected_commerce_version.is_none()
+        {
+            errors.push(CommerceCsvRowError {
+                row: g.first_row,
+                column: Some("expected_commerce_version".into()),
+                message: "Missing expected_commerce_version".into(),
+            });
+            continue;
+        }
         if existing_id.is_some() && req.mode == CommerceCsvImportMode::CreateOnly {
             errors.push(CommerceCsvRowError {
                 row: g.first_row,
@@ -395,6 +444,8 @@ pub async fn import_products_csv(
 
         if !g.categories.is_empty() || !g.tags.is_empty() {
             let mut tids = BTreeSet::new();
+            tids.extend(sqlx::query_scalar::<_, i64>("SELECT et.term_id FROM entry_terms et JOIN taxonomy_terms t ON t.id=et.term_id WHERE et.entry_id=? AND t.kind NOT IN ('product_cat','product_tag')")
+                .bind(entry_id).fetch_all(&mut *tx).await?);
             for s in &g.categories {
                 tids.insert(ensure_term_id_in_tx(&mut tx, "product_cat", &g.locale, s).await?);
             }
@@ -404,14 +455,29 @@ pub async fn import_products_csv(
             let tid_vec: Vec<i64> = tids.into_iter().collect();
             crate::storage::entries::replace_term_ids(&mut tx, entry_id, &tid_vec).await?;
         }
-        upsert_product_commerce_in_tx(
+        if let Err(err) = upsert_product_commerce_in_tx(
             &mut *tx,
             entry_id,
             &g.commerce,
             None,
             Some(&actor.user.username),
         )
-        .await?;
+        .await
+        {
+            tx.rollback().await?;
+            return Ok(CommerceCsvImportReport {
+                ok: false,
+                dry_run: req.dry_run,
+                created_products: 0,
+                updated_products: 0,
+                upserted_variants: 0,
+                errors: vec![CommerceCsvRowError {
+                    row: g.first_row,
+                    column: None,
+                    message: err.1.into_owned(),
+                }],
+            });
+        }
         crate::storage::search::sync_entry_search_index_in_conn(&mut *tx, entry_id).await?;
     }
 

@@ -1,6 +1,7 @@
 mod buy_box;
 mod cart_widgets;
 mod categories_search;
+mod facets;
 mod gallery;
 mod product_card;
 mod product_context;
@@ -33,6 +34,9 @@ pub fn is_commerce_block_id(block_id: &str) -> bool {
     matches!(
         canonical_legacy_block_id(block_id),
         "core/product-list"
+            | "core/product-filters"
+            | "core/product-sort"
+            | "core/product-active-filters"
             | "core/product-card"
             | "core/product-price"
             | "core/product-rating"
@@ -282,6 +286,9 @@ pub(super) fn render_commerce_block(
 ) -> Option<String> {
     let vi = opendash_core::commerce::is_vi_locale(&state.locale);
     match canonical_legacy_block_id(&node.block_id) {
+        "core/product-filters" | "core/product-sort" | "core/product-active-filters" => {
+            Some(facets::render(state, node, vi))
+        }
         "core/product-card" => Some(
             resolve_target_product(state, node, context)
                 .filter(|p| p.locale == state.locale)

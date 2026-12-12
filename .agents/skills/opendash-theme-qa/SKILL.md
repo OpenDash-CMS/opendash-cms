@@ -62,6 +62,10 @@ Read [visual-qa-checklist.md](./references/visual-qa-checklist.md) and complete:
 
 Check the installed service and shop recipes on fresh sites via REST and MCP separately. Record the active selection before and after preview. Compare both the heading and repeater caption. With an isolated admin harness, save a changed heading in the index template, reopen it and compare the canonical AST, node order, caption and public output. Browser preview via REST is independent of the MCP authoring pass. Never log credentials or attach private seed data.
 
+### Commerce context and attributes
+
+On a disposable fixture, test two cards of the same item, switching SKU on only one. Verify price, stock, image, disabled controls, cart quantity, keyboard and a native submission with scripts disabled. Check a missing combination (only red/S and blue/XL exist), a sold-out red and an available blue. Confirm the filter count is by distinct product, that changing sort retains the selection and that Back restores it. Do not place a test order on a working shop.
+
 ### Icon QA for themes with custom artwork
 
 Compare the named result of `list_theme_icons` with an unpublished route preview.

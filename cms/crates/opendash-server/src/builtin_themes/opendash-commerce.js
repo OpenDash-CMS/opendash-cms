@@ -1608,6 +1608,48 @@
 
   document.addEventListener("DOMContentLoaded", function () {
     initGlobalCartControls();
+    var current = new URLSearchParams(location.search);
+    function catalogKey(key) {
+      return /^(?:attr\.[a-z0-9-]{1,64}|brand|collection|stars|sort|category|tag|q|in_stock|min_price|max_price)$/.test(key);
+    }
+    document.querySelectorAll("form[data-od-facets]").forEach(function (form) {
+      var owned = new Set(Array.from(form.elements).map(function (el) { return el.name; }));
+      current.forEach(function (value, key) {
+        if (!catalogKey(key)) return;
+        if (!owned.has(key)) {
+          var input = document.createElement("input");
+          input.type = "hidden";
+          input.name = key;
+          input.value = value;
+          form.appendChild(input);
+        } else {
+          Array.from(form.elements).filter(function (el) { return el.name === key; }).forEach(function (el) {
+            if (el.type === "checkbox") el.checked = current.getAll(key).join(",").split(",").includes(el.value);
+            else el.value = value;
+          });
+        }
+      });
+      var drawer = form.querySelector("details");
+      if (drawer && window.matchMedia("(max-width: 640px)").matches) drawer.open = false;
+    });
+    document.querySelectorAll("[data-od-active-filters]").forEach(function (nav) {
+      current.forEach(function (value, key) {
+        if (!catalogKey(key) || key === "sort" || !value) return;
+        value.split(",").forEach(function (part) {
+          var params = new URLSearchParams();
+          current.forEach(function (v,k) {
+            if (k !== key && catalogKey(k)) params.append(k,v);
+          });
+          current.getAll(key).join(",").split(",").forEach(function (v) {
+            if (v !== part) params.append(key,v);
+          });
+          var a = document.createElement("a");
+          a.href = nav.querySelector("a").pathname + "?" + params.toString();
+          a.textContent = " × " + part;
+          nav.appendChild(a);
+        });
+      });
+    });
     document.querySelectorAll("[data-od-product-context]").forEach(function (root) {
       var form = root.querySelector("form");
       if (!form) return;

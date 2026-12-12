@@ -234,6 +234,13 @@ pub struct VariantInput {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct ProductCommerceInput {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub attributes: Option<std::collections::BTreeMap<String, Vec<String>>>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub axes: Option<std::collections::BTreeMap<String, String>>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub variant_attributes:
+        Option<std::collections::BTreeMap<String, std::collections::BTreeMap<String, String>>>,
     #[serde(default)]
     pub expected_commerce_version: Option<i64>,
     pub product_kind: ProductKind,
@@ -298,6 +305,8 @@ pub struct ProductVariantDto {
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct ProductCommerceDetail {
+    #[serde(default)]
+    pub assignments: serde_json::Value,
     pub meta: ProductCommerceMetaDto,
     pub options: Vec<ProductOptionDto>,
     pub variants: Vec<ProductVariantDto>,
