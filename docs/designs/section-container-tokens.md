@@ -1,6 +1,6 @@
 # Design Spec: Token-First Section Container & Per-Side Spacing Longhands (`section-container-tokens`)
 
-* **Status:** Approved
+* **Status:** Verified (Tier-2 `--release` [2026-12-12](../verification/2026-12-12-v0-4-0-release-verified.md))
 * **Approved By:** Owner
 * **Approval Evidence:** Owner chat approval ("duyệt") on 2026-12-11
 * **Goldfish Review:** [Goldfish Rounds 1–2](reviews/section-container-tokens/goldfish_review_report.md) (`5` personas: `egm-structural` [`flash`], `egm-zoom-out`, `egm-implementation-readiness`, `egm-design`, `egm-codebase-details`; `0` Blocker / `0` Major remaining)

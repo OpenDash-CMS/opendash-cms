@@ -1,6 +1,6 @@
 # Design Spec: English Core-Block Demo Sites & Theme Modernization (`english-core-block-demos`)
 
-* **Status:** Approved
+* **Status:** Verified (Tier-2 `--release` [2026-12-12](../verification/2026-12-12-v0-4-0-release-verified.md))
 * **Approved By:** Owner
 * **Approval Evidence:** Owner chat approval ("duyệt. mình k cần sao lưu backup gì đâu nhé, bỏ bản cũ đi thôi") on 2026-12-11
 * **Date:** 2026-12-11

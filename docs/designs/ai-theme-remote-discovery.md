@@ -1,6 +1,6 @@
 # AI Theme Authoring & Remote Discovery
 
-* **Status:** Approved
+* **Status:** Verified (Tier-2 `--release` [2026-12-12](../verification/2026-12-12-v0-4-0-release-verified.md))
 * **Approved By:** Owner
 * **Approval Evidence:** Owner chat “duyệt” 2026-12-12, including the five proposed changes
 * **Goldfish Review:** design_critic + implementation_readiness, 2026-12-12, 86d82fe6, 4 Major and 1 Nit incorporated
