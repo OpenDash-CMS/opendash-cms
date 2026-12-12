@@ -1,6 +1,6 @@
 # Design Spec: Built-in Pre-Installed `opendash-starter` (Default Active) & `opendash-storefront` (`builtin-starter-and-storefront-themes`)
 
-* **Status:** Approved
+* **Status:** Verified (Tier-2 `--release` [2026-12-12](../verification/2026-12-12-v0-4-0-release-verified.md))
 * **Approved By:** Owner
 * **Approval Evidence:** Owner chat approval ("duyệt") on 2026-12-11 (Option 1: merge PR #751 first, then implement S01–S05)
 * **Date:** 2026-12-11
