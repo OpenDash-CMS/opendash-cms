@@ -35,6 +35,7 @@ def build_check_specs(root: Path, *, skip_i18n: bool = False) -> list[tuple[str,
             "standards-self-test",
             (sys.executable, str(root / "cms/scripts/check-standards.py"), "--self-test"),
         ),
+        ("icon-catalog", (sys.executable, str(root / "cms/scripts/generate-icons.py"), "--check")),
         ("plans", (sys.executable, str(root / "cms/scripts/check-plans.py"))),
         (
             "plans-self-test",

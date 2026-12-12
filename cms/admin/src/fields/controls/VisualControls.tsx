@@ -5,7 +5,7 @@ import { ColorSwatchControl } from '../../builder/StudioFieldControls.tsx';
 import { AdminButton } from '../../components/AdminPrimitives.tsx';
 import { useI18n } from '../../i18n/index.tsx';
 import { FIELD_CONTROL_GRID_CLASS, fieldInputClass, useFieldVariant } from '../fieldControlTheme.ts';
-import { CORE_ICONS, CORE_ICON_MAP } from '../icons.ts';
+import { CORE_ICON_MAP } from '../icons.ts';
 import type { FieldSpec } from '../types.ts';
 import { FieldLabelHeader } from './BasicControls.tsx';
 function splitHexAlpha(raw: string): { rgbHex: string; alpha: number } | null {
@@ -77,52 +77,81 @@ export const ColorControl: React.FC<{
   );
 };
 
+function normalizeIcon(text: string) {
+  return text.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '').replace(/đ/g, 'd').replace(/[-_]+/g, ' ').trim();
+}
+
 export const IconPickerControl: React.FC<{
   field: FieldSpec;
   value: unknown;
   disabled?: boolean;
   onChange: (next: string) => void;
 }> = ({ field, value, disabled = false, onChange }) => {
-  const { __ } = useI18n();
+  const { __, uiLocale: locale } = useI18n();
   const variant = useFieldVariant();
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
-  const [themeIcons, setThemeIcons] = useState<BuilderIconItem[]>([]);
-  const [loadedThemeIcons, setLoadedThemeIcons] = useState(false);
+  const [source, setSource] = useState('');
+  const [category, setCategory] = useState('');
+  const [items, setItems] = useState<BuilderIconItem[]>([]);
+  const [status, setCatalogPhase] = useState<'loading'|'ready'|'error'>('loading');
   const current = typeof value === 'string' ? value : '';
-  const currentPaths = current ? CORE_ICON_MAP.get(current) : undefined;
+  const trigger = React.useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    if (loadedThemeIcons || (!open && (!current || Boolean(currentPaths)))) return;
-    const controller = new AbortController();
-    void getBuilderIcons(controller.signal)
-      .then(res => {
-        const custom = (res.icons ?? []).filter(item => item.source === 'theme');
-        setThemeIcons(custom);
-        setLoadedThemeIcons(true);
-      })
-      .catch(() => {});
-    return () => controller.abort();
-  }, [open, current, currentPaths, loadedThemeIcons]);
-
-  const themeIconMap = useMemo(
-    () => new Map(themeIcons.map(icon => [icon.name, icon.svg])),
-    [themeIcons],
-  );
-  const currentThemeSvg = current && !currentPaths ? themeIconMap.get(current) : undefined;
-
-  const filtered = useMemo(() => {
-    const allItems: Array<{ name: string; paths?: string; svg?: string }> = [
-      ...CORE_ICONS.map(icon => ({ name: icon.name, paths: icon.paths })),
-      ...themeIcons.map(icon => ({ name: icon.name, svg: icon.svg })),
-    ];
-    const q = query.trim().toLowerCase();
-    if (!q) return allItems;
-    return allItems.filter(icon => icon.name.toLowerCase().includes(q));
-  }, [query, themeIcons]);
+    if (!open && !current) return;
+    let controller: AbortController | undefined;
+    function refresh() {
+      controller?.abort();
+      controller = new AbortController();
+      const { signal } = controller;
+      setCatalogPhase('loading');
+      void getBuilderIcons(signal).then(res => {
+        if (!signal.aborted) {
+          setItems(res.icons);
+          setCatalogPhase('ready');
+        }
+      }).catch(() => {
+        if (!signal.aborted) setCatalogPhase('error');
+      });
+    }
+    refresh();
+    window.addEventListener('focus', refresh);
+    return () => {
+      controller?.abort();
+      window.removeEventListener('focus', refresh);
+    };
+  }, [open, current]);
+  const chosen = status === 'ready' ? items.find(icon => icon.name === current) : undefined;
+  const currentThemeSvg = chosen?.source === 'theme' ? chosen.svg : undefined;
+  const currentPaths = chosen?.source === 'core' ? CORE_ICON_MAP.get(current) : undefined;
+  const catalog = useMemo(() => items.map(item => {
+    const labels = item.metadata?.label ?? {};
+    const label = labels[locale] || labels[locale.split('-')[0]] || labels.en || labels.vi || item.name;
+    const group = item.metadata?.category || 'other';
+    const search = normalizeIcon([item.name, group, ...Object.values(labels), ...(item.metadata?.keywords ?? [])].join(' '));
+    return { ...item, label, group, search, paths: item.source === 'core' ? CORE_ICON_MAP.get(item.name) : undefined };
+  }), [items, locale]);
+  const categoryLabels: Record<string, string> = {
+    navigation: __("Navigation"), commerce: __("Commerce"), delivery: __("Delivery"),
+    payments: __("Payments"), account: __("Account"), contact: __("Contact"),
+    editorial: __("Content"), services: __("Services"), status: __("Status"),
+    controls: __("Controls"), other: __("Other"),
+  };
+  const groups = Array.from(new Set(catalog.map(item => item.group))).sort();
+  const terms = normalizeIcon(query).split(/\s+/);
+  const filtered = catalog.filter(item =>
+    (!source || source === item.source) && (!category || item.group === category) &&
+    terms.every(term => item.search.includes(term)));
+  function close() {
+    setOpen(false);
+    trigger.current?.querySelector('button')?.focus();
+  }
 
   return (
-    <div className={FIELD_CONTROL_GRID_CLASS} data-testid={`field-icon-${field.key}`}>
+    <div className={FIELD_CONTROL_GRID_CLASS} ref={trigger} onKeyDown={e => {
+      if (open && e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); close(); }
+    }} data-testid={`field-icon-${field.key}`}>
       <FieldLabelHeader label={metadataLabel(field, 'label', field.label)} required={field.required} />
       <div className="col-span-full space-y-1.5">
         <div className="flex flex-wrap items-center gap-2 rounded-md border border-zinc-300 bg-white px-2.5 py-1.5">
@@ -151,6 +180,7 @@ export const IconPickerControl: React.FC<{
           </div>
           <span className="min-w-0 flex-1 truncate font-mono text-xs text-zinc-800">
             {current || __("No icon selected")}
+            {current && status === 'ready' && !chosen && <span role="status"> · {__("No matching icon found.")}</span>}
           </span>
           <AdminButton
             size="sm"
@@ -175,6 +205,8 @@ export const IconPickerControl: React.FC<{
         {open && (
           <div className="space-y-2 rounded-lg border border-zinc-200 bg-zinc-50/80 p-2.5">
             <input
+              autoFocus
+              aria-label={__("Search core & theme icons…")}
               type="search"
               value={query}
               disabled={disabled}
@@ -182,23 +214,35 @@ export const IconPickerControl: React.FC<{
               onChange={e => setQuery(e.target.value)}
               className={fieldInputClass(variant)}
             />
-            {filtered.length === 0 ? (
+            <div className="grid grid-cols-2 gap-2">
+              <select aria-label={__("Source")} value={source} onChange={e => setSource(e.target.value)} className={fieldInputClass(variant)}>
+                <option value="">{__("All")}</option>
+                <option value="core">{__("Core")}</option>
+                <option value="theme">{__("Theme")}</option>
+              </select>
+              <select aria-label={__("Category")} value={category} onChange={e => setCategory(e.target.value)} className={fieldInputClass(variant)}>
+                <option value="">{__("All")}</option>
+                {groups.map(group => <option key={group} value={group}>{categoryLabels[group] ?? group}</option>)}
+              </select>
+            </div>
+            {status !== 'ready' ? <p role="status">{status === 'error' ? __("Could not load builder icons.") : __("Loading…")}</p> : filtered.length === 0 ? (
               <p className="text-xs text-zinc-500">{__("No matching icon found.")}</p>
             ) : (
               <div className="grid max-h-56 grid-cols-6 gap-1 overflow-y-auto p-1 sm:grid-cols-8">
                 {filtered.map(icon => {
                   const selected = icon.name === current;
+                  const title = [icon.label, icon.name, icon.source === 'theme' ? __("Theme") : __("Core"), icon.override ? '↪ ' + __("Core") : ''].filter(Boolean).join(' · ');
                   return (
                     <button
                       key={icon.name}
                       type="button"
                       disabled={disabled}
-                      title={icon.name}
-                      aria-label={icon.name}
+                      title={title}
+                      aria-label={title}
                       aria-pressed={selected}
                       onClick={() => {
                         onChange(icon.name);
-                        setOpen(false);
+                        close();
                       }}
                       className={
                         'flex h-8 w-full items-center justify-center rounded-md border transition-colors focus-visible:outline-2 focus-visible:outline-od-accent ' +

@@ -55,6 +55,7 @@ fn brand_spark_icon() -> BTreeMap<String, CustomThemeIcon> {
     BTreeMap::from([(
         "brand-spark".to_owned(),
         CustomThemeIcon {
+            metadata: Default::default(),
             name: "brand-spark".into(),
             view_box: "0 0 24 24".into(),
             inner_svg: "<path d=\"M12 2L15 9H22L16.5 13.5L18 21L12 17L6 21L7.5 13.5L2 9H9Z\"/>"

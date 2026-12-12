@@ -62,6 +62,13 @@ pub(crate) fn sanitize_rel_path(uri_path: &str, raw_path: &str) -> ApiResult<Str
 }
 
 pub(crate) fn classify_file(rel: &str) -> FileClassification {
+    if rel == "icons.json" {
+        return FileClassification {
+            kind: "icon_metadata",
+            editable: true,
+            binary: false,
+        };
+    }
     if rel == "theme.json" {
         return FileClassification {
             kind: "manifest",

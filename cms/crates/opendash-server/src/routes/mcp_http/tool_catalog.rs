@@ -394,6 +394,12 @@ pub fn list_http_tools_json(hub_mode: bool) -> Value {
             vec!["source_slug", "new_slug"],
         ),
         tool(
+            "list_theme_icons",
+            "List resolved theme icons. Pass revision and cursor for subsequent pages, or name for a single sanitized SVG.",
+            json!({"slug":{"type":"string"},"revision":{"type":"string"},"cursor":{"type":"integer","minimum":0},"limit":{"type":"integer","minimum":1,"maximum":50},"name":{"type":"string"}}),
+            vec!["slug"],
+        ),
+        tool(
             "list_theme_files",
             "List source files and Studio override shadowing in a theme.",
             json!({ "slug": { "type": "string" } }),

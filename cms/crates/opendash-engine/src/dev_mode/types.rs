@@ -458,6 +458,17 @@ fn read_dev_theme_package_on_parser_stack(
         custom_icons.insert(sanitized.name.clone(), sanitized);
     }
 
+    if canonical_root.join("icons.json").exists() {
+        let (bytes, len, mtime) = read_bounded_contract_file(
+            canonical_root,
+            "icons.json",
+            opendash_core::icons::metadata::MAX_METADATA_BYTES,
+        )?;
+        fp_entries.insert("icons.json".to_owned(), (len, mtime));
+        if let Err(msg) = opendash_core::icons::metadata::apply(&mut custom_icons, &bytes) {
+            eprintln!("{msg}");
+        }
+    }
     let admin_extensions = manifest.admin_extensions.clone();
     let revision_digest = compute_dev_fingerprint(&fp_entries);
 

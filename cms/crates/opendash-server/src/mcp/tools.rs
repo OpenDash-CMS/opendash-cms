@@ -100,6 +100,7 @@ pub fn list_tools_json() -> Value {
                     "properties": { "kind": { "type": "string", "enum": ["theme", "block", "field", "field-set", "builder", "plugin", "blueprint"] } }
                 }
             },
+            {"name":"list_theme_icons","description":"List resolved theme icons. Pass revision and cursor for subsequent pages, or name for a single sanitized SVG.","inputSchema":{"type":"object","required":["slug"],"properties":{"slug":{"type":"string"},"revision":{"type":"string"},"cursor":{"type":"integer","minimum":0},"limit":{"type":"integer","minimum":1,"maximum":50},"name":{"type":"string"}}}},
             {
                 "name": "list_blocks",
                 "description": "List active blocks from live server (compact digest by default; set full: true for complete schemas).",
@@ -255,6 +256,7 @@ pub fn call_tool(name: &str, args: &Value) -> Value {
         | "content_list"
         | "content_upsert"
         | "diagnostics_get"
+        | "list_theme_icons"
         | "list_blocks"
         | "get_block_schema"
         | "commerce_overview"

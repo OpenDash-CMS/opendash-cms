@@ -31387,6 +31387,9 @@ msgstr ""
 msgid "od_icon() name must be a string literal."
 msgstr ""
 
+msgid "od_icon() only accepts name and an optional class."
+msgstr ""
+
 msgid "od_icon() only accepts name and an optional string literal class."
 msgstr ""
 
@@ -41057,4 +41060,16 @@ msgid "Accessible Label"
 msgstr ""
 
 msgid "Search core & theme icons…"
+msgstr ""
+
+msgid "Category"
+msgstr ""
+
+msgid "Services"
+msgstr ""
+
+msgid "Delivery"
+msgstr ""
+
+msgid "Payments"
 msgstr ""

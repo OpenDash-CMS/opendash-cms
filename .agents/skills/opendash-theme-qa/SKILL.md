@@ -61,3 +61,13 @@ Read [visual-qa-checklist.md](./references/visual-qa-checklist.md) and complete:
 ### Remote discovery acceptance
 
 Check the installed service and shop recipes on fresh sites via REST and MCP separately. Record the active selection before and after preview. Compare both the heading and repeater caption. With an isolated admin harness, save a changed heading in the index template, reopen it and compare the canonical AST, node order, caption and public output. Browser preview via REST is independent of the MCP authoring pass. Never log credentials or attach private seed data.
+
+### Icon QA for themes with custom artwork
+
+Compare the named result of `list_theme_icons` with an unpublished route preview.
+Test both a theme-only name and an intentional override. Search in the shared
+picker using a Vietnamese keyword without accents, filter by source and category,
+select with the keyboard, save and reload. Check geometry at 16/20/24/32 px and
+verify accessible control labels. In a disposable fixture only, switch themes
+and back. Confirm the original name survives and missing geometry does not
+leave an empty public link. Confirm the Admin shell keeps its own icons.

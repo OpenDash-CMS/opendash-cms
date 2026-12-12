@@ -314,7 +314,20 @@ pub(crate) fn install_icon_function(
     let overflowed = overflowed.clone();
     env.add_function(
         "od_icon",
-        move |name: Value, class: Option<&str>| -> Result<String, minijinja::Error> {
+        move |name: Value,
+              positional: Option<&str>,
+              kwargs: minijinja::value::Kwargs|
+              -> Result<String, minijinja::Error> {
+            let named = kwargs.get::<Option<String>>("class")?;
+            kwargs.assert_all_used()?;
+            if positional.is_some() && named.is_some() {
+                return Err(filter_invalid_op("od_icon: duplicate class"));
+            }
+            let class = positional.or(named.as_deref());
+            if class.is_some_and(|v| !opendash_core::icons::valid_icon_class_attr(v)) {
+                return Err(filter_invalid_op("od_icon: invalid class"));
+            }
+
             if name.is_none() || name.is_undefined() {
                 return Ok(String::new());
             }

@@ -31430,6 +31430,9 @@ msgstr "od_icon() chỉ được xuất trong thân HTML của block."
 msgid "od_icon() name must be a string literal."
 msgstr "od_icon() name phải là string literal."
 
+msgid "od_icon() only accepts name and an optional class."
+msgstr "od_icon() chỉ nhận tên và một tham số class tùy chọn."
+
 msgid "od_icon() only accepts name and an optional string literal class."
 msgstr "od_icon() chỉ nhận name và class string literal tùy chọn."
 
@@ -41099,3 +41102,15 @@ msgstr "Nhãn trợ năng (Aria)"
 
 msgid "Search core & theme icons…"
 msgstr "Tìm icon hệ thống & theme…"
+
+msgid "Category"
+msgstr "Danh mục"
+
+msgid "Services"
+msgstr "Dịch vụ"
+
+msgid "Delivery"
+msgstr "Giao hàng"
+
+msgid "Payments"
+msgstr "Thanh toán"

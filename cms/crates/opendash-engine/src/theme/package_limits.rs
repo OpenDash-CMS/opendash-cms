@@ -37,6 +37,9 @@ pub(crate) fn check_case_folding_collisions<'a>(
 }
 
 pub fn theme_entry_cap_and_allowlist(rel_path: &str) -> Result<usize, &'static str> {
+    if rel_path == "icons.json" {
+        return Ok(icons::metadata::MAX_METADATA_BYTES);
+    }
     if rel_path == "theme.json" {
         return Ok(V2_MAX_THEME_TEMPLATE_TEXT_BYTES);
     }
