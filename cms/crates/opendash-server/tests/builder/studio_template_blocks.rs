@@ -33,7 +33,7 @@ fn s03_core_block_catalog_and_loop_validation() {
         }
     }
     dirs.sort();
-    assert_eq!(dirs.len(), 80, "expected 80 core blocks, found {dirs:?}");
+    assert_eq!(dirs.len(), 98, "expected 98 core blocks, found {dirs:?}");
 
     for dir in &dirs {
         let raw = fs::read_to_string(blocks_dir.join(dir).join("block.json")).unwrap();
