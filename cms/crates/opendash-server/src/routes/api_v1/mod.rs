@@ -27,6 +27,7 @@ pub mod plugin_ops;
 pub mod plugins;
 pub mod site_ops;
 pub mod site_ops_ext;
+pub mod theme_icons;
 pub mod themes;
 pub mod themes_files;
 pub mod themes_overrides;

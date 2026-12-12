@@ -24,6 +24,12 @@ use crate::{
     storage::{builder as builder_storage, page::load_unified_block_catalog_in_conn},
 };
 
+pub(crate) fn theme_svg(icon: &opendash_core::icons::CustomThemeIcon) -> String {
+    format!(
+        "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"{}\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\" class=\"h-4 w-4\">{}</svg>",
+        icon.view_box, icon.inner_svg
+    )
+}
 pub async fn builder_icons(
     State(db): State<SqlitePool>,
     themes_root: Option<Extension<crate::routes::themes::ThemeStoreRoot>>,
@@ -43,12 +49,14 @@ pub async fn builder_icons(
     };
     let mut icons: Vec<serde_json::Value> = core_icons
         .iter()
+        .filter(|name| !theme_icons.iter().any(|icon| icon.name == **name))
         .filter_map(|name| {
             opendash_core::icons::render_core_icon_svg(name, Some("h-4 w-4")).map(|svg| {
                 serde_json::json!({
                     "name": name,
                     "svg": svg,
                     "source": "core",
+                    "metadata":opendash_core::icons::metadata::bundled().get(*name),
                 })
             })
         })
@@ -56,10 +64,9 @@ pub async fn builder_icons(
     for icon in &theme_icons {
         icons.push(serde_json::json!({
             "name": icon.name,
-            "svg": format!(
-                "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"{}\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\" class=\"h-4 w-4\">{}</svg>",
-                icon.view_box, icon.inner_svg
-            ),
+            "svg": theme_svg(icon),
+            "metadata":icon.metadata,
+            "override":opendash_core::icons::lookup_core_icon_paths(&icon.name).is_some(),
             "source": "theme",
         }));
     }

@@ -47,6 +47,15 @@ pub(super) fn build_live_bundle_from_files(
         None,
     )
     .map_err(|e| LiveBundleBuildError::Validation(e.message))?;
+    // Old installations can have unrecognized metadata. Never discard the artwork.
+    if let Some(raw) = files.get("icons.json")
+        && let Err(message) = opendash_core::icons::metadata::parse(raw, |key| {
+            files.contains_key(&format!("icons/{key}.svg"))
+        })
+    {
+        eprintln!("{message}");
+        files.remove("icons.json");
+    }
     let pkg = crate::theme::validate_theme_files_detailed(files)
         .map_err(|e| LiveBundleBuildError::Validation(e.summary))?;
     if pkg.manifest.theme_id != expected_theme_id {
@@ -121,6 +130,10 @@ pub(super) fn assemble_live_bundle_from_pkg(
         {
             custom_icons.insert(sanitized.name.clone(), sanitized);
         }
+    }
+    if let Some(raw) = pkg.files.get("icons.json") {
+        opendash_core::icons::metadata::apply(&mut custom_icons, raw)
+            .map_err(|msg| LiveBundleBuildError::Validation(msg.into()))?;
     }
     let declarations = crate::theme::parse_theme_declarations(&pkg.manifest_json)
         .map_err(|msg| LiveBundleBuildError::Validation(msg.to_owned()))?;

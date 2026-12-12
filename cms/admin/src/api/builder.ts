@@ -31,6 +31,8 @@ export interface HomepagePreview {
 }
 
 export interface BuilderIconItem {
+  metadata?: { label?: Record<string,string>; category?: string | null; keywords?: string[] };
+  override?: boolean;
   name: string;
   svg: string;
   source: 'core' | 'theme';

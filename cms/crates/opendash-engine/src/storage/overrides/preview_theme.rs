@@ -203,6 +203,12 @@ pub(crate) fn build_active_theme_from_dir(
             custom_icons.insert(sanitized.name.clone(), sanitized);
         }
     }
+    if file_digests.contains_key("icons.json")
+        && let Ok(raw) = std::fs::read(rev_dir.join("icons.json"))
+        && let Err(msg) = opendash_core::icons::metadata::apply(&mut custom_icons, &raw)
+    {
+        eprintln!("{msg}");
+    }
     let preview_blocks = match load_preview_blocks_from_dir(
         rev_dir,
         file_digests,
