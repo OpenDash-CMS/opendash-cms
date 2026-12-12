@@ -1,4 +1,5 @@
 mod agent_ops;
+pub mod commerce_layout;
 mod document;
 mod template_edit_policy;
 pub use template_edit_policy::*;
