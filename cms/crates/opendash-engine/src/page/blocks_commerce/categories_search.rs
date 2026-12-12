@@ -100,9 +100,7 @@ pub(super) fn render_product_categories_node(
             ));
         }
         let cols_cls = grid_cols_classes(&props, 3, 6);
-        let style_vars = format!(
-            "--od-cols-d:{cols_d};--od-cols-t:{cols_t};--od-cols-m:{cols_m};--od-grid-gap:{gap_px}px;"
-        );
+        let style_vars = super::grid_style(cols_d, cols_t, cols_m, gap_px);
         format!(
             "<div class=\"od-cols-grid {}\" style=\"{style_vars}\">{cards}</div>",
             cols_cls.join(" "),

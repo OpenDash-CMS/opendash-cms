@@ -94,7 +94,7 @@ pub(super) fn resolve_grid_vars(
     props: &BTreeMap<String, Value>,
     default_cols: i64,
     default_gap: i64,
-) -> (i64, i64, i64, i64) {
+) -> (i64, i64, i64, [i64; 3]) {
     let (is_resp, d_r, t_r, m_r, has_t, has_m) =
         responsive_i64_cascade_flags(props, "columns", default_cols);
     let d = d_r.clamp(1, 6);
@@ -105,8 +105,8 @@ pub(super) fn resolve_grid_vars(
         let t_eff = if has_t { t_r.clamp(1, 6) } else { d };
         (t_eff, m_eff)
     };
-    let (_, gap_d, _, _, _, _) = responsive_i64_cascade_flags(props, "gap", default_gap);
-    (d, t, m, gap_d.clamp(0, 64))
+    let (_, gap_d, gap_t, gap_m, _, _) = responsive_i64_cascade_flags(props, "gap", default_gap);
+    (d, t, m, [gap_d, gap_t, gap_m].map(|gap| gap.clamp(0, 64)))
 }
 
 pub(super) fn prefix_url(state: &BuilderRenderContext, path: &str) -> String {
@@ -259,7 +259,7 @@ pub fn render_default_single_product_section(
                 cols_d: 4,
                 cols_t: 2,
                 cols_m: 1,
-                gap_px: 24,
+                gap_px: [24; 3],
                 ..Default::default()
             },
             product_card::ProductCardOptions {
@@ -283,6 +283,7 @@ pub(super) fn render_commerce_block(
     context: Option<&BuilderTemplateContext<'_>>,
     is_preview: bool,
     budget: &mut RenderBudget,
+    scope: &str,
 ) -> Option<String> {
     let vi = opendash_core::commerce::is_vi_locale(&state.locale);
     match canonical_legacy_block_id(&node.block_id) {
@@ -292,7 +293,7 @@ pub(super) fn render_commerce_block(
         "core/product-card" => Some(
             resolve_target_product(state, node, context)
                 .filter(|p| p.locale == state.locale)
-                .map(|p| product_context::render(node, &p, vi, is_preview))
+                .map(|p| product_context::render(state, scope, node, &p, vi, is_preview))
                 .unwrap_or_else(|| {
                     if is_preview {
                         "Product context required".into()
@@ -302,10 +303,10 @@ pub(super) fn render_commerce_block(
                 }),
         ),
         "core/product-list" => Some(product_list::render_product_list_node(
-            state, node, context, is_preview, budget, vi,
+            scope, state, node, context, is_preview, budget, vi,
         )),
         "core/related-products" => Some(product_list::render_related_products_node(
-            state, node, is_preview, vi,
+            scope, state, node, is_preview, vi,
         )),
         "core/product-gallery" => Some(gallery::render_product_gallery_node(
             state, node, context, is_preview, vi,
@@ -386,5 +387,37 @@ mod tests {
             vi_opts,
         );
         assert!(vi_empty.contains("Chưa có sản phẩm nào."));
+    }
+}
+
+fn grid_style(d: i64, t: i64, m: i64, [gd, gt, gm]: [i64; 3]) -> String {
+    format!(
+        "--od-cols-d:{d};--od-cols-t:{t};--od-cols-m:{m};--od-grid-gap:{gd}px;--od-grid-gap-d:{gd}px;--od-grid-gap-t:{gt}px;--od-grid-gap-m:{gm}px;"
+    )
+}
+
+#[test]
+fn responsive_track_inheritance() {
+    use serde_json::json;
+    for (columns, gap, expected) in [
+        (json!(5), json!(17), (5, 2, 1, [17; 3])),
+        (
+            json!({"desktop":5,"tablet":3,"mobile":2}),
+            json!({"desktop":24,"tablet":16,"mobile":12}),
+            (5, 3, 2, [24, 16, 12]),
+        ),
+        (
+            json!({"desktop":8}),
+            json!({"desktop":90,"tablet":0}),
+            (6, 6, 1, [64, 0, 0]),
+        ),
+        (
+            json!({"desktop":4,"mobile":0}),
+            json!({"mobile":-4}),
+            (4, 4, 1, [24, 24, 0]),
+        ),
+    ] {
+        let props = BTreeMap::from([("columns".into(), columns), ("gap".into(), gap)]);
+        assert_eq!(resolve_grid_vars(&props, 3, 24), expected);
     }
 }

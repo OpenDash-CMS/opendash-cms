@@ -41118,3 +41118,6 @@ msgstr ""
 
 msgid "Payments"
 msgstr ""
+
+msgid "spacing.card-gap requires a non-negative CSS length or zero"
+msgstr ""
