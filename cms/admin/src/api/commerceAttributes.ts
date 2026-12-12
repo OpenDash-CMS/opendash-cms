@@ -10,6 +10,8 @@ export interface CommerceAttribute {
   code:string;
   labels:Record<string,string>;
   version:number;
+  position?:number;
+  unit?:string|null;
   kind:'product'|'variant';
   filterable:boolean;
   values:{code:string;labels:Record<string,string>;color?:string|null;image_id?:string|null}[];
