@@ -31387,6 +31387,9 @@ msgstr ""
 msgid "od_icon() name must be a string literal."
 msgstr ""
 
+msgid "od_icon() only accepts name and an optional class."
+msgstr ""
+
 msgid "od_icon() only accepts name and an optional string literal class."
 msgstr ""
 

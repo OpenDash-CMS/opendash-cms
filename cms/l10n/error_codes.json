@@ -18536,6 +18536,11 @@
       "od_icon exceeds 64 icon types/request"
     ],
     [
+      "cms.message.969669b7008d17d3",
+      "od_icon() chỉ nhận tên và một tham số class tùy chọn.",
+      "od_icon() only accepts name and an optional class."
+    ],
+    [
       "cms.message.138ca181eaa2a36e",
       "od_icon() chỉ nhận name và class string literal tùy chọn.",
       "od_icon() only accepts name and an optional string literal class."
