@@ -1,3 +1,5 @@
+mod commerce;
+
 use std::collections::BTreeMap;
 
 use serde::{Deserialize, Serialize};
@@ -168,6 +170,9 @@ impl ThemeDesignTokens {
             out.radii.insert(k.clone(), v.clone());
         }
         for (k, v) in &override_tokens.spacing {
+            if k == "card-gap" && !commerce::valid_card_gap(v) {
+                continue;
+            }
             let norm = normalize_spacing_alias(k);
             if is_container_spacing_key(&norm) {
                 out.spacing.retain(|old_k, _| {
@@ -206,6 +211,9 @@ impl ThemeDesignTokens {
         ];
         for (prefix, map) in groups {
             for (k, v) in map {
+                if prefix == "spacing" && k == "card-gap" && !commerce::valid_card_gap(v) {
+                    continue;
+                }
                 let normalized = if prefix == "spacing" {
                     normalize_container_css_value(k, v)
                 } else {
@@ -226,7 +234,10 @@ impl ThemeDesignTokens {
         if css.is_empty() {
             None
         } else {
-            Some(format!("<style id=\"od-theme-tokens\">{css}</style>"))
+            Some(format!(
+                "<style id=\"od-theme-tokens\">{css}{}</style>",
+                self.commerce_css()
+            ))
         }
     }
 }

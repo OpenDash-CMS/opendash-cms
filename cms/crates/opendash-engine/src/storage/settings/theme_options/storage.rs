@@ -464,6 +464,22 @@ pub async fn put_design_tokens_override(
         }
     };
 
+    // Validate only changes to the new typed key. Older sites can keep
+    // unrelated overrides and remove or repair this key independently.
+    if let Some(value) = parsed.invalid_card_gap() {
+        let previous: Option<String> = sqlx::query_scalar(
+            "SELECT value_json FROM site_global_option_values WHERE option_key = '_design_tokens_override'",
+        ).fetch_optional(&mut *tx).await?;
+        let old = previous.and_then(|raw| {
+            serde_json::from_str::<opendash_core::theme::ThemeDesignTokens>(&raw).ok()
+        });
+        if old.as_ref().and_then(|tokens| tokens.invalid_card_gap()) != Some(value) {
+            return Err(ApiError::bad_request(
+                "spacing.card-gap requires a non-negative CSS length or zero",
+            ));
+        }
+    }
+
     if parsed.is_empty() {
         sqlx::query(
             "DELETE FROM site_global_option_values WHERE option_key = '_design_tokens_override'",

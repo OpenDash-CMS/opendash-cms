@@ -18,3 +18,18 @@ Resolve the active site catalog with MCP `list_blocks` and `get_block_schema` be
 Use theme typography and hover rules where no local field exists. Do not send custom style properties. For a vertical card put image, title, price and button inside a stack with direction column. For a horizontal card use a grid_12 row with two columns of span 5 and 7, image on the left and the same inner stack on the right. Keep the picker and quantity in that stack for variable products.
 
 Old rows with no layout retain two columns from md. Old stacks and columns retain their vertical gap. Label alone preserves this behavior. Explicit spacing including zero activates native layout, as does a child span on a row.
+
+## Site design and local fields
+
+Use GET /api/v1/design-tokens with site:read. Preserve the returned tokens object, edit only the target key and PUT the complete {"tokens": …} object with design:write and If-Match set to the quoted version such as "v3". On conflict reload and reconcile. HTTP MCP update_design_tokens accepts version and tokens, send both. Do not assume support in stdio. Remove only the desired keys to reset. Sending an empty object for tokens clears the whole override. These values follow the site across theme changes. Locale-specific theme options are separate.
+
+| Keys | CSS variables | Effect |
+|---|---|---|
+| colors.primary, primary-text | --od-color-primary, --od-color-primary-text | CTA background, focus ring and CTA text through --od-token-color-* aliases |
+| colors.surface, text | --od-color-surface, --od-color-text | Card background and text |
+| fonts.body, heading | --od-font-body, --od-font-heading | Card, controls and headings |
+| radii.card, button, input | --od-radius-card, --od-radius-button, --od-radius-input | Card, CTA, select and quantity |
+| shadows.card | --od-shadow-card | Card shadow unless overridden by a surface class |
+| spacing.card-gap | --od-spacing-card-gap | Vertical spacing between direct form children. Use 0 or a non-negative length such as 12px or 0.75rem. |
+
+Keep explicit local fields, including zero or values equal to defaults. For example a nested stack gap stays independent of the outer form gap. Site keys take precedence over theme keys, then existing component defaults. A theme switch does not reset site keys. Never copy resolved defaults back into a sparse document.
