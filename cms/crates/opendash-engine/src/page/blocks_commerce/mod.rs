@@ -39,6 +39,7 @@ pub fn is_commerce_block_id(block_id: &str) -> bool {
             | "core/product-active-filters"
             | "core/product-card"
             | "core/product-price"
+            | "core/product-field"
             | "core/product-rating"
             | "core/product-stock"
             | "core/product-variants"

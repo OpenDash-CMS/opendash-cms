@@ -1663,6 +1663,9 @@
         var disabled = preview || pending || (selector && (!option || option.disabled));
         buttons.forEach(function (b) { b.disabled = Boolean(disabled); });
         if (!option) return;
+        root.querySelectorAll("[data-od-field-values]").forEach(function (el) {
+          el.textContent = JSON.parse(el.dataset.odFieldValues)[option.value] || "";
+        });
         ["price", "compare", "sku"].forEach(function (key) {
           root.querySelectorAll("[data-od-card-" + key + "]").forEach(function (el) {
             el.textContent = option.dataset[key] || "";

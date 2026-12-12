@@ -177,6 +177,29 @@ pub(super) fn render(
         &mut |n, html| {
             let text = |key: &str| esc(n.props.get(key).and_then(|x| x.as_str()).unwrap_or(""));
             match n.block_id.as_str() {
+                "core/product-field" => {
+                    let fallback = text("fallback");
+                    let safe = |s: &&str| {
+                        crate::template_sec::validate_safe_url(s).is_ok() && !s.is_empty()
+                    };
+                    match n.props.get("source").and_then(|v|v.as_str()).unwrap_or("title") {
+                        "title"=>html.push_str(&esc(&p.title)),
+                        "price"=>html.push_str(&format!("<span data-od-card-price>{}</span>",esc(&variant.price_formatted))),
+                        "stock"=>html.push_str(&format!(r#"<span aria-live="polite" data-od-card-stock data-off="{}" data-on="{}">{}</span>"#,stock[0],stock[1],stock[variant.in_stock as usize])),
+                        "url"=>if let Some(url)=p.url.as_deref().filter(safe){html.push_str(&format!(r#"<a href="{}">{}</a>"#,esc(url),esc(&p.title)))}else{html.push_str(&fallback)},
+                        "image"=>if let Some(url)=variant.image_url.as_deref().or(p.thumbnail_url.as_deref()).filter(safe){html.push_str(&format!(r#"<img data-od-card-image src="{}" alt="{}">"#,esc(url),esc(&p.title)))}else{html.push_str(&fallback)},
+                        "attribute"=>{
+                            let key=text("attribute");
+                            let values=p.variants.iter().map(|v|{
+                                let attrs=&state.commerce.public_attributes;
+                                let value=attrs.get(&(p.entry_id,v.id,key.clone())).or_else(||attrs.get(&(p.entry_id,0,key.clone()))).map(|l|l.join(", ")).unwrap_or_else(||n.props.get("fallback").and_then(|x|x.as_str()).unwrap_or("").to_owned());
+                                (v.id.to_string(),value)
+                            }).collect::<std::collections::BTreeMap<_,_>>();
+                            html.push_str(&format!(r#"<span data-od-field-values="{}">{}</span>"#,esc(&serde_json::to_string(&values).unwrap_or_default()),esc(&values[&variant.id.to_string()])));
+                        },
+                        _=>{}
+                    }
+                }
                 "core/entry-title" => html.push_str(&format!(
                     "<h3><a href=\"{}\">{}</a></h3>",
                     esc(p.url.as_deref().unwrap_or("#")),
