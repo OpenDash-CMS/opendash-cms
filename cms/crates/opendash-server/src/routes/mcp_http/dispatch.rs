@@ -53,7 +53,7 @@ pub fn list_http_resources_json() -> Value {
             { "uri": "opendash://content-types", "name": "Content Types", "mimeType": "application/json" },
             { "uri": "opendash://menus", "name": "Site Menus", "mimeType": "application/json" },
             { "uri": "opendash://docs/ai", "name": "OpenDash AI Reference", "mimeType": "text/markdown" },
-            { "uri": "opendash://schemas/theme", "name": "Theme Manifest Schema (theme.json)", "mimeType": "application/json" },
+            { "uri":"opendash://schemas/field","name":"FieldSpec","mimeType":"application/json" }, { "uri":"opendash://schemas/field-set","name":"Field Set","mimeType":"application/json" }, { "uri": "opendash://schemas/theme", "name": "Theme Manifest Schema (theme.json)", "mimeType": "application/json" },
             { "uri": "opendash://schemas/block", "name": "Block Schema (block.json)", "mimeType": "application/json" },
             { "uri": "opendash://schemas/builder", "name": "Builder Document Schema (BuilderDocument V1)", "mimeType": "application/json" },
             { "uri": "opendash://schemas/plugin", "name": "Plugin Manifest Schema (manifest.json)", "mimeType": "application/json" },

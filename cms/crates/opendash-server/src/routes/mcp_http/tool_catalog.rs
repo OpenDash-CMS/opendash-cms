@@ -347,7 +347,7 @@ pub fn list_http_tools_json(hub_mode: bool) -> Value {
         ),
         tool(
             "schema_get",
-            "Return JSON Schema for theme, block, builder, plugin, or blueprint.",
+            "Return JSON Schema for theme, block, field, field-set, builder, plugin, or blueprint.",
             json!({ "kind": { "type": "string" } }),
             vec!["kind"],
         ),

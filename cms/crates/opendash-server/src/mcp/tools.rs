@@ -93,11 +93,11 @@ pub fn list_tools_json() -> Value {
             },
             {
                 "name": "schema_get",
-                "description": "Return JSON Schema for theme, block, builder, plugin, or blueprint.",
+                "description": "Return JSON Schema for theme, block, field, field-set, builder, plugin, or blueprint.",
                 "inputSchema": {
                     "type": "object",
                     "required": ["kind"],
-                    "properties": { "kind": { "type": "string", "enum": ["theme", "block", "builder", "plugin", "blueprint"] } }
+                    "properties": { "kind": { "type": "string", "enum": ["theme", "block", "field", "field-set", "builder", "plugin", "blueprint"] } }
                 }
             },
             {
