@@ -248,6 +248,14 @@ pub(crate) fn validate_put_candidate_with_extra_loader(
         crate::theme::validate_binary_asset_bytes(rel_path, bytes)
             .map_err(|msg| diag_err(rel_path, "unsafe_binary_asset", msg))?;
     }
+    if let Some(key) = rel_path
+        .strip_prefix("templates/commerce/")
+        .and_then(|v| v.strip_suffix(".json"))
+    {
+        let route = key.rsplit('/').next().unwrap_or_default();
+        opendash_core::builder::commerce_layout::parse(route, bytes)
+            .map_err(|msg| diag_err(rel_path, "commerce_layout", msg))?;
+    }
     sim_files.insert(rel_path.to_owned(), bytes.to_vec());
     if sim_files.len() > V2_MAX_THEME_FILES {
         return Err(diag_err(

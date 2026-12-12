@@ -1,3 +1,4 @@
+import { commerceDocument } from './commerceLayouts.ts';
 import type { NewFilePreset } from './ThemeFileTree.tsx';
 
 export interface PresetFileEntry {
@@ -11,6 +12,7 @@ export function buildPresetFiles(
   slug: string,
   themeId: string,
 ): PresetFileEntry[] {
+  if (preset === 'commerce') return [{ path: `templates/commerce/${slug}.json`, content: commerceDocument(slug) }];
   const layoutShell =
     `<!doctype html>\n<html>\n<head>\n  <meta charset="utf-8">\n  <meta name="viewport" content="width=device-width,initial-scale=1">\n  {{ od_head() }}\n</head>\n<body>\n  <main>\n<!-- od:layout {"key":"main"} -->\n<!-- od:core/section {"id":"section-layout-content","props":{"tag":"section","content_width":"full"},"meta":{"class_name":"od-route-section","name":"Layout Content"}} -->\n<!-- od:core/row {"id":"row-layout-content-row","props":{"columns":1,"gap":0},"meta":{"class_name":"od-template-row"}} -->\n<!-- od:core/column {"id":"column-layout-content-column","props":{"span":12}} -->\n<!-- od:core/entry-content {"id":"element-entry-content","props":{"prose_style":"none"},"meta":{"class_name":"od-route-content"}} /-->\n<!-- /od:core/column -->\n<!-- /od:core/row -->\n<!-- /od:core/section -->\n<!-- /od:layout -->\n  </main>\n  {{ od_footer() }}\n</body>\n</html>\n`;
   switch (preset) {

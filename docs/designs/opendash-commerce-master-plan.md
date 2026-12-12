@@ -89,8 +89,8 @@ Các slice dưới đây là mốc lập kế hoạch. Mỗi tính năng có đ�
 | S01 | P0 | v0.4.0 | Kiểm kê tự động, dữ liệu thử, mẫu tham chiếu và báo cáo khả năng site |
 | S02 | P0 | S01 | Product Context, thẻ và chi tiết sản phẩm có thể lắp ghép |
 | S03 | P0 | S01 | Thuộc tính, thương hiệu, bộ sưu tập, truy vấn và lọc nhiều điều kiện |
-| S04 | P0 | S02 | Giỏ, checkout, xác nhận và tra đơn bằng block chuẩn |
-| S05 | P0 | S04 | Tài khoản, địa chỉ, tải hàng số và kiểm chứng toàn bộ P0 từ xa |
+| [S04](commerce-context.md) | P0 | S02 | Giỏ, checkout, xác nhận và tra đơn bằng block chuẩn |
+| [S05](commerce-context.md) | P0 | S04 | Tài khoản, địa chỉ, tải hàng số và kiểm chứng toàn bộ P0 từ xa |
 | S06 | P1 | S03, S04 | Vận hành shop Việt Nam, giao hàng, thanh toán, đổi trả |
 | S07 | P1 | S03, S04 | Quy tắc ưu đãi, combo và block khuyến mãi |
 | S08 | P1 | S05, S07 | Khám phá sản phẩm, giữ chân khách, SEO và đo lường |

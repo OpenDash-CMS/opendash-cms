@@ -21,7 +21,7 @@ fn inspect(
     for (node, _) in active_child_nodes(nodes, &state.declared_blocks) {
         match node.block_id.as_str() {
             "core/product-variants" => picker = true,
-            "core/row" | "core/column" | "core/stack" => {
+            "core/row" | "core/column" | "core/stack" | "core/commerce-condition" => {
                 picker |= inspect(&node.children, state, depth + 1, remaining)?
             }
             _ => {}
@@ -81,12 +81,37 @@ fn render_children(
     scope: &str,
     parent: NativeParentInfo,
     html: &mut String,
+    flags: (bool, bool),
     leaf: &mut impl FnMut(&BlockNode, &mut String),
 ) {
     for (index, (n, def)) in active_child_nodes(nodes, &state.declared_blocks)
         .into_iter()
         .enumerate()
     {
+        if n.block_id == "core/commerce-condition" {
+            let pred = n
+                .props
+                .get("predicate")
+                .and_then(|v| v.as_str())
+                .unwrap_or("in_stock");
+            let active = match pred {
+                "in_stock" => flags.0,
+                "on_sale" => flags.1,
+                _ => continue,
+            };
+            let negate = n
+                .props
+                .get("negate")
+                .and_then(|v| v.as_bool())
+                .unwrap_or(false);
+            html.push_str(&format!(
+                r#"<div data-od-condition="{pred}" data-negate="{negate}" {}>"#,
+                if active == negate { "hidden" } else { "" }
+            ));
+            render_children(&n.children, state, scope, parent, html, flags, leaf);
+            html.push_str("</div>");
+            continue;
+        }
         if let Some(label) = n
             .props
             .get("label")
@@ -110,7 +135,15 @@ fn render_children(
             NativeParentInfo::default()
         };
         let mut inner = String::new();
-        render_children(&n.children, state, scope, child_parent, &mut inner, leaf);
+        render_children(
+            &n.children,
+            state,
+            scope,
+            child_parent,
+            &mut inner,
+            flags,
+            leaf,
+        );
         let fields = &def.schema.schema.fields;
         let shell = match n.block_id.as_str() {
             "core/row" if !native => {
@@ -174,9 +207,38 @@ pub(super) fn render(
         scope,
         NativeParentInfo::default(),
         &mut html,
+        (
+            variant.in_stock,
+            variant
+                .compare_at_minor
+                .is_some_and(|p| p > variant.price_minor),
+        ),
         &mut |n, html| {
             let text = |key: &str| esc(n.props.get(key).and_then(|x| x.as_str()).unwrap_or(""));
             match n.block_id.as_str() {
+                "core/product-field" => {
+                    let fallback = text("fallback");
+                    let safe = |s: &&str| {
+                        crate::template_sec::validate_safe_url(s).is_ok() && !s.is_empty()
+                    };
+                    match n.props.get("source").and_then(|v|v.as_str()).unwrap_or("title") {
+                        "title"=>html.push_str(&esc(&p.title)),
+                        "price"=>html.push_str(&format!("<span data-od-card-price>{}</span>",esc(&variant.price_formatted))),
+                        "stock"=>html.push_str(&format!(r#"<span aria-live="polite" data-od-card-stock data-off="{}" data-on="{}">{}</span>"#,stock[0],stock[1],stock[variant.in_stock as usize])),
+                        "url"=>if let Some(url)=p.url.as_deref().filter(safe){html.push_str(&format!(r#"<a href="{}">{}</a>"#,esc(url),esc(&p.title)))}else{html.push_str(&fallback)},
+                        "image"=>if let Some(url)=variant.image_url.as_deref().or(p.thumbnail_url.as_deref()).filter(safe){html.push_str(&format!(r#"<img data-od-card-image src="{}" alt="{}">"#,esc(url),esc(&p.title)))}else{html.push_str(&fallback)},
+                        "attribute"=>{
+                            let key=text("attribute");
+                            let values=p.variants.iter().map(|v|{
+                                let attrs=&state.commerce.public_attributes;
+                                let value=attrs.get(&(p.entry_id,v.id,key.clone())).or_else(||attrs.get(&(p.entry_id,0,key.clone()))).map(|l|l.join(", ")).unwrap_or_else(||n.props.get("fallback").and_then(|x|x.as_str()).unwrap_or("").to_owned());
+                                (v.id.to_string(),value)
+                            }).collect::<std::collections::BTreeMap<_,_>>();
+                            html.push_str(&format!(r#"<span data-od-field-values="{}">{}</span>"#,esc(&serde_json::to_string(&values).unwrap_or_default()),esc(&values[&variant.id.to_string()])));
+                        },
+                        _=>{}
+                    }
+                }
                 "core/entry-title" => html.push_str(&format!(
                     "<h3><a href=\"{}\">{}</a></h3>",
                     esc(p.url.as_deref().unwrap_or("#")),
@@ -239,7 +301,7 @@ pub(super) fn render(
                             .cloned()
                             .collect::<Vec<_>>()
                             .join(" / ");
-                        html.push_str(&format!("<option value=\"{}\" data-price=\"{}\" data-compare=\"{}\" data-sku=\"{}\" data-image=\"{}\" {} {}>{} — {} {}</option>",v.id,esc(&v.price_formatted),esc(v.compare_at_formatted.as_deref().unwrap_or("")),esc(v.sku.as_deref().unwrap_or("")),esc(v.image_url.as_deref().unwrap_or("")),if v.id==variant.id{"selected"}else{""},if v.in_stock{""}else{"disabled"},esc(if name.is_empty(){&v.title}else{&name}),esc(&v.price_formatted),if v.in_stock{""}else{stock[0]}));
+                        html.push_str(&format!("<option value=\"{}\" data-sale=\"{}\" data-price=\"{}\" data-compare=\"{}\" data-sku=\"{}\" data-image=\"{}\" {} {}>{} — {} {}</option>",v.id,v.compare_at_minor.is_some_and(|price|price>v.price_minor),esc(&v.price_formatted),esc(v.compare_at_formatted.as_deref().unwrap_or("")),esc(v.sku.as_deref().unwrap_or("")),esc(v.image_url.as_deref().unwrap_or("")),if v.id==variant.id{"selected"}else{""},if v.in_stock{""}else{"disabled"},esc(if name.is_empty(){&v.title}else{&name}),esc(&v.price_formatted),if v.in_stock{""}else{stock[0]}));
                     }
                     html.push_str("</select></label>");
                 }

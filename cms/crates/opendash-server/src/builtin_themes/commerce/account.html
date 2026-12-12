@@ -14,7 +14,7 @@
 
   {% if commerce.customer %}
   <div class="grid grid-cols-1 gap-6 lg:grid-cols-12">
-    <div class="space-y-4 rounded-lg border border-od-border bg-od-surface p-5 lg:col-span-5 min-w-0">
+{# od:customer-account #}    <div class="space-y-4 rounded-lg border border-od-border bg-od-surface p-5 lg:col-span-5 min-w-0">
       <div class="flex flex-wrap items-center justify-between gap-3">
         <div class="min-w-0">
           <p class="text-xs text-od-muted">{{ commerce.labels.email }}</p>
@@ -32,7 +32,7 @@
       </form>
     </div>
 
-    <div class="space-y-4 rounded-lg border border-od-border bg-od-surface p-5 lg:col-span-7 min-w-0">
+{# od:customer-addresses #}    <div class="space-y-4 rounded-lg border border-od-border bg-od-surface p-5 lg:col-span-7 min-w-0">
       <h2 class="text-lg font-semibold">{{ commerce.labels.saved_addresses }}</h2>
       <ul class="space-y-2 text-sm" data-testid="saved-addresses-list">
         {% for item in commerce.saved_addresses %}
@@ -74,7 +74,7 @@
         <button type="submit" data-testid="save-address-btn" class="rounded bg-od-primary px-4 py-2 text-sm font-medium text-od-primary-text hover:opacity-90">{{ commerce.labels.save_address }}</button>
       </form>
     </div>
-  </div>
+{# od:end #}  </div>
   {% else %}
   <div class="grid grid-cols-1 gap-6 md:grid-cols-2">
     <form data-od-customer-login class="space-y-3 rounded-lg border border-od-border bg-od-surface p-5">

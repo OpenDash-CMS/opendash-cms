@@ -10,7 +10,7 @@ macro_rules! declarative_tpl {
 
 macro_rules! define_core_blocks {
     ($( $id:literal => $tpl:expr ),* $(,)?) => {
-        /// 80 Core Blocks: 69 `NativeRust` (`None` template) + 11 `CompiledTemplate` (`Some(render.html)`).
+        /// 98 Core Blocks: 87 `NativeRust` (`None` template) + 11 `CompiledTemplate` (`Some(render.html)`).
         pub const EMBEDDED_CORE_BLOCK_SOURCES: &[(&str, Option<&str>)] = &[
             $(
                 (
@@ -113,6 +113,24 @@ define_core_blocks! {
     // Commerce (9 NativeRust)
     "product-card" => None,
     "product-price" => None,
+            "customer-downloads" => None,
+            "customer-addresses" => None,
+            "customer-orders" => None,
+            "customer-account" => None,
+            "checkout-form" => None,
+            "order-tracking" => None,
+            "order-confirmation" => None,
+            "cart-summary" => None,
+            "cart-coupon" => None,
+            "cart-items" => None,
+            "checkout-submit" => None,
+            "checkout-summary" => None,
+            "payment-methods" => None,
+            "shipping-methods" => None,
+            "checkout-address" => None,
+            "checkout-contact" => None,
+            "commerce-condition" => None,
+            "product-field" => None,
     "product-rating" => None,
     "product-stock" => None,
     "product-variants" => None,

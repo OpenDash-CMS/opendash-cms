@@ -41162,3 +41162,84 @@ msgstr "Thanh toán"
 
 msgid "spacing.card-gap requires a non-negative CSS length or zero"
 msgstr "spacing.card-gap phải là độ dài CSS không âm hoặc bằng 0."
+
+msgid "Cart Coupon"
+msgstr "Mã giảm giá trong giỏ"
+
+msgid "Cart Items"
+msgstr "Sản phẩm trong giỏ"
+
+msgid "Cart Summary"
+msgstr "Tóm tắt giỏ hàng"
+
+msgid "Checkout Address"
+msgstr "Địa chỉ thanh toán"
+
+msgid "Checkout Contact"
+msgstr "Thông tin liên hệ"
+
+msgid "Checkout Form"
+msgstr "Biểu mẫu thanh toán"
+
+msgid "Checkout Submit"
+msgstr "Nút đặt hàng"
+
+msgid "Checkout Summary"
+msgstr "Tóm tắt đơn hàng"
+
+msgid "Commerce Condition"
+msgstr "Điều kiện bán hàng"
+
+msgid "Predicate"
+msgstr "Điều kiện"
+
+msgid "In Stock"
+msgstr "Còn hàng"
+
+msgid "On Sale"
+msgstr "Đang giảm giá"
+
+msgid "Logged In"
+msgstr "Đã đăng nhập"
+
+msgid "Invert"
+msgstr "Đảo điều kiện"
+
+msgid "Customer Account"
+msgstr "Tài khoản khách hàng"
+
+msgid "Customer Addresses"
+msgstr "Địa chỉ khách hàng"
+
+msgid "Customer Downloads"
+msgstr "Tệp tải xuống của khách hàng"
+
+msgid "Customer Orders"
+msgstr "Đơn hàng của khách hàng"
+
+msgid "Order Confirmation"
+msgstr "Xác nhận đơn hàng"
+
+msgid "Order Tracking"
+msgstr "Tra cứu đơn hàng"
+
+msgid "Payment Methods"
+msgstr "Phương thức thanh toán"
+
+msgid "Product Field"
+msgstr "Trường sản phẩm"
+
+msgid "Attribute"
+msgstr "Thuộc tính"
+
+msgid "Attribute code"
+msgstr "Mã thuộc tính"
+
+msgid "Shipping Methods"
+msgstr "Phương thức giao hàng"
+
+msgid "blocks: checkout requires a single checkout-form root"
+msgstr "blocks: cần một checkout-form duy nhất ở cấp gốc"
+
+msgid "blocks: missing {0}"
+msgstr "blocks: thiếu {0}"

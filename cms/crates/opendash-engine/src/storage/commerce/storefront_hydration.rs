@@ -327,6 +327,7 @@ pub async fn query_public_product_categories_in_conn(
 
 #[derive(Debug, Clone, Default)]
 pub struct BuilderCommerceHydration {
+    pub public_attributes: BTreeMap<(i64, i64, String), Vec<String>>,
     pub facets: Vec<Value>,
     pub grids: BTreeMap<String, Vec<ProductSummaryView>>,
     pub filter_bars: BTreeMap<String, crate::content_render::ArchiveTaxonomyFilterBar>,
@@ -463,6 +464,32 @@ pub async fn hydrate_commerce_blocks_in_conn(
         }
     }
     super::storefront::load_card_products(conn, &summaries, &mut out.products_by_id).await?;
+    fn needs_fields(nodes: &[opendash_core::builder::BlockNode]) -> bool {
+        nodes.iter().any(|n| {
+            (n.block_id == "core/product-field"
+                && n.props.get("source").and_then(Value::as_str) == Some("attribute"))
+                || needs_fields(&n.children)
+        })
+    }
+    if !out.products_by_id.is_empty() && docs.iter().any(|d| needs_fields(&d.blocks)) {
+        let ids = serde_json::to_string(&out.products_by_id.keys().collect::<Vec<_>>())
+            .unwrap_or_default();
+        let rows=sqlx::query("WITH links(pid,vid,val) AS (
+        SELECT entry_id,0,value_id FROM commerce_product_attributes WHERE entry_id IN (SELECT value FROM json_each(?1))
+        UNION ALL SELECT v.entry_id,v.id,l.value_id FROM commerce_variant_attributes l JOIN commerce_variants v ON v.id=l.variant_id WHERE v.entry_id IN (SELECT value FROM json_each(?1)))
+        SELECT pid,vid,a.code,v.labels,v.code FROM links JOIN commerce_attribute_values v ON v.id=val JOIN commerce_attributes a ON a.id=v.attr_id WHERE a.filterable=1 ORDER BY v.position,v.id").bind(ids).fetch_all(&mut *conn).await?;
+        for row in rows {
+            let labels: Value = serde_json::from_str(row.get::<&str, _>(3)).unwrap_or_default();
+            let label = labels
+                .get(locale)
+                .and_then(Value::as_str)
+                .unwrap_or_else(|| row.get(4));
+            out.public_attributes
+                .entry((row.get(0), row.get(1), row.get(2)))
+                .or_default()
+                .push(label.to_owned());
+        }
+    }
     let mut max_limits: BTreeMap<i64, i64> = BTreeMap::new();
     for (explicit_pid, limit) in targets.review_nodes {
         let Some(target_pid) = explicit_pid.or(current_entry_id) else {

@@ -23,8 +23,8 @@ Một tác giả có thể dùng Builder hoặc REST/MCP để tạo, xem thử,
 | [T02](theme-layout-foundation.md) | P0 | Đối chiếu token và theme options với giá trị render. Thử palette, font, spacing, radius, button, form và card. Đổi màu toàn site, giữ override cục bộ, reset và chuyển theme không mất cấu hình. |
 | [T03](theme-layout-foundation.md) | P0 | Thống nhất breakpoint và giá trị kế thừa với các field đang có. Đọc lại layout cũ, kiểm chứng grid 5/3/2 cột và sidebar trên desktop/tablet/mobile, không sinh tràn ngang. |
 | [T13](icon-library.md) | P0 | Mở rộng icon ngay đợt đầu. Một danh mục, tìm kiếm hai ngôn ngữ, icon theme, preview và khám phá từ xa. Có thể làm độc lập T01–T03. |
-| T04 | P0 | Binding có kiểu theo context cho text, ảnh, URL, giá, tồn và thuộc tính. Kiểm tra context và fallback khi thiếu dữ liệu. Không cho chạy biểu thức tùy ý hoặc đọc trường riêng tư. |
-| T09 | P1 | Dùng binding T04 cho trạng thái giảm giá, có hàng, đăng nhập. Kiểm tra phân quyền ở server và cách ly cache. |
+| [T04](commerce-context.md) | P0 | Binding có kiểu theo context cho text, ảnh, URL, giá, tồn và thuộc tính. Kiểm tra context và fallback khi thiếu dữ liệu. Không cho chạy biểu thức tùy ý hoặc đọc trường riêng tư. |
+| [T09](commerce-context.md) | P1 | Dùng binding T04 cho trạng thái giảm giá, có hàng, đăng nhập. Kiểm tra phân quyền ở server và cách ly cache. |
 | T05 | P0 | Bắt đầu với 2 card, 1 gallery, 1 bộ lọc và 1 trang chi tiết. Tái dùng pattern hiện có, mở rộng dần tới 53 mẫu trung lập theo nhu cầu đã gặp. |
 | [T06](theme-studio-commerce.md) | P0 | Studio gọi Blueprint/API tạo dữ liệu giả lập có thể lặp lại cho thời trang, điện máy và nội thất. Bao gồm tên dài, ảnh thiếu, hết hàng, nhiều SKU, danh mục rỗng. |
 | [T07](theme-studio-commerce.md) | P0 | Kiểm kê tool REST/MCP cho schema, icon, pattern, binding, validate, preview, export. Bổ sung ví dụ, lỗi có đường dẫn node và chỉ thêm tool khi thao tác hiện tại không đủ. |

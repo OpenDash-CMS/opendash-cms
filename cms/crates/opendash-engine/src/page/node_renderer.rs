@@ -184,7 +184,23 @@ fn render_node(
         };
         let child_nonce =
             crate::template_sec::generate_children_nonce().map_err(ApiError::bad_request)?;
-        let raw_shell = if is_native {
+        let raw_shell = if canonical_id == "core/commerce-condition" {
+            let logged = env
+                .context
+                .and_then(|ctx| ctx.query_bridge.as_ref())
+                .and_then(|q| q.commerce_session());
+            let negate = node
+                .props
+                .get("negate")
+                .and_then(|v| v.as_bool())
+                .unwrap_or(false);
+            if node.props.get("predicate").and_then(|v| v.as_str()) != Some("logged_in")
+                || (!env.is_preview && logged != Some(!negate))
+            {
+                return Ok(());
+            }
+            format!("<div>{child_nonce}</div>")
+        } else if is_native {
             match render_native_container(
                 node,
                 &def.schema.schema.fields,
