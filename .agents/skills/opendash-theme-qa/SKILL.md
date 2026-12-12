@@ -57,3 +57,7 @@ Read [visual-qa-checklist.md](./references/visual-qa-checklist.md) and complete:
 4. **OpenDash Studio Mode 1:** Open `#/studio`, verify `Header` / `Footer` parts and Theme `Options` preview cleanly without console/CORS errors, save an option tweak, and confirm public HTML updates.
 5. **OpenDash Studio Mode 2:** Open a seeded page or template in the visual builder, insert or edit a theme/core block, save, reload, and verify `0` markup loss.
 6. **Commerce Storefront Gate (when `commerce` enabled / `templates/commerce/` overridden):** Verify `/shop`, `/products/<slug>`, `/cart`, `/checkout`, `/orders/lookup`, and `/account` maintain `0px` horizontal overflow (`390×844` and `320×568`), preserve `data-od-*` hooks and `AggregateRating` JSON-LD, and show approved product reviews without leaking `author_email` or `customer_id`.
+
+### Remote discovery acceptance
+
+Check the installed service and shop recipes on fresh sites via REST and MCP separately. Record the active selection before and after preview. Compare both the heading and repeater caption. With an isolated admin harness, save a changed heading in the index template, reopen it and compare the canonical AST, node order, caption and public output. Browser preview via REST is independent of the MCP authoring pass. Never log credentials or attach private seed data.

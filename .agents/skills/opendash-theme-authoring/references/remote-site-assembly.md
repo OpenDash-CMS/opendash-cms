@@ -23,7 +23,7 @@ This playbook guides remote AI agents assembling, styling, extending, QA-testing
 
 Always inspect live host contracts before writing templates, blocks, or blueprints:
 1. Call MCP `docs_get` (or read `opendash://docs/ai`) and `site_overview`.
-2. Call `list_blocks` (compact digest by default) and `get_block_schema` (`block_ids`, up to 20 per call) for exact prop names/enums across the `54` built-in `core/*` blocks.
+2. Call `list_blocks` (compact digest by default) and `get_block_schema` (`block_ids`, up to 20 per call) for exact prop names/enums across the host’s active blocks.
 3. Read `opendash://schemas/theme`, `opendash://schemas/plugin`, `opendash://schemas/builder`, and `opendash://schemas/blueprint`.
 
 ---
@@ -102,7 +102,32 @@ OPENDASH_TOKEN="$OPENDASH_TOKEN" python3 .agents/skills/opendash-theme-qa/script
 ## Cross-References
 
 - Theme manifest, limits & tokens: [theme-contract.md](./theme-contract.md) & [assets-js-and-functions.md](./assets-js-and-functions.md)
-- All **69** core blocks & props: [studio-blocks-catalog.md](./studio-blocks-catalog.md)
+- All core blocks & props: [studio-blocks-catalog.md](./studio-blocks-catalog.md)
 - Blueprint payload & rules: [blueprint-and-seed.md](./blueprint-and-seed.md)
 - Plugin manifest & remote binary limits: [../../opendash-plugin-authoring/references/plugin-manifest-and-packaging.md](../../opendash-plugin-authoring/references/plugin-manifest-and-packaging.md)
 - Automated multi-viewport preview QA: [../../opendash-theme-qa/SKILL.md](../../opendash-theme-qa/SKILL.md)
+
+## Executable remote recipes
+
+Run [the standalone client](../examples/remote_theme_client.py) from the installed authoring skill with either [service](../examples/service/recipe.json) or [shop](../examples/shop/recipe.json). Each run writes published sample content, media, a form and a menu. Use a fresh disposable site for each command. Set OPENDASH_TOKEN privately to the Admin full_stack_developer PAT. The administrator must enable Commerce for shop via Admin first. Leave it off for service. Replace PORT with that site's loopback port.
+
+```sh
+python3 examples/remote_theme_client.py http://127.0.0.1:PORT rest service
+python3 examples/remote_theme_client.py http://127.0.0.1:PORT mcp service
+python3 examples/remote_theme_client.py http://127.0.0.1:PORT rest shop
+python3 examples/remote_theme_client.py http://127.0.0.1:PORT mcp shop
+```
+
+REST GET uses /api/v1 with site:read. For MCP use tools/call with mcp:access and site:read. Parse result.content[0].text as JSON only after checking isError.
+
+| REST path | MCP name and arguments | Expected |
+|---|---|---|
+| /field-types | list_field_types {} | items with contexts |
+| /field-types/select | get_field_type_schema {"type":"select"} | variants with when, input_schema and value_schema for stored values |
+| /field-sets | list_field_sets {} | ordered field_keys |
+| /field-sets/core/section_header | get_field_set_schema {"id":"core/section_header"} | fields including heading |
+| /schemas/field-set | schema_get {"kind":"field-set"} | local definitions for declaration and directive |
+
+For simple static select pass one option value. For multiple use an array. For responsive choose the Studio top-level static single variant and supply desktop/tablet/mobile values. Never request a stored secret. On an older host without discovery, use list_blocks and get_block_schema or GET /blocks, read the manifest, flag unknown group details and validate before preview.
+
+The recipes fork Starter or Storefront with their header and footer parts. Read the manifest parts map before editing a shared part. Preserve the layout comments. The service recipe creates a project CPT. The shop recipe adds a simple product. Both add a theme option, a local binary, a pattern and a Highlights block. Batch writes require theme_code:write. Expect a rejected unknown group, then use the returned group id in the corrected batch. On other validation failures inspect diagnostics and fix the indicated file before retrying. Blueprint uses design:write plus the scopes for each resource. Run dry_run before applying. Check that the new heading, caption and contact form render, that the active selection is unchanged, then stop. Any real activation needs owner approval.

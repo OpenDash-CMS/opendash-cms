@@ -1,8 +1,8 @@
-# OpenDash Studio Core Blocks Catalog (69 Built-in Blocks) & Custom `BlockSchema`
+# OpenDash Studio Core Blocks Catalog (Built-in Blocks) & Custom `BlockSchema`
 
-## 1. All 69 Built-in `core/*` Blocks (Reuse First!)
+## 1. All Built-in `core/*` Blocks (Reuse First!)
 
-Always compose layouts and dynamic CMS surfaces from these **69 native core blocks** before inventing custom `blocks/<slug>/` components. Discover them in MCP via `list_blocks` (returns cached Compact Digest by default; call `get_block_schema` for full `BlockSchema` V1 details of selected IDs).
+Always compose layouts and dynamic CMS surfaces from these **native core blocks** before inventing custom `blocks/<slug>/` components. Discover them in MCP via `list_blocks` (returns cached Compact Digest by default; call `get_block_schema` for full `BlockSchema` V1 details of selected IDs).
 
 <!-- contract:core-blocks:start -->
 | Group | Block IDs | Notes & Context Rules |
@@ -77,7 +77,7 @@ Custom theme blocks live at `blocks/<kebab-slug>/block.json` + `blocks/<kebab-sl
 
 ---
 
-## 3. Core Block Props Quick-Reference (`69` Built-in `core/*` Blocks)
+## 3. Core Block Props Quick-Reference (Built-in `core/*` Blocks)
 
 > **Public Route Note:** `/studio` is unlocked for public pages/entries (`RESERVED_SYSTEM_ROOTS` excludes `"studio"`, while `/admin/#/studio/...` handles Studio UI under `/admin` and language code `"studio"` + options page key `"studio"` remain reserved).
 
@@ -142,3 +142,7 @@ Use `get_block_schema` (up to `20` IDs/call) for full `FieldSpec` defaults and n
 - `core/mini-cart`: `heading`, `checkout_label`, `display_mode` (`dropdown|inline`), `core/box_surface` (`surface`, `bg_color`, `radius`), `core/box_spacing`
 - `core/related-products`: `core/product_target`, `limit` (`1..12`), `core/grid_layout`, `core/product_card_display` (sans `show_category`), `core/box_spacing`
 - `core/product-reviews`: `core/product_target`, `heading`, `limit` (`1..20`), `show_form`, `core/box_spacing`
+
+### Resolving a field set on the host
+
+Call get_field_set_schema with {"id":"core/section_header"} and verify heading is present in fields before picking it. Use {"use_field_set":"core/section_header","flatten":true,"pick":["heading"]} for a direct heading value. A scoped group with key header uses header.heading instead. Read the [remote recipes](./remote-site-assembly.md) for a repeater in the same block. Active block discovery does not include a new inactive fork. Validate that fork with validate_theme.

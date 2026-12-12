@@ -61,6 +61,11 @@ def verify_exported_plugin_dir(plugin_dir: Path) -> list[str]:
     if not (plugin_dir / "rules" / "AGENTS.md").is_file():
         errors.append("Missing rules/AGENTS.md")
 
+    for case in ("service", "shop"):
+        recipe = plugin_dir / "skills/opendash-theme-authoring/examples" / case / "recipe.json"
+        if not recipe.is_file():
+            errors.append(f"Missing {case} recipe")
+
     for sname in SKILL_NAMES:
         skill_md = plugin_dir / "skills" / sname / "SKILL.md"
         if not skill_md.is_file():
