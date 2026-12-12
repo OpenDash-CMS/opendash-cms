@@ -416,6 +416,7 @@ impl BuilderDocument {
             pattern_refs: 0,
         };
         walk.visit_nodes(&self.blocks, 1, None, None, None, None, false)?;
+        super::product_context::check(&self.blocks, false, &mut [0; 2])?;
         self.to_json()?;
         Ok(())
     }

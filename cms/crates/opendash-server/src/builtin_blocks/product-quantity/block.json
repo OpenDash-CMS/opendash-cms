@@ -1,0 +1,19 @@
+{
+  "schema_version": 1,
+  "id": "core/product-quantity",
+  "title": "Product Quantity",
+  "category": "interactive",
+  "icon": "plus",
+  "render": "native",
+  "fields": [
+    {
+      "type": "text",
+      "key": "label",
+      "label": "Label",
+      "max_chars": 64
+    }
+  ],
+  "requires_context": [
+    "product"
+  ]
+}

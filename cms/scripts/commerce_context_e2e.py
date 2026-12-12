@@ -1,0 +1,68 @@
+"""S02 assertions, run through the S01 disposable shop."""
+
+from playwright.sync_api import expect
+
+
+def component_tree(pid):
+    def node(key, suffix, **props):
+        return {
+            "block_id": "core/" + key,
+            "id": "ctx-" + suffix + "-" + key,
+            "props": props,
+        }
+
+    def card(suffix):
+        return dict(
+            node("product-card", suffix, source_mode="specific", product_id=pid),
+            children=[
+                node("product-" + kind, suffix)
+                for kind in (
+                    "gallery",
+                    "price",
+                    "rating",
+                    "attributes",
+                    "stock",
+                    "quantity",
+                    "variants",
+                    "add-to-cart",
+                )
+            ],
+        )
+
+    return [
+        card("a"),
+        card("b"),
+        dict(node("product-list", "list", limit=4), children=[card("c")]),
+    ]
+
+
+def verify_context(browser, base):
+    for js in (True, False):
+        session = browser.new_context(java_script_enabled=js)
+        page = session.new_page()
+        page.set_default_timeout(7000)
+        resp = page.goto(base + "/block-probe")
+        assert "no-store" in resp.headers.get("cache-control", ""), resp.headers.get(
+            "cache-control"
+        )
+        cards = page.locator("[data-od-product-context]")
+        expect(cards).to_have_count(6)
+        for width in (1440, 768, 390, 320):
+            page.set_viewport_size({"width": width, "height": 844})
+            assert cards.first.bounding_box()["width"] <= width
+        first = cards.first
+        first.locator("select").select_option(index=1)
+        if js:
+            expect(first.locator("[data-od-card-sku]")).to_have_text("S01-B")
+            expect(cards.nth(1).locator("[data-od-card-sku]")).to_have_text("S01-0")
+        with page.expect_response(
+            lambda r: r.url.endswith("/cart/items") and r.request.method == "POST"
+        ) as res:
+            first.locator("button[type=submit]").click()
+        assert res.value.status == (200 if js else 303), res.value.status
+        if not js:
+            page.wait_for_url(base + "/cart")
+        cart = session.request.get(base + "/api/public/commerce/cart").json()
+        assert len(cart["items"]) == 1 and cart["items"][0]["qty"] == 1
+        session.close()
+    print("PASS separate cards, list, responsive width, JS and native cart submission")

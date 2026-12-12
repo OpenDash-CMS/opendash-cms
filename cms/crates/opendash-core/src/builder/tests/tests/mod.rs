@@ -170,6 +170,8 @@ fn minimal_schema(id: &str, supports_children: bool) -> BlockSchema {
         render: "render.html".into(),
         supports_children,
         allowed_parents: None,
+        provides_context: vec![],
+        requires_context: vec![],
         allowed_children: None,
         allowed_contexts: None,
         default_children: Vec::new(),

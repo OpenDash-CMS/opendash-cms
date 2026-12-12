@@ -1,6 +1,11 @@
 {
   "exact": [
     [
+      "commerce.invalid_product_context",
+      "Khai báo ngữ cảnh sản phẩm không hợp lệ.",
+      "Invalid product context declaration"
+    ],
+    [
       "entry.trashed",
       "entry_trashed: Nội dung đang ở trong Thùng rác và không thể chỉnh sửa cho đến khi khôi phục.",
       "entry_trashed: Entry is in Trash and cannot be edited until restored."

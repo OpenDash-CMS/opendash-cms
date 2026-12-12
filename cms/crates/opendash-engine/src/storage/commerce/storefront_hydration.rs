@@ -448,6 +448,15 @@ pub async fn hydrate_commerce_blocks_in_conn(
             query_related_products_in_conn(conn, target_pid, locale, limit, is_preview).await?;
         out.related_products.insert(node_id.to_owned(), items);
     }
+    let mut summaries = BTreeMap::new();
+    for id in targets.card_lists {
+        if let Some(items) = out.grids.get(id).or_else(|| out.related_products.get(id)) {
+            for item in items.iter().filter(|item| item.locale == locale) {
+                summaries.insert(item.entry_id, item);
+            }
+        }
+    }
+    super::storefront::load_card_products(conn, &summaries, &mut out.products_by_id).await?;
     let mut max_limits: BTreeMap<i64, i64> = BTreeMap::new();
     for (explicit_pid, limit) in targets.review_nodes {
         let Some(target_pid) = explicit_pid.or(current_entry_id) else {

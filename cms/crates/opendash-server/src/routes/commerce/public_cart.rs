@@ -81,6 +81,30 @@ pub async fn get_cart_handler(
 }
 
 #[allow(clippy::too_many_arguments)]
+pub struct CartSubmission(AddCartItemInput, bool);
+impl<S: Send + Sync> axum::extract::FromRequest<S> for CartSubmission {
+    type Rejection = Response;
+    async fn from_request(
+        request: axum::extract::Request,
+        state: &S,
+    ) -> Result<Self, Self::Rejection> {
+        if request
+            .headers()
+            .get(header::CONTENT_TYPE)
+            .and_then(|h| h.to_str().ok())
+            .is_some_and(|ct| ct.split(';').next() == Some("application/x-www-form-urlencoded"))
+        {
+            let axum::Form(data) = axum::Form::<AddCartItemInput>::from_request(request, state)
+                .await
+                .map_err(IntoResponse::into_response)?;
+            Ok(Self(data, true))
+        } else {
+            let HostJson(data) = HostJson::<AddCartItemInput>::from_request(request, state).await?;
+            Ok(Self(data, false))
+        }
+    }
+}
+
 pub async fn add_cart_item_handler(
     State(state): State<AppState>,
     Extension(rate_limiter): Extension<CommerceRateLimiter>,
@@ -88,7 +112,7 @@ pub async fn add_cart_item_handler(
     runtime_cfg: Option<Extension<crate::config::RuntimeConfigV1>>,
     connect_info: Option<Extension<ConnectInfo<SocketAddr>>>,
     headers: HeaderMap,
-    HostJson(input): HostJson<AddCartItemInput>,
+    CartSubmission(input, native_form): CartSubmission,
 ) -> ApiResult<Response> {
     let _lease = admit_public_commerce_mutation(
         &state,
@@ -123,6 +147,9 @@ pub async fn add_cart_item_handler(
             HeaderValue::from_str(&cart_cookie_header(&tok, is_https(runtime_cfg.as_ref())))
     {
         resp_headers.append(header::SET_COOKIE, val);
+    }
+    if native_form {
+        return Ok((resp_headers, axum::response::Redirect::to("/cart")).into_response());
     }
     Ok((StatusCode::OK, resp_headers, Json(view)).into_response())
 }

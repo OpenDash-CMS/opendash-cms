@@ -424,6 +424,8 @@ pub(crate) fn validate_put_candidate_with_extra_loader(
                         render: "template".to_owned(),
                         supports_children: true,
                         allowed_parents: None,
+                        provides_context: vec![],
+                        requires_context: vec![],
                         allowed_children: None,
                         allowed_contexts: None,
                         default_children: vec![],

@@ -11,6 +11,8 @@ Bảng mục lục này theo dõi toàn bộ các đặc tả thiết kế kỹ 
 
 | Design Document | Date | Author | Status | Components | Description |
 | --- | --- | --- | --- | --- | --- |
+| [Commerce Theme Foundation](commerce-theme-foundation.md) | 2026-12-12 | Codex | Approved | Commerce, Builder, API | S01–S03, kiểm kê, thẻ sản phẩm và bộ lọc. |
+| [OpenDash Commerce Master Plan](opendash-commerce-master-plan.md) | 2026-12-12 | Codex / Elephant | Draft | Commerce, Builder, REST, MCP | Lộ trình block Core cho cửa hàng vừa và nhỏ, từ catalog đến sau mua, đo bằng hai bố cục và đơn thử. |
 | [OpenDash Theme Development Master Plan](theme-development-master-plan.md) | 2026-12-12 | Codex | Draft | Core, Builder, Studio | T01–T13, responsive, design tokens, icon, REST/MCP và kiểm chứng theme. |
 | [Icon library and theme registration](icon-library.md) | 2026-12-12 | Codex | Implemented | Core, Builder, Themes | Searchable icon catalog and theme contributions. |
 | [AI Theme Authoring & Remote Discovery](ai-theme-remote-discovery.md) | 2026-12-12 | Codex / Elephant | **Verified** | Core, REST, MCP, Skills | Tra cứu kiểu trường và nhóm trường, schema và nghiệm thu dựng theme từ xa ([PR #754](https://github.com/OpenDash-CMS/opendash-cms/pull/754); [Biên bản kiểm chứng Tầng 2 v0.4.0](../verification/2026-12-12-v0-4-0-release-verified.md)). |

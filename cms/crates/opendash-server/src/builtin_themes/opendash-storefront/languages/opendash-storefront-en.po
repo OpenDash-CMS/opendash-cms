@@ -51,3 +51,6 @@ msgstr "The requested page or product could not be found."
 
 msgid "Back to Shop"
 msgstr "Back to Shop"
+
+msgid "Product cards"
+msgstr "Product cards"

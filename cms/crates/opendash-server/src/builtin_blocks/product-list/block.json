@@ -5,6 +5,8 @@
   "category": "marketing",
   "icon": "list",
   "render": "native",
+  "supports_children": true,
+  "allowed_children": ["core/product-card"],
   "fields": [
     {
       "type": "tab",

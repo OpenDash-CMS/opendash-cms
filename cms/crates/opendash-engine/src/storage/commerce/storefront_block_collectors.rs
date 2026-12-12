@@ -31,6 +31,7 @@ pub(super) struct FilterBarTarget<'a> {
 
 #[derive(Default)]
 pub(super) struct CollectedCommerceTargets<'a> {
+    pub card_lists: BTreeSet<&'a str>,
     pub grid_nodes: Vec<(&'a str, ProductCatalogQuery)>,
     pub filter_bar_nodes: Vec<FilterBarTarget<'a>>,
     pub product_ids: BTreeSet<i64>,
@@ -82,6 +83,14 @@ fn collect_recursive<'a>(blocks: &'a [BlockNode], out: &mut CollectedCommerceTar
         let mut props = node.props.clone();
         normalize_legacy_block_props(canonical, &mut props);
 
+        if matches!(canonical, "core/product-list" | "core/related-products")
+            && node
+                .children
+                .first()
+                .is_some_and(|c| c.block_id == "core/product-card")
+        {
+            out.card_lists.insert(&node.id);
+        }
         match canonical {
             "core/product-list" => {
                 let query_mode = opt_trim_str(&props, "query_mode");
@@ -172,7 +181,7 @@ fn collect_recursive<'a>(blocks: &'a [BlockNode], out: &mut CollectedCommerceTar
                     });
                 }
             }
-            "core/product-gallery" | "core/product-buy-box" => {
+            "core/product-card" | "core/product-gallery" | "core/product-buy-box" => {
                 let source_mode = opt_trim_str(&props, "source_mode");
                 if source_mode.as_deref().is_none_or(|m| m == "specific")
                     && let Some(pid) = props.get("product_id").and_then(parse_pos_i64)
