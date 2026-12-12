@@ -147,6 +147,7 @@ pub(in crate::storage) fn has_nested_pattern_or_list_with_schemas(
 fn strip_node_defaults(
     node: &mut opendash_core::builder::BlockNode,
     schemas: &RegistryCatalog<RegisteredBlockSchema>,
+    in_product_card: bool,
 ) {
     let canonical = opendash_core::builder::canonical_legacy_block_id(&node.block_id);
     if let Some(entry) = schemas.get(canonical)
@@ -158,12 +159,37 @@ fn strip_node_defaults(
             &entry.descriptor.schema,
             &mut node.props,
         );
-        entry.descriptor.schema.strip_default_props(&mut node.props);
+        // Presence selects native layout inside a product card. Removing even a
+        // default-valued field can turn a configured wrapper into a legacy one.
+        let wrapper =
+            in_product_card && matches!(canonical, "core/row" | "core/column" | "core/stack");
+        if !wrapper {
+            // A list may have a different fallback from the shared grid schema
+            // (related products use four columns, categories use a 16px gap).
+            let grid = matches!(
+                canonical,
+                "core/product-list" | "core/related-products" | "core/product-categories"
+            );
+            let explicit = if grid {
+                [
+                    node.props.remove_entry("columns"),
+                    node.props.remove_entry("gap"),
+                ]
+            } else {
+                [None, None]
+            };
+            entry.descriptor.schema.strip_default_props(&mut node.props);
+            node.props.extend(explicit.into_iter().flatten());
+        }
     } else if canonical.starts_with("core/") {
         opendash_core::block_schema::normalize_legacy_block_props(canonical, &mut node.props);
     }
     for child in &mut node.children {
-        strip_node_defaults(child, schemas);
+        strip_node_defaults(
+            child,
+            schemas,
+            in_product_card || canonical == "core/product-card",
+        );
     }
 }
 
@@ -175,7 +201,7 @@ pub(in crate::storage) fn strip_document_default_props(
 ) -> BuilderDocument {
     let mut normalized = document.clone();
     for node in &mut normalized.blocks {
-        strip_node_defaults(node, schemas);
+        strip_node_defaults(node, schemas, false);
     }
     normalized
 }

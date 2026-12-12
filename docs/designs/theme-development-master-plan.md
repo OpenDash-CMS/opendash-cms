@@ -19,9 +19,9 @@ Một tác giả có thể dùng Builder hoặc REST/MCP để tạo, xem thử,
 
 | Mã | Ưu tiên | Phạm vi và đầu ra kiểm chứng được |
 | --- | --- | --- |
-| T01 | P0 | Lập ma trận block × field × context. Dùng field set chung cho grid/flex, kích thước, khoảng cách, typography, bề mặt, vị trí, hover và tỷ lệ ảnh. Row và stack trong product-card dùng cùng quy tắc với ngoài thẻ. Kiểm tra hai layout không cần CSS riêng. |
-| T02 | P0 | Đối chiếu token và theme options với giá trị render. Thử palette, font, spacing, radius, button, form và card. Đổi màu toàn site, giữ override cục bộ, reset và chuyển theme không mất cấu hình. |
-| T03 | P0 | Thống nhất breakpoint và giá trị kế thừa với các field đang có. Đọc lại layout cũ, kiểm chứng grid 5/3/2 cột và sidebar trên desktop/tablet/mobile, không sinh tràn ngang. |
+| [T01](theme-layout-foundation.md) | P0 | Lập ma trận block × field × context. Dùng field set chung cho grid/flex, kích thước, khoảng cách, typography, bề mặt, vị trí, hover và tỷ lệ ảnh. Row và stack trong product-card dùng cùng quy tắc với ngoài thẻ. Kiểm tra hai layout không cần CSS riêng. |
+| [T02](theme-layout-foundation.md) | P0 | Đối chiếu token và theme options với giá trị render. Thử palette, font, spacing, radius, button, form và card. Đổi màu toàn site, giữ override cục bộ, reset và chuyển theme không mất cấu hình. |
+| [T03](theme-layout-foundation.md) | P0 | Thống nhất breakpoint và giá trị kế thừa với các field đang có. Đọc lại layout cũ, kiểm chứng grid 5/3/2 cột và sidebar trên desktop/tablet/mobile, không sinh tràn ngang. |
 | [T13](icon-library.md) | P0 | Mở rộng icon ngay đợt đầu. Một danh mục, tìm kiếm hai ngôn ngữ, icon theme, preview và khám phá từ xa. Có thể làm độc lập T01–T03. |
 | T04 | P0 | Binding có kiểu theo context cho text, ảnh, URL, giá, tồn và thuộc tính. Kiểm tra context và fallback khi thiếu dữ liệu. Không cho chạy biểu thức tùy ý hoặc đọc trường riêng tư. |
 | T09 | P1 | Dùng binding T04 cho trạng thái giảm giá, có hàng, đăng nhập. Kiểm tra phân quyền ở server và cách ly cache. |

@@ -22,6 +22,9 @@ def add_layout_cases(blocks):
 
     blocks[0]["children"] = [sidebar("card", blocks[0]["children"])]
     blocks[1]["children"] = [node("stack", "legacy", blocks[1]["children"])]
+    blocks[2]["children"][0]["children"] = [
+        node("stack", "default", blocks[2]["children"][0]["children"], gap=16)
+    ]
     blocks.append(sidebar("sidebar", [node("badge", "one", text="A"),
                                       node("badge", "two", text="B")]))
     for d, t, m in [(5, 3, 2), (6, 2, 1)]:
@@ -29,6 +32,21 @@ def add_layout_cases(blocks):
             blocks.append(node("product-list", layout + str(d), layout=layout, limit=7,
                                columns=dict(desktop=d, tablet=t, mobile=m),
                                gap=dict(desktop=24, tablet=16, mobile=12)))
+
+
+def verify_saved_fields(document):
+    def walk(nodes):
+        for node in nodes:
+            yield node
+            yield from walk(node.get("children", []))
+
+    props = {node["id"]: node.get("props", {}) for node in walk(document["blocks"])}
+    assert "gap" not in props["layout-legacy"]
+    assert props["layout-card-stack"]["gap"] == 0
+    assert props["layout-default"]["gap"] == 16
+    assert props["layout-grid5"]["columns"] == dict(desktop=5, tablet=3, mobile=2)
+    assert props["layout-slider6"]["gap"] == dict(desktop=24, tablet=16, mobile=12)
+    print("PASS sparse, zero, explicit default and responsive fields after save")
 
 
 def verify_layout(ctx, base, binary, site, readonly, preview, public, admin, csrf):

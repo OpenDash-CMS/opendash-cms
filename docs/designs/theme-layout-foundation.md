@@ -23,7 +23,7 @@ Tác giả dựng thẻ dọc cho thời trang, thẻ ngang cho điện máy và
 ### Slice S01 — T01, bố cục và field dùng chung
 
 - **Dependencies:** #756, catalog đã resolve field set, product context và validation hiện có.
-- **File Ownership:** cms/crates/opendash-engine/src/page/{blocks_layout.rs,blocks_layout_grid.rs,blocks_commerce/product_context.rs,blocks_commerce/product_list.rs,blocks_commerce/mod.rs}, cms/crates/opendash-core/src/builder/validation/product_context.rs, cms/crates/opendash-server/src/builtin_blocks/{row,column,stack,product-card,product-list,related-products}/block.json (đối chiếu), .agents/skills/opendash-theme-authoring/references/theme-layout.md. Unit test cùng module product_context.rs.
+- **File Ownership:** cms/crates/opendash-engine/src/page/{blocks_layout.rs,blocks_layout_grid.rs,blocks_commerce/product_context.rs,blocks_commerce/product_list.rs,blocks_commerce/mod.rs}, cms/crates/opendash-engine/src/page/blocks_runtime.rs, cms/crates/opendash-engine/src/storage/builder/mutations_and_save.rs, cms/crates/opendash-core/src/builder/validation/product_context.rs (đối chiếu), cms/crates/opendash-server/src/builtin_blocks/{row,column,stack,product-card,product-list,related-products}/block.json (đối chiếu), .agents/skills/opendash-theme-authoring/references/theme-layout.md. Unit test cùng module product_context.rs.
 - **Acceptance Criteria:** Cùng props row, column, stack cho cùng bố cục trong và ngoài thẻ. Hai thẻ của cùng sản phẩm cập nhật SKU và số lượng độc lập, hoạt động khi tắt JS. Không phát sinh SQL theo node.
 - **Rollback:** Revert renderer và schema cùng nhau. Giữ nguyên document, dữ liệu Commerce, tên block và field.
 
@@ -31,7 +31,7 @@ Tác giả dựng thẻ dọc cho thời trang, thẻ ngang cho điện máy và
 2. Thay flatten bằng traversal có kiểm tra giới hạn AST hiện hành. Truyền product, parent, danh sách con hợp lệ và schema đã có trong render context. Dùng chung wrapper, truyền đúng span cha và thứ tự. Không dùng HTML do người dùng nhập làm marker. Không thay đổi whitelist, form ngoài, escaping, disabled preview, nonce, cache, validation và cơ chế chọn sản phẩm.
 3. Giữ fallback hai cột từ md và stack gap 3 cho wrapper product cũ không có props layout. Khi có cấu hình rõ ràng, dùng quy tắc native. Thẻ mặc định không có cây tùy chỉnh giữ output cũ. Kiểm thử độc lập, danh sách và related; kiểm tra tương thích với icon T13.
 
-4. Bật native khi có khóa layout đã lưu trong schema (kể cả 0), bỏ qua label và metadata. Row nhận columns, layout_mode, stack_below, gap, căn chỉnh, reverse_mobile, equal_rows hoặc span cột con. Column nhận span, row_span, order, căn chỉnh, gap, surface hoặc ở trong row native. Stack nhận direction, wrap, justify, align, gap, max_width, center_box và surface. Cả ba nhận padding, margin. Column cũ giữ flex dọc gap-3 min-w-0 như stack. Fixture gồm label, padding, zero và span lồng.
+4. Bật native khi có khóa layout đã lưu trong schema (kể cả 0), bỏ qua label và metadata. Row nhận columns, layout_mode, stack_below, gap, căn chỉnh, reverse_mobile, equal_rows hoặc span cột con. Column nhận span, row_span, order, căn chỉnh, surface hoặc ở trong row native. Dùng stack bên trong để đặt gap vì column không khai báo field gap. Stack nhận direction, wrap, justify, align, gap, max_width, center_box và surface. Cả ba nhận padding, margin. Column cũ giữ flex dọc gap-3 min-w-0 như stack. Fixture gồm label, padding, zero và span lồng.
 
 ### Slice S02 — T02, design tokens và theme settings
 
@@ -57,7 +57,7 @@ Tác giả dựng thẻ dọc cho thời trang, thẻ ngang cho điện máy và
 ### Slice S03 — T03, responsive
 
 - **Dependencies:** S01–S02, responsive_i64_cascade_flags và CSS hiện có.
-- **File Ownership:** cms/crates/opendash-engine/src/page/{blocks_layout_grid.rs,blocks_commerce/mod.rs,blocks_commerce/product_list.rs,blocks_commerce/categories_search.rs}, cms/crates/opendash-server/src/builtin_themes/opendash-commerce.css, cms/admin/src/builder/document/clipboard_and_insert.ts (chỉ kiểm tra, giữ mặc định khi tạo mới), test cùng mod.rs, cms/scripts/theme_layout_e2e.py.
+- **File Ownership:** cms/crates/opendash-engine/src/page/{blocks_layout_grid.rs,blocks_commerce/mod.rs,blocks_commerce/product_list.rs,blocks_commerce/categories_search.rs}, cms/crates/opendash-server/src/builtin_themes/opendash-commerce.css, cms/admin/src/builder/document/clipboard_and_insert.ts (chỉ kiểm tra, giữ mặc định khi tạo mới), test cùng mod.rs, cms/scripts/theme_layout_e2e.py và cms/scripts/commerce_theme_baseline.py.
 - **Acceptance Criteria:** Grid 5/3/2 cột với gap 24/16/12 px, sidebar xuống dòng đúng ngưỡng, không tràn ngang và không mất giá trị sau lưu. Hàng ngang và slider vẫn cuộn bên trong.
 - **Rollback:** Trở lại biến gap cũ. Không đổi dữ liệu đã lưu.
 

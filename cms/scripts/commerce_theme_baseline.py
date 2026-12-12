@@ -186,7 +186,7 @@ def run(pw, site, binary, base, context=False):
     if context:
         from commerce_context_e2e import component_tree
 
-        from theme_layout_e2e import add_layout_cases
+        from theme_layout_e2e import add_layout_cases, verify_saved_fields
         cases = component_tree(pid)
         add_layout_cases(cases)
         blocks.extend(cases)
@@ -194,6 +194,8 @@ def run(pw, site, binary, base, context=False):
     path = f"/api/admin/entries/page/{eid}/builder"
     html = api_json(a, "POST", base, path + "/preview", doc, csrf)["html"]
     api_json(a, "PUT", base, path, doc, csrf, {"If-Match": '"v1"'})
+    if context:
+        verify_saved_fields(api_json(a, "GET", base, path)["document"])
     api_json(
         a,
         "POST",
