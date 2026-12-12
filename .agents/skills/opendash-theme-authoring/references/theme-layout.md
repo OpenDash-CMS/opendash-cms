@@ -33,3 +33,13 @@ Use GET /api/v1/design-tokens with site:read. Preserve the returned tokens objec
 | spacing.card-gap | --od-spacing-card-gap | Vertical spacing between direct form children. Use 0 or a non-negative length such as 12px or 0.75rem. |
 
 Keep explicit local fields, including zero or values equal to defaults. For example a nested stack gap stays independent of the outer form gap. Site keys take precedence over theme keys, then existing component defaults. A theme switch does not reset site keys. Never copy resolved defaults back into a sparse document.
+
+## Responsive tracks
+
+For product-list, related-products and the category grid use this props fragment.
+
+```json
+{"columns":{"desktop":5,"tablet":3,"mobile":2},"gap":{"desktop":24,"tablet":16,"mobile":12}}
+```
+
+Desktop starts at 1024px and tablet at 768px. Slider now uses mobile settings at 480–767px too. Row scrolls on mobile and displays one row at larger sizes. Slider stays scrollable. Gaps cascade desktop → tablet → mobile, including zero. Scalar gap applies everywhere. A scalar column count d means d / min(d,2) / 1. An object missing tablet inherits desktop and missing mobile means one column. Preserve sparse values on reads and writes. Theme CSS can still use --od-grid-gap for the desktop value.

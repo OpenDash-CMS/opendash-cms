@@ -40,7 +40,7 @@ pub(super) struct CollectionRenderOpts<'a> {
     pub cols_d: i64,
     pub cols_t: i64,
     pub cols_m: i64,
-    pub gap_px: i64,
+    pub gap_px: [i64; 3],
     pub cols_grid_cls: Vec<String>,
     pub heading: &'a str,
     pub empty_message: &'a str,
@@ -63,7 +63,7 @@ impl<'a> Default for CollectionRenderOpts<'a> {
             cols_d: 3,
             cols_t: 2,
             cols_m: 1,
-            gap_px: 24,
+            gap_px: [24; 3],
             cols_grid_cls: vec![
                 "grid".to_owned(),
                 "grid-cols-1".to_owned(),
@@ -177,10 +177,7 @@ pub(super) fn render_product_collection(
         }
     }
 
-    let css_vars = format!(
-        "--od-cols-d:{};--od-cols-t:{};--od-cols-m:{};--od-grid-gap:{}px;",
-        opts.cols_d, opts.cols_t, opts.cols_m, opts.gap_px
-    );
+    let css_vars = super::grid_style(opts.cols_d, opts.cols_t, opts.cols_m, opts.gap_px);
     let track_html = match opts.layout {
         ListLayout::Slider => {
             let dots = if opts.show_dots && items.len() > 1 {
@@ -194,8 +191,8 @@ pub(super) fn render_product_collection(
             )
         }
         ListLayout::Row => format!(
-            "<div class=\"od-product-row\" data-cols=\"{}\" style=\"{css_vars}\">{cards}</div>",
-            opts.cols_d,
+            "<div class=\"od-product-row\" data-cols=\"{}\" data-cols-tablet=\"{}\" style=\"{css_vars}\">{cards}</div>",
+            opts.cols_d, opts.cols_t,
         ),
         ListLayout::Grid => format!(
             "<div class=\"od-cols-grid {}\" style=\"{css_vars}\">{cards}</div>",

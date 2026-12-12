@@ -186,7 +186,10 @@ def run(pw, site, binary, base, context=False):
     if context:
         from commerce_context_e2e import component_tree
 
-        blocks.extend(component_tree(pid))
+        from theme_layout_e2e import add_layout_cases
+        cases = component_tree(pid)
+        add_layout_cases(cases)
+        blocks.extend(cases)
     doc = dict(schema_version=1, blocks=blocks)
     path = f"/api/admin/entries/page/{eid}/builder"
     html = api_json(a, "POST", base, path + "/preview", doc, csrf)["html"]
@@ -249,7 +252,9 @@ def run(pw, site, binary, base, context=False):
     if context:
         from commerce_context_e2e import verify_context
 
+        from theme_layout_e2e import verify_layout
         verify_context(browser, base)
+        verify_layout(ctx, base, binary, site, token, html, res.text())
     browser.close()
 
 
