@@ -224,6 +224,31 @@ async fn mcp_post(
         Err(resp) => return resp,
     };
 
+    // Preserve existing scopes for old tools and resources.
+    let discovery = match method {
+        "tools/call" => match params["name"].as_str() {
+            Some(
+                "list_field_types"
+                | "list_field_sets"
+                | "get_field_type_schema"
+                | "get_field_set_schema",
+            ) => true,
+            Some("schema_get") => matches!(
+                params["arguments"]["kind"].as_str(),
+                Some("field" | "field-set")
+            ),
+            _ => false,
+        },
+        "resources/read" => matches!(
+            params["uri"].as_str(),
+            Some("opendash://schemas/field" | "opendash://schemas/field-set")
+        ),
+        _ => false,
+    };
+    if discovery && let Err(err) = require_api_scope(&headers, &state.db, ApiScope::SiteRead).await
+    {
+        return err.into_response();
+    }
     let resp_json = match method {
         "initialize" => {
             let new_sid = create_session(token_key);

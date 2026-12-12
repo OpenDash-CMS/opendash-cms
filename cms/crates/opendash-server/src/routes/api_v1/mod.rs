@@ -19,6 +19,7 @@ pub mod commerce_reviews;
 pub mod contact_forms;
 pub mod design;
 pub mod entries;
+mod field_discovery;
 pub mod media;
 pub mod openapi;
 pub mod overview;
@@ -241,6 +242,7 @@ pub fn router() -> Router<AppState> {
         .merge(blueprint::router())
         .merge(contact_forms::router())
         .merge(overview::router())
+        .merge(field_discovery::router())
         .merge(commerce::router())
         .merge(entries::router())
         .merge(builder::router())

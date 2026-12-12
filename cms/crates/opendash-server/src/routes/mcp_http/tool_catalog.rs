@@ -14,6 +14,30 @@ pub fn list_http_tools_json(hub_mode: bool) -> Value {
     };
     let mut tools = vec![
         tool(
+            "list_field_types",
+            "site:read. Returns items with type ids and supported contexts.",
+            json!({}),
+            vec![],
+        ),
+        tool(
+            "get_field_type_schema",
+            "site:read. Returns contexts, variants, input and storage shapes. Unknown type returns a tool error.",
+            json!({"type":{"type":"string"}}),
+            vec!["type"],
+        ),
+        tool(
+            "list_field_sets",
+            "site:read. Returns items with reusable core ids and ordered field_keys.",
+            json!({}),
+            vec![],
+        ),
+        tool(
+            "get_field_set_schema",
+            "site:read. Returns ordered FieldSpec fields and defaults. Unknown id returns a tool error.",
+            json!({"id":{"type":"string","pattern":"^core/[a-z0-9_]+$"}}),
+            vec!["id"],
+        ),
+        tool(
             "site_overview",
             "Get general settings, locales, reading settings, and content types.",
             json!({}),

@@ -42,6 +42,9 @@ fn mcp_stdio_initialize_resources_and_local_tools() {
         json!({ "jsonrpc": "2.0", "id": 6, "method": "tools/call", "params": { "name": "theme_scaffold", "arguments": { "slug": "mcp-demo", "name": "MCP Demo" } } }),
         json!({ "jsonrpc": "2.0", "id": 7, "method": "tools/call", "params": { "name": "theme_check", "arguments": { "path": site_root.join("themes/mcp-demo").to_string_lossy() } } }),
         json!({ "jsonrpc": "2.0", "id": 8, "method": "tools/call", "params": { "name": "site_info", "arguments": {} } }),
+        json!({"jsonrpc":"2.0","id":9,"method":"resources/read","params":{"uri":"opendash://schemas/field"}}),
+        json!({"jsonrpc":"2.0","id":10,"method":"resources/read","params":{"uri":"opendash://schemas/field-set"}}),
+        json!({"jsonrpc":"2.0","id":11,"method":"resources/read","params":{"uri":"opendash://schemas/plugin"}}),
     ];
 
     for req in &requests {
@@ -60,7 +63,16 @@ fn mcp_stdio_initialize_resources_and_local_tools() {
 
     let status = child.wait().unwrap();
     assert!(status.success());
-    assert_eq!(responses.len(), 8); // 8 requests with id (notification produces no line)
+    assert_eq!(responses.len(), 11);
+    for (response, kind) in responses[8..].iter().zip(["field", "field-set", "plugin"]) {
+        let doc: Value =
+            serde_json::from_str(response["result"]["contents"][0]["text"].as_str().unwrap())
+                .unwrap();
+        assert_eq!(
+            doc,
+            opendash_core::schemas::schema_json_for_kind(kind).unwrap()
+        );
+    }
 
     assert_eq!(responses[0]["result"]["protocolVersion"], "2024-11-05");
     let tools = responses[1]["result"]["tools"].as_array().unwrap();
@@ -84,7 +96,7 @@ fn mcp_stdio_initialize_resources_and_local_tools() {
             .as_array()
             .unwrap()
             .len(),
-        7
+        9
     );
     assert!(
         responses[3]["result"]["contents"][0]["text"]
