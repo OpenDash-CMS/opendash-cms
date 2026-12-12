@@ -1,5 +1,6 @@
 # Báo cáo kiểm chứng
 
+- [Commerce context and transaction layouts — T04, T09, S04–S05](2026-12-13-commerce-context.md)
 - [Commerce — đo số truy vấn URL sản phẩm](2026-12-13-commerce-product-urls.md)
 
 - [Đợt Kiểm chứng Tầng 2 (`--release`) chuẩn bị phát hành `v0.4.0` (2026-12-12)](2026-12-12-v0-4-0-release-verified.md) — đồng bộ `0.4.0` trên `7` crates + `Cargo.lock`, nghiệm thu các PR `#749`–`#754` bổ sung hậu `#750`, Admin build (`475` modules) + `21/21` file JS Admin & `test_starter_theme_browser.mjs` (`143` passes + `8/8` suites) + `check-theme-schemas.py` (`Draft 2020-12`) + `7/7` Chrome Playwright E2E + `check-tier1-fast.py` `14/14`, Rust `--release` `1,156 passed / 0 failed / 3 skipped`, `compiled_schema_budget` `468/1,024`, smoke binary `136M` (`opendash 0.4.0`, SHA-256 `5070deb54943...`) & bundle `48M` (`SHA-256 abf341bef5d9...`).
