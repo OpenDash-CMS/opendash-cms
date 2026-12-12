@@ -42,7 +42,7 @@ def upload_test_media(ctx, base: str, csrf: str, png_bytes: bytes) -> str:
     return resp.json()["id"]
 
 
-def run_suite(binary: pathlib.Path) -> dict:
+def run_suite(binary: pathlib.Path, transactions=False) -> dict:
     assert binary.exists(), f"Missing opendash binary at {binary}"
     tmpdir = pathlib.Path(tempfile.mkdtemp(prefix="od-commerce-e2e-")).resolve()
     proc = None
@@ -86,6 +86,13 @@ def run_suite(binary: pathlib.Path) -> dict:
                 page.get_by_test_id("commerce-settings-save").click()
             assert z_res.value.status == 200, z_res.value.text()
             checks["admin_enable_and_settings"] = "PASS"
+
+            if transactions:
+                from commerce_transactions_e2e import install
+                remote = browser.new_context()
+                install(remote, base, binary, site_root)
+                remote.close()
+                checks["remote_transaction_layouts"] = "PASS"
 
             # 2. Admin Discounts UI: create WELCOME10 (10%).
             page.goto(f"{base}/admin#/commerce/discounts", wait_until="domcontentloaded")
@@ -249,8 +256,9 @@ def run_suite(binary: pathlib.Path) -> dict:
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--binary", type=pathlib.Path, default=default_binary())
+    parser.add_argument("--transactions", action="store_true")
     args = parser.parse_args()
-    print(json.dumps(run_suite(args.binary), indent=2))
+    print(json.dumps(run_suite(args.binary, args.transactions), indent=2))
 
 
 if __name__ == "__main__":

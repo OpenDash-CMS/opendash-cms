@@ -145,6 +145,31 @@ def run_phase2_checks(
     guest.goto(f"{base}/account/orders?order={digi_order_num}", wait_until="domcontentloaded")
     expect(guest.get_by_test_id("account-order-detail")).to_contain_text(digi_order_num)
 
+    # A second authenticated customer must not inherit the first customer's grants.
+    other = guest.context.browser.new_context()
+    try:
+        second = other.new_page()
+        second.goto(base + "/account")
+        registration = second.locator("[data-od-customer-register]")
+        registration.locator('[name="display_name"]').fill("Other Buyer")
+        registration.locator('[name="email"]').fill("other.buyer@example.com")
+        registration.locator('[name="password"]').fill("Other-Buyer-2026!")
+        second.get_by_test_id("account-register-submit").click()
+        expect(second.get_by_test_id("account-email")).to_have_text("other.buyer@example.com")
+        expect(second.get_by_test_id("saved-addresses-list")).not_to_contain_text("100 Ham Nghi Saved")
+        second.goto(f"{base}/account/orders?order={digi_order_num}")
+        expect(second.locator("body")).not_to_contain_text(digi_order_num)
+        expect(second.locator("[data-od-download-grant]")).to_have_count(0)
+        me = other.request.get(base + "/api/customer/me").json()
+        denied = other.request.post(
+            f"{base}/api/public/commerce/downloads/{grant_id}",
+            headers={"x-customer-csrf": me["csrf_token"], "Origin": base}, data={},
+        )
+        assert denied.status in (403, 404), denied.status
+        checks["cross_customer_isolation"] = "PASS"
+    finally:
+        other.close()
+
     page.goto(f"{base}/admin#/commerce/customers", wait_until="domcontentloaded")
     expect(page.get_by_test_id("commerce-customers-page")).to_contain_text("buyer.e2e@example.com")
 
