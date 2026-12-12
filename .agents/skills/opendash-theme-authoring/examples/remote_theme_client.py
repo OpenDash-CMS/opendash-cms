@@ -115,4 +115,3 @@ if __name__ == "__main__":
     if not re.fullmatch(r"http://127\.0\.0\.1:[0-9]+", base) or case not in ("service", "shop") or transport not in ("rest", "mcp"):
         raise SystemExit("Use a disposable loopback site, rest|mcp and service|shop")
     run(json.loads((Path(__file__).parent / case / "recipe.json").read_text()))
-

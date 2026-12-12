@@ -99,7 +99,7 @@ def extract_core_schemas_rs_keys(schemas_rs: str, kind: str) -> set[str]:
         arm_end = _scan_balanced(schemas_rs, pos, "{", "}")
         arm_slice = schemas_rs[pos:arm_end]
     else:
-        end_paren = schemas_rs.find("),", pos)
+        end_paren = _scan_balanced(schemas_rs, schemas_rs.index("(", pos), "(", ")")
         arm_slice = schemas_rs[pos:] if end_paren < 0 else schemas_rs[pos : end_paren + 2]
 
     matches = list(re.finditer(r"Some\s*\(\s*json!\s*\(\s*\{", arm_slice))
@@ -171,7 +171,7 @@ def extract_core_schemas_rs_keys(schemas_rs: str, kind: str) -> set[str]:
 
 
 def stale_counts(text: str, expected: int) -> list[str]:
-    pattern = r"(\d+)[*` ]+(?:(?:built-in|native)\s+)?[`*]*core(?:/\*)?[`* ]+blocks?\b"
+    pattern = r"(\d+)[*` ]+(?:(?:built-in|native)\s+)?[`*]*core(?:/\*)?[`* ]+blocks?\b(?!\s+disallowed)"
     return [n for n in re.findall(pattern, text, re.I) if int(n) != expected]
 
 

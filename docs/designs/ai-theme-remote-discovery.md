@@ -27,14 +27,13 @@ Sinh DTO thuần Rust từ FieldType, quy tắc ngữ cảnh và [core_field_set
 | REST | MCP | Dữ liệu thành công |
 | --- | --- | --- |
 | /field-types | list_field_types | items gồm id, contexts |
-| /field-types/{type} | get_field_type_schema với type | id, contexts, variants |
+| /field-types/{type} | get_field_type_schema với type | id, contexts (tên context), variants gồm when, constraints, input_schema, value_schema và example (declaration/input/stored). Tách select tĩnh, động, đơn, đa và responsive. Secret chỉ OwnerSettings, default null, không example hay giá trị lưu |
 | /field-sets | list_field_sets | items gồm id dạng core/name, title, field_keys |
 | /field-sets/core/{key} | get_field_set_schema với id dạng core/name | id, title, fields theo thứ tự gốc gồm mặc định, lựa chọn và điều kiện khi có |
 | /schemas/{kind} | resources/read opendash://schemas/{kind} | JSON Schema độc lập cho theme, block, builder, field và field-set |
 
 Danh sách sắp theo id, chi tiết từng mục, không trả mọi schema trong danh sách. Dùng site:read và giữ nguyên guard transport hiện có. Không mở rộng quyền trên tài nguyên cũ. REST 401/403 theo guard, 400 sai đối số, 404 id hợp lệ không có. MCP trả lỗi theo quy ước tools hoặc resources hiện hành. Không echo token hay dữ liệu riêng tư. Chỉ mô tả secret là write-only, không cấp ví dụ giá trị thật. OpenAPI và tools/list mô tả tham số, quyền, output và lỗi. Không làm đổi /blocks hoặc get_block_schema.
 
-P1 thay mô tả chi tiết bằng id, contexts là mảng tên context chuẩn, variants là mảng gồm when (các điều kiện cấu hình), constraints (object giới hạn theo context), input_schema, value_schema và example gồm khai báo, đầu vào và giá trị lưu. Tách fixture select tĩnh/động, đơn/đa và responsive theo tổ hợp hợp lệ. secret chỉ OwnerSettings, write-only, default nếu có phải null, bỏ example và giá trị lưu.
 
 ### P2. Schema có thể dùng trực tiếp
 
@@ -64,21 +63,45 @@ Schema đệ quy có thể tạo vòng khi client tự inline. Dùng $ref và v�
 
 ## Detailed Implementation Plan
 
-S01 crates/opendash-core/src/{lib.rs,field_discovery.rs,field_discovery/tests.rs} cho DTO và parity. S02 crates/opendash-core/src/{schemas.rs,schemas/fields.rs}, crates/opendash-server/src/{cli_dev.rs,mcp/resources.rs,routes/mcp_http/dispatch.rs}, scripts/check-theme-schemas.py và scripts/fixtures/theme-schemas/expectations.json cho schema và fixture. S03 crates/opendash-server/src/routes/{api_v1/mod.rs,api_v1/field_discovery.rs,api_v1/openapi.rs,mcp_http/tool_catalog.rs,mcp_http/dispatch.rs} và crates/opendash-server/tests/ops/mcp_stdio.rs cho routing và kiểm tra. S04 cập nhật opendash-theme-authoring/{SKILL.md,references/remote-site-assembly.md,references/studio-blocks-catalog.md,scripts/sync_contract_check.py}, thêm examples/{service,shop}/recipe.json, cập nhật opendash-theme-qa/SKILL.md và packages/opendash-theme-kit/pack-plugin.py kiểm tra bản đóng gói. S05 scripts/{remote_theme_e2e.py,remote_theme_client.py} cho harness và client riêng.
 
 ### Slice S01 — Core discovery
+- **Dependencies:** None
+- **File Ownership:** `cms/crates/opendash-core/src/{lib,field_discovery}.rs gồm test nội bộ`
+- **Acceptance Criteria:** Đủ kiểu và nhóm theo registry, không trả ví dụ secret.
+- **Rollback:** Hoàn tác các slice phụ thuộc trước, sau đó revert checkpoint S01.
+
 Tách module dưới opendash-core cho mô tả type và set. Thêm fixture đối chiếu đủ 28 kiểu và 20 nhóm tại baseline, từng context và thứ tự field.
 
 ### Slice S02 — Schema
+- **Dependencies:** S01
+- **File Ownership:** `cms/crates/opendash-core/src/{schemas.rs,schemas/fields.rs}, cms/crates/opendash-server/src/{cli,cli_dev,mcp/resources,mcp/tools,routes/mcp_http/dispatch,routes/mcp_http/tool_catalog}.rs, cms/scripts/{check-theme-schemas.py,fixtures/theme-schemas/expectations.json}`
+- **Acceptance Criteria:** Fixture phân biệt lỗi cú pháp và chu trình, plugin giữ nguyên.
+- **Rollback:** Hoàn tác các slice phụ thuộc trước, sau đó revert checkpoint S02.
+
 Tách schema con khỏi schemas.rs, giữ API hàm, cập nhật CLI help, resources HTTP và stdio. Thêm fixture hợp lệ và lỗi cho từng nhánh.
 
 ### Slice S03 — REST và MCP HTTP
+- **Dependencies:** S02
+- **File Ownership:** `cms/crates/opendash-server/src/routes/{api_v1/{mod,field_discovery,openapi},mcp_http/{mod,tool_catalog,dispatch}}.rs và tests/ops/mcp_stdio.rs`
+- **Acceptance Criteria:** REST và MCP trả cùng dữ liệu, từ chối thiếu quyền.
+- **Rollback:** Hoàn tác các slice phụ thuộc trước, sau đó revert checkpoint S03.
+
 Nối routes/api_v1, OpenAPI, routes/mcp_http/tool_catalog, dispatch và guard. Viết test parity, thiếu quyền, id lạ, payload và tương thích catalog cũ.
 
 ### Slice S04 — Skill
+- **Dependencies:** S03
+- **File Ownership:** `.agents/skills/opendash-theme-authoring/{SKILL.md,references,examples,scripts/sync_contract_check.py}, .agents/skills/opendash-theme-qa/SKILL.md và cms/packages/opendash-theme-kit/pack-plugin.py`
+- **Acceptance Criteria:** Kit có cả hai recipe và standalone client, test phát hiện số đếm cũ.
+- **Rollback:** Hoàn tác các slice phụ thuộc trước, sau đó revert checkpoint S04.
+
 Cập nhật tài liệu và ví dụ P3, mở rộng sync_contract_check.py, đóng gói và kiểm tra theme kit.
 
 ### Slice S05 — E2E
+- **Dependencies:** S04
+- **File Ownership:** `cms/scripts/remote_theme_e2e.py cùng client thuộc kit ở S04`
+- **Acceptance Criteria:** Bốn ca REST/MCP trên hai loại site, kiểm tra scope và Studio theo P4.
+- **Rollback:** Hoàn tác các slice phụ thuộc trước, sau đó revert checkpoint S05.
+
 Tái dùng luồng [OAuth E2E](../../cms/scripts/mcp_theme_oauth_e2e.py) và visual_qa_runner.py, thêm runner REST và client MCP độc lập theo P4. Ghi bằng chứng theo SHA và transport.
 
 ### Verification Plan
