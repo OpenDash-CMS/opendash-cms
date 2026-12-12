@@ -129,7 +129,10 @@ def run(pw, site, binary, base, context=False, attributes=False):
         err, data = mcp_call(
             ctx, base, token, "get_block_schema", dict(block_ids=batch)
         )
-        assert not err and all(k in json.dumps(data) for k in batch), batch
+        assert not err, batch
+        assert {x["block_id"]: x["schema"] for x in data["items"]} == {
+            key: ids[key] for key in batch
+        }
     for key, schema in ids.items():
         print(key, [f.get("key", f.get("use_field_set")) for f in schema["fields"]])
     if attributes:
@@ -154,7 +157,6 @@ def run(pw, site, binary, base, context=False, attributes=False):
                 "performance.getEntriesByType('resource').filter(r=>r.initiatorType==='script').reduce((n,r)=>n+r.encodedBodySize,0)"
             ),
         )
-    assert {x["block_id"]: x["schema"] for x in data["items"]} == ids
 
     def products(query):
         return ctx.request.get(base + "/api/public/commerce/products?" + query).json()
@@ -188,6 +190,12 @@ def run(pw, site, binary, base, context=False, attributes=False):
     eid = entry.get("entry", entry)["id"]
     blocks = []
     for k in ids:
+        if k not in REQUIRED and k not in {
+            "core/product-filters",
+            "core/product-active-filters",
+            "core/product-sort",
+        }:
+            continue  # Product components are exercised in their card below.
         props = (
             {"source_mode": "specific", "product_id": pid}
             if k.split("/")[1]
