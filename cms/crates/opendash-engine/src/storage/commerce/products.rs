@@ -101,6 +101,7 @@ pub async fn get_product_commerce_in_conn(
     }
 
     Ok(Some(ProductCommerceDetail {
+        assignments: super::attributes::assignments(conn, entry_id).await?,
         meta,
         options,
         variants,
@@ -127,6 +128,9 @@ pub async fn ensure_default_product_commerce_in_tx(
         return Ok(existing);
     }
     let def = ProductCommerceInput {
+        attributes: None,
+        axes: None,
+        variant_attributes: None,
         expected_commerce_version: None,
         product_kind: ProductKind::Simple,
         gallery_media_ids: Vec::new(),
@@ -218,6 +222,44 @@ pub async fn upsert_product_commerce_in_tx(
         }
     }
 
+    if clean.axes.is_none() && existing_meta.is_some() {
+        let mapped: bool = sqlx::query_scalar(
+            "SELECT EXISTS(SELECT 1 FROM commerce_attribute_axes WHERE entry_id=?)",
+        )
+        .bind(entry_id)
+        .fetch_one(&mut *conn)
+        .await?;
+        if mapped {
+            let old = get_product_commerce_in_conn(conn, entry_id)
+                .await?
+                .ok_or_else(|| {
+                    ApiError::conflict(
+                        "Product attribute assignment conflicts with the current variants.",
+                    )
+                })?;
+            if old.options.len() != clean.options.len()
+                || old
+                    .options
+                    .iter()
+                    .zip(&clean.options)
+                    .any(|(a, b)| a.name != b.name)
+                || old.variants.len() != clean.variants.len()
+                || clean.variants.iter().any(|new| {
+                    !old.variants.iter().any(|v| {
+                        Some(v.id) == new.id
+                            && v.sku == new.sku
+                            && v.option1 == new.option1
+                            && v.option2 == new.option2
+                            && v.option3 == new.option3
+                    })
+                })
+            {
+                return Err(ApiError::conflict(
+                    "Product attribute assignment conflicts with the current variants.",
+                ));
+            }
+        }
+    }
     sqlx::query("DELETE FROM commerce_product_options WHERE entry_id = ?")
         .bind(entry_id)
         .execute(&mut *conn)
@@ -416,6 +458,7 @@ pub async fn upsert_product_commerce_in_tx(
         .await?;
     }
 
+    super::attributes::sync(conn, entry_id, &clean).await?;
     get_product_commerce_in_conn(conn, entry_id)
         .await?
         .ok_or_else(|| ApiError::internal("Không thể đọc lại dữ liệu sản phẩm sau khi lưu."))

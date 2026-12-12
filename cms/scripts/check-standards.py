@@ -53,7 +53,7 @@ ITEM = re.compile(
 CSRF_GUARD = re.compile(
     r'\b(?:require_(?:session|admin|customer_session)_with_csrf'
     r'|require_session_with_csrf_allow_mfa_setup'
-    r'|require_api_scope_for_mutation)\s*\('
+    r'|require_(?:admin_)?api_scope_for_mutation)\s*\('
 )
 BOOTSTRAP = {
     'crate::routes::auth::auth_login',

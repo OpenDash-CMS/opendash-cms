@@ -1,5 +1,7 @@
 pub mod account;
 pub mod analytics;
+pub mod attribute_filters;
+pub mod attributes;
 pub mod cart;
 pub mod cart_cookies;
 pub mod checkout;

@@ -88,7 +88,7 @@ pub(crate) async fn toggle_commerce_in_tx(
         }
 
         let colliding_tax: Option<String> = sqlx::query_scalar(
-            "SELECT key FROM taxonomy_definitions WHERE key IN ('product_cat', 'product_tag') AND owner_kind != 'core' LIMIT 1",
+            "SELECT key FROM taxonomy_definitions WHERE key IN ('product_cat', 'product_tag', 'product_brand', 'product_collection') AND owner_kind != 'core' LIMIT 1",
         )
         .fetch_optional(&mut *tx)
         .await?;
@@ -121,6 +121,8 @@ pub(crate) async fn toggle_commerce_in_tx(
         for (tax_key, tax_label, hier) in [
             ("product_cat", "Product Categories", 1_i64),
             ("product_tag", "Product Tags", 0_i64),
+            ("product_brand", "Brands", 0_i64),
+            ("product_collection", "Collections", 0_i64),
         ] {
             let exists: Option<i64> =
                 sqlx::query_scalar("SELECT 1 FROM taxonomy_definitions WHERE key = ?")
@@ -204,6 +206,8 @@ pub(crate) async fn toggle_commerce_in_tx(
         for (tax_key, default_base) in [
             ("product_cat", "product-category"),
             ("product_tag", "product-tag"),
+            ("product_brand", "product-brand"),
+            ("product_collection", "product-collection"),
         ] {
             if !perm.taxonomy_bases.contains_key(tax_key) {
                 crate::storage::permalinks::set_site_rewrite_override_in_tx(
@@ -254,7 +258,7 @@ pub(crate) async fn toggle_commerce_in_tx(
         sqlx::query(
             "UPDATE taxonomy_definitions
                 SET provider_status = 'provider_inactive'
-              WHERE key IN ('product_cat', 'product_tag') AND owner_kind = 'core'",
+              WHERE key IN ('product_cat', 'product_tag', 'product_brand', 'product_collection') AND owner_kind = 'core'",
         )
         .execute(&mut *tx)
         .await?;
@@ -280,6 +284,10 @@ pub async fn purge_commerce_data(db: &SqlitePool, actor: &SessionContext) -> Api
         ));
     }
 
+    if sqlx::query_scalar::<_,bool>("SELECT EXISTS(SELECT 1 FROM taxonomy_definitions WHERE key IN ('product_cat','product_tag','product_brand','product_collection') AND owner_kind != 'core')")
+        .fetch_one(&mut *tx).await? {
+        return Err(ApiError::conflict("commerce_key_conflict: Taxonomy thuộc nguồn khác."));
+    }
     for stmt in [
         "DELETE FROM commerce_product_reviews",
         "DELETE FROM commerce_inventory_ledger",
@@ -337,16 +345,16 @@ pub async fn purge_commerce_data(db: &SqlitePool, actor: &SessionContext) -> Api
     sqlx::query(
         "DELETE FROM seo_public_media_refs
           WHERE source_kind = 'term_seo'
-            AND source_id IN (SELECT id FROM taxonomy_terms WHERE kind IN ('product_cat', 'product_tag'))",
+            AND source_id IN (SELECT id FROM taxonomy_terms WHERE kind IN ('product_cat', 'product_tag', 'product_brand', 'product_collection'))",
     )
     .execute(&mut *tx)
     .await?;
     sqlx::query(
-        "UPDATE taxonomy_terms SET parent_id = NULL WHERE kind IN ('product_cat', 'product_tag')",
+        "UPDATE taxonomy_terms SET parent_id = NULL WHERE kind IN ('product_cat', 'product_tag', 'product_brand', 'product_collection')",
     )
     .execute(&mut *tx)
     .await?;
-    sqlx::query("DELETE FROM taxonomy_terms WHERE kind IN ('product_cat', 'product_tag')")
+    sqlx::query("DELETE FROM taxonomy_terms WHERE kind IN ('product_cat', 'product_tag', 'product_brand', 'product_collection')")
         .execute(&mut *tx)
         .await?;
 
@@ -357,7 +365,12 @@ pub async fn purge_commerce_data(db: &SqlitePool, actor: &SessionContext) -> Api
         &PatchField::Clear,
     )
     .await;
-    for tax_key in ["product_cat", "product_tag"] {
+    for tax_key in [
+        "product_cat",
+        "product_tag",
+        "product_brand",
+        "product_collection",
+    ] {
         let _ = crate::storage::permalinks::set_site_rewrite_override_in_tx(
             &mut *tx,
             "taxonomy",
@@ -382,7 +395,7 @@ pub async fn purge_commerce_data(db: &SqlitePool, actor: &SessionContext) -> Api
         sqlx::query(
             "DELETE FROM content_field_group_targets
               WHERE (target_kind = 'content_type' AND target_key = 'product')
-                 OR (target_kind = 'taxonomy_term' AND target_key IN ('product_cat', 'product_tag'))",
+                 OR (target_kind = 'taxonomy_term' AND target_key IN ('product_cat', 'product_tag', 'product_brand', 'product_collection'))",
         )
         .execute(&mut *tx)
         .await?;
@@ -391,12 +404,21 @@ pub async fn purge_commerce_data(db: &SqlitePool, actor: &SessionContext) -> Api
         .execute(&mut *tx)
         .await?;
     sqlx::query(
-        "DELETE FROM taxonomy_definitions WHERE key IN ('product_cat', 'product_tag') AND owner_kind = 'core'",
+        "DELETE FROM taxonomy_definitions WHERE key IN ('product_cat', 'product_tag', 'product_brand', 'product_collection') AND owner_kind = 'core'",
     )
     .execute(&mut *tx)
     .await?;
     crate::storage::permalinks::sync_claims_in_tx(&mut *tx).await?;
     crate::storage::settings::set_commerce_enabled_in_conn(&mut *tx, false).await?;
+    for sql in [
+        "DELETE FROM commerce_variant_attributes",
+        "DELETE FROM commerce_product_attributes",
+        "DELETE FROM commerce_attribute_axes",
+        "DELETE FROM commerce_attribute_values",
+        "DELETE FROM commerce_attributes",
+    ] {
+        sqlx::query(sql).execute(&mut *tx).await?;
+    }
     tx.commit().await?;
     crate::cache::SiteCacheEpoch::global().bump();
     Ok(())

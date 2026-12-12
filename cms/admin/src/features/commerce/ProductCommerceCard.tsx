@@ -1,3 +1,4 @@
+import { ProductAttributes } from './CommerceAttributes.tsx';
 import React, { useState } from 'react';
 import { __ } from '../../i18n/index.tsx';
 import {
@@ -247,6 +248,8 @@ export const ProductCommerceCard: React.FC<ProductCommerceCardProps> = ({
           onError={onApiError}
         />
       )}
+
+      <ProductAttributes value={value} disabled={disabled} onApiError={onApiError} onChange={onChange} />
 
       {variantImgIdx !== null && csrfToken && (
         <MediaPicker

@@ -41085,3 +41085,21 @@ msgstr ""
 
 msgid "Invalid product context declaration"
 msgstr ""
+
+msgid "Add"
+msgstr ""
+
+msgid "Color"
+msgstr ""
+
+msgid "Product Active Filters"
+msgstr ""
+
+msgid "Product Filters"
+msgstr ""
+
+msgid "Product Sort"
+msgstr ""
+
+msgid "Product attribute assignment conflicts with the current variants."
+msgstr ""

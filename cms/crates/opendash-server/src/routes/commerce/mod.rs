@@ -41,6 +41,11 @@ use crate::app::AppState;
 pub fn mount_commerce_routes(router: Router<AppState>) -> Router<AppState> {
     router
         .route(
+            "/api/admin/commerce/attributes",
+            get(crate::routes::commerce::admin_settings::list_attributes)
+                .put(crate::routes::commerce::admin_settings::save_attribute),
+        )
+        .route(
             "/api/admin/commerce/settings",
             get(crate::routes::commerce::admin_settings::get_commerce_settings_handler)
                 .put(crate::routes::commerce::admin_settings::put_commerce_settings_handler),

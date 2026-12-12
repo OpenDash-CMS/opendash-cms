@@ -54,7 +54,7 @@ def product(i):
     )
 
 
-def run(pw, site, binary, base, context=False):
+def run(pw, site, binary, base, context=False, attributes=False):
     browser = pw.chromium.launch()
     a = browser.new_context()
     password = secrets.token_hex(16) + "Aa3!"
@@ -77,6 +77,10 @@ def run(pw, site, binary, base, context=False):
         ],
         commerce=dict(products=[product(i) for i in range(26)]),
     )
+    if attributes:
+        from commerce_attributes_e2e import prepare
+
+        prepare(browser.new_context(), binary, site, base, bp)
     _admin_post(a, base, csrf, "/api/admin/blueprint/apply", bp)
     ctx = browser.new_context()
     token = json.loads(
@@ -104,19 +108,34 @@ def run(pw, site, binary, base, context=False):
     rs = ctx.request.get(
         base + "/api/v1/blocks", headers={"Authorization": "Bearer " + token}
     )
+    required = REQUIRED.copy()
+    if context:
+        required.update(
+            "core/product-" + k
+            for k in "card price stock variants quantity add-to-cart attributes rating".split()
+        )
+    if attributes:
+        required.update(
+            "core/product-" + k for k in "filters sort active-filters".split()
+        )
     ids = {
         x["block_id"]: x["schema"]
         for x in rs.json()["items"]
-        if x["block_id"] in REQUIRED
+        if x["block_id"] in required
     }
-    assert ids.keys() == REQUIRED, REQUIRED - ids.keys()
-    err, data = mcp_call(
-        ctx, base, token, "get_block_schema", dict(block_ids=list(ids))
-    )
-
-    assert not err and all(k in json.dumps(data) for k in ids)
+    assert ids.keys() == required, required - ids.keys()
+    for start in range(0, len(ids), 8):
+        batch = list(ids)[start : start + 8]
+        err, data = mcp_call(
+            ctx, base, token, "get_block_schema", dict(block_ids=batch)
+        )
+        assert not err and all(k in json.dumps(data) for k in batch), batch
     for key, schema in ids.items():
         print(key, [f.get("key", f.get("use_field_set")) for f in schema["fields"]])
+    if attributes:
+        from commerce_attributes_e2e import verify
+
+        verify(ctx, base, token)
     page = ctx.new_page()
     for url in ["/", "/shop", "/products/sample-0"]:
         times = []
@@ -250,6 +269,10 @@ def run(pw, site, binary, base, context=False):
         from commerce_context_e2e import verify_context
 
         verify_context(browser, base)
+    if attributes:
+        from commerce_attributes_e2e import check_import
+
+        check_import(a, base, csrf, pid)
     browser.close()
 
 
@@ -257,6 +280,7 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--binary", type=pathlib.Path, required=True)
     parser.add_argument("--context", action="store_true")
+    parser.add_argument("--attributes", action="store_true")
     args = parser.parse_args()
     binary = args.binary.resolve(strict=True)
     print(subprocess.check_output([binary, "--version"], text=True).strip())
@@ -265,6 +289,6 @@ if __name__ == "__main__":
         site.mkdir()
         proc, base = launch_server(binary, site)
         try:
-            run(pw, site, binary, base, args.context)
+            run(pw, site, binary, base, args.context, args.attributes)
         finally:
             stop_server(proc)

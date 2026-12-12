@@ -208,3 +208,8 @@ Sitemap writer-reservation BUSY/LOCKED, pool pressure and cancellation yield wit
 - **`POST /api/admin/blueprint/apply-zip` (`routes::operations::blueprint_zip`, `storage::blueprint`):**
   - Verifies `require_admin_with_csrf`, `is_valid_zip_content_type(..., false)` (`415`), `Content-Length <= 32 MiB`, bounded streaming body, `Semaphore(2)`, and `spawn_blocking` bounded extraction under `SitePaths::staging_dir()` **before** acquiring `SiteCoordinator::admit_mutation()` (`dry_run=true` executes zero mutations and acquires no lease; staging dirs use blocking removal + `Drop` panic guard + `> 1h` stale sweep).
   - Inside `storage::blueprint`: read-only `prepare_blueprint_preflight_in_conn` runs before media ingest and `activate_folder_theme`; mid-loop media errors clean up `created_ids` immediately, and `compensate_theme_selection_after_failed_tx` restores active Format-2 `theme_id` revisions safely when `install_generation` advances.
+
+### Commerce catalog attributes (0085)
+
+- Admin settings, REST v1 and MCP attribute writes use the site mutation coordinator, admin role and CSRF/session or scoped bearer validation. The storage writer in `storage/commerce/attributes.rs` opens an entry write transaction, checks definition version and writes dictionary values atomically. Public filters are read-only.
+- Product assignments are written in the same transaction as the product and its variants. CSV dry runs roll back the entire batch. Changing an attached axis or replacing a linked SKU requires explicit remapping. Toggle preserves definitions. Purge removes the attribute links and dictionary.

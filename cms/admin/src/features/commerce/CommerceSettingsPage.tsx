@@ -1,3 +1,4 @@
+import { CommerceAttributes } from './CommerceAttributes.tsx';
 import React, { useCallback, useEffect, useState } from 'react';
 import { __ } from '../../i18n/index.tsx';
 import {
@@ -142,6 +143,7 @@ export const CommerceSettingsPage: React.FC<CommerceSettingsPageProps> = ({
         onApiError={onApiError}
       />
 
+      <CommerceAttributes csrfToken={csrfToken} onApiError={onApiError} />
       {notice && <AdminAlert tone="success">{notice}</AdminAlert>}
 
       <form onSubmit={e => void handleSaveAll(e)} className="space-y-6">

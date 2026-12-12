@@ -327,6 +327,7 @@ pub async fn query_public_product_categories_in_conn(
 
 #[derive(Debug, Clone, Default)]
 pub struct BuilderCommerceHydration {
+    pub facets: Vec<Value>,
     pub grids: BTreeMap<String, Vec<ProductSummaryView>>,
     pub filter_bars: BTreeMap<String, crate::content_render::ArchiveTaxonomyFilterBar>,
     pub products_by_id: BTreeMap<i64, ProductView>,
@@ -344,7 +345,8 @@ pub async fn hydrate_commerce_blocks_in_conn(
     out: &mut BuilderCommerceHydration,
 ) -> ApiResult<()> {
     let targets = collect_commerce_block_targets(docs);
-    if targets.grid_nodes.is_empty()
+    if !targets.needs_facets
+        && targets.grid_nodes.is_empty()
         && targets.filter_bar_nodes.is_empty()
         && targets.product_ids.is_empty()
         && targets.related_nodes.is_empty()
@@ -355,6 +357,10 @@ pub async fn hydrate_commerce_blocks_in_conn(
     }
     if !crate::storage::settings::is_commerce_enabled_in_conn(conn).await? {
         return Ok(());
+    }
+    if targets.needs_facets {
+        out.facets =
+            super::attribute_filters::facets(conn, &ProductCatalogQuery::default(), locale).await?;
     }
     let mut cat_cache: BTreeMap<CategoryBlockQueryKey, Vec<ProductCategoryCardView>> =
         BTreeMap::new();
