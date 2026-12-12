@@ -656,24 +656,6 @@
       "recommendation": "Preserve the term name; translate surrounding labels and taxonomy definition metadata separately."
     },
     {
-      "id": "3a39ca717ae318f40ef234fb",
-      "disposition": "technical",
-      "reason": "This icon picker exposes the registered CORE_ICONS identifier as its option/title/accessibility identifier; it is also the saved icon token.",
-      "consumer": "cms/admin/src/fields/controls/VisualControls.tsx:158",
-      "kind": "metadata-sink",
-      "source": "icon.name",
-      "recommendation": "Preserve icon token. A future friendly-caption table must be a separate finite display mapping."
-    },
-    {
-      "id": "228ac924bc1bf6fa719411f0",
-      "disposition": "technical",
-      "reason": "This icon picker exposes the registered CORE_ICONS identifier as its option/title/accessibility identifier; it is also the saved icon token.",
-      "consumer": "cms/admin/src/fields/controls/VisualControls.tsx:159",
-      "kind": "metadata-sink",
-      "source": "icon.name",
-      "recommendation": "Preserve icon token. A future friendly-caption table must be a separate finite display mapping."
-    },
-    {
       "id": "1997d6fbf224147cb39533ec",
       "disposition": "finite-table",
       "reason": "statusLabels is an explicit local map of N__ marked Core enum labels; unknown codes return raw technical value without gettext.",

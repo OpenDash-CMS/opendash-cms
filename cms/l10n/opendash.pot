@@ -41058,3 +41058,15 @@ msgstr ""
 
 msgid "Search core & theme icons…"
 msgstr ""
+
+msgid "Category"
+msgstr ""
+
+msgid "Services"
+msgstr ""
+
+msgid "Delivery"
+msgstr ""
+
+msgid "Payments"
+msgstr ""

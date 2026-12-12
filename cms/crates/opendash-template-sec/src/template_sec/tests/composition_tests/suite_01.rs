@@ -108,7 +108,7 @@ fn theme_cache_reuses_immutable_compilation_and_regenerates_content_nonce() {
 fn curated_icon_is_replaced_only_after_document_normalization() {
     let compiled = validate_and_compile_template_composition(
         "page",
-        "<main>{{ od_icon('calendar', 'w-3.5 h-3.5') }}{{ od_content() }}</main>",
+        "<main>{{ od_icon('calendar', 'w-3.5 h-3.5') }}{{ od_icon('shopping-cart', class='named-test') }}{{ od_content() }}</main>",
         &BTreeMap::new(),
         TemplateContentKind::Entry,
     )
@@ -131,6 +131,7 @@ fn curated_icon_is_replaced_only_after_document_normalization() {
         .icon_nonces
         .substitute_into_document(composed)
         .unwrap();
+    assert!(final_html.contains("class=\"named-test\""));
     assert!(final_html.contains("class=\"w-3.5 h-3.5\""));
     assert!(final_html.contains("<svg xmlns="));
     assert!(!final_html.contains(ICON_NONCE_PREFIX));
@@ -318,6 +319,7 @@ fn declarative_block_icon_renders_once_and_rejects_attribute_spoofing() {
     assert!(!shell.contains("<svg"));
     let final_html = budget.icon_nonces.substitute_into_document(shell).unwrap();
     assert!(final_html.contains("<svg "));
+    assert!(final_html.contains("class=\"named-test\""));
     assert!(final_html.contains("class=\"w-3.5\""));
     assert!(
         validate_block_template_trusted(

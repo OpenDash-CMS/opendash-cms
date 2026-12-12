@@ -103,6 +103,8 @@ def build_wave2_theme_zip() -> bytes:
         "page.html": full_template("", True),
         "single.html": full_template("<h1>{{ entry.title }}</h1>", True),
         "icons/brand-spark.svg": SPARK_SVG,
+        "icons/mail.svg": SPARK_SVG,
+        "icons.json": json.dumps({"brand-spark":{"keywords":["đóng gói"],"category":"commerce"}}),
         "blocks/brand-tile/block.json": json.dumps(tile_schema),
         "blocks/brand-tile/render.html": tile_html,
     }
@@ -276,8 +278,14 @@ def run_suite(binary: pathlib.Path) -> dict:
                 icon_ctrl.get_by_role("button", name="Choose icon").click()
                 search_inp = icon_ctrl.locator('input[placeholder="Search core & theme icons…"]')
                 expect(search_inp).to_be_visible()
-                search_inp.fill("brand-spark")
-                spark_btn = icon_ctrl.locator('button[aria-label="brand-spark"]')
+                search_inp.fill("gio hang")
+                expect(icon_ctrl.locator('button[aria-label*="shopping-cart"]')).to_be_visible()
+                search_inp.fill("mail")
+                expect(icon_ctrl.locator('button[aria-label^="mail ·"]')).to_have_count(1)
+                icon_ctrl.locator('select').first.select_option("theme")
+                icon_ctrl.locator('select').last.select_option("commerce")
+                search_inp.fill("dong goi")
+                spark_btn = icon_ctrl.locator('button[aria-label*="brand-spark"]')
                 expect(spark_btn).to_be_visible()
                 spark_btn.click()
                 with page.expect_response(lambda r: r.request.method == "PUT" and "/builder" in r.url and r.status == 200):

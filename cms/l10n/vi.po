@@ -41099,3 +41099,15 @@ msgstr "Nhãn trợ năng (Aria)"
 
 msgid "Search core & theme icons…"
 msgstr "Tìm icon hệ thống & theme…"
+
+msgid "Category"
+msgstr "Danh mục"
+
+msgid "Services"
+msgstr "Dịch vụ"
+
+msgid "Delivery"
+msgstr "Giao hàng"
+
+msgid "Payments"
+msgstr "Thanh toán"

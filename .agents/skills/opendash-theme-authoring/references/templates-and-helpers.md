@@ -103,3 +103,32 @@ Every root template (`index.html`, `page.html`, `single*.html`, `archive*.html`,
   - `pagination`: `{ current_page, total_pages, total_items, prev_url, next_url, pages }`
   - `term` (on `taxonomy*.html`): `{ id, taxonomy, slug, name, description, url, featured_image }`
   - `search_query` (on `search.html`): Sanitized query string `?s=...`
+
+## Icon discovery and artwork (T13)
+
+For a folder theme, inspect the effective catalog before selecting names. Call
+`GET /api/v1/themes/{slug}/icons?limit=30` with `site:read` or MCP
+`list_theme_icons({"slug":"my-shop","limit":30})` with additional `mcp:access`.
+Check whether the tool exists on older installations. Follow `next_cursor` until
+null, passing the returned `revision` unchanged on every page. Use `name=mail`
+for a single sanitized SVG. A 409 invalidates the previous pages, a 403 means
+the caller or preview is not authorized, and a 404 means the folder or icon was
+not found. Never use the active theme's catalog as fallback for an expired preview.
+
+Save the name as the field value. For example, use `{"icon":"shopping-cart"}`
+in core/icon props. Template helpers accept `{{ od_icon("mail", "h-4 w-4") }}`
+or `{{ od_icon("mail", class="h-4 w-4") }}`. Supply the class once.
+Use text or an accessible label on the enclosing control for decorative SVGs.
+
+Add original geometry under `icons/my-shop-gift.svg`. Use a distinctive prefix
+because a matching theme name overrides Core in this theme. Submit artwork and
+optional root `icons.json` together in one batch. No JS registration is needed.
+
+```json
+{"my-shop-gift":{"label":{"vi":"Quà tặng","en":"Gift"},"category":"commerce","keywords":["quà","gift"]}}
+```
+
+The metadata file is limited to 128 KiB. Each key needs a corresponding valid SVG.
+Use up to 16 keywords (48 characters each), labels up to 80 characters and one
+of navigation, commerce, delivery, payments, account, contact, editorial, services,
+status, controls or other. Unknown keys or duplicate entries invalidate the file.

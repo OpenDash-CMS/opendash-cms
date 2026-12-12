@@ -46,6 +46,27 @@ pub async fn handle(
     Some(match name {
         "create_theme" => create_theme(state, headers, themes_root, args).await,
         "fork_theme" => fork_theme(state, headers, themes_root, args).await,
+        "list_theme_icons" => {
+            let mut params = args.clone();
+            let Some(slug) = params.as_object_mut().and_then(|obj| obj.remove("slug")) else {
+                return Some(err_text("Missing slug".into()));
+            };
+            let Ok(query) = serde_json::from_value(params) else {
+                return Some(err_text("Invalid icon query".into()));
+            };
+            match crate::routes::api_v1::theme_icons::discover(
+                state,
+                headers,
+                themes_root,
+                slug.as_str().unwrap_or_default(),
+                query,
+            )
+            .await
+            {
+                Ok(value) => ok_json(value),
+                Err(e) => err_text(format!("{}: {}", e.status, e.message)),
+            }
+        }
         "list_theme_files" => list_theme_files(state, headers, themes_root, args).await,
         "read_theme_file" => read_theme_file(state, headers, themes_root, args).await,
         "write_theme_file" => write_theme_file(state, headers, themes_root, args).await,
