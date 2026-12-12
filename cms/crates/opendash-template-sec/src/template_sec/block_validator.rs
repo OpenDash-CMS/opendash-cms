@@ -65,7 +65,7 @@ pub fn validate_block_template_trusted_with_policy(
     let empty_loader = BTreeMap::new();
     let loader_map = theme_policy.map_or(&empty_loader, |p| p.block_loader_templates.as_ref());
     let mut root_refs = Vec::new();
-    super::policy::collect_refs_in_stmts(std::slice::from_ref(&ast), &mut root_refs);
+    super::policy::collect_refs_in_stmts(std::slice::from_ref(&ast), &mut root_refs)?;
     if !root_refs.is_empty() || !loader_map.is_empty() {
         let mut queue: Vec<(String, usize)> = root_refs.into_iter().map(|r| (r, 1)).collect();
         let mut visited = BTreeSet::new();
@@ -99,7 +99,10 @@ pub fn validate_block_template_trusted_with_policy(
             }
             super::css_trust::validate_trusted_rendered_style_tags(helper_src)?;
             let mut next_refs = Vec::new();
-            super::policy::collect_refs_in_stmts(std::slice::from_ref(&helper_ast), &mut next_refs);
+            super::policy::collect_refs_in_stmts(
+                std::slice::from_ref(&helper_ast),
+                &mut next_refs,
+            )?;
             for next in next_refs {
                 queue.push((next, depth + 1));
             }

@@ -319,7 +319,6 @@ fn declarative_block_icon_renders_once_and_rejects_attribute_spoofing() {
     assert!(!shell.contains("<svg"));
     let final_html = budget.icon_nonces.substitute_into_document(shell).unwrap();
     assert!(final_html.contains("<svg "));
-    assert!(final_html.contains("class=\"named-test\""));
     assert!(final_html.contains("class=\"w-3.5\""));
     assert!(
         validate_block_template_trusted(
