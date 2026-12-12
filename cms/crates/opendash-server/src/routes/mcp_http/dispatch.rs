@@ -53,7 +53,7 @@ pub fn list_http_resources_json() -> Value {
             { "uri": "opendash://content-types", "name": "Content Types", "mimeType": "application/json" },
             { "uri": "opendash://menus", "name": "Site Menus", "mimeType": "application/json" },
             { "uri": "opendash://docs/ai", "name": "OpenDash AI Reference", "mimeType": "text/markdown" },
-            { "uri": "opendash://schemas/theme", "name": "Theme Manifest Schema (theme.json)", "mimeType": "application/json" },
+            { "uri":"opendash://schemas/field","name":"FieldSpec","mimeType":"application/json" }, { "uri":"opendash://schemas/field-set","name":"Field Set","mimeType":"application/json" }, { "uri": "opendash://schemas/theme", "name": "Theme Manifest Schema (theme.json)", "mimeType": "application/json" },
             { "uri": "opendash://schemas/block", "name": "Block Schema (block.json)", "mimeType": "application/json" },
             { "uri": "opendash://schemas/builder", "name": "Builder Document Schema (BuilderDocument V1)", "mimeType": "application/json" },
             { "uri": "opendash://schemas/plugin", "name": "Plugin Manifest Schema (manifest.json)", "mimeType": "application/json" },
@@ -218,6 +218,20 @@ pub async fn call_http_tool(
         | "list_plugin_jobs"
         | "retry_plugin_job"
         | "run_plugin_action" => tools_plugin_ops::handle(name, args, state, headers).await,
+        "list_field_types" => ok_json(opendash_core::field_discovery::types()),
+        "list_field_sets" => ok_json(opendash_core::field_discovery::sets()),
+        "get_field_set_schema" => args
+            .get("id")
+            .and_then(Value::as_str)
+            .and_then(opendash_core::field_discovery::set_detail)
+            .map(ok_json)
+            .unwrap_or_else(|| err_text("Expected a known core field set id.".into())),
+        "get_field_type_schema" => args
+            .get("type")
+            .and_then(Value::as_str)
+            .and_then(opendash_core::field_discovery::type_detail)
+            .map(ok_json)
+            .unwrap_or_else(|| err_text("Expected a known field type.".into())),
         "docs_get" => ok_text(ai_docs_markdown().to_string()),
         "schema_get" => {
             let kind = args.get("kind").and_then(Value::as_str).unwrap_or("");

@@ -59,7 +59,7 @@ pub fn try_run_subcommand(args: &[OsString]) -> Option<i32> {
 fn run_schema_subcommand(args: &[OsString]) -> i32 {
     let kind = args.first().and_then(|s| s.to_str()).unwrap_or("");
     let Some(schema) = opendash_core::schemas::schema_json_for_kind(kind) else {
-        eprintln!("Usage: opendash schema <theme|block|plugin|blueprint>");
+        eprintln!("Usage: opendash schema <theme|block|builder|field|field-set|plugin|blueprint>");
         return 1;
     };
     match serde_json::to_string_pretty(&schema) {

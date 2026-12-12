@@ -1,0 +1,119 @@
+[
+  {
+    "kind": "field",
+    "schema": true,
+    "rust": true,
+    "data": {
+      "type": "group",
+      "key": "header",
+      "label": "Header",
+      "fields": [
+        {
+          "type": "text",
+          "key": "title",
+          "label": "Title"
+        }
+      ]
+    }
+  },
+  {
+    "kind": "field",
+    "schema": true,
+    "rust": true,
+    "data": {
+      "type": "repeater",
+      "key": "cards",
+      "label": "Cards",
+      "max_items": 3,
+      "fields": [
+        {
+          "type": "text",
+          "key": "title",
+          "label": "Title"
+        }
+      ]
+    }
+  },
+  {
+    "kind": "field",
+    "schema": false,
+    "rust": false,
+    "data": {
+      "type": "unknown",
+      "key": "name",
+      "label": "Name"
+    }
+  },
+  {
+    "kind": "field",
+    "schema": false,
+    "rust": false,
+    "data": {
+      "type": "number",
+      "key": "width",
+      "label": "Width",
+      "min": "zero"
+    }
+  },
+  {
+    "kind": "field-set",
+    "schema": true,
+    "rust": true,
+    "data": {
+      "title": "My set",
+      "fields": [
+        {
+          "type": "text",
+          "key": "caption",
+          "label": "Caption"
+        }
+      ]
+    }
+  },
+  {
+    "kind": "field-set",
+    "schema": true,
+    "rust": false,
+    "data": {
+      "title": "Cycle",
+      "fields": [
+        {
+          "use_field_set": "demo/sample",
+          "key": "nested"
+        }
+      ]
+    }
+  },
+  {
+    "kind": "field-set",
+    "schema": false,
+    "rust": false,
+    "data": {
+      "title": "No id",
+      "fields": [
+        {
+          "flatten": true
+        }
+      ]
+    }
+  },
+  {
+    "kind": "builder",
+    "schema": false,
+    "rust": false,
+    "data": {
+      "schema_version": 1,
+      "blocks": [
+        {
+          "id": "row",
+          "block_id": "core/section",
+          "children": [
+            {
+              "id": "oops"
+            }
+          ]
+        }
+      ]
+    }
+  }
+]

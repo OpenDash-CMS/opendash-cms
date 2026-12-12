@@ -1,3 +1,4 @@
+mod fields;
 use serde_json::{Value, json};
 
 pub fn schema_json_for_kind(kind: &str) -> Option<Value> {
@@ -16,11 +17,13 @@ pub fn schema_json_for_kind(kind: &str) -> Option<Value> {
     let theme_block_field_sets = json!({
         "type": "object",
         "maxProperties": 64,
-        "additionalProperties": { "type": "object" }
+        "additionalProperties": { "$ref": "#/$defs/definition" }
     });
     match kind {
+        "field" | "field-set" => Some(fields::document(kind)),
         "theme" => Some(json!({
             "$schema": "https://json-schema.org/draft/2020-12/schema",
+            "$defs": fields::definitions("theme"),
             "title": "OpenDash Theme Manifest V1 (theme.json)",
             "type": "object",
             "additionalProperties": false,
@@ -41,10 +44,14 @@ pub fn schema_json_for_kind(kind: &str) -> Option<Value> {
                 "assets": { "type": "array" },
                 "styles": { "type": "array" },
                 "scripts": { "type": "array" },
-                "options": { "type": "array" },
-                "menus": { "type": "object" },
+                "options": { "type": ["array","null"], "items":{"$ref":"#/$defs/option"} },
+                "menus": {
+                    "type": ["array","object","null"],
+                    "items":{"$ref":"#/$defs/menuSlot"},
+                    "properties":{"slots":{"type":"array","items":{"$ref":"#/$defs/menuSlot"}}}
+                },
                 "declarations": { "type": "object" },
-                "field_groups": { "type": "array" },
+                "field_groups": { "type": ["array","null"], "items":{"$ref":"#/$defs/group"} },
                 "admin_extensions": { "type": "object" },
                 "description": { "type": "string" },
                 "author": { "type": ["object", "string"] },
@@ -62,6 +69,7 @@ pub fn schema_json_for_kind(kind: &str) -> Option<Value> {
         })),
         "block" => Some(json!({
             "$schema": "https://json-schema.org/draft/2020-12/schema",
+            "$defs":fields::definitions("block"),
             "title": "OpenDash Block Schema V1 (block.json)",
             "type": "object",
             "additionalProperties": false,
@@ -82,7 +90,7 @@ pub fn schema_json_for_kind(kind: &str) -> Option<Value> {
                 "fields": {
                     "type": "array",
                     "description": "Ordered list of unified FieldSpec objects or reusable BlockFieldSetDirective ({ \"use_field_set\": \"<owner>/<set_key>\", ... }) entries.",
-                    "items": { "oneOf": [{ "type": "object" }] }
+                    "items": {"$ref":"#/$defs/entry"}
                 }
             }
         })),
@@ -249,12 +257,13 @@ pub fn schema_json_for_kind(kind: &str) -> Option<Value> {
                     },
                     "children": {
                         "type": "array",
-                        "items": { "type": "object" }
+                        "items": { "$ref": "#/$defs/node" }
                     }
                 }
             });
             Some(json!({
                 "$schema": "https://json-schema.org/draft/2020-12/schema",
+                "$defs":{"node":block_node_schema},
                 "title": "OpenDash Studio BuilderDocument V1",
                 "type": "object",
                 "required": ["schema_version", "blocks"],
@@ -263,7 +272,7 @@ pub fn schema_json_for_kind(kind: &str) -> Option<Value> {
                     "blocks": {
                         "type": "array",
                         "maxItems": 512,
-                        "items": block_node_schema
+                        "items": {"$ref":"#/$defs/node"}
                     }
                 }
             }))
@@ -370,6 +379,8 @@ pub fn schema_json_for_kind(kind: &str) -> Option<Value> {
 
 pub fn ai_docs_markdown() -> &'static str {
     r#"# OpenDash CMS — AI Agent Reference
+
+Use site:read for list_field_types, get_field_type_schema(type), list_field_sets and get_field_set_schema(id). REST GET /api/v1/field-types[/{type}], /api/v1/field-sets[/core/{key}], /api/v1/schemas/{kind}. Read field and field-set schemas before composing blocks. Validate semantic references on the host.
 
 ## 1. Authentication (Bearer Scoped API Tokens & OAuth 2.1)
 - Create a full-stack remote builder token via Admin UI (`#/settings/api`) or CLI (`Role::Admin`, all 11 non-legacy scopes):

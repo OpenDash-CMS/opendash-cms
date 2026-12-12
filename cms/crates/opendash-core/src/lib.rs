@@ -10,6 +10,7 @@ pub mod cloud_library;
 pub mod commerce;
 pub mod contact;
 pub mod content;
+pub mod field_discovery;
 pub mod field_schema;
 pub mod hooks;
 pub mod hub;

@@ -15,7 +15,7 @@ pub fn list_resources_json() -> Value {
                 "mimeType": "application/json"
             },
             {
-                "uri": "opendash://schemas/theme",
+                "uri":"opendash://schemas/field","name":"FieldSpec","mimeType":"application/json" }, { "uri":"opendash://schemas/field-set","name":"Field Set","mimeType":"application/json" }, { "uri": "opendash://schemas/theme",
                 "name": "Theme Manifest Schema (theme.json)",
                 "mimeType": "application/json"
             },

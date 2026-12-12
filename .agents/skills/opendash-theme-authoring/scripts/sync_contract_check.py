@@ -99,7 +99,7 @@ def extract_core_schemas_rs_keys(schemas_rs: str, kind: str) -> set[str]:
         arm_end = _scan_balanced(schemas_rs, pos, "{", "}")
         arm_slice = schemas_rs[pos:arm_end]
     else:
-        end_paren = schemas_rs.find("),", pos)
+        end_paren = _scan_balanced(schemas_rs, schemas_rs.index("(", pos), "(", ")")
         arm_slice = schemas_rs[pos:] if end_paren < 0 else schemas_rs[pos : end_paren + 2]
 
     matches = list(re.finditer(r"Some\s*\(\s*json!\s*\(\s*\{", arm_slice))
@@ -168,6 +168,11 @@ def extract_core_schemas_rs_keys(schemas_rs: str, kind: str) -> set[str]:
             depth -= 1
         i += 1
     return top_keys
+
+
+def stale_counts(text: str, expected: int) -> list[str]:
+    pattern = r"(\d+)[*` ]+(?:(?:built-in|native)\s+)?[`*]*core(?:/\*)?[`* ]+blocks?\b(?!\s+disallowed)"
+    return [n for n in re.findall(pattern, text, re.I) if int(n) != expected]
 
 
 def run_sync_check(repo_root: Path, report_core_drift: bool = False) -> dict[str, object]:
@@ -262,6 +267,10 @@ def run_sync_check(repo_root: Path, report_core_drift: bool = False) -> dict[str
             doc_plugin_perm_fields - rust_plugin_perm_fields
         ),
     }
+    diffs["stale_block_counts"] = [
+        f"{md.name}: {count}" for md in refs_dir.parent.rglob("*.md")
+        for count in stale_counts(md.read_text(encoding="utf-8"), len(rust_core_blocks))
+    ]
     ok = all(len(v) == 0 for v in diffs.values())
 
     result: dict[str, object] = {
@@ -297,6 +306,10 @@ def run_sync_check(repo_root: Path, report_core_drift: bool = False) -> dict[str
 
 
 class _SelfTests(unittest.TestCase):
+    def test_count_outside_contract(self) -> None:
+        self.assertEqual(stale_counts("across the `54` built-in `core/*` blocks.", 69), ["54"])
+        self.assertFalse(stale_counts("69 core blocks", 69))
+
     def test_detects_matched_and_drifted_contracts(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)

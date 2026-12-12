@@ -1,0 +1,107 @@
+{
+  "source_slug": "opendash-storefront",
+  "new_slug": "demo-shop",
+  "heading": "Studio collection",
+  "blueprint": {
+    "blueprint_version": 1,
+    "menus": [
+      {
+        "key": "primary",
+        "title": "Primary",
+        "items": [
+          {
+            "label": "Home",
+            "url": "/"
+          },
+          {
+            "label": "Canvas carry bag",
+            "url": "/products/canvas-bag"
+          }
+        ]
+      }
+    ],
+    "media": [
+      {
+        "key": "cover",
+        "content_type": "image/png",
+        "title": "Cover",
+        "alt": "Blue swatch",
+        "data_base64": "iVBORw0KGgoAAAANSUhEUgAAAAgAAAAICAIAAABLbSncAAAAEUlEQVR4nGMwKJiAFTEMLQkAmntMAWWnWV8AAAAASUVORK5CYII="
+      }
+    ],
+    "contact_forms": [
+      {
+        "slug": "inquiry",
+        "title": "Inquiry",
+        "status": "active",
+        "schema": {
+          "version": 1,
+          "reply_to_field": "email",
+          "fields": [
+            {
+              "key": "email",
+              "label": "Email",
+              "kind": "email",
+              "required": true
+            },
+            {
+              "key": "message",
+              "label": "Message",
+              "kind": "textarea",
+              "required": true
+            }
+          ]
+        }
+      }
+    ],
+    "entries": [
+      {
+        "content_type": "page",
+        "slug": "inquiry",
+        "title": "Remote Inquiry",
+        "status": "published",
+        "builder_blocks": [
+          {
+            "id": "inquiry-section",
+            "block_id": "core/section",
+            "children": [
+              {
+                "id": "contact",
+                "block_id": "core/contact-form",
+                "props": {
+                  "form_id": "$form:inquiry",
+                  "submit_label": "Send inquiry"
+                }
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "commerce": {
+      "products": [
+        {
+          "slug": "canvas-bag",
+          "title": "Canvas carry bag",
+          "status": "published",
+          "commerce": {
+            "product_kind": "simple",
+            "gallery_media_ids": [
+              "$media:cover"
+            ],
+            "variants": [
+              {
+                "sku": "CANVAS-01",
+                "title": "Canvas",
+                "price_minor": 4200,
+                "track_inventory": true,
+                "stock_qty": 20,
+                "is_default": true
+              }
+            ]
+          }
+        }
+      ]
+    }
+  }
+}

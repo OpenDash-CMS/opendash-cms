@@ -187,6 +187,7 @@ def match_preview_theme_asset_rel(url_path: str, theme_slug: str) -> str | None:
         return None
     patterns = (
         re.compile(rf"^/themes/{re.escape(slug)}/assets/(.+)$"),
+        re.compile(rf"^/theme/package/{slug.encode('utf-8').hex()}/assets/(.+)$"),
     )
     for pat in patterns:
         m = pat.match(url_path)
@@ -566,6 +567,10 @@ class _SelfTests(unittest.TestCase):
             match_preview_theme_asset_rel("/themes/demo/assets/style.css", "demo"),
             "style.css",
         )
+        package = "/theme/package/64656d6f/assets/"
+        self.assertEqual(match_preview_theme_asset_rel(package + "style.css", "demo"), "style.css")
+        self.assertIsNone(match_preview_theme_asset_rel(package + "style.css", "other"))
+        self.assertIsNone(match_preview_theme_asset_rel(package + "%2e%2e/secret", "demo"))
         self.assertIsNone(match_preview_theme_asset_rel("/themes/other/assets/style.css", "demo"))
         self.assertIsNone(match_preview_theme_asset_rel("/theme/folder-demo-abc123def456/assets/style.css", "demo"))
         self.assertIsNone(match_preview_theme_asset_rel("/themes/demo/assets/../secret.txt", "demo"))

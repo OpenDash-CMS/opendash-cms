@@ -1,0 +1,98 @@
+{
+  "source_slug": "opendash-starter",
+  "new_slug": "demo-service",
+  "heading": "Design consultations",
+  "blueprint": {
+    "blueprint_version": 1,
+    "menus": [
+      {
+        "key": "primary",
+        "title": "Primary",
+        "items": [
+          {
+            "label": "Home",
+            "url": "/"
+          },
+          {
+            "label": "Kitchen renovation",
+            "url": "/project/kitchen"
+          }
+        ]
+      }
+    ],
+    "media": [
+      {
+        "key": "cover",
+        "content_type": "image/png",
+        "title": "Cover",
+        "alt": "Blue swatch",
+        "data_base64": "iVBORw0KGgoAAAANSUhEUgAAAAgAAAAICAIAAABLbSncAAAAEUlEQVR4nGMwKJiAFTEMLQkAmntMAWWnWV8AAAAASUVORK5CYII="
+      }
+    ],
+    "contact_forms": [
+      {
+        "slug": "inquiry",
+        "title": "Inquiry",
+        "status": "active",
+        "schema": {
+          "version": 1,
+          "reply_to_field": "email",
+          "fields": [
+            {
+              "key": "email",
+              "label": "Email",
+              "kind": "email",
+              "required": true
+            },
+            {
+              "key": "message",
+              "label": "Message",
+              "kind": "textarea",
+              "required": true
+            }
+          ]
+        }
+      }
+    ],
+    "entries": [
+      {
+        "content_type": "page",
+        "slug": "inquiry",
+        "title": "Remote Inquiry",
+        "status": "published",
+        "builder_blocks": [
+          {
+            "id": "inquiry-section",
+            "block_id": "core/section",
+            "children": [
+              {
+                "id": "contact",
+                "block_id": "core/contact-form",
+                "props": {
+                  "form_id": "$form:inquiry",
+                  "submit_label": "Send inquiry"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "content_type": "project",
+        "slug": "kitchen",
+        "title": "Kitchen renovation",
+        "status": "published"
+      }
+    ],
+    "content_types": [
+      {
+        "key": "project",
+        "label": "Projects",
+        "singular_label": "Project",
+        "public": true,
+        "has_archive": true,
+        "publication": "draft_publish"
+      }
+    ]
+  }
+}
