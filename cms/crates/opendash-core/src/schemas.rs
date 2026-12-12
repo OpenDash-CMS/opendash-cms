@@ -445,7 +445,9 @@ mod tests {
             .keys()
             .cloned()
             .collect();
-        assert_eq!(block_props.len(), 13);
+        assert_eq!(block_props.len(), 15);
+        assert!(block_props.contains("provides_context"));
+        assert!(block_props.contains("requires_context"));
         assert!(!block_props.contains("block_id"));
         assert!(!block_props.contains("template"));
         for req in ["schema_version", "id", "title", "category", "render"] {
