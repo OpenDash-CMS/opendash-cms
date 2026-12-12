@@ -26,9 +26,9 @@ Một tác giả có thể dùng Builder hoặc REST/MCP để tạo, xem thử,
 | T04 | P0 | Binding có kiểu theo context cho text, ảnh, URL, giá, tồn và thuộc tính. Kiểm tra context và fallback khi thiếu dữ liệu. Không cho chạy biểu thức tùy ý hoặc đọc trường riêng tư. |
 | T09 | P1 | Dùng binding T04 cho trạng thái giảm giá, có hàng, đăng nhập. Kiểm tra phân quyền ở server và cách ly cache. |
 | T05 | P0 | Bắt đầu với 2 card, 1 gallery, 1 bộ lọc và 1 trang chi tiết. Tái dùng pattern hiện có, mở rộng dần tới 53 mẫu trung lập theo nhu cầu đã gặp. |
-| T06 | P0 | Studio gọi Blueprint/API tạo dữ liệu giả lập có thể lặp lại cho thời trang, điện máy và nội thất. Bao gồm tên dài, ảnh thiếu, hết hàng, nhiều SKU, danh mục rỗng. |
-| T07 | P0 | Kiểm kê tool REST/MCP cho schema, icon, pattern, binding, validate, preview, export. Bổ sung ví dụ, lỗi có đường dẫn node và chỉ thêm tool khi thao tác hiện tại không đủ. |
-| T08 | P0 | QA trên 9 trang × 4 viewport. Đo overflow, ảnh lỗi, lỗi JS, keyboard, giỏ hàng và checkout. Lưu ảnh và báo cáo trong Studio nội bộ. |
+| [T06](theme-studio-commerce.md) | P0 | Studio gọi Blueprint/API tạo dữ liệu giả lập có thể lặp lại cho thời trang, điện máy và nội thất. Bao gồm tên dài, ảnh thiếu, hết hàng, nhiều SKU, danh mục rỗng. |
+| [T07](theme-studio-commerce.md) | P0 | Kiểm kê tool REST/MCP cho schema, icon, pattern, binding, validate, preview, export. Bổ sung ví dụ, lỗi có đường dẫn node và chỉ thêm tool khi thao tác hiện tại không đủ. |
+| [T08](theme-studio-commerce.md) | P0 | QA trên 9 trang × 4 viewport. Đo overflow, ảnh lỗi, lỗi JS, keyboard, giỏ hàng và checkout. Lưu ảnh và báo cáo trong Studio nội bộ. |
 | T10 | P1 | Drawer, menu, tabs, carousel, quick view dùng hành vi chung. Kiểm tra focus, Escape, giảm chuyển động và fallback không JS. |
 | T11 | P1 | Xuất gói theo danh sách file theme được phép. Cài lại trên site sạch, kiểm tra license, assets và loại bỏ bí mật, đơn hàng, ảnh tham khảo, dữ liệu thử. |
 | T12 | P1 | Kiểm tra phiên bản CMS, block, icon, binding và plugin trước khi cài. Nâng cấp rồi rollback vẫn giữ nội dung, tùy chọn và override. |

@@ -13,7 +13,8 @@ Bảng mục lục này theo dõi toàn bộ các đặc tả thiết kế kỹ 
 | --- | --- | --- | --- | --- | --- |
 | [Commerce Theme Foundation](commerce-theme-foundation.md) | 2026-12-12 | Codex | Implemented | Commerce, Builder, API | S01–S03, kiểm kê, thẻ sản phẩm và bộ lọc. |
 | [OpenDash Commerce Master Plan](opendash-commerce-master-plan.md) | 2026-12-12 | Codex / Elephant | Draft | Commerce, Builder, REST, MCP | Lộ trình block Core cho cửa hàng vừa và nhỏ, từ catalog đến sau mua, đo bằng hai bố cục và đơn thử. |
-| [Commerce Product URLs](commerce-product-urls.md) | 2026-12-13 | Codex | Approved | Commerce, SEO | Tra permalink theo lô. |
+| [Theme Studio Commerce](theme-studio-commerce.md) | 2026-12-13 | Codex | Implemented | Themes, QA | T06–T08 dữ liệu, REST/MCP và QA Commerce. |
+| [Commerce Product URLs](commerce-product-urls.md) | 2026-12-13 | Codex | **Verified** ([evidence](../verification/2026-12-13-commerce-product-urls.md)) | Commerce, SEO | Tra permalink theo lô. |
 | [Theme Layout Foundation](theme-layout-foundation.md) | 2026-12-13 | Codex | Implemented | Builder, Commerce, Themes | T01–T03, bố cục, design tokens và responsive. |
 | [OpenDash Theme Development Master Plan](theme-development-master-plan.md) | 2026-12-12 | Codex | Draft | Core, Builder, Studio | T01–T13, responsive, design tokens, icon, REST/MCP và kiểm chứng theme. |
 | [Icon library and theme registration](icon-library.md) | 2026-12-12 | Codex | Implemented | Core, Builder, Themes | Searchable icon catalog and theme contributions. |

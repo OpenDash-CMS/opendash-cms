@@ -26,6 +26,7 @@ Because OpenDash evolves actively, always check the target host's live contract 
 - `design_tokens` (`--od-{color,font,radius,spacing,shadow}-*` + `--od-token-*`), `"tailwind": "runtime"`, self-hosted fonts/CSS/JS, `functions.js` & auto `.po` → `.mo`: [assets-js-and-functions.md](./references/assets-js-and-functions.md)
 - Separating sample content, menus, media & forms into `blueprint.json` / `opendash seed` / `/api/v1/blueprint/apply`: [blueprint-and-seed.md](./references/blueprint-and-seed.md)
 - End-to-end remote live website assembly (`/mcp` + `/api/v1/*` with `full_stack_developer`): [remote-site-assembly.md](./references/remote-site-assembly.md)
+- Commerce schema, bindings, icons, diagnostics and transport coverage [commerce-remote.md](./references/commerce-remote.md)
 
 ---
 
