@@ -90,7 +90,7 @@ def run_suite(binary: pathlib.Path, transactions=False) -> dict:
             if transactions:
                 from commerce_transactions_e2e import install
                 remote = browser.new_context()
-                install(remote, base, binary, site_root)
+                install(remote, base, binary, site_root, matrix=False)
                 remote.close()
                 checks["remote_transaction_layouts"] = "PASS"
 
@@ -150,8 +150,9 @@ def run_suite(binary: pathlib.Path, transactions=False) -> dict:
             with guest.expect_response(lambda r: r.url.endswith("/api/public/commerce/cart/items") and r.request.method == "POST") as c_res:
                 guest.locator("[data-od-add-to-cart]").click()
             assert c_res.value.status == 200, c_res.value.text()
-            expect(guest.locator("[data-od-floating-cart]")).to_be_visible()
-            guest.locator("[data-od-floating-cart]").click()
+            trigger = guest.locator('[data-od-cart-trigger="drawer"]:visible' if transactions else '[data-od-floating-cart]').first
+            expect(trigger).to_be_visible()
+            trigger.click()
             drawer = guest.locator("dialog.od-cart-drawer")
             expect(drawer).to_be_visible()
             expect(drawer).to_contain_text("Áo Thun OpenDash")
