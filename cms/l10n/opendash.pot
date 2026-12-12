@@ -31387,6 +31387,9 @@ msgstr ""
 msgid "od_icon() name must be a string literal."
 msgstr ""
 
+msgid "od_icon() only accepts name and an optional class."
+msgstr ""
+
 msgid "od_icon() only accepts name and an optional string literal class."
 msgstr ""
 
@@ -41102,4 +41105,16 @@ msgid "Product Sort"
 msgstr ""
 
 msgid "Product attribute assignment conflicts with the current variants."
+msgstr ""
+
+msgid "Category"
+msgstr ""
+
+msgid "Services"
+msgstr ""
+
+msgid "Delivery"
+msgstr ""
+
+msgid "Payments"
 msgstr ""

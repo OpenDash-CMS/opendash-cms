@@ -32,6 +32,7 @@ pub fn router() -> Router<AppState> {
         .route("/api/v1/themes", post(create_theme))
         .route("/api/v1/themes/{slug}", axum::routing::delete(delete_theme))
         .route("/api/v1/themes/{slug}/fork", post(fork_theme))
+        .route("/api/v1/themes/{slug}/icons", get(super::theme_icons::list))
         .route(
             "/api/v1/themes/{slug}/files",
             get(super::themes_files::list_files),

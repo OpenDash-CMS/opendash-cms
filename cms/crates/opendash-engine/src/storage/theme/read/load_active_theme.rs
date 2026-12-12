@@ -198,6 +198,12 @@ pub(in crate::storage) async fn load_active_theme_in_conn(
             custom_icons.insert(sanitized.name.clone(), sanitized);
         }
     }
+    if revision.file_digests.contains_key("icons.json")
+        && let Ok(raw) = std::fs::read(rev_dir.join("icons.json"))
+        && let Err(msg) = opendash_core::icons::metadata::apply(&mut custom_icons, &raw)
+    {
+        eprintln!("{msg}");
+    }
     let mut loader_templates = BTreeMap::new();
     for rel_path in revision.file_digests.keys() {
         if crate::theme::is_loader_template_path(rel_path)

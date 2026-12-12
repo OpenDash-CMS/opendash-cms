@@ -295,6 +295,7 @@ pub(crate) fn collect_trusted_composition_sites(
     sites: &mut Vec<CompositionSite>,
 ) -> Result<(), &'static str> {
     fn reject_nested_composition_in_expr(expr: &Expr<'_>) -> Result<(), &'static str> {
+        crate::template_sec::theme_validator::validate_trusted_icon_args(expr)?;
         use minijinja::machinery::ast::CallArg;
         let check_arg = |a: &CallArg<'_>| match a {
             CallArg::Pos(e)

@@ -12,6 +12,7 @@ import re
 import shutil
 import sys
 import tempfile
+import time
 import zipfile
 
 from playwright.sync_api import expect, sync_playwright
@@ -103,6 +104,8 @@ def build_wave2_theme_zip() -> bytes:
         "page.html": full_template("", True),
         "single.html": full_template("<h1>{{ entry.title }}</h1>", True),
         "icons/brand-spark.svg": SPARK_SVG,
+        "icons/mail.svg": SPARK_SVG,
+        "icons.json": json.dumps({"brand-spark":{"keywords":["đóng gói"],"category":"commerce"}}),
         "blocks/brand-tile/block.json": json.dumps(tile_schema),
         "blocks/brand-tile/render.html": tile_html,
     }
@@ -273,13 +276,30 @@ def run_suite(binary: pathlib.Path) -> dict:
                 icon_item.dblclick()
 
                 icon_ctrl = page.get_by_test_id("field-icon-icon")
-                icon_ctrl.get_by_role("button", name="Choose icon").click()
+                trigger = icon_ctrl.get_by_role("button", name="Choose icon")
+                for phase in ("first", "repeat"):
+                    start = time.perf_counter()
+                    trigger.click()
+                    expect(icon_ctrl.locator('button[aria-pressed]').first).to_be_visible()
+                    checks[f"picker_{phase}_ms"] = str(round(1000 * (time.perf_counter() - start), 1))
+                    icon_ctrl.locator("input[type=search]").press("Escape")
+                    expect(trigger).to_be_focused()
+                trigger.click()
                 search_inp = icon_ctrl.locator('input[placeholder="Search core & theme icons…"]')
                 expect(search_inp).to_be_visible()
-                search_inp.fill("brand-spark")
-                spark_btn = icon_ctrl.locator('button[aria-label="brand-spark"]')
+                search_inp.fill("gio hang")
+                expect(icon_ctrl.locator('button[aria-label*="shopping-cart"]')).to_be_visible()
+                search_inp.fill("mail")
+                expect(icon_ctrl.locator('button[aria-label^="mail ·"]')).to_have_count(1)
+                icon_ctrl.locator('select').first.select_option("theme")
+                icon_ctrl.locator('select').last.select_option("commerce")
+                search_inp.fill("dong goi")
+                spark_btn = icon_ctrl.locator('button[aria-label*="brand-spark"]')
                 expect(spark_btn).to_be_visible()
-                spark_btn.click()
+                search_inp.fill("đóng gói")
+                expect(spark_btn).to_be_visible()
+                spark_btn.press("Enter")
+                expect(trigger).to_be_focused()
                 with page.expect_response(lambda r: r.request.method == "PUT" and "/builder" in r.url and r.status == 200):
                     page.get_by_test_id("studio-save-draft-btn").click()
                 checks["studio_custom_theme_icon_picker_and_save"] = "PASS"
@@ -318,6 +338,11 @@ def run_suite(binary: pathlib.Path) -> dict:
                 frame = page.frame_locator("#canvas")
                 expect(frame.get_by_text("[? brand-spark]").first).to_be_visible(timeout=15000)
                 checks["theme_switch_studio_preview_placeholder"] = "PASS"
+
+                activate_theme(ctx, base, csrf, "wave2-e2e-theme")
+                restored = ctx.request.get(f"{base}/wave2-e2e")
+                assert restored.status == 200 and "/brand-target" in restored.text()
+                checks["theme_switch_back_restores_saved_icon"] = "PASS"
 
                 csp_v = page.evaluate("() => window.__odCspV || []")
                 assert not page_errors and not console_errors and not bad_urls and not csp_v, (

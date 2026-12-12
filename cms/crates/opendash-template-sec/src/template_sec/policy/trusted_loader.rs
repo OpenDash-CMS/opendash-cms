@@ -79,23 +79,32 @@ pub(crate) fn collect_part_inherited_context(
     Value::from(base)
 }
 
-pub(crate) fn collect_refs_in_stmts<'a>(stmts: &[Stmt<'a>], out: &mut Vec<String>) {
+pub(crate) fn collect_refs_in_stmts<'a>(
+    stmts: &[Stmt<'a>],
+    out: &mut Vec<String>,
+) -> Result<(), &'static str> {
     for stmt in stmts {
         match stmt {
-            Stmt::Template(t) => collect_refs_in_stmts(&t.children, out),
+            Stmt::EmitExpr(e) => {
+                crate::template_sec::theme_validator::validate_trusted_icon_args(&e.expr)?
+            }
+            Stmt::Set(e) => {
+                crate::template_sec::theme_validator::validate_trusted_icon_args(&e.expr)?
+            }
+            Stmt::Template(t) => collect_refs_in_stmts(&t.children, out)?,
             Stmt::IfCond(c) => {
-                collect_refs_in_stmts(&c.true_body, out);
-                collect_refs_in_stmts(&c.false_body, out);
+                collect_refs_in_stmts(&c.true_body, out)?;
+                collect_refs_in_stmts(&c.false_body, out)?;
             }
             Stmt::ForLoop(f) => {
-                collect_refs_in_stmts(&f.body, out);
-                collect_refs_in_stmts(&f.else_body, out);
+                collect_refs_in_stmts(&f.body, out)?;
+                collect_refs_in_stmts(&f.else_body, out)?;
             }
-            Stmt::WithBlock(w) => collect_refs_in_stmts(&w.body, out),
-            Stmt::SetBlock(s) => collect_refs_in_stmts(&s.body, out),
-            Stmt::Macro(m) => collect_refs_in_stmts(&m.body, out),
-            Stmt::CallBlock(cb) => collect_refs_in_stmts(&cb.macro_decl.body, out),
-            Stmt::Block(b) => collect_refs_in_stmts(&b.body, out),
+            Stmt::WithBlock(w) => collect_refs_in_stmts(&w.body, out)?,
+            Stmt::SetBlock(s) => collect_refs_in_stmts(&s.body, out)?,
+            Stmt::Macro(m) => collect_refs_in_stmts(&m.body, out)?,
+            Stmt::CallBlock(cb) => collect_refs_in_stmts(&cb.macro_decl.body, out)?,
+            Stmt::Block(b) => collect_refs_in_stmts(&b.body, out)?,
             Stmt::Extends(s) => {
                 if let Expr::Const(c) = &s.name
                     && let Some(target) = c.value.as_str()
@@ -127,6 +136,7 @@ pub(crate) fn collect_refs_in_stmts<'a>(stmts: &[Stmt<'a>], out: &mut Vec<String
             _ => {}
         }
     }
+    Ok(())
 }
 
 fn collect_od_parts_in_expr<'a>(expr: &Expr<'a>, out: &mut Vec<String>) {
@@ -216,7 +226,7 @@ pub fn preview_template_part_keys_with_loader(
         let slice = std::slice::from_ref(&ast);
         collect_od_parts_in_stmts(slice, &mut keys);
         let mut refs = Vec::new();
-        collect_refs_in_stmts(slice, &mut refs);
+        collect_refs_in_stmts(slice, &mut refs)?;
         for target in refs {
             if !visited.contains(&target)
                 && let Some(target_src) = loader_templates.get(&target)
@@ -289,7 +299,7 @@ pub(crate) fn validate_and_build_loader_composition(
         let ast = parse(tpl_src, tpl_name, SyntaxConfig::default())
             .map_err(|_| "Cú pháp template MiniJinja không hợp lệ.")?;
         let mut refs = Vec::new();
-        collect_refs_in_stmts(std::slice::from_ref(&ast), &mut refs);
+        collect_refs_in_stmts(std::slice::from_ref(&ast), &mut refs)?;
         for target in refs {
             if !theme_files.contains_key(&target) {
                 let allow_plugin_base = tpl_name.starts_with("templates/plugins/")

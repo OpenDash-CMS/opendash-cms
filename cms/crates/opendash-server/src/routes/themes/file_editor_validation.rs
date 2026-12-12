@@ -499,6 +499,12 @@ pub(crate) fn validate_put_candidate_with_extra_loader(
         "asset" => {
             crate::theme::validate_theme_text_asset_source(rel_path, bytes, src)?;
         }
+        "icon_metadata" => {
+            opendash_core::icons::metadata::parse(bytes, |key| {
+                sim_files.contains_key(&format!("icons/{key}.svg"))
+            })
+            .map_err(|msg| diag_err(rel_path, "invalid_icon_metadata", msg))?;
+        }
         "icon" => {
             let name = rel_path
                 .strip_prefix("icons/")

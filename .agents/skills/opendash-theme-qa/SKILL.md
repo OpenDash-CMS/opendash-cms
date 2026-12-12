@@ -65,3 +65,13 @@ Check the installed service and shop recipes on fresh sites via REST and MCP sep
 ### Commerce context and attributes
 
 On a disposable fixture, test two cards of the same item, switching SKU on only one. Verify price, stock, image, disabled controls, cart quantity, keyboard and a native submission with scripts disabled. Check a missing combination (only red/S and blue/XL exist), a sold-out red and an available blue. Confirm the filter count is by distinct product, that changing sort retains the selection and that Back restores it. Do not place a test order on a working shop.
+
+### Icon QA for themes with custom artwork
+
+Compare the named result of `list_theme_icons` with an unpublished route preview.
+Test both a theme-only name and an intentional override. Search in the shared
+picker using a Vietnamese keyword without accents, filter by source and category,
+select with the keyboard, save and reload. Check geometry at 16/20/24/32 px and
+verify accessible control labels. In a disposable fixture only, switch themes
+and back. Confirm the original name survives and missing geometry does not
+leave an empty public link. Confirm the Admin shell keeps its own icons.
