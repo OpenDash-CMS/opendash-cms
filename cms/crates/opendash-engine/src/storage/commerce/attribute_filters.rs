@@ -72,6 +72,67 @@ impl Selection {
     }
 }
 
+pub(super) type Resolved = BTreeMap<String, (bool, i64, Vec<i64>)>;
+
+pub(super) async fn resolve(
+    conn: &mut SqliteConnection,
+    selection: &Selection,
+) -> ApiResult<Resolved> {
+    let mut result = Resolved::new();
+    if selection.attrs.is_empty() {
+        return Ok(result);
+    }
+    let rows = sqlx::query(
+        "SELECT a.code, a.kind, a.id, v.id AS value_id
+        FROM json_each(?) AS requested
+        JOIN commerce_attributes a ON a.code=requested.key AND a.filterable=1
+        JOIN json_each(requested.value) pick
+        JOIN commerce_attribute_values v ON v.attr_id=a.id AND v.code=pick.value",
+    )
+    .bind(serde_json::to_string(&selection.attrs)?)
+    .fetch_all(conn)
+    .await?;
+    for row in rows {
+        result
+            .entry(row.try_get("code")?)
+            .or_insert((
+                row.try_get::<String, _>("kind")? == "variant",
+                row.try_get("id")?,
+                Vec::new(),
+            ))
+            .2
+            .push(row.try_get("value_id")?);
+    }
+    Ok(result)
+}
+
+fn constrain(q: &mut QueryBuilder<Sqlite>, f: &PreparedProductFilters, variant: bool) {
+    for key in f.selection.attrs.keys() {
+        let Some((is_variant, attr, ids)) = f.resolved.get(key) else {
+            if !variant {
+                q.push(" AND 0");
+            }
+            continue;
+        };
+        if *is_variant != variant {
+            continue;
+        }
+        q.push(if variant {
+            " AND EXISTS(SELECT 1 FROM commerce_variant_attributes link WHERE link.variant_id=cv.id"
+        } else {
+            " AND EXISTS(SELECT 1 FROM commerce_product_attributes link WHERE link.entry_id=e.id"
+        })
+        .push(" AND link.attr_id=")
+        .push_bind(*attr)
+        .push(" AND link.value_id IN (");
+        let mut values = q.separated(",");
+        for id in ids {
+            values.push_bind(*id);
+        }
+        q.push("))");
+    }
+}
+
 pub(super) fn apply(q: &mut QueryBuilder<Sqlite>, f: &PreparedProductFilters) {
     let sel = &f.selection;
     for (kind, value) in [
@@ -88,6 +149,7 @@ pub(super) fn apply(q: &mut QueryBuilder<Sqlite>, f: &PreparedProductFilters) {
     if !f.facet_variant && sel.attrs.is_empty() {
         return;
     }
+    constrain(q, f, false);
     variants(q, f, false);
     if f.in_stock == Some(false) {
         variants(q, f, true);
@@ -115,11 +177,7 @@ fn variants(q: &mut QueryBuilder<Sqlite>, f: &PreparedProductFilters, negative: 
     if f.on_sale == Some(true) {
         q.push(" AND cv.price_minor>0 AND cv.compare_at_minor>cv.price_minor");
     }
-    for (k, vals) in &f.selection.attrs {
-        q.push(" AND EXISTS(SELECT 1 FROM commerce_attributes a JOIN commerce_attribute_values av ON av.attr_id=a.id WHERE a.filterable=1 AND a.code=").push_bind(k.clone())
-         .push(" AND av.code IN (SELECT value FROM json_each(").push_bind(serde_json::json!(vals).to_string())
-         .push(")) AND ((a.kind='product' AND EXISTS(SELECT 1 FROM commerce_product_attributes pa WHERE pa.entry_id=e.id AND pa.attr_id=a.id AND pa.value_id=av.id)) OR (a.kind='variant' AND EXISTS(SELECT 1 FROM commerce_variant_attributes va WHERE va.variant_id=cv.id AND va.attr_id=a.id AND va.value_id=av.id))))");
-    }
+    constrain(q, f, true);
     q.push(")");
 }
 

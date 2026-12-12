@@ -38,6 +38,7 @@ pub struct ProductCatalogQuery {
 #[derive(Clone)]
 pub(super) struct PreparedProductFilters {
     pub facet_variant: bool,
+    pub resolved: super::attribute_filters::Resolved,
     pub selection: super::attribute_filters::Selection,
     pub manual_mode: bool,
     pub short_circuit_empty: bool,
@@ -252,6 +253,7 @@ pub(super) async fn prepare_product_filters(
 
     Ok(PreparedProductFilters {
         facet_variant: false,
+        resolved: super::attribute_filters::resolve(conn, &q.selection).await?,
         selection: q.selection.clone(),
         manual_mode,
         short_circuit_empty,
