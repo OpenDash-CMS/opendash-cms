@@ -198,6 +198,10 @@ pub async fn load_declared_blocks_in_conn(
         for id in [
             "core/product-card",
             "core/product-price",
+            "core/customer-downloads",
+            "core/customer-addresses",
+            "core/customer-orders",
+            "core/customer-account",
             "core/checkout-form",
             "core/order-tracking",
             "core/order-confirmation",

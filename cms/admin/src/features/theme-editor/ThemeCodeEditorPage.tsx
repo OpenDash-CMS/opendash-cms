@@ -1,3 +1,4 @@
+import { CommerceOrder } from './CommerceOrder.tsx';
 import { metadataLabel } from '../../i18n/metadata.ts';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useI18n } from '../../i18n/index.tsx';
@@ -343,6 +344,8 @@ export const ThemeCodeEditorPage: React.FC<ThemeCodeEditorPageProps> = ({
             }}
             onCreatePreset={handleCreatePreset}
           />
+          {canWriteFile && !saving && selectedPath?.startsWith('templates/commerce/') && selectedPath.endsWith('.json') &&
+            <CommerceOrder content={draftContent} onChange={setDraftContent} />}
           <CodeEditorPane
             selectedPath={selectedPath}
             entry={selectedEntry}

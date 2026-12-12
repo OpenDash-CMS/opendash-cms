@@ -26,6 +26,11 @@ def component_tree(pid):
                     "variants",
                     "add-to-cart",
                 )
+            ] + [
+                node("product-field",suffix,source="attribute",attribute="missing",fallback="Fallback <safe>"),
+                dict(node("commerce-condition",suffix,predicate="in_stock"),children=[
+                    node("product-field",suffix+"-text",source="title")
+                ]),
             ],
         )
 
@@ -51,6 +56,8 @@ def verify_context(browser, base):
             page.set_viewport_size({"width": width, "height": 844})
             assert cards.first.bounding_box()["width"] <= width
         first = cards.first
+        expect(first.locator("[data-od-field-values]")).to_have_text("Fallback <safe>")
+        expect(first.locator("[data-od-condition]")).to_be_visible()
         first.locator("select").select_option(index=1)
         if js:
             expect(first.locator("[data-od-card-sku]")).to_have_text("S01-B")

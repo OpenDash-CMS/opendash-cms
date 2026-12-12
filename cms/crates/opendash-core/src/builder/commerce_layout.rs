@@ -15,6 +15,9 @@ pub fn required(slug: &str) -> Option<&'static [&'static str]> {
         ],
         "order-received" => &["order-confirmation"],
         "order-lookup" => &["order-tracking"],
+        "account" => &["customer-account", "customer-addresses"],
+        "account-orders" => &["customer-orders", "customer-downloads"],
+        "download-claim" => &["customer-downloads"],
         _ => return None,
     })
 }
@@ -98,7 +101,15 @@ mod tests {
     use serde_json::json;
     #[test]
     fn transaction_shapes() {
-        for slug in ["cart", "checkout", "order-received", "order-lookup"] {
+        for slug in [
+            "cart",
+            "checkout",
+            "order-received",
+            "order-lookup",
+            "account",
+            "account-orders",
+            "download-claim",
+        ] {
             let mut leaves: Vec<_> = required(slug)
                 .unwrap()
                 .iter()

@@ -1,10 +1,11 @@
+import { commerceRoutes } from './commerceLayouts.ts';
 import React, { useMemo, useState } from 'react';
 import { useI18n } from '../../i18n/index.tsx';
 import type { ThemeEditorFileEntry } from '../../api/themeEditor.ts';
 import { AdminBadge, AdminButton, AdminLinkButton } from '../../components/AdminPrimitives.tsx';
 import { ConfirmDialog } from '../../components/ConfirmDialog.tsx';
 
-export type NewFilePreset = 'page' | 'single' | 'part' | 'partial' | 'asset_css' | 'block';
+export type NewFilePreset = 'page' | 'single' | 'part' | 'partial' | 'asset_css' | 'block' | 'commerce';
 
 interface ThemeFileTreeProps {
   files: ThemeEditorFileEntry[];
@@ -96,6 +97,7 @@ export const ThemeFileTree: React.FC<ThemeFileTreeProps> = ({
   const previewTargets = (() => {
     const s = cleanSlug || (preset === 'block' ? 'feature-card' : 'landing');
     switch (preset) {
+      case 'commerce': return `templates/commerce/${s}.json`;
       case 'page':
         return `page-${s}.html`;
       case 'single':
@@ -216,10 +218,11 @@ export const ThemeFileTree: React.FC<ThemeFileTreeProps> = ({
             {__('Preset')}
             <select
               value={preset}
-              onChange={e => setPreset(e.target.value as NewFilePreset)}
+              onChange={e => { setPreset(e.target.value as NewFilePreset); setSlug(e.target.value === 'commerce' ? 'cart' : ''); }}
               data-testid="theme-editor-preset"
               className="mt-1 h-9 w-full rounded-md border border-zinc-300 bg-white px-2.5 text-sm text-zinc-900 focus-visible:outline-2 focus-visible:outline-od-accent"
             >
+              <option value="commerce">{__('Commerce')}</option>
               <option value="page">{__('Page template (page-<slug>.html)')}</option>
               <option value="single">{__('Single CPT template (single-<type>.html)')}</option>
               <option value="part">{__('Template part (template-part/<key>.html)')}</option>
@@ -230,14 +233,16 @@ export const ThemeFileTree: React.FC<ThemeFileTreeProps> = ({
           </label>
           <label className="block text-xs font-medium text-zinc-700">
             {__('Slug')}
-            <input
+            {preset === 'commerce' ? <select className="mt-1 block w-full rounded-md border border-zinc-300 p-2" value={slug} onChange={e => setSlug(e.target.value)}>
+              {Object.keys(commerceRoutes).map(route => <option key={route} value={route}>{route}</option>)}
+            </select> : <input
               type="text"
               value={slug}
               onChange={e => setSlug(e.target.value)}
               placeholder={preset === 'block' ? 'feature-card' : 'landing'}
               data-testid="theme-editor-new-slug"
               className="mt-1 h-9 w-full rounded-md border border-zinc-300 bg-white px-2.5 font-mono text-sm text-zinc-900 focus-visible:outline-2 focus-visible:outline-od-accent"
-            />
+            />}
           </label>
           <p className="rounded bg-zinc-100 px-2.5 py-1.5 font-mono text-xs text-zinc-700">
             {previewTargets}

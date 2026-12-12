@@ -113,6 +113,10 @@ define_core_blocks! {
     // Commerce (9 NativeRust)
     "product-card" => None,
     "product-price" => None,
+            "customer-downloads" => None,
+            "customer-addresses" => None,
+            "customer-orders" => None,
+            "customer-account" => None,
             "checkout-form" => None,
             "order-tracking" => None,
             "order-confirmation" => None,

@@ -27,6 +27,18 @@ fn section(slug: &str, src: &str, key: &str) -> Option<String> {
         ("checkout", "checkout-summary") => format!("{}</aside>", part(key, "checkout-submit")?),
         ("checkout", "checkout-submit") => part(key, "aside")?.to_string(),
         ("order-received" | "order-lookup", _) => src.to_string(),
+        ("account", "customer-account") => part(key, "customer-addresses")?.to_owned(),
+        ("account", "customer-addresses") => part(key, "end")?.to_owned(),
+        ("account-orders", "customer-orders") => format!(
+            "{}{}",
+            part(key, "customer-downloads")?,
+            part("close", "end")?
+        ),
+        ("account-orders", "customer-downloads") => format!(
+            "{{% if commerce.customer and commerce.selected_order %}}{}{{% endif %}}",
+            part(key, "close")?
+        ),
+        ("download-claim", "customer-downloads") => src.to_owned(),
         _ => return None,
     })
 }
@@ -59,6 +71,8 @@ pub(super) fn compose(slug: &str, json: &str) -> Option<String> {
     let first = match slug {
         "cart" => "cart-items",
         "checkout" => "grid",
+        "account" => "customer-account",
+        "account-orders" => "customer-orders",
         _ => return Some(body),
     };
     let before = src.split_once(&format!("{{# od:{first} #}}"))?.0;

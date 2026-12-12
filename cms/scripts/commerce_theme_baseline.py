@@ -54,7 +54,7 @@ def product(i):
     )
 
 
-def run(pw, site, binary, base, context=False, attributes=False):
+def run(pw, site, binary, base, context=False, attributes=False, transactions=False):
     browser = pw.chromium.launch()
     a = browser.new_context()
     password = secrets.token_hex(16) + "Aa3!"
@@ -139,6 +139,9 @@ def run(pw, site, binary, base, context=False, attributes=False):
         from commerce_attributes_e2e import verify
 
         verify(ctx, base, token)
+    if transactions:
+        from commerce_transactions_e2e import install
+        install(ctx, base, binary, site)
     page = ctx.new_page()
     for url in ["/", "/shop", "/products/sample-0"]:
         times = []
@@ -295,6 +298,7 @@ if __name__ == "__main__":
     parser.add_argument("--binary", type=pathlib.Path, required=True)
     parser.add_argument("--context", action="store_true")
     parser.add_argument("--attributes", action="store_true")
+    parser.add_argument("--transactions", action="store_true")
     args = parser.parse_args()
     binary = args.binary.resolve(strict=True)
     print(subprocess.check_output([binary, "--version"], text=True).strip())
@@ -303,6 +307,6 @@ if __name__ == "__main__":
         site.mkdir()
         proc, base = launch_server(binary, site)
         try:
-            run(pw, site, binary, base, args.context, args.attributes)
+            run(pw, site, binary, base, args.context, args.attributes, args.transactions)
         finally:
             stop_server(proc)
