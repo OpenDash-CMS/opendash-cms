@@ -101,7 +101,9 @@ def run(recipe):
     for dry in (True, False):
         call("blueprint_apply", {"blueprint": bp, "mode": "upsert", "dry_run": dry},
              "blueprint/apply?mode=upsert&dry_run=" + str(dry).lower(), bp)
-    for route, expected in [("/", recipe["heading"]), ("/inquiry", "Send inquiry")]:
+    detail = bp["menus"][0]["items"][1]
+    for route, expected in [("/", recipe["heading"]), ("/inquiry", "Send inquiry"),
+                            (detail["url"], detail["label"])]:
         preview = call("preview_theme_route", dict(args, route=route), prefix + "/preview", {"route": route})
         assert preview["status"] == 200 and expected in preview["html"], (route, preview["status"], expected)
         if route == "/":

@@ -8,6 +8,7 @@ import secrets
 import subprocess
 import sys
 import tempfile
+from jsonschema import Draft202012Validator
 from playwright.sync_api import expect, sync_playwright
 from e2e_helpers import admin_login, api_json, stop_server
 from remote_website_builder_e2e import launch_e2e_server, bearer_req, mcp_call
@@ -42,6 +43,7 @@ def parity(ctx, base, binary, site, token):
     get("field-types/unknown", status=404)
     get("field-sets/core/BAD", status=400)
     assert mcp_call(ctx, base, token, "get_field_set_schema", {"id": "core/unknown"})[0]
+    field_validator = Draft202012Validator(get("schemas/field"))
     for path, tool, param in [("field-types", "field_type", "type"), ("field-sets", "field_set", "id")]:
         listing = get(path)
         assert mcp_call(ctx, base, token, "list_" + tool + "s", {}) == (False, listing)
@@ -49,6 +51,15 @@ def parity(ctx, base, binary, site, token):
             key = row["id"]
             detail = get(path + "/" + key)
             assert mcp_call(ctx, base, token, "get_" + tool + "_schema", {param: key}) == (False, detail)
+            for spec in detail.get("fields", []):
+                field_validator.validate(spec)
+            for variant in detail.get("variants", []):
+                example = variant.get("example")
+                if example:
+                    field_validator.validate(example["declaration"])
+                    if "stored" in example:
+                        Draft202012Validator(variant["input_schema"]).validate(example["input"])
+                        Draft202012Validator(variant["value_schema"]).validate(example["stored"])
             if key == "secret":
                 assert detail["contexts"] == ["owner_settings"]
                 assert "example" not in detail["variants"][0]
@@ -114,11 +125,15 @@ def run(browser, skills, binary, root, transport, case):
                        env={"OPENDASH_TOKEN": token}, check=True, timeout=120)
         qa = skills / "opendash-theme-qa/scripts/visual_qa_runner.py"
         result = subprocess.run([sys.executable, qa, "--base-url", base, "--preview-theme", slug,
-                                 "--locale", "en", "--routes", "/,/inquiry,/remote-missing:404",
+                                 "--locale", "", "--routes", "/,/inquiry,/remote-missing:404",
                                  "--out-dir", root / "qa"], env={**os.environ, "OPENDASH_TOKEN": token},
                                 capture_output=True, text=True, timeout=200)
         if result.returncode:
-            raise AssertionError((result.stdout[:1200] + result.stderr[-600:]).replace(token, "[redacted]"))
+            if result.stdout.strip().startswith("{"):
+                failed = [(r["route"], r["viewport"], r["failures"]) for r in json.loads(result.stdout).get("results", []) if not r["ok"]]
+                if failed:
+                    raise AssertionError(str(failed).replace(token, "[redacted]"))
+            raise AssertionError(result.stderr[-700:].replace(token, "[redacted]"))
         report = json.loads(result.stdout)
         assert report["ok"] and report["surface_checks"] == 12
         studio(ctx, page, base, csrf, slug)

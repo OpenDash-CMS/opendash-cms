@@ -146,3 +146,16 @@ Use `get_block_schema` (up to `20` IDs/call) for full `FieldSpec` defaults and n
 ### Resolving a field set on the host
 
 Call get_field_set_schema with {"id":"core/section_header"} and verify heading is present in fields before picking it. Use {"use_field_set":"core/section_header","flatten":true,"pick":["heading"]} for a direct heading value. A scoped group with key header uses header.heading instead. Read the [remote recipes](./remote-site-assembly.md) for a repeater in the same block. Active block discovery does not include a new inactive fork. Validate that fork with validate_theme.
+
+### Bind the template to declared fields
+
+For a flattened section_header with heading and a text field named invitation, the document node stores {"props":{"heading":"Join our pottery workshop","invitation":"Saturday at 10 AM"}}. Inside blocks/workshop/render.html the renderer binds these keys directly.
+
+```html
+<aside class="workshop">
+  <h2>{{ heading }}</h2>
+  <p>{{ invitation }}</p>
+</aside>
+```
+
+Do not use {{ props.heading }} here. Missing template variables may render empty even when validate_theme succeeds. In preview_theme_route, check both strings inside the intended aside and compare again after a Studio edit. For scoped groups read the named group, for example {{ header.heading }}.

@@ -1,7 +1,8 @@
 use serde_json::{Value, json};
 
 pub(super) fn document(kind: &str) -> Value {
-    let mut doc = json!({"$schema":"https://json-schema.org/draft/2020-12/schema","$defs":definitions(false)});
+    let mut doc =
+        json!({"$schema":"https://json-schema.org/draft/2020-12/schema","$defs":definitions(kind)});
     if kind == "field" {
         doc["$ref"] = json!("#/$defs/field");
     } else {
@@ -10,12 +11,12 @@ pub(super) fn document(kind: &str) -> Value {
     doc
 }
 
-pub(super) fn definitions(plain: bool) -> Value {
+pub(super) fn definitions(kind: &str) -> Value {
     let mut props = json!({
     "type":{"enum":crate::field_discovery::TYPES},
-    "key":{"type":"string","minLength":1},
+    "key":{"type":"string","pattern":"^[a-z][a-z0-9_]{0,63}$"},
     "conditions":{"$ref":"#/$defs/conditions"},
-    "fields":{"type":"array","items":{"$ref":if plain{"#/$defs/field"}else{"#/$defs/entry"}}},
+    "fields":{"type":"array","items":{"$ref":if kind=="field"{"#/$defs/field"}else{"#/$defs/entry"}}},
     "default":true,
     "options":{"type":"array","items":{"type":"object","required":["label","value"],"properties":{"label":{"type":"string"},"value":{"type":"string"},"icon":{"type":"string"}},"additionalProperties":false}},
     "options_source":{"enum":["menus","menu_slots","contact_forms","content_types","taxonomies","context_fields","template_parts","patterns"]},
@@ -45,7 +46,16 @@ pub(super) fn definitions(plain: bool) -> Value {
             props[key] = json!({"type":ty});
         }
     }
-    let mut rules = vec![];
+    let mut rules = vec![
+        json!({"if":{"required":["endpoint"],"properties":{"type":{"const":"accordion"},"endpoint":{"const":true}}},
+               "else":{"required":["label"],"properties":{"label":{"minLength":1}}}}),
+        json!({"if":{"properties":{"type":{"enum":["range","number"]}}},"then":{"properties":{"default":{"type":["number","null"]},"step":{"exclusiveMinimum":0}}}}),
+        json!({"if":{"properties":{"type":{"const":"boolean"}}},"then":{"properties":{"default":{"type":["boolean","null"]}}}}),
+        json!({"if":{"properties":{"type":{"const":"message"}}},"then":{"required":["body"]}}),
+    ];
+    if kind != "field" {
+        rules.push(json!({"properties":{"type":{"not":{"const":"secret"}}}}));
+    }
     for (types, rule) in [
         (
             vec!["group", "repeater"],
@@ -77,13 +87,36 @@ pub(super) fn definitions(plain: bool) -> Value {
     "conditions":{"$ref":"#/$defs/conditions"},"field_conditions":{"type":"object","additionalProperties":{"$ref":"#/$defs/conditions"}},"field_css_vars":{"type":"object","additionalProperties":{"type":"string"}}
     }});
     let conditions = json!({"type":"array","items":{"type":"array","items":{"type":"object","additionalProperties":false,"required":["field","op"],"properties":{"field":{"type":"string"},"op":{"enum":["eq","neq","empty","not_empty","contains","gt","lt","in"]},"value":true}}}});
-    json!({
+    let mut definitions = json!({
     "field":field,"directive":directive,"conditions":conditions,
     "strings":{"type":"array","items":{"type":"string"}},
     "entry":{"oneOf":[{"$ref":"#/$defs/field"},{"$ref":"#/$defs/directive"}]},
     "definition":{"type":"object","required":["title","fields"],"additionalProperties":false,"properties":{"title":{"type":"string"},"description":{"type":"string"},"fields":{"type":"array","items":{"$ref":"#/$defs/entry"}}}},
-    "group":{"type":"object","required":["local_key","title","fields"],"properties":{"local_key":{"type":"string"},"title":{"type":"string"},"fields":{"type":"array","items":{"$ref":"#/$defs/field"}}}}
-    })
+    "group":{"type":"object","required":["local_key","title","fields"],"properties":{"local_key":{"type":"string"},"title":{"type":"string"},"fields":{"type":"array","items":{"$ref":"#/$defs/content"}}}}
+    });
+    if kind == "theme" {
+        definitions["menuSlot"] = json!({"oneOf":[{"type":"string"},{"type":"object","anyOf":[{"required":["key"]},{"required":["slot_key"]}]}]});
+        for (key, context) in [
+            ("option", crate::field_schema::FieldContext::Options),
+            ("content", crate::field_schema::FieldContext::Content),
+        ] {
+            let mut specialized = definitions["field"].clone();
+            let accepted: Vec<_> = crate::field_discovery::TYPES
+                .iter()
+                .filter(|t| context.supports_type(**t))
+                .collect();
+            let props = &mut specialized["properties"];
+            props["type"] = json!({"enum":accepted});
+            props["fields"]["items"] = json!({"$ref":format!("#/$defs/{key}")});
+            props["responsive"] = json!({"const":false});
+            props["css_var"] = json!(false);
+            props["options_source"] = json!(false);
+            definitions[key] = specialized;
+        }
+    } else {
+        definitions.as_object_mut().unwrap().remove("group");
+    }
+    definitions
 }
 
 #[cfg(test)]

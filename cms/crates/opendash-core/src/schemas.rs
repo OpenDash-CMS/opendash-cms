@@ -23,7 +23,7 @@ pub fn schema_json_for_kind(kind: &str) -> Option<Value> {
         "field" | "field-set" => Some(fields::document(kind)),
         "theme" => Some(json!({
             "$schema": "https://json-schema.org/draft/2020-12/schema",
-            "$defs": fields::definitions(true),
+            "$defs": fields::definitions("theme"),
             "title": "OpenDash Theme Manifest V1 (theme.json)",
             "type": "object",
             "additionalProperties": false,
@@ -44,8 +44,12 @@ pub fn schema_json_for_kind(kind: &str) -> Option<Value> {
                 "assets": { "type": "array" },
                 "styles": { "type": "array" },
                 "scripts": { "type": "array" },
-                "options": { "type": ["array","null"], "items":{"$ref":"#/$defs/field"} },
-                "menus": { "type": "object" },
+                "options": { "type": ["array","null"], "items":{"$ref":"#/$defs/option"} },
+                "menus": {
+                    "type": ["array","object","null"],
+                    "items":{"$ref":"#/$defs/menuSlot"},
+                    "properties":{"slots":{"type":"array","items":{"$ref":"#/$defs/menuSlot"}}}
+                },
                 "declarations": { "type": "object" },
                 "field_groups": { "type": ["array","null"], "items":{"$ref":"#/$defs/group"} },
                 "admin_extensions": { "type": "object" },
@@ -65,7 +69,7 @@ pub fn schema_json_for_kind(kind: &str) -> Option<Value> {
         })),
         "block" => Some(json!({
             "$schema": "https://json-schema.org/draft/2020-12/schema",
-            "$defs":fields::definitions(false),
+            "$defs":fields::definitions("block"),
             "title": "OpenDash Block Schema V1 (block.json)",
             "type": "object",
             "additionalProperties": false,
