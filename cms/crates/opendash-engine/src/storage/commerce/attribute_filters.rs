@@ -212,27 +212,7 @@ mod tests {
 
     #[tokio::test]
     async fn filters_do_not_borrow_price_or_stock_from_another_variant() {
-        let mut db = SqliteConnection::connect("sqlite::memory:").await.unwrap();
-        sqlx::raw_sql("CREATE TABLE content_entries(id INTEGER PRIMARY KEY,locale TEXT,content_type_key TEXT,publication_status TEXT,trashed_at TEXT);
-        CREATE TABLE commerce_product_meta(entry_id INTEGER PRIMARY KEY,in_stock INTEGER,price_min_minor INTEGER,price_max_minor INTEGER);
-        CREATE TABLE commerce_variants(id INTEGER PRIMARY KEY,entry_id INTEGER,price_minor INTEGER,track_inventory INTEGER,stock_qty INTEGER);
-        CREATE TABLE media_assets(id TEXT PRIMARY KEY);
-        CREATE TABLE taxonomy_definitions(key TEXT PRIMARY KEY,label,hierarchical,public,settings_json,rewrite_base,owner_kind,owner_id,provider_status,declaration_state);
-        CREATE TABLE content_type_taxonomy_eligibility(content_type_key,taxonomy_kind,owner_kind,owner_id,provider_status,declaration_state);
-        CREATE TABLE taxonomy_terms(id INTEGER PRIMARY KEY,kind TEXT,name TEXT,slug TEXT,locale TEXT);
-        CREATE TABLE entry_terms(entry_id INTEGER,term_id INTEGER);
-        INSERT INTO content_entries VALUES(1,'en','product','published',NULL);
-        INSERT INTO commerce_product_meta VALUES(1,1,100,200);
-        INSERT INTO commerce_variants VALUES(1,1,100,1,0),(2,1,200,1,3);").execute(&mut db).await.unwrap();
-        sqlx::raw_sql(include_str!(
-            "../../../../../migrations/0085_commerce_attributes.sql"
-        ))
-        .execute(&mut db)
-        .await
-        .unwrap();
-        sqlx::raw_sql("INSERT INTO commerce_attributes(id,code,labels,filterable,kind) VALUES(1,'color','{}',1,'variant'),(2,'size','{}',1,'variant');
-        INSERT INTO commerce_attribute_values(id,attr_id,code,labels) VALUES(1,1,'red','{}'),(2,1,'blue','{}'),(3,2,'s','{}'),(4,2,'xl','{}');
-        INSERT INTO commerce_variant_attributes VALUES(1,1,1),(2,1,2),(1,2,3),(2,2,4);").execute(&mut db).await.unwrap();
+        let mut db = fixture().await;
         for (raw, stock, max, expected) in [
             ("attr.color=red&attr.size=xl", None, None, 0),
             ("attr.color=red", Some(true), None, 0),
@@ -256,6 +236,81 @@ mod tests {
             assert_eq!(count, expected, "{raw}");
             let groups = facets(&mut db, &q, "en").await.unwrap();
             assert_eq!(groups.len(), 2);
+        }
+    }
+
+    async fn fixture() -> SqliteConnection {
+        let mut db = SqliteConnection::connect("sqlite::memory:").await.unwrap();
+        sqlx::raw_sql("CREATE TABLE content_entries(id INTEGER PRIMARY KEY,locale TEXT,content_type_key TEXT,publication_status TEXT,trashed_at TEXT);
+        CREATE TABLE commerce_product_meta(entry_id INTEGER PRIMARY KEY,in_stock INTEGER,price_min_minor INTEGER,price_max_minor INTEGER);
+        CREATE TABLE commerce_variants(id INTEGER PRIMARY KEY,entry_id INTEGER,price_minor INTEGER,track_inventory INTEGER,stock_qty INTEGER);
+        CREATE TABLE media_assets(id TEXT PRIMARY KEY);
+        CREATE TABLE taxonomy_definitions(key TEXT PRIMARY KEY,label,hierarchical,public,settings_json,rewrite_base,owner_kind,owner_id,provider_status,declaration_state);
+        CREATE TABLE content_type_taxonomy_eligibility(content_type_key,taxonomy_kind,owner_kind,owner_id,provider_status,declaration_state);
+        CREATE TABLE taxonomy_terms(id INTEGER PRIMARY KEY,kind TEXT,name TEXT,slug TEXT,locale TEXT);
+        CREATE TABLE entry_terms(entry_id INTEGER,term_id INTEGER);
+        INSERT INTO content_entries VALUES(1,'en','product','published',NULL);
+        INSERT INTO commerce_product_meta VALUES(1,1,100,200);
+        INSERT INTO commerce_variants VALUES(1,1,100,1,0),(2,1,200,1,3);").execute(&mut db).await.unwrap();
+        sqlx::raw_sql(include_str!(
+            "../../../../../migrations/0085_commerce_attributes.sql"
+        ))
+        .execute(&mut db)
+        .await
+        .unwrap();
+        sqlx::raw_sql("INSERT INTO commerce_attributes(id,code,labels,filterable,kind) VALUES(1,'color','{}',1,'variant'),(2,'size','{}',1,'variant');
+        INSERT INTO commerce_attribute_values(id,attr_id,code,labels) VALUES(1,1,'red','{}'),(2,1,'blue','{}'),(3,2,'s','{}'),(4,2,'xl','{}');
+        INSERT INTO commerce_variant_attributes VALUES(1,1,1),(2,1,2),(1,2,3),(2,2,4);").execute(&mut db).await.unwrap();
+        db
+    }
+
+    #[tokio::test]
+    #[ignore = "manual timing check, run in isolation"]
+    async fn facet_latency() {
+        let mut db = fixture().await;
+        sqlx::raw_sql("
+        CREATE INDEX cv_entry ON commerce_variants(entry_id);
+        WITH RECURSIVE n(i) AS (VALUES(2) UNION ALL SELECT i+1 FROM n WHERE i<1000)
+        INSERT INTO content_entries SELECT i,'en','product','published',NULL FROM n;
+        INSERT INTO commerce_product_meta SELECT id,1,100,200 FROM content_entries WHERE id>1;
+        INSERT INTO commerce_variants SELECT id*2-1,id,100,1,2 FROM content_entries WHERE id>1;
+        INSERT INTO commerce_variants SELECT id*2,id,200,1,3 FROM content_entries WHERE id>1;
+        INSERT INTO commerce_variant_attributes SELECT id,1,2-id%2 FROM commerce_variants WHERE id>2;
+        INSERT INTO commerce_variant_attributes SELECT id,2,4-id%2 FROM commerce_variants WHERE id>2;
+        INSERT INTO commerce_attributes(id,code,labels,filterable,kind) VALUES(3,'material','{}',1,'product');
+        INSERT INTO commerce_attribute_values(id,attr_id,code,labels) VALUES(5,3,'cotton','{}');
+        INSERT INTO commerce_product_attributes SELECT id,3,5 FROM content_entries;
+        ANALYZE;").execute(&mut db).await.unwrap();
+        for raw in ["", "attr.size=xl&attr.color=blue&attr.material=cotton"] {
+            let q = ProductCatalogQuery {
+                selection: Selection::parse(raw).unwrap(),
+                ..Default::default()
+            };
+            let mut samples = Vec::new();
+            for i in 0..35 {
+                let start = std::time::Instant::now();
+                let f = prepare_product_filters(&mut db, &q, "en").await.unwrap();
+                let mut sql = QueryBuilder::<Sqlite>::new(
+                    "SELECT COUNT(*) FROM content_entries e JOIN commerce_product_meta pm ON pm.entry_id=e.id",
+                );
+                push_product_where(&mut sql, &f);
+                assert_eq!(
+                    sql.build_query_scalar::<i64>()
+                        .fetch_one(&mut db)
+                        .await
+                        .unwrap(),
+                    1000
+                );
+                assert_eq!(facets(&mut db, &q, "en").await.unwrap().len(), 3);
+                if i >= 5 {
+                    samples.push(start.elapsed());
+                }
+            }
+            samples.sort();
+            eprintln!(
+                "1000 products, 2000 SKUs, count + facets {raw:?} p95 {:?}",
+                samples[28]
+            );
         }
     }
 }
