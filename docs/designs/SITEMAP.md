@@ -11,6 +11,7 @@ Bảng mục lục này theo dõi toàn bộ các đặc tả thiết kế kỹ 
 
 | Design Document | Date | Author | Status | Components | Description |
 | --- | --- | --- | --- | --- | --- |
+| [Commerce context](commerce-context.md) | 2026-12-13 | Codex | Draft | Themes, Commerce | T04, T09, S04–S05 binding và block giao dịch. |
 | [Commerce Theme Foundation](commerce-theme-foundation.md) | 2026-12-12 | Codex | Implemented | Commerce, Builder, API | S01–S03, kiểm kê, thẻ sản phẩm và bộ lọc. |
 | [OpenDash Commerce Master Plan](opendash-commerce-master-plan.md) | 2026-12-12 | Codex / Elephant | Draft | Commerce, Builder, REST, MCP | Lộ trình block Core cho cửa hàng vừa và nhỏ, từ catalog đến sau mua, đo bằng hai bố cục và đơn thử. |
 | [Theme Studio Commerce](theme-studio-commerce.md) | 2026-12-13 | Codex | Implemented | Themes, QA | T06–T08 dữ liệu, REST/MCP và QA Commerce. |
