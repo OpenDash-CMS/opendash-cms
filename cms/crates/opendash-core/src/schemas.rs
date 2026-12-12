@@ -22,74 +22,74 @@ pub fn schema_json_for_kind(kind: &str) -> Option<Value> {
     match kind {
         "field" | "field-set" => Some(fields::document(kind)),
         "theme" => Some(json!({
-                   "$schema": "https://json-schema.org/draft/2020-12/schema",
-                   "$defs": fields::definitions(true),
-        "title": "OpenDash Theme Manifest V1 (theme.json)",
-                   "type": "object",
-                   "additionalProperties": false,
-                   "required": ["manifest_version", "theme_id", "name", "version"],
-                   "properties": {
-                       "manifest_version": { "const": 1 },
-                       "theme_id": { "type": "string" },
-                       "name": { "type": "string" },
-                       "version": { "type": "string" },
-                       "default_locale": { "type": "string" },
-                       "text_domain": { "type": "string" },
-                       "templates": { "type": "array" },
-                       "parts": { "type": "object" },
-                       "part_formats": { "type": "object" },
-                       "part_editor": { "type": "object" },
-                       "page_layouts": { "type": "array" },
-                       "patterns": { "type": "array" },
-                       "assets": { "type": "array" },
-                       "styles": { "type": "array" },
-                       "scripts": { "type": "array" },
-                       "options": { "type": ["array","null"], "items":{"$ref":"#/$defs/field"} },
-                       "menus": { "type": "object" },
-                       "declarations": { "type": "object" },
-                       "field_groups": { "type": ["array","null"], "items":{"$ref":"#/$defs/group"} },
-                       "admin_extensions": { "type": "object" },
-                       "description": { "type": "string" },
-                       "author": { "type": ["object", "string"] },
-                       "homepage": { "type": "string" },
-                       "license": { "type": "string" },
-                       "tags": { "type": "array" },
-                       "screenshot": { "type": "string" },
-                       "core_tailwind": { "type": "boolean" },
-                       "tailwind": { "type": "string" },
-                       "recent_posts_limit": { "type": "integer" },
-                       "functions": { "type": "object" },
-                       "design_tokens": theme_design_tokens,
-                       "block_field_sets": theme_block_field_sets
-                   }
-               })),
+            "$schema": "https://json-schema.org/draft/2020-12/schema",
+            "$defs": fields::definitions(true),
+            "title": "OpenDash Theme Manifest V1 (theme.json)",
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["manifest_version", "theme_id", "name", "version"],
+            "properties": {
+                "manifest_version": { "const": 1 },
+                "theme_id": { "type": "string" },
+                "name": { "type": "string" },
+                "version": { "type": "string" },
+                "default_locale": { "type": "string" },
+                "text_domain": { "type": "string" },
+                "templates": { "type": "array" },
+                "parts": { "type": "object" },
+                "part_formats": { "type": "object" },
+                "part_editor": { "type": "object" },
+                "page_layouts": { "type": "array" },
+                "patterns": { "type": "array" },
+                "assets": { "type": "array" },
+                "styles": { "type": "array" },
+                "scripts": { "type": "array" },
+                "options": { "type": ["array","null"], "items":{"$ref":"#/$defs/field"} },
+                "menus": { "type": "object" },
+                "declarations": { "type": "object" },
+                "field_groups": { "type": ["array","null"], "items":{"$ref":"#/$defs/group"} },
+                "admin_extensions": { "type": "object" },
+                "description": { "type": "string" },
+                "author": { "type": ["object", "string"] },
+                "homepage": { "type": "string" },
+                "license": { "type": "string" },
+                "tags": { "type": "array" },
+                "screenshot": { "type": "string" },
+                "core_tailwind": { "type": "boolean" },
+                "tailwind": { "type": "string" },
+                "recent_posts_limit": { "type": "integer" },
+                "functions": { "type": "object" },
+                "design_tokens": theme_design_tokens,
+                "block_field_sets": theme_block_field_sets
+            }
+        })),
         "block" => Some(json!({
-                   "$schema": "https://json-schema.org/draft/2020-12/schema",
-                   "$defs":fields::definitions(false),
-        "title": "OpenDash Block Schema V1 (block.json)",
-                   "type": "object",
-                   "additionalProperties": false,
-                   "required": ["schema_version", "id", "title", "category", "render"],
-                   "properties": {
-                       "schema_version": { "const": 1 },
-                       "id": { "type": "string", "pattern": "^[a-z0-9-]{1,64}/[a-z0-9-]{1,64}$" },
-                       "title": { "type": "string", "minLength": 1, "maxLength": 80 },
-                       "category": { "type": "string", "enum": ["layout", "content", "media", "interactive", "marketing", "template", "plugin"] },
-                       "icon": { "type": "string" },
-                       "render": { "const": "render.html" },
-                       "supports_children": { "type": "boolean", "default": false },
-                       "allowed_parents": { "type": "array", "maxItems": 128, "items": { "type": "string" } },
-                       "allowed_children": { "type": "array", "maxItems": 128, "items": { "type": "string" } },
-                       "allowed_contexts": { "type": "array", "maxItems": 128, "items": { "type": "string" } },
-                       "default_children": { "type": "array", "description": "Up to depth 6 and 64 total nodes.", "items": { "type": "object" } },
-                       "presets": { "type": "array", "maxItems": 64, "items": { "type": "object" } },
-                       "fields": {
-                           "type": "array",
-                           "description": "Ordered list of unified FieldSpec objects or reusable BlockFieldSetDirective ({ \"use_field_set\": \"<owner>/<set_key>\", ... }) entries.",
-                           "items": {"$ref":"#/$defs/entry"}
-                       }
-                   }
-               })),
+            "$schema": "https://json-schema.org/draft/2020-12/schema",
+            "$defs":fields::definitions(false),
+            "title": "OpenDash Block Schema V1 (block.json)",
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["schema_version", "id", "title", "category", "render"],
+            "properties": {
+                "schema_version": { "const": 1 },
+                "id": { "type": "string", "pattern": "^[a-z0-9-]{1,64}/[a-z0-9-]{1,64}$" },
+                "title": { "type": "string", "minLength": 1, "maxLength": 80 },
+                "category": { "type": "string", "enum": ["layout", "content", "media", "interactive", "marketing", "template", "plugin"] },
+                "icon": { "type": "string" },
+                "render": { "const": "render.html" },
+                "supports_children": { "type": "boolean", "default": false },
+                "allowed_parents": { "type": "array", "maxItems": 128, "items": { "type": "string" } },
+                "allowed_children": { "type": "array", "maxItems": 128, "items": { "type": "string" } },
+                "allowed_contexts": { "type": "array", "maxItems": 128, "items": { "type": "string" } },
+                "default_children": { "type": "array", "description": "Up to depth 6 and 64 total nodes.", "items": { "type": "object" } },
+                "presets": { "type": "array", "maxItems": 64, "items": { "type": "object" } },
+                "fields": {
+                    "type": "array",
+                    "description": "Ordered list of unified FieldSpec objects or reusable BlockFieldSetDirective ({ \"use_field_set\": \"<owner>/<set_key>\", ... }) entries.",
+                    "items": {"$ref":"#/$defs/entry"}
+                }
+            }
+        })),
         "plugin" => {
             let routes_schema = json!({
                 "type": "array",
@@ -258,20 +258,20 @@ pub fn schema_json_for_kind(kind: &str) -> Option<Value> {
                 }
             });
             Some(json!({
-                           "$schema": "https://json-schema.org/draft/2020-12/schema",
-                           "$defs":{"node":block_node_schema},
-            "title": "OpenDash Studio BuilderDocument V1",
-                           "type": "object",
-                           "required": ["schema_version", "blocks"],
-                           "properties": {
-                               "schema_version": { "const": 1 },
-                               "blocks": {
-                                   "type": "array",
-                                   "maxItems": 512,
-                                   "items": {"$ref":"#/$defs/node"}
-                               }
-                           }
-                       }))
+                "$schema": "https://json-schema.org/draft/2020-12/schema",
+                "$defs":{"node":block_node_schema},
+                "title": "OpenDash Studio BuilderDocument V1",
+                "type": "object",
+                "required": ["schema_version", "blocks"],
+                "properties": {
+                    "schema_version": { "const": 1 },
+                    "blocks": {
+                        "type": "array",
+                        "maxItems": 512,
+                        "items": {"$ref":"#/$defs/node"}
+                    }
+                }
+            }))
         }
         "blueprint" => {
             let menu_item_schema = json!({

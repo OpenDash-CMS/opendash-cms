@@ -146,10 +146,14 @@ fn variant(t: FieldType, multi: bool, dynamic: bool, resp: bool) -> Value {
     }
     if resp {
         spec["responsive"] = json!(true);
-        schema = json!({"type":"object","properties":{"desktop":schema,"tablet":schema,"mobile":schema},"additionalProperties":false});
+        let vp = json!({"anyOf":[schema,{"type":"null"}]});
+        schema = json!({"anyOf":[schema,{"type":"object","properties":{"desktop":vp,"tablet":vp,"mobile":vp},"additionalProperties":false}]});
         value = json!({"desktop":value});
     }
     let mut out = json!({"when":when,"constraints":{"contexts":contexts(t),"top_level_only":resp,"outside_repeater":dynamic},"input_schema":schema});
+    if t == Repeater || t.is_ui_only() {
+        out["constraints"]["outside_repeater"] = json!(true);
+    }
     if dynamic || resp {
         out["constraints"]["contexts"] = json!(["studio_block"]);
     }
@@ -188,6 +192,40 @@ pub fn type_detail(id: &str) -> Option<Value> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn published_examples_follow_rust_rules() {
+        use crate::field_schema::{FieldSpec, validate_field_specs, validate_field_value};
+        for &t in TYPES {
+            let detail = type_detail(t.as_str()).unwrap();
+            for v in detail["variants"].as_array().unwrap() {
+                let Some(example) = v.get("example") else {
+                    assert_eq!(t, Secret);
+                    continue;
+                };
+                let spec: FieldSpec =
+                    serde_json::from_value(example["declaration"].clone()).unwrap();
+                let specs = std::slice::from_ref(&spec);
+                validate_field_specs(specs, FieldContext::StudioBlock)
+                    .unwrap_or_else(|e| panic!("{t:?}: {e}"));
+                if !t.is_ui_only() {
+                    validate_field_value(
+                        &spec,
+                        FieldContext::StudioBlock,
+                        &example["input"],
+                        true,
+                        false,
+                        false,
+                        None,
+                        specs,
+                        &Default::default(),
+                        None,
+                        true,
+                    )
+                    .unwrap_or_else(|e| panic!("{t:?}: {e}"));
+                }
+            }
+        }
+    }
     #[test]
     fn metadata_matches_live_registry() {
         assert_eq!(types()["items"].as_array().unwrap().len(), 28);
