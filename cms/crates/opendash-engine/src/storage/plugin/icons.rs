@@ -130,6 +130,47 @@ mod tests {
             format!("{:x}", Sha256::digest(id.as_bytes()))[..24].to_owned()
         })
     }
+    fn sized(i: usize, sizes: &[usize]) -> (String, Vec<u8>) {
+        let id = format!("provider-{i:03}");
+        let icons = sizes
+            .iter()
+            .enumerate()
+            .map(|(index, bytes)| {
+                let mut svg = r#"<svg viewBox="0 0 24 24"><path d="M1 2"/></svg>"#.to_string();
+                svg = svg.replace("M1 2", &format!("M1 2{}", "0".repeat(bytes - svg.len())));
+                serde_json::json!({"name":format!("a-{index}"),"svg":svg})
+            })
+            .collect::<Vec<_>>();
+        (
+            id.clone(),
+            serde_json::to_vec(&serde_json::json!({"id":id,"manifest_schema":4,"ui_icons":icons}))
+                .unwrap(),
+        )
+    }
+    #[test]
+    fn input_and_sanitized_byte_limits() {
+        for n in [8191, 8192, 8193] {
+            assert_eq!(project(vec![sized(0, &[n])]).partial, n > 8192);
+        }
+        for n in [4095, 4096, 4097] {
+            let mut sizes = [4096; 8];
+            sizes[0] = n;
+            assert_eq!(project(vec![sized(0, &sizes)]).partial, n > 4096);
+            let mut rows = (0..31).map(|i| sized(i, &[8192; 4])).collect::<Vec<_>>();
+            rows.push(sized(31, &[8192, 8192, 8192, 4096]));
+            rows.push(sized(32, &[n]));
+            let result = project(rows);
+            assert_eq!(result.partial, n > 4096);
+            assert_eq!(result.items.len(), if n > 4096 { 128 } else { 129 });
+        }
+        assert!(project(vec![row(0, 17)]).partial);
+        let (id, bytes) = row(0, 1);
+        let raw = String::from_utf8(bytes)
+            .unwrap()
+            .replace("\"ui_icons\":", "\"ui_icons\":[],\"ui_icons\":");
+        assert!(project(vec![(id, raw.into_bytes())]).partial);
+    }
+
     #[test]
     fn limits_and_conflicts() {
         for n in [127, 128, 129] {

@@ -474,14 +474,17 @@ fn plugin_icon_snapshot_shared_across_helper_batches() {
             &local.lock().unwrap().table.custom_icons
         ));
         assert_eq!(
-            env.render_str("A{{ od_icon(key) }}B", serde_json::json!({"key":missing}))
-                .unwrap(),
+            env.render_str(
+                "A{{ od_icon(key) }}B",
+                minijinja::context! { key => missing }
+            )
+            .unwrap(),
             "AB"
         );
         assert!(
             env.render_str(
                 "{{ od_icon(key, 'bad!') }}",
-                serde_json::json!({"key":missing})
+                minijinja::context! { key => missing }
             )
             .is_err()
         );
