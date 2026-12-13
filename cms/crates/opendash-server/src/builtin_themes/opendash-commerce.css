@@ -486,3 +486,35 @@ dialog.od-cart-drawer[open] {
   .od-sf-grid-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .od-sf-grid-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }
+
+.od-auth-tabs {
+  display: none;
+}
+
+@media (max-width: 767px) {
+  [data-od-auth-shell][data-od-auth-tabs-ready="1"] .od-auth-tabs:not([hidden]) {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.5rem;
+  }
+  [data-od-auth-shell][data-od-auth-tabs-ready="1"] [data-od-auth-tab] {
+    min-height: 44px;
+    border-radius: var(--od-commerce-radius-button);
+    border: 1px solid var(--od-commerce-border);
+    background: var(--od-commerce-surface);
+    color: var(--od-commerce-text);
+    font-size: 0.875rem;
+    font-weight: 500;
+    cursor: pointer;
+  }
+  [data-od-auth-shell][data-od-auth-tabs-ready="1"] [data-od-auth-tab][aria-selected="true"] {
+    background: var(--od-commerce-primary);
+    color: var(--od-commerce-primary-text);
+    border-color: var(--od-commerce-primary);
+    font-weight: 600;
+  }
+  [data-od-auth-shell][data-od-auth-tabs-ready="1"][data-od-auth-active="login"] [data-od-auth-panel="register"],
+  [data-od-auth-shell][data-od-auth-tabs-ready="1"][data-od-auth-active="register"] [data-od-auth-panel="login"] {
+    display: none;
+  }
+}

@@ -230,13 +230,14 @@ pub async fn build_commerce_route_data(
     let mut vietqr_replacement: Option<(String, String)> = None;
     match route {
         StorefrontRoute::Shop => {
-            super::storefront_catalog::populate_shop_catalog_context(
+            super::storefront_catalog::populate_catalog_context(
                 db,
                 &mut map,
                 resolved_locale,
                 raw_query,
                 comm_settings,
                 urls.shop_url,
+                None,
             )
             .await?;
         }

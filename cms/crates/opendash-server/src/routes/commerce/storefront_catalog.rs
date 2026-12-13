@@ -17,16 +17,26 @@ pub(crate) fn shop_page_url(
     q: &ProductCatalogQuery,
     raw_min: Option<&str>,
     raw_max: Option<&str>,
+    locked_kind: Option<&str>,
     page: i64,
 ) -> String {
     let mut ser = url::form_urlencoded::Serializer::new(String::new());
     for (k, v) in q.selection.pairs() {
+        if (locked_kind == Some("product_brand") && k == "brand")
+            || (locked_kind == Some("product_collection") && k == "collection")
+        {
+            continue;
+        }
         ser.append_pair(&k, &v);
     }
-    if let Some(ref v) = q.category {
+    if locked_kind != Some("product_cat")
+        && let Some(ref v) = q.category
+    {
         ser.append_pair("category", v);
     }
-    if let Some(ref v) = q.tag {
+    if locked_kind != Some("product_tag")
+        && let Some(ref v) = q.tag
+    {
         ser.append_pair("tag", v);
     }
     if let Some(ref v) = q.q {
@@ -55,23 +65,36 @@ pub(crate) fn shop_page_url(
     }
 }
 
-pub(crate) async fn populate_shop_catalog_context(
+pub(crate) async fn populate_catalog_context(
     db: &SqlitePool,
     map: &mut Map<String, Value>,
     resolved_locale: &str,
     raw_query: Option<&str>,
     comm_settings: &CommerceSettingsV1,
-    shop_url: &str,
+    base_url: &str,
+    locked_taxonomy: Option<(&str, &str)>,
 ) -> ApiResult<()> {
     let raw_min = query_param(raw_query, "min_price");
     let raw_max = query_param(raw_query, "max_price");
+    let locked_kind = locked_taxonomy.map(|(k, _)| k);
+    let mut selection =
+        commerce_storage::attribute_filters::Selection::parse(raw_query.unwrap_or_default())?;
+    let mut category = query_param(raw_query, "category");
+    let mut tag = query_param(raw_query, "tag");
+    if let Some((kind_key, slug)) = locked_taxonomy {
+        match kind_key {
+            "product_cat" => category = Some(slug.to_owned()),
+            "product_tag" => tag = Some(slug.to_owned()),
+            "product_brand" => selection.brand = Some(slug.to_owned()),
+            "product_collection" => selection.collection = Some(slug.to_owned()),
+            _ => {}
+        }
+    }
     let q = ProductCatalogQuery {
-        selection: commerce_storage::attribute_filters::Selection::parse(
-            raw_query.unwrap_or_default(),
-        )?,
+        selection,
         locale: Some(resolved_locale.to_owned()),
-        category: query_param(raw_query, "category"),
-        tag: query_param(raw_query, "tag"),
+        category,
+        tag,
         q: query_param(raw_query, "q"),
         min_price: raw_min
             .as_deref()
@@ -91,6 +114,22 @@ pub(crate) async fn populate_shop_catalog_context(
     let facets =
         commerce_storage::attribute_filters::facets(&mut *db.acquire().await?, &q, resolved_locale)
             .await?;
+    let has_active_filters = q.q.is_some()
+        || (q.category.is_some() && locked_kind != Some("product_cat"))
+        || (q.tag.is_some() && locked_kind != Some("product_tag"))
+        || (q.selection.brand.is_some() && locked_kind != Some("product_brand"))
+        || (q.selection.collection.is_some() && locked_kind != Some("product_collection"))
+        || !q.selection.attrs.is_empty()
+        || q.selection.stars.is_some()
+        || raw_min.is_some()
+        || raw_max.is_some()
+        || q.in_stock == Some(true)
+        || q.sort
+            .as_deref()
+            .is_some_and(|s| !s.is_empty() && s != "newest");
+    map.insert("catalog_base_url".into(), json!(base_url));
+    map.insert("locked_taxonomy".into(), json!(locked_kind.unwrap_or("")));
+    map.insert("has_active_filters".into(), json!(has_active_filters));
     map.insert("facets".into(), json!(facets));
     map.insert("stars".into(), json!(q.selection.stars));
     map.insert("products".into(), json!(page.items));
@@ -115,10 +154,11 @@ pub(crate) async fn populate_shop_catalog_context(
         "prev_url".into(),
         if page.page > 1 {
             json!(shop_page_url(
-                shop_url,
+                base_url,
                 &q,
                 raw_min.as_deref(),
                 raw_max.as_deref(),
+                locked_kind,
                 page.page - 1
             ))
         } else {
@@ -129,10 +169,11 @@ pub(crate) async fn populate_shop_catalog_context(
         "next_url".into(),
         if page.page < page.total_pages {
             json!(shop_page_url(
-                shop_url,
+                base_url,
                 &q,
                 raw_min.as_deref(),
                 raw_max.as_deref(),
+                locked_kind,
                 page.page + 1
             ))
         } else {

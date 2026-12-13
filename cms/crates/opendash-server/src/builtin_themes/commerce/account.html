@@ -1,14 +1,12 @@
 <section class="od-commerce-account space-y-6" data-od-account-page="account">
   <header class="flex flex-wrap items-center justify-between gap-4 border-b border-od-border pb-4">
     <h1 class="text-3xl font-bold">{{ commerce.page_title }}</h1>
-    <nav class="flex flex-wrap items-center gap-3 text-sm">
-      {% if commerce.customer %}
-      <a href="{{ commerce.account_url }}" class="px-3 py-1 rounded-full bg-od-primary text-od-primary-text no-underline text-xs font-medium">{{ commerce.labels.account }}</a>
-      {% endif %}
-      <a href="{{ commerce.account_orders_url }}" class="underline">{{ commerce.labels.account_orders }}</a>
-      <a href="{{ commerce.lookup_url }}" class="underline">{{ commerce.labels.track_order }}</a>
-      <a href="{{ commerce.shop_url }}" class="underline">{{ commerce.labels.continue_shopping }}</a>
-      <a href="{{ commerce.cart_url }}" class="underline">{{ commerce.labels.cart }} (<span data-od-cart-badge-count>{{ commerce.cart.item_count }}</span>)</a>
+    <nav class="od-account-nav flex flex-wrap items-center gap-3 text-sm" data-od-commerce-subnav>
+      <span aria-current="page" class="px-3 py-1 rounded-full bg-od-primary text-od-primary-text text-xs font-medium" data-od-nav-item="account">{{ commerce.labels.account }}</span>
+      <a href="{{ commerce.account_orders_url }}" class="underline" data-od-nav-item="orders">{{ commerce.labels.account_orders }}</a>
+      <a href="{{ commerce.lookup_url }}" class="underline" data-od-nav-item="lookup">{{ commerce.labels.track_order }}</a>
+      <a href="{{ commerce.shop_url }}" class="underline" data-od-nav-item="shop">{{ commerce.labels.continue_shopping }}</a>
+      <a href="{{ commerce.cart_url }}" class="underline" data-od-nav-item="cart">{{ commerce.labels.cart }} (<span data-od-cart-badge-count>{{ commerce.cart.item_count }}</span>)</a>
     </nav>
   </header>
 
@@ -76,35 +74,41 @@
     </div>
 {# od:end #}  </div>
   {% else %}
-  <div class="grid grid-cols-1 gap-6 md:grid-cols-2">
-    <form data-od-customer-login class="space-y-3 rounded-lg border border-od-border bg-od-surface p-5">
-      <h2 class="text-lg font-semibold">{{ commerce.labels.sign_in }}</h2>
-      <label class="flex flex-col gap-1 text-sm"><span>{{ commerce.labels.email }}</span><input type="email" name="email" required class="rounded border border-od-border bg-od-surface px-3 py-2"></label>
-      <div class="flex flex-col gap-1 text-sm">
-        <label for="od-login-pw">{{ commerce.labels.password }}</label>
-        <div class="flex gap-2">
-          <input id="od-login-pw" type="password" name="password" required class="min-w-0 flex-1 rounded border border-od-border bg-od-surface px-3 py-2">
-          <button type="button" data-od-toggle-pw="od-login-pw" aria-pressed="false" class="rounded border border-od-border px-2.5 text-xs shrink-0">{{ commerce.labels.show_password }}</button>
+  <div data-od-auth-shell class="space-y-4">
+    <div class="od-auth-tabs" role="tablist" hidden>
+      <button type="button" role="tab" id="od-auth-tab-login" aria-controls="od-auth-panel-login" aria-selected="true" data-od-auth-tab="login">{{ commerce.labels.sign_in }}</button>
+      <button type="button" role="tab" id="od-auth-tab-register" aria-controls="od-auth-panel-register" aria-selected="false" data-od-auth-tab="register">{{ commerce.labels.register }}</button>
+    </div>
+    <div class="grid grid-cols-1 gap-6 md:grid-cols-2">
+      <form id="od-auth-panel-login" data-od-auth-panel="login" data-od-customer-login class="space-y-3 rounded-lg border border-od-border bg-od-surface p-5">
+        <h2 class="text-lg font-semibold">{{ commerce.labels.sign_in }}</h2>
+        <label class="flex flex-col gap-1 text-sm"><span>{{ commerce.labels.email }}</span><input type="email" name="email" required class="rounded border border-od-border bg-od-surface px-3 py-2"></label>
+        <div class="flex flex-col gap-1 text-sm">
+          <label for="od-login-pw">{{ commerce.labels.password }}</label>
+          <div class="flex gap-2">
+            <input id="od-login-pw" type="password" name="password" required class="min-w-0 flex-1 rounded border border-od-border bg-od-surface px-3 py-2">
+            <button type="button" data-od-toggle-pw="od-login-pw" aria-pressed="false" class="rounded border border-od-border px-2.5 text-xs shrink-0">{{ commerce.labels.show_password }}</button>
+          </div>
         </div>
-      </div>
-      <p data-od-login-msg class="text-sm text-rose-600"></p>
-      <button type="submit" data-testid="account-login-submit" class="rounded bg-od-primary px-4 py-2 text-sm font-medium text-od-primary-text hover:opacity-90">{{ commerce.labels.sign_in }}</button>
-    </form>
+        <p data-od-login-msg class="text-sm text-rose-600"></p>
+        <button type="submit" data-testid="account-login-submit" class="rounded bg-od-primary px-4 py-2 text-sm font-medium text-od-primary-text hover:opacity-90">{{ commerce.labels.sign_in }}</button>
+      </form>
 
-    <form data-od-customer-register class="space-y-3 rounded-lg border border-od-border bg-od-surface p-5">
-      <h2 class="text-lg font-semibold">{{ commerce.labels.register }}</h2>
-      <label class="flex flex-col gap-1 text-sm"><span>{{ commerce.labels.full_name }}</span><input type="text" name="display_name" required class="rounded border border-od-border bg-od-surface px-3 py-2"></label>
-      <label class="flex flex-col gap-1 text-sm"><span>{{ commerce.labels.email }}</span><input type="email" name="email" required class="rounded border border-od-border bg-od-surface px-3 py-2"></label>
-      <div class="flex flex-col gap-1 text-sm">
-        <label for="od-reg-pw">{{ commerce.labels.password_min10 }}</label>
-        <div class="flex gap-2">
-          <input id="od-reg-pw" type="password" name="password" required minlength="10" class="min-w-0 flex-1 rounded border border-od-border bg-od-surface px-3 py-2">
-          <button type="button" data-od-toggle-pw="od-reg-pw" aria-pressed="false" class="rounded border border-od-border px-2.5 text-xs shrink-0">{{ commerce.labels.show_password }}</button>
+      <form id="od-auth-panel-register" data-od-auth-panel="register" data-od-customer-register class="space-y-3 rounded-lg border border-od-border bg-od-surface p-5">
+        <h2 class="text-lg font-semibold">{{ commerce.labels.register }}</h2>
+        <label class="flex flex-col gap-1 text-sm"><span>{{ commerce.labels.full_name }}</span><input type="text" name="display_name" required class="rounded border border-od-border bg-od-surface px-3 py-2"></label>
+        <label class="flex flex-col gap-1 text-sm"><span>{{ commerce.labels.email }}</span><input type="email" name="email" required class="rounded border border-od-border bg-od-surface px-3 py-2"></label>
+        <div class="flex flex-col gap-1 text-sm">
+          <label for="od-reg-pw">{{ commerce.labels.password_min10 }}</label>
+          <div class="flex gap-2">
+            <input id="od-reg-pw" type="password" name="password" required minlength="10" class="min-w-0 flex-1 rounded border border-od-border bg-od-surface px-3 py-2">
+            <button type="button" data-od-toggle-pw="od-reg-pw" aria-pressed="false" class="rounded border border-od-border px-2.5 text-xs shrink-0">{{ commerce.labels.show_password }}</button>
+          </div>
         </div>
-      </div>
-      <p data-od-register-msg class="text-sm text-rose-600"></p>
-      <button type="submit" data-testid="account-register-submit" class="rounded border border-od-border px-4 py-2 text-sm font-medium hover:bg-od-surface-alt">{{ commerce.labels.register }}</button>
-    </form>
+        <p data-od-register-msg class="text-sm text-rose-600"></p>
+        <button type="submit" data-testid="account-register-submit" class="rounded border border-od-border px-4 py-2 text-sm font-medium hover:bg-od-surface-alt">{{ commerce.labels.register }}</button>
+      </form>
+    </div>
   </div>
   {% endif %}
 </section>

@@ -290,6 +290,7 @@ pub(crate) fn labels_json_for_locale(locale: &str) -> Value {
         ("select_options", "Chọn phân loại", "Select options"),
         ("sold_out", "Hết hàng", "Sold out"),
         ("filters", "Bộ lọc nâng cao", "More filters"),
+        ("rating_min", "Số sao tối thiểu", "Min rating"),
         ("clear_filters", "Xóa bộ lọc", "Clear filters"),
         ("show_password", "Hiện", "Show"),
         ("step_cart", "Giỏ hàng", "Cart"),
@@ -317,6 +318,7 @@ pub(crate) fn labels_json_for_locale(locale: &str) -> Value {
     Value::Object(m)
 }
 
+#[cfg(test)]
 pub(crate) fn scale_major_i64_to_minor(val: i64, decimal_digits: u8) -> i64 {
     val.max(0)
         .saturating_mul(10_i64.pow(u32::from(decimal_digits.min(4))))

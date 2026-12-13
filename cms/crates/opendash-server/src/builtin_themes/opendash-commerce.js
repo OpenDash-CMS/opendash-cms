@@ -379,6 +379,12 @@
       }
     });
 
+    window.addEventListener("pageshow", function (ev) {
+      if (ev.persisted || readHint() === "1") {
+        apiJson("/api/public/commerce/cart", { method: "GET" }).then(updateCartWidgets).catch(function () {});
+      }
+    });
+
     window.addEventListener("resize", function () {
       var pill = document.querySelector("[data-od-floating-cart]");
       if (pill) pill.hidden = isStickyBuyBarVisible();
@@ -1319,6 +1325,36 @@
   function initAccountPages() {
     var root = document.querySelector("[data-od-account-page]");
     if (!root) return;
+    var authShell = root.querySelector("[data-od-auth-shell]");
+    if (authShell) {
+      var tablist = authShell.querySelector('[role="tablist"]');
+      var loginTab = authShell.querySelector('[data-od-auth-tab="login"]');
+      var regTab = authShell.querySelector('[data-od-auth-tab="register"]');
+      if (tablist && loginTab && regTab) {
+        var setAuthTab = function (which) {
+          var next = which === "register" ? "register" : "login";
+          authShell.setAttribute("data-od-auth-active", next);
+          loginTab.setAttribute("aria-selected", next === "login" ? "true" : "false");
+          regTab.setAttribute("aria-selected", next === "register" ? "true" : "false");
+        };
+        authShell.setAttribute("data-od-auth-tabs-ready", "1");
+        tablist.hidden = false;
+        setAuthTab("login");
+        [loginTab, regTab].forEach(function (tab) {
+          tab.addEventListener("click", function () {
+            setAuthTab(tab.getAttribute("data-od-auth-tab"));
+          });
+          tab.addEventListener("keydown", function (ev) {
+            if (ev.key === "ArrowLeft" || ev.key === "ArrowRight") {
+              ev.preventDefault();
+              var nextTab = tab === loginTab ? regTab : loginTab;
+              setAuthTab(nextTab.getAttribute("data-od-auth-tab"));
+              nextTab.focus();
+            }
+          });
+        });
+      }
+    }
     root.addEventListener("click", function (ev) {
       var pwToggle = ev.target.closest("[data-od-toggle-pw]");
       if (pwToggle) {
@@ -1756,6 +1792,8 @@
       if (drawer && window.matchMedia("(max-width: 640px)").matches) drawer.open = false;
     });
     document.querySelectorAll("[data-od-active-filters]").forEach(function (nav) {
+      var rootLink = nav.querySelector("a");
+      if (!rootLink) return;
       current.forEach(function (value, key) {
         if (!catalogKey(key) || key === "sort" || !value) return;
         value.split(",").forEach(function (part) {
@@ -1766,9 +1804,10 @@
           current.getAll(key).join(",").split(",").forEach(function (v) {
             if (v !== part) params.append(key,v);
           });
+          var qs = params.toString();
           var a = document.createElement("a");
-          a.href = nav.querySelector("a").pathname + "?" + params.toString();
-          a.textContent = " × " + part;
+          a.href = rootLink.pathname + (qs ? "?" + qs : "");
+          a.textContent = " \u00d7 " + part;
           nav.appendChild(a);
         });
       });

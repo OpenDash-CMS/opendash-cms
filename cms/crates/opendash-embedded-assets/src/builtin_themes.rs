@@ -102,6 +102,8 @@ pub mod commerce {
         include_str!("../../opendash-server/src/builtin_themes/commerce/download-claim.html");
     pub const TAXONOMY_PRODUCT_HTML: &str =
         include_str!("../../opendash-server/src/builtin_themes/commerce/taxonomy-product.html");
+    pub const CATALOG_BODY_HTML: &str =
+        include_str!("../../opendash-server/src/builtin_themes/commerce/_catalog-body.html");
 
     pub fn builtin_commerce_template(slug: &str) -> Option<&'static str> {
         match slug {

@@ -174,38 +174,30 @@ pub fn canonicalize_public_query(raw_query: Option<&str>, scope: QueryScope) -> 
     let Ok(parsed) = parse_query(raw_query, scope) else {
         return String::new();
     };
-    let mut parts = Vec::new();
+    let mut pairs = url::form_urlencoded::Serializer::new(String::new());
     if parsed.page > 1 {
-        parts.push(format!("page={}", parsed.page));
+        pairs.append_pair("page", &parsed.page.to_string());
     }
     if let Some(cat) = parsed.filters.category_id {
-        parts.push(format!("category_id={cat}"));
+        pairs.append_pair("category_id", &cat.to_string());
     }
     if let Some(tag) = parsed.filters.tag_id {
-        parts.push(format!("tag_id={tag}"));
+        pairs.append_pair("tag_id", &tag.to_string());
     }
     if let Some(ref tk) = parsed.filters.taxonomy_key {
-        parts.push(format!("taxonomy_key={tk}"));
+        pairs.append_pair("taxonomy_key", tk);
     }
     if let Some(tid) = parsed.filters.term_id {
-        parts.push(format!("term_id={tid}"));
+        pairs.append_pair("term_id", &tid.to_string());
     }
     if parsed.filters.descendants {
-        parts.push("descendants=true".to_owned());
+        pairs.append_pair("descendants", "true");
     }
-    if let Some(min_p) = parsed.filters.min_price {
-        parts.push(format!("min_price={min_p}"));
-    }
-    if let Some(max_p) = parsed.filters.max_price {
-        parts.push(format!("max_price={max_p}"));
-    }
-    if let Some(in_stock) = parsed.filters.in_stock {
-        parts.push(format!("in_stock={}", if in_stock { "1" } else { "0" }));
-    }
-    if let Some(ref sort) = parsed.filters.sort {
-        parts.push(format!("sort={sort}"));
-    }
-    parts.join("&")
+    crate::public_context::CanonicalUrlBuilder::append_commerce_filters_for_cache(
+        &mut pairs,
+        &parsed.filters,
+    );
+    pairs.finish()
 }
 
 /// Computes the canonical route cache key segment according to `RenderCachePolicy`.
