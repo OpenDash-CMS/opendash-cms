@@ -214,6 +214,8 @@ def run_suite(args: argparse.Namespace) -> dict:
                             clone = copy.deepcopy(loop)
                             clone["id"] = "grid-" + tag
                             clone["props"] = {"columns": cols, "gap": gap}
+                            if tag == "scalar":
+                                clone["props"]["padding"] = dict(top=14, bottom=14, left=14, right=14)
                             for child in [clone["children"][0], *clone["children"][0]["children"]]:
                                 child["id"] += "-" + tag
                             items.append(clone)

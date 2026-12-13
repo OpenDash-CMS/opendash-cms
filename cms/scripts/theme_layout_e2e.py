@@ -175,6 +175,8 @@ def measure_grid_documents(ctx, base, route, preview, cases):
             for selector, columns, gaps in cases:
                 grid = root.locator(selector)
                 assert grid.count() == 1, (route, width, selector, grid.count())
+                if "grid-scalar" in selector:
+                    assert grid.evaluate("el => getComputedStyle(el).paddingLeft") == "14px"
                 result = grid.evaluate("""el => {
                     const style = getComputedStyle(el);
                     const children = [...el.children].filter(c => c.getClientRects().length);
