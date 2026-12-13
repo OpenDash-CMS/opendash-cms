@@ -36,12 +36,19 @@ fn limit() -> ApiError {
 }
 
 fn literal_calls(src: &str, key: &str) -> (BTreeSet<String>, bool) {
+    let (calls, content, skipped) = part_calls(src, key);
+    if skipped {
+        eprintln!("Theme media: skipped non-static part call in {key}");
+    }
+    (calls, content)
+}
+pub(super) fn part_calls(src: &str, key: &str) -> (BTreeSet<String>, bool, bool) {
     let mut calls = BTreeSet::new();
     let mut content = false;
     let Ok(Stmt::Template(tree)) =
         minijinja::machinery::parse(src, key, minijinja::syntax::SyntaxConfig::default())
     else {
-        return (calls, false);
+        return (calls, false, true);
     };
     let mut count = 0;
     for stmt in &tree.children {
@@ -63,10 +70,7 @@ fn literal_calls(src: &str, key: &str) -> (BTreeSet<String>, bool) {
             count += 1;
         }
     }
-    if src.matches("od_part").count() > count {
-        eprintln!("Theme media: skipped non-static part call in {key}");
-    }
-    (calls, content)
+    (calls, content, src.matches("od_part").count() > count)
 }
 pub(super) fn capture(theme: &ActiveTheme, catalog: &Catalog) -> ApiResult<Sources> {
     let mut out = Sources::new();

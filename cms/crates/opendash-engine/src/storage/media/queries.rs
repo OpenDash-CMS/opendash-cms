@@ -347,6 +347,21 @@ pub async fn allocate_or_save_with_variants(
     decoded_image: Option<&DecodedMedia>,
     variants: &[GeneratedVariant],
 ) -> ApiResult<MediaAsset> {
+    Ok(
+        allocate_with_ownership(db, store, template, stage_path, decoded_image, variants)
+            .await?
+            .0,
+    )
+}
+
+pub(crate) async fn allocate_with_ownership(
+    db: &SqlitePool,
+    store: &MediaStore,
+    template: &MediaAsset,
+    stage_path: &Path,
+    decoded_image: Option<&DecodedMedia>,
+    variants: &[GeneratedVariant],
+) -> ApiResult<(MediaAsset, bool)> {
     let mut tx = db.begin_with("BEGIN IMMEDIATE").await?;
     let (asset, promoted) = allocate_or_save_with_variants_in_tx(
         &mut tx,
@@ -360,7 +375,7 @@ pub async fn allocate_or_save_with_variants(
 
     if promoted.is_empty() {
         let _ = tx.rollback().await;
-        return Ok(asset);
+        return Ok((asset, false));
     }
 
     if let Err(err) = tx.commit().await {
@@ -369,7 +384,7 @@ pub async fn allocate_or_save_with_variants(
     }
 
     crate::cache::SiteCacheEpoch::global().bump();
-    Ok(asset)
+    Ok((asset, true))
 }
 
 async fn remove_staging_target(stage_path: &Path) {

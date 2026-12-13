@@ -153,6 +153,7 @@ pub(super) async fn preflight_and_ingest_media(
     let mut out = IngestedBlueprintMedia::default();
     let loop_res = ingest_media_items(
         db,
+        None,
         canon_root.as_deref(),
         &store,
         blueprint,
@@ -170,8 +171,21 @@ pub(super) async fn preflight_and_ingest_media(
     Ok(out)
 }
 
+pub(super) async fn inspect_media(
+    db: &SqlitePool,
+    conn: &mut sqlx::SqliteConnection,
+    root: &Path,
+    bp: &SiteBlueprintV1,
+) -> Result<IngestedBlueprintMedia, BlueprintApplyError> {
+    let mut media = IngestedBlueprintMedia::default();
+    let store = crate::media::MediaStore::new(root.to_owned());
+    ingest_media_items(db, Some(conn), None, &store, bp, true, &mut media).await?;
+    Ok(media)
+}
+
 async fn ingest_media_items(
     db: &SqlitePool,
+    mut snapshot: Option<&mut sqlx::SqliteConnection>,
     canon_root: Option<&Path>,
     store: &crate::media::MediaStore,
     blueprint: &SiteBlueprintV1,
@@ -183,17 +197,17 @@ async fn ingest_media_items(
     for (idx, item) in blueprint.media.iter().enumerate() {
         if let Some(mid) = item.media_id.as_deref() {
             let trimmed_id = mid.trim();
-            let existing = crate::storage::media::find(db, trimmed_id)
-                .await
-                .map_err(|e| BlueprintApplyError::Internal(e.1.to_string()))?
-                .ok_or_else(|| {
-                    val_err(
-                        format!("media[{idx}].media_id"),
-                        format!(
-                            "Referenced media_id '{trimmed_id}' was not found or is not active."
-                        ),
-                    )
-                })?;
+            let existing = match snapshot.as_deref_mut() {
+                Some(conn) => crate::storage::media::find_in_conn(conn, trimmed_id).await,
+                None => crate::storage::media::find(db, trimmed_id).await,
+            }
+            .map_err(|e| BlueprintApplyError::Internal(e.1.to_string()))?
+            .ok_or_else(|| {
+                val_err(
+                    format!("media[{idx}].media_id"),
+                    format!("Referenced media_id '{trimmed_id}' was not found or is not active."),
+                )
+            })?;
             if item.title.is_some() || item.alt.is_some() {
                 out.metadata_patches.push(MediaMetadataPatch {
                     idx,
@@ -322,7 +336,7 @@ async fn ingest_media_items(
             return Err(BlueprintApplyError::Internal(err.1.to_string()));
         }
 
-        let saved = crate::storage::media::allocate_or_save_with_variants(
+        let saved = crate::storage::media::allocate_with_ownership(
             db,
             store,
             &template,
@@ -331,7 +345,7 @@ async fn ingest_media_items(
             &decoded.variants,
         )
         .await;
-        let asset = match saved {
+        let (asset, created) = match saved {
             Ok(a) => a,
             Err(err) => {
                 let _ = tokio::fs::remove_dir_all(&stage_dir).await;
@@ -339,7 +353,9 @@ async fn ingest_media_items(
             }
         };
 
-        out.created_ids.push(asset.id.clone());
+        if created {
+            out.created_ids.push(asset.id.clone());
+        }
         out.media_map.insert(item.key.clone(), asset.id);
     }
 

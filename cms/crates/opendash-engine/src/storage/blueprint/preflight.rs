@@ -54,10 +54,11 @@ pub fn required_blueprint_scopes(bp: &SiteBlueprintV1) -> Vec<ApiScope> {
     }) {
         push(ApiScope::MediaWrite);
     }
-    if bp
-        .media
-        .iter()
-        .any(|m| m.media_id.is_some() && m.title.is_none() && m.alt.is_none())
+    if super::references::needs_read(bp)
+        || bp
+            .media
+            .iter()
+            .any(|m| m.media_id.is_some() && m.title.is_none() && m.alt.is_none())
     {
         push(ApiScope::ContentRead);
     }
@@ -331,6 +332,8 @@ async fn validate_menu_targets_in_conn(
         collect(&menu.items, &format!("menus[{i}].items"), &mut flat);
     }
 
+    let products = super::references::products(blueprint);
+    let implicit = super::references::implicit(blueprint, &plan.effective_default_locale);
     for (item_path, item) in flat {
         let item_locale = item
             .locale
@@ -341,6 +344,7 @@ async fn validate_menu_targets_in_conn(
             let bp_matches: Vec<&str> = blueprint
                 .entries
                 .iter()
+                .chain(&products)
                 .filter(|e| {
                     e.slug == entry_slug
                         && e.locale
@@ -404,7 +408,13 @@ async fn validate_menu_targets_in_conn(
                         .unwrap_or(&plan.effective_default_locale)
                         == item_locale
             });
-            if bp_found {
+            if bp_found
+                || implicit.contains(&(
+                    tax.to_owned(),
+                    item_locale.to_owned(),
+                    term_slug.to_owned(),
+                ))
+            {
                 continue;
             }
             let id: Option<i64> = sqlx::query_scalar(

@@ -1,10 +1,18 @@
 mod activation_guard;
-mod builder_preflight;
+mod starter;
+mod starter_tokens;
+pub use starter::run_starter;
+pub use starter_tokens::clear_starter_previews;
+mod audit_input;
+pub(in crate::storage) mod builder_preflight;
+pub(in crate::storage) use audit_input::audit_input;
 mod commerce;
 mod entries;
 mod forms;
 mod media;
+mod ordered_writes;
 mod preflight;
+mod references;
 mod site_and_menus;
 
 pub use preflight::required_blueprint_scopes;
@@ -131,17 +139,15 @@ pub async fn apply_blueprint_with_options(
             .unwrap_or_else(|| PathBuf::from("uploads"))
     });
 
-    builder_preflight::validate(
+    let bindings = ordered_writes::preview(
         &mut *db.acquire().await?,
         blueprint,
-        &locale_plan.effective_default_locale,
+        &locale_plan,
         &ingested,
         &preview_forms,
         candidate.as_ref(),
-        false,
     )
     .await?;
-    preflight::validate_dry_run_placeholders(blueprint, &ingested.media_map, &preview_forms)?;
     snapshot.verify(&mut *db.acquire().await?).await?;
 
     let counts = BlueprintApplyCounts {
@@ -182,6 +188,7 @@ pub async fn apply_blueprint_with_options(
         &locale_plan.effective_default_locale,
         counts,
         &ingested,
+        &bindings,
     )
     .await;
     if res.is_err() && !ingested.created_ids.is_empty() {
@@ -202,6 +209,7 @@ async fn apply_with_ingested(
     effective_default_locale: &str,
     counts: BlueprintApplyCounts,
     ingested: &media::IngestedBlueprintMedia,
+    bindings: &references::Bindings,
 ) -> Result<BlueprintApplyReport, BlueprintApplyError> {
     let warnings = Vec::new();
     let activated = if let (Some(slug), Some(next)) = (folder_slug_to_activate, candidate) {
@@ -216,6 +224,8 @@ async fn apply_with_ingested(
         ingested,
         effective_default_locale,
         activated.as_ref().unwrap_or(before),
+        bindings,
+        None,
     )
     .await
     {
@@ -247,9 +257,15 @@ async fn apply_blueprint_tx(
     ingested: &media::IngestedBlueprintMedia,
     effective_default_locale: &str,
     snapshot: &activation_guard::Snapshot,
+    bindings: &references::Bindings,
+    guard: Option<&starter::Guard<'_>>,
 ) -> Result<BTreeMap<String, i64>, BlueprintApplyError> {
     let mut tx = db.begin_with("BEGIN IMMEDIATE").await?;
     snapshot.verify(&mut tx).await?;
+    if let Some(g) = guard {
+        g.recheck(&mut tx, blueprint, ingested).await?;
+    }
+    let starter = guard.is_some();
     preflight::apply_media_metadata_patches_in_tx(&mut tx, &ingested.metadata_patches).await?;
 
     let form_map =
@@ -271,7 +287,34 @@ async fn apply_blueprint_tx(
     .await?
     .flatten();
 
-    if let Some(theme) = &blueprint.theme {
+    commerce::apply_commerce_setup_in_tx(&mut tx, blueprint).await?;
+    apply_schema_in_tx(&mut tx, blueprint, effective_default_locale, starter).await?;
+    let resolved = ordered_writes::write(
+        &mut tx,
+        blueprint,
+        effective_default_locale,
+        ingested,
+        &all_forms,
+        mode,
+        bindings,
+    )
+    .await?;
+    site_and_menus::apply_menus_in_tx(
+        &mut tx,
+        &blueprint.menus,
+        effective_default_locale,
+        active_theme_id.as_deref(),
+        starter,
+    )
+    .await?;
+    site_and_menus::apply_reading_settings_in_tx(
+        &mut tx,
+        blueprint.reading.as_ref(),
+        effective_default_locale,
+        starter,
+    )
+    .await?;
+    if let Some(theme) = &resolved.theme {
         if let Some(tokens) = &theme.design_tokens_override {
             let val_json = serde_json::to_string(tokens)
                 .map_err(|e| BlueprintApplyError::Internal(e.to_string()))?;
@@ -295,7 +338,15 @@ async fn apply_blueprint_tx(
             .map_err(BlueprintApplyError::Validation)?;
             if let (Some(tid), Value::Object(map)) = (active_theme_id.as_deref(), resolved) {
                 let specs = builder_preflight::option_specs(&mut tx, None).await?;
-                for (k, v) in map {
+                let values = map.into_iter().collect::<BTreeMap<_, _>>();
+                crate::storage::fields::validate_relational_refs_in_conn(
+                    &mut tx, &specs, &values, None, None,
+                )
+                .await
+                .map_err(|_| {
+                    references::invalid("theme.options", "Invalid theme option reference")
+                })?;
+                for (k, v) in values {
                     let vj = serde_json::to_string(&v)
                         .map_err(|e| BlueprintApplyError::Internal(e.to_string()))?;
                     sqlx::query(
@@ -328,28 +379,6 @@ async fn apply_blueprint_tx(
         }
     }
 
-    commerce::apply_commerce_setup_in_tx(&mut tx, blueprint).await?;
-
-    apply_schema_and_menus_in_tx(
-        &mut tx,
-        blueprint,
-        effective_default_locale,
-        active_theme_id.as_deref(),
-        ingested,
-        &all_forms,
-    )
-    .await?;
-
-    commerce::apply_commerce_products_in_tx(
-        &mut tx,
-        blueprint,
-        effective_default_locale,
-        &ingested.media_map,
-        &all_forms,
-        mode,
-    )
-    .await?;
-
     crate::storage::permalinks::sync_claims_in_tx(&mut tx)
         .await
         .map_err(|crate::error::ApiError(status, msg)| {
@@ -373,13 +402,11 @@ async fn apply_blueprint_tx(
     Ok(form_map)
 }
 
-async fn apply_schema_and_menus_in_tx(
+async fn apply_schema_in_tx(
     tx: &mut sqlx::Transaction<'_, sqlx::Sqlite>,
     blueprint: &SiteBlueprintV1,
     effective_default_locale: &str,
-    active_theme_id: Option<&str>,
-    ingested: &media::IngestedBlueprintMedia,
-    form_map: &BTreeMap<String, i64>,
+    starter: bool,
 ) -> Result<(), BlueprintApplyError> {
     for ct in &blueprint.content_types {
         let def = json!({
@@ -505,10 +532,10 @@ async fn apply_schema_and_menus_in_tx(
     for term in &blueprint.terms {
         let loc = term.locale.as_deref().unwrap_or(effective_default_locale);
         let tg = format!("bp-{}-{}", term.taxonomy, term.slug);
-        sqlx::query(
+        sqlx::query(if starter{"INSERT INTO taxonomy_terms (kind,locale,translation_group_id,name,slug) VALUES (?,?,?,?,?)"}else{
             "INSERT INTO taxonomy_terms (kind, locale, translation_group_id, name, slug)
              VALUES (?, ?, ?, ?, ?)
-             ON CONFLICT(kind, locale, slug) DO UPDATE SET name = excluded.name",
+             ON CONFLICT(kind, locale, slug) DO UPDATE SET name = excluded.name"}
         )
         .bind(&term.taxonomy)
         .bind(loc)
@@ -518,37 +545,5 @@ async fn apply_schema_and_menus_in_tx(
         .execute(&mut **tx)
         .await?;
     }
-    builder_preflight::validate(
-        tx,
-        blueprint,
-        effective_default_locale,
-        ingested,
-        form_map,
-        None,
-        true,
-    )
-    .await?;
-    let media_map = &ingested.media_map;
-    entries::upsert_entries_in_tx(
-        tx,
-        &blueprint.entries,
-        effective_default_locale,
-        media_map,
-        form_map,
-    )
-    .await?;
-    site_and_menus::apply_menus_in_tx(
-        tx,
-        &blueprint.menus,
-        effective_default_locale,
-        active_theme_id,
-    )
-    .await?;
-    site_and_menus::apply_reading_settings_in_tx(
-        tx,
-        blueprint.reading.as_ref(),
-        effective_default_locale,
-    )
-    .await?;
     Ok(())
 }
