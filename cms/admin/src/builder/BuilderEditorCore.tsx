@@ -333,7 +333,12 @@ export function BuilderEditorCore({
     window.addEventListener('keydown', listener); return () => window.removeEventListener('keydown', listener);
   }, []);
 
-  const insertThemePattern = (sourceDocument: BuilderDocument, title: string, appendAtEnd = false): boolean => {
+  const insertThemePattern = (
+    sourceDocument: BuilderDocument,
+    title: string,
+    appendAtEnd = false,
+    source: 'theme' | 'synced' | 'cloud' = 'theme',
+  ): boolean => {
     if (!csrfToken || disabled) return false;
     if (sourceDocument.schema_version !== 1 || !Array.isArray(sourceDocument.blocks) || sourceDocument.blocks.length === 0) {
       onMessage?.(__("The theme pattern has no compatible Builder layout."), true);
@@ -389,7 +394,11 @@ export function BuilderEditorCore({
       return false;
     }
     if (!finishInsert(next, copy.blocks[0].id, false)) return false;
-    onMessage?.(__("Inserted a copy of “{{title}}”. The website has not been updated.", { title }));
+    onMessage?.(
+      source === 'synced'
+        ? __("Inserted synced pattern “{{title}}”. The website has not been updated.", { title })
+        : __("Inserted a copy of “{{title}}”. The website has not been updated.", { title }),
+    );
     return true;
   };
 
@@ -552,8 +561,8 @@ export function BuilderEditorCore({
           contextTarget={contextTarget}
           themeRevision={themeRevision}
           onClose={() => setShowPatternLibrary(false)}
-          onInsert={(source, title) => insertThemePattern(
-            source, title, builderView === 'add' && addTargetParentId === null,
+          onInsert={(source, title, kind) => insertThemePattern(
+            source, title, builderView === 'add' && addTargetParentId === null, kind,
           )}
           onApiError={onApiError}
         />

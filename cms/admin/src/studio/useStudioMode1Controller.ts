@@ -202,7 +202,7 @@ export function useStudioMode1Controller(p: StudioMode1ControllerParams) {
         : p.entryTypeKey === 'post'
           ? __("Post")
           : p.entryTypeKey === 'pattern'
-            ? _x("Reusable Pattern", "builder.document")
+            ? __("Synced Pattern")
             : p.entryTypeKey)
     : selectedTarget && panel === 'templates'
       ? _x("Template", "studio.template")

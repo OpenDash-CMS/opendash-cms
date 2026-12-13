@@ -22,7 +22,7 @@ interface Props {
   contextTarget?: BuilderContextTarget | null;
   themeRevision?: number;
   onClose: () => void;
-  onInsert: (document: BuilderDocument, title: string) => boolean;
+  onInsert: (document: BuilderDocument, title: string, source?: 'theme' | 'synced' | 'cloud') => boolean;
   onApiError: (error: unknown, fallback: string) => void;
 }
 
@@ -98,7 +98,7 @@ export function PatternLibraryModal({
       if (result.source !== 'theme' || result.key !== item.key) {
         throw new Error(__("The returned pattern does not match the selected item."));
       }
-      if (onInsert(result.document, result.title)) onClose();
+      if (onInsert(result.document, result.title, 'theme')) onClose();
       else setError(__("The pattern was not inserted. Check the Builder message."));
     } catch (cause) {
       if (controller.signal.aborted) return;
@@ -129,7 +129,7 @@ export function PatternLibraryModal({
       if (result.mode !== 'prepare_document') {
         throw new Error(__("The returned pattern does not match the selected item."));
       }
-      if (onInsert(result.document, result.title)) onClose();
+      if (onInsert(result.document, result.title, 'cloud')) onClose();
       else setError(__("The pattern was not inserted. Check the Builder message."));
     } catch (cause) {
       if (controller.signal.aborted) return;
@@ -252,7 +252,7 @@ export function PatternLibraryModal({
                   }],
                 }],
               };
-              const inserted = onInsert(document, title); if (inserted) onClose(); return inserted;
+              const inserted = onInsert(document, title, 'synced'); if (inserted) onClose(); return inserted;
             }} />
           </div>
         ) : (
