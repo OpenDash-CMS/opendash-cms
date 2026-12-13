@@ -14,6 +14,7 @@ pub struct CartItemView {
     pub entry_id: i64,
     pub product_title: String,
     pub product_slug: String,
+    pub product_url: Option<String>,
     pub variant_title: String,
     pub sku: Option<String>,
     pub image_media_id: Option<String>,

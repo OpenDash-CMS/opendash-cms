@@ -116,6 +116,7 @@ pub async fn put_shipping_zones_handler(
     let actor = require_admin_with_csrf(&headers, &state.db).await?;
     ensure_not_safe_mode(&state)?;
     let zones = commerce_storage::replace_shipping_zones(&state.db, &actor, &input.zones).await?;
+    crate::cache::SiteCacheEpoch::global().bump();
     Ok((
         StatusCode::OK,
         no_store_headers(None),

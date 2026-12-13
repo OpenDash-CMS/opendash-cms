@@ -1,4 +1,4 @@
-use std::collections::{BTreeSet, HashMap};
+use std::collections::{BTreeSet, HashMap, HashSet};
 
 use opendash_core::commerce::{CurrencyConfig, ProductKind, format_money};
 use serde::{Deserialize, Serialize};
@@ -7,7 +7,7 @@ use sqlx::{Row, SqliteConnection};
 
 use crate::error::ApiResult;
 
-use super::{ProductSummaryView, ProductView, media_url_for_id};
+use super::{ProductSummaryView, ProductView, product_media::resolve_summary_thumbnail_url};
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct ProductOptionView {
@@ -63,26 +63,6 @@ pub(super) fn plain_excerpt_from_values(values_json: &str) -> String {
         .to_owned()
 }
 
-pub(super) fn first_media_from_gallery_or_values(
-    gallery_json: &str,
-    values_json: &str,
-) -> Option<String> {
-    if let Some(id) = serde_json::from_str::<Vec<String>>(gallery_json)
-        .ok()
-        .and_then(|v| v.into_iter().next())
-    {
-        return media_url_for_id(Some(&id));
-    }
-    serde_json::from_str::<Value>(values_json)
-        .ok()
-        .and_then(|v| {
-            v.get("featured_image")
-                .and_then(Value::as_str)
-                .map(str::to_owned)
-        })
-        .and_then(|id| media_url_for_id(Some(&id)))
-}
-
 /// Computes an integer `[1, 99]` discount percentage safely in `i128`.
 pub fn compute_discount_percent(price_minor: i64, compare_at_minor: Option<i64>) -> Option<i64> {
     let cmp = compare_at_minor.filter(|&c| c > price_minor && price_minor > 0)?;
@@ -93,14 +73,19 @@ pub fn compute_discount_percent(price_minor: i64, compare_at_minor: Option<i64>)
 pub(super) fn map_product_summary_row(
     r: &sqlx::sqlite::SqliteRow,
     url_map: &HashMap<i64, String>,
+    active_media: &HashSet<String>,
     currency: &CurrencyConfig,
 ) -> ApiResult<ProductSummaryView> {
     let entry_id: i64 = r.try_get("id")?;
     let vals_json: String = r.try_get("values_json")?;
     let gallery_json: String = r.try_get("gallery_json")?;
     let var_thumb: Option<String> = r.try_get("variant_thumb")?;
-    let thumb = first_media_from_gallery_or_values(&gallery_json, &vals_json)
-        .or_else(|| media_url_for_id(var_thumb.as_deref()));
+    let thumb = resolve_summary_thumbnail_url(
+        &vals_json,
+        &gallery_json,
+        var_thumb.as_deref(),
+        active_media,
+    );
     let (pmin, pmax, cmp): (i64, i64, Option<i64>) = (
         r.try_get("price_min_minor")?,
         r.try_get("price_max_minor")?,

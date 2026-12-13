@@ -9,101 +9,16 @@
       <h1 class="text-3xl font-bold">{{ commerce.page_title }}</h1>
       <p class="mt-1 text-sm text-od-muted">{{ commerce.labels.total_prefix }} <strong class="text-od-text tabular-nums">{{ commerce.total }}</strong></p>
     </div>
-    <div class="flex flex-wrap items-center gap-3 text-sm">
-      <a href="{{ commerce.shop_url }}" class="hover:underline">{{ commerce.labels.all }}</a>
-      <a href="{{ commerce.lookup_url }}" class="hover:underline">{{ commerce.labels.track_order }}</a>
-      <a href="{{ commerce.account_url }}" class="hover:underline">{{ commerce.labels.account }}</a>
-      <button type="button" data-od-cart-badge data-od-cart-trigger="drawer" data-href="{{ commerce.cart_url }}" class="inline-flex items-center gap-2 rounded-full border border-od-border px-3.5 py-1.5 font-medium hover:bg-od-surface-alt whitespace-nowrap">
+    <nav class="flex flex-wrap items-center gap-3 text-sm" data-od-commerce-subnav>
+      <a href="{{ commerce.shop_url }}" class="hover:underline" data-od-nav-item="shop">{{ commerce.labels.all }}</a>
+      <a href="{{ commerce.lookup_url }}" class="hover:underline" data-od-nav-item="lookup">{{ commerce.labels.track_order }}</a>
+      <a href="{{ commerce.account_url }}" class="hover:underline" data-od-nav-item="account">{{ commerce.labels.account }}</a>
+      <button type="button" data-od-cart-badge data-od-cart-trigger="drawer" data-href="{{ commerce.cart_url }}" data-od-nav-item="cart" class="inline-flex items-center gap-2 rounded-full border border-od-border px-3.5 py-1.5 font-medium hover:bg-od-surface-alt whitespace-nowrap">
         <span>{{ commerce.labels.cart }}</span>
         <span data-od-cart-badge-count class="rounded-full bg-od-primary px-2 py-0.5 text-xs font-semibold text-od-primary-text tabular-nums">{{ commerce.cart.item_count }}</span>
       </button>
-    </div>
+    </nav>
   </header>
 
-  <form method="get" action="{{ commerce.taxonomy_url }}" class="flex flex-wrap items-end gap-3 rounded-lg border border-od-border bg-od-surface p-4">
-    <label class="flex flex-col gap-1 text-xs font-medium">
-      <span>{{ commerce.labels.min_price }}</span>
-      <input type="number" min="0" name="min_price" value="{{ commerce.filters.min_price }}" class="h-10 w-28 rounded border border-od-border bg-od-surface px-3 text-sm">
-    </label>
-    <label class="flex flex-col gap-1 text-xs font-medium">
-      <span>{{ commerce.labels.max_price }}</span>
-      <input type="number" min="0" name="max_price" value="{{ commerce.filters.max_price }}" class="h-10 w-28 rounded border border-od-border bg-od-surface px-3 text-sm">
-    </label>
-    <label class="inline-flex h-10 items-center gap-2 rounded border border-od-border px-3 text-sm whitespace-nowrap">
-      <input type="checkbox" name="in_stock" value="1"{% if commerce.filters.in_stock == "1" %} checked{% endif %}>
-      <span>{{ commerce.labels.in_stock_only }}</span>
-    </label>
-    <label class="flex flex-col gap-1 text-xs font-medium">
-      <span>{{ commerce.labels.sort }}</span>
-      <select name="sort" class="h-10 rounded border border-od-border bg-od-surface px-3 text-sm">
-        <option value="newest"{% if commerce.filters.sort == "newest" %} selected{% endif %}>{{ commerce.labels.sort_newest }}</option>
-        <option value="price_asc"{% if commerce.filters.sort == "price_asc" %} selected{% endif %}>{{ commerce.labels.sort_price_asc }}</option>
-        <option value="price_desc"{% if commerce.filters.sort == "price_desc" %} selected{% endif %}>{{ commerce.labels.sort_price_desc }}</option>
-        <option value="best_selling"{% if commerce.filters.sort == "best_selling" %} selected{% endif %}>{{ commerce.labels.sort_best }}</option>
-      </select>
-    </label>
-    <button type="submit" class="h-10 shrink-0 whitespace-nowrap rounded bg-od-primary px-4 text-sm font-medium text-od-primary-text hover:opacity-90">{{ commerce.labels.filter }}</button>
-    {% if commerce.filters.min_price or commerce.filters.max_price or commerce.filters.in_stock == "1" %}
-    <a href="{{ commerce.taxonomy_url }}" class="text-xs underline text-od-muted self-center">{{ commerce.labels.clear_filters }}</a>
-    {% endif %}
-  </form>
-
-  {% if commerce.products | length == 0 %}
-  <p class="py-8 text-center opacity-70">{{ commerce.labels.empty_shop }}</p>
-  {% else %}
-  <div class="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
-    {% for item in commerce.products %}
-    <article class="od-product-card group flex flex-col overflow-hidden rounded-lg border border-od-border bg-od-surface">
-      <div class="relative aspect-square overflow-hidden bg-od-surface-alt">
-        {% if item.url %}<a href="{{ item.url }}" class="block w-full h-full">{% endif %}
-          {% if item.thumbnail_url %}
-          <img src="{{ item.thumbnail_url }}" alt="{{ item.title }}" class="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105">
-          {% else %}
-          <div class="w-full h-full flex items-center justify-center text-od-muted/40" aria-hidden="true">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" class="h-12 w-12"><path stroke-linecap="round" stroke-linejoin="round" d="M15.75 10.5V6a3.75 3.75 0 1 0-7.5 0v4.5m11.356-1.993 1.263 12c.07.665-.45 1.243-1.119 1.243H4.25a1.125 1.125 0 0 1-1.12-1.243l1.264-12A1.125 1.125 0 0 1 5.513 7.5h12.974c.576 0 1.059.435 1.119 1.007Z" /></svg>
-          </div>
-          {% endif %}
-        {% if item.url %}</a>{% endif %}
-        <div class="od-card-badges">
-          {% if not item.in_stock %}
-          <span class="od-status-badge od-badge-soldout">{{ commerce.labels.sold_out }}</span>
-          {% elif item.discount_percent %}
-          <span class="od-status-badge od-badge-sale">-{{ item.discount_percent }}%</span>
-          {% endif %}
-        </div>
-      </div>
-      <div class="flex flex-1 flex-col justify-between space-y-2 p-4">
-        <div class="space-y-1">
-          <h2 class="font-semibold text-base leading-snug">
-            {% if item.url %}<a href="{{ item.url }}" class="hover:underline">{{ item.title }}</a>{% else %}{{ item.title }}{% endif %}
-          </h2>
-          {% if item.review_count > 0 and item.rating_avg %}
-          <div class="text-xs text-od-muted flex items-center gap-1"><span class="text-amber-500" aria-hidden="true">&#9733;</span><span class="font-medium text-od-text">{{ item.rating_avg }}</span><span>({{ item.review_count }})</span></div>
-          {% endif %}
-        </div>
-        <div class="space-y-2.5 pt-1">
-          <div class="text-sm font-semibold tabular-nums">{{ item.price_formatted }}{% if item.compare_at_formatted %} <del class="text-xs opacity-60">{{ item.compare_at_formatted }}</del>{% endif %}</div>
-          {% if not item.in_stock %}
-          <button type="button" disabled class="w-full rounded border border-od-border px-3 py-2 text-xs font-medium opacity-50 cursor-not-allowed">{{ commerce.labels.sold_out }}</button>
-          {% elif item.product_kind == "simple" and item.default_variant_id %}
-          <button type="button" data-od-quick-add="{{ item.default_variant_id }}" class="w-full rounded bg-od-primary px-3 py-2 text-xs font-medium text-od-primary-text hover:opacity-90">{{ commerce.labels.quick_add }}</button>
-          {% elif item.url %}
-          <a href="{{ item.url }}" class="block w-full text-center rounded border border-od-border px-3 py-2 text-xs font-medium hover:bg-od-surface-alt no-underline">{{ commerce.labels.select_options }}</a>
-          {% endif %}
-        </div>
-      </div>
-    </article>
-    {% endfor %}
-  </div>
-  {% endif %}
-
-  {% if commerce.total_pages > 1 %}
-  <nav class="flex items-center justify-between border-t border-od-border pt-4 text-sm">
-    <span>{{ commerce.labels.page_label }} {{ commerce.page }} / {{ commerce.total_pages }}</span>
-    <div class="flex gap-2">
-      {% if commerce.prev_url %}<a href="{{ commerce.prev_url }}" class="rounded border border-od-border px-3 py-1.5">{{ commerce.labels.prev }}</a>{% endif %}
-      {% if commerce.next_url %}<a href="{{ commerce.next_url }}" class="rounded border border-od-border px-3 py-1.5">{{ commerce.labels.next }}</a>{% endif %}
-    </div>
-  </nav>
-  {% endif %}
+{% include "commerce/_catalog-body.html" %}
 </section>

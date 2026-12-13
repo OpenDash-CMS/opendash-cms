@@ -156,8 +156,12 @@ pub(crate) fn labels_json_for_locale(locale: &str) -> Value {
             "Your cart is empty.",
         ),
         ("remove", "Xóa", "Remove"),
+        ("decrease_qty", "Giảm số lượng", "Decrease quantity"),
+        ("increase_qty", "Tăng số lượng", "Increase quantity"),
+        ("remove_item", "Xóa khỏi giỏ", "Remove from cart"),
         ("summary", "Tóm tắt đơn hàng", "Order summary"),
         ("coupon_placeholder", "Mã giảm giá", "Coupon code"),
+        ("coupon_label", "Mã giảm giá", "Coupon code"),
         ("apply", "Áp dụng", "Apply"),
         ("coupon_active", "Đang áp dụng mã:", "Coupon applied:"),
         ("subtotal", "Tạm tính", "Subtotal"),
@@ -230,10 +234,16 @@ pub(crate) fn labels_json_for_locale(locale: &str) -> Value {
             "Đơn hàng đã được ghi nhận hoặc phiên biên nhận đã hết hạn. Vui lòng sử dụng trang tra cứu đơn hàng để xem chi tiết.",
             "Your order was recorded or the receipt session expired. Use order tracking to view details.",
         ),
+        ("lookup_token", "Mã tra cứu", "Lookup token"),
         (
-            "lookup_token",
-            "Mã tra cứu (tùy chọn)",
-            "Lookup token (optional)",
+            "order_lookup_guide",
+            "Nhập mã đơn hàng cùng số điện thoại đặt hàng hoặc mã tra cứu đơn hàng để xem trạng thái đơn.",
+            "Enter your order number along with either the phone number used at checkout or your lookup token.",
+        ),
+        (
+            "order_lookup_group_hint",
+            "Xác minh bằng một trong hai thông tin (nhập ít nhất 1 trường)",
+            "Verify with either detail (at least one required)",
         ),
         ("account", "Tài khoản", "Account"),
         ("account_orders", "Đơn hàng của tôi", "My orders"),
@@ -276,11 +286,17 @@ pub(crate) fn labels_json_for_locale(locale: &str) -> Value {
         ("select_options", "Chọn phân loại", "Select options"),
         ("sold_out", "Hết hàng", "Sold out"),
         ("filters", "Bộ lọc nâng cao", "More filters"),
+        ("rating_min", "Số sao tối thiểu", "Min rating"),
         ("clear_filters", "Xóa bộ lọc", "Clear filters"),
         ("show_password", "Hiện", "Show"),
         ("step_cart", "Giỏ hàng", "Cart"),
         ("step_checkout", "Thanh toán", "Checkout"),
         ("step_done", "Hoàn tất", "Complete"),
+        (
+            "checkout_progress",
+            "Tiến trình thanh toán",
+            "Checkout progress",
+        ),
         (
             "order_lookup_placeholder",
             "VD: OD-2026-000001",
@@ -302,6 +318,7 @@ pub(crate) fn labels_json_for_locale(locale: &str) -> Value {
     Value::Object(m)
 }
 
+#[cfg(test)]
 pub(crate) fn scale_major_i64_to_minor(val: i64, decimal_digits: u8) -> i64 {
     val.max(0)
         .saturating_mul(10_i64.pow(u32::from(decimal_digits.min(4))))

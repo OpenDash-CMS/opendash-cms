@@ -13,8 +13,8 @@ use crate::{
     error::{ApiError, ApiResult},
     routes::public_content::PublicRenderServices,
     seo::SeoView,
-    storage::{overrides, settings, template_queries::TemplateQueryBridge, theme as theme_storage},
-    template_sec::{RenderFormattingConfig, TemplateQueryExecutor, ThemeUrlPolicy},
+    storage::{overrides, settings, theme as theme_storage},
+    template_sec::{RenderFormattingConfig, ThemeUrlPolicy},
 };
 
 use super::storefront_context::{
@@ -224,14 +224,6 @@ pub async fn try_render_commerce_fallback(
         m.insert("commerce".into(), commerce_data);
     }
 
-    let html_policy = {
-        let mut conn = db.acquire().await?;
-        settings::load_runtime_policies_in_conn(&mut conn)
-            .await
-            .ok()
-            .and_then(|(_, p)| p)
-            .unwrap_or_default()
-    };
     let slug = route.slug();
     let layout = active.as_ref().and_then(|a| {
         a.loader_templates
@@ -245,30 +237,18 @@ pub async fn try_render_commerce_fallback(
             })
     });
     let transaction = layout.is_some();
-    let qb: std::sync::Arc<dyn TemplateQueryExecutor> = TemplateQueryBridge::new(
-        db.clone(),
-        resolved_locale.clone(),
-        services.preview_theme.is_some(),
+    let qb = build_commerce_query_bridge(
+        db,
+        &resolved_locale,
+        Some(&canonical_path),
         active.as_ref().map(|a| a.manifest.theme_id.clone()),
-        Some(canonical_path.clone()),
         &menus,
         &opts,
         &site_opts,
-        html_policy,
+        Some(services),
+        transaction,
     )
-    .with_customer(if transaction {
-        None
-    } else {
-        services.current_customer.clone()
-    })
-    .with_commerce_cart(
-        if transaction {
-            None
-        } else {
-            services.cart_token_hash.clone()
-        },
-        services.cart_used.clone(),
-    );
+    .await;
 
     let fmt_cfg = RenderFormattingConfig {
         timezone: site.timezone.clone(),
@@ -302,15 +282,8 @@ pub async fn try_render_commerce_fallback(
     let tpl_src = theme_override_src
         .or_else(|| crate::builtin_themes::commerce::builtin_commerce_template(slug))
         .ok_or_else(|| ApiError::internal("Thiếu template commerce nhúng sẵn."))?;
-    let loader_map = active
-        .as_ref()
-        .map(|a| &a.loader_templates)
-        .cloned()
-        .unwrap_or_default();
-    let digest = match (theme_override_src, active.as_ref()) {
-        (Some(src), Some(a)) => sha256_hex(&format!("{}:{src}", a.revision_digest)),
-        _ => sha256_hex(tpl_src),
-    };
+    let (loader_map, digest) =
+        commerce_loader_and_digest(tpl_src, theme_override_src, active.as_ref());
 
     let mut render = |tpl_src: &str, digest: &str| {
         crate::template_sec::render_plugin_template_with_cache(
@@ -515,4 +488,6 @@ pub async fn try_render_commerce_fallback(
 
 #[path = "storefront_document.rs"]
 mod storefront_document;
-pub(crate) use storefront_document::wrap_commerce_fragment_to_response;
+pub(crate) use storefront_document::{
+    build_commerce_query_bridge, commerce_loader_and_digest, wrap_commerce_fragment_to_response,
+};

@@ -1,4 +1,4 @@
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
 use opendash_core::commerce::{CurrencyConfig, ProductKind, format_money};
 use serde::{Deserialize, Serialize};
@@ -7,14 +7,17 @@ use sqlx::{QueryBuilder, Row, Sqlite, SqliteConnection, SqlitePool};
 use crate::{auth::current_time_secs, error::ApiResult};
 
 use super::media_url_for_id;
+use super::product_media::{
+    collect_summary_row_media_candidates, extract_featured_image_id,
+    filter_active_media_ids_in_conn, merge_product_media_ids, parse_gallery_media_ids,
+};
 pub use super::storefront_enrich::{
     ProductOptionView, ProductTermChip, format_decimal_price, format_price_range,
 };
 use super::storefront_enrich::{
     compute_discount_percent, enrich_product_summaries_in_conn,
-    enrich_product_view_reviews_in_conn, first_media_from_gallery_or_values,
-    load_product_terms_in_conn, map_product_summary_row, plain_excerpt_from_values,
-    resolve_product_urls_in_conn,
+    enrich_product_view_reviews_in_conn, load_product_terms_in_conn, map_product_summary_row,
+    plain_excerpt_from_values, resolve_product_urls_in_conn,
 };
 pub use super::storefront_filters::ProductCatalogQuery;
 use super::storefront_filters::{
@@ -216,10 +219,17 @@ pub async fn query_public_products_in_conn(
         .filter_map(|r| r.try_get::<i64, _>("id").ok())
         .collect();
     let url_map = resolve_product_urls_in_conn(conn, &ids).await;
+    let candidates = collect_summary_row_media_candidates(&rows);
+    let active_media = filter_active_media_ids_in_conn(conn, &candidates).await?;
 
     let mut items = Vec::with_capacity(rows.len());
     for r in &rows {
-        items.push(map_product_summary_row(r, &url_map, &settings.currency)?);
+        items.push(map_product_summary_row(
+            r,
+            &url_map,
+            &active_media,
+            &settings.currency,
+        )?);
     }
     enrich_product_summaries_in_conn(conn, &locale, &mut items).await?;
     let total_pages = ((total + limit - 1) / limit).max(1);
@@ -280,16 +290,6 @@ pub async fn get_product_view_for_entry_in_conn(
     };
     let vals_json: String = r.try_get("values_json")?;
     let gallery_json: String = r.try_get("gallery_json")?;
-    let mut gallery_urls: Vec<String> = serde_json::from_str::<Vec<String>>(&gallery_json)
-        .unwrap_or_default()
-        .into_iter()
-        .filter_map(|id| media_url_for_id(Some(&id)))
-        .collect();
-    if gallery_urls.is_empty()
-        && let Some(u) = first_media_from_gallery_or_values(&gallery_json, &vals_json)
-    {
-        gallery_urls.push(u);
-    }
 
     let opt_rows = sqlx::query(
         "SELECT name, position, values_json FROM commerce_product_options WHERE entry_id = ? ORDER BY position ASC, id ASC",
@@ -326,9 +326,29 @@ pub async fn get_product_view_for_entry_in_conn(
     .fetch_all(&mut *conn)
     .await?;
 
+    let featured = extract_featured_image_id(&vals_json);
+    let gallery_ids = parse_gallery_media_ids(&gallery_json);
+    let mut media_candidates = Vec::new();
+    if let Some(ref fid) = featured {
+        media_candidates.push(fid.clone());
+    }
+    media_candidates.extend(gallery_ids.iter().cloned());
+    for vr in &var_rows {
+        if let Ok(Some(img_id)) = vr.try_get::<Option<String>, _>("image_media_id") {
+            media_candidates.push(img_id);
+        }
+    }
+    let active_media = filter_active_media_ids_in_conn(conn, &media_candidates).await?;
+
+    let gallery_urls: Vec<String> =
+        merge_product_media_ids(featured.as_deref(), &gallery_ids, &active_media)
+            .into_iter()
+            .filter_map(|id| media_url_for_id(Some(&id)))
+            .collect();
+
     let mut variants = Vec::with_capacity(var_rows.len());
     for vr in var_rows {
-        variants.push(variant_view(&vr, &currency)?);
+        variants.push(variant_view(&vr, &currency, &active_media)?);
     }
 
     let (categories, tags) = load_product_terms_in_conn(conn, entry_id).await?;
@@ -419,32 +439,56 @@ pub(super) async fn load_card_products(
         return Ok(());
     }
     let mut sql = QueryBuilder::<Sqlite>::new(
-        "SELECT v.*,pm.gallery_json, COALESCE((SELECT SUM(r.qty) FROM commerce_inventory_reservations r WHERE r.variant_id=v.id AND r.order_id IS NULL AND r.expires_at > ",
+        "SELECT v.*,pm.gallery_json,e.values_json, COALESCE((SELECT SUM(r.qty) FROM commerce_inventory_reservations r WHERE r.variant_id=v.id AND r.order_id IS NULL AND r.expires_at > ",
     );
-    sql.push_bind(current_time_secs()).push("),0) AS active_holds FROM commerce_variants v JOIN commerce_product_meta pm ON pm.entry_id=v.entry_id WHERE v.entry_id IN (");
+    sql.push_bind(current_time_secs()).push("),0) AS active_holds FROM commerce_variants v JOIN commerce_product_meta pm ON pm.entry_id=v.entry_id JOIN content_entries e ON e.id=v.entry_id WHERE v.entry_id IN (");
     let mut list = sql.separated(",");
     for id in summaries.keys() {
         list.push_bind(*id);
     }
     sql.push(") ORDER BY v.entry_id,v.position,v.id");
     let rows = sql.build().fetch_all(&mut *conn).await?;
+    let mut media_candidates = Vec::new();
+    for row in &rows {
+        if let Ok(vals) = row.try_get::<String, _>("values_json")
+            && let Some(id) = extract_featured_image_id(&vals)
+        {
+            media_candidates.push(id);
+        }
+        if let Ok(gal) = row.try_get::<String, _>("gallery_json") {
+            media_candidates.extend(parse_gallery_media_ids(&gal));
+        }
+        if let Ok(Some(vid_img)) = row.try_get::<Option<String>, _>("image_media_id") {
+            media_candidates.push(vid_img);
+        }
+    }
+    let active_media = filter_active_media_ids_in_conn(conn, &media_candidates).await?;
+
     let mut products = std::collections::BTreeMap::new();
     for row in rows {
         let id: i64 = row.try_get("entry_id")?;
         let Some(item) = summaries.get(&id) else {
             continue;
         };
-        let v = variant_view(&row, &item.currency)?;
+        let v = variant_view(&row, &item.currency, &active_media)?;
+        let initial_media = if !products.contains_key(&id) {
+            let gallery = parse_gallery_media_ids(row.try_get::<&str, _>("gallery_json")?);
+            let featured = extract_featured_image_id(row.try_get::<&str, _>("values_json")?);
+            let gallery_urls: Vec<String> =
+                merge_product_media_ids(featured.as_deref(), &gallery, &active_media)
+                    .into_iter()
+                    .filter_map(|x| media_url_for_id(Some(&x)))
+                    .collect();
+            let thumbnail_url = gallery_urls
+                .first()
+                .cloned()
+                .or_else(|| item.thumbnail_url.clone());
+            Some((gallery_urls, thumbnail_url))
+        } else {
+            None
+        };
         let product = products.entry(id).or_insert_with(|| {
-            let gallery: Vec<String> =
-                serde_json::from_str(row.get("gallery_json")).unwrap_or_default();
-            let mut gallery_urls: Vec<_> = gallery
-                .iter()
-                .filter_map(|x| media_url_for_id(Some(x)))
-                .collect();
-            if gallery_urls.is_empty() {
-                gallery_urls.extend(item.thumbnail_url.clone());
-            }
+            let (gallery_urls, thumbnail_url) = initial_media.expect("initialized");
             ProductView {
                 entry_id: id,
                 locale: item.locale.clone(),
@@ -465,7 +509,7 @@ pub(super) async fn load_card_products(
                 in_stock: item.in_stock,
                 total_stock: item.total_stock,
                 gallery_urls,
-                thumbnail_url: item.thumbnail_url.clone(),
+                thumbnail_url,
                 options: vec![],
                 variants: vec![],
                 categories: vec![],
@@ -501,12 +545,18 @@ pub(super) async fn load_card_products(
 fn variant_view(
     vr: &sqlx::sqlite::SqliteRow,
     currency: &CurrencyConfig,
+    active_media: &HashSet<String>,
 ) -> ApiResult<ProductVariantView> {
     let track = vr.try_get::<i64, _>("track_inventory")? != 0;
     let avail = (vr.try_get::<i64, _>("stock_qty")? - vr.try_get::<i64, _>("active_holds")?).max(0);
     let p = vr.try_get("price_minor")?;
     let cmp: Option<i64> = vr.try_get("compare_at_minor")?;
-    let img_id: Option<String> = vr.try_get("image_media_id")?;
+    let raw_img_id: Option<String> = vr.try_get("image_media_id")?;
+    let img_id = raw_img_id.and_then(|s| {
+        let trimmed = s.trim();
+        (crate::storage::media::valid_media_id(trimmed) && active_media.contains(trimmed))
+            .then(|| trimmed.to_owned())
+    });
     let img_url = media_url_for_id(img_id.as_deref());
     Ok(ProductVariantView {
         id: vr.try_get("id")?,

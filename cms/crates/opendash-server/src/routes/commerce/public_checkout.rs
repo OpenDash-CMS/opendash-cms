@@ -55,6 +55,18 @@ fn is_https(runtime_cfg: Option<&Extension<crate::config::RuntimeConfigV1>>) -> 
     runtime_cfg.is_some_and(|Extension(cfg)| cfg.trusted_origin_is_https())
 }
 
+async fn resolve_checkout_locale(db: &sqlx::SqlitePool, requested: Option<&str>) -> String {
+    let default_locale = crate::storage::settings::get_default_locale_code(db)
+        .await
+        .unwrap_or_else(|_| "vi".to_owned());
+    match requested.map(str::trim).filter(|s| !s.is_empty()) {
+        Some(l) => crate::storage::settings::resolve_requested_locale(db, Some(l))
+            .await
+            .unwrap_or(default_locale),
+        None => default_locale,
+    }
+}
+
 #[allow(clippy::too_many_arguments)]
 pub async fn reserve_checkout_handler(
     State(state): State<AppState>,
@@ -170,11 +182,14 @@ pub async fn submit_checkout_handler(
         .await
         .map(|s| s.customer.id);
 
+    let effective_locale = resolve_checkout_locale(&state.db, input.locale.as_deref()).await;
+
     let (shipping_override, allowed_methods) = if let Some(ctx) =
         commerce_storage::preview_checkout_filter_context(
             &state.db,
             cart_token_hash.as_deref(),
             Some(&input.shipping_address.country_code),
+            Some(&effective_locale),
         )
         .await?
     {
@@ -223,7 +238,7 @@ pub async fn submit_checkout_handler(
         &state.db,
         cart_token_hash.as_deref(),
         customer_id,
-        None,
+        Some(&effective_locale),
         input,
         shipping_override,
         allowed_methods.as_deref(),
@@ -369,7 +384,8 @@ pub async fn lookup_public_order_handler(
     )
     .await?;
 
-    let ord_key = format!("lookup_ord:{}", input.order_number.trim());
+    let peer = super::rate_limit::peer_ip_key(connect_info.as_ref());
+    let ord_key = format!("lookup_ord:{peer}:{}", input.order_number.trim());
     if let Err(_retry) = rate_limiter.check_and_record(&ord_key, 10, Duration::from_secs(300)) {
         return Err(ApiError::too_many_requests(
             "rate_limited: Đã vượt quá số lần tra cứu mã đơn hàng này.",
@@ -383,20 +399,7 @@ pub async fn lookup_public_order_handler(
         input.customer_phone.as_deref(),
     )
     .await?;
-    let default_locale = crate::storage::settings::get_default_locale_code(&state.db)
-        .await
-        .unwrap_or_else(|_| "vi".to_owned());
-    let resolved_locale = match input
-        .locale
-        .as_deref()
-        .map(str::trim)
-        .filter(|s| !s.is_empty())
-    {
-        Some(l) => crate::storage::settings::resolve_requested_locale(&state.db, Some(l))
-            .await
-            .unwrap_or(default_locale),
-        None => default_locale,
-    };
+    let resolved_locale = resolve_checkout_locale(&state.db, input.locale.as_deref()).await;
     let vi = opendash_core::commerce::is_vi_locale(&resolved_locale);
     let mut receipt_val = serde_json::to_value(&receipt)?;
     super::storefront_labels::enrich_order_json_labels(&mut receipt_val, vi);

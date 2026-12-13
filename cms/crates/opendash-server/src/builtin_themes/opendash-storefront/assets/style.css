@@ -109,9 +109,9 @@ img, svg, video {
 }
 
 /* Hide redundant commerce sub-header links already present in sticky header */
-.od-commerce-shop > header > nav,
-.od-commerce-taxonomy > header > nav,
-.od-commerce-taxonomy-archive > header > div:last-child {
+.od-commerce-shop > header > [data-od-commerce-subnav],
+.od-commerce-taxonomy > header > [data-od-commerce-subnav],
+.od-commerce-taxonomy-archive > header > [data-od-commerce-subnav] {
   display: none;
 }
 

@@ -1,12 +1,12 @@
 <section class="od-commerce-account-orders space-y-6" data-od-account-page="orders">
   <header class="flex flex-wrap items-center justify-between gap-4 border-b border-od-border pb-4">
     <h1 class="text-3xl font-bold">{{ commerce.page_title }}</h1>
-    <nav class="flex flex-wrap items-center gap-3 text-sm">
-      <a href="{{ commerce.account_url }}" class="underline">{{ commerce.labels.account }}</a>
-      <a href="{{ commerce.account_orders_url }}" class="px-3 py-1 rounded-full bg-od-primary text-od-primary-text no-underline text-xs font-medium">{{ commerce.labels.account_orders }}</a>
-      <a href="{{ commerce.lookup_url }}" class="underline">{{ commerce.labels.track_order }}</a>
-      <a href="{{ commerce.shop_url }}" class="underline">{{ commerce.labels.continue_shopping }}</a>
-      <a href="{{ commerce.cart_url }}" class="underline">{{ commerce.labels.cart }} (<span data-od-cart-badge-count>{{ commerce.cart.item_count }}</span>)</a>
+    <nav class="od-account-nav flex flex-wrap items-center gap-3 text-sm" data-od-commerce-subnav>
+      <a href="{{ commerce.account_url }}" class="underline" data-od-nav-item="account">{{ commerce.labels.account }}</a>
+      <span aria-current="page" class="px-3 py-1 rounded-full bg-od-primary text-od-primary-text text-xs font-medium" data-od-nav-item="orders">{{ commerce.labels.account_orders }}</span>
+      <a href="{{ commerce.lookup_url }}" class="underline" data-od-nav-item="lookup">{{ commerce.labels.track_order }}</a>
+      <a href="{{ commerce.shop_url }}" class="underline" data-od-nav-item="shop">{{ commerce.labels.continue_shopping }}</a>
+      <a href="{{ commerce.cart_url }}" class="underline" data-od-nav-item="cart">{{ commerce.labels.cart }} (<span data-od-cart-badge-count>{{ commerce.cart.item_count }}</span>)</a>
     </nav>
   </header>
 

@@ -7,12 +7,12 @@ use crate::{
     app::AppState,
     error::ApiResult,
     routes::public_content::PublicRenderServices,
-    storage::commerce::{self as commerce_storage, ProductCatalogQuery, QuotedShippingRate},
+    storage::commerce::{self as commerce_storage, QuotedShippingRate, ShippingZoneDto},
 };
 
 use super::storefront_labels::{
     build_storefront_country_options, enrich_order_json_labels, format_tax_heading, is_vi_locale,
-    labels_json_for_locale, localize_payment_label, parse_major_money_filter, route_title,
+    labels_json_for_locale, localize_payment_label, route_title,
 };
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -112,47 +112,30 @@ pub(crate) fn sha256_hex(text: &str) -> String {
     h.finalize().iter().map(|b| format!("{b:02x}")).collect()
 }
 
-fn shop_page_url(
-    base: &str,
-    q: &ProductCatalogQuery,
-    raw_min: Option<&str>,
-    raw_max: Option<&str>,
-    page: i64,
+fn insert_country_fields(
+    map: &mut Map<String, Value>,
+    zones: &[ShippingZoneDto],
+    default_cc: Option<&str>,
+    vi: bool,
 ) -> String {
-    let mut ser = url::form_urlencoded::Serializer::new(String::new());
-    for (k, v) in q.selection.pairs() {
-        ser.append_pair(&k, &v);
-    }
-    if let Some(ref v) = q.category {
-        ser.append_pair("category", v);
-    }
-    if let Some(ref v) = q.tag {
-        ser.append_pair("tag", v);
-    }
-    if let Some(ref v) = q.q {
-        ser.append_pair("q", v);
-    }
-    if let Some(v) = raw_min.map(str::trim).filter(|s| !s.is_empty()) {
-        ser.append_pair("min_price", v);
-    }
-    if let Some(v) = raw_max.map(str::trim).filter(|s| !s.is_empty()) {
-        ser.append_pair("max_price", v);
-    }
-    if let Some(ref v) = q.sort {
-        ser.append_pair("sort", v);
-    }
-    if q.in_stock == Some(true) {
-        ser.append_pair("in_stock", "1");
-    }
-    if page > 1 {
-        ser.append_pair("page", &page.to_string());
-    }
-    let qs = ser.finish();
-    if qs.is_empty() {
-        base.to_owned()
-    } else {
-        format!("{base}?{qs}")
-    }
+    let country_options = build_storefront_country_options(zones, default_cc);
+    let selected_country = default_cc
+        .filter(|s| !s.is_empty())
+        .unwrap_or(country_options.first().map(String::as_str).unwrap_or("VN"))
+        .to_owned();
+    let country_choices: Vec<Value> = country_options
+        .iter()
+        .map(|code| {
+            json!({
+                "code": code,
+                "label": opendash_core::commerce::country_display_name(code, vi),
+            })
+        })
+        .collect();
+    map.insert("country_options".into(), json!(country_options));
+    map.insert("country_choices".into(), Value::Array(country_choices));
+    map.insert("selected_country".into(), json!(selected_country));
+    selected_country
 }
 
 fn payment_methods_json(settings: &CommerceSettingsV1, ids: &[String], vi: bool) -> Vec<Value> {
@@ -247,86 +230,16 @@ pub async fn build_commerce_route_data(
     let mut vietqr_replacement: Option<(String, String)> = None;
     match route {
         StorefrontRoute::Shop => {
-            let raw_min = query_param(raw_query, "min_price");
-            let raw_max = query_param(raw_query, "max_price");
-            let q = ProductCatalogQuery {
-                selection: commerce_storage::attribute_filters::Selection::parse(
-                    raw_query.unwrap_or_default(),
-                )?,
-                locale: Some(resolved_locale.to_owned()),
-                category: query_param(raw_query, "category"),
-                tag: query_param(raw_query, "tag"),
-                q: query_param(raw_query, "q"),
-                min_price: raw_min.as_deref().and_then(|s| {
-                    parse_major_money_filter(s, comm_settings.currency.decimal_digits)
-                }),
-                max_price: raw_max.as_deref().and_then(|s| {
-                    parse_major_money_filter(s, comm_settings.currency.decimal_digits)
-                }),
-                in_stock: query_param(raw_query, "in_stock")
-                    .map(|v| matches!(v.as_str(), "1" | "true")),
-                sort: query_param(raw_query, "sort"),
-                page: Some(query_i64_param(raw_query, "page").unwrap_or(1).max(1)),
-                limit: Some(12),
-                ..ProductCatalogQuery::default()
-            };
-            let page = commerce_storage::query_public_products(db, &q).await?;
-            let (cats, tags) =
-                commerce_storage::list_public_product_filter_terms(db, resolved_locale).await?;
-            let facets = commerce_storage::attribute_filters::facets(
-                &mut *db.acquire().await?,
-                &q,
+            super::storefront_catalog::populate_catalog_context(
+                db,
+                &mut map,
                 resolved_locale,
+                raw_query,
+                comm_settings,
+                urls.shop_url,
+                None,
             )
             .await?;
-            map.insert("facets".into(), json!(facets));
-            map.insert("stars".into(), json!(q.selection.stars));
-            map.insert("products".into(), json!(page.items));
-            map.insert("total".into(), json!(page.total));
-            map.insert("page".into(), json!(page.page));
-            map.insert("total_pages".into(), json!(page.total_pages));
-            map.insert("categories".into(), json!(cats));
-            map.insert("tags".into(), json!(tags));
-            map.insert(
-                "filters".into(),
-                json!({
-                    "category": q.category.as_deref().unwrap_or(""),
-                    "tag": q.tag.as_deref().unwrap_or(""),
-                    "q": q.q.as_deref().unwrap_or(""),
-                    "min_price": raw_min.as_deref().unwrap_or(""),
-                    "max_price": raw_max.as_deref().unwrap_or(""),
-                    "in_stock": if q.in_stock == Some(true) { "1" } else { "0" },
-                    "sort": q.sort.as_deref().unwrap_or(""),
-                }),
-            );
-            map.insert(
-                "prev_url".into(),
-                if page.page > 1 {
-                    json!(shop_page_url(
-                        urls.shop_url,
-                        &q,
-                        raw_min.as_deref(),
-                        raw_max.as_deref(),
-                        page.page - 1
-                    ))
-                } else {
-                    Value::Null
-                },
-            );
-            map.insert(
-                "next_url".into(),
-                if page.page < page.total_pages {
-                    json!(shop_page_url(
-                        urls.shop_url,
-                        &q,
-                        raw_min.as_deref(),
-                        raw_max.as_deref(),
-                        page.page + 1
-                    ))
-                } else {
-                    Value::Null
-                },
-            );
         }
         StorefrontRoute::Cart => {}
         StorefrontRoute::Checkout => {
@@ -360,22 +273,20 @@ pub async fn build_commerce_route_data(
             let zones = commerce_storage::list_shipping_zones(db)
                 .await
                 .unwrap_or_default();
-            let country_options = build_storefront_country_options(
+            let selected_country = insert_country_fields(
+                &mut map,
                 &zones,
                 default_address
                     .as_ref()
                     .map(|a| a.address.country_code.as_str()),
+                vi,
             );
-            let selected_country = default_address
-                .as_ref()
-                .map(|a| a.address.country_code.as_str())
-                .filter(|s| !s.is_empty())
-                .unwrap_or(country_options.first().map(String::as_str).unwrap_or("VN"));
             let (rates, mut methods) = if let Some(ctx) =
                 commerce_storage::preview_checkout_filter_context(
                     db,
                     services.cart_token_hash.as_deref(),
-                    Some(selected_country),
+                    Some(&selected_country),
+                    Some(resolved_locale),
                 )
                 .await?
             {
@@ -444,8 +355,6 @@ pub async fn build_commerce_route_data(
                 "payment_methods".into(),
                 Value::Array(payment_methods_json(comm_settings, &methods, vi)),
             );
-            map.insert("country_options".into(), json!(country_options));
-            map.insert("selected_country".into(), json!(selected_country));
             map.insert("saved_addresses".into(), json!(saved_addresses));
             map.insert("default_address".into(), json!(default_address));
             map.insert("customer_name".into(), json!(cust_name));
@@ -507,22 +416,14 @@ pub async fn build_commerce_route_data(
                     .find(|a| a.is_default)
                     .or_else(|| saved_addresses.first())
                     .map(|a| a.address.country_code.as_str());
-                let country_options = build_storefront_country_options(&zones, def_cc);
-                let selected_country = def_cc
-                    .filter(|s| !s.is_empty())
-                    .unwrap_or(country_options.first().map(String::as_str).unwrap_or("VN"));
-                map.insert("country_options".into(), json!(country_options));
-                map.insert("selected_country".into(), json!(selected_country));
+                insert_country_fields(&mut map, &zones, def_cc, vi);
                 map.insert(
                     "customer".into(),
                     json!({ "id": cust.id, "email": cust.email, "display_name": cust.display_name }),
                 );
                 map.insert("saved_addresses".into(), json!(saved_addresses));
             } else {
-                let country_options = build_storefront_country_options(&zones, None);
-                let selected_country = country_options.first().map(String::as_str).unwrap_or("VN");
-                map.insert("country_options".into(), json!(country_options));
-                map.insert("selected_country".into(), json!(selected_country));
+                insert_country_fields(&mut map, &zones, None, vi);
                 map.insert("customer".into(), Value::Null);
                 map.insert("saved_addresses".into(), json!([]));
             }

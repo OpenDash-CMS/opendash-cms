@@ -115,3 +115,42 @@ pub(crate) async fn admit_public_commerce_mutation(
         .admit_mutation()
         .map_err(|_| ApiError::service_unavailable("Máy chủ đang bận xử lý giao dịch khác."))
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn peer_ip_scoping_isolates_per_order_lookup_buckets() {
+        let limiter = CommerceRateLimiter::new();
+        let peer_a = peer_ip_key(Some(&Extension(ConnectInfo(SocketAddr::from((
+            [198, 51, 100, 10],
+            1234,
+        ))))));
+        let peer_b = peer_ip_key(Some(&Extension(ConnectInfo(SocketAddr::from((
+            [203, 0, 113, 20],
+            5678,
+        ))))));
+        assert_ne!(peer_a, peer_b);
+
+        let key_a = format!("lookup_ord:{peer_a}:OD-2026-000001");
+        let key_b = format!("lookup_ord:{peer_b}:OD-2026-000001");
+        for _ in 0..10 {
+            assert!(
+                limiter
+                    .check_and_record(&key_a, 10, Duration::from_secs(300))
+                    .is_ok()
+            );
+        }
+        assert!(
+            limiter
+                .check_and_record(&key_a, 10, Duration::from_secs(300))
+                .is_err()
+        );
+        assert!(
+            limiter
+                .check_and_record(&key_b, 10, Duration::from_secs(300))
+                .is_ok()
+        );
+    }
+}

@@ -1,4 +1,80 @@
 use super::*;
+use crate::{storage::template_queries::TemplateQueryBridge, template_sec::TemplateQueryExecutor};
+
+#[allow(clippy::too_many_arguments)]
+pub(crate) async fn build_commerce_query_bridge(
+    db: &SqlitePool,
+    resolved_locale: &str,
+    canonical_path: Option<&str>,
+    theme_id: Option<String>,
+    menus: &BTreeMap<String, crate::storage::menu::MenuViewModel>,
+    theme_opts: &BTreeMap<String, Value>,
+    site_opts: &BTreeMap<String, Value>,
+    services: Option<&PublicRenderServices>,
+    anonymous_scope: bool,
+) -> std::sync::Arc<dyn TemplateQueryExecutor> {
+    let html_policy = {
+        let mut conn = db.acquire().await.ok();
+        match conn.as_mut() {
+            Some(c) => settings::load_runtime_policies_in_conn(c)
+                .await
+                .ok()
+                .and_then(|(_, p)| p)
+                .unwrap_or_default(),
+            None => Default::default(),
+        }
+    };
+    TemplateQueryBridge::new(
+        db.clone(),
+        resolved_locale.to_owned(),
+        services.is_some_and(|s| s.preview_theme.is_some()),
+        theme_id,
+        canonical_path.map(str::to_owned),
+        menus,
+        theme_opts,
+        site_opts,
+        html_policy,
+    )
+    .with_customer(if anonymous_scope {
+        None
+    } else {
+        services.and_then(|s| s.current_customer.clone())
+    })
+    .with_commerce_cart(
+        if anonymous_scope {
+            None
+        } else {
+            services.and_then(|s| s.cart_token_hash.clone())
+        },
+        services.map(|s| s.cart_used.clone()).unwrap_or_default(),
+    )
+}
+
+pub(crate) fn commerce_loader_and_digest(
+    tpl_src: &str,
+    theme_override_src: Option<&str>,
+    active: Option<&theme_storage::ActiveTheme>,
+) -> (BTreeMap<String, String>, String) {
+    let partial_key = "commerce/_catalog-body.html";
+    let partial_src = active
+        .and_then(|a| {
+            a.loader_templates
+                .get("templates/commerce/_catalog-body.html")
+                .or_else(|| a.loader_templates.get(partial_key))
+                .map(String::as_str)
+        })
+        .unwrap_or(crate::builtin_themes::commerce::CATALOG_BODY_HTML);
+    let mut loader_map = active
+        .map(|a| a.loader_templates.clone())
+        .unwrap_or_default();
+    loader_map.insert(partial_key.to_owned(), partial_src.to_owned());
+    let digest = match (theme_override_src, active) {
+        (Some(src), Some(a)) => sha256_hex(&format!("{}:{src}:{partial_src}", a.revision_digest)),
+        _ => sha256_hex(&format!("{tpl_src}:{partial_src}")),
+    };
+    (loader_map, digest)
+}
+
 #[allow(clippy::too_many_arguments)]
 pub(crate) async fn wrap_commerce_fragment_to_response(
     db: &SqlitePool,
@@ -32,30 +108,18 @@ pub(crate) async fn wrap_commerce_fragment_to_response(
             crate::storage::seo::ThemeLocaleTarget::None,
         )
         .await?;
-        let html_policy = {
-            let mut conn = db.acquire().await?;
-            settings::load_runtime_policies_in_conn(&mut conn)
-                .await
-                .ok()
-                .and_then(|(_, p)| p)
-                .unwrap_or_default()
-        };
-        let qb: std::sync::Arc<dyn TemplateQueryExecutor> = TemplateQueryBridge::new(
-            db.clone(),
-            resolved_locale.to_owned(),
-            services.is_some_and(|s| s.preview_theme.is_some()),
+        let qb = build_commerce_query_bridge(
+            db,
+            resolved_locale,
+            Some(canonical_base),
             Some(act.manifest.theme_id.clone()),
-            Some(canonical_base.to_owned()),
             menus,
             theme_opts,
             site_opts,
-            html_policy,
+            services,
+            false,
         )
-        .with_customer(services.and_then(|s| s.current_customer.clone()))
-        .with_commerce_cart(
-            services.and_then(|s| s.cart_token_hash.clone()),
-            services.map(|s| s.cart_used.clone()).unwrap_or_default(),
-        );
+        .await;
         crate::routes::commerce::storefront_render::render_commerce_root_template(
             db,
             act,

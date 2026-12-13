@@ -238,23 +238,16 @@ pub async fn list_admin_commerce_products(
         .push(" OFFSET ")
         .push_bind(offset);
 
-    let rows = list_qb.build().fetch_all(db).await?;
+    let mut conn = db.acquire().await?;
+    let rows = list_qb.build().fetch_all(&mut *conn).await?;
+    let candidates = super::product_media::collect_summary_row_media_candidates(&rows);
+    let active_media =
+        super::product_media::filter_active_media_ids_in_conn(&mut conn, &candidates).await?;
     let mut items = Vec::with_capacity(rows.len());
     for r in rows {
         let vals_json: String = r.try_get("values_json")?;
         let gallery_json: String = r.try_get("gallery_json")?;
         let variant_thumb: Option<String> = r.try_get("variant_thumb")?;
-        let gallery_thumb = serde_json::from_str::<Vec<String>>(&gallery_json)
-            .ok()
-            .and_then(|v| v.into_iter().next());
-        let featured_thumb =
-            serde_json::from_str::<BTreeMap<String, serde_json::Value>>(&vals_json)
-                .ok()
-                .and_then(|m| {
-                    m.get("featured_image")
-                        .and_then(|v| v.as_str())
-                        .map(str::to_owned)
-                });
         let kind_raw: String = r.try_get("product_kind")?;
         items.push(CommerceProductSummaryRow {
             entry_id: r.try_get("id")?,
@@ -275,7 +268,12 @@ pub async fn list_admin_commerce_products(
             default_variant_version: r.try_get("default_variant_version")?,
             requires_shipping: r.try_get::<i64, _>("requires_shipping")? != 0,
             digital_file_count: r.try_get("digital_file_count")?,
-            thumbnail_media_id: gallery_thumb.or(variant_thumb).or(featured_thumb),
+            thumbnail_media_id: super::product_media::resolve_summary_thumbnail_id(
+                &vals_json,
+                &gallery_json,
+                variant_thumb.as_deref(),
+                &active_media,
+            ),
             updated_at: r.try_get("updated_at")?,
         });
     }

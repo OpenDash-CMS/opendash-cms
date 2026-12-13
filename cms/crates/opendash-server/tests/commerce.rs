@@ -22,3 +22,5 @@ mod phase3_vietqr_addon;
 mod provisioning_and_products;
 #[path = "commerce/storefront_and_blocks.rs"]
 mod storefront_and_blocks;
+#[path = "commerce/storefront_ux_and_media.rs"]
+mod storefront_ux_and_media;

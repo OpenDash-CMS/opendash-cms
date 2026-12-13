@@ -1,5 +1,5 @@
 <section class="od-commerce-checkout space-y-6">
-  <nav class="od-commerce-steps" aria-label="Checkout progress">
+  <nav class="od-commerce-steps" aria-label="{{ commerce.labels.checkout_progress }}">
     <a href="{{ commerce.cart_url }}" class="od-commerce-step no-underline"><span class="od-commerce-step-num">1</span><span>{{ commerce.labels.step_cart }}</span></a>
     <span aria-hidden="true">&rsaquo;</span>
     <span class="od-commerce-step" data-active="1"><span class="od-commerce-step-num">2</span><span>{{ commerce.labels.step_checkout }}</span></span>
@@ -9,10 +9,10 @@
 
   <header class="flex flex-wrap items-center justify-between gap-3 border-b border-od-border pb-4">
     <h1 class="text-3xl font-bold">{{ commerce.page_title }}</h1>
-    <nav class="flex flex-wrap items-center gap-4 text-sm">
-      <a href="{{ commerce.cart_url }}" class="underline">{{ commerce.labels.back_to_cart }}</a>
-      <a href="{{ commerce.shop_url }}" class="underline">{{ commerce.labels.continue_shopping }}</a>
-      <a href="{{ commerce.account_url }}" class="underline">{{ commerce.labels.account }}</a>
+    <nav class="flex flex-wrap items-center gap-4 text-sm" data-od-commerce-subnav>
+      <a href="{{ commerce.cart_url }}" class="underline" data-od-nav-item="cart">{{ commerce.labels.back_to_cart }}</a>
+      <a href="{{ commerce.shop_url }}" class="underline" data-od-nav-item="shop">{{ commerce.labels.continue_shopping }}</a>
+      <a href="{{ commerce.account_url }}" class="underline" data-od-nav-item="account">{{ commerce.labels.account }}</a>
     </nav>
   </header>
 
@@ -71,8 +71,8 @@
           <label class="flex flex-col gap-1 text-sm">
             <span>{{ commerce.labels.country }}</span>
             <select name="country_code" class="rounded border border-od-border bg-od-surface px-3 py-2">
-              {% for cc in commerce.country_options %}
-              <option value="{{ cc }}"{% if commerce.selected_country == cc %} selected{% endif %}>{{ cc }}</option>
+              {% for c in commerce.country_choices %}
+              <option value="{{ c.code }}"{% if commerce.selected_country == c.code %} selected{% endif %}>{{ c.label }}</option>
               {% endfor %}
             </select>
           </label>
@@ -116,8 +116,8 @@
             <label class="flex flex-col gap-1 text-sm">
               <span>{{ commerce.labels.country }}</span>
               <select name="country_code" class="rounded border border-od-border bg-od-surface px-3 py-2">
-                {% for cc in commerce.country_options %}
-                <option value="{{ cc }}"{% if commerce.selected_country == cc %} selected{% endif %}>{{ cc }}</option>
+                {% for c in commerce.country_choices %}
+                <option value="{{ c.code }}"{% if commerce.selected_country == c.code %} selected{% endif %}>{{ c.label }}</option>
                 {% endfor %}
               </select>
             </label>

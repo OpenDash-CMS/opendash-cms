@@ -109,10 +109,26 @@ pub(super) fn render_mini_cart_node(
     let dropdown = str_map_prop(&props, "display_mode") != "inline";
     let (surf_cls, has_bg) = box_surface_classes(&props, "none", "lg", false);
     let (pad_cls, pad_fb, mar_cls, mar_fb) = block_spacing_wrappers(state, &node.block_id, &props);
-    let (empty_lbl, total_lbl, cart_lbl, remove_lbl) = if vi {
-        ("Giỏ hàng trống", "Tổng", "Giỏ hàng", "Xóa")
+    let (empty_lbl, total_lbl, cart_lbl, remove_lbl, dec_lbl, inc_lbl, rem_item_lbl) = if vi {
+        (
+            "Giỏ hàng trống",
+            "Tổng",
+            "Giỏ hàng",
+            "Xóa",
+            "Giảm số lượng",
+            "Tăng số lượng",
+            "Xóa khỏi giỏ",
+        )
     } else {
-        ("Your cart is empty.", "Total", "Cart", "Remove")
+        (
+            "Your cart is empty.",
+            "Total",
+            "Cart",
+            "Remove",
+            "Decrease quantity",
+            "Increase quantity",
+            "Remove from cart",
+        )
     };
 
     let cart = context
@@ -144,6 +160,10 @@ pub(super) fn render_mini_cart_node(
                 .get("product_title")
                 .and_then(Value::as_str)
                 .unwrap_or("");
+            let purl = item
+                .get("product_url")
+                .and_then(Value::as_str)
+                .filter(|u| u.starts_with('/') && !u.starts_with("//"));
             let vt = item
                 .get("variant_title")
                 .and_then(Value::as_str)
@@ -153,25 +173,35 @@ pub(super) fn render_mini_cart_node(
                 .get("line_total_minor")
                 .and_then(Value::as_i64)
                 .unwrap_or(0);
+            let escaped_title = escape_html(pt);
             let variant_suffix = if !vt.is_empty() && vt != "Default" {
                 format!(" ({})", escape_html(vt))
             } else {
                 String::new()
             };
+            let title_html = match purl {
+                Some(u) => format!(
+                    "<a href=\"{}\" class=\"hover:underline\">{escaped_title}{variant_suffix}</a>",
+                    escape_html(u)
+                ),
+                None => format!("{escaped_title}{variant_suffix}"),
+            };
+            let dec_aria = format!("{dec_lbl} {escaped_title}");
+            let inc_aria = format!("{inc_lbl} {escaped_title}");
+            let rem_aria = format!("{rem_item_lbl} {escaped_title}");
             items_html.push_str(&format!(
                 "<li class=\"flex items-center justify-between gap-2 text-sm py-2\">\
                     <div class=\"min-w-0\">\
-                        <div class=\"truncate font-medium\">{}{variant_suffix}</div>\
-                        <div class=\"inline-flex items-center gap-1 mt-1\">\
-                            <button type=\"button\" class=\"px-1.5 py-0.5 border border-od-border rounded text-xs\" data-od-cart-action=\"dec\" data-variant-id=\"{vid}\">-</button>\
+                        <div class=\"truncate font-medium\">{title_html}</div>\
+                        <div class=\"inline-flex flex-wrap items-center gap-1 mt-1\">\
+                            <button type=\"button\" class=\"od-cart-step-btn border border-od-border rounded text-xs\" aria-label=\"{dec_aria}\" data-od-cart-action=\"dec\" data-variant-id=\"{vid}\" data-qty=\"{qty}\">-</button>\
                             <span class=\"text-xs tabular-nums px-1\">{qty}</span>\
-                            <button type=\"button\" class=\"px-1.5 py-0.5 border border-od-border rounded text-xs\" data-od-cart-action=\"inc\" data-variant-id=\"{vid}\">+</button>\
-                            <button type=\"button\" class=\"text-xs text-od-muted underline ml-1\" data-od-cart-action=\"remove\" data-variant-id=\"{vid}\">{remove_lbl}</button>\
+                            <button type=\"button\" class=\"od-cart-step-btn border border-od-border rounded text-xs\" aria-label=\"{inc_aria}\" data-od-cart-action=\"inc\" data-variant-id=\"{vid}\" data-qty=\"{qty}\">+</button>\
+                            <button type=\"button\" class=\"od-cart-remove-btn text-xs text-od-muted underline ml-1\" aria-label=\"{rem_aria}\" data-od-cart-action=\"remove\" data-variant-id=\"{vid}\">{remove_lbl}</button>\
                         </div>\
                     </div>\
                     <span class=\"whitespace-nowrap tabular-nums font-medium\">{}</span>\
                 </li>",
-                escape_html(pt),
                 escape_html(&format_money(lm, &cur))
             ));
         }

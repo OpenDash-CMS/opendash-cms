@@ -252,13 +252,20 @@ pub async fn lookup_public_order(
     }
 
     let mut conn = db.acquire().await?;
-    let row = sqlx::query(
+    let Some(row) = sqlx::query(
         "SELECT *, public_lookup_token_hash FROM commerce_orders WHERE order_number = ?",
     )
     .bind(ord_num)
     .fetch_optional(&mut *conn)
     .await?
-    .ok_or_else(not_found)?;
+    else {
+        let dummy_hash = hash_token(lookup_token.unwrap_or("dummy-lookup-token"));
+        let _ = dummy_hash.as_bytes().ct_eq(&[b'0'; 64]);
+        if let Some(p) = customer_phone {
+            let _ = normalize_phone(p);
+        }
+        return Err(not_found());
+    };
 
     let stored_hash: String = row.try_get("public_lookup_token_hash")?;
     let order = map_order_row(&row)?;

@@ -67,6 +67,23 @@ pub(super) async fn load_cart_snapshot_in_conn(
     .fetch_all(&mut *conn)
     .await?;
 
+    let mut media_candidates = Vec::new();
+    for r in &rows {
+        if let Ok(Some(vi)) = r.try_get::<Option<String>, _>("variant_image") {
+            media_candidates.push(vi);
+        }
+        if let Ok(gal) = r.try_get::<String, _>("gallery_json") {
+            media_candidates.extend(super::product_media::parse_gallery_media_ids(&gal));
+        }
+        if let Ok(vals) = r.try_get::<String, _>("values_json")
+            && let Some(fid) = super::product_media::extract_featured_image_id(&vals)
+        {
+            media_candidates.push(fid);
+        }
+    }
+    let active_media =
+        super::product_media::filter_active_media_ids_in_conn(conn, &media_candidates).await?;
+
     let mut out_rows = Vec::with_capacity(rows.len());
     for r in rows {
         let var_weight: i64 = r.try_get("variant_weight")?;
@@ -74,18 +91,18 @@ pub(super) async fn load_cart_snapshot_in_conn(
         let var_img: Option<String> = r.try_get("variant_image")?;
         let gallery_json: String = r.try_get("gallery_json")?;
         let vals_json: String = r.try_get("values_json")?;
-        let fallback_img = serde_json::from_str::<Vec<String>>(&gallery_json)
-            .ok()
-            .and_then(|v| v.into_iter().next())
-            .or_else(|| {
-                serde_json::from_str::<serde_json::Value>(&vals_json)
-                    .ok()
-                    .and_then(|v| {
-                        v.get("featured_image")
-                            .and_then(|f| f.as_str())
-                            .map(str::to_owned)
-                    })
-            });
+        let active_var_img = var_img
+            .map(|s| s.trim().to_owned())
+            .filter(|id| crate::storage::media::valid_media_id(id) && active_media.contains(id));
+        let featured = super::product_media::extract_featured_image_id(&vals_json);
+        let gallery = super::product_media::parse_gallery_media_ids(&gallery_json);
+        let fallback_img = super::product_media::merge_product_media_ids(
+            featured.as_deref(),
+            &gallery,
+            &active_media,
+        )
+        .into_iter()
+        .next();
         out_rows.push(CartSnapshotRow {
             variant_id: r.try_get("variant_id")?,
             entry_id: r.try_get("entry_id")?,
@@ -93,7 +110,7 @@ pub(super) async fn load_cart_snapshot_in_conn(
             product_slug: r.try_get("product_slug")?,
             variant_title: r.try_get("variant_title")?,
             sku: r.try_get("sku")?,
-            image_media_id: var_img.or(fallback_img),
+            image_media_id: active_var_img.or(fallback_img),
             qty: r.try_get("qty")?,
             unit_price_minor: r.try_get("price_minor")?,
             weight_grams: if var_weight > 0 {
@@ -222,6 +239,13 @@ pub(super) async fn build_cart_view_in_conn(
         .filter(|d| calc.discount_minor > 0 || d.kind == DiscountKind::FreeShipping)
         .map(|d| d.code.clone());
 
+    let entry_ids: Vec<i64> = state.rows.iter().map(|r| r.entry_id).collect();
+    let url_map = if entry_ids.is_empty() {
+        std::collections::HashMap::new()
+    } else {
+        super::resolve_product_urls_in_conn(conn, &entry_ids).await
+    };
+
     let mut items = Vec::with_capacity(state.rows.len());
     let mut item_count: i64 = 0;
     for (row, calc_line) in state.rows.into_iter().zip(calc.lines.into_iter()) {
@@ -231,11 +255,13 @@ pub(super) async fn build_cart_view_in_conn(
         } else {
             999
         };
+        let product_url = url_map.get(&row.entry_id).cloned();
         items.push(CartItemView {
             variant_id: row.variant_id,
             entry_id: row.entry_id,
             product_title: row.product_title,
             product_slug: row.product_slug,
+            product_url,
             variant_title: row.variant_title,
             sku: row.sku,
             image_url: media_url_for_id(row.image_media_id.as_deref()),

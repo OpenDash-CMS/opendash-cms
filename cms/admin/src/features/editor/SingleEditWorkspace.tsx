@@ -1134,6 +1134,7 @@ export const SingleEditWorkspace: React.FC<SingleEditWorkspaceProps> = ({
           <ProductCommerceCard
             entryId={entryId}
             value={productCommerce.value} currency={productCommerce.currency}
+            featuredImageMediaId={!clearedFields.includes('featured_image') && typeof values.featured_image === 'string' && values.featured_image.trim() ? values.featured_image.trim() : null}
             csrfToken={csrfToken} disabled={saving}
             onChange={productCommerce.setCommerceDraft} onApiError={onApiError}
           />

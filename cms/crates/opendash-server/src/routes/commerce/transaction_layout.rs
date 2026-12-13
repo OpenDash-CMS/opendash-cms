@@ -120,4 +120,39 @@ mod tests {
             "<body>ok</body>"
         );
     }
+
+    #[test]
+    fn builtin_cart_checkout_and_account_compose_preserve_ux_markers() {
+        let cart_json = r#"{"schema_version":1,"blocks":[
+            {"id":"c1","block_id":"core/cart-items"},
+            {"id":"c2","block_id":"core/cart-coupon"},
+            {"id":"c3","block_id":"core/cart-summary"}
+        ]}"#;
+        let cart_html = compose("cart", cart_json).expect("cart compose");
+        assert!(cart_html.contains("data-od-component=\"cart-coupon\""));
+        assert!(cart_html.contains("for=\"od-cart-coupon-input\""));
+        assert!(cart_html.contains("id=\"od-cart-coupon-input\""));
+        assert!(cart_html.contains("data-cart-empty="));
+
+        let checkout_json = r#"{"schema_version":1,"blocks":[
+            {"id":"root","block_id":"core/checkout-form","children":[
+                {"id":"b1","block_id":"core/checkout-contact"},
+                {"id":"b2","block_id":"core/checkout-address"},
+                {"id":"b3","block_id":"core/shipping-methods"},
+                {"id":"b4","block_id":"core/payment-methods"},
+                {"id":"b5","block_id":"core/checkout-summary"},
+                {"id":"b6","block_id":"core/checkout-submit"}
+            ]}
+        ]}"#;
+        let checkout_html = compose("checkout", checkout_json).expect("checkout compose");
+        assert_eq!(checkout_html.matches("commerce.country_choices").count(), 2);
+
+        let account_json = r#"{"schema_version":1,"blocks":[
+            {"id":"a1","block_id":"core/customer-account"},
+            {"id":"a2","block_id":"core/customer-addresses"}
+        ]}"#;
+        let account_html = compose("account", account_json).expect("account compose");
+        assert!(account_html.contains("data-od-auth-shell"));
+        assert!(account_html.contains("data-od-commerce-subnav"));
+    }
 }

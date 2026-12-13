@@ -248,8 +248,7 @@ pub(crate) async fn render_canonical_taxonomy(
                 &term.name,
                 &locale,
                 &canonical_base,
-                &query,
-                QueryScope::TaxonomyArchive(kind),
+                raw_query,
                 services,
             )
             .await?,

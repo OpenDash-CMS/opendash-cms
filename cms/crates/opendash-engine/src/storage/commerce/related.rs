@@ -4,6 +4,7 @@ use crate::error::ApiResult;
 
 use super::{
     ProductSummaryView,
+    product_media::{collect_summary_row_media_candidates, filter_active_media_ids_in_conn},
     storefront_enrich::{
         enrich_product_summaries_in_conn, map_product_summary_row, resolve_product_urls_in_conn,
     },
@@ -60,10 +61,17 @@ pub async fn query_related_products_in_conn(
         .filter_map(|r| r.try_get::<i64, _>("id").ok())
         .collect();
     let url_map = resolve_product_urls_in_conn(conn, &ids).await;
+    let candidates = collect_summary_row_media_candidates(&rows);
+    let active_media = filter_active_media_ids_in_conn(conn, &candidates).await?;
 
     let mut items = Vec::with_capacity(rows.len());
     for r in &rows {
-        items.push(map_product_summary_row(r, &url_map, &settings.currency)?);
+        items.push(map_product_summary_row(
+            r,
+            &url_map,
+            &active_media,
+            &settings.currency,
+        )?);
     }
     enrich_product_summaries_in_conn(conn, locale, &mut items).await?;
     Ok(items)

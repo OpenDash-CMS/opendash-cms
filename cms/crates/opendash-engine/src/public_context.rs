@@ -2,6 +2,9 @@
 //! filesystem detail may enter a public context.
 use std::collections::{BTreeMap, HashSet};
 
+#[path = "public_context_commerce.rs"]
+mod commerce_query;
+
 pub use opendash_core::search::{
     MAX_SEARCH_PAGE, PublicSearchQuery, SEARCH_PAGE_SIZE, build_search_url, has_search_param,
     parse_search_query, validate_percent_encoding,
@@ -40,10 +43,15 @@ pub struct PublicFilters {
     pub term_id: Option<i64>,
     pub descendants: bool,
     pub preview_theme: Option<String>,
-    pub min_price: Option<i64>,
-    pub max_price: Option<i64>,
+    pub q: Option<String>,
+    pub min_price: Option<String>,
+    pub max_price: Option<String>,
     pub in_stock: Option<bool>,
     pub sort: Option<String>,
+    pub brand: Option<String>,
+    pub collection: Option<String>,
+    pub stars: Option<u8>,
+    pub attrs: BTreeMap<String, Vec<String>>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -78,27 +86,49 @@ pub fn parse_query(raw: Option<&str>, scope: QueryScope) -> Result<PublicQuery, 
         page: 1,
         filters: PublicFilters::default(),
     };
+    let mut min_scaled: Option<i128> = None;
+    let mut max_scaled: Option<i128> = None;
+    let is_tax_scope = matches!(scope, QueryScope::TaxonomyArchive(_));
     for (key, value) in url::form_urlencoded::parse(raw.as_bytes()) {
-        let recognized = matches!(
-            key.as_ref(),
-            "page"
-                | "category_id"
-                | "tag_id"
-                | "taxonomy_key"
-                | "term_id"
-                | "include_descendants"
-                | "descendants"
-                | "preview_theme"
-                | "min_price"
-                | "max_price"
-                | "in_stock"
-                | "sort"
-        );
+        let is_commerce_tax_key = is_tax_scope
+            && (matches!(
+                key.as_ref(),
+                "q" | "min_price"
+                    | "max_price"
+                    | "in_stock"
+                    | "sort"
+                    | "brand"
+                    | "collection"
+                    | "stars"
+            ) || key.starts_with("attr."));
+        let recognized = is_commerce_tax_key
+            || matches!(
+                key.as_ref(),
+                "page"
+                    | "category_id"
+                    | "tag_id"
+                    | "taxonomy_key"
+                    | "term_id"
+                    | "include_descendants"
+                    | "descendants"
+                    | "preview_theme"
+            );
         if !recognized {
             continue;
         }
-        if !seen.insert(key.to_string()) {
+        let allow_repeat = is_tax_scope && key.starts_with("attr.");
+        if !allow_repeat && !seen.insert(key.to_string()) {
             return Err("Không được lặp tham số công khai.");
+        }
+        if is_commerce_tax_key {
+            commerce_query::parse_commerce_taxonomy_param(
+                key.as_ref(),
+                value.as_ref(),
+                &mut query.filters,
+                &mut min_scaled,
+                &mut max_scaled,
+            )?;
+            continue;
         }
         let numeric = || {
             value
@@ -146,42 +176,10 @@ pub fn parse_query(raw: Option<&str>, scope: QueryScope) -> Result<PublicQuery, 
                 }
                 query.filters.preview_theme = Some(value.into_owned());
             }
-            "min_price" if matches!(scope, QueryScope::TaxonomyArchive(_)) => {
-                let p = value
-                    .parse::<i64>()
-                    .ok()
-                    .filter(|n| (0..=100_000_000_000).contains(n) && n.to_string() == value)
-                    .ok_or("Giá lọc tối thiểu không hợp lệ.")?;
-                query.filters.min_price = Some(p);
-            }
-            "max_price" if matches!(scope, QueryScope::TaxonomyArchive(_)) => {
-                let p = value
-                    .parse::<i64>()
-                    .ok()
-                    .filter(|n| (0..=100_000_000_000).contains(n) && n.to_string() == value)
-                    .ok_or("Giá lọc tối đa không hợp lệ.")?;
-                query.filters.max_price = Some(p);
-            }
-            "in_stock" if matches!(scope, QueryScope::TaxonomyArchive(_)) => {
-                query.filters.in_stock = Some(match value.as_ref() {
-                    "1" | "true" => true,
-                    "0" | "false" => false,
-                    _ => return Err("Giá trị in_stock không hợp lệ."),
-                });
-            }
-            "sort" if matches!(scope, QueryScope::TaxonomyArchive(_)) => {
-                if !matches!(
-                    value.as_ref(),
-                    "newest" | "price_asc" | "price_desc" | "best_selling"
-                ) {
-                    return Err("Tham số sắp xếp không hợp lệ.");
-                }
-                query.filters.sort = Some(value.into_owned());
-            }
             _ => return Err("Tham số query không dùng được trên route này."),
         }
     }
-    if let (Some(min_p), Some(max_p)) = (query.filters.min_price, query.filters.max_price)
+    if let (Some(min_p), Some(max_p)) = (min_scaled, max_scaled)
         && min_p > max_p
     {
         return Err("min_price không được lớn hơn max_price.");
@@ -384,24 +382,21 @@ impl CanonicalUrlBuilder {
             };
             pairs.append_pair(key, "true");
         }
-        if let Some(min_p) = query.filters.min_price {
-            pairs.append_pair("min_price", &min_p.to_string());
-        }
-        if let Some(max_p) = query.filters.max_price {
-            pairs.append_pair("max_price", &max_p.to_string());
-        }
-        if let Some(in_stock) = query.filters.in_stock {
-            pairs.append_pair("in_stock", if in_stock { "1" } else { "0" });
-        }
-        if let Some(ref sort) = query.filters.sort {
-            pairs.append_pair("sort", sort);
-        }
+        commerce_query::append_commerce_filter_pairs(&mut pairs, &query.filters);
         let query = pairs.finish();
         if query.is_empty() {
             base
         } else {
             format!("{base}?{query}")
         }
+    }
+
+    /// Appends serialized commerce taxonomy filters for cache-key canonicalization.
+    pub fn append_commerce_filters_for_cache(
+        pairs: &mut url::form_urlencoded::Serializer<'_, String>,
+        filters: &PublicFilters,
+    ) {
+        commerce_query::append_commerce_filter_pairs(pairs, filters);
     }
 
     /// Builder list pagination has its own M4 contract (1..100, not the

@@ -51,6 +51,71 @@ pub fn format_tax_heading(vi: bool, tax_label: &str) -> String {
     }
 }
 
+pub fn default_shipping_zone_and_rate_names(locale: &str) -> (&'static str, &'static str) {
+    if is_vi_locale(locale) {
+        ("Tất cả khu vực", "Giao hàng tiêu chuẩn")
+    } else {
+        ("All regions", "Standard shipping")
+    }
+}
+
+pub fn localize_default_shipping_label(configured: &str, vi: bool) -> String {
+    let clean = configured.trim();
+    if clean.eq_ignore_ascii_case("Standard shipping")
+        || clean.eq_ignore_ascii_case("Giao hàng tiêu chuẩn")
+    {
+        return if vi {
+            "Giao hàng tiêu chuẩn"
+        } else {
+            "Standard shipping"
+        }
+        .to_owned();
+    }
+    if clean.eq_ignore_ascii_case("Digital / No shipping")
+        || clean.eq_ignore_ascii_case("Sản phẩm số / Không cần giao hàng")
+    {
+        return if vi {
+            "Sản phẩm số / Không cần giao hàng"
+        } else {
+            "Digital / No shipping"
+        }
+        .to_owned();
+    }
+    configured.to_owned()
+}
+
+pub fn country_display_name(code: &str, vi: bool) -> String {
+    let upper = code.trim().to_ascii_uppercase();
+    let pair = match upper.as_str() {
+        "VN" => ("Việt Nam", "Vietnam"),
+        "US" => ("Hoa Kỳ", "United States"),
+        "SG" => ("Singapore", "Singapore"),
+        "JP" => ("Nhật Bản", "Japan"),
+        "KR" => ("Hàn Quốc", "South Korea"),
+        "TH" => ("Thái Lan", "Thailand"),
+        "MY" => ("Malaysia", "Malaysia"),
+        "TW" => ("Đài Loan", "Taiwan"),
+        "AU" => ("Úc", "Australia"),
+        "GB" => ("Vương quốc Anh", "United Kingdom"),
+        "DE" => ("Đức", "Germany"),
+        "FR" => ("Pháp", "France"),
+        "CA" => ("Canada", "Canada"),
+        "ID" => ("Indonesia", "Indonesia"),
+        "PH" => ("Philippines", "Philippines"),
+        "HK" => ("Hồng Kông", "Hong Kong"),
+        "CN" => ("Trung Quốc", "China"),
+        "NZ" => ("New Zealand", "New Zealand"),
+        "NL" => ("Hà Lan", "Netherlands"),
+        "IT" => ("Ý", "Italy"),
+        "ES" => ("Tây Ban Nha", "Spain"),
+        "CH" => ("Thụy Sĩ", "Switzerland"),
+        "SE" => ("Thụy Điển", "Sweden"),
+        "IN" => ("Ấn Độ", "India"),
+        _ => return upper,
+    };
+    if vi { pair.0 } else { pair.1 }.to_owned()
+}
+
 /// Returns compact localized storefront runtime UI labels for `#od-commerce-config`.
 pub fn commerce_shell_labels_json(locale: &str) -> serde_json::Value {
     let vi = is_vi_locale(locale);
@@ -76,6 +141,9 @@ pub fn commerce_shell_labels_json(locale: &str) -> serde_json::Value {
         ("buy_now", "Mua ngay", "Buy now"),
         ("processing", "Đang chuyển...", "Redirecting..."),
         ("remove", "Xóa", "Remove"),
+        ("decrease_qty", "Giảm số lượng", "Decrease quantity"),
+        ("increase_qty", "Tăng số lượng", "Increase quantity"),
+        ("remove_item", "Xóa khỏi giỏ", "Remove from cart"),
         ("subtotal", "Tạm tính", "Subtotal"),
         ("discount", "Giảm giá", "Discount"),
         ("tax", "Thuế", "Tax"),
@@ -99,6 +167,31 @@ pub fn commerce_shell_labels_json(locale: &str) -> serde_json::Value {
         ("prev", "Trước", "Previous"),
         ("next", "Sau", "Next"),
         ("reviews_rate_label", "Chọn số sao", "Select star rating"),
+        (
+            "lookup_order_required",
+            "Vui lòng nhập mã đơn hàng.",
+            "Please enter your order number.",
+        ),
+        (
+            "lookup_contact_required",
+            "Vui lòng nhập số điện thoại hoặc mã tra cứu.",
+            "Please enter your phone number or lookup token.",
+        ),
+        (
+            "lookup_not_found",
+            "Không tìm thấy đơn hàng khớp với thông tin đã nhập.",
+            "No order matched the details you entered.",
+        ),
+        (
+            "lookup_rate_limited",
+            "Bạn đã tra cứu quá nhiều lần. Vui lòng thử lại sau ít phút.",
+            "Too many lookup attempts. Please try again shortly.",
+        ),
+        (
+            "lookup_generic_error",
+            "Không thể tra cứu đơn hàng lúc này. Vui lòng thử lại.",
+            "Unable to look up the order right now. Please try again.",
+        ),
     ];
     let mut map = serde_json::Map::with_capacity(pairs.len());
     for &(key, vi_text, en_text) in pairs {
@@ -128,7 +221,44 @@ mod tests {
         assert_eq!(format_tax_heading(true, "Thuế"), "Thuế");
         let vi_labels = commerce_shell_labels_json("vi");
         assert_eq!(vi_labels["drawer_checkout"], "Thanh toán");
+        assert!(vi_labels["lookup_order_required"].as_str().is_some());
+        assert!(vi_labels["lookup_contact_required"].as_str().is_some());
+        assert!(vi_labels["lookup_not_found"].as_str().is_some());
+        assert!(vi_labels["lookup_rate_limited"].as_str().is_some());
+        assert!(vi_labels["lookup_generic_error"].as_str().is_some());
+        assert!(vi_labels["decrease_qty"].as_str().is_some());
+        assert!(vi_labels["increase_qty"].as_str().is_some());
+        assert!(vi_labels["remove_item"].as_str().is_some());
         let en_labels = commerce_shell_labels_json("en");
         assert_eq!(en_labels["drawer_checkout"], "Checkout");
+
+        assert_eq!(
+            default_shipping_zone_and_rate_names("vi"),
+            ("Tất cả khu vực", "Giao hàng tiêu chuẩn")
+        );
+        assert_eq!(
+            default_shipping_zone_and_rate_names("en"),
+            ("All regions", "Standard shipping")
+        );
+        assert_eq!(
+            localize_default_shipping_label("Standard shipping", true),
+            "Giao hàng tiêu chuẩn"
+        );
+        assert_eq!(
+            localize_default_shipping_label("Giao hàng tiêu chuẩn", false),
+            "Standard shipping"
+        );
+        assert_eq!(
+            localize_default_shipping_label("Digital / No shipping", true),
+            "Sản phẩm số / Không cần giao hàng"
+        );
+        assert_eq!(
+            localize_default_shipping_label("Giao nhanh 2h", false),
+            "Giao nhanh 2h"
+        );
+        assert_eq!(country_display_name("vn", true), "Việt Nam");
+        assert_eq!(country_display_name("vn", false), "Vietnam");
+        assert_eq!(country_display_name("US", true), "Hoa Kỳ");
+        assert_eq!(country_display_name("zz", true), "ZZ");
     }
 }
