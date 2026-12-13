@@ -96,3 +96,23 @@ Paths below are relative to the CMS checkout. Existing API, CLI and MCP adapters
 ### Verification Plan
 Between slices run python3 cms/scripts/run-tests.py --check. Sync origin/main once at final verification. Reuse cms/target and the existing feature binary path. Run python3 cms/scripts/check-tier1-fast.py, cargo build --locked --manifest-path cms/Cargo.toml --bin opendash, python3 cms/scripts/run-tests.py --changed and git diff --check. Reuse unaffected R12 Admin results.
 Run cms/scripts/theme_portability_e2e.py and cms/scripts/theme_lifecycle_e2e.py with --binary and separate private --artifacts directories. Exercise lost region, stale generation, failed update, rollback and restart. Compare independent evidence records, check redaction and review drift. Update the existing draft PR only after verification. No merge or release.
+
+## Consumer example for R16
+Discover `theme_audit` using MCP tools/list or POST `/api/v1/themes/{slug}/audit` with an empty JSON object. Use an authorized Admin with both `site:read` and `content:read`. Decode MCP content text as JSON before applying the same checks as REST or CLI. Keep old reports readable. Do not infer that a missing row is editable.
+
+```python
+def summarize(report):
+    edit = report.get("editability") or {}
+    if edit.get("version") != 1:
+        return {"status": report["status"], "inventory": "unsupported"}
+    return {
+        "status": report["status"],
+        "partial": report["truncated"] or edit["truncated"],
+        "site_documents": report["checks"]["documents"]["status"],
+        "fixed_references": edit["scanned"]["references"],
+        "named_locations": [(b["check"], b["target"], b["path"])
+                            for b in edit["blocks"] if b["named"]],
+    }
+```
+
+A fixed occurrence can be expected in a locally resolved document. Review its origin before treating it as a portability issue. Inspect labels only in authorized source or Builder views. Static results never certify installation, browser rendering or a particular customer theme.
