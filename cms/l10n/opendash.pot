@@ -41965,3 +41965,19 @@ msgstr ""
 
 msgid "Some plugin icons are unavailable."
 msgstr ""
+
+#: server:error:plugin.icon_manifest
+msgid "Invalid plugin manifest or duplicate ui_icons field."
+msgstr ""
+
+#: server:error:plugin.icon_limit
+msgid "ui_icons requires schema 4 and at most 16 icons."
+msgstr ""
+
+#: server:error:plugin.icon_invalid
+msgid "Invalid plugin icon metadata, name or SVG size."
+msgstr ""
+
+#: server:error:plugin.icon_duplicate
+msgid "Duplicate plugin icon name."
+msgstr ""

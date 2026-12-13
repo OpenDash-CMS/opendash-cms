@@ -42006,3 +42006,19 @@ msgstr "Xem cửa hàng"
 
 msgid "Some plugin icons are unavailable."
 msgstr "Một số icon của plugin hiện không khả dụng."
+
+#: server:error:plugin.icon_manifest
+msgid "Invalid plugin manifest or duplicate ui_icons field."
+msgstr "Manifest plugin không hợp lệ hoặc trường ui_icons bị lặp."
+
+#: server:error:plugin.icon_limit
+msgid "ui_icons requires schema 4 and at most 16 icons."
+msgstr "ui_icons yêu cầu schema 4 và tối đa 16 icon."
+
+#: server:error:plugin.icon_invalid
+msgid "Invalid plugin icon metadata, name or SVG size."
+msgstr "Siêu dữ liệu, tên icon hoặc kích thước SVG của plugin không hợp lệ."
+
+#: server:error:plugin.icon_duplicate
+msgid "Duplicate plugin icon name."
+msgstr "Tên icon của plugin bị trùng."
