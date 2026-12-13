@@ -167,15 +167,15 @@ def seed_content(ctx, base, csrf):
     return records
 
 
-def open_studio(page, base, key, post_id=None):
+def open_studio(page, base, key, post_path=None):
     page.bring_to_front()
     page.goto(base + '/admin/#/studio/templates/' + urllib.parse.quote(key, safe=''))
     expect(page.get_by_test_id('studio-panel-template-editor')).to_be_visible()
     expect(page.get_by_test_id('studio-builder-core')).to_be_visible()
-    if key == 'single' and post_id:
-        picker = page.get_by_test_id('studio-sample-entry-select')
-        expect(picker).to_be_enabled()
-        picker.select_option(str(post_id))
+    if key == 'single' and post_path:
+        # Studio selects a published sample automatically. Verify the exact target.
+        link = page.get_by_test_id('studio-sidebar-footer').get_by_role('link', name='Open public page')
+        expect(link).to_have_attribute('href', urllib.parse.urljoin(base, post_path), timeout=20000)
     frame = page.frame_locator('iframe#canvas')
     expect(frame.locator('html')).to_have_count(1, timeout=15000)
     expect(frame.locator('head')).to_have_count(1)
@@ -254,7 +254,7 @@ def run(binary, artifacts, public_checks=True):
                         root_id = source['document']['blocks'][0]['id']
                         html_id = 'studio-ui-' + key.replace(':', '-')
                         pixels = 37 + index * 2  # Distinct non-preset values exercise the scoped CSS path.
-                        frame = open_studio(page, base, key, records['post']['id'])
+                        frame = open_studio(page, base, key, records['post']['url'])
                         expect(page.get_by_test_id('studio-template-save-status')).to_have_text('Using theme default', timeout=15000)
                         expect(page.get_by_test_id('studio-save-btn')).to_be_disabled()
                         assert page.get_by_test_id('studio-init-template-override').count() == 0
@@ -280,7 +280,7 @@ def run(binary, artifacts, public_checks=True):
                         if public_checks:
                             assert_public(public_page, base, paths[key], html_id, pixels)
                             public_page.screenshot(path=str(artifacts / f'{html_id}-saved-public.png'))
-                        frame = open_studio(page, base, key, records['post']['id'])
+                        frame = open_studio(page, base, key, records['post']['url'])
                         expect(page.get_by_test_id('studio-template-save-status')).to_have_text('All changes saved', timeout=15000)
                         expect(page.get_by_test_id('studio-save-btn')).to_be_disabled()
                         assert_padding(frame, html_id, pixels)
@@ -348,7 +348,7 @@ def run(binary, artifacts, public_checks=True):
                         saved_b[key] = document(ctx, base, key)
                         assert_saved_document(asts_b[key], saved, saved_b[key])
                         asts_b[key] = saved['ast_json']
-                        frame = open_studio(page, base, key, records['post']['id'])
+                        frame = open_studio(page, base, key, records['post']['url'])
                         assert_padding(frame, asts_b[key]['blocks'][0]['meta']['html_id'], 79)
                         assert saved_b[key]['version'] == saved_a[key]['version']
                         if public_checks:
@@ -359,7 +359,7 @@ def run(binary, artifacts, public_checks=True):
                     page.reload()
                     for key in isolation_keys:
                         assert document(ctx, base, key)['document'] == asts_a[key]
-                        frame = open_studio(page, base, key, records['post']['id'])
+                        frame = open_studio(page, base, key, records['post']['url'])
                         assert_padding(frame, asts_a[key]['blocks'][0]['meta']['html_id'], 61)
                         if public_checks:
                             assert_public(public_page, base, paths[key], asts_a[key]['blocks'][0]['meta']['html_id'], 61)
@@ -368,7 +368,7 @@ def run(binary, artifacts, public_checks=True):
                     page.reload()
                     for key in isolation_keys:
                         assert document(ctx, base, key)['document'] == asts_b[key]
-                        frame = open_studio(page, base, key, records['post']['id'])
+                        frame = open_studio(page, base, key, records['post']['url'])
                         assert_padding(frame, asts_b[key]['blocks'][0]['meta']['html_id'], 79)
                         if public_checks:
                             assert_public(public_page, base, paths[key], asts_b[key]['blocks'][0]['meta']['html_id'], 79)
