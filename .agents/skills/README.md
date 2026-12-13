@@ -5,11 +5,17 @@ Theo **Owner Directive 2026-11-27** ([`AGENTS.md`](../../AGENTS.md), [ADR-0010](
 | Skill | Vai trò chính | Mục đích |
 | --- | --- | --- |
 | [`opendash-elephant`](opendash-elephant/SKILL.md) | Elephant / Agent trực tiếp | Nạp ngữ cảnh kiến trúc, `GoldfishContext`, kiểm chứng 3 tầng và quy trình 7 bước EGM |
-| [`opendash-stitch-to-theme`](opendash-stitch-to-theme/SKILL.md) | Agent phát triển Theme / MCP | Điều phối quy trình 6 pha chuyển đổi thiết kế Google Stitch sang OpenDash Theme & website sống (`/mcp` + `/api/v1/*`, `--preview-theme` QA) |
-| [`opendash-theme-authoring`](opendash-theme-authoring/SKILL.md) | Agent phát triển Theme / MCP | Chuẩn hóa `theme.json` (`tailwind: "runtime"`), `--od-*` / `--od-token-*`, `69` `core/*` blocks và `20` `core/*` Block Field Sets, auto `.po`→`.mo`, `od_query`/`od_customer()`, `functions.js` & `blueprint.json` |
+| [`opendash-stitch-to-theme`](opendash-stitch-to-theme/SKILL.md) | Agent phát triển Theme / MCP | Nhập Stitch qua adapter, giữ nguyên đường dẫn script và tài liệu |
+| [`opendash-theme-authoring`](opendash-theme-authoring/SKILL.md) | Agent phát triển Theme / MCP | Chuẩn hóa `theme.json` (`tailwind: "runtime"`), `--od-*` / `--od-token-*`, block và field set theo site, auto `.po`→`.mo`, `od_query`/`od_customer()`, `functions.js` & `blueprint.json` |
 | [`opendash-plugin-authoring`](opendash-plugin-authoring/SKILL.md) | Agent phát triển Plugin / MCP | Chuẩn hóa Open Plugin (`manifest_schema` `1..=4`, `assets/*` `content_base64`, `od.db`, `od.jobs`, `admin_pages`, `metabox`) & `check_plugin_quality.py` |
 | [`opendash-theme-qa`](opendash-theme-qa/SKILL.md) | Agent phát triển Theme / QA | Kiểm chứng trình duyệt 4 khung nhìn (`1440`/`1024`/`390`/`320`), QA từ xa theme chưa kích hoạt (`--preview-theme`), đối chiếu Stitch & Studio Mode 1/2 |
 | [`github-pr-review-merge`](github-pr-review-merge/SKILL.md) | Coordinator / Agent trực tiếp | Review Feature PR, kiểm chứng Tầng 1, merge sau khi Owner chốt (Bước 7) và dọn worktree |
+
+## Theme Development Kit
+
+- K01 ghi nhận Stitch từng điều phối cả triển khai, authoring cũng hướng dẫn triển khai và nhiều nơi chép lại số block. K02 giao luồng chung và bàn giao cho opendash-theme. K03 giao phân tích giao diện cho opendash-theme-design. Stitch chỉ giữ khâu nhập, [ma trận](opendash-stitch-to-theme/references/ia-mapping-matrix.md) và [audit HTML](opendash-stitch-to-theme/scripts/audit_stitch_html.py).
+- K04–K05 giao thao tác CMS, schema và catalog cho authoring. QA sở hữu bằng chứng kiểm thử. Plugin authoring chỉ áp dụng khi cần mở rộng plugin. K06–K08 sẽ bổ sung ma trận QA, release và lịch sử phiên. Hiện dùng QA và bàn giao thủ công.
+- Khi thêm skill, cập nhật [allowlist](../scripts/check-agent-artifacts.py) và [kit](../../cms/packages/opendash-theme-kit/README.md) gồm plugin.json, rules, pack-plugin.py, ví dụ và kiểm tra gói. Giữ nguồn chung ở đây. Studio riêng quản lý hàng chờ, site nội bộ và Panel. Chỉ xuất bản theme đã phát hành.
 
 ## Các Skill EGM Đi kèm Plugin (`egm`)
 

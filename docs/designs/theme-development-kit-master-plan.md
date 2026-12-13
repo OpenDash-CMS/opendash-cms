@@ -1,6 +1,9 @@
 # OpenDash Theme Development Kit Master Plan
 
-**Status:** Draft
+**Status:** Approved
+**Approved By:** Owner
+**Approval Evidence:** 2026-12-13 — “Duyệt, áp dụng cả 6 đề xuất vào đặc tả rồi triển khai K01–K05 đi.”
+**Goldfish Review:** One round on 39da4d24, design_critic and implementation_readiness. All five Major findings and one Nit accepted below.
 **Date:** 2026-12-13
 **Scope:** K01–K12 roadmap, K01–K05 implementation contract
 
@@ -8,6 +11,7 @@
 A theme developer with a site URL, authorized MCP connection or REST client and a brief should be able to design, build and check an editable theme without access to the CMS checkout or shell. For example, a shop owner can start from a screenshot, approve Home and change the hero in Builder later. A read-only connection should still yield a gap report.
 At 4f0bd70f Stitch coordinates its own pipeline with static counts while authoring documents remote assembly separately. The existing plugin bundles four skills via an explicit list. The server ships 98 block manifests including Commerce components, but availability depends on site configuration. Copying lists across prompts risks invalid documents.
 Extend the existing kit with one entry point and focused references to keep prompts small. Prefer runtime discovery over version assumptions. The offline snapshot makes planning possible during outages but cannot authorize writes. This complements the [CMS roadmap](theme-development-master-plan.md) and [Commerce contracts](commerce-context.md).
+Extending Stitch alone would couple briefs and existing themes to a design vendor. Online-only schemas preclude disconnected planning. A snapshot costs a regeneration and comparison on each schema change until K10.
 CMS .agents/skills owns shared content. Keep unpublished designs, site queue, credentials, local runtime and Panel operations private. Only released themes belong in opendash-themes. This wave changes skills, packaging and offline checks only. No server, DB, API, permission, external publication or Studio changes.
 
 ## Roadmap and exit criteria
@@ -42,6 +46,24 @@ Include sample discovery and scoped mutation with baseline, readback and recover
 ### Slice S05 — K05 catalog
 Bundle a deterministic reference under authoring derived from shipped block manifests, Core field types and sets, including identifiers, field keys, types, defaults and constraints where defined. Document runtime resolution of icons, bindings, conditions and Commerce contexts. Cross-link examples. Remove stale count claims from active guidance. Live schemas override snapshot, including disabled blocks and extensions.
 Provide a maintainer command to regenerate and compare, separate from K10 CI. Check unique IDs, complete coverage, example keys, disabled Commerce handling, package portability and preserved Stitch entry points.
+### Wave 1 contracts from review
+S02/S03 register both SKILL.md files in .agents/scripts/check-agent-artifacts.py and update cms/packages/opendash-theme-kit/{plugin.json,README.md,rules/AGENTS.md,pack-plugin.py}. S03 retains Stitch references and scripts. S04 adds authoring references/remote-operations.md. S05 adds references/core-catalog.json and cms/crates/opendash-core/examples/theme_catalog.rs as a maintainer tool outside the library.
+Use cargo run --locked --manifest-path cms/Cargo.toml -p opendash-core --example theme_catalog -- --write or --check. Sort JSON object keys by ID/key, preserve array order, raw builtin_blocks/*/block.json (absent defaults distinct from null) and expanded BlockSchema including nested use_field_set. Use field_discovery types/sets and details. Require byte equality across two generations, exit 0 on match and nonzero on drift. Retain disabled Commerce for planning only.
+Extract structure and styling only from HTML. Reject unreviewed scripts, handlers and embeds. Include third-party scripts in verification. Stitch adapter hands sanitized input to convert once, never call back into adapter. Resume stops writes on revision changes until reconciled and requires fresh approval for changed scope.
+
+| Intent | Required phases after Connect and Discover | Maximum authorized change | Stop at |
+| --- | --- | --- | --- |
+| create | Brief through Verify | new theme | Home gate then QA |
+| convert | Brief through Verify | new theme from sanitized inputs | Home gate then QA |
+| redesign | Brief through Verify | reviewed fork | Home gate then QA |
+| extend | Brief, Architecture, Build, Verify | requested addition | regression check |
+| customize | Brief, Build, Verify | selected settings or parts | readback |
+| audit | Verify | none | evidence report |
+| repair | Brief, Build, Verify | reproduced defect | regression check |
+| resume | reconcile then original route | unchanged approved remainder | original gate or conflict |
+| release | Verify, Release | explicit deployment scope | handoff or failed check |
+
 ### Verification Plan
+Require independent extracted inventory of opendash-theme, opendash-theme-design, opendash-theme-authoring, opendash-theme-qa, opendash-stitch-to-theme and opendash-plugin-authoring. Verify one-way Stitch conversion, no audit writes, bounded customization and revision stop.
 Run project slice checks, Tier 1 and changed tests. Validate new skills, plugin self-test, verify and extract package in a temporary directory. Compare catalog with sources, exercise drift detection with a temporary mismatch. Walk through installed instructions for MCP shop creation, REST-only customization, unavailable tool, read-only audit and stale resume. Record observed coverage separately from future remote E2E.
 Rollback by reverting this PR as a unit and restoring the prior kit archive. Reverting instructions cannot undo user site edits. Require a verified baseline and recovery path before risky changes.
