@@ -121,28 +121,45 @@ def verify(browser, admin, base, csrf, password):
     vi = new_session.new_page()
     vi.goto(base + "/admin/#/studio/templates")
     expect(vi.get_by_test_id("studio-commerce-layouts")).to_have_text("Bố cục cửa hàng")
+    vi.get_by_test_id("studio-commerce-layouts").click()
+    expect(vi.get_by_test_id("styles-open")).to_have_text("Giao diện cửa hàng")
     new_session.close()
     print("PASS Vietnamese Studio")
 
 
-def public_checkout(browser, admin, base):
+def public_checkout(browser, admin, base, composed=True, probe=None):
+    results = []
+    def orders():
+        return api_json(admin, "GET", base, "/api/admin/commerce/orders")["items"]
+
     for product in (1, 4):
         session = browser.new_context()
         page = session.new_page()
         page.set_default_timeout(12000)
+        posted = []
+        page.on("request", lambda req: posted.append(req.url)
+                if req.method == "POST" and req.url.endswith("/api/public/commerce/checkout") else None)
+        before = {o["order_number"] for o in orders()}
         page.goto(base + "/products/sample-" + str(product))
         with page.expect_response(lambda r: r.url.endswith("/cart/items")):
             page.locator("[data-od-add-to-cart]").first.click()
         page.goto(base + "/cart")
-        for part in ROUTES["cart"].split():
+        for part in ROUTES["cart"].split() if composed else []:
             expect(page.locator('[data-od-component="' + part + '"]')).to_have_count(1)
+        if probe:
+            probe(page)
         with page.expect_response(lambda r: r.request.method == "PATCH"):
             page.locator('[data-od-cart-action="inc"]').first.click()
         page.goto(base + "/checkout")
         form = page.locator("[data-od-checkout-form]")
         expect(form).to_have_count(1)
-        for part in ROUTES["checkout"].split():
+        for part in ROUTES["checkout"].split() if composed else []:
             expect(form.locator('[data-od-component="' + part + '"]')).to_have_count(1)
+        if probe:
+            probe(page)
+            assert not form.evaluate("el => el.checkValidity()")
+            form.locator("button[type=submit]").click()
+            assert not posted and before == {o["order_number"] for o in orders()}
         for k, v in dict(customer_name="Test", customer_phone="0901234567",
                          address_line1="Sample", city_or_province="Sample").items():
             field = form.locator('input[name="' + k + '"]')
@@ -156,7 +173,10 @@ def public_checkout(browser, admin, base):
         }""")
         form.locator("button[type=submit]").click()
         page.wait_for_url("**/order-received**")
-        order = api_json(admin, "GET", base, "/api/admin/commerce/orders")["items"][0]
+        new = [o for o in orders() if o["order_number"] not in before]
+        assert len(posted) == len(new) == 1
+        order = new[0]
+        results.append(tuple(order[k] for k in ("total_minor", "currency_code", "shipping_minor", "payment_method")))
         assert order["total_minor"] == 100000, order["total_minor"]
         expect(page.locator(".od-commerce-order-received")).to_contain_text(order["order_number"])
         page.goto(base + "/orders/lookup")
@@ -171,3 +191,4 @@ def public_checkout(browser, admin, base):
         assert order["order_number"] not in page.locator("body").inner_text()
         session.close()
     print("PASS updated layouts, physical and digital totals, guest account and order tracking")
+    return results
