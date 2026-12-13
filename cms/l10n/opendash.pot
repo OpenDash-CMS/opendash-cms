@@ -41506,3 +41506,223 @@ msgstr ""
 #: builder:editing-and-lists
 msgid "Show Entry Count"
 msgstr ""
+
+#: admin:studio.commerce-layouts
+msgid "Expected a version 1 layout with supported fields."
+msgstr ""
+
+#: admin:studio.commerce-layouts
+msgid "Invalid or duplicate layout ID."
+msgstr ""
+
+#: admin:studio.commerce-layouts
+msgid "The layout exceeds its nesting or size limit."
+msgstr ""
+
+#: admin:studio.commerce-layouts
+msgid "Unexpected or repeated store component."
+msgstr ""
+
+#: admin:studio.commerce-layouts
+msgid "Required store component missing."
+msgstr ""
+
+#: admin:studio.commerce-layouts
+msgid "Checkout requires one fixed form."
+msgstr ""
+
+#: admin:studio.commerce-layouts
+msgid "Groups cannot be empty."
+msgstr ""
+
+#: admin:studio.commerce-layouts
+msgid "Store components cannot contain options or metadata."
+msgstr ""
+
+#: admin:studio.commerce-layouts
+msgid "Invalid JSON."
+msgstr ""
+
+#: admin:studio.commerce-layouts
+msgid "This file changed elsewhere. Copy your draft before reloading."
+msgstr ""
+
+#: admin:studio.commerce-layouts
+msgid "Could not load the layout."
+msgstr ""
+
+#: admin:studio.commerce-layouts
+msgid "The active theme changed."
+msgstr ""
+
+#: admin:studio.commerce-layouts
+msgid "Discard changes to this store layout?"
+msgstr ""
+
+#: admin:studio.commerce-layouts
+msgid "This file cannot be opened."
+msgstr ""
+
+#: admin:studio.commerce-layouts
+msgid "Source changed. Reload the layout list."
+msgstr ""
+
+#: admin:studio.commerce-layouts
+msgid "Recovered your unsaved layout."
+msgstr ""
+
+#: admin:studio.commerce-layouts
+msgid "Save this theme file? Changes can appear on the live store immediately."
+msgstr ""
+
+#: admin:studio.commerce-layouts
+msgid "File written. Checking the active layout…"
+msgstr ""
+
+#: admin:studio.commerce-layouts
+msgid "This file may not be in use."
+msgstr ""
+
+#: admin:studio.commerce-layouts
+msgid "Cart"
+msgstr ""
+
+#: admin:studio.commerce-layouts
+msgid "Checkout"
+msgstr ""
+
+#: admin:studio.commerce-layouts
+msgid "My account"
+msgstr ""
+
+#: admin:studio.commerce-layouts
+msgid "My orders"
+msgstr ""
+
+#: admin:studio.commerce-layouts
+msgid "Order tracking"
+msgstr ""
+
+#: admin:studio.commerce-layouts
+msgid "Order confirmation"
+msgstr ""
+
+#: admin:studio.commerce-layouts
+msgid "Download claim"
+msgstr ""
+
+#: admin:studio.commerce-layouts
+msgid "Checkout form"
+msgstr ""
+
+#: admin:studio.commerce-layouts
+msgid "Cart items"
+msgstr ""
+
+#: admin:studio.commerce-layouts
+msgid "Coupon"
+msgstr ""
+
+#: admin:studio.commerce-layouts
+msgid "Cart summary"
+msgstr ""
+
+#: admin:studio.commerce-layouts
+msgid "Contact details"
+msgstr ""
+
+#: admin:studio.commerce-layouts
+msgid "Shipping methods"
+msgstr ""
+
+#: admin:studio.commerce-layouts
+msgid "Payment methods"
+msgstr ""
+
+#: admin:studio.commerce-layouts
+msgid "Order summary"
+msgstr ""
+
+#: admin:studio.commerce-layouts
+msgid "Place order"
+msgstr ""
+
+#: admin:studio.commerce-layouts
+msgid "Customer account"
+msgstr ""
+
+#: admin:studio.commerce-layouts
+msgid "Downloads"
+msgstr ""
+
+#: admin:studio.commerce-layouts
+msgid "Group type"
+msgstr ""
+
+#: admin:studio.commerce-layouts
+msgid "Ungroup"
+msgstr ""
+
+#: admin:studio.commerce-layouts
+msgid "Group from selection"
+msgstr ""
+
+#: admin:studio.commerce-layouts
+msgid "New group type"
+msgstr ""
+
+#: admin:studio.commerce-layouts
+msgid "Wrap in group"
+msgstr ""
+
+#: admin:studio.commerce-layouts
+msgid "Commerce layouts"
+msgstr ""
+
+#: admin:studio.commerce-layouts
+msgid "Commerce is disabled."
+msgstr ""
+
+#: admin:studio.commerce-layouts
+msgid "Read only"
+msgstr ""
+
+#: admin:studio.commerce-layouts
+msgid "Edit an existing theme file. Shared layouts apply to every language without its own file."
+msgstr ""
+
+#: admin:studio.commerce-layouts
+msgid "No editable JSON layout for this language."
+msgstr ""
+
+#: admin:studio.commerce-layouts
+msgid "Open localized layout"
+msgstr ""
+
+#: admin:studio.commerce-layouts
+msgid "Open shared layout"
+msgstr ""
+
+#: admin:studio.commerce-layouts
+msgid "All layouts"
+msgstr ""
+
+#: admin:studio.commerce-layouts
+msgid "Save theme file"
+msgstr ""
+
+#: admin:studio.commerce-layouts
+msgid "Saving changes the live theme file. The diagram shows structure only. The server controls prices and totals."
+msgstr ""
+
+#: admin:studio.commerce-layouts
+msgid "Components"
+msgstr ""
+
+#: admin:studio.commerce-layouts
+msgid "Copy unsaved layout"
+msgstr ""
+
+#: admin:studio.commerce-layouts
+msgid "Unsaved layout JSON"
+msgstr ""

@@ -41547,3 +41547,223 @@ msgstr "Danh sách mục phân loại"
 #: builder:editing-and-lists
 msgid "Show Entry Count"
 msgstr "Hiện số bài"
+
+#: admin:studio.commerce-layouts
+msgid "Expected a version 1 layout with supported fields."
+msgstr "Cần bố cục phiên bản 1 với các trường được hỗ trợ."
+
+#: admin:studio.commerce-layouts
+msgid "Invalid or duplicate layout ID."
+msgstr "ID bố cục không hợp lệ hoặc trùng lặp."
+
+#: admin:studio.commerce-layouts
+msgid "The layout exceeds its nesting or size limit."
+msgstr "Bố cục vượt giới hạn số cấp hoặc kích thước."
+
+#: admin:studio.commerce-layouts
+msgid "Unexpected or repeated store component."
+msgstr "Thành phần cửa hàng không phù hợp hoặc bị lặp."
+
+#: admin:studio.commerce-layouts
+msgid "Required store component missing."
+msgstr "Thiếu thành phần cửa hàng bắt buộc."
+
+#: admin:studio.commerce-layouts
+msgid "Checkout requires one fixed form."
+msgstr "Trang thanh toán cần một biểu mẫu cố định."
+
+#: admin:studio.commerce-layouts
+msgid "Groups cannot be empty."
+msgstr "Nhóm không được để trống."
+
+#: admin:studio.commerce-layouts
+msgid "Store components cannot contain options or metadata."
+msgstr "Thành phần cửa hàng không được chứa tùy chọn hoặc siêu dữ liệu."
+
+#: admin:studio.commerce-layouts
+msgid "Invalid JSON."
+msgstr "JSON không hợp lệ."
+
+#: admin:studio.commerce-layouts
+msgid "This file changed elsewhere. Copy your draft before reloading."
+msgstr "Tệp đã được sửa ở nơi khác. Hãy sao chép bản nháp trước khi tải lại."
+
+#: admin:studio.commerce-layouts
+msgid "Could not load the layout."
+msgstr "Không thể tải bố cục."
+
+#: admin:studio.commerce-layouts
+msgid "The active theme changed."
+msgstr "Giao diện đang dùng đã thay đổi."
+
+#: admin:studio.commerce-layouts
+msgid "Discard changes to this store layout?"
+msgstr "Bỏ thay đổi của bố cục cửa hàng này?"
+
+#: admin:studio.commerce-layouts
+msgid "This file cannot be opened."
+msgstr "Không thể mở tệp này."
+
+#: admin:studio.commerce-layouts
+msgid "Source changed. Reload the layout list."
+msgstr "Nguồn đã thay đổi. Hãy tải lại danh sách bố cục."
+
+#: admin:studio.commerce-layouts
+msgid "Recovered your unsaved layout."
+msgstr "Đã khôi phục bố cục chưa lưu."
+
+#: admin:studio.commerce-layouts
+msgid "Save this theme file? Changes can appear on the live store immediately."
+msgstr "Lưu tệp giao diện này? Thay đổi có thể hiển thị ngay trên cửa hàng."
+
+#: admin:studio.commerce-layouts
+msgid "File written. Checking the active layout…"
+msgstr "Đã ghi tệp. Đang kiểm tra bố cục đang dùng…"
+
+#: admin:studio.commerce-layouts
+msgid "This file may not be in use."
+msgstr "Tệp này có thể không còn được sử dụng."
+
+#: admin:studio.commerce-layouts
+msgid "Cart"
+msgstr "Giỏ hàng"
+
+#: admin:studio.commerce-layouts
+msgid "Checkout"
+msgstr "Thanh toán"
+
+#: admin:studio.commerce-layouts
+msgid "My account"
+msgstr "Tài khoản của tôi"
+
+#: admin:studio.commerce-layouts
+msgid "My orders"
+msgstr "Đơn hàng của tôi"
+
+#: admin:studio.commerce-layouts
+msgid "Order tracking"
+msgstr "Tra cứu đơn hàng"
+
+#: admin:studio.commerce-layouts
+msgid "Order confirmation"
+msgstr "Xác nhận đơn hàng"
+
+#: admin:studio.commerce-layouts
+msgid "Download claim"
+msgstr "Nhận tệp tải xuống"
+
+#: admin:studio.commerce-layouts
+msgid "Checkout form"
+msgstr "Biểu mẫu thanh toán"
+
+#: admin:studio.commerce-layouts
+msgid "Cart items"
+msgstr "Sản phẩm trong giỏ"
+
+#: admin:studio.commerce-layouts
+msgid "Coupon"
+msgstr "Mã giảm giá"
+
+#: admin:studio.commerce-layouts
+msgid "Cart summary"
+msgstr "Tóm tắt giỏ hàng"
+
+#: admin:studio.commerce-layouts
+msgid "Contact details"
+msgstr "Thông tin liên hệ"
+
+#: admin:studio.commerce-layouts
+msgid "Shipping methods"
+msgstr "Phương thức giao hàng"
+
+#: admin:studio.commerce-layouts
+msgid "Payment methods"
+msgstr "Phương thức thanh toán"
+
+#: admin:studio.commerce-layouts
+msgid "Order summary"
+msgstr "Tóm tắt đơn hàng"
+
+#: admin:studio.commerce-layouts
+msgid "Place order"
+msgstr "Đặt hàng"
+
+#: admin:studio.commerce-layouts
+msgid "Customer account"
+msgstr "Tài khoản khách hàng"
+
+#: admin:studio.commerce-layouts
+msgid "Downloads"
+msgstr "Tệp tải xuống"
+
+#: admin:studio.commerce-layouts
+msgid "Group type"
+msgstr "Loại nhóm"
+
+#: admin:studio.commerce-layouts
+msgid "Ungroup"
+msgstr "Rã nhóm"
+
+#: admin:studio.commerce-layouts
+msgid "Group from selection"
+msgstr "Nhóm từ mục đã chọn"
+
+#: admin:studio.commerce-layouts
+msgid "New group type"
+msgstr "Loại nhóm mới"
+
+#: admin:studio.commerce-layouts
+msgid "Wrap in group"
+msgstr "Bọc trong nhóm"
+
+#: admin:studio.commerce-layouts
+msgid "Commerce layouts"
+msgstr "Bố cục cửa hàng"
+
+#: admin:studio.commerce-layouts
+msgid "Commerce is disabled."
+msgstr "Tính năng bán hàng đang tắt."
+
+#: admin:studio.commerce-layouts
+msgid "Read only"
+msgstr "Chỉ đọc"
+
+#: admin:studio.commerce-layouts
+msgid "Edit an existing theme file. Shared layouts apply to every language without its own file."
+msgstr "Chỉnh sửa tệp giao diện có sẵn. Bố cục chung áp dụng cho các ngôn ngữ chưa có tệp riêng."
+
+#: admin:studio.commerce-layouts
+msgid "No editable JSON layout for this language."
+msgstr "Chưa có bố cục JSON có thể sửa cho ngôn ngữ này."
+
+#: admin:studio.commerce-layouts
+msgid "Open localized layout"
+msgstr "Mở bố cục riêng"
+
+#: admin:studio.commerce-layouts
+msgid "Open shared layout"
+msgstr "Mở bố cục chung"
+
+#: admin:studio.commerce-layouts
+msgid "All layouts"
+msgstr "Tất cả bố cục"
+
+#: admin:studio.commerce-layouts
+msgid "Save theme file"
+msgstr "Lưu tệp giao diện"
+
+#: admin:studio.commerce-layouts
+msgid "Saving changes the live theme file. The diagram shows structure only. The server controls prices and totals."
+msgstr "Thao tác lưu sẽ sửa tệp giao diện đang dùng. Sơ đồ chỉ thể hiện cấu trúc. Máy chủ quyết định giá và tính tổng tiền."
+
+#: admin:studio.commerce-layouts
+msgid "Components"
+msgstr "Thành phần"
+
+#: admin:studio.commerce-layouts
+msgid "Copy unsaved layout"
+msgstr "Sao chép bố cục chưa lưu"
+
+#: admin:studio.commerce-layouts
+msgid "Unsaved layout JSON"
+msgstr "JSON bố cục chưa lưu"
