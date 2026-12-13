@@ -338,7 +338,15 @@ async fn apply_blueprint_tx(
             .map_err(BlueprintApplyError::Validation)?;
             if let (Some(tid), Value::Object(map)) = (active_theme_id.as_deref(), resolved) {
                 let specs = builder_preflight::option_specs(&mut tx, None).await?;
-                for (k, v) in map {
+                let values = map.into_iter().collect::<BTreeMap<_, _>>();
+                crate::storage::fields::validate_relational_refs_in_conn(
+                    &mut tx, &specs, &values, None, None,
+                )
+                .await
+                .map_err(|_| {
+                    references::invalid("theme.options", "Invalid theme option reference")
+                })?;
+                for (k, v) in values {
                     let vj = serde_json::to_string(&v)
                         .map_err(|e| BlueprintApplyError::Internal(e.to_string()))?;
                     sqlx::query(

@@ -437,8 +437,8 @@ pub async fn revoke_token_by_hash(db: &SqlitePool, token_hash: &str) -> ApiResul
     Ok(res.rows_affected() > 0)
 }
 
-pub async fn load_active_oauth_access_token(
-    db: &SqlitePool,
+pub async fn load_active_oauth_access_token<'e>(
+    db: impl sqlx::Executor<'e, Database = sqlx::Sqlite>,
     token_hash: &str,
 ) -> Result<Option<LoadedBearerToken>, sqlx::Error> {
     let row = sqlx::query_as::<_, (String, String, String, i64, String, String, Option<String>, i64)>(

@@ -150,7 +150,53 @@ fn creations(bp: &SiteBlueprintV1) -> Vec<String> {
     out
 }
 
+// Media ingestion can outlive the credential used at admission. Check the current
+// grant on the write connection so a concurrent revocation cannot slip through.
+async fn reauthorize(conn: &mut SqliteConnection, actor: &SessionContext) -> Result<()> {
+    use crate::storage::{api_tokens, auth_security, oauth};
+    let denied = || BlueprintApplyError::Forbidden("Starter authorization changed".into());
+    let enabled = if actor.auth_method == crate::auth::AuthMethod::BearerToken {
+        let loaded = if actor
+            .token_prefix
+            .as_deref()
+            .is_some_and(|p| p.starts_with("od_oat_"))
+        {
+            oauth::load_active_oauth_access_token(&mut *conn, &actor.token_hash).await?
+        } else {
+            api_tokens::load_active_bearer_token(&mut *conn, &actor.token_hash).await?
+        }
+        .ok_or_else(denied)?;
+        if loaded.user.id != actor.user.id
+            || Some(&loaded.token_id) != actor.token_id.as_ref()
+            || Some(&loaded.scopes) != actor.bearer_scopes.as_ref()
+        {
+            return Err(denied());
+        }
+        loaded.user.totp_enabled
+    } else {
+        sqlx::query_scalar::<_, bool>(
+            "SELECT u.totp_enabled FROM sessions s JOIN users u ON u.id=s.user_id
+             WHERE s.token_hash=? AND s.user_id=? AND s.session_id=? AND s.csrf_token=?
+             AND s.expires_at>? AND s.mfa_setup_only=0 AND u.role='admin'",
+        )
+        .bind(&actor.token_hash)
+        .bind(actor.user.id)
+        .bind(&actor.session_id)
+        .bind(&actor.csrf_token)
+        .bind(crate::auth::current_time_secs())
+        .fetch_optional(&mut *conn)
+        .await?
+        .ok_or_else(denied)?
+    };
+    let policy = auth_security::load_two_factor_policy_in_conn(conn).await?;
+    if !enabled && auth_security::policy_requires_2fa(actor.user.role, policy.policy) {
+        return Err(denied());
+    }
+    Ok(())
+}
+
 pub(super) struct Guard<'a> {
+    actor: &'a SessionContext,
     root: &'a Path,
     slug: &'a str,
     inline: BTreeSet<String>,
@@ -267,6 +313,7 @@ impl Guard<'_> {
         bp: &SiteBlueprintV1,
         media: &media::IngestedBlueprintMedia,
     ) -> Result<()> {
+        reauthorize(conn, self.actor).await?;
         let plan = preflight::prepare_blueprint_preflight_in_conn(
             conn,
             bp,
@@ -347,6 +394,7 @@ pub async fn run_starter(
     };
     let planned = media::preflight_and_ingest_media(db, root, bp, &opts, true).await?;
     let mut guard = Guard {
+        actor,
         slug,
         root,
         inline: planned.planned_images.iter().cloned().collect(),

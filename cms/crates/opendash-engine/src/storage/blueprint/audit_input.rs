@@ -16,9 +16,7 @@ pub(in crate::storage) async fn audit_input(
     for (idx, f) in bp.contact_forms.iter().enumerate() {
         forms.entry(f.slug.clone()).or_insert(idx as i64 + 1);
     }
-    let media =
-        media::preflight_and_ingest_media(db, root, bp, &BlueprintApplyOptions::default(), true)
-            .await?;
+    let media = media::inspect_media(db, conn, root, bp).await?;
     ordered_writes::preview(conn, bp, &locale, &media, &forms, Some(candidate)).await?;
     Ok(())
 }

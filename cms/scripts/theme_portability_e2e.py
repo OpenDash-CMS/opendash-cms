@@ -3,7 +3,9 @@ import argparse
 import base64
 from contextlib import closing
 import copy
+import io
 import json
+import zipfile
 import os
 from pathlib import Path
 import sqlite3
@@ -12,7 +14,7 @@ import tempfile
 
 from playwright.sync_api import sync_playwright
 from e2e_helpers import admin_login, api_json, make_png, stop_server
-from studio_template_regions_e2e import activate, install, launch_studio_server
+from studio_template_regions_e2e import activate, fixture_theme, install, launch_studio_server
 
 
 def post(slug, **extra):
@@ -30,16 +32,37 @@ def blueprint(**data):
     return dict(blueprint_version=1, **data)
 
 
-def check_refs(apply, db, offset):
-    if offset:
-        apply(blueprint(entries=[post('prior-' + str(i)) for i in range(offset)]))
+def install_with_options(ctx, base, csrf):
+    raw = io.BytesIO(fixture_theme('portability'))
+    out = io.BytesIO()
+    with zipfile.ZipFile(raw) as src, zipfile.ZipFile(out, 'w', zipfile.ZIP_DEFLATED) as dst:
+        for name in src.namelist():
+            value = src.read(name)
+            if name == 'theme.json':
+                manifest = json.loads(value)
+                manifest['options'].extend([
+                    dict(key='featured', label='Featured', type='entry_ref', target_types=['product']),
+                    dict(key='collection', label='Collection', type='term_ref', taxonomy='product_cat'),
+                    dict(key='caption', label='Caption', type='text'),
+                ])
+                value = json.dumps(manifest)
+            dst.writestr(name, value)
+    response = ctx.request.post(base + '/api/admin/themes', data=out.getvalue(), headers={
+        'Origin': base, 'X-CSRF-Token': csrf, 'Content-Type': 'application/zip'})
+    assert response.status == 201, response.text()[:300]
+    return dict(theme_id='portability', revision_id=response.json().get('revision_id'))
+
+
+def check_refs(apply, db):
     shared = [product('bowl'), product('vase')]
     bp = blueprint(commerce=dict(enabled=True, products=shared),
+                   theme=dict(options=dict(featured='$product:vase', collection='$term:product_cat:ceramics',
+                                           caption='$product:literal')),
                    terms=[dict(taxonomy='product_cat', slug='ceramics', name='Handmade')],
                    entries=[post('showcase', builder_blocks=[dict(
                        block_id='core/list', id='products', props=dict(
                            query_mode='manual', include_ids=['$product:vase', '$product:bowl']))])],
-                   menus=[dict(key='showcase', title='Showcase', items=[
+                   menus=[dict(key='showcase', title='Showcase', slot='primary', items=[
                        dict(label='Vase', entry_slug='vase', content_type='product')])])
     broken = copy.deepcopy(bp)
     ids = broken['entries'][0]['builder_blocks'][0]['props']['include_ids']
@@ -61,6 +84,16 @@ def check_refs(apply, db, offset):
         JOIN content_entries e ON e.id=d.entry_id WHERE e.slug='showcase'""").fetchone()[0]
     values = json.loads(doc)['blocks'][0]['props']['include_ids']
     assert len(values) == 2
+    options = {k: json.loads(v) for k, v in db.execute(
+        "SELECT option_key,value_json FROM theme_option_values WHERE owner_id='portability'")}
+    assert options['caption'] == '$product:literal' and options['featured'] == values[0], options
+    assert db.execute("SELECT slug FROM taxonomy_terms WHERE id=?", (options['collection'],)).fetchone() == ('ceramics',)
+    apply(blueprint(commerce=dict(products=[product('pitcher')])))
+    missing = blueprint(theme=dict(options=dict(collection='$term:product_cat:missing')))
+    assert apply(missing, dry=True, status=422)['field_errors'][0]['path'] == 'theme.options.collection'
+    mixed = copy.deepcopy(bp)
+    mixed['entries'][0]['builder_blocks'][0]['props']['include_ids'] = ['$product:vase', values[0]]
+    assert apply(mixed, dry=True, status=422)['field_errors'][0]['path'].endswith('include_ids[1]')
     assert [db.execute("SELECT slug FROM content_entries WHERE id=?", (i,)).fetchone()[0]
             for i in values] == ['vase', 'bowl']
     assert db.execute("SELECT name FROM taxonomy_terms WHERE kind='product_cat' AND slug='ceramics'").fetchall() == [('Handmade',)]
@@ -108,6 +141,20 @@ def check_starter(ctx, base, headers, root, binary, db, apply):
             return e.code
 
     sample = blueprint(entries=[post('starter-sample')])
+    denied = ctx.request.post(base + '/api/admin/tokens', headers=headers, data={
+        'name': 'draft', 'preset': 'safe_draft_assistant'}).json()['token']
+    assert ctx.request.post(endpoint, headers={'Authorization': 'Bearer ' + denied},
+                            data={'blueprint': sample}).status == 403
+    paths = ctx.request.get(base + '/api/v1/openapi.json', headers=auth).json()['paths']
+    tools = ctx.request.post(base + '/mcp', headers=auth, data={
+        'jsonrpc': '2.0', 'id': 8, 'method': 'tools/list'}).json()['result']['tools']
+    for action in ['starter', 'audit']:
+        assert any(t['name'] == 'theme_' + action for t in tools)
+        assert 'post' in paths['/api/v1/themes/{slug}/' + action]
+    starter(blueprint(menus=[dict(key='other', title='Other', slot='primary',
+                                 items=[dict(label='Home', url='/')])]), 409)
+    assert not db.execute("SELECT 1 FROM site_menus WHERE menu_key='other'").fetchone()
+    print('PASS discovery, limited permissions and occupied menu protection', flush=True)
     mcp('blueprint_apply', {'blueprint': sample, 'mode': 'unknown-mode'}, failed=True)
     starter(blueprint(site={'title': 'do not change'}), 422)
     starter(blueprint(commerce={'enabled': True}), 422)
@@ -150,6 +197,8 @@ def check_starter(ctx, base, headers, root, binary, db, apply):
         db.execute('DROP TRIGGER deny_insert')
         db.commit()
     assert db.execute("SELECT count(*) FROM media_assets WHERE lifecycle_state='active'").fetchone()[0] == 1
+    assert not db.execute("SELECT 1 FROM content_entries WHERE slug='late-failure'").fetchone()
+    starter(failure, 409, apply=True, preview_token=ticket)
     print('PASS existing image, duplicate image, rollback and cleanup of new uploads', flush=True)
     return auth, mcp, cli
 
@@ -221,13 +270,22 @@ def exercise(ctx, base, root, binary, offset):
         return response.json()
 
     with closing(sqlite3.connect(str(root / 'database/opendash.sqlite'))) as db:
+        if offset:
+            apply(blueprint(entries=[post('prior-' + str(i)) for i in range(offset)]))
         before = db.execute('SELECT COUNT(*) FROM content_entries').fetchone()
-        activate(ctx, base, csrf, install(ctx, base, csrf, 'portability'))
+        activate(ctx, base, csrf, install_with_options(ctx, base, csrf))
         assert db.execute('SELECT COUNT(*) FROM content_entries').fetchone() == before
-        ids = check_refs(apply, db, offset)
+        ids = check_refs(apply, db)
         if not offset:
             auth, mcp, cli = check_starter(ctx, base, headers, root, binary, db, apply)
             check_audit(ctx, base, auth, mcp, cli, db, root)
+            install(ctx, base, csrf, 'inactive-sample')
+            inactive = ctx.request.post(base + '/api/v1/themes/inactive-sample/audit', headers=auth, data={})
+            assert inactive.ok, inactive.text()[:250]
+            report = inactive.json()
+            assert not report['theme']['active'] and report['checks']['documents']['status'] == 'not_run'
+            assert report['checks']['source']['checked'] > 0
+            print('PASS inactive theme source audit skips active site documents', flush=True)
         return ids
 
 

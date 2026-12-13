@@ -68,6 +68,10 @@ async fn openapi_spec(
         "/api/v1/themes/{slug}/files/{path}": { "get": { "summary": "Read theme file (UTF-8 or encoding=base64 / binary)", "x-scope": "site:read" }, "put": { "summary": "Create or update theme file (content or content_base64 up to 24 MiB body)", "x-scope": "theme_code:write" }, "delete": { "summary": "Delete theme file", "x-scope": "theme_code:write" } },
         "/api/v1/themes/{slug}/files/batch": { "post": { "summary": "Atomic multi-file theme write (content or content_base64 up to 200 files / 16 MiB)", "x-scope": "theme_code:write" } },
         "/api/v1/themes/{slug}/overrides/reset": { "post": { "summary": "Reset scoped Studio template_overrides for a theme", "x-scope": "design:write" } },
+    }) {
+        paths.extend(m);
+    }
+    if let Value::Object(m) = json!({
         "/api/v1/themes/{slug}/starter": { "post": { "summary": "Preview optional starter data, then apply with a single-use preview_token. Requires content:read and payload scopes.", "x-scope": "design:write" } },
         "/api/v1/themes/{slug}/audit": { "post": { "summary": "Read-only theme audit. Optional revision_id and blueprint. Requires content:read.", "x-scope": "site:read" } },
         "/api/v1/themes/{slug}/validate": { "post": { "summary": "Validate folder theme with diagnostics", "x-scope": "site:read" } },

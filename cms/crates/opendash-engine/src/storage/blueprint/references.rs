@@ -178,9 +178,19 @@ impl Node {
             if let Some((parent, index)) = patch.pointer.rsplit_once('/')
                 && let Some(arr) = obj.pointer(parent).and_then(Value::as_array)
                 && let Ok(i) = index.parse::<usize>()
-                && arr.iter().filter(|v| **v == arr[i]).count() > 1
+                && let Some(j) = arr
+                    .iter()
+                    .enumerate()
+                    .find_map(|(j, v)| (i != j && v == &arr[i]).then_some(j))
             {
-                return Err(invalid(&patch.path, "Duplicate reference after resolution"));
+                let field = patch
+                    .path
+                    .rsplit_once('[')
+                    .map_or(patch.path.as_str(), |(base, _)| base);
+                return Err(invalid(
+                    &format!("{field}[{}]", i.max(j)),
+                    "Duplicate reference after resolution",
+                ));
             }
         }
         Ok(())

@@ -70,3 +70,41 @@ Paths below are relative to the repository root. Braces list the files sharing o
 - S02. Add starter checks and media ownership in `cms/crates/opendash-engine/src/storage/blueprint/{starter,media,forms,mod}.rs`. Use a bounded process-local registry. Record writer behavior in `docs/contracts/M8_WRITER_INVENTORY.md`.
 - S03. Collect diagnostics in `cms/crates/opendash-engine/src/storage/theme/{mod,audit,source_media_graph}.rs`. S02 and S03 expose shared operations via `cms/crates/opendash-server/src/routes/api_v1/{themes,portability}.rs`, `cms/crates/opendash-server/src/routes/mcp_http/{dispatch,tool_catalog,tools_design,tools_theme,tools_theme_lifecycle}.rs` and `cms/crates/opendash-server/src/{cli_theme,mcp/tools}.rs`. Centralize adapter logic where possible.
 - Verify existing `cms/crates/opendash-server/tests/ops/{blueprint_apply,blueprint_zip_import,mcp_stdio,oauth_mcp}.rs` alongside `cms/scripts/theme_portability_e2e.py`. Record outcomes in `docs/verification/theme-portability.md` and `docs/designs/SITEMAP.md`. Include a separate R16 handoff with discovery payloads, usage, compatibility and Skills distribution status. No Skills release in this PR.
+
+## R16 handoff for Skills and Studio
+
+Discover capabilities separately on each connected site. Use the authenticated `GET /api/v1/openapi.json` and MCP `{"jsonrpc":"2.0","id":1,"method":"tools/list"}`. Look for both POST paths below and for `theme_audit` and `theme_starter` with the expected input schemas. A local stdio client can be newer than the server. Stop on missing capability, permission error or unexpected response. Never substitute a general Blueprint write, an older seed mode or a guessed numeric ID.
+
+**Theme only.** Install the ordinary theme ZIP and select the desired revision through the existing lifecycle. Stop there to keep the owner's content. The installation does not run a Blueprint. To inspect an installed theme, POST `{}` to `/api/v1/themes/example/audit` or use the following MCP request.
+
+```json
+{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"theme_audit","arguments":{"slug":"example"}}}
+```
+
+**Optional starter.** With the theme active, save the following Blueprint as `starter.json`. The explicit draft status keeps this example unpublished.
+
+```json
+{"blueprint_version":1,"entries":[{"content_type":"page","slug":"about","title":"About","status":"draft"}]}
+```
+
+POST `{"blueprint":<contents of starter.json>}` to `/api/v1/themes/example/starter` or call the MCP tool.
+
+```json
+{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"theme_starter","arguments":{"slug":"example","blueprint":{"blueprint_version":1,"entries":[{"content_type":"page","slug":"about","title":"About","status":"draft"}]}}}}
+```
+
+Check the proposed creates, conflicts and expiry. After explicit approval, repeat with the same credentials, slug and Blueprint, adding `"apply":true` and `"preview_token":"<fresh value>"` beside `blueprint`. A preview is single-use, process-local and valid for at most 600 seconds. On 409 inspect the conflict and preview again. Even unrelated edits to the site's inventory can invalidate a preview. Use inline images or an existing active media ID without changes. Enable Commerce separately before importing products.
+
+The connected CLI reads `OPENDASH_URL` and `OPENDASH_TOKEN`. Only the client reads the local file.
+
+```sh
+opendash theme audit example --blueprint starter.json --json
+opendash theme starter example starter.json --json
+# Run separately after reviewing the plan and setting PREVIEW_TOKEN.
+opendash theme starter example starter.json --apply --preview-token "$PREVIEW_TOKEN" --json
+```
+
+- Audit requires admin access with `site:read` and `content:read`. Use `revision_id` or `--revision` to select one revision. Inspect `schema_version`, `theme`, `status`, `checks`, `counts`, `truncated` and `diagnostics`. CLI exit codes are 0 for pass, 1 for fail, 2 for review and 3 for execution errors. Installation, reinstallation and browser testing have separate evidence. Never claim them based on an audit.
+- Starter requires admin mutation access with `design:write`, `content:read` and the payload scopes, including `content:write` for this example. Publishing and uploads require their corresponding scopes. MCP additionally requires its existing access grants.
+- Replace site-specific IDs only in typed fields. For example, the manual list props `{"query_mode":"manual","include_ids":["$product:vase","$product:bowl"]}` select products by slug in the receiving locale. Numeric IDs remain local. Text and template sources are literal.
+- Distribution is separate. The Skills checkout inspected for this handoff pins CMS `c8d1b214`. In the next Skills change, refresh `opendash-theme-authoring/references/blueprint-and-seed.md`, `references/remote-operations.md`, `examples/remote_theme_client.py` and discovery tests against the merged CMS revision. Exercise older servers without these tools before distribution. No Skills version or package is published here.
