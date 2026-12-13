@@ -79,7 +79,10 @@ const AppContent: React.FC = () => {
   const [cptTaxonomies, setCptTaxonomies] = useState<Record<string, Array<{ key: string; label: string }>>>({});
   const [optionsPages, setOptionsPages] = useState<OptionsPageMenuItem[]>([]);
   const { pluginPages, pluginPagesLoaded, loadPluginPages, clearPluginPages } = usePluginPages();
-  const { commerceEnabled, refreshCommerceStatus } = useCommerceStatus(user);
+  const [totpSetupRequired, setTotpSetupRequired] = useState<boolean>(false);
+  const totpSetupRequiredRef = useRef(false);
+  totpSetupRequiredRef.current = totpSetupRequired;
+  const { commerceEnabled, refreshCommerceStatus } = useCommerceStatus(totpSetupRequired ? null : user);
   const [localeState, setLocaleState] = useState<AdminLocaleState>(EMPTY_ADMIN_LOCALE_STATE);
   const [selectedSchemaTypeKey, setSelectedSchemaTypeKey] = useState<string | null>(null);
   const [siteInstanceId, setSiteInstanceId] = useState<string>('default-site');
@@ -126,9 +129,6 @@ const AppContent: React.FC = () => {
   const [setupEmail, setSetupEmail] = useState<string>('');
   const [passwordResetAvailable, setPasswordResetAvailable] = useState<boolean>(false);
   const [mfaChallengeToken, setMfaChallengeToken] = useState<string | null>(null);
-  const [totpSetupRequired, setTotpSetupRequired] = useState<boolean>(false);
-  const totpSetupRequiredRef = useRef(false);
-  totpSetupRequiredRef.current = totpSetupRequired;
 
   // Keep the Users draft when an expired session signs back in to the same account.
   const [accountContextId, setAccountContextId] = useState<number | null>(null);

@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+import argparse
 import base64
 import hashlib
 import hmac
@@ -80,7 +81,12 @@ def seed_reset_token(db_path: Path, user_id: int, raw_token: str) -> None:
         conn.commit()
 
 
-def main() -> int:
+def main(argv: list[str] | None = None) -> int:
+    default_bin = CMS_DIR / "target" / "debug" / ("opendash.exe" if sys.platform == "win32" else "opendash")
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--binary", type=Path, default=default_bin)
+    args = parser.parse_args(argv)
+
     port = pick_port()
     base_url = f"http://127.0.0.1:{port}"
     with tempfile.TemporaryDirectory(prefix="od-auth-sec-e2e-") as tmp:
@@ -92,7 +98,7 @@ def main() -> int:
         env["OPENDASH_PORT"] = str(port)
         env["OPENDASH_PUBLIC_ORIGIN"] = base_url
 
-        bin_path = CMS_DIR / "target" / "debug" / ("opendash.exe" if sys.platform == "win32" else "opendash")
+        bin_path = args.binary.resolve()
         if not bin_path.exists():
             subprocess.run(
                 ["cargo", "build", "--manifest-path", str(CMS_DIR / "Cargo.toml"), "--bin", "opendash"],

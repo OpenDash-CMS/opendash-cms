@@ -237,7 +237,8 @@ def verify_settings(page, base: str, pe, ce, br) -> None:
 
     page.goto(f"{base}/admin/#/settings/nonexistent", wait_until="domcontentloaded")
     expect(page.get_by_test_id("settings-not-found")).to_be_visible(timeout=15000)
-    expect(page.get_by_role("heading", name="Settings page not found", exact=True)).to_be_visible()
+    expect(page.locator("h1")).to_have_text("Settings page not found")
+    expect(page.get_by_test_id("settings-not-found").get_by_role("heading", name="Settings page not found", exact=True)).to_be_visible()
     page.get_by_role("button", name="Back to General settings", exact=True).click()
     expect(page.locator("#od-site-title")).to_be_visible(timeout=15000)
 

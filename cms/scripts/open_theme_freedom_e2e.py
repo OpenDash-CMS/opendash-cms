@@ -455,7 +455,7 @@ def run_suite(binary: pathlib.Path) -> dict:
             html_box.fill(long_html)
             editor_box.get_by_role("button", name="Preview", exact=True).click()
             page.wait_for_function(
-                "window.tinymce && tinymce.get().some(e => e.initialized && e.getContent().includes('promo-band'))",
+                "() => Boolean(window.tinymce && tinymce.get().some(e => e.initialized && e.getContent().includes('promo-band')))",
                 timeout=20000,
             )
             with page.expect_response(

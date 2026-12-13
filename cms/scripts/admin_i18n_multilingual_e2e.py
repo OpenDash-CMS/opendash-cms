@@ -114,7 +114,7 @@ def run(binary: pathlib.Path, artifacts: pathlib.Path) -> None:
                 old_general = api("GET", GENERAL)
                 save_cms("vi", "Save settings", "Cài đặt chung", "vi")
                 expect(page.get_by_test_id("timezone-preview")).to_contain_text("Mùa hè")
-                expect(page).to_have_title("OpenDash — Tổng quát")
+                expect(page).to_have_title("Tổng quát — OpenDash CMS")
                 assert auth_errors() == "Cần đăng nhập."
                 stale = {k: old_general.json()[k] for k in ("site_title", "tagline", "timezone", "cms_locale")}
                 failure = api("PUT", GENERAL, stale, old_general.headers["etag"], 412)
