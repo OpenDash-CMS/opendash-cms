@@ -1,3 +1,5 @@
+mod activation_guard;
+mod builder_preflight;
 mod commerce;
 mod entries;
 mod forms;
@@ -19,7 +21,7 @@ use opendash_core::blueprint::{
 use serde_json::{Value, json};
 use sqlx::SqlitePool;
 
-use crate::storage::theme::{RevisionActivationOutcome, activate_folder_theme};
+use crate::storage::theme::RevisionActivationOutcome;
 
 #[derive(Debug, Default, Clone)]
 pub struct BlueprintApplyOptions {
@@ -30,6 +32,7 @@ pub struct BlueprintApplyOptions {
 
 #[derive(Debug)]
 pub enum BlueprintApplyError {
+    Builder(Vec<opendash_core::builder::BuilderDiagnostic>, bool),
     Validation(Vec<BlueprintFieldError>),
     Conflict(String),
     Forbidden(String),
@@ -108,8 +111,11 @@ pub async fn apply_blueprint_with_options(
     };
 
     // Reject HTTP/MCP/remote media[].file and run media decode/ingest only after schema/conflict preflight passes.
+    let snapshot = activation_guard::Snapshot::read(&mut *db.acquire().await?).await?;
+    let candidate =
+        builder_preflight::candidate(themes_root, folder_slug_to_activate.as_deref()).await?;
     let ingested =
-        media::preflight_and_ingest_media(db, themes_root, blueprint, opts, dry_run).await?;
+        media::preflight_and_ingest_media(db, themes_root, blueprint, opts, true).await?;
 
     let mut preview_forms = existing_forms;
     for (idx, cf) in blueprint.contact_forms.iter().enumerate() {
@@ -125,14 +131,18 @@ pub async fn apply_blueprint_with_options(
             .unwrap_or_else(|| PathBuf::from("uploads"))
     });
 
-    if let Err(err) =
-        preflight::validate_dry_run_placeholders(blueprint, &ingested.media_map, &preview_forms)
-    {
-        if !dry_run && !ingested.created_ids.is_empty() {
-            media::cleanup_unreferenced_media(db, uploads_root, &ingested.created_ids).await;
-        }
-        return Err(err);
-    }
+    builder_preflight::validate(
+        &mut *db.acquire().await?,
+        blueprint,
+        &locale_plan.effective_default_locale,
+        &ingested,
+        &preview_forms,
+        candidate.as_ref(),
+        false,
+    )
+    .await?;
+    preflight::validate_dry_run_placeholders(blueprint, &ingested.media_map, &preview_forms)?;
+    snapshot.verify(&mut *db.acquire().await?).await?;
 
     let counts = BlueprintApplyCounts {
         content_types: blueprint.content_types.len(),
@@ -159,7 +169,11 @@ pub async fn apply_blueprint_with_options(
         });
     }
 
+    let ingested =
+        media::preflight_and_ingest_media(db, themes_root, blueprint, opts, false).await?;
     let res = apply_with_ingested(
+        &snapshot,
+        candidate.as_ref(),
         db,
         themes_root,
         blueprint,
@@ -178,6 +192,8 @@ pub async fn apply_blueprint_with_options(
 
 #[allow(clippy::too_many_arguments)]
 async fn apply_with_ingested(
+    before: &activation_guard::Snapshot,
+    candidate: Option<&builder_preflight::Candidate>,
     db: &SqlitePool,
     themes_root: &Path,
     blueprint: &SiteBlueprintV1,
@@ -187,50 +203,30 @@ async fn apply_with_ingested(
     counts: BlueprintApplyCounts,
     ingested: &media::IngestedBlueprintMedia,
 ) -> Result<BlueprintApplyReport, BlueprintApplyError> {
-    let mut warnings = Vec::new();
-    let mut prev_theme_selection: Option<(Option<String>, Option<String>, i64)> = None;
-    let mut activated_theme_slug: Option<&str> = None;
-    if let Some(slug) = folder_slug_to_activate {
-        prev_theme_selection = sqlx::query_as(
-            "SELECT theme_id, revision_id, version FROM runtime_theme_selection WHERE id = 1",
-        )
-        .fetch_optional(db)
-        .await?;
-        let ver = prev_theme_selection.as_ref().map(|r| r.2).unwrap_or(1);
-        match activate_folder_theme(db, themes_root, slug, Some(ver)).await {
-            Ok(RevisionActivationOutcome::Activated(_)) => {
-                activated_theme_slug = Some(slug);
-            }
-            Ok(other) => {
-                warnings.push(format!("Theme activation outcome: {other:?}"));
-            }
-            Err(err) => {
-                return Err(BlueprintApplyError::Validation(vec![BlueprintFieldError {
-                    path: "theme.activate".into(),
-                    message: err.1.to_string(),
-                }]));
-            }
-        }
-    }
-
-    let tx_result =
-        apply_blueprint_tx(db, blueprint, mode, ingested, effective_default_locale).await;
-    let form_map = match tx_result {
-        Ok(form_map) => form_map,
+    let warnings = Vec::new();
+    let activated = if let (Some(slug), Some(next)) = (folder_slug_to_activate, candidate) {
+        Some(before.activate(db, themes_root, slug, next).await?)
+    } else {
+        None
+    };
+    let form_map = match apply_blueprint_tx(
+        db,
+        blueprint,
+        mode,
+        ingested,
+        effective_default_locale,
+        activated.as_ref().unwrap_or(before),
+    )
+    .await
+    {
+        Ok(v) => v,
         Err(err) => {
-            if let Some(activated_slug) = activated_theme_slug {
-                compensate_theme_selection_after_failed_tx(
-                    db,
-                    themes_root,
-                    activated_slug,
-                    prev_theme_selection,
-                )
-                .await;
+            if let Some(ref snapshot) = activated {
+                before.restore(db, themes_root, snapshot).await?;
             }
             return Err(err);
         }
     };
-
     crate::cache::SiteCacheEpoch::global().bump();
     let form_ids = preflight::build_report_form_ids(&blueprint.contact_forms, &form_map);
     Ok(BlueprintApplyReport {
@@ -244,69 +240,23 @@ async fn apply_with_ingested(
     })
 }
 
-async fn compensate_theme_selection_after_failed_tx(
-    db: &SqlitePool,
-    themes_root: &Path,
-    activated_slug: &str,
-    prev_theme_selection: Option<(Option<String>, Option<String>, i64)>,
-) {
-    let post_ver: Option<i64> =
-        sqlx::query_scalar("SELECT version FROM runtime_theme_selection WHERE id = 1")
-            .fetch_optional(db)
-            .await
-            .ok()
-            .flatten();
-    if let Some((prev_tid, Some(prev_rev), _prev_ver)) = prev_theme_selection {
-        let outcome =
-            crate::storage::theme::activate_revision(db, themes_root, &prev_rev, post_ver).await;
-        if matches!(outcome, Ok(RevisionActivationOutcome::NotFound))
-            && let Some(ref tid) = prev_tid
-            && let Ok(Some(current_rev)) = sqlx::query_scalar::<_, String>(
-                "SELECT revision_id FROM runtime_theme_revisions WHERE theme_id = ? ORDER BY created_at DESC LIMIT 1",
-            )
-            .bind(tid)
-            .fetch_optional(db)
-            .await
-        {
-            let _ = crate::storage::theme::activate_revision(
-                db,
-                themes_root,
-                &current_rev,
-                post_ver,
-            )
-            .await;
-        }
-    } else {
-        let _ = sqlx::query(
-            "UPDATE theme_active_selection
-             SET theme_id = NULL, revision_id = NULL, version = version + 1
-             WHERE id = 1",
-        )
-        .execute(db)
-        .await;
-        crate::storage::theme::live_cache::invalidate_live_theme_cache(
-            Some(themes_root),
-            Some(activated_slug),
-        );
-        crate::page::BlockTemplateCache::global().clear();
-        crate::template_sec::ThemeCompositionCache::global().clear();
-        crate::cache::SiteCacheEpoch::global().bump();
-    }
-}
-
 async fn apply_blueprint_tx(
     db: &SqlitePool,
     blueprint: &SiteBlueprintV1,
     mode: BlueprintApplyMode,
     ingested: &media::IngestedBlueprintMedia,
     effective_default_locale: &str,
+    snapshot: &activation_guard::Snapshot,
 ) -> Result<BTreeMap<String, i64>, BlueprintApplyError> {
     let mut tx = db.begin_with("BEGIN IMMEDIATE").await?;
+    snapshot.verify(&mut tx).await?;
     preflight::apply_media_metadata_patches_in_tx(&mut tx, &ingested.metadata_patches).await?;
 
     let form_map =
         forms::upsert_contact_forms_in_tx(&mut tx, &blueprint.contact_forms, mode).await?;
 
+    let mut all_forms = forms::load_existing_form_ids_in_conn(&mut tx).await?;
+    all_forms.extend(form_map.clone());
     site_and_menus::apply_site_settings_in_tx(
         &mut tx,
         blueprint.site.as_ref(),
@@ -340,7 +290,7 @@ async fn apply_blueprint_tx(
                 &mut resolved,
                 "theme.options",
                 &ingested.media_map,
-                &form_map,
+                &all_forms,
             )
             .map_err(BlueprintApplyError::Validation)?;
             if let (Some(tid), Value::Object(map)) = (active_theme_id.as_deref(), resolved) {
@@ -386,8 +336,8 @@ async fn apply_blueprint_tx(
         blueprint,
         effective_default_locale,
         active_theme_id.as_deref(),
-        &ingested.media_map,
-        &form_map,
+        ingested,
+        &all_forms,
     )
     .await?;
 
@@ -396,7 +346,7 @@ async fn apply_blueprint_tx(
         blueprint,
         effective_default_locale,
         &ingested.media_map,
-        &form_map,
+        &all_forms,
         mode,
     )
     .await?;
@@ -429,7 +379,7 @@ async fn apply_schema_and_menus_in_tx(
     blueprint: &SiteBlueprintV1,
     effective_default_locale: &str,
     active_theme_id: Option<&str>,
-    media_map: &BTreeMap<String, String>,
+    ingested: &media::IngestedBlueprintMedia,
     form_map: &BTreeMap<String, i64>,
 ) -> Result<(), BlueprintApplyError> {
     for ct in &blueprint.content_types {
@@ -569,6 +519,17 @@ async fn apply_schema_and_menus_in_tx(
         .execute(&mut **tx)
         .await?;
     }
+    builder_preflight::validate(
+        tx,
+        blueprint,
+        effective_default_locale,
+        ingested,
+        form_map,
+        None,
+        true,
+    )
+    .await?;
+    let media_map = &ingested.media_map;
     entries::upsert_entries_in_tx(
         tx,
         &blueprint.entries,

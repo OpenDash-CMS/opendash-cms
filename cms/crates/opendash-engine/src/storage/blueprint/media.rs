@@ -18,6 +18,7 @@ const MAX_BLUEPRINT_FILE_DECODED_BYTES: usize = 48 * 1024 * 1024;
 pub(super) struct IngestedBlueprintMedia {
     pub media_map: BTreeMap<String, String>,
     pub created_ids: Vec<String>,
+    pub planned_images: Vec<String>,
     pub metadata_patches: Vec<MediaMetadataPatch>,
 }
 
@@ -286,6 +287,7 @@ async fn ingest_media_items(
         };
 
         if dry_run {
+            out.planned_images.push(decoded.id.clone());
             out.media_map.insert(item.key.clone(), decoded.id);
             continue;
         }

@@ -90,6 +90,12 @@ async fn blueprint_apply_handler(
     )
     .await
     .map_err(|err| match err {
+        BlueprintApplyError::Builder(field_errors, truncated) => ApiV1Error::new(
+            StatusCode::UNPROCESSABLE_ENTITY,
+            "blueprint_validation_error",
+            "Invalid blueprint.",
+        )
+        .with_details(json!({"field_errors":field_errors,"truncated":truncated})),
         BlueprintApplyError::Validation(field_errors) => ApiV1Error::new(
             StatusCode::UNPROCESSABLE_ENTITY,
             "blueprint_validation_error",

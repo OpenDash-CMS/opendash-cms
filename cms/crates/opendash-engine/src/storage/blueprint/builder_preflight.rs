@@ -1,0 +1,362 @@
+use super::*;
+use crate::storage::{builder, content, entries, fields, page, theme};
+use opendash_core::{
+    block_schema::RegisteredBlockSchema,
+    builder::{
+        BlockNode, BuilderContextTarget, BuilderDiagnostic as Issue, BuilderDocument,
+        canonical_legacy_block_id, validate_import_blocks,
+    },
+    builder_blocks::{parse_blocks_to_builder_document, serialize_builder_document_to_blocks},
+    registry::{DeclarationState, OwnedDescriptor, ProviderStatus, RegistryCatalog, ResourceOwner},
+};
+use opendash_core::{content::ContentSupport, field_schema::FieldRole};
+use sqlx::SqliteConnection;
+use std::collections::BTreeSet;
+
+type Catalog = RegistryCatalog<RegisteredBlockSchema>;
+type Result<T> = std::result::Result<T, BlueprintApplyError>;
+fn invalid_theme() -> BlueprintApplyError {
+    BlueprintApplyError::Validation(vec![BlueprintFieldError {
+        path: "theme.activate".into(),
+        message: "Cannot validate candidate theme".into(),
+    }])
+}
+pub(super) struct Candidate {
+    pub id: String,
+    pub digest: String,
+    blocks: Vec<RegisteredBlockSchema>,
+    types: BTreeSet<String>,
+}
+pub(super) async fn candidate(root: &Path, slug: Option<&str>) -> Result<Option<Candidate>> {
+    let Some(slug) = slug else { return Ok(None) };
+    let _guard = crate::package_fs::gate().read().await;
+    let (pkg, _, digest) =
+        theme::read_folder_theme_package(root, slug).map_err(|_| invalid_theme())?;
+    let decl =
+        crate::theme::parse_theme_declarations(&pkg.manifest_json).map_err(|_| invalid_theme())?;
+    let policy = crate::theme::build_theme_block_url_policy(
+        &pkg.manifest_json,
+        &pkg.manifest.assets,
+        &pkg.manifest.theme_id,
+        &decl,
+    )
+    .map_err(|_| invalid_theme())?
+    .with_block_loader_templates(crate::theme::filter_block_loader_templates(
+        &pkg.loader_templates,
+    ));
+    let blocks = crate::theme::collect_package_blocks_detailed_for_manifest(
+        &pkg.files,
+        &pkg.manifest,
+        Some(&policy),
+    )
+    .map_err(|_| invalid_theme())?
+    .into_iter()
+    .map(|(schema, _)| RegisteredBlockSchema { schema })
+    .collect();
+    Ok(Some(Candidate {
+        id: pkg.manifest.theme_id,
+        digest,
+        blocks,
+        types: decl
+            .content_types
+            .into_iter()
+            .filter(|t| {
+                t.settings
+                    .as_ref()
+                    .is_some_and(|s| s.supports.contains(&ContentSupport::Builder))
+            })
+            .map(|t| t.key)
+            .collect(),
+    }))
+}
+async fn catalog(conn: &mut SqliteConnection, next: Option<&Candidate>) -> Result<Catalog> {
+    let current = page::load_unified_block_catalog_in_conn(conn)
+        .await
+        .map_err(|_| invalid_theme())?;
+    let Some(next) = next else { return Ok(current) };
+    let mut out = Catalog::new();
+    for (k, reg) in current.iter() {
+        if !matches!(reg.owner, ResourceOwner::Theme(_)) {
+            out.insert_loaded(k.clone(), reg.clone());
+        }
+    }
+    for b in &next.blocks {
+        if out.get(&b.schema.id).is_some() {
+            return Err(invalid_theme());
+        }
+        out.insert_loaded(
+            b.schema.id.clone(),
+            OwnedDescriptor {
+                owner: ResourceOwner::Theme(next.id.clone()),
+                status: ProviderStatus::Active,
+                declaration_state: DeclarationState::Declared,
+                descriptor: b.clone(),
+            },
+        );
+    }
+    Ok(out)
+}
+
+fn inspect(
+    doc: &BuilderDocument,
+    base: &str,
+    schemas: &Catalog,
+    forms: &BTreeMap<String, i64>,
+    assets: &BTreeMap<String, String>,
+) -> Option<Issue> {
+    fn walk(
+        nodes: &[BlockNode],
+        base: &str,
+        schemas: &Catalog,
+        forms: &BTreeMap<String, i64>,
+        assets: &BTreeMap<String, String>,
+    ) -> Option<Issue> {
+        for (i, node) in nodes.iter().enumerate() {
+            let path = format!("{base}[{i}]");
+            if let Some(reg) = schemas.get(canonical_legacy_block_id(&node.block_id))
+                && reg.status == ProviderStatus::Active
+                && reg.declaration_state == DeclarationState::Declared
+            {
+                let refs = reg.descriptor.schema.collect_media_ids(&node.props);
+                for (ids, kind) in [
+                    (&refs.image_ids, "image"),
+                    (&refs.video_ids, "video"),
+                    (&refs.file_ids, ""),
+                    (&refs.any_ids, ""),
+                ] {
+                    for mid in ids {
+                        if !assets
+                            .get(mid)
+                            .is_some_and(|v| kind.is_empty() || kind == v)
+                        {
+                            let field = node
+                                .props
+                                .iter()
+                                .find(|(_, v)| v.as_str() == Some(mid.as_str()))
+                                .map(|(k, _)| format!(".{k}"))
+                                .unwrap_or_default();
+                            return Some(Issue::new(
+                                "builder.invalid_media",
+                                format!("{path}.props{field}"),
+                                "Missing or incompatible media",
+                            ));
+                        }
+                    }
+                }
+                if node.block_id == "core/contact-form" {
+                    let val = node
+                        .props
+                        .get("form_id")
+                        .and_then(|v| v.as_i64().or_else(|| v.as_str()?.parse().ok()));
+                    if !forms.values().any(|&id| Some(id) == val) {
+                        return Some(Issue::new(
+                            "builder.invalid_reference",
+                            format!("{path}.props.form_id"),
+                            "Unknown contact form",
+                        ));
+                    }
+                }
+            }
+            if let Some(d) = walk(
+                &node.children,
+                &format!("{path}.children"),
+                schemas,
+                forms,
+                assets,
+            ) {
+                return Some(d);
+            }
+        }
+        None
+    }
+    if let Some(d) = walk(&doc.blocks, base, schemas, forms, assets) {
+        return Some(d);
+    }
+    let mut clean = doc.clone();
+    entries::sanitize_disallowed_builder_doc(&mut clean, None, false);
+    if &clean != doc {
+        return Some(Issue::new(
+            "builder.invalid_field",
+            base,
+            "Builder HTML requires elevated permissions",
+        ));
+    }
+    let roundtrip = serialize_builder_document_to_blocks(doc)
+        .ok()
+        .and_then(|s| parse_blocks_to_builder_document(&s).ok());
+    if !roundtrip.is_some_and(|p| p.document == *doc && !p.had_recovery) {
+        return Some(Issue::new(
+            "builder.invalid_body",
+            base,
+            "Document cannot round-trip through the editor",
+        ));
+    }
+    None
+}
+
+pub(super) async fn validate(
+    conn: &mut SqliteConnection,
+    bp: &SiteBlueprintV1,
+    locale: &str,
+    media: &media::IngestedBlueprintMedia,
+    forms: &BTreeMap<String, i64>,
+    next: Option<&Candidate>,
+    final_check: bool,
+) -> Result<()> {
+    if !bp.entries.iter().any(|e| e.builder_blocks.is_some()) {
+        return Ok(());
+    }
+    let schemas = catalog(conn, next).await?;
+    let mut ids = BTreeSet::new();
+    fn gather(v: &Value, ids: &mut BTreeSet<String>) {
+        match v {
+            Value::String(s) if crate::storage::media::valid_media_id(s) => {
+                ids.insert(s.clone());
+            }
+            Value::Object(o) => o.values().for_each(|v| gather(v, ids)),
+            Value::Array(a) => a.iter().for_each(|v| gather(v, ids)),
+            _ => {}
+        }
+    }
+    for entry in &bp.entries {
+        for v in entry.builder_blocks.iter().flatten() {
+            gather(v, &mut ids)
+        }
+    }
+    ids.extend(media.media_map.values().cloned());
+    let mut assets:BTreeMap<String,String>=sqlx::query_as::<_,(String,String)>("SELECT id,kind FROM media_assets WHERE lifecycle_state='active' AND id IN (SELECT value FROM json_each(?))")
+       .bind(json!(ids).to_string()).fetch_all(&mut *conn).await?.into_iter().collect();
+    for id in &media.planned_images {
+        assets.insert(id.clone(), "image".into());
+    }
+    let mut issues = vec![];
+    for (i, e) in bp.entries.iter().enumerate() {
+        let Some(blocks) = &e.builder_blocks else {
+            continue;
+        };
+        let base = format!("entries[{i}].builder_blocks");
+        if issues.len() >= 32 {
+            return Err(BlueprintApplyError::Builder(issues, true));
+        }
+        let mut raw = Value::Array(blocks.clone());
+        if let Err(err) =
+            forms::resolve_blueprint_placeholders(&mut raw, &base, &media.media_map, forms)
+        {
+            let path = err
+                .first()
+                .map(|e| e.path.as_str())
+                .filter(|p| {
+                    p.bytes()
+                        .all(|b| b.is_ascii_alphanumeric() || b"_.[]".contains(&b))
+                })
+                .unwrap_or(&base);
+            issues.push(Issue::new(
+                "builder.invalid_reference",
+                path,
+                "Unknown media or form reference",
+            ));
+            continue;
+        }
+        let schema = content::load_effective_content_schema_in_tx(conn, &e.content_type)
+            .await
+            .map_err(|_| BlueprintApplyError::Internal("Cannot read entry schema".into()))?;
+        let supports = schema.as_ref().is_some_and(|s| {
+            s.base.status == ProviderStatus::Active
+                && s.base.declaration_state == DeclarationState::Declared
+                && (next.is_none() || !matches!(s.base.owner, ResourceOwner::Theme(_)))
+                && s.base
+                    .descriptor
+                    .settings
+                    .supports
+                    .contains(&ContentSupport::Builder)
+        });
+        if bp.content_types.iter().any(|ct| ct.key == e.content_type)
+            || (!supports && !next.is_some_and(|c| c.types.contains(&e.content_type)))
+        {
+            issues.push(Issue::new(
+                "builder.invalid_context",
+                format!("entries[{i}].content_type"),
+                "Content type does not support Builder",
+            ));
+            continue;
+        }
+        let prev=sqlx::query_scalar::<_,String>("SELECT b.document_json FROM entry_builder_documents b JOIN content_entries e ON b.entry_id=e.id WHERE e.content_type_key=? AND e.slug=? AND e.locale=? AND e.trashed_at IS NULL")
+            .bind(&e.content_type).bind(&e.slug).bind(e.locale.as_deref().unwrap_or(locale)).fetch_optional(&mut *conn).await?
+            .and_then(|s|BuilderDocument::from_json(s.as_bytes()).ok());
+        let ctx = if e.content_type == "pattern" {
+            BuilderContextTarget::Pattern
+        } else {
+            BuilderContextTarget::EntryBody {
+                content_type: e.content_type.clone(),
+            }
+        };
+        match validate_import_blocks(raw, &base, &schemas, &ctx, prev.as_ref()) {
+            Err(d) => issues.push(d),
+            Ok(doc) => {
+                if let Some(d) = inspect(&doc, &base, &schemas, forms, &assets) {
+                    issues.push(d);
+                    continue;
+                }
+                let refs = builder::pattern_ids_with_schemas(&doc, &schemas);
+                let previous = prev
+                    .as_ref()
+                    .map(|d| builder::pattern_ids_with_schemas(d, &schemas))
+                    .unwrap_or_default();
+                let mut invalid = e.content_type == "pattern"
+                    && builder::has_nested_pattern_or_list_with_schemas(&doc, &schemas);
+                for id in refs.difference(&previous) {
+                    invalid|=sqlx::query_scalar::<_,i64>("SELECT count(*) FROM content_entries WHERE id=? AND content_type_key='pattern' AND trashed_at IS NULL").bind(id).fetch_one(&mut *conn).await?==0;
+                }
+                if invalid {
+                    issues.push(Issue::new(
+                        "builder.invalid_reference",
+                        &base,
+                        "Invalid pattern reference",
+                    ));
+                    continue;
+                }
+                if final_check
+                    || (next.is_none()
+                        && bp.contact_forms.is_empty()
+                        && bp.content_types.is_empty()
+                        && bp.field_groups.is_empty()
+                        && bp.terms.is_empty()
+                        && bp.media.is_empty())
+                {
+                    let allowed: Vec<String> = schema
+                        .as_ref()
+                        .map(|s| {
+                            s.effective_fields
+                                .keys()
+                                .filter(|k| builder::visible_builder_field(s, k, FieldRole::Admin))
+                                .cloned()
+                                .collect()
+                        })
+                        .unwrap_or_default();
+                    if fields::validate_document_block_refs_in_conn(
+                        conn,
+                        &doc,
+                        prev.as_ref(),
+                        &schemas,
+                        None,
+                        Some(&allowed),
+                    )
+                    .await
+                    .is_err()
+                    {
+                        issues.push(Issue::new(
+                            "builder.invalid_reference",
+                            &base,
+                            "Invalid block reference",
+                        ))
+                    }
+                }
+            }
+        }
+    }
+    if issues.is_empty() {
+        Ok(())
+    } else {
+        Err(BlueprintApplyError::Builder(issues, false))
+    }
+}

@@ -110,3 +110,13 @@ test('body recovery stays isolated until authorized, and a newer version is copy
   store.clear();
   assert.equal(store.readBody(key, 'site', 1), undefined);
 });
+
+test('historical IDs remain readable when new imports use the stricter Core rules', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const cases = JSON.parse(await readFile(new URL('../../contracts/blueprint-builder-cases.json', import.meta.url), 'utf8'));
+  for (const { id, legacy, accept } of cases) {
+    const open = () => codec.parseMixedBody(`<!-- od:core/heading ${JSON.stringify({ id })} /-->`);
+    if (legacy || accept) assert.doesNotThrow(open, id);
+    else assert.throws(open, undefined, id);
+  }
+});

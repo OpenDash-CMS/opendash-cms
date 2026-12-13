@@ -36,6 +36,7 @@ struct ValidationWalk<'a> {
     prev_index: &'a HashMap<&'a str, PrevNodeInfo<'a>>,
     allow_unfiltered_html: bool,
     seen_ids: HashSet<&'a str>,
+    fault: (usize, &'static str),
     node_count: usize,
     content_slots: usize,
     lists: usize,
@@ -66,6 +67,7 @@ impl<'a> ValidationWalk<'a> {
             return Err(BuilderError::Invalid("Builder exceeds max depth 8"));
         }
         for node in nodes {
+            self.fault = (self.node_count, "builder.invalid_context");
             self.node_count += 1;
             if self.node_count > MAX_BUILDER_NODES {
                 return Err(BuilderError::Invalid("Builder exceeds 512 nodes"));
@@ -191,6 +193,7 @@ impl<'a> ValidationWalk<'a> {
                 })
                 .map(|entry| &entry.descriptor.schema);
 
+            self.fault.1 = "builder.unavailable_block";
             let Some(schema) = active_schema else {
                 let prev = self
                     .prev_index
@@ -228,6 +231,7 @@ impl<'a> ValidationWalk<'a> {
                 continue;
             };
 
+            self.fault.1 = "builder.invalid_context";
             let effective_ctx = if loop_scope.is_some() {
                 &BuilderContextTarget::LoopItem
             } else {
@@ -259,6 +263,7 @@ impl<'a> ValidationWalk<'a> {
                     "Block is not allowed in this Builder context",
                 ));
             }
+            self.fault.1 = "builder.invalid_child";
             let parent_token = parent_schema.map_or("root", |ps| ps.id.as_str());
             if in_popup && node.block_id == "core/popup" {
                 return Err(BuilderError::Invalid("Nested core/popup is not allowed"));
@@ -288,6 +293,7 @@ impl<'a> ValidationWalk<'a> {
                     super::canonical_legacy_block_id(&prev.node.block_id) == canonical_id
                 })
                 .map(|prev| &prev.node.props);
+            self.fault.1 = "builder.invalid_field";
             let normalized_props = super::list_rules::validate_values_with_legacy_fallbacks(
                 canonical_id,
                 schema,
@@ -348,6 +354,7 @@ impl<'a> ValidationWalk<'a> {
                 }
             }
 
+            self.fault.1 = "builder.invalid_child";
             let next_in_popup = in_popup || node.block_id == "core/popup";
             if node.block_id == "core/loop-item" {
                 let mut child_loop_counters = LoopCounters::default();
@@ -395,6 +402,23 @@ impl BuilderDocument {
         previous: Option<&BuilderDocument>,
         allow_unfiltered_html: bool,
     ) -> Result<(), BuilderError> {
+        self.validate_traced(
+            catalog,
+            ctx,
+            previous,
+            allow_unfiltered_html,
+            &mut (0, "builder.invalid_body"),
+        )
+    }
+
+    pub(super) fn validate_traced(
+        &self,
+        catalog: &RegistryCatalog<RegisteredBlockSchema>,
+        ctx: &BuilderContextTarget,
+        previous: Option<&BuilderDocument>,
+        allow_unfiltered_html: bool,
+        fault: &mut (usize, &'static str),
+    ) -> Result<(), BuilderError> {
         if self.schema_version != BUILDER_SCHEMA_VERSION {
             return Err(BuilderError::Invalid(
                 "Builder AST tiền-V1 (cấu trúc sections cũ hoặc schema_version != 1) không được hỗ trợ ở Clean-Slate V1.",
@@ -410,12 +434,17 @@ impl BuilderDocument {
             prev_index: &prev_index,
             allow_unfiltered_html,
             seen_ids: HashSet::new(),
+            fault: *fault,
             node_count: 0,
             content_slots: 0,
             lists: 0,
             pattern_refs: 0,
         };
-        walk.visit_nodes(&self.blocks, 1, None, None, None, None, false)?;
+        if let Err(e) = walk.visit_nodes(&self.blocks, 1, None, None, None, None, false) {
+            *fault = walk.fault;
+            return Err(e);
+        }
+        *fault = (usize::MAX, "builder.invalid_context");
         super::product_context::check(&self.blocks, false, &mut [0; 2])?;
         self.to_json()?;
         Ok(())
