@@ -82,7 +82,7 @@ async fn upgrade(db: &SqlitePool, root: &Path, id: &str, version: &str) -> Strin
     .unwrap();
     format!("current:{}:{}", id, updated.install_generation)
 }
-async fn select(db: &SqlitePool, root: &Path, id: &str) {
+pub(super) async fn select(db: &SqlitePool, root: &Path, id: &str) {
     let cas = get_active_selection(db).await.unwrap().version;
     assert!(matches!(
         activate_revision(db, root, id, Some(cas)).await.unwrap(),
@@ -116,7 +116,7 @@ where
     }
 }
 #[allow(clippy::too_many_arguments)]
-async fn save_when_package_ready(
+pub(super) async fn save_when_package_ready(
     db: &SqlitePool,
     root: &Path,
     target: &TemplateCandidate,
@@ -132,7 +132,7 @@ async fn save_when_package_ready(
     })
     .await
 }
-async fn document_when_package_ready(
+pub(super) async fn document_when_package_ready(
     db: &SqlitePool,
     root: &Path,
     target: &TemplateCandidate,
@@ -141,7 +141,7 @@ async fn document_when_package_ready(
     package_ready(|| crate::storage::overrides::get_template_document(db, root, target, locale))
         .await
 }
-async fn reset_when_package_ready(
+pub(super) async fn reset_when_package_ready(
     db: &SqlitePool,
     root: &Path,
     id: i64,

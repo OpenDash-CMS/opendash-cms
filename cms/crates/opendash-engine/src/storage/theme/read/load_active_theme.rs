@@ -50,9 +50,16 @@ pub(in crate::storage) async fn load_active_theme_in_conn(
     conn: &mut sqlx::SqliteConnection,
     themes_root: &Path,
 ) -> ApiResult<Option<ActiveTheme>> {
-    let mut files_guard = Some(crate::package_fs::gate().try_read().map_err(|_| {
+    let files_guard = Some(crate::package_fs::gate().try_read().map_err(|_| {
         ApiError::service_unavailable("Package update in progress; retry this read")
     })?);
+    load_active_theme_guarded(conn, themes_root, files_guard).await
+}
+pub(in crate::storage) async fn load_active_theme_guarded(
+    conn: &mut sqlx::SqliteConnection,
+    themes_root: &Path,
+    mut files_guard: Option<tokio::sync::RwLockReadGuard<'static, ()>>,
+) -> ApiResult<Option<ActiveTheme>> {
     let Some(CapturedTheme {
         manifest,
         revision,

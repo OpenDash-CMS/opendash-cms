@@ -213,3 +213,7 @@ Sitemap writer-reservation BUSY/LOCKED, pool pressure and cancellation yield wit
 
 - Admin settings, REST v1 and MCP attribute writes use the site mutation coordinator, admin role and CSRF/session or scoped bearer validation. The storage writer in `storage/commerce/attributes.rs` opens an entry write transaction, checks definition version and writes dictionary values atomically. Public filters are read-only.
 - Product assignments are written in the same transaction as the product and its variants. CSV dry runs roll back the entire batch. Changing an attached axis or replacing a linked SKU requires explicit remapping. Toggle preserves definitions. Purge removes the attribute links and dictionary.
+
+### Active theme media projection (0086)
+
+Theme activation and accepted file sync replace the indexed source snapshot inside the package gate and existing write transaction. Startup and restore rebuild it under a package read guard and an immediate transaction before serving. The admitted template save/reset and provider ACL writers recompute effective reachability from that snapshot in their own transactions. Locales and publication are evaluated on reads. The index is derived, has no public writer and never creates template overrides. Media retention includes masked source links separately from public authorization.

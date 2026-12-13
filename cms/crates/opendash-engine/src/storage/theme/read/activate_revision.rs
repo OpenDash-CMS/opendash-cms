@@ -416,6 +416,12 @@ pub async fn activate_revision(
                     }
                 }
             }
+            if let Err(err) =
+                Box::pin(super::super::source_media::refresh(&mut conn, themes_root)).await
+            {
+                let _ = sqlx::query("ROLLBACK").execute(&mut *conn).await;
+                return Err(err);
+            }
             sqlx::query("COMMIT").execute(&mut *conn).await?;
             if let Some(ref slug) = folder_slug {
                 super::super::live_cache::invalidate_live_theme_cache(

@@ -132,3 +132,5 @@ mod suite_02;
 mod studio_revision;
 
 mod layout_documents;
+
+mod source_media;

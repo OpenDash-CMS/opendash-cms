@@ -199,3 +199,4 @@ A plus marks a new file. Shared files change in slice order.
 ### Integration files identified at implementation
 - S02 also updates `cms/crates/opendash-server/src/mcp/tools.rs`. The stdio bridge currently prepends HTTP text to structured Blueprint errors.
 - S03 also touches `cms/crates/opendash-engine/src/storage/theme/read/load_active_theme.rs` for access under the existing package guard, and `cms/crates/opendash-engine/src/storage/overrides/template_document.rs` for single override reset.
+- S03 replays the snapshot from the existing provider ACL writer in Engine storage/page/read.rs. A locale view over the shared graph avoids duplicating identical ASTs for each enabled locale. Migration assertions, Blueprint option helpers and theme test fixtures change alongside it.

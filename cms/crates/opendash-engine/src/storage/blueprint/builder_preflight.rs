@@ -24,6 +24,7 @@ fn invalid_theme() -> BlueprintApplyError {
 pub(super) struct Candidate {
     pub id: String,
     pub digest: String,
+    manifest: String,
     blocks: Vec<RegisteredBlockSchema>,
     types: BTreeSet<String>,
 }
@@ -54,6 +55,7 @@ pub(super) async fn candidate(root: &Path, slug: Option<&str>) -> Result<Option<
     .map(|(schema, _)| RegisteredBlockSchema { schema })
     .collect();
     Ok(Some(Candidate {
+        manifest: pkg.manifest_json.to_string(),
         id: pkg.manifest.theme_id,
         digest,
         blocks,
@@ -203,6 +205,30 @@ pub(super) async fn validate(
     next: Option<&Candidate>,
     final_check: bool,
 ) -> Result<()> {
+    if let Some(opts) = bp.theme.as_ref().and_then(|t| t.options.as_ref()) {
+        let specs = option_specs(conn, next).await?;
+        let mut values = Value::Object(opts.clone().into_iter().collect());
+        forms::resolve_blueprint_placeholders(
+            &mut values,
+            "theme.options",
+            &media.media_map,
+            forms,
+        )
+        .map_err(BlueprintApplyError::Validation)?;
+        if let Value::Object(map) = values {
+            for (k, v) in map {
+                let mut refs = option_media(&specs, &k, &v);
+                for id in &media.planned_images {
+                    refs.image_ids.remove(id);
+                    refs.any_ids.remove(id);
+                    refs.file_ids.remove(id);
+                }
+                crate::storage::fields::verify_collected_media_ids_in_conn(conn, &refs)
+                    .await
+                    .map_err(|_| invalid_option(&k))?;
+            }
+        }
+    }
     if !bp.entries.iter().any(|e| e.builder_blocks.is_some()) {
         return Ok(());
     }
@@ -359,4 +385,32 @@ pub(super) async fn validate(
     } else {
         Err(BlueprintApplyError::Builder(issues, false))
     }
+}
+
+use opendash_core::field_schema::{CollectedMediaIds, FieldSpec, collect_media_ids};
+pub(super) fn invalid_option(key: &str) -> BlueprintApplyError {
+    BlueprintApplyError::Validation(vec![BlueprintFieldError {
+        path: format!("theme.options.{key}"),
+        message: "Invalid theme option media".into(),
+    }])
+}
+pub(super) async fn option_specs(
+    conn: &mut SqliteConnection,
+    next: Option<&Candidate>,
+) -> Result<Vec<FieldSpec>> {
+    let raw = if let Some(c) = next {
+        c.manifest.clone()
+    } else {
+        sqlx::query_scalar::<_,String>("SELECT r.manifest_json FROM runtime_theme_selection a JOIN runtime_theme_revisions r ON r.revision_id=a.revision_id WHERE a.id=1").fetch_optional(conn).await?.unwrap_or_else(||"{}".into())
+    };
+    crate::storage::settings::parse_theme_options_schema(&raw).map_err(|_| invalid_theme())
+}
+pub(super) fn option_media(specs: &[FieldSpec], key: &str, v: &Value) -> CollectedMediaIds {
+    let Some(spec) = specs.iter().find(|s| s.key == key) else {
+        return CollectedMediaIds::default();
+    };
+    collect_media_ids(
+        std::slice::from_ref(spec),
+        &BTreeMap::from([(key.to_owned(), v.clone())]),
+    )
 }

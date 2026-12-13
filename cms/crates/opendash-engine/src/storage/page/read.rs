@@ -560,6 +560,7 @@ pub async fn resync_plugin_block_acls_in_tx(conn: &mut SqliteConnection) -> ApiR
                 .await?;
         }
     }
+    Box::pin(crate::storage::theme::source_media::replay(conn)).await?;
     Ok(())
 }
 

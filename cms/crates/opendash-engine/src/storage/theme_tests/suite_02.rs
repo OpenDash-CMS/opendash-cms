@@ -112,7 +112,7 @@ async fn override_atomic_cas_reset_source_and_part_cycle_and_slot_contract() {
 }
 
 #[tokio::test]
-async fn unpublished_id_specific_override_is_pinned_but_not_publicly_readable() {
+async fn orphan_override_is_pinned_even_when_its_entry_becomes_public() {
     let tmp = TempDirGuard::new("acl");
     let db = init_db(&tmp.path().join("site.sqlite")).await.unwrap();
     let media_id = "a".repeat(64);
@@ -157,8 +157,9 @@ async fn unpublished_id_specific_override_is_pinned_but_not_publicly_readable() 
         .execute(&db)
         .await
         .unwrap();
+    // An orphan retention row is not a rendered override.
     assert!(
-        public_content::media_is_referenced(&db, &media_id)
+        !public_content::media_is_referenced(&db, &media_id)
             .await
             .unwrap()
     );

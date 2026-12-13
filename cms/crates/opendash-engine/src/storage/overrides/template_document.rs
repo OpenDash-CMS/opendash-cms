@@ -488,6 +488,7 @@ pub async fn delete_override_fenced(
         ));
     }
     let next = template_document_in_tx(&mut tx, themes_root, &row.target).await?;
+    Box::pin(crate::storage::theme::source_media::replay(&mut tx)).await?;
     tx.commit().await?;
     crate::cache::SiteCacheEpoch::global().bump();
     Ok(ResetTemplateOutcome {

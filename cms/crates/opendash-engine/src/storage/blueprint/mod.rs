@@ -294,8 +294,7 @@ async fn apply_blueprint_tx(
             )
             .map_err(BlueprintApplyError::Validation)?;
             if let (Some(tid), Value::Object(map)) = (active_theme_id.as_deref(), resolved) {
-                let known_media: std::collections::BTreeSet<&str> =
-                    ingested.media_map.values().map(String::as_str).collect();
+                let specs = builder_preflight::option_specs(&mut tx, None).await?;
                 for (k, v) in map {
                     let vj = serde_json::to_string(&v)
                         .map_err(|e| BlueprintApplyError::Internal(e.to_string()))?;
@@ -309,21 +308,21 @@ async fn apply_blueprint_tx(
                     .bind(&vj)
                     .execute(&mut *tx)
                     .await?;
-                    let mut opt_media_set = std::collections::BTreeSet::new();
-                    forms::collect_known_media_ids(&v, &known_media, &mut opt_media_set);
-                    if !opt_media_set.is_empty() {
-                        crate::storage::settings::sync_theme_option_media_refs_in_conn(
-                            &mut *tx,
-                            tid,
-                            "theme",
-                            tid,
-                            effective_default_locale,
-                            &k,
-                            &opt_media_set,
-                        )
+                    let ids = builder_preflight::option_media(&specs, &k, &v);
+                    crate::storage::fields::verify_collected_media_ids_in_conn(&mut tx, &ids)
                         .await
-                        .map_err(|e| BlueprintApplyError::Internal(e.1.to_string()))?;
-                    }
+                        .map_err(|_| builder_preflight::invalid_option(&k))?;
+                    crate::storage::settings::sync_theme_option_media_refs_in_conn(
+                        &mut tx,
+                        tid,
+                        "theme",
+                        tid,
+                        "",
+                        &k,
+                        &ids.all_ids(),
+                    )
+                    .await
+                    .map_err(|e| BlueprintApplyError::Internal(e.1.to_string()))?;
                 }
             }
         }
