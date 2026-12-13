@@ -167,10 +167,12 @@ def verify_viewports_and_a11y(browser, base: str, order_number: str, theme: str,
 
     # Custom-font & theme CSS-stress check on /products/ao-thun-ux -> re-add item & inspect /cart
     page.goto(f"{base}/shop", wait_until="domcontentloaded")
-    page.locator("[data-od-quick-add]").first.click()
-    page.wait_for_timeout(300)
+    with page.expect_response(lambda r: "/api/public/commerce/cart/items" in r.url):
+        page.locator("[data-od-quick-add]").first.click()
     page.goto(f"{base}/cart", wait_until="domcontentloaded")
-    page.add_style_tag(content=":root { --od-token-font-body: Georgia, serif; } h2 { font-size: 48px !important; }")
+    natural_title_font = page.locator(".od-cart-item-title").first.evaluate("el => parseFloat(getComputedStyle(el).fontSize)")
+    assert natural_title_font <= 24.0, f".od-cart-item-title bloated by theme h2: {natural_title_font}px"
+    page.add_style_tag(content=":root { --od-token-font-body: Georgia, serif; } .ods-main h2, main h2, h2 { font-size: 48px; }")
     title_font = page.locator(".od-cart-item-title").first.evaluate("el => parseFloat(getComputedStyle(el).fontSize)")
     assert title_font <= 24.0, f".od-cart-item-title bloated under oversized theme h2: {title_font}px"
 

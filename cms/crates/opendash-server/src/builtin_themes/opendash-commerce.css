@@ -44,6 +44,8 @@
   cursor: pointer;
 }
 
+[data-od-cart-page] h2.od-cart-item-title,
+.od-commerce-cart h2.od-cart-item-title,
 .od-cart-item-title {
   font-size: 1rem;
   line-height: 1.4;
