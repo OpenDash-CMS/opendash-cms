@@ -217,18 +217,227 @@ def build(out):
         raise
     print(name, pin, commit)
 
+
+def atomic(path, obj):
+    with tempfile.NamedTemporaryFile(dir=path.parent, delete=False) as stream:
+        stream.write(encode(obj))
+        stream.flush()
+        os.fsync(stream.fileno())
+    os.replace(stream.name, path)
+
+
+@contextmanager
+def locked(state):
+    path = check_path(state/"lock")
+    with path.open("a+b") as handle:
+        handle.seek(0)
+        try:
+            if os.name == "nt":
+                import msvcrt
+                msvcrt.locking(handle.fileno(), msvcrt.LK_NBLCK, 1)
+            else:
+                import fcntl
+                fcntl.flock(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except OSError as exc:
+            raise ValueError("another kit operation holds the lock") from exc
+        yield
+
+
+def record(value):
+    require(set(value) == {"version", "metadata", "files"}, "invalid managed record")
+    version(value["version"])
+    check_hash(value["metadata"])
+    inventory(value["files"], False)
+    for h in value["files"].values():
+        check_hash(h)
+    return value
+
+
+def receipt(obj):
+    require(set(obj) == {"schema", "id", "current", "previous"} and obj["schema"] == 1
+            and re.fullmatch("[a-f0-9]{32}", obj["id"]), "bad receipt")
+    record(obj["current"])
+    if obj["previous"] is not None:
+        record(obj["previous"])
+    return obj
+
+
+def inspect_tree(path, expected):
+    """Refuse untracked files and directories, including empty ones."""
+    require(check_path(path).is_dir(), f"missing directory: {path}")
+    wanted = {parent.as_posix() for key in expected for parent in Path(key).parents}
+    actual = {}
+    for item in path.rglob("*"):
+        check_path(item)
+        key = item.relative_to(path).as_posix()
+        if item.is_dir():
+            require(key in wanted, f"unmanaged directory: {item}")
+        else:
+            require(key in expected, f"unmanaged file: {item}")
+            actual[key] = digest(read(item, MEMBER))
+    require(actual == expected, f"modified managed files: {path}")
+
+
+def subset(item, skill):
+    prefix = skill + "/"
+    return {k[len(prefix):]: v for k, v in item["files"].items() if k.startswith(prefix)}
+
+
+def inspect_live(live, current):
+    for skill in SKILLS:
+        path = check_path(live/skill)
+        if current:
+            inspect_tree(path, subset(current, skill))
+        else:
+            require(not path.exists(), f"unmanaged existing skill: {path}")
+
+
+def previous(state, obj):
+    folder = check_path(state/obj["id"])
+    require({p.name for p in folder.iterdir()} == {"old", "new"}, "unexpected transaction files")
+    inspect_tree(folder/"new", {})
+    inspect_tree(folder/"old", obj["previous"]["files"] if obj["previous"] else {})
+    return folder/"old"
+
+
+def recover(state, live, saved):
+    journal = check_path(state/"journal.json")
+    if not journal.exists():
+        return saved
+    tx = decode(read(journal, META*4))
+    before = receipt(tx["before"]) if tx["before"] is not None else None
+    after = receipt(tx["after"])
+    old = before["current"] if before else None
+    require(saved in (before, after) and after["previous"] == old
+            and (not before or before["id"] != after["id"]), "ambiguous journal")
+    folder = check_path(state/after["id"])
+    require({p.name for p in folder.iterdir()} == {"old", "new"}, "unexpected staging content")
+    if before:
+        previous(state, before)
+    if saved == after:
+        inspect_live(live, after["current"])
+        previous(state, after)
+        journal.unlink()
+        if before:
+            shutil.rmtree(state/before["id"])
+        return saved
+
+    # Validate all intermediate states before reversing even one move.
+    for name in ("new", "old"):
+        require({p.name for p in check_path(folder/name).iterdir()} <= set(SKILLS),
+                "unexpected staged directory")
+    moves = []
+    for skill in SKILLS:
+        dest = check_path(live/skill)
+        backup = check_path(folder/"old"/skill)
+        pending = check_path(folder/"new"/skill)
+        moved = backup.exists()
+        installed = not pending.exists()
+        require(not moved or old, "unexpected backup")
+        require(not (installed and old and not moved), "missing backup")
+        inspect_tree(dest if installed else pending, subset(after["current"], skill))
+        if old:
+            inspect_tree(backup if moved else dest, subset(old, skill))
+        if not installed and (moved or not old):
+            require(not dest.exists(), "unexpected live edits")
+        if installed:
+            moves.append((dest, pending))
+        if moved:
+            moves.append((backup, dest))
+    for src, dst in moves:
+        src.rename(dst)
+    inspect_live(live, old)
+    journal.unlink()
+    shutil.rmtree(folder)
+    return before
+
+
+def transact(state, live, before, item, files):
+    old = before["current"] if before else None
+    after = receipt(dict(schema=1, id=uuid.uuid4().hex, current=item, previous=old))
+    folder = state/after["id"]
+    folder.mkdir()
+    staged = folder/"new"
+    staged.mkdir()
+    (folder/"old").mkdir()
+    for key, data in files.items():
+        path = staged/key
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(data)
+    inspect_tree(staged, item["files"])
+    inspect_live(live, old)
+    atomic(state/"journal.json", dict(before=before, after=after))
+    for skill in SKILLS:
+        if old:
+            (live/skill).rename(folder/"old"/skill)
+        (staged/skill).rename(live/skill)
+    inspect_live(live, item)
+    previous(state, after)
+    atomic(state/"receipt.json", after)
+    return recover(state, live, after)
+
+
+def manage(project, action, candidate=None):
+    require(check_path(project).is_dir(), "project must exist")
+    live = check_path(project/".agents/skills")
+    state = check_path(project/".agents"/KIT)
+    if action != "install":
+        require(state.is_dir(), "no managed kit")
+    state.mkdir(parents=True, exist_ok=True)
+    with locked(state):
+        path = check_path(state/"receipt.json")
+        saved = receipt(decode(read(path, META*2))) if path.exists() else None
+        saved = recover(state, live, saved)
+        if not saved:
+            require(action == "install", "no managed kit")
+        else:
+            previous(state, saved)
+        current = saved["current"] if saved else None
+        inspect_live(live, current)
+        if action == "status":
+            return current
+        if action == "rollback":
+            item = saved["previous"]
+            require(item, "no previous version")
+            folder = previous(state, saved)
+            files = {k: read(folder/k, MEMBER) for k in item["files"]}
+        else:
+            item, files = candidate
+            if current == item:
+                return item
+            if current:
+                require(action == "update" and version(item["version"]) > version(current["version"]),
+                        "use update with a newer version or rollback")
+        live.mkdir(parents=True, exist_ok=True)
+        require(live.stat().st_dev == state.stat().st_dev, "staging must share filesystem")
+        return transact(state, live, saved, item, files)["current"]
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest="action", required=True)
     commands.add_parser("build").add_argument("--out", type=Path, required=True)
-    verify_cmd = commands.add_parser("verify")
-    verify_cmd.add_argument("--metadata", type=Path, required=True)
-    verify_cmd.add_argument("--sha256", required=True)
+    for action in ("verify", "install", "status", "update", "rollback"):
+        command = commands.add_parser(action, allow_abbrev=False)
+        if action in ("verify", "install", "update"):
+            command.add_argument("--metadata", type=Path, required=True)
+            command.add_argument("--sha256", required=True)
+        if action != "verify":
+            command.add_argument("--project", type=Path, required=True)
     args = parser.parse_args()
     if args.action == "build":
-        build(args.out.absolute())
-    else:
-        print("Verified", verify(args.metadata.absolute(), args.sha256)[0]["version"])
+        return build(args.out.absolute())
+    candidate = None
+    if hasattr(args, "metadata"):
+        meta, files = verify(args.metadata.absolute(), args.sha256)
+        if args.action == "verify":
+            print("Verified", meta["version"], meta["source_commit"], meta["sha256"])
+            return
+        candidate = dict(version=meta["version"], metadata=args.sha256,
+                         files={k: digest(data) for k, data in files.items()}), files
+    result = manage(args.project.absolute(), args.action, candidate)
+    print("Managed", result["version"], result["metadata"])
+
 
 
 if __name__ == "__main__":

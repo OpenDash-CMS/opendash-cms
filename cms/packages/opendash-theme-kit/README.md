@@ -25,13 +25,79 @@ Start with `$opendash-theme`, your site URL, a configured MCP or REST connection
 - Routing rules: [AGENTS.md](./rules/AGENTS.md)
 - Standalone bundler: [pack-plugin.py](./pack-plugin.py)
 
-## Exporting & Installing Locally
+## Project installation and updates
+
+**1.4.0 is a candidate. Download URLs below are templates pending publication.** A theme author needs Python 3.11+, an existing writable project and a host that discovers project skills under `.agents/skills/`. No CMS checkout, Git, server shell or admin login is needed to install. The helper runs locally with standard library modules only. Use a trusted single-user workspace, close other writers and back up before updating.
+
+1. Obtain the version, full source commit, helper SHA-256 and metadata SHA-256 via an independently trusted Owner announcement. Stop if any pin is missing. Download into a new directory outside your project. Replace the placeholders before running.
+2. Download the helper from that commit. Compare its checksum with the trusted helper pin **before** running Python. Do not use a checksum supplied only by the downloaded files.
+
+```bash
+COMMIT='<full 40-character commit>'
+HELPER_SHA='<trusted helper sha256>'
+PIN='<trusted metadata sha256>'
+VERSION=1.4.0
+PROJECT='/absolute/path/to/project'
+curl -fLO "https://raw.githubusercontent.com/OpenDash-CMS/opendash-cms/$COMMIT/cms/packages/opendash-theme-kit/distribution.py"
+shasum -a 256 distribution.py
+```
+
+On Windows use `Get-FileHash -Algorithm SHA256 .\distribution.py` and compare the hexadecimal digest. On Linux use `sha256sum distribution.py`. If the digest differs from HELPER_SHA, discard the download. Use a native path without symlinks or junctions. Python may be invoked with `py -3.11` on Windows.
+
+3. Download all three assets from the pinned tag. Verify the archive offline. Confirm the reported source commit matches COMMIT. The SHA256SUMS file alone does not authenticate the release.
+
+```bash
+URL="https://github.com/OpenDash-CMS/opendash-cms/releases/download/theme-kit-v$VERSION"
+META="opendash-theme-kit-$VERSION.json"
+curl -fLO "$URL/$META"
+curl -fLO "$URL/opendash-theme-kit-$VERSION.zip"
+curl -fLO "$URL/SHA256SUMS"
+python3 -I distribution.py verify --metadata "$META" --sha256 "$PIN"
+```
+
+4. Only after verification succeeds, run the following commands. Every operation returns zero on success. Stop on a nonzero exit.
+
+```bash
+python3 -I distribution.py install --project "$PROJECT" --metadata "$META" --sha256 "$PIN"
+python3 -I distribution.py status --project "$PROJECT"
+```
+
+The installer copies only the seven skill folders. It leaves project instructions and other skills alone. Keep the private receipt, transaction files and one previous set in `.agents/opendash-theme-kit/` out of Git. Restart the host or reload skills. In a fresh session request `$opendash-theme List available blocks and field types on my staging site, read only, then stop.` Check live capabilities before writing. Stop if discovery, scope or a required feature is unavailable.
+
+### Updating and recovery
+
+- For manual 1.3.0 installs, first back up your work. Move only the seven matching skill folders you own out of the project. Preserve local edits separately. Disable conflicting global copies in the host. The installer refuses to adopt unmanaged folders. Repeating the identical install is safe.
+- For a managed installation repeat steps 1–3 with a newer release and its own pins, then run `python3 -I distribution.py update --project "$PROJECT" --metadata "$META" --sha256 "$PIN"`. Same-version replacements and implicit downgrades are rejected.
+- Run `python3 -I distribution.py rollback --project "$PROJECT"` to restore the previous managed set offline. Only one previous version is retained. Verify status, reload and repeat discovery.
+- If interrupted, stop other writers. Run status to recover the last committed receipt or retry the first install if no receipt exists. A held lock means another operation is active. Never delete a lock or journal to force an update. If unexpected files, local edits or inconsistent state block recovery, preserve the entire project and restore from a known backup or reconcile manually. Receipt hashes detect drift, not malicious control of the local account.
+
+### Compatibility and evidence
+
+| Component | Evidence and limits |
+| --- | --- |
+| 1.3.0 K11 | Main debug binary SHA-256 d780621b259181891fcdea45fca4f5f654fc924c1e1313f01918831aa4322c16. Theme V1 service and Commerce shop, scripted REST and HTTP MCP, independent REST service and MCP shop on loopback. |
+| 1.4.0 candidate | Same Theme V1 skills plus managed distribution. See the K12 verification record in the source repository for the exact tested archive and binary. No independent author retest implied. |
+| Tagged CMS v0.4.0 and other builds | Compatibility unverified. Server version alone is insufficient. Discover live schemas and permissions. Commerce must be enabled for the shop. |
+| Tooling | Python 3.11+ for installation. Project discovery is host dependent. Playwright with Chrome and jsonschema are only required for the full browser acceptance harness. |
+
+### Maintainer checklist
+
+Use a clean reviewed commit on Linux or macOS with CPython 3.11, Git and K10 dependencies. Run `python3.11 cms/packages/opendash-theme-kit/distribution.py build --out /absolute/new-directory` outside the checkout as the output target. K10 checks run automatically. Only inventory-listed Git blobs are used. Normalize working files to Git LF bytes. Only .DS_Store and Python bytecode under __pycache__ are skipped in public trees. The release contains a deterministic stored ZIP, format 1 metadata with file hashes and SHA256SUMS. Maximum sizes are 1 MiB metadata, 65 MiB ZIP, 256 entries, 16 MiB per file and 64 MiB total payload.
+
+Build twice on the same host, compare bytes, verify the exact assets and complete the installed-kit trials. Record the source SHA and trusted pins including distribution.py. Keep release artifacts separate from the legacy exports below.
+
+After explicit Owner approval only, record the CMS Latest tag. Use the exact tested commit and a new tag matching `theme-kit-v` plus plugin.json version. Create a separate release with Latest disabled (`--latest=false`), attach exactly the three verified files and never overwrite a tag or asset. Verify the tag target, re-download and verify assets, confirm CMS Latest is unchanged and publish the pins through the trusted channel. Stop and notify the Owner on mismatch. Do not run the CMS binary release workflow for a kit.
+
+
+## Legacy export for development
+
+Directory export replaces its destination. Only use new empty paths. Do not point this tool at installed skills.
 
 Inside the OpenDash repository, the bundled skills are already active via `.agents/skills/`. To export a standalone, zero-dependency plugin directory (for `~/.gemini/config/plugins/opendash-theme-kit` or external projects) or a distributable `.zip`:
 
 ```bash
-# Export directly into your global Antigravity plugins folder:
-python3 cms/packages/opendash-theme-kit/pack-plugin.py --out ~/.gemini/config/plugins/opendash-theme-kit
+# Export for inspection in a new path:
+python3 cms/packages/opendash-theme-kit/pack-plugin.py --out ./dist/new-kit
 
 # Or build a distributable ZIP archive:
 python3 cms/packages/opendash-theme-kit/pack-plugin.py --out ./dist/opendash-theme-kit.zip
