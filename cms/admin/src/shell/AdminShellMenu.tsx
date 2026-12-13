@@ -245,7 +245,7 @@ export function buildMenuTree(
       adminOnly: true,
       children: [
         { label: __("Installed themes"), hash: '#/appearance/themes' },
-        { label: __("Install theme"), hash: '#/appearance/themes/install' },
+        { label: __("Install new theme"), hash: '#/appearance/themes/install' },
         { label: __("Theme code editor"), hash: '#/appearance/themes/editor' },
       ],
     },
@@ -290,7 +290,7 @@ export function buildMenuTree(
       id: 'seo',
       label: __("SEO"),
       icon: 'search',
-      hash: '#/settings/seo',
+      hash: '#/seo',
       group: 'site-tools',
       adminOnly: true,
     },
@@ -298,7 +298,7 @@ export function buildMenuTree(
       id: 'redirects',
       label: __("Redirects & 404"),
       icon: 'arrow-right',
-      hash: '#/tools/redirects',
+      hash: '#/redirects',
       group: 'site-tools',
       adminOnly: true,
     },
@@ -340,7 +340,7 @@ export function buildMenuTree(
       adminOnly: true,
       children: [
         { label: _x("Installed plugins", "shell.installed_plugins"), hash: '#/plugins' },
-        { label: _x("Install plugin", "shell.install_plugin"), hash: '#/plugins/install' },
+        { label: _x("Install new plugin", "shell.install_plugin"), hash: '#/plugins/install' },
       ],
     },
     ...pluginTopPages,
@@ -353,7 +353,6 @@ export function buildMenuTree(
       adminOnly: true,
       children: [
         { label: __("General"), hash: '#/settings/general' },
-        { label: __("Homepage & reading"), hash: '#/settings/reading' },
         { label: __("Permalinks"), hash: '#/settings/permalinks' },
         { label: __("Multilingual"), hash: '#/settings/multilingual', adminOnly: true },
         { label: __("Email notifications"), hash: '#/settings/smtp' },
@@ -531,8 +530,11 @@ export function resolveSelectedNavHash({
     }
     return '#/studio';
   }
-  if (route.view === 'tools') return `#/tools/${route.sub}`;
+  if (route.view === 'tools') {
+    return route.sub === 'redirects' || route.sub === '404-log' ? '#/redirects' : `#/tools/${route.sub}`;
+  }
   if (route.view === 'settings') {
+    if (route.sub === 'seo') return '#/seo';
     return route.sub === 'content-types' ? '#/content-structure/content-types' : `#/settings/${route.sub}`;
   }
   if (route.view === 'media') return '#/media';

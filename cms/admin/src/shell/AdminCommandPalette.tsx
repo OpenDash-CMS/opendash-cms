@@ -91,7 +91,7 @@ export function buildCommandPaletteItems({
   addItem({ id: 'action:upload-media', label: __("Upload media"), group: __("Media library"), hash: '#/media/upload', keywords: 'media upload' });
   if (isAdmin) {
     addItem({ id: 'action:contact-inbox', label: _x("Contact inbox", "shell.contact"), group: __("Contact"), hash: '#/contact/inbox', keywords: 'contact messages submissions' });
-    addItem({ id: 'action:404-log', label: __("404 Monitor"), group: __("Site Tools"), hash: '#/tools/404-log', keywords: '404 redirects monitor' });
+    addItem({ id: 'action:404-log', label: __("404 Monitor"), group: __("Site Tools"), hash: '#/redirects/404-log', keywords: '404 redirects monitor' });
     addItem({ id: 'action:studio', label: __("Open Studio"), group: __("Appearance"), hash: '#/studio', keywords: 'studio customize' });
   }
   addItem({ id: 'action:profile', label: __("My profile"), group: __("Account"), hash: '#/users/profile', keywords: 'profile password 2fa' });

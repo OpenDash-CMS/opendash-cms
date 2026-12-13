@@ -1,6 +1,6 @@
 import { PackageUpdateButton } from '../shared/PackageUpdateButton.tsx';
 import { PackageUpdateNoticePill } from '../updates/UpdatesNoticeBanners.tsx';
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useI18n } from '../../i18n/index.tsx';
 import {
   deleteThemeRevision,
@@ -38,15 +38,38 @@ export const ThemeRevisionActions: React.FC<ThemeRevisionActionsProps> = ({
   const [deleteFiles, setDeleteFiles] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [reloading, setReloading] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const menuRef = useRef<HTMLDivElement | null>(null);
 
   const blocked =
     isActive || isDevTheme || revision.theme_id === 'opendash-starter' || !csrfToken || busy;
   const isFolderTheme = revision.source_kind === 'folder';
+  const canDelete = !isActive && revision.theme_id !== 'opendash-starter' && !isDevTheme;
   const canDeleteFolderFromDisk =
-    revision.install_generation === undefined && revision.source_kind === 'folder' && !isActive;
+    revision.install_generation === undefined && isFolderTheme && !isActive;
+  const hasMenuActions = isFolderTheme || revision.install_generation !== undefined || canDelete;
+
+  useEffect(() => {
+    if (!menuOpen) return;
+    const onPointerDown = (event: MouseEvent) => {
+      if (menuRef.current && !menuRef.current.contains(event.target as Node)) {
+        setMenuOpen(false);
+      }
+    };
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setMenuOpen(false);
+    };
+    document.addEventListener('mousedown', onPointerDown);
+    document.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', onPointerDown);
+      document.removeEventListener('keydown', onKeyDown);
+    };
+  }, [menuOpen]);
 
   const handleReload = async () => {
     if (!csrfToken || reloading) return;
+    setMenuOpen(false);
     setReloading(true);
     try {
       await reloadThemeFromDisk(revision.theme_id, csrfToken);
@@ -76,53 +99,114 @@ export const ThemeRevisionActions: React.FC<ThemeRevisionActionsProps> = ({
   };
 
   return (
-    <div className="flex flex-wrap items-center gap-2 border-t border-zinc-200/80 pt-3">
-      {primaryAction}
-      {isFolderTheme && (
-        <a
-          href={`#/appearance/themes/editor/${encodeURIComponent(revision.theme_id)}`}
-          className="inline-flex h-8 items-center justify-center rounded-md border border-zinc-300 bg-white px-2.5 text-xs font-medium text-zinc-800 no-underline transition-colors hover:border-zinc-400 hover:bg-zinc-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-od-accent"
-          data-testid={`edit-theme-code-${revision.theme_id}`}
-        >
-          {__("Theme Code")}
-        </a>
+    <div className="flex items-center justify-between gap-2 border-t border-zinc-200/80 pt-2.5">
+      <div className="flex min-w-0 flex-wrap items-center gap-2">
+        {primaryAction ?? (
+          isActive ? (
+            <span className="text-xs font-medium text-zinc-500">{__('Currently active')}</span>
+          ) : null
+        )}
+        {revision.theme_id !== 'opendash-starter' && revision.theme_id !== 'opendash-storefront' && (
+          <PackageUpdateNoticePill kind="theme" packageId={revision.theme_id} />
+        )}
+      </div>
+
+      {hasMenuActions && (
+        <div className="relative shrink-0" ref={menuRef}>
+          <AdminButton
+            variant="secondary"
+            size="sm"
+            aria-haspopup="menu"
+            aria-expanded={menuOpen}
+            aria-label={__('More actions')}
+            data-testid={`theme-more-actions-${revision.theme_id}`}
+            disabled={deleting || reloading}
+            onClick={() => setMenuOpen(open => !open)}
+          >
+            ⋯
+          </AdminButton>
+          <div
+            role="menu"
+            className={
+              menuOpen
+                ? 'absolute right-0 bottom-full z-30 mb-1.5 w-48 rounded-lg border border-zinc-200 bg-white py-1 drop-shadow-md'
+                : 'hidden'
+            }
+          >
+            {isFolderTheme && (
+              <a
+                role="menuitem"
+                href={`#/appearance/themes/editor/${encodeURIComponent(revision.theme_id)}`}
+                onClick={() => setMenuOpen(false)}
+                className="block w-full px-3 py-1.5 text-left text-xs text-zinc-700 no-underline transition-colors hover:bg-zinc-50 hover:text-zinc-950 focus-visible:bg-zinc-50 focus-visible:outline-none"
+                data-testid={`edit-theme-code-${revision.theme_id}`}
+              >
+                {__('Theme Code')}
+              </a>
+            )}
+            {isFolderTheme && !isDevTheme && csrfToken && (
+              <button
+                type="button"
+                role="menuitem"
+                disabled={busy || deleting || reloading}
+                onClick={() => void handleReload()}
+                className="block w-full px-3 py-1.5 text-left text-xs text-zinc-700 transition-colors hover:bg-zinc-50 hover:text-zinc-950 disabled:cursor-not-allowed disabled:opacity-50"
+                data-testid={`reload-theme-disk-${revision.theme_id}`}
+              >
+                {reloading ? __('Reloading…') : __('Reload from Disk')}
+              </button>
+            )}
+            {revision.install_generation !== undefined && (
+              <div
+                role="none"
+                className="[&_button]:h-auto [&_button]:w-full [&_button]:justify-start [&_button]:rounded-none [&_button]:px-3 [&_button]:py-1.5 [&_button]:text-xs [&_button]:font-normal [&_button]:text-zinc-700 [&_button:hover]:bg-zinc-50"
+              >
+                <PackageUpdateButton
+                  kind="theme"
+                  id={revision.theme_id}
+                  generation={revision.install_generation}
+                  csrfToken={csrfToken}
+                  variant="ghost"
+                  disabled={busy || isDevTheme}
+                  onUpdated={() => {
+                    setMenuOpen(false);
+                    onDeleted(revision.revision_id);
+                  }}
+                  onError={(err) => {
+                    setMenuOpen(false);
+                    onError(err);
+                  }}
+                />
+              </div>
+            )}
+            {canDelete && (
+              <button
+                type="button"
+                role="menuitem"
+                disabled={blocked || deleting}
+                onClick={() => {
+                  setMenuOpen(false);
+                  setDeleteFiles(false);
+                  setConfirmOpen(true);
+                }}
+                className="block w-full px-3 py-1.5 text-left text-xs text-rose-700 transition-colors hover:bg-rose-50 disabled:cursor-not-allowed disabled:opacity-50"
+                data-testid={`delete-theme-rev-${revision.revision_id}`}
+              >
+                {__('Delete')}
+              </button>
+            )}
+          </div>
+        </div>
       )}
-      {isFolderTheme && !isDevTheme && csrfToken && (
-        <AdminButton
-          variant="secondary"
-          size="sm"
-          loading={reloading}
-          disabled={busy || deleting}
-          onClick={() => void handleReload()}
-          data-testid={`reload-theme-disk-${revision.theme_id}`}
-        >
-          {__("Reload from Disk")}
-        </AdminButton>
-      )}
-      {revision.theme_id !== 'opendash-starter' && revision.theme_id !== 'opendash-storefront' && <PackageUpdateNoticePill kind="theme" packageId={revision.theme_id} />}
-      {revision.install_generation !== undefined && <PackageUpdateButton kind="theme" id={revision.theme_id} generation={revision.install_generation} csrfToken={csrfToken} disabled={busy || isDevTheme} onUpdated={() => onDeleted(revision.revision_id)} onError={onError} />}
-      {!isActive && revision.theme_id !== 'opendash-starter' && !isDevTheme && (
-        <AdminButton
-          variant="danger"
-          size="sm"
-          disabled={blocked || deleting}
-          onClick={() => {
-            setDeleteFiles(false);
-            setConfirmOpen(true);
-          }}
-          data-testid={`delete-theme-rev-${revision.revision_id}`}
-        >
-          {__("Delete")}
-        </AdminButton>
-      )}
+
       <ConfirmDialog
         open={confirmOpen}
-        title={__("Delete")}
-        description={__("Delete {{theme}} ({{version}})? Entries and media will be preserved.", {
+        title={__('Delete')}
+        description={__('Delete {{theme}} ({{version}})? Entries and media will be preserved.', {
           theme: revision.theme_id,
           version: revision.display_version ?? revision.version,
         })}
-        confirmLabel={__("Delete")}
+        confirmLabel={__('Delete')}
         tone="danger"
         busy={deleting}
         testId={`confirm-delete-theme-${revision.revision_id}`}
@@ -143,15 +227,15 @@ export const ThemeRevisionActions: React.FC<ThemeRevisionActionsProps> = ({
                 disabled={deleting}
                 onChange={e => setDeleteFiles(e.target.checked)}
               />
-              <span>{__("Also permanently delete theme folder from disk")}</span>
+              <span>{__('Also permanently delete theme folder from disk')}</span>
             </label>
             {deleteFiles ? (
               <AdminAlert tone="error" data-testid="theme-delete-files-warning">
-                {__("Warning: permanently removes the theme folder and all edited template/asset files on disk. This cannot be undone.")}
+                {__('Warning: permanently removes the theme folder and all edited template/asset files on disk. This cannot be undone.')}
               </AdminAlert>
             ) : (
               <p className="text-xs text-zinc-500">
-                {__("Only the database revision is removed; files on disk and site content remain preserved.")}
+                {__('Only the database revision is removed; files on disk and site content remain preserved.')}
               </p>
             )}
           </div>

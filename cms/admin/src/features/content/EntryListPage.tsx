@@ -1613,7 +1613,7 @@ export function EntryListPage({
                             <AdminLinkButton
                               tone="accent"
                               data-testid={`reading-settings-link-${row.id}`}
-                              onClick={() => onNavigateHash('#/settings/reading')}
+                              onClick={() => onNavigateHash('#/studio/reading')}
                               className="underline"
                             >
                               {__("Reading Settings")}

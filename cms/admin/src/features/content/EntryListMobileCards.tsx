@@ -128,7 +128,7 @@ export function EntryListMobileCards({
               <p className="text-[11px] text-amber-800">
                 {__("Assigned in Reading Settings (Homepage or Posts page); reassign before moving to Trash.")}{' '}
                 {userRole === 'admin' && (
-                  <AdminButton variant="ghost" size="sm" onClick={() => onNavigateHash('#/settings/reading')}>
+                  <AdminButton variant="ghost" size="sm" onClick={() => onNavigateHash('#/studio/reading')}>
                     {__("Reading Settings")}
                   </AdminButton>
                 )}

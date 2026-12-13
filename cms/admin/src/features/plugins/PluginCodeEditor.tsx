@@ -300,8 +300,7 @@ export const PluginCodeEditor: React.FC<PluginCodeEditorProps> = ({
   return (
     <section className="min-w-0 space-y-5" data-testid="plugin-code-editor-page">
       <header>
-        <p className="text-xs font-semibold uppercase tracking-widest text-od-accent">{__('System')}</p>
-        <h2 className="mt-1 text-2xl font-bold tracking-tight text-zinc-950">{__('Plugin code editor')}</h2>
+        <h2 className="text-2xl font-bold tracking-tight text-zinc-950">{__('Plugin code editor')}</h2>
       </header>
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-zinc-200 pb-3">
         <div className="flex flex-wrap items-center gap-2.5">

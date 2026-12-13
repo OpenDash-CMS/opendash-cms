@@ -163,7 +163,6 @@
     background: rgba(255, 255, 255, .92);
     backdrop-filter: blur(8px);
   }
-  .od-page-container { max-width: 1440px; margin-inline: auto; }
   .od-topbar #auth-bar {
     display: flex; align-items: center; flex-wrap: wrap; gap: 8px;
     background: none; border: 0; border-radius: 0; padding: 0; margin: 0;

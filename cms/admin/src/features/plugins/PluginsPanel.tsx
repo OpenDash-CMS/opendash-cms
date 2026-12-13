@@ -368,7 +368,7 @@ export const PluginsPanel: React.FC<PluginsPanelProps> = ({
     <div id="plugin-management-section" className="min-w-0 space-y-5">
       <AdminPageHeader
         eyebrow={__('System')}
-        title={mode === 'install' ? _x('Install plugin', 'feature.plugins') : __('Manage plugins')}
+        title={mode === 'install' ? _x('Install new plugin', 'feature.plugins') : __('Manage plugins')}
         description={
           mode === 'install'
             ? __('Install a plugin ZIP package, then enable it when you are ready.')

@@ -530,7 +530,7 @@ export function PermalinkSettingsPage({ user, siteInstanceId, csrfToken, onApiEr
             </div>
           </AdminTabPanel>
           <PermalinkDraftPreview draft={draft} types={typeOptions} taxonomies={taxonomyOptions} onApiError={onApiError} />
-          {dirty && <AdminAlert tone="warning">{__("Changing public URLs can affect search rankings and existing links. Review redirects after saving.")} <a href="#/tools/redirects" className="underline transition-colors hover:text-od-accent-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-od-accent">{__("Redirects & 404")}</a></AdminAlert>}
+          {dirty && <AdminAlert tone="warning">{__("Changing public URLs can affect search rankings and existing links. Review redirects after saving.")} <a href="#/redirects" className="underline transition-colors hover:text-od-accent-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-od-accent">{__("Redirects & 404")}</a></AdminAlert>}
           <div className="space-y-1.5 border-t border-zinc-200 pt-4" data-testid="permalink-server-preview">
             <h3 className="text-xs font-semibold uppercase tracking-wider text-zinc-500">{__("Current server URLs")}</h3>
             <p className="mt-1 text-xs text-zinc-600">

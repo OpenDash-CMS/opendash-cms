@@ -39,7 +39,7 @@ export function RedirectsToolsPanel({
   }, [manualDirty, notFoundDirty, onDirtyChange]);
 
   const handleTabChange = (nextTab: 'redirects' | 'not-found') => {
-    onNavigateHash(nextTab === 'not-found' ? '#/tools/404-log' : '#/tools/redirects');
+    onNavigateHash(nextTab === 'not-found' ? '#/redirects/404-log' : '#/redirects');
   };
 
   return (
@@ -50,7 +50,7 @@ export function RedirectsToolsPanel({
         description={__('Manage manual 301/302 redirect rules, bulk CSV migration, and grouped 404 URLs.')}
         actions={
           <a
-            href="#/settings/seo"
+            href="#/seo"
             data-testid="redirects-seo-link"
             className="inline-flex h-8 items-center rounded-md border border-zinc-300 bg-white px-2.5 text-xs font-medium text-zinc-800 no-underline transition-colors hover:border-zinc-400 hover:bg-zinc-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-od-accent"
           >

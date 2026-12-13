@@ -5,7 +5,7 @@ import type {
   SiteTimeFormat,
   TimezoneCatalog,
 } from '../../api/settings.ts';
-import { ADMIN_CONTROL_CLASS, AdminSubPanel } from '../../components/AdminPrimitives.tsx';
+import { ADMIN_CONTROL_CLASS } from '../../components/AdminPrimitives.tsx';
 import { formatSiteDateTime } from '../../i18n/format.ts';
 import { __, N__ } from '../../i18n/index.tsx';
 
@@ -180,13 +180,13 @@ export function GeneralDateTimeFields({
         </p>
       </div>
 
-      <AdminSubPanel className="max-w-3xl text-sm text-zinc-700" data-testid="timezone-preview">
-        <h3 className="text-xs font-semibold uppercase tracking-wider text-zinc-500">
+      <div className="max-w-3xl border-t border-zinc-100 pt-3 text-sm text-zinc-700" data-testid="timezone-preview">
+        <h4 className="text-xs font-semibold uppercase tracking-wider text-zinc-500">
           {__('Local time examples')}
-        </h3>
+        </h4>
         <p className="mt-1.5">{__('Winter (January 15, 2026): {{time}}', { time: preview.winter })}</p>
         <p className="mt-1">{__('Summer (July 15, 2026): {{time}}', { time: preview.summer })}</p>
-      </AdminSubPanel>
+      </div>
     </>
   );
 }

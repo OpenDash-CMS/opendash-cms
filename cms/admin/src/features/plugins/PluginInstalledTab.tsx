@@ -182,7 +182,7 @@ export const PluginInstalledTab: React.FC<PluginInstalledTabProps> = ({
                 href="#/plugins/install"
                 className="inline-flex h-8 items-center rounded-md bg-od-accent px-3 text-xs font-medium text-white no-underline transition-colors hover:bg-od-accent-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-od-accent"
               >
-                {_x('Install plugin', 'feature.plugins')}
+                {_x('Install new plugin', 'feature.plugins')}
               </a>
             }
           >
