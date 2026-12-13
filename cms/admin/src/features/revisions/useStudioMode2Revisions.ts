@@ -61,6 +61,7 @@ export interface UseStudioMode2RevisionsOptions {
   setClipboard: (clip: StudioBuilderClipboard | null) => void;
   setMenuRequest: (req: StudioMenuRequest | null) => void;
   setEntryTitle: (title: string) => void;
+  setEntryLink: (value: builderApi.EntryBuilderOpen | Promise<builderApi.EntryBuilderOpen> | null, sequence: number) => void;
   setEntryVersion: (version: number | null) => void;
   setEntryPublicationStatus: (status: 'draft' | 'published' | string) => void;
   setEntryPublicationPolicy: (policy: 'immediate' | 'draft_publish') => void;
@@ -117,6 +118,7 @@ export function useStudioMode2Revisions(options: UseStudioMode2RevisionsOptions)
     setClipboard,
     setMenuRequest,
     setEntryTitle,
+    setEntryLink,
     setEntryVersion,
     setEntryPublicationStatus,
     setEntryPublicationPolicy,
@@ -387,6 +389,7 @@ export function useStudioMode2Revisions(options: UseStudioMode2RevisionsOptions)
     setClipboard,
     setMenuRequest,
     setEntryTitle,
+    setEntryLink,
     setEntryVersion,
     setEntryPublicationStatus,
     setEntryPublicationPolicy,

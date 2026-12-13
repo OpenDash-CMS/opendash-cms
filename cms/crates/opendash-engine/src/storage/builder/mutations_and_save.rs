@@ -210,6 +210,7 @@ pub(in crate::storage) fn strip_document_default_props(
 /// enclosing content entry CAS token; shared site templates are independent.
 #[derive(Debug, Clone, Serialize)]
 pub struct EntryBuilderOpen {
+    pub public_url: Option<String>,
     pub entry_id: i64,
     pub type_key: String,
     pub locale: String,

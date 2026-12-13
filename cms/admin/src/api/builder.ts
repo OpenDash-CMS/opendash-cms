@@ -51,6 +51,8 @@ export function getBuilderIcons(signal?: AbortSignal): Promise<{
 }
 
 export interface EntryBuilderOpen {
+  public_url?: string | null;
+  locale: string;
   entry_id: number;
   type_key: string;
   content_mode: ContentMode;

@@ -19,6 +19,28 @@ async fn reading_settings_reclaims_home_and_posts_page_paths_without_collision()
     .await
     .unwrap();
     assert_eq!(first.version, 2);
+    let mut conn = db.acquire().await.unwrap();
+    assert_eq!(
+        studio_entry_path_in_tx(&mut conn, front)
+            .await
+            .unwrap()
+            .as_deref(),
+        Some("/")
+    );
+    assert_eq!(
+        studio_entry_path_in_tx(&mut conn, blog)
+            .await
+            .unwrap()
+            .as_deref(),
+        Some("/blog")
+    );
+    assert!(
+        studio_entry_path_in_tx(&mut conn, -1)
+            .await
+            .unwrap()
+            .is_none()
+    );
+    drop(conn);
     assert_eq!(
         resolve_public_path(&db, "/").await.unwrap().unwrap().target,
         vi_home_entry(front)

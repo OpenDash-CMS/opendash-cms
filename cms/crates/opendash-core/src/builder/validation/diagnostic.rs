@@ -188,8 +188,62 @@ pub fn validate_import_blocks(
             BuilderDiagnostic::new("builder.invalid_shape", base, "Invalid block structure")
         })?,
     };
+    checked(&doc, base, catalog, ctx, previous, false, &paths)?;
+    Ok(doc)
+}
+
+/// Reuse Builder policy for previews, including the editor's HTML permission.
+pub fn validate_preview_document(
+    doc: &BuilderDocument,
+    catalog: &RegistryCatalog<RegisteredBlockSchema>,
+    ctx: &BuilderContextTarget,
+    previous: Option<&BuilderDocument>,
+    allow_html: bool,
+) -> Result<(), BuilderDiagnostic> {
+    checked(
+        doc,
+        "document.blocks",
+        catalog,
+        ctx,
+        previous,
+        allow_html,
+        &[],
+    )
+}
+
+fn checked(
+    doc: &BuilderDocument,
+    base: &str,
+    catalog: &RegistryCatalog<RegisteredBlockSchema>,
+    ctx: &BuilderContextTarget,
+    previous: Option<&BuilderDocument>,
+    allow_html: bool,
+    paths: &[String],
+) -> Result<(), BuilderDiagnostic> {
     let mut fault = (0, "builder.invalid_body");
-    if let Err(e) = doc.validate_traced(catalog, ctx, previous, false, &mut fault) {
+    if let Err(e) = doc.validate_traced(catalog, ctx, previous, allow_html, &mut fault) {
+        let mut computed = Vec::new();
+        let paths = if paths.is_empty() {
+            fn visit(nodes: &[BlockNode], prefix: &str, out: &mut Vec<String>, depth: usize) {
+                if depth > MAX_BUILDER_DEPTH {
+                    return;
+                }
+                for (index, node) in nodes.iter().enumerate() {
+                    if out.len() >= MAX_BUILDER_NODES {
+                        return;
+                    }
+                    let path = format!("{prefix}[{index}]");
+                    out.push(path.clone());
+                    if !node.children.is_empty() {
+                        visit(&node.children, &format!("{path}.children"), out, depth + 1)
+                    }
+                }
+            }
+            visit(&doc.blocks, base, &mut computed, 1);
+            &computed
+        } else {
+            paths
+        };
         let mut d = BuilderDiagnostic::new(
             fault.1,
             paths.get(fault.0).map(String::as_str).unwrap_or(base),
@@ -232,7 +286,7 @@ pub fn validate_import_blocks(
         }
         return Err(d);
     }
-    Ok(doc)
+    Ok(())
 }
 
 #[cfg(test)]

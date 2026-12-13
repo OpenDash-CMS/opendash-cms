@@ -423,3 +423,25 @@ pub(in crate::storage) async fn set_site_rewrite_override_in_tx(
     .await?;
     Ok(())
 }
+
+/// The assigned homepage already owns its locale root as an entry claim.
+/// The posts page owns the post archive instead of an ordinary entry path.
+pub(in crate::storage) async fn studio_entry_path_in_tx(
+    conn: &mut SqliteConnection,
+    id: i64,
+) -> ApiResult<Option<String>> {
+    let Some((locale,posts))=sqlx::query_as::<_,(String,bool)>(
+    "SELECT e.locale,COALESCE(e.content_type_key='page' AND r.posts_page_id=e.id,0)
+     FROM content_entries e JOIN content_types t ON t.key=e.content_type_key
+     JOIN site_locales sl ON sl.code=e.locale AND sl.enabled=1 AND sl.deleted_at IS NULL
+       AND (sl.is_default=1 OR (SELECT multilingual_enabled FROM site_locales_state WHERE id=1)=1)
+     LEFT JOIN site_reading_settings r ON r.locale=e.locale
+     WHERE e.id=? AND e.trashed_at IS NULL AND e.publication_status='published'
+       AND e.content_type_key NOT IN ('pattern','section') AND t.provider_status='active'
+       AND t.declaration_state='declared' AND COALESCE(json_extract(t.definition_json,'$.settings.public'),1)=1"
+ ).bind(id).fetch_optional(&mut *conn).await? else{return Ok(None)};
+    if posts {
+        return canonical_archive_path_in_tx(conn, "post", &locale).await;
+    }
+    crate::storage::seo::resolve_public_entry_path_in_tx(conn, id).await
+}

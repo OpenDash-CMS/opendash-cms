@@ -182,6 +182,12 @@ def run(binary, artifacts):
                         save.click()
                     assert saved.value.status == 200, saved.value.text()
                     opened = api_json(ctx, "GET", base, builder_path)
+                    assert opened["public_url"] == "/tinymce-roundtrip"
+                    public_link = page.get_by_test_id("studio-sidebar-footer").get_by_role("link", name="Open public page")
+                    expect(public_link).to_have_attribute("href", base + opened["public_url"])
+                    response = ctx.request.get(base + opened["public_url"])
+                    assert response.ok and f"Roundtrip text Studio {index}" in response.text()
+                    checks["studio_saved_public_link"] = "PASS"
                     actual = snapshot(opened["document"])
                     assert [identifier for identifier in actual if identifier in original] == list(original), "Existing block order changed"
                     all_ids = [node["id"] for node, _parent in flat(opened["document"])]

@@ -1,5 +1,6 @@
 import { metadataLabel } from '../i18n/metadata.ts';
 import { prepareBodyForStudio } from '../features/editor/mixedBodyHtml.ts';
+import { useStudioEntryLink } from './useStudioEntryLink.ts';
 import { StudioSharedUsage } from './StudioSharedUsage.tsx';
 import { useStudioHistory } from './useStudioHistory.ts';
 import { setOptionsSourceScope } from '../fields/optionsSource.ts';
@@ -102,9 +103,7 @@ export const StudioWorkspace: React.FC<Props> = ({
   const entryId = isMode2 ? (route.entryId ?? null) : null;
   const isPatternEntry = isMode2 && entryTypeKey === 'pattern';
   // Shared UI & preview state
-  const [viewport, setViewport] = useState<BuilderViewport>(() =>
-    typeof window !== 'undefined' && window.innerWidth < 768 ? 'mobile' : 'desktop',
-  );
+  const [viewport, setViewport] = useState<BuilderViewport>(() => typeof window !== 'undefined' && window.innerWidth < 768 ? 'mobile' : 'desktop');
   const [mobilePane, setMobilePane] = useState<'controls' | 'preview'>('controls');
   const [loading, setLoading] = useState(false);
   const [previewLoading, setPreviewLoading] = useState(false);
@@ -240,18 +239,17 @@ export const StudioWorkspace: React.FC<Props> = ({
   const loadSeqRef = useRef(0);
   const previewSeqRef = useRef(0);
   const previewAbortRef = useRef<AbortController | null>(null);
-
   const authority = JSON.stringify([route.view, entryTypeKey, entryId, user?.id, user?.role, csrfToken, resetToken, active, isMode2 ? null : effectivePreviewLocale]);
   const authorityRef = useRef(authority);
   authorityRef.current = authority;
-
+  const { entryUrl, setEntryLink } = useStudioEntryLink({
+    authority: JSON.stringify([authority, siteInstanceId, authGeneration]), loadSeqRef, entryTypeKey, entryId, entryLocale, entryVersion, entryPublicationStatus,
+    enabled: active && isMode2 && !loading && !entryTrashedBlocked && !conflict && !isPatternEntry,
+  });
   const setStatus = (text: string, failed = false) => {
     setNotice(text);
     setError(failed);
   };
-
-
-
   const clearAllDrafts = () => {
     setBuilderView('tree');
     setAddTargetParentId(null);
@@ -584,6 +582,7 @@ export const StudioWorkspace: React.FC<Props> = ({
           setEntryHasRetainedDraft(true);
           setStatus(__("Restored the unsaved page builder draft from the previous session."));
         }
+        setEntryLink(opened, seq);
         mode2LoadedKeyRef.current = entryIdentity;
       })
       .catch(cause => {
@@ -602,7 +601,6 @@ export const StudioWorkspace: React.FC<Props> = ({
       });
     return () => { alive = false; };
   }, [active, isMode2, entryTypeKey, entryId, user?.id, user?.role, csrfToken, resetToken, themeRevision, mode1ReloadSeq, isMode2 ? null : effectivePreviewLocale, previewLocaleInvalid, localeDraftConflict]);
-
   const activeDoc = isMode2 ? entryDoc : templateDoc;
   const activeSelectedId = isMode2 ? entrySelectedNodeId : templateSelectedNodeId;
 
@@ -727,7 +725,8 @@ export const StudioWorkspace: React.FC<Props> = ({
               setStatus(__("This entry is in Trash (409). Restore it from Trash before editing or saving in Studio."), true);
               return;
             }
-            onApiError(cause, __("Cannot create a page builder preview."));
+            if (cause instanceof api.ApiClientError && cause.status === 400) setStatus(cause.message, true);
+            else onApiError(cause, __("Cannot create a page builder preview."));
           })
           .finally(() => {
             if (!controller.signal.aborted && seq === previewSeqRef.current) setPreviewLoading(false);
@@ -964,6 +963,7 @@ export const StudioWorkspace: React.FC<Props> = ({
     setClipboard,
     setMenuRequest,
     setEntryTitle,
+    setEntryLink,
     setEntryVersion,
     setEntryPublicationStatus,
     setEntryPublicationPolicy,
@@ -1357,7 +1357,7 @@ export const StudioWorkspace: React.FC<Props> = ({
             showPatternButton={isMode2 || templateCanShowPattern}
             onOpenPatternLibrary={() => setPatternRequestSeq(s => s + 1)}
             patternDisabled={!csrfToken}
-            publicSampleUrl={!isMode2 ? publicSampleUrl : null}
+            publicSampleUrl={isMode2 ? entryUrl : publicSampleUrl}
             autosaveState={isMode2 ? mode2Revisions.autosaveState : undefined}
           />
         </aside>
