@@ -38,9 +38,9 @@ Connect and Discover apply to every site route. For offline design, label assump
 
 ## Handoff and resume
 
-Return a redacted record in chat. Exclude tokens, query strings, private source links, customer data and raw backups.
+Use [continuity](references/continuity.md) during discovery and on resume. The optional [checkpoint tool](scripts/checkpoint.py) compares observations without advancing the accepted baseline. Verify the prior receipt and block writes on drift or incomplete evidence. Return a redacted record in chat. Exclude tokens, query strings, private source links, customer data and raw backups.
 
-    Origin / environment / theme / active theme / intent / phase
+    Opaque target / environment / theme / active theme / intent / phase
     Capabilities / gaps / constraints / approved scope and gates
     Baseline → current revision or digest per touched resource / changes
     Checks and evidence / recovery steps / next action and blocker

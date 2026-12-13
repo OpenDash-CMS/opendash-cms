@@ -76,7 +76,9 @@ def verify_exported_plugin_dir(plugin_dir: Path) -> list[str]:
         except ValueError as exc:
             errors.append(f"Invalid offline catalog: {exc}")
 
-    for required in ("opendash-theme-qa/scripts/verification.py",
+    for required in ("opendash-theme/scripts/checkpoint.py",
+                     "opendash-theme/references/continuity.md",
+                     "opendash-theme-qa/scripts/verification.py",
                      "opendash-theme-qa/references/verification-matrix.md",
                      "opendash-theme-release/references/handoff.md"):
         if not (plugin_dir / "skills" / required).is_file():
