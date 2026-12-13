@@ -2,7 +2,7 @@
 
 **Status:** Approved
 **Approved By:** Owner
-**Approval Evidence:** 2026-12-13 — Owner authorized the plan and first delivery, then confirmed “oke. áp dụng cả 6 đề xuats” after the six changes and scope were explained.
+**Approval Evidence:** 2026-12-13 — Owner approved the first delivery and accepted all six amendments A–F in the design review conversation.
 **Goldfish Review:** Round 1, design_critic and implementation_readiness, baseline 225d303c. Eleven observations (three Blocker, seven Major, one Nit) resolved in six approved amendments A–F.
 **Date:** 2026-12-13
 **Author:** thientran2359 · prepared by Codex
