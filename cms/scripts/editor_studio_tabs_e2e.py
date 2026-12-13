@@ -118,7 +118,7 @@ def example_draft(ctx, page, base, csrf, schema, artifacts, checks):
     expect(frame.locator("[data-od-shell]")).to_have_count(1)
     page.set_viewport_size({"width": 360, "height": 800})
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
-    page.wait_for_function("document.querySelector('#admin-navigation').getBoundingClientRect().right <= 1")
+    expect(page.locator("#admin-navigation")).not_to_be_in_viewport()
     panel.screenshot(path=str(artifacts / "vi-mobile.png"))
     page.set_viewport_size({"width": 1440, "height": 1000})
     panel.screenshot(path=str(artifacts / "vi-preview.png"))
@@ -141,7 +141,7 @@ def example_draft(ctx, page, base, csrf, schema, artifacts, checks):
     assert response.value.status == 200, response.value.text()
     saved = api_json(ctx, "GET", base, endpoint + '/' + str(entry["id"]))
     assert saved["publication_status"] == "draft"
-    assert box in saved["values"]["body"] and saved["values"]["body"].endswith(after)
+    assert saved["values"]["body"] == "<h2>Gốm thủ công</h2>\n" + box + "\n" + after
     assert "Gốm thủ công" in saved["values"]["body"]
     checks["vi_draft_mixed_stack_protected_and_cancel"] = "PASS"
     set_cms_locale(ctx, base, csrf, "en")

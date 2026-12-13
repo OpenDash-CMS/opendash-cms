@@ -62,7 +62,14 @@ export async function createBodyCanvas(source: string, items: BlockCatalogItemDt
       if (baseline.length !== current.length) throw new Error('unbound');
       return gaps.map((gap, i) => {
         const block = blocks[i];
-        const raw = baseline[i] === current[i] ? gap.raw : current[i];
+        // TinyMCE normalizes whitespace outside paragraphs. Keep the source
+        // separators around an edited region, including CRLF before a marker.
+        let raw = gap.raw;
+        if (baseline[i] !== current[i]) {
+          const leading = raw.length - raw.trimStart().length;
+          const trailing = Math.max(leading, raw.trimEnd().length);
+          raw = raw.slice(0, leading) + current[i] + raw.slice(trailing);
+        }
         return raw + (block ? source.slice(block.start, block.end) : '');
       }).join('');
     },

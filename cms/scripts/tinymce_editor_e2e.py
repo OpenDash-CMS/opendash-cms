@@ -73,8 +73,9 @@ def snapshot(document):
 
 
 def projected_editor(page):
-    page.wait_for_function("window.tinymce && tinymce.get().some(e => e.initialized && e.getBody()?.querySelector('[data-od-shell]'))")
-    return page.frame_locator("iframe.tox-edit-area__iframe").first
+    frame = page.frame_locator("iframe.tox-edit-area__iframe").first
+    expect(frame.locator("[data-od-shell]").first).to_be_visible(timeout=45000)
+    return frame
 
 
 def _click_publish_box_save(page):
@@ -158,7 +159,7 @@ def run(binary, artifacts):
                     assert "data-od-shell" not in current["values"]["body"]
                     assert "data-od-slot" not in current["values"]["body"]
                     page.get_by_test_id("open-ux-builder-toolbar").click()
-                    page.wait_for_function("document.querySelector('[data-testid=studio-builder-core]')")
+                    page.get_by_test_id("studio-builder-core").wait_for(state="attached")
                     back = page.get_by_test_id("studio-inline-back-btn")
                     if back.count():
                         back.click()
@@ -172,7 +173,7 @@ def run(binary, artifacts):
                     row = page.get_by_test_id("studio-tree-node-text-one")
                     row.get_by_role("treeitem").dblclick()
                     source = page.locator('textarea[aria-label="Content"]').first
-                    expect(source).to_be_visible()
+                    expect(source).to_be_visible(timeout=30000)
                     source.fill(f"<p>Roundtrip text Studio {index}</p>" + picture)
                     save = page.get_by_test_id("studio-save-btn")
                     if not save.count():
@@ -200,7 +201,7 @@ def run(binary, artifacts):
                 page.get_by_test_id("studio-open-richtext-btn").click()
                 modal = page.get_by_test_id("studio-richtext-lightbox")
                 expect(modal).to_be_visible()
-                page.wait_for_function("window.tinymce && tinymce.get().some(e => e.initialized)")
+                expect(modal.frame_locator("iframe.tox-edit-area__iframe").first.locator("body")).to_be_editable(timeout=30000)
                 page.frame_locator("iframe.tox-edit-area__iframe").first.locator("body").fill("Cancelled popup text")
                 modal.get_by_role("button", name="Cancel", exact=True).click()
                 confirm_dialog(page, expected_substring="Discard")
@@ -208,7 +209,7 @@ def run(binary, artifacts):
                 assert "Cancelled popup text" not in page.locator('textarea[aria-label="Content"]').first.input_value()
                 page.get_by_test_id("studio-open-richtext-btn").click()
                 expect(modal).to_be_visible()
-                page.wait_for_function("window.tinymce && tinymce.get().some(e => e.initialized)")
+                expect(modal.frame_locator("iframe.tox-edit-area__iframe").first.locator("body")).to_be_editable(timeout=30000)
                 page.frame_locator("iframe.tox-edit-area__iframe").first.locator("body").fill("Applied popup text")
                 modal.get_by_test_id("studio-richtext-apply").click()
                 expect(modal).to_be_hidden()
