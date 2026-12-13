@@ -79,7 +79,10 @@ const AppContent: React.FC = () => {
   const [cptTaxonomies, setCptTaxonomies] = useState<Record<string, Array<{ key: string; label: string }>>>({});
   const [optionsPages, setOptionsPages] = useState<OptionsPageMenuItem[]>([]);
   const { pluginPages, pluginPagesLoaded, loadPluginPages, clearPluginPages } = usePluginPages();
-  const { commerceEnabled, refreshCommerceStatus } = useCommerceStatus(user);
+  const [totpSetupRequired, setTotpSetupRequired] = useState<boolean>(false);
+  const totpSetupRequiredRef = useRef(false);
+  totpSetupRequiredRef.current = totpSetupRequired;
+  const { commerceEnabled, refreshCommerceStatus } = useCommerceStatus(totpSetupRequired ? null : user);
   const [localeState, setLocaleState] = useState<AdminLocaleState>(EMPTY_ADMIN_LOCALE_STATE);
   const [selectedSchemaTypeKey, setSelectedSchemaTypeKey] = useState<string | null>(null);
   const [siteInstanceId, setSiteInstanceId] = useState<string>('default-site');
@@ -97,7 +100,7 @@ const AppContent: React.FC = () => {
   });
   const { setters, evaluateRouteLeave, requestLeaveConfirmation, checkAnyDirtySync, clearAllDirty } = dirtyNavigation;
   const { content: setContentDirty, schema: markSchemaDirty, permalink: markPermalinkDirty, reading: markReadingDirty,
-    settings: markSettingsDirty, tools: markToolsDirty, studio: markStudioDirty, studioTemplate: markStudioTemplateDirty,
+    settings: markSettingsDirty, commerce: markCommerceDirty, tools: markToolsDirty, studio: markStudioDirty, studioTemplate: markStudioTemplateDirty,
     posts: setPostsDirty, pages: setPagesDirty, patterns: markPatternsDirty, term: markTermDirty,
     themeEditor: markThemeEditorDirty } = setters;
   const [contentRevision, setContentRevision] = useState(0);
@@ -126,9 +129,6 @@ const AppContent: React.FC = () => {
   const [setupEmail, setSetupEmail] = useState<string>('');
   const [passwordResetAvailable, setPasswordResetAvailable] = useState<boolean>(false);
   const [mfaChallengeToken, setMfaChallengeToken] = useState<string | null>(null);
-  const [totpSetupRequired, setTotpSetupRequired] = useState<boolean>(false);
-  const totpSetupRequiredRef = useRef(false);
-  totpSetupRequiredRef.current = totpSetupRequired;
 
   // Keep the Users draft when an expired session signs back in to the same account.
   const [accountContextId, setAccountContextId] = useState<number | null>(null);
@@ -345,7 +345,7 @@ const AppContent: React.FC = () => {
   const clearStatus = useCallback(() => { setStatusMessage(''); setIsError(false); setStatusErrorCode(null); }, []);
 
   const clearSignedInIdentity = useCallback(() => {
-    setUser(null); setAuthUnfilteredPolicy(null); setCsrfToken(null);
+    api.clearSiteContextCache(); setUser(null); setAuthUnfilteredPolicy(null); setCsrfToken(null);
     setTotpSetupRequired(false); setMfaChallengeToken(null);
   }, []);
 
@@ -412,11 +412,11 @@ const AppContent: React.FC = () => {
     const nextSiteId = res.site_instance_id ?? 'default-site';
     if (source === 'login') {
       if (nextSiteId !== siteInstanceIdRef.current) {
-        editorDraftStore.clear(); clearRedirectsDrafts(); markToolsDirty(false);
+        api.clearSiteContextCache(); editorDraftStore.clear(); clearRedirectsDrafts(); markToolsDirty(false);
         setLocaleState(EMPTY_ADMIN_LOCALE_STATE); setBuilderReset(v => v + 1);
         markStudioDirty(false); lastStudioRouteRef.current = null; markPatternsDirty(false);
       } else if (lastAuthenticatedUserId.current !== null && lastAuthenticatedUserId.current !== res.user.id) {
-        editorDraftStore.clear(); clearRedirectsDrafts(); markToolsDirty(false);
+        api.clearSiteContextCache(); editorDraftStore.clear(); clearRedirectsDrafts(); markToolsDirty(false);
         setBuilderReset(v => v + 1); markStudioDirty(false);
         lastStudioRouteRef.current = null; markPatternsDirty(false);
       } else {
@@ -616,7 +616,7 @@ const AppContent: React.FC = () => {
       optionsPages={optionsPages}
       pluginPages={pluginPages}
       commerceEnabled={commerceEnabled}
-      commerceContent={user ? <CommerceOutlet route={route} user={user} csrfToken={csrfToken} onStatusChanged={() => { void refreshCommerceStatus(); void loadCptTypes(); }} onNavigateHash={navigateHash} onApiError={handleApiError} /> : null}
+      commerceContent={user ? <CommerceOutlet route={route} user={user} csrfToken={csrfToken} localeState={localeState} onSettingsDirty={markCommerceDirty} onStatusChanged={() => { void refreshCommerceStatus(); void loadCptTypes(); }} onNavigateHash={navigateHash} onApiError={handleApiError} /> : null}
       cptTaxonomies={Object.fromEntries(Object.entries(cptTaxonomies).map(([type, terms]) => [
         type, terms.map(term => ({
           ...term, label: term.key === 'category' ? __("Categories") : term.key === 'tag' ? __("Tags") : term.label,
@@ -766,6 +766,8 @@ const AppContent: React.FC = () => {
       settingsContent={
         <AdminSettingsOutlet
           sub={route.sub}
+          initialTab={route.tab}
+          commerceEnabled={commerceEnabled}
           requestEpoch={requestEpoch}
           siteInstanceId={siteInstanceId}
           user={user}
@@ -775,7 +777,9 @@ const AppContent: React.FC = () => {
           onSettingsDirty={markSettingsDirty}
           onPermalinkDirty={markPermalinkDirty}
           onReadingDirty={markReadingDirty}
+          onCommerceDirty={markCommerceDirty}
           onCommerceStatusChanged={() => { void refreshCommerceStatus(); void loadCptTypes(); }}
+          onNavigateHash={navigateHash}
           onApiError={handleApiError}
           scopedTaxonomyApiError={scopedTaxonomyApiError}
         />

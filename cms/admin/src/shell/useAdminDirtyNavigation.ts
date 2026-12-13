@@ -3,7 +3,7 @@ import { __ } from '../i18n/index.tsx';
 import { ConfirmDialog } from '../components/ConfirmDialog.tsx';
 import { editorDraftStore } from '../features/editor/EditorDraftStore.ts';
 import type { ParsedRoute } from './AdminShell.tsx';
-export type AdminDirtyKey = 'content' | 'posts' | 'pages' | 'schema' | 'permalink' | 'reading' | 'settings' | 'tools' | 'studio' | 'studioTemplate' | 'patterns' | 'term' | 'contact' | 'users' | 'profile' | 'plugins' | 'themeEditor' | 'pluginEditor';
+export type AdminDirtyKey = 'content' | 'posts' | 'pages' | 'schema' | 'permalink' | 'reading' | 'settings' | 'commerce' | 'tools' | 'studio' | 'studioTemplate' | 'patterns' | 'term' | 'contact' | 'users' | 'profile' | 'plugins' | 'themeEditor' | 'pluginEditor';
 const EMPTY_DIRTY: Record<AdminDirtyKey, boolean> = {
   content: false,
   posts: false,
@@ -12,6 +12,7 @@ const EMPTY_DIRTY: Record<AdminDirtyKey, boolean> = {
   permalink: false,
   reading: false,
   settings: false,
+  commerce: false,
   tools: false,
   studio: false,
   studioTemplate: false,
@@ -61,6 +62,7 @@ export function useAdminDirtyNavigation(deps: DirtyNavigationDeps) {
       permalink: (v: boolean) => markDirty('permalink', v),
       reading: (v: boolean) => markDirty('reading', v),
       settings: (v: boolean) => markDirty('settings', v),
+      commerce: (v: boolean) => markDirty('commerce', v),
       tools: (v: boolean) => markDirty('tools', v),
       studio: (v: boolean) => markDirty('studio', v),
       studioTemplate: (v: boolean) => markDirty('studioTemplate', v),
@@ -120,8 +122,17 @@ export function useAdminDirtyNavigation(deps: DirtyNavigationDeps) {
         d.schema;
       const leavingPermalinks = current.view === 'settings' && current.sub === 'permalinks' && d.permalink;
       const leavingReading = current.view === 'settings' && current.sub === 'reading' && d.reading;
+      const sameSettingsSub =
+        current.view === 'settings' && next.view === 'settings' && current.sub === next.sub;
+      const leavingCommerce =
+        ((current.view === 'settings' && current.sub === 'commerce') ||
+          (current.view === 'commerce' && current.sub === 'settings')) &&
+        !(next.view === 'settings' && next.sub === 'commerce') &&
+        !(next.view === 'commerce' && next.sub === 'settings') &&
+        d.commerce;
       const leavingSettings =
         current.view === 'settings' &&
+        !sameSettingsSub &&
         (current.sub === 'general' || current.sub === 'seo' || current.sub === 'multilingual' || current.sub === 'smtp') &&
         d.settings;
       const leavingTools =
@@ -138,7 +149,7 @@ export function useAdminDirtyNavigation(deps: DirtyNavigationDeps) {
       const hasDirty =
         leavingDirtyEditor || leavingQuickEditList || leavingStudio || switchingStudioTemplate ||
         leavingTerm || leavingPattern || leavingSchema || leavingPermalinks || leavingReading ||
-        leavingSettings || leavingTools || leavingContact || leavingUsers || leavingProfile || leavingPlugins || leavingPluginEditor || leavingThemeEditor;
+        leavingSettings || leavingCommerce || leavingTools || leavingContact || leavingUsers || leavingProfile || leavingPlugins || leavingPluginEditor || leavingThemeEditor;
       if (!hasDirty) return null;
       const message = switchingStudioTemplate
         ? __("The current template has unsaved changes. Discard them and switch targets?")
@@ -146,7 +157,7 @@ export function useAdminDirtyNavigation(deps: DirtyNavigationDeps) {
           ? __("Studio customization has unsaved changes. Discard changes and exit?")
           : leavingTerm
             ? __("Taxonomy has unsaved changes. Leaving will discard your draft. Continue?")
-            : leavingSchema || leavingPattern || leavingPermalinks || leavingReading || leavingSettings || leavingTools || leavingContact || leavingUsers || leavingProfile || leavingPlugins || leavingPluginEditor || leavingThemeEditor
+            : leavingSchema || leavingPattern || leavingPermalinks || leavingReading || leavingSettings || leavingCommerce || leavingTools || leavingContact || leavingUsers || leavingProfile || leavingPlugins || leavingPluginEditor || leavingThemeEditor
               ? __("There are unsaved changes. Leaving may discard your draft. Continue?")
               : __("There are unsaved changes. Leave this screen? The draft will be kept for this session.");
       const onApproved = () => {
@@ -173,6 +184,7 @@ export function useAdminDirtyNavigation(deps: DirtyNavigationDeps) {
         if (leavingTerm) markDirty('term', false);
         if (leavingPattern) markDirty('patterns', false);
         if (leavingSettings) markDirty('settings', false);
+        if (leavingCommerce) markDirty('commerce', false);
         if (leavingContact) markDirty('contact', false);
         if (leavingUsers) markDirty('users', false);
         if (leavingProfile) markDirty('profile', false);

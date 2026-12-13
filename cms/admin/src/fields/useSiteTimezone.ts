@@ -1,48 +1,48 @@
 import { useEffect, useState } from 'react';
-import { getGeneralSettings } from '../api/settings.ts';
-
-let cachedSiteTimezone: string | null = null;
-let pendingRequest: Promise<string> | null = null;
-
-function fetchSiteTimezone(): Promise<string> {
-  if (cachedSiteTimezone) {
-    return Promise.resolve(cachedSiteTimezone);
-  }
-  if (!pendingRequest) {
-    pendingRequest = getGeneralSettings()
-      .then((general) => {
-        const tz = general.timezone?.trim() || 'UTC';
-        cachedSiteTimezone = tz;
-        return tz;
-      })
-      .catch(() => 'UTC')
-      .finally(() => {
-        pendingRequest = null;
-      });
-  }
-  return pendingRequest;
-}
+import {
+  getCachedSiteContext,
+  getSiteContextSnapshot,
+  subscribeSiteContext,
+} from '../api/dashboard.ts';
+import { useShellAuthenticated } from '../shell/AdminShellContext.tsx';
 
 export function useSiteTimezone(explicit?: string | null): string {
+  const authenticated = useShellAuthenticated();
+  const canFetch = authenticated !== false;
+  const trimmedExplicit = explicit?.trim();
   const [resolved, setResolved] = useState<string>(
-    explicit?.trim() || cachedSiteTimezone || 'UTC',
+    trimmedExplicit || (canFetch ? getSiteContextSnapshot()?.timezone?.trim() : '') || 'UTC',
   );
 
   useEffect(() => {
-    const trimmed = explicit?.trim();
-    if (trimmed) {
-      cachedSiteTimezone = trimmed;
-      setResolved(trimmed);
+    if (trimmedExplicit) {
+      setResolved(trimmedExplicit);
+      return;
+    }
+    if (!canFetch) {
+      setResolved('UTC');
       return;
     }
     let active = true;
-    void fetchSiteTimezone().then((tz) => {
-      if (active) setResolved(tz);
+    const syncTimezone = (tz?: string | null) => {
+      if (active) setResolved(tz?.trim() || 'UTC');
+    };
+    const unsubscribe = subscribeSiteContext((snap) => {
+      syncTimezone(snap?.timezone);
     });
+    const existing = getSiteContextSnapshot();
+    if (existing) {
+      syncTimezone(existing.timezone);
+    } else {
+      void getCachedSiteContext()
+        .then((ctx) => syncTimezone(ctx.timezone))
+        .catch(() => syncTimezone('UTC'));
+    }
     return () => {
       active = false;
+      unsubscribe();
     };
-  }, [explicit]);
+  }, [trimmedExplicit, canFetch]);
 
-  return explicit?.trim() || resolved || 'UTC';
+  return trimmedExplicit || resolved || 'UTC';
 }

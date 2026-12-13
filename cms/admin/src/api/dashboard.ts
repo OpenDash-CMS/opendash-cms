@@ -43,8 +43,73 @@ export function getDashboardWidgets(
   });
 }
 
+export interface SiteContextSnapshot {
+  site_title: string;
+  timezone: string;
+  date_format: string;
+  time_format: string;
+}
+
 export function getSiteContext(
   signal?: AbortSignal,
-): Promise<{ site_title: string; timezone: string; date_format: string; time_format: string }> {
+): Promise<SiteContextSnapshot> {
   return requestJson('/api/admin/site-context', { signal, defaultErrorMessage: __('Could not load site context.') });
+}
+
+let siteContextSnapshot: SiteContextSnapshot | null = null;
+let siteContextPromise: Promise<SiteContextSnapshot> | null = null;
+let siteContextEpoch = 0;
+const siteContextListeners = new Set<(snapshot: SiteContextSnapshot | null) => void>();
+
+export function getSiteContextSnapshot(): SiteContextSnapshot | null {
+  return siteContextSnapshot;
+}
+
+export function subscribeSiteContext(
+  listener: (snapshot: SiteContextSnapshot | null) => void,
+): () => void {
+  siteContextListeners.add(listener);
+  return () => {
+    siteContextListeners.delete(listener);
+  };
+}
+
+export function publishSiteContextSnapshot(patch: Partial<SiteContextSnapshot>): void {
+  siteContextEpoch += 1;
+  siteContextPromise = null;
+  const next: SiteContextSnapshot = {
+    site_title: patch.site_title ?? siteContextSnapshot?.site_title ?? 'OpenDash',
+    timezone: patch.timezone ?? siteContextSnapshot?.timezone ?? 'UTC',
+    date_format: patch.date_format ?? siteContextSnapshot?.date_format ?? 'dmy_slash',
+    time_format: patch.time_format ?? siteContextSnapshot?.time_format ?? 'h24',
+  };
+  siteContextSnapshot = next;
+  for (const listener of siteContextListeners) listener(next);
+}
+
+export function clearSiteContextCache(): void {
+  siteContextEpoch += 1;
+  siteContextSnapshot = null;
+  siteContextPromise = null;
+  for (const listener of siteContextListeners) listener(null);
+}
+
+export function getCachedSiteContext(): Promise<SiteContextSnapshot> {
+  if (siteContextSnapshot) return Promise.resolve(siteContextSnapshot);
+  if (!siteContextPromise) {
+    const epoch = siteContextEpoch;
+    const promise = getSiteContext()
+      .then((ctx) => {
+        if (epoch === siteContextEpoch) {
+          siteContextSnapshot = ctx;
+          for (const listener of siteContextListeners) listener(ctx);
+        }
+        return ctx;
+      })
+      .finally(() => {
+        if (siteContextPromise === promise) siteContextPromise = null;
+      });
+    siteContextPromise = promise;
+  }
+  return siteContextPromise;
 }

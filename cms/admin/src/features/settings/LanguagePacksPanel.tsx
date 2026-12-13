@@ -10,7 +10,9 @@ import {
 import { AdminAlert, AdminBadge, AdminButton } from '../../components/AdminPrimitives.tsx';
 import { ConfirmDialog } from '../../components/ConfirmDialog.tsx';
 import { UploadFileButton } from '../../components/UploadFileButton.tsx';
+import { enumLabel } from '../../i18n/enumLabels.ts';
 import { useI18n } from '../../i18n/index.tsx';
+import { packSourceLabel } from './languagePackLabels.ts';
 
 interface Props {
   onDirtyChange?: (dirty: boolean) => void;
@@ -155,7 +157,7 @@ export function LanguagePacksPanel({ csrfToken, onApiError, onDirtyChange, reset
           >
             {domains.map((dom) => (
               <option key={`${dom.scope}:${dom.domain}`} value={`${dom.scope}:${dom.domain}`}>
-                {`${dom.name} (${dom.scope}: ${dom.domain})`}
+                {__('{{name}} ({{scope}}: {{domain}})', { name: dom.name, scope: enumLabel(dom.scope), domain: dom.domain })}
               </option>
             ))}
           </select>
@@ -207,7 +209,7 @@ export function LanguagePacksPanel({ csrfToken, onApiError, onDirtyChange, reset
       </form>
 
       {loading ? (
-        <p className="text-sm text-zinc-500">{__("Loading language packs...")}</p>
+        <p className="text-sm text-zinc-500">{__("Loading language packs…")}</p>
       ) : (
         <div className="space-y-4">
           {domains.map((dom) => (
@@ -215,7 +217,7 @@ export function LanguagePacksPanel({ csrfToken, onApiError, onDirtyChange, reset
               <div className="flex flex-wrap items-center justify-between gap-2 border-b border-zinc-200 bg-zinc-50 px-3.5 py-2.5">
                 <div className="flex min-w-0 flex-wrap items-center gap-2 text-sm font-semibold text-zinc-900">
                   <span>{dom.name}</span>
-                  <AdminBadge tone="neutral">{dom.scope}</AdminBadge>
+                  <AdminBadge tone="neutral">{enumLabel(dom.scope)}</AdminBadge>
                   <code className="text-xs text-zinc-500">{dom.domain}</code>
                 </div>
                 {dom.reference_count !== null && (
@@ -242,7 +244,7 @@ export function LanguagePacksPanel({ csrfToken, onApiError, onDirtyChange, reset
                     {dom.packs.map((pack) => (
                       <tr key={pack.locale} data-testid={`l10n-pack-row-${dom.scope}-${dom.domain}-${pack.locale}`}>
                         <td className={CELL}><code>{pack.locale}</code></td>
-                        <td className={CELL}>{pack.source}</td>
+                        <td className={CELL}>{packSourceLabel(pack.source)}</td>
                         <td className={CELL}>{pack.entries}</td>
                         <td className={CELL}>{`${pack.coverage_pct}%`}</td>
                         <td className={CELL}>

@@ -77,6 +77,8 @@ export function resolveShellHeaderMeta({
       activeParent?.label ??
       getAdminSubLabel(route.sub, __, _x) ??
       _x("Dashboard", "shell.dashboard");
+  } else if (route.view === 'settings' && route.sub === 'invalid') {
+    pageTitle = __("Settings page not found");
   } else {
     pageTitle =
       activeChild?.label ??

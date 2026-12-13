@@ -12,7 +12,7 @@ import { purgeCommerceData, toggleCommerce } from '../../api/commerce.ts';
 interface CommerceToggleCardProps {
   enabled: boolean;
   csrfToken: string | null;
-  onStatusChanged: () => void;
+  onStatusChanged: (nextEnabled: boolean, purged?: boolean) => void;
   onApiError: (error: unknown, fallback: string) => void;
 }
 
@@ -39,7 +39,7 @@ export const CommerceToggleCard: React.FC<CommerceToggleCardProps> = ({
           : __("Commerce is disabled. Storefront routes return 404 while catalog and order data are preserved."),
       );
       setPurgeOpen(false);
-      onStatusChanged();
+      onStatusChanged(out.enabled, false);
     } catch (err) {
       onApiError(err, __("Could not change commerce status."));
     } finally {
@@ -56,7 +56,7 @@ export const CommerceToggleCard: React.FC<CommerceToggleCardProps> = ({
       setConfirmText('');
       setPurgeOpen(false);
       setNotice(__("All commerce tables, product catalog entries, and orders were permanently purged."));
-      onStatusChanged();
+      onStatusChanged(false, true);
     } catch (err) {
       onApiError(err, __("Could not purge commerce data."));
     } finally {

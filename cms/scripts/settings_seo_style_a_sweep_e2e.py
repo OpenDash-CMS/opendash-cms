@@ -215,6 +215,32 @@ def verify_settings(page, base: str, pe, ce, br) -> None:
     page.get_by_test_id("general-discard-btn").click()
     confirm_dialog(page)
     expect(title_input).to_have_value(orig_title)
+    expect(page.get_by_test_id("public-csp-mode-select")).to_be_hidden()
+    expect(page.get_by_test_id("auth-2fa-policy-select")).to_be_hidden()
+
+    updated_title = f"{orig_title} Live Sync"
+    gen_save_btn = page.locator("#general-settings-panel-general").get_by_role("button", name="Save settings", exact=True)
+    title_input.fill(updated_title)
+    gen_save_btn.click()
+    expect(page.get_by_text("Website settings saved.")).to_be_visible(timeout=15000)
+    expect(gen_save_btn).to_be_disabled(timeout=15000)
+    expect(page.locator("#admin-navigation a.od-brand")).to_contain_text(updated_title)
+    title_input.fill(orig_title)
+    gen_save_btn.click()
+    expect(gen_save_btn).to_be_disabled(timeout=15000)
+    expect(page.locator("#admin-navigation a.od-brand")).to_contain_text(orig_title)
+
+    page.goto(f"{base}/admin/#/settings/security", wait_until="domcontentloaded")
+    expect(page.get_by_test_id("public-csp-mode-select")).to_be_visible(timeout=15000)
+    expect(page.get_by_test_id("auth-2fa-policy-select")).to_be_visible(timeout=15000)
+    expect(page).to_have_url(f"{base}/admin/#/settings/general?tab=security")
+
+    page.goto(f"{base}/admin/#/settings/nonexistent", wait_until="domcontentloaded")
+    expect(page.get_by_test_id("settings-not-found")).to_be_visible(timeout=15000)
+    expect(page.locator("h1")).to_have_text("Settings page not found")
+    expect(page.get_by_test_id("settings-not-found").get_by_role("heading", name="Settings page not found", exact=True)).to_be_visible()
+    page.get_by_role("button", name="Back to General settings", exact=True).click()
+    expect(page.locator("#od-site-title")).to_be_visible(timeout=15000)
 
     page.goto(f"{base}/admin/#/settings/reading", wait_until="domcontentloaded")
     home_search = page.get_by_test_id("reading-page-search")
@@ -233,6 +259,8 @@ def verify_settings(page, base: str, pe, ce, br) -> None:
     page.get_by_role("tab", name="Language packs", exact=True).click()
     pack_locale = page.get_by_test_id("l10n-pack-locale")
     expect(pack_locale).to_be_visible(timeout=15000)
+    expect(page.get_by_text("Embedded core").first).to_be_visible(timeout=15000)
+    expect(page.get_by_text("embedded_core")).to_have_count(0)
     pack_locale.fill("fr")
     page.locator("#multilingual-tab-languages").click()
     cancel_dialog(page)
@@ -256,7 +284,7 @@ def verify_settings(page, base: str, pe, ce, br) -> None:
 
 def verify_mobile_390(page, base: str, pe, ce, br) -> None:
     page.set_viewport_size({"width": 390, "height": 844})
-    for route in ["#/settings/seo", "#/tools/redirects", "#/settings/general"]:
+    for route in ["#/settings/seo", "#/tools/redirects", "#/settings/general", "#/settings/general?tab=security", "#/settings/commerce"]:
         page.goto(f"{base}/admin/{route}", wait_until="domcontentloaded")
         page.wait_for_timeout(300)
         assert_clean(page, pe, ce, br, f"mobile-390-{route}")

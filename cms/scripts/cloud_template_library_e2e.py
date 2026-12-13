@@ -452,7 +452,7 @@ def run_e2e(binary: pathlib.Path) -> None:
                     timeout=10000,
                 )
                 assert all(
-                    r.startswith("401 ") and ("/auth/me" in r or "/api/admin/settings/general" in r)
+                    r.startswith("401 ") and "/auth/me" in r
                     for r in adm_bad
                 ), f"Unexpected pre-login HTTP error: {adm_bad}"
                 adm_pe.clear()
