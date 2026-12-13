@@ -34,13 +34,13 @@ Connect and Discover apply to every site route. For offline design, label assump
 7. **Home** — Build one representative Home with real bindings and empty states. Show desktop/mobile evidence, editing map and gaps. Pause for approval before scaling unless already authorized for this design. A missing preview is a gap to disclose.
 8. **Build** — Apply small scoped changes. Check for concurrent edits immediately before writing. Re-read each result. Never erase Studio overrides to make templates appear. For public effects including active files, immediate Builder saves or activation, require explicit authorization for the target and effect, a baseline and a recovery path.
 9. **Verify** — Use [QA](../opendash-theme-qa/SKILL.md). Check validation, routes, responsive reflow, keyboard use, editing round-trip on a permitted test copy, dynamic data and relevant Commerce states. No real orders. Report each check as PASS, FAIL, BLOCKED (missing prerequisite), NOT RUN or NOT APPLICABLE with reason and evidence. Never infer browser success from schema validation.
-10. **Release** — Until a dedicated release skill ships, hand off manually. For a portable theme, exclude secrets, site data and private references, document dependencies and require clean-install evidence before claiming readiness. For a site, confirm exact target, prior theme, restore steps and deployment authority. Stop if a required check lacks a pass. After an authorized activation, smoke-test critical routes. If broken, halt further writes and restore the previous theme only within rollback authorization. Reverting activation alone cannot restore content.
+10. **Release** — Follow [release](../opendash-theme-release/SKILL.md) for separate theme and site gates. Hold without independently verified QA and approval for this action, destination, artifact and revision.
 
 ## Handoff and resume
 
-Return a redacted record in chat. Exclude tokens, query strings, private source links, customer data and raw backups.
+Use [continuity](references/continuity.md) during discovery and on resume. The optional [checkpoint tool](scripts/checkpoint.py) compares observations without advancing the accepted baseline. Verify the prior receipt and block writes on drift or incomplete evidence. Return a redacted record in chat. Exclude tokens, query strings, private source links, customer data and raw backups.
 
-    Origin / environment / theme / active theme / intent / phase
+    Opaque target / environment / theme / active theme / intent / phase
     Capabilities / gaps / constraints / approved scope and gates
     Baseline → current revision or digest per touched resource / changes
     Checks and evidence / recovery steps / next action and blocker

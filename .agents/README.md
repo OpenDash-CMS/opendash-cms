@@ -9,6 +9,7 @@ Thư mục `.agents/` lưu trữ các skill và chuẩn vận hành cho quy trì
   - [`opendash-stitch-to-theme`](skills/opendash-stitch-to-theme/SKILL.md): tiếp nhận thiết kế Stitch và chuyển sang quy trình theme chung.
   - [`opendash-theme-authoring`](skills/opendash-theme-authoring/SKILL.md): chuẩn hóa `Theme Format V1`, Studio blocks, Token-First CSS, `functions.js`, `blueprint.json` và `/mcp`.
   - [`opendash-plugin-authoring`](skills/opendash-plugin-authoring/SKILL.md): chuẩn hóa Open Plugin V1–V4 (`od.db`, `od.jobs`, `admin_pages`, `metabox`, Wasmi/Boa).
+  - [`opendash-theme-release`](skills/opendash-theme-release/SKILL.md) — kiểm tra điều kiện bàn giao và khôi phục.
   - [`opendash-theme-qa`](skills/opendash-theme-qa/SKILL.md): kiểm chứng trình duyệt đa khung nhìn (`1440`/`1024`/`390`/`320`), QA theme chưa kích hoạt và Studio Mode 1/2.
   - [`github-pr-review-merge`](skills/github-pr-review-merge/SKILL.md): review & merge Feature PR sau khi hoàn tất kiểm chứng Tầng 1 và Owner chốt bước cuối.
 - [`agents.yaml`](agents.yaml), [`AGENT_OPERATING_STANDARD.md`](AGENT_OPERATING_STANDARD.md), [`GITHUB_WORKFLOW.md`](GITHUB_WORKFLOW.md), [`GIT_WORKTREE_IDENTITY.md`](GIT_WORKTREE_IDENTITY.md): định danh agent (`Atlas`, `Aster`, `Nova`, `Orion`), chuẩn Feature Worktree và cấu hình Git identity theo worktree.

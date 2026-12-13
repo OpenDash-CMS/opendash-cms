@@ -1,0 +1,3 @@
+interface:
+  display_name: "OpenDash Theme Release"
+  short_description: "Check theme packages and site delivery before release"

@@ -30,6 +30,7 @@ SKILL_NAMES = (
     "opendash-theme-authoring",
     "opendash-plugin-authoring",
     "opendash-theme-qa",
+    "opendash-theme-release",
 )
 MARKDOWN_LINK_RE = re.compile(r"\]\(([^)]+)\)")
 FENCE_RE = re.compile(r"^\s*(?:`{3,}|~{3,})")
@@ -74,6 +75,14 @@ def verify_exported_plugin_dir(plugin_dir: Path) -> list[str]:
                     errors.append(f"Missing catalog records: {key}")
         except ValueError as exc:
             errors.append(f"Invalid offline catalog: {exc}")
+
+    for required in ("opendash-theme/scripts/checkpoint.py",
+                     "opendash-theme/references/continuity.md",
+                     "opendash-theme-qa/scripts/verification.py",
+                     "opendash-theme-qa/references/verification-matrix.md",
+                     "opendash-theme-release/references/handoff.md"):
+        if not (plugin_dir / "skills" / required).is_file():
+            errors.append(f"Missing {required}")
 
     for case in ("service", "shop"):
         recipe = plugin_dir / "skills/opendash-theme-authoring/examples" / case / "recipe.json"
@@ -236,7 +245,7 @@ class _SelfTests(unittest.TestCase):
             self.assertEqual(
                 {f.parent.name for f in root.glob("*/SKILL.md")},
                 {"opendash-theme", "opendash-theme-design", "opendash-stitch-to-theme",
-                 "opendash-theme-authoring", "opendash-theme-qa", "opendash-plugin-authoring"},
+                 "opendash-theme-authoring", "opendash-theme-qa", "opendash-plugin-authoring", "opendash-theme-release"},
             )
             self.assertTrue((root / "opendash-stitch-to-theme/scripts/audit_stitch_html.py").is_file())
             self.assertIn("opendash-theme-kit/plugin.json", names)
@@ -269,6 +278,7 @@ def main(argv: list[str] | None = None) -> int:
 
     if args.self_test:
         suite = unittest.defaultTestLoader.loadTestsFromTestCase(_SelfTests)
+        suite.addTests(unittest.defaultTestLoader.discover(str(Path(__file__).parent), pattern="test_delivery.py"))
         result = unittest.TextTestRunner(verbosity=2).run(suite)
         return 0 if result.wasSuccessful() else 1
 
