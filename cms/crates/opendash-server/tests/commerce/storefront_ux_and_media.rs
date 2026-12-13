@@ -1,7 +1,30 @@
-use reqwest::{Method, StatusCode};
+use reqwest::{Method, StatusCode, header};
 use serde_json::{Value, json};
 
-use crate::mod_helpers::{CommerceSite, extract_cookies};
+use crate::mod_helpers::{CommerceSite, extract_cookies, make_test_png};
+
+async fn upload_colored_png(site: &CommerceSite, filename: &str, r: u8, g: u8, b: u8) -> String {
+    let png = make_test_png(r, g, b);
+    let resp = site
+        .http
+        .post(format!("{}/api/admin/media", site.base))
+        .header(header::COOKIE, &site.cookie)
+        .header("Origin", &site.base)
+        .header("X-CSRF-Token", &site.csrf)
+        .header(header::CONTENT_TYPE, "image/png")
+        .header("X-File-Name", filename)
+        .body(png)
+        .send()
+        .await
+        .unwrap();
+    let st = resp.status();
+    let txt = resp.text().await.unwrap();
+    assert_eq!(st, StatusCode::CREATED, "upload_colored_png failed: {txt}");
+    serde_json::from_str::<Value>(&txt).unwrap()["id"]
+        .as_str()
+        .unwrap()
+        .to_owned()
+}
 
 async fn create_cat(site: &CommerceSite, name: &str, slug: &str) -> i64 {
     let resp = site
@@ -76,10 +99,13 @@ async fn media_unification_lookup_parity_shipping_l10n_and_taxonomy_filters() {
     site.toggle_commerce(true).await;
 
     let cat_id = create_cat(&site, "Apparel", "apparel").await;
-    let feat = site.upload_png("feat.png").await;
-    let gal_a = site.upload_png("gal-a.png").await;
-    let gal_b = site.upload_png("gal-b.png").await;
-    let feat_only = site.upload_png("feat-only.png").await;
+    let feat = upload_colored_png(&site, "feat.png", 220, 30, 30).await;
+    let gal_a = upload_colored_png(&site, "gal-a.png", 30, 220, 30).await;
+    let gal_b = upload_colored_png(&site, "gal-b.png", 30, 30, 220).await;
+    let feat_only = upload_colored_png(&site, "feat-only.png", 220, 220, 30).await;
+    assert_ne!(feat, gal_a);
+    assert_ne!(gal_a, gal_b);
+    assert_ne!(feat, feat_only);
 
     let hero = create_product(
         &site,
@@ -200,6 +226,57 @@ async fn media_unification_lookup_parity_shipping_l10n_and_taxonomy_filters() {
         .await
         .unwrap();
     assert_eq!(quote_vi["rates"][0]["label"], "Giao hàng tiêu chuẩn");
+
+    // Unregistered locale falls back to the site's active default locale ("vi").
+    let quote_unreg: Value = site
+        .public_post(
+            "/api/public/commerce/shipping-quote",
+            Some(&cart_cookie),
+            json!({ "country_code": "VN", "locale": "en" }),
+        )
+        .await
+        .json()
+        .await
+        .unwrap();
+    assert_eq!(quote_unreg["rates"][0]["label"], "Giao hàng tiêu chuẩn");
+
+    // Enable multilingual and add "en" so explicit locale="en" localizes the shipping label.
+    let loc_get = site
+        .admin_req(Method::GET, "/api/admin/locales", None, None)
+        .await;
+    assert_eq!(loc_get.status(), StatusCode::OK);
+    let loc_etag = loc_get
+        .headers()
+        .get(header::ETAG)
+        .unwrap()
+        .to_str()
+        .unwrap()
+        .to_owned();
+    let ml_on = site
+        .admin_req(
+            Method::PUT,
+            "/api/admin/locales/multilingual",
+            Some(&loc_etag),
+            Some(json!({ "enabled": true })),
+        )
+        .await;
+    assert_eq!(ml_on.status(), StatusCode::OK);
+    let ml_etag = ml_on
+        .headers()
+        .get(header::ETAG)
+        .unwrap()
+        .to_str()
+        .unwrap()
+        .to_owned();
+    let en_add = site
+        .admin_req(
+            Method::POST,
+            "/api/admin/locales",
+            Some(&ml_etag),
+            Some(json!({ "code": "en", "label": "English", "direction": "ltr" })),
+        )
+        .await;
+    assert_eq!(en_add.status(), StatusCode::CREATED);
 
     let quote_en: Value = site
         .public_post(
