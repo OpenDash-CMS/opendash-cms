@@ -78,7 +78,7 @@ Mỗi tính năng đi kèm schema, ví dụ, quyền truy cập, lỗi có hư�
 | Kiểm tra | Kiểm tra thiếu template, nguồn dữ liệu, capability, phương thức giao và thanh toán. Chạy hành trình mua thử trên site thử được chỉ định. | Mặc định chỉ đọc. Chỉ tạo đơn thử khi site và quyền cho phép. Không gửi mail, webhook hay lệnh thu tiền ra dịch vụ thật khi thử. |
 | Bàn giao | Xuất theme sạch và manifest phụ thuộc. Tách gói dữ liệu mẫu tùy chọn. Kiểm tra cài trên site sạch. | Không đưa ID cứng theo site, dữ liệu giao dịch, nguồn tham khảo nội bộ hoặc thông tin đăng nhập vào gói. |
 
-Cập nhật [skill dựng theme](../../.agents/skills/opendash-theme-authoring/SKILL.md) và [skill QA](../../.agents/skills/opendash-theme-qa/SKILL.md) bằng ví dụ cửa hàng giả lập. Agent phải tự phát hiện khả năng của site đang kết nối, báo rõ điều bị chặn và dùng phương án tương thích khi có. Tên tool và endpoint mới được quyết định trong đặc tả kỹ thuật sau khi rà hợp đồng đang có.
+Cập nhật [skill dựng theme](https://github.com/OpenDash-CMS/opendash-cms/blob/c8d1b21440616cc28432a03db0f7373ccaebb087/.agents/skills/opendash-theme-authoring/SKILL.md) và [skill QA](https://github.com/OpenDash-CMS/opendash-cms/blob/c8d1b21440616cc28432a03db0f7373ccaebb087/.agents/skills/opendash-theme-qa/SKILL.md) bằng ví dụ cửa hàng giả lập. Agent phải tự phát hiện khả năng của site đang kết nối, báo rõ điều bị chặn và dùng phương án tương thích khi có. Tên tool và endpoint mới được quyết định trong đặc tả kỹ thuật sau khi rà hợp đồng đang có.
 
 ## Detailed Implementation Plan
 

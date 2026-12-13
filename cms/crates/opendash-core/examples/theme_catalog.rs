@@ -57,7 +57,7 @@ fn catalog() -> Result<String> {
 
 fn main() -> Result<()> {
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../..");
-    let path = root.join(".agents/skills/opendash-theme-authoring/references/core-catalog.json");
+    let path = root.join("cms/contracts/core-catalog.json");
     let output = catalog()?;
     match env::args().nth(1).as_deref() {
         Some("--write") => fs::write(path, output)?,
