@@ -1,5 +1,6 @@
 # Báo cáo kiểm chứng
 
+- [Editor và Studio dùng chung nội dung trang](editor-studio-tabs.md)
 - [Commerce context and transaction layouts — T04, T09, S04–S05](2026-12-13-commerce-context.md)
 - [Commerce — đo số truy vấn URL sản phẩm](2026-12-13-commerce-product-urls.md)
 

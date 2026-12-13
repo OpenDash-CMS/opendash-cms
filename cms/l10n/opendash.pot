@@ -41202,3 +41202,67 @@ msgstr ""
 
 msgid "blocks: missing {0}"
 msgstr ""
+
+#: admin:feature.editor.bodytabs
+msgid "View HTML"
+msgstr ""
+
+#: admin:feature.editor.bodytabs
+msgid "Edit with Studio"
+msgstr ""
+
+#: admin:feature.editor.bodytabs
+msgid "Edit layout in Studio or open HTML to edit the source."
+msgstr ""
+
+#: admin:feature.editor.bodytabs
+msgid "HTML crosses a Studio block boundary. Edit this content in HTML."
+msgstr ""
+
+#: admin:feature.editor.bodytabs
+msgid "Invalid block JSON."
+msgstr ""
+
+#: admin:feature.editor.bodytabs
+msgid "Invalid or duplicate block ID."
+msgstr ""
+
+#: admin:feature.editor.bodytabs
+msgid "Body exceeds 8 MiB."
+msgstr ""
+
+#: admin:feature.editor.bodytabs
+msgid "Builder exceeds 512 nodes."
+msgstr ""
+
+#: admin:feature.editor.bodytabs
+msgid "Builder nesting exceeds 8."
+msgstr ""
+
+#: admin:feature.editor.bodytabs
+msgid "Check the opening and closing Studio comments."
+msgstr ""
+
+#: admin:feature.editor.bodytabs
+msgid "Line {{line}}"
+msgstr ""
+
+#: admin:feature.editor.bodytabs
+msgid "Removed blocks"
+msgstr ""
+
+#: admin:feature.editor.bodytabs
+msgid "Confirm removal"
+msgstr ""
+
+#: admin:feature.editor.bodytabs
+msgid "Save & open Studio"
+msgstr ""
+
+#: admin:feature.editor.bodytabs
+msgid "Saving updates the published page immediately."
+msgstr ""
+
+#: admin:feature.editor.bodytabs
+msgid "Recovered edits for copying"
+msgstr ""
