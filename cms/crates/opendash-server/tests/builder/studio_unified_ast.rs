@@ -444,29 +444,16 @@ async fn studio_unified_ast_http_e2e_containers_accordion_card_and_pre_v1_reject
         .send_json(Method::GET, "/api/admin/builder/blocks", None, None)
         .await;
     assert_eq!(cat_res.status(), StatusCode::OK);
-    let items = cat_res
-        .json::<Value>()
-        .await
-        .map(current::normalize)
-        .unwrap()["items"]
-        .as_array()
-        .unwrap()
-        .clone();
-    assert_eq!(
-        items
-            .iter()
-            .filter(|i| i["block_id"]
-                .as_str()
-                .is_some_and(|id| id.starts_with("core/"))
-                && i["status"] == "active")
-            .count(),
-        61
-    );
-    assert!(
-        items
-            .iter()
-            .any(|item| { item["block_id"] == "core/term-list" && item["status"] == "active" })
-    );
+    let catalog = current::normalize(cat_res.json::<Value>().await.unwrap());
+    let items = catalog["items"].as_array().unwrap();
+    let active: Vec<_> = items
+        .iter()
+        .filter(|item| item["status"] == "active")
+        .filter_map(|item| item["block_id"].as_str())
+        .filter(|id| id.starts_with("core/"))
+        .collect();
+    assert_eq!(active.len(), 61);
+    assert!(active.contains(&"core/term-list"));
     assert!(!items.iter().any(|i| i["block_id"] == "core/showcase"));
 
     let page_id = app
