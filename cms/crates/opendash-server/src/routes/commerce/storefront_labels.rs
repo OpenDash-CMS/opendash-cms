@@ -234,11 +234,7 @@ pub(crate) fn labels_json_for_locale(locale: &str) -> Value {
             "Đơn hàng đã được ghi nhận hoặc phiên biên nhận đã hết hạn. Vui lòng sử dụng trang tra cứu đơn hàng để xem chi tiết.",
             "Your order was recorded or the receipt session expired. Use order tracking to view details.",
         ),
-        (
-            "lookup_token",
-            "Mã tra cứu",
-            "Lookup token",
-        ),
+        ("lookup_token", "Mã tra cứu", "Lookup token"),
         (
             "order_lookup_guide",
             "Nhập mã đơn hàng cùng số điện thoại đặt hàng hoặc mã tra cứu đơn hàng để xem trạng thái đơn.",
@@ -296,7 +292,11 @@ pub(crate) fn labels_json_for_locale(locale: &str) -> Value {
         ("step_cart", "Giỏ hàng", "Cart"),
         ("step_checkout", "Thanh toán", "Checkout"),
         ("step_done", "Hoàn tất", "Complete"),
-        ("checkout_progress", "Tiến trình thanh toán", "Checkout progress"),
+        (
+            "checkout_progress",
+            "Tiến trình thanh toán",
+            "Checkout progress",
+        ),
         (
             "order_lookup_placeholder",
             "VD: OD-2026-000001",

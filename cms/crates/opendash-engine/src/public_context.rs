@@ -93,7 +93,13 @@ pub fn parse_query(raw: Option<&str>, scope: QueryScope) -> Result<PublicQuery, 
         let is_commerce_tax_key = is_tax_scope
             && (matches!(
                 key.as_ref(),
-                "q" | "min_price" | "max_price" | "in_stock" | "sort" | "brand" | "collection" | "stars"
+                "q" | "min_price"
+                    | "max_price"
+                    | "in_stock"
+                    | "sort"
+                    | "brand"
+                    | "collection"
+                    | "stars"
             ) || key.starts_with("attr."));
         let recognized = is_commerce_tax_key
             || matches!(

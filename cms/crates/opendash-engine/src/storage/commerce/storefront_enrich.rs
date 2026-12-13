@@ -7,9 +7,7 @@ use sqlx::{Row, SqliteConnection};
 
 use crate::error::ApiResult;
 
-use super::{
-    ProductSummaryView, ProductView, product_media::resolve_summary_thumbnail_url,
-};
+use super::{ProductSummaryView, ProductView, product_media::resolve_summary_thumbnail_url};
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct ProductOptionView {

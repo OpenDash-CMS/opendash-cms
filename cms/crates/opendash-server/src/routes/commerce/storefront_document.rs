@@ -1,7 +1,5 @@
 use super::*;
-use crate::{
-    storage::template_queries::TemplateQueryBridge, template_sec::TemplateQueryExecutor,
-};
+use crate::{storage::template_queries::TemplateQueryBridge, template_sec::TemplateQueryExecutor};
 
 #[allow(clippy::too_many_arguments)]
 pub(crate) async fn build_commerce_query_bridge(

@@ -221,7 +221,44 @@ mod tests {
         assert_eq!(format_tax_heading(true, "Thuế"), "Thuế");
         let vi_labels = commerce_shell_labels_json("vi");
         assert_eq!(vi_labels["drawer_checkout"], "Thanh toán");
+        assert!(vi_labels["lookup_order_required"].as_str().is_some());
+        assert!(vi_labels["lookup_contact_required"].as_str().is_some());
+        assert!(vi_labels["lookup_not_found"].as_str().is_some());
+        assert!(vi_labels["lookup_rate_limited"].as_str().is_some());
+        assert!(vi_labels["lookup_generic_error"].as_str().is_some());
+        assert!(vi_labels["decrease_qty"].as_str().is_some());
+        assert!(vi_labels["increase_qty"].as_str().is_some());
+        assert!(vi_labels["remove_item"].as_str().is_some());
         let en_labels = commerce_shell_labels_json("en");
         assert_eq!(en_labels["drawer_checkout"], "Checkout");
+
+        assert_eq!(
+            default_shipping_zone_and_rate_names("vi"),
+            ("Tất cả khu vực", "Giao hàng tiêu chuẩn")
+        );
+        assert_eq!(
+            default_shipping_zone_and_rate_names("en"),
+            ("All regions", "Standard shipping")
+        );
+        assert_eq!(
+            localize_default_shipping_label("Standard shipping", true),
+            "Giao hàng tiêu chuẩn"
+        );
+        assert_eq!(
+            localize_default_shipping_label("Giao hàng tiêu chuẩn", false),
+            "Standard shipping"
+        );
+        assert_eq!(
+            localize_default_shipping_label("Digital / No shipping", true),
+            "Sản phẩm số / Không cần giao hàng"
+        );
+        assert_eq!(
+            localize_default_shipping_label("Giao nhanh 2h", false),
+            "Giao nhanh 2h"
+        );
+        assert_eq!(country_display_name("vn", true), "Việt Nam");
+        assert_eq!(country_display_name("vn", false), "Vietnam");
+        assert_eq!(country_display_name("US", true), "Hoa Kỳ");
+        assert_eq!(country_display_name("zz", true), "ZZ");
     }
 }

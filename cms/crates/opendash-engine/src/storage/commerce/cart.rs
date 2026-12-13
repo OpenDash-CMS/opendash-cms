@@ -96,10 +96,13 @@ pub(super) async fn load_cart_snapshot_in_conn(
             .filter(|id| crate::storage::media::valid_media_id(id) && active_media.contains(id));
         let featured = super::product_media::extract_featured_image_id(&vals_json);
         let gallery = super::product_media::parse_gallery_media_ids(&gallery_json);
-        let fallback_img =
-            super::product_media::merge_product_media_ids(featured.as_deref(), &gallery, &active_media)
-                .into_iter()
-                .next();
+        let fallback_img = super::product_media::merge_product_media_ids(
+            featured.as_deref(),
+            &gallery,
+            &active_media,
+        )
+        .into_iter()
+        .next();
         out_rows.push(CartSnapshotRow {
             variant_id: r.try_get("variant_id")?,
             entry_id: r.try_get("entry_id")?,

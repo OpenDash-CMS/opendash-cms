@@ -7,12 +7,12 @@ use sqlx::{QueryBuilder, Row, Sqlite, SqliteConnection, SqlitePool};
 use crate::{auth::current_time_secs, error::ApiResult};
 
 use super::media_url_for_id;
-pub use super::storefront_enrich::{
-    ProductOptionView, ProductTermChip, format_decimal_price, format_price_range,
-};
 use super::product_media::{
     collect_summary_row_media_candidates, extract_featured_image_id,
     filter_active_media_ids_in_conn, merge_product_media_ids, parse_gallery_media_ids,
+};
+pub use super::storefront_enrich::{
+    ProductOptionView, ProductTermChip, format_decimal_price, format_price_range,
 };
 use super::storefront_enrich::{
     compute_discount_percent, enrich_product_summaries_in_conn,

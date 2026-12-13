@@ -171,3 +171,73 @@ pub(super) fn append_commerce_filter_pairs(
         }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use crate::{
+        cache::canonicalize_public_query,
+        public_context::{
+            CanonicalUrlBuilder, QueryScope, TaxonomyKind, parse_query, validate_single_query,
+        },
+    };
+
+    #[test]
+    fn commerce_taxonomy_queries_handle_blanks_decimals_attrs_and_cache_keys() {
+        let scope = QueryScope::TaxonomyArchive(TaxonomyKind::Category);
+        let blanks = parse_query(
+            Some("q=&min_price=&max_price=&sort=&stars=&brand=&collection=&attr.color="),
+            scope,
+        )
+        .unwrap();
+        assert_eq!(blanks.filters.q, None);
+        assert_eq!(blanks.filters.min_price, None);
+        assert_eq!(blanks.filters.sort, None);
+        assert!(blanks.filters.attrs.is_empty());
+
+        let decimals = parse_query(Some("min_price=19.50&max_price=99.99"), scope).unwrap();
+        assert_eq!(decimals.filters.min_price.as_deref(), Some("19.50"));
+        assert_eq!(decimals.filters.max_price.as_deref(), Some("99.99"));
+        assert!(parse_query(Some("min_price=100&max_price=50"), scope).is_err());
+        assert!(parse_query(Some("min_price=-1"), scope).is_err());
+        assert!(parse_query(Some("stars=6"), scope).is_err());
+
+        let rep = canonicalize_public_query(
+            Some("q=ao%20%26%20quan&brand=opendash&stars=4&attr.color=red&attr.color=blue"),
+            scope,
+        );
+        let comma = canonicalize_public_query(
+            Some("q=ao+%26+quan&brand=opendash&stars=4&attr.color=blue,red"),
+            scope,
+        );
+        assert_eq!(rep, comma);
+        assert!(rep.contains("attr.color=blue%2Cred"));
+        assert_ne!(
+            canonicalize_public_query(Some("q=hoodie"), scope),
+            canonicalize_public_query(Some("q=shirt"), scope)
+        );
+        let parsed = parse_query(
+            Some("q=ao&brand=opendash&attr.color=red&attr.color=blue&stars=5&page=2"),
+            scope,
+        )
+        .unwrap();
+        let url = CanonicalUrlBuilder::with_query("/product-category/ao".into(), parsed, scope);
+        assert_eq!(
+            url,
+            "/product-category/ao?page=2&q=ao&brand=opendash&stars=5&attr.color=blue%2Cred"
+        );
+
+        let too_many_keys = (0..11)
+            .map(|i| format!("attr.k{i}=v"))
+            .collect::<Vec<_>>()
+            .join("&");
+        assert!(parse_query(Some(&too_many_keys), scope).is_err());
+        let too_many_vals = (0..21)
+            .map(|i| format!("attr.color=v{i}"))
+            .collect::<Vec<_>>()
+            .join("&");
+        assert!(parse_query(Some(&too_many_vals), scope).is_err());
+
+        assert!(validate_single_query(Some("utm_source=test")).is_ok());
+        assert!(validate_single_query(Some("page=1")).is_err());
+    }
+}

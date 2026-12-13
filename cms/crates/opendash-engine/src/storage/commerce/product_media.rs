@@ -78,7 +78,9 @@ pub(super) async fn filter_active_media_ids_in_conn(
     Ok(active)
 }
 
-pub(super) fn collect_summary_row_media_candidates(rows: &[sqlx::sqlite::SqliteRow]) -> Vec<String> {
+pub(super) fn collect_summary_row_media_candidates(
+    rows: &[sqlx::sqlite::SqliteRow],
+) -> Vec<String> {
     let mut out = Vec::new();
     for r in rows {
         if let Ok(vals) = r.try_get::<String, _>("values_json")

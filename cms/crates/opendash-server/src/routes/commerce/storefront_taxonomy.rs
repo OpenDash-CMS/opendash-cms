@@ -19,9 +19,7 @@ use crate::{
 use super::public_storefront::{
     build_commerce_query_bridge, commerce_loader_and_digest, wrap_commerce_fragment_to_response,
 };
-use super::storefront_labels::{
-    format_tax_heading, is_vi_locale, labels_json_for_locale,
-};
+use super::storefront_labels::{format_tax_heading, is_vi_locale, labels_json_for_locale};
 
 #[allow(clippy::too_many_arguments)]
 pub(crate) async fn build_taxonomy_commerce_data(
@@ -67,14 +65,20 @@ pub(crate) async fn build_taxonomy_commerce_data(
     map.insert("taxonomy_url".into(), json!(canonical_base));
     map.insert("shop_url".into(), json!(format!("{prefix}/shop")));
     map.insert("cart_url".into(), json!(format!("{prefix}/cart")));
-    map.insert("lookup_url".into(), json!(format!("{prefix}/orders/lookup")));
+    map.insert(
+        "lookup_url".into(),
+        json!(format!("{prefix}/orders/lookup")),
+    );
     map.insert("account_url".into(), json!(format!("{prefix}/account")));
     map.insert(
         "account_orders_url".into(),
         json!(format!("{prefix}/account/orders")),
     );
     map.insert("cart".into(), serde_json::to_value(&cart_view)?);
-    map.insert("currency".into(), serde_json::to_value(&comm_settings.currency)?);
+    map.insert(
+        "currency".into(),
+        serde_json::to_value(&comm_settings.currency)?,
+    );
     map.insert(
         "currency_json".into(),
         Value::String(serde_json::to_string(&comm_settings.currency)?),

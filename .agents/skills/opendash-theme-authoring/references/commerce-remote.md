@@ -86,3 +86,21 @@ In Admin use the theme code editor's Commerce preset or write files with write_t
 ```
 
 Use unique alphanumeric IDs with hyphens or underscores. Reorder siblings or group them with static core/stack, core/row and core/column. Leave props and meta out of transaction layouts. The server supplies form controls, checkout totals, account data and download permissions. Test both empty and filled carts. Export the JSON sources explicitly and read them back after reinstalling. Do not include session data or order links.
+
+## Storefront DOM hooks and CSS variables
+
+Transaction routes, cart widgets, and catalog archives expose stable hooks and scoped custom properties so custom themes can hide or restyle embedded storefront chrome without relying on fragile DOM element order.
+
+| Hook or variable | Purpose |
+|---|---|
+| `data-od-commerce-subnav` | Secondary route navigation inside storefront headers; hide safely in favor of site header links without matching positional tags |
+| `data-od-nav-item` | Identifies subnav items (`shop`, `cart`, `account`, `orders`, `lookup`) and highlights active route items |
+| `data-od-cart-page` / `data-cart-empty` | Synced `0` or `1` state on cart root so empty state can hide duplicate continue-shopping links |
+| `data-od-cart-empty-focus` | Focus target inside the empty cart notice after removing or decrementing the last cart line |
+| `data-od-lookup-form` | Order tracking form with `novalidate`, field-level error alerts, and clean localized status feedback |
+| `data-od-auth-shell` | Guest sign-in/register switcher on mobile viewports (`<768px`) when `data-od-auth-tabs-ready="1"` is set; desktop renders both forms side by side |
+| `data-od-facets` / `data-od-active-filters` | Catalog filter form and dismissible active-filter chips shared between `/shop` and taxonomy archives (`commerce/_catalog-body.html`) |
+| `--od-commerce-*` | Scoped CSS variables (`--od-commerce-surface`, `--od-commerce-surface-alt`, `--od-commerce-text`, `--od-commerce-muted`, `--od-commerce-border`, `--od-commerce-primary`, `--od-commerce-primary-text`, `--od-commerce-radius-button`, `--od-commerce-radius-card`) backed by theme tokens |
+| `.od-cart-step-btn` / `.od-cart-remove-btn` / `.od-cart-item-title` | Cart stepper/remove controls enforcing 44×44px minimum touch targets and constrained line-item heading scale |
+
+Layout authoring boundary: transaction layouts live under `templates/commerce/{slug}.json` (or localized `templates/commerce/{lowercase-locale}/{slug}.json`) and are composed by the server transaction layout loader. Mode-1 `get_template_document` template candidates do not expose `cart`, `checkout`, `order-received`, `order-lookup`, `account`, `account-orders`, or `download-claim`.
