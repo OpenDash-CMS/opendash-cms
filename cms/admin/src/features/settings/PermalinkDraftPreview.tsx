@@ -30,7 +30,7 @@ export function PermalinkDraftPreview({ draft, types, taxonomies, onApiError }: 
     examples.push({ key: `taxonomy-${taxonomy.key}`, label: taxonomy.label, path: `/${base}/sample-term` });
   }
   return (
-    <div className="space-y-2 rounded-xl border border-zinc-200 bg-zinc-50 p-4" data-testid="permalink-live-preview" aria-live="polite">
+    <div className="space-y-2 border-t border-zinc-200 pt-4" data-testid="permalink-live-preview" aria-live="polite">
       <h3 className="text-xs font-semibold uppercase tracking-wider text-zinc-500">{__("URL preview (unsaved example)")}</h3>
       {examples.map(example => (
         <p key={example.key} className="break-all text-sm">

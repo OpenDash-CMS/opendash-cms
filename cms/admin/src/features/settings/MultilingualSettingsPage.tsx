@@ -396,7 +396,7 @@ export function MultilingualSettingsPage({ csrfToken, localeState, onLocalesChan
             </div>
           )}
           {showAdd && enabled && (
-            <form data-testid="add-locale-form" className="max-w-2xl space-y-3 rounded-xl border border-zinc-200 bg-zinc-50/70 p-4" onSubmit={add}>
+            <form data-testid="add-locale-form" className="max-w-2xl space-y-3 border-t border-zinc-200 pt-4" onSubmit={add}>
               <h4 className="text-sm font-semibold text-zinc-950">{__("Add language")}</h4>
               <div className="grid gap-3 sm:grid-cols-3">
                 <label className="flex flex-col gap-1 text-xs font-medium text-zinc-700"><span>{__("BCP47 code")}</span>

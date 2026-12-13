@@ -84,7 +84,7 @@ export function SystemStatus({ csrfToken = null }: SystemStatusProps) {
       </div>
       {error && <AdminAlert tone="error">{__("Unable to connect: {{error}}", { error })}</AdminAlert>}
       {(recovery || health) ? (
-        <div className="space-y-2.5 rounded-xl border border-zinc-200 bg-zinc-50 p-4 text-sm">
+        <div className="space-y-2.5 border-t border-zinc-200 pt-4 text-sm">
           {recovery && (
             <div className="flex flex-wrap items-center gap-2.5" data-testid="system-app-version">
               <span className="font-medium text-zinc-900">
@@ -111,7 +111,7 @@ export function SystemStatus({ csrfToken = null }: SystemStatusProps) {
       ) : null}
 
       {diagnostics && (
-        <div className="min-w-0 space-y-3 rounded-xl border border-zinc-200 bg-zinc-50/50 p-4 text-sm" data-testid="system-diagnostics">
+        <div className="min-w-0 space-y-3 border-t border-zinc-200 pt-4 text-sm" data-testid="system-diagnostics">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex flex-wrap items-center gap-2">
               <AdminBadge tone={diagnostics.dev_mode ? 'warning' : 'neutral'}>
