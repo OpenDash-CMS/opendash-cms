@@ -9,7 +9,7 @@ import {
   type OperationsDiagnostics,
   type ReconcilePlan,
 } from '../../api/operations.ts';
-import { AdminAlert, AdminBadge, AdminButton, AdminPageHeader, AdminSubPanel } from '../../components/AdminPrimitives.tsx';
+import { AdminAlert, AdminBadge, AdminButton, AdminPageHeader } from '../../components/AdminPrimitives.tsx';
 import { enumLabel } from '../../i18n/enumLabels.ts';
 import { formatMediaBytes } from '../media/library/format.ts';
 import { MediaVariantsRegenerateCard } from '../media/MediaVariantsRegenerateCard.tsx';
@@ -169,27 +169,27 @@ export const ReconcilePanel: React.FC<ReconcilePanelProps> = ({ csrfToken, onApi
         {notice && <AdminAlert tone="success">{notice}</AdminAlert>}
 
         {diagnostics && (
-          <div className="grid grid-cols-1 gap-3 text-sm sm:grid-cols-2 lg:grid-cols-4">
-            <AdminSubPanel className="p-3.5">
+          <div className="grid grid-cols-1 divide-y divide-zinc-200 border-y border-zinc-200 text-sm sm:grid-cols-2 lg:grid-cols-4 lg:divide-x lg:divide-y-0">
+            <div className="py-3 lg:px-4 first:lg:pl-0">
               <div className="text-xs font-medium text-zinc-500">{__('Generation')}</div>
               <div className="mt-1 text-lg font-semibold tabular-nums text-zinc-950">{diagnostics.maintenance_generation}</div>
-            </AdminSubPanel>
-            <AdminSubPanel className="p-3.5">
+            </div>
+            <div className="py-3 lg:px-4">
               <div className="text-xs font-medium text-zinc-500">{__('Pending deletions')}</div>
               <div className="mt-1 text-lg font-semibold tabular-nums text-zinc-950">{diagnostics.pending_delete_jobs.length}</div>
-            </AdminSubPanel>
-            <AdminSubPanel className="p-3.5">
+            </div>
+            <div className="py-3 lg:px-4">
               <div className="text-xs font-medium text-zinc-500">{__('Quarantine (eligible after 7d / retained)')}</div>
               <div className="mt-1 text-lg font-semibold tabular-nums text-zinc-950">
                 {diagnostics.purgeable_quarantine_dirs} / {diagnostics.retained_quarantine_dirs}
               </div>
-            </AdminSubPanel>
-            <AdminSubPanel className="p-3.5">
+            </div>
+            <div className="py-3 lg:px-4 last:lg:pr-0">
               <div className="text-xs font-medium text-zinc-500">{__('Orphaned secrets (eligible after 7d)')}</div>
               <div className="mt-1 text-lg font-semibold tabular-nums text-zinc-950">
                 {diagnostics.orphan_secret_blobs} ({diagnostics.purgeable_secret_blobs})
               </div>
-            </AdminSubPanel>
+            </div>
           </div>
         )}
 

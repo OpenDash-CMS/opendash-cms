@@ -110,7 +110,7 @@ export const ThemeFunctionsSection: React.FC<ThemeFunctionsSectionProps> = ({
   if (!fnSettings?.has_functions) return null;
 
   return (
-    <AdminSubPanel as="section" className="space-y-4" aria-label={__("Theme Functions")} data-testid="theme-functions-section">
+    <AdminSubPanel as="section" divider={false} className="space-y-4" aria-label={__("Theme Functions")} data-testid="theme-functions-section">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
           <div className="flex flex-wrap items-center gap-2">

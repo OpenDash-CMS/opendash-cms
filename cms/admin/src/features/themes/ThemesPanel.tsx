@@ -237,7 +237,7 @@ export const ThemesPanel: React.FC<Props> = ({
       />
 
       {mode === 'install' && (
-        <AdminSubPanel className="space-y-4 border-dashed border-zinc-300 p-5 sm:p-6">
+        <AdminSubPanel divider={false} className="space-y-4">
           <div>
             <span className="block text-sm font-semibold text-zinc-900">{__('Install theme from ZIP')}</span>
             <span className="mt-0.5 block text-xs text-zinc-600">

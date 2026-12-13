@@ -398,7 +398,7 @@ export const PluginsPanel: React.FC<PluginsPanelProps> = ({
       />
 
       {mode === 'install' && (
-        <AdminSubPanel as="section" className="p-4 sm:p-5">
+        <AdminSubPanel as="section" divider={false}>
           <ZipUploadField
             id="plugin-zip"
             label={__('Select plugin ZIP (up to 5 MiB)')}

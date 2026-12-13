@@ -67,6 +67,7 @@ export const PluginInstalledTab: React.FC<PluginInstalledTabProps> = ({
       {createOpen && csrfToken && (
         <AdminSubPanel
           as="div"
+          divider={false}
           data-testid="create-plugin-panel"
         >
           <form
@@ -188,7 +189,7 @@ export const PluginInstalledTab: React.FC<PluginInstalledTabProps> = ({
             {__('No plugins yet. Select a ZIP package to install.')}
           </AdminEmptyState>
         )}
-        <div className="grid min-w-0 grid-cols-1 gap-3 xl:grid-cols-2">
+        <div className="min-w-0 divide-y divide-zinc-200 border-t border-zinc-200">
           {visiblePlugins.map(plugin => (
             <InstalledPluginCard
               key={plugin.id}

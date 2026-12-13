@@ -184,9 +184,7 @@ export const MediaVariantsRegenerateCard: React.FC<MediaVariantsRegenerateCardPr
 
   return (
     <details open={running || (status?.pending_images ?? 0) > 0}
-      className={compact
-        ? 'rounded-xl border border-zinc-200 bg-zinc-50/50 p-3.5 space-y-3'
-        : 'rounded-xl border border-zinc-200 bg-zinc-50/50 p-4 space-y-3'}
+      className={compact ? 'border-t border-zinc-200 pt-3.5 space-y-3' : 'border-t border-zinc-200 pt-4 space-y-3'}
       aria-label={__("Responsive image variant regeneration")}
     >
       <summary className="cursor-pointer select-none rounded-md text-sm font-semibold text-zinc-950 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-od-accent">

@@ -165,28 +165,34 @@ export const RestorePanel: React.FC<RestorePanelProps> = ({ csrfToken, onApiErro
       </div>
 
       {loading && <p role="status" className="text-sm text-zinc-500">{__("Loading backups and recovery status…")}</p>}
-      {recovery && (
-        <div className={`min-w-0 space-y-1.5 rounded-xl border p-3.5 text-xs ${recovery.safe_mode ? 'border-amber-200 bg-amber-50 text-amber-900' : 'border-zinc-200 bg-zinc-50 text-zinc-700'}`}>
+      {recovery && (recovery.safe_mode ? (
+        <AdminAlert tone="warning" className="min-w-0 space-y-1.5 text-xs">
           <div className="flex flex-wrap items-center gap-2 font-semibold">
-            <AdminBadge tone={recovery.safe_mode ? 'warning' : 'success'}>
-              {recovery.safe_mode ? __("SAFE MODE") : __("Normal operation")}
-            </AdminBadge>
-            {recovery.safe_mode && <span>{__("Public pages are noindex; contact, plugins and email notifications are temporarily disabled")}</span>}
+            <AdminBadge tone="warning">{__("SAFE MODE")}</AdminBadge>
+            <span>{__("Public pages are noindex; contact, plugins and email notifications are temporarily disabled")}</span>
           </div>
           <div className="min-w-0 break-words">{__("Site root:")}{' '}<code className="break-all font-mono">{recovery.site_root}</code></div>
           {recovery.ready_marker && (
-            <div>
-              {__("Restored files ready: {{count}}", { count: recovery.ready_marker.file_count })}
-            </div>
+            <div>{__("Restored files ready: {{count}}", { count: recovery.ready_marker.file_count })}</div>
+          )}
+        </AdminAlert>
+      ) : (
+        <div className="min-w-0 space-y-1 border-t border-zinc-200 pt-3 text-xs text-zinc-700">
+          <div className="flex flex-wrap items-center gap-2 font-semibold">
+            <AdminBadge tone="success">{__("Normal operation")}</AdminBadge>
+          </div>
+          <div className="min-w-0 break-words">{__("Site root:")}{' '}<code className="break-all font-mono">{recovery.site_root}</code></div>
+          {recovery.ready_marker && (
+            <div>{__("Restored files ready: {{count}}", { count: recovery.ready_marker.file_count })}</div>
           )}
         </div>
-      )}
+      ))}
 
       {errorMsg && <AdminAlert tone="error">{errorMsg}</AdminAlert>}
       {notice && <AdminAlert tone="success">{notice}</AdminAlert>}
 
       {recovery?.safe_mode && recovery.expected_generation && (
-        <form onSubmit={handleActivate} className="max-w-2xl space-y-3 rounded-xl border border-amber-200 bg-amber-50/40 p-4">
+        <form onSubmit={handleActivate} className="max-w-2xl space-y-3 border-t border-amber-200 pt-4">
           <div className="text-sm font-semibold text-zinc-900">{__("Activate operation after restore")}</div>
           <div className="flex flex-wrap items-end gap-2.5">
             <label className="flex min-w-[220px] flex-1 flex-col gap-1 text-xs font-medium text-zinc-700">

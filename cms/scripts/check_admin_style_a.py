@@ -83,20 +83,13 @@ ALLOWED_FLAT_UI_BOX_FILES: frozenset[str] = frozenset({
 # Temporary transition list emptied at the end of admin-flat-ui Slice S04.
 FROZEN_NESTED_BOX_FILES: frozenset[str] = frozenset({
     'cms/admin/src/features/hub/HubPublisherPage.tsx',
-    'cms/admin/src/features/media/MediaVariantsRegenerateCard.tsx',
-    'cms/admin/src/features/operations/RestoreJobResult.tsx',
-    'cms/admin/src/features/operations/RestorePanel.tsx',
     'cms/admin/src/features/options-pages/OptionsPageFormCard.tsx',
     'cms/admin/src/features/options-pages/OptionsPagesListPage.tsx',
-    'cms/admin/src/features/plugins/InstalledPluginCard.tsx',
     'cms/admin/src/features/shared/OwnerOptionsForm.tsx',
     'cms/admin/src/features/taxonomy/TaxonomyDefinitionsPage.tsx',
     'cms/admin/src/features/taxonomy/TaxonomyPage.tsx',
     'cms/admin/src/features/taxonomy/TaxonomyTermCard.tsx',
     'cms/admin/src/features/taxonomy/TermEditPage.tsx',
-    'cms/admin/src/features/themes/ThemeTemplateOverridesTab.tsx',
-    'cms/admin/src/features/updates/PackageUpdatesList.tsx',
-    'cms/admin/src/features/users/UsersPanel.tsx',
 })
 
 DOUBLE_SHADOW_CARD_RE = re.compile(
