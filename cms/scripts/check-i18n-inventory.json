@@ -7355,6 +7355,38 @@
       "consumer": "cms/crates/opendash-core/examples/theme_catalog.rs",
       "kind": "rust-error",
       "source": "Err(\"expected --check or --write\""
+    },
+    {
+      "id": "2eab55b071005e80958cdbeb",
+      "disposition": "technical",
+      "reason": "Structured Builder field location or theme source validation diagnostic for authors.",
+      "consumer": "cms/crates/opendash-engine/src/storage/builder/context_and_lists/builderrendercontext.rs",
+      "kind": "rust-error",
+      "source": "ApiError::bad_request(format!(\"{} — {}\""
+    },
+    {
+      "id": "bb15f3703eac610a186a7377",
+      "disposition": "technical",
+      "reason": "Structured Builder field location or theme source validation diagnostic for authors.",
+      "consumer": "cms/crates/opendash-engine/src/storage/theme/source_media.rs",
+      "kind": "rust-error",
+      "source": "ApiError::precondition_failed(\n            \"Theme changed during media indexing\""
+    },
+    {
+      "id": "e02563429cd2cf6b07922d6b",
+      "disposition": "technical",
+      "reason": "Structured Builder field location or theme source validation diagnostic for authors.",
+      "consumer": "cms/crates/opendash-engine/src/storage/theme/source_media_graph.rs",
+      "kind": "rust-error",
+      "source": "ApiError::bad_request(\"Theme media graph exceeds the permitted size or nesting depth\""
+    },
+    {
+      "id": "b3d8ccdf2e615a74192f84b6",
+      "disposition": "technical",
+      "reason": "Structured Builder field location or theme source validation diagnostic for authors.",
+      "consumer": "cms/crates/opendash-engine/src/storage/theme/source_media_graph.rs",
+      "kind": "rust-error",
+      "source": "ApiError::bad_request(format!(\"Invalid theme media region in {key}\""
     }
   ]
 }

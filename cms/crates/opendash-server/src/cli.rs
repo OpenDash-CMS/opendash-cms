@@ -313,7 +313,7 @@ fn execute_blueprint_cli(
                     0
                 }
                 Err(err) => {
-                    eprintln!("Blueprint apply failed: {err:?}");
+                    print_blueprint_failure(err);
                     1
                 }
             };
@@ -387,7 +387,7 @@ fn execute_blueprint_cli(
                 0
             }
             Err(err) => {
-                eprintln!("Blueprint apply failed: {err:?}");
+                print_blueprint_failure(err);
                 1
             }
         }
@@ -529,4 +529,19 @@ fn run_token_subcommand(args: &[OsString]) -> i32 {
             }
         }
     })
+}
+
+fn print_blueprint_failure(err: crate::storage::blueprint::BlueprintApplyError) {
+    use crate::storage::blueprint::BlueprintApplyError as Error;
+    match err {
+        Error::Builder(errors, truncated) => eprintln!(
+            "{}",
+            serde_json::json!({"field_errors":errors,"truncated":truncated})
+        ),
+        Error::Validation(errors) => eprintln!("{}", serde_json::json!({"field_errors":errors})),
+        Error::Conflict(msg) | Error::Forbidden(msg) => eprintln!("Blueprint apply failed: {msg}"),
+        Error::Internal(_) => {
+            eprintln!("Blueprint apply failed. Verify theme selection and media before retrying.")
+        }
+    }
 }

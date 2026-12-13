@@ -184,6 +184,9 @@ async fn async_main(args: Vec<OsString>) -> Result<(), Box<dyn std::error::Error
             .map_err(|e| format!("{}: {}", e.0, e.1))?;
     }
     if !bootstrapped_site {
+        storage::theme::refresh_theme_source_media(&db, &paths.themes_dir())
+            .await
+            .map_err(|e| format!("{}: {}", e.0, e.1))?;
         storage::search::ensure_search_index_bootstrapped(&db)
             .await
             .map_err(|e| format!("{}: {}", e.0, e.1))?;

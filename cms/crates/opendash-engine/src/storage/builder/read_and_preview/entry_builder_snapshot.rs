@@ -175,6 +175,7 @@ pub(in crate::storage) async fn entry_builder_snapshot(
     let term_ids = entries::read_term_ids(tx, id).await?;
     Ok(EntryBuilderSnapshot {
         opened: EntryBuilderOpen {
+            public_url: crate::storage::permalinks::studio_entry_path_in_tx(&mut **tx, id).await?,
             entry_id: id,
             type_key: type_key.to_owned(),
             locale: locale.clone(),

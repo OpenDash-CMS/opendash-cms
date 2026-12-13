@@ -96,6 +96,16 @@ pub async fn collect_pins_in_tx(
         pins: Vec::new(),
     };
 
+    for node in sqlx::query_scalar::<_, String>(
+        "SELECT DISTINCT node FROM theme_media_links WHERE media_id=? ORDER BY node",
+    )
+    .bind(media_id)
+    .fetch_all(&mut *conn)
+    .await?
+    {
+        push_pin(&mut summary, "theme_source", node);
+    }
+
     // 1. All content entries (draft, published, inactive, withdrawn)
     let entry_rows = sqlx::query("SELECT id, values_json FROM content_entries ORDER BY id ASC")
         .fetch_all(&mut *conn)

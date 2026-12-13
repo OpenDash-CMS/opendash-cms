@@ -120,6 +120,7 @@ pub(super) fn blueprint_apply_error_response(err: BlueprintApplyError) -> Respon
             })),
         )
             .into_response(),
+        BlueprintApplyError::Builder(field_errors,truncated)=>(StatusCode::UNPROCESSABLE_ENTITY,Json(json!({"code":"blueprint_validation_error","error":"Invalid blueprint.","field_errors":field_errors,"truncated":truncated}))).into_response(),
         BlueprintApplyError::Validation(field_errors) => {
             pointers.extend((0..field_errors.len()).map(|i| format!("/field_errors/{i}/message")));
             (

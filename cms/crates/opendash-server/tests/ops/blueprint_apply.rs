@@ -824,13 +824,73 @@ async fn s01_remote_v1_blueprint_apply_media_base64_media_id_and_rollback_cleanu
                 "title": "Remote Home",
                 "status": "published",
                 "builder_blocks": [
-                    { "id": "b1", "block_id": "core/image", "props": { "image": "$media:remote_hero", "alt": "Remote Alt" } },
-                    { "id": "b2", "block_id": "core/contact-form", "props": { "form_id": "$form:remote-lead" } }
+                    { "id": "image-one", "block_id": "core/image", "props": { "image": "$media:remote_hero", "alt": "Remote Alt" } },
+                    { "id": "form-one", "block_id": "core/contact-form", "props": { "form_id": "$form:remote-lead" } }
                 ]
             }
         ],
         "reading": { "home_page_slug": "home" }
     });
+    // Both paths must fail before activation, ingestion or entry writes.
+    for (nodes, code, path) in [
+        (
+            json!([{"id":"hero","block_id":"core/stack","children":[{"id":"hero","block_id":"core/heading"}]}]),
+            "builder.duplicate_node_id",
+            "[0].children[0].id",
+        ),
+        (
+            json!([{"id":"hero","block_id":"core/heading","props":{"text":"a\nb"}}]),
+            "builder.invalid_field",
+            "[0].props.text",
+        ),
+        (
+            json!([{"id":"hero","block_id":"core/stack","children":true}]),
+            "builder.invalid_shape",
+            "[0].children",
+        ),
+        (
+            json!([{"id":"hero","block_id":"absent/card"}]),
+            "builder.unavailable_block",
+            "[0]",
+        ),
+        (
+            json!([{"id":"hero","block_id":"core/image","props":{"image":"$media:missing"}}]),
+            "builder.invalid_reference",
+            "[0].props.image",
+        ),
+    ] {
+        for dry in [true, false] {
+            let mut bp = good_bp.clone();
+            bp["entries"][0]["builder_blocks"] = nodes.clone();
+            let res = client
+                .post(format!(
+                    "{}/api/v1/blueprint/apply?dry_run={dry}",
+                    srv.origin
+                ))
+                .bearer_auth(&pat)
+                .json(&bp)
+                .send()
+                .await
+                .unwrap();
+            assert_eq!(res.status(), StatusCode::UNPROCESSABLE_ENTITY);
+            let response = res.json::<Value>().await.unwrap();
+            let diagnostic = response
+                .pointer("/details/field_errors/0")
+                .or_else(|| response.pointer("/error/details/field_errors/0"))
+                .unwrap_or_else(|| panic!("{response}"));
+            assert_eq!(diagnostic["code"], code, "{response}");
+            assert_eq!(
+                diagnostic["path"],
+                format!("entries[0].builder_blocks{path}")
+            );
+            if code == "builder.duplicate_node_id" {
+                assert_eq!(
+                    diagnostic["related_path"],
+                    "entries[0].builder_blocks[0].id"
+                );
+            }
+        }
+    }
     let dry_ok = client
         .post(format!(
             "{}/api/v1/blueprint/apply?dry_run=true",

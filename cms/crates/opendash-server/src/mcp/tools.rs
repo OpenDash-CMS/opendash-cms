@@ -521,6 +521,13 @@ fn run_live_http_tool(name: &str, args: &Value) -> Value {
                 if status.is_success() {
                     text_ok(body)
                 } else {
+                    if name == "blueprint_apply"
+                        && let Ok(value) = serde_json::from_str::<Value>(&body)
+                        && let Some(details) = value.pointer("/error/details")
+                        && details["field_errors"].is_array()
+                    {
+                        return text_err(details.to_string());
+                    }
                     text_err(format!("HTTP {status}: {body}"))
                 }
             }

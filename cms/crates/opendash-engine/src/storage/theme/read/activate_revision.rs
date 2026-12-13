@@ -38,6 +38,16 @@ pub async fn activate_revision(
     revision_id: &str,
     expected_version: Option<i64>,
 ) -> ApiResult<RevisionActivationOutcome> {
+    activate_verified_revision(db, themes_root, revision_id, expected_version, None).await
+}
+
+pub(in crate::storage) async fn activate_verified_revision(
+    db: &SqlitePool,
+    themes_root: &Path,
+    revision_id: &str,
+    expected_version: Option<i64>,
+    expected_files: Option<&BTreeMap<String, String>>,
+) -> ApiResult<RevisionActivationOutcome> {
     let mut package_guard = Some(crate::package_fs::gate().read().await);
     let Some(version) = expected_version else {
         return Ok(RevisionActivationOutcome::MissingExpectedVersion);
@@ -73,7 +83,10 @@ pub async fn activate_revision(
     let (manifest, declarations, extension_decls, blocks, effective_revision_digest, block_policy) =
         if let Some(ref slug) = folder_slug {
             let files = read_folder_theme_files(themes_root, slug)?;
-            let (files_content_digest, _) = compute_canonical_file_map_digest(&files);
+            let (files_content_digest, files_digests) = compute_canonical_file_map_digest(&files);
+            if expected_files.is_some_and(|expected| expected != &files_digests) {
+                return Ok(RevisionActivationOutcome::Stale);
+            }
             if revision.revision_id.starts_with("current:")
                 && files_content_digest == revision.revision_digest
                 && let Ok(raw_manifest) =
@@ -276,8 +289,22 @@ pub async fn activate_revision(
         Some(g) => g,
         None => crate::package_fs::gate().read().await,
     };
+    if let (Some(slug), Some((_, _, _, _, digest))) = (&folder_slug, &synced_pkg_fields)
+        && compute_canonical_file_map_digest(&read_folder_theme_files(themes_root, slug)?).0
+            != *digest
+    {
+        return Ok(RevisionActivationOutcome::Stale);
+    }
     let mut conn = db.acquire().await?;
     sqlx::query("BEGIN IMMEDIATE").execute(&mut *conn).await?;
+    // A calendar registration may advance without a selection version change.
+    let live=sqlx::query_scalar::<_,i64>("SELECT EXISTS(SELECT 1 FROM runtime_theme_revisions WHERE theme_id=? AND revision_id=? AND revision_digest=?)")
+        .bind(&revision.theme_id).bind(revision_id).bind(&revision.revision_digest).fetch_one(&mut *conn).await;
+    if !matches!(live, Ok(1)) {
+        let _ = sqlx::query("ROLLBACK").execute(&mut *conn).await;
+        live?;
+        return Ok(RevisionActivationOutcome::Stale);
+    }
     let block_update = crate::storage::page::sync_owner_blocks_with_policy_in_tx(
         &mut conn,
         "theme",
@@ -416,6 +443,19 @@ pub async fn activate_revision(
                     }
                 }
             }
+            if let Err(err) =
+                Box::pin(super::super::source_media::refresh(&mut conn, themes_root)).await
+            {
+                let _ = sqlx::query("ROLLBACK").execute(&mut *conn).await;
+                return Err(err);
+            }
+            let selected = match active_selection_on_connection(&mut conn).await {
+                Ok(value) => value,
+                Err(error) => {
+                    let _ = sqlx::query("ROLLBACK").execute(&mut *conn).await;
+                    return Err(error);
+                }
+            };
             sqlx::query("COMMIT").execute(&mut *conn).await?;
             if let Some(ref slug) = folder_slug {
                 super::super::live_cache::invalidate_live_theme_cache(
@@ -426,9 +466,7 @@ pub async fn activate_revision(
                 crate::template_sec::ThemeCompositionCache::global().clear();
             }
             crate::cache::SiteCacheEpoch::global().bump();
-            Ok(RevisionActivationOutcome::Activated(
-                get_active_selection(db).await?,
-            ))
+            Ok(RevisionActivationOutcome::Activated(selected))
         }
         Ok(_) => {
             let _ = sqlx::query("ROLLBACK").execute(&mut *conn).await;

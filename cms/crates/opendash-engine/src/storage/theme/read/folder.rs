@@ -134,6 +134,15 @@ pub async fn activate_folder_theme(
     slug: &str,
     expected_version: Option<i64>,
 ) -> ApiResult<RevisionActivationOutcome> {
+    activate_verified_folder(db, themes_root, slug, expected_version, None).await
+}
+pub(in crate::storage) async fn activate_verified_folder(
+    db: &SqlitePool,
+    themes_root: &Path,
+    slug: &str,
+    expected_version: Option<i64>,
+    expected_digest: Option<&str>,
+) -> ApiResult<RevisionActivationOutcome> {
     let Some(version) = expected_version else {
         return Ok(RevisionActivationOutcome::MissingExpectedVersion);
     };
@@ -142,6 +151,9 @@ pub async fn activate_folder_theme(
         read_folder_theme_files(themes_root, slug)?
     };
     let (pkg, file_digests, content_digest) = validate_folder_theme_files(files)?;
+    if expected_digest.is_some_and(|d| d != content_digest) {
+        return Ok(RevisionActivationOutcome::Stale);
+    }
     if crate::storage::storage_layout::is_calendar(db).await? {
         let package_guard = crate::package_fs::gate().write().await;
         crate::package_fs::require_no_pending_transaction(
@@ -149,9 +161,37 @@ pub async fn activate_folder_theme(
             "theme",
             &pkg.manifest.theme_id,
         )?;
+        if get_active_selection(db).await?.version != version
+            || compute_canonical_file_map_digest(&read_folder_theme_files(themes_root, slug)?).0
+                != content_digest
+        {
+            return Ok(RevisionActivationOutcome::Stale);
+        }
         let previous =
             crate::storage::package_installations::find(db, "theme", &pkg.manifest.theme_id)
                 .await?;
+        // Registering the selected package would itself advance the CAS token.
+        // Reload the existing selection in the activation transaction instead.
+        if let Some(current) = &previous
+            && current.availability == "ready"
+            && current.folder_slug.as_deref() == Some(slug)
+            && get_active_selection(db).await?.theme_id.as_deref()
+                == Some(pkg.manifest.theme_id.as_str())
+        {
+            let revision_id = format!(
+                "current:{}:{}",
+                current.package_id, current.install_generation
+            );
+            drop(package_guard);
+            return activate_verified_revision(
+                db,
+                themes_root,
+                &revision_id,
+                Some(version),
+                Some(&file_digests),
+            )
+            .await;
+        }
         let matches_builtin = crate::builtin_themes::builtin_theme_files(&pkg.manifest.theme_id)
             .is_some_and(|f| compute_canonical_file_map_digest(&f).0 == content_digest);
         let origin = if previous
@@ -172,7 +212,7 @@ pub async fn activate_folder_theme(
         )
         .await?;
         drop(package_guard);
-        return activate_revision(
+        return activate_verified_revision(
             db,
             themes_root,
             &format!(
@@ -180,6 +220,7 @@ pub async fn activate_folder_theme(
                 current.package_id, current.install_generation
             ),
             Some(version),
+            Some(&file_digests),
         )
         .await;
     }
@@ -193,21 +234,23 @@ pub async fn activate_folder_theme(
     .to_string();
     let file_digests_json = serde_json::to_string(&file_digests)?;
 
-    let mut conn = db.acquire().await?;
-    sqlx::query("BEGIN IMMEDIATE").execute(&mut *conn).await?;
-    let res: ApiResult<()> = async {
-        sqlx::query(
-            "INSERT INTO theme_packages (theme_id, display_name, source_format)
+    let mut conn = db.begin_with("BEGIN IMMEDIATE").await?;
+    if active_selection_on_connection(&mut conn).await?.version != version {
+        conn.rollback().await?;
+        return Ok(RevisionActivationOutcome::Stale);
+    }
+    sqlx::query(
+        "INSERT INTO theme_packages (theme_id, display_name, source_format)
              VALUES (?, ?, 'v1')
              ON CONFLICT(theme_id) DO UPDATE SET display_name = excluded.display_name",
-        )
-        .bind(&pkg.manifest.theme_id)
-        .bind(&pkg.manifest.name)
-        .execute(&mut *conn)
-        .await?;
+    )
+    .bind(&pkg.manifest.theme_id)
+    .bind(&pkg.manifest.name)
+    .execute(&mut *conn)
+    .await?;
 
-        sqlx::query(
-            "INSERT INTO theme_revisions (
+    sqlx::query(
+        "INSERT INTO theme_revisions (
                 revision_id, theme_id, version, revision_digest, source_format,
                 manifest_json, file_digests_json, provenance_json
              ) VALUES (?, ?, ?, ?, 'v1', ?, ?, ?)
@@ -218,28 +261,23 @@ pub async fn activate_folder_theme(
                 manifest_json = excluded.manifest_json,
                 file_digests_json = excluded.file_digests_json,
                 provenance_json = excluded.provenance_json",
-        )
-        .bind(&revision_id)
-        .bind(&pkg.manifest.theme_id)
-        .bind(&db_version)
-        .bind(&revision_digest)
-        .bind(&pkg.manifest_json)
-        .bind(&file_digests_json)
-        .bind(&provenance_json)
-        .execute(&mut *conn)
-        .await?;
-        Ok(())
-    }
-    .await;
-    match res {
-        Ok(()) => {
-            sqlx::query("COMMIT").execute(&mut *conn).await?;
-        }
-        Err(err) => {
-            let _ = sqlx::query("ROLLBACK").execute(&mut *conn).await;
-            return Err(err);
-        }
-    }
-    drop(conn);
-    activate_revision(db, themes_root, &revision_id, Some(version)).await
+    )
+    .bind(&revision_id)
+    .bind(&pkg.manifest.theme_id)
+    .bind(&db_version)
+    .bind(&revision_digest)
+    .bind(&pkg.manifest_json)
+    .bind(&file_digests_json)
+    .bind(&provenance_json)
+    .execute(&mut *conn)
+    .await?;
+    conn.commit().await?;
+    activate_verified_revision(
+        db,
+        themes_root,
+        &revision_id,
+        Some(version),
+        Some(&file_digests),
+    )
+    .await
 }

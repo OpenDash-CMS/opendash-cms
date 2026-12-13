@@ -127,3 +127,32 @@ test('parent Undo and Redo survive component scope and exact theme A/B/A without
   h = r.render(useStudioHistory, 'site:actor:A:hero:vi');
   assert.equal(h.undoStackRef.current.length, 0);
 });
+
+const { useStudioEntryLink } = await load('useStudioEntryLink.ts');
+test('entry URLs follow publication, locale and navigation without replacing draft state', async () => {
+  const app = runtime();
+  const state = { authority: 'site', loadSeqRef: { current: 1 }, entryId: 2, entryTypeKey: 'page', entryLocale: 'vi', entryVersion: 4, entryPublicationStatus: 'published', enabled: true };
+  const opened = { entry_id: 2, type_key: 'page', locale: 'vi', version: 4, publication_status: 'published', public_url: '/shop' };
+  const view = () => app.render(useStudioEntryLink, state);
+  view().setEntryLink(opened, 1);
+  assert.equal(view().entryUrl, '/shop');
+  for (const diff of [{ entry_id: 3 }, { type_key: 'post' }, { locale: 'en' }, { version: 3 }, { publication_status: 'draft' }, { public_url: '//other.site' }, { public_url: 'javascript:alert(1)' }]) {
+    view().setEntryLink({ ...opened, ...diff }, 1);
+    assert.equal(view().entryUrl, null);
+  }
+  const late = deferred();
+  view().setEntryLink(late.promise, 1);
+  view().setEntryLink(opened, 1);
+  late.resolve({ ...opened, public_url: '/old' });
+  await settle();
+  assert.equal(view().entryUrl, '/shop');
+  view().setEntryLink(Promise.reject(new Error('401')), 1);
+  await settle();
+  assert.equal(view().entryUrl, null);
+  const pending = deferred();
+  view().setEntryLink(pending.promise, 1);
+  state.loadSeqRef.current++;
+  pending.resolve(opened);
+  await settle();
+  assert.equal(view().entryUrl, null);
+});

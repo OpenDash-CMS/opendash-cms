@@ -47,14 +47,25 @@ pub async fn media_is_referenced(db: &SqlitePool, id: &str) -> ApiResult<bool> {
            WHERE h.og_image_id = ? AND sl.enabled = 1 AND sl.deleted_at IS NULL AND (sl.is_default = 1 OR (SELECT multilingual_enabled FROM site_locales_state WHERE id = 1) = 1)
          ) OR EXISTS (
            SELECT 1
-           FROM template_override_media_refs AS tom
-           JOIN template_overrides AS ov ON ov.id = tom.override_id
-           WHERE tom.media_id = ?
+           FROM (
+              SELECT node,role,NULL AS locale FROM theme_media_links WHERE media_id=? AND effective=1
+              UNION ALL
+              SELECT p.node,'any',e.locale FROM entry_builder_media_refs r
+              JOIN theme_media_patterns p ON p.pattern_id=r.entry_id
+              JOIN content_entries e ON e.id=p.pattern_id AND e.content_type_key='pattern'
+              JOIN content_types t ON t.key=e.content_type_key AND t.provider_status='active'
+              WHERE r.media_id=? AND r.source_kind='builder' AND e.trashed_at IS NULL AND e.publication_status='published'
+           ) AS tom
+           JOIN theme_media_paths paths ON paths.node=tom.node
+           JOIN theme_media_nodes ov ON ov.node=paths.root
+           JOIN theme_media_locales g ON tom.locale IS NULL OR tom.locale=g.locale
+           JOIN media_assets asset ON asset.id=? AND asset.lifecycle_state='active'
+           WHERE (tom.role IN ('any','file') OR asset.kind=tom.role)
              AND (
-               ov.target_kind IN ('index', 'not_found', 'search', 'singular', 'part')
+               ov.target_kind IN ('index','not_found','search')
                OR (ov.target_kind = 'home' AND EXISTS (
                  SELECT 1 FROM site_reading_settings AS reading
-                 JOIN site_locales AS sl ON sl.code = reading.locale AND sl.enabled = 1 AND sl.deleted_at IS NULL AND (sl.is_default = 1 OR (SELECT multilingual_enabled FROM site_locales_state WHERE id = 1) = 1)
+                 JOIN site_locales AS sl ON sl.code = reading.locale AND sl.code = g.locale AND sl.enabled = 1 AND sl.deleted_at IS NULL AND (sl.is_default = 1 OR (SELECT multilingual_enabled FROM site_locales_state WHERE id = 1) = 1)
                  JOIN content_entries AS e ON e.id = reading.homepage_page_id
                  WHERE e.content_type_key = 'page'
                    AND e.locale = reading.locale
@@ -63,18 +74,20 @@ pub async fn media_is_referenced(db: &SqlitePool, id: &str) -> ApiResult<bool> {
                ))
                OR (ov.target_kind = 'page' AND EXISTS (
                  SELECT 1 FROM content_entries AS e
-                 JOIN site_locales AS sl ON sl.code = e.locale AND sl.enabled = 1 AND sl.deleted_at IS NULL AND (sl.is_default = 1 OR (SELECT multilingual_enabled FROM site_locales_state WHERE id = 1) = 1)
+                 JOIN site_locales AS sl ON sl.code = e.locale AND sl.code = g.locale AND sl.enabled = 1 AND sl.deleted_at IS NULL AND (sl.is_default = 1 OR (SELECT multilingual_enabled FROM site_locales_state WHERE id = 1) = 1)
                  WHERE e.content_type_key = 'page' AND e.trashed_at IS NULL AND e.publication_status = 'published'
+                   AND (json_extract(ov.target_json,'$.entry_id') IS NULL OR e.id=json_extract(ov.target_json,'$.entry_id'))
+                   AND (json_extract(ov.target_json,'$.selector_slug') IS NULL OR e.slug=json_extract(ov.target_json,'$.selector_slug'))
                ))
                OR (ov.target_kind = 'page_layout' AND EXISTS (
                  SELECT 1 FROM content_entries AS e
-                 JOIN site_locales AS sl ON sl.code = e.locale AND sl.enabled = 1 AND sl.deleted_at IS NULL AND (sl.is_default = 1 OR (SELECT multilingual_enabled FROM site_locales_state WHERE id = 1) = 1)
+                 JOIN site_locales AS sl ON sl.code = e.locale AND sl.code = g.locale AND sl.enabled = 1 AND sl.deleted_at IS NULL AND (sl.is_default = 1 OR (SELECT multilingual_enabled FROM site_locales_state WHERE id = 1) = 1)
                  WHERE e.content_type_key = 'page' AND e.trashed_at IS NULL AND e.publication_status = 'published'
                    AND e.page_layout_key = json_extract(ov.target_json, '$.layout_key')
                ))
                OR (ov.target_kind = 'single_custom' AND EXISTS (
                  SELECT 1 FROM content_entries AS e
-                 JOIN site_locales AS sl ON sl.code = e.locale AND sl.enabled = 1 AND sl.deleted_at IS NULL AND (sl.is_default = 1 OR (SELECT multilingual_enabled FROM site_locales_state WHERE id = 1) = 1)
+                 JOIN site_locales AS sl ON sl.code = e.locale AND sl.code = g.locale AND sl.enabled = 1 AND sl.deleted_at IS NULL AND (sl.is_default = 1 OR (SELECT multilingual_enabled FROM site_locales_state WHERE id = 1) = 1)
                  JOIN content_types AS t ON t.key = e.content_type_key
                  WHERE e.custom_template_key = json_extract(ov.target_json, '$.custom_key')
                    AND e.trashed_at IS NULL
@@ -82,13 +95,13 @@ pub async fn media_is_referenced(db: &SqlitePool, id: &str) -> ApiResult<bool> {
                    AND t.provider_status = 'active' AND t.key != 'pattern' AND t.key != 'page'
                    AND COALESCE(json_extract(t.definition_json, '$.settings.public'), 1) = 1
                ))
-               OR (ov.target_kind = 'single' AND EXISTS (
+               OR (ov.target_kind IN ('single','singular') AND EXISTS (
                  SELECT 1 FROM content_entries AS e
-                 JOIN site_locales AS sl ON sl.code = e.locale AND sl.enabled = 1 AND sl.deleted_at IS NULL AND (sl.is_default = 1 OR (SELECT multilingual_enabled FROM site_locales_state WHERE id = 1) = 1)
+                 JOIN site_locales AS sl ON sl.code = e.locale AND sl.code = g.locale AND sl.enabled = 1 AND sl.deleted_at IS NULL AND (sl.is_default = 1 OR (SELECT multilingual_enabled FROM site_locales_state WHERE id = 1) = 1)
                  JOIN content_types AS t ON t.key = e.content_type_key
                  WHERE e.trashed_at IS NULL
                    AND e.publication_status = 'published'
-                   AND t.provider_status = 'active' AND t.key NOT IN ('pattern', 'page')
+                   AND t.provider_status = 'active' AND t.key NOT IN ('pattern','section') AND (ov.target_kind='singular' OR t.key!='page')
                    AND COALESCE(json_extract(t.definition_json, '$.settings.public'), 1) = 1
                    AND (json_extract(ov.target_json, '$.content_type') IS NULL
                      OR e.content_type_key = json_extract(ov.target_json, '$.content_type'))
@@ -108,9 +121,9 @@ pub async fn media_is_referenced(db: &SqlitePool, id: &str) -> ApiResult<bool> {
                OR (ov.target_kind = 'taxonomy' AND EXISTS (
                  SELECT 1 FROM taxonomy_definitions AS d
                  LEFT JOIN taxonomy_terms AS term ON term.kind = d.key
-                 LEFT JOIN site_locales AS sl ON sl.code = term.locale AND sl.enabled = 1 AND sl.deleted_at IS NULL AND (sl.is_default = 1 OR (SELECT multilingual_enabled FROM site_locales_state WHERE id = 1) = 1)
+                 LEFT JOIN site_locales AS sl ON sl.code = term.locale AND sl.code = g.locale AND sl.enabled = 1 AND sl.deleted_at IS NULL AND (sl.is_default = 1 OR (SELECT multilingual_enabled FROM site_locales_state WHERE id = 1) = 1)
                  WHERE d.public = 1 AND d.provider_status = 'active'
-                   AND d.declaration_state = 'declared'
+                   AND d.declaration_state = 'declared' AND sl.code IS NOT NULL
                    AND (json_extract(ov.target_json, '$.taxonomy') IS NULL
                      OR d.key = json_extract(ov.target_json, '$.taxonomy'))
                    AND (json_extract(ov.target_json, '$.term_id') IS NULL
@@ -166,6 +179,8 @@ pub async fn media_is_referenced(db: &SqlitePool, id: &str) -> ApiResult<bool> {
            )
          )"#,
     )
+    .bind(id)
+    .bind(id)
     .bind(id)
     .bind(id)
     .bind(id)

@@ -1,0 +1,42 @@
+[
+  {
+    "id": "ab",
+    "accept": false,
+    "legacy": true
+  },
+  {
+    "id": "abc",
+    "accept": true,
+    "legacy": true
+  },
+  {
+    "id": "abc-",
+    "accept": false,
+    "legacy": true
+  },
+  {
+    "id": "legacy",
+    "accept": false,
+    "legacy": true
+  },
+  {
+    "id": "core",
+    "accept": false,
+    "legacy": true
+  },
+  {
+    "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "accept": true,
+    "legacy": true
+  },
+  {
+    "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "accept": false,
+    "legacy": false
+  },
+  {
+    "id": "a b",
+    "accept": false,
+    "legacy": false
+  }
+]

@@ -66,6 +66,47 @@ pub fn embedded_core_block_defs() -> &'static BTreeMap<String, RegisteredBlockDe
     })
 }
 
+pub(in crate::storage) const COMMERCE_BLOCKS: &[&str] = &[
+    "core/product-card",
+    "core/product-price",
+    "core/customer-downloads",
+    "core/customer-addresses",
+    "core/customer-orders",
+    "core/customer-account",
+    "core/checkout-form",
+    "core/order-tracking",
+    "core/order-confirmation",
+    "core/cart-summary",
+    "core/cart-coupon",
+    "core/cart-items",
+    "core/checkout-submit",
+    "core/checkout-summary",
+    "core/payment-methods",
+    "core/shipping-methods",
+    "core/checkout-address",
+    "core/checkout-contact",
+    "core/commerce-condition",
+    "core/product-field",
+    "core/product-rating",
+    "core/product-stock",
+    "core/product-variants",
+    "core/product-quantity",
+    "core/product-add-to-cart",
+    "core/product-attributes",
+    "core/product-filters",
+    "core/product-sort",
+    "core/product-active-filters",
+    "core/product-list",
+    "core/product-categories",
+    "core/product-search",
+    "core/product-gallery",
+    "core/product-buy-box",
+    "core/cart-badge",
+    "core/mini-cart",
+    "core/related-products",
+    "core/product-reviews",
+];
+
 pub async fn load_declared_blocks_in_conn(
     conn: &mut SqliteConnection,
 ) -> ApiResult<BTreeMap<String, RegisteredBlockDef>> {
@@ -195,46 +236,7 @@ pub async fn load_declared_blocks_in_conn(
         .await
         .unwrap_or(false)
     {
-        for id in [
-            "core/product-card",
-            "core/product-price",
-            "core/customer-downloads",
-            "core/customer-addresses",
-            "core/customer-orders",
-            "core/customer-account",
-            "core/checkout-form",
-            "core/order-tracking",
-            "core/order-confirmation",
-            "core/cart-summary",
-            "core/cart-coupon",
-            "core/cart-items",
-            "core/checkout-submit",
-            "core/checkout-summary",
-            "core/payment-methods",
-            "core/shipping-methods",
-            "core/checkout-address",
-            "core/checkout-contact",
-            "core/commerce-condition",
-            "core/product-field",
-            "core/product-rating",
-            "core/product-stock",
-            "core/product-variants",
-            "core/product-quantity",
-            "core/product-add-to-cart",
-            "core/product-attributes",
-            "core/product-filters",
-            "core/product-sort",
-            "core/product-active-filters",
-            "core/product-list",
-            "core/product-categories",
-            "core/product-search",
-            "core/product-gallery",
-            "core/product-buy-box",
-            "core/cart-badge",
-            "core/mini-cart",
-            "core/related-products",
-            "core/product-reviews",
-        ] {
+        for &id in COMMERCE_BLOCKS {
             if let Some(def) = out.get_mut(id) {
                 def.status = ProviderStatus::ProviderInactive;
             }
@@ -560,6 +562,7 @@ pub async fn resync_plugin_block_acls_in_tx(conn: &mut SqliteConnection) -> ApiR
                 .await?;
         }
     }
+    Box::pin(crate::storage::theme::source_media::replay(conn)).await?;
     Ok(())
 }
 

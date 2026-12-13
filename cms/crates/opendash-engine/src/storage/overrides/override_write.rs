@@ -158,5 +158,6 @@ pub(in crate::storage) async fn save_typed_override_with_prior_in_tx(
         .await?
         .ok_or_else(|| ApiError::internal("Template override not readable after save."))?;
     refresh_override_media_refs_in_tx(tx, saved.id, document).await?;
+    Box::pin(crate::storage::theme::source_media::replay(tx)).await?;
     Ok(saved)
 }

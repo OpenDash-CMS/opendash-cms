@@ -103,6 +103,7 @@ pub async fn reset_theme_studio_overrides(
             qb.build().execute(&mut *conn).await?.rows_affected()
         };
 
+        Box::pin(crate::storage::theme::source_media::replay(&mut conn)).await?;
         Ok((deleted_count, deleted_target_keys))
     }
     .await;

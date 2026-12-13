@@ -344,9 +344,14 @@ pub(in crate::storage) async fn validate_entry_builder_document(
     .await
     .allows_admin_role(role == FieldRole::Admin);
     state.allow_unfiltered_html = allow;
-    document
-        .validate_for_save_with_html_policy(&schemas, &ctx, current.opened.document.as_ref(), allow)
-        .map_err(|err| ApiError::bad_request(err.to_string()))?;
+    opendash_core::builder::validate_preview_document(
+        document,
+        &schemas,
+        &ctx,
+        current.opened.document.as_ref(),
+        allow,
+    )
+    .map_err(|err| ApiError::bad_request(format!("{} — {}", err.path, err.message)))?;
 
     let allowed: Vec<String> = current
         .schema

@@ -99,7 +99,7 @@ def assert_saved_document(requested, saved, opened):
     assert actual['meta']['html_id'] == wanted['meta']['html_id']
 
 
-def fixture_theme(theme_id):
+def fixture_theme(theme_id, header_image=None):
     # Keep the shipped block sources; remove more-specific roots so the exact
     # generic Single/Archive targets under test also win the public routes.
     root = pathlib.Path(__file__).resolve().parents[1] / 'crates/opendash-server/src/builtin_themes/opendash-starter'
@@ -119,6 +119,11 @@ def fixture_theme(theme_id):
                 continue
             if relative == 'theme.json':
                 package.writestr(relative, json.dumps(manifest).replace(old_id + '/', theme_id + '/'))
+            elif header_image and relative == manifest['parts']['header']:
+                raw = path.read_text().replace(old_id + '/', theme_id + '/')
+                payload = {'id': 'header-photo', 'props': {'image': header_image, 'alt': 'Source only'}}
+                marker = '<!-- od:core/image ' + json.dumps(payload) + ' /-->'
+                package.writestr(relative, raw.replace('<!-- /od:core/column -->', marker + '<!-- /od:core/column -->', 1))
             elif path.suffix in ['.json', '.html', '.css']:
                 package.writestr(relative, path.read_text().replace(old_id + '/', theme_id + '/'))
             else:
@@ -128,8 +133,8 @@ def fixture_theme(theme_id):
     return out.getvalue()
 
 
-def install(ctx, base, csrf, theme_id):
-    response = ctx.request.post(base + '/api/admin/themes', data=fixture_theme(theme_id), headers={
+def install(ctx, base, csrf, theme_id, header_image=None):
+    response = ctx.request.post(base + '/api/admin/themes', data=fixture_theme(theme_id, header_image), headers={
         'Origin': base, 'X-CSRF-Token': csrf, 'Content-Type': 'application/zip'})
     assert response.status == 201, response.text()
     return {'theme_id': theme_id, 'revision_id': response.json().get('revision_id')}
@@ -162,15 +167,15 @@ def seed_content(ctx, base, csrf):
     return records
 
 
-def open_studio(page, base, key, post_id=None):
+def open_studio(page, base, key, post_path=None):
     page.bring_to_front()
     page.goto(base + '/admin/#/studio/templates/' + urllib.parse.quote(key, safe=''))
     expect(page.get_by_test_id('studio-panel-template-editor')).to_be_visible()
     expect(page.get_by_test_id('studio-builder-core')).to_be_visible()
-    if key == 'single' and post_id:
-        picker = page.get_by_test_id('studio-sample-entry-select')
-        expect(picker).to_be_enabled()
-        picker.select_option(str(post_id))
+    if key == 'single' and post_path:
+        # Studio selects a published sample automatically. Verify the exact target.
+        link = page.get_by_test_id('studio-sidebar-footer').get_by_role('link', name='Open public page')
+        expect(link).to_have_attribute('href', urllib.parse.urljoin(base, post_path), timeout=20000)
     frame = page.frame_locator('iframe#canvas')
     expect(frame.locator('html')).to_have_count(1, timeout=15000)
     expect(frame.locator('head')).to_have_count(1)
@@ -249,8 +254,8 @@ def run(binary, artifacts, public_checks=True):
                         root_id = source['document']['blocks'][0]['id']
                         html_id = 'studio-ui-' + key.replace(':', '-')
                         pixels = 37 + index * 2  # Distinct non-preset values exercise the scoped CSS path.
-                        frame = open_studio(page, base, key, records['post']['id'])
-                        expect(page.get_by_text('Theme default · Editable', exact=True)).to_be_visible()
+                        frame = open_studio(page, base, key, records['post']['url'])
+                        expect(page.get_by_test_id('studio-template-save-status')).to_have_text('Using theme default', timeout=15000)
                         expect(page.get_by_test_id('studio-save-btn')).to_be_disabled()
                         assert page.get_by_test_id('studio-init-template-override').count() == 0
                         assert page.get_by_test_id('studio-replace-html-part').count() == 0
@@ -265,24 +270,24 @@ def run(binary, artifacts, public_checks=True):
                         page.get_by_text('Block attributes & visibility', exact=True).click()
                         page.get_by_role('textbox', name='HTML anchor ID', exact=True).fill(html_id)
                         expect(page.get_by_test_id('studio-save-btn')).to_be_enabled()
-                        expect(page.get_by_text('Theme default · Editable', exact=True)).to_be_visible()
+                        expect(page.get_by_test_id('studio-template-save-status')).to_have_text('Unsaved changes', timeout=15000)
                         assert_padding(frame, html_id, pixels)
                         page.screenshot(path=str(artifacts / f'{html_id}-dirty-preview.png'))
                         page.get_by_test_id('studio-save-btn').click()
-                        expect(page.get_by_text('Site customization', exact=True)).to_be_visible()
+                        expect(page.get_by_test_id('studio-template-save-status')).to_have_text('All changes saved', timeout=15000)
                         opened = document(ctx, base, key)
                         assert opened['document']['blocks'][0]['props']['padding']['desktop']['top'] == pixels
                         if public_checks:
                             assert_public(public_page, base, paths[key], html_id, pixels)
                             public_page.screenshot(path=str(artifacts / f'{html_id}-saved-public.png'))
-                        frame = open_studio(page, base, key, records['post']['id'])
-                        expect(page.get_by_text('Site customization', exact=True)).to_be_visible()
+                        frame = open_studio(page, base, key, records['post']['url'])
+                        expect(page.get_by_test_id('studio-template-save-status')).to_have_text('All changes saved', timeout=15000)
                         expect(page.get_by_test_id('studio-save-btn')).to_be_disabled()
                         assert_padding(frame, html_id, pixels)
                         page.get_by_test_id('studio-more-menu-btn').click()
                         page.get_by_test_id('studio-reset-btn').click()
                         confirm_dialog(page)
-                        expect(page.get_by_text('Theme default · Editable', exact=True)).to_be_visible()
+                        expect(page.get_by_test_id('studio-template-save-status')).to_have_text('Using theme default', timeout=15000)
                         restored = document(ctx, base, key)
                         assert restored['document'] == source['document'] and restored['override_id'] is None
                         restored_inner = inner_for_root(frame, root_id)
@@ -343,7 +348,7 @@ def run(binary, artifacts, public_checks=True):
                         saved_b[key] = document(ctx, base, key)
                         assert_saved_document(asts_b[key], saved, saved_b[key])
                         asts_b[key] = saved['ast_json']
-                        frame = open_studio(page, base, key, records['post']['id'])
+                        frame = open_studio(page, base, key, records['post']['url'])
                         assert_padding(frame, asts_b[key]['blocks'][0]['meta']['html_id'], 79)
                         assert saved_b[key]['version'] == saved_a[key]['version']
                         if public_checks:
@@ -354,7 +359,7 @@ def run(binary, artifacts, public_checks=True):
                     page.reload()
                     for key in isolation_keys:
                         assert document(ctx, base, key)['document'] == asts_a[key]
-                        frame = open_studio(page, base, key, records['post']['id'])
+                        frame = open_studio(page, base, key, records['post']['url'])
                         assert_padding(frame, asts_a[key]['blocks'][0]['meta']['html_id'], 61)
                         if public_checks:
                             assert_public(public_page, base, paths[key], asts_a[key]['blocks'][0]['meta']['html_id'], 61)
@@ -363,7 +368,7 @@ def run(binary, artifacts, public_checks=True):
                     page.reload()
                     for key in isolation_keys:
                         assert document(ctx, base, key)['document'] == asts_b[key]
-                        frame = open_studio(page, base, key, records['post']['id'])
+                        frame = open_studio(page, base, key, records['post']['url'])
                         assert_padding(frame, asts_b[key]['blocks'][0]['meta']['html_id'], 79)
                         if public_checks:
                             assert_public(public_page, base, paths[key], asts_b[key]['blocks'][0]['meta']['html_id'], 79)

@@ -176,6 +176,7 @@ pub async fn activate_recovery(
     state.plugin_manager.invalidate_cache().await;
     crate::storage::theme::sync_restored_folder_themes_in_db(&state.db, &paths.themes_dir())
         .await?;
+    crate::storage::theme::refresh_theme_source_media(&state.db, &paths.themes_dir()).await?;
     let _ = state
         .catalog_registry
         .reload_site_with_active_packages(&state.db, paths)

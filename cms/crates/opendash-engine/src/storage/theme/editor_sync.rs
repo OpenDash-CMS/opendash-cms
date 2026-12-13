@@ -383,6 +383,7 @@ pub async fn sync_theme_metadata_after_disk_change(
         {
             crate::storage::page::resync_plugin_block_acls_in_tx(&mut conn).await?;
             crate::storage::search::sync_builder_entries_in_conn(&mut conn).await?;
+            Box::pin(super::source_media::refresh(&mut conn,themes_root)).await?;
         }
         Ok(())
     }
@@ -507,6 +508,7 @@ pub async fn sync_restored_folder_themes_in_db(
         if active_synced {
             crate::storage::page::resync_plugin_block_acls_in_tx(&mut conn).await?;
             crate::storage::search::sync_builder_entries_in_conn(&mut conn).await?;
+            Box::pin(super::source_media::refresh(&mut conn, themes_root)).await?;
         }
         Ok(())
     }

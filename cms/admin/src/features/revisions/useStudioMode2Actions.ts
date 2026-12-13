@@ -57,6 +57,7 @@ export interface UseStudioMode2ActionsOptions {
   setClipboard: (clip: StudioBuilderClipboard | null) => void;
   setMenuRequest: (req: StudioMenuRequest | null) => void;
   setEntryTitle: (title: string) => void;
+  setEntryLink: (value: builderApi.EntryBuilderOpen | Promise<builderApi.EntryBuilderOpen> | null, sequence: number) => void;
   setEntryVersion: (version: number | null) => void;
   setEntryPublicationStatus: (status: 'draft' | 'published' | string) => void;
   setEntryPublicationPolicy: (policy: 'immediate' | 'draft_publish') => void;
@@ -130,6 +131,7 @@ export function useStudioMode2Actions(options: UseStudioMode2ActionsOptions) {
     setClipboard,
     setMenuRequest,
     setEntryTitle,
+    setEntryLink,
     setEntryVersion,
     setEntryPublicationStatus,
     setEntryPublicationPolicy,
@@ -190,6 +192,7 @@ export function useStudioMode2Actions(options: UseStudioMode2ActionsOptions) {
     savingRef.current = true;
     setSaving(true);
     setConflict(false);
+    const saveSequence = loadSeqRef.current;
     let builderSaved = false;
     try {
       let currentVersion = entryVersion;
@@ -203,6 +206,8 @@ export function useStudioMode2Actions(options: UseStudioMode2ActionsOptions) {
           currentVersion,
           csrfToken,
         );
+        if (saveSequence !== loadSeqRef.current) return;
+        setEntryLink(saved, saveSequence);
         builderSaved = true;
         editorDraftStore.clearDraft(entryTypeKey, entryId);
         currentVersion = saved.version;
@@ -230,6 +235,9 @@ export function useStudioMode2Actions(options: UseStudioMode2ActionsOptions) {
           csrfToken,
         );
         editorDraftStore.clearDraft(entryTypeKey, entryId);
+        if (saveSequence !== loadSeqRef.current) return;
+        // Refresh URL metadata only. Keep edits made after publication intact.
+        setEntryLink(builderApi.getEntryBuilder(entryTypeKey, entryId), saveSequence);
         currentVersion = published.version;
         currentStatus = published.publication_status;
         setEntryVersion(currentVersion);
@@ -255,6 +263,8 @@ export function useStudioMode2Actions(options: UseStudioMode2ActionsOptions) {
               }),
       );
     } catch (cause) {
+      if (saveSequence !== loadSeqRef.current) return;
+      setEntryLink(null, saveSequence);
       if (isTrashedConflict(cause)) {
         setEntryTrashedBlocked(true);
         setStatus(
@@ -300,6 +310,7 @@ export function useStudioMode2Actions(options: UseStudioMode2ActionsOptions) {
       const opened = await builderApi.getEntryBuilder(entryTypeKey, entryId);
       if (seq !== loadSeqRef.current) return;
       const doc = opened.document ?? EMPTY_DOCUMENT;
+      setEntryLink(opened, seq);
       setEntryVersion(opened.version);
       setEntryPublicationStatus(opened.publication_status);
       setEntryPublicationPolicy(opened.publication_policy);
