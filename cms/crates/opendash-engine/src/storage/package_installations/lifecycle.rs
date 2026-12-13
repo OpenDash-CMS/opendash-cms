@@ -171,6 +171,9 @@ pub(super) async fn sync_registered_package_metadata_in_tx(
             sqlx::query("UPDATE theme_active_selection SET version=version+1 WHERE id=1")
                 .execute(&mut *conn)
                 .await?;
+            if let Some(root) = crate::storage::theme::infer_themes_root_from_conn(conn).await {
+                Box::pin(crate::storage::theme::source_media::refresh(conn, &root)).await?;
+            }
         }
     } else {
         let manifest = opendash_core::plugin::PluginManifest::from_json_str(&draft.manifest_json)

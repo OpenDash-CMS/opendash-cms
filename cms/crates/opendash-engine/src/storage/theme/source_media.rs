@@ -38,24 +38,9 @@ pub(in crate::storage) async fn refresh(conn: &mut SqliteConnection, root: &Path
         return store(conn, Graph::default()).await;
     }
     invalidate_live_theme_cache(Some(root), None);
-    let Some(theme) = Box::pin(load_active_theme_guarded(conn, root, None)).await? else {
+    let Some(theme) = verified_source(conn, root, tid, rid, digest).await? else {
         return store(conn, Graph::default()).await;
     };
-    if &theme.revision_id != rid || &theme.manifest.theme_id != tid || theme.is_preview_theme {
-        return store(conn, Graph::default()).await;
-    }
-    if rid.starts_with("current:") {
-        let Some(slug) = theme.registered_folder_slug.as_deref() else {
-            return store(conn, Graph::default()).await;
-        };
-        if !load_live_folder_theme_cached(root, slug, tid)?.is_some_and(|b| {
-            &b.content_digest == digest && b.compiled_digest == theme.compiled_digest
-        }) {
-            return store(conn, Graph::default()).await;
-        }
-    } else if !rid.starts_with("folder:") && &theme.revision_digest != digest {
-        return store(conn, Graph::default()).await;
-    }
     let catalog = crate::storage::page::load_unified_block_catalog_in_conn(conn).await?;
     let sources = graph::capture(&theme, &catalog)?;
     if generation(conn).await?.as_ref() != Some(&expected) {
@@ -145,4 +130,61 @@ async fn store(conn: &mut SqliteConnection, g: Graph) -> ApiResult<()> {
         "json_extract(value,'$[0]'),json_extract(value,'$[1]')"
     );
     Ok(())
+}
+
+/// Verify the registered bytes *before* loading. Runtime assembly can compile PO
+/// catalogs to MO and normalize incomplete extensions. Its digest is not the
+/// package digest. The caller already holds the package gate (possibly for write).
+async fn verified_source(
+    conn: &mut SqliteConnection,
+    root: &Path,
+    tid: &str,
+    rid: &str,
+    digest: &str,
+) -> ApiResult<Option<ActiveTheme>> {
+    if !rid.starts_with("current:") && !rid.starts_with("folder:") {
+        return Ok(Box::pin(load_active_theme_guarded(conn, root, None))
+            .await?
+            .filter(|t| {
+                t.revision_id == rid
+                    && t.revision_digest == digest
+                    && t.manifest.theme_id == tid
+                    && !t.is_preview_theme
+            }));
+    }
+    let Some(row) = sqlx::query_as::<_, RevisionRow>(
+        "SELECT revision_id, theme_id, version, revision_digest, source_format,
+                manifest_json,file_digests_json,provenance_json,created_at
+         FROM runtime_theme_revisions WHERE revision_id=? AND theme_id=? AND revision_digest=?",
+    )
+    .bind(rid)
+    .bind(tid)
+    .bind(digest)
+    .fetch_optional(&mut *conn)
+    .await?
+    else {
+        return Ok(None);
+    };
+    let revision = row_to_revision(row)?;
+    let Some(slug) =
+        active_folder_slug_for_revision(conn, rid, tid, &revision.provenance_json).await
+    else {
+        return Ok(None);
+    };
+    let Ok(files) = read_folder_theme_files(root, &slug) else {
+        return Ok(None);
+    };
+    let (actual, hashes) = compute_canonical_file_map_digest(&files);
+    if (rid.starts_with("current:") && actual != digest)
+        || (rid.starts_with("folder:") && revision.file_digests != hashes)
+    {
+        eprintln!("Theme media: selected files do not match the installed revision");
+        return Ok(None);
+    }
+    let Ok(bundle) =
+        super::live_bundle_builder::build_live_bundle_from_files(files, &slug, tid, actual)
+    else {
+        return Ok(None);
+    };
+    Ok(Some(active_theme_from_bundle(revision, &bundle)))
 }

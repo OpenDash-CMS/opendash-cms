@@ -281,6 +281,7 @@ pub(crate) async fn toggle_commerce_in_tx(
         crate::storage::settings::set_commerce_enabled_in_conn(&mut *tx, false).await?;
         crate::storage::search::sync_entries_for_type_in_conn(&mut *tx, "product").await?;
     }
+    Box::pin(crate::storage::theme::source_media::replay(tx)).await?;
     Ok(())
 }
 

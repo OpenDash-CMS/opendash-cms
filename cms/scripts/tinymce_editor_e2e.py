@@ -171,7 +171,10 @@ def run(binary, artifacts):
                         if toggles.count():
                             toggles.first.click()
                     row = page.get_by_test_id("studio-tree-node-text-one")
-                    row.get_by_role("treeitem").dblclick()
+                    item = row.get_by_role("treeitem")
+                    item.scroll_into_view_if_needed()
+                    item.focus()
+                    item.dblclick()
                     source = page.locator('textarea[aria-label="Content"]').first
                     expect(source).to_be_visible(timeout=30000)
                     source.fill(f"<p>Roundtrip text Studio {index}</p>" + picture)

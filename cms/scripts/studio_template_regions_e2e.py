@@ -255,7 +255,7 @@ def run(binary, artifacts, public_checks=True):
                         html_id = 'studio-ui-' + key.replace(':', '-')
                         pixels = 37 + index * 2  # Distinct non-preset values exercise the scoped CSS path.
                         frame = open_studio(page, base, key, records['post']['id'])
-                        expect(page.get_by_text('Theme default · Editable', exact=True)).to_be_visible()
+                        expect(page.get_by_test_id('studio-template-save-status')).to_have_text('Using theme default', timeout=15000)
                         expect(page.get_by_test_id('studio-save-btn')).to_be_disabled()
                         assert page.get_by_test_id('studio-init-template-override').count() == 0
                         assert page.get_by_test_id('studio-replace-html-part').count() == 0
@@ -270,24 +270,24 @@ def run(binary, artifacts, public_checks=True):
                         page.get_by_text('Block attributes & visibility', exact=True).click()
                         page.get_by_role('textbox', name='HTML anchor ID', exact=True).fill(html_id)
                         expect(page.get_by_test_id('studio-save-btn')).to_be_enabled()
-                        expect(page.get_by_text('Theme default · Editable', exact=True)).to_be_visible()
+                        expect(page.get_by_test_id('studio-template-save-status')).to_have_text('Unsaved changes', timeout=15000)
                         assert_padding(frame, html_id, pixels)
                         page.screenshot(path=str(artifacts / f'{html_id}-dirty-preview.png'))
                         page.get_by_test_id('studio-save-btn').click()
-                        expect(page.get_by_text('Site customization', exact=True)).to_be_visible()
+                        expect(page.get_by_test_id('studio-template-save-status')).to_have_text('All changes saved', timeout=15000)
                         opened = document(ctx, base, key)
                         assert opened['document']['blocks'][0]['props']['padding']['desktop']['top'] == pixels
                         if public_checks:
                             assert_public(public_page, base, paths[key], html_id, pixels)
                             public_page.screenshot(path=str(artifacts / f'{html_id}-saved-public.png'))
                         frame = open_studio(page, base, key, records['post']['id'])
-                        expect(page.get_by_text('Site customization', exact=True)).to_be_visible()
+                        expect(page.get_by_test_id('studio-template-save-status')).to_have_text('All changes saved', timeout=15000)
                         expect(page.get_by_test_id('studio-save-btn')).to_be_disabled()
                         assert_padding(frame, html_id, pixels)
                         page.get_by_test_id('studio-more-menu-btn').click()
                         page.get_by_test_id('studio-reset-btn').click()
                         confirm_dialog(page)
-                        expect(page.get_by_text('Theme default · Editable', exact=True)).to_be_visible()
+                        expect(page.get_by_test_id('studio-template-save-status')).to_have_text('Using theme default', timeout=15000)
                         restored = document(ctx, base, key)
                         assert restored['document'] == source['document'] and restored['override_id'] is None
                         restored_inner = inner_for_root(frame, root_id)

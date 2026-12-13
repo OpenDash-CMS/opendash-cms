@@ -1,5 +1,5 @@
 use super::*;
-use crate::storage::{builder, content, entries, fields, page, theme};
+use crate::storage::{builder, content, fields, page, theme};
 use opendash_core::{
     block_schema::RegisteredBlockSchema,
     builder::{
@@ -115,6 +115,36 @@ fn inspect(
     ) -> Option<Issue> {
         for (i, node) in nodes.iter().enumerate() {
             let path = format!("{base}[{i}]");
+            let html_field = match node.block_id.as_str() {
+                "core/text" => Some("content"),
+                "core/html" => Some("html"),
+                _ => None,
+            };
+            if let Some(key) = html_field
+                && let Some(raw) = node.props.get(key).and_then(Value::as_str)
+            {
+                use opendash_core::richtext::{
+                    MAX_RICHTEXT_INPUT_BYTES, MAX_RICHTEXT_OUTPUT_BYTES,
+                    sanitize_richtext_with_limits,
+                };
+                // The sanitizer always adds rel to ordinary links. Permit that
+                // additive change only, never removed attributes or elements.
+                let allowed = sanitize_richtext_with_limits(
+                    raw,
+                    MAX_RICHTEXT_INPUT_BYTES,
+                    MAX_RICHTEXT_OUTPUT_BYTES,
+                )
+                .is_ok_and(|clean| {
+                    clean == raw || clean.replace(" rel=\"noopener noreferrer\"", "") == raw
+                });
+                if !allowed {
+                    return Some(Issue::new(
+                        "builder.invalid_field",
+                        format!("{path}.props.{key}"),
+                        "Builder HTML requires elevated permissions",
+                    ));
+                }
+            }
             if let Some(reg) = schemas.get(canonical_legacy_block_id(&node.block_id))
                 && reg.status == ProviderStatus::Active
                 && reg.declaration_state == DeclarationState::Declared
@@ -174,15 +204,6 @@ fn inspect(
     if let Some(d) = walk(&doc.blocks, base, schemas, forms, assets) {
         return Some(d);
     }
-    let mut clean = doc.clone();
-    entries::sanitize_disallowed_builder_doc(&mut clean, None, false);
-    if &clean != doc {
-        return Some(Issue::new(
-            "builder.invalid_field",
-            base,
-            "Builder HTML requires elevated permissions",
-        ));
-    }
     let roundtrip = serialize_builder_document_to_blocks(doc)
         .ok()
         .and_then(|s| parse_blocks_to_builder_document(&s).ok());
@@ -232,7 +253,20 @@ pub(super) async fn validate(
     if !bp.entries.iter().any(|e| e.builder_blocks.is_some()) {
         return Ok(());
     }
-    let schemas = catalog(conn, next).await?;
+    let mut schemas = catalog(conn, next).await?;
+    let commerce = bp.commerce.as_ref().and_then(|c| c.enabled);
+    if !final_check && let Some(enabled) = commerce {
+        for &id in page::COMMERCE_BLOCKS {
+            if let Some(mut reg) = schemas.get(id).cloned() {
+                reg.status = if enabled {
+                    ProviderStatus::Active
+                } else {
+                    ProviderStatus::ProviderInactive
+                };
+                schemas.insert_loaded(id, reg);
+            }
+        }
+    }
     let mut ids = BTreeSet::new();
     fn gather(v: &Value, ids: &mut BTreeSet<String>) {
         match v {
@@ -296,6 +330,11 @@ pub(super) async fn validate(
                     .supports
                     .contains(&ContentSupport::Builder)
         });
+        let supports = if e.content_type == "product" && !final_check {
+            commerce.unwrap_or(supports)
+        } else {
+            supports
+        };
         if bp.content_types.iter().any(|ct| ct.key == e.content_type)
             || (!supports && !next.is_some_and(|c| c.types.contains(&e.content_type)))
         {
@@ -343,6 +382,7 @@ pub(super) async fn validate(
                 }
                 if final_check
                     || (next.is_none()
+                        && commerce.is_none()
                         && bp.contact_forms.is_empty()
                         && bp.content_types.is_empty()
                         && bp.field_groups.is_empty()

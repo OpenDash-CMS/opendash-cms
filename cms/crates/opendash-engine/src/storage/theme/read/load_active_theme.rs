@@ -112,27 +112,7 @@ pub(in crate::storage) async fn load_active_theme_guarded(
         }));
     }
     if let Some(bundle) = live_bundle {
-        let runtime_digest = if revision.revision_id.starts_with("current:") {
-            bundle.compiled_digest.clone()
-        } else {
-            format!("folder-{}-{}", bundle.slug, &bundle.content_digest[..12])
-        };
-        return Ok(Some(ActiveTheme {
-            registered_folder_slug: revision.registered_folder_slug(),
-            revision_id: revision.revision_id,
-            revision_digest: runtime_digest,
-            compiled_digest: bundle.compiled_digest.clone(),
-            manifest: bundle.manifest.clone(),
-            templates: bundle.templates.clone(),
-            parts: bundle.parts.clone(),
-            page_layouts: bundle.page_layouts.clone(),
-            loader_templates: bundle.loader_templates.clone(),
-            l10n_catalogs: bundle.l10n_catalogs.clone(),
-            effective_assets: bundle.effective_assets.clone(),
-            custom_icons: bundle.custom_icons.clone(),
-            preview_blocks: BTreeMap::new(),
-            is_preview_theme: false,
-        }));
+        return Ok(Some(active_theme_from_bundle(revision, &bundle)));
     }
     let mut templates = BTreeMap::new();
     for declaration in &manifest.templates {
@@ -236,4 +216,31 @@ pub(in crate::storage) async fn load_active_theme_guarded(
         preview_blocks: BTreeMap::new(),
         is_preview_theme: false,
     }))
+}
+
+pub(in crate::storage::theme) fn active_theme_from_bundle(
+    revision: ThemeRevisionRecord,
+    bundle: &super::super::live_cache::LiveThemeBundle,
+) -> ActiveTheme {
+    let runtime_digest = if revision.revision_id.starts_with("current:") {
+        bundle.compiled_digest.clone()
+    } else {
+        format!("folder-{}-{}", bundle.slug, &bundle.content_digest[..12])
+    };
+    ActiveTheme {
+        registered_folder_slug: revision.registered_folder_slug(),
+        revision_id: revision.revision_id,
+        revision_digest: runtime_digest,
+        compiled_digest: bundle.compiled_digest.clone(),
+        manifest: bundle.manifest.clone(),
+        templates: bundle.templates.clone(),
+        parts: bundle.parts.clone(),
+        page_layouts: bundle.page_layouts.clone(),
+        loader_templates: bundle.loader_templates.clone(),
+        l10n_catalogs: bundle.l10n_catalogs.clone(),
+        effective_assets: bundle.effective_assets.clone(),
+        custom_icons: bundle.custom_icons.clone(),
+        preview_blocks: BTreeMap::new(),
+        is_preview_theme: false,
+    }
 }
