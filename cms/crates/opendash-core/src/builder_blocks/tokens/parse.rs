@@ -21,15 +21,50 @@ pub(crate) fn parse_blocks_internal(
     strict: bool,
     catalog: &RegistryCatalog<RegisteredBlockSchema>,
 ) -> Result<ParsedBlockDocument, BuilderBlockError> {
+    parse_source(raw_body, strict, catalog, false)
+}
+
+/// Comparison only. Do not persist these synthetic slots as Builder nodes.
+/// Keep a whole source span in one position, including its original line endings.
+pub fn parse_policy_projection(raw: &str) -> Result<BuilderDocument, BuilderBlockError> {
+    let parsed = parse_source(raw, true, &RegistryCatalog::new(), true)?;
+    Ok(parsed.document)
+}
+
+fn parse_source(
+    raw_body: &str,
+    strict: bool,
+    catalog: &RegistryCatalog<RegisteredBlockSchema>,
+    projection: bool,
+) -> Result<ParsedBlockDocument, BuilderBlockError> {
     if strict && raw_body.len() > MAX_BUILDER_BLOCK_BODY_BYTES {
         return Err(BuilderBlockError::TooLarge);
     }
-    let normalized = normalize_newlines(raw_body);
-    let text = normalized.as_str();
+    let normalized;
+    let text = if projection {
+        raw_body
+    } else {
+        normalized = normalize_newlines(raw_body);
+        &normalized
+    };
+    let span = |state: &mut ParserState<'_>, raw: &str, trim| {
+        if !projection {
+            state.push_freeform(raw, trim);
+        } else if !raw.trim().is_empty() {
+            // '@' is illegal in real IDs. Explicit markers can never impersonate a slot.
+            state.attach_leaf(BlockNode {
+                id: "@html".into(),
+                block_id: "core/text".into(),
+                props: BTreeMap::from([("content".into(), Value::String(raw.into()))]),
+                meta: None,
+                children: vec![],
+            });
+        }
+    };
 
     if !text.contains(OPEN_PREFIX) && !text.contains(CLOSE_PREFIX) {
         let mut state = ParserState::new(strict, catalog);
-        state.push_freeform(text, false);
+        span(&mut state, text, false);
         return state.finalize_document();
     }
 
@@ -38,12 +73,12 @@ pub(crate) fn parse_blocks_internal(
 
     while cursor < text.len() {
         let Some((marker_pos, is_open)) = find_next_block_marker(text, cursor) else {
-            state.push_freeform(&text[cursor..], true);
+            span(&mut state, &text[cursor..], true);
             break;
         };
 
         if marker_pos > cursor {
-            state.push_freeform(&text[cursor..marker_pos], true);
+            span(&mut state, &text[cursor..marker_pos], true);
         }
 
         let Some(end_rel) = text[marker_pos..].find(COMMENT_END) else {
@@ -113,6 +148,9 @@ pub(crate) fn parse_blocks_internal(
             return Err(BuilderBlockError::Invalid("Invalid block node id"));
         }
 
+        if projection && state.used_ids.contains(&payload.id) {
+            return Err(BuilderBlockError::Invalid("Duplicate policy marker ID"));
+        }
         if tag == "core/text" && !self_closing {
             let Some(close_rel) = text[comment_end..].find(TEXT_CLOSE_TAG) else {
                 if strict {
@@ -129,6 +167,11 @@ pub(crate) fn parse_blocks_internal(
             let raw_inner_text = &text[comment_end..comment_end + close_rel];
             let inner_text = raw_inner_text.strip_prefix('\n').unwrap_or(raw_inner_text);
             let inner_text = inner_text.strip_suffix('\n').unwrap_or(inner_text);
+            let inner_text = if projection {
+                raw_inner_text
+            } else {
+                inner_text
+            };
             state.used_ids.insert(payload.id.clone());
             let next_cursor = comment_end + close_rel + TEXT_CLOSE_TAG.len();
 

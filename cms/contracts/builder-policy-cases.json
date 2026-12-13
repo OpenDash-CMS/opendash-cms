@@ -1,0 +1,514 @@
+{
+  "before": {
+    "schema_version": 1,
+    "blocks": [
+      {
+        "id": "root",
+        "block_id": "core/section",
+        "children": [
+          {
+            "id": "section",
+            "block_id": "core/section",
+            "meta": {
+              "edit_policy": "structure"
+            },
+            "children": [
+              {
+                "id": "copy",
+                "block_id": "core/text",
+                "props": {
+                  "content": "Hello"
+                }
+              },
+              {
+                "id": "fixed",
+                "block_id": "core/text",
+                "meta": {
+                  "edit_policy": "locked"
+                },
+                "props": {
+                  "content": "Price"
+                }
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "cases": [
+    {
+      "name": "unchanged",
+      "allowed": true,
+      "after": {
+        "schema_version": 1,
+        "blocks": [
+          {
+            "id": "root",
+            "block_id": "core/section",
+            "children": [
+              {
+                "id": "section",
+                "block_id": "core/section",
+                "meta": {
+                  "edit_policy": "structure"
+                },
+                "children": [
+                  {
+                    "id": "copy",
+                    "block_id": "core/text",
+                    "props": {
+                      "content": "Hello"
+                    }
+                  },
+                  {
+                    "id": "fixed",
+                    "block_id": "core/text",
+                    "meta": {
+                      "edit_policy": "locked"
+                    },
+                    "props": {
+                      "content": "Price"
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "copy",
+      "allowed": true,
+      "after": {
+        "schema_version": 1,
+        "blocks": [
+          {
+            "id": "root",
+            "block_id": "core/section",
+            "children": [
+              {
+                "id": "section",
+                "block_id": "core/section",
+                "meta": {
+                  "edit_policy": "structure"
+                },
+                "children": [
+                  {
+                    "id": "copy",
+                    "block_id": "core/text",
+                    "props": {
+                      "content": "Salut"
+                    }
+                  },
+                  {
+                    "id": "fixed",
+                    "block_id": "core/text",
+                    "meta": {
+                      "edit_policy": "locked"
+                    },
+                    "props": {
+                      "content": "Price"
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "rename",
+      "allowed": true,
+      "after": {
+        "schema_version": 1,
+        "blocks": [
+          {
+            "id": "root",
+            "block_id": "core/section",
+            "children": [
+              {
+                "id": "section",
+                "block_id": "core/section",
+                "meta": {
+                  "edit_policy": "structure",
+                  "name": "New"
+                },
+                "children": [
+                  {
+                    "id": "copy",
+                    "block_id": "core/text",
+                    "props": {
+                      "content": "Hello"
+                    }
+                  },
+                  {
+                    "id": "fixed",
+                    "block_id": "core/text",
+                    "meta": {
+                      "edit_policy": "locked"
+                    },
+                    "props": {
+                      "content": "Price"
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "style",
+      "allowed": true,
+      "after": {
+        "schema_version": 1,
+        "blocks": [
+          {
+            "id": "root",
+            "block_id": "core/section",
+            "children": [
+              {
+                "id": "section",
+                "block_id": "core/section",
+                "meta": {
+                  "edit_policy": "structure"
+                },
+                "children": [
+                  {
+                    "id": "copy",
+                    "block_id": "core/text",
+                    "props": {
+                      "content": "Hello"
+                    }
+                  },
+                  {
+                    "id": "fixed",
+                    "block_id": "core/text",
+                    "meta": {
+                      "edit_policy": "locked"
+                    },
+                    "props": {
+                      "content": "Price"
+                    }
+                  }
+                ],
+                "props": {
+                  "gap": 5
+                }
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "locked",
+      "allowed": false,
+      "after": {
+        "schema_version": 1,
+        "blocks": [
+          {
+            "id": "root",
+            "block_id": "core/section",
+            "children": [
+              {
+                "id": "section",
+                "block_id": "core/section",
+                "meta": {
+                  "edit_policy": "structure"
+                },
+                "children": [
+                  {
+                    "id": "copy",
+                    "block_id": "core/text",
+                    "props": {
+                      "content": "Hello"
+                    }
+                  },
+                  {
+                    "id": "fixed",
+                    "block_id": "core/text",
+                    "meta": {
+                      "edit_policy": "locked"
+                    },
+                    "props": {}
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "reorder",
+      "allowed": false,
+      "after": {
+        "schema_version": 1,
+        "blocks": [
+          {
+            "id": "root",
+            "block_id": "core/section",
+            "children": [
+              {
+                "id": "section",
+                "block_id": "core/section",
+                "meta": {
+                  "edit_policy": "structure"
+                },
+                "children": [
+                  {
+                    "id": "fixed",
+                    "block_id": "core/text",
+                    "meta": {
+                      "edit_policy": "locked"
+                    },
+                    "props": {
+                      "content": "Price"
+                    }
+                  },
+                  {
+                    "id": "copy",
+                    "block_id": "core/text",
+                    "props": {
+                      "content": "Hello"
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "omit",
+      "allowed": false,
+      "after": {
+        "schema_version": 1,
+        "blocks": [
+          {
+            "id": "root",
+            "block_id": "core/section",
+            "children": [
+              {
+                "id": "section",
+                "block_id": "core/section",
+                "children": [
+                  {
+                    "id": "copy",
+                    "block_id": "core/text",
+                    "props": {
+                      "content": "Hello"
+                    }
+                  },
+                  {
+                    "id": "fixed",
+                    "block_id": "core/text",
+                    "meta": {
+                      "edit_policy": "locked"
+                    },
+                    "props": {
+                      "content": "Price"
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "ancestor",
+      "allowed": false,
+      "after": {
+        "schema_version": 1,
+        "blocks": [
+          {
+            "id": "new",
+            "block_id": "core/section",
+            "children": [
+              {
+                "id": "section",
+                "block_id": "core/section",
+                "meta": {
+                  "edit_policy": "structure"
+                },
+                "children": [
+                  {
+                    "id": "copy",
+                    "block_id": "core/text",
+                    "props": {
+                      "content": "Hello"
+                    }
+                  },
+                  {
+                    "id": "fixed",
+                    "block_id": "core/text",
+                    "meta": {
+                      "edit_policy": "locked"
+                    },
+                    "props": {
+                      "content": "Price"
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "clear",
+      "allowed": false,
+      "after": {
+        "schema_version": 1,
+        "blocks": []
+      }
+    },
+    {
+      "name": "sibling before",
+      "allowed": false,
+      "after": {
+        "schema_version": 1,
+        "blocks": [
+          {
+            "block_id": "core/text",
+            "id": "new"
+          },
+          {
+            "id": "root",
+            "block_id": "core/section",
+            "children": [
+              {
+                "id": "section",
+                "block_id": "core/section",
+                "meta": {
+                  "edit_policy": "structure"
+                },
+                "children": [
+                  {
+                    "id": "copy",
+                    "block_id": "core/text",
+                    "props": {
+                      "content": "Hello"
+                    }
+                  },
+                  {
+                    "id": "fixed",
+                    "block_id": "core/text",
+                    "meta": {
+                      "edit_policy": "locked"
+                    },
+                    "props": {
+                      "content": "Price"
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "sibling after",
+      "allowed": true,
+      "after": {
+        "schema_version": 1,
+        "blocks": [
+          {
+            "id": "root",
+            "block_id": "core/section",
+            "children": [
+              {
+                "id": "section",
+                "block_id": "core/section",
+                "meta": {
+                  "edit_policy": "structure"
+                },
+                "children": [
+                  {
+                    "id": "copy",
+                    "block_id": "core/text",
+                    "props": {
+                      "content": "Hello"
+                    }
+                  },
+                  {
+                    "id": "fixed",
+                    "block_id": "core/text",
+                    "meta": {
+                      "edit_policy": "locked"
+                    },
+                    "props": {
+                      "content": "Price"
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "block_id": "core/text",
+            "id": "new"
+          }
+        ]
+      }
+    },
+    {
+      "name": "new lock",
+      "allowed": false,
+      "after": {
+        "schema_version": 1,
+        "blocks": [
+          {
+            "id": "root",
+            "block_id": "core/section",
+            "children": [
+              {
+                "id": "section",
+                "block_id": "core/section",
+                "meta": {
+                  "edit_policy": "structure"
+                },
+                "children": [
+                  {
+                    "id": "copy",
+                    "block_id": "core/text",
+                    "props": {
+                      "content": "Hello"
+                    }
+                  },
+                  {
+                    "id": "fixed",
+                    "block_id": "core/text",
+                    "meta": {
+                      "edit_policy": "locked"
+                    },
+                    "props": {
+                      "content": "Price"
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "block_id": "core/text",
+            "id": "new",
+            "meta": {
+              "edit_policy": "locked"
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

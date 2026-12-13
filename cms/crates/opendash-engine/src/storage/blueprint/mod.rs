@@ -79,6 +79,19 @@ pub async fn apply_blueprint_with_options(
     dry_run: bool,
     opts: &BlueprintApplyOptions,
 ) -> Result<BlueprintApplyReport, BlueprintApplyError> {
+    apply_blueprint_for_session(db, themes_root, blueprint, mode, dry_run, opts, None).await
+}
+
+pub async fn apply_blueprint_for_session(
+    db: &SqlitePool,
+    themes_root: &Path,
+    blueprint: &SiteBlueprintV1,
+    mode: BlueprintApplyMode,
+    dry_run: bool,
+    opts: &BlueprintApplyOptions,
+    actor: Option<&crate::auth::SessionContext>,
+) -> Result<BlueprintApplyReport, BlueprintApplyError> {
+    let allow_initial = actor.is_some_and(crate::storage::builder::policy_guard::admin_session);
     blueprint
         .validate()
         .map_err(BlueprintApplyError::Validation)?;
@@ -146,6 +159,7 @@ pub async fn apply_blueprint_with_options(
         &ingested,
         &preview_forms,
         candidate.as_ref(),
+        allow_initial,
     )
     .await?;
     snapshot.verify(&mut *db.acquire().await?).await?;
@@ -189,6 +203,7 @@ pub async fn apply_blueprint_with_options(
         counts,
         &ingested,
         &bindings,
+        allow_initial,
     )
     .await;
     if res.is_err() && !ingested.created_ids.is_empty() {
@@ -210,6 +225,7 @@ async fn apply_with_ingested(
     counts: BlueprintApplyCounts,
     ingested: &media::IngestedBlueprintMedia,
     bindings: &references::Bindings,
+    allow_initial: bool,
 ) -> Result<BlueprintApplyReport, BlueprintApplyError> {
     let warnings = Vec::new();
     let activated = if let (Some(slug), Some(next)) = (folder_slug_to_activate, candidate) {
@@ -225,6 +241,7 @@ async fn apply_with_ingested(
         effective_default_locale,
         activated.as_ref().unwrap_or(before),
         bindings,
+        allow_initial,
         None,
     )
     .await
@@ -258,6 +275,7 @@ async fn apply_blueprint_tx(
     effective_default_locale: &str,
     snapshot: &activation_guard::Snapshot,
     bindings: &references::Bindings,
+    allow_initial: bool,
     guard: Option<&starter::Guard<'_>>,
 ) -> Result<BTreeMap<String, i64>, BlueprintApplyError> {
     let mut tx = db.begin_with("BEGIN IMMEDIATE").await?;
@@ -297,6 +315,7 @@ async fn apply_blueprint_tx(
         &all_forms,
         mode,
         bindings,
+        allow_initial,
     )
     .await?;
     site_and_menus::apply_menus_in_tx(

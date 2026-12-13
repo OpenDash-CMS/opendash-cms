@@ -1,0 +1,15 @@
+{
+  "schema_version": 1,
+  "id": "core/term-list",
+  "title": "Term List",
+  "category": "content",
+  "icon": "tag",
+  "render": "native",
+  "allowed_contexts": ["*", "!pattern", "!theme_pattern"],
+  "fields": [
+    { "type": "tab", "key": "tab_content", "label": "Content" },
+    { "use_field_set": "core/term_query", "flatten": true },
+    { "type": "boolean", "key": "show_count", "label": "Show Entry Count", "default": false },
+    { "use_field_set": "core/empty_fallback", "key": "empty_state" }
+  ]
+}

@@ -101,6 +101,12 @@ pub(super) fn render_native_runtime(
     }
 
     match node.block_id.as_str() {
+        "core/term-list" => Ok(Some(RuntimeBlockOutput {
+            html: super::term_directory::render(node, lists, &budget.locale),
+            already_charged: 0,
+            used_entry_content: false,
+            has_popup: false,
+        })),
         "core/list" => Ok(Some(RuntimeBlockOutput {
             html: super::loop_list_renderer::render_list_default(
                 state,

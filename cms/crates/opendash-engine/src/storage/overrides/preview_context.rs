@@ -155,6 +155,11 @@ pub async fn preview_typed_override_with_cache_and_locale(
         Some(row) => Some(row.document),
         None => base_theme_document_in_conn(&mut *tx, target, active.as_ref()).await?,
     };
+    crate::storage::builder::policy_guard::guard(
+        prior.as_ref(),
+        Some(document),
+        opendash_core::builder::PolicyIntent::Preserve,
+    )?;
     let mut state = validate_typed_document_with_context_in_tx(
         &mut tx,
         target,

@@ -38,6 +38,7 @@ pub(super) async fn preview(
     media: &media::IngestedBlueprintMedia,
     forms: &BTreeMap<String, i64>,
     next: Option<&builder_preflight::Candidate>,
+    allow_initial: bool,
 ) -> Result<references::Bindings, BlueprintApplyError> {
     let default = &locale.effective_default_locale;
     let plan = references::plan(conn, bp, default, Some(locale), next).await?;
@@ -57,6 +58,7 @@ pub(super) async fn preview(
         next,
         false,
         plan.has_refs(),
+        allow_initial,
     )
     .await
     .map_err(|e| remap(e, &paths))?;
@@ -73,6 +75,7 @@ pub(super) async fn write(
     forms: &BTreeMap<String, i64>,
     mode: BlueprintApplyMode,
     expected: &references::Bindings,
+    allow_initial: bool,
 ) -> Result<SiteBlueprintV1, BlueprintApplyError> {
     for (ty, loc, slug) in references::implicit(bp, locale) {
         commerce::ensure_term_exists_in_tx(tx, &ty, &loc, &slug).await?;
@@ -96,9 +99,19 @@ pub(super) async fn write(
         let resolved = plan.entry(i, entry)?;
         let root = plan.path(i);
         single.entries = vec![resolved];
-        builder_preflight::validate(tx, &single, locale, media, forms, None, true, false)
-            .await
-            .map_err(|e| remap(e, &[root]))?;
+        builder_preflight::validate(
+            tx,
+            &single,
+            locale,
+            media,
+            forms,
+            None,
+            true,
+            false,
+            allow_initial,
+        )
+        .await
+        .map_err(|e| remap(e, &[root]))?;
         if i < bp.entries.len() {
             entries::upsert_entries_in_tx(tx, &single.entries, locale, &media.media_map, forms)
                 .await

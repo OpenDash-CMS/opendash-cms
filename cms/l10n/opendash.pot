@@ -41550,3 +41550,59 @@ msgstr ""
 #: admin:studio
 msgid "Editing {{title}}."
 msgstr ""
+
+#: builder:editing-and-lists
+msgid "This change would affect a protected block."
+msgstr ""
+
+#: builder:editing-and-lists
+msgid "Locked by {{name}}"
+msgstr ""
+
+#: builder:editing-and-lists
+msgid "Structure protected by {{name}}. Content and styles remain editable."
+msgstr ""
+
+#: builder:editing-and-lists
+msgid "Editing policy"
+msgstr ""
+
+#: builder:editing-and-lists
+msgid "Protect structure"
+msgstr ""
+
+#: builder:editing-and-lists
+msgid "Lock entire block"
+msgstr ""
+
+#: builder:editing-and-lists
+msgid "Changing this setting saves it immediately."
+msgstr ""
+
+#: builder:editing-and-lists
+msgid "Editing policy saved."
+msgstr ""
+
+#: builder:editing-and-lists
+msgid "Could not save the editing policy. Check the current version and permissions."
+msgstr ""
+
+#: builder:editing-and-lists
+msgid "Term Source"
+msgstr ""
+
+#: builder:editing-and-lists
+msgid "Current Archive Term"
+msgstr ""
+
+#: builder:editing-and-lists
+msgid "Current Entry Terms"
+msgstr ""
+
+#: builder:editing-and-lists
+msgid "Term List"
+msgstr ""
+
+#: builder:editing-and-lists
+msgid "Show Entry Count"
+msgstr ""

@@ -173,6 +173,7 @@ pub async fn commit_entry_translation(
         &plan.values,
         source_body.as_deref(),
         actor_field_role(actor.user.role),
+        false,
     )
     .await?;
     crate::storage::permalinks::sync_claims_in_tx(&mut tx).await?;

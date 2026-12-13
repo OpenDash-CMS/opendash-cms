@@ -1,3 +1,4 @@
+import { containsPolicy, policySource } from '../builder/document/nodePolicy.ts';
 import { metadataLabel } from '../i18n/metadata.ts';
 import { useI18n } from '../i18n/index.tsx';
 import { getBlockTreeSummary, getBlockVisibilityBadge } from './blockTreeSummary.ts';
@@ -327,7 +328,9 @@ export function StudioBlockTree({
         const expanded = isContainer && expandedIds.has(id);
         const locked = isLockedNode(item.node, blockSchemas);
         const lockedAncestor = hasLockedAncestor(document, id, blockSchemas);
-        const protectedSubtree = isProtectedNode(document, id, blockSchemas);
+        const owner = policySource(document.blocks, id);
+        const fixed = Boolean(owner) || containsPolicy(item.node);
+        const protectedSubtree = fixed || isProtectedNode(document, id, blockSchemas);
         const activeSchema = findActiveCatalogItem(blockSchemas, item.node.block_id)?.schema;
         const label = nodeTitle(item, blockSchemas);
         const htmlId = item.node.meta?.html_id?.trim() || '';
@@ -355,7 +358,7 @@ export function StudioBlockTree({
 
         return (
           <li role="none" key={id}>
-            <div data-testid={`studio-tree-node-${id}`} draggable={!disabled && !lockedAncestor}
+            <div data-testid={`studio-tree-node-${id}`} draggable={!disabled && !lockedAncestor && !fixed}
               onDragStart={event => { event.stopPropagation(); handleDragStart(event, id); }}
               onDragOver={event => handleDragOver(event, id)}
               onDragLeave={event => {
@@ -381,6 +384,7 @@ export function StudioBlockTree({
                     <TreeIcon name={expanded ? 'chevron-down' : 'chevron-right'} />
                   </button>
                 ) : <span className="w-4 shrink-0" aria-hidden="true" />}
+                {owner && <span title={owner.meta?.name || owner.id}><TreeIcon name="lock" /></span>}
                 {locked && (
                   <span title={__("Preserved block; can only be deleted")} className="text-amber-700">
                     <TreeIcon name="lock" />
@@ -427,17 +431,17 @@ export function StudioBlockTree({
                   {menuItem(_x("Edit", "studio.edit"), 'pencil', () => invoke(id, onEdit), !disabled && !locked)}
                   {menuItem(__("Duplicate"), 'copy', () => invoke(id, onDuplicate), !disabled && !protectedSubtree)}
                   {menuItem(__("Copy options"), 'sliders', () => invoke(id, onCopy), canCopy)}
-                  {menuItem(__("Paste options"), 'paste', () => invoke(id, onPaste), canEdit && canPaste(id))}
-                  {menuItem(_x("Move up", "studio.move_up"), 'up', () => invoke(id, nid => onMove(nid, -1)), moveAvailable(id, -1))}
-                  {menuItem(_x("Move down", "studio.move_down"), 'down', () => invoke(id, nid => onMove(nid, 1)), moveAvailable(id, 1))}
-                  {menuItem(__("Delete"), 'trash', () => invoke(id, onDelete), !disabled && (canDelete?.(id) ?? true))}
+                  {menuItem(__("Paste options"), 'paste', () => invoke(id, onPaste), canEdit && owner?.meta?.edit_policy !== 'locked' && canPaste(id))}
+                  {menuItem(_x("Move up", "studio.move_up"), 'up', () => invoke(id, nid => onMove(nid, -1)), !fixed && moveAvailable(id, -1))}
+                  {menuItem(_x("Move down", "studio.move_down"), 'down', () => invoke(id, nid => onMove(nid, 1)), !fixed && moveAvailable(id, 1))}
+                  {menuItem(__("Delete"), 'trash', () => invoke(id, onDelete), !disabled && !fixed && (canDelete?.(id) ?? true))}
                 </div>
               )}
             </div>
             {isContainer && expanded && !locked && !lockedAncestor && activeSchema?.supports_children && (
               <>
                 {renderLevel(id)}
-                {compoundChild && onQuickAddBlock ? (
+                {owner ? null : compoundChild && onQuickAddBlock ? (
                   <button type="button"
                     disabled={disabled || !canInsertBlockAt(document, compoundChild.schema, id, blockSchemas, contextTarget)}
                     onClick={() => onQuickAddBlock(id, compoundChild.block_id)}

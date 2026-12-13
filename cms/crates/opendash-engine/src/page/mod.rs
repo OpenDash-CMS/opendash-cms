@@ -36,6 +36,7 @@ mod root_wrapper;
 mod scoped_css;
 mod search_blocks;
 mod slot_table;
+mod term_directory;
 mod theme_block_context;
 
 pub use budget_render::*;

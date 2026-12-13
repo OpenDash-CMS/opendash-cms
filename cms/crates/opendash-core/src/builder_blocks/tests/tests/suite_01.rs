@@ -45,6 +45,7 @@ fn roundtrip_recursive_tree_paired_text_and_comment_boundary_injection() {
         ],
     );
     hero.meta = Some(NodeMeta {
+        edit_policy: None,
         name: Some("Hero".into()),
         html_id: Some("hero-id".into()),
         class_name: Some("hero-cls".into()),

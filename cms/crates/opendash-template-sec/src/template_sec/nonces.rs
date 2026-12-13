@@ -189,6 +189,7 @@ pub struct RenderBudget {
     pub fuel_remaining: u64,
     pub html_bytes_used: usize,
     pub builder_lists_used: usize,
+    pub scope_dependent_lists: bool,
     pub collection_queries_used: usize,
     pub loop_items_rendered: usize,
     pub menu_loads_used: usize,
@@ -213,6 +214,7 @@ pub struct PreviewCompositionBudget {
     pub fuel_remaining: u64,
     pub html_bytes_used: usize,
     pub builder_lists_used: usize,
+    pub scope_dependent_lists: bool,
     pub collection_queries_used: usize,
     pub loop_items_rendered: usize,
     pub menu_loads_used: usize,
@@ -238,6 +240,7 @@ impl PreviewCompositionBudget {
             fuel_remaining: rb.fuel_remaining,
             html_bytes_used: rb.html_bytes_used,
             builder_lists_used: rb.builder_lists_used,
+            scope_dependent_lists: rb.scope_dependent_lists,
             collection_queries_used: rb.collection_queries_used,
             loop_items_rendered: rb.loop_items_rendered,
             menu_loads_used: rb.menu_loads_used,
@@ -261,6 +264,7 @@ impl PreviewCompositionBudget {
             fuel_remaining: self.fuel_remaining,
             html_bytes_used: self.html_bytes_used,
             builder_lists_used: self.builder_lists_used,
+            scope_dependent_lists: self.scope_dependent_lists,
             collection_queries_used: self.collection_queries_used,
             loop_items_rendered: self.loop_items_rendered,
             menu_loads_used: self.menu_loads_used,
@@ -279,6 +283,7 @@ impl PreviewCompositionBudget {
         self.fuel_remaining = rb.fuel_remaining;
         self.html_bytes_used = rb.html_bytes_used;
         self.builder_lists_used = rb.builder_lists_used;
+        self.scope_dependent_lists |= rb.scope_dependent_lists;
         self.collection_queries_used = rb.collection_queries_used;
         self.loop_items_rendered = rb.loop_items_rendered;
         self.menu_loads_used = rb.menu_loads_used;

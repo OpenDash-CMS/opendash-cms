@@ -35,13 +35,13 @@ pub(in crate::storage) async fn render_public_builder(
     }
     let (lists, forms) = {
         let mut tx = db.begin().await?;
-        let lists = builder::resolve_lists_in_tx_for_locale_with_context(
+        let lists = builder::resolve_template_lists(
             &mut tx,
             document,
             ctx.list_pages,
             Some(ctx.render_locale),
             false,
-            ctx.template_data.and_then(|td| td.entry.map(|e| e.id)),
+            ctx.template_data,
             &mut budget.render_budget,
         )
         .await?;

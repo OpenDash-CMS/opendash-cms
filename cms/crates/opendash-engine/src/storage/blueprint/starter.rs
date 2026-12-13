@@ -418,7 +418,8 @@ pub async fn run_starter(
     if expected.is_some_and(|p| p != fingerprint) {
         return Err(stale());
     }
-    let bindings = ordered_writes::preview(&mut tx, bp, &locale, &planned, &forms, None).await?;
+    let bindings =
+        ordered_writes::preview(&mut tx, bp, &locale, &planned, &forms, None, false).await?;
     tx.rollback().await?;
     if !apply {
         return Ok(
@@ -435,6 +436,7 @@ pub async fn run_starter(
         default,
         &snapshot,
         &bindings,
+        false,
         Some(&guard),
     )
     .await;

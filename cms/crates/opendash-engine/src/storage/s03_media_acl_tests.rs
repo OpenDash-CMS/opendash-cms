@@ -264,6 +264,7 @@ async fn plugin_media_projects_to_home_entry_and_template_acl_with_privacy_guard
         &values,
         None,
         opendash_core::content::FieldRole::Admin,
+        false,
     )
     .await
     .unwrap();
@@ -310,6 +311,7 @@ async fn plugin_media_projects_to_home_entry_and_template_acl_with_privacy_guard
         &values,
         None,
         opendash_core::content::FieldRole::Admin,
+        false,
     )
     .await
     .unwrap();

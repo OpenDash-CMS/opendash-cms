@@ -41591,3 +41591,59 @@ msgstr "OpenDash CMS v{{version}}"
 #: admin:studio
 msgid "Editing {{title}}."
 msgstr "Đang chỉnh sửa {{title}}."
+
+#: builder:editing-and-lists
+msgid "This change would affect a protected block."
+msgstr "Thay đổi này sẽ ảnh hưởng đến một khối được bảo vệ."
+
+#: builder:editing-and-lists
+msgid "Locked by {{name}}"
+msgstr "Đã khóa bởi {{name}}"
+
+#: builder:editing-and-lists
+msgid "Structure protected by {{name}}. Content and styles remain editable."
+msgstr "{{name}} bảo vệ cấu trúc. Bạn vẫn có thể sửa nội dung và kiểu hiển thị."
+
+#: builder:editing-and-lists
+msgid "Editing policy"
+msgstr "Quyền chỉnh sửa"
+
+#: builder:editing-and-lists
+msgid "Protect structure"
+msgstr "Bảo vệ cấu trúc"
+
+#: builder:editing-and-lists
+msgid "Lock entire block"
+msgstr "Khóa toàn bộ khối"
+
+#: builder:editing-and-lists
+msgid "Changing this setting saves it immediately."
+msgstr "Thay đổi này được lưu ngay lập tức."
+
+#: builder:editing-and-lists
+msgid "Editing policy saved."
+msgstr "Đã lưu quyền chỉnh sửa."
+
+#: builder:editing-and-lists
+msgid "Could not save the editing policy. Check the current version and permissions."
+msgstr "Không thể lưu quyền chỉnh sửa. Hãy kiểm tra phiên bản hiện tại và quyền truy cập."
+
+#: builder:editing-and-lists
+msgid "Term Source"
+msgstr "Nguồn phân loại"
+
+#: builder:editing-and-lists
+msgid "Current Archive Term"
+msgstr "Mục phân loại của trang lưu trữ hiện tại"
+
+#: builder:editing-and-lists
+msgid "Current Entry Terms"
+msgstr "Các mục phân loại của bài hiện tại"
+
+#: builder:editing-and-lists
+msgid "Term List"
+msgstr "Danh sách mục phân loại"
+
+#: builder:editing-and-lists
+msgid "Show Entry Count"
+msgstr "Hiện số bài"

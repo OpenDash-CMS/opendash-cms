@@ -168,7 +168,7 @@ export function insertBlock(
   }
 
   const ok = withinBuilderLimits(next)
-    && countBlocksByType(next, 'core/list') <= MAX_BUILDER_LISTS
+    && (countBlocksByType(next, 'core/list') + countBlocksByType(next, 'core/term-list')) <= MAX_BUILDER_LISTS
     && countBlocksByType(next, 'core/entry-content') <= MAX_BUILDER_CONTENT_SLOTS
     && countBlocksByType(next, 'core/pattern-ref') <= MAX_BUILDER_PATTERN_INSTANCES
     && distinctPatternIdCount(next, blockCatalog) <= MAX_BUILDER_PATTERN_INSTANCES
@@ -192,7 +192,7 @@ export function duplicateNode(
     return null;
   }
   if (
-    countBlocksByType(document, 'core/list') + countDescendantBlocksByType(document, id, 'core/list')
+    (countBlocksByType(document, 'core/list') + countBlocksByType(document, 'core/term-list')) + (countDescendantBlocksByType(document, id, 'core/list') + countDescendantBlocksByType(document, id, 'core/term-list'))
     > MAX_BUILDER_LISTS
   ) {
     return null;

@@ -355,13 +355,13 @@ pub(in crate::storage) async fn render_preview_builder(
     let mut rb = budget.as_render_budget();
     let (lists, forms) = {
         let mut tx = db.begin().await?;
-        let lists = builder::resolve_lists_in_tx_for_locale_with_context(
+        let lists = builder::resolve_template_lists(
             &mut tx,
             document,
             &BTreeMap::new(),
             Some(ctx.render_locale),
             true,
-            ctx.template_data.and_then(|td| td.entry.map(|e| e.id)),
+            ctx.template_data,
             &mut rb,
         )
         .await?;

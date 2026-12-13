@@ -37,7 +37,7 @@ pub(in crate::storage) async fn save_typed_override_in_tx(
     document: &BuilderDocument,
     expected_version: Option<i64>,
 ) -> ApiResult<TemplateOverrideRecord> {
-    save_typed_override_with_prior_in_tx(tx, target, document, expected_version, None).await
+    save_typed_override_with_prior_in_tx(tx, target, document, expected_version, None, false).await
 }
 
 pub(in crate::storage) async fn save_typed_override_with_prior_in_tx(
@@ -46,6 +46,7 @@ pub(in crate::storage) async fn save_typed_override_with_prior_in_tx(
     document: &BuilderDocument,
     expected_version: Option<i64>,
     prior: Option<&BuilderDocument>,
+    policy_only: bool,
 ) -> ApiResult<TemplateOverrideRecord> {
     let key = target.canonical_key().map_err(ApiError::bad_request)?;
     let raw = get_raw_override_on_connection(tx, &key).await?;
@@ -80,6 +81,22 @@ pub(in crate::storage) async fn save_typed_override_with_prior_in_tx(
     let normalized = normalize_template_ast_json(&state, document)?;
     let normalized = BuilderDocument::from_json(normalized.as_bytes())
         .map_err(|e| ApiError::bad_request(e.to_string()))?;
+    use opendash_core::builder::PolicyIntent;
+    let previous = effective_prior
+        .map(|p| normalize_template_ast_json(&state, p))
+        .transpose()?
+        .map(|s| BuilderDocument::from_json(s.as_bytes()))
+        .transpose()
+        .map_err(|e| ApiError::bad_request(e.to_string()))?;
+    crate::storage::builder::policy_guard::guard(
+        previous.as_ref(),
+        Some(&normalized),
+        if policy_only {
+            PolicyIntent::AdminPolicyOnly
+        } else {
+            PolicyIntent::Preserve
+        },
+    )?;
     let ast_json = encode_layout_payload(&normalized, layout_region(target))?;
     let target_json = serde_json::to_string(target)?;
     let active: Option<(Option<String>, Option<String>)> = sqlx::query_as(

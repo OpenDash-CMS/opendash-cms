@@ -83,6 +83,15 @@ pub async fn reset_theme_studio_overrides(
             qb.build_query_scalar().fetch_all(&mut *conn).await?
         };
 
+        // Bulk reset has no fenced source. Require an individual reset if a policy is present.
+        let rows:Vec<String>=sqlx::query_scalar("SELECT ast_json FROM template_overrides WHERE base_theme_scope=? AND canonical_target_key IN (SELECT value FROM json_each(?))")
+            .bind(trimmed_theme).bind(serde_json::to_string(&deleted_target_keys)?).fetch_all(&mut *conn).await?;
+        for raw in rows {
+            if raw.contains("edit_policy"){
+                let prior=super::layout_payload::decode_layout_for_retention(&raw)?;
+                crate::storage::builder::policy_guard::guard(Some(&prior),None,opendash_core::builder::PolicyIntent::Preserve)?;
+            }
+        }
         let deleted_count = if keys.is_empty() {
             sqlx::query("DELETE FROM template_overrides WHERE base_theme_scope = ?")
                 .bind(trimmed_theme)

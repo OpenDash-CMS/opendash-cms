@@ -120,11 +120,11 @@ export function useStudioTemplateDocument(p: Params) {
       setState(null);
       setReload(value => value + 1);
     },
-    save: async (csrf: string, candidateToken?: string) => {
+    save: async (csrf: string, candidateToken?: string, policyDocument?: BuilderDocument) => {
       const draft = current.current;
       if (!draft || draft.identity !== identityRef.current) throw new Error('Template identity changed');
-      const saved = await putTemplateOverride(draft.snapshot.target, draft.document, csrf,
-        draft.snapshot.version ?? undefined, draft.snapshot.source_token, draft.snapshot.region_key, candidateToken);
+      const saved = await putTemplateOverride(draft.snapshot.target, policyDocument ?? draft.document, csrf,
+        draft.snapshot.version ?? undefined, draft.snapshot.source_token, draft.snapshot.region_key, candidateToken, Boolean(policyDocument));
       const latest = current.current?.identity === draft.identity ? current.current : drafts.current.get(draft.identity);
       const editedWhileSaving = latest && JSON.stringify(latest.document) !== JSON.stringify(draft.document);
       const next: Draft = { ...(latest ?? draft), remote: undefined, document: editedWhileSaving ? latest.document : saved.ast_json, saved: saved.ast_json, replacement: false,
