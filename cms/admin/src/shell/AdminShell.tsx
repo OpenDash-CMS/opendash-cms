@@ -1,5 +1,9 @@
 import { metadataLabel } from '../i18n/metadata.ts';
-import { getSiteContext as getGeneralSettings } from '../api/dashboard.ts';
+import {
+  getCachedSiteContext,
+  getSiteContextSnapshot,
+  subscribeSiteContext,
+} from '../api/dashboard.ts';
 import React, { useEffect, useState } from 'react';
 import { useI18n } from '../i18n/index.tsx';
 import type { AuthUser } from '../types.ts';
@@ -119,16 +123,34 @@ export const AdminShell: React.FC<AdminShellProps> = ({
     .map(group => ({ ...group, items: visibleMenu.filter(item => (item.group ?? null) === group.match) }))
     .filter(group => group.items.length > 0);
   const activeGroupLabel = groupOrder.find(g => g.match === (activeParent?.group ?? null))?.label;
-  const selectedNavHash = resolveSelectedNavHash({ route, isAdmin, activeOptionsPageMeta });
+  const selectedNavHash = resolveSelectedNavHash({ route, isAdmin, activeOptionsPageMeta, commerceEnabled });
   const activeChild = activeParent?.children?.find(child => child.hash === selectedNavHash);
-  const [siteTitle, setSiteTitle] = useState('OpenDash');
+  const isSessionActive = Boolean(user && !totpSetupRequired);
+  const [siteTitle, setSiteTitle] = useState(
+    () => (isSessionActive ? getSiteContextSnapshot()?.site_title?.trim() : '') || 'OpenDash',
+  );
   useEffect(() => {
     let active = true;
-    if (user && !totpSetupRequired) {
-      void getGeneralSettings().then(settings => { if (active) setSiteTitle(settings.site_title); }).catch(() => {});
+    if (!isSessionActive) {
+      setSiteTitle('OpenDash');
+      return;
     }
-    return () => { active = false; };
-  }, [user?.id, totpSetupRequired]);
+    const unsub = subscribeSiteContext((snap) => {
+      if (active) setSiteTitle(snap?.site_title?.trim() || 'OpenDash');
+    });
+    const existing = getSiteContextSnapshot();
+    if (existing) {
+      setSiteTitle(existing.site_title?.trim() || 'OpenDash');
+    } else {
+      void getCachedSiteContext()
+        .then((settings) => { if (active) setSiteTitle(settings.site_title?.trim() || 'OpenDash'); })
+        .catch(() => {});
+    }
+    return () => {
+      active = false;
+      unsub();
+    };
+  }, [isSessionActive, user?.id]);
 
   const { pageTitle, documentSection, segments } = resolveShellHeaderMeta({
     route, routeForbidden, user, activeParent, activeChild, activeOptionsPageMeta, activePluginPage, activeGroupLabel, __, _x,
@@ -144,7 +166,7 @@ export const AdminShell: React.FC<AdminShellProps> = ({
   const PageContainerTag: 'main' | 'div' = routeOwnsMain ? 'div' : 'main';
 
   return (
-    <AdminShellProvider cptTypes={cptTypes} onNavigateHash={navigate}>
+    <AdminShellProvider cptTypes={cptTypes} onNavigateHash={navigate} authenticated={isSessionActive}>
     <div className="od-root min-h-screen">
       {!user && (
         <main id="auth-main" className="od-auth-layout flex min-h-screen items-center justify-center px-4 py-12">

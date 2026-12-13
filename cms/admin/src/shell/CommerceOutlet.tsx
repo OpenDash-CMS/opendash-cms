@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { getCommerceSettings } from '../api/commerce.ts';
+import type { AdminLocaleState } from '../api/locales.ts';
 import type { AuthUser } from '../types.ts';
 import type { ParsedRoute } from './router.ts';
 import { CommerceOverviewPage } from '../features/commerce/CommerceOverviewPage.tsx';
@@ -41,6 +42,8 @@ interface CommerceOutletProps {
   route: ParsedRoute;
   user: AuthUser;
   csrfToken: string | null;
+  localeState: AdminLocaleState;
+  onSettingsDirty: (dirty: boolean) => void;
   onStatusChanged: () => void;
   onNavigateHash: (hash: string) => void;
   onApiError: (error: unknown, fallback: string) => void;
@@ -50,6 +53,8 @@ export const CommerceOutlet: React.FC<CommerceOutletProps> = ({
   route,
   user,
   csrfToken,
+  localeState,
+  onSettingsDirty,
   onStatusChanged,
   onNavigateHash,
   onApiError,
@@ -87,7 +92,10 @@ export const CommerceOutlet: React.FC<CommerceOutletProps> = ({
   if (route.sub === 'settings' && isAdmin) {
     return (
       <CommerceSettingsPage
+        context="commerce"
         csrfToken={csrfToken}
+        localeState={localeState}
+        onDirtyChange={onSettingsDirty}
         onStatusChanged={onStatusChanged}
         onApiError={onApiError}
       />

@@ -12,6 +12,7 @@ export interface DirtyScopeEntry {
 interface AdminShellCptContextValue {
   cptTypes: OwnedContentTypeWithSettings[];
   onNavigateHash: (hash: string) => void;
+  authenticated?: boolean;
 }
 
 interface AdminShellDirtyRegistryValue {
@@ -32,8 +33,9 @@ const AdminShellDirtyRegistryContext = createContext<AdminShellDirtyRegistryValu
 export const AdminShellProvider: React.FC<{
   cptTypes: OwnedContentTypeWithSettings[];
   onNavigateHash: (hash: string) => void;
+  authenticated?: boolean;
   children: React.ReactNode;
-}> = ({ cptTypes, onNavigateHash, children }) => {
+}> = ({ cptTypes, onNavigateHash, authenticated, children }) => {
   const [scopeMap, setScopeMap] = useState<Record<string, DirtyScopeEntry>>({});
 
   const registerDirtyScope = useCallback((entry: DirtyScopeEntry) => {
@@ -62,8 +64,8 @@ export const AdminShellProvider: React.FC<{
   }, []);
 
   const cptValue = useMemo<AdminShellCptContextValue>(
-    () => ({ cptTypes, onNavigateHash }),
-    [cptTypes, onNavigateHash],
+    () => ({ cptTypes, onNavigateHash, authenticated }),
+    [cptTypes, onNavigateHash, authenticated],
   );
 
   const scopes = useMemo(() => Object.values(scopeMap), [scopeMap]);
@@ -83,6 +85,10 @@ export const AdminShellProvider: React.FC<{
 
 export function useShellCptTypes(): AdminShellCptContextValue {
   return useContext(AdminShellCptContext);
+}
+
+export function useShellAuthenticated(): boolean | undefined {
+  return useContext(AdminShellCptContext).authenticated;
 }
 
 export function useShellDirtyScopes(): DirtyScopeEntry[] {

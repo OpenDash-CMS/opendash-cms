@@ -41,9 +41,11 @@ const RELATED_LINK_CLASS =
   'transition-colors hover:border-zinc-300 hover:bg-zinc-100 hover:text-zinc-950 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-od-accent';
 
 interface Props {
+  initialTab?: string;
   csrfToken: string | null;
   onApiError?: (error: unknown) => void;
   onDirtyChange?: (dirty: boolean) => void;
+  onNavigateHash?: (hash: string) => void;
   localeState?: AdminLocaleState;
   onLocalesChanged?: () => void | Promise<void>;
 }

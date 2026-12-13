@@ -97,7 +97,7 @@ const AppContent: React.FC = () => {
   });
   const { setters, evaluateRouteLeave, requestLeaveConfirmation, checkAnyDirtySync, clearAllDirty } = dirtyNavigation;
   const { content: setContentDirty, schema: markSchemaDirty, permalink: markPermalinkDirty, reading: markReadingDirty,
-    settings: markSettingsDirty, tools: markToolsDirty, studio: markStudioDirty, studioTemplate: markStudioTemplateDirty,
+    settings: markSettingsDirty, commerce: markCommerceDirty, tools: markToolsDirty, studio: markStudioDirty, studioTemplate: markStudioTemplateDirty,
     posts: setPostsDirty, pages: setPagesDirty, patterns: markPatternsDirty, term: markTermDirty,
     themeEditor: markThemeEditorDirty } = setters;
   const [contentRevision, setContentRevision] = useState(0);
@@ -345,7 +345,7 @@ const AppContent: React.FC = () => {
   const clearStatus = useCallback(() => { setStatusMessage(''); setIsError(false); setStatusErrorCode(null); }, []);
 
   const clearSignedInIdentity = useCallback(() => {
-    setUser(null); setAuthUnfilteredPolicy(null); setCsrfToken(null);
+    api.clearSiteContextCache(); setUser(null); setAuthUnfilteredPolicy(null); setCsrfToken(null);
     setTotpSetupRequired(false); setMfaChallengeToken(null);
   }, []);
 
@@ -412,11 +412,11 @@ const AppContent: React.FC = () => {
     const nextSiteId = res.site_instance_id ?? 'default-site';
     if (source === 'login') {
       if (nextSiteId !== siteInstanceIdRef.current) {
-        editorDraftStore.clear(); clearRedirectsDrafts(); markToolsDirty(false);
+        api.clearSiteContextCache(); editorDraftStore.clear(); clearRedirectsDrafts(); markToolsDirty(false);
         setLocaleState(EMPTY_ADMIN_LOCALE_STATE); setBuilderReset(v => v + 1);
         markStudioDirty(false); lastStudioRouteRef.current = null; markPatternsDirty(false);
       } else if (lastAuthenticatedUserId.current !== null && lastAuthenticatedUserId.current !== res.user.id) {
-        editorDraftStore.clear(); clearRedirectsDrafts(); markToolsDirty(false);
+        api.clearSiteContextCache(); editorDraftStore.clear(); clearRedirectsDrafts(); markToolsDirty(false);
         setBuilderReset(v => v + 1); markStudioDirty(false);
         lastStudioRouteRef.current = null; markPatternsDirty(false);
       } else {
@@ -616,7 +616,7 @@ const AppContent: React.FC = () => {
       optionsPages={optionsPages}
       pluginPages={pluginPages}
       commerceEnabled={commerceEnabled}
-      commerceContent={user ? <CommerceOutlet route={route} user={user} csrfToken={csrfToken} onStatusChanged={() => { void refreshCommerceStatus(); void loadCptTypes(); }} onNavigateHash={navigateHash} onApiError={handleApiError} /> : null}
+      commerceContent={user ? <CommerceOutlet route={route} user={user} csrfToken={csrfToken} localeState={localeState} onSettingsDirty={markCommerceDirty} onStatusChanged={() => { void refreshCommerceStatus(); void loadCptTypes(); }} onNavigateHash={navigateHash} onApiError={handleApiError} /> : null}
       cptTaxonomies={Object.fromEntries(Object.entries(cptTaxonomies).map(([type, terms]) => [
         type, terms.map(term => ({
           ...term, label: term.key === 'category' ? __("Categories") : term.key === 'tag' ? __("Tags") : term.label,
@@ -766,6 +766,8 @@ const AppContent: React.FC = () => {
       settingsContent={
         <AdminSettingsOutlet
           sub={route.sub}
+          initialTab={route.tab}
+          commerceEnabled={commerceEnabled}
           requestEpoch={requestEpoch}
           siteInstanceId={siteInstanceId}
           user={user}
@@ -775,7 +777,9 @@ const AppContent: React.FC = () => {
           onSettingsDirty={markSettingsDirty}
           onPermalinkDirty={markPermalinkDirty}
           onReadingDirty={markReadingDirty}
+          onCommerceDirty={markCommerceDirty}
           onCommerceStatusChanged={() => { void refreshCommerceStatus(); void loadCptTypes(); }}
+          onNavigateHash={navigateHash}
           onApiError={handleApiError}
           scopedTaxonomyApiError={scopedTaxonomyApiError}
         />

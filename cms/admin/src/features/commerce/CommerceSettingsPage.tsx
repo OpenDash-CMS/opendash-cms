@@ -1,3 +1,4 @@
+import type { AdminLocaleState } from '../../api/locales.ts';
 import { CommerceAttributes } from './CommerceAttributes.tsx';
 import React, { useCallback, useEffect, useState } from 'react';
 import { __ } from '../../i18n/index.tsx';
@@ -22,7 +23,10 @@ import { CommerceToggleCard } from './CommerceToggleCard.tsx';
 import { majorStrToMinor, minorToMajorStr } from './commerceLabels.ts';
 
 interface CommerceSettingsPageProps {
+  context?: 'settings' | 'commerce';
   csrfToken: string | null;
+  localeState?: AdminLocaleState;
+  onDirtyChange?: (dirty: boolean) => void;
   onStatusChanged: () => void;
   onApiError: (error: unknown, fallback: string) => void;
 }

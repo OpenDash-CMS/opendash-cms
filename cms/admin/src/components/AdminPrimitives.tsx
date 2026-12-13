@@ -288,6 +288,10 @@ export const ADMIN_TOOLBAR_SELECT_CLASS =
 export const ADMIN_CHECKBOX_CLASS =
   'h-4 w-4 shrink-0 rounded border-zinc-300 accent-od-accent focus-visible:outline-2 focus-visible:outline-od-accent disabled:opacity-50';
 
+export const ADMIN_RELATED_LINK_CLASS =
+  'inline-flex items-center rounded-md border border-zinc-200 bg-zinc-50 px-2.5 py-1 text-xs font-medium text-zinc-700 no-underline ' +
+  'transition-colors hover:border-zinc-300 hover:bg-zinc-100 hover:text-zinc-950 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-od-accent';
+
 export interface AdminPageHeaderProps {
   eyebrow?: React.ReactNode;
   title: React.ReactNode;
