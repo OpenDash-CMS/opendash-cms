@@ -1,7 +1,7 @@
-# OpenDash Admin UI — Hợp đồng Design System Style A (v1.0)
+# OpenDash Admin UI — Hợp đồng Design System Style A (v1.1 — Flat-First)
 
 - **Trạng thái:** `AGREED` · `implemented`
-- **Nguồn chuẩn kiến trúc:** [Admin Design System Style A](../designs/admin-design-system-and-ui-polish.md) (`Batch 1–10` / PR `#693`) · [Core Foundation](CORE_FOUNDATION.md) · [Admin Navigation & Edit Screen](../product/ADMIN_NAVIGATION_AND_EDIT_SCREEN.md)
+- **Nguồn chuẩn kiến trúc:** [Admin Design System Style A](../designs/admin-design-system-and-ui-polish.md) (`Batch 1–10` / PR `#693`) · [Admin Flat UI](../designs/admin-flat-ui.md) · [Core Foundation](CORE_FOUNDATION.md) · [Admin Navigation & Edit Screen](../product/ADMIN_NAVIGATION_AND_EDIT_SCREEN.md)
 - **Kiểm tra tự động:** [`cms/scripts/check_admin_style_a.py`](../../cms/scripts/check_admin_style_a.py) (chạy qua `python3 cms/scripts/check-standards.py`)
 
 ---
@@ -25,12 +25,14 @@ Tài liệu này là **Nguồn chân lý duy nhất (Single Source of Truth)** c
 
 ## 3. Vỏ ngoài `AdminShell` & Quy tắc Chống Lồng Card (`Anti-Double-Card`)
 
-1. **Nhóm route bọc sẵn `.od-admin-card` trong [`AdminShell.tsx`](../../cms/admin/src/shell/AdminShell.tsx):** `contact`, `taxonomy`, `themes` (`themes`/`install`/`editor`), `plugins`, `users`, `profile`, `tools`, `content-structure`, `options-pages`, `settings`, `plugin-page` và các workspace domain tương đương.
+1. **Nhóm route bọc sẵn `.od-admin-card` trong [`AdminShell.tsx`](../../cms/admin/src/shell/AdminShell.tsx):** `contact`, `taxonomy`, `themes` (`themes`/`install`/`editor`), `commerce`, `plugins`, `users`, `profile`, `tools`, `content-structure`, `options-page`, `plugin-page`, `settings` và các workspace domain tương đương.
    - Bên trong những route này, bề mặt ngoài **đã có sẵn** nền trắng `#fff`, viền `1px` và `padding`.
-   - **Cấm** bọc thêm card trắng đổ bóng (`bg-white border-zinc-200 shadow-2xs` / `shadow-sm`) lồng bên trong. Hãy tách các phân đoạn bằng:
-     - Khoảng trắng `space-y-6` + đường phân tách `border-t border-zinc-200 pt-5`, hoặc
-     - [`AdminSubPanel`](../../cms/admin/src/components/AdminPrimitives.tsx) (`rounded-xl border border-zinc-200 bg-zinc-50/60 p-4`).
-2. **Nhóm route trực tiếp trên nền canvas `#fafafa`:** `dashboard`, `media`, `library`, `patterns`, `posts`/`pages`/`cpt` ở chế độ chỉnh sửa. Nếu trang con nằm trực tiếp trên canvas mới được phép dùng các card trắng phẳng `rounded-xl border border-zinc-200 bg-white p-5` (tránh lặp bóng `shadow-2xs` thừa trừ nút CTA/floating control).
+   - **Cấm** bọc thêm hộp xám/trắng lồng bên trong quanh form, field, `<select>`, section hoặc item list (`bg-white shadow-*`, `rounded-xl border border-zinc-200 bg-zinc-50*`). Hãy tách các phân đoạn theo chuẩn **Flat-First**:
+     - Khoảng trắng `space-y-6` + đường kẻ ngang mảnh `border-t border-zinc-200 pt-5`,
+     - [`AdminSubPanel`](../../cms/admin/src/components/AdminPrimitives.tsx) (`divider = true` mặc định cho `border-0 border-t border-zinc-200 pt-5`; truyền `divider={false}` bên trong grid nhiều cột, modal hoặc đầu tab),
+     - Danh sách dọc dùng `divide-y divide-zinc-200 border-t border-zinc-200` (dòng đang chọn dùng `bg-od-accent-soft/20`, không dùng `bg-blue-50`), và dải chỉ số KPI dùng `border-y border-zinc-200 divide-x`.
+   - **Ngoại lệ tường minh (`Allowlist` theo file):** chỉ cho phép giữ khung bo viền `rounded-xl border border-zinc-200` cho vỏ cuộn bảng dữ liệu (`overflow-x-auto ... <table>`), `<ModalDialog>`, `<AdminAlert>`, `<AdminEmptyState>`, popover/menu nổi, thẻ Theme có ảnh preview (`InstalledThemesTab`), mô phỏng SERP (`HomeSearchPreview`), khung code IDE/diff (`theme-editor/`, `PluginCodeEditor`, `revisions/`), thanh lưu dính đáy (`FieldGroupEditorPage`), và màn standalone (`OAuthAuthorizePage`).
+2. **Nhóm route trực tiếp trên nền canvas `#fafafa`:** `dashboard`, `media`, `patterns`, `posts`/`pages`/`cpt` (`EntryListPage`, `SingleEditWorkspace`, `ProductCommerceCard`, `TermPicker` chế độ `cards`), `cloud-library`, `studio`. Nếu trang con nằm trực tiếp trên canvas mới được phép dùng các card trắng phẳng `rounded-xl border border-zinc-200 bg-white` (tránh lặp bóng `shadow-2xs` thừa trừ nút CTA/floating control). *(Lưu ý: `MediaVariantsRegenerateCard` render trong `ReconcilePanel` thuộc `.od-admin-card` nên phải dùng giao diện phẳng).*
 
 ---
 

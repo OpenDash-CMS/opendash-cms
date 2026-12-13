@@ -339,16 +339,22 @@ export const AdminEmptyState: React.FC<AdminEmptyStateProps> = ({
 export interface AdminSubPanelProps extends React.HTMLAttributes<HTMLElement> {
   as?: 'div' | 'section' | 'fieldset';
   disabled?: boolean;
+  /** Render a top hairline divider above the section. Pass false inside multi-col grids, modals, or tab heads. */
+  divider?: boolean;
 }
 
 export const AdminSubPanel: React.FC<AdminSubPanelProps> = ({
   as = 'div',
   disabled,
+  divider = true,
   className = '',
   children,
   ...props
 }) => {
-  const classes = `m-0 min-w-0 rounded-xl border border-zinc-200 bg-zinc-50/60 p-4 ${className}`.trim();
+  const base = divider
+    ? 'm-0 min-w-0 border-0 border-t border-zinc-200 bg-transparent px-0 pb-0 pt-5'
+    : 'm-0 min-w-0 border-0 bg-transparent p-0';
+  const classes = `${base} ${className}`.trim();
   if (as === 'fieldset') {
     return (
       <fieldset disabled={disabled} className={classes} {...props}>

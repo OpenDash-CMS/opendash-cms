@@ -73,8 +73,8 @@ export const InstalledThemesTab: React.FC<InstalledThemesTabProps> = ({
               const isActive = data.selection.revision_id === revision.revision_id;
               const isActivating = activatingRevisionId === revision.revision_id;
               const cardClass = isActive
-                ? 'flex h-full flex-col justify-between space-y-3 border-od-accent! bg-od-accent-soft/25!'
-                : 'flex h-full flex-col justify-between space-y-3';
+                ? 'flex h-full flex-col justify-between space-y-3 rounded-xl border border-od-accent bg-od-accent-soft/25 p-4'
+                : 'flex h-full flex-col justify-between space-y-3 rounded-xl border border-zinc-200 bg-zinc-50/50 p-4';
               const primaryAction = isActive ? (
                 <a
                   href="#/studio"
@@ -102,7 +102,7 @@ export const InstalledThemesTab: React.FC<InstalledThemesTabProps> = ({
                   data-theme-revision-id={revision.revision_id}
                   className="min-w-0 list-none"
                 >
-                  <AdminSubPanel className={cardClass}>
+                  <div className={cardClass}>
                     <div className="space-y-2">
                       {isThemeAssetPath(revision.screenshot_url) && (
                         <img
@@ -156,7 +156,7 @@ export const InstalledThemesTab: React.FC<InstalledThemesTabProps> = ({
                       onDeleted={onRefresh}
                       onError={onError}
                     />
-                  </AdminSubPanel>
+                  </div>
                 </li>
               );
             })}

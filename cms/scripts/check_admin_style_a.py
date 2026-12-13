@@ -41,6 +41,71 @@ LEGACY_BTN_RE = re.compile(r'\bbtn-(?:primary|secondary|danger)\b')
 FILE_TYPE_RE = re.compile(r'\btype\s*=\s*["\']file["\']')
 CHECKBOX_RADIO_TYPE_RE = re.compile(r'\btype\s*=\s*["\'](?:checkbox|radio)["\']')
 ROLE_WIDGET_RE = re.compile(r'\brole\s*=\s*["\'](?:tab|switch|menuitem|option|combobox|radio)["\']')
+NESTED_BOX_TAGS = ('div', 'section', 'article', 'form', 'fieldset', 'aside', 'details', 'li', 'ul', 'p')
+ROUNDED_XL_RE = re.compile(r'\brounded-xl\b')
+BOX_BORDER_RE = re.compile(r'\b(?:border-zinc-200|border-od-accent)\b')
+
+# Canvas #fafafa routes, standalone auth, table wrappers, and IDE/visual-preview allowlist.
+ALLOWED_FLAT_UI_BOX_FILES: frozenset[str] = frozenset({
+    'cms/admin/src/features/cloud-library/CloudLibraryBrowser.tsx',
+    'cms/admin/src/features/cloud-library/CloudTemplatePreviewModal.tsx',
+    'cms/admin/src/features/commerce/ProductCommerceCard.tsx',
+    'cms/admin/src/features/content/EntryListMobileCards.tsx',
+    'cms/admin/src/features/content/EntryListPage.tsx',
+    'cms/admin/src/features/dashboard/DashboardActivityCard.tsx',
+    'cms/admin/src/features/dashboard/DashboardQuickDraftCard.tsx',
+    'cms/admin/src/features/dashboard/DashboardRecentEntriesCard.tsx',
+    'cms/admin/src/features/dashboard/DashboardWidgets.tsx',
+    'cms/admin/src/features/dashboard/DashboardWidgetsSection.tsx',
+    'cms/admin/src/features/editor/EntrySeoPanel.tsx',
+    'cms/admin/src/features/editor/PanelRegionRenderer.tsx',
+    'cms/admin/src/features/editor/SingleEditHeaderBar.tsx',
+    'cms/admin/src/features/editor/SingleEditTranslationsPanel.tsx',
+    'cms/admin/src/features/field-groups/FieldGroupEditorPage.tsx',
+    'cms/admin/src/features/media/MediaLibraryToolbar.tsx',
+    'cms/admin/src/features/media/MediaPicker.tsx',
+    'cms/admin/src/features/patterns/PatternContentSection.tsx',
+    'cms/admin/src/features/patterns/PatternEditorSidebar.tsx',
+    'cms/admin/src/features/patterns/PatternEditorWorkspace.tsx',
+    'cms/admin/src/features/patterns/PatternListTab.tsx',
+    'cms/admin/src/features/patterns/ThemePatternsTab.tsx',
+    'cms/admin/src/features/plugins/PluginCodeEditor.tsx',
+    'cms/admin/src/features/seo/HomeSearchPreview.tsx',
+    'cms/admin/src/features/taxonomy/TermPicker.tsx',
+    'cms/admin/src/features/theme-editor/CodeEditorPane.tsx',
+    'cms/admin/src/features/theme-editor/CommerceOrder.tsx',
+    'cms/admin/src/features/theme-editor/ThemeFileTree.tsx',
+    'cms/admin/src/features/themes/InstalledThemesTab.tsx',
+    'cms/admin/src/features/users/AuthSecurityForms.tsx',
+    'cms/admin/src/features/users/OAuthAuthorizePage.tsx',
+})
+
+# Temporary transition list emptied at the end of admin-flat-ui Slice S04.
+FROZEN_NESTED_BOX_FILES: frozenset[str] = frozenset({
+    'cms/admin/src/features/hub/HubPublisherPage.tsx',
+    'cms/admin/src/features/media/MediaVariantsRegenerateCard.tsx',
+    'cms/admin/src/features/operations/RestoreJobResult.tsx',
+    'cms/admin/src/features/operations/RestorePanel.tsx',
+    'cms/admin/src/features/options-pages/OptionsPageFormCard.tsx',
+    'cms/admin/src/features/options-pages/OptionsPagesListPage.tsx',
+    'cms/admin/src/features/plugins/InstalledPluginCard.tsx',
+    'cms/admin/src/features/seo/MetadataDefaults.tsx',
+    'cms/admin/src/features/settings/LanguagePacksPanel.tsx',
+    'cms/admin/src/features/settings/MultilingualSettingsPage.tsx',
+    'cms/admin/src/features/settings/PermalinkDraftPreview.tsx',
+    'cms/admin/src/features/settings/PermalinkSettingsPage.tsx',
+    'cms/admin/src/features/settings/ReadingSettingsPanel.tsx',
+    'cms/admin/src/features/shared/OwnerOptionsForm.tsx',
+    'cms/admin/src/features/system/SystemStatus.tsx',
+    'cms/admin/src/features/taxonomy/TaxonomyDefinitionsPage.tsx',
+    'cms/admin/src/features/taxonomy/TaxonomyPage.tsx',
+    'cms/admin/src/features/taxonomy/TaxonomyTermCard.tsx',
+    'cms/admin/src/features/taxonomy/TermEditPage.tsx',
+    'cms/admin/src/features/themes/ThemeTemplateOverridesTab.tsx',
+    'cms/admin/src/features/updates/PackageUpdatesList.tsx',
+    'cms/admin/src/features/users/UsersPanel.tsx',
+})
+
 DOUBLE_SHADOW_CARD_RE = re.compile(
     r'<(?:section|div|article)\b[^>]*className\s*=\s*["\'{`][^"\'}`]*'
     r'(?:\bbg-white\b[^"\'}`]*\bshadow-(?:2xs|xs|sm|md|lg)\b'
@@ -318,7 +383,8 @@ def check_admin_style_a(root: Path) -> list[str]:
                     f'{rel}:{_line_of(code, dark_matches[0].start())}: banned dark surface `{dark_matches[0].group(0)}` in feature ({len(dark_matches)} > cap {dark_cap}); use Style A `AdminButton` / `AdminTabs`'
                 )
 
-        tags = list(iter_jsx_opening_tags(code, ('input', 'button', 'select', 'textarea', 'fieldset')))
+        all_tags = list(iter_jsx_opening_tags(code, NESTED_BOX_TAGS + ('input', 'button', 'select', 'textarea')))
+        tags = [item for item in all_tags if item[0] in ('input', 'button', 'select', 'textarea', 'fieldset')]
         file_matches = [pos for tag, pos, attrs in tags if tag == 'input' and FILE_TYPE_RE.search(attrs)]
         file_cap = ALLOWED_RAW_FILE_INPUTS.get(rel, 0)
         if len(file_matches) > file_cap:
@@ -365,7 +431,26 @@ def check_admin_style_a(root: Path) -> list[str]:
                     )
             for dm in DOUBLE_SHADOW_CARD_RE.finditer(code):
                 errors.append(
-                    f'{rel}:{_line_of(code, dm.start())}: avoid nested `bg-white shadow-*` cards inside `.od-admin-card`; use `AdminSubPanel` or flat `border-t`'
+                    f'{rel}:{_line_of(code, dm.start())}: avoid nested `bg-white shadow-*` cards inside `.od-admin-card`; use flat `border-t` divider or `AdminSubPanel`'
+                )
+
+        if (
+            top_dir == 'features'
+            and ts_path.suffix == '.tsx'
+            and rel not in ALLOWED_FLAT_UI_BOX_FILES
+            and rel not in FROZEN_NESTED_BOX_FILES
+        ):
+            for tag, pos, attrs in all_tags:
+                if tag not in NESTED_BOX_TAGS or 'className=' not in attrs:
+                    continue
+                if not (ROUNDED_XL_RE.search(attrs) and BOX_BORDER_RE.search(attrs)):
+                    continue
+                if 'border-dashed' in attrs:
+                    continue
+                if 'overflow-x-auto' in attrs and '<table' in code[pos:pos + 600]:
+                    continue
+                errors.append(
+                    f'{rel}:{_line_of(code, pos)}: avoid nested `rounded-xl border` box `<{tag}>` inside `.od-admin-card`; use flat `border-t` / `divide-y` or `AdminSubPanel`'
                 )
 
     return errors
@@ -387,7 +472,8 @@ def self_test() -> None:
                 '  return <div><AdminPageHeader title="Items" /><AdminButton>Save</AdminButton>'
                 '<input type="checkbox" onChange={e => void e} className={ADMIN_CHECKBOX_CLASS} />'
                 '<select onChange={e => void e} className={ADMIN_CONTROL_CLASS} />'
-                '<fieldset className="m-0 min-w-0 border-0 p-0" /></div>;\n'
+                '<fieldset className="m-0 min-w-0 border-0 p-0" />'
+                '<div className="overflow-x-auto rounded-xl border border-zinc-200"><table /></div></div>;\n'
                 '}\n'
             ),
             'cms/admin/src/fields/controls/Sample.tsx': (
@@ -432,6 +518,9 @@ def self_test() -> None:
             ('cms/admin/src/features/catalog/Panel.tsx', '<select onChange={e => void e} />', 'must set Style A `className`'),
             ('cms/admin/src/features/catalog/Panel.tsx', '<input onChange={e => void e} type="checkbox" />', 'accent-od-accent'),
             ('cms/admin/src/features/catalog/Panel.tsx', '<input onChange={e => void e} type="file" />', 'raw `<input type="file">`'),
+            ('cms/admin/src/features/catalog/Panel.tsx', '<form className="rounded-xl border border-zinc-200 bg-zinc-50 p-4" />', 'avoid nested `rounded-xl border` box `<form>`'),
+            ('cms/admin/src/features/catalog/Panel.tsx', '<div className={`rounded-xl border ${active ? "border-od-accent" : "border-zinc-200"}`} />', 'avoid nested `rounded-xl border` box `<div>`'),
+            ('cms/admin/src/features/catalog/Panel.tsx', '<div className="overflow-x-auto rounded-xl border border-zinc-200 p-4"><svg /></div>', 'avoid nested `rounded-xl border` box `<div>`'),
         ]
         for rel, bad_src, needle in mutations:
             p = root / rel
