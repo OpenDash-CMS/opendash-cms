@@ -68,6 +68,15 @@ def exercise(ctx, base):
 
     version = opened['version']
     doc['blocks'][0]['meta'] = {'edit_policy': 'structure'}
+    editor = ctx.browser.new_context()
+    policy_headers = {'Origin': base, 'If-Match': f'"v{version}"', 'X-OpenDash-Policy-Only': '1'}
+    assert editor.request.put(base + route, headers=policy_headers, data=doc).status == 401
+    api_json(ctx, 'POST', base, '/api/admin/users', {
+        'username': 'query_editor', 'password': password, 'role': 'editor'}, csrf, expected=201)
+    editor_csrf = admin_login(editor, base, 'query_editor', password)
+    rejected = editor.request.put(base + route, headers={**policy_headers, 'X-CSRF-Token': editor_csrf}, data=doc)
+    assert rejected.status == 403, (rejected.status, rejected.text()[:180])
+    editor.close()
     assert put(doc, version, 'bad').status == 400
     assert put(doc, version).status == 403
     locked = put(doc, version, '1')
@@ -97,6 +106,16 @@ def exercise(ctx, base):
         result = mcp('blueprint_apply', {'blueprint': bp, 'dry_run': dry}, True)
         assert 'builder_policy_violation' in json.dumps(result), str(result)[:200]
     assert read()['version'] == version
+    initial = deepcopy(bp)
+    initial['entries'][0]['slug'] = 'initial-policy'
+    initial['entries'][0]['builder_blocks'][0]['meta'] = {'edit_policy': 'structure'}
+    for dry in ['true', 'false']:
+        path = '/blueprint/apply?mode=upsert&dry_run=' + dry
+        remote = ctx.request.post(base + '/api/v1' + path, headers=auth, data=initial)
+        assert remote.status == 422 and 'builder_policy_violation' in remote.text(), remote.text()[:180]
+        created = ctx.request.post(base + '/api/admin' + path, headers=headers, data=initial)
+        assert created.ok, (created.status, created.text()[:240])
+    print('PASS session-only policy authority, new Admin Blueprint and remote rejection', flush=True)
     doc['blocks'][0]['children'][0]['props']['text'] = 'Edited shop'
     saved = put(doc, version)
     assert saved.ok, saved.text()[:250]
@@ -107,6 +126,9 @@ def exercise(ctx, base):
     section = page.locator('button[role="treeitem"][data-node-id="hero"]')
     expect(section).to_be_visible(timeout=20000)
     expect(page.get_by_test_id('studio-tree-node-hero')).to_have_attribute('draggable', 'false')
+    section.focus()
+    page.keyboard.press('Delete')
+    expect(section).to_be_visible()
     section.dblclick()
     policy = page.get_by_label('Editing policy')
     expect(policy).to_have_value('structure')
