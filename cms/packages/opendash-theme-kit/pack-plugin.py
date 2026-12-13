@@ -269,6 +269,7 @@ def main(argv: list[str] | None = None) -> int:
 
     if args.self_test:
         suite = unittest.defaultTestLoader.loadTestsFromTestCase(_SelfTests)
+        suite.addTests(unittest.defaultTestLoader.discover(str(Path(__file__).parent), pattern="test_delivery.py"))
         result = unittest.TextTestRunner(verbosity=2).run(suite)
         return 0 if result.wasSuccessful() else 1
 

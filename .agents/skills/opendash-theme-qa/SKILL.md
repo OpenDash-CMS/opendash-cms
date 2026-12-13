@@ -5,7 +5,7 @@ description: Verifies OpenDash CMS themes in a real browser across Desktop, Tabl
 
 # OpenDash Theme Visual & Studio QA (`opendash-theme-qa`)
 
-Respect the parent workflow. For a read-only audit skip all writes, including edits, resets, seeding and test submissions. Report missing checks as NOT RUN or BLOCKED.
+Start with the [verification matrix](references/verification-matrix.md) and optional [report tool](scripts/verification.py). Keep technical and design evidence separate. Test writes only on confirmed isolated, authorized data. Otherwise mark them BLOCKED. Respect the parent workflow. For a read-only audit skip all writes, including edits, resets, seeding and test submissions. Report missing checks as NOT RUN or BLOCKED.
 
 Use this skill after authoring or modifying an OpenDash theme (especially conversions from Google Stitch) to verify responsive rendering, asset/CSP hygiene, Studio Mode 1 & Mode 2 compatibility, and visual fidelity in a real browser.
 
