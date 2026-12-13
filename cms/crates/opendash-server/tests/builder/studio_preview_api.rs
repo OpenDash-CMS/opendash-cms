@@ -500,6 +500,46 @@ async fn studio_s02_rbac_transient_preview_and_annotation_scoping() {
         .unwrap();
     assert_eq!(pat_save.status(), StatusCode::OK);
 
+    let pat_preview = http
+        .post(format!(
+            "{}/api/admin/entries/pattern/{pat_id}/builder/preview",
+            site.base
+        ))
+        .header(header::COOKIE, &admin_cookie)
+        .header(header::ORIGIN, &site.base)
+        .header("X-CSRF-Token", &admin_csrf)
+        .json(&pat_doc)
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(pat_preview.status(), StatusCode::OK);
+    let pat_preview_html = pat_preview
+        .json::<Value>()
+        .await
+        .map(current::normalize)
+        .unwrap()["html"]
+        .as_str()
+        .unwrap()
+        .to_owned();
+    assert!(pat_preview_html.starts_with("<!doctype html>"));
+    assert!(pat_preview_html.contains("Inside Pattern Node"));
+    assert!(pat_preview_html.contains("/assets/opendash-tailwind.css"));
+    assert!(pat_preview_html.contains("od-theme-tokens"));
+    assert!(!pat_preview_html.contains("<footer"));
+
+    let site_ctx = http
+        .get(format!("{}/api/admin/site-context", site.base))
+        .header(header::COOKIE, &admin_cookie)
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(site_ctx.status(), StatusCode::OK);
+    let site_ctx_json = site_ctx.json::<Value>().await.unwrap();
+    assert_eq!(
+        site_ctx_json["cms_version"],
+        json!(env!("CARGO_PKG_VERSION"))
+    );
+
     let entry_doc = json!({
         "schema_version": 1,
         "blocks": [{

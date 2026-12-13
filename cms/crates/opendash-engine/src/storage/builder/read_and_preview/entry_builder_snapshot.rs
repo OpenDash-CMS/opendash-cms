@@ -342,7 +342,7 @@ pub async fn preview_entry_builder_with_cache(
     cache: &page::BlockTemplateCache,
 ) -> ApiResult<RenderedLayout> {
     let actor_role = actor_field_role(actor);
-    let (current, active, mut state, html_policy, commerce_enabled) = {
+    let (current, active, mut state, html_policy, commerce_enabled, bcp47_tag, dir) = {
         let mut tx = db.begin().await?;
         let current = entry_builder_snapshot(&mut tx, type_key, id).await?;
         if type_key != "pattern" {
@@ -361,6 +361,9 @@ pub async fn preview_entry_builder_with_cache(
         let commerce_enabled = crate::storage::settings::is_commerce_enabled_in_conn(&mut *tx)
             .await
             .unwrap_or(false);
+        let (_, bcp47_tag, dir) =
+            crate::storage::settings::get_locale_bcp47_and_dir_in_conn(&mut *tx, Some(&current.locale))
+                .await?;
         tx.rollback().await?;
         (
             current,
@@ -368,6 +371,8 @@ pub async fn preview_entry_builder_with_cache(
             state,
             html_policy.unwrap_or_default(),
             commerce_enabled,
+            bcp47_tag,
+            dir,
         )
     };
     let query_bridge: std::sync::Arc<dyn crate::template_sec::TemplateQueryExecutor> =
@@ -405,37 +410,21 @@ pub async fn preview_entry_builder_with_cache(
     .await?;
     let out = if type_key == "pattern" {
         let mut rendered = rendered;
-        if !render_budget.hook_nonces.is_empty() {
-            let clear: Vec<(String, String)> = render_budget
-                .hook_nonces
-                .entries()
-                .iter()
-                .map(|h| (h.nonce.clone(), String::new()))
-                .collect();
-            rendered.html = crate::content_render::apply_render_hooks_to_document(
-                rendered.html,
-                "",
-                &[],
-                &[],
-                "",
-                &clear,
-            )?;
-        }
-        rendered.html = crate::content_render::finalize_document_icons(
-            rendered.html,
-            &render_budget.icon_nonces,
+        let preview_budget =
+            crate::template_sec::PreviewCompositionBudget::with_render_budget(render_budget);
+        let seo = crate::seo::SeoView::for_noindex_page_with_dir(&bcp47_tag, &dir, &current.title);
+        let enqueued = crate::storage::overrides::preview_enqueued_styles(
+            active.as_ref(),
+            opendash_core::theme::EnqueueCondition::All,
+            &state.site_options,
+        );
+        rendered.html = crate::storage::overrides::finalize_preview_html_document(
+            &rendered.html,
+            &seo,
+            &enqueued,
+            &preview_budget,
+            commerce_enabled,
         )?;
-        rendered.html = crate::content_render::finalize_document_images(
-            rendered.html,
-            &render_budget.image_nonces,
-        )?;
-        rendered.html = crate::content_render::finalize_document_richtext(
-            rendered.html,
-            &render_budget.richtext_nonces,
-        )?;
-        rendered.html =
-            crate::content_render::inject_commerce_css_if_enabled(rendered.html, commerce_enabled);
-        rendered.html = crate::content_render::inject_tailwind_runtime_if_needed(rendered.html);
         rendered
     } else {
         crate::storage::overrides::wrap_entry_body_in_preview_shell_with_budget(

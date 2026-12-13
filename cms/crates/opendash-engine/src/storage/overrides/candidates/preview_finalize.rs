@@ -1,7 +1,7 @@
 use super::*;
 
 #[allow(clippy::too_many_arguments)]
-pub(super) fn finalize_preview_html_document(
+pub(in crate::storage) fn finalize_preview_html_document(
     html: &str,
     seo: &crate::seo::SeoView,
     enqueued: &ResolvedEnqueuedAssets,
