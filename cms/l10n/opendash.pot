@@ -41091,7 +41091,7 @@ msgstr ""
 msgid "Accessible Label"
 msgstr ""
 
-msgid "Search core & theme icons…"
+msgid "Search core, theme and plugin icons…"
 msgstr ""
 
 msgid "Product Add To Cart"
@@ -41961,4 +41961,7 @@ msgstr ""
 
 #: admin:studio.commerce-styles
 msgid "View store"
+msgstr ""
+
+msgid "Some plugin icons are unavailable."
 msgstr ""

@@ -285,7 +285,7 @@ def run_suite(binary: pathlib.Path) -> dict:
                     icon_ctrl.locator("input[type=search]").press("Escape")
                     expect(trigger).to_be_focused()
                 trigger.click()
-                search_inp = icon_ctrl.locator('input[placeholder="Search core & theme icons…"]')
+                search_inp = icon_ctrl.locator('input[placeholder="Search core, theme and plugin icons…"]')
                 expect(search_inp).to_be_visible()
                 search_inp.fill("gio hang")
                 expect(icon_ctrl.locator('button[aria-label*="shopping-cart"]')).to_be_visible()

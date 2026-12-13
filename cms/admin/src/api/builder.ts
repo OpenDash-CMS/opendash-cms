@@ -35,11 +35,15 @@ export interface BuilderIconItem {
   override?: boolean;
   name: string;
   svg: string;
-  source: 'core' | 'theme';
+  source: 'core' | 'theme' | 'plugin';
+  owner_id?: string;
+  local_name?: string;
 }
 
 export function getBuilderIcons(signal?: AbortSignal): Promise<{
   icons: BuilderIconItem[];
+  plugin_icons_version?: number;
+  plugin_icons_partial?: boolean;
   core_icons?: string[];
   theme_icons?: Array<{ name: string; view_box: string; inner_svg: string }>;
 }> {

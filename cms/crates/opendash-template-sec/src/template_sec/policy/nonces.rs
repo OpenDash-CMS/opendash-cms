@@ -438,3 +438,54 @@ pub(crate) fn minijinja_value_to_json(
         _ => Ok(serde_json::Value::String(val.to_string())),
     }
 }
+
+#[test]
+fn plugin_icon_snapshot_shared_across_helper_batches() {
+    use std::sync::{Arc, Mutex, atomic::AtomicBool};
+    let missing = "p-123456789012345678901234-box";
+    let mut parent = IconNonceTable::default();
+    let mut icons = BTreeMap::new();
+    for i in 0..256 {
+        let name = format!("item-{i}");
+        icons.insert(
+            name.clone(),
+            opendash_core::icons::CustomThemeIcon {
+                name,
+                metadata: Default::default(),
+                view_box: "0 0 24 24".into(),
+                inner_svg: " ".repeat(4000),
+            },
+        );
+    }
+    parent.set_custom_icons(icons);
+    for i in 0..100 {
+        let local = Arc::new(Mutex::new(LocalIconBatch::default()));
+        let mut env = Environment::new();
+        install_icon_function(
+            &mut env,
+            &parent,
+            &local,
+            0,
+            &Arc::new(AtomicBool::new(false)),
+            i % 2 == 0,
+        );
+        assert!(Arc::ptr_eq(
+            &parent.custom_icons,
+            &local.lock().unwrap().table.custom_icons
+        ));
+        assert_eq!(
+            env.render_str("A{{ od_icon(key) }}B", serde_json::json!({"key":missing}))
+                .unwrap(),
+            "AB"
+        );
+        assert!(
+            env.render_str(
+                "{{ od_icon(key, 'bad!') }}",
+                serde_json::json!({"key":missing})
+            )
+            .is_err()
+        );
+        assert!(env.render_str("{{ od_icon('bad!') }}", ()).is_err());
+        assert!(local.lock().unwrap().table.is_empty());
+    }
+}
