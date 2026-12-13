@@ -50,3 +50,37 @@ cargo run --locked --manifest-path cms/Cargo.toml -p opendash-core --example the
 python3 .agents/skills/opendash-theme-authoring/scripts/sync_contract_check.py
 python3 cms/packages/opendash-theme-kit/pack-plugin.py --self-test
 ```
+
+## Contract checks
+
+From the CMS checkout run `python3 cms/packages/opendash-theme-kit/check_contract.py --check`. This is the local Tier 1 and Linux governance gate. Windows runs the portable package tests. Rust and locked dependencies are required for the full check. Run the same command with `--write` to regenerate only core-catalog.json, then review the diff. Rust owns expanded field defaults and nested sets. Fix prose and recipes manually. For icon drift review the output of `python3 cms/scripts/generate-icons.py` separately.
+
+| Input | Checks |
+| --- | --- |
+| Core catalog | Exact exporter bytes, embedded IDs, manifests, expanded schemas, sets, variants and packaged copy |
+| service and shop recipe.json | source_slug, new_slug, heading, blueprint_version, case data, media, menus, form and nested builder_blocks |
+| blueprint-and-seed, commerce-remote, remote-operations | JSON shape, nested Core block_id, block_ids, use_field_set, props keys and literal options. The duplicate node example must remain a negative example. |
+| theme-layout, templates-and-helpers, remote-site-assembly, continuity, verification-matrix | Partial JSON examples with required top-level keys. Delivery tests also exercise checkpoint normalization. |
+
+The EXAMPLES table classifies JSON fences by filename and order. Register new examples explicitly. Dynamic media and form references, custom blocks, runtime permissions and host-only extensions require live verification. Static checks do not certify a complete blueprint import.
+
+## Remote acceptance on disposable sites
+
+Use an existing debug executable and Python with Playwright, Chrome and jsonschema. The operator builds a new ZIP or passes the same previously verified artifact with --kit and --sha256. From the CMS repository run:
+
+```bash
+python3 cms/scripts/test_theme_kit_acceptance.py
+python3 cms/scripts/remote_theme_e2e.py --binary "$CMS_BINARY"
+python3 cms/scripts/remote_theme_e2e.py --binary "$CMS_BINARY" --agents
+```
+
+The first E2E command covers both service and shop via REST and HTTP MCP. Narrow with --transport rest or mcp and --case service or shop. The second requires two independent fresh clients, REST service and MCP shop. On a trusted single-user POSIX machine the operator creates a private temporary client directory per trial. Only expose the installed skills, connection helper, test URL and brief. A fresh instruction context is not a filesystem sandbox. Never run an untrusted client with access to the operator's account.
+
+After READY give the client its assigned directory. In that directory use `from connection import request`. Send a relative GET path with request(path) or POST JSON with request(path, body). For MCP use /mcp with tools/list and tools/call. Use the assigned transport only. The helper supplies no credential. The operator sends authentication only to its own fixed loopback site. Do not use external URLs, repository files, Admin, server files or CLI. Discovery must include the active block list. The operator supplies synthetic data. Do not seed, activate or publish. Finish with request("done") or cancel with request("abort"). Close the channel before QA. Timeout is 15 minutes per client. If isolated access or a fresh agent is unavailable mark BLOCKED. Never count the recipe runner as independent evidence.
+
+| Brief | Source → destination | Editable index section |
+| --- | --- | --- |
+| Appointment process | opendash-starter → demo-service | node ID and CSS class appointment-steps, heading property Appointment steps |
+| Product selection advice | opendash-storefront → demo-shop | node ID and CSS class selection-guide, heading property Selection guide |
+
+The agent designs the section and writes the template and block using remote operations. The operator checks four routes at four widths, packs the inactive candidate before edits, saves the same node through the Builder API and checks the editor frame and public page. The operator stops that site before installing identical bytes on a second empty site via Admin. It checks the original heading, provisions data independently and repeats the edit with another value. Keep only redacted digests and results. A failed check stops the run. Clean up only the owned temporary site and session. This procedure does not constitute release approval.

@@ -27,13 +27,13 @@ Only for a local test that needs a new disposable server, use a temporary direct
 - Seed representative pages, posts, CPT items, menus, media, and contact forms via `opendash seed` or `opendash blueprint apply` so every template surface renders real data.
 
 ### 2. Run Multi-Viewport Automated Browser Checks
-With local browser tooling, run these examples from the installed opendash-theme-qa skill directory. Inject OPENDASH_TOKEN from a secret store for authenticated preview. Execute [visual_qa_runner.py](./scripts/visual_qa_runner.py) against all principal routes (`/`, static pages, blog archive, single post, CPT archive/single, taxonomy archive, `/search?s=test`, and a 404 route such as `/missing-404:404`):
+With local browser tooling, run these examples from the installed opendash-theme-qa skill directory. Inject OPENDASH_TOKEN from a secret store for authenticated preview. Execute [visual_qa_runner.py](./scripts/visual_qa_runner.py) against all principal routes (`/`, static pages, blog archive, single post, CPT archive/single, taxonomy archive, `/?s=test`, and a 404 route such as `/missing-404:404`):
 
 - **Local Active Theme (Isolated Temporary Site):**
   ```bash
   python3 scripts/visual_qa_runner.py \
     --base-url http://127.0.0.1:<port> \
-    --routes /,/blog,/search?s=open,/missing-404:404 \
+    --routes /,/blog,/?s=open,/missing-404:404 \
     --out-dir <temp_screenshot_dir>
   ```
 - **Remote Live CMS Preview (Non-Active Candidate Theme via `--preview-theme`):**
@@ -42,7 +42,7 @@ With local browser tooling, run these examples from the installed opendash-theme
     --base-url https://site.example \
     --preview-theme <folder_slug> \
     --locale en \
-    --routes /,/blog,/search?s=open,/missing-404:404 \
+    --routes /,/blog,/?s=open,/missing-404:404 \
     --out-dir /tmp/qa-preview
   ```
   - `--preview-theme` intercepts same-origin document navigations in Playwright via `page.route(...)` (`POST /api/v1/themes/{slug}/preview`) and preview theme assets via `GET /api/v1/themes/{slug}/assets/{*path}` — preserving real `location.origin`, HTTP status, and server `Content-Security-Policy` headers without sending your Bearer token in page headers. Prefer `OPENDASH_TOKEN` env var over `--token`.
