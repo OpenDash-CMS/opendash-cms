@@ -89,7 +89,7 @@ export function TinyMceEditor(props: TinyMceEditorProps) {
               extended_valid_elements: 'div[class|contenteditable|data-od-shell|data-od-slot],button[type|class],img[src|alt|data-od-media-id]',
             }),
         content_style: '.od-builder-protected{border:1px solid #d4d4d8;border-radius:6px;padding:10px;margin:8px 0;background:#fafafa}.od-builder-label{font:12px sans-serif;color:#52525b}.od-builder-editable{background:white;min-height:28px;padding:8px;border:1px dashed #a1a1aa;border-radius:4px}.od-builder-editable p{margin:.25em 0}.od-builder-insertion{min-height:10px;padding:3px;margin:4px 0}.od-builder-insertion p{margin:0;line-height:16px}img{max-width:100%;height:auto}' +
-          '.od-gap{border:0;min-height:1em;padding:0;cursor:text}.od-gap:focus{outline:none}.od-summary{background:#f7f8fa;border:1px solid #e1e4ea;border-left:3px solid #4778e6;padding:12px 16px;margin:4px 0;user-select:text;overflow-wrap:anywhere}' +
+          '.od-gap{border:0;min-height:1em;padding:0;cursor:text}.od-gap:focus{outline:none}.od-summary{background:#f7f8fa;border:1px solid #e1e4ea;border-left:3px solid #4778e6;padding:12px 16px;margin:12px 0;user-select:text;overflow-wrap:anywhere}' +
           '.od-summary .od-builder-label{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:6px;font:600 13px system-ui;color:#52525b}.od-summary-text{font:14px/1.6 system-ui;white-space:pre-wrap;margin-top:8px}.od-source{font:500 13px system-ui;color:#2354be;background:none;border:0;cursor:pointer;padding:3px}.od-source:hover{text-decoration:underline}',
         setup(editor) {
           editor.ui.registry.addButton('odimage', {

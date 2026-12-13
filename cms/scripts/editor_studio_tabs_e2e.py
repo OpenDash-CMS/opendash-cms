@@ -114,14 +114,22 @@ def example_draft(ctx, page, base, csrf, schema, artifacts, checks):
     expect(source).to_have_value(plain)
     source.fill(plain + "\n" + box + "\n" + after)
     panel.locator('button[aria-pressed]').last.click()
-    expect(frame.locator(".od-summary-text")).to_have_text("Trang chủ / Liên hệ\nLiên hệ")
+    assert frame.locator(".od-summary-text").inner_text() == "Trang chủ / Liên hệ\nLiên hệ"
     expect(frame.locator("[data-od-shell]")).to_have_count(1)
     page.set_viewport_size({"width": 360, "height": 800})
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    page.wait_for_function("document.querySelector('#admin-navigation').getBoundingClientRect().right <= 1")
     panel.screenshot(path=str(artifacts / "vi-mobile.png"))
     page.set_viewport_size({"width": 1440, "height": 1000})
     panel.screenshot(path=str(artifacts / "vi-preview.png"))
-    frame.locator("h2").fill("Gốm thủ công")
+    heading = frame.locator("h2")
+    heading.click()
+    heading.evaluate("""h => {
+        const s = h.ownerDocument.getSelection();
+        s.selectAllChildren(h);
+    }""")
+    page.keyboard.insert_text("Gốm thủ công")
+    expect(heading).to_have_text("Gốm thủ công")
     frame.locator(".od-source").click()
     assert source.evaluate("t=>t.value.slice(t.selectionStart,t.selectionEnd)") == box
     panel.screenshot(path=str(artifacts / "vi-source.png"))

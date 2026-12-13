@@ -109,14 +109,17 @@ export function BodyTabs({ site, user, version, value, scopeKey, disabled, csrfT
   useEffect(() => {
     if (canonical.current !== value) reset(value);
   }, [value]);
+  function focusProblem() {
+    const field = area.current;
+    if (!field) return;
+    field.focus();
+    if (!issue) return;
+    const offset = source.slice(0, issue.offset).replaceAll('\r\n', '\n').length;
+    const end = field.value.indexOf('-->', offset);
+    field.setSelectionRange(offset, end < 0 ? offset : end + 3);
+  }
   useEffect(() => registerRichTextFlush(() => {
-    if (blocked.current && area.current) {
-      area.current.focus();
-      if (issue) {
-        const offset = source.slice(0, issue.offset).replaceAll('\r\n', '\n').length;
-        area.current.setSelectionRange(offset, source.indexOf('-->', issue.offset) < 0 ? offset : offset + source.indexOf('-->', issue.offset) - issue.offset + 3);
-      }
-    }
+    if (blocked.current) focusProblem();
     return !blocked.current;
   }), [issue, source]);
 
@@ -196,7 +199,8 @@ export function BodyTabs({ site, user, version, value, scopeKey, disabled, csrfT
     });
     const guard = (event: Event) => {
       const range = instance.selection.getRng();
-      const slot = instance.selection.getStart().closest('[data-od-slot]');
+      const start = range.startContainer;
+      const slot = (start.nodeType === 1 ? start as Element : start.parentElement)?.closest('[data-od-slot]');
       if (!slot || !slot.contains(range.endContainer)) event.preventDefault();
     };
     for (const name of ['beforeinput', 'paste', 'cut']) root.addEventListener(name, guard, true);
@@ -231,7 +235,7 @@ export function BodyTabs({ site, user, version, value, scopeKey, disabled, csrfT
       <AdminButton variant="ghost" size="sm" aria-pressed={html} className={tab + 'rounded-tl-md ' + (html ? active : inactive)}
         onClick={() => { if (!html) showSource(); }}>{__('HTML')}</AdminButton>
       <AdminButton variant="ghost" size="sm" aria-pressed={!html} className={tab + '-ml-px ' + (!html ? active : inactive)}
-        onClick={() => { if (!blocked.current) { setHtml(false); setNotice(''); } else area.current?.focus(); }}>{__('Preview')}</AdminButton>
+        onClick={() => { if (!blocked.current) { setHtml(false); setNotice(''); } else focusProblem(); }}>{__('Preview')}</AdminButton>
       <AdminButton variant="ghost" size="sm" disabled={disabled} data-testid="open-ux-builder-toolbar" onClick={onOpenBuilder}
         className={tab + '-ml-px rounded-tr-md border-zinc-200 bg-zinc-50 text-od-accent hover:bg-zinc-100 disabled:opacity-50'}>
         {__('Edit with Studio')} <span aria-hidden>↗</span>

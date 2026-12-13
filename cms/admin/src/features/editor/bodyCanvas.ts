@@ -36,7 +36,7 @@ export async function createBodyCanvas(source: string, items: BlockCatalogItemDt
     return slot + '<div class="od-builder-protected od-summary" data-od-shell="' + key + '" contenteditable="false">' +
       '<div class="od-builder-label"><span>Studio · ' + escape(title) + '</span>' +
       '<button type="button" class="od-source">' + escape(view) + '</button></div>' +
-      (body === title ? '' : '<div class="od-summary-text">' + escape(body) + '</div>') + '</div>';
+      (body === title ? '' : '<div class="od-summary-text">' + escape(body).replaceAll('\n', '<br>') + '</div>') + '</div>';
   }).join('');
 
   function regions(root: HTMLElement) {
