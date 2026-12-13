@@ -1,5 +1,7 @@
 # Báo cáo kiểm chứng
 
+- [Theme editability and installation evidence — R13, R14](theme-readiness-evidence.md)
+
 - [Commerce style controls in Studio — R12](commerce-style-tokens.md)
 
 - [Responsive grids and Commerce layouts in Studio — R10–R11](theme-commerce-studio.md)
