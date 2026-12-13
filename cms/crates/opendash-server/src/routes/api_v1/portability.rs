@@ -109,3 +109,66 @@ pub(crate) fn starter_tool() -> Value {
         "slug":{"type":"string"},"blueprint":{"type":"object"},"apply":{"type":"boolean","default":false},"preview_token":{"type":"string"}
     }}})
 }
+
+pub(super) async fn audit(
+    State(state): State<AppState>,
+    Path(slug): Path<String>,
+    headers: HeaderMap,
+    Json(input): Json<Value>,
+) -> Result<Json<Value>, ApiV1Error> {
+    inspect(&state, &headers, &slug, &input).await.map(Json)
+}
+pub(crate) async fn inspect(
+    state: &AppState,
+    headers: &HeaderMap,
+    slug: &str,
+    input: &Value,
+) -> Result<Value, ApiV1Error> {
+    let actor =
+        crate::auth::require_admin_api_scope(headers, &state.db, ApiScope::SiteRead).await?;
+    if actor.auth_method == crate::auth::AuthMethod::BearerToken
+        && !opendash_core::api_auth::scopes_grant(
+            actor.bearer_scopes.as_deref().unwrap_or_default(),
+            ApiScope::ContentRead,
+        )
+    {
+        return Err(ApiV1Error::new(
+            StatusCode::FORBIDDEN,
+            "forbidden",
+            "Content read permission required",
+        ));
+    }
+    if !input.as_object().is_some_and(|m| {
+        m.keys()
+            .all(|k| matches!(k.as_str(), "revision_id" | "blueprint"))
+    }) || input.get("revision_id").is_some_and(|id| !id.is_string())
+    {
+        return Err(ApiV1Error::bad_request(
+            "Expected optional revision_id and blueprint",
+        ));
+    }
+    let root = state.coordinator.paths().themes_dir();
+    crate::storage::theme::audit_theme(
+        &state.db,
+        &root,
+        slug,
+        input["revision_id"].as_str(),
+        input.get("blueprint"),
+    )
+    .await
+    .map_err(|e| {
+        if e.0.is_server_error() {
+            ApiV1Error::new(
+                StatusCode::INTERNAL_SERVER_ERROR,
+                "audit_failed",
+                "Static inspection unavailable",
+            )
+        } else {
+            e.into()
+        }
+    })
+}
+pub(crate) fn audit_tool() -> Value {
+    json!({"name":"theme_audit","description":"Read-only static inspection of an installed theme. Requires site:read and content:read. Does not run installation or browser tests.",
+    "inputSchema":{"type":"object","additionalProperties":false,"required":["slug"],"properties":{"slug":{"type":"string"},"revision_id":{"type":"string"},"blueprint":{"type":"object"}}}})
+}

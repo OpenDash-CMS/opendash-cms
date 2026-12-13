@@ -72,3 +72,31 @@ pub(super) fn consume(root: &Path, actor: Hash, token: &str) -> Option<Hash> {
         .filter(|p| p.at.elapsed() < Duration::from_secs(600))
         .map(|p| p.plan)
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn bound_once_and_expired() {
+        let site = Path::new("test-site");
+        let actor = [1; 32];
+        let plan = digest(&json!({"b":[1,2],"a":0}));
+        assert_eq!(plan, digest(&json!({"a":0,"b":[1,2]})));
+        assert_ne!(plan, digest(&json!({"a":0,"b":[2,1]})));
+        let key = issue(site, actor, plan);
+        assert_eq!(consume(Path::new("another-site"), actor, &key), None);
+        assert_eq!(consume(site, [2; 32], &key), None);
+        assert_eq!(consume(site, actor, &key), Some(plan));
+        assert_eq!(consume(site, actor, &key), None);
+        let key = issue(site, actor, plan);
+        TOKENS
+            .lock()
+            .unwrap()
+            .get_mut(site)
+            .unwrap()
+            .get_mut(&key)
+            .unwrap()
+            .at -= Duration::from_secs(601);
+        assert_eq!(consume(site, actor, &key), None);
+    }
+}

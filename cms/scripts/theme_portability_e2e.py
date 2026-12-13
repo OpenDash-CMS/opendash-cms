@@ -154,6 +154,60 @@ def check_starter(ctx, base, headers, root, binary, db, apply):
     return auth, mcp, cli
 
 
+def check_audit(ctx, base, auth, mcp, cli, db, root):
+    endpoint = base + '/api/v1/themes/portability/audit'
+
+    def audit(**data):
+        res = ctx.request.post(endpoint, headers=auth, data=data, timeout=90000)
+        assert res.ok, (res.status, res.text()[:300])
+        return res.json()
+
+    def snapshot():
+        return tuple(db.execute("SELECT revision_id, version FROM runtime_theme_selection")) + tuple(
+            db.execute("SELECT id,version,title,values_json FROM content_entries ORDER BY id")) + tuple(
+            db.execute("SELECT entry_id,document_json FROM entry_builder_documents ORDER BY entry_id")) + tuple(
+            db.execute("SELECT id,version,metadata_version FROM media_assets ORDER BY id"))
+
+    before = snapshot()
+    clean = audit()
+    assert clean['status'] == 'pass', clean['diagnostics'][:5]
+    assert clean['checks']['documents']['checked'] >= 1
+    assert all(clean['checks'][k]['status'] == 'not_run' for k in ['install', 'reinstall', 'browser'])
+    assert clean == cli('theme', 'audit', 'portability', '--json')
+    assert clean == json.loads(mcp('theme_audit', {'slug': 'portability'}))
+    call = {'jsonrpc': '2.0', 'id': 7, 'method': 'tools/call',
+            'params': {'name': 'theme_audit', 'arguments': {'slug': 'portability'}}}
+    rpc = cli('mcp', rpc=json.dumps(call) + '\n')['result']
+    assert not rpc['isError'] and clean == json.loads(rpc['content'][0]['text'])
+    revision = clean['theme']['revision_id']
+    assert audit(revision_id=revision) == clean
+    assert ctx.request.post(endpoint, headers=auth, data={'revision_id': 'not-owned'}).status == 404
+    bad = blueprint(entries=[post('invalid-audit', builder_blocks=[dict(
+        block_id='core/list', id='broken', props=dict(query_mode='manual', include_ids=['$entry:page:absent']))])])
+    broken = audit(blueprint=bad)
+    assert broken['status'] == 'fail' and broken['diagnostics'][0]['path'].endswith('include_ids[0]'), broken
+    assert broken == json.loads(mcp('theme_audit', {'slug': 'portability', 'blueprint': bad}))
+    source = root / 'broken.json'
+    source.write_text(json.dumps(bad))
+    assert broken == cli('theme', 'audit', 'portability', '--blueprint', source, '--json', code=1)
+    assert snapshot() == before
+    print('PASS CLI, REST, HTTP and stdio MCP audit parity and unchanged content', flush=True)
+
+    row = db.execute('SELECT entry_id,document_json FROM entry_builder_documents LIMIT 1').fetchone()
+    modified = json.loads(row[1])
+    modified['blocks'] = [dict(id='broken-image', block_id='core/image', props={'image': 'f'*64})]
+    try:
+        db.execute('UPDATE entry_builder_documents SET document_json=? WHERE entry_id=?', (json.dumps(modified), row[0]))
+        db.commit()
+        finding = audit()
+        assert any(d['code'] == 'builder.invalid_media' for d in finding['diagnostics']), finding
+    finally:
+        db.execute('UPDATE entry_builder_documents SET document_json=? WHERE entry_id=?', (row[1], row[0]))
+        db.commit()
+    assert snapshot() == before
+    print('PASS missing media diagnostic in stored document', flush=True)
+
+
 def exercise(ctx, base, root, binary, offset):
     password = 'Synthetic-Portable-123!'
     api_json(ctx, 'POST', base, '/auth/setup', {'username': 'admin', 'password': password}, expected=201)
@@ -173,6 +227,7 @@ def exercise(ctx, base, root, binary, offset):
         ids = check_refs(apply, db, offset)
         if not offset:
             auth, mcp, cli = check_starter(ctx, base, headers, root, binary, db, apply)
+            check_audit(ctx, base, auth, mcp, cli, db, root)
         return ids
 
 

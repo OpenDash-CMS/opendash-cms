@@ -22,6 +22,12 @@ fn request(args: &[OsString]) -> Result<i32, String> {
     let mut file = None;
     while let Some(flag) = iter.next() {
         match flag {
+            "--revision" if op == "audit" => {
+                input["revision_id"] = iter.next().ok_or("Missing revision")?.into()
+            }
+            "--blueprint" if op == "audit" => {
+                file = Some(iter.next().ok_or("Missing Blueprint file")?)
+            }
             "--url" => url = iter.next().ok_or("Missing URL")?.into(),
             "--token" => token = iter.next().ok_or("Missing API token")?.into(),
             "--apply" if op == "starter" => input["apply"] = true.into(),
@@ -69,6 +75,17 @@ fn request(args: &[OsString]) -> Result<i32, String> {
             .await
             .map_err(|_| "Invalid server response")?;
         println!("{body}");
-        Ok(if ok { 0 } else { 3 })
+        Ok(if !ok {
+            3
+        } else if op == "audit" {
+            match body["status"].as_str() {
+                Some("pass") => 0,
+                Some("fail") => 1,
+                Some("review") => 2,
+                _ => 3,
+            }
+        } else {
+            0
+        })
     })
 }

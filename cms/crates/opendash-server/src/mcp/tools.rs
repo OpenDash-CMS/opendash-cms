@@ -19,7 +19,7 @@ fn text_err(text: String) -> Value {
 
 pub fn list_tools_json() -> Value {
     let mut base = super::seo_tools::add_seo_tools(json!({
-            "tools": [crate::routes::api_v1::portability::starter_tool(),
+            "tools": [crate::routes::api_v1::portability::starter_tool(),crate::routes::api_v1::portability::audit_tool(),
                 {
                     "name": "commerce_overview",
                     "description": "Get store analytics overview (requires site:read).",
@@ -254,6 +254,7 @@ pub fn call_tool(name: &str, args: &Value) -> Value {
         }
         "theme_scaffold" => run_theme_scaffold(args),
         "site_info"
+        | "theme_audit"
         | "theme_starter"
         | "blueprint_apply"
         | "content_list"
@@ -418,7 +419,12 @@ fn run_live_http_tool(name: &str, args: &Value) -> Value {
                     .send()
                     .await
             }
-            "theme_starter" => {
+            "theme_starter" | "theme_audit" => {
+                let action = if name == "theme_audit" {
+                    "audit"
+                } else {
+                    "starter"
+                };
                 let Some(slug) = args["slug"].as_str() else {
                     return text_err("Missing theme ID".into());
                 };
@@ -428,7 +434,7 @@ fn run_live_http_tool(name: &str, args: &Value) -> Value {
                 let mut body = args.clone();
                 body.as_object_mut().unwrap().remove("slug");
                 client
-                    .post(format!("{base}/api/v1/themes/{slug}/starter"))
+                    .post(format!("{base}/api/v1/themes/{slug}/{action}"))
                     .bearer_auth(&token)
                     .json(&body)
                     .send()
@@ -544,7 +550,7 @@ fn run_live_http_tool(name: &str, args: &Value) -> Value {
                 if status.is_success() {
                     text_ok(body)
                 } else {
-                    if name == "theme_starter" {
+                    if name == "theme_audit" || name == "theme_starter" {
                         return text_err(body);
                     }
                     if name == "blueprint_apply"

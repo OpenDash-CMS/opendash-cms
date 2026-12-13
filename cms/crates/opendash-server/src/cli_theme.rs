@@ -27,7 +27,7 @@ fn has_flag(args: &[OsString], flag: &str) -> bool {
 pub fn run(args: &[OsString]) -> i32 {
     if args.is_empty() || has_flag(args, "--help") || has_flag(args, "-h") {
         println!(
-            "Usage: opendash theme reload <theme_id> [--url <url> --token <pat>] [--site-root <dir> --db-path <file>] [--json]"
+            "Usage: opendash theme audit <id> [--revision ID] [--blueprint FILE] --json\n       opendash theme starter <id> FILE [--apply --preview-token TOKEN] --json\n       opendash theme reload <theme_id> [--url <url> --token <pat>] [--site-root <dir> --db-path <file>] [--json]"
         );
         return 0;
     }
@@ -35,11 +35,11 @@ pub fn run(args: &[OsString]) -> i32 {
         eprintln!("Usage: opendash theme reload <theme_id>");
         return 1;
     };
-    if sub == "starter" {
+    if matches!(sub, "starter" | "audit") {
         return crate::cli_portability::run(args);
     }
     if sub != "reload" {
-        eprintln!("Unknown `theme` subcommand '{sub}'. Supported: reload, starter");
+        eprintln!("Unknown `theme` subcommand '{sub}'. Supported: reload, starter, audit");
         return 1;
     }
     let Some(theme_id) = args

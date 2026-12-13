@@ -1,3 +1,6 @@
+mod audit;
+mod audit_checks;
+pub use audit::audit_theme;
 mod read;
 mod types;
 mod write;

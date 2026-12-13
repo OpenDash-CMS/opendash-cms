@@ -13,7 +13,7 @@ use opendash_core::{content::ContentSupport, field_schema::FieldRole};
 use sqlx::SqliteConnection;
 use std::collections::BTreeSet;
 
-pub(super) type Catalog = RegistryCatalog<RegisteredBlockSchema>;
+pub(in crate::storage) type Catalog = RegistryCatalog<RegisteredBlockSchema>;
 type Result<T> = std::result::Result<T, BlueprintApplyError>;
 fn invalid_theme() -> BlueprintApplyError {
     BlueprintApplyError::Validation(vec![BlueprintFieldError {
@@ -21,7 +21,7 @@ fn invalid_theme() -> BlueprintApplyError {
         message: "Cannot validate candidate theme".into(),
     }])
 }
-pub(super) struct Candidate {
+pub(in crate::storage) struct Candidate {
     pub id: String,
     pub digest: String,
     manifest: String,
@@ -33,6 +33,12 @@ pub(super) async fn candidate(root: &Path, slug: Option<&str>) -> Result<Option<
     let _guard = crate::package_fs::gate().read().await;
     let (pkg, _, digest) =
         theme::read_folder_theme_package(root, slug).map_err(|_| invalid_theme())?;
+    package_candidate(&pkg, digest).map(Some)
+}
+pub(in crate::storage) fn package_candidate(
+    pkg: &crate::theme::ThemePackage,
+    digest: String,
+) -> Result<Candidate> {
     let decl =
         crate::theme::parse_theme_declarations(&pkg.manifest_json).map_err(|_| invalid_theme())?;
     let policy = crate::theme::build_theme_block_url_policy(
@@ -54,9 +60,9 @@ pub(super) async fn candidate(root: &Path, slug: Option<&str>) -> Result<Option<
     .into_iter()
     .map(|(schema, _)| RegisteredBlockSchema { schema })
     .collect();
-    Ok(Some(Candidate {
+    Ok(Candidate {
         manifest: pkg.manifest_json.to_string(),
-        id: pkg.manifest.theme_id,
+        id: pkg.manifest.theme_id.clone(),
         digest,
         blocks,
         types: decl
@@ -69,9 +75,9 @@ pub(super) async fn candidate(root: &Path, slug: Option<&str>) -> Result<Option<
             })
             .map(|t| t.key)
             .collect(),
-    }))
+    })
 }
-pub(super) async fn catalog(
+pub(in crate::storage) async fn catalog(
     conn: &mut SqliteConnection,
     next: Option<&Candidate>,
 ) -> Result<Catalog> {

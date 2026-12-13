@@ -14,6 +14,7 @@ pub fn list_http_tools_json(hub_mode: bool) -> Value {
     };
     let mut tools = vec![
         crate::routes::api_v1::portability::starter_tool(),
+        crate::routes::api_v1::portability::audit_tool(),
         tool(
             "list_field_types",
             "site:read. Returns items with type ids and supported contexts.",
