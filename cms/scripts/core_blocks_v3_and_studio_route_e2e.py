@@ -116,7 +116,7 @@ def create_fallback_packages(work: pathlib.Path) -> tuple[pathlib.Path, pathlib.
     return theme_zip, bp_zip
 
 
-def save_override(ctx, base: str, csrf: str, target: dict, canonical_key: str, doc: dict) -> None:
+def save_override(ctx, base: str, csrf: str, target: dict, canonical_key: str, doc: dict) -> str:
     snap = api_json(ctx, "GET", base, f"/api/admin/studio/template-document?target={canonical_key}")
     prev = api_json(ctx, "POST", base, "/api/admin/studio/preview", {"target": target, "document": doc}, csrf)
     payload = {"target": target, "document": doc, "source_token": snap["source_token"], "region_key": snap["region_key"]}
@@ -124,6 +124,7 @@ def save_override(ctx, base: str, csrf: str, target: dict, canonical_key: str, d
         payload["candidate_token"] = prev["candidate_token"]
     res = ctx.request.fetch(base + "/api/admin/template-overrides", method="PUT", headers={"Content-Type": "application/json", "Origin": base, "X-CSRF-Token": csrf}, data=json.dumps(payload))
     assert res.status in (200, 201), (res.status, res.text()[:260])
+    return prev["html"]
 
 
 def archive_doc() -> dict:
@@ -200,8 +201,37 @@ def run_suite(args: argparse.Namespace) -> dict:
                         api_json(ctx, "POST", base, f"/api/admin/content-types/treatment/entries/{tr_empty['id']}/publication", {"status": "published"}, csrf, {"If-Match": f'"v{tr_empty["version"]}"'})
 
                     doc = archive_doc()
-                    save_override(ctx, base, csrf, {"kind": "archive", "content_type": "treatment"}, "archive:type:treatment", doc)
-                    save_override(ctx, base, csrf, {"kind": "taxonomy", "taxonomy": "treatment_category"}, "taxonomy:key:treatment_category", doc)
+                    if not use_real:
+                        import copy
+                        assert not api_json(ctx, "GET", base, "/api/admin/commerce/settings")["enabled"]
+                        for i in range(5):
+                            entry = api_json(ctx, "POST", base, "/api/admin/content-types/treatment/entries",
+                                {"slug": f"probe-{i}", "title": "LongTitle" * 10 + str(i), "values": {}}, csrf, expected=201)
+                            api_json(ctx, "POST", base, f"/api/admin/content-types/treatment/entries/{entry['id']}/publication",
+                                     {"status": "published"}, csrf, {"If-Match": f'"v{entry["version"]}"'})
+                        items = doc["blocks"][0]["children"][0]["children"][0]["children"]
+                        loop = items[-1]
+                        for tag, cols, gap in [("scalar", 4, 0), ("extreme", dict(desktop=6,tablet=6,mobile=6), 64)]:
+                            clone = copy.deepcopy(loop)
+                            clone["id"] = "grid-" + tag
+                            clone["props"] = {"columns": cols, "gap": gap}
+                            if tag == "scalar":
+                                clone["props"]["padding"] = dict(top=14, bottom=14, left=14, right=14)
+                            for child in [clone["children"][0], *clone["children"][0]["children"]]:
+                                child["id"] += "-" + tag
+                            items.append(clone)
+                        loop["props"].update(columns=dict(desktop=4, tablet=2, mobile=1), gap=dict(desktop=24,tablet=16,mobile=0))
+                    preview = save_override(ctx, base, csrf, {"kind": "archive", "content_type": "treatment"}, "archive:type:treatment", doc)
+                    if not use_real:
+                        from theme_layout_e2e import measure_grid_documents
+                        saved = api_json(ctx, "GET", base, "/api/admin/studio/template-document?target=archive:type:treatment")
+                        assert saved["document"]["blocks"][0]["children"][0]["children"][0]["children"][1]["props"]["gap"]["mobile"] == 0
+                        measure_grid_documents(ctx, base, "/treatments", preview, [
+                            ('.od-archive-loop-wrap .od-archive-loop', (4,2,1), (24,16,0)),
+                            ('[data-od-node-scope$="-grid-scalar"].od-archive-loop', (4,2,1), (0,0,0)),
+                            ('[data-od-node-scope$="-grid-extreme"].od-archive-loop', (6,6,6), (64,64,64)),
+                        ])
+                    save_override(ctx, base, csrf, {"kind": "taxonomy", "taxonomy": "treatment_category"}, "taxonomy:key:treatment_category", archive_doc())
 
                     forms = api_json(ctx, "GET", base, "/api/admin/contact/forms")
                     items = forms if isinstance(forms, list) else forms.get("items", [])

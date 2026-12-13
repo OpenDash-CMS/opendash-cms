@@ -32,6 +32,53 @@ pub(super) fn responsive_i64_cascade_flags(
     }
 }
 
+/// Resolves `(desktop, tablet, mobile, gap_px)` for archive and Commerce tracks.
+pub(super) fn resolve_grid_vars(
+    props: &BTreeMap<String, Value>,
+    default_cols: i64,
+    default_gap: i64,
+) -> (i64, i64, i64, [i64; 3]) {
+    let (is_resp, d_r, t_r, m_r, has_t, has_m) =
+        responsive_i64_cascade_flags(props, "columns", default_cols);
+    let d = d_r.clamp(1, 6);
+    let (t, m) = if !is_resp {
+        (d.min(2), 1)
+    } else {
+        let m_eff = if has_m { m_r.clamp(1, 6) } else { 1 };
+        let t_eff = if has_t { t_r.clamp(1, 6) } else { d };
+        (t_eff, m_eff)
+    };
+    let (_, gap_d, gap_t, gap_m, _, _) = responsive_i64_cascade_flags(props, "gap", default_gap);
+    (d, t, m, [gap_d, gap_t, gap_m].map(|gap| gap.clamp(0, 64)))
+}
+
+#[test]
+fn archive_grid_breakpoints() {
+    use serde_json::json;
+    for (value, expected) in [
+        (json!({}), (3, 2, 1, [24; 3])),
+        (json!({"columns":1, "gap":0}), (1, 1, 1, [0; 3])),
+        (json!({"columns":5,"gap":16}), (5, 2, 1, [16; 3])),
+        (
+            json!({"columns":{"tablet":4},"gap":{"tablet":12}}),
+            (3, 4, 1, [24, 12, 12]),
+        ),
+        (
+            json!({"columns":{"desktop":6,"tablet":3,"mobile":2},"gap":{"desktop":64,"tablet":8,"mobile":0}}),
+            (6, 3, 2, [64, 8, 0]),
+        ),
+        (
+            json!({"columns":{"desktop":9,"mobile":-1},"gap":100}),
+            (6, 6, 1, [64; 3]),
+        ),
+    ] {
+        assert_eq!(
+            resolve_grid_vars(&serde_json::from_value(value).unwrap(), 3, 24),
+            expected
+        );
+    }
+}
+
 pub(super) fn gap_classes_and_fallback_px(
     props: &BTreeMap<String, Value>,
     key: &str,
