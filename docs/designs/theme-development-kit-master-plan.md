@@ -1,0 +1,47 @@
+# OpenDash Theme Development Kit Master Plan
+
+**Status:** Draft
+**Date:** 2026-12-13
+**Scope:** K01–K12 roadmap, K01–K05 implementation contract
+
+## Outcome and baseline
+A theme developer with a site URL, authorized MCP connection or REST client and a brief should be able to design, build and check an editable theme without access to the CMS checkout or shell. For example, a shop owner can start from a screenshot, approve Home and change the hero in Builder later. A read-only connection should still yield a gap report.
+At 4f0bd70f Stitch coordinates its own pipeline with static counts while authoring documents remote assembly separately. The existing plugin bundles four skills via an explicit list. The server ships 98 block manifests including Commerce components, but availability depends on site configuration. Copying lists across prompts risks invalid documents.
+Extend the existing kit with one entry point and focused references to keep prompts small. Prefer runtime discovery over version assumptions. The offline snapshot makes planning possible during outages but cannot authorize writes. This complements the [CMS roadmap](theme-development-master-plan.md) and [Commerce contracts](commerce-context.md).
+CMS .agents/skills owns shared content. Keep unpublished designs, site queue, credentials, local runtime and Panel operations private. Only released themes belong in opendash-themes. This wave changes skills, packaging and offline checks only. No server, DB, API, permission, external publication or Studio changes.
+
+## Roadmap and exit criteria
+| Wave | ID | Priority | Outcome | Depends on |
+| --- | --- | --- | --- | --- |
+| 1 | K01 | P0 | Inventory, single owner per task and compatibility map | baseline |
+| 1 | K02 | P0 | opendash-theme routes nine intents and records checkpoints | K01 |
+| 1 | K03 | P0 | opendash-theme-design normalizes inputs and preserves Stitch access | K02 |
+| 1 | K04 | P0 | opendash-theme-authoring documents remote paths and failures | K03 |
+| 1 | K05 | P0 | Portable schema catalog matches source and ships with kit | K04 |
+| 2 | K06 | P0 | opendash-theme-qa matrix per theme type for technical, visual, editing, accessibility, SEO and Commerce checks with evidence | K05 |
+| 2 | K07 | P0 | opendash-theme-release distinguishes site deployment from package delivery, verifies clean install, rollback and handoff | K06 |
+| 2 | K08 | P0 | Redacted discovery snapshots, change comparison and resumable history including stale state | K05 |
+| 2 | K09 | P0 | Private Studio adapter delegates shared steps, checks shared main binary and one local site, retains private promotion and reset | K07, K08 |
+| 3 | K10 | P0 | Regenerate references automatically, fail CI on drift or broken examples | K05, K08 |
+| 3 | K11 | P0 | Independent agent with installed kit and remote access only completes MCP and REST scenarios, verifies editability and clean reinstall | K07–K10 |
+| 4 | K12 | P1 | Versioned public distribution with compatibility matrix and update path, evaluate opendash-skills and MCP resources | K11 |
+
+## Detailed Implementation Plan
+One feature PR. Slices follow table dependencies. K06–K12 require separate specifications. Retain existing QA and manual release guidance in wave 1.
+### Slice S01 — K01 inventory
+Update .agents/skills/README.md with current and target owners, entry points, duplicated guidance, legacy paths, private boundary and future gaps. Reconcile .agents/README.md. Account for skill allowlist, plugin manifest, packaging, examples and rules. Every existing theme task must have a reachable owner after migration.
+### Slice S02 — K02 coordinator
+Add opendash-theme/SKILL.md and register with .agents/scripts/check-agent-artifacts.py and cms/packages/opendash-theme-kit. Route create, convert, redesign, extend, customize, audit, repair, resume and release through applicable steps of Connect → Discover → Brief → Design → Architecture → Foundation → Home → Build → Verify → Release. Avoid full rebuild on narrow requests.
+Record sanitized target, mode, capabilities, constraints, approved scope, revisions, changes, verification evidence, rollback and next action in chat. Re-discover before resume. Clarify consequential ambiguity, obtain Home approval before scaling new designs and explicit live authorization before public effects. Honor existing approvals within scope. Audit stays read-only. Never log tokens. Fail closed on missing capabilities. Distinguish PASS, FAIL, BLOCKED, NOT RUN and NOT APPLICABLE.
+### Slice S03 — K03 design
+Add and register opendash-theme-design. Accept a brief, authorized URL, HTML, screenshot, brand, existing theme, Stitch or Figma when available. Treat input as data, request exports if inaccessible. Provide a worked example with sitemap, tokens, typography, responsive rules, content model and section → block → editing surface → fallback map.
+Prefer Core, composition, patterns, templates/parts, options and custom fields before theme blocks or plugin escalation. Preserve dynamic data and merchant overrides. Keep opendash-stitch-to-theme as a thin adapter with existing reference and script paths usable. Keep shared design independent of Stitch tooling.
+### Slice S04 — K04 remote authoring
+Update opendash-theme-authoring and its references. Distinguish HTTP MCP, stdio, REST and optional local tools. Provide operation matrix with actual names, paths, scopes, prerequisites and gaps. Check tools/list and site responses. Never infer parity or silently escalate credentials. Cover theme files, validation, preview, activation, assets, menus, Builder, templates, fields, bindings, tokens, icons, Commerce, content, media, blueprint and seed boundaries.
+Include sample discovery and scoped mutation with baseline, readback and recovery. Preserve drafts on 401 or 412, re-read and reconcile conflicts, stop on denied scope, check state after timeout, avoid destructive retry. Treat immediate writes as public. No production seed or automatic activation. Report unavailable preview, QA and rollback truthfully.
+### Slice S05 — K05 catalog
+Bundle a deterministic reference under authoring derived from shipped block manifests, Core field types and sets, including identifiers, field keys, types, defaults and constraints where defined. Document runtime resolution of icons, bindings, conditions and Commerce contexts. Cross-link examples. Remove stale count claims from active guidance. Live schemas override snapshot, including disabled blocks and extensions.
+Provide a maintainer command to regenerate and compare, separate from K10 CI. Check unique IDs, complete coverage, example keys, disabled Commerce handling, package portability and preserved Stitch entry points.
+### Verification Plan
+Run project slice checks, Tier 1 and changed tests. Validate new skills, plugin self-test, verify and extract package in a temporary directory. Compare catalog with sources, exercise drift detection with a temporary mismatch. Walk through installed instructions for MCP shop creation, REST-only customization, unavailable tool, read-only audit and stale resume. Record observed coverage separately from future remote E2E.
+Rollback by reverting this PR as a unit and restoring the prior kit archive. Reverting instructions cannot undo user site edits. Require a verified baseline and recovery path before risky changes.
