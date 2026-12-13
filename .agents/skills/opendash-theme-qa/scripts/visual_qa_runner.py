@@ -119,6 +119,11 @@ def slugify_route(route: str) -> str:
     return cleaned or "home"
 
 
+class NoRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, *args, **kwargs):
+        return None
+
+
 def resolve_preview_token(cli_token: str | None) -> tuple[str | None, str | None]:
     env_tok = os.environ.get("OPENDASH_TOKEN", "").strip()
     if env_tok:
@@ -214,7 +219,7 @@ def _api_fetch_preview_route(
         method="POST",
     )
     try:
-        with urllib.request.urlopen(req, timeout=25) as resp:
+        with urllib.request.build_opener(NoRedirect()).open(req, timeout=25) as resp:
             payload = json.loads(resp.read().decode("utf-8"))
     except urllib.error.HTTPError as err:
         raw = err.read()
@@ -242,7 +247,7 @@ def _api_fetch_preview_asset(
         method="GET",
     )
     try:
-        with urllib.request.urlopen(req, timeout=20) as resp:
+        with urllib.request.build_opener(NoRedirect()).open(req, timeout=20) as resp:
             headers = {
                 k.lower(): v
                 for k, v in resp.headers.items()
@@ -722,6 +727,7 @@ def main(argv: list[str] | None = None) -> int:
         parser.error("--base-url <url> or --self-test is required.")
 
     tok, warn = resolve_preview_token(args.token)
+    os.environ.pop("OPENDASH_TOKEN", None)
     if warn:
         print(warn, file=sys.stderr)
     if args.preview_theme and not tok:

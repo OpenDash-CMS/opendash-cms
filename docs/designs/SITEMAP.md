@@ -12,7 +12,8 @@ Bảng mục lục này theo dõi toàn bộ các đặc tả thiết kế kỹ 
 | Design Document | Date | Author | Status | Components | Description |
 | [Editor và Studio dùng chung nội dung trang](editor-studio-tabs.md) | 2026-12-13 | Codex | Approved | Admin Editor, Studio | HTML toàn nguồn, Preview gom block và mở Studio. |
 | --- | --- | --- | --- | --- | --- |
-| [Theme Kit delivery and continuity](theme-kit-delivery.md) | 2026-12-13 | Codex | Approved | Skills, Theme Kit | K06–K09 QA, release, discovery history and private adapter |
+| [Theme Kit acceptance](theme-kit-acceptance.md) | 2026-12-13 | Codex | Approved | Skills, CI, QA | K10–K11 catalog integrity and remote acceptance |
+| [Theme Kit delivery and continuity](theme-kit-delivery.md) | 2026-12-13 | Codex | Implemented (#764) | Skills, Theme Kit | K06–K09 QA, release, discovery history and private adapter |
 | [OpenDash Theme Development Kit Master Plan](theme-development-kit-master-plan.md) | 2026-12-13 | Codex | Implemented (K01–K05, #763) | Skills, Theme Kit | K01–K12 roadmap and K01–K05 remote authoring foundation |
 | [Commerce context](commerce-context.md) | 2026-12-13 | Codex | Implemented | Themes, Commerce | T04, T09, S04–S05 binding và block giao dịch. |
 | [Commerce Theme Foundation](commerce-theme-foundation.md) | 2026-12-12 | Codex | Implemented | Commerce, Builder, API | S01–S03, kiểm kê, thẻ sản phẩm và bộ lọc. |
