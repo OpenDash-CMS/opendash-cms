@@ -11,8 +11,21 @@ import type { MixedBodyEditorProps } from './MixedBodyEditor.tsx';
 
 type Canvas = Awaited<ReturnType<typeof createBodyCanvas>>;
 
-export function BodyTabs({ value, scopeKey, disabled, csrfToken, onChange, onSourceDirtyChange, onOpenBuilder }: MixedBodyEditorProps) {
+export function BodyTabs({ site, user, version, value, scopeKey, disabled, csrfToken, onChange, onSourceDirtyChange, onOpenBuilder }: MixedBodyEditorProps & { site: string; user: number; version: number | null }) {
   const { __, uiLocale, metadataEpoch } = useI18n();
+  const [epoch] = useState(() => editorDraftStore.getSessionEpoch());
+  const [pending] = useState(() => disabled ? undefined : editorDraftStore.readBody(scopeKey, site, user));
+  const [copy, setCopy] = useState(() => {
+    if (pending?.copyOnly || (pending && pending.canonical !== value)) return pending.raw;
+    const legacy = disabled ? null : editorDraftStore.getPendingRichText(scopeKey);
+    if (legacy) {
+      try {
+        const saved = JSON.parse(legacy);
+        if (saved.canonical === value && Array.isArray(saved.edits)) return String(saved.edits.join('\n'));
+      } catch { /* Invalid recovery data never replaces the source. */ }
+    }
+    return undefined;
+  });
   const [initial] = useState(() => inspectBody(value));
   const [source, setSource] = useState(value);
   const [html, setHtml] = useState(Boolean(initial.issue));
@@ -34,16 +47,18 @@ export function BodyTabs({ value, scopeKey, disabled, csrfToken, onChange, onSou
   const latest = useRef({ showSource, commit });
   latest.current = { showSource, commit };
 
-  function retain(raw: string) {
+  function retain(raw: string, copyOnly = false) {
     blocked.current = true;
     dirty.current?.(true);
-    editorDraftStore.setPendingRichText(scopeKey, JSON.stringify({ canonical: canonical.current, raw }));
+    editorDraftStore.retainBody(scopeKey, { site, user, version, canonical: canonical.current, raw, copyOnly }, epoch);
   }
   function accept(raw: string) {
     blocked.current = false;
     setRemoved([]);
     setIssue(undefined);
     setDamaged(false);
+    setCopy(undefined);
+    editorDraftStore.clearBody(scopeKey);
     editorDraftStore.deletePendingRichText(scopeKey);
     dirty.current?.(false);
     if (canonical.current === raw) return;
@@ -78,6 +93,17 @@ export function BodyTabs({ value, scopeKey, disabled, csrfToken, onChange, onSou
     if (parsed.issue) setHtml(true);
     setRevision(n => n + 1);
   }
+  useEffect(() => {
+    if (copy !== undefined) {
+      blocked.current = true;
+      dirty.current?.(true);
+      setDamaged(true);
+      setHtml(true);
+    } else if (pending) {
+      setHtml(true);
+      changeSource(pending.raw);
+    }
+  }, []);
   useEffect(() => {
     if (canonical.current !== value) reset(value);
   }, [value]);
@@ -129,7 +155,7 @@ export function BodyTabs({ value, scopeKey, disabled, csrfToken, onChange, onSou
       accept(raw);
     } catch {
       setDamaged(true);
-      retain(Array.from(root.querySelectorAll('[data-od-slot]'), node => node.innerHTML).join('\n'));
+      retain(Array.from(root.querySelectorAll('[data-od-slot]'), node => node.innerHTML).join('\n'), true);
     }
   }
   function showSource(index?: number) {
@@ -145,7 +171,7 @@ export function BodyTabs({ value, scopeKey, disabled, csrfToken, onChange, onSou
   function bind(instance: Editor, projection: Canvas) {
     editor.current = instance;
     try { projection.bind(instance.getBody()); }
-    catch { setDamaged(true); retain(current.current); return; }
+    catch { setDamaged(true); retain(current.current, true); return; }
     const root = instance.getBody();
     const jump = (event: Event) => {
       const target = (event.target as Element).closest('.od-source');
@@ -201,7 +227,7 @@ export function BodyTabs({ value, scopeKey, disabled, csrfToken, onChange, onSou
         {__('Edit with Studio')} <span aria-hidden>↗</span>
       </button>
     </div>
-    {html ? <textarea ref={area} value={source} readOnly={disabled} aria-label={__('HTML source')} spellCheck={false}
+    {html ? <textarea ref={area} value={source} readOnly={disabled || copy !== undefined} aria-label={__('HTML source')} spellCheck={false}
       aria-invalid={!!issue} onChange={event => changeSource(event.target.value)}
       className="min-h-96 w-full rounded-b-lg rounded-tl-lg border border-zinc-300 bg-white p-3 font-mono text-sm leading-relaxed focus-visible:outline-od-accent" />
       : canvas ? <TinyMceEditor key={revision} projected hideLabel unfilteredHtml={false} value={canvas.html}
@@ -217,6 +243,8 @@ export function BodyTabs({ value, scopeKey, disabled, csrfToken, onChange, onSou
       {__('Removed blocks')} {removed.join(', ')}{' '}
       <button type="button" disabled={disabled} className="underline" onClick={() => changeSource(source, true)}>{__('Confirm removal')}</button>
     </div>}
+    {copy !== undefined && <textarea aria-label={__('Recovered edits for copying')} value={copy} readOnly
+      className="mt-2 min-h-32 w-full rounded border border-amber-300 p-2 font-mono text-xs" />}
     {damaged && <div role="alert" className="mt-2 text-xs text-rose-700">
       {__('The last edit could not be saved. Undo it or restore the last valid content.')} {' '}
       <button type="button" className="underline" onClick={() => reset(canonical.current)}>{__('Restore last valid content')}</button>

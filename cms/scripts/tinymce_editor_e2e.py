@@ -12,6 +12,7 @@ import time
 import urllib.request
 import tempfile
 from playwright.sync_api import expect, sync_playwright
+from editor_studio_tabs_e2e import check_tabs, edit_nested_text
 from e2e_helpers import admin_login, api_json, free_port, stop_server, make_png, confirm_dialog
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
@@ -135,6 +136,7 @@ def run(binary, artifacts):
                 builder_path = f'/api/admin/entries/page/{entry["id"]}/builder'
                 original = snapshot(api_json(ctx, "GET", base, builder_path)["document"])
                 page = ctx.new_page()
+                page.set_default_timeout(12000)
                 page.on("pageerror", lambda error: errors.append(str(error)))
                 checks["browser_dom_interoperability"] = dom_checks(page, base, artifacts, media_asset)
                 for index in range(3):
@@ -142,14 +144,17 @@ def run(binary, artifacts):
                     frame = projected_editor(page)
                     if index == 0:
                         page.screenshot(path=str(artifacts / "editor-desktop.png"), full_page=True)
-                    editable = frame.locator("[data-od-slot]").filter(has_text="Roundtrip text").first
-                    editable.fill(f"Roundtrip text edited {index}")
+                        check_tabs(page, frame, raw)
+                        checks["ten_tab_cycles_and_invalid_source"] = "PASS"
+                    edit_nested_text(page, frame, index)
                     # New HTML stays separate from the protected Section subtree.
                     first = frame.locator("[data-od-slot]").first
                     first.fill(f"Added before layout {index}")
                     save_editor(page)
                     current = api_json(ctx, "GET", base, entry_path)
                     assert f"Roundtrip text edited {index}" in current["values"]["body"]
+                    assert f"Added before layout {index}" in current["values"]["body"]
+                    assert "data-od-shell" not in current["values"]["body"]
                     assert "data-od-slot" not in current["values"]["body"]
                     page.get_by_test_id("open-ux-builder-toolbar").click()
                     page.wait_for_function("document.querySelector('[data-testid=studio-builder-core]')")

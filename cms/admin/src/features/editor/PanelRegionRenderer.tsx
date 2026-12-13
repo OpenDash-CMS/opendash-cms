@@ -39,6 +39,7 @@ export interface PanelRegionRendererProps {
   actionBusy: Record<string, boolean>;
   entryId: number | null;
   draftKey?: string;
+  bodySite: string; bodyVersion: number | null;
   userId: number | null;
   userRole?: 'admin' | 'editor';
   termIds: number[];
@@ -108,7 +109,7 @@ export const PanelRegionRenderer: React.FC<PanelRegionRendererProps> = ({
   fieldErrors,
   actionOutputs,
   actionBusy,
-  entryId, draftKey,
+  entryId, draftKey, bodySite, bodyVersion,
   userId,
   userRole = 'editor',
   termIds,
@@ -263,7 +264,7 @@ export const PanelRegionRenderer: React.FC<PanelRegionRendererProps> = ({
         case 'body_editor': {
           const rawBody = clearedFields.includes('body') ? '' : values.body;
           if (isBuiltInContent && canOpenBuilder) return (
-            <BodyTabs
+            <BodyTabs site={bodySite} user={userId ?? 0} version={bodyVersion}
               key={`${userId}:${draftKey}:${discardEpoch}`}
               scopeKey={draftKey ?? `${config.type_key}:${entryId ?? 'new'}`}
               value={typeof rawBody === 'string' ? rawBody : ''}

@@ -304,7 +304,7 @@ export const SingleEditWorkspace: React.FC<SingleEditWorkspaceProps> = ({
     const changed = diffEditorPayload(baseline, updated);
     setDirty(changed.length > 0 || themeKeyDirtyRef.current || metaboxDirtyRef.current || mixedSourceDirtyRef.current);
     if (!changed.length) {
-      editorDraftStore.delete(draftKey);
+      editorDraftStore.delete(draftKey, mixedSourceDirtyRef.current);
       return;
     }
     editorDraftStore.set({
@@ -352,7 +352,7 @@ export const SingleEditWorkspace: React.FC<SingleEditWorkspaceProps> = ({
     csrfToken,
     siteInstanceId,
     authGeneration,
-    dirty,
+    dirty: dirty && !mixedSourceDirty,
     editRevision,
     hasLocalRestoredDraft,
     supportAllowsField,
@@ -1261,20 +1261,16 @@ export const SingleEditWorkspace: React.FC<SingleEditWorkspaceProps> = ({
           }
         }}
         onSave={intent => void handleSave(intent)}
-        draftKey={draftKey} canOpenBuilder={!isPattern && Boolean(settings?.supports.includes('builder'))}
+        draftKey={draftKey} bodySite={siteInstanceId} bodyVersion={draftRef.current?.version ?? null} canOpenBuilder={!isPattern && Boolean(settings?.supports.includes('builder'))}
         onOpenBuilder={() => {
           if (!flushRichTextEditors()) return;
           if (isPattern || !settings?.supports.includes('builder')) {
             setStatusNote(__("This content type does not support Builder yet."));
             return;
           }
-          if (dirty || productCommerce.dirty) {
+          if (entryId === null || dirty || productCommerce.dirty || editorDraftStore.hasDirtyKey(draftKey)) {
             setBuilderPromptError(null);
             setBuilderPromptOpen(true);
-            return;
-          }
-          if (entryId === null) {
-            setStatusNote(__("Save the content before opening Builder."));
             return;
           }
           onNavigateHash(entryBuilderHash);
@@ -1282,7 +1278,7 @@ export const SingleEditWorkspace: React.FC<SingleEditWorkspaceProps> = ({
       />
       </div>
       <SingleEditBuilderPromptDialog
-        open={builderPromptOpen}
+        open={builderPromptOpen} published={persistedStatus === 'published'}
         entryId={entryId}
         saving={saving}
         dirtySections={summarizeDirtySections({
