@@ -175,7 +175,7 @@ export function BackupsPanel({ csrfToken, onApiError }: BackupsPanelProps) {
         <AdminButton variant="secondary" size="sm" onClick={() => void refresh()} loading={loading} disabled={busy}>{__("Refresh")}</AdminButton>
       </div>
 
-      <AdminSubPanel as="div">
+      <AdminSubPanel as="div" divider={false}>
       <form onSubmit={handleCreateBackup} className="flex max-w-xl flex-col gap-3">
         <label className="flex flex-col gap-1 text-sm font-medium text-zinc-800">
           <span>{__("Encryption passphrase (16–128 characters, not stored on the server)")}</span>

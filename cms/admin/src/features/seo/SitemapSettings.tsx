@@ -178,7 +178,7 @@ export function SitemapSettings({
 
   return (
     <section className="space-y-4" aria-label={__('Sitemap diagnostics')}>
-      <AdminSubPanel className="space-y-2.5" data-testid="sitemap-index-status">
+      <AdminSubPanel divider={false} className="space-y-2.5" data-testid="sitemap-index-status">
         <p role="status" className="text-sm font-semibold text-zinc-950">{statusLabel}</p>
         {status && (
           <p className="text-xs text-zinc-700">

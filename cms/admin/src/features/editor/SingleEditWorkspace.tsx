@@ -52,6 +52,7 @@ import {
 import { useSiteTimezone } from '../../fields/useSiteTimezone.ts';
 import { EditorFieldMediaPickerModal, type FieldMediaPickerTarget } from './EditorFieldMediaPickerModal.tsx';
 import { ProductCommerceCard } from '../commerce/ProductCommerceCard.tsx';
+import { ProductGallerySidebarCard } from '../commerce/ProductGallerySidebarCard.tsx';
 import { useProductCommerceDraft } from '../commerce/useProductCommerceDraft.ts';
 import { EntryListPage, entryTableHash, parseEntryTableHash, safePublicPath } from '../content/EntryListPage.tsx';
 import { PluginLifecycleConfirmation } from '../plugins/PluginLifecycleConfirmation.tsx';
@@ -1118,11 +1119,24 @@ export const SingleEditWorkspace: React.FC<SingleEditWorkspaceProps> = ({
         commercePanelNode={productCommerce.active ? (
           <ProductCommerceCard
             entryId={entryId}
-            value={productCommerce.value} currency={productCommerce.currency}
-            featuredImageMediaId={!clearedFields.includes('featured_image') && typeof values.featured_image === 'string' && values.featured_image.trim() ? values.featured_image.trim() : null}
+            value={productCommerce.value}
+            currency={productCommerce.currency}
             preferredLocale={entryLocale || defaultLocaleCode || undefined}
-            csrfToken={csrfToken} disabled={saving}
-            onChange={productCommerce.setCommerceDraft} onApiError={onApiError}
+            csrfToken={csrfToken}
+            disabled={saving}
+            onChange={productCommerce.setCommerceDraft}
+            onApiError={onApiError}
+          />
+        ) : undefined}
+        commerceGalleryPanelNode={productCommerce.active ? (
+          <ProductGallerySidebarCard
+            galleryMediaIds={productCommerce.value.gallery_media_ids}
+            csrfToken={csrfToken}
+            disabled={saving}
+            collapsed={Boolean(collapsedPanels.product_gallery)}
+            onToggleCollapse={() => setCollapsedPanels(prev => ({ ...prev, product_gallery: !prev.product_gallery }))}
+            onChange={ids => productCommerce.setCommerceDraft({ ...productCommerce.value, gallery_media_ids: ids })}
+            onApiError={onApiError}
           />
         ) : undefined}
         locale={localeState.hasMultipleLocales && !isPattern ? (entryLocale || defaultLocaleCode || undefined) : undefined}

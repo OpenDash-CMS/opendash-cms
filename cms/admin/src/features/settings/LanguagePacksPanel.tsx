@@ -145,7 +145,7 @@ export function LanguagePacksPanel({ csrfToken, onApiError, onDirtyChange, reset
       {error && <AdminAlert tone="error">{error}</AdminAlert>}
       {notice && <AdminAlert tone="success">{notice}</AdminAlert>}
 
-      <form onSubmit={handleUpload} className="grid gap-3 rounded-xl border border-zinc-200 bg-zinc-50/70 p-4 sm:grid-cols-2 lg:grid-cols-4 sm:items-start">
+      <form onSubmit={handleUpload} className="grid gap-3 border-t border-zinc-200 pt-4 sm:grid-cols-2 lg:grid-cols-4 sm:items-start">
         <label className="flex flex-col gap-1 text-xs font-medium text-zinc-700">
           <span>{__("Package")}</span>
           <select
@@ -213,8 +213,8 @@ export function LanguagePacksPanel({ csrfToken, onApiError, onDirtyChange, reset
       ) : (
         <div className="space-y-4">
           {domains.map((dom) => (
-            <div key={`${dom.scope}:${dom.domain}`} className="overflow-hidden rounded-xl border border-zinc-200 bg-white">
-              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-zinc-200 bg-zinc-50 px-3.5 py-2.5">
+            <section key={`${dom.scope}:${dom.domain}`} className="space-y-2.5 border-t border-zinc-200 pt-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex min-w-0 flex-wrap items-center gap-2 text-sm font-semibold text-zinc-900">
                   <span>{dom.name}</span>
                   <AdminBadge tone="neutral">{enumLabel(dom.scope)}</AdminBadge>
@@ -227,9 +227,9 @@ export function LanguagePacksPanel({ csrfToken, onApiError, onDirtyChange, reset
                 )}
               </div>
               {dom.packs.length === 0 ? (
-                <p className="px-3.5 py-4 text-sm text-zinc-500">{__("No custom or bundled language packs installed.")}</p>
+                <p className="text-sm text-zinc-500">{__("No custom or bundled language packs installed.")}</p>
               ) : (
-                <div className="overflow-x-auto">
+                <div className="overflow-x-auto rounded-xl border border-zinc-200 bg-white">
                 <table className="w-full min-w-[520px] text-left text-sm">
                   <thead className="border-b border-zinc-200 bg-zinc-50 text-xs font-semibold text-zinc-600">
                     <tr>
@@ -268,7 +268,7 @@ export function LanguagePacksPanel({ csrfToken, onApiError, onDirtyChange, reset
                 </table>
                 </div>
               )}
-            </div>
+            </section>
           ))}
         </div>
       )}

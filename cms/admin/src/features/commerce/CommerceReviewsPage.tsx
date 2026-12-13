@@ -7,7 +7,6 @@ import {
   AdminButton,
   AdminEmptyState,
   AdminPageHeader,
-  AdminSubPanel,
   AdminTabs,
   type AdminTabItem,
 } from '../../components/AdminPrimitives.tsx';
@@ -175,12 +174,12 @@ export const CommerceReviewsPage: React.FC<CommerceReviewsPageProps> = ({
           {__("No product reviews found")}
         </AdminEmptyState>
       ) : (
-        <div className="space-y-3">
+        <div className="divide-y divide-zinc-200 border-t border-zinc-200">
           {items.map(rv => {
             const stars = `${'★'.repeat(Math.max(1, Math.min(5, rv.rating)))}${'☆'.repeat(5 - Math.max(1, Math.min(5, rv.rating)))}`;
             const isBusy = busyId === rv.id;
             return (
-              <AdminSubPanel key={rv.id} className="space-y-2.5" data-testid={`commerce-review-row-${rv.id}`}>
+              <article key={rv.id} className="space-y-2.5 py-4" data-testid={`commerce-review-row-${rv.id}`}>
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div className="space-y-1">
                     <div className="flex flex-wrap items-center gap-2 text-xs text-zinc-600">
@@ -254,7 +253,7 @@ export const CommerceReviewsPage: React.FC<CommerceReviewsPageProps> = ({
                     <span className="whitespace-pre-line">{rv.admin_reply}</span>
                   </div>
                 )}
-              </AdminSubPanel>
+              </article>
             );
           })}
         </div>

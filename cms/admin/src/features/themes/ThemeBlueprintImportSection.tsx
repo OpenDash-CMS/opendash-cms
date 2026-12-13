@@ -205,6 +205,7 @@ export const ThemeBlueprintImportSection: React.FC<ThemeBlueprintImportSectionPr
   return (
     <AdminSubPanel
       as="section"
+      divider={false}
       className="space-y-4"
       aria-label={__('Import Demo Blueprint')}
       data-testid="blueprint-import-section"

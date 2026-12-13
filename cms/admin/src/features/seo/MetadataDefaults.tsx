@@ -270,7 +270,7 @@ export function MetadataDefaults({
               includeNoindex
               onChange={(robots) => setProfile((p) => ({ ...p, robots }))}
             />
-            <details className="rounded-xl border border-zinc-200 bg-zinc-50/50 p-3.5">
+            <details className="border-t border-zinc-200 pt-3.5">
               <summary className="cursor-pointer text-xs font-semibold text-zinc-800">
                 {__('Preview with sample content')}
               </summary>
@@ -305,7 +305,7 @@ export function MetadataDefaults({
                   {__('Preview')}
                 </AdminButton>
                 {preview && (
-                  <div className="space-y-1 rounded-lg border border-zinc-200 bg-white p-3">
+                  <div className="space-y-1 border-l-2 border-zinc-200 pl-3">
                     <p className="text-lg font-medium text-od-accent">{metadataLabel(preview, 'title', preview.title)}</p>
                     <p className="text-sm text-zinc-600">{metadataLabel(preview, 'description', preview.description)}</p>
                     {(preview.title_truncated || preview.description_truncated) && (

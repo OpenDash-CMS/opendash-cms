@@ -68,7 +68,7 @@ export const ContactMessageDrawer: React.FC<ContactMessageDrawerProps> = ({
         data-testid="contact-message-split-pane"
         aria-label={title}
       >
-        <AdminSubPanel className="space-y-3 bg-white">
+        <AdminSubPanel divider={false} className="space-y-3 border-t border-zinc-200 pt-5 lg:border-l lg:border-t-0 lg:pl-5 lg:pt-0">
           <div className="flex items-center justify-between gap-2 border-b border-zinc-200 pb-2.5">
             <h3 className="m-0 text-sm font-semibold text-zinc-950">{title}</h3>
             <AdminButton variant="ghost" size="sm" onClick={onClose} aria-label={__('Close')}>

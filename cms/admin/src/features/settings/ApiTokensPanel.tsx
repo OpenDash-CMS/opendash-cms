@@ -100,7 +100,7 @@ export const ApiTokensPanel: React.FC<ApiTokensPanelProps> = ({ csrfToken, onApi
 
       {revealedToken && <ApiTokenConnectBox token={revealedToken} />}
 
-      <AdminSubPanel>
+      <AdminSubPanel divider={false}>
         <form className="flex flex-wrap items-end gap-3" onSubmit={handleCreate}>
           <label className="flex min-w-[200px] flex-1 flex-col gap-1 text-xs font-medium text-zinc-700">
             <span>{__('Token name')}</span>

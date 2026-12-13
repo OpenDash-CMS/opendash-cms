@@ -34,7 +34,7 @@ export const TermSeoFields: React.FC<TermSeoFieldsProps> = ({
     <AdminSubPanel
       as="fieldset"
       disabled={disabled || editorRestricted}
-      className="space-y-3 bg-white"
+      className="space-y-3"
       data-testid="term-seo-fields"
     >
       <legend className="sr-only">{__('SEO metadata')}</legend>

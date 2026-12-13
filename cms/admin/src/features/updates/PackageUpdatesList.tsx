@@ -84,7 +84,7 @@ export const PackageUpdatesList: React.FC<PackageUpdatesListProps> = ({
       {visible.length === 0 ? (
         <AdminEmptyState>{__('No official packages match this filter.')}</AdminEmptyState>
       ) : (
-        <ul className="space-y-3 pl-0 list-none" data-testid="updates-packages-list">
+        <ul className="divide-y divide-zinc-200 border-t border-zinc-200 pl-0 list-none" data-testid="updates-packages-list">
           {visible.map((item) => {
             const displayName = item.name;
             const kindLabel = item.kind === 'theme' ? __('Theme') : __('Plugin');
@@ -132,7 +132,7 @@ export const PackageUpdatesList: React.FC<PackageUpdatesListProps> = ({
             return (
               <li
                 key={pkgKey}
-                className="rounded-xl border border-zinc-200 bg-zinc-50/50 p-4"
+                className="py-4"
                 data-testid={`update-package-row-${item.kind}-${item.package_id}`}
               >
                 <div className="flex flex-wrap items-start justify-between gap-3">

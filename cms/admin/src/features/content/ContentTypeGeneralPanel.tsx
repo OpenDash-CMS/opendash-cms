@@ -120,7 +120,7 @@ export const ContentTypeGeneralPanel: React.FC<ContentTypeGeneralPanelProps> = (
 
   if (!canEditSettings && isPattern) {
     return (
-      <AdminSubPanel className="text-sm text-zinc-600">
+      <AdminSubPanel divider={false} className="text-sm text-zinc-600">
         {__("Pattern is a private content type and its configuration cannot be changed.")}
       </AdminSubPanel>
     );
@@ -195,7 +195,7 @@ export const ContentTypeGeneralPanel: React.FC<ContentTypeGeneralPanelProps> = (
         )}
 
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-          <AdminSubPanel className="space-y-3">
+          <AdminSubPanel divider={false} className="space-y-3">
             <h4 className="text-xs font-semibold uppercase tracking-wide text-zinc-700">{__("Visibility, archive & routing")}</h4>
             {canEditSettings && (
               <>
@@ -288,7 +288,7 @@ export const ContentTypeGeneralPanel: React.FC<ContentTypeGeneralPanelProps> = (
 
           {canEditSettings && (
             <div className="space-y-4">
-              <AdminSubPanel className="space-y-2.5">
+              <AdminSubPanel divider={false} className="space-y-2.5">
                 <h4 className="text-xs font-semibold uppercase tracking-wide text-zinc-700">{__("Editor screen features")}</h4>
                 <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                   {supportOptions.map(opt => (

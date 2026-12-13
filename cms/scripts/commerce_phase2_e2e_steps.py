@@ -56,8 +56,10 @@ def run_phase2_checks(
     expect(page.locator("#entry-title-input")).to_be_visible()
     page.locator("#entry-title-input").fill("Ebook OpenDash")
     page.get_by_test_id("commerce-simple-price").fill("50000")
+    page.get_by_test_id("product-data-tabs-inventory").click()
     page.get_by_test_id("commerce-simple-sku").fill("DIGI-E2E")
     page.get_by_test_id("commerce-simple-stock").fill("10")
+    page.get_by_test_id("product-data-tabs-fulfillment").click()
     page.get_by_label("Requires shipping").uncheck()
     with page.expect_response(
         lambda r: r.url.endswith("/api/admin/content-types/product/entries/composite") and r.request.method == "POST"
@@ -67,6 +69,7 @@ def run_phase2_checks(
     digi_entry_id = d_res.value.json()["entry"]["id"]
 
     page.goto(f"{base}/admin#/cpt/product/{digi_entry_id}/edit", wait_until="domcontentloaded")
+    page.get_by_test_id("product-data-tabs-fulfillment").click()
     expect(page.get_by_test_id("digital-file-upload-input")).to_be_visible()
     with page.expect_response(
         lambda r: "/digital-files/upload" in r.url and r.request.method == "POST"

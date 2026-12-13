@@ -115,8 +115,8 @@ def run(binary: pathlib.Path, artifacts: pathlib.Path, checks: list[str]) -> dic
                     # CUJ 1: Sidebar Tools navigation, CRUD, shadowed warning, filters, public precedence
                     page.goto(base + "/admin/#/dashboard", wait_until="domcontentloaded")
                     nav = page.get_by_role("navigation", name="Admin sections")
-                    expect(nav.locator('a[href="#/tools/redirects"]')).to_be_visible(timeout=20000)
-                    nav.locator('a[href="#/tools/redirects"]').click()
+                    expect(nav.locator('a[href="#/redirects"]')).to_be_visible(timeout=20000)
+                    nav.locator('a[href="#/redirects"]').click()
                     expect(page.get_by_test_id("redirects-tools-panel")).to_be_visible(timeout=20000)
                     expect(page.get_by_test_id("manual-redirects-panel")).to_be_visible()
 
@@ -214,6 +214,7 @@ def run(binary: pathlib.Path, artifacts: pathlib.Path, checks: list[str]) -> dic
                         assert status == expected_status, (path, status)
 
                     page.goto(base + "/admin/#/tools/404-log", wait_until="domcontentloaded")
+                    page.wait_for_function("() => location.hash === '#/redirects/404-log'", timeout=15000)
                     expect(page.get_by_test_id("not-found-log-panel")).to_be_visible(timeout=15000)
                     row1 = page.locator("tr", has_text="/missing-e2e-1")
                     expect(row1).to_be_visible()
@@ -223,7 +224,7 @@ def run(binary: pathlib.Path, artifacts: pathlib.Path, checks: list[str]) -> dic
 
                     row1.get_by_test_id("not-found-create-redirect-btn").click()
                     expect(page.get_by_test_id("redirect-form-modal")).to_be_visible()
-                    expect(page).to_have_url(base + "/admin/#/tools/404-log")
+                    expect(page).to_have_url(base + "/admin/#/redirects/404-log")
                     expect(page.get_by_test_id("redirect-source-input")).to_have_value("/missing-e2e-1")
                     page.get_by_test_id("redirect-target-input").fill("/live-page")
                     page.get_by_test_id("redirect-save-btn").click()
@@ -245,7 +246,7 @@ def run(binary: pathlib.Path, artifacts: pathlib.Path, checks: list[str]) -> dic
                     checks.append("cuj3_404_telemetry_one_click_bulk_delete_and_clear")
 
                     # CUJ 5: 412 conflict rebase, 401 draft recovery, vi + mobile, Editor RBAC
-                    page.goto(base + "/admin/#/tools/redirects", wait_until="domcontentloaded")
+                    page.goto(base + "/admin/#/redirects", wait_until="domcontentloaded")
                     expect(page.locator("tr", has_text="/csv-e2e")).to_be_visible()
                     list_data = api_json(ctx, "GET", base, "/api/admin/redirects?q=csv-e2e")
                     csv_rule = list_data["items"][0]
@@ -306,7 +307,7 @@ def run(binary: pathlib.Path, artifacts: pathlib.Path, checks: list[str]) -> dic
                         )
                     ).to_be_visible(timeout=20000)
                     page.screenshot(path=str(artifacts / "redirects-vi-mobile.png"), full_page=True)
-                    page.goto(base + "/admin/#/tools/404-log", wait_until="domcontentloaded")
+                    page.goto(base + "/admin/#/redirects/404-log", wait_until="domcontentloaded")
                     expect(page.get_by_test_id("not-found-log-panel")).to_be_visible(timeout=15000)
                     expect(page.get_by_test_id("not-found-clear-btn")).to_contain_text("Dọn nhật ký")
                     checks.append("cuj5_vi_locale_and_390px_mobile")
@@ -315,7 +316,7 @@ def run(binary: pathlib.Path, artifacts: pathlib.Path, checks: list[str]) -> dic
                     editor_ctx = browser.new_context(viewport={"width": 1280, "height": 800})
                     admin_login(editor_ctx, base, "redir_editor", editor_pw)
                     editor_page = editor_ctx.new_page()
-                    for h in ("#/tools/redirects", "#/tools/404-log"):
+                    for h in ("#/redirects", "#/redirects/404-log", "#/tools/redirects", "#/tools/404-log"):
                         editor_page.goto(base + "/admin/" + h, wait_until="domcontentloaded")
                         expect(editor_page.get_by_test_id("rbac-forbidden")).to_be_visible(timeout=15000)
                     for api_path in ("/api/admin/redirects", "/api/admin/404-logs"):

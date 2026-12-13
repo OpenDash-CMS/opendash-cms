@@ -125,7 +125,7 @@ export const ThemeTemplateOverridesTab: React.FC<ThemeTemplateOverridesTabProps>
 
   return (
     <section className="space-y-4" aria-label={__('Site template overrides')} data-testid="themes-overrides-tab">
-      <AdminSubPanel className="flex flex-wrap items-center justify-between gap-3">
+      <AdminSubPanel divider={false} className="flex flex-wrap items-center justify-between gap-3">
         <div className="space-y-0.5">
           <h3 className="text-base font-semibold text-zinc-950">
             {__('Site template overrides ({{count}})', { count: items.length })}
@@ -158,9 +158,9 @@ export const ThemeTemplateOverridesTab: React.FC<ThemeTemplateOverridesTabProps>
       {notice && <AdminAlert tone={notice.tone}>{notice.text}</AdminAlert>}
 
       {filtered.length > 0 ? (
-        <div className="space-y-2.5">
+        <div className="divide-y divide-zinc-200 border-t border-zinc-200">
           {filtered.map(item => (
-            <article key={item.id} className="flex min-w-0 flex-wrap items-center justify-between gap-3 rounded-xl border border-zinc-200 bg-white p-4">
+            <article key={item.id} className="flex min-w-0 flex-wrap items-center justify-between gap-3 py-3.5">
               <div className="min-w-0">
                 <strong className="break-all text-sm font-semibold text-zinc-950">{item.canonical_target_key}</strong>
                 <p className="text-xs text-zinc-600">{item.effective_source?.label ?? __('Site override')}</p>

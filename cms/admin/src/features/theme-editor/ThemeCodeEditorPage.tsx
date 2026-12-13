@@ -275,8 +275,7 @@ export const ThemeCodeEditorPage: React.FC<ThemeCodeEditorPageProps> = ({
   return (
     <section className="min-w-0 space-y-5" data-testid="theme-code-editor-page">
       <header>
-        <p className="text-xs font-semibold uppercase tracking-widest text-od-accent">{__('Appearance / Themes')}</p>
-        <h2 className="mt-1 text-2xl font-bold tracking-tight text-zinc-950">{__('Theme code editor')}</h2>
+        <h2 className="text-2xl font-bold tracking-tight text-zinc-950">{__('Theme code editor')}</h2>
       </header>
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-zinc-200 pb-3">
         <div className="flex flex-wrap items-center gap-2.5">

@@ -239,12 +239,12 @@ export const HubPublisherPage: React.FC<HubPublisherPageProps> = ({
       {notice && <AdminAlert tone="success">{notice}</AdminAlert>}
 
       {loading && !status ? (
-        <div className="rounded-xl border border-zinc-200 bg-white p-6 text-sm text-zinc-500">
+        <p className="py-4 text-sm text-zinc-500">
           {__('Loading Hub Publisher telemetry...')}
-        </div>
+        </p>
       ) : status && (
         <>
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="grid grid-cols-1 divide-y divide-zinc-200 border-y border-zinc-200 sm:grid-cols-2 lg:grid-cols-4 lg:divide-x lg:divide-y-0">
             {[
               { key: 'cloud_template', heading: __('Cloud Templates'), count: status.published_counts.cloud_templates },
               { key: 'theme_package', heading: __('Theme Packages'), count: status.published_counts.theme_packages },
@@ -253,7 +253,7 @@ export const HubPublisherPage: React.FC<HubPublisherPageProps> = ({
             ].map((card) => (
               <div
                 key={card.key}
-                className="flex items-center justify-between rounded-xl border border-zinc-200 bg-white p-4"
+                className="flex items-center justify-between py-3 lg:px-4 first:lg:pl-0 last:lg:pr-0"
               >
                 <div>
                   <p className="text-xs font-medium text-zinc-500">{card.heading}</p>
@@ -270,8 +270,8 @@ export const HubPublisherPage: React.FC<HubPublisherPageProps> = ({
             ))}
           </div>
 
-          <div className="grid gap-4 lg:grid-cols-2">
-            <div className="rounded-xl border border-zinc-200 bg-white p-4 space-y-3">
+          <div className="grid gap-6 lg:grid-cols-2">
+            <div className="space-y-3 pt-1">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
                   <h3 className="text-base font-semibold text-zinc-950">
@@ -359,7 +359,7 @@ export const HubPublisherPage: React.FC<HubPublisherPageProps> = ({
               </div>
             </div>
 
-            <div className="rounded-xl border border-zinc-200 bg-white p-4 space-y-3">
+            <div className="space-y-3 border-t border-zinc-200 pt-5 lg:border-t-0 lg:pt-1">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
                   <div className="flex flex-wrap items-center gap-2">

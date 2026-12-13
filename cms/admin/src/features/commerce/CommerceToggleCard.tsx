@@ -65,7 +65,7 @@ export const CommerceToggleCard: React.FC<CommerceToggleCardProps> = ({
   };
 
   return (
-    <AdminSubPanel as="section" className="space-y-4" data-testid="commerce-toggle-card">
+    <AdminSubPanel as="section" divider={false} className="space-y-4" data-testid="commerce-toggle-card">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div className="space-y-1">
           <div className="flex items-center gap-2.5">

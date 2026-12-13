@@ -183,8 +183,13 @@ export function parseAdminRoute(hash: string, pathname: string = '/admin/'): Par
       }
       return { view: 'commerce', sub: 'invalid', rawHash: hash };
     }
-    if (sub === 'discounts' || sub === 'reviews' || sub === 'settings') {
+    if (sub === 'discounts' || sub === 'reviews' || sub === 'attributes') {
       return { view: 'commerce', sub, rawHash: `#/commerce/${sub}` };
+    }
+    if (sub === 'settings') {
+      const rawTab = params.get('tab')?.trim();
+      const tab = rawTab === 'general' || rawTab === 'products' || rawTab === 'payments' || rawTab === 'shipping' ? rawTab : undefined;
+      return { view: 'commerce', sub: 'settings', ...(tab ? { tab } : {}), rawHash: tab ? `#/commerce/settings?tab=${tab}` : '#/commerce/settings' };
     }
     return { view: 'commerce', sub: 'invalid', rawHash: hash };
   }
@@ -430,8 +435,16 @@ export function parseAdminRoute(hash: string, pathname: string = '/admin/'): Par
     }
     return { view: 'users', sub: segs[1] === 'new' ? 'new' : 'list', rawHash: `#/users${segs[1] === 'new' ? '/new' : ''}` };
   }
+  if (first === 'seo') return { view: 'settings', sub: 'seo', rawHash: '#/seo' };
+  if (first === 'redirects') {
+    const sub = segs[1] === '404-log' ? '404-log' : 'redirects';
+    return { view: 'tools', sub, rawHash: sub === '404-log' ? '#/redirects/404-log' : '#/redirects' };
+  }
   if (first === 'tools') {
     const rawSub = segs[1];
+    if (rawSub === 'redirects' || rawSub === '404-log') {
+      return { view: 'tools', sub: rawSub, rawHash: `#/tools/${rawSub}`, redirectHash: rawSub === '404-log' ? '#/redirects/404-log' : '#/redirects' };
+    }
     const sub = rawSub === 'restore' ? 'backup' : (rawSub ?? 'backup');
     return { view: 'tools', sub, rawHash: `#/tools/${rawSub ?? 'backup'}` };
   }
@@ -460,31 +473,29 @@ export function parseAdminRoute(hash: string, pathname: string = '/admin/'): Par
     if (segs.length > 2) {
       return { view: 'settings', sub: 'invalid', rawHash: hash };
     }
+    if (sub === 'seo') {
+      return { view: 'settings', sub: 'seo', rawHash: '#/settings/seo', redirectHash: '#/seo' };
+    }
+    if (sub === 'reading') {
+      return { view: 'studio', sub: 'reading', studioPanel: 'reading', rawHash: '#/settings/reading', redirectHash: '#/studio/reading' };
+    }
     if (sub === 'security') {
-      return {
-        view: 'settings',
-        sub: 'general',
-        tab: 'security',
-        rawHash: '#/settings/security',
-        redirectHash: '#/settings/general?tab=security',
-      };
+      return { view: 'settings', sub: 'general', tab: 'security', rawHash: '#/settings/security', redirectHash: '#/settings/general?tab=security' };
     }
     if (sub === 'mcp' || sub === 'api-mcp') {
-      return {
-        view: 'settings',
-        sub: 'api',
-        rawHash: `#/settings/${sub}`,
-        redirectHash: '#/settings/api',
-      };
+      return { view: 'settings', sub: 'api', rawHash: `#/settings/${sub}`, redirectHash: '#/settings/api' };
     }
     const validSettingsSubs = new Set([
-      'general', 'reading', 'permalinks', 'multilingual', 'smtp', 'api', 'commerce', 'seo',
+      'general', 'permalinks', 'multilingual', 'smtp', 'api', 'commerce',
     ]);
     if (!validSettingsSubs.has(sub)) {
       return { view: 'settings', sub: 'invalid', rawHash: hash };
     }
     const rawTab = sub === 'general' ? params.get('tab')?.trim() : undefined;
-    const tab = rawTab === 'general' || rawTab === 'public' || rawTab === 'security' ? rawTab : undefined;
+    if (sub === 'general' && rawTab === 'public') {
+      return { view: 'settings', sub: 'general', rawHash: '#/settings/general?tab=public', redirectHash: '#/settings/general' };
+    }
+    const tab = rawTab === 'general' || rawTab === 'security' ? rawTab : undefined;
     return {
       view: 'settings',
       sub,
@@ -515,7 +526,7 @@ export function isRouteAllowed(route: ParsedRoute, role: Role): boolean {
       && (route.entryId ?? 0) > 0;
   }
   if (role === 'admin') return true;
-  if (route.view === 'commerce' && (route.sub === 'customers' || route.sub === 'discounts' || route.sub === 'reviews' || route.sub === 'settings')) {
+  if (route.view === 'commerce' && (route.sub === 'attributes' || route.sub === 'customers' || route.sub === 'discounts' || route.sub === 'reviews' || route.sub === 'settings')) {
     return false;
   }
   if (route.view === 'patterns') return false;

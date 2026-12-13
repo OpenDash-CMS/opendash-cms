@@ -300,9 +300,9 @@ export const OptionsPagesListPage: React.FC<OptionsPagesListPageProps> = ({
       </div>
 
       <div className={isNew || activeDef ? 'grid min-w-0 gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.35fr)]' : 'min-w-0 space-y-2.5'}>
-        <div className="space-y-2.5">
+        <div className="divide-y divide-zinc-200 border-t border-zinc-200">
           {!loading && filteredPages.length === 0 && (
-            <AdminEmptyState>
+            <AdminEmptyState className="mt-4">
               {pages.length === 0
                 ? __("No custom options pages defined yet.")
                 : __("No options pages match the current filter.")}
@@ -314,8 +314,8 @@ export const OptionsPagesListPage: React.FC<OptionsPagesListPageProps> = ({
               <article
                 key={item.page_key}
                 data-options-page-key={item.page_key}
-                className={`rounded-xl border p-3.5 transition-colors ${
-                  active ? 'border-od-accent bg-blue-50/50' : 'border-zinc-200 bg-white'
+                className={`py-3.5 transition-colors ${
+                  active ? 'bg-od-accent-soft/20 px-2.5' : 'hover:bg-zinc-50/70'
                 }`}
               >
                 <div className="flex flex-col gap-3">
@@ -335,7 +335,7 @@ export const OptionsPagesListPage: React.FC<OptionsPagesListPageProps> = ({
                       )}
                     </div>
                   </div>
-                  <div className="flex flex-wrap items-center justify-end gap-1.5 border-t border-zinc-100 pt-2.5">
+                  <div className="flex flex-wrap items-center justify-end gap-1.5 pt-1">
                     <AdminButton
                       variant="secondary"
                       size="sm"

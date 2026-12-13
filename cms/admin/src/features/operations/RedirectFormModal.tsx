@@ -276,7 +276,7 @@ export function RedirectFormModal({
               onChange={(e) => onChange({ targetUrl: e.target.value })}
             />
             {suggestOpen && (
-              <AdminSubPanel className="space-y-2 border border-zinc-200" data-testid="redirect-suggest-panel">
+              <AdminSubPanel divider={false} className="space-y-2 pt-1" data-testid="redirect-suggest-panel">
                 <div className="grid gap-2 sm:grid-cols-2">
                   <select
                     aria-label={__('Content type')}

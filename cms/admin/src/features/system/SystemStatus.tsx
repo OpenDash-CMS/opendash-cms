@@ -64,13 +64,11 @@ export function SystemStatus({ csrfToken = null }: SystemStatusProps) {
 
   return (
     <section className="min-w-0 space-y-5" aria-labelledby="system-status-heading">
-      <div className="flex flex-wrap items-start justify-between gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-widest text-od-accent">{__("Utilities")}</p>
-          <h2 id="system-status-heading" className="mt-1 text-2xl font-bold tracking-tight text-zinc-950">
+          <h2 id="system-status-heading" className="m-0 text-2xl font-bold leading-tight tracking-tight text-zinc-950">
             {__("System status")}
           </h2>
-          <p className="mt-1 text-sm text-zinc-600">{__("Check the HTTP backend and SQLite database connection.")}</p>
         </div>
         <AdminButton
           variant="secondary"
@@ -84,7 +82,7 @@ export function SystemStatus({ csrfToken = null }: SystemStatusProps) {
       </div>
       {error && <AdminAlert tone="error">{__("Unable to connect: {{error}}", { error })}</AdminAlert>}
       {(recovery || health) ? (
-        <div className="space-y-2.5 rounded-xl border border-zinc-200 bg-zinc-50 p-4 text-sm">
+        <div className="space-y-2.5 border-t border-zinc-200 pt-4 text-sm">
           {recovery && (
             <div className="flex flex-wrap items-center gap-2.5" data-testid="system-app-version">
               <span className="font-medium text-zinc-900">
@@ -111,7 +109,7 @@ export function SystemStatus({ csrfToken = null }: SystemStatusProps) {
       ) : null}
 
       {diagnostics && (
-        <div className="min-w-0 space-y-3 rounded-xl border border-zinc-200 bg-zinc-50/50 p-4 text-sm" data-testid="system-diagnostics">
+        <div className="min-w-0 space-y-3 border-t border-zinc-200 pt-4 text-sm" data-testid="system-diagnostics">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex flex-wrap items-center gap-2">
               <AdminBadge tone={diagnostics.dev_mode ? 'warning' : 'neutral'}>

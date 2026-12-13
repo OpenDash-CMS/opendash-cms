@@ -52,7 +52,7 @@ export const ApiMcpSettingsPage: React.FC<ApiMcpSettingsPageProps> = ({ csrfToke
         description={__('Configure MCP server access, REST API bearer tokens, connected OAuth apps, and recent agent activity.')}
       />
 
-      <AdminSubPanel aria-label={__('MCP and REST API Endpoints')} className="space-y-3">
+      <AdminSubPanel divider={false} aria-label={__('MCP and REST API Endpoints')} className="space-y-3">
         <div>
           <h3 className="text-sm font-semibold text-zinc-950">{__('MCP & REST API Endpoints')}</h3>
           <p className="mt-0.5 text-xs text-zinc-600">

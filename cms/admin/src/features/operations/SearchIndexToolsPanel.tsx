@@ -136,31 +136,31 @@ export const SearchIndexToolsPanel: React.FC<SearchIndexToolsPanelProps> = ({
       )}
 
       {status && (
-        <dl className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-          <AdminSubPanel className="flex flex-col justify-between p-3.5">
+        <dl className="grid grid-cols-1 divide-y divide-zinc-200 border-y border-zinc-200 sm:grid-cols-3 sm:divide-x sm:divide-y-0">
+          <div className="flex flex-col justify-between py-3 sm:px-4 first:sm:pl-0">
             <dt className="text-xs font-medium text-zinc-600">{__('Indexed documents')}</dt>
             <dd className="ml-0 mt-1 text-2xl font-semibold tabular-nums text-zinc-950" data-testid="search-indexed-count">
               {status.indexed_documents}
             </dd>
-          </AdminSubPanel>
-          <AdminSubPanel className="flex flex-col justify-between p-3.5">
+          </div>
+          <div className="flex flex-col justify-between py-3 sm:px-4">
             <dt className="text-xs font-medium text-zinc-600">{__('Eligible published entries')}</dt>
             <dd className="ml-0 mt-1 text-2xl font-semibold tabular-nums text-zinc-950" data-testid="search-eligible-count">
               {status.eligible_published_entries}
             </dd>
-          </AdminSubPanel>
-          <AdminSubPanel className="flex flex-col justify-between p-3.5">
+          </div>
+          <div className="flex flex-col justify-between py-3 sm:px-4 last:sm:pr-0">
             <dt className="text-xs font-medium text-zinc-600">{__('Status')}</dt>
             <dd className="ml-0 mt-2" data-testid="search-sync-badge">
               <AdminBadge tone={status.in_sync ? 'success' : 'warning'}>
                 {status.in_sync ? __('In sync') : __('Out of sync')}
               </AdminBadge>
             </dd>
-          </AdminSubPanel>
+          </div>
         </dl>
       )}
 
-      <AdminSubPanel className="space-y-2">
+      <AdminSubPanel divider={false} className="space-y-2">
         <h3 className="text-sm font-semibold text-zinc-950">{__('Last reindex job')}</h3>
         {status?.last_job ? (
           <div className="space-y-1.5 text-sm text-zinc-700" data-testid="search-last-job">

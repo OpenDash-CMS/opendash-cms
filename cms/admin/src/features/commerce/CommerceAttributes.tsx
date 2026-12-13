@@ -35,13 +35,15 @@ export function pruneEmptyLabels(labels: Record<string, string>): Record<string,
   return cleaned;
 }
 
-function useDictionary(onApiError: Props['onApiError']) {
+function useDictionary(onApiError: Props['onApiError'], skip = false) {
   const [items, setItems] = useState<CommerceAttribute[]>([]);
   const reload = () =>
     listAttributes()
       .then((result) => setItems(result.items))
       .catch((error) => onApiError(error, __('Could not load commerce settings.')));
-  useEffect(() => { void reload(); }, []);
+  useEffect(() => {
+    if (!skip) void reload();
+  }, [skip]);
   return { items, reload };
 }
 
@@ -51,11 +53,13 @@ export function CommerceAttributes({
   csrfToken,
   localeState = EMPTY_ADMIN_LOCALE_STATE,
   commerceEnabled = true,
+  standalone = false,
   onApiError,
 }: Props & {
   csrfToken: string | null;
   localeState?: AdminLocaleState;
   commerceEnabled?: boolean;
+  standalone?: boolean;
 }) {
   const { uiLocale } = useI18n();
   const defaultLocale = localeState.defaultLocale?.code || uiLocale || 'en';
@@ -113,15 +117,14 @@ export function CommerceAttributes({
     }
   };
 
-  return (
-    <details className="border-t border-zinc-200 py-4">
-      <summary className="cursor-pointer text-base font-semibold text-zinc-950">{__('Product Attributes')}</summary>
+  const body = (
+    <>
       {!commerceEnabled ? (
-        <AdminAlert tone="info" className="mt-3">
+        <AdminAlert tone="info" className={standalone ? undefined : 'mt-3'}>
           {__('Enable Commerce above before adding or editing product attributes.')}
         </AdminAlert>
       ) : (
-        <form className="mt-3 space-y-3" onSubmit={submit}>
+        <form className={standalone ? 'max-w-3xl space-y-4' : 'mt-3 space-y-3'} onSubmit={submit}>
           {notice && <AdminAlert tone="success">{notice}</AdminAlert>}
           <select
             aria-label={__('Product Attributes')}
@@ -292,47 +295,80 @@ export function CommerceAttributes({
           </div>
         </form>
       )}
+    </>
+  );
+
+  if (standalone) {
+    return <div className="space-y-4">{body}</div>;
+  }
+
+  return (
+    <details className="border-t border-zinc-200 py-4">
+      <summary className="cursor-pointer text-base font-semibold text-zinc-950">{__('Product Attributes')}</summary>
+      {body}
     </details>
   );
 }
 
 export function ProductAttributes({
+  items: providedItems,
   value,
   onChange,
   onApiError,
   disabled,
   preferredLocale,
-}: Props & { value: ProductCommerceInput; onChange: (v: ProductCommerceInput) => void; disabled: boolean; preferredLocale?: string }) {
+}: Props & {
+  items?: CommerceAttribute[];
+  value: ProductCommerceInput;
+  onChange: (v: ProductCommerceInput) => void;
+  disabled: boolean;
+  preferredLocale?: string;
+}) {
   const { uiLocale } = useI18n();
   const activeLocale = preferredLocale?.trim() || uiLocale || 'en';
-  const { items } = useDictionary(onApiError);
+  const { items: fetchedItems } = useDictionary(onApiError, Boolean(providedItems));
+  const items = providedItems ?? fetchedItems;
   if (!items.length) return null;
   const axes = value.axes ?? {};
   const mappings = value.variant_attributes ?? {};
   return (
     <fieldset className="m-0 min-w-0 space-y-3 border-0 p-0" disabled={disabled}>
       <legend className="text-xs font-semibold text-zinc-700">{__('Product Attributes')}</legend>
-      {items.filter((x) => x.kind === 'product').map((x) => (
-        <label className="flex flex-col gap-1 text-xs font-medium text-zinc-700" key={x.code}>
-          <span>{resolveAttributeLabel(x.labels, activeLocale, x.code)}</span>
-          <select
-            className={`${ADMIN_CONTROL_CLASS} h-auto min-h-9 py-1.5`}
-            multiple
-            value={value.attributes?.[x.code] ?? []}
-            onChange={(e) => {
-              const attributes = { ...value.attributes };
-              const selected = Array.from(e.currentTarget.selectedOptions, (o) => o.value);
-              if (selected.length) attributes[x.code] = selected;
-              else delete attributes[x.code];
-              onChange({ ...value, attributes });
-            }}
-          >
-            {x.values.map((v) => (
-              <option key={v.code} value={v.code}>{resolveAttributeLabel(v.labels, activeLocale, v.code)}</option>
-            ))}
-          </select>
-        </label>
-      ))}
+      {items.filter((x) => x.kind === 'product').map((x) => {
+        const selectedCodes = value.attributes?.[x.code] ?? [];
+        const toggleValue = (valCode: string) => {
+          const next = selectedCodes.includes(valCode)
+            ? selectedCodes.filter((c) => c !== valCode)
+            : [...selectedCodes, valCode];
+          const attributes = { ...value.attributes };
+          if (next.length) attributes[x.code] = next;
+          else delete attributes[x.code];
+          onChange({ ...value, attributes });
+        };
+        return (
+          <div className="flex flex-col gap-1.5 text-xs font-medium text-zinc-700" key={x.code}>
+            <span>{resolveAttributeLabel(x.labels, activeLocale, x.code)}</span>
+            <div className="flex flex-wrap gap-1.5">
+              {x.values.map((v) => {
+                const selected = selectedCodes.includes(v.code);
+                return (
+                  <AdminButton
+                    key={v.code}
+                    type="button"
+                    size="sm"
+                    variant={selected ? 'primary' : 'secondary'}
+                    aria-pressed={selected}
+                    disabled={disabled}
+                    onClick={() => toggleValue(v.code)}
+                  >
+                    {resolveAttributeLabel(v.labels, activeLocale, v.code)}
+                  </AdminButton>
+                );
+              })}
+            </div>
+          </div>
+        );
+      })}
       {value.options.map((opt, index) => {
         const axis = String(index + 1);
         const attr = items.find((x) => x.code === axes[axis]);

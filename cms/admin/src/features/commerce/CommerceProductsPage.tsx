@@ -10,7 +10,7 @@ import {
   AdminButton,
   AdminEmptyState,
   AdminPageHeader,
-  AdminSubPanel,
+  AdminTabs,
 } from '../../components/AdminPrimitives.tsx';
 import { AdminPageJump } from '../../components/AdminPageJump.tsx';
 import { ModalDialog, ModalDialogHeader } from '../../components/ModalDialog.tsx';
@@ -198,7 +198,7 @@ export const CommerceProductsPage: React.FC<CommerceProductsPageProps> = ({
   const totalPages = Math.max(1, Math.ceil(total / 20));
 
   return (
-    <div className="space-y-5" data-testid="commerce-products-page">
+    <div className="space-y-4" data-testid="commerce-products-page">
       {confirmDialogNode}
       <AdminPageHeader
         eyebrow={__("Commerce")}
@@ -210,11 +210,11 @@ export const CommerceProductsPage: React.FC<CommerceProductsPageProps> = ({
               <>
                 <a
                   href={exportProductsCsvUrl}
-                  className="inline-flex h-9 items-center rounded-md border border-zinc-300 bg-white px-3 text-sm font-medium text-zinc-700 hover:bg-zinc-50"
+                  className="inline-flex h-8 items-center rounded-md border border-zinc-300 bg-white px-3 text-xs font-medium text-zinc-700 hover:bg-zinc-50"
                 >
                   {__("Export CSV")}
                 </a>
-                <AdminButton variant="secondary" size="md" onClick={() => { setCsvReport(null); setCsvOpen(true); }} data-testid="commerce-open-csv-import">
+                <AdminButton variant="secondary" size="sm" onClick={() => { setCsvReport(null); setCsvOpen(true); }} data-testid="commerce-open-csv-import">
                   {__("Import CSV")}
                 </AdminButton>
               </>
@@ -223,13 +223,13 @@ export const CommerceProductsPage: React.FC<CommerceProductsPageProps> = ({
               href="/shop"
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex h-9 items-center rounded-md border border-zinc-300 bg-white px-3 text-sm font-medium text-zinc-700 hover:bg-zinc-50"
+              className="inline-flex h-8 items-center rounded-md border border-zinc-300 bg-white px-3 text-xs font-medium text-zinc-700 hover:bg-zinc-50"
             >
               {__("View shop ↗")}
             </a>
             <AdminButton
               variant="primary"
-              size="md"
+              size="sm"
               data-testid="commerce-add-product-btn"
               onClick={() => onNavigateHash('#/cpt/product/new')}
             >
@@ -239,80 +239,91 @@ export const CommerceProductsPage: React.FC<CommerceProductsPageProps> = ({
         }
       />
 
+      <div className="border-b border-zinc-200">
+        <AdminTabs<'all' | 'published' | 'draft'>
+          tabs={[
+            { id: 'all', label: __('All') },
+            { id: 'published', label: __('Published') },
+            { id: 'draft', label: __('Draft') },
+          ]}
+          activeId={status === 'published' || status === 'draft' ? status : 'all'}
+          onChange={nextStatus => {
+            setStatus(nextStatus === 'all' ? '' : nextStatus);
+            setPage(1);
+          }}
+          ariaLabel={__('Filter by status')}
+          testId="commerce-products-status-tabs"
+          className="border-b-0"
+          wrap
+        />
+      </div>
+
       {notice && <AdminAlert tone="success">{notice}</AdminAlert>}
 
-      <AdminSubPanel className="flex flex-wrap items-center gap-3 p-3">
-        <input
-          type="search"
-          value={q}
-          onChange={e => { setQ(e.target.value); setPage(1); }}
-          placeholder={__("Search products…")}
-          aria-label={__("Search products")}
-          className={`${ADMIN_TOOLBAR_INPUT_CLASS} flex-1 sm:min-w-[200px]`}
-        />
-        <select
-          className={ADMIN_TOOLBAR_SELECT_CLASS}
-          value={kind}
-          onChange={e => { setKind(e.target.value); setPage(1); }}
-          aria-label={__("Filter by kind")}
-        >
-          <option value="">{__("All product kinds")}</option>
-          <option value="simple">{__("Simple")}</option>
-          <option value="variable">{__("Variable")}</option>
-          <option value="digital">{__("Digital")}</option>
-        </select>
-        <select
-          className={ADMIN_TOOLBAR_SELECT_CLASS}
-          value={status}
-          onChange={e => { setStatus(e.target.value); setPage(1); }}
-          aria-label={__("Filter by status")}
-        >
-          <option value="">{__("All statuses")}</option>
-          <option value="published">{__("Published")}</option>
-          <option value="draft">{__("Draft")}</option>
-        </select>
-        <select
-          className={ADMIN_TOOLBAR_SELECT_CLASS}
-          value={stock}
-          onChange={e => { setStock(e.target.value); setPage(1); }}
-          aria-label={__("Filter by stock")}
-        >
-          <option value="">{__("All stock levels")}</option>
-          <option value="in_stock">{__("In stock")}</option>
-          <option value="low_stock">{__("Low stock")}</option>
-          <option value="out_of_stock">{__("Out of stock")}</option>
-        </select>
-        <select
-          className={ADMIN_TOOLBAR_SELECT_CLASS}
-          value={sort}
-          onChange={e => { setSort(e.target.value); setPage(1); }}
-          aria-label={__("Sort products")}
-        >
-          <option value="updated_desc">{__("Recently updated")}</option>
-          <option value="price_asc">{__("Price: Low to High")}</option>
-          <option value="price_desc">{__("Price: High to Low")}</option>
-          <option value="stock_asc">{__("Lowest stock")}</option>
-          <option value="sales_desc">{__("Best selling")}</option>
-        </select>
-      </AdminSubPanel>
+      <div className="space-y-3 rounded-xl border border-zinc-200 bg-white p-3.5">
+        <div className="flex flex-wrap items-center gap-3">
+          <input
+            type="search"
+            value={q}
+            onChange={e => { setQ(e.target.value); setPage(1); }}
+            placeholder={__("Search products…")}
+            aria-label={__("Search products")}
+            className={`${ADMIN_TOOLBAR_INPUT_CLASS} flex-1 sm:min-w-[200px]`}
+          />
+          <select
+            className={ADMIN_TOOLBAR_SELECT_CLASS}
+            value={kind}
+            onChange={e => { setKind(e.target.value); setPage(1); }}
+            aria-label={__("Filter by kind")}
+          >
+            <option value="">{__("All product kinds")}</option>
+            <option value="simple">{__("Simple")}</option>
+            <option value="variable">{__("Variable")}</option>
+            <option value="digital">{__("Digital")}</option>
+          </select>
+          <select
+            className={ADMIN_TOOLBAR_SELECT_CLASS}
+            value={stock}
+            onChange={e => { setStock(e.target.value); setPage(1); }}
+            aria-label={__("Filter by stock")}
+          >
+            <option value="">{__("All stock levels")}</option>
+            <option value="in_stock">{__("In stock")}</option>
+            <option value="low_stock">{__("Low stock")}</option>
+            <option value="out_of_stock">{__("Out of stock")}</option>
+          </select>
+          <select
+            className={ADMIN_TOOLBAR_SELECT_CLASS}
+            value={sort}
+            onChange={e => { setSort(e.target.value); setPage(1); }}
+            aria-label={__("Sort products")}
+          >
+            <option value="updated_desc">{__("Recently updated")}</option>
+            <option value="price_asc">{__("Price: Low to High")}</option>
+            <option value="price_desc">{__("Price: High to Low")}</option>
+            <option value="stock_asc">{__("Lowest stock")}</option>
+            <option value="sales_desc">{__("Best selling")}</option>
+          </select>
+        </div>
 
-      {selectedIds.length > 0 && csrfToken && (
-        <AdminSubPanel className="flex flex-wrap items-center gap-2 px-4 py-2.5 text-xs" data-testid="commerce-bulk-bar">
-          <span className="font-semibold text-zinc-900">{__("Selected ({{count}})", { count: selectedIds.length })}</span>
-          <AdminButton variant="secondary" size="sm" loading={busy} onClick={() => void runBulk('publish')}>{__("Publish")}</AdminButton>
-          <AdminButton variant="secondary" size="sm" loading={busy} onClick={() => void runBulk('draft')}>{__("Draft")}</AdminButton>
-          <AdminButton variant="secondary" size="sm" loading={busy} onClick={() => void runBulk('set_taxable')}>{__("Taxable")}</AdminButton>
-          <AdminButton variant="secondary" size="sm" loading={busy} onClick={() => void runBulk('set_untaxable')}>{__("Non-taxable")}</AdminButton>
-          <AdminButton variant="danger" size="sm" loading={busy} onClick={() => void runBulk('trash')}>{__("Trash")}</AdminButton>
-        </AdminSubPanel>
-      )}
+        {selectedIds.length > 0 && csrfToken && (
+          <div className="flex flex-wrap items-center gap-2 border-t border-zinc-200 pt-2.5 text-xs" data-testid="commerce-bulk-bar">
+            <span className="font-semibold text-zinc-900">{__("Selected ({{count}})", { count: selectedIds.length })}</span>
+            <AdminButton variant="secondary" size="sm" loading={busy} onClick={() => void runBulk('publish')}>{__("Publish")}</AdminButton>
+            <AdminButton variant="secondary" size="sm" loading={busy} onClick={() => void runBulk('draft')}>{__("Draft")}</AdminButton>
+            <AdminButton variant="secondary" size="sm" loading={busy} onClick={() => void runBulk('set_taxable')}>{__("Taxable")}</AdminButton>
+            <AdminButton variant="secondary" size="sm" loading={busy} onClick={() => void runBulk('set_untaxable')}>{__("Non-taxable")}</AdminButton>
+            <AdminButton variant="danger" size="sm" loading={busy} onClick={() => void runBulk('trash')}>{__("Trash")}</AdminButton>
+          </div>
+        )}
+      </div>
 
       {loading ? (
         <p className="text-sm text-zinc-500">{__("Loading products…")}</p>
       ) : items.length === 0 ? (
         <AdminEmptyState>{__("No products found. Click Add product to create your first item.")}</AdminEmptyState>
       ) : (
-        <div className="overflow-x-auto rounded-lg border border-zinc-200 bg-white">
+        <div className="overflow-x-auto rounded-xl border border-zinc-200 bg-white">
           <table className="w-full min-w-[680px] text-left text-sm">
             <thead className="border-b border-zinc-200 bg-zinc-50 text-xs uppercase text-zinc-500">
               <tr>

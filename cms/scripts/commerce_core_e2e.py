@@ -67,20 +67,27 @@ def run_suite(binary: pathlib.Path, transactions=False) -> dict:
             csrf = admin_login(admin_ctx, base, "admin", "Commerce-Admin-2026!", cms_locale="en")
             _media_id = upload_test_media(admin_ctx, base, csrf, make_png(88, 8, 8))
 
-            # 1. Admin Settings UI: enable Commerce, set VND + VietQR + Vietnam shipping zone.
+            # 1. Admin Settings UI: enable Commerce, then configure VND + VietQR + Vietnam shipping zone in Store settings.
             page.goto(f"{base}/admin#/settings/commerce", wait_until="domcontentloaded")
-            expect(page.get_by_test_id("commerce-settings-page")).to_be_visible()
+            expect(page.get_by_test_id("commerce-module-settings-page")).to_be_visible()
             expect(page.get_by_test_id("commerce-status-badge")).to_have_text("Disabled")
             with page.expect_response(lambda r: r.url.endswith("/api/admin/commerce/toggle") and r.request.method == "POST") as tog:
                 page.get_by_test_id("commerce-toggle-btn").click()
             assert tog.value.status == 200, tog.value.text()
             expect(page.get_by_test_id("commerce-status-badge")).to_have_text("Enabled")
 
+            page.get_by_test_id("open-store-settings-btn").click()
+            expect(page.get_by_test_id("commerce-settings-page")).to_be_visible()
             page.get_by_role("button", name="Preset: VND", exact=True).click()
+            page.get_by_test_id("commerce-settings-tabs-payments").click()
+            bank_cb = page.get_by_label("Enable Bank Transfer (VietQR)", exact=True)
+            if not bank_cb.is_checked():
+                bank_cb.check()
             page.get_by_test_id("settings-bank-bin").fill("970436")
             page.get_by_test_id("settings-bank-name").fill("Vietcombank")
             page.get_by_test_id("settings-account-number").fill("0123456789")
             page.get_by_test_id("settings-account-name").fill("CONG TY OPENDASH")
+            page.get_by_test_id("commerce-settings-tabs-shipping").click()
             page.get_by_role("button", name="+ Add zone", exact=True).click()
             with page.expect_response(lambda r: r.url.endswith("/api/admin/commerce/shipping-zones") and r.request.method == "PUT") as z_res:
                 page.get_by_test_id("commerce-settings-save").click()
@@ -120,7 +127,7 @@ def run_suite(binary: pathlib.Path, transactions=False) -> dict:
             page.get_by_test_id("commerce-variant-sku-1").fill("OD-TEE-M")
             page.get_by_test_id("commerce-variant-price-1").fill("219000")
             page.get_by_test_id("commerce-variant-stock-1").fill("5")
-            page.get_by_role("button", name="Select Gallery Images", exact=True).click()
+            page.get_by_test_id("product-gallery-select-btn").click()
             dlg = page.get_by_role("dialog")
             expect(dlg).to_be_visible()
             dlg.get_by_role("listitem").first.locator("button").click()

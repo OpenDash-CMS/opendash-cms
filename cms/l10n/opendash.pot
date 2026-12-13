@@ -41607,6 +41607,160 @@ msgstr ""
 msgid "Show Entry Count"
 msgstr ""
 
+#: admin:feature.plugins.install_new_plugin
+msgctxt "feature.plugins"
+msgid "Install new plugin"
+msgstr ""
+
+#: admin:shell.install_new_plugin
+msgctxt "shell.install_plugin"
+msgid "Install new plugin"
+msgstr ""
+
+#: admin:feature.themes.install_new_theme
+msgid "Install new theme"
+msgstr ""
+
+#: admin:feature.themes.version_tag
+msgid "v{{version}}"
+msgstr ""
+
+#: admin:feature.themes.currently_active
+msgid "Currently active"
+msgstr ""
+
+#: admin:feature.themes.reloading
+msgid "Reloading…"
+msgstr ""
+
+#: admin:feature.seo.home_indexing_warning
+msgid "Website indexing is enabled, but legacy homepage SEO still has noindex enabled."
+msgstr ""
+
+#: admin:feature.seo.clear_homepage_noindex
+msgid "Clear homepage noindex"
+msgstr ""
+
+#: admin:feature.seo.seo_settings_saved
+msgid "SEO settings saved."
+msgstr ""
+
+#: admin:feature.seo.discard_unsaved_seo_changes
+msgid "Discard unsaved SEO changes?"
+msgstr ""
+
+#: admin:feature.seo.search_engine_visibility
+msgid "Search engine visibility"
+msgstr ""
+
+#: admin:feature.seo.search_engine_visibility_help
+msgid "Control whether search engines can crawl and index this website via robots.txt, meta robots, and sitemaps."
+msgstr ""
+
+#: admin:feature.seo.configure_public_origin_general
+msgid "Configure Public origin in General settings"
+msgstr ""
+
+#: admin:feature.seo.robots_allows_crawling
+msgid "robots.txt allows crawling"
+msgstr ""
+
+#: admin:feature.seo.robots_disallow_all
+msgid "robots.txt returns Disallow: /"
+msgstr ""
+
+#: admin:feature.seo.view_robots_txt
+msgid "View robots.txt ↗"
+msgstr ""
+
+#: admin:feature.seo.save_seo_settings
+msgid "Save SEO settings"
+msgstr ""
+
+#: admin:feature.system.site_identity_and_domain
+msgid "Site identity & domain"
+msgstr ""
+
+#: admin:feature.system.site_identity_and_domain_help
+msgid "Configure website title, tagline and public URL origin."
+msgstr ""
+
+#: admin:feature.system.public_origin_default_only
+msgid "Public origin applies to the whole website and can only be edited in the default content language."
+msgstr ""
+
+#: admin:feature.system.language_section_help
+msgid "Choose the admin interface language and HTML lang tag for public pages."
+msgstr ""
+
+#: admin:feature.system.default_content_language_default_only
+msgid "The default content language can only be edited in the default language tab."
+msgstr ""
+
+#: admin:feature.system.date_and_time
+msgid "Date & time"
+msgstr ""
+
+#: admin:feature.system.date_and_time_help
+msgid "Configure how dates and times are formatted across Admin and public pages."
+msgstr ""
+
+#: admin:feature.commerce.configure_inside_commerce
+msgid "Configure currency, tax, product attributes, payments, and shipping inside Commerce."
+msgstr ""
+
+#: admin:feature.commerce.open_store_settings
+msgid "Open Store settings →"
+msgstr ""
+
+#: admin:feature.commerce.variants
+msgid "Variants"
+msgstr ""
+
+#: admin:feature.commerce.shipping_and_digital
+msgid "Shipping & Digital"
+msgstr ""
+
+#: admin:feature.commerce.attributes
+msgid "Attributes"
+msgstr ""
+
+#: admin:feature.commerce.pricing
+msgid "Pricing"
+msgstr ""
+
+#: admin:feature.commerce.product_data
+msgid "Product data"
+msgstr ""
+
+#: admin:feature.commerce.product_data_sections
+msgid "Product data sections"
+msgstr ""
+
+#: admin:feature.commerce.attach_digital_download_files
+msgid "Attach digital download files"
+msgstr ""
+
+#: admin:feature.commerce.product_gallery_count
+msgid "Product gallery ({{count}})"
+msgstr ""
+
+#: admin:feature.commerce.remove_gallery_image
+msgid "Remove gallery image"
+msgstr ""
+
+#: admin:feature.commerce.select_gallery_images
+msgid "+ Select gallery images"
+msgstr ""
+
+#: admin:feature.taxonomy.select_right_term
+msgid "Select a term from the list on the right to edit its extension fields."
+msgstr ""
+
+#: admin:feature.media.all_media
+msgid "All media"
+msgstr ""
+
 #: admin:studio.commerce-layouts
 msgid "Expected a version 1 layout with supported fields."
 msgstr ""

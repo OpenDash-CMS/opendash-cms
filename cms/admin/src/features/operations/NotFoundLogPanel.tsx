@@ -254,7 +254,7 @@ export function NotFoundLogPanel({
             <AdminButton
               variant="secondary"
               size="sm"
-              onClick={() => onNavigateHash('#/tools/redirects')}
+              onClick={() => onNavigateHash('#/redirects')}
             >
               {__('View Redirects')}
             </AdminButton>

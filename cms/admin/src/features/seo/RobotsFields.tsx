@@ -105,7 +105,7 @@ export function RobotsFields({
   }
 
   return (
-    <AdminSubPanel as="fieldset" disabled={disabled} className="space-y-2.5 border border-zinc-200 text-xs text-zinc-700">
+    <AdminSubPanel as="fieldset" divider={false} disabled={disabled} className="space-y-2.5 text-xs text-zinc-700">
       {content}
     </AdminSubPanel>
   );

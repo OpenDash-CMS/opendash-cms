@@ -11,7 +11,7 @@ export function RestoreJobResult({ job }: { job: OperationJob }) {
   };
   let summary: { target_root?: unknown; file_count?: unknown; schema_version?: unknown } | null = null;
   try { summary = job.summary_json ? JSON.parse(job.summary_json) : null; } catch { /* Older receipts may not contain a summary. */ }
-  return <div className="space-y-2 rounded-xl border border-zinc-200 bg-zinc-50 p-4 text-sm" data-testid="restore-job-result" aria-live="polite">
+  return <div className="space-y-2 border-t border-zinc-200 pt-4 text-sm" data-testid="restore-job-result" aria-live="polite">
     <AdminBadge tone={job.state === 'succeeded' ? 'success' : job.state === 'failed' ? 'danger' : 'neutral'}>{labels[job.state]}</AdminBadge>
     <p className="break-all text-xs text-zinc-500">{__("Job: {{id}}", { id: job.id })}</p>
     {(job.state === 'queued' || job.state === 'running') && <p role="status">{__("The server is decrypting and rebuilding the site. Keep the backup until the restore finishes.")}</p>}

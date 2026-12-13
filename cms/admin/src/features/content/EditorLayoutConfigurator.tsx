@@ -291,7 +291,7 @@ export const EditorLayoutConfigurator: React.FC<EditorLayoutConfiguratorProps> =
   const renderRegionCard = (region: RegionKey) => (
     <AdminSubPanel
       key={region}
-      className="p-3.5"
+      divider={region !== 'main_top' && region !== 'sidebar'}
       onDragOver={e => {
         if (!dragItem) return;
         const def = snapshot.panels.find(p => p.panel_id === dragItem.panelId);
