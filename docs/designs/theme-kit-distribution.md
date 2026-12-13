@@ -1,6 +1,9 @@
 # Theme Development Kit — versioned distribution
 
-**Status:** Draft
+**Status:** Approved
+**Approved By:** Owner
+**Approval Evidence:** 2026-12-13 — “Duyệt, áp dụng cả 8 đề xuất vào đặc tả rồi triển khai K12 đi.”
+**Goldfish Review:** Round 1 on a7f7f603, design_critic and implementation_readiness. All five Major and three Nit findings accepted.
 **Date:** 2026-12-13
 **Scope:** K12 of the [Master Plan](theme-development-kit-master-plan.md) after [installed-kit acceptance](theme-kit-acceptance.md)
 
@@ -24,6 +27,16 @@ Verify from standalone artifacts against an independently supplied expected SHA-
 Maintain a local receipt binding managed paths to version and hashes. Refuse existing unmanaged names, modified managed files, links, inconsistent receipts and conflicting operations. Identical install is a no-op. Require explicit update, stage and verify before changing files, retain the previous managed set and recover after partial failure or interruption. Rollback restores prior bytes without downloading. Document reload, discovery and smoke check using opendash-theme. Do not automatically activate themes or modify a site.
 Publish a compatibility table for kit version, exact tested CMS build, Theme V1, REST, HTTP MCP, Commerce, Python and optional browser tools. Distinguish K11 results from K12 and untested tagged binaries. The 0.4.0 version string alone does not prove parity with tag v0.4.0. Require fresh live discovery and stop unsupported operations. Include upgrade notes from manual 1.3.0 installations, recovery, pinned URLs marked pending until released and a manual release checklist. Keep the root README discoverable. Run offline distribution tests on Linux and Windows without publishing or changing required job names.
 - **Rollback:** Restore last verified managed skills and receipt. Revert tooling and docs together if needed. No changes to CMS release automation.
+
+### Approved distribution contracts
+- Hard-code the seven allowed basenames independently in the helper and test equality with SKILL_NAMES. Derive all paths from validated project roots. Validate exact inventories and hashes, including backups. Reject extra entries, forged paths, links, junctions and reparse points on every component. Test each rejection with unrelated sentinels.
+- Stage under the project on the same filesystem. Persist an atomic journal of old and new hashes and backup locations before moving any root. Commit by atomic receipt replacement with transaction ID. On restart restore old roots before commit or finish cleanup after commit. Inject a failure after every move, during install, update and rollback.
+- Reserve .agents/opendash-theme-kit/ for receipt.json (schema, transaction ID, version, metadata hash, managed file hashes), journal.json, lock, stage and one verified previous set. Use nonblocking OS locks via fcntl or msvcrt released on process exit. Reject busy locks. Before recovery validate all surviving trees against the journal and stop without deletion on ambiguity. Test process termination on both sides of commit and subsequent user edits.
+- Use distribution.py build --out DIR, verify --metadata FILE --sha256 HEX, install or update with those flags plus --project DIR, status or rollback --project DIR. Exit zero on success and nonzero on rejection. Use opendash-theme-kit-X.Y.Z.json with format=1, version, source_commit, archive, size, sha256, skills and files (relative paths to lowercase SHA-256). Validate sibling ZIP and SHA256SUMS. Map only opendash-theme-kit/skills/<id>/ to .agents/skills/<id>/.
+- Keep legacy exports separate. Build releases only from inventory-approved regular Git blobs at HEAD, compare tracked inputs and fail on extra files under public input roots except explicitly skipped cache files. Never read ignored payloads. Sort names and use ZIP_STORED, fixed 1980 timestamp, Unix mode 0644 and UTF-8 JSON with sorted keys and LF. Run offline tests using fixtures on Windows and Linux independently of Linux K10.
+- Owner records exact tag, full commit, metadata and helper SHA-256 via an independently trusted channel. Download the helper by full commit and verify it first using shasum -a 256 or Get-FileHash -Algorithm SHA256. Stop when pins are unavailable or differ.
+- Use CPython 3.11 on macOS or Linux for release builds and test reproducibility on the same host. Cap metadata at 1 MiB, ZIP at 65 MiB, members at 256, each file at 16 MiB and total expanded data at 64 MiB. Enforce before writes and while streaming. Test exact bounds and one over.
+- Run python3 cms/scripts/remote_theme_e2e.py --binary "$CMS_BINARY" --kit "$ZIP" --sha256 "$SHA256" without case or transport filters. Compare the logged digest with verified metadata.
 
 ### Verification Plan
 Run Tier 0 between slices, final Tier 1 and changed tests. Build twice and compare all artifact bytes. Test corruption, drift, missing or extra inputs, stale digest, unsafe ZIPs, collisions, unexpected local edits, repeated install, concurrent operation, interrupted update, explicit rollback and unrelated-file preservation. Exercise a clean temporary project without repository access using only the pinned helper and release files. Verify all seven skills and local links. Run K11 scripted REST and HTTP MCP smoke trials with the exact candidate ZIP and existing main debug binary on disposable sites. Record digests, revisions, actual results, exclusions and release status. No production changes, live release or new independent author claims.
