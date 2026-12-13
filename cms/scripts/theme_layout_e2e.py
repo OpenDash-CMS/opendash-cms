@@ -27,6 +27,9 @@ def add_layout_cases(blocks):
     ]
     blocks.append(sidebar("sidebar", [node("badge", "one", text="A"),
                                       node("badge", "two", text="B")]))
+    blocks.append(node("product-list", "scalar", limit=7, columns=4, gap=0))
+    blocks.append(node("product-list", "extreme", limit=7,
+                       columns=dict(desktop=6, tablet=6, mobile=6), gap=64))
     for d, t, m in [(5, 3, 2), (6, 2, 1)]:
         for layout in ["grid", "row", "slider"]:
             blocks.append(node("product-list", layout + str(d), layout=layout, limit=7,
@@ -50,6 +53,11 @@ def verify_saved_fields(document):
 
 
 def verify_layout(ctx, base, binary, site, readonly, preview, public, admin, csrf):
+    measure_grid_documents(ctx, base, "/block-probe", preview, [
+        ('[data-od-node-scope$="-layout-grid5"] .od-product-list-grid', (5, 3, 2), (24, 16, 12)),
+        ('[data-od-node-scope$="-layout-scalar"] .od-product-list-grid', (4, 2, 1), (0, 0, 0)),
+        ('[data-od-node-scope$="-layout-extreme"] .od-product-list-grid', (6, 6, 6), (64, 64, 64)),
+    ])
     for markup in (public, preview):
         for marker in ("od-stack", "od-column", "od-row", "--od-grid-gap-m:12px",
                        'data-cols-tablet="3"', "gap-3 min-w-0"):
@@ -140,3 +148,66 @@ def verify_layout(ctx, base, binary, site, readonly, preview, public, admin, csr
     assert card.evaluate("el => getComputedStyle(el).borderRadius") != "7px"
     page.close()
     print("PASS token permissions, typed gap, version conflict, local zero, styles and MCP reset")
+
+
+def measure_grid_documents(ctx, base, route, preview, cases):
+    """Compare actual public and srcdoc layouts, using the browser's own CSS cascade."""
+    import math
+    page = ctx.new_page()
+    page.goto(base + route, wait_until="networkidle")
+    preview_page = ctx.new_page()
+    preview_page.route(base + "/grid-preview-fixture", lambda r: r.fulfill(
+        content_type="text/html", body='<iframe style="border:0;position:absolute;inset:0;width:100%;height:100%"></iframe>'))
+    preview_page.goto(base + "/grid-preview-fixture")
+    preview_page.evaluate("""markup => new Promise(resolve => {
+        const frame = document.querySelector('iframe');
+        frame.onload = () => resolve(true);
+        frame.srcdoc = markup;
+    })""", preview)
+    frame = preview_page.frames[1]
+    for root in [page, frame]:
+        root.evaluate("document.fonts.ready.then(() => true)")
+        assert root.evaluate("document.styleSheets.length > 0")
+    for width in (320, 390, 767, 768, 1023, 1024, 1440):
+        level = 0 if width >= 1024 else 1 if width >= 768 else 2
+        for host, root in [(page, page), (preview_page, frame)]:
+            host.set_viewport_size(dict(width=width, height=900))
+            for selector, columns, gaps in cases:
+                grid = root.locator(selector)
+                assert grid.count() == 1, (route, width, selector, grid.count())
+                result = grid.evaluate("""el => {
+                    const style = getComputedStyle(el);
+                    const children = [...el.children].filter(c => c.getClientRects().length);
+                    const first = children[0].getBoundingClientRect();
+                    return [el.clientWidth-parseFloat(style.paddingLeft)-parseFloat(style.paddingRight),
+                      parseFloat(style.columnGap),parseFloat(style.rowGap),style.gridTemplateColumns.split(' ').length,
+                      children.filter(c=>Math.abs(c.getBoundingClientRect().top-first.top)<1).length,
+                      el.scrollWidth-el.clientWidth,first.width,children.length]
+                }""")
+                w, gap, vertical, tracks, row, overflow, first, total = result
+                n, g = columns[level], gaps[level]
+                expected = max(1, min(n, math.floor((w + g) / (120 + g))))
+                detail = (route, root == frame, width, selector, result, expected)
+                assert total >= 6 and tracks == expected == row, detail
+                assert gap == vertical == g and overflow <= 1 and first > 0, detail
+                assert abs(first - (w - g * (tracks - 1)) / tracks) <= 1, detail
+    for root in [page, frame]:
+        for selector, columns, gaps in cases:
+            if gaps[0] != 64:
+                continue
+            measured = root.locator(selector).evaluate("""el=>{
+              const copy=el.cloneNode(true);
+              copy.replaceChildren(copy.firstElementChild);
+              copy.style.cssText+=';position:absolute;padding:0;max-width:none;box-sizing:content-box';
+              el.after(copy);
+              const counts=[288,1120].map(w=>{
+                copy.style.width=w+'px';
+                return getComputedStyle(copy).gridTemplateColumns.split(' ').length;
+              });
+              copy.remove();
+              return counts;
+            }""")
+            assert measured == [1, 6], (route, measured)
+    preview_page.close()
+    page.close()
+    print('PASS', route, 'public and preview grids at seven widths, sparse and extreme cases')
