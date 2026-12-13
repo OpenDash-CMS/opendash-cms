@@ -4,24 +4,13 @@ This playbook guides remote AI agents assembling, styling, extending, QA-testing
 
 ---
 
-## 1. Token & Endpoint Provisioning (`full_stack_developer`)
+## 1. Connection
 
-1. Mint an Admin token using the **`full_stack_developer`** preset (either in Admin `#/settings/api` or via CLI):
-   ```bash
-   opendash token create --name "remote-builder" --preset full_stack_developer --expires-days 30 --json
-   ```
-   - `full_stack_developer` (`Role::Admin`) grants all `11` non-legacy scopes: `site:read`, `content:read`, `content:write`, `content:publish`, `builder:write`, `design:write`, `media:write`, `schema:write`, `theme_code:write`, `plugin_code:write`, and `mcp`.
-2. Set `OPENDASH_TOKEN="od_pat_..."` in the local shell environment rather than passing raw secrets on CLI arguments.
-3. **Transport Routing Rules:**
-   - Send `Authorization: Bearer $OPENDASH_TOKEN` to **MCP** (`POST /mcp`) and **REST v1** (`/api/v1/*`). No CSRF header or browser `Origin` is needed.
-   - **Never** send Scoped Tokens to `/api/admin/*` (for example `/api/admin/blueprint/apply` is reserved for Admin Cookie / legacy unscoped Admin tokens); always use **`/api/v1/blueprint/apply`**.
-   - **Editor Role Ceiling:** Admin-only remote endpoints (`/api/v1/themes*`, `/api/v1/plugins*`, `/api/v1/contact/forms*`, `/api/v1/blueprint/apply`) enforce `Role::Admin` + matching scope, returning `403` for `Editor` principals.
-
----
+Follow [remote operations](remote-operations.md) for least-privilege access, preconditions, discovery and recovery. Use a configured credential. The optional full_stack_developer preset is broad. HTTP MCP needs mcp:access. Use /api/v1 for scoped REST calls, never /api/admin. Treat capability checks and role checks separately.
 
 ## 2. Live Contract Probe (Step 0)
 
-Always inspect live host contracts before writing templates, blocks, or blueprints:
+REST users follow the equivalent discovery rows in the operation matrix. For HTTP MCP inspect advertised tools and resources before using these calls.
 1. Call MCP `docs_get` (or read `opendash://docs/ai`) and `site_overview`.
 2. Call `list_blocks` (compact digest by default) and `get_block_schema` (`block_ids`, up to 20 per call) for exact prop names/enums across the host’s active blocks.
 3. Read `opendash://schemas/theme`, `opendash://schemas/plugin`, `opendash://schemas/builder`, and `opendash://schemas/blueprint`.
@@ -44,7 +33,7 @@ Always inspect live host contracts before writing templates, blocks, or blueprin
    - Write `languages/<text_domain>-<locale>.po` (single or batch) or delete it; the server automatically compiles & syncs `languages/<text_domain>-<locale>.mo` into the theme bundle and `CatalogRegistry` before validation runs.
    - Changing `text_domain` + updating `<text_domain>-<locale>.po` or running `reload_theme` keeps compiled `.mo` files in sync automatically (subject to the `32`-file `languages/` ceiling).
 5. **Studio Override Shadowing:**
-   - Check `shadowed_by_studio_override` in `list_theme_files` / writes. When edits on disk are hidden by active Studio overrides, call `reset_theme_studio_overrides` (`confirm: true` or specific `target_keys`).
+   - Check `shadowed_by_studio_override` in `list_theme_files` / writes. Preserve the override. Only consider reset_theme_studio_overrides after an explicit reset request, verified backup and review of exact target_keys.
 6. Validate with `validate_theme` until `valid: true` (`diagnostics: []`).
 
 ---
@@ -82,7 +71,7 @@ OPENDASH_TOKEN="$OPENDASH_TOKEN" python3 .agents/skills/opendash-theme-qa/script
 
 ---
 
-## 6. Remote Seeding (`blueprint_apply`) & Contact Forms CRUD
+## 6. Disposable sites only — remote seeding (`blueprint_apply`) & Contact Forms CRUD
 
 1. **Upload or Embed Media Safely:**
    - Option A: Call MCP `upload_media` / `POST /api/v1/media` first and pass `"media_id": <id>` inside `blueprint.media[]`.
@@ -90,7 +79,7 @@ OPENDASH_TOKEN="$OPENDASH_TOKEN" python3 .agents/skills/opendash-theme-qa/script
    - Never pass `media[].file` remotely (`400`/`422` rejected).
 2. **Preflight & Apply Blueprint:**
    - Reference seeded media/forms in `entries[]` and `builder_blocks[]` using `"$media:<key>"` and `"$form:<slug>"`.
-   - Always call MCP `blueprint_apply` (`POST /api/v1/blueprint/apply`) with **`dry_run: true`** first, inspect conflicts & required scopes, then apply with `mode: "upsert"` (`blueprint_apply` preflights reading slugs before `activate_folder_theme` and returns resolved `media_ids` and `form_ids`). Note: `blueprint.commerce` admin provisioning (`enabled`, `settings`, `shipping_zones`, `discounts`) is blocked (`403`) over Bearer tokens and requires Owner Cookie/CLI execution (`blueprint.commerce.products[]` works over API v1/MCP). See reference fixture `cms/fixtures/storefront-demo/blueprint.json`.
+   - Always call MCP `blueprint_apply` (`POST /api/v1/blueprint/apply`) with **`dry_run: true`** first, inspect conflicts & required scopes, then only with separate approval apply with `mode: "upsert"` (`blueprint_apply` preflights reading slugs before `activate_folder_theme` and returns resolved `media_ids` and `form_ids`). Note: `blueprint.commerce` admin provisioning (`enabled`, `settings`, `shipping_zones`, `discounts`) is blocked (`403`) over Bearer tokens and requires Owner Cookie/CLI execution (`blueprint.commerce.products[]` works over API v1/MCP). See reference fixture `cms/fixtures/storefront-demo/blueprint.json`.
    - Do **not** activate a customer-facing theme on production without Owner approval (**Owner Gate**).
 3. **Day-2 Contact Forms Management:**
    - Use `list_contact_forms`, `create_contact_form`, `update_contact_form`, and `delete_contact_form` (or `/api/v1/contact/forms*` with `ETag: "vN"` / `If-Match`).

@@ -5,34 +5,30 @@ description: Guides authoring, customizing, and validating OpenDash CMS Theme Fo
 
 # OpenDash Theme Authoring (`opendash-theme-authoring`)
 
-Use this skill whenever creating a new OpenDash CMS theme from scratch, converting a UI design (such as Google Stitch) into OpenDash Theme code, or customizing an existing folder theme locally or over MCP.
+Use for implementation inside the [theme workflow](../opendash-theme/SKILL.md) or for a scoped technical request. Use the configured MCP or REST connection first for a remote target. Local steps apply only to explicitly local work.
 
-## Step 0 — Runtime Contract Probe (Zero-Drift Guard)
+## Remote authoring
 
-Because OpenDash evolves actively, always check the target host's live contract first:
-1. **Local CLI Mode:** Run `opendash docs --ai` and `opendash schema theme` (if an `opendash` binary is available).
-2. **Remote MCP Mode:** Read `opendash://docs/ai`, `opendash://blocks/digest`, `opendash://schemas/theme`, and `opendash://schemas/builder` (or call `list_blocks` + `get_block_schema`).
-3. Fetch the [remote recipes and field discovery guide](./references/remote-site-assembly.md). Query list_field_types, get_field_type_schema, list_field_sets and get_field_set_schema before composing a new block. Select a variant by context and flags. Read schema_get for field and field-set. Validate on the target host.
-4. **Precedence & Contract Note on `block.json`:** `BlockSchema` V1 requires `"schema_version": 1`, `"id": "<theme_id>/<slug>"`, and `"render": "render.html"` as documented in [studio-blocks-catalog.md](./references/studio-blocks-catalog.md). If connecting to an older pre-PR #697 remote host whose `opendash schema block` still outputs legacy `block_id` / `template`, ignore those two keys and always follow [studio-blocks-catalog.md](./references/studio-blocks-catalog.md) (`block.category` uses `"layout"`, `"media"`, `"interactive"`, `"content"`, `"marketing"`, `"template"`, or `"plugin"`).
-5. **In-Repo Maintainer Check:** Inside the OpenDash repository, run [sync_contract_check.py](./scripts/sync_contract_check.py) to verify zero drift against `cms/crates/`.
-
----
+1. Read [operation matrix, examples and recovery](references/remote-operations.md). Discover the actual target, transport, tools, scopes, active blocks, field variants and icons. Live schemas win over bundled hints. If the host contradicts a required contract, stop that change and report the mismatch.
+2. Preserve a baseline, existing Studio overrides and edits. For new work create or fork an inactive theme. Never modify a built-in package. For narrow tasks edit only authorized resources.
+3. Use the references below to implement tokens, templates, parts and editable Builder sections. Validate fields against context. Avoid extra dependencies. Keep content, menus and assets separate from presentation.
+4. Validate, read back, preview and run [QA](../opendash-theme-qa/SKILL.md). Stop before public changes without explicit approval. Return changes, evidence, unavailable operations and recovery instructions.
 
 ## Modular Reference Map (Load Only What You Need)
 
 - Package layout, `theme.json` fields, auto-discovery, `templates/plugins/` & asset paths: [theme-contract.md](./references/theme-contract.md)
-- All **`core/*` blocks**, 25 `ThemePattern` exclusions & custom `block.json`: [studio-blocks-catalog.md](./references/studio-blocks-catalog.md)
+- Core blocks, `ThemePattern` restrictions & custom `block.json`: [studio-blocks-catalog.md](./references/studio-blocks-catalog.md)
 - Full HTML5 templates, flexible `<!-- od:layout {"key":"main"} -->`, `template-part/`, optional `templates/{plugins,commerce}/` overrides & MiniJinja helpers (`od_query`, `od_query_page`, `od_customer`, `od_products`, `od_product`, `od_product_reviews`, `od_cart`, `od_money`): [templates-and-helpers.md](./references/templates-and-helpers.md)
 - `design_tokens` (`--od-{color,font,radius,spacing,shadow}-*` + `--od-token-*`), `"tailwind": "runtime"`, self-hosted fonts/CSS/JS, `functions.js` & auto `.po` → `.mo`: [assets-js-and-functions.md](./references/assets-js-and-functions.md)
 - Separating sample content, menus, media & forms into `blueprint.json` / `opendash seed` / `/api/v1/blueprint/apply`: [blueprint-and-seed.md](./references/blueprint-and-seed.md)
-- End-to-end remote live website assembly (`/mcp` + `/api/v1/*` with `full_stack_developer`): [remote-site-assembly.md](./references/remote-site-assembly.md)
+- End-to-end remote live website assembly (`/mcp` + `/api/v1/*`): [remote-site-assembly.md](./references/remote-site-assembly.md)
 - Commerce schema, bindings, icons, diagnostics and transport coverage [commerce-remote.md](./references/commerce-remote.md)
 
 ---
 
 ## Standard Authoring Procedure
 
-### A. Local Filesystem / CLI Workflow
+### Optional local filesystem / CLI workflow
 1. Scaffold or create `themes/<slug>/` (`opendash new theme <slug>` when binary is built). Keep `<slug>` `<= 64` lowercase `kebab-case` characters (`[a-z0-9-]`) whenever shipping custom `blocks/`.
 2. Define `design_tokens`, `menus`, `options`, `part_formats`, `part_editor`, `page_layouts`, `patterns`, `styles`, `scripts`, and optional `declarations` (CPTs, taxonomies, field groups) in `theme.json`.
 3. Compose `template-part/header.html` and `template-part/footer.html` (prefer `"blocks"` format for Studio Mode 1 editability; **never** place `<!doctype>` or `<html>` in `template-part/*.html`).
@@ -45,10 +41,3 @@ Because OpenDash evolves actively, always check the target host's live contract 
    python3 .agents/skills/opendash-theme-authoring/scripts/check_theme_quality.py <theme_dir_or_zip>
    ```
    And when the `opendash` binary is available, pass `--opendash-bin <path_to_opendash>`.
-
-### B. Remote Live CMS Workflow (`/mcp` or REST `/api/v1/*` with `full_stack_developer`)
-See [remote-site-assembly.md](./references/remote-site-assembly.md) for the full live assembly flow (`Admin` + `full_stack_developer` PAT in `OPENDASH_TOKEN`):
-1. Call `create_theme` or `fork_theme` (never edit built-in themes directly).
-2. Batch-write UTF-8 text or `content_base64` binary files (`theme.json`, `*.html`, `blocks/**`, `patterns/**`, `assets/*`, `languages/*.po`, optional `functions.js`) atomically via `write_theme_files` (up to `200` files / `16 MiB`; binary assets `<= 2.5 MiB` via MCP, up to `16 MiB` binary / `24 MiB` HTTP body via REST `PUT/POST /api/v1/themes/{slug}/files/*`). Writing, deleting, or reloading `languages/*.po` automatically compiles & syncs the sibling `.mo` catalog in `CatalogRegistry`. Watch for `shadowed_by_studio_override` warnings on `list_theme_files` / writes and use `reset_theme_studio_overrides` (`confirm: true` or `target_keys`) when revealing disk template edits.
-3. Call `validate_theme` and fix any `file:line:col` diagnostics until `valid: true` (`diagnostics: []`).
-4. Preview via `preview_theme_route` (`POST /api/v1/themes/{slug}/preview`) and run `visual_qa_runner.py --preview-theme <slug>` (which fetches preview assets via `GET /api/v1/themes/{slug}/assets/{*path}`), seed content with `blueprint_apply` (`POST /api/v1/blueprint/apply`) + Contact Forms CRUD (`list/create/update/delete_contact_form`), and obtain owner confirmation before calling `activate_theme`.
