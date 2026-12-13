@@ -113,6 +113,13 @@
   display: grid;
   grid-template-columns: repeat(var(--od-track-cols), minmax(0, 1fr));
 }
+/* Keep the requested count as a ceiling even when a grid has just one card. */
+.od-cols-grid.od-product-list-grid {
+  --od-card-track: calc((100% - (var(--od-track-cols) - 1) * var(--od-track-gap)) / var(--od-track-cols));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, max(120px, var(--od-card-track))), 1fr));
+  overflow-wrap: anywhere;
+}
+.od-product-list-grid > * { min-width: 0; }
 .od-product-slider, .od-product-row {
   --od-slider-cols: var(--od-track-cols);
   max-width: 100%;

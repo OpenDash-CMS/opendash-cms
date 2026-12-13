@@ -203,7 +203,7 @@ pub(super) fn render_archive_loop_block(
         grid_cls.extend(grid_cols_classes(&node.props, 3, 6));
         grid_cls.extend(pad_tw);
         format!(
-            "<div class=\"{}\"{pad_attr} style=\"gap:var(--od-loop-gap,24px);grid-template-columns:repeat(var(--od-loop-cols,3),minmax(0,1fr));\">{cards}</div>",
+            "<div class=\"{}\"{pad_attr} style=\"display:grid;min-width:0;overflow-wrap:anywhere;gap:var(--od-loop-gap,24px);grid-template-columns:repeat(auto-fill,minmax(min(100%,max(120px,calc((100% - (var(--od-loop-cols,3) - 1) * var(--od-loop-gap,24px)) / var(--od-loop-cols,3)))),1fr));\">{cards}</div>",
             grid_cls.join(" "),
         )
     };

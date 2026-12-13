@@ -282,6 +282,9 @@ def run(pw, site, binary, base, context=False, attributes=False, transactions=Fa
         and order["total_minor"] == 50000
         and order["order_number"] in page.locator("body").inner_text()
     )
+    if transactions:
+        from studio_commerce_layouts_e2e import verify
+        verify(browser, a, base, csrf, password)
     if context:
         from commerce_context_e2e import verify_context
         from theme_layout_e2e import verify_layout

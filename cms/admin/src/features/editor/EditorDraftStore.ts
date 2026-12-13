@@ -7,6 +7,16 @@ import type {
 } from '../content/types.ts';
 import type { EffectiveEditorConfigWithSettings } from '../../api/content.ts';
 
+export interface CommerceRecovery {
+  owner: string;
+  theme: string;
+  locale: string;
+  path: string;
+  original: string;
+  etag: string;
+  draft: string;
+}
+
 export type DraftStatus = 'active' | 'quarantined';
 
 export interface QuickEditOriginalMetadata {
@@ -180,6 +190,23 @@ export class EditorDraftStore {
 
   clearBody(key: string) { this.bodyRecovery.delete(key); }
 
+  // The Commerce dialog edits one file at a time. Never include it in entry autosaves.
+  private commerce?: CommerceRecovery & { status: DraftStatus };
+
+  retainCommerce(entry: CommerceRecovery, epoch: number) {
+    if (epoch === this.sessionEpoch) this.commerce = { ...entry, status: 'active' };
+  }
+
+  restoreCommerce(owner: string, theme: string, locale: string, path: string, epoch: number) {
+    const d = this.commerce;
+    if (epoch !== this.sessionEpoch || !d || d.owner !== owner || d.theme !== theme ||
+        d.locale !== locale || d.path !== path) return;
+    d.status = 'active';
+    return d;
+  }
+
+  clearCommerce() { this.commerce = undefined; }
+
   private drafts = new Map<string, EditorDraftEntry>();
   private quickEditDrafts = new Map<string, QuickEditDraftEntry>();
   private pendingRichText = new Map<string, string>();
@@ -335,6 +362,7 @@ export class EditorDraftStore {
   }
 
   quarantineAll(): void {
+    if (this.commerce) this.commerce.status = 'quarantined';
     for (const body of this.bodyRecovery.values()) body.status = 'quarantined';
     this.bumpSessionEpoch();
     for (const [k, d] of this.drafts.entries()) {
@@ -347,6 +375,7 @@ export class EditorDraftStore {
 
   clear(): void {
     this.bumpSessionEpoch();
+    this.clearCommerce();
     this.bodyRecovery.clear();
     this.drafts.clear();
     this.quickEditDrafts.clear();

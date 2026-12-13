@@ -244,7 +244,8 @@ pub(super) fn render_product_list_node(
     let heading = str_map_prop(&props, "title");
     let layout = ListLayout::parse(str_map_prop(&props, "layout"));
     let (cols_d, cols_t, cols_m, gap_px) = resolve_grid_vars(&props, 3, 24);
-    let cols_grid_cls = grid_cols_classes(&props, 3, 6);
+    let mut cols_grid_cls = grid_cols_classes(&props, 3, 6);
+    cols_grid_cls.push("od-product-list-grid".to_owned());
     let aspect_ratio = match str_map_prop(&props, "aspect_ratio") {
         "" => "1_1",
         other => other,
