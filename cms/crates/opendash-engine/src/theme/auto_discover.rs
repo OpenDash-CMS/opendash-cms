@@ -151,11 +151,12 @@ pub fn parse_theme_plugin_template_path(path: &str) -> Option<(&str, &str)> {
 }
 
 pub fn is_loader_template_path(path: &str) -> bool {
-    (path.ends_with(".html")
-        && matches!(
-            path.split('/').next().unwrap_or(""),
-            "partials" | "layouts" | "macros"
-        ))
+    (path.starts_with("templates/commerce/") && path.ends_with(".json"))
+        || (path.ends_with(".html")
+            && matches!(
+                path.split('/').next().unwrap_or(""),
+                "partials" | "layouts" | "macros"
+            ))
         || (path.ends_with(".html")
             && (path.starts_with("commerce/") || path.starts_with("templates/commerce/"))
             && opendash_core::backup::validate_safe_relative_key(path).is_ok())
@@ -178,6 +179,21 @@ pub(crate) fn collect_loader_templates(
                 "HTML template must be valid UTF-8.",
             ));
         };
+        if let Some(key) = path
+            .strip_prefix("templates/commerce/")
+            .and_then(|s| s.strip_suffix(".json"))
+        {
+            let slug = key.split_once('/').map_or(key, |(_, k)| k);
+            if let Err(msg) = opendash_core::builder::commerce_layout::parse(slug, bytes) {
+                return Err(ThemeValidationError::from_diag(
+                    msg.clone(),
+                    TemplateDiagnostic::new(path, "commerce_layout", &msg),
+                    V2ZipError::SourceDiagnostic(msg),
+                ));
+            }
+            out.insert(path.clone(), src.to_owned());
+            continue;
+        }
         if let Err(mj_err) =
             minijinja::machinery::parse(src, path, minijinja::syntax::SyntaxConfig::default())
         {

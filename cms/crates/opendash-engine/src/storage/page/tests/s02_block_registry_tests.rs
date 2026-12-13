@@ -528,14 +528,14 @@ async fn s01_core_sync_cleanup_list_offset_and_fail_closed_locale_filters() {
 fn embedded_core_blocks_count_and_declarative_templates_are_valid() {
     assert_eq!(
         EMBEDDED_CORE_BLOCK_SOURCES.len(),
-        80,
-        "expected 80 embedded core blocks"
+        98,
+        "expected 98 embedded core blocks"
     );
     let expanded_defs = embedded_core_block_defs();
     assert_eq!(
         expanded_defs.len(),
-        80,
-        "expected 80 expanded embedded core blocks"
+        98,
+        "expected 98 expanded embedded core blocks"
     );
     let mut seen_ids = std::collections::BTreeSet::new();
     let mut declarative_count = 0usize;

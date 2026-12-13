@@ -29,3 +29,9 @@
 - **Mode 2 (Page / Template Visual Builder):**
   - Theme `patterns/*.json` appear in the Pattern Library with accurate titles/categories and insert cleanly.
   - Custom `blocks/<slug>/` appear in the Block Inserter, render default props immediately on insert, and persist edits across Save + reload.
+
+## Commerce transaction layouts
+
+Check /cart, /checkout, /order-received, /orders/lookup, /account, /account/orders and /downloads/claim. Verify the correct final route and components at all four widths. Test two independent product pickers, stock and discount transitions, keyboard navigation, private cache headers and anonymous versus authenticated visibility. Keep receipt and download credentials out of screenshots and logs.
+
+Only on a disposable shop, complete COD, QR, mixed and digital orders and test a second customer against the first customer's resources. Reopen each saved document, try an invalid checkout and confirm the previous version remains. Verify the exported files on a fresh destination. Empty and anonymous states alone do not establish successful checkout or authorization.

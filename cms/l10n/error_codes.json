@@ -1,5 +1,6 @@
 {
   "exact": [
+    ["commerce.checkout_root","blocks: cần một checkout-form duy nhất ở cấp gốc","blocks: checkout requires a single checkout-form root"],
     ["commerce.attribute_conflict","Ánh xạ thuộc tính không khớp với biến thể hiện tại.","Product attribute assignment conflicts with the current variants."],
     [
       "commerce.invalid_card_gap",
@@ -23078,6 +23079,7 @@
     ]
   ],
   "templates": [
+    ["commerce.layout_missing",["blocks: thiếu ",""],["blocks: missing ",""]],
     [
       "content.cannot_remove_field_with_data_field_cannot_be_permanently_removed_while_it_contains_data_set_declaration_state_withdrawn",
       [

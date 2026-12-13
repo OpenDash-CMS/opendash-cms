@@ -41121,3 +41121,84 @@ msgstr ""
 
 msgid "spacing.card-gap requires a non-negative CSS length or zero"
 msgstr ""
+
+msgid "Cart Coupon"
+msgstr ""
+
+msgid "Cart Items"
+msgstr ""
+
+msgid "Cart Summary"
+msgstr ""
+
+msgid "Checkout Address"
+msgstr ""
+
+msgid "Checkout Contact"
+msgstr ""
+
+msgid "Checkout Form"
+msgstr ""
+
+msgid "Checkout Submit"
+msgstr ""
+
+msgid "Checkout Summary"
+msgstr ""
+
+msgid "Commerce Condition"
+msgstr ""
+
+msgid "Predicate"
+msgstr ""
+
+msgid "In Stock"
+msgstr ""
+
+msgid "On Sale"
+msgstr ""
+
+msgid "Logged In"
+msgstr ""
+
+msgid "Invert"
+msgstr ""
+
+msgid "Customer Account"
+msgstr ""
+
+msgid "Customer Addresses"
+msgstr ""
+
+msgid "Customer Downloads"
+msgstr ""
+
+msgid "Customer Orders"
+msgstr ""
+
+msgid "Order Confirmation"
+msgstr ""
+
+msgid "Order Tracking"
+msgstr ""
+
+msgid "Payment Methods"
+msgstr ""
+
+msgid "Product Field"
+msgstr ""
+
+msgid "Attribute"
+msgstr ""
+
+msgid "Attribute code"
+msgstr ""
+
+msgid "Shipping Methods"
+msgstr ""
+
+msgid "blocks: checkout requires a single checkout-form root"
+msgstr ""
+
+msgid "blocks: missing {0}"
+msgstr ""

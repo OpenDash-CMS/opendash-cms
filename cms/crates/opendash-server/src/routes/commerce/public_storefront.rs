@@ -151,12 +151,20 @@ pub async fn try_render_commerce_fallback(
         account_url: &account_url,
         account_orders_url: &account_orders_url,
     };
+    let preview = services.preview_theme.is_some();
+    let mut clean_services = services.clone();
+    let empty_headers = HeaderMap::new();
+    if preview {
+        clean_services.current_customer = None;
+        clean_services.cart_token_hash = None;
+    }
+    let services = &clean_services;
     let (commerce_data, vietqr_replacement) = build_commerce_route_data(
         state,
         route,
         &resolved_locale,
-        headers,
-        raw_query,
+        if preview { &empty_headers } else { headers },
+        if preview { None } else { raw_query },
         services,
         &comm_settings,
         &urls,
@@ -224,6 +232,19 @@ pub async fn try_render_commerce_fallback(
             .and_then(|(_, p)| p)
             .unwrap_or_default()
     };
+    let slug = route.slug();
+    let layout = active.as_ref().and_then(|a| {
+        a.loader_templates
+            .get(&format!(
+                "templates/commerce/{}/{slug}.json",
+                resolved_locale.to_ascii_lowercase()
+            ))
+            .or_else(|| {
+                a.loader_templates
+                    .get(&format!("templates/commerce/{slug}.json"))
+            })
+    });
+    let transaction = layout.is_some();
     let qb: std::sync::Arc<dyn TemplateQueryExecutor> = TemplateQueryBridge::new(
         db.clone(),
         resolved_locale.clone(),
@@ -235,8 +256,19 @@ pub async fn try_render_commerce_fallback(
         &site_opts,
         html_policy,
     )
-    .with_customer(services.current_customer.clone())
-    .with_commerce_cart(services.cart_token_hash.clone(), services.cart_used.clone());
+    .with_customer(if transaction {
+        None
+    } else {
+        services.current_customer.clone()
+    })
+    .with_commerce_cart(
+        if transaction {
+            None
+        } else {
+            services.cart_token_hash.clone()
+        },
+        services.cart_used.clone(),
+    );
 
     let fmt_cfg = RenderFormattingConfig {
         timezone: site.timezone.clone(),
@@ -251,7 +283,10 @@ pub async fn try_render_commerce_fallback(
         ..Default::default()
     };
 
-    let slug = route.slug();
+    let source = layout.and_then(|raw| super::transaction_layout::compose(slug, raw));
+    if transaction && source.is_none() {
+        eprintln!("Invalid commerce layout for {slug}, using built-in");
+    }
     let tpl_key = format!("commerce/{slug}.html");
     let theme_override_src = active.as_ref().and_then(|a| {
         a.loader_templates
@@ -259,6 +294,11 @@ pub async fn try_render_commerce_fallback(
             .or_else(|| a.loader_templates.get(&tpl_key))
             .map(String::as_str)
     });
+    let theme_override_src = if transaction {
+        source.as_deref()
+    } else {
+        theme_override_src
+    };
     let tpl_src = theme_override_src
         .or_else(|| crate::builtin_themes::commerce::builtin_commerce_template(slug))
         .ok_or_else(|| ApiError::internal("Thiếu template commerce nhúng sẵn."))?;
@@ -272,20 +312,34 @@ pub async fn try_render_commerce_fallback(
         _ => sha256_hex(tpl_src),
     };
 
-    let mut fragment = crate::template_sec::render_plugin_template_with_cache(
-        "commerce",
-        &tpl_key,
-        tpl_src,
-        &digest,
-        &loader_map,
-        &ThemeUrlPolicy::default(),
-        &theme_context,
-        None,
-        &fmt_cfg,
-        &mut budget.render_budget,
-        Some(&qb),
-    )
-    .map_err(|e| ApiError::internal(format!("Lỗi render trang Commerce '{slug}': {e}")))?;
+    let mut render = |tpl_src: &str, digest: &str| {
+        crate::template_sec::render_plugin_template_with_cache(
+            "commerce",
+            &tpl_key,
+            tpl_src,
+            digest,
+            &loader_map,
+            &ThemeUrlPolicy::default(),
+            &theme_context,
+            None,
+            &fmt_cfg,
+            &mut budget.render_budget,
+            Some(&qb),
+        )
+    };
+    let mut fragment = render(tpl_src, &digest)
+        .or_else(|err| {
+            if !transaction {
+                return Err(err);
+            }
+            let Some(default) = crate::builtin_themes::commerce::builtin_commerce_template(slug)
+            else {
+                return Err(err);
+            };
+            eprintln!("Commerce layout render failed for {slug}, using built-in");
+            render(default, &sha256_hex(default))
+        })
+        .map_err(|e| ApiError::internal(format!("Lỗi render trang Commerce '{slug}': {e}")))?;
 
     if let Some((tok, svg)) = vietqr_replacement {
         fragment = fragment.replace(&tok, &svg);
@@ -304,7 +358,15 @@ pub async fn try_render_commerce_fallback(
     } else if let Some(act) = active.as_ref()
         && (act.templates.contains_key("page") || act.templates.contains_key("index"))
     {
-        super::storefront_render::render_commerce_root_template(
+        let slot = if transaction {
+            if let Some(map) = theme_context.as_object_mut() {
+                map.remove("commerce");
+            }
+            sha256_hex(&crate::template_sec::generate_children_nonce().map_err(ApiError::internal)?)
+        } else {
+            String::new()
+        };
+        let wrapped = super::storefront_render::render_commerce_root_template(
             db,
             act,
             &site_ctx,
@@ -315,12 +377,23 @@ pub async fn try_render_commerce_fallback(
             None,
             &theme_context,
             &resolved_locale,
-            &fragment,
+            if transaction { &slot } else { &fragment },
             &canonical_path,
             qb,
             &mut budget,
         )
-        .await?
+        .await;
+        if transaction {
+            match wrapped
+                .ok()
+                .and_then(|shell| super::transaction_layout::insert(shell, &slot, &fragment))
+            {
+                Some(page) => page,
+                None => content_render::fallback_document("commerce", &fragment, None)?,
+            }
+        } else {
+            wrapped?
+        }
     } else {
         content_render::fallback_document("commerce", &fragment, None)?
     };
@@ -440,117 +513,6 @@ pub async fn try_render_commerce_fallback(
     Ok(Some(resp))
 }
 
-#[allow(clippy::too_many_arguments)]
-pub(crate) async fn wrap_commerce_fragment_to_response(
-    db: &SqlitePool,
-    active: Option<&theme_storage::ActiveTheme>,
-    resolved_locale: &str,
-    canonical_base: &str,
-    site_ctx: &SiteContext<'_>,
-    site_opts: &BTreeMap<String, Value>,
-    theme_opts: &BTreeMap<String, Value>,
-    menus: &BTreeMap<String, crate::storage::menu::MenuViewModel>,
-    breadcrumbs: &[content_render::BreadcrumbItem],
-    pagination: Option<&PaginationView>,
-    theme_context: &Value,
-    fragment: &str,
-    seo_view: &SeoView,
-    services: Option<&PublicRenderServices>,
-    mut budget: overrides::PublicCompositionBudget,
-) -> ApiResult<Response> {
-    let is_full_doc = {
-        let lower = fragment.trim_start().to_ascii_lowercase();
-        lower.starts_with("<!doctype") || lower.starts_with("<html")
-    };
-    let wrapped = if is_full_doc {
-        fragment.to_owned()
-    } else if let Some(act) = active
-        && (act.templates.contains_key("page") || act.templates.contains_key("index"))
-    {
-        let locale_render = crate::storage::seo::build_locale_render_context(
-            db,
-            Some(resolved_locale),
-            crate::storage::seo::ThemeLocaleTarget::None,
-        )
-        .await?;
-        let html_policy = {
-            let mut conn = db.acquire().await?;
-            settings::load_runtime_policies_in_conn(&mut conn)
-                .await
-                .ok()
-                .and_then(|(_, p)| p)
-                .unwrap_or_default()
-        };
-        let qb: std::sync::Arc<dyn TemplateQueryExecutor> = TemplateQueryBridge::new(
-            db.clone(),
-            resolved_locale.to_owned(),
-            services.is_some_and(|s| s.preview_theme.is_some()),
-            Some(act.manifest.theme_id.clone()),
-            Some(canonical_base.to_owned()),
-            menus,
-            theme_opts,
-            site_opts,
-            html_policy,
-        )
-        .with_customer(services.and_then(|s| s.current_customer.clone()))
-        .with_commerce_cart(
-            services.and_then(|s| s.cart_token_hash.clone()),
-            services.map(|s| s.cart_used.clone()).unwrap_or_default(),
-        );
-        super::storefront_render::render_commerce_root_template(
-            db,
-            act,
-            site_ctx,
-            site_opts,
-            &locale_render,
-            menus,
-            breadcrumbs,
-            pagination,
-            theme_context,
-            resolved_locale,
-            fragment,
-            canonical_base,
-            qb,
-            &mut budget,
-        )
-        .await?
-    } else {
-        content_render::fallback_document("commerce", fragment, None)?
-    };
-    let mut enqueued = crate::routes::public_content::enqueued_for_route(
-        active,
-        opendash_core::theme::EnqueueCondition::Taxonomy,
-    );
-    crate::routes::public_content::apply_design_tokens_override(&mut enqueued, active, site_opts);
-    let doc = content_render::compose_document_with_seo_with_assets(
-        None,
-        &wrapped,
-        None,
-        seo_view,
-        &["od-commerce-storefront", "od-route-taxonomy"],
-        &enqueued,
-        active.is_some(),
-    )
-    .and_then(|h| content_render::finalize_document_icons(h, &budget.render_budget.icon_nonces))
-    .and_then(|h| content_render::finalize_document_images(h, &budget.render_budget.image_nonces))
-    .and_then(|h| {
-        content_render::finalize_document_richtext(h, &budget.render_budget.richtext_nonces)
-    })
-    .and_then(|h| {
-        content_render::finalize_document_blocks_js(h, budget.render_budget.needs_blocks_js)
-    })
-    .and_then(|h| {
-        content_render::finalize_document_commerce_shell(
-            h,
-            services
-                .and_then(|s| s.commerce_shell_config(resolved_locale))
-                .as_ref(),
-        )
-    })?;
-    let csp_policy = crate::routes::public::resolve_services_csp_policy(db, services).await;
-    Ok(crate::routes::public::rendered_layout_with_csp_policy(
-        doc,
-        false,
-        &csp_policy,
-    ))
-}
+#[path = "storefront_document.rs"]
+mod storefront_document;
+pub(crate) use storefront_document::wrap_commerce_fragment_to_response;

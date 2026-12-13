@@ -1,0 +1,21 @@
+{
+  "schema_version": 1,
+  "id": "core/checkout-form",
+  "title": "Checkout Form",
+  "category": "interactive",
+  "icon": "plus",
+  "render": "native",
+  "fields": [],
+  "supports_children": true,
+  "allowed_children": [
+    "core/checkout-contact",
+    "core/checkout-address",
+    "core/shipping-methods",
+    "core/payment-methods",
+    "core/checkout-summary",
+    "core/checkout-submit",
+    "core/stack",
+    "core/row",
+    "core/column"
+  ]
+}

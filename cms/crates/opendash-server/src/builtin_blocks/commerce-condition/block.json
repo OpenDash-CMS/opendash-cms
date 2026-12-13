@@ -1,0 +1,40 @@
+{
+  "schema_version": 1,
+  "id": "core/commerce-condition",
+  "title": "Commerce Condition",
+  "category": "interactive",
+  "icon": "plus",
+  "render": "native",
+  "fields": [
+    {
+      "type": "select",
+      "key": "predicate",
+      "label": "Predicate",
+      "default": "in_stock",
+      "options": [
+        {
+          "value": "in_stock",
+          "label": "In Stock"
+        },
+        {
+          "value": "on_sale",
+          "label": "On Sale"
+        },
+        {
+          "value": "logged_in",
+          "label": "Logged In"
+        }
+      ]
+    },
+    {
+      "type": "boolean",
+      "key": "negate",
+      "label": "Invert",
+      "default": false
+    }
+  ],
+  "supports_children": true,
+  "allowed_children": [
+    "*"
+  ]
+}

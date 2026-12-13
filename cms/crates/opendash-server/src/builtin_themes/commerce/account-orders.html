@@ -10,7 +10,7 @@
     </nav>
   </header>
 
-  {% if not commerce.customer %}
+{# od:customer-orders #}  {% if not commerce.customer %}
   <div class="rounded-lg border border-od-border p-6 text-sm space-y-3">
     <p>{{ commerce.labels.sign_in_for_orders }}</p>
     <a href="{{ commerce.account_url }}" class="inline-block rounded bg-od-primary px-4 py-2 font-medium text-od-primary-text no-underline">{{ commerce.labels.sign_in }}</a>
@@ -86,7 +86,7 @@
       </li>
       {% endfor %}
     </ul>
-    {% if commerce.selected_order.digital_grants | length > 0 %}
+{# od:customer-downloads #}    {% if commerce.selected_order.digital_grants | length > 0 %}
     <div class="space-y-2 border-t border-od-border pt-3">
       <h3 class="font-medium text-sm">{{ commerce.labels.downloads }}</h3>
       <ul class="space-y-2 text-sm">
@@ -100,7 +100,7 @@
       <p data-od-download-msg class="text-sm" role="status"></p>
     </div>
     {% endif %}
-  </div>
+{# od:close #}  </div>
   {% endif %}
   {% endif %}
-</section>
+{# od:end #}</section>

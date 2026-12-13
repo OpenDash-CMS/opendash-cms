@@ -46,3 +46,43 @@ For BuilderDocument V1 walk blocks recursively, keeping node IDs unique. For exa
 A local diagnostic can report `{"path":"blocks[0].children[0].id","id":"card","code":"duplicate_id"}`. Keep server error.details.field_errors unchanged and preserve theme file, line and column diagnostics separately. Structural lint cannot validate all props or context.
 
 Use an Admin PAT with design:write and applicable content:write and content:publish for published products. Enable Commerce separately. Send the raw SiteBlueprintV1 as REST body, or wrap it as blueprint with mode=create_only and dry_run=true in MCP. Verify the dry_run flag. Confirm site identity and permission before repeating with dry_run=false. Stop on conflict, including a slug match with a different SKU. Never switch automatically to upsert. Keep store settings, discounts, shipping configuration and real customer records out of fixtures.
+
+## Product data and visibility
+
+Probe for core/product-field and core/commerce-condition. Put a field inside core/product-card, including cards in a list or a product detail context. Choose title, image, url, price, stock or attribute. For attributes supply a public filterable code. Fallback is plain text. The picker and quantity controls must remain outside conditions. Example card children follow.
+
+```json
+[
+  {"id":"material","block_id":"core/product-field","props":{"source":"attribute","attribute":"material","fallback":"—"}},
+  {"id":"sale","block_id":"core/commerce-condition","props":{"predicate":"on_sale"},"children":[{"id":"price","block_id":"core/product-field","props":{"source":"price"}}]}
+]
+```
+
+Use in_stock and on_sale only inside a card. Public conditional markup may remain hidden in the browser as variants change. Use logged_in outside cards, with optional boolean negate. Visibility grants no access to an order or download.
+
+## Transaction layouts
+
+In Admin use the theme code editor's Commerce preset or write files with write_theme_files. Use templates/commerce/{key}.json, optionally templates/commerce/{lowercase-locale}/{key}.json. Reload and verify the active revision. Localized files take priority over the base JSON. When neither exists the regular HTML template resolution applies. Keep a backup before writing.
+
+| Key | Required core/ components, once each |
+|---|---|
+| cart | cart-items, cart-coupon, cart-summary |
+| checkout | checkout-form as the single root, with the six children below |
+| order-received | order-confirmation |
+| order-lookup | order-tracking |
+| account | customer-account, customer-addresses |
+| account-orders | customer-orders, customer-downloads |
+| download-claim | customer-downloads |
+
+```json
+{"schema_version":1,"blocks":[{"id":"checkout","block_id":"core/checkout-form","children":[
+  {"id":"contact","block_id":"core/checkout-contact"},
+  {"id":"address","block_id":"core/checkout-address"},
+  {"id":"shipping","block_id":"core/shipping-methods"},
+  {"id":"payment","block_id":"core/payment-methods"},
+  {"id":"summary","block_id":"core/checkout-summary"},
+  {"id":"submit","block_id":"core/checkout-submit"}
+]}]}
+```
+
+Use unique alphanumeric IDs with hyphens or underscores. Reorder siblings or group them with static core/stack, core/row and core/column. Leave props and meta out of transaction layouts. The server supplies form controls, checkout totals, account data and download permissions. Test both empty and filled carts. Export the JSON sources explicitly and read them back after reinstalling. Do not include session data or order links.

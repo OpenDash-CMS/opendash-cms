@@ -5,7 +5,87 @@ pub(super) fn check(
     inside: bool,
     counts: &mut [usize; 2],
 ) -> Result<(), BuilderError> {
-    for node in nodes {
+    walk(nodes, inside, counts, "blocks")
+}
+fn walk(
+    nodes: &[BlockNode],
+    inside: bool,
+    counts: &mut [usize; 2],
+    path: &str,
+) -> Result<(), BuilderError> {
+    for (index, node) in nodes.iter().enumerate() {
+        let at = format!("{path}[{index}]");
+        let invalid = |msg: &str| {
+            BuilderError::Json(serde::de::Error::custom(format!(
+                "{at} ({}): {msg}",
+                node.id
+            )))
+        };
+        if node.block_id == "core/commerce-condition" {
+            fn forbidden(nodes: &[BlockNode]) -> bool {
+                nodes.iter().any(|n| {
+                    matches!(
+                        n.block_id.as_str(),
+                        "core/product-variants"
+                            | "core/product-quantity"
+                            | "core/product-add-to-cart"
+                    ) || n.block_id.starts_with("core/checkout-")
+                        || forbidden(&n.children)
+                })
+            }
+            let pred = node
+                .props
+                .get("predicate")
+                .map_or(Some("in_stock"), |v| v.as_str());
+            if !(matches!(
+                (inside, pred),
+                (true, Some("in_stock" | "on_sale")) | (false, Some("logged_in"))
+            )) || node.props.get("negate").is_some_and(|v| !v.is_boolean())
+                || forbidden(&node.children)
+            {
+                return Err(invalid("Invalid condition context or conditional control"));
+            }
+            walk(&node.children, inside, counts, &format!("{at}.children"))?;
+            continue;
+        }
+        if node.block_id == "core/product-field" {
+            let source = node
+                .props
+                .get("source")
+                .map_or(Some("title"), |v| v.as_str());
+            if !inside
+                || !node.children.is_empty()
+                || !matches!(
+                    source,
+                    Some("title" | "image" | "url" | "price" | "stock" | "attribute")
+                )
+                || node
+                    .props
+                    .get("fallback")
+                    .is_some_and(|v| v.as_str().is_none_or(|t| t.chars().count() > 200))
+            {
+                return Err(invalid("Invalid product field or missing product-card"));
+            }
+            if source == Some("attribute")
+                && !node
+                    .props
+                    .get("attribute")
+                    .and_then(|v| v.as_str())
+                    .is_some_and(|key| {
+                        !key.is_empty()
+                            && key.len() <= 64
+                            && key.bytes().all(|b| {
+                                b.is_ascii_lowercase()
+                                    || b.is_ascii_digit()
+                                    || b == b'_'
+                                    || b == b'-'
+                            })
+                    })
+            {
+                return Err(invalid("Invalid public attribute code"));
+            }
+            continue;
+        }
         let key = node.block_id.as_str();
         if matches!(
             key,
@@ -24,7 +104,7 @@ pub(super) fn check(
             if inside {
                 return Err(BuilderError::Invalid("Nested product-card"));
             }
-            check(&node.children, true, &mut [0; 2])?;
+            walk(&node.children, true, &mut [0; 2], &format!("{at}.children"))?;
             continue;
         }
         let leaf = matches!(
@@ -64,7 +144,7 @@ pub(super) fn check(
                 return Err(BuilderError::Invalid("Duplicate product control"));
             }
         }
-        check(&node.children, inside, counts)?;
+        walk(&node.children, inside, counts, &format!("{at}.children"))?;
     }
     Ok(())
 }

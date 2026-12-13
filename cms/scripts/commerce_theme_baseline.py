@@ -54,7 +54,7 @@ def product(i):
     )
 
 
-def run(pw, site, binary, base, context=False, attributes=False):
+def run(pw, site, binary, base, context=False, attributes=False, transactions=False):
     browser = pw.chromium.launch()
     a = browser.new_context()
     password = secrets.token_hex(16) + "Aa3!"
@@ -81,6 +81,7 @@ def run(pw, site, binary, base, context=False, attributes=False):
         from commerce_attributes_e2e import prepare
 
         prepare(browser.new_context(), binary, site, base, bp)
+        bp["commerce"]["products"][0]["commerce"]["variants"][1]["compare_at_minor"] = 80000
     _admin_post(a, base, csrf, "/api/admin/blueprint/apply", bp)
     ctx = browser.new_context()
     token = json.loads(
@@ -139,6 +140,9 @@ def run(pw, site, binary, base, context=False, attributes=False):
         from commerce_attributes_e2e import verify
 
         verify(ctx, base, token)
+    if transactions:
+        from commerce_transactions_e2e import install
+        install(ctx, base, binary, site, browser=browser)
     page = ctx.new_page()
     for url in ["/", "/shop", "/products/sample-0"]:
         times = []
@@ -281,7 +285,7 @@ def run(pw, site, binary, base, context=False, attributes=False):
     if context:
         from commerce_context_e2e import verify_context
         from theme_layout_e2e import verify_layout
-        verify_context(browser, base)
+        verify_context(browser, base, attributes)
         verify_layout(ctx, base, binary, site, token, html, res.text(), a, csrf)
     if attributes:
         from commerce_attributes_e2e import check_import
@@ -295,6 +299,7 @@ if __name__ == "__main__":
     parser.add_argument("--binary", type=pathlib.Path, required=True)
     parser.add_argument("--context", action="store_true")
     parser.add_argument("--attributes", action="store_true")
+    parser.add_argument("--transactions", action="store_true")
     args = parser.parse_args()
     binary = args.binary.resolve(strict=True)
     print(subprocess.check_output([binary, "--version"], text=True).strip())
@@ -303,6 +308,6 @@ if __name__ == "__main__":
         site.mkdir()
         proc, base = launch_server(binary, site)
         try:
-            run(pw, site, binary, base, args.context, args.attributes)
+            run(pw, site, binary, base, args.context, args.attributes, args.transactions)
         finally:
             stop_server(proc)

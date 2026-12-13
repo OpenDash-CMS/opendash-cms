@@ -29,7 +29,9 @@
     "core/stack",
     "core/row",
     "core/column",
-    "core/badge"
+    "core/badge",
+    "core/product-field",
+    "core/commerce-condition"
   ],
   "default_children": [
     {

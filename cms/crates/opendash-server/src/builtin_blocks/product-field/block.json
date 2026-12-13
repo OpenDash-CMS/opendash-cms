@@ -1,0 +1,57 @@
+{
+  "schema_version": 1,
+  "id": "core/product-field",
+  "title": "Product Field",
+  "category": "interactive",
+  "icon": "plus",
+  "render": "native",
+  "fields": [
+    {
+      "type": "select",
+      "key": "source",
+      "label": "Source",
+      "default": "title",
+      "options": [
+        {
+          "value": "title",
+          "label": "Title"
+        },
+        {
+          "value": "image",
+          "label": "Image"
+        },
+        {
+          "value": "url",
+          "label": "Url"
+        },
+        {
+          "value": "price",
+          "label": "Price"
+        },
+        {
+          "value": "stock",
+          "label": "Stock"
+        },
+        {
+          "value": "attribute",
+          "label": "Attribute"
+        }
+      ]
+    },
+    {
+      "type": "text",
+      "key": "attribute",
+      "label": "Attribute code",
+      "max_chars": 64
+    },
+    {
+      "type": "text",
+      "key": "fallback",
+      "label": "Fallback",
+      "max_chars": 200
+    }
+  ],
+  "requires_context": [
+    "product"
+  ]
+}
