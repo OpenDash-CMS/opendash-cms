@@ -35,8 +35,11 @@ pub fn run(args: &[OsString]) -> i32 {
         eprintln!("Usage: opendash theme reload <theme_id>");
         return 1;
     };
+    if sub == "starter" {
+        return crate::cli_portability::run(args);
+    }
     if sub != "reload" {
-        eprintln!("Unknown `theme` subcommand '{sub}'. Supported: reload");
+        eprintln!("Unknown `theme` subcommand '{sub}'. Supported: reload, starter");
         return 1;
     }
     let Some(theme_id) = args

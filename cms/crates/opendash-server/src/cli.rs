@@ -156,7 +156,12 @@ fn execute_blueprint_cli(
     let dry_run = has_flag(args, "--dry-run");
     let mode = match flag_value(args, "--mode").as_deref() {
         Some("create_only") => opendash_core::blueprint::BlueprintApplyMode::CreateOnly,
-        _ => opendash_core::blueprint::BlueprintApplyMode::Upsert,
+        Some("upsert") => opendash_core::blueprint::BlueprintApplyMode::Upsert,
+        None if !has_flag(args, "--mode") => opendash_core::blueprint::BlueprintApplyMode::Upsert,
+        _ => {
+            eprintln!("Expected upsert or create_only");
+            return 1;
+        }
     };
     let url = flag_value(args, "--url").or_else(|| std::env::var("OPENDASH_URL").ok());
     let token = flag_value(args, "--token").or_else(|| std::env::var("OPENDASH_TOKEN").ok());

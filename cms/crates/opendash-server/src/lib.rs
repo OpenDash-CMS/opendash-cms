@@ -6,6 +6,7 @@ pub mod cli_cloud_library;
 pub mod cli_dev;
 pub mod cli_logs;
 pub mod cli_main;
+mod cli_portability;
 pub mod cli_setup;
 pub mod cli_theme;
 pub mod cli_updates;

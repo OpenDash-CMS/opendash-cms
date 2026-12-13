@@ -322,7 +322,7 @@ async fn ingest_media_items(
             return Err(BlueprintApplyError::Internal(err.1.to_string()));
         }
 
-        let saved = crate::storage::media::allocate_or_save_with_variants(
+        let saved = crate::storage::media::allocate_with_ownership(
             db,
             store,
             &template,
@@ -331,7 +331,7 @@ async fn ingest_media_items(
             &decoded.variants,
         )
         .await;
-        let asset = match saved {
+        let (asset, created) = match saved {
             Ok(a) => a,
             Err(err) => {
                 let _ = tokio::fs::remove_dir_all(&stage_dir).await;
@@ -339,7 +339,9 @@ async fn ingest_media_items(
             }
         };
 
-        out.created_ids.push(asset.id.clone());
+        if created {
+            out.created_ids.push(asset.id.clone());
+        }
         out.media_map.insert(item.key.clone(), asset.id);
     }
 

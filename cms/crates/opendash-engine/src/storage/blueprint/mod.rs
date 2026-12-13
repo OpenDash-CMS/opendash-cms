@@ -1,4 +1,8 @@
 mod activation_guard;
+mod starter;
+mod starter_tokens;
+pub use starter::run_starter;
+pub use starter_tokens::clear_starter_previews;
 mod builder_preflight;
 mod commerce;
 mod entries;
@@ -219,6 +223,7 @@ async fn apply_with_ingested(
         effective_default_locale,
         activated.as_ref().unwrap_or(before),
         bindings,
+        None,
     )
     .await
     {
@@ -251,9 +256,14 @@ async fn apply_blueprint_tx(
     effective_default_locale: &str,
     snapshot: &activation_guard::Snapshot,
     bindings: &references::Bindings,
+    guard: Option<&starter::Guard<'_>>,
 ) -> Result<BTreeMap<String, i64>, BlueprintApplyError> {
     let mut tx = db.begin_with("BEGIN IMMEDIATE").await?;
     snapshot.verify(&mut tx).await?;
+    if let Some(g) = guard {
+        g.recheck(&mut tx, blueprint, ingested).await?;
+    }
+    let starter = guard.is_some();
     preflight::apply_media_metadata_patches_in_tx(&mut tx, &ingested.metadata_patches).await?;
 
     let form_map =
@@ -276,7 +286,7 @@ async fn apply_blueprint_tx(
     .flatten();
 
     commerce::apply_commerce_setup_in_tx(&mut tx, blueprint).await?;
-    apply_schema_in_tx(&mut tx, blueprint, effective_default_locale).await?;
+    apply_schema_in_tx(&mut tx, blueprint, effective_default_locale, starter).await?;
     let resolved = ordered_writes::write(
         &mut tx,
         blueprint,
@@ -292,12 +302,14 @@ async fn apply_blueprint_tx(
         &blueprint.menus,
         effective_default_locale,
         active_theme_id.as_deref(),
+        starter,
     )
     .await?;
     site_and_menus::apply_reading_settings_in_tx(
         &mut tx,
         blueprint.reading.as_ref(),
         effective_default_locale,
+        starter,
     )
     .await?;
     if let Some(theme) = &resolved.theme {
@@ -384,6 +396,7 @@ async fn apply_schema_in_tx(
     tx: &mut sqlx::Transaction<'_, sqlx::Sqlite>,
     blueprint: &SiteBlueprintV1,
     effective_default_locale: &str,
+    starter: bool,
 ) -> Result<(), BlueprintApplyError> {
     for ct in &blueprint.content_types {
         let def = json!({
@@ -509,10 +522,10 @@ async fn apply_schema_in_tx(
     for term in &blueprint.terms {
         let loc = term.locale.as_deref().unwrap_or(effective_default_locale);
         let tg = format!("bp-{}-{}", term.taxonomy, term.slug);
-        sqlx::query(
+        sqlx::query(if starter{"INSERT INTO taxonomy_terms (kind,locale,translation_group_id,name,slug) VALUES (?,?,?,?,?)"}else{
             "INSERT INTO taxonomy_terms (kind, locale, translation_group_id, name, slug)
              VALUES (?, ?, ?, ?, ?)
-             ON CONFLICT(kind, locale, slug) DO UPDATE SET name = excluded.name",
+             ON CONFLICT(kind, locale, slug) DO UPDATE SET name = excluded.name"}
         )
         .bind(&term.taxonomy)
         .bind(loc)

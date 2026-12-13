@@ -69,6 +69,91 @@ def check_refs(apply, db, offset):
     return values
 
 
+def check_starter(ctx, base, headers, root, binary, db, apply):
+    from concurrent.futures import ThreadPoolExecutor
+    from urllib.request import Request, urlopen
+    from urllib.error import HTTPError
+    token = ctx.request.post(base + '/api/admin/tokens', headers=headers, data={
+        'name': 'portable', 'preset': 'full_stack_developer'}).json()['token']
+    auth = {'Authorization': 'Bearer ' + token}
+    endpoint = base + '/api/v1/themes/portability/starter'
+
+    def starter(bp, status=200, **flags):
+        r = ctx.request.post(endpoint, headers=auth, data=dict(blueprint=bp, **flags), timeout=90000)
+        assert r.status == status, (r.status, r.text()[:300])
+        return r.json()
+
+    def mcp(name, args, failed=False):
+        msg = {'jsonrpc': '2.0', 'id': 1, 'method': 'tools/call',
+               'params': {'name': name, 'arguments': args}}
+        r = ctx.request.post(base + '/mcp', headers=auth, data=msg, timeout=90000)
+        result = r.json()['result']
+        assert result['isError'] == failed, result['content'][0]['text'][:250]
+        return result['content'][0]['text']
+
+    def cli(*args, rpc=None, code=0):
+        env = dict(os.environ, OPENDASH_URL=base, OPENDASH_TOKEN=token, OPENDASH_SITE_ROOT=str(root))
+        result = subprocess.run([binary, *args], input=rpc, env=env, text=True, capture_output=True, timeout=90)
+        assert result.returncode == code, (result.returncode, result.stderr[:160])
+        return json.loads(result.stdout)
+
+    def race(pair):
+        bp, ticket = pair
+        data = json.dumps(dict(blueprint=bp, apply=True, preview_token=ticket)).encode()
+        req = Request(endpoint, headers={**auth, 'Content-Type': 'application/json'}, data=data)
+        try:
+            with urlopen(req, timeout=90) as response:
+                return response.status
+        except HTTPError as e:
+            return e.code
+
+    sample = blueprint(entries=[post('starter-sample')])
+    mcp('blueprint_apply', {'blueprint': sample, 'mode': 'unknown-mode'}, failed=True)
+    starter(blueprint(site={'title': 'do not change'}), 422)
+    starter(blueprint(commerce={'enabled': True}), 422)
+    starter(dict(sample, unknown=[]), 422)
+    starter(sample, 422, apply=True)
+    ticket = starter(sample)['preview_token']
+    starter(blueprint(entries=[post('changed')]), 409, apply=True, preview_token=ticket)
+    ticket = starter(sample)['preview_token']
+    apply(blueprint(entries=[post('owner-edit')]))
+    starter(sample, 409, apply=True, preview_token=ticket)
+    assert not db.execute("SELECT 1 FROM content_entries WHERE slug='starter-sample'").fetchone()
+    file = root / 'starter.json'
+    file.write_text(json.dumps(sample))
+    tickets = [cli('theme', 'starter', 'portability', file, '--json')['preview_token'],
+               json.loads(mcp('theme_starter', {'slug': 'portability', 'blueprint': sample}))['preview_token']]
+    with ThreadPoolExecutor(2) as pool:
+        assert sorted(pool.map(race, [(sample, t) for t in tickets])) == [200, 409]
+    starter(sample, 409, apply=True, preview_token=tickets[0])
+    apply(blueprint(entries=[dict(post('starter-sample'), title='Owner title')]))
+    starter(sample, 409)
+    assert db.execute("SELECT title FROM content_entries WHERE slug='starter-sample'").fetchall() == [('Owner title',)]
+    print('PASS preview token, changed site, concurrent imports and preservation of owner edits', flush=True)
+
+    image = dict(key='sample', content_type='image/png', data_base64=base64.b64encode(make_png(seed=74)).decode())
+    media = blueprint(media=[image])
+    starter(blueprint(media=[image, dict(image, key='copy')]), 409)
+    new = starter(media)
+    starter(media, apply=True, preview_token=new['preview_token'])
+    starter(media, 409)
+    assert db.execute("SELECT count(*) FROM media_assets WHERE lifecycle_state='active'").fetchone()[0] == 1
+    failure = blueprint(entries=[post('late-failure')], media=[
+        dict(image, data_base64=base64.b64encode(make_png(seed=81)).decode())])
+    db.execute("""CREATE TRIGGER deny_insert BEFORE INSERT ON content_entries
+                  WHEN NEW.slug='late-failure' BEGIN SELECT RAISE(ABORT,'test rollback'); END""")
+    db.commit()
+    try:
+        ticket = starter(failure)['preview_token']
+        starter(failure, 500, apply=True, preview_token=ticket)
+    finally:
+        db.execute('DROP TRIGGER deny_insert')
+        db.commit()
+    assert db.execute("SELECT count(*) FROM media_assets WHERE lifecycle_state='active'").fetchone()[0] == 1
+    print('PASS existing image, duplicate image, rollback and cleanup of new uploads', flush=True)
+    return auth, mcp, cli
+
+
 def exercise(ctx, base, root, binary, offset):
     password = 'Synthetic-Portable-123!'
     api_json(ctx, 'POST', base, '/auth/setup', {'username': 'admin', 'password': password}, expected=201)
@@ -85,7 +170,10 @@ def exercise(ctx, base, root, binary, offset):
         before = db.execute('SELECT COUNT(*) FROM content_entries').fetchone()
         activate(ctx, base, csrf, install(ctx, base, csrf, 'portability'))
         assert db.execute('SELECT COUNT(*) FROM content_entries').fetchone() == before
-        return check_refs(apply, db, offset)
+        ids = check_refs(apply, db, offset)
+        if not offset:
+            auth, mcp, cli = check_starter(ctx, base, headers, root, binary, db, apply)
+        return ids
 
 
 def main():

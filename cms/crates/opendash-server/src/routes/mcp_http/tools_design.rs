@@ -419,7 +419,9 @@ async fn blueprint_apply(
         .unwrap_or(false);
     let mode = match args.get("mode").and_then(Value::as_str) {
         Some("create_only") => BlueprintApplyMode::CreateOnly,
-        _ => BlueprintApplyMode::Upsert,
+        Some("upsert") => BlueprintApplyMode::Upsert,
+        None if args.get("mode").is_none() => BlueprintApplyMode::Upsert,
+        _ => return err_text("Expected upsert or create_only".into()),
     };
     let opts = BlueprintApplyOptions {
         assets_root: None,

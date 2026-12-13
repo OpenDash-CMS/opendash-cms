@@ -57,6 +57,10 @@ pub fn router() -> Router<AppState> {
             "/api/v1/themes/{slug}/overrides/reset",
             post(super::themes_overrides::reset_overrides).layer(DefaultBodyLimit::max(64 * 1024)),
         )
+        .route(
+            "/api/v1/themes/{slug}/starter",
+            post(super::portability::starter).layer(DefaultBodyLimit::max(24 * 1024 * 1024)),
+        )
         .route("/api/v1/themes/{slug}/validate", post(validate_theme))
         .route("/api/v1/themes/{slug}/reload", post(reload_theme))
 }

@@ -161,6 +161,21 @@ pub async fn call_http_tool(
     name: &str,
     args: &Value,
 ) -> Value {
+    if name == "theme_starter" {
+        let Some(slug) = args["slug"].as_str() else {
+            return err_text("Missing theme ID".into());
+        };
+        let mut body = args.clone();
+        body.as_object_mut().unwrap().remove("slug");
+        return match crate::routes::api_v1::portability::execute(state, headers, slug, &body).await
+        {
+            Ok(v) => ok_json(v),
+            Err(e) => err_text(
+                json!({"error":{"code":e.code,"message":e.message,"details":e.details}})
+                    .to_string(),
+            ),
+        };
+    }
     if let Some(result) = tools_hub::handle(state, headers, actor, name, args).await {
         return result;
     }
