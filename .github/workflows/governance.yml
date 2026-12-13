@@ -56,5 +56,8 @@ jobs:
           python cms/packages/opendash-theme-kit/pack-plugin.py --verify
           python cms/packages/opendash-theme-kit/pack-plugin.py --self-test
 
+      - name: Test offline Theme Kit distribution and recovery
+        run: python cms/packages/opendash-theme-kit/test_distribution.py
+
       - name: Whitespace errors in proposed changes
         run: git diff --check HEAD^ HEAD
