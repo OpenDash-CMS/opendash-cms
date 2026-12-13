@@ -131,6 +131,7 @@ pub(super) async fn apply_menus_in_tx(
     menus: &[BlueprintMenuSpec],
     effective_default_locale: &str,
     active_theme_id: Option<&str>,
+    starter: bool,
 ) -> Result<(), BlueprintApplyError> {
     struct FlatBlueprintMenuNode<'a> {
         item_path: String,
@@ -171,7 +172,13 @@ pub(super) async fn apply_menus_in_tx(
     }
 
     for (menu_idx, menu) in menus.iter().enumerate() {
-        let (menu_id, menu_ver): (i64, i64) = sqlx::query_as(
+        let (menu_id, menu_ver): (i64, i64) = if starter {
+            sqlx::query_as("SELECT id,version FROM site_menus WHERE menu_key=?")
+                .bind(&menu.key)
+                .fetch_one(&mut *conn)
+                .await?
+        } else {
+            sqlx::query_as(
             "INSERT INTO site_menus (menu_key, title, version, origin_provenance)
              VALUES (?, ?, 1, 'blueprint')
              ON CONFLICT(menu_key) DO UPDATE SET
@@ -182,7 +189,8 @@ pub(super) async fn apply_menus_in_tx(
         .bind(&menu.key)
         .bind(menu.title.trim())
         .fetch_one(&mut *conn)
-        .await?;
+        .await?
+        };
 
         let mut flat_nodes = Vec::new();
         let mut seq = 0usize;
@@ -273,10 +281,10 @@ pub(super) async fn apply_menus_in_tx(
             })?;
 
         if let (Some(slot), Some(tid)) = (&menu.slot, active_theme_id) {
-            sqlx::query(
+            let write=sqlx::query(if starter{"INSERT INTO site_menu_slot_assignments(theme_id,locale,slot_key,menu_id) VALUES (?,?,?,?) ON CONFLICT DO NOTHING"}else{
                 "INSERT INTO site_menu_slot_assignments (theme_id, locale, slot_key, menu_id)
                  VALUES (?, ?, ?, ?)
-                 ON CONFLICT(theme_id, locale, slot_key) DO UPDATE SET menu_id = excluded.menu_id",
+                 ON CONFLICT(theme_id, locale, slot_key) DO UPDATE SET menu_id = excluded.menu_id"}
             )
             .bind(tid)
             .bind(effective_default_locale)
@@ -284,6 +292,9 @@ pub(super) async fn apply_menus_in_tx(
             .bind(menu_id)
             .execute(&mut *conn)
             .await?;
+            if write.rows_affected() != 1 {
+                return Err(BlueprintApplyError::Conflict("starter_conflict".into()));
+            }
         }
 
         let bound_slots: Vec<(String, String)> = sqlx::query_as(
@@ -352,6 +363,7 @@ pub(super) async fn apply_reading_settings_in_tx(
     conn: &mut SqliteConnection,
     reading: Option<&BlueprintReadingSpec>,
     effective_default_locale: &str,
+    starter: bool,
 ) -> Result<(), BlueprintApplyError> {
     let Some(reading) = reading else {
         return Ok(());
@@ -374,17 +386,20 @@ pub(super) async fn apply_reading_settings_in_tx(
             message: format!("Page with slug '{home_slug}' not found."),
         }]));
     };
-    sqlx::query(
+    let write=sqlx::query(
         "INSERT INTO site_reading_settings (locale, homepage_page_id, version, updated_at)
          VALUES (?1, ?2, 1, datetime('now'))
          ON CONFLICT(locale) DO UPDATE SET
              homepage_page_id = excluded.homepage_page_id,
              version = site_reading_settings.version + 1,
-             updated_at = excluded.updated_at",
+             updated_at = excluded.updated_at WHERE ?3=0 OR site_reading_settings.homepage_page_id IS NULL",
     )
     .bind(effective_default_locale)
-    .bind(pid)
+    .bind(pid).bind(starter)
     .execute(&mut *conn)
     .await?;
+    if write.rows_affected() != 1 {
+        return Err(BlueprintApplyError::Conflict("starter_conflict".into()));
+    }
     Ok(())
 }

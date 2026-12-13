@@ -217,3 +217,7 @@ Sitemap writer-reservation BUSY/LOCKED, pool pressure and cancellation yield wit
 ### Active theme media projection (0086)
 
 Theme activation and accepted file sync replace the indexed source snapshot inside the package gate and existing write transaction. Startup and restore rebuild it under a package read guard and an immediate transaction before serving. The admitted template save/reset and provider ACL writers recompute effective reachability from that snapshot in their own transactions. Locales and publication are evaluated on reads. The index is derived, has no public writer and never creates template overrides. Media retention includes masked source links separately from public authorization.
+
+### Optional starter content (R05)
+
+`POST /api/v1/themes/{slug}/starter` and `theme_starter` share mutation admission, admin/CSRF/recovery checks and payload scopes. The CLI and stdio bridge use the authenticated HTTP endpoint. Preview keeps an expiring opaque ticket in memory. A write consumes it and rechecks the selected package and dependency versions under the existing package read gate and Blueprint immediate transaction. A restore clears outstanding tickets. The operation cannot select a theme, change schema or provision Commerce. Upload ownership comes from the allocation transaction. A failed import can clean up only files it created that remain unreferenced.

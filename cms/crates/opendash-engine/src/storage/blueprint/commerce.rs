@@ -259,7 +259,7 @@ pub(super) async fn apply_commerce_setup_in_tx(
     Ok(())
 }
 
-async fn ensure_term_exists_in_tx(
+pub(super) async fn ensure_term_exists_in_tx(
     conn: &mut SqliteConnection,
     kind: &str,
     locale: &str,
@@ -291,23 +291,17 @@ async fn ensure_term_exists_in_tx(
     Ok(())
 }
 
-pub(super) async fn apply_commerce_products_in_tx(
+pub(super) async fn apply_product_in_tx(
     tx: &mut Transaction<'_, Sqlite>,
-    blueprint: &SiteBlueprintV1,
+    prod: &opendash_core::blueprint::BlueprintProductSpec,
+    idx: usize,
     default_locale: &str,
     media_map: &BTreeMap<String, String>,
     form_map: &BTreeMap<String, i64>,
     mode: BlueprintApplyMode,
 ) -> Result<(), BlueprintApplyError> {
-    let Some(spec) = &blueprint.commerce else {
-        return Ok(());
-    };
-    if spec.products.is_empty() {
-        return Ok(());
-    }
-
-    let mut entry_specs = Vec::with_capacity(spec.products.len());
-    for prod in &spec.products {
+    let mut entry_specs = Vec::with_capacity(1);
+    {
         let loc = prod.locale.as_deref().unwrap_or(default_locale);
         let mut terms = Vec::new();
         for cat in &prod.categories {
@@ -346,7 +340,7 @@ pub(super) async fn apply_commerce_products_in_tx(
 
     upsert_entries_in_tx(tx, &entry_specs, default_locale, media_map, form_map).await?;
 
-    for (idx, prod) in spec.products.iter().enumerate() {
+    {
         let loc = prod.locale.as_deref().unwrap_or(default_locale);
         let entry_id: i64 = sqlx::query_scalar(
             "SELECT id FROM content_entries WHERE content_type_key = 'product' AND slug = ? AND locale = ? LIMIT 1",
@@ -402,8 +396,5 @@ pub(super) async fn apply_commerce_products_in_tx(
         .map_err(|e| map_api_err(&format!("commerce.products[{idx}].commerce"), e))?;
     }
 
-    crate::storage::permalinks::sync_claims_in_tx(&mut **tx)
-        .await
-        .map_err(|e| BlueprintApplyError::Internal(e.1.into_owned()))?;
     Ok(())
 }

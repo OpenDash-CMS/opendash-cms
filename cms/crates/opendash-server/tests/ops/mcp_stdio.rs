@@ -76,7 +76,23 @@ fn mcp_stdio_initialize_resources_and_local_tools() {
 
     assert_eq!(responses[0]["result"]["protocolVersion"], "2024-11-05");
     let tools = responses[1]["result"]["tools"].as_array().unwrap();
-    assert_eq!(tools.len(), 25);
+    assert_eq!(tools.len(), 27);
+    let schema = |name: &str| {
+        let tool = tools.iter().find(|t| t["name"] == name).unwrap();
+        &tool["inputSchema"]
+    };
+    let starter = schema("theme_starter");
+    assert_eq!(
+        starter["required"],
+        serde_json::json!(["slug", "blueprint"])
+    );
+    assert_eq!(starter["properties"]["apply"]["default"], false);
+    assert_eq!(starter["properties"]["preview_token"]["type"], "string");
+    let audit = schema("theme_audit");
+    assert_eq!(audit["required"], serde_json::json!(["slug"]));
+    assert_eq!(audit["properties"]["revision_id"]["type"], "string");
+    assert_eq!(audit["properties"]["blueprint"]["type"], "object");
+    assert_eq!(audit["additionalProperties"], false);
     for expected in [
         "commerce_overview",
         "commerce_list_attributes",

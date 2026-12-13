@@ -25,6 +25,7 @@ pub mod openapi;
 pub mod overview;
 pub mod plugin_ops;
 pub mod plugins;
+pub(crate) mod portability;
 pub mod site_ops;
 pub mod site_ops_ext;
 pub mod theme_icons;

@@ -1,5 +1,7 @@
 # Báo cáo kiểm chứng
 
+- [Theme portability — R04–R06](theme-portability.md)
+
 - [Theme production readiness — R01–R03 và R07](theme-production-readiness.md)
 - [Editor và Studio dùng chung nội dung trang](editor-studio-tabs.md)
 - [Commerce context and transaction layouts — T04, T09, S04–S05](2026-12-13-commerce-context.md)

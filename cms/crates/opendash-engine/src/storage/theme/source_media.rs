@@ -135,7 +135,7 @@ async fn store(conn: &mut SqliteConnection, g: Graph) -> ApiResult<()> {
 /// Verify the registered bytes *before* loading. Runtime assembly can compile PO
 /// catalogs to MO and normalize incomplete extensions. Its digest is not the
 /// package digest. The caller already holds the package gate (possibly for write).
-async fn verified_source(
+pub(in crate::storage) async fn verified_source(
     conn: &mut SqliteConnection,
     root: &Path,
     tid: &str,

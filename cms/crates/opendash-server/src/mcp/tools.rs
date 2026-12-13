@@ -19,7 +19,7 @@ fn text_err(text: String) -> Value {
 
 pub fn list_tools_json() -> Value {
     let mut base = super::seo_tools::add_seo_tools(json!({
-            "tools": [
+            "tools": [crate::routes::api_v1::portability::starter_tool(),crate::routes::api_v1::portability::audit_tool(),
                 {
                     "name": "commerce_overview",
                     "description": "Get store analytics overview (requires site:read).",
@@ -254,6 +254,8 @@ pub fn call_tool(name: &str, args: &Value) -> Value {
         }
         "theme_scaffold" => run_theme_scaffold(args),
         "site_info"
+        | "theme_audit"
+        | "theme_starter"
         | "blueprint_apply"
         | "content_list"
         | "content_upsert"
@@ -417,7 +419,34 @@ fn run_live_http_tool(name: &str, args: &Value) -> Value {
                     .send()
                     .await
             }
+            "theme_starter" | "theme_audit" => {
+                let action = if name == "theme_audit" {
+                    "audit"
+                } else {
+                    "starter"
+                };
+                let Some(slug) = args["slug"].as_str() else {
+                    return text_err("Missing theme ID".into());
+                };
+                if opendash_core::id::validate_package_id(slug).is_err() {
+                    return text_err("Invalid theme ID".into());
+                }
+                let mut body = args.clone();
+                body.as_object_mut().unwrap().remove("slug");
+                client
+                    .post(format!("{base}/api/v1/themes/{slug}/{action}"))
+                    .bearer_auth(&token)
+                    .json(&body)
+                    .send()
+                    .await
+            }
             "blueprint_apply" => {
+                if args
+                    .get("mode")
+                    .is_some_and(|m| !matches!(m.as_str(), Some("create_only" | "upsert")))
+                {
+                    return text_err("Expected upsert or create_only".into());
+                }
                 let dry_run = args
                     .get("dry_run")
                     .and_then(|v| v.as_bool())
@@ -521,6 +550,9 @@ fn run_live_http_tool(name: &str, args: &Value) -> Value {
                 if status.is_success() {
                     text_ok(body)
                 } else {
+                    if name == "theme_audit" || name == "theme_starter" {
+                        return text_err(body);
+                    }
                     if name == "blueprint_apply"
                         && let Ok(value) = serde_json::from_str::<Value>(&body)
                         && let Some(details) = value.pointer("/error/details")

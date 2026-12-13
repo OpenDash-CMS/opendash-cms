@@ -7387,6 +7387,118 @@
       "consumer": "cms/crates/opendash-engine/src/storage/theme/source_media_graph.rs",
       "kind": "rust-error",
       "source": "ApiError::bad_request(format!(\"Invalid theme media region in {key}\""
+    },
+    {
+      "id": "464033b331e506a4c6350b0d",
+      "disposition": "technical",
+      "reason": "Static theme inspection API diagnostic for a missing, invalid or changed revision or Blueprint.",
+      "consumer": "cms/crates/opendash-engine/src/storage/theme/audit.rs",
+      "kind": "rust-error",
+      "source": "ApiError::internal(\"Blueprint inspection failed\""
+    },
+    {
+      "id": "d9a0c74d276f934f2e9f7268",
+      "disposition": "technical",
+      "reason": "Static theme inspection API diagnostic for a missing, invalid or changed revision or Blueprint.",
+      "consumer": "cms/crates/opendash-engine/src/storage/theme/audit.rs",
+      "kind": "rust-error",
+      "source": "ApiError::conflict(\"Specify revision_id for this theme\""
+    },
+    {
+      "id": "23e695b0b98d3697c3734b21",
+      "disposition": "technical",
+      "reason": "Static theme inspection API diagnostic for a missing, invalid or changed revision or Blueprint.",
+      "consumer": "cms/crates/opendash-engine/src/storage/theme/audit.rs",
+      "kind": "rust-error",
+      "source": "ApiError::not_found(\"Theme revision not found\""
+    },
+    {
+      "id": "638e37fd79f24c58f84a4bdd",
+      "disposition": "technical",
+      "reason": "Static theme inspection API diagnostic for a missing, invalid or changed revision or Blueprint.",
+      "consumer": "cms/crates/opendash-engine/src/storage/theme/audit.rs",
+      "kind": "rust-error",
+      "source": "ApiError::conflict(\"Invalid registered digest\""
+    },
+    {
+      "id": "7715dbb2a4e3e5f60fc6e491",
+      "disposition": "technical",
+      "reason": "Static theme inspection API diagnostic for a missing, invalid or changed revision or Blueprint.",
+      "consumer": "cms/crates/opendash-engine/src/storage/theme/audit.rs",
+      "kind": "rust-error",
+      "source": "ApiError::conflict(\n            \"Package bytes changed since registration\""
+    },
+    {
+      "id": "09973a66b0339898b156397f",
+      "disposition": "technical",
+      "reason": "Static theme inspection API diagnostic for a missing, invalid or changed revision or Blueprint.",
+      "consumer": "cms/crates/opendash-engine/src/storage/theme/audit.rs",
+      "kind": "rust-error",
+      "source": "ApiError::conflict(\"Package identity changed\""
+    },
+    {
+      "id": "efff51d9b6cda26b7bf6b6a7",
+      "disposition": "technical",
+      "reason": "Static theme inspection API diagnostic for a missing, invalid or changed revision or Blueprint.",
+      "consumer": "cms/crates/opendash-engine/src/storage/theme/audit.rs",
+      "kind": "rust-error",
+      "source": "ApiError::conflict(\"Cannot construct theme catalog\""
+    },
+    {
+      "id": "8969224694c95787da1c1591",
+      "disposition": "technical",
+      "reason": "Static theme inspection API diagnostic for a missing, invalid or changed revision or Blueprint.",
+      "consumer": "cms/crates/opendash-engine/src/storage/theme/audit.rs",
+      "kind": "rust-error",
+      "source": "ApiError::conflict(\"Provider conflict\""
+    },
+    {
+      "id": "d2504099b939a680627bdab7",
+      "disposition": "technical",
+      "reason": "Static theme inspection API diagnostic for a missing, invalid or changed revision or Blueprint.",
+      "consumer": "cms/crates/opendash-engine/src/storage/theme/audit.rs",
+      "kind": "rust-error",
+      "source": "ApiError::conflict(\"Cannot inspect package\""
+    },
+    {
+      "id": "27f0bd675be705b90ba75156",
+      "disposition": "technical",
+      "reason": "Static theme inspection API diagnostic for a missing, invalid or changed revision or Blueprint.",
+      "consumer": "cms/crates/opendash-engine/src/storage/theme/audit.rs",
+      "kind": "rust-error",
+      "source": "ApiError::bad_request(\"Invalid Blueprint\""
+    },
+    {
+      "id": "cb5b6aa5f0e3a2182b70dc75",
+      "disposition": "technical",
+      "reason": "Static theme inspection API diagnostic for a missing, invalid or changed revision or Blueprint.",
+      "consumer": "cms/crates/opendash-engine/src/storage/theme/audit.rs",
+      "kind": "rust-error",
+      "source": "ApiError::conflict(\"Theme changed during audit\""
+    },
+    {
+      "id": "8c5e15c04e9fb126cae6eded",
+      "disposition": "technical",
+      "reason": "Connected CLI usage and connection diagnostics for theme authors.",
+      "consumer": "cms/crates/opendash-server/src/cli_portability.rs",
+      "kind": "rust-error",
+      "source": "Err(\"Unexpected theme argument\""
+    },
+    {
+      "id": "5c5e30c008d944c8ce53ef18",
+      "disposition": "technical",
+      "reason": "Connected CLI usage and connection diagnostics for theme authors.",
+      "consumer": "cms/crates/opendash-server/src/cli_portability.rs",
+      "kind": "rust-error",
+      "source": "Err(\"Set OPENDASH_URL and OPENDASH_TOKEN\""
+    },
+    {
+      "id": "419c398ba4ffaa9eaefd5325",
+      "disposition": "technical",
+      "reason": "Connected CLI usage and connection diagnostics for theme authors.",
+      "consumer": "cms/crates/opendash-server/src/cli_portability.rs",
+      "kind": "rust-error",
+      "source": "Err(\"Missing Blueprint file\""
     }
   ]
 }
