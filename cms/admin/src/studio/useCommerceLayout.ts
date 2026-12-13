@@ -228,7 +228,8 @@ export function useCommerceLayout(scope: Scope) {
       const after = await inspect(theme);
       if (!valid()) return;
       setSource(after);
-      if (read.path !== path || saved.path !== path || read.etag !== saved.etag || read.content !== content) {
+      if (read.path !== path || saved.path !== path || read.etag !== saved.etag || read.content !== content ||
+          !after.list.files.some(entry => entry.path === path && entry.etag === read.etag)) {
         throw new Error(__('This file changed elsewhere. Copy your draft before reloading.'));
       }
       const effective = layoutPaths(route, locale, after.list.files).effective;

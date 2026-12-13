@@ -93,7 +93,7 @@ const AppContent: React.FC = () => {
     editorIdentity, studioIdentity,
     getSiteInstanceId: () => siteInstanceIdRef.current,
     getUserId: () => userRef.current?.id ?? null,
-    onDiscardStudio: () => { lastStudioRouteRef.current = null; setStudioResetEpoch(v => v + 1); },
+    onDiscardStudio: () => { editorDraftStore.clearCommerce(); lastStudioRouteRef.current = null; setStudioResetEpoch(v => v + 1); },
     onDiscardPermalink: discardPermalinkDraft,
     onDiscardReading: discardReadingDraft,
     onDiscardTools: discardRedirectsDraft,
@@ -672,7 +672,7 @@ const AppContent: React.FC = () => {
       libraryContent={<TemplateLibraryPage key={`${siteInstanceId}:${user?.id ?? 'none'}:${user?.role ?? 'none'}`}
         user={user} csrfToken={csrfToken} themeRevision={themeRevision}
         onApiError={handleApiError} onNavigateHash={navigateHash}
-        onApplied={() => { setThemeRevision(v => v + 1); setBuilderReset(v => v + 1); }} />}
+        onApplied={() => { editorDraftStore.clearCommerce(); setThemeRevision(v => v + 1); setBuilderReset(v => v + 1); }} />}
       schemaSettingsContent={
         <ContentTypeSchemaSettings
           user={user}

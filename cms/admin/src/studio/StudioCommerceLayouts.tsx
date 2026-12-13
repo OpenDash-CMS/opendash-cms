@@ -97,6 +97,8 @@ export function StudioCommerceLayouts({ model, locale }: { model: Model; locale:
       {busy && <p role="status">{__('Loading…')}</p>}
       {source && <>
         <p className="break-all font-mono text-xs">{source.list.theme_id} · {locale} {file?.path}</p>
+        {file && layoutPaths(file.route, locale, source.list.files).shared === file.path &&
+          <p>{__('Edit an existing theme file. Shared layouts apply to every language without its own file.')}</p>}
         {!source.enabled && <AdminAlert tone="warning">{__('Commerce is disabled.')}</AdminAlert>}
         {(!source.list.editable || !source.list.is_active || (file && readOnly)) &&
           <AdminAlert tone="warning">{__('Read only')} {source.list.readonly_reason}</AdminAlert>}
