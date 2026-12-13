@@ -76,13 +76,19 @@ def verify_exported_plugin_dir(plugin_dir: Path) -> list[str]:
         except ValueError as exc:
             errors.append(f"Invalid offline catalog: {exc}")
 
-    for required in ("opendash-theme/scripts/checkpoint.py",
+    for required in ("opendash-theme-authoring/examples/remote_theme_client.py",
+                     "opendash-theme-qa/scripts/visual_qa_runner.py",
+                     "opendash-theme/scripts/checkpoint.py",
                      "opendash-theme/references/continuity.md",
                      "opendash-theme-qa/scripts/verification.py",
                      "opendash-theme-qa/references/verification-matrix.md",
                      "opendash-theme-release/references/handoff.md"):
         if not (plugin_dir / "skills" / required).is_file():
             errors.append(f"Missing {required}")
+
+    source_catalog = Path(__file__).resolve().parents[2] / ".agents/skills/opendash-theme-authoring/references/core-catalog.json"
+    if source_catalog.is_file() and catalog.is_file() and source_catalog.read_bytes() != catalog.read_bytes():
+        errors.append("Packaged catalog differs from source")
 
     for case in ("service", "shop"):
         recipe = plugin_dir / "skills/opendash-theme-authoring/examples" / case / "recipe.json"

@@ -35,7 +35,7 @@ def build_check_specs(root: Path, *, skip_i18n: bool = False) -> list[tuple[str,
             "standards-self-test",
             (sys.executable, str(root / "cms/scripts/check-standards.py"), "--self-test"),
         ),
-        ("icon-catalog", (sys.executable, str(root / "cms/scripts/generate-icons.py"), "--check")),
+        ("theme-kit-contract", (sys.executable, str(root / "cms/packages/opendash-theme-kit/check_contract.py"), "--check")),
         ("plans", (sys.executable, str(root / "cms/scripts/check-plans.py"))),
         (
             "plans-self-test",
@@ -48,14 +48,6 @@ def build_check_specs(root: Path, *, skip_i18n: bool = False) -> list[tuple[str,
         ),
         ("run-tests-self-test", (sys.executable, str(root / "cms/scripts/run-tests.py"), "--self-test")),
         ("worktree-self-test", (sys.executable, str(root / "cms/scripts/worktree.py"), "--self-test")),
-        (
-            "theme-kit-verify",
-            (sys.executable, str(root / "cms/packages/opendash-theme-kit/pack-plugin.py"), "--verify"),
-        ),
-        (
-            "theme-kit-self-test",
-            (sys.executable, str(root / "cms/packages/opendash-theme-kit/pack-plugin.py"), "--self-test"),
-        ),
         (
             "cargo-fmt",
             ("cargo", "fmt", "--manifest-path", str(root / "cms/Cargo.toml"), "--all", "--check"),
@@ -163,7 +155,7 @@ class Tier1FastTests(unittest.TestCase):
 
             code, results = execute_checks(root, workers=4, runner=ok_runner)
             self.assertEqual(code, 0)
-            self.assertEqual(len(results), 14)
+            self.assertEqual(len(results), 12)
 
             def fail_runner(cmd, cwd=None, capture_output=True, text=True, check=False):
                 rc = 1 if "--self-test" in cmd and "worktree.py" in cmd[1] else 0

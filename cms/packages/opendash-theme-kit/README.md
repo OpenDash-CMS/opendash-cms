@@ -50,3 +50,16 @@ cargo run --locked --manifest-path cms/Cargo.toml -p opendash-core --example the
 python3 .agents/skills/opendash-theme-authoring/scripts/sync_contract_check.py
 python3 cms/packages/opendash-theme-kit/pack-plugin.py --self-test
 ```
+
+## Contract checks
+
+From the CMS checkout run `python3 cms/packages/opendash-theme-kit/check_contract.py --check`. This is the local Tier 1 and Linux governance gate. Windows runs the portable package tests. Rust and locked dependencies are required for the full check. Run the same command with `--write` to regenerate only core-catalog.json, then review the diff. Rust owns expanded field defaults and nested sets. Fix prose and recipes manually. For icon drift review the output of `python3 cms/scripts/generate-icons.py` separately.
+
+| Input | Checks |
+| --- | --- |
+| Core catalog | Exact exporter bytes, embedded IDs, manifests, expanded schemas, sets, variants and packaged copy |
+| service and shop recipe.json | source_slug, new_slug, heading, blueprint_version, case data, media, menus, form and nested builder_blocks |
+| blueprint-and-seed, commerce-remote, remote-operations | JSON shape, nested Core block_id, block_ids, use_field_set, props keys and literal options. The duplicate node example must remain a negative example. |
+| theme-layout, templates-and-helpers, remote-site-assembly, continuity, verification-matrix | Partial JSON examples with required top-level keys. Delivery tests also exercise checkpoint normalization. |
+
+The EXAMPLES table classifies JSON fences by filename and order. Register new examples explicitly. Dynamic media and form references, custom blocks, runtime permissions and host-only extensions require live verification. Static checks do not certify a complete blueprint import.
