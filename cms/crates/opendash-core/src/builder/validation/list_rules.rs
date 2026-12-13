@@ -28,9 +28,25 @@ fn validate_positive_id_list(
     Ok(())
 }
 
+pub(super) fn validate_source(props:&BTreeMap<String,Value>)->Result<bool,BuilderError>{
+    let source=props.get("term_source").and_then(Value::as_str).unwrap_or("explicit");
+    if source=="explicit"{return Ok(false)}
+    if !matches!(source,"current_term"|"entry_terms")
+       || props.get("query_mode").and_then(Value::as_str)==Some("manual")
+       || props.get("taxonomy_key").and_then(Value::as_str).is_none_or(|s|s.trim().is_empty())
+       || props.get("term_id").is_some_and(|v|!v.is_null())
+       || props.get("term_ids").is_some_and(|v|!v.is_null() && !v.as_array().is_some_and(Vec::is_empty))
+       || props.get("show_taxonomy_filter")==Some(&Value::Bool(true))
+       || props.get("taxonomy_filter").is_some_and(|v|v["show_taxonomy_filter"]==true) {
+        return Err(BuilderError::Invalid("Contextual lists require dynamic mode, one taxonomy and no explicit term filter"));
+    }
+    Ok(true)
+}
+
 pub(super) fn validate_list_cross_fields(
     props: &BTreeMap<String, Value>,
 ) -> Result<(), BuilderError> {
+    let contextual=validate_source(props)?;
     let query_mode = props
         .get("query_mode")
         .and_then(Value::as_str)
@@ -110,7 +126,7 @@ pub(super) fn validate_list_cross_fields(
         ));
     }
     if props.get("include_descendants").and_then(Value::as_bool) == Some(true)
-        && (!has_tax || !has_selected_terms)
+        && (!has_tax || (!has_selected_terms && !contextual))
     {
         return Err(BuilderError::Invalid(
             "include_descendants requires taxonomy_key and term_ids",

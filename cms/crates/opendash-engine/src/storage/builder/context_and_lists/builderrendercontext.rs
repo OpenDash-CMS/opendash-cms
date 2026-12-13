@@ -63,6 +63,8 @@ pub struct ListItem {
 
 #[derive(Debug)]
 pub enum ResolvedList {
+    Terms(Vec<DirectoryTerm>),
+    ScopeLimit,
     Page {
         page: i64,
         items: Vec<ListItem>,
@@ -108,7 +110,7 @@ pub async fn resolve_lists_in_tx_for_locale(
     pages: &BTreeMap<String, i64>,
     render_locale: Option<&str>,
 ) -> ApiResult<ListResults> {
-    resolve_lists_in_tx_for_locale_inner(tx, document, pages, render_locale, false, None, None)
+    resolve_lists_in_tx_for_locale_inner(tx, document, pages, render_locale, false, None, ListScope::None, None)
         .await
 }
 
@@ -126,7 +128,7 @@ pub async fn resolve_lists_in_tx_for_locale_with_budget_and_preview(
         pages,
         render_locale,
         is_preview,
-        None,
+        None, ListScope::None,
         Some(budget),
     )
     .await
@@ -146,7 +148,7 @@ pub async fn resolve_lists_in_tx_for_locale_with_budget(
         pages,
         render_locale,
         false,
-        None,
+        None, ListScope::None,
         Some(budget),
     )
     .await
@@ -167,7 +169,7 @@ pub async fn resolve_lists_in_tx_for_locale_with_context(
         pages,
         render_locale,
         is_preview,
-        current_entry_id,
+        current_entry_id, current_entry_id.map_or(ListScope::None,ListScope::Single),
         Some(budget),
     )
     .await
@@ -395,4 +397,17 @@ pub(in crate::storage) async fn validate_entry_builder_document(
 
     validate_media_refs_in_tx(&mut **tx, document).await?;
     Ok(state)
+}
+
+pub(crate) async fn resolve_template_lists(
+    tx: &mut Transaction<'_, Sqlite>,
+    document: &BuilderDocument,
+    pages: &BTreeMap<String, i64>,
+    render_locale: Option<&str>,
+    is_preview: bool,
+    data:Option<&crate::content_render::TemplateRenderData<'_>>,
+    budget: &mut crate::template_sec::RenderBudget,
+) -> ApiResult<ListResults> {
+    resolve_lists_in_tx_for_locale_inner(tx,document,pages,render_locale,is_preview,
+        data.and_then(|td|td.entry.map(|e|e.id)),ListScope::from_template(data),Some(budget)).await
 }

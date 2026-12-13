@@ -89,7 +89,7 @@ pub(super) fn collect_list_nodes_rec<'a>(
     out: &mut Vec<&'a opendash_core::builder::BlockNode>,
 ) {
     for node in nodes {
-        if node.block_id == "core/list" {
+        if matches!(node.block_id.as_str(),"core/list"|"core/term-list") {
             out.push(node);
         }
         collect_list_nodes_rec(&node.children, out);
@@ -103,6 +103,7 @@ pub(super) async fn resolve_lists_in_tx_for_locale_inner(
     render_locale: Option<&str>,
     is_preview: bool,
     current_entry_id: Option<i64>,
+    scope:ListScope<'_>,
     mut budget: Option<&mut crate::template_sec::RenderBudget>,
 ) -> ApiResult<ListResults> {
     let active_locale = match render_locale {
@@ -117,16 +118,24 @@ pub(super) async fn resolve_lists_in_tx_for_locale_inner(
     for node in list_nodes {
         if let Some(b) = budget.as_deref_mut() {
             b.charge_builder_list().map_err(ApiError::bad_request)?;
+            b.scope_dependent_lists |= node.block_id=="core/term-list" || node.props.get("term_source").is_some_and(|s|s!="explicit");
         }
         // Defensive cap even for corrupt historical stored data.
         if results.len() >= 8 {
             return Err(ApiError::bad_request("Builder vượt giới hạn 8 list."));
+        }
+        if node.block_id=="core/term-list"{
+            let directory=term_directory::directory(tx,&node.props,&active_locale).await?;
+            results.insert(node.id.clone(),directory);
+            continue
         }
         let mut props = node.props.clone();
         opendash_core::block_schema::normalize_legacy_block_props("core/list", &mut props);
 
         let type_key = opt_trimmed_str(&props, "type_key").unwrap_or_else(|| "post".to_owned());
         let taxonomy_key = opt_trimmed_str(&props, "taxonomy_key");
+        let source=props.get("term_source").and_then(Value::as_str).unwrap_or("explicit");
+        let contextual=source!="explicit";
         let mut raw_term_ids = extract_pos_id_vec(&props, "term_ids", 24);
         if raw_term_ids.is_empty()
             && let Some(single_tid) = parse_positive_i64_prop(props.get("term_id"))
@@ -162,7 +171,7 @@ pub(super) async fn resolve_lists_in_tx_for_locale_inner(
             .and_then(Value::as_bool)
             .unwrap_or(true);
         if exclude_current
-            && let Some(cur_id) = current_entry_id
+            && let Some(cur_id) = (if contextual {match scope {ListScope::Single(id)=>Some(id),_=>None}} else {current_entry_id})
             && !exclude_ids.contains(&cur_id)
         {
             exclude_ids.push(cur_id);
@@ -190,6 +199,11 @@ pub(super) async fn resolve_lists_in_tx_for_locale_inner(
             .children
             .iter()
             .any(|child| child.block_id == "core/loop-item");
+        if contextual && (props.get("query_mode").and_then(Value::as_str)==Some("manual") || !raw_term_ids.is_empty() ||
+            props.get("taxonomy_filter").is_some_and(|f|f["show_taxonomy_filter"]==true)){
+            results.insert(node.id.clone(),ResolvedList::MissingConfig);
+            continue;
+        }
         let filter_bar =
             resolve_list_filter_bar_in_tx(tx, &props, &type_key, &active_locale, is_preview)
                 .await?;
@@ -225,7 +239,20 @@ pub(super) async fn resolve_lists_in_tx_for_locale_inner(
         };
 
         let (resolved_tax, resolved_term_ids, missing_all_translations, first_raw_tid) =
-            if raw_term_ids.is_empty() {
+            if contextual {
+                let kind=taxonomy_key.as_deref().unwrap_or_default();
+                let Some(ids)=term_directory::contextual_terms(tx,scope,source,kind,&type_key,&active_locale,include_descendants).await? else{
+                    results.insert(node.id.clone(), ResolvedList::ScopeLimit);
+                    continue;
+                };
+                if ids.is_empty(){
+                    results.insert(node.id.clone(),ResolvedList::Page{
+                        page,out_of_range:page>1,items:Vec::new(),has_next:false,
+                        hydrated_entries:has_loop_item.then(Vec::new),entry_schema:None,filter_bar:None});
+                    continue;
+                }
+                (Some(kind.to_owned()),ids,false,None)
+            } else if raw_term_ids.is_empty() {
                 (None, Vec::new(), false, None)
             } else {
                 let Some(ref kind) = taxonomy_key else {

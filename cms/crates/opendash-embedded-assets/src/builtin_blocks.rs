@@ -65,6 +65,7 @@ define_core_blocks! {
     "spacer" => None,
     // Runtime & Template (25 NativeRust)
     "list" => None,
+    "term-list" => None,
     "contact-form" => None,
     "search-form" => None,
     "search-results" => None,

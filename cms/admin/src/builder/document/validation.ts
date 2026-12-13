@@ -327,7 +327,7 @@ function summarizeDefaultChildren(
     const child = summarizeDefaultChildren(spec.children);
     if (1 + child.height > maxH) maxH = 1 + child.height;
     nodes += 1 + child.nodes;
-    lists += (spec.block_id === 'core/list' ? 1 : 0) + child.lists;
+    lists += (['core/list', 'core/term-list'].includes(spec.block_id) ? 1 : 0) + child.lists;
     slots += (spec.block_id === 'core/entry-content' ? 1 : 0) + child.slots;
     patternRefs += (spec.block_id === 'core/pattern-ref' ? 1 : 0) + child.patternRefs;
   }
@@ -375,8 +375,8 @@ export function canInsertBlockAt(
 
   const nodesAdded = 1 + sub.nodes;
   if (allNodes(document).length + nodesAdded > MAX_BUILDER_NODES) return false;
-  const listsAdded = (schema.id === 'core/list' ? 1 : 0) + sub.lists;
-  if (countBlocksByType(document, 'core/list') + listsAdded > MAX_BUILDER_LISTS) return false;
+  const listsAdded = (['core/list', 'core/term-list'].includes(schema.id) ? 1 : 0) + sub.lists;
+  if ((countBlocksByType(document, 'core/list') + countBlocksByType(document, 'core/term-list')) + listsAdded > MAX_BUILDER_LISTS) return false;
   const slotsAdded = (schema.id === 'core/entry-content' ? 1 : 0) + sub.slots;
   if (countBlocksByType(document, 'core/entry-content') + slotsAdded > MAX_BUILDER_CONTENT_SLOTS) return false;
   const patternRefsAdded = (schema.id === 'core/pattern-ref' ? 1 : 0) + sub.patternRefs;

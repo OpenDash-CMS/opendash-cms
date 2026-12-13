@@ -189,12 +189,40 @@
       "label": "Content"
     },
     {
+      "type": "radio_buttons",
+      "key": "term_source",
+      "label": "Term Source",
+      "options": [
+        { "value": "explicit", "label": "Selected Terms" },
+        { "value": "current_term", "label": "Current Archive Term" },
+        { "value": "entry_terms", "label": "Current Entry Terms" }
+      ],
+      "default": "explicit",
+      "conditions": [[{"field": "query_mode", "op": "neq", "value": "manual"}]]
+    },
+    {
       "use_field_set": "core/entry_query",
-      "flatten": true
+      "flatten": true,
+      "omit": ["include_descendants"],
+      "field_conditions": {
+        "term_ids": [[{"field": "term_source", "op": "neq", "value": "current_term"}, {"field": "term_source", "op": "neq", "value": "entry_terms"}]]
+      }
+    },
+    {
+      "type": "boolean",
+      "key": "include_descendants",
+      "label": "Include Child Terms",
+      "default": false,
+      "conditions": [
+        [{"field": "query_mode", "op": "neq", "value": "manual"}, {"field": "term_ids", "op": "not_empty"}],
+        [{"field": "query_mode", "op": "neq", "value": "manual"}, {"field": "taxonomy_key", "op": "not_empty"}, {"field": "term_source", "op": "eq", "value": "entry_terms"}],
+        [{"field": "query_mode", "op": "neq", "value": "manual"}, {"field": "taxonomy_key", "op": "not_empty"}, {"field": "term_source", "op": "eq", "value": "current_term"}]
+      ]
     },
     {
       "use_field_set": "core/taxonomy_filter_bar",
-      "key": "taxonomy_filter"
+      "key": "taxonomy_filter",
+      "conditions": [[{"field": "term_source", "op": "neq", "value": "current_term"}, {"field": "term_source", "op": "neq", "value": "entry_terms"}]]
     },
     {
       "use_field_set": "core/pagination_controls",

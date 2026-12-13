@@ -1,3 +1,4 @@
+import { listTransition } from './document/listTransition.ts';
 import { policySource, setPolicy } from './document/nodePolicy.ts';
 import { normalizeFooterContactProps } from './document/component_expansion.ts';
 import type { TemplateEditPolicy } from '../api/studio.ts';
@@ -219,7 +220,7 @@ export const BuilderInspector: React.FC<BuilderInspectorProps> = ({
               layoutMode="sidebar"
               viewport={viewport}
               values={effectiveProps}
-              onChange={nextProps => onChangeProps(node.id, nextProps)}
+              onChange={nextProps => onChangeProps(node.id, listTransition(node.block_id, effectiveProps, nextProps))}
               csrfToken={csrfToken}
               siteTimezone={siteTimezone}
               contextTypeKey={effectiveContextTypeKey}

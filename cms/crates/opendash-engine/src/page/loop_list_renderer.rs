@@ -48,7 +48,7 @@ fn render_list_filter_bar(
     render_taxonomy_filter_nav_from_props(&filter_props, bar, td, context, l10n).unwrap_or_default()
 }
 
-fn empty_state_options(props: &BTreeMap<String, Value>, l10n: &CoreL10n) -> (bool, String) {
+pub(super) fn empty_state_options(props: &BTreeMap<String, Value>, l10n: &CoreL10n) -> (bool, String) {
     let empty_obj = props.get("empty_state").and_then(Value::as_object);
     let hide = empty_obj
         .and_then(|o| o.get("hide_if_empty"))
@@ -425,6 +425,8 @@ pub(super) fn render_list_default(
     let props = normalized_block_props(state, node);
     let type_key = str_prop(&props, "type_key", "post");
     match lists.get(&node.id) {
+        Some(ResolvedList::ScopeLimit | ResolvedList::Terms(_)) =>
+            super::term_directory::empty(node,&props,&l10n,is_preview,diagnostics),
         Some(ResolvedList::MissingConfig) => {
             diagnostics.push(BuilderDiagnostic::basic(
                 node.id.clone(),
@@ -529,6 +531,9 @@ pub(super) fn render_list_loop(
 ) -> ApiResult<Option<String>> {
     let l10n = core_l10n(&budget.locale);
     let props = normalized_block_props(state, node);
+    if matches!(lists.get(&node.id), Some(ResolvedList::ScopeLimit)){
+        return Ok(super::term_directory::empty(node,&props,&l10n,is_preview,diagnostics));
+    }
     let Some(ResolvedList::Page {
         page,
         has_next,

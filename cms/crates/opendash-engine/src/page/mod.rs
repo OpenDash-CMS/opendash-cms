@@ -29,6 +29,7 @@ mod html_helpers;
 mod loop_declarative;
 mod loop_engine;
 mod loop_list_renderer;
+mod term_directory;
 mod media_render;
 mod node_renderer;
 mod render;

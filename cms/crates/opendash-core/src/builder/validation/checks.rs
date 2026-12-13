@@ -138,7 +138,7 @@ impl<'a> ValidationWalk<'a> {
                         ));
                     }
                 }
-                "core/list" => {
+                "core/list" | "core/term-list" => {
                     self.lists += 1;
                     if self.lists > MAX_BUILDER_LISTS_PER_REQUEST {
                         return Err(BuilderError::Invalid("Builder exceeds 8 list blocks"));
@@ -294,6 +294,7 @@ impl<'a> ValidationWalk<'a> {
                 })
                 .map(|prev| &prev.node.props);
             self.fault.1 = "builder.invalid_field";
+            if canonical_id=="core/list" {super::list_rules::validate_source(&node.props)?;}
             let normalized_props = super::list_rules::validate_values_with_legacy_fallbacks(
                 canonical_id,
                 schema,
