@@ -442,14 +442,6 @@ export function parseAdminRoute(hash: string, pathname: string = '/admin/'): Par
         redirectHash: isInbox ? '#/contact/inbox' : '#/contact',
       };
     }
-    if (sub === 'mcp' || sub === 'api-mcp') {
-      return {
-        view: 'settings',
-        sub: 'api',
-        rawHash: `#/settings/${sub}`,
-        redirectHash: '#/settings/api',
-      };
-    }
     const typeKey = sub === 'content-types' && segs[2] ? decodeURIComponent(segs[2]) : undefined;
     if (sub === 'content-types') {
       return {
@@ -459,11 +451,40 @@ export function parseAdminRoute(hash: string, pathname: string = '/admin/'): Par
         rawHash: typeKey ? `#/settings/content-types/${typeKey}` : '#/settings/content-types',
       };
     }
+    if (segs.length > 2) {
+      return { view: 'settings', sub: 'invalid', rawHash: hash };
+    }
+    if (sub === 'security') {
+      return {
+        view: 'settings',
+        sub: 'general',
+        tab: 'security',
+        rawHash: '#/settings/security',
+        redirectHash: '#/settings/general?tab=security',
+      };
+    }
+    if (sub === 'mcp' || sub === 'api-mcp') {
+      return {
+        view: 'settings',
+        sub: 'api',
+        rawHash: `#/settings/${sub}`,
+        redirectHash: '#/settings/api',
+      };
+    }
+    const validSettingsSubs = new Set([
+      'general', 'reading', 'permalinks', 'multilingual', 'smtp', 'api', 'commerce', 'seo',
+    ]);
+    if (!validSettingsSubs.has(sub)) {
+      return { view: 'settings', sub: 'invalid', rawHash: hash };
+    }
+    const rawTab = sub === 'general' ? params.get('tab')?.trim() : undefined;
+    const tab = rawTab === 'general' || rawTab === 'public' || rawTab === 'security' ? rawTab : undefined;
     return {
       view: 'settings',
       sub,
-      typeKey,
-      rawHash: `#/settings/${sub}`,
+      typeKey: undefined,
+      ...(tab ? { tab } : {}),
+      rawHash: tab ? `#/settings/general?tab=${tab}` : `#/settings/${sub}`,
     };
   }
 

@@ -53,6 +53,7 @@ const commonStubs = {
       contents: `
         export const ADMIN_CHECKBOX_CLASS = 'chk';
         export const ADMIN_CONTROL_CLASS = 'ctrl';
+        export const ADMIN_RELATED_LINK_CLASS = 'rel-link';
         export const ADMIN_TOOLBAR_INPUT_CLASS = 't-in';
         export const ADMIN_TOOLBAR_SELECT_CLASS = 't-sel';
         export function AdminAlert() { return null; }
@@ -91,13 +92,16 @@ async function loadBundled(relPath) {
   return import(`data:text/javascript;base64,${Buffer.from(outputFiles[0].text).toString('base64')}`);
 }
 
-const [{ code: pollCode }, { code: robotsCode }, { code: tzCode }, { code: cloudCode }, bulkMod, localeMod] = await Promise.all([
+const [{ code: pollCode }, { code: robotsCode }, { code: tzCode }, { code: cloudCode }, bulkMod, localeMod, countryMod, packLabelsMod, attrMod] = await Promise.all([
   transform(await readFile(new URL('../src/features/seo/sitemapPolling.ts', import.meta.url), 'utf8'), { loader: 'ts', format: 'esm' }),
   loadBundled('../src/features/seo/RobotsFields.tsx').then(m => ({ code: m })),
   loadBundled('../src/features/system/GeneralDateTimeFields.tsx').then(m => ({ code: m })),
   loadBundled('../src/features/cloud-library/CloudLibraryBrowser.tsx').then(m => ({ code: m })),
   loadBundled('../src/features/operations/redirectBulkActions.ts'),
   loadBundled('../src/components/LocaleTabs.tsx'),
+  loadBundled('../src/features/commerce/commerceCountryCodes.ts'),
+  loadBundled('../src/features/settings/languagePackLabels.ts'),
+  loadBundled('../src/features/commerce/CommerceAttributes.tsx'),
 ]);
 
 const { shouldPollSitemapStatus } = await import(`data:text/javascript;base64,${Buffer.from(pollCode).toString('base64')}`);
@@ -106,6 +110,9 @@ const { filterTimezoneOptions } = tzCode;
 const { resolveCloudTaxonomyLabel, cloudPatternDisableReason } = cloudCode;
 const { reconcileSelectedRedirectIds, createManualRedirectDraft, editManualRedirectDraft, csvImportRedirectDraft, executeRedirectBulkAction } = bulkMod;
 const { LocaleTabs } = localeMod;
+const { parseCountryCodes, formatCountryCodes, toShippingZoneDrafts, toShippingZonePayload } = countryMod;
+const { packSourceLabel } = packLabelsMod;
+const { resolveAttributeLabel, pruneEmptyLabels } = attrMod;
 
 test('shouldPollSitemapStatus pauses when inactive, hidden, or settled ready', () => {
   const ready = { phase: 'ready', dirty_count: 0 };
@@ -189,4 +196,43 @@ test('LocaleTabs defaults wrap=true and forwards dirtyByLocale badges', () => {
   assert.equal(tree.props.wrap, true);
   assert.equal(tree.props.tabs[0].dirty, false);
   assert.equal(tree.props.tabs[1].dirty, true);
+});
+
+test('commerceCountryCodes normalizes country lists and strips draft-only countriesInput', () => {
+  assert.deepEqual(parseCountryCodes(' vn , us, VN , '), ['VN', 'US']);
+  assert.deepEqual(parseCountryCodes(' ,  , '), ['*']);
+  assert.equal(formatCountryCodes([' vn ', '', 'US']), 'VN, US');
+  assert.equal(formatCountryCodes([]), '*');
+
+  const drafts = toShippingZoneDrafts([
+    { id: 'z1', name: 'Domestic', countries: ['VN', 'SG'], active: true, rates: [{ id: 'r1', label: 'Std', amount_minor: 30000 }] },
+  ]);
+  assert.equal(drafts[0].countriesInput, 'VN, SG');
+  drafts[0].countriesInput = ' vn, jp, VN ';
+  const payload = toShippingZonePayload(drafts);
+  assert.deepEqual(payload, [
+    { id: 'z1', name: 'Domestic', countries: ['VN', 'JP'], active: true, rates: [{ id: 'r1', label: 'Std', amount_minor: 30000 }] },
+  ]);
+  assert.equal('countriesInput' in payload[0], false);
+});
+
+test('packSourceLabel maps known package sources and falls back to raw source', () => {
+  assert.equal(packSourceLabel('embedded_core'), 'Embedded core');
+  assert.equal(packSourceLabel('package_bundled'), 'Bundled with package');
+  assert.equal(packSourceLabel('site_override'), 'Custom upload');
+  assert.equal(packSourceLabel('dev_overlay'), 'Developer overlay');
+  assert.equal(packSourceLabel('custom_source'), 'custom_source');
+});
+
+test('CommerceAttributes helpers resolve localized labels and prune blanks', () => {
+  assert.equal(resolveAttributeLabel({ en: 'Color', vi: 'Màu sắc', fr: 'Couleur' }, 'fr', 'color'), 'Couleur');
+  assert.equal(resolveAttributeLabel({ en: 'Color', vi: 'Màu sắc' }, 'ja', 'color'), 'Color');
+  assert.equal(resolveAttributeLabel({ vi: 'Màu sắc' }, 'ja', 'color'), 'Màu sắc');
+  assert.equal(resolveAttributeLabel({ de: ' Farbe ' }, 'ja', 'color'), 'Farbe');
+  assert.equal(resolveAttributeLabel({ en: '   ' }, 'en', 'color'), 'color');
+
+  assert.deepEqual(pruneEmptyLabels({ ' en ': ' Color ', vi: '  ', ' ': 'x', fr: ' Couleur' }), {
+    en: 'Color',
+    fr: 'Couleur',
+  });
 });

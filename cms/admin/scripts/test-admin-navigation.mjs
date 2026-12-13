@@ -824,3 +824,107 @@ test('Hub publisher navigation is hidden by default and exposed when hubMode is 
   assert.equal(getSiteToolMenuId(parseAdminRoute('#/tools/hub-publisher')), 'tools');
   assert.equal(getAdminSubLabel('hub-publisher', s => s, s => s), 'Hub publisher');
 });
+
+test('Settings IA routes (#/settings/general?tab=security, #/settings/security, #/settings/invalid, commerce toggle, #/studio/reading)', () => {
+  const __ = (s) => s;
+  const _x = (s) => s;
+
+  const generalSec = parseAdminRoute('#/settings/general?tab=security');
+  assert.equal(generalSec.view, 'settings');
+  assert.equal(generalSec.sub, 'general');
+  assert.equal(generalSec.tab, 'security');
+  assert.equal(generalSec.rawHash, '#/settings/general?tab=security');
+
+  const generalBogus = parseAdminRoute('#/settings/general?tab=bogus');
+  assert.equal(generalBogus.view, 'settings');
+  assert.equal(generalBogus.sub, 'general');
+  assert.equal(generalBogus.tab, undefined);
+  assert.equal(generalBogus.rawHash, '#/settings/general');
+
+  const securityAlias = parseAdminRoute('#/settings/security');
+  assert.equal(securityAlias.view, 'settings');
+  assert.equal(securityAlias.sub, 'general');
+  assert.equal(securityAlias.tab, 'security');
+  assert.equal(securityAlias.redirectHash, '#/settings/general?tab=security');
+
+  for (const badHash of ['#/settings/nonexistent', '#/settings/general/extra']) {
+    const invalidRoute = parseAdminRoute(badHash);
+    assert.equal(invalidRoute.view, 'settings');
+    assert.equal(invalidRoute.sub, 'invalid');
+    assert.equal(isRouteAllowed(invalidRoute, 'admin'), true);
+    assert.equal(isRouteAllowed(invalidRoute, 'editor'), false);
+    assert.equal(
+      resolveShellHeaderMeta({
+        route: invalidRoute,
+        routeForbidden: false,
+        user: { id: 1, username: 'admin', role: 'admin' },
+        __,
+        _x,
+      }).pageTitle,
+      'Settings page not found',
+    );
+  }
+
+  const disabledMenu = buildMenuTree([], true, {}, [], [], false, false);
+  const disabledSettings = disabledMenu.find(item => item.id === 'settings');
+  assert.equal(disabledSettings.children.some(c => c.hash === '#/settings/commerce'), true);
+  assert.equal(disabledMenu.some(item => item.id === 'commerce'), false);
+
+  const enabledMenu = buildMenuTree([], true, {}, [], [], false, true);
+  const enabledSettings = enabledMenu.find(item => item.id === 'settings');
+  const enabledCommerce = enabledMenu.find(item => item.id === 'commerce');
+  assert.equal(enabledSettings.children.some(c => c.hash === '#/settings/commerce'), false);
+  assert.equal(enabledCommerce.children.some(c => c.hash === '#/commerce/settings'), true);
+
+  const legacyCommerceSettings = parseAdminRoute('#/settings/commerce');
+  assert.equal(
+    resolveActiveParentId({
+      route: legacyCommerceSettings,
+      isAdmin: true,
+      activeOptionsPageMeta: null,
+      pluginPages: [],
+      commerceEnabled: true,
+    }),
+    'commerce',
+  );
+  assert.equal(
+    resolveSelectedNavHash({
+      route: legacyCommerceSettings,
+      isAdmin: true,
+      activeOptionsPageMeta: null,
+      commerceEnabled: true,
+    }),
+    '#/commerce/settings',
+  );
+  assert.equal(
+    resolveActiveParentId({
+      route: legacyCommerceSettings,
+      isAdmin: true,
+      activeOptionsPageMeta: null,
+      pluginPages: [],
+      commerceEnabled: false,
+    }),
+    'settings',
+  );
+  assert.equal(
+    resolveSelectedNavHash({
+      route: legacyCommerceSettings,
+      isAdmin: true,
+      activeOptionsPageMeta: null,
+      commerceEnabled: false,
+    }),
+    '#/settings/commerce',
+  );
+
+  const studioReading = parseAdminRoute('#/studio/reading');
+  assert.equal(studioReading.view, 'studio');
+  assert.equal(studioReading.studioPanel, 'reading');
+  assert.equal(
+    resolveSelectedNavHash({
+      route: studioReading,
+      isAdmin: true,
+      activeOptionsPageMeta: null,
+    }),
+    '#/studio/reading',
+  );
+});

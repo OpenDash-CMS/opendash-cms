@@ -25032,7 +25032,7 @@ msgid "Hide on Home"
 msgstr "Ẩn trên trang chủ"
 
 msgid "Homepage & reading"
-msgstr "Trang chủ và đọc"
+msgstr "Trang chủ & Đọc"
 
 msgid "Homepage SEO changed."
 msgstr "SEO trang chủ đã thay đổi."
@@ -38984,8 +38984,8 @@ msgstr "Nhân bản pattern"
 msgid "Referenced by"
 msgstr "Được tham chiếu bởi"
 
-msgid "Not referenced in any content yet. Insert it via the Reusable Pattern block in Visual Studio."
-msgstr "Chưa được tham chiếu trong nội dung nào. Chèn pattern qua khối Reusable Pattern trong Visual Studio."
+msgid "Not referenced in any content yet. Insert it via the Synced Pattern block in Visual Studio."
+msgstr "Chưa được tham chiếu trong nội dung nào. Chèn pattern qua khối Mẫu khối đồng bộ trong Visual Studio."
 
 msgid "Showing first {{shown}} of {{total}} entries."
 msgstr "Đang hiển thị {{shown}} mục đầu tiên trên tổng số {{total}} mục."
@@ -41343,3 +41343,151 @@ msgstr "Nội dung khôi phục để sao chép"
 #: admin:feature.commerce
 msgid "Featured"
 msgstr "Ảnh đại diện"
+
+#: admin:builder.builder_editor_core
+msgid "Inserted synced pattern “{{title}}”. The website has not been updated."
+msgstr "Đã chèn mẫu khối đồng bộ “{{title}}”. Website chưa được cập nhật."
+
+#: admin:studio.studio_sidebar_footer
+msgid "Private patterns do not have a public URL."
+msgstr "Pattern riêng tư không có URL công khai."
+
+#: admin:studio.studio_sidebar_footer
+msgid "Publish this content to open its public page."
+msgstr "Hãy xuất bản nội dung này để mở trang công khai."
+
+#: admin:studio.studio_sidebar_footer
+msgid "A public page is unavailable for this entry."
+msgstr "Không có trang công khai cho mục nội dung này."
+
+#: admin:feature.commerce
+msgid "Product attribute saved."
+msgstr "Đã lưu thuộc tính sản phẩm."
+
+#: admin:feature.commerce
+msgid "Enable Commerce above before adding or editing product attributes."
+msgstr "Hãy bật mô-đun Bán hàng phía trên trước khi thêm hoặc sửa thuộc tính sản phẩm."
+
+#: admin:feature.commerce
+msgid "Add new attribute"
+msgstr "Thêm thuộc tính mới"
+
+#: admin:feature.commerce
+msgid "Add at least one value before saving."
+msgstr "Hãy thêm ít nhất một giá trị trước khi lưu."
+
+#: admin:feature.commerce
+msgid "Add value"
+msgstr "Thêm giá trị"
+
+#: admin:feature.commerce
+msgid "Store settings were saved, but shipping zones failed to save: {{message}}. Fix and save again."
+msgstr "Đã lưu cài đặt cửa hàng, nhưng lưu khu vực giao hàng thất bại: {{message}}. Vui lòng kiểm tra và lưu lại."
+
+#: admin:feature.commerce
+msgid "Store settings changed in another tab. Your draft is preserved. Reload to see the latest version."
+msgstr "Cài đặt cửa hàng đã thay đổi ở một tab khác. Bản nháp của bạn vẫn được giữ nguyên. Tải lại để xem phiên bản mới nhất."
+
+#: admin:feature.commerce
+msgid "Discard unsaved store settings changes?"
+msgstr "Hủy các thay đổi cài đặt cửa hàng chưa lưu?"
+
+#: admin:feature.commerce
+msgid "Discard unsaved store settings and reload?"
+msgstr "Hủy các thay đổi cài đặt cửa hàng chưa lưu và tải lại?"
+
+#: admin:feature.commerce
+msgid "Refresh version (keep draft)"
+msgstr "Cập nhật phiên bản mới (giữ bản nháp)"
+
+#: admin:feature.commerce
+msgid "Discard & reload"
+msgstr "Hủy nháp & tải lại"
+
+#: admin:feature.settings
+msgid "{{name}} ({{scope}}: {{domain}})"
+msgstr "{{name}} ({{scope}}: {{domain}})"
+
+#: admin:feature.settings
+msgid "Loading language packs…"
+msgstr "Đang tải gói ngôn ngữ…"
+
+#: admin:feature.settings
+msgid "Discard unsaved permalink changes?"
+msgstr "Hủy các thay đổi đường dẫn tĩnh chưa lưu?"
+
+#: admin:feature.settings
+msgid "Homepage & reading in Studio"
+msgstr "Trang chủ & Đọc trong Studio"
+
+#: admin:feature.settings
+msgid "Check latest version (keep draft)"
+msgstr "Kiểm tra phiên bản mới nhất (giữ nháp)"
+
+#: admin:feature.settings
+msgid "Embedded core"
+msgstr "Tích hợp trong lõi"
+
+#: admin:feature.settings
+msgid "Bundled with package"
+msgstr "Đi kèm gói cài đặt"
+
+#: admin:feature.settings
+msgid "Custom upload"
+msgstr "Tải lên tùy chỉnh"
+
+#: admin:feature.settings
+msgid "Developer overlay"
+msgstr "Bản ghi đè nhà phát triển"
+
+#: admin:feature.system
+msgid "Security settings changed in another tab. Your draft is preserved. Reload to see the latest version."
+msgstr "Cài đặt bảo mật đã thay đổi ở một tab khác. Bản nháp của bạn vẫn được giữ nguyên. Tải lại để xem phiên bản mới nhất."
+
+#: admin:feature.system
+msgid "Discard unsaved security policy changes?"
+msgstr "Hủy các thay đổi chính sách bảo mật chưa lưu?"
+
+#: admin:feature.system
+msgid "Site-wide security policies"
+msgstr "Chính sách bảo mật toàn website"
+
+#: admin:feature.system
+msgid "Security policies apply globally to the whole website across every language."
+msgstr "Các chính sách bảo mật được áp dụng toàn cục cho toàn bộ website trên mọi ngôn ngữ."
+
+#: admin:feature.system
+msgid "Loading security settings…"
+msgstr "Đang tải cài đặt bảo mật…"
+
+#: admin:feature.system
+msgid "Discard unsaved security policy changes and reload?"
+msgstr "Hủy các thay đổi chính sách bảo mật chưa lưu và tải lại?"
+
+#: admin:feature.system
+msgid "Security"
+msgstr "Bảo mật"
+
+#: admin:feature.users
+msgid "Discard unsaved 2FA policy changes and reload?"
+msgstr "Hủy các thay đổi chính sách 2FA chưa lưu và tải lại?"
+
+#: admin:feature.users
+msgid "Security policy changed in another session. Your selection is retained. Refresh the latest version before saving again."
+msgstr "Chính sách bảo mật đã thay đổi ở một phiên khác. Lựa chọn của bạn vẫn được giữ lại. Hãy tải phiên bản mới nhất trước khi lưu lại."
+
+#: admin:feature.users
+msgid "Loading security policy…"
+msgstr "Đang tải chính sách bảo mật…"
+
+#: admin:shell
+msgid "Settings page not found"
+msgstr "Không tìm thấy trang cài đặt"
+
+#: admin:shell
+msgid "Back to General settings"
+msgstr "Quay lại Cài đặt chung"
+
+#: admin:shell
+msgid "This settings section does not exist or has moved."
+msgstr "Mục cài đặt này không tồn tại hoặc đã được di chuyển."

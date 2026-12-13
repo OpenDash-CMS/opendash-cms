@@ -114,7 +114,7 @@ def run(binary: pathlib.Path, artifacts: pathlib.Path) -> None:
                 old_general = api("GET", GENERAL)
                 save_cms("vi", "Save settings", "Cài đặt chung", "vi")
                 expect(page.get_by_test_id("timezone-preview")).to_contain_text("Mùa hè")
-                expect(page).to_have_title("OpenDash — Tổng quát")
+                expect(page).to_have_title("Tổng quát — OpenDash CMS")
                 assert auth_errors() == "Cần đăng nhập."
                 stale = {k: old_general.json()[k] for k in ("site_title", "tagline", "timezone", "cms_locale")}
                 failure = api("PUT", GENERAL, stale, old_general.headers["etag"], 412)
@@ -162,7 +162,7 @@ def run(binary: pathlib.Path, artifacts: pathlib.Path) -> None:
                     expect(page.get_by_test_id("delete-locale-modal")).to_be_visible()
                     with page.expect_response(lambda r: r.url.endswith(LOCALES + "/" + code)
                                               and r.request.method == "DELETE") as result:
-                        page.get_by_test_id("confirm-delete-locale").click()
+                        page.get_by_test_id("delete-locale-modal-confirm").click()
                     assert result.value.status == 200, result.value.text()
                     expect(page.get_by_test_id("locale-row-" + code)).to_have_count(0)
                     return result.value.json()
@@ -239,7 +239,7 @@ def run(binary: pathlib.Path, artifacts: pathlib.Path) -> None:
                 toggle = multilingual()
                 toggle.click()
                 expect(page.get_by_test_id("disable-multilingual-modal")).to_be_visible()
-                page.get_by_test_id("confirm-disable-multilingual").click()
+                page.get_by_test_id("disable-multilingual-modal-confirm").click()
                 expect(toggle).not_to_be_checked()
                 assert rows("SELECT multilingual_enabled FROM site_locales_state") == [(0,)]
                 assert before == content_snapshot("en")
@@ -339,7 +339,7 @@ def run(binary: pathlib.Path, artifacts: pathlib.Path) -> None:
                 page.get_by_test_id("purge-orphan-fr").click()
                 expect(page.get_by_test_id("purge-orphan-modal")).to_be_visible()
                 confirm = page.get_by_test_id("purge-confirm-input")
-                submit = page.get_by_test_id("purge-confirm-submit")
+                submit = page.get_by_test_id("purge-orphan-modal-confirm")
                 confirm.fill("de")
                 expect(submit).to_be_disabled()
                 confirm.fill("fr")

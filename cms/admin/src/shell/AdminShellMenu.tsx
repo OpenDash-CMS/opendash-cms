@@ -359,7 +359,7 @@ export function buildMenuTree(
         { label: __("Multilingual"), hash: '#/settings/multilingual', adminOnly: true },
         { label: __("Email notifications"), hash: '#/settings/smtp' },
         { label: __("API & MCP"), hash: '#/settings/api' },
-        { label: __("Commerce"), hash: '#/settings/commerce', adminOnly: true },
+        ...(!commerceEnabled ? [{ label: __("Commerce"), hash: '#/settings/commerce', adminOnly: true }] : []),
         ...(isAdmin
           ? visibleOptionsPages
               .filter(page => page.parent_menu === 'settings')
@@ -404,7 +404,7 @@ export function getAdminSubLabel(
 ): string | undefined {
   const map: Record<string, string> = {
     list: __("List"), new: __("Add new"), edit: _x("Edit", "shell.edit"), library: __("Library"), theme: __("Theme patterns"), cloud: __("Cloud library"),
-    general: __("General"), multilingual: __("Multilingual"), reading: __("Homepage & posts"),
+    general: __("General"), multilingual: __("Multilingual"), reading: __("Homepage & reading"),
     permalinks: __("Permalinks"), seo: __("SEO"), forms: _x("Contact forms", "shell.contact"), inbox: _x("Contact inbox", "shell.contact"),
     contact: __("Contact"), smtp: __("Email notifications"), api: __("API & MCP"), 'content-types': __("Content types"),
     taxonomies: __("Taxonomies"), 'field-groups': __("Field groups"), 'options-pages': __("Options pages"),
@@ -447,6 +447,7 @@ export function resolveActiveParentId({
 }): string {
   if (commerceEnabled && (
     route.view === 'commerce'
+    || (route.view === 'settings' && route.sub === 'commerce')
     || (route.view === 'cpt' && route.typeKey === 'product')
     || (route.view === 'taxonomy' && route.typeKey === 'product')
   )) {
@@ -482,11 +483,16 @@ export function resolveSelectedNavHash({
   route,
   isAdmin,
   activeOptionsPageMeta,
+  commerceEnabled = false,
 }: {
   route: ParsedRoute;
   isAdmin: boolean;
   activeOptionsPageMeta: OptionsPageMenuItem | null;
+  commerceEnabled?: boolean;
 }): string {
+  if (commerceEnabled && route.view === 'settings' && route.sub === 'commerce') {
+    return '#/commerce/settings';
+  }
   if (route.view === 'commerce') {
     return route.sub === 'order-detail' ? '#/commerce/orders' : `#/commerce/${route.sub}`;
   }
@@ -518,6 +524,7 @@ export function resolveSelectedNavHash({
   if (route.view === 'studio') {
     if (route.studioPanel === 'identity') return '#/studio/identity';
     if (route.studioPanel === 'menus') return '#/studio/menus';
+    if (route.studioPanel === 'reading') return '#/studio/reading';
     if (route.studioPanel === 'templates') return '#/studio/templates';
     if (route.studioPanel === 'options') {
       return route.studioOptionsRoute?.kind === 'custom'

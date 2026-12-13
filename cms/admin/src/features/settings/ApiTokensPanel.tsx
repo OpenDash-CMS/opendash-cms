@@ -23,7 +23,7 @@ interface ApiTokensPanelProps {
   onApiError: (error: unknown, fallback: string) => void;
 }
 
-const ELEVATED_SCOPES = new Set(['theme_code:write', 'plugin_code:write', 'admin']);
+export const ELEVATED_API_SCOPES = new Set(['theme_code:write', 'plugin_code:write', 'admin']);
 
 export const ApiTokensPanel: React.FC<ApiTokensPanelProps> = ({ csrfToken, onApiError }) => {
   const { __, _n } = useI18n();
@@ -177,7 +177,7 @@ export const ApiTokensPanel: React.FC<ApiTokensPanelProps> = ({ csrfToken, onApi
                         {_n('{{count}} scope', '{{count}} scopes', tok.scopes.length)}
                       </AdminBadge>
                       {tok.scopes
-                        .filter((s) => ELEVATED_SCOPES.has(s))
+                        .filter((s) => ELEVATED_API_SCOPES.has(s))
                         .map((s) => (
                           <AdminBadge key={s} tone="warning">
                             {s}

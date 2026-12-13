@@ -20,6 +20,7 @@ interface ProductCommerceCardProps {
   value: ProductCommerceInput;
   currency?: CurrencyConfig;
   featuredImageMediaId?: string | null;
+  preferredLocale?: string;
   csrfToken: string | null;
   disabled?: boolean;
   onChange: (next: ProductCommerceInput) => void;
@@ -31,6 +32,7 @@ export const ProductCommerceCard: React.FC<ProductCommerceCardProps> = ({
   value,
   currency,
   featuredImageMediaId = null,
+  preferredLocale,
   csrfToken,
   disabled = false,
   onChange,
@@ -262,7 +264,7 @@ export const ProductCommerceCard: React.FC<ProductCommerceCardProps> = ({
         />
       )}
 
-      <ProductAttributes value={value} disabled={disabled} onApiError={onApiError} onChange={onChange} />
+      <ProductAttributes value={value} disabled={disabled} preferredLocale={preferredLocale} onApiError={onApiError} onChange={onChange} />
 
       {variantImgIdx !== null && csrfToken && (
         <MediaPicker

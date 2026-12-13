@@ -46,6 +46,14 @@ export const StudioSidebarFooter: React.FC<Props> = ({
   const publicUrl = publicSampleUrl && typeof window !== 'undefined'
     ? sameSitePreviewHref(publicSampleUrl, window.location.origin)
     : null;
+  const unavailablePublicTitle =
+    savePolicy.mode === 'entry'
+      ? savePolicy.isPrivatePattern
+        ? __("Private patterns do not have a public URL.")
+        : savePolicy.publicationStatus === 'draft'
+          ? __("Publish this content to open its public page.")
+          : __("A public page is unavailable for this entry.")
+      : __("A public page is unavailable for this sample.");
   const autosaveStatusText =
     savePolicy.mode === 'entry' && autosaveState
       ? autosaveState.status === 'saving'
@@ -139,7 +147,7 @@ export const StudioSidebarFooter: React.FC<Props> = ({
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" /><polyline points="15 3 21 3 21 9" /><line x1="10" y1="14" x2="21" y2="3" /></svg>
           </a>
         ) : (
-          <button type="button" disabled title={savePolicy.mode === 'entry' ? __("Open public page") : __("A public page is unavailable for this sample.")} aria-label={__("Open public page")}
+          <button type="button" disabled title={unavailablePublicTitle} aria-label={__("Open public page")}
             className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-zinc-200 bg-zinc-50 text-zinc-400 opacity-60">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" /><polyline points="15 3 21 3 21 9" /><line x1="10" y1="14" x2="21" y2="3" /></svg>
           </button>

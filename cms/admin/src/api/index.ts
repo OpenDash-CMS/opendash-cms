@@ -1,5 +1,5 @@
 export { ApiClientError, handleResponseText } from './client.ts';
-export { getDashboard } from './dashboard.ts';
+export { getDashboard, clearSiteContextCache } from './dashboard.ts';
 export { getAuthMe, setupAdmin, login, verifyLogin2fa, requestPasswordReset, confirmPasswordReset, logout } from './auth.ts';
 export {
   listUsers, createUser, updateUser, resetUserPassword, removeUser,

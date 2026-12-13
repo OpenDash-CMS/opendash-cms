@@ -145,7 +145,7 @@ export function PatternEditorSidebar({
           </div>
           {refs.length === 0 ? (
             <p className="text-xs text-zinc-500">
-              {__("Not referenced in any content yet. Insert it via the Reusable Pattern block in Visual Studio.")}
+              {__("Not referenced in any content yet. Insert it via the Synced Pattern block in Visual Studio.")}
             </p>
           ) : (
             <ul className="divide-y divide-zinc-100">

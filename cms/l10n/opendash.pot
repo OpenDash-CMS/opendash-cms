@@ -38942,7 +38942,7 @@ msgstr ""
 msgid "Referenced by"
 msgstr ""
 
-msgid "Not referenced in any content yet. Insert it via the Reusable Pattern block in Visual Studio."
+msgid "Not referenced in any content yet. Insert it via the Synced Pattern block in Visual Studio."
 msgstr ""
 
 msgid "Showing first {{shown}} of {{total}} entries."
@@ -41301,4 +41301,152 @@ msgstr ""
 
 #: admin:feature.commerce
 msgid "Featured"
+msgstr ""
+
+#: admin:builder.builder_editor_core
+msgid "Inserted synced pattern “{{title}}”. The website has not been updated."
+msgstr ""
+
+#: admin:studio.studio_sidebar_footer
+msgid "Private patterns do not have a public URL."
+msgstr ""
+
+#: admin:studio.studio_sidebar_footer
+msgid "Publish this content to open its public page."
+msgstr ""
+
+#: admin:studio.studio_sidebar_footer
+msgid "A public page is unavailable for this entry."
+msgstr ""
+
+#: admin:feature.commerce
+msgid "Product attribute saved."
+msgstr ""
+
+#: admin:feature.commerce
+msgid "Enable Commerce above before adding or editing product attributes."
+msgstr ""
+
+#: admin:feature.commerce
+msgid "Add new attribute"
+msgstr ""
+
+#: admin:feature.commerce
+msgid "Add at least one value before saving."
+msgstr ""
+
+#: admin:feature.commerce
+msgid "Add value"
+msgstr ""
+
+#: admin:feature.commerce
+msgid "Store settings were saved, but shipping zones failed to save: {{message}}. Fix and save again."
+msgstr ""
+
+#: admin:feature.commerce
+msgid "Store settings changed in another tab. Your draft is preserved. Reload to see the latest version."
+msgstr ""
+
+#: admin:feature.commerce
+msgid "Discard unsaved store settings changes?"
+msgstr ""
+
+#: admin:feature.commerce
+msgid "Discard unsaved store settings and reload?"
+msgstr ""
+
+#: admin:feature.commerce
+msgid "Refresh version (keep draft)"
+msgstr ""
+
+#: admin:feature.commerce
+msgid "Discard & reload"
+msgstr ""
+
+#: admin:feature.settings
+msgid "{{name}} ({{scope}}: {{domain}})"
+msgstr ""
+
+#: admin:feature.settings
+msgid "Loading language packs…"
+msgstr ""
+
+#: admin:feature.settings
+msgid "Discard unsaved permalink changes?"
+msgstr ""
+
+#: admin:feature.settings
+msgid "Homepage & reading in Studio"
+msgstr ""
+
+#: admin:feature.settings
+msgid "Check latest version (keep draft)"
+msgstr ""
+
+#: admin:feature.settings
+msgid "Embedded core"
+msgstr ""
+
+#: admin:feature.settings
+msgid "Bundled with package"
+msgstr ""
+
+#: admin:feature.settings
+msgid "Custom upload"
+msgstr ""
+
+#: admin:feature.settings
+msgid "Developer overlay"
+msgstr ""
+
+#: admin:feature.system
+msgid "Security settings changed in another tab. Your draft is preserved. Reload to see the latest version."
+msgstr ""
+
+#: admin:feature.system
+msgid "Discard unsaved security policy changes?"
+msgstr ""
+
+#: admin:feature.system
+msgid "Site-wide security policies"
+msgstr ""
+
+#: admin:feature.system
+msgid "Security policies apply globally to the whole website across every language."
+msgstr ""
+
+#: admin:feature.system
+msgid "Loading security settings…"
+msgstr ""
+
+#: admin:feature.system
+msgid "Discard unsaved security policy changes and reload?"
+msgstr ""
+
+#: admin:feature.system
+msgid "Security"
+msgstr ""
+
+#: admin:feature.users
+msgid "Discard unsaved 2FA policy changes and reload?"
+msgstr ""
+
+#: admin:feature.users
+msgid "Security policy changed in another session. Your selection is retained. Refresh the latest version before saving again."
+msgstr ""
+
+#: admin:feature.users
+msgid "Loading security policy…"
+msgstr ""
+
+#: admin:shell
+msgid "Settings page not found"
+msgstr ""
+
+#: admin:shell
+msgid "Back to General settings"
+msgstr ""
+
+#: admin:shell
+msgid "This settings section does not exist or has moved."
 msgstr ""

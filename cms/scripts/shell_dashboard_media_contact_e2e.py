@@ -50,10 +50,7 @@ def run(binary: pathlib.Path, artifacts: pathlib.Path, checks: dict[str, str]) -
                         url = (msg.location or {}).get("url", "")
                         if url.endswith("/favicon.ico") and "404" in msg.text:
                             return
-                        if not setup_complete and "401" in msg.text and (url.endswith("/auth/me") or url.endswith("/api/admin/settings/general")):
-                            return
-                        # Pre-existing hidden-mounted SingleEditWorkspace calls useSiteTimezone() -> /api/admin/settings/general (403 for Editor).
-                        if "403" in msg.text and url.endswith("/api/admin/settings/general"):
+                        if not setup_complete and "401" in msg.text and url.endswith("/auth/me"):
                             return
                         console_errors.append(f"{msg.text} ({url})")
 

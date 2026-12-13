@@ -1,6 +1,7 @@
 import React from 'react';
 import { useI18n } from '../i18n/index.tsx';
 import type { AdminLocaleState } from '../api/locales.ts';
+import { AdminButton, AdminEmptyState, AdminPageHeader } from '../components/AdminPrimitives.tsx';
 import { GeneralSettingsPanel } from '../features/system/GeneralSettingsPanel.tsx';
 import { MultilingualSettingsPage } from '../features/settings/MultilingualSettingsPage.tsx';
 import { PermalinkSettingsPage } from '../features/settings/PermalinkSettingsPage.tsx';
@@ -13,6 +14,8 @@ import type { AuthUser } from '../types.ts';
 
 interface AdminSettingsOutletProps {
   sub: string;
+  initialTab?: string;
+  commerceEnabled: boolean;
   requestEpoch: number;
   siteInstanceId: string;
   user: AuthUser | null;
@@ -22,13 +25,17 @@ interface AdminSettingsOutletProps {
   onSettingsDirty: (dirty: boolean) => void;
   onPermalinkDirty: (dirty: boolean) => void;
   onReadingDirty: (dirty: boolean) => void;
+  onCommerceDirty: (dirty: boolean) => void;
   onCommerceStatusChanged: () => void;
+  onNavigateHash: (hash: string) => void;
   onApiError: (error: unknown, fallback: string) => void;
   scopedTaxonomyApiError: (error: unknown, fallback: string) => void;
 }
 
 export const AdminSettingsOutlet: React.FC<AdminSettingsOutletProps> = ({
   sub,
+  initialTab,
+  commerceEnabled,
   requestEpoch,
   siteInstanceId,
   user,
@@ -38,7 +45,9 @@ export const AdminSettingsOutlet: React.FC<AdminSettingsOutletProps> = ({
   onSettingsDirty,
   onPermalinkDirty,
   onReadingDirty,
+  onCommerceDirty,
   onCommerceStatusChanged,
+  onNavigateHash,
   onApiError,
   scopedTaxonomyApiError,
 }) => {
@@ -48,10 +57,12 @@ export const AdminSettingsOutlet: React.FC<AdminSettingsOutletProps> = ({
     return (
       <GeneralSettingsPanel
         key={`general:${requestEpoch}`}
+        initialTab={initialTab}
         csrfToken={csrfToken}
         localeState={localeState}
         onLocalesChanged={onLocalesChanged}
         onDirtyChange={onSettingsDirty}
+        onNavigateHash={onNavigateHash}
         onApiError={(error) => scopedTaxonomyApiError(error, __("Site settings failed."))}
       />
     );
@@ -123,11 +134,30 @@ export const AdminSettingsOutlet: React.FC<AdminSettingsOutletProps> = ({
   if (sub === 'commerce') {
     return (
       <CommerceSettingsPage
+        context={commerceEnabled ? 'commerce' : 'settings'}
         csrfToken={csrfToken}
+        localeState={localeState}
+        onDirtyChange={onCommerceDirty}
         onStatusChanged={onCommerceStatusChanged}
         onApiError={onApiError}
       />
     );
   }
-  return null;
+  return (
+    <section className="min-w-0 space-y-5" data-testid="settings-not-found" aria-labelledby="settings-not-found-heading">
+      <AdminPageHeader
+        eyebrow={__('Settings')}
+        title={<span id="settings-not-found-heading">{__('Settings page not found')}</span>}
+      />
+      <AdminEmptyState
+        action={
+          <AdminButton variant="primary" onClick={() => onNavigateHash('#/settings/general')}>
+            {__('Back to General settings')}
+          </AdminButton>
+        }
+      >
+        {__('This settings section does not exist or has moved.')}
+      </AdminEmptyState>
+    </section>
+  );
 };

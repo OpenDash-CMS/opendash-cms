@@ -7,6 +7,7 @@ import {
 import { AdminBadge, AdminButton, AdminEmptyState } from '../../components/AdminPrimitives.tsx';
 import { ConfirmDialog } from '../../components/ConfirmDialog.tsx';
 import { useI18n } from '../../i18n/index.tsx';
+import { ELEVATED_API_SCOPES } from './ApiTokensPanel.tsx';
 
 interface OAuthAppsPanelProps {
   csrfToken: string | null;
@@ -89,7 +90,7 @@ export const OAuthAppsPanel: React.FC<OAuthAppsPanelProps> = ({ csrfToken, onApi
                   <td className="px-3 py-2.5">
                     <div className="flex flex-wrap gap-1">
                       {c.scopes.map((s) => (
-                        <AdminBadge key={s} tone={s === 'theme_code:write' || s === 'plugin_code:write' ? 'warning' : 'neutral'}>
+                        <AdminBadge key={s} tone={ELEVATED_API_SCOPES.has(s) ? 'warning' : 'neutral'}>
                           {s}
                         </AdminBadge>
                       ))}
@@ -97,7 +98,7 @@ export const OAuthAppsPanel: React.FC<OAuthAppsPanelProps> = ({ csrfToken, onApi
                   </td>
                   <td className="px-3 py-2.5">
                     {c.revoked_at ? (
-                      <AdminBadge tone="danger">{__('Revoked')}</AdminBadge>
+                      <AdminBadge tone="neutral">{__('Revoked')}</AdminBadge>
                     ) : (
                       <AdminBadge tone="success">{__('Active')}</AdminBadge>
                     )}
