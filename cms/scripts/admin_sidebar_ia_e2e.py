@@ -100,6 +100,7 @@ def run(binary: pathlib.Path, artifacts: pathlib.Path, checks: list[str]) -> dic
                     expect(page.get_by_test_id("admin-layout")).to_be_visible(timeout=20000)
 
                     nav = page.locator("#admin-navigation nav")
+                    expect(nav.locator('[data-menu-id="cpt:project"]')).to_be_visible(timeout=15000)
 
                     # Verify reorganized Admin sidebar groups, ordering, and CPT plurals.
                     menu_ids = nav.locator("[data-menu-id]").evaluate_all(
@@ -150,14 +151,14 @@ def run(binary: pathlib.Path, artifacts: pathlib.Path, checks: list[str]) -> dic
                     page.goto(base + "/admin/#/appearance/library", wait_until="domcontentloaded")
                     page.wait_for_function("() => location.hash === '#/appearance/themes?tab=overrides'", timeout=15000)
                     expect(page.get_by_test_id("themes-workspace-tabs-overrides")).to_have_attribute("aria-selected", "true")
-                    expect(page.get_by_test_id("theme-template-overrides-tab")).to_be_visible(timeout=15000)
+                    expect(page.get_by_test_id("themes-overrides-tab")).to_be_visible(timeout=15000)
                     expect(page.get_by_test_id("sidebar-cms-version")).to_be_visible()
                     expect(nav.locator('[data-menu-id="themes"]')).to_have_attribute("aria-current", "page")
                     expect(nav.locator('div.od-nav-link:has([data-menu-id="themes"])')).to_have_attribute(
                         "class", __import__("re").compile(r"od-nav-link-active")
                     )
                     expect(page.get_by_test_id("breadcrumb")).to_have_text(
-                        "Administration / Appearance / Themes"
+                        "Administration / Appearance / Themes / Installed themes"
                     )
                     nav.locator('button[aria-controls="od-nav-sub-patterns"]').click()
                     expect(nav.locator('#od-nav-sub-patterns a[href="#/patterns/theme"]')).to_be_visible()

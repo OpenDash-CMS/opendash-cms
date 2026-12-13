@@ -79,7 +79,7 @@ def verify_style_a_and_ia_cleanup(page, base: str) -> None:
     page.goto(base + "/admin/#/appearance/library")
     page.wait_for_function("() => location.hash === '#/appearance/themes?tab=overrides'")
     expect(page.get_by_test_id("themes-workspace-tabs-overrides")).to_have_attribute("aria-selected", "true")
-    expect(page.get_by_test_id("theme-template-overrides-tab")).to_be_visible()
+    expect(page.get_by_test_id("themes-overrides-tab")).to_be_visible()
     expect(page.get_by_role("button", name="Open Templates in Studio", exact=True)).to_be_visible()
     assert page.get_by_role("tab", name="Synced patterns", exact=True).count() == 0
 
