@@ -1,6 +1,9 @@
 # Theme Development Kit — catalog integrity and remote acceptance
 
-**Status:** Draft
+**Status:** Approved
+**Approved By:** Owner
+**Approval Evidence:** 2026-12-13 — “Duyệt, áp dụng cả 6 đề xuất vào đặc tả rồi triển khai K10–K11 đi.”
+**Goldfish Review:** Round 1 on dce8718a, design_critic and implementation_readiness. Five Major and one Nit accepted.
 **Date:** 2026-12-13
 **Scope:** K10–K11 of the [Master Plan](theme-development-kit-master-plan.md) after [K06–K09](theme-kit-delivery.md)
 
@@ -24,5 +27,12 @@ Run the drift command in local Tier 1 and Linux governance on every PR. Keep por
 For each scripted case verify discovery, validation, non-active preview, intended routes and missing route at four widths, unchanged active selection before operator activation, Builder edit, save, reopen and public render. Export candidate theme sources before merchant edits, including binary assets. Check archive paths, secret and runtime exclusions and record SHA-256. On a second empty site install those exact bytes via POST /api/admin/themes with operator cookie and CSRF. Verify safe empty rendering, required dependencies, assets and editing after independent test data provisioning. Never copy a database or overrides to simulate a clean installation.
 Run two additional fresh-context authoring trials, REST service and MCP shop. Each agent receives a different synthetic change outside the canned recipe. Require independent discovery and a verifiable unique editable section. Only use the installed kit and the assigned remote interface. Verify the section from the client-facing output, including after clean install. Report the trust boundary accurately. Instruction isolation alone does not prove filesystem sandboxing. A missing agent trial is BLOCKED and cannot be replaced by a successful script.
 
+### Accepted review contracts
+1. K10 --write may regenerate only .agents/skills/opendash-theme-authoring/references/core-catalog.json. Validate Markdown JSON fences by an explicit inventory, recipe source and destination IDs, blueprint version, nested Core block IDs, property keys, literal enum values and field set references. Reject unclassified examples. Record exceptions for dynamic values, partial snippets and intentional rejected input in the kit README.
+2. Operator owns ephemeral access. Add a private local channel for agent requests with scoped origin, tool and method allowlists, no credentials in agent context, no redirects, filtered subprocess environments and negative tests. Include .agents/skills/opendash-theme-authoring/examples/remote_theme_client.py and .agents/skills/opendash-theme-qa/scripts/visual_qa_runner.py in S02 for credential handling.
+3. One temporary session per agent with a ready signal, nonsecret brief, explicit handoff, bounded deadline, channel closure before verification and cleanup on failure. Record BLOCKED if unavailable. Exercise timeout, abort and cross-origin redirect refusal.
+4. Both agent trials must identify and edit the exact new section in the index Builder document. Verify the initial value, save, reopen the same node and inspect its public region. Static HTML alone fails.
+5. REST service requests appointment steps. MCP shop requests a product selection guide. Distinct IDs and markers per brief, different edits on original and clean sites. Install the pre-edit ZIP, verify the initial value without merchant overrides on the new site and repeat the round trip.
+6. Rust expansion owns defaults and nested field semantics. Re-parsing in a parallel implementation could change them. Report icon and handwritten example drift with separate remediation. Never regenerate those in this command.
 ### Verification Plan
 Run slice checks, Tier 1, changed tests, fixture tests and the full acceptance matrix with the shared binary. Record the tested CMS and kit revisions, artifact digests, transports, observed checks and PASS, FAIL, BLOCKED or NOT RUN separately. Verify no credentials in artifacts, no leftover listeners, no changes to Studio. Do not claim production readiness or hosted-network compatibility from loopback tests.
