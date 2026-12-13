@@ -231,7 +231,7 @@ def main() -> int:
                 page.click("form button[type='submit']")
                 page.wait_for_selector("text=Created account ed_ui", timeout=10000)
 
-                page.goto(f"{base_url}/admin/#/settings/general", wait_until="networkidle")
+                page.goto(f"{base_url}/admin/#/settings/general?tab=security", wait_until="networkidle")
                 page.wait_for_selector("[data-testid='auth-2fa-policy-select']", timeout=10000)
                 page.select_option("[data-testid='auth-2fa-policy-select']", "require_all")
                 page.click("[data-testid='auth-2fa-policy-save']")
@@ -273,7 +273,7 @@ def main() -> int:
                 unexpected_http = [
                     item
                     for item in bad_responses
-                    if not (item[0] == 401 and item[1] == "GET" and item[2] in ("/auth/me", "/api/admin/settings/general"))
+                    if not (item[0] == 401 and item[1] == "GET" and item[2] in ("/auth/me",))
                 ]
                 assert not unexpected_http, f"Unexpected HTTP error responses: {unexpected_http}"
                 unexpected_console = [

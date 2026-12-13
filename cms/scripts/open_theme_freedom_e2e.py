@@ -113,7 +113,7 @@ def write_trusted_theme(theme_dir: pathlib.Path) -> bytes:
 
 
 def save_general_policy_select(page, base: str, test_id: str, value: str) -> None:
-    page.goto(f"{base}/admin/#/settings/general", wait_until="domcontentloaded")
+    page.goto(f"{base}/admin/#/settings/general?tab=security", wait_until="domcontentloaded")
     select = page.get_by_test_id(test_id)
     expect(select).to_be_visible(timeout=20000)
     select.select_option(value)

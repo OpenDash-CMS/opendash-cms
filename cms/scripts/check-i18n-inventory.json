@@ -446,14 +446,12 @@
       "source": "HTML"
     },
     {
-      "id": "4e77f4ee060f71926441259b",
+      "id": "ee6be3411fd97a8477c3a3fc",
       "disposition": "technical",
-      "reason": "Domain selector combines a package/product identity name with machine scope/domain identifiers. Current producer uses OpenDash Core, active theme ID, plugin package name or domain fallback; this is identity display.",
-      "consumer": "cms/admin/src/features/settings/LanguagePacksPanel.tsx:149",
-      "kind": "jsx-template",
-      "source": "`${dom.name} (${dom.scope}: ${dom.domain})`",
-      "recommendation": "Preserve identifiers and package product names; any future explanatory scope caption must have its own fixed translation.",
-      "producer": "cms/crates/opendash-server/src/routes/l10n.rs:239-289"
+      "reason": "ISO 3166-1 alpha-2 country code list example (VN, US) is a format/code example rather than prose; translating country codes would break input expectations.",
+      "consumer": "cms/admin/src/features/commerce/CommerceShippingZonesSection.tsx:79",
+      "kind": "jsx-attribute",
+      "source": "placeholder=\"VN, US\""
     },
     {
       "id": "1e46df7caddbb7f68d14c210",
@@ -511,10 +509,10 @@
       "producer": "cms/admin/src/features/system/GeneralDateTimeFields.tsx:28-32"
     },
     {
-      "id": "901d55494e3929fe9a1a8018",
+      "id": "97d6f12d982187769339488e",
       "disposition": "technical",
       "reason": "HTTP origin URL example https://example.com is a literal format/identifier example in this input; translating it would alter the example syntax or identity.",
-      "consumer": "cms/admin/src/features/system/GeneralSettingsPanel.tsx:445",
+      "consumer": "cms/admin/src/features/system/PublicSiteSettingsSection.tsx:158",
       "kind": "jsx-attribute",
       "source": "placeholder=\"https://example.com\""
     },
