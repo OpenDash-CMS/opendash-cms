@@ -22,11 +22,12 @@ import { useI18n } from '../../i18n/index.tsx';
 import { InstalledThemesTab } from './InstalledThemesTab.tsx';
 import { ThemeOptionsAndFunctionsTab } from './ThemeOptionsAndFunctionsTab.tsx';
 import { ThemeBlueprintImportSection } from './ThemeBlueprintImportSection.tsx';
+import { ThemeTemplateOverridesTab } from './ThemeTemplateOverridesTab.tsx';
 
-export type ThemesWorkspaceTab = 'installed' | 'options' | 'import';
+export type ThemesWorkspaceTab = 'installed' | 'options' | 'import' | 'overrides';
 
 function normalizeThemesTab(tab?: string): ThemesWorkspaceTab {
-  if (tab === 'options' || tab === 'import') return tab;
+  if (tab === 'options' || tab === 'import' || tab === 'overrides') return tab;
   return 'installed';
 }
 
@@ -40,6 +41,8 @@ interface Props {
   onInstalled: () => void;
   onActivated: () => void;
   onBlueprintApplied?: () => void;
+  onTemplateOverrideReset?: () => void;
+  onNavigateHash?: (hash: string) => void;
 }
 
 export const ThemesPanel: React.FC<Props> = ({
@@ -52,11 +55,14 @@ export const ThemesPanel: React.FC<Props> = ({
   onInstalled,
   onActivated,
   onBlueprintApplied,
+  onTemplateOverrideReset,
+  onNavigateHash,
 }) => {
   const { __, _x } = useI18n();
   const [data, setData] = useState<ThemesSummary | null>(null);
   const [activeTab, setActiveTab] = useState<ThemesWorkspaceTab>(() => normalizeThemesTab(initialTab));
   const [installAndActivate, setInstallAndActivate] = useState(false);
+  const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [busy, setBusy] = useState(false);
   const [activatingRevisionId, setActivatingRevisionId] = useState<string | null>(null);
   const [selectedRevisionId, setSelectedRevisionId] = useState<string | null>(null);
@@ -105,11 +111,12 @@ export const ThemesPanel: React.FC<Props> = ({
   useEffect(() => {
     setNotice('');
     setError('');
+    setSelectedFile(null);
   }, [mode]);
 
-  const upload = async (event: React.ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0];
-    event.target.value = '';
+  const handleUploadSubmit = async (event: React.FormEvent) => {
+    event.preventDefault();
+    const file = selectedFile;
     if (!file || !csrfToken || busy) return;
     setBusy(true);
     setError('');
@@ -147,6 +154,7 @@ export const ThemesPanel: React.FC<Props> = ({
       setError(cause instanceof Error ? cause.message : __('Could not install the theme.'));
       onErrorRef.current(cause, __('Could not install the theme.'));
     } finally {
+      setSelectedFile(null);
       setBusy(false);
     }
   };
@@ -236,27 +244,44 @@ export const ThemesPanel: React.FC<Props> = ({
               {__('Upload a theme ZIP package. Your website content and saved options are preserved.')}
             </span>
           </div>
-          <label className="flex items-center gap-2 text-sm text-zinc-800">
-            <input
-              type="checkbox"
-              className={ADMIN_CHECKBOX_CLASS}
-              checked={installAndActivate}
-              disabled={busy}
-              onChange={event => setInstallAndActivate(event.target.checked)}
-            />
-            {__('Activate after installation')}
-          </label>
-          <UploadFileButton
-            testId="themes-upload"
-            accept=".zip,application/zip"
-            variant="primary"
-            size="md"
-            disabled={!csrfToken || busy}
-            buttonLabel={installAndActivate ? __('Install & activate theme') : __('Choose theme ZIP')}
-            ariaLabel={__('Install theme from ZIP')}
-            showFileName={false}
-            onChange={upload}
-          />
+          <form onSubmit={event => void handleUploadSubmit(event)} className="space-y-4">
+            <label className="flex flex-col gap-1.5 text-xs font-medium text-zinc-700" htmlFor="theme-zip-input">
+              <span>{__('Theme ZIP package')}</span>
+              <UploadFileButton
+                id="theme-zip-input"
+                testId="themes-upload"
+                appearance="field"
+                accept=".zip,application/zip"
+                disabled={!csrfToken || busy}
+                buttonLabel={__('Choose theme ZIP')}
+                selectedFileName={selectedFile?.name ?? null}
+                ariaLabel={__('Install theme from ZIP')}
+                onChange={event => setSelectedFile(event.target.files?.[0] ?? null)}
+              />
+            </label>
+            <label className="flex items-center gap-2 text-sm text-zinc-800">
+              <input
+                type="checkbox"
+                className={ADMIN_CHECKBOX_CLASS}
+                checked={installAndActivate}
+                disabled={busy}
+                onChange={event => setInstallAndActivate(event.target.checked)}
+              />
+              {__('Activate after installation')}
+            </label>
+            <div>
+              <AdminButton
+                type="submit"
+                variant="primary"
+                size="md"
+                data-testid="themes-upload-submit"
+                loading={busy}
+                disabled={!selectedFile || !csrfToken || busy}
+              >
+                {busy ? __('Uploading…') : __('Upload theme')}
+              </AdminButton>
+            </div>
+          </form>
         </AdminSubPanel>
       )}
 
@@ -305,6 +330,7 @@ export const ThemesPanel: React.FC<Props> = ({
               { id: 'installed', label: __('Installed themes') },
               { id: 'options', label: __('Theme options & functions') },
               { id: 'import', label: __('Blueprint import') },
+              { id: 'overrides', label: __('Template overrides') },
             ]}
             activeId={activeTab}
             onChange={setActiveTab}
@@ -368,6 +394,24 @@ export const ThemesPanel: React.FC<Props> = ({
                 else void refresh();
               }}
               onApiError={onApiError}
+            />
+          </AdminTabPanel>
+
+          <AdminTabPanel
+            active={activeTab === 'overrides'}
+            id="themes-workspace-panel-overrides"
+            labelledBy="themes-workspace-tab-overrides"
+          >
+            <ThemeTemplateOverridesTab
+              active={mode === 'list' && activeTab === 'overrides'}
+              csrfToken={csrfToken}
+              themeRevision={themeRevision}
+              onNavigateHash={onNavigateHash}
+              onApiError={onApiError}
+              onResetComplete={() => {
+                if (onTemplateOverrideReset) onTemplateOverrideReset();
+                else void refresh();
+              }}
             />
           </AdminTabPanel>
         </div>

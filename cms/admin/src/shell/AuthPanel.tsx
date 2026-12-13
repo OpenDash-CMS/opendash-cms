@@ -4,7 +4,6 @@ import { TextInput } from '../components/FormPrimitives.tsx';
 import { ToastBanner } from '../components/ToastBanner.tsx';
 import { useI18n } from '../i18n/index.tsx';
 import type { AuthUser } from '../types.ts';
-import { AdminTopbarAccountMenu } from './AdminTopbarAccountMenu.tsx';
 import { isPlainLeftClick } from './router.ts';
 
 interface AuthPanelProps {
@@ -23,10 +22,6 @@ interface AuthPanelProps {
   setupEmail?: string;
   onSetup: () => void;
   onLogin: () => void;
-  onLogout: () => void;
-  profileHref?: string;
-  isProfileActive?: boolean;
-  onNavigateProfile?: () => void;
   onNavigateHash?: (hash: string) => void;
 }
 
@@ -38,8 +33,7 @@ const AUTH_INPUT_CLASS =
 export const AuthPanel: React.FC<AuthPanelProps> = ({
   user, setupRequired = false, authUsername, authPassword, setupEmail = '',
   statusMessage, isError, statusErrorCode, onDismissStatus, isProcessing,
-  onUsernameChange, onPasswordChange, onSetupEmailChange, onSetup, onLogin, onLogout,
-  profileHref = '#/users/profile', isProfileActive = false, onNavigateProfile, onNavigateHash,
+  onUsernameChange, onPasswordChange, onSetupEmailChange, onSetup, onLogin, onNavigateHash,
 }) => {
   const { __ } = useI18n();
   const [showPassword, setShowPassword] = useState(false);
@@ -139,17 +133,11 @@ export const AuthPanel: React.FC<AuthPanelProps> = ({
             )}
           </div>
         </form>
+      ) : statusMessage ? (
+        <ToastBanner id="status" message={statusMessage} tone={isError ? 'error' : 'success'}
+          floating={true} autoHideMs={isError ? null : 5000} onDismiss={onDismissStatus} action={statusAction} />
       ) : (
-        <>
-          <AdminTopbarAccountMenu user={user} profileHref={profileHref} isProfileActive={isProfileActive}
-            isProcessing={isProcessing} onNavigateProfile={onNavigateProfile} onLogout={onLogout} />
-          {statusMessage ? (
-            <ToastBanner id="status" message={statusMessage} tone={isError ? 'error' : 'success'}
-              floating={true} autoHideMs={isError ? null : 5000} onDismiss={onDismissStatus} action={statusAction} />
-          ) : (
-            <p id="status" role="status" className="sr-only" />
-          )}
-        </>
+        <p id="status" role="status" className="sr-only" />
       )}
     </div>
   );

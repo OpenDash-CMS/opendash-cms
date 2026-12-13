@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { listApiAuditLogs, type ApiAuditEntry } from '../../api/auth.ts';
-import { ADMIN_RELATED_LINK_CLASS, AdminBadge, AdminButton, AdminEmptyState } from '../../components/AdminPrimitives.tsx';
+import { AdminBadge, AdminButton, AdminEmptyState } from '../../components/AdminPrimitives.tsx';
 import { useI18n } from '../../i18n/index.tsx';
 
 interface ApiAuditLogPanelProps {
@@ -36,7 +36,7 @@ export const ApiAuditLogPanel: React.FC<ApiAuditLogPanelProps> = ({ onApiError }
           <a
             href="#/tools/activity"
             data-testid="api-audit-full-history-link"
-            className={ADMIN_RELATED_LINK_CLASS}
+            className="inline-flex h-8 items-center rounded-md border border-zinc-300 bg-white px-2.5 text-xs font-medium text-zinc-700 no-underline transition-colors hover:border-zinc-400 hover:bg-zinc-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-od-accent"
           >
             {__('Full activity history')}
           </a>

@@ -10,6 +10,7 @@ import {
   type MediaKind,
 } from '../../api/media.ts';
 import { AdminAlert, AdminButton, AdminEmptyState, AdminPageHeader } from '../../components/AdminPrimitives.tsx';
+import { AdminPageJump } from '../../components/AdminPageJump.tsx';
 import { ConfirmDialog } from '../../components/ConfirmDialog.tsx';
 import { formatNumber } from '../../i18n/format.ts';
 import { useI18n } from '../../i18n/index.tsx';
@@ -307,15 +308,16 @@ export const MediaLibraryPage: React.FC<MediaLibraryPageProps> = ({ user, csrfTo
                 value3: formatNumber(total),
               })}
             </span>
-            <div className="flex items-center gap-2">
-              <AdminButton variant="secondary" size="sm" disabled={loading || busy || offset === 0}
-                onClick={() => setOffset((prev) => Math.max(0, prev - PAGE_SIZE))}>{__('Previous page')}</AdminButton>
-              <span className="tabular-nums">
-                {__('Page {{page}}', { page: formatNumber(Math.floor(offset / PAGE_SIZE) + 1) })} / {formatNumber(Math.max(1, Math.ceil(total / PAGE_SIZE)))}
-              </span>
-              <AdminButton variant="secondary" size="sm" disabled={loading || busy || !!error || !hasNext}
-                onClick={() => setOffset((prev) => prev + PAGE_SIZE)}>{__('Next page')}</AdminButton>
-            </div>
+            <AdminPageJump
+              currentPage={Math.floor(offset / PAGE_SIZE) + 1}
+              totalPages={Math.max(1, Math.ceil(total / PAGE_SIZE))}
+              disabled={loading || busy || !!error}
+              prevDisabled={loading || busy || offset === 0}
+              nextDisabled={loading || busy || !!error || !hasNext}
+              prevLabel={__('Previous page')}
+              nextLabel={__('Next page')}
+              onPageChange={(targetPage) => setOffset((targetPage - 1) * PAGE_SIZE)}
+            />
           </nav>
         )}
 

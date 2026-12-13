@@ -12,7 +12,6 @@ import {
 import { useAdminConfirm } from '../../components/AdminConfirmProvider.tsx';
 import {
   ADMIN_CONTROL_CLASS,
-  ADMIN_RELATED_LINK_CLASS,
   AdminAlert,
   AdminButton,
   AdminPageHeader,
@@ -377,12 +376,6 @@ export function ReadingSettingsPanel({
         title={<span id="reading-heading">{__('Homepage & reading')}</span>}
         description={__('Choose a published page to display as the homepage and another page for the blog post listing. Using a page as the posts page does not delete its existing content.')}
       />
-      <nav className="flex flex-wrap gap-2" aria-label={__('Related settings')}>
-        <a href="#/studio/reading" data-testid="reading-studio-link" className={ADMIN_RELATED_LINK_CLASS}>{__('Homepage & reading in Studio')}</a>
-        <a href="#/settings/general" className={ADMIN_RELATED_LINK_CLASS}>{__('General settings')}</a>
-        <a href="#/settings/permalinks" data-testid="reading-permalinks-link" className={ADMIN_RELATED_LINK_CLASS}>{__('Permalinks')}</a>
-        <a href="#/settings/seo" className={ADMIN_RELATED_LINK_CLASS}>{__('Homepage SEO')}</a>
-      </nav>
       <LocaleTabs
         localeState={localeState}
         activeLocale={effectiveLocale ?? defaultLocaleCode}

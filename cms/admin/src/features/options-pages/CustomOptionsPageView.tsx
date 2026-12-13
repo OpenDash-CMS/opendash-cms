@@ -379,7 +379,7 @@ export const CustomOptionsPageView: React.FC<CustomOptionsPageViewProps> = ({
       setDraft({ ...saved.values });
       setBaseline({ ...saved.values });
       if (scope) pageDrafts.delete(scope);
-      setNotice(__("Saved options for {{value1}} (v{{value2}}).", { value1: saved.locale, value2: saved.version }));
+      setNotice(__("Saved options for {{value1}}.", { value1: saved.locale }));
     } catch (cause) {
       if (!mountedRef.current) return;
       const msg = cause instanceof ApiClientError && (cause.status === 412 || cause.status === 409)

@@ -381,10 +381,9 @@ def run_suite(binary: pathlib.Path, artifacts: pathlib.Path) -> dict[str, Any]:
                     assert cron_section.get_by_role("button", name="Retry").count() == 0
                     checks["plugins_ux_and_readonly_jobs"] = "PASS"
 
-                    # 3. Utilities consolidation (6-tab subnav, Activity reset/debounce, Reconcile disabled purge, Backups validation, Updates flat panels)
+                    # 3. Utilities consolidation (no utilities subnav tabs; Activity reset/debounce, Reconcile disabled purge, Backups validation, Updates flat panels)
                     page.goto(f"{base}/admin/#/tools/activity", wait_until="networkidle")
-                    expect(page.get_by_test_id("utilities-subnav-tabs")).to_be_visible(timeout=15000)
-                    assert page.get_by_test_id("utilities-subnav-tabs").locator("[role='tab']").count() == 6
+                    expect(page.get_by_test_id("utilities-subnav-tabs")).to_have_count(0)
                     assert_zero_overflow(page, "utilities-activity-1440")
                     page.set_viewport_size({"width": 390, "height": 844})
                     assert_zero_overflow(page, "utilities-activity-390")
@@ -395,12 +394,12 @@ def run_suite(binary: pathlib.Path, artifacts: pathlib.Path) -> dict[str, Any]:
                     page.get_by_test_id("activity-reset-filters-btn").click()
                     expect(page.get_by_test_id("activity-reset-filters-btn")).to_be_hidden(timeout=15000)
 
-                    page.get_by_test_id("utilities-subnav-tabs-media-reconcile").click()
+                    page.goto(f"{base}/admin/#/tools/media-reconcile", wait_until="networkidle")
                     page.wait_for_function("() => window.location.hash === '#/tools/media-reconcile'", timeout=15000)
                     expect(page.get_by_test_id("reconcile-purge-btn")).to_be_disabled(timeout=15000)
                     expect(page.get_by_test_id("reconcile-purge-empty-hint")).to_be_visible()
 
-                    page.get_by_test_id("utilities-subnav-tabs-backup").click()
+                    page.goto(f"{base}/admin/#/tools/backup", wait_until="networkidle")
                     page.wait_for_function("() => window.location.hash === '#/tools/backup'", timeout=15000)
                     expect(page.get_by_test_id("backups-empty-state")).to_be_visible(timeout=15000)
                     pw_input = page.get_by_label("Encryption passphrase (16–128 characters, not stored on the server)", exact=True)
@@ -409,7 +408,7 @@ def run_suite(binary: pathlib.Path, artifacts: pathlib.Path) -> dict[str, Any]:
                     pw_input.fill("shortpass")
                     assert pw_input.evaluate("el => el.checkValidity()") is False
 
-                    page.get_by_test_id("utilities-subnav-tabs-updates").click()
+                    page.goto(f"{base}/admin/#/tools/updates", wait_until="networkidle")
                     page.wait_for_function("() => window.location.hash === '#/tools/updates'", timeout=15000)
                     expect(page.get_by_test_id("updates-center-page")).to_be_visible(timeout=15000)
                     expect(page.get_by_test_id("updates-center-page")).to_contain_text("Utilities")

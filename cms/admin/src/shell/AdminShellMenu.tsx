@@ -247,7 +247,6 @@ export function buildMenuTree(
         { label: __("Installed themes"), hash: '#/appearance/themes' },
         { label: __("Install theme"), hash: '#/appearance/themes/install' },
         { label: __("Theme code editor"), hash: '#/appearance/themes/editor' },
-        { label: __("Template library"), hash: '#/appearance/library' },
       ],
     },
     {
@@ -508,7 +507,6 @@ export function resolveSelectedNavHash({
   if (route.view === 'themes') {
     if (route.sub === 'install') return '#/appearance/themes/install';
     if (route.sub === 'editor') return '#/appearance/themes/editor';
-    if (route.sub === 'library') return '#/appearance/library';
     return '#/appearance/themes';
   }
   if (route.view === 'taxonomy') {

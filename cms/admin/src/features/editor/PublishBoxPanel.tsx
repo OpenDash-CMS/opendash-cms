@@ -80,6 +80,9 @@ export interface PublishBoxPanelProps {
   onPublicationStatusChange: (status: 'draft' | 'published') => void;
   onSave: (intent?: 'draft' | 'published') => void;
   onDelete?: () => void;
+  onDiscard?: () => void;
+  canDiscard?: boolean;
+  hasStaleConflict?: boolean;
   saving: boolean;
   dirty: boolean;
 }
@@ -120,6 +123,9 @@ export const PublishBoxPanel: React.FC<PublishBoxPanelProps> = ({
   onPublicationStatusChange,
   onSave,
   onDelete,
+  onDiscard,
+  canDiscard = false,
+  hasStaleConflict = false,
   saving,
   dirty,
 }) => {
@@ -165,6 +171,20 @@ export const PublishBoxPanel: React.FC<PublishBoxPanelProps> = ({
 
   return (
     <div className="space-y-3.5">
+      {(dirty || hasStaleConflict) && (
+        <div className="flex flex-wrap items-center gap-1.5">
+          {dirty && (
+            <AdminBadge tone="warning" data-testid="single-edit-dirty-badge">
+              {__('Unsaved changes')}
+            </AdminBadge>
+          )}
+          {hasStaleConflict && (
+            <AdminBadge tone="danger" data-testid="single-edit-conflict-badge">
+              {__('Conflict (412)')}
+            </AdminBadge>
+          )}
+        </div>
+      )}
       {(actionState.showSaveDraft || draftPreviewPath || publicUrl) && (
         <div className="flex min-w-0 flex-wrap items-center justify-between gap-2">
           {actionState.showSaveDraft ? (
@@ -423,20 +443,32 @@ export const PublishBoxPanel: React.FC<PublishBoxPanelProps> = ({
       </div>
 
       <div className="flex min-w-0 flex-wrap items-center justify-between gap-2 pt-0.5">
-        {onDelete ? (
-          <AdminButton
-            variant="ghost"
-            size="sm"
-            disabled={saving}
-            onClick={onDelete}
-            data-testid="single-edit-move-to-trash"
-            className="px-1.5 text-rose-600 hover:bg-rose-50 hover:text-rose-700"
-          >
-            {__('Move to Trash')}
-          </AdminButton>
-        ) : (
-          <span />
-        )}
+        <div className="flex flex-wrap items-center gap-1.5">
+          {onDelete && (
+            <AdminButton
+              variant="ghost"
+              size="sm"
+              disabled={saving}
+              onClick={onDelete}
+              data-testid="single-edit-move-to-trash"
+              className="px-1.5 text-rose-600 hover:bg-rose-50 hover:text-rose-700"
+            >
+              {__('Move to Trash')}
+            </AdminButton>
+          )}
+          {onDiscard && (
+            <AdminButton
+              variant="ghost"
+              size="sm"
+              disabled={!canDiscard}
+              onClick={onDiscard}
+              data-testid="single-edit-discard-btn"
+              className="px-1.5 text-zinc-600 hover:text-zinc-900"
+            >
+              {__('Discard changes')}
+            </AdminButton>
+          )}
+        </div>
         <AdminButton
           variant="primary"
           size="md"

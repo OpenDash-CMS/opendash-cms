@@ -1,5 +1,4 @@
 import { AdminButton, ADMIN_CONTROL_CLASS } from '../../components/AdminPrimitives.tsx';
-import { SingleEditHeaderBar, type SingleEditHeaderBarProps } from './SingleEditHeaderBar.tsx';
 import { metadataLabel } from '../../i18n/metadata.ts';
 import type { SeoWorkspace } from "./seoDraft.ts";
 import { BodyTabs } from './BodyTabs.tsx';
@@ -80,7 +79,9 @@ export interface PanelRegionRendererProps {
   onDelete?: () => void;
   onOpenBuilder: () => void;
   canOpenBuilder: boolean;
-  headerBar?: SingleEditHeaderBarProps;
+  canDiscard?: boolean;
+  hasStaleConflict?: boolean;
+  onDiscardChanges?: () => void;
   persistedStatus?: 'draft' | 'published';
   discardEpoch?: number;
   onSourceDirtyChange?: (dirty: boolean) => void;
@@ -150,7 +151,9 @@ export const PanelRegionRenderer: React.FC<PanelRegionRendererProps> = ({
   onDelete,
   onOpenBuilder,
   canOpenBuilder,
-  headerBar,
+  canDiscard = false,
+  hasStaleConflict = false,
+  onDiscardChanges,
   persistedStatus = 'draft',
   discardEpoch = 0,
   onSourceDirtyChange,
@@ -391,6 +394,9 @@ export const PanelRegionRenderer: React.FC<PanelRegionRendererProps> = ({
               onPublicationStatusChange={onPublicationStatusChange}
               onSave={onSave}
               onDelete={onDelete}
+              onDiscard={onDiscardChanges}
+              canDiscard={canDiscard}
+              hasStaleConflict={hasStaleConflict}
               saving={saving}
               dirty={dirty}
             />
@@ -564,11 +570,6 @@ export const PanelRegionRenderer: React.FC<PanelRegionRendererProps> = ({
 
   return (
     <div className="space-y-4" data-testid="single-edit-5-regions">
-      {headerBar && (
-        <div data-region="header_bar" data-panel-id="core:header_bar">
-          <SingleEditHeaderBar {...headerBar} />
-        </div>
-      )}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-start">
         <div className="min-w-0 space-y-6 lg:col-span-8">
           {renderRegion('main_top', config.regions.main_top, 'space-y-4')}

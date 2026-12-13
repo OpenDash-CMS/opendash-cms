@@ -143,7 +143,7 @@ test('contact routes normalize canonical #/contact and keep legacy aliases', () 
   });
 });
 
-test('themes install route separates from Template Library (#/appearance/library)', () => {
+test('themes install route and legacy Template Library redirect (#/appearance/library -> #/appearance/themes?tab=overrides)', () => {
   assert.deepEqual(parseAdminRoute('#/appearance/themes'), {
     view: 'themes',
     sub: 'themes',
@@ -174,8 +174,10 @@ test('themes install route separates from Template Library (#/appearance/library
   });
   assert.deepEqual(parseAdminRoute('#/appearance/library'), {
     view: 'themes',
-    sub: 'library',
+    sub: 'themes',
+    tab: 'overrides',
     rawHash: '#/appearance/library',
+    redirectHash: '#/appearance/themes?tab=overrides',
   });
   assert.deepEqual(parseAdminRoute('#/appearance/library?tab=patterns'), {
     view: 'themes',
@@ -440,7 +442,6 @@ test('buildMenuTree matches reorganized IA order, icons, groups, and clean Edito
     { label: 'Installed themes', hash: '#/appearance/themes' },
     { label: 'Install theme', hash: '#/appearance/themes/install' },
     { label: 'Theme code editor', hash: '#/appearance/themes/editor' },
-    { label: 'Template library', hash: '#/appearance/library' },
   ]);
   assert.equal(appearance[1].label, 'Customize Studio');
   assert.deepEqual(appearance[1].children, [
@@ -652,7 +653,7 @@ test('themes workspace ?tab query parsing preserves valid tabs and ignores unkno
     sub: 'themes',
     rawHash: '#/appearance/themes',
   });
-  for (const tab of ['installed', 'options', 'import']) {
+  for (const tab of ['installed', 'options', 'import', 'overrides']) {
     assert.deepEqual(parseAdminRoute(`#/appearance/themes?tab=${tab}`), {
       view: 'themes',
       sub: 'themes',
@@ -771,7 +772,7 @@ test('P1-B shell header meta, breadcrumbs, plugin-page selection, and command pa
   );
 
   const segments = buildBreadcrumbSegments({
-    pageTitle: 'Template library',
+    pageTitle: 'Template overrides',
     activeGroupLabel: 'Appearance',
     activeParent: { label: 'Themes', hash: '#/appearance/themes' },
     __,
@@ -780,7 +781,7 @@ test('P1-B shell header meta, breadcrumbs, plugin-page selection, and command pa
     { label: 'Administration', hash: '#/dashboard' },
     { label: 'Appearance' },
     { label: 'Themes', hash: '#/appearance/themes' },
-    { label: 'Template library' },
+    { label: 'Template overrides' },
   ]);
 
   const sampleCpts = [{ descriptor: { key: 'project', label: 'Projects', settings: { show_in_menu: true, menu_position: 10 } } }];

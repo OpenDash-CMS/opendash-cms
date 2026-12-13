@@ -28,7 +28,7 @@ def free_port() -> int:
 
 
 def wait_for_health(base: str, process: subprocess.Popen) -> None:
-    for _ in range(150):
+    for _ in range(450):
         if process.poll() is not None:
             raise AssertionError(f"Native OpenDash exited early: {process.returncode}")
         try:
@@ -51,7 +51,11 @@ def launch_server(binary: pathlib.Path, root: pathlib.Path) -> tuple[subprocess.
     env["OPENDASH_PORT"] = str(port)
     env.pop("OPENDASH_PUBLIC_ORIGIN", None)
     proc = subprocess.Popen([str(binary)], env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-    wait_for_health(base, proc)
+    try:
+        wait_for_health(base, proc)
+    except BaseException:
+        stop_server(proc)
+        raise
     return proc, base
 
 

@@ -445,10 +445,9 @@ export function TermEditPage({
         recoveredRef.current = null;
         reportDirtyRef.current(false);
         setNotice(
-          __('Saved term {{value1}} #{{value2}} (v{{value3}}).', {
+          __('Saved term {{value1}} #{{value2}}.', {
             value1: definition?.label ?? kind,
             value2: saved.id,
-            value3: saved.version,
           }),
         );
         onSavedRef.current?.(saved);

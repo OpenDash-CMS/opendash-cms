@@ -47,6 +47,6 @@ pub use list_studio_targets::*;
 mod preview_studio_with_cache_and_locale;
 pub use preview_studio_with_cache_and_locale::*;
 mod preview_finalize;
-use preview_finalize::finalize_preview_html_document;
+pub(in crate::storage) use preview_finalize::finalize_preview_html_document;
 mod wrap_entry_body_in_preview_shell_in_tx_with_budget;
 pub use wrap_entry_body_in_preview_shell_in_tx_with_budget::*;
