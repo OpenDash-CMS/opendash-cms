@@ -60,7 +60,7 @@ export function useCommerceStyles(scope: Scope) {
   }
 
   function load() {
-    if (!theme || !owner || !available) return;
+    if (!theme || !owner || !csrfToken || (!file && !available)) return;
     void run(async (valid, epoch) => {
       if (dirty && !await confirm(__('Discard unsaved store styles?'))) return;
       if (!valid()) return;

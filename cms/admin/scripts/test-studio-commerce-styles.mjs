@@ -44,3 +44,22 @@ test('invalid input, nested duplicates, depth and token budget', () => {
   assert.equal(lowContrast('#000000','#FFFFFF'),false);
   assert.equal(lowContrast('#DDDDDD','#FFFFFF'),true);
 });
+
+test('global style drafts stay separate from localized layouts and stale sessions', async () => {
+  const {EditorDraftStore} = await load('../src/features/editor/EditorDraftStore.ts');
+  const store = new EditorDraftStore();
+  const draft = {original: source, etag:'"v1"', draft:'{"button":"10px"}'};
+  const epoch = store.getSessionEpoch();
+  store.retainStyles('owner1:one:theme.json',draft,epoch);
+  store.retainCommerce({...draft, owner:'owner1',theme:'one',locale:'vi',path:'cart.json'},epoch);
+  store.clearLayout();
+  assert.equal(store.restoreStyles('owner1:one:theme.json',epoch).draft,draft.draft);
+  assert.equal(store.restoreStyles('owner2:one:theme.json',epoch),undefined);
+  store.quarantineAll();
+  assert.equal(store.restoreStyles('owner1:one:theme.json',epoch),undefined);
+  store.retainStyles('owner1:one:theme.json',{...draft,draft:'stale'},epoch);
+  const next = store.getSessionEpoch();
+  assert.equal(store.restoreStyles('owner1:one:theme.json',next).draft,draft.draft);
+  store.clear();
+  assert.equal(store.restoreStyles('owner1:one:theme.json',store.getSessionEpoch()),undefined);
+});

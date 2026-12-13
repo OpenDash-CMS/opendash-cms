@@ -248,6 +248,12 @@ def verify_styles(browser, binary, site, base, password, bp):
         return result
 
     card_page(admin, base, csrf)
+    api_json(admin, "PUT", base, "/api/admin/commerce/shipping-zones", {
+        "zones": [dict(name="Domestic", countries=["VN", "*"], active=True,
+                       rates=[dict(label="Standard", kind="flat", amount_minor=30000,
+                                   min_subtotal_minor=0, min_weight_grams=0,
+                                   max_weight_grams=None, active=True)])]
+    }, csrf)
     files = [dict(path=f"templates/commerce/{r}.json", content=json.dumps(document(r, False))) for r in ROUTES]
     results = []
     for composed in (False, True):
@@ -266,11 +272,57 @@ def verify_styles(browser, binary, site, base, password, bp):
             def probe(page):
                 assert bool(page.locator("[data-od-component]").count()) == composed
                 measure(page, palette)
-            results.append(public_checkout(browser, admin, base, composed, probe))
+            results.append(public_checkout(browser, admin, base, composed, probe, shipping=30000))
             print("PASS", theme, "composed" if composed else "default", results[-1])
     assert all(r == results[0] for r in results)
     theme = "style-ocean"
     activate(admin, base, csrf, {"theme_id": theme})
     check_budget(browser, admin, base, csrf, theme, token)
     clean_install(browser, binary, site, theme, bp)
+    independent_keys(browser, admin, base, csrf, theme)
     admin.close()
+
+
+def independent_keys(browser, admin, base, csrf, theme):
+    """Exercise the generated declarations independently of existing utilities."""
+    path = manifest(theme)
+    old = api_json(admin, "GET", base, path)
+    data = json.loads(old["content"])
+    tag = old["etag"]
+
+    def update(tokens, mode):
+        nonlocal tag
+        data.update(design_tokens=tokens, tailwind=mode)
+        response = api_json(admin, "PUT", base, path, {"content": json.dumps(data)}, csrf, {"If-Match": tag})
+        tag = response["etag"]
+
+    page = browser.new_page()
+    page.set_default_timeout(12000)
+    card = "[data-od-product-context]"
+    action = card + " button[type=submit]"
+    for mode in ("core", "runtime", "none"):
+        update({}, mode)
+        page.goto(base + "/store-sample", wait_until="networkidle")
+        assert not page.locator("#od-theme-tokens").count()
+        props = "(el) => [getComputedStyle(el).backgroundColor, getComputedStyle(el).color, getComputedStyle(el).borderRadius]"
+        before = [page.locator(s).evaluate(props) for s in (card, action)]
+        for index, key in enumerate(KEYS):
+            radius = index >= 4
+            update({"radii" if radius else "colors": {key: "23px" if radius else "#123456"}}, mode)
+            page.reload()
+            node = page.locator(action if index in (0, 1, 4) else card)
+            prop = "border-radius" if radius else "background-color" if index % 2 == 0 else "color"
+            expect(node).to_have_css(prop, "23px" if radius else "rgb(18, 52, 86)")
+        update({}, mode)
+        page.reload(wait_until="networkidle")
+        assert [page.locator(s).evaluate(props) for s in (card, action)] == before
+        print("PASS six individual keys and no-token reset", mode, before)
+    page.close()
+    # Another writer after a rollback preflight must prevent full-file restore.
+    saved = api_json(admin, "PUT", base, path, {"content": old["content"] + " "}, csrf, {"If-Match": tag})
+    stale = admin.request.put(base + path, data={"content": old["content"]},
+                              headers={"Origin": base, "X-CSRF-Token": csrf, "If-Match": tag})
+    assert stale.status == 412, stale.status
+    current = api_json(admin, "GET", base, path)
+    assert current["content"] == old["content"] + " " and current["etag"] == saved["etag"]
+    print("PASS stale rollback refused and concurrent edit retained")

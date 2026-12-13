@@ -127,7 +127,7 @@ def verify(browser, admin, base, csrf, password):
     print("PASS Vietnamese Studio")
 
 
-def public_checkout(browser, admin, base, composed=True, probe=None):
+def public_checkout(browser, admin, base, composed=True, probe=None, shipping=0):
     results = []
     def orders():
         return api_json(admin, "GET", base, "/api/admin/commerce/orders")["items"]
@@ -177,7 +177,9 @@ def public_checkout(browser, admin, base, composed=True, probe=None):
         assert len(posted) == len(new) == 1
         order = new[0]
         results.append(tuple(order[k] for k in ("total_minor", "currency_code", "shipping_minor", "payment_method")))
-        assert order["total_minor"] == 100000, order["total_minor"]
+        expected_shipping = 0 if product == 1 else shipping
+        assert order["shipping_minor"] == expected_shipping, order["shipping_minor"]
+        assert order["total_minor"] == 100000 + expected_shipping, order["total_minor"]
         expect(page.locator(".od-commerce-order-received")).to_contain_text(order["order_number"])
         page.goto(base + "/orders/lookup")
         lookup = page.locator("[data-od-lookup-form]")
