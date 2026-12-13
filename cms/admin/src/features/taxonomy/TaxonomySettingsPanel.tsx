@@ -93,7 +93,7 @@ export const TaxonomySettingsPanel: React.FC<TaxonomySettingsPanelProps> = ({
         />
       </label>
 
-      <AdminSubPanel as="fieldset" className="space-y-3 bg-white p-3.5">
+      <AdminSubPanel as="fieldset" className="space-y-3">
         <legend className="sr-only">{__("Editor & picker behavior")}</legend>
         <p className="text-xs font-semibold uppercase tracking-wide text-zinc-700" aria-hidden="true">{__("Editor & picker behavior")}</p>
         <div className="grid gap-3 sm:grid-cols-2">
@@ -206,7 +206,7 @@ export const TaxonomySettingsPanel: React.FC<TaxonomySettingsPanelProps> = ({
         </div>
       </AdminSubPanel>
 
-      <AdminSubPanel as="fieldset" className="space-y-2 bg-white p-3.5">
+      <AdminSubPanel as="fieldset" className="space-y-2">
         <legend className="sr-only">{__("Attach to content types")}</legend>
         <div className="flex flex-wrap items-center justify-between gap-2">
           <p className="text-xs font-semibold uppercase tracking-wide text-zinc-700" aria-hidden="true">{__("Attach to content types")}</p>

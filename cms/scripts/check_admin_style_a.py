@@ -81,16 +81,7 @@ ALLOWED_FLAT_UI_BOX_FILES: frozenset[str] = frozenset({
 })
 
 # Temporary transition list emptied at the end of admin-flat-ui Slice S04.
-FROZEN_NESTED_BOX_FILES: frozenset[str] = frozenset({
-    'cms/admin/src/features/hub/HubPublisherPage.tsx',
-    'cms/admin/src/features/options-pages/OptionsPageFormCard.tsx',
-    'cms/admin/src/features/options-pages/OptionsPagesListPage.tsx',
-    'cms/admin/src/features/shared/OwnerOptionsForm.tsx',
-    'cms/admin/src/features/taxonomy/TaxonomyDefinitionsPage.tsx',
-    'cms/admin/src/features/taxonomy/TaxonomyPage.tsx',
-    'cms/admin/src/features/taxonomy/TaxonomyTermCard.tsx',
-    'cms/admin/src/features/taxonomy/TermEditPage.tsx',
-})
+FROZEN_NESTED_BOX_FILES: frozenset[str] = frozenset()
 
 DOUBLE_SHADOW_CARD_RE = re.compile(
     r'<(?:section|div|article)\b[^>]*className\s*=\s*["\'{`][^"\'}`]*'
@@ -444,6 +435,7 @@ def check_admin_style_a(root: Path) -> list[str]:
 
 def self_test() -> None:
     assert not BASELINE_FEATURE_DIRS, 'BASELINE_FEATURE_DIRS must remain empty'
+    assert not FROZEN_NESTED_BOX_FILES, 'FROZEN_NESTED_BOX_FILES must remain empty'
     with tempfile.TemporaryDirectory(prefix='opendash-style-a-') as folder:
         root = Path(folder)
         clean_files = {

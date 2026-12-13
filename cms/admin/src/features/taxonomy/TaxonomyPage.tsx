@@ -416,9 +416,9 @@ export function TaxonomyPage({
               {__('Loading list...')}
             </p>
           )}
-          <div className="space-y-2" aria-busy={loading}>
+          <div className="divide-y divide-zinc-200 border-t border-zinc-200" aria-busy={loading}>
             {!loading && visible.length === 0 && (
-              <p className="rounded-xl border border-zinc-200 p-4 text-sm text-zinc-500">
+              <p className="py-4 text-sm text-zinc-500">
                 {search ? _x('No matching items.', 'feature.taxonomy') : __('No items yet.')}
               </p>
             )}

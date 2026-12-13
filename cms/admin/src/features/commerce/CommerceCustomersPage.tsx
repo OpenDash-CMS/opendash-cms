@@ -101,7 +101,7 @@ export const CommerceCustomersPage: React.FC<CommerceCustomersPageProps> = ({
         description={__("Inspect customer lifetime value, saved shipping addresses, order history, and account status.")}
       />
 
-      <AdminSubPanel className="flex flex-wrap items-center gap-3 p-3">
+      <AdminSubPanel divider={false} className="flex flex-wrap items-center gap-3">
         <input
           type="search"
           value={q}

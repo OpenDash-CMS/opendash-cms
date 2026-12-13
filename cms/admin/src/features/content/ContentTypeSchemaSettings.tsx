@@ -321,7 +321,7 @@ export const ContentTypeSchemaSettings: React.FC<ContentTypeSchemaSettingsProps>
 
         return (
           <div className="space-y-4">
-            <AdminSubPanel className="px-4 pt-4 pb-0 sm:px-5">
+            <AdminSubPanel className="pb-0">
               <div className="flex flex-wrap items-start justify-between gap-3 pb-4">
                 <div>
                   <div className="flex flex-wrap items-center gap-2">

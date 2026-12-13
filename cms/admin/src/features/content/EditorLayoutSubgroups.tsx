@@ -57,7 +57,7 @@ export const EditorLayoutSubgroups: React.FC<EditorLayoutSubgroupsProps> = ({
   };
 
   return (
-    <AdminSubPanel className="space-y-2.5 p-3" data-testid={`subgroups-panel-${panelId}`}>
+    <AdminSubPanel divider={false} className="space-y-2.5 pt-2" data-testid={`subgroups-panel-${panelId}`}>
       <div className="flex flex-wrap items-center gap-2">
         <input
           type="text"

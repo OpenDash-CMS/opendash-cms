@@ -83,7 +83,7 @@ export const CommerceInventoryPage: React.FC<CommerceInventoryPageProps> = ({
         description={__("Adjust tracked variant quantities safely with version locking and inspect audit movements.")}
       />
 
-      <AdminSubPanel className="flex flex-wrap items-center gap-3 p-3">
+      <AdminSubPanel divider={false} className="flex flex-wrap items-center gap-3">
         <input
           type="search"
           value={q}

@@ -130,7 +130,7 @@ export const OwnerOptionsForm: React.FC<OwnerOptionsFormProps> = ({
   notice = '',
   error = '',
   hideSubmitButton = false,
-  embedded = false,
+  embedded: _embedded = false,
   hideVersionBadge = false,
   submitLabel,
   testId,
@@ -190,10 +190,10 @@ export const OwnerOptionsForm: React.FC<OwnerOptionsFormProps> = ({
         onSubmit?.();
       }}
       data-testid={testId}
-      className={embedded ? 'space-y-4' : 'space-y-4 rounded-xl border border-zinc-200 bg-white p-5'}
+      className="space-y-4"
     >
       {showHeader && (
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-zinc-100 pb-3">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-zinc-200 pb-3">
           {title ? <h3 className="text-base font-semibold text-zinc-950">{title}</h3> : <span />}
           <div className="flex items-center gap-2">
             {headerExtra}

@@ -241,7 +241,7 @@ export const CommerceProductsPage: React.FC<CommerceProductsPageProps> = ({
 
       {notice && <AdminAlert tone="success">{notice}</AdminAlert>}
 
-      <AdminSubPanel className="flex flex-wrap items-center gap-3 p-3">
+      <AdminSubPanel divider={false} className="flex flex-wrap items-center gap-3">
         <input
           type="search"
           value={q}
@@ -297,7 +297,7 @@ export const CommerceProductsPage: React.FC<CommerceProductsPageProps> = ({
       </AdminSubPanel>
 
       {selectedIds.length > 0 && csrfToken && (
-        <AdminSubPanel className="flex flex-wrap items-center gap-2 px-4 py-2.5 text-xs" data-testid="commerce-bulk-bar">
+        <AdminSubPanel divider={false} className="flex flex-wrap items-center gap-2 border-y border-zinc-200 py-2.5 text-xs" data-testid="commerce-bulk-bar">
           <span className="font-semibold text-zinc-900">{__("Selected ({{count}})", { count: selectedIds.length })}</span>
           <AdminButton variant="secondary" size="sm" loading={busy} onClick={() => void runBulk('publish')}>{__("Publish")}</AdminButton>
           <AdminButton variant="secondary" size="sm" loading={busy} onClick={() => void runBulk('draft')}>{__("Draft")}</AdminButton>

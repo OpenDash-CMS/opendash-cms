@@ -520,7 +520,7 @@ export const CustomOptionsPageView: React.FC<CustomOptionsPageViewProps> = ({
               return grp.presentation.style === 'seamless' ? (
                 <div key={grp.group_id} className="space-y-3 py-2" data-options-group={grp.group_id}>{content}</div>
               ) : (
-                <AdminSubPanel as="section" key={grp.group_id} className={`space-y-3 ${hasErr ? 'border-rose-300' : ''}`.trim()} data-options-group={grp.group_id}>
+                <AdminSubPanel as="section" key={grp.group_id} className={`space-y-3 ${hasErr ? 'border-l-2 border-rose-400 pl-3' : ''}`.trim()} data-options-group={grp.group_id}>
                   {content}
                 </AdminSubPanel>
               );

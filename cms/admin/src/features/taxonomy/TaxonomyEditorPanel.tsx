@@ -67,7 +67,7 @@ export const TaxonomyEditorPanel: React.FC<TaxonomyEditorPanelProps> = ({
   );
 
   return (
-    <AdminSubPanel as="div" className="min-w-0 p-4 sm:p-5">
+    <AdminSubPanel as="div" divider={false} className="min-w-0 border-t border-zinc-200 pt-5 lg:border-t-0 lg:pt-0">
       <form ref={formRef} onSubmit={onSave} className="space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h3 className="text-sm font-semibold text-zinc-950">

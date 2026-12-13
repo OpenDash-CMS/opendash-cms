@@ -4,7 +4,6 @@ import {
   AdminBadge,
   AdminEmptyState,
   AdminPageHeader,
-  AdminSubPanel,
   AdminTabs,
 } from '../../components/AdminPrimitives.tsx';
 import { formatCommerceMoney } from '../../api/commerce.ts';
@@ -86,31 +85,31 @@ export const CommerceOverviewPage: React.FC<CommerceOverviewPageProps> = ({
         <p className="text-sm text-zinc-500">{__("Loading store overview…")}</p>
       ) : (
         <>
-          <div className="grid grid-cols-2 gap-4 lg:grid-cols-5">
-            <AdminSubPanel className="p-4">
+          <div className="grid grid-cols-2 divide-y divide-zinc-200 border-y border-zinc-200 lg:grid-cols-5 lg:divide-x lg:divide-y-0">
+            <div className="py-3 lg:px-4 first:lg:pl-0">
               <div className="text-xs text-zinc-500">{__("Net revenue")}</div>
               <div className="mt-1 text-lg font-semibold text-zinc-950" data-testid="overview-net-revenue">
                 {formatCommerceMoney(data.net_revenue_minor, data.currency)}
               </div>
               <div className="mt-0.5 text-xs text-zinc-500">{__("Paid orders: {{count}}", { count: data.paid_orders_count })}</div>
-            </AdminSubPanel>
-            <AdminSubPanel className="p-4">
+            </div>
+            <div className="py-3 lg:px-4">
               <div className="text-xs text-zinc-500">{__("Total orders")}</div>
               <div className="mt-1 text-lg font-semibold text-zinc-950">{data.orders_count}</div>
               <div className="mt-0.5 text-xs text-zinc-500">{__("Pending payment: {{count}}", { count: data.pending_payment_count })}</div>
-            </AdminSubPanel>
-            <AdminSubPanel className="p-4">
+            </div>
+            <div className="py-3 lg:px-4">
               <div className="text-xs text-zinc-500">{__("Awaiting fulfillment")}</div>
               <div className="mt-1 text-lg font-semibold text-zinc-950">{data.awaiting_fulfillment_count}</div>
-            </AdminSubPanel>
-            <AdminSubPanel className="p-4">
+            </div>
+            <div className="py-3 lg:px-4">
               <div className="text-xs text-zinc-500">{__("Low stock variants")}</div>
               <div className="mt-1 text-lg font-semibold text-amber-700">{data.low_stock_variants_count}</div>
-            </AdminSubPanel>
-            <AdminSubPanel className="p-4">
+            </div>
+            <div className="py-3 lg:px-4 last:lg:pr-0">
               <div className="text-xs text-zinc-500">{__("Out of stock products")}</div>
               <div className="mt-1 text-lg font-semibold text-rose-700">{data.out_of_stock_products_count}</div>
-            </AdminSubPanel>
+            </div>
           </div>
 
           <section className="border-t border-zinc-200 pt-5 space-y-3">
@@ -118,7 +117,7 @@ export const CommerceOverviewPage: React.FC<CommerceOverviewPageProps> = ({
             {series.length === 0 ? (
               <AdminEmptyState>{__("No paid orders in this period yet.")}</AdminEmptyState>
             ) : (
-              <AdminSubPanel className="overflow-x-auto p-4">
+              <div className="overflow-x-auto pt-2">
                 <svg
                   viewBox={`0 0 ${chartW} ${chartH}`}
                   className="h-44 w-full min-w-[440px]"
@@ -162,7 +161,7 @@ export const CommerceOverviewPage: React.FC<CommerceOverviewPageProps> = ({
                     );
                   })}
                 </svg>
-              </AdminSubPanel>
+              </div>
             )}
           </section>
 
