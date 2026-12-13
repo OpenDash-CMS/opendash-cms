@@ -2,7 +2,10 @@
 
 **Author:** Codex
 **Date:** 2026-12-13
-**Status:** Draft
+**Status:** Approved
+**Approved By:** Owner
+**Approval Evidence:** 2026-12-13, “Ok, mình duyệt thiết kế, chấp nhận cả 3 góp ý. Bạn triển khai và kiểm thử chuyển qua lại giữa Editor và Studio để đảm bảo không mất dữ liệu nhé.”
+**Goldfish Review:** design_critic, 1 vòng, 0 Blocker, 2 Major và 1 Nit đã chấp nhận và tích hợp.
 **Baseline:** 26fff326
 
 ## Overview
@@ -60,14 +63,14 @@ Không thêm nguồn lưu, migration, API, chuyển đổi phá bố cục hoặ
 
 `content_entries.values_json.body ↔ bản nháp Editor ↔ HTML hoặc Preview`. Giữ content_mode, version, revisions, quyền và chính sách xuất bản. [Studio](../../cms/admin/src/studio/StudioWorkspace.tsx#L570) tiếp tục dùng prepareBodyForStudio và [lưu block](../../cms/crates/opendash-engine/src/storage/builder/read_and_preview/mutate_entry_builder.rs#L209). HTML tự do có thể thành core/text trong bộ nhớ khi mở Studio. Sau khi lưu Studio các comment mới quyết định hộp hiển thị.
 
-- Một component ổn định, không đổi khi gõ marker. HTML cập nhật chuỗi nháp. Dùng parseMixedBody, xử lý diagnostic, opaque và exception giới hạn. Lỗi khi mở đưa về HTML. Không tự bỏ marker. Nếu xóa cả cặp comment làm mất ID cũ, xác nhận danh sách ID bị mất trước khi ghi hoặc rời HTML. Không cho autosave, phím tắt hoặc lưu tổng bỏ qua kiểm tra. Giữ bản gõ lỗi trong bộ nhớ để sửa.
+- Một component ổn định, không đổi khi gõ marker. HTML cập nhật chuỗi nháp. Dùng parseMixedBody, xử lý diagnostic, opaque và exception giới hạn. Lỗi khi mở đưa về HTML. Không tự bỏ marker. Nếu xóa cả cặp comment làm mất ID cũ, xác nhận danh sách ID bị mất trước khi ghi hoặc rời HTML. Không cho autosave, phím tắt hoặc lưu tổng bỏ qua kiểm tra. Giữ nguồn đang gõ và thay đổi Preview chưa ghép được trong nháp phục hồi của EditorDraftStore theo người dùng, trang, phiên và phiên bản gốc. Không gửi dữ liệu lỗi lên server. Cách ly khi 401, chỉ cho phục hồi sau khi xác minh lại danh tính và quyền. Với 412 giữ cả nháp và phiên bản mới để người dùng xử lý. Không thực thi DOM đã lưu.
 - Preview dùng spans gốc. Duyệt con theo thứ tự, lấy plaintext từ HTML đã lọc, core/text.inner, heading.text, nhãn CTA và trường richtext đã biết. Không in JSON, URL ảnh, ID nội bộ hay giá trị binding. Ảnh dùng alt, form dùng nhãn, block động hoặc thiếu schema dùng tên loại. Giữ chữ trùng từ node khác nhau. Chỉ hiển thị chuỗi escape.
 - Hộp không sửa trong TinyMCE với token tạm. Khi flush xác minh số lượng, thứ tự, token, ranh giới. Ngăn cắt, kéo, dán, xóa xuyên hộp và undo làm sai cấu trúc. Nếu sai giữ bản phục hồi, không ghi DOM lỗi. Chỉ vá vùng HTML thay đổi trên nguồn gốc, giữ whitespace và comment chưa sửa. Không serialize hộp. Nếu thẻ bao qua biên block không thể chia an toàn thì giữ nguồn và yêu cầu sửa trong HTML. Sau flush tính lại offset trước khi chọn mã.
 - Giữ draft khi 401/412, không ghi đè bản mới. Kiểm tra dữ liệu phục hồi từng slot cũ trước khi thay adapter. Nếu không ghép được cho sao chép bản cũ và giữ nguồn chính. Tôn trọng field ACL và HTML policy. Quyền chỉ đọc vẫn xem hai tab, vô hiệu hóa thao tác sửa nếu thiếu quyền.
 
 ## Alternatives Considered
 
-Cây lồng nhau khó đọc. Render theme gây nhầm với Xem trực tiếp. Hai nguồn lưu cần đồng bộ phiên bản.
+Cây lồng nhau khó đọc. Render theme gây nhầm với Xem trực tiếp. Hai nguồn lưu cần đồng bộ phiên bản. Dùng một TinyMCE để giữ chung thanh công cụ, con trỏ và lịch sử hoàn tác. Đổi lại phải kiểm tra ranh giới hộp khi dán, kéo và hoàn tác.
 
 ## Non-Functional Requirements
 
@@ -79,7 +82,7 @@ Duyệt cây một lần khi mở Preview. Không đưa nguồn thô vào DOM th
 
 Đường dẫn Admin dưới [cms/admin/src](../../cms/admin/src/). File mới tối đa 600 dòng.
 
-- S01 thêm features/editor/bodyPreview.ts với buildBodyPreview(source, catalog) và collectBlockText(span, source, catalog), dùng mixedBodyCodec.ts. Thêm bodyPreview.test.ts kiểm tra dữ liệu mẫu.
+- S01 thêm features/editor/bodyPreview.ts với buildBodyPreview(source, catalog) và collectBlockText(span, source, catalog), mở rộng mixedBodyCodec.ts trả mã lỗi, offset marker và vị trí thẻ mở liên quan. Editor dịch lỗi và chọn dòng cần sửa trong HTML. Giữ phần nguồn chưa phân tích. Kiểm thử JSON sai ở block con có đoạn hợp lệ phía sau. Thêm bodyPreview.test.ts kiểm tra dữ liệu mẫu.
 - S02 sửa features/editor/PanelRegionRenderer.tsx, MixedBodyEditor.tsx, mixedBodyProjection.ts và fields/controls/TinyMceEditor.tsx cho ba mục, token, vị trí chèn, chọn nguồn. Cập nhật cms/l10n/opendash.pot và vi.po.
 - S03 sửa features/editor/SingleEditWorkspace.tsx, SingleEditBuilderPromptDialog.tsx và EditorDraftStore.ts để nối flush, lưu, khôi phục và mở Studio. Thêm cms/scripts/editor_studio_tabs_e2e.py và docs/verification/editor-studio-tabs.md để ghi bằng chứng.
 
@@ -101,10 +104,10 @@ Duyệt cây một lần khi mở Preview. Không đưa nguồn thô vào DOM th
 
 **Dependencies:** S02.
 **File Ownership:** S03 ở danh mục trên.
-**Acceptance Criteria:** CUJ 1–5 qua lưu thực, tải lại và Studio.
+**Acceptance Criteria:** 401 khi gõ JSON và khi Preview không thể ghép thay đổi, CUJ 1–5 qua lưu thực, tải lại và Studio.
 **Rollback:** Hoàn nguyên S03 đến S01 theo thứ tự ngược.
 
 ### Verification Plan
 
 - Giữa các slice chỉ chạy `python3 cms/scripts/run-tests.py --check` và `npm --prefix cms/admin run typecheck`. Cuối tính năng đồng bộ origin/main rồi chạy `python3 cms/scripts/check-tier1-fast.py`, `npm --prefix cms/admin run build`, `python3 cms/scripts/run-tests.py --changed`, `git diff --check`, unit test helper và E2E mới trên site tách biệt.
-- So sánh byte trước và sau 10 vòng đổi tab không sửa, sửa HTML quanh block, đổi thứ tự có chủ ý trong HTML, lưu Studio rồi tải lại. Dùng fixture tương đương #29, không ghi demo. Kiểm chứng giới hạn 8 MiB, 512 node, độ sâu 8 và vượt từng ngưỡng, script, clipboard, undo, token giả, lỗi 401/412, phục hồi, hủy, nháp và công khai. Chạy vi/en trên desktop và 360px, bàn phím và kiểm tra drift trước PR.
+- So sánh byte trước và sau 10 vòng đổi tab không sửa, sửa HTML quanh block, đổi thứ tự có chủ ý trong HTML, lưu Studio rồi tải lại. Dùng fixture tương đương #29, không ghi demo. Kiểm chứng giới hạn 8 MiB, 512 node, độ sâu 8 và vượt từng ngưỡng, script, clipboard, undo, token giả, lỗi 401 giữa lúc gõ JSON hoặc Preview không thể ghép thay đổi, 412, phục hồi, hủy, nháp và công khai. Chạy vi/en trên desktop và 360px, bàn phím và kiểm tra drift trước PR.

@@ -10,7 +10,7 @@ Bảng mục lục này theo dõi toàn bộ các đặc tả thiết kế kỹ 
 ## 1. Đặc tả Thiết kế EGM (`docs/designs/`)
 
 | Design Document | Date | Author | Status | Components | Description |
-| [Editor và Studio dùng chung nội dung trang](editor-studio-tabs.md) | 2026-12-13 | Codex | Draft | Admin Editor, Studio | HTML toàn nguồn, Preview gom block và mở Studio. |
+| [Editor và Studio dùng chung nội dung trang](editor-studio-tabs.md) | 2026-12-13 | Codex | Approved | Admin Editor, Studio | HTML toàn nguồn, Preview gom block và mở Studio. |
 | --- | --- | --- | --- | --- | --- |
 | [OpenDash Theme Development Kit Master Plan](theme-development-kit-master-plan.md) | 2026-12-13 | Codex | Approved | Skills, Theme Kit | K01–K12 roadmap and K01–K05 remote authoring foundation |
 | [Commerce context](commerce-context.md) | 2026-12-13 | Codex | Implemented | Themes, Commerce | T04, T09, S04–S05 binding và block giao dịch. |

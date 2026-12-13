@@ -8,7 +8,7 @@ const { outputFiles: [{ text }] } = await build({
 });
 const codec = await import('data:text/javascript;base64,' + Buffer.from(text).toString('base64'));
 if (process.argv[2] === '--browser-bundle') {
-  await build({ stdin: { contents: "export * from './mixedBodyCodec.ts'; export * from './mixedBodyProjection.ts'; export * from './mixedBodyHtml.ts';", resolveDir: fileURLToPath(new URL('../src/features/editor/', import.meta.url)), loader: 'ts' },
+  await build({ stdin: { contents: "export * from './mixedBodyCodec.ts'; export * from './bodyPreview.ts'; export * from './mixedBodyProjection.ts'; export * from './mixedBodyHtml.ts';", resolveDir: fileURLToPath(new URL('../src/features/editor/', import.meta.url)), loader: 'ts' },
     bundle: true, platform: 'browser', format: 'iife', globalName: 'MixedBodyFixture', outfile: process.argv[3] });
   process.exit(0);
 }
@@ -61,4 +61,25 @@ test('pending rich text recovery is RAM-only and cleared on discard/quarantine',
   assert.equal(store.getPendingRichText('page:1'), null);
   store.setPendingRichText('page:1', 'pending'); store.clear();
   assert.equal(store.getPendingRichText('page:1'), null);
+});
+test('nested error points at the offending marker and retains the entire suffix', () => {
+  const source = nested('<!-- od:core/heading {"id": /-->') + '<p>After</p>';
+  const parsed = codec.parseMixedBody(source);
+  assert.equal(parsed.issue.code, 'Invalid block JSON.');
+  assert.equal(parsed.issue.offset, source.indexOf('<!-- od:core/heading'));
+  assert.ok(parsed.spans.at(-1).raw.endsWith('<p>After</p>'));
+});
+test('structural limits and exact nested closing errors', () => {
+  const item = i => '<!-- od:core/stack {"id":"id-' + i + '"} -->';
+  const end = '<!-- /od:core/stack -->';
+  const tree = n => Array.from({length:n}, (_,i)=>item(i)).join('') + end.repeat(n);
+  assert.equal(codec.parseMixedBody(tree(8)).diagnostic, null);
+  assert.ok(codec.parseMixedBody(tree(9)).issue);
+  const many = Array.from({length:512}, (_,i)=>item(i)+end).join('');
+  assert.equal(codec.parseMixedBody(many).diagnostic, null);
+  assert.ok(codec.parseMixedBody(many+item(512)+end).issue);
+  const bad = item(1) + item(2) + '<!-- /od:core/row -->';
+  const { issue } = codec.parseMixedBody(bad);
+  assert.equal(issue.opening, item(1).length);
+  assert.equal(issue.offset, item(1).length+item(2).length);
 });
