@@ -147,7 +147,7 @@ export function HomeSeoPanel({
         canonicalUrl: canonicalUrl.trim(),
         noindex,
       });
-      setStatus(__("Homepage SEO saved (v{{value1}}).", { value1: saved.version }));
+      setStatus(__("Homepage SEO saved."));
     } catch (error) {
       if (error instanceof ApiClientError && error.status === 412) {
         setStaleConflict(true);
@@ -189,7 +189,7 @@ export function HomeSeoPanel({
         <div>
           <h3 className="text-base font-semibold text-zinc-950">{__("Homepage SEO")}</h3>
           <p className="mt-0.5 text-sm text-zinc-600">
-            {__("Public metadata for the homepage (v{{version}}).", { version })}
+            {__("Public metadata for the homepage.")}
           </p>
         </div>
         <AdminButton

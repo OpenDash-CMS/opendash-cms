@@ -11,6 +11,7 @@ import {
   AdminTabs,
   type AdminTabItem,
 } from '../../components/AdminPrimitives.tsx';
+import { AdminPageJump } from '../../components/AdminPageJump.tsx';
 import { ModalDialog, ModalDialogHeader } from '../../components/ModalDialog.tsx';
 import { useConfirmDialog } from '../../components/useConfirmDialog.ts';
 import {
@@ -264,24 +265,14 @@ export const CommerceReviewsPage: React.FC<CommerceReviewsPageProps> = ({
           <span>
             {__("Page {{page}} of {{total}}", { page, total: totalPages })}
           </span>
-          <div className="flex items-center gap-2">
-            <AdminButton
-              variant="secondary"
-              size="sm"
-              disabled={page <= 1 || loading}
-              onClick={() => setPage(p => Math.max(1, p - 1))}
-            >
-              {__("Previous")}
-            </AdminButton>
-            <AdminButton
-              variant="secondary"
-              size="sm"
-              disabled={page >= totalPages || loading}
-              onClick={() => setPage(p => Math.min(totalPages, p + 1))}
-            >
-              {__("Next")}
-            </AdminButton>
-          </div>
+          <AdminPageJump
+            currentPage={page}
+            totalPages={totalPages}
+            disabled={loading}
+            prevDisabled={page <= 1 || loading}
+            nextDisabled={page >= totalPages || loading}
+            onPageChange={(targetPage) => setPage(targetPage)}
+          />
         </div>
       )}
 

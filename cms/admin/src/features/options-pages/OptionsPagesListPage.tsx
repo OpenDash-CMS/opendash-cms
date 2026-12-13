@@ -176,7 +176,7 @@ export const OptionsPagesListPage: React.FC<OptionsPagesListPageProps> = ({
       setBaseline(nextForm);
       setMenuPosText(String(nextForm.menu_position));
       setManualKey(true);
-      setNotice(__("Saved options page {{value1}} (v{{value2}}).", { value1: saved.page_key, value2: saved.version }));
+      setNotice(__("Saved options page {{value1}}.", { value1: saved.page_key }));
       if (isNew) setCreatedPageKey(saved.page_key);
       onChanged?.();
     } catch (cause) {

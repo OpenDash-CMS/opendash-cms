@@ -4,11 +4,11 @@ import {
   ADMIN_TOOLBAR_INPUT_CLASS,
   ADMIN_TOOLBAR_SELECT_CLASS,
   AdminBadge,
-  AdminButton,
   AdminEmptyState,
   AdminPageHeader,
   AdminSubPanel,
 } from '../../components/AdminPrimitives.tsx';
+import { AdminPageJump } from '../../components/AdminPageJump.tsx';
 import {
   formatCommerceMoney,
   getCommerceSettings,
@@ -179,10 +179,11 @@ export const CommerceOrdersPage: React.FC<CommerceOrdersPageProps> = ({
       {totalPages > 1 && (
         <div className="flex items-center justify-between text-sm text-zinc-600">
           <span>{__("Page {{page}} of {{total}}", { page, total: totalPages })}</span>
-          <div className="flex gap-2">
-            <AdminButton variant="secondary" size="sm" disabled={page <= 1} onClick={() => setPage(p => Math.max(1, p - 1))}>{__("Previous")}</AdminButton>
-            <AdminButton variant="secondary" size="sm" disabled={page >= totalPages} onClick={() => setPage(p => p + 1)}>{__("Next")}</AdminButton>
-          </div>
+          <AdminPageJump
+            currentPage={page}
+            totalPages={totalPages}
+            onPageChange={(targetPage) => setPage(targetPage)}
+          />
         </div>
       )}
     </div>

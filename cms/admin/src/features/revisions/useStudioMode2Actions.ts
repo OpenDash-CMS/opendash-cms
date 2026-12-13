@@ -252,15 +252,10 @@ export function useStudioMode2Actions(options: UseStudioMode2ActionsOptions) {
       setEntryPublicationStatus(currentStatus);
       setStatus(
         isPatternEntry
-          ? __("Saved pattern (v{{version}}).", { version: currentVersion })
+          ? __("Saved pattern.")
           : entryPublicationPolicy === 'draft_publish' && currentStatus === 'draft'
-            ? __(
-                "Saved page builder draft (v{{version}}). Content remains a draft.",
-                { version: currentVersion },
-              )
-            : __("Saved and published changes (v{{version}}).", {
-                version: currentVersion,
-              }),
+            ? __("Saved page builder draft. Content remains a draft.")
+            : __("Saved and published changes."),
       );
     } catch (cause) {
       if (saveSequence !== loadSeqRef.current) return;
@@ -330,7 +325,7 @@ export function useStudioMode2Actions(options: UseStudioMode2ActionsOptions) {
       setAddTargetParentId(null);
       setClipboard(null);
       setMenuRequest(null);
-      setStatus(__("Loaded latest version v{{version}}.", { version: opened.version }));
+      setStatus(__("Loaded latest version."));
     } catch (cause) {
       onApiError(cause, __("Cannot reload the page builder."));
     } finally {

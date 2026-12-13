@@ -128,7 +128,7 @@ export const EditorLayoutConfigurator: React.FC<EditorLayoutConfiguratorProps> =
       const updated = await putEditorLayout(typeKey, snapshot.version, layout, csrfToken);
       setSnapshot(updated);
       setLayout(structuredClone(updated.layout));
-      setMessage(__("Editor layout saved (v{{value1}}).", { value1: updated.version }));
+      setMessage(__("Editor layout saved."));
     } catch (err) {
       if (err instanceof ApiClientError && (err.status === 412 || err.status === 409)) {
         setSaveConflict(true);
