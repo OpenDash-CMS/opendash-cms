@@ -48,6 +48,17 @@ export interface SiteContextSnapshot {
   timezone: string;
   date_format: string;
   time_format: string;
+  cms_version?: string | null;
+}
+
+export function formatCmsVersionTag(version?: string | null): string | null {
+  const trimmed = version?.trim();
+  if (!trimmed) return null;
+  const parts = trimmed.split('.');
+  if (parts.length === 3 && parts[2] === '0' && /^\d+$/.test(parts[0]) && /^\d+$/.test(parts[1])) {
+    return `v${parts[0]}.${parts[1]}`;
+  }
+  return trimmed.startsWith('v') ? trimmed : `v${trimmed}`;
 }
 
 export function getSiteContext(
@@ -82,6 +93,7 @@ export function publishSiteContextSnapshot(patch: Partial<SiteContextSnapshot>):
     timezone: patch.timezone ?? siteContextSnapshot?.timezone ?? 'UTC',
     date_format: patch.date_format ?? siteContextSnapshot?.date_format ?? 'dmy_slash',
     time_format: patch.time_format ?? siteContextSnapshot?.time_format ?? 'h24',
+    cms_version: patch.cms_version ?? siteContextSnapshot?.cms_version ?? null,
   };
   siteContextSnapshot = next;
   for (const listener of siteContextListeners) listener(next);

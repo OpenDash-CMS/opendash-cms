@@ -103,7 +103,6 @@ export const GuestAuthCard: React.FC<GuestAuthCardProps> = (props) => {
           onSetupEmailChange={props.onSetupEmailChange}
           onSetup={props.onSetup}
           onLogin={props.onLogin}
-          onLogout={() => {}}
           onNavigateHash={onNavigateGuestHash}
         />
       )}

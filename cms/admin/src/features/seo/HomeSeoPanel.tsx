@@ -11,7 +11,6 @@ import { useAdminConfirm } from '../../components/AdminConfirmProvider.tsx';
 import {
   ADMIN_CHECKBOX_CLASS,
   ADMIN_CONTROL_CLASS,
-  ADMIN_RELATED_LINK_CLASS,
   AdminAlert,
   AdminButton,
   AdminSubPanel,
@@ -222,11 +221,6 @@ export function HomeSeoPanel({
           {status}
         </AdminAlert>
       )}
-      <nav className="flex flex-wrap items-center gap-2" aria-label={__("Related settings")}>
-        <a href="#/settings/general" className={ADMIN_RELATED_LINK_CLASS}>{__("General settings")}</a>
-        <a href="#/settings/reading" className={ADMIN_RELATED_LINK_CLASS}>{__("Homepage & reading")}</a>
-        <a href="#/studio" className={ADMIN_RELATED_LINK_CLASS}>{__("Open Studio")}</a>
-      </nav>
       <div className="grid gap-6 lg:grid-cols-12 lg:items-start">
         <form className="w-full space-y-4 lg:col-span-7" onSubmit={handleSave}>
           <label className="flex flex-col gap-1 text-sm">

@@ -13,7 +13,6 @@ import {
 import { useAdminConfirm } from '../../components/AdminConfirmProvider.tsx';
 import {
   ADMIN_CONTROL_CLASS,
-  ADMIN_RELATED_LINK_CLASS,
   AdminAlert,
   AdminButton,
   AdminPageHeader,
@@ -233,11 +232,6 @@ export function GeneralSettingsPanel({
         title={<span id="general-settings-heading">{__('General settings')}</span>}
         description={__('The website title and tagline appear on supported public content pages. The time zone only changes how times are displayed.')}
       />
-      <nav className="flex flex-wrap gap-2" aria-label={__('Related settings')}>
-        <a href="#/studio/identity" className={ADMIN_RELATED_LINK_CLASS}>{__('Site identity in Studio')}</a>
-        <a href="#/settings/reading" className={ADMIN_RELATED_LINK_CLASS}>{__('Homepage & reading')}</a>
-        <a href="#/settings/seo" className={ADMIN_RELATED_LINK_CLASS}>{__('Homepage SEO')}</a>
-      </nav>
       <AdminTabs
         tabs={[
           { id: 'general', label: __('General settings'), dirty: dirty || stale },

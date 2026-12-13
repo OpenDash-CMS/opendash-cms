@@ -22,11 +22,12 @@ import { useI18n } from '../../i18n/index.tsx';
 import { InstalledThemesTab } from './InstalledThemesTab.tsx';
 import { ThemeOptionsAndFunctionsTab } from './ThemeOptionsAndFunctionsTab.tsx';
 import { ThemeBlueprintImportSection } from './ThemeBlueprintImportSection.tsx';
+import { ThemeTemplateOverridesTab } from './ThemeTemplateOverridesTab.tsx';
 
-export type ThemesWorkspaceTab = 'installed' | 'options' | 'import';
+export type ThemesWorkspaceTab = 'installed' | 'options' | 'import' | 'overrides';
 
 function normalizeThemesTab(tab?: string): ThemesWorkspaceTab {
-  if (tab === 'options' || tab === 'import') return tab;
+  if (tab === 'options' || tab === 'import' || tab === 'overrides') return tab;
   return 'installed';
 }
 
@@ -40,6 +41,8 @@ interface Props {
   onInstalled: () => void;
   onActivated: () => void;
   onBlueprintApplied?: () => void;
+  onTemplateOverrideReset?: () => void;
+  onNavigateHash?: (hash: string) => void;
 }
 
 export const ThemesPanel: React.FC<Props> = ({
@@ -52,6 +55,8 @@ export const ThemesPanel: React.FC<Props> = ({
   onInstalled,
   onActivated,
   onBlueprintApplied,
+  onTemplateOverrideReset,
+  onNavigateHash,
 }) => {
   const { __, _x } = useI18n();
   const [data, setData] = useState<ThemesSummary | null>(null);
@@ -305,6 +310,7 @@ export const ThemesPanel: React.FC<Props> = ({
               { id: 'installed', label: __('Installed themes') },
               { id: 'options', label: __('Theme options & functions') },
               { id: 'import', label: __('Blueprint import') },
+              { id: 'overrides', label: __('Template overrides') },
             ]}
             activeId={activeTab}
             onChange={setActiveTab}
@@ -368,6 +374,24 @@ export const ThemesPanel: React.FC<Props> = ({
                 else void refresh();
               }}
               onApiError={onApiError}
+            />
+          </AdminTabPanel>
+
+          <AdminTabPanel
+            active={activeTab === 'overrides'}
+            id="themes-workspace-panel-overrides"
+            labelledBy="themes-workspace-tab-overrides"
+          >
+            <ThemeTemplateOverridesTab
+              active={mode === 'list' && activeTab === 'overrides'}
+              csrfToken={csrfToken}
+              themeRevision={themeRevision}
+              onNavigateHash={onNavigateHash}
+              onApiError={onApiError}
+              onResetComplete={() => {
+                if (onTemplateOverrideReset) onTemplateOverrideReset();
+                else void refresh();
+              }}
             />
           </AdminTabPanel>
         </div>
