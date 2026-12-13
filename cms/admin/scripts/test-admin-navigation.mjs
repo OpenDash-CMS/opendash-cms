@@ -591,15 +591,20 @@ test('Commerce routes, RBAC, and Commerce menu toggle when commerceEnabled', () 
   assert.deepEqual(parseAdminRoute('#/commerce/inventory'), { view: 'commerce', sub: 'inventory', rawHash: '#/commerce/inventory' });
   assert.deepEqual(parseAdminRoute('#/commerce/customers'), { view: 'commerce', sub: 'customers', rawHash: '#/commerce/customers' });
   assert.deepEqual(parseAdminRoute('#/commerce/reviews'), { view: 'commerce', sub: 'reviews', rawHash: '#/commerce/reviews' });
+  assert.deepEqual(parseAdminRoute('#/commerce/attributes'), { view: 'commerce', sub: 'attributes', rawHash: '#/commerce/attributes' });
+  assert.deepEqual(parseAdminRoute('#/commerce/settings?tab=payments'), { view: 'commerce', sub: 'settings', tab: 'payments', rawHash: '#/commerce/settings?tab=payments' });
+  assert.deepEqual(parseAdminRoute('#/commerce/settings?tab=bogus'), { view: 'commerce', sub: 'settings', rawHash: '#/commerce/settings' });
   assert.deepEqual(parseAdminRoute('#/commerce/orders/42'), { view: 'commerce', sub: 'order-detail', entryId: 42, rawHash: '#/commerce/orders/42' });
   assert.equal(isRouteAllowed(parseAdminRoute('#/commerce/overview'), 'editor'), true);
   assert.equal(isRouteAllowed(parseAdminRoute('#/commerce/products'), 'editor'), true);
   assert.equal(isRouteAllowed(parseAdminRoute('#/commerce/inventory'), 'editor'), true);
   assert.equal(isRouteAllowed(parseAdminRoute('#/commerce/orders/42'), 'editor'), true);
+  assert.equal(isRouteAllowed(parseAdminRoute('#/commerce/attributes'), 'editor'), false);
   assert.equal(isRouteAllowed(parseAdminRoute('#/commerce/customers'), 'editor'), false);
   assert.equal(isRouteAllowed(parseAdminRoute('#/commerce/discounts'), 'editor'), false);
   assert.equal(isRouteAllowed(parseAdminRoute('#/commerce/reviews'), 'editor'), false);
   assert.equal(isRouteAllowed(parseAdminRoute('#/commerce/settings'), 'editor'), false);
+  assert.equal(isRouteAllowed(parseAdminRoute('#/commerce/attributes'), 'admin'), true);
   assert.equal(isRouteAllowed(parseAdminRoute('#/commerce/customers'), 'admin'), true);
   assert.equal(isRouteAllowed(parseAdminRoute('#/commerce/discounts'), 'admin'), true);
   assert.equal(isRouteAllowed(parseAdminRoute('#/commerce/reviews'), 'admin'), true);
@@ -614,6 +619,10 @@ test('Commerce routes, RBAC, and Commerce menu toggle when commerceEnabled', () 
   assert.equal(comm.hash, '#/commerce/overview');
   assert.equal(enabledTree.some(i => i.id === 'cpt:product'), false);
   assert.ok(comm.children.some(c => c.hash === '#/commerce/overview'));
+  const tagsIdx = comm.children.findIndex(c => c.hash === '#/cpt/product/taxonomy/product_tag');
+  const attrsIdx = comm.children.findIndex(c => c.hash === '#/commerce/attributes');
+  assert.equal(attrsIdx, tagsIdx + 1);
+  assert.equal(comm.children[attrsIdx].adminOnly, true);
   assert.ok(comm.children.some(c => c.hash === '#/commerce/inventory'));
   assert.ok(comm.children.some(c => c.hash === '#/commerce/orders'));
   assert.ok(comm.children.some(c => c.hash === '#/commerce/customers' && c.adminOnly === true));
@@ -899,32 +908,32 @@ test('Settings IA and compact Site Tools routes (#/seo, #/redirects, #/settings/
   const enabledMenu = buildMenuTree([], true, {}, [], [], false, true);
   const enabledSettings = enabledMenu.find(item => item.id === 'settings');
   const enabledCommerce = enabledMenu.find(item => item.id === 'commerce');
-  assert.equal(enabledSettings.children.some(c => c.hash === '#/settings/commerce'), false);
+  assert.equal(enabledSettings.children.some(c => c.hash === '#/settings/commerce'), true);
   assert.equal(enabledCommerce.children.some(c => c.hash === '#/commerce/settings'), true);
 
-  const legacyCommerceSettings = parseAdminRoute('#/settings/commerce');
+  const settingsCommerceRoute = parseAdminRoute('#/settings/commerce');
   assert.equal(
     resolveActiveParentId({
-      route: legacyCommerceSettings,
+      route: settingsCommerceRoute,
       isAdmin: true,
       activeOptionsPageMeta: null,
       pluginPages: [],
       commerceEnabled: true,
     }),
-    'commerce',
+    'settings',
   );
   assert.equal(
     resolveSelectedNavHash({
-      route: legacyCommerceSettings,
+      route: settingsCommerceRoute,
       isAdmin: true,
       activeOptionsPageMeta: null,
       commerceEnabled: true,
     }),
-    '#/commerce/settings',
+    '#/settings/commerce',
   );
   assert.equal(
     resolveActiveParentId({
-      route: legacyCommerceSettings,
+      route: settingsCommerceRoute,
       isAdmin: true,
       activeOptionsPageMeta: null,
       pluginPages: [],
@@ -934,7 +943,7 @@ test('Settings IA and compact Site Tools routes (#/seo, #/redirects, #/settings/
   );
   assert.equal(
     resolveSelectedNavHash({
-      route: legacyCommerceSettings,
+      route: settingsCommerceRoute,
       isAdmin: true,
       activeOptionsPageMeta: null,
       commerceEnabled: false,

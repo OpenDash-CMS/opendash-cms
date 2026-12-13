@@ -11,6 +11,7 @@ import { CommerceOrderDetailPage } from '../features/commerce/CommerceOrderDetai
 import { CommerceCustomersPage } from '../features/commerce/CommerceCustomersPage.tsx';
 import { CommerceDiscountsPage } from '../features/commerce/CommerceDiscountsPage.tsx';
 import { CommerceReviewsPage } from '../features/commerce/CommerceReviewsPage.tsx';
+import { CommerceAttributesPage } from '../features/commerce/CommerceAttributesPage.tsx';
 import { CommerceSettingsPage } from '../features/commerce/CommerceSettingsPage.tsx';
 
 export function useCommerceStatus(user: AuthUser | null) {
@@ -89,14 +90,19 @@ export const CommerceOutlet: React.FC<CommerceOutletProps> = ({
   if (route.sub === 'reviews' && isAdmin) {
     return <CommerceReviewsPage csrfToken={csrfToken} onApiError={onApiError} />;
   }
+  if (route.sub === 'attributes' && isAdmin) {
+    return <CommerceAttributesPage csrfToken={csrfToken} localeState={localeState} onApiError={onApiError} />;
+  }
   if (route.sub === 'settings' && isAdmin) {
     return (
       <CommerceSettingsPage
         context="commerce"
+        initialTab={route.tab}
         csrfToken={csrfToken}
         localeState={localeState}
         onDirtyChange={onSettingsDirty}
         onStatusChanged={onStatusChanged}
+        onNavigateHash={onNavigateHash}
         onApiError={onApiError}
       />
     );

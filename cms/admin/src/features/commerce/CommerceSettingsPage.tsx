@@ -1,13 +1,15 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { __ } from '../../i18n/index.tsx';
 import { ApiClientError } from '../../api/client.ts';
-import { EMPTY_ADMIN_LOCALE_STATE, type AdminLocaleState } from '../../api/locales.ts';
+import { type AdminLocaleState } from '../../api/locales.ts';
 import {
   ADMIN_CHECKBOX_CLASS,
   ADMIN_CONTROL_CLASS,
   AdminAlert,
   AdminButton,
   AdminPageHeader,
+  AdminTabPanel,
+  AdminTabs,
 } from '../../components/AdminPrimitives.tsx';
 import { useAdminConfirm } from '../../components/AdminConfirmProvider.tsx';
 import { useAdminSaveShortcut } from '../../components/useAdminSaveShortcut.ts';
@@ -19,7 +21,6 @@ import {
   type CommerceSettingsV1,
   type ShippingZoneInput,
 } from '../../api/commerce.ts';
-import { CommerceAttributes } from './CommerceAttributes.tsx';
 import { CommerceCurrencyTaxSection } from './CommerceCurrencyTaxSection.tsx';
 import {
   toShippingZoneDrafts,
@@ -27,14 +28,17 @@ import {
   type ShippingZoneDraft,
 } from './commerceCountryCodes.ts';
 import { CommerceShippingZonesSection } from './CommerceShippingZonesSection.tsx';
-import { CommerceToggleCard } from './CommerceToggleCard.tsx';
+
+type StoreSettingsTabId = 'general' | 'products' | 'payments' | 'shipping';
 
 interface CommerceSettingsPageProps {
   context?: 'settings' | 'commerce';
+  initialTab?: string;
   csrfToken: string | null;
   localeState?: AdminLocaleState;
   onDirtyChange?: (dirty: boolean) => void;
   onStatusChanged: () => void;
+  onNavigateHash?: (hash: string) => void;
   onApiError: (error: unknown, fallback: string) => void;
 }
 
@@ -42,6 +46,12 @@ type SavedSnapshot = {
   settings: CommerceSettingsV1;
   taxRatePct: string;
   zones: ShippingZoneInput[];
+};
+
+const DEFAULT_REVIEWS = {
+  enabled: true,
+  require_verified_purchase: false,
+  auto_approve_verified: false,
 };
 
 function normalizeSettings(settings: CommerceSettingsV1): CommerceSettingsV1 {
@@ -59,16 +69,22 @@ function formatTaxPct(bps: number): string {
   return String(Number((bps / 100).toFixed(2)));
 }
 
+function resolveStoreTabId(tab?: string): StoreSettingsTabId {
+  if (tab === 'products' || tab === 'payments' || tab === 'shipping') return tab;
+  return 'general';
+}
+
 export const CommerceSettingsPage: React.FC<CommerceSettingsPageProps> = ({
-  context = 'settings',
+  context: _context = 'commerce',
+  initialTab,
   csrfToken,
-  localeState = EMPTY_ADMIN_LOCALE_STATE,
+  localeState: _localeState,
   onDirtyChange,
-  onStatusChanged,
+  onStatusChanged: _onStatusChanged,
+  onNavigateHash,
   onApiError,
 }) => {
   const confirmAction = useAdminConfirm();
-  const [enabled, setEnabled] = useState(false);
   const [version, setVersion] = useState(1);
   const [settings, setSettings] = useState<CommerceSettingsV1 | null>(null);
   const [zones, setZones] = useState<ShippingZoneDraft[]>([]);
@@ -81,10 +97,20 @@ export const CommerceSettingsPage: React.FC<CommerceSettingsPageProps> = ({
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [taxRatePct, setTaxRatePct] = useState('0');
+  const [activeTab, setActiveTab] = useState<StoreSettingsTabId>(() => resolveStoreTabId(initialTab));
   const onApiErrorRef = useRef(onApiError);
   onApiErrorRef.current = onApiError;
   const onDirtyChangeRef = useRef(onDirtyChange);
   onDirtyChangeRef.current = onDirtyChange;
+
+  useEffect(() => {
+    setActiveTab(resolveStoreTabId(initialTab));
+  }, [initialTab]);
+
+  const handleTabSelect = (nextTab: StoreSettingsTabId) => {
+    setActiveTab(nextTab);
+    onNavigateHash?.(nextTab === 'general' ? '#/commerce/settings' : `#/commerce/settings?tab=${nextTab}`);
+  };
 
   const load = useCallback(async (opts?: { preserveDraft?: boolean }) => {
     const preserveDraft = Boolean(opts?.preserveDraft);
@@ -100,7 +126,6 @@ export const CommerceSettingsPage: React.FC<CommerceSettingsPageProps> = ({
       const nextTaxPct = formatTaxPct(normalized.tax.default_rate_bps);
       const zoneDrafts = toShippingZoneDrafts(zRes.zones);
       const zonesPayload = toShippingZonePayload(zoneDrafts);
-      setEnabled(snap.enabled);
       setVersion(snap.version);
       setSavedSnapshot({ settings: normalized, taxRatePct: nextTaxPct, zones: zonesPayload });
       if (!preserveDraft) {
@@ -127,13 +152,35 @@ export const CommerceSettingsPage: React.FC<CommerceSettingsPageProps> = ({
 
   const zonesPayload = useMemo(() => toShippingZonePayload(zones), [zones]);
 
-  const dirty = useMemo(() => {
+  const generalDirty = useMemo(() => {
     if (!settings || !savedSnapshot) return false;
-    if (zonesPendingRetry) return true;
-    if (taxRatePct !== savedSnapshot.taxRatePct) return true;
-    if (JSON.stringify(settings) !== JSON.stringify(savedSnapshot.settings)) return true;
-    return JSON.stringify(zonesPayload) !== JSON.stringify(savedSnapshot.zones);
-  }, [settings, savedSnapshot, zonesPendingRetry, taxRatePct, zonesPayload]);
+    return (
+      taxRatePct !== savedSnapshot.taxRatePct ||
+      JSON.stringify(settings.currency) !== JSON.stringify(savedSnapshot.settings.currency) ||
+      JSON.stringify(settings.tax) !== JSON.stringify(savedSnapshot.settings.tax) ||
+      JSON.stringify(settings.checkout) !== JSON.stringify(savedSnapshot.settings.checkout)
+    );
+  }, [settings, savedSnapshot, taxRatePct]);
+
+  const productsDirty = useMemo(() => {
+    if (!settings || !savedSnapshot) return false;
+    return (
+      JSON.stringify(settings.reviews ?? DEFAULT_REVIEWS) !==
+      JSON.stringify(savedSnapshot.settings.reviews ?? DEFAULT_REVIEWS)
+    );
+  }, [settings, savedSnapshot]);
+
+  const paymentsDirty = useMemo(() => {
+    if (!settings || !savedSnapshot) return false;
+    return JSON.stringify(settings.payments) !== JSON.stringify(savedSnapshot.settings.payments);
+  }, [settings, savedSnapshot]);
+
+  const shippingDirty = useMemo(() => {
+    if (!settings || !savedSnapshot) return false;
+    return zonesPendingRetry || JSON.stringify(zonesPayload) !== JSON.stringify(savedSnapshot.zones);
+  }, [settings, savedSnapshot, zonesPendingRetry, zonesPayload]);
+
+  const dirty = generalDirty || productsDirty || paymentsDirty || shippingDirty;
 
   useEffect(() => {
     onDirtyChangeRef.current?.(dirty || stale);
@@ -235,13 +282,7 @@ export const CommerceSettingsPage: React.FC<CommerceSettingsPageProps> = ({
     () => { void submitSave(); },
   );
 
-  const headerNode = (
-    <AdminPageHeader
-      eyebrow={context === 'commerce' ? __('Commerce') : __('Settings')}
-      title={__('Store settings')}
-      description={__('Configure store status, currency, VAT tax, checkout, VietQR bank transfer, and shipping zones.')}
-    />
-  );
+  const headerNode = <AdminPageHeader title={__('Store settings')} />;
 
   if (loading && !settings) {
     return (
@@ -268,32 +309,25 @@ export const CommerceSettingsPage: React.FC<CommerceSettingsPageProps> = ({
 
   const currencyCode = settings.currency.code || 'VND';
   const currencyDecimals = settings.currency.decimal_digits ?? 0;
-  const reviewsCfg = settings.reviews ?? {
-    enabled: true,
-    require_verified_purchase: false,
-    auto_approve_verified: false,
-  };
+  const reviewsCfg = settings.reviews ?? DEFAULT_REVIEWS;
 
   return (
-    <div className="space-y-6" data-testid="commerce-settings-page">
+    <div className="space-y-5" data-testid="commerce-settings-page">
       {headerNode}
 
-      <CommerceToggleCard
-        enabled={enabled}
-        csrfToken={csrfToken}
-        onStatusChanged={(nextEnabled, purged) => {
-          setEnabled(nextEnabled);
-          onStatusChanged();
-          if (purged) void load({ preserveDraft: false });
-        }}
-        onApiError={onApiError}
-      />
-
-      <CommerceAttributes
-        csrfToken={csrfToken}
-        localeState={localeState}
-        commerceEnabled={enabled}
-        onApiError={onApiError}
+      <AdminTabs<StoreSettingsTabId>
+        tabs={[
+          { id: 'general', label: __('General'), dirty: generalDirty },
+          { id: 'products', label: __('Products'), dirty: productsDirty },
+          { id: 'payments', label: __('Payments'), dirty: paymentsDirty },
+          { id: 'shipping', label: __('Shipping'), dirty: shippingDirty },
+        ]}
+        activeId={activeTab}
+        onChange={handleTabSelect}
+        ariaLabel={__('Store settings')}
+        testId="commerce-settings-tabs"
+        idPrefix="commerce-settings"
+        wrap
       />
 
       {stale && errorMessage && (
@@ -313,134 +347,167 @@ export const CommerceSettingsPage: React.FC<CommerceSettingsPageProps> = ({
       {notice && <AdminAlert tone="success">{notice}</AdminAlert>}
 
       <form onSubmit={handleSaveAll} className="space-y-6">
-        <CommerceCurrencyTaxSection
-          settings={settings}
-          taxRatePct={taxRatePct}
-          disabled={saving}
-          onChangeSettings={setSettings}
-          onChangeTaxRatePct={setTaxRatePct}
-        />
+        <AdminTabPanel
+          active={activeTab === 'general'}
+          id="commerce-settings-panel-general"
+          labelledBy="commerce-settings-tab-general"
+          className="max-w-3xl space-y-6"
+        >
+          <CommerceCurrencyTaxSection
+            settings={settings}
+            taxRatePct={taxRatePct}
+            disabled={saving}
+            onChangeSettings={setSettings}
+            onChangeTaxRatePct={setTaxRatePct}
+          />
+        </AdminTabPanel>
 
-        <section className="space-y-4 border-t border-zinc-200 pt-5">
-          <h3 className="text-base font-semibold text-zinc-950">{__('Payment Methods (COD & VietQR)')}</h3>
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <label className="flex items-center gap-2 text-sm text-zinc-800">
-              <input
-                type="checkbox"
-                className={ADMIN_CHECKBOX_CLASS}
-                disabled={saving}
-                checked={settings.payments.cod_enabled}
-                onChange={(e) => setSettings({ ...settings, payments: { ...settings.payments, cod_enabled: e.target.checked } })}
-              />
-              <span>{__('Enable Cash on Delivery (COD)')}</span>
-            </label>
-            <label className="flex items-center gap-2 text-sm text-zinc-800">
-              <input
-                type="checkbox"
-                className={ADMIN_CHECKBOX_CLASS}
-                disabled={saving}
-                checked={settings.payments.bank_transfer_enabled}
-                onChange={(e) => setSettings({ ...settings, payments: { ...settings.payments, bank_transfer_enabled: e.target.checked } })}
-              />
-              <span>{__('Enable Bank Transfer (VietQR)')}</span>
-            </label>
-            <label className="flex flex-col gap-1 text-xs font-medium text-zinc-700">
-              <span>{__('Napas Bank BIN (6 digits)')}</span>
-              <input
-                type="text"
-                placeholder={__('970436')}
-                data-testid="settings-bank-bin"
-                className={ADMIN_CONTROL_CLASS}
-                disabled={saving}
-                value={settings.payments.bank_bin}
-                onChange={(e) => setSettings({ ...settings, payments: { ...settings.payments, bank_bin: e.target.value } })}
-              />
-            </label>
-            <label className="flex flex-col gap-1 text-xs font-medium text-zinc-700">
-              <span>{__('Bank name')}</span>
-              <input
-                type="text"
-                placeholder={__('Vietcombank')}
-                data-testid="settings-bank-name"
-                className={ADMIN_CONTROL_CLASS}
-                disabled={saving}
-                value={settings.payments.bank_name}
-                onChange={(e) => setSettings({ ...settings, payments: { ...settings.payments, bank_name: e.target.value } })}
-              />
-            </label>
-            <label className="flex flex-col gap-1 text-xs font-medium text-zinc-700">
-              <span>{__('Bank account number')}</span>
-              <input
-                type="text"
-                data-testid="settings-account-number"
-                className={ADMIN_CONTROL_CLASS}
-                disabled={saving}
-                value={settings.payments.account_number}
-                onChange={(e) => setSettings({ ...settings, payments: { ...settings.payments, account_number: e.target.value } })}
-              />
-            </label>
-            <label className="flex flex-col gap-1 text-xs font-medium text-zinc-700">
-              <span>{__('Account holder name')}</span>
-              <input
-                type="text"
-                data-testid="settings-account-name"
-                className={ADMIN_CONTROL_CLASS}
-                disabled={saving}
-                value={settings.payments.account_name}
-                onChange={(e) => setSettings({ ...settings, payments: { ...settings.payments, account_name: e.target.value } })}
-              />
-            </label>
-          </div>
-        </section>
+        <AdminTabPanel
+          active={activeTab === 'products'}
+          id="commerce-settings-panel-products"
+          labelledBy="commerce-settings-tab-products"
+          className="max-w-3xl space-y-4"
+        >
+          <section className="space-y-4">
+            <h3 className="text-base font-semibold text-zinc-950">{__('Product Reviews & Moderation')}</h3>
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+              <label className="flex items-center gap-2 text-sm text-zinc-800">
+                <input
+                  type="checkbox"
+                  className={ADMIN_CHECKBOX_CLASS}
+                  disabled={saving}
+                  checked={reviewsCfg.enabled}
+                  data-testid="settings-reviews-enabled"
+                  onChange={(e) => setSettings({ ...settings, reviews: { ...reviewsCfg, enabled: e.target.checked } })}
+                />
+                <span>{__('Enable product reviews')}</span>
+              </label>
+              <label className="flex items-center gap-2 text-sm text-zinc-800">
+                <input
+                  type="checkbox"
+                  className={ADMIN_CHECKBOX_CLASS}
+                  disabled={saving}
+                  checked={reviewsCfg.require_verified_purchase}
+                  data-testid="settings-reviews-verified-only"
+                  onChange={(e) => setSettings({ ...settings, reviews: { ...reviewsCfg, require_verified_purchase: e.target.checked } })}
+                />
+                <span>{__('Require verified purchase')}</span>
+              </label>
+              <label className="flex items-center gap-2 text-sm text-zinc-800">
+                <input
+                  type="checkbox"
+                  className={ADMIN_CHECKBOX_CLASS}
+                  disabled={saving}
+                  checked={reviewsCfg.auto_approve_verified}
+                  data-testid="settings-reviews-auto-approve"
+                  onChange={(e) => setSettings({ ...settings, reviews: { ...reviewsCfg, auto_approve_verified: e.target.checked } })}
+                />
+                <span>{__('Auto-approve verified buyers')}</span>
+              </label>
+            </div>
+          </section>
+        </AdminTabPanel>
 
-        <section className="space-y-4 border-t border-zinc-200 pt-5">
-          <h3 className="text-base font-semibold text-zinc-950">{__('Product Reviews & Moderation')}</h3>
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-            <label className="flex items-center gap-2 text-sm text-zinc-800">
-              <input
-                type="checkbox"
-                className={ADMIN_CHECKBOX_CLASS}
-                disabled={saving}
-                checked={reviewsCfg.enabled}
-                data-testid="settings-reviews-enabled"
-                onChange={(e) => setSettings({ ...settings, reviews: { ...reviewsCfg, enabled: e.target.checked } })}
-              />
-              <span>{__('Enable product reviews')}</span>
-            </label>
-            <label className="flex items-center gap-2 text-sm text-zinc-800">
-              <input
-                type="checkbox"
-                className={ADMIN_CHECKBOX_CLASS}
-                disabled={saving}
-                checked={reviewsCfg.require_verified_purchase}
-                data-testid="settings-reviews-verified-only"
-                onChange={(e) => setSettings({ ...settings, reviews: { ...reviewsCfg, require_verified_purchase: e.target.checked } })}
-              />
-              <span>{__('Require verified purchase')}</span>
-            </label>
-            <label className="flex items-center gap-2 text-sm text-zinc-800">
-              <input
-                type="checkbox"
-                className={ADMIN_CHECKBOX_CLASS}
-                disabled={saving}
-                checked={reviewsCfg.auto_approve_verified}
-                data-testid="settings-reviews-auto-approve"
-                onChange={(e) => setSettings({ ...settings, reviews: { ...reviewsCfg, auto_approve_verified: e.target.checked } })}
-              />
-              <span>{__('Auto-approve verified buyers')}</span>
-            </label>
-          </div>
-        </section>
+        <AdminTabPanel
+          active={activeTab === 'payments'}
+          id="commerce-settings-panel-payments"
+          labelledBy="commerce-settings-tab-payments"
+          className="max-w-3xl space-y-4"
+        >
+          <section className="space-y-4">
+            <h3 className="text-base font-semibold text-zinc-950">{__('Payment Methods (COD & VietQR)')}</h3>
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <label className="flex items-center gap-2 text-sm text-zinc-800">
+                <input
+                  type="checkbox"
+                  className={ADMIN_CHECKBOX_CLASS}
+                  disabled={saving}
+                  checked={settings.payments.cod_enabled}
+                  onChange={(e) => setSettings({ ...settings, payments: { ...settings.payments, cod_enabled: e.target.checked } })}
+                />
+                <span>{__('Enable Cash on Delivery (COD)')}</span>
+              </label>
+              <label className="flex items-center gap-2 text-sm text-zinc-800">
+                <input
+                  type="checkbox"
+                  className={ADMIN_CHECKBOX_CLASS}
+                  disabled={saving}
+                  checked={settings.payments.bank_transfer_enabled}
+                  onChange={(e) => setSettings({ ...settings, payments: { ...settings.payments, bank_transfer_enabled: e.target.checked } })}
+                />
+                <span>{__('Enable Bank Transfer (VietQR)')}</span>
+              </label>
+            </div>
 
-        <CommerceShippingZonesSection
-          zones={zones}
-          currencyCode={currencyCode}
-          currencyDecimals={currencyDecimals}
-          disabled={saving}
-          onChange={setZones}
-        />
+            {settings.payments.bank_transfer_enabled && (
+              <div className="grid grid-cols-1 gap-4 border-t border-zinc-200 pt-4 sm:grid-cols-2">
+                <label className="flex flex-col gap-1 text-xs font-medium text-zinc-700">
+                  <span>{__('Napas Bank BIN (6 digits)')}</span>
+                  <input
+                    type="text"
+                    placeholder={__('970436')}
+                    data-testid="settings-bank-bin"
+                    className={ADMIN_CONTROL_CLASS}
+                    disabled={saving}
+                    value={settings.payments.bank_bin}
+                    onChange={(e) => setSettings({ ...settings, payments: { ...settings.payments, bank_bin: e.target.value } })}
+                  />
+                </label>
+                <label className="flex flex-col gap-1 text-xs font-medium text-zinc-700">
+                  <span>{__('Bank name')}</span>
+                  <input
+                    type="text"
+                    placeholder={__('Vietcombank')}
+                    data-testid="settings-bank-name"
+                    className={ADMIN_CONTROL_CLASS}
+                    disabled={saving}
+                    value={settings.payments.bank_name}
+                    onChange={(e) => setSettings({ ...settings, payments: { ...settings.payments, bank_name: e.target.value } })}
+                  />
+                </label>
+                <label className="flex flex-col gap-1 text-xs font-medium text-zinc-700">
+                  <span>{__('Bank account number')}</span>
+                  <input
+                    type="text"
+                    data-testid="settings-account-number"
+                    className={ADMIN_CONTROL_CLASS}
+                    disabled={saving}
+                    value={settings.payments.account_number}
+                    onChange={(e) => setSettings({ ...settings, payments: { ...settings.payments, account_number: e.target.value } })}
+                  />
+                </label>
+                <label className="flex flex-col gap-1 text-xs font-medium text-zinc-700">
+                  <span>{__('Account holder name')}</span>
+                  <input
+                    type="text"
+                    data-testid="settings-account-name"
+                    className={ADMIN_CONTROL_CLASS}
+                    disabled={saving}
+                    value={settings.payments.account_name}
+                    onChange={(e) => setSettings({ ...settings, payments: { ...settings.payments, account_name: e.target.value } })}
+                  />
+                </label>
+              </div>
+            )}
+          </section>
+        </AdminTabPanel>
 
-        <div className="flex flex-wrap items-center gap-2.5 pt-1">
+        <AdminTabPanel
+          active={activeTab === 'shipping'}
+          id="commerce-settings-panel-shipping"
+          labelledBy="commerce-settings-tab-shipping"
+          className="space-y-4"
+        >
+          <CommerceShippingZonesSection
+            zones={zones}
+            currencyCode={currencyCode}
+            currencyDecimals={currencyDecimals}
+            disabled={saving}
+            onChange={setZones}
+          />
+        </AdminTabPanel>
+
+        <div className="flex flex-wrap items-center gap-2.5 border-t border-zinc-200 pt-4">
           <AdminButton
             type="submit"
             variant="primary"

@@ -298,14 +298,12 @@ export interface AdminPageHeaderProps {
 
 export const AdminPageHeader: React.FC<AdminPageHeaderProps> = ({
   title,
-  description,
   actions,
   className = '',
 }) => (
-  <div className={`flex flex-wrap items-start justify-between gap-3 ${className}`.trim()}>
+  <div className={`flex flex-wrap items-center justify-between gap-3 ${className}`.trim()}>
     <div className="min-w-0">
-      <h2 className="text-2xl font-bold tracking-tight text-zinc-950">{title}</h2>
-      {description && <p className="mt-1 text-sm text-zinc-600">{description}</p>}
+      <h2 className="m-0 text-2xl font-bold leading-tight tracking-tight text-zinc-950">{title}</h2>
     </div>
     {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
   </div>

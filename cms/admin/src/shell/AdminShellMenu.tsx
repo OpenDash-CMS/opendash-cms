@@ -180,6 +180,7 @@ export function buildMenuTree(
               { label: __("Add product"), hash: '#/cpt/product/new' },
               { label: __("Categories"), hash: '#/cpt/product/taxonomy/product_cat' },
               { label: __("Tags"), hash: '#/cpt/product/taxonomy/product_tag' },
+              { label: __("Attributes"), hash: '#/commerce/attributes', adminOnly: true },
               { label: __("Inventory"), hash: '#/commerce/inventory' },
               { label: __("Orders"), hash: '#/commerce/orders' },
               { label: __("Customers"), hash: '#/commerce/customers', adminOnly: true },
@@ -357,7 +358,7 @@ export function buildMenuTree(
         { label: __("Multilingual"), hash: '#/settings/multilingual', adminOnly: true },
         { label: __("Email notifications"), hash: '#/settings/smtp' },
         { label: __("API & MCP"), hash: '#/settings/api' },
-        ...(!commerceEnabled ? [{ label: __("Commerce"), hash: '#/settings/commerce', adminOnly: true }] : []),
+        { label: __("Commerce"), hash: '#/settings/commerce', adminOnly: true },
         ...(isAdmin
           ? visibleOptionsPages
               .filter(page => page.parent_menu === 'settings')
@@ -412,7 +413,7 @@ export function getAdminSubLabel(
     'media-reconcile': __("Media reconciliation"), backup: __("Backup & restore"),
     redirects: __("Redirects"), '404-log': __("404 Monitor"), search: __("Search index"),
     updates: __("Official updates"), 'hub-publisher': __("Hub publisher"), install: __("Install"), profile: __("My profile"),
-    overview: __("Overview"), products: __("Products"), inventory: __("Inventory"),
+    overview: __("Overview"), products: __("Products"), attributes: __("Attributes"), inventory: __("Inventory"),
     customers: __("Customers"), orders: __("Orders"), 'order-detail': __("Order details"),
     discounts: __("Discounts"), reviews: __("Reviews"), settings: __("Store settings"), commerce: __("Commerce"),
   };
@@ -445,7 +446,6 @@ export function resolveActiveParentId({
 }): string {
   if (commerceEnabled && (
     route.view === 'commerce'
-    || (route.view === 'settings' && route.sub === 'commerce')
     || (route.view === 'cpt' && route.typeKey === 'product')
     || (route.view === 'taxonomy' && route.typeKey === 'product')
   )) {
@@ -481,16 +481,13 @@ export function resolveSelectedNavHash({
   route,
   isAdmin,
   activeOptionsPageMeta,
-  commerceEnabled = false,
+  commerceEnabled: _commerceEnabled = false,
 }: {
   route: ParsedRoute;
   isAdmin: boolean;
   activeOptionsPageMeta: OptionsPageMenuItem | null;
   commerceEnabled?: boolean;
 }): string {
-  if (commerceEnabled && route.view === 'settings' && route.sub === 'commerce') {
-    return '#/commerce/settings';
-  }
   if (route.view === 'commerce') {
     return route.sub === 'order-detail' ? '#/commerce/orders' : `#/commerce/${route.sub}`;
   }

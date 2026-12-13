@@ -183,8 +183,13 @@ export function parseAdminRoute(hash: string, pathname: string = '/admin/'): Par
       }
       return { view: 'commerce', sub: 'invalid', rawHash: hash };
     }
-    if (sub === 'discounts' || sub === 'reviews' || sub === 'settings') {
+    if (sub === 'discounts' || sub === 'reviews' || sub === 'attributes') {
       return { view: 'commerce', sub, rawHash: `#/commerce/${sub}` };
+    }
+    if (sub === 'settings') {
+      const rawTab = params.get('tab')?.trim();
+      const tab = rawTab === 'general' || rawTab === 'products' || rawTab === 'payments' || rawTab === 'shipping' ? rawTab : undefined;
+      return { view: 'commerce', sub: 'settings', ...(tab ? { tab } : {}), rawHash: tab ? `#/commerce/settings?tab=${tab}` : '#/commerce/settings' };
     }
     return { view: 'commerce', sub: 'invalid', rawHash: hash };
   }
@@ -521,7 +526,7 @@ export function isRouteAllowed(route: ParsedRoute, role: Role): boolean {
       && (route.entryId ?? 0) > 0;
   }
   if (role === 'admin') return true;
-  if (route.view === 'commerce' && (route.sub === 'customers' || route.sub === 'discounts' || route.sub === 'reviews' || route.sub === 'settings')) {
+  if (route.view === 'commerce' && (route.sub === 'attributes' || route.sub === 'customers' || route.sub === 'discounts' || route.sub === 'reviews' || route.sub === 'settings')) {
     return false;
   }
   if (route.view === 'patterns') return false;

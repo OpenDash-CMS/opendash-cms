@@ -25,7 +25,7 @@ import {
   type TaxonomyDefinition, type TaxonomyTerm, type TaxonomyTermLabel,
 } from '../../api/taxonomy.ts';
 import type { AuthUser, PluginLifecycleConfirmation as PluginLifecycleConfirmationDto } from '../../types.ts';
-import { ADMIN_CHECKBOX_CLASS, ADMIN_TOOLBAR_INPUT_CLASS, ADMIN_TOOLBAR_SELECT_CLASS, AdminAlert, AdminBadge, AdminButton, AdminEmptyState, AdminLinkButton, AdminTabs } from '../../components/AdminPrimitives.tsx';
+import { ADMIN_CHECKBOX_CLASS, ADMIN_TOOLBAR_INPUT_CLASS, ADMIN_TOOLBAR_SELECT_CLASS, AdminAlert, AdminBadge, AdminButton, AdminEmptyState, AdminLinkButton, AdminPageHeader, AdminTabs } from '../../components/AdminPrimitives.tsx';
 import { AdminPageJump } from '../../components/AdminPageJump.tsx';
 import { editorDraftStore } from '../editor/EditorDraftStore.ts';
 import { PluginLifecycleConfirmation } from '../plugins/PluginLifecycleConfirmation.tsx';
@@ -122,7 +122,7 @@ export function EntryListPage({
     accountScope: string; config: EffectiveListConfig;
   } | null>(null);
   const [typeSettingsState, setTypeSettingsState] = useState<{
-    accountScope: string; settings: ContentTypeSettings;
+    accountScope: string; label: string; settings: ContentTypeSettings;
   } | null>(null);
   const [providerError, setProviderError] = useState('');
   const [providerBusy, setProviderBusy] = useState(false);
@@ -391,8 +391,13 @@ export function EntryListPage({
         if (!active || controller.signal.aborted || accountScopeRef.current !== accountScope) return;
         setProviderState({ accountScope, config });
         const matched = typesList?.find(item => item.descriptor.key === typeKey);
+        const fallbackLabel = typeKey === 'post' ? __('Posts') : typeKey === 'page' ? __('Pages') : typeKey;
+        const resolvedLabel = matched
+          ? (matched.descriptor.settings?.menu_name?.trim() || metadataLabel(matched.descriptor, 'label', matched.descriptor.label))
+          : fallbackLabel;
         setTypeSettingsState({
           accountScope,
+          label: resolvedLabel,
           settings: effectiveContentTypeSettings(typeKey, matched?.descriptor.settings),
         });
       })
@@ -827,10 +832,38 @@ export function EntryListPage({
   };
   const hasActiveFilters = Boolean(filters.q || (filters.status && filters.status !== 'all') || (filters.locale && filters.locale !== 'all') || filters.category_id || filters.tag_id || filters.taxonomy_key || filters.term_id || filters.updated_month);
   const clearAllFilters = () => { setSearchInput(''); setTaxonomyChoice(''); onNavigateHash(base); };
+  const listHeading = typeSettingsState?.accountScope === accountScope
+    ? typeSettingsState.label
+    : (typeKey === 'post' ? __('Posts') : typeKey === 'page' ? __('Pages') : typeKey);
 
   return (
-    <section className="w-full min-w-0 space-y-3.5" data-testid={`entry-list-${typeKey}`} data-type-key={typeKey}>
-      <div className="flex flex-wrap items-end justify-between gap-2.5 border-b border-zinc-200">
+    <section className="w-full min-w-0 space-y-4" data-testid={`entry-list-${typeKey}`} data-type-key={typeKey}>
+      <AdminPageHeader
+        title={listHeading}
+        actions={
+          <>
+            <AdminButton
+              variant="secondary"
+              size="sm"
+              loading={loading}
+              disabled={bulkBusy || loading}
+              onClick={() => setRetry(prev => prev + 1)}
+            >
+              {__("Reload")}
+            </AdminButton>
+            <AdminButton
+              variant="primary"
+              size="sm"
+              disabled={bulkBusy}
+              onClick={() => onNavigateHash(`${base}/new${editSuffix}`)}
+            >
+              {__("+ Add new")}
+            </AdminButton>
+          </>
+        }
+      />
+
+      <div className="border-b border-zinc-200">
         <AdminTabs
           tabs={statuses.map(status => ({
             id: status,
@@ -845,25 +878,6 @@ export function EntryListPage({
           wrap
           className="border-b-0"
         />
-        <div className="flex flex-wrap items-center gap-2 pb-1.5">
-          <AdminButton
-            variant="secondary"
-            size="sm"
-            loading={loading}
-            disabled={bulkBusy || loading}
-            onClick={() => setRetry(prev => prev + 1)}
-          >
-            {__("Reload")}
-          </AdminButton>
-          <AdminButton
-            variant="primary"
-            size="sm"
-            disabled={bulkBusy}
-            onClick={() => onNavigateHash(`${base}/new${editSuffix}`)}
-          >
-            {__("+ Add new")}
-          </AdminButton>
-        </div>
       </div>
 
       <div className="space-y-3 rounded-xl border border-zinc-200 bg-white p-3.5">

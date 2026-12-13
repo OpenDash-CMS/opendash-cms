@@ -41745,3 +41745,51 @@ msgstr "Ngày & giờ"
 #: admin:feature.system.date_and_time_help
 msgid "Configure how dates and times are formatted across Admin and public pages."
 msgstr "Cấu hình định dạng ngày và giờ trên toàn Admin và các trang công khai."
+
+#: admin:feature.commerce.configure_inside_commerce
+msgid "Configure currency, tax, product attributes, payments, and shipping inside Commerce."
+msgstr "Cấu hình tiền tệ, thuế, thuộc tính sản phẩm, thanh toán và vận chuyển trong mục Commerce."
+
+#: admin:feature.commerce.open_store_settings
+msgid "Open Store settings →"
+msgstr "Mở Cài đặt cửa hàng →"
+
+#: admin:feature.commerce.variants
+msgid "Variants"
+msgstr "Biến thể"
+
+#: admin:feature.commerce.shipping_and_digital
+msgid "Shipping & Digital"
+msgstr "Vận chuyển & Tệp số"
+
+#: admin:feature.commerce.attributes
+msgid "Attributes"
+msgstr "Thuộc tính"
+
+#: admin:feature.commerce.pricing
+msgid "Pricing"
+msgstr "Giá bán"
+
+#: admin:feature.commerce.product_data
+msgid "Product data"
+msgstr "Dữ liệu sản phẩm"
+
+#: admin:feature.commerce.product_data_sections
+msgid "Product data sections"
+msgstr "Các mục dữ liệu sản phẩm"
+
+#: admin:feature.commerce.attach_digital_download_files
+msgid "Attach digital download files"
+msgstr "Đính kèm tệp tải về kỹ thuật số"
+
+#: admin:feature.commerce.product_gallery_count
+msgid "Product gallery ({{count}})"
+msgstr "Thư viện ảnh sản phẩm ({{count}})"
+
+#: admin:feature.commerce.remove_gallery_image
+msgid "Remove gallery image"
+msgstr "Xóa ảnh khỏi thư viện"
+
+#: admin:feature.commerce.select_gallery_images
+msgid "+ Select gallery images"
+msgstr "+ Chọn ảnh thư viện"

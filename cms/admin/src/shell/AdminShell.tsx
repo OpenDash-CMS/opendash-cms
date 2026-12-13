@@ -16,7 +16,7 @@ import { GuestAuthCard, MandatoryTwoFactorBanner, SignedInResetGuardCard } from 
 import { ActivityBellButton } from './ActivityBellButton.tsx';
 import { AdminShellProvider } from './AdminShellContext.tsx';
 import { AdminCommandPalette } from './AdminCommandPalette.tsx';
-import { AdminBreadcrumbs, resolveShellHeaderMeta } from './AdminBreadcrumbs.tsx';
+import { resolveShellHeaderMeta } from './AdminBreadcrumbs.tsx';
 import { AdminUnsavedPopover } from './AdminUnsavedPopover.tsx';
 import {
   isPlainLeftClick, isRouteAllowed, isViewAllowed, parseAdminRoute, parseAdminView,
@@ -165,7 +165,7 @@ export const AdminShell: React.FC<AdminShellProps> = ({
     };
   }, [isSessionActive, user?.id]);
 
-  const { pageTitle, documentSection, segments } = resolveShellHeaderMeta({
+  const { pageTitle, documentSection } = resolveShellHeaderMeta({
     route, routeForbidden, user, activeParent, activeChild, activeOptionsPageMeta, activePluginPage, activeGroupLabel, __, _x,
   });
   useEffect(() => { setSection(documentSection); }, [documentSection, setSection]);
@@ -327,18 +327,19 @@ export const AdminShell: React.FC<AdminShellProps> = ({
         </aside>
 
         <div className="od-workspace min-w-0">
-          <header className="od-topbar flex flex-wrap items-center justify-between gap-2.5 px-4 py-2.5 sm:px-6">
-            <div className="flex min-w-0 items-center gap-3">
+          <header className="od-topbar flex flex-wrap items-center justify-between gap-2.5 px-4 py-2 sm:px-6">
+            <div className="flex min-w-0 items-center gap-2.5">
               <button type="button" className="od-menu-toggle !h-10 !w-10 sm:!h-9 sm:!w-9" aria-label={__("Open menu")} aria-controls="admin-navigation" aria-expanded={mobileOpen} onClick={() => setMobileOpen(!mobileOpen)}>
                 <span aria-hidden="true">☰</span>
               </button>
-              <div className="min-w-0">
-                <AdminBreadcrumbs segments={segments} onNavigateHash={navigate} ariaLabel={__("Breadcrumb")} />
-                <div className="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-0.5">
-                  <h1 className="m-0 truncate text-lg font-semibold leading-6 tracking-tight text-zinc-950">{pageTitle}</h1>
-                  <a href="/" target="_blank" rel="noopener noreferrer" className="inline-flex shrink-0 items-center text-xs font-medium text-od-accent hover:underline">{__("View site ↗")}</a>
-                </div>
-              </div>
+              <a
+                href="/"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex h-8 shrink-0 items-center gap-1 rounded-md border border-zinc-200 bg-white px-2.5 text-xs font-medium text-zinc-700 no-underline transition-colors hover:border-zinc-300 hover:bg-zinc-50 hover:text-od-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-od-accent"
+              >
+                {__("View site ↗")}
+              </a>
             </div>
             <div className="od-topbar-actions flex flex-wrap items-center gap-2">
               {devMode && (
@@ -390,7 +391,7 @@ export const AdminShell: React.FC<AdminShellProps> = ({
                 {isAdmin && route.view === 'themes' && (route.sub === 'themes' || route.sub === 'install' || route.sub === 'editor') && <div className="od-admin-card min-w-0">{themesContent}</div>}
                 {route.view === 'patterns' && <div className={isAdmin ? 'min-w-0' : 'hidden'} aria-hidden={!isAdmin}>{patternsContent}</div>}
                 <section className={user && route.view === 'cpt' ? 'od-editor-panel' : 'hidden'} aria-label={__("Custom content")} aria-hidden={!user || route.view !== 'cpt'}><div id="content-main">{contentContent}</div></section>
-                {user && route.view === 'commerce' && <div className="od-admin-card min-w-0">{commerceContent}</div>}
+                {user && route.view === 'commerce' && (route.sub === 'products' ? <div className="min-w-0">{commerceContent}</div> : <div className="od-admin-card min-w-0">{commerceContent}</div>)}
                 {isAdmin && route.view === 'plugins' && <div className="od-admin-card min-w-0">{pluginsContent}</div>}
                 <section className={isAdmin && route.view === 'users' ? 'od-admin-card min-w-0 max-w-full overflow-x-clip' : 'hidden'} aria-label={__("Users")} aria-hidden={!isAdmin || route.view !== 'users'}>{usersContent}</section>
                 {user && route.view === 'reset-password' && <SignedInResetGuardCard username={user.username} onSignOut={onLogout} onBackToDashboard={() => navigate('#/dashboard')} />}

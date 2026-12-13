@@ -64,12 +64,11 @@ export function SystemStatus({ csrfToken = null }: SystemStatusProps) {
 
   return (
     <section className="min-w-0 space-y-5" aria-labelledby="system-status-heading">
-      <div className="flex flex-wrap items-start justify-between gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 id="system-status-heading" className="text-2xl font-bold tracking-tight text-zinc-950">
+          <h2 id="system-status-heading" className="m-0 text-2xl font-bold leading-tight tracking-tight text-zinc-950">
             {__("System status")}
           </h2>
-          <p className="mt-1 text-sm text-zinc-600">{__("Check the HTTP backend and SQLite database connection.")}</p>
         </div>
         <AdminButton
           variant="secondary"

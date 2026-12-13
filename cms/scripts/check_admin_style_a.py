@@ -49,7 +49,9 @@ BOX_BORDER_RE = re.compile(r'\b(?:border-zinc-200|border-od-accent)\b')
 ALLOWED_FLAT_UI_BOX_FILES: frozenset[str] = frozenset({
     'cms/admin/src/features/cloud-library/CloudLibraryBrowser.tsx',
     'cms/admin/src/features/cloud-library/CloudTemplatePreviewModal.tsx',
+    'cms/admin/src/features/commerce/CommerceProductsPage.tsx',
     'cms/admin/src/features/commerce/ProductCommerceCard.tsx',
+    'cms/admin/src/features/commerce/ProductGallerySidebarCard.tsx',
     'cms/admin/src/features/content/EntryListMobileCards.tsx',
     'cms/admin/src/features/content/EntryListPage.tsx',
     'cms/admin/src/features/dashboard/DashboardActivityCard.tsx',
