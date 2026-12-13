@@ -263,17 +263,16 @@ export const PanelRegionRenderer: React.FC<PanelRegionRendererProps> = ({
         }
         case 'body_editor': {
           const rawBody = clearedFields.includes('body') ? '' : values.body;
+          const bodyProps = {
+            scopeKey: draftKey ?? `${config.type_key}:${entryId ?? 'new'}`,
+            value: typeof rawBody === 'string' ? rawBody : '',
+            disabled: saving || !config.effective_fields.body?.editable,
+            csrfToken, onSourceDirtyChange, onOpenBuilder,
+            onChange: (body: string) => onFieldChange('body', body),
+          };
           if (isBuiltInContent && canOpenBuilder) return (
-            <BodyTabs site={bodySite} user={userId ?? 0} version={bodyVersion}
-              key={`${userId}:${draftKey}:${discardEpoch}`}
-              scopeKey={draftKey ?? `${config.type_key}:${entryId ?? 'new'}`}
-              value={typeof rawBody === 'string' ? rawBody : ''}
-              disabled={saving || !config.effective_fields.body?.editable}
-              csrfToken={csrfToken}
-              onSourceDirtyChange={onSourceDirtyChange}
-              onOpenBuilder={onOpenBuilder}
-              onChange={body => onFieldChange('body', body)}
-            />
+            <BodyTabs {...bodyProps} site={bodySite} user={userId ?? 0} version={bodyVersion}
+              key={`${userId}:${draftKey}:${discardEpoch}`} />
           );
           const hasOdBlocks = typeof rawBody === 'string' && rawBody.includes('<!-- od:');
           const renderBuilderTab = (standalone: boolean) =>
@@ -293,18 +292,8 @@ export const PanelRegionRenderer: React.FC<PanelRegionRendererProps> = ({
             return (
               <div className="min-w-0">
                 {canOpenBuilder && <div className="relative z-10 -mb-px flex justify-end">{renderBuilderTab(true)}</div>}
-                <MixedBodyEditor
-                  key={`${userId}:${config.type_key}:${entryId ?? 'new'}`}
-                  scopeKey={draftKey ?? `${config.type_key}:${entryId ?? 'new'}`}
-                  value={typeof rawBody === 'string' ? rawBody : ''}
-                  disabled={saving || !config.effective_fields.body?.editable}
-                  csrfToken={csrfToken}
-                  discardEpoch={discardEpoch}
-                  onSourceDirtyChange={onSourceDirtyChange}
-                  onOpenBuilder={onOpenBuilder}
-                  canOpenBuilder={canOpenBuilder}
-                  onChange={body => onFieldChange('body', body)}
-                />
+                <MixedBodyEditor {...bodyProps} key={`${userId}:${bodyProps.scopeKey}`}
+                  discardEpoch={discardEpoch} canOpenBuilder={canOpenBuilder} />
               </div>
             );
           }

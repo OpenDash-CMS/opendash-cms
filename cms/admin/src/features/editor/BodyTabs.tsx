@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import type { Editor } from 'tinymce';
+import { AdminButton } from '../../components/AdminPrimitives.tsx';
 import { getBlockSchemas } from '../../api/builder.ts';
 import { useI18n } from '../../i18n/index.tsx';
 import { TinyMceEditor } from '../../fields/controls/TinyMceEditor.tsx';
@@ -12,7 +13,7 @@ import type { MixedBodyEditorProps } from './MixedBodyEditor.tsx';
 type Canvas = Awaited<ReturnType<typeof createBodyCanvas>>;
 
 export function BodyTabs({ site, user, version, value, scopeKey, disabled, csrfToken, onChange, onSourceDirtyChange, onOpenBuilder }: MixedBodyEditorProps & { site: string; user: number; version: number | null }) {
-  const { __, uiLocale, metadataEpoch } = useI18n();
+  const { __, uiLocale } = useI18n();
   const [epoch] = useState(() => editorDraftStore.getSessionEpoch());
   const [pending] = useState(() => disabled ? undefined : editorDraftStore.readBody(scopeKey, site, user));
   const [copy, setCopy] = useState(() => {
@@ -42,6 +43,7 @@ export function BodyTabs({ site, user, version, value, scopeKey, disabled, csrfT
   const area = useRef<HTMLTextAreaElement>(null);
   const selection = useRef<[number, number]>();
   const editor = useRef<Editor>();
+  const catalog = useRef<{ locale: string; request: ReturnType<typeof getBlockSchemas> }>();
   const dirty = useRef(onSourceDirtyChange);
   dirty.current = onSourceDirtyChange;
   const latest = useRef({ showSource, commit });
@@ -131,7 +133,15 @@ export function BodyTabs({ site, user, version, value, scopeKey, disabled, csrfT
     setCanvas(undefined);
     editor.current = undefined;
     const raw = current.current;
-    const schemas = raw.includes('<!-- od:') ? getBlockSchemas().catch(() => []) : Promise.resolve([]);
+    // Loading schemas publishes metadata. Subscribing this fetch to metadata changes
+    // would repeatedly remount TinyMCE and lose its current selection.
+    if (raw.includes('<!-- od:') && catalog.current?.locale !== uiLocale) {
+      catalog.current = { locale: uiLocale, request: getBlockSchemas() };
+    }
+    const schemas = catalog.current?.request.catch(() => {
+      if (live) catalog.current = undefined;
+      return [];
+    }) ?? Promise.resolve([]);
     void schemas.then(items => createBodyCanvas(raw, items, __('View HTML'))).then(result => {
       if (live) setCanvas(result);
     }).catch(error => {
@@ -141,7 +151,7 @@ export function BodyTabs({ site, user, version, value, scopeKey, disabled, csrfT
       setHtml(true);
     });
     return () => { live = false; };
-  }, [html, revision, uiLocale, metadataEpoch]);
+  }, [html, revision, uiLocale]);
 
   function commit(instance: Editor) {
     if (!canvas || disabled || instance.removed || instance !== editor.current) return;
@@ -205,7 +215,7 @@ export function BodyTabs({ site, user, version, value, scopeKey, disabled, csrfT
       default: return __('Check the opening and closing Studio comments.');
     }
   };
-  const tab = 'border border-b-0 px-2.5 py-1.5 text-xs font-medium focus-visible:outline-2 focus-visible:outline-od-accent ';
+  const tab = 'rounded-b-none border border-b-0 px-2.5 py-1.5 text-xs font-medium focus-visible:outline-2 focus-visible:outline-od-accent ';
   const active = 'bg-white border-zinc-300 text-zinc-950';
   const inactive = 'bg-zinc-50 border-zinc-200 text-zinc-600 hover:bg-zinc-100';
   return <div data-testid="inline-richtext-editor" className="min-w-0">
@@ -218,14 +228,14 @@ export function BodyTabs({ site, user, version, value, scopeKey, disabled, csrfT
         const next = tabs[html ? 1 : 0];
         next.focus(); next.click();
       }}>
-      <button type="button" aria-pressed={html} className={tab + 'rounded-tl-md ' + (html ? active : inactive)}
-        onClick={() => { if (!html) showSource(); }}>{__('HTML')}</button>
-      <button type="button" aria-pressed={!html} className={tab + '-ml-px ' + (!html ? active : inactive)}
-        onClick={() => { if (!blocked.current) { setHtml(false); setNotice(''); } else area.current?.focus(); }}>{__('Preview')}</button>
-      <button type="button" disabled={disabled} data-testid="open-ux-builder-toolbar" onClick={onOpenBuilder}
+      <AdminButton variant="ghost" size="sm" aria-pressed={html} className={tab + 'rounded-tl-md ' + (html ? active : inactive)}
+        onClick={() => { if (!html) showSource(); }}>{__('HTML')}</AdminButton>
+      <AdminButton variant="ghost" size="sm" aria-pressed={!html} className={tab + '-ml-px ' + (!html ? active : inactive)}
+        onClick={() => { if (!blocked.current) { setHtml(false); setNotice(''); } else area.current?.focus(); }}>{__('Preview')}</AdminButton>
+      <AdminButton variant="ghost" size="sm" disabled={disabled} data-testid="open-ux-builder-toolbar" onClick={onOpenBuilder}
         className={tab + '-ml-px rounded-tr-md border-zinc-200 bg-zinc-50 text-od-accent hover:bg-zinc-100 disabled:opacity-50'}>
         {__('Edit with Studio')} <span aria-hidden>↗</span>
-      </button>
+      </AdminButton>
     </div>
     {html ? <textarea ref={area} value={source} readOnly={disabled || copy !== undefined} aria-label={__('HTML source')} spellCheck={false}
       aria-invalid={!!issue} onChange={event => changeSource(event.target.value)}
@@ -241,13 +251,13 @@ export function BodyTabs({ site, user, version, value, scopeKey, disabled, csrfT
     </p>}
     {removed.length > 0 && <div role="alert" className="mt-2 break-words text-xs text-amber-800">
       {__('Removed blocks')} {removed.join(', ')}{' '}
-      <button type="button" disabled={disabled} className="underline" onClick={() => changeSource(source, true)}>{__('Confirm removal')}</button>
+      <AdminButton variant="ghost" size="sm" disabled={disabled} className="underline" onClick={() => changeSource(source, true)}>{__('Confirm removal')}</AdminButton>
     </div>}
     {copy !== undefined && <textarea aria-label={__('Recovered edits for copying')} value={copy} readOnly
       className="mt-2 min-h-32 w-full rounded border border-amber-300 p-2 font-mono text-xs" />}
     {damaged && <div role="alert" className="mt-2 text-xs text-rose-700">
       {__('The last edit could not be saved. Undo it or restore the last valid content.')} {' '}
-      <button type="button" className="underline" onClick={() => reset(canonical.current)}>{__('Restore last valid content')}</button>
+      <AdminButton variant="ghost" size="sm" className="underline" onClick={() => reset(canonical.current)}>{__('Restore last valid content')}</AdminButton>
     </div>}
   </div>;
 }

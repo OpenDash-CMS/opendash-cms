@@ -83,3 +83,30 @@ test('structural limits and exact nested closing errors', () => {
   assert.equal(issue.opening, item(1).length);
   assert.equal(issue.offset, item(1).length+item(2).length);
 });
+
+test('body recovery stays isolated until authorized, and a newer version is copy-only', async () => {
+  const { outputFiles: [{ text: js }] } = await build({
+    entryPoints: [fileURLToPath(new URL('../src/features/editor/EditorDraftStore.ts', import.meta.url))],
+    bundle: true, write: false, platform: 'node', format: 'esm', target: 'es2022',
+  });
+  const { EditorDraftStore } = await import('data:text/javascript;base64,' + Buffer.from(js).toString('base64'));
+  const store = new EditorDraftStore();
+  const key = 'page:29';
+  const draft = { site: 'site', user: 1, version: 5, canonical: 'ok', raw: 'incomplete', copyOnly: false };
+  const restore = (editable, version) => store.restoreAuthorizedDraft(key, 'site', 1,
+    { effective_fields: { body: { editable, effective_status: 'active', definition: { type: 'richtext' } } } },
+    2, { id: 29, version }, true, true);
+  store.retainBody(key, draft, store.getSessionEpoch());
+  assert.equal(store.readBody(key, 'another', 1), undefined);
+  assert.equal(store.readBody(key, 'site', 2), undefined);
+  store.quarantineAll();
+  assert.equal(store.readBody(key, 'site', 1), undefined);
+  restore(true, 6);
+  assert.equal(store.readBody(key, 'site', 1).copyOnly, true);
+  store.quarantineAll();
+  restore(false, 6);
+  assert.equal(store.readBody(key, 'site', 1), undefined);
+  store.retainBody(key, draft, store.getSessionEpoch());
+  store.clear();
+  assert.equal(store.readBody(key, 'site', 1), undefined);
+});
