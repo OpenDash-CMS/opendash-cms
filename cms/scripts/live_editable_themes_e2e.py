@@ -228,8 +228,9 @@ def run(binary: pathlib.Path, artifacts: pathlib.Path) -> None:
                 assert home_r.status == 200 and "badge-v2" in home_r.text()
                 checks["live_disk_edit_no_410_or_fallback"] = "PASS"
 
-                # 2. Browser UI: Navigate to Appearance -> Themes -> click Edit Code (ctx already authenticated via admin_login)
+                # 2. Browser UI: Navigate to Appearance -> Themes -> open Actions menu -> click Theme Code (ctx already authenticated via admin_login)
                 page.goto(f"{base}/admin/#/appearance/themes", wait_until="networkidle")
+                page.get_by_test_id("theme-more-actions-e2e-live").click()
                 edit_btn = page.get_by_test_id("edit-theme-code-e2e-live")
                 expect(edit_btn).to_be_visible()
                 edit_btn.click()

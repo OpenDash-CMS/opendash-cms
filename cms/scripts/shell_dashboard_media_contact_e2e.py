@@ -148,9 +148,9 @@ def run(binary: pathlib.Path, artifacts: pathlib.Path, checks: dict[str, str]) -
                     page.get_by_test_id("command-palette-input").fill("Brand Hub")
                     page.keyboard.press("Enter")
                     expect(page).to_have_url(base + "/admin/#/options/brand_hub", timeout=10000)
-                    expect(page.locator("header.od-topbar h1")).to_have_text("Brand Hub")
+                    expect(page.get_by_role("heading", name="Brand Hub", exact=True)).to_be_visible()
                     expect(nav.locator('button[aria-controls="od-nav-sub-plugins"]')).to_have_attribute("aria-expanded", "true")
-                    page.get_by_test_id("breadcrumb").get_by_role("link", name="Administration").click()
+                    nav.locator('a[href="#/dashboard"]').click()
                     expect(page).to_have_url(base + "/admin/#/dashboard")
                     checks["cuj01_command_palette_breadcrumbs_options_title"] = "PASS"
 
@@ -187,7 +187,8 @@ def run(binary: pathlib.Path, artifacts: pathlib.Path, checks: dict[str, str]) -
                     good_png = root / "sample.png"
                     good_png.write_bytes(make_png(77, 16, 16))
                     page.goto(base + "/admin/#/media/upload", wait_until="domcontentloaded")
-                    expect(page.locator("header.od-topbar h1")).to_have_text("Upload media")
+                    expect(page.get_by_role("heading", name="Media library", exact=True)).to_be_visible()
+                    expect(page.get_by_test_id("media-kind-filter")).to_be_visible()
                     page.locator("#od-media-files").set_input_files(str(good_png))
                     expect(page.get_by_text("Uploaded 1 files. The library has been updated.")).to_be_visible(timeout=15000)
                     expect(page.get_by_test_id("media-upload-dialog")).to_have_count(0)
