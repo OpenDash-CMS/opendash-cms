@@ -472,7 +472,7 @@
       });
     }
 
-    function applyVariant() {
+    function applyVariant(userInitiated) {
       selectedVariant = variants.find(function (v) {
         return (v.option1 || null) === selectedOpts[0]
           && (v.option2 || null) === selectedOpts[1]
@@ -533,7 +533,7 @@
       }
       var dis = !selectedVariant.in_stock;
       [addBtn, buyNowBtn, stAddBtn, stBuyNowBtn].forEach(function (b) { if (b) b.disabled = dis; });
-      if (selectedVariant.image_url && isSafeUrl(selectedVariant.image_url)) {
+      if (userInitiated && selectedVariant.image_url && isSafeUrl(selectedVariant.image_url)) {
         var eid = box.getAttribute("data-entry-id");
         var gal = eid ? document.querySelector('[data-od-product-gallery][data-entry-id="' + eid + '"]') : document.querySelector("[data-od-product-gallery]");
         var mainImg = gal && gal.querySelector("[data-od-gallery-main]");
@@ -575,7 +575,7 @@
       if (optBtn) {
         var idx = parseInt(optBtn.getAttribute("data-od-opt-idx") || "0", 10);
         selectedOpts[idx] = optBtn.getAttribute("data-od-opt-val") || null;
-        applyVariant();
+        applyVariant(true);
         return;
       }
       var stepBtn = ev.target.closest("[data-od-qty-step]");
@@ -601,7 +601,7 @@
     });
 
     if (stickyBar) syncFloatingPill(lastCart);
-    applyVariant();
+    applyVariant(false);
   }
 
   function ensureLightboxDialog() {
@@ -716,7 +716,11 @@
         var openTrigger = ev.target.closest("[data-od-gallery-zoom], [data-od-gallery-main]");
         if (openTrigger && gal.getAttribute("data-lightbox") === "1" && mainImg) {
           var urls = collectUrls();
-          if (urls.length) ensureLightboxDialog()._openWith(urls, mainImg.getAttribute("src"));
+          var activeSrc = mainImg.getAttribute("src");
+          if (isSafeUrl(activeSrc) && urls.indexOf(activeSrc) < 0) {
+            urls = [activeSrc].concat(urls);
+          }
+          if (urls.length) ensureLightboxDialog()._openWith(urls, activeSrc);
         }
       });
     });
@@ -1658,7 +1662,7 @@
       var preview = Array.from(buttons).every(function (b) { return b.disabled; });
       var output = form.querySelector("output");
       var pending = false;
-      function update() {
+      function update(userInitiated) {
         var option = selector && selector.selectedOptions[0];
         var disabled = preview || pending || (selector && (!option || option.disabled));
         buttons.forEach(function (b) { b.disabled = Boolean(disabled); });
@@ -1678,18 +1682,20 @@
         root.querySelectorAll("[data-od-card-stock]").forEach(function (el) {
           el.textContent = option.disabled ? el.dataset.off : el.dataset.on;
         });
-        root.querySelectorAll("[data-od-card-image],[data-od-gallery-main]").forEach(function (img) {
-          if (!img.dataset.initialImage) img.dataset.initialImage = img.src;
-          img.src = option.dataset.image || img.dataset.initialImage;
-        });
+        if (userInitiated) {
+          root.querySelectorAll("[data-od-card-image],[data-od-gallery-main]").forEach(function (img) {
+            if (!img.dataset.initialImage) img.dataset.initialImage = img.src;
+            img.src = option.dataset.image || img.dataset.initialImage;
+          });
+        }
       }
-      if (selector) selector.addEventListener("change", update);
-      update();
+      if (selector) selector.addEventListener("change", function () { update(true); });
+      update(false);
       form.addEventListener("submit", async function (event) {
         event.preventDefault();
         if (pending || preview || !form.elements.variant_id) return;
         pending = true;
-        update();
+        update(false);
         try {
           var cart = await apiJson("/api/public/commerce/cart/items", {
             method: "POST", body: JSON.stringify({
@@ -1702,7 +1708,7 @@
           output.textContent = err.message;
         } finally {
           pending = false;
-          update();
+          update(false);
         }
       });
     });

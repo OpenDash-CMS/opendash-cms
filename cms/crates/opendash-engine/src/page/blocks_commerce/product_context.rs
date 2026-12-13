@@ -226,7 +226,7 @@ pub(super) fn render(
                         "price"=>html.push_str(&format!("<span data-od-card-price>{}</span>",esc(&variant.price_formatted))),
                         "stock"=>html.push_str(&format!(r#"<span aria-live="polite" data-od-card-stock data-off="{}" data-on="{}">{}</span>"#,stock[0],stock[1],stock[variant.in_stock as usize])),
                         "url"=>if let Some(url)=p.url.as_deref().filter(safe){html.push_str(&format!(r#"<a href="{}">{}</a>"#,esc(url),esc(&p.title)))}else{html.push_str(&fallback)},
-                        "image"=>if let Some(url)=variant.image_url.as_deref().or(p.thumbnail_url.as_deref()).filter(safe){html.push_str(&format!(r#"<img data-od-card-image src="{}" alt="{}">"#,esc(url),esc(&p.title)))}else{html.push_str(&fallback)},
+                        "image"=>if let Some(url)=p.thumbnail_url.as_deref().or(variant.image_url.as_deref()).filter(safe){html.push_str(&format!(r#"<img data-od-card-image src="{}" alt="{}">"#,esc(url),esc(&p.title)))}else{html.push_str(&fallback)},
                         "attribute"=>{
                             let key=text("attribute");
                             let values=p.variants.iter().map(|v|{

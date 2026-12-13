@@ -388,6 +388,7 @@ pub async fn media_delete(
         Err(crate::media_lifecycle::TombstoneError::Api(err)) => return Err(err),
     };
     tx.commit().await?;
+    crate::cache::SiteCacheEpoch::global().bump();
 
     let final_job = crate::media_lifecycle::execute_delete_job(&db, &store, job, &lease).await?;
     let status = if final_job.phase == crate::media_lifecycle::MediaDeletePhase::Finalized {

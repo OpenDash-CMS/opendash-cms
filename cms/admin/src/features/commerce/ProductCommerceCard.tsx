@@ -5,6 +5,7 @@ import {
   ADMIN_CHECKBOX_CLASS,
   ADMIN_CONTROL_CLASS,
   ADMIN_TOOLBAR_SELECT_CLASS,
+  AdminBadge,
   AdminButton,
 } from '../../components/AdminPrimitives.tsx';
 import type { CurrencyConfig, ProductCommerceInput, ProductKind } from '../../api/commerce.ts';
@@ -18,6 +19,7 @@ interface ProductCommerceCardProps {
   entryId?: number | null;
   value: ProductCommerceInput;
   currency?: CurrencyConfig;
+  featuredImageMediaId?: string | null;
   csrfToken: string | null;
   disabled?: boolean;
   onChange: (next: ProductCommerceInput) => void;
@@ -28,6 +30,7 @@ export const ProductCommerceCard: React.FC<ProductCommerceCardProps> = ({
   entryId = null,
   value,
   currency,
+  featuredImageMediaId = null,
   csrfToken,
   disabled = false,
   onChange,
@@ -35,6 +38,10 @@ export const ProductCommerceCard: React.FC<ProductCommerceCardProps> = ({
 }) => {
   const [galleryOpen, setGalleryOpen] = useState(false);
   const [variantImgIdx, setVariantImgIdx] = useState<number | null>(null);
+  const featuredId = featuredImageMediaId?.trim() || null;
+  const extraGalleryIds = featuredId
+    ? value.gallery_media_ids.filter(id => id !== featuredId)
+    : value.gallery_media_ids;
   const currencyCode = currency?.code ?? 'VND';
   const currencyDecimals = currency?.decimal_digits ?? 0;
   const primary = value.variants[0] ?? {
@@ -219,9 +226,15 @@ export const ProductCommerceCard: React.FC<ProductCommerceCardProps> = ({
             {__("Select Gallery Images")}
           </AdminButton>
         </div>
-        {value.gallery_media_ids.length > 0 && (
+        {(featuredId || extraGalleryIds.length > 0) && (
           <div className="flex flex-wrap gap-2">
-            {value.gallery_media_ids.map(id => (
+            {featuredId && (
+              <div key={`featured:${featuredId}`} className="flex flex-col items-start gap-1">
+                <img src={mediaThumbnailUrl(featuredId)} alt={__("Featured")} className="h-14 w-14 rounded border border-zinc-300 object-cover" />
+                <AdminBadge tone="neutral">{__("Featured")}</AdminBadge>
+              </div>
+            )}
+            {extraGalleryIds.map(id => (
               <div key={id} className="relative">
                 <img src={mediaThumbnailUrl(id)} alt={__("Product media")} className="h-14 w-14 rounded border border-zinc-200 object-cover" />
               </div>

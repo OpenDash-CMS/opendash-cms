@@ -151,10 +151,22 @@ pub async fn media_is_referenced(db: &SqlitePool, id: &str) -> ApiResult<bool> {
                  AND e.trashed_at IS NULL
                  AND e.publication_status = 'published'
                  AND t.provider_status = 'active'
+             ) OR EXISTS (
+               SELECT 1
+               FROM content_entries AS e
+               JOIN content_types AS t ON t.key = e.content_type_key
+               JOIN site_locales AS sl ON sl.code = e.locale AND sl.enabled = 1 AND sl.deleted_at IS NULL AND (sl.is_default = 1 OR (SELECT multilingual_enabled FROM site_locales_state WHERE id = 1) = 1)
+               WHERE e.content_type_key = 'product'
+                 AND json_valid(e.values_json)
+                 AND json_extract(e.values_json, '$.featured_image') = ?
+                 AND e.trashed_at IS NULL
+                 AND e.publication_status = 'published'
+                 AND t.provider_status = 'active'
              )
            )
          )"#,
     )
+    .bind(id)
     .bind(id)
     .bind(id)
     .bind(id)

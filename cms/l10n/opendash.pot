@@ -41266,3 +41266,7 @@ msgstr ""
 #: admin:feature.editor.bodytabs
 msgid "Recovered edits for copying"
 msgstr ""
+
+#: admin:feature.commerce
+msgid "Featured"
+msgstr ""

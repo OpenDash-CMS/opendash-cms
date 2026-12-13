@@ -41307,3 +41307,7 @@ msgstr "Thao tác lưu sẽ cập nhật ngay nội dung đang công khai."
 #: admin:feature.editor.bodytabs
 msgid "Recovered edits for copying"
 msgstr "Nội dung khôi phục để sao chép"
+
+#: admin:feature.commerce
+msgid "Featured"
+msgstr "Ảnh đại diện"
