@@ -93,14 +93,13 @@ export function StudioCommerceLayouts({ model, locale }: { model: Model; locale:
     <ModalDialogHeader title={file ? name[file.route] : __('Commerce layouts')} busy={busy} onClose={close} />
     <div className="space-y-3 text-sm">
       {model.error && <AdminAlert tone="error" role="alert">{model.error}</AdminAlert>}
-      {model.notice && <p role="status">{model.notice}</p>}
-      {busy && !model.notice && <p role="status">{__('Loading…')}</p>}
+      {(model.notice || busy) && <p data-testid="layout-status" role="status">{model.notice || __('Loading…')}</p>}
       {source && <>
         <p className="m-0 break-all font-mono text-xs">{source.list.theme_id} · {locale} {file?.path}</p>
         {file && layoutPaths(file.route, locale, source.list.files).shared === file.path &&
           <p>{__('Edit an existing theme file. Shared layouts apply to every language without its own file.')}</p>}
         {!source.enabled && <AdminAlert tone="warning">{__('Commerce is disabled.')}</AdminAlert>}
-        {(!source.list.editable || !source.list.is_active || (file && readOnly)) &&
+        {(!source.list.editable || !source.list.is_active || (file && !busy && readOnly)) &&
           <AdminAlert tone="warning">{__('Read only')} {source.list.readonly_reason}</AdminAlert>}
         {!file ? <>
           <p>{__('Edit an existing theme file. Shared layouts apply to every language without its own file.')}</p>

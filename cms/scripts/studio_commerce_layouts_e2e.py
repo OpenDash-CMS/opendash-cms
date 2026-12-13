@@ -67,7 +67,7 @@ def verify(browser, admin, base, csrf, password):
         button("layout-redo").click()
         before = len(puts)
         save()
-        expect(dialog.get_by_role("status")).to_contain_text("Saved")
+        expect(button("layout-status")).to_contain_text("Saved")
         assert len(puts) == before + 1
         assert 'core/column' in api_json(admin, "GET", base, path)["content"]
         back()
