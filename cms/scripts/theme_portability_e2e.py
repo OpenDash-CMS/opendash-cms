@@ -19,7 +19,7 @@ from studio_template_regions_e2e import (activate, change, document, fixture_the
 
 
 def private_name(origin):
-    return f'Gốm <b>https://{origin}.invalid</b> /private/{origin} password=synthetic-{origin}'
+    return f'Gốm <b>https://{origin}.invalid</b> /private/{origin} pw=synthetic-{origin}'
 
 
 def post(slug, **extra):
@@ -232,8 +232,8 @@ def check_channels(report, cli, mcp):
         raw = json.dumps(result, ensure_ascii=False, separators=(',', ':'))
         assert len(raw.encode()) <= 512 * 1024
         for origin in ['source', 'override', 'entry']:
-            for marker in [f'{origin}.invalid', f'/private/{origin}', f'synthetic-{origin}', '<b>', 'Gốm']:
-                assert marker not in raw
+            for marker in [f'https://{origin}.invalid', f'/private/{origin}', f'synthetic-{origin}', '<b>', 'Gốm']:
+                assert marker not in raw, (origin, marker)
 
 
 def check_audit(ctx, base, auth, mcp, cli, db, root):
@@ -328,7 +328,12 @@ def check_override(ctx, base, csrf, auth, db, cli, mcp):
     assert [(t['check'], t['target']) for t in pair] == [('source', 'part:header'), ('overrides', f'override:{row[0]}')]
     assert next(b for b in edit['blocks'] if b['check'] == 'overrides')['named']
     try:
-        db.execute("UPDATE template_overrides SET ast_json='[]' WHERE id=?", (row[0],))
+        db.execute("UPDATE template_overrides SET canonical_target_key='part:/private/key' WHERE id=?", (row[0],))
+        db.commit()
+        malformed = ctx.request.post(endpoint, headers=auth, data={}).json()
+        assert '/private/key' not in json.dumps(malformed)
+        assert any(d['code'] == 'override.invalid_target' for d in malformed['diagnostics'])
+        db.execute("UPDATE template_overrides SET canonical_target_key='part:header',ast_json='[]' WHERE id=?", (row[0],))
         db.commit()
         bad = ctx.request.post(endpoint, headers=auth, data={}).json()
         check_channels(bad, cli, mcp)
@@ -338,7 +343,7 @@ def check_override(ctx, base, csrf, auth, db, cli, mcp):
         assert bad['checks']['overrides']['status'] == 'fail' and bad['status'] == 'fail'
         assert db.execute('SELECT ast_json FROM template_overrides WHERE id=?', (row[0],)).fetchone() == ('[]',)
     finally:
-        db.execute('UPDATE template_overrides SET ast_json=? WHERE id=?', (row[1], row[0]))
+        db.execute("UPDATE template_overrides SET canonical_target_key='part:header',ast_json=? WHERE id=?", (row[1], row[0]))
         db.commit()
     reset(ctx, base, csrf, document(ctx, base, 'part:header'))
     print('PASS corrupt override reported separately from the source without repair', flush=True)

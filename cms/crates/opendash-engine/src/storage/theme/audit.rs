@@ -305,7 +305,12 @@ pub async fn audit_theme(
         }
         let target = format!("override:{id}");
         report.inventory.begin("overrides", &target);
-        let Ok(t) = overrides::target_from_key(&key) else {
+        // Part and layout keys have fast parsing paths. Check their identifier
+        // syntax before copying a stored key into a client-visible report.
+        let Some(t) = overrides::target_from_key(&key)
+            .ok()
+            .filter(|t| t.canonical_key().as_deref() == Ok(key.as_str()))
+        else {
             report.issue(
                 "overrides",
                 &target,

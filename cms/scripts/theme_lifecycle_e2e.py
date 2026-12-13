@@ -47,7 +47,7 @@ def package(letter):
                 assert data.count(b'<!-- od:layout ') == 1
                 data = data.replace(b'<!-- od:layout ', f'<p>Fixture-{letter}</p>\n<!-- od:layout '.encode())
                 if letter == 'C':
-                    data = re.sub(rb'<!-- od:layout .*?<!-- /od:layout -->', b'<p>Static body</p>', data, flags=re.S)
+                    data = re.sub(rb'<!-- od:layout .*?<!-- /od:layout -->', b'{{ od_content() }}', data, flags=re.S)
                     assert b'od:layout' not in data
             elif name == 'assets/style.css':
                 data += f'\n/* Fixture-{letter} */\n'.encode()
@@ -170,7 +170,7 @@ class Site:
         return self.one("""SELECT id, canonical_target_key, version, ast_json FROM template_overrides
             WHERE base_theme_scope=? AND canonical_target_key='single'""", (THEME,))
 
-    def snapshot(self, letter, data, edited=False):
+    def snapshot(self, letter, data, edited=False, *, audit=True):
         pkg, selection = self.current()
         generation, runtime = pkg['install_generation'], pkg['content_digest']
         require(re.fullmatch('[0-9a-f]{64}', runtime))
@@ -196,16 +196,21 @@ class Site:
             require(not override and 'studio-owner' not in html)
             if letter != 'C':
                 require('Original post content' in html)
-        audited = self.ctx.request.post(self.base + f'/api/v1/themes/{THEME}/audit', headers=self.auth, data={})
-        status(audited, 200)
-        report = audited.json()
-        require(report['theme']['active'] and report['theme']['digest'] == runtime)
-        if edited and letter == 'C':
-            require(report['status'] == 'fail' and report['counts']['errors'] == 1)
-            require(any(d['code'] == 'override.stale' and d['target'] == f'override:{override[0]}'
-                        for d in report['diagnostics']))
-        else:
-            require(report['status'] == 'pass')
+        if audit:
+            audited = self.ctx.request.post(self.base + f'/api/v1/themes/{THEME}/audit', headers=self.auth, data={})
+            status(audited, 200)
+            report = audited.json()
+            require(report['theme']['active'] and report['theme']['digest'] == runtime)
+            if letter == 'C':
+                plain = next(t for t in report['editability']['targets']
+                             if t['check'] == 'source' and t['target'] == 'single')
+                require(plain['kind'] == 'html' and plain['opaque'] and plain['region_key'] is None)
+            if edited and letter == 'C':
+                require(report['status'] == 'fail' and report['counts']['errors'] == 1)
+                require(any(d['code'] == 'override.stale' and d['target'] == f'override:{override[0]}'
+                            for d in report['diagnostics']))
+            else:
+                require(report['status'] == 'pass')
         return dict(generation=generation, runtime_digest=runtime, selection=selection,
                     owner=(override, option, entry), markers=markers)
 
@@ -244,6 +249,7 @@ class Evidence:
             require(row['control_unchanged'], 'snapshot_changed')
         row.update(status='pass', reason='ok')
         self.index += 1
+        print('PASS', stage, flush=True)
 
     def fail(self, exc):
         index = min(self.index, len(self.rows)-1)
@@ -280,9 +286,11 @@ def exercise(binary, browser, packages, evidence, fail_after_upgrade):
         original = primary.snapshot('A', a)
         baseline = control.snapshot('A', a)
         require(original['runtime_digest'] == baseline['runtime_digest'])
-        evidence.control = lambda: control.snapshot('A', a) == baseline
+        control_product = control.resolution()
+        evidence.control = lambda: control.snapshot('A', a, audit=False) == baseline and control.resolution() == control_product
         evidence.record('install_pair', original, 201)
-        require(primary.resolution() != control.resolution())
+        primary_product = primary.resolution()
+        require(primary_product != control_product)
         evidence.record('local_resolution', original)
         source_a, old_version = primary.edit()
         before = primary.snapshot('A', a, True)
@@ -294,13 +302,15 @@ def exercise(binary, browser, packages, evidence, fail_after_upgrade):
         require(upgraded['runtime_digest'] != original['runtime_digest'])
         require(source_a['source_token'] != source_b['source_token'])
         require(source_a['version'] == source_b['version'] and source_a['document'] == source_b['document'])
+        require(primary.resolution() == primary_product)
+        require(before['owner'] == upgraded['owner'], 'snapshot_changed')
         if fail_after_upgrade:
             raise CheckError('forced_failure')
         evidence.record('upgrade', upgraded, 200, before['owner'])
 
         for name, expected in [('stale_package', 412), ('stale_source', 412), ('stale_version', 412),
                                ('wrong_package', 409)]:
-            fresh = primary.snapshot('B', b, True)
+            fresh = primary.snapshot('B', b, True, audit=False)
             require(fresh == upgraded, 'snapshot_changed')
             if name == 'stale_package':
                 primary.update(a, before['generation'], expected)
@@ -311,7 +321,7 @@ def exercise(binary, browser, packages, evidence, fail_after_upgrade):
                 save(primary.ctx, primary.base, primary.csrf, opened, change(opened['document'], 'Rejected'),
                      expected=expected, token=source_a['source_token'] if name == 'stale_source' else opened['source_token'],
                      version=old_version if name == 'stale_version' else opened['version'])
-            after = primary.snapshot('B', b, True)
+            after = primary.snapshot('B', b, True, audit=False)
             require(fresh == after, 'snapshot_changed')
             evidence.record(name, after, expected, before['owner'])
 
@@ -336,8 +346,9 @@ def exercise(binary, browser, packages, evidence, fail_after_upgrade):
         primary.close()
         primary.start(fresh=False)
         restart = primary.snapshot('A', a, True)
-        require(restart == restored, 'snapshot_changed')
+        require(restart == restored and primary.resolution() == primary_product, 'snapshot_changed')
         evidence.record('restart', restart, owner=before['owner'])
+        require(control.snapshot('A', a) == baseline, 'snapshot_changed')
         evidence.record('control', baseline, owner=baseline['owner'])
 
 
@@ -362,6 +373,8 @@ def main():
                 exercise(binary, browser, packages, evidence, args.fail_after_upgrade)
             finally:
                 browser.close()
+        with binary.open('rb') as f:
+            require(file_digest(f, 'sha256').hexdigest() == evidence.data['binary_sha256'], 'snapshot_changed')
         require(all(row['status'] == 'pass' for row in evidence.rows))
         evidence.data['status'] = 'pass'
     except Exception as exc:

@@ -412,6 +412,55 @@ mod tests {
     }
 
     #[test]
+    fn limits_are_inclusive_and_distinguish_scanned_from_unread() {
+        let catalog = catalog();
+        for delta in [-1isize, 0, 1] {
+            let mut inv = Inventory::default();
+            for i in 0..TARGETS.checked_add_signed(delta).unwrap() {
+                inv.begin("documents", &format!("entry:{i}"));
+            }
+            let report = inv.finish(base());
+            assert_eq!(report["truncated"], delta > 0);
+            assert_eq!(
+                report["editability"]["omitted"]["targets"],
+                usize::from(delta > 0)
+            );
+            for refs in [true, false] {
+                let mut inv = Inventory::default();
+                inv.begin("source", "index");
+                let (key, cap) = if refs {
+                    ("references", REFERENCES)
+                } else {
+                    ("blocks", BLOCKS)
+                };
+                let n = cap.checked_add_signed(delta).unwrap();
+                let blocks: Vec<_> = if refs {
+                    vec![
+                        json!({"id":"list","block_id":"core/list","props":{"include_ids":vec![3;n]}}),
+                    ]
+                } else {
+                    (0..n)
+                        .map(|i| json!({"id":format!("item-{i}"),"block_id":"core/list"}))
+                        .collect()
+                };
+                inv.document(&doc(json!(blocks)), &catalog);
+                let r = inv.finish(base());
+                assert_eq!(r["truncated"], delta > 0);
+                assert_eq!(r["editability"]["scanned"][key], n);
+                assert_eq!(r["editability"][key].as_array().unwrap().len(), n.min(cap));
+                assert_eq!(r["editability"]["omitted"][key], n.saturating_sub(cap));
+            }
+        }
+        let report = Inventory {
+            interrupted: true,
+            ..Default::default()
+        }
+        .finish(base());
+        assert_eq!(report["status"], "review");
+        assert_eq!(report["editability"]["omitted"]["targets"], 0);
+    }
+
+    #[test]
     fn exact_compact_budget_and_diagnostic_priority() {
         let mut r = Inventory::default().finish(base());
         r["diagnostics"] = json!([{"message":"đẹp \" \n".repeat(90)}]);
