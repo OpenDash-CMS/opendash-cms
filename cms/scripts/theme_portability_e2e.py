@@ -14,7 +14,8 @@ import tempfile
 
 from playwright.sync_api import sync_playwright
 from e2e_helpers import admin_login, api_json, make_png, stop_server
-from studio_template_regions_e2e import activate, fixture_theme, install, launch_studio_server
+from studio_template_regions_e2e import (activate, change, document, fixture_theme, install,
+                                         launch_studio_server, reset, save)
 
 
 def post(slug, **extra):
@@ -200,6 +201,15 @@ def check_starter(ctx, base, headers, root, binary, db, apply):
     assert not db.execute("SELECT 1 FROM content_entries WHERE slug='late-failure'").fetchone()
     starter(failure, 409, apply=True, preview_token=ticket)
     print('PASS existing image, duplicate image, rollback and cleanup of new uploads', flush=True)
+
+    # Import a product onto an enabled shop without restating the edited term.
+    bp = blueprint(commerce=dict(products=[product('teapot')]))
+    starter(bp, apply=True, preview_token=starter(bp)['preview_token'])
+    starter(bp, 409)
+    assert db.execute("SELECT name FROM taxonomy_terms WHERE kind='product_cat' AND slug='ceramics'").fetchall() == [('Handmade',)]
+    assert db.execute("SELECT COUNT(*) FROM commerce_variants WHERE sku='DEMO-teapot'").fetchone()[0] == 1
+    starter(blueprint(terms=[dict(taxonomy='product_cat', slug='ceramics', name='Replace')]), 409)
+    print('PASS starter product with shared category and protection from replacement', flush=True)
     return auth, mcp, cli
 
 
@@ -257,6 +267,49 @@ def check_audit(ctx, base, auth, mcp, cli, db, root):
     print('PASS missing media diagnostic in stored document', flush=True)
 
 
+def check_override(ctx, base, csrf, auth, db):
+    source = document(ctx, base, 'part:header')
+    save(ctx, base, csrf, source, change(source['document'], 'Header override'))
+    endpoint = base + '/api/v1/themes/portability/audit'
+    good = ctx.request.post(endpoint, headers=auth, data={}).json()
+    assert good['checks']['overrides']['checked'] == 1 and good['status'] == 'pass', good
+    row = db.execute("SELECT id,ast_json FROM template_overrides WHERE base_theme_scope='portability'").fetchone()
+    try:
+        db.execute("UPDATE template_overrides SET ast_json='[]' WHERE id=?", (row[0],))
+        db.commit()
+        bad = ctx.request.post(endpoint, headers=auth, data={}).json()
+        assert bad['checks']['source']['status'] == 'pass'
+        assert bad['checks']['overrides']['status'] == 'fail' and bad['status'] == 'fail'
+        assert db.execute('SELECT ast_json FROM template_overrides WHERE id=?', (row[0],)).fetchone() == ('[]',)
+    finally:
+        db.execute('UPDATE template_overrides SET ast_json=? WHERE id=?', (row[1], row[0]))
+        db.commit()
+    reset(ctx, base, csrf, document(ctx, base, 'part:header'))
+    print('PASS corrupt override reported separately from the source without repair', flush=True)
+
+
+def check_ambiguous_revision(ctx, base, auth, db):
+    # The legacy layout, unlike direct packages, can retain several revisions.
+    endpoint = base + '/api/v1/themes/inactive-sample/audit'
+    previous = db.execute("SELECT format FROM site_storage_layout WHERE id=1").fetchone()[0]
+    try:
+        for i in (1, 2):
+            db.execute("""INSERT INTO theme_revisions(revision_id,theme_id,version,revision_digest,
+                       manifest_json,file_digests_json,provenance_json)
+                       SELECT ?,theme_id,?,?,manifest_json,file_digests_json,provenance_json
+                       FROM runtime_theme_revisions WHERE theme_id='inactive-sample' LIMIT 1""",
+                       (f'fixture-{i}', f'1.0.{i}', str(i)*64))
+        db.execute('UPDATE site_storage_layout SET format=1 WHERE id=1')
+        db.commit()
+        assert ctx.request.post(endpoint, headers=auth, data={}).status == 409
+        assert ctx.request.post(endpoint, headers=auth, data={'revision_id': 'foreign'}).status == 404
+    finally:
+        db.execute('UPDATE site_storage_layout SET format=? WHERE id=1', (previous,))
+        db.execute("DELETE FROM theme_revisions WHERE revision_id IN ('fixture-1','fixture-2')")
+        db.commit()
+    print('PASS explicit revision required for ambiguous inactive selection', flush=True)
+
+
 def exercise(ctx, base, root, binary, offset):
     password = 'Synthetic-Portable-123!'
     api_json(ctx, 'POST', base, '/auth/setup', {'username': 'admin', 'password': password}, expected=201)
@@ -279,6 +332,7 @@ def exercise(ctx, base, root, binary, offset):
         if not offset:
             auth, mcp, cli = check_starter(ctx, base, headers, root, binary, db, apply)
             check_audit(ctx, base, auth, mcp, cli, db, root)
+            check_override(ctx, base, csrf, auth, db)
             install(ctx, base, csrf, 'inactive-sample')
             inactive = ctx.request.post(base + '/api/v1/themes/inactive-sample/audit', headers=auth, data={})
             assert inactive.ok, inactive.text()[:250]
@@ -286,6 +340,7 @@ def exercise(ctx, base, root, binary, offset):
             assert not report['theme']['active'] and report['checks']['documents']['status'] == 'not_run'
             assert report['checks']['source']['checked'] > 0
             print('PASS inactive theme source audit skips active site documents', flush=True)
+            check_ambiguous_revision(ctx, base, auth, db)
         return ids
 
 
