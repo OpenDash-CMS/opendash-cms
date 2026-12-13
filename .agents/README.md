@@ -4,6 +4,7 @@ Thư mục `.agents/` lưu trữ các skill và chuẩn vận hành cho quy trì
 
 - [`skills/README.md`](skills/README.md): **Các skill hợp lệ** được phép active trong [`.agents/scripts/check-agent-artifacts.py`](scripts/check-agent-artifacts.py):
   - [`opendash-elephant`](skills/opendash-elephant/SKILL.md): nạp ngữ cảnh kiến trúc, `GoldfishContext`, kiểm chứng 3 tầng và quy trình 7 bước EGM.
+  - [`opendash-theme`](skills/opendash-theme/SKILL.md) — Điều phối quy trình từ yêu cầu đến bàn giao qua MCP hoặc REST.
   - [`opendash-stitch-to-theme`](skills/opendash-stitch-to-theme/SKILL.md): tiếp nhận thiết kế Stitch và chuyển sang quy trình theme chung.
   - [`opendash-theme-authoring`](skills/opendash-theme-authoring/SKILL.md): chuẩn hóa `Theme Format V1`, Studio blocks, Token-First CSS, `functions.js`, `blueprint.json` và `/mcp`.
   - [`opendash-plugin-authoring`](skills/opendash-plugin-authoring/SKILL.md): chuẩn hóa Open Plugin V1–V4 (`od.db`, `od.jobs`, `admin_pages`, `metabox`, Wasmi/Boa).

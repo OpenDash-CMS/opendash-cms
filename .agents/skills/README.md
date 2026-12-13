@@ -5,6 +5,7 @@ Theo **Owner Directive 2026-11-27** ([`AGENTS.md`](../../AGENTS.md), [ADR-0010](
 | Skill | Vai trò chính | Mục đích |
 | --- | --- | --- |
 | [`opendash-elephant`](opendash-elephant/SKILL.md) | Elephant / Agent trực tiếp | Nạp ngữ cảnh kiến trúc, `GoldfishContext`, kiểm chứng 3 tầng và quy trình 7 bước EGM |
+| [`opendash-theme`](opendash-theme/SKILL.md) | Theme | Điều phối quy trình từ yêu cầu đến bàn giao qua MCP hoặc REST. |
 | [`opendash-stitch-to-theme`](opendash-stitch-to-theme/SKILL.md) | Agent phát triển Theme / MCP | Nhập Stitch qua adapter, giữ nguyên đường dẫn script và tài liệu |
 | [`opendash-theme-authoring`](opendash-theme-authoring/SKILL.md) | Agent phát triển Theme / MCP | Chuẩn hóa `theme.json` (`tailwind: "runtime"`), `--od-*` / `--od-token-*`, block và field set theo site, auto `.po`→`.mo`, `od_query`/`od_customer()`, `functions.js` & `blueprint.json` |
 | [`opendash-plugin-authoring`](opendash-plugin-authoring/SKILL.md) | Agent phát triển Plugin / MCP | Chuẩn hóa Open Plugin (`manifest_schema` `1..=4`, `assets/*` `content_base64`, `od.db`, `od.jobs`, `admin_pages`, `metabox`) & `check_plugin_quality.py` |

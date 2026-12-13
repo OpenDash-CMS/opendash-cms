@@ -12,6 +12,7 @@ ROOT = Path(__file__).resolve().parents[2]
 # Any other SKILL.md under the active directory must still fail governance.
 ACTIVE_SKILLS = {
     ".agents/skills/opendash-elephant/SKILL.md": "opendash-elephant",
+    ".agents/skills/opendash-theme/SKILL.md": "opendash-theme",
     ".agents/skills/opendash-stitch-to-theme/SKILL.md": "opendash-stitch-to-theme",
     ".agents/skills/opendash-theme-authoring/SKILL.md": "opendash-theme-authoring",
     ".agents/skills/opendash-plugin-authoring/SKILL.md": "opendash-plugin-authoring",

@@ -24,6 +24,7 @@ from urllib.parse import unquote, urlsplit
 import zipfile
 
 SKILL_NAMES = (
+    "opendash-theme",
     "opendash-stitch-to-theme",
     "opendash-theme-authoring",
     "opendash-plugin-authoring",
