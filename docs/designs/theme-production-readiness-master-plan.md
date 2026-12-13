@@ -203,3 +203,21 @@ A plus marks a new file. Shared files change in slice order.
 - S04 uses the existing post-write entry snapshot. It adds a scoped entry link hook in Admin studio/useStudioEntryLink.ts and threads it through useStudioMode2Revisions.ts. Preview validation reuses Core diagnostics in Engine builder/context_and_lists/builderrendercontext.rs. Permalink tests and the owning tinymce_editor_e2e.py exercise published links.
 - Verification adds cms/scripts/blueprint_builder_contract_e2e.py and cms/scripts/theme_source_media_e2e.py with the existing synthetic theme fixture. The selection response is captured inside the writer using storage/theme/read/find_revision_by_id.rs. API diagnostics are classified in cms/scripts/check-i18n-inventory.json.
 - Integration regressions require the real Commerce status overlay in storage/page/read.rs and replay after storage/commerce/provisioning.rs toggles. Registration of an already-selected folder also refreshes the snapshot from storage/package_installations/lifecycle.rs. Validate package bytes before in-memory localization compilation.
+
+### R02 handoff for Skills and Studio
+
+Before editing, discover the connected server's tools and schemas. For a region-scoped document, require `region_key` support in the write schema. Read the document again after each save. If an override changed in the meantime, compare the new document with the intended edit before retrying. Keep the key, source token and version scoped to the exact theme and target.
+
+```js
+const current = await call("get_template_document", { target: { kind: "index" } })
+const args = {
+  target: current.target,
+  document: editCopy(current.document),
+  source_token: current.source_token
+}
+if (current.region_key != null) args.region_key = current.region_key
+if (current.override_id != null) args.version = current.version
+await call("update_template_override", args)
+```
+
+Here `call` decodes MCP JSON text and checks `isError` first. For a part, read with a target such as `{ kind: "part", part_key: "header" }` and use only the fields supplied for that target. For Blueprint errors, display both `path` and `related_path` where present. Older servers can return just a path and message. Re-run dry-run after an edit, handle conflicts at apply time and verify the saved document and public page separately.
