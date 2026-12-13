@@ -14,8 +14,7 @@ use serde_json::Value;
 
 use super::{
     BuilderTemplateContext, RenderBudget, blocks_commerce_reviews::render_product_reviews_node,
-    blocks_layout_grid::responsive_i64_cascade_flags,
-    blocks_layout_surface::normalized_block_props,
+    blocks_layout_grid::resolve_grid_vars, blocks_layout_surface::normalized_block_props,
 };
 use crate::{
     content_render::EntryView,
@@ -105,26 +104,6 @@ pub(super) fn commerce_props(
     node: &BlockNode,
 ) -> BTreeMap<String, Value> {
     normalized_block_props(state, node)
-}
-
-/// Resolves `(desktop, tablet, mobile, gap_px)` for commerce grid/row/slider blocks.
-pub(super) fn resolve_grid_vars(
-    props: &BTreeMap<String, Value>,
-    default_cols: i64,
-    default_gap: i64,
-) -> (i64, i64, i64, [i64; 3]) {
-    let (is_resp, d_r, t_r, m_r, has_t, has_m) =
-        responsive_i64_cascade_flags(props, "columns", default_cols);
-    let d = d_r.clamp(1, 6);
-    let (t, m) = if !is_resp {
-        (if d >= 2 { d.min(2) } else { 1 }, 1)
-    } else {
-        let m_eff = if has_m { m_r.clamp(1, 6) } else { 1 };
-        let t_eff = if has_t { t_r.clamp(1, 6) } else { d };
-        (t_eff, m_eff)
-    };
-    let (_, gap_d, gap_t, gap_m, _, _) = responsive_i64_cascade_flags(props, "gap", default_gap);
-    (d, t, m, [gap_d, gap_t, gap_m].map(|gap| gap.clamp(0, 64)))
 }
 
 pub(super) fn prefix_url(state: &BuilderRenderContext, path: &str) -> String {

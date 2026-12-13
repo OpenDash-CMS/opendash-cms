@@ -382,13 +382,19 @@ fn collect_block_css_rec(
                 && props.get("surface").and_then(serde_json::Value::as_str) == Some("none")
                 && !props.contains_key("padding");
             let filtered_fields;
-            let fields_slice = if skip_default_padding {
+            let fields_slice = if skip_default_padding || node.block_id == "core/archive-loop" {
                 filtered_fields = def
                     .schema
                     .schema
                     .fields
                     .iter()
-                    .filter(|f| f.key != "padding")
+                    .filter(|f| {
+                        if skip_default_padding {
+                            f.key != "padding"
+                        } else {
+                            !matches!(f.key.as_str(), "columns" | "gap")
+                        }
+                    })
                     .cloned()
                     .collect::<Vec<_>>();
                 filtered_fields.as_slice()
@@ -411,6 +417,18 @@ fn collect_block_css_rec(
                 mobile_rules,
             );
 
+            // Scalar column counts use a narrower tablet and a single mobile track.
+            if node.block_id == "core/archive-loop" {
+                let (d, t, m, [gd, gt, gm]) =
+                    super::blocks_layout_grid::resolve_grid_vars(&props, 3, 24);
+                for (rules, cols, gap) in [
+                    (&mut desktop_props, d, gd),
+                    (&mut tablet_props, t, gt),
+                    (&mut mobile_props, m, gm),
+                ] {
+                    rules.push_str(&format!("--od-loop-cols:{cols};--od-loop-gap:{gap}px;"));
+                }
+            }
             if !desktop_props.is_empty() {
                 desktop_rules.push_str(&format!(
                     "[data-od-node-scope=\"{node_scope}\"]{{{desktop_props}}}"
