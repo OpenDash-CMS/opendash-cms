@@ -61,7 +61,7 @@ pub(super) async fn render_public_entry_builder_body(
             );
             render_budget
                 .icon_nonces
-                .set_custom_icons(act.custom_icons.clone());
+                .set_shared_icons(act.icon_geometry());
         }
         overrides::overlay_preview_theme_blocks_on_state(&mut state, active);
         state.allow_unfiltered_html = settings::resolve_entry_author_unfiltered_in_conn(

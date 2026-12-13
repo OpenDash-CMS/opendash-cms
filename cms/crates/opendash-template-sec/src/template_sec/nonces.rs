@@ -113,7 +113,7 @@ pub struct IconNonceTable {
     pub(super) meta: std::collections::BTreeMap<String, (String, Option<String>)>,
     pub(super) unique_names: std::collections::BTreeSet<String>,
     pub(super) custom_icons:
-        std::collections::BTreeMap<String, opendash_core::icons::CustomThemeIcon>,
+        std::sync::Arc<std::collections::BTreeMap<String, opendash_core::icons::CustomThemeIcon>>,
 }
 
 pub const HOOK_NONCE_PREFIX: &str = "OD_HOOK_";

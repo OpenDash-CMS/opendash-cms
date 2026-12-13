@@ -18,6 +18,17 @@ pub async fn load_preview_theme_by_revision(
     themes_root: &Path,
     revision_id: &str,
 ) -> ApiResult<Option<ActiveTheme>> {
+    let mut source = load_preview_source(db, themes_root, revision_id).await?;
+    if let Some(theme) = source.as_mut() {
+        theme.attach_icons_from_pool(db).await?;
+    }
+    Ok(source)
+}
+async fn load_preview_source(
+    db: &SqlitePool,
+    themes_root: &Path,
+    revision_id: &str,
+) -> ApiResult<Option<ActiveTheme>> {
     let mut files_guard = Some(crate::package_fs::gate().read().await);
     if let Some(slug) = revision_id.strip_prefix("folder:") {
         let Ok(files) = read_folder_theme_files(themes_root, slug) else {
@@ -231,6 +242,7 @@ pub(crate) fn build_active_theme_from_dir(
         loader_templates,
         l10n_catalogs,
         effective_assets,
+        icon_catalog: None,
         custom_icons,
         preview_blocks,
         is_preview_theme: true,

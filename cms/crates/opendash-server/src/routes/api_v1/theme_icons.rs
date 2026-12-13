@@ -56,13 +56,22 @@ pub(crate) async fn discover(
             "Expected limit 1..50, and a revision for pagination.",
         ));
     }
-    let theme = load_preview_active_theme_with_diagnostics(root, slug)
+    let mut theme = load_preview_active_theme_with_diagnostics(root, slug)
         .await
         .map_err(|e| match e {
             PreviewLoadError::Api(err) => ApiV1Error::from(err),
             PreviewLoadError::Validation(v) => validation_err_v1(v),
         })?;
-    let revision = format!("{slug}:{}", theme.revision_digest);
+    theme
+        .attach_icons_from_pool(&state.db)
+        .await
+        .map_err(ApiV1Error::from)?;
+    let catalog = theme
+        .icon_catalog
+        .as_ref()
+        .ok_or_else(|| ApiV1Error::not_found("Icon catalog unavailable."))?;
+    let plugins = &catalog.plugins;
+    let revision = format!("{slug}:{}", catalog.digest);
     if let Some(expected) = q.revision {
         if expected.split_once(':').map(|x| x.0) != Some(slug) {
             return Err(ApiV1Error::new(
@@ -83,6 +92,7 @@ pub(crate) async fn discover(
     let names: std::collections::BTreeSet<_> = core
         .keys()
         .chain(theme.custom_icons.keys())
+        .chain(plugins.items.keys())
         .filter(|n| q.name.as_ref().is_none_or(|key| key == *n))
         .collect();
     if q.name.is_some() && names.is_empty() {
@@ -94,12 +104,21 @@ pub(crate) async fn discover(
     }
     let mut items = Vec::new();
     for name in names.into_iter().skip(start).take(limit) {
-        let custom = theme.custom_icons.get(name);
+        let plugin = plugins.items.get(name);
+        let custom = theme
+            .custom_icons
+            .get(name)
+            .or_else(|| plugin.map(|p| &p.icon));
         let meta = match custom {
             Some(icon) => &icon.metadata,
             None => &core[name],
         };
         let mut item = json!({"name":name,"source":if custom.is_some(){"theme"}else{"core"},"override":custom.is_some()&&core.contains_key(name),"labels":meta.label,"category":meta.category.as_deref().unwrap_or("other"),"keywords":meta.keywords});
+        if let Some(row) = plugin {
+            item["source"] = json!("plugin");
+            item["owner_id"] = json!(row.owner_id);
+            item["local_name"] = json!(row.local_name);
+        }
         if q.name.is_some() {
             item["svg"] = json!(match custom {
                 Some(icon) => crate::routes::builder::theme_svg(icon),
@@ -109,5 +128,7 @@ pub(crate) async fn discover(
         items.push(item);
     }
     let end = start + items.len();
-    Ok(json!({"revision":revision,"items":items,"next_cursor":(end<total).then_some(end)}))
+    Ok(
+        json!({"plugin_icons_version":1,"plugin_icons_partial":plugins.partial,"revision":revision,"items":items,"next_cursor":(end<total).then_some(end)}),
+    )
 }

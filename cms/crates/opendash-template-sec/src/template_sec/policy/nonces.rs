@@ -94,13 +94,20 @@ impl IconNonceTable {
             entries,
             meta: BTreeMap::new(),
             unique_names: BTreeSet::new(),
-            custom_icons: BTreeMap::new(),
+            custom_icons: Default::default(),
         }
     }
 
     pub fn set_custom_icons(
         &mut self,
         icons: BTreeMap<String, opendash_core::icons::CustomThemeIcon>,
+    ) {
+        self.set_shared_icons(std::sync::Arc::new(icons));
+    }
+
+    pub fn set_shared_icons(
+        &mut self,
+        icons: std::sync::Arc<BTreeMap<String, opendash_core::icons::CustomThemeIcon>>,
     ) {
         self.custom_icons = icons;
     }
@@ -118,7 +125,7 @@ impl IconNonceTable {
         self.entries.extend(batch.table.entries);
         self.meta.extend(batch.table.meta);
         self.unique_names.extend(batch.table.unique_names);
-        self.custom_icons.extend(batch.table.custom_icons);
+        // The helper uses the parent snapshot. Only usage records flow back.
     }
 
     pub fn register_icon(
@@ -308,7 +315,7 @@ pub(crate) fn install_icon_function(
             .lock()
             .unwrap_or_else(|e| e.into_inner())
             .table
-            .set_custom_icons(existing.custom_icons.clone());
+            .set_shared_icons(existing.custom_icons.clone());
     }
     let local = local.clone();
     let overflowed = overflowed.clone();
@@ -338,7 +345,8 @@ pub(crate) fn install_icon_function(
                 return Ok(String::new());
             }
             let mut batch = local.lock().unwrap_or_else(|e| e.into_inner());
-            if allow_missing_custom_icons
+            if (allow_missing_custom_icons
+                || opendash_core::icons::plugin::valid_saved_key(name_str))
                 && !batch.table.has_icon(name_str)
                 && opendash_core::icons::valid_custom_icon_name(name_str)
                 && class.is_none_or(opendash_core::icons::valid_icon_class_attr)
