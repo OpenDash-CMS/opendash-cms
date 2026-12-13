@@ -357,20 +357,49 @@ pub async fn audit_theme(
     }
     if active {
         report.start("documents");
-        let entries=sqlx::query_as::<_,(i64,String,i64)>("SELECT e.id,e.content_type_key,length(cast(d.document_json as blob)) FROM entry_builder_documents d JOIN content_entries e ON e.id=d.entry_id WHERE e.trashed_at IS NULL ORDER BY e.id LIMIT 2001").fetch_all(&mut *tx).await?;
-        for (id, content_type, size) in entries {
+        // Patterns and pending Blueprint imports have stored ASTs. Startup
+        // moves ordinary entries to marked-up bodies. Admit each entry once
+        // and size the decoded input before fetching it into the process.
+        let entries = sqlx::query_as::<_, (i64, String, bool, i64)>(
+            "WITH docs AS (
+                SELECT e.id, e.content_type_key, d.entry_id IS NULL AS from_body,
+                    CASE WHEN d.entry_id IS NOT NULL THEN d.document_json
+                         WHEN e.content_type_key != 'pattern' AND json_valid(e.values_json)
+                         THEN json_extract(e.values_json,'$.body') END AS payload
+                FROM content_entries e LEFT JOIN entry_builder_documents d ON d.entry_id=e.id
+                WHERE e.trashed_at IS NULL
+            )
+            SELECT id, content_type_key, from_body, length(CAST(payload AS BLOB))
+            FROM docs WHERE NOT from_body OR (typeof(payload)='text' AND instr(payload,'<!-- od:')>0)
+            ORDER BY id LIMIT 2001",
+        ).fetch_all(&mut *tx).await?;
+        for (id, content_type, from_body, size) in entries {
             if !report.budget("documents", size as usize) {
                 break;
             }
-            let raw: String = sqlx::query_scalar(
-                "SELECT document_json FROM entry_builder_documents WHERE entry_id=?",
-            )
+            let raw: String = if from_body {
+                sqlx::query_scalar(
+                    "SELECT json_extract(values_json,'$.body') FROM content_entries WHERE id=?",
+                )
+            } else {
+                sqlx::query_scalar(
+                    "SELECT document_json FROM entry_builder_documents WHERE entry_id=?",
+                )
+            }
             .bind(id)
             .fetch_one(&mut *tx)
             .await?;
             let target = format!("entry:{id}");
             report.inventory.begin("documents", &target);
-            let Ok(doc) = BuilderDocument::from_json(raw.as_bytes()) else {
+            let decoded = if from_body {
+                let parsed = opendash_core::builder_blocks::parse_blocks_lenient_with_schemas(
+                    &raw, &catalog,
+                );
+                (!parsed.had_recovery && parsed.diagnostics.is_empty()).then_some(parsed.document)
+            } else {
+                BuilderDocument::from_json(raw.as_bytes()).ok()
+            };
+            let Some(doc) = decoded else {
                 report.issue(
                     "documents",
                     &target,

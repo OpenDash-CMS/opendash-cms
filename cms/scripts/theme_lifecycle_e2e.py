@@ -119,6 +119,8 @@ class Site:
             entries=[post('featured-bowl', status='published', builder_blocks=[dict(
                 block_id='core/list', id='manual', props=dict(query_mode='manual', include_ids=['$product:bowl']))])]))
 
+        self.listing_id, = self.one("SELECT id FROM content_entries WHERE slug='featured-bowl' AND content_type_key='page'")
+
     def one(self, query, params=()):
         # Inspect only our own disposable database. Mutations always use APIs.
         uri = (self.root / 'database/opendash.sqlite').as_uri() + '?mode=ro'
@@ -126,9 +128,10 @@ class Site:
             return db.execute(query, params).fetchone()
 
     def resolution(self):
-        raw, = self.one("""SELECT document_json FROM entry_builder_documents d
-            JOIN content_entries e ON e.id=d.entry_id WHERE e.slug='featured-bowl'""")
-        item, = json.loads(raw)['blocks'][0]['props']['include_ids']
+        # The regular entry body survives the startup cleanup of imported AST
+        # rows. Ask Builder for the effective document in both representations.
+        opened = self.api('GET', ADMIN + f'/entries/page/{self.listing_id}/builder')
+        item, = opened['document']['blocks'][0]['props']['include_ids']
         require(self.one("SELECT slug,content_type_key FROM content_entries WHERE id=?", (item,)) == ('bowl', 'product'))
         return item
 
@@ -201,6 +204,11 @@ class Site:
             status(audited, 200)
             report = audited.json()
             require(report['theme']['active'] and report['theme']['digest'] == runtime)
+            if hasattr(self, 'listing_id'):
+                handle = f'entry:{self.listing_id}'
+                refs = [r for r in report['editability']['references'] if r['target'] == handle]
+                require(len(refs) == 1 and refs[0]['kind'] == 'entry'
+                        and refs[0]['path'] == 'blocks[0].props.include_ids[0]')
             if letter == 'C':
                 plain = next(t for t in report['editability']['targets']
                              if t['check'] == 'source' and t['target'] == 'single')
@@ -287,7 +295,7 @@ def exercise(binary, browser, packages, evidence, fail_after_upgrade):
         baseline = control.snapshot('A', a)
         require(original['runtime_digest'] == baseline['runtime_digest'])
         control_product = control.resolution()
-        evidence.control = lambda: control.snapshot('A', a, audit=False) == baseline and control.resolution() == control_product
+        evidence.control = lambda: control.snapshot('A', a, audit=False) == baseline
         evidence.record('install_pair', original, 201)
         primary_product = primary.resolution()
         require(primary_product != control_product)
@@ -348,7 +356,7 @@ def exercise(binary, browser, packages, evidence, fail_after_upgrade):
         restart = primary.snapshot('A', a, True)
         require(restart == restored and primary.resolution() == primary_product, 'snapshot_changed')
         evidence.record('restart', restart, owner=before['owner'])
-        require(control.snapshot('A', a) == baseline, 'snapshot_changed')
+        require(control.snapshot('A', a) == baseline and control.resolution() == control_product, 'snapshot_changed')
         evidence.record('control', baseline, owner=baseline['owner'])
 
 

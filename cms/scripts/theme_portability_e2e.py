@@ -55,6 +55,13 @@ def install_with_options(ctx, base, csrf):
                 ])
                 value = json.dumps(manifest)
             dst.writestr(name, value)
+        image = dict(key='photo', type='media', label='Image', media_kind='image')
+        cards = dict(type='repeater', key='cards', label='Cards', max_items=4, fields=[image])
+        group = dict(type='group', key='gallery', label='Gallery', fields=[cards])
+        dst.writestr('blocks/showcase/block.json', json.dumps(dict(
+            schema_version=1, id='portability/showcase', title='Showcase', category='content',
+            render='render.html', fields=[group])))
+        dst.writestr('blocks/showcase/render.html', '<div>Showcase</div>')
     response = ctx.request.post(base + '/api/admin/themes', data=out.getvalue(), headers={
         'Origin': base, 'X-CSRF-Token': csrf, 'Content-Type': 'application/zip'})
     assert response.status == 201, response.text()[:300]
@@ -266,8 +273,7 @@ def check_audit(ctx, base, auth, mcp, cli, db, root):
     assert targets['source', 'index']['outside_region'] is True
     assert targets['source', 'index']['region_key'] == 'main'
     assert targets['source', 'part:header']['region_key'] is None
-    assert any(t['kind'] == 'html' and t['opaque'] for t in edit['targets']) or all(
-        t['kind'] != 'html' for t in edit['targets'])
+    assert all(t['opaque'] and t['region_key'] is None for t in edit['targets'] if t['kind'] == 'html')
     blocks = {(b['check'], b['target'], b['path']): b for b in edit['blocks']}
     assert blocks['source', 'index', 'blocks[0]']['named']
     assert any(not b['named'] for b in edit['blocks'])
@@ -300,16 +306,49 @@ def check_audit(ctx, base, auth, mcp, cli, db, root):
 
     row = db.execute('SELECT entry_id,document_json FROM entry_builder_documents LIMIT 1').fetchone()
     modified = json.loads(row[1])
-    modified['blocks'] = [dict(id='broken-image', block_id='core/image', props={'image': 'f'*64})]
+    # Exercise nested fields and locks in a retained document containing missing media.
+    cards = [dict(photo='f'*64), dict(photo='f'*64)]
+    widget = dict(id='nested', block_id='portability/showcase', props=dict(gallery=dict(cards=cards)))
+    locked = dict(id='locked', block_id='core/section', meta=dict(edit_policy='locked'), children=[widget])
+    modified['blocks'] = [dict(id='broken-image', block_id='core/image', props={'image': 'f'*64}),
+                          dict(id='parent', block_id='core/section', children=[locked])]
     try:
         db.execute('UPDATE entry_builder_documents SET document_json=? WHERE entry_id=?', (json.dumps(modified), row[0]))
         db.commit()
         finding = audit()
         assert any(d['code'] == 'builder.invalid_media' for d in finding['diagnostics']), finding
+        check_channels(finding, cli, mcp)
+        inventory = finding['editability']
+        target = f'entry:{row[0]}'
+        nodes = [b for b in inventory['blocks'] if b['target'] == target]
+        assert nodes[1]['protected_descendant'] and nodes[1]['effective_policy'] == 'none'
+        assert nodes[3]['inherited_policy'] == nodes[3]['effective_policy'] == 'locked'
+        assert nodes[3]['block_type'] == 'portability/showcase'
+        assert [r['path'] for r in inventory['references'] if r['target'] == target] == [
+            'blocks[0].props.image', *[f'blocks[1].children[0].children[0].props.gallery.cards[{i}].photo'
+                                       for i in range(2)]]
+        assert 'f'*64 not in json.dumps(inventory)
     finally:
         db.execute('UPDATE entry_builder_documents SET document_json=? WHERE entry_id=?', (row[1], row[0]))
         db.commit()
     assert snapshot() == before
+    # Simulate the startup cleanup of a non-pattern Blueprint row. Builder now
+    # reads the comment markers in values_json.body, even on the same revision.
+    stored = db.execute('SELECT entry_id,document_json,updated_at FROM entry_builder_documents WHERE entry_id=?',
+                        (entry,)).fetchone()
+    try:
+        db.execute('DELETE FROM entry_builder_documents WHERE entry_id=?', (entry,))
+        db.commit()
+        unified = audit()
+        assert unified == clean
+        check_channels(unified, cli, mcp)
+        assert db.execute('SELECT 1 FROM entry_builder_documents WHERE entry_id=?', (entry,)).fetchone() is None
+    finally:
+        db.execute('INSERT OR REPLACE INTO entry_builder_documents(entry_id,document_json,updated_at) VALUES(?,?,?)',
+                   stored)
+        db.commit()
+    assert snapshot() == before
+    print('PASS nested fields, inherited policy, unified body and stored AST parity', flush=True)
     print('PASS missing media diagnostic in stored document', flush=True)
 
 
