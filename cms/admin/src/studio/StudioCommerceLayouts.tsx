@@ -12,7 +12,7 @@ function labels(): Record<string, string> {
     cart: __('Cart'), checkout: __('Checkout'), account: __('My account'),
     'account-orders': __('My orders'), 'order-lookup': __('Order tracking'),
     'order-received': __('Order confirmation'), 'download-claim': __('Download claim'),
-    'core/stack': __('Stack'), 'core/row': __('Row'), 'core/column': __('Column'),
+    'core/stack': __('Stack'), 'core/row': __('Row') + ' · ' + __('2 columns'), 'core/column': __('Column'),
     [form]: __('Checkout form'), 'core/cart-items': __('Cart items'),
     'core/cart-coupon': __('Coupon'), 'core/cart-summary': __('Cart summary'),
     'core/checkout-contact': __('Contact details'), 'core/checkout-address': __('Address'),
@@ -25,7 +25,7 @@ function labels(): Record<string, string> {
 }
 
 function ordered(nodes: LayoutNode[], name: Record<string, string>, model: Model) {
-  return <ol className="space-y-1 border-l border-zinc-200 pl-2">
+  return <ol className="m-0 list-none space-y-1 border-l border-zinc-200 pl-3">
     {nodes.map(n => <li key={n.id}>
       {n.block_id === form ? <strong className="block py-1">{name[form]}</strong> :
         <AdminButton size="sm" variant={model.file?.step.selected === n.id ? 'primary' : 'ghost'}
@@ -94,9 +94,9 @@ export function StudioCommerceLayouts({ model, locale }: { model: Model; locale:
     <div className="space-y-3 text-sm">
       {model.error && <AdminAlert tone="error" role="alert">{model.error}</AdminAlert>}
       {model.notice && <p role="status">{model.notice}</p>}
-      {busy && <p role="status">{__('Loading…')}</p>}
+      {busy && !model.notice && <p role="status">{__('Loading…')}</p>}
       {source && <>
-        <p className="break-all font-mono text-xs">{source.list.theme_id} · {locale} {file?.path}</p>
+        <p className="m-0 break-all font-mono text-xs">{source.list.theme_id} · {locale} {file?.path}</p>
         {file && layoutPaths(file.route, locale, source.list.files).shared === file.path &&
           <p>{__('Edit an existing theme file. Shared layouts apply to every language without its own file.')}</p>}
         {!source.enabled && <AdminAlert tone="warning">{__('Commerce is disabled.')}</AdminAlert>}
@@ -104,12 +104,12 @@ export function StudioCommerceLayouts({ model, locale }: { model: Model; locale:
           <AdminAlert tone="warning">{__('Read only')} {source.list.readonly_reason}</AdminAlert>}
         {!file ? <>
           <p>{__('Edit an existing theme file. Shared layouts apply to every language without its own file.')}</p>
-          <ul className="divide-y divide-zinc-200">
+          <ul className="m-0 list-none divide-y divide-zinc-200 p-0">
             {routes.map(route => {
               const { effective, localized } = layoutPaths(route, locale, source.list.files);
               return <li className="flex flex-wrap items-center justify-between gap-2 py-3" key={route}>
                 <div className="min-w-0"><strong>{name[route]}</strong>
-                  <p className="break-all text-xs text-zinc-600">{effective ?? __('No editable JSON layout for this language.')}</p>
+                  <p className="my-1 break-all text-xs text-zinc-600">{effective ?? __('No editable JSON layout for this language.')}</p>
                 </div>
                 {effective && <AdminButton size="sm" data-testid={'layout-open-' + route} disabled={busy}
                   onClick={() => model.select(route, effective)}>{localized ? __('Open localized layout') : __('Open shared layout')}</AdminButton>}
@@ -126,7 +126,7 @@ export function StudioCommerceLayouts({ model, locale }: { model: Model; locale:
           <p>{__('Saving changes the live theme file. The diagram shows structure only. The server controls prices and totals.')}</p>
           <Controls key={file.step.selected} model={model} />
           <div className="grid gap-4 md:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
-            <div className="min-w-0 overflow-x-auto"><h4 className="mb-2 font-semibold">{__('Components')}</h4>
+            <div className="min-w-0 overflow-x-auto"><h4 className="mb-2 mt-0 font-semibold">{__('Components')}</h4>
               {ordered(file.step.doc.blocks, name, model)}
             </div>
             <div className="space-y-2 overflow-x-auto rounded-lg bg-zinc-50 p-3" data-testid="layout-diagram">
