@@ -48,7 +48,7 @@ REST paths below follow /api/v1. T means /themes/{slug}, B means /entries/{type_
 {"name":"get_block_schema","arguments":{"block_ids":["core/heading","core/image"]}}
 ```
 
-2. Inspect list_theme_files and read_theme_file for slug sample-store, path assets/hero.css. For REST use GET /api/v1/themes/sample-store/files/assets/hero.css. Preserve the complete original and ETag privately. Verify the file is referenced by the target template and only contains the approved hero rule. Merge any unrelated declarations untouched.
+2. Inspect list_theme_files and read_theme_file for slug sample-store, path assets/hero.css. For REST use GET /api/v1/themes/sample-store/files/assets/hero.css. Preserve the complete original and ETag privately. Verify the file is referenced by the target template and only contains the approved hero rule. Merge any unrelated declarations untouched. Confirm the requested color. This example assumes the owner chose the primary color and the target manifest and rendered CSS define --od-color-primary. If missing, resolve the choice before editing.
 3. For an existing file PUT that same URL with If-Match set to the exact returned ETag and JSON body below. For an authorized new file after confirming absence use If-None-Match: *. Never treat a denied read as absence.
 
 ```json
@@ -57,7 +57,7 @@ REST paths below follow /api/v1. T means /themes/{slug}, B means /entries/{type_
 
 The alternative MCP write_theme_file arguments are slug, path and content. Its current schema has no conditional header. Re-read before writing. Use a controlled isolated copy with no competing writers or a conditional REST write. Otherwise stop. Atomic batch validation does not by itself prevent overwrites.
 
-4. Read back the complete file. Run validate_theme with slug, then preview_theme_route with slug and route "/" or POST T/validate and POST T/preview with {"route":"/"}. Check rendered markup, loaded CSS and browser layout. Confirm the active slug has not changed. If recovery is authorized, restore the original only after matching the just-written revision, then validate and preview again. Stop on an intervening edit.
+4. Read back the complete file. Run validate_theme with slug, then preview_theme_route with slug and route "/" or POST T/validate and POST T/preview with {"route":"/"}. Check rendered markup, loaded CSS and browser layout. Confirm the active slug has not changed. If MCP only returns HTML and assets cannot be rendered, mark visual verification BLOCKED. If recovery is authorized, restore the original only after matching the just-written revision, then validate and preview again. Stop on an intervening edit.
 
 ## State and recovery
 

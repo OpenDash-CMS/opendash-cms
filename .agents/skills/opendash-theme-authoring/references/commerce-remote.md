@@ -1,6 +1,6 @@
 # Commerce authoring over REST and MCP
 
-Check each host with GET /api/v1/blocks and JSON-RPC tools/list on /mcp before authoring. Use a Bearer token over HTTPS. Read operations below require site:read, HTTP MCP also requires mcp:access. Stdio uses its own local tool catalog. Check inputSchema on the selected transport. A missing or forbidden operation must remain unavailable.
+Check each host with GET /api/v1/blocks for REST or JSON-RPC tools/list and list_blocks on /mcp for HTTP MCP before authoring. Use a Bearer token over HTTPS. Read operations below require site:read, HTTP MCP also requires mcp:access. Stdio uses its own local tool catalog. Check inputSchema on the selected transport. A missing or forbidden operation must remain unavailable.
 
 | Task | REST under /api/v1 | HTTP MCP | Local stdio |
 |---|---|---|---|

@@ -2,6 +2,12 @@
 
 Start with `$opendash-theme`, your site URL, a configured MCP or REST connection and a goal. Keep tokens out of prompts. No CMS checkout is needed for remote authoring. Browser checks and local scripts require their respective tools.
 
+## Example requests
+
+- `$opendash-theme Dựng theme cửa hàng gốm qua MCP trên staging, dùng sản phẩm hiện có. Dừng để mình duyệt trang chủ.`
+- `$opendash-theme Kiểm tra theme hiện tại qua REST ở chế độ chỉ đọc. Báo section nào chưa sửa được trong Builder.`
+- `$opendash-theme Chỉ đổi màu chữ hero sang màu primary trên theme thử nghiệm, giữ nguyên các chỉnh sửa Studio.`
+
 ## Included Skills
 
 - **opendash-theme** — choose a route, discover capabilities, manage approvals, verify and hand off.
@@ -30,4 +36,15 @@ python3 cms/packages/opendash-theme-kit/pack-plugin.py --out ./dist/opendash-the
 
 # Verify bundle integrity and self-contained relative links:
 python3 cms/packages/opendash-theme-kit/pack-plugin.py --verify
+```
+
+## Maintaining the offline reference in the CMS checkout
+
+The Core example uses the embedded registry and the same field discovery and expansion code as the site. It reads no site data. Run from the repository root after schema changes. Review the diff before committing. End users only need the installed kit and a connection.
+
+```bash
+cargo run --locked --manifest-path cms/Cargo.toml -p opendash-core --example theme_catalog -- --write
+cargo run --locked --manifest-path cms/Cargo.toml -p opendash-core --example theme_catalog -- --check
+python3 .agents/skills/opendash-theme-authoring/scripts/sync_contract_check.py
+python3 cms/packages/opendash-theme-kit/pack-plugin.py --self-test
 ```

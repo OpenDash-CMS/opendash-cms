@@ -5,6 +5,8 @@ description: Verifies OpenDash CMS themes in a real browser across Desktop, Tabl
 
 # OpenDash Theme Visual & Studio QA (`opendash-theme-qa`)
 
+Respect the parent workflow. For a read-only audit skip all writes, including edits, resets, seeding and test submissions. Report missing checks as NOT RUN or BLOCKED.
+
 Use this skill after authoring or modifying an OpenDash theme (especially conversions from Google Stitch) to verify responsive rendering, asset/CSP hygiene, Studio Mode 1 & Mode 2 compatibility, and visual fidelity in a real browser.
 
 ## References & Automation
@@ -17,24 +19,26 @@ Use this skill after authoring or modifying an OpenDash theme (especially conver
 ## Isolated QA Execution Protocol
 
 ### 1. Never Pollute a Shared Demo or Production Site
-Always boot QA servers on a **temporary site directory** and a **dynamically chosen free port**:
+For remote or read-only reviews use authorized existing pages, GET operations and non-mutating preview/validation only. Skip local setup and all stateful checks for an audit. If browser tools are missing report browser QA as BLOCKED. If the user supplies a test environment, respect its lifecycle.
+
+Only for a local test that needs a new disposable server, use a temporary directory and a free port:
 - Initialize isolated temporary sites cleanly with `opendash init <temp_dir> --port <free_port> --lang en --title "<Site Title>"` before `opendash --site <temp_dir> blueprint apply blueprint.json --assets-dir <dir>` so locale, search index (`entry_search_fts`), and permalink route claims sync in one step without post-seed workarounds.
 - Mount or copy the candidate theme into `<temp_dir>/themes/<slug>/` (or pass `--dev --dev-theme <theme_dir>`).
 - Seed representative pages, posts, CPT items, menus, media, and contact forms via `opendash seed` or `opendash blueprint apply` so every template surface renders real data.
 
 ### 2. Run Multi-Viewport Automated Browser Checks
-Execute [visual_qa_runner.py](./scripts/visual_qa_runner.py) against all principal routes (`/`, static pages, blog archive, single post, CPT archive/single, taxonomy archive, `/search?s=test`, and a 404 route such as `/missing-404:404`):
+With local browser tooling, run these examples from the installed opendash-theme-qa skill directory. Inject OPENDASH_TOKEN from a secret store for authenticated preview. Execute [visual_qa_runner.py](./scripts/visual_qa_runner.py) against all principal routes (`/`, static pages, blog archive, single post, CPT archive/single, taxonomy archive, `/search?s=test`, and a 404 route such as `/missing-404:404`):
 
 - **Local Active Theme (Isolated Temporary Site):**
   ```bash
-  python3 .agents/skills/opendash-theme-qa/scripts/visual_qa_runner.py \
+  python3 scripts/visual_qa_runner.py \
     --base-url http://127.0.0.1:<port> \
     --routes /,/blog,/search?s=open,/missing-404:404 \
     --out-dir <temp_screenshot_dir>
   ```
 - **Remote Live CMS Preview (Non-Active Candidate Theme via `--preview-theme`):**
   ```bash
-  OPENDASH_TOKEN="od_pat_..." python3 .agents/skills/opendash-theme-qa/scripts/visual_qa_runner.py \
+  python3 scripts/visual_qa_runner.py \
     --base-url https://site.example \
     --preview-theme <folder_slug> \
     --locale en \
@@ -52,7 +56,7 @@ Every tested surface must pass at all 4 default viewports (`1440×900`, `1024×7
 ### 3. Stitch Visual Comparison, Customer Isolation & Studio Round-Trip
 Read [visual-qa-checklist.md](./references/visual-qa-checklist.md) and complete:
 1. **Visual Fidelity Diff:** Compare captured screenshots against the Stitch reference screens (delegating bulk `>= 3`-image comparisons to a `flash` subagent if session context is large).
-2. **Override Awareness (`shadowed_by_studio_override`):** If template/part updates on disk do not appear on rendered routes, inspect Studio overrides and run `reset_theme_studio_overrides` on the temporary test site before re-capturing.
+2. **Override Awareness (`shadowed_by_studio_override`):** If template/part updates on disk do not appear on rendered routes, inspect Studio overrides. Preserve them. Only reset approved keys on a disposable site after backup and explicit permission.
 3. **Customer & Plugin Template Isolation (when `od_customer()` or `templates/plugins/` is used):** Verify guest vs authenticated `od_customer_session` states render distinctly with `Vary: Cookie` / no cross-user leakage and zero access to `/admin`.
 4. **OpenDash Studio Mode 1:** Open `#/studio`, verify `Header` / `Footer` parts and Theme `Options` preview cleanly without console/CORS errors, save an option tweak, and confirm public HTML updates.
 5. **OpenDash Studio Mode 2:** Open a seeded page or template in the visual builder, insert or edit a theme/core block, save, reload, and verify `0` markup loss.
@@ -60,7 +64,7 @@ Read [visual-qa-checklist.md](./references/visual-qa-checklist.md) and complete:
 
 ### Remote discovery acceptance
 
-Check the installed service and shop recipes on fresh sites via REST and MCP separately. Record the active selection before and after preview. Compare both the heading and repeater caption. With an isolated admin harness, save a changed heading in the index template, reopen it and compare the canonical AST, node order, caption and public output. Browser preview via REST is independent of the MCP authoring pass. Never log credentials or attach private seed data.
+Only for explicitly authorized disposable integration tests, check the installed service and shop recipes on fresh sites via REST and MCP separately. Record the active selection before and after preview. Compare both the heading and repeater caption. With an isolated admin harness, save a changed heading in the index template, reopen it and compare the canonical AST, node order, caption and public output. Browser preview via REST is independent of the MCP authoring pass. Never log credentials or attach private seed data.
 
 ### Commerce context and attributes
 

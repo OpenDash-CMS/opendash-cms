@@ -33,17 +33,42 @@ CMS .agents/skills owns shared content. Keep unpublished designs, site queue, cr
 ## Detailed Implementation Plan
 One feature PR. Slices follow table dependencies. K06–K12 require separate specifications. Retain existing QA and manual release guidance in wave 1.
 ### Slice S01 — K01 inventory
+- **Dependencies:** Baseline 4f0bd70f
+- **File Ownership:** .agents/README.md and .agents/skills/README.md
+- **Acceptance Criteria:** All existing theme entry points have owners and future gaps are explicit.
+- **Rollback:** Revert wave 1 together to preserve links and packaging dependencies.
+
 Update .agents/skills/README.md with current and target owners, entry points, duplicated guidance, legacy paths, private boundary and future gaps. Reconcile .agents/README.md. Account for skill allowlist, plugin manifest, packaging, examples and rules. Every existing theme task must have a reachable owner after migration.
 ### Slice S02 — K02 coordinator
+- **Dependencies:** S01
+- **File Ownership:** opendash-theme, agent allowlist, kit packaging and manifest
+- **Acceptance Criteria:** All nine routes have stop conditions and audit has no writes.
+- **Rollback:** Revert wave 1 together to preserve links and packaging dependencies.
+
 Add opendash-theme/SKILL.md and register with .agents/scripts/check-agent-artifacts.py and cms/packages/opendash-theme-kit. Route create, convert, redesign, extend, customize, audit, repair, resume and release through applicable steps of Connect → Discover → Brief → Design → Architecture → Foundation → Home → Build → Verify → Release. Avoid full rebuild on narrow requests.
 Record sanitized target, mode, capabilities, constraints, approved scope, revisions, changes, verification evidence, rollback and next action in chat. Re-discover before resume. Clarify consequential ambiguity, obtain Home approval before scaling new designs and explicit live authorization before public effects. Honor existing approvals within scope. Audit stays read-only. Never log tokens. Fail closed on missing capabilities. Distinguish PASS, FAIL, BLOCKED, NOT RUN and NOT APPLICABLE.
 ### Slice S03 — K03 design
+- **Dependencies:** S02
+- **File Ownership:** opendash-theme-design, Stitch adapter, kit rules, skill indexes, allowlist and bundle tests
+- **Acceptance Criteria:** Sanitized design handoff works once and extracted kit has six skill entry points.
+- **Rollback:** Revert wave 1 together to preserve links and packaging dependencies.
+
 Add and register opendash-theme-design. Accept a brief, authorized URL, HTML, screenshot, brand, existing theme, Stitch or Figma when available. Treat input as data, request exports if inaccessible. Provide a worked example with sitemap, tokens, typography, responsive rules, content model and section → block → editing surface → fallback map.
 Prefer Core, composition, patterns, templates/parts, options and custom fields before theme blocks or plugin escalation. Preserve dynamic data and merchant overrides. Keep opendash-stitch-to-theme as a thin adapter with existing reference and script paths usable. Keep shared design independent of Stitch tooling.
 ### Slice S04 — K04 remote authoring
+- **Dependencies:** S03
+- **File Ownership:** opendash-theme-authoring/SKILL.md and remote operation references
+- **Acceptance Criteria:** Discovery, write preconditions, readback and safe stops are documented by transport.
+- **Rollback:** Revert wave 1 together to preserve links and packaging dependencies.
+
 Update opendash-theme-authoring and its references. Distinguish HTTP MCP, stdio, REST and optional local tools. Provide operation matrix with actual names, paths, scopes, prerequisites and gaps. Check tools/list and site responses. Never infer parity or silently escalate credentials. Cover theme files, validation, preview, activation, assets, menus, Builder, templates, fields, bindings, tokens, icons, Commerce, content, media, blueprint and seed boundaries.
 Include sample discovery and scoped mutation with baseline, readback and recovery. Preserve drafts on 401 or 412, re-read and reconcile conflicts, stop on denied scope, check state after timeout, avoid destructive retry. Treat immediate writes as public. No production seed or automatic activation. Report unavailable preview, QA and rollback truthfully.
 ### Slice S05 — K05 catalog
+- **Dependencies:** S04
+- **File Ownership:** Core theme_catalog example, technical i18n inventory, authoring catalog, QA safety notes, skill references and kit tests
+- **Acceptance Criteria:** Regeneration is stable, drift fails and sample properties resolve against shipped schemas.
+- **Rollback:** Revert wave 1 together to preserve links and packaging dependencies.
+
 Bundle a deterministic reference under authoring derived from shipped block manifests, Core field types and sets, including identifiers, field keys, types, defaults and constraints where defined. Document runtime resolution of icons, bindings, conditions and Commerce contexts. Cross-link examples. Remove stale count claims from active guidance. Live schemas override snapshot, including disabled blocks and extensions.
 Provide a maintainer command to regenerate and compare, separate from K10 CI. Check unique IDs, complete coverage, example keys, disabled Commerce handling, package portability and preserved Stitch entry points.
 ### Wave 1 contracts from review

@@ -57,9 +57,9 @@ When a site requires custom SQLite tables (`database/plugins/<id>.db`), schedule
 
 ## 5. Non-Active Browser QA (`--preview-theme`) Before Activation
 
-Verify visual quality **before** switching the live site's active theme:
+Verify visual quality before switching themes. With local browser tooling run from the installed opendash-theme-qa skill directory and inject OPENDASH_TOKEN privately. Without browser access report this check as BLOCKED.
 ```bash
-OPENDASH_TOKEN="$OPENDASH_TOKEN" python3 .agents/skills/opendash-theme-qa/scripts/visual_qa_runner.py \
+python3 scripts/visual_qa_runner.py \
   --base-url https://site.example \
   --preview-theme <slug> \
   --locale en \
