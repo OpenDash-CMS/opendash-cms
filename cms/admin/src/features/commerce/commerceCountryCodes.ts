@@ -21,6 +21,28 @@ export function formatCountryCodes(codes: readonly string[]): string {
   return normalized.length > 0 ? normalized.join(', ') : '*';
 }
 
+const SHIPPING_RATE_INPUT_KEYS = [
+  'id',
+  'label',
+  'kind',
+  'amount_minor',
+  'min_subtotal_minor',
+  'min_weight_grams',
+  'max_weight_grams',
+  'active',
+] as const;
+
+function toShippingRateInput(
+  rate: ShippingZoneInput['rates'][number],
+): ShippingZoneInput['rates'][number] {
+  const out: Record<string, unknown> = {};
+  const src = rate as unknown as Record<string, unknown>;
+  for (const key of SHIPPING_RATE_INPUT_KEYS) {
+    if (src[key] !== undefined) out[key] = src[key];
+  }
+  return out as unknown as ShippingZoneInput['rates'][number];
+}
+
 export function toShippingZoneDrafts(zones: readonly ShippingZoneInput[]): ShippingZoneDraft[] {
   return zones.map((z) => ({
     id: z.id,
@@ -28,14 +50,16 @@ export function toShippingZoneDrafts(zones: readonly ShippingZoneInput[]): Shipp
     countries: [...z.countries],
     countriesInput: z.countries.join(', '),
     active: z.active,
-    rates: z.rates.map((r) => ({ ...r })),
+    rates: z.rates.map(toShippingRateInput),
   }));
 }
 
 export function toShippingZonePayload(drafts: readonly ShippingZoneDraft[]): ShippingZoneInput[] {
   return drafts.map(({ countriesInput, ...zone }) => ({
-    ...zone,
+    id: zone.id,
+    name: zone.name,
     countries: parseCountryCodes(countriesInput),
-    rates: zone.rates.map((r) => ({ ...r })),
+    active: zone.active,
+    rates: zone.rates.map(toShippingRateInput),
   }));
 }

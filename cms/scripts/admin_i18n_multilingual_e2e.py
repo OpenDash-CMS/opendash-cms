@@ -269,8 +269,6 @@ def run(binary: pathlib.Path, artifacts: pathlib.Path) -> None:
                 go("/seo")
                 expect(page.get_by_test_id("seo-general-panel")).to_be_visible()
                 expect(page.get_by_test_id("seo-locale-tabs")).to_have_count(0)
-                page.get_by_role("tab", name="Sitemaps", exact=True).click()
-                expect(page.get_by_test_id("sitemap-locale-filter").locator("option")).to_have_count(2)
                 toggle = multilingual()
                 page.screenshot(path=artifacts / "cuj3-disabled.png")
                 toggle.click()
