@@ -64,6 +64,7 @@ interface Props {
   templateDoc: BuilderDocument;
   templateSelectedNodeId: string | null;
   onSelectTemplateNode: (id: string | null) => void;
+  onSavePolicy?: import('../builder/document/nodePolicy.ts').PolicySave;
   onChangeTemplateDoc: (next: BuilderDocument, nextSelected?: string | null, removedId?: string) => boolean;
   templateDirty: boolean;
   viewport: BuilderViewport;
@@ -154,6 +155,7 @@ export const StudioCustomizerNav: React.FC<Props> = ({
   templateDoc,
   templateSelectedNodeId,
   onSelectTemplateNode,
+  onSavePolicy,
   onChangeTemplateDoc,
   templateDirty,
   viewport,
@@ -468,6 +470,7 @@ export const StudioCustomizerNav: React.FC<Props> = ({
               document={templateDoc}
               selectedId={templateSelectedNodeId}
               onSelect={onSelectTemplateNode}
+              onSavePolicy={onSavePolicy}
               onChangeDocument={onChangeTemplateDoc}
               csrfToken={csrfToken}
               viewport={viewport}

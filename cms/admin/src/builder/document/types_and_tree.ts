@@ -9,6 +9,7 @@ export interface NodeVisibility {
 }
 
 export interface NodeMeta {
+  edit_policy?: 'structure' | 'locked';
   name?: string;
   html_id?: string;
   class_name?: string;

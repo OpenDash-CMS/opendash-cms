@@ -65,6 +65,7 @@ export class ApiClientError extends Error {
 }
 
 export interface ApiRequestOptions {
+  policyOnly?: boolean;
   method?: 'GET' | 'POST' | 'PUT' | 'DELETE' | 'PATCH';
   csrfToken?: string | null;
   contentType?: string;
@@ -97,8 +98,10 @@ function buildRequestHeaders(
   ifMatch?: string,
   confirmPurge?: boolean,
   ifNoneMatch?: string,
+  policyOnly?: boolean,
 ): Record<string, string> {
   const headers: Record<string, string> = {};
+  if (policyOnly) headers['X-OpenDash-Policy-Only'] = '1';
   if (contentType) {
     headers['Content-Type'] = contentType;
   }
@@ -291,7 +294,7 @@ export async function requestText(url: string, options: ApiRequestOptions): Prom
       options.uploadFilename,
       options.ifMatch,
       options.confirmPurge,
-      options.ifNoneMatch,
+      options.ifNoneMatch, options.policyOnly,
     ),
     body: options.body,
     signal: options.signal,
@@ -313,7 +316,7 @@ export async function requestBlob(url: string, options: ApiRequestOptions): Prom
       options.uploadFilename,
       options.ifMatch,
       options.confirmPurge,
-      options.ifNoneMatch,
+      options.ifNoneMatch, options.policyOnly,
     ),
     body: options.body,
     signal: options.signal,
@@ -338,7 +341,7 @@ export async function requestJsonWithHeaders<T>(url: string, options: ApiRequest
       options.uploadFilename,
       options.ifMatch,
       options.confirmPurge,
-      options.ifNoneMatch,
+      options.ifNoneMatch, options.policyOnly,
     ),
     body: options.body,
     signal: options.signal,

@@ -1,3 +1,4 @@
+import { allowsChange } from './document/nodePolicy.ts';
 import { expandCardLayout } from './document/component_expansion.ts';
 import { insertVisualBlock } from './document/visual_insertion.ts';
 import { validateStudioTemplate } from '../studio/studioTemplatePolicy.ts';
@@ -69,6 +70,7 @@ export interface BuilderEditorCoreProps {
   document: BuilderDocument;
   selectedId: string | null;
   onSelect: (id: string | null) => void;
+  onSavePolicy?: import('./document/nodePolicy.ts').PolicySave;
   onChangeDocument: (next: BuilderDocument, nextSelected?: string | null, removedId?: string) => boolean;
   csrfToken: string | null;
   viewport: BuilderViewport;
@@ -104,6 +106,7 @@ export function BuilderEditorCore({
   document: draft,
   selectedId,
   onSelect,
+  onSavePolicy,
   onChangeDocument,
   csrfToken,
   viewport,
@@ -173,6 +176,10 @@ export function BuilderEditorCore({
 
   const applyUpdate = (next: BuilderDocument | null, nextSelected?: string | null, removedId?: string): boolean => {
     if (!next) return false;
+    if (!allowsChange(draft, next)) {
+      onMessage?.(__("This change would affect a protected block."), true);
+      return false;
+    }
     if (!preservesAnchors(draft, next, removedId, blockSchemas)) {
       onMessage?.(__("Unresolved nodes must retain their position, ancestors and content."), true);
       return false;
@@ -514,6 +521,7 @@ export function BuilderEditorCore({
 
       {builderView === 'properties' && (
         <BuilderInspector
+          onSavePolicy={onSavePolicy}
           document={draft}
           selectedId={selectedId}
           blockSchemas={blockSchemas}

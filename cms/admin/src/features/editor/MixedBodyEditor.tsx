@@ -1,3 +1,5 @@
+import { policyProjection } from './mixedBodyCodec.ts';
+import { allowsChange } from '../../builder/document/nodePolicy.ts';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { Editor } from 'tinymce';
 import type { BlockCatalogItemDto } from '../../types.ts';
@@ -230,6 +232,10 @@ export function MixedBodyEditor({
     if (replacing.current) throw new Error('The entry content is being replaced. Wait for the current version.');
     try {
       const next = extractMixedBody(projection, root, { unfiltered });
+      if ((projection.source.includes('edit_policy') || next.includes('edit_policy'))
+        && !allowsChange(policyProjection(projection.source), policyProjection(next))) {
+        throw new Error(__("This change would affect a protected block."));
+      }
       invalid.current = false;
       setError('');
       lastEmitted.current = next;

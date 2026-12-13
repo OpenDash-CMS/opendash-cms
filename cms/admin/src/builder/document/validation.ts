@@ -1,3 +1,4 @@
+import { allowsChange } from './nodePolicy.ts';
 import { evaluateConditions } from '../../fields/conditions.ts';
 import { isUiOnlyFieldType } from '../../fields/helpers.ts';
 import type { FieldSpec } from '../../fields/types.ts';
@@ -392,6 +393,7 @@ export function preservesAnchors(
   deletedId?: string,
   blockCatalog: readonly BlockCatalogItemDto[] = [],
 ): boolean {
+  if (!allowsChange(before, after)) return false;
   const beforeEntries = allNodes(before);
   const afterEntries = allNodes(after);
   const deleted = deletedId ? locate(before, deletedId) : undefined;
