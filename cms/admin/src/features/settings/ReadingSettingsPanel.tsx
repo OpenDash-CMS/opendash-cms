@@ -12,6 +12,7 @@ import {
 import { useAdminConfirm } from '../../components/AdminConfirmProvider.tsx';
 import {
   ADMIN_CONTROL_CLASS,
+  ADMIN_RELATED_LINK_CLASS,
   AdminAlert,
   AdminButton,
   AdminPageHeader,
@@ -32,9 +33,6 @@ interface Props {
 
 type PageChoice = { id: number; title: string };
 type PendingDraft = { baseVersion: number; values: ReadingSettingsDraft };
-
-const RELATED_LINK_CLASS =
-  'inline-flex items-center rounded-md border border-zinc-200 bg-zinc-50 px-2.5 py-1 text-xs font-medium text-zinc-700 no-underline transition-colors hover:border-zinc-300 hover:bg-zinc-100 hover:text-zinc-950 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-od-accent';
 
 // Session-memory only. Never persist a draft belonging to another site/account.
 const pendingDrafts = new Map<string, PendingDraft>();
@@ -376,14 +374,14 @@ export function ReadingSettingsPanel({
     <section className="min-w-0 space-y-5" data-testid="reading-settings" aria-labelledby="reading-heading">
       <AdminPageHeader
         eyebrow={__('Settings')}
-        title={<span id="reading-heading">{__('Homepage and posts page')}</span>}
+        title={<span id="reading-heading">{__('Homepage & reading')}</span>}
         description={__('Choose a published page to display as the homepage and another page for the blog post listing. Using a page as the posts page does not delete its existing content.')}
       />
       <nav className="flex flex-wrap gap-2" aria-label={__('Related settings')}>
-        <a href="#/studio" className={RELATED_LINK_CLASS}>{__('Open Studio')}</a>
-        <a href="#/settings/general" className={RELATED_LINK_CLASS}>{__('General settings')}</a>
-        <a href="#/settings/permalinks" data-testid="reading-permalinks-link" className={RELATED_LINK_CLASS}>{__('Permalinks')}</a>
-        <a href="#/settings/seo" className={RELATED_LINK_CLASS}>{__('Homepage SEO')}</a>
+        <a href="#/studio/reading" data-testid="reading-studio-link" className={ADMIN_RELATED_LINK_CLASS}>{__('Homepage & reading in Studio')}</a>
+        <a href="#/settings/general" className={ADMIN_RELATED_LINK_CLASS}>{__('General settings')}</a>
+        <a href="#/settings/permalinks" data-testid="reading-permalinks-link" className={ADMIN_RELATED_LINK_CLASS}>{__('Permalinks')}</a>
+        <a href="#/settings/seo" className={ADMIN_RELATED_LINK_CLASS}>{__('Homepage SEO')}</a>
       </nav>
       <LocaleTabs
         localeState={localeState}
@@ -403,17 +401,31 @@ export function ReadingSettingsPanel({
           {stale && (
             <AdminAlert tone="warning" className="max-w-3xl space-y-2">
               <p>{__('The server version has changed. Your draft is retained.')}</p>
-              <AdminButton
-                variant="secondary"
-                size="sm"
-                disabled={saving || saved.version === baseVersion}
-                onClick={() => {
-                  setBaseVersion(saved.version); setStale(false);
-                  if (draftKey) pendingDrafts.set(draftKey, { baseVersion: saved.version, values: { ...draft } });
-                }}
-              >
-                {__('Use this draft with the latest server version ({{version}})', { version: saved.version })}
-              </AdminButton>
+              <div className="flex flex-wrap gap-2">
+                {saved.version === baseVersion ? (
+                  <AdminButton
+                    variant="secondary"
+                    size="sm"
+                    loading={loading}
+                    disabled={saving}
+                    onClick={() => void load()}
+                  >
+                    {__('Check latest version (keep draft)')}
+                  </AdminButton>
+                ) : (
+                  <AdminButton
+                    variant="secondary"
+                    size="sm"
+                    disabled={saving}
+                    onClick={() => {
+                      setBaseVersion(saved.version); setStale(false);
+                      if (draftKey) pendingDrafts.set(draftKey, { baseVersion: saved.version, values: { ...draft } });
+                    }}
+                  >
+                    {__('Use this draft with the latest server version ({{version}})', { version: saved.version })}
+                  </AdminButton>
+                )}
+              </div>
             </AdminAlert>
           )}
           {samePageConflict && <AdminAlert tone="error" className="max-w-3xl">{__('The two selections must not refer to the same page.')}</AdminAlert>}

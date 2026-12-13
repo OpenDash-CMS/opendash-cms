@@ -1,15 +1,11 @@
-import { AdminAlert } from '../../components/AdminPrimitives.tsx';
+import { ADMIN_CONTROL_CLASS, AdminAlert } from '../../components/AdminPrimitives.tsx';
 import { __ } from '../../i18n/index.tsx';
 import type { GeneralSettingsDraft } from '../../api/settings.ts';
 import type { PublicCspMode, UnfilteredHtmlPolicy } from '../../types.ts';
 
-const FIELD_CLASS =
-  'h-9 w-full max-w-xl rounded-md border border-zinc-300 bg-white px-3 text-sm text-zinc-900 ' +
-  'focus:border-od-accent focus:outline-none disabled:opacity-50';
-
 interface Props {
   draft: GeneralSettingsDraft;
-  isSecondaryLocale: boolean;
+  isSecondaryLocale?: boolean;
   saving: boolean;
   recoverySafeMode: boolean;
   onChange: (patch: Partial<GeneralSettingsDraft>) => void;
@@ -17,7 +13,7 @@ interface Props {
 
 export function GeneralSecurityPolicyFields({
   draft,
-  isSecondaryLocale,
+  isSecondaryLocale = false,
   saving,
   recoverySafeMode,
   onChange,
@@ -34,9 +30,9 @@ export function GeneralSecurityPolicyFields({
     { value: 'none', text: __('Disabled (Sanitize all rich-text & HTML blocks)') },
   ];
   return (
-    <div className="max-w-xl space-y-4 border-t border-zinc-200 pt-4">
+    <div className="max-w-3xl space-y-4">
       {recoverySafeMode && (
-        <AdminAlert tone="warning" className="max-w-xl" data-testid="recovery-safe-mode-policy-warning">
+        <AdminAlert tone="warning" className="max-w-3xl" data-testid="recovery-safe-mode-policy-warning">
           {__('Recovery safe mode is active. Public CSP is forced to Strict and unfiltered HTML is disabled.')}
         </AdminAlert>
       )}
@@ -47,7 +43,7 @@ export function GeneralSecurityPolicyFields({
         <select
           id="od-public-csp-mode"
           data-testid="public-csp-mode-select"
-          className={FIELD_CLASS}
+          className={ADMIN_CONTROL_CLASS}
           value={draft.public_csp_mode ?? 'off'}
           disabled={locked}
           onChange={(event) => onChange({ public_csp_mode: event.target.value as PublicCspMode })}
@@ -70,7 +66,7 @@ export function GeneralSecurityPolicyFields({
         <select
           id="od-unfiltered-html-policy"
           data-testid="unfiltered-html-policy-select"
-          className={FIELD_CLASS}
+          className={ADMIN_CONTROL_CLASS}
           value={draft.unfiltered_html_policy ?? 'admin_and_editor'}
           disabled={locked}
           onChange={(event) => onChange({ unfiltered_html_policy: event.target.value as UnfilteredHtmlPolicy })}

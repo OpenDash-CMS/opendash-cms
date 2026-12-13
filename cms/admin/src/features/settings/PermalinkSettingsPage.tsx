@@ -14,6 +14,7 @@ import { listTaxonomyDefinitions, type TaxonomyDefinition } from '../../api/taxo
 import type { AuthUser } from '../../types.ts';
 import {
   ADMIN_CONTROL_CLASS,
+  ADMIN_RELATED_LINK_CLASS,
   AdminAlert,
   AdminButton,
   AdminPageHeader,
@@ -123,6 +124,7 @@ export function PermalinkSettingsPage({ user, siteInstanceId, csrfToken, onApiEr
   const draftRef = useRef<PermalinkSettingsDraft | null>(null);
   draftRef.current = draft;
   const loadSerialRef = useRef(0);
+  const examplesSerialRef = useRef(0);
   const loadInFlightRef = useRef(false);
 
   const dirty = Boolean(saved && draft && !sameDraft(draft, draftFor(saved)));
@@ -130,6 +132,38 @@ export function PermalinkSettingsPage({ user, siteInstanceId, csrfToken, onApiEr
   useEffect(() => {
     mounted.current = true;
     return () => { mounted.current = false; onDirtyRef.current?.(false); };
+  }, []);
+
+  const refreshExamples = useCallback((typeCatalog: OwnedContentTypeWithSettings[], signal?: AbortSignal) => {
+    const serial = ++examplesSerialRef.current;
+    const publicTypes = typeCatalog.filter(type =>
+      !['section', 'pattern'].includes(type.descriptor.key)
+      && effectiveContentTypeSettings(type.descriptor.key, type.descriptor.settings).public
+      && type.status === 'active',
+    );
+    const candidates = [
+      ...publicTypes.filter(type => type.descriptor.key === 'post'),
+      ...publicTypes.filter(type => !['post', 'page'].includes(type.descriptor.key)).slice(0, 4),
+    ];
+    // Optional examples must never hold the authoritative settings form
+    // hostage if a provider's entry table is slow or unavailable.
+    void Promise.allSettled(candidates.map(async type => {
+      const table = await queryContentEntryTable(
+        type.descriptor.key, { status: 'published', limit: 1 }, signal,
+      );
+      const row = table.items[0];
+      const path = row ? safeServerPath(row.public_url) : null;
+      return path ? { label: type.descriptor.label, path } : null;
+    })).then(resolved => {
+      if (signal?.aborted || !mounted.current || serial !== examplesSerialRef.current) return;
+      setExamples(resolved.flatMap(item =>
+        item.status === 'fulfilled' && item.value ? [item.value] : [],
+      ));
+      const unauthorized = resolved.find(item =>
+        item.status === 'rejected' && item.reason instanceof ApiClientError && item.reason.status === 401,
+      );
+      if (unauthorized?.status === 'rejected') onApiErrorRef.current?.(unauthorized.reason);
+    });
   }, []);
 
   const load = useCallback(async (signal?: AbortSignal) => {
@@ -147,7 +181,6 @@ export function PermalinkSettingsPage({ user, siteInstanceId, csrfToken, onApiEr
       setSaved(config);
       setTypes(typeCatalog);
       setTaxonomies(taxonomyCatalog);
-      setExamples([]);
       const pending = pendingDrafts.get(key);
       if (pending) {
         setDraft(pending.draft);
@@ -158,37 +191,7 @@ export function PermalinkSettingsPage({ user, siteInstanceId, csrfToken, onApiEr
         setCustomMode(!PRESETS.some(item => item.value === config.post_structure));
         setStale(false);
       }
-
-      // Every preview path is returned by the canonical server entry-table API,
-      // using CURRENT saved settings. Unsaved form values never synthesize URLs.
-      const publicTypes = typeCatalog.filter(type =>
-        !['section', 'pattern'].includes(type.descriptor.key)
-        && effectiveContentTypeSettings(type.descriptor.key, type.descriptor.settings).public
-        && type.status === 'active',
-      );
-      const candidates = [
-        ...publicTypes.filter(type => type.descriptor.key === 'post'),
-        ...publicTypes.filter(type => !['post', 'page'].includes(type.descriptor.key)).slice(0, 4),
-      ];
-      // Optional examples must never hold the authoritative settings form
-      // hostage if a provider's entry table is slow or unavailable.
-      void Promise.allSettled(candidates.map(async type => {
-        const table = await queryContentEntryTable(
-          type.descriptor.key, { status: 'published', limit: 1 }, signal,
-        );
-        const row = table.items[0];
-        const path = row ? safeServerPath(row.public_url) : null;
-        return path ? { label: type.descriptor.label, path } : null;
-      })).then(resolved => {
-        if (signal?.aborted || !mounted.current || serial !== loadSerialRef.current) return;
-        setExamples(resolved.flatMap(item =>
-          item.status === 'fulfilled' && item.value ? [item.value] : [],
-        ));
-        const unauthorized = resolved.find(item =>
-          item.status === 'rejected' && item.reason instanceof ApiClientError && item.reason.status === 401,
-        );
-        if (unauthorized?.status === 'rejected') onApiErrorRef.current?.(unauthorized.reason);
-      });
+      refreshExamples(typeCatalog, signal);
     } catch (reason) {
       if (!signal?.aborted && mounted.current && serial === loadSerialRef.current) {
         setError(errorText(reason));
@@ -200,7 +203,7 @@ export function PermalinkSettingsPage({ user, siteInstanceId, csrfToken, onApiEr
         if (mounted.current) setLoading(false);
       }
     }
-  }, [key]);
+  }, [key, refreshExamples]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -284,8 +287,8 @@ export function PermalinkSettingsPage({ user, siteInstanceId, csrfToken, onApiEr
       }
       setStale(false);
       setNotice(__("Permalinks saved. Public URLs have been updated together on the server."));
-      // The PUT response is authoritative; keep the mounted form and notice.
-      setExamples([]);
+      // Refresh authoritative server example URLs without wiping existing examples mid-flight.
+      refreshExamples(types);
     } catch (reason) {
       if (!mounted.current) return;
       if (reason instanceof ApiClientError && reason.status === 412) {
@@ -301,7 +304,7 @@ export function PermalinkSettingsPage({ user, siteInstanceId, csrfToken, onApiEr
     } finally {
       if (mounted.current) setSaving(false);
     }
-  }, [saved, draft, key, csrfToken, dirty, stale, saving]);
+  }, [saved, draft, key, csrfToken, dirty, stale, saving, types, refreshExamples]);
 
   function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -355,9 +358,9 @@ export function PermalinkSettingsPage({ user, siteInstanceId, csrfToken, onApiEr
         description={__("Choose how public URLs are generated for posts, custom post types and taxonomies. Current URLs change only after a successful save. Pages always use the root path (/<slug>); patterns are always private.")}
       />
       <nav className="flex flex-wrap gap-2" aria-label={__("Related settings")}>
-        <a href="#/settings/reading" data-testid="permalinks-reading-link" className="inline-flex items-center rounded-md border border-zinc-200 bg-zinc-50 px-2.5 py-1 text-xs font-medium text-zinc-700 no-underline transition-colors hover:border-zinc-300 hover:bg-zinc-100 hover:text-zinc-950 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-od-accent">{__("Homepage and posts page")}</a>
-        <a href="#/settings/seo" className="inline-flex items-center rounded-md border border-zinc-200 bg-zinc-50 px-2.5 py-1 text-xs font-medium text-zinc-700 no-underline transition-colors hover:border-zinc-300 hover:bg-zinc-100 hover:text-zinc-950 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-od-accent">{__("Homepage SEO")}</a>
-        <a href="#/tools/redirects" className="inline-flex items-center rounded-md border border-zinc-200 bg-zinc-50 px-2.5 py-1 text-xs font-medium text-zinc-700 no-underline transition-colors hover:border-zinc-300 hover:bg-zinc-100 hover:text-zinc-950 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-od-accent">{__("Redirects & 404")}</a>
+        <a href="#/settings/reading" data-testid="permalinks-reading-link" className={ADMIN_RELATED_LINK_CLASS}>{__("Homepage & reading")}</a>
+        <a href="#/settings/seo" className={ADMIN_RELATED_LINK_CLASS}>{__("Homepage SEO")}</a>
+        <a href="#/tools/redirects" className={ADMIN_RELATED_LINK_CLASS}>{__("Redirects & 404")}</a>
       </nav>
       {loading && <p role="status" className="text-sm text-zinc-500">{__("Loading permalink settings…")}</p>}
       {error && <AdminAlert tone="error">{error}</AdminAlert>}
@@ -378,7 +381,7 @@ export function PermalinkSettingsPage({ user, siteInstanceId, csrfToken, onApiEr
         <AdminAlert tone="warning" className="space-y-2">
           <p>{__("Server settings are newer than the version you started editing. Your form is retained and Save is temporarily disabled to prevent overwriting.")}</p>
           <div className="flex flex-wrap gap-2">
-            <AdminButton variant="secondary" size="sm" disabled={loading || saving} onClick={async () => { if (!dirty || await confirmActionMessage(__("Discard unsaved changes and reload?"))) await load(); }}>
+            <AdminButton variant="secondary" size="sm" disabled={loading || saving} onClick={() => { void load(); }}>
               {__("Check latest version")}
             </AdminButton>
             <AdminButton variant="secondary" size="sm" disabled={loading || saving} onClick={discardStaleAndReload}>
@@ -549,7 +552,7 @@ export function PermalinkSettingsPage({ user, siteInstanceId, csrfToken, onApiEr
             <AdminButton type="submit" variant="primary" loading={saving} disabled={!csrfToken || !dirty || stale || loading}>
               {saving ? __("Saving…") : __("Save permalinks")}
             </AdminButton>
-            <AdminButton variant="secondary" disabled={!dirty || stale || saving} onClick={async () => { if (await confirmActionMessage(__("Discard unsaved changes and reload?"))) resetDraft(); }}>
+            <AdminButton variant="secondary" disabled={!dirty || stale || saving} onClick={async () => { if (await confirmActionMessage(__("Discard unsaved permalink changes?"))) resetDraft(); }}>
               {__("Discard changes")}
             </AdminButton>
             <span className="text-xs text-zinc-500">{dirty ? __("Version {{version}} · Unsaved", { version: saved.version }) : __("Version {{version}} · Synced", { version: saved.version })}</span>
