@@ -25,6 +25,7 @@ import zipfile
 
 SKILL_NAMES = (
     "opendash-theme",
+    "opendash-theme-design",
     "opendash-stitch-to-theme",
     "opendash-theme-authoring",
     "opendash-plugin-authoring",
@@ -182,6 +183,15 @@ class _SelfTests(unittest.TestCase):
             self.assertTrue(zip_res["ok"], zip_res)
             with zipfile.ZipFile(zip_target, "r") as zf:
                 names = set(zf.namelist())
+                extracted = tmp_path / "extracted"
+                zf.extractall(extracted)
+            root = extracted / "opendash-theme-kit" / "skills"
+            self.assertEqual(
+                {f.parent.name for f in root.glob("*/SKILL.md")},
+                {"opendash-theme", "opendash-theme-design", "opendash-stitch-to-theme",
+                 "opendash-theme-authoring", "opendash-theme-qa", "opendash-plugin-authoring"},
+            )
+            self.assertTrue((root / "opendash-stitch-to-theme/scripts/audit_stitch_html.py").is_file())
             self.assertIn("opendash-theme-kit/plugin.json", names)
             self.assertIn("opendash-theme-kit/rules/AGENTS.md", names)
             self.assertIn("opendash-theme-kit/skills/opendash-stitch-to-theme/SKILL.md", names)
