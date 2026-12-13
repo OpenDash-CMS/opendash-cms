@@ -361,9 +361,11 @@ pub async fn preview_entry_builder_with_cache(
         let commerce_enabled = crate::storage::settings::is_commerce_enabled_in_conn(&mut *tx)
             .await
             .unwrap_or(false);
-        let (_, bcp47_tag, dir) =
-            crate::storage::settings::get_locale_bcp47_and_dir_in_conn(&mut *tx, Some(&current.locale))
-                .await?;
+        let (_, bcp47_tag, dir) = crate::storage::settings::get_locale_bcp47_and_dir_in_conn(
+            &mut *tx,
+            Some(&current.locale),
+        )
+        .await?;
         tx.rollback().await?;
         (
             current,
