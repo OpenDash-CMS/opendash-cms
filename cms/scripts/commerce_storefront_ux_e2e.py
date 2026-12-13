@@ -61,12 +61,32 @@ def assert_zero_overflow(page, label: str, width: int) -> None:
 def verify_viewports_and_a11y(browser, base: str, order_number: str, theme: str, feat: str, var_m: str, checks: dict[str, str]) -> None:
     page_errors: list[str] = []
     console_errors: list[str] = []
+    failed_http: list[str] = []
 
     guest_ctx = browser.new_context(viewport={"width": 1440, "height": 900})
     page = guest_ctx.new_page()
     page.set_default_timeout(20000)
     page.on("pageerror", lambda err: page_errors.append(str(err)))
-    page.on("console", lambda msg: console_errors.append(msg.text) if msg.type == "error" else None)
+
+    def on_console(msg) -> None:
+        if msg.type != "error":
+            return
+        url = (msg.location or {}).get("url", "")
+        if url.endswith("/favicon.ico") or url.endswith("/api/public/commerce/orders/lookup"):
+            return
+        console_errors.append(f"{msg.text} ({url})")
+
+    def on_response(resp) -> None:
+        if resp.status < 400:
+            return
+        if resp.url.endswith("/favicon.ico") or (
+            resp.status == 404 and resp.url.endswith("/api/public/commerce/orders/lookup")
+        ):
+            return
+        failed_http.append(f"{resp.status} {resp.request.method} {resp.url}")
+
+    page.on("console", on_console)
+    page.on("response", on_response)
 
     # 1. Media unification on /shop & /products/ao-thun-ux
     page.goto(f"{base}/shop", wait_until="domcontentloaded")
@@ -225,7 +245,12 @@ def verify_viewports_and_a11y(browser, base: str, order_number: str, theme: str,
                 tops = page.locator(".od-commerce-step").evaluate_all("els => els.map(e => Math.round(e.getBoundingClientRect().top))")
                 assert len(tops) == 3 and (max(tops) - min(tops)) <= 4, f"Steps wrapped at 390px: {tops}"
 
-    assert not page_errors and not console_errors, (theme, page_errors, console_errors)
+    assert not page_errors and not console_errors and not failed_http, (
+        theme,
+        page_errors,
+        console_errors,
+        failed_http,
+    )
     guest_ctx.close()
     checks[f"{theme}_ux_and_a11y"] = "PASS"
 
