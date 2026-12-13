@@ -57,7 +57,7 @@ Qua quá trình xây dựng và kiểm chứng đồng thời **10 showcase them
    - Tại [`build_entry_view_with_defs`](../../cms/crates/opendash-engine/src/content_render/entry_view.rs#L150-L163), `excerpt_plain` tường minh vẫn qua [`truncate_excerpt`](../../cms/crates/opendash-engine/src/content_render/entry_view_helpers.rs#L31-L54) bị cắt ở `200` ký tự + `"..."`.
 
 5. **`visual_qa_runner.py` chưa kích hoạt tải ảnh `loading="lazy"` trước khi kiểm tra và chụp `full_page=True`:**
-   - [`run_browser_qa`](../../.agents/skills/opendash-theme-qa/scripts/visual_qa_runner.py#L356-L408) đo `naturalWidth === 0` và chụp `full_page=True` ngay tại scroll `(0, 0)`, khiến ảnh `loading="lazy"` dưới fold bị báo lỗi giả.
+   - [`run_browser_qa`](https://github.com/OpenDash-CMS/opendash-cms/blob/c8d1b21440616cc28432a03db0f7373ccaebb087/.agents/skills/opendash-theme-qa/scripts/visual_qa_runner.py#L356-L408) đo `naturalWidth === 0` và chụp `full_page=True` ngay tại scroll `(0, 0)`, khiến ảnh `loading="lazy"` dưới fold bị báo lỗi giả.
 
 ---
 
@@ -261,15 +261,15 @@ Tạo `cms/migrations/0081_blueprint_menus_and_post_excerpt.sql` (đăng ký tro
 
 ### 5. Nâng cấp `visual_qa_runner.py` & Đồng bộ Skills / `opendash-theme-kit`
 
-1. **[`visual_qa_runner.py`](../../.agents/skills/opendash-theme-qa/scripts/visual_qa_runner.py):**
+1. **[`visual_qa_runner.py`](https://github.com/OpenDash-CMS/opendash-cms/blob/c8d1b21440616cc28432a03db0f7373ccaebb087/.agents/skills/opendash-theme-qa/scripts/visual_qa_runner.py):**
    - Trước `dom_probe` và `page.screenshot(..., full_page=True)`, gọi helper `_trigger_lazy_media_and_reset_scroll(page, viewport_height)`:
      - Tính bước cuộn `step_px = max(120, int(viewport_height * 0.75))` (tối đa `80` bước, dùng `window.scrollTo({ top: y, left: 0, behavior: 'instant' })` trên cả bước cuộn lẫn reset về `(0, 0)` để không xung đột `scroll-behavior: smooth`).
      - Chờ bounded (`<= 3000ms`) cho mọi `<img>` hoàn tất load/decode (`img.decode().catch(() => {})`) và `document.fonts.ready`.
      - Đưa scroll về `(0, 0)` + 2 `requestAnimationFrame` trước `dom_probe` và screenshot.
    - Bổ sung unit tests trong `_SelfTests`.
 2. **Skills & `opendash-theme-kit`:**
-   - Cập nhật [blueprint-and-seed.md](../../.agents/skills/opendash-theme-authoring/references/blueprint-and-seed.md) và [SKILL.md (`opendash-theme-qa`)](../../.agents/skills/opendash-theme-qa/SKILL.md).
-   - Tăng version `1.2.0` → `1.3.0` trong [`plugin.json`](../../cms/packages/opendash-theme-kit/plugin.json) và [`README.md`](../../cms/packages/opendash-theme-kit/README.md).
+   - Cập nhật [blueprint-and-seed.md](https://github.com/OpenDash-CMS/opendash-cms/blob/c8d1b21440616cc28432a03db0f7373ccaebb087/.agents/skills/opendash-theme-authoring/references/blueprint-and-seed.md) và [SKILL.md (`opendash-theme-qa`)](https://github.com/OpenDash-CMS/opendash-cms/blob/c8d1b21440616cc28432a03db0f7373ccaebb087/.agents/skills/opendash-theme-qa/SKILL.md).
+   - Tăng version `1.2.0` → `1.3.0` trong [`plugin.json`](https://github.com/OpenDash-CMS/opendash-cms/blob/c8d1b21440616cc28432a03db0f7373ccaebb087/cms/packages/opendash-theme-kit/plugin.json) và [`README.md`](https://github.com/OpenDash-CMS/opendash-cms/blob/c8d1b21440616cc28432a03db0f7373ccaebb087/cms/packages/opendash-theme-kit/README.md).
 
 ---
 
@@ -315,7 +315,7 @@ Tạo `cms/migrations/0081_blueprint_menus_and_post_excerpt.sql` (đăng ký tro
    - Update [tests/content/provider_taxonomy_and_routes.rs](../../cms/crates/opendash-server/tests/content/provider_taxonomy_and_routes.rs), [tests/content/unified_field_content_cutover.rs](../../cms/crates/opendash-server/tests/content/unified_field_content_cutover.rs), [tests/ops.rs](../../cms/crates/opendash-server/tests/ops.rs), [tests/ops/cli_setup_test.rs](../../cms/crates/opendash-server/tests/ops/cli_setup_test.rs) + Create `cms/crates/opendash-server/tests/ops/blueprint_offline_seeding_v2.rs`.
    - Update [cms/l10n/error_codes.json](../../cms/l10n/error_codes.json), [cms/l10n/opendash.pot](../../cms/l10n/opendash.pot), [cms/l10n/vi.po](../../cms/l10n/vi.po), and [cms/scripts/check-i18n-inventory.json](../../cms/scripts/check-i18n-inventory.json) cho các thông báo lỗi mới và thông báo CLI `internal-only`.
 5. **Skills & `opendash-theme-kit`:**
-   - Modify [visual_qa_runner.py](../../.agents/skills/opendash-theme-qa/scripts/visual_qa_runner.py), [SKILL.md](../../.agents/skills/opendash-theme-qa/SKILL.md), [blueprint-and-seed.md](../../.agents/skills/opendash-theme-authoring/references/blueprint-and-seed.md), [plugin.json](../../cms/packages/opendash-theme-kit/plugin.json), [README.md](../../cms/packages/opendash-theme-kit/README.md).
+   - Modify [visual_qa_runner.py](https://github.com/OpenDash-CMS/opendash-cms/blob/c8d1b21440616cc28432a03db0f7373ccaebb087/.agents/skills/opendash-theme-qa/scripts/visual_qa_runner.py), [SKILL.md](https://github.com/OpenDash-CMS/opendash-cms/blob/c8d1b21440616cc28432a03db0f7373ccaebb087/.agents/skills/opendash-theme-qa/SKILL.md), [blueprint-and-seed.md](https://github.com/OpenDash-CMS/opendash-cms/blob/c8d1b21440616cc28432a03db0f7373ccaebb087/.agents/skills/opendash-theme-authoring/references/blueprint-and-seed.md), [plugin.json](https://github.com/OpenDash-CMS/opendash-cms/blob/c8d1b21440616cc28432a03db0f7373ccaebb087/cms/packages/opendash-theme-kit/plugin.json), [README.md](https://github.com/OpenDash-CMS/opendash-cms/blob/c8d1b21440616cc28432a03db0f7373ccaebb087/cms/packages/opendash-theme-kit/README.md).
 
 ---
 
@@ -400,11 +400,11 @@ Tạo `cms/migrations/0081_blueprint_menus_and_post_excerpt.sql` (đăng ký tro
 ### Slice S05 — Lazy-Image Scroll trong `visual_qa_runner.py`, Docs & `opendash-theme-kit` v1.3.0
 - **Dependencies:** `S04`.
 - **File Ownership:**
-  - [`.agents/skills/opendash-theme-qa/scripts/visual_qa_runner.py`](../../.agents/skills/opendash-theme-qa/scripts/visual_qa_runner.py)
-  - [`.agents/skills/opendash-theme-qa/SKILL.md`](../../.agents/skills/opendash-theme-qa/SKILL.md)
-  - [`.agents/skills/opendash-theme-authoring/references/blueprint-and-seed.md`](../../.agents/skills/opendash-theme-authoring/references/blueprint-and-seed.md)
-  - [`cms/packages/opendash-theme-kit/plugin.json`](../../cms/packages/opendash-theme-kit/plugin.json)
-  - [`cms/packages/opendash-theme-kit/README.md`](../../cms/packages/opendash-theme-kit/README.md)
+  - [`.agents/skills/opendash-theme-qa/scripts/visual_qa_runner.py`](https://github.com/OpenDash-CMS/opendash-cms/blob/c8d1b21440616cc28432a03db0f7373ccaebb087/.agents/skills/opendash-theme-qa/scripts/visual_qa_runner.py)
+  - [`.agents/skills/opendash-theme-qa/SKILL.md`](https://github.com/OpenDash-CMS/opendash-cms/blob/c8d1b21440616cc28432a03db0f7373ccaebb087/.agents/skills/opendash-theme-qa/SKILL.md)
+  - [`.agents/skills/opendash-theme-authoring/references/blueprint-and-seed.md`](https://github.com/OpenDash-CMS/opendash-cms/blob/c8d1b21440616cc28432a03db0f7373ccaebb087/.agents/skills/opendash-theme-authoring/references/blueprint-and-seed.md)
+  - [`cms/packages/opendash-theme-kit/plugin.json`](https://github.com/OpenDash-CMS/opendash-cms/blob/c8d1b21440616cc28432a03db0f7373ccaebb087/cms/packages/opendash-theme-kit/plugin.json)
+  - [`cms/packages/opendash-theme-kit/README.md`](https://github.com/OpenDash-CMS/opendash-cms/blob/c8d1b21440616cc28432a03db0f7373ccaebb087/cms/packages/opendash-theme-kit/README.md)
 - **Acceptance Criteria:**
   - `visual_qa_runner.py --self-test` PASS; `_trigger_lazy_media_and_reset_scroll` dùng `behavior: 'instant'` cuộn qua toàn trang kích hoạt ảnh `loading="lazy"`, đợi decode rồi reset về `(0, 0)` trước `dom_probe` & `screenshot(full_page=True)`, đồng thời `_shutdown_playwright_cleanly` giới hạn thời gian đóng browser/driver trên Windows để tránh treo pipe sau khi hoàn tất.
   - `sync_contract_check.py`, `check-agent-artifacts.py`, và `pack-plugin.py --self-test` + `pack-plugin.py --verify` PASS 100% ở phiên bản `1.3.0`.

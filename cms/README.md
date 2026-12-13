@@ -34,7 +34,7 @@
 ### Database, SDK, Packages, Tooling & Deployment
 - `migrations/`: [`./migrations/README.md`](./migrations/README.md) — 78 embedded forward-only SQLite migrations (`0001`–`0081`, omitting `0016`, `0078`, `0079`).
 - `l10n/`: Canonical Gettext catalog (`opendash.pot`), Vietnamese translation (`vi.po`), and `error_codes.json` compiled into `opendash-embedded-assets`.
-- `packages/`: Distributable developer packages — [`./packages/opendash-sdk/README.md`](./packages/opendash-sdk/README.md) (`@opendash/sdk` TypeScript types & offline JS test harness) and [`./packages/opendash-theme-kit/README.md`](./packages/opendash-theme-kit/README.md) (Antigravity theme/plugin/Stitch authoring kit).
+- `packages/`: Distributable developer packages — [`./packages/opendash-sdk/README.md`](./packages/opendash-sdk/README.md) (`@opendash/sdk` TypeScript types & offline JS test harness) and [OpenDash Skills](https://github.com/OpenDash-CMS/opendash-skills) (separate repository).
 - `sdk/`: [`./sdk/README.md`](./sdk/README.md) — Canonical JS type contract (`sdk/js/opendash.d.ts`) for `globalThis.od.*` and Rust WASM ABI reference (`crates/opendash-plugin-sdk`).
 - `scripts/`: [`./scripts/README.md`](./scripts/README.md) — Build, grouped fast test, worktree, architecture/plan/i18n gate, CodeGraph, Cloud Library, Update Feed, benchmark, and live-browser E2E scripts.
 - `deploy/`: [`./deploy/README.md`](./deploy/README.md) — Linux installer, hardened `systemd` unit, Caddy/Nginx reverse-proxy templates, and Docker Distroless bundle.
@@ -63,3 +63,18 @@
 - Run: `python cms/scripts/check-standards.py && python cms/scripts/check-plans.py && python .agents/scripts/check-agent-artifacts.py`
 - Run: `node cms/scripts/check-i18n.mjs --strict && npm --prefix cms/admin run typecheck && npm --prefix cms/admin run build`
 - Run: `cargo fmt --manifest-path cms/Cargo.toml --all --check && python cms/scripts/run-tests.py --changed` (pre-release full suite: `python cms/scripts/run-tests.py --group all --release`)
+
+## Theme contracts and operator checks
+
+The CMS owns [core-catalog.json](contracts/core-catalog.json). Regenerate it after schema changes with
+`cargo run --locked --manifest-path cms/Cargo.toml -p opendash-core --example theme_catalog -- --write` from the repository root. Review the diff and run the same command with `--check`. Keep skill edits in OpenDash Skills. A pinned snapshot can lag main. Discover actual site capabilities before writing.
+
+For the following optional browser tests, use a trusted, reviewed checkout of OpenDash Skills containing `skills/` and `packages/`. The path points at the checkout root. Supply an existing debug binary and an isolated test environment. Scripts from the selected checkout or ZIP execute locally.
+
+```sh
+python3 cms/scripts/remote_website_builder_e2e.py --binary "$CMS_BINARY" --skills-repo "$SKILLS_REPO"
+python3 cms/scripts/core_blocks_v3_and_studio_route_e2e.py --binary "$CMS_BINARY" --visual-qa --skills-repo "$SKILLS_REPO"
+python3 cms/scripts/remote_theme_e2e.py --binary "$CMS_BINARY" --skills-repo "$SKILLS_REPO"
+# Alternatively, with an independently verified ZIP and no Skills checkout
+python3 cms/scripts/remote_theme_e2e.py --binary "$CMS_BINARY" --kit "$ZIP" --sha256 "$SHA256"
+```

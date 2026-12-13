@@ -13,7 +13,8 @@ Bảng mục lục này theo dõi toàn bộ các đặc tả thiết kế kỹ 
 | [Editor và Studio dùng chung nội dung trang](editor-studio-tabs.md) | 2026-12-13 | Codex | **Verified** [Kiểm chứng](../verification/editor-studio-tabs.md) | Admin Editor, Studio | HTML toàn nguồn, Preview gom block và mở Studio. |
 | --- | --- | --- | --- | --- | --- |
 | [Commerce Storefront UX, Navigation Parity & Product Media Unification](commerce-storefront-ux-and-media.md) | 2026-12-13 | Orion / Elephant | Approved | Commerce, Builder, Storage, Admin, Themes | Hợp nhất ảnh đại diện + thư viện sản phẩm, tra cứu đơn /orders/lookup, UX/A11y/L10n giỏ hàng & thanh toán, đồng bộ danh mục với Shop & điều hướng tài khoản (0 migrations, 0 new deps). |
-| [Theme Kit distribution](theme-kit-distribution.md) | 2026-12-13 | Codex | Approved | Theme Kit, CI | K12 versioned distribution and updates |
+| [Skills migration](skills-migration.md) | 2026-12-13 | Codex | **Verified** [Kiểm chứng](../verification/skills-migration.md) | Skills, CI | #768 · K13–K19 source ownership and catalog synchronization |
+| [Theme Kit distribution](theme-kit-distribution.md) | 2026-12-13 | Codex | Implemented (#767) | Theme Kit, CI | [Evidence](../verification/theme-kit-distribution.md) K12 versioned distribution and updates |
 | [Theme Kit acceptance](theme-kit-acceptance.md) | 2026-12-13 | Codex | Implemented (#765) | Skills, CI, QA | [Evidence](../verification/theme-kit-acceptance.md) K10–K11 catalog integrity and remote acceptance |
 | [Theme Kit delivery and continuity](theme-kit-delivery.md) | 2026-12-13 | Codex | Implemented (#764) | Skills, Theme Kit | K06–K09 QA, release, discovery history and private adapter |
 | [OpenDash Theme Development Kit Master Plan](theme-development-kit-master-plan.md) | 2026-12-13 | Codex | Implemented (K01–K05, #763) | Skills, Theme Kit | K01–K12 roadmap and K01–K05 remote authoring foundation |

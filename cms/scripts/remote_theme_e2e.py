@@ -4,6 +4,7 @@ import copy
 import json
 import shutil
 from contextlib import contextmanager
+from skills_repo import package_source
 from theme_kit_acceptance import BRIEFS, api, clean_env, inspect_zip, install_kit, require, session, sha
 from pathlib import Path
 import secrets
@@ -240,16 +241,21 @@ def main():
     parser.add_argument("--case", choices=("service", "shop"))
     parser.add_argument("--transport", choices=("rest", "mcp"))
     parser.add_argument("--agents", action="store_true", help="Wait for independent client sessions")
+    parser.add_argument("--skills-repo", type=Path, help="Reviewed OpenDash Skills checkout")
     parser.add_argument("--kit", type=Path, help="Reuse an operator-built kit ZIP")
     parser.add_argument("--sha256", help="Expected digest of the operator-built kit")
     args = parser.parse_args()
-    if bool(args.kit) != bool(args.sha256) or not __debug__:
-        parser.error("Supply --kit and --sha256 together and enable Python assertions")
+    if not __debug__:
+        parser.error("Enable Python assertions")
+    try:
+        packer = package_source(args.skills_repo, args.kit, args.sha256)
+    except (ValueError, OSError) as error:
+        parser.error(str(error))
     with tempfile.TemporaryDirectory() as tmp, sync_playwright() as pw:
         root = Path(tmp).resolve()
         bundle = args.kit or root / "kit.zip"
         if not args.kit:
-            subprocess.run([sys.executable, CMS / "packages/opendash-theme-kit/pack-plugin.py",
+            subprocess.run([sys.executable, packer,
                             "--out", bundle], check=True)
         skills = install_kit(bundle, root / "installed", args.sha256 or sha(bundle))
         print("KIT", sha(bundle), "BINARY", sha(args.binary), flush=True)

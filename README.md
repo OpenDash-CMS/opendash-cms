@@ -8,7 +8,7 @@ Quá trình thiết kế và kiểm chứng tuân theo quy trình **EGM (Elephan
 
 ## Phát triển theme qua MCP và REST
 
-[Xem hướng dẫn cài đặt và cập nhật Theme Development Kit](cms/packages/opendash-theme-kit/README.md#project-installation-and-updates). Bộ 7 skill hỗ trợ dựng, kiểm tra và bàn giao theme từ xa. Bản 1.4.0 đang chờ phát hành.
+[Xem hướng dẫn cài đặt và cập nhật Theme Development Kit](https://github.com/OpenDash-CMS/opendash-skills). Bộ 7 skill hỗ trợ dựng, kiểm tra và bàn giao theme từ xa. Bản 1.4.0 đang chờ phát hành.
 
 ## Cấu trúc thư mục
 
