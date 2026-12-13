@@ -5,6 +5,7 @@ import { ModalDialog, ModalDialogHeader } from '../../components/ModalDialog.tsx
 
 export interface SingleEditBuilderPromptDialogProps {
   open: boolean;
+  published?: boolean;
   entryId: number | null;
   saving: boolean;
   dirtySections?: string[];
@@ -15,7 +16,7 @@ export interface SingleEditBuilderPromptDialogProps {
 }
 
 export const SingleEditBuilderPromptDialog: React.FC<SingleEditBuilderPromptDialogProps> = ({
-  open,
+  open, published,
   entryId,
   saving,
   dirtySections = [],
@@ -44,6 +45,7 @@ export const SingleEditBuilderPromptDialog: React.FC<SingleEditBuilderPromptDial
         <p className="text-sm text-zinc-600">
           {__('Visual Studio edits the full visual layout of this entry using live page blocks.')}
         </p>
+        {published && <p className="text-sm text-amber-800">{__('Saving updates the published page immediately.')}</p>}
         {dirtySections.length > 0 && (
           <div
             className="rounded-lg border border-zinc-200 bg-zinc-50 p-3 text-xs text-zinc-700"
@@ -93,7 +95,7 @@ export const SingleEditBuilderPromptDialog: React.FC<SingleEditBuilderPromptDial
             onClick={() => void onSaveAndOpen()}
             data-testid="builder-prompt-save"
           >
-            {saving ? __('Saving…') : __('Save & open Builder')}
+            {saving ? __('Saving…') : __('Save & open Studio')}
           </AdminButton>
         </div>
       </div>

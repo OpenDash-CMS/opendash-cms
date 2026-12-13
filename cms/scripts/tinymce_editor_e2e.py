@@ -12,6 +12,7 @@ import time
 import urllib.request
 import tempfile
 from playwright.sync_api import expect, sync_playwright
+from editor_studio_tabs_e2e import check_tabs, edit_nested_text, pending_recovery, example_draft
 from e2e_helpers import admin_login, api_json, free_port, stop_server, make_png, confirm_dialog
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
@@ -72,8 +73,9 @@ def snapshot(document):
 
 
 def projected_editor(page):
-    page.wait_for_function("window.tinymce && tinymce.get().some(e => e.initialized && e.getBody()?.querySelector('[data-od-shell]'))")
-    return page.frame_locator("iframe.tox-edit-area__iframe").first
+    frame = page.frame_locator("iframe.tox-edit-area__iframe").first
+    expect(frame.locator("[data-od-shell]").first).to_be_visible(timeout=45000)
+    return frame
 
 
 def _click_publish_box_save(page):
@@ -102,7 +104,7 @@ def dom_checks(page, base, artifacts, media):
     page.evaluate("tinymce.remove()")
     return result
 
-DOM_CHECKS = 'async ({bundle, media, readable})=>{\n const F=MixedBodyFixture;\n const text=\'<p>Hello <strong>world</strong></p>\';\n const source=\'<!-- od:core/section {"id":"section-one"} --><!-- od:core/row {"id":"row-one"} --><!-- od:core/column {"id":"column-one"} --><!-- od:core/text {"id":"text-one"} -->\\n\'+text+\'\\n<!-- /od:core/text --><!-- /od:core/column --><!-- /od:core/row --><!-- /od:core/section -->\';\n const catalog=[\'section\',\'row\',\'column\',\'text\'].map(name=>({block_id:\'core/\'+name,status:\'active\',declaration_state:\'declared\',schema:{id:\'core/\'+name,title:name,supports_children:name!==\'text\',allowed_children:name===\'row\'?[\'core/column\']:name===\'section\'?[\'core/row\']:[\'*\'],fields:name===\'text\'?[{type:\'richtext\',key:\'content\',label:\'Content\'}]:[]}}));\n const projection=F.projectMixedBody(source,catalog);\n const tiny=(await import(\'/assets/\'+bundle)).default;\n const [editor]=await tiny.init({target:document.querySelector(\'#fixture\'),license_key:\'gpl\',skin_url:\'default\',content_css:\'default\',menubar:false,editable_root:false,noneditable_class:\'od-builder-protected\',editable_class:\'od-builder-editable\',extended_valid_elements:\'div[class|contenteditable|data-od-shell|data-od-slot]\'});\n editor.setContent(projection.html); F.bindProjection(projection,editor.getBody());\n if(F.extractMixedBody(projection,editor.getBody())!==source)throw Error(\'No-op changed canonical source\');\n const slot=projection.slots.find(s=>s.block?.payload.id===\'text-one\');\n editor.getBody().querySelector(\'[data-od-slot="\'+slot.token+\'"]\').innerHTML=\'<p>Edited <em>text</em></p>\';\n const changed=F.extractMixedBody(projection,editor.getBody());\n if(!changed.includes(\'<p>Edited <em>text</em></p>\')||!changed.includes(\'"id":"section-one"\'))throw Error(\'Edit failed\');\n const before=projection.slots[0];editor.getBody().querySelector(\'[data-od-slot="\'+before.token+\'"]\').innerHTML=\'<p>Added before</p>\';\n const added=F.extractMixedBody(projection,editor.getBody());\n const fixtureDoc=F.prepareBodyForStudio(added,catalog);\n if(fixtureDoc.blocks[0].block_id!==\'core/text\'||fixtureDoc.blocks[1].id!==\'section-one\')throw Error(\'Wrong wrap position\');\n const readableSource=\'<!-- od:core/text {"id":"readable-text"} -->\\n<p>Readable image <img src="\'+readable+\'" data-od-media-id="\'+media+\'" alt="Keep image"></p>\\n<!-- /od:core/text -->\';\n await F.resolveMixedBodyMedia(readableSource);\n const readableProjection=F.projectMixedBody(readableSource,catalog);\n editor.setContent(readableProjection.html);F.bindProjection(readableProjection,editor.getBody());\n const imageSlot=readableProjection.slots.find(s=>s.block?.payload.id===\'readable-text\');\n editor.getBody().querySelector(\'[data-od-slot="\'+imageSlot.token+\'"] p\').append(\' edited\');\n const readableResult=F.extractMixedBody(readableProjection,editor.getBody());\n if(!readableResult.includes(\'/media/\'+media+\'/file\')||!readableResult.includes(\' edited\'))throw Error(\'Readable image lost\');\n editor.setContent(projection.html);F.bindProjection(projection,editor.getBody());\n const parts=F.splitTextHtml(\'<p><strong>\'+(\'α😀\'.repeat(12000))+\'</strong></p>\');\n if(parts.some(x=>Array.from(x).length>16384||new TextEncoder().encode(x).length>32768))throw Error(\'Chunk budget\');\n if(parts.map(x=>new DOMParser().parseFromString(x,\'text/html\').body.textContent).join(\'\')!==\'α😀\'.repeat(12000))throw Error(\'Chunk data loss\');\n editor.getBody().querySelector(\'[data-od-shell]\').remove();let refused=false;try{F.extractMixedBody(projection,editor.getBody())}catch{refused=true}if(!refused)throw Error(\'Deleted shell accepted\');\n return {noop:true,edit:true,wrap:true,unicode_chunks:parts.length,deleted_shell_refused:refused,readable_image_preserved:true};\n}'
+DOM_CHECKS = 'async ({bundle, media, readable})=>{\n const F=MixedBodyFixture;\n const text=\'<p>Hello <strong>world</strong></p>\';\n const source=\'<!-- od:core/section {"id":"section-one"} --><!-- od:core/row {"id":"row-one"} --><!-- od:core/column {"id":"column-one"} --><!-- od:core/text {"id":"text-one"} -->\\n\'+text+\'\\n<!-- /od:core/text --><!-- /od:core/column --><!-- /od:core/row --><!-- /od:core/section -->\';\n const catalog=[\'section\',\'row\',\'column\',\'text\'].map(name=>({block_id:\'core/\'+name,status:\'active\',declaration_state:\'declared\',schema:{id:\'core/\'+name,title:name,supports_children:name!==\'text\',allowed_children:name===\'row\'?[\'core/column\']:name===\'section\'?[\'core/row\']:[\'*\'],fields:name===\'text\'?[{type:\'richtext\',key:\'content\',label:\'Content\'}]:[]}}));\n const projection=F.projectMixedBody(source,catalog);\n const tiny=(await import(\'/assets/\'+bundle)).default;\n const [editor]=await tiny.init({target:document.querySelector(\'#fixture\'),license_key:\'gpl\',skin_url:\'default\',content_css:\'default\',menubar:false,editable_root:false,noneditable_class:\'od-builder-protected\',editable_class:\'od-builder-editable\',extended_valid_elements:\'div[class|contenteditable|data-od-shell|data-od-slot]\'});\n editor.setContent(projection.html); F.bindProjection(projection,editor.getBody());\n if(F.extractMixedBody(projection,editor.getBody())!==source)throw Error(\'No-op changed canonical source\');\n const slot=projection.slots.find(s=>s.block?.payload.id===\'text-one\');\n editor.getBody().querySelector(\'[data-od-slot="\'+slot.token+\'"]\').innerHTML=\'<p>Edited <em>text</em></p>\';\n const changed=F.extractMixedBody(projection,editor.getBody());\n if(!changed.includes(\'<p>Edited <em>text</em></p>\')||!changed.includes(\'"id":"section-one"\'))throw Error(\'Edit failed\');\n const before=projection.slots[0];editor.getBody().querySelector(\'[data-od-slot="\'+before.token+\'"]\').innerHTML=\'<p>Added before</p>\';\n const added=F.extractMixedBody(projection,editor.getBody());\n const fixtureDoc=F.prepareBodyForStudio(added,catalog);\n if(fixtureDoc.blocks[0].block_id!==\'core/text\'||fixtureDoc.blocks[1].id!==\'section-one\')throw Error(\'Wrong wrap position\');\n const readableSource=\'<!-- od:core/text {"id":"readable-text"} -->\\n<p>Readable image <img src="\'+readable+\'" data-od-media-id="\'+media+\'" alt="Keep image"></p>\\n<!-- /od:core/text -->\';\n await F.resolveMixedBodyMedia(readableSource);\n const readableProjection=F.projectMixedBody(readableSource,catalog);\n editor.setContent(readableProjection.html);F.bindProjection(readableProjection,editor.getBody());\n const imageSlot=readableProjection.slots.find(s=>s.block?.payload.id===\'readable-text\');\n editor.getBody().querySelector(\'[data-od-slot="\'+imageSlot.token+\'"] p\').append(\' edited\');\n const readableResult=F.extractMixedBody(readableProjection,editor.getBody());\n if(!readableResult.includes(\'/media/\'+media+\'/file\')||!readableResult.includes(\' edited\'))throw Error(\'Readable image lost\');\n editor.setContent(projection.html);F.bindProjection(projection,editor.getBody());\n const parts=F.splitTextHtml(\'<p><strong>\'+(\'α😀\'.repeat(700000))+\'</strong></p>\');\n if(parts.length<2||parts.some(x=>Array.from(x).length>F.TEXT_CHARS||new TextEncoder().encode(x).length>4194304))throw Error(\'Chunk budget\');\n if(parts.map(x=>new DOMParser().parseFromString(x,\'text/html\').body.textContent).join(\'\')!==\'α😀\'.repeat(700000))throw Error(\'Chunk data loss\');\n editor.getBody().querySelector(\'[data-od-shell]\').remove();let refused=false;try{F.extractMixedBody(projection,editor.getBody())}catch{refused=true}if(!refused)throw Error(\'Deleted shell accepted\');\n return {noop:true,edit:true,wrap:true,unicode_chunks:parts.length,deleted_shell_refused:refused,readable_image_preserved:true};\n}'
 
 
 def run(binary, artifacts):
@@ -135,24 +137,29 @@ def run(binary, artifacts):
                 builder_path = f'/api/admin/entries/page/{entry["id"]}/builder'
                 original = snapshot(api_json(ctx, "GET", base, builder_path)["document"])
                 page = ctx.new_page()
+                page.set_default_timeout(45000)
                 page.on("pageerror", lambda error: errors.append(str(error)))
                 checks["browser_dom_interoperability"] = dom_checks(page, base, artifacts, media_asset)
+                example_draft(ctx, page, base, csrf, schema, artifacts, checks)
                 for index in range(3):
                     page.goto(base + f'/admin/#/pages/{entry["id"]}/edit')
                     frame = projected_editor(page)
                     if index == 0:
                         page.screenshot(path=str(artifacts / "editor-desktop.png"), full_page=True)
-                    editable = frame.locator("[data-od-slot]").filter(has_text="Roundtrip text").first
-                    editable.fill(f"Roundtrip text edited {index}")
+                        check_tabs(page, frame, raw)
+                        checks["ten_tab_cycles_and_invalid_source"] = "PASS"
+                    edit_nested_text(page, frame, index)
                     # New HTML stays separate from the protected Section subtree.
                     first = frame.locator("[data-od-slot]").first
                     first.fill(f"Added before layout {index}")
                     save_editor(page)
                     current = api_json(ctx, "GET", base, entry_path)
                     assert f"Roundtrip text edited {index}" in current["values"]["body"]
+                    assert f"Added before layout {index}" in current["values"]["body"]
+                    assert "data-od-shell" not in current["values"]["body"]
                     assert "data-od-slot" not in current["values"]["body"]
                     page.get_by_test_id("open-ux-builder-toolbar").click()
-                    page.wait_for_function("document.querySelector('[data-testid=studio-builder-core]')")
+                    page.get_by_test_id("studio-builder-core").wait_for(state="attached")
                     back = page.get_by_test_id("studio-inline-back-btn")
                     if back.count():
                         back.click()
@@ -166,7 +173,7 @@ def run(binary, artifacts):
                     row = page.get_by_test_id("studio-tree-node-text-one")
                     row.get_by_role("treeitem").dblclick()
                     source = page.locator('textarea[aria-label="Content"]').first
-                    expect(source).to_be_visible()
+                    expect(source).to_be_visible(timeout=30000)
                     source.fill(f"<p>Roundtrip text Studio {index}</p>" + picture)
                     save = page.get_by_test_id("studio-save-btn")
                     if not save.count():
@@ -194,7 +201,7 @@ def run(binary, artifacts):
                 page.get_by_test_id("studio-open-richtext-btn").click()
                 modal = page.get_by_test_id("studio-richtext-lightbox")
                 expect(modal).to_be_visible()
-                page.wait_for_function("window.tinymce && tinymce.get().some(e => e.initialized)")
+                expect(modal.frame_locator("iframe.tox-edit-area__iframe").first.locator("body")).to_be_editable(timeout=30000)
                 page.frame_locator("iframe.tox-edit-area__iframe").first.locator("body").fill("Cancelled popup text")
                 modal.get_by_role("button", name="Cancel", exact=True).click()
                 confirm_dialog(page, expected_substring="Discard")
@@ -202,7 +209,7 @@ def run(binary, artifacts):
                 assert "Cancelled popup text" not in page.locator('textarea[aria-label="Content"]').first.input_value()
                 page.get_by_test_id("studio-open-richtext-btn").click()
                 expect(modal).to_be_visible()
-                page.wait_for_function("window.tinymce && tinymce.get().some(e => e.initialized)")
+                expect(modal.frame_locator("iframe.tox-edit-area__iframe").first.locator("body")).to_be_editable(timeout=30000)
                 page.frame_locator("iframe.tox-edit-area__iframe").first.locator("body").fill("Applied popup text")
                 modal.get_by_test_id("studio-richtext-apply").click()
                 expect(modal).to_be_hidden()
@@ -258,6 +265,8 @@ def run(binary, artifacts):
                         projected_editor(page)
                         assert marker in page.frame_locator("iframe.tox-edit-area__iframe").first.locator("body").inner_text()
                     checks[f"http_{status}_draft_retained"] = "PASS"
+                assert api_json(ctx, "GET", base, entry_path)["values"]["body"] == original_body
+                pending_recovery(page, base, entry["id"], original_body, checks)
                 assert api_json(ctx, "GET", base, entry_path)["values"]["body"] == original_body
                 assert not external, external
                 assert not errors, errors

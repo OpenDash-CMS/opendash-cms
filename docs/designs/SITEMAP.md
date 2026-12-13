@@ -10,6 +10,7 @@ Bảng mục lục này theo dõi toàn bộ các đặc tả thiết kế kỹ 
 ## 1. Đặc tả Thiết kế EGM (`docs/designs/`)
 
 | Design Document | Date | Author | Status | Components | Description |
+| [Editor và Studio dùng chung nội dung trang](editor-studio-tabs.md) | 2026-12-13 | Codex | **Verified** [Kiểm chứng](../verification/editor-studio-tabs.md) | Admin Editor, Studio | HTML toàn nguồn, Preview gom block và mở Studio. |
 | --- | --- | --- | --- | --- | --- |
 | [Theme Kit acceptance](theme-kit-acceptance.md) | 2026-12-13 | Codex | Approved | Skills, CI, QA | K10–K11 catalog integrity and remote acceptance |
 | [Theme Kit delivery and continuity](theme-kit-delivery.md) | 2026-12-13 | Codex | Implemented (#764) | Skills, Theme Kit | K06–K09 QA, release, discovery history and private adapter |

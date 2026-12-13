@@ -161,6 +161,25 @@ export function diffEditorPayload(
  * Never writes to `localStorage` or `sessionStorage`.
  */
 export class EditorDraftStore {
+  // Source under construction must not enter the autosave payload.
+  private bodyRecovery = new Map<string, {
+    site: string; user: number; version: number | null; status: DraftStatus;
+    raw: string; canonical: string; copyOnly: boolean;
+  }>();
+
+  retainBody(key: string, entry: {
+    site: string; user: number; version: number | null; raw: string; canonical: string; copyOnly: boolean;
+  }, epoch: number) {
+    if (epoch === this.sessionEpoch) this.bodyRecovery.set(key, { ...entry, status: 'active' });
+  }
+
+  readBody(key: string, site: string, user: number) {
+    const saved = this.bodyRecovery.get(key);
+    return saved?.status === 'active' && saved.site === site && saved.user === user ? saved : undefined;
+  }
+
+  clearBody(key: string) { this.bodyRecovery.delete(key); }
+
   private drafts = new Map<string, EditorDraftEntry>();
   private quickEditDrafts = new Map<string, QuickEditDraftEntry>();
   private pendingRichText = new Map<string, string>();
@@ -283,14 +302,15 @@ export class EditorDraftStore {
 
   hasDirtyKey(draftKey: string): boolean {
     const entry = this.drafts.get(draftKey);
-    return this.pendingRichText.has(draftKey) || Boolean(entry && (entry.dirty_fields.length || entry.payload.custom_path_dirty || entry.payload.seo_dirty));
+    return this.bodyRecovery.has(draftKey) || this.pendingRichText.has(draftKey) || Boolean(entry && (entry.dirty_fields.length || entry.payload.custom_path_dirty || entry.payload.seo_dirty));
   }
 
   set(entry: EditorDraftEntry): void {
     this.drafts.set(entry.draft_key, entry);
   }
 
-  delete(draftKey: string): void {
+  delete(draftKey: string, keepBody = false): void {
+    if (!keepBody) this.clearBody(draftKey);
     this.drafts.delete(draftKey);
     this.pendingRichText.delete(draftKey);
   }
@@ -300,7 +320,7 @@ export class EditorDraftStore {
   }
 
   hasAnyDirty(): boolean {
-    if (this.pendingRichText.size) return true;
+    if (this.bodyRecovery.size || this.pendingRichText.size) return true;
     for (const d of this.drafts.values()) {
       if (d.dirty_fields.length > 0 || d.payload.custom_path_dirty || d.payload.seo_dirty) {
         return true;
@@ -315,6 +335,7 @@ export class EditorDraftStore {
   }
 
   quarantineAll(): void {
+    for (const body of this.bodyRecovery.values()) body.status = 'quarantined';
     this.bumpSessionEpoch();
     for (const [k, d] of this.drafts.entries()) {
       this.drafts.set(k, { ...d, status: 'quarantined' });
@@ -326,6 +347,7 @@ export class EditorDraftStore {
 
   clear(): void {
     this.bumpSessionEpoch();
+    this.bodyRecovery.clear();
     this.drafts.clear();
     this.quickEditDrafts.clear();
   }
@@ -342,6 +364,17 @@ export class EditorDraftStore {
     routeReadable: boolean,
     seoReadable: boolean,
   ): EditorDraftEntry | undefined {
+    const body = this.bodyRecovery.get(draftKey);
+    if (body) {
+      const access = freshConfig.effective_fields.body;
+      if (body.site !== siteInstanceId || body.user !== userId || !access?.editable ||
+          access.effective_status !== 'active' || access.definition.type !== 'richtext') {
+        this.clearBody(draftKey);
+      } else {
+        body.status = 'active';
+        if (body.version !== fresh.version) body.copyOnly = true;
+      }
+    }
     const saved = this.drafts.get(draftKey);
     if (!saved) return undefined;
     if (saved.site_instance_id !== siteInstanceId || saved.user_id !== userId ||

@@ -8,7 +8,7 @@ export interface BlockSpan {
   children: BodySpan[]; inner?: { start: number; end: number };
 }
 export type BodySpan = HtmlSpan | OpaqueSpan | BlockSpan;
-export interface MixedBody { source: string; spans: BodySpan[]; diagnostic: string | null; }
+export interface MixedBody { source: string; spans: BodySpan[]; diagnostic: string | null; issue?: { code: string; offset: number; opening: number }; }
 export const BLOCK_BODY_BYTES = 8 * 1024 * 1024;
 export const TEXT_CHARS = 4_194_304;
 const BLOCK_ID = /^[a-z0-9][a-z0-9-]*\/[a-z0-9][a-z0-9-]*$/;
@@ -28,8 +28,11 @@ export function parseMixedBody(source: string): MixedBody {
   if (new TextEncoder().encode(source).length > BLOCK_BODY_BYTES) throw new Error('Body exceeds 8 MiB.');
   const ids = new Set<string>();
   let cursor = 0; let nodeCount = 0;
+  let opening = 0;
+  let issue: MixedBody['issue'];
   const html = (start: number, end: number): HtmlSpan => ({ kind: 'html', start, end, raw: source.slice(start, end) });
   const block = (depth: number): BlockSpan => {
+    opening = cursor;
     if (++nodeCount > 512) throw new Error('Builder exceeds 512 nodes.');
     if (depth > 8) throw new Error('Builder nesting exceeds 8.');
     const start = cursor;
@@ -41,7 +44,10 @@ export function parseMixedBody(source: string): MixedBody {
     const split = body.search(/\s/);
     if (split < 0) throw new Error('Invalid Builder header.');
     const blockId = body.slice(0, split);
-    const payload = JSON.parse(body.slice(split));
+    const payload = (() => {
+      try { return JSON.parse(body.slice(split)); }
+      catch { throw new Error('Invalid block JSON.'); }
+    })();
     if (!BLOCK_ID.test(blockId) || !payload || typeof payload.id !== 'string'
       || !/^[a-z0-9][a-z0-9-]{1,63}$/.test(payload.id) || ids.has(payload.id)
       || Object.keys(payload).some(key => !['id', 'props', 'meta'].includes(key))
@@ -54,7 +60,11 @@ export function parseMixedBody(source: string): MixedBody {
     if (selfClosing) return node;
     if (blockId === 'core/text') {
       const end = source.indexOf('<!-- /od:core/text -->', cursor);
-      if (end < 0) throw new Error('Unclosed Text block.');
+      const boundary = marker(source, cursor);
+      if (end < 0 || boundary !== end) {
+        cursor = boundary < 0 ? start : boundary;
+        throw new Error('Unclosed Text block.');
+      }
       const leading = source.slice(cursor).match(/^\r?\n/)?.[0].length ?? 0;
       const trailing = source.slice(cursor, end).match(/\r?\n$/)?.[0].length ?? 0;
       node.inner = { start: cursor + leading, end: Math.max(cursor + leading, end - trailing) };
@@ -62,6 +72,7 @@ export function parseMixedBody(source: string): MixedBody {
       return node;
     }
     while (cursor < source.length) {
+      opening = start;
       const next = marker(source, cursor);
       if (next < 0) throw new Error('Unclosed Builder container.');
       if (next > cursor) node.children.push(html(cursor, next));
@@ -73,6 +84,7 @@ export function parseMixedBody(source: string): MixedBody {
       }
       node.children.push(block(depth + 1));
     }
+    opening = start;
     throw new Error('Unclosed Builder container.');
   };
   const spans: BodySpan[] = [];
@@ -81,17 +93,19 @@ export function parseMixedBody(source: string): MixedBody {
     const next = marker(source, cursor);
     if (next < 0) { spans.push(html(cursor, source.length)); break; }
     if (next > cursor) spans.push(html(cursor, next));
-    cursor = next;
+    cursor = opening = next;
     try {
       if (source.startsWith('<!-- /od:', next)) throw new Error('Stray Builder boundary.');
       spans.push(block(1));
-    } catch {
+    } catch (error) {
+      const code = error instanceof Error ? error.message : 'Invalid Builder header.';
+      issue = { code, offset: code === 'Unclosed Builder container.' ? opening : cursor, opening };
       spans.push({ kind: 'opaque', start: next, end: source.length, raw: source.slice(next) });
-      diagnostic = 'A damaged Builder region is preserved. Repair it in Studio before editing that region.';
+      diagnostic = code;
       break;
     }
   }
-  return { source, spans, diagnostic };
+  return { source, spans, diagnostic, issue };
 }
 export function blockNode(span: BlockSpan, children: BlockNode[] = []): BlockNode {
   return { id: span.payload.id, block_id: span.blockId, props: structuredClone(span.payload.props ?? {}),
