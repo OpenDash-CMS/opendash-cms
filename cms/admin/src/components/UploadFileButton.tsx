@@ -1,4 +1,4 @@
-import React, { useId, useRef } from 'react';
+import React, { useEffect, useId, useRef } from 'react';
 import { AdminButton, type AdminButtonSize, type AdminButtonVariant } from './AdminPrimitives.tsx';
 import { useI18n } from '../i18n/index.tsx';
 
@@ -16,6 +16,7 @@ export interface UploadFileButtonProps {
   showFileName?: boolean;
   variant?: AdminButtonVariant;
   size?: AdminButtonSize;
+  appearance?: 'button' | 'field';
   onChange: (event: React.ChangeEvent<HTMLInputElement>) => void;
 }
 
@@ -33,6 +34,7 @@ export const UploadFileButton: React.FC<UploadFileButtonProps> = ({
   showFileName = true,
   variant = 'secondary',
   size = 'sm',
+  appearance = 'button',
   onChange,
 }) => {
   const { __ } = useI18n();
@@ -40,8 +42,18 @@ export const UploadFileButton: React.FC<UploadFileButtonProps> = ({
   const inputId = id ?? autoId;
   const inputRef = useRef<HTMLInputElement | null>(null);
 
+  useEffect(() => {
+    if (selectedFileName === null && inputRef.current) {
+      inputRef.current.value = '';
+    }
+  }, [selectedFileName]);
+
+  const containerClass = appearance === 'field'
+    ? 'flex w-full max-w-md items-center gap-3 rounded-md border border-zinc-300 bg-white p-1.5 pr-3 text-sm text-zinc-700 transition-colors hover:border-zinc-400 focus-within:border-od-accent focus-within:outline-2 focus-within:outline-od-accent'
+    : 'flex flex-wrap items-center gap-2';
+
   return (
-    <div className="flex flex-wrap items-center gap-2">
+    <div className={containerClass}>
       <input
         ref={inputRef}
         id={inputId}
@@ -64,8 +76,8 @@ export const UploadFileButton: React.FC<UploadFileButtonProps> = ({
       >
         {buttonLabel}
       </AdminButton>
-      {showFileName && (
-        <span className="min-w-0 max-w-xs truncate text-xs text-zinc-600" title={selectedFileName ?? undefined}>
+      {(showFileName || appearance === 'field') && (
+        <span className="min-w-0 flex-1 max-w-xs truncate text-xs text-zinc-600" title={selectedFileName ?? undefined}>
           {selectedFileName || emptyLabel || __("No file selected")}
         </span>
       )}

@@ -139,7 +139,8 @@ def run(binary: pathlib.Path, artifact_dir: pathlib.Path) -> None:
                     # PublishBox policy & Cancel, MixedBody, BuilderPrompt, 412/401
                     # ----------------------------------------------------------
                     page.goto(f"{base}/admin#/posts/{post1['id']}/edit", wait_until="domcontentloaded")
-                    expect(page.get_by_test_id("single-edit-header-bar")).to_be_visible(timeout=20000)
+                    expect(page.get_by_test_id("publish-box-primary-action")).to_be_visible(timeout=20000)
+                    expect(page.get_by_test_id("single-edit-header-bar")).to_have_count(0)
                     expect(page.get_by_test_id("publish-box-view-live")).to_be_visible()
                     expect(page.get_by_test_id("publish-box-save-draft")).to_have_count(0)
                     assert_zero_overflow(page, "single-edit-1440")
@@ -169,6 +170,7 @@ def run(binary: pathlib.Path, artifact_dir: pathlib.Path) -> None:
                         page.keyboard.press("Control+s")
                     assert save_res.value.status == 200, save_res.value.text()
                     expect(page.get_by_test_id("single-edit-dirty-badge")).to_have_count(0)
+                    expect(page.get_by_text("Saved successfully.", exact=True)).to_be_visible(timeout=10000)
 
                     # Immediate CPT PublishBox behavior
                     page.goto(f"{base}/admin#/cpt/faq_item/new", wait_until="domcontentloaded")
@@ -205,7 +207,7 @@ def run(binary: pathlib.Path, artifact_dir: pathlib.Path) -> None:
                         csrf,
                     )
                     title_inp.fill("Local Preserved Edit")
-                    page.get_by_test_id("single-edit-header-save-btn").click()
+                    page.get_by_test_id("publish-box-primary-action").click()
                     expect(page.get_by_test_id("single-edit-conflict-badge")).to_be_visible()
                     expect(title_inp).to_have_value("Local Preserved Edit")
                     page.get_by_test_id("single-edit-discard-btn").click()
@@ -223,8 +225,9 @@ def run(binary: pathlib.Path, artifact_dir: pathlib.Path) -> None:
                     expect(page.get_by_test_id("entry-seo-serp-preview")).to_contain_text("Custom SERP Title")
                     page.get_by_test_id("entry-seo-indexing-select").select_option("noindex")
                     with page.expect_response(lambda r: f"/entries/{post1['id']}/composite" in r.url and r.request.method == "PUT") as seo_save:
-                        page.get_by_test_id("single-edit-header-save-btn").click()
+                        page.get_by_test_id("publish-box-primary-action").click()
                     assert seo_save.value.status == 200
+                    expect(page.get_by_text("Saved successfully.", exact=True)).to_be_visible(timeout=10000)
                     page.get_by_test_id("entry-seo-tab-proposals").click()
                     expect(page.get_by_test_id("seo-proposals-empty")).to_be_visible()
                     page.get_by_test_id("entry-seo-tab-appearance").click()

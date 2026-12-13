@@ -41492,6 +41492,106 @@ msgstr "Quay lại Cài đặt chung"
 msgid "This settings section does not exist or has moved."
 msgstr "Mục cài đặt này không tồn tại hoặc đã được di chuyển."
 
+#: admin:component.pagination
+msgid "Go to page"
+msgstr "Đi đến trang"
+
+#: admin:feature.content
+msgid "Editor layout saved."
+msgstr "Đã lưu bố cục màn hình chỉnh sửa."
+
+#: admin:feature.editor
+msgid "Saved snapshot; newer edits remain unsaved."
+msgstr "Đã lưu snapshot; chỉnh sửa mới hơn vẫn chưa lưu."
+
+#: admin:feature.editor
+msgid "Saved successfully."
+msgstr "Đã lưu thành công."
+
+#: admin:feature.options_pages
+msgid "Saved options for {{value1}}."
+msgstr "Đã lưu tùy chọn cho {{value1}}."
+
+#: admin:feature.options_pages
+msgid "Saved options page {{value1}}."
+msgstr "Đã lưu trang tùy chọn {{value1}}."
+
+#: admin:feature.patterns
+msgid "Pattern #{{id}}"
+msgstr "Pattern #{{id}}"
+
+#: admin:studio
+msgid "Saved pattern."
+msgstr "Đã lưu Pattern."
+
+#: admin:studio
+msgid "Saved page builder draft. Content remains a draft."
+msgstr "Đã lưu bản nháp Trình dựng trang. Nội dung vẫn ở trạng thái draft."
+
+#: admin:studio
+msgid "Saved and published changes."
+msgstr "Đã lưu và cập nhật công khai."
+
+#: admin:studio
+msgid "Loaded latest version."
+msgstr "Đã tải bản mới nhất."
+
+#: admin:feature.seo
+msgid "Homepage SEO saved."
+msgstr "Đã lưu SEO trang chủ."
+
+#: admin:feature.seo
+msgid "Public metadata for the homepage."
+msgstr "Siêu dữ liệu công khai cho trang chủ."
+
+#: admin:feature.taxonomy
+msgid "Saved taxonomy {{value1}}."
+msgstr "Đã lưu taxonomy {{value1}}."
+
+#: admin:feature.taxonomy
+msgid "Saved term {{value1}} #{{value2}}."
+msgstr "Đã lưu term {{value1}} #{{value2}}."
+
+#: admin:feature.themes
+msgid "Could not load template overrides."
+msgstr "Không thể tải danh sách ghi đè template."
+
+#: admin:feature.themes
+msgid "Open Templates in Studio"
+msgstr "Mở Mẫu trang trong Studio"
+
+#: admin:feature.themes
+msgid "Search template overrides"
+msgstr "Tìm ghi đè template"
+
+#: admin:feature.themes
+msgid "Search template overrides…"
+msgstr "Tìm ghi đè template…"
+
+#: admin:feature.themes
+msgid "Theme ZIP package"
+msgstr "Gói ZIP giao diện"
+
+#: admin:feature.themes
+msgid "Uploading…"
+msgstr "Đang tải lên…"
+
+#: admin:feature.themes
+msgid "Upload theme"
+msgstr "Tải lên giao diện"
+
+#: admin:feature.themes
+msgid "Template overrides"
+msgstr "Ghi đè template"
+
+#: admin:shell
+msgid "OpenDash CMS v{{version}}"
+msgstr "OpenDash CMS v{{version}}"
+
+#: admin:studio
+msgid "Editing {{title}}."
+msgstr "Đang chỉnh sửa {{title}}."
+
 #: builder:editing-and-lists
 msgid "This change would affect a protected block."
 msgstr "Thay đổi này sẽ ảnh hưởng đến một khối được bảo vệ."

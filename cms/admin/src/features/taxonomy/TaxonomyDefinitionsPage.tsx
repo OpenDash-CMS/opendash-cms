@@ -260,7 +260,7 @@ export function TaxonomyDefinitionsPage({
       setBaseline(fromDefinition(updated));
       setForm(fromDefinition(updated));
       setDefinitions(previous => [...previous.filter(item => item.key !== updated.key), updated]);
-      setNotice(__("Saved taxonomy {{value1}} (v{{value2}}).", { value1: updated.key, value2: updated.version }));
+      setNotice(__("Saved taxonomy {{value1}}.", { value1: updated.key }));
       setSavedAttachKey(updated.key);
       setConflict(false);
       recoveredRef.current = null;

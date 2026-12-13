@@ -1,5 +1,4 @@
 import React from 'react';
-import { AdminTabs } from '../../components/AdminPrimitives.tsx';
 import { useI18n } from '../../i18n/index.tsx';
 import type { AuthUser } from '../../types.ts';
 import { SystemStatus } from '../system/SystemStatus.tsx';
@@ -29,15 +28,6 @@ interface AdminToolsOutletProps {
   onPackagesChanged?: () => void;
 }
 
-const UTILITY_TAB_IDS = new Set([
-  'activity',
-  'backup',
-  'search',
-  'media-reconcile',
-  'health',
-  'updates',
-]);
-
 export const AdminToolsOutlet: React.FC<AdminToolsOutletProps> = ({
   sub,
   user,
@@ -50,15 +40,6 @@ export const AdminToolsOutlet: React.FC<AdminToolsOutletProps> = ({
   onPackagesChanged,
 }) => {
   const { __ } = useI18n();
-  const isUtilityTab = UTILITY_TAB_IDS.has(sub);
-  const utilityTabs = [
-    { id: 'activity', label: __('Activity history') },
-    { id: 'backup', label: __('Backup & restore') },
-    { id: 'search', label: __('Search index') },
-    { id: 'media-reconcile', label: __('Media reconciliation') },
-    { id: 'health', label: __('System health') },
-    { id: 'updates', label: __('Official updates') },
-  ];
 
   const renderPanel = () => {
     if (sub === 'backup') {
@@ -135,19 +116,6 @@ export const AdminToolsOutlet: React.FC<AdminToolsOutletProps> = ({
 
   return (
     <div className="min-w-0">
-      {isUtilityTab && (
-        <nav aria-label={__('Utilities navigation')} className="mb-5">
-          <AdminTabs
-            tabs={utilityTabs}
-            activeId={sub}
-            onChange={(id) => onNavigateHash(`#/tools/${id}`)}
-            ariaLabel={__('Utilities')}
-            testId="utilities-subnav-tabs"
-            idPrefix="utilities-nav"
-            wrap
-          />
-        </nav>
-      )}
       {renderPanel()}
     </div>
   );

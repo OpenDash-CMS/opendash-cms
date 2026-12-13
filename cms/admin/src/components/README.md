@@ -15,6 +15,8 @@ Reusable React presentation, form, and localization UI primitives shared across 
   - `[AdminPrimitives.tsx:ADMIN_CONTROL_CLASS]`, `[AdminPrimitives.tsx:ADMIN_TOOLBAR_INPUT_CLASS]`, `[AdminPrimitives.tsx:ADMIN_TOOLBAR_SELECT_CLASS]`, `[AdminPrimitives.tsx:ADMIN_CHECKBOX_CLASS]`: Canonical Tailwind v4 input, filter toolbar, and checkbox class constants.
 - **Modal Dialogs (`ModalDialog.tsx`):**
   - `[ModalDialog.tsx:ModalDialog]`, `[ModalDialog.tsx:ModalDialogHeader]`: Accessible native `<dialog>` wrapper and standardized single-line title + close action bar.
+- **Pagination Jump (`AdminPageJump.tsx`):**
+  - `[AdminPageJump.tsx:AdminPageJump]`, `[AdminPageJump.tsx:parsePageJumpTarget]`: Unified pagination bar with Previous/Next buttons and inline page-number jump input (`[data-testid="pagination-page-input"]`).
 - **Form Primitives (`FormPrimitives.tsx`):**
   - `[FormPrimitives.tsx:TextInput]`: Controlled `<input>` wrapper emitting string values via `onValueChange`.
   - `[FormPrimitives.tsx:FormGroup]`: Standard `.form-group` field container.

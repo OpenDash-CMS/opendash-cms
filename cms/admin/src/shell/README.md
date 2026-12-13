@@ -19,9 +19,8 @@ Application frame, authentication surface, RBAC enforcement, and hash URL router
   - `[router.ts:parseAdminRoute]` & `[studioRouter.ts:parseStudioRoute]`: Parses `window.location.hash` and `pathname` (`/builder` -> `#/studio`) into `[router.ts:ParsedRoute]`, supporting canonical Studio sub-routes (`#/studio/{identity,options,options/global/:section,options/theme[/:section],options/custom/:pageKey[/:groupId],menus,reading,templates[/:targetKey]}`), `#/contact`, `#/appearance/themes/install`, `#/content-structure/{content-types,taxonomies}`, `#/settings/api`, while single-pass redirecting legacy aliases (`#/studio?panel=*`, `#/appearance/options`, `#/appearance/menus`, `#/builder?*`, `#/settings/contact*`, `#/settings/mcp`, `#/settings/api-mcp`, `#/themes/install`) to canonical hashes.
   - `[router.ts:parseAdminView]`, `[router.ts:isRouteAllowed]`, `[router.ts:isViewAllowed]`: Role-based (`'admin' | 'editor'`) and parameter-validity route guards.
   - Types: `[router.ts:AdminView]`, `[studioRouter.ts:StudioPanelId]`, `[studioRouter.ts:StudioOptionsScope]`, `[router.ts:ParsedRoute]`.
-- **Authentication & Media Seam (`AuthPanel.tsx`, `AdminTopbarAccountMenu.tsx`, `MediaRoute.tsx`):**
-  - `[AuthPanel.tsx:AuthPanel]`: Initial Admin setup (primary submit when `setupRequired === true`), sign-in form with top error banner and Style A `Show/Hide password` button, and status toast banner.
-  - `[AdminTopbarAccountMenu.tsx:AdminTopbarAccountMenu]`: Signed-in desktop `[data-testid="topbar-profile-link"]` + `#auth-logout` bar and compact `< 720px` mobile account popover.
+- **Authentication, Profile & Media Seam (`AuthPanel.tsx`, `AdminShell.tsx`, `MediaRoute.tsx`):**
+  - `[AuthPanel.tsx:AuthPanel]`: Initial Admin setup (primary submit when `setupRequired === true`), sign-in form with top error banner and Style A `Show/Hide password` button, and status toast banner (topbar account bar removed; profile link `[data-testid="sidebar-profile-link"]` and `#auth-logout` `[data-testid="sidebar-auth-logout"]` live in the sidebar footer, alongside `[data-testid="sidebar-cms-version"]` at the sidebar brand header).
   - `[MediaRoute.tsx:MediaRoute]`, `[MediaRoute.tsx:MediaRouteProps]`: Route wrapper reading `#/media/upload` `uploadHint` and rendering `[../features/media/MediaLibraryPage.tsx:MediaLibraryPage]`.
 
 ## Invariants
@@ -29,7 +28,7 @@ Application frame, authentication surface, RBAC enforcement, and hash URL router
 - **RBAC Enforcement:** `editor` users are restricted by `[router.ts:isRouteAllowed]` and `[router.ts:isViewAllowed]` from `contact`, `themes`, `plugins`, `users`, `tools`, `settings`, `patterns`, `studio`, taxonomy `definitions`/creation, and `#/studio/entry/pattern/:id`; `adminOnly` nav items are omitted from `visibleMenu` (so Editors never see `Appearance`, `Site Tools` or `System` groups).
 - **Draft Preservation Across Transient 401s:** `[AdminShell.tsx:AdminShell]` keeps initialized panel subtrees (`postsContent`, `pagesContent`, `contentContent`, `studioContent`, `usersContent`) mounted and hidden via `.hidden` / `aria-hidden` while logged out or `!routeForbidden` (in `App.tsx`, `studioContent` mounts lazily after first visit, `settingsContent` including `#/settings/api` mounts only while `route.view === 'settings'`, `usersContent` mounts for admins, and CPT `SingleEditWorkspace` unmounts when leaving `view === 'cpt'` while preserving drafts in `editorDraftStore`).
 - **Canonical Routing:** `#/builder` (including `?template=entry&type=pattern&entry=<id>`), `#/appearance/options`, `#/appearance/menus`, and entry/template `#/builder?...` URLs produce `redirectHash` targets in `#/studio` or `#/studio/entry/...`.
-- **Single `<main>` Landmark:** `routeOwnsMain` switches `#admin-main` from `<main>` to `<div>` when mounting `PatternsPage`, `TemplateLibraryPage`, or `StudioWorkspace` so only one `<main>` landmark exists per view.
+- **Single `<main>` Landmark:** `routeOwnsMain` switches `#admin-main` from `<main>` to `<div>` when mounting `PatternsPage` or `StudioWorkspace` so only one `<main>` landmark exists per view.
 
 ## Side Effects
 

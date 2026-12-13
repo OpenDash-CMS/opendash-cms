@@ -332,7 +332,7 @@ export function parseAdminRoute(hash: string, pathname: string = '/admin/'): Par
     }
     if (first === 'themes') {
       const rawTab = params.get('tab')?.trim();
-      const tab = rawTab === 'installed' || rawTab === 'options' || rawTab === 'import' ? rawTab : undefined;
+      const tab = rawTab === 'installed' || rawTab === 'options' || rawTab === 'import' || rawTab === 'overrides' ? rawTab : undefined;
       return {
         view: 'themes',
         sub: 'themes',
@@ -353,7 +353,13 @@ export function parseAdminRoute(hash: string, pathname: string = '/admin/'): Par
       if (params.get('tab') === 'patterns') {
         return { view: 'themes', sub: 'library', rawHash: hash, redirectHash: '#/patterns' };
       }
-      return { view: 'themes', sub: 'library', rawHash: '#/appearance/library' };
+      return {
+        view: 'themes',
+        sub: 'themes',
+        tab: 'overrides',
+        rawHash: '#/appearance/library',
+        redirectHash: '#/appearance/themes?tab=overrides',
+      };
     }
     if (sub === 'patterns') {
       if (segs[2] === 'theme' && segs.length === 3) return { view: 'patterns', sub: 'theme', rawHash: '#/patterns/theme' };
@@ -380,7 +386,7 @@ export function parseAdminRoute(hash: string, pathname: string = '/admin/'): Par
       };
     }
     const rawTab = params.get('tab')?.trim();
-    const tab = rawTab === 'installed' || rawTab === 'options' || rawTab === 'import' ? rawTab : undefined;
+    const tab = rawTab === 'installed' || rawTab === 'options' || rawTab === 'import' || rawTab === 'overrides' ? rawTab : undefined;
     return {
       view: 'themes',
       sub: 'themes',

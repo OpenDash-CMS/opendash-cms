@@ -580,7 +580,7 @@ export const StudioWorkspace: React.FC<Props> = ({
           resetHistory();
           setConflict(false);
           setEntryHasRetainedDraft(false);
-          setStatus(__("Editing {{title}} (v{{version}}).", { title: entryRec.title, version: opened.version }));
+          setStatus(__("Editing {{title}}.", { title: entryRec.title }));
         } else {
           setConflict(entryVersion !== opened.version);
           setEntryHasRetainedDraft(true);

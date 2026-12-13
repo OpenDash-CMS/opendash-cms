@@ -41451,6 +41451,106 @@ msgstr ""
 msgid "This settings section does not exist or has moved."
 msgstr ""
 
+#: admin:component.pagination
+msgid "Go to page"
+msgstr ""
+
+#: admin:feature.content
+msgid "Editor layout saved."
+msgstr ""
+
+#: admin:feature.editor
+msgid "Saved snapshot; newer edits remain unsaved."
+msgstr ""
+
+#: admin:feature.editor
+msgid "Saved successfully."
+msgstr ""
+
+#: admin:feature.options_pages
+msgid "Saved options for {{value1}}."
+msgstr ""
+
+#: admin:feature.options_pages
+msgid "Saved options page {{value1}}."
+msgstr ""
+
+#: admin:feature.patterns
+msgid "Pattern #{{id}}"
+msgstr ""
+
+#: admin:studio
+msgid "Saved pattern."
+msgstr ""
+
+#: admin:studio
+msgid "Saved page builder draft. Content remains a draft."
+msgstr ""
+
+#: admin:studio
+msgid "Saved and published changes."
+msgstr ""
+
+#: admin:studio
+msgid "Loaded latest version."
+msgstr ""
+
+#: admin:feature.seo
+msgid "Homepage SEO saved."
+msgstr ""
+
+#: admin:feature.seo
+msgid "Public metadata for the homepage."
+msgstr ""
+
+#: admin:feature.taxonomy
+msgid "Saved taxonomy {{value1}}."
+msgstr ""
+
+#: admin:feature.taxonomy
+msgid "Saved term {{value1}} #{{value2}}."
+msgstr ""
+
+#: admin:feature.themes
+msgid "Could not load template overrides."
+msgstr ""
+
+#: admin:feature.themes
+msgid "Open Templates in Studio"
+msgstr ""
+
+#: admin:feature.themes
+msgid "Search template overrides"
+msgstr ""
+
+#: admin:feature.themes
+msgid "Search template overrides…"
+msgstr ""
+
+#: admin:feature.themes
+msgid "Theme ZIP package"
+msgstr ""
+
+#: admin:feature.themes
+msgid "Uploading…"
+msgstr ""
+
+#: admin:feature.themes
+msgid "Upload theme"
+msgstr ""
+
+#: admin:feature.themes
+msgid "Template overrides"
+msgstr ""
+
+#: admin:shell
+msgid "OpenDash CMS v{{version}}"
+msgstr ""
+
+#: admin:studio
+msgid "Editing {{title}}."
+msgstr ""
+
 #: builder:editing-and-lists
 msgid "This change would affect a protected block."
 msgstr ""

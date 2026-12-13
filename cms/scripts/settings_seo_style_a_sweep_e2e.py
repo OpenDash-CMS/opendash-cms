@@ -250,9 +250,11 @@ def verify_settings(page, base: str, pe, ce, br) -> None:
     posts_search.fill("News")
     expect(home_search).to_have_value("About")
     expect(posts_search).to_have_value("News")
-    page.get_by_test_id("reading-permalinks-link").click()
+    expect(page.locator('nav[aria-label="Related settings"]')).to_have_count(0)
+    page.goto(f"{base}/admin/#/settings/permalinks", wait_until="domcontentloaded")
     expect(page.get_by_test_id("permalink-settings")).to_be_visible(timeout=15000)
-    page.get_by_test_id("permalinks-reading-link").click()
+    expect(page.locator('nav[aria-label="Related settings"]')).to_have_count(0)
+    page.goto(f"{base}/admin/#/settings/reading", wait_until="domcontentloaded")
     expect(page.get_by_test_id("reading-settings")).to_be_visible(timeout=15000)
 
     page.goto(f"{base}/admin/#/settings/multilingual", wait_until="domcontentloaded")
@@ -291,6 +293,7 @@ def verify_mobile_390(page, base: str, pe, ce, br) -> None:
 
     page.goto(f"{base}/admin/#/posts", wait_until="domcontentloaded")
     expect(page.get_by_test_id("entry-mobile-cards")).to_be_visible(timeout=15000)
+    expect(page.get_by_test_id("pagination-page-input")).to_be_visible(timeout=15000)
     expect(page.get_by_test_id("entry-table")).to_be_hidden()
     assert_clean(page, pe, ce, br, "mobile-390-posts")
 

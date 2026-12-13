@@ -61,6 +61,7 @@ pub async fn site_context_get(
             "timezone": settings.timezone,
             "date_format": settings.date_format,
             "time_format": settings.time_format,
+            "cms_version": env!("CARGO_PKG_VERSION"),
         })),
     )
         .into_response())

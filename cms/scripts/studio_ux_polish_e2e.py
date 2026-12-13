@@ -88,7 +88,9 @@ def run(binary, artifacts):
                 checks["blueprint_import_tab_visible"] = "PASS"
                 page.goto(base + '/admin/#/appearance/themes/install')
                 page.route('**/api/admin/themes/active', lambda route: route.fulfill(status=412, content_type='application/json', body=json.dumps({'error': 'Concurrent theme selection'})) if route.request.method == 'PUT' else route.continue_())
+                page.get_by_label('Activate after installation').check()
                 page.get_by_test_id('themes-upload').set_input_files({'name': 'studio-test.zip', 'mimeType': 'application/zip', 'buffer': theme_zip('1.0.2')})
+                page.get_by_test_id('themes-upload-submit').click()
                 expect(page.get_by_text('Theme installed, but activation failed. The installed version is retained; retry activation or choose it from Installed themes.', exact=True)).to_be_visible()
                 assert any(item['version'] == '1.0.2' for item in api_json(ctx, 'GET', base, '/api/admin/themes')['revisions'])
                 page.unroute('**/api/admin/themes/active')

@@ -54,7 +54,6 @@ import { usePluginPages } from './features/plugins/usePluginPages.ts';
 import { TaxonomyPage } from './features/taxonomy/TaxonomyPage.tsx';
 import { TaxonomyDefinitionsPage } from './features/taxonomy/TaxonomyDefinitionsPage.tsx';
 import { PatternsPage } from './features/patterns/PatternsPage.tsx';
-import { TemplateLibraryPage } from './features/library/TemplateLibraryPage.tsx';
 import { CommerceOutlet, useCommerceStatus } from './shell/CommerceOutlet.tsx';
 import { AdminSettingsOutlet } from './shell/AdminSettingsOutlet.tsx';
 
@@ -667,12 +666,10 @@ const AppContent: React.FC = () => {
               csrfToken={csrfToken} devTheme={devTheme} themeRevision={themeRevision} onApiError={handleApiError}
               onInstalled={() => setThemeRevision(v => v + 1)} onActivated={() => setThemeRevision(v => v + 1)}
               onBlueprintApplied={() => { setThemeRevision(v => v + 1); void Promise.all([loadCptTypes(), loadLocales(), loadPluginPages()]); }}
+              onTemplateOverrideReset={() => { editorDraftStore.clearCommerce(); setThemeRevision(v => v + 1); setBuilderReset(v => v + 1); }}
+              onNavigateHash={navigateHash}
             />
       }
-      libraryContent={<TemplateLibraryPage key={`${siteInstanceId}:${user?.id ?? 'none'}:${user?.role ?? 'none'}`}
-        user={user} csrfToken={csrfToken} themeRevision={themeRevision}
-        onApiError={handleApiError} onNavigateHash={navigateHash}
-        onApplied={() => { editorDraftStore.clearCommerce(); setThemeRevision(v => v + 1); setBuilderReset(v => v + 1); }} />}
       schemaSettingsContent={
         <ContentTypeSchemaSettings
           user={user}

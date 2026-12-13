@@ -26,6 +26,7 @@ import {
 } from '../../api/taxonomy.ts';
 import type { AuthUser, PluginLifecycleConfirmation as PluginLifecycleConfirmationDto } from '../../types.ts';
 import { ADMIN_CHECKBOX_CLASS, ADMIN_TOOLBAR_INPUT_CLASS, ADMIN_TOOLBAR_SELECT_CLASS, AdminAlert, AdminBadge, AdminButton, AdminEmptyState, AdminLinkButton, AdminTabs } from '../../components/AdminPrimitives.tsx';
+import { AdminPageJump } from '../../components/AdminPageJump.tsx';
 import { editorDraftStore } from '../editor/EditorDraftStore.ts';
 import { PluginLifecycleConfirmation } from '../plugins/PluginLifecycleConfirmation.tsx';
 import {
@@ -1687,14 +1688,16 @@ export function EntryListPage({
       )}
       <nav aria-label={__("Content pagination")} className="flex flex-wrap items-center justify-between gap-3 text-xs text-zinc-600">
         <span data-testid="entry-table-page-info">{data ? __("Showing {{value1}}–{{value2}} / {{value3}}", { value1: formatNumber(data.total ? offset + 1 : 0), value2: formatNumber(Math.min(offset + currentRows.length, data.total)), value3: formatNumber(data.total) }) : __("Page not loaded")}</span>
-        <div className="flex items-center gap-2">
-          <AdminButton variant="secondary" size="sm" disabled={bulkBusy || loading || offset === 0}
-            onClick={() => updateFilter({ offset: Math.max(0, offset - pageSize) }, false)}>{__("Previous page")}</AdminButton>
-          <span className="tabular-nums">{__("Page {{page}}", { page: formatNumber(Math.floor(offset / pageSize) + 1) })}{data ? ` / ${formatNumber(Math.max(1, Math.ceil(data.total / pageSize)))}` : ''}</span>
-          <AdminButton variant="secondary" size="sm"
-            disabled={bulkBusy || loading || !data || offset + pageSize >= data.total || offset + pageSize > 1000000}
-            onClick={() => updateFilter({ offset: offset + pageSize }, false)}>{__("Next page")}</AdminButton>
-        </div>
+        <AdminPageJump
+          currentPage={Math.floor(offset / pageSize) + 1}
+          totalPages={data ? Math.min(Math.max(1, Math.ceil(data.total / pageSize)), Math.floor(1000000 / pageSize) + 1) : 1}
+          disabled={bulkBusy || loading || !data}
+          prevDisabled={bulkBusy || loading || offset === 0}
+          nextDisabled={bulkBusy || loading || !data || offset + pageSize >= data.total || offset + pageSize > 1000000}
+          prevLabel={__("Previous page")}
+          nextLabel={__("Next page")}
+          onPageChange={(targetPage) => updateFilter({ offset: Math.min(1000000, (targetPage - 1) * pageSize) }, false)}
+        />
       </nav>
     </section>
   );

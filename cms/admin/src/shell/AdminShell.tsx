@@ -1,5 +1,6 @@
 import { metadataLabel } from '../i18n/metadata.ts';
 import {
+  formatCmsVersionTag,
   getCachedSiteContext,
   getSiteContextSnapshot,
   subscribeSiteContext,
@@ -53,7 +54,7 @@ interface AdminShellProps {
   mediaContent: React.ReactNode; contactContent: React.ReactNode; taxonomyContent: React.ReactNode;
   dashboardContent: React.ReactNode; pluginsContent: React.ReactNode; usersContent: React.ReactNode;
   profileContent: React.ReactNode; toolsContent: React.ReactNode; settingsContent: React.ReactNode;
-  themesContent: React.ReactNode; libraryContent: React.ReactNode; studioContent?: React.ReactNode;
+  themesContent: React.ReactNode; studioContent?: React.ReactNode;
   commerceEnabled?: boolean; commerceContent?: React.ReactNode;
 }
 
@@ -68,7 +69,7 @@ export const AdminShell: React.FC<AdminShellProps> = ({
   contentContent, schemaSettingsContent, contentStructureContent, optionsPageContent, pluginPageContent,
   postsContent, pagesContent, patternsContent, mediaContent, contactContent, taxonomyContent, dashboardContent,
   pluginsContent, usersContent, profileContent, toolsContent, settingsContent, themesContent,
-  libraryContent, studioContent, commerceEnabled = false, commerceContent,
+  studioContent, commerceEnabled = false, commerceContent,
 }) => {
   const { __, _x, setSection } = useI18n();
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -129,21 +130,33 @@ export const AdminShell: React.FC<AdminShellProps> = ({
   const [siteTitle, setSiteTitle] = useState(
     () => (isSessionActive ? getSiteContextSnapshot()?.site_title?.trim() : '') || 'OpenDash',
   );
+  const [cmsVersion, setCmsVersion] = useState<string | null>(
+    () => (isSessionActive ? getSiteContextSnapshot()?.cms_version ?? null : null),
+  );
+  const cmsVersionTag = formatCmsVersionTag(cmsVersion);
   useEffect(() => {
     let active = true;
     if (!isSessionActive) {
       setSiteTitle('OpenDash');
+      setCmsVersion(null);
       return;
     }
     const unsub = subscribeSiteContext((snap) => {
-      if (active) setSiteTitle(snap?.site_title?.trim() || 'OpenDash');
+      if (!active) return;
+      setSiteTitle(snap?.site_title?.trim() || 'OpenDash');
+      setCmsVersion(snap?.cms_version ?? null);
     });
     const existing = getSiteContextSnapshot();
     if (existing) {
       setSiteTitle(existing.site_title?.trim() || 'OpenDash');
+      setCmsVersion(existing.cms_version ?? null);
     } else {
       void getCachedSiteContext()
-        .then((settings) => { if (active) setSiteTitle(settings.site_title?.trim() || 'OpenDash'); })
+        .then((settings) => {
+          if (!active) return;
+          setSiteTitle(settings.site_title?.trim() || 'OpenDash');
+          setCmsVersion(settings.cms_version ?? null);
+        })
         .catch(() => {});
     }
     return () => {
@@ -158,10 +171,9 @@ export const AdminShell: React.FC<AdminShellProps> = ({
   useEffect(() => { setSection(documentSection); }, [documentSection, setSection]);
 
   const isStudioView = Boolean(user && !routeForbidden && (route.view === 'studio' || route.view === 'studio-entry'));
-  // PatternsPage, TemplateLibraryPage, and Studio own their own <main> landmark.
+  // PatternsPage and Studio own their own <main> landmark.
   const routeOwnsMain = Boolean(!routeForbidden && (
     route.view === 'patterns' || route.view === 'studio' || route.view === 'studio-entry'
-    || (route.view === 'themes' && route.sub === 'library')
   ));
   const PageContainerTag: 'main' | 'div' = routeOwnsMain ? 'div' : 'main';
 
@@ -195,8 +207,19 @@ export const AdminShell: React.FC<AdminShellProps> = ({
         <aside id="admin-navigation" className={'od-sidebar ' + (mobileOpen ? 'od-sidebar-open' : '')} aria-label={__("Admin navigation")}>
           <a href="#/dashboard" className="od-brand flex items-center gap-2.5 px-4 py-3.5">
             <div className="od-logo" aria-hidden="true">O</div>
-            <div className="min-w-0">
-              <div className="text-sm font-bold tracking-tight text-zinc-950">{siteTitle}</div>
+            <div className="min-w-0 flex-1">
+              <div className="flex min-w-0 items-center gap-1.5">
+                <div className="truncate text-sm font-bold tracking-tight text-zinc-950">{siteTitle}</div>
+                {cmsVersionTag && (
+                  <span
+                    data-testid="sidebar-cms-version"
+                    title={cmsVersion ? __("OpenDash CMS v{{version}}", { version: cmsVersion }) : undefined}
+                    className="shrink-0 rounded bg-zinc-100 px-1.5 py-0.5 text-[10px] font-semibold leading-none text-zinc-500"
+                  >
+                    {cmsVersionTag}
+                  </span>
+                )}
+              </div>
               <div className="text-[11px] text-zinc-500">{__("Content Management")}</div>
             </div>
           </a>
@@ -265,20 +288,38 @@ export const AdminShell: React.FC<AdminShellProps> = ({
           </nav>
           <div className="od-sidebar-bottom px-2.5 py-2">
             {user ? (
-              <a href="#/users/profile" data-testid="sidebar-profile-link" aria-current={route.view === 'profile' ? 'page' : undefined}
-                onClick={e => { if (isPlainLeftClick(e)) { e.preventDefault(); navigate('#/users/profile'); } }}
-                className={'od-sidebar-profile flex items-center gap-2.5 rounded-md px-2 py-1.5 no-underline transition-colors ' +
-                  (route.view === 'profile' ? 'bg-od-accent-soft font-semibold text-od-accent' : 'text-zinc-700 hover:bg-zinc-200/60 hover:text-zinc-950')}>
-                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-zinc-200 text-xs font-bold uppercase text-zinc-700" aria-hidden="true">
-                  {(user.username.trim().charAt(0) || 'U').toUpperCase()}
-                </span>
-                <span className="min-w-0 flex-1">
-                  <span className="block truncate text-xs font-semibold leading-tight text-zinc-900">{user.username}</span>
-                  <span className="block truncate text-[11px] leading-tight text-zinc-500">
-                    {isAdmin ? __("Admin") : __("Editor")} · {__("My profile")}
+              <div className="flex items-center gap-1.5">
+                <a href="#/users/profile" data-testid="sidebar-profile-link" aria-current={route.view === 'profile' ? 'page' : undefined}
+                  onClick={e => { if (isPlainLeftClick(e)) { e.preventDefault(); navigate('#/users/profile'); } }}
+                  className={'od-sidebar-profile flex min-w-0 flex-1 items-center gap-2 rounded-md px-2 py-1.5 no-underline transition-colors ' +
+                    (route.view === 'profile' ? 'bg-od-accent-soft font-semibold text-od-accent' : 'text-zinc-700 hover:bg-zinc-200/60 hover:text-zinc-950')}>
+                  <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-zinc-200 text-xs font-bold uppercase text-zinc-700" aria-hidden="true">
+                    {(user.username.trim().charAt(0) || 'U').toUpperCase()}
                   </span>
-                </span>
-              </a>
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-xs font-semibold leading-tight text-zinc-900">{user.username}</span>
+                    <span className="block truncate text-[11px] leading-tight text-zinc-500">
+                      {isAdmin ? __("Admin") : __("Editor")} · {__("My profile")}
+                    </span>
+                  </span>
+                </a>
+                <AdminButton
+                  id="auth-logout"
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  data-testid="sidebar-auth-logout"
+                  disabled={isProcessing}
+                  aria-label={__("Sign out")}
+                  title={__("Sign out")}
+                  onClick={onLogout}
+                  className="h-8 w-8 shrink-0 !px-0 text-zinc-500 hover:bg-rose-50 hover:text-rose-700"
+                >
+                  <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.75" className="h-4 w-4" aria-hidden="true">
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M13 14l4-4m0 0l-4-4m4 4H7m4 4v1a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h4a2 2 0 012 2v1" />
+                  </svg>
+                </AdminButton>
+              </div>
             ) : (
               <div className="px-1.5 py-0.5 text-[11px]">{__("OpenDash · Admin")}</div>
             )}
@@ -321,8 +362,7 @@ export const AdminShell: React.FC<AdminShellProps> = ({
               {user && <AuthPanel setupRequired={setupRequired} user={user} authUsername={authUsername} authPassword={authPassword}
                 statusMessage={statusMessage} isError={isError} statusErrorCode={statusErrorCode} onDismissStatus={onDismissStatus}
                 isProcessing={isProcessing} onUsernameChange={onUsernameChange} onPasswordChange={onPasswordChange}
-                onSetup={onSetup} onLogin={onLogin} onLogout={onLogout} profileHref="#/users/profile"
-                isProfileActive={route.view === 'profile'} onNavigateProfile={() => navigate('#/users/profile')} onNavigateHash={navigate} />}
+                onSetup={onSetup} onLogin={onLogin} onNavigateHash={navigate} />}
             </div>
           </header>
 
@@ -348,7 +388,6 @@ export const AdminShell: React.FC<AdminShellProps> = ({
                 {isAdmin && route.view === 'contact' && <div className="od-admin-card min-w-0">{contactContent}</div>}
                 {user && route.view === 'taxonomy' && <div className="od-admin-card min-w-0 max-w-full">{taxonomyContent}</div>}
                 {isAdmin && route.view === 'themes' && (route.sub === 'themes' || route.sub === 'install' || route.sub === 'editor') && <div className="od-admin-card min-w-0">{themesContent}</div>}
-                {isAdmin && route.view === 'themes' && route.sub === 'library' && <div className="min-w-0">{libraryContent}</div>}
                 {route.view === 'patterns' && <div className={isAdmin ? 'min-w-0' : 'hidden'} aria-hidden={!isAdmin}>{patternsContent}</div>}
                 <section className={user && route.view === 'cpt' ? 'od-editor-panel' : 'hidden'} aria-label={__("Custom content")} aria-hidden={!user || route.view !== 'cpt'}><div id="content-main">{contentContent}</div></section>
                 {user && route.view === 'commerce' && <div className="od-admin-card min-w-0">{commerceContent}</div>}

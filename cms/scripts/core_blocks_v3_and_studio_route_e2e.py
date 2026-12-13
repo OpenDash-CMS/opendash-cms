@@ -183,6 +183,7 @@ def run_suite(args: argparse.Namespace) -> dict:
                         page.goto(f"{base}/admin/#/appearance/themes/install", wait_until="networkidle")
                         page.locator('input[type="checkbox"]').first.check()
                         page.get_by_test_id("themes-upload").set_input_files(str(theme_zip))
+                        page.get_by_test_id("themes-upload-submit").click()
                         expect(page.get_by_text("Đã cài đặt và kích hoạt giao diện.").or_(page.get_by_text("Theme installed and activated."))).to_be_visible(timeout=20000)
 
                     page.goto(f"{base}/admin/#/appearance/themes", wait_until="networkidle")

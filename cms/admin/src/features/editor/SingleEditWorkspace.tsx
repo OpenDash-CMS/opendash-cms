@@ -1,4 +1,3 @@
-import { metadataLabel } from '../../i18n/metadata.ts';
 import { reconcileSeoAcceptance } from "./seoDraft.ts";
 import { useEditorSaveShortcut } from './useEditorSaveShortcut.ts';
 import { useAdminConfirm } from '../../components/AdminConfirmProvider.tsx';
@@ -31,7 +30,6 @@ import { editorDraftStore, diffEditorPayload, type EditorDraftPayload } from './
 import { slugFromTitle } from './singleEditHelpers.ts';
 import { PanelRegionRenderer } from './PanelRegionRenderer.tsx';
 import { SingleEditTemplateSelector, SingleEditTrashedGuard } from './SingleEditHeaderBar.tsx';
-import { resolvePublishBoxActionState } from './PublishBoxPanel.tsx';
 import {
   buildLoadedEntryBaseline,
   buildNewEntryBaseline,
@@ -781,8 +779,8 @@ export const SingleEditWorkspace: React.FC<SingleEditWorkspaceProps> = ({
         errors: mbResult.errors, hasNewerChanges, listHashPrefix,
         messages: {
           mbFailed: __("Metabox values failed to save. Fix highlighted panels and save again."),
-          snapshot: __("Saved snapshot v{{value1}}; newer edits remain unsaved.", { value1: res.entry.version }),
-          ok: __("Saved successfully (v{{value1}}).", { value1: res.entry.version }),
+          snapshot: __("Saved snapshot; newer edits remain unsaved."),
+          ok: __("Saved successfully."),
         },
         setMetaboxValues, setMetaboxErrors, setMetaboxDirty: d => { metaboxDirtyRef.current = d; setMetaboxDirty(d); },
         setDirty, onDirtyChange, setStatusNote, onNavigateHash,
@@ -969,11 +967,6 @@ export const SingleEditWorkspace: React.FC<SingleEditWorkspaceProps> = ({
 
   const entryBuilderHash = entryId !== null ? `#/studio/entry/${encodeURIComponent(typeKey)}/${entryId}` : '';
   const persistedStatus = confirmed?.publication_status ?? (publicationPolicy === 'draft_publish' ? 'draft' : 'published');
-  const publishActionState = resolvePublishBoxActionState({
-    entryId, isDraftPublish: publicationPolicy === 'draft_publish', persistedStatus, pendingStatus: publicationStatus,
-  });
-  const listLabel = typeKey === 'post' ? __('All posts') : typeKey === 'page'
-    ? __('All pages') : __('All {{label}}', { label: metadataLabel(config, 'label', config.label) });
   const handleDiscardChanges = async () => {
     if (!user || !config || !dirty || saving || !baselineRef.current) return;
     if (!(await confirmActionMessage(__('Discard unsaved changes?')))) return;
@@ -1072,17 +1065,9 @@ export const SingleEditWorkspace: React.FC<SingleEditWorkspaceProps> = ({
       <div>
       <PanelRegionRenderer
         config={editorConfig ?? config}
-        headerBar={{
-          listHref: listHashPrefix, listLabel, entryTitle: title, publicationPolicy, persistedStatus,
-          trashed: Boolean(trashedBlockedReason), dirty, saving,
-          canSave: Boolean(user && config && !trashedBlockedReason),
-          canDiscard: Boolean(user && config && dirty && !saving && baselineRef.current),
-          hasStaleConflict, primaryActionLabel: publishActionState.primaryLabel,
-          publicUrl: publicPath ?? draftPreviewPath,
-          previewLabel: publicPath ? __('View live') : __('Preview'),
-          onSavePrimary: () => void handleSave(publishActionState.primaryIntent),
-          onDiscardChanges: () => void handleDiscardChanges(),
-        }}
+        canDiscard={Boolean(user && config && dirty && !saving && baselineRef.current)}
+        hasStaleConflict={hasStaleConflict}
+        onDiscardChanges={() => void handleDiscardChanges()}
         persistedStatus={persistedStatus}
         discardEpoch={discardEpoch}
         onSourceDirtyChange={handleSourceDirtyChange}

@@ -125,7 +125,7 @@ def run(args, report):
                 assert not list(overlays(user_type)), "User descriptor must stay literal"
                 routes = ["/dashboard", "/posts", "/pages", "/cpt/i18n_owned", "/media", "/contact", "/contact/inbox",
                           "/content-structure/content-types", "/content-structure/field-groups", "/content-structure/taxonomies", "/content-structure/options-pages",
-                          "/taxonomy/category/terms", "/taxonomy/tag/terms", "/appearance/themes", "/appearance/library", "/studio", "/studio/menus", "/patterns",
+                          "/taxonomy/category/terms", "/taxonomy/tag/terms", "/appearance/themes", "/appearance/themes?tab=overrides", "/studio", "/studio/menus", "/patterns",
                           "/settings/seo", "/tools/redirects", "/tools/activity", "/tools/backup", "/tools/search", "/tools/media-reconcile", "/tools/health",
                           "/users", "/users/profile", "/plugins", "/plugins/install", "/settings/general", "/settings/reading", "/settings/permalinks", "/settings/multilingual", "/settings/smtp", "/settings/api"]
                 for locale in ("en", "vi"):

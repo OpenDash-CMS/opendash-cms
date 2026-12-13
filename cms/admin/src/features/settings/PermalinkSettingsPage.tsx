@@ -14,7 +14,6 @@ import { listTaxonomyDefinitions, type TaxonomyDefinition } from '../../api/taxo
 import type { AuthUser } from '../../types.ts';
 import {
   ADMIN_CONTROL_CLASS,
-  ADMIN_RELATED_LINK_CLASS,
   AdminAlert,
   AdminButton,
   AdminPageHeader,
@@ -357,11 +356,6 @@ export function PermalinkSettingsPage({ user, siteInstanceId, csrfToken, onApiEr
         title={<span id="permalink-heading">{__("Permalinks")}</span>}
         description={__("Choose how public URLs are generated for posts, custom post types and taxonomies. Current URLs change only after a successful save. Pages always use the root path (/<slug>); patterns are always private.")}
       />
-      <nav className="flex flex-wrap gap-2" aria-label={__("Related settings")}>
-        <a href="#/settings/reading" data-testid="permalinks-reading-link" className={ADMIN_RELATED_LINK_CLASS}>{__("Homepage & reading")}</a>
-        <a href="#/settings/seo" className={ADMIN_RELATED_LINK_CLASS}>{__("Homepage SEO")}</a>
-        <a href="#/tools/redirects" className={ADMIN_RELATED_LINK_CLASS}>{__("Redirects & 404")}</a>
-      </nav>
       {loading && <p role="status" className="text-sm text-zinc-500">{__("Loading permalink settings…")}</p>}
       {error && <AdminAlert tone="error">{error}</AdminAlert>}
       {conflicts.length > 0 && (
