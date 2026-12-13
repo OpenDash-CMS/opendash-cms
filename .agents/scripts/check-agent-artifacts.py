@@ -17,6 +17,7 @@ ACTIVE_SKILLS = {
     ".agents/skills/opendash-stitch-to-theme/SKILL.md": "opendash-stitch-to-theme",
     ".agents/skills/opendash-theme-authoring/SKILL.md": "opendash-theme-authoring",
     ".agents/skills/opendash-plugin-authoring/SKILL.md": "opendash-plugin-authoring",
+    ".agents/skills/opendash-theme-release/SKILL.md": "opendash-theme-release",
     ".agents/skills/opendash-theme-qa/SKILL.md": "opendash-theme-qa",
     ".agents/skills/github-pr-review-merge/SKILL.md": "github-pr-review-merge",
 }

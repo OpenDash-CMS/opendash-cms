@@ -10,6 +10,8 @@ Start with `$opendash-theme`, your site URL, a configured MCP or REST connection
 
 ## Included Skills
 
+- **opendash-theme-release** — check the exact candidate, approval and recovery path. Use the QA verification matrix before handing off a ZIP or deploying a site.
+
 - **opendash-theme** — choose a route, discover capabilities, manage approvals, verify and hand off.
 - **opendash-theme-design** — turn briefs, sites, HTML, screenshots, Figma and Stitch into editable sections.
 - **opendash-stitch-to-theme** — compatibility entry for Stitch extraction.
