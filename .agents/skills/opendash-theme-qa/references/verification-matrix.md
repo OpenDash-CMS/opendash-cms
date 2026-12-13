@@ -1,6 +1,6 @@
 # QA report v1
 
-Determine the approved scope from the brief and current site independently of any report. Use opaque target and revision IDs, never credentials. Revision identifies the full candidate including relevant overrides and data changes. Supply every route under review using unique stable labels. Keep the label → actual URL and evidence map private. Include all relevant templates, error and empty states. Do not downgrade a shop or drop routes to pass. For a shop with additional forms include optional:forms and require it to pass.
+Determine the approved scope from the brief and current site independently of any report. Use opaque target and revision IDs, never credentials. Revision identifies the full candidate including relevant overrides and data changes. Supply every route under review using unique stable labels. Keep the label → actual URL and evidence map private. Include all relevant templates, error and empty states. Do not downgrade a shop or drop routes to pass. For a shop or content site with forms, pass --forms on both commands to require the forms row. Service always requires forms. Never mark this row optional.
 
 Run from the QA skill if Python is available. Without a shell use the same matrix manually. Missing evidence holds release.
 
@@ -11,7 +11,7 @@ python3 scripts/verification.py evaluate --profile service --delivery site --tar
 
 For theme delivery pass --delivery theme and --zip with the final archive in both commands. Compute the SHA-256 independently at installation and check against the report. Regenerate the report and repeat the affected checks after changing the candidate. Hashing alone does not validate package structure.
 
-Report keys are version (1), target, revision, profile, delivery, routes (array), sha256 (lowercase hex or null for site), checks (array). Use 1–128 character labels beginning with an ASCII letter or digit, then letters, digits, dot, dash or underscore. Example row:
+Report keys are version (1), target, revision, profile, delivery, forms (boolean), routes (array), sha256 (lowercase hex or null for site), checks (array). Use 1–128 character labels beginning with an ASCII letter or digit, then letters, digits, dot, dash or underscore. Example row:
 
 ```json
 {"id":"editing","status":"PASS","evidence":"roundtrip-17","reason":""}

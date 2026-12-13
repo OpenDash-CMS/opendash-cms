@@ -48,7 +48,7 @@ With local browser tooling, run these examples from the installed opendash-theme
   - `--preview-theme` intercepts same-origin document navigations in Playwright via `page.route(...)` (`POST /api/v1/themes/{slug}/preview`) and preview theme assets via `GET /api/v1/themes/{slug}/assets/{*path}` — preserving real `location.origin`, HTTP status, and server `Content-Security-Policy` headers without sending your Bearer token in page headers. Prefer `OPENDASH_TOKEN` env var over `--token`.
 
 Every tested surface must pass at all 4 default viewports (`1440×900`, `1024×768`, `390×844`, `320×568`):
-- HTTP `200`, fonts ready, and `100%` of `<img>` elements loaded (`naturalWidth > 0`, after `visual_qa_runner.py` pre-scrolls through the full page with `behavior: 'instant'` to trigger `loading="lazy"` images and decode before resetting to `(0, 0)`).
+- Expected HTTP status per route (200 for normal pages, 404 for missing routes), fonts ready, and `100%` of `<img>` elements loaded (`naturalWidth > 0`, after `visual_qa_runner.py` pre-scrolls through the full page with `behavior: 'instant'` to trigger `loading="lazy"` images and decode before resetting to `(0, 0)`).
 - `0px` horizontal document overflow (`scrollWidth <= clientWidth`).
 - `0` JS `pageerror` exceptions, `0` `console.error` messages, and `0` CSP violations.
 - `0` unexpected external HTTP(S) requests (confirming all fonts, icons, styles, and media are self-hosted).

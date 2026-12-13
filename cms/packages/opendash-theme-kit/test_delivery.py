@@ -122,3 +122,18 @@ class Delivery(unittest.TestCase):
         before = observe()
         obj["blocks"]["core/heading"].reverse()
         self.assertNotEqual(observe(), before)
+
+    def test_shop_forms_and_bad_input(self):
+        args = ["--target", "sandbox", "--revision", "r1", "--profile", "shop",
+                "--delivery", "site", "--route", "home", "--forms"]
+        report = self.cli(QA, ["template", *args])
+        for row in report["checks"]:
+            row.update(status="PASS", evidence="test")
+        forms = next(r for r in report["checks"] if r["id"] == "forms")
+        forms.update(status="NOT APPLICABLE", reason="skip")
+        self.cli(QA, ["evaluate", *args], report, 1)
+        forms.update(status="PASS")
+        report["checks"].append(dict(forms, id="optional:other", status="NOT APPLICABLE"))
+        self.cli(QA, ["evaluate", *args], report)
+        self.cli(QA, ["evaluate", *args], dict(report, version=True), 2)
+        self.cli(QA, ["evaluate", *args], dict(report, unexpected=True), 2)

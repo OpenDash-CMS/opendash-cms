@@ -43,4 +43,3 @@ python3 scripts/checkpoint.py accept "$PRIVATE_DIR" "$BASE" "$OBSERVATION"
 ## Without scripts
 
 In a private session record the same normalized categories and approved phase using opaque references. Re-read the target and compare each category with the last explicitly confirmed record. Keep proposed and accepted records separate. If evidence cannot be compared, report BLOCKED and perform only independent read-only work. Never treat a fresh observation as accepted automatically.
-

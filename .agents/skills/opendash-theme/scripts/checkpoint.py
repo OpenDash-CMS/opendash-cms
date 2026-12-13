@@ -191,4 +191,3 @@ if __name__ == "__main__":
         print("Invalid input, unsafe storage or unavailable history", file=sys.stderr)
         code = 2
     sys.exit(code)
-

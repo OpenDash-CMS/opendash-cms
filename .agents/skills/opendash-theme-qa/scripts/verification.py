@@ -34,6 +34,8 @@ def label(value):
 def required(meta):
     require(type(meta["version"]) is int and meta["version"] == 1)
     require(label(meta["target"]) and label(meta["revision"]))
+    require(type(meta["forms"]) is bool)
+    require(meta["profile"] != "service" or meta["forms"])
     routes = meta["routes"]
     require(isinstance(routes, list) and routes and all(map(label, routes)))
     require(len(routes) == len(set(routes)))
@@ -42,6 +44,8 @@ def required(meta):
     else:
         require(meta["sha256"] is None)
     ids = COMMON + PROFILES[meta["profile"]] + DELIVERY[meta["delivery"]]
+    if meta["forms"] and "forms" not in ids:
+        ids.append("forms")
     return ids + [f"render:{route}:{width}" for route in sorted(routes) for width in WIDTHS]
 
 
@@ -88,6 +92,7 @@ def main():
     parser.add_argument("--profile", choices=PROFILES, required=True)
     parser.add_argument("--delivery", choices=DELIVERY, required=True)
     parser.add_argument("--route", action="append", required=True)
+    parser.add_argument("--forms", action="store_true")
     parser.add_argument("--zip", type=Path)
     args = parser.parse_args()
     try:
@@ -100,7 +105,7 @@ def main():
                     sha.update(chunk)
             digest = sha.hexdigest()
         meta = dict(version=1, target=args.target, revision=args.revision, profile=args.profile,
-                    delivery=args.delivery, routes=args.route, sha256=digest)
+                    delivery=args.delivery, forms=args.forms or args.profile == "service", routes=args.route, sha256=digest)
         if args.command == "template":
             print(json.dumps(template(meta), indent=2))
             return 0
