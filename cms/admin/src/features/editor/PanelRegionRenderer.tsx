@@ -2,6 +2,7 @@ import { AdminButton, ADMIN_CONTROL_CLASS } from '../../components/AdminPrimitiv
 import { SingleEditHeaderBar, type SingleEditHeaderBarProps } from './SingleEditHeaderBar.tsx';
 import { metadataLabel } from '../../i18n/metadata.ts';
 import type { SeoWorkspace } from "./seoDraft.ts";
+import { BodyTabs } from './BodyTabs.tsx';
 import { MixedBodyEditor } from './MixedBodyEditor.tsx';
 import { EntrySeoPanel } from './EntrySeoPanel.tsx';
 import { __, _x, useI18n } from '../../i18n/index.tsx';
@@ -261,6 +262,18 @@ export const PanelRegionRenderer: React.FC<PanelRegionRendererProps> = ({
         }
         case 'body_editor': {
           const rawBody = clearedFields.includes('body') ? '' : values.body;
+          if (isBuiltInContent && canOpenBuilder) return (
+            <BodyTabs
+              key={`${userId}:${draftKey}:${discardEpoch}`}
+              scopeKey={draftKey ?? `${config.type_key}:${entryId ?? 'new'}`}
+              value={typeof rawBody === 'string' ? rawBody : ''}
+              disabled={saving || !config.effective_fields.body?.editable}
+              csrfToken={csrfToken}
+              onSourceDirtyChange={onSourceDirtyChange}
+              onOpenBuilder={onOpenBuilder}
+              onChange={body => onFieldChange('body', body)}
+            />
+          );
           const hasOdBlocks = typeof rawBody === 'string' && rawBody.includes('<!-- od:');
           const renderBuilderTab = (standalone: boolean) =>
             canOpenBuilder ? (

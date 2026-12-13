@@ -41243,3 +41243,67 @@ msgstr "blocks: cần một checkout-form duy nhất ở cấp gốc"
 
 msgid "blocks: missing {0}"
 msgstr "blocks: thiếu {0}"
+
+#: admin:feature.editor.bodytabs
+msgid "View HTML"
+msgstr "Xem HTML"
+
+#: admin:feature.editor.bodytabs
+msgid "Edit with Studio"
+msgstr "Sửa với Studio"
+
+#: admin:feature.editor.bodytabs
+msgid "Edit layout in Studio or open HTML to edit the source."
+msgstr "Sửa bố cục trong Studio hoặc mở HTML để sửa mã."
+
+#: admin:feature.editor.bodytabs
+msgid "HTML crosses a Studio block boundary. Edit this content in HTML."
+msgstr "Thẻ HTML bao qua ranh giới khối Studio. Hãy sửa nội dung này trong HTML."
+
+#: admin:feature.editor.bodytabs
+msgid "Invalid block JSON."
+msgstr "JSON của khối không hợp lệ."
+
+#: admin:feature.editor.bodytabs
+msgid "Invalid or duplicate block ID."
+msgstr "ID khối không hợp lệ hoặc bị trùng."
+
+#: admin:feature.editor.bodytabs
+msgid "Body exceeds 8 MiB."
+msgstr "Nội dung vượt quá 8 MiB."
+
+#: admin:feature.editor.bodytabs
+msgid "Builder exceeds 512 nodes."
+msgstr "Số khối vượt quá 512."
+
+#: admin:feature.editor.bodytabs
+msgid "Builder nesting exceeds 8."
+msgstr "Các khối lồng nhau quá 8 cấp."
+
+#: admin:feature.editor.bodytabs
+msgid "Check the opening and closing Studio comments."
+msgstr "Kiểm tra chú thích mở và đóng của khối Studio."
+
+#: admin:feature.editor.bodytabs
+msgid "Line {{line}}"
+msgstr "Dòng {{line}}"
+
+#: admin:feature.editor.bodytabs
+msgid "Removed blocks"
+msgstr "Các khối đã xóa"
+
+#: admin:feature.editor.bodytabs
+msgid "Confirm removal"
+msgstr "Xác nhận xóa"
+
+#: admin:feature.editor.bodytabs
+msgid "Save & open Studio"
+msgstr "Lưu và mở Studio"
+
+#: admin:feature.editor.bodytabs
+msgid "Saving updates the published page immediately."
+msgstr "Thao tác lưu sẽ cập nhật ngay nội dung đang công khai."
+
+#: admin:feature.editor.bodytabs
+msgid "Recovered edits for copying"
+msgstr "Nội dung khôi phục để sao chép"
