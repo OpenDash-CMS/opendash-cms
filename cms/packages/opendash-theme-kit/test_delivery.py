@@ -55,3 +55,16 @@ class Delivery(unittest.TestCase):
                 check(1)
                 rows.append(rows[0])
                 check(2)
+
+    def test_site_recovery_and_package_install_are_required(self):
+        for kind, key in [("site", "recovery"), ("theme", "install")]:
+            args = ["--target", "sandbox", "--revision", "r1", "--profile", "shop",
+                    "--delivery", kind, "--route", "home"]
+            if kind == "theme":
+                path = self.root / "theme.zip"
+                path.write_bytes(b"fixture")
+                args.extend(["--zip", path])
+            report = self.cli(QA, ["template", *args])
+            for row in report["checks"]:
+                row.update(status="BLOCKED" if row["id"] == key else "PASS", evidence="test")
+            self.assertEqual(self.cli(QA, ["evaluate", *args], report, 1)["issues"], [key])
