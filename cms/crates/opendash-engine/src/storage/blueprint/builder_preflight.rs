@@ -301,7 +301,51 @@ pub(super) async fn validate(
     }
     let mut issues = vec![];
     for (i, e) in bp.entries.iter().enumerate() {
+        // Preview and final apply share this guard. The live mixed body is
+        // authoritative for entries, the JSON document for patterns.
+        let prior:Option<(Option<String>,Option<String>)>=sqlx::query_as(
+            "SELECT json_extract(e.values_json,'$.body'),b.document_json FROM content_entries e
+             LEFT JOIN entry_builder_documents b ON b.entry_id=e.id WHERE e.content_type_key=? AND e.slug=? AND e.locale=? AND e.trashed_at IS NULL")
+            .bind(&e.content_type).bind(&e.slug).bind(e.locale.as_deref().unwrap_or(locale)).fetch_optional(&mut *conn).await?;
+        let old = prior
+            .as_ref()
+            .and_then(|(body, _)| body.as_deref())
+            .unwrap_or_default();
+        let check_policy = |doc: Option<&BuilderDocument>| -> Result<()> {
+            use crate::storage::builder::policy_guard::{guard, guard_body};
+            use opendash_core::builder::PolicyIntent;
+            let result = if e.content_type == "pattern" {
+                let previous = prior
+                    .as_ref()
+                    .and_then(|(_, saved)| saved.as_ref())
+                    .map(|s| BuilderDocument::from_json(s.as_bytes()))
+                    .transpose()
+                    .map_err(|err| BlueprintApplyError::Internal(err.to_string()))?;
+                guard(previous.as_ref(), doc, PolicyIntent::Preserve).map(|_| ())
+            } else {
+                let body = doc
+                    .map(opendash_core::builder_blocks::serialize_builder_document_to_blocks)
+                    .transpose()
+                    .map_err(|err| BlueprintApplyError::Internal(err.to_string()))?;
+                let raw = body
+                    .as_deref()
+                    .or_else(|| e.fields.as_ref()?.get("body")?.as_str())
+                    .unwrap_or_default();
+                guard_body(old, raw, PolicyIntent::Preserve)
+            };
+            result.map_err(|err| {
+                let data = serde_json::from_str::<Value>(&err.1).unwrap_or_default();
+                let mut d = Issue::new(
+                    "builder_policy_violation",
+                    format!("entries[{i}].{}", data["path"].as_str().unwrap_or("body")),
+                    data["reason"].as_str().unwrap_or("policy"),
+                );
+                d.node_id = data["node_id"].as_str().map(str::to_owned);
+                BlueprintApplyError::Builder(vec![d], false)
+            })
+        };
         let Some(blocks) = &e.builder_blocks else {
+            check_policy(None)?;
             continue;
         };
         let base = format!("entries[{i}].builder_blocks");
@@ -368,6 +412,7 @@ pub(super) async fn validate(
         match validate_import_blocks(raw, &base, &schemas, &ctx, prev.as_ref()) {
             Err(d) => issues.push(d),
             Ok(doc) => {
+                check_policy(Some(&doc))?;
                 if let Some(d) = inspect(&doc, &base, &schemas, forms, &assets) {
                     issues.push(d);
                     continue;

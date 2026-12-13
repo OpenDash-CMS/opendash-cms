@@ -320,6 +320,14 @@ fn enqueue_entry_builder_after_save(
     }
 }
 
+pub(crate) fn policy_only(headers: &axum::http::HeaderMap) -> ApiResult<bool> {
+    let mut values = headers.get_all("x-opendash-policy-only").iter();
+    match (values.next(), values.next()) {
+        (None, None) => Ok(false),
+        (Some(value), None) if value == "1" => Ok(true),
+        _ => Err(ApiError::bad_request("invalid_policy_intent")),
+    }
+}
 pub async fn entry_builder_put(
     crate::operations::AdmittedMutation(lease): crate::operations::AdmittedMutation,
     State(db): State<SqlitePool>,
@@ -336,16 +344,29 @@ pub async fn entry_builder_put(
     validate_entry_builder_type(&type_key)?;
     let expected_version = parse_builder_if_match(&headers)?;
     let document = decode_document(&headers, &bytes)?;
-    let result = builder_storage::save_entry_builder(
-        &db,
-        &actor,
-        &hooks,
-        &type_key,
-        id,
-        expected_version,
-        &document,
-    )
-    .await;
+    let result = if policy_only(&headers)? {
+        builder_storage::save_entry_policy(
+            &db,
+            &actor,
+            &hooks,
+            &type_key,
+            id,
+            expected_version,
+            &document,
+        )
+        .await
+    } else {
+        builder_storage::save_entry_builder(
+            &db,
+            &actor,
+            &hooks,
+            &type_key,
+            id,
+            expected_version,
+            &document,
+        )
+        .await
+    };
     enqueue_entry_builder_after_save(&hooks, &actor, &type_key, id, &result, lease);
     entry_builder_mutation_response(result)
 }

@@ -83,6 +83,14 @@ impl ApiV1Error {
 
 impl From<ApiError> for ApiV1Error {
     fn from(err: ApiError) -> Self {
+        if let Some(issue) = err.policy_issue() {
+            return Self::new(
+                err.0,
+                "builder_policy_violation",
+                "Builder edit violates policy.",
+            )
+            .with_details(issue);
+        }
         let code = match err.0 {
             StatusCode::BAD_REQUEST => "bad_request",
             StatusCode::UNAUTHORIZED => "unauthorized",

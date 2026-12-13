@@ -1,4 +1,6 @@
 use super::*;
+use crate::storage::builder::policy_guard::{checked_body, guard};
+use opendash_core::builder::PolicyIntent;
 
 pub(in crate::storage) async fn mutate_entry_builder(
     db: &SqlitePool,
@@ -8,6 +10,7 @@ pub(in crate::storage) async fn mutate_entry_builder(
     id: i64,
     expected_version: i64,
     mutation: EntryBuilderMutation<'_>,
+    policy_only: bool,
 ) -> Result<EntryBuilderOpen, EntryBuilderMutationError> {
     if type_key == "pattern" && !matches!(actor.user.role, Role::Admin) {
         return Err(ApiError::forbidden("Pattern Builder requires Admin.").into());
@@ -21,6 +24,17 @@ pub(in crate::storage) async fn mutate_entry_builder(
         check_entry_body_edit_acl(&before.schema, actor)?;
     }
     check_entry_builder_cas(&before, expected_version, &mutation)?;
+    if policy_only && !matches!(actor.user.role, Role::Admin) {
+        return Err(ApiError::forbidden("Policy changes require Admin.").into());
+    }
+    let intent = if policy_only {
+        PolicyIntent::AdminPolicyOnly
+    } else {
+        PolicyIntent::Preserve
+    };
+    if matches!(mutation, EntryBuilderMutation::Reset) {
+        guard(before.opened.document.as_ref(), None, intent)?;
+    }
     let mut normalized_candidate = None;
     let mut preflight_preview = None;
     if let EntryBuilderMutation::Save(document) = &mutation {
@@ -41,6 +55,12 @@ pub(in crate::storage) async fn mutate_entry_builder(
             validate_entry_builder_document(&mut read_tx, &before, role, &clean_doc).await?;
         let schemas = state.unified_block_schemas()?;
         let normalized = strip_document_default_props(&clean_doc, &schemas);
+        let previous = before
+            .opened
+            .document
+            .as_ref()
+            .map(|d| strip_document_default_props(d, &schemas));
+        guard(previous.as_ref(), Some(&normalized), intent)?;
         normalized_candidate = Some(normalized.clone());
         preflight_preview = Some((state, normalized));
     }
@@ -53,9 +73,16 @@ pub(in crate::storage) async fn mutate_entry_builder(
         match &mutation {
             EntryBuilderMutation::Save(document) => {
                 let doc_ref = normalized_candidate.as_ref().unwrap_or(document);
-                let candidate_blocks =
-                    opendash_core::builder_blocks::serialize_builder_document_to_blocks(doc_ref)
-                        .map_err(|err| ApiError::bad_request(err.to_string()))?;
+                let changed = if policy_only {
+                    guard(before.opened.document.as_ref(), Some(document), intent)?
+                } else {
+                    None
+                };
+                let candidate_blocks = checked_body(
+                    before.raw_body.as_deref().unwrap_or_default(),
+                    doc_ref,
+                    changed.as_deref(),
+                )?;
                 candidate_values.insert("body".to_owned(), Value::String(candidate_blocks));
             }
             EntryBuilderMutation::Reset => {
@@ -106,6 +133,9 @@ pub(in crate::storage) async fn mutate_entry_builder(
         )
         .into());
     }
+    if matches!(mutation, EntryBuilderMutation::Reset) {
+        guard(current.opened.document.as_ref(), None, intent)?;
+    }
     let rev_source = match &mutation {
         EntryBuilderMutation::Save(_) => opendash_core::revisions::RevisionSource::BuilderSave,
         EntryBuilderMutation::Reset => opendash_core::revisions::RevisionSource::BuilderReset,
@@ -136,6 +166,13 @@ pub(in crate::storage) async fn mutate_entry_builder(
                     normalized_doc.as_ref().expect("just set"),
                     &state.unified_block_schemas()?,
                 );
+                let schemas = state.unified_block_schemas()?;
+                let previous = current
+                    .opened
+                    .document
+                    .as_ref()
+                    .map(|d| strip_document_default_props(d, &schemas));
+                guard(previous.as_ref(), Some(&normalized), intent)?;
                 let raw = String::from_utf8(
                     normalized
                         .to_json()
@@ -205,11 +242,17 @@ pub(in crate::storage) async fn mutate_entry_builder(
                     validate_entry_builder_document(&mut tx, &current, role, &clean_doc).await?;
                 let schemas = state.unified_block_schemas()?;
                 let normalized = strip_document_default_props(&clean_doc, &schemas);
-                let body_blocks =
-                    opendash_core::builder_blocks::serialize_builder_document_to_blocks(
-                        &normalized,
-                    )
-                    .map_err(|err| ApiError::bad_request(err.to_string()))?;
+                let previous = current
+                    .opened
+                    .document
+                    .as_ref()
+                    .map(|d| strip_document_default_props(d, &schemas));
+                let changed = guard(previous.as_ref(), Some(&normalized), intent)?;
+                let body_blocks = checked_body(
+                    current.raw_body.as_deref().unwrap_or_default(),
+                    &normalized,
+                    changed.as_deref(),
+                )?;
                 let body_val = Value::String(body_blocks);
                 if let Some(body_field) = current.schema.effective_fields.get("body")
                     && !opendash_core::content::valid_field_value_in_context_with_html_policy(

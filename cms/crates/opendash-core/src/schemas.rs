@@ -254,6 +254,7 @@ pub fn schema_json_for_kind(kind: &str) -> Option<Value> {
                         "type": "object",
                         "properties": {
                             "name": { "type": "string" },
+                            "edit_policy": { "enum": ["structure","locked"] },
                             "class_name": { "type": "string" }
                         }
                     },
@@ -267,6 +268,7 @@ pub fn schema_json_for_kind(kind: &str) -> Option<Value> {
                 "$schema": "https://json-schema.org/draft/2020-12/schema",
                 "$defs":{"node":block_node_schema},
                 "title": "OpenDash Studio BuilderDocument V1",
+                "x-opendash-edit-policy": {"values":["structure","locked"],"change_transport":"admin_session","header":"X-OpenDash-Policy-Only","value":"1","remote_change":false},
                 "type": "object",
                 "required": ["schema_version", "blocks"],
                 "properties": {

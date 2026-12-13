@@ -208,6 +208,18 @@ async fn execute_restore_in_writer_tx(
     capture_baseline_if_missing_in_tx(&mut tx, entry_id).await?;
 
     if type_key == "pattern" {
+        let prior = live
+            .payload
+            .builder_document_json
+            .as_ref()
+            .map(|s| opendash_core::builder::BuilderDocument::from_json(s.as_bytes()))
+            .transpose()
+            .map_err(|e| ApiError::bad_request(e.to_string()))?;
+        crate::storage::builder::policy_guard::guard(
+            prior.as_ref(),
+            prepared.candidate_doc.as_ref(),
+            opendash_core::builder::PolicyIntent::Preserve,
+        )?;
         let mode_db = match prepared.candidate_payload.content_mode {
             ContentMode::Editor => "editor",
             ContentMode::Builder => "builder",
@@ -290,6 +302,16 @@ async fn execute_restore_in_writer_tx(
         .get("body")
         .and_then(Value::as_str)
         .map(str::to_owned);
+    crate::storage::builder::policy_guard::guard_body(
+        previous_body.as_deref().unwrap_or_default(),
+        prepared
+            .candidate_payload
+            .values
+            .get("body")
+            .and_then(Value::as_str)
+            .unwrap_or_default(),
+        opendash_core::builder::PolicyIntent::Preserve,
+    )?;
     let body_editable = is_body_editable(&effective, type_key, caller_role);
 
     let res = sqlx::query(

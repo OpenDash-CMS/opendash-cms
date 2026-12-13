@@ -356,6 +356,11 @@ pub async fn preview_entry_builder_with_cache(
         let active = crate::storage::theme::load_render_theme_in_conn(&mut tx, themes_root).await?;
         let state =
             validate_entry_builder_document(&mut tx, &current, actor_role, document).await?;
+        crate::storage::builder::policy_guard::guard(
+            current.opened.document.as_ref(),
+            Some(document),
+            opendash_core::builder::PolicyIntent::Preserve,
+        )?;
         let (_, html_policy) =
             crate::storage::settings::load_runtime_policies_in_conn(&mut *tx).await?;
         let commerce_enabled = crate::storage::settings::is_commerce_enabled_in_conn(&mut *tx)

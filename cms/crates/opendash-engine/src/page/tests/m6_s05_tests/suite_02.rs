@@ -283,6 +283,7 @@ fn renders_node_meta_attributes_visibility_and_omits_synthetic_wrappers() {
         vec![],
     );
     hero.meta = Some(NodeMeta {
+        edit_policy: None,
         name: Some("Tiêu đề Hero".into()),
         html_id: Some("hero-anchor".into()),
         class_name: Some("py-8 text-center".into()),

@@ -70,6 +70,7 @@ pub async fn template_overrides_put(
         source_token,
         input.region_key.as_deref(),
         Some(input.candidate_token.as_deref().unwrap_or("")),
+        crate::routes::builder::policy_only(&request_headers)?,
     )
     .await?;
     let saved = match saved {

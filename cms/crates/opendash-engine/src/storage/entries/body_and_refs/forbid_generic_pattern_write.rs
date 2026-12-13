@@ -52,6 +52,14 @@ pub(in crate::storage) async fn sync_entry_body_refs_in_conn(
     if matches!(schema.base.descriptor.key.as_str(), "pattern" | "section") {
         return Ok(());
     }
+    crate::storage::builder::policy_guard::guard_body(
+        previous_body.unwrap_or_default(),
+        values
+            .get("body")
+            .and_then(Value::as_str)
+            .unwrap_or_default(),
+        opendash_core::builder::PolicyIntent::Preserve,
+    )?;
     sqlx::query("DELETE FROM entry_pattern_refs WHERE source_entry_id = ?")
         .bind(entry_id)
         .execute(&mut *conn)
