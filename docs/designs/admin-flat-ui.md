@@ -91,3 +91,19 @@ Kiểm kê toàn bộ `cms/admin/src/**/*.tsx` tại nền `main` @ `a0adabe0`:
 2. **Tầng 1 (cuối `S05`):** `npm --prefix cms/admin run typecheck && npm --prefix cms/admin run build`, `npm --prefix cms/admin run test:nav`, `node --test cms/admin/scripts/test-settings-seo-style-a-sweep.mjs`, `python3 cms/scripts/check-tier1-fast.py`, `cargo build --manifest-path cms/Cargo.toml --bin opendash`, `python3 cms/scripts/run-tests.py --changed`.
 3. **Browser Playwright Chrome E2E:** `settings_seo_style_a_sweep_e2e.py`, `themes_plugins_safety_and_utilities_e2e.py`, `shell_dashboard_media_contact_e2e.py`, `single_edit_and_terms_flow_e2e.py`, `admin_sidebar_ia_e2e.py`, `auth_security_reset_2fa_sessions_e2e.py`, `commerce_core_e2e.py`, `acf_content_structure_e2e.py`, `admin_ops_ux_e2e.py`, `admin_i18n_multilingual_e2e.py`, `official_update_center_e2e.py`.
 4. **Kiểm chứng trực tiếp UI cho Owner:** Làm mới server review cô lập `OPENDASH_SITE_ROOT=/private/tmp/opendash-admin-ui-review` trên port `18769`.
+
+---
+
+## 3. Owner Review Polish (`FB-01` – `FB-19`)
+
+Sau khi Owner kiểm tra trực tiếp Admin UI trên nhánh `feat/admin-ui-fixes`, toàn bộ 19 góp ý tinh chỉnh giao diện & kiến trúc thông tin (IA) được bổ sung vào cùng PR để hợp nhất một lần vào `main`:
+
+- **SEO & Redirects (`FB-01`, `FB-02`):** Thay tab `Homepage` trong SEO bằng tab `General` mới chứa công tắc `Allow search engines to index the website`, trạng thái `robots.txt` và banner cảnh báo homepage `noindex` có nút gỡ nhanh; đổi route chuẩn sang `#/seo`, `#/redirects`, `#/redirects/404-log` (giữ soft redirect từ `#/settings/seo`, `#/tools/redirects`, `#/tools/404-log`).
+- **General Settings & Reading (`FB-03`, `FB-04`):** Gộp `Public origin` và `Content Language` vào `#/settings/general` chia 3 `<AdminSubPanel>` gọn (`Site identity & domain`, `Language`, `Date & time`); bỏ `Homepage & reading` khỏi menu Settings (soft redirect `#/settings/reading` → `#/studio/reading`).
+- **Themes, Plugins & Layout Toàn trang (`FB-05`–`FB-08`, `FB-10`, `FB-19`):** Card Themes bố cục 3 cột trên desktop với menu `⋯` gom các thao tác phụ (`Theme Code`, `Reload from Disk`, `Update`, `Delete`); bỏ giới hạn `max-width: 1440px` trên `.od-page-container` (giữ `max-w-3xl` trên form); bỏ `eyebrow` & `description` ở `AdminPageHeader`; đổi nhãn `Install new theme` / `Install new plugin`; bỏ viền trái ở submenu sidebar đang mở.
+- **Topbar & Header Đồng nhất (`FB-09`):** Gỡ breadcrumb và `<h1>` khỏi topbar trên cùng, căn `View site ↗` gọn về góc trái và dùng `<AdminPageHeader>` trực tiếp trên trang nội dung (kể cả `EntryListPage`).
+- **Commerce IA & Trình soạn Sản phẩm (`FB-11`–`FB-16`):**
+  - `Settings → Commerce` (`#/settings/commerce`) luôn hiển thị trong Settings làm công tắc Bật/Tắt module (`CommerceModuleSettingsPage`) kèm nút chuyển nhanh sang Store settings.
+  - Đưa `Attributes` thành submenu `Commerce → Attributes` (`#/commerce/attributes`); tách Store settings (`#/commerce/settings`) thành 4 tab (`General`, `Products`, `Payments`, `Shipping`) với chỉ báo dirty theo tab và 4 trường VietQR mở có điều kiện.
+  - Bỏ card bọc ngoài danh sách Sản phẩm (`#/commerce/products`) để thống nhất bố cục với các màn hình CPT; tách `Product gallery` sang sidebar dưới ảnh đại diện (`ProductGallerySidebarCard`); tổ chức lại `ProductCommerceCard` thành hộp `Product data` dạng tab (`Pricing`, `Inventory`, `Variants`, `Shipping & Digital`, `Attributes`).
+- **Taxonomy & Media Toolbar (`FB-17`, `FB-18`):** Đảo cột form Taxonomy sang trái (`taxonomy-form-column`) và danh sách sang phải (`taxonomy-list-column`); đưa nút thao tác Media lên `<AdminPageHeader>` và gộp bộ lọc loại media (`media-kind-filter`) cùng hàng với ô tìm kiếm & sắp xếp.

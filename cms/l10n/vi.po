@@ -41793,3 +41793,11 @@ msgstr "Xóa ảnh khỏi thư viện"
 #: admin:feature.commerce.select_gallery_images
 msgid "+ Select gallery images"
 msgstr "+ Chọn ảnh thư viện"
+
+#: admin:feature.taxonomy.select_right_term
+msgid "Select a term from the list on the right to edit its extension fields."
+msgstr "Chọn một mục từ danh sách bên phải để chỉnh sửa các trường mở rộng."
+
+#: admin:feature.media.all_media
+msgid "All media"
+msgstr "Tất cả media"

@@ -266,7 +266,7 @@ export const AdminShell: React.FC<AdminShellProps> = ({
                         </a>
                       )}
                       {hasChildren && isExpanded && (
-                        <div id={`od-nav-sub-${item.id}`} className="mt-0.5 ml-5 flex flex-col gap-0.5 border-l border-zinc-200 pl-2.5">
+                        <div id={`od-nav-sub-${item.id}`} className="mt-0.5 ml-5 flex flex-col gap-0.5 pl-2.5">
                           {visibleChildren.map(sub => {
                             const isSubActive = selectedNavHash === sub.hash;
                             return (

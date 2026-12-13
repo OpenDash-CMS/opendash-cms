@@ -41752,3 +41752,11 @@ msgstr ""
 #: admin:feature.commerce.select_gallery_images
 msgid "+ Select gallery images"
 msgstr ""
+
+#: admin:feature.taxonomy.select_right_term
+msgid "Select a term from the list on the right to edit its extension fields."
+msgstr ""
+
+#: admin:feature.media.all_media
+msgid "All media"
+msgstr ""

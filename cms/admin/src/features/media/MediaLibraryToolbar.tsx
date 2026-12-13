@@ -1,10 +1,9 @@
-import React, { useEffect, useRef } from 'react';
+import { useEffect, useRef } from 'react';
 import type { MediaKind } from '../../api/media.ts';
 import {
   ADMIN_TOOLBAR_INPUT_CLASS,
   ADMIN_TOOLBAR_SELECT_CLASS,
   AdminButton,
-  AdminTabs,
 } from '../../components/AdminPrimitives.tsx';
 import { useI18n } from '../../i18n/index.tsx';
 
@@ -19,7 +18,6 @@ interface Props {
   canSelect: boolean;
   allChecked: boolean;
   checkedCount: number;
-  actions?: React.ReactNode;
   onKind: (kind: 'all' | MediaKind) => void;
   onSearch: (query: string) => void;
   onSort: (sort: string) => void;
@@ -30,18 +28,8 @@ interface Props {
 
 export function MediaLibraryToolbar(p: Props) {
   const { __, _n } = useI18n();
-  const kindTabs = [
-    { id: 'all' as const, label: __('All'), disabled: p.busy || p.loading },
-    { id: 'image' as const, label: __('Images'), disabled: p.busy || p.loading },
-    { id: 'video' as const, label: __('Video'), disabled: p.busy || p.loading },
-  ];
   return (
     <div className="space-y-3">
-      <div className="flex flex-wrap items-end justify-between gap-2.5 border-b border-zinc-200">
-        <AdminTabs tabs={kindTabs} activeId={p.kind} onChange={p.onKind} ariaLabel={__('Filter by media type')} className="border-b-0" />
-        {p.actions && <div className="flex flex-wrap items-center gap-2 pb-1.5">{p.actions}</div>}
-      </div>
-
       <div className="space-y-2.5 rounded-xl border border-zinc-200 bg-white p-3.5">
         <section className="flex flex-wrap items-center gap-2.5 sm:flex-nowrap" aria-label={__('Search and classify media')}>
           <input
@@ -53,6 +41,18 @@ export function MediaLibraryToolbar(p: Props) {
             disabled={p.busy}
             onChange={(e) => p.onSearch(e.target.value)}
           />
+          <select
+            aria-label={__('Filter by media type')}
+            data-testid="media-kind-filter"
+            className={`${ADMIN_TOOLBAR_SELECT_CLASS} w-auto min-w-[130px] shrink-0`}
+            value={p.kind}
+            disabled={p.busy || p.loading}
+            onChange={(e) => p.onKind(e.target.value as 'all' | MediaKind)}
+          >
+            <option value="all">{__('All media')}</option>
+            <option value="image">{__('Images')}</option>
+            <option value="video">{__('Video')}</option>
+          </select>
           <select
             aria-label={__('Sort media')}
             className={`${ADMIN_TOOLBAR_SELECT_CLASS} w-auto min-w-[120px] shrink-0`}
