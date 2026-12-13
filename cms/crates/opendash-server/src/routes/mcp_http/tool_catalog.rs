@@ -177,8 +177,8 @@ pub fn list_http_tools_json(hub_mode: bool) -> Value {
         ),
         tool(
             "update_template_override",
-            "Save a theme template or template-part override.",
-            json!({ "target": { "type": "object" }, "document": { "type": "object" }, "source_token": { "type": "string" }, "version": { "type": "integer" } }),
+            "Save an override. Echo region_key from get_template_document when present. Omit it for unscoped targets. Include version when updating an existing override.",
+            json!({ "target": { "type": "object" }, "region_key": {"type":"string","description":"Copy the non-null region_key returned by get_template_document."}, "document": { "type": "object" }, "source_token": { "type": "string" }, "version": { "type": "integer" } }),
             vec!["target", "document", "source_token"],
         ),
         tool(
@@ -249,7 +249,7 @@ pub fn list_http_tools_json(hub_mode: bool) -> Value {
         ),
         tool(
             "get_template_document",
-            "Read a theme template or template-part document and source_token.",
+            "Read the template or part document, source_token, region_key and version before saving an override.",
             json!({ "target": { "type": "object" } }),
             vec!["target"],
         ),
@@ -561,4 +561,32 @@ pub fn list_http_tools_json(hub_mode: bool) -> Value {
         tools.extend(super::tools_hub::hub_tool_definitions());
     }
     crate::mcp::seo_tools::add_seo_tools(json!({ "tools": tools }))
+}
+
+#[test]
+fn discover_override_round_trip() {
+    for hub in [false, true] {
+        let catalog = list_http_tools_json(hub);
+        let tool = catalog["tools"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|t| t["name"] == "update_template_override")
+            .unwrap();
+        let schema = &tool["inputSchema"];
+        for key in [
+            "target",
+            "source_token",
+            "region_key",
+            "version",
+            "document",
+        ] {
+            assert!(schema["properties"][key].is_object(), "{key}");
+        }
+        assert_eq!(schema["properties"]["region_key"]["type"], "string");
+        assert_eq!(
+            schema["required"],
+            json!(["target", "document", "source_token"])
+        );
+    }
 }

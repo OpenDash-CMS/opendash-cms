@@ -187,7 +187,11 @@ async fn update_template_override(
         .and_then(Value::as_str)
         .unwrap_or("");
     let expected = args.get("version").and_then(Value::as_i64);
-    let region_key = args.get("region_key").and_then(Value::as_str);
+    let region_key = match args.get("region_key") {
+        Some(Value::String(s)) => Some(s.as_str()),
+        None | Some(Value::Null) => None,
+        _ => return err_text("Invalid region_key.".into()),
+    };
     match save_typed_override_fenced(
         &state.db,
         themes_root,
@@ -432,8 +436,18 @@ async fn blueprint_apply(
             }
             ok_json(serde_json::to_value(report).unwrap_or_default())
         }
-        Err(BlueprintApplyError::Forbidden(msg)) => err_text(msg),
-        Err(e) => err_text(format!("{e:?}")),
+        Err(BlueprintApplyError::Builder(errors, truncated)) => {
+            err_text(json!({"field_errors":errors,"truncated":truncated}).to_string())
+        }
+        Err(BlueprintApplyError::Validation(errors)) => {
+            err_text(json!({"field_errors":errors}).to_string())
+        }
+        Err(BlueprintApplyError::Forbidden(msg) | BlueprintApplyError::Conflict(msg)) => {
+            err_text(msg)
+        }
+        Err(BlueprintApplyError::Internal(_)) => err_text(
+            "Blueprint import failed. Verify theme selection and media before retrying.".into(),
+        ),
     }
 }
 

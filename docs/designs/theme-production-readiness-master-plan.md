@@ -195,3 +195,7 @@ A plus marks a new file. Shared files change in slice order.
 
 - `docs/designs/SITEMAP.md`
 - + `docs/verification/theme-production-readiness.md`
+
+### Integration files identified at implementation
+- S02 also updates `cms/crates/opendash-server/src/mcp/tools.rs`. The stdio bridge currently prepends HTTP text to structured Blueprint errors.
+- S03 also touches `cms/crates/opendash-engine/src/storage/theme/read/load_active_theme.rs` for access under the existing package guard, and `cms/crates/opendash-engine/src/storage/overrides/template_document.rs` for single override reset.
