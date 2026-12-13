@@ -19,7 +19,7 @@ from e2e_helpers import admin_login, api_json, launch_server, stop_server
 
 REPO_ROOT = pathlib.Path(__file__).resolve().parents[2]
 EXE_NAME = "opendash.exe" if platform.system() == "Windows" else "opendash"
-QA_RUNNER = REPO_ROOT / ".agents/skills/opendash-theme-qa/scripts/visual_qa_runner.py"
+
 
 
 def resolve_default_binary() -> pathlib.Path:
@@ -142,6 +142,9 @@ def archive_doc() -> dict:
 
 
 def run_suite(args: argparse.Namespace) -> dict:
+    if args.visual_qa:
+        from skills_repo import QA, checkout
+        qa_runner = checkout(args.skills_repo) / QA
     use_real = (not args.fallback_fixture) and args.theme_dir.is_dir() and args.blueprint_dir.is_dir()
     with tempfile.TemporaryDirectory(prefix="wave3-e2e-") as tmpdir:
         tmp = pathlib.Path(tmpdir).resolve()
@@ -256,7 +259,7 @@ def run_suite(args: argparse.Namespace) -> dict:
             qa_report = None
             if args.visual_qa:
                 qa_out = tmp / "qa"
-                res = subprocess.run([sys.executable, str(QA_RUNNER), "--base-url", base, "--routes", "/,/treatments,/studio", "--out-dir", str(qa_out)], capture_output=True, text=True, check=False)
+                res = subprocess.run([sys.executable, str(qa_runner), "--base-url", base, "--routes", "/,/treatments,/studio", "--out-dir", str(qa_out)], capture_output=True, text=True, check=False)
                 assert res.returncode == 0, f"visual_qa_runner failed: {res.stdout}\n{res.stderr}"
                 qa_report = "passed"
             return {"ok": True, "mode": "aura-dental" if use_real else "fallback-fixture", "form_id": form_id, "visual_qa": qa_report}
@@ -270,6 +273,7 @@ def main() -> int:
     p.add_argument("--theme-dir", type=pathlib.Path, default=_sibling("opendash-themes/themes/aura-dental"))
     p.add_argument("--blueprint-dir", type=pathlib.Path, default=_sibling("opendash-themes/blueprints/aura-dental"))
     p.add_argument("--fallback-fixture", action="store_true")
+    p.add_argument("--skills-repo", type=pathlib.Path, help="Required with --visual-qa")
     p.add_argument("--visual-qa", action="store_true")
     print(json.dumps(run_suite(p.parse_args())))
     return 0

@@ -1,6 +1,6 @@
 # Theme Development Kit K10–K11 verification
 
-2026-12-13 · [Approved design](../designs/theme-kit-acceptance.md) · [Runbook](../../cms/packages/opendash-theme-kit/README.md)
+2026-12-13 · [Approved design](../designs/theme-kit-acceptance.md) · [Runbook](https://github.com/OpenDash-CMS/opendash-cms/blob/c8d1b21440616cc28432a03db0f7373ccaebb087/cms/packages/opendash-theme-kit/README.md)
 
 ## Environment and scope
 

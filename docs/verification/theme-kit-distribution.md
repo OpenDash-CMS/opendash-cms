@@ -1,6 +1,6 @@
 # Theme Kit 1.4.0 candidate verification
 
-2026-12-13 · [Design](../designs/theme-kit-distribution.md) · [Installation and recovery](../../cms/packages/opendash-theme-kit/README.md)
+2026-12-13 · [Design](../designs/theme-kit-distribution.md) · [Installation and recovery](https://github.com/OpenDash-CMS/opendash-cms/blob/c8d1b21440616cc28432a03db0f7373ccaebb087/cms/packages/opendash-theme-kit/README.md)
 
 ## Identity
 

@@ -12,7 +12,7 @@
 
 ## Problem Statement
 
-Agent chỉ có skill và thông tin kết nối có thể xem block đang hoạt động, nhưng khó chọn đúng trường cho một block mới. [Schema hiện hành](../../cms/crates/opendash-core/src/schemas.rs) chấp nhận object chung tại block.fields, khai báo nhóm trường theme và children của node con. [Hướng dẫn từ xa](../../.agents/skills/opendash-theme-authoring/references/remote-site-assembly.md) còn ghi 54 block trong khi danh mục nguồn có 69. Kiểm tra tên hiện tại bỏ sót câu này.
+Agent chỉ có skill và thông tin kết nối có thể xem block đang hoạt động, nhưng khó chọn đúng trường cho một block mới. [Schema hiện hành](../../cms/crates/opendash-core/src/schemas.rs) chấp nhận object chung tại block.fields, khai báo nhóm trường theme và children của node con. [Hướng dẫn từ xa](https://github.com/OpenDash-CMS/opendash-cms/blob/c8d1b21440616cc28432a03db0f7373ccaebb087/.agents/skills/opendash-theme-authoring/references/remote-site-assembly.md) còn ghi 54 block trong khi danh mục nguồn có 69. Kiểm tra tên hiện tại bỏ sót câu này.
 
 ## Goals & Non-Goals
 

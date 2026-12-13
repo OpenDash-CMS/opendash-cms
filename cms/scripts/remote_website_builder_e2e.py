@@ -20,7 +20,7 @@ from e2e_helpers import admin_login, api_json, free_port, make_png, stop_server
 
 REPO_ROOT = pathlib.Path(__file__).resolve().parents[2]
 DEFAULT_BIN = REPO_ROOT / "cms/target/debug/opendash"
-VISUAL_QA_DIR = REPO_ROOT / ".agents/skills/opendash-theme-qa/scripts"
+
 
 
 def mint_preset_token(binary: pathlib.Path, site_root: pathlib.Path, name: str, preset: str) -> str:
@@ -106,7 +106,7 @@ def launch_e2e_server(binary: pathlib.Path, root: pathlib.Path, timeout_secs: fl
         raise
 
 
-def run_suite(binary: pathlib.Path, checks: list[str]) -> dict:
+def run_suite(binary: pathlib.Path, checks: list[str], qa_runner: pathlib.Path) -> dict:
     with tempfile.TemporaryDirectory(prefix="remote-website-builder-e2e-", ignore_cleanup_errors=True) as tmpdir:
         site_root = pathlib.Path(tmpdir).resolve() / "site"
         site_root.mkdir(mode=0o700)
@@ -462,7 +462,7 @@ def run_suite(binary: pathlib.Path, checks: list[str]) -> dict:
                     qa_proc = subprocess.run(
                         [
                             sys.executable,
-                            str(VISUAL_QA_DIR / "visual_qa_runner.py"),
+                            str(qa_runner),
                             "--base-url",
                             base,
                             "--preview-theme",
@@ -632,12 +632,14 @@ def run_suite(binary: pathlib.Path, checks: list[str]) -> dict:
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--binary", type=pathlib.Path, default=DEFAULT_BIN)
+    parser.add_argument("--skills-repo", type=pathlib.Path, required=True)
     args = parser.parse_args()
+    from skills_repo import QA, checkout
     checks: list[str] = []
     out = {"task": "remote_website_builder_e2e", "platform": platform.platform(), "checks": checks, "status": "FAIL"}
     try:
         binary = args.binary.resolve(strict=True)
-        out.update(run_suite(binary, checks))
+        out.update(run_suite(binary, checks, checkout(args.skills_repo) / QA))
         out["status"] = "PASS"
         print(json.dumps(out, indent=2, ensure_ascii=False))
         return 0

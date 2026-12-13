@@ -46,18 +46,14 @@ jobs:
       - name: Agent artifacts and obvious secret guard
         run: python .agents/scripts/check-agent-artifacts.py
 
-      - name: Check shipped schemas, examples, icons and packaged skills
+      - name: Verify generated Core contracts
         if: runner.os == 'Linux'
-        run: python cms/packages/opendash-theme-kit/check_contract.py --check
-
-      - name: OpenDash Theme Kit verification and self-test
-        if: runner.os != 'Linux'
         run: |
-          python cms/packages/opendash-theme-kit/pack-plugin.py --verify
-          python cms/packages/opendash-theme-kit/pack-plugin.py --self-test
+          cargo run --locked --manifest-path cms/Cargo.toml -p opendash-core --example theme_catalog -- --check
+          python cms/scripts/generate-icons.py --check
 
-      - name: Test offline Theme Kit distribution and recovery
-        run: python cms/packages/opendash-theme-kit/test_distribution.py
+      - name: Test independent Skills checkout selection
+        run: python cms/scripts/test_skills_repo.py
 
       - name: Whitespace errors in proposed changes
         run: git diff --check HEAD^ HEAD
