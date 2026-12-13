@@ -102,6 +102,12 @@ fn build_studio_theme_v3_zip() -> Vec<u8> {
             "theme_id": "theme-studio-s02",
             "name": "Theme Studio S02",
             "version": "1.0.0",
+            "design_tokens": {
+                "colors": {
+                    "surface": "#ffffff",
+                    "accent": "#2563eb"
+                }
+            },
             "templates": [
                 { "kind": "index", "file": "index.html" },
                 { "kind": "page", "file": "page.html" }
