@@ -236,16 +236,18 @@ def run(binary: pathlib.Path, artifacts: pathlib.Path, checks: dict[str, str]) -
                     expect(page.get_by_test_id("contact-open-message")).to_have_count(2)
                     expect(page.get_by_test_id("contact-message-split-pane")).to_contain_text("Yes")
                     expect(page.get_by_test_id("contact-tabs-inbox")).to_contain_text("1")
+                    expect(page.locator("#user-panel")).to_have_count(0)
+                    expect(page.get_by_test_id("sidebar-cms-version")).to_contain_text("v0.")
                     checks["cuj05_contact_dirty_unread_and_split_pane"] = "PASS"
 
-                    # Mobile 390x844 checks: zero overflow + compact account menu + Contact modal.
+                    # Mobile 390x844 checks: zero overflow + sidebar footer profile/logout + Contact modal.
                     page.set_viewport_size({"width": 390, "height": 844})
                     assert_zero_overflow(page, "mobile_contact_inbox")
                     expect(page.get_by_test_id("contact-message-modal")).to_be_visible()
                     page.get_by_test_id("contact-message-modal").get_by_role("button", name="Close").first.click()
-                    expect(page.get_by_test_id("topbar-account-menu-trigger")).to_be_visible()
-                    page.get_by_test_id("topbar-account-menu-trigger").click()
-                    expect(page.get_by_test_id("topbar-account-menu")).to_be_visible()
+                    page.get_by_role("button", name="Open menu").click()
+                    expect(page.get_by_test_id("sidebar-profile-link")).to_be_visible()
+                    expect(page.get_by_test_id("sidebar-auth-logout")).to_be_visible()
                     page.keyboard.press("Escape")
                     assert_zero_overflow(page, "mobile_topbar")
                     checks["mobile_390_zero_overflow_and_modal"] = "PASS"

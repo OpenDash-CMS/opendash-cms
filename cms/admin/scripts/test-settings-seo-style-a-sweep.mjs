@@ -53,7 +53,6 @@ const commonStubs = {
       contents: `
         export const ADMIN_CHECKBOX_CLASS = 'chk';
         export const ADMIN_CONTROL_CLASS = 'ctrl';
-        export const ADMIN_RELATED_LINK_CLASS = 'rel-link';
         export const ADMIN_TOOLBAR_INPUT_CLASS = 't-in';
         export const ADMIN_TOOLBAR_SELECT_CLASS = 't-sel';
         export function AdminAlert() { return null; }
@@ -92,7 +91,7 @@ async function loadBundled(relPath) {
   return import(`data:text/javascript;base64,${Buffer.from(outputFiles[0].text).toString('base64')}`);
 }
 
-const [{ code: pollCode }, { code: robotsCode }, { code: tzCode }, { code: cloudCode }, bulkMod, localeMod, countryMod, packLabelsMod, attrMod] = await Promise.all([
+const [{ code: pollCode }, { code: robotsCode }, { code: tzCode }, { code: cloudCode }, bulkMod, localeMod, countryMod, packLabelsMod, attrMod, dashMod, pageJumpMod] = await Promise.all([
   transform(await readFile(new URL('../src/features/seo/sitemapPolling.ts', import.meta.url), 'utf8'), { loader: 'ts', format: 'esm' }),
   loadBundled('../src/features/seo/RobotsFields.tsx').then(m => ({ code: m })),
   loadBundled('../src/features/system/GeneralDateTimeFields.tsx').then(m => ({ code: m })),
@@ -102,6 +101,8 @@ const [{ code: pollCode }, { code: robotsCode }, { code: tzCode }, { code: cloud
   loadBundled('../src/features/commerce/commerceCountryCodes.ts'),
   loadBundled('../src/features/settings/languagePackLabels.ts'),
   loadBundled('../src/features/commerce/CommerceAttributes.tsx'),
+  loadBundled('../src/api/dashboard.ts'),
+  loadBundled('../src/components/AdminPageJump.tsx'),
 ]);
 
 const { shouldPollSitemapStatus } = await import(`data:text/javascript;base64,${Buffer.from(pollCode).toString('base64')}`);
@@ -113,6 +114,8 @@ const { LocaleTabs } = localeMod;
 const { parseCountryCodes, formatCountryCodes, toShippingZoneDrafts, toShippingZonePayload } = countryMod;
 const { packSourceLabel } = packLabelsMod;
 const { resolveAttributeLabel, pruneEmptyLabels } = attrMod;
+const { formatCmsVersionTag } = dashMod;
+const { parsePageJumpTarget } = pageJumpMod;
 
 test('shouldPollSitemapStatus pauses when inactive, hidden, or settled ready', () => {
   const ready = { phase: 'ready', dirty_count: 0 };
@@ -235,4 +238,21 @@ test('CommerceAttributes helpers resolve localized labels and prune blanks', () 
     en: 'Color',
     fr: 'Couleur',
   });
+});
+
+test('formatCmsVersionTag formats patch-zero and patch-nonzero semver strings cleanly', () => {
+  assert.equal(formatCmsVersionTag('0.4.0'), 'v0.4');
+  assert.equal(formatCmsVersionTag('0.4.2'), 'v0.4.2');
+  assert.equal(formatCmsVersionTag('v1.2.0'), 'v1.2');
+  assert.equal(formatCmsVersionTag(''), null);
+  assert.equal(formatCmsVersionTag(null), null);
+});
+
+test('parsePageJumpTarget validates numeric page input, clamps bounds, and skips no-ops', () => {
+  assert.equal(parsePageJumpTarget('3', 1, 10), 3);
+  assert.equal(parsePageJumpTarget(' 25 ', 1, 10), 10);
+  assert.equal(parsePageJumpTarget('0', 3, 10), 1);
+  assert.equal(parsePageJumpTarget('1', 1, 10), null);
+  assert.equal(parsePageJumpTarget('', 1, 10), null);
+  assert.equal(parsePageJumpTarget('abc', 1, 10), null);
 });

@@ -138,6 +138,7 @@ def run(binary: pathlib.Path, artifacts: pathlib.Path, checks: list[str]) -> dic
                     nav.locator('a[href="#/appearance/themes/install"]').click()
                     expect(page).to_have_url(base + "/admin/#/appearance/themes/install")
                     expect(page.get_by_test_id("themes-upload")).to_be_visible(timeout=15000)
+                    expect(page.get_by_test_id("themes-upload-submit")).to_be_disabled()
                     expect(page.get_by_test_id("themes-installed-link")).to_be_visible()
 
                     page.get_by_test_id("themes-installed-link").click()
@@ -145,15 +146,18 @@ def run(binary: pathlib.Path, artifacts: pathlib.Path, checks: list[str]) -> dic
                     expect(page.get_by_test_id("themes-upload")).to_have_count(0)
                     expect(page.get_by_test_id("themes-install-link")).to_be_visible()
 
-                    nav.locator('a[href="#/appearance/library"]').click()
-                    expect(page).to_have_url(base + "/admin/#/appearance/library")
-                    expect(page.get_by_test_id("local-template-library")).to_be_visible(timeout=15000)
+                    expect(nav.locator('a[href="#/appearance/library"]')).to_have_count(0)
+                    page.goto(base + "/admin/#/appearance/library", wait_until="domcontentloaded")
+                    page.wait_for_function("() => location.hash === '#/appearance/themes?tab=overrides'", timeout=15000)
+                    expect(page.get_by_test_id("themes-workspace-tabs-overrides")).to_have_attribute("aria-selected", "true")
+                    expect(page.get_by_test_id("theme-template-overrides-tab")).to_be_visible(timeout=15000)
+                    expect(page.get_by_test_id("sidebar-cms-version")).to_be_visible()
                     expect(nav.locator('[data-menu-id="themes"]')).to_have_attribute("aria-current", "page")
                     expect(nav.locator('div.od-nav-link:has([data-menu-id="themes"])')).to_have_attribute(
                         "class", __import__("re").compile(r"od-nav-link-active")
                     )
                     expect(page.get_by_test_id("breadcrumb")).to_have_text(
-                        "Administration / Appearance / Themes / Template library"
+                        "Administration / Appearance / Themes"
                     )
                     nav.locator('button[aria-controls="od-nav-sub-patterns"]').click()
                     expect(nav.locator('#od-nav-sub-patterns a[href="#/patterns/theme"]')).to_be_visible()
@@ -256,8 +260,9 @@ def run(binary: pathlib.Path, artifacts: pathlib.Path, checks: list[str]) -> dic
                     page.goto(base + "/admin/#/content", wait_until="domcontentloaded")
                     expect(page).to_have_url(__import__("re").compile(r"#/content-structure/content-types"))
 
-                    # Verify Topbar + Sidebar Footer Profile links for Admin.
-                    page.get_by_test_id("topbar-profile-link").click()
+                    # Verify Sidebar Footer Profile link for Admin (topbar #user-panel removed).
+                    expect(page.locator("#user-panel")).to_have_count(0)
+                    page.get_by_test_id("sidebar-profile-link").click()
                     expect(page).to_have_url(base + "/admin/#/users/profile")
                     expect(page.get_by_test_id("user-profile-panel")).to_be_visible(timeout=15000)
                     expect(page.get_by_test_id("breadcrumb")).to_have_text("Administration / My profile")
@@ -271,7 +276,7 @@ def run(binary: pathlib.Path, artifacts: pathlib.Path, checks: list[str]) -> dic
                     expect(nav.locator('a[href="#/studio/menus"]')).to_have_text("Menus", timeout=15000)
                     nav.locator('button[aria-controls="od-nav-sub-themes"]').click()
                     expect(nav.locator('a[href="#/appearance/themes/install"]')).to_have_text("Cài theme")
-                    expect(nav.locator('a[href="#/appearance/library"]')).to_have_text("Thư viện mẫu")
+                    expect(nav.locator('a[href="#/appearance/library"]')).to_have_count(0)
                     nav.locator('button[aria-controls="od-nav-sub-patterns"]').click()
                     expect(nav.locator('a[href="#/patterns/theme"]')).to_have_text("Mẫu từ giao diện")
                     nav.locator('button[aria-controls="od-nav-sub-settings"]').click()
@@ -310,8 +315,8 @@ def run(binary: pathlib.Path, artifacts: pathlib.Path, checks: list[str]) -> dic
                     expect(editor_page.get_by_test_id("taxonomy-page")).to_be_visible(timeout=15000)
                     expect(editor_page.get_by_role("button", name="Taxonomy definitions")).to_have_count(0)
 
-                    # Editor Topbar profile works cleanly.
-                    editor_page.get_by_test_id("topbar-profile-link").click()
+                    # Editor Sidebar footer profile works cleanly.
+                    editor_page.get_by_test_id("sidebar-profile-link").click()
                     expect(editor_page).to_have_url(base + "/admin/#/users/profile")
                     expect(editor_page.get_by_test_id("breadcrumb")).to_have_text("Administration / My profile")
 
@@ -334,10 +339,11 @@ def run(binary: pathlib.Path, artifacts: pathlib.Path, checks: list[str]) -> dic
                     # Mobile 390x844 drawer profile flow for Editor.
                     editor_page.set_viewport_size({"width": 390, "height": 844})
                     editor_page.goto(base + "/admin/#/dashboard", wait_until="domcontentloaded")
-                    expect(editor_page.get_by_test_id("topbar-profile-link")).to_be_hidden()
+                    expect(editor_page.locator("#user-panel")).to_have_count(0)
                     editor_page.get_by_role("button", name="Open menu").click()
                     sidebar_profile = editor_page.get_by_test_id("sidebar-profile-link")
                     expect(sidebar_profile).to_be_visible(timeout=10000)
+                    expect(editor_page.get_by_test_id("sidebar-auth-logout")).to_be_visible()
                     sidebar_profile.click()
                     expect(editor_page).to_have_url(base + "/admin/#/users/profile")
                     expect(editor_page.get_by_test_id("user-profile-panel")).to_be_visible(timeout=15000)

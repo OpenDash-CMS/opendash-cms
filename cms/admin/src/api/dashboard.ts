@@ -54,11 +54,12 @@ export interface SiteContextSnapshot {
 export function formatCmsVersionTag(version?: string | null): string | null {
   const trimmed = version?.trim();
   if (!trimmed) return null;
-  const parts = trimmed.split('.');
+  const normalized = trimmed.replace(/^[vV]/, '');
+  const parts = normalized.split('.');
   if (parts.length === 3 && parts[2] === '0' && /^\d+$/.test(parts[0]) && /^\d+$/.test(parts[1])) {
     return `v${parts[0]}.${parts[1]}`;
   }
-  return trimmed.startsWith('v') ? trimmed : `v${trimmed}`;
+  return `v${normalized}`;
 }
 
 export function getSiteContext(
