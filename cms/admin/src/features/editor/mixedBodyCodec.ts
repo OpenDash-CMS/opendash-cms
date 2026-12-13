@@ -121,3 +121,18 @@ export function sourceIdentity(document: BuilderDocument): string[] {
   const walk = (nodes: BlockNode[]) => nodes.forEach(node => { ids.push(node.id); walk(node.children ?? []); });
   walk(document.blocks); return ids;
 }
+
+// Free HTML occupies one slot regardless of the Text chunks that Studio will
+// create. Explicit block IDs are never synthesized from the visual position.
+export function policyProjection(source: string) {
+  const parsed = parseMixedBody(source);
+  if (parsed.diagnostic) throw new Error(parsed.diagnostic);
+  const walk = (spans: BodySpan[]): BlockNode[] => spans.flatMap(span => {
+    if (span.kind !== 'block') return span.raw.trim()
+      ? [{ id: '@html', block_id: 'core/text', props: { content: span.raw } }] : [];
+    const node = blockNode(span, walk(span.children));
+    if (span.inner) node.props = { ...node.props, content: source.slice(span.inner.start, span.inner.end) };
+    return [node];
+  });
+  return { schema_version: 1, blocks: walk(parsed.spans) };
+}

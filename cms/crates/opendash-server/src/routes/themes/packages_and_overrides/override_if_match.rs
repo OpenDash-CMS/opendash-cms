@@ -57,7 +57,13 @@ pub async fn template_overrides_put(
     request_headers: HeaderMap,
     HostJson(input): HostJson<TemplateOverrideSaveInput>,
 ) -> ApiResult<Response> {
-    require_admin_with_csrf(&request_headers, &db).await?;
+    let actor = require_admin_with_csrf(&request_headers, &db).await?;
+    let policy_only = crate::routes::builder::policy_only(&request_headers)?;
+    if policy_only && actor.auth_method != crate::auth::AuthMethod::CookieSession {
+        return Err(ApiError::forbidden(serde_json::to_string(
+            &opendash_core::builder::PolicyViolation::new("", "blocks", "policy"),
+        )?));
+    }
     let expected = override_if_match(&request_headers)?;
     let source_token =
         super::super::template_document::require_source_token(input.source_token.as_deref())?;
@@ -70,6 +76,7 @@ pub async fn template_overrides_put(
         source_token,
         input.region_key.as_deref(),
         Some(input.candidate_token.as_deref().unwrap_or("")),
+        policy_only,
     )
     .await?;
     let saved = match saved {

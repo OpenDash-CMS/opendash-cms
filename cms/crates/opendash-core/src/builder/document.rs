@@ -29,6 +29,8 @@ pub(super) fn empty_visibility_option(value: &Option<NodeVisibility>) -> bool {
 #[serde(deny_unknown_fields)]
 pub struct NodeMeta {
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub edit_policy: Option<super::NodeEditPolicy>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub name: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub html_id: Option<String>,
@@ -40,7 +42,8 @@ pub struct NodeMeta {
 
 impl NodeMeta {
     pub fn is_empty(&self) -> bool {
-        self.name.as_deref().is_none_or(str::is_empty)
+        self.edit_policy.is_none()
+            && self.name.as_deref().is_none_or(str::is_empty)
             && self.html_id.as_deref().is_none_or(str::is_empty)
             && self.class_name.as_deref().is_none_or(str::is_empty)
             && empty_visibility_option(&self.visibility)

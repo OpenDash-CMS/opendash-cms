@@ -1,3 +1,5 @@
+import { useBuilderShortcuts } from './useBuilderShortcuts.ts';
+import { allowsChange } from '../builder/document/nodePolicy.ts';
 import { metadataLabel } from '../i18n/metadata.ts';
 import { prepareBodyForStudio } from '../features/editor/mixedBodyHtml.ts';
 import { useStudioEntryLink } from './useStudioEntryLink.ts';
@@ -69,7 +71,6 @@ interface Props {
 }
 interface HistorySnapshot { document: BuilderDocument; selectedId: string | null; }
 const MAX_UNDO_STEPS = 50;
-function isTextInputFocused(): boolean { const el = document.activeElement as HTMLElement | null; return Boolean(el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.tagName === 'SELECT' || el.isContentEditable)); }
 function sameJson(a: unknown, b: unknown): boolean { return JSON.stringify(a) === JSON.stringify(b); }
 function buildSlotAssignmentsMap(snapshot: MenuSlotsSnapshot): Record<string, number | null> {
   const map: Record<string, number | null> = {};
@@ -623,11 +624,39 @@ export const StudioWorkspace: React.FC<Props> = ({
     }
   };
 
+  const onSavePolicy = user?.role === 'admin' && csrfToken && !totalDirty && !saving && !loading && !conflict
+    && (isMode2 ? entryHadExistingDoc && !entryHadRecovery : canSaveTemplate && templateEditingEnabled)
+    ? async (next: BuilderDocument) => {
+      if (savingRef.current) return;
+      const seq = loadSeqRef.current;
+      savingRef.current = true;
+      setSaving(true);
+      try {
+        if (isMode2) {
+          if (!entryTypeKey || !entryId || entryVersion === null) return;
+          const saved = await builderApi.saveEntryBuilder(entryTypeKey, entryId, next, entryVersion, csrfToken, true);
+          if (seq !== loadSeqRef.current) return;
+          setEntryVersion(saved.version);
+          setEntryDoc(saved.document ?? next);
+          setEntrySavedDoc(saved.document ?? next);
+          setEntryLink(saved, seq);
+        } else await templateDocument.save(csrfToken, templateStatus.candidateToken, next);
+        if (seq === loadSeqRef.current) { resetHistory(); setStatus(__("Editing policy saved.")); }
+      } catch (error) {
+        if (seq !== loadSeqRef.current) return;
+        if (error instanceof api.ApiClientError && error.status === 412) setConflict(true);
+        setStatus(__("Could not save the editing policy. Check the current version and permissions."), true);
+      } finally {
+        savingRef.current = false;
+        setSaving(false);
+      }
+    } : undefined;
   const handleBuilderChange = (
     nextDoc: BuilderDocument,
     nextSelected?: string | null,
     _removedId?: string,
   ): boolean => {
+    if (savingRef.current || !allowsChange(activeDoc, nextDoc)) return false;
     if (!isMode2 && templateDocument.loading) return false;
     if (!isMode2 && templateDocument.snapshot) {
       const issues = validateStudioTemplate(nextDoc, templateDocument.snapshot.edit_policy);
@@ -644,53 +673,20 @@ export const StudioWorkspace: React.FC<Props> = ({
     return true;
   };
 
-  const handleUndo = () => {
-    if (savingRef.current || (!isMode2 && templateDocument.loading) || undoStackRef.current.length === 0) return;
-    const prev = undoStackRef.current[undoStackRef.current.length - 1];
-    undoStackRef.current = undoStackRef.current.slice(0, -1);
-    redoStackRef.current = [
-      ...redoStackRef.current.slice(-(MAX_UNDO_STEPS - 1)),
-      { document: activeDoc, selectedId: activeSelectedId },
-    ];
-    setHistoryCounts({ undo: undoStackRef.current.length, redo: redoStackRef.current.length });
-    setActiveDocAndSelection(prev.document, prev.selectedId);
-  };
-
-  const handleRedo = () => {
-    if (savingRef.current || (!isMode2 && templateDocument.loading) || redoStackRef.current.length === 0) return;
-    const next = redoStackRef.current[redoStackRef.current.length - 1];
-    redoStackRef.current = redoStackRef.current.slice(0, -1);
-    undoStackRef.current = [
-      ...undoStackRef.current.slice(-(MAX_UNDO_STEPS - 1)),
-      { document: activeDoc, selectedId: activeSelectedId },
-    ];
+  const stepHistory = (direction: 'undo' | 'redo') => {
+    const [from, to] = direction === 'undo' ? [undoStackRef, redoStackRef] : [redoStackRef, undoStackRef];
+    if (savingRef.current || (!isMode2 && templateDocument.loading) || from.current.length === 0) return;
+    const next = from.current[from.current.length - 1];
+    if (!allowsChange(activeDoc, next.document)) return;
+    from.current = from.current.slice(0, -1);
+    to.current = [...to.current.slice(1 - MAX_UNDO_STEPS), { document: activeDoc, selectedId: activeSelectedId }];
     setHistoryCounts({ undo: undoStackRef.current.length, redo: redoStackRef.current.length });
     setActiveDocAndSelection(next.document, next.selectedId);
   };
-
-  // Keyboard shortcuts Ctrl/Cmd+Z and Ctrl/Cmd+Shift+Z / Ctrl+Y (ignoring text inputs)
+  const handleUndo = () => stepHistory('undo');
+  const handleRedo = () => stepHistory('redo');
   const canShowUndo = isMode2 || Boolean(panel === 'templates' && selectedTarget && templateEditingEnabled);
-  useEffect(() => {
-    if (!active || !canShowUndo) return;
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (!(event.metaKey || event.ctrlKey) || event.altKey) return;
-      if (isTextInputFocused()) return;
-      const key = event.key.toLowerCase();
-      if (key === 'z' && !event.shiftKey) {
-        if (undoStackRef.current.length > 0) {
-          event.preventDefault();
-          handleUndo();
-        }
-      } else if ((key === 'z' && event.shiftKey) || key === 'y') {
-        if (redoStackRef.current.length > 0) {
-          event.preventDefault();
-          handleRedo();
-        }
-      }
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [active, canShowUndo, isMode2, activeDoc, activeSelectedId]);
+  useBuilderShortcuts(active && canShowUndo, handleUndo, handleRedo);
 
   // Debounced 250ms Live Preview (read-only)
   const previewTargetCandidate = isMode2
@@ -1228,7 +1224,7 @@ export const StudioWorkspace: React.FC<Props> = ({
                 document={entryDoc}
                 selectedId={entrySelectedNodeId}
                 onSelect={setEntrySelectedNodeId}
-                onChangeDocument={handleBuilderChange}
+                onSavePolicy={onSavePolicy} onChangeDocument={handleBuilderChange}
                 csrfToken={csrfToken}
                 viewport={viewport}
                 contextTarget={isPatternEntry ? { kind: 'pattern' } : { kind: 'entry_body', type_key: entryTypeKey }}
@@ -1312,7 +1308,7 @@ export const StudioWorkspace: React.FC<Props> = ({
               templateDoc={templateDoc}
               templateSelectedNodeId={templateSelectedNodeId}
               onSelectTemplateNode={setTemplateSelectedNodeId}
-              onChangeTemplateDoc={handleBuilderChange}
+              onSavePolicy={onSavePolicy} onChangeTemplateDoc={handleBuilderChange}
               templateDirty={templateDirty}
               viewport={viewport}
               themeRevision={themeRevision}

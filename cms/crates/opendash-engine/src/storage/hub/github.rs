@@ -504,6 +504,7 @@ pub async fn commit_synced_cloud_template_entry(
         "template_kind".to_owned(),
         Value::String(kind_str.to_owned()),
     );
+    crate::storage::builder::policy_guard::guard_replacement(&values, &body_blocks)?;
     values.insert("body".to_owned(), Value::String(body_blocks));
     if let Some(min_ver) = draft_input.min_cms_version.filter(|s| !s.trim().is_empty()) {
         values.insert("min_cms_version".to_owned(), Value::String(min_ver));

@@ -48,25 +48,6 @@ fn render_list_filter_bar(
     render_taxonomy_filter_nav_from_props(&filter_props, bar, td, context, l10n).unwrap_or_default()
 }
 
-fn empty_state_options(props: &BTreeMap<String, Value>, l10n: &CoreL10n) -> (bool, String) {
-    let empty_obj = props.get("empty_state").and_then(Value::as_object);
-    let hide = empty_obj
-        .and_then(|o| o.get("hide_if_empty"))
-        .or_else(|| props.get("hide_if_empty"))
-        .and_then(Value::as_bool)
-        .unwrap_or(false);
-    let custom_msg = empty_obj
-        .and_then(|o| o.get("empty_message"))
-        .or_else(|| props.get("empty_message"))
-        .and_then(Value::as_str)
-        .map(str::trim)
-        .filter(|s| !s.is_empty());
-    (
-        hide,
-        custom_msg.unwrap_or(l10n.empty_content.as_ref()).to_owned(),
-    )
-}
-
 fn clamp_lines_class(raw: &str) -> Option<&'static str> {
     match raw {
         "2" => Some("line-clamp-2"),
@@ -310,7 +291,8 @@ fn wrap_list_body(
     env: &ListShellEnv<'_>,
     body_html: String,
 ) -> Option<String> {
-    let (hide_if_empty, empty_msg) = empty_state_options(env.props, env.l10n);
+    let (hide_if_empty, empty_msg) =
+        super::term_directory::empty_state_options(env.props, env.l10n);
     if !env.out_of_range && env.is_empty && hide_if_empty {
         return env.is_preview.then(|| {
             "<div class=\"od-tpl-placeholder rounded border border-dashed border-od-border px-3 py-2 text-xs text-od-muted\">List (Empty)</div>".to_owned()
@@ -425,6 +407,9 @@ pub(super) fn render_list_default(
     let props = normalized_block_props(state, node);
     let type_key = str_prop(&props, "type_key", "post");
     match lists.get(&node.id) {
+        Some(ResolvedList::ScopeLimit | ResolvedList::Terms(_)) => {
+            super::term_directory::empty(node, &props, &l10n, is_preview, diagnostics)
+        }
         Some(ResolvedList::MissingConfig) => {
             diagnostics.push(BuilderDiagnostic::basic(
                 node.id.clone(),
@@ -529,6 +514,15 @@ pub(super) fn render_list_loop(
 ) -> ApiResult<Option<String>> {
     let l10n = core_l10n(&budget.locale);
     let props = normalized_block_props(state, node);
+    if matches!(lists.get(&node.id), Some(ResolvedList::ScopeLimit)) {
+        return Ok(super::term_directory::empty(
+            node,
+            &props,
+            &l10n,
+            is_preview,
+            diagnostics,
+        ));
+    }
     let Some(ResolvedList::Page {
         page,
         has_next,

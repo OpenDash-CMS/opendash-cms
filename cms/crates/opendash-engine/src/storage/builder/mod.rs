@@ -1,6 +1,7 @@
 mod context_and_lists;
 mod mutations_and_save;
 mod patterns_and_refs;
+pub(in crate::storage) mod policy_guard;
 mod read_and_preview;
 
 pub use context_and_lists::*;

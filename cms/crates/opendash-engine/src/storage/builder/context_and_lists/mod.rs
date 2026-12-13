@@ -46,3 +46,7 @@ mod media_hydration;
 pub use media_hydration::*;
 mod render_entry_builder_preview;
 pub use render_entry_builder_preview::*;
+
+mod term_directory;
+pub use term_directory::DirectoryTerm;
+pub(crate) use term_directory::ListScope;

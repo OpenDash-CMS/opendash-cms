@@ -10,6 +10,13 @@ pub struct ApiError(pub StatusCode, pub Cow<'static, str>);
 pub type ApiResult<T> = Result<T, ApiError>;
 
 impl ApiError {
+    pub fn policy_issue(&self) -> Option<serde_json::Value> {
+        if !self.1.starts_with("{") {
+            return None;
+        }
+        let value: serde_json::Value = serde_json::from_str(&self.1).ok()?;
+        (value["code"] == "builder_policy_violation").then_some(value)
+    }
     pub fn bad_request(message: impl Into<Cow<'static, str>>) -> Self {
         Self(StatusCode::BAD_REQUEST, message.into())
     }
@@ -61,6 +68,9 @@ impl ApiError {
 
 impl IntoResponse for ApiError {
     fn into_response(self) -> Response {
+        if let Some(issue) = self.policy_issue() {
+            return (self.0, axum::Json(issue)).into_response();
+        }
         let retry = self.0 == StatusCode::SERVICE_UNAVAILABLE && self.1.starts_with("sitemap_");
         let mut response = (
             self.0,

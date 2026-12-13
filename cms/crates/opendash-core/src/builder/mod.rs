@@ -1,6 +1,8 @@
 mod agent_ops;
 pub mod commerce_layout;
 mod document;
+mod node_policy;
+pub use node_policy::*;
 mod template_edit_policy;
 pub use template_edit_policy::*;
 mod types;

@@ -118,11 +118,11 @@ export function putTemplateOverride(
   expectedVersion: number | undefined,
   sourceToken: string,
   regionKey: string | null,
-  candidateToken?: string,
+  candidateToken?: string, policyOnly = false,
 ): Promise<TypedTemplateOverride & { source_token: string; own_source_token: string }> {
   return requestJson('/api/admin/template-overrides', {
     method: 'PUT', csrfToken, contentType: 'application/json',
-    ifMatchVersion: expectedVersion,
+    ifMatchVersion: expectedVersion, policyOnly,
     body: JSON.stringify({ target, document, source_token: sourceToken, region_key: regionKey, candidate_token: candidateToken }),
     defaultErrorMessage: __("Could not save the site template override."),
   });
@@ -172,11 +172,11 @@ export function previewEntryBuilder(
 }
 
 export function saveEntryBuilder(
-  typeKey: string, id: number, document: BuilderDocument, version: number, csrfToken: string,
+  typeKey: string, id: number, document: BuilderDocument, version: number, csrfToken: string, policyOnly = false,
 ): Promise<EntryBuilderOpen> {
   return requestJson(entryBuilderPath(typeKey, id), {
     method: 'PUT', csrfToken, contentType: 'application/json', ifMatchVersion: version,
-    body: JSON.stringify(document),
+    body: JSON.stringify(document), policyOnly,
     defaultErrorMessage: __("Could not save the entry builder."),
   });
 }

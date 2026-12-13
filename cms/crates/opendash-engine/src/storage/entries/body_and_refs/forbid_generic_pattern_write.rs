@@ -48,10 +48,23 @@ pub(in crate::storage) async fn sync_entry_body_refs_in_conn(
     values: &BTreeMap<String, Value>,
     previous_body: Option<&str>,
     actor_role: FieldRole,
+    allow_initial: bool,
 ) -> ApiResult<()> {
     if matches!(schema.base.descriptor.key.as_str(), "pattern" | "section") {
         return Ok(());
     }
+    crate::storage::builder::policy_guard::guard_body(
+        previous_body.unwrap_or_default(),
+        values
+            .get("body")
+            .and_then(Value::as_str)
+            .unwrap_or_default(),
+        if allow_initial {
+            opendash_core::builder::PolicyIntent::AdminCreate
+        } else {
+            opendash_core::builder::PolicyIntent::Preserve
+        },
+    )?;
     sqlx::query("DELETE FROM entry_pattern_refs WHERE source_entry_id = ?")
         .bind(entry_id)
         .execute(&mut *conn)
@@ -286,6 +299,7 @@ pub async fn create_entry_with_fence(
         &input.values,
         None,
         actor_field_role(actor.user.role),
+        crate::storage::builder::policy_guard::admin_session(actor),
     )
     .await?;
     let row: EntryRow = sqlx::query_as(
@@ -394,6 +408,7 @@ pub async fn update_entry_with_fence(
                 &input.values,
                 previous_body.as_deref(),
                 actor_field_role(actor.user.role),
+                false,
             )
             .await?;
             let row: EntryRow = sqlx::query_as(

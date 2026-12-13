@@ -35,6 +35,11 @@ pub(super) fn ok_json(val: Value) -> Value {
 }
 
 pub(super) fn err_text(text: String) -> Value {
+    if let Ok(issue) = serde_json::from_str::<Value>(&text)
+        && issue["code"] == "builder_policy_violation"
+    {
+        return json!({"content":[{"type":"text","text":text}],"isError":true,"structuredContent":issue});
+    }
     json!({
         "content": [{ "type": "text", "text": text }],
         "isError": true

@@ -16,9 +16,7 @@ use crate::{
     cache::SiteCacheEpoch,
     operations::AdmittedMutation,
     routes::themes::ThemeStoreRoot,
-    storage::blueprint::{
-        BlueprintApplyError, BlueprintApplyOptions, apply_blueprint_with_options,
-    },
+    storage::blueprint::{BlueprintApplyError, BlueprintApplyOptions, apply_blueprint_for_session},
 };
 
 #[derive(Debug, Deserialize)]
@@ -88,13 +86,14 @@ pub async fn blueprint_apply_handler(
         forbid_commerce_admin: actor.auth_method == AuthMethod::BearerToken,
     };
 
-    let response = match apply_blueprint_with_options(
+    let response = match apply_blueprint_for_session(
         &state.db,
         &root,
         &blueprint,
         query.mode,
         query.dry_run,
         &opts,
+        Some(&actor),
     )
     .await
     {

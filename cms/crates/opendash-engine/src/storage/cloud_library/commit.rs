@@ -231,6 +231,13 @@ async fn insert_cloud_draft_page_in_tx(
         ));
     }
     builder_storage::check_entry_body_edit_acl(&effective, actor)?;
+    if !matches!(actor.user.role, Role::Admin) {
+        builder_storage::policy_guard::guard(
+            None,
+            Some(normalized),
+            opendash_core::builder::PolicyIntent::Preserve,
+        )?;
+    }
     let caller_role = actor_field_role(actor);
     entries::check_entry_role_gate_before_lookup(
         &effective,

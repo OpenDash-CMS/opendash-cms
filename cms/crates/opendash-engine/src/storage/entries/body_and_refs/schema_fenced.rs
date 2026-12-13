@@ -74,6 +74,7 @@ pub async fn create_entry_with_schema_fence(
         &input.values,
         None,
         actor_field_role(actor.user.role),
+        crate::storage::builder::policy_guard::admin_session(actor),
     )
     .await?;
     let row: EntryRow = sqlx::query_as(
@@ -181,6 +182,7 @@ pub async fn update_entry_with_schema_fence(
                 &input.values,
                 previous_body.as_deref(),
                 actor_field_role(actor.user.role),
+                false,
             )
             .await?;
             let row: EntryRow = sqlx::query_as(

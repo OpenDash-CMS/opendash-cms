@@ -359,6 +359,7 @@ pub async fn save_typed_override_fenced(
         token,
         region_key,
         None,
+        false,
     )
     .await?
     {
@@ -381,6 +382,7 @@ pub async fn save_typed_override_outcome_fenced(
     token: &str,
     region_key: Option<&str>,
     candidate_token: Option<&str>,
+    policy_only: bool,
 ) -> ApiResult<TemplateOverrideWriteOutcome> {
     if region_key != layout_region(target) {
         return Err(ApiError::bad_request(
@@ -431,8 +433,20 @@ pub async fn save_typed_override_outcome_fenced(
         return Ok(TemplateOverrideWriteOutcome::Invalid(issues));
     }
     if let Some(receipt) = candidate_token {
-        let expected =
-            candidate_fence_in_tx(&mut tx, active.as_ref(), target, document, &snapshot).await?;
+        let expected = candidate_fence_in_tx(
+            &mut tx,
+            active.as_ref(),
+            target,
+            if policy_only {
+                snapshot.document.as_ref().ok_or_else(|| {
+                    ApiError::precondition_failed("Missing template policy baseline.")
+                })?
+            } else {
+                document
+            },
+            &snapshot,
+        )
+        .await?;
         validate_token(receipt, &expected)?;
     }
     let mut saved = save_typed_override_with_prior_in_tx(
@@ -441,6 +455,7 @@ pub async fn save_typed_override_outcome_fenced(
         document,
         expected_version,
         snapshot.document.as_ref(),
+        policy_only,
     )
     .await?;
     let saved_snapshot = template_document_in_tx(&mut tx, themes_root, target).await?;
@@ -488,6 +503,11 @@ pub async fn delete_override_fenced(
         ));
     }
     let next = template_document_in_tx(&mut tx, themes_root, &row.target).await?;
+    crate::storage::builder::policy_guard::guard(
+        before.document.as_ref(),
+        next.document.as_ref(),
+        opendash_core::builder::PolicyIntent::Preserve,
+    )?;
     Box::pin(crate::storage::theme::source_media::replay(&mut tx)).await?;
     tx.commit().await?;
     crate::cache::SiteCacheEpoch::global().bump();

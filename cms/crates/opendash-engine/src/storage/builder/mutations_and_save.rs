@@ -115,7 +115,10 @@ fn node_list_or_pattern_in_slice(
     schemas: &RegistryCatalog<RegisteredBlockSchema>,
 ) -> bool {
     nodes.iter().any(|node| {
-        if matches!(node.block_id.as_str(), "core/pattern-ref" | "core/list") {
+        if matches!(
+            node.block_id.as_str(),
+            "core/pattern-ref" | "core/list" | "core/term-list"
+        ) {
             return true;
         }
         if schemas
@@ -434,6 +437,29 @@ pub async fn save_entry_builder(
         id,
         expected_version,
         EntryBuilderMutation::Save(document),
+        false,
+    )
+    .await
+}
+
+pub async fn save_entry_policy(
+    db: &SqlitePool,
+    actor: &SessionContext,
+    hooks: &HookDispatcher,
+    type_key: &str,
+    id: i64,
+    expected_version: i64,
+    document: &BuilderDocument,
+) -> Result<EntryBuilderOpen, EntryBuilderMutationError> {
+    mutate_entry_builder(
+        db,
+        actor,
+        hooks,
+        type_key,
+        id,
+        expected_version,
+        EntryBuilderMutation::Save(document),
+        true,
     )
     .await
 }
@@ -458,6 +484,7 @@ pub async fn reset_entry_builder(
         id,
         expected_version,
         EntryBuilderMutation::Reset,
+        false,
     )
     .await
 }

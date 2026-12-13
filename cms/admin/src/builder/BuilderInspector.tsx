@@ -1,3 +1,5 @@
+import { listTransition } from './document/listTransition.ts';
+import { policySource, setPolicy } from './document/nodePolicy.ts';
 import { normalizeFooterContactProps } from './document/component_expansion.ts';
 import type { TemplateEditPolicy } from '../api/studio.ts';
 import { useAdminConfirm } from '../components/AdminConfirmProvider.tsx';
@@ -38,6 +40,7 @@ export interface BuilderInspectorProps {
   hideHeader?: boolean;
   hideDeleteButton?: boolean;
   onChangeProps: (id: string, nextProps: Record<string, unknown>) => void;
+  onSavePolicy?: import('./document/nodePolicy.ts').PolicySave;
   onChangeMeta: (id: string, patch: Partial<NodeMeta>) => void;
   onToggleListLoopItem?: (listId: string, enable: boolean) => void;
   onDelete?: (id: string) => void;
@@ -59,6 +62,7 @@ export const BuilderInspector: React.FC<BuilderInspectorProps> = ({
   hideHeader = false,
   hideDeleteButton = false,
   onChangeProps,
+  onSavePolicy,
   onChangeMeta,
   onToggleListLoopItem,
   onDelete,
@@ -89,6 +93,8 @@ export const BuilderInspector: React.FC<BuilderInspectorProps> = ({
 
   const normalizedContact = normalizeFooterContactProps(node.block_id, node.props ?? {});
   const locked = isLockedNode(node, blockSchemas) || hasLockedAncestor(document, node.id, blockSchemas);
+  const source = policySource(document.blocks, node.id);
+  const fixed = source?.meta?.edit_policy === 'locked';
   const schema = findActiveCatalogItem(blockSchemas, node.block_id)?.schema;
   const effectiveProps = normalizeLegacyBlockProps(node.block_id, node.props ?? {}, schema);
   const deletable = canDeleteNode(document, node.id, { requiresContentSlot, blockCatalog: blockSchemas });
@@ -153,7 +159,24 @@ export const BuilderInspector: React.FC<BuilderInspectorProps> = ({
         </div>
       )}
 
-      {locked || !schema ? (
+      {!locked && (source || onSavePolicy) && (
+        <div className="space-y-2 rounded-lg border border-slate-200 bg-slate-50 p-3 text-xs">
+          {source && <p>{fixed ? __("Locked by {{name}}", { name: source.meta?.name || source.id }) :
+            __("Structure protected by {{name}}. Content and styles remain editable.", { name: source.meta?.name || source.id })}</p>}
+          {onSavePolicy && (!fixed || source?.id === node.id) && (
+            <label className="block font-medium">{__("Editing policy")}
+              <select className="mt-1 w-full rounded border border-slate-300 bg-white p-2" value={node.meta?.edit_policy ?? ''}
+                onChange={event => onSavePolicy(setPolicy(document, node.id, event.target.value as 'structure' | 'locked' | ''))}>
+                <option value="">{__("Inherit")}</option>
+                <option value="structure">{__("Protect structure")}</option>
+                <option value="locked">{__("Lock entire block")}</option>
+              </select>
+              <span className="mt-1 block font-normal">{__("Changing this setting saves it immediately.")}</span>
+            </label>
+          )}
+        </div>
+      )}
+      {fixed && !locked ? null : locked || !schema ? (
         <div className="space-y-3">
           <div className="rounded-md border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900">
             {__("This block belongs to an inactive or unavailable provider and is preserved read-only.")}
@@ -197,7 +220,7 @@ export const BuilderInspector: React.FC<BuilderInspectorProps> = ({
               layoutMode="sidebar"
               viewport={viewport}
               values={effectiveProps}
-              onChange={nextProps => onChangeProps(node.id, nextProps)}
+              onChange={nextProps => onChangeProps(node.id, listTransition(node.block_id, effectiveProps, nextProps))}
               csrfToken={csrfToken}
               siteTimezone={siteTimezone}
               contextTypeKey={effectiveContextTypeKey}

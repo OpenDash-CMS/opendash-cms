@@ -10,7 +10,7 @@ macro_rules! declarative_tpl {
 
 macro_rules! define_core_blocks {
     ($( $id:literal => $tpl:expr ),* $(,)?) => {
-        /// 98 Core Blocks: 87 `NativeRust` (`None` template) + 11 `CompiledTemplate` (`Some(render.html)`).
+        /// 99 Core Blocks: 88 `NativeRust` (`None` template) + 11 `CompiledTemplate` (`Some(render.html)`).
         pub const EMBEDDED_CORE_BLOCK_SOURCES: &[(&str, Option<&str>)] = &[
             $(
                 (
@@ -65,6 +65,7 @@ define_core_blocks! {
     "spacer" => None,
     // Runtime & Template (25 NativeRust)
     "list" => None,
+    "term-list" => None,
     "contact-form" => None,
     "search-form" => None,
     "search-results" => None,

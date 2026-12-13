@@ -28,7 +28,7 @@ use crate::{
     },
     routes::themes::ThemeStoreRoot,
     secrets::{create_private_file, ensure_no_reparse_or_symlink, ensure_private_directory_tree},
-    storage::blueprint::{BlueprintApplyOptions, apply_blueprint_with_options},
+    storage::blueprint::{BlueprintApplyOptions, apply_blueprint_for_session},
 };
 
 use super::blueprint::{
@@ -575,13 +575,14 @@ pub async fn blueprint_zip_apply_handler(
         uploads_root: Some(state.media_store.uploads_root()),
         forbid_commerce_admin: actor.auth_method == crate::auth::AuthMethod::BearerToken,
     };
-    let result = apply_blueprint_with_options(
+    let result = apply_blueprint_for_session(
         &state.db,
         &root,
         &blueprint,
         query.mode,
         query.dry_run,
         &opts,
+        Some(&actor),
     )
     .await;
     cleanup_staging_dir(&mut staging_guard).await;
