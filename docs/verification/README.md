@@ -1,5 +1,7 @@
 # Báo cáo kiểm chứng
 
+- [Commerce style controls in Studio — R12](commerce-style-tokens.md)
+
 - [Responsive grids and Commerce layouts in Studio — R10–R11](theme-commerce-studio.md)
 
 - [Theme portability — R04–R06](theme-portability.md)
