@@ -104,6 +104,7 @@ def bounds(sizes):
 
 
 def artifacts(files, commit):
+    require(re.fullmatch("[0-9a-f]{40}", commit), "invalid commit SHA")
     inventory(files)
     bounds(list(map(len, files.values())))
     v = decode(files["plugin.json"])["version"]
@@ -128,12 +129,19 @@ def checksums(stem, meta, archive):
     return f"{digest(meta)}  {stem}.json\n{digest(archive)}  {stem}.zip\n".encode()
 
 
-def verify(path, pin):
+def check_tag(v, tag):
+    version(v)
+    expected = "theme-kit-v" + v
+    require(tag is None or tag == expected, f"release tag must be {expected}")
+    return expected
+
+
+def verify(path, pin, tag=None):
     check_hash(pin)
     raw = read(path, META)
     require(digest(raw) == pin, "metadata digest mismatch")
     m = decode(raw)
-    version(m["version"])
+    check_tag(m["version"], tag)
     stem = KIT + "-" + m["version"]
     require(set(m) == set("format version source_commit archive size sha256 skills files".split())
             and type(m["format"]) is int and m["format"] == 1 and m["skills"] == SKILLS
@@ -190,7 +198,7 @@ def source_files(root, kit, commit):
     return {n: blob(kit/n if n in BASE else root/".agents"/n) for n in names}
 
 
-def build(out):
+def build(out, tag=None):
     require(sys.version_info[:2] == (3, 11) and sys.implementation.name == "cpython"
             and sys.platform in ("darwin", "linux"), "build requires macOS/Linux CPython 3.11")
     kit = Path(__file__).resolve().parent
@@ -201,13 +209,14 @@ def build(out):
     commit = git("rev-parse", "HEAD")
     require(not git("status", "--porcelain"), "commit all changes before building")
     files = source_files(root, kit, commit)
+    expected_tag = check_tag(decode(files["plugin.json"])["version"], tag)
     subprocess.run([sys.executable, kit/"check_contract.py", "--check"], cwd=root, check=True)
     require(not git("status", "--porcelain") and git("rev-parse", "HEAD") == commit,
             "checkout changed during build")
     output = artifacts(files, commit)
     name = next(n for n in output if n.endswith(".json"))
     pin = digest(output[name])
-    out.mkdir()
+    check_path(out).mkdir()
     try:
         for key, data in output.items():
             (out/key).write_bytes(data)
@@ -215,7 +224,7 @@ def build(out):
     except BaseException:
         shutil.rmtree(out)
         raise
-    print(name, pin, commit)
+    print(name, pin, commit, expected_tag)
 
 
 def atomic(path, obj):
@@ -244,6 +253,7 @@ def locked(state):
 
 
 def record(value):
+    require(isinstance(value, dict) and isinstance(value.get("files"), dict), "invalid receipt")
     require(set(value) == {"version", "metadata", "files"}, "invalid managed record")
     version(value["version"])
     check_hash(value["metadata"])
@@ -416,20 +426,23 @@ def manage(project, action, candidate=None):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest="action", required=True)
-    commands.add_parser("build").add_argument("--out", type=Path, required=True)
+    builder = commands.add_parser("build", allow_abbrev=False)
+    builder.add_argument("--out", type=Path, required=True)
+    builder.add_argument("--tag", help="assert the intended theme-kit-vX.Y.Z release tag")
     for action in ("verify", "install", "status", "update", "rollback"):
         command = commands.add_parser(action, allow_abbrev=False)
         if action in ("verify", "install", "update"):
             command.add_argument("--metadata", type=Path, required=True)
             command.add_argument("--sha256", required=True)
+            command.add_argument("--tag", help="assert the expected theme-kit-vX.Y.Z release tag")
         if action != "verify":
             command.add_argument("--project", type=Path, required=True)
     args = parser.parse_args()
     if args.action == "build":
-        return build(args.out.absolute())
+        return build(args.out.absolute(), args.tag)
     candidate = None
     if hasattr(args, "metadata"):
-        meta, files = verify(args.metadata.absolute(), args.sha256)
+        meta, files = verify(args.metadata.absolute(), args.sha256, args.tag)
         if args.action == "verify":
             print("Verified", meta["version"], meta["source_commit"], meta["sha256"])
             return
@@ -443,6 +456,6 @@ def main():
 if __name__ == "__main__":
     try:
         main()
-    except (ValueError, KeyError, TypeError, OSError, subprocess.CalledProcessError,
+    except (ValueError, KeyError, TypeError, AttributeError, OSError, subprocess.CalledProcessError,
             zipfile.BadZipFile, RuntimeError) as error:
         sys.exit(f"Theme Kit: {error}")

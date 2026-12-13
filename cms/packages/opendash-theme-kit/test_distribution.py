@@ -96,6 +96,14 @@ class Tests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 d.version(v)
 
+    def test_pins(self):
+        self.assertEqual(d.check_tag("1.4.0", None), "theme-kit-v1.4.0")
+        for tag in ("v1.4.0", "theme-kit-v1.3.0", "latest", ""):
+            with self.assertRaises(ValueError):
+                d.check_tag("1.4.0", tag)
+        with self.assertRaises(ValueError):
+            d.artifacts(fixture("1.4.0"), "HEAD")
+
     def test_archive(self):
         for key in ("../bad", "/bad", "skills/fake/a", "skills/opendash-theme/CON",
                     "skills/opendash-theme/skill.md", "skills/opendash-theme/..\\a"):
