@@ -11,6 +11,7 @@ Bảng mục lục này theo dõi toàn bộ các đặc tả thiết kế kỹ 
 
 | Design Document | Date | Author | Status | Components | Description |
 | --- | --- | --- | --- | --- | --- |
+| [Plugin icons and theme development discovery](theme-plugin-icons-and-discovery.md) | 2026-12-14 | Codex | Approved | Plugin, Builder, Skills, Studio | R15–R16 đăng ký icon theo plugin và kiểm tra khả năng hỗ trợ của CMS qua REST và MCP. |
 | [Theme editability and installation evidence](theme-readiness-evidence.md) | 2026-12-14 | Codex | Implemented · [Kiểm chứng](../verification/theme-readiness-evidence.md) | Themes, Builder, QA | R13–R14 kiểm kê vùng chỉnh sửa và kiểm chứng cài đặt, cập nhật, xung đột và hoàn tác. |
 | [Commerce style controls in Studio](commerce-style-tokens.md) | 2026-12-14 | Codex | Implemented · [Kiểm chứng](../verification/commerce-style-tokens.md) | Admin, Commerce, Themes | R12 chỉnh màu và bo góc trong theme, đối chiếu cùng luồng thanh toán trên hai giao diện. |
 | [Responsive grids and Commerce layouts in Studio](theme-commerce-studio.md) | 2026-12-13 | thientran2359 | Implemented · [Kiểm chứng](../verification/theme-commerce-studio.md) | Engine, Studio, Commerce | R10–R11 · Responsive archive and product grids, editing existing transaction layouts. |
