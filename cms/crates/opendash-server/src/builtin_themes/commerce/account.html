@@ -65,8 +65,8 @@
         <div class="flex flex-wrap items-center justify-between gap-3">
           <label class="flex items-center gap-2 text-sm"><input type="checkbox" name="is_default" checked><span>{{ commerce.labels.default_address }}</span></label>
           <select name="country_code" class="rounded border border-od-border bg-od-surface px-3 py-2 text-sm">
-            {% for cc in commerce.country_options %}
-            <option value="{{ cc }}"{% if commerce.selected_country == cc %} selected{% endif %}>{{ cc }}</option>
+            {% for c in commerce.country_choices %}
+            <option value="{{ c.code }}"{% if commerce.selected_country == c.code %} selected{% endif %}>{{ c.label }}</option>
             {% endfor %}
           </select>
         </div>

@@ -281,11 +281,18 @@ pub async fn execute_checkout(
                 .require_physical_fields()
                 .map_err(ApiError::unprocessable)?;
         }
+        let vi = opendash_core::commerce::is_vi_locale(&effective_locale);
         let free_ship = coupon_resolved.as_ref().is_some_and(|(_, d)| d.kind == DiscountKind::FreeShipping);
         let (selected_rate_spec, shipping_label) = if !pre_calc.requires_shipping {
-            (None, "Digital / No shipping".to_owned())
+            (
+                None,
+                opendash_core::commerce::localize_default_shipping_label(
+                    "Digital / No shipping",
+                    vi,
+                ),
+            )
         } else if let Some(ov) = shipping_override {
-            let lbl = ov.label;
+            let lbl = opendash_core::commerce::localize_default_shipping_label(&ov.label, vi);
             (
                 Some(ShippingRateSpec {
                     id: ov.rate_id,
@@ -306,6 +313,7 @@ pub async fn execute_checkout(
                 after_disc,
                 pre_calc.total_weight_grams,
                 free_ship,
+                Some(&effective_locale),
             )
             .await?;
             let chosen = if let Some(rid) = args.shipping_rate_id {
@@ -316,7 +324,7 @@ pub async fn execute_checkout(
                 None
             }
             .ok_or_else(|| ApiError::unprocessable("invalid_shipping_rate: Vui lòng chọn phương thức giao hàng hợp lệ."))?;
-            let lbl = chosen.label;
+            let lbl = opendash_core::commerce::localize_default_shipping_label(&chosen.label, vi);
             (
                 Some(ShippingRateSpec {
                     id: chosen.rate_id,

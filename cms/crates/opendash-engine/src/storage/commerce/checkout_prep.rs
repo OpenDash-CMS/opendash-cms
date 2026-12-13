@@ -37,6 +37,8 @@ pub struct CheckoutInput {
     pub payment_method: String,
     #[serde(default)]
     pub customer_note: Option<String>,
+    #[serde(default)]
+    pub locale: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -158,8 +160,11 @@ pub async fn preview_checkout_filter_context(
     db: &SqlitePool,
     cart_token_hash: Option<&str>,
     country_code: Option<&str>,
+    locale: Option<&str>,
 ) -> ApiResult<Option<CheckoutFilterContext>> {
     let mut conn = db.acquire().await?;
+    let effective_locale =
+        crate::storage::settings::resolve_requested_locale_in_conn(&mut conn, locale).await?;
     let (settings, _) = crate::storage::settings::get_commerce_settings_in_conn(&mut conn).await?;
     let mut base_payment_methods = Vec::new();
     if settings.payments.cod_enabled {
@@ -221,6 +226,7 @@ pub async fn preview_checkout_filter_context(
         after_disc,
         calc.total_weight_grams,
         free_shipping_coupon,
+        Some(&effective_locale),
     )
     .await?;
 

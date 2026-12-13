@@ -51,6 +51,71 @@ pub fn format_tax_heading(vi: bool, tax_label: &str) -> String {
     }
 }
 
+pub fn default_shipping_zone_and_rate_names(locale: &str) -> (&'static str, &'static str) {
+    if is_vi_locale(locale) {
+        ("Tất cả khu vực", "Giao hàng tiêu chuẩn")
+    } else {
+        ("All regions", "Standard shipping")
+    }
+}
+
+pub fn localize_default_shipping_label(configured: &str, vi: bool) -> String {
+    let clean = configured.trim();
+    if clean.eq_ignore_ascii_case("Standard shipping")
+        || clean.eq_ignore_ascii_case("Giao hàng tiêu chuẩn")
+    {
+        return if vi {
+            "Giao hàng tiêu chuẩn"
+        } else {
+            "Standard shipping"
+        }
+        .to_owned();
+    }
+    if clean.eq_ignore_ascii_case("Digital / No shipping")
+        || clean.eq_ignore_ascii_case("Sản phẩm số / Không cần giao hàng")
+    {
+        return if vi {
+            "Sản phẩm số / Không cần giao hàng"
+        } else {
+            "Digital / No shipping"
+        }
+        .to_owned();
+    }
+    configured.to_owned()
+}
+
+pub fn country_display_name(code: &str, vi: bool) -> String {
+    let upper = code.trim().to_ascii_uppercase();
+    let pair = match upper.as_str() {
+        "VN" => ("Việt Nam", "Vietnam"),
+        "US" => ("Hoa Kỳ", "United States"),
+        "SG" => ("Singapore", "Singapore"),
+        "JP" => ("Nhật Bản", "Japan"),
+        "KR" => ("Hàn Quốc", "South Korea"),
+        "TH" => ("Thái Lan", "Thailand"),
+        "MY" => ("Malaysia", "Malaysia"),
+        "TW" => ("Đài Loan", "Taiwan"),
+        "AU" => ("Úc", "Australia"),
+        "GB" => ("Vương quốc Anh", "United Kingdom"),
+        "DE" => ("Đức", "Germany"),
+        "FR" => ("Pháp", "France"),
+        "CA" => ("Canada", "Canada"),
+        "ID" => ("Indonesia", "Indonesia"),
+        "PH" => ("Philippines", "Philippines"),
+        "HK" => ("Hồng Kông", "Hong Kong"),
+        "CN" => ("Trung Quốc", "China"),
+        "NZ" => ("New Zealand", "New Zealand"),
+        "NL" => ("Hà Lan", "Netherlands"),
+        "IT" => ("Ý", "Italy"),
+        "ES" => ("Tây Ban Nha", "Spain"),
+        "CH" => ("Thụy Sĩ", "Switzerland"),
+        "SE" => ("Thụy Điển", "Sweden"),
+        "IN" => ("Ấn Độ", "India"),
+        _ => return upper,
+    };
+    if vi { pair.0 } else { pair.1 }.to_owned()
+}
+
 /// Returns compact localized storefront runtime UI labels for `#od-commerce-config`.
 pub fn commerce_shell_labels_json(locale: &str) -> serde_json::Value {
     let vi = is_vi_locale(locale);
@@ -76,6 +141,9 @@ pub fn commerce_shell_labels_json(locale: &str) -> serde_json::Value {
         ("buy_now", "Mua ngay", "Buy now"),
         ("processing", "Đang chuyển...", "Redirecting..."),
         ("remove", "Xóa", "Remove"),
+        ("decrease_qty", "Giảm số lượng", "Decrease quantity"),
+        ("increase_qty", "Tăng số lượng", "Increase quantity"),
+        ("remove_item", "Xóa khỏi giỏ", "Remove from cart"),
         ("subtotal", "Tạm tính", "Subtotal"),
         ("discount", "Giảm giá", "Discount"),
         ("tax", "Thuế", "Tax"),

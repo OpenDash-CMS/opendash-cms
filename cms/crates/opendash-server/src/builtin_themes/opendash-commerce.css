@@ -11,6 +11,48 @@
   --od-token-font-body: var(--od-font-body, var(--od-font-sans, ui-sans-serif, system-ui, sans-serif));
   --od-token-radius-button: var(--od-radius-button, var(--od-radius-md, 0.5rem));
   --od-token-radius-card: var(--od-radius-card, var(--od-radius-lg, 0.75rem));
+  --od-commerce-surface: var(--od-token-color-surface);
+  --od-commerce-surface-alt: var(--od-token-color-surface-alt);
+  --od-commerce-text: var(--od-token-color-text);
+  --od-commerce-muted: var(--od-token-color-muted);
+  --od-commerce-border: var(--od-token-color-border);
+  --od-commerce-primary: var(--od-token-color-primary);
+  --od-commerce-primary-text: var(--od-token-color-primary-text);
+  --od-commerce-radius-button: var(--od-token-radius-button);
+  --od-commerce-radius-card: var(--od-token-radius-card);
+}
+
+.od-cart-step-btn {
+  min-width: 44px;
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  background: var(--od-commerce-surface);
+  color: var(--od-commerce-text);
+  cursor: pointer;
+}
+
+.od-cart-remove-btn {
+  min-height: 44px;
+  min-width: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 0.75rem;
+  cursor: pointer;
+}
+
+.od-cart-item-title {
+  font-size: 1rem;
+  line-height: 1.4;
+  font-weight: 600;
+  margin: 0;
+}
+
+[data-od-cart-page][data-cart-empty="1"] [data-od-commerce-subnav] [data-od-nav-item="shop"] {
+  display: none;
 }
 
 .sr-only {
@@ -332,18 +374,40 @@ dialog.od-cart-drawer[open] {
 /* Checkout Progress & Choice Cards */
 .od-commerce-steps {
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   align-items: center;
-  gap: 0.5rem 1rem;
+  gap: 0.35rem 0.6rem;
   margin-bottom: 1.5rem;
   font-size: 0.875rem;
+  max-width: 100%;
+  overflow-x: auto;
+  scrollbar-width: none;
 }
+
+.od-commerce-steps::-webkit-scrollbar { display: none; }
 
 .od-commerce-step {
   display: inline-flex;
   align-items: center;
-  gap: 0.45rem;
-  color: var(--od-token-color-muted);
+  gap: 0.35rem;
+  white-space: nowrap;
+  flex-shrink: 0;
+  color: var(--od-commerce-muted);
+}
+
+@media (max-width: 420px) {
+  .od-commerce-steps {
+    gap: 0.25rem 0.4rem;
+    font-size: 0.75rem;
+  }
+  .od-commerce-step {
+    gap: 0.25rem;
+  }
+  .od-commerce-step-num {
+    width: 1.25rem;
+    height: 1.25rem;
+    font-size: 0.7rem;
+  }
 }
 
 .od-commerce-step[data-active="1"] {

@@ -54,6 +54,8 @@ pub struct ApplyCouponInput {
 pub struct ShippingQuoteInput {
     #[serde(default)]
     pub country_code: Option<String>,
+    #[serde(default)]
+    pub locale: Option<String>,
 }
 
 fn is_https(runtime_cfg: Option<&Extension<crate::config::RuntimeConfigV1>>) -> bool {
@@ -292,10 +294,21 @@ pub async fn quote_shipping_handler(
     .await?;
 
     let token_hash = extract_cookie_value(&headers, CART_COOKIE_NAME).map(|t| hash_token(&t));
+    let effective_locale = settings_storage::resolve_requested_locale(
+        &state.db,
+        input
+            .locale
+            .as_deref()
+            .map(str::trim)
+            .filter(|s| !s.is_empty()),
+    )
+    .await
+    .ok();
     let quote_ctx = commerce_storage::quote_cart_shipping(
         &state.db,
         token_hash.as_deref(),
         input.country_code.as_deref(),
+        effective_locale.as_deref(),
     )
     .await?;
 

@@ -117,11 +117,12 @@
     }
   }
 
-  function makeStepButton(text, action, vid, qty) {
+  function makeStepButton(text, action, vid, qty, ariaLabel) {
     var b = document.createElement("button");
     b.type = "button";
-    b.className = "px-2 py-0.5 border border-od-border rounded text-xs";
+    b.className = "od-cart-step-btn border border-od-border rounded text-xs";
     b.textContent = text;
+    if (ariaLabel) b.setAttribute("aria-label", ariaLabel);
     b.setAttribute("data-od-cart-action", action);
     b.setAttribute("data-variant-id", String(vid));
     if (qty != null) b.setAttribute("data-qty", String(qty));
@@ -136,19 +137,30 @@
     var title = document.createElement("div");
     title.className = "truncate font-medium";
     var suffix = item.variant_title && item.variant_title !== "Default" ? " (" + item.variant_title + ")" : "";
-    title.textContent = item.product_title + suffix;
+    var fullTitle = item.product_title + suffix;
+    if (isSafeUrl(item.product_url)) {
+      var link = document.createElement("a");
+      link.href = item.product_url;
+      link.className = "hover:underline";
+      link.textContent = fullTitle;
+      title.appendChild(link);
+    } else {
+      title.textContent = fullTitle;
+    }
     var ctrls = document.createElement("div");
-    ctrls.className = "inline-flex items-center gap-1 mt-1";
-    ctrls.appendChild(makeStepButton("-", "dec", item.variant_id, item.qty));
+    ctrls.className = "inline-flex flex-wrap items-center gap-1 mt-1";
+    var pName = item.product_title || "";
+    ctrls.appendChild(makeStepButton("-", "dec", item.variant_id, item.qty, lbl("decrease_qty", "Decrease quantity") + (pName ? " " + pName : "")));
     var qSpan = document.createElement("span");
     qSpan.className = "text-xs tabular-nums px-1";
     qSpan.textContent = String(item.qty);
     ctrls.appendChild(qSpan);
-    ctrls.appendChild(makeStepButton("+", "inc", item.variant_id, item.qty));
+    ctrls.appendChild(makeStepButton("+", "inc", item.variant_id, item.qty, lbl("increase_qty", "Increase quantity") + (pName ? " " + pName : "")));
     var remBtn = document.createElement("button");
     remBtn.type = "button";
-    remBtn.className = "text-xs text-od-muted underline ml-1";
+    remBtn.className = "od-cart-remove-btn text-xs text-od-muted underline ml-1";
     remBtn.textContent = lbl("remove", "Remove");
+    remBtn.setAttribute("aria-label", lbl("remove_item", "Remove from cart") + (pName ? " " + pName : ""));
     remBtn.setAttribute("data-od-cart-action", "remove");
     remBtn.setAttribute("data-variant-id", String(item.variant_id));
     ctrls.appendChild(remBtn);
@@ -872,6 +884,7 @@
     if (cpnBox) cpnBox.hidden = !cart.coupon_code;
     if (body) body.hidden = items.length === 0;
     if (emptyBox) emptyBox.hidden = items.length > 0;
+    root.setAttribute("data-cart-empty", items.length === 0 ? "1" : "0");
   }
 
   function initCartPage() {
@@ -886,15 +899,30 @@
       var vid = parseInt(btn.getAttribute("data-variant-id") || "0", 10);
       var action = btn.getAttribute("data-od-cart-action");
       var cur = parseInt(btn.getAttribute("data-qty") || "1", 10);
+      var expectRemove = action === "remove" || (action === "dec" && cur <= 1);
+      var prevRows = expectRemove ? Array.from(root.querySelectorAll("[data-od-cart-row]")) : [];
+      var removedRow = expectRemove ? btn.closest("[data-od-cart-row]") : null;
+      var removedIdx = removedRow ? prevRows.indexOf(removedRow) : -1;
       var msgEl = root.querySelector("[data-od-cart-msg]");
       btn.disabled = true;
       if (msgEl) msgEl.textContent = "";
       try {
         await mutateCartQty(vid, action, cur);
+        if (expectRemove && removedIdx >= 0) {
+          var nextRows = Array.from(root.querySelectorAll("[data-od-cart-row]"));
+          if (nextRows.length > 0) {
+            var targetRow = nextRows[Math.min(removedIdx, nextRows.length - 1)];
+            var targetBtn = targetRow && targetRow.querySelector(".od-cart-remove-btn, [data-od-cart-action]");
+            if (targetBtn && typeof targetBtn.focus === "function") targetBtn.focus();
+          } else {
+            var emptyFocus = root.querySelector("[data-od-cart-empty-focus]") || root.querySelector("[data-od-cart-empty] a[href]");
+            if (emptyFocus && typeof emptyFocus.focus === "function") emptyFocus.focus();
+          }
+        }
       } catch (err) {
         if (msgEl) msgEl.textContent = err.message;
       } finally {
-        btn.disabled = false;
+        if (document.contains(btn)) btn.disabled = false;
       }
     });
 
@@ -989,7 +1017,10 @@
         try {
           var quote = await apiJson("/api/public/commerce/shipping-quote", {
             method: "POST",
-            body: JSON.stringify({ country_code: countrySel.value })
+            body: JSON.stringify({
+              country_code: countrySel.value,
+              locale: shellCfg.locale || null
+            })
           });
           clearChildren(ratesWrap);
           (quote.rates || []).forEach(function (r, idx) {
@@ -1051,7 +1082,8 @@
           },
           shipping_rate_id: rateRaw ? parseInt(String(rateRaw), 10) : null,
           payment_method: String(fd.get("payment_method") || "cod"),
-          customer_note: String(fd.get("customer_note") || "") || null
+          customer_note: String(fd.get("customer_note") || "") || null,
+          locale: shellCfg.locale || null
         };
         var out = await apiJson("/api/public/commerce/checkout", { method: "POST", body: JSON.stringify(body) });
         setCartActiveHint(0);

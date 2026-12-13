@@ -229,18 +229,26 @@ pub(crate) async fn toggle_commerce_in_tx(
             .fetch_one(&mut *tx)
             .await?;
         if zone_count == 0 {
+            let default_locale =
+                crate::storage::settings::get_default_locale_code_in_conn(&mut *tx)
+                    .await
+                    .unwrap_or_else(|_| "vi".to_owned());
+            let (zone_name, rate_label) =
+                opendash_core::commerce::default_shipping_zone_and_rate_names(&default_locale);
             let zone_id = sqlx::query(
                 "INSERT INTO commerce_shipping_zones (name, countries_json, position, active)
-                 VALUES ('All regions', '[\"*\"]', 0, 1)",
+                 VALUES (?, '[\"*\"]', 0, 1)",
             )
+            .bind(zone_name)
             .execute(&mut *tx)
             .await?
             .last_insert_rowid();
             sqlx::query(
                 "INSERT INTO commerce_shipping_rates (zone_id, label, kind, amount_minor, min_subtotal_minor, min_weight_grams, position, active)
-                 VALUES (?, 'Standard shipping', 'flat', 0, 0, 0, 0, 1)",
+                 VALUES (?, ?, 'flat', 0, 0, 0, 0, 1)",
             )
             .bind(zone_id)
+            .bind(rate_label)
             .execute(&mut *tx)
             .await?;
         }

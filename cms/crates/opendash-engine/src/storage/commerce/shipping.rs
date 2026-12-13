@@ -1,6 +1,9 @@
 use std::collections::{BTreeMap, HashSet};
 
-use opendash_core::commerce::{ShippingRateKind, ShippingRateSpec, evaluate_shipping_rate_cost};
+use opendash_core::commerce::{
+    ShippingRateKind, ShippingRateSpec, evaluate_shipping_rate_cost, is_vi_locale,
+    localize_default_shipping_label,
+};
 use serde::{Deserialize, Serialize};
 use sqlx::{Row, SqliteConnection, SqlitePool};
 
@@ -356,7 +359,11 @@ pub async fn quote_shipping_rates_in_conn(
     subtotal_after_discount_minor: i64,
     total_weight_grams: i64,
     free_shipping_coupon: bool,
+    locale: Option<&str>,
 ) -> ApiResult<Vec<QuotedShippingRate>> {
+    let effective_locale =
+        crate::storage::settings::resolve_requested_locale_in_conn(conn, locale).await?;
+    let vi = is_vi_locale(&effective_locale);
     let zones = list_shipping_zones_in_conn(conn).await?;
     let cc = country_code.trim().to_ascii_uppercase();
     let matched_zone = zones
@@ -391,7 +398,7 @@ pub async fn quote_shipping_rates_in_conn(
         ) {
             out.push(QuotedShippingRate {
                 rate_id: rate.id,
-                label: rate.label.clone(),
+                label: localize_default_shipping_label(&rate.label, vi),
                 kind: rate.kind,
                 amount_minor: cost,
             });
@@ -414,6 +421,7 @@ pub async fn quote_cart_shipping(
     db: &SqlitePool,
     cart_token_hash: Option<&str>,
     country_code: Option<&str>,
+    locale: Option<&str>,
 ) -> ApiResult<ShippingQuoteContext> {
     let mut conn = db.acquire().await?;
     let cart =
@@ -437,6 +445,7 @@ pub async fn quote_cart_shipping(
         after_disc,
         cart.total_weight_grams,
         free_ship,
+        locale,
     )
     .await?;
     Ok(ShippingQuoteContext {

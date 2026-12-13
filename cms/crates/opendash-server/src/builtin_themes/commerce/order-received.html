@@ -1,5 +1,5 @@
 <section class="od-commerce-order-received space-y-6">
-  <nav class="od-commerce-steps" aria-label="Checkout progress">
+  <nav class="od-commerce-steps" aria-label="{{ commerce.labels.checkout_progress }}">
     <span class="od-commerce-step"><span class="od-commerce-step-num">1</span><span>{{ commerce.labels.step_cart }}</span></span>
     <span aria-hidden="true">&rsaquo;</span>
     <span class="od-commerce-step"><span class="od-commerce-step-num">2</span><span>{{ commerce.labels.step_checkout }}</span></span>
@@ -9,9 +9,9 @@
 
   <header class="flex flex-wrap items-center justify-between gap-3 border-b border-od-border pb-4">
     <h1 class="text-3xl font-bold">{{ commerce.page_title }}</h1>
-    <nav class="flex flex-wrap items-center gap-4 text-sm">
-      <a href="{{ commerce.shop_url }}" class="underline">{{ commerce.labels.continue_shopping }}</a>
-      <a href="{{ commerce.account_orders_url }}" class="underline">{{ commerce.labels.account_orders }}</a>
+    <nav class="flex flex-wrap items-center gap-4 text-sm" data-od-commerce-subnav>
+      <a href="{{ commerce.shop_url }}" class="underline" data-od-nav-item="shop">{{ commerce.labels.continue_shopping }}</a>
+      <a href="{{ commerce.account_orders_url }}" class="underline" data-od-nav-item="orders">{{ commerce.labels.account_orders }}</a>
     </nav>
   </header>
 

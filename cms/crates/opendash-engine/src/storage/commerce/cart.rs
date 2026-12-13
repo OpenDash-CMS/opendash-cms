@@ -236,6 +236,13 @@ pub(super) async fn build_cart_view_in_conn(
         .filter(|d| calc.discount_minor > 0 || d.kind == DiscountKind::FreeShipping)
         .map(|d| d.code.clone());
 
+    let entry_ids: Vec<i64> = state.rows.iter().map(|r| r.entry_id).collect();
+    let url_map = if entry_ids.is_empty() {
+        std::collections::HashMap::new()
+    } else {
+        super::resolve_product_urls_in_conn(conn, &entry_ids).await
+    };
+
     let mut items = Vec::with_capacity(state.rows.len());
     let mut item_count: i64 = 0;
     for (row, calc_line) in state.rows.into_iter().zip(calc.lines.into_iter()) {
@@ -245,11 +252,13 @@ pub(super) async fn build_cart_view_in_conn(
         } else {
             999
         };
+        let product_url = url_map.get(&row.entry_id).cloned();
         items.push(CartItemView {
             variant_id: row.variant_id,
             entry_id: row.entry_id,
             product_title: row.product_title,
             product_slug: row.product_slug,
+            product_url,
             variant_title: row.variant_title,
             sku: row.sku,
             image_url: media_url_for_id(row.image_media_id.as_deref()),
