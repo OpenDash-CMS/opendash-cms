@@ -1,4 +1,5 @@
 mod commerce;
+pub mod references;
 mod validate;
 
 use std::collections::BTreeMap;

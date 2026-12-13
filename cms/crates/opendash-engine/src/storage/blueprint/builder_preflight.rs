@@ -13,7 +13,7 @@ use opendash_core::{content::ContentSupport, field_schema::FieldRole};
 use sqlx::SqliteConnection;
 use std::collections::BTreeSet;
 
-type Catalog = RegistryCatalog<RegisteredBlockSchema>;
+pub(super) type Catalog = RegistryCatalog<RegisteredBlockSchema>;
 type Result<T> = std::result::Result<T, BlueprintApplyError>;
 fn invalid_theme() -> BlueprintApplyError {
     BlueprintApplyError::Validation(vec![BlueprintFieldError {
@@ -71,7 +71,10 @@ pub(super) async fn candidate(root: &Path, slug: Option<&str>) -> Result<Option<
             .collect(),
     }))
 }
-async fn catalog(conn: &mut SqliteConnection, next: Option<&Candidate>) -> Result<Catalog> {
+pub(super) async fn catalog(
+    conn: &mut SqliteConnection,
+    next: Option<&Candidate>,
+) -> Result<Catalog> {
     let current = page::load_unified_block_catalog_in_conn(conn)
         .await
         .map_err(|_| invalid_theme())?;
@@ -225,6 +228,7 @@ pub(super) async fn validate(
     forms: &BTreeMap<String, i64>,
     next: Option<&Candidate>,
     final_check: bool,
+    deferred: bool,
 ) -> Result<()> {
     if let Some(opts) = bp.theme.as_ref().and_then(|t| t.options.as_ref()) {
         let specs = option_specs(conn, next).await?;
@@ -381,7 +385,8 @@ pub(super) async fn validate(
                     continue;
                 }
                 if final_check
-                    || (next.is_none()
+                    || (!deferred
+                        && next.is_none()
                         && commerce.is_none()
                         && bp.contact_forms.is_empty()
                         && bp.content_types.is_empty()
