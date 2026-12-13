@@ -1070,17 +1070,94 @@
     var form = document.querySelector("[data-od-lookup-form]");
     if (!form) return;
     var outBox = document.querySelector("[data-od-lookup-result]");
+    var orderInput = form.querySelector('[name="order_number"]');
+    var phoneInput = form.querySelector('[name="customer_phone"]');
+    var tokenInput = form.querySelector('[name="lookup_token"]');
+    var orderErr = form.querySelector("[data-od-lookup-order-error]");
+    var groupErr = form.querySelector("[data-od-lookup-group-error]");
+    var serverErr = form.querySelector("[data-od-lookup-server-error]");
+
+    function clearOrderErr() {
+      if (orderErr) {
+        orderErr.textContent = "";
+        orderErr.hidden = true;
+      }
+      if (orderInput) {
+        orderInput.removeAttribute("aria-invalid");
+        orderInput.removeAttribute("aria-describedby");
+      }
+    }
+    function clearGroupErr() {
+      if (groupErr) {
+        groupErr.textContent = "";
+        groupErr.hidden = true;
+      }
+      [phoneInput, tokenInput].forEach(function (inp) {
+        if (!inp) return;
+        inp.removeAttribute("aria-invalid");
+        inp.removeAttribute("aria-describedby");
+      });
+    }
+    function clearServerErr() {
+      if (serverErr) {
+        serverErr.textContent = "";
+        serverErr.hidden = true;
+      }
+    }
+
+    if (orderInput) orderInput.addEventListener("input", function () { clearOrderErr(); clearServerErr(); });
+    if (phoneInput) phoneInput.addEventListener("input", function () { clearGroupErr(); clearServerErr(); });
+    if (tokenInput) tokenInput.addEventListener("input", function () { clearGroupErr(); clearServerErr(); });
+
     form.addEventListener("submit", async function (ev) {
       ev.preventDefault();
-      var fd = new FormData(form);
+      var orderNum = String((orderInput && orderInput.value) || "").trim();
+      var phone = String((phoneInput && phoneInput.value) || "").trim();
+      var token = String((tokenInput && tokenInput.value) || "").trim();
+
+      clearOrderErr();
+      clearGroupErr();
+      clearServerErr();
       if (outBox) clearChildren(outBox);
+
+      var firstBad = null;
+      if (!orderNum) {
+        if (orderErr) {
+          orderErr.textContent = lbl("lookup_order_required", "Please enter your order number.");
+          orderErr.hidden = false;
+        }
+        if (orderInput) {
+          orderInput.setAttribute("aria-invalid", "true");
+          if (orderErr && orderErr.id) orderInput.setAttribute("aria-describedby", orderErr.id);
+          firstBad = orderInput;
+        }
+      }
+      if (!phone && !token) {
+        if (groupErr) {
+          groupErr.textContent = lbl("lookup_contact_required", "Please enter your phone number or lookup token.");
+          groupErr.hidden = false;
+        }
+        [phoneInput, tokenInput].forEach(function (inp) {
+          if (!inp) return;
+          inp.setAttribute("aria-invalid", "true");
+          if (groupErr && groupErr.id) inp.setAttribute("aria-describedby", groupErr.id);
+        });
+        if (!firstBad) firstBad = phoneInput || tokenInput;
+      }
+      if (firstBad) {
+        if (typeof firstBad.focus === "function") firstBad.focus();
+        return;
+      }
+
+      var submitBtn = form.querySelector('[type="submit"]');
+      if (submitBtn) submitBtn.disabled = true;
       try {
         var res = await apiJson("/api/public/commerce/orders/lookup", {
           method: "POST",
           body: JSON.stringify({
-            order_number: String(fd.get("order_number") || ""),
-            customer_phone: String(fd.get("customer_phone") || "") || null,
-            lookup_token: String(fd.get("lookup_token") || "") || null,
+            order_number: orderNum,
+            customer_phone: phone || null,
+            lookup_token: token || null,
             locale: shellCfg.locale || "vi"
           })
         });
@@ -1134,7 +1211,17 @@
           outBox.appendChild(card);
         }
       } catch (err) {
-        if (outBox) outBox.textContent = err.message;
+        var msg = lbl("lookup_generic_error", "Unable to look up the order right now. Please try again.");
+        if (err && err.status === 404) msg = lbl("lookup_not_found", "No order matched the details you entered.");
+        else if (err && err.status === 429) msg = lbl("lookup_rate_limited", "Too many lookup attempts. Please try again shortly.");
+        if (serverErr) {
+          serverErr.textContent = msg;
+          serverErr.hidden = false;
+        } else if (outBox) {
+          outBox.textContent = msg;
+        }
+      } finally {
+        if (submitBtn) submitBtn.disabled = false;
       }
     });
   }

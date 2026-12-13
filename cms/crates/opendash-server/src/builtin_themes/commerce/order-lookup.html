@@ -1,26 +1,34 @@
 <section class="od-commerce-order-lookup space-y-6">
   <header class="flex flex-wrap items-center justify-between gap-3 border-b border-od-border pb-4">
     <h1 class="text-3xl font-bold">{{ commerce.page_title }}</h1>
-    <nav class="flex flex-wrap items-center gap-4 text-sm">
-      <a href="{{ commerce.shop_url }}" class="underline">{{ commerce.labels.continue_shopping }}</a>
-      <a href="{{ commerce.account_url }}" class="underline">{{ commerce.labels.account }}</a>
-      <button type="button" data-od-cart-trigger="drawer" data-href="{{ commerce.cart_url }}" class="underline">{{ commerce.labels.cart }} (<span data-od-cart-badge-count>{{ commerce.cart.item_count }}</span>)</button>
+    <nav class="flex flex-wrap items-center gap-4 text-sm" data-od-commerce-subnav>
+      <a href="{{ commerce.shop_url }}" class="underline" data-od-nav-item="shop">{{ commerce.labels.continue_shopping }}</a>
+      <a href="{{ commerce.account_url }}" class="underline" data-od-nav-item="account">{{ commerce.labels.account }}</a>
+      <button type="button" data-od-cart-trigger="drawer" data-href="{{ commerce.cart_url }}" class="underline" data-od-nav-item="cart">{{ commerce.labels.cart }} (<span data-od-cart-badge-count>{{ commerce.cart.item_count }}</span>)</button>
     </nav>
   </header>
 
-  <form data-od-lookup-form class="grid grid-cols-1 gap-4 rounded-lg border border-od-border bg-od-surface p-5 sm:grid-cols-3">
-    <label class="flex flex-col gap-1 text-sm">
-      <span>{{ commerce.labels.order_number }} *</span>
-      <input type="text" name="order_number" value="{{ commerce.requested_order }}" placeholder="{{ commerce.labels.order_lookup_placeholder }}" required class="rounded border border-od-border bg-od-surface px-3 py-2">
-    </label>
-    <label class="flex flex-col gap-1 text-sm">
-      <span>{{ commerce.labels.phone }}</span>
-      <input type="tel" name="customer_phone" class="rounded border border-od-border bg-od-surface px-3 py-2">
-    </label>
-    <label class="flex flex-col gap-1 text-sm">
-      <span>{{ commerce.labels.lookup_token }}</span>
-      <input type="text" name="lookup_token" class="rounded border border-od-border bg-od-surface px-3 py-2">
-    </label>
+  <p data-od-lookup-guide class="text-sm text-od-muted">{{ commerce.labels.order_lookup_guide }}</p>
+
+  <form data-od-lookup-form novalidate class="grid grid-cols-1 gap-4 rounded-lg border border-od-border bg-od-surface p-5 sm:grid-cols-3">
+    <div class="flex flex-col gap-1 text-sm">
+      <label for="od-lookup-order"><span>{{ commerce.labels.order_number }} *</span></label>
+      <input id="od-lookup-order" type="text" name="order_number" value="{{ commerce.requested_order }}" placeholder="{{ commerce.labels.order_lookup_placeholder }}" required aria-required="true" class="rounded border border-od-border bg-od-surface px-3 py-2">
+      <p id="od-lookup-order-error" data-od-lookup-order-error class="text-xs text-rose-600" role="alert" hidden></p>
+    </div>
+    <fieldset class="sm:col-span-2 grid grid-cols-1 gap-4 sm:grid-cols-2 rounded border border-od-border/70 p-3">
+      <legend class="px-1 text-xs font-medium text-od-muted">{{ commerce.labels.order_lookup_group_hint }}</legend>
+      <div class="flex flex-col gap-1 text-sm">
+        <label for="od-lookup-phone"><span>{{ commerce.labels.phone }}</span></label>
+        <input id="od-lookup-phone" type="tel" name="customer_phone" class="rounded border border-od-border bg-od-surface px-3 py-2">
+      </div>
+      <div class="flex flex-col gap-1 text-sm">
+        <label for="od-lookup-token"><span>{{ commerce.labels.lookup_token }}</span></label>
+        <input id="od-lookup-token" type="text" name="lookup_token" class="rounded border border-od-border bg-od-surface px-3 py-2">
+      </div>
+      <p id="od-lookup-group-error" data-od-lookup-group-error class="sm:col-span-2 text-xs text-rose-600" role="alert" hidden></p>
+    </fieldset>
+    <p id="od-lookup-server-error" data-od-lookup-server-error class="sm:col-span-3 text-sm text-rose-600" role="alert" hidden></p>
     <div class="sm:col-span-3">
       <button type="submit" class="rounded bg-od-primary px-5 py-2.5 text-sm font-medium text-od-primary-text hover:opacity-90">{{ commerce.labels.track_order }}</button>
     </div>

@@ -99,6 +99,31 @@ pub fn commerce_shell_labels_json(locale: &str) -> serde_json::Value {
         ("prev", "Trước", "Previous"),
         ("next", "Sau", "Next"),
         ("reviews_rate_label", "Chọn số sao", "Select star rating"),
+        (
+            "lookup_order_required",
+            "Vui lòng nhập mã đơn hàng.",
+            "Please enter your order number.",
+        ),
+        (
+            "lookup_contact_required",
+            "Vui lòng nhập số điện thoại hoặc mã tra cứu.",
+            "Please enter your phone number or lookup token.",
+        ),
+        (
+            "lookup_not_found",
+            "Không tìm thấy đơn hàng khớp với thông tin đã nhập.",
+            "No order matched the details you entered.",
+        ),
+        (
+            "lookup_rate_limited",
+            "Bạn đã tra cứu quá nhiều lần. Vui lòng thử lại sau ít phút.",
+            "Too many lookup attempts. Please try again shortly.",
+        ),
+        (
+            "lookup_generic_error",
+            "Không thể tra cứu đơn hàng lúc này. Vui lòng thử lại.",
+            "Unable to look up the order right now. Please try again.",
+        ),
     ];
     let mut map = serde_json::Map::with_capacity(pairs.len());
     for &(key, vi_text, en_text) in pairs {

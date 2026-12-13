@@ -232,8 +232,18 @@ pub(crate) fn labels_json_for_locale(locale: &str) -> Value {
         ),
         (
             "lookup_token",
-            "Mã tra cứu (tùy chọn)",
-            "Lookup token (optional)",
+            "Mã tra cứu",
+            "Lookup token",
+        ),
+        (
+            "order_lookup_guide",
+            "Nhập mã đơn hàng cùng số điện thoại đặt hàng hoặc mã tra cứu đơn hàng để xem trạng thái đơn.",
+            "Enter your order number along with either the phone number used at checkout or your lookup token.",
+        ),
+        (
+            "order_lookup_group_hint",
+            "Xác minh bằng một trong hai thông tin (nhập ít nhất 1 trường)",
+            "Verify with either detail (at least one required)",
         ),
         ("account", "Tài khoản", "Account"),
         ("account_orders", "Đơn hàng của tôi", "My orders"),

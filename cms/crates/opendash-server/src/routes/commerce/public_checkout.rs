@@ -369,7 +369,8 @@ pub async fn lookup_public_order_handler(
     )
     .await?;
 
-    let ord_key = format!("lookup_ord:{}", input.order_number.trim());
+    let peer = super::rate_limit::peer_ip_key(connect_info.as_ref());
+    let ord_key = format!("lookup_ord:{peer}:{}", input.order_number.trim());
     if let Err(_retry) = rate_limiter.check_and_record(&ord_key, 10, Duration::from_secs(300)) {
         return Err(ApiError::too_many_requests(
             "rate_limited: Đã vượt quá số lần tra cứu mã đơn hàng này.",
