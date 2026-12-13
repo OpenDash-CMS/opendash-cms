@@ -17,6 +17,7 @@ const MAX_BYTES: usize = 32 * 1024 * 1024;
 const MAX_DOCS: usize = 2000;
 #[derive(Default)]
 pub(super) struct Report {
+    pub(super) inventory: super::audit_editability::Inventory,
     identity: Value,
     checks: BTreeMap<&'static str, Value>,
     findings: Vec<Value>,
@@ -61,6 +62,7 @@ impl Report {
     fn budget(&mut self, k: &'static str, n: usize) -> bool {
         if self.docs >= MAX_DOCS || n > MAX_BYTES.saturating_sub(self.bytes) {
             self.truncated = true;
+            self.inventory.interrupted = true;
             self.issue(k, k, "", "audit.limit", "Static scan budget exceeded", true);
             return false;
         }
@@ -110,11 +112,6 @@ impl Report {
         self.findings.sort_by_cached_key(|f| {
             ["target", "path", "code"].map(|k| f[k].as_str().unwrap_or("").to_owned())
         });
-        let mut size = 0;
-        self.findings.retain(|v| {
-            size += v.to_string().len() + 1;
-            size < 500 * 1024
-        });
         self.truncated |= self.findings.len() < self.errors + self.warnings;
         let status = if self.errors > 0 {
             "fail"
@@ -123,8 +120,8 @@ impl Report {
         } else {
             "pass"
         };
-        json!({"schema_version":1,"theme":self.identity,"status":status,"checks":self.checks,"truncated":self.truncated,
-        "counts":{"errors":self.errors,"warnings":self.warnings,"documents":self.docs},"diagnostics":self.findings})
+        self.inventory.finish(json!({"schema_version":1,"theme":self.identity,"status":status,"checks":self.checks,"truncated":self.truncated,
+        "counts":{"errors":self.errors,"warnings":self.warnings,"documents":self.docs},"diagnostics":self.findings}))
     }
     fn blueprint_error(&mut self, err: BlueprintApplyError) -> ApiResult<()> {
         let msg = "Invalid Blueprint input or unresolved reference";
@@ -236,6 +233,7 @@ pub async fn audit_theme(
     }
     report.bytes = files.values().map(Vec::len).sum();
     if report.bytes > MAX_BYTES {
+        report.inventory.interrupted = true;
         report.truncated = true;
         report.issue(
             "source",
@@ -306,6 +304,7 @@ pub async fn audit_theme(
             break;
         }
         let target = format!("override:{id}");
+        report.inventory.begin("overrides", &target);
         let Ok(t) = overrides::target_from_key(&key) else {
             report.issue(
                 "overrides",
@@ -317,6 +316,7 @@ pub async fn audit_theme(
             );
             continue;
         };
+        report.inventory.describe("invalid", Some(&key), None, None);
         if !regions.contains(&key) {
             report.issue(
                 "overrides",
@@ -342,6 +342,9 @@ pub async fn audit_theme(
             );
             continue;
         };
+        report
+            .inventory
+            .describe("override", Some(&key), overrides::layout_region(&t), None);
         let ctx = crate::theme::builder_context_for_manifest(&t, Some(&theme.manifest));
         checks
             .document(&mut tx, &mut report, "overrides", &target, &doc, &ctx)
@@ -361,6 +364,7 @@ pub async fn audit_theme(
             .fetch_one(&mut *tx)
             .await?;
             let target = format!("entry:{id}");
+            report.inventory.begin("documents", &target);
             let Ok(doc) = BuilderDocument::from_json(raw.as_bytes()) else {
                 report.issue(
                     "documents",
@@ -372,6 +376,7 @@ pub async fn audit_theme(
                 );
                 continue;
             };
+            report.inventory.describe("entry", None, None, None);
             let ctx = if content_type == "pattern" {
                 BuilderContextTarget::Pattern
             } else {
