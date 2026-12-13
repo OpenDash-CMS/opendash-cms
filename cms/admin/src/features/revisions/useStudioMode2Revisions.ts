@@ -17,6 +17,7 @@ import {
 import type { StudioBuilderView } from '../../builder/BuilderEditorCore.tsx';
 import type { StudioMenuRequest } from '../../studio/StudioBlockTree.tsx';
 import type { AuthUser } from '../../types.ts';
+import { safePublicPath } from '../content/EntryListColumns.tsx';
 import { editorDraftStore } from '../editor/EditorDraftStore.ts';
 import type { RevisionModalInitialCompare } from './types.ts';
 import { useEntryAutosave } from './useEntryAutosave.ts';
@@ -142,6 +143,46 @@ export function useStudioMode2Revisions(options: UseStudioMode2RevisionsOptions)
   const [initialCompare, setInitialCompare] =
     useState<RevisionModalInitialCompare>(null);
   const [restoredEditorModeNotice, setRestoredEditorModeNotice] = useState(false);
+  const [entryPublicUrl, setEntryPublicUrl] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (
+      !active ||
+      !isMode2 ||
+      isPatternEntry ||
+      !user ||
+      !csrfToken ||
+      entryId === null ||
+      entryPublicationStatus !== 'published' ||
+      entryTrashedBlocked
+    ) {
+      setEntryPublicUrl(null);
+      return;
+    }
+    let alive = true;
+    void api
+      .getEntryRoute(entryTypeKey, entryId)
+      .then(routeSnap => {
+        if (alive) setEntryPublicUrl(safePublicPath(routeSnap.public_url));
+      })
+      .catch(() => {
+        if (alive) setEntryPublicUrl(null);
+      });
+    return () => {
+      alive = false;
+    };
+  }, [
+    active,
+    isMode2,
+    isPatternEntry,
+    entryTypeKey,
+    entryId,
+    user?.id,
+    csrfToken,
+    entryPublicationStatus,
+    entryVersion,
+    entryTrashedBlocked,
+  ]);
 
   const enabled =
     isMode2 &&
@@ -414,6 +455,7 @@ export function useStudioMode2Revisions(options: UseStudioMode2RevisionsOptions)
   return {
     autosaveState,
     revisionCount,
+    entryPublicUrl,
     serverAutosave,
     hasNewerLocalDraft,
     discardingAutosave,

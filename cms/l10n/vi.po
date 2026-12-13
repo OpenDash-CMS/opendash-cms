@@ -38984,8 +38984,8 @@ msgstr "Nhân bản pattern"
 msgid "Referenced by"
 msgstr "Được tham chiếu bởi"
 
-msgid "Not referenced in any content yet. Insert it via the Reusable Pattern block in Visual Studio."
-msgstr "Chưa được tham chiếu trong nội dung nào. Chèn pattern qua khối Reusable Pattern trong Visual Studio."
+msgid "Not referenced in any content yet. Insert it via the Synced Pattern block in Visual Studio."
+msgstr "Chưa được tham chiếu trong nội dung nào. Chèn pattern qua khối Mẫu khối đồng bộ trong Visual Studio."
 
 msgid "Showing first {{shown}} of {{total}} entries."
 msgstr "Đang hiển thị {{shown}} mục đầu tiên trên tổng số {{total}} mục."
@@ -41343,3 +41343,19 @@ msgstr "Nội dung khôi phục để sao chép"
 #: admin:feature.commerce
 msgid "Featured"
 msgstr "Ảnh đại diện"
+
+#: admin:builder.builder_editor_core
+msgid "Inserted synced pattern “{{title}}”. The website has not been updated."
+msgstr "Đã chèn mẫu khối đồng bộ “{{title}}”. Website chưa được cập nhật."
+
+#: admin:studio.studio_sidebar_footer
+msgid "Private patterns do not have a public URL."
+msgstr "Pattern riêng tư không có URL công khai."
+
+#: admin:studio.studio_sidebar_footer
+msgid "Publish this content to open its public page."
+msgstr "Hãy xuất bản nội dung này để mở trang công khai."
+
+#: admin:studio.studio_sidebar_footer
+msgid "A public page is unavailable for this entry."
+msgstr "Không có trang công khai cho mục nội dung này."

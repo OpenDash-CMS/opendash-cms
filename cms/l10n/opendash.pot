@@ -38942,7 +38942,7 @@ msgstr ""
 msgid "Referenced by"
 msgstr ""
 
-msgid "Not referenced in any content yet. Insert it via the Reusable Pattern block in Visual Studio."
+msgid "Not referenced in any content yet. Insert it via the Synced Pattern block in Visual Studio."
 msgstr ""
 
 msgid "Showing first {{shown}} of {{total}} entries."
@@ -41301,4 +41301,20 @@ msgstr ""
 
 #: admin:feature.commerce
 msgid "Featured"
+msgstr ""
+
+#: admin:builder.builder_editor_core
+msgid "Inserted synced pattern “{{title}}”. The website has not been updated."
+msgstr ""
+
+#: admin:studio.studio_sidebar_footer
+msgid "Private patterns do not have a public URL."
+msgstr ""
+
+#: admin:studio.studio_sidebar_footer
+msgid "Publish this content to open its public page."
+msgstr ""
+
+#: admin:studio.studio_sidebar_footer
+msgid "A public page is unavailable for this entry."
 msgstr ""

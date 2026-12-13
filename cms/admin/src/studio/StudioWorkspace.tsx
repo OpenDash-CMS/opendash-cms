@@ -1357,7 +1357,7 @@ export const StudioWorkspace: React.FC<Props> = ({
             showPatternButton={isMode2 || templateCanShowPattern}
             onOpenPatternLibrary={() => setPatternRequestSeq(s => s + 1)}
             patternDisabled={!csrfToken}
-            publicSampleUrl={!isMode2 ? publicSampleUrl : null}
+            publicSampleUrl={isMode2 ? mode2Revisions.entryPublicUrl : publicSampleUrl}
             autosaveState={isMode2 ? mode2Revisions.autosaveState : undefined}
           />
         </aside>
