@@ -146,7 +146,7 @@
       </div>
     </div>
 {# od:close #}
-{# od:checkout-summary #}    <aside class="space-y-4 rounded-lg border border-od-border bg-od-surface p-5 lg:col-span-5 lg:sticky lg:top-6 h-fit" data-od-checkout-summary data-currency='{{ commerce.currency_json }}' data-base-total="{{ commerce.cart.total_minor }}" data-requires-shipping="{% if commerce.cart.requires_shipping %}1{% else %}0{% endif %}">
+{# od:checkout-summary #}    <aside data-od-commerce-panel class="space-y-4 rounded-lg border border-od-border bg-od-surface p-5 lg:col-span-5 lg:sticky lg:top-6 h-fit" data-od-checkout-summary data-currency='{{ commerce.currency_json }}' data-base-total="{{ commerce.cart.total_minor }}" data-requires-shipping="{% if commerce.cart.requires_shipping %}1{% else %}0{% endif %}">
       <h2 class="text-lg font-semibold">{{ commerce.labels.summary }}</h2>
       <ul class="divide-y divide-od-border text-sm">
         {% for item in commerce.cart.items %}
@@ -168,7 +168,7 @@
         <div class="flex justify-between gap-2 border-t border-od-border pt-2 text-base font-bold"><dt>{{ commerce.labels.total }}</dt><dd data-od-summary-total class="whitespace-nowrap tabular-nums">{{ commerce.initial_total_formatted }}</dd></div>
       </dl>
 {# od:checkout-submit #}      <p class="text-sm text-rose-600" data-od-checkout-msg role="alert"></p>
-      <button type="submit" class="w-full rounded bg-od-primary px-5 py-3 text-sm font-semibold text-od-primary-text hover:opacity-90">{{ commerce.labels.place_order }}</button>
+      <button type="submit" data-od-commerce-action class="w-full rounded bg-od-primary px-5 py-3 text-sm font-semibold text-od-primary-text hover:opacity-90">{{ commerce.labels.place_order }}</button>
 {# od:aside #}    </aside>
 {# od:end #}  </form>
   {% endif %}
