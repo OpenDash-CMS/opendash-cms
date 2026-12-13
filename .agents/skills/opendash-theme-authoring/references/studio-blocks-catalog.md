@@ -2,9 +2,13 @@
 
 See [Commerce layout, fields and responsive examples](theme-layout.md) before composing product templates.
 
-## 1. All Built-in `core/*` Blocks (Reuse First!)
+## 1. Shipped Core blocks
 
-Always compose layouts and dynamic CMS surfaces from these **native core blocks** before inventing custom `blocks/<slug>/` components. Discover them in MCP via `list_blocks` (returns cached Compact Digest by default; call `get_block_schema` for full `BlockSchema` V1 details of selected IDs).
+Use [core-catalog.json](core-catalog.json) as an offline index. Search one ID at a time. Each blocks record has a raw manifest (distinguish omitted defaults and explicit null) and an expanded schema (nested field sets resolved by Core). Read field_types variants by context and flags, and field_sets by ID. Preserve array order. Ignore internal od_fs_* presentation markers when assembling props. Inspect allowed_parents, allowed_children, allowed_contexts, requires_context and provides_context before composing. Check [bindings and Commerce conditions](commerce-remote.md) and [layout](theme-layout.md).
+
+For writes intersect candidates with the active catalog and use the target's schema, including theme and plugin extensions. A missing Commerce block stays unavailable even if listed here. Resolve icons for the target theme with list_theme_icons or GET /api/v1/themes/{slug}/icons. Follow revision and cursor, verify by name, restart pagination on conflicts. Never infer availability from block icon metadata.
+
+Always compose layouts and dynamic CMS surfaces from available Core blocks before inventing custom `blocks/<slug>/` components. Discover them in MCP via `list_blocks` (returns cached Compact Digest by default; call `get_block_schema` for full `BlockSchema` V1 details of selected IDs).
 
 <!-- contract:core-blocks:start -->
 | Group | Block IDs | Notes & Context Rules |
@@ -17,24 +21,18 @@ Always compose layouts and dynamic CMS surfaces from these **native core blocks*
 | **Dynamic & Curated Loops (2)** | `core/list`, `core/loop-item` | `core/list` supports both `query_mode: "dynamic"` and `query_mode: "manual"` (`include_ids` up to 24 mixed public CPT entries with locale translation & dedupe), `columns: 1..6`, and 3 presets (`cards_3col`, `minimal_list`, `featured_2col`). |
 | **Single Entry Context (10)** | `core/breadcrumbs`, `core/entry-title`, `core/entry-excerpt`, `core/entry-content`, `core/entry-featured-image`, `core/entry-meta`, `core/entry-terms`, `core/entry-field`, `core/entry-nav`, `core/entry-related` | Use in `single*.html`, `page*.html`, `page-layouts/*.html`, and (where supported) `core/loop-item` (`core/entry-field` adapts to each mixed CPT item). |
 | **Archive & Search Context (6)** | `core/archive-title`, `core/archive-description`, `core/archive-featured-image`, `core/archive-loop`, `core/archive-pagination`, `core/search-results` | Use in `archive*.html`, `taxonomy*.html`, `index.html`, and `search.html` (`core/archive-loop` supports `columns: 1..6`). |
-| **Commerce (9)** | `core/product-list`, `core/product-categories`, `core/product-search`, `core/product-gallery`, `core/product-buy-box`, `core/cart-badge`, `core/mini-cart`, `core/related-products`, `core/product-reviews` | Storefront catalog list (`grid` / `row` / `slider`), category directory (`cards` / `pills`), live search input, zoom gallery lightbox, variant matrix buy-box (`Buy Now`, sticky mobile bar), slide-over cart drawer badge/mini-cart, related products, and customer reviews; active when `commerce_enabled = true` with global `/assets/opendash-commerce.{css,js}` shell. |
+| **Storefront views** | `core/product-list`, `core/product-categories`, `core/product-search`, `core/product-gallery`, `core/product-buy-box`, `core/cart-badge`, `core/mini-cart`, `core/related-products`, `core/product-reviews` | Storefront catalog list (`grid` / `row` / `slider`), category directory (`cards` / `pills`), live search input, zoom gallery lightbox, variant matrix buy-box (`Buy Now`, sticky mobile bar), slide-over cart drawer badge/mini-cart, related products, and customer reviews; active when `commerce_enabled = true` with global `/assets/opendash-commerce.{css,js}` shell. |
+| Product cards | `core/product-card`, `core/product-field`, `core/product-price`, `core/product-rating`, `core/product-stock`, `core/product-attributes`, `core/product-variants`, `core/product-quantity`, `core/product-add-to-cart` | Resolve product context first. |
+| Filtering and visibility | `core/product-active-filters`, `core/product-filters`, `core/product-sort`, `core/commerce-condition` | Match the active query and predicate context. |
+| Cart and checkout | `core/cart-coupon`, `core/cart-items`, `core/cart-summary`, `core/checkout-address`, `core/checkout-contact`, `core/checkout-form`, `core/checkout-submit`, `core/checkout-summary`, `core/payment-methods`, `core/shipping-methods` | Preserve form ownership and route constraints. |
+| Account and orders | `core/customer-account`, `core/customer-addresses`, `core/customer-downloads`, `core/customer-orders`, `core/order-confirmation`, `core/order-tracking` | Use corresponding transaction templates. |
 <!-- contract:core-blocks:end -->
 
 > **Legacy Alias Note:** Existing templates/blueprints using `core/product-grid` automatically render, validate, and edit identically via canonical alias to `core/product-list`. Prefer `core/product-list` for all new themes and patterns.
 
-### 25 Core Blocks Disallowed Inside `patterns/*.json` (`ThemePattern` Context)
+### Pattern eligibility
 
-`patterns/*.json` files are reusable static/marketing compositions (`BuilderContextTarget::ThemePattern`). The engine rejects any pattern containing these **25** context-bound or negated core blocks:
-- Negated (`!theme_pattern`): `core/list`, `core/contact-form`, `core/toc`
-- Context-specific (lack `*` or `theme_pattern` in `allowed_contexts`):
-  - `core/archive-description`, `core/archive-featured-image`, `core/archive-loop`, `core/archive-pagination`, `core/archive-title`
-  - `core/entry-content`, `core/entry-excerpt`, `core/entry-featured-image`, `core/entry-field`, `core/entry-meta`, `core/entry-nav`, `core/entry-related`, `core/entry-terms`, `core/entry-title`
-  - `core/product-reviews`, `core/related-products`
-  - `core/breadcrumbs`, `core/language-switcher`, `core/menu`, `core/pattern-ref`, `core/search-results`, `core/site-brand`
-
-Place those 25 blocks inside **root templates** (`index.html`, `single*.html`, `archive*.html`), **`template-part/*.html`**, or **entry `builder_blocks` in `blueprint.json`** — never inside `patterns/*.json`. (`core/html` and `core/template-part` **are** valid inside `patterns/*.json`!)
-
----
+Check allowed_contexts for theme_pattern. A negation wins. A positive list needs theme_pattern or *. An absent list does not remove parent, child, data context or transaction rules. Check nested blocks too. Validate on the host before saving. Put route-bound components in the relevant template.
 
 ## 2. Custom Theme Block Schema (`blocks/<slug>/block.json`)
 
@@ -53,6 +51,8 @@ Custom theme blocks live at `blocks/<kebab-slug>/block.json` + `blocks/<kebab-sl
 | `render` | Yes | `"render.html"` (relative to `blocks/<kebab-slug>/`) |
 | `supports_children` | No | Boolean (default `false`; if `true`, render child markup via `{{ children_html \| safe }}`) |
 | `allowed_parents` | No | Optional allowlist of parent block IDs |
+| `provides_context` | Core only | List of context IDs supplied to descendants, currently product |
+| `requires_context` | Core only | List of required context IDs, currently product |
 | `allowed_children` | No | Optional allowlist of child block IDs (max `128` constraint tokens across parent/child/context lists) |
 | `allowed_contexts` | No | Optional context tokens (`["*"]`, `["loop_item"]`, `["!loop_item"]`, `["theme_pattern"]`) |
 | `default_children` | No | Up to depth `6` / `64` nodes inserted automatically (`{ block_id, props?, children? }`) |
@@ -63,7 +63,7 @@ Custom theme blocks live at `blocks/<kebab-slug>/block.json` + `blocks/<kebab-sl
 ### Hard Validation Rules for `block.json`
 1. **4 Reserved Field Keys (Forbidden in `fields[].key` or `od_fs_*`):**
    - `children_html`, `children_meta`, `parent_ctx`, `site_options`, plus internal accordion markers `od_fs_*`
-2. **Reusable `use_field_set` Directives (20 `core/*` Sets + Theme `block_field_sets`):**
+2. **Reusable `use_field_set` Directives (Core Sets + Theme `block_field_sets`):**
    - Author reusable groups/presets via `{"use_field_set": "<owner>/<set_key>", "key"?, "label"?, "flatten"?, "open_by_default"?, "pick"?, "omit"?, "defaults"?, "conditions"?, "field_conditions"?, "field_css_vars"?}` where `<owner>` is `"core"` or the current `theme_id` (`<= 4` nesting depth, cycle-checked, static condition pruning when `defaults` satisfy constant predicates).
 <!-- contract:core-field-sets:start -->
    - Available `core/*` sets: **Query & Target (4):** `core/entry_query`, `core/product_query`, `core/term_query`, `core/product_target`; **Layout & Style (7):** `core/grid_layout`, `core/carousel_controls`, `core/flex_alignment`, `core/box_spacing`, `core/box_surface`, `core/background_media`, `core/motion_reveal`; **Content, Filtering & Navigation (9):** `core/section_header`, `core/typography_style`, `core/cta_button`, `core/media_frame`, `core/product_card_display`, `core/entry_card_display`, `core/taxonomy_filter_bar`, `core/pagination_controls`, `core/empty_fallback`.
@@ -120,7 +120,7 @@ Use `get_block_schema` (up to `20` IDs/call) for full `FieldSpec` defaults and n
 - `core/popup`: `popup_id`, `aria_label`, `close_on_backdrop`, `show_close_button`, `open_on_hash`, `position` (`center|left|right|top|bottom`), `width`, `full_height`, `backdrop_style` (`blur|dark|light|none`), `bg_color`, `radius` (`theme|none|sm|md|lg|xl|2xl|full`), `padding`
 - `core/social-follow` / `core/social-share`: `heading`, channel toggles, `display_style` (`pill|icon_only|minimal`), `align`, `padding` (`button_size`/`open_new_tab` on follow; `custom_url`/`margin` on share)
 
-### Site Chrome, Dynamic Loops, Entry/Archive & Forms (`25` Context-Bound Disallowed in `patterns/*.json`, EXCEPT `core/template-part`)
+### Site Chrome, Dynamic Loops, Entry/Archive & Forms (check context before reuse)
 - `core/template-part` *(allowed in `patterns/*.json`)*: `part_key`
 - `core/site-brand`: `display_mode` (`logo_only|title_only|logo_and_title|title_and_tagline`), `logo_height`, `title_tag` (`span|p|h1`), `link_home`, `align`, `logo_inverse`, `use_inverse_logo`, `badge_text`, `color`
 - `core/menu`: `source_mode` (`slot|menu`), `slot_key`, `menu_key`, `layout` (`horizontal|vertical`), `max_depth`, `mobile_drawer`, `mobile_trigger` (`icon_and_label|icon_only`), `item_style` (`plain|pills`), `align`, `gap`
@@ -134,7 +134,7 @@ Use `get_block_schema` (up to `20` IDs/call) for full `FieldSpec` defaults and n
 - `core/archive-title` (`tag`, `show_prefix`, `show_total_count`, `size`, `weight`, `font_family`, `align`, `color`, `max_lines`, `margin`), `core/archive-description` (`font_size`, `align`, `color`, `hide_if_empty`), `core/archive-featured-image` (`aspect_ratio`, `object_fit`, `radius`, `hide_if_empty`, `margin`), `core/archive-loop` (`columns`, `gap`, `hide_if_empty`, `empty_message`, `show_taxonomy_filter`, `filter_taxonomy`, `filter_all_label`, `filter_all_url`, `filter_hide_empty`, `padding`, `margin`, `supports_children: true`), `core/archive-pagination` (`pagination_mode`: `numbers|prev_next|compact|none`, `prev_label`, `next_label`, `align`, `appearance`, `margin`)
 - `core/pattern-ref`: `pattern_id`
 
-### Commerce Blocks (9, Active When `commerce_enabled = true`)
+### Storefront examples (Active When `commerce_enabled = true`)
 - `core/product-list` *(legacy alias `core/product-grid`)*: `core/product_query` (`query_mode`: `dynamic|manual`, `include_ids`, `category_ids`, `tag_ids`, `exclude_ids`, `on_sale_only`, `in_stock_only`, `sort`: `newest|best_selling|price_asc|price_desc|rating_desc|title_asc`, `limit`: `1..24`, `offset`), scoped `taxonomy_filter` (`core/taxonomy_filter_bar`), `core/empty_fallback` (`hide_if_empty`, `empty_message`), `layout` (`grid|row|slider`), `core/grid_layout` (`columns` `1..6`, `gap`), `core/carousel_controls` (`show_arrows`, `show_dots`, `loop`, `autoplay_seconds`), `core/product_card_display` (`aspect_ratio`: `1_1|3_4|4_5|4_3|16_9`, `show_category`, `show_rating`, `show_badges`, `show_quick_add`, `card_surface`: `flat|bordered|elevated`), `core/box_spacing`
 - `core/product-categories`: `core/term_query` (`query_mode`, `parent_only`, `hide_empty`, `limit`), `include_ids` (`product_cat`), `show_count`, `layout` (`cards|pills`), `core/grid_layout` (`columns`, `gap`), `core/box_spacing`
 - `core/product-search`: `placeholder`, `show_live_suggestions`, `show_button`, `button_label`, `margin`

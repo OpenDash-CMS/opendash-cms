@@ -7317,6 +7317,46 @@
       "consumer": "cms/crates/opendash-engine/src/hub/cloud_import.rs:undefined",
       "kind": "rust-error",
       "source": "ApiError::unprocessable(\n            \"Cloud template slug in JSON does not match entry slug.\""
+    },
+    {
+      "id": "a1b5445cc39c61f9313ee572",
+      "disposition": "internal-only",
+      "reason": "Developer-only catalog generation diagnostic, never sent to a site or Admin.",
+      "consumer": "cms/crates/opendash-core/examples/theme_catalog.rs",
+      "kind": "rust-error",
+      "source": "Err(format!(\"duplicate discovery id {id}\""
+    },
+    {
+      "id": "d9cb5f0df040a8cc9dd7b42e",
+      "disposition": "internal-only",
+      "reason": "Developer-only catalog generation diagnostic, never sent to a site or Admin.",
+      "consumer": "cms/crates/opendash-core/examples/theme_catalog.rs",
+      "kind": "rust-error",
+      "source": "Err(format!(\"registry key mismatch for {id}\""
+    },
+    {
+      "id": "1ceb4e68f8d85fdf71b2c181",
+      "disposition": "internal-only",
+      "reason": "Developer-only catalog generation diagnostic, never sent to a site or Admin.",
+      "consumer": "cms/crates/opendash-core/examples/theme_catalog.rs",
+      "kind": "rust-error",
+      "source": "Err(format!(\"duplicate block {id}\""
+    },
+    {
+      "id": "609ad9930d7be8750eefa709",
+      "disposition": "internal-only",
+      "reason": "Developer-only catalog generation diagnostic, never sent to a site or Admin.",
+      "consumer": "cms/crates/opendash-core/examples/theme_catalog.rs",
+      "kind": "rust-error",
+      "source": "Err(\"catalog drift detected, regenerate with --write\""
+    },
+    {
+      "id": "c8182fd523da68bc1c57453a",
+      "disposition": "internal-only",
+      "reason": "Developer-only catalog generation diagnostic, never sent to a site or Admin.",
+      "consumer": "cms/crates/opendash-core/examples/theme_catalog.rs",
+      "kind": "rust-error",
+      "source": "Err(\"expected --check or --write\""
     }
   ]
 }

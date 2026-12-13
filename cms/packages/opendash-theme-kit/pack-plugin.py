@@ -24,6 +24,8 @@ from urllib.parse import unquote, urlsplit
 import zipfile
 
 SKILL_NAMES = (
+    "opendash-theme",
+    "opendash-theme-design",
     "opendash-stitch-to-theme",
     "opendash-theme-authoring",
     "opendash-plugin-authoring",
@@ -60,6 +62,18 @@ def verify_exported_plugin_dir(plugin_dir: Path) -> list[str]:
 
     if not (plugin_dir / "rules" / "AGENTS.md").is_file():
         errors.append("Missing rules/AGENTS.md")
+
+    catalog = plugin_dir / "skills/opendash-theme-authoring/references/core-catalog.json"
+    if not catalog.is_file():
+        errors.append("Missing offline Core catalog")
+    else:
+        try:
+            data = json.loads(catalog.read_text(encoding="utf-8"))
+            for key in ("blocks", "field_types", "field_sets"):
+                if not isinstance(data, dict) or not isinstance(data.get(key), dict) or not data[key]:
+                    errors.append(f"Missing catalog records: {key}")
+        except ValueError as exc:
+            errors.append(f"Invalid offline catalog: {exc}")
 
     for case in ("service", "shop"):
         recipe = plugin_dir / "skills/opendash-theme-authoring/examples" / case / "recipe.json"
@@ -166,6 +180,41 @@ def export_plugin(kit_dir: Path, skills_root: Path, out_path: Path) -> dict[str,
 
 
 class _SelfTests(unittest.TestCase):
+    def test_catalog_and_remote_examples(self) -> None:
+        repo = Path(__file__).resolve().parents[3]
+        refs = repo / ".agents/skills/opendash-theme-authoring/references"
+        catalog = json.loads((refs / "core-catalog.json").read_text(encoding="utf-8"))
+        blocks = catalog["blocks"]
+        sources = repo / "cms/crates/opendash-server/src/builtin_blocks"
+        manifests = [json.loads(p.read_text(encoding="utf-8")) for p in sources.glob("*/block.json")]
+        self.assertEqual(len(manifests), len(blocks))
+        self.assertEqual({m["id"]: m for m in manifests}, {k: v["manifest"] for k, v in blocks.items()})
+        self.assertIn("select", catalog["field_types"])
+        self.assertIn("core/section_header", catalog["field_sets"])
+
+        def check_node(node):
+            schema = blocks[node["block_id"]]["schema"]
+            fields = {field["key"]: field for field in schema["fields"]}
+            for key, value in node.get("props", {}).items():
+                self.assertIn(key, fields, node)
+                if fields[key].get("options"):
+                    self.assertIn(value, [option["value"] for option in fields[key]["options"]])
+            for child in node.get("children", []):
+                check_node(child)
+
+        for name in ("commerce-remote.md", "remote-operations.md"):
+            text = (refs / name).read_text(encoding="utf-8")
+            examples = re.findall(r"```json\n(.*?)\n```", text, re.S)
+            self.assertTrue(examples, name)
+            for example in examples:
+                obj = json.loads(example)
+                if isinstance(obj, dict):
+                    for key in obj.get("arguments", {}).get("block_ids", []):
+                        self.assertIn(key, blocks)
+                    obj = obj.get("blocks", [])
+                for node in obj:
+                    check_node(node)
+
     def test_exports_both_directory_and_zip_cleanly(self) -> None:
         kit_dir = Path(__file__).resolve().parent
         repo_root = kit_dir.parents[2]
@@ -181,6 +230,15 @@ class _SelfTests(unittest.TestCase):
             self.assertTrue(zip_res["ok"], zip_res)
             with zipfile.ZipFile(zip_target, "r") as zf:
                 names = set(zf.namelist())
+                extracted = tmp_path / "extracted"
+                zf.extractall(extracted)
+            root = extracted / "opendash-theme-kit" / "skills"
+            self.assertEqual(
+                {f.parent.name for f in root.glob("*/SKILL.md")},
+                {"opendash-theme", "opendash-theme-design", "opendash-stitch-to-theme",
+                 "opendash-theme-authoring", "opendash-theme-qa", "opendash-plugin-authoring"},
+            )
+            self.assertTrue((root / "opendash-stitch-to-theme/scripts/audit_stitch_html.py").is_file())
             self.assertIn("opendash-theme-kit/plugin.json", names)
             self.assertIn("opendash-theme-kit/rules/AGENTS.md", names)
             self.assertIn("opendash-theme-kit/skills/opendash-stitch-to-theme/SKILL.md", names)
