@@ -36132,6 +36132,38 @@ msgstr "Tham số sắp xếp không hợp lệ."
 msgid "min_price cannot exceed max_price."
 msgstr "min_price không được lớn hơn max_price."
 
+#: error:commerce.query_attr_invalid
+msgid "Invalid attribute filter parameter."
+msgstr "Giá trị attr không hợp lệ."
+
+#: error:commerce.query_attr_limit
+msgid "Attribute filter limit exceeded."
+msgstr "Vượt quá giới hạn bộ lọc thuộc tính."
+
+#: error:commerce.query_brand_invalid
+msgid "Invalid brand query parameter."
+msgstr "Tham số brand không hợp lệ."
+
+#: error:commerce.query_collection_invalid
+msgid "Invalid collection query parameter."
+msgstr "Tham số collection không hợp lệ."
+
+#: error:commerce.query_stars_invalid
+msgid "Invalid stars query parameter."
+msgstr "Tham số stars không hợp lệ."
+
+#: error:commerce.query_q_invalid
+msgid "Invalid search query keyword."
+msgstr "Từ khóa tìm kiếm không hợp lệ."
+
+#: error:commerce.query_min_price_invalid
+msgid "Invalid minimum price filter."
+msgstr "Giá lọc tối thiểu không hợp lệ."
+
+#: error:commerce.query_max_price_invalid
+msgid "Invalid maximum price filter."
+msgstr "Giá lọc tối đa không hợp lệ."
+
 #: error:commerce.api_v1_pub_status
 msgid "publication_status must be 'draft' or 'published'."
 msgstr "publication_status phải là 'draft' hoặc 'published'."

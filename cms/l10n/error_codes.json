@@ -21923,6 +21923,46 @@
       "min_price cannot exceed max_price."
     ],
     [
+      "commerce.query_attr_invalid",
+      "Giá trị attr không hợp lệ.",
+      "Invalid attribute filter parameter."
+    ],
+    [
+      "commerce.query_attr_limit",
+      "Vượt quá giới hạn bộ lọc thuộc tính.",
+      "Attribute filter limit exceeded."
+    ],
+    [
+      "commerce.query_brand_invalid",
+      "Tham số brand không hợp lệ.",
+      "Invalid brand query parameter."
+    ],
+    [
+      "commerce.query_collection_invalid",
+      "Tham số collection không hợp lệ.",
+      "Invalid collection query parameter."
+    ],
+    [
+      "commerce.query_stars_invalid",
+      "Tham số stars không hợp lệ.",
+      "Invalid stars query parameter."
+    ],
+    [
+      "commerce.query_q_invalid",
+      "Từ khóa tìm kiếm không hợp lệ.",
+      "Invalid search query keyword."
+    ],
+    [
+      "commerce.query_min_price_invalid",
+      "Giá lọc tối thiểu không hợp lệ.",
+      "Invalid minimum price filter."
+    ],
+    [
+      "commerce.query_max_price_invalid",
+      "Giá lọc tối đa không hợp lệ.",
+      "Invalid maximum price filter."
+    ],
+    [
       "commerce.api_v1_pub_status",
       "publication_status phải là 'draft' hoặc 'published'.",
       "publication_status must be 'draft' or 'published'."
