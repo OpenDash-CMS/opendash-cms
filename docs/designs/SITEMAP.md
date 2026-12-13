@@ -12,7 +12,7 @@ Bảng mục lục này theo dõi toàn bộ các đặc tả thiết kế kỹ 
 | Design Document | Date | Author | Status | Components | Description |
 | [Editor và Studio dùng chung nội dung trang](editor-studio-tabs.md) | 2026-12-13 | Codex | **Verified** [Kiểm chứng](../verification/editor-studio-tabs.md) | Admin Editor, Studio | HTML toàn nguồn, Preview gom block và mở Studio. |
 | --- | --- | --- | --- | --- | --- |
-| [Skills migration](skills-migration.md) | 2026-12-13 | Codex | Approved | Skills, CI | [Evidence](../verification/skills-migration.md) K13–K19 source ownership and catalog synchronization |
+| [Skills migration](skills-migration.md) | 2026-12-13 | Codex | **Verified** [Kiểm chứng](../verification/skills-migration.md) | Skills, CI | #768 · K13–K19 source ownership and catalog synchronization |
 | [Theme Kit distribution](theme-kit-distribution.md) | 2026-12-13 | Codex | Implemented (#767) | Theme Kit, CI | [Evidence](../verification/theme-kit-distribution.md) K12 versioned distribution and updates |
 | [Theme Kit acceptance](theme-kit-acceptance.md) | 2026-12-13 | Codex | Implemented (#765) | Skills, CI, QA | [Evidence](../verification/theme-kit-acceptance.md) K10–K11 catalog integrity and remote acceptance |
 | [Theme Kit delivery and continuity](theme-kit-delivery.md) | 2026-12-13 | Codex | Implemented (#764) | Skills, Theme Kit | K06–K09 QA, release, discovery history and private adapter |

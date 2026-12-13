@@ -26,12 +26,11 @@
 
 ## Merge order and recovery
 
-1. After Owner approval, merge Skills first. Verify the merged checkout and required files before switching the local consumer default. Re-run its fixture tests and read-only preflight. Stop if the default is incomplete.
+1. Skills merged first at [b8f296b](https://github.com/OpenDash-CMS/opendash-skills/commit/b8f296b6221b697e6cde933a27e6ad889ee6cebf). The merged tree matched the reviewed source. Package verification passed for 43 files. After the explicit preflight passed, the local consumer switched to Skills by default. All 34 tests passed again and the default preflight found no missing files or issues. Runtime capabilities still require discovery.
 2. Review CMS separately and merge only after the first step succeeds. Verify pinned parity and compare the new CMS main. Retain the previous source pin if contracts match.
 3. On failure preserve user edits and pause automation. Restore the previous compatible CMS source before reverting the consumer default. Restore the preceding verified pin and snapshot together in Skills if needed. Never reset a site to roll back this change.
 
 ## CMS execution record
-
 
 - PASS · `python3 cms/scripts/run-tests.py --changed --base origin/main` selected the shared Core suite. Nextest ran 1,166 tests across 22 binaries, all passed, four skipped.
 - PASS · Scripted service and Commerce shop via REST and HTTP MCP using the local ZIP above, the shared debug executable and disposable loopback sites. All four cases passed validation, inactive preview, Builder editing, clean Admin installation, independent seed and repeated edit/render. Four routes at four viewport sizes per case yielded 64 checks.
