@@ -12,6 +12,7 @@ Bảng mục lục này theo dõi toàn bộ các đặc tả thiết kế kỹ 
 | Design Document | Date | Author | Status | Components | Description |
 | [Editor và Studio dùng chung nội dung trang](editor-studio-tabs.md) | 2026-12-13 | Codex | **Verified** [Kiểm chứng](../verification/editor-studio-tabs.md) | Admin Editor, Studio | HTML toàn nguồn, Preview gom block và mở Studio. |
 | --- | --- | --- | --- | --- | --- |
+| [Responsive grids and Commerce layouts in Studio](theme-commerce-studio.md) | 2026-12-13 | thientran2359 | Approved | Engine, Studio, Commerce | R10–R11 · Responsive archive and product grids, editing existing transaction layouts. |
 | [Builder editing policies and contextual lists](theme-builder-queries.md) | 2026-12-13 | Codex | Implemented · [Kiểm chứng](../verification/theme-builder-queries.md) | Builder, Engine, REST, MCP | R08–R09 section editing policies, term directory and contextual lists. |
 | [Theme portability and audit](theme-portability.md) | 2026-12-13 | Codex | Implemented · [Kiểm chứng](../verification/theme-portability.md) | Blueprint, Theme, CLI, REST, MCP | R04–R06 logical references, optional starter content and read-only audit. |
 | [OpenDash Theme Production Readiness Master Plan](theme-production-readiness-master-plan.md) | 2026-12-13 | Codex | Implemented [R01–R03, R07](../verification/theme-production-readiness.md) | Blueprint, Builder, REST, MCP, Media, Studio | First delivery of R01–R16. Migration 0086. Remaining items planned. |
