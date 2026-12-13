@@ -155,7 +155,7 @@ class Tier1FastTests(unittest.TestCase):
 
             code, results = execute_checks(root, workers=4, runner=ok_runner)
             self.assertEqual(code, 0)
-            self.assertEqual(len(results), 12)
+            self.assertEqual(len(results), 13)
 
             def fail_runner(cmd, cwd=None, capture_output=True, text=True, check=False):
                 rc = 1 if "--self-test" in cmd and "worktree.py" in cmd[1] else 0

@@ -16,6 +16,12 @@ class Contracts(unittest.TestCase):
             with self.subTest(bad=bad), self.assertRaises(ValueError):
                 check.check_values({"builder_blocks": [bad]}, catalog)
 
+    def test_missing_recipe_reference(self):
+        obj = json.loads((check.AUTHOR / "examples/shop/recipe.json").read_text(encoding="utf-8"))
+        obj["blueprint"]["media"][0]["key"] = "wrong"
+        with self.assertRaisesRegex(ValueError, "unknown media"):
+            check.check_recipe("shop", obj, json.loads(check.CATALOG.read_text(encoding="utf-8")))
+
     def test_invalid_json(self):
         for source in ("{", '{"a":1,"a":2}', "NaN"):
             with self.assertRaises(ValueError):

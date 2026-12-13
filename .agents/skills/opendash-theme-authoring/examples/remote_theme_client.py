@@ -4,15 +4,20 @@ import os
 from pathlib import Path
 import re
 import sys
-from urllib.request import Request, urlopen
+from urllib.request import Request, build_opener, HTTPRedirectHandler, ProxyHandler
 from urllib.error import HTTPError
+
+
+class NoRedirect(HTTPRedirectHandler):
+    def redirect_request(self, *args, **kwargs):
+        return None
 
 
 def request(path, body=None):
     headers = {"Authorization": "Bearer " + os.environ["OPENDASH_TOKEN"],
                "Content-Type": "application/json"}
     data = None if body is None else json.dumps(body).encode()
-    with urlopen(Request(base + path, data=data, headers=headers), timeout=45) as r:
+    with build_opener(ProxyHandler({}), NoRedirect()).open(Request(base + path, data=data, headers=headers), timeout=45) as r:
         return json.load(r)
 
 
@@ -21,10 +26,9 @@ def call(tool, args, path, data=None, reject=False):
         try:
             result = request("/api/v1/" + path, data)
         except HTTPError as err:
-            detail = err.read().decode()[:500]
             if reject and err.code in (400, 422):
                 return
-            raise RuntimeError((path, err.code, detail)) from None
+            raise RuntimeError((path, err.code)) from None
     else:
         reply = request("/mcp", {"jsonrpc": "2.0", "id": 1, "method": "tools/call",
                                  "params": {"name": tool, "arguments": args}})
@@ -32,7 +36,7 @@ def call(tool, args, path, data=None, reject=False):
         if result.get("isError"):
             if reject:
                 return
-            raise RuntimeError((tool, result["content"][0]["text"][:500]))
+            raise RuntimeError((tool, "tool failed"))
         result = json.loads(result["content"][0]["text"])
     if reject:
         raise AssertionError("Malformed declaration accepted")

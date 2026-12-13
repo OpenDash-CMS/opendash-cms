@@ -86,7 +86,7 @@ def verify_exported_plugin_dir(plugin_dir: Path) -> list[str]:
         if not (plugin_dir / "skills" / required).is_file():
             errors.append(f"Missing {required}")
 
-    source_catalog = Path(__file__).resolve().parents[2] / ".agents/skills/opendash-theme-authoring/references/core-catalog.json"
+    source_catalog = Path(__file__).resolve().parents[3] / ".agents/skills/opendash-theme-authoring/references/core-catalog.json"
     if source_catalog.is_file() and catalog.is_file() and source_catalog.read_bytes() != catalog.read_bytes():
         errors.append("Packaged catalog differs from source")
 

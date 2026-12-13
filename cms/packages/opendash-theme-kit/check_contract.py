@@ -1,5 +1,6 @@
 """Single maintainer entry point for the generated catalog and portable kit."""
 import argparse
+import base64
 import json
 from pathlib import Path
 import re
@@ -62,7 +63,8 @@ def check_values(value, catalog, path="$"):
                 allowed = [o["value"] for o in options]
                 require(literal in allowed, f"{where}: unknown option")
     for name, item in value.items():
-        if name in ("blocks", "builder_blocks") or (name == "children" and ("block_id" in value or path == "$")):
+        if (name == "builder_blocks" or (name == "blocks" and "schema_version" in value)
+                or (name == "children" and ("block_id" in value or path == "$"))):
             require(isinstance(item, list) and all(isinstance(n, dict) and "block_id" in n for n in item),
                     f"{path}.{name}: invalid block collection")
         check_values(item, catalog, f"{path}.{name}")
@@ -94,6 +96,21 @@ def check_recipe(case, obj, catalog):
     require(bp["menus"][0]["items"][1]["url"].startswith("/"), "missing detail URL")
     require(any(row["slug"] == "inquiry" for row in bp["contact_forms"]), "missing inquiry form")
     require(bp["commerce"]["products"] if case == "shop" else bp["content_types"], "missing case data")
+    require("heading" in {f["key"] for f in catalog["field_sets"]["core/section_header"]["fields"]},
+            "missing section_header.heading")
+    require("repeater" in catalog["field_types"], "missing repeater field type")
+    for asset in bp["media"]:
+        require(base64.b64decode(asset["data_base64"], validate=True), "invalid inline media")
+    for kind, collection, key in (("media", "media", "key"), ("form", "contact_forms", "slug")):
+        known = {item[key] for item in bp[collection]}
+        for ref in re.findall(r'"\$' + kind + r':([^"]+)"', json.dumps(bp)):
+            require(ref in known, f"unknown {kind} reference {ref}")
+    require(any(e["content_type"] == "page" and e["slug"] == "inquiry" and e["builder_blocks"]
+                for e in bp["entries"]), "missing inquiry page")
+    detail = bp["menus"][0]["items"][1]
+    records = bp["commerce"]["products"] if case == "shop" else bp["entries"]
+    require(any(detail["url"].endswith("/" + e["slug"]) and e["title"] == detail["label"]
+                for e in records), "menu detail does not match a record")
     check_values(obj, catalog)
 
 
