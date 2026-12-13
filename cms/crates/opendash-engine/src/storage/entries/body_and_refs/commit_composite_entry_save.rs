@@ -312,6 +312,7 @@ pub async fn commit_composite_entry_save(
         &plan.merged_input.values,
         previous_body.as_deref(),
         actor_field_role(actor.user.role),
+        entry_id.is_none() && crate::storage::builder::policy_guard::admin_session(actor),
     )
     .await?;
 

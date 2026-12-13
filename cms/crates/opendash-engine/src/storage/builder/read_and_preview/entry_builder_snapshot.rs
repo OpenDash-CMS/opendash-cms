@@ -356,9 +356,16 @@ pub async fn preview_entry_builder_with_cache(
         let active = crate::storage::theme::load_render_theme_in_conn(&mut tx, themes_root).await?;
         let state =
             validate_entry_builder_document(&mut tx, &current, actor_role, document).await?;
+        crate::storage::builder::policy_guard::check_source(current.raw_body.as_deref())?;
+        let schemas = state.unified_block_schemas()?;
+        let previous = current
+            .opened
+            .document
+            .as_ref()
+            .map(|d| strip_document_default_props(d, &schemas));
         crate::storage::builder::policy_guard::guard(
-            current.opened.document.as_ref(),
-            Some(document),
+            previous.as_ref(),
+            Some(&strip_document_default_props(document, &schemas)),
             opendash_core::builder::PolicyIntent::Preserve,
         )?;
         let (_, html_policy) =

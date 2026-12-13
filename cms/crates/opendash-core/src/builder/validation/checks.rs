@@ -294,7 +294,9 @@ impl<'a> ValidationWalk<'a> {
                 })
                 .map(|prev| &prev.node.props);
             self.fault.1 = "builder.invalid_field";
-            if canonical_id=="core/list" {super::list_rules::validate_source(&node.props)?;}
+            if canonical_id == "core/list" {
+                super::list_rules::validate_source(&node.props)?;
+            }
             let normalized_props = super::list_rules::validate_values_with_legacy_fallbacks(
                 canonical_id,
                 schema,

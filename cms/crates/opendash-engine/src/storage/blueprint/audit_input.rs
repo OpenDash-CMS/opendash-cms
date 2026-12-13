@@ -17,6 +17,6 @@ pub(in crate::storage) async fn audit_input(
         forms.entry(f.slug.clone()).or_insert(idx as i64 + 1);
     }
     let media = media::inspect_media(db, conn, root, bp).await?;
-    ordered_writes::preview(conn, bp, &locale, &media, &forms, Some(candidate)).await?;
+    ordered_writes::preview(conn, bp, &locale, &media, &forms, Some(candidate), false).await?;
     Ok(())
 }

@@ -8,7 +8,7 @@ use opendash_core::{
 };
 use serde_json::Value;
 
-fn violation(e: PolicyViolation) -> ApiError {
+pub(super) fn violation(e: PolicyViolation) -> ApiError {
     let reason = e.reason;
     let json = serde_json::to_string(&e).expect("policy diagnostic");
     if reason == "policy" {
@@ -30,11 +30,19 @@ pub(in crate::storage) fn guard(
 }
 
 fn projection(body: &str) -> ApiResult<BuilderDocument> {
-    let parsed = parse_blocks_to_builder_document(body).map_err(|_| ambiguous())?;
-    if parsed.had_recovery || !parsed.diagnostics.is_empty() {
-        return Err(ambiguous());
+    opendash_core::builder_blocks::parse_policy_projection(body).map_err(|_| ambiguous())
+}
+
+/// A lenient Studio read may have recovered a damaged protected marker as HTML.
+/// Do not permit a save or reset to silently clear that marker.
+pub(super) fn check_source(raw: Option<&str>) -> ApiResult<()> {
+    if let Some(body) = raw
+        && body.contains("<!-- od:")
+        && (body.contains("edit_policy") || body.contains("\\u"))
+    {
+        projection(body)?;
     }
-    Ok(parsed.document)
+    Ok(())
 }
 
 pub(in crate::storage) fn guard_body(old: &str, new: &str, intent: PolicyIntent) -> ApiResult<()> {
@@ -136,7 +144,17 @@ pub(super) fn checked_body(
     let out = opendash_core::builder_blocks::serialize_builder_document_to_blocks(doc)
         .map_err(|err| ApiError::bad_request(err.to_string()))?;
     if contains_policy(&doc.blocks) {
-        guard(Some(doc), Some(&projection(&out)?), PolicyIntent::Preserve)?;
+        let roundtrip = parse_blocks_to_builder_document(&out).map_err(|_| ambiguous())?;
+        guard(Some(doc), Some(&roundtrip.document), PolicyIntent::Preserve)?;
+        // Compare source slots separately from Studio's normalized Text nodes.
+        // If serialization would rewrite locked HTML, preserve a no-op verbatim.
+        if let Err(error) = guard_body(raw, &out, PolicyIntent::Preserve) {
+            let parsed = parse_blocks_to_builder_document(raw).map_err(|_| ambiguous())?;
+            if parsed.document == *doc {
+                return Ok(raw.to_owned());
+            }
+            return Err(error);
+        }
     }
     Ok(out)
 }
@@ -148,13 +166,17 @@ mod tests {
     fn preserve_freeform_and_reject_truncated_markers() {
         let head = "before\r\n<!-- od:core/text ";
         let tail = " -->\r\nhello\r\n<!-- /od:core/text -->after";
-        let source = format!(r#"{head}{{"id":"a","meta":{{"edit_policy":"locked"}}}}{tail}"#);
+        let source = format!(r#"{head}{{"id":"txt","meta":{{"edit_policy":"locked"}}}}{tail}"#);
         let mut doc = projection(&source).unwrap();
         doc.blocks[1].meta = None;
-        let updated = checked_body(&source, &doc, Some("a")).unwrap();
-        assert_eq!(updated, format!(r#"{head}{{"id":"a"}}{tail}"#));
+        let updated = checked_body(&source, &doc, Some("txt")).unwrap();
+        assert_eq!(updated, format!(r#"{head}{{"id":"txt"}}{tail}"#));
+        let longer = source.replacen("before", &"x".repeat(50_000), 1);
+        guard_body(&source, &longer, PolicyIntent::Preserve).unwrap();
         for next in [
             updated,
+            source.replace("\r\n", "\n"),
+            format!("{source}{source}"),
             source.replace("hello", "bye"),
             source.replace("<!-- /od:core/text -->", ""),
             format!("<!-- od:broken -->{source}"),
@@ -162,4 +184,23 @@ mod tests {
             assert!(guard_body(&source, &next, PolicyIntent::Preserve).is_err());
         }
     }
+}
+
+pub(in crate::storage) fn admin_session(actor: &crate::auth::SessionContext) -> bool {
+    matches!(actor.user.role, crate::auth::Role::Admin)
+        && actor.auth_method == crate::auth::AuthMethod::CookieSession
+}
+
+pub(in crate::storage) fn guard_replacement(
+    values: &std::collections::BTreeMap<String, Value>,
+    body: &str,
+) -> ApiResult<()> {
+    guard_body(
+        values
+            .get("body")
+            .and_then(Value::as_str)
+            .unwrap_or_default(),
+        body,
+        PolicyIntent::Preserve,
+    )
 }

@@ -390,6 +390,7 @@ async fn execute_restore_in_writer_tx(
             &prepared.candidate_payload.values,
             previous_body.as_deref(),
             actor_field_role(actor.user.role),
+            false,
         )
         .await
         .map_err(|e| map_validation_api_err(e, Some("body")))?;

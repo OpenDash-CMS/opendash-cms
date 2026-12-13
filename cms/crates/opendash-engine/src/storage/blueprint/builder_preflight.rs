@@ -235,6 +235,7 @@ pub(super) async fn validate(
     next: Option<&Candidate>,
     final_check: bool,
     deferred: bool,
+    allow_initial: bool,
 ) -> Result<()> {
     if let Some(opts) = bp.theme.as_ref().and_then(|t| t.options.as_ref()) {
         let specs = option_specs(conn, next).await?;
@@ -314,6 +315,11 @@ pub(super) async fn validate(
         let check_policy = |doc: Option<&BuilderDocument>| -> Result<()> {
             use crate::storage::builder::policy_guard::{guard, guard_body};
             use opendash_core::builder::PolicyIntent;
+            let intent = if allow_initial && prior.is_none() {
+                PolicyIntent::AdminCreate
+            } else {
+                PolicyIntent::Preserve
+            };
             let result = if e.content_type == "pattern" {
                 let previous = prior
                     .as_ref()
@@ -321,7 +327,7 @@ pub(super) async fn validate(
                     .map(|s| BuilderDocument::from_json(s.as_bytes()))
                     .transpose()
                     .map_err(|err| BlueprintApplyError::Internal(err.to_string()))?;
-                guard(previous.as_ref(), doc, PolicyIntent::Preserve).map(|_| ())
+                guard(previous.as_ref(), doc, intent).map(|_| ())
             } else {
                 let body = doc
                     .map(opendash_core::builder_blocks::serialize_builder_document_to_blocks)
@@ -331,7 +337,7 @@ pub(super) async fn validate(
                     .as_deref()
                     .or_else(|| e.fields.as_ref()?.get("body")?.as_str())
                     .unwrap_or_default();
-                guard_body(old, raw, PolicyIntent::Preserve)
+                guard_body(old, raw, intent)
             };
             result.map_err(|err| {
                 let data = serde_json::from_str::<Value>(&err.1).unwrap_or_default();

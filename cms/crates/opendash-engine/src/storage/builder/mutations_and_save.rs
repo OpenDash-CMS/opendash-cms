@@ -115,7 +115,10 @@ fn node_list_or_pattern_in_slice(
     schemas: &RegistryCatalog<RegisteredBlockSchema>,
 ) -> bool {
     nodes.iter().any(|node| {
-        if matches!(node.block_id.as_str(), "core/pattern-ref" | "core/list" | "core/term-list") {
+        if matches!(
+            node.block_id.as_str(),
+            "core/pattern-ref" | "core/list" | "core/term-list"
+        ) {
             return true;
         }
         if schemas

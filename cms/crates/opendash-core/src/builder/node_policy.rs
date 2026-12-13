@@ -85,11 +85,11 @@ fn compare(
         let mut mb = metadata(b);
         let local = ma.edit_policy;
         if ma.edit_policy != mb.edit_policy {
-            if intent != PolicyIntent::AdminPolicyOnly
-                || inherited == Some(Locked)
-                || changed.is_some()
-            {
+            if intent != PolicyIntent::AdminPolicyOnly {
                 return Err(fail("policy"));
+            }
+            if inherited == Some(Locked) || changed.is_some() {
+                return Err(fail("one_policy_required"));
             }
             *changed = Some(a.id.clone());
             ma.edit_policy = None;

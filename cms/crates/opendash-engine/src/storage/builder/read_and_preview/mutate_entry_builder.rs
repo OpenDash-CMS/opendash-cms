@@ -24,8 +24,12 @@ pub(in crate::storage) async fn mutate_entry_builder(
         check_entry_body_edit_acl(&before.schema, actor)?;
     }
     check_entry_builder_cas(&before, expected_version, &mutation)?;
-    if policy_only && !matches!(actor.user.role, Role::Admin) {
-        return Err(ApiError::forbidden("Policy changes require Admin.").into());
+    crate::storage::builder::policy_guard::check_source(before.raw_body.as_deref())?;
+    if policy_only && !crate::storage::builder::policy_guard::admin_session(actor) {
+        return Err(crate::storage::builder::policy_guard::violation(
+            opendash_core::builder::PolicyViolation::new("", "blocks", "policy"),
+        )
+        .into());
     }
     let intent = if policy_only {
         PolicyIntent::AdminPolicyOnly
@@ -37,6 +41,7 @@ pub(in crate::storage) async fn mutate_entry_builder(
     }
     let mut normalized_candidate = None;
     let mut preflight_preview = None;
+    let mut policy_change = None;
     if let EntryBuilderMutation::Save(document) = &mutation {
         let allow = entries::resolve_caller_unfiltered_html_in_conn(
             &mut read_tx,
@@ -60,7 +65,7 @@ pub(in crate::storage) async fn mutate_entry_builder(
             .document
             .as_ref()
             .map(|d| strip_document_default_props(d, &schemas));
-        guard(previous.as_ref(), Some(&normalized), intent)?;
+        policy_change = guard(previous.as_ref(), Some(&normalized), intent)?;
         normalized_candidate = Some(normalized.clone());
         preflight_preview = Some((state, normalized));
     }
@@ -73,15 +78,10 @@ pub(in crate::storage) async fn mutate_entry_builder(
         match &mutation {
             EntryBuilderMutation::Save(document) => {
                 let doc_ref = normalized_candidate.as_ref().unwrap_or(document);
-                let changed = if policy_only {
-                    guard(before.opened.document.as_ref(), Some(document), intent)?
-                } else {
-                    None
-                };
                 let candidate_blocks = checked_body(
                     before.raw_body.as_deref().unwrap_or_default(),
                     doc_ref,
-                    changed.as_deref(),
+                    policy_change.as_deref(),
                 )?;
                 candidate_values.insert("body".to_owned(), Value::String(candidate_blocks));
             }
@@ -127,6 +127,7 @@ pub(in crate::storage) async fn mutate_entry_builder(
         check_entry_body_edit_acl(&current.schema, actor)?;
     }
     check_entry_builder_cas(&current, expected_version, &mutation)?;
+    crate::storage::builder::policy_guard::check_source(current.raw_body.as_deref())?;
     if current.schema.schema_token != before.schema.schema_token {
         return Err(ApiError::precondition_failed(
             "Content schema changed during Builder operation.",

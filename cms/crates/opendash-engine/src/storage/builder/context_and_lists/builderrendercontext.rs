@@ -110,8 +110,17 @@ pub async fn resolve_lists_in_tx_for_locale(
     pages: &BTreeMap<String, i64>,
     render_locale: Option<&str>,
 ) -> ApiResult<ListResults> {
-    resolve_lists_in_tx_for_locale_inner(tx, document, pages, render_locale, false, None, ListScope::None, None)
-        .await
+    resolve_lists_in_tx_for_locale_inner(
+        tx,
+        document,
+        pages,
+        render_locale,
+        false,
+        None,
+        ListScope::None,
+        None,
+    )
+    .await
 }
 
 pub async fn resolve_lists_in_tx_for_locale_with_budget_and_preview(
@@ -128,7 +137,8 @@ pub async fn resolve_lists_in_tx_for_locale_with_budget_and_preview(
         pages,
         render_locale,
         is_preview,
-        None, ListScope::None,
+        None,
+        ListScope::None,
         Some(budget),
     )
     .await
@@ -148,7 +158,8 @@ pub async fn resolve_lists_in_tx_for_locale_with_budget(
         pages,
         render_locale,
         false,
-        None, ListScope::None,
+        None,
+        ListScope::None,
         Some(budget),
     )
     .await
@@ -169,7 +180,8 @@ pub async fn resolve_lists_in_tx_for_locale_with_context(
         pages,
         render_locale,
         is_preview,
-        current_entry_id, current_entry_id.map_or(ListScope::None,ListScope::Single),
+        current_entry_id,
+        current_entry_id.map_or(ListScope::None, ListScope::Single),
         Some(budget),
     )
     .await
@@ -405,9 +417,18 @@ pub(crate) async fn resolve_template_lists(
     pages: &BTreeMap<String, i64>,
     render_locale: Option<&str>,
     is_preview: bool,
-    data:Option<&crate::content_render::TemplateRenderData<'_>>,
+    data: Option<&crate::content_render::TemplateRenderData<'_>>,
     budget: &mut crate::template_sec::RenderBudget,
 ) -> ApiResult<ListResults> {
-    resolve_lists_in_tx_for_locale_inner(tx,document,pages,render_locale,is_preview,
-        data.and_then(|td|td.entry.map(|e|e.id)),ListScope::from_template(data),Some(budget)).await
+    resolve_lists_in_tx_for_locale_inner(
+        tx,
+        document,
+        pages,
+        render_locale,
+        is_preview,
+        data.and_then(|td| td.entry.map(|e| e.id)),
+        ListScope::from_template(data),
+        Some(budget),
+    )
+    .await
 }
