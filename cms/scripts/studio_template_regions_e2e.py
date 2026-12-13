@@ -99,7 +99,7 @@ def assert_saved_document(requested, saved, opened):
     assert actual['meta']['html_id'] == wanted['meta']['html_id']
 
 
-def fixture_theme(theme_id):
+def fixture_theme(theme_id, header_image=None):
     # Keep the shipped block sources; remove more-specific roots so the exact
     # generic Single/Archive targets under test also win the public routes.
     root = pathlib.Path(__file__).resolve().parents[1] / 'crates/opendash-server/src/builtin_themes/opendash-starter'
@@ -119,6 +119,11 @@ def fixture_theme(theme_id):
                 continue
             if relative == 'theme.json':
                 package.writestr(relative, json.dumps(manifest).replace(old_id + '/', theme_id + '/'))
+            elif header_image and relative == manifest['parts']['header']:
+                raw = path.read_text().replace(old_id + '/', theme_id + '/')
+                payload = {'id': 'header-photo', 'props': {'image': header_image, 'alt': 'Source only'}}
+                marker = '<!-- od:core/image ' + json.dumps(payload) + ' /-->'
+                package.writestr(relative, raw.replace('<!-- /od:core/column -->', marker + '<!-- /od:core/column -->', 1))
             elif path.suffix in ['.json', '.html', '.css']:
                 package.writestr(relative, path.read_text().replace(old_id + '/', theme_id + '/'))
             else:
@@ -128,8 +133,8 @@ def fixture_theme(theme_id):
     return out.getvalue()
 
 
-def install(ctx, base, csrf, theme_id):
-    response = ctx.request.post(base + '/api/admin/themes', data=fixture_theme(theme_id), headers={
+def install(ctx, base, csrf, theme_id, header_image=None):
+    response = ctx.request.post(base + '/api/admin/themes', data=fixture_theme(theme_id, header_image), headers={
         'Origin': base, 'X-CSRF-Token': csrf, 'Content-Type': 'application/zip'})
     assert response.status == 201, response.text()
     return {'theme_id': theme_id, 'revision_id': response.json().get('revision_id')}

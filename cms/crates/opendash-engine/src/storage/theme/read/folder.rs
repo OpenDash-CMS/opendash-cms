@@ -134,6 +134,15 @@ pub async fn activate_folder_theme(
     slug: &str,
     expected_version: Option<i64>,
 ) -> ApiResult<RevisionActivationOutcome> {
+    activate_verified_folder(db, themes_root, slug, expected_version, None).await
+}
+pub(in crate::storage) async fn activate_verified_folder(
+    db: &SqlitePool,
+    themes_root: &Path,
+    slug: &str,
+    expected_version: Option<i64>,
+    expected_digest: Option<&str>,
+) -> ApiResult<RevisionActivationOutcome> {
     let Some(version) = expected_version else {
         return Ok(RevisionActivationOutcome::MissingExpectedVersion);
     };
@@ -142,6 +151,9 @@ pub async fn activate_folder_theme(
         read_folder_theme_files(themes_root, slug)?
     };
     let (pkg, file_digests, content_digest) = validate_folder_theme_files(files)?;
+    if expected_digest.is_some_and(|d| d != content_digest) {
+        return Ok(RevisionActivationOutcome::Stale);
+    }
     if crate::storage::storage_layout::is_calendar(db).await? {
         let package_guard = crate::package_fs::gate().write().await;
         crate::package_fs::require_no_pending_transaction(
@@ -149,6 +161,12 @@ pub async fn activate_folder_theme(
             "theme",
             &pkg.manifest.theme_id,
         )?;
+        if get_active_selection(db).await?.version != version
+            || compute_canonical_file_map_digest(&read_folder_theme_files(themes_root, slug)?).0
+                != content_digest
+        {
+            return Ok(RevisionActivationOutcome::Stale);
+        }
         let previous =
             crate::storage::package_installations::find(db, "theme", &pkg.manifest.theme_id)
                 .await?;
@@ -172,7 +190,7 @@ pub async fn activate_folder_theme(
         )
         .await?;
         drop(package_guard);
-        return activate_revision(
+        return activate_verified_revision(
             db,
             themes_root,
             &format!(
@@ -180,6 +198,7 @@ pub async fn activate_folder_theme(
                 current.package_id, current.install_generation
             ),
             Some(version),
+            Some(&file_digests),
         )
         .await;
     }
@@ -196,6 +215,11 @@ pub async fn activate_folder_theme(
     let mut conn = db.acquire().await?;
     sqlx::query("BEGIN IMMEDIATE").execute(&mut *conn).await?;
     let res: ApiResult<()> = async {
+        if active_selection_on_connection(&mut conn).await?.version != version {
+            return Err(ApiError::precondition_failed(
+                "Theme changed during media indexing",
+            ));
+        }
         sqlx::query(
             "INSERT INTO theme_packages (theme_id, display_name, source_format)
              VALUES (?, ?, 'v1')
@@ -241,5 +265,12 @@ pub async fn activate_folder_theme(
         }
     }
     drop(conn);
-    activate_revision(db, themes_root, &revision_id, Some(version)).await
+    activate_verified_revision(
+        db,
+        themes_root,
+        &revision_id,
+        Some(version),
+        Some(&file_digests),
+    )
+    .await
 }

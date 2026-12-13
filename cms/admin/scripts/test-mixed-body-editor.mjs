@@ -116,7 +116,6 @@ test('historical IDs remain readable when new imports use the stricter Core rule
   const cases = JSON.parse(await readFile(new URL('../../contracts/blueprint-builder-cases.json', import.meta.url), 'utf8'));
   for (const { id, legacy, accept } of cases) {
     const open = () => codec.parseMixedBody(`<!-- od:core/heading ${JSON.stringify({ id })} /-->`);
-    if (legacy || accept) assert.doesNotThrow(open, id);
-    else assert.throws(open, undefined, id);
+    assert.equal(open().diagnostic === null, legacy || accept, id);
   }
 });

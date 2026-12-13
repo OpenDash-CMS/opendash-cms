@@ -294,6 +294,12 @@ pub async fn stage_and_commit_revision(
 }
 
 pub async fn get_active_selection(db: &SqlitePool) -> ApiResult<ActiveThemeSelection> {
+    active_selection_on_connection(&mut *db.acquire().await?).await
+}
+
+pub(in crate::storage) async fn active_selection_on_connection(
+    db: &mut sqlx::SqliteConnection,
+) -> ApiResult<ActiveThemeSelection> {
     let row: (Option<String>, Option<String>, i64, Option<String>) = sqlx::query_as(
         "SELECT a.revision_id, r.theme_id, a.version, r.source_format
              FROM runtime_theme_selection a

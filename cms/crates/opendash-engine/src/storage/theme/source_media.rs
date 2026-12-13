@@ -19,6 +19,13 @@ pub async fn refresh_theme_source_media(db: &SqlitePool, root: &Path) -> ApiResu
     Ok(())
 }
 
+pub(in crate::storage) async fn clear(conn: &mut SqliteConnection) -> ApiResult<()> {
+    sqlx::query("DELETE FROM theme_media_generation")
+        .execute(&mut *conn)
+        .await?;
+    store(conn, Graph::default()).await
+}
+
 pub(in crate::storage) async fn refresh(conn: &mut SqliteConnection, root: &Path) -> ApiResult<()> {
     sqlx::query("DELETE FROM theme_media_generation")
         .execute(&mut *conn)
