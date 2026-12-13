@@ -62,33 +62,7 @@ pub fn parse(bytes: &[u8], exists: impl Fn(&str) -> bool) -> Result<Catalog, &'s
         return Err(INVALID);
     }
     for (name, item) in &map {
-        if !valid_custom_icon_name(name)
-            || !exists(name)
-            || !matches!(
-                item.category.as_deref().unwrap_or("other"),
-                "navigation"
-                    | "commerce"
-                    | "delivery"
-                    | "payments"
-                    | "account"
-                    | "contact"
-                    | "editorial"
-                    | "services"
-                    | "status"
-                    | "controls"
-                    | "other"
-            )
-            || item.keywords.len() > 16
-            || !item.keywords.iter().all(|v| plain(v, 48))
-            || !item.label.iter().all(|(locale, v)| {
-                !locale.is_empty()
-                    && locale.len() <= 32
-                    && locale
-                        .bytes()
-                        .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'-' | b'_'))
-                    && plain(v, 80)
-            })
-        {
+        if !valid_custom_icon_name(name) || !exists(name) || !valid(item) {
             return Err(INVALID);
         }
     }
@@ -142,4 +116,30 @@ mod tests {
             .is_ok()
         );
     }
+}
+
+pub(super) fn valid(item: &Metadata) -> bool {
+    !(!matches!(
+        item.category.as_deref().unwrap_or("other"),
+        "navigation"
+            | "commerce"
+            | "delivery"
+            | "payments"
+            | "account"
+            | "contact"
+            | "editorial"
+            | "services"
+            | "status"
+            | "controls"
+            | "other"
+    ) || item.keywords.len() > 16
+        || !item.keywords.iter().all(|v| plain(v, 48))
+        || !item.label.iter().all(|(locale, v)| {
+            !locale.is_empty()
+                && locale.len() <= 32
+                && locale
+                    .bytes()
+                    .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'-' | b'_'))
+                && plain(v, 80)
+        }))
 }
