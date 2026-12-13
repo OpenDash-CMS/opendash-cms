@@ -1,5 +1,7 @@
 # Báo cáo kiểm chứng
 
+- [Responsive grids and Commerce layouts in Studio — R10–R11](theme-commerce-studio.md)
+
 - [Theme portability — R04–R06](theme-portability.md)
 
 - [Theme production readiness — R01–R03 và R07](theme-production-readiness.md)
