@@ -11,8 +11,8 @@ Bảng mục lục này theo dõi toàn bộ các đặc tả thiết kế kỹ 
 
 | Design Document | Date | Author | Status | Components | Description |
 | --- | --- | --- | --- | --- | --- |
-| [Public media in conditional Shop parts](conditional-shop-media.md) | 2026-12-14 | Codex | Approved | Engine, Commerce | Track eligible Shop-only image references and revoke access when the public route is unavailable. |
 | [Core-first theme authoring and review](theme-core-first.md) | 2026-12-14 | Codex | Implemented · [Kiểm chứng](../verification/theme-core-first.md) | Admin, Skills, Studio | Prefer editable Core blocks, inspect option ownership and retire Store styles. |
+| [Public media in conditional Shop parts](conditional-shop-media.md) | 2026-12-14 | Codex | Implemented · [Kiểm chứng](../verification/conditional-shop-media.md) | Engine, Commerce | Track eligible Shop-only image references and revoke access when the public route is unavailable. |
 | [Theme Demo Package Master Plan](theme-demo-package-master-plan.md) | 2026-12-14 | Codex | Approved | Core, Engine, CLI | D01–D03 portable layouts, bounded media batches and shared Blueprint checks. D04–D10 roadmap. |
 | [Commerce Simplification](commerce-simplification.md) | 2026-12-14 | Codex | Implemented · [Kiểm chứng](../verification/commerce-simplification.md) | Commerce, Admin, Themes | Retire layout authoring, keep HTML and CSS overrides and legacy reads, and standardize seven transaction pages. |
 | [Theme quality, guided installation and Commerce layout creation](theme-admin-readiness.md) | 2026-12-14 | Codex | Implemented · [Kiểm chứng](../verification/theme-admin-readiness.md) | Admin, Engine, Commerce, REST, MCP | Ba công cụ quản trị giao diện và phân trang kiểm kê block. |
