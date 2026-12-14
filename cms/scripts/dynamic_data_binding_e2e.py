@@ -82,16 +82,20 @@ def exercise(ctx, guest, base):
     add('content-field-groups', {
         'local_key': 'category_help', 'title': 'Category help',
         'location': [[{'param': 'taxonomy_term', 'op': 'eq', 'value': 'category'}]],
-        'fields': [repeater, {'type': 'text', 'key': 'note', 'label': 'Note'},
+        'fields': [repeater,
+                   dict(repeater, key='reference', fields=[fields[0], dict(fields[1], default='A' * 1220)]),
+                   {'type': 'text', 'key': 'note', 'label': 'Note'},
                    dict(repeater, key='internal', acl={'public_exposure': 'private'})],
     })
     config = get('taxonomy/definitions/category/effective-editor-config')
-    assert config['binding_sources'] == {'faq': {'question': 'text', 'answer': 'textarea', 'cta': 'link'}}
+    assert set(config['binding_sources']) == {'faq', 'reference'}
+    assert config['binding_sources']['faq'] == {'question': 'text', 'answer': 'textarea', 'cta': 'link'}
     rows = [{'question': 'First question', 'answer': 'A <script>bad()</script> & B',
              'cta': {'label': 'Contact us', 'url': '/contact', 'new_tab': True, 'nofollow': True}},
             {'question': 'Second question', 'answer': 'Second answer'}]
     term = add('taxonomy/terms', {'kind': 'category', 'name': 'Samples', 'slug': 'samples',
-               'schema_token': config['schema_token'], 'values': {'faq': rows, 'note': 'Category note'}})
+               'schema_token': config['schema_token'], 'values': {'faq': rows, 'note': 'Category note',
+               'reference': [{'question': 'ref'} for _ in range(50)]}})
     token = get('content-types/post/effective-editor-config')['schema_token']
     add('content-types/post/entries/composite', {'expected_schema_token': token,
         'title': 'Sample post', 'slug': 'binding-sample', 'publication_status': 'published',
@@ -132,9 +136,38 @@ def exercise(ctx, guest, base):
     node = page.locator('[data-node-id="bound-faq"]')
     if node.is_visible():
         node.dblclick()
-    expect(page.get_by_test_id('accordion-field_key')).to_have_value('faq', timeout=12000)
+    for name, selected in [('taxonomy_key', 'category'), ('field_key', 'faq'), ('title_key', 'question'),
+                           ('body_key', 'answer'), ('link_key', 'cta')]:
+        control = page.get_by_test_id('accordion-' + name)
+        expect(control).to_be_enabled(timeout=12000)
+        expect(control).to_have_value(selected)
+        expect(control.locator(f'option[value="{selected}"]:not([disabled])')).to_have_count(1)
     expect(page.get_by_test_id('accordion-field_key').locator('option[value="internal"]')).to_have_count(0)
     expect(page.get_by_test_id('accordion-title_key').locator('option[value="answer"]')).to_have_count(0)
+    selector = page.get_by_test_id('accordion-source')
+    selector.select_option('manual')
+    expect(frame.locator('details.od-accordion-item summary')).to_have_text(['Manual only'], timeout=20000)
+    selector.select_option('term_repeater')
+    expect(frame.locator('details.od-accordion-item')).to_have_count(2, timeout=15000)
+    expect(page.get_by_test_id('accordion-field_key')).to_be_enabled()
+    expect(page.get_by_test_id('accordion-field_key')).to_have_value('faq')
+    page.close()
+    page = ctx.new_page()
+    print('PASS Studio eligibility and switching to manual and back', flush=True)
+    # Near 64 KiB after applying defaults, still below the 16 KiB input limit on the term API.
+    source = document(ctx, base, 'single')
+    for index in range(1, 50):
+        target.append({'id': f'faq-{index}', 'block_id': 'core/accordion', 'props': props})
+    save(ctx, base, csrf, source, ast, expected=200, version=source['version'])
+    response = public.goto(base + path)
+    items = public.locator('details.od-accordion-item')
+    expect(items).to_have_count(100)
+    names = items.evaluate_all('nodes => nodes.map(n => n.name)')
+    assert len(set(names)) == 50 and all(names)
+    items.nth(1).locator('summary').press('Enter')
+    expect(items.nth(0)).not_to_have_attribute('open', '')
+    expect(items.nth(2)).to_have_attribute('open', '')
+    print('PASS 50 independent accordions on a single entry', flush=True)
     term_url = 'taxonomy/terms/' + str(term['id'])
     config = get(term_url + '/effective-editor-config')
     api_json(ctx, 'PATCH', base, '/api/admin/' + term_url, {'schema_token': config['schema_token'],
