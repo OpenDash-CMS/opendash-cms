@@ -1,4 +1,4 @@
-<section class="od-commerce-account-orders space-y-6" data-od-account-page="orders">
+<section data-od-transaction="account-orders" data-working="{{ commerce.labels.working }}" class="od-commerce-account-orders space-y-6" data-od-account-page="orders">
   <header class="flex flex-wrap items-center justify-between gap-4 border-b border-od-border pb-4">
     <h1 class="text-3xl font-bold">{{ commerce.page_title }}</h1>
     <nav class="od-account-nav flex flex-wrap items-center gap-3 text-sm" data-od-commerce-subnav>
@@ -26,6 +26,7 @@
     <article class="rounded-lg border border-od-border bg-od-surface p-4 space-y-2 text-sm">
       <div class="flex items-center justify-between gap-2">
         <strong class="font-semibold">{{ ord.order_number }}</strong>
+        <time class="text-xs">{{ ord.created_at[:10] }}</time>
         <span class="font-bold tabular-nums">{{ od_money(ord.total_minor) }}</span>
       </div>
       <div class="flex flex-wrap gap-2 text-xs text-od-muted">
@@ -53,7 +54,7 @@
       <tbody class="divide-y divide-od-border">
         {% for ord in commerce.orders %}
         <tr>
-          <td class="px-4 py-3 font-medium whitespace-nowrap">{{ ord.order_number }}</td>
+          <td class="px-4 py-3 font-medium whitespace-nowrap">{{ ord.order_number }}<time class="block text-xs">{{ ord.created_at[:10] }}</time></td>
           <td class="px-4 py-3 whitespace-nowrap"><span class="rounded bg-od-surface-alt border border-od-border px-2 py-0.5 text-xs">{{ ord.payment_status_label | d(ord.payment_status) }}</span></td>
           <td class="px-4 py-3 whitespace-nowrap"><span class="rounded bg-od-surface-alt border border-od-border px-2 py-0.5 text-xs">{{ ord.fulfillment_status_label | d(ord.fulfillment_status) }}</span></td>
           <td class="px-4 py-3 text-right whitespace-nowrap tabular-nums font-medium">{{ od_money(ord.total_minor) }}</td>
@@ -70,6 +71,7 @@
   <div class="space-y-4 rounded-lg border border-od-border bg-od-surface p-5" data-testid="account-order-detail">
     <div class="flex flex-wrap items-center justify-between gap-2">
       <h2 class="text-lg font-semibold">{{ commerce.selected_order.order_number }}</h2>
+      <time class="text-sm">{{ commerce.selected_order.created_at[:10] }}</time>
       <span class="text-sm text-od-muted">{{ commerce.selected_order.payment_status_label | d(commerce.selected_order.payment_status) }} &middot; {{ commerce.selected_order.fulfillment_status_label | d(commerce.selected_order.fulfillment_status) }}</span>
     </div>
     {% if commerce.selected_order.refunded_minor > 0 %}

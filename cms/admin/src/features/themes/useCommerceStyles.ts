@@ -1,9 +1,9 @@
 import { useState } from 'react';
-import { ApiClientError } from '../api/client.ts';
-import { readThemeFile, saveThemeFile, type ThemeEditorListResponse } from '../api/themeEditor.ts';
-import { useAdminConfirm } from '../components/AdminConfirmProvider.tsx';
-import { editorDraftStore as store } from '../features/editor/EditorDraftStore.ts';
-import { __ } from '../i18n/index.tsx';
+import { ApiClientError } from '../../api/client.ts';
+import { readThemeFile, saveThemeFile, type ThemeEditorListResponse } from '../../api/themeEditor.ts';
+import { useAdminConfirm } from '../../components/AdminConfirmProvider.tsx';
+import { editorDraftStore as store } from '../editor/EditorDraftStore.ts';
+import { __ } from '../../i18n/index.tsx';
 import { changeKey, normalized, patchStyleTokens, readStyleTokens, styleKeys, type Changes, type StyleKey } from './commerceStyleTokens.ts';
 
 type Source = {list: ThemeEditorListResponse; enabled: boolean};
@@ -18,7 +18,6 @@ type Scope = {
   allowed: (source: Source, path: string) => boolean;
   setSource: (source: Source) => void;
   setNotice: (text: string) => void;
-  onSaved?: () => void;
 };
 type FileState = {
   original: string;
@@ -55,29 +54,29 @@ export function useCommerceStyles(scope: Scope) {
   const canSave = dirty && !invalid && !locked;
 
   function discard() {
-    store.clearStyles(key);
+    store.clearThemeDraft(key);
     setFile(undefined);
   }
 
   function load() {
-    if (!theme || !owner || !csrfToken || (!file && !available)) return;
+    if (!theme || !owner || !csrfToken) return;
     void run(async (valid, epoch) => {
       if (dirty && !await confirm(__('Discard unsaved store styles?'))) return;
       if (!valid()) return;
       const before = await scope.inspect(theme);
       if (!valid()) return;
       setSource(before);
-      if (!scope.allowed(before, path)) throw new Error(__('Store styles are no longer editable.'));
+      if (!scope.allowed(before, path)) return;
       const read = await readThemeFile(theme, path);
       if (!valid()) return;
       if (!read.editable || read.path !== path || !read.etag ||
           !before.list.files.some(f => f.path === path && f.etag === read.etag)) throw conflict();
-      const recovery = file ? undefined : store.restoreStyles(key, epoch);
+      const recovery = file ? undefined : store.restoreThemeDraft(key, epoch);
       const original = recovery?.original ?? read.content;
       const tokens = decode(original, theme);
       const etag = recovery?.etag ?? read.etag;
       const changes: Changes = recovery ? JSON.parse(recovery.draft) : {};
-      if (file) store.clearStyles(key);
+      if (file) store.clearThemeDraft(key);
       const blocked = etag !== read.etag || original !== read.content;
       setFile({original, tokens, etag, changes, blocked});
       if (blocked) throw conflict();
@@ -89,8 +88,8 @@ export function useCommerceStyles(scope: Scope) {
     if (!file || locked) return;
     const changes = changeKey(file.tokens, file.changes, field, value);
     if (Object.keys(changes).length) {
-      store.retainStyles(key, {original: file.original, etag: file.etag, draft: JSON.stringify(changes)}, store.getSessionEpoch());
-    } else store.clearStyles(key);
+      store.retainThemeDraft(key, {original: file.original, etag: file.etag, draft: JSON.stringify(changes)}, store.getSessionEpoch());
+    } else store.clearThemeDraft(key);
     setFile({...file, changes, saved: false});
     setNotice('');
   }
@@ -113,8 +112,7 @@ export function useCommerceStyles(scope: Scope) {
       ...(pending.warnings ?? [])].filter(Boolean).join(' '));
     setFile({original: read.content, tokens, etag: read.etag, changes: {}, saved: active,
       blocked: !active || !read.editable || !scope.allowed(after, path)});
-    store.clearStyles(key);
-    scope.onSaved?.();
+    store.clearThemeDraft(key);
   }
 
   function save() {
@@ -156,6 +154,5 @@ export function useCommerceStyles(scope: Scope) {
   }
 
   return {file, locked, busy, available, dirty, canSave, invalid, load, edit, save, discard,
-    detach: () => setFile(undefined),
     check: () => { if (file?.pending) void run(valid => reconcile(file, valid)); }};
 }

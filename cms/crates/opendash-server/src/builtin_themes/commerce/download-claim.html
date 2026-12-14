@@ -1,17 +1,18 @@
-<section class="od-commerce-download-claim space-y-6" data-od-account-page="claim">
+<section data-od-transaction="download-claim" data-working="{{ commerce.labels.working }}" data-download-denied="{{ commerce.labels.download_denied }}" data-download-uncertain="{{ commerce.labels.download_uncertain }}" data-download-started="{{ commerce.labels.download_started }}" class="od-commerce-download-claim space-y-6" data-od-account-page="claim">
   <header class="flex flex-wrap items-center justify-between gap-3 border-b border-od-border pb-4">
     <h1 class="text-3xl font-bold">{{ commerce.page_title }}</h1>
     <a href="{{ commerce.account_orders_url }}" class="text-sm underline">{{ commerce.labels.account_orders }}</a>
   </header>
 
   {% if commerce.claim.action_url %}
-  <form method="post" action="{{ commerce.claim.action_url }}" class="max-w-md space-y-4 rounded-lg border border-od-border bg-od-surface p-5">
+  <form data-od-claim-form data-grant="{{ commerce.claim.grant_id }}" method="post" action="{{ commerce.claim.action_url }}" class="max-w-md space-y-4 rounded-lg border border-od-border bg-od-surface p-5">
     <p class="text-sm">{{ commerce.labels.download_claim_prompt }}</p>
     {% if commerce.claim.token %}
     <input type="hidden" name="token" value="{{ commerce.claim.token }}">
     {% endif %}
     <button type="submit" data-testid="claim-download-submit" class="rounded bg-od-primary px-5 py-2.5 text-sm font-medium text-od-primary-text hover:opacity-90">{{ commerce.labels.download_file }}</button>
   </form>
+  <p data-od-download-msg role="status"></p>
   {% else %}
   <div class="rounded-lg border border-od-border bg-od-surface p-5 text-sm space-y-3">
     <p>{{ commerce.labels.download_claim_invalid }}</p>

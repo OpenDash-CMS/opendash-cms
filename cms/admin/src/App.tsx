@@ -92,7 +92,7 @@ const AppContent: React.FC = () => {
     editorIdentity, studioIdentity,
     getSiteInstanceId: () => siteInstanceIdRef.current,
     getUserId: () => userRef.current?.id ?? null,
-    onDiscardStudio: () => { editorDraftStore.clearCommerce(); lastStudioRouteRef.current = null; setStudioResetEpoch(v => v + 1); },
+    onDiscardStudio: () => { lastStudioRouteRef.current = null; setStudioResetEpoch(v => v + 1); },
     onDiscardPermalink: discardPermalinkDraft,
     onDiscardReading: discardReadingDraft,
     onDiscardTools: discardRedirectsDraft,
@@ -661,12 +661,15 @@ const AppContent: React.FC = () => {
               onThemeChanged={() => setThemeRevision(value => value + 1)}
             />
           : <ThemesPanel
+              key={JSON.stringify([siteInstanceId, user?.id, user?.role, authGeneration, route.tab])}
+              owner={JSON.stringify([siteInstanceId, user?.id, user?.role])} admin={user?.role === 'admin'}
+              guard={dirtyNavigation.themeGuard}
               mode={route.view === 'themes' && route.sub === 'install' ? 'install' : 'list'}
               initialTab={route.tab}
               csrfToken={csrfToken} devTheme={devTheme} themeRevision={themeRevision} onApiError={handleApiError}
               onInstalled={() => setThemeRevision(v => v + 1)} onActivated={() => setThemeRevision(v => v + 1)}
               onBlueprintApplied={() => { setThemeRevision(v => v + 1); void Promise.all([loadCptTypes(), loadLocales(), loadPluginPages()]); }}
-              onTemplateOverrideReset={() => { editorDraftStore.clearCommerce(); setThemeRevision(v => v + 1); setBuilderReset(v => v + 1); }}
+              onTemplateOverrideReset={() => { setThemeRevision(v => v + 1); setBuilderReset(v => v + 1); }}
               onNavigateHash={navigateHash}
             />
       }

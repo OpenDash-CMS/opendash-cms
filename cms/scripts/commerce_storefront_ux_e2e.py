@@ -232,7 +232,9 @@ def verify_viewports_and_a11y(browser, base: str, order_number: str, theme: str,
     expect(page.locator('[data-od-auth-tab="login"]')).to_be_visible()
     expect(page.locator("[data-od-customer-login]")).to_be_visible()
     expect(page.locator("[data-od-customer-register]")).to_be_hidden()
-    page.locator('[data-od-auth-tab="register"]').click()
+    page.locator('[data-od-auth-tab="login"]').press("ArrowRight")
+    expect(page.locator('[data-od-auth-tab="register"]')).to_be_focused()
+    expect(page.locator('[data-od-auth-tab="register"]')).to_have_attribute("aria-selected", "true")
     expect(page.locator("[data-od-customer-register]")).to_be_visible()
 
     # Check step progress single row on /cart at 390x844 and zero overflow at 390x844 & 320x640

@@ -14,20 +14,6 @@ async function load(path) {
   return import('data:text/javascript;base64,' + Buffer.from(result.outputFiles[0].text).toString('base64'));
 }
 const { AuditPages } = await load('../src/features/themes/auditPages.ts');
-const { routes, coreLayout, creationPath, validateLayout } = await load('../src/studio/commerceLayout.ts');
-test('Core defaults and locale precedence', () => {
-  assert.equal(routes.length, 7);
-  for (const route of routes) {
-    validateLayout(route, coreLayout(route));
-    const path = 'templates/commerce/' + route + '.json';
-    assert.equal(creationPath(route, 'vi', false, [], ['vi']), path);
-    assert.equal(creationPath(route, 'vi', true, [], ['vi']), undefined);
-    assert.equal(creationPath(route, 'vi', false, [{ path }], ['vi']), undefined);
-    const local = 'templates/commerce/vi/' + route + '.json';
-    assert.equal(creationPath(route, 'vi', true, [{ path }], ['vi', 'en']), local);
-    assert.equal(creationPath(route, 'vi', false, [{ path: local }], ['vi', 'en']), undefined);
-  }
-});
 const target = { target: 'index', check: 'source' };
 const row = (row_type, data) => ({ row_type, data: { ...target, ...data } });
 const block = (path) =>

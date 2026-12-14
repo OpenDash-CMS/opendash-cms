@@ -34,7 +34,6 @@ export interface ThemeEditorListResponse {
   editable: boolean;
   readonly_reason: string | null;
   files: ThemeEditorFileEntry[];
-  commerce_create?: {snapshot:string;locales:string[]}|null;
 }
 
 export interface ThemeEditorReadResponse {
@@ -105,7 +104,7 @@ export function saveThemeFile(
   relPath: string,
   content: string,
   csrfToken: string,
-  precondition: { ifMatch?: string; ifNoneMatch?: '*'; commerceCreate?: string },
+  precondition: { ifMatch?: string; ifNoneMatch?: '*' },
 ): Promise<ThemeEditorSaveResponse> {
   return requestJson<ThemeEditorSaveResponse>(
     `/api/admin/themes/${encodeURIComponent(themeId)}/files/${encodeThemeFileSegments(relPath)}`,
@@ -116,7 +115,6 @@ export function saveThemeFile(
       csrfToken,
       ifMatch: precondition.ifMatch,
       ifNoneMatch: precondition.ifNoneMatch,
-      commerceCreate: precondition.commerceCreate,
       defaultErrorMessage: __('Could not save theme file.'),
     },
   );

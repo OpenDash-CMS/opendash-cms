@@ -99,7 +99,7 @@ def run_suite(binary: pathlib.Path, transactions=False) -> dict:
                 remote = browser.new_context()
                 install(remote, base, binary, site_root, matrix=False)
                 remote.close()
-                checks["remote_transaction_layouts"] = "PASS"
+                checks["remote_transaction_write_protection"] = "PASS"
 
             # 2. Admin Discounts UI: create WELCOME10 (10%).
             page.goto(f"{base}/admin#/commerce/discounts", wait_until="domcontentloaded")
@@ -186,6 +186,8 @@ def run_suite(binary: pathlib.Path, transactions=False) -> dict:
 
             guest.goto(f"{base}/checkout", wait_until="domcontentloaded")
             form = guest.locator("[data-od-checkout-form]")
+            assert form.get_attribute("method") == "post"
+            assert form.locator("[data-od-await-js]").count() == 0
             form.locator('input[name="customer_name"]').fill("Nguyen Van An")
             form.locator('input[name="customer_phone"]').fill("0901234567")
             form.locator('input[name="address_line1"]').fill("45 Hai Ba Trung")

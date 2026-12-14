@@ -527,3 +527,56 @@ dialog.od-cart-drawer[open] {
     display: none;
   }
 }
+
+/* Embedded transaction pages only. Keep the site header and theme overrides independent. */
+[data-od-transaction] {
+  color: var(--od-commerce-text);
+  margin-inline: auto;
+  max-width: 76rem;
+  overflow-wrap: anywhere;
+  padding-block: clamp(1rem, 3vw, 2.5rem);
+}
+[data-od-transaction] :where(header, nav, form, fieldset, div, input, select, textarea, aside, article) {
+  min-inline-size: 0;
+}
+[data-od-transaction] > header { gap: 1rem; }
+[data-od-transaction] h1 { font-size: clamp(1.5rem, 4vw, 2rem); line-height: 1.2; }
+[data-od-transaction] :is(button, input:not([type=radio],[type=checkbox]), select) {
+  min-height: 44px;
+  max-width: 100%;
+}
+[data-od-transaction] :is([data-od-cart-action], [data-od-commerce-action]) {
+  min-width: 44px;
+  min-height: 44px;
+}
+[data-od-transaction] :is(button[type=submit], a.bg-od-primary, [data-od-commerce-action]) {
+  border-radius: var(--od-commerce-radius-button);
+}
+[data-od-transaction] :is(.bg-od-primary, [data-od-commerce-action]) {
+  background-color: var(--od-commerce-primary);
+  color: var(--od-commerce-primary-text);
+}
+[data-od-transaction] :is(.rounded-lg.border, [data-od-cart-empty]) {
+  background-color: var(--od-commerce-surface);
+  border-radius: var(--od-commerce-radius-card);
+}
+[data-od-transaction] :focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 3px;
+}
+[data-od-transaction] [aria-invalid=true] { border-color: currentColor; }
+[data-od-transaction] [aria-busy=true] { opacity: .7; }
+[data-od-transaction] :disabled { cursor: not-allowed; opacity: .65; }
+[data-od-transaction] [hidden] { display: none !important; }
+[data-od-transaction] :is([role=status], [role=alert]):empty { display: none; }
+[data-od-transaction] :is([data-od-cart-empty], [data-od-quote-status]) { line-height: 1.55; }
+[data-od-transaction] [data-od-cart-empty] a { min-height: 44px; }
+[data-od-transaction][data-cart-empty="1"] [data-od-nav-item=shop] { display: none; }
+@media (max-width: 639px) {
+  [data-od-transaction] :is(dd, .tabular-nums) { white-space: normal; }
+  [data-od-transaction] :is(.rounded-lg.border, [data-od-cart-empty]) { padding: 1rem; }
+  [data-od-transaction] [data-od-coupon-form] { flex-wrap: wrap; }
+  [data-od-transaction] [data-od-coupon-form] input { flex-basis: 8rem; }
+  [data-od-transaction] :is(.od-commerce-steps, [data-od-commerce-subnav]) { flex-wrap: wrap; gap: .5rem; }
+  [data-od-transaction] [data-od-auth-tab] { flex: 1; }
+}

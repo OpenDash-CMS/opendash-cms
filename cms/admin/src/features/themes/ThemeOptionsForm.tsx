@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { editorDraftStore as store } from '../editor/EditorDraftStore.ts';
 import { ApiClientError } from '../../api/client.ts';
 import { getThemeOptions, saveThemeOptions, type ThemeOptionsSnapshot } from '../../api/themes.ts';
 import { AdminAlert, AdminBadge, AdminButton, AdminSubPanel } from '../../components/AdminPrimitives.tsx';
@@ -6,6 +7,8 @@ import { useI18n } from '../../i18n/index.tsx';
 import { buildOwnerOptionsSubmitPayload, OwnerOptionsForm } from '../shared/OwnerOptionsForm.tsx';
 
 export interface ThemeOptionsFormProps {
+  owner: string;
+  guard: import('../../shell/useAdminDirtyNavigation.ts').ThemeGuard;
   activeThemeKey: string | null;
   csrfToken: string | null;
   reloadEpoch: number;
@@ -15,7 +18,7 @@ export interface ThemeOptionsFormProps {
 }
 
 export const ThemeOptionsForm: React.FC<ThemeOptionsFormProps> = ({
-  activeThemeKey,
+  owner, guard, activeThemeKey,
   csrfToken,
   reloadEpoch,
   onSaved,
@@ -36,6 +39,22 @@ export const ThemeOptionsForm: React.FC<ThemeOptionsFormProps> = ({
   const onLoadedRef = useRef(onLoadedState);
   onLoadedRef.current = onLoadedState;
 
+  const key = JSON.stringify([owner, activeThemeKey, 'options']);
+  const epoch = store.getSessionEpoch();
+  const dirty = snapshot && JSON.stringify(snapshot.values) !== JSON.stringify(draft);
+  React.useLayoutEffect(() => {
+    if (dirty) return guard.register('themeOptions', () => store.clearThemeDraft(key));
+  }, [dirty, guard, key]);
+
+  function updateDraft(next: Record<string, unknown>) {
+    if (!snapshot) return;
+    if (JSON.stringify(next) === JSON.stringify(snapshot.values)) store.clearThemeDraft(key);
+    else store.retainThemeDraft(key, {
+      original: JSON.stringify(snapshot.fields), etag: String(snapshot.version), draft: JSON.stringify(next),
+    }, epoch);
+    setDraft(next);
+  }
+
   const loadOptions = useCallback(async () => {
     const reqSeq = ++seqRef.current;
     if (!activeThemeKey) {
@@ -53,8 +72,16 @@ export const ThemeOptionsForm: React.FC<ThemeOptionsFormProps> = ({
     try {
       const res = await getThemeOptions(activeThemeKey);
       if (!mounted.current || reqSeq !== seqRef.current) return;
+      if (epoch !== store.getSessionEpoch() || res.theme_id !== activeThemeKey) return;
+      const saved = store.restoreThemeDraft(key, epoch);
+      const compatible = saved?.original === JSON.stringify(res.fields);
+      if (saved && !compatible) store.clearThemeDraft(key);
       setSnapshot(res);
-      setDraft({ ...res.values });
+      setDraft(compatible && saved ? JSON.parse(saved.draft) : { ...res.values });
+      if (saved && compatible && saved.etag !== String(res.version)) {
+        setStaleConflict(true);
+        setError(__('Theme options changed in another tab (412). Your unsaved changes are retained. Reload to review the latest values before retrying.'));
+      }
       onLoadedRef.current?.(res.fields.length > 0);
     } catch (cause) {
       if (!mounted.current || reqSeq !== seqRef.current) return;
@@ -69,7 +96,7 @@ export const ThemeOptionsForm: React.FC<ThemeOptionsFormProps> = ({
       onErrorRef.current(cause, __('Could not load theme options.'));
       onLoadedRef.current?.(true);
     }
-  }, [activeThemeKey]);
+  }, [activeThemeKey, key, epoch]);
 
   useEffect(() => {
     mounted.current = true;
@@ -80,7 +107,7 @@ export const ThemeOptionsForm: React.FC<ThemeOptionsFormProps> = ({
   }, [loadOptions, reloadEpoch]);
 
   const handleSave = async () => {
-    if (!activeThemeKey || !snapshot || !csrfToken || saving) return;
+    if (!activeThemeKey || !snapshot || !csrfToken || saving || staleConflict) return;
     setSaving(true);
     setNotice('');
     setError('');
@@ -89,6 +116,8 @@ export const ThemeOptionsForm: React.FC<ThemeOptionsFormProps> = ({
       const payload = buildOwnerOptionsSubmitPayload(snapshot.fields, draft);
       const saved = await saveThemeOptions(activeThemeKey, payload, snapshot.version, csrfToken);
       if (!mounted.current) return;
+      if (epoch !== store.getSessionEpoch()) return;
+      store.clearThemeDraft(key);
       setSnapshot(saved);
       setDraft({ ...saved.values });
       setNotice(__('Theme options saved.'));
@@ -131,7 +160,7 @@ export const ThemeOptionsForm: React.FC<ThemeOptionsFormProps> = ({
         </div>
         <div className="flex flex-wrap items-center gap-2">
           {staleConflict && (
-            <AdminButton variant="secondary" size="sm" disabled={saving} onClick={() => void loadOptions()}>
+            <AdminButton variant="secondary" size="sm" disabled={saving} onClick={() => { store.clearThemeDraft(key); void loadOptions(); }}>
               {__('Reload latest')}
             </AdminButton>
           )}
@@ -161,12 +190,12 @@ export const ThemeOptionsForm: React.FC<ThemeOptionsFormProps> = ({
         hideVersionBadge
         testId="theme-options-form"
         onChange={(next) => {
-          setDraft(next);
+          updateDraft(next);
           setNotice('');
           setError('');
         }}
         onDiscard={() => {
-          setDraft({ ...snapshot.values });
+          updateDraft({ ...snapshot.values });
           setNotice('');
           setError('');
           setStaleConflict(false);

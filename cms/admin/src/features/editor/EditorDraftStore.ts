@@ -7,16 +7,6 @@ import type {
 } from '../content/types.ts';
 import type { EffectiveEditorConfigWithSettings } from '../../api/content.ts';
 
-export interface CommerceRecovery {
-  owner: string;
-  theme: string;
-  locale: string;
-  path: string;
-  original: string;
-  etag: string;
-  draft: string;
-}
-
 export type DraftStatus = 'active' | 'quarantined';
 
 export interface QuickEditOriginalMetadata {
@@ -190,38 +180,21 @@ export class EditorDraftStore {
 
   clearBody(key: string) { this.bodyRecovery.delete(key); }
 
-  // The Commerce dialog edits one file at a time. Never include it in entry autosaves.
-  private commerce?: CommerceRecovery & { status: DraftStatus };
+  private themeDrafts = new Map<string, {original: string; etag: string; draft: string; status: DraftStatus}>();
 
-  retainCommerce(entry: CommerceRecovery, epoch: number) {
-    if (epoch === this.sessionEpoch) this.commerce = { ...entry, status: 'active' };
+  retainThemeDraft(key: string, entry: {original: string; etag: string; draft: string}, epoch: number) {
+    if (epoch === this.sessionEpoch) this.themeDrafts.set(key, { ...entry, status: 'active' });
   }
 
-  restoreCommerce(owner: string, theme: string, locale: string, path: string, epoch: number) {
-    const d = this.commerce;
-    if (epoch !== this.sessionEpoch || !d || d.owner !== owner || d.theme !== theme ||
-        d.locale !== locale || d.path !== path) return;
-    d.status = 'active';
-    return d;
-  }
-
-  // The manifest is global across locales and never goes into a layout save.
-  private styles = new Map<string, {original: string; etag: string; draft: string; status: DraftStatus}>();
-
-  retainStyles(key: string, entry: {original: string; etag: string; draft: string}, epoch: number) {
-    if (epoch === this.sessionEpoch) this.styles.set(key, { ...entry, status: 'active' });
-  }
-
-  restoreStyles(key: string, epoch: number) {
-    const entry = this.styles.get(key);
+  restoreThemeDraft(key: string, epoch: number) {
+    const entry = this.themeDrafts.get(key);
     if (epoch !== this.sessionEpoch || !entry) return;
     entry.status = 'active';
     return entry;
   }
 
-  clearStyles(key: string) { this.styles.delete(key); }
-  clearLayout() { this.commerce = undefined; }
-  clearCommerce() { this.clearLayout(); this.styles.clear(); }
+  clearThemeDraft(key: string) { this.themeDrafts.delete(key); }
+
 
   private drafts = new Map<string, EditorDraftEntry>();
   private quickEditDrafts = new Map<string, QuickEditDraftEntry>();
@@ -378,8 +351,7 @@ export class EditorDraftStore {
   }
 
   quarantineAll(): void {
-    for (const style of this.styles.values()) style.status = 'quarantined';
-    if (this.commerce) this.commerce.status = 'quarantined';
+    for (const style of this.themeDrafts.values()) style.status = 'quarantined';
     for (const body of this.bodyRecovery.values()) body.status = 'quarantined';
     this.bumpSessionEpoch();
     for (const [k, d] of this.drafts.entries()) {
@@ -392,7 +364,7 @@ export class EditorDraftStore {
 
   clear(): void {
     this.bumpSessionEpoch();
-    this.clearCommerce();
+    this.themeDrafts.clear();
     this.bodyRecovery.clear();
     this.drafts.clear();
     this.quickEditDrafts.clear();

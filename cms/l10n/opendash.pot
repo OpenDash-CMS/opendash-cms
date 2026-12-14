@@ -42359,3 +42359,19 @@ msgstr ""
 #: admin:theme.readiness
 msgid "File written. Check the current layout before editing."
 msgstr ""
+
+#: admin:feature.themes
+msgid "Discard unsaved theme options and store styles?"
+msgstr ""
+
+#: admin:feature.themes
+msgid "Discard unsaved theme options?"
+msgstr ""
+
+#: admin:feature.themes
+msgid "Could not load store styles."
+msgstr ""
+
+#: admin:feature.themes
+msgid "Legacy store layout. This read-only file takes precedence over HTML. Back up the theme and remove the JSON from a working copy to test the HTML or default page."
+msgstr ""

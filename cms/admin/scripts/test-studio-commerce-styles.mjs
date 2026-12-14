@@ -9,7 +9,7 @@ async function load(path) {
   return import('data:text/javascript;base64,' + Buffer.from(result.outputFiles[0].text).toString('base64'));
 }
 const {patchStyleTokens: patch, readStyleTokens: read, binding, changeKey, normalized, lowContrast} =
-  await load('../src/studio/commerceStyleTokens.ts');
+  await load('../src/features/themes/commerceStyleTokens.ts');
 const source = '{"theme_id":"one","design_tokens":{"colors":{"ink":"#112233","primary_text":"#FFEEDD"},"radii":{"card":"0","button":"2rem"}},"other": [ 123456789123456789, "café\\"}",1e8 ]}\n';
 test('only edit canonical keys, preserving source spans and aliases', () => {
   const {tokens} = read(source);
@@ -50,16 +50,14 @@ test('global style drafts stay separate from localized layouts and stale session
   const store = new EditorDraftStore();
   const draft = {original: source, etag:'"v1"', draft:'{"button":"10px"}'};
   const epoch = store.getSessionEpoch();
-  store.retainStyles('owner1:one:theme.json',draft,epoch);
-  store.retainCommerce({...draft, owner:'owner1',theme:'one',locale:'vi',path:'cart.json'},epoch);
-  store.clearLayout();
-  assert.equal(store.restoreStyles('owner1:one:theme.json',epoch).draft,draft.draft);
-  assert.equal(store.restoreStyles('owner2:one:theme.json',epoch),undefined);
+  store.retainThemeDraft('owner1:one:theme.json',draft,epoch);
+  assert.equal(store.restoreThemeDraft('owner1:one:theme.json',epoch).draft,draft.draft);
+  assert.equal(store.restoreThemeDraft('owner2:one:theme.json',epoch),undefined);
   store.quarantineAll();
-  assert.equal(store.restoreStyles('owner1:one:theme.json',epoch),undefined);
-  store.retainStyles('owner1:one:theme.json',{...draft,draft:'stale'},epoch);
+  assert.equal(store.restoreThemeDraft('owner1:one:theme.json',epoch),undefined);
+  store.retainThemeDraft('owner1:one:theme.json',{...draft,draft:'stale'},epoch);
   const next = store.getSessionEpoch();
-  assert.equal(store.restoreStyles('owner1:one:theme.json',next).draft,draft.draft);
+  assert.equal(store.restoreThemeDraft('owner1:one:theme.json',next).draft,draft.draft);
   store.clear();
-  assert.equal(store.restoreStyles('owner1:one:theme.json',store.getSessionEpoch()),undefined);
+  assert.equal(store.restoreThemeDraft('owner1:one:theme.json',store.getSessionEpoch()),undefined);
 });

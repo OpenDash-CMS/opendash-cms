@@ -1,4 +1,4 @@
-<section class="od-commerce-account space-y-6" data-od-account-page="account">
+<section data-od-transaction="account" data-working="{{ commerce.labels.working }}" data-addresses-updated="{{ commerce.labels.addresses_updated }}" class="od-commerce-account space-y-6" data-od-account-page="account">
   <header class="flex flex-wrap items-center justify-between gap-4 border-b border-od-border pb-4">
     <h1 class="text-3xl font-bold">{{ commerce.page_title }}</h1>
     <nav class="od-account-nav flex flex-wrap items-center gap-3 text-sm" data-od-commerce-subnav>
@@ -20,14 +20,15 @@
         </div>
         <button type="button" data-od-customer-logout data-testid="account-logout" class="rounded border border-od-border px-3 py-1.5 text-sm hover:bg-od-surface-alt">{{ commerce.labels.sign_out }}</button>
       </div>
-      <form data-od-profile-form data-saved-text="{{ commerce.labels.profile_saved }}" class="space-y-3">
+      <form method="post" data-od-managed-form data-od-profile-form data-saved-text="{{ commerce.labels.profile_saved }}" class="space-y-3">
         <label class="flex flex-col gap-1 text-sm">
           <span>{{ commerce.labels.full_name }}</span>
-          <input type="text" name="display_name" required value="{{ commerce.customer.display_name }}" class="rounded border border-od-border bg-od-surface px-3 py-2">
+          <input disabled data-od-await-js type="text" name="display_name" required value="{{ commerce.customer.display_name }}" class="rounded border border-od-border bg-od-surface px-3 py-2">
         </label>
-        <p data-od-profile-msg class="text-sm"></p>
-        <button type="submit" class="rounded bg-od-primary px-4 py-2 text-sm font-medium text-od-primary-text hover:opacity-90">{{ commerce.labels.save_profile }}</button>
-      </form>
+        <p role="status" tabindex="-1" data-od-profile-msg class="text-sm"></p>
+        <button disabled data-od-await-js type="submit" class="rounded bg-od-primary px-4 py-2 text-sm font-medium text-od-primary-text hover:opacity-90">{{ commerce.labels.save_profile }}</button>
+        <p data-od-js-required role="status">{{ commerce.labels.js_required }}</p>
+  </form>
     </div>
 
 {# od:customer-addresses #}    <div class="space-y-4 rounded-lg border border-od-border bg-od-surface p-5 lg:col-span-7 min-w-0">
@@ -50,27 +51,28 @@
         {% endfor %}
       </ul>
 
-      <form data-od-address-form class="space-y-3 border-t border-od-border pt-4">
+      <form method="post" data-od-managed-form data-od-address-form class="space-y-3 border-t border-od-border pt-4">
         <h3 class="font-medium">{{ commerce.labels.save_address }}</h3>
         <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
-          <label class="flex flex-col gap-1 text-sm"><span>{{ commerce.labels.address_label }}</span><input type="text" name="label" placeholder="Nhà riêng / Văn phòng" class="rounded border border-od-border bg-od-surface px-3 py-2"></label>
-          <label class="flex flex-col gap-1 text-sm"><span>{{ commerce.labels.full_name }} *</span><input type="text" name="recipient_name" required value="{{ commerce.customer.display_name }}" class="rounded border border-od-border bg-od-surface px-3 py-2"></label>
-          <label class="flex flex-col gap-1 text-sm"><span>{{ commerce.labels.phone }} *</span><input type="tel" name="phone" required class="rounded border border-od-border bg-od-surface px-3 py-2"></label>
-          <label class="flex flex-col gap-1 text-sm"><span>{{ commerce.labels.address_line1 }} *</span><input type="text" name="address_line1" required class="rounded border border-od-border bg-od-surface px-3 py-2"></label>
-          <label class="flex flex-col gap-1 text-sm"><span>{{ commerce.labels.ward_district }}</span><input type="text" name="ward_or_district" class="rounded border border-od-border bg-od-surface px-3 py-2"></label>
-          <label class="flex flex-col gap-1 text-sm"><span>{{ commerce.labels.city_province }} *</span><input type="text" name="city_or_province" required class="rounded border border-od-border bg-od-surface px-3 py-2"></label>
+          <label class="flex flex-col gap-1 text-sm"><span>{{ commerce.labels.address_label }}</span><input disabled data-od-await-js type="text" name="label" placeholder="Nhà riêng / Văn phòng" class="rounded border border-od-border bg-od-surface px-3 py-2"></label>
+          <label class="flex flex-col gap-1 text-sm"><span>{{ commerce.labels.full_name }} *</span><input disabled data-od-await-js type="text" name="recipient_name" required value="{{ commerce.customer.display_name }}" class="rounded border border-od-border bg-od-surface px-3 py-2"></label>
+          <label class="flex flex-col gap-1 text-sm"><span>{{ commerce.labels.phone }} *</span><input disabled data-od-await-js type="tel" name="phone" required class="rounded border border-od-border bg-od-surface px-3 py-2"></label>
+          <label class="flex flex-col gap-1 text-sm"><span>{{ commerce.labels.address_line1 }} *</span><input disabled data-od-await-js type="text" name="address_line1" required class="rounded border border-od-border bg-od-surface px-3 py-2"></label>
+          <label class="flex flex-col gap-1 text-sm"><span>{{ commerce.labels.ward_district }}</span><input disabled data-od-await-js type="text" name="ward_or_district" class="rounded border border-od-border bg-od-surface px-3 py-2"></label>
+          <label class="flex flex-col gap-1 text-sm"><span>{{ commerce.labels.city_province }} *</span><input disabled data-od-await-js type="text" name="city_or_province" required class="rounded border border-od-border bg-od-surface px-3 py-2"></label>
         </div>
         <div class="flex flex-wrap items-center justify-between gap-3">
-          <label class="flex items-center gap-2 text-sm"><input type="checkbox" name="is_default" checked><span>{{ commerce.labels.default_address }}</span></label>
-          <select name="country_code" class="rounded border border-od-border bg-od-surface px-3 py-2 text-sm">
+          <label class="flex items-center gap-2 text-sm"><input disabled data-od-await-js type="checkbox" name="is_default" checked><span>{{ commerce.labels.default_address }}</span></label>
+          <select disabled data-od-await-js name="country_code" class="rounded border border-od-border bg-od-surface px-3 py-2 text-sm">
             {% for c in commerce.country_choices %}
             <option value="{{ c.code }}"{% if commerce.selected_country == c.code %} selected{% endif %}>{{ c.label }}</option>
             {% endfor %}
           </select>
         </div>
-        <p data-od-addr-msg class="text-sm"></p>
-        <button type="submit" data-testid="save-address-btn" class="rounded bg-od-primary px-4 py-2 text-sm font-medium text-od-primary-text hover:opacity-90">{{ commerce.labels.save_address }}</button>
-      </form>
+        <p role="status" tabindex="-1" data-od-addr-msg class="text-sm"></p>
+        <button disabled data-od-await-js type="submit" data-testid="save-address-btn" class="rounded bg-od-primary px-4 py-2 text-sm font-medium text-od-primary-text hover:opacity-90">{{ commerce.labels.save_address }}</button>
+        <p data-od-js-required role="status">{{ commerce.labels.js_required }}</p>
+  </form>
     </div>
 {# od:end #}  </div>
   {% else %}
@@ -80,34 +82,36 @@
       <button type="button" role="tab" id="od-auth-tab-register" aria-controls="od-auth-panel-register" aria-selected="false" data-od-auth-tab="register">{{ commerce.labels.register }}</button>
     </div>
     <div class="grid grid-cols-1 gap-6 md:grid-cols-2">
-      <form id="od-auth-panel-login" data-od-auth-panel="login" data-od-customer-login class="space-y-3 rounded-lg border border-od-border bg-od-surface p-5">
+      <form method="post" data-od-managed-form id="od-auth-panel-login" data-od-auth-panel="login" data-od-customer-login class="space-y-3 rounded-lg border border-od-border bg-od-surface p-5">
         <h2 class="text-lg font-semibold">{{ commerce.labels.sign_in }}</h2>
-        <label class="flex flex-col gap-1 text-sm"><span>{{ commerce.labels.email }}</span><input type="email" name="email" required class="rounded border border-od-border bg-od-surface px-3 py-2"></label>
+        <label class="flex flex-col gap-1 text-sm"><span>{{ commerce.labels.email }}</span><input disabled data-od-await-js type="email" name="email" required class="rounded border border-od-border bg-od-surface px-3 py-2"></label>
         <div class="flex flex-col gap-1 text-sm">
           <label for="od-login-pw">{{ commerce.labels.password }}</label>
           <div class="flex gap-2">
-            <input id="od-login-pw" type="password" name="password" required class="min-w-0 flex-1 rounded border border-od-border bg-od-surface px-3 py-2">
-            <button type="button" data-od-toggle-pw="od-login-pw" aria-pressed="false" class="rounded border border-od-border px-2.5 text-xs shrink-0">{{ commerce.labels.show_password }}</button>
+            <input disabled data-od-await-js id="od-login-pw" type="password" name="password" required class="min-w-0 flex-1 rounded border border-od-border bg-od-surface px-3 py-2">
+            <button disabled data-od-await-js type="button" data-od-toggle-pw="od-login-pw" aria-pressed="false" class="rounded border border-od-border px-2.5 text-xs shrink-0">{{ commerce.labels.show_password }}</button>
           </div>
         </div>
-        <p data-od-login-msg class="text-sm text-rose-600"></p>
-        <button type="submit" data-testid="account-login-submit" class="rounded bg-od-primary px-4 py-2 text-sm font-medium text-od-primary-text hover:opacity-90">{{ commerce.labels.sign_in }}</button>
-      </form>
+        <p role="status" tabindex="-1" data-od-login-msg class="text-sm text-rose-600"></p>
+        <button disabled data-od-await-js type="submit" data-testid="account-login-submit" class="rounded bg-od-primary px-4 py-2 text-sm font-medium text-od-primary-text hover:opacity-90">{{ commerce.labels.sign_in }}</button>
+        <p data-od-js-required role="status">{{ commerce.labels.js_required }}</p>
+  </form>
 
-      <form id="od-auth-panel-register" data-od-auth-panel="register" data-od-customer-register class="space-y-3 rounded-lg border border-od-border bg-od-surface p-5">
+      <form method="post" data-od-managed-form id="od-auth-panel-register" data-od-auth-panel="register" data-od-customer-register class="space-y-3 rounded-lg border border-od-border bg-od-surface p-5">
         <h2 class="text-lg font-semibold">{{ commerce.labels.register }}</h2>
-        <label class="flex flex-col gap-1 text-sm"><span>{{ commerce.labels.full_name }}</span><input type="text" name="display_name" required class="rounded border border-od-border bg-od-surface px-3 py-2"></label>
-        <label class="flex flex-col gap-1 text-sm"><span>{{ commerce.labels.email }}</span><input type="email" name="email" required class="rounded border border-od-border bg-od-surface px-3 py-2"></label>
+        <label class="flex flex-col gap-1 text-sm"><span>{{ commerce.labels.full_name }}</span><input disabled data-od-await-js type="text" name="display_name" required class="rounded border border-od-border bg-od-surface px-3 py-2"></label>
+        <label class="flex flex-col gap-1 text-sm"><span>{{ commerce.labels.email }}</span><input disabled data-od-await-js type="email" name="email" required class="rounded border border-od-border bg-od-surface px-3 py-2"></label>
         <div class="flex flex-col gap-1 text-sm">
           <label for="od-reg-pw">{{ commerce.labels.password_min10 }}</label>
           <div class="flex gap-2">
-            <input id="od-reg-pw" type="password" name="password" required minlength="10" class="min-w-0 flex-1 rounded border border-od-border bg-od-surface px-3 py-2">
-            <button type="button" data-od-toggle-pw="od-reg-pw" aria-pressed="false" class="rounded border border-od-border px-2.5 text-xs shrink-0">{{ commerce.labels.show_password }}</button>
+            <input disabled data-od-await-js id="od-reg-pw" type="password" name="password" required minlength="10" class="min-w-0 flex-1 rounded border border-od-border bg-od-surface px-3 py-2">
+            <button disabled data-od-await-js type="button" data-od-toggle-pw="od-reg-pw" aria-pressed="false" class="rounded border border-od-border px-2.5 text-xs shrink-0">{{ commerce.labels.show_password }}</button>
           </div>
         </div>
-        <p data-od-register-msg class="text-sm text-rose-600"></p>
-        <button type="submit" data-testid="account-register-submit" class="rounded border border-od-border px-4 py-2 text-sm font-medium hover:bg-od-surface-alt">{{ commerce.labels.register }}</button>
-      </form>
+        <p role="status" tabindex="-1" data-od-register-msg class="text-sm text-rose-600"></p>
+        <button disabled data-od-await-js type="submit" data-testid="account-register-submit" class="rounded border border-od-border px-4 py-2 text-sm font-medium hover:bg-od-surface-alt">{{ commerce.labels.register }}</button>
+        <p data-od-js-required role="status">{{ commerce.labels.js_required }}</p>
+  </form>
     </div>
   </div>
   {% endif %}

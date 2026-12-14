@@ -1,6 +1,8 @@
 """Exercise the Admin with an isolated site. Never touch a supplied site."""
 
 import argparse
+import io
+import zipfile
 import json
 import os
 import subprocess
@@ -190,45 +192,16 @@ def exercise(ctx, base, root, binary):
     print("PASS V1, V2 pagination and mobile Admin", flush=True)
 
     files = base + "/api/admin/themes/" + slug + "/files"
-    context = ctx.request.get(files, headers=headers).json()["commerce_create"]
-    locale = context["locales"][0]
-
-    def try_create(snapshot, route):
-        condition = f"{snapshot}.{locale}.0"
-        request = {
-            **headers,
-            "If-None-Match": "*",
-            "X-OpenDash-Commerce-Create": condition,
-        }
-        return ctx.request.put(
+    assert "commerce_create" not in ctx.request.get(files, headers=headers).json()
+    page.goto(base + "/admin/#/studio/templates", wait_until="networkidle")
+    expect(btn("studio-commerce-layouts")).to_have_count(0)
+    for route in ROUTES:
+        response = ctx.request.put(
             files + "/templates/commerce/" + route + ".json",
-            headers=request,
+            headers={**headers, "If-None-Match": "*"},
             data={"content": json.dumps(document(route, False))},
         )
-
-    assert try_create("0" * 64, "cart").status == 409
-    page.set_viewport_size({"width": 1440, "height": 900})
-    page.goto(base + "/admin/#/studio/templates", wait_until="networkidle")
-    btn("studio-commerce-layouts").click()
-    btn("layout-create-cart").click()
-    btn("layout-back").click()
-    btn("confirm-dialog-confirm").click()
-    expect(btn("layout-create-cart")).to_be_enabled()
-    for route in ROUTES:
-        btn("layout-create-" + route).click()
-        expect(btn("layout-save")).to_be_enabled()
-        btn("layout-save").click()
-        btn("confirm-dialog-confirm").click()
-        expect(btn("layout-status")).to_contain_text("Saved ")
-        btn("layout-back").click()
-        btn("layout-open-" + route).click()
-        expect(btn("layout-diagram")).to_be_visible()
-        btn("layout-back").click()
-        if route == "cart":
-            assert try_create(context["snapshot"], "checkout").status == 409
-            assert try_create(context["snapshot"], "cart").status in (409, 412)
-        print("PASS default", route, flush=True)
-    assert audit({"inventory_page": {"cursor": cursor}}).status == 409
+        assert response.status == 422 and "commerce_layout_read_only" in response.text()
 
 
 def localized(ctx, base):
@@ -237,7 +210,6 @@ def localized(ctx, base):
     selection = install(ctx, base, csrf, slug)
     activate(ctx, base, csrf, selection)
     files = base + "/api/admin/themes/" + slug + "/files"
-    context = ctx.request.get(files, headers=headers).json()["commerce_create"]
     locales = api_json(ctx, "GET", base, "/api/admin/locales")
     if not locales["multilingual_enabled"]:
         locales = api_json(
@@ -261,59 +233,49 @@ def localized(ctx, base):
             expected=201,
         )
 
-    def put(context, ack):
-        return ctx.request.put(
-            files + "/templates/commerce/cart.json",
-            data={"content": json.dumps(document("cart", False))},
-            headers={
-                **headers,
-                "If-None-Match": "*",
-                "X-OpenDash-Commerce-Create": context["snapshot"] + ".vi." + ack,
-            },
-        )
-
-    assert put(context, "0").status == 409
-    print("PASS locale changed")
-    context = ctx.request.get(files, headers=headers).json()["commerce_create"]
-    api_json(ctx, "POST", base, "/api/admin/commerce/toggle", dict(enabled=False), csrf)
-    assert put(context, "0").status == 409
-    api_json(ctx, "POST", base, "/api/admin/commerce/toggle", dict(enabled=True), csrf)
-    print("PASS disabled Commerce rejects a stale creation")
     path = files + "/templates/commerce/cart.html"
     original = "<section>Custom cart</section>"
     result = ctx.request.put(
         path, data={"content": original}, headers={**headers, "If-None-Match": "*"}
     )
     assert result.ok, (result.status, result.text()[:180])
-    context = ctx.request.get(files, headers=headers).json()["commerce_create"]
-    assert put(context, "0").status == 409
-    print("PASS HTML acknowledgement required")
-    page = ctx.new_page()
-    page.goto(base + "/admin/#/appearance/themes", wait_until="networkidle")
-    btn = page.get_by_test_id
-    expect(btn("quality-" + slug)).to_have_text("Kiểm tra giao diện")
-    btn("quality-" + slug).click()
-    expect(btn("audit-counts")).to_be_visible()
-    page.keyboard.press("Escape")
-    print("PASS VI audit")
-    page.goto(base + "/admin/#/studio/templates", wait_until="networkidle")
-    btn("studio-commerce-layouts").click()
-    for select in ("layout-create-cart", "layout-local-cart"):
-        btn(select).click()
-        expect(btn("layout-diagram")).to_be_visible()
-        assert btn("commerce-layouts").evaluate("d=>d.scrollWidth<=d.clientWidth+1")
-        btn("layout-save").click()
-        btn("confirm-dialog-confirm").click()
-        btn("confirm-dialog-confirm").click()
-        expect(btn("layout-save")).to_be_disabled()
-        btn("layout-back").click()
-        expect(btn("layout-open-cart")).to_be_enabled()
-        assert ctx.request.get(path, headers=headers).json()["content"] == original
-        suffix = "vi/" if select == "layout-local-cart" else ""
-        assert ctx.request.get(
-            files + "/templates/commerce/" + suffix + "cart.json", headers=headers
-        ).ok
-        print("PASS VI mobile HTML preserved", select)
+    for suffix in ("", "vi/"):
+        url = files + "/templates/commerce/" + suffix + "cart.json"
+        for obsolete in (False, True):
+            h = {**headers, "If-None-Match": "*"}
+            if obsolete:
+                h["X-OpenDash-Commerce-Create"] = "old"
+            result = ctx.request.put(url, data={"content": json.dumps(document("cart", False))}, headers=h)
+            assert result.status == (400 if obsolete else 422)
+    assert ctx.request.get(path, headers=headers).json()["content"] == original
+    assert original in ctx.request.get(base + "/cart").text()
+    print("PASS Vietnamese HTML override and legacy write protection")
+    # Use ZIP import to represent a pre-upgrade theme. Never bypass the editor via write tools.
+    for theme, legacy in (("legacy-priority", True), ("html-fallback", False)):
+        archive = io.BytesIO(fixture_theme(theme))
+        with zipfile.ZipFile(archive, "a", zipfile.ZIP_DEFLATED) as package:
+            package.writestr("commerce/cart.html", "<section>Old HTML</section>")
+            if legacy:
+                package.writestr("templates/commerce/cart.html", original)
+                for prefix, reverse in (("", False), ("en/", True)):
+                    package.writestr("templates/commerce/" + prefix + "cart.json",
+                                     json.dumps(document("cart", reverse)))
+        result = ctx.request.post(base + "/api/admin/themes", data=archive.getvalue(),
+                                  headers={**headers, "Content-Type": "application/zip"})
+        assert result.status == 201, result.text()[:200]
+        activate(ctx, base, csrf, {"theme_id": theme, "revision_id": result.json().get("revision_id")})
+        for prefix in ["", "/en"]:
+            response = ctx.request.get(base + prefix + "/cart")
+            assert response.status == 200
+            markup = response.text()
+            if legacy:
+                assert "Old HTML" not in markup and original not in markup
+                first = markup.index('data-od-component="cart-items"')
+                last = markup.index('data-od-component="cart-summary"')
+                assert (first > last) == bool(prefix)
+            else:
+                assert "Old HTML" in markup and "data-od-component" not in markup
+    print("PASS two locales, ZIP compatibility, HTML fallback and precedence")
 
 
 if __name__ == "__main__":

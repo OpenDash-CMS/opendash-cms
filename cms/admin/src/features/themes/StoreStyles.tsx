@@ -1,12 +1,29 @@
-import { __ } from '../i18n/index.tsx';
-import { AdminAlert, AdminButton, ADMIN_CONTROL_CLASS } from '../components/AdminPrimitives.tsx';
+import { __ } from '../../i18n/index.tsx';
+import { AdminAlert, AdminButton, ADMIN_CONTROL_CLASS } from '../../components/AdminPrimitives.tsx';
 import { binding, isRadius, lowContrast, normalized, styleKeys, type StyleKey } from './commerceStyleTokens.ts';
 import type { useCommerceStyles } from './useCommerceStyles.ts';
 
 type Model = ReturnType<typeof useCommerceStyles>;
 const sample = {primary:'#2563EB', 'primary-text':'#FFFFFF', text:'#0F172A', surface:'#FFFFFF', card:'8px', button:'4px'};
 
-export function StudioCommerceStyles({model, back}: {model: Model; back: () => void}) {
+import { useStoreStyleScope, type Scope } from './useStoreStyleScope.ts';
+
+export function StoreStyles(props: Scope) {
+  const {model, error, notice, busy, source} = useStoreStyleScope(props);
+  return <section data-testid="store-style-panel" className="space-y-4 rounded-lg border border-zinc-200 p-4" aria-busy={busy}>
+    <h3 className="m-0 font-semibold">{__('Store styles')}</h3>
+    {error && <AdminAlert tone="error">{error}</AdminAlert>}
+    {notice && <div role="status" data-testid="styles-status">{notice}</div>}
+    {!model.file && !busy && <>
+      <p>{source && !source.enabled ? __('Commerce is disabled.') :
+        __('Store styles require an active folder theme with an editable theme.json and enabled Commerce.')}</p>
+      {props.admin && <AdminButton size="sm" onClick={model.load}>{__('Reload')}</AdminButton>}
+    </>}
+    <StyleControls model={model} />
+  </section>;
+}
+
+function StyleControls({model}: {model: Model}) {
   const {file, busy, locked} = model;
   if (!file) return null;
   const {changes, tokens} = file;
@@ -56,7 +73,6 @@ export function StudioCommerceStyles({model, back}: {model: Model; back: () => v
   const warn = lowContrast(preview.primary, preview['primary-text']) || lowContrast(preview.surface, preview.text);
   return <div className="space-y-4" data-testid="store-styles">
     <div className="flex flex-wrap items-center gap-2">
-      <AdminButton size="sm" data-testid="styles-back" disabled={busy} onClick={back}>{__('All layouts')}</AdminButton>
       <AdminButton size="sm" disabled={busy} onClick={model.load} data-testid="styles-reload">{__('Reload')}</AdminButton>
       <AdminButton className="ml-auto" variant="primary" disabled={!model.canSave}
         data-testid="styles-save" onClick={model.save}>{__('Save theme file')}</AdminButton>

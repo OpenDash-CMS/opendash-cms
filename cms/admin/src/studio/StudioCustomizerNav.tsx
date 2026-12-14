@@ -30,7 +30,6 @@ interface Props {
   localeState?: AdminLocaleState;
   previewLocale?: string;
   activeThemeId: string | null;
-  onOpenCommerce?: () => void;
   generalDraft: GeneralSettingsDraft | null;
   generalDirty: boolean;
   timezones: string[];
@@ -121,7 +120,7 @@ export const StudioCustomizerNav: React.FC<Props> = ({
   onNavigateHash,
   localeState,
   previewLocale,
-  activeThemeId, onOpenCommerce,
+  activeThemeId,
   generalDraft,
   generalDirty,
   timezones,
@@ -496,8 +495,6 @@ export const StudioCustomizerNav: React.FC<Props> = ({
   }
 
   return <div className="flex h-full min-h-0 flex-col">
-    <AdminButton className="mx-3 mt-3 shrink-0" data-testid="studio-commerce-layouts" disabled={!onOpenCommerce}
-      onClick={onOpenCommerce}>{__("Commerce layouts")}</AdminButton>
     <StudioTargetList targets={targets} onSelectTarget={onSelectTarget} />
   </div>;
 };
